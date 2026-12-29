@@ -515,8 +515,10 @@ def _rolled(strokes: int, gain: float = 0.5):
     return dataclasses.replace(song, mix=song.mix + drums, stems={**song.stems, "drums": drums}), (at, at + beat)
 
 
-def test_a_roll_of_the_songs_own_drums_stays_and_a_lone_stroke_does_not(library):
+def test_a_roll_of_the_songs_own_drums_stays_and_a_lone_stroke_does_not(library, monkeypatch):
     song, (a, b) = _rolled(4)
+    assert "own_fills_s" not in _made(song, library)["report"]["runs"][0]                  # off by default
+    monkeypatch.setenv("DJAI_OWN_FILLS", "1")
     laid = _made(song, library)
     assert laid["report"]["runs"][0]["own_fills_s"] and np.abs(laid["audio"][a + 100 : b - 100]).max() == 0
     assert np.abs(laid["plain"][a + 100 : b - 100]).max() == 0                    # in the intro too

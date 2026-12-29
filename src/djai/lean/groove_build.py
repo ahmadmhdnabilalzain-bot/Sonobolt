@@ -2216,7 +2216,7 @@ def _build(
             "song": _module("intro_ear").song_key(song_path), "source": str(song_path.resolve()),
             "stems": str(stems_dir.resolve()), "beats": [times.tolist(), downs.tolist()],
             "request": {"n_bars": n_bars, "number": number, "suffix": suffix, "intro": intro, "mend": mend,
-                        "sections": sections},
+                        "sections": sections, **({"four_parts": True} if four_parts else {})},
             "actions": list(replay["actions"]) if replay else [], "history": list(replay["history"]) if replay else []}
         if replay is None:
             _module("intro_state").note(work, state["meta"])

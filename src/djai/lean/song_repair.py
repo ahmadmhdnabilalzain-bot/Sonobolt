@@ -55,6 +55,9 @@ LINE_CLEAR_S = 0.06                    # a word that ends this shortly before a 
 MIN_BODY_BARS, PHRASE_BARS = 16, 4     # as ``groove_deck``
 
 
+LEAVE = (*EXIT, VOICE_OFF)              # orders about the way out: the finished file stays as it is
+
+
 def of_the_song(action: str) -> bool:
     """An order about the song itself or where it is left, not about its intro."""
     return action in COUNT or action in TEMPO or action in EXIT or action == VOICE_OFF

@@ -47,11 +47,23 @@ def test_a_missed_first_verse_is_told_as_voice_and_not_as_no_singing(monkeypatch
     assert intro.state == sheet.UNSURE and "a voice sings there" in intro.says and verse == _lines()[2]
 
 
-def test_a_line_the_file_cuts_is_a_fault(monkeypatch):
-    theirs = _voice((14.2, 17.4), *[(a + 7, b + 7) for a, b in SUNG[1:]], bars=50)           # sung from 1.5 bars before the pickup on
+EARLY = (14.2, 17.4)                                                                        # sung from 1.5 bars before the place the deck's voice starts
+
+
+@pytest.mark.parametrize("in_the_file, state", [(1.0, sheet.OK), (0.0, sheet.FAULT)])
+def test_a_line_is_cut_only_when_the_finished_file_does_not_have_it(monkeypatch, in_the_file, state):
+    """The deck's voice is silent before the entry even where the intro sings the pickup: the file itself is asked."""
+    theirs = _voice(EARLY, *[(a + 7, b + 7) for a, b in SUNG[1:]], bars=50)
     monkeypatch.setattr(sheet.audio_io, "load", lambda _: theirs)
-    line = sheet._voice_against_words(_lines(), _report(origin={"vocals": "v.wav"}), _deck(*SUNG))[0]
-    assert line.state == sheet.FAULT and "is cut" in line.says
+    file = np.zeros(int(40 * BAR * RATE), np.float32)
+    song = theirs.mean(axis=1)[int(7 * BAR * RATE):][:len(file)]                                   # bar 9 of the file is bar 16 of the recording
+    file[:len(song)] = 0.9 * song
+    file[:int(7.7 * BAR * RATE)] *= in_the_file
+    file += 0.02 * np.random.default_rng(3).standard_normal(len(file)).astype(np.float32)
+    report = {**_report(origin={"vocals": "v.wav"}), "beat1_s": 0.0}
+    line = sheet._voice_against_words(_lines(), report, _deck(*SUNG), file)[0]
+    assert line.state == state and ("it is in the finished file there too" in line.says) is (state == sheet.OK) and ("is cut:" in line.says) is (state == sheet.FAULT)
+    assert sheet._voice_against_words(_lines(), report, _deck(*SUNG), None)[0].state == sheet.UNSURE            # not known is not a fault
 
 
 def test_without_the_recording_it_stays_open():

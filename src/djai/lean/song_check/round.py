@@ -2,7 +2,7 @@
 
     DJAI_DJ_MODEL=<his model> python -m djai.lean.song_check.round SONG --stems STEMS_FOLDER --out OUT --number 97
 
-``STEMS_FOLDER`` holds drums, bass, vocals and other. Everything is written to ``OUT/<number>/``: one folder a build (kept: started again, a finished build is read, not made
+``STEMS_FOLDER`` holds drums, bass, vocals and other, and the played files instrumental and beat_bass; without these two a build stops (``--four-parts``). Everything is written to ``OUT/<number>/``: one folder a build (kept: started again, a finished build is read, not made
 again), ``sheet-1.txt`` ... (what he read each time, no title and no word), and ``<number>_checked.json`` (every round's order and answer, and ``verdict`` with the file's sha256).
 The last line printed is the outcome. ``--by-files``: he is not called; his question lies in ``OUT/<number>/questions`` and the command goes on when the answer is there.
 
@@ -26,7 +26,7 @@ SAME_DB = -40.0                     # a bar that differs by less than this under
 
 
 def run(song: Path, stems: Path, out: Path, number: str, ask: dj.Ask | None, spent=lambda: 0.0, *, rounds: int = loop.ROUNDS, cap_usd: float = loop.CAP_USD,
-        sections: bool = True, structure: Path | None = None, tracker: bool = True) -> dict:
+        sections: bool = True, structure: Path | None = None, tracker: bool = True, four_parts: bool = False) -> dict:
     folder = Path(out) / number
     folder.mkdir(parents=True, exist_ok=True)
     read: dict[str, tuple] = {}
@@ -43,7 +43,7 @@ def run(song: Path, stems: Path, out: Path, number: str, ask: dj.Ask | None, spe
         (folder / f"sheet-{len(seen)}.txt").write_text(sheet.as_text(found) + "\n", encoding="utf-8")
         return found
 
-    builder = engine.Builder(song, stems, folder, sections=sections, structure=structure)
+    builder = engine.Builder(song, stems, folder, sections=sections, structure=structure, four_parts=four_parts)
     record = loop.check_song(number, builder, ask, measure, rounds=rounds, cap_usd=cap_usd, spent=spent)
     loop.write(record, folder)
     builder.close()
@@ -72,9 +72,9 @@ def choices(report: dict) -> dict:
             "made beat": report.get("beat_added")}
 
 
-def lay(song: Path, stems: Path, out: Path, number: str, bars: list[tuple[int, int]], *, sections: bool = True) -> str:
+def lay(song: Path, stems: Path, out: Path, number: str, bars: list[tuple[int, int]], *, sections: bool = True, four_parts: bool = False) -> str:
     """The song built, the named bars of the file laid again, and what the sheet says of its kicks before and after. Nobody is asked, nothing is paid."""
-    builder = engine.Builder(song, stems, Path(out) / number, sections=sections)
+    builder = engine.Builder(song, stems, Path(out) / number, sections=sections, four_parts=four_parts)
     first = builder.build([])
     second = builder.build([builder.action({"repair": lay_bars.ORDER, "bars": bars}, first)])
     builder.close()
@@ -102,6 +102,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--cap-usd", type=float, default=loop.CAP_USD, help="no further question once his answers cost this (default %(default)s)")
     ap.add_argument("--no-sections", action="store_true", help="no section map: no words are read and no lyrics looked up")
     ap.add_argument("--no-tracker", action="store_true")
+    ap.add_argument("--four-parts", action="store_true", help="the folder has no played files (instrumental, beat_bass): build all the same, the grid is then not final")
     ap.add_argument("--by-files", action="store_true", help="his answers come from files, nobody is called")
     ap.add_argument("--lay-bars", type=_runs, metavar="62-66,41", help="only lay these bars of the file again and print the kicks before and after; nobody is asked")
     args = ap.parse_args(argv)
@@ -110,7 +111,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.song.is_file() or not args.stems.is_dir():
         ap.error("the song or the folder of its parts is not there")
     if args.lay_bars:
-        print(lay(args.song, args.stems, args.out, args.number, args.lay_bars, sections=not args.no_sections))
+        print(lay(args.song, args.stems, args.out, args.number, args.lay_bars, sections=not args.no_sections, four_parts=args.four_parts))
         return 0
     if args.by_files:
         ask, spent = dj.by_files(args.out / args.number / "questions"), lambda: 0.0
@@ -120,7 +121,7 @@ def main(argv: list[str] | None = None) -> int:
             ap.error(f"the DJ cannot be asked: set {dj.MODEL} (and DJAI_DJ_VIA=api with ANTHROPIC_API_KEY for the other door), or use --by-files")
     try:
         record = run(args.song, args.stems, args.out, args.number, ask, spent, rounds=args.rounds, cap_usd=args.cap_usd, sections=not args.no_sections,
-                     structure=args.structure, tracker=not args.no_tracker)
+                     structure=args.structure, tracker=not args.no_tracker, four_parts=args.four_parts)
     except written.Waiting as wait:
         print(f"song {args.number}: {wait}")
         return 2

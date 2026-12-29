@@ -73,6 +73,32 @@ def test_a_softer_one_is_told_as_unsure(song, tmp_path):
     assert line.state == sheet.UNSURE and line.bars == (10, 21)
 
 
+def test_a_kick_laid_onto_the_songs_own_kick_is_a_fault(song, tmp_path):
+    line = _read(song, _plant(song, (9, 10), 0.008, 0), tmp_path, runs=[(0, 9)])
+    assert line.state == sheet.FAULT and line.bars == (9, 10) and "put onto the song's own hit" in line.says
+
+
+def test_bars_that_only_lie_a_hair_beside_are_not_accused(song, tmp_path):
+    """As on a real song: the same sound, as loud as in the recording, but its waves do not fit: nothing was added."""
+    at = np.arange(len(song["file"])) / RATE
+    late = 0.012 * np.sin(np.pi * np.clip((at - 12 * song["bar"]) / (8 * song["bar"]), 0, 1)) ** 2 - 0.012 * np.sin(np.pi * np.clip((at - 30 * song["bar"]) / (6 * song["bar"]), 0, 1)) ** 2
+    file = np.stack([np.interp(at - late, at, song["file"][:, c]) for c in range(2)], axis=1).astype(np.float32)
+    line = _read(song, file, tmp_path)
+    assert line.state != sheet.FAULT
+
+
+def test_a_soft_place_far_over_the_recording_is_named(song):
+    """A real song: the low end 12 dB over the recording for 160 ms, where the recording has nearly none."""
+    source = np.concatenate((song["mono"][:int(20 * song["bar"] * RATE)], np.zeros(int(0.5 * song["bar"] * RATE), np.float32), song["mono"][int(20.5 * song["bar"] * RATE):]))
+    hum = 0.05 * np.sin(2 * np.pi * 60 * np.arange(len(source)) / RATE).astype(np.float32)
+    source = source + 0.1 * hum
+    file = source.copy()
+    a = int(20.2 * song["bar"] * RATE)
+    file[a:a + int(0.16 * RATE)] += hum[a:a + int(0.16 * RATE)]
+    walk = tuple((k * song["bar"], k * song["bar"], song["bar"], 1.0) for k in range(8, 55))
+    assert any(abs(h.file_s - a / RATE) < 0.05 and h.rise_db > 6 for h in residue.standing_out(file, source, walk, RATE, song["drums"])[0])
+
+
 def test_weaker_and_missing_kicks_are_told(song, tmp_path):
     file = song["file"].copy()
     for bar, share in ((12, 0.35), (30, 1.0)):

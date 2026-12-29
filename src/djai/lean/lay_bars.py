@@ -18,11 +18,11 @@ from __future__ import annotations
 
 import shutil
 from dataclasses import asdict, dataclass, replace
+from typing import TYPE_CHECKING
 
 import numpy as np
 
 from .groove_types import BEATS, Edit, Song
-from .song_check import plain
 
 MOST_SPEED = 0.02
 FADE_S = 0.005
@@ -54,6 +54,10 @@ def runs_of(action: str) -> list[tuple[int, int]] | None:
     if not action.startswith(ORDER + "_"):
         return None
     return [tuple(int(x) for x in part.split("-")) for part in action[len(ORDER) + 1:].split("_")]
+
+
+if TYPE_CHECKING:
+    from .song_check import plain          # the comparison is loaded when bars are laid (below), not by every build that only reads what was ordered
 
 
 def _mono(x: np.ndarray) -> np.ndarray:
@@ -106,6 +110,8 @@ def _wrong(found: plain.Kicks, first: int, last: int) -> int:
 def _drift_ms(song: Song, first: int, last: int) -> float | None:
     """How far the bar of the run that lies worst is from our beats: the middle one of its low hits near a beat, against where the song's low hits lie on its beats.
     One stray hit is not a drift."""
+    from .song_check import plain
+
     times, _ = plain.low_hits(_mono(song.stems["drums"]) if "drums" in song.stems else _mono(song.mix))
     beats = np.array([song.grid.bar_at(t) * BEATS for t in times])
     away = beats - np.round(beats)
@@ -147,6 +153,8 @@ def into(edit: Edit, before: Song, after: Song, entry_bar: int) -> Edit:
 
 def lay(song: Song, mix: np.ndarray, stems: dict[str, np.ndarray], runs: list[tuple[int, int]]) -> Song:
     """``song`` with ``runs`` (song bars from 1, both included) laid again from the recording ``mix`` and its ``stems``. ``report["laid_bars"]`` holds a ``Laid`` for each."""
+    from .song_check import plain
+
     rate, source = song.rate, _mono(mix)
     drums = _mono(stems["drums"]) if "drums" in stems else None
     native = float(song.report.get("native_bpm") or song.bpm)

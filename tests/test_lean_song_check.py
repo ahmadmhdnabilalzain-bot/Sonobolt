@@ -4,6 +4,7 @@ The builder and the DJ are stand-ins, and the finished file is a made-up click t
 """
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 import shutil
@@ -30,7 +31,7 @@ def _sheet(*lines, bars=56):
 
 def _said(**k):
     return {"heard": False, "ready_to_mix": False, "approved": False, "why": "the bass is thin", "faults": [{"line": "intro_bass", "bar": None, "what": "thin", "weight": "blocks"}],
-            "repair": "level_up", "repair_why": "more bass", "needs": [], **k}
+            "repair": "level_up", "repair_why": "more bass", "needs": [], "way_out": {"state": "open", "bar": None, "voice": None, "why": "not looked at"}, **k}
 
 
 READY = _said(ready_to_mix=True, why="nothing is against it", faults=[], repair="none", repair_why="nothing left to mend")
@@ -420,7 +421,8 @@ def test_the_record_names_the_very_file_he_approved(tmp_path):
         def build(self, actions):
             return {"key": (), "output": {"path": str(mp3)}}
     got = loop.check_song("07", One(), lambda label, brief, q, check: check(yes), lambda r: _sheet(*SETTLED))
-    assert got["verdict"] == {"decision": "approved", "by": "DJ", "counts": True, "mp3_sha256": hashlib.sha256(b"the file").hexdigest(), "beat_one": "settled"}
+    assert got["verdict"] == {"decision": "approved", "by": "DJ", "counts": True, "mp3_sha256": hashlib.sha256(b"the file").hexdigest(), "beat_one": "settled",
+                              "way_out": {"state": "open", "bar": None, "voice": None, "why": "not looked at"}}
     got = loop.check_song("07", One(), None, lambda r: _sheet(*SETTLED[1:]))
     assert (got["verdict"]["decision"], got["verdict"]["counts"], got["verdict"]["beat_one"]) == ("usable", False, "not settled")
     empty = [sheets.Line("intro", "beat_one", sheets.MISSING, "cannot be told", "x"), SETTLED[0], sheets.Line("every bar", "lines_on_beat", sheets.OK, "", "x")]
@@ -601,6 +603,62 @@ def test_bars_that_changed_outside_the_named_ones_are_told():
     louder = one_round.changed(a, Deck(mix=2 * y, bar_frames=lines, bpm=100.0), [(2, 2)])
     assert louder.startswith("0 of 3 bars") and "+6.0 dB" in louder
     assert "not the same" in one_round.changed(a, Deck(mix=x, bar_frames=lines[:-1], bpm=100.0), [(2, 2)])
+
+
+# --------------------------------------------------------------------------- the file and the way out are two questions
+SUNG_OVER = sheets.Line("mix points", "mix_out", sheets.FAULT, "a sung sound runs over that line", "x", bars=(33,))
+CLEAN = dict(ready_to_mix=True, approved=True, faults=[], repair="none", repair_why="", why="nothing is wrong with the file")
+CHOSEN = {"state": "chosen", "bar": 33, "voice": "off", "why": "the last line is sung over it"}
+
+
+def test_a_way_out_that_is_sung_over_does_not_stand_against_the_file():
+    sheet = _sheet(*SETTLED, SUNG_OVER)
+    assert dj.against_approval(sheet) == [] and dj.way_out_open(sheet) == ["mix_out: a sung sound runs over that line"]
+    asked = dj.question(sheet, OFFERS)
+    assert "OPEN ABOUT THE WAY OUT" in asked and "nothing on the sheet: it is your judgement" in asked
+    got = dj.checked(_said(**{**CLEAN, "faults": [{"line": "mix_out", "bar": 33, "what": "sung over", "weight": "blocks"}]}, way_out=CHOSEN), sheet, OFFERS)
+    assert got.approved and got.way_out == CHOSEN
+    with pytest.raises(ValueError, match="fault that blocks|not to be approved"):
+        dj.checked(_said(**{**CLEAN, "faults": [{"line": "intro_bass", "bar": None, "what": "thin", "weight": "blocks"}]}, way_out=CHOSEN), _sheet(*SETTLED, LINE, SUNG_OVER), OFFERS)
+
+
+@pytest.mark.parametrize("told", [None, {"state": "maybe", "why": "x"}, {**CHOSEN, "bar": 9}, {**CHOSEN, "bar": 58}, {**CHOSEN, "voice": None}, {"state": "open", "why": ""}])
+def test_a_way_out_without_a_plan_or_a_word_is_sent_back(told):
+    with pytest.raises(ValueError, match="way out|way_out"):
+        dj.checked(_said(way_out=told), _sheet(*SETTLED, LINE), OFFERS)
+
+
+class _Files(Engine):
+    """Builds real files: an order about the way out leaves the bytes, another does not."""
+
+    def __init__(self, folder, changes=False):
+        super().__init__()
+        self.folder, self.changes = folder, changes
+
+    def build(self, actions):
+        path = self.folder / f"{len(actions)}.mp3"
+        path.write_bytes(b"other" if actions and self.changes else b"song")
+        return {"key": tuple(actions), "output": {"path": str(path)}}
+
+
+@pytest.mark.parametrize("changes", [False, True])
+def test_he_approves_the_file_and_orders_the_way_out_in_one_answer(tmp_path, changes):
+    offers = {**OFFERS, "leave_voice_off": "x"}
+    engine_ = _Files(tmp_path, changes)
+    engine_.offers = lambda report, actions: offers
+    done = {"mix_out": sheets.OK}
+    measure = lambda r: _sheet(*SETTLED, dataclasses.replace(SUNG_OVER, state=done["mix_out"] if r["key"] else sheets.FAULT))      # noqa: E731
+    said = _said(**{**CLEAN, "repair": "leave_voice_off", "repair_why": "the voice runs over the line"}, way_out=CHOSEN)
+    record = loop.check_song("69", engine_, lambda s, b, q, check: check(said), measure)
+    assert record["outcome"] == "approved" and record["verdict"]["counts"] and record["file"].endswith("0.mp3" if changes else "1.mp3")
+    assert record["verdict"]["way_out"]["state"] == ("open" if changes else "chosen") and record["verdict"]["way_out"]["bar"] == 33
+
+
+def test_an_open_way_out_is_shown_as_open_and_the_measurements_decide_none():
+    record = loop.check_song("69", Engine(), lambda s, b, q, check: check(_said(**CLEAN)), lambda r: _sheet(*SETTLED, SUNG_OVER))
+    assert record["outcome"] == "approved" and record["verdict"]["way_out"]["state"] == "open"
+    record = loop.check_song("69", Engine(), None, lambda r: _sheet(*SETTLED))
+    assert record["verdict"]["way_out"] == {"state": "open", "bar": None, "voice": None, "why": "the DJ did not decide it"}
 
 
 # --------------------------------------------------------------------------- one command for the whole round

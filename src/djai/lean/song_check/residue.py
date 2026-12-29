@@ -37,6 +37,7 @@ class Hit:
     db: float                           # against a usual kick of the song
     kind: str                           # "extra", "louder", "weaker"
     plain: bool = True                  # False: it may be the trace of a stretch
+    rise_db: float = 0.0                # how far the file's low end stands over the recording's there, 40 ms at a time
 
 
 @dataclass(frozen=True)
@@ -95,6 +96,24 @@ def _without(ours: np.ndarray, theirs: np.ndarray, rows: list, fs: float) -> lis
     return out
 
 
+def _explained(lows: list, hit: Hit, pace: float, fs: float, usual_kick: float) -> float:
+    """dB of what is left at a hit when the recording is laid under the 140 ms around it once more, for itself: moved by up to ``NEAR_S`` and at its own level. The same sound that
+    only lies a hair beside its place leaves nothing now; a hit that was added no move of the song explains."""
+    a, n = int(round((hit.file_s - 0.06) * fs)), int(0.14 * fs)
+    left = np.zeros(n)
+    for ours, theirs in lows:
+        if a < 0 or a + n > len(ours) or (hit.source_s - 0.06 - NEAR_S) * fs < 2 or (hit.source_s + 0.1 + NEAR_S) * fs + 3 > len(theirs):
+            return hit.db
+        x, base = ours[a:a + n], (hit.source_s - 0.06) * fs + np.arange(n) * pace
+        tried = np.stack([_at(theirs, base + s) for s in np.arange(-NEAR_S, NEAR_S, 2 * FINE_S) * fs])
+        power = np.sum(tried ** 2, axis=1) + 1e-12
+        gain = np.clip(tried @ x / power, 0.5, 1.6)                 # the song's own level there, give or take a limiter
+        rest = x - gain[:, None] * tried
+        left += rest[int(np.argmin(np.sum(rest ** 2, axis=1)))]
+    size = max(int(WINDOW_S * fs), 1)
+    return round(float(20 * np.log10(_size(left, size)[size:-size].max(initial=1e-9) / usual_kick + 1e-9)), 1)
+
+
 def _kick_share(source: np.ndarray, drums: np.ndarray | None, rate: int) -> float:
     """How loud a usual low hit of the drums is against the loud places of the whole song's low end, where bass and kick sound together."""
     if drums is None:
@@ -151,11 +170,14 @@ def read(file: np.ndarray, source: np.ndarray, walk: tuple, rate: int, *, drums:
             if not hits or hit.file_s - hits[-1].file_s > APART_S:          # the end of one piece and the start of the next are one place
                 hits.append(hit)
             c[max(k - int(APART_S * fs), 0):k + int(APART_S * fs)] = 0
+    pace = float(np.median([base[1] - base[0] for *_, base in both]))
+    hits = [replace(h, db=min(h.db, _explained(lows, h, pace, fs, usual_kick))) for h in hits]
+    hits = [h for h in hits if h.db >= 20 * np.log10(least)]
     return Residue(tuple(sorted(hits, key=lambda h: h.file_s)), round(float(20 * np.log10(least)), 1), len(both))
 
 
 PLAIN_DB, TAIL_S = -15.0, 0.2           # from here on a hit is no trace of a stretch; what follows a hit this soon and softer is its tail
-ROUGH_DB = -19.0
+NEAR_S = 0.03                           # how far the song may lie beside its place at a hit
 FITS_DB = -10.0                         # a song whose own remainder hides hits softer than this under a kick was bent: ``read`` proves nothing there
 
 
@@ -165,24 +187,41 @@ def standing_out(file: np.ndarray, source: np.ndarray, walk: tuple, rate: int, d
     if not by_wave.pieces and not by_level.pieces:
         return (), ""
     fits = by_wave.pieces > 0 and by_wave.seen_db <= FITS_DB
-    # where the waves fit only roughly, what is left proves an added hit only where the file is louder there as well
-    rough = by_wave.seen_db > ROUGH_DB
-    hits = [replace(h, plain=h.db >= PLAIN_DB and (not rough or any(abs(h.file_s - x.file_s) <= APART_S for x in by_level.hits))) for h in by_wave.hits] if fits else []
+    levels = _levels(file, source, walk, rate, 0.7)
+    hits = []
+    for h in by_wave.hits if fits else ():
+        rise = levels.rise(h.file_s) if levels else 0.0
+        hits.append(replace(h, plain=h.db >= max(PLAIN_DB, by_wave.seen_db + 4), rise_db=round(rise, 1)))
     hits += [h for h in by_level.hits if not any(abs(h.file_s - x.file_s) <= 2 * APART_S for x in hits)]
     hits = [h for h in hits if not any(0 < h.file_s - x.file_s <= TAIL_S and (x.kind == "weaker" or h.db <= x.db - 6) for x in hits)]        # its own tail
-    far = (f"hits down to {-by_wave.seen_db:.0f} dB under a usual kick can be seen" + (", but the song was stretched unevenly: a hit is a fault only where the file is louder there too" if rough else "") if fits else
+    far = (f"hits down to {-by_wave.seen_db:.0f} dB under a usual kick can be seen" if fits else
            f"the song was stretched so that its waves no longer fit: only places that stand {by_level.seen_db:.1f} dB or more over the recording can be seen, not a soft hit beside a kick")
     return tuple(sorted(hits, key=lambda h: h.file_s)), far
 
 
 LEVEL_S, HOP_S, SLACK_S = 0.04, 0.01, 0.02
 RISEN_DB, RISEN_OVER, HEARD_DB, LASTS_S = 2.5, 1.5, -18.0, 0.04
+FAR_DB, FAINT_DB = 6.0, -26.0           # a place this far over the recording is told however soft it is, down to this under a usual loud place
 
 
-def risen(file: np.ndarray, source: np.ndarray, walk: tuple, rate: int, *, min_like: float = 0.7) -> Residue:
-    """The same question by loudness alone, for a file whose waves were bent: where the low end stands over the recording's, ``LEVEL_S`` at a time, by more than it does
-    anywhere in most of the song. Deafer beside a kick than ``read``, but nothing a stretch does to the wave disturbs it. ``source_s`` of a hit is where the song was read."""
-    fs, hop = rate / STEP, HOP_S
+@dataclass(frozen=True)
+class _Levels:
+    """The low end of file and recording side by side, every ``HOP_S`` of the bars that were found, ``LEVEL_S`` at a time."""
+
+    file_s: np.ndarray
+    source_s: np.ndarray
+    got: np.ndarray                     # dB, the file
+    over: np.ndarray                    # dB over the loudest the recording is within ``SLACK_S``, the usual difference taken off
+    top: float                          # the file's loud places
+
+    def rise(self, at_s: float) -> float:
+        """How far the file stands over the recording at a hit: the most of the 60 ms from it on."""
+        near = (self.file_s >= at_s - 0.02) & (self.file_s <= at_s + 0.06)
+        return float(self.over[near].max()) if near.any() else 0.0
+
+
+def _levels(file: np.ndarray, source: np.ndarray, walk: tuple, rate: int, min_like: float) -> _Levels | None:
+    fs = rate / STEP
     ours, theirs = (sum(_low(x, rate, band) for band in BANDS) for x in (file, source))
     size = max(int(LEVEL_S * fs), 1)
     ours, theirs = (20 * np.log10(_size(x, size) + 1e-7) for x in (ours, theirs))
@@ -191,32 +230,41 @@ def risen(file: np.ndarray, source: np.ndarray, walk: tuple, rate: int, *, min_l
         if like < min_like:
             continue
         bar = walk[k + 1][0] - here if k + 1 < len(walk) else (here - walk[k - 1][0] if k else long)
-        at = np.arange(0, bar, hop)
+        at = np.arange(0, bar, HOP_S)
         rows.append((here + at, there + at * long / bar))
     if len(rows) < 4:
-        return Residue((), 0.0, 0)
+        return None
     t, s = (np.concatenate(x) for x in zip(*rows))
     inside = (t * fs < len(ours) - 1) & (s * fs > SLACK_S * fs) & ((s + SLACK_S) * fs < len(theirs) - 1)
     t, s = t[inside], s[inside]
     got = ours[(t * fs).astype(int)]
     cover = np.max([theirs[((s + d) * fs).astype(int)] for d in np.linspace(-SLACK_S, SLACK_S, 9)], axis=0)
-    loud = got > np.percentile(got, 97) + HEARD_DB
+    top = float(np.percentile(got, 97))
+    loud = got > top + HEARD_DB
     if loud.sum() < 50:
+        return None
+    return _Levels(t, s, got, got - cover - float(np.median((got - cover)[loud])), top)
+
+
+def risen(file: np.ndarray, source: np.ndarray, walk: tuple, rate: int, *, min_like: float = 0.7) -> Residue:
+    """The same question by loudness alone, for a file whose waves were bent: where the low end stands over the recording's by more than it does anywhere in most of the
+    song. Deafer beside a kick than ``read``, but nothing a stretch does to the wave disturbs it."""
+    seen = _levels(file, source, walk, rate, min_like)
+    if seen is None:
         return Residue((), 0.0, 0)
-    over = got - cover
-    over -= np.median(over[loud])
-    limit = max(RISEN_DB, RISEN_OVER * float(np.percentile(over[loud], 97)))
-    top, hits, k = float(np.percentile(got, 97)), [], 0
-    high = loud & (over > limit)
+    loud = seen.got > seen.top + HEARD_DB
+    limit = max(RISEN_DB, RISEN_OVER * float(np.percentile(seen.over[loud], 97)))
+    high = loud & (seen.over > limit) | (seen.got > seen.top + FAINT_DB) & (seen.over > max(FAR_DB, 2 * limit))
+    hits, k, t = [], 0, seen.file_s
     while k < len(t):
         if not high[k]:
             k += 1
             continue
         end = k
-        while end + 1 < len(t) and high[end + 1] and t[end + 1] - t[end] < 2 * hop:
+        while end + 1 < len(t) and high[end + 1] and t[end + 1] - t[end] < 2 * HOP_S:
             end += 1
-        if t[end] - t[k] >= LASTS_S - hop / 2:
-            i = k + int(np.argmax(over[k:end + 1]))
-            hits.append(Hit(float(t[k]), float(s[k]), round(float(got[i] - top), 1), "extra"))
+        if t[end] - t[k] >= LASTS_S - HOP_S / 2:
+            i = k + int(np.argmax(seen.over[k:end + 1]))
+            hits.append(Hit(float(t[k]), float(seen.source_s[k]), round(float(seen.got[i] - seen.top), 1), "extra", rise_db=round(float(seen.over[i]), 1)))
         k = end + 1
     return Residue(tuple(hits), round(limit, 1), len(t))

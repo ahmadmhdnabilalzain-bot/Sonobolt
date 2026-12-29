@@ -97,7 +97,7 @@ def test_a_built_and_heard_song_of_four_minutes_keeps_only_a_few_mb(real_ear, st
     _listener(monkeypatch, [(1, 4, "a hole")])
     out = tmp_path / "out"
     rep = groove_build.build_song(path, stems, out, beats=(np.arange(480) * 0.5, np.arange(120) * 2.0), n_bars=8,
-                                  listen=False)
+                                  listen=False, four_parts=True)
     assert rep["status"] != "refused", rep["reason"]
     assert _size(_work(tmp_path)) < 8_000_000
     with pytest.raises(written.Waiting):

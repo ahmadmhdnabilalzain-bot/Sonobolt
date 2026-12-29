@@ -40,9 +40,9 @@ def with_origin(report: dict, work: Path, source: Path | None = None, stems: Pat
 class Builder:
     """One song and its stems. Every build goes to its own folder under ``out``. No audio leaves the machine."""
 
-    def __init__(self, source: Path, stems: Path, out: Path, *, sections: bool = True, structure: Path | None = None):
+    def __init__(self, source: Path, stems: Path, out: Path, *, sections: bool = True, structure: Path | None = None, four_parts: bool = False):
         self.source, self.stems, self.out, self.sections = Path(source), Path(stems), Path(out), sections
-        self.structure = structure
+        self.structure, self.four_parts = structure, four_parts   # ``four_parts``: the folder has no played files, and the build is told so
         self.beats = None                                         # of the first build, so that a repair keeps the grid
         self.remade = self.out / "remade"                         # the first build's song at its tempo: repairs start from its samples
 
@@ -57,7 +57,7 @@ class Builder:
         done = folder / f"{self.source.stem}_qa.json"
         if done.is_file():                                        # a run that stopped at a question goes on here
             return self._kept(folder, json.loads(done.read_text(encoding="utf-8")))
-        report = groove_build.build_song(self.source, self.stems, folder, listen=False, sections=self.sections, deck=True, remade=self.remade, **more)
+        report = groove_build.build_song(self.source, self.stems, folder, listen=False, sections=self.sections, deck=True, remade=self.remade, four_parts=self.four_parts, **more)
         return self._kept(folder, report)
 
     def _kept(self, folder: Path, report: dict) -> dict:

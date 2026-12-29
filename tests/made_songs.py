@@ -121,6 +121,9 @@ def write(name: str, out: Path) -> Path:
     (out / name).mkdir(parents=True, exist_ok=True)
     for part, x in make(SONGS[name]).items():
         sf.write(out / f"{name}.wav" if part == "mix" else out / name / f"{part}.wav", x, RATE)
+    parts = make(SONGS[name])                                        # the two played files a build asks for beside the four parts
+    for played, of in (("beat_bass", ("drums", "bass")), ("instrumental", ("drums", "bass", "other"))):
+        sf.write(out / name / f"{played}.wav", sum(parts[k] for k in of), RATE)
     return out / f"{name}.wav"
 
 

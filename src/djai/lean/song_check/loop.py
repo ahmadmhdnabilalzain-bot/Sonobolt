@@ -55,12 +55,13 @@ def _digest(path: str | None) -> str | None:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def verdict(outcome: str, by: str, file: str | None, sheet: sheets.Sheet) -> dict:
-    """For whoever hands the file on: ``decision`` (the outcome), ``counts``: True only for his own "approved" of this file, ``mp3_sha256``, and ``beat_one``: "settled" or
-    "not settled" by the evidence of the sheet."""
+def verdict(outcome: str, by: str, file: str | None, sheet: sheets.Sheet, way_out: dict | None = None) -> dict:
+    """For whoever hands the file on: ``decision`` (the outcome), ``counts``: True only for his own "approved" of this file, ``mp3_sha256``, ``beat_one``: "settled" or
+    "not settled" by the evidence of the sheet, and ``way_out``: his plan for a later mix (``state`` chosen or open, ``bar`` of the file, ``voice``, ``why``), which says nothing of the file."""
     digest = _digest(file)
     return {"decision": outcome, "by": by, "counts": outcome == APPROVED and by == "DJ" and digest is not None, "mp3_sha256": digest,
-            "beat_one": "not settled" if dj.beat_one_open(sheet) else "settled"}
+            "beat_one": "not settled" if dj.beat_one_open(sheet) else "settled",
+            "way_out": way_out or {"state": "open", "bar": None, "voice": None, "why": "the DJ did not decide it"}}
 
 
 def _weight(sheet: sheets.Sheet) -> tuple[int, int]:
@@ -92,9 +93,11 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
     started = spent()
     usable: tuple[str, dict, sheets.Sheet] | None = None                  # the last file he called usable, and why
 
+    plan: dict | None = None                                               # his last word on the way out
+
     def close(outcome: str, by: str, why: str, of: dict, seen: sheets.Sheet) -> dict:
         file = (of.get("output") or {}).get("path")
-        record.update(outcome=outcome, by=by, why=why, file=file, usd=round(spent() - started, 4), verdict=verdict(outcome, by, file, seen))
+        record.update(outcome=outcome, by=by, why=why, file=file, usd=round(spent() - started, 4), verdict=verdict(outcome, by, file, seen, plan if by == "DJ" else None))
         return record
 
     def own(by: str, why: str) -> dict:
@@ -137,6 +140,14 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
             entry["no_answer"] = type(exc).__name__
             return alone("the DJ gave no usable answer")
         entry["answer"] = said
+        plan = said.get("way_out")
+        if said["approved"] and said["repair"]:                 # the file is finished; only where a later mix leaves it is ordered otherwise
+            moved = engine.build([*best_actions, engine.action(said, best_report)])
+            now, was = (_digest((r.get("output") or {}).get("path")) for r in (moved, best_report))
+            if now is not None and now == was:
+                best_report, best = moved, measure(moved)
+            else:
+                plan = {**(plan or {}), "state": "open", "why": f"{(plan or {}).get('why', '')} ({said['repair']} was ordered and would have changed the file, so it was left)"}
         if said["approved"]:
             return close(APPROVED, "DJ", said["why"], best_report, best)
         if said["ready"]:                                  # the mix has its file; a repair may still bring it to "approved"

@@ -1460,6 +1460,11 @@ def _beat_edges(song: Song, start: int, end: int) -> list[tuple[int, int]]:
     return [(max(a, 0), min(b, len(song.mix))) for a, b in zip(edges[:-1], edges[1:]) if b > start and a < end and b > 0]
 
 
+def own_fills_kept() -> bool:
+    """``DJAI_OWN_FILLS=1``: a fill of the song's own drums stays where a beat is laid. Off until it was measured on real songs by the listener."""
+    return os.environ.get("DJAI_OWN_FILLS", "0").strip() == "1"
+
+
 def _fills(song: Song, start: int, end: int) -> list[tuple[int, int]]:
     """The beats between ``start`` and ``end`` in which the song's own drums play a fill: the drum stem ``FILL_OVER_DB``
     over its full bars, loud enough to carry a beat, with ``FILL_STROKES`` strokes or more (rises a fifth of the beat's
@@ -1675,7 +1680,7 @@ def underlay(song: Song, bars: list[int], *, phase_bar: int | None = None, libra
         piece = heard - taken
         if not donor:
             here = start - lead
-            fills = [(a - here, b - here) for a, b in _fills(song, start, end)]
+            fills = [(a - here, b - here) for a, b in _fills(song, start, end)] if own_fills_kept() else []
             _blank(piece, fills, rate)
             _blank(before, fills, rate)
             stops = _stops(song, start, end)

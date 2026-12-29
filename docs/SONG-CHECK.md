@@ -32,9 +32,12 @@ as the way out, or the song's own opening (`song_repair.py`). Each has a test th
    The same words and section answer serve the whole round. For laid bars the intro is built on the song as it was and only the laid bars are put into the file; an intro that itself plays laid bars is made again, and the sheet says so.
    Shown on the made-up song: 0 of the 52 other bars changed.
    `kicks` compares loudness and is nearly deaf to a hit beside a kick: of 20 second hits planted 6 dB under it, 30 to 90 ms late, it named 2 to 11. So `added_hits` (`residue.py`) lays the recording under the
-   file, takes it out and names what is left: place, dB against a usual kick, and whether the build laid a beat there. On made-up songs played faster all 20 were named down to 14 dB under a kick and none was
-   named that was not there; hits 20 dB under are not seen. Where a stretch bent the waves only loud additions can be seen, and the line says so. A second hit is a fault, a soft trace is unsure, a laid beat's hit
-   where the song has none is what it is for.
+   file, takes it out and names what is left: place, dB against a usual kick, dB over the song, and whether the build laid a beat there. Every find is fitted once more for itself, so that the same sound lying a
+   hair beside its place accuses nobody. Fault: a second hit beside one of the song's own, a hit where nothing was laid, a low hit laid onto the song's own. A laid beat's hit where the song has none is what it is
+   for. On made-up songs played faster hits down to 14 dB under a kick were named and none that was not there; 20 dB under is not seen. Where a stretch bent the waves only loud additions can be seen, and the line
+   says so. The first version was tried on real songs: it filed two known cases wrongly and accused three clean places; this one has not been read on them yet.
+   Two questions are asked of the DJ and kept apart: whether the FILE is approved (no fault among its lines), and the WAY OUT of a later mix (`way_out`: chosen or open, bar, voice on or off). Lines under "mix points" never stand
+   against the file. With an approved file he may still order another way out; it is taken only if the MP3 stays byte for byte the same.
    Where the singing begins is told by the voice stem when it contradicts the words: a published line is matched where it is heard best, which can be a repeat. If the voice sings at full level for two bars or more
    before the first matched line, `lyric_before_entry` says "voice here, words not matched", names the later line as later, and checks against the recording's own voice whether anything is cut; a part called intro or
    break in which a voice sings is unsure. This is read from a finished build. New builds also look for the opening lines again before the place found (`song_map`). Tested on made-up words and voices only.
