@@ -50,7 +50,7 @@ class Stubs:
         self.beats = beats
         return Song(mix, stems, BPM, 0, 4, rate, self.confidence)
 
-    def remake_mended(self, mix, stems, beats, downbeats, rate, *, extra=None, track=None):
+    def remake_mended(self, mix, stems, beats, downbeats, rate, *, extra=None, track=None, others=None):
         self.mended += 1          # as the real one: it remakes with ``one_tempo.remake``
         return sys.modules["djai.lean.one_tempo"].remake(mix, stems, beats, downbeats, rate)
 

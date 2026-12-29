@@ -7,6 +7,8 @@ and the report says what every candidate read. Nothing is remade in the grid sta
 """
 from __future__ import annotations
 
+import functools
+import json
 import shutil
 import tempfile
 from collections.abc import Callable
@@ -72,3 +74,33 @@ def _moved(value, old: str, new: str):
     if isinstance(value, list):
         return [_moved(v, old, new) for v in value]
     return value.replace(old, new) if isinstance(value, str) else value
+
+
+def on_grid_faults(build_song: Callable) -> Callable:
+    """``groove_build.build_song`` wrapped: ``best`` over its grid stage's candidate maps. Its ``grid_map`` argument is the
+    list the first build fills, then each candidate's ``make``. A later build hears, reviews and decides nothing (no paid
+    call is made twice) and starts from the first one's work folder. A build that reuses an earlier map (``replay``,
+    ``remade``, ``mend`` off) is left as it is."""
+
+    @functools.wraps(build_song)
+    def build(song_path, stems_dir, out_dir, **kwargs):
+        if kwargs.get("replay") or kwargs.get("remade") or not kwargs.get("mend", True):
+            return build_song(song_path, stems_dir, out_dir, **kwargs)
+        others: list = []
+        work = f"{Path(song_path).stem}_work"
+
+        def one(make: Callable | None, folder: Path) -> dict:
+            if make is None:
+                return build_song(song_path, stems_dir, folder, **kwargs, grid_map=others)
+            if (Path(out_dir) / work).is_dir():
+                shutil.copytree(Path(out_dir) / work, folder / work, dirs_exist_ok=True)
+            quiet = {**kwargs, "listen": False, "review": False, "decide": False}
+            return build_song(song_path, stems_dir, folder, **quiet, grid_map=make)
+
+        rep = best(one, others, Path(out_dir))
+        if "maps_tried" in rep:          # the report file says what the returned report says
+            name = f"{Path(song_path).stem}_qa.json"
+            (Path(out_dir) / name).write_text(json.dumps(rep, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
+        return rep
+
+    return build

@@ -46,3 +46,22 @@ def test_bars_off_and_a_check_that_could_not_be_judged_are_faults():
     rep = {"checks": [{"name": "song_drift", "passed": True, "judged": False, "value": None, "limit": 4.5}],
            "one_tempo": {"bar_check": {"off": [{"bar": 3}]}}}
     assert [f["name"] for f in map_retry.faults(rep)] == ["song_drift", "bars_off"]
+
+
+def test_the_customers_build_hands_the_grid_stage_a_list_and_the_next_build_its_candidate(tmp_path, monkeypatch):
+    seen = []
+
+    @map_retry.on_grid_faults
+    def build_song(song_path, stems_dir, out_dir, *, grid_map=None, listen=True, mend=True, review=False, decide=False):
+        seen.append((grid_map if not callable(grid_map) else grid_map(), listen))
+        if isinstance(grid_map, list):
+            grid_map.append(("smooth", lambda: "smooth"))
+            return {"checks": [{"name": "grid_drift", "passed": False, "value": 20, "limit": 12}], "output": {}}
+        out_dir.mkdir(exist_ok=True)
+        return {"checks": [], "output": {"path": str(out_dir / "a.mp3")}}
+
+    rep = build_song("a.wav", tmp_path, tmp_path)
+    assert [made for made, _ in seen][1] == "smooth" and seen[1][1] is False and "maps_tried" in rep
+    seen.clear()
+    build_song("a.wav", tmp_path, tmp_path, mend=False)
+    assert seen == [(None, True)]

@@ -399,7 +399,7 @@ def test_a_review_can_add_a_note_and_never_a_hold():
 @pytest.mark.parametrize("on", [False, True])
 def test_the_build_calls_the_reviewer_only_when_asked(monkeypatch, tmp_path, on):
     seen = {}
-    monkeypatch.setattr(groove_build, "_build", lambda *a: seen.update(args=a))
+    monkeypatch.setattr(groove_build, "_build", lambda *a, **kw: seen.update(args=a))
     rep = groove_build.build_song(tmp_path / "s.wav", tmp_path, tmp_path, **({"review": True} if on else {}))
     assert seen["args"][-3] is on and ("deliver" in rep) is on
 
