@@ -23,6 +23,7 @@ The reports in ``finished`` and ``held`` hold titles: OUT must lie outside the r
 or new files in ``src``, with a ``DJAI_`` switch set that changes a build, or in a folder begun at another commit. Started
 again it goes on: a recorded song is skipped, one that failed to be fetched or built (outcome ``error``) is tried again.
 
+A file with exactly the bytes the owner approved is finished by his word (``by`` "owner", never in the DJ's name): its sheet is recorded, the DJ is not asked and orders nothing.
 An approved song that is only in the share and comes out as other bytes is held and reported, whatever the DJ said of it; the run goes on.
 
 Limits: words and lyrics are looked up over the network while building, so two machines can still choose another entry for
@@ -53,7 +54,7 @@ SONGS, PARTS, INDEX = "djai-private-intro-test-inputs", "djai-private-stems-resp
 FREE_GB, TRIES = 6.0, 3
 # variables that may be set: they name the DJ's door and where models lie, and change no sample of a build
 HARMLESS = {"DJAI_DJ_MODEL", "DJAI_DJ_VIA", "DJAI_ALIGN_WEIGHTS", "DJAI_PANNS_DIR", "DJAI_CLAP_DIR", "DJAI_EARS_PYLIB", "DJAI_STEM_WEIGHTS", "DJAI_DATA", "DJAI_WORK"}
-ERROR, FAULTS = "error", "faults"
+ERROR, FAULTS, APPROVED, OWNER = "error", "faults", "approved", "owner"
 SILENT = "the DJ gave no answer"
 REFUSED, NO_ROOM, STOPPED = 2, 3, 4
 
@@ -77,6 +78,7 @@ class Record:
     commit: str
     sha256: str | None = None
     counts: bool = False
+    by: str | None = None
     beat_one: str | None = None
     faults: list[str] = field(default_factory=list)
     open: list[str] = field(default_factory=list)
@@ -116,8 +118,8 @@ def approvals(told: list[str]) -> dict[int, str]:
     for pair in told:
         number, _, digest = pair.partition("=")
         digest = digest.lower()
-        if not number.isdigit() or len(digest) < 8 or set(digest) - set("0123456789abcdef"):
-            raise ValueError("--approved is NUMBER=SHA256 (at least its first 8 digits)")
+        if not number.isdigit() or len(digest) != 64 or set(digest) - set("0123456789abcdef"):
+            raise ValueError("--approved is NUMBER=SHA256, all 64 digits")
         out[int(number)] = digest
     return out
 
@@ -251,8 +253,8 @@ def sha256(path: Path) -> str:
 
 
 # ------------------------------------------------------------------ one song
-def judge(number: int, recording: Path, parts: Path, folder: Path, ask, spent: Callable[[], float], cap_usd: float) -> dict:
-    """The song's round, or its first sheet alone when that has a fault. Returns ``song_check.loop``'s record, with ``report``, the report of the file it names."""
+def judge(number: int, recording: Path, parts: Path, folder: Path, ask, spent: Callable[[], float], cap_usd: float, approved: str = "") -> dict:
+    """``approved``: the bytes the owner approved: made at the first build, they need no other word. The song's round, or its first sheet alone when that has a fault. Returns ``song_check.loop``'s record, with ``report``, the report of the file it names."""
     from djai.lean import grid
     from djai.lean.song_check import engine, loop, sheet
 
@@ -270,9 +272,13 @@ def judge(number: int, recording: Path, parts: Path, folder: Path, ask, spent: C
         return seen[path]
     first = builder.build([])
     found = measure(first)
-    if found.faults() or not Path((first.get("output") or {}).get("path") or "").is_file():
+    file = (first.get("output") or {}).get("path")
+    if approved and file and Path(file).is_file() and sha256(Path(file)) == approved:
+        verdict = {**loop.verdict(APPROVED, OWNER, file, found), "counts": True}
+        record = {"song": name, "outcome": APPROVED, "by": OWNER, "why": "the owner approved exactly this file by ear", "file": file, "open": [],
+                  "rounds": [{"actions": [], "sheet": loop._note(found), "answer": None}], "usd": 0.0, "verdict": verdict}
+    elif found.faults() or not Path((first.get("output") or {}).get("path") or "").is_file():
         faults = [x.name for x in found.faults()]
-        file = (first.get("output") or {}).get("path")
         record = {"song": name, "outcome": FAULTS, "by": "measurement", "why": "", "file": file, "open": faults or [x.name for x in found.open() if x.name in ("file", "audio")],
                   "rounds": [{"actions": [], "sheet": loop._note(found), "answer": None}], "usd": 0.0, "verdict": loop.verdict(FAULTS, "measurement", file, found)}
     else:
@@ -284,7 +290,7 @@ def judge(number: int, recording: Path, parts: Path, folder: Path, ask, spent: C
 def put_away(number: int, said: dict, original: str, out: Path, approved: str = "") -> str | None:
     """``approved``: the only bytes that may count as finished, when the owner approved this song. The file, its report under the original's name and the DJ's record, to ``finished`` or ``held``. Its sha256."""
     here = Path(said["file"]) if said.get("file") else None
-    good = bool(said["verdict"]["counts"]) and here is not None and here.is_file() and sha256(here).startswith(approved)
+    good = bool(said["verdict"]["counts"]) and here is not None and here.is_file() and approved in ("", sha256(here))
     folder, name = out / ("finished" if good else "held"), f"{number:02d}"
     folder.mkdir(exist_ok=True)
     file = Path(said["file"]) if said.get("file") else None
@@ -325,12 +331,12 @@ def one(number: int, out: Path, commit: str, store, ask, spent: Callable[[], flo
     folder.mkdir(parents=True, exist_ok=True)
     try:
         recording, parts = store.fetch(number, work)
-        said = judged(number, recording, parts, folder, ask, spent, cap_usd)
+        said = judged(number, recording, parts, folder, ask, spent, cap_usd, approved.get(number, ""))
         if any(r.get("no_answer") for r in said["rounds"]):       # a file he did not judge is not done
             raise LookupError(SILENT)
         digest = put_away(number, said, store.original_name(number, work), out, approved.get(number, ""))
         sheet_now = said["rounds"][-1]["sheet"] if said["rounds"] else {"faults": [], "open": []}
-        record = Record(number, said["outcome"], commit, digest, bool(said["verdict"]["counts"]), said["verdict"]["beat_one"], sheet_now["faults"], list(said["open"]),
+        record = Record(number, said["outcome"], commit, digest, bool(said["verdict"]["counts"]), said["verdict"]["by"], said["verdict"]["beat_one"], sheet_now["faults"], list(said["open"]),
                         [a for a in (said["rounds"][-1]["actions"] if said["rounds"] else [])], said["report"].get("bpm"), tools=tools)
         for text in folder.glob("sheet-*.txt"):
             (out / "sheets").mkdir(exist_ok=True)
@@ -342,7 +348,7 @@ def one(number: int, out: Path, commit: str, store, ask, spent: Callable[[], flo
     finally:
         shutil.rmtree(work, ignore_errors=True)
     record.minutes, record.usd = round((time.monotonic() - started) / 60, 1), round(spent() - paid, 4)
-    wrong = number in approved and record.outcome != ERROR and not (record.sha256 or "").startswith(approved[number])
+    wrong = number in approved and record.outcome != ERROR and record.sha256 != approved[number]
     if wrong:
         record.why, record.counts = "NOT the bytes the owner approved: held", False
     note(out, record)
@@ -352,7 +358,7 @@ def one(number: int, out: Path, commit: str, store, ask, spent: Callable[[], flo
 
 
 def told(r: Record) -> str:
-    return (f"{r.song:>3}  {r.outcome}  {(r.sha256 or '-')[:12]}  {r.minutes:g} min  ${r.usd:.2f}" + (f"  faults: {', '.join(r.faults)}" if r.faults else "")
+    return (f"{r.song:>3}  {r.outcome}{" by the owner" if r.by == OWNER else ""}  {(r.sha256 or '-')[:12]}  {r.minutes:g} min  ${r.usd:.2f}" + (f"  faults: {', '.join(r.faults)}" if r.faults else "")
             + (f"  repairs: {', '.join(r.repairs)}" if r.repairs else "") + (f"  {r.why}" if r.why else ""))
 
 

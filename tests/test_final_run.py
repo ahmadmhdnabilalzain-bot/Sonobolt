@@ -71,7 +71,7 @@ class FakeStore:
 
 
 def _judged(kind=None):
-    def judged(number, recording, parts, folder, ask, spent, cap):
+    def judged(number, recording, parts, folder, ask, spent, cap, approved=""):
         file = folder / "Private Title.mp3"
         file.write_bytes(b"song %d" % number)
         (folder / "sheet-1.txt").write_text("numbers")
@@ -109,19 +109,47 @@ def test_what_a_run_leaves_and_that_it_goes_on(tmp_path):
 
 
 def test_it_stops_for_room_for_money_for_other_bytes_and_for_a_silent_dj(tmp_path):
-    for more, code, asked in (({"room": lambda _: 5.0}, F.NO_ROOM, []), ({"most": 0.4}, F.STOPPED, []), ({"approved": {1: "867a439f"}, "tests": (1,)}, F.STOPPED, [1]),
+    for more, code, asked in (({"room": lambda _: 5.0}, F.NO_ROOM, []), ({"most": 0.4}, F.STOPPED, []), ({"approved": {1: "8" * 64}, "tests": (1,)}, F.STOPPED, [1]),
                               ({"kind": {1: "silent", 2: "silent"}}, F.STOPPED, [1, 2])):
         out = tmp_path / str(len(list(tmp_path.iterdir())))
         _, store, stop = _go(out, [1, 2, 3], **more)
         assert stop.code == code and store.asked == asked
-    good = hashlib.sha256(b"song 1").hexdigest()[:10]
+    good = hashlib.sha256(b"song 1").hexdigest()
     assert _go(tmp_path / "good", [1], approved=F.approvals([f"1={good}"]))[2] is None
     with pytest.raises(ValueError):
-        F.approvals(["1=xyz"])
+        F.approvals(["1=867a439f"])
+
+
+def test_exactly_the_owners_bytes_are_finished_by_his_word_and_the_dj_is_not_asked(tmp_path, monkeypatch):
+    from djai.lean.song_check import engine, sheet
+    mp3 = tmp_path / "a title.mp3"
+    mp3.write_bytes(b"the file")
+    report = {"song": "a title.mp3", "output": {"path": str(mp3)}}
+
+    class Builder:
+        def __init__(self, *a):
+            pass
+
+        def build(self, actions):
+            return report
+
+        def close(self):
+            pass
+    monkeypatch.setattr(engine, "Builder", Builder)
+    monkeypatch.setattr(sheet, "of_build", lambda *a, **k: sheet.Sheet("01", "", 100.0, 60, (sheet.Line("bass", "intro_bass", sheet.FAULT, "thin", "x"),), True))
+
+    def ask(*_):
+        raise AssertionError("he is not asked")
+    said = F.judge(1, mp3, tmp_path, tmp_path, ask, lambda: 0.0, 0.5, F.sha256(mp3))
+    assert (said["outcome"], said["by"], said["verdict"]["by"], said["verdict"]["counts"]) == ("approved", "owner", "owner", True) and said["rounds"][0]["sheet"]["faults"] == ["intro_bass"]
+    F.put_away(1, said, "a title.mp3", tmp_path, F.sha256(mp3))
+    records = intro_pack.read_records(tmp_path / "finished")
+    assert intro_pack.approval(F.sha256(mp3), records) is None and records[F.sha256(mp3)] == [("approved", True, True)]
+    assert F.judge(1, mp3, tmp_path, tmp_path, ask, lambda: 0.0, 0.5, "0" * 64)["outcome"] == F.FAULTS
 
 
 def test_an_approved_song_that_comes_out_otherwise_is_held_and_the_run_goes_on(tmp_path):
-    lines, store, stop = _go(tmp_path / "o", [1, 2], approved={1: "3f30cf75"})
+    lines, store, stop = _go(tmp_path / "o", [1, 2], approved={1: "3" * 64})
     assert stop is None and store.asked == [1, 2] and "NOT the bytes the owner approved" in lines[0]
     assert (tmp_path / "o/held/01-intro.mp3").is_file() and [p.name for p in sorted((tmp_path / "o/finished").glob("*.mp3"))] == ["02-intro.mp3"]
     assert not F.record_of(tmp_path / "o", 1).counts and "other bytes here: 1" in F.table([tmp_path / "o"])[0]

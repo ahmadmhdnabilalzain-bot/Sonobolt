@@ -5,7 +5,7 @@
 BUILDS: the build folders (every ``*_qa.json`` or ``NN-qa.json`` in them, with its MP3 beside it). DIR: the DJ's records,
 JSON files (``song_check``'s ``NN_checked.json``) whose ``verdict`` holds ``decision``, ``counts``, ``mp3_sha256`` and
 ``beat_one``: a song goes in only when a record says "approved", counted, for exactly the bytes of its MP3, and none says
-otherwise about them. The records hold titles: they are read, never packed. LIST: the originals' names, as
+otherwise about them. A record of a file the owner approved by ear says ``by`` "owner". The records hold titles: they are read, never packed. LIST: the originals' names, as
 ``intro-inputs.json`` (``files``: ``order``, ``filename``, ``sha256``) or one name a line. Two names of one file (the same
 ``sha256``) both go in, under each name; so do two the list holds as different files of one recording, when ``--same`` names
 them: song 130 then takes the finished file of 110. ORIGINALS: the original files, to compare title and artist with; without it the
@@ -36,7 +36,7 @@ from pathlib import Path, PurePosixPath
 
 from .filehash import sha256_file
 
-APPROVED, SETTLED = "approved", "settled"
+APPROVED, SETTLED, OWNER = "approved", "settled", "owner"          # what the owner approved by ear starts where he heard it start
 OTHERS = ("usable", "open points", "own opening", "no usable sound", "rejected", "undecided")     # said of a file, not "yes"
 
 
@@ -106,7 +106,7 @@ def read_records(root: Path) -> dict[str, list[tuple[str, bool, bool]]]:
             said = json.loads(path.read_text(encoding="utf-8"))["verdict"]
             if said["mp3_sha256"]:
                 out.setdefault(str(said["mp3_sha256"]).lower(), []).append(
-                    (str(said["decision"]), said.get("counts") is True, said.get("beat_one") == SETTLED))
+                    (str(said["decision"]), said.get("counts") is True, said.get("beat_one") == SETTLED or said.get("by") == OWNER))
         except (OSError, ValueError, KeyError, TypeError):
             continue
     return out
