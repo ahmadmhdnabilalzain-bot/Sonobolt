@@ -22,6 +22,7 @@ from scipy.signal import butter, fftconvolve, lfilter, resample_poly, sosfilt
 
 from . import SAMPLE_RATE, audio_io, loudness, standard_level
 from .groove_types import BEATS, Check
+from .limiter import true_peak_dbtp
 
 # analysis
 ASR = 22050  # analysis rate: the onset bands stop at 9 kHz
@@ -118,7 +119,6 @@ CHORD_MARGIN = 0.06  # chord changes must favour another beat over beat 1 by thi
 STILL_BAR = 0.02  # harmony this alike from bar to bar (one held chord, or drums alone: at most 0.005 on synthetic music)
 STILL_BEAT = 0.15  # ... that also changes less than this on every beat of the bar has no chord changes to read
 DRUM_LEAN = 0.05  # kick or snare parity needed before an odd-beat shift is believed
-PEAK_TAPS = 16  # samples each side for the interpolation
 MONO_LIMIT_DB = -3.0  # bass level of the mono sum against the stereo channels
 MONO_OVER_SOURCE_DB = 0.5  # a song released with a wide bass: the file may measure this much worse than the song
 
@@ -901,8 +901,9 @@ def check_level(mono: np.ndarray, bpm: float, intro_bars: int) -> list[Check]:
     return out
 
 
-def check_gaps(mono: np.ndarray, bpm: float, intro_bars: int) -> Check:
-    """No hole and no muted beat in the intro. The last bar may stop."""
+def check_gaps(mono: np.ndarray, bpm: float, intro_bars: int, source: np.ndarray | None = None) -> Check:
+    """No hole and no muted beat in the intro. The last bar may stop. A silence the untouched song (``source``, mono at ``ASR``, at the file's tempo) has at the same place is its own
+    rest and no fault: the sound beside it must be found there and the source be as quiet (``_rests_there``). A beat laid under that sound hides it, and the silence then counts as ours."""
     beat = 60.0 / bpm * ASR
     n = (intro_bars - 1) * BEATS
     end = int(round(n * beat))
@@ -925,17 +926,14 @@ def check_gaps(mono: np.ndarray, bpm: float, intro_bars: int) -> Check:
     fine = (
         _db((x[: len(x) // frame * frame].reshape(-1, frame) ** 2).mean(axis=1)) - whole
     )
-    run = 0
     begun = np.maximum.accumulate(fine >= HOLE_DB)                 # silence before the first sound is beat_one's
-    for k, quiet in enumerate((fine < HOLE_DB) & begun):
-        run = run + 1 if quiet else 0
-        if run * 10 >= HOLE_MS:
-            return fail(
-                float(run * 10),
-                HOLE_MS,
-                (k - run + 1) * frame / ASR,
-                "The sound cuts out",
-            )
+    edges, rests = np.flatnonzero(np.diff(np.r_[False, (fine < HOLE_DB) & begun, False].astype(int))), []
+    for first, last in zip(edges[::2], edges[1::2]):
+        if (last - first) * 10 < HOLE_MS:
+            continue
+        if source is None or not _rests_there(mono, source, int(first) * frame, int(last) * frame, whole):
+            return fail(float(HOLE_MS), HOLE_MS, first * frame / ASR, "The sound cuts out")
+        rests.append(int(first) * frame / ASR)
     env = onset_envelopes(mono[: end + ENV_WIN])
     total = (env * np.array(BAND_WEIGHT)[:, None]).sum(axis=0)
     cuts = [int(round(k * beat / HOP)) for k in range(n + 1)]
@@ -970,8 +968,35 @@ def check_gaps(mono: np.ndarray, bpm: float, intro_bars: int) -> Check:
         True,
         None,
         None,
-        f"No gap or missed beat in bars 1 to {intro_bars - 1}.",
+        f"No gap or missed beat in bars 1 to {intro_bars - 1}."
+        + (f" The song's own rest at {', '.join(f'bar {int(t * bpm / 240 + 0.02) + 1} ({_clock(t)})' for t in rests[:4])}: the untouched song is as silent there." if rests else ""),
     )
+
+
+def _as_quiet(mono: np.ndarray, there: np.ndarray, gain: float, a: int, b: int, ref: float) -> bool:
+    """Is the source, brought to the file's level, as quiet ``there`` as the file is from ``a`` to ``b``?"""
+    level = float(_db(np.mean((gain * there) ** 2)))
+    return level <= max(float(_db(np.mean(mono[a:b] ** 2))) + 6.0, ref + HOLE_DB + 10.0)
+
+
+def _rests_there(mono: np.ndarray, source: np.ndarray, a: int, b: int, ref: float) -> bool:
+    """Does the untouched song rest where the file does from ``a`` to ``b``? The sound beside the hole is looked for in the source; a sound that is not found excuses nothing."""
+    lead = int(SOURCE_LEAD_S * ASR)
+    for near, offset in ((mono[max(a - lead, 0) : a], min(lead, a)), (mono[b : b + lead], -(b - a))):
+        if len(near) < ASR // 2 or float(_db(np.mean(near**2))) < ref + HOLE_DB:
+            continue
+        places = source_places(source, near)
+        for at in places:
+            there = source[max(at + offset, 0) : max(at + offset + (b - a), 0)]
+            if not len(there):
+                continue
+            under = source[at : at + len(near)]
+            gain = float(np.sqrt(np.mean(near**2) / (np.mean(under**2) + 1e-12)))
+            if _as_quiet(mono, there, gain, a, b, ref):
+                return True
+        if places:
+            return False
+    return False
 
 
 def songs_gain(mono: np.ndarray, source: np.ndarray, at: tuple[int, int]) -> float | None:
@@ -1049,8 +1074,7 @@ def check_song_gaps(mono: np.ndarray, bpm: float, intro_bars: int, source: np.nd
     played = None if known is None else songs_gain(mono, source, known)
 
     def as_quiet(there, gain, a, b):
-        level = float(_db(np.mean((gain * there) ** 2)))
-        return level <= max(float(_db(np.mean(mono[a:b] ** 2))) + 6.0, ref + HOLE_DB + 10.0)
+        return _as_quiet(mono, there, gain, a, b, ref)
 
     def own(a, b):
         if played is not None:
@@ -1059,22 +1083,7 @@ def check_song_gaps(mono: np.ndarray, bpm: float, intro_bars: int, source: np.nd
             starts = [*range(a, b - size, frame), b - size]
             return b <= last and all(
                 as_quiet(source[t - known[0] + known[1] : t - known[0] + known[1] + size], played, t, t + size) for t in starts)
-        lead = int(SOURCE_LEAD_S * ASR)
-        for near, offset in ((mono[max(a - lead, 0) : a], min(lead, a)), (mono[b : b + lead], -(b - a))):
-            if len(near) < ASR // 2 or float(_db(np.mean(near**2))) < ref + HOLE_DB:
-                continue
-            places = source_places(source, near)
-            for at in places:
-                there = source[max(at + offset, 0) : max(at + offset + (b - a), 0)]
-                if not len(there):
-                    continue
-                under = source[at : at + len(near)]
-                gain = float(np.sqrt(np.mean(near**2) / (np.mean(under**2) + 1e-12)))
-                if as_quiet(there, gain, a, b):
-                    return True
-            if places:
-                return False
-        return False
+        return _rests_there(mono, source, a, b, ref)
 
     for a, b in merged[:SONG_TRIES]:
         if not own(a, b):
@@ -1450,22 +1459,6 @@ def check_crop(mono: np.ndarray, bpm: float, intro_bars: int) -> Check:
 # ---------------------------------------------------------------- the whole file
 
 
-def true_peak_dbtp(x: np.ndarray) -> tuple[float, int]:
-    """Four-times interpolated peak in dBTP and the frame it is at. Every sample is looked at: in a clipped master
-    millions share the top level, and the peak between two of them can be anywhere."""
-    taps = np.arange(-PEAK_TAPS, PEAK_TAPS + 1)
-    window = np.kaiser(len(taps) + 2, 6.0)[1:-1]
-    best, frame = 0.0, 0
-    for channel in x.T:
-        padded = np.pad(np.asarray(channel, dtype=np.float64), PEAK_TAPS)
-        for offset in (0.0, 0.25, 0.5, 0.75):
-            peaks = np.abs(np.convolve(padded, (np.sinc(taps - offset) * window)[::-1], "valid"))
-            k = int(np.argmax(peaks))
-            if peaks[k] > best:
-                best, frame = float(peaks[k]), k
-    return float(20 * np.log10(best + 1e-12)), frame
-
-
 def check_peak(x: np.ndarray, rate: int, allowance_db: float) -> Check:
     peak, frame = true_peak_dbtp(x)
     limit = PEAK_LIMIT_DBTP + allowance_db
@@ -1586,7 +1579,7 @@ def check(
         check_intro_end(mono, grid, intro_bars, song),
         check_song_gaps(mono, grid, intro_bars, song, source_at_s),
         check_ending(mono, song),
-        check_gaps(mono, grid, intro_bars),
+        check_gaps(mono, grid, intro_bars, song),
         check_clicks(x, rate, grid, intro_bars, source),
         check_peak(x, rate, mp3_allowance_db),
         check_mono(x, rate, source),

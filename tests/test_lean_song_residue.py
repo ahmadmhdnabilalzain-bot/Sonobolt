@@ -185,7 +185,7 @@ def test_where_the_song_has_no_drums_the_laid_beat_is_named_without_blame(monkey
     places = [(9, 3, 1, -7, -16), (10, 1, 1, -5, -12)]
     assert _put(monkeypatch, *places).state == sheet.FAULT
     line = _put(monkeypatch, *places, plays=False)
-    assert line.state == sheet.OK and line.bars == () and "is what was wanted: bar 9 beat 3.1 +9 dB" in line.says
+    assert line.state == sheet.OK and line.bars == () and "are our beat, by the rule" in line.says and "bar 9 beat 3.1 +9 dB" in line.says
     assert _put(monkeypatch, *places, plays=False, runs=()).state == sheet.FAULT            # nobody laid a beat there: the song itself was changed
 
 
@@ -195,16 +195,16 @@ def test_a_hit_the_file_has_lost_is_a_fault_and_a_place_silent_in_both_is_not_re
     assert all(max(x.file_db, x.song_db) > -30 for x in residue.sixteenths(song["mono"], song["mono"], walk, RATE))
 
 
-def test_the_songs_drums_play_by_their_low_strokes_and_not_by_their_level():
+def test_the_songs_drums_play_by_the_engines_own_rule():
     t = np.arange(int(0.12 * RATE)) / RATE
-    kick, drums = np.sin(2 * np.pi * 55 * t) * np.exp(-t / 0.04), 0.0005 * np.random.default_rng(1).standard_normal(RATE * 20)
+    kick, drums = np.sin(2 * np.pi * 55 * t) * np.exp(-t / 0.04), np.zeros(RATE * 20)
     for bar in range(10):
-        for beat in {0: (), 1: (), 6: (2,)}.get(bar, range(4)):                         # bar 7 has one kick, bars 1 and 2 only a loud shaker
+        for beat in {0: (), 1: (), 6: (2,)}.get(bar, range(4)):                         # bar 7 has one kick, bars 1 and 2 none
             drums[int((bar * 2 + beat * 0.5) * RATE):][:len(kick)] += kick
-    drums[:RATE * 4] += 0.2 * np.diff(np.random.default_rng(2).standard_normal(RATE * 4 + 1))
     walk = tuple((k * 2.0, k * 2.0, 2.0, 1.0) for k in range(10))
-    assert [k for k, plays in sheet._drums_play(drums.astype(np.float32), walk).items() if not plays] == [0, 1]
-    assert sheet._drums_play(None, walk) == {} and sheet._drums_play(np.zeros(RATE * 20, np.float32), walk) == {}
+    assert [k for k, plays in sheet._drums_play(drums, drums, walk).items() if not plays] == [0, 1, 6]
+    loud = drums + 40 * np.random.default_rng(3).standard_normal(len(drums))              # so far under the song the part is leakage
+    assert not any(sheet._drums_play(drums, loud, walk).values()) and sheet._drums_play(None, drums, walk) == {}
 
 
 def test_a_soft_low_hit_of_a_laid_beat_is_read_from_the_sound(song, tmp_path):
@@ -223,12 +223,3 @@ def test_a_beat_is_laid_beside_its_own_sound_and_not_beside_the_louder_hit_after
         x[k * n:][:len(kick)] += (0.05 if k % 2 else 1.0) * kick                       # a soft beat right before every loud one
     walk = tuple((k * 4 * beat, k * 4 * beat, 4 * beat, 1.0) for k in range(1, 18))
     assert max(abs(r.over) for r in residue.sixteenths(x, x, walk, RATE)) < 0.1
-
-
-def test_a_stroke_is_counted_with_the_bar_it_opens():
-    from djai.lean.song_check import plain
-    t, drums = np.arange(int(0.12 * RATE)) / RATE, np.zeros(RATE * 40, np.float32)
-    for k in range(18):
-        drums[int((k * 2.0 + (0.98 if k % 2 else 1.0)) * RATE):][:len(t)] += np.sin(2 * np.pi * 55 * t) * np.exp(-t / 0.04)       # some 20 ms early
-    assert plain.strikes_in(drums, [(1.0 + 2 * k, 2.0 + 2 * k) for k in range(18)]) == dict.fromkeys(range(18), True)
-    assert not any(plain.strikes_in(drums, [(2.0 + 2 * k, 3.0 + 2 * k) for k in range(17)]).values())

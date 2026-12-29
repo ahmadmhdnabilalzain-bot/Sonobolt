@@ -105,6 +105,9 @@ AS_STRONG_DB = -3.0  # ... and one within this of it carries the beat by itself
 BREAK_UNDER_DB = 12.0  # a beat this far under the song's loud beats (75th percentile) is the song's own stop: nothing is laid
 FILL_OVER_DB = 6.0  # a beat of the drum stem this far over the song's full drum bars (and able to carry a beat) ...
 FILL_STROKES = 3  # ... with at least this many strokes in it is a fill; a lone big stroke is not
+OWN_DRUMS_UNDER_DB = 24.0  # a bar's drum stem no further than this under the mix is the song's drums, not leakage ...
+OWN_DRUM_GAP = 3  # bars without them between bars with them: ours stays out too, it does not flicker in and out
+OWN_DRUM_STROKES = 2  # ... when it has low strokes on at least this many of its four beats: then nothing of ours plays
 HOLE_DB = 10.0  # an intro beat this far under both its neighbours is a hole ...
 CARRY_MOST = 4.0  # ... and the layer's beat carried into it is lifted at most this much (12 dB)
 STEM_LIMIT_S = 0.008  # an added hit must be this close to the song's own drum stem, by its start and by its rise
@@ -1509,11 +1512,22 @@ def _blank(x: np.ndarray, spans: list[tuple[int, int]], rate: int) -> None:
             x[j : j + k] *= np.linspace(0, 1, k, dtype=np.float32)[:, None]
 
 
-def _keeps_time(song: Song, start: int, end: int) -> bool:
-    """The untouched song has a low stroke of its own on at least half the beats between ``start`` and ``end``."""
-    low = _band(_mono(song.mix), song.rate, *SONG_STROKE_HZ)
-    beats = [a for a, b in _beat_edges(song, start, end) if a >= start - song.bar / 16]
-    return bool(beats) and 2 * sum(_low_stroke(low, a, song.rate) is not None for a in beats) >= len(beats)
+def drums_play(drums: np.ndarray, mix: np.ndarray, rate: int, a: int, b: int) -> bool:
+    """Do the song's own drums play in the bar from frame ``a`` to ``b`` of the untouched song? Its drum stem is more than leakage (``OWN_DRUMS_UNDER_DB``) and has low strokes on
+    ``OWN_DRUM_STROKES`` of the four beats. The one answer to this for the engine (``drums_there``) and for the check of the finished file (``song_check.sheet``)."""
+    long, a, b = b - a, max(a, 0), min(b, len(mix), len(drums))
+    if b - a < long / 2 or _db(drums[a:b]) < _db(mix[a:b]) - OWN_DRUMS_UNDER_DB:
+        return False
+    pad = int(0.2 * rate)
+    lo, hi = max(a - pad, 0), min(b + pad, len(mix))
+    low = _band(_mono(drums[lo:hi]), rate, *SONG_STROKE_HZ)
+    strokes = sum(_low_stroke(low, int(a - lo + k * long / 4), rate) is not None for k in range(4))
+    return strokes >= OWN_DRUM_STROKES
+
+
+def drums_there(song: Song, bar: int) -> bool:
+    """The untouched song plays its own drums in this bar (``drums_play``). After the entry nothing of ours plays in such a bar."""
+    return drums_play(song.stems["drums"], song.mix, song.rate, song.at(bar), song.at(bar) + int(round(song.bar)))
 
 
 def _late_by(layer: np.ndarray, song: np.ndarray, rate: int, most_s: float = 0.03) -> int:
@@ -1536,6 +1550,26 @@ def _late_by(layer: np.ndarray, song: np.ndarray, rate: int, most_s: float = 0.0
             continue
         score += np.array([np.dot(a[most : n - most], b[most + d : n - most + d]) for d in range(-most, most + 1)]) / norm
     return (int(np.argmax(score)) - most) * hop if score.max() > 0 else 0
+
+
+def _keeps_time(song: Song, start: int, end: int) -> bool:
+    """The untouched song has a low stroke of its own on at least half the beats between ``start`` and ``end``."""
+    low = _band(_mono(song.mix), song.rate, *SONG_STROKE_HZ)
+    beats = [a for a, b in _beat_edges(song, start, end) if a >= start - song.bar / 16]
+    return bool(beats) and 2 * sum(_low_stroke(low, a, song.rate) is not None for a in beats) >= len(beats)
+
+
+def stays_out(song: Song, bars: list[int], *, borrowed: bool) -> list[int]:
+    """Which of the song's ``bars`` after the entry get nothing of ours, whatever the layer is made from: those in which the
+    song plays its own drums (``drums_there``), and, for drums borrowed from elsewhere in the song, all of them where the
+    song keeps its own time on any instrument (they are its own strokes a second time)."""
+    if borrowed and bars and _keeps_time(song, max(song.at(bars[0]), 0), min(song.at(bars[-1] + 1), len(song.mix))):
+        return list(bars)
+    theirs = [b for b in bars if drums_there(song, b)]
+    for a, b in zip(theirs[:], theirs[1:]):
+        if 1 < b - a <= OWN_DRUM_GAP + 1:
+            theirs += range(a + 1, b)
+    return sorted(b for b in set(theirs) if b in bars)
 
 
 def carry_through_stops(layer: np.ndarray, under: np.ndarray, song: Song, held: list[int]) -> int:
@@ -1678,9 +1712,9 @@ def underlay(song: Song, bars: list[int], *, phase_bar: int | None = None, libra
             own = own + _left_of_effect(music, song.stems["drums"][start - lead : end], rate) * replaced[:, None]
         layer = _under_ceiling(song.mix[start - lead : end] - own,
                                (layer[: end - start + lead] * gain).astype(np.float32), rate)
-        keeps = donor and phase_bar is not None and _keeps_time(song, max(song.at(phase_bar), start), end)
-        if keeps:                  # the song keeps its own time: the intro's borrowed drums sit on it, and after the entry
-            i = max(song.at(phase_bar) - (start - lead), 0)                 # nothing of ours is added (below)
+        theirs_bars = stays_out(song, [bar for bar in run if phase_bar is not None and bar >= phase_bar], borrowed=bool(donor))
+        if donor and theirs_bars:  # the song plays its own drums after the entry: the intro's borrowed ones sit on them
+            i = max(song.at(theirs_bars[0]) - (start - lead), 0)
             late = _late_by(layer[i:], song.mix[start - lead : end][i:], rate)
             if late:
                 layer = np.roll(layer, late, axis=0)
@@ -1714,15 +1748,7 @@ def underlay(song: Song, bars: list[int], *, phase_bar: int | None = None, libra
                         back[b - k : b] = np.minimum(back[b - k : b], np.linspace(0, 1, k, dtype=np.float32))
                 taken = own * back[:, None]
         piece = heard - taken
-        if donor:
-            # borrowed drums are for the intro: where the song keeps its own time after the entry it plays as it is (its
-            # strokes are not made louder, doubled or thinned by ours)
-            if keeps:
-                i = max(song.at(phase_bar) - (start - lead), 0)
-                k = min(max(int(0.004 * rate), 1), i)
-                piece[i - k : i] *= np.linspace(1, 0, k, dtype=np.float32)[:, None]
-                piece[i:] = 0
-        else:
+        if not donor:
             here = start - lead
             fills = [(a - here, b - here) for a, b in _fills(song, start, end)] if own_fills_kept() else []
             _blank(piece, fills, rate)
@@ -1733,6 +1759,24 @@ def underlay(song: Song, bars: list[int], *, phase_bar: int | None = None, libra
                 info["stops_s"] = [[round(a / rate, 2), round(b / rate, 2)] for a, b in stops]
             if fills:
                 info["own_fills_s"] = [[round((a + here) / rate, 2), round((b + here) / rate, 2)] for a, b in fills]
+        if theirs_bars:            # after the entry the song's own drums play alone, whatever our layer was made from
+            ramp = max(int(0.002 * rate), 1)                 # the fades lie inside those bars: nothing before them changes
+            spans: list[list[int]] = []
+            for bar in theirs_bars:
+                a, b = song.at(bar) - (start - lead), song.at(bar + 1) - (start - lead)
+                if spans and abs(spans[-1][1] - a) <= 1:
+                    spans[-1][1] = b
+                else:
+                    spans.append([a, b])
+            _blank(piece, [(a + ramp, b if b >= len(piece) else b - ramp) for a, b in spans], rate)
+            info["own_drums_bars"] = theirs_bars
+        if phase_bar is not None and run[-1] >= phase_bar and (softer := float(song.report.get("after_beat_db") or 0.0)):      # the DJ ordered less of it there
+            i, ramp = max(song.at(phase_bar) - (start - lead), 0), max(int(0.005 * rate), 1)
+            turned = np.full(len(piece), 10 ** (softer / 20), np.float32)
+            turned[:i] = 1.0
+            turned[i : i + ramp] = np.linspace(1.0, turned[-1], ramp, dtype=np.float32)[: len(turned) - i]
+            piece = piece * turned[:, None]
+            info["after_entry_db"] = softer
         plain[start - lead : end] += before
         out[start - lead : end] += piece
         info["own_drums_replaced_db"] = round(_db(own) - full_db, 1)

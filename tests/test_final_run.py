@@ -71,7 +71,7 @@ class FakeStore:
 
 
 def _judged(kind=None):
-    def judged(number, recording, parts, folder, ask, spent, cap, approved=""):
+    def judged(number, recording, parts, folder, ask, spent, cap, approved="", ears=None):
         file = folder / "Private Title.mp3"
         file.write_bytes(b"song %d" % number)
         (folder / "sheet-1.txt").write_text("numbers")

@@ -1,0 +1,708 @@
+diff --git a/src/djai/lean/analysis/section_features.py b/src/djai/lean/analysis/section_features.py
+index f9e8a536..d47ace00 100644
+--- a/src/djai/lean/analysis/section_features.py
++++ b/src/djai/lean/analysis/section_features.py
+@@ -12,7 +12,7 @@ from pathlib import Path
+ 
+ import numpy as np
+ 
+-from .. import audio_io, grid, phrases
++from .. import audio_io, grid, phrases, tempo_grid
+ 
+ RATE = 22050
+ BOOTH_RATE = 44100
+@@ -23,8 +23,8 @@ VERSION = 3                  # raise when a measurement changes: old cache files
+ def booth_grid(folder: Path) -> tuple[np.ndarray, int]:
+     """``(downbeat times, beats per bar)`` of a prepared song's known grid."""
+     song = json.loads((Path(folder) / "song.json").read_text(encoding="utf-8"))
+-    start = float(song["beat0"]) / BOOTH_RATE
+-    return start + np.arange(int(song["bars"]) + 1) * 240.0 / float(song["bpm"]), 4
++    lies = tempo_grid.of_record(song, BOOTH_RATE)
++    return np.array([lies.time_of(k) for k in range(int(song["bars"]) + 1)]), 4
+ 
+ 
+ def booth_stems(folder: Path) -> dict[str, np.ndarray]:
+diff --git a/src/djai/lean/booth/censor.py b/src/djai/lean/booth/censor.py
+index ff671959..380541f8 100644
+--- a/src/djai/lean/booth/censor.py
++++ b/src/djai/lean/booth/censor.py
+@@ -19,6 +19,7 @@ import unicodedata
+ from dataclasses import replace
+ from pathlib import Path
+ 
++from .. import tempo_grid
+ from . import notes, sounds
+ from .song import BEATS, DeckSong
+ 
+@@ -37,10 +38,10 @@ def _listed(folder: Path) -> list[tuple[float, float, str]]:
+     if not path.is_file():
+         return []
+     wanted = {_plain(line) for line in path.read_text(encoding="utf-8").splitlines()} - {""}
+-    record = json.loads((folder / "song.json").read_text(encoding="utf-8"))
++    grid = tempo_grid.of_record(json.loads((folder / "song.json").read_text(encoding="utf-8")))
+ 
+     def bar(t: float) -> float:
+-        return 1 + (t - record["beat0"] / 44100) * record["bpm"] / 60.0 / BEATS
++        return 1 + grid.bar_at(t)
+ 
+     return [(bar(float(w["start"])), bar(float(w["end"])), str(w["word"]).strip())
+             for w in sounds.heard_words(folder) if _plain(w["word"]) in wanted]
+diff --git a/src/djai/lean/booth/check_score.py b/src/djai/lean/booth/check_score.py
+index 43833853..2a89a18c 100644
+--- a/src/djai/lean/booth/check_score.py
++++ b/src/djai/lean/booth/check_score.py
+@@ -127,7 +127,7 @@ def own_and_hits(score: dict, songs: dict, frames: list[int], length: int) -> tu
+     for shot in score.get("shots", []):
+         song = songs[shot["song"]]
+         a = int(round(song.at(shot["from"])))
+-        n = int(round(shot["beats"] * 60.0 * song.rate / song.bpm))
++        n = int(round(shot["beats"] * song.beat_s(shot["from"]) * song.rate))
+         piece = song.read(shot["part"], a, a + n).mean(axis=1)
+         piece = piece * np.float32(10 ** ((song.trim_db + float(shot.get("level", 0))) / 20))
+         for at in shot["at"]:
+@@ -218,7 +218,7 @@ def places(score: dict, songs: dict, frames: list[int], length: int, channels: d
+         if shot["part"] not in ("voice", "mix"):
+             continue
+         a = int(round(song.at(shot["from"])))
+-        n = int(round(shot["beats"] * 60.0 * song.rate / song.bpm))
++        n = int(round(shot["beats"] * song.beat_s(shot["from"]) * song.rate))
+         for bar in shot["at"]:
+             t = mix_frame(frames, bar)
+             ends += [("shot", t, shot["song"], a, 1), ("shot", t + n, shot["song"], a + n, -1)]
+diff --git a/src/djai/lean/booth/deck.py b/src/djai/lean/booth/deck.py
+index 097cb247..9f3a60c1 100644
+--- a/src/djai/lean/booth/deck.py
++++ b/src/djai/lean/booth/deck.py
+@@ -35,7 +35,7 @@ from pathlib import Path
+ 
+ import numpy as np
+ 
+-from .. import SAMPLE_RATE, groove_build, played_cuts
++from .. import SAMPLE_RATE, groove_build, played_cuts, tempo_grid
+ from ..setplan import estimate_key
+ from ..structure import prepare as lyrics_reader
+ from . import heard, notes, sections as section_file, sheet, song as deck_song
+@@ -108,6 +108,8 @@ def make(recording: str | Path, stems_dir: str | Path, out: str | Path, no: str,
+               "key": {k: found.get(k) for k in ("key", "camelot", "confidence")}, "sections": parts,
+               "confidence": song.report.get("confidence"), "warnings": warnings + list(song.report.get("reasons") or []),
+               "clipped_samples": clipped}
++    if song.report.get("tempo_after"):
++        record["tempo_after"] = song.report["tempo_after"]
+     if mend:
+         record["bar_check"] = song.report["bar_check"]
+     (folder / "song.json").write_text(json.dumps(record), encoding="utf-8")
+@@ -290,6 +292,8 @@ def fix(folder: str | Path, shift_beats: int = 0, tempo: str | None = None, shif
+     if not (folder / "song.json").is_file():
+         raise ValueError(f"no song folder at {folder.name}: song.json is missing")
+     record = json.loads((folder / "song.json").read_text(encoding="utf-8"))
++    if record.get("tempo_after") and (moves or anchors is not None):
++        raise ValueError(f"song of two tempos ({tempo_grid.of_record(record).told()}): its grid cannot be moved by hand yet, make the folder again")
+     if record.get("locked") and (moves or anchors is not None) and lock is not False:
+         raise ValueError("this grid is locked: unlock it to change it (deck fix --unlock)")
+     if anchors is not None:
+diff --git a/src/djai/lean/booth/engine.py b/src/djai/lean/booth/engine.py
+index cd440a1a..7797dd2d 100644
+--- a/src/djai/lean/booth/engine.py
++++ b/src/djai/lean/booth/engine.py
+@@ -470,7 +470,7 @@ def _shot(arr: Arrangement, k: int, s: dict, song: DeckSong, tempo: TempoMap, ze
+     part = s["part"]
+     a = int(round(song.at(float(s["from"]))))
+     beats = float(s["beats"])
+-    n = int(round(beats * 60.0 * song.rate / song.bpm))
++    n = int(round(beats * song.beat_s(float(s["from"])) * song.rate))
+     keys = s.get("key", 0)
+     keys = keys if isinstance(keys, list) else [keys] * len(s["at"])
+     own = [Filter(c, float(s[c]), q=RESONANCE, slope=24) for c in ("hp", "lp") if c in s]
+@@ -485,7 +485,7 @@ def _shot(arr: Arrangement, k: int, s: dict, song: DeckSong, tempo: TempoMap, ze
+         at = float(at)
+         t0 = sc.frame(tempo, at) - zero
+         frames = sc.frame(tempo, at + beats / BEATS) - sc.frame(tempo, at) if s.get("time") == "mix" else n
+-        if t0 >= length or t0 + frames + int(ring * 60.0 * song.rate / song.bpm) <= 0:
++        if t0 >= length or t0 + frames + int(ring * song.beat_s(float(s["from"])) * song.rate) <= 0:
+             continue
+         if (frames, key) not in made:
+             made[frames, key] = _piece(song, part, a, n, frames, float(key), s.get("stretcher", "standard"))
+diff --git a/src/djai/lean/booth/heard.py b/src/djai/lean/booth/heard.py
+index 8d69482b..f76958dd 100644
+--- a/src/djai/lean/booth/heard.py
++++ b/src/djai/lean/booth/heard.py
+@@ -50,7 +50,9 @@ def _hits(song) -> dict[str, np.ndarray]:
+ 
+ 
+ def _beats_of(song, frames: np.ndarray) -> np.ndarray:
+-    return (frames - song.beat0) / (song.at(2) - song.at(1)) * BEATS
++    if song.grid.one:
++        return (frames - song.beat0) / (song.at(2) - song.at(1)) * BEATS
++    return np.array([song.grid.bar_at(f / song.rate) * BEATS for f in np.atleast_1d(frames)])
+ 
+ 
+ def bar_steps(song, hits: dict[str, np.ndarray]) -> dict[str, list[list[int]]]:
+@@ -128,7 +130,7 @@ def tune(song, first: int, bars: int = PHRASE) -> list[dict]:
+     """The sung notes from bar ``first``: ``{"bar", "beat", "note", "beats", "sure"}``, bar and beat from 1."""
+     import librosa
+ 
+-    beat = 60.0 / song.bpm * song.rate
++    beat = song.beat_s(first) * song.rate
+     a, b = int(song.at(first)), int(song.at(min(first + bars, song.bars + 1)))
+     x = song.read("vocals", a, b).mean(axis=1)
+     rate, hop = 22050, 256
+diff --git a/src/djai/lean/booth/kinds.py b/src/djai/lean/booth/kinds.py
+index 4f3e0275..c37a2f4c 100644
+--- a/src/djai/lean/booth/kinds.py
++++ b/src/djai/lean/booth/kinds.py
+@@ -61,14 +61,14 @@ def _strong(steps: dict) -> set[tuple[str, int]]:
+ 
+ def _phrases(lines: list[dict], song) -> list[tuple[float, int]]:
+     """``(song bar, bars)`` of the lines that can be looped: one or two bars long, air before and after."""
+-    out, bar_s = [], 4 * 60.0 / song.bpm
++    out = []
+     for k, line in enumerate(lines):
+         before = lines[k - 1]["end_s"] if k else -1e9
+         after = lines[k + 1]["start_s"] if k + 1 < len(lines) else 1e9
+-        length = line["end_s"] - line["start_s"]
++        length, bar_s = line["end_s"] - line["start_s"], 4 * song.beat_s(song.bar_of(line["start_s"]))
+         for bars in (1, 2):
+             if (bars - 1) * bar_s < length <= bars * bar_s - AIR_S and line["start_s"] - before >= AIR_S and after - line["end_s"] >= AIR_S:
+-                out.append((1 + (line["start_s"] - song.beat0 / song.rate) / bar_s, bars))
++                out.append((song.bar_of(line["start_s"]), bars))
+     return out
+ 
+ 
+@@ -118,12 +118,11 @@ def facts(folder: str | Path) -> dict:
+            "points": {"in": into, "out": out_of}, "build": build, "phrases": _phrases(lines, song), "notes": _notes_of(folder, song),
+            "clean": any(s["kind"] in SCRATCHED and s["before_db"] <= sounds.CLEAN_DB for s in sounds.find(folder)["sounds"]),
+            "energy": (found.get("energy") or {}).get("energy"), "language": preflight.language(folder)[0], "ends": {}, "starts": {}}
+-    bar_s = 4 * 60.0 / song.bpm
+     for line in lines:
+         words = line.get("words") or []
+         for side, at in (("ends", -1), ("starts", 0)):
+             if words and (word := content_word(words[at]["w"], out["language"])):
+-                out[side].setdefault(word, round(1 + (words[at]["start_s"] - song.beat0 / song.rate) / bar_s, 2))
++                out[side].setdefault(word, round(song.bar_of(words[at]["start_s"]), 2))
+     return out
+ 
+ 
+diff --git a/src/djai/lean/booth/library.py b/src/djai/lean/booth/library.py
+index 88fcc312..699032db 100644
+--- a/src/djai/lean/booth/library.py
++++ b/src/djai/lean/booth/library.py
+@@ -11,6 +11,7 @@ from __future__ import annotations
+ import json
+ from pathlib import Path
+ 
++from .. import tempo_grid
+ from ..setplan import KEY_SURE_MARGIN, camelot_distance
+ from . import sections as section_file, tuning
+ from . import heard, mode, notes, pairs, sheet, shelf, song as deck_song
+@@ -60,15 +61,15 @@ def marks_of(folder: Path, record: dict, rate: int) -> list[dict]:
+     kept = _json(folder / "sounds.json")
+     if kept.get("grid") != [record["bpm"], record["beat0"], record["bars"]]:
+         return []
+-    beat = 60.0 / record["bpm"]
++    grid = tempo_grid.of_record(record, rate)
+ 
+     def at(bar: float) -> float:
+-        return record["beat0"] / rate + (bar - 1) * deck_song.BEATS * beat
++        return grid.time_of(bar - 1)
+ 
+     out = [{"cue": True, "name": c["what"], "part": None, "bar": round(c["bar"], 2), "at": at(c["bar"]), "length": 0.0}
+            for c in kept.get("cues") or []]
+     out += [{"cue": False, "name": s.get("word") or s["kind"], "part": s["part"], "bar": round(s["bar"], 2), "at": at(s["bar"]),
+-             "length": s["beats"] * beat} for s in kept.get("sounds") or []]
++             "length": s["beats"] * 60.0 / grid.of_bar(s["bar"] - 1).bpm} for s in kept.get("sounds") or []]
+     return sorted(out, key=lambda m: m["at"])
+ 
+ 
+diff --git a/src/djai/lean/booth/lyricsearch.py b/src/djai/lean/booth/lyricsearch.py
+index 4b8d7306..f91f3aab 100644
+--- a/src/djai/lean/booth/lyricsearch.py
++++ b/src/djai/lean/booth/lyricsearch.py
+@@ -14,8 +14,8 @@ import json
+ import unicodedata
+ from pathlib import Path
+ 
++from .. import tempo_grid
+ from . import sounds
+-from .song import BEATS
+ 
+ MOST, AROUND = 20, 3                 # places named; words shown each side of what was found
+ _FOLD = str.maketrans({"ة": "ه", "ى": "ي", "ـ": ""})
+@@ -42,7 +42,7 @@ def found(songs_dir: str | Path, phrase: str) -> list[dict]:
+         said = [fold(w.get("word", w.get("w", ""))) for w in words]
+         for i in range(len(said) - len(want) + 1):
+             if said[i:i + len(want) - 1] == want[:-1] and said[i + len(want) - 1].startswith(want[-1]):
+-                bar = 1 + (float(words[i]["start"]) - record["beat0"] / 44100) * record["bpm"] / 60.0 / BEATS
++                bar = 1 + tempo_grid.of_record(record).bar_at(float(words[i]["start"]))
+                 line = " ".join(str(w.get("word", w.get("w", ""))).strip()
+                                 for w in words[max(i - AROUND, 0):i + len(want) + AROUND])
+                 out.append({"song": folder.name, "bar": round(bar, 2), "line": line})
+diff --git a/src/djai/lean/booth/pairs.py b/src/djai/lean/booth/pairs.py
+index 88179647..c408ab4d 100644
+--- a/src/djai/lean/booth/pairs.py
++++ b/src/djai/lean/booth/pairs.py
+@@ -113,11 +113,11 @@ def notes(song) -> dict:
+     beats = song.bars * 4
+     parts = {name: resample_poly(np.asarray(song.audio[name], np.float32).mean(1) * song.scale, 1, song.rate // NOTE_RATE)
+              for name in ("vocals", "bass", "other")}
+-    beat = 60.0 / song.bpm * NOTE_RATE
+-    start = song.beat0 / song.rate * NOTE_RATE
++    def place(beat: float) -> int:
++        return int(song.at(1 + beat / 4) / song.rate * NOTE_RATE)
+ 
+     def piece(name, a, b):
+-        return parts[name][int(start + a * beat):int(start + b * beat)]
++        return parts[name][place(a):place(b)]
+ 
+     voice = np.full(beats * 2, -1)
+     loud = np.sqrt(np.mean(parts["vocals"] ** 2) + 1e-12)
+diff --git a/src/djai/lean/booth/placing.py b/src/djai/lean/booth/placing.py
+index 1cfdb1e8..39423de4 100644
+--- a/src/djai/lean/booth/placing.py
++++ b/src/djai/lean/booth/placing.py
+@@ -25,8 +25,7 @@ def _words(song) -> list[tuple[float, str]]:
+     """``(song bar, word)`` from 1."""
+     if not song.folder:
+         return []
+-    bar_s = BEATS * 60.0 / song.bpm
+-    return [(1 + (w["start"] - song.beat0 / song.rate) / bar_s, str(w.get("word", "")).strip(" .,!?\"'"))
++    return [(song.bar_of(w["start"]), str(w.get("word", "")).strip(" .,!?\"'"))
+             for w in heard_words(song.folder)]
+ 
+ 
+diff --git a/src/djai/lean/booth/rehearse.py b/src/djai/lean/booth/rehearse.py
+index 698f0a63..be9b3368 100644
+--- a/src/djai/lean/booth/rehearse.py
++++ b/src/djai/lean/booth/rehearse.py
+@@ -299,13 +299,13 @@ def _words(folder: Path, song, play: dict, first: int, last: int) -> list[tuple[
+ 
+     if play.get("reverse"):
+         return []
+-    time, bar_s = float(play.get("time", 1)), BEATS * 60.0 / song.bpm
++    time = float(play.get("time", 1))
+     out = []
+     for at, n, begin in engine._pieces(play):
+         for w in heard_words(folder):
+-            bar = at + ((w["start"] - song.beat0 / song.rate) / bar_s + 1 - begin) * time
++            bar = at + (song.bar_of(w["start"]) - begin) * time
+             if at - 1e-6 <= bar < at + n and first <= bar < last:
+-                out.append((bar, bar + (w["end"] - w["start"]) / bar_s * time, w["word"].strip(" .,!?\"'")))
++                out.append((bar, bar + (song.bar_of(w["end"]) - song.bar_of(w["start"])) * time, w["word"].strip(" .,!?\"'")))
+     return sorted(out)
+ 
+ 
+diff --git a/src/djai/lean/booth/score.py b/src/djai/lean/booth/score.py
+index 6675e58b..2bad2daa 100644
+--- a/src/djai/lean/booth/score.py
++++ b/src/djai/lean/booth/score.py
+@@ -412,7 +412,9 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
+             end = start + float(used(p, loop or n))
+             bar_frames = BEATS * 60.0 * song.rate / song.bpm                # the whole file: its lead-in and its tail too
+             lo_bar = min(0.0, 1 - song.beat0 / bar_frames)
+-            hi_bar = max(song.bars + 1, 1 + (len(song.audio["mix"]) - song.beat0) / bar_frames)
++            hi_bar = max(song.bars + 1, 1 + (len(song.audio["mix"]) - song.beat0) / bar_frames if song.grid.one else song.bar_of(len(song.audio["mix"]) / song.rate))
++            if not song.grid.one and end > song.grid.anchors[1].bar + 1 + 1e-3:          # a play runs at one speed
++                bad.append(f"{name}: song {p['song']} is {song.grid.told()}; a play ends at bar {song.grid.anchors[1].bar + 1} at the latest, this one at {end:g}")
+             if start < lo_bar - 1e-3 or end > hi_bar + 1e-3:
+                 bad.append(f"{name}: song {p['song']} has bars 1 to {song.bars}, and its file runs from bar {lo_bar:.2f} to "
+                            f"{hi_bar:.2f}; this asks for {start:g} to {end:g}")
+@@ -483,9 +485,10 @@ def check(score: dict, songs: dict[str, DeckSong], rate: int = 44100) -> tuple[l
+             bad.append(f"shot {k + 1}: {R3_MISSING}")
+         try:
+             song = songs[s["song"]]
+-            off = max(abs(_line([(float(b), float(v)) for b, v in pts], float(at)) / song.bpm - 1) for at in s["at"])
++            own = 60.0 / song.beat_s(float(s["from"]))
++            off = max(abs(_line([(float(b), float(v)) for b, v in pts], float(at)) / own - 1) for at in s["at"])
+             if float(s["beats"]) > 1 and off > PITCH_SAY and s.get("time", "song") != "mix":
+-                say.append(f"shot {k + 1}: it runs at {song.bpm:g} BPM, {100 * off:.1f} % off the mix, so it drifts off the beat")
++                say.append(f"shot {k + 1}: it runs at {own:g} BPM, {100 * off:.1f} % off the mix, so it drifts off the beat")
+         except (KeyError, TypeError, ValueError):
+             pass                     # refused above
+     for k, t in enumerate(score.get("tones", [])):
+diff --git a/src/djai/lean/booth/sections.py b/src/djai/lean/booth/sections.py
+index 52781e89..b0e6100d 100644
+--- a/src/djai/lean/booth/sections.py
++++ b/src/djai/lean/booth/sections.py
+@@ -32,7 +32,7 @@ import json
+ import tempfile
+ from pathlib import Path
+ 
+-from .. import audio_io
++from .. import audio_io, tempo_grid
+ from . import song as deck_song
+ from .song import BEATS
+ 
+@@ -58,11 +58,11 @@ def words_of(folder: str | Path) -> list[dict] | None:
+ 
+ 
+ def _bar_s(record: dict, bar: float) -> float:
+-    return record["beat0"] / 44100 + bar * BEATS * 60.0 / record["bpm"]
++    return tempo_grid.of_record(record).time_of(bar)
+ 
+ 
+ def _bar_of(record: dict, t: float) -> float:
+-    return (t - record["beat0"] / 44100) * record["bpm"] / 60.0 / BEATS
++    return tempo_grid.of_record(record).bar_at(t)
+ 
+ 
+ def _phrase_bar(record: dict, steps: dict | None, start: int, first: float | None) -> int:
+diff --git a/src/djai/lean/booth/song.py b/src/djai/lean/booth/song.py
+index e0733403..4f163dfe 100644
+--- a/src/djai/lean/booth/song.py
++++ b/src/djai/lean/booth/song.py
+@@ -8,7 +8,7 @@ from pathlib import Path
+ 
+ import numpy as np
+ 
+-from .. import played_cuts
++from .. import played_cuts, tempo_grid
+ from ..loudness import short_term_lufs
+ from ..setplan import estimate_key
+ from .kicks import low_loud
+@@ -42,6 +42,7 @@ class DeckSong:
+     record_key: str | None = None       # the whole song's key as the folder states it (Camelot)
+     key_changes: tuple = ()             # ((song bar, Camelot), ...) for a song known to change key
+     folder: Path | None = None          # where it was loaded from: what is measured once is kept there
++    tempo_after: dict | None = None     # {"bar", "bpm", "at_s"}: the song goes over to a second tempo there (``tempo_grid``)
+     muted: tuple = ()                   # ((first frame, frame after), ...) where the voice is censored (``censor.guard``)
+ 
+     @cached_property
+@@ -67,7 +68,21 @@ class DeckSong:
+ 
+     def at(self, bar: float) -> float:
+         """Frame of a place in the song, bars counted from 1. Not rounded."""
+-        return self.beat0 + (bar - 1) * BEATS * 60.0 * self.rate / self.bpm
++        if self.tempo_after is None:
++            return self.beat0 + (bar - 1) * BEATS * 60.0 * self.rate / self.bpm
++        return self.grid.time_of(bar - 1) * self.rate
++
++    @cached_property
++    def grid(self) -> tempo_grid.TempoGrid:
++        return tempo_grid.of_song(self.bpm, self.beat0 / self.rate, {"tempo_after": self.tempo_after})
++
++    def bar_of(self, second: float) -> float:
++        """The song bar, from 1, at a second of its file: the way back from ``at``."""
++        return 1 + self.grid.bar_at(second)
++
++    def beat_s(self, bar: float) -> float:
++        """Seconds a beat lasts at a song bar."""
++        return 60.0 / self.grid.of_bar(bar - 1).bpm
+ 
+     def read(self, part: str, a: int, b: int) -> np.ndarray:
+         """Frames [a, b) as float32; silence outside the song. ``part``: a file or a measuring stem as it is kept, or a
+@@ -133,4 +148,5 @@ def load(folder: str | Path) -> DeckSong:
+     return DeckSong(d["no"], float(d["bpm"]), int(d["beat0"]), int(d["bars"]), audio, scale=float(d.get("scale", 1.0)),
+                     fixed_trim=None if d.get("trim_db") is None else float(d["trim_db"]),
+                     record_key=(d.get("key") or {}).get("camelot"),
+-                    key_changes=tuple(sorted((float(c["from_bar"]), str(c["camelot"])) for c in d.get("key_changes") or [])), folder=folder)
++                    key_changes=tuple(sorted((float(c["from_bar"]), str(c["camelot"])) for c in d.get("key_changes") or [])), folder=folder,
++                    tempo_after=d.get("tempo_after"))
+diff --git a/src/djai/lean/booth/sounds.py b/src/djai/lean/booth/sounds.py
+index 53a9b3ac..46a7bac9 100644
+--- a/src/djai/lean/booth/sounds.py
++++ b/src/djai/lean/booth/sounds.py
+@@ -145,7 +145,7 @@ def _describe(song: DeckSong, part: _Part, rest: np.ndarray, k: int, frames: int
+     """One sound that starts at envelope frame ``k`` and lasts ``frames``; None before beat 1 or when too faint."""
+     rate = song.rate
+     a, n = int(k * HOP_S * rate), int(frames * HOP_S * rate)
+-    bar = 1 + (a - song.beat0) / (BEATS * 60.0 * rate / song.bpm)
++    bar = song.bar_of(a / rate)
+     if n <= 0 or bar < 1 or bar >= song.bars + 1:
+         return None
+     peak = float(part.env[k:k + min(frames, 150)].max())
+@@ -154,7 +154,7 @@ def _describe(song: DeckSong, part: _Part, rest: np.ndarray, k: int, frames: int
+     before = part.env[max(k - int(BEFORE_S * 1000), 0):max(k - int(WIN_S * 1000), 0)]
+     level = _db(np.sqrt(np.mean(np.square(part.x[a:a + n], dtype=np.float64))))
+     others = _db(np.sqrt(np.mean(np.square(rest[a:a + n], dtype=np.float64))))
+-    return {"bar": round(float(bar), 4), "beats": round(n * song.bpm / 60.0 / rate, 2),
++    return {"bar": round(float(bar), 4), "beats": round(n / rate / song.beat_s(bar), 2),
+             "before_db": round(float(before.max() - peak)) if len(before) else -60,
+             "others_db": round(float(others - level)), "note": note_name(pitch(part.x[a + int(0.01 * rate):a + n], rate))}
+ 
+diff --git a/src/djai/lean/booth/wordfinder.py b/src/djai/lean/booth/wordfinder.py
+index 7b8d5304..25cfa947 100644
+--- a/src/djai/lean/booth/wordfinder.py
++++ b/src/djai/lean/booth/wordfinder.py
+@@ -17,7 +17,7 @@ from pathlib import Path
+ import numpy as np
+ 
+ from .preflight import language
+-from .song import BEATS, load
++from .song import load
+ from .sounds import note_name, pitch
+ from .wordtimes import measured
+ 
+@@ -42,14 +42,13 @@ def _uses(folder: Path) -> list[dict]:
+     if not words:
+         return []
+     song = load(folder)
+-    bar_s = BEATS * 60.0 / song.bpm
+     out = []
+     for i, w in enumerate(words):
+         key = fold(w.get("word", w.get("w", "")))
+         if not w.get("measured") or len(key) < MIN_LETTERS or key in _COMMON:
+             continue
+         a, b = int(w["start"] * song.rate), int(w["end"] * song.rate)
+-        bar = 1 + (w["start"] - song.beat0 / song.rate) / bar_s
++        bar = song.bar_of(w["start"])
+         if b - a < int(0.05 * song.rate) or bar < 1 or bar >= song.bars + 1:
+             continue
+         voice = song.read("vocals", a, b).mean(axis=1)
+@@ -58,7 +57,7 @@ def _uses(folder: Path) -> list[dict]:
+         near = any(abs(w["start"] - x["end"]) < APART_S for x in words[max(i - 1, 0):i]) or any(
+             abs(x["start"] - w["end"]) < APART_S for x in words[i + 1:i + 2])
+         out.append({"key": key, "word": str(w.get("word", w.get("w", ""))).strip(" .,!?\"'"), "bar": round(float(bar), 3),
+-                    "beats": round((w["end"] - w["start"]) * song.bpm / 60.0, 2), "over_db": int(np.clip(round(float(over)), -40, 40)),
++                    "beats": round((w["end"] - w["start"]) / song.beat_s(bar), 2), "over_db": int(np.clip(round(float(over)), -40, 40)),
+                     "clean": bool(over >= CLEAR_DB and not near),
+                     "note": note_name(pitch(voice[int(0.01 * song.rate):], song.rate))})
+     return out
+diff --git a/src/djai/lean/booth_screen/export.py b/src/djai/lean/booth_screen/export.py
+index fe811c0c..5662b63b 100644
+--- a/src/djai/lean/booth_screen/export.py
++++ b/src/djai/lean/booth_screen/export.py
+@@ -126,7 +126,7 @@ def _shots(score: dict, songs: dict[str, DeckSong], tempo) -> list[dict]:
+                 start = booth_score.frame(tempo, float(at)) / tempo.rate
+                 out.append({"start": start, "end": start + 0.5, "song": str(h.get("sound")), "part": "sound"})
+             continue
+-        length = float(h["beats"]) * 60.0 / songs[h["song"]].bpm
++        length = float(h["beats"]) * songs[h["song"]].beat_s(float(h["from"]))
+         for at in h["at"]:
+             start = booth_score.frame(tempo, float(at)) / tempo.rate
+             out.append({"start": start, "end": start + length, "song": h["song"], "part": h["part"]})
+@@ -241,7 +241,7 @@ def data(score: dict, receipt: dict, songs: dict[str, DeckSong], rows: list[dict
+     return {
+         "bars": bars,
+         "beats": np.round(np.asarray(tempo.beat_to_seconds(beats), float), 5).tolist(),
+-        "songs": {no: {"bpm": songs[no].bpm, "beat0": songs[no].beat0 / rate, "bars": songs[no].bars,
++        "songs": {no: {"bpm": songs[no].bpm, "beat0": songs[no].beat0 / rate, "bars": songs[no].bars, "tempo_after": songs[no].tempo_after,
+                        "peaks": {word: peaks(songs[no], word) for word in CONTROLS},
+                        "info": _info(listed.get(no) or {})} for no in used},
+         "plays": [{**{k: v for k, v in p.items() if k not in ("why", "_curve")}, **_moved(p, tempo), "deck": d}
+diff --git a/src/djai/lean/booth_screen/web/panels.js b/src/djai/lean/booth_screen/web/panels.js
+index d4f9aa2d..5348f6c9 100644
+--- a/src/djai/lean/booth_screen/web/panels.js
++++ b/src/djai/lean/booth_screen/web/panels.js
+@@ -1,6 +1,6 @@
+ // The deck panels and the mixer. They show what state.js says and nothing else; nothing here can be pressed, so nothing
+ // is drawn as a button.
+-import { PARTS, OFF, gain, loaded } from './state.js';
++import { PARTS, OFF, gain, loaded, songBar } from './state.js';
+ import { shifted } from './list.js';
+ import { DECK, LETTERS, PART, SECTION, overview } from './waves.js';
+ 
+@@ -110,7 +110,7 @@ function fillDeck(panel, data, i, s, d) {
+   overview(panel.over, data, no, time);
+   const length = info.seconds || song.peaks.beat.length / data.peaksPerSecond;
+   say(panel.gone, clockOf(time)); say(panel.left, `-${clockOf(length - time)}`);
+-  const bar = (time - song.beat0) * song.bpm / 240;
++  const bar = songBar(song, time) - 1;
+   const sections = info.sections || [];
+   const here = sections.findIndex((c) => bar >= c.start_bar && bar < c.end_bar);
+   const section = sections[here];
+diff --git a/src/djai/lean/booth_screen/web/state.js b/src/djai/lean/booth_screen/web/state.js
+index 199b5856..3c7c4b9f 100644
+--- a/src/djai/lean/booth_screen/web/state.js
++++ b/src/djai/lean/booth_screen/web/state.js
+@@ -17,6 +17,21 @@ export function barAt(beats, t) {
+   return { bar: 1 + (lo + (t - beats[lo]) / length) / BEATS, bpm: 60 / length };
+ }
+ 
++// The one place that turns a song's bars (from 1) into seconds and back. A song may go over to a second tempo:
++// "tempo_after" {bar, bpm, at_s} (tempo_grid.py).
++export function songSecond(song, bar) {
++  const after = song.tempo_after;
++  if (after && bar >= after.bar) return after.at_s + (bar - after.bar) * BEATS * 60 / after.bpm;
++  return song.beat0 + (bar - 1) * BEATS * 60 / song.bpm;
++}
++
++export function songBar(song, time) {
++  const after = song.tempo_after;
++  if (after && time >= after.at_s) return after.bar + (time - after.at_s) * after.bpm / 60 / BEATS;
++  const bar = 1 + (time - song.beat0) * song.bpm / 60 / BEATS;
++  return after ? Math.min(bar, after.bar) : bar;
++}
++
+ // The engine's rule: from point to point by the shape the earlier one names, held outside them, the later value on a jump.
+ const SHAPES = { linear: (u) => u, scurve: (u) => u * u * (3 - 2 * u), slow: (u) => u * u, fast: (u) => u * (2 - u), hold: () => 0 };
+ 
+@@ -68,8 +83,7 @@ function passTime(play, song, bar) {
+     x -= passStart;
+   }
+   if (play.reverse) x = length - x;
+-  const songBar = play.from + passed(play, x).bars;
+-  return song.beat0 + (songBar - 1) * BEATS * 60 / song.bpm;
++  return songSecond(song, play.from + passed(play, x).bars);
+ }
+ 
+ const STOPPERS = { brake: 1, spinback: -4 };      // the record's speed as the hand takes it; both slow to 0 evenly
+@@ -206,7 +220,7 @@ function facts(data, play, bar, bpm, deck) {
+   const tempo = (bpm * own * push / song.bpm - 1) * 100;
+   let phase = null;
+   if (each === 1 && !play.reverse && !effect) {
+-    const off = (time - song.beat0) * song.bpm / 60 - (bar - 1) * BEATS - (play.from - play.at) * BEATS;
++    const off = (songBar(song, time) - 1) * BEATS - (bar - 1) * BEATS - (play.from - play.at) * BEATS;
+     phase = (off - Math.round(off)) * 60 / bpm * 1000;
+   }
+   const changes = [];
+diff --git a/src/djai/lean/structure/folder.py b/src/djai/lean/structure/folder.py
+index 9f9d667d..d24abe61 100644
+--- a/src/djai/lean/structure/folder.py
++++ b/src/djai/lean/structure/folder.py
+@@ -27,12 +27,12 @@ from pathlib import Path
+ 
+ import numpy as np
+ 
+-from .. import lyrics_agent, lyrics_ref
++from .. import lyrics_agent, lyrics_ref, tempo_grid
+ from ..lyrics_agent import Finding
+ from . import dj_names, find, naming, offset
+ from .acoustic import RATE, silence_gate
+ from .borders import Borders, Music, finder, from_music
+-from .parts import Grid, Line, Part, certainty, on_borders, phrase_phase, rename, sections
++from .parts import BarGrid, Grid, Line, Part, certainty, on_borders, phrase_phase, rename, sections
+ from .place import SungLine, Witness, place
+ from .tokens import tokenize
+ 
+@@ -312,13 +312,16 @@ def folder_borders(folder: Path, rate: int = 44100) -> Borders | None:
+     return finder(audio.pop("mix"), rate, audio, [max(0.0, grid.at(k)) for k in range(grid.bars + 1)])
+ 
+ 
+-def load_folder(folder: Path, rate: int = 44100) -> tuple[np.ndarray, Grid, list[list[float]]]:
++def load_folder(folder: Path, rate: int = 44100) -> tuple[np.ndarray, Grid | BarGrid, list[list[float]]]:
+     """``(voice at RATE, grid, bar levels of drums, bass and harmony)``."""
+     import librosa      # deferred: slow to import
+ 
+     info = json.loads((folder / "song.json").read_text(encoding="utf-8"))
+     scale = float(info.get("scale", 1.0))
+     grid = Grid(int(info["beat0"]) / rate, float(info["bpm"]), int(info["bars"]))
++    if info.get("tempo_after"):                            # its bars are not all one length
++        lies = tempo_grid.of_record(info, rate)
++        grid = BarGrid(tuple(lies.time_of(k) for k in range(int(info["bars"]) + 1)))
+     vocals = np.load(folder / "vocals.npy", mmap_mode="r")
+     voice = librosa.resample(np.asarray(vocals, np.float32).mean(axis=1) * scale, orig_sr=rate, target_sr=RATE)
+     levels = [bar_levels(np.load(folder / f"{part}.npy", mmap_mode="r"), scale, rate, grid)
+diff --git a/src/djai/lean/tempo_grid.py b/src/djai/lean/tempo_grid.py
+index 5a106dec..8c504e8f 100644
+--- a/src/djai/lean/tempo_grid.py
++++ b/src/djai/lean/tempo_grid.py
+@@ -114,6 +114,11 @@ def of_song(bpm: float, beat0_s: float, report: dict | None) -> TempoGrid:
+     return TempoGrid((first, Anchor(bar, own if abs(at - own) <= SAME_S else at, float(after["bpm"]))))
+ 
+ 
++def of_record(record: dict, rate: int = 44100) -> TempoGrid:
++    """The grid of a song folder of the booth (``song.json``): ``bpm``, ``beat0`` in frames and, for a song of two tempos, the engine's ``tempo_after``."""
++    return of_song(float(record["bpm"]), record["beat0"] / rate, record)
++
++
+ def of_file(song: TempoGrid, entry_bar: int, beat1_s: float, intro_bars: int) -> TempoGrid:
+     """The finished file: beat 1 of its intro at ``beat1_s``, the song from ``entry_bar`` (from 0) right after ``intro_bars`` at the song's first tempo.
+     A song entered after its change has only its later tempo in the file, and an intro at the first."""
+diff --git a/tests/test_lean_booth_kinds.py b/tests/test_lean_booth_kinds.py
+index 9fcfa48a..2f914723 100644
+--- a/tests/test_lean_booth_kinds.py
++++ b/tests/test_lean_booth_kinds.py
+@@ -69,6 +69,7 @@ def test_what_is_not_known_is_a_doubt_and_no_yes():
+ def test_a_looped_phrase_has_air_around_it_and_fills_one_or_two_bars():
+     class Song:
+         bpm, beat0, rate = 120.0, 0, 100
++        bar_of, beat_s = staticmethod(lambda second: 1 + second / 2), staticmethod(lambda bar: 0.5)
+     lines = [{"start_s": a, "end_s": b} for a, b in ((0.0, 1.5), (1.55, 3.0), (4.0, 5.5), (6.0, 9.0), (10.0, 18.0))]
+     assert kinds._phrases(lines, Song) == [(3.0, 1), (4.0, 2)]
+ 
+diff --git a/tests/test_lean_booth_two_tempos.py b/tests/test_lean_booth_two_tempos.py
+new file mode 100644
+index 00000000..a5cf9cc9
+--- /dev/null
++++ b/tests/test_lean_booth_two_tempos.py
+@@ -0,0 +1,91 @@
++"""A song of two tempos on a deck of the booth: bars and seconds by the one grid (DJAI-660). 120 BPM for 8 bars, from there 150."""
++from __future__ import annotations
++
++import json
++import shutil
++import subprocess
++from pathlib import Path
++
++import numpy as np
++import pytest
++
++from djai.lean import tempo_grid
++from djai.lean.analysis import section_features
++from djai.lean.booth import censor, deck, library, lyricsearch, placing, score, sections, sounds
++from djai.lean.booth.song import load
++
++RATE = 44100
++AFTER = {"bar": 9, "bpm": 150.0, "at_s": 16.0}                 # bars of 2.0 s, then of 1.6 s
++WEB = Path(score.__file__).parents[1] / "booth_screen" / "web"
++
++
++@pytest.fixture
++def folder(tmp_path):
++    root = tmp_path / "01"
++    root.mkdir()
++    t = np.arange(int((16 + 8 * 1.6) * RATE)) / RATE
++    x = np.repeat((0.1 * np.sin(2 * np.pi * 220 * t) * 32767).astype(np.int16)[:, None], 2, 1)
++    for name in ("mix", "instrumental", "beat_bass", "drums", "bass", "vocals", "other"):
++        np.save(root / f"{name}.npy", x)
++    (root / "song.json").write_text(json.dumps({"no": "01", "bpm": 120.0, "beat0": 0, "bars": 16, "scale": 1 / 32767, "trim_db": 0.0, "tempo_after": AFTER}))
++    return root
++
++
++def _play(**more):
++    return {"bars": 16, "tempo": [[1, 120]], "plays": [{"id": "a", "song": "01", "from": 1, "at": 1, "bars": 8, **more}]}
++
++
++def test_the_deck_goes_over_to_the_second_tempo(folder):
++    song = load(folder)
++    assert song.at(9) == 16 * RATE and song.at(10) == pytest.approx(17.6 * RATE) and song.at(3.5) == 5 * RATE
++    assert [song.bar_of(song.at(b) / RATE) for b in (1, 4.25, 9, 12.5)] == pytest.approx([1, 4.25, 9, 12.5])
++    assert song.beat_s(8.9) == 0.5 and song.beat_s(9) == 0.4
++
++
++def test_what_is_heard_in_the_second_part_is_told_by_its_own_bars(folder, tmp_path, monkeypatch):
++    word = {"word": "hello", "start": 19.2, "end": 19.6}                    # bar 11 of the song; one tempo would say 10.6
++    for module in (placing, ):
++        monkeypatch.setattr(module, "heard_words", lambda _: [word])
++    monkeypatch.setattr(sounds, "heard_words", lambda _: [word])
++    record = json.loads((folder / "song.json").read_text())
++    (tmp_path / censor.WORDS).write_text("hello\n", encoding="utf-8")
++    assert placing._words(load(folder)) == [(pytest.approx(11.0), "hello")]
++    assert censor._listed(folder)[0][:2] == pytest.approx((11.0, 11.25))
++    assert lyricsearch.found(folder.parent, "hello")[0]["bar"] == 11.0
++    assert sections._bar_s(record, 10) == pytest.approx(19.2) and sections._bar_of(record, 19.2) == pytest.approx(10)
++    assert section_features.booth_grid(folder)[0][[7, 8, 9]].tolist() == pytest.approx([14.0, 16.0, 17.6])
++    (folder / "sounds.json").write_text(json.dumps({"grid": [120.0, 0, 16], "cues": [{"what": "drop", "bar": 11.0}], "sounds": []}))
++    assert library.marks_of(folder, record, RATE)[0]["at"] == pytest.approx(19.2)
++
++
++def test_a_play_over_the_change_is_refused_in_words_and_one_before_it_is_not(folder):
++    songs = {"01": load(folder)}
++    said = " ".join(score.check(_play(bars=9), songs)[0] if isinstance(score.check(_play(bars=9), songs), tuple) else score.check(_play(bars=9), songs))
++    assert "120 BPM until bar 9, from there 150 BPM" in said and "bar 9 at the latest" in said
++    fine = score.check(_play(), songs)
++    assert "at the latest" not in str(fine)
++
++
++def test_its_grid_is_not_moved_by_hand(folder):
++    with pytest.raises(ValueError, match="two tempos"):
++        deck.fix(folder, shift_beats=1)
++
++
++def test_a_folder_of_one_tempo_reads_as_ever(folder):
++    record = json.loads((folder / "song.json").read_text())
++    record.pop("tempo_after")
++    (folder / "song.json").write_text(json.dumps({**record, "bpm": 97.3, "beat0": 1234}))
++    song = load(folder)
++    assert all(song.at(b / 4) == 1234 + (b / 4 - 1) * 4 * 60.0 * RATE / 97.3 for b in range(4, 60))
++    assert tempo_grid.of_record({"bpm": 97.3, "beat0": 1234}).one
++
++
++@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
++def test_the_screen_counts_as_the_deck_does(folder):
++    song = load(folder)
++    bars = [1, 4.25, 9, 12.5]
++    script = (f"import {{songSecond, songBar}} from '{(WEB / 'state.js').as_posix()}';"
++              f"const s = {json.dumps({'bpm': 120, 'beat0': 0, 'tempo_after': AFTER})};"
++              f"console.log(JSON.stringify({json.dumps(bars)}.map((b) => [songSecond(s, b), songBar(s, songSecond(s, b))])))")
++    got = json.loads(subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, check=True, text=True).stdout)
++    assert [s for s, _ in got] == pytest.approx([song.at(b) / RATE for b in bars]) and [b for _, b in got] == pytest.approx(bars)

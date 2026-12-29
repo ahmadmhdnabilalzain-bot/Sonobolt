@@ -2217,6 +2217,7 @@ def _build(
                     line.update(decision=song.report["new_phases"][-1]["why"])
         if any(a in fix.TEMPO or phase.bar_of(a) is not None for a in asked):      # read again on the song as it now is
             song = replace(song, report=_count_read(replace(song, **laid) if laid else song).report)
+        song.report["after_beat_db"] = fix.LESS_BEAT_DB * asked.count(fix.LESS_BEAT)
         song.report["leave_steps"] = sum(fix.EXIT.get(a, 0) for a in asked)
         song.report["leave_voice_off"] = fix.VOICE_OFF in asked
         asked = [a for a in asked if not fix.of_the_song(a) and bars.runs_of(a) is None and phase.bar_of(a) is None]

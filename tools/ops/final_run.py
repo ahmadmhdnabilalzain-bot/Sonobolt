@@ -52,8 +52,9 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tools/stemtrain"), str(ROOT / "to
 REPO = "ahmadmhdnabilalzain-bot/sonobolt"
 SONGS, PARTS, INDEX = "djai-private-intro-test-inputs", "djai-private-stems-resplit-mega53-20261228", "intro-inputs.json"
 FREE_GB, TRIES = 6.0, 3
-# variables that may be set: they name the DJ's door and where models lie, and change no sample of a build
-HARMLESS = {"DJAI_DJ_MODEL", "DJAI_DJ_VIA", "DJAI_ALIGN_WEIGHTS", "DJAI_PANNS_DIR", "DJAI_CLAP_DIR", "DJAI_EARS_PYLIB", "DJAI_STEM_WEIGHTS", "DJAI_DATA", "DJAI_WORK"}
+# variables that may be set: they name the doors of the DJ and of his listener and where models lie, and change no sample of a build
+HARMLESS = {"DJAI_DJ_MODEL", "DJAI_DJ_VIA", "DJAI_ALIGN_WEIGHTS", "DJAI_PANNS_DIR", "DJAI_CLAP_DIR", "DJAI_EARS_PYLIB", "DJAI_STEM_WEIGHTS", "DJAI_DATA", "DJAI_WORK",
+            "DJAI_LISTENER", "DJAI_EAR_AUDIT", "DJAI_QWEN_API_KEY", "DJAI_QWEN_ENDPOINT"}
 ERROR, FAULTS, APPROVED, OWNER = "error", "faults", "approved", "owner"
 SILENT = "the DJ gave no answer"
 REFUSED, NO_ROOM, STOPPED = 2, 3, 4
@@ -86,6 +87,10 @@ class Record:
     bpm: float | None = None
     minutes: float = 0.0
     usd: float = 0.0
+    heard: bool = False                  # did a listener hear this very file
+    leads: int = 0                       # places the listener named, and how many of them a measurement confirmed
+    confirmed: int = 0
+    listen_usd: float = 0.0
     why: str = ""
     tools: dict[str, str] = field(default_factory=dict)
 
@@ -253,10 +258,10 @@ def sha256(path: Path) -> str:
 
 
 # ------------------------------------------------------------------ one song
-def judge(number: int, recording: Path, parts: Path, folder: Path, ask, spent: Callable[[], float], cap_usd: float, approved: str = "") -> dict:
-    """``approved``: the bytes the owner approved: made at the first build, they need no other word. The song's round, or its first sheet alone when that has a fault. Returns ``song_check.loop``'s record, with ``report``, the report of the file it names."""
+def judge(number: int, recording: Path, parts: Path, folder: Path, ask, spent: Callable[[], float], cap_usd: float, approved: str = "", ears=None) -> dict:
+    """``ears``: ``hearing.Ears`` of this song. ``approved``: the bytes the owner approved: made at the first build, they need no other word. The song's round, or its first sheet alone when that has a fault. Returns ``song_check.loop``'s record, with ``report``, the report of the file it names."""
     from djai.lean import grid
-    from djai.lean.song_check import engine, loop, sheet
+    from djai.lean.song_check import engine, looks, loop, sheet
 
     seen: dict[str, sheet.Sheet] = {}
     reports: dict[str, dict] = {}
@@ -282,7 +287,8 @@ def judge(number: int, recording: Path, parts: Path, folder: Path, ask, spent: C
         record = {"song": name, "outcome": FAULTS, "by": "measurement", "why": "", "file": file, "open": faults or [x.name for x in found.open() if x.name in ("file", "audio")],
                   "rounds": [{"actions": [], "sheet": loop._note(found), "answer": None}], "usd": 0.0, "verdict": loop.verdict(FAULTS, "measurement", file, found)}
     else:
-        record = loop.check_song(name, builder, ask, measure, cap_usd=cap_usd, spent=spent)
+        record = loop.check_song(name, builder, ask, measure, cap_usd=cap_usd, spent=spent, hear=None if ears is None else ears.hear,
+                                 eyes=looks.Eyes(builder.song, None if ears is None else ears.hear))
     builder.close()
     return {**record, "report": reports.get(str(record["file"]), first)}
 
@@ -322,7 +328,7 @@ def note(out: Path, record: Record) -> None:
     os.replace(part, folder / f"{record.song:02d}.json")
 
 
-def one(number: int, out: Path, commit: str, store, ask, spent: Callable[[], float], *, cap_usd: float, tools: dict[str, str], approved: dict[int, str], judged: Callable = judge, test: bool = False) -> Record:
+def one(number: int, out: Path, commit: str, store, ask, spent: Callable[[], float], *, cap_usd: float, tools: dict[str, str], approved: dict[int, str], judged: Callable = judge, test: bool = False, ears: Callable[[int], object] | None = None) -> Record:
     """``test``: this song tests the machine; other bytes than the approved end the run."""
     started, paid = time.monotonic(), spent()
     work, folder = out / "work" / f"{number:02d}", out / "build" / f"{number:02d}"
@@ -331,13 +337,16 @@ def one(number: int, out: Path, commit: str, store, ask, spent: Callable[[], flo
     folder.mkdir(parents=True, exist_ok=True)
     try:
         recording, parts = store.fetch(number, work)
-        said = judged(number, recording, parts, folder, ask, spent, cap_usd, approved.get(number, ""))
+        said = judged(number, recording, parts, folder, ask, spent, cap_usd, approved.get(number, ""), ears(number) if ears is not None else None)
         if any(r.get("no_answer") for r in said["rounds"]):       # a file he did not judge is not done
             raise LookupError(SILENT)
         digest = put_away(number, said, store.original_name(number, work), out, approved.get(number, ""))
         sheet_now = said["rounds"][-1]["sheet"] if said["rounds"] else {"faults": [], "open": []}
         record = Record(number, said["outcome"], commit, digest, bool(said["verdict"]["counts"]), said["verdict"]["by"], said["verdict"]["beat_one"], sheet_now["faults"], list(said["open"]),
                         [a for a in (said["rounds"][-1]["actions"] if said["rounds"] else [])], said["report"].get("bpm"), tools=tools)
+        heard = said.get("heard") or {}
+        leads = heard.get("leads") or []
+        record.heard, record.leads, record.confirmed, record.listen_usd = bool(heard.get("heard")), len(leads), sum(x["confirmed"] for x in leads), said.get("listen_usd", 0.0)
         for text in folder.glob("sheet-*.txt"):
             (out / "sheets").mkdir(exist_ok=True)
             shutil.copyfile(text, out / "sheets" / f"{number:02d}-{text.name}")
@@ -358,12 +367,12 @@ def one(number: int, out: Path, commit: str, store, ask, spent: Callable[[], flo
 
 
 def told(r: Record) -> str:
-    return (f"{r.song:>3}  {r.outcome}{' by the owner' if r.by == OWNER else ''}  {(r.sha256 or '-')[:12]}  {r.minutes:g} min  ${r.usd:.2f}" + (f"  faults: {', '.join(r.faults)}" if r.faults else "")
+    return (f"{r.song:>3}  {r.outcome}{' by the owner' if r.by == OWNER else ''}  {(r.sha256 or '-')[:12]}  {r.minutes:g} min  ${r.usd:.2f}" + (f"  heard: {r.leads} leads, {r.confirmed} confirmed, ${r.listen_usd:.3f}" if r.heard else "  not heard" if r.by == "DJ" else "") + (f"  faults: {', '.join(r.faults)}" if r.faults else "")
             + (f"  repairs: {', '.join(r.repairs)}" if r.repairs else "") + (f"  {r.why}" if r.why else ""))
 
 
 def go(songs: list[int], out: Path, commit: str, store, ask, spent: Callable[[], float], *, cap_usd: float, most_usd: float, least_free: float, approved: dict[int, str],
-       tools: dict[str, str], tests: tuple[int, ...] = (), room: Callable[[Path], float] = free_gb, judged: Callable = judge, say: Callable[[str], None] = print) -> None:
+       tools: dict[str, str], tests: tuple[int, ...] = (), ears: Callable[[int], object] | None = None, room: Callable[[Path], float] = free_gb, judged: Callable = judge, say: Callable[[str], None] = print) -> None:
     silent = 0
     before = sum(r.usd for n in songs if (r := record_of(out, n)))            # what this folder's songs cost when it ran before
     for number in songs:
@@ -374,7 +383,7 @@ def go(songs: list[int], out: Path, commit: str, store, ask, spent: Callable[[],
             raise Stop(f"less than {least_free:g} GB free: stopped before song {number}", NO_ROOM)
         if ask is not None and before + spent() + cap_usd > most_usd:
             raise Stop(f"the next song could pass ${most_usd:g} on this machine: stopped before song {number}", STOPPED)
-        record = one(number, out, commit, store, ask, spent, cap_usd=cap_usd, tools=tools, approved=approved, judged=judged, test=number in tests)
+        record = one(number, out, commit, store, ask, spent, cap_usd=cap_usd, tools=tools, approved=approved, judged=judged, test=number in tests, ears=ears)
         say(told(record))
         silent = silent + 1 if record.why == SILENT else 0
         if silent == 2:
@@ -391,7 +400,9 @@ def table(folders: list[Path]) -> tuple[str, bool]:
     kinds = {o: sum(r.outcome == o for r in rows) for o in sorted({r.outcome for r in rows})}
     if moved := sorted({r.song for r in rows if r.why.startswith("NOT the bytes")}):
         lines.append(f"approved by the owner and other bytes here: {', '.join(map(str, moved))}")
-    lines.append(f"{len({r.song for r in rows})} songs: " + ", ".join(f"{n} {o}" for o, n in kinds.items()) + f"; ${sum(r.usd for r in rows):.2f}, {sum(r.minutes for r in rows) / 60:.1f} machine hours")
+    if deaf := sorted({r.song for r in rows if r.by == "DJ" and not r.heard}):
+        lines.append(f"judged by the DJ but NOT HEARD: {', '.join(map(str, deaf))}")
+    lines.append(f"{len({r.song for r in rows})} songs: " + ", ".join(f"{n} {o}" for o, n in kinds.items()) + f"; ${sum(r.usd for r in rows):.2f} and ${sum(r.listen_usd for r in rows):.2f} for listening, {sum(r.minutes for r in rows) / 60:.1f} machine hours")
     if len(commits) > 1:
         lines.append(f"NOT ONE ENGINE: {', '.join(c[:12] for c in sorted(commits))}")
     if differ:
@@ -414,6 +425,8 @@ def parser() -> argparse.ArgumentParser:
             p.add_argument("--approved", action="append", default=[], metavar="NUMBER=SHA256", help="a file the owner approved: other bytes are held and reported, and stop the run when the song is in --also")
             p.add_argument("--cap-usd", type=float, default=0.50, help="most the DJ may cost for one song (default %(default)s)")
             p.add_argument("--most-usd", type=float, help="most he may cost on this machine; needed unless --no-dj")
+            p.add_argument("--most-listen-usd", type=float, default=0.70, help="most the listener may cost on this machine, kept in OUT over every start (default %(default)s)")
+            p.add_argument("--no-listen", action="store_true", help="nobody listens: every song then counts as not heard")
             p.add_argument("--free-gb", type=float, default=FREE_GB)
             p.add_argument("--no-dj", action="store_true", help="build and measure only: no question, no cost, nothing approved")
     p = sub.add_parser("table")
@@ -453,6 +466,12 @@ def main(argv: list[str] | None = None) -> int:
             ask, spent = dj.from_environment()
             if ask is None:
                 raise Refused("the DJ cannot be asked: his model or his door is not set")
+        ears = None
+        if not args.no_dj and not args.no_listen:
+            from djai.lean.song_check import hearing
+            if why := hearing.ready():
+                raise Refused(f"nobody could listen: {why} (or take --no-listen)")
+            ears = lambda number: hearing.from_environment(args.out / "listening.json", f"{number:02d}", run_usd=args.most_listen_usd, kept=args.out / "build" / f"{number:02d}" / "heard")  # noqa: E731
         lock = open(args.out / ".lock", "w")                      # noqa: SIM115 - held until the process ends
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -462,7 +481,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"refused: {exc}")
         return REFUSED
     try:
-        go(songs, args.out, commit, Store(), ask, spent, cap_usd=args.cap_usd, most_usd=args.most_usd or 0.0, least_free=args.free_gb, approved=approved, tools=tool_versions(), tests=tuple(numbers(args.also)) if args.also else ())
+        go(songs, args.out, commit, Store(), ask, spent, cap_usd=args.cap_usd, most_usd=args.most_usd or 0.0, least_free=args.free_gb, approved=approved, tools=tool_versions(), tests=tuple(numbers(args.also)) if args.also else (), ears=ears)
     except Stop as exc:
         print(f"STOPPED: {exc}")
         return exc.code

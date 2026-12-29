@@ -217,3 +217,17 @@ def test_too_short_untouched():
     assert rep["after_lufs"] is None
     assert rep["gain_db"] == 0
     assert rep["reason"]
+
+
+def test_low_hits_are_not_flattened_to_reach_the_target():
+    n = SR * 20
+    t = np.arange(n) / SR
+    bed = amp(-24.0) * np.sin(2 * np.pi * 1000 * t)
+    kick = np.zeros(n)
+    for start in range(SR // 2, n - SR, SR):              # a low hit each second, far over the bed
+        m = np.arange(int(0.12 * SR))
+        kick[start:start + len(m)] = amp(-2.0) * np.sin(2 * np.pi * 60 * m / SR) * np.exp(-m / (0.04 * SR))
+    out, report = sl.to_standard(stereo(bed + kick), SR)
+    assert report["max_limiter_reduction_db"] <= sl.HIT_LIMIT_DB + 0.01
+    assert report["capped"] and "low drum hits" in report["reason"]
+    assert report["after_lufs"] < sl.TARGET_LUFS - sl.SETTLED_LU

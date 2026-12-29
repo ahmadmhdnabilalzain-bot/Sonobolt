@@ -926,6 +926,10 @@ def trim_end(rest: np.ndarray, rate: int) -> tuple[np.ndarray, float]:
     return out, (len(rest) - keep) / rate
 
 
+END_ROOM_DB = 0.15  # under the check's limit, so the encoder does not put the intro's end back over it
+END_TRIES = 3
+
+
 def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0, level_nudge_db: float = 0.0) -> Edit:
     """Join ``groove`` to ``song`` at ``groove.entry_bar`` and finish the file (see the module docstring). The repairs
     of the intro (``REPAIRS``) are kept only if the finished file's checks gain by them (``lost_by``); the
@@ -940,7 +944,27 @@ def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0, le
     bass = level_checks(out.audio, out.rate, out.bpm, out.intro_bars)[1]
     if own_music or (not bass.passed and (bass.value or 0.0) < 0):
         out = keep_bass(base, out, song, level_nudge_db)
-    return out
+    return out if level_nudge_db > 0 else end_level(out, song)
+
+
+def end_level(edit: Edit, song: Song) -> Edit:
+    """``edit`` with the intro turned down, on the finished sound, until it ends no more over the song's first full bars
+    than the file check allows. An intro that passes, or whose step the song itself makes, is returned as it is."""
+    def mono(audio: np.ndarray, rate: int) -> np.ndarray:
+        g = int(np.gcd(file_check.ASR, rate))
+        return resample_poly(audio.mean(axis=1, dtype=np.float64), file_check.ASR // g, rate // g)
+
+    source, beat = mono(song.mix, song.rate), 60.0 / edit.bpm * edit.rate
+    audio, down = edit.audio, 0.0
+    for _ in range(END_TRIES):
+        found = file_check.check_intro_end(mono(audio, edit.rate), edit.bpm, edit.intro_bars, source)
+        if found.passed or not found.judged or found.value is None:
+            break
+        down += float(found.value - found.limit) + END_ROOM_DB
+        audio = nudge_intro(edit.audio, edit.entry, beat, -down)
+    if not down:
+        return edit
+    return replace(edit, audio=audio, report={**edit.report, "intro_end_turned_down_db": round(down, 2)})
 
 
 def _file_checks(edit: Edit, song: Song) -> list:

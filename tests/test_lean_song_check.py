@@ -312,7 +312,7 @@ def test_an_answer_in_the_form_is_taken():
     assert dj.checked(READY, _sheet(FINE), OFFERS).ready
 
 
-@pytest.mark.parametrize("change, why", [({"heard": True}, "have not heard"), ({"heard": None}, "have not heard"), ({"ready_to_mix": "yes"}, "true or false"),
+@pytest.mark.parametrize("change, why", [({"heard": True}, "have heard nothing else"), ({"heard": None}, "have heard nothing else"), ({"ready_to_mix": "yes"}, "true or false"),
                                          ({"repair": "make it better"}, "repair is one of"), ({"faults": [{"line": "made_up", "weight": "blocks", "what": "x"}]}, "a line of the sheet"),
                                          ({"faults": [{"line": "intro_bass", "bar": 99, "weight": "blocks", "what": "x"}]}, "from 1 to 56"), ({"faults": None}, "a line of the sheet"),
                                          ({"needs": [{"kind": "money", "what": "x", "blocks": True}]}, "every need"), ({"ready_to_mix": True}, "no fault that blocks"), ({"approved": None}, "true or false"), ({"approved": True}, "ready and needs no repair"), ({"why": ""}, "why is missing")])
@@ -335,7 +335,7 @@ def test_the_model_is_asked_once_more_with_the_reason():
         return said.pop(0)
     check = lambda a: dj.checked(a, _sheet(LINE), OFFERS)  # noqa: E731
     assert dj.by_model(door)("07", "brief", "question", check).repair == "level_up"
-    assert "NOT TAKEN" in asked[1] and "have not heard" in asked[1]
+    assert "NOT TAKEN" in asked[1] and "have heard nothing else" in asked[1]
     with pytest.raises(RuntimeError, match="no usable answer"):
         dj.by_model(lambda *_: "no")("07", "brief", "question", check)
 
@@ -669,6 +669,8 @@ def test_the_whole_round_is_one_command_and_goes_on_where_it_waited(tmp_path, mo
     stems.mkdir()
 
     class Built(Engine):
+        song = staticmethod(lambda actions: None)
+
         def __init__(self, source, parts, out, **kw):
             super().__init__()
 
@@ -708,3 +710,10 @@ def test_a_file_whose_beat_1_is_open_is_held():
     held = loop.check_song("07", Engine(), lambda s, b, q, check: check(_said(**said, repair_why="nothing to order")), lambda r: _sheet(FINE))
     assert held["outcome"] == loop.HELD and held["verdict"]["decision"] == loop.HELD and not held["verdict"]["counts"] and any("beat 1" in x for x in held["open"])
     assert loop.check_song("07", Engine(), lambda s, b, q, check: check(_said(**said, repair_why="nothing to order")), lambda r: _sheet(*SETTLED))["outcome"] == loop.READY
+
+
+def test_less_of_our_beat_is_offered_only_where_one_plays_and_twice_at_most():
+    def report(**run):
+        return {"entry_bar": 8, "groove": {"beat_under": {"runs": [{"bars": [0, 11], **run}]}}}
+    assert engine._softer(report(), []) == ["less_beat_after"] == engine._softer(report(), ["less_beat_after"])
+    assert engine._softer(report(), ["less_beat_after"] * 2) == engine._softer(report(own_drums_bars=[8, 9, 10, 11]), []) == engine._softer({"entry_bar": 8}, []) == []
