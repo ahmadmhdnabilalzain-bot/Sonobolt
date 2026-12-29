@@ -12,6 +12,7 @@ import logging
 import tempfile
 from collections.abc import Callable
 from dataclasses import asdict
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -193,12 +194,13 @@ def mend(build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], lis
 def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbeats_s, rate: int, *,
                   extra: dict[str, np.ndarray] | None = None, track: Callable[[str], tuple] | None = None,
                   keep_source: bool = False, split: bool = True, new_phase: int | None = None,
-                  tempo: float | None = None) -> Song:
+                  tempo: float | None = None, others: list | None = None) -> Song:
     """``one_tempo.remake`` with the per-bar check and repair; ``track`` as in ``checked``. Where the raw drums and
     bass hold one clear pulse and the tracker counted another, the pulse sets the tempo; where they count alike, a
     straight line at the pulse is built too and the one that reads better kept (``report["pulse"]["map"]``). The finished file must repeat at
     its own tempo (``report["pulse"]``). A pulse grid is built as one straight line: no step bends it. A song that jumps
-    to a second tempo is built as two (``two_tempo``), unless ``split`` is off: a part is never cut again. ``tempo``: the whole BPM every map is built at.
+    to a second tempo is built as two (``two_tempo``), unless ``split`` is off: a part is never cut again. ``tempo``: the whole BPM every map is built at. ``others``: a list that gets ``(name, make)`` for every other
+    candidate map, best first; ``make()`` finishes that one without building it again (``map_retry``).
     ``new_phase``: a bar of the song from which it is laid again, on its own beat one (an order, never found here). ``keep_source``: leave ``report["source_s"]``."""
     if new_phase is not None:
         whole = remake_mended(mix, stems, beats_s, downbeats_s, rate, extra=extra, track=track, keep_source=True,
@@ -272,48 +274,58 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
         if eased := eased_start(line, builders[id(line)], lambda done: checked(done, track)):
             built["eased"] = eased
             name = _fewest(built, seen)
-    song, heard["map"] = built[name], name
-    song.report["damage"] = {n: seen(s) for n, s in built.items()}
-    say_where_drums_lie(song)
-    song.report["builds"] = {"made": builds, "bound_hit": builds >= MAX_BUILDS}
-    source = song.report.get("source_s", []) if keep_source else song.report.pop("source_s", [])
-    jumps = fast_bars(source)
-    if not heard["steady"] and (bar := tempo_leaves(source)):
-        song.report["reasons"].append(f"the song changes its tempo: one tempo until bar {bar}, leave before it")
-        song.report["one_tempo_until_bar"] = bar
-        song.report["confidence"] = "low"
-    if _speed(song) > MAX_SPEED_PCT:
-        where = f" in {bar_names(jumps)}" if jumps else ""
-        song.report["reasons"].append(f"the speed changes by {_speed(song):.0f} %{where}: hits can be lost there")
-        song.report["confidence"] = "low"
-        song.report["bar_check"]["verdict"] = "off"
-    kicks = quantise.read(song.stems["drums"], song.rate, song.bpm, song.beat0 / song.rate)
-    heard["kick_p95_ms"], heard["kick_missed_bars"] = kicks.p95_ms, list(kicks.missed_bars)
-    heard["kick_drift_ms"] = round(_drift(song), 1)
-    if heard["steady"] and heard["kick_drift_ms"] > DRIFT_MS:
-        readable = song.report.get("low_drum_judged", 1.0) >= LOW_READABLE
-        song.report["reasons"].append(f"the kicks move {heard['kick_drift_ms']:g} ms against a plain grid" if readable
-                                      else "the kick drift is not readable on this low drum")
-        song.report["confidence"] = "low"
-    repeats = pulse.score_at(song.stems["drums"], song.rate, song.bpm, song.stems.get("bass"))
-    song.report["pulse"] = {**heard, "finished_score": round(repeats, 2)}
-    one = beat_one.read(song.stems, song.rate, song.beat0 / song.rate, 60.0 / song.bpm, song.bars,
-                        song.report.pop("tracked_downbeats", None))
-    song.report["beat_one"] = {"shift_beats": one.shift, "margin": one.margin, "known": one.known,
-                               "first_choices": one.first_choices}
-    side = half_beat.read(song.stems, song.rate, song.beat0 / song.rate, 60.0 / song.bpm, song.bars)
-    song.report["half_beat"] = {"verdict": side.verdict, "leans": side.leans}
-    if side.verdict == "off":
-        song.report["reasons"].append(f"the {heard['map']} map sits between the beats, half a beat off")
-        song.report["confidence"] = "low"
-        song.report["bar_check"]["verdict"] = "off"      # the song fails by name, so that the DJ sees it
-    another = heard["score"] >= pulse.CLEAR and heard["steady"] and not pulse.same_tempo(song.bpm, heard["bpm"])
-    if repeats < REPEATS_AT_LEAST or another:
-        song.report["reasons"].append(f"the finished file does not repeat at its own tempo (score {repeats:.2f}, raw "
-                                      f"pulse {heard['bpm']:g} BPM): the grid is wrong")
-        song.report["confidence"] = "low"
-        song.report["bar_check"]["verdict"] = "off"
-    return song
+    counts = {n: seen(s) for n, s in built.items()}
+    heard_first = dict(heard)
+
+    def finish(name: str) -> Song:
+        heard = dict(heard_first)                # each candidate tells its own story
+        song, heard["map"] = built[name], name
+        song.report["damage"] = dict(counts)
+        say_where_drums_lie(song)
+        song.report["builds"] = {"made": builds, "bound_hit": builds >= MAX_BUILDS}
+        source = song.report.get("source_s", []) if keep_source else song.report.pop("source_s", [])
+        jumps = fast_bars(source)
+        if not heard["steady"] and (bar := tempo_leaves(source)):
+            song.report["reasons"].append(f"the song changes its tempo: one tempo until bar {bar}, leave before it")
+            song.report["one_tempo_until_bar"] = bar
+            song.report["confidence"] = "low"
+        if _speed(song) > MAX_SPEED_PCT:
+            where = f" in {bar_names(jumps)}" if jumps else ""
+            song.report["reasons"].append(f"the speed changes by {_speed(song):.0f} %{where}: hits can be lost there")
+            song.report["confidence"] = "low"
+            song.report["bar_check"]["verdict"] = "off"
+        kicks = quantise.read(song.stems["drums"], song.rate, song.bpm, song.beat0 / song.rate)
+        heard["kick_p95_ms"], heard["kick_missed_bars"] = kicks.p95_ms, list(kicks.missed_bars)
+        heard["kick_drift_ms"] = round(_drift(song), 1)
+        if heard["steady"] and heard["kick_drift_ms"] > DRIFT_MS:
+            readable = song.report.get("low_drum_judged", 1.0) >= LOW_READABLE
+            song.report["reasons"].append(f"the kicks move {heard['kick_drift_ms']:g} ms against a plain grid" if readable
+                                          else "the kick drift is not readable on this low drum")
+            song.report["confidence"] = "low"
+        repeats = pulse.score_at(song.stems["drums"], song.rate, song.bpm, song.stems.get("bass"))
+        song.report["pulse"] = {**heard, "finished_score": round(repeats, 2)}
+        one = beat_one.read(song.stems, song.rate, song.beat0 / song.rate, 60.0 / song.bpm, song.bars,
+                            song.report.pop("tracked_downbeats", None))
+        song.report["beat_one"] = {"shift_beats": one.shift, "margin": one.margin, "known": one.known,
+                                   "first_choices": one.first_choices}
+        side = half_beat.read(song.stems, song.rate, song.beat0 / song.rate, 60.0 / song.bpm, song.bars)
+        song.report["half_beat"] = {"verdict": side.verdict, "leans": side.leans}
+        if side.verdict == "off":
+            song.report["reasons"].append(f"the {heard['map']} map sits between the beats, half a beat off")
+            song.report["confidence"] = "low"
+            song.report["bar_check"]["verdict"] = "off"      # the song fails by name, so that the DJ sees it
+        another = heard["score"] >= pulse.CLEAR and heard["steady"] and not pulse.same_tempo(song.bpm, heard["bpm"])
+        if repeats < REPEATS_AT_LEAST or another:
+            song.report["reasons"].append(f"the finished file does not repeat at its own tempo (score {repeats:.2f}, raw "
+                                          f"pulse {heard['bpm']:g} BPM): the grid is wrong")
+            song.report["confidence"] = "low"
+            song.report["bar_check"]["verdict"] = "off"
+        return song
+
+    if others is not None:
+        ranked = sorted(sorted(built, key=ORDER.index), key=counts.__getitem__)
+        others.extend((n, partial(finish, n)) for n in ranked if n != name)
+    return finish(name)
 
 
 def _standing(song: Song) -> tuple[int, int]:
