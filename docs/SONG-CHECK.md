@@ -162,6 +162,10 @@ Built here with the real builder; beat 1 is known exactly, because the songs wer
 - Whether a kick sounds right: its tone, punch and click are not judged. A second hit closer than about 20 ms, or much quieter than the first, can pass.
 - All four songs were made on a machine at one whole tempo. **A live recording, a hand-drum rhythm or a real customer's file has not been tried.**
 
+`bars_off` and its neighbours read the song part without the intro (`bar_check.check_song_apart`): its hits, its pattern and the tracker's beats come from the song alone, and the intro is held against the song's pattern.
+Before, one bar with the same sound read 36 ms off beside one intro and clean beside another. A song bar that is off by the pattern of the whole song and in place by that of its first or second half is disputed, not a fault.
+Shown on made-up drums with three intros: every song bar read the same. The engine's own mending still uses the old reading.
+
 ## The listener beside the sheet
 
 `song_check/hearing.py` (DJAI-676): before the DJ is asked about a file, the house's listener (`listen_api`, Qwen) hears it: the whole intro through eight bars after the entry, and in a second request the end of the file and

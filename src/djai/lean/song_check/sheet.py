@@ -14,6 +14,7 @@ each is. No line is a listening verdict.
 from __future__ import annotations
 
 import re
+import tempfile
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
@@ -126,24 +127,39 @@ def _no_voice(audio: np.ndarray, deck) -> np.ndarray:
     return audio - voice
 
 
+def _tracked_from(track: Track, audio: np.ndarray, rate: int, from_s: float) -> np.ndarray:
+    """The tracker's beats on ``audio`` from ``from_s`` on, heard by themselves, in the seconds of the whole."""
+    with tempfile.TemporaryDirectory() as tmp:
+        part = Path(tmp) / "song.wav"
+        audio_io.save_wav(part, audio[int(from_s * rate):], rate)
+        return np.asarray(track(str(part))[0], float) + from_s
+
+
 def _bars(audio: np.ndarray, rate: int, deck, grid: tempo_grid.TempoGrid, track: Track | None, path: str) -> tuple[list[Line], int]:
     """Every bar of the finished file against its own grid, each stretch of one tempo by its own tempo."""
     parts = grid.parts(len(audio) / rate)
     count = grid.bars_until(len(audio) / rate)
     how = f"{ON_FILE}: the low and the high hits of the file" + (" without its voice" if deck is not None else "")
-    inst = _no_voice(audio, deck)
-    tracked = None
+    inst = _no_voice(audio, deck).mean(axis=1)
+    entry_s = grid.time_of(INTRO_BARS)
+    tracked = tracked_song = None
     if track is not None:
         try:
             tracked = np.asarray(track(path)[0], float)
-            how += ", and a beat tracker"
+            tracked_song = _tracked_from(track, audio, rate, max(entry_s - 0.5, 0.0))
+            how += ", and a beat tracker, on the song part by itself"
         except Exception as exc:  # noqa: BLE001 - one witness fewer, and it is said
+            tracked = tracked_song = None
             how += f"; the beat tracker could not read it ({type(exc).__name__})"
+    how += "; the song is read without the intro, so that no bar of it leans on what the intro is made of"
     verdicts = []
     for part in parts:
-        cut = inst[int(part.start_s * rate):int(part.end_s * rate)]
-        read = bar_check.check_bars({"drums": cut, "bass": np.zeros_like(cut)}, rate, part.anchor.bpm, part.anchor.at_s - part.start_s, part.bars,
-                                    tracked=None if tracked is None else tracked[(tracked >= part.start_s) & (tracked < part.end_s)] - part.start_s)
+        cut, zero = inst[int(part.start_s * rate):int(part.end_s * rate)], part.start_s
+        within = [None if t is None else t[(t >= part.start_s) & (t < part.end_s)] - zero for t in (tracked, tracked_song)]
+        if part.first_bar == 0 and part.bars > INTRO_BARS:
+            read = bar_check.check_song_apart(cut, rate, part.anchor.bpm, part.anchor.at_s - zero, part.bars, INTRO_BARS, *within)
+        else:
+            read = bar_check.check_bars({"drums": cut, "bass": np.zeros_like(cut)}, rate, part.anchor.bpm, part.anchor.at_s - zero, part.bars, tracked=within[1])
         verdicts += [{**v, "bar": v["bar"] + part.first_bar} for v in read]
     by = {s: [v["bar"] for v in verdicts if v["state"] == s] for s in ("off", "disputed", "not judged", "ok")}
     worst = max((abs(v["off_ms"]) for v in verdicts), default=0.0)
@@ -414,7 +430,7 @@ def _low_sixteenths(report: dict, source: np.ndarray, drums: np.ndarray | None, 
         (wanted if in_laid and not plays.get(x.bar, True) else plainly if abs(x.over) >= PLAIN_OVER_DB else slightly).append(told)
     says = [f"{len(rows)} {what}: " + ", ".join(t for _, t in rows[:NAMED]) + (f" and {len(rows) - NAMED} more" if len(rows) > NAMED else "")
             for rows, what in ((plainly, "sixteenths are clearly louder or weaker than in the song"), (slightly, "a little"),
-                               (wanted, "in bars where the song has no drums of its own, so the laid beat is what was wanted")) if rows]
+                               (wanted, "are our beat, by the rule: the song's own low drum does not strike in these bars")) if rows]
     bars = tuple(sorted({b for b, _ in plainly or slightly}))
     return Line("the song", "low_sixteenths", FAULT if plainly else UNSURE if slightly else OK, ("; ".join(says) or f"no sixteenth of the low end differs by more than {NAMED_DB:g} dB")
                 + ". Beat 2.3 is the third sixteenth of beat 2; levels in dB under a usual kick, \"laid\": in a bar where the build laid a beat", how, len(plainly), 0, bars)

@@ -185,7 +185,7 @@ def test_where_the_song_has_no_drums_the_laid_beat_is_named_without_blame(monkey
     places = [(9, 3, 1, -7, -16), (10, 1, 1, -5, -12)]
     assert _put(monkeypatch, *places).state == sheet.FAULT
     line = _put(monkeypatch, *places, plays=False)
-    assert line.state == sheet.OK and line.bars == () and "is what was wanted: bar 9 beat 3.1 +9 dB" in line.says
+    assert line.state == sheet.OK and line.bars == () and "are our beat, by the rule" in line.says and "bar 9 beat 3.1 +9 dB" in line.says
     assert _put(monkeypatch, *places, plays=False, runs=()).state == sheet.FAULT            # nobody laid a beat there: the song itself was changed
 
 

@@ -241,3 +241,62 @@ def test_a_song_half_way_between_two_whole_tempos_is_built_at_both(monkeypatch):
     monkeypatch.setattr(bar_mend.beat_one, "read", lambda *a: SimpleNamespace(shift=0, margin=0.3, known=True, first_choices={}))
     song = bar_mend.remake_mended(None, {"drums": None}, [], [], 100)
     assert asked == [None, 105.0] and song.bpm == 105.0 and song.report["pulse"]["map"] == "line_other"
+
+
+def _with_intro(mono, kind, level=1.0):
+    """Eight bars of ``kind`` (seconds of hits within a beat, their strength) in front of 32 bars of song that start on a bar line."""
+    n, rng = int(8 * 4 * BEAT * RATE), np.random.default_rng(7)
+    out, hit = np.zeros(n), rng.standard_normal(int(0.05 * RATE)) * np.exp(-np.arange(int(0.05 * RATE)) / (0.01 * RATE))
+    thump = np.sin(2 * np.pi * 60 * np.arange(int(0.1 * RATE)) / RATE) * np.exp(-np.arange(int(0.1 * RATE)) / (0.03 * RATE))
+    for beat in range(32):
+        for late, strength in kind:
+            at = int((beat * BEAT + late) * RATE)
+            for sound in (hit, thump):
+                out[at:at + len(sound)] += level * strength * sound[: max(0, n - at)]
+    return np.concatenate((out, mono)).astype(np.float32)
+
+
+PLAIN, BUSY = [(0.0, 0.5)], [(0.0, 0.3), (0.04, 1.0), (0.17, 1.0), (0.29, 1.0), (0.41, 1.0)]
+
+
+GRID_BEATS = np.arange(160) * BEAT
+
+
+def _apart(mono, late=0.0, intro_late=0.0):
+    """With a tracker that hears what is played: these drums have one pattern witness, and one alone never says "off"."""
+    beats = GRID_BEATS.copy()
+    for bar in MOVED:
+        beats[4 * (bar + 7): 4 * (bar + 8)] += late
+    beats[:32] += intro_late
+    return bar_check.check_song_apart(mono, RATE, 120.0, 0.0, 40, 8, beats, beats[beats > 15.5])
+
+
+@pytest.mark.parametrize("late", [0.0, 0.04])
+def test_a_bar_of_the_song_reads_the_same_beside_any_intro(late):
+    _, mix, stems = made(late)
+    drums = stems["drums"].mean(axis=1)[RATE:]                                      # the song from its bar 1
+    seen = [_apart(_with_intro(drums, kind, level), late) for kind, level in ((PLAIN, 0.3), (BUSY, 0.3), (BUSY, 3.0))]
+    assert len(seen[0]) == 40 and seen[0][8:] == seen[1][8:] == seen[2][8:]
+    assert set(off(seen[0][8:])) == ({bar + 8 for bar in MOVED} if late else set())
+
+
+def test_an_intro_beside_the_songs_beat_is_still_named():
+    _, mix, stems = made(0.0)
+    drums = stems["drums"].mean(axis=1)[RATE:]
+    n, late = int(8 * 4 * BEAT * RATE), int(0.05 * RATE)
+    intro = np.concatenate((np.zeros(late), drums[: n - late]))
+    found = _apart(np.concatenate((intro, drums)).astype(np.float32), intro_late=0.05)
+    assert set(range(2, 8)) <= set(off(found[:8])) and off(found[8:]) == {}
+
+
+def test_a_song_bar_off_by_the_whole_and_in_place_by_its_own_half_is_disputed(monkeypatch):
+    _, mix, stems = made(0.0)
+    drums = stems["drums"].mean(axis=1)[RATE:]
+    calls = []
+
+    def lags(t, s, beat0, beat, bars, against=None):
+        calls.append(1)
+        whole = (len(calls) - 1) // 3 == 0                                          # three witnesses a reading; the first reading is by the whole song
+        return [0.04 if whole and k == 3 else 0.0 if k == 3 else None for k in range(bars)]
+    monkeypatch.setattr(bar_check, "bar_lags", lags)
+    assert [v["bar"] for v in _apart(_with_intro(drums, PLAIN)) if v["state"] == "disputed"] == [12]
