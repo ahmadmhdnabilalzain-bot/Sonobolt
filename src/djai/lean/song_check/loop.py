@@ -160,18 +160,20 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
             return alone("the DJ was not asked")
         if spent() - started >= cap_usd:
             return alone(f"the cost cap of ${cap_usd:g} for one song is reached")
+        before: dict | None = None
         for turn in range(looks.MOST_TURNS + 1):              # he looks until he can say, within the turns and the money
             last = eyes is None or turn == looks.MOST_TURNS or spent() - started >= cap_usd
             if eyes is not None and turn == 0 and not made and dj.beat_one_open(best):
                 made += [eyes.make(n, kind, None, best_report, best, best_actions) for n, kind in enumerate(("fold", "returns"), 1)]
             try:
-                said = ask(song, dj.brief(best.intro_only), dj.question(best, offers, told, made, last), lambda a: asdict(dj.checked(a, best, offers, made, last)))
+                said = ask(song, dj.brief(best.intro_only), dj.question(best, offers, told, made, last, before), lambda a: asdict(dj.checked(a, best, offers, made, last)))
             except Exception as exc:  # noqa: BLE001 - no answer must not stop an order; ``written.Stop`` is no Exception and passes
                 log.warning("song %s: the DJ gave no answer (%s)", song, type(exc).__name__)
                 entry["no_answer"] = type(exc).__name__
                 return alone("the DJ gave no usable answer")
             if not said["looks"]:
                 break
+            before = said
             for kind, bars in said["looks"]:
                 if kind == "hear" and hear is not None:       # what is heard belongs to the sheet too: a confirmed lead is a fault
                     now = hear(best_report, best, (bars,))

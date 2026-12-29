@@ -68,6 +68,7 @@ as the way out, or the song's own opening (`song_repair.py`). Each has a test th
    seam within two bars (`two_tempo.seam`), builds the rest as a song of its own on its own beat one and joins it on the bar line. What lies before stays, but for the volume of the whole file (on the made-up song: song bars before the seam alike to 52 dB under their level, intro bars to 39 dB, both through the MP3). It is refused, with the
    reason, where the beat does not move, where the rest runs at another tempo, or with less than eight bars left. The sheet suspects such a place (`new_phase`) where the last eight or more readable bars lie beside
    our beat by the same distance, and never calls it a fault by itself. Up to half a bar of the recording is heard twice or not at all at the seam: `seam_check.py` measures the join (level, spectrum and break against all other bar lines of the song, a sound cut in voice, bass or melody, the drum strokes on both sides), and the line `phase_laid` is ok, a fault with its reasons, or unsure where something could not be read.
+   A silence in the intro (`intro_gaps`) is the song's own rest where the untouched song is as quiet at the same place: the sound beside it must be found there. Everything else that is silent stays a fault. A beat of ours laid under that sound can hide it, and the rest then counts as ours.
    A soft first bar of the intro (`intro_steady` fails) can be replaced by the bars four later, the same place in the phrase (`opening_four_later`); the build tries it first by itself.
 
 Sheets of songs already built: `python -m djai.lean.song_check BUILD_FOLDER --out SHEETS_FOLDER` (numbers only; the list of names stays beside the folder and must not be sent).
@@ -188,6 +189,9 @@ the original in three bands) and `hear`. Where beat 1 is open on the sheet, the 
 Every look says which of our beats its witnesses take for the 1, or that they say nothing. His word on beat 1 is `right`, `wrong` or `open`. The code takes `right` and `wrong` only when he cites two witnesses of different kinds
 (chords and bass count as one) that really said so, with at least twice as many kinds for as against among all looks made; with `wrong` the order must be the `count_shift` that puts the count there. A settled word takes a doubt off
 the sheet and never a fault. `open` holds the song, with the looks on the record.
+
+From the second turn about the same sheet on, he reads only what is new: lines that passed are named and no longer spelled out, and his last answer stands there in short. In an intro-only round the knowledge on effects, mixer
+units, decks, transitions and dance floors is left out (76,500 to 62,100 characters). The knowledge is the same bytes for every song and turn, so that the client can read it from its cache; what that saves is not measured.
 
 Tried on a made-up song counted right and counted two beats beside its 1 on purpose: chords and drum returns named the real 1 both times. Not tried on a real song, and the cost is not measured. The DJ is asked in text, so he gets
 no picture of the grid.

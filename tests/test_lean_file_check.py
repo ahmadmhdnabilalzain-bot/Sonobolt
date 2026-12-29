@@ -801,3 +801,32 @@ def test_beat_one_is_not_guessed_when_a_fill_drowns_the_clap():
         hit(b + 0.5, 0.35 * tom)
     filled = fc.check_start(x.mean(axis=1)[::2].astype(float), BPM)
     assert not filled.judged and filled.value is None
+
+
+def _with_rests(loop, rests=()):
+    """A loop with a tune over it, so that every place sounds like itself alone; ``rests``: (first beat, last beat) of silence."""
+    rng, t = np.random.default_rng(11), np.arange(BEAT) / RATE
+    tune = np.concatenate([np.sin(2 * np.pi * hz * t) for hz in rng.choice(np.arange(220, 880), len(loop) // BEAT, replace=False)])
+    x = loop.copy()
+    x[: len(tune)] += 0.08 * tune[:, None].astype(np.float32)
+    for a, b in rests:
+        x[int(a * BEAT) : int(b * BEAT)] = 0.0
+    return x
+
+
+def test_a_rest_the_untouched_song_has_there_is_its_own(loop):
+    rests = [(k + 0.55, k + 0.95) for k in (5, 9, 13)]                 # 200 ms before a beat, as one real song rests in nearly every bar
+    song = _with_rests(loop, rests)
+    alone = _by_name(song)["intro_gaps"]
+    assert not alone.passed and "cuts out" in alone.why                 # without the song nobody can tell
+    found = _by_name(song, source=song)["intro_gaps"]
+    assert found.passed and "The song's own rest at bar 2" in found.why
+
+
+def test_a_hole_of_ours_stays_a_fault_also_beside_the_songs_own_rests(loop):
+    rests = [(5.55, 5.95)]
+    song = _with_rests(loop, rests)
+    cut = song.copy()
+    cut[int(10.5 * BEAT) : int(10.5 * BEAT) + int(0.16 * RATE)] = 0.0   # 160 ms where the original plays on
+    found = _by_name(cut, source=song)["intro_gaps"]
+    assert not found.passed and "cuts out" in found.why and found.bar == 3

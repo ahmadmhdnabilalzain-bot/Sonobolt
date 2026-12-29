@@ -174,3 +174,12 @@ def test_hits_and_compare_tell_the_named_bars(monkeypatch):
     assert "no bars of the recording" in looks.compare({}, x, grid, (1, 3)) or "not at hand" in looks.compare({}, x, grid, (1, 3))
     got = looks.Eyes(lambda a: None).make(3, "fold", None, {}, None, [])
     assert got.text == "the kept song is not at hand" and got.says == {} and "could not be made" in looks.Eyes(None).make(4, "hits", (1, 2), {}, None, []).text
+
+
+def test_the_next_turn_is_short_and_the_brief_never_changes():
+    more = _said(looks=[{"look": "hits", "bars": [20, 21]}], why="the hits first")
+    lines = [*OPEN_LINES, sheets.Line("level", "loudness", sheets.OK, "a long sentence that passes", "a long method")]
+    _, asked, *_ = _round([more, _said(beat_one=_word())], sheet=_sheet(*lines), eyes=Eyes(0))
+    assert "a long sentence that passes" in asked[0] and "a long sentence" not in asked[1] and "loudness" in asked[1] and "the hits first" in asked[1]
+    assert "not known" in asked[1] and dj.brief(True) is dj.brief(True) and len(dj.brief(True)) < 0.85 * len(dj.brief())
+    assert "[intros." in dj.brief(True) and "[effects." not in dj.brief(True)

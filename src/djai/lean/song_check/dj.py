@@ -29,6 +29,7 @@ log = logging.getLogger("djai.lean.song_check.dj")
 MODEL = "DJAI_DJ_MODEL"
 Ask = Callable[[str, str, str, Callable[[dict], dict]], dict]
 STAGES = frozenset({"intro", "analysis", "mastering"})
+OF_A_MIX = frozenset({"effects", "units", "deck", "transitions", "floors"})       # topics that say nothing of a file wanted as the same track with an intro: no effect is added to it
 WEIGHTS = ("blocks", "bothers", "does not matter")
 # What he can lack. Fixed names, so that the needs of a thousand songs can be counted; "other" keeps his own words.
 NEEDS = {"ears": "hear the file, or a part of it", "grid": "a sure reading of bars nothing could judge, or that contradict each other",
@@ -111,7 +112,8 @@ class Answer:
 
 @cache
 def brief(intro_only: bool = False) -> str:
-    entries = [e for e in knowledge.pool() if STAGES & set(e.stages)]
+    """The same bytes for every song and every turn of a run: the client reads them from its cache then, at a tenth of the price."""
+    entries = [e for e in knowledge.pool() if STAGES & set(e.stages) and not (intro_only and e.id.split(".")[0] in OF_A_MIX)]
     return "\n\n".join((RULES, *([INTRO_ONLY] if intro_only else []), knowledge.mentality(), "WHAT THE PROFESSION AND YOUR EMPLOYER KNOW, on intros, analysis and finishing\n\n"
                         + knowledge.review_brief(entries)))
 
@@ -169,9 +171,9 @@ def against_approval(sheet: sheets.Sheet, word: dict | None = None) -> list[str]
     return found
 
 
-def question(sheet: sheets.Sheet, offers: dict[str, str], before: list[str] = (), made: list[looks.Look] = (), last: bool = True) -> str:
-    """``offers``: name -> what the repair does. ``before``: one line for each round before this one."""
-    parts = [sheets.as_text(sheet), "WHAT THE ENGINE CAN DO ON THIS SONG NOW\n" + ("\n".join(f"- {k}: {v}" for k, v in offers.items())
+def question(sheet: sheets.Sheet, offers: dict[str, str], before: list[str] = (), made: list[looks.Look] = (), last: bool = True, said: dict | None = None) -> str:
+    """``said``: his last answer about this very sheet: the lines that pass are then only named, he has read them. ``offers``: name -> what the repair does. ``before``: one line for each round before this one."""
+    parts = [sheets.as_text(sheet, short=said is not None), "WHAT THE ENGINE CAN DO ON THIS SONG NOW\n" + ("\n".join(f"- {k}: {v}" for k, v in offers.items())
                                                                                   or "- nothing more: no repair is left")]
     stands = against_approval(sheet)
     parts.append("AGAINST \"APPROVED\"\n" + ("\n".join(f"- {x}" for x in stands) or "- nothing on the sheet: it is your judgement"))
@@ -180,6 +182,8 @@ def question(sheet: sheets.Sheet, offers: dict[str, str], before: list[str] = ()
     parts.append(HEARD.format(text=sheet.heard.text() if sheet.heard else "NOT HEARD: nobody has listened to this file."))
     if made:
         parts.append(LOOKS.format(text=looks.told(made)))
+    if said is not None:
+        parts.append("YOUR LAST ANSWER ABOUT THIS SHEET, before the newest looks\n" + json.dumps({k: said[k] for k in ("why", "faults", "needs") if said.get(k)}, ensure_ascii=False))
     parts.append("MORE LOOKS\n" + ("- none: this is your last word on this file" if last else f"- up to {looks.MOST_A_TURN} now, as \"looks\""))
     if before:
         parts.append("WHAT WAS DONE BEFORE\n" + "\n".join(f"- {b}" for b in before))

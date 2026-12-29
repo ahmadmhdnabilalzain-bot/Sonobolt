@@ -841,13 +841,16 @@ def of_build(report: dict, *, song: str | None = None, track: Track | None = Non
     return Sheet(number, str(path), bpm, count, tuple(lines), intro_only=intro_only)
 
 
-def as_text(sheet: Sheet) -> str:
-    """The sheet as the DJ reads it."""
+def as_text(sheet: Sheet, short: bool = False) -> str:
+    """The sheet as the DJ reads it. ``short``: lines that pass, and notes for a mix, are only named."""
     count = {s: sum(x.state == s for x in sheet.lines) for s in (OK, FAULT, UNSURE, MISSING, *([NOTE] if sheet.intro_only else []))}
     out = [f"SONG {sheet.song}, {f'{sheet.bpm:g} BPM' if sheet.bpm else 'tempo not known'}, {sheet.bars} bars. "
            + ", ".join(f"{n} {s}" for s, n in count.items())]
     for heading in HEADINGS:
-        if rows := [x for x in sheet.lines if x.heading == heading]:
+        passed = [x.name for x in sheet.lines if short and x.heading == heading and x.state in (OK, NOTE)]
+        if passed:
+            out.append(f"{heading.upper()}, passed or only for a mix, as you read them before: {', '.join(passed)}")
+        if rows := [x for x in sheet.lines if x.heading == heading and not (short and x.state in (OK, NOTE))]:
             out.append(heading.upper())
             out += [f"  [{x.state}] {x.name}: {x.says}" + (f" (value {x.value:g}" + (f", limit {x.limit:g}" if x.limit is not None else "") + ")" if x.value is not None else "")
                     + f" | {x.how}" + (f" | cannot see: {BLIND[x.name]}" if x.name in BLIND and x.state in (OK, UNSURE) else "") for x in rows]
