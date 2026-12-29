@@ -212,8 +212,11 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
             song.report["reasons"].append(f"the new phase was ordered at bar {new_phase}; the seam was found at bar {taken}")
         song.report["new_phase"]["ordered_bar"] = new_phase
         return song
-    change = split and (two_tempo.confirmed(two_tempo.find(beats_s, downbeats_s), stems["drums"], rate, stems.get("bass"))
-                        or two_tempo.heard(stems["drums"], rate, stems.get("bass"), downbeats_s))
+    change = None
+    if split:
+        counted = two_tempo.confirmed(two_tempo.find(beats_s, downbeats_s), stems["drums"], rate, stems.get("bass"))
+        change = counted if counted and counted.sure else \
+            two_tempo.heard(stems["drums"], rate, stems.get("bass"), downbeats_s) or counted
     if change:
         return two_tempo.make(remake_mended, mix, stems, beats_s, downbeats_s, rate, change, extra=extra, track=track)
     steady_beats, steady_downs, heard = steadied(stems, rate, beats_s, downbeats_s)
