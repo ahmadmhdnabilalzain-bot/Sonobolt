@@ -22,7 +22,6 @@ from dataclasses import asdict, dataclass, replace
 import numpy as np
 
 from .groove_types import BEATS, Edit, Song
-from .one_tempo import VARISPEED_MAX, keyframe_stretch, one_ratio
 from .song_check import plain
 
 MOST_SPEED = 0.02
@@ -78,11 +77,14 @@ def _edge(ours: np.ndarray, theirs: np.ndarray, line: int, about: int, rate: int
 
 def _at_one_speed(x: np.ndarray, start: int, end: int, frames: int, rate: int) -> np.ndarray:
     """``x`` from ``start`` to ``end`` in exactly ``frames``, with a little more read on both sides so that no filter edge is heard."""
+    from .one_tempo import VARISPEED_MAX, keyframe_stretch, one_ratio      # when bars are laid, not for every build that only asks what was ordered
+
     speed, pad = (end - start) / frames, min(int(0.05 * rate), start, len(x) - end)
     piece = x[start - pad:end + pad]
     out, lead = int(round(len(piece) / speed)), int(round(pad / speed))
+    pins = [(a, b) for a, b in ((pad, lead), (len(piece) - pad, lead + frames)) if 0 < a < len(piece)]      # a pin on the first sample makes Rubber Band stretch nothing
     if abs(speed - 1) > VARISPEED_MAX and shutil.which("rubberband"):
-        made = keyframe_stretch(piece, [(pad, lead), (len(piece) - pad, lead + frames)], rate, out) if np.any(piece) else np.zeros((out, 2), np.float32)
+        made = keyframe_stretch(piece, pins, rate, out) if np.any(piece) else np.zeros((out, 2), np.float32)
     else:
         made = one_ratio(piece, speed, rate, out)
     return made[lead:lead + frames]

@@ -31,12 +31,16 @@ as the way out, or the song's own opening (`song_repair.py`). Each has a test th
    Every repair starts from the samples of the first build's song at its tempo (`remade.py`), so that bars outside it stay as they were; the kept song goes when the round is over.
    The same words and section answer serve the whole round. For laid bars the intro is built on the song as it was and only the laid bars are put into the file; an intro that itself plays laid bars is made again, and the sheet says so.
    Shown on the made-up song: 0 of the 52 other bars changed.
+   `kicks` compares loudness and is nearly deaf to a hit beside a kick: of 20 second hits planted 6 dB under it, 30 to 90 ms late, it named 2 to 11. So `added_hits` (`residue.py`) lays the recording under the
+   file, takes it out and names what is left: place, dB against a usual kick, and whether the build laid a beat there. On made-up songs played faster all 20 were named down to 14 dB under a kick and none was
+   named that was not there; hits 20 dB under are not seen. Where a stretch bent the waves only loud additions can be seen, and the line says so. A second hit is a fault, a soft trace is unsure, a laid beat's hit
+   where the song has none is what it is for.
    Where the singing begins is told by the voice stem when it contradicts the words: a published line is matched where it is heard best, which can be a repeat. If the voice sings at full level for two bars or more
    before the first matched line, `lyric_before_entry` says "voice here, words not matched", names the later line as later, and checks against the recording's own voice whether anything is cut; a part called intro or
    break in which a voice sings is unsure. This is read from a finished build. New builds also look for the opening lines again before the place found (`song_map`). Tested on made-up words and voices only.
    Where the drums cannot time a song (`song_drift` not judged), `notes.py` reads the starts of its bass and melody notes against the sixteenths, 16 bars at a time, each part against its own middle
    (line `notes_timing`: up to 12 ms ok, over 20 ms a fault when both parts say so, else unsure). On 12 made-up drumless songs the largest false reading was 4.5 ms and stretches moved by 10 to 40 ms were found in
-   their place within about 3 ms; not yet tried with planted moves on a real song. A song beside the grid as a whole is not seen. When neither drums nor notes can time a song, it is never approved, and without
+   their place within about 3 ms; on one real song moves of 25 and 40 ms were never read as ok (13 to 48 ms), of 15 ms in two of five blocks they were; few of them were faults, for bass and melody seldom both say so. A song beside the grid as a whole is not seen. When neither drums nor notes can time a song, it is never approved, and without
    the DJ it ends as open.
    Where the song lies in its recording comes from the build's own clock (`source_map`, `entry_source_s`), never from a search. A build that kept none is still compared by its sound; if that fits badly
    (under 0.9) the line `kicks` is unsure and says it may be comparing other bars.

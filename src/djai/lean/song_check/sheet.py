@@ -24,7 +24,7 @@ from .. import audio_io, bar_check, bar_mend, groove_deck, intro_source, pulse, 
 from ..groove_types import BEATS
 from ..setplan import KEY_SURE_MARGIN
 from ..structure import sung
-from . import notes, pattern, plain
+from . import notes, pattern, plain, residue
 
 OK, FAULT, UNSURE, MISSING = "ok", "fault", "unsure", "not measured"
 INTRO_BARS = 8
@@ -32,6 +32,7 @@ PART = {"verses": "verse", "choruses": "chorus"}
 PHRASE = 4
 COUNTED, RIVAL_COUNT = (68, 140), 0.8      # BPM a song is usually counted at; a rival count repeats nearly as well
 FULL_VOICE_DB, FULL_VOICE, CUT_BEATS = 12.0, 0.35, 0.5       # under the usual singing; the share of a bar sung; beats of singing that may be missing
+ON_HIT_S, BESIDE, NAMED = 0.03, 0.35, 8                      # as near as this is the hit itself; beats from a hit that are beside it; places named one by one
 NOT_SUNG = ("intro", "instrumental", "break")               # names of parts in which nobody sings
 SURE_LIKE = 0.9                     # bars that match the recording less than this on the whole may be compared with the wrong ones
 MIN_LINES, ON_BEAT, REST_BEATS = 8, 0.2, 1.0         # sung lines needed to say anything of the beat; beats either way that count as on it
@@ -299,7 +300,8 @@ def _against_source(report: dict, path: str, grid: tempo_grid.TempoGrid) -> tupl
     at = report.get("entry_source_s")                              # the build's own clock: where the recording plays what the file has at bar 9
     change = song.get("tempo_after")
     later = [] if grid.one or not change or (there := tempo_grid.source_at(song.get("source_map"), float(change["at_s"]))) is None else [there]
-    found = plain.compare_song(plain.decode(path, trimmed=True), *mono, grid=grid, from_bar=INTRO_BARS, natives=natives, placed=at is not None, later_s=later,
+    file = plain.decode(path, trimmed=True)
+    found = plain.compare_song(file, *mono, grid=grid, from_bar=INTRO_BARS, natives=natives, placed=at is not None, later_s=later,
                                about_s=origin["first_beat_s"] + int(report["entry_bar"]) * 60.0 * BEATS / natives[0] if at is None else float(at))
     how += "; the song's place in it as the build noted it" if at is not None else "; the build did not note the song's place in it, so it was looked for by its sound"
     bad = tuple(sorted({*found.gone, *found.weak, *found.extra}))
@@ -323,7 +325,36 @@ def _against_source(report: dict, path: str, grid: tempo_grid.TempoGrid) -> tupl
     even = f"every bar takes as much of the untouched song as the bars around it (within {100 * plain.ODD:.0f} %)"
     lines.append(Line(head, "source_bars", UNSURE if found.odd else OK, "something may be skipped, repeated or squeezed: a bar takes clearly more or less of the untouched song "
                       f"than the bars around it: {bar_mend.bar_names(list(found.odd))}{pace}" if found.odd else even + pace, how.split(", at every")[0], len(found.odd), 0, found.odd))
-    return lines, found.walk
+    return [*lines, *_added(report, mono, file, found.walk, grid)], found.walk
+
+
+def _added(report: dict, mono: list, file: np.ndarray, walk: tuple, grid: tempo_grid.TempoGrid) -> list[Line]:
+    """Low hits the finished song has over the recording, by what is left when the recording is taken out of it (``residue``): also right beside a kick, where the kick covers them."""
+    how = f"the low end of the finished MP3 from bar {INTRO_BARS + 1} on, with the untouched song laid under it and taken out"
+    hits, far = residue.standing_out(file, mono[0], walk, plain.RATE, mono[1])
+    if not far:
+        return [Line("the song", "added_hits", MISSING, "the file could not be laid over the untouched song", how)]
+    own, _ = plain.low_hits(mono[0] if mono[1] is None else mono[1])
+    shift = INTRO_BARS - int(report["entry_bar"])
+    laid = {int(bar) + shift for run in ((report.get("groove") or {}).get("beat_under") or {}).get("runs") or [] if run.get("bars") for bar in range(min(run["bars"]), max(run["bars"]) + 1)}
+    beside, faint, alone, changed = [], [], [], []
+    for h in hits:
+        bar = round(grid.bar_at(h.file_s) * 64) / 64                      # a hair before beat 1 is beat 1
+        beat_s = grid.of_bar(bar).bar_s / BEATS
+        apart = float(np.abs(own - h.source_s).min()) if len(own) else 9.0
+        told = (int(bar) + 1, f"bar {int(bar) + 1} beat {bar % 1 * BEATS + 1:.2f} ({h.db:+.0f} dB)" + (", where the build laid a beat" if int(bar) in laid else ""))
+        (changed if h.kind != "extra" or apart < ON_HIT_S else alone if apart > BESIDE * beat_s and int(bar) in laid else beside if h.plain else faint).append((*told, h.kind))
+
+    def named(rows: list) -> str:
+        return ", ".join(t for _, t, _ in rows[:NAMED]) + (f" and {len(rows) - NAMED} more" if len(rows) > NAMED else "")
+    says = [f"{len(rows)} {what}: {named(rows)}" for rows, what in (
+        (beside, "low hits the song does not have, beside its own or in bars where nothing was laid"),
+        (faint, "soft ones that may be the stretch's own trace or a soft second hit"),
+        (changed, "of the song's own low hits sound clearly louder, longer or weaker than in the recording"),
+        (alone, "hits of the laid beat stand where the song has none, as a laid beat does")) if rows]
+    bars = tuple(sorted({b for b, *_ in (beside or faint or changed or alone)}))
+    return [Line("the song", "added_hits", FAULT if beside else UNSURE if faint or changed else OK, ("; ".join(says) or "nothing stands out of the low end that the song does not have") + f". dB against a usual kick; {far}",
+                 how, len(beside), 0, bars if beside or faint or changed else ())]
 
 
 def _on_beats(starts: list[float], what: str, how: str) -> Line:

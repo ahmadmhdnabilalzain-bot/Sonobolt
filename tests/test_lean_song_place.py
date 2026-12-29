@@ -42,6 +42,7 @@ def test_the_check_takes_the_place_from_the_build_and_says_so_when_it_cannot(par
         asked.append((about_s, placed))
         return good if placed else replace(good, like=0.69, extra=(12, 13), blind=(9, 10))
     monkeypatch.setattr(sheet.plain, "compare_song", compare)
+    monkeypatch.setattr(sheet, "_added", lambda *_: [])
     monkeypatch.setattr(sheet.plain, "decode", lambda *_, **__: np.zeros(9))
     monkeypatch.setattr(sheet.audio_io, "load", lambda *_: np.zeros((9, 2)))
     report = {"one_tempo": {"native_bpm": 120.0}, "entry_bar": 8, "origin": {"source": "a", "drums": None, "first_beat_s": 5.64}}
