@@ -1,5 +1,7 @@
 # Sonobolt (code name DJAI): handover
 
+**29 December 2026, 11:00 UTC: start with the first section of `docs/handover/2026-12-29.md` on branch `claude/jolly-fermi-kcec0r` (PR #518, all repairs joined, not proven, not merged).**
+
 > **Latest: read [`docs/handover/2026-12-29.md`](docs/handover/2026-12-29.md) first: the owner moved to another account that day, and it holds the state, every song and the next commands. Then [`docs/handover/2026-12-28.md`](docs/handover/2026-12-28.md), [`docs/handover/2026-12-27.md`](docs/handover/2026-12-27.md), [`docs/handover/2026-12-22.md`](docs/handover/2026-12-22.md)**, **then the conversation in [`docs/handover/CHAT-20261221.md`](docs/handover/CHAT-20261221.md)**. Sections 3 to 6 and 9 below date from November; where they differ, the new file is right. Older: `docs/handover/2026-12-04-intros.md`, `2026-11-16.md`, `2026-11-10-evening.md`.
 
 
