@@ -30,6 +30,7 @@ from .. import listen_api, tempo_grid
 from . import plain, residue, sheet as sheets
 
 AFTER_BARS, END_S, GAP_S = 8, 10.0, 1.0
+MOST_OURS = 2
 MOST_PLACES, AROUND = 6, 1                      # places cut out for one file; bars either side
 TRIES = 2
 SONG_USD, RUN_USD = 0.15, 0.70
@@ -121,7 +122,7 @@ class Ears:
 
     def _hear(self, report: dict, sheet: sheets.Sheet, path: str, asked: tuple[tuple[int, int], ...]) -> Hearing:
         mono, grid = plain.decode(path, trimmed=True), tempo_grid.of_report(report)
-        first, others = places(sheet, grid, len(mono) / plain.RATE, asked)
+        first, others = places(sheet, grid, len(mono) / plain.RATE, asked, ours_after(report))
         found, usd, requests = [], 0.0, 0
         for group in ([first] if first else [], others):
             if not group:
@@ -139,8 +140,9 @@ class Ears:
 
 
 # --------------------------------------------------------------------------- what is sent
-def places(sheet: sheets.Sheet, grid: tempo_grid.TempoGrid, long_s: float, asked: tuple[tuple[int, int], ...] = ()) -> tuple[Place | None, list[Place]]:
-    """The intro through eight bars after the entry (left out when the DJ asks for single bars), and the other places."""
+def places(sheet: sheets.Sheet, grid: tempo_grid.TempoGrid, long_s: float, asked: tuple[tuple[int, int], ...] = (),
+           ours: tuple[int, ...] = ()) -> tuple[Place | None, list[Place]]:
+    """``ours``: bars of the song under which our own beat plays: how strong it is there is a matter of ear, so the first of them are always heard. The intro through eight bars after the entry (left out when the DJ asks for single bars), and the other places."""
     entry = sheets.INTRO_BARS
 
     def bars(first: int, last: int, why: str) -> Place:                       # from 1, both included
@@ -149,7 +151,7 @@ def places(sheet: sheets.Sheet, grid: tempo_grid.TempoGrid, long_s: float, asked
         return None, [bars(a, b, "the DJ asked for it") for a, b in asked]
     head = bars(1, entry + AFTER_BARS, "the intro and the entry")
     head = replace(head, start_s=0.0)
-    wanted: list[tuple[int, str]] = []
+    wanted = [(bar, "our beat under the song") for bar in ours[:: 2 * AROUND + 1][:MOST_OURS]]
     doubts = [x for x in sheet.lines if x.state == sheets.UNSURE and x.bars]
     for turn in range(max((len(x.bars) for x in doubts), default=0)):        # every line's first place before any line's second
         wanted += [(x.bars[turn], x.name) for x in doubts if turn < len(x.bars)]
@@ -162,6 +164,13 @@ def places(sheet: sheets.Sheet, grid: tempo_grid.TempoGrid, long_s: float, asked
             taken.append(place)
     end = Place(round(max(long_s - END_S, 0.0), 3), round(long_s, 3), "the end of the file")
     return head, [*sorted(taken, key=lambda p: p.start_s), end]
+
+
+def ours_after(report: dict) -> tuple[int, ...]:
+    """Bars of the file, from 1, after the part that is heard anyway, under which the build laid a beat of ours."""
+    shift, runs = sheets.INTRO_BARS - int(report.get("entry_bar") or 0) + 1, ((report.get("groove") or {}).get("beat_under") or {}).get("runs") or []
+    bars = {b + shift for r in runs if r.get("bars") for b in range(r["bars"][0], r["bars"][1] + 1) if b not in (r.get("own_drums_bars") or [])}
+    return tuple(sorted(b for b in bars if b > sheets.INTRO_BARS + AFTER_BARS))
 
 
 def cut(mono: np.ndarray, group: list[Place]) -> np.ndarray:

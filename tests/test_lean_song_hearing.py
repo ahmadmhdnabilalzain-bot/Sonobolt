@@ -70,6 +70,14 @@ def test_the_intro_the_end_and_the_unsure_places_are_cut_out():
     assert hearing.places(_sheet(), GRID, 120.0, ((20, 21),)) == (None, [hearing.Place(38.0, 42.0, "the DJ asked for it")])
 
 
+def test_our_beat_under_the_song_is_always_heard():
+    report = {"entry_bar": 4, "groove": {"beat_under": {"runs": [{"bars": [0, 20], "own_drums_bars": [16]}, {"bars": [30, 31]}]}}}
+    ours = hearing.ours_after(report)                                                 # song bar 13 from 1 is bar 17 of the file, the first after what is heard anyway
+    assert ours == (17, 18, 19, 20, 22, 23, 24, 25, 35, 36)
+    _, others = hearing.places(_sheet(_line("kicks", sheets.UNSURE, 50)), GRID, 120.0, (), ours)
+    assert [(p.start_s, p.why) for p in others] == [(30.0, "our beat under the song"), (36.0, "our beat under the song"), (96.0, "kicks"), (110.0, "the end of the file")]
+
+
 def test_what_is_sent_names_nothing_and_the_answer_is_told_in_bars(report):
     listener = Listener([[{"at_s": 15.9, "kind": "click", "what": "a click"}]], [[{"at_s": 1.0, "kind": "nonsense", "what": "odd"}], []])
     got = _ears(listener).hear(report, _sheet(_line("kicks", sheets.UNSURE, 30)))

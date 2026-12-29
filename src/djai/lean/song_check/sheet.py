@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import butter, correlate, sosfiltfilt
 
-from .. import audio_io, bar_check, bar_mend, count_place, groove_deck, intro_source, new_phase, pulse, song_repair, tempo_grid
+from .. import audio_io, bar_check, bar_mend, beat_layer, count_place, groove_deck, intro_source, new_phase, pulse, song_repair, tempo_grid
 from ..groove_types import BEATS
 from ..setplan import KEY_SURE_MARGIN
 from ..structure import sung
@@ -412,11 +412,11 @@ def _low_sixteenths(report: dict, source: np.ndarray, drums: np.ndarray | None, 
     The coordinator's rule (29 December 2026): the eight bars of intro are not compared, our beat is meant to be there; after them a difference is a fault where nothing was laid and where
     a beat was laid although the song's own drums play; where the song has no drums of its own the laid beat is what was wanted, and its places are named without blame."""
     how = (f"the low end (under 150 Hz) of the finished MP3 against the untouched song from bar {INTRO_BARS + 1} on, every sixteenth at one level for the whole song; the song's drums play in a bar "
-           "when its own drum part has a strong low stroke there")
+           f"when its own drum part has low strokes on {beat_layer.OWN_DRUM_STROKES} of the beats and is no leakage (within {beat_layer.OWN_DRUMS_UNDER_DB:g} dB of the song)")
     read = residue.sixteenths(file, source, walk, plain.RATE)
     if not read:
         return Line("the song", "low_sixteenths", MISSING, "the file could not be laid beside the untouched song", how)
-    laid, by, plays = _laid_bars(report), {(x.bar, x.place): x for x in read}, _drums_play(drums, walk)
+    laid, by, plays = _laid_bars(report), {(x.bar, x.place): x for x in read}, _drums_play(drums, source, walk)
     plainly, slightly, wanted = [], [], []
     for x in read:
         in_laid = x.bar + INTRO_BARS in laid
@@ -436,9 +436,9 @@ def _low_sixteenths(report: dict, source: np.ndarray, drums: np.ndarray | None, 
                 + ". Beat 2.3 is the third sixteenth of beat 2; levels in dB under a usual kick, \"laid\": in a bar where the build laid a beat", how, len(plainly), 0, bars)
 
 
-def _drums_play(drums: np.ndarray | None, walk: tuple) -> dict[int, bool]:
-    """Bar of the walk, from 0: does the song's own low drum strike in it (``plain.strikes_in``)?"""
-    return {} if drums is None else plain.strikes_in(drums, [(there, there + long) for _, there, long, _ in walk])
+def _drums_play(drums: np.ndarray | None, source: np.ndarray, walk: tuple) -> dict[int, bool]:
+    """Bar of the walk, from 0: do the song's own drums play in it? By the engine's own rule (``beat_layer.drums_play``), read on the untouched song."""
+    return {} if drums is None else {k: beat_layer.drums_play(drums, source, plain.RATE, int(there * plain.RATE), int((there + long) * plain.RATE)) for k, (_, there, long, _) in enumerate(walk)}
 
 
 def _is_laid_kick(x: residue.Sixteenth) -> bool:

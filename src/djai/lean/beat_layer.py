@@ -1512,17 +1512,22 @@ def _blank(x: np.ndarray, spans: list[tuple[int, int]], rate: int) -> None:
             x[j : j + k] *= np.linspace(0, 1, k, dtype=np.float32)[:, None]
 
 
-def drums_there(song: Song, bar: int) -> bool:
-    """The untouched song plays its own drums in this bar: its drum stem is more than leakage (``OWN_DRUMS_UNDER_DB``) and
-    has low strokes on ``OWN_DRUM_STROKES`` of the four beats. After the entry nothing of ours plays in such a bar."""
-    a, b = max(song.at(bar), 0), min(song.at(bar + 1), len(song.mix))
-    if b - a < song.bar / 2 or _db(song.stems["drums"][a:b]) < _db(song.mix[a:b]) - OWN_DRUMS_UNDER_DB:
+def drums_play(drums: np.ndarray, mix: np.ndarray, rate: int, a: int, b: int) -> bool:
+    """Do the song's own drums play in the bar from frame ``a`` to ``b`` of the untouched song? Its drum stem is more than leakage (``OWN_DRUMS_UNDER_DB``) and has low strokes on
+    ``OWN_DRUM_STROKES`` of the four beats. The one answer to this for the engine (``drums_there``) and for the check of the finished file (``song_check.sheet``)."""
+    long, a, b = b - a, max(a, 0), min(b, len(mix), len(drums))
+    if b - a < long / 2 or _db(drums[a:b]) < _db(mix[a:b]) - OWN_DRUMS_UNDER_DB:
         return False
-    pad = int(0.2 * song.rate)
-    lo, hi = max(a - pad, 0), min(b + pad, len(song.mix))
-    low = _band(_mono(song.stems["drums"][lo:hi]), song.rate, *SONG_STROKE_HZ)
-    strokes = sum(_low_stroke(low, int(a - lo + k * song.bar / 4), song.rate) is not None for k in range(4))
+    pad = int(0.2 * rate)
+    lo, hi = max(a - pad, 0), min(b + pad, len(mix))
+    low = _band(_mono(drums[lo:hi]), rate, *SONG_STROKE_HZ)
+    strokes = sum(_low_stroke(low, int(a - lo + k * long / 4), rate) is not None for k in range(4))
     return strokes >= OWN_DRUM_STROKES
+
+
+def drums_there(song: Song, bar: int) -> bool:
+    """The untouched song plays its own drums in this bar (``drums_play``). After the entry nothing of ours plays in such a bar."""
+    return drums_play(song.stems["drums"], song.mix, song.rate, song.at(bar), song.at(bar) + int(round(song.bar)))
 
 
 def _late_by(layer: np.ndarray, song: np.ndarray, rate: int, most_s: float = 0.03) -> int:
@@ -1765,6 +1770,13 @@ def underlay(song: Song, bars: list[int], *, phase_bar: int | None = None, libra
                     spans.append([a, b])
             _blank(piece, [(a + ramp, b if b >= len(piece) else b - ramp) for a, b in spans], rate)
             info["own_drums_bars"] = theirs_bars
+        if phase_bar is not None and run[-1] >= phase_bar and (softer := float(song.report.get("after_beat_db") or 0.0)):      # the DJ ordered less of it there
+            i, ramp = max(song.at(phase_bar) - (start - lead), 0), max(int(0.005 * rate), 1)
+            turned = np.full(len(piece), 10 ** (softer / 20), np.float32)
+            turned[:i] = 1.0
+            turned[i : i + ramp] = np.linspace(1.0, turned[-1], ramp, dtype=np.float32)[: len(turned) - i]
+            piece = piece * turned[:, None]
+            info["after_entry_db"] = softer
         plain[start - lead : end] += before
         out[start - lead : end] += piece
         info["own_drums_replaced_db"] = round(_db(own) - full_db, 1)

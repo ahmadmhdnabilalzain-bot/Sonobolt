@@ -104,14 +104,6 @@ def low_hits(mono: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return rises(level(mono), STRONG)
 
 
-def strikes_in(drums: np.ndarray, spans: list[tuple[float, float]]) -> dict[int, bool]:
-    """Number of the span (from 0) -> do the song's own low drums strike in it? ``drums``: the drum part of the untouched song, mono at ``RATE``; ``spans``: begin and end of each bar in
-    seconds of it. One stroke of half a usual strong one (``STRONG``) is enough; a span begins ``EDGE_S`` early, for its first hit. By strokes and not by the level of the part, which on
-    two real songs ran through every border without a gap. Empty when the part has no low strokes at all: then nothing is known."""
-    hits, _ = low_hits(drums)
-    return {k: bool(((hits >= a - EDGE_S) & (hits < b - EDGE_S)).any()) for k, (a, b) in enumerate(spans)} if len(hits) else {}
-
-
 def kept_tempo(times: np.ndarray, power: np.ndarray, near: float) -> float:
     """The one tempo the hits keep best, searched around ``near``: the beat, its half and its quarter together."""
     span = max(float(times[-1] - times[0]), 1.0)

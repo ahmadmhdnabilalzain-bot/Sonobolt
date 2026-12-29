@@ -110,7 +110,7 @@ class Builder:
 
     def offers(self, report: dict, actions: list[str]) -> dict[str, str]:
         says = {**decide.DOES, **song_repair.DOES, "level_up": decide.DOES["level_up"] + "; the limiter holds its peaks under the ceiling"}
-        can = [*(a for a in report.get("can") or [] if a in says), *_counts(report, actions), *_tempos(report, actions), *_exits(report)]
+        can = [*(a for a in report.get("can") or [] if a in says), *_counts(report, actions), *_tempos(report, actions), *_exits(report), *_softer(report, actions)]
         failed = {c["name"]: c for c in report.get("checks", []) if c["judged"] and not c["passed"] and not c["advisory"]}
         for check, action in (("clicks", "declick"), ("intro_steady", "even_bars"), ("intro_steady", "opening_four_later")):      # a spike or a swell of the song's own is no fault to mend
             if check not in failed and action in can:
@@ -141,6 +141,13 @@ def _tempos(report: dict, actions: list[str]) -> list[str]:
     if any(a in song_repair.TEMPO for a in actions) or not report.get("bpm"):
         return []
     return [a for a, factor in song_repair.TEMPO.items() if song_repair.TEMPO_FROM <= float(report["bpm"]) * factor <= song_repair.TEMPO_TO]
+
+
+def _softer(report: dict, actions: list[str]) -> list[str]:
+    """Less of our own beat after the entry, where the build laid one there, twice at most."""
+    runs, entry = ((report.get("groove") or {}).get("beat_under") or {}).get("runs") or [], int(report.get("entry_bar") or 0)
+    ours = any(r.get("bars") and set(range(max(r["bars"][0], entry), r["bars"][1] + 1)) - set(r.get("own_drums_bars") or []) for r in runs)
+    return [song_repair.LESS_BEAT] if ours and actions.count(song_repair.LESS_BEAT) < 2 else []
 
 
 def _exits(report: dict) -> list[str]:

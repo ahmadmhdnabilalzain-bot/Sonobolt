@@ -34,7 +34,7 @@ as the way out, or the song's own opening (`song_repair.py`). Each has a test th
    `kicks` compares loudness and is nearly deaf to a hit beside a kick: of 20 second hits planted 6 dB under it, 30 to 90 ms late, it named 2 to 11. Two lines stand beside it.
    `low_sixteenths` decides: the low end of file and recording, a sixteenth at a time, at one level for the whole song. It is the hand reading that named the doubled places of three real songs; where nothing was laid
    the two differ by 0.3 dB at most in two bars of each of four real songs, and by 1 to 2 dB on the loudest kicks of a whole clean song. Named from 2 dB, a fault from 4 dB (chosen). The intro is not compared.
-   After it a difference is a fault where nothing was laid and where a beat was laid although the song's own drums play (its drum part has a strong low stroke in that bar); where the song has no drums of its
+   After it a difference is a fault where nothing was laid and where a beat was laid although the song's own drums play (`beat_layer.drums_play`, the engine's own rule: low strokes on two of the four beats, and no more than 24 dB under the song); where the song has no drums of its
    own the laid beat is named without blame. It cannot see a second hit within a kick's own sixteenth.
    `added_hits` (`residue.py`) sees those: it lays the recording under the file, takes it out and names what is left, each find fitted once more for itself. On made-up songs played faster it named hits down to
    14 dB under a kick and none that was not there; its first version was wrong on real songs, so it never says more than unsure until the repaired one was read on them.
@@ -169,7 +169,7 @@ Shown on made-up drums with three intros: every song bar read the same. The engi
 ## The listener beside the sheet
 
 `song_check/hearing.py` (DJAI-676): before the DJ is asked about a file, the house's listener (`listen_api`, Qwen) hears it: the whole intro through eight bars after the entry, and in a second request the end of the file and
-up to six places the sheet is unsure of. Mono sound goes out with one fixed question; no title, no words of the song and no reason why a place is sent. The DJ reads the answer as his block HEARD and may have more bars
+up to six places: first where our own beat plays under the song, then where the sheet is unsure. Our beat after the entry can be ordered 6 dB softer, twice (`less_beat_after`). Mono sound goes out with one fixed question; no title, no words of the song and no reason why a place is sent. The DJ reads the answer as his block HEARD and may have more bars
 listened to before he decides (the look `hear`, below); he may claim to have heard only what stands there (`"heard": [1, 3]`).
 
 A lead is no fault. Each place is measured again: a fault line of the sheet at that place confirms it, or after the entry a sixteenth that differs from the recording by 4 dB or more in the low, middle or high band and by clearly

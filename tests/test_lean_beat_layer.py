@@ -570,3 +570,12 @@ def test_ours_does_not_flicker_where_the_songs_drums_come_and_go(monkeypatch):
     monkeypatch.setattr(bl, "drums_there", lambda song, bar: bar in there)
     assert bl.stays_out(None, list(range(2, 16)), borrowed=False) == [2, 3, 4, 5, 6, 12]
     assert bl.stays_out(None, list(range(8, 12)), borrowed=False) == []
+
+
+def test_the_dj_can_have_our_beat_softer_after_the_entry_and_nothing_else_changes(library):
+    song = _late_drums()
+    laid = [bl.underlay(dataclasses.replace(song, report={**song.report, **more}), list(range(8)), phase_bar=2, library=library) for more in ({}, {"after_beat_db": -6.0})]
+    loud, soft = (x["audio"] for x in laid)
+    line, ramp = song.at(2), int(0.006 * song.rate)
+    assert np.array_equal(loud[:line], soft[:line]) and np.allclose(soft[line + ramp : song.at(7)], loud[line + ramp : song.at(7)] * 10 ** (-6 / 20), atol=1e-5)
+    assert np.abs(loud[line:]).max() > 0.01 and laid[1]["report"]["runs"][0]["after_entry_db"] == -6.0 and "after_entry_db" not in laid[0]["report"]["runs"][0]

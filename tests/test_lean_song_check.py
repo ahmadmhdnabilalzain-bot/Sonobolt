@@ -710,3 +710,10 @@ def test_a_file_whose_beat_1_is_open_is_held():
     held = loop.check_song("07", Engine(), lambda s, b, q, check: check(_said(**said, repair_why="nothing to order")), lambda r: _sheet(FINE))
     assert held["outcome"] == loop.HELD and held["verdict"]["decision"] == loop.HELD and not held["verdict"]["counts"] and any("beat 1" in x for x in held["open"])
     assert loop.check_song("07", Engine(), lambda s, b, q, check: check(_said(**said, repair_why="nothing to order")), lambda r: _sheet(*SETTLED))["outcome"] == loop.READY
+
+
+def test_less_of_our_beat_is_offered_only_where_one_plays_and_twice_at_most():
+    def report(**run):
+        return {"entry_bar": 8, "groove": {"beat_under": {"runs": [{"bars": [0, 11], **run}]}}}
+    assert engine._softer(report(), []) == ["less_beat_after"] == engine._softer(report(), ["less_beat_after"])
+    assert engine._softer(report(), ["less_beat_after"] * 2) == engine._softer(report(own_drums_bars=[8, 9, 10, 11]), []) == engine._softer({"entry_bar": 8}, []) == []
