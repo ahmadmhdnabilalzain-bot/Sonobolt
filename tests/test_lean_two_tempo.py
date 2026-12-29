@@ -37,6 +37,15 @@ def test_a_few_missed_beats_in_a_short_second_part_do_not_hide_the_jump():
     assert found is not None and abs(found.at_s - 160 * 60 / 110) < 0.01 and abs(found.then_bpm - 127) < 0.5
 
 
+def test_an_unclean_second_part_is_suspected_never_built_on_its_tempo_alone():
+    spans = np.concatenate([np.full(160, 60 / 110.0), np.full(192, 60 / 127.0)])
+    for k in (200, 260, 320):                             # stretches where the tracker counts 10 % slow
+        spans[k : k + 8] *= 1.1
+    beats = np.concatenate([[0.0], np.cumsum(spans)])
+    found = two_tempo.find(beats, beats[::4])
+    assert found is not None and not found.sure and abs(found.bpm - 110) < 0.5
+
+
 def test_a_slide_a_steady_song_and_a_short_ending_are_not_jumps():
     assert two_tempo.find(*beats_at((320, 110.0))) is None
     assert two_tempo.find(*beats_at(*[(8, bpm) for bpm in np.linspace(148, 138, 40)])) is None
@@ -58,6 +67,7 @@ def test_the_parts_are_joined_on_the_bar_line_and_named():
     beats, downs = beats_at((64, 120.0), (40, 150.0))
 
     def build(mix, stems, beats_s, downs_s, rate, **kwargs):
+        assert kwargs["split"] is False and kwargs["keep_source"]             # a part is never cut again
         bpm = round(60.0 / float(np.median(np.diff(beats_s))), 1)
         first = float(downs_s[0])
         return Built(mix.copy(), {k: v.copy() for k, v in stems.items()}, bpm, int(round(first * rate)), int((len(mix) / rate - first) * bpm / 240),
@@ -84,3 +94,22 @@ def test_two_grids_are_built_only_with_the_switch_on(monkeypatch):
         bar_mend.remake_mended(np.zeros(9), {}, beats, downs, RATE)
     monkeypatch.setenv(two_tempo.SWITCH, "1")
     assert bar_mend.remake_mended(np.zeros(9), {}, beats, downs, RATE) == "two" and asked == [1]
+
+
+def hits(*parts, rate=8000):
+    """A kick on every beat and a clap on the second and fourth, parts given as ``(seconds, bpm)``."""
+    out = []
+    for seconds, bpm in parts:
+        x = np.zeros(int(seconds * rate), np.float32)
+        for first, every, gain, hz in ((0, 1, 1.0, 60.0), (1, 2, 0.6, 2500.0)):
+            for t in np.arange(first * 60 / bpm, seconds - 0.1, every * 60 / bpm):
+                n = int(0.05 * rate)
+                x[int(t * rate) : int(t * rate) + n] += gain * np.sin(2 * np.pi * hz * np.arange(n) / rate) * np.hanning(n)
+        out.append(x)
+    return np.concatenate(out)
+
+
+def test_an_ending_at_its_own_tempo_is_heard_from_the_hits_without_a_tracker():
+    found = two_tempo.heard(hits((180, 122.5), (50, 142.8)), 8000, None, np.zeros(0))
+    assert found is not None and abs(found.at_s - 180) < 4 and abs(found.bpm - 122.5) < 0.3 and abs(found.then_bpm - 142.8) < 0.5
+    assert two_tempo.heard(hits((230, 122.5)), 8000, None, np.zeros(0)) is None

@@ -28,6 +28,7 @@ LOW_HZ, HIGH_HZ = 180.0, (1200.0, 6000.0)
 MIN_ATTACKS = 4
 MIN_MATCH, RIVAL = 0.6, 0.92      # a bar's pattern must match the song's this well, and its best place beat the next by this
 BINS = 200
+ENDING_DB = -40.0                  # a bar this far under the song's level at its end is its last ring
 DRIFT_BARS, DRIFT_JUDGED = 16, 4     # a drift is read over stretches this long, holding this many judged bars
 
 
@@ -109,7 +110,25 @@ def check_bars(parts: dict[str, np.ndarray], rate: int, bpm: float, beat0: float
     lags = {name: bar_lags(t, s, beat0, beat, bars) for name, (t, s) in witnesses(parts, rate).items()}
     if tracked is not None:
         lags["tracker"] = tracked_lags(tracked, beat0, beat, bars)
-    return [{"bar": i + 1, **verdict({n: v[i] for n, v in lags.items() if v[i] is not None})} for i in range(bars)]
+    found = [{"bar": i + 1, **verdict({n: v[i] for n, v in lags.items() if v[i] is not None})} for i in range(bars)]
+    for i in ending(parts, rate, beat0, BEATS * beat, bars):
+        found[i] |= {"state": "not judged", "off_ms": 0.0, "ending": True}
+    return found
+
+
+def ending(parts: dict[str, np.ndarray], rate: int, beat0: float, bar_s: float, bars: int) -> list[int]:
+    """The bars at the very end (counted from 0) holding only a last ring: beats and music ``ENDING_DB`` under the song's
+    own level. Nothing is played there to stand on a grid."""
+    heard = sum(_mono(parts[n]) for n in (("beat_bass", "instrumental") if "instrumental" in parts else ("drums", "bass", "other"))
+                if n in parts)
+    usual = float(np.sqrt(np.mean(np.square(heard, dtype=np.float64))))
+    out: list[int] = []
+    for i in range(bars - 1, -1, -1):
+        piece = heard[int((beat0 + i * bar_s) * rate) : int((beat0 + (i + 1) * bar_s) * rate)]
+        if len(piece) and np.sqrt(np.mean(np.square(piece, dtype=np.float64))) > usual * 10 ** (ENDING_DB / 20):
+            break
+        out.append(i)
+    return out if usual > 0 else []
 
 
 def pattern_drift(verdicts: list[dict]) -> float | None:

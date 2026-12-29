@@ -161,6 +161,7 @@ def test_a_song_is_remade_a_bounded_number_of_times(monkeypatch):
 
     bad = [{"bar": 1, "state": "off", "off_ms": 50.0}]
     monkeypatch.setattr(bar_mend, "remake", remake)
+    monkeypatch.setattr(bar_mend.two_tempo, "heard", lambda *a: None)
     monkeypatch.setattr(bar_mend, "MAX_BUILDS", 2)
     monkeypatch.setattr(bar_mend, "checked", lambda song, track=None: bad)
     monkeypatch.setattr(bar_mend, "nudge", lambda *a: None)
@@ -201,3 +202,14 @@ def test_drum_strokes_beside_a_beat_that_is_on_the_grid_are_said_in_words(monkey
         song = SimpleNamespace(report={"reasons": [said]}, stems={"beat_bass": None}, rate=1, bpm=92.0, beat0=0, bars=16)
         bar_mend.say_where_drums_lie(song)
         assert song.report["reasons"] == [words]
+
+
+def test_the_last_ring_of_a_song_is_its_ending_not_a_bar():
+    rate, bar_s = 1000, 2.0
+    x = np.zeros(10 * rate, np.float32)
+    x[: 8 * rate] = np.sin(np.arange(8 * rate) * 0.3)
+    x[8 * rate :] = 0.001 * np.sin(np.arange(2 * rate) * 0.3)                        # -60 dB: a ring
+    assert bar_check.ending({"drums": x}, rate, 0.0, bar_s, 5) == [4]
+    x[8 * rate :] *= 100                                                              # -20 dB: played
+    assert bar_check.ending({"drums": x}, rate, 0.0, bar_s, 5) == []
+    assert bar_check.ending({"drums": np.zeros(10 * rate)}, rate, 0.0, bar_s, 5) == []
