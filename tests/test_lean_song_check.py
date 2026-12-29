@@ -391,7 +391,7 @@ def _run(answers, sheet_of, **kw):
 
 def test_a_repaired_song_is_checked_again_and_then_ready():
     got, eng, asked = _run([_said(), READY], {(): _sheet(LINE)})
-    assert (got["outcome"], got["by"], got["file"]) == (loop.READY, "DJ", "f/level_up") and eng.built == [(), ("level_up",)]
+    assert (got["outcome"], got["by"], got["file"]) == (loop.HELD, "DJ", "f/level_up") and eng.built == [(), ("level_up",)]
     assert "it was done" in asked[1] and [bool(r["answer"]) for r in got["rounds"]] == [True, True]
 
 
@@ -424,7 +424,7 @@ def test_the_record_names_the_very_file_he_approved(tmp_path):
     assert got["verdict"] == {"decision": "approved", "by": "DJ", "counts": True, "mp3_sha256": hashlib.sha256(b"the file").hexdigest(), "beat_one": "settled",
                               "way_out": {"state": "open", "bar": None, "voice": None, "why": "not looked at"}}
     got = loop.check_song("07", One(), None, lambda r: _sheet(*SETTLED[1:]))
-    assert (got["verdict"]["decision"], got["verdict"]["counts"], got["verdict"]["beat_one"]) == ("usable", False, "not settled")
+    assert (got["verdict"]["decision"], got["verdict"]["counts"], got["verdict"]["beat_one"]) == ("usable, beat 1 open", False, "not settled")
     empty = [sheets.Line("intro", "beat_one", sheets.MISSING, "cannot be told", "x"), SETTLED[0], sheets.Line("every bar", "lines_on_beat", sheets.OK, "", "x")]
     assert dj.beat_one_open(_sheet(*empty)) == []                            # a 1 left empty on purpose
 
@@ -461,7 +461,7 @@ def test_only_a_file_without_usable_sound_is_left_out():
     assert _run([], {(): broken})[0]["outcome"] == loop.OWN
 
 
-@pytest.mark.parametrize("sheet, outcome", [(_sheet(LINE), loop.OWN), (_sheet(FINE, HOLE), loop.READY)])
+@pytest.mark.parametrize("sheet, outcome", [(_sheet(LINE), loop.OWN), (_sheet(FINE, HOLE), loop.HELD), (_sheet(*SETTLED, HOLE), loop.READY)])
 def test_no_order_waits_for_an_answer_that_does_not_come(sheet, outcome):
     got, _, _ = _run([RuntimeError("out of reach")], {(): sheet})
     assert (got["outcome"], got["by"]) == (outcome, "measurement") and "no usable answer" in got["why"] and got["rounds"][0]["no_answer"] == "RuntimeError"
@@ -480,7 +480,7 @@ def test_a_run_by_hand_stops_at_the_question_and_goes_on_with_the_answer(tmp_pat
         _run([], seen, ask=ask)
     [asked] = tmp_path.glob("*.question.txt")
     (tmp_path / asked.name.replace(".question.txt", ".answer.json")).write_text(json.dumps(READY))
-    assert _run([], seen, ask=ask)[0]["outcome"] == loop.READY and (tmp_path / "brief.txt").is_file()
+    assert _run([], seen, ask=ask)[0]["outcome"] == loop.HELD and (tmp_path / "brief.txt").is_file()
 
 
 # --------------------------------------------------------------------------- what he lacked
@@ -510,7 +510,7 @@ def test_only_what_the_builder_can_do_is_offered(tmp_path):
 
 def test_the_count_can_be_moved_once_and_only_while_the_1_is_in_doubt(tmp_path):
     builder = engine.Builder(tmp_path / "a.wav", tmp_path, tmp_path)
-    counts = ["count_half_later", "count_1_later", "count_2_later", "count_3_later"]
+    counts = ["count_half_later", "count_1_later", "count_2_later", "count_3_later", "count_shift"]
     start = {"name": "beat_one", "judged": True, "passed": True, "advisory": False, "value": 2.0}
     for one in (None, {"known": False, "shift_beats": 0}, {"known": True, "shift_beats": 2}):
         report = {"one_tempo": {"beat_one": one}, "checks": [start]}
@@ -691,3 +691,20 @@ def test_the_whole_round_is_one_command_and_goes_on_where_it_waited(tmp_path, mo
     monkeypatch.delenv(dj.MODEL, raising=False)
     with pytest.raises(SystemExit):
         whole.main(call[:-1])                                                 # nobody to ask: said at once, before anything is built
+
+
+def test_a_sheet_for_the_intro_alone_tells_a_mix_as_notes(tmp_path):
+    whole, alone = sheets.of_build(_file(tmp_path)), sheets.of_build(_file(tmp_path), intro_only=True)
+    assert [x.name for x in whole.lines] == [x.name for x in alone.lines] and not any(x.state == sheets.NOTE for x in whole.lines)
+    for a, b in zip(whole.lines, alone.lines):
+        assert b.state == (sheets.NOTE if b.heading in ("mix points", "key") else a.state)
+    lines = [sheets.Line("words and sections", n, sheets.UNSURE, "", "") for n in ("verse_1", "chorus_2", "lyrics")] + [sheets.Line("mix points", "mix_out", sheets.FAULT, "", "")]
+    assert [x.state for x in sheets._for_intro(lines)] == [sheets.UNSURE, sheets.NOTE, sheets.NOTE, sheets.NOTE]
+    assert "NOT FOR A MIX" in dj.brief(True) and "NOT FOR A MIX" not in dj.brief() and "for a mix only]" in sheets.as_text(alone)
+
+
+def test_a_file_whose_beat_1_is_open_is_held():
+    said = {**CLEAN, "approved": False}
+    held = loop.check_song("07", Engine(), lambda s, b, q, check: check(_said(**said, repair_why="nothing to order")), lambda r: _sheet(FINE))
+    assert held["outcome"] == loop.HELD and held["verdict"]["decision"] == loop.HELD and not held["verdict"]["counts"] and any("beat 1" in x for x in held["open"])
+    assert loop.check_song("07", Engine(), lambda s, b, q, check: check(_said(**said, repair_why="nothing to order")), lambda r: _sheet(*SETTLED))["outcome"] == loop.READY

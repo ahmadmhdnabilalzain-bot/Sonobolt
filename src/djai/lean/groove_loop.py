@@ -27,6 +27,7 @@ from scipy.signal import butter, resample_poly, sosfilt, stft
 from . import beat_layer, file_check, stem_clean
 from .groove_types import BEATS, STEMS, Groove, Song
 from .seam import early_hit
+from .song_map import MEDIUM as VERSE_SURE
 
 GROOVE_STEMS = ("drums", "bass", "other")
 BAND_EDGES_HZ = (150.0, 2000.0)  # low / mid / high: kick and bass, body, hats and air
@@ -1222,17 +1223,24 @@ class _Phrases:
         return [i for i, b in enumerate(bars) if self.states[b] != "full"]
 
     def verse_needs_beat(self) -> list[int]:
-        """Song bars from the entry until the song's own drums have entered: two full bars in a row. In a song without
-        drums they never do: the beat stays under verse 1, up to the first chorus of the section map."""
+        """Song bars from the entry that get the made beat. The song decides: up to where its own drums come in and stay
+        (two bars in a row), and no further than the first chorus of the section map. A song whose drums say nothing (none
+        anywhere) takes that chorus; when the map doubts its verse 1, at most ``DRUMLESS_VERSE_BARS`` of it."""
+        found = self.song.report.get("song_map") or {}
+        chorus = [x["start_bar"] for x in found.get("sections") or [] if x["label"] == "chorus" and x["start_bar"] > self.entry]
+        sure = (found.get("verse1_confidence") or 0.0) >= VERSE_SURE
+        cap = min(chorus) if chorus else None       # a doubted map may shorten the beat, never lengthen it
         if _drumless(self.states):
-            sections = (self.song.report.get("song_map") or {}).get("sections") or []
-            chorus = [x["start_bar"] for x in sections if x["label"] == "chorus" and x["start_bar"] > self.entry]
-            end = min(chorus) if chorus else self.entry + DRUMLESS_VERSE_BARS
-            return list(range(self.entry, min(end, self.f.bars)))
-        b = self.entry
-        while b < self.f.bars and self.states[b : b + 2] != ["full", "full"][: self.f.bars - b]:
-            b += 1
-        return list(range(self.entry, b))
+            drums = beat_layer.low_drums_enter(self.song, self.entry)
+            most = cap if cap is not None and sure else min(cap or self.f.bars, self.entry + DRUMLESS_VERSE_BARS)
+            end = drums if drums is not None else most
+        else:
+            end = self.entry
+            while end < self.f.bars and self.states[end : end + 2] != ["full", "full"][: self.f.bars - end]:
+                end += 1
+        if cap is not None:
+            end = min(end, cap)
+        return list(range(self.entry, min(end, self.f.bars)))
 
     def replaced_bars(self, segments: list) -> list[int]:
         """Intro bars of the song's opening that are played without their voice."""

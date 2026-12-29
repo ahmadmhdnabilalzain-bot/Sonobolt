@@ -481,8 +481,23 @@ def test_a_song_without_drums_loops_its_own_music_with_a_beat_under_it():
     assert under["intro"].any() and {r["source"] for r in under["report"]["runs"]} == {"made"}
     # verse 1 gets the beat, not the whole song
     assert groove.report["verse_needs_beat_bars"][-1] == groove.entry_bar + gl.DRUMLESS_VERSE_BARS - 1
-    song.report["song_map"] = {"sections": [{"label": "verse", "start_bar": 0}, {"label": "chorus", "start_bar": 12}]}
+    sections = [{"label": "verse", "start_bar": 0}, {"label": "chorus", "start_bar": 12}]
+    song.report["song_map"] = {"sections": sections, "verse1_confidence": 0.7}
     assert gl.build(song).report["verse_needs_beat_bars"][-1] == 11
+    song.report["song_map"] = {"sections": sections, "verse1_confidence": 0.28}       # doubted: it may shorten ...
+    assert gl.build(song).report["verse_needs_beat_bars"][-1] == 11
+    far = [{"label": "verse", "start_bar": 0}, {"label": "chorus", "start_bar": 36}]      # ... and never lengthens
+    song.report["song_map"] = {"sections": far, "verse1_confidence": 0.28}
+    assert gl.build(song).report["verse_needs_beat_bars"][-1] == groove.entry_bar + gl.DRUMLESS_VERSE_BARS - 1
+
+
+def test_the_made_beat_ends_where_the_songs_own_drums_come_in_and_stay():
+    late = make_song(40, lambda k: ("bass", "other") + (("vocals",) if k >= 1 else ()) + (("drums",) if k >= 32 else ()))
+    built = gl.build(late, entry_bar=16)
+    assert built.report["verse_needs_beat_bars"][-1] == 31
+    early = make_song(40, lambda k: ("bass", "other") + (("vocals",) if k >= 1 else ()) + (("drums",) if k >= 12 else ()))
+    early.report["song_map"] = {"sections": [{"label": "chorus", "start_bar": 20}], "verse1_confidence": 0.9}
+    assert gl.build(early, entry_bar=8).report["verse_needs_beat_bars"] == [8, 9, 10, 11]
 
 
 def test_a_drumless_song_that_starts_in_silence_gets_the_intros_music_until_it_sounds():

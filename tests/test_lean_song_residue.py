@@ -207,3 +207,15 @@ def test_a_soft_low_hit_of_a_laid_beat_is_read_from_the_sound(song, tmp_path):
     line = _sixteenths(song, _plant(song, (9, 10), QUIET, -8), tmp_path)
     assert line.state == sheet.FAULT and line.bars == (9, 10)
     assert _sixteenths(song, _plant(song, (9, 10), 2 * SIXTEENTH, 0), tmp_path).state == sheet.OK           # as strong as a kick, on the half beat: a beat of its own
+
+
+def test_a_beat_is_laid_beside_its_own_sound_and_not_beside_the_louder_hit_after_it():
+    """On two real songs the placement went by loudness and slid 20 to 25 ms toward the next kick: exact copies read 3 to 30 dB apart."""
+    beat, n = 0.5, int(0.5 * RATE)
+    t, rng = np.arange(int(0.12 * RATE)) / RATE, np.random.default_rng(4)
+    kick = np.sin(2 * np.pi * 55 * t) * np.exp(-t / 0.04)
+    x = 0.004 * rng.standard_normal(20 * 4 * n)
+    for k in range(20 * 4):
+        x[k * n:][:len(kick)] += (0.05 if k % 2 else 1.0) * kick                       # a soft beat right before every loud one
+    walk = tuple((k * 4 * beat, k * 4 * beat, 4 * beat, 1.0) for k in range(1, 18))
+    assert max(abs(r.over) for r in residue.sixteenths(x, x, walk, RATE)) < 0.1

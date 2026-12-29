@@ -7,7 +7,8 @@ was there on the bar line. Not a sample before the seam changes but the ``two_te
 Refused, with the reason, when the bar leaves less than eight bars, when the build keeps no clock, when the rest is counted at another tempo (a second
 tempo, not a new phase), or when its beat one lies where ours does.
 
-Limits: the bar line of the rest that lies nearest to ours is taken, so up to half a bar of the recording is heard twice or not at all at the seam, which only an ear can judge.
+Limits: the bar line of the rest that lies nearest to ours is taken, so up to half a bar of the recording is heard twice or not at all at the seam; ``seam_check``
+measures the join against the song's own bar lines.
 Whether there is a new phase at all is not decided here: ``moved_beats`` says how far the beat moved.
 """
 from __future__ import annotations
@@ -17,7 +18,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from . import pulse, song_repair, two_tempo
+from . import pulse, seam_check, song_repair, two_tempo
 from .groove_types import BEATS, Song
 from .tempo_grid import source_at
 
@@ -74,7 +75,7 @@ def _at_tempo(rest: Song, bpm: float) -> Song | None:
 
 def _line_near(song: Song, there: float) -> tuple[int, float]:
     """The bar of ``song`` (from 0) whose line lies nearest to second ``there`` of the recording it was built from, and where it lies, by the pace of steady bars after it."""
-    at = [t for _, t in song.report["source_map"]]
+    at = [song.source_at(song.at(k) / song.rate) for k in range(min(song.bars, PAST_BARS + STEADY_BARS) + 1)]
     a, b = min(PAST_BARS, len(at) - 2), min(PAST_BARS + STEADY_BARS, len(at) - 1)
     long = (at[b] - at[a]) / (b - a)
     k = int(np.clip(round(a - (at[a] - there) / long), 0, a))
@@ -130,6 +131,8 @@ def lay(song: Song, bar: int, build: Callable[..., Song], mix: np.ndarray, stems
         made = _at_tempo(found, here.bpm)
         if made is None:
             return f"from there it is counted at {found.bpm:g} BPM and not at {here.bpm:g}: a second tempo, not a new phase"
+        if moved_by := song.report.get("moved_count"):                           # the count of the song was moved: the rest is counted the same way
+            made = song_repair.move_count(made, moved_by)
         k, at = _line_near(made, there - start / rate)
         return Rest(made, k, at + start / rate, start / rate)
     found = built(there - here.bar_s / 2)                                        # its own bar line may lie before ours
@@ -153,7 +156,8 @@ def lay(song: Song, bar: int, build: Callable[..., Song], mix: np.ndarray, stems
 
     shift = (end - cut) / rate                                                   # the clock of the rest to the song's
     report = {**song.report, "source_map": [*(row for row in song.report["source_map"] if row[0] < line_s - here.bar_s / 2),
-                                            *([round(s + shift, 4), round(t + from_s, 4)] for s, t in rest.report["source_map"][first:])]}
+                                            [round(line_s, 4), round(found.line_s, 4)],
+                                            *([round(s + shift, 4), round(t + from_s, 4)] for s, t in rest.report["source_map"] if s + shift > line_s + 0.01)]}
     if after := report.get("tempo_after"):
         if int(after["bar"]) > seam:
             report.pop("tempo_after")
@@ -164,9 +168,11 @@ def lay(song: Song, bar: int, build: Callable[..., Song], mix: np.ndarray, stems
     report["new_phases"] = [*(x for x in report.get("new_phases") or [] if not x["done"] or x["bar"] < seam),
                             {"ordered_bar": bar, "done": True, "bar": seam, "at_s": round(line_s, 4), "moved_beats": round(moved, 2),
                              "why": f"laid again from bar {seam} on its own beat one, {moved:+.2f} beats from where ours was"}]
-    report["reasons"] = [*report.get("reasons", []), f"a new phase from bar {seam}, as ordered: listen to the join", *(f"from bar {seam}: {r}" for r in rest.report.get("reasons", []))]
+    report["reasons"] = [*report.get("reasons", []), f"a new phase from bar {seam}, as ordered", *(f"from bar {seam}: {r}" for r in rest.report.get("reasons", []))]
     if rest.report.get("confidence") == "low":
         report["confidence"] = "low"
     made = replace(song, mix=joined(song.mix, rest.mix), stems={k: joined(x, rest.stems[k]) for k, x in song.stems.items()}, bars=seam - 1 + rest.bars - first, report=report)
+    lines = [made.at(k) for k in range(made.bars + 1)]
+    report["new_phases"][-1]["seam"] = seam_check.read(made.mix, made.stems, rate, lines, seam - 1, (song.stems, end), (rest.stems, cut)).as_dict()
     frames = max(len(song.mix), len(made.mix))
     return Phased(_padded_song(replace(song, bars=made.bars, report=report), frames), _padded_song(made, frames), seam)

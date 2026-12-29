@@ -308,7 +308,8 @@ def sixteenths(file: np.ndarray, source: np.ndarray, walk: tuple, rate: int, *, 
             wide = resample(theirs[i:j], int(round((j - i) * bar / long)))
             if len(wide) < len(a):
                 continue
-            at = int(np.argmax(correlate(wide, a, mode="valid", method="fft")))
+            match, power = correlate(wide, a, mode="valid", method="fft"), np.cumsum(np.pad(wide ** 2, (1, 0)))
+            at = int(np.argmax(match / np.sqrt(np.maximum(power[len(a):] - power[:-len(a)], 1e-9 * power[-1] + 1e-20))))      # by likeness: bare, it slides to the louder hit
             beats.append((k, q, a, wide[at:at + len(a)]))
     if len(beats) < 16:
         return []

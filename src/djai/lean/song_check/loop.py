@@ -7,7 +7,8 @@ the song at one tempo with its own first bars in place of an intro, ``engine.off
 * At most ``ROUNDS`` questions, and none once ``cap_usd`` is reached. Then, or when nothing is left that helps, the song keeps its own opening.
 * What blocks the song but does not lie in its made intro (the way out, the key, where beat 1 is) is not cured by dropping the intro: the file stays, ``outcome``
   is ``open points`` and ``open`` names the lines, so that the mix can take a change that does not lean on them.
-* ``outcome``: ``approved`` (usable and without a measured mistake: for the owner), ``usable`` (the mix may play it), ``open points``, ``own opening`` (it goes into the mix without a made intro) or ``no usable sound``. The last is for a
+* ``outcome``: ``approved`` (usable and without a measured mistake: for the owner), ``usable`` (the mix may play it),
+  ``usable, beat 1 open`` (nothing else is wrong, but where its 1 is was not settled: it is held, not finished), ``open points``, ``own opening`` (it goes into the mix without a made intro) or ``no usable sound``. The last is for a
   file that cannot be read or is silent or broken: the one reason to leave a song out.
 * When the DJ cannot be reached or gives no usable answer, the song goes the same way, by the measurements alone, and the record says that he did
   not judge it. No order waits for anybody.
@@ -26,11 +27,13 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Protocol
 
+from .. import song_repair
 from . import dj, sheet as sheets
 
 log = logging.getLogger("djai.lean.song_check")
 ROUNDS, CAP_USD = 3, 0.50
 OWN_OPENING = "own_opening"
+HELD = "usable, beat 1 open"
 APPROVED, READY, OPEN, OWN, BROKEN = "approved", "usable", "open points", "own opening", "no usable sound"
 OF_THE_INTRO = frozenset({"intro", "leftover voice", "loop joins", "level", "bass"})      # headings an own opening can cure
 AGAIN = {"lay_bars", "new_phase"}                # may be asked for again with other bars
@@ -96,6 +99,8 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
     plan: dict | None = None                                               # his last word on the way out
 
     def close(outcome: str, by: str, why: str, of: dict, seen: sheets.Sheet) -> dict:
+        if outcome in (READY, OWN) and (beat := dj.beat_one_open(seen)):
+            outcome, record["open"] = HELD if outcome == READY else outcome, [*record["open"], *beat]
         file = (of.get("output") or {}).get("path")
         record.update(outcome=outcome, by=by, why=why, file=file, usd=round(spent() - started, 4), verdict=verdict(outcome, by, file, seen, plan if by == "DJ" else None))
         return record
@@ -126,7 +131,7 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
     if _broken(best):
         return own("measurement", "no file with an intro could be made")
     for number in range(1, rounds + 1):
-        offers = {k: v for k, v in engine.offers(best_report, best_actions).items() if k not in refused}
+        offers = {k: v for k, v in engine.offers(best_report, best_actions).items() if k not in refused and not (best.intro_only and k in song_repair.LEAVE)}
         entry: dict = {"actions": list(best_actions), "sheet": _note(best), "answer": None}
         record["rounds"].append(entry)
         if ask is None:
@@ -134,7 +139,7 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
         if spent() - started >= cap_usd:
             return alone(f"the cost cap of ${cap_usd:g} for one song is reached")
         try:
-            said = ask(song, dj.brief(), dj.question(best, offers, told), lambda a: asdict(dj.checked(a, best, offers)))
+            said = ask(song, dj.brief(best.intro_only), dj.question(best, offers, told), lambda a: asdict(dj.checked(a, best, offers)))
         except Exception as exc:  # noqa: BLE001 - no answer must not stop an order; ``written.Stop`` is no Exception and passes
             log.warning("song %s: the DJ gave no answer (%s)", song, type(exc).__name__)
             entry["no_answer"] = type(exc).__name__

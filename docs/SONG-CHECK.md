@@ -58,10 +58,16 @@ as the way out, or the song's own opening (`song_repair.py`). Each has a test th
    The sheet's line `count` gives him the tempo used, both others, after how many of our beats kick and clap come round, where they fall in our bar (`pattern.py`), and what 8 bars last in seconds at each.
    At half, the bar lines over which the song's chords and sections change more are kept; where that is not clear, beat 1 is no longer called known. Tried through the real builder on one made-up song.
    Limits: the pattern is the mean of the whole song; the clap band also holds what a guitar or a synth strikes.
+   The count itself: `count_place.py` folds the starts of the bass, the chord changes (with and without the bass), sung lines, melody and drums on the sixteenths of our beat, over the song and by 16 bars. The line
+   `count_place` is a fault where bass and chords agree on another place in every block, unsure where they are split. The build then moves its first count by itself, if beat 1 carries the chords afterwards and the low
+   drum does not clearly hold our beat; by whole beats only where the reading of beat 1 hears harmony and bass on that same beat. The sheet tells the move, and the DJ can undo it or order his own:
+   `"repair": "count_shift", "sixteenths": -1` (from -8 to 8). Tried by their folded numbers on six real songs (one moved, five left) and on a made-up song counted beside its beat; the limits are chosen.
+   A file whose beat 1 stays open ends as `usable, beat 1 open`: held, not finished.
+   `--intro-only` (sheet and round): the file is wanted as the same track with an intro. The ways out, the key, part names after the first verse and the published lyrics are then told as `for a mix only`, neither fault nor hole.
    From one bar on to the end he can order `"repair": "new_phase", "bars": [[41, 41]]`: a recording may be cut so that from there on everything is played a part of a beat beside our count. `new_phase.py` looks for the
    seam within two bars (`two_tempo.seam`), builds the rest as a song of its own on its own beat one and joins it on the bar line. What lies before stays, but for the volume of the whole file (on the made-up song: song bars before the seam alike to 52 dB under their level, intro bars to 39 dB, both through the MP3). It is refused, with the
    reason, where the beat does not move, where the rest runs at another tempo, or with less than eight bars left. The sheet suspects such a place (`new_phase`) where the last eight or more readable bars lie beside
-   our beat by the same distance, and never calls it a fault by itself. Up to half a bar of the recording is heard twice or not at all at the seam: only an ear can judge that, and the line `phase_laid` stays unsure.
+   our beat by the same distance, and never calls it a fault by itself. Up to half a bar of the recording is heard twice or not at all at the seam: `seam_check.py` measures the join (level, spectrum and break against all other bar lines of the song, a sound cut in voice, bass or melody, the drum strokes on both sides), and the line `phase_laid` is ok, a fault with its reasons, or unsure where something could not be read.
    A soft first bar of the intro (`intro_steady` fails) can be replaced by the bars four later, the same place in the phrase (`opening_four_later`); the build tries it first by itself.
 
 Sheets of songs already built: `python -m djai.lean.song_check BUILD_FOLDER --out SHEETS_FOLDER` (numbers only; the list of names stays beside the folder and must not be sent).

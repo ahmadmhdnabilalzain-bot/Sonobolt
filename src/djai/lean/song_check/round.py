@@ -26,7 +26,7 @@ SAME_DB = -40.0                     # a bar that differs by less than this under
 
 
 def run(song: Path, stems: Path, out: Path, number: str, ask: dj.Ask | None, spent=lambda: 0.0, *, rounds: int = loop.ROUNDS, cap_usd: float = loop.CAP_USD,
-        sections: bool = True, structure: Path | None = None, tracker: bool = True, four_parts: bool = False) -> dict:
+        sections: bool = True, structure: Path | None = None, tracker: bool = True, four_parts: bool = False, intro_only: bool = False) -> dict:
     folder = Path(out) / number
     folder.mkdir(parents=True, exist_ok=True)
     read: dict[str, tuple] = {}
@@ -38,7 +38,7 @@ def run(song: Path, stems: Path, out: Path, number: str, ask: dj.Ask | None, spe
         return read[path]
 
     def measure(report: dict) -> sheet.Sheet:
-        found = sheet.of_build(report, song=number, track=track if tracker else None)
+        found = sheet.of_build(report, song=number, track=track if tracker else None, intro_only=intro_only)
         seen.append(1)
         (folder / f"sheet-{len(seen)}.txt").write_text(sheet.as_text(found) + "\n", encoding="utf-8")
         return found
@@ -103,6 +103,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-sections", action="store_true", help="no section map: no words are read and no lyrics looked up")
     ap.add_argument("--no-tracker", action="store_true")
     ap.add_argument("--four-parts", action="store_true", help="the folder has no played files (instrumental, beat_bass): build all the same, the grid is then not final")
+    ap.add_argument("--intro-only", action="store_true", help="the file is wanted as the same track with an intro: what matters to a mix alone is told and holds nothing back")
     ap.add_argument("--by-files", action="store_true", help="his answers come from files, nobody is called")
     ap.add_argument("--lay-bars", type=_runs, metavar="62-66,41", help="only lay these bars of the file again and print the kicks before and after; nobody is asked")
     args = ap.parse_args(argv)
@@ -121,7 +122,7 @@ def main(argv: list[str] | None = None) -> int:
             ap.error(f"the DJ cannot be asked: set {dj.MODEL} (and DJAI_DJ_VIA=api with ANTHROPIC_API_KEY for the other door), or use --by-files")
     try:
         record = run(args.song, args.stems, args.out, args.number, ask, spent, rounds=args.rounds, cap_usd=args.cap_usd, sections=not args.no_sections,
-                     structure=args.structure, tracker=not args.no_tracker, four_parts=args.four_parts)
+                     structure=args.structure, tracker=not args.no_tracker, four_parts=args.four_parts, intro_only=args.intro_only)
     except written.Waiting as wait:
         print(f"song {args.number}: {wait}")
         return 2
