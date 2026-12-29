@@ -85,7 +85,7 @@ stages = ["scratch"]
 symptoms = ["dull", "sounds_artificial", "too_full"]
 when = "A short rattling burst is wanted as the peak of a phrase, for a beat at most."
 unless = "Used as the main figure, under a vocal, or in a relaxed set."
-do = "Fader rests closed under thumb spring; fingers strike it in a quick roll (3 or 4 fingers, little finger first) while the record hand moves the sample."
+do = "On real hands the fader rests closed under thumb spring and fingers strike it open in a quick roll (3 or 4 fingers, little finger first) while the record hand moves the sample. The engine's \"crab\" rests it open and shuts it in short clicks: its own choice, not the craft's."
 because = "The fingers make a roll that one hand movement cannot."
 listen_for = "A ruffle that resolves on a beat."
 basis = "vendor"
@@ -177,7 +177,7 @@ symptoms = ["sounds_artificial", "harsh", "clicks", "true_peak"]
 when = "Rendering a moving record from a sample."
 unless = ""
 do = "Read the source along a position curve. Let level follow speed to silence at standstill, keep the replay-curve tone tilt, band-limit when faster than normal, and ramp fader edges over 1 to 3 ms. Check true peak: strokes at 2.5 x are about 3.5 to 4.5 dB louder."
-because = "A magnetic needle outputs velocity, so a turn fades by itself. Pitch change alone keeps full level through the turn. Real vinyl, as recorded in Mixxx's source, is about -6 dB at 0.3 x and +3.5 dB at 2.5 x."
+because = "A magnetic needle outputs velocity, so a turn fades by itself. Pitch change alone keeps full level through the turn. Real vinyl, as modelled in one open-source DJ program, is about -6 dB at 0.3 x and +3.5 dB at 2.5 x."
 listen_for = "No thump, click or held tone at a turn; no whistle on fast strokes; clicks should be crisp, not spiky."
 basis = "judgement"
 source = "DJAI-250 and docs/SCRATCH-KNOWLEDGE.md"
@@ -418,3 +418,42 @@ because = "The notation book for turntablists calls this the phantom click; it i
 listen_for = "Tap what you hear, not what the fader does. Do both agree?"
 basis = "practice"
 source = "https://www.ttm-dj.com/ttm-chp-3-advance-scratches/"
+
+[[entry]]
+id = "scratching.backward"
+stages = ["scratch"]
+symptoms = ["dull", "uneven", "sounds_artificial"]
+when = "A sound that says more in reverse should answer a run of forward notes, for instance late in a phrase as a pickup into the next one."
+unless = "A word has to be understood, or the sound is a flat tone that reads the same both ways."
+do = "Push forward with the fader shut, then open it and pull back; in the engine's backward figure one cycle is a beat and sounds in its second half. Play it once or a few times, and keep it off a vocal line and off the incoming song's first hit."
+because = "The reversed sound has another shape and lands later than a forward note, so it reads as a reply."
+listen_for = "Wrong if the silent push leaks, the turn clicks, or it sounds like a tape rewinding by mistake."
+basis = "judgement"
+source = "docs/KNOWLEDGE-SENIOR-20261227.md"
+own = "No good source found; our own reasoning."
+
+[[entry]]
+id = "scratching.twiddle"
+stages = ["scratch"]
+symptoms = ["dull", "sounds_artificial", "too_full"]
+when = "A quick stutter is wanted as an accent near the end of a phrase, lighter than a crab."
+unless = "A vocal or busy chorus is playing, the sample is too short to split, or the tempo smears the notes into one buzz."
+do = "On real hands it is a two-finger crab, fader resting closed. The engine's \"twiddle\" rests it open and shuts it in two short clicks late in each stroke (its own choice). A cycle is a beat: use one or a few, then land on a plain note."
+because = "Two fast clicks add a flutter inside a stroke while the record hand stays slow."
+listen_for = "Separate clean pieces that resolve on the beat. One warble or a machine-like rattle means leave it out."
+basis = "judgement"
+source = "docs/KNOWLEDGE-SENIOR-20261227.md"
+own = "No good source found; our own reasoning."
+
+[[entry]]
+id = "scratching.motor-let-go"
+stages = ["scratch"]
+symptoms = ["cut_phrase", "off_beat", "sounds_artificial"]
+when = "A word or hit should be heard at its own pitch, often to close a phrase after bent notes. In a written move, shape motor catches the record again and release does not."
+unless = "The sample would run into the incoming vocal or its first downbeat, or a bent or higher pitch is wanted."
+do = "Let go so the record plays at normal speed, usually over the last beat, and shut the fader as the next beat starts; pull back with it shut. It covers the scratch channel only and must be gone before the next important line."
+because = "With no hand on it the sample plays as recorded, so it is recognised, and the fader cut ends it on the count."
+listen_for = "A steady, recognisable sound starting on the grid. A late swell, a sagging pitch or a tail past the beat is wrong."
+basis = "vendor"
+source = "https://lcme.uwl.ac.uk/media/tmpfvcmu/ttm-guide-may-2021.pdf"
+own = "When to use it and when not, the last-beat placing, what it must not cover, the motor and release shapes, and how to hear it is wrong."

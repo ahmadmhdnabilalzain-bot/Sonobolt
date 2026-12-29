@@ -132,4 +132,4 @@ register("mod.ring", Ring, {"hz": Param(20.0, 4000.0, 300.0, hz=True), "amount":
 register("mod.barber", Barber, {"every": Param(1.0, 32.0, 8.0, movable=False), "up": Param(0, 1, 1, movable=False),
                                 "amount": Param(0.0, 1.0, 1.0), "step": Param(0.0, 4.0, 0.0, movable=False),
                                 "freeze": Param(0, 1, 0)},
-         words="a sweep that seems to rise (up 1) or fall (up 0) for ever, under a long build or a way out")
+         words="a sweep that seems to rise (up 1) or fall (up 0) for ever, under a build or a way out")
