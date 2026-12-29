@@ -743,4 +743,5 @@ Includes track analysis.
 - [ ] DJAI-677 The DJ uses every resource (further measurements, hearing, comparing with the original, pictures, knowledge) to reach a confirmed answer; tests: store songs 122, 137, 60 (beat 1 open).
 - [ ] DJAI-678 Trial of Google's strongest listening model for the DJ, at most US$1, made songs only.
 - [x] DJAI-679 Helpers wrapped up, checkpoints on their branches, handover of 29 December written.
+- [ ] DJAI-680 All repairs joined into one engine and proven; open helper work finished; handover updated in detail.
 - [ ] DJAI-674 Next version of our splitter: as clean as VirtualDJ's by the owner's ear, and faster; not now, maybe next month, when he says so.
