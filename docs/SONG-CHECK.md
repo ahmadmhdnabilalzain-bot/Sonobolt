@@ -161,3 +161,18 @@ Built here with the real builder; beat 1 is known exactly, because the songs wer
 - A low hit is a kick, a bass note or a hand drum. The kicks of a made intro have no source to be compared with; its loop, gap and click checks stand for them.
 - Whether a kick sounds right: its tone, punch and click are not judged. A second hit closer than about 20 ms, or much quieter than the first, can pass.
 - All four songs were made on a machine at one whole tempo. **A live recording, a hand-drum rhythm or a real customer's file has not been tried.**
+
+## The final run
+
+`tools/ops/final_run.py` builds, measures and judges a list of songs by one engine commit, one song at a time, and can be split over machines:
+
+```
+python tools/ops/final_run.py run OUT --songs LIST.txt --share 3/10 --commit <sha> --also 123 --approved 123=<sha256> --most-usd 5
+python tools/ops/final_run.py table OUT
+python -m djai.lean.cli intros pack OUT/finished --approvals OUT/finished --names intro-inputs.json --out part-03.zip
+```
+
+`--share i/n` gives every n-th number of the ordered list from the i-th on: the same list and 1/10 to 10/10 cover it once. A song with a fault on the sheet (`--intro-only`) is recorded and held, never mended there; the
+others go to the DJ, whose round may order repairs. It goes on where it stopped, and it refuses another commit, changed files, or a switch that changes a build. What it leaves: `finished` (approved), `held`, `sheets`, and `records`
+with numbers only. It stops under 6 GB of free disk, at its money limit, when the DJ is silent twice in a row, and when a song the owner approved comes out as other bytes. The song file keeps its original name while it is built,
+because the build takes its random seed from it. Tried with stand-ins for the release and the DJ, and once through the real builder on a made-up song without the DJ; not yet with the private release.
