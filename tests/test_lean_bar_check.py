@@ -175,7 +175,7 @@ def test_a_song_is_remade_a_bounded_number_of_times(monkeypatch):
     monkeypatch.setattr(bar_mend.half_beat, "read", lambda *a: SimpleNamespace(verdict="on", leans={}))
     monkeypatch.setattr(bar_mend.beat_one, "read", lambda *a: SimpleNamespace(shift=0, margin=0.3, known=True,
                                                                               first_choices={}))
-    monkeypatch.setattr(bar_mend, "damage", lambda *a: 0)
+    monkeypatch.setattr(bar_mend, "damage", lambda *a: (0, 0))
     song = bar_mend.remake_mended(None, {"drums": None}, [], [], 100)
     assert len(made) == 2 and song.report["builds"] == {"made": 2, "bound_hit": True}
     monkeypatch.setattr(bar_mend.half_beat, "read", lambda *a: SimpleNamespace(verdict="off", leans={}))
@@ -232,7 +232,7 @@ def test_a_song_half_way_between_two_whole_tempos_is_built_at_both(monkeypatch):
                         {"used": True, "steady": True, "score": 2.0, "bpm": 104.5, "tracked_bpm": 104.5}))
     monkeypatch.setattr(bar_mend.two_tempo, "heard", lambda *a: None)
     monkeypatch.setattr(bar_mend, "_drift", lambda song: 0.0)
-    monkeypatch.setattr(bar_mend, "damage", lambda song, mix, drums: 0 if song.bpm == 105.0 else 3)   # the other is cleaner
+    monkeypatch.setattr(bar_mend, "damage", lambda song, mix, drums: (0, 0 if song.bpm == 105.0 else 3))   # the other is cleaner
     monkeypatch.setattr(bar_mend, "eased_start", lambda *a: None)
     monkeypatch.setattr(bar_mend.quantise, "read", lambda *a: SimpleNamespace(p95_ms=0.0, missed_bars=()))
     monkeypatch.setattr(bar_mend.pulse, "score_at", lambda *a: 2.0)

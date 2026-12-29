@@ -155,6 +155,9 @@ def checked(song: Song, track: Callable[[str], tuple] | None = None) -> list[dic
                 song.report["tracked_downbeats"] = downs.tolist()      # read again for beat one, then taken off
             except Exception as exc:      # no tracker is one witness fewer, not a reason for no song
                 logging.getLogger(__name__).warning("no tracker on the finished mix: %s: %s", type(exc).__name__, exc)
+                missed = f"no beat tracker on the finished file ({type(exc).__name__}): one witness fewer"
+                if missed not in song.report["reasons"]:
+                    song.report["reasons"].append(missed)
     verdicts = check_bars(song.stems, song.rate, song.bpm, song.beat0 / song.rate, song.bars, tracked)
     song.report["pattern_drift_ms"] = pattern_drift(verdicts)
     song.report["low_drum_judged"] = sum("low" in v.get("lags_ms", {}) for v in verdicts) / max(len(verdicts), 1)
@@ -226,7 +229,7 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
         bpm = min((heard["bpm"] * f for f in (0.5, 1.0, 2.0)), key=lambda t: abs(t / tracked - 1))
         return made(*lined(stems, rate, bpm, beats_s, downbeats_s), True)
 
-    def seen(song: Song) -> int:
+    def seen(song: Song) -> tuple[int, int]:
         return damage(song, mix, stems["drums"])
 
     if line is None and heard["steady"] and heard["score"] >= pulse.CLEAR and tracked:
@@ -245,10 +248,10 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
             if held.report["quantised"]["rounds"]:
                 built["quantised"] = held
     name = _fewest(built, seen)
-    if line is not None and builds < MAX_BUILDS and seen(line) and (_drift(built[name]) > DRIFT_MS or _speed(built[name]) > BENT_PCT):
+    if line is not None and builds < MAX_BUILDS and any(seen(line)) and (_drift(built[name]) > DRIFT_MS or _speed(built[name]) > BENT_PCT):
         built.update(smoothed(line, builders[id(line)], lambda done: checked(done, track), MAX_BUILDS - builds))
     name = _fewest(built, seen)
-    if name == "line" and builds < MAX_BUILDS and seen(built[name]):
+    if name == "line" and builds < MAX_BUILDS and seen(built[name])[1]:
         if eased := eased_start(line, builders[id(line)], lambda done: checked(done, track)):
             built["eased"] = eased
             name = _fewest(built, seen)
@@ -304,9 +307,10 @@ def _standing(song: Song) -> tuple[int, int]:
     return len(found["off"]), len(found["disputed"]) + len(found["not_judged"])
 
 
-def damage(song: Song, mix: np.ndarray, drums: np.ndarray) -> int:
+def damage(song: Song, mix: np.ndarray, drums: np.ndarray) -> tuple[int, int]:
     """What is wrong with a build against the untouched song, counted: bars off, low hits missing, weaker or doubled, and
-    each started millisecond the finished file drifts past its limits (``drift_over``)."""
+    each started millisecond the finished file drifts past its limits (``drift_over``). ``(readings not known, count)``: a
+    build that could not be read never beats one that was."""
     found = song.report["bar_check"]
     if "hit_damage" not in song.report:
         source = np.asarray(song.report["source_s"], float)
@@ -315,16 +319,18 @@ def damage(song: Song, mix: np.ndarray, drums: np.ndarray) -> int:
     if "drift_over" not in song.report:
         song.report["drift_over"] = drift_over(song)
     hits, over = song.report["hit_damage"], song.report["drift_over"]
-    return len(found["off"]) + hits["missing"] + hits["weaker"] + hits["doubled"] + sum(over.values())
+    known = [v for v in over.values() if v is not None]
+    return (len(over) - len(known), len(found["off"]) + hits["missing"] + hits["weaker"] + hits["doubled"] + sum(known))
 
 
-def drift_over(song: Song) -> dict[str, int]:
+def drift_over(song: Song) -> dict[str, int | None]:
     """Milliseconds past the limit, rounded up, of the two drift readings the finished file is judged by
-    (``grid_view.verdict``): on the song's own drums (``song_drift``) and on the whole file (``grid_drift``). 0 where a
-    reading cannot be taken: it says nothing for or against a map."""
-    over = {"grid_start": max(int(np.ceil(abs(start_offset_ms(song)) - START_MS)), 0)}
+    (``grid_view.verdict``): on the song's own drums (``song_drift``) and on the whole file (``grid_drift``), the start
+    (``grid_start``) and ``one_tempo``. None where a reading cannot be taken: not known, never 0."""
+    start = start_offset_ms(song)
+    over = {"grid_start": None if start is None else max(int(np.ceil(abs(start) - START_MS)), 0)}
     for name, drums in (("song_drift", song.stems["drums"]), ("grid_drift", None)):
-        over[name] = 0
+        over[name] = None
         try:
             measured = grid_view.measure(song.mix, bpm=song.bpm, beat1_s=song.beat0 / song.rate, intro_bars=0,
                                          drums=drums, rate=song.rate)
@@ -335,7 +341,7 @@ def drift_over(song: Song) -> dict[str, int]:
         if found.judged and found.value is not None:
             over[name] = max(int(np.ceil(found.value - found.limit)), 0)
     slip = tempo_reading(song)
-    over["one_tempo"] = max(int(np.ceil(slip.value - slip.limit)), 0) if _in_ms(slip) else 0
+    over["one_tempo"] = None if not slip.judged else max(int(np.ceil(slip.value - slip.limit)), 0) if _in_ms(slip) else 0
     return over
 
 
@@ -370,7 +376,7 @@ def eased_start(line: Song, build: Callable[[tuple[Nudge, ...]], Song], check: C
     return song
 
 
-def _fewest(built: dict[str, Song], counted: Callable[[Song], int]) -> str:
+def _fewest(built: dict[str, Song], counted: Callable[[Song], tuple[int, int]]) -> str:
     """The build to keep, of those within the speed limit where any is. ``counted`` is what a build breaks (0: nothing):
     of the builds that break nothing the earliest of ``ORDER``, the straight line first as it is what a DJ program draws;
     where every build breaks something, the one that breaks least."""
@@ -407,15 +413,16 @@ def quantised(song: Song, build: Callable[[tuple[Nudge, ...]], Song], check: Cal
     return song
 
 
-def start_offset_ms(song: Song) -> float:
+def start_offset_ms(song: Song) -> float | None:
     """Milliseconds the drums of the first stretch (``grid_view``'s, where an intro meets the song) sit after the grid
-    lines; 0 where they cannot be timed."""
+    lines; None where they cannot be timed."""
     try:
         windows = grid_view.measure(song.stems["drums"], bpm=song.bpm, beat1_s=song.beat0 / song.rate, intro_bars=0,
                                     drums=song.stems["drums"], rate=song.rate)["windows"]
     except ValueError:
-        return 0.0
-    return float(windows[0]["offset_ms"] or 0.0) if windows else 0.0
+        return None
+    first = windows[0]["offset_ms"] if windows else None
+    return None if first is None else float(first)
 
 
 def smoothed(line: Song, build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], list[dict]],
@@ -441,7 +448,7 @@ def smoothed(line: Song, build: Callable[[tuple[Nudge, ...]], Song], check: Call
         return song, verdicts
 
     bent, verdicts = checked_build((held,))
-    shift = start_offset_ms(bent)
+    shift = start_offset_ms(bent) or 0.0
     if abs(shift) > SHIFT_MS:     # one constant, so that the curve's start sits on the written grid as the intro does
         held = (held[0], held[1] + shift / 1000 * bent.bpm / 60.0)
         bent, verdicts = checked_build((held,))

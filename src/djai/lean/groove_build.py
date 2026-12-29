@@ -2114,6 +2114,9 @@ def _build(
         debug_dir = out_dir / f"{song_path.stem}_debug"
         debug_dir.mkdir(exist_ok=True)
     asked = list(replay["actions"]) if replay is not None else []
+    if any(w.startswith("beat_tracker_failed") for w in warnings):
+        rep["grid_final"] = False
+        warnings.append("the beat tracker failed: the grid is not final")
     with _stage(trace, "one_tempo") as line:
         song = _module("remade").load(remade) if remade is not None else None
         kept = song is not None

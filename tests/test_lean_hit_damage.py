@@ -51,6 +51,18 @@ def test_a_song_whose_first_bars_sit_off_the_grid_is_read_and_counted():
         assert bar_mend.drift_over(song)["grid_start"] == (0 if late == 0 else int(np.ceil(bar_mend.start_offset_ms(song) - 8)))
 
 
+def test_a_reading_that_cannot_be_taken_is_not_known_and_never_wins_over_a_measured_map():
+    silent = np.zeros(int(5 * R), np.float32)
+    found = bar_mend.drift_over(SimpleNamespace(mix=silent, stems={"drums": silent}, bpm=BPM, beat0=0, rate=R))
+    assert set(found.values()) == {None}
+    def built(over):
+        return SimpleNamespace(report={"bar_check": {"off": []}, "drift_over": over, "max_speed_change_pct": 0.0,
+                                       "hit_damage": {"missing": 0, "weaker": 0, "doubled": 0}})
+
+    maps = {"line": built({"grid_drift": None}), "followed": built({"grid_drift": 7})}
+    assert bar_mend._fewest(maps, lambda song: bar_mend.damage(song, None, None)) == "followed"
+
+
 def test_a_slip_at_the_start_is_counted_and_the_first_bars_are_eased(monkeypatch):
     slip = Check("one_tempo", False, 16.06, file_check.DRIFT_LIMIT_MS, "The beat slips 16 ms late by bar 3 (0:06).", 6.0, 3)
     monkeypatch.setattr(bar_mend, "tempo_reading", lambda song: slip)
