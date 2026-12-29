@@ -65,3 +65,13 @@ def test_the_customers_build_hands_the_grid_stage_a_list_and_the_next_build_its_
     seen.clear()
     build_song("a.wav", tmp_path, tmp_path, mend=False)
     assert seen == [(None, True)]
+
+
+def test_where_nothing_could_be_read_no_other_map_is_built(tmp_path):
+    made = []
+
+    def build(make, folder):
+        made.append(make)
+        return {"checks": [{"name": "grid_drift", "passed": False, "value": None, "limit": 12}], "output": {}}
+
+    assert map_retry.best(build, [("smooth", lambda: None)], tmp_path)["checks"] and len(made) == 1

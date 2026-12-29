@@ -43,7 +43,7 @@ def best(build: Callable[[Callable | None, Path], dict], others: list, out_dir: 
     out_dir = Path(out_dir)
     first = build(None, out_dir)
     found = faults(first)
-    if not found or not others:
+    if not found or not others or all(f["value"] is None for f in found):      # nothing readable: another map cannot say more
         return first
     tried = [("chosen", found)]
     with tempfile.TemporaryDirectory() as tmp:

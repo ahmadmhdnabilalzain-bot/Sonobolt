@@ -1195,6 +1195,17 @@ def _counted_anew(song: Song, beats_later: float) -> Song:
     return _count_read(replace(song, report={**song.report, **said}))
 
 
+def _offset_s(song: Song) -> float:
+    """Seconds the drums sit after the grid lines (``grid_view``'s median, as the finished file's ``grid_offset``); 0 where
+    it cannot be read."""
+    try:
+        read = _module("grid_view").measure(song.stems["drums"], bpm=song.bpm, beat1_s=song.beat0 / song.rate, intro_bars=0,
+                                            drums=song.stems["drums"], rate=song.rate)["median_offset_ms"]
+    except ValueError:
+        return 0.0
+    return 0.0 if read is None else float(read) / 1000.0
+
+
 def _count_chosen(song: Song) -> Song:
     """The first build's count, moved where the bass and the chords agree on another place in every block and beat 1 then carries the chords (``count_place``): by sixteenths, and then by
     whole beats where the chords turn on another beat. The DJ sees it and may undo it."""
@@ -1210,9 +1221,11 @@ def _count_chosen(song: Song) -> Song:
     if not moves:
         return song
     # a move by whole sixteenths leaves what the hits sit off a sixteenth: the lines are set on them again
-    late = _module("one_tempo").grid_offset(song.stems["drums"], song.rate, song.bpm, song.beat0)
-    if late:
-        song = _counted_anew(song, late * song.bpm / 60.0)
+    late = _offset_s(song)
+    if late:       # moved once, by the reading the sheet makes, and kept only if that reading then stands nearer
+        again = _counted_anew(song, late * song.bpm / 60.0)
+        if abs(_offset_s(again)) < abs(late):
+            song = again
     total, why = sum(f["sixteenths"] for f in moves), "; then ".join(f["why"] for f in moves)
     return replace(song, report={**song.report, "count_chosen": {"sixteenths": total, "why": why, "before": {k: v["share"] for k, v in before["parts"].items()}},
                                  "reasons": [*song.report.get("reasons", []), f"the count was moved by {total:+d} sixteenths: {why}"]})

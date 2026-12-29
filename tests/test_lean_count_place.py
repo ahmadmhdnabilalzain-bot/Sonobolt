@@ -127,7 +127,6 @@ def test_his_answer_names_the_sixteenths(told, good):
 
 
 def test_after_a_count_move_the_lines_are_set_on_the_hits_again(monkeypatch):
-    from types import SimpleNamespace
     from dataclasses import dataclass
 
     @dataclass
@@ -148,8 +147,12 @@ def test_after_a_count_move_the_lines_are_set_on_the_hits_again(monkeypatch):
         return Built({**song.report, "count_place": place(False, "on")}, song.stems)
 
     monkeypatch.setattr(groove_build, "_counted_anew", counted)
-    real = groove_build._module
-    monkeypatch.setattr(groove_build, "_module", lambda name: SimpleNamespace(grid_offset=lambda *a: 0.024)
-                        if name == "one_tempo" else real(name))
+    reads = iter([0.024, 0.002])                       # the offset before the second move, and after it
+    monkeypatch.setattr(groove_build, "_offset_s", lambda song: next(reads))
     groove_build._count_chosen(Built({}, {"drums": None}))
     assert moved == [-0.25, pytest.approx(0.048)]
+    moved.clear()
+    worse = iter([0.024, -0.026])                      # a move that lands further off is not kept
+    monkeypatch.setattr(groove_build, "_offset_s", lambda song: next(worse))
+    kept = groove_build._count_chosen(Built({}, {"drums": None}))
+    assert moved == [-0.25, pytest.approx(0.048)] and kept.report["count_place"]["state"] == "on"
