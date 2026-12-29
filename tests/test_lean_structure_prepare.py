@@ -3,9 +3,11 @@ import json
 
 import numpy as np
 import pytest
+import soundfile as sf
 from test_lean_structure_folder import SUNG, text, witness
 
 from djai.lean.structure import prepare
+from djai.lean.structure.parts import BarGrid
 
 RATE = 44100
 
@@ -100,3 +102,53 @@ def test_the_switch_turns_the_step_off(tmp_path, monkeypatch):
 
 def test_names_come_from_the_file_name(tmp_path):
     assert prepare.names_of(tmp_path / "03 - Nobody - Made Up.mp3") == ("Made Up", "Nobody")
+
+
+def track(tmp_path, seconds: float = 48.0):
+    """A customer's work folder: analysis with bar lines, separated stems."""
+    d = tmp_path / "tracks" / "01"
+    (d / "stems").mkdir(parents=True)
+    paths = {}
+    for name in ("vocals", "drums", "bass", "other"):
+        paths[name] = str(d / "stems" / f"{name}.wav")
+        sf.write(paths[name], np.zeros((int(RATE * seconds), 2), np.float32), RATE)
+    bars = [2.0 * k for k in range(24)]
+    (d / "analysis.json").write_text(json.dumps(
+        {"source": {"path": str(d / "x.mp3"), "duration_s": seconds}, "grid": {"bars": bars}, "stems": {"paths": paths}}))
+    (d / "structure.json").write_text(json.dumps({"old": True}))
+    return d
+
+
+def test_a_customers_song_gets_sections_on_the_analysis_bar_lines(tmp_path):
+    d, seen = track(tmp_path), []
+    assert prepare.read_track(d, seen.append, hear=hear, ask=ask) == []
+    got = json.loads((d / "structure.json").read_text())
+    assert got == seen[0] and [c["start_bar"] for c in got["choruses"]] == [8, 16]
+    assert got["verse1"]["start_bar"] == 4 and got["verse1"]["start_s"] == 8.0
+    assert all(x["end_bar"] <= 23 for x in got["sections"])
+
+
+@pytest.mark.parametrize("how", ["no text", "planner refuses", "no stem", "model missing", "switched off"])
+def test_a_customers_record_stays_when_the_reader_cannot_do_better(tmp_path, monkeypatch, how):
+    d = track(tmp_path)
+
+    def refuse(new):
+        raise ValueError("no chorus")
+
+    def missing(voice, joined):
+        raise OSError("no model")
+
+    if how == "no stem":
+        (d / "stems" / "vocals.wav").unlink()
+    if how == "switched off":
+        monkeypatch.setenv("DJAI_LYRICS_STRUCTURE", "off")
+    said = prepare.read_track(d, refuse if how == "planner refuses" else (lambda new: None),
+                              hear=missing if how == "model missing" else hear,
+                              ask=(lambda *a: []) if how == "no text" else ask)
+    assert json.loads((d / "structure.json").read_text()) == {"old": True}
+    assert (said == []) == (how == "switched off")
+
+
+def test_bar_lines_of_uneven_length():
+    grid = BarGrid((1.0, 3.0, 5.5, 7.5))
+    assert grid.bars == 3 and grid.bar(4.25) == 1.5 and grid.at(2) == 5.5 and grid.at(4) == 9.5 and grid.bar(0.0) == -0.5

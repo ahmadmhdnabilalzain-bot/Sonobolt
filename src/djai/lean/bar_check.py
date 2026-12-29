@@ -28,6 +28,7 @@ LOW_HZ, HIGH_HZ = 180.0, (1200.0, 6000.0)
 MIN_ATTACKS = 4
 MIN_MATCH, RIVAL = 0.6, 0.92      # a bar's pattern must match the song's this well, and its best place beat the next by this
 BINS = 200
+DRIFT_BARS, DRIFT_JUDGED = 16, 4     # a drift is read over stretches this long, holding this many judged bars
 
 
 def _mono(x: np.ndarray) -> np.ndarray:
@@ -49,11 +50,16 @@ def witnesses(parts: dict[str, np.ndarray], rate: int) -> dict[str, tuple[np.nda
     return out
 
 
-def _lag(template: np.ndarray, h: np.ndarray) -> tuple[float, float, float]:
-    """``(lag in beats, match 0..1, next best / best)`` of a bar's fold against the song's."""
+def _turned(template: np.ndarray) -> list[np.ndarray]:
+    """The song's fold moved round by every number of bins, once for all bars."""
+    return [np.roll(template, k) for k in range(BINS)]
+
+
+def _lag(turned: list[np.ndarray], h: np.ndarray) -> tuple[float, float, float]:
+    """``(lag in beats, match 0..1, next best / best)`` of a bar's fold against the song's (``_turned``)."""
     h = h - h.mean()
     h = h / (np.linalg.norm(h) + 1e-12)
-    score = np.array([float(np.dot(np.roll(template, k), h)) for k in range(BINS)])
+    score = np.array([float(np.dot(one, h)) for one in turned])
     best = int(np.argmax(score))
     away = np.abs((np.arange(BINS) - best + BINS // 2) % BINS - BINS // 2) > BINS // 10
     rival = float(score[away].max() / max(score[best], 1e-9))
@@ -68,6 +74,7 @@ def bar_lags(times: np.ndarray, strengths: np.ndarray, beat0: float, beat: float
     template = _fold(u, strengths, BINS)
     template = template - template.mean()
     template /= np.linalg.norm(template) + 1e-12
+    turned = _turned(template)
     loud = 0.2 * float(np.median(strengths))
     out: list[float | None] = []
     for bar in range(bars):
@@ -75,7 +82,7 @@ def bar_lags(times: np.ndarray, strengths: np.ndarray, beat0: float, beat: float
         if sel.sum() < MIN_ATTACKS:
             out.append(None)
             continue
-        lag, match, rival = _lag(template, _fold(u[sel], strengths[sel], BINS))
+        lag, match, rival = _lag(turned, _fold(u[sel], strengths[sel], BINS))
         out.append(float(lag * beat) if match >= MIN_MATCH and rival <= RIVAL else None)
     return out
 
@@ -103,6 +110,19 @@ def check_bars(parts: dict[str, np.ndarray], rate: int, bpm: float, beat0: float
     if tracked is not None:
         lags["tracker"] = tracked_lags(tracked, beat0, beat, bars)
     return [{"bar": i + 1, **verdict({n: v[i] for n, v in lags.items() if v[i] is not None})} for i in range(bars)]
+
+
+def pattern_drift(verdicts: list[dict]) -> float | None:
+    """Milliseconds a song's own patterns wander against the grid: per witness the medians of ``DRIFT_BARS`` bars, latest
+    less earliest, the worst witness. The tracker is left out. None where fewer than two stretches can be judged."""
+    worst = None
+    for name in ("low", "high", "notes"):
+        lags = [v["lags_ms"].get(name) for v in verdicts]
+        stretches = [[x for x in lags[i : i + DRIFT_BARS] if x is not None] for i in range(0, len(lags), DRIFT_BARS)]
+        medians = [float(np.median(s)) for s in stretches if len(s) >= DRIFT_JUDGED]
+        if len(medians) > 1:
+            worst = max(worst or 0.0, max(medians) - min(medians))
+    return worst
 
 
 def verdict(seen: dict[str, float]) -> dict:

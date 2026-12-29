@@ -411,9 +411,9 @@ def _decide_entry(song: Song, result: dict) -> str:
     return note
 
 
-def section_map(song: Song, song_path: Path, work: Path, length_s: float, trace: list, warnings: list) -> None:
+def section_map(song: Song, song_path: Path, work: Path, length_s: float, trace: list, warnings: list, *, one_answer: bool = False) -> None:
     """``song_map`` on the remade song (verse 1 from lyrics matched to the file), its result in ``song.report``. The
-    transcribed words are cached in ``work`` by the hash of the vocal audio. A map that fails or is missing is no error:
+    transcribed words are cached in ``work`` by the hash of the vocal audio; ``one_answer``: the map too, for the builds of one round. A map that fails or is missing is no error:
     verse 1 is then the first sustained sung phrase."""
     words, unread = None, None                  # ``unread``: why no words could be read at all
     try:
@@ -437,7 +437,17 @@ def section_map(song: Song, song_path: Path, work: Path, length_s: float, trace:
                     words, unread = [], type(exc).__name__
             starts = [song.at(k) / song.rate for k in range(song.bars)]
             names = {"title": song.report.get("title", ""), "artist": song.report.get("artist", ""), "duration_s": length_s}
-            result = maps.song_map(mix, vocals, starts, words=words, **names)
+
+            def mapped(words: list) -> dict:             # the lyrics index may answer otherwise the next time: one answer for one question
+                asked = json.dumps([digest, starts, words, names], default=_plain)
+                kept = work / f"map_{hashlib.sha1(asked.encode()).hexdigest()[:16]}.json"
+                if one_answer and kept.is_file():
+                    return json.loads(kept.read_text(encoding="utf-8"))
+                found = maps.song_map(mix, vocals, starts, words=words, **names)
+                if one_answer and not str((found.get("lyrics") or {}).get("status")).startswith("lookup failed"):
+                    kept.write_text(json.dumps(found, default=_plain), encoding="utf-8")
+                return found
+            result = mapped(words)
             if (result.get("lyrics") or {}).get("status") != "not looked up":
                 begins = result.get("first_line")
                 until = begins["s"] if begins else length_s / 2
@@ -446,7 +456,7 @@ def section_map(song: Song, song_path: Path, work: Path, length_s: float, trace:
                 more = gap_words(stem, song.rate, gaps, work, digest, warnings) if gaps else []
                 if more:
                     words = sorted([*words, *more], key=lambda w: w["start"])
-                    result = maps.song_map(mix, vocals, starts, words=words, **names)
+                    result = mapped(words)
                 song.report["gap_words"] = {"stretches": gaps, "words": len(more)}
             heard_s = round(time.perf_counter() - started, 1)
             mix.unlink(missing_ok=True)
@@ -1529,7 +1539,24 @@ class Rebuilder:
             return lambda: clearer, shape, level, *kept
         if action in ("level_up", "level_down"):
             return (same, shape, level + (LEVEL_STEP_DB if action == "level_up" else -LEVEL_STEP_DB), *kept)
+        if action == "longer_loop":
+            make = self._window(_module("song_repair").longer_loops(ranked, groove))
+            return None if make is None else (make, shape, level)
+        if action in ("ring_over", "declick", "even_bars"):
+            fix = _module("song_repair")
+            mended = (fix.ring_over(self.song, groove) if action == "ring_over" else fix.declick(groove, self.song.rate) if action == "declick"
+                      else fix.even_bars(groove, self.song.rate, self.song.bar))
+            return None if mended is None else (lambda: mended, shape, level, *kept)
         return None
+
+    def repairs(self, current: dict) -> list[str]:
+        """Which of ``song_repair``'s ways to change the intro lead somewhere on ``current``. Asking uses no window up."""
+        used, found = set(self.windows), []
+        for action in ("longer_loop", "ring_over", "declick", "even_bars"):
+            if self.plan(action, current) is not None:
+                found.append(action)
+            self.windows = set(used)
+        return found
 
     def melody_step(self, current: dict, step: float) -> dict | None:
         """The thinning one ``step`` from the version at hand, or None at either end."""
@@ -1808,6 +1835,7 @@ def build_song(
     keep: bool = True,
     rebuild: bool = False,
     replay: dict | None = None,
+    remade: str | Path | None = None,
 ) -> dict:
     """``song_path`` + stems -> ``NN - Artist - Title.mp3`` and ``<stem>_qa.json`` in ``out_dir``. ``beats``:
     ``(beats_s, downbeats_s)`` to skip the tracker. ``debug``: each stage's audio as WAV in ``<stem>_debug/``.
@@ -1832,6 +1860,8 @@ def build_song(
     A song the DJ agent has decided (DJAI-655, ``hear_song``) is not built again: its report is returned as it is,
     unless ``rebuild``. ``replay``: build again what was kept (``intro_state``): ``{"beats", "actions", "history"}``,
     the tracked beats and the versions the DJ asked for, in turn.
+    ``remade``: a folder (``remade.py``) the song at its tempo is kept in: read when it is there, else made and saved, so that a repair
+    starts from the same samples as the build it repairs.
     ``mend``: check every bar of the remade song against what is played and put the ones off back (``bar_mend``,
     DJAI-538). On for every new build; False builds as before. An approved intro's file is kept, never built again."""
     song_path, out_dir = Path(song_path), Path(out_dir)
@@ -1873,6 +1903,7 @@ def build_song(
             **({"replay": replay} if replay is not None else {}),
             **({"intro": intro, "intro_list": intro_list} if intro is not None or intro_list else {}),
             **({} if mend else {"mend": False}),
+            **({} if remade is None else {"remade": Path(remade)}),
         )
     except (
         Exception
@@ -2004,6 +2035,7 @@ def _build(
     intro_list: int = 0,
     mend: bool = True,
     replay: dict | None = None,
+    remade: Path | None = None,
 ) -> None:
     trace, warnings = rep["trace"], rep["warnings"]
     files = find_stems(stems_dir)
@@ -2027,25 +2059,50 @@ def _build(
     if debug:
         debug_dir = out_dir / f"{song_path.stem}_debug"
         debug_dir.mkdir(exist_ok=True)
+    asked = list(replay["actions"]) if replay is not None else []
     with _stage(trace, "one_tempo") as line:
-        if mend:
+        song = _module("remade").load(remade) if remade is not None else None
+        kept = song is not None
+        if not kept and mend:
             track = None if beats is not None else _module("grid").estimate_beats
-            song = _module("bar_mend").remake_mended(mix, stems, times, downs, SAMPLE_RATE, track=track)
-        else:
+            cuts = _module("played_cuts").read(stems_dir, mix, stems["vocals"])      # as the DJ's deck reads them
+            song = _module("bar_mend").remake_mended(mix, stems, times, downs, SAMPLE_RATE, extra=cuts, track=track)
+            for name in cuts or ():          # read for the grid only: what follows works on the four stems
+                song.stems.pop(name, None)
+        elif not kept:
             song = _module("one_tempo").remake(mix, stems, times, downs, SAMPLE_RATE)
+        if remade is not None and not kept:
+            _module("remade").save(remade, song)
+            if replay is not None:
+                warnings.append("the song was put on its tempo again for this repair: bars outside the repair may differ from the build before")
         line.update(
-            decision=f"{song.bpm:g} BPM, {song.bars} bars, confidence {song.report.get('confidence')}",
+            decision=f"{song.bpm:g} BPM, {song.bars} bars, confidence {song.report.get('confidence')}" + (", kept from the build before" if kept else ""),
             reason="; ".join(song.report.get("reasons", [])) or None,
         )
+    laid = None                                          # the song with the bars laid again; ``song`` stays without them, for its intro
+    if asked:                                            # what the DJ orders of the song itself comes before its intro
+        fix, bars = _module("song_repair"), _module("lay_bars")
+        for action in asked:                             # in his order: bars are named by the count he read them on
+            if action in fix.COUNT:
+                song = fix.move_count(song, fix.COUNT[action])
+            elif action in fix.TEMPO:
+                song = fix.recount(song, fix.TEMPO[action])
+            elif runs := bars.runs_of(action):
+                with _stage(trace, "lay_bars") as line:
+                    done = bars.lay(replace(song, **laid) if laid else song, mix, stems, runs)
+                    laid, song = {"mix": done.mix, "stems": done.stems}, replace(song, report=done.report)
+                    line.update(decision=f"{sum(x['done'] for x in song.report['laid_bars'][-len(runs):])} of {len(runs)} runs laid again")
+        song.report["leave_steps"] = sum(fix.EXIT.get(a, 0) for a in asked)
+        asked = [a for a in asked if a not in fix.COUNT and a not in fix.TEMPO and a not in fix.EXIT and bars.runs_of(a) is None]
     song.report.update(tag_hints(song_path, warnings))
     with _stage(trace, "song_drift") as line:
-        drift = song_drift(song)
+        drift = song_drift(replace(song, **laid) if laid else song)
         line.update(decision="not judged" if not drift.judged else "pass" if drift.passed else "failed", reason=drift.why)
     length_s = len(mix) / SAMPLE_RATE
     del mix, stems  # the remade copies are the only ones needed from here
     work = out_dir / f"{song_path.stem}_work"           # words, every exported attempt and what the ear drew for it
     if sections:
-        section_map(song, song_path, work / "map", length_s, trace, warnings)
+        section_map(song, song_path, work / "map" if remade is None else remade / "map", length_s, trace, warnings, one_answer=remade is not None)
     warnings += [f"one_tempo: {r}" for r in song.report.get("reasons", [])]
     rep["one_tempo"] = song.report
     rep["exact"] = song.report.get("exact")              # a warning, never a failure of the file
@@ -2076,9 +2133,22 @@ def _build(
         return
     if intro is not None:
         rep["intro_choice"] = intro
-    best, tried, loop = best_edit(song, trace, n_bars=n_bars, seed=seed, debug=debug_dir, intro=intro)
-    if replay is not None and replay["actions"]:
-        best, tried = _asked_versions(best, tried, loop, replay["actions"], song, trace, seed, debug_dir)
+
+    def versions(of: Song) -> tuple[dict, list, Groove | None]:
+        best, tried, loop = best_edit(of, trace, n_bars=n_bars, seed=seed, debug=debug_dir, intro=intro)
+        if asked:
+            best, tried = _asked_versions(best, tried, loop, asked, of, trace, seed, debug_dir)
+        return best, tried, loop
+
+    best, tried, loop = versions(song)
+    if laid:                                             # an order changes the bars it names: the intro stays, unless it plays them
+        after, bars = replace(song, **laid), _module("lay_bars")
+        if copies := bars.played(song.report["laid_bars"], [*_source_bars(best["groove"]), best["groove"].entry_bar - 1]):
+            best, tried, loop = versions(after)
+        else:
+            best = {**best, "edit": bars.into(best["edit"], song, after, best["groove"].entry_bar)}
+        song = after
+        song.report["laid_in_intro"] = copies
     slim = [{k: t[k] for k in ("label", "score", "checks", "groove")} for t in tried]     # without their whole-song audio
     state = {"song": song, "best": best, "tried": slim, "loop": loop, "drift": drift, "seed": seed, "debug_dir": debug_dir,
              "number": number, "suffix": suffix, "rep": rep, "meta": None}
@@ -2225,7 +2295,7 @@ def _deliver(state: dict, rep: dict, song: Song, best: dict, tried: list, song_p
     approve.apply_trap(rep, out_dir, False)
     if (meta := state["meta"]) is not None:
         can = [a for a in rebuild.can(attempt) if a not in _module("decide").LEVEL]
-        meta.update(can=can, unmet=unmet, issues=issues)
+        meta.update(can=can, repairs=rebuild.repairs(attempt), unmet=unmet, issues=issues)
         try:
             _module("intro_listen").keep(work, meta, song, attempt, out)
         except Exception as exc:  # noqa: BLE001 - the file is built; only hearing it later needs a new build
@@ -2261,6 +2331,7 @@ def _save_deck(song: Song, attempt: dict, trim_db: float, folder: Path, trace: l
                                        entry_bar=attempt["groove"].entry_bar, camelot=key.get("camelot"),
                                        tuning_cents=key.get("tuning_cents"), laid=attempt["laid"],
                                        pickup_beats=attempt["laid"].report.get("pickup_beats") or 0.0)
+            made.info.update(key_margin=key.get("confidence"), key_second=(key.get("runner_up") or {}).get("camelot"))
             line.update(decision=f"hands over at song bar {made.info['exit']['source_bar']}", reason=made.info["exit"]["policy"])
             return str(groove_deck.save(made, folder))
         except Exception as exc:  # not "failed": that word names the stage a refusal is blamed on

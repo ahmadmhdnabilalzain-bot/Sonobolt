@@ -47,6 +47,45 @@ def _pair(song):
 CHORUSES = (("verse", 4, 12), ("chorus", 12, 20), ("verse", 20, 28), ("chorus", 28, 36))
 
 
+def _sung_only(song, spans):
+    """The song with a voice in these bars alone; the mix stays the sum of its parts."""
+    voice = np.zeros_like(song.stems["vocals"])
+    for a, b in spans:
+        voice[song.at(a):song.at(b)] = song.stems["vocals"][song.at(a):song.at(b)]
+    stems = {**song.stems, "vocals": voice}
+    return Song(sum(stems.values()), stems, song.bpm, song.beat0, song.bars, song.rate, song.report)
+
+
+@pytest.mark.parametrize("sung, out, moved", [
+    ([(4, 35.5)], 36, False),                              # nobody sings over the planned line: it stays
+    ([(4, 35.5), (36, 39)], 36, False),                    # the next line starts on it: it is not run over
+    ([(4, 38.5)], 40, True),                               # sung over: the nearest free phrase line, never the bare bar 39
+    ([(4, 31.5), (32.5, 42)], 32, True),                   # the earlier one is nearer
+    ([(4, 31.5), (33, 39.5)], 40, True),                   # two as near: the later one, more of the song is heard
+    ([(4, 48)], 36, False)])                               # none is free: it stays, and the fault stands
+def test_a_way_out_under_a_sung_sound_moves_to_the_nearest_free_phrase_line(sung, out, moved):
+    song = _sung_only(_song(sections=CHORUSES), sung)
+    edit = _edit(song, 4)
+    before = edit.audio.copy()
+    deck = gd.deck_of("a", song, edit, entry_bar=4)
+    told = deck.info["exit"]
+    assert (told["source_bar"], told["planned_source_bar"], bool(told["moved"])) == (out, 36, moved) and deck.exit_bar == 8 + out - 4
+    assert np.array_equal(edit.audio, before) and np.array_equal(deck.mix, before)                 # only the point moves, never the sound
+    assert ("nearest phrase line" in told["policy"]) == moved
+
+
+def test_no_line_further_than_sixteen_bars_is_taken():
+    song = _sung_only(_song(bars=80, sections=CHORUSES), [(4, 53)])
+    assert gd.deck_of("a", song, _edit(song, 4), entry_bar=4).info["exit"]["source_bar"] == 36     # the next free line is bar 56
+
+
+def test_the_dj_may_still_order_another_line():
+    song = _sung_only(_song(sections=CHORUSES), [(4, 38.5)])
+    song.report["leave_steps"] = 1
+    told = gd.deck_of("a", song, _edit(song, 4), entry_bar=4).info["exit"]
+    assert told["source_bar"] == 44 and "asked for by the DJ" in told["policy"]
+
+
 def test_the_deck_reads_the_file_on_its_exact_bar_lines_with_the_songs_voice_at_the_files_level():
     song = _song(sections=CHORUSES)
     deck = gd.deck_of("a", song, _edit(song, 4, lead=37), entry_bar=4, pickup_beats=1, camelot="8A")

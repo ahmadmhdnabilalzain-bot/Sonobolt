@@ -3,13 +3,16 @@ from __future__ import annotations
 
 import argparse
 import json
-import subprocess
+import logging
 from pathlib import Path
 from typing import Callable
 
+from .. import decode_check
 from . import stems
 from .util import AUDIO_FORMATS
 
+
+log = logging.getLogger(__name__)
 
 MIX_STYLES = ("djedit", "groove")
 
@@ -26,8 +29,11 @@ class LeanEngine:
         self.revise_rounds = max(0, int(revise_rounds)) if mix_style == "djedit" else 0
 
     def probe(self, path: Path) -> float:
-        out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration,format_name",
-                              "-of", "json", str(path)], capture_output=True, text=True, timeout=60)
+        try:
+            out = decode_check.run(["ffprobe", "-v", "error", "-show_entries", "format=duration,format_name",
+                                    "-of", "json", str(path)], timeout=60)
+        except decode_check.BadAudio:
+            raise ValueError("not a readable audio file") from None
         try:
             fmt = json.loads(out.stdout)["format"]
             # ffmpeg trusts the content, not the name: a playlist behind an ID3 header must go no further
@@ -38,15 +44,12 @@ class LeanEngine:
             raise ValueError("not a readable audio file") from None
 
     def decoded_seconds(self, path: Path) -> float:
-        """The length the decoder really yields (a container header can say less): decoded to nothing, which runs far
-        faster than real time. A file that takes more than two minutes to decode is not a song."""
-        out = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", str(path), "-vn", "-f", "null",
-                              "-progress", "pipe:1", "-nostats", "-"], capture_output=True, text=True, timeout=120)
-        times = [int(line.split("=")[1]) for line in out.stdout.splitlines()
-                 if line.startswith("out_time_us=") and line.split("=")[1].lstrip("-").isdigit()]
-        if out.returncode or not times:
+        """The length the decoder really yields (a container header can say less). ``ValueError`` only when FFmpeg
+        says the data is bad or there is no audio; a failure of ours is ``decode_check.DecodeFault``."""
+        seconds = decode_check.audio_seconds(path)
+        if not seconds > 0:
             raise ValueError("not a decodable audio file")
-        return max(times) / 1e6
+        return seconds
 
     def separate(self, source: Path, track_dir: Path, duration_s: float, *,
                  log: Callable[[str], None], progress: Callable[[float], None]) -> dict:
@@ -79,10 +82,19 @@ class LeanEngine:
         corrupt file) is removed so that the render uses ``djedit.derive_structure``."""
         from djai.lean import cli, djedit      # deferred: the web layer must not load the audio stack at import
         from djai.lean.structure import run_track      # deferred: same reason
+        from djai.lean.structure.prepare import read_track      # deferred: same reason
         path = track_dir / "structure.json"
         try:
             if not path.exists():
                 run_track(track_dir)
+
+                def plannable(new: dict) -> None:      # raises where the mix planner could not use the new sections
+                    rec = json.loads((track_dir / "analysis.json").read_text())
+                    words = djedit.load_words(track_dir, rec)
+                    djedit.plan_edit(djedit.normalize_structure(new, rec, words), rec, cli.grid_of(rec), words=words)
+
+                for said in read_track(track_dir, plannable):      # DJAI-572: published words timed on the vocals
+                    log.info("%s: %s", track_dir.name, said)
             rec = json.loads((track_dir / "analysis.json").read_text())
             words = djedit.load_words(track_dir, rec)
             st = djedit.load_structure(track_dir, rec, words)
@@ -115,19 +127,47 @@ class LeanEngine:
         from djai.lean.cli import edit_span_s      # deferred: the web layer must not load the audio stack at import
         return edit_span_s(record, work_dir) if work_dir is not None else None
 
-    def render(self, songs: list[Path], work: Path, out: Path, version: str | None = None) -> dict:
+    def render(self, songs: list[Path], work: Path, out: Path, version: str | None = None,
+               plain: dict[str, str] | None = None, fade_all: bool = False) -> dict:
         """The mix: every song in the engine's ``mix_style``, in its own order to chorus 2 (DJAI-482), with
         ``revise_rounds`` self-review rounds. ``revise_render`` keeps a round only if it scores
-        higher, so a worse round is never the output; the report on disk is the delivered round's."""
+        higher, so a worse round is never the output; the report on disk is the delivered round's. ``plain``: {song
+        stem: why} of the songs that play with their own opening; ``fade_all``: a plain fade on every join."""
         from djai.lean import cli      # deferred: the web layer must not load the audio stack at import
         # ``version`` ("clean" | "explicit", the customer's choice) is accepted and not used yet: the clean edit is built separately
         args = argparse.Namespace(songs=songs, work=work, out=out, overlap=8, style=self.mix_style, ceiling=None,
-                                  revise=self.revise_rounds)
-        if not self.revise_rounds:
+                                  revise=0 if plain else self.revise_rounds, plain=plain or {}, fade_all=fade_all)
+        if not args.revise:
             return cli.render_songs(args)
         from djai.lean.revise_loop import revise_render      # deferred: same reason
         revise_render(args)
         return json.loads((Path(out) / "mix_report.json").read_text())
+
+    def clean_song(self, song: Path, track_dir: Path, target: Path) -> str:
+        """``song`` as it may play in a clean mix, written to ``target`` (``djai.lean.clean_song``); what was done to it, in fixed words. ``ValueError`` when a part it
+        needs is missing: the full recording is never written in its place."""
+        import numpy as np      # deferred: the web layer must not load the audio stack at import
+
+        from djai.lean import SAMPLE_RATE, audio_io, clean_song, djedit
+        from djai.lean.analyze import load_stems
+        from djai.lean.structure.prepare import SUNG_LINES
+        paths = json.loads((track_dir / "analysis.json").read_text())["stems"]["paths"]
+        mix = audio_io.load(song)
+        parts = load_stems({k: Path(v) for k, v in paths.items()}, len(mix))
+        if not {"drums", "bass", "vocals"} <= parts.keys() or not {"other", "melody"} & parts.keys():
+            raise ValueError("a separated part of this song is missing")
+        known = track_dir / SUNG_LINES
+        made = clean_song.plan(json.loads(known.read_text(encoding="utf-8")) if known.is_file() else None, parts["vocals"], SAMPLE_RATE,
+                               heard=tuple(w["word"] for w in djedit.load_words(track_dir)))
+        others = sum(np.asarray(x, np.float32) for k, x in parts.items() if k != "vocals")
+        # The voice part in the job's folder first: the mixer reads it too (it takes a clashing voice out of a song by subtracting it, which would put a word back in)
+        voice = parts["vocals"] * clean_song.gate(made, len(mix), SAMPLE_RATE)[:, None]
+        audio_io.save_wav(track_dir / "clean_vocals.wav", voice, SAMPLE_RATE)
+        record = json.loads((track_dir / "analysis.json").read_text())
+        record["stems"]["paths"]["vocals"] = str(track_dir / "clean_vocals.wav")
+        (track_dir / "analysis.json").write_text(json.dumps(record))
+        audio_io.save_wav(target, clean_song.render(mix, others, made, SAMPLE_RATE), SAMPLE_RATE)
+        return made.kind
 
     def critique(self, out: Path, work_dirs: list[Path]) -> dict:
         """The engine's ears (``djai.lean.ears.critique``) on the rendered mix; writes

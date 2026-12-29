@@ -1,0 +1,129 @@
+# The DJ checks every finished song, and no order waits for a person (DJAI-658, 660)
+
+28 December 2026. Built: `src/djai/lean/song_check/` with tests on stand-ins. Tried on four made-up songs with a real build and written questions.
+**Not wired into the app, not tried on a real song, no paid request sent.** The change of the app below is a plan.
+
+## How it works
+
+1. **One sheet a song** (`sheet.py`). Every bar of the finished MP3 against its own grid (low hits and high hits of the file without its voice, and a beat
+   tracker), and the checks the build read on the MP3: tempo, quantizing, intro and entry, loop joins, level, bass. Leftover voice, words and sections, ways in
+   and out, and key come from the build, and the sheet says so. Each line has a value, a limit, how it was measured, and one of `ok`, `fault`, `unsure`,
+   `not measured`. Only `ok` is a pass.
+   **As another DJ program opens it** (`plain.py`, DJAI-662), lines read from the MP3 without our tempo map: the tempo tag against the tempo the low hits keep,
+   as drift from start to end; one straight grid from the first strong low hit, with every bar's pattern read against the song's own on it, decoded with and without the encoder's start delay
+   (25 ms later, and the grid with it); that first hit against our beat 1; and, against the untouched song, every low drum
+   hit after the intro (missing, weaker, doubled) and how much of the song each bar takes (a bar unlike its neighbours was skipped, repeated or squeezed).
+2. **The DJ** (`dj.py`) gets the sheet, the 155 pool entries on intros, analysis and finishing, and the repairs the builder can do on this song now. He answers in
+   one form: usable or not (the mix may play it), approved or not (without a measured mistake, for the owner), each fault with its line and bar, one repair, what he lacks. An answer that claims to have heard the file, names a line that is
+   not there or orders a repair that is not offered is refused.
+3. **The loop** (`loop.py`): repair, measure again, ask again. Three rounds at most and US$0.50 a song. A repair that makes it worse is not kept.
+   An intro that cannot be made right gives way to the song's own opening. A fault that does not lie in the intro (the way out, beat 1) leaves the file as it is and
+   is written down as an open point, for the mix to avoid. Only a file without usable sound is left out. If the DJ does not answer, the measurements decide.
+4. **Needs** (`needs.py`): all his needs as one ranked list, counts only, no titles and no words.
+
+What he can order: another passage, a longer loop, a cleaner voice-free passage, a straight shape, more beat, a clearer kick, more or less melody, a level step where a reading asks for
+it, a cut note ringing out over the join, a click closed, the whole count half a beat or one, two, three beats later (once, and only while a reading doubts the 1), the phrase line before or after
+as the way out, or the song's own opening (`song_repair.py`). Each has a test that it cures a fault made for it and changes nothing else. Bars off the grid are mended by the build itself.
+   He can also name bars (`"repair": "lay_bars", "bars": [[62, 66], [41, 41]]`, up to 8 runs, numbers of the file): `lay_bars.py` lays each run again from the untouched song, from its own bar line
+   to its own bar line at one speed. It is refused above 2 % of speed, where the lines cannot be found, or where the kicks are no better than before; nothing outside the run changes. The next sheet has a line
+   `laid_bars`: done or not and why, speed, wrong kicks before and after, and how far the worst bar inside the run lies from its beats. Shown on a made-up song through the real builder with damage made on purpose
+   (15 wrong kicks before, 0 after; healthy bars refused). Limits: up to 1.2 % the pitch moves with the speed; compared by low hits, not by ear; a count moved after the order can shift the told bar by one.
+   Every repair starts from the samples of the first build's song at its tempo (`remade.py`), so that bars outside it stay as they were; the kept song goes when the round is over.
+   The same words and section answer serve the whole round. For laid bars the intro is built on the song as it was and only the laid bars are put into the file; an intro that itself plays laid bars is made again, and the sheet says so.
+   Shown on the made-up song: 0 of the 52 other bars changed.
+   And the tempo counted: `count_at_half` and `count_at_double` count the same sound at half or twice the tempo and make the 8 bars of intro anew (once a song, 50 to 200 BPM; no rule of ours says which is right).
+   The sheet's line `count` gives him the tempo used, both others, after how many of our beats kick and clap come round, where they fall in our bar (`pattern.py`), and what 8 bars last in seconds at each.
+   At half, the bar lines over which the song's chords and sections change more are kept; where that is not clear, beat 1 is no longer called known. Tried through the real builder on one made-up song.
+   Limits: the pattern is the mean of the whole song; the clap band also holds what a guitar or a synth strikes.
+
+Sheets of songs already built: `python -m djai.lean.song_check BUILD_FOLDER --out SHEETS_FOLDER` (numbers only; the list of names stays beside the folder and must not be sent).
+
+## The app today (read on main 422f9abc)
+
+- The app renders `djedit`. `DJAI_MIX_STYLE=groove` would switch it; it is off for customers. So the songs this check is for are not in the product yet.
+- Nothing under `web/` asks any mind. The written DJ has three doors: the booth's through `claude -p`, the intros' through question files, and `dj_mind` and
+  `set_mind` through the listening model's own account. This check uses the one door of `structure/dj_doors.py` (`DJAI_DJ_VIA`, `DJAI_DJ_MODEL`); it is off until a model is named.
+- `check_quality` is code only. It is not the only hold: `check_and_finish` has three more.
+- A held mix does not wait for ever: after at most 24 hours it is declined by itself, the order fails and the money held on the card is released. Its songs
+  are deleted the moment it is held, so nothing can be repaired after that. **Every repair must run before the hold.**
+
+## Plan: what stands in place of the person
+
+Order of remedies for every fault: repair the song, another version of the change, the plainest change, the song's own opening. Releasing the money is the last.
+
+| Where a mix or a song ends today | In its place |
+|---|---|
+| Critic says reject, or a blocking finding | Read which join or song it names. Song: this loop. Join: the next plainer change (the regular one, then a clean cut on the 1), render again, critic again, three rounds at most, the best round goes out. Still blocking after the plainest change everywhere: the last remedy |
+| Critic did not run, or a part of it crashed | Run it once more. Still nothing: the file checks and the sheets decide; the order says "not checked by ear" and goes out if they pass |
+| Two voices over each other too long | The guard's own remedies first, then a cut on the 1 at that join: one voice by construction |
+| A track plays over two minutes | An earlier hand-over at the last phrase line before the limit; the owner's "no section skipped" stays, the song only leaves sooner |
+| A clean version was ordered and is not confirmed | Mute the marked words by the voice stem and check again. Not confirmed after that: the last remedy, for the explicit file is never sent |
+| A song without chorus, analysis, key or steady beat | Done on main (DJAI-658): it plays plainly (`play_plain`). Still open: the critic may hold the mix for it, see below |
+| A song is refused: unreadable, silent, damaged, false length | Stays refused: that is sound quality. The customer is told which song and why |
+| The renderer refuses a song | Done on main: up to four tries, that song plainly, the last try all plain |
+| A groove song its build holds is left out (`_screen_held`) | This loop; after it nothing is held |
+| Fewer than two songs left, no mix file, too old | As today: the order fails and the money is released |
+
+**Built, off by default: `web/settle.py`** (`DJAI_SETTLE=1` turns it on). One step between the render and the hold, for all four holds:
+
+1. It collects every reason with the song it belongs to: over two minutes, two voices, not proven clean, the checker's verdict.
+2. The DJ, by his one door, says which songs play plainly, or that the mix goes as it is. What must be mended (the first three) he cannot wave through. No DJ, a crash, an answer out of
+   form or a spent cost cap (`DJAI_SETTLE_CAP_USD`, 0.50): the rule answers, first the named songs, then all.
+3. New render, new check. The better mix is kept, the one before is put aside whole, so a worse or failed render costs nothing. Three renders at most; the last is all songs plain with plain fades.
+4. A check that does not run is run once more and then holds nothing: the order page says "not checked".
+5. A clean order that is not proven clean is made from the songs' parts (`clean_song.py`): published words that were matched and are sure sing; a line with a marked word, a line that is not sure
+   and singing outside every line play without the voice; a song whose words are not known well enough plays without it throughout. Songs mainly in Arabic sing as they are (the owner's policy).
+   Every song of such a mix plays plainly. The order says how many songs that touched.
+6. A song without parts is separated once more. Without parts a normal mix still goes out: whole songs joined by plain fades. In a clean mix that song is left out; with fewer than two left
+   the order fails and its money is released at once: the only end without a mix.
+
+The order's record (`job["review"]["settled"]`): every round with its reasons, who decided and why, what was played plainly, the outcome, which render went out, what stayed open, and the
+cost. No title and no word. Tested with a stand-in engine, checker and DJ, and twice through the real web job, renderer and checker with three made-up songs (their parts and words given): an order with a forced
+"two voices" was mended and sent, and a clean order was made from the parts. That render showed one song keeping its edit, cut from the full voice; now every song of a clean mix plays from
+its clean parts, for the mixer's voice guard too. In the mixed MP3 the best match with each song's voice is 0.26 to 0.30, against 0.96 where the voice is there. No real recording has been through it. The list of marked words is
+English and provisional.
+
+**What has to change with it:** the texts that promise "a member of our team" (`web/quality.py`, the site, the terms); `review` as a job state (kept only to read old
+jobs); the songs are deleted after the last remedy, not at the first hold; an hourly count of orders that end in the last remedy, with an alarm.
+**Order of work:** 1. the groove files in the app behind the switch; 2. this loop before `render`; 3. `settle` after the critic (built, off); 4. the texts; 5. the holds go last, when the ends above
+are counted on real orders.
+
+**Risks said plainly:** the critic has never been shown to agree with the owner's ear, so a loop that pleases it is not a loop that pleases customers. More rounds
+mean more time on the machine: one song took 90 to 300 seconds to build here, next to other work. Without any person, a fault that no check knows goes out.
+
+"Approved" is not his alone: a failed check, a beat 1 that is not settled or an entry nobody could time rule it out in code.
+
+## Tried on four made-up songs (28 December)
+
+Built here with the real builder; beat 1 is known exactly, because the songs were made. The DJ read sheets and heard nothing.
+
+- **His first round: none of the four ready.** Beat 1 not proven on three; on all four the way out is only a counted bar.
+- **He was right about one:** the finished file of w07 is half a beat off (matched to its source by its sound: source beat 63.499 where 64 belongs). `bar_check` called
+  all its bars right, because a count half a beat off is as steady. On s05 it was `beat_one` that was wrong, and on s02 it could not tell. The first strong low hit placed
+  beat 1 rightly on all four. Four songs are no proof of that rule: a pickup or a bass note before the 1 will mislead it.
+- **Another program's grid:** every one of the 224 bars could be read, the worst 4 ms off, drift 0 to 4 ms over the song, on all four; two bars moved by 40 ms were named, and only those. A tag wrong by 0.3 BPM showed as 270 to 480 ms of drift.
+- **Kicks:** 768 compared, none reported missing, weaker or doubled. Then 52 kicks were spoiled on purpose in each of six ways: missing (26 dB down) 52 found, 7 dB weaker
+  52, a second hit after 20 ms 43, after 35 ms 47, after 50 ms 52, after 80 ms 47. No bar was named that had not been spoiled.
+- **A fifth song made to sway** (its tempo pulled 4.4 % either way, more than most players do), built by the same engine: not clean. The build flagged bar 54 and its own
+  tempo grid; the source comparison named bars 16 and 52 as taking more or less of the song than their neighbours. No bar is more than 20 ms from the song's own pattern on a plain grid.
+- **Five real songs** (28 December, read by another session, numbers only) showed that the first form of the plain grid was wrong: it judged each hit by its distance from a beat and
+  charged hand drums played beside the beat, 20 to 70 % of the hits. It now compares whole bars. An earlier note of "22 hits up to 61 ms off" on the swaying song came from that form and is withdrawn.
+- **His second round, on sheets worded after his remarks:** still none "ready". One (c09) is held by the way out alone, two by beat 1 and the way out, and w07 he now takes for
+  wrongly counted, which it is. No repair fitted, so all four end as "open points" and keep their intros. His most frequent blocking needs: a sure place to leave the song (4 of 4), a
+  sure beat 1 (3 of 4). The songs were built without the section map, which is where a way out comes from; with it that need may shrink. Not tried.
+- **With complete sheets** (deck, key with its margin, sung lines, beat 1 by the engine) a DJ who did not know the truth approved c09, which is clean; called s02 usable but not approved,
+  because nothing ruled out half a beat then; and ordered "two beats later" on w07. The real builder rebuilt it, its new sheet had no fault, and he approved it: the first whole round of check, repair,
+  check on a built file. No other repair has been ordered on a built file yet.
+- **Half a beat without words:** where singing begins after a rest lies on our beats in five right builds (100 %) and half a beat beside them in the build that was half a beat off (100 %). Real singers
+  are not so exact; where the drums start on our beat this line only casts a doubt.
+- **The count moved on order:** built again with the engine of the same evening, w07 lost its half beat but started two beats late, and the engine's own reading said so without acting. "Count
+  from two beats later", ordered through the real builder, put it exactly on the 1 (source beat 64.0 where 64 belongs), and the lines on beat 1 passed. The other new repairs are tested on made faults only.
+
+## What no measurement here can show
+
+- No DJ program was run. Which hit it takes for its first beat, and whether it cuts the start delay, is its own affair; the grid can sit about 25 ms (or 51 ms,
+  when the header is played as silence) off a beat 1 stored by another one. A grid the program works out itself moves with the audio.
+- The tag is written as a whole number (`groove_export`). That is right only while the file's own tempo is whole; the first line would show it if not.
+- A low hit is a kick, a bass note or a hand drum. The kicks of a made intro have no source to be compared with; its loop, gap and click checks stand for them.
+- Whether a kick sounds right: its tone, punch and click are not judged. A second hit closer than about 20 ms, or much quieter than the first, can pass.
+- All four songs were made on a machine at one whole tempo. **A live recording, a hand-drum rhythm or a real customer's file has not been tried.**

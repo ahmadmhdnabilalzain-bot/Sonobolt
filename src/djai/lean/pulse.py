@@ -13,6 +13,8 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.signal import butter, find_peaks, sosfiltfilt
 
+from .one_tempo import attacks
+
 FRAME_HZ = 200
 BPM_SPAN = (60.0, 180.0)
 BPM_STEP = 0.1
@@ -34,6 +36,9 @@ class Pulse:
     @property
     def clear(self) -> bool:
         return self.steady and self.score >= CLEAR
+
+
+NAMED_AT_LEAST = 4           # tracked downbeats on grid beats before they may place beat one
 
 
 def onsets(drums: np.ndarray, rate: int, bass: np.ndarray | None = None) -> np.ndarray:
@@ -104,15 +109,32 @@ def score_at(drums: np.ndarray, rate: int, bpm: float, bass: np.ndarray | None =
     return float(scores(onsets(drums, rate, bass), np.array([bpm]))[0])
 
 
-def same_tempo(a: float, b: float, within: float = 3 * AGREE) -> bool:
-    """Whether two tempos count one pulse: equal, double or half."""
+def kick_drift(drums: np.ndarray, rate: int, bpm: float, beat1_s: float) -> float:
+    """Milliseconds between the earliest and the latest place, by 8 bars, of the low hits against the plain grid a DJ
+    program lays from the tempo and bar 1. 0 where too little is played to say."""
+    mono = drums.mean(axis=1) if drums.ndim == 2 else drums
+    low = sosfiltfilt(butter(4, BANDS[0][1], "lowpass", fs=rate, output="sos"), mono).astype(np.float32)
+    times, strengths = attacks(np.stack([low, low], 1), rate)
+    if not len(times):
+        return 0.0
+    u = (times[strengths > np.median(strengths)] - beat1_s) * bpm / 60.0
+    at = np.round(u)
+    on = (np.abs(u - at) < 0.2) & (at >= 0)
+    block, late = (at[on] // 32).astype(int), (u - at)[on] * 60000.0 / bpm
+    medians = [float(np.median(late[block == b])) for b in np.unique(block) if (block == b).sum() >= 8]
+    return max(medians) - min(medians) if len(medians) > 1 else 0.0
+
+
+def same_tempo(a: float, b: float, within: float = AGREE) -> bool:
+    """Whether two tempos count one pulse: equal, double or half. A grid 1 % off is a beat out in under a minute."""
     return any(abs(a * f / b - 1.0) <= within for f in (0.5, 1.0, 2.0))
 
 
 def grid(drums: np.ndarray, rate: int, bpm: float, bass: np.ndarray | None = None,
-         low_hz: float = BANDS[0][1]) -> tuple[np.ndarray, np.ndarray]:
+         low_hz: float = BANDS[0][1], downbeats_s: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
     """``(beats s, downbeats s)`` of a steady pulse at ``bpm``: the place in the beat where the onsets fall, and as
-    beat one the beat of four holding the most low onsets (a later step may still move beat one)."""
+    beat one the beat of four a tracker's ``downbeats_s`` name (``named_one``), so that both maps of a song start their
+    bars on the same played beat; where they name none, the beat holding the most low onsets."""
     curve = onsets(drums, rate, bass)
     at = np.arange(len(curve))
     wide = np.convolve(curve, _SPREAD, mode="same")
@@ -128,5 +150,23 @@ def grid(drums: np.ndarray, rate: int, bpm: float, bass: np.ndarray | None = Non
     mono = drums.mean(axis=1) if drums.ndim == 2 else drums
     low = onsets(sosfiltfilt(butter(4, low_hz, "lowpass", fs=rate, output="sos"), mono), rate)
     held = np.interp(beats * FRAME_HZ, np.arange(len(low)), low)
-    first = max(range(4), key=lambda k: float(held[k::4].sum()))
+    first = named_one(beats, downbeats_s)
+    if first is None:
+        first = max(range(4), key=lambda k: float(held[k::4].sum()))
     return beats, beats[first::4]
+
+
+def named_one(beats: np.ndarray, downbeats_s: np.ndarray | None) -> int | None:
+    """The beat of four of a grid on which most tracked downbeats lie, or None where they do not say: fewer than
+    ``NAMED_AT_LEAST`` of them within a quarter beat of a grid beat, or no beat of four holding half of those."""
+    downs = np.asarray([] if downbeats_s is None else downbeats_s, float)
+    if len(beats) < 2 or not len(downs):
+        return None
+    period = float(beats[1] - beats[0])
+    place = (downs - beats[0]) / period
+    at = np.round(place)
+    on = at[(np.abs(place - at) < 0.25) & (at >= 0) & (at < len(beats))].astype(int) % 4
+    if len(on) < NAMED_AT_LEAST:
+        return None
+    votes = np.bincount(on, minlength=4)
+    return int(votes.argmax()) if 2 * votes.max() > len(on) else None

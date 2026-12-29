@@ -12,13 +12,14 @@ import hashlib
 import json
 import logging
 import os
+import sys
 from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 
 from .grid import played_bpm
-from . import ModelError, SAMPLE_RATE, djedit, ears, groove_deck, intro_label, levels, mastering, own_opening, owner_gate, revise_loop, setplan, standard_level, upgrade, written
+from . import ModelError, SAMPLE_RATE, decode_check, djedit, ears, groove_deck, intro_label, levels, mastering, own_opening, owner_gate, revise_loop, setplan, standard_level, upgrade, written
 from .analyze import align_stems, analyze, grid_of, load_stems  # noqa: F401 (align_stems: public here too)
 from .audio_io import encode_mp3, load, save_wav, true_peak_dbtp, write_json
 from .intro import prepare_track, source_bar_to_prepared
@@ -27,7 +28,7 @@ from .loudness import rms_db
 from .manifest import song_versions
 from .mastering import MASTER_CEILING_DBTP
 from .mix import Deck, add_outro, plan, render
-from .mix.deck import REGULAR
+from .mix.deck import FADE, FIXED_BLEND, REGULAR
 from .transition_fx import _cue_fill
 
 
@@ -182,11 +183,12 @@ def _groove_deck(path: Path, work: Path, rec: dict) -> Deck:
 
 
 def _decodes(path: Path) -> str | None:
-    """Why the file gives no audio, or None."""
+    """Why the file gives no audio, or None. FFmpeg judges it, over several tries (``decode_check``): a failure of
+    ours raises ``DecodeFault`` and stops the run, it never counts against the song."""
     try:
-        return None if len(load(path)) else "it holds no audio"
-    except Exception as exc:          # noqa: BLE001 -- whatever the decoder raises, the file is what fails
-        return f"it cannot be decoded ({type(exc).__name__})"
+        return None if decode_check.audio_seconds(path) > 0 else "it holds no audio"
+    except decode_check.BadAudio as exc:
+        return f"it cannot be decoded ({exc})"
 
 
 def _groove_song(path: Path, work: Path, *, last: bool, allow_held: bool, rate: int,
@@ -203,11 +205,11 @@ def _groove_song(path: Path, work: Path, *, last: bool, allow_held: bool, rate: 
         if why := _decodes(path):
             raise Undecodable(why) from exc
         why = f"the song could not be analysed ({type(exc).__name__})"
-        deck = own_opening.deck(path, None, why, last=last, rate=rate)
+        deck = own_opening.deck(path, None, why, last=last, rate=rate, work=work)
         deck.info["held"] = why
         return deck, {"source": {"path": str(path)}}
     if own_reason:
-        deck = own_opening.deck(path, rec, own_reason, last=last, rate=rate)
+        deck = own_opening.deck(path, rec, own_reason, last=last, rate=rate, work=work)
         deck.info["held"] = own_reason
         return deck, rec
     try:
@@ -223,7 +225,7 @@ def _groove_song(path: Path, work: Path, *, last: bool, allow_held: bool, rate: 
         return (groove_deck.as_last(deck) if last else deck), rec
     if missing := _decodes(path):
         raise Undecodable(missing)
-    deck = own_opening.deck(path, rec, why, last=last, rate=rate)
+    deck = own_opening.deck(path, rec, why, last=last, rate=rate, work=work)
     deck.info["held"] = why
     return deck, rec
 
@@ -262,19 +264,63 @@ def _held_line(h: dict) -> str:
 def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
                save_prepared: Path | None = None, outro: bool = True,
                style: str = "chorus", overrides: dict | None = None,
-               allow_held: bool = False, own_reason: str | None = None) -> tuple[Deck, dict]:
+               allow_held: bool = False, own_reason: str | None = None,
+               plain: str | None = None) -> tuple[Deck, dict]:
     """``overrides``: per-deck engine parameters from the revise loop
     (``BUILD_KEYS`` shape the edit/intro, ``MIX_KEYS`` are read by
     ``render_songs``/``mix.render`` from ``deck.info['overrides']``)."""
     # default stays "chorus" for library callers; the CLI and the web mix use "djedit"
     ov = dict(overrides or {})
+    if plain:           # the caller already knows this song has no build of its own: it plays with its own opening
+        deck, rec = _plain_deck(path, work, plain, last=last, rate=rate, rec=_saved_record(work))
+        deck.info["overrides"] = ov
+        if save_prepared is not None:
+            save_wav(save_prepared, deck.mix, rate)
+        return deck, rec
     if style == "groove":
         deck, rec = _groove_song(path, work, last=last, allow_held=allow_held, rate=rate, own_reason=own_reason)
         deck.info.update(quality={}, overrides=ov)  # quality: measures of the older loop; its checks are in the build report. The mixer's own; an edit's build parameters mean nothing here
         if save_prepared is not None:
             save_wav(save_prepared, deck.mix, rate)
         return deck, rec
-    rec = analyze(path, work)
+    if style != "djedit":
+        return _edit_deck(path, work, last=last, rate=rate, save_prepared=save_prepared, outro=outro, style=style, ov=ov)
+    rec = None
+    try:
+        rec = analyze(path, work)
+        return _edit_deck(path, work, last=last, rate=rate, save_prepared=save_prepared, outro=outro, style=style,
+                          ov=ov, rec=rec)
+    except (ModelError, MemoryError):
+        raise
+    except Exception as exc:          # noqa: BLE001 -- no song is left out of a mix (DJAI-658): it plays plainly
+        if missing := _decodes(path):
+            raise Undecodable(missing) from exc
+        why = f"its edit could not be built ({type(exc).__name__})"
+        log.warning("%s: %s", path.stem, why)
+        deck, rec = _plain_deck(path, work, why, last=last, rate=rate, rec=rec)
+        deck.info["overrides"] = ov
+        if save_prepared is not None:
+            save_wav(save_prepared, deck.mix, rate)
+        return deck, rec
+
+
+def _saved_record(work: Path) -> dict | None:
+    try:
+        return json.loads((work / "analysis.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _plain_deck(path: Path, work: Path, why: str, *, last: bool, rate: int, rec: dict | None) -> tuple[Deck, dict]:
+    deck = own_opening.deck(path, rec, why, last=last, rate=rate, work=work)
+    deck.info.update(held=why, quality={})
+    return deck, rec or {"source": {"path": str(path)}}
+
+
+def _edit_deck(path: Path, work: Path, *, last: bool, rate: int, save_prepared: Path | None, outro: bool,
+               style: str, ov: dict, rec: dict | None = None) -> tuple[Deck, dict]:
+    """The deck of the "djedit" or "chorus" style (``build_deck``)."""
+    rec = rec or analyze(path, work)
     grid = grid_of(rec)
     mix = load(path)
     stems = load_stems({k: Path(v) for k, v in rec["stems"]["paths"].items()}, len(mix))
@@ -664,6 +710,11 @@ def main(argv=None) -> None:
 
 
 def _run(argv) -> None:
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:2] == ["intros", "pack"]:          # its own arguments: it takes finished files, not songs and stems
+        from . import intro_pack                # deferred: only this command needs it
+
+        raise SystemExit(intro_pack.main(argv[2:]))
     ap = argparse.ArgumentParser(prog="djai.lean")
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("analyze")
@@ -717,7 +768,8 @@ def _run(argv) -> None:
     ip = sub.add_parser("intros", help="intros v2 (docs/products/INTROS-V2.md); `intros plan` prints where each song "
                                        "enters, no audio written; `intros build` writes the edit WAV and its QA report; "
                                        "`intros listen --engine groove` hears a built one without building it again; "
-                                       "`intros trap SONG_1 SONG_2 --engine groove` tries the listener on made faults")
+                                       "`intros trap SONG_1 SONG_2 --engine groove` tries the listener on made faults; "
+                                       "`intros pack` zips the approved files (intro_pack.py)")
     ip.add_argument("action", choices=("plan", "build", "listen", "trap"))
     ip.add_argument("songs", nargs="+", type=Path)
     ip.add_argument("--stems", type=Path, default=None,
@@ -1173,6 +1225,14 @@ def _regular_only(args) -> bool:
     return not (getattr(args, "all_techniques", False) if getattr(args, "dj", False) else getattr(args, "varied_joins", False))
 
 
+def _faded(shapes: list | None, decks: list[Deck], *, everywhere: bool = False) -> list | None:
+    """``shapes`` with a plain fade on every join that touches a ``no_blend`` song (``everywhere``: on all joins)."""
+    touched = [everywhere or bool(a.info.get("no_blend") or b.info.get("no_blend")) for a, b in zip(decks, decks[1:])]
+    if not any(touched):
+        return shapes
+    return [FADE if t else s for s, t in zip(shapes or [FIXED_BLEND] * len(touched), touched)]
+
+
 def _exit_on_attention(out: Path) -> None:
     """Exit status 2 when the mix was made but a join is not what was asked: the report names it."""
     try:
@@ -1191,6 +1251,8 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
     overrides = overrides or {}
     args.out.mkdir(parents=True, exist_ok=True)
     held = getattr(args, "held", None)          # set by ``run_set``, which screens before it orders
+    if held is None and getattr(args, "plain", None):
+        held = []                               # the caller decided which songs play plainly; the rest are built
     if held is None:
         songs, held = _screen_held(args)
         args = argparse.Namespace(**{**vars(args), "songs": songs})
@@ -1211,6 +1273,8 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
             held_ok = {"allow_held": True} if getattr(args, "allow_held", False) else {}
             held_ok.update({"own_reason": h["reason"] for h in held
                             if h["song"] == s.stem and h.get("intro") == "own opening"})
+            if why := (getattr(args, "plain", None) or {}).get(s.stem):
+                held_ok = {"plain": why}
             return build_deck(s, args.work / s.stem, last=last, save_prepared=None, style=args.style, **kw, **held_ok)
         if cache is not None and "_dir" in cache:
             d, r = _disk_cached_deck(cache, bkey, _build)
@@ -1277,11 +1341,23 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
     log.info("peak trims: %s", ", ".join(f"{r['name']} {r['trim_db']:+.1f}" for r in rows))
     mixov = overrides.get("_mix") or {}
     # DJAI-064: every client song plays; a join no tempo relation can blend is a tempo cut
-    shapes, chooser = _choose_joins(args, decks, cache)
+    plain = [d for d in decks if d.info.get("own_opening")]
+    held = [*(held or []), *({"song": d.name, "reason": d.info["held"], "in_the_mix": True, "intro": "own opening"}
+                             for d in plain if d.name not in {h["song"] for h in held or []})]
+    try:
+        shapes, chooser = _choose_joins(args, decks, cache)
+    except (ModelError, MemoryError):
+        raise
+    except Exception as exc:          # noqa: BLE001
+        if not plain:
+            raise
+        log.warning("no chosen joins with a plain song in the mix: %s", type(exc).__name__)
+        shapes, chooser = None, None
     if chooser:
         decks, shapes = shapes
         if shapes and "overlap" in mixov:      # a revise round's shorter overlap reaches the chosen blends too
             shapes = [replace(s, overlap=min(s.overlap, int(mixov["overlap"]))) if s.overlap else s for s in shapes]
+    shapes = _faded(shapes, decks, everywhere=getattr(args, "fade_all", False))
     p = plan(decks, overlap=int(mixov.get("overlap", args.overlap)), allow_cuts=True, techniques=shapes)
     for d, s in zip(decks, args.songs):                 # the engine's genre result picks the PLR band (mastering.py)
         d.info.setdefault("genre", mastering.detect_family(args.work / s.stem))

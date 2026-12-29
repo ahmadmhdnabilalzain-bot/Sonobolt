@@ -83,6 +83,11 @@ def read_tags(path: str | Path) -> dict:
     return result
 
 
+def tempo_text(bpm: float) -> str:
+    """The tempo as the tag says it: whole where it is whole, else its decimals. Rounded to a whole number, 100.5 BPM would be over a second off after four minutes."""
+    return f"{bpm:.3f}".rstrip("0").rstrip(".")
+
+
 def safe_part(text: str) -> str:
     """Text usable in a file name on Windows, macOS and Linux; non-Latin letters stay."""
     text = unicodedata.normalize("NFC", text)
@@ -191,7 +196,7 @@ def export(
         tags["title"] += " (Intro)"
     if "year" in found:
         tags["TYER"] = found["year"]  # ID3v2.3 year frame
-    tags["TBPM"] = str(int(round(edit.bpm)))
+    tags["TBPM"] = tempo_text(edit.bpm)
     target = out_dir / file_name(found, source.stem, number=number)
     if target.exists() and target.samefile(source):  # original audio is never overwritten, whatever the spelling
         target = target.with_name(f"{target.stem} (Intro).mp3")

@@ -714,7 +714,7 @@ Includes track analysis.
 - [~] DJAI-647 No mixing tests; upgrades finished and merged green; full handover written; then wait for the owner. Handover: docs/handover/2026-12-28.md.
 - [ ] DJAI-648 No lawyer: the coordinator prepares the legal protection of the website (terms, privacy, copyright, take-down, proof of consent) when the website is built.
 - [~] DJAI-649 No song left out: the seven unconfirmed grids mended by a general repair, all 30 checked bar by bar.
-- [~] DJAI-650 Lyrics: section names and borders, Arabic, and the customers' path.
+- [~] DJAI-650 Lyrics: section names and borders, Arabic, and the customers' path. 28 Dec: 8 Arabic songs, words 98 %, names 65 %, borders within a bar 72 % (answer sheets' offset corrected); Arabic names open.
 - [~] DJAI-651 An intro for each of the 99 songs of set L1.
 - [~] DJAI-652 The 99 songs split for at most US$5 in all.
 - [ ] DJAI-653 An intro for each of the 95 songs of the second folder (set L2); splitting waits for his yes to the cost.
@@ -722,8 +722,9 @@ Includes track analysis.
 - [~] DJAI-655 The DJ hears and approves every intro of the first folder; the owner is not asked to judge.
 - [~] DJAI-656 The DJ has a worked-out way across every gap between two given songs; no pair ends in "refused".
 - [x] DJAI-657 The DJ hears the first folder's intros through Qwen: at most US$8, trap test first, stop if he fails it. Failed on 28 December: 3 of 8 planted faults named, 4 of 4 clean clips faulted, US$0.11 spent; no more paid listening without a new yes.
-- [ ] DJAI-658 No song is rejected unless its quality is horrible: a held intro no longer drops the song from a mix.
+- [ ] DJAI-658 No song is rejected unless its quality is horrible: a held intro no longer drops the song from a mix; customer songs are refused only when they cannot be decoded, hold no audio or pass a limit told before paying (28 Dec, synthetic tests).
 - [ ] DJAI-659 Intros first: finished, approved by the DJ, then checked by the owner; no mixing before that.
 - [ ] DJAI-660 The DJ checks every whole finished song, names faults and needs, the engine repairs, he checks again; inside the customer product, with nobody approving. On main today the customer path has no DJ agent, and a rejected mix waits for a person.
 - [ ] DJAI-661 Customer page: upload, terms, status with songs analysed so far, notification and email when the mix is ready; all else by the DJ and the engine.
 - [ ] DJAI-662 One zip with all 99 finished LIWA 1 songs, approved by the DJ, grid and kick right in rekordbox and other programs.
+- [ ] DJAI-663 Prove the DJ is ready without waiting for a mix: controls against real players, mixers and controllers (docs/BOOTH-VS-HARDWARE.md), and a drill of every control.

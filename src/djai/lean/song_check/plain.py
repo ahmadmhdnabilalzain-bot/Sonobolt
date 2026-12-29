@@ -1,0 +1,334 @@
+"""The delivered file as another DJ program opens it: its own tempo tag, a first beat, one straight grid; and its kicks against the source (DJAI-662).
+
+Nothing of our tempo map, beat 1 or stems is used for the grid. ``read_grid`` reads the tempo tag as text, takes the first strong low hit as the first beat
+and lays a line on every beat to the end; every bar's pattern is read against the song's own on those lines. The tempo the hits really keep is found on its own (``kept_tempo``) and compared with the tag. The file is decoded twice:
+with the encoder's start delay cut off (what a program does that reads the header) and with it left in.
+
+``compare_kicks`` follows the song part of the file through the untouched source, bar by bar, by its sound above the low end, and compares every low
+drum hit of the source with the same place of the file: there, weaker, gone, or with a second hit beside it.
+
+Limits: which hit a given program takes for its first beat, and how it treats the header, is not known here and no program was run. A low hit is a kick, a bass note
+or a hand drum: the file does not say which. A bar whose pattern changes, or that has too few hits, is not judged by the grid; a song that lags as a whole
+is seen by its first beat only. A kick that is gone under a hat that stays reads as a thin one. A second hit closer than ``CLOSE_S`` melts into the
+first. The kicks of the intro are not compared, because the source has no such intro. A bar with no match in the source is
+"not measured". A tempo more than ``SPAN`` away from the tag is not searched for.
+"""
+from __future__ import annotations
+
+import json
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+from scipy.ndimage import gaussian_filter1d, maximum_filter1d
+from scipy.signal import butter, sosfiltfilt, stft
+
+from .. import audio_io, bar_check
+from ..groove_types import BEATS
+
+RATE = audio_io.SAMPLE_RATE
+LOW_HZ = (35.0, 150.0)
+CLICK_HZ = (1500.0, 6000.0)        # where the stroke of a drum is
+SPAN = 0.015                       # the tempo is searched this share around the tag
+SWAY = 0.04                        # share by which the source's bar may be longer or shorter than the one before it
+ON_LINE = 1 / 8                    # beats: an early hit this near a line is meant for it
+FIRST_S = 0.05                     # the first line this near our beat 1 is on it: a soft kick takes about as long to be there
+OFF_S, DRIFT_S = 0.025, 0.010      # one hit off its line (as ``bar_check``); start to end of the song (the DJ's judgement, not a measurement)
+STRONG = 0.5                       # of a usual strong hit: weaker ones are ghosts
+MIN_HITS = 16
+BINS, SMOOTH_S = 1600, 0.012      # of one bar's drawing
+ENV_RATE = 1000                    # per second, about: 44 samples a step
+HOP_S = (RATE // ENV_RATE) / RATE
+CLOSE_S = 0.030
+WEAK_DB, GONE_DB = -4.0, -12.0
+SECOND, TAIL_SLACK_S = 0.2, 0.012              # a second hit right after a kick: this share of the kick over what the source has,
+#                                                in the low end and in the stroke. The low end alone also changes when kick and bass are stretched apart
+GHOST, NEAR_S, EDGE_S = 0.15, 0.025, 0.04    # a hit is extra when the source has not even a faint one this near
+FRAME_S = 0.01
+ODD = 0.05                         # no player changes his tempo so much for one bar: a choice, not a measurement
+MIN_LIKE = 0.7                     # a bar must match the source this well to be compared
+
+
+@dataclass(frozen=True)
+class Reading:
+    """One plain grid on one way of decoding the file."""
+    first_s: float                 # the first beat, from the start of the audio
+    bars: int
+    judged: int                    # bars whose low hits and strokes can both be told from the song's own pattern
+    worst_ms: float                # of the bars where the two agree
+    worst_bar: int                 # from 1, counted from the first beat
+    off: tuple[int, ...]           # bars where both sit more than ``OFF_S`` away, the same way
+    drift_ms: float                # start to end, by the tempo the hits keep
+
+
+def tempo_tag(path: str | Path) -> str | None:
+    """The tempo tag as it is written, None without one."""
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format_tags", "-of", "json", str(Path(path).absolute())],
+                         capture_output=True, check=True).stdout
+    tags = {k.lower(): v for k, v in (json.loads(out).get("format", {}).get("tags") or {}).items()}
+    return next((str(tags[k]).strip() for k in ("tbpm", "bpm") if tags.get(k)), None)
+
+
+def decode(path: str | Path, *, trimmed: bool) -> np.ndarray:
+    """Mono. ``trimmed`` False: the encoder's start delay and end padding stay in."""
+    cmd = ["ffmpeg", "-v", "error", *([] if trimmed else ["-flags2", "+skip_manual"]), "-i", str(Path(path).absolute()), "-map", "0:a:0", "-f", "f32le",
+           "-ac", "1", "-ar", str(RATE), "-"]
+    return np.frombuffer(subprocess.run(cmd, check=True, capture_output=True).stdout, "<f4").copy()
+
+
+def level(mono: np.ndarray, band: tuple[float, float] = LOW_HZ, size_s: float = 0.03) -> np.ndarray:
+    """Level of one band, the low end if none is named, ``ENV_RATE`` a second."""
+    size, hop = int(size_s * RATE), RATE // ENV_RATE
+    total = np.concatenate(([0.0], np.cumsum(np.pad(sosfiltfilt(butter(4, band, "bandpass", fs=RATE, output="sos"), mono), size // 2) ** 2)))
+    return np.sqrt(np.maximum(total[size:] - total[:-size], 0)[::hop] / size)
+
+
+def rises(env: np.ndarray, least: float) -> tuple[np.ndarray, np.ndarray]:
+    """``(times, sizes)`` of the places where the low end jumps up by more than ``least`` of a usual strong hit: the steepest point of each jump."""
+    step = int(0.015 * ENV_RATE)
+    padded = np.pad(env, step)
+    rise = np.maximum(padded[2 * step:] - padded[:-2 * step], 0)
+    if not rise.any():
+        return np.zeros(0), np.zeros(0)
+    top = rise == maximum_filter1d(rise, 2 * int(CLOSE_S * ENV_RATE) + 1)
+    usual = np.percentile(rise[top & (rise > 0.1 * rise.max())], 75)
+    at = np.flatnonzero(top & (rise > least * usual))
+    at = at[np.diff(at, prepend=-10) > 1]                                     # a flat top is one hit
+    return at * HOP_S, rise[at] / usual
+
+
+def low_hits(mono: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    return rises(level(mono), STRONG)
+
+
+def kept_tempo(times: np.ndarray, power: np.ndarray, near: float) -> float:
+    """The one tempo the hits keep best, searched around ``near``: the beat, its half and its quarter together."""
+    span = max(float(times[-1] - times[0]), 1.0)
+    weight = np.sqrt(power / power.max())
+
+    def fit(tempos):
+        turns = np.outer(tempos / 60.0, times)
+        return sum(np.abs((weight * np.exp(2j * np.pi * k * turns)).sum(axis=1)) for k in (1, 2, 4))
+
+    coarse = np.arange(near * (1 - SPAN), near * (1 + SPAN), 60 * 0.05 / span)
+    best = float(coarse[np.argmax(fit(coarse))])
+    fine = best + np.linspace(-1, 1, 201) * 60 * 0.05 / span
+    return float(fine[np.argmax(fit(fine))])
+
+
+def pattern_lags(times: np.ndarray, power: np.ndarray, first: float, beat: float, bars: int) -> list[float | None]:
+    """Per bar, the seconds its hits sit after the song's usual bar, looked for up to half a beat either way. The whole bar is compared, not the beat: a syncopated
+    beat looks like itself half a beat later, a bar does not. None: another pattern, too few hits, or two places that fit alike."""
+    place = (times - first + beat / 2) / (BEATS * beat)                    # the 1 is not at the edge
+    drawn = np.zeros((bars, BINS))
+    inside = (place >= 0) & (place < bars)
+    np.add.at(drawn, (place[inside].astype(int), (place[inside] % 1 * BINS).astype(int)), np.sqrt(power[inside]))
+    drawn = gaussian_filter1d(drawn, SMOOTH_S / (BEATS * beat) * BINS, axis=1, mode="wrap")
+    usual = np.median(drawn, axis=0) if (np.median(drawn, axis=0) > 0).any() else drawn.mean(axis=0)
+    reach = BINS // (2 * BEATS)
+    shifts = np.arange(-reach, reach + 1)
+    turned = np.stack([np.roll(usual, k) for k in shifts])
+    out: list[float | None] = []
+    for bar in range(bars):
+        if np.count_nonzero(place[inside].astype(int) == bar) < bar_check.MIN_ATTACKS // 2:
+            out.append(None)
+            continue
+        fits = turned @ drawn[bar] / (np.linalg.norm(usual) * np.linalg.norm(drawn[bar]) + 1e-12)
+        k = int(np.argmax(fits))
+        away = np.abs(shifts - shifts[k]) > reach // 3
+        sure = fits[k] >= bar_check.MIN_MATCH and fits[away].max(initial=0.0) <= bar_check.RIVAL * fits[k] and 0 < k < len(shifts) - 1
+        out.append(float(shifts[k] / BINS * BEATS * beat) if sure else None)
+    return out
+
+
+def read_grid(mono: np.ndarray, bpm: float) -> Reading | None:
+    """None when the file has too few low hits for a grid. A bar is read by its whole pattern against the song's own (``pattern_lags``), so a drum that is
+    played beside the beat all along is no fault, and a bar that moves is one only where the low hits and the strokes say so together."""
+    times, power = low_hits(mono)
+    if len(times) < MIN_HITS:
+        return None
+    beat = 60.0 / bpm
+    first = float(times[0])
+    early = times[times < first + 8 * BEATS * beat]
+    away = (early - first) / beat
+    away = (away - np.round(away)) * beat
+    first += float(np.median(away[np.abs(away) < ON_LINE * beat]))         # one early or late hit does not place the whole grid
+    bars = int((len(mono) / RATE - first) / (BEATS * beat))
+    strokes = rises(level(mono, CLICK_HZ, 0.01), GHOST)
+    low, high = (pattern_lags(t, p, first, beat, bars) for t, p in (rises(level(mono), GHOST), strokes))
+    both = {k + 1: (a + b) / 2 for k, (a, b) in enumerate(zip(low, high, strict=True)) if a is not None and b is not None and abs(a - b) <= bar_check.AGREE_S}
+    judged = sum(a is not None and b is not None for a, b in zip(low, high, strict=True))
+    worst = max(both, key=lambda k: abs(both[k]), default=0)
+    drift = (float(times[-1]) - first) * (bpm / kept_tempo(times, power, bpm) - 1)
+    return Reading(first, bars, judged, 1000 * abs(both.get(worst, 0.0)), worst, tuple(k for k, v in both.items() if abs(v) > OFF_S), 1000 * drift)
+
+
+# --------------------------------------------------------------------------- the kicks against the source
+def picture(mono: np.ndarray) -> np.ndarray:
+    """``(bands, frames)``: the sound from about 170 Hz to 6 kHz, ``FRAME_S`` a frame, loud and soft drawn together. Two bars of one groove differ in it, by their
+    singing and playing, where their low ends are the same."""
+    hop, size = int(FRAME_S * RATE), 2048
+    spectrum = np.abs(stft(mono, RATE, nperseg=size, noverlap=size - hop, padded=True)[2][8:288])
+    return np.log1p(200 * spectrum.reshape(40, 7, -1).mean(axis=1)).astype(np.float32)
+
+
+def _cut(shown: np.ndarray, start_s: float, seconds: float, count: int) -> np.ndarray:
+    at = np.clip((start_s + np.arange(count) * seconds / count) / FRAME_S, 0, shown.shape[1] - 2)
+    low = at.astype(int)
+    part = (at - low).astype(np.float32)
+    return (shown[:, low] * (1 - part) + shown[:, low + 1] * part).ravel()
+
+
+def _like(a: np.ndarray, b: np.ndarray) -> float:
+    a, b = a - a.mean(), b - b.mean()
+    return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-12))
+
+
+def _best(theirs: np.ndarray, ours: np.ndarray, starts: np.ndarray, lengths: np.ndarray) -> tuple[float, float, float]:
+    """``(start, length, likeness)`` of the stretch of ``theirs`` that is most like ``ours``."""
+    found = np.array([[_like(_cut(theirs, a, n, len(ours) // len(theirs)), ours) for n in lengths] for a in starts])
+    i, k = np.unravel_index(int(np.argmax(found)), found.shape)
+    return float(starts[i]), float(lengths[k]), float(found[i, k])
+
+
+Bar = tuple[float, float, float, float]        # file time, source time, source length, likeness
+
+
+def follow(ours: np.ndarray, theirs: np.ndarray, entry_s: float, bar_s: float, their_bar_s: float, about_s: float) -> list[Bar]:
+    """Every bar of the song part in the source, both as a ``picture``. ``about_s``: where the source is believed to have the entry. Bars of one groove look alike, so the way is walked
+    from that bar, the one before and the one after, and the one that fits the whole song best is kept."""
+    bars = int((ours.shape[1] * FRAME_S - entry_s) / bar_s)
+    if bars < 1:
+        return []
+    walks = [_walk(ours, theirs, entry_s, bar_s, their_bar_s, about_s + k * their_bar_s, bars) for k in (0, -1, 1)]
+    return max(walks, key=lambda w: np.mean([like for *_, like in w]))
+
+
+def _walk(ours: np.ndarray, theirs: np.ndarray, entry_s: float, bar_s: float, their_bar_s: float, about_s: float, bars: int) -> list[Bar]:
+    """Bar by bar from ``about_s`` (half a bar around it), each with a length of its own: a player's tempo is not one number."""
+    wide = min(4, bars)
+    first = _cut(ours, entry_s, wide * bar_s, 50 * wide)
+    at, long, _ = _best(theirs, first, about_s + their_bar_s * np.linspace(-0.5, 0.5, 65), wide * their_bar_s * np.linspace(1 - SWAY, 1 + SWAY, 7))
+    long /= wide
+    out = []
+    for bar in range(bars):
+        shape = _cut(ours, entry_s + bar * bar_s, bar_s, 100)
+        a, n, like = _best(theirs, shape, at + np.arange(-0.08, 0.0801, 0.01), long * np.linspace(1 - SWAY, 1 + SWAY, 7))
+        a, n, like = _best(theirs, shape, a + np.arange(-0.008, 0.0081, 0.002), n * np.linspace(1 - SWAY / 4, 1 + SWAY / 4, 5))
+        if like < MIN_LIKE:                                                   # lost: a part of the song may be left out or come twice here
+            b, m, again = _best(theirs, shape, at + np.arange(-0.6, 0.601, 0.01) * their_bar_s / 2, their_bar_s * np.linspace(1 - SWAY, 1 + SWAY, 5))
+            a, n, like = (b, m, again) if again > like else (a, n, like)
+        if like >= MIN_LIKE:
+            at, long = a, n
+        out.append((entry_s + bar * bar_s, at, long, like))
+        at += long
+    return out
+
+
+@dataclass(frozen=True)
+class Kicks:
+    compared: int
+    gone: tuple[int, ...]                 # bars of the finished file, from 1, one entry a kick
+    weak: tuple[int, ...]
+    thin: tuple[int, ...]                 # the stroke is there, its low end is weaker
+    extra: tuple[int, ...]                # a low hit the source does not have there
+    blind: tuple[int, ...]                # bars with no match in the source
+    odd: tuple[int, ...]                  # bars that take clearly more or less of the source than their neighbours: something was skipped, repeated or squeezed
+    pace: tuple[float, float] | None      # the slowest and the fastest bar: seconds of the source in it, against the usual bar (1.0)
+    weakest_db: float = 0.0               # of the weaker ones
+    like: float = 0.0                     # how like the source the compared bars are, the middle one, 1 is the same
+    walk: tuple[Bar, ...] = ()            # where every bar of the file lies in the source
+
+
+def compare_kicks(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None, *, entry_s: float, bar_s: float, their_bar_s: float, about_s: float,
+                  intro_bars: int) -> Kicks:
+    """``file``, ``source``, ``drums`` (the source's own drums, None: the hits are looked for in the whole source): mono."""
+    ours, theirs = level(file), level(source)
+    kicks, _ = low_hits(source if drums is None else drums)
+    faint, _ = rises(theirs, GHOST)
+    heard, _ = rises(ours, STRONG)
+    click_ours, click_theirs = (level(x, CLICK_HZ, 0.01) for x in (file, source))
+    struck, _ = rises(click_ours, GHOST)
+    faint_strokes, _ = rises(click_theirs, GHOST)
+    rows, extra, blind = [], [], []
+    walk = follow(picture(file), picture(source), entry_s, bar_s, their_bar_s, about_s)
+    for k, (here, there, long, like) in enumerate(walk):
+        number, stretch = intro_bars + 1 + k, bar_s / long
+        inside = kicks[(kicks >= there - EDGE_S) & (kicks < there + long - EDGE_S)]
+        if like < MIN_LIKE:
+            blind.append(number)
+            continue
+        for hit in inside:
+            place = _attack(ours, theirs, here + (hit - there) * stretch, hit)
+            rows.append((number, _peak(ours, place), _peak(theirs, hit), place, hit))
+        for hit in heard[(heard >= here - EDGE_S) & (heard < here + bar_s - EDGE_S)]:
+            stroke = struck[np.abs(struck - hit) <= NEAR_S]                          # without one the low end only moved
+            if _none_near(faint, there + (hit - here) / stretch) and any(_none_near(faint_strokes, there + (at - here) / stretch) for at in stroke):
+                extra.append(number)
+    gain = float(np.median([g / max(w, 1e-9) for _, g, w, *_ in rows])) if rows else 1.0
+    lost = [(number, 20 * np.log10(max(got, 1e-9) / max(want * gain, 1e-9))) for number, got, want, *_ in rows]
+    strokes = [(_peak(click_ours, place), _peak(click_theirs, hit)) for *_, place, hit in rows]
+    click_gain = float(np.median([g / max(w, 1e-9) for g, w in strokes])) if rows else 1.0
+    extra += [number for (number, _, want, place, hit), (_, stroke) in zip(rows, strokes, strict=True)
+              if _tail(ours, theirs, place, hit, gain) > SECOND * want and _tail(click_ours, click_theirs, place, hit, click_gain) > SECOND * stroke]
+    whole = [20 * np.log10(max(got, 1e-9) / max(want * click_gain, 1e-9)) > WEAK_DB for got, want in strokes]
+    return Kicks(len(rows), tuple(n for (n, db), stroke in zip(lost, whole, strict=True) if db <= GONE_DB and not stroke),
+                 tuple(n for (n, db), stroke in zip(lost, whole, strict=True) if GONE_DB < db <= WEAK_DB and not stroke),
+                 tuple(n for (n, db), stroke in zip(lost, whole, strict=True) if db <= WEAK_DB and stroke), tuple(sorted(extra)), tuple(blind),
+                 tuple(intro_bars + 1 + k for k in odd_bars(walk)), pace(walk), float(min((db for _, db in lost if GONE_DB < db <= WEAK_DB), default=0.0)), float(np.median([like for *_, like in walk])), tuple(walk))
+
+
+def in_file(walk: tuple[Bar, ...], source_s: float) -> float | None:
+    """The second of the file that plays ``source_s`` of the untouched song; None outside the song part or in a bar that has no match."""
+    for (here, there, long, like), after in zip(walk, [*walk[1:], None], strict=True):
+        if there <= source_s < there + long and like >= MIN_LIKE:
+            bar = after[0] - here if after else walk[1][0] - walk[0][0] if len(walk) > 1 else long
+            return here + (source_s - there) / long * bar
+    return None
+
+
+def pace(walk: list[Bar]) -> tuple[float, float] | None:
+    takes = [long for *_, long, like in walk if like >= MIN_LIKE]
+    return (float(min(takes) / np.median(takes)), float(max(takes) / np.median(takes))) if takes else None
+
+
+def odd_bars(walk: list[Bar]) -> list[int]:
+    """Places in ``walk`` whose bar takes ``ODD`` more or less of the source than the four around it, by where the next bar begins there."""
+    takes = np.diff([there for _, there, _, _ in walk])
+    sure = [min(walk[k][3], walk[k + 1][3]) >= MIN_LIKE for k in range(len(takes))]
+    out = []
+    for k, took in enumerate(takes):
+        near = [takes[j] for j in range(max(0, k - 2), min(len(takes), k + 3)) if j != k and sure[j]]
+        if sure[k] and len(near) >= 2 and abs(took / np.median(near) - 1) > ODD:
+            out.append(k)
+    return out
+
+
+def _attack(ours: np.ndarray, theirs: np.ndarray, place: float, hit: float) -> float:
+    """``place`` moved to where the file rises as the source does up to this hit. Only the rise is read, so a second hit after it moves nothing."""
+    span = np.arange(-0.06, 0.012, HOP_S)
+    axis = np.arange(max(len(ours), len(theirs))) * HOP_S
+    wanted = np.interp(hit + span, axis[:len(theirs)], theirs)
+    shifts = np.arange(-0.03, 0.0301, 0.002)
+    return place + float(shifts[int(np.argmax([_like(wanted, np.interp(place + d + span, axis[:len(ours)], ours)) for d in shifts]))])
+
+
+def _tail(ours: np.ndarray, theirs: np.ndarray, place: float, hit: float, gain: float) -> float:
+    """How far a band stands over the source's in the 150 ms after a kick; the source counts ``TAIL_SLACK_S`` early or late."""
+    slack, begin, end = (int(round(s / HOP_S)) for s in (TAIL_SLACK_S, 0.015, 0.15))
+    i, j = int(place / HOP_S), int(hit / HOP_S)
+    if j < slack or i + end > len(ours) or j + end + slack >= len(theirs):
+        return 0.0
+    cover = np.lib.stride_tricks.sliding_window_view(theirs[j + begin - slack:j + end + slack], 2 * slack + 1).max(axis=1)
+    return float((ours[i + begin:i + end] / max(gain, 1e-9) - cover).max())
+
+
+def _none_near(times: np.ndarray, at_s: float) -> bool:
+    return not np.any(np.abs(times - at_s) <= NEAR_S)
+
+
+def _peak(env: np.ndarray, at_s: float) -> float:
+    """The loudest low end from just before a hit until its body is over."""
+    a = max(0, int((at_s - 0.02) / HOP_S))
+    return float(env[a:a + int(0.08 / HOP_S)].max(initial=0.0))

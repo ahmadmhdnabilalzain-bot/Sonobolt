@@ -21,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import edge_words, scratch
+from . import edge_words, scratch, song_repair
 from .ears.stemcheck import hits_of, measure
 from .groove_finish import voice_attack
 from .groove_types import BEATS, Edit, Groove, Song
@@ -174,9 +174,19 @@ def deck_of(name: str, song: Song, edit: Edit, *, entry_bar: int, pickup_beats: 
         deck.info["tuning_cents"] = float(tuning_cents)
     if INTRO_BARS + ENTRY_BASS_BARS < len(lines):
         deck.entry_bass = {"start": cue, "bass": stem("bass", cue, lines[INTRO_BARS + ENTRY_BASS_BARS])}
-    out, why = exit_bar(song.report.get("song_map"), entry_bar, min(song.bars, entry_bar + len(lines) - 1 - INTRO_BARS))
+    last = min(song.bars, entry_bar + len(lines) - 1 - INTRO_BARS)
+    out, why = exit_bar(song.report.get("song_map"), entry_bar, last)
+    planned, where = out, (song.stems["vocals"], song.rate, song.bar / song.rate, song.beat0 / song.rate, entry_bar, last)
+    out, moved = song_repair.clear_line(*where, out)
+    why += f"; {moved}" if moved else ""
+    if steps := song.report.get("leave_steps"):          # the DJ asked for another way out (``song_repair``)
+        ways = song_repair.ways_out(*where)
+        for _ in range(abs(steps)):
+            out = song_repair.leave(ways, out, steps) or out
+        why = "asked for by the DJ: a phrase line no sung sound runs over"
     deck.exit_bar = INTRO_BARS + out - entry_bar
-    deck.info["exit"] = {"source_bar": out, "prepared_bar": deck.exit_bar, "policy": why, "style": "groove"}
+    deck.info["exit"] = {"source_bar": out, "prepared_bar": deck.exit_bar, "policy": why, "style": "groove",
+                         "planned_source_bar": planned, "moved": moved}
     deck.info["known"] = known(song, entry_bar, out)
     beat = song.bar / BEATS
     leave = edge_words.leaving(song.words, song.stems["vocals"], song.at(out), beat, song.rate)

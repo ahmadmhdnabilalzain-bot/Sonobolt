@@ -103,13 +103,13 @@ def test_failure_falls_back_and_is_recorded_without_its_message(tmp_path, fail):
     assert any("using the basic analysis" in line for line in j["log"])
 
 
-def test_song_without_any_chorus_is_still_refused_when_structure_failed(tmp_path):
+def test_song_without_any_chorus_plays_plainly_when_structure_failed(tmp_path):
     files = [("none.mp3", song(120, tag="none", chorus=0))] + THREE
     client, _ = run_job(tmp_path, AnalysisEngine(fail=("structure",)))
     with client:
         _, j = finish(client, files)
     assert j["status"] == "done"
-    assert j["songs"][0]["status"] == "refused" and "no chorus" in j["songs"][0]["error"]
+    assert j["songs"][0]["status"] == "in_mix" and j["songs"][0]["plain"] == "no chorus found"
 
 
 def test_engine_without_the_steps_behaves_as_before(tmp_path):

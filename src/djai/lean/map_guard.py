@@ -51,9 +51,11 @@ def _beat_lags(heard: dict, beat_t: np.ndarray, beat_s: float) -> np.ndarray:
     return np.where(count > 0, total / np.maximum(count, 1), np.nan)
 
 
-def centre_sections(parts: dict[str, np.ndarray], rate: int, beat_t: np.ndarray, beat_s: float) -> np.ndarray:
-    """The map with each section that sits one way beside what is played moved onto it, by the section's median."""
-    lag = _beat_lags(witnesses(parts, rate), beat_t, beat_s)
+def centre_sections(parts: dict[str, np.ndarray], rate: int, beat_t: np.ndarray, beat_s: float,
+                    heard: dict | None = None) -> np.ndarray:
+    """The map with each section that sits one way beside what is played moved onto it, by the section's median.
+    ``heard``: ``witnesses(parts, rate)`` where the caller has it."""
+    lag = _beat_lags(witnesses(parts, rate) if heard is None else heard, beat_t, beat_s)
     side = np.where(np.abs(np.nan_to_num(lag)) >= SECTION_S[0], np.sign(np.nan_to_num(lag)), 0)
     late = np.zeros(len(beat_t))
     edges = np.flatnonzero(np.diff(np.r_[0, side, 0]) != 0)
@@ -71,9 +73,9 @@ def centre_sections(parts: dict[str, np.ndarray], rate: int, beat_t: np.ndarray,
 
 
 def _centred(parts: dict[str, np.ndarray], rate: int, beat_t: np.ndarray, beat_s: float,
-             starts: list[int]) -> tuple[np.ndarray, list[int]]:
+             starts: list[int], heard: dict) -> tuple[np.ndarray, list[int]]:
     """``centre_sections`` on what the kept stretches left, with the beat where it first moved added to ``starts``."""
-    out = centre_sections(parts, rate, beat_t, beat_s)
+    out = centre_sections(parts, rate, beat_t, beat_s, heard)
     changed = np.flatnonzero(np.abs(out - beat_t) > 0.001)
     return out, sorted({*starts, int(changed[0])}) if len(changed) else starts
 
@@ -100,7 +102,7 @@ def keep_where_played(parts: dict[str, np.ndarray], rate: int, tracked: np.ndarr
                 righted[span] |= is_["state"] == "ok"          # here the later step is the one that is right
     kept &= ~righted
     if not kept.any():
-        return _centred(parts, rate, moved, beat_s, [])
+        return _centred(parts, rate, moved, beat_s, [], heard)
     marked = np.flatnonzero(kept)
     for a, b in zip(marked, marked[1:]):
         if 1 < b - a <= BRIDGE_BEATS + 1 and not (wrong_before | righted)[a + 1 : b].any():
@@ -120,4 +122,5 @@ def keep_where_played(parts: dict[str, np.ndarray], rate: int, tracked: np.ndarr
                 if 0 <= i < len(weight):
                     weight[i] = max(weight[i], w)
     out = weight * base + (1 - weight) * moved
-    return _centred(parts, rate, np.maximum.accumulate(out + np.arange(len(out)) * 1e-9), beat_s, [int(a) for a in edges[::2]])
+    return _centred(parts, rate, np.maximum.accumulate(out + np.arange(len(out)) * 1e-9), beat_s, [int(a) for a in edges[::2]],
+                    heard)
