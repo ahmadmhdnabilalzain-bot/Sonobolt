@@ -506,16 +506,22 @@ def even_bars(groove: Groove, song: Song) -> tuple[Groove, dict]:
 
 
 def turn_bars(groove: Groove, song: Song, gains: dict[int, float]) -> Groove:
-    """``groove`` with the bars in ``gains`` (0 = first) turned by those dB."""
+    """``groove`` with the bars in ``gains`` (0 = first) turned by those dB, each ramped inside its own first and last 1/8
+    beat. Between two turned bars the gain goes straight from one to the other before the line, and the intro starts at
+    its own: a ramp back to 0 dB there would dip every downbeat."""
     cuts = [int(round(k * song.bar)) for k in range(groove.n_bars + 1)]
     env = np.ones(len(groove.audio), np.float32)
     ramp = int(song.bar / BEATS / 8)
     for k, db in gains.items():
         a, b = cuts[k], cuts[k + 1]
         shape = np.ones(b - a, np.float32)
-        shape[:ramp] = np.linspace(0.0, 1.0, ramp)
-        shape[-ramp:] = np.linspace(1.0, 0.0, ramp)
+        if k and k - 1 not in gains:
+            shape[:ramp] = np.linspace(0.0, 1.0, ramp)
+        if k + 1 not in gains:
+            shape[-ramp:] = np.linspace(1.0, 0.0, ramp)
         env[a:b] = 1.0 + (10 ** (db / 20) - 1.0) * shape
+        if k + 1 in gains:
+            env[b - ramp : b] = np.linspace(10 ** (db / 20), 10 ** (gains[k + 1] / 20), ramp)
     layers = {name: x * env[:, None] for name, x in groove.layers.items()}
     return replace(groove, audio=groove.audio * env[:, None], layers=layers)
 

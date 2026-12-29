@@ -173,6 +173,30 @@ def test_a_laid_beat_that_comes_late_once_is_ours_though_the_song_is_steady():
     assert ("off_beat", 6) in _alarms(edit, source)
 
 
+@pytest.mark.parametrize("moved_ms, named", [(0, False), (-25, True)])
+def test_a_laid_hit_on_the_line_is_no_early_beat_where_the_songs_note_is_missing(moved_ms, named):
+    """The song plays its stroke 35 ms behind beat 2, but not in one bar: there only the soft laid hit is left."""
+    def behind(stems):
+        kick, late = stems["drums"][:BEAT // 2].copy(), int(0.035 * RATE)
+        for b in range(len(stems["drums"]) // BAR):
+            at = b * BAR + BEAT
+            stems["drums"][at:at + BEAT // 2] = 0.0
+            if b != 6:
+                stems["drums"][at + late:at + late + len(kick)] += kick
+
+    song = _song(behind)
+    groove = _groove(song, ((4, 8, "mix"),))
+    layer = np.zeros_like(groove.audio)
+    hit = 0.4 * intro_songs.parts(STYLE, 1)["drums"][:BEAT // 2]
+    for b in range(8):
+        at = b * BAR + BEAT + (int(moved_ms * RATE / 1000) if b == 2 else 0)
+        layer[at:at + len(hit)] += hit[:, None].astype(np.float32)
+    laid = replace(groove, audio=groove.audio + layer, layers={**groove.layers, "beat": layer})
+    edit, _ = _file(song, laid)
+    source = intro_measured.Source(edit.plan, 0.0, intro_source.taken(song, groove, 0, laid.audio))
+    assert (("off_beat", 3) in _alarms(edit, source)) is named
+
+
 def test_a_click_is_the_songs_only_at_the_very_spot():
     def crackle(stems):
         stems["other"][6 * BAR + BEAT // 3] += 0.5
@@ -433,3 +457,46 @@ def test_what_a_bass_shelf_takes_off_a_lowered_intro_is_given_back():
     assert -(level["intro_gain_db"] + level["bass_shelf_db"]) <= -asked + 3.0 + 0.1       # the bass is not cut further for it
     for one in (edit, finished(1.5)[3]):
         assert groove_finish.level_checks(one.audio, RATE, one.bpm, 8)[1].passed
+
+
+def test_a_soft_first_beat_is_the_songs_only_when_the_song_starts_as_softly():
+    n = int(0.16 * RATE)
+
+    def soft(stems):
+        for x in stems.values():
+            x[4 * BAR:4 * BAR + n] *= 0.03
+
+    song = _song(soft)
+    edit, source = _file(song, _groove(song, ((4, 8, "mix"),)))
+    found = [f for f in intro_measured.measured(edit.audio, edit, None, source) if f["check"] == "beat_one"]
+    assert found and "near silence" in found[0]["what"] and found[0]["song_own"]
+    song = _song()
+    edit, source = _file(song, _groove(song, ((4, 8, "mix"),)))
+    edit.audio[:441 + n] *= 0.03                                              # the edit starts late, the song does not
+    assert ("beat_one", 1) in _alarms(edit, source)
+
+
+def test_bars_turned_side_by_side_keep_their_gain_over_the_line():
+    song = _song()
+    groove = _groove(song, ((4, 8, "mix"),))
+    ones = replace(groove, audio=np.ones_like(groove.audio), layers={})
+    env = groove_finish.turn_bars(ones, song, {0: 6.0, 1: 4.0, 4: 5.0}).audio[:, 0]
+    db = 20 * np.log10(env)
+    ramp = int(song.bar / 32)
+    assert np.allclose(db[:BAR - ramp], 6.0, atol=1e-3)                       # from the first frame on
+    assert db[BAR - ramp:BAR].min() > 3.99 and np.allclose(db[BAR:2 * BAR - ramp], 4.0, atol=1e-3)     # no dip at the line
+    assert abs(db[2 * BAR - 1]) < 1e-3 and np.allclose(db[2 * BAR:4 * BAR], 0.0)      # and into a bar left alone as before
+    assert abs(db[4 * BAR]) < 1e-3 and np.allclose(db[4 * BAR + ramp:5 * BAR - ramp], 5.0, atol=1e-3)
+
+
+@pytest.mark.parametrize("over_db, cut_db, named", [(8.0, 5.7, False), (8.0, 10.0, True), (0.0, 5.0, True), (2.0, 3.5, False)])
+def test_bass_is_lost_only_below_what_the_intro_may_have(over_db, cut_db, named):
+    """A loop with far more bass than the song it enters has to give some; a bass that is gone is named all the same."""
+    t = np.arange(12 * BAR) / RATE
+    bass, tune = 0.1 * np.sin(2 * np.pi * 60 * t), 0.05 * np.sin(2 * np.pi * 500 * t)
+    env = np.where(np.arange(len(t)) < 8 * BAR, 10 ** (over_db / 20), 1.0)
+    want = (bass * env + tune).astype(np.float32)
+    cut = np.where(np.arange(len(t)) < 8 * BAR, 10 ** (-cut_db / 20), 1.0)
+    got = (bass * env * cut + tune).astype(np.float32)
+    found = [f["check"] for f in intro_expect.lost(got, want, RATE, STYLE.bpm, 8)]
+    assert ("weak_bass" in found) is named, found

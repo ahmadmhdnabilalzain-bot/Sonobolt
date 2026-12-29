@@ -18,7 +18,7 @@ import numpy as np
 from scipy.ndimage import maximum_filter, maximum_filter1d, median_filter, uniform_filter1d
 from scipy.signal import butter, fftconvolve, find_peaks, sosfiltfilt, stft
 
-from . import ear_audit
+from . import ear_audit, file_check
 from .groove_types import BEATS
 
 # A removed or added beat moves the song by a whole beat; half a beat separates that from a few ms of decoder offset,
@@ -221,7 +221,9 @@ def findings(got: np.ndarray, want: np.ndarray, rate: int, bpm: float, intro_bar
 
 def lost(got: np.ndarray, want: np.ndarray, rate: int, bpm: float, intro_bars: int) -> list[dict]:
     """``intro_quiet``, ``weak_bass`` and ``muffled`` with the source as the reference, at ``ear_audit``'s own limits:
-    how much the intro against the song changed from what its material had."""
+    how much the intro against the song changed from what its material had. Bass is counted from what the intro may have:
+    its material's, but no more than the ``file_check.BASS_RANGE_DB`` over the song that ``intro_bass`` allows, as what
+    is over that has to go."""
     entry = int(round(intro_bars * BEATS * 60.0 * rate / bpm))
     end = min(len(got), len(want))
     if end - entry < rate:
@@ -235,7 +237,10 @@ def lost(got: np.ndarray, want: np.ndarray, rate: int, bpm: float, intro_bars: i
 
     found, level = [], balance(got, None) - balance(want, None)
     for check, (band, limit, name) in bands.items():
-        change = level if band is None else balance(got, band) - balance(want, band)
+        had = 0.0 if band is None else balance(want, band)
+        if check == "weak_bass":
+            had = min(had, file_check.BASS_RANGE_DB)
+        change = level if band is None else balance(got, band) - had
         if check == "muffled":
             change -= level                                         # the share of top end, not its level
         if change < limit:

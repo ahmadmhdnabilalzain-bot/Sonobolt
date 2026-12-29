@@ -157,9 +157,12 @@ def late_beat(finding: dict, bpm: float) -> int:
     return max(int((finding["at_s"] - finding.get("value", 0) / 1000 + ear_audit.PRE_MS / 1000) * bpm / 60), 0)
 
 
-def _attack_there(got: np.ndarray, track: np.ndarray, rate: int, geo: ear_audit.Geometry, beat: int, at_s: float) -> bool:
-    """Does the song itself have the attack that is heard late, at that very instant and as sharp as in the file. A song's
-    own stroke between two beats is then not a beat of ours that came late, whatever plays on the beat."""
+def _attack_there(got: np.ndarray, track: np.ndarray, rate: int, geo: ear_audit.Geometry, beat: int, at_s: float,
+                  plan: np.ndarray | None = None) -> bool:
+    """Does the song itself have the attack that is heard late or early, at that very instant and as sharp as in the file. A
+    song's own stroke between two beats is then not a beat of ours that came late, whatever plays on the beat. The same
+    holds for a beat the build laid (``plan`` less the song), but only while that beat keeps its own place there: where
+    the song's note is missing in one bar, the laid hit on the line is no early beat; a laid hit that moved is ours."""
     size = min(len(got), len(track))
     x, y = got[:size].astype(np.float64), track[:size].astype(np.float64)
     gain = float(x @ y) / (float(y @ y) + 1e-12)                # of the song in the file; a laid beat hardly moves it
@@ -169,7 +172,21 @@ def _attack_there(got: np.ndarray, track: np.ndarray, rate: int, geo: ear_audit.
     at, near = int((at_s - beat * geo.beat_s) * 1000) + ear_audit.PRE_MS, int(2 * SPOT_S * 1000)
     span = slice(max(at - near, 0), at + near)
     heard = file[beat][span].max(initial=0.0)
-    return bool(heard > 0 and song[beat][span].max(initial=0.0) >= SAME_SHARE * heard)
+    if heard <= 0:
+        return False
+    if song[beat][span].max(initial=0.0) >= SAME_SHARE * heard:
+        return True
+    if plan is None or len(plan) < size:
+        return False
+    laid = ear_audit._rises(max(gain, 0.0) * (plan[:size].astype(np.float64) - track[:size]), rate, geo)
+    if beat >= len(laid) or laid[beat][span].max(initial=0.0) < SAME_SHARE * heard:
+        return False
+    # its own place: at that instant of the same beat the laid beat hits in at least half of the other bars too
+    hit = span.start + int(laid[beat][span].argmax())
+    close = slice(max(hit - int(1000 * SPOT_S), 0), hit + int(1000 * SPOT_S) + 1)
+    others = [row[close].max() for k, row in enumerate(laid) if k % BEATS == beat % BEATS and k != beat]
+    # half as strong will do: a laid beat plays some hits softer than others on purpose, its places stay
+    return bool(others) and np.mean(np.array(others) >= 0.5 * laid[beat][hit]) >= 0.5
 
 
 def _spike(x: np.ndarray, rate: int, at: int) -> float:
@@ -187,10 +204,10 @@ def _line_break(own: Taken, line: int) -> float:
     return max(reads)
 
 
-def read(finding: dict, got: np.ndarray, own: Taken, intro_bars: int) -> dict | None:
+def read(finding: dict, got: np.ndarray, own: Taken, intro_bars: int, plan: np.ndarray | None = None) -> dict | None:
     """``{"file", "song", "unit", "own"}``: the finding's reading in the finished file, the same reading at the same
     spot of the song, and whether the song explains it. ``got``: the file from its beat 1, mono; ``finding``: with
-    ``at_s`` (from beat 1) and what its check measured. None: this kind cannot be read in the song."""
+    ``at_s`` (from beat 1) and what its check measured; ``plan``: ``Edit.plan``. None: this kind cannot be read in the song."""
     kind, at_s, rate = finding["check"], finding.get("at_s"), own.rate
     geo = ear_audit.Geometry(own.bpm, intro_bars, 0.0)
     end = int(round(intro_bars * BEATS * own.beat))
@@ -223,7 +240,19 @@ def read(finding: dict, got: np.ndarray, own: Taken, intro_bars: int) -> dict | 
             return told(finding.get("value", 0), None, "ms off the other bars", False)
         same = theirs is not None and abs(mine["value"] - theirs["value"]) <= ear_audit.OFFBEAT_MS
         return told(mine["value"], None if theirs is None else theirs["value"], "ms off the other bars",
-                    same or _attack_there(got[:end], track[:end], rate, geo, k, at_s))
+                    same or _attack_there(got[:end], track[:end], rate, geo, k, at_s, plan))
+    if kind == "beat_one":                                      # the file's first sound comes late: is the song as soft there
+        n = int((finding.get("value") or 0.0) / 1000 * rate)
+        if n < rate // 100 or "near silence" not in finding["what"]:
+            return None
+
+        def soft(x: np.ndarray) -> float:
+            whole = float(np.mean(np.square(x[:end], dtype=np.float64)))
+            return float(10 * np.log10((np.mean(np.square(x[:n], dtype=np.float64)) + 1e-12) / (whole + 1e-12)))
+
+        mine, theirs = soft(got), soft(track)
+        # its own while the edit took under half the power (3 dB) off that start
+        return told(mine, theirs, "dB, the first moment against the whole intro", theirs - mine <= 3.0)
     if kind == "intro_gaps":
         beat = int(at_s * own.bpm / 60 + 0.02)
         a, b = int(round(beat * own.beat)), int(round((beat + 1) * own.beat))

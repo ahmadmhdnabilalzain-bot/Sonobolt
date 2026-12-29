@@ -95,7 +95,7 @@ def _file(audio: np.ndarray, edit: Edit) -> list[dict]:
         # a bar line is looked at from the first sound on, a lone spike's place is counted from the file's first frame
         seam = c.name == "clicks" and " clicks or cuts at bar" in c.why
         late = 0 if c.name != "clicks" else (file_check._first_loud(audio.mean(axis=1), edit.rate) if seam else 0) - edit.beat0
-        place = {} if c.at_s is None else {"at_s": c.at_s + late / edit.rate}
+        place = {} if c.at_s is None else {"at_s": c.at_s + late / edit.rate, "value": c.value}
         found.append({"check": c.name, "bar": c.bar, "what": c.why, **place, **({"seam": True} if seam else {})})
     return found
 
@@ -133,7 +133,7 @@ def _read(f: dict, mono: np.ndarray, got: np.ndarray, edit: Edit, source: Source
         return f, _jump(got, edit, source)
 
     def read(one: dict) -> dict | None:
-        return intro_source.read(one, got, source.song, edit.intro_bars)
+        return intro_source.read(one, got, source.song, edit.intro_bars, source.want)
 
     first = read(f)
     if first and "bar" in first:                                # a level: the reading has gone through all bars
