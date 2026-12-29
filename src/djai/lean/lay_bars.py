@@ -155,6 +155,8 @@ def lay(song: Song, mix: np.ndarray, stems: dict[str, np.ndarray], runs: list[tu
     """``song`` with ``runs`` (song bars from 1, both included) laid again from the recording ``mix`` and its ``stems``. ``report["laid_bars"]`` holds a ``Laid`` for each."""
     from .song_check import plain
 
+    from .new_phase import seams
+
     rate, source = song.rate, _mono(mix)
     drums = _mono(stems["drums"]) if "drums" in stems else None
     native = float(song.report.get("native_bpm") or song.bpm)
@@ -165,7 +167,7 @@ def lay(song: Song, mix: np.ndarray, stems: dict[str, np.ndarray], runs: list[tu
     later = [there for a in grid.anchors[1:] if (there := song.source_at(a.at_s)) is not None]
 
     def kicks(of: Song) -> plain.Kicks:
-        return plain.compare_song(_mono(of.mix), source, drums, grid=grid, from_bar=0, natives=natives, about_s=of.beat0 / rate * song.bpm / native if at is None else at, placed=at is not None, later_s=later)
+        return plain.compare_song(_mono(of.mix), source, drums, grid=grid, from_bar=0, natives=natives, about_s=of.beat0 / rate * song.bpm / native if at is None else at, placed=at is not None, later_s=later, seams=seams(of.report))
     told, now = [], kicks(song)
     for first, last in runs:
         def no(why: str, **more) -> None:

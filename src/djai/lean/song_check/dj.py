@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
-from .. import knowledge, lay_bars, song_repair, written
+from .. import knowledge, lay_bars, new_phase, song_repair, written
 from ..structure import dj_doors
 from . import sheet as sheets
 
@@ -65,7 +65,7 @@ FORM = """Answer with one JSON object and nothing else:
  "faults": [{{"line": "name of the line on the sheet", "bar": 9, "what": "plain words", "weight": "{weights}"}}],   # bar null when it is not one bar; [] if none
  "way_out": {{"state": "chosen" or "open", "bar": 57, "voice": "on" or "off", "why": "plain words"}},   # the bar of this file the next song takes over at; bar and voice null while it is open
  "repair": "one name from the list, or none",       # with "approved": true only an order about the way out: it leaves the file as it is
- "bars": [[first, last]],               # only with lay_bars: the runs of bars of this file, both included, most needed first; else []
+ "bars": [[first, last]],               # with lay_bars: the runs of bars of this file, both included, most needed first; with new_phase: [[bar, bar]], the bar it begins at; else []
  "repair_why": "what it should mend, or why none can",
  "needs": [{{"kind": "one of: {needs}", "what": "what you lack, in plain words, without any title or word of the song", "blocks": true or false}}]}}
 "blocks" in needs: without it you cannot judge or repair this song. [] if you lack nothing."""
@@ -165,11 +165,13 @@ def _text(value, what: str, least: int = 1) -> str:
     return value.strip()[:1200]
 
 
-def _bars(told, sheet: sheets.Sheet) -> tuple[tuple[int, int], ...]:
+def _bars(told, sheet: sheets.Sheet, order: str) -> tuple[tuple[int, int], ...]:
     first = sheets.INTRO_BARS + 1
     runs = told if isinstance(told, list) else []
     if not 1 <= len(runs) <= lay_bars.MOST_RUNS or any(not isinstance(r, list) or len(r) != 2 or any(type(b) is not int for b in r) or not first <= r[0] <= r[1] <= sheet.bars for r in runs):
         raise ValueError(f'"bars" names 1 to {lay_bars.MOST_RUNS} runs as [first, last], from bar {first} (the intro is made anew by other repairs) to {sheet.bars}')
+    if order == new_phase.ORDER and (len(runs) != 1 or runs[0][0] != runs[0][1]):
+        raise ValueError('with new_phase "bars" names one bar, as [[bar, bar]]: where the new phase begins')
     ordered = sorted(runs)
     if any(a[1] >= b[0] for a, b in zip(ordered, ordered[1:])):
         raise ValueError("the runs of bars overlap")
@@ -196,7 +198,7 @@ def checked(answer: dict, sheet: sheets.Sheet, offers) -> Answer:
     repair = answer.get("repair")
     if repair not in (*offers, "none"):
         raise ValueError(f"repair is one of: {', '.join((*offers, 'none'))}")
-    bars = _bars(answer.get("bars"), sheet) if repair == lay_bars.ORDER else ()
+    bars = _bars(answer.get("bars"), sheet, repair) if repair in (lay_bars.ORDER, new_phase.ORDER) else ()
     ready, approved = answer["ready_to_mix"], answer.get("approved")
     if not isinstance(approved, bool):
         raise ValueError('"approved" is true or false')

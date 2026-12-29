@@ -45,6 +45,8 @@ DOES = {
     "even_bars": "bring the intro bars that are clearly louder or softer than the others to their level, bar by bar",
     "lay_bars": "lay the bars you name again from the untouched song, each run at one speed between its two bar lines (needs \"bars\"; at most 2 % of speed; not done where the "
                 "kicks get no better, and the next sheet says so)",
+    "new_phase": "lay everything from the bar you name again from the untouched song, on its own beat one: for a song that from one bar on is played a part of a beat beside our "
+                 "count, to its end (needs \"bars\" with that one bar; the seam is looked for within two bars of it; what lies before it stays)",
     "leave_earlier": "hand over at the phrase line before, where no sung sound is under way",
     "leave_later": "hand over at the next phrase line where no sung sound is under way",
     VOICE_OFF: "hand over at the same line with the voice taken off: it stops where the last sung sound before the line ends, and the song's instruments go on to the line"}

@@ -129,3 +129,14 @@ def test_an_ending_at_its_own_tempo_is_heard_from_the_hits_without_a_tracker():
     found = two_tempo.heard(hits((180, 122.5), (50, 142.8)), 8000, None, np.zeros(0))
     assert found is not None and abs(found.at_s - 180) < 4 and abs(found.bpm - 122.5) < 0.3 and abs(found.then_bpm - 142.8) < 0.5
     assert two_tempo.heard(hits((230, 122.5)), 8000, None, np.zeros(0)) is None
+
+
+def test_the_seam_is_found_near_the_ordered_bar():
+    hz, bpm = 200.0, 120.0                                   # a beat is 100 frames, a bar 400
+    curve = np.zeros(400 * 64)
+    for beat in range(4 * 64):
+        late = 30 if beat >= 4 * 40 else 0                   # from bar 41 the hits sit 0.3 beat later
+        curve[beat * 100 + late] = 1.0
+    for ordered in (39, 41, 43):
+        assert two_tempo.seam(curve, hz, 0.0, bpm, ordered) == 41
+    assert two_tempo.seam(curve, hz, 0.0, bpm, 20) == 20     # nothing changes there: the order stands

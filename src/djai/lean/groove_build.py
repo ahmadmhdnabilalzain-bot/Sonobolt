@@ -1889,6 +1889,7 @@ def build_song(
     replay: dict | None = None,
     remade: str | Path | None = None,
     four_parts: bool = False,
+    new_phase: int | None = None,
 ) -> dict:
     """``song_path`` + stems -> ``NN - Artist - Title.mp3`` and ``<stem>_qa.json`` in ``out_dir``. ``beats``:
     ``(beats_s, downbeats_s)`` to skip the tracker. ``debug``: each stage's audio as WAV in ``<stem>_debug/``.
@@ -1901,6 +1902,7 @@ def build_song(
     measured). A dict is handed to ``reviewer.review_intro`` (``references``). Its account is ``rep["review"]``.
     ``four_parts``: the caller has only drums, bass, vocals and other: without this a folder lacking the splitter's
     instrumental and beat_bass is refused, as is a file of another length than the song.
+    ``new_phase``: the DJ's order to lay the song again from this bar, on its own beat one (``new_phase``).
     ``deck``: also save the song as a deck for the mixer (``groove_deck.save``) in ``<stem>_deck/``, named in ``rep["deck"]``.
     ``listen``: have ``ear_audit`` hear the MP3 (it has its own switch for whether anything may be sent).
     ``status``: ``ok`` (every check passed on the MP3 and the ear heard no fault), ``ok_with_issues`` (file written,
@@ -1960,6 +1962,7 @@ def build_song(
             **({} if mend else {"mend": False}),
             **({} if remade is None else {"remade": Path(remade)}),
             **({"four_parts": True} if four_parts else {}),
+            **({"new_phase": new_phase} if new_phase is not None else {}),
         )
     except (
         Exception
@@ -2093,6 +2096,7 @@ def _build(
     replay: dict | None = None,
     remade: Path | None = None,
     four_parts: bool = False,
+    new_phase: int | None = None,
 ) -> None:
     trace, warnings = rep["trace"], rep["warnings"]
     files = find_stems(stems_dir)
@@ -2120,7 +2124,8 @@ def _build(
     if debug:
         debug_dir = out_dir / f"{song_path.stem}_debug"
         debug_dir.mkdir(exist_ok=True)
-    asked = list(replay["actions"]) if replay is not None else []
+    ordered = [*([_module("new_phase").name(new_phase)] if new_phase is not None else []), *(replay["actions"] if replay is not None else [])]
+    asked = list(ordered)
     if any(w.startswith("beat_tracker_failed") for w in warnings):
         rep["grid_final"] = False
         warnings.append("the beat tracker failed: the grid is not final")
@@ -2149,7 +2154,7 @@ def _build(
         )
     laid = None                                          # the song with the bars laid again; ``song`` stays without them, for its intro
     if asked:                                            # what the DJ orders of the song itself comes before its intro
-        fix, bars = _module("song_repair"), _module("lay_bars")
+        fix, bars, phase = _module("song_repair"), _module("lay_bars"), _module("new_phase")
         for action in asked:                             # in his order: bars are named by the count he read them on
             if action in fix.COUNT:
                 song = fix.move_count(song, fix.COUNT[action])
@@ -2160,9 +2165,20 @@ def _build(
                     done = bars.lay(replace(song, **laid) if laid else song, mix, stems, runs)
                     laid, song = {"mix": done.mix, "stems": done.stems}, replace(song, report=done.report)
                     line.update(decision=f"{sum(x['done'] for x in song.report['laid_bars'][-len(runs):])} of {len(runs)} runs laid again")
+            elif (from_bar := phase.bar_of(action)) is not None:
+                with _stage(trace, "new_phase") as line:
+                    cuts = _module("played_cuts").read(stems_dir, mix, stems["vocals"])
+                    done = phase.lay(song, from_bar, _module("bar_mend").remake_mended, mix, stems, times, downs, extra=cuts)
+                    if done.bar is not None:
+                        if laid:                         # what was laid by hand before the seam stays
+                            laid = phase.with_rest(replace(song, **laid), done)
+                        else:
+                            laid = {"mix": done.after.mix, "stems": done.after.stems}
+                    song = done.before
+                    line.update(decision=song.report["new_phases"][-1]["why"])
         song.report["leave_steps"] = sum(fix.EXIT.get(a, 0) for a in asked)
         song.report["leave_voice_off"] = fix.VOICE_OFF in asked
-        asked = [a for a in asked if not fix.of_the_song(a) and bars.runs_of(a) is None]
+        asked = [a for a in asked if not fix.of_the_song(a) and bars.runs_of(a) is None and phase.bar_of(a) is None]
     song.report.update(tag_hints(song_path, warnings))
     with _stage(trace, "song_drift") as line:
         drift = song_drift(replace(song, **laid) if laid else song)
@@ -2211,8 +2227,11 @@ def _build(
 
     best, tried, loop = versions(song)
     if laid:                                             # an order changes the bars it names: the intro stays, unless it plays them
-        after, bars = replace(song, **laid), _module("lay_bars")
-        if copies := bars.played(song.report["laid_bars"], [*_source_bars(best["groove"]), best["groove"].entry_bar - 1]):
+        after, bars, phases = replace(song, **laid), _module("lay_bars"), [x["bar"] for x in song.report.get("new_phases") or [] if x["done"]]
+        if phases and sections and best["groove"].entry_bar + 1 >= min(phases):      # the words lie elsewhere now: the entry is chosen on the song as it is
+            section_map(after, song_path, work / "map" if remade is None else remade / "map", length_s, trace, warnings, one_answer=remade is not None)
+        changed = [*(song.report.get("laid_bars") or []), *({"done": True, "bars": (first, song.bars)} for first in phases)]
+        if copies := bars.played(changed, [*_source_bars(best["groove"]), best["groove"].entry_bar - 1]):
             best, tried, loop = versions(after)
         else:
             best = {**best, "edit": bars.into(best["edit"], song, after, best["groove"].entry_bar)}
@@ -2227,7 +2246,7 @@ def _build(
             "stems": str(stems_dir.resolve()), "beats": [times.tolist(), downs.tolist()],
             "request": {"n_bars": n_bars, "number": number, "suffix": suffix, "intro": intro, "mend": mend,
                         "sections": sections, **({"four_parts": True} if four_parts else {})},
-            "actions": list(replay["actions"]) if replay else [], "history": list(replay["history"]) if replay else []}
+            "actions": ordered, "history": list(replay["history"]) if replay else []}
         if replay is None:
             _module("intro_state").note(work, state["meta"])
     _hear(state, song_path, out_dir, listen, decide, deck, gate, review, caps)

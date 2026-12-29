@@ -33,7 +33,7 @@ ROUNDS, CAP_USD = 3, 0.50
 OWN_OPENING = "own_opening"
 APPROVED, READY, OPEN, OWN, BROKEN = "approved", "usable", "open points", "own opening", "no usable sound"
 OF_THE_INTRO = frozenset({"intro", "leftover voice", "loop joins", "level", "bass"})      # headings an own opening can cure
-AGAIN = {"lay_bars"}                # may be asked for again with other bars
+AGAIN = {"lay_bars", "new_phase"}                # may be asked for again with other bars
 NOT_CURED = frozenset({"beat_one"})                                                      # the song's own first bars are counted the same way
 
 

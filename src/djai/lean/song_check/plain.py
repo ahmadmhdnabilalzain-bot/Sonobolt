@@ -282,10 +282,11 @@ def compare_kicks(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None
 
 
 def compare_song(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None, *, grid: TempoGrid, from_bar: int, natives: list[float], about_s: float,
-                 placed: bool = False, later_s: list[float] = ()) -> Kicks:
+                 placed: bool = False, later_s: list[float] = (), seams: dict[int, float] | None = None) -> Kicks:
     """``compare_kicks`` over a file of one tempo or more, stretch by stretch: ``grid`` of the file, its song part from ``from_bar`` (from 0) on, and the recording's own
     tempo in each stretch (``natives``). ``about_s``: where the recording has that bar (``placed``: known, not believed); a later stretch begins at its
-    second in ``later_s``, or, where the build did not say, where the one before it ended."""
+    second in ``later_s``, or, where the build did not say, where the one before it ended.
+    ``seams``: bars of the file (from 0) at which it goes on at another second of the recording, by order (``new_phase``)."""
     found: list[Kicks] = []
     for k, (part, native) in enumerate(zip(grid.parts(len(file) / RATE), [*natives, *natives[-1:] * len(grid.anchors)])):
         if found and k <= len(later_s):
@@ -293,12 +294,16 @@ def compare_song(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None,
         if part.first_bar + part.bars <= from_bar:
             continue
         first = max(part.first_bar, from_bar)
-        end = len(file) if part.end_s >= len(file) / RATE else int((part.end_s + 0.02) * RATE)          # the last bar whole
-        one = compare_kicks(file[:end], source, drums, entry_s=grid.time_of(first), bar_s=part.anchor.bar_s, their_bar_s=60.0 * BEATS / native, about_s=about_s,
-                            intro_bars=first, placed=placed or bool(found))
-        found.append(one)
-        if one.walk:
-            about_s = one.walk[-1][1] + one.walk[-1][2]
+        cuts = sorted(b for b in seams or {} if first < b < part.first_bar + part.bars)
+        for start, stop in zip([first, *cuts], [*cuts, None]):
+            about_s = (seams or {}).get(start, about_s)
+            until = part.end_s if stop is None else grid.time_of(stop)
+            end = len(file) if until >= len(file) / RATE else int((until + 0.02) * RATE)          # the last bar whole
+            one = compare_kicks(file[:end], source, drums, entry_s=grid.time_of(start), bar_s=part.anchor.bar_s, their_bar_s=60.0 * BEATS / native, about_s=about_s,
+                                intro_bars=start, placed=placed or bool(found) or start in (seams or {}))
+            found.append(one)
+            if one.walk:
+                about_s = one.walk[-1][1] + one.walk[-1][2]
     if len(found) == 1:
         return found[0]
     if not found:

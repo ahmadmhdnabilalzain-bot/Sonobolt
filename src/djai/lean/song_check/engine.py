@@ -5,7 +5,7 @@ nothing but the repair changes. ``own_opening`` asks the loop stage for the song
 from its first bar, at its one tempo.
 
 Limits: what the builder cannot do is not offered: bars off the grid are mended by the build itself (``bar_mend``) and there is no second
-way but to lay named bars again from the untouched song (``lay_bars``); the tempo map, the section names, the key and the hand-over bar are not repairs either. Every one of these is a need when he names it.
+way but to lay named bars again from the untouched song (``lay_bars``) or all of it from a named bar on (``new_phase``); the tempo map, the section names, the key and the hand-over bar are not repairs either. Every one of these is a need when he names it.
 """
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from .. import audio_io, decide, groove_build, groove_deck, intro_state, lay_bars, remade, song_repair
+from .. import audio_io, decide, groove_build, groove_deck, intro_state, lay_bars, new_phase, remade, song_repair
 
 NAME_LONG = 120
 LEVEL_LINES = ("intro_level", "intro_bass")
@@ -74,18 +74,23 @@ class Builder:
         if laid and (runs := lay_bars.runs_of(actions[-1])):      # what came of the order he just gave
             shift = groove_deck.INTRO_BARS - int(report["entry_bar"])
             report["told"] = "; ".join(f"bars {x['bars'][0] + shift} to {x['bars'][1] + shift}: {'done' if x['done'] else 'not done'}, {x['why']}" for x in laid[-len(runs):])
+        if new_phase.bar_of(actions[-1]) is not None:
+            came = report["one_tempo"]["new_phases"][-1]
+            report["told"] = f"{'done' if came['done'] else 'not done'} (its bars counted without the intro), {came['why']}"
         return report
 
     def action(self, said: dict, report: dict) -> str:
         """His order as the build takes it. Bars are told by the finished file and laid by the song's own count."""
-        if said["repair"] != lay_bars.ORDER:
+        if said["repair"] not in (lay_bars.ORDER, new_phase.ORDER):
             return said["repair"]
         shift = int(report["entry_bar"]) - groove_deck.INTRO_BARS
+        if said["repair"] == new_phase.ORDER:
+            return new_phase.name(said["bars"][0][0] + shift)
         return lay_bars.name([(a + shift, b + shift) for a, b in said["bars"]])
 
     def own_opening(self, actions: list[str] = ()) -> dict:
         """``actions``: the repairs so far. What was mended of the song itself, its count and its way out, stays."""
-        kept = [a for a in actions if song_repair.of_the_song(a) or lay_bars.runs_of(a)]
+        kept = [a for a in actions if song_repair.of_the_song(a) or lay_bars.runs_of(a) or new_phase.bar_of(a)]
         if not kept:
             return self._run("own_opening", intro=OWN)
         return self._run("-".join(["own_opening", *kept]), intro=OWN, replay={"beats": self.beats, "actions": kept, "history": []})
@@ -102,7 +107,7 @@ class Builder:
                 can.append("level_up" if failed[line]["value"] < 0 else "level_down")
                 break
         if report.get("origin"):                                  # whether it helps is measured when it is done
-            can.append(lay_bars.ORDER)
+            can += [lay_bars.ORDER, new_phase.ORDER]
         return {**{a: says[a] for a in dict.fromkeys(can)}, "own_opening": OWN_SAYS}
 
 
