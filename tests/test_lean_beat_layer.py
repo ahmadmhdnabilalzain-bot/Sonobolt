@@ -543,18 +543,23 @@ def test_an_intro_keeps_its_beat_through_the_songs_own_stop():
     assert bl.carry_through_stops(again, base, song, [0, 1]) == 0 and not again.any()      # no beat to carry: nothing
 
 
-def test_borrowed_drums_add_nothing_after_the_entry_where_the_song_keeps_its_own_time():
-    song = _late_drums()                                       # drums from bar 8 on: bars 0-7 borrow them
+@pytest.mark.parametrize("source", ["made", "own"])
+def test_after_the_entry_nothing_of_ours_plays_where_the_song_has_its_own_drums(source, library):
+    """Bars 2 and 3 after the entry at bar 2 have the song's own kick; bars 4 and 5 have none."""
+    song = _late_drums() if source == "own" else _quiet_song()
+    beat = song.bar / 4
     u = np.arange(int(0.12 * song.rate)) / song.rate
-    pluck = (0.3 * np.sin(2 * np.pi * 60 * u) * np.exp(-u / 0.04))[:, None].astype(np.float32)
-    keeps = song.mix.copy()
-    for k in range(8, 32):                                     # the song's own low stroke on every beat of bars 2-7
-        x = int(song.beat0 + k * song.bar / 4)
-        keeps[x : x + len(pluck)] += pluck
-    a, b = song.at(2), song.at(8)
-    for audio, adds in ((keeps, False), (song.mix, True)):
-        here = dataclasses.replace(song, mix=audio)
-        laid = bl.underlay(here, list(range(8)), phase_bar=2)
-        assert laid["report"]["runs"][0]["source"] == "own"
-        assert bool(np.abs(laid["audio"][a + 2000 : b - 2000]).max() > 0.01) is adds
-        assert np.abs(laid["plain"][a:b]).max() > 0.01         # the intro still has the borrowed beat
+    kick = (0.2 * np.sin(2 * np.pi * 60 * u) * np.exp(-u / 0.04))[:, None].astype(np.float32)
+    drums = song.stems["drums"].copy()
+    for k in range(8, 16):                                      # beats of bars 2 and 3
+        x = int(song.beat0 + k * beat)
+        drums[x : x + len(kick)] += kick
+    here = dataclasses.replace(song, mix=song.mix - song.stems["drums"] + drums, stems={**song.stems, "drums": drums})
+    assert bl.drums_there(here, 2) and bl.drums_there(here, 3) and not bl.drums_there(here, 4)
+    laid = bl.underlay(here, list(range(8)) if source == "own" else list(range(6)), phase_bar=2, library=library)
+    run = laid["report"]["runs"][0]
+    assert run["source"] == source and run["own_drums_bars"][:2] == [2, 3]
+    edge = int(0.01 * song.rate)
+    assert not laid["audio"][here.at(2) + edge : here.at(4) - edge].any()          # the song as it is
+    assert np.abs(laid["audio"][here.at(4) + edge : here.at(5)]).max() > 0.01      # no drums there: the beat goes on
+    assert np.abs(laid["plain"][here.at(2) : here.at(4)]).max() > 0.01             # the intro is rendered as before
