@@ -736,6 +736,7 @@ or call unresolved candidates ready for rendering.
 | DJAI-664 | (29 Dec 2026, owner, relayed from the RunPod session where he was asked about a permanent workspace) "Keep pay per run". | RunPod stays pay per run; no permanent workspace or storage is set up. No approval of any run. |
 | DJAI-665 | (29 Dec 2026, owner, direct) "if you are gonna treat the fixes one by one here. how will the app work later when its live and there is no session here?" | Repairs go into the engine as general rules, never into single songs. Proof: all 99 built again from zero on the final engine with nobody stepping in, then the next 100 unseen songs the same way; a song that is not clean is held back. |
 | DJAI-666 | (29 Dec 2026, owner, direct) "you can use the session instead of API now. we always do that" | The DJ works through the sessions on the Claude plan for the 99 and the next 100; his own API key is asked for only before launch. |
+| DJAI-667 | (29 Dec 2026, owner, direct, on finished sub-sessions) "if their task is done fully then archive" | A sub-session is archived once its task is fully done and its work is saved; one with an open point stays until the point is on the checklist or on main. |
 
 ## Required update workflow
 
