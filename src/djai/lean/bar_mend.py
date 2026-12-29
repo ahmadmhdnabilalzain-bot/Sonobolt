@@ -17,11 +17,12 @@ import numpy as np
 import soundfile as sf
 
 from .bar_check import BEATS, FAR_S, check_bars, pattern_drift
-from . import beat_one, pulse, quantise, smooth_map
+from . import beat_one, half_beat, pulse, quantise, smooth_map
 from .map_guard import keep_where_played
 from .one_tempo import Song, remake
 
 ROUNDS = 3
+LOW_READABLE = 1 / 3         # fewer bars judged from the low drum than this share: its drift is not a number
 BENT_PCT = 1.0               # a map changing speed by more than this bends within bars: a smooth one is tried
 MAX_BUILDS = 8               # remakes of one song in all, every map and repair round counted: minutes each
 TRACKER_NEAR_MS = 60.0                   # a tracker this close to the patterns' distance confirms a far move
@@ -148,6 +149,7 @@ def checked(song: Song, track: Callable[[str], tuple] | None = None) -> list[dic
                 logging.getLogger(__name__).warning("no tracker on the finished mix: %s: %s", type(exc).__name__, exc)
     verdicts = check_bars(song.stems, song.rate, song.bpm, song.beat0 / song.rate, song.bars, tracked)
     song.report["pattern_drift_ms"] = pattern_drift(verdicts)
+    song.report["low_drum_judged"] = sum("low" in v.get("lags_ms", {}) for v in verdicts) / max(len(verdicts), 1)
     return verdicts
 
 
@@ -205,13 +207,13 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
     tracked = heard["tracked_bpm"]
     if not heard["used"] and heard["steady"] and heard["score"] >= pulse.CLEAR and tracked:
         bpm = min((heard["bpm"] * f for f in (0.5, 1.0, 2.0)), key=lambda t: abs(t / tracked - 1))
-        line = made(*pulse.grid(stems["drums"], rate, bpm, stems.get("bass"), downbeats_s=downbeats_s), True)
+        line = made(*lined(stems, rate, bpm, beats_s, downbeats_s), True)
         if _plainer(line, song):
             song, heard["map"] = line, "line"
     if _drift(song) > DRIFT_MS:     # a wandering player: from the straight line, which no other step bends
         if line is None and tracked:
             bpm = min((heard["bpm"] * f for f in (0.5, 1.0, 2.0)), key=lambda t: abs(t / tracked - 1))
-            line = made(*pulse.grid(stems["drums"], rate, bpm, stems.get("bass"), downbeats_s=downbeats_s), True)
+            line = made(*lined(stems, rate, bpm, beats_s, downbeats_s), True)
         if line is not None:
             held = quantised(line, builders[id(line)], lambda built: checked(built, track),
                              min(ROUNDS, max(MAX_BUILDS - builds, 0)))
@@ -235,7 +237,9 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
     heard["kick_p95_ms"], heard["kick_missed_bars"] = kicks.p95_ms, list(kicks.missed_bars)
     heard["kick_drift_ms"] = round(_drift(song), 1)
     if heard["steady"] and heard["kick_drift_ms"] > DRIFT_MS:
-        song.report["reasons"].append(f"the kicks move {heard['kick_drift_ms']:g} ms against a plain grid")
+        readable = song.report.get("low_drum_judged", 1.0) >= LOW_READABLE
+        song.report["reasons"].append(f"the kicks move {heard['kick_drift_ms']:g} ms against a plain grid" if readable
+                                      else "the kick drift is not readable on this low drum")
         song.report["confidence"] = "low"
     repeats = pulse.score_at(song.stems["drums"], song.rate, song.bpm, song.stems.get("bass"))
     song.report["pulse"] = {**heard, "finished_score": round(repeats, 2)}
@@ -243,6 +247,11 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
                         song.report.pop("tracked_downbeats", None))
     song.report["beat_one"] = {"shift_beats": one.shift, "margin": one.margin, "known": one.known,
                                "first_choices": one.first_choices}
+    side = half_beat.read(song.stems, song.rate, song.beat0 / song.rate, 60.0 / song.bpm, song.bars)
+    song.report["half_beat"] = {"verdict": side.verdict, "leans": side.leans}
+    if side.verdict == "off":
+        song.report["reasons"].append("the grid may sit between the beats, half a beat off")
+        song.report["confidence"] = "low"
     another = heard["score"] >= pulse.CLEAR and heard["steady"] and not pulse.same_tempo(song.bpm, heard["bpm"])
     if repeats < REPEATS_AT_LEAST or another:
         song.report["reasons"].append(f"the finished file does not repeat at its own tempo (score {repeats:.2f}, raw "
@@ -347,6 +356,21 @@ def _drift(song: Song) -> float:
     return pulse.kick_drift(song.stems["drums"], song.rate, song.bpm, song.beat0 / song.rate)
 
 
+def lined(stems: dict[str, np.ndarray], rate: int, bpm: float, tracked_s, downbeats_s) -> tuple[np.ndarray, np.ndarray]:
+    """``pulse.grid``, moved half a beat where the witnesses say its loudest hits are the off-beat (``half_beat``)."""
+    beats, downs = pulse.grid(stems["drums"], rate, bpm, stems.get("bass"), downbeats_s=np.asarray(downbeats_s, float))
+    if len(beats) < 8:
+        return beats, downs
+    beat = float(beats[1] - beats[0])
+    said = half_beat.read(stems, rate, float(beats[0]), beat, len(beats) // BEATS, np.asarray(tracked_s, float))
+    if said.verdict != "off":
+        return beats, downs
+    first = int(np.argmin(np.abs(beats - downs[0])))
+    beats = beats + beat / 2
+    named = pulse.named_one(beats, np.asarray(downbeats_s, float))
+    return beats, beats[(first if named is None else named) :: BEATS]
+
+
 def steadied(stems: dict[str, np.ndarray], rate: int, beats_s, downbeats_s) -> tuple[np.ndarray, np.ndarray, dict]:
     """The beats to build on: the tracker's, or a steady grid at the raw pulse where that is clear and the tracker
     counts something else."""
@@ -358,5 +382,5 @@ def steadied(stems: dict[str, np.ndarray], rate: int, beats_s, downbeats_s) -> t
     if not found.clear or (tracked and pulse.same_tempo(tracked, found.bpm)):
         return beats, downs, told
     bpm = found.bpm * (2.0 if found.bpm < USUAL_BPM[0] else 0.5 if found.bpm > USUAL_BPM[1] else 1.0)
-    beats, downs = pulse.grid(stems["drums"], rate, bpm, stems.get("bass"), downbeats_s=downs)
+    beats, downs = lined(stems, rate, bpm, beats, downs)
     return beats, downs, {**told, "used": True}

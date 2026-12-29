@@ -171,6 +171,7 @@ def test_a_song_is_remade_a_bounded_number_of_times(monkeypatch):
     monkeypatch.setattr(bar_mend, "_drift", lambda song: 0.0)
     monkeypatch.setattr(bar_mend.quantise, "read", lambda *a: SimpleNamespace(p95_ms=0.0, missed_bars=()))
     monkeypatch.setattr(bar_mend.pulse, "score_at", lambda *a: 2.0)
+    monkeypatch.setattr(bar_mend.half_beat, "read", lambda *a: SimpleNamespace(verdict="on", leans={}))
     monkeypatch.setattr(bar_mend.beat_one, "read", lambda *a: SimpleNamespace(shift=0, margin=0.3, known=True,
                                                                               first_choices={}))
     song = bar_mend.remake_mended(None, {"drums": None}, [], [], 100)
