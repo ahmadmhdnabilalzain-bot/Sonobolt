@@ -99,3 +99,55 @@ def test_chords_agree_or_do_not_contradict_and_only_a_clear_turn_counts():
     assert count_place.turns_against(_chords((4, 4, 40, 4)), 1)
     assert count_place.turns_against(_chords((2, 1, 4, 1), n=8), 1) is None         # too few changes to say
     assert count_place.turns_against({}, 1) is None
+
+
+# --------------------------------------------------------------------------- the witness for an unsure reading
+def _blocks(*on: tuple[int, ...]) -> dict:
+    part = {"n": 60, "share": (1, 0, 0, 0), "beats": (tuple(map(sum, zip(*on))),) + ((0,) * 4,) * 3,
+            "blocks": tuple((1 + 16 * k, sum(at), (1, 0, 0, 0), at) for k, at in enumerate(on))}
+    return {"state": "on", "sixteenths": 0, "why": "w", "parts": {"chords": part, "chords without bass": part}}
+
+
+def _unsure(**choices: int) -> dict:
+    return {"shift_beats": 2, "margin": 0.05, "known": False, "first_choices": choices}
+
+
+FIRST, THIRD, BOTH = (9, 1, 2, 1), (1, 1, 9, 1), (8, 1, 8, 1)
+
+
+def test_the_chords_block_by_block_speak_only_when_most_blocks_begin_on_one_beat():
+    assert count_place.block_witness(_blocks(FIRST, FIRST, FIRST, THIRD))[0] == 0
+    assert count_place.block_witness(_blocks(THIRD, THIRD, THIRD))[0] == 2
+    for silent in (_blocks(FIRST, FIRST), _blocks(FIRST, THIRD, FIRST, THIRD), _blocks(BOTH, BOTH, BOTH, FIRST), {}):
+        assert count_place.block_witness(silent) is None
+
+
+@pytest.mark.parametrize("choices, most", [({"harmony": 0, "voice": 0, "tracker": 0, "bass": 2}, 0),
+                                           ({"harmony": 2, "bass": 2, "voice": 1, "tracker": 0}, 2),
+                                           ({"harmony": 0, "kick_and_clap": 1, "voice": 1, "tracker": 1}, 1),
+                                           ({"harmony": 0, "bass": 2}, None), ({"harmony": 0, "bass": 0, "voice": 1, "tracker": 1}, None),
+                                           ({}, None)])
+def test_the_beat_most_readers_name(choices, most):
+    assert groove_build._most_say(choices) == most
+
+
+def test_an_unsure_reading_is_settled_only_when_the_blocks_agree_with_most_readers():
+    readers = {"harmony": 0, "voice": 0, "tracker": 0, "bass": 2}
+    made = groove_build._settled(_song(_unsure(**readers), _blocks(FIRST, FIRST, FIRST)))
+    one = made.report["beat_one"]
+    assert (one["shift_beats"], one["known"]) == (0, True) and "3 of 3" in one["settled_by"]
+    assert groove_build.one_unsettled(made.report) is None
+    line = groove_build._module("song_check.sheet")._one_of_the_song({"one_tempo": made.report})
+    assert line.state == "ok" and "settled because" in line.says
+    for blocks in (_blocks(THIRD, THIRD, THIRD), _blocks(BOTH, BOTH, BOTH)):
+        kept = groove_build._settled(_song(_unsure(**readers), blocks))
+        assert not kept.report["beat_one"]["known"] and groove_build.one_unsettled(kept.report)
+    sure = _reading(1)
+    assert groove_build._settled(_song(sure, _blocks(FIRST, FIRST, FIRST))).report["beat_one"] == sure
+
+
+def test_a_settled_reading_elsewhere_is_moved_and_must_be_settled_again(heard):
+    heard.after = _reading(0)
+    song = _song(_unsure(harmony=2, bass=2, voice=1, tracker=0), _blocks(THIRD, THIRD, THIRD))
+    made = groove_build._one_moved(groove_build._settled(song), {})
+    assert heard.moves == [2] and made.report["one_move"]["done"]

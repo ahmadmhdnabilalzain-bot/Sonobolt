@@ -1205,6 +1205,31 @@ def _counted_anew(song: Song, beats_later: float) -> Song:
     return _count_read(replace(song, report={**song.report, **said}))
 
 
+def _most_say(choices: dict[str, int]) -> int | None:
+    """The beat most of the build's readers of beat 1 begin the bar on, two at least and alone; a kick against a clap
+    speaks for both beats of its pair. None without one."""
+    votes = [0] * BEATS
+    for name, beat in choices.items():
+        for k in ((beat, (beat + 2) % BEATS) if name == "kick_and_clap" else (beat,)):
+            votes[k] += 1
+    most = max(votes)
+    return votes.index(most) if most >= 2 and votes.count(most) == 1 else None
+
+
+def _settled(song: Song) -> Song:
+    """A reading of beat 1 that is not sure, settled where the chords, block by block (``count_place.block_witness``),
+    begin the bar on the beat most readers name. No limit of the reading itself is lowered."""
+    one = song.report.get("beat_one") or {}
+    most = _most_say(one.get("first_choices") or {})
+    if one.get("known") or most is None:
+        return song
+    witness = _module("count_place").block_witness(song.report.get("count_place") or {})
+    if witness is None or witness[0] != most:
+        return song
+    said = {**one, "shift_beats": most, "known": True, "settled_by": witness[1]}
+    return replace(song, report={**song.report, "beat_one": said})
+
+
 def _one_moved(song: Song, witnesses: dict) -> Song:
     """The count moved by whole beats onto the 1 the build's own reading hears elsewhere, where that reading leads by its
     limit and the chords do not turn against it; kept only if beat 1 then reads "on our bar line". ``report["one_move"]``
@@ -1220,7 +1245,7 @@ def _one_moved(song: Song, witnesses: dict) -> Song:
     late = _module("one_tempo").grid_offset(moved.stems["drums"], moved.rate, moved.bpm, moved.beat0)
     if late:
         moved = _counted_anew(moved, late * moved.bpm / 60.0)
-    moved = _one_read(moved, witnesses)
+    moved = _settled(_one_read(moved, witnesses))
     new = moved.report["beat_one"]
     if not new["known"] or new["shift_beats"]:
         why = "moved there, the new reading does not say on our bar line: the count stays"
@@ -1258,7 +1283,7 @@ def _count_chosen(song: Song, witnesses: dict | None = None) -> Song:
         song = moved
     witnesses = {**(witnesses or {}), "downbeats": song.report.pop("tracked_downbeats", None)}
     if not moves:
-        return _one_moved(song, witnesses)
+        return _one_moved(_settled(song), witnesses)
     # a move by whole sixteenths leaves what the hits sit off a sixteenth: the lines are set on them again
     late = _module("one_tempo").grid_offset(song.stems["drums"], song.rate, song.bpm, song.beat0)
     if late:
@@ -1268,7 +1293,7 @@ def _count_chosen(song: Song, witnesses: dict | None = None) -> Song:
                                  "reasons": [*song.report.get("reasons", []), f"the count was moved by {total:+d} sixteenths: {why}"]})
     if witnesses.get("stems") or witnesses["downbeats"] is not None:
         song = _one_read(song, witnesses)                  # the moves above read beat 1 without these witnesses
-    return _one_moved(song, witnesses)
+    return _one_moved(_settled(song), witnesses)
 
 
 def sung_from(song: Song, groove: Groove, loop: Groove | None) -> tuple[bool, float | None]:
