@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from djai.lean import map_retry
+from djai.lean.song_check import sheet
 
 
 def builds(results):
@@ -75,3 +76,16 @@ def test_where_nothing_could_be_read_no_other_map_is_built(tmp_path):
         return {"checks": [{"name": "grid_drift", "passed": False, "value": None, "limit": 12}], "output": {}}
 
     assert map_retry.best(build, [("smooth", lambda: None)], tmp_path)["checks"] and len(made) == 1
+
+
+def test_bars_off_read_on_the_finished_file_is_a_fault_and_wins_over_the_grid_stages_reading():
+    rep = {"checks": [{"name": "bars_off", "passed": False, "value": 2, "limit": 0}],
+           "one_tempo": {"bar_check": {"off": [{"bar": 1}]}}}
+    assert map_retry.faults(rep) == [{"name": "bars_off", "value": 2, "limit": 0}]
+    rep["checks"][0].update(passed=True, value=0)
+    assert map_retry.faults(rep) == []
+
+
+def test_a_file_that_cannot_be_read_bar_by_bar_is_not_judged_never_zero(tmp_path):
+    check = sheet.bars_off_check({"output": {"path": str(tmp_path / "none.mp3")}})
+    assert check["value"] is None and check["judged"] is False and check["passed"] is False
