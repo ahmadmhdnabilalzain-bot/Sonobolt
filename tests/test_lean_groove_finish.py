@@ -765,3 +765,15 @@ def test_a_loop_of_a_recording_that_starts_late_has_no_hole_on_each_repeat():
     for k in range(4):  # bars 1, 3, 5 and 7
         assert np.abs(out.audio[k * two : k * two + cut]).max() > 0.05
     assert np.allclose(sum(out.layers.values()), out.audio, atol=1e-5)
+
+
+def test_an_intro_ending_louder_than_the_song_begins_is_turned_down_on_the_finished_sound():
+    song = _song()
+    done = gf.publish(gf._repaired(_groove(), song, "auto", 0))
+    assert gf.end_level(done, song) is done  # an intro that passes is not touched
+    loud = done.audio.copy()
+    loud[: done.entry] *= 10 ** (3.0 / 20)
+    out = gf.end_level(gf.replace(done, audio=loud), song)
+    end = file_check.check_intro_end(out.audio.mean(axis=1)[:: RATE // file_check.ASR], BPM, 8)
+    assert out.report["intro_end_turned_down_db"] > 0 and end.value <= file_check.END_STEP_DB + 0.1
+    np.testing.assert_array_equal(out.audio[out.entry:], loud[done.entry:])  # the song is untouched

@@ -22,6 +22,7 @@ from scipy.signal import butter, fftconvolve, lfilter, resample_poly, sosfilt
 
 from . import SAMPLE_RATE, audio_io, loudness, standard_level
 from .groove_types import BEATS, Check
+from .limiter import true_peak_dbtp
 
 # analysis
 ASR = 22050  # analysis rate: the onset bands stop at 9 kHz
@@ -118,7 +119,6 @@ CHORD_MARGIN = 0.06  # chord changes must favour another beat over beat 1 by thi
 STILL_BAR = 0.02  # harmony this alike from bar to bar (one held chord, or drums alone: at most 0.005 on synthetic music)
 STILL_BEAT = 0.15  # ... that also changes less than this on every beat of the bar has no chord changes to read
 DRUM_LEAN = 0.05  # kick or snare parity needed before an odd-beat shift is believed
-PEAK_TAPS = 16  # samples each side for the interpolation
 MONO_LIMIT_DB = -3.0  # bass level of the mono sum against the stereo channels
 MONO_OVER_SOURCE_DB = 0.5  # a song released with a wide bass: the file may measure this much worse than the song
 
@@ -1448,22 +1448,6 @@ def check_crop(mono: np.ndarray, bpm: float, intro_bars: int) -> Check:
 
 
 # ---------------------------------------------------------------- the whole file
-
-
-def true_peak_dbtp(x: np.ndarray) -> tuple[float, int]:
-    """Four-times interpolated peak in dBTP and the frame it is at. Every sample is looked at: in a clipped master
-    millions share the top level, and the peak between two of them can be anywhere."""
-    taps = np.arange(-PEAK_TAPS, PEAK_TAPS + 1)
-    window = np.kaiser(len(taps) + 2, 6.0)[1:-1]
-    best, frame = 0.0, 0
-    for channel in x.T:
-        padded = np.pad(np.asarray(channel, dtype=np.float64), PEAK_TAPS)
-        for offset in (0.0, 0.25, 0.5, 0.75):
-            peaks = np.abs(np.convolve(padded, (np.sinc(taps - offset) * window)[::-1], "valid"))
-            k = int(np.argmax(peaks))
-            if peaks[k] > best:
-                best, frame = float(peaks[k]), k
-    return float(20 * np.log10(best + 1e-12)), frame
 
 
 def check_peak(x: np.ndarray, rate: int, allowance_db: float) -> Check:

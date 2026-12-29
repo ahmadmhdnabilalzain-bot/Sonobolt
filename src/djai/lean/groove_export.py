@@ -29,6 +29,7 @@ import numpy as np
 
 from . import audio_io
 from .groove_types import BEATS, Edit
+from .limiter import true_peak_dbtp
 
 RATE_OUT = 44100  # delivery format: CD rate, what every player takes
 BITRATE = "320k"  # CBR, the delivery format
@@ -217,7 +218,8 @@ def export(
                     raise
                 cover = False  # a cover ffmpeg cannot copy must not cost the file
                 _encode(wav, source, part, tags, cover)
-            true_peak = audio_io.true_peak_dbtp(part)
+            # FFmpeg prints one decimal, so -0.98 reads -1.0 and passes: the file is also read as its check reads it
+            true_peak = max(audio_io.true_peak_dbtp(part), true_peak_dbtp(audio_io.load(part, edit.rate))[0])
             if true_peak <= CEILING_DBTP or attempt == ENCODE_TRIES - 1:
                 break
             trim_db -= true_peak - CEILING_DBTP + TRIM_MARGIN_DB
