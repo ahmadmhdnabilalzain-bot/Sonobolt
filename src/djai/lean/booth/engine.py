@@ -23,7 +23,7 @@ from ..daw.render import RenderResult, render as daw_render
 from ..daw.timeline import TempoMap
 from .. import scratch as S
 from ..scratch import read_groove
-from . import crossfader, fx_registry, score as sc, soundshot, tuning
+from . import censor, chains, cues, crossfader, fx_registry, score as sc, soundshot, tuning
 from .colour import Colour
 from .song import BEATS, CONTROLS, COVERS, DeckSong
 
@@ -146,11 +146,12 @@ def _lock(control: str, pitch: float, stretcher: str) -> stretch.KeyLock:
 def _cut(song: DeckSong, part: str, play: dict, at: float, n: float, begin: float, tempo: TempoMap,
          cache: Path | None) -> tuple[int, int, callable]:
     """(mix frame, frames, maker) of one pass, starting ``EDGE_S`` early."""
-    time, rate = float(play.get("time", 1)), tempo.rate
+    rate = tempo.rate
     # cut where the tempo may change: at every mix beat, merged when the speed is the same
     marks = [at + k / BEATS for k in range(int(np.ceil(n * BEATS - 1e-6)))] + [at + n]
     out = np.array([sc.frame(tempo, b) for b in marks])
-    src = np.array([song.at(begin + (b - at) / time) for b in marks])
+    off = at - float(play["at"])
+    src = np.array([song.at(begin + float(sc.used(play, off + b - at) - sc.used(play, off))) for b in marks])
     speed = np.diff(src) / np.diff(out)
     keep = [0] + [k for k in range(1, len(speed)) if abs(speed[k] - speed[k - 1]) > 2e-4] + [len(speed)]
     out, src = out[keep], src[keep]
@@ -166,7 +167,8 @@ def _cut(song: DeckSong, part: str, play: dict, at: float, n: float, begin: floa
     key = float(play.get("key") or 0)
     control = COVERS.get(part, part)                       # a measuring stem goes as the control it is heard under goes
     lock = None if part == "mix" else _lock(control, 2 ** (key / 12), play.get("stretcher", "standard"))
-    name = hashlib.sha1(repr((song.no, part, a.tolist(), lens.tolist(), key, rev, stretch.VARISPEED_MAX, lock, 7)).encode()).hexdigest()
+    name = hashlib.sha1((repr((song.no, part, a.tolist(), lens.tolist(), key, rev, stretch.VARISPEED_MAX, lock, 7))
+                         + (repr(song.muted) if song.muted else "")).encode()).hexdigest()
 
     def make() -> np.ndarray:
         path = cache / f"{name}.npy" if cache else None
@@ -286,7 +288,7 @@ def _ridden(passes: list, points: list, tempo: TempoMap, edge: int) -> tuple[int
     """``(mix frame, frames, maker)`` of the play with the hand on the pitch: what it would play, read a little later or
     earlier as ``points`` ``[[mix bar, ms later]]`` say."""
     start, end = min(t0 for t0, _, _ in passes), max(t0 + frames for t0, frames, _ in passes)
-    pad = int((sc.RIDE_MAX_MS / 1000 + 0.02) * tempo.rate)
+    pad = int((max(sc.RIDE_MAX_MS, *(abs(float(ms)) for _, ms in points)) / 1000 + 0.02) * tempo.rate)
     marks = [sc.frame(tempo, bar) for bar, _ in points]
     late = [float(ms) / 1000 * tempo.rate for _, ms in points]
 
@@ -378,8 +380,9 @@ def _play(arr: Arrangement, play: dict, song: DeckSong, tempo: TempoMap, zero: i
             begin = sc.frame(tempo, play["at"])
             clips = [_from(clip, up - edge.frames) for clip in clips]
             clips.insert(0, _spun_up(passes, begin, up, edge.frames))
-        if "ride" in play and any(frames > 0 for _, frames, _ in clips):
-            clips = [_ridden([c for c in clips if c[1] > 0], play["ride"], tempo, edge.frames)]
+        along = sc.bend_points(play, tempo) if "bend" in play else play.get("ride")
+        if along and any(frames > 0 for _, frames, _ in clips):
+            clips = [_ridden([c for c in clips if c[1] > 0], along, tempo, edge.frames)]
         nudge = int(round(float(play.get("nudge_ms", 0)) / 1000 * tempo.rate))
         heard = [(t0, frames) for t0, frames, _ in clips if frames > 0]
         span = (min(t0 for t0, _ in heard), max(t0 + frames for t0, frames in heard)) if heard else (0, 0)
@@ -574,13 +577,15 @@ def render(score: dict, songs: dict[str, DeckSong], first: float = 1, last: floa
     """Mix bars ``first`` up to ``last`` (not included; None: the end). ``only``: ids of the plays to sound, for measuring. ``measure``:
     a measuring stem ("drums", "bass", "vocals", "other") played by those plays instead of the three files."""
     rate = next(iter(songs.values())).rate
+    songs = censor.guard(songs)                    # no way of playing a song sounds a censored word
+    score = chains.expand(score, next((s.folder.parent for s in songs.values() if s.folder), None))
     score = crossfader.expand(score)
     refused, _ = sc.check(score, songs, rate)
     if refused:
         raise ValueError("; ".join(refused))
     if cache:
         cache.mkdir(parents=True, exist_ok=True)
-    score = sc.own_tempo(score)
+    score = cues.apply(sc.own_tempo(score), songs)[0]
     score = tuning.apply(score, songs)             # before anything is read off it: every song at the mix's one tuning
     tempo = sc.tempo_map(score, rate)
     last = float(score["bars"]) + 1 if last is None else float(last)

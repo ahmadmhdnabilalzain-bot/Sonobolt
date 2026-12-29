@@ -71,6 +71,9 @@ class Settings:
     quality_check: bool = field(default_factory=lambda: os.environ.get("DJAI_QUALITY_CHECK", "1") != "0")
     hold_rejected: bool = field(default_factory=lambda: os.environ.get("DJAI_HOLD_REJECTED", "1") != "0")
     hold_unchecked: bool = field(default_factory=lambda: os.environ.get("DJAI_HOLD_UNCHECKED", "1") != "0")
+    # DJAI-660: a mix that would be held is mended and sent instead (settle.py). Off until the owner has given the DJ's key
+    settle: bool = field(default_factory=lambda: os.environ.get("DJAI_SETTLE", "").strip() == "1")
+    settle_cap_usd: float = field(default_factory=lambda: _env_float("DJAI_SETTLE_CAP_USD", 0.50))
     admin_token: str = field(default_factory=lambda: os.environ.get("DJAI_ADMIN_TOKEN", ""))
     legal_dir: Path = field(default_factory=lambda: Path(
         os.environ.get("DJAI_LEGAL_DIR") or Path(__file__).resolve().parents[4] / "docs" / "legal"))

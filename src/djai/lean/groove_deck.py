@@ -21,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import edge_words, scratch
+from . import edge_words, scratch, song_repair, tempo_grid
 from .ears.stemcheck import hits_of, measure
 from .groove_finish import voice_attack
 from .groove_types import BEATS, Edit, Groove, Song
@@ -74,6 +74,22 @@ def exit_bar(song_map: dict | None, entry_bar: int, bars: int) -> tuple[int, str
     if line != end and abs(line - end) <= SNAP_BARS:
         return min(line, last_line), why + ", moved one bar to the phrase line"
     return end, why if line == end else why + ", off the phrase lines"
+
+
+def before_change(grid: tempo_grid.TempoGrid, entry_bar: int, last: int) -> int:
+    """The last phrase line a full bar before the song's tempo changes, for its way out: the next song meets one tempo. ``last`` where the change
+    comes before the first phrase is over."""
+    change = next((a.bar for a in grid.anchors[1:] if a.bar > entry_bar), None)
+    if change is None or change > last:
+        return last
+    line = entry_bar + (change - 1 - entry_bar) // PHRASE_BARS * PHRASE_BARS
+    return line if line > entry_bar else last
+
+
+def grid_of(deck: Deck) -> tempo_grid.TempoGrid:
+    """Where the bars of a deck lie, from its first sample; an older deck has one tempo."""
+    said = deck.info.get("tempo_grid")
+    return tempo_grid.from_dict(said) if said else tempo_grid.TempoGrid((tempo_grid.Anchor(0, 0.0, float(deck.bpm)),))
 
 
 def scratch_word(song: Song, entry_bar: int) -> tuple[dict | None, str]:
@@ -152,7 +168,9 @@ def deck_of(name: str, song: Song, edit: Edit, *, entry_bar: int, pickup_beats: 
     gain = np.float32(song_gain(edit, song, entry_bar))
     pcm = np.ascontiguousarray(edit.audio[edit.beat0:], np.float32)
     cue = edit.entry - edit.beat0
-    lines = [int(round(k * song.bar)) for k in range(int(len(pcm) / song.bar) + 1)]
+    grid = tempo_grid.of_file(song.grid, entry_bar, 0.0, INTRO_BARS)
+    lines = ([int(round(k * song.bar)) for k in range(int(len(pcm) / song.bar) + 1)] if grid.one else
+             [int(round(grid.time_of(k) * song.rate)) for k in range(grid.bars_until(len(pcm) / song.rate) + 1)])
     lines[INTRO_BARS] = cue                     # the same frame, or one beside it by rounding
     shift = song.at(entry_bar) - cue            # deck frame + shift = song frame
     # the voice also sounds where the finish takes over early for a word that starts just before the entry
@@ -174,12 +192,32 @@ def deck_of(name: str, song: Song, edit: Edit, *, entry_bar: int, pickup_beats: 
         deck.info["tuning_cents"] = float(tuning_cents)
     if INTRO_BARS + ENTRY_BASS_BARS < len(lines):
         deck.entry_bass = {"start": cue, "bass": stem("bass", cue, lines[INTRO_BARS + ENTRY_BASS_BARS])}
-    out, why = exit_bar(song.report.get("song_map"), entry_bar, min(song.bars, entry_bar + len(lines) - 1 - INTRO_BARS))
+    last = min(song.bars, entry_bar + len(lines) - 1 - INTRO_BARS)
+    deck.info["tempo_grid"] = grid.as_dict()
+    held = last if grid.one else before_change(song.grid, entry_bar, last)
+    out, why = exit_bar(song.report.get("song_map"), entry_bar, held)
+    why += f"; before the song's tempo changes in its bar {song.grid.anchors[1].bar + 1}" if held < last else ""
+    planned, where = out, (song.stems["vocals"], song.rate, song.grid, entry_bar)
+    out, moved = song_repair.clear_line(*where, held, out)
+    why += f"; {moved}" if moved else ""
+    if steps := song.report.get("leave_steps"):          # the DJ asked for another way out (``song_repair``)
+        ways = song_repair.ways_out(*where, last)
+        for _ in range(abs(steps)):
+            out = song_repair.leave(ways, out, steps) or out
+        why = "asked for by the DJ: a phrase line no sung sound runs over"
     deck.exit_bar = INTRO_BARS + out - entry_bar
-    deck.info["exit"] = {"source_bar": out, "prepared_bar": deck.exit_bar, "policy": why, "style": "groove"}
+    deck.info["exit"] = {"source_bar": out, "prepared_bar": deck.exit_bar, "policy": why, "style": "groove",
+                         "planned_source_bar": planned, "moved": moved}
+    if song.report.get("leave_voice_off"):               # ... or this one, with the voice off
+        off, why = song_repair.voice_off(deck.vocals, song.rate, grid, deck.exit_bar)
+        deck.info["exit"].update(voice_off_s=off, voice_off_why=why)
+        if off is not None:
+            deck.mix, deck.vocals = song_repair.without_voice(deck.mix, deck.vocals, song.rate, off)
     deck.info["known"] = known(song, entry_bar, out)
     beat = song.bar / BEATS
     leave = edge_words.leaving(song.words, song.stems["vocals"], song.at(out), beat, song.rate)
+    if deck.info["exit"].get("voice_off_s") is not None:
+        leave = None                                     # no word of a voice that is off
     enter = edge_words.entering(song.words, song.at(entry_bar), beat, song.rate)
     deck.info["words"] = {side: {**w, "at": w["at"] - shift} if w else None for side, w in (("leave", leave), ("enter", enter))}
     try:

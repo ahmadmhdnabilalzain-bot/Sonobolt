@@ -9,7 +9,9 @@ import numpy as np
 import pytest
 
 import djai.lean
-from djai.lean import audio_io, file_check, groove_build, groove_deck, groove_loop
+import intro_fakes
+from djai.lean import intro_decide, intro_measured  # noqa: E402,F401  (before any stage is stubbed: they bind the real ones)
+from djai.lean import intro_label, audio_io, file_check, groove_build, groove_deck, groove_loop
 from djai.lean.ear_audit import is_fault
 from djai.lean.groove_types import STEMS, Check, Edit, Groove, Song
 
@@ -250,8 +252,8 @@ def test_ok_when_checks_pass_and_the_ear_hears_no_fault(stubs, song, tmp_path):
     saved = json.loads(
         (tmp_path / "out" / "09 - tune_qa.json").read_text(encoding="utf-8")
     )
-    assert saved["status"] == "ok" and set(stubs.kwargs) == {"vocals"}
-    assert "09 - tune.mp3" in groove_build.format_build(rep)
+    assert saved["status"] == "ok" and set(stubs.kwargs) == {"vocals", "model", "ask"}
+    assert groove_build.format_build(rep).startswith("09: ") and "tune" not in groove_build.format_build(rep)
 
 
 def test_ladder_keeps_the_least_severe_attempt_and_says_why(stubs, song, tmp_path):
@@ -329,26 +331,24 @@ def test_the_deciding_step_swaps_a_version_a_dj_would_refuse(stubs, song, tmp_pa
     assert not {"decision", "deliver", "deliver_reason"} & set(plain)  # off unless asked
 
 
-def test_the_ear_is_sent_the_intro_and_four_bars_and_a_refused_call_is_not_an_opinion(monkeypatch):
-    from djai.lean import decide, ear_audit
-    sent = {}
+def test_the_ear_is_sent_the_intro_and_a_whole_phrase_and_a_refused_call_is_not_an_opinion(monkeypatch, tmp_path):
+    from djai.lean import decide, intro_ear, listen_api
+    listener = intro_fakes.install(monkeypatch, intro_fakes.Listener(
+        lambda prompt: {"play_it": True, "problems": [], "bars": ["1"]}))
+    edit = types.SimpleNamespace(audio=np.zeros((RATE * 40, 2), np.float32), rate=RATE, beat0=RATE // 10,
+                                 entry=RATE // 10 + RATE * 16, bpm=120.0, intro_bars=8)
+    with intro_ear.opened(intro_ear.Door(tmp_path, "k", "01", **intro_fakes.CAPS)):
+        said = groove_build.hear_edit({"edit": edit})
+        assert said.plays and said.usage["calls"] == 1 and said.usage["cost_usd"] > 0
+        assert listener.calls[0][0] == pytest.approx(32, rel=0.01)                  # 16 bars of 2 s
 
-    def ask(model, wav, prompt, read):
-        sent.update(wav=wav, prompt=prompt)
-        return {"play_it": True, "problems": [], "bars": ["1"]}, {"attempts": 1, "prompt_tokens": 1000, "total_tokens": 1100}
+        def refuse(*a):
+            raise listen_api.ListenerOff("no credit")
 
-    edit = types.SimpleNamespace(audio=np.zeros((RATE * 40, 2), np.float32), rate=RATE, beat0=RATE // 10, bpm=120.0, intro_bars=8)
-    monkeypatch.setattr(ear_audit, "ask_gemini", ask)
-    said = groove_build.hear_edit({"edit": edit})
-    assert said.plays and said.usage["calls"] == 1 and said.usage["cost_usd"] > 0
-    assert len(sent["wav"]) == pytest.approx(24 * ear_audit.EAR_RATE * 2, rel=0.01)       # 12 bars of 2 s, 16 bit
-
-    def refuse(*a, **k):
-        raise ear_audit.EarUnavailable("no credit")
-
-    monkeypatch.setattr(ear_audit, "ask_gemini", refuse)
-    with pytest.raises(decide.NotHeard, match="no credit"):
-        groove_build.hear_edit({"edit": edit})
+        listener.hear = refuse
+        edit.audio = edit.audio + 0.1                                             # another file: not kept
+        with pytest.raises(decide.NotHeard, match="no credit"):
+            groove_build.hear_edit({"edit": edit})
 
 
 def test_at_most_one_more_listen_and_the_fault_stays_in_the_reason(stubs, song, tmp_path):
@@ -426,7 +426,7 @@ def test_vocal_track_lines_up_with_the_finished_file():
     want = edit.audio * 10 ** (-2.0 / 20)
     for a, b in ((0, 441), (RATE, edit.entry - RATE), (edit.entry, len(edit.audio))):
         assert np.allclose(track[a:b], want[a:b], atol=2e-3), (a, b)
-    groove.layers = {}                                                            # a stems or made-beat intro
+    groove.layers, groove.window_bar = {}, None                                   # a made beat has no voice
     assert not groove_build.vocal_track(song, groove, edit, 0.0)[:edit.entry].any()
 
 
@@ -442,7 +442,7 @@ def test_a_broken_listener_is_an_internal_error(stubs, song, tmp_path, raised):
 
     sys.modules["djai.lean.ear_audit"].verify = broken
     rep = _run(song, tmp_path)
-    assert len(calls) == 1 and set(calls[0]) == {"bpm", "intro_bars", "out_dir", "vocals"}
+    assert len(calls) == 1 and set(calls[0]) == {"bpm", "intro_bars", "out_dir", "vocals", "model", "ask"}
     assert rep["status"] == "ok_with_issues" and "TypeError" in rep["internal_errors"][0]
     assert "internal error in the listener" in rep["reason"] and _outputs(tmp_path) == ["09 - tune.mp3"]
     assert any(t["decision"] == "internal_error" for t in rep["trace"])
@@ -629,7 +629,7 @@ def test_cli_engine_defaults_to_v2_and_runs_groove_on_request(
             "groove",
         ]
     )
-    assert "a.wav: REFUSED stub" in capsys.readouterr().out
+    assert f"{intro_label.label('a.wav')}: REFUSED stub" in capsys.readouterr().out
 
 
 def test_reinforce_that_adds_nothing_keeps_the_songs_own_groove(stubs, song, tmp_path):
@@ -1119,3 +1119,33 @@ def test_a_new_build_is_checked_bar_by_bar_unless_switched_off(stubs, song, tmp_
     assert stubs.mended == 1
     _run(song, tmp_path, mend=False)
     assert stubs.mended == 1 and stubs.beats is not None
+
+
+def test_a_repair_starts_from_the_samples_of_the_build_before(stubs, song, tmp_path):
+    """On two real songs a second remake gave other bars; so the song at its tempo is made once and read again (DJAI-660)."""
+    from djai.lean import remade
+    kept = tmp_path / "remade"
+    first = _run(song, tmp_path, remade=kept)
+    assert stubs.mended == 1 and (kept / remade.NOTE).is_file()
+    mix = remade.load(kept).mix
+    again = _run(song, tmp_path, remade=kept, replay={"beats": [[0.0], [0.0]], "actions": [], "history": []})
+    assert stubs.mended == 1 and np.array_equal(remade.load(kept).mix, mix) and again["one_tempo"]["confidence"] == first["one_tempo"]["confidence"]
+    assert not any("again for this repair" in w for w in again["warnings"])
+    remade.drop(kept)
+    lost = _run(song, tmp_path, remade=kept, replay={"beats": [[0.0], [0.0]], "actions": [], "history": []})
+    assert stubs.mended == 2 and any("again for this repair" in w for w in lost["warnings"])
+    (kept / remade.NOTE).unlink()                                          # broken off while it was written
+    assert remade.load(kept) is None
+
+
+def test_one_round_asks_the_section_map_once(stubs, song, tmp_path):
+    for _ in range(2):
+        rep = _run(song, tmp_path, remade=tmp_path / "remade", sections=True)
+    assert len(stubs.mapped) == 1 and not any("no section map" in w for w in rep["warnings"])
+
+
+def test_a_build_leaves_the_beats_of_its_file_for_a_player(stubs, song, tmp_path):
+    rep = _run(song, tmp_path)
+    data = json.loads((tmp_path / "out" / "09 - tune_beats.json").read_text(encoding="utf-8"))
+    assert data["anchors"] == rep["tempo_grid"]["anchors"] == [{"bar": 1, "at_s": round(rep["beat1_s"], 6), "bpm": rep["bpm"]}]
+    assert data["file"] == rep["output"]["name"]

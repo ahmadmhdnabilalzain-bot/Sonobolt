@@ -26,6 +26,8 @@ from scipy.signal import butter, resample_poly, sosfilt, stft
 
 from . import beat_layer, file_check, stem_clean
 from .groove_types import BEATS, STEMS, Groove, Song
+from .seam import early_hit
+from .song_map import MEDIUM as VERSE_SURE
 
 GROOVE_STEMS = ("drums", "bass", "other")
 BAND_EDGES_HZ = (150.0, 2000.0)  # low / mid / high: kick and bass, body, hats and air
@@ -141,6 +143,7 @@ MIN_FADE_MS = 2.0  # less audio than this before the window: no crossfade, a dec
 DECLICK_JOIN_MS = 1.0
 NEAR_SILENT = 0.01  # power ratio (-20 dB) under which the audio before the window counts as silence
 WRAP_FADE_MS = 8.0  # crossfade at each wrap
+SEAM_MARGIN_MS = 2.0  # ... or this long before a hit that starts earlier still (``seam.early_hit``)
 WRAP_LEAD_MS = (
     3.0  # ... ending this long before the bar line, so the downbeat attack is untouched
 )
@@ -745,12 +748,18 @@ def _assemble(parts: list, song: Song) -> np.ndarray:
     for x, start, bars in parts:
         a, b = int(round(done * song.bar)), min(int(round((done + bars) * song.bar)), total)
         done += bars
-        lead = min(int(round(WRAP_LEAD_MS * 1e-3 * song.rate)), start)
+        lead = int(round(WRAP_LEAD_MS * 1e-3 * song.rate))
+        early = 0
+        if previous is not None:  # the cut goes before a hit that either side plays ahead of its line
+            early = max(early_hit(song.stems["drums"], song.rate, at) for at in (start, previous[1]))
+            lead = max(lead, early + int(round(SEAM_MARGIN_MS * 1e-3 * song.rate))) if early else lead
+        lead = min(lead, start)
         fade = min(int(round(WRAP_FADE_MS * 1e-3 * song.rate)), start - lead)     # only audio that exists
         if fade < int(round(MIN_FADE_MS * 1e-3 * song.rate)):
             fade = lead = 0                                  # nothing precedes: only the step is smoothed
         elif np.mean(x[start - lead - fade : start - lead] ** 2) < NEAR_SILENT * np.mean(x[start : start + fade] ** 2):
-            fade = lead = 0                                  # silence precedes: fading into that would cut a hole
+            fade = int(round(MIN_FADE_MS * 1e-3 * song.rate)) if early else 0   # silence precedes: fading into that
+            lead = lead if early else 0                                          # would cut a hole; an early hit stays
         piece = x[start : start + b - a]
         out[a : a + len(piece)] = piece
         continues = previous is not None and previous[0] is x and abs(previous[1] - start) <= 1
@@ -801,8 +810,12 @@ def beat_under(song: Song, groove: Groove) -> dict:
     if not bars:
         return {"intro": zero, "song": np.zeros((len(song.mix), 2), np.float32), "report": {"runs": []}}
     under = beat_layer.underlay(song, bars, phase_bar=groove.entry_bar)
-    layer = under["audio"]
-    intro = render_like(layer, song, groove) if report["needs_beat_bars"] else zero
+    layer = under["audio"]      # the song's own places: the made beat listens to it there; the intro is rendered without that
+    intro = render_like(under.get("plain", layer), song, groove) if report["needs_beat_bars"] else zero
+    if report["needs_beat_bars"]:
+        carried = beat_layer.carry_through_stops(intro, groove.audio, song, held)
+        if carried:
+            under["report"]["beats_carried_through_stops"] = carried
     if _drumless(beat_layer.drum_states(song)):
         _carry_music(layer, song, groove, under["report"])
     return {"intro": intro, "song": layer, "report": under["report"]}
@@ -1210,17 +1223,24 @@ class _Phrases:
         return [i for i, b in enumerate(bars) if self.states[b] != "full"]
 
     def verse_needs_beat(self) -> list[int]:
-        """Song bars from the entry until the song's own drums have entered: two full bars in a row. In a song without
-        drums they never do: the beat stays under verse 1, up to the first chorus of the section map."""
+        """Song bars from the entry that get the made beat. The song decides: up to where its own drums come in and stay
+        (two bars in a row), and no further than the first chorus of the section map. A song whose drums say nothing (none
+        anywhere) takes that chorus; when the map doubts its verse 1, at most ``DRUMLESS_VERSE_BARS`` of it."""
+        found = self.song.report.get("song_map") or {}
+        chorus = [x["start_bar"] for x in found.get("sections") or [] if x["label"] == "chorus" and x["start_bar"] > self.entry]
+        sure = (found.get("verse1_confidence") or 0.0) >= VERSE_SURE
+        cap = min(chorus) if chorus else None       # a doubted map may shorten the beat, never lengthen it
         if _drumless(self.states):
-            sections = (self.song.report.get("song_map") or {}).get("sections") or []
-            chorus = [x["start_bar"] for x in sections if x["label"] == "chorus" and x["start_bar"] > self.entry]
-            end = min(chorus) if chorus else self.entry + DRUMLESS_VERSE_BARS
-            return list(range(self.entry, min(end, self.f.bars)))
-        b = self.entry
-        while b < self.f.bars and self.states[b : b + 2] != ["full", "full"][: self.f.bars - b]:
-            b += 1
-        return list(range(self.entry, b))
+            drums = beat_layer.low_drums_enter(self.song, self.entry)
+            most = cap if cap is not None and sure else min(cap or self.f.bars, self.entry + DRUMLESS_VERSE_BARS)
+            end = drums if drums is not None else most
+        else:
+            end = self.entry
+            while end < self.f.bars and self.states[end : end + 2] != ["full", "full"][: self.f.bars - end]:
+                end += 1
+        if cap is not None:
+            end = min(end, cap)
+        return list(range(self.entry, min(end, self.f.bars)))
 
     def replaced_bars(self, segments: list) -> list[int]:
         """Intro bars of the song's opening that are played without their voice."""

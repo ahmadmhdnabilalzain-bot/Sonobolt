@@ -193,30 +193,17 @@ def mend(build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], lis
 
 def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbeats_s, rate: int, *,
                   extra: dict[str, np.ndarray] | None = None, track: Callable[[str], tuple] | None = None,
-                  keep_source: bool = False, split: bool = True, new_phase: int | None = None,
-                  tempo: float | None = None, others: list | None = None) -> Song:
+                  keep_source: bool = False, split: bool = True, others: list | None = None) -> Song:
     """``one_tempo.remake`` with the per-bar check and repair; ``track`` as in ``checked``. Where the raw drums and
     bass hold one clear pulse and the tracker counted another, the pulse sets the tempo; where they count alike, a
     straight line at the pulse is built too and the one that reads better kept (``report["pulse"]["map"]``). The finished file must repeat at
     its own tempo (``report["pulse"]``). A pulse grid is built as one straight line: no step bends it. A song that jumps
-    to a second tempo is built as two (``two_tempo``), unless ``split`` is off: a part is never cut again. ``tempo``: the whole BPM every map is built at. ``others``: a list that gets ``(name, make)`` for every other
-    candidate map, best first; ``make()`` finishes that one without building it again (``map_retry``).
-    ``new_phase``: a bar of the song from which it is laid again, on its own beat one (an order, never found here). ``keep_source``: leave ``report["source_s"]``."""
-    if new_phase is not None:
-        whole = remake_mended(mix, stems, beats_s, downbeats_s, rate, extra=extra, track=track, keep_source=True,
-                              split=False)
-        two_tempo.at_bar(whole, new_phase)                              # an order out of range stops here
-        curve = pulse.onsets(whole.stems["drums"], whole.rate, whole.stems.get("bass"))
-        taken = two_tempo.seam(curve, pulse.FRAME_HZ, whole.beat0 / whole.rate, whole.bpm, new_phase)
-        change = two_tempo.at_bar(whole, taken)
-        song = two_tempo.make(remake_mended, mix, stems, beats_s, downbeats_s, rate, change, extra=extra, track=track)
-        if taken != new_phase:
-            song.report["reasons"].append(f"the new phase was ordered at bar {new_phase}; the seam was found at bar {taken}")
-        song.report["new_phase"]["ordered_bar"] = new_phase
-        return song
+    to a second tempo is built as two (``two_tempo``, only with its switch on), unless ``split`` is off: a part is never cut
+    again. ``keep_source``: leave ``report["source_s"]``. ``others``: a list that gets ``(name, make)`` for every other
+    candidate map, best first; ``make()`` finishes that one without building it again (``map_retry``)."""
     change = None
-    if split:
-        counted = two_tempo.confirmed(two_tempo.find(beats_s, downbeats_s), stems["drums"], rate, stems.get("bass"))
+    if two_tempo.switched_on() and split:
+        counted = two_tempo.confirmed(two_tempo.find(beats_s, downbeats_s), stems.get("drums"), rate, stems.get("bass"))
         change = counted if counted and counted.sure else \
             two_tempo.heard(stems["drums"], rate, stems.get("bass"), downbeats_s) or counted
     if change:
@@ -230,7 +217,7 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
         def build(nudges: tuple[Nudge, ...]) -> Song:
             nonlocal builds
             builds += 1
-            forced = {"bpm": bpm or tempo} if bpm or tempo else {}
+            forced = {"bpm": bpm} if bpm else {}
             return remake(mix, stems, beats, downs, rate, extra=extra, nudges=nudges, clock=True, **forced,
                           guard=None if line else keep_where_played, one_line=line)
 
@@ -284,6 +271,8 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
         say_where_drums_lie(song)
         song.report["builds"] = {"made": builds, "bound_hit": builds >= MAX_BUILDS}
         source = song.report.get("source_s", []) if keep_source else song.report.pop("source_s", [])
+        # where every bar line of the song lies in the recording, ``[seconds of the song, seconds of the recording]``: whoever compares the two reads it here
+        song.report["source_map"] = [[round(song.beat0 / song.rate + k * 60.0 / song.bpm, 4), round(float(at), 4)] for k, at in enumerate(source) if k % BEATS == 0]
         jumps = fast_bars(source)
         if not heard["steady"] and (bar := tempo_leaves(source)):
             song.report["reasons"].append(f"the song changes its tempo: one tempo until bar {bar}, leave before it")

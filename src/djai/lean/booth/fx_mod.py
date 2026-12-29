@@ -1,6 +1,7 @@
 """The modulation family on one deck: chorus, ring, barber (a phaser that only rises, or only falls) and flanger.
-``every`` is in beats of the mix. The flanger's sweep goes on in steps of ``step`` beats (0: smoothly) and stands still
-while ``freeze`` is 0.5 or more.
+``every`` is in beats of the mix. The sweep of the flanger and of the barber goes on in steps of ``step`` beats (0:
+smoothly) and stands still while ``freeze`` is 0.5 or more. The flanger's ``feedback`` sends its delayed sound round
+again (negative: turned over), which sharpens the sweep.
 
 Limits: textbook forms, measured on test sounds for doing what is written; how they sound is not judged.
 """
@@ -15,6 +16,18 @@ from .fx_slice import GRID, Held
 
 NOTCH_LOW_HZ, NOTCHES, NOTCH_DB = 100.0, 7, 30.0
 FLANGE_LOW_S, FLANGE_HIGH_S, GLIDE_S = 0.0002, 0.005, 0.005
+
+
+def _held(fx: Held) -> np.ndarray:
+    """For every frame of the span, the last one up to it where ``freeze`` was not on, counted from the start."""
+    frozen = fx.set["freeze"].values(fx.start, fx.stop) >= 0.5
+    return np.maximum.accumulate(np.where(frozen, 0, np.arange(fx.stop - fx.start)))
+
+
+def _stepped(fx: Held, beat: np.ndarray) -> np.ndarray:
+    """``beat`` held to the last whole ``step``: the sweep jumps on the beat."""
+    step = fx.fx.value("step")
+    return np.floor(beat / step + 1e-3) * step if step > 0 else beat
 
 
 class Chorus(Held):
@@ -50,6 +63,7 @@ class Barber(Held):
     def reset(self):
         super().reset()
         self.zi = np.zeros((NOTCHES, 2, 2))
+        self.held = _held(self)
 
     def render(self, x, t):
         y = np.empty_like(x)
@@ -58,7 +72,8 @@ class Barber(Held):
         while at < len(t):
             stop = min(len(t), at + GRID - int(t[at]) % GRID)
             first = max(int(t[at]) // GRID * GRID, self.start)
-            turn = way * float(self.beat_of(np.array([first]))[0]) / self.fx.value("every")
+            beat = self.beat_of(self.start + self.held[first - self.start:first - self.start + 1])
+            turn = way * float(_stepped(self, beat)[0]) / self.fx.value("every")
             place = np.mod(np.arange(NOTCHES) + turn, NOTCHES)            # octaves above the lowest
             depth = NOTCH_DB * self.at("amount", first) * np.sin(np.pi * place / NOTCHES) ** 0.5
             sos = rbj("bell", NOTCH_LOW_HZ * 2.0 ** place, 2.0, -depth, self.rate)
@@ -73,14 +88,8 @@ class Flanger(Held):
 
     def reset(self):
         super().reset()
-        n = self.stop - self.start
-        frozen = self.set["freeze"].values(self.start, self.stop) >= 0.5
-        at = np.where(frozen, 0, np.arange(n))
-        at = np.maximum.accumulate(at)          # the last frame that was not frozen
-        beat = self.beat_of(self.start + at)
-        step = self.fx.value("step")
-        if step > 0:
-            beat = np.floor(beat / step + 1e-3) * step
+        beat = _stepped(self, self.beat_of(self.start + _held(self)))
+        self.round = np.zeros((0, 2))           # what goes round again, from ``base`` on
         path = FLANGE_LOW_S + (FLANGE_HIGH_S - FLANGE_LOW_S) * 0.5 * (1 - np.cos(2 * np.pi * beat / self.fx.value("every")))
         glide = max(int(GLIDE_S * self.rate), 1)          # a step is a short glide, not a jump
         total = np.cumsum(np.concatenate((np.full(glide, path[0]), path)))
@@ -88,16 +97,39 @@ class Flanger(Held):
 
     def render(self, x, t):
         half = 0.5 * self.over("amount", t)[:, None]
-        return self.blend(x, x * (1 - half) + self.read(t - self.path[t - self.start]) * half, t)
+        back = self.over("feedback", t)
+        late = self._round(x, t, back) if np.any(self.set["feedback"].values(self.start, self.stop)) else \
+            self.read(t - self.path[t - self.start])
+        return self.blend(x, x * (1 - half) + late * half, t)
+
+    def _round(self, x, t, back):
+        """The delayed sound when it also goes round again, block by block: no block reads what it writes itself."""
+        if not len(self.round):
+            self.round = np.zeros_like(self.mem)
+            self.round[:self.start - self.base] = self.mem[:self.start - self.base]
+        out = np.empty_like(x)
+        block = max(int(FLANGE_LOW_S * self.rate) - 1, 1)
+        for a in range(0, len(t), block):
+            k = t[a:a + block]
+            place = k - self.path[k - self.start] - self.base
+            i = place.astype(np.int64)
+            part = (place - i)[:, None]
+            late = self.round[i] * (1 - part) + self.round[i + 1] * part
+            fb = back[a:a + block][:, None]
+            self.round[k - self.base] = x[a:a + block] * np.sqrt(1 - fb ** 2) + late * fb
+            out[a:a + block] = late
+        return out
 
 
 register("mod.flanger", Flanger, {"every": Param(1.0, 32.0, 8.0, movable=False), "step": Param(0.0, 4.0, 0.0, movable=False),
-                                  "freeze": Param(0, 1, 0), "amount": Param(0.0, 1.0, 1.0)},
+                                  "freeze": Param(0, 1, 0), "amount": Param(0.0, 1.0, 1.0),
+                                  "feedback": Param(-0.95, 0.95, 0.0)},
          words="a jet sweep that can jump on the beat (step) or be held where it is (move freeze to 1)")
 register("mod.chorus", Chorus, {"every": Param(1.0, 32.0, 8.0, movable=False), "amount": Param(0.0, 1.0, 1.0)},
          words="widen and soften a voice or a pad in a breakdown")
 register("mod.ring", Ring, {"hz": Param(20.0, 4000.0, 300.0, hz=True), "amount": Param(0.0, 1.0, 1.0)},
          words="turn drums or a voice metallic and robotic for a bar (move hz)")
 register("mod.barber", Barber, {"every": Param(1.0, 32.0, 8.0, movable=False), "up": Param(0, 1, 1, movable=False),
-                                "amount": Param(0.0, 1.0, 1.0)},
+                                "amount": Param(0.0, 1.0, 1.0), "step": Param(0.0, 4.0, 0.0, movable=False),
+                                "freeze": Param(0, 1, 0)},
          words="a sweep that seems to rise (up 1) or fall (up 0) for ever, under a long build or a way out")

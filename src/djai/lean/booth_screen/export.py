@@ -9,7 +9,7 @@ import numpy as np
 
 from .. import SAMPLE_RATE, audio_io
 from .. import scratch as scratch_engine
-from ..booth import crossfader
+from ..booth import chains, crossfader
 from ..booth import heard
 from ..booth import library as song_list
 from ..booth import notes, sections as section_file, shelf
@@ -204,6 +204,24 @@ def _rows(songs_dir: Path) -> list[dict]:
     return out
 
 
+def _moved(play: dict, tempo) -> dict:
+    """What the screen needs to follow a record that does not run evenly: "gone" (the song bars passed, along a tempo that
+    rises or falls) and "late" ([[mix bar, bars later]] of a ride, a bend or a nudge)."""
+    out = {}
+    if "_curve" in play:
+        n = float(play["bars"])
+        out["gone"] = np.round(booth_score.used(play, np.linspace(0.0, n, int(np.ceil(n * 64)) + 1)), 6).tolist()
+    points = booth_score.bend_points(play, tempo) if "bend" in play else play.get("ride")
+    nudge = float(play.get("nudge_ms") or 0)
+    if points or nudge:
+        def bar_ms(bar: float) -> float:
+            return 1000 * BEATS * (booth_score.frame(tempo, bar + 1 / BEATS) - booth_score.frame(tempo, bar)) / tempo.rate
+
+        out["late"] = [[float(b), round((float(ms) + nudge) / bar_ms(float(b)), 7)]
+                       for b, ms in points or [[play["at"], 0.0]]]
+    return out
+
+
 def data(score: dict, receipt: dict, songs: dict[str, DeckSong], rows: list[dict] = (), mix: np.ndarray | None = None,
          rate: int = 44100) -> dict:
     if receipt.get("refused"):
@@ -215,7 +233,7 @@ def data(score: dict, receipt: dict, songs: dict[str, DeckSong], rows: list[dict
     lines = score.get("crossfader") or []
     # what was really played (censor, crossfader, tuning) is in the receipt; a receipt without it shows the score as written
     played = (receipt.get("did") or {}).get("plays")
-    score = {**score, "plays": played, "crossfader": []} if played else crossfader.expand(score)
+    score = {**score, "plays": played, "crossfader": []} if played else booth_score.own_tempo(crossfader.expand(score))
     plays = score.get("plays", [])
     used = sorted(_used(score))
     listed = {r["no"]: r for r in rows}
@@ -226,7 +244,8 @@ def data(score: dict, receipt: dict, songs: dict[str, DeckSong], rows: list[dict
         "songs": {no: {"bpm": songs[no].bpm, "beat0": songs[no].beat0 / rate, "bars": songs[no].bars,
                        "peaks": {word: peaks(songs[no], word) for word in CONTROLS},
                        "info": _info(listed.get(no) or {})} for no in used},
-        "plays": [{**{k: v for k, v in p.items() if k != "why"}, "deck": d} for p, d in zip(plays, deck)],
+        "plays": [{**{k: v for k, v in p.items() if k not in ("why", "_curve")}, **_moved(p, tempo), "deck": d}
+                  for p, d in zip(plays, deck)],
         "decks": max([4, *[d + 1 for d in deck]]),
         "scratches": _scratches(score, receipt, songs, tempo),
         "shots": _shots(score, songs, tempo),
@@ -246,6 +265,7 @@ def write(score_file: str | Path, songs_dir: str | Path, run_dir: str | Path, fo
     run_dir, songs_dir = Path(run_dir), Path(songs_dir)
     score = json.loads(Path(score_file).read_text(encoding="utf-8"))
     receipt = json.loads((run_dir / "receipt.json").read_text(encoding="utf-8"))
+    score = chains.expand(score, songs_dir)         # chains, drops and rises as the booth played them
     songs = {no: deck_song.load(songs_dir / no) for no in sorted(_used(score))}
     screen = data(score, receipt, songs, _rows(songs_dir), audio_io.load(run_dir / "mix.wav"), SAMPLE_RATE)
     screen["audio"] = "mix.mp3" if (run_dir / "mix.mp3").is_file() else "mix.wav"      # a tenth of the size for a phone

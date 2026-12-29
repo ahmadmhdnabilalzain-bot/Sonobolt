@@ -63,3 +63,53 @@ def test_alone_it_passes_and_over_a_deck_on_the_grid_the_drift_is_found(songs, t
     score["plays"].append({"id": "b", "song": "02", "from": 1, "at": 3, "bars": 6})
     both = rehearse.rehearse(score, songs, 3, 7, cache=tmp_path)
     assert "kicks" in " ".join(p["what"] for p in both["problems"]), both["text"]
+
+
+def test_a_tempo_that_rises_over_bars_is_heard_to_rise(songs):
+    score = _score(bpm=[[1, 104], [3, 104], [7, 130], [9, 130]])
+    kicks = _kicks(score, songs)
+    gaps = dict(zip(np.round(kicks[:-1] / (BAR / RATE)).astype(float), np.diff(kicks)))
+    assert gaps[1.0] == pytest.approx(60 / 104, abs=0.006) and gaps[7.0] == pytest.approx(60 / 130, abs=0.006), gaps
+    middle = [g for bar, g in sorted(gaps.items()) if 2 <= bar <= 6]
+    assert all(a >= b - 0.003 for a, b in zip(middle, middle[1:])) and middle[0] > middle[-1] + 0.08
+    from djai.lean.booth.run import load_songs
+
+    for wrong, words in (({"bpm": [[3, 100], [2, 120]]}, "rising bars"), ({"bpm": [[1, 100], [8, 120]], "loop": 2}, "no loop")):
+        assert words in sc.check(_score(**wrong), load_songs(_score(), songs), RATE)[0][0]
+
+
+def test_a_bend_pushes_the_record_on_and_it_stays_there(songs):
+    plain = _kicks(_score(), songs)
+    bent = _kicks(_score(bend=[{"at": 3, "beats": 4, "percent": 5}]), songs)
+    n = min(len(plain), len(bent))
+    off = 1000 * (bent[:n] - plain[:n])
+    before, after = off[plain[:n] < 3.8], off[plain[:n] > 6.2]                 # the bend lasts from 4 s to 6 s
+    assert np.abs(before).max() < 3 and np.median(after) == pytest.approx(-100, abs=6), off     # 5 % of 2 s earlier
+    from djai.lean.booth.run import load_songs
+
+    for wrong, words in (([{"at": 3, "beats": 4, "percent": 40}], "up to 16"), ([{"at": 3, "beats": 32, "percent": 5}], "up to 16"),
+                         ([{"at": 3, "percent": 5}], "bend is")):
+        assert words in sc.check(_score(bend=wrong), load_songs(_score(), songs), RATE)[0][0]
+
+
+def test_a_fade_can_keep_the_whole_track_with_its_long_lead_in(tmp_path):
+    from djai.lean.booth.run import load_songs
+
+    _folder(tmp_path / "01", "01")
+    lead = 3 * BAR                                                             # three bars of song before bar 1
+    for name in ("mix", "drums", "bass", "vocals", "other", "instrumental", "beat_bass"):
+        x = np.load(tmp_path / "01" / f"{name}.npy")
+        head = np.zeros((lead, 2), x.dtype)
+        head[1000:1400] = 0.5 if name in ("mix", "drums", "instrumental", "beat_bass") else 0
+        np.save(tmp_path / "01" / f"{name}.npy", np.concatenate((head, x)))
+    import json
+
+    record = json.loads((tmp_path / "01" / "song.json").read_text())
+    (tmp_path / "01" / "song.json").write_text(json.dumps({**record, "beat0": lead}))
+    score = {"bars": 24, "tempo": [[1, 120]], "plays": [{"id": "a", "song": "01", "from": -2, "at": 1, "bars": 19}]}
+    songs = load_songs(score, tmp_path)
+    assert not sc.check(score, songs, RATE)[0], sc.check(score, songs, RATE)[0]
+    out = engine.render(score, songs, limit=False).audio
+    assert np.abs(out[900:1500]).max() > 0.1                                   # the first sound of the file is there
+    too_far = {**score, "plays": [{**score["plays"][0], "from": -3}]}
+    assert "its file runs from bar -2" in sc.check(too_far, songs, RATE)[0][0]

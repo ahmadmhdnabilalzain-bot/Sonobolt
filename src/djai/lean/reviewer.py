@@ -22,8 +22,9 @@ the joins) nothing said here can end ``hold``. Level is never judged by ear (DJA
 judge it, level entries are left out of the brief and a claim about loudness is set aside (found by words, so an unusual
 wording passes; it can then only ask for another version).
 
-Audio leaves only through ``ear_audit.ask_gemini``, under ``ear_audit.sending_allowed``. ``DJAI_REVIEWER_MODEL`` names the
-model (default the DJ's, ``ear_audit.MODEL``).
+An intro's audio leaves only through ``intro_ear`` (the listener, under its money stop). The joins of a mix still use
+``ear_audit.ask_gemini``, under ``ear_audit.sending_allowed``; ``DJAI_REVIEWER_MODEL`` names their model (default
+``ear_audit.MODEL``).
 
 ``review`` takes any ``rebuild``, ``checks`` and ``measure``. ``review_intro`` hands in a groove build's; ``review_joins``
 runs after ``dj_mind.think``: each join is rendered by itself, the joins ``transition_judge`` rates lowest go first, a
@@ -51,7 +52,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from . import SAMPLE_RATE, audio_io, dj_mind, ear_audit, knowledge, loudness, owner_gate
+from . import SAMPLE_RATE, audio_io, dj_mind, ear_audit, intro_ear, knowledge, loudness, owner_gate
 from .song_budget import SPENT, SongBudget
 from .mix import deck as md
 from .reason import rules
@@ -60,7 +61,7 @@ ROUNDS = 2
 MAX_REQUESTS = 6          # one intro or join: the first verdict, then two comparisons of two requests each, and one spare
 BOTHERS = 3               # a fault under this severity (1 to 5) asks for nothing
 ENTRY_LIMIT = 8           # pool entries in the brief
-MAX_CLIP_S = 40.0         # each recording
+MAX_CLIP_S = 60.0         # each recording: 16 bars down to 64 BPM
 GAP_S = 1.5               # silence between the two recordings of a pair
 MODEL_ENV = "DJAI_REVIEWER_MODEL"
 SINGLE_FILE = "single file, weak evidence"
@@ -81,19 +82,16 @@ follow{pair}. {facts}
 Do not judge loudness or level: it is measured elsewhere{matched}.
 
 Describe first: for each bar say in a few words what plays (drums, bass, melody, chords, voice). Then name the faults you \
-hear, or none: many are fine, do not invent one. For each fault give the bar{which}, what it is, "severity" 1 (nobody would \
-notice) to 5 (I would not play it), "symptom" (one of the names below) and "entries" (ids of the entries below it rests on, \
-or none). {preference}
+hear, or none{lean}. For each fault give the bar{which}, what it is, "severity" 1 (nobody would \
+notice) to 5 (I would not play it){ask_entries}. {preference}
 
 Symptoms:
-{symptoms}
-
-What to listen for, from producers, DJs and this DJ's employer (each entry has an id and says how it is known):
-
-{knowledge}
+{symptoms}{knowledge}
 
 JSON only: {{"bars":["1: ...", ...],"faults":[{{{recording}"bar":n,"what":"...","severity":n,"symptom":"...",\
 "entries":["..."]}}],"better":{better}}}"""
+LISTEN_FOR = ("\n\nWhat to listen for, from producers, DJs and this DJ's employer (each entry has an id and says how it is "
+              "known):\n\n")
 
 
 class NotHeard(RuntimeError):
@@ -210,18 +208,28 @@ def brief_entries(case: Case, symptoms=(), with_cases: bool = True) -> list:
 
 
 def prompt_for(case: Case, symptoms=(), with_cases: bool = True) -> str:
-    pair = case.against is not None
-    facts = "; ".join(f"{k}: {v}" for k, v in case.facts.items())
+    """An intro is heard blind (DJAI-655): the bar length to place a fault by, and no measured fact, listening point or
+    expected answer. A join of a mix gets the facts and the pool's brief."""
+    pair, blind = case.against is not None, case.stage == "intro"
+    if blind:
+        bar = case.facts.get("bar length")
+        facts = f"Bar 1 starts at 0 s; each bar is {bar}." if bar else ""
+    else:
+        found = "; ".join(f"{k}: {v}" for k, v in case.facts.items())
+        facts = f"Measured: {found}." if found else ""
     return QUESTION.format(
         what=("Two recordings" if pair else "A recording") + (" of an intro into a song," if case.stage == "intro"
                                                               else " of a transition between songs,"),
         bars=case.bars, pair=f" in one clip with {GAP_S:g} s of silence between them" if pair else "",
-        facts=f"Measured: {facts}." if facts else "", matched=", and the two are matched" if pair else "",
+        facts=facts, lean="" if blind else ": many are fine, do not invent one",
+        ask_entries=', "symptom" (one of the names below)' if blind else
+        ', "symptom" (one of the names below) and "entries" (ids of the entries below it rests on, or none)',
+        matched=", and the two are matched" if pair else "",
         which=' and "recording" (1 or 2)' if pair else "",
         preference="Then say which of the two you would rather play: 1, 2, or 0 when neither is better." + PAID if pair
         else '"better" is 0.',
         symptoms="\n".join(f"- {s}: {knowledge.SYMPTOMS[s]}" for s in CLIP_SYMPTOMS),
-        knowledge=knowledge.review_brief(brief_entries(case, symptoms, with_cases)),
+        knowledge="" if blind else LISTEN_FOR + knowledge.review_brief(brief_entries(case, symptoms, with_cases)),
         recording='"recording":n,' if pair else "", better="0, 1 or 2" if pair else "0")
 
 
@@ -575,11 +583,14 @@ def intro_case(attempt: dict, styles=(), facts: dict | None = None) -> Case:
     return Case(mono, edit.rate, known, edit.intro_bars + decide.SONG_BARS, tuple(styles), "intro")
 
 
-def _metered(ask: Ask, budget: SongBudget) -> Ask:
-    """``ask`` within the song's budget, its tokens counted there."""
+def _metered(ask: Ask | None, budget: SongBudget) -> Ask:
+    """``ask`` (None: the listener, through ``intro_ear``) within the song's budget, its tokens counted there."""
     def real(wav: bytes, prompt: str, read):
+        def send(tries: int):
+            return intro_ear.current().ask(intro_ear.MODEL, wav, prompt, tries=tries, read=read)
+
         try:
-            answer, usage = budget.ask("reviewer", model(), wav, prompt, read, tries=1)
+            answer, usage = budget.ask("reviewer", intro_ear.MODEL, send, tries=1)
         except ear_audit.EarUnavailable as exc:
             raise NotHeard(str(exc), 1) from exc
         return answer, int(usage.get("attempts", 1))
@@ -591,10 +602,10 @@ def _metered(ask: Ask, budget: SongBudget) -> Ask:
         budget.count("reviewer", model(), {"attempts": sent})
         return answer, sent
 
-    return real if ask is ask_model else stand_in
+    return real if ask is None else stand_in
 
 
-def review_intro(best: dict, rebuild, rep: dict, *, ask: Ask = ask_model, owner_heard: bool = False,
+def review_intro(best: dict, rebuild, rep: dict, *, ask: Ask | None = None, owner_heard: bool = False,
                  hear_rebuilds: bool = False) -> dict:
     """The reviewer over a build's attempt: ``rebuild`` is its ``groove_build.Rebuilder``, with ``runner_up`` and
     ``budget``. Without ``hear_rebuilds`` a report on the build as it is (``review``); with it the song is settled
@@ -602,7 +613,7 @@ def review_intro(best: dict, rebuild, rep: dict, *, ask: Ask = ask_model, owner_
     returned. Never raises."""
     from . import decide, groove_build
 
-    blocked = owner_gate.refusal(owner_heard) if ask is ask_model else None
+    blocked = owner_gate.refusal(owner_heard) if ask is None else None
     # the deciding step put another version in place of the one that was built: that is new audio
     if not blocked and (rep.get("decision") or {}).get("outcome") == "replaced":
         blocked = owner_gate.refusal(True, new_audio=True, hear_rebuilds=hear_rebuilds)
@@ -662,7 +673,7 @@ def review_intro(best: dict, rebuild, rep: dict, *, ask: Ask = ask_model, owner_
                                propose=lambda f: decide.DOES[decide.ACTIONS.get(f.symptom, decide.OTHER_PASSAGE)])
             line.update(decision=found["end"], reason=found["why"])
         chosen = found.pop("version").handle or best
-        rep["review"] = {**found, "version": chosen["label"], "model": model()}
+        rep["review"] = {**found, "version": chosen["label"], "model": intro_ear.MODEL if ask is None else model()}
         return chosen
     except Exception as exc:  # noqa: BLE001 - the reviewer never takes the build down
         LOG.error("reviewer failed (%s)", type(exc).__name__)

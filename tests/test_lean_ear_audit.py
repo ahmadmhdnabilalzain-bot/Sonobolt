@@ -400,8 +400,11 @@ def test_a_silent_vocal_stem_is_not_a_leftover_vocal_where_the_beat_stops():
     silent = np.zeros((len(x), 2), np.float32)
     assert ea.screen(x, GEO, vocals=silent) == []
     sung = silent.copy()
-    sung[int(GEO.at(3) * SR) : int(GEO.at(4) * SR)] = 0.1
-    assert [(f["type"], f["bar"]) for f in ea.screen(x, GEO, vocals=sung)] == [("leftover_vocal", 3)]
+    a, b = int(GEO.at(3) * SR), int(GEO.at(4) * SR)
+    sung[a:b] = (np.random.default_rng(5).standard_normal((b - a, 1)) * 0.2).astype(np.float32)      # changes, as a voice does
+    assert ea.screen(x, GEO, vocals=sung) == []                  # the stem is loud, the voice is not in the audio
+    heard = x + sung[:, 0] if x.ndim == 1 else x + sung
+    assert ("leftover_vocal", 3) in [(f["type"], f["bar"]) for f in ea.screen(heard, GEO, vocals=sung)]
 
 
 @pytest.mark.parametrize("bar", [5, 10, 11, 12, 16])

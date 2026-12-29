@@ -99,6 +99,19 @@ def test_the_parts_are_joined_on_the_bar_line_and_named():
     assert "120 BPM until bar 17, then 150: leave before it" in song.report["reasons"]
 
 
+def test_two_grids_are_built_only_with_the_switch_on(monkeypatch):
+    from djai.lean import bar_mend
+    beats, downs = beats_at((64, 120.0), (40, 150.0))
+    asked = []
+    monkeypatch.setattr(two_tempo, "make", lambda *a, **k: asked.append(1) or "two")
+    monkeypatch.setattr(bar_mend, "steadied", lambda *a: (_ for _ in ()).throw(RuntimeError("one tempo, as before")))
+    monkeypatch.delenv(two_tempo.SWITCH, raising=False)
+    with pytest.raises(RuntimeError, match="as before"):
+        bar_mend.remake_mended(np.zeros(9), {}, beats, downs, RATE)
+    monkeypatch.setenv(two_tempo.SWITCH, "1")
+    assert bar_mend.remake_mended(np.zeros(9), {}, beats, downs, RATE) == "two" and asked == [1]
+
+
 def hits(*parts, rate=8000):
     """A kick on every beat and a clap on the second and fourth, parts given as ``(seconds, bpm)``."""
     out = []
@@ -118,16 +131,6 @@ def test_an_ending_at_its_own_tempo_is_heard_from_the_hits_without_a_tracker():
     assert two_tempo.heard(hits((230, 122.5)), 8000, None, np.zeros(0)) is None
 
 
-def test_an_ordered_new_phase_cuts_at_the_named_bar_and_keeps_the_tempo():
-    source = 0.5 * np.arange(400)
-    one = Built(np.zeros(1), {}, 120.0, 0, 100, RATE, {"source_s": list(source)})
-    change = two_tempo.at_bar(one, 41)
-    assert change.ordered and change.at_s == source[160] and change.bpm == change.then_bpm == 120.0
-    for bar in (1, 95):
-        with pytest.raises(ValueError, match="new_phase"):
-            two_tempo.at_bar(one, bar)
-
-
 def test_the_seam_is_found_near_the_ordered_bar():
     hz, bpm = 200.0, 120.0                                   # a beat is 100 frames, a bar 400
     curve = np.zeros(400 * 64)
@@ -137,23 +140,6 @@ def test_the_seam_is_found_near_the_ordered_bar():
     for ordered in (39, 41, 43):
         assert two_tempo.seam(curve, hz, 0.0, bpm, ordered) == 41
     assert two_tempo.seam(curve, hz, 0.0, bpm, 20) == 20     # nothing changes there: the order stands
-
-
-def test_after_an_ordered_phase_the_second_part_keeps_the_first_parts_tempo():
-    asked = []
-
-    def build(mix, stems, beats_s, downs_s, rate, **kwargs):
-        asked.append(kwargs.get("tempo"))
-        return Built(mix.copy(), {k: v.copy() for k, v in stems.items()}, 105.0 if not asked[:-1] else kwargs.get("tempo") or 104.0,
-                     0, int(len(mix) / rate * 105 / 240), rate,
-                     {"source_s": list(np.arange(0, len(mix) / rate, 60 / 105)), "reasons": [], "confidence": "high",
-                      "bar_check": {"verdict": "ok"}})
-
-    mix = np.zeros(200 * RATE, dtype=np.float32)
-    beats = np.arange(0, 200, 60 / 104.5)
-    change = two_tempo.Change(60 * 240 / 105, 105.0, 105.0, ordered=True)
-    song = two_tempo.make(build, mix, {"drums": mix}, beats, beats[::4], RATE, change)
-    assert asked == [None, 105.0] and song.report["new_phase"]["bpm"] == 105.0
 
 
 def test_a_trackers_change_that_the_hits_do_not_keep_is_dropped():

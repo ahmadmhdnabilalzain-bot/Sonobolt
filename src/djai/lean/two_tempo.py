@@ -7,6 +7,7 @@ second tempo. A slow slide is not a jump and is left to the one-tempo maps.
 """
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 
@@ -15,6 +16,7 @@ import numpy as np
 from . import pulse
 from .one_tempo import Song
 
+SWITCH = "DJAI_TWO_TEMPOS"
 BEATS = 4
 JUMP = 0.06                # tempos further apart than this are two tempos, not a drift
 HELD = 0.02                # each part keeps its own tempo this closely (the middle half of its beats)
@@ -29,13 +31,17 @@ JOIN_S = 0.005
 TAIL_BEATS = 8             # of the second part given to the first build, so that its last bar is whole
 
 
+def switched_on() -> bool:
+    """``DJAI_TWO_TEMPOS=1``. Off by default until a jump is found on every song it is there; off, such a song is built at one tempo as before."""
+    return os.environ.get(SWITCH, "0").strip() == "1"
+
+
 @dataclass(frozen=True)
 class Change:
     at_s: float            # the downbeat in the recording where the second tempo starts
     bpm: float
     then_bpm: float
     sure: bool = True      # False: the tempos differ but a part does not read cleanly; built the same way, failed by name
-    ordered: bool = False  # a new phase the DJ ordered: the tempo may be the same, the second part finds its own beats
 
 
 def _whole(spans: np.ndarray) -> np.ndarray:
@@ -142,21 +148,11 @@ def seam(onsets: np.ndarray, frame_hz: float, beat1_s: float, bpm: float, bar: i
     return best if score[best] > score.get(bar, 0.0) * SEAM_GAIN else bar
 
 
-def at_bar(one: Song, bar: int) -> Change:
-    """The change an order names: a new phase from ``bar`` (from 1) of a one-tempo build, at its own tempo. ``one``
-    reports ``source_s``, the recording's second of every beat."""
-    source = np.asarray(one.report["source_s"], float)
-    last = len(source) // BEATS - LEAST_BEATS // BEATS + 1
-    if not 1 < bar <= last:
-        raise ValueError(f"new_phase must be a bar from 2 to {last}, not {bar}")
-    return Change(float(source[(bar - 1) * BEATS]), one.bpm, one.bpm, ordered=True)
-
-
 def confirmed(change: Change | None, drums: np.ndarray, rate: int, bass: np.ndarray | None = None) -> Change | None:
     """A tracker's change kept only where the hits themselves keep another pulse after it: a tracker that goes over to
     counting differently (double, two against three) on a song of one pulse is not a change of tempo."""
-    if change is None:
-        return None
+    if change is None or drums is None:      # no drums to ask: the tracker's word stands
+        return change
     cut = int(change.at_s * rate)
     after = pulse.read(drums[cut:], rate, None if bass is None else bass[cut:])
     before = pulse.read(drums[:cut], rate, None if bass is None else bass[:cut])
@@ -170,18 +166,15 @@ def make(build: Callable[..., Song], mix: np.ndarray, stems: dict[str, np.ndarra
     cut = int(round(change.at_s * rate))
     reach = min(len(mix), cut + int(TAIL_BEATS * 60.0 / change.bpm * rate))
 
-    def part(a: int, b: int, from_s: float, to_s: float, split: bool = False, **more) -> Song:
+    def part(a: int, b: int, from_s: float, to_s: float) -> Song:
         sliced = lambda arrays: {name: x[a:b] for name, x in arrays.items()}      # noqa: E731
         inside = lambda t: t[(t >= from_s - 0.05) & (t < to_s)] - a / rate         # noqa: E731
         return build(mix[a:b], sliced(stems), inside(beats), inside(downs), rate,
-                     extra=sliced(extra) if extra else None, keep_source=True, split=split, **kwargs, **more)
+                     extra=sliced(extra) if extra else None, keep_source=True, split=False, **kwargs)
 
     one = part(0, reach, 0.0, reach / rate)
     start = max(cut - int(0.05 * rate), 0)
-    # after an ordered new phase the rest may still jump to a second tempo of its own
-    # ... at the first part's whole tempo: a song half way between two would else be rounded one way here, one there
-    two = part(start, len(mix), change.at_s, len(mix) / rate, split=change.ordered,
-               **({"tempo": one.bpm} if change.ordered else {}))
+    two = part(start, len(mix), change.at_s, len(mix) / rate)
     source = np.asarray(one.report["source_s"], float)
     lines = np.arange(0, len(source), BEATS)
     bar = int(np.argmin(np.abs(source[lines] - change.at_s)))                      # bars of the first part
@@ -200,14 +193,10 @@ def make(build: Callable[..., Song], mix: np.ndarray, stems: dict[str, np.ndarra
     report.pop("source_s", None)
     report["tempo_after"] = {"bar": bar + 1, "bpm": two.bpm, "at_s": round(end / one.rate, 3)}
     report["reasons"] = [*one.report["reasons"], *(f"from bar {bar + 1}: {r}" for r in two.report["reasons"]),
-                         f"a new phase from bar {bar + 1}, as ordered: listen to the join" if change.ordered
-                         else f"{one.bpm:g} BPM until bar {bar + 1}, then {two.bpm:g}: leave before it"]
-    report["second_part"] = {k: v for k, v in two.report.items() if k != "source_s"}
-    if change.ordered:
-        report["new_phase"] = report.pop("tempo_after") | {"bpm": two.bpm}
-        if later := two.report.get("tempo_after"):
-            report["tempo_after"] = {"bar": bar + later["bar"], "bpm": later["bpm"],
-                                     "at_s": round(end / one.rate + later["at_s"] - two.beat0 / two.rate, 3)}
+                         f"{one.bpm:g} BPM until bar {bar + 1}, then {two.bpm:g}: leave before it"]
+    report["source_map"] = [*((report.get("source_map") or [])[:bar]),
+                            *([round(s + (end - two.beat0) / one.rate, 4), round(t + start / rate, 4)] for s, t in two.report.get("source_map") or [])]
+    report["second_part"] = {k: v for k, v in two.report.items() if k not in ("source_s", "source_map")}
     if not change.sure:
         report["reasons"].append(f"a change of tempo is suspected at bar {bar + 1} but not sure: listen before using")
         report["confidence"] = "low"

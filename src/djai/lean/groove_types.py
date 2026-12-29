@@ -1,7 +1,7 @@
 """Shared shapes of the groove intro engine (``docs/products/INTROS-V3.md``). No audio work here.
 
 Every module after ``one_tempo`` works on a ``Song``: audio already remade to ONE exact tempo, so a bar's position is
-arithmetic (``Song.at``) and never a tracked estimate.
+arithmetic (``Song.at``) and never a tracked estimate. A song that jumps to a second tempo has two such stretches: ``Song.grid``.
 """
 
 from __future__ import annotations
@@ -10,10 +10,11 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from . import SAMPLE_RATE
+from . import SAMPLE_RATE, tempo_grid
 
 BEATS = 4  # beats per bar: the engine makes 4/4 files only
 STEMS = ("drums", "bass", "vocals", "other")
+PLAN_AFTER_BARS = 4  # song kept behind the intro in ``Edit.plan``: one phrase to read its level and place from
 
 
 @dataclass
@@ -31,12 +32,22 @@ class Song:
 
     @property
     def bar(self) -> float:
-        """Frames per bar. Not rounded: round positions, never the period."""
+        """Frames per bar at the song's first tempo. Not rounded: round positions, never the period."""
         return BEATS * 60.0 * self.rate / self.bpm
 
     def at(self, bar: float) -> int:
-        """Frame of a bar line; fractions are beats (``at(3.25)`` is bar 3, beat 2)."""
-        return int(round(self.beat0 + bar * self.bar))
+        """Frame of a bar line; fractions are beats (``at(3.25)`` is bar 3, beat 2). Right after a tempo change too."""
+        if not self.report.get("tempo_after"):
+            return int(round(self.beat0 + bar * self.bar))
+        return int(round(self.grid.time_of(bar) * self.rate))
+
+    @property
+    def grid(self) -> tempo_grid.TempoGrid:
+        return tempo_grid.of_song(self.bpm, self.beat0 / self.rate, self.report)
+
+    def source_at(self, t: float) -> float | None:
+        """The second of the untouched recording that plays at second ``t`` of the song, by the clock of the build itself; None when it kept none."""
+        return tempo_grid.source_at(self.report.get("source_map"), t)
 
     @property
     def instrumental(self) -> np.ndarray:
@@ -70,6 +81,20 @@ class Edit:
     intro_bars: int
     rate: int = SAMPLE_RATE
     report: dict = field(default_factory=dict)
+    plan: np.ndarray | None = field(default=None, repr=False)  # mono: the intro as finishing laid it (its repairs and
+    # last bar in it) and the song after it, before any level, shelf, limiter or codec: what the file is compared with
+    line: int | None = None  # the frame of the untouched song that plays at ``entry``; from there both run on together
+    grid: tempo_grid.TempoGrid | None = None  # where the bars of the file lie; None: one tempo from ``beat0`` on
+
+    @property
+    def one_tempo_until_s(self) -> float | None:
+        """Where the file goes over to a second tempo, None when it does not."""
+        return None if self.grid is None or self.grid.one else self.grid.anchors[1].at_s
+
+    @property
+    def source_at_s(self) -> tuple[float, float] | None:
+        """``(seconds of the file, seconds of the untouched song)`` that play together from the entry on, if known."""
+        return None if self.line is None else (self.entry / self.rate, self.line / self.rate)
 
 
 @dataclass

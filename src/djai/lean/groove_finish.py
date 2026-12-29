@@ -35,7 +35,7 @@ from scipy.ndimage import maximum_filter1d
 from scipy.signal import butter, resample_poly, sosfilt, sosfiltfilt
 
 from . import fades, file_check, fx, groove_loop, loudness
-from .groove_types import BEATS, STEMS, Edit, Groove, Song
+from .groove_types import BEATS, PLAN_AFTER_BARS, STEMS, Edit, Groove, Song
 from .intro_fx import freeverb
 from .limiter import peak_envelope, smooth_gain, true_peak_db
 from .standard_level import CEILING_DBTP, CODEC_MARGIN_DB, TARGET_LUFS, to_standard
@@ -134,6 +134,9 @@ STEADY_ROOM_DB = 0.1
 HOLD_MOST_DB = 0.3  # a raise may push one bar this far past the steadiness limit; the bar is held back by it
 BASS_LAST_DB = (1.0, 2.0, 3.0)  # the shelf steps tried on a finished file whose intro bass still fails
 BASS_LOUDNESS_COST_LU = 0.2  # ... and none that leaves the whole file this much quieter
+LIFT_SQUASH_DB = 0.5  # a lift after publishing may ask this much more of the peak ceiling in the intro, no more
+LEVEL_RETRY_DB = 3.0  # an intro still too quiet after publishing is raised once, by this at most
+LEVEL_RETRY_MARGIN_DB = 0.2  # ... aiming this far inside the check's limit (the MP3 still moves it a little)
 END_SOUND_DB = -60.0  # the song's last sound: the last 50 ms this close to its overall level (a fade-out stays whole)
 END_KEEP_S = 1.0  # silence kept after it
 END_FADE_S = 0.05  # and the file ends at digital zero
@@ -572,7 +575,8 @@ def lost_by(new, old) -> list[str]:
 
 def first_beat(groove: Groove, song: Song) -> tuple[Groove, list]:
     """A recording that begins a moment inside its first beat has no hit on beat 1: that beat is taken from the nearest
-    intro bar that has one. ``[bar borrowed from (1 = first), milliseconds that were missing]``, or [] when nothing was."""
+    intro bar that has one, for bar 1 and for every bar that plays the same song bar again (a loop repeats the hole).
+    ``[bar borrowed from (1 = first), milliseconds that were missing]``, or [] when nothing was."""
     rate, beat = song.rate, int(round(song.bar / BEATS))
     level = 0.1 * np.percentile(np.abs(groove.audio[: 2 * int(song.bar)]), 99.5)
 
@@ -591,9 +595,21 @@ def first_beat(groove: Groove, song: Song) -> tuple[Groove, list]:
         fade = int(0.01 * rate)
         mix[-fade:, 0] = np.linspace(1.0, 0.0, fade)
 
+        held = [w + i for w, length, _ in groove.report.get("segments") or [] for i in range(int(length))]
+        starts = [0]
+        if len(held) == groove.n_bars:
+            again = [int(round(j * song.bar)) for j in range(1, groove.n_bars - 1) if held[j] == held[0]]
+            starts += [b for b in again if FIRST_HIT_LATE_MS < silence(b) < 500.0 * beat / rate]
+
         def borrowed(x):
             x = np.array(x)
-            x[:beat] += (x[a : a + beat] - x[:beat]) * mix
+            piece = np.array(x[a : a + beat])
+            for b in starts:
+                into = np.array(mix)
+                if b:  # inside the file: in over a moment, so the join cannot click
+                    n = int(0.002 * rate)
+                    into[:n, 0] *= np.linspace(0.0, 1.0, n)
+                x[b : b + beat] += (piece - x[b : b + beat]) * into
             return x
 
         layers = {name: borrowed(x) for name, x in groove.layers.items()}
@@ -915,19 +931,59 @@ def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0, le
     of the intro (``REPAIRS``) are kept only if the finished file's checks gain by them (``lost_by``); the
     ones left out are named in ``report["repairs_dropped"]``. Last, the whole file goes to the published loudness.
     ``level_nudge_db`` moves the intro against the song (a listener's "louder" or "quieter"). An intro of the song's
-    own music whose bass the file check still fails gets ``keep_bass``."""
+    own music whose bass the file check still fails, and any intro short of bass, gets ``keep_bass``; before that an
+    intro that reads too quiet once published is raised once (``raise_quiet``)."""
     base = _repaired(groove, song, shape, seed)
     out = publish(base, level_nudge_db)
-    if groove.report.get("continuous") or groove.source != "beat":
+    base, out = raise_quiet(base, out, song, level_nudge_db)
+    own_music = groove.report.get("continuous") or groove.source != "beat"
+    bass = level_checks(out.audio, out.rate, out.bpm, out.intro_bars)[1]
+    if own_music or (not bass.passed and (bass.value or 0.0) < 0):
         out = keep_bass(base, out, song, level_nudge_db)
     return out
 
 
 def _file_checks(edit: Edit, song: Song) -> list:
-    return file_check.check(edit.audio, bpm=edit.bpm, intro_bars=edit.intro_bars, rate=edit.rate, source=song.mix)
+    return file_check.check(edit.audio, bpm=edit.bpm, intro_bars=edit.intro_bars, rate=edit.rate, source=song.mix,
+                            source_at_s=edit.source_at_s)
 
 
-def _bass_moved(base: Edit, shelf_db: float, ceiling_db: float) -> tuple[Edit, float]:
+def _over_ceiling(before: Edit, published: Edit) -> float:
+    """dB by which the intro's peaks of ``before``, at the gain ``published`` got, would pass the peak ceiling: what has
+    to be limited off them."""
+    peak = true_peak_db(before.audio[: before.entry]) + published.report["loudness"]["gain_db"]
+    return max(peak - (CEILING_DBTP - CODEC_MARGIN_DB), 0.0)
+
+
+def raise_quiet(base: Edit, out: Edit, song: Song, level_nudge_db: float = 0.0) -> tuple[Edit, Edit]:
+    """``(base, out)``, or both with the intro raised once when the published file (``out``) still reads too quiet: by
+    what the check says is missing, ``LEVEL_RETRY_DB`` at most, and no further than the peak ceiling has room
+    (``LIFT_SQUASH_DB``). Kept when it costs no other check. Never against a listener who asked for quieter."""
+    def level(edit: Edit):
+        return level_checks(edit.audio, edit.rate, edit.bpm, edit.intro_bars)[0]
+
+    was = level(out)
+    if level_nudge_db < 0 or was.passed or not was.judged or was.value is None or was.value >= 0:
+        return base, out
+    peak = true_peak_db(base.audio[: base.entry]) + level_nudge_db + out.report["loudness"]["gain_db"]
+    room = max(CEILING_DBTP - CODEC_MARGIN_DB - peak, 0.0) + LIFT_SQUASH_DB
+    aim = -file_check.AFTER_RANGE_DB if was.limit == -file_check.FULL_UNDER_DB else was.limit  # level with what follows
+    add = float(min(aim - was.value + LEVEL_RETRY_MARGIN_DB, room, LEVEL_RETRY_DB))
+    beat = 60.0 / base.bpm * base.rate
+    gain = round(base.report["level"]["intro_gain_db"] + add, 2)
+    report = {**base.report, "level": {**base.report["level"], "intro_gain_db": gain},
+              "intro_level_repair": {"added_db": round(add, 2), "was_db": round(was.value, 2)}}
+    raised = replace(base, audio=nudge_intro(base.audio, base.entry, beat, add), report=report)
+    trial = publish(raised, level_nudge_db)
+    now = level(trial)
+    worse = [n for n in worse_checks(_file_checks(trial, song), _file_checks(out, song)) if n != "intro_level"]
+    if worse or not (now.passed or (now.value or -np.inf) > was.value):
+        return base, out
+    trial.report["intro_level_repair"]["now_db"] = round(float(now.value), 2)
+    return raised, trial
+
+
+def _bass_moved(base: Edit, shelf_db: float, ceiling_db: float, *, tame: bool = True) -> tuple[Edit, float]:
     """``(edit, dB)``: ``base`` with the intro's bass shelved by ``shelf_db``, back to nothing before the switch, and,
     when the bass is to stay or grow, the intro's hits brought under ``ceiling_db`` (``tame_hits``), so that the
     published level's limiter does not take the bass off them again. The dB is how far the hits came down."""
@@ -937,7 +993,7 @@ def _bass_moved(base: Edit, shelf_db: float, ceiling_db: float) -> tuple[Edit, f
         moved = intro + (low_shelf(intro, rate, shelf_db) - intro) * _back_to_the_song(entry, rate)
         audio = np.concatenate([moved.astype(np.float32), audio[entry:]])
     down = 0.0
-    if shelf_db >= 0:
+    if tame and shelf_db >= 0:
         audio, down = tame_hits(audio, entry, rate, ceiling_db)
     was = base.report["level"]
     report = {**base.report, "level": {**was, "bass_shelf_db": round(was["bass_shelf_db"] + shelf_db, 2)}}
@@ -947,8 +1003,9 @@ def _bass_moved(base: Edit, shelf_db: float, ceiling_db: float) -> tuple[Edit, f
 def keep_bass(base: Edit, out: Edit, song: Song, level_nudge_db: float = 0.0) -> Edit:
     """``out`` (``base`` published) unless its intro bass fails the file check by no more than a light shelf can close.
     Then: a bass that is short first has only the intro's hits tamed (the published level's limiter is what takes it off
-    a loud kick); one more than ``OWN_SHELF_FROM_DB`` out may also get a shelf of 1, 2 or 3 dB, up with the taming or
-    down on its own; so may a bass that is over only because the whole intro was raised. The first that passes, costs no other check and leaves the file as loud is taken; else ``out``."""
+    a loud kick), then gets a shelf of 1, 2 or 3 dB: with the taming when it is more than ``OWN_SHELF_FROM_DB`` out, else
+    without it and only as far as the peak ceiling has room (``LIFT_SQUASH_DB``). A bass that is over gets the shelf down
+    when it is that far out, or is over only because the whole intro was raised. The first that passes, costs no other check and leaves the file as loud is taken; else ``out``."""
     def bass(edit: Edit):
         return level_checks(edit.audio, edit.rate, edit.bpm, edit.intro_bars)[1]
 
@@ -960,15 +1017,19 @@ def keep_bass(base: Edit, out: Edit, song: Song, level_nudge_db: float = 0.0) ->
     ceiling = CEILING_DBTP - CODEC_MARGIN_DB - (TARGET_LUFS - loud["before_lufs"])  # needs no limiting at the target
     before = None
     ours = not short and base.report["level"]["intro_gain_db"] >= now.value - BASS_WINDOW_DB   # raised over by us
-    shelves = BASS_LAST_DB if ours or abs(now.value) > OWN_SHELF_FROM_DB else ()  # else, that near, it is not shelved
+    near = abs(now.value) <= OWN_SHELF_FROM_DB
+    shelves = BASS_LAST_DB if short or ours or not near else ()  # a bass that near and over is not shelved
     for step in ((0.0,) if short else ()) + shelves:
         shelf = step if short else -step
         if abs(base.report["level"]["bass_shelf_db"] + shelf) > OWN_SHELF_RANGE_DB[1]:
             continue
-        moved, down = _bass_moved(base, shelf, ceiling)
+        plain_lift = short and near and shelf > 0  # no taming: nothing is squashed to make room for it
+        moved, down = _bass_moved(base, shelf, ceiling, tame=not plain_lift)
         if not shelf and not down:
             continue
         trial = publish(moved, level_nudge_db)
+        if plain_lift and _over_ceiling(moved, trial) > _over_ceiling(base, out) + LIFT_SQUASH_DB:
+            continue
         after = bass(trial)
         if abs(after.value or 0.0) > BASS_WINDOW_DB - STEADY_ROOM_DB:
             continue
@@ -1370,7 +1431,9 @@ def _finish(groove: Groove, song: Song, shape: str, seed: int, repairs: set, did
             )
         },
     }
-    return Edit(audio, song.bpm, pre, entry, groove.n_bars, rate, report)
+    laid, tail, _, _ = build(0.0, 0.0)
+    plan = np.concatenate([laid, tail[: int(round(PLAN_AFTER_BARS * bar))]]).mean(axis=1).astype(np.float32)
+    return Edit(audio, song.bpm, pre, entry, groove.n_bars, rate, report, plan, line)
 
 
 def ending(shape: str, added: dict) -> str:

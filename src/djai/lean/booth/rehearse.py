@@ -39,7 +39,7 @@ from pathlib import Path
 import numpy as np
 
 from ..setplan import camelot_distance, estimate_key
-from . import check, check_score, closelook, crossfader, engine, placing, soundshot, tuning, kicks as kicktimes, mode, score as booth_score, sections
+from . import censor, chains, cues, check, check_score, closelook, crossfader, engine, placing, soundshot, tuning, kicks as kicktimes, mode, score as booth_score, sections
 from .marks import grid_marks
 from .song import BEATS, LETTERS, PARTS
 
@@ -443,6 +443,10 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
     from .run import load_songs
 
     songs_dir, cache = Path(songs_dir), Path(cache) if cache else None
+    try:
+        score = chains.expand(score, songs_dir)
+    except (KeyError, TypeError, ValueError, IndexError) as exc:
+        return {"refused": [str(exc)], "text": f"NOT PLAYED: {exc}"}
     songs = load_songs(score, songs_dir)
     try:
         score, songs = soundshot.expand(score, songs)
@@ -455,7 +459,7 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
     if refused:
         return {"refused": refused, "text": "NOT PLAYED: " + "; ".join(refused)}
     score = crossfader.expand(score)                 # before anything reads it: a crossfader line is the plays' levels
-    written, score = score, tuning.apply(booth_score.own_tempo(score), songs)                           # as played: every song at one tuning
+    written, score = score, tuning.apply(booth_score.own_tempo(cues.apply(score, songs)[0]), songs)                           # as played: every song at one tuning
     first, last = int(from_bar), int(to_bar)
     rate = next(iter(songs.values())).rate
     lo_bar, hi_bar = max(first - 1, 1), min(last + 1, int(score["bars"]) + 1)          # a bar around, to judge the inside
@@ -581,6 +585,7 @@ def rehearse(score: dict, songs_dir: str | Path, from_bar: int, to_bar: int, *, 
     result["placing"] = placing.warnings({**score, "plays": [d["play"] for d in decks],
                                           "shots": [s for s in score.get("shots", [])
                                                     if any(first <= float(at) < last for at in s["at"])]}, songs)
+    result["censored"] = censor.said({**score, "plays": [d["play"] for d in decks]}, songs)
     result["text"] = _text(result, {d["play"]["id"]: d["play"]["song"] for d in decks})
     return result
 
@@ -645,6 +650,7 @@ def _text(r: dict, names: dict[str, str]) -> str:
         said = [f"{n}: " + (f"median {g['median']:+.0f}, worst {g['worst']:+.0f}, drift {g['drift']:+.0f} ms" if g else "not read")
                 for n, g in (("before", fix["kicks_before"]), ("after", fix["kicks_after"]))]
         lines.append("kicks " + "; ".join(said))
+    lines += r.get("censored") or []
     lines.append("HEARD: nobody has listened.")
     lines.append(_verdict(r["problems"]))
     return "\n".join(lines)
