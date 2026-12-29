@@ -132,6 +132,9 @@ def read_song(folder: str | Path, recording: str | Path, words: list[dict] | Non
 _EDIT_LABELS = {"instrumental": "inst"}       # djedit's name for it
 
 
+SUNG_LINES = "sung_lines.json"
+
+
 def edit_record(record: dict, bars: list[float]) -> dict:
     """The reader's record as ``djedit`` reads ``structure.json``: bars counted on the analysis's own bar lines."""
     sections = [{"label": _EDIT_LABELS.get(x["label"], x["label"]), "index": x["number"] - 1,
@@ -205,6 +208,9 @@ def read_track(track_dir: str | Path, accept: Callable[[dict], object], *, hear:
         new = edit_record(record, bars)
         accept(new)
         (track_dir / "structure.json").write_text(json.dumps(new, ensure_ascii=False), encoding="utf-8")
+        # every line with its place and certainty, for a clean version (``clean_song``); lyric text, so it goes with the song's working files
+        lines = [line for x in record["sections"] for line in x["lines"]]
+        (track_dir / SUNG_LINES).write_text(json.dumps(lines, ensure_ascii=False), encoding="utf-8")
         return []
     except Exception as exc:  # noqa: BLE001 - the job goes on with what it had
         log.warning("lyrics reader failed (%s)", type(exc).__name__)

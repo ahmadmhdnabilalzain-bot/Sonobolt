@@ -10,6 +10,7 @@ import pytest
 
 import djai.lean
 import intro_fakes
+from djai.lean import intro_decide, intro_measured  # noqa: E402,F401  (before any stage is stubbed: they bind the real ones)
 from djai.lean import intro_label, audio_io, file_check, groove_build, groove_deck, groove_loop
 from djai.lean.ear_audit import is_fault
 from djai.lean.groove_types import STEMS, Check, Edit, Groove, Song

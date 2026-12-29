@@ -399,5 +399,5 @@ def test_the_measured_trap_builds_a_song_again_to_learn_what_it_was_made_from(re
     with pytest.raises(intro_trap.Refused, match="--stems"):
         intro_measured._load(song[0], out, None)
     made = intro_measured._load(song[0], out, stems)
-    assert made["source"][0].size and made["voice"] is not None and listener.calls == []
+    assert made["source"].want.size and made["voice"] is not None and listener.calls == []
     assert next(out.glob("*.mp3")).read_bytes() == delivered and not _work(tmp_path).exists()      # nothing of it touched

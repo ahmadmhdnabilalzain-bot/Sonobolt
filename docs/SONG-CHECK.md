@@ -60,12 +60,17 @@ Order of remedies for every fault: repair the song, another version of the chang
    form or a spent cost cap (`DJAI_SETTLE_CAP_USD`, 0.50): the rule answers, first the named songs, then all.
 3. New render, new check. The better mix is kept, the one before is put aside whole, so a worse or failed render costs nothing. Three renders at most; the last is all songs plain with plain fades.
 4. A check that does not run is run once more and then holds nothing: the order page says "not checked".
-5. A clean order that is not proven clean plays every song without its singing, from the separated parts, and the order says so. A song without parts is left out of that mix. When fewer than
-   two are left the order fails and its money is released at once: the only end without a mix.
+5. A clean order that is not proven clean is made from the songs' parts (`clean_song.py`): published words that were matched and are sure sing; a line with a marked word, a line that is not sure
+   and singing outside every line play without the voice; a song whose words are not known well enough plays without it throughout. Songs mainly in Arabic sing as they are (the owner's policy).
+   Every song of such a mix plays plainly. The order says how many songs that touched.
+6. A song without parts is separated once more. Without parts a normal mix still goes out: whole songs joined by plain fades. In a clean mix that song is left out; with fewer than two left
+   the order fails and its money is released at once: the only end without a mix.
 
 The order's record (`job["review"]["settled"]`): every round with its reasons, who decided and why, what was played plainly, the outcome, which render went out, what stayed open, and the
-cost. No title and no word. Tested with a stand-in engine, checker and DJ (18 tests), never with a real render. Because the clean renderer is not built, every clean order would
-today play without singing; the marked words of single lines come with that renderer.
+cost. No title and no word. Tested with a stand-in engine, checker and DJ, and twice through the real web job, renderer and checker with three made-up songs (their parts and words given): an order with a forced
+"two voices" was mended and sent, and a clean order was made from the parts. That render showed one song keeping its edit, cut from the full voice; now every song of a clean mix plays from
+its clean parts, for the mixer's voice guard too. In the mixed MP3 the best match with each song's voice is 0.26 to 0.30, against 0.96 where the voice is there. No real recording has been through it. The list of marked words is
+English and provisional.
 
 **What has to change with it:** the texts that promise "a member of our team" (`web/quality.py`, the site, the terms); `review` as a job state (kept only to read old
 jobs); the songs are deleted after the last remedy, not at the first hold; an hourly count of orders that end in the last remedy, with an alarm.
@@ -95,8 +100,11 @@ Built here with the real builder; beat 1 is known exactly, because the songs wer
 - **His second round, on sheets worded after his remarks:** still none "ready". One (c09) is held by the way out alone, two by beat 1 and the way out, and w07 he now takes for
   wrongly counted, which it is. No repair fitted, so all four end as "open points" and keep their intros. His most frequent blocking needs: a sure place to leave the song (4 of 4), a
   sure beat 1 (3 of 4). The songs were built without the section map, which is where a way out comes from; with it that need may shrink. Not tried.
-- **The repair loop has not yet repaired a real file:** he ordered no repair on these four. Repairs, worse results, the round limit and the cost cap are tested on stand-ins only.
-
+- **With complete sheets** (deck, key with its margin, sung lines, beat 1 by the engine) a DJ who did not know the truth approved c09, which is clean; called s02 usable but not approved,
+  because nothing ruled out half a beat then; and ordered "two beats later" on w07. The real builder rebuilt it, its new sheet had no fault, and he approved it: the first whole round of check, repair,
+  check on a built file. No other repair has been ordered on a built file yet.
+- **Half a beat without words:** where singing begins after a rest lies on our beats in five right builds (100 %) and half a beat beside them in the build that was half a beat off (100 %). Real singers
+  are not so exact; where the drums start on our beat this line only casts a doubt.
 - **The count moved on order:** built again with the engine of the same evening, w07 lost its half beat but started two beats late, and the engine's own reading said so without acting. "Count
   from two beats later", ordered through the real builder, put it exactly on the 1 (source beat 64.0 where 64 belongs), and the lines on beat 1 passed. The other new repairs are tested on made faults only.
 

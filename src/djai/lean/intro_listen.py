@@ -19,8 +19,8 @@ from pathlib import Path
 
 import numpy as np
 
-from . import (SAMPLE_RATE, audio_io, decide, file_check, groove_build, intro_approve, intro_ear, intro_expect, intro_label, intro_state,
-               intro_sheet, intro_trap, reviewer)
+from . import (SAMPLE_RATE, audio_io, decide, file_check, groove_build, intro_approve, intro_ear, intro_expect, intro_label, intro_source,
+               intro_state, intro_sheet, intro_trap, reviewer)
 from .groove_types import BEATS, Edit, Song
 from .song_budget import SongBudget
 
@@ -32,16 +32,22 @@ def keep(work: Path, meta: dict, song: Song, attempt: dict, out: dict) -> None:
     clip = edit.audio[:edit.entry + int(round(decide.SONG_BARS * bar))].mean(axis=1)
     vocals = groove_build.vocal_track(song, attempt["groove"], edit, out["trim_db"])[:edit.entry + int(round(bar))]
     voice, melody, tonic = intro_trap.materials(song, attempt["groove"], edit)
-    groove = attempt["groove"]
-    sounding = groove_build.lay_beat(song, groove, [])[1]           # the beat laid under the verse, as in the file
-    after = sounding.mix[song.at(groove.entry_bar):song.at(groove.entry_bar + intro_expect.AFTER_BARS)]
-    source = intro_expect.expected(attempt["laid"].audio, after)
+    groove, laid = attempt["groove"], attempt["laid"]
+    lead = (edit.report.get("added") or {}).get("lead_beats", 0)
+    taken = intro_source.taken(song, groove, lead, laid.audio)      # the song's own bars: no join, beat or repair in them
+    bars = intro_source.bars_of(song, taken, intro_source.parts(groove, laid, edit.rate))
+    plan = edit.plan
+    if plan is None:                                                 # a finisher that says nothing: the intro as it was laid
+        line = song.at(groove.entry_bar)
+        plan = intro_expect.expected(laid.audio, song.mix[line:line + int(round(intro_source.AFTER_BARS * song.bar))])
+    plan = plan / max(1.0, float(np.abs(plan).max(initial=0.0)))     # a file holds no more than full scale; only ratios count
     for name, mono in (("clip", clip), ("vocals", vocals.mean(axis=1)), ("voice", voice), ("melody", melody),
-                       ("expected", source)):
+                       ("expected", plan), ("song", taken.audio)):
         intro_state.put(work, name, mono, edit.rate)
     level = edit.report.get("level", {})
     meta.update(label=attempt["label"], mp3=out["name"], tonic=tonic,
                 expected_gain_db=level.get("intro_gain_db", 0.0) + edit.report.get("level_nudge_db", 0.0),
+                song_rows=taken.rows, intro_bars=bars, steps=intro_source.steps(edit, laid, taken, bars),
                 edit={"bpm": edit.bpm, "beat0": edit.beat0, "entry": edit.entry, "intro_bars": edit.intro_bars,
                       "rate": edit.rate})
     intro_state.note(work, meta)

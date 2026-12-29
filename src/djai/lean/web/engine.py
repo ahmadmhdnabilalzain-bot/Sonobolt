@@ -143,18 +143,31 @@ class LeanEngine:
         revise_render(args)
         return json.loads((Path(out) / "mix_report.json").read_text())
 
-    def instrumental(self, song: Path, track_dir: Path, target: Path) -> None:
-        """``song`` as its separated parts without the voice. ``ValueError`` when a part is missing: the full mix is never written in its place."""
+    def clean_song(self, song: Path, track_dir: Path, target: Path) -> str:
+        """``song`` as it may play in a clean mix, written to ``target`` (``djai.lean.clean_song``); what was done to it, in fixed words. ``ValueError`` when a part it
+        needs is missing: the full recording is never written in its place."""
         import numpy as np      # deferred: the web layer must not load the audio stack at import
 
-        from djai.lean import SAMPLE_RATE, audio_io
+        from djai.lean import SAMPLE_RATE, audio_io, clean_song, djedit
         from djai.lean.analyze import load_stems
+        from djai.lean.structure.prepare import SUNG_LINES
         paths = json.loads((track_dir / "analysis.json").read_text())["stems"]["paths"]
-        frames = len(audio_io.load(song))
-        parts = load_stems({k: Path(v) for k, v in paths.items()}, frames)
-        if not {"drums", "bass"} <= parts.keys() or not {"other", "melody"} & parts.keys():
+        mix = audio_io.load(song)
+        parts = load_stems({k: Path(v) for k, v in paths.items()}, len(mix))
+        if not {"drums", "bass", "vocals"} <= parts.keys() or not {"other", "melody"} & parts.keys():
             raise ValueError("a separated part of this song is missing")
-        audio_io.save_wav(target, sum(np.asarray(x, np.float32) for k, x in parts.items() if k != "vocals"), SAMPLE_RATE)
+        known = track_dir / SUNG_LINES
+        made = clean_song.plan(json.loads(known.read_text(encoding="utf-8")) if known.is_file() else None, parts["vocals"], SAMPLE_RATE,
+                               heard=tuple(w["word"] for w in djedit.load_words(track_dir)))
+        others = sum(np.asarray(x, np.float32) for k, x in parts.items() if k != "vocals")
+        # The voice part in the job's folder first: the mixer reads it too (it takes a clashing voice out of a song by subtracting it, which would put a word back in)
+        voice = parts["vocals"] * clean_song.gate(made, len(mix), SAMPLE_RATE)[:, None]
+        audio_io.save_wav(track_dir / "clean_vocals.wav", voice, SAMPLE_RATE)
+        record = json.loads((track_dir / "analysis.json").read_text())
+        record["stems"]["paths"]["vocals"] = str(track_dir / "clean_vocals.wav")
+        (track_dir / "analysis.json").write_text(json.dumps(record))
+        audio_io.save_wav(target, clean_song.render(mix, others, made, SAMPLE_RATE), SAMPLE_RATE)
+        return made.kind
 
     def critique(self, out: Path, work_dirs: list[Path]) -> dict:
         """The engine's ears (``djai.lean.ears.critique``) on the rendered mix; writes

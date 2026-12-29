@@ -46,6 +46,67 @@ one, softmax, 60.0 %): more features of the neighbours and of a part's shape, 57
 16 songs, a few points are noise. The 80 % mark for borders within a bar lies above how often the two labellings
 agree. "Sure" is now rare: about 1 part in 20.
 
+## Why Arabic sections are named wrong, 28 Dec 2026
+
+7 Arabic development songs, song left out: names right 61 % of the time; the best any naming could do on the same
+borders is 91 %, so naming loses 29 points and borders 9. Largest single cause: couplets are sung again, so "the words
+come back" no longer marks the chorus (every line of a verse part is sung again elsewhere in 45 % of them; other songs
+11 %). Tried, song left out, none better for Arabic (54 to 61 %): how the words return, one winning chorus block, the
+stereo width of the voice. **"Sure" on Arabic:** the 3 "sure" parts on these songs (all wordless intros) are right, so
+the cap stays per part; a whole-song cap was built and taken out again.
+
+## Names by how the words come back (switch, off), 28 Dec 2026
+
+`DJAI_LYRICS_NAMES=return`: the classifier also weighs how often a part's words are met again after other words and how
+much of the song those returns span. Not used on Arabic singing. Own weights (`naming_weights_return.json`), fitted like
+the others. Share of time named right, song left out: with borders also left out 60.0 -> 61.5 % (the 9 non-Arabic songs
+59.5 -> 63.7 %, verse and chorus there 80 -> 88 %); with borders from a finder that had seen the song, 64.2 -> 63.4 %.
+The signal was chosen looking at these 16 songs, and the two border sets disagree on the total: the unseen set decides.
+
+## Warning: line times off against the voice, 28 Dec 2026
+
+`structure/offset.py`; a warning, never a shift. Limits chosen on the owner's 16 songs with our splitter's voice (none
+warns; 56 of 64 runs with the starts moved by 1 to 1.5 s do). Score only (DJAI-240), JamendoLyrics, lines known to be
+right: false warnings 0 of 66 songs; with the starts moved by 1.2 s either way, warned 119 of 132.
+
+## How long one reading takes, 28 Dec 2026 (worst case)
+
+A song of 4 min 44 s, CPU only. The splitter is timed on 30 s of it and scaled, so whole-song splitting figures on two
+cores are estimates (its 10 s of extra context per 120 s piece would add up to about 15 %).
+
+| Step | 4 cores | 2 cores |
+|---|---|---|
+| Splitting inside the answer command (no `--voice`) | 30 min, measured (6 to 7 x the song) | about 57 to 65 min (12 x the song) |
+| The reader on the split song, one published text | 4 min | 6 min 20 s, measured: transcription 4 min 30 s, both alignment models 1.5 min, matching 5 s |
+| Each further published text tried (up to 3, and once more when the heard words find others) | | about 1.5 min each |
+
+So on two cores a song that must be split first takes about an hour or more: a 40-minute wait is too short. In the
+product the song arrives split and with its transcription, which leaves about 2 minutes on two cores. The splitter's
+four-head recipe saves 16 % of its time and takes its peak from 7.5 to 2.1 GB (the 10 GB of a whole song), but its
+drums and melody differ from the shipped recipe's (6 to 10 dB under the part), so it is not swapped in.
+
+## Memory of the reader, 28 Dec 2026
+
+Peak resident memory on an already split song, CPU: **6.5 GB before, 4.0 GB now** (songs of 284 and about 200 s: 6.46
+and 6.71 GB to 4.03 and 4.07 GB); same time, identical records. Each alignment model is now freed, and the memory given
+back, before the next is loaded. Splitting a song first (the examiner's command without `--voice`) peaks at 10 GB in the
+splitter, which is not changed here.
+
+## Wrong-song gate, chosen again on the owner's songs, 28 Dec 2026
+
+Our splitter's voice parts; each of the 16 songs against its own published text and the other 15 (240 wrong pairs, both
+models as the reader runs them). No labels needed.
+
+| Lines confirmed by both models ("sure") | own text, lowest | wrong text, highest |
+|---|---|---|
+| share of the text's lines | 28 % | 11 % |
+| number of lines | 11 | 6 |
+
+The gate was 4 lines and 25 % (chosen on a research set): own 16 of 16, wrong 0 of 240. Now **4 lines and 20 %**, the
+middle of the gap in share; the line floor is kept for short texts, on which there is no data. At 30 % one right song
+is refused, at 40 % three. Not tried: another version of the same song's words, a cover's changed words, very short
+songs.
+
 ## Line ends with the held word, 28 Dec 2026
 
 `structure/sung.py`. The aligner ends a line at its last letter; the end is then followed on the voice part while it
@@ -226,7 +287,7 @@ The product's own separator. A real edit (a cut in the audio), another speed or 
 ## Wrong-song gate, 14 songs
 
 Each song against every other same-language song's text: the right text had 40 to 94 % of its lines "sure" (7 % on
-the one song neither model reads), the best wrong one at most 15 % and 4 lines. Gate: >= 4 sure lines and >= 25 %.
+the one song neither model reads), the best wrong one at most 15 % and 4 lines. Gate then: >= 4 sure lines and >= 25 % (now 20 %, see above).
 Chosen on tune; 13 of 14 right texts pass, no wrong one.
 
 ## Sections

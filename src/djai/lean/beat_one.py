@@ -27,6 +27,7 @@ class BeatOne:
     margin: float
     known: bool
     first_choices: dict[str, int]
+    leads: dict[str, float]          # how far above an even share each of those choices stands
 
 
 def _shares(weights: np.ndarray) -> np.ndarray:
@@ -71,4 +72,5 @@ def read(parts: dict[str, np.ndarray], rate: int, beat0: float, beat: float, bar
     margin = float(total[order[0]] - total[order[1]])
     chosen = {name: int(np.argmax(v)) for name, v in evidence.items() if v.max() > 0.02}
     backers = sum(k == best or (name == "kick_and_clap" and k % 2 == best % 2) for name, k in chosen.items())
-    return BeatOne(best, round(margin, 3), margin >= MARGIN and backers >= BACKERS, chosen)
+    return BeatOne(best, round(margin, 3), margin >= MARGIN and backers >= BACKERS, chosen,
+                   {name: round(float(evidence[name].max()), 3) for name in chosen})

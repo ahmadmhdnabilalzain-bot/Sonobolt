@@ -542,6 +542,22 @@ def soften(checks: list, song: Song, groove: Groove) -> list:
     return [read(c) for c in checks]
 
 
+DECIDED = ("switch_timing", "grid_switch", "intro_phrase")      # ``intro_decide``'s
+
+
+def _decided(checks: list, audio, edit: Edit, song: Song, groove: Groove, laid: Groove | None) -> list:
+    """``intro_decide`` on the checks of a finished file (its audio or path); a reading that fails leaves them as they are."""
+    if laid is None or all(c.judged or c.name not in DECIDED for c in checks):
+        return checks
+    try:
+        x = audio_io.load(audio, edit.rate) if isinstance(audio, (str, Path)) else audio
+        return _module("intro_decide").decide(checks, x, edit, song, groove, laid, lambda: lay_beat(song, groove, [])[1])
+    except Exception as exc:  # noqa: BLE001 - the checks then stay "not judged", and say why
+        return [replace(c, why=f"{c.why} (Read with the song: {type(exc).__name__}: {exc})")
+                if not c.judged and c.name in DECIDED else c
+                for c in checks]
+
+
 def _window_key(window) -> tuple:
     """What tells two loop choices apart, from a candidate dict or a groove."""
     report = window.report if isinstance(window, Groove) else window
@@ -1229,12 +1245,11 @@ def _finished(label: str, laid: Groove, amount: float, shape: str, song: Song, s
         line.update(decision=edit.report.get("shape", shape), reason=edit.report.get("reason"))
     with _stage(trace, f"file_check:{label}") as line:
         checks = _module("file_check").check(
-            edit.audio, bpm=edit.bpm, intro_bars=edit.intro_bars, rate=edit.rate, source=song.mix,
+            edit.audio, bpm=edit.bpm, intro_bars=edit.intro_bars, rate=edit.rate, source=song.mix, source_at_s=edit.source_at_s,
             loudness_capped=edit.report.get("loudness", {}).get("capped", False),
         )
-        vocal = vocal_check(sounding, laid)
-        checks = [*soften(checks, song, groove), vocal]
-        checks += grid_checks(edit.audio, edit)[1]
+        checks = [*soften(checks, song, groove), vocal_check(sounding, laid), *grid_checks(edit.audio, edit)[1]]
+        checks = _decided(checks, edit.audio, edit, song, groove, laid)
         checks.append(instrumental_start(sung, edit, groove.entry_bar))
         checks.append(lyric_check(song, groove, edit))
         failed, open_ = failures(checks), unjudged(checks)
@@ -1315,7 +1330,9 @@ def best_edit(
         if tried and tried[-1]["score"][1] == 0:
             break
         if not ladder_added:
-            failed = {c.name for c in failures(tried[-1]["checks"])} if tried else None
+            # an intro on other chords (no value: ``intro_decide``) is the DJ's to judge, no reason to swap a loop
+            failed = {c.name for c in failures(tried[-1]["checks"])
+                      if not (c.name == "intro_phrase" and c.value is None)} if tried else None
             steps += [rung for rung in ladder(song, groove, loop, trace, seed)
                       if failed is None or HELPS[rung[0]] & failed]          # a first try that broke runs them all
             ladder_added = True
@@ -1744,12 +1761,13 @@ def listen_and_fix(best: dict, rebuild: Rebuilder, song_path: Path, work: Path, 
                         reason="; ".join(describe(f) for f in faults(ear)) or ear.get("reason"))
         ours = ("intro_vocal", "instrumental_start", "lyric_before_entry")
         own = [c for c in attempt["checks"] if c.name in ours]                               # not the file's
-        final = [*soften(out.pop("checks") or [], rebuild.song, attempt["groove"]), *own]
+        final = soften(out.pop("checks") or [], rebuild.song, attempt["groove"])
+        final = [*final, *own]
         with _stage(rep["trace"], f"grid_view:{attempt['label']}") as line:
             measured, grid = grid_checks(out["path"], attempt["edit"])
             line.update(decision=f"{len(failures(grid))} failed, {sum(not c.judged for c in grid)} not judged",
                         reason="; ".join(c.why for c in grid if not c.judged or not c.passed) or None)
-        final += grid
+        final = _decided([*final, *grid], out["path"], attempt["edit"], rebuild.song, attempt["groove"], attempt.get("laid"))
         # what is delivered is judged on the MP3, not on the array before it
         attempt = {**attempt, "score": score(final)}
         heard.append({"attempt": attempt, "action": action, "out": out, "final": final, "ear": ear, "grid": measured})
