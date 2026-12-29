@@ -13,6 +13,7 @@ each is. No line is a listening verdict.
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
@@ -30,6 +31,8 @@ INTRO_BARS = 8
 PART = {"verses": "verse", "choruses": "chorus"}
 PHRASE = 4
 COUNTED, RIVAL_COUNT = (68, 140), 0.8      # BPM a song is usually counted at; a rival count repeats nearly as well
+FULL_VOICE_DB, FULL_VOICE, CUT_BEATS = 12.0, 0.35, 0.5       # under the usual singing; the share of a bar sung; beats of singing that may be missing
+NOT_SUNG = ("intro", "instrumental", "break")               # names of parts in which nobody sings
 SURE_LIKE = 0.9                     # bars that match the recording less than this on the whole may be compared with the wrong ones
 MIN_LINES, ON_BEAT, REST_BEATS = 8, 0.2, 1.0         # sung lines needed to say anything of the beat; beats either way that count as on it
 MOST_BARS = 2 / 3                   # confirmed bars from which "steady" is said of the song
@@ -413,6 +416,78 @@ def _words(report: dict, bars: int) -> list[Line]:
     return lines
 
 
+def _level_of(vocals: np.ndarray, rate: int) -> np.ndarray:
+    """Per 10 ms: does the voice sing at the level of the song's singing, not the separator's whisper of it?"""
+    mono, hop = (vocals.mean(axis=1) if vocals.ndim == 2 else vocals).astype(np.float64), rate // 100
+    level = 10 * np.log10(np.mean(np.square(mono[:len(mono) // hop * hop].reshape(-1, hop)), axis=1) + 1e-12)
+    heard = level[level > -60]
+    return level > np.percentile(heard, 75) - FULL_VOICE_DB if len(heard) else np.zeros(len(level), bool)
+
+
+def _sings(voice: np.ndarray, a_s: float, b_s: float) -> float:
+    part = voice[max(int(a_s * 100), 0):max(int(b_s * 100), 0)]
+    return float(part.mean()) if len(part) else 0.0
+
+
+def _voice_against_words(lines: list[Line], report: dict, deck) -> list[Line]:
+    """What the word reading says of the song's beginning, held against the voice itself. A matched line can be a repeat that was heard more clearly, and a part can be
+    called an intro because nobody could read its words: where the voice sings at its full level the sheet says so, and names no later line as the first."""
+    if deck is None:
+        return lines
+    grid, voice = groove_deck.grid_of(deck), _level_of(deck.vocals, audio_io.SAMPLE_RATE)
+    count = len(deck.bar_frames) - 1
+    sung = [_sings(voice, grid.time_of(k), grid.time_of(k + 1)) >= FULL_VOICE for k in range(count)]
+    out = []
+    for x in lines:
+        if x.name == "lyric_before_entry" and x.value is not None and x.state != FAULT:
+            first = next((k for k in range(INTRO_BARS, count - 1) if sung[k] and sung[k + 1]), None)
+            out.append(x if first is None or first + 1 > x.value - 1 else _first_voice(x, report, grid, deck, first))
+        elif (label := x.name.rsplit("_", 1)[0]) in NOT_SUNG and x.heading == "words and sections" and (m := re.search(r"from bar (\d+) to (\d+)", x.says)):
+            bars = [k for k in range(int(m[1]) - 1, min(int(m[2]), count)) if sung[k]]
+            whole = len(bars) >= max(2, FULL_VOICE * (int(m[2]) - int(m[1]) + 1))
+            out.append(replace(x, state=UNSURE, bars=(bars[0] + 1,), says=f"{x.says}. But a voice sings there at full level in {len(bars)} of its bars ({bar_mend.bar_names([k + 1 for k in bars])}): "
+                               f"voice here, words not matched, so \"{label}\" is not its name") if whole else x)
+        else:
+            out.append(x)
+    return out
+
+
+def _first_voice(line: Line, report: dict, grid, deck, bar: int) -> Line:
+    """``bar`` (from 0): the first bar of the song part in which the voice sings on. The line on what is sung before the entry, told by the voice."""
+    voice = song_repair.sung(deck.vocals, audio_io.SAMPLE_RATE)
+    at = _phrase_start(voice, grid.time_of(bar), grid.of_bar(bar).bar_s / BEATS)
+    starts, entry = grid.bar_at(at) + 1, INTRO_BARS + 1
+    lead = (entry - starts) * BEATS
+    again = report["one_tempo"].get("gap_words") or {}
+    heard = (f"a second listen, to what was left unread, heard {again['words']} words before the first matched line, but no line was matched there" if again.get("words") else "its words were not read")
+    says = (f"the voice sings at full level from bar {starts:.1f} on" + (f", {lead:.1f} beats before the entry, as a pickup" if lead > 0.05 else "") + f": voice here, words not matched ({heard}). "
+            f"The first MATCHED lyric line is at bar {line.value:.1f}: a later line or a repeat, not the beginning of the singing")
+    state, how = UNSURE, line.how + "; and the song's voice stem at the level of the finished file"
+    origin = report.get("origin") or {}
+    if origin.get("vocals") and report.get("entry_source_s") is not None:
+        theirs = song_repair.sung(audio_io.load(origin["vocals"]), audio_io.SAMPLE_RATE)
+        pace = grid.anchors[0].bpm / float(report["one_tempo"]["native_bpm"])                    # seconds of the recording in one of the file
+        there = float(report["entry_source_s"]) + (at - grid.time_of(INTRO_BARS)) * pace
+        begins = _phrase_start(theirs, there + 0.02, 60.0 / float(report["one_tempo"]["native_bpm"]))
+        missing = (there - begins) / 60.0 * float(report["one_tempo"]["native_bpm"])
+        how += " and in the untouched recording"
+        state = FAULT if missing > CUT_BEATS else OK
+        says = (f"a line of the song is cut: in the recording the singing starts {missing:.1f} beats before the place it starts in the file. " if state == FAULT else
+                "nothing sung is cut before the entry: in the recording, too, the voice begins there. ") + says
+    return replace(line, state=state, says=says, how=how, value=round(starts, 2), limit=entry, bars=(int(starts),) if state != OK else ())
+
+
+def _phrase_start(voice: np.ndarray, from_s: float, beat_s: float) -> float:
+    """Back from ``from_s`` to where the singing under way there began: after a rest of a beat or more. When nobody sings there, on to the next sound."""
+    k, rest = min(int(round(from_s * 100)), len(voice) - 1), max(int(beat_s * 100), 1)
+    if not voice[max(k - rest, 0):k + 1].any():
+        after = np.flatnonzero(voice[k:])
+        return (k + int(after[0])) / 100 if len(after) else from_s
+    while k > 0 and voice[max(k - rest, 0):k].any():
+        k -= 1
+    return (k + int(np.flatnonzero(voice[k:])[0])) / 100 if voice[k:].any() else k / 100
+
+
 def _points(report: dict, deck) -> list[Line]:
     """Where a mix may come in and go out."""
     if deck is None:
@@ -537,6 +612,7 @@ def of_build(report: dict, *, song: str | None = None, track: Track | None = Non
     leaves = grid.time_of(int(deck.exit_bar)) if deck is not None and deck.exit_bar is not None else None
     lines = [*_elsewhere(report, str(path), until), *_tempos(grid, None if deck is None else deck.exit_bar), *source,
              _count(str(path), bpm, pattern.read(_no_voice(audio, deck)[:None if until is None else int(until * rate)], rate, grid.time_of(INTRO_BARS), bpm), until), *bars, _one_of_the_song(report), intro, *_made_from(report), *_laid(report), *_timed_by_notes(report), *(_in_file_bars(_one_run(_checked(c), (report.get("groove") or {}).get("segments")), int(report["entry_bar"])) for c in report.get("checks", [])), *_words(report, count), *_points(report, deck), _key(deck)]
+    lines = _voice_against_words(lines, report, deck)
     if deck is not None and (heard := _voice_starts(deck)) is not None:
         lines.append(heard)
     known = {x.name: x for x in _sung(report, walk, leaves, grid, None if off is None else off + float(report["beat1_s"]))}              # the song's own words know more of the way out than the build

@@ -15,7 +15,7 @@ Result::
     verse1_bar, verse2_bar, chorus1_bar, chorus2_bar   start bar or None; chorus_bars: every chorus start
     verse1_confidence                                  0..1 or None
     first_word_bar  bar of the first word heard, named or not
-    first_line      where the lyrics begin in this file, matched by text alone: the first of two consecutive lines with
+    first_line      where the lyrics begin in this file, the first time they are sung and not the clearest, matched by text alone: the first of two consecutive lines with
                     real words (not only oh, yeah, woo) that were both heard: {at: its start in bars (fractional),
                     s: in seconds}; None without matched lyrics or such a pair. It stands in for a missing verse1_bar.
     fit             the lyric file's times fitted to this file by one constant offset: {offset_s, agreeing: lines that
@@ -269,13 +269,41 @@ def _first_of_two(lines: list[dict]) -> int | None:
                  if _sung(a) and _sung(b) and 0.0 <= b["onset"] - a["end"] <= LINE_PAIR_S), None)
 
 
-def _first_line(lines: list[dict], edges: np.ndarray, bpb: int) -> dict | None:
+def _first_line(lines: list[dict], i: int, edges: np.ndarray, bpb: int) -> dict:
     """``result["first_line"]``, see the module doc."""
-    i = _first_of_two(lines)
-    if i is None:
-        return None
     bar, beat = bar_position(lines[i]["onset"], edges, bpb)
     return {"at": round(max(bar + beat / bpb, 0.0), 3), "s": round(float(lines[i]["onset"]), 2)}
+
+
+def _opening(lyrics: dict, words: list[dict], lines: list[dict], duration: float | None, title: str) -> tuple[list[dict], int] | None:
+    """``(lines, index)`` of the first two sung lines in the file. ``lines`` puts every published line in one place, the best heard one, and a verse that comes back
+    clearer later takes its first singing away: so the words before the place found are matched again on their own, until nothing earlier is there."""
+    at, found = _first_of_two(lines), None
+    while at is not None:
+        found = lines, at
+        before = [w for w in words if float(w["end"]) <= lines[at]["onset"] + 0.05]
+        if len(before) < 2 * LINE_WORDS:
+            break
+        lines = _placed_by_text(lyrics, before, duration, title)
+        at = _first_of_two(lines)
+    return found
+
+
+def _sung_opening(result: dict, start: int, second: float) -> None:
+    """Lines are sung from bar ``start`` in what the map calls no singing: that part of it is a verse. Names and numbers of the verses follow."""
+    home = next((s for s in result["sections"] if s["start_bar"] <= start < s["end_bar"]), None)
+    if home is None or home["label"] in _NAMED_BY_LINES:
+        return
+    sung = {**home, "label": "verse", "start_bar": start, "first_word_s": round(second, 3), "confidence": MEDIUM, "level": _level(MEDIUM),
+            "evidence": {**home["evidence"], "name_from": "opening lines matched on their own", "doubts": ["the same lines are heard more clearly later in the song"]}}
+    at = result["sections"].index(home)
+    kept = [{**home, "end_bar": start}] if start > home["start_bar"] else []
+    result["sections"][at:at + 1] = [*kept, sung]
+    verses = [s for s in result["sections"] if s["label"] == "verse"]
+    for k, s in enumerate(verses):                          # counted from 0 like every part
+        s["index"] = k
+    result.update(verse1_bar=verses[0]["start_bar"], verse1_confidence=verses[0]["confidence"])
+    result["warnings"].append(f"the opening lines are sung from bar {start} on, in a part first taken for no singing")
 
 
 def _heard_well(line: dict) -> bool:
@@ -388,7 +416,10 @@ def _fill(result: dict, audio_path: Path, vocals_path: Path, bar_starts_s, title
     _cues(result, heard, edges, beat, unplaced)
     if lyrics is not None:
         lines = _placed_by_text(lyrics, words, duration, title)
-        result["first_line"] = _first_line(lines, edges, bpb)
+        if opening := _opening(lyrics, words, lines, duration, title):
+            result["first_line"] = _first_line(*opening, edges, bpb)
+            if opening[0] is not lines:
+                _sung_opening(result, int(result["first_line"]["at"] + 0.06), result["first_line"]["s"])
         result["unmatched_words"] = _unmatched_words(lines, words)
         result["fit"] = _fit_offset(lines)
         if result["fit"]:

@@ -344,3 +344,45 @@ def test_verse_1_is_never_null_when_the_first_lines_match():
     lines = _lines([(4, CHORUS), (12, CHORUS)])
     m = _map(_words(lines), _ref(lines))
     assert m["verse1_bar"] == 4
+
+
+# ---------------------------------------------------------------- the first time a line is sung
+def _missed_opening(heard_share=0.6):
+    """Verse 1 from bar 4, badly heard, and again from bar 36, heard in full; the published text has it once and no times."""
+    sung = [*_lines(OPENING), *_lines([(36, VERSE1)])]
+    words = []
+    for t, text in sung:
+        said = text.split()
+        keep = said if t >= 12 * BAR else said[:max(3, int(np.ceil(heard_share * len(said))))]
+        words += [{"start": t + 0.25 * k, "end": t + 0.25 * k + 0.2, "word": w, "p": 0.9} for k, w in enumerate(keep)]
+    published = "\n".join(text for _, text in _lines(OPENING))
+    return words, {"found": True, "provider": "lrclib", "id": 1, "duration": DURATION, "plainLyrics": published}
+
+
+def test_a_clearer_repeat_does_not_move_the_first_line():
+    words, lyrics = _missed_opening()
+    got = _map(words, lyrics)
+    assert got["first_line"]["at"] == pytest.approx(4.0, abs=0.1)
+
+
+def test_the_opening_is_looked_for_again_before_the_place_found():
+    words, lyrics = _missed_opening()
+    lines = SM._placed_by_text(lyrics, words, DURATION, "Invented")
+    late = [{**line, "onset": line["onset"] + 32 * BAR, "end": line["end"] + 32 * BAR} if line["onset"] < 12 * BAR else line for line in lines]      # as if only the repeat had matched
+    late = [*late[:4], *[{**x, "onset": x["onset"] + 80 * BAR, "end": x["end"] + 80 * BAR} for x in late[4:]]]
+    assert late[SM._first_of_two(late)]["onset"] == pytest.approx(36 * BAR, abs=0.3)
+    found, at = SM._opening(lyrics, words, late, DURATION, "Invented")
+    assert found[at]["onset"] == pytest.approx(4 * BAR, abs=0.3)
+
+
+def test_a_sung_part_called_intro_becomes_the_first_verse():
+    def part(label, index, a, b):
+        return {"label": label, "index": index, "start_bar": a, "end_bar": b, "first_word_s": None, "confidence": 0.8, "level": "high", "evidence": {"doubts": []}}
+    result = {"sections": [part("intro", 0, 0, 16), part("chorus", 0, 16, 24), part("verse", 0, 24, 32)], "warnings": []}
+    SM._sung_opening(result, 8, 16.2)
+    assert [(s["label"], s["index"], s["start_bar"], s["end_bar"]) for s in result["sections"]] == [
+        ("intro", 0, 0, 8), ("verse", 0, 8, 16), ("chorus", 0, 16, 24), ("verse", 1, 24, 32)]
+    assert result["verse1_bar"] == 8 and result["sections"][1]["level"] != "high"
+    before = json.dumps(result)
+    SM._sung_opening(result, 9, 18.0)                                   # already a verse
+    assert json.dumps(result) == before
