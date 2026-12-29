@@ -1224,16 +1224,16 @@ class _Phrases:
 
     def verse_needs_beat(self) -> list[int]:
         """Song bars from the entry that get the made beat. The song decides: up to where its own drums come in and stay
-        (two bars in a row), and no further than the first chorus when the section map read verse 1 with confidence. A song
-        whose drums say nothing (none anywhere) takes that chorus; a map that doubts its verse 1 takes no part, and the
-        beat stays ``DRUMLESS_VERSE_BARS``."""
+        (two bars in a row), and no further than the first chorus of the section map. A song whose drums say nothing (none
+        anywhere) takes that chorus; when the map doubts its verse 1, at most ``DRUMLESS_VERSE_BARS`` of it."""
         found = self.song.report.get("song_map") or {}
         chorus = [x["start_bar"] for x in found.get("sections") or [] if x["label"] == "chorus" and x["start_bar"] > self.entry]
         sure = (found.get("verse1_confidence") or 0.0) >= VERSE_SURE
-        cap = min(chorus) if chorus and sure else None
+        cap = min(chorus) if chorus else None       # a doubted map may shorten the beat, never lengthen it
         if _drumless(self.states):
             drums = beat_layer.low_drums_enter(self.song, self.entry)
-            end = drums if drums is not None else cap if cap is not None else self.entry + DRUMLESS_VERSE_BARS
+            most = cap if cap is not None and sure else min(cap or self.f.bars, self.entry + DRUMLESS_VERSE_BARS)
+            end = drums if drums is not None else most
         else:
             end = self.entry
             while end < self.f.bars and self.states[end : end + 2] != ["full", "full"][: self.f.bars - end]:

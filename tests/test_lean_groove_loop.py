@@ -484,7 +484,10 @@ def test_a_song_without_drums_loops_its_own_music_with_a_beat_under_it():
     sections = [{"label": "verse", "start_bar": 0}, {"label": "chorus", "start_bar": 12}]
     song.report["song_map"] = {"sections": sections, "verse1_confidence": 0.7}
     assert gl.build(song).report["verse_needs_beat_bars"][-1] == 11
-    song.report["song_map"] = {"sections": sections, "verse1_confidence": 0.28}       # a doubted verse decides nothing
+    song.report["song_map"] = {"sections": sections, "verse1_confidence": 0.28}       # doubted: it may shorten ...
+    assert gl.build(song).report["verse_needs_beat_bars"][-1] == 11
+    far = [{"label": "verse", "start_bar": 0}, {"label": "chorus", "start_bar": 36}]      # ... and never lengthens
+    song.report["song_map"] = {"sections": far, "verse1_confidence": 0.28}
     assert gl.build(song).report["verse_needs_beat_bars"][-1] == groove.entry_bar + gl.DRUMLESS_VERSE_BARS - 1
 
 
