@@ -25,7 +25,7 @@ because = "A record that is allowed to finish gives the listener time to take it
 listen_for = "A clipped onset or a chopped last note; or dead air where nothing is left."
 basis = "practice"
 source = "https://djtechtools.com/2013/04/30/value-added-mixing-when-to-dj-more-and-when-to-do-less/"
-own = "All about the pickup, the file's edges and the bar counts; the page only asks for songs to be left to play longer."
+own = "All about the pickup, the file's edges, the bar counts and the reason given; the page only asks for songs to be left to play longer."
 
 [[entry]]
 id = "deck.wide"
@@ -34,7 +34,7 @@ symptoms = ["tempo_gap", "key_clash", "sounds_artificial"]
 when = "A key or tempo far past normal is wanted, and the strange sound itself is the point."
 unless = "It is only there to force two songs to fit: cross the gap another way."
 do = "Set \"wide\": true for one short play, a break or a single phrase, and come back to a normal setting on a phrase line. Keep it off the singing people know."
-because = "Small tempo changes of about 4 or 5 percent pass unnoticed; far beyond that the stretch is heard."
+because = "One DJ teacher keeps tempo changes within about 4 or 5 percent; the further, the likelier the stretch is heard."
 listen_for = "A chipmunk or slurred voice, smeared drum hits. If it sounds like a fault and not a choice, drop it."
 basis = "practice"
 source = "https://www.digitaldjtips.com/7-insider-tips-making-exciting-tempo-changes-djing/"
@@ -91,8 +91,8 @@ do = "Set \"eq_hz\" for that play before the join and hold it: raise the first n
 because = "The crossover points decide what each of low, mid and high actually turns."
 listen_for = "With low right down: any bass note left, or a voice gone thin."
 basis = "vendor"
-source = "https://manual.mixxx.org/2.5/en/chapters/preferences/mixer"
-own = "All the advice on when and which way to move them; the manual only says what moving them changes."
+source = "https://www.ableton.com/en/manual/live-audio-effect-reference/"
+own = "All the advice on when and which way to move them; the reference, on a three-band DJ-style EQ, only says that the two frequencies set where the bands meet."
 
 [[entry]]
 id = "deck.soft-start"
@@ -127,11 +127,11 @@ symptoms = ["uneven", "too_empty", "sounds_artificial"]
 when = "One song jumps between very quiet and very loud hits, so that it sinks under its neighbour in places."
 unless = "It is already dense from mastering, or it only needs level: use \"trim_db\" or a level move."
 do = "Put \"compressor\" on that play alone, gently, and compare with the dry song at matched level. It must not flatten the song's own breaks and lifts."
-because = "Heavily mastered recordings have little range left, and more compression tends to sound harsh or pump."
+because = "The source ties audible pumping to the threshold and release settings, so a gentle setting is safer; a mastered record has little range left to take."
 listen_for = "Pumping on the bass, noise and tails coming up, flat drum hits."
 basis = "practice"
 source = "https://www.soundonsound.com/techniques/how-when-use-mix-compression"
-own = "Applying a studio engineer's cautions to one deck, and every choice about when and how."
+own = "Applying a studio engineer's cautions to one deck, the point about mastered records, and every choice about when and how."
 
 [[entry]]
 id = "deck.reverse"
@@ -167,11 +167,11 @@ symptoms = ["voice_leak", "too_full", "voice_sudden", "cut_phrase"]
 when = "Only one part is in the way or should leave in style, such as a singer who must step back while the drums carry on."
 unless = "The separated part sounds broken when exposed: move the whole deck."
 do = "Write the move on the part (\"voice.lp\", \"voice.echo\") over the last bar or two of its phrase, and reset it where it next enters. It must not dull the words people came to hear."
-because = "An echo can carry a voice out and a filter can ease a handover, but heavy filtering shows up the faults of separation."
+because = "The source says separating a part can leave artifacts and that too much effect sounds busy, so a small move on one part is the safe one."
 listen_for = "Bubbling or ghost remains of the part, and a mix that has grown busy."
 basis = "vendor"
 source = "https://virtualdj.com/articles/real-time-stem-mixing-for-better-dj-sets"
-own = "The length, the reset and the example of muffling the singer."
+own = "The length, the reset, the filter, carrying a voice out by echo and the example of muffling the singer."
 
 [[entry]]
 id = "deck.move-shape"
@@ -192,10 +192,10 @@ stages = ["mix", "scratch"]
 symptoms = ["dull", "set_sameness", "effect_unmotivated"]
 when = "Two beat-matched songs with strong short hits or words can be traded in rhythm, to build tension before the change."
 unless = "The songs are smooth and sustained, the grids are unsure, or a long sung line would be chopped."
-do = "Use \"crossfader\" with curve \"cut\": switch by the beat over the last bars of a phrase, halves only near its end, and stay on the new song from the 1. Do not cut into the key word."
+do = "Use \"crossfader\" with curve \"cut\": switch by the beat over the last bars of a phrase, halves only near its end, and stay on the new song from the 1. This crossfader always leaves one song sounding; where a gap is wanted make it on the play, with \"gate\" or fx \"slice.chop\". Do not cut into the key word."
 because = "Cuts held to a repeating pattern build tension that the landing releases; strategic gaps are part of it."
 listen_for = "Switches off the beat, clicks, or a chop that goes on after the point is made."
 basis = "practice"
 source = "https://www.digitaldjtips.com/fader-cut-fundamentals-free-lesson/ and https://www.digitaldjtips.com/questions-whats-difference-crossfader-line-fader-gains/"
-own = "Trading two songs this way, the place in the phrase and the exceptions; the lesson cuts with the channel faders."
+own = "Trading two songs this way, the place in the phrase, the exceptions and how a gap is made here; the lesson cuts with the channel faders."
 limit = "Something keeps sounding (DJAI-405)."

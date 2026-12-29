@@ -177,7 +177,7 @@ do = "Do not push a file louder for the club: no red, no extra gain into a limit
 because = "Boosting uses up headroom, and driving into distortion or a venue's limiter adds no loudness, only damage."
 listen_for = "The overlap is no louder or rougher than the louder record alone."
 basis = "practice"
-source = "https://www.digitaldjtips.com/a-practical-guide-to-volume-settings-for-djs/ and https://manual.mixxx.org/2.5/en/chapters/djing_with_mixxx.html (search extract)"
+source = "https://www.digitaldjtips.com/a-practical-guide-to-volume-settings-for-djs/"
 own = "The sum of two records and the test on the overlap."
 
 [[entry]]
