@@ -66,6 +66,7 @@ HELPS = {
     "next_window": {
         "intro_vocal", "grid_switch", "switch_timing", "intro_end",
         "switch_on_bar", "intro_level", "intro_bass", "intro_steady", "intro_gaps", "clicks", "mono_bass"},
+    "opening_four_later": {"intro_steady", "intro_gaps"},
     "straight": {"intro_steady", "intro_gaps", "clicks", "true_peak"},
     "added_beat": {"intro_level", "intro_steady", "intro_gaps"},
     "unvoiced": {"intro_vocal"},
@@ -1233,6 +1234,8 @@ def score(checks: list) -> tuple:
 
 def ladder(song: Song, groove: Groove, loop: Groove | None, trace: list, seed: int):
     """``(label, groove maker, shape)`` of the attempts after the first one fails, in the order they are tried."""
+    if song is not None and loop is not None and (opening := _module("song_repair").four_later(groove, song.bar)) is not None:      # the smallest change first
+        yield ("opening_four_later", lambda: _with_beat(song, _cleaned(song, _window_groove(song, loop, opening), trace), trace, seed, swap=False), "auto")
     if loop is not None:
         own = _window_key(loop)
         others = [c for c in loop.report.get("candidates", []) if _window_key(c) != own]
@@ -1587,6 +1590,10 @@ class Rebuilder:
         if action == "longer_loop":
             make = self._window(_module("song_repair").longer_loops(ranked, groove))
             return None if make is None else (make, shape, level)
+        if action == "opening_four_later":
+            opening = _module("song_repair").four_later(groove, self.song.bar) if self.loop is not None else None
+            make = None if opening is None else self._window([opening])
+            return None if make is None else (make, shape, level)
         if action in ("ring_over", "declick", "even_bars"):
             fix = _module("song_repair")
             mended = (fix.ring_over(self.song, groove) if action == "ring_over" else fix.declick(groove, self.song.rate) if action == "declick"
@@ -1597,7 +1604,7 @@ class Rebuilder:
     def repairs(self, current: dict) -> list[str]:
         """Which of ``song_repair``'s ways to change the intro lead somewhere on ``current``. Asking uses no window up."""
         used, found = set(self.windows), []
-        for action in ("longer_loop", "ring_over", "declick", "even_bars"):
+        for action in ("longer_loop", "opening_four_later", "ring_over", "declick", "even_bars"):
             if self.plan(action, current) is not None:
                 found.append(action)
             self.windows = set(used)

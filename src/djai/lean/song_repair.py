@@ -1,10 +1,11 @@
 """Repairs of a built song that the DJ can order after his check of the finished file (DJAI-660).
 
-Six kinds, each a plain function on the engine's own shapes, none of which decides anything:
+Seven kinds, each a plain function on the engine's own shapes, none of which decides anything:
 
 * the count: ``move_count`` puts beat 1 half a beat or one, two, three beats later. Not a sample of the song changes; only where bars are counted from.
 * the tempo counted: ``recount`` counts the same sound at half or at twice the tempo, so that eight bars last twice or half as long.
 * the loop: ``longer_loops`` picks, among the passages the loop stage ranked, those repeated less often than the present one.
+* the opening of the intro: ``four_later`` lets a bar four bars later, the same place in the phrase, stand in for a soft first bar.
 * the join: ``ring_over`` lets a held note die away over the start of the repeat that cut it off; ``declick`` closes a lone spike.
 * the level of single bars: ``even_bars``.
 * the way out: ``ways_out`` lists the phrase lines on which no sung sound is under way.
@@ -38,6 +39,7 @@ DOES = {
     "count_at_half": "count the song at half the tempo: two of our bars become one, the 8 bars of intro last twice as many seconds and are made anew; the song's sound is not touched",
     "count_at_double": "count the song at twice the tempo: one of our bars becomes two, the 8 bars of intro last half as many seconds and are made anew; the song's sound is not touched",
     "longer_loop": "build the intro from a passage that is repeated less often (a longer loop)",
+    "opening_four_later": "open the intro with the bars four later, the same place in the phrase, in place of its soft first bars",
     "ring_over": "let a held note that the loop's repeat cuts off die away over the repeat",
     "declick": "close a click in the intro",
     "even_bars": "bring the intro bars that are clearly louder or softer than the others to their level, bar by bar",
@@ -158,6 +160,33 @@ def longer_loops(ranked: list[dict], groove: Groove) -> list[dict]:
     """The ranked passages with fewer joins than ``groove``, in their order; none when it has no join."""
     now = len(runs(groove.report.get("segments") or []))
     return [c for c in ranked if c.get("segments") and len(runs(c["segments"])) < now]
+
+
+SOFT_DB, SOFT_MOST = 2.0, 4             # the first bars this far under the usual bar of the intro are too soft to open it (as ``file_check``); no more than one phrase of them
+
+
+def four_later(groove: Groove, bar: float) -> dict | None:
+    """The passage of ``groove`` with its soft first bars replaced by those four bars later, the same place in the phrase; None when it does not open softly, when the bars
+    four later are as soft, or when the intro has no bars of the song. Bars go in pairs: a chord that takes two is not halved."""
+    held = [((groove.entry_bar - int(k) if source == "lead" else int(w)) + i, source) for w, k, source in groove.report.get("segments") or [] for i in range(int(k))]
+    if len(held) != groove.n_bars or groove.n_bars < 8:
+        return None
+    edges = [int(round(k * bar)) for k in range(groove.n_bars + 1)]
+    level = np.array([10 * np.log10(np.mean(np.square(groove.audio[a:b], dtype=np.float64)) + 1e-12) for a, b in zip(edges, edges[1:])])
+    away = level - np.median(level[:-1])
+    soft = next((k for k, x in enumerate(away) if x > -SOFT_DB), len(away))
+    count = soft + soft % 2
+    if not 0 < count <= SOFT_MOST or (away[4:4 + count] <= -SOFT_DB).any():
+        return None
+    new = [(w + 4, "mix" if source == "lead" else source) for w, source in held[:count]] + held[count:]
+    segments: list[list] = []
+    for w, source in new:
+        if segments and segments[-1][2] == source and segments[-1][0] + segments[-1][1] == w:
+            segments[-1][1] += 1
+        else:
+            segments.append([w, 1, source])
+    kept = {k: groove.report[k] for k in ("tier",) if k in groove.report}
+    return {**kept, "segments": segments, "window_bar": segments[0][0], "window_bars": segments[0][1], "source": groove.source}
 
 
 # --------------------------------------------------------------------------- the joins

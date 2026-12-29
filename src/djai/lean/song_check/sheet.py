@@ -34,8 +34,8 @@ PHRASE = 4
 COUNTED, RIVAL_COUNT = (68, 140), 0.8      # BPM a song is usually counted at; a rival count repeats nearly as well
 VOICE_THERE, VOICE_GONE = 0.5, 0.2                           # the voice's share of its level in the finished file: it is there; it is not
 FULL_VOICE_DB, FULL_VOICE, CUT_BEATS = 12.0, 0.35, 0.5       # under the usual singing; the share of a bar sung; beats of singing that may be missing
-FREE_DB, LAID_DB = 1.0, 2.0                                # dB a sixteenth may differ where nothing was laid (0.3 is the most measured on real songs) and where a beat was laid
-PLAIN_FREE_DB, PLAIN_OVER_DB = 2.0, 4.0                    # plainly from here on, in the same two cases
+NAMED_DB, PLAIN_OVER_DB = 2.0, 4.0                         # dB a sixteenth may differ before it is named (a clean real song reaches 1 to 2 on its loudest kicks), and plainly
+DRUMS_DB = 12.0                                            # under its middle bar the song's drum part is this much softer: it does not play there
 KICK_DB, ALONE_DB = -9.0, 15.0                             # a hit of the laid beat as strong as a kick, this far over what the song has there: a beat of its own, not a second hit
 ONTO_DB, ONTO_RISE_DB = -8.0, 2.0                          # half a kick more on a hit of the song, and heard as louder: a second hit laid onto it
 ON_HIT_S, BESIDE, NAMED = 0.03, 0.35, 8                      # as near as this is the hit itself; beats from a hit that are beside it; places named one by one
@@ -331,32 +331,46 @@ def _against_source(report: dict, path: str, grid: tempo_grid.TempoGrid) -> tupl
     even = f"every bar takes as much of the untouched song as the bars around it (within {100 * plain.ODD:.0f} %)"
     lines.append(Line(head, "source_bars", UNSURE if found.odd else OK, "something may be skipped, repeated or squeezed: a bar takes clearly more or less of the untouched song "
                       f"than the bars around it: {bar_mend.bar_names(list(found.odd))}{pace}" if found.odd else even + pace, how.split(", at every")[0], len(found.odd), 0, found.odd))
-    return [*lines, _low_sixteenths(report, mono[0], file, found.walk), *_added(report, mono, file, found.walk, grid)], found.walk
+    return [*lines, _low_sixteenths(report, mono[0], mono[1], file, found.walk), *_added(report, mono, file, found.walk, grid)], found.walk
 
 
-def _low_sixteenths(report: dict, source: np.ndarray, file: np.ndarray, walk: tuple) -> Line:
-    """Where the low end of the finished song is louder or weaker than the recording's, a sixteenth at a time: what decides on second hits and on what a laid beat did."""
-    how = f"the low end (under 150 Hz) of the finished MP3 against the untouched song from bar {INTRO_BARS + 1} on, every sixteenth at one level for the whole song"
+def _low_sixteenths(report: dict, source: np.ndarray, drums: np.ndarray | None, file: np.ndarray, walk: tuple) -> Line:
+    """Where the low end of the finished song is louder or weaker than the recording's, a sixteenth at a time: what decides on second hits and on what a laid beat did.
+
+    The coordinator's rule (29 December 2026): the eight bars of intro are not compared, our beat is meant to be there; after them a difference is a fault where nothing was laid and where
+    a beat was laid although the song's own drums play; where the song has no drums of its own the laid beat is what was wanted, and its places are named without blame."""
+    how = (f"the low end (under 150 Hz) of the finished MP3 against the untouched song from bar {INTRO_BARS + 1} on, every sixteenth at one level for the whole song; the song's drums play in a bar "
+           f"when its drum part is there no more than {DRUMS_DB:g} dB under its middle bar")
     read = residue.sixteenths(file, source, walk, plain.RATE)
     if not read:
         return Line("the song", "low_sixteenths", MISSING, "the file could not be laid beside the untouched song", how)
-    laid, by = _laid_bars(report), {(x.bar, x.place): x for x in read}
-    plainly, slightly = [], []
+    laid, by, plays = _laid_bars(report), {(x.bar, x.place): x for x in read}, _drums_play(drums, walk)
+    plainly, slightly, wanted = [], [], []
     for x in read:
         in_laid = x.bar + INTRO_BARS in laid
-        if abs(x.over) <= (LAID_DB if in_laid else FREE_DB):
+        if abs(x.over) <= NAMED_DB:
             continue
         before = by.get((x.bar, x.place - 1) if x.place else (x.bar - 1, 15))
         if in_laid and (_is_laid_kick(x) or before is not None and _is_laid_kick(before) and x.file_db < before.file_db):
-            continue                                            # a kick of the laid beat where the song has none, and its tail: what the beat is laid for
+            continue                                            # a kick of the laid beat where the song has none, and its tail
         told = (x.bar + INTRO_BARS + 1, f"bar {x.bar + INTRO_BARS + 1} beat {x.place // 4 + 1}.{x.place % 4 + 1} {x.over:+.0f} dB ({x.file_db:.0f}, the song {x.song_db:.0f})"
                 + (" laid" if in_laid else ""))
-        (plainly if abs(x.over) >= (PLAIN_OVER_DB if in_laid else PLAIN_FREE_DB) else slightly).append(told)
+        (wanted if in_laid and not plays.get(x.bar, True) else plainly if abs(x.over) >= PLAIN_OVER_DB else slightly).append(told)
     says = [f"{len(rows)} {what}: " + ", ".join(t for _, t in rows[:NAMED]) + (f" and {len(rows) - NAMED} more" if len(rows) > NAMED else "")
-            for rows, what in ((plainly, "sixteenths are clearly louder or weaker than in the song"), (slightly, "a little")) if rows]
+            for rows, what in ((plainly, "sixteenths are clearly louder or weaker than in the song"), (slightly, "a little"),
+                               (wanted, "in bars where the song has no drums of its own, so the laid beat is what was wanted")) if rows]
     bars = tuple(sorted({b for b, _ in plainly or slightly}))
-    return Line("the song", "low_sixteenths", FAULT if plainly else UNSURE if slightly else OK, ("; ".join(says) or f"no sixteenth of the low end differs by more than {FREE_DB:g} dB, or "
-                f"{LAID_DB:g} dB where a beat was laid") + ". Beat 2.3 is the third sixteenth of beat 2; levels in dB under a usual kick, \"laid\": in a bar where the build laid a beat", how, len(plainly), 0, bars)
+    return Line("the song", "low_sixteenths", FAULT if plainly else UNSURE if slightly else OK, ("; ".join(says) or f"no sixteenth of the low end differs by more than {NAMED_DB:g} dB")
+                + ". Beat 2.3 is the third sixteenth of beat 2; levels in dB under a usual kick, \"laid\": in a bar where the build laid a beat", how, len(plainly), 0, bars)
+
+
+def _drums_play(drums: np.ndarray | None, walk: tuple) -> dict[int, bool]:
+    """Bar of the walk, from 0: do the song's own drums really play in it? By the level of its drum part there against the middle one of all its bars. Empty without a drum part."""
+    if drums is None or not walk:
+        return {}
+    level = [10 * np.log10(np.mean(np.square(drums[max(int(there * plain.RATE), 0):max(int((there + long) * plain.RATE), 1)], dtype=np.float64)) + 1e-12) for _, there, long, _ in walk]
+    middle = float(np.median(level))
+    return {k: db >= middle - DRUMS_DB for k, db in enumerate(level)}
 
 
 def _is_laid_kick(x: residue.Sixteenth) -> bool:

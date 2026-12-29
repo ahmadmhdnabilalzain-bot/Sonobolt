@@ -94,7 +94,7 @@ class Builder:
         says = {**decide.DOES, **song_repair.DOES, "level_up": decide.DOES["level_up"] + "; the limiter holds its peaks under the ceiling"}
         can = [*(a for a in report.get("can") or [] if a in says), *_counts(report, actions), *_tempos(report, actions), *_exits(report)]
         failed = {c["name"]: c for c in report.get("checks", []) if c["judged"] and not c["passed"] and not c["advisory"]}
-        for check, action in (("clicks", "declick"), ("intro_steady", "even_bars")):      # a spike or a swell of the song's own is no fault to mend
+        for check, action in (("clicks", "declick"), ("intro_steady", "even_bars"), ("intro_steady", "opening_four_later")):      # a spike or a swell of the song's own is no fault to mend
             if check not in failed and action in can:
                 can.remove(action)
         for line in LEVEL_LINES:                                  # a level step only where a reading asks for it

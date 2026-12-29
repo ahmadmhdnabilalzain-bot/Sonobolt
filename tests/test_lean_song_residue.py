@@ -146,14 +146,15 @@ def _sixteenths(song, file, tmp_path, runs=((0, 9),)):
     made = _mp3(0.8 * np.tanh(1.1 * file), tmp_path)
     found = plain.compare_song(made, song["mono"], song["drums"], grid=grid, from_bar=8, natives=[122.0], about_s=8 * song["bar"], placed=True)
     report = {"entry_bar": 8, "groove": {"beat_under": {"runs": [{"bars": list(r)} for r in runs]}}}
-    return sheet._low_sixteenths(report, song["mono"], made, found.walk)
+    return sheet._low_sixteenths(report, song["mono"], song["drums"], made, found.walk)
 
 
-def _put(monkeypatch, *places, entry=8, runs=((0, 15),)):
+def _put(monkeypatch, *places, entry=8, runs=((0, 15),), plays=True):
     """What the sheet says of sixteenths read as ``(file bar, beat, sixteenth, file dB, song dB)``."""
     read = [residue.Sixteenth(b - 9, 4 * (q - 1) + p - 1, f, s) for b, q, p, f, s in places] + [residue.Sixteenth(30, 0, -1.0, -1.0)]
     monkeypatch.setattr(sheet.residue, "sixteenths", lambda *_, **__: read)
-    return sheet._low_sixteenths({"entry_bar": entry, "groove": {"beat_under": {"runs": [{"bars": list(r)} for r in runs]}}}, None, None, ())
+    monkeypatch.setattr(sheet, "_drums_play", lambda *_: dict.fromkeys(range(40), plays))
+    return sheet._low_sixteenths({"entry_bar": entry, "groove": {"beat_under": {"runs": [{"bars": list(r)} for r in runs]}}}, None, None, None, ())
 
 
 def test_the_same_sound_differs_by_less_than_half_a_decibel(song, tmp_path):
@@ -178,6 +179,28 @@ def test_a_made_beat_with_its_own_kicks_where_the_song_has_none_is_no_fault(monk
     line = _put(monkeypatch, *kicks, (10, 4, 4, -10, -13))
     assert line.state == sheet.UNSURE and line.bars == (10,)                                # 3 dB on a hit of the song: told, not accused
     assert _put(monkeypatch, *kicks, runs=()).state == sheet.FAULT                           # nobody laid a beat there
+
+
+def test_where_the_song_has_no_drums_the_laid_beat_is_named_without_blame(monkeypatch):
+    places = [(9, 3, 1, -7, -16), (10, 1, 1, -5, -12)]
+    assert _put(monkeypatch, *places).state == sheet.FAULT
+    line = _put(monkeypatch, *places, plays=False)
+    assert line.state == sheet.OK and line.bars == () and "is what was wanted: bar 9 beat 3.1 +9 dB" in line.says
+    assert _put(monkeypatch, *places, plays=False, runs=()).state == sheet.FAULT            # nobody laid a beat there: the song itself was changed
+
+
+def test_a_hit_the_file_has_lost_is_a_fault_and_a_place_silent_in_both_is_not_read(monkeypatch, song):
+    assert _put(monkeypatch, (24, 2, 4, -40, -11), runs=()).state == sheet.FAULT             # the recording has it, 11 dB under a kick
+    walk = tuple((k * song["bar"], k * song["bar"], song["bar"], 1.0) for k in range(8, 55))
+    assert all(max(x.file_db, x.song_db) > -30 for x in residue.sixteenths(song["mono"], song["mono"], walk, RATE))
+
+
+def test_the_songs_drums_play_by_the_level_of_its_drum_part():
+    drums = 0.1 * np.random.default_rng(1).standard_normal(RATE * 20).astype(np.float32)
+    drums[:RATE * 4] *= 0.1
+    drums[RATE * 6:RATE * 8] *= 0.5
+    walk = tuple((k * 2.0, k * 2.0, 2.0, 1.0) for k in range(10))
+    assert [k for k, plays in sheet._drums_play(drums, walk).items() if not plays] == [0, 1] and sheet._drums_play(None, walk) == {}
 
 
 def test_a_soft_low_hit_of_a_laid_beat_is_read_from_the_sound(song, tmp_path):
