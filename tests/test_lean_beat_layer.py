@@ -541,3 +541,20 @@ def test_an_intro_keeps_its_beat_through_the_songs_own_stop():
     assert np.abs(layer[5 * beat : 6 * beat]).max() > 0.05
     again = np.zeros_like(base)
     assert bl.carry_through_stops(again, base, song, [0, 1]) == 0 and not again.any()      # no beat to carry: nothing
+
+
+def test_borrowed_drums_add_nothing_after_the_entry_where_the_song_keeps_its_own_time():
+    song = _late_drums()                                       # drums from bar 8 on: bars 0-7 borrow them
+    u = np.arange(int(0.12 * song.rate)) / song.rate
+    pluck = (0.3 * np.sin(2 * np.pi * 60 * u) * np.exp(-u / 0.04))[:, None].astype(np.float32)
+    keeps = song.mix.copy()
+    for k in range(8, 32):                                     # the song's own low stroke on every beat of bars 2-7
+        x = int(song.beat0 + k * song.bar / 4)
+        keeps[x : x + len(pluck)] += pluck
+    a, b = song.at(2), song.at(8)
+    for audio, adds in ((keeps, False), (song.mix, True)):
+        here = dataclasses.replace(song, mix=audio)
+        laid = bl.underlay(here, list(range(8)), phase_bar=2)
+        assert laid["report"]["runs"][0]["source"] == "own"
+        assert bool(np.abs(laid["audio"][a + 2000 : b - 2000]).max() > 0.01) is adds
+        assert np.abs(laid["plain"][a:b]).max() > 0.01         # the intro still has the borrowed beat
