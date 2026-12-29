@@ -27,7 +27,7 @@ from .one_tempo import Song, remake
 ROUNDS = 3
 LOW_READABLE = 1 / 3         # fewer bars judged from the low drum than this share: its drift is not a number
 LEFT_BARS, LEFT_PCT = 8, 3.0   # this many bars this far from the tempo before them: the song has changed its tempo
-ORDER = ("line", "eased", "smooth", "mended", "quantised", "followed")
+ORDER = ("line", "smooth", "eased", "mended", "quantised", "followed")
 BENT = ("quantised", "followed")    # maps that move beat by beat
 BENT_MARGIN = 3                 # ... and must beat a straighter one by more than this much damage
 SHIFT_MS, START_MS = 5.0, 8.0    # the seam's limits (switch_timing, grid_switch): a start further off is moved, counted
@@ -343,7 +343,7 @@ def _in_ms(check: Check) -> bool:
 
 
 def eased_start(line: Song, build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], list[dict]]) -> Song | None:
-    """The line with its first bars moved where ``one_tempo`` reads them slipped early in the song: the bars up to the
+    """The straight or smooth map with its first bars moved where ``one_tempo`` reads them slipped early in the song: the bars up to the
     reading get the slip, and a ramp no steeper than the smooth curve's leaves them. None where nothing slips there."""
     slip = tempo_reading(line)
     source = np.asarray(line.report.get("source_s", []), float)
@@ -435,6 +435,9 @@ def smoothed(line: Song, build: Callable[[tuple[Nudge, ...]], Song], check: Call
         bent, verdicts = checked_build((held,))
         spare -= 1
     maps = {"smooth": bent}
+    if spare > 1 and (early := eased_start(bent, lambda more: build((held, *more)), check)):
+        maps["eased"] = early
+        spare -= 1
     if spare > 1 and any(_to_move(v) for v in verdicts):
         where, move = nudge(verdicts, bent.report["source_s"], 60.0 / bent.bpm)
         if len(where):
