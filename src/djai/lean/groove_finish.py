@@ -7,7 +7,8 @@ when the intro is the song's own music, a plain switch on the bar line; a noise 
 intro's gain glides back to the song's level inside the song's own audio. Level: an intro of the song's own music is
 compared with the 4 bars it runs into (over 2.5 dB under them it is raised to 1 dB under, at most 4 dB; a joined one over
 1 dB over them is lowered), is never turned up so far that it ends over 1 dB above the
-first full bar (unless the song does), and gets a 3 dB shelf only when its bass is over 4 dB out; what it cannot meet is a
+first full bar (unless the song does), and gets a 3 dB shelf only when its bass is over 4 dB out (what a shelf down takes
+off a lowered intro's level is given back); what it cannot meet is a
 line in the report. Dead silence after the song's last sound is cut to one second. Bars of the song's own intro that fall out (a voice
 taken out, or one bar under a level intro) are raised, and silence inside it gets the groove's own drums,
 the same beat of another bar, or the ring of the beat
@@ -66,7 +67,7 @@ OWN_SHELF_FROM_DB = 4.0  # ... and its bass is not touched at all unless it is f
 OWN_MATCH_BARS = 4  # its level is compared with these bars it runs into, never with the song's fullest part
 OWN_UNDER_DB = 2.5  # up to this far under them it gets no gain (0.3 to 2.1 dB under were approved by ear)
 OWN_RAISED_TO_DB = 1.0  # ... a quieter one is raised to this far under them
-OWN_OVER_DB = 1.0  # a joined intro over them by more than this is lowered to half of it; a continuous one is the song's
+OWN_OVER_DB = 1.0  # a joined intro over them by more than this is lowered to just inside it; a continuous one is the song's
 HEARD_HIGHPASS_HZ = 60.0  # an intro's level as it is heard: without the sub-bass, which the levels above count in full
 HEARD_UNDER_DB = 2.8  # ... that far under the same measure of the bars it runs into is past the owner's references
 HEARD_RAISED_TO_DB = 1.5  # ... and it is raised to this far under them (the references' median is 0.5 under)
@@ -385,7 +386,7 @@ def own_gain(groove: Groove, song: Song, line: int) -> tuple[float, dict]:
     if diff > OWN_UNDER_DB:
         gain = min(diff - OWN_RAISED_TO_DB, OWN_MAX_GAIN_DB)
     elif -diff > OWN_OVER_DB and (not groove.report.get("continuous") or groove.report.get("handed_over")):
-        gain = max(diff + OWN_OVER_DB / 2, -OWN_MAX_GAIN_DB)
+        gain = max(diff + OWN_OVER_DB - MARGIN_DB, -OWN_MAX_GAIN_DB)      # as far as the rule asks, no further
     first = next((v for v in heads if v >= max(heads) - OWN_FULL_BAR_DB), heads[0])  # the first full bar
     end = _db(groove.audio[-bar:])
     before = _db(song.mix[line - bar : line]) if line >= bar else -np.inf
@@ -983,20 +984,26 @@ def raise_quiet(base: Edit, out: Edit, song: Song, level_nudge_db: float = 0.0) 
     return raised, trial
 
 
-def _bass_moved(base: Edit, shelf_db: float, ceiling_db: float, *, tame: bool = True) -> tuple[Edit, float]:
+def _bass_moved(base: Edit, shelf_db: float, ceiling_db: float, *, tame: bool = True,
+                give_back: bool = False) -> tuple[Edit, float]:
     """``(edit, dB)``: ``base`` with the intro's bass shelved by ``shelf_db``, back to nothing before the switch, and,
     when the bass is to stay or grow, the intro's hits brought under ``ceiling_db`` (``tame_hits``), so that the
     published level's limiter does not take the bass off them again. The dB is how far the hits came down."""
     audio, entry, rate = base.audio, base.entry, base.rate
+    was, back = base.report["level"], 0.0
     if shelf_db:
         intro = audio[:entry]
-        moved = intro + (low_shelf(intro, rate, shelf_db) - intro) * _back_to_the_song(entry, rate)
+        shelved = low_shelf(intro, rate, shelf_db)
+        if give_back and shelf_db < 0 and was["intro_gain_db"] < 0:     # turned down already: what the shelf takes comes back
+            back = float(np.clip(_db(intro) - _db(shelved), 0.0, -was["intro_gain_db"]))
+            shelved = shelved * np.float32(10 ** (back / 20))
+        moved = intro + (shelved - intro) * _back_to_the_song(entry, rate)
         audio = np.concatenate([moved.astype(np.float32), audio[entry:]])
     down = 0.0
     if tame and shelf_db >= 0:
         audio, down = tame_hits(audio, entry, rate, ceiling_db)
-    was = base.report["level"]
-    report = {**base.report, "level": {**was, "bass_shelf_db": round(was["bass_shelf_db"] + shelf_db, 2)}}
+    report = {**base.report, "level": {**was, "bass_shelf_db": round(was["bass_shelf_db"] + shelf_db, 2),
+                                       "intro_gain_db": round(was["intro_gain_db"] + back, 2)}}
     return replace(base, audio=audio, report=report), down
 
 
@@ -1019,12 +1026,13 @@ def keep_bass(base: Edit, out: Edit, song: Song, level_nudge_db: float = 0.0) ->
     ours = not short and base.report["level"]["intro_gain_db"] >= now.value - BASS_WINDOW_DB   # raised over by us
     near = abs(now.value) <= OWN_SHELF_FROM_DB
     shelves = BASS_LAST_DB if short or ours or not near else ()  # a bass that near and over is not shelved
-    for step in ((0.0,) if short else ()) + shelves:
+    lowered = not short and base.report["level"]["intro_gain_db"] < 0      # each step first with the level given back
+    for step, give_back in [(0.0, False)] * short + [(x, y) for x in shelves for y in ((True, False) if lowered else (False,))]:
         shelf = step if short else -step
         if abs(base.report["level"]["bass_shelf_db"] + shelf) > OWN_SHELF_RANGE_DB[1]:
             continue
         plain_lift = short and near and shelf > 0  # no taming: nothing is squashed to make room for it
-        moved, down = _bass_moved(base, shelf, ceiling, tame=not plain_lift)
+        moved, down = _bass_moved(base, shelf, ceiling, tame=not plain_lift, give_back=give_back)
         if not shelf and not down:
             continue
         trial = publish(moved, level_nudge_db)
@@ -1206,12 +1214,17 @@ def _finish(groove: Groove, song: Song, shape: str, seed: int, repairs: set, did
     if own_music:
         level_warning = None
 
+    def shelf_cost(shelf_db: float) -> float:
+        """What the shelf takes off the intro's whole level, dB (0 for a shelf up)."""
+        return max(_db(own) - _db(low_shelf(own, rate, shelf_db)), 0.0) if shelf_db < 0 else 0.0
+
     def gain_for(shelf_db: float) -> float:
-        if own_music:
-            return own_level
+        if own_music:                       # turned down once, not twice: what a bass shelf takes is given back
+            return min(own_level + shelf_cost(shelf_db), 0.0) if give_back else own_level
         rms = levels(low_shelf(own, rate, shelf_db), rate)["rms"]
         return float(np.clip(target - rms, -max_gain, max_gain))
 
+    give_back = own_music and own_level < 0
     before = levels(own, rate)
     entry_levels = levels(_span(song.mix, line, song.at(groove.entry_bar + LEVEL_AFTER_BARS)), rate)
     gain_db = gain_for(0.0)
@@ -1315,23 +1328,31 @@ def _finish(groove: Groove, song: Song, shape: str, seed: int, repairs: set, did
         untouched = level_checks(assemble(gain_db, 0.0)[0], rate, song.bpm, groove.n_bars)[1]
         if abs(untouched.value or 0.0) <= OWN_SHELF_FROM_DB:
             shelf_range = (0.0, 0.0)
-    for _ in range(SHELF_STEPS):
-        level_check, bass_check = level_checks(assemble(gain_db, shelf_db)[0], rate, song.bpm, groove.n_bars)
-        off = bass_check.value or 0.0
-        step = limit - off - 0.05 if off > limit else -limit - off + 0.05 if off < -limit else 0.0
-        new = float(np.clip(shelf_db + step, *shelf_range))
-        floor_db = -(MAX_UNDER_FULLEST_DB - MARGIN_DB)
-        short = floor_db - (level_check.value or 0.0) if level_check.limit == -MAX_UNDER_FULLEST_DB else 0.0
-        moved = target
-        if short > 0.02:  # the finished file reads too far under the fullest part
-            moved = min(target + short, max(target, level_range(refs)[1]))
-        elif new == shelf_db:  # the shelf is used up (or not needed): give way with the level, inside its own limits
-            moved = float(np.clip(target + step, *level_range(refs)))
-        if new == shelf_db and gain_for(new) == gain_db and moved == target:
+    for _ in range(2 if give_back else 1):  # the second time as it is: no level given back, where that costs the bass
+        for _ in range(SHELF_STEPS):
+            level_check, bass_check = level_checks(assemble(gain_db, shelf_db)[0], rate, song.bpm, groove.n_bars)
+            off = bass_check.value or 0.0
+            step = limit - off - 0.05 if off > limit else -limit - off + 0.05 if off < -limit else 0.0
+            lowest = shelf_range[0]
+            if give_back and lowest < 0:      # ... and the shelf may go on by that much: as much bass as before
+                lowest = max(lowest - (gain_for(shelf_db) - own_level), SHELF_RANGE_DB[0])
+            new = float(np.clip(shelf_db + step, lowest, shelf_range[1]))
+            floor_db = -(MAX_UNDER_FULLEST_DB - MARGIN_DB)
+            short = floor_db - (level_check.value or 0.0) if level_check.limit == -MAX_UNDER_FULLEST_DB else 0.0
+            moved = target
+            if short > 0.02:  # the finished file reads too far under the fullest part
+                moved = min(target + short, max(target, level_range(refs)[1]))
+            elif new == shelf_db:  # the shelf is used up (or not needed): give way with the level, inside its own limits
+                moved = float(np.clip(target + step, *level_range(refs)))
+            if new == shelf_db and gain_for(new) == gain_db and moved == target:
+                break
+            target, shelf_db = moved, new
+            gain_db = gain_for(shelf_db)
+        bass_check = level_checks(assemble(gain_db, shelf_db)[0], rate, song.bpm, groove.n_bars)[1]
+        if bass_check.passed or not give_back:
             break
-        target, shelf_db = moved, new
-        gain_db = gain_for(shelf_db)
-    bass_check = level_checks(assemble(gain_db, shelf_db)[0], rate, song.bpm, groove.n_bars)[1]
+        give_back, target, shelf_db = False, aim, 0.0
+        gain_db = gain_for(0.0)
     bass_given_up = not bass_check.passed
     if bass_given_up:  # it fails either way (an entry with little bass): keep the groove whole, judge by the fullest part
         target, shelf_db = aim, 0.0
