@@ -124,6 +124,21 @@ def test_one_file_under_two_names_goes_in_twice_and_a_name_is_used_once(tmp_path
         assert z.namelist() == ["Song one.mp3", "Copy of song.mp3", "Other.mp3"]
 
 
+def test_two_files_of_one_recording_share_the_finished_file_when_named(tmp_path, capsys):
+    mp3 = _build(tmp_path / "b", 1, "one.mp3")
+    _approve(tmp_path / "r", mp3)
+    _names(tmp_path / "n.json", ("one.mp3", "a"), ("the same again.mp3", "b"), ("third.mp3", "c"))
+    args = [str(tmp_path / "b"), "--approvals", str(tmp_path / "r"), "--names", str(tmp_path / "n.json"), "--out", str(tmp_path / "z.zip")]
+    assert intro_pack.main([*args, "--need", "2"]) == 1
+    assert intro_pack.main([*args, "--need", "2", "--same", "2=1"]) == 0
+    with zipfile.ZipFile(tmp_path / "z.zip") as z:
+        assert sorted(z.namelist()) == ["one.mp3", "the same again.mp3"] and z.read("one.mp3") == z.read("the same again.mp3") == mp3.read_bytes()
+    for wrong in ("2", "2=9"):
+        with pytest.raises(SystemExit):
+            intro_pack.main([*args, "--same", wrong])
+    assert "again" not in capsys.readouterr().out
+
+
 def test_below_the_number_needed_there_is_no_zip_and_no_name_is_printed(tmp_path, capsys):
     builds, records = tmp_path / "builds", tmp_path / "records"
     _approve(records, _build(builds, 1, "Secret title.mp3"))
