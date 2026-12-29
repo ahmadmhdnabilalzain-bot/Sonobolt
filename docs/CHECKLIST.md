@@ -732,4 +732,4 @@ Includes track analysis.
 - [ ] DJAI-665 Repairs as general engine rules; proof by building all 99 from zero with nobody stepping in, then 100 unseen songs.
 - [ ] DJAI-666 The DJ runs through the sessions for now; an API key is asked for only before launch.
 - [ ] DJAI-667 Archive sub-sessions whose task is fully done. Open points kept from older ones: first-group song 28 grid not repaired; first-group song 52 bad joint near 203 s; own section finder 0.46 against the 0.66 needed (branch claude/sections-own-20261227), not in use.
-- [ ] DJAI-668 Lyrics confirmed at 90 % or more without depending on LRCLIB: second speech model in the engine, two sources must agree, no session needed.
+- [ ] DJAI-668 Lyrics confirmed at 90 % or more without depending on LRCLIB: second speech model in the engine, two sources must agree; published verse/chorus breakdown found online by the browsing agent and matched to the singing; no session needed.
