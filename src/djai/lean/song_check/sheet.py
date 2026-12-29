@@ -34,6 +34,9 @@ PHRASE = 4
 COUNTED, RIVAL_COUNT = (68, 140), 0.8      # BPM a song is usually counted at; a rival count repeats nearly as well
 VOICE_THERE, VOICE_GONE = 0.5, 0.2                           # the voice's share of its level in the finished file: it is there; it is not
 FULL_VOICE_DB, FULL_VOICE, CUT_BEATS = 12.0, 0.35, 0.5       # under the usual singing; the share of a bar sung; beats of singing that may be missing
+FREE_DB, LAID_DB = 1.0, 2.0                                # dB a sixteenth may differ where nothing was laid (0.3 is the most measured on real songs) and where a beat was laid
+PLAIN_FREE_DB, PLAIN_OVER_DB = 2.0, 4.0                    # plainly from here on, in the same two cases
+KICK_DB, ALONE_DB = -9.0, 15.0                             # a hit of the laid beat as strong as a kick, this far over what the song has there: a beat of its own, not a second hit
 ONTO_DB, ONTO_RISE_DB = -8.0, 2.0                          # half a kick more on a hit of the song, and heard as louder: a second hit laid onto it
 ON_HIT_S, BESIDE, NAMED = 0.03, 0.35, 8                      # as near as this is the hit itself; beats from a hit that are beside it; places named one by one
 NOT_SUNG = ("intro", "instrumental", "break")               # names of parts in which nobody sings
@@ -328,18 +331,53 @@ def _against_source(report: dict, path: str, grid: tempo_grid.TempoGrid) -> tupl
     even = f"every bar takes as much of the untouched song as the bars around it (within {100 * plain.ODD:.0f} %)"
     lines.append(Line(head, "source_bars", UNSURE if found.odd else OK, "something may be skipped, repeated or squeezed: a bar takes clearly more or less of the untouched song "
                       f"than the bars around it: {bar_mend.bar_names(list(found.odd))}{pace}" if found.odd else even + pace, how.split(", at every")[0], len(found.odd), 0, found.odd))
-    return [*lines, *_added(report, mono, file, found.walk, grid)], found.walk
+    return [*lines, _low_sixteenths(report, mono[0], file, found.walk), *_added(report, mono, file, found.walk, grid)], found.walk
+
+
+def _low_sixteenths(report: dict, source: np.ndarray, file: np.ndarray, walk: tuple) -> Line:
+    """Where the low end of the finished song is louder or weaker than the recording's, a sixteenth at a time: what decides on second hits and on what a laid beat did."""
+    how = f"the low end (under 150 Hz) of the finished MP3 against the untouched song from bar {INTRO_BARS + 1} on, every sixteenth at one level for the whole song"
+    read = residue.sixteenths(file, source, walk, plain.RATE)
+    if not read:
+        return Line("the song", "low_sixteenths", MISSING, "the file could not be laid beside the untouched song", how)
+    laid, by = _laid_bars(report), {(x.bar, x.place): x for x in read}
+    plainly, slightly = [], []
+    for x in read:
+        in_laid = x.bar + INTRO_BARS in laid
+        if abs(x.over) <= (LAID_DB if in_laid else FREE_DB):
+            continue
+        before = by.get((x.bar, x.place - 1) if x.place else (x.bar - 1, 15))
+        if in_laid and (_is_laid_kick(x) or before is not None and _is_laid_kick(before) and x.file_db < before.file_db):
+            continue                                            # a kick of the laid beat where the song has none, and its tail: what the beat is laid for
+        told = (x.bar + INTRO_BARS + 1, f"bar {x.bar + INTRO_BARS + 1} beat {x.place // 4 + 1}.{x.place % 4 + 1} {x.over:+.0f} dB ({x.file_db:.0f}, the song {x.song_db:.0f})"
+                + (" laid" if in_laid else ""))
+        (plainly if abs(x.over) >= (PLAIN_OVER_DB if in_laid else PLAIN_FREE_DB) else slightly).append(told)
+    says = [f"{len(rows)} {what}: " + ", ".join(t for _, t in rows[:NAMED]) + (f" and {len(rows) - NAMED} more" if len(rows) > NAMED else "")
+            for rows, what in ((plainly, "sixteenths are clearly louder or weaker than in the song"), (slightly, "a little")) if rows]
+    bars = tuple(sorted({b for b, _ in plainly or slightly}))
+    return Line("the song", "low_sixteenths", FAULT if plainly else UNSURE if slightly else OK, ("; ".join(says) or f"no sixteenth of the low end differs by more than {FREE_DB:g} dB, or "
+                f"{LAID_DB:g} dB where a beat was laid") + ". Beat 2.3 is the third sixteenth of beat 2; levels in dB under a usual kick, \"laid\": in a bar where the build laid a beat", how, len(plainly), 0, bars)
+
+
+def _is_laid_kick(x: residue.Sixteenth) -> bool:
+    return x.file_db >= KICK_DB and x.song_db <= x.file_db - ALONE_DB
+
+
+def _laid_bars(report: dict) -> set[int]:
+    """Bars of the file, from 0, under which the build laid a beat."""
+    shift = INTRO_BARS - int(report["entry_bar"])
+    return {bar + shift for run in ((report.get("groove") or {}).get("beat_under") or {}).get("runs") or [] if run.get("bars") for bar in range(min(run["bars"]), max(run["bars"]) + 1)}
 
 
 def _added(report: dict, mono: list, file: np.ndarray, walk: tuple, grid: tempo_grid.TempoGrid) -> list[Line]:
-    """Low hits the finished song has over the recording, by what is left when the recording is taken out of it (``residue``): also right beside a kick, where the kick covers them."""
+    """Low hits the finished song has over the recording, by what is left when the recording is taken out of it (``residue``): also right beside a kick, where the kick covers them.
+    A witness beside ``low_sixteenths``: it sees softer hits, but it has been right and wrong on real songs, so it accuses nobody by itself."""
     how = f"the low end of the finished MP3 from bar {INTRO_BARS + 1} on, with the untouched song laid under it and taken out"
     hits, far = residue.standing_out(file, mono[0], walk, plain.RATE, mono[1])
     if not far:
         return [Line("the song", "added_hits", MISSING, "the file could not be laid over the untouched song", how)]
     own, _ = plain.low_hits(mono[0] if mono[1] is None else mono[1])
-    shift = INTRO_BARS - int(report["entry_bar"])
-    laid = {int(bar) + shift for run in ((report.get("groove") or {}).get("beat_under") or {}).get("runs") or [] if run.get("bars") for bar in range(min(run["bars"]), max(run["bars"]) + 1)}
+    laid = _laid_bars(report)
     beside, doubled, faint, alone, changed = [], [], [], [], []
     for h in hits:
         bar = round(grid.bar_at(h.file_s) * 64) / 64                      # a hair before beat 1 is beat 1
@@ -358,7 +396,7 @@ def _added(report: dict, mono: list, file: np.ndarray, walk: tuple, grid: tempo_
         (changed, "of the song's own low hits sound clearly louder, longer or weaker than in the recording"),
         (alone, "hits of the laid beat stand where the song has none, as a laid beat does")) if rows]
     bars = tuple(sorted({b for b, *_ in ([*beside, *doubled] or faint or changed or alone)}))
-    return [Line("the song", "added_hits", FAULT if beside or doubled else UNSURE if faint or changed else OK, ("; ".join(says) or "nothing stands out of the low end that the song does not have") + f". The first dB is against a usual kick; {far}",
+    return [Line("the song", "added_hits", UNSURE if beside or doubled or faint or changed else OK, ("; ".join(says) or "nothing stands out of the low end that the song does not have") + f". The first dB is against a usual kick; {far}",
                  how, len(beside) + len(doubled), 0, bars if beside or doubled or faint or changed else ())]
 
 

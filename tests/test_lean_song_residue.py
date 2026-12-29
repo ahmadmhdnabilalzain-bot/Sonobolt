@@ -63,9 +63,9 @@ def test_a_song_left_as_it_is_has_nothing_added(song, tmp_path):
 
 @pytest.mark.parametrize("late_s", [0.03, 0.06, 0.09])
 @pytest.mark.parametrize("db", [-6, -10])
-def test_a_second_hit_beside_a_kick_is_a_fault_in_its_bar(song, tmp_path, late_s, db):
+def test_a_second_hit_beside_a_kick_is_named_in_its_bar(song, tmp_path, late_s, db):
     line = _read(song, _plant(song, (10, 21, 40), late_s, db), tmp_path)
-    assert line.state == sheet.FAULT and line.bars == (10, 21, 40)
+    assert line.state == sheet.UNSURE and line.bars == (10, 21, 40) and "beside its own" in line.says
 
 
 def test_a_softer_one_is_told_as_unsure(song, tmp_path):
@@ -73,9 +73,9 @@ def test_a_softer_one_is_told_as_unsure(song, tmp_path):
     assert line.state == sheet.UNSURE and line.bars == (10, 21)
 
 
-def test_a_kick_laid_onto_the_songs_own_kick_is_a_fault(song, tmp_path):
+def test_a_kick_laid_onto_the_songs_own_kick_is_named(song, tmp_path):
     line = _read(song, _plant(song, (9, 10), 0.008, 0), tmp_path, runs=[(0, 9)])
-    assert line.state == sheet.FAULT and line.bars == (9, 10) and "put onto the song's own hit" in line.says
+    assert line.state == sheet.UNSURE and line.bars == (9, 10) and "put onto the song's own hit" in line.says
 
 
 def test_bars_that_only_lie_a_hair_beside_are_not_accused(song, tmp_path):
@@ -84,7 +84,7 @@ def test_bars_that_only_lie_a_hair_beside_are_not_accused(song, tmp_path):
     late = 0.012 * np.sin(np.pi * np.clip((at - 12 * song["bar"]) / (8 * song["bar"]), 0, 1)) ** 2 - 0.012 * np.sin(np.pi * np.clip((at - 30 * song["bar"]) / (6 * song["bar"]), 0, 1)) ** 2
     file = np.stack([np.interp(at - late, at, song["file"][:, c]) for c in range(2)], axis=1).astype(np.float32)
     line = _read(song, file, tmp_path)
-    assert line.state != sheet.FAULT
+    assert "beside its own" not in line.says and "put onto" not in line.says
 
 
 def test_a_soft_place_far_over_the_recording_is_named(song):
@@ -109,17 +109,17 @@ def test_weaker_and_missing_kicks_are_told(song, tmp_path):
     assert line.state == sheet.UNSURE and "weaker" in line.says and 30 in line.bars
 
 
-def test_the_borrowed_drums_of_a_laid_beat_beside_the_songs_own_kick_are_a_fault(song, tmp_path):
+def test_the_borrowed_drums_of_a_laid_beat_beside_the_songs_own_kick_are_named(song, tmp_path):
     """As on a real song: a beat laid under bars 9 and 10, and its low attack a sixteenth after the song's kick."""
     file = _plant(song, (9, 10), 0.25 * 60 / 122, -4)
     line = _read(song, file, tmp_path, runs=[(0, 9)])
-    assert line.state == sheet.FAULT and line.bars == (9, 10) and "where the build laid a beat" in line.says and "beat 1.25 (" in line.says
+    assert line.state == sheet.UNSURE and line.bars == (9, 10) and "where the build laid a beat" in line.says and "beat 1.25 (" in line.says
 
 
 def test_a_laid_beat_where_the_song_has_no_hit_is_what_it_is_for(song, tmp_path):
     line = _read(song, _plant(song, (9, 10), 0.5 * 60 / 122, -4), tmp_path, runs=[(0, 9)])
     assert line.state == sheet.OK and "as a laid beat does" in line.says
-    assert _read(song, _plant(song, (30,), 0.5 * 60 / 122, -4), tmp_path, runs=[(0, 9)]).state == sheet.FAULT            # nothing was laid in bar 30
+    assert _read(song, _plant(song, (30,), 0.5 * 60 / 122, -4), tmp_path, runs=[(0, 9)]).state == sheet.UNSURE            # nothing was laid in bar 30
 
 
 def test_a_stretched_song_is_not_accused_and_says_how_little_can_be_seen(song):
@@ -134,3 +134,53 @@ def test_a_stretched_song_is_not_accused_and_says_how_little_can_be_seen(song):
     piece = 1.5 * song["kick"].mean(axis=1)
     quiet[a + 4000:a + 4000 + len(piece)] += piece
     assert any(abs(h.file_s - a / RATE) < 0.3 for h in residue.risen(quiet, song["mono"], walk, RATE).hits)
+
+
+# --------------------------------------------------------------------------- the low end, a sixteenth at a time: this decides
+SIXTEENTH = 60 / 122 / 4
+QUIET = 0.45 * 60 / 122                                                                    # from here to the next kick the made-up song has little low end
+
+
+def _sixteenths(song, file, tmp_path, runs=((0, 9),)):
+    grid = TempoGrid((Anchor(0, 0.0, 122.0 * FAST),))
+    made = _mp3(0.8 * np.tanh(1.1 * file), tmp_path)
+    found = plain.compare_song(made, song["mono"], song["drums"], grid=grid, from_bar=8, natives=[122.0], about_s=8 * song["bar"], placed=True)
+    report = {"entry_bar": 8, "groove": {"beat_under": {"runs": [{"bars": list(r)} for r in runs]}}}
+    return sheet._low_sixteenths(report, song["mono"], made, found.walk)
+
+
+def _put(monkeypatch, *places, entry=8, runs=((0, 15),)):
+    """What the sheet says of sixteenths read as ``(file bar, beat, sixteenth, file dB, song dB)``."""
+    read = [residue.Sixteenth(b - 9, 4 * (q - 1) + p - 1, f, s) for b, q, p, f, s in places] + [residue.Sixteenth(30, 0, -1.0, -1.0)]
+    monkeypatch.setattr(sheet.residue, "sixteenths", lambda *_, **__: read)
+    return sheet._low_sixteenths({"entry_bar": entry, "groove": {"beat_under": {"runs": [{"bars": list(r)} for r in runs]}}}, None, None, ())
+
+
+def test_the_same_sound_differs_by_less_than_half_a_decibel(song, tmp_path):
+    line = _sixteenths(song, song["file"], tmp_path, runs=())
+    assert line.state == sheet.OK and line.bars == ()
+
+
+def test_the_doubled_places_of_three_real_songs_are_faults(monkeypatch):
+    """Read by hand on 29 December 2026: a laid beat's soft low hits beside the song's own, and the song's own hits made weaker."""
+    line = _put(monkeypatch, (10, 2, 2, -21, -31), (10, 2, 4, -20, -12), (11, 2, 2, -16, -33), (12, 1, 2, -18, -24), (12, 2, 2, -18, -31), (12, 2, 4, -17, -12), (12, 3, 2, -17, -23),
+                (12, 3, 3, -12, -15), (13, 2, 2, -21, -29), (14, 2, 4, -18, -12))
+    assert line.state == sheet.FAULT and line.bars == (10, 11, 12, 13, 14) and "bar 11 beat 2.2 +17 dB (-16, the song -33) laid" in line.says and "1 a little: bar 12 beat 3.3 +3 dB" in line.says
+    line = _put(monkeypatch, (9, 2, 3, -8, -14), (9, 3, 1, -3, -1), (9, 3, 2, -7, -12))
+    assert line.state == sheet.FAULT and line.bars == (9,) and "beat 2.3 +6" in line.says and "beat 3.2 +5" in line.says and "beat 3.1" not in line.says.split("Beat 2.3 is")[0]
+    assert _put(monkeypatch, (9, 3, 1, -7, -11), (9, 3, 2, -13, -22), (9, 4, 1, -18, -13)).state == sheet.FAULT
+
+
+def test_a_made_beat_with_its_own_kicks_where_the_song_has_none_is_no_fault(monkeypatch):
+    """The laid kicks of an approved real song, each with its tail in the next sixteenth."""
+    kicks = [(9, 3, 1, -3, -26), (9, 3, 2, -11, -36), (10, 3, 1, -3, -38), (10, 3, 2, -11, -31), (11, 3, 1, -3, -39), (11, 3, 2, -11, -33)]
+    assert _put(monkeypatch, *kicks).state == sheet.OK
+    line = _put(monkeypatch, *kicks, (10, 4, 4, -10, -13))
+    assert line.state == sheet.UNSURE and line.bars == (10,)                                # 3 dB on a hit of the song: told, not accused
+    assert _put(monkeypatch, *kicks, runs=()).state == sheet.FAULT                           # nobody laid a beat there
+
+
+def test_a_soft_low_hit_of_a_laid_beat_is_read_from_the_sound(song, tmp_path):
+    line = _sixteenths(song, _plant(song, (9, 10), QUIET, -8), tmp_path)
+    assert line.state == sheet.FAULT and line.bars == (9, 10)
+    assert _sixteenths(song, _plant(song, (9, 10), 2 * SIXTEENTH, 0), tmp_path).state == sheet.OK           # as strong as a kick, on the half beat: a beat of its own

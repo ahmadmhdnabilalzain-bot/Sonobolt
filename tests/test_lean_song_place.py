@@ -43,13 +43,14 @@ def test_the_check_takes_the_place_from_the_build_and_says_so_when_it_cannot(par
         return good if placed else replace(good, like=0.69, extra=(12, 13), blind=(9, 10))
     monkeypatch.setattr(sheet.plain, "compare_song", compare)
     monkeypatch.setattr(sheet, "_added", lambda *_: [])
+    monkeypatch.setattr(sheet, "_low_sixteenths", lambda *_: sheet.Line("the song", "low_sixteenths", sheet.OK, "", "x"))
     monkeypatch.setattr(sheet.plain, "decode", lambda *_, **__: np.zeros(9))
     monkeypatch.setattr(sheet.audio_io, "load", lambda *_: np.zeros((9, 2)))
     report = {"one_tempo": {"native_bpm": 120.0}, "entry_bar": 8, "origin": {"source": "a", "drums": None, "first_beat_s": 5.64}}
     grid = TempoGrid((Anchor(0, 0.0, 120.0),))
-    [kicks, _], _ = sheet._against_source({**report, "entry_source_s": 17.64}, "x", grid)
+    [kicks, *_], _ = sheet._against_source({**report, "entry_source_s": 17.64}, "x", grid)
     assert asked == [(17.64, True)] and kicks.state == sheet.OK and "as the build noted it" in kicks.how
-    [kicks, _], _ = sheet._against_source(report, "x", grid)
+    [kicks, *_], _ = sheet._against_source(report, "x", grid)
     assert asked[1] == (pytest.approx(21.64), False) and kicks.state == sheet.UNSURE and "proves nothing" in kicks.says and "did not note" in kicks.how
 
 

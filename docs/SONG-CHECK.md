@@ -31,11 +31,12 @@ as the way out, or the song's own opening (`song_repair.py`). Each has a test th
    Every repair starts from the samples of the first build's song at its tempo (`remade.py`), so that bars outside it stay as they were; the kept song goes when the round is over.
    The same words and section answer serve the whole round. For laid bars the intro is built on the song as it was and only the laid bars are put into the file; an intro that itself plays laid bars is made again, and the sheet says so.
    Shown on the made-up song: 0 of the 52 other bars changed.
-   `kicks` compares loudness and is nearly deaf to a hit beside a kick: of 20 second hits planted 6 dB under it, 30 to 90 ms late, it named 2 to 11. So `added_hits` (`residue.py`) lays the recording under the
-   file, takes it out and names what is left: place, dB against a usual kick, dB over the song, and whether the build laid a beat there. Every find is fitted once more for itself, so that the same sound lying a
-   hair beside its place accuses nobody. Fault: a second hit beside one of the song's own, a hit where nothing was laid, a low hit laid onto the song's own. A laid beat's hit where the song has none is what it is
-   for. On made-up songs played faster hits down to 14 dB under a kick were named and none that was not there; 20 dB under is not seen. Where a stretch bent the waves only loud additions can be seen, and the line
-   says so. The first version was tried on real songs: it filed two known cases wrongly and accused three clean places; this one has not been read on them yet.
+   `kicks` compares loudness and is nearly deaf to a hit beside a kick: of 20 second hits planted 6 dB under it, 30 to 90 ms late, it named 2 to 11. Two lines stand beside it.
+   `low_sixteenths` decides: the low end of file and recording, a sixteenth at a time, at one level for the whole song. It is the hand reading that named the doubled places of three real songs; where nothing was laid
+   the two differ by 0.3 dB at most (two bars of each of four real songs). Named from 1 dB where nothing was laid and 2 dB in bars with a laid beat; a fault from 2 and 4 dB (chosen). A laid hit as strong as a kick where the
+   song has none, and its tail, is what a laid beat is for. It cannot see a second hit within a kick's own sixteenth.
+   `added_hits` (`residue.py`) sees those: it lays the recording under the file, takes it out and names what is left, each find fitted once more for itself. On made-up songs played faster it named hits down to
+   14 dB under a kick and none that was not there; its first version was wrong on real songs, so it never says more than unsure until the repaired one was read on them.
    Two questions are asked of the DJ and kept apart: whether the FILE is approved (no fault among its lines), and the WAY OUT of a later mix (`way_out`: chosen or open, bar, voice on or off). Lines under "mix points" never stand
    against the file. With an approved file he may still order another way out; it is taken only if the MP3 stays byte for byte the same.
    Where the singing begins is told by the voice stem when it contradicts the words: a published line is matched where it is heard best, which can be a repeat. If the voice sings at full level for two bars or more
