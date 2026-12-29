@@ -38,7 +38,7 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import resample_poly
 
-from . import SAMPLE_RATE, audio_io, owner_gate
+from . import SAMPLE_RATE, audio_io, owner_gate, tempo_grid
 from .groove_types import BEATS, Check, Edit, Groove, Song
 
 N_BARS = 8  # the reference edits' usual intro length
@@ -1056,14 +1056,42 @@ def grid_checks(path_or_audio, edit: Edit) -> tuple[dict | None, list]:
     unjudged checks, never silence."""
     try:
         view = _module("grid_view")
-        measured = view.measure(path_or_audio, bpm=edit.bpm, beat1_s=edit.beat0 / edit.rate, intro_bars=edit.intro_bars,
-                                rate=edit.rate)
-        checks = view.verdict(measured)
+        if edit.one_tempo_until_s is None:
+            measured = view.measure(path_or_audio, bpm=edit.bpm, beat1_s=edit.beat0 / edit.rate, intro_bars=edit.intro_bars,
+                                    rate=edit.rate)
+            checks = view.verdict(measured)
+        else:
+            sound = path_or_audio if isinstance(path_or_audio, np.ndarray) else audio_io.load(path_or_audio, edit.rate)
+            measured, checks = _by_part(sound, edit.grid, edit.rate, edit.intro_bars)
     except Exception as exc:
         why = f"Not judged: the grid measurement failed ({type(exc).__name__}: {exc})."
         return None, [Check(name, False, None, None, why, judged=False) for name in GRID_CHECKS]
     return measured, [replace(c, judged=False) if c.value is None and c.why.startswith("Not judged") else c
                       for c in checks]
+
+
+def _by_part(sound: np.ndarray, grid: tempo_grid.TempoGrid, rate: int, intro_bars: int, drums: bool = False) -> tuple[dict, list]:
+    """``grid_view`` on each stretch of one tempo. The measurement of the first is returned, and its checks; where a later stretch
+    fails a check the first passes, that failure stands, named with its bar."""
+    view = _module("grid_view")
+    first, *later = grid.parts(len(sound) / rate)
+
+    def read(part: tempo_grid.Part, intro: int) -> dict:
+        from_s = max(part.start_s - (0.05 if part is not first else 0.0), 0.0)            # its first hit whole
+        cut = sound[int(from_s * rate):int(part.end_s * rate)]
+        return view.measure(cut, bpm=part.anchor.bpm, beat1_s=part.anchor.at_s - from_s, intro_bars=intro, rate=rate, **({"drums": cut} if drums else {}))
+    measured = read(first, intro_bars)
+    checks = {c.name: c for c in view.verdict(measured)}
+    for part in later:
+        try:
+            found = {c.name: c for c in view.verdict(read(part, 0))}
+        except ValueError:                                # a last stretch too short to be timed
+            continue
+        for name in ("grid_drift", "grid_offset"):
+            c, had = found.get(name), checks.get(name)
+            if c and had and c.judged and not c.passed and c.value is not None and had.passed:
+                checks[name] = replace(c, why=f"From bar {part.first_bar + 1} on, at {part.anchor.bpm:g} BPM: {c.why}", bar=part.first_bar + 1, at_s=part.start_s)
+    return measured, list(checks.values())
 
 
 def level_stems(mix: np.ndarray, stems: dict, trace: list, warnings: list) -> dict:
@@ -1122,14 +1150,28 @@ def song_drift(song: Song) -> Check:
     stem. Silent or sparse drums cannot be timed and are not judged."""
     try:
         view = _module("grid_view")
-        measured = view.measure(song.stems["drums"], bpm=song.bpm, beat1_s=song.beat0 / song.rate, intro_bars=0,
-                                drums=song.stems["drums"], rate=song.rate)
-        drift = next(c for c in view.verdict(measured) if c.name == "grid_drift")
+        if song.report.get("tempo_after"):
+            checks = _by_part(song.stems["drums"], song.grid, song.rate, 0, drums=True)[1]
+        else:
+            checks = view.verdict(view.measure(song.stems["drums"], bpm=song.bpm, beat1_s=song.beat0 / song.rate, intro_bars=0,
+                                               drums=song.stems["drums"], rate=song.rate))
+        drift = next(c for c in checks if c.name == "grid_drift")
     except Exception as exc:
         why = f"Not judged: the drums could not be timed ({type(exc).__name__}: {exc})."
         return Check("song_drift", False, None, None, why, judged=False)
     judged = drift.judged and drift.value is not None
     return replace(drift, name="song_drift", why=f"In the song's own drums: {drift.why}", judged=judged)
+
+
+def _notes_timing(song: Song, entry_bar: int, trace: list) -> dict | None:
+    from .song_check import notes                             # deferred: only a song without readable drums needs it
+    try:
+        with _stage(trace, "notes_timing") as line:
+            found = notes.read(song.stems, song.rate, np.array([song.grid.time_of(k) for k in range(entry_bar, song.bars + 1)]))
+            line.update(decision=f"{found.worst_ms} ms at most" if found.judged else "not judged", reason=found.why or None)
+            return found.as_dict()
+    except Exception:  # recorded in the trace by _stage: the sheet then says that nothing timed the song
+        return None
 
 
 def sung_from(song: Song, groove: Groove, loop: Groove | None) -> tuple[bool, float | None]:
@@ -1252,11 +1294,14 @@ def _finished(label: str, laid: Groove, amount: float, shape: str, song: Song, s
         line.update(decision="thinned" if room["cuts_db"] else "left", reason=str(room))
     with _stage(trace, f"groove_finish:{label}") as line:
         edit = _module("groove_finish").finish(laid, sounding, shape=shape, seed=seed, level_nudge_db=level_db)
+        if song.report.get("tempo_after"):
+            edit = replace(edit, grid=tempo_grid.of_file(song.grid, groove.entry_bar, edit.beat0 / edit.rate, edit.intro_bars))
         line.update(decision=edit.report.get("shape", shape), reason=edit.report.get("reason"))
     with _stage(trace, f"file_check:{label}") as line:
         checks = _module("file_check").check(
             edit.audio, bpm=edit.bpm, intro_bars=edit.intro_bars, rate=edit.rate, source=song.mix, source_at_s=edit.source_at_s,
             loudness_capped=edit.report.get("loudness", {}).get("capped", False),
+            **({} if edit.one_tempo_until_s is None else {"one_tempo_until_s": edit.one_tempo_until_s}),
         )
         checks = [*soften(checks, song, groove), vocal_check(sounding, laid), *grid_checks(edit.audio, edit)[1]]
         checks = _decided(checks, edit.audio, edit, song, groove, laid)
@@ -2093,7 +2138,8 @@ def _build(
                     laid, song = {"mix": done.mix, "stems": done.stems}, replace(song, report=done.report)
                     line.update(decision=f"{sum(x['done'] for x in song.report['laid_bars'][-len(runs):])} of {len(runs)} runs laid again")
         song.report["leave_steps"] = sum(fix.EXIT.get(a, 0) for a in asked)
-        asked = [a for a in asked if a not in fix.COUNT and a not in fix.TEMPO and a not in fix.EXIT and bars.runs_of(a) is None]
+        song.report["leave_voice_off"] = fix.VOICE_OFF in asked
+        asked = [a for a in asked if not fix.of_the_song(a) and bars.runs_of(a) is None]
     song.report.update(tag_hints(song_path, warnings))
     with _stage(trace, "song_drift") as line:
         drift = song_drift(replace(song, **laid) if laid else song)
@@ -2231,7 +2277,15 @@ def _deliver(state: dict, rep: dict, song: Song, best: dict, tried: list, song_p
                            else (laid.report.get("entry") or {}).get("verse_source", "first sustained sung phrase"))
     rep["beat_added"] = beat_added(laid)
     rep["beat1_s"], rep["entry_s"] = edit.beat0 / edit.rate, edit.entry / edit.rate
-    rep["beat_s"], rep["bar_s"] = 60.0 / edit.bpm, BEATS * 60.0 / edit.bpm
+    rep["beat_s"], rep["bar_s"] = 60.0 / edit.bpm, BEATS * 60.0 / edit.bpm          # of the first tempo: bars are placed by ``tempo_grid``
+    if not drift.judged:                                  # its drums cannot say whether it keeps its place: its notes may
+        rep["notes_timing"] = _notes_timing(song, attempt["groove"].entry_bar, trace)
+    rep["entry_source_s"] = song.source_at(song.at(attempt["groove"].entry_bar) / song.rate)
+    lies = edit.grid or tempo_grid.TempoGrid((tempo_grid.Anchor(0, rep["beat1_s"], float(edit.bpm)),))
+    rep["tempo_grid"] = lies.as_dict()
+    beats = out_dir / f"{song_path.stem}_beats.json"
+    beats.write_text(json.dumps(tempo_grid.beat_data(lies, target.name, len(edit.audio) / edit.rate), indent=1, ensure_ascii=False), encoding="utf-8")
+    rep["beat_data"] = str(beats)
     seen = {t["label"] for t in tried}
     rep["attempts"] = [summarise(t) for t in tried] + [summarise(h["attempt"]) for h in heard
                                                         if h["attempt"]["label"] not in seen]

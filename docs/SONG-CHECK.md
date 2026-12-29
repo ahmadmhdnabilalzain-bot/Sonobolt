@@ -31,6 +31,17 @@ as the way out, or the song's own opening (`song_repair.py`). Each has a test th
    Every repair starts from the samples of the first build's song at its tempo (`remade.py`), so that bars outside it stay as they were; the kept song goes when the round is over.
    The same words and section answer serve the whole round. For laid bars the intro is built on the song as it was and only the laid bars are put into the file; an intro that itself plays laid bars is made again, and the sheet says so.
    Shown on the made-up song: 0 of the 52 other bars changed.
+   Where the drums cannot time a song (`song_drift` not judged), `notes.py` reads the starts of its bass and melody notes against the sixteenths, 16 bars at a time, each part against its own middle
+   (line `notes_timing`: up to 12 ms ok, over 20 ms a fault when both parts say so, else unsure). On 12 made-up drumless songs the largest false reading was 4.5 ms and stretches moved by 10 to 40 ms were found in
+   their place within about 3 ms; not yet tried with planted moves on a real song. A song beside the grid as a whole is not seen. When neither drums nor notes can time a song, it is never approved, and without
+   the DJ it ends as open.
+   Where the song lies in its recording comes from the build's own clock (`source_map`, `entry_source_s`), never from a search. A build that kept none is still compared by its sound; if that fits badly
+   (under 0.9) the line `kicks` is unsure and says it may be comparing other bars.
+   Where no phrase line to the end is free of a voice, `mix_out` says so and offers `leave_voice_off`: the same line, the voice stopped at its last rest before it (within 8 bars). Only the mixer's copy changes, not the MP3.
+   A song that jumps to a second tempo (the engine's `tempo_after`): `tempo_grid.py` is the one place that turns bars into seconds. Each stretch is read by its own tempo (bars, kicks, sung lines, laid bars), the
+   sheet's line `two_tempos` says "110 BPM until bar 142, from there 127 BPM", the way out is a phrase line at least a bar before the change unless he orders `leave_later`, and the tempo tag is the first tempo.
+   `<song>_beats.json` beside the file holds both anchors (bar, second, BPM) for a player; it is new and nothing reads it yet. Tested on a made-up song of 110 and 127 BPM, through the real builder from a song put together
+   by hand. The engine finds the change in it since 4b87ee30, with its switch on: 317 low hits of both parts compared, none wrong; at the join it leaves out 0.8 s of the recording. Its two-tempo output is off by default (`DJAI_TWO_TEMPOS=1` turns it on).
    And the tempo counted: `count_at_half` and `count_at_double` count the same sound at half or twice the tempo and make the 8 bars of intro anew (once a song, 50 to 200 BPM; no rule of ours says which is right).
    The sheet's line `count` gives him the tempo used, both others, after how many of our beats kick and clap come round, where they fall in our bar (`pattern.py`), and what 8 bars last in seconds at each.
    At half, the bar lines over which the song's chords and sections change more are kept; where that is not clear, beat 1 is no longer called known. Tried through the real builder on one made-up song.

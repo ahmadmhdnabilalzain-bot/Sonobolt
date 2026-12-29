@@ -85,7 +85,7 @@ class Builder:
 
     def own_opening(self, actions: list[str] = ()) -> dict:
         """``actions``: the repairs so far. What was mended of the song itself, its count and its way out, stays."""
-        kept = [a for a in actions if a in song_repair.COUNT or a in song_repair.TEMPO or a in song_repair.EXIT or lay_bars.runs_of(a)]
+        kept = [a for a in actions if song_repair.of_the_song(a) or lay_bars.runs_of(a)]
         if not kept:
             return self._run("own_opening", intro=OWN)
         return self._run("-".join(["own_opening", *kept]), intro=OWN, replay={"beats": self.beats, "actions": kept, "history": []})
@@ -128,5 +128,6 @@ def _exits(report: dict) -> list[str]:
     deck = groove_deck.load(report["deck"]) if report.get("deck") else None
     if deck is None or deck.exit_bar is None:
         return []
-    ways = song_repair.ways_out(deck.vocals, audio_io.SAMPLE_RATE, 240.0 / deck.bpm, 0.0, groove_deck.INTRO_BARS, len(deck.bar_frames) - 1)
-    return [a for a, step in song_repair.EXIT.items() if song_repair.leave(ways, int(deck.exit_bar), step) is not None]
+    ways = song_repair.ways_out(deck.vocals, audio_io.SAMPLE_RATE, groove_deck.grid_of(deck), groove_deck.INTRO_BARS, len(deck.bar_frames) - 1)
+    off = [song_repair.VOICE_OFF] if song_repair.voice_off(deck.vocals, audio_io.SAMPLE_RATE, groove_deck.grid_of(deck), int(deck.exit_bar))[0] is not None else []
+    return [*(a for a, step in song_repair.EXIT.items() if song_repair.leave(ways, int(deck.exit_bar), step) is not None), *off]

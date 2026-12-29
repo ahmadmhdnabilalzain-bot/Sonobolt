@@ -11,7 +11,7 @@ Limits: synthetic sounds, one groove throughout, no fills, no real voice. Nothin
 from __future__ import annotations
 
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -106,6 +106,14 @@ def make(song: Made) -> dict[str, np.ndarray]:
     parts["mix"] = sum(parts.values())
     scale = 0.9 / np.abs(parts["mix"]).max()
     return {name: np.repeat((x * scale).astype(np.float32)[:, None], 2, axis=1) for name, x in parts.items()}
+
+
+def two_tempos(song: Made, then_bpm: float, bars: int, from_bar: int = 8) -> tuple[dict[str, np.ndarray], dict]:
+    """``song`` until bar ``bars``, then the same song from its bar ``from_bar`` at ``then_bpm``; and what the engine reports of such a song."""
+    one, two = make(song), make(replace(song, bpm=then_bpm))
+    end, start = round(bars * 240 / song.bpm * RATE), round(from_bar * 240 / then_bpm * RATE)
+    parts = {k: np.concatenate((one[k][:end], two[k][start:])) for k in one}
+    return parts, {"native_bpm": song.bpm, "tempo_after": {"bar": bars + 1, "bpm": then_bpm, "at_s": round(end / RATE, 3)}, "second_part": {"native_bpm": then_bpm}}
 
 
 def write(name: str, out: Path) -> Path:

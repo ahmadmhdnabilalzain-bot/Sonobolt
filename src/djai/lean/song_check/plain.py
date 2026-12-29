@@ -26,6 +26,7 @@ from scipy.signal import butter, sosfiltfilt, stft
 
 from .. import audio_io, bar_check
 from ..groove_types import BEATS
+from ..tempo_grid import TempoGrid
 
 RATE = audio_io.SAMPLE_RATE
 LOW_HZ = (35.0, 150.0)
@@ -47,6 +48,7 @@ SECOND, TAIL_SLACK_S = 0.2, 0.012              # a second hit right after a kick
 GHOST, NEAR_S, EDGE_S = 0.15, 0.025, 0.04    # a hit is extra when the source has not even a faint one this near
 FRAME_S = 0.01
 ODD = 0.05                         # no player changes his tempo so much for one bar: a choice, not a measurement
+PLACED = 1 / 16                       # bars either way that the build's own word for the song's place is refined within
 MIN_LIKE = 0.7                     # a bar must match the source this well to be compared
 
 
@@ -195,21 +197,21 @@ def _best(theirs: np.ndarray, ours: np.ndarray, starts: np.ndarray, lengths: np.
 Bar = tuple[float, float, float, float]        # file time, source time, source length, likeness
 
 
-def follow(ours: np.ndarray, theirs: np.ndarray, entry_s: float, bar_s: float, their_bar_s: float, about_s: float) -> list[Bar]:
-    """Every bar of the song part in the source, both as a ``picture``. ``about_s``: where the source is believed to have the entry. Bars of one groove look alike, so the way is walked
+def follow(ours: np.ndarray, theirs: np.ndarray, entry_s: float, bar_s: float, their_bar_s: float, about_s: float, placed: bool = False) -> list[Bar]:
+    """Every bar of the song part in the source, both as a ``picture``. ``about_s``: where the source has the entry; ``placed``: the build knows it, nothing is searched. Else it is a belief: Bars of one groove look alike, so the way is walked
     from that bar, the one before and the one after, and the one that fits the whole song best is kept."""
     bars = int((ours.shape[1] * FRAME_S - entry_s) / bar_s)
     if bars < 1:
         return []
-    walks = [_walk(ours, theirs, entry_s, bar_s, their_bar_s, about_s + k * their_bar_s, bars) for k in (0, -1, 1)]
+    walks = [_walk(ours, theirs, entry_s, bar_s, their_bar_s, about_s + k * their_bar_s, bars, PLACED if placed else 0.5) for k in ((0,) if placed else (0, -1, 1))]
     return max(walks, key=lambda w: np.mean([like for *_, like in w]))
 
 
-def _walk(ours: np.ndarray, theirs: np.ndarray, entry_s: float, bar_s: float, their_bar_s: float, about_s: float, bars: int) -> list[Bar]:
-    """Bar by bar from ``about_s`` (half a bar around it), each with a length of its own: a player's tempo is not one number."""
+def _walk(ours: np.ndarray, theirs: np.ndarray, entry_s: float, bar_s: float, their_bar_s: float, about_s: float, bars: int, around: float = 0.5) -> list[Bar]:
+    """Bar by bar from ``about_s`` (``around`` bars either way), each with a length of its own: a player's tempo is not one number."""
     wide = min(4, bars)
     first = _cut(ours, entry_s, wide * bar_s, 50 * wide)
-    at, long, _ = _best(theirs, first, about_s + their_bar_s * np.linspace(-0.5, 0.5, 65), wide * their_bar_s * np.linspace(1 - SWAY, 1 + SWAY, 7))
+    at, long, _ = _best(theirs, first, about_s + their_bar_s * np.linspace(-around, around, 65), wide * their_bar_s * np.linspace(1 - SWAY, 1 + SWAY, 7))
     long /= wide
     out = []
     for bar in range(bars):
@@ -242,7 +244,7 @@ class Kicks:
 
 
 def compare_kicks(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None, *, entry_s: float, bar_s: float, their_bar_s: float, about_s: float,
-                  intro_bars: int) -> Kicks:
+                  intro_bars: int, placed: bool = False) -> Kicks:
     """``file``, ``source``, ``drums`` (the source's own drums, None: the hits are looked for in the whole source): mono."""
     ours, theirs = level(file), level(source)
     kicks, _ = low_hits(source if drums is None else drums)
@@ -252,7 +254,7 @@ def compare_kicks(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None
     struck, _ = rises(click_ours, GHOST)
     faint_strokes, _ = rises(click_theirs, GHOST)
     rows, extra, blind = [], [], []
-    walk = follow(picture(file), picture(source), entry_s, bar_s, their_bar_s, about_s)
+    walk = follow(picture(file), picture(source), entry_s, bar_s, their_bar_s, about_s, placed)
     for k, (here, there, long, like) in enumerate(walk):
         number, stretch = intro_bars + 1 + k, bar_s / long
         inside = kicks[(kicks >= there - EDGE_S) & (kicks < there + long - EDGE_S)]
@@ -277,6 +279,38 @@ def compare_kicks(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None
                  tuple(n for (n, db), stroke in zip(lost, whole, strict=True) if GONE_DB < db <= WEAK_DB and not stroke),
                  tuple(n for (n, db), stroke in zip(lost, whole, strict=True) if db <= WEAK_DB and stroke), tuple(sorted(extra)), tuple(blind),
                  tuple(intro_bars + 1 + k for k in odd_bars(walk)), pace(walk), float(min((db for _, db in lost if GONE_DB < db <= WEAK_DB), default=0.0)), float(np.median([like for *_, like in walk])), tuple(walk))
+
+
+def compare_song(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None, *, grid: TempoGrid, from_bar: int, natives: list[float], about_s: float,
+                 placed: bool = False, later_s: list[float] = ()) -> Kicks:
+    """``compare_kicks`` over a file of one tempo or more, stretch by stretch: ``grid`` of the file, its song part from ``from_bar`` (from 0) on, and the recording's own
+    tempo in each stretch (``natives``). ``about_s``: where the recording has that bar (``placed``: known, not believed); a later stretch begins at its
+    second in ``later_s``, or, where the build did not say, where the one before it ended."""
+    found: list[Kicks] = []
+    for k, (part, native) in enumerate(zip(grid.parts(len(file) / RATE), [*natives, *natives[-1:] * len(grid.anchors)])):
+        if found and k <= len(later_s):
+            about_s = later_s[k - 1]
+        if part.first_bar + part.bars <= from_bar:
+            continue
+        first = max(part.first_bar, from_bar)
+        end = len(file) if part.end_s >= len(file) / RATE else int((part.end_s + 0.02) * RATE)          # the last bar whole
+        one = compare_kicks(file[:end], source, drums, entry_s=grid.time_of(first), bar_s=part.anchor.bar_s, their_bar_s=60.0 * BEATS / native, about_s=about_s,
+                            intro_bars=first, placed=placed or bool(found))
+        found.append(one)
+        if one.walk:
+            about_s = one.walk[-1][1] + one.walk[-1][2]
+    if len(found) == 1:
+        return found[0]
+    if not found:
+        return Kicks(0, (), (), (), (), (), (), None)
+
+    def all_of(name: str) -> tuple:
+        return tuple(x for k in found for x in getattr(k, name))
+    paces = [k.pace for k in found if k.pace]
+    walk = all_of("walk")
+    return Kicks(sum(k.compared for k in found), *(all_of(n) for n in ("gone", "weak", "thin", "extra", "blind", "odd")),
+                 (min(a for a, _ in paces), max(b for _, b in paces)) if paces else None, min(k.weakest_db for k in found),
+                 float(np.median([like for *_, like in walk])) if walk else 0.0, walk)
 
 
 def in_file(walk: tuple[Bar, ...], source_s: float) -> float | None:

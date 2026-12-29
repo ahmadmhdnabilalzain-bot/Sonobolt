@@ -115,6 +115,9 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
         if faults:
             record["open"] = faults
             return close(OPEN, "measurement", why, best_report, best)
+        if dj.untimed(best):
+            record["open"] = ["notes_timing"]
+            return close(OPEN, "measurement", f"{why}; neither its drums nor its notes could time the song, so it does not count as clean", best_report, best)
         return close(READY, "measurement", f"{why}; nothing measured is over its limit", best_report, best)
 
     if _broken(best):

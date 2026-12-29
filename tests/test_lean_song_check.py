@@ -15,7 +15,7 @@ import pytest
 pytest.importorskip("librosa")
 sf = pytest.importorskip("soundfile")
 
-from djai.lean import SAMPLE_RATE, groove_export, written  # noqa: E402
+from djai.lean import SAMPLE_RATE, groove_export, written, tempo_grid  # noqa: E402
 from djai.lean.song_check import __main__ as command, dj, engine, loop, needs, plain, sheet as sheets  # noqa: E402
 
 LINE = sheets.Line("bass", "intro_bass", sheets.FAULT, "the bass is thin", "on the finished MP3", -3.4, -3.0)
@@ -87,6 +87,7 @@ def test_no_file_is_no_pass():
 
 # --------------------------------------------------------------------------- the file in another program
 needs_ffmpeg = pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs ffmpeg")
+GRID = tempo_grid.TempoGrid((tempo_grid.Anchor(0, 0.0, 120.0),))
 RATE, BAR = SAMPLE_RATE, 2.0                                     # 120 BPM
 
 
@@ -274,7 +275,7 @@ def test_the_sung_lines_say_whether_the_count_is_half_a_beat_off(monkeypatch, la
     walk = tuple((16.0 + 2.0 * k, 10.0 + 2.0 * k, 2.0, 1.0) for k in range(12))
     rows = [{"start_s": 10.0 + late + 2.0 * k, "end_s": 11.5 + 2.0 * k, "certainty": "sure", "text": "x"} for k in range(10)]
     monkeypatch.setattr(sheets.sung, "lines_and_bars", lambda folder: {"lines": rows, "verses": [], "choruses": []})
-    assert _named(sheets._sung({"origin": {"structure": "x"}, "beat1_s": 0.0, "bar_s": 2.0}, walk, None))["lines_on_beat"].state == state
+    assert _named(sheets._sung({"origin": {"structure": "x"}, "beat1_s": 0.0, "bar_s": 2.0}, walk, None, GRID))["lines_on_beat"].state == state
 
 
 @pytest.mark.parametrize("off, state", [(0.0, sheets.OK), (0.25, sheets.UNSURE), (0.5, sheets.FAULT)])
@@ -283,9 +284,9 @@ def test_a_voice_without_words_says_it_too(off, state):
     for k in range(10):
         a = int((8 + 8 * k + off) * RATE / 2)
         voice[a:a + int(1.4 * RATE)] = 0.1
-    got = sheets._voice_starts(type("Deck", (), {"vocals": voice, "bpm": 120.0})())
+    got = sheets._voice_starts(type("Deck", (), {"vocals": voice, "bpm": 120.0, "info": {}})())
     assert got.state == state and got.name == "lines_on_beat"
-    assert sheets._voice_starts(type("Deck", (), {"vocals": voice[:20 * RATE], "bpm": 120.0})()) is None
+    assert sheets._voice_starts(type("Deck", (), {"vocals": voice[:20 * RATE], "bpm": 120.0, "info": {}})()) is None
 
 
 def test_sung_lines_are_told_in_bars_of_the_file_without_a_word(monkeypatch):
@@ -295,12 +296,12 @@ def test_sung_lines_are_told_in_bars_of_the_file_without_a_word(monkeypatch):
     part = {"number": 1, "start_bar": 0, "end_bar": 4, "start_s": 10.0, "end_s": 20.0, "certainty": "sure"}
     monkeypatch.setattr(sheets.sung, "lines_and_bars", lambda folder: {"lines": rows, "verses": [part], "choruses": []})
     report = {"origin": {"structure": "x"}, "beat1_s": 0.0, "bar_s": 2.0}
-    got = _named(sheets._sung(report, walk, 24.0))                                   # bar 13 of the file, inside the second line
+    got = _named(sheets._sung(report, walk, 24.0, GRID))                                   # bar 13 of the file, inside the second line
     assert "from bar 9.0 to bar 13.0" in got["sung_verses_1"].says and "9.0 to 10.6, 11.0 to 13.5 (likely)" in got["sung_lines"].says and got["sung_lines"].value == 2
-    assert got["mix_out_line"].state == sheets.FAULT and _named(sheets._sung(report, walk, 28.0))["mix_out_line"].state == sheets.OK
+    assert got["mix_out_line"].state == sheets.FAULT and _named(sheets._sung(report, walk, 28.0, GRID))["mix_out_line"].state == sheets.OK
     assert got["mix_out_part"].state == sheets.OK and "end of verse 1" in got["mix_out_part"].says    # the verse has just ended
-    assert _named(sheets._sung(report, walk, 20.0))["mix_out_part"].state == sheets.FAULT             # bar 11, in the middle of it
-    assert "secret" not in "".join(x.says + x.how for x in got.values()) and sheets._sung({"origin": {}}, walk, None) == []
+    assert _named(sheets._sung(report, walk, 20.0, GRID))["mix_out_part"].state == sheets.FAULT             # bar 11, in the middle of it
+    assert "secret" not in "".join(x.says + x.how for x in got.values()) and sheets._sung({"origin": {}}, walk, None, GRID) == []
 
 
 # --------------------------------------------------------------------------- his answer
@@ -517,7 +518,7 @@ def test_the_count_can_be_moved_once_and_only_while_the_1_is_in_doubt(tmp_path):
 def test_another_way_out_is_offered_only_where_there_is_one(tmp_path, monkeypatch):
     voice = np.zeros((40 * 2 * RATE, 2), np.float32)
     voice[16 * RATE:49 * RATE] = 0.1                                        # sung from bar 9 into bar 25
-    deck = type("Deck", (), {"vocals": voice, "bpm": 120.0, "bar_frames": list(range(41)), "exit_bar": 28})()
+    deck = type("Deck", (), {"vocals": voice, "bpm": 120.0, "info": {}, "bar_frames": list(range(41)), "exit_bar": 28})()
     monkeypatch.setattr(engine.groove_deck, "load", lambda folder: deck)
     assert engine._exits({"deck": "x"}) == ["leave_later"]
     deck.exit_bar = 40

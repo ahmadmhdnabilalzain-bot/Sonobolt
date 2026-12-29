@@ -161,6 +161,7 @@ def test_a_song_is_remade_a_bounded_number_of_times(monkeypatch):
 
     bad = [{"bar": 1, "state": "off", "off_ms": 50.0}]
     monkeypatch.setattr(bar_mend, "remake", remake)
+    monkeypatch.setattr(bar_mend.two_tempo, "heard", lambda *a: None)
     monkeypatch.setattr(bar_mend, "MAX_BUILDS", 2)
     monkeypatch.setattr(bar_mend, "checked", lambda song, track=None: bad)
     monkeypatch.setattr(bar_mend, "nudge", lambda *a: None)
@@ -190,3 +191,25 @@ def test_a_drift_of_the_patterns_is_read_over_stretches_of_bars():
     one = [{"lags_ms": {"high": 0.0} if i % 16 else {}} for i in range(64)]
     one[3] = {"lags_ms": {"high": 300.0}}                                # one odd bar is not a drift
     assert bar_check.pattern_drift(one) == 0.0
+
+
+def test_drum_strokes_beside_a_beat_that_is_on_the_grid_are_said_in_words(monkeypatch):
+    from types import SimpleNamespace
+    said = "the drums are off the grid in bars 1-16 (worst 19.8 ms)"
+    for worst, words in ((0.0, "in bars 1-16 the drum strokes lie 19.8 ms beside the bass; the beat with bass is within 0 ms, "
+                               "and the grid follows it"), (22.0, said)):
+        monkeypatch.setattr(bar_mend, "measure_grid", lambda *a, worst=worst: {"measured": 1, "lost": 0, "worst_ms": worst})
+        song = SimpleNamespace(report={"reasons": [said]}, stems={"beat_bass": None}, rate=1, bpm=92.0, beat0=0, bars=16)
+        bar_mend.say_where_drums_lie(song)
+        assert song.report["reasons"] == [words]
+
+
+def test_the_last_ring_of_a_song_is_its_ending_not_a_bar():
+    rate, bar_s = 1000, 2.0
+    x = np.zeros(10 * rate, np.float32)
+    x[: 8 * rate] = np.sin(np.arange(8 * rate) * 0.3)
+    x[8 * rate :] = 0.001 * np.sin(np.arange(2 * rate) * 0.3)                        # -60 dB: a ring
+    assert bar_check.ending({"drums": x}, rate, 0.0, bar_s, 5) == [4]
+    x[8 * rate :] *= 100                                                              # -20 dB: played
+    assert bar_check.ending({"drums": x}, rate, 0.0, bar_s, 5) == []
+    assert bar_check.ending({"drums": np.zeros(10 * rate)}, rate, 0.0, bar_s, 5) == []
