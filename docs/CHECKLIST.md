@@ -735,3 +735,4 @@ Includes track analysis.
 - [ ] DJAI-668 Lyrics confirmed at 90 % or more without depending on LRCLIB: second speech model in the engine, two sources must agree; published verse/chorus breakdown found online by the browsing agent and matched to the singing; no session needed.
 - [ ] DJAI-669 LIWA 1 only: all sessions on the 99 songs; lyrics (DJAI-668), exam and other upgrades paused until he has them.
 - [ ] DJAI-670 Section names: a chorus is at least 8 bars; repeated words alone never decide.
+- [ ] DJAI-671 Section names, Khaleeji: the sung part before an instrumental break is usually the chorus; measure, then use.
