@@ -18,6 +18,7 @@ BEATS = 4
 JUMP = 0.06                # tempos further apart than this are two tempos, not a drift
 HELD = 0.02                # each part keeps its own tempo this closely (the middle half of its beats)
 HELD_BEATS = 16
+STRAY_SHARE, SUSPECT_SHARE = 0.1, 0.4     # of the second part's readings off its tempo: sure up to, suspected up to
 LONE = 4                   # beats on each side a missed or doubled beat is told from
 LEAST_BEATS = 32           # eight bars: a shorter part is an ending, not a second tempo to lay a grid on
 JOIN_S = 0.005
@@ -29,6 +30,7 @@ class Change:
     at_s: float            # the downbeat in the recording where the second tempo starts
     bpm: float
     then_bpm: float
+    sure: bool = True      # False: the tempos differ but a part does not read cleanly; built the same way, failed by name
 
 
 def _whole(spans: np.ndarray) -> np.ndarray:
@@ -54,19 +56,22 @@ def find(beats_s: np.ndarray, downbeats_s: np.ndarray) -> Change | None:
         near = part[np.abs(part / np.median(part) - 1.0) <= 2 * JUMP]
         return float(60.0 / (np.mean(near) if len(near) else np.median(part)))      # even halves: the median lies between
 
-    best, found = 0.0, None
+    best, found, sure_found = 0.0, None, False
     for i in range(LEAST_BEATS, len(spans) - LEAST_BEATS + 1):
         first, then = over[: i - HELD_BEATS + 1], over[i:]          # windows wholly on one side
-        if abs(tempo(spans[:i]) / tempo(spans[i:]) - 1.0) <= JUMP or not held(first) or not held(then) \
-                or np.mean(np.abs(then / np.median(then) - 1.0) > JUMP / 2) > 0.1:
+        if abs(tempo(spans[:i]) / tempo(spans[i:]) - 1.0) <= JUMP:
             continue
+        stray = float(np.mean(np.abs(then / np.median(then) - 1.0) > JUMP / 2))
+        if stray > SUSPECT_SHARE or abs(np.median(first) / np.median(then) - 1.0) <= JUMP:
+            continue
+        sure = held(first) and held(then) and stray <= STRAY_SHARE
         fit = -sum(float(np.sum(np.minimum(np.abs(part / (60.0 / tempo(part)) - 1.0), 0.1))) for part in (spans[:i], spans[i:]))
-        if found is None or fit > best:
-            best, found = fit, i
+        if found is None or (sure, fit) > (sure_found, best):
+            best, found, sure_found = fit, i, sure
     if found is None:
         return None
     at = float(downs[int(np.argmin(np.abs(downs - beats[found])))])
-    return Change(at, tempo(spans[:found]), tempo(spans[found:]))
+    return Change(at, tempo(spans[:found]), tempo(spans[found:]), sure_found)
 
 
 def make(build: Callable[..., Song], mix: np.ndarray, stems: dict[str, np.ndarray], beats_s: np.ndarray,
@@ -105,6 +110,10 @@ def make(build: Callable[..., Song], mix: np.ndarray, stems: dict[str, np.ndarra
     report["reasons"] = [*one.report["reasons"], *(f"from bar {bar + 1}: {r}" for r in two.report["reasons"]),
                          f"{one.bpm:g} BPM until bar {bar + 1}, then {two.bpm:g}: leave before it"]
     report["second_part"] = {k: v for k, v in two.report.items() if k != "source_s"}
+    if not change.sure:
+        report["reasons"].append(f"a change of tempo is suspected at bar {bar + 1} but not sure: listen before using")
+        report["confidence"] = "low"
+        report["bar_check"] = {**report.get("bar_check", {}), "verdict": "off"}
     if two.report.get("confidence") == "low":
         report["confidence"] = "low"
     return replace(one, mix=joined(one.mix, two.mix), stems={n: joined(one.stems[n], two.stems[n]) for n in one.stems},

@@ -36,6 +36,15 @@ def test_a_few_missed_beats_in_a_short_second_part_do_not_hide_the_jump():
     assert found is not None and abs(found.at_s - 160 * 60 / 110) < 0.01 and abs(found.then_bpm - 127) < 0.5
 
 
+def test_an_unclean_second_part_is_suspected_never_built_on_its_tempo_alone():
+    spans = np.concatenate([np.full(160, 60 / 110.0), np.full(192, 60 / 127.0)])
+    for k in (200, 260, 320):                             # stretches where the tracker counts 10 % slow
+        spans[k : k + 8] *= 1.1
+    beats = np.concatenate([[0.0], np.cumsum(spans)])
+    found = two_tempo.find(beats, beats[::4])
+    assert found is not None and not found.sure and abs(found.bpm - 110) < 0.5
+
+
 def test_a_slide_a_steady_song_and_a_short_ending_are_not_jumps():
     assert two_tempo.find(*beats_at((320, 110.0))) is None
     assert two_tempo.find(*beats_at(*[(8, bpm) for bpm in np.linspace(148, 138, 40)])) is None
