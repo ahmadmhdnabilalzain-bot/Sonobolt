@@ -23,7 +23,7 @@ from pathlib import Path
 
 from .. import knowledge, lay_bars, new_phase, song_repair, written
 from ..structure import dj_doors
-from . import sheet as sheets
+from . import looks, sheet as sheets
 
 log = logging.getLogger("djai.lean.song_check.dj")
 MODEL = "DJAI_DJ_MODEL"
@@ -63,7 +63,8 @@ drums, the low end, clicks, level and peak, and whether the song otherwise sound
 build it again. "way_out" is {"state": "open", ...} with "not asked" as its why."""
 FORM = """Answer with one JSON object and nothing else:
 {{"heard": false,                      # false, or the numbers of the leads under HEARD you lean on, as [1, 3]: nothing else of this file was heard
- "listen": [],                          # [] or up to {most_listen} runs of bars [first, last], {listen_bars} bars at most each, you want listened to before you decide; then the rest of this answer is asked again
+ "looks": [],                           # [] or up to {most_looks} looks you want first, as {{"look": "hits", "bars": [20, 23]}}; then the rest of this answer is asked again. Kinds: {look_kinds}
+ "beat_one": null,                      # null when the sheet leaves nothing open about beat 1; else {{"state": "right" | "wrong" | "open", "beat": 3, "because": [["L1", "chords"], ["L2", "drum returns"]], "why": "..."}}
  "ready_to_mix": true or false,         # usable
  "approved": true or false,             # without a single measured mistake
  "why": "one or two plain sentences",
@@ -80,9 +81,14 @@ FORM = """Answer with one JSON object and nothing else:
 HEARD = """HEARD (by a listening model, not by you)
 {text}
 How much that weighs: the model is a weak witness. Tested on 28 December 2026 it named 3 of 8 planted faults, and it found faults in 4 of 4 clean clips. A lead marked CONFIRMED was measured again and stands. \
-One that is not confirmed is only a lead: order a repair for it or ask for that place under "listen" if other lines point the same way, else let it go; it holds no song back. That it heard nothing clears no \
+One that is not confirmed is only a lead: order a repair for it or look there again (compare, hits, hear) if other lines point the same way, else let it go; it holds no song back. That it heard nothing clears no \
 fault of the sheet."""
-MOST_LISTEN, LISTEN_BARS = 2, 4
+OF_BEAT_ONE = ("song_beat_one", "beat_one", "lines_on_beat", "count_place", "switch_on_bar", "grid_offset")
+LOOKS = """LOOKS (measurements you ordered, or that were made for you because beat 1 is open)
+{text}
+You stand in for the owner's own ears and hands: do not report a doubt while a look could settle it. Order looks until you can say one of three things of an open beat 1: "right", with at least two witnesses of \
+different kinds that take our beat 1 for the 1; "wrong", with the same for another beat, and the order count_shift that puts the count there; or "open", when all looks are used, and say what each one left open. \
+Only "open" holds the song. A witness that says nothing is no witness. Your word takes a doubt off, never a fault."""
 WAY_OUT = "mix points"                 # the heading of the sheet's lines about a later mix
 
 
@@ -97,8 +103,9 @@ class Answer:
     needs: tuple[dict, ...]
     bars: tuple[tuple[int, int], ...] = ()
     sixteenths: int | None = None
-    listen: tuple[tuple[int, int], ...] = ()
     heard: tuple[int, ...] = ()              # the leads he leans on
+    looks: tuple[tuple[str, tuple[int, int] | None], ...] = ()
+    beat_one: dict | None = None             # his checked word (``looks.judged``)
     way_out: dict | None = None             # {"state", "bar", "voice", "why"}
 
 
@@ -109,8 +116,10 @@ def brief(intro_only: bool = False) -> str:
                         + knowledge.review_brief(entries)))
 
 
-def beat_one_open(sheet: sheets.Sheet) -> list[str]:
+def beat_one_open(sheet: sheets.Sheet, word: dict | None = None) -> list[str]:
     """What is not settled about beat 1; empty when the evidence settles it. The start check may stay "not measured": a song may leave its 1 empty."""
+    if word and word["state"] == "right" and not any(x.state == sheets.FAULT for x in sheet.lines if x.name in OF_BEAT_ONE):       # his looks took the doubt off
+        return []
     by, found = {x.name: x for x in sheet.lines}, []
     if "song_beat_one" not in by or by["song_beat_one"].state != sheets.OK:
         found.append("beat 1 is not settled (song_beat_one)")
@@ -149,10 +158,10 @@ def untimed(sheet: sheets.Sheet) -> bool:
     return by.get("song_drift") == sheets.MISSING and by.get("notes_timing", sheets.MISSING) == sheets.MISSING
 
 
-def against_approval(sheet: sheets.Sheet) -> list[str]:
+def against_approval(sheet: sheets.Sheet, word: dict | None = None) -> list[str]:
     """What the sheet itself puts in the way of "approved", whatever he thinks of it: a failed check, a beat 1 or an entry that is not settled."""
     by = {x.name: x for x in sheet.lines}
-    found = [f"{x.name} is a fault" for x in of_the_file(sheet) if x.state == sheets.FAULT] + beat_one_open(sheet)
+    found = [f"{x.name} is a fault" for x in of_the_file(sheet) if x.state == sheets.FAULT] + beat_one_open(sheet, word)
     if not any(n in by and by[n].state == sheets.OK for n in ("switch_timing", "grid_switch")):
         found.append("the timing of the entry was not read (switch_timing, grid_switch)")
     if untimed(sheet):
@@ -160,7 +169,7 @@ def against_approval(sheet: sheets.Sheet) -> list[str]:
     return found
 
 
-def question(sheet: sheets.Sheet, offers: dict[str, str], before: list[str] = ()) -> str:
+def question(sheet: sheets.Sheet, offers: dict[str, str], before: list[str] = (), made: list[looks.Look] = (), last: bool = True) -> str:
     """``offers``: name -> what the repair does. ``before``: one line for each round before this one."""
     parts = [sheets.as_text(sheet), "WHAT THE ENGINE CAN DO ON THIS SONG NOW\n" + ("\n".join(f"- {k}: {v}" for k, v in offers.items())
                                                                                   or "- nothing more: no repair is left")]
@@ -169,10 +178,13 @@ def question(sheet: sheets.Sheet, offers: dict[str, str], before: list[str] = ()
     left = way_out_open(sheet)
     parts.append("OPEN ABOUT THE WAY OUT (does not stand against the file)\n" + ("\n".join(f"- {x}" for x in left) or "- nothing on the sheet"))
     parts.append(HEARD.format(text=sheet.heard.text() if sheet.heard else "NOT HEARD: nobody has listened to this file."))
+    if made:
+        parts.append(LOOKS.format(text=looks.told(made)))
+    parts.append("MORE LOOKS\n" + ("- none: this is your last word on this file" if last else f"- up to {looks.MOST_A_TURN} now, as \"looks\""))
     if before:
         parts.append("WHAT WAS DONE BEFORE\n" + "\n".join(f"- {b}" for b in before))
     parts.append("KINDS OF NEEDS\n" + "\n".join(f"- {k}: {v}" for k, v in NEEDS.items()))
-    return "\n\n".join((*parts, FORM.format(most_listen=MOST_LISTEN, listen_bars=LISTEN_BARS, most=song_repair.MOST_SHIFT, weights=" | ".join(WEIGHTS), needs=", ".join(NEEDS))))
+    return "\n\n".join((*parts, FORM.format(most_looks=looks.MOST_A_TURN, look_kinds="; ".join(f"{k}: {v}" for k, v in looks.KINDS.items()), most=song_repair.MOST_SHIFT, weights=" | ".join(WEIGHTS), needs=", ".join(NEEDS))))
 
 
 def _text(value, what: str, least: int = 1) -> str:
@@ -194,22 +206,18 @@ def _bars(told, sheet: sheets.Sheet, order: str) -> tuple[tuple[int, int], ...]:
     return tuple((r[0], r[1]) for r in runs)
 
 
-def _heard(answer: dict, sheet: sheets.Sheet) -> tuple[tuple[int, ...], tuple[tuple[int, int], ...]]:
-    """The leads he leans on and the bars he wants listened to. He may claim nothing beside what stands under HEARD."""
+def _heard(answer: dict, sheet: sheets.Sheet) -> tuple[int, ...]:
+    """The leads he leans on. He may claim nothing beside what stands under HEARD."""
     leads = {x.number for x in sheet.heard.leads} if sheet.heard and sheet.heard.heard else set()
-    told, runs = answer.get("heard"), answer.get("listen") or []
-    if told is not False and not (isinstance(told, list) and told and all(type(n) is int and n in leads for n in told)):
+    said = answer.get("heard")
+    if said is not False and not (isinstance(said, list) and said and all(type(n) is int and n in leads for n in said)):
         raise ValueError('"heard" is false, or a list of numbers that stand under HEARD: you have heard nothing else of this file')
-    if not isinstance(runs, list) or len(runs) > MOST_LISTEN or any(not isinstance(r, list) or len(r) != 2 or any(type(b) is not int for b in r) or not 1 <= r[0] <= r[1] <= sheet.bars
-                                                                 or r[1] - r[0] >= LISTEN_BARS for r in runs):
-        raise ValueError(f'"listen" is [] or up to {MOST_LISTEN} runs of bars [first, last], {LISTEN_BARS} bars at most each, from 1 to {sheet.bars}')
-    if runs and not (sheet.heard and sheet.heard.heard):
-        raise ValueError('nobody can listen now: "listen" is []')
-    return tuple(told or ()), tuple((r[0], r[1]) for r in runs)
+    return tuple(said or ())
 
 
-def checked(answer: dict, sheet: sheets.Sheet, offers) -> Answer:
-    leans, listen = _heard(answer, sheet)
+def checked(answer: dict, sheet: sheets.Sheet, offers, made: list[looks.Look] = (), last: bool = True) -> Answer:
+    """``made``: the looks he has; ``last``: he gets no more of them."""
+    leans = _heard(answer, sheet)
     if not isinstance(answer.get("ready_to_mix"), bool):
         raise ValueError('"ready_to_mix" is true or false')
     names, faults, needs = {x.name for x in sheet.lines}, [], []
@@ -231,6 +239,15 @@ def checked(answer: dict, sheet: sheets.Sheet, offers) -> Answer:
     sixteenths = answer.get("sixteenths") if repair == song_repair.SHIFT else None
     if repair == song_repair.SHIFT and (type(sixteenths) is not int or not 1 <= abs(sixteenths) <= song_repair.MOST_SHIFT):
         raise ValueError(f'with count_shift "sixteenths" is a whole number from -{song_repair.MOST_SHIFT} to {song_repair.MOST_SHIFT}, not 0')
+    wanted, word = looks.asked(answer.get("looks"), sheet.bars), None
+    if wanted and last:
+        raise ValueError('no more looks can be made: "looks" is [], and what is still open is said so')
+    if not wanted:                                       # while he still looks, his word is not final
+        word = looks.judged(answer.get("beat_one"), list(made))
+        if word and word["state"] == "wrong":
+            later = sixteenths if repair == song_repair.SHIFT else round(4 * song_repair.COUNT[repair]) if repair in song_repair.COUNT else None
+            if any(k in offers for k in (song_repair.SHIFT, *song_repair.COUNT)) and later not in looks.order_for(word["beat"]):
+                raise ValueError(f"beat 1 is wrong: the order is count_shift by {' or '.join(map(str, looks.order_for(word['beat'])))} sixteenths")
     ready, approved = answer["ready_to_mix"], answer.get("approved")
     if not isinstance(approved, bool):
         raise ValueError('"approved" is true or false')
@@ -239,10 +256,10 @@ def checked(answer: dict, sheet: sheets.Sheet, offers) -> Answer:
         raise ValueError("a song that is ready has no fault that blocks")
     if approved and (not ready or repair != "none" and repair not in song_repair.LEAVE):
         raise ValueError("an approved song is ready and needs no repair but one of the way out")
-    if approved and (stands := against_approval(sheet)):
+    if approved and not wanted and (stands := against_approval(sheet, word)):
         raise ValueError("not to be approved: " + "; ".join(stands))
     return Answer(ready, approved, _text(answer.get("why"), "why"), tuple(faults), None if repair == "none" else repair,
-                  _text(answer.get("repair_why"), "repair_why") if repair != "none" or not approved else "", tuple(needs), bars, sixteenths, listen, leans, _way_out(answer.get("way_out"), sheet))
+                  _text(answer.get("repair_why"), "repair_why") if repair != "none" or not approved else "", tuple(needs), bars, sixteenths, leans, wanted, word, _way_out(answer.get("way_out"), sheet))
 
 
 # --------------------------------------------------------------------------- the ways to him

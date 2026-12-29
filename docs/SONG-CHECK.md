@@ -169,8 +169,8 @@ Shown on made-up drums with three intros: every song bar read the same. The engi
 ## The listener beside the sheet
 
 `song_check/hearing.py` (DJAI-676): before the DJ is asked about a file, the house's listener (`listen_api`, Qwen) hears it: the whole intro through eight bars after the entry, and in a second request the end of the file and
-up to six places the sheet is unsure of. Mono sound goes out with one fixed question; no title, no words of the song and no reason why a place is sent. The DJ reads the answer as his block HEARD and may ask for up to two runs of
-four bars more before he decides (`"listen"`); he may claim to have heard only what stands there (`"heard": [1, 3]`).
+up to six places the sheet is unsure of. Mono sound goes out with one fixed question; no title, no words of the song and no reason why a place is sent. The DJ reads the answer as his block HEARD and may have more bars
+listened to before he decides (the look `hear`, below); he may claim to have heard only what stands there (`"heard": [1, 3]`).
 
 A lead is no fault. Each place is measured again: a fault line of the sheet at that place confirms it, or after the entry a sixteenth that differs from the recording by 4 dB or more in the low, middle or high band and by clearly
 more than the song's own do. Confirmed after the entry, it becomes the fault line `heard_confirmed`; else it is noted and holds nothing back. Hearing nothing clears no fault. The listener failed its trap test on 28 December 2026
@@ -178,6 +178,19 @@ more than the song's own do. Confirmed after the entry, it becomes the fault lin
 
 Two tries, then the record says `heard: false` and why. Money: `--listen-usd` a song and `--most-listen-usd` over all songs of the folder, kept in `listening.json`; a file once heard is not sent again. It needs `DJAI_LISTENER=qwen`,
 `DJAI_QWEN_API_KEY` and `DJAI_QWEN_ENDPOINT`; `--no-listen` leaves it out. Tried with a stand-in listener only: the cost of a real song is not measured.
+
+## The DJ's own looks
+
+`song_check/looks.py` (DJAI-677): before he answers, the DJ may order looks, up to four at a time and three times for a file, within the money limit of the song: `fold` (chord changes, bass, sung lines and low drum by beat of our
+bar, over the song and by 16 bars), `returns` (the beat on which the drums come back after a break and the voice after a rest), `hits` (strokes of named bars against our lines), `compare` (named bars against the same bars of
+the original in three bands) and `hear`. Where beat 1 is open on the sheet, the first two are made before he is asked: they cost nothing.
+
+Every look says which of our beats its witnesses take for the 1, or that they say nothing. His word on beat 1 is `right`, `wrong` or `open`. The code takes `right` and `wrong` only when he cites two witnesses of different kinds
+(chords and bass count as one) that really said so, with at least twice as many kinds for as against among all looks made; with `wrong` the order must be the `count_shift` that puts the count there. A settled word takes a doubt off
+the sheet and never a fault. `open` holds the song, with the looks on the record.
+
+Tried on a made-up song counted right and counted two beats beside its 1 on purpose: chords and drum returns named the real 1 both times. Not tried on a real song, and the cost is not measured. The DJ is asked in text, so he gets
+no picture of the grid.
 
 ## The final run
 

@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import bar_mend, grid, groove_deck, lay_bars, written
-from . import dj, engine, hearing, loop, sheet
+from . import dj, engine, hearing, looks, loop, sheet
 
 
 SAME_DB = -40.0                     # a bar that differs by less than this under its own level is the same bar
@@ -45,7 +45,7 @@ def run(song: Path, stems: Path, out: Path, number: str, ask: dj.Ask | None, spe
         return found
 
     builder = engine.Builder(song, stems, folder, sections=sections, structure=structure, four_parts=four_parts)
-    record = loop.check_song(number, builder, ask, measure, rounds=rounds, cap_usd=cap_usd, spent=spent, hear=None if ears is None else ears.hear)
+    record = loop.check_song(number, builder, ask, measure, rounds=rounds, cap_usd=cap_usd, spent=spent, hear=None if ears is None else ears.hear, eyes=looks.Eyes(builder.song, None if ears is None else ears.hear))
     loop.write(record, folder)
     builder.close()
     return record

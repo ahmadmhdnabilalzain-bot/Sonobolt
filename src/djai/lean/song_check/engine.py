@@ -13,6 +13,7 @@ import hashlib
 import json
 from pathlib import Path
 
+from ..groove_types import Song
 from .. import audio_io, decide, groove_build, groove_deck, intro_state, lay_bars, new_phase, remade, song_repair
 
 NAME_LONG = 120
@@ -49,6 +50,16 @@ class Builder:
     def close(self) -> None:
         """The round is over: the kept song goes (hundreds of MB). A round that waits for an answer keeps it."""
         remade.drop(self.remade)
+
+    def song(self, actions: list[str]) -> Song | None:
+        """The kept song at its tempo, counted as these orders count it; None when it is not kept any more."""
+        kept = remade.load(self.remade)
+        for action in actions if kept is not None else ():
+            if (beats := song_repair.count_beats(action)) is not None:
+                kept = song_repair.move_count(kept, beats)
+            elif action in song_repair.TEMPO:
+                kept = song_repair.recount(kept, song_repair.TEMPO[action])
+        return kept
 
     def _run(self, name: str, **more) -> dict:
         if len(name) > NAME_LONG:                                 # a folder's name has its limit

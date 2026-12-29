@@ -669,6 +669,8 @@ def test_the_whole_round_is_one_command_and_goes_on_where_it_waited(tmp_path, mo
     stems.mkdir()
 
     class Built(Engine):
+        song = staticmethod(lambda actions: None)
+
         def __init__(self, source, parts, out, **kw):
             super().__init__()
 

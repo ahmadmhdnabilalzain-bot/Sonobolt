@@ -10,7 +10,8 @@ the song at one tempo with its own first bars in place of an intro, ``engine.off
 * ``outcome``: ``approved`` (usable and without a measured mistake: for the owner), ``usable`` (the mix may play it),
   ``usable, beat 1 open`` (nothing else is wrong, but where its 1 is was not settled: it is held, not finished), ``open points``, ``own opening`` (it goes into the mix without a made intro) or ``no usable sound``. The last is for a
   file that cannot be read or is silent or broken: the one reason to leave a song out.
-* ``hear``: a listener hears every file the DJ is asked about before he is asked, and once more the bars he names. ``record["heard"]`` says what was heard of the file it ends with.
+* ``hear``: a listener hears every file the DJ is asked about before he is asked. ``record["heard"]`` says what was heard of the file it ends with.
+* ``eyes``: he may order looks (``looks``) before he answers, up to ``looks.MOST_TURNS`` times for a file; with beat 1 open two of them are made for him. His word on beat 1 is checked against them.
 * When the DJ cannot be reached or gives no usable answer, the song goes the same way, by the measurements alone, and the record says that he did
   not judge it. No order waits for anybody.
 
@@ -29,7 +30,7 @@ from pathlib import Path
 from typing import Protocol
 
 from .. import song_repair
-from . import dj, hearing, sheet as sheets
+from . import dj, hearing, looks, sheet as sheets
 
 log = logging.getLogger("djai.lean.song_check")
 ROUNDS, CAP_USD = 3, 0.50
@@ -52,6 +53,10 @@ Measure = Callable[[dict], sheets.Sheet]
 Hear = Callable[[dict, sheets.Sheet, tuple[tuple[int, int], ...]], hearing.Hearing]
 
 
+def _path(report: dict) -> str:
+    return str((report.get("output") or {}).get("path"))
+
+
 def _digest(path: str | None) -> str | None:
     """sha256 (hex) of the very file the verdict is about."""
     if not path or not Path(path).is_file():
@@ -60,12 +65,12 @@ def _digest(path: str | None) -> str | None:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def verdict(outcome: str, by: str, file: str | None, sheet: sheets.Sheet, way_out: dict | None = None) -> dict:
+def verdict(outcome: str, by: str, file: str | None, sheet: sheets.Sheet, way_out: dict | None = None, word: dict | None = None) -> dict:
     """For whoever hands the file on: ``decision`` (the outcome), ``counts``: True only for his own "approved" of this file, ``mp3_sha256``, ``beat_one``: "settled" or
-    "not settled" by the evidence of the sheet, and ``way_out``: his plan for a later mix (``state`` chosen or open, ``bar`` of the file, ``voice``, ``why``), which says nothing of the file."""
+    "not settled" by the evidence of the sheet or by the DJ's looks (``looks.judged``), and ``way_out``: his plan for a later mix (``state`` chosen or open, ``bar`` of the file, ``voice``, ``why``), which says nothing of the file."""
     digest = _digest(file)
     return {"decision": outcome, "by": by, "counts": outcome == APPROVED and by == "DJ" and digest is not None, "mp3_sha256": digest,
-            "beat_one": "not settled" if dj.beat_one_open(sheet) else "settled",
+            "beat_one": "not settled" if dj.beat_one_open(sheet, word) else "settled",
             "way_out": way_out or {"state": "open", "bar": None, "voice": None, "why": "the DJ did not decide it"}}
 
 
@@ -86,7 +91,7 @@ def _note(sheet: sheets.Sheet) -> dict:
 
 
 def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, *, rounds: int = ROUNDS, cap_usd: float = CAP_USD,
-               spent: Callable[[], float] = lambda: 0.0, hear: Hear | None = None) -> dict:
+               spent: Callable[[], float] = lambda: 0.0, hear: Hear | None = None, eyes: looks.Eyes | None = None) -> dict:
     """The record of one song: ``{song, outcome, by, why, file, rounds: [{actions, sheet, answer}], usd, verdict}``."""
     actions: list[str] = []
     report = engine.build(actions)
@@ -110,13 +115,16 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
     usable: tuple[str, dict, sheets.Sheet] | None = None                  # the last file he called usable, and why
 
     plan: dict | None = None                                               # his last word on the way out
+    made: list[looks.Look] = []                                             # what he looked at, of the present file
+    words: dict[str, dict] = {}                                             # file -> his checked word on its beat 1
 
     def close(outcome: str, by: str, why: str, of: dict, seen: sheets.Sheet) -> dict:
-        if outcome in (READY, OWN) and (beat := dj.beat_one_open(seen)):
-            outcome, record["open"] = HELD if outcome == READY else outcome, [*record["open"], *beat]
         file = (of.get("output") or {}).get("path")
+        word = record["beat_one"] = words.get(_path(of))
+        if outcome in (READY, OWN) and (beat := dj.beat_one_open(seen, word)):
+            outcome, record["open"] = HELD if outcome == READY else outcome, [*record["open"], *beat]
         record["heard"] = seen.heard.as_dict() if seen.heard else {"heard": False, "why": "nobody was asked to listen to this file"}
-        record.update(outcome=outcome, by=by, why=why, file=file, usd=round(spent() - started, 4), verdict=verdict(outcome, by, file, seen, plan if by == "DJ" else None))
+        record.update(outcome=outcome, by=by, why=why, file=file, usd=round(spent() - started, 4), verdict=verdict(outcome, by, file, seen, plan if by == "DJ" else None, word))
         return record
 
     def own(by: str, why: str) -> dict:
@@ -152,29 +160,35 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
             return alone("the DJ was not asked")
         if spent() - started >= cap_usd:
             return alone(f"the cost cap of ${cap_usd:g} for one song is reached")
-        try:
-            said = ask(song, dj.brief(best.intro_only), dj.question(best, offers, told), lambda a: asdict(dj.checked(a, best, offers)))
-        except Exception as exc:  # noqa: BLE001 - no answer must not stop an order; ``written.Stop`` is no Exception and passes
-            log.warning("song %s: the DJ gave no answer (%s)", song, type(exc).__name__)
-            entry["no_answer"] = type(exc).__name__
-            return alone("the DJ gave no usable answer")
-        if said["listen"] and hear is not None:              # he wants to know more before he decides: the places are listened to and he is asked once more
-            entry["first_answer"] = said
-            best = listened(best_report, best, hear(best_report, best, said["listen"]))
-            entry["sheet"] = _note(best)
-            told.append(f"round {number}: bars {', '.join(f'{a} to {b}' for a, b in said['listen'])} were listened to, as you asked")
+        for turn in range(looks.MOST_TURNS + 1):              # he looks until he can say, within the turns and the money
+            last = eyes is None or turn == looks.MOST_TURNS or spent() - started >= cap_usd
+            if eyes is not None and turn == 0 and not made and dj.beat_one_open(best):
+                made += [eyes.make(n, kind, None, best_report, best, best_actions) for n, kind in enumerate(("fold", "returns"), 1)]
             try:
-                said = ask(song, dj.brief(best.intro_only), dj.question(best, offers, told), lambda a: asdict(dj.checked(a, best, offers)))
-            except Exception as exc:  # noqa: BLE001 - as above
+                said = ask(song, dj.brief(best.intro_only), dj.question(best, offers, told, made, last), lambda a: asdict(dj.checked(a, best, offers, made, last)))
+            except Exception as exc:  # noqa: BLE001 - no answer must not stop an order; ``written.Stop`` is no Exception and passes
                 log.warning("song %s: the DJ gave no answer (%s)", song, type(exc).__name__)
                 entry["no_answer"] = type(exc).__name__
                 return alone("the DJ gave no usable answer")
+            if not said["looks"]:
+                break
+            for kind, bars in said["looks"]:
+                if kind == "hear" and hear is not None:       # what is heard belongs to the sheet too: a confirmed lead is a fault
+                    now = hear(best_report, best, (bars,))
+                    best = listened(best_report, best, now)
+                    made.append(looks.Look(f"L{len(made) + 1}", kind, bars, now.text()))
+                else:
+                    made.append(eyes.make(len(made) + 1, kind, bars, best_report, best, best_actions))
+        entry.update(sheet=_note(best), looks=[x.as_dict() for x in made])
+        if said["beat_one"]:
+            words[_path(best_report)] = said["beat_one"]
         entry["answer"] = said
         plan = said.get("way_out")
         if said["approved"] and said["repair"]:                 # the file is finished; only where a later mix leaves it is ordered otherwise
             moved = engine.build([*best_actions, engine.action(said, best_report)])
             now, was = (_digest((r.get("output") or {}).get("path")) for r in (moved, best_report))
             if now is not None and now == was:
+                words.setdefault(_path(moved), words.get(_path(best_report)))
                 best_report, best = moved, hearing.onto(measure(moved), best.heard) if best.heard else measure(moved)
             else:
                 plan = {**(plan or {}), "state": "open", "why": f"{(plan or {}).get('why', '')} ({said['repair']} was ordered and would have changed the file, so it was left)"}
@@ -202,7 +216,7 @@ def check_song(song: str, engine: Engine, ask: dj.Ask | None, measure: Measure, 
                         f"{', '.join(x.name for x in sheet.faults()) or 'no file'}), so the one before stays")
         else:
             told.append(f"round {number}: you asked for {said['repair']}, " + (report.get("told") or "it was done") + "; this sheet is the new file's")
-            best, best_report, best_actions = sheet, report, actions
+            best, best_report, best_actions, made = sheet, report, actions, []
     if usable:
         return close(READY, "DJ", *usable)
     return own("DJ", f"not ready after {rounds} rounds")

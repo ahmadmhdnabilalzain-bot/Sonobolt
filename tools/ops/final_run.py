@@ -261,7 +261,7 @@ def sha256(path: Path) -> str:
 def judge(number: int, recording: Path, parts: Path, folder: Path, ask, spent: Callable[[], float], cap_usd: float, approved: str = "", ears=None) -> dict:
     """``ears``: ``hearing.Ears`` of this song. ``approved``: the bytes the owner approved: made at the first build, they need no other word. The song's round, or its first sheet alone when that has a fault. Returns ``song_check.loop``'s record, with ``report``, the report of the file it names."""
     from djai.lean import grid
-    from djai.lean.song_check import engine, loop, sheet
+    from djai.lean.song_check import engine, looks, loop, sheet
 
     seen: dict[str, sheet.Sheet] = {}
     reports: dict[str, dict] = {}
@@ -287,7 +287,8 @@ def judge(number: int, recording: Path, parts: Path, folder: Path, ask, spent: C
         record = {"song": name, "outcome": FAULTS, "by": "measurement", "why": "", "file": file, "open": faults or [x.name for x in found.open() if x.name in ("file", "audio")],
                   "rounds": [{"actions": [], "sheet": loop._note(found), "answer": None}], "usd": 0.0, "verdict": loop.verdict(FAULTS, "measurement", file, found)}
     else:
-        record = loop.check_song(name, builder, ask, measure, cap_usd=cap_usd, spent=spent, hear=None if ears is None else ears.hear)
+        record = loop.check_song(name, builder, ask, measure, cap_usd=cap_usd, spent=spent, hear=None if ears is None else ears.hear,
+                                 eyes=looks.Eyes(builder.song, None if ears is None else ears.hear))
     builder.close()
     return {**record, "report": reports.get(str(record["file"]), first)}
 

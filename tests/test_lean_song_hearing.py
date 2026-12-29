@@ -8,7 +8,7 @@ import pytest
 import soundfile as sf
 
 from djai.lean import listen_api, song_budget, tempo_grid
-from djai.lean.song_check import dj, hearing, loop, plain, sheet as sheets
+from djai.lean.song_check import dj, hearing, looks, loop, plain, sheet as sheets
 from djai.lean.song_check.residue import Sixteenth
 
 GRID = tempo_grid.TempoGrid((tempo_grid.Anchor(0, 0.0, 120.0),))                # a bar is two seconds
@@ -158,7 +158,7 @@ def _round(answers, heard, sheet=None):
     def hear(report, seen, bars):
         calls.append((report["output"]["path"], bars))
         return heard.pop(0)
-    return loop.check_song("07", Engine(), ask, lambda r: sheet or _sheet(*SETTLED), hear=hear), asked, calls
+    return loop.check_song("07", Engine(), ask, lambda r: sheet or _sheet(*SETTLED), hear=hear, eyes=looks.Eyes(lambda a: None, hear)), asked, calls
 
 
 def test_the_dj_judges_with_both_and_an_unconfirmed_lead_holds_nothing():
@@ -177,14 +177,9 @@ def test_a_confirmed_lead_is_a_fault_and_he_claims_nothing_else():
 
 
 def test_he_may_have_bars_listened_to_and_is_asked_once_more():
-    got, asked, calls = _round([_said(listen=[[20, 22]], approved=False, repair_why="unsure"), _said()], [_hearing(), _hearing((21, False, "nothing found"), usd=0.01)])
+    got, asked, calls = _round([_said(looks=[{"look": "hear", "bars": [20, 22]}]), _said()], [_hearing(), _hearing((21, False, "nothing found"), usd=0.01)])
     assert got["outcome"] == loop.APPROVED and calls == [("f", ()), ("f", ((20, 22),))] and got["listen_usd"] == 0.03
-    assert "bars 20 to 22 were listened to" in asked[1] and "bar 21" in asked[1] and got["rounds"][0]["first_answer"]["listen"] == ((20, 22),)
-    for wrong in ([[20, 24]], [[1, 2], [3, 4], [5, 6]], [[0, 1]], [[60, 61]], "x"):
-        with pytest.raises(ValueError, match="listen"):
-            dj.checked(_said(listen=wrong), hearing.onto(_sheet(*SETTLED), _hearing()), {})
-    with pytest.raises(ValueError, match="nobody can listen"):
-        dj.checked(_said(listen=[[1, 2]]), _sheet(*SETTLED), {})
+    assert "L1 hear of bars 20 to 22" in asked[1] and "bar 21" in asked[1] and got["rounds"][0]["looks"][0]["kind"] == "hear"
 
 
 def test_every_new_file_is_heard_and_a_deaf_round_says_so():
