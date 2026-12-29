@@ -220,6 +220,9 @@ def _laid(report: dict) -> list[Line]:
                                                                                    if x["done"] else f"NOT done, {x['why']}")
                      + (f", inside the run the worst bar lies {x['drift_ms']:.0f} ms from its beats" if x["done"] and x["drift_ms"] is not None else "") for x in rows)
     loose = [x["drift_ms"] for x in rows if x["done"] and x["drift_ms"] is not None and x["drift_ms"] > 1000 * plain.OFF_S]
+    if any(x["done"] for x in rows):
+        copies = [bar + shift for bar in (report.get("one_tempo") or {}).get("laid_in_intro") or []]
+        told += f"; the intro plays {bar_mend.bar_names(copies)} too and was made again with them" if copies else "; nothing else was changed but the volume of the whole file"
     return [Line("the song", "laid_bars", UNSURE if loose or any(not x["done"] and x["before"] != 0 for x in rows) else OK, told + (". Shorter runs hold a wandering player closer" if loose else ""),
                  f"{BY_BUILD}: kicks counted as on this sheet, against the untouched song", max(loose, default=None), 1000 * plain.OFF_S if loose else None)]
 

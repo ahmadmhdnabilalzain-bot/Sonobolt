@@ -7,7 +7,7 @@ import pytest
 pytest.importorskip("librosa")
 
 from djai.lean import lay_bars  # noqa: E402
-from djai.lean.groove_types import Song  # noqa: E402
+from djai.lean.groove_types import Edit, Song  # noqa: E402
 from djai.lean.one_tempo import one_ratio  # noqa: E402
 from made_songs import SONGS, make  # noqa: E402
 
@@ -86,3 +86,22 @@ def test_drift_inside_a_long_run_is_told(source):
     done = lay_bars.lay(song, bent.pop("mix"), bent, [(8, 15)])
     [told] = done.report["laid_bars"]
     assert told["done"] and 20 <= told["drift_ms"] <= 40
+
+
+def test_the_file_takes_the_laid_bars_and_nothing_else(source):
+    song, a, b = _spoilt(source)
+    after = lay_bars.lay(song, *source, [(10, 12)])
+    intro = np.random.default_rng(2).normal(0, 0.1, (int(8 * song.bar) + 500, 2)).astype(np.float32)
+    file = np.concatenate((intro, 0.5 * song.mix[song.at(4):]))                      # the song from its fifth bar, at half its level
+    edit = Edit(file, 122.0, 500, len(intro), 8, RATE, {}, np.concatenate((intro[500:], song.mix[song.at(4):song.at(12)])).mean(axis=1))
+    made = lay_bars.into(edit, song, after, 4)
+    shift = len(intro) - song.at(4)
+    assert np.array_equal(made.audio[:a + shift], file[:a + shift]) and np.array_equal(made.audio[b + shift:], file[b + shift:])
+    assert np.abs(made.audio[a + shift:b + shift] - 0.5 * after.mix[a:b]).max() < 1e-3
+    assert np.abs(made.plan[a + shift - 500:] - after.mix[a:song.at(12)].mean(axis=1)).max() < 1e-3 and np.array_equal(edit.audio, file)
+    assert lay_bars.into(edit, song, song, 4) is edit
+
+
+def test_an_intro_that_plays_laid_bars_is_known():
+    laid = [{"bars": [10, 12], "done": True}, {"bars": [3, 3], "done": False}]
+    assert lay_bars.played(laid, [0, 1, 2, 3, 9, 10]) == [10, 11] and lay_bars.played(laid, [2]) == []

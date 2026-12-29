@@ -21,7 +21,7 @@ from dataclasses import asdict, dataclass, replace
 
 import numpy as np
 
-from .groove_types import BEATS, Song
+from .groove_types import BEATS, Edit, Song
 from .one_tempo import VARISPEED_MAX, keyframe_stretch, one_ratio
 from .song_check import plain
 
@@ -114,6 +114,33 @@ def _drift_ms(song: Song, first: int, last: int) -> float | None:
     usual = float(np.median(away[on & ~inside]))
     bars = [abs(float(np.median(away[inside & (bar == k)])) - usual) for k in range(first, last + 1) if (inside & (bar == k)).sum() >= 2]
     return round(max(bars) * 60000.0 / song.bpm, 1) if bars else None
+
+
+def played(laid: list[dict], bars: list[int]) -> list[int]:
+    """The song bars (from 1) among ``bars`` (from 0) that were laid again."""
+    done = {bar for x in laid if x["done"] for bar in range(x["bars"][0], x["bars"][1] + 1)}
+    return sorted({bar + 1 for bar in bars} & done)
+
+
+def into(edit: Edit, before: Song, after: Song, entry_bar: int) -> Edit:
+    """``edit``, made from ``before``, with what ``after`` changed put in at the level the file plays the song at. Every other sample stays. ``entry_bar``: from 0."""
+    span = np.flatnonzero((after.mix != before.mix).any(axis=1))
+    if not len(span):
+        return edit
+    a, b, shift = int(span[0]), int(span[-1]) + 1, before.at(entry_bar) - edit.entry            # file frame + shift = song frame
+    a, b = max(a, before.at(entry_bar)), min(b, len(edit.audio) + shift)
+    if b <= a:
+        return edit
+    change, there = after.mix[a:b] - before.mix[a:b], edit.audio[edit.entry:].astype(np.float64)
+    song = before.mix[before.at(entry_bar):][:len(there)].astype(np.float64)
+    gain = float((there[:len(song)] * song).sum() / max((song ** 2).sum(), 1e-12))
+    audio = edit.audio.copy()
+    audio[a - shift:b - shift] += np.float32(gain) * change
+    plan = edit.plan
+    if plan is not None and (n := min(b - shift - edit.beat0, len(plan)) - (a - shift - edit.beat0)) > 0:        # the intro and the first bars after it
+        plan = plan.copy()
+        plan[a - shift - edit.beat0:][:n] += change[:n].mean(axis=1).astype(plan.dtype)
+    return replace(edit, audio=audio, plan=plan)
 
 
 def lay(song: Song, mix: np.ndarray, stems: dict[str, np.ndarray], runs: list[tuple[int, int]]) -> Song:

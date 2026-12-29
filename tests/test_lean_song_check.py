@@ -560,6 +560,8 @@ def test_his_bars_are_the_files_and_the_build_counts_the_songs(tmp_path):
     assert builder.action({"repair": "level_up"}, {}) == "level_up"
     row = {"bars": [55, 59], "done": True, "why": "laid again", "speed_pct": 0.4, "before": 9, "after": 1, "drift_ms": 31.0}
     [told] = sheets._laid({"entry_bar": 1, "one_tempo": {"laid_bars": [row]}})
+    assert "nothing else was changed" in told.says
+    assert "the intro plays bars 11 too" in sheets._laid({"entry_bar": 1, "one_tempo": {"laid_bars": [row], "laid_in_intro": [4]}})[0].says
     assert told.state == sheets.UNSURE and "bars 62 to 66: done at +0.4 % speed, wrong kicks 9 before and 1 after" in told.says and "Shorter runs" in told.says
     [told] = sheets._laid({"entry_bar": 1, "one_tempo": {"laid_bars": [{**row, "done": False, "why": "its kicks are no better"}]}})
     assert sheets._laid({"entry_bar": 1, "one_tempo": {"laid_bars": [{**row, "done": False, "before": 0}]}})[0].state == sheets.OK      # nothing was wrong there

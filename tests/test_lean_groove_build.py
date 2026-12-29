@@ -1134,3 +1134,9 @@ def test_a_repair_starts_from_the_samples_of_the_build_before(stubs, song, tmp_p
     assert stubs.mended == 2 and any("again for this repair" in w for w in lost["warnings"])
     (kept / remade.NOTE).unlink()                                          # broken off while it was written
     assert remade.load(kept) is None
+
+
+def test_one_round_asks_the_section_map_once(stubs, song, tmp_path):
+    for _ in range(2):
+        rep = _run(song, tmp_path, remade=tmp_path / "remade", sections=True)
+    assert len(stubs.mapped) == 1 and not any("no section map" in w for w in rep["warnings"])
