@@ -41,7 +41,7 @@ import numpy as np
 
 from .. import knowledge
 from ..loudness import rms_db
-from . import brief, credits, score as remix_score, sound_registry, voice_loops, working_order
+from . import brief, credits, score as remix_score, sound_registry, voice_loops, voice_plan, working_order
 
 log = logging.getLogger("djai.lean.producer")
 
@@ -260,7 +260,7 @@ def _drum(material, like: str = "", want: list | str = (), n: int = 5) -> str:
 
 
 TOOLS: dict[str, Callable] = {"tune": _tune, "chords": _chords, "song": _song, "words": _sung, "sound": _sound,      # tool(material, **args) -> text
-                              "drum": _drum, "how": _how, "step": _step, "loops": voice_loops.tool}
+                              "drum": _drum, "how": _how, "step": _step, "loops": voice_loops.tool, "vocal_plan": voice_plan.tool}
 
 
 def _writing():
