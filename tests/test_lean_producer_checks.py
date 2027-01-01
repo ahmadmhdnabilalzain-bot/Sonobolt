@@ -417,6 +417,19 @@ def test_a_voice_that_is_hardly_there():
     fires(got["hook"])
 
 
+def test_a_take_where_nobody_sings_brought_up_until_it_is_heard():
+    noisy = SimpleNamespace(**{**vars(MATERIAL), "take": lambda part, a, b, bpm, stretch=1, pitch=0: (
+        _stereo(0.001 * _noise(len(_take(part, a, b, bpm)), 8)) if part == "voice" and a == 13 else _take(part, a, b, bpm, stretch, pitch))})
+    score = _score()
+    _named(score, "voice")["play"] = [{"take": [5, 13], "at": 9}, {"take": [13, 17], "at": 29}]
+
+    def lifted(tracks):
+        x = tracks["voice"]
+        x[int(_bar_s(29) * RATE):int(_bar_s(33) * RATE)] = _stereo(0.2 * _noise(int(_bar_s(33) * RATE) - int(_bar_s(29) * RATE), 8))
+    got = checks.check(render(score, edit=lifted, material=noisy), score, noisy, only=("voice_present",))[0]
+    assert got.state == "fault" and got.bar == 29, got
+
+
 def test_a_hook_that_comes_once():
     score = _score()
     _named(score, "voice")["play"] = [{"take": [9, 13], "at": 9}, {"take": [17, 21], "at": 29}, {"take": [5, 9], "at": 33}]
@@ -690,6 +703,19 @@ def test_loudness_peak_and_clipping():
     fires(lines(_score(), ("loudness",), after=lambda m: m * 0.6)["loudness"])
 
 
+def test_a_click_that_the_singers_own_part_already_has():
+    def broken(part, a, b, bpm, stretch=1, pitch=0):
+        x = _take(part, a, b, bpm, stretch, pitch)
+        if part == "voice" and a == 5:
+            at = int(2.3 * 4 * 60 / bpm * RATE)                       # the same glitch is in the song's separated voice
+            x[at] = -0.95 if x[at, 0] > 0 else 0.95                      # one sample far off
+        return x
+    material = SimpleNamespace(**{**vars(MATERIAL), "take": broken})
+    score = _score()
+    got = checks.check(render(score, material=material), score, material, only=("clicks",))[0]
+    assert got.state == "unsure" and "song's own part" in got.text and "'voice'" in got.text, got
+
+
 def test_a_sharp_drum_is_no_click():
     def rim(mix):
         out = mix.copy()
@@ -737,7 +763,7 @@ def test_a_silence_the_score_asks_for_is_no_gap():
 
 
 def test_a_role_far_from_the_styles_balance(monkeypatch):
-    monkeypatch.setattr(checks, "_style_balance", lambda name: {"kick": 0.0, "snare": -6.0, "voice": 4.0})
+    monkeypatch.setattr(checks, "_style_balance", lambda name, variant=None: {"kick": 0.0, "snare": -6.0, "voice": 4.0})
     assert lines(_score(), ("balance",))["balance"].state == "ok"
     fires(lines(_score(), ("balance",), edit=lambda t: t.update(snare=t["snare"] * 20))["balance"])
 
