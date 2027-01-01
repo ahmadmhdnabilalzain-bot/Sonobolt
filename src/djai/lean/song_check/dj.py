@@ -168,6 +168,8 @@ def against_approval(sheet: sheets.Sheet, word: dict | None = None) -> list[str]
         found.append("the timing of the entry was not read (switch_timing, grid_switch)")
     if untimed(sheet):
         found.append("nothing could time the song itself (song_drift, notes_timing): that it has few faults proves nothing")
+    if "grid_known" in by:
+        found.append("the grid is not known (grid_known): what nothing read is never a pass")
     return found
 
 

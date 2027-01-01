@@ -357,6 +357,22 @@ def _timed_by_notes(report: dict) -> list[Line]:
                  how, worst, notes.FAULT_MS, () if state == OK else (bar,))]
 
 
+# What must be read of a song's grid, each by any one of its lines (DJAI-649: a grid that cannot be read is not known)
+GRID_READ = {"the tempo": ("one_tempo",), "the song's own drift": ("song_drift", "notes_timing"), "the drift in the finished file": ("grid_drift",),
+             "where the hits sit": ("grid_offset", "plain_grid"), "the timing at the entry": ("switch_timing", "grid_switch")}
+
+
+def _grid_known(lines: list[Line]) -> list[Line]:
+    """One line that says "not known", with the reasons, where nothing read a part of the song's grid; none where all of it was read."""
+    unread = {what: rows for what, names in GRID_READ.items()
+              if (rows := [x for x in lines if x.name in names]) and all(x.state == MISSING for x in rows)}
+    if not unread:
+        return []
+    why = "; ".join(x.says for rows in unread.values() for x in rows)
+    return [Line("quantizing", "grid_known", MISSING, f"not known: {', '.join(unread)}. The file is not ready while this line is here. {why}",
+                 "the lines that should have read it")]
+
+
 def _made_from(report: dict) -> list[Line]:
     """Which bar of the untouched song plays in each bar of the intro (``intro_source``)."""
     try:
@@ -854,6 +870,7 @@ def of_build(report: dict, *, song: str | None = None, track: Track | None = Non
     if not grid.one:                                                      # the check read the first tempo alone
         lines = [replace(x, says=x.says.replace(CHECKS["one_tempo"][1], f"one tempo up to bar {grid.anchors[1].bar + 1}", 1)) if x.name == "one_tempo" else x for x in lines]
     lines = _weighed(lines)
+    lines += _grid_known(lines)
     if intro_only:
         lines = _for_intro(lines)
     lines.sort(key=lambda x: HEADINGS.index(x.heading))
