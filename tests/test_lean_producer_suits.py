@@ -65,7 +65,7 @@ def test_every_style_says_what_it_likes():
 
 def test_the_tool_says_it_is_a_judgement_and_how_to_choose_otherwise():
     text = styles.tool({"bpm": 126}, mood="party")
-    assert "judgement" in text and "\"why\"" in text and "Does not suit:" in text and "1. " in text and "3. " in text
+    assert "judgement" in text and "\"why\"" in text and "Does not suit:" in text and "\n1" in text and text.count(", form \"") == 3
 
 
 def test_a_song_as_the_material_reads_it_is_read():
@@ -215,3 +215,20 @@ def test_another_style_needs_a_reason(monkeypatch):
     got = about_the_style()
     assert len(got) == 1 and "reggaeton" in got[0] and "house, club, amapiano" in got[0] and "\"why\"" in got[0]
     assert about_the_style(why="the customer asked for reggaeton") == [] and about_the_style(style="house") == []
+
+
+# ---------------------------------------------------------------- a close call is a tie
+def test_styles_that_fit_as_well_as_each_other_share_their_place_and_are_called_tied():
+    """Store song 99 as read: house and club both fit; an order between them would mean nothing."""
+    facts = {"bpm": 124, "sung_share": 0.81, "energy": 0.38}
+    found = styles.suits(facts)["suits"]
+    assert found[0]["score"] - found[1]["score"] <= styles.TIE and [x["place"] for x in found[:2]] == [1, 1]
+    assert all((a["place"] == b["place"]) == (b["score"] >= next(x["score"] for x in found if x["place"] == a["place"]) - styles.TIE)
+               for a, b in zip(found, found[1:]))
+    text = styles.tool(facts)
+    assert text.count("1 (tied). ") >= 2 and "the order between them means nothing" in text
+
+
+def test_a_clear_first_is_not_called_tied():
+    text = styles.tool({"bpm": 95, "sung_share": 0.7, "energy": 0.6}, mood="flirty, latin")
+    assert "\n1. reggaeton" in text and "\n2" in text

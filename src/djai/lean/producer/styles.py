@@ -912,9 +912,13 @@ def _form_for(s: Style, material, bpm: float, mood: list[str]) -> str:
     return min(grown)[2]
 
 
+TIE = 0.02          # scores this near the first of their place share it: the rules cannot tell them apart (our judgement)
+
+
 def suits(material, mood: str = "", hand_drums: bool | None = None, plucked: bool | None = None) -> dict:
-    """``{"suits": [three of {"name", "variant", "bpm", "stretch", "score", "form", "reason"}], "not": {"name", "reason"}, "note"}``:
-    the styles for this song, best first, and one that does not suit it. A judgement by rules, not a probability."""
+    """``{"suits": [three of {"name", "variant", "bpm", "stretch", "score", "place", "form", "reason"}], "not": {"name", "reason"},
+    "note"}``: the styles for this song, best first, ties sharing a ``place``, and one that does not suit it. A judgement by
+    rules, not a probability."""
     facts, rated = song_facts(material, mood, hand_drums, plucked), []
     for name in names():
         if problems(name):
@@ -938,6 +942,12 @@ def suits(material, mood: str = "", hand_drums: bool | None = None, plucked: boo
     out = [{"name": x["name"], "variant": x["variant"], "bpm": x["bpm"], "stretch": x["stretch"], "score": round(min(max(x["raw"], 0.0), 1.0), 3),
             "form": _form_for(style(x["name"]), material, x["bpm"], facts["mood"]),
             "reason": "; ".join([x["tempo"], *x["pros"][:2], *x["cons"][:1], *taste])} for x in best]
+    leader = None
+    for k, x in enumerate(out, 1):
+        if leader is None or leader["score"] - x["score"] > TIE + 1e-9:
+            leader, x["place"] = x, k
+        else:
+            x["place"] = leader["place"]
     against = worst["cons"][:2] or (["nothing speaks against it but that the others fit it better"] if worst["within"] else [])
     return {"suits": out, "not": {"name": worst["name"], "reason": "; ".join([worst["tempo"], *against])},
             "note": NOTE}
@@ -947,8 +957,11 @@ def tool(material, mood: str = "", hand_drums: str = "") -> str:
     """mood (words for the song or the wish), hand_drums (yes, no): the three styles that suit this song, and one that does not."""
     known = {"yes": True, "no": False}.get(str(hand_drums).lower())
     found = suits(material, mood, known)
-    rows = [f"{k}. {x['name']}" + (f", variant {x['variant']}" if x["variant"] else "") + f", form \"{x['form']}\": {x['reason']}."
-            for k, x in enumerate(found["suits"], 1)]
+    places = [x["place"] for x in found["suits"]]
+    rows = [f"{x['place']}{' (tied)' if places.count(x['place']) > 1 else ''}. {x['name']}" + (f", variant {x['variant']}" if x["variant"] else "")
+            + f", form \"{x['form']}\": {x['reason']}." for x in found["suits"]]
+    if len(set(places)) < len(places):
+        rows.append("Tied styles fit equally by these rules: the order between them means nothing, so take the one your plan is better in.")
     return "\n".join([f"STYLES for this song. {found['note']}", *rows, f"Does not suit: {found['not']['name']}: {found['not']['reason']}.",
                       "Choose another only with a reason, written in the score's \"why\"."])
 
