@@ -60,7 +60,38 @@ def test_settings_are_checked():
     with pytest.raises(ValueError):
         d.strip("eq").process(noise(0.1), 100)                     # a strip takes the whole part
     text = d.manual()
-    assert all(f"- {k}:" in text for k in d.KINDS) and "dembow.layback" in text
+    assert all(f'- {{"kind": "{k}"}}' in text or f"- {k} (not in a strip" in text for k in d.KINDS)
+    assert '"ratio": 1 to 40' in text and '"pingpong": true/false' in text and '"key"' not in text and "dembow.layback" in text
+
+
+def test_chain_of_a_scores_strip():
+    said = [{"kind": "eq", "highpass": 200, "why": "room"}, {"kind": "compressor", "ratio": 4}]
+    x = sine(60) + sine(2000)
+    want = d.run(d.chain(("eq", {"highpass": 200}), ("compressor", {"ratio": 4})), x)
+    assert np.array_equal(d.run(d.chain_of(said), x), want) and np.array_equal(d.run(d.chain_of([]), x), x)
+    with pytest.raises(ValueError, match="no such device"):
+        d.chain_of([{"kind": "phaser"}])
+    with pytest.raises(ValueError, match="device 1"):
+        d.chain_of([("eq", {})])                                   # only what a score can write
+    # every line of the manual's notation is a device a score may write
+    assert all(d.problems([{"kind": k, **({"bpm": 120} if k == "echo" else {}), **({"steps": []} if "steps" in c.PARAMS else {})}]) == []
+               for k, c in d.KINDS.items() if f'- {{"kind": "{k}"}}' in d.manual())
+
+
+def test_a_scores_strip_is_checked_in_words():
+    good = [{"kind": "eq", "highpass": 120, "bands": [[900, -3]], "why": "room"}, {"kind": "compressor", "ratio": 4},
+            {"kind": "echo", "bpm": 122, "mix": 0.2},
+            {"kind": "parallel", "level_db": -8, "steps": [{"kind": "saturation", "drive_db": 9}]}]
+    assert d.problems(good) == [] and d.problems([]) == []
+    y = d.run(d.chain(*[(s["kind"], {k: v for k, v in s.items() if k not in ("kind", "why")}) for s in good]), noise(0.5))
+    assert y.shape == noise(0.5).shape and np.isfinite(y).all()                       # what passes can be played
+    for bad, said in (([{"kind": "phaser"}], "no such device"), ([{"kind": "duck"}], "\"duck\""),
+                      ([{"kind": "eq", "gain": 2}], "not gain"), ([{"kind": "eq", "bands": 5}], "device 1"),
+                      ([{"kind": "compressor", "key": "kick"}], "signal"), ([{"kind": "echo"}], "bpm"),
+                      ([{"kind": "parallel", "steps": [{"kind": "clip", "ceiling_db": 40}]}], "ceiling_db"),
+                      ([{"kind": ["eq"]}], "device 1"), ([{"kind": "eq"}] * 13, "at most"), ({"kind": "eq"}, "list")):
+        got = d.problems(bad)
+        assert got and said in got[0], (bad, got)
 
 
 def test_every_preset_runs_and_is_deterministic():
@@ -239,6 +270,25 @@ def test_moves_follow_their_curve_without_clicks():
     assert np.allclose(*d.run(d.strip("move", what="width", curve=np.zeros(RATE)), wide).T, atol=1e-6)
 
 
+@pytest.mark.parametrize("word,attack_ms,hold,rise", [("pump", 4, 0.06, "smooth"), ("soft", 40, 0.0, "smooth"),
+                                                      ("gate", 4, 0.5 - 1 / 16, "fast")])
+def test_duck_speaks_the_scores_words(word, attack_ms, hold, rise):
+    same = {"hits": [1.0], "bpm": 120, "depth_db": 12, "beats": 0.5}
+    told = d.strip("duck", curve=word, **same).curve_db(2 * RATE)
+    assert np.array_equal(told, d.strip("duck", curve=rise, attack_ms=attack_ms, hold=hold, **same).curve_db(2 * RATE))
+    assert told[RATE] == pytest.approx(-12) and told[RATE + RATE // 4 + 1] == 0
+    assert told[RATE - int((attack_ms + 1) * RATE / 1000)] == 0 and told[RATE - int(attack_ms * RATE / 2000)] < -2
+    assert d.strip("duck", curve=word, attack_ms=9, **same).set["attack_ms"] == 9              # what is written wins
+
+
+def test_duck_below_ducks_only_the_lows():
+    x = sine(60) + sine(5000)
+    same = {"hits": [0.5], "depth_db": 20, "beats": 0.5}
+    y = d.run(d.strip("duck", below=200, **same), x)
+    assert np.array_equal(y, d.run(d.strip("duck", split_hz=200, **same), x))
+    assert np.abs(y - x).max() > 0.1 and np.abs((y - x) - d.run(d.strip("duck", below=200, **same), sine(60)) + sine(60)).max() < 1e-4
+
+
 # ---- space -----------------------------------------------------------------------------------------------------
 
 def test_chorus_and_doubler_widen_a_mono_part():
@@ -349,6 +399,20 @@ def test_master_without_a_target_only_holds_the_ceiling():
 
 
 # ---- grooves ---------------------------------------------------------------------------------------------------
+
+def test_a_tracks_groove_moves_its_places():
+    places = [(0, 0), (0, 1), (1, 15), (2, 4.5)]
+    swing = d.grooves()["swing.medium"]
+    assert d.grooved(places, swing, 0) == places
+    assert d.grooved(places, swing, 0.5) == [(0, 0), (0, 1.08), (1, 15.08), (2, 4.5)]
+    drummer = (-0.2,) + (0.0,) * 14 + (1.5,)                          # early on the one, very late on the last
+    assert d.grooved([(0, 0), (1, 0), (1, 15)], drummer) == [(-1, 15.8), (0, 15.8), (2, 0.5)]
+    assert d.grooved(places, ()) == places
+    behind = d.grooves()["claps.behind"]                              # 14 ms is 0.112 of a sixteenth at 120
+    assert d.grooved([(0, 4)], behind, 1, bpm=120)[0][1] == pytest.approx(4.112)
+    for bad in (lambda: d.grooved(places, behind), lambda: d.grooved(places, swing, 2), lambda: d.grooved(places, (0.1,))):
+        with pytest.raises(ValueError):
+            bad()
 
 def test_grooves():
     g = d.grooves()

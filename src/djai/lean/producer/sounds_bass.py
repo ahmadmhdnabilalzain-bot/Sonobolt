@@ -16,7 +16,7 @@ from __future__ import annotations
 import numpy as np
 
 from ..loudness import k_weight
-from .bass_dsp import CUT_S, Line, drive, high_pass, hz, lines, osc, sine
+from .bass_dsp import Line, drive, high_pass, hz, lines, osc, sine
 from .sound_registry import Param, Sound, register
 
 SIDE_HZ = 200.0
@@ -196,11 +196,11 @@ def _make(name: str, voice, tail: float, glides: bool):
         out = np.zeros((max((p.at + p.n for p in parts), default=0), 2), np.float32)
         done: dict[tuple, np.ndarray] = {}                     # a bass part repeats itself: each figure is made once
         for line in parts:
-            key = (line.notes, line.n)
+            key = (line.notes, line.n, line.close)
             if key not in done:
                 mid, side = voice(line, values)
                 gain = line.slide([_level(name, voice, n[2], values, rate) for n in line.notes], values.get("glide", 0.0))
-                fade = min(int(CUT_S * rate), line.n)                  # to exactly 0: a cut note, or what the filters hold
+                fade = min(int(line.close * rate), line.n)             # to exactly 0: a cut note, or what the filters hold
                 gain[line.n - fade:] *= 0.5 + 0.5 * np.cos(np.pi * np.arange(1, fade + 1) / fade)
                 side = 0.0 if side is None else side
                 done[key] = np.stack([(mid + side) * gain, (mid - side) * gain], axis=1).astype(np.float32)

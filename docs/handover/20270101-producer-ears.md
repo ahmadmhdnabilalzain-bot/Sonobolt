@@ -32,7 +32,8 @@ right or a **measurement agrees**. Everything else is `unsure`, or `not measured
   voice a semitone up; the drums 0.3 of a beat late; the voice ring-modulated; for the drop, the same bars twice (neither
   harder) and the same bars 6 dB down (the louder one); for recognition, the same audio twice (same song) and a made tune
   (not the same).
-* Measurements that count: the voice track against the whole cut (in front over -4 dB, buried under -9 dB); the level step
+* Measurements that count: the voice tracks against all other tracks between 300 and 4000 Hz, where words are understood (in
+  front over -1 dB, buried under -6 dB); the level step
   from build to drop, whole or under 150 Hz (hits from +1.5 dB, not at 0 or less); a quarter second of near silence the
   score did not ask for. These thresholds are rules of thumb of mine, not tested by ear. A measurement that says the
   opposite makes the line `unsure`.
@@ -108,7 +109,7 @@ for a first look.
 
 ## Measured
 
-* 28 tests with stand-ins, about 16 s. The stand-in analyses the audio it is sent, and one test goes through the real Qwen
+* 29 tests with stand-ins, about 15 s. The stand-in analyses the audio it is sent, and one test goes through the real Qwen
   adapter to a fake service on this machine. They show the logic, not what the real listener hears.
 * Real songs: see below.
 

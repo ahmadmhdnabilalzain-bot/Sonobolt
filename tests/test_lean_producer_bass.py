@@ -192,10 +192,10 @@ def test_a_part_costs_its_own_length_and_a_repeated_figure_is_made_once(monkeypa
     monkeypatch.setattr(sounds_bass, "drive", counted)
     for name in ("festival", "acid"):
         play(name, [(0.0, 0.08, 31)])                    # the pitch's level is set now: what follows is voices only
-        for velocity, voices in ((lambda i: 0.8, 2 if name == "festival" else 1), (lambda i: 0.5 + i / 200, 64)):
+        for velocity, voices in ((lambda i: 0.8, 2), (lambda i: 0.5 + i / 200, 64)):    # 2: the last note keeps its tail
             frames.clear()
             out = play(name, [(i * 0.1, 0.08, 31, velocity(i)) for i in range(64)])      # whole samples at 44.1 kHz
-            assert len(frames) == voices and sum(frames) <= len(out)        # festival's tail makes the last note differ
+            assert len(frames) == voices and sum(frames) <= len(out)
 
 
 class Counted(np.ndarray):

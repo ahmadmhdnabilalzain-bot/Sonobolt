@@ -5,6 +5,9 @@
     d = strip("compressor", ratio=4, threshold_db=-10)          # one device, settings checked; ``manual()`` lists them
     y = run(d, x)                                               # (frames, 2) float32 at 44.1 kHz in, the same out
     y = run(preset("bass", "club"), x)                          # a starting chain for a role in a style
+    problems([{"kind": "compressor", "ratio": 4}])              # what is wrong with a score's "strip"; [] here
+    y = run(chain_of([{"kind": "compressor", "ratio": 4}]), x)  # and the chain it means
+    grooved([(0, 1), (0, 3)], grooves()["swing.medium"], 0.5)   # a track's "groove": (bar, step) moved half the way
     y = run(strip("duck", hits=times, bpm=122, depth_db=9, beats=0.5), x)     # the score's "duck"
     y = run(strip("move", what="highpass", curve=hz_per_frame), x)           # the score's "moves", already drawn
     wet = run(returns("hall"), sent)                            # the score's "sends": room, hall, echo
@@ -29,7 +32,7 @@ import numpy as np
 
 from .devices_base import Choice, Data, Num, Strip, gain
 from .devices_dyn import Compressor, DeEsser, Duck, DynamicEQ, Glue, Transient
-from .devices_groove import Groove, grooves
+from .devices_groove import Groove, grooved, grooves
 from .devices_groove import manual as groove_manual
 from .devices_master import CEILING_DBTP, Master
 from .devices_moves import Move
@@ -38,11 +41,18 @@ from .devices_space import Chorus, Doubler, Echo, Reverb
 from .devices_tone import EQ, Clip, Saturation, Tilt, Width
 
 
+def _settings(step: dict) -> dict:
+    return {k: v for k, v in step.items() if k not in ("kind", "why")}
+
+
 def _steps(name: str, value) -> list:
-    """A list of devices, each a ``Strip`` already made or ``(kind, settings)``."""
+    """A list of devices, each a ``Strip`` already made, ``(kind, settings)`` or ``{"kind": ..., settings}`` as a score
+    writes it."""
     out = []
     for step in value:
-        if isinstance(step, Strip):
+        if isinstance(step, dict) and "kind" in step:
+            out.append(strip(step["kind"], **_settings(step)))
+        elif isinstance(step, Strip):
             out.append(step)
         elif isinstance(step, (list, tuple)) and len(step) == 2 and isinstance(step[1], dict):
             out.append(strip(step[0], **step[1]))
@@ -86,6 +96,58 @@ class Parallel(Chain):
 KINDS: dict[str, type[Strip]] = {c.kind: c for c in (
     EQ, Tilt, Saturation, Clip, Width, Compressor, Glue, DynamicEQ, DeEsser, Transient, Duck, Chorus, Doubler, Reverb, Echo,
     Move, Master, Chain, Parallel)}
+
+
+# What a score's ``strip`` may not hold, and what to write instead.
+NOT_IN_A_STRIP = {"duck": "write the track's \"duck\"", "move": "write the track's \"moves\"",
+                  "master": "the score's \"master\" is the only one"}
+MAX_STEPS = 12
+
+
+def problems(chain) -> list[str]:
+    """What is wrong with the ``strip`` of a score (a track's or a bus's), in words its writer can act on; [] when every
+    device can be made."""
+    if not isinstance(chain, (list, tuple)) or len(chain) > MAX_STEPS:
+        return [f"a strip is a list of at most {MAX_STEPS} devices"]
+    out = []
+    for at, step in enumerate(chain, 1):
+        if not isinstance(step, dict) or not isinstance(step.get("kind"), str):
+            out.append(f"device {at}: {{\"kind\": ..., settings}}")
+            continue
+        kind, settings = step["kind"], _settings(step)
+        said = f"device {at} ({kind})"
+        if kind in NOT_IN_A_STRIP:
+            out.append(f"{said}: not in a strip; {NOT_IN_A_STRIP[kind]}")
+        elif kind not in KINDS:
+            out.append(f"{said}: there is no such device: {', '.join(k for k in KINDS if k not in NOT_IN_A_STRIP)}")
+        elif "key" in settings:
+            out.append(f"{said}: a score cannot hand over a signal: leave \"key\" out (the device then listens to its own "
+                       "track; to make way for another track write \"duck\")")
+        elif kind == "echo" and "bpm" not in settings:
+            out.append(f"{said}: give \"bpm\", the remix's tempo, or use the track's \"sends\" to \"echo\"")
+        elif kind in ("chain", "parallel"):
+            inner = settings.get("steps")
+            if not isinstance(inner, list):
+                out.append(f"{said}: needs \"steps\", a list of devices")
+                continue
+            out += [f"{said}: {wrong}" for wrong in problems(inner)]
+            try:
+                strip(kind, **{**settings, "steps": []})
+            except (ValueError, TypeError) as exc:
+                out.append(f"{said}: {exc}")
+        else:
+            try:
+                strip(kind, **settings)
+            except (ValueError, TypeError) as exc:
+                out.append(f"{said}: {exc}")
+    return out
+
+
+def chain_of(steps) -> Chain:
+    """The ``Chain`` of a score's ``strip``; ``ValueError`` with the ``problems`` when it has any."""
+    if wrong := problems(steps):
+        raise ValueError("; ".join(wrong))
+    return Chain(steps=list(steps))
 
 
 def strip(kind: str, **settings) -> Strip:
@@ -139,11 +201,20 @@ def clear(name: str) -> dict:
 
 
 def manual() -> str:
-    """Every device and its settings, and the grooves."""
-    rows = [f"- {kind}: {c.words}" + "".join(f"\n    {p.said(name)}" for name, p in c.PARAMS.items())
-            for kind, c in KINDS.items()]
-    return "THE DEVICES\n" + "\n".join(rows) + "\n\n" + groove_manual()
+    """Every device a score's ``strip`` may hold, in the score's own notation, the others in a line each, and the grooves."""
+    rows = []
+    for kind, c in KINDS.items():
+        if kind in NOT_IN_A_STRIP:
+            continue
+        needs = ' Give "bpm" in a strip.' if kind == "echo" else ""
+        rows.append(f'- {{"kind": "{kind}"}}: {c.words}.{needs}')
+        rows += ["    " + ('"steps": [{"kind": ...}, ...]: devices, in order' if name == "steps" else p.said(f'"{name}"' if isinstance(p, Data) else f'"{name}":'))
+                 for name, p in c.PARAMS.items() if name != "key"]
+    rest = [f'- {kind} (not in a strip; {how}): {KINDS[kind].words}' for kind, how in NOT_IN_A_STRIP.items()]
+    example = '"strip": [{"kind": "eq", "highpass": 120, "bands": [[900, -3, 1.4]]}, {"kind": "compressor", "ratio": 4}]'
+    return (f"THE DEVICES. In a score: {example}. A setting left out is at its usual value; 'why' may stand beside any.\n"
+            + "\n".join(rows + rest) + "\n\n" + groove_manual())
 
 
-__all__ = ["strip", "chain", "run", "preset", "bus", "master", "returns", "clear", "manual", "grooves", "Groove", "Strip", "Chain",
+__all__ = ["problems", "chain_of", "grooved", "strip", "chain", "run", "preset", "bus", "master", "returns", "clear", "manual", "grooves", "Groove", "Strip", "Chain",
            "KINDS", "STYLES", "CEILING_DBTP", "Choice"]

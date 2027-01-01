@@ -538,6 +538,23 @@ def test_loudness_peak_and_clipping():
     fires(lines(_score(), ("loudness",), after=lambda m: m * 0.6)["loudness"])
 
 
+def test_a_sharp_drum_is_no_click():
+    def rim(mix):
+        out = mix.copy()
+        at = int(_bar_s(31.3) * RATE)
+        out[at:at + 60] += (0.5 * _noise(60, 3) * np.linspace(1, 0.3, 60))[:, None].astype(np.float32)
+        return np.clip(out, -0.9, 0.9)
+    assert lines(_score(), ("clicks",), after=rim)["clicks"].state == "ok"
+
+
+def test_the_silence_at_the_end_is_no_gap():
+    def end(mix):
+        out = mix.copy()
+        out[int(_bar_s(47) * RATE):] = 0
+        return out
+    assert lines(_score(), ("gaps",), after=end)["gaps"].state == "ok"
+
+
 def test_a_click():
     def click(mix):
         out = mix.copy()
@@ -646,7 +663,7 @@ def test_the_desks_own_room_is_counted():
     for play in _named(score, "bass")["play"]:
         play["notes"] = [[k, step, 2, ROOTS[k - 1], 1.0] for k in range(1, 5) for step in (1, 5, 9, 13)]
     _named(score, "bass").pop("duck")
-    rendered = render(score)
+    rendered = render(score, edit=lambda t: t.update(bass=t["bass"] * 2.5))
     rendered.report = {"tracks": {"bass": {"room": "lows under 140 Hz give way to the kick by 8 dB"}}}
     with_room = checks.check(rendered, score, MATERIAL, only=("kick_bass",))[0]
     rendered.report = {}
