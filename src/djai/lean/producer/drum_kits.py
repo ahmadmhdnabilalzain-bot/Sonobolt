@@ -58,6 +58,9 @@ LEVELS = {"kick": 0, "clap": -15, "hat": -5, "openhat": -5, "shaker": -9, "ride"
 
 # ---- what differs from the base, by measurement against released beats (no listening verdict on drums counts: the
 # listening model could not tell good kits from bad ones)
+# dB a style's kick is cut by around 260 Hz ("dip_db"). Released range of the kick's low middle: not known, n=1 (set 1's
+# kick, split out; in other released remixes the splitter puts the kick's lows with the bass). So no style is cut.
+DIP_DB: dict[str, float] = {}
 KNOCK_BELOW = {"house": 700, "afro": 700}       # Hz: the recorded bass drum's beater knock is kept under this
 VARIED = ("afro",)                              # the kick's length, click and level differ a little from hit to hit
 ROUNDS = ((1.0, 0.0, 0.0), (0.9, 0.05, -0.8), (1.06, -0.05, -0.4))    # three in turn: length, click added, dB

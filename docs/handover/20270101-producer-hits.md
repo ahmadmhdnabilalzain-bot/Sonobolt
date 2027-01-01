@@ -144,3 +144,53 @@ Hz -14.9 to -10.8, 6.3 to 8 kHz -22.4 to -9.0 (the lead's figures for the remix 
 
 Club is no longer frozen and got the same top lift as the others. House and Afro house are back on the reese (the rounder
 bass had emptied 315 to 630 Hz). 315 to 630 Hz is still under the released passages' lowest, most in club.
+
+### The kick note, one rule (`kick_choice.note_for`, `judge_note`, `kick_range`)
+
+38 to 66 Hz. The kick takes the note of the home chord (root, third or fifth) nearest 54 Hz, in every style (the lead's
+ruling: five released kick bodies at 47 to 60). The one Afro house example is steady at 38 to 39 Hz, but in its bass part:
+the kick's tail or a held bass note, not known, so it moves nothing until a second source says so. Each style's
+range only says what is worth a look, as does a third a loud chord does not hold. Under song 66 (G minor) the club kick is
+Bb at 58 again, not G at 49, with the click and the held body, in Afro house too. `checks.kick_sound` still refuses that
+Bb (its own rule, and bar 80's chord lacks the third).
+
+The home chord is read as `checks.kick_sound` reads it: the song's chords when the remix keeps the song's key, else the
+key. The `chords=` of a score stand in its drops only (the craft builder got F as the home chord of song 66 from the one
+written before a 37-bar gap); they are now only what a third is held against.
+
+For a score with `"bass_line": true` the chooser now says that those tracks set their own level and ducking, instead of
+giving a level to write.
+
+No clip or limiter is written into a beat score any more (the devices builder measured the 3 dB drum bus clip taking 3 dB
+of attack). Figures of the clips (no chain), after, beside the released drums-with-bass passages (`remix-parts.json`):
+
+| | 125-315 | 315-630 | 6.3-8k | peak/avg |
+| --- | --- | --- | --- | --- |
+| released, four passages | -6.9 to -3.3 | -14.9 to -10.8 | -22.4 to -9.0 | |
+| club before -> after | -8.2 | -19.7 -> -19.8 | -28.3 -> -24.0 | 12.6 |
+| house, rounder bass -> now | -7.9 -> -7.5 | -23.6 -> -17.2 | -23.2 -> -22.1 | 14.3 |
+| Afro house, rounder bass -> now | -7.5 -> -7.5 | -22.9 -> -16.6 | -23.1 -> -21.3 | 13.2 |
+
+315 to 630 Hz is still below the released passages in all three (most in club), and 125 to 315 a little.
+
+## The kick's low middle (1 January 2027)
+
+Instruments found a lead at +4 dB only as loud as the drums above 150 Hz, and the kick's body the
+cause. Measured on each kick's first 120 ms, as energy under the weight:
+
+| | 150-500 under 40-120 Hz | 120-500 under 20-120 Hz |
+| --- | --- | --- |
+| one released remix kick (n=1, 16 hits) | not split this way | -8.0 |
+| acoustic bass drum recordings (n=3) | median -14.3 (-16.5 to -13.1) | median -12.2 (-13.2 to -11.4) |
+| the fetched kick files, mostly synthesised (n=16) | median -8.1 (-27.6 to 1.6) | |
+| our kit kicks before (G minor, 128) | -7.2 to -9.3 | -4.5 to -7.0 |
+| our kit kicks now | -10.2 to -10.7 | -7.1 to -8.0 |
+
+- `dip_db` on the kit kicks: a switch, a bell at 260 Hz (q 0.8) put in before the click. **It stands at 0 in every style
+  (the lead's ruling): released range not known, n=1.** "Our kit kicks now" above is with club 2.5, house 2, afro 1.5,
+  amapiano 6, reggaeton 4.5, khaleeji 3, as measured; as shipped they are the "before" row.
+- With those values, in an 8-bar beat under song 66, the drums above 150 Hz fell only 0.6 dB (club), 0.4 (house) and 1.9
+  (amapiano), and 315 to 630 Hz, where the beats are already thin, lost 0.3 to 0.9 dB.
+- In other released remixes the splitter puts the kick's lows into the bass part, so no range can be read there (lead).
+  The rule is now: a lead at least 3 dB over the drums from 500 Hz up.
+- Not measured: lead against drums on songs 99 and 100. Nobody has heard these kicks.

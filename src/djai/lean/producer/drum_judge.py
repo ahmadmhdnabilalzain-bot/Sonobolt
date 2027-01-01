@@ -117,9 +117,9 @@ def beat(style: str, bars: int = 8, tune: str | None = None) -> dict:
               track("shaker", "shaker", "xgogxgogxgogxgog", pan=-0.2)]
     if tune:
         tracks.append({"name": "tune", "sound": "lead.pluck", "play": [{"tune": tune, "from": 1, "to": bars + 1}]})
+    # no clip or limiter written here: how deep to cut is the mix's own rule (devices), and a 3 dB clip took 3 dB of attack
     bus = {"tracks": [t["name"] for t in tracks if t["name"] != "tune"], "strip": [
-        {"kind": "glue"}, {"kind": "saturation", "drive_db": 4, "mix": 0.6},
-        {"kind": "clip", "relative": True, "ceiling_db": -3, "knee_db": 3}]}
+        {"kind": "glue"}, {"kind": "saturation", "drive_db": 4, "mix": 0.6}]}
     return {"bpm": BPM, "bars": max(bars, 16), "key": "A minor", "buses": {"drums": bus}, "master": {"lufs": -8.5},
             "sections": [{"name": "drop", "kind": "drop", "from": 1, "to": max(bars, 16) + 1, "energy": 1}], "tracks": tracks}
 
