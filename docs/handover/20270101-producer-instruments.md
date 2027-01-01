@@ -281,3 +281,35 @@ The released remix of song 66 has music -3.7, drums -6.8, voice -9.9, bass -9.7 
 wants about +4 on its track (or the house lead balance raised: production's table). The bass over 150 Hz is about 6 dB short in
 all three.
 
+## The second way: the sung hook on a real instrument (1 January 2027, on train 2)
+
+For a song whose instrument has no figure (99, 100). The hook is the 4-bar sung loop the material marks, never the whole line
+(DJAI-702). `instrument_fit.sung(material)` gives candidates and refusals with reasons; `lead` plays it in bars where no voice
+is taken; `gaps` puts its notes only where the taken voice is silent (a sixteenth of air each side); `approaches` reads where
+the singer comes into a note from another pitch, and only there is a grace note written. No ornament is added. Implemented and
+measured; **nobody has heard it**, and the points say nothing about taste.
+
+Songs 99 and 100 (shortest notes 81 and 123 ms at the tenth percentile), the same list for both:
+
+| Candidate (points) | Octave | Speaks in (ms), 99 / 100 | Its recordings allow |
+|---|---|---|---|
+| `zither.qanun` (3.0) | +1 | 8 / 11 | grace notes, rolls, slides |
+| `strings.violin` (2.5) | +1 | 20 / 18 | grace notes, smooth joins, held |
+| `strings.violin_short` (2.0) | +1 | 9 / 8 | grace notes |
+| `organ.accordion` (1.5) | 0 | 17 / 23 | grace notes, held |
+| `wind.bamboo` (1.0) | +2 | 9 / 9 | grace notes, scoops, falls |
+| `zither.tranh` (1.0) | 0 | 12 / 5 | grace notes |
+
+Refused: `guitar.nylon`, `piano.house`, `mallet.marimba`, `mallet.balafon` (the hook has notes between semitones);
+`fiddle.erhu` on 99 (speaks in 394 ms).
+
+The singer comes into 9 of 27 notes (99) and 12 of 32 (100) from another pitch. A slide is written as a grace note: a score
+note cannot yet glide.
+
+Demo beat, drop without the singer, qanun leading with the hook, share of what lies over 150 Hz:
+
+| Song | Lead at level +0 / +4 / +6 | All music at +0 / +4 / +6 | Verse: gap notes on top of the singer |
+|---|---|---|---|
+| 99 | -7.2 / -4.3 / -3.2 | -3.2 / -2.2 / -1.7 | 0 of 7 |
+| 100 | -7.6 / -4.6 / -3.4 | -3.2 / -2.3 / -1.8 | 0 of 44 |
+
