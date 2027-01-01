@@ -207,8 +207,8 @@ class Style:
     variants: tuple[str, ...] = ()      # the style's variants
     variant: str = ""                   # the one this reading of the style is for, or none
     rules: dict = field(default_factory=dict)     # what a score of it must keep (``style_rules``), or nothing
-    forms: tuple[str, ...] = ()                   # the whole-song forms it likes (``forms``), best first
     clip_db: float | None = None        # the master's clipper where the style names it, else the desk's own for the style
+    forms: tuple[str, ...] = ()                   # the whole-song forms it likes (``forms``), best first
 
     def patterns(self, role: str, energy: float, variant: str | None = None, fill: bool = False) -> list:
         """The drum patterns (or, for "bass" and "chords", the clips) of a role for a section of this energy. With a
@@ -550,8 +550,8 @@ def style(name: str, variant: str | None = None) -> Style:
         dict(d["hook"]),
         tuple(Arrangement(a["name"], a["words"], tuple(Section(s["kind"], s["bars"], s["energy"], tuple(s["roles"])) for s in a["sections"]),
                           bool(a.get("extended")), a.get("form", "club"), a.get("variant", "")) for a in d["arrangements"]),
-        tuple(dict(x) for x in d["transitions"]), dict(d["balance"]), dict(d["duck"]), dict(d["sends"]), dict(d["width"]), d["master"]["lufs"], variants, variant or "", dict(d.get("rules") or {}), tuple(d.get("forms", [])),
-        d["master"].get("clip_db"))
+        tuple(dict(x) for x in d["transitions"]), dict(d["balance"]), dict(d["duck"]), dict(d["sends"]), dict(d["width"]), d["master"]["lufs"], variants, variant or "", dict(d.get("rules") or {}),
+        clip_db=d["master"].get("clip_db"), forms=tuple(d.get("forms", [])))
 
 
 def _energy(x) -> str:

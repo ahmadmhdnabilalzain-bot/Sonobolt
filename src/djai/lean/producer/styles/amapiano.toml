@@ -491,19 +491,20 @@ cents (flute, lead, violin, oud), not on piano. The log drum may answer the tune
 
 # ---- arrangements (bars at 113 BPM: one bar is 2.12 s) ----
 # energy numbers, section lengths and roles: our judgement on the form of S1, S5 and S12
+# The log drum plays under every sung part, quietly where energy is low (DJAI-711, the lead: bass under the singer)
 [[arrangements]]
 name = "soulful slow build"
 variant = "soulful"
 words = "soulful kind: a ballad or a smooth song; the log drum waits for the first chorus, the drop is full but gentle"
 sections = [
   {kind = "intro", bars = 16, energy = 0.35, roles = ["kick", "hats", "percussion"]},
-  {kind = "verse", bars = 16, energy = 0.45, roles = ["kick", "hats", "percussion", "chords", "voice"]},
+  {kind = "verse", bars = 16, energy = 0.45, roles = ["kick", "hats", "percussion", "chords", "bass", "voice"]},
   {kind = "chorus", bars = 16, energy = 0.65, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice"]},
-  {kind = "break", bars = 8, energy = 0.3, roles = ["hats", "chords", "voice", "texture"]},
+  {kind = "break", bars = 8, energy = 0.3, roles = ["hats", "chords", "bass", "voice", "texture"]},
   {kind = "verse", bars = 8, energy = 0.55, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice"]},
-  {kind = "build", bars = 4, energy = 0.55, roles = ["hats", "percussion", "chords", "voice", "fx"]},
+  {kind = "build", bars = 4, energy = 0.55, roles = ["hats", "percussion", "chords", "bass", "voice", "fx"]},
   {kind = "drop", bars = 16, energy = 0.85, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "fx"]},
-  {kind = "break", bars = 4, energy = 0.35, roles = ["chords", "voice", "texture"]},
+  {kind = "break", bars = 4, energy = 0.35, roles = ["chords", "bass", "voice", "texture"]},
   {kind = "outro", bars = 16, energy = 0.4, roles = ["kick", "hats", "percussion", "chords"]},
 ]
 
@@ -513,11 +514,11 @@ variant = "club"
 words = "club kind: a strong, rhythmic chorus; full log drum within 35 seconds, the second drop the hardest"
 sections = [
   {kind = "intro", bars = 8, energy = 0.6, roles = ["kick", "hats", "percussion"]},
-  {kind = "build", bars = 8, energy = 0.6, roles = ["hats", "percussion", "chords", "voice", "fx"]},
+  {kind = "build", bars = 8, energy = 0.6, roles = ["hats", "percussion", "chords", "bass", "voice", "fx"]},
   {kind = "drop", bars = 16, energy = 0.9, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"]},
   {kind = "verse", bars = 16, energy = 0.7, roles = ["kick", "snare", "hats", "percussion", "bass", "voice"]},
-  {kind = "break", bars = 8, energy = 0.35, roles = ["hats", "chords", "voice", "texture"]},
-  {kind = "build", bars = 8, energy = 0.7, roles = ["snare", "hats", "percussion", "voice", "fx"]},
+  {kind = "break", bars = 8, energy = 0.35, roles = ["hats", "chords", "bass", "voice", "texture"]},
+  {kind = "build", bars = 8, energy = 0.7, roles = ["snare", "hats", "percussion", "bass", "voice", "fx"]},
   {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "fx"]},
   {kind = "outro", bars = 16, energy = 0.6, roles = ["kick", "hats", "percussion", "bass"]},
 ]
@@ -528,11 +529,11 @@ variant = "pop"
 words = "pop kind: keep verse, pre-chorus and chorus; the log drum is the chorus"  # S7: pop structure over amapiano drums
 sections = [
   {kind = "intro", bars = 8, energy = 0.4, roles = ["kick", "hats", "percussion", "chords"]},
-  {kind = "verse", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion", "chords", "voice"]},
-  {kind = "pre", bars = 8, energy = 0.55, roles = ["hats", "percussion", "snare", "chords", "voice", "fx"]},
+  {kind = "verse", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion", "chords", "bass", "voice"]},
+  {kind = "pre", bars = 8, energy = 0.55, roles = ["hats", "percussion", "snare", "chords", "bass", "voice", "fx"]},
   {kind = "chorus", bars = 16, energy = 0.8, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "lead"]},
   {kind = "verse", bars = 8, energy = 0.6, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice"]},
-  {kind = "bridge", bars = 8, energy = 0.35, roles = ["chords", "voice", "texture"]},
+  {kind = "bridge", bars = 8, energy = 0.35, roles = ["chords", "bass", "voice", "texture"]},
   {kind = "chorus", bars = 16, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "lead", "fx"]},
   {kind = "outro", bars = 8, energy = 0.5, roles = ["kick", "hats", "percussion"]},
 ]

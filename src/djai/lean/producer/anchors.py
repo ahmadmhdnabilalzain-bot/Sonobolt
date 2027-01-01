@@ -34,6 +34,7 @@ from .score import midi as midi_of
 SR, HOP = 22050, 512
 STEPS = BEATS * 4
 PARTS = (("melody", "other", 48, 4), ("bass", "bass", 24, 3))       # name, stem, lowest MIDI, octaves read
+PHASES = (-0.45, -0.25, -0.05)                                        # where a sixteenth's bin begins, in sixteenths
 PER_OCTAVE = 36
 QUIET_BAR = 0.15            # a bar with less voice than this share is one where nobody sings
 SAME_FIGURE = 0.55          # cosine of what starts when: on a real song the true repeats lie over 97 of 100 other pairs
@@ -96,8 +97,8 @@ def _in_chorus(bar: int, sections: list[dict]) -> bool:
 
 
 # ------------------------------------------------------------------------------------------------- the instrument's hook
-def _spectra(song, stem: str, low: int, octaves: int) -> tuple[np.ndarray, np.ndarray]:
-    """Per sixteenth: ``(level of every third of a semitone, how much of it starts there)``."""
+def _spectra(song, stem: str, low: int, octaves: int) -> tuple[np.ndarray, list[np.ndarray]]:
+    """Per sixteenth: ``(level of every third of a semitone, [how much of it starts there, one for each of PHASES])``."""
     import librosa
 
     x = _mono(song, stem)
@@ -105,9 +106,10 @@ def _spectra(song, stem: str, low: int, octaves: int) -> tuple[np.ndarray, np.nd
                            bins_per_octave=PER_OCTAVE, tuning=0.0))
     c = np.log1p(c / (np.percentile(c, 99) + 1e-9) * 20)
     rise = np.maximum(c - np.concatenate([c[:, :1], c[:, :-1]], axis=1), 0)
-    # a note may start a few frames before its sixteenth: the starts are gathered half a sixteenth early
-    early = _edges(song, HOP / SR, c.shape[1], -0.25)
-    return _per_step(c, _edges(song, HOP / SR, c.shape[1])), _per_step(rise, early, np.sum)
+    # a note may start before its sixteenth, and a player or a grid a few ms off puts it on a bin's edge, where passes of
+    # one figure fall to different sides: the starts are gathered three times, each bin a little earlier
+    return (_per_step(c, _edges(song, HOP / SR, c.shape[1])),
+            [_per_step(rise, _edges(song, HOP / SR, c.shape[1], shift), np.sum) for shift in PHASES])
 
 
 def _windows(chroma: np.ndarray, bars: int, length: int) -> np.ndarray:
@@ -287,13 +289,16 @@ def figure(song, sections: list[dict], cents: float, degrees: list[int]) -> dict
     for name, stem, low, octaves in PARTS:
         if name == "bass" and best is not None:          # a bass line repeats in any song: asked only where no melody is
             break
-        level, starts = _spectra(song, stem, low, octaves)
-        # what starts on every pitch at once is a drum left in the part, not a note
-        starts = np.maximum(starts - np.median(starts, axis=0, keepdims=True), 0)
-        chroma = starts.reshape(octaves, PER_OCTAVE, -1).sum(axis=0).reshape(12, PER_OCTAVE // 12, -1).sum(axis=1)
-        # the middle of the sixteenths around is taken off: a hiss or a swell that starts everywhere says nothing
-        chroma = np.maximum(chroma - median_filter(chroma, size=(1, 9)), 0)
-        for found in _candidates(chroma, quiet, chorus, sections):
+        level, phases = _spectra(song, stem, low, octaves)
+        pool = []
+        for starts in phases:
+            # what starts on every pitch at once is a drum left in the part, not a note
+            starts = np.maximum(starts - np.median(starts, axis=0, keepdims=True), 0)
+            chroma = starts.reshape(octaves, PER_OCTAVE, -1).sum(axis=0).reshape(12, PER_OCTAVE // 12, -1).sum(axis=1)
+            # the middle of the sixteenths around is taken off: a hiss or a swell that starts everywhere says nothing
+            chroma = np.maximum(chroma - median_filter(chroma, size=(1, 9)), 0)
+            pool += [(found, starts) for found in _candidates(chroma, quiet, chorus, sections)]
+        for found, starts in pool:
             length, where = found["bars"], found["where"]
             clear = [w for w in where if quiet[w:w + length].all()]
             notes = _consensus(level, starts, clear if len(clear) >= SURE_RETURNS else where, length, low)
@@ -315,7 +320,9 @@ def figure(song, sections: list[dict], cents: float, degrees: list[int]) -> dict
         if len(struck) >= 2 and len({int(round(n[2])) % 12 for n in struck}) >= best["different"] - 1:
             notes = struck
             best["agree"] = float(np.mean([n[3] for n in struck]))
-    take = min(clear or where, key=lambda w: (round(float(voice[w:w + length].mean()), 2), w))
+    # the pass with the least singing over it, and of those the fullest: an intro's thin telling is not what a drop lifts
+    mix = reading._bar_db(song, "mix")
+    take = min(clear or where, key=lambda w: (round(float(voice[w:w + length].mean()), 2), -round(float(np.nanmean(mix[w:w + length]))), w))
     # a bass line that returns is what bass lines do: it is never called the song's hook on this evidence alone
     # with the singer over every pass it may be his leftover that returns: two passes without him are asked
     sure = (best["part"] == "melody" and len(where) >= SURE_RETURNS and len(clear) >= 2 and best["alike"] >= SURE_ALIKE
