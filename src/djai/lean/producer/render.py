@@ -142,11 +142,14 @@ def _chop_sound(material, name: str, chop: dict, bpm: float) -> sound_registry.S
 
 
 def _channel(track: dict, job: Job, style: str | None, widths: dict) -> list:
-    """The track's strip as [(kind, settings)]: the score's own, else the usual chain of its role in the style."""
+    """The track's strip as [(kind, settings)]: the score's own, else the style's finish of its element
+    (``styles.finish_for``), else the usual chain of its role in the style."""
     if "strip" in track:
         return [(d["kind"], {k: v for k, v in d.items() if k not in ("kind", "why")}) for d in track["strip"]]
+    finish = styles.finish_for(style, track, job.role, job.clock.bpm)
+    chain = [(d["kind"], {k: v for k, v in d.items() if k != "kind"}) for d in finish] if finish else chain_for(job.role, style)
     steps = []
-    for kind, settings in chain_for(job.role, style):
+    for kind, settings in chain:
         if kind == "deesser" and job.part in VOICE_PARTS:      # ``voice.take`` has tamed the s-sounds already
             continue
         if kind == "width" and job.role in widths:             # the style says the width: not twice
