@@ -81,4 +81,4 @@ dry, thin or artificial; kinds that fail stay out of the default choice.
 
 ## Tests
 
-See the commit: the producer's tests for build-ups, turns and the judge.
+All producer tests on the join of about 20:00 UTC, 1 January: 1,703 passed, 39 skipped, none failed.
