@@ -1,0 +1,134 @@
+"""Loops of the singer for drops and builds (``producer.voice_loops``), on made signals."""
+from __future__ import annotations
+
+import json
+import shutil
+
+import numpy as np
+import pytest
+from test_lean_producer_voice import R, song
+
+from djai.lean.producer import score, voice, voice_loops
+
+needs_rubberband = pytest.mark.skipif(not shutil.which("rubberband"), reason="the rubberband tool is not here")
+BEAT = 0.5                                      # seconds at 120
+HOOK = ((1, 1, 0.9, 262), (1, 2, 0.9, 294), (1, 3, 0.9, 330), (1, 4, 1.4, 392))        # one bar and a bit, sung three times
+OTHER = ((0, 1, 0.9, 220), (0, 2.5, 2.2, 233))
+
+
+def sung_song():
+    notes = [(bar + start - 1, beat, beats, hz) for start in (2, 8, 14) for bar, beat, beats, hz in HOOK]
+    notes += [(5 + bar, beat, beats, hz) for bar, beat, beats, hz in OTHER] + [(11, 2, 1.1, 247), (11, 3.5, 1.0, 208)]
+    return song(bpm=120, bars=18, notes=notes)
+
+
+def test_the_repeated_line_ranks_first_and_every_line_is_cut_in_a_breath():
+    s = sung_song()
+    found = voice_loops.ranked(s, n=3)
+    assert len(found) >= 3 and any(abs(found[0]["from"] - t) < 0.6 for t in (2, 8, 14))
+    assert any("comes back 2 more times" in w for w in found[0]["why"])
+    quiet = voice.hush(voice._kept(s, "voice")[0], voice.PAUSE_DB)
+    for f in found:
+        for bar in (f["from"], f["to"]):
+            at = int(s.at(bar) // 441)
+            assert quiet[max(at - 2, 0):at + 2].all(), f                    # nothing is sung where it is cut
+    assert all(a["score"] >= b["score"] for a, b in zip(found, found[1:]))
+
+
+class Hook:
+    where, bars = [2.0], 2
+
+
+class Known:
+    tunes = {"hook": Hook()}
+    sections: list = []
+
+
+@needs_rubberband
+def test_every_shape_goes_into_a_score_as_it_is():
+    s = sung_song()
+    line = voice_loops.ranked(s)[0]
+    made = voice_loops.shapes(s, line, drop=17, material=Known())
+    assert {"whole then halved", "call and answer", "chopped syllables", "held word", "build"} == set(made)
+    names = []
+    for name, part in made.items():
+        tracks = part["tracks"] + ([voice_loops.lower(part["tracks"][0])] if part["tracks"][0].get("part") == "voice" else [])
+        own = [{"name": "voice", "part": "voice", "play": [{"take": [1, 2], "at": 1}]}]      # the score's own singer beside it
+        whole = {"bpm": 124, "bars": 48, "sections": [{"name": "a", "kind": "drop", "from": 1, "to": 49, "energy": 1}],
+                 "chops": part["chops"], "tracks": own + tracks}
+        assert score.check(whole, {"bars": s.bars, "parts": ["voice", "melody"], "tunes": ["hook"]}) == [], name
+        assert all("sound" not in t or not t["sound"].startswith("lead.") for t in tracks)              # no synth answers
+        names += [t["name"] for t in part["tracks"]]
+    assert "voice" not in names
+    answer = made["call and answer"]["tracks"][1]
+    assert answer["part"] == "melody" and answer["play"][0]["take"] == [2.0, 4.0]
+    first = made["whole then halved"]["tracks"][0]["play"]
+    assert abs(first[0]["at"] - 17) < 0.6 and first[1]["at"] - first[0]["at"] >= 1
+    build = made["build"]["tracks"][0]["play"][0]
+    assert (build["from"], build["to"]) == (9, 17) and [sum(n[0] == k for n in build["notes"]) for k in (1, 3, 5, 7)] == [1, 2, 4, 8]
+
+
+@needs_rubberband
+def test_a_build_is_as_long_as_asked_and_the_second_one_differs():
+    s = sung_song()
+    line = voice_loops.ranked(s)[0]
+    one, two = (voice_loops.shapes(s, line, drop=d, bars=4, variant=v)["build"] for d, v in ((17, 0), (33, 1)))
+    assert one["tracks"][0]["name"] != two["tracks"][0]["name"] and set(one["chops"]) != set(two["chops"])
+    a, b = (p["tracks"][0]["play"][0] for p in (one, two))
+    assert a["bars"] == 4 and (a["from"], a["to"]) == (13, 17)
+    assert [n[1:3] for n in a["notes"]] != [n[1:3] for n in b["notes"]]
+    assert max(n[1] for n in b["notes"] if n[0] == 4) <= 12                   # the second stops a beat before the drop
+    with pytest.raises(ValueError):
+        voice_loops.shapes(s, line, drop=17, bars=5)
+
+
+@needs_rubberband
+def test_a_loop_keeps_the_remix_grid_and_the_tool_speaks():
+    from djai.lean.producer.sound_registry import Event
+
+    s = sung_song()
+    sound = voice.chop(s, {"part": "voice", "from": 2, "beats": 4, "root": 60}, "loop", bpm=150)
+    y = sound.make([Event(0, 10, 60, 1, 0)], R, sound.values())
+    assert len(y) == int(round(4 * 60 * R / 150))
+
+    class Material:
+        song = s
+        tunes: dict = {}
+        sections: list = []
+
+    said = voice_loops.tool(Material())
+    assert said.startswith("LINES FOR A DROP") and said.count("song bars") == 4 and len(said) < 2000
+    part = json.loads(voice_loops.tool(Material(), line=1, shape="build", drop=17))
+    assert part["chops"]["loop_17"]["beats"] == 4
+    with pytest.raises(ValueError):
+        voice_loops.tool(Material(), line=1, shape="jazz")
+
+
+@needs_rubberband
+def test_what_a_listener_says_orders_the_lines_and_the_clips_are_made(tmp_path):
+    import dataclasses
+
+    s = dataclasses.replace(sung_song(), folder=tmp_path)
+
+    class Material:
+        song = s
+        tunes: dict = {}
+        sections: list = []
+        rate, bpm, bars, parts, folder = R, 120.0, 18, ["voice"], tmp_path
+        cents, groove = 0, None
+
+        def facts(self):
+            return {"bars": 18, "parts": ["voice"], "tunes": []}
+
+        def take(self, part, a, b, bpm, stretch=1, pitch=0):
+            return voice.take(self.song, part, a, b, bpm, stretch, pitch)
+
+    first, second = voice_loops.ranked(s, n=2)
+    voice_loops.heard(s, [{**second, "score": 2}, {**first, "score": 1}])
+    assert voice_loops.ranked(s, n=1)[0]["from"] == second["from"]
+    got = voice_loops.listening(Material(), 124, n=2)
+    assert len(got["lines"]) == 2 and len(got["voice"]) == 2 and set(got["questions"]) == {"complete", "word", "drop", "voice"}
+    bar = 4 * 60 * R / 124
+    assert all(abs(len(row[kind]) - 8 * bar) < 2 and 0.05 < np.abs(row[kind]).max() <= 1.0 for row in got["lines"] for kind in ("drop", "build"))
+    for raw, new in got["voice"]:
+        assert raw.shape == new.shape and abs(np.sqrt(np.mean(new ** 2)) / np.sqrt(np.mean(raw ** 2)) - 1) < 0.01
