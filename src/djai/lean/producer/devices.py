@@ -1,0 +1,137 @@
+"""The producer's desk (DJAI-683): what a channel strip, a bus and the master of a remix are built of, behind one door.
+
+::
+
+    d = strip("compressor", ratio=4, threshold_db=-10)          # one device, settings checked; ``manual()`` lists them
+    y = run(d, x)                                               # (frames, 2) float32 at 44.1 kHz in, the same out
+    y = run(preset("bass", "club"), x)                          # a starting chain for a role in a style
+    y = run(strip("duck", hits=times, bpm=122, depth_db=9, beats=0.5), x)     # the score's "duck"
+    y = run(strip("dynamic_eq", **clear("kick_over_bass"), key=kick), bass)   # give way only while the other plays
+    m = master("club", lufs=-9); y = run(m, mix); m.report      # the last chain, and what it reached
+
+**How a strip is called.** A strip takes the **whole part at once** (``process(x, 0)`` of a ``daw`` ``Device``; ``run``
+does it): it may look ahead, and it refuses a second chunk. The output is as long as the input. A reverb or an echo says in
+``tail_s`` (after the call) how long it rings: give it that much silence at the end if the tail matters. Nothing here
+changes the input array. Settings at their neutral value change nothing, bit for bit. The same input and settings give the
+same output.
+
+The families live in ``devices_tone`` (EQ, saturation, clipper, width), ``devices_dyn`` (compressors, dynamic EQ,
+de-esser, transient, duck), ``devices_space`` (chorus, doubler, reverbs, echo), ``devices_master``; the chains by role and
+style in ``devices_presets``, the groove templates in ``devices_groove`` (``grooves()``).
+
+Limits: textbook devices of our own, measured on test signals for doing what is written; how they sound is not judged.
+"""
+from __future__ import annotations
+
+import numpy as np
+
+from .devices_base import Choice, Data, Num, Strip, gain
+from .devices_dyn import Compressor, DeEsser, Duck, DynamicEQ, Glue, Transient
+from .devices_groove import Groove, grooves
+from .devices_groove import manual as groove_manual
+from .devices_master import CEILING_DBTP, Master
+from .devices_presets import STYLES, bus_for, chain_for, clear_for, master_for
+from .devices_space import Chorus, Doubler, Echo, Reverb
+from .devices_tone import EQ, Clip, Saturation, Tilt, Width
+
+
+def _steps(name: str, value) -> list:
+    """A list of devices, each a ``Strip`` already made or ``(kind, settings)``."""
+    out = []
+    for step in value:
+        if isinstance(step, Strip):
+            out.append(step)
+        elif isinstance(step, (list, tuple)) and len(step) == 2 and isinstance(step[1], dict):
+            out.append(strip(step[0], **step[1]))
+        else:
+            raise ValueError(f"{name}: each step is a device or (kind, settings)")
+    return out
+
+
+class Chain(Strip):
+    kind = "chain"
+    words = "devices one after the other"
+    PARAMS = {"steps": Data((), "[(kind, settings), ...] or devices, in order", _steps)}
+
+    def through(self, x):
+        self.tail_s = 0.0
+        for d in self.set["steps"]:
+            x = d.process(x, 0)
+            self.tail_s += d.tail_s
+        self.report = {f"{i} {d.kind}": d.report for i, d in enumerate(self.set["steps"]) if d.report}
+        return x
+
+    def apply(self, x):
+        return self.through(x)
+
+
+class Parallel(Chain):
+    kind = "parallel"
+    words = "the sound plus a worked copy of it beside it (parallel compression, parallel dirt)"
+    PARAMS = {**Chain.PARAMS,
+              "level_db": Num(-96, 12, -96, "the worked copy; -96 is off"),
+              "dry_db": Num(-96, 12, 0, "the sound itself")}
+
+    def apply(self, x):
+        s = self.set
+        dry = x if s["dry_db"] == 0 else x * (float(gain(s["dry_db"])) if s["dry_db"] > -96 else 0.0)
+        if s["level_db"] <= -96 or not s["steps"]:
+            return dry
+        return dry + self.through(x) * float(gain(s["level_db"]))
+
+
+KINDS: dict[str, type[Strip]] = {c.kind: c for c in (
+    EQ, Tilt, Saturation, Clip, Width, Compressor, Glue, DynamicEQ, DeEsser, Transient, Duck, Chorus, Doubler, Reverb, Echo,
+    Master, Chain, Parallel)}
+
+
+def strip(kind: str, **settings) -> Strip:
+    """One device of the desk, its settings checked: ``ValueError`` says what is wrong."""
+    if kind not in KINDS:
+        raise ValueError(f"there is no device {kind!r}: {', '.join(KINDS)}")
+    return KINDS[kind](**settings)
+
+
+def chain(*steps) -> Chain:
+    return Chain(steps=list(steps))
+
+
+def run(device, x: np.ndarray, tail_s: float = 0.0) -> np.ndarray:
+    """``x`` (frames, 2) through ``device`` (bound or not), float32. ``tail_s``: that much silence is added first, so a
+    reverb or an echo can ring out."""
+    x = np.asarray(x, np.float32)
+    if tail_s > 0:
+        x = np.concatenate((x, np.zeros((int(round(tail_s * 44100)), 2), np.float32)))
+    return np.asarray(device.process(x, 0), np.float32)
+
+
+def preset(role: str, style: str = "house") -> Chain:
+    """The starting chain of a part: ``role`` as ``score.ROLES``; an unknown style gets the plain chain."""
+    return chain(*chain_for(role, style))
+
+
+def bus(name: str) -> Chain:
+    """``drums``, ``drums.parallel``, ``music`` or ``voice``."""
+    return chain(*bus_for(name))
+
+
+def master(style: str = "house", **settings) -> Master:
+    """The master chain of a style; ``lufs`` and anything else in ``settings`` wins over the style's."""
+    return Master(**{**master_for(style), **settings})
+
+
+def clear(name: str) -> dict:
+    """Settings of a ``dynamic_eq`` that keeps one part clear of another: ``voice_over_lead``, ``voice_over_chords``,
+    ``kick_over_bass``. Add the ``key``."""
+    return clear_for(name)
+
+
+def manual() -> str:
+    """Every device and its settings, and the grooves."""
+    rows = [f"- {kind}: {c.words}" + "".join(f"\n    {p.said(name)}" for name, p in c.PARAMS.items())
+            for kind, c in KINDS.items()]
+    return "THE DEVICES\n" + "\n".join(rows) + "\n\n" + groove_manual()
+
+
+__all__ = ["strip", "chain", "run", "preset", "bus", "master", "clear", "manual", "grooves", "Groove", "Strip", "Chain",
+           "KINDS", "STYLES", "CEILING_DBTP", "Choice"]
