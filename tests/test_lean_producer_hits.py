@@ -1,6 +1,8 @@
 """The producer's recorded sounds: the packs (fetch, pins, licences) and the one-shot drums. No network, no real audio."""
 import hashlib
+import io
 import json
+import zipfile
 
 import pytest
 
@@ -68,6 +70,22 @@ def test_pin_fills_hash_and_size(tmp_path):
     assert packs.pin(path, download=lambda url: DATA, folder=tmp_path / "s") == 1
     assert packs.read_pack(path).files["x.wav"].sha256 == hashlib.sha256(DATA).hexdigest()
     assert (tmp_path / "s" / "t" / "x.wav").read_bytes() == DATA
+
+
+def test_a_member_of_an_archive_is_taken_and_the_archive_asked_once(tmp_path, monkeypatch):
+    box = io.BytesIO()
+    with zipfile.ZipFile(box, "w") as z:
+        z.writestr("Kicks/a.wav", DATA)
+        z.writestr("Kicks/b c.wav", DATA[::-1])
+    path = manifest(tmp_path, files={"a.wav": {"from": "v/p.zip!Kicks/a.wav"}, "b.wav": {"from": "v/p.zip!Kicks/b c.wav"}})
+    asked = []
+    got = lambda url: asked.append(url) or box.getvalue()
+    assert packs.pin(path, download=got, folder=tmp_path / "pinned") == 2 and len(asked) == 1
+    monkeypatch.setattr(packs, "MANIFESTS", tmp_path)
+    packs.packs.cache_clear()
+    assert packs.fetch(folder=tmp_path / "s", download=got) == 2 and asked[1:] == ["https://example.org/t/abc/v/p.zip"]
+    assert (tmp_path / "s" / "t" / "b.wav").read_bytes() == DATA[::-1]
+    packs.packs.cache_clear()
 
 
 def test_every_manifest_in_the_repository_reads():
