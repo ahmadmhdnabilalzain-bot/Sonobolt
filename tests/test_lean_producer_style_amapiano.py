@@ -17,7 +17,7 @@ if not hasattr(styles, "style"):     # styles.py is another builder's; without i
 
 RATE, BPM, SWING = 44100, 113.0, 0.1
 STEP = 60.0 / BPM / 4
-VOICES = {"kick": "kick", "clap": "clap", "rim": "rim", "perc": "perc_hi", "shaker": "shaker", "hat.open": "ohat", "hat": "hat"}
+VOICES = {"kick": "kick", "clap": "clap", "snare.rim": "rim", "perc": "perc_hi", "shaker": "shaker", "hat.open": "ohat", "hat": "hat"}
 ROOT = 33      # A1, the chord root the log drum phrases are tried on
 DEGREE = {d: s for d, s in zip(styles.DEGREES, (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12))}
 
