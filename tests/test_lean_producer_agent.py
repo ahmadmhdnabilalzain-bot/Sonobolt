@@ -363,7 +363,7 @@ def test_plan_writes_the_brief_and_asks_nobody(command, tmp_path, capsys, monkey
     monkeypatch.setattr(agent, "studio", None)                   # reading the song is all it needs: no renderer, no checks
     assert command.main(["plan", str(tmp_path / "07"), "--out", str(tmp_path / "out")]) == 0
     said = capsys.readouterr().out
-    assert "who you are" in said and "tokens" in said and "one remix" in said and "$" in said
+    assert "who you are" in said and "tokens" in said and "caching saves" in said and "$" in said
     assert "SONG 07" in (tmp_path / "out" / "brief.txt").read_text()
     assert (tmp_path / "out" / "question.txt").is_file() and not (tmp_path / "out" / "turns").exists()
 
@@ -446,9 +446,16 @@ def test_an_answer_by_another_model_or_cut_off_does_not_count_but_is_paid(comman
     assert ask.spent and ask.spent[0]["usd"] > 0
 
 
-def test_the_estimate_of_one_remix_follows_from_the_sizes(command):
-    small, large = command.estimate(10_000, 2_000, (4.0, 20.0)), command.estimate(60_000, 20_000, (4.0, 20.0))
-    assert 0 < small["usd"] < large["usd"] and small["calls"] == command.CALLS and "assum" in small["words"]
+def test_the_money_of_a_remix_is_given_low_usual_and_high_for_3_5_and_8_calls_with_what_caching_saves(command):
+    rows = command.estimate(45_000, 17_000, 10_000, (4.0, 20.0))
+    assert [r["calls"] for r in rows] == [3, 5, 8]
+    for r in rows:
+        assert 0 < r["low"] < r["usual"] < r["high"] and r["saved"] > 0
+    assert rows[0]["usual"] < rows[1]["usual"] < rows[2]["usual"] and rows[0]["saved"] < rows[2]["saved"]
+    three = rows[0]      # cached once (twice the price), read twice (a tenth); the question: twice planning, once revising; 20k out a call
+    assert three["usual"] == pytest.approx(((45_000 * 2.2 + 2 * 17_000 + 10_000) * 4 + 3 * 20_000 * 20) / 1e6, abs=0.005)
+    assert three["saved"] == pytest.approx(45_000 * 0.8 * 4 / 1e6, abs=0.005)
+    assert "assum" in command.money(rows, (4.0, 20.0)) and "caching saves" in command.money(rows, (4.0, 20.0))
 
 
 def test_the_writing_tools_of_the_studio_are_called_by_name_and_are_in_the_protocol(monkeypatch):
@@ -638,3 +645,17 @@ def test_what_the_checks_and_ears_did_not_pass_picks_the_knowledge_for_it():
                             line("hook", "ok")]) == {"off_beat", "key_clash", "sounds_artificial", "muddy"}
     assert agent._symptoms([line("tension", "unsure"), line("energy_sections", "unsure")]) == {"dull", "energy_drop"}
     assert set(agent.SYMPTOM_OF.values()) <= set(knowledge.SYMPTOMS) | set(knowledge.CHECKS)
+
+
+def test_the_long_list_of_recorded_hits_is_grouped_and_a_line_of_one_can_be_asked_for(monkeypatch):
+    hits = SimpleNamespace(compact=lambda manual: "THE SOUNDS\n- grouped hits", line=lambda name: f"- {name.rstrip('*')} (drum): whole line")
+    monkeypatch.setattr(brief, "optional", lambda name: hits if name == "sounds_hits" else None)
+    assert "- grouped hits" in brief.text(brief.blocks("t", Song(), protocol="p"))
+    assert "- sound:" in agent.protocol()
+    assert "- hit.kick (drum): whole line" in agent.look(Song(), [{"tool": "sound", "args": {"name": "hit.kick*"}}])
+
+
+def test_one_sounds_line_can_be_asked_for_without_the_hits_too(monkeypatch):
+    monkeypatch.setattr(brief, "optional", lambda name: None)
+    seen = agent.look(Song(), [{"tool": "sound", "args": {"name": "test.kick"}}, {"tool": "sound", "args": {"name": "no.such"}}])
+    assert "- test.kick (drum" in seen and "there is no sound 'no.such'" in seen
