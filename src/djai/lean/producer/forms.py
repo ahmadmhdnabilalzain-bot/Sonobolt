@@ -145,7 +145,7 @@ def _frac(bar: float) -> float:
 
 
 def _take(part: str, a: float, b: float, at: float) -> dict:
-    tidy = [int(x) if abs(x - round(x)) < 1e-6 else round(x, 3) for x in (a, b, at)]
+    tidy = [int(round(x)) if abs(x - round(x)) < 1e-6 else round(x, 3) for x in (a, b, at)]
     return {"part": part, "take": tidy[:2], "at": tidy[2]}
 
 
