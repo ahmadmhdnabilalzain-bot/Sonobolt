@@ -30,6 +30,7 @@ LEVEL_DB = -20.0                  # K-weighted level of the loudest 400 ms of an
 _FILE = re.compile(r"^(?P<set>[^/]+)/(?P<midi>\d{3})_v(?P<layer>\d+)_r(?P<take>\d+)\.\w+$")
 LEGATO_GAP, LEGATO_LAP, CROSS = 0.03, 0.09, 0.06      # seconds
 LONGEST = 14.0                                        # seconds kept of a recording
+HARMONICS = range(1, 9)                               # the overtones the tuner looks at
 
 
 @dataclass(frozen=True)
@@ -70,41 +71,33 @@ def freq(midi: float) -> float:
 
 
 def cents_off(mono: np.ndarray, rate: int, midi: float, span: float = 150.0) -> float:
-    """How many cents a recording lies from ``midi``: in short frames the pitch near it whose first harmonics hold the most, and
-    the median of the frames that still sound. The attack is left out: a pluck begins off its pitch. The octave must be right."""
-    f0 = freq(midi)
-    size = int(min(max(24 / f0, 0.18), 0.6) * rate)                       # at least 24 periods, so that a low note is read too
+    """How many cents a recording lies from ``midi``, read over its first 0.6 s (the window fades the attack, where a pluck
+    is off its pitch): first roughly, by which pitch near ``midi`` has the most in its overtones, then by how far apart the
+    strong ones stand, each peak divided by its number. A low plucked note has hardly a fundamental, so that alone would not
+    do. The octave must be right already."""
+    seg = mono[int(0.03 * rate):int(0.63 * rate)]
+    size = 1 << 19
+    spec = np.abs(np.fft.rfft(seg * np.hanning(len(seg)), size))
+    first = freq(midi) * size / rate                                       # where the fundamental would stand, in bins
     offsets = np.arange(-span, span + 1.0, 2.0)
-    found, weight = [], []
-    rings = np.linalg.norm(mono[int(0.25 * rate):int(0.35 * rate)]) > 0.1 * np.linalg.norm(mono[:int(0.1 * rate)])
-    start = int(min((0.1 if rings else 0.02) * rate, max(len(mono) - size, 0)))
-    for at in range(start, max(len(mono) - size // 2, start + 1), size // 2)[:10]:
-        frame = mono[at:at + size]
-        if len(frame) < size // 2:
+    score = sum(np.interp(k * first * 2.0 ** (offsets / 1200), np.arange(len(spec)), spec) / np.sqrt(k) for k in HARMONICS)
+    rough = float(offsets[int(np.argmax(score))])
+    peaks = []                                                             # (level, cents)
+    for k in HARMONICS:
+        mid = k * first * 2.0 ** (rough / 1200)
+        lo, hi = int(mid * 2 ** (-0.5 / 12)), int(mid * 2 ** (0.5 / 12)) + 2
+        if hi >= len(spec):
             break
-        spec = np.abs(np.fft.rfft(frame * np.hanning(len(frame)), 8 * size))
-        bins = np.arange(len(spec)) * rate / (8 * size)
-        score = sum(w * np.interp(k * f0 * 2.0 ** (offsets / 1200), bins, spec) for k, w in ((1, 1.0), (2, 0.6), (3, 0.4), (4, 0.25)))
-        best = int(np.argmax(score))
-        if not 0 < best < len(offsets) - 1:
-            continue
-        # then the strongest of those harmonics to a fraction of a bin, by a parabola over its top
-        peaks = []
-        for k in (1, 2, 3, 4):
-            mid = k * f0 * 2.0 ** (offsets[best] / 1200) * 8 * size / rate
-            lo, hi = max(int(mid * 0.985), 1), min(int(mid * 1.015) + 2, len(spec) - 1)
-            if hi > lo:
-                i = lo + int(np.argmax(spec[lo:hi]))
-                a, b, c = np.log(spec[i - 1:i + 2] + 1e-12)
-                d = 0.5 * (a - c) / (a - 2 * b + c) if a - 2 * b + c < 0 else 0.0
-                peaks.append((spec[i], (i + d) * rate / (8 * size) / k))
-        if peaks:                                   # the lowest harmonic that is really there: higher ones of a string run sharp
-            strong = max(peaks)[0]
-            found.append(1200 * np.log2(next(f for level, f in peaks if level >= 0.2 * strong) / f0))
-            weight.append(float(np.sum(np.square(frame))))
-    if not found:
-        return 0.0
-    return float(np.median(np.asarray(found)[np.asarray(weight) >= 0.003 * max(weight)]))
+        i = lo + int(np.argmax(spec[lo:hi]))
+        if spec[i - 1] <= spec[i] >= spec[i + 1]:
+            a, b, c = np.log(spec[i - 1:i + 2] + 1e-12)
+            d = 0.5 * (a - c) / (a - 2 * b + c) if a - 2 * b + c < 0 else 0.0
+            peaks.append((float(spec[i]), 1200 * np.log2((i + d) / k / first)))
+    if not peaks:
+        return rough
+    strong = sorted((c, level) for level, c in peaks if level >= 0.2 * max(peaks)[0])
+    total = np.cumsum([level for _, level in strong])
+    return float(strong[int(np.searchsorted(total, total[-1] / 2))][0])
 
 
 def _envelope(x: np.ndarray, rate: int, win: float) -> np.ndarray:
