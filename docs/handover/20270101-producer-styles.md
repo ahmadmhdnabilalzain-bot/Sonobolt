@@ -34,13 +34,16 @@
 - Club's tempo range is 122 to 130. 118 to 122, which two of the example remixes use, is `house.toml`'s (118 to 128).
 
 ## The example scores (`examples.py`, `examples/<style>.json`)
-- `example(style)` and `text(style)`: one finished score a style for a made-up song (80 bars; voice, music, melody; tunes "hook"
-  and "riff"). `club.json`: 114 bars at 128, two drops that differ, both owner's habits (kick-and-bass opening, sung part with no
-  low end, gap on the last bar of eights).
+- `example(style)` and `text(style)`: one finished score a style (club, house, afro_house, amapiano, reggaeton) for a made-up song
+  (80 bars; voice, music, melody; tunes "hook" and "riff"). Each keeps one variant and one arrangement of its style, takes the
+  style file's own drum patterns, bass and chord clips, and changes them by section, with fills, chops, moves and transitions.
 - `tests/test_lean_producer_examples.py` checks each against `score.check` with stand-in sounds, against the roles its style's
-  arrangements use, and that every bass note is a tone of the chord in force. **Not rendered, not heard.**
-- Drum and synth sound names are guesses until those parts are pushed (`kick.club`, `clap.wide`, `snare.tight`, `hat.closed`,
-  `hat.open`, `perc.darbuka`, `clap.hands`, `pad.warm`, `stab.saw`, `lead.supersaw`, `lead.pluck`); `bass.festival` is registered.
+  arrangements use (skipped where the style file is not joined), the bass against the chords, and that the last drop differs.
+- Measured on 1 January: all five passed with the four other style files copied in from their branches, and their drum and bass
+  tracks passed `score.check` against the registered sounds of the drums and bass branches. **Not rendered, not heard.**
+- Synth names are guesses until that part is pushed: `pad.warm`, `stab.saw`, `keys.piano`, `keys.rhodes`, `lead.pluck`,
+  `lead.supersaw`.
+- `text(style)` is 15 to 29 thousand characters: the brief should show only the chosen style's.
 
 ## For the join
 - `pyproject.toml` package data needs `lean/producer/styles/*.toml` and `lean/producer/examples/*.json`.
