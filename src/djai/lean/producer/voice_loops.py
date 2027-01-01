@@ -21,10 +21,13 @@ import math
 
 import numpy as np
 
-from . import voice, voice_tune
+from . import sound_registry, voice, voice_tune
 
 SHORTEST, LONGEST = 0.5, 4.25            # a line in song bars
-WEIGHTS = {"comes back": 2.0, "hook": 1.5, "strong": 1.0, "clear": 1.0, "clean": 1.0, "short": 1.0, "on the beat": 1.0}
+WEIGHTS = {"comes back": 1.5, "hook": 1.5, "strong": 1.0, "clear": 1.0, "clean": 1.0, "short": 1.0, "on the beat": 1.5}
+# recorded instruments that may answer the singer, the first one there is; never a synth lead
+ANSWERS = ("piano.house", "keys.house_piano", "piano.grand", "guitar.electric", "wind.flute", "mallet.marimba", "brass.stabs")
+BUILDS = (4, 8, 16)             # bars
 SHAPES = ("whole then halved", "call and answer", "chopped syllables", "held word", "build")
 
 
@@ -94,16 +97,16 @@ def lines(song, material=None) -> list[dict]:
             leak = 20 * math.log10(float(np.median(gaps)) / loud + 1e-9) if len(gaps) else 0.0
             marks["clean"] = float(np.clip((-30 - leak) / 20, 0, 1))
             bars = (e - s) / (4 * beat)
-            marks["short"] = 1.0 if 0.9 <= bars <= 2.2 else 0.5 if bars <= 4 else 0.0
+            marks["short"] = 1.0 if 1.5 <= bars <= 2.5 else 0.6 if 0.9 <= bars < 1.5 else 0.5 if bars <= 4 else 0.0
             here = onsets[(onsets >= s - voice._s(0.08)) & (onsets < s + voice._s(0.3))]
             start = float(here[0]) if len(here) else float(s)
             off = ((start - song.beat0) / beat) % 1
-            marks["on the beat"] = 1.0 if off < 0.15 or off > 0.65 else 0.3
+            marks["on the beat"] = 1.0 if off < 0.15 or off > 0.65 else 0.0
             # the same search for lines that begin together and are about as long
             key = (i0 // 25, (i1 - i0) // 50)
             if key not in back:
                 back[key] = _returns(tune, i0, i1 - i0, beat / hop) if marks["clear"] > 0 else []
-            marks["comes back"] = min(len(back[key]) / 2, 1.0)
+            marks["comes back"] = min(len(back[key]) / 2, 1.0) * min(bars / 1.5, 1.0)        # a short scrap comes back by luck
             one, two = _bar(song, a), _bar(song, b)
             marks["hook"] = float(any(min(two, h1) - max(one, h0) > 0.5 * (two - one) for h0, h1 in hooks))
             if back[key]:
@@ -159,15 +162,48 @@ def _chop(song, bar: float, beats: float) -> dict:
     return {"part": "voice", "from": round(bar, 3), "beats": round(beats, 3), "root": round(voice.note_of(cut) or 60.0, 2)}
 
 
-def shapes(song, line: dict, drop: float = 33) -> dict:
+def _answer(material, drop: float, length: int) -> dict | None:
+    """What answers the singer in "call and answer": the song's own hook as it was recorded, else the hook on a recorded
+    instrument; None when there is neither (a synth lead does not answer)."""
+    tune = (getattr(material, "tunes", None) or {}).get("hook")
+    spots = [drop + (2 * k + 1) * length for k in (0, 1)]
+    if tune is not None and tune.where:
+        bars = min(tune.bars, length)
+        return {"name": f"answer_{drop:g}", "part": "melody", "play": [{"take": [tune.where[0], tune.where[0] + bars], "at": at} for at in spots]}
+    known = sound_registry.sounds()
+    name = next((n for n in ANSWERS if n in known and known[n].ready()), None)
+    if name is None or tune is None:
+        return None
+    return {"name": f"answer_{drop:g}", "sound": name, "play": [{"tune": "hook", "from": at, "to": at + length} for at in spots]}
+
+
+def _build(note: float, drop: float, bars: int, variant: int, name: str) -> dict:
+    """The loop's hits into the drop. Variant 0: a bar, a half, a quarter, an eighth, a quarter of the build each. Variant 1:
+    halves, three-three-two, eighths, sixteenths, and nothing on the last beat."""
+    stages = (((1, 16),), ((1, 8), (9, 8)), tuple((s, 4) for s in (1, 5, 9, 13)), tuple((s, 2) for s in range(1, 17, 2))) if not variant else \
+             (((1, 8), (9, 8)), ((1, 6), (7, 6), (13, 4)), tuple((s, 2) for s in range(1, 17, 2)), tuple((s, 1) for s in range(1, 17)))
+    rows = []
+    for bar in range(1, bars + 1):
+        for step, size in stages[min((bar - 1) * 4 // bars, 3)]:
+            if variant and bar == bars and step > 12:
+                continue
+            rows.append([bar, step, size, note, round(0.6 + 0.4 * (bar - 1 + (step - 1) / 16) / bars, 2)])
+    return {"name": name, "sound": f"chop.{name}", "choke": "vox", "play": [{"notes": rows, "bars": bars, "from": drop - bars, "to": drop}]}
+
+
+def shapes(song, line: dict, drop: float = 33, material=None, bars: int = 8, variant: int = 0) -> dict:
     """``{shape: {"tracks": [...], "chops": {...}}}`` for a ``line`` of ``ranked``, into the drop at remix bar ``drop``. A shape
-    that cannot be made of this line is left out. The fragments go into a score as they are."""
+    that cannot be made of this line is left out. The fragments go into a score as they are: every track and chop name ends
+    in the drop's bar, so that two drops do not collide. ``bars`` (4, 8, 16) and ``variant`` (0, 1) are the build's."""
+    if bars not in BUILDS:
+        raise ValueError(f"a build is {', '.join(map(str, BUILDS))} bars, not {bars}")
     x, _, onsets = voice._kept(song, "voice")
     a, b, start = line["from"], line["to"], line["start"]
     down = math.floor(start + 0.25)                                  # the bar the line belongs to; a pickup leads into it
     lead = a - down
     length = max(math.ceil(b - down - 0.25), 1)                      # bars until it can come again
-    track = {"name": "voice", "part": "voice", "play": []}
+    track = {"name": f"loop_voice_{drop:g}", "part": "voice", "play": []}
+    tag = f"_{drop:g}"
 
     def takes(at: float, one: float, two: float) -> dict:
         return {"take": [round(one, 3), round(two, 3)], "at": round(max(at + lead, 1), 3), "fade": [0.05, 0.25]}
@@ -183,9 +219,8 @@ def shapes(song, line: dict, drop: float = 33) -> dict:
         halves += [takes(drop + 2 * length + k * half, a, middle) for k in (0, 1)]
     out["whole then halved"] = {"tracks": [{**track, "play": halves}], "chops": {}}
 
-    answer = {"name": "answer", "sound": "lead.pluck",
-              "play": [{"tune": "hook", "from": drop + (2 * k + 1) * length, "to": drop + (2 * k + 2) * length} for k in (0, 1)]}
-    out["call and answer"] = {"tracks": [{**track, "play": [takes(drop + 2 * k * length, a, b) for k in (0, 1)]}, answer], "chops": {}}
+    if answer := _answer(material, drop, length):
+        out["call and answer"] = {"tracks": [{**track, "play": [takes(drop + 2 * k * length, a, b) for k in (0, 1)]}, answer], "chops": {}}
 
     beat = 60.0 * voice.RATE / song.bpm
     strong = sorted((o for o in onsets if song.at(a) <= o < song.at(b) - beat / 2),
@@ -197,7 +232,7 @@ def shapes(song, line: dict, drop: float = 33) -> dict:
         if len(picked) == 3:
             break
     if picked:
-        chops = {f"syl{k + 1}": _chop(song, _bar(song, o), 0.75) for k, o in enumerate(sorted(picked))}
+        chops = {f"syl{k + 1}{tag}": _chop(song, _bar(song, o), 0.75) for k, o in enumerate(sorted(picked))}
         grooves = ("x..x......x.....", "......x.......x.", "............x...")
         out["chopped syllables"] = {"chops": chops, "tracks": [
             {"name": name, "sound": f"chop.{name}", "choke": "vox", "play": [{"pattern": grooves[k], "from": drop, "to": drop + 2 * length}]}
@@ -206,22 +241,47 @@ def shapes(song, line: dict, drop: float = 33) -> dict:
     held = [(p, q) for p, q, _ in voice_tune.held(x) if p >= song.at(a) and q <= song.at(b)]
     if held:
         p, q = max(held, key=lambda h: h[1] - h[0])
-        chops = {"held": _chop(song, _bar(song, p), min((q - p) / beat, 4.0))}
-        sixteenths = round(chops["held"]["beats"] * 4, 2)
+        name = f"held{tag}"
+        chops = {name: _chop(song, _bar(song, p), min((q - p) / beat, 4.0))}
+        sixteenths = round(chops[name]["beats"] * 4, 2)
         out["held word"] = {"chops": chops, "tracks": [{
-            "name": "held", "sound": "chop.held", "sends": {"echo": -6, "hall": -12},
-            "play": [{"notes": [[length, 9, min(sixteenths, 8), chops["held"]["root"], 0.9]], "bars": length, "from": drop, "to": drop + 4 * length}]}]}
+            "name": name, "sound": f"chop.{name}", "sends": {"echo": -6, "hall": -12},
+            "play": [{"notes": [[length, 9, min(sixteenths, 8), chops[name]["root"], 0.9]], "bars": length, "from": drop, "to": drop + 4 * length}]}]}
 
-    first = _bar(song, min((o for o in onsets if abs(o - song.at(start)) < beat / 2), default=song.at(start), key=lambda o: abs(o - song.at(start))))
-    chops = {"loop": _chop(song, first, 4.0)}
-    note = chops["loop"]["root"]
-    rows = []                                                        # two bars each of a bar, a half, a quarter, an eighth
-    for bar in range(1, 9):
-        size = (16, 8, 4, 2)[(bar - 1) // 2]
-        rows += [[bar, step, size, note, round(0.6 + 0.4 * (bar - 1 + (step - 1) / 16) / 8, 2)] for step in range(1, 17, size)]
-    out["build"] = {"chops": chops, "tracks": [{"name": "loop", "sound": "chop.loop", "choke": "vox",
-                                                "play": [{"notes": rows, "bars": 8, "from": drop - 8, "to": drop}]}]} if drop >= 9 else None
-    return {k: v for k, v in out.items() if v}
+    if drop >= bars + 1:
+        first = _bar(song, min((o for o in onsets if abs(o - song.at(start)) < beat / 2), default=song.at(start),
+                               key=lambda o: abs(o - song.at(start))))
+        name = f"loop{tag}"
+        chops = {name: _chop(song, first, 4.0)}
+        out["build"] = {"chops": chops, "tracks": [_build(chops[name]["root"], drop, bars, variant, name)]}
+    return out
+
+
+def lower(track: dict, semitones: int = -4, level: float = -10.0) -> dict:
+    """A copy of a voice track ``semitones`` down (-5 to -3) and ``level`` dB under it: an effect beneath the real one, never
+    instead of it."""
+    if not -5 <= semitones <= -3:
+        raise ValueError(f"the lower copy sits 3 to 5 semitones under, not {semitones}")
+    return {**track, "name": f"{track['name']}_low", "level": level, "play": [{**p, "pitch": semitones} for p in track["play"]]}
+
+
+def tool(material, line: int = 0, shape: str = "", drop: float = 33, bars: int = 8, variant: int = 0) -> str:
+    """The song's best lines for a drop, with reasons (no arguments); with line (1, 2, 3...) and shape ("whole then halved",
+    "call and answer", "chopped syllables", "held word", "build"): the tracks and chops to put into the score, drop at remix
+    bar drop; a build is bars (4, 8, 16) long and comes in variant 0 or 1 (give the second build the other one)."""
+    found = ranked(material.song, material, n=max(int(line), 4))
+    if not found:
+        return "no line of this song can be looped: nobody breathes inside a singable length"
+    if not line:
+        rows = [f"{k}. song bars {f['from']:g} to {f['to']:g} (score {f['score']:g}): {'; '.join(f['why'])}" for k, f in enumerate(found, 1)]
+        return "LINES FOR A DROP, best first (a take of these cuts no word)\n" + "\n".join(rows) + \
+            "\nAsk again with line, shape (" + ", ".join(SHAPES) + ") and drop."
+    if not 1 <= int(line) <= len(found):
+        raise ValueError(f"line is 1 to {len(found)}")
+    made = shapes(material.song, found[int(line) - 1], float(drop), material, int(bars), int(variant))
+    if shape not in made:
+        raise ValueError(f"shape is one of {', '.join(made)} for this line")
+    return json.dumps(made[shape], separators=(",", ":"))
 
 
 QUESTIONS = {"complete": "Does this loop feel complete, or cut off?", "word": "Is any word broken?",
@@ -248,7 +308,7 @@ def listening(material, bpm: float, n: int = 4) -> dict:
     song = material.song
     lines = []
     for k, line in enumerate(ranked(song, material, n=n), 1):
-        made = shapes(song, line, drop=9)
+        made = shapes(song, line, drop=9, material=material)
         row = {"line": k, "from": line["from"], "to": line["to"]}
         for kind, shape, start in (("drop", "whole then halved", 9), ("build", "build", 1)):
             part = made.get(shape)
@@ -257,7 +317,7 @@ def listening(material, bpm: float, n: int = 4) -> dict:
             moved = [{**t, "play": [{**p, **({"at": max(p["at"] - start + 1, 1)} if "at" in p else {}),
                                      **({"from": max(p["from"] - start + 1, 1), "to": min(p["to"] - start + 1, 9)} if "from" in p else {})}
                                     for p in t["play"] if p.get("at", p.get("from", 0)) < start + 8]} for t in part["tracks"]]
-            if "part" in moved[0]:                      # only the takes that fit the 8 bars
+            if moved and moved[0].get("part") == "voice":                      # only the takes that fit the 8 bars
                 moved[0]["play"] = [p for p in moved[0]["play"] if p["at"] + p["take"][1] - p["take"][0] <= 9.01] or moved[0]["play"][:1]
             row[kind] = _on_a_beat(material, bpm, {"chops": part["chops"], "tracks": moved}, 8)
         lines.append(row)
@@ -268,29 +328,3 @@ def listening(material, bpm: float, n: int = 4) -> dict:
         level = np.sqrt(np.mean(np.square(raw))) / (np.sqrt(np.mean(np.square(new))) + 1e-12)
         pairs.append((raw, (new * level).astype(np.float32)))
     return {"lines": lines, "voice": pairs, "questions": dict(QUESTIONS), "rate": voice.RATE}
-
-
-def lower(track: dict, semitones: int = -4, level: float = -10.0) -> dict:
-    """A copy of a voice track ``semitones`` down (-5 to -3) and ``level`` dB under it: an effect beneath the real one, never
-    instead of it."""
-    if not -5 <= semitones <= -3:
-        raise ValueError(f"the lower copy sits 3 to 5 semitones under, not {semitones}")
-    return {**track, "name": f"{track['name']} low", "level": level, "play": [{**p, "pitch": semitones} for p in track["play"]]}
-
-
-def tool(material, line: int = 0, shape: str = "", drop: float = 33) -> str:
-    """The song's best lines for a drop, with reasons (no arguments); with line (1, 2, 3...) and shape ("whole then halved",
-    "call and answer", "chopped syllables", "held word", "build"): the tracks and chops to put into the score, drop at remix bar drop."""
-    found = ranked(material.song, material, n=max(int(line), 4))
-    if not found:
-        return "no line of this song can be looped: nobody breathes inside a singable length"
-    if not line:
-        rows = [f"{k}. song bars {f['from']:g} to {f['to']:g} (score {f['score']:g}): {'; '.join(f['why'])}" for k, f in enumerate(found, 1)]
-        return "LINES FOR A DROP, best first (a take of these cuts no word)\n" + "\n".join(rows) + \
-            "\nAsk again with line, shape (" + ", ".join(SHAPES) + ") and drop."
-    if not 1 <= int(line) <= len(found):
-        raise ValueError(f"line is 1 to {len(found)}")
-    made = shapes(material.song, found[int(line) - 1], float(drop))
-    if shape not in made:
-        raise ValueError(f"shape is one of {', '.join(made)} for this line")
-    return json.dumps(made[shape], separators=(",", ":"))

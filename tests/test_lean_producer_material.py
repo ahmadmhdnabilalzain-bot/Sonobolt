@@ -176,5 +176,17 @@ def test_the_facts_of_the_song_reach_the_producer(loaded):
     assert loaded.choice["first"] and loaded.choice["second"] and loaded.choice["why"]
     assert len(loaded.bass["bars"]) == BARS and loaded.bass["bars"][0]["cells"][0] == "C2"
     said = loaded.text()
-    for part in ("FACTS OF THE SONG", "beat line:", "emotional peak:", "bass line: read at", "build on:"):
+    for part in ("FACTS OF THE SONG", "grid:", "beat line:", "emotional peak:", "bass line: read at", "build on, in this order"):
         assert part in said, part
+
+
+def test_material_stands_on_the_corrected_grid(tmp_path):
+    t = np.arange(int(0.18 * RATE)) / RATE
+    kick = (0.7 * np.exp(-22 * t) * np.sin(2 * np.pi * (45 * t + 1.6 * (1 - np.exp(-40 * t))))).astype(np.float32)
+    drums = np.zeros(BEAT0 + BARS * 4 * BEAT + RATE // 2, np.float32)
+    for k in range(BARS * 4):
+        a = BEAT0 + k * BEAT + int(0.009 * RATE)
+        drums[a:a + len(kick)] += kick
+    folder = write_folder(tmp_path / "6", np.zeros_like(drums), np.zeros_like(drums), np.zeros_like(drums), drums, no="6")
+    song, grid = material.song_of(folder)
+    assert grid["applied"] and (song.beat0 - BEAT0) / RATE * 1000 == pytest.approx(9, abs=2.5)

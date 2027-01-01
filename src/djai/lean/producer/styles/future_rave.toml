@@ -29,6 +29,7 @@ sources = [
   "S1 https://www.melodigging.com/genre/future-rave : 126 to 130 BPM, minor keys, saturated supersaws, reese or rolling basses, offbeat stabs, cinematic builds, a steady kick with tight sub, rolling 1/8 or syncopated 1/16 bass",
   "S2 https://en.wikipedia.org/wiki/Future_rave : from big room, trance, techno, tech house and progressive house; a slight shift in syncopation",
   "S3 a breakdown page on musicore.co: a plucked saw bass with saturation, a drop that starts with the kick alone and adds drums in its second half, a downlifter and crash on the one",
+  "S5 the lead's reading of the example's first drop, from split parts on a 16-step grid (not listened to): 126.0 BPM; kick on every beat with its own top above 7 kHz; a bright backbeat on 2, 3 and 4, about 10 dB softer on 1; no hats or percussion; a lead on every sixteenth, the first of each beat 5 to 6 dB softer (the pump is most of the groove); bass only below 500 Hz, mono, none on the beat, swelling to the end of each beat; lead -10.4, bass -14.4, drums -19.9 dB; side to mid -6 at 120 to 500 Hz, about -3.7 above, mono under 120 Hz. One form among others.",
   "S4 https://www.sonicacademy.com/courses/tech-tips-volume-77-with-protoculture/tutorial-767-rave-stab : a stab whose tone is opened by one control",
   "Read as search summaries only, not as pages (the session could not open them): see docs/research/STYLE-FUTURE-RAVE.md",
 ]
@@ -100,16 +101,24 @@ role = "snare"
 name = "two and four"
 sound = "clap.big"
 want = "a wide big clap over the kick on two and four"
-energy = [0.7, 1.0]
+energy = [0.7, 0.84]
 pattern = "....X.......X..."
 
 [[drums]]
 role = "snare"
-name = "clap with pickup"
-sound = "clap.big"
-want = "a wide big clap"
+name = "drop backbeat"
+sound = "snare.tight"
+want = "a bright backbeat on the beats, its body at 0.5 to 2 kHz, on 2, 3 and 4 with a soft one on 1 (S5)"
 energy = [0.85, 1.0]
-pattern = "....X.......X...|....X.......X.x."
+pattern = "o...X...X...X..."
+
+[[drums]]
+role = "snare"
+name = "drop backbeat with pickup"
+sound = "snare.tight"
+want = "the drop's backbeat"
+energy = [0.85, 1.0]
+pattern = "o...X...X...X...|o...X...X...X.x."
 
 [[drums]]
 role = "snare"
@@ -132,17 +141,17 @@ fill = true
 role = "hats"
 name = "open off the beat"
 sound = "hat.open"
-want = "bright open hat, cut short"
-energy = [0.7, 1.0]
+want = "bright open hat, cut short; DJ ends only (S5: the drop has none)"
+energy = [0.7, 0.84]
 pattern = "..X...X...X...X."
 
 [[drums]]
 role = "hats"
-name = "sixteenths"
+name = "kick top"
 sound = "hat.tight"
-want = "very short tight closed hat; with the open hat it makes S0's sixteen strokes a bar"
-energy = [0.8, 1.0]
-pattern = "ox.xox.xox.xox.x"
+want = "very short and bright, on the kick: the kick's own top above 7 kHz (S5)"
+energy = [0.85, 1.0]
+pattern = "X...X...X...X..."
 
 [[drums]]
 role = "hats"
@@ -154,18 +163,10 @@ pattern = "x.o.x.o.x.o.x.o."
 
 [[drums]]
 role = "percussion"
-name = "ride sixteenths"
-sound = "perc.tom_low"
-want = "a dry low tom or click answering, quiet; second drop only"
-energy = [0.9, 1.0]
-pattern = "......x.....x.x."
-
-[[drums]]
-role = "percussion"
 name = "offbeat rim"
 sound = "perc.woodblock"
-want = "dry wood click off the beat, quiet"
-energy = [0.5, 1.0]
+want = "dry wood click off the beat, quiet; not in the drops (S5)"
+energy = [0.5, 0.84]
 pattern = "...x.....x.....x"
 
 [[drums]]
@@ -179,8 +180,8 @@ fill = true
 
 # ---- bass ----
 [bass]
-sound = "bass.reese"
-words = "The root of the chord, from E1 to D#2 (41 to 78 Hz; S0: the drop's weight at 50 to 63 Hz). Held long notes under the singer; in the drop rolling sixteenths or answers off the beat, ducked hard by the kick. Mono below 150 Hz, no reverb. The rhythms are our own (S1)."
+sound = "bass.sub"
+words = "The root of the chord, from E1 to D#2 (41 to 78 Hz; S0: the drop's weight at 50 to 63 Hz). Held long notes under the singer; in the drop never on the beat: one note a beat from the second sixteenth to the beat's end, ducked hard by the kick so it swells (S5). Only lows, mono, no reverb. bass.reese with the rolling patterns is the other way (S1)."
 
 [[bass.patterns]]
 name = "held: one note a bar"
@@ -194,6 +195,13 @@ name = "held: two bars"
 energy = [0.0, 0.6]
 bars = 2
 notes = [[1, 1, 28, "1", 0.8], [2, 13, 4, "5", 0.65]]
+
+[[bass.patterns]]
+name = "swell off the beat"
+energy = [0.8, 1.0]
+bars = 1
+notes = [[1, 2, 3, "1", 0.9], [1, 6, 3, "1", 0.9], [1, 10, 3, "1", 0.9], [1, 14, 3, "1", 0.9]]
+words = "S5: ducked 18 dB over three quarters of a beat"
 
 [[bass.patterns]]
 name = "rolling sixteenths"
@@ -238,6 +246,13 @@ notes = [[1, 1, 3, 0.55], [1, 5, 3, 0.6], [1, 9, 3, 0.65], [1, 13, 3, 0.7]]
 words = "the level stays; only the filter opens"
 
 [[chords.patterns]]
+name = "wide and pumped"
+energy = [0.8, 1.0]
+bars = 1
+notes = [[1, 1, 16, 0.7]]
+words = "under the lead, on chords.supersaw, ducked by the kick: the width at 120 to 500 Hz (S5)"
+
+[[chords.patterns]]
 name = "offbeat stabs"
 energy = [0.8, 1.0]
 bars = 1
@@ -252,7 +267,7 @@ notes = [[1, 1, 2, 0.95], [1, 4, 2, 0.85], [1, 7, 2, 0.9], [1, 12, 1, 0.8], [2, 
 [hook]
 sounds = ["lead.rave", "lead.supersaw"]
 octave = [0, 1]
-words = "The song's tune cut to short notes on lead.rave; a filtered teaser of the hook in the DJ intro, so it is heard within a minute; jump single notes an octave up on the off-beat (S0's lead is measured later; octave jumps are our judgement). In the second drop double it wider on lead.supersaw an octave up. Under the singer the hook stays silent."
+words = "In the drop a note on EVERY sixteenth on lead.rave, never early or late, made of the tune's notes (or the chord's), the kick ducking it 6 dB so the first of each beat is softer: that pump is most of the groove (S5). It is the loudest part of the drop: give the drop's lead +9 dB, its wide chords +9, bass +2, kick -3. Elsewhere the song's tune cut to short notes; a filtered teaser of the hook in the DJ intro, so it is heard within a minute; the third sixteenth an octave up (our judgement). In the second drop double it wider on lead.supersaw an octave up. Under the singer the hook stays silent."
 
 # ---- arrangements (bars; S0 gives the radio form) ----
 [[arrangements]]
@@ -265,8 +280,8 @@ sections = [
   {kind = "build", bars = 8, energy = 0.6, roles = ["snare", "voice", "chords", "fx"]},
   {kind = "drop", bars = 8, energy = 1.0, roles = ["kick", "snare", "hats", "bass", "lead", "chords", "fx"]},
   {kind = "verse", bars = 34, energy = 0.45, roles = ["voice", "bass", "chords", "texture"]},
-  {kind = "build", bars = 8, energy = 0.65, roles = ["snare", "voice", "chords", "fx"]},
-  {kind = "drop", bars = 8, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "lead", "chords", "fx"]},
+  {kind = "build", bars = 8, energy = 0.65, roles = ["kick", "snare", "hats", "percussion", "voice", "chords", "fx"]},
+  {kind = "drop", bars = 8, energy = 1.0, roles = ["kick", "snare", "hats", "bass", "lead", "chords", "fx"]},
   {kind = "outro", bars = 4, energy = 0.4, roles = ["bass", "chords", "fx"]},
 ]
 
@@ -276,11 +291,11 @@ words = "DJ ends and two drops of 16 and 24 bars: the higher-energy form to take
 sections = [
   {kind = "intro", bars = 16, energy = 0.75, roles = ["kick", "hats", "lead"]},
   {kind = "verse", bars = 16, energy = 0.45, roles = ["voice", "bass", "chords", "texture"]},
-  {kind = "build", bars = 8, energy = 0.6, roles = ["kick", "snare", "voice", "chords", "fx"]},
-  {kind = "drop", bars = 16, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "lead", "chords", "fx"]},
+  {kind = "build", bars = 8, energy = 0.6, roles = ["kick", "snare", "hats", "voice", "chords", "lead", "fx"]},
+  {kind = "drop", bars = 16, energy = 0.95, roles = ["kick", "snare", "hats", "bass", "lead", "chords", "fx"]},
   {kind = "verse", bars = 16, energy = 0.45, roles = ["voice", "bass", "chords", "texture"]},
-  {kind = "build", bars = 8, energy = 0.65, roles = ["snare", "voice", "chords", "fx"]},
-  {kind = "drop", bars = 24, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "lead", "chords", "voice", "fx"]},
+  {kind = "build", bars = 8, energy = 0.65, roles = ["kick", "snare", "hats", "percussion", "voice", "chords", "fx"]},
+  {kind = "drop", bars = 24, energy = 1.0, roles = ["kick", "snare", "hats", "bass", "lead", "chords", "voice", "fx"]},
   {kind = "outro", bars = 16, energy = 0.75, roles = ["kick", "hats"]},
 ]
 
@@ -291,11 +306,11 @@ sections = [
   {kind = "intro", bars = 8, energy = 0.75, roles = ["kick", "hats", "percussion"]},
   {kind = "drop", bars = 8, energy = 0.85, roles = ["kick", "snare", "hats", "bass", "lead", "fx"]},
   {kind = "verse", bars = 24, energy = 0.45, roles = ["voice", "bass", "chords", "texture"]},
-  {kind = "build", bars = 8, energy = 0.65, roles = ["snare", "voice", "chords", "fx"]},
-  {kind = "drop", bars = 16, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "lead", "chords", "fx"]},
+  {kind = "build", bars = 8, energy = 0.65, roles = ["kick", "snare", "hats", "percussion", "voice", "chords", "fx"]},
+  {kind = "drop", bars = 16, energy = 0.95, roles = ["kick", "snare", "hats", "bass", "lead", "chords", "fx"]},
   {kind = "verse", bars = 16, energy = 0.45, roles = ["voice", "bass", "chords", "texture"]},
   {kind = "build", bars = 8, energy = 0.7, roles = ["snare", "voice", "chords", "fx"]},
-  {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "lead", "chords", "voice", "fx"]},
+  {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "bass", "lead", "chords", "voice", "fx"]},
   {kind = "outro", bars = 8, energy = 0.75, roles = ["kick", "hats"]},
 ]
 
@@ -323,30 +338,32 @@ fx = ["crash"]
 bars = 1
 words = "clean drums or a held note for the end"
 
-# ---- balance, space and master: our judgement, to be set by S0's split when it is measured ----
+# ---- balance, space and master. The figures below are the usual ones of each role (our judgement). S5: in the DROP the
+# lead is the loudest part (lead -10.4, bass -14.4, drums -19.9 dB), so a drop's tracks take levels on top: lead +9, wide
+# chords +9, bass +2, kick -3, backbeat -2 (measured on song 66: -10.8, -14.9, -18.5; side -6.7 dB at 120 to 500 Hz) ----
 [balance]
 kick = 0
-snare = -7
+snare = -8
 hats = -13
 percussion = -15
-bass = -3
-chords = -10
-lead = -5
+bass = 1
+chords = -9
+lead = 2
 texture = -16
 voice = -1
 song = -8
 fx = -10
 
 [duck.bass]
-depth_db = 9        # our judgement: the pumping of the style
-beats = 0.5
+depth_db = 18       # S5: the bass is 25 dB down just after the kick and swells back over the beat
+beats = 0.75
 
 [duck.chords]
 depth_db = 8        # our judgement
 beats = 0.5
 
 [duck.lead]
-depth_db = 4        # our judgement
+depth_db = 6        # S5: the first sixteenth of each beat 5 to 6 dB softer
 beats = 0.35
 
 [duck.texture]
@@ -388,5 +405,5 @@ voice = 0.7
 fx = 1.4
 
 [master]
-lufs = -8.5        # our judgement from S0's levels (drop -8.4 dB in every bar, peak over average 8.9 dB), not a LUFS reading
-# a score needs clips to get there: the drum bus clipped about 4 dB under its peaks, claps, stabs, leads and bass too
+lufs = -11.0       # loudness gives way, not the hits (the board): at -11 the attack loses 1.0 dB on song 66; the drop keeps 9 dB of peak
+                   # over average (S0 has 8.9). Louder costs more attack: -10 lost 2.1 dB

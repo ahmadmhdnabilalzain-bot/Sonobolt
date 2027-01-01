@@ -10,19 +10,24 @@ nothing is **accepted by ear** (nobody has listened to any of it).
 - `docs/research/future-rave-proof/s66-score.json`, `s99-score.json`: numbers only (bars, chords, tune names), made by a
   script outside the repository from each song's folder.
 
-## Measured
-| | song 66 | song 99 |
-|---|---|---|
-| checker | 38 ok, 5 unsure, 0 fault, 1 not measured | 39 ok, 3 unsure, 0 fault, 2 not measured |
-| master, -8.5 LUFS asked | -9.2, limiter full at 8 dB | -9.3, limiter full at 8 dB |
+## Measured (after the split reading of the example's first drop)
+| | song 66 | song 99 | example |
+|---|---|---|---|
+| checker | 35 ok, 8 unsure, 0 fault, 1 not measured | 36 ok, 6 unsure, 0 fault, 2 not measured | |
+| master, -11 LUFS asked | -11.1, limiter 5.1 dB at most | -11.1, limiter 6.3 dB at most | |
+| drop peak over average | 10.1 dB | 10.0 dB | 8.9 dB |
+| drop width above 500 Hz, side to mid | -3.1 dB | -3.0 dB | -3 to -4 dB |
+| drop level, RMS | -11.2 dBFS | -11.1 dBFS | -8.4 dBFS |
 
-Song 66's sections against the lead's figures for the owner's example (RMS dBFS): drops -9.2 to -9.6 (example -8.4), sung
-parts -10.4 (-10 to -12), builds -12 and -13.3 (-13 to -14.5). Drops are narrower above 500 Hz (-6.6 dB side to mid, example
--3 to -4). The second drop differs from the first by 2.8 dB at most: brighter and wider only a little.
+Song 66, drop stems against the split's figures (an earlier render of the same balance, before the low lead layer): lead
+-10.2, bass -15.0, drums -18.5 (example -10.4, -14.4, -19.9). Drum attack: the limiter takes 0.4 dB *less* at the beats'
+onsets than over the drop as a whole (against the same mix unlimited), though it peaks at 5 to 6 dB between them; the master's
+own advisory still calls that unclean. The drop is a lead on every sixteenth made of the song's tune notes (rave lead, a
+lower saw layer for body, a higher one in the second drop), pumped by the kick, over wide pumped chords and a sub that
+swells off the beat; kick with a hat as its top, a backbeat, nothing else.
 
 ## Left over
-- Kick, bass rhythm and lead are to be revised when the lead has split the example's first drop.
-- `devices_presets.STYLES` and `voice_chain.STYLES` have no `future_rave`: its master and group chains are the house ones.
-- The limiter is at its limit: the drops are not as dense as the example's (peak over average 8.1 dB against 8.9 is already
-  below it, so the loudness short of -8.5 comes from the spectrum, not from the peaks).
-- No new synth sound was needed.
+- The checker's tone line: 4 dB over the four released remixes at 2 to 5 kHz, 5 to 7 dB under at 31 to 126 Hz.
+- The drop is 2.7 dB quieter than the example: the price of keeping the hits.
+- Asked of their builders: a `future_rave` entry in `devices_presets.STYLES` and `voice_chain.STYLES` (house chains until then).
+- The second drop differs from the first by little (the higher layer only).

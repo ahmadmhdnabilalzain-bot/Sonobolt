@@ -1,11 +1,12 @@
-"""The producer's loop: he writes a remix score, the studio plays it, checks and ears answer, he writes it again (DJAI-683).
+"""The producer's loop: he writes a remix score, the studio plays it, checks answer, he writes it again (DJAI-683).
 
 ``make(task, folder, out, ask, hear=None) -> {"done", "turns", "best", "stopped", "usd", "ask", "delivery"}``
 
 * ``ask(system, question)`` is the model behind him, one question and one answer; ``ask.spent`` (``[{"usd": ...}]``) when it costs.
-* ``hear(rendered, score, material) -> [Line]`` is the ears, ready to use; None when they are off. ``hear.spent`` as above.
-  When it has ``hear.meet(material) -> text`` the original is heard once before he plans, and when it has
-  ``hear.compare(a, b) -> text`` the ways of a rehearsal are compared with the first of them.
+* ``hear`` is the ears, None when they are off, and they are asked only about the SONG, before he plans:
+  ``hear.meet(material) -> text`` and ``hear.know(material) -> {"text", ...}``; ``hear.spent`` as above. **No listener judges
+  a remix**: the model there is failed its exam as a judge, so no score is heard, no rehearsed way is ranked and no gate
+  passes a run. The result and the delivery say "taste: not judged".
 * Every answer is one turn with a folder of its own in ``out/turns/``: the answer as it came, then ``turn.json``, the audio, the
   renderer's report. Run again with the same ``out`` it goes on where it stood: a finished turn is neither asked nor played
   again, and an answer that was paid for and not yet played is played. Every dollar a call reported is in ``out/spent.jsonl``.
@@ -13,7 +14,7 @@
   unsure, then the latest. A later, worse one never takes its place.
 * It ends when he signs a score the checks find no fault in (``done``), when he hands the same faulty score in again and stands
   by it, when no score is left, when too many answers could not be used, or when ``cap_usd`` (one total, thinking and
-  listening together) no longer covers another call.
+  listening together) no longer covers another call, or when the style's rules were not kept.
 
 * With the working order on (the default), his first answer is a plan of the whole song (``working_order.check_plan``), every
   score is also measured for the lyric lines it keeps and for all fifty steps being accounted for, ``out/steps.md`` holds the
@@ -22,7 +23,7 @@
 The protocol between him and this loop is all here: ``ANSWER`` (what he may answer), ``read``, ``varied`` (a rehearsed way),
 ``TOOLS`` (what he may ask the studio to show him).
 
-Limits: "done" means he signed it and nothing measured or heard was a fault; it does not mean a listener likes it. Which score is
+Limits: "done" means he signed it and nothing measured was a fault; it does not mean anybody likes it. Which score is
 "best" is counted in faults, so a thin remix that trips no check can rank over a fuller one that trips one.
 """
 from __future__ import annotations
@@ -49,19 +50,18 @@ Ask = Callable[[str, str], str]
 TURNS, REHEARSALS, LOOKS, MENDS = 4, 3, 4, 4      # scores handed in, rehearsals, turns of only looking, answers that cannot be used
 PLANS = 2                                          # plans of the whole song a run takes: the first and one change of mind
 WAYS, REHEARSED_BARS, LOOKED_BARS = 4, 32, 64
-# a line of the checks or the ears -> the pool's symptom for it, so that the entries on that are the ones he reads next
+# a line of the checks -> the pool's symptom for it, so that the entries on that are the ones he reads next
 SYMPTOM_OF = {
     "energy_loud": "energy_drop", "energy_low": "too_empty", "energy_hits": "dull", "energy_bright": "dull", "energy_pulse": "off_beat",
     "energy_sections": "energy_drop", "energy_curve": "energy_drop", "drop_strongest": "energy_drop", "breaks_lower": "dull",
     "tension": "dull", "second_drop": "loop_obvious", "unchanged": "loop_obvious", "hook": "dull", "tune": "dull",
     "lyrics_kept": "cut_phrase", "voice_masked": "too_full", "voice_time": "off_beat", "drums_time": "off_beat", "flam": "off_beat", "tuning": "key_clash",
     "pitch_clash": "key_clash", "kick_bass": "bass_clash", "low_mono": "mono_bass", "sibilance": "harsh", "clipping": "harsh",
-    "balance": "uneven", "gaps": "too_empty", "width": "too_full", "phrases": "phrase_out_of_step", "mix_ends": "weak_ending",
-    "ears_voice_in_front": "too_full", "ears_in_tune": "key_clash", "ears_in_time": "off_beat", "ears_natural": "sounds_artificial",
-    "ears_problem": "stray_sound", "ears_drop_hits": "energy_drop", "ears_recognised": "dull"}
+    "balance": "uneven", "gaps": "too_empty", "width": "too_full", "phrases": "phrase_out_of_step", "mix_ends": "weak_ending"}
 TOOL_CHARS = 6000                                  # what one tool may put before him
-LONG_TOOLS = {"style": 30_000}                     # a style's manual is read whole
-RULE_REFUSALS = 2                                  # scores said back for the style's rules; after that they are played, with faults
+LONG_TOOLS = {"style": 30_000, "vocal_plan": 16_000, "improve": 16_000, "form": 16_000}      # read whole
+TASTE = {"verdict": "not judged", "why": "no listener is trusted to judge a remix: it failed its exam"}
+RULE_REFUSALS = 4                                  # scores said back for the style's rules (never rendered); then the run ends
 ENGINEER_ENTRIES = 6                               # of the engineer's entries for what was found, brought to the next turn
 FOUND_ENTRIES = 12                                 # of a search of the pool
 EARS_LEDGER = "ears_spend.json"                    # the file of ``hearing``'s own ledger, in the run's folder
@@ -70,7 +70,7 @@ USD_PER_M = (4.0, 20.0)                            # dollars a million tokens in
 
 ANSWER = f"""Answer with ONE JSON object and nothing else, in one of three forms.
 
-1. HAND IN THE REMIX. It is played, measured (and heard when the ears are on) and you get what was found, by remix bar.
+1. HAND IN THE REMIX. It is played and measured, and you get what was found, by remix bar.
    {{"score": {{...the whole score, as the manual says...}},
     "decisions": [{{"what": "...", "because": "...", "entries": ["topic.name"]}}],   # the choices that make this remix; [] where the pool has nothing
     "needs": ["..."],          # what you miss in the studio or in what you were told; [] if nothing
@@ -288,8 +288,10 @@ def _song_bass(material):
 
 
 def _bass_line(material, **span) -> str:
-    """from, to: the song's own bass in those song bars, as the notes of a clip; lift or drop whole octaves so that the lowest
-    partial lies between 41 and 78 Hz."""
+    """from, to: the song's own bass in those song bars, as the studio reads it; lift or drop whole octaves of any notes you
+    write yourself so that the lowest partial lies between 41 and 78 Hz."""
+    if bass := brief.optional("bass_line"):
+        return bass.tool(material, **span)
     from . import style_rules
 
     bars = _bars(span["from"], span["to"], material.bars)
@@ -341,11 +343,38 @@ def _pool(material, words: str = "", step: int = 0, id: str = "") -> str:  # noq
     return knowledge.brief(found).removeprefix(knowledge.FIRST_MIXES).lstrip()
 
 
-def _kick_choice(material, style: str = "club", bass: str = "bass.sub", key: str | None = None, bpm: float | None = None) -> str:
-    """style, bass: your bass sound: the kick to write, tuned to a note of the home chord, lined up and set against the bass."""
+def _kick_choice(material, style: str = "club", bass: str = "bass.sub", key: str | None = None, bpm: float | None = None,
+                 line: dict | None = None) -> str:
+    """style, bass: your bass sound, line: your whole bass track as the score writes it: the kick to write, tuned to a note of the
+    home chord, lined up and set against the bass, and what to change where the line crowds it."""
     if not (kicks := brief.optional("kick_choice")):
         raise ValueError("the kick chooser (producer/kick_choice.py) is not in this studio yet")
-    return kicks.tool(material, key=key, style=style, bpm=bpm, bass=bass)
+    return kicks.tool(material, key=key, style=style, bpm=bpm, bass=bass, **({"line": line} if line else {}))
+
+
+def _vocal_plan(material, bpm: float = 0, plan: str = "") -> str:
+    """bpm: the remix's. Vocal plans for the whole song; plan ("A", "B" or "C"): that one's sections, voice takes and loops as
+    JSON for the score."""
+    if not (voice := brief.optional("voice_plan")):
+        raise ValueError("the vocal plan (producer/voice_plan.py) is not in this studio yet")
+    return voice.tool(material, bpm=bpm, plan=plan)
+
+
+def _form(material, name: str = "", length: str = "", bpm: float = 0) -> str:
+    """name, length (radio, full, extended), bpm: the whole-song forms, or with a name one fitted to this song: sections, jobs,
+    the singer's takes."""
+    if not (forms := brief.optional("forms")):
+        raise ValueError("the forms (producer/forms.py) are not in this studio yet")
+    return forms.tool(material, name, length, bpm)
+
+
+def _fit_instrument(material, originals: list | tuple = ()) -> str:
+    """originals: the instruments heard in the song. The recorded instruments that suit its own tune, best first, each with its
+    reason and the play that puts it under the recording; none where none fits."""
+    if not (fit := brief.optional("instrument_fit")):
+        raise ValueError("the instrument choice (producer/instrument_fit.py) is not in this studio yet")
+    got = fit.best(material, list(originals))
+    return json.dumps(got, ensure_ascii=False, default=str) if got else "no recorded instrument fits: keep the song's own recording alone"
 
 
 def _style(material, name: str, variant: str = "") -> str:
@@ -355,10 +384,26 @@ def _style(material, name: str, variant: str = "") -> str:
     return styles.manual(name, variant or None)
 
 
+def _suits(material, mood: str = "", hand_drums: str = "") -> str:
+    """mood (words for the song or the wish), hand_drums (yes, no): the three styles that suit this song, and one that does not."""
+    return brief.optional("styles").tool(material, mood, hand_drums)
+
+
+def _present(name: str) -> bool:
+    """Whether the neighbour a tool of ``TOOLS`` needs is in the studio: its module, or its module's function."""
+    module, _, function = NEEDS.get(name, "").partition(".")
+    found = brief.optional(module) if module else True
+    return bool(found) and (not function or hasattr(found, function))
+
+
 TOOLS: dict[str, Callable] = {"tune": _tune, "chords": _chords, "song": _song, "words": _sung, "sound": _sound,      # tool(material, **args) -> text
                               "drum": _drum, "how": _how, "step": _step, "engineer": _engineer, "bass_line": _bass_line,
-                              "rhythm": _rhythm, "knowledge": _pool, "loops": _loops, "style": _style, "kick_choice": _kick_choice}
-NEEDS = {"loops": "voice_loops", "kick_choice": "kick_choice"}      # a tool listed only where its neighbour's module is
+                              "rhythm": _rhythm, "knowledge": _pool, "loops": _loops, "style": _style, "kick_choice": _kick_choice, "vocal_plan": _vocal_plan, "form": _form,
+                              "fit_instrument": _fit_instrument, "suits": _suits}
+NEEDS = {"loops": "voice_loops", "kick_choice": "kick_choice", "vocal_plan": "voice_plan", "form": "forms",
+         "fit_instrument": "instrument_fit", "suits": "styles.tool"}                              # listed only with what they need
+IMPROVE = """- improve: (no arguments) the mix engineer works on your last played score - he measures, moves, renders, up to four rounds,
+which takes minutes - and gives what he changed and what is still off."""
 
 
 def _writing():
@@ -373,8 +418,10 @@ def _short(name: str, fn: Callable) -> str:
 
 
 def tools_manual() -> str:
-    here = {name: fn for name, fn in TOOLS.items() if name not in NEEDS or brief.optional(NEEDS[name])}
+    here = {name: fn for name, fn in TOOLS.items() if _present(name)}
     looks = "THE STUDIO'S TOOLS, to look at the song\n" + "\n".join(f"- {name}: {' '.join((fn.__doc__ or '').split())}" for name, fn in here.items())
+    if brief.optional("engineer"):
+        looks += "\n" + IMPROVE
     if not (writing := _writing()):
         return looks
     head = ("THE WRITING TOOLS (called the same way; \"how\" gives one in full, with each usual value)\nA clip is a play of notes or of hits, "
@@ -388,15 +435,23 @@ every x (sixteenths, over and over) and held to the next, voiced for you; also "
 COMP_SETTINGS = ("style", "low", "high", "velocity")
 
 
+BASS = """THE BASS: you may write "bass_line": true in the score and no bass track of your own. The studio then writes the song's
+own bass, low, in two layers ducked by the kick, wherever there is a beat or the singer (a section whose "why" says "no bass"
+gets none)."""
+
+
 def protocol(order: bool = False) -> str:
     """``order``: the owner's working order is on (a plan first, the fifty steps)."""
     return "\n\n".join(x for x in (ANSWER, working_order.PLAN_FORM if order else "",
-                                    COMP if hasattr(_writing(), "chords_clip") else "", tools_manual()) if x)
+                                    COMP if hasattr(_writing(), "chords_clip") else "",
+                                    BASS if brief.optional("bass_line") else "", tools_manual()) if x)
 
 
-def written_out(score: dict) -> dict:
-    """The score as the studio takes it: every "rhythm" track written out as stroke tracks and every "comp" play as notes.
-    ``ValueError`` says what is wrong."""
+def written_out(score: dict, material=None) -> dict:
+    """The score as the studio takes it: every "rhythm" track written out as stroke tracks, every "comp" play as notes, and
+    with the song's ``material`` the "bass_line" as its tracks. ``ValueError`` says what is wrong."""
+    if material is not None and "bass_line" in score and (bass := brief.optional("bass_line")):
+        score = bass.written_out(score, material)
     if choice := brief.optional("rhythm_choice"):
         score = choice.written_out(score)
     tracks = score.get("tracks")
@@ -493,6 +548,11 @@ def _used(turns: list[dict], *kinds: str) -> int:
     return sum(t["kind"] in kinds for t in turns)
 
 
+def _mends(turns: list[dict]) -> int:
+    """Answers that could not be used; what the style's rules sent back has its own allowance."""
+    return sum(t["kind"] in ("refused", "unreadable") and not t.get("rules") for t in turns)
+
+
 def _over(turns: list[dict], scores: int) -> str:
     """Why nothing more is asked; "" while he has something left."""
     if turns and turns[-1].get("done"):
@@ -501,8 +561,10 @@ def _over(turns: list[dict], scores: int) -> str:
         return "he stands by it with faults left"
     if _used(turns, "score") >= scores:
         return "no score is left"
-    if _used(turns, "refused", "unreadable") >= MENDS:
+    if _mends(turns) >= MENDS:
         return "too many answers could not be used"
+    if sum(bool(t.get("rules")) for t in turns) >= RULE_REFUSALS:
+        return "the style's rules were not kept: nothing is handed over that breaks them"
     return ""
 
 
@@ -571,7 +633,7 @@ def _question(turns: list[dict], scores: int, style: str, order: bool = False) -
             out.append(f"THE SCORE THAT COULD NOT BE PLAYED\n{json.dumps(t['score'], ensure_ascii=False)}")
     left = scores - len(played)
     out.append(f"LEFT: {left} score(s) to hand in, {max(REHEARSALS - _used(turns, 'rehearsal'), 0)} rehearsal(s), "
-               f"{max(LOOKS - _used(turns, 'tools'), 0)} turn(s) of only looking, {MENDS - _used(turns, 'refused', 'unreadable')} unusable answer(s)."
+               f"{max(LOOKS - _used(turns, 'tools'), 0)} turn(s) of only looking, {MENDS - _mends(turns)} unusable answer(s)."
                + (" This is your last score: hand in the best you can." if left == 1 else "")
                + (' Write the whole score again, better, or the same one with "content": true.' if last else
                   " Your first answer is the PLAN of the whole song." if order and not plan else " Begin."))
@@ -641,7 +703,8 @@ def _same_run(out: Path, now: dict, also: dict) -> None:
 
 def _keep_best(out: Path, turns: list[dict]) -> None:
     if best := _best(turns):
-        _write(out / "best_score.json", _json(written_out(best["score"])))
+        played = out / "turns" / f"{best.get('same_as') or best['no']:02d}" / "score.json"      # as played, written out
+        _write(out / "best_score.json", played.read_text(encoding="utf-8") if played.is_file() else _json(written_out(best["score"])))
         mix = out / "turns" / f"{best.get('same_as') or best['no']:02d}" / "mix.flac"
         if (owed := mix.with_name("mix.credits.txt")).is_file():
             _write(out / "CREDITS.txt", owed.read_text(encoding="utf-8"))
@@ -675,26 +738,26 @@ class _Room:
             return []
         try:
             return style_rules.faults(s, self.material, line=_song_bass(self.material))
-        except Exception as exc:  # noqa: BLE001 - the checks and the ears still judge it
+        except Exception as exc:  # noqa: BLE001 - the checks still judge it
             log.warning("the style's rules could not be read (%s)", type(exc).__name__)
             return []
 
     def reference(self, s: dict, rendered) -> str:
-        """The reference desk's report of a played remix, or ""."""
-        if not (desk_of_releases := brief.optional("reference")):
+        """The desk's report of a played remix, or "": the standards where they are, else the reference desk's examples."""
+        if not (desk_of_releases := brief.optional("standards") or brief.optional("reference")):
             return ""
         try:
-            return desk_of_releases.report(written_out(s), rendered)
+            return desk_of_releases.report(written_out(s, self.material), rendered)
         except Exception as exc:  # noqa: BLE001 - a comparison he can do without
-            log.warning("the reference desk could not compare (%s)", type(exc).__name__)
+            log.warning("the desk could not compare (%s)", type(exc).__name__)
             return ""
 
     def play(self, s: dict, folder: Path, audio: str, bars=None, strict: bool = False) -> tuple[list[dict] | str, object]:
         """``(the lines of what was found, the render)``; in place of the lines, in words why it could not be played."""
         try:
-            s = written_out(s)
+            s = written_out(s, self.material)
         except Exception as exc:  # noqa: BLE001 - his rhythm and chords: whatever they break is said back
-            return f"- a \"comp\" play or a \"rhythm\" track cannot be written out: {type(exc).__name__}: {exc}", None
+            return f"- a \"comp\" play, a \"rhythm\" track or the \"bass_line\" cannot be written out: {type(exc).__name__}: {exc}", None
         try:
             wrong = remix_score.check(s, self.material.facts())
         except Exception as exc:  # noqa: BLE001 - his JSON can have any shape: one the check cannot walk is refused too
@@ -719,34 +782,29 @@ class _Room:
         warned = report.get("warnings", []) if isinstance(report, dict) else []
         lines += [{"name": "studio", "state": "unsure", "bar": None, "text": str(w)} for w in warned]
         lines += [{"name": "style_rules", "state": "fault", "bar": None, "text": x} for x in broken]
-        if self.hear and not bars:                   # a rehearsal's ways are compared with each other instead
-            if not self.affordable():
-                lines.append({"name": "heard", "state": "not measured", "bar": None, "text": f"the cap of ${self.cap_usd:.2f} is reached"})
-            else:
-                try:
-                    lines += [_line(x) for x in self.ears(lambda: self.hear(rendered, s, self.material))]
-                except Exception as exc:  # noqa: BLE001 - the remix is measured without ears; it is not passed by them
-                    lines.append({"name": "heard", "state": "not measured", "bar": None,
-                                  "text": f"the ears failed: {type(exc).__name__}: {exc}"})
         if bars:
             x = np.asarray(rendered.mix, np.float32)
             lines.append({"name": "level of these bars", "state": "ok", "bar": None, "text":
                           f"RMS {rms_db(x):.1f} dBFS, sample peak {20 * math.log10(float(np.abs(x).max(initial=0)) + 1e-9):.1f} dBFS"})
         return lines, rendered
 
-    def compare(self, played: list[tuple[str, object]]) -> list[str]:
-        """Every later way against the first one, by ear."""
-        if not (getattr(self.hear, "compare", None) and len(played) > 1):
-            return []
-        (first, one), out = played[0], []
-        for name, other in played[1:]:
-            try:
-                said = (self.ears(lambda b=other: self.hear.compare(one, b)) if self.affordable()
-                        else f"not asked: the cap of ${self.cap_usd:.2f} is reached")
-            except Exception as exc:  # noqa: BLE001 - measured all the same
-                said = f"the ears failed: {type(exc).__name__}: {exc}"
-            out.append(f'BY EAR "{first}" (a) against "{name}" (b): {said}')
-        return out
+    def improve(self, turns: list[dict]) -> str:
+        """The mix engineer on the last played score: what he changed, as a difference from it."""
+        head = "TOOL improve {}\n"
+        played = [t for t in turns if t["kind"] == "score"]
+        if not (engineer := brief.optional("engineer")):
+            return head + "could not: the mix engineer (producer/engineer.py) is not in this studio yet"
+        if not played:
+            return head + "could not: no score has been played yet"
+        try:
+            before = written_out(played[-1]["score"], self.material)
+            got = engineer.improve(before, self.material)
+            changed = json.dumps(difference(before, got["score"]), ensure_ascii=False)
+        except Exception as exc:  # noqa: BLE001 - the run goes on without him
+            return head + f"could not: {type(exc).__name__}: {exc}"
+        said = (head + "the engineer's notes: " + "; ".join(map(str, got.get("notes") or [])) + "\nstill off: "
+                + ("; ".join(map(str, got.get("faults") or [])) or "nothing") + f"\nwhat he changed, for your next score: {changed}")
+        return said[:LONG_TOOLS["improve"]]
 
     def rehearse(self, wish: dict, base: dict | None, folder: Path) -> str:
         a, b = wish.get("from"), wish.get("to")
@@ -754,16 +812,13 @@ class _Room:
             return f'REHEARSAL: "from" and "to" are whole remix bars, 1 to {REHEARSED_BARS} apart, "to" not included'
         base = wish["base"] if isinstance(wish.get("base"), dict) else base
         out = [f"REHEARSAL, remix bars {a} to {b - 1} (what is said of the whole remix was judged on these bars alone and may mislead)"]
-        played = []
         for k, (name, change) in enumerate(list(wish["ways"].items())[:WAYS], 1):
-            got, rendered = self.play(varied(base, change) if base else change, folder, f"way{k}", bars=(a, b))
+            got, _ = self.play(varied(base, change) if base else change, folder, f"way{k}", bars=(a, b))
             if isinstance(got, str):
                 out.append(f'WAY "{name}" could not be played:\n{got}')
                 continue
             said = "\n".join(f"- {x['name']}: {x['text']}" for x in got if x["state"] == "ok" and x["name"] == "level of these bars")
             out.append(f'WAY "{name}"\n{findings([x for x in got if x["name"] != "level of these bars"])}\n{said}')
-            played.append((name, rendered))
-        out += self.compare(played)
         if len(wish["ways"]) > WAYS:
             out.append(f"Only the first {WAYS} ways were played.")
         return "\n\n".join(out)
@@ -780,7 +835,10 @@ class _Room:
         except NoAnswer as exc:
             return {**turn, "kind": "unreadable", "said": f"{exc}. Answer again, in the form asked for."}
         turn.update(decisions=said["decisions"], needs=said["needs"], content=said["content"], steps=said["steps"])
-        looked = look(self.material, said["tools"]) if "tools" in said else ""
+        wishes = said.get("tools") or []
+        rest = [w for w in wishes if w.get("tool") != "improve"]
+        looked = "\n\n".join(x for x in (look(self.material, rest) if rest else "",
+                                           self.improve(turns) if len(rest) < len(wishes) else "") if x)
         if self.order and ("plan" in said or {"score", "rehearse"} & set(said)):
             planned = _plan_of(turns)
             if "plan" in said:
@@ -811,14 +869,14 @@ class _Room:
             turn.update(kind="score", lines=same["lines"], desk=same.get("desk", ""), reference=same.get("reference", ""),
                         same_as=same.get("same_as") or same["no"])
         else:
-            got, rendered = self.play(s, folder, "mix", strict=sum(bool(t.get("rules")) for t in turns) < RULE_REFUSALS)
+            got, rendered = self.play(s, folder, "mix", strict=True)
             if isinstance(got, str):
                 return {**turn, "kind": "refused", "said": got, "rules": got.startswith(RULES_SAID)}
             turn.update(kind="score", lines=got, desk=desk(json.loads((folder / "mix.report.json").read_text(encoding="utf-8"))),
                         reference=self.reference(s, rendered))
-        _write(folder / "score.json", _json(written_out(s)))         # playable as it stands
+        _write(folder / "score.json", _json(written_out(s, self.material)))         # playable as it stands
         if self.order:                               # measured anew each time: his account grows while a score may not
-            own = working_order.found(s, self.material, _steps_of([*turns, turn]))
+            own = working_order.found(written_out(s, self.material), self.material, _steps_of([*turns, turn]))
             turn["lines"] = [x for x in turn["lines"] if x["name"] not in ("steps", "lyrics_kept")] + own
         faults = _count(turn, "fault")
         turn["done"] = turn["content"] and not faults
@@ -835,7 +893,7 @@ def play_score(folder: str | Path, s: dict, out: str | Path, bars: tuple[int, in
     found, rendered = room.play(s, out, "mix", bars=bars)
     if isinstance(found, str):
         return False, f"the score cannot be played:\n{found}"
-    _write(out / "score.json", _json(written_out(s)))
+    _write(out / "score.json", _json(written_out(s, room.material)))
     return True, "\n\n".join(x for x in (findings(found), desk(getattr(rendered, "report", None)), f"Written to {out}.") if x)
 
 
@@ -854,6 +912,23 @@ def _original(room: _Room) -> str:
     if not said.startswith("NOT HEARD"):
         _write(kept, said)
     return said
+
+
+def _known(room: _Room) -> dict:
+    """The original heard passage by passage before the plan (``taste.know``), asked once a run and kept; {} without ears."""
+    kept = room.out / "know.json"
+    if kept.is_file():
+        return json.loads(kept.read_text(encoding="utf-8"))
+    if not (getattr(room.hear, "know", None) and room.affordable()):
+        return {}
+    try:
+        got = room.ears(lambda: room.hear.know(room.material))
+    except Exception as exc:  # noqa: BLE001 - he can plan without it
+        log.warning("the ears did not hear the original passage by passage (%s)", type(exc).__name__)
+        return {}
+    if not str(got.get("text", "NOT HEARD")).startswith("NOT HEARD"):
+        _write(kept, _json(got))
+    return got
 
 
 def _affordable(ask: Ask, out: Path, before: str, question: str, left: float, usd_per_m: tuple[float, float]) -> bool:
@@ -900,7 +975,9 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
         _write(out / "questions.md", working_order.questions_page(told))
         if told:
             task += "\nWHAT THE PERSON HAS SAID: " + "; ".join(f"step {n}: {said}" for n, said in sorted(told.items()))
-    before = brief.text(brief.blocks(task, material, style=style, protocol=protocol(order), heard=_original(room), order=order))
+    known = _known(room)
+    heard = "\n\n".join(x for x in (_original(room), known.get("text", "")) if x)
+    before = brief.text(brief.blocks(task, material, style=style, protocol=protocol(order), heard=heard, order=order))
     _write(out / "brief.txt", before)
     while (out / "turns" / f"{len(done_turns) + 1:02d}" / "turn.json").is_file():
         done_turns.append(json.loads((out / "turns" / f"{len(done_turns) + 1:02d}" / "turn.json").read_text(encoding="utf-8")))
@@ -928,16 +1005,21 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
 
     best = _best(done_turns)
     _keep_best(out, done_turns)
+    file = out / "result.json"
+    before_now = json.loads(file.read_text(encoding="utf-8")) if file.is_file() else {}
     result = {"done": bool(done_turns and done_turns[-1].get("done")), "best": best and best["no"], "stopped": stopped, "usd": spent(out)}
+    if best:
+        result["taste"] = dict(TASTE)
     if order:
         account = _steps_of([t for t in done_turns if best and t["no"] <= best["no"]])
         _write(out / "steps.md", working_order.page(account))
         asked = {n: words for n, (how, words) in account.items() if how == "ask" and n not in working_order.QUESTIONS}
         asked.update({n: question for n, (question, _) in working_order.QUESTIONS.items() if n not in told})
         result["ask"] = [list(x) for x in sorted(asked.items())]
-    file = out / "result.json"
-    before_now = json.loads(file.read_text(encoding="utf-8")) if file.is_file() else {}
     _write(file, _json(result))                      # the delivery reads it
     result["delivery"] = _delivery(out, folder, result["best"], before_now)
+    if best and result["delivery"].get("ok") and (out / "delivery").is_dir():       # whoever opens it reads that too
+        _write(out / "delivery" / "TASTE.txt", f"taste: {TASTE['verdict']}\n{TASTE['why']}. Only the measured checks speak for "
+                                               "this remix; a person has still to listen.\n")
     _write(file, _json(result))
     return {**result, "turns": done_turns}

@@ -1,7 +1,7 @@
 # Producer: the devices (1 January 2027)
 
 **State: implemented and measured; nothing has been heard.** `src/djai/lean/producer/devices*.py`, tests in
-`tests/test_lean_producer_devices.py` (73, about 7 s). The part is not "done" in the sense of DJAI-689: it is not on main.
+`tests/test_lean_producer_devices.py` (79, about 8 s). The part is not "done" in the sense of DJAI-689: it is not on main.
 
 ## What it does
 
@@ -74,6 +74,34 @@ A filter sweep over four minutes: 5 s. The de-esser worked on 3 to 18 % of the t
 
 These say the devices do what is written. They do not say it sounds good, that a remix's real mix can reach its target,
 or what the limiter's 5 to 8 dB does to the drums.
+
+## The finish (DJAI-694 to DJAI-696): implemented and measured, nobody has heard it
+
+`devices_finish.py`: `colour` (the worn-record and old-tape colour: filters, slow and fast pitch drift, drive, fewer bits,
+noise that follows the sound, dropouts, a small room, one `amount` knob), `widen` (brings a narrow part to a width; leaves a
+wide one alone; the mono sum is the input), and `finish(element, bpm)`: a ready `strip` for lead, pluck, chords, pad, keys,
+bass, 808, kick, clap, hats, hand_percussion, oriental_lead, voice. The default lead, chords and texture chains now widen too.
+**Nothing asks for a finish by itself**: a score, a style or a sound has to put it in a `strip`.
+
+Measured on test tones: colour stays in tune within 0.2 cents on average (drift peaks 5.6 cents at half `wobble`, 11 at
+full); level unchanged; no level swing over 1 dB unless `dropout` is asked; silent when its input is.
+
+Judged test: the club example with store song 66, its recorded hook (`finish("lead")`), zither (`oriental_lead`) and stabs
+(`chords`), drops only, against the "other" part of the human remix of that song (`docs/research/producer/remix-parts.json`):
+
+| Melody tracks together | Usual chains | With the finish | Human |
+| --- | --- | --- | --- |
+| side against middle, under 120 Hz | -8.6 | -16.2 | -22.8 dB |
+| 120 to 500 Hz | -1.5 | -1.9 | -3.3 dB |
+| 500 Hz to 2 kHz | -0.9 | -1.0 | -0.9 dB |
+| 2 to 8 kHz | +0.6 | +0.9 | -0.4 dB |
+| shape from 317 Hz to 12.8 kHz, rms difference | 3.8 | 3.1 | - |
+| 5 to 12.8 kHz under the human shape | 4.2 | 3.1 | - |
+| peak over RMS | 17.5 | 17.9 | 14.9 dB |
+
+So the finish cleans the low side and brings the tone a little closer. It does not close the gap: the melody is still duller
+on top and spikier than the human one, and wider above 2 kHz. The human numbers come from split parts (the splitter leaks),
+from one remix. Whether it sounds better is not known.
 
 ## Loud like the real ones (full renders of the five example scores)
 

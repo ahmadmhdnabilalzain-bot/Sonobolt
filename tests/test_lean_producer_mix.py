@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from djai.lean import knowledge
-from djai.lean.producer import checks, devices, mix, reference, score, sound_registry, working_order
+from djai.lean.producer import checks, devices, mix, reference, score, sound_registry, standards, working_order
 
 RATE = 44_100
 MIXING = {"muddy", "harsh", "bass_clash", "mono_bass", "loudness", "true_peak", "effect_too_loud"}
@@ -42,13 +42,22 @@ def test_every_tool_exists():
 def test_every_check_exists():
     for name, link in mix.manual()["links"].items():
         for check in link["checks"]:
-            assert check in checks.NAMES or check == "not measured" or check.removeprefix("ref:") in MEASURES, f"{name}: no check {check}"
+            known = check in checks.NAMES or check == "not measured" or check.removeprefix("ref:") in MEASURES
+            assert known or check.removeprefix("std:") in _standards(), f"{name}: no check {check}"
 
 
 def test_no_device_and_no_check_is_without_an_entry():
     links = mix.manual()["links"].values()
     assert set(devices.KINDS) - {t.removeprefix("device:") for link in links for t in link["tools"]} == set()
     assert set(checks.NAMES) - {c for link in links for c in link["checks"]} == set()
+
+
+def _standards():
+    return {"tone"} | {r["id"] for r in standards.table()["standard"]}
+
+
+def test_no_standard_is_without_an_entry():
+    assert _standards() - {c.removeprefix("std:") for link in mix.manual()["links"].values() for c in link["checks"]} == set()
 
 
 def test_the_stages_cover_the_owners_mixing_steps():
