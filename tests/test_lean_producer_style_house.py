@@ -85,6 +85,14 @@ def test_four_of_each_kind_and_something_of_its_own_for_each_variant():
             assert any(x["name"].startswith(variant + ":") for x in what), variant
 
 
+def test_each_variant_has_its_table_and_it_says_what_the_patterns_are_tried_at():
+    assert set(HOUSE["variants"]) == set(VARIANTS)
+    for name, (bpm, swing) in VARIANTS.items():
+        table = HOUSE["variants"][name]
+        assert (table["tempo"]["usual"], table["swing"]["usual"]) == (bpm, swing), name
+        assert table["tempo"]["low"] <= bpm <= table["tempo"]["high"]
+
+
 def test_the_moving_bass_stays_out_of_the_kicks_way():
     for clip in HOUSE["bass"]["patterns"]:
         if "held" in clip["name"]:

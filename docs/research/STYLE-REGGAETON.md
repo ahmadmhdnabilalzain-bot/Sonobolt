@@ -71,7 +71,8 @@ snare  . . . X . . x . . . . X . . x .
   wide (S1); swapping the sample is how a section changes (S1, S2, S4).
 - **Hats**: few (S1: "you won't find many"): quarters (S2), eighths (S6, S9), holes in the second half (S9), one open hat on the
   "and" of 3 (S6), open off the beat for moombahton (S7), a sixteenth roll every second bar for the trap-leaning kind (S2, S6).
-- **Shaker**: two soft two loud (S2), three others (ours), tambourine for moombahton (S7).
+- **Shaker**: two soft two loud (S2), straight sixteenths (S2; added after the run on a real song), three others (ours),
+  tambourine for moombahton (S7).
 - **Hand percussion**: conga on the "and" of 1 and 3 (S6), resonant tom on 1 and 3 (S1), running conga (ours), five Arabic lines.
 - **Timbales and fills**: beat-four run (S6), 3+3+2, half bar and pickup (ours, after S1's quick sixteenth figures), conga roll (S1).
   Fills belong to the last bar of a 4, 8 or 16 bar phrase (S1, S2).
@@ -169,7 +170,7 @@ and rare here (S1).
 
 ## What was measured
 
-`tests/test_lean_producer_style_reggaeton.py` renders every bar of all 40 drum patterns that have a hit (43 bars, 237 hits) with the booth's drum
+`tests/test_lean_producer_style_reggaeton.py` renders every bar of all 41 drum patterns that have a hit (44 bars, 253 hits) with the booth's drum
 machine and finds the hits in the audio by matching the drum's own sound: largest distance from the written place 0.0 ms at 95 and
 108 BPM straight, and at 95 BPM with swing 0.12 (also 0.06 in a one-off run). The same finder does see a hit moved by a step.
 

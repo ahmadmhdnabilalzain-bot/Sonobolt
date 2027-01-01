@@ -134,7 +134,7 @@ REPORTED = {
     ("late", "bowed, blown and plucked recordings whose attack takes 17 to 66 ms"):
         "brass.stabs fiddle.erhu_short guitar.muted organ.accordion reed.chanter reed.oboe strings.pizz strings.section strings.stabs "
         "strings.violin strings.violin_short wind.flute wind.flute_short",
-    ("peak", "levelled by loudness, a very short strike passes 0 dBFS by 3 to 10 dB"): "brass.stabs guitar.muted guitar.steel piano.house",
+    ("peak", "levelled by loudness, a very short strike passes 0 dBFS by 3 to 10 dB"): "brass.stabs guitar.muted guitar.steel piano.house strings.pizz",
     # synthesised melody sounds (sounds_synth)
     ("late", "a blown attack that reaches half its height after 32 to 58 ms"): "lead.flute lead.ney",
     ("early", "48 dB under its peak before the written start"): "stab.noise",
@@ -147,8 +147,7 @@ for (_check, _why), _names in REPORTED.items():
 
 @pytest.fixture(scope="module")
 def measured():
-    names = sorted(n for n, s in sound_registry.sounds().items() if s.ready())
-    return yardstick.measure_all(names)
+    return yardstick.measure_all(yardstick.registered())
 
 
 def test_every_registered_sound_passes(measured):

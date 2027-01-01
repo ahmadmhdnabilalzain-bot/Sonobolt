@@ -11,7 +11,7 @@ from djai.lean.producer import score, styles
 
 RATE = drummachine.SAMPLE_RATE
 BPM, SWING = 122, 0.12
-SWUNG = ("shaker", "hat", "perc", "rim")     # sounds whose second sixteenth comes late; kick, clap, open hat stay straight
+SWUNG = ("shaker", "hat", "perc", "snare.rim")     # sounds whose second sixteenth comes late; kick, clap, open hat stay straight
 HAND = {"wood three three two", "wood three against four", "son clave", "tambourine on the kick", "sparse wood", "block answer"}
 
 
@@ -47,7 +47,7 @@ def test_the_layers_leave_each_other_room(afro):
         bars = by[name].pattern.split("|")
         return {s for s, c in enumerate(bars[bar % len(bars)]) if c != "."}
 
-    for call, answer in (("conga low call", "conga high answer"), ("conga low call", "bongo reply"), ("conga low call", "djembe answer")):
+    for call, answer in (("conga low call", "conga high answer"), ("conga low call", "bongo reply"), ("conga low call", "darbuka answer")):
         for bar in (0, 1):
             assert not steps(call, bar) & steps(answer, bar), (call, answer)
     for name in ("conga low call", "conga high answer", "low tom second bar"):     # S2: low drums keep off the kick

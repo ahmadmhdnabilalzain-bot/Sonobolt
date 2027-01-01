@@ -37,6 +37,11 @@ Limits are in the research page.
    `want`. The drum sounds were not published when this was written, so nothing is matched to the registry.
 7. Tempo coverage of the library by every style: `docs/research/STYLE-COVERAGE.md`.
 
+## Tried on a real song
+Store song 100, by hand: `docs/proof/PRODUCER-AFRO-SONG100-20270101.md` (score beside it). No fault in five rounds' end; not
+heard. The style file was corrected by it: sharp-fronted kick and clap, darbuka for djembe and talking drum, roles for shaker
+and rim, master -9.0.
+
 ## Missing
 Listening. A check with the producer's own renderer when it exists. Measured stem balances and loudness of real records (the
 balance is our judgement, the loudness is quoted).

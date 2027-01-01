@@ -15,13 +15,13 @@ from ..booth import fx_registry
 from ..daw.automation import Lane
 from ..daw.timeline import TempoMap
 from . import devices, sound_registry
-from .render_mix import band_energies, loudness
+from .render_mix import MARGIN_S, band_energies, islands, loudness
 from .render_parts import Clock, Note, RenderError, envelope
 
 EDGE_S = 0.003                  # every cut and every take comes and goes over this long
 FLOOR = 1e-6                    # -120 dBFS: below this a track is silent
-MARGIN_S = 0.5                  # room before the first sound for the zero-phase filters
 TAIL_S = 6.0                    # room after the last sound for a strip that rings
+PACK_GAP_S = 0.5                # a rest longer than this is not kept
 
 
 @dataclass
@@ -42,22 +42,46 @@ class Job:
     fx: list = field(default_factory=list)
     spans: tuple = ()                              # frames of silence
     chokes: tuple = ()                             # frames at which its group cuts what rings
+    cents: float = 0.0                             # the score's tuning, for a drum that has a pitch of its own
 
 
 @dataclass
 class Built:
-    start: int                  # frame of audio[0]
-    audio: np.ndarray           # (frames, 2) float32, before balance, level, duck, pan and width
+    """A made track, before balance, level, duck, pan and width. Only its sounding stretches are kept: a part that plays
+    eight bars here and eight there would otherwise hold the rests between them too."""
+
+    start: int                  # frame of the remix at which it begins
+    length: int                 # frames from there to where it ends
+    runs: np.ndarray            # (k, 2): the stretches kept, as [from, to) counted from ``start``
+    data: np.ndarray            # (frames of all runs, 2) float32
     loud: float | None          # LUFS while it plays, before the moves and effects; None: silent
     bands: np.ndarray           # (bars, len(render_mix.BANDS)) mean power of each bar
 
+    @classmethod
+    def pack(cls, start: int, x: np.ndarray, loud: float | None, bands: np.ndarray, rate: int) -> Built:
+        on = _loud_frames(x) if len(x) else np.arange(0)
+        if not len(on):
+            return cls(0, 0, np.zeros((0, 2), np.int64), np.zeros((0, 2), np.float32), loud, bands)
+        gaps = np.flatnonzero(np.diff(on) > PACK_GAP_S * rate)
+        runs = np.stack((np.concatenate((on[:1], on[gaps + 1])), np.concatenate((on[gaps], on[-1:])) + 1), axis=1)
+        return cls(start, int(runs[-1, 1]), runs, np.concatenate([x[a:b] for a, b in runs]).astype(np.float32), loud, bands)
+
+    @property
+    def audio(self) -> np.ndarray:
+        """(length, 2) float32, a new array each time."""
+        out, at = np.zeros((self.length, 2), np.float32), 0
+        for a, b in self.runs:
+            out[a:b] = self.data[at:at + b - a]
+            at += b - a
+        return out
+
     @property
     def end(self) -> int:
-        return self.start + len(self.audio)
+        return self.start + self.length
 
     @property
     def nbytes(self) -> int:
-        return self.audio.nbytes + self.bands.nbytes
+        return self.data.nbytes + self.bands.nbytes
 
 
 def _edges(x: np.ndarray, into: int, out_of: int) -> np.ndarray:
@@ -102,24 +126,45 @@ def _make(job: Job, events: list, values: dict) -> np.ndarray:
     return x
 
 
+def _tuned(job: Job) -> dict:
+    """The sound's values, a drum's own ``tune`` (Hz of a kick's fundamental, else semitones) moved by the score's cents."""
+    values, param = job.sound.values(job.values), job.sound.params.get("tune")
+    if job.sound.kind == "drum" and param is not None and job.cents:
+        new = values["tune"] * 2 ** (job.cents / 1200) if "Hz" in param.words else values["tune"] + job.cents / 100
+        values["tune"] = float(np.clip(new, param.low, param.high))
+    return values
+
+
 def _play_sound(job: Job, buf: np.ndarray) -> None:
     import soxr
 
     rate, edge = job.clock.rate, int(EDGE_S * job.clock.rate)
     steady = job.role in ("kick", "bass")       # every hit the same, so that kick and bass add the same way every time
-    values = job.sound.values(job.values)
-    for c0, c1 in _between([*(a for a, _ in job.spans), *job.chokes], 0, job.total):
+    values = _tuned(job)
+    # A drum is made in one piece and shut by the gate below: making it anew between two hits of its group costs a synthesis
+    # a hit. A drum that cuts its own ring does that inside the part. Notes are made anew after every cut.
+    gated = job.sound.kind == "drum"
+    for c0, c1 in _between([*(a for a, _ in job.spans), *(() if gated else job.chokes)], 0, job.total):
         here = [(k, n) for k, n in enumerate(job.notes) if c0 <= n.start < c1 and not _silent_at(job, n.start)]
-        plain = [(k, n) for k, n in here if not n.semis]
-        if plain:
-            first = plain[0][1].start
-            events = [sound_registry.Event((n.start - first) / rate, n.length, n.pitch, n.velocity, 0 if steady else k)
-                      for k, n in plain]
-            _put(buf, _make(job, events, values), first, c1, edge)
-        for k, n in here:               # a hit moved in pitch is made alone and played faster or slower
-            if n.semis:
-                x = _make(job, [sound_registry.Event(0.0, n.length, n.pitch, n.velocity, 0 if steady else k)], values)
-                _put(buf, np.asarray(soxr.resample(x, rate * 2 ** (n.semis / 12), rate), np.float32), n.start, c1, edge)
+        for semis in sorted({n.semis for _, n in here}):
+            # hits moved in pitch are made together and then played faster or slower: their places are stretched to match
+            some = [(k, n) for k, n in here if n.semis == semis]
+            first, speed = some[0][1].start, 2 ** (semis / 12)
+            events = [sound_registry.Event((n.start - first) * speed / rate, n.length, n.pitch, n.velocity, 0 if steady else k)
+                      for k, n in some]
+            x = _make(job, events, values)
+            if semis:
+                x = np.asarray(soxr.resample(x, rate * speed, rate), np.float32)
+            _put(buf, x, first, c1, edge)
+    if gated and job.chokes:
+        own = sorted({n.start for n in job.notes})
+        for cut in job.chokes:
+            k = int(np.searchsorted(own, cut))
+            if k < len(own) and own[k] == cut:        # its own hit: the new one must sound
+                continue
+            until = own[k] if k < len(own) else job.total
+            _edges(buf[max(cut - edge, 0):cut], 0, edge)
+            buf[cut:until] = 0
 
 
 def _play_takes(job: Job, material, buf: np.ndarray) -> None:
@@ -150,10 +195,11 @@ def _play_takes(job: Job, material, buf: np.ndarray) -> None:
         _edges(buf[b:b + edge], len(buf[b:b + edge]), 0)
 
 
-def _moved(job: Job, x: np.ndarray, lo: int) -> np.ndarray:
+def _moved(job: Job, x: np.ndarray, at: np.ndarray) -> np.ndarray:
+    """``x``, whose frames are the remix's frames ``at``, through the filter moves."""
     for what in ("highpass", "lowpass"):
-        if what in job.moves:
-            curve = envelope(job.moves[what], lo, lo + len(x), job.clock, hz=True)
+        if what in job.moves and len(at):
+            curve = envelope(job.moves[what], int(at[0]), int(at[-1]) + 1, job.clock, hz=True)[at - at[0]]
             x = devices.strip("move", what=what, curve=curve).process(x, 0)
     return x
 
@@ -186,14 +232,17 @@ def build(job: Job, material) -> Built:
     sounding = _loud_frames(buf)
     nothing = np.zeros((job.bars, len(band_energies(np.zeros(2), rate))), np.float32)
     if not len(sounding):
-        return Built(0, np.zeros((0, 2), np.float32), None, nothing)
+        return Built.pack(0, buf[:0], None, nothing, rate)
     lo = max(int(sounding[0]) - int(MARGIN_S * rate), 0)
     ring = TAIL_S if any(kind in ("reverb", "echo", "chain", "parallel") for kind, _ in job.strip) else MARGIN_S
     hi = total if job.fx else min(int(sounding[-1]) + int(ring * rate), total)
-    x = _strip(job, np.array(buf[lo:hi], np.float64))
+    where = islands(buf[lo:hi], rate, ring)
+    packed = _strip(job, np.array(buf[lo:hi][where], np.float64))
     del buf
-    loud = loudness(x, rate)
-    x = np.asarray(_moved(job, x, lo), np.float64)
+    loud = loudness(packed, rate)
+    x = np.zeros((hi - lo, 2))
+    x[where] = _moved(job, packed, where + lo)
+    del packed
     if job.fx:
         tempo = TempoMap.constant(job.clock.bpm, job.bars + 8)
         chain = _booth_fx(job)
@@ -207,13 +256,11 @@ def build(job: Job, material) -> Built:
             if c1 < hi:
                 y = _edges(np.array(y), 0, int(EDGE_S * rate))
             x[c0 - lo:c1 - lo] = y
-    if not x.flags.writeable or x.base is not None:
-        x = np.array(x)
     for a, b in job.spans:          # whatever a filter or an echo would carry on is cut too
         x[max(a - lo, 0):max(b - lo, 0)] = 0
     on = _loud_frames(x)
     if not len(on):
-        return Built(0, np.zeros((0, 2), np.float32), None, nothing)
+        return Built.pack(0, x[:0], None, nothing, rate)
     x = x[on[0]:on[-1] + 1].astype(np.float32)
     start = lo + int(on[0])
     bands = nothing
@@ -222,4 +269,4 @@ def build(job: Job, material) -> Built:
         i, j = max(a - start, 0), min(b - start, len(x))
         if j > i:
             bands[bar] = band_energies(x[i:j].mean(axis=1), rate) * (j - i) / (b - a)
-    return Built(start, x, loud, bands)
+    return Built.pack(start, x, loud, bands, rate)
