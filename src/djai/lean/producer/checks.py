@@ -2161,8 +2161,8 @@ def _builds_apart(one: dict, two: dict) -> str:
     n = min(len(one["line"]), len(two["line"]))
     level = float(np.median(np.abs(one["line"][-n:] - two["line"][-n:]))) if n else 0.0
     only = [", ".join(sorted(x["made"] - y["made"])) or "nothing" for x, y in ((one, two), (two, one))]
-    return (f"bar {one['from']} against bar {two['from']}: length {one['bars']} and {two['bars']} bars, sounds and kind: only the first {only[0]}, "
-            f"only the second {only[1]}, level line {level:.1f} dB apart")
+    sounds = "the same sounds and kind" if only == ["nothing", "nothing"] else f"sounds and kind: only the first {only[0]}, only the second {only[1]}"
+    return f"bar {one['from']} against bar {two['from']}: length {one['bars']} and {two['bars']} bars, {sounds}, level line {level:.1f} dB apart"
 
 
 def _builds(r: _Remix) -> Line:

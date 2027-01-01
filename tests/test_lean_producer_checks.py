@@ -1463,3 +1463,10 @@ def test_a_drop_under_11_lufs_is_a_warning_even_when_the_score_asked_for_it():
     score["master"]["lufs"] = -14
     got = lines(score, ("loudness",))["loudness"]
     assert got.state == "unsure" and "-11" in got.text, got
+
+
+def test_two_builds_with_the_same_sounds_are_told_as_the_same():
+    one = {"from": 45, "bars": 4, "made": {"riser"}, "line": np.array([-12.0, -11.0])}
+    two = {"from": 85, "bars": 4, "made": {"riser"}, "line": np.array([-12.5, -11.5])}
+    said = checks._builds_apart(one, two)
+    assert "the same sounds and kind" in said and "nothing" not in said and "0.5 dB" in said, said
