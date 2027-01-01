@@ -127,3 +127,36 @@ def test_the_agents_tool_takes_the_bass_line(made_packs):  # noqa: F811
     song.key = "A minor"
     told = agent.TOOLS["kick_choice"](song, style="club", line=line(0))
     assert "bass line" in told and '"duck"' in told
+
+
+def test_a_whole_songs_bass_line_is_not_refused(made_packs):  # noqa: F811
+    """A line that plays on past the bars tried: only those bars are played against the kick."""
+    from test_lean_producer_promises import Song
+
+    whole = line(0)
+    whole["play"] = [{**whole["play"][0], "from": 5, "to": 13}, {**whole["play"][0], "from": 52, "to": 68}]
+    assert C.choose("A minor", bpm=124, style="club", line=whole, material=Song())["line"]
+
+
+def test_the_kick_stays_the_zero_of_the_balance_and_the_bass_is_given_the_level(made_packs):  # noqa: F811
+    """A kick turned down to meet the bass puts the clap over the kick (heard on a whole song)."""
+    got = C.choose("A minor", bpm=124, style="club")
+    assert got["level"] == 0 and got["bass_level"] > 0
+    said = C.said(got, "A minor", "bass.sub")
+    assert '"level": 0' in said and f'bass track "level": {got["bass_level"]:g}' in said
+
+
+def test_the_chords_the_remix_writes_are_the_ones_it_is_tuned_to(made_packs):  # noqa: F811
+    material = type("M", (), {"key": "G minor", "bpm": 125.0, "chords": [[1, "Gm"]]})()
+    assert '"tune": 58.27' in C.tool(material)
+    told = C.tool(material, chords=[[1, "F"], [5, "F"]])
+    assert '"tune": 55' in told and "chord F" in told
+
+
+def test_without_the_kits_recordings_a_kick_that_passes_stands_in_and_it_is_said(tmp_path, monkeypatch):
+    from djai.lean.producer import packs
+
+    monkeypatch.setenv(packs.ENV, str(tmp_path))
+    got = C.choose("G minor", bpm=125, style="club")
+    assert got["sound"].startswith("kick.") and not got["faults"]
+    assert "packs fetch" in C.said(got, "G minor", "bass.sub")
