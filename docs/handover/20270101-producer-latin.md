@@ -1,6 +1,6 @@
 # Producer, part "latin": played Latin percussion and figures (1 January 2027)
 
-Branch `claude/producer-style-reggaeton-20270101` (the join merged in at a0dfd75e). Status: **implemented**, unit-tested,
+Branch `claude/producer-style-reggaeton-20270101` (the join merged in at 3d3f0743). Status: **implemented**, unit-tested,
 **measured** in one beat; nothing is **accepted by ear** (nobody has listened to any of it).
 
 ## What is there
@@ -17,18 +17,29 @@ Branch `claude/producer-style-reggaeton-20270101` (the join merged in at a0dfd75
 - `producer/latin_patterns.py`: tumbao, martillo, cascara, bongo bell, mambo bell, guiro, maracas, son and rumba clave,
   dembow snare stack, two timbale fills, and `montuno(chords)` which anticipates the next chord. Which grids are sourced
   and which are our reading is in the module's head.
-- `producer/latin_judge.py`: 8 bars at 96 BPM under the drop melody of store song 66 (our transcription), beside the drums
-  and master of the measured human remix.
+- `producer/latin_judge.py SONG_FOLDER_66`: 8 bars at 96 BPM under store song 66's own hook as the studio reads it (four
+  sung bars, B-flat 3 to G4, over Eb Gm Cm Gm), beside the drums and master of the measured human remix.
+- The mix of the drum group is data in `latin_patterns` (`GROUP`, `GROUP_DB`, `ROOM_DB`, stroke strips and levels): each
+  stroke darkened at its source, then EQ, compressor, soft saturation, a clip 5 dB under the group's peaks, a short room.
+- `latin_patterns.clear_of(figure, lead)` moves a montuno by octaves out of a melody's register and leaves out strokes on
+  the melody's note starts.
 - Already there from others and reused, not made again: maracas, conga slap, kit kick/clap/hat, rim, dembow snare (hits),
   nylon guitar, piano, brass stabs (instruments), sub (bass), timing and humanise tools (groove).
 
 ## Measured (the hook beat)
-Montuno on the tres, a brass swell into bar 5 and a fall in bar 8. Master: peak over average 9.2 dB (remix 9.1); side
-500-2000 Hz -11.3 dB. **-10.0 LUFS** for -8.5 asked: the limiter is at its 8 dB. Drums: peak over average 20.1 dB (remix
-12.5), side 500-2000 Hz -11.2 dB (remix -11.4), 1-5 kHz 10 to 14 dB higher against their own level than the remix's, 63 Hz
-6 dB lower; 16 of 26 third octaves more than 5 dB off in shape (14 without the Latin layer). The Latin tracks are 12 dB
-under the whole. The checker says montuno, swell and fall may be masked. The reference is a house remix at 128 BPM split
-from a finished record: a yardstick for fullness and width, not for a reggaeton rhythm.
+| | now | before the group work | remix |
+|---|---|---|---|
+| drums, peak over average | 12.4 dB | 20.1 dB | 12.5 dB |
+| third octaves from 63 Hz more than 5 dB off in shape | 2 (1270 and 4032 Hz, +6) | 16 | |
+| drums against the whole | -4.2 dB | -3.0 dB | -4.0 dB |
+| drum side 500-2000 Hz | -9.8 dB | -11.2 dB | -11.4 dB |
+| master loudness (-8.5 asked) | reached, limiter 6.5 dB | -10.0, limiter full at 8 | |
+
+The montuno and the hook are no longer flagged as masked; the brass swell is still flagged in bar 5. Numbers of the "before"
+column counted the tres and brass into the drum part, a fault of the judge since corrected. The drums' width under 120 to
+500 Hz and above 2 kHz still differs from the remix's (its highs are far wider). The reference is a house remix at 128 BPM
+split from a finished record; its drum part is mostly kick, and matching its tone made our hats, clap and hand percussion
+much quieter than they were. Whether that reads as fuller or as dull only an ear can say.
 
 ## For the lead (files that are not mine)
 1. `credits.py` knows only instruments and `hits.json`: `kit.*` and `latin.*` make `render` refuse the score, and
