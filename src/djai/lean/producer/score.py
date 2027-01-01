@@ -71,7 +71,7 @@ style's usual sends for its role, written, these instead ({} is none).
   song bar, 1, 2 (half time) or 0.5. ``pitch``: semitones, -5 to 5. ``gain``: dB. ``fade``: [in, out] in beats. ``fit``: how a
   voice is put on the grid: "auto" (phrase by phrase only when its speed changes much), "whole" (stretched as one), "phrases",
   "lines" (also split within a sung line). A take of a "melody" or "music" part, as ``role`` "lead" with its own strip and duck,
-  is how the song's own instrument leads a drop.
+  is how the song's own instrument leads a drop. ``at`` keeps the take's place in the bar, to a sixteenth: song bar 26.1 goes to a remix bar .1.
 
 **moves** go over remix bars, [bar, value, shape], the shape being how the way TO that point goes ("hold": stay, then jump): "level" (dB), "lowpass" and "highpass" (Hz), "pan", "room", "hall", "echo" (dB), "width" (0 to 1.5).
 And one of the sound's own tone values, as "values.brightness" in that value's range: brightness, bright, drive, width, movement, metal,
@@ -118,6 +118,7 @@ WAYS = {"pattern": "a pattern", "hits": "a clip of hits", "notes": "a clip of no
         "under": "a doubling"}
 BPM, BARS, LUFS = (60, 180), (16, 400), (-14, -6)
 CLIP_DB = (0, 4)
+OFF_GRID_S = 0.015                          # a take further than this off a sixteenth is refused, as the check of the voice faults it
 _PITCH = re.compile(r"^([A-G])([#b]?)(-?\d)([+-]\d+(?:\.\d+)?)?$")
 _PC = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 
@@ -413,6 +414,23 @@ def _style(score: dict) -> list[str]:
     return []
 
 
+def _off_grid(score: dict) -> list[str]:
+    """A take keeps the song's place in the bar, to a sixteenth: a cut from song bar 26.1 belongs at a remix bar .1, not .0."""
+    out, bar_s = [], 4 * 60.0 / score["bpm"]
+    for t in score.get("tracks") or []:
+        for p in (t.get("play") or []) if isinstance(t, dict) and "part" in t else []:
+            a = p["take"][0] if isinstance(p.get("take"), list) and p["take"] else None
+            stretch, at = p.get("stretch", 1), p.get("at")
+            if not (_number(a) and _number(at) and stretch in (0.5, 1, 2)):
+                continue
+            places = (at - a * stretch) * STEPS
+            miss = (places - round(places)) * bar_s / STEPS
+            if abs(miss) > OFF_GRID_S:
+                out.append(f"track {t.get('name')!r}: take {p['take']} at {at:g} lands {1000 * miss:+.0f} ms off the sixteenths: a take keeps the song's "
+                           f"fraction of a bar (at {at + (a * stretch - at + 0.5) % 1 - 0.5:g})")
+    return out
+
+
 def check(score: dict, song: dict | None = None) -> list[str]:
     """What is wrong, in plain words; [] when it can be played. ``song``: ``{"bars", "parts", "tunes"}`` of the song folder, when there is one."""
     bars = score.get("bars")
@@ -437,6 +455,8 @@ def check(score: dict, song: dict | None = None) -> list[str]:
     for t in tracks:
         out += [f"track {t['name']!r}: {wrong}" for wrong in _track(t, names, score, bars, song)]
     out += _buses(score.get("buses") or {}, names)
+    if _number(score.get("bpm"), *BPM):
+        out += _off_grid(score)
     return out + [wrong for item in score.get("fx") or [] for wrong in _fx(item, names, bars)]
 
 
