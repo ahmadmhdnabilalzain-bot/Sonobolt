@@ -70,3 +70,34 @@ Other:
 - R1. The `adani` layer writes a bus with no compressor (`glue`).
 - R2. `flam`: 39 old drum hits in the takes stand 12 to 60 ms beside new ones; no tool takes them out.
 - P1. `pad.warm` for stabs is inaudible as it comes (attack 0.6 s).
+
+## Second round: on train 2 at `b3d58c29` (interim)
+
+Score: `tool-only-66-train2.json`. Played with the branch as it is, no merge of mine. Not yet in it: the newest build-up,
+bass-layer, drum and checks commits. "Before" is the third render above. Measured only.
+
+| Fault | Tool that made it | Before | After |
+| --- | --- | --- | --- |
+| `loudness` | check against the render | -12.7 against -10.5 | gone: -9.6 against -9.5 |
+| `builds` | `build_up` | falls 4.2 dB before the hole | gone |
+| `chops` | `build_up` reverse voice | not heard | gone (other build kinds) |
+| `motif` | check | recorded hook not counted | gone |
+| `kick_sound` | `kick_choice` against the check | wants F, no click | Bb is the third; the chord at bar 80 does not hold it |
+| `flam` | `form`'s takes, old drums in them | 39 hits | 91 hits, typical 29 ms |
+| `pitch_clash` | `bass_line` top layer | 40 % | 40 % (its fix is not in this head) |
+| `old_drums`, `old_drums_quiet` | the takes under the singer | unsure | fault: 7 % of a take at bar 68, 44 % in the quiet places at bar 88 |
+| `lead_share` | level of the recorded hook | not measured | 4 dB under the drums (7 at level 0) |
+| `tone` | kick and bass in the drops | no fault | 63 Hz at -3 dB, releases hold -22 to -6 |
+| `limiter` | drum peaks in the master | not measured | drops 3 and 4 lose 1.4 to 1.5 dB of attack, 1 allowed |
+
+Seven faults before, eight after: four gone, three stayed, five lines are new (four of them from checks or levels that are new).
+
+New gaps seen in this round:
+
+- N1. `kick_choice` says "ask again with" the score's chords; the agent refuses `chords=`.
+- N2. `build_up` writes its own bass track in the kind it picks for build 2 and in `snare`, `toms` and `tease`; `bass_line` then
+  refuses the score. `hand_drums` was taken.
+- N3. `kick_choice` gives the bass a level and a duck; a score with `"bass_line": true` can set neither (a bus can set the level).
+- N4. The form's takes under the singer are the "melody" part, which carries the old drums; "music" did no better.
+- N5. The kit kick it names peaks so high that the master stops at -13.5 LUFS until the drum bus is clipped as the style
+  manual advises; nothing does that for him.
