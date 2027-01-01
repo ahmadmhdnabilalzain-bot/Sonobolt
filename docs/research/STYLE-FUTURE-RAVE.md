@@ -10,13 +10,16 @@ of -13.2 to -14.5 dB, strokes only in the last bar (13 to 15); drops of 7 bars, 
 50 Hz -5 and 63 Hz -7 dB of the whole, peak over average 8.9 dB, low end mono, wide above 500 Hz, the second brighter and
 wider. Full figures: `docs/research/producer/drop-and-melody-lessons.md`. One remix is an example, not a quality mark.
 
-## The example's first drop, read from split parts (S5, the lead; not listened to)
-126.0 BPM, 7 bars and a bar without lows. Kick on every beat with its own top above 7 kHz; a bright backbeat on 2, 3 and 4,
-10 dB softer on 1; no hats, no percussion. A lead on every sixteenth, within 10 ms of the kick, the first of each beat 5 to
-6 dB softer: the pump is most of the groove. Lead -10.4, bass -14.4, drums -19.9 dB; side to mid -6 dB at 120 to 500 Hz,
--3.6 at 500 Hz to 2 kHz, -3.8 above, mono under 120 Hz. The bass only below 500 Hz, never on the beat, swelling from the
-second sixteenth to the beat's end. Before the drop: quiet and very wide, no voice. The style file and the example follow
-this; notes and sounds are our own, and it is one form among others.
+## The example's first drop (S5, the lead; not listened to)
+The first reading (from split parts) was withdrawn: the splitter had put the kick's body and part of the bass into "other".
+Measured again on sums that do not depend on it: 126.0 BPM, 8 bars (7 and one without lows), then the singer over the bass
+alone, narrow (side -8 dB). Kick first, lows second (under 120 Hz everything but the drums -10.1 dB, all over 120 Hz -15.5),
+lead third, like any club record. Kick on every beat with its own top above 7 kHz, long (to 3/8 of the beat); the bass fills
+the rest and rises 2.5 dB to the next kick, notes mostly 62 to 70 Hz. A bright backbeat, soft on 1; no hats or percussion. A
+lead on every sixteenth, pumped 6 to 8 dB in the first quarter of each beat. The last build: music steady at -15, top up 3
+dB, width opening -2 to +1 dB, lows thinning only 2 to 3 dB, a soft noise rising to -27.5; the last bar lows cut 10 dB,
+width closing to -5, one sung line alone at -21; then the drop, wide and 8 dB louder. One form among others; notes and
+sounds here are our own.
 
 ## Public pages (search-result excerpts only; the session could not open them)
 - [Melodigging: Future Rave](https://www.melodigging.com/genre/future-rave): 126 to 130 BPM, minor keys, saturated
@@ -37,9 +40,9 @@ energy than the example's 14 drop bars of 103), balance, ducking, sends, width, 
 Loudness gives way, not the hits: drops keep 9 dB or more of peak over average and the drums' attack loses 1 dB at most
 against the unlimited mix. On song 66 that puts the master at -11 LUFS (-10 lost 2.1 dB of attack, -12 lost 1.0 dB with the
 first, thinner balance), with the bass and stabs up and the clap down. The worked example takes both builds from the
-studio's `build_up` tool, two kinds (the song's riff through an opening filter, then a doubling snare roll). The tool keeps
-the beat running while its lows leave, which the owner's example does not (near silence until a roll in the last bar): where
-an ear prefers the example's held build, take the style's "build: quiet" and "build: last bar roll" patterns instead.
+studio's `build_up` tool, two kinds: `widen_then_alone` (the quiet build the example has: daw-survey's tool kind) and a
+doubling snare roll over a running beat. The example script adds to the tool's output what the checker's build rule asks of
+it: a third effect (a reverse into the drop), the lows leaving in steps, and a declared hole in the last bar.
 
 ## Not settled
 Only one record gave a bass figure, a lead rhythm and levels (S5). No new synth sound was needed for this version: `lead.rave`,
