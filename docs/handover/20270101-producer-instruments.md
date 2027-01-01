@@ -408,3 +408,20 @@ instrument from a pad inside "melody". By this reading the table above says: 66 
 under instrument counted. Lead levels stay at +4. The reading leaves out the kick's body, and the 3 and 10 dB are the
 lead's ruling, not measurements of releases.
 
+
+## `lead_level`: what to do about a drop's lead (1 January 2027; implemented and tested; nobody has listened)
+
+`producer/lead_level.py`. Called by craft's `draft` and production's engineer: `for_render(score, rendered, material)`
+gives one answer per drop; `apply(score, answer)` writes it. Read above 500 Hz; acts only under 3 dB, aims 3.5 so that
+the rendered file lands over 3. Order, as the lead set it:
+
+1. up to 2 dB out of the drums and chords where they cover the lead at its strongest band between 1 and 4 kHz;
+2. a thin lead (less than a quarter of its power above 500 Hz: this page's reading of "thin") gets a second instrument;
+3. the lead comes up, at most 4 dB on top of the level the score has (counted in the drop's level move);
+4. where that is not enough, the second instrument.
+
+The second instrument is a track of its own ("lead double ..."), in the drop only: the first one `instrument_fit` offers
+for the song, under the take or playing the same notes; 1.5 to 5 dB; rendered alone and measured before it is offered.
+Nothing is raised or added where the singer sings (the voice within 12 dB of the lead) or where the limiter already
+takes 5 dB. A drop the singer leads is left alone. Still under 3: `fault` true. Not in it yet: a made (synth) second
+sound; the synth builder's table has been asked for. The 12 dB and the quarter are choices, not measurements.
