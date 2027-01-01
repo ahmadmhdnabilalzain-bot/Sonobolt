@@ -2,7 +2,7 @@
 
 A sound is ``make(events, rate, values)`` with one number a value, the same samples every time. So the same notes are played
 at a few settings along the move ("stops") and crossfaded by the curve: no instrument changes, and nothing in the registry.
-Only values that change the tone may move. Values that change time or pitch (glide, detune, speed, drop, attack, release)
+Only values of pitched sounds that change the tone may move. Values that change time or pitch (glide, detune, speed, drop, attack, release)
 give two different waves, and a blend of them is not the sound in between.
 
 Measured on the 12 made basses and 22 made synth sounds (1 January 2027): a half-and-half of two settings an eighth of the
@@ -24,7 +24,7 @@ MOST = 9                                                                        
 
 
 def may_move(sound: Sound, name: str) -> bool:
-    return name in sound.params and name in TONE and (sound.name, name) not in NOT
+    return sound.kind == "notes" and name in sound.params and name in TONE and (sound.name, name) not in NOT
 
 
 def stops(low: float, high: float, span: float, most: int = MOST) -> np.ndarray:

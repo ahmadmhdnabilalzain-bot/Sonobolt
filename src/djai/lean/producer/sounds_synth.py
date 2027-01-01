@@ -61,7 +61,7 @@ def _strokes(events, per_second: float) -> list:
         count = max(1, int(round(e.length / step))) if e.length >= 1.5 * step else 1
         for i in range(count):
             length = step if i < count - 1 else e.length - i * step
-            out.append(Event(e.start + i * step, length, e.pitch, e.velocity * (1.0 if i % 2 == 0 else 0.8), e.nth * 512 + i))
+            out.append(Event(e.start + i * step, length, e.pitch, e.velocity * (0.9 if i % 2 == 0 else 0.75), e.nth * 512 + i))          # strokes pile up: each softer
     return out
 
 

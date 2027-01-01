@@ -434,3 +434,11 @@ def test_the_trial_refuses_a_broken_clip_that_is_not_broken(switched_on, tmp_pat
 def test_compare_says_when_only_the_start_was_heard(switched_on):
     long = render().mix
     assert "first 20 s" in hearing.compare(long, long * np.linspace(1, 0.1, len(long))[:, None], "better?", ears(), rate=RATE).text
+
+
+def test_a_heavy_low_end_is_not_measured_as_a_buried_singer(switched_on):
+    heavy = render()
+    low = stereo(tone(110.0, 0, len(heavy.mix), 0.8))               # far louder than the voice, and nowhere near the words
+    heavy.mix, heavy.tracks = heavy.mix + low, {**heavy.tracks, "bass": low}
+    lines = hearing.hear(heavy, score(), Material(), ears(Stand("grumbles")))      # it calls every singer buried
+    assert "fault" not in states(by_name(lines, "ears_voice_in_front"))

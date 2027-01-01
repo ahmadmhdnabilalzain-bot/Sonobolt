@@ -29,7 +29,7 @@ All on single notes, pairs and six-note chords made by the code itself, at 44.1 
 
 | Must | Measured | What it cannot tell |
 | --- | --- | --- |
-| No aliasing above -60 dB | Nothing between the partials above -60 dB at the bottom, middle and top of each range (noise off, voices at one pitch, brightest). With glide, vibrato and filter swing: the difference from a render at 4x the rate is under -110 dB on all 22 | Noise layers cannot be checked this way (they are noise) |
+| No aliasing above -60 dB | Nothing between the partials above -60 dB at the bottom, middle and top of each range (noise off, voices at one pitch, brightest). With glide, vibrato and filter swing: the difference from a render at 4x the rate is under -110 dB (by hand, all 26) | Noise layers cannot be checked this way (they are noise) |
 | Pitch within 2 cents, quarter tones | Within 1 cent with unison voices set to the note; the detuned voices' power centre within 2 cents | What a chorus is heard as |
 | No clicks | Notes start from silence and end in it, noises on, at both ends of every parameter; a glide has no step at the join | An attack meant to be percussive is not judged |
 | Six notes do not clip | Peak under 0.96 at two registers | A dense part may still reach the 0.97 limit and be turned down as a whole |
@@ -37,7 +37,7 @@ All on single notes, pairs and six-note chords made by the code itself, at 44.1 
 | Mono fold-down | Loses less than 3 dB, widest settings | Comb effects inside that figure |
 | Even loudness | Dense sweep (every 2 semitones, by hand): 1.5 dB spread at worst (`stab.noise`), most under 1 dB. Committed test: 6 pitches | Noise layers are not in the gain sum. K-weighting is not ears |
 | Deterministic | Same events, same samples | |
-| 4-minute part under 30 s | 3 to 17 s a sound on the session machine, one process (by hand, `... time`) | A slower PC; many tracks add up |
+| 4-minute part under 30 s | 3 to 17 s a sound on the session machine, one process (by hand, `... time`); with tremolo on long notes under 10 s | A slower PC; many tracks add up |
 
 By hand: `PYTHONPATH=src /opt/djai/bin/python tests/test_lean_producer_synth.py words` (or `time`), with sound names after it.
 

@@ -62,7 +62,8 @@ GAP_S = 1.0
 MARGIN = 1.5                   # reserved over the adapter's worst: one real reply once cost more than its worst (29 Dec 2026)
 ROUNDS = 4                     # the rounds of hearing a remix is priced for
 RING_HZ, BURIED_DB, LATE_BEATS = 80.0, -15.0, 0.3     # how the trap clips are broken
-FRONT_DB, UNDER_DB = -4.0, -9.0          # voice against the whole cut: clearly in front, clearly buried
+WORDS_HZ = (300.0, 4000.0)               # where words are understood (as ``checks`` measures it)
+FRONT_DB, UNDER_DB = -1.0, -6.0          # voice against all other tracks there: clearly in front, clearly buried
 HIT_DB = 1.5                             # a drop this much over its build, whole or in the low band, measurably hits
 STEMS = ("voice", "drums", "bass", "melody")
 VOICE_PARTS = ("voice", "lead", "backing")
@@ -457,18 +458,26 @@ def cuts(score: dict, rendered) -> list[Cut]:
 
 
 def _voice_measured(rendered, score: dict, view: _Render, cut: Cut) -> tuple[bool | None, str]:
-    """The singer's track against the whole cut: True clearly in front, False clearly buried, None in between or unknown;
-    and the figure, in words."""
+    """The singer's tracks against all the others, between ``WORDS_HZ``: True clearly in front, False clearly buried, None in
+    between or unknown; and the figure, in words. Both sides are read before the master."""
     tracks = getattr(rendered, "tracks", None) or {}
-    names = [t["name"] for t in score.get("tracks") or [] if t.get("part") in VOICE_PARTS and t["name"] in tracks]
-    if not names:
+    voices = {t["name"] for t in score.get("tracks") or [] if t.get("part") in VOICE_PARTS}
+    sides = [[_mono(x) for name, x in tracks.items() if (name in voices) is is_voice] for is_voice in (True, False)]
+    if not all(sides):
         return None, ""
-    voice = view.bars(np.sum([_mono(tracks[n]) for n in names], axis=0), cut.a, cut.b)
-    whole = view.bars(view.mix, cut.a, cut.b)
+    voice, rest = (_band(view.bars(np.sum(side, axis=0), cut.a, cut.b), view.rate, *WORDS_HZ) for side in sides)
     if not len(voice) or rms_db(voice) < -60:
         return None, ""
-    under = rms_db(voice) - rms_db(whole)
-    return True if under > FRONT_DB else False if under < UNDER_DB else None, f"; measured: the voice track is {under:+.0f} dB against the whole"
+    over = rms_db(voice) - rms_db(rest)
+    said = f"; measured: between 300 and 4000 Hz the voice is {over:+.0f} dB against everything else"
+    return True if over > FRONT_DB else False if over < UNDER_DB else None, said
+
+
+def _band(x: np.ndarray, rate: int, low: float, high: float) -> np.ndarray:
+    spectrum = np.fft.rfft(x)
+    hz = np.fft.rfftfreq(len(x), 1 / rate)
+    spectrum[(hz < low) | (hz >= high)] = 0
+    return np.fft.irfft(spectrum, len(x))
 
 
 def _hole(score: dict, view: _Render, cut: Cut) -> float | None:
@@ -484,11 +493,7 @@ def _hole(score: dict, view: _Render, cut: Cut) -> float | None:
 
 def _jump_db(before: np.ndarray, after: np.ndarray, rate: int) -> float:
     """How much louder ``after`` is, in the whole band or under 150 Hz, whichever says more."""
-    def low(x):
-        spectrum = np.fft.rfft(x)
-        spectrum[int(150 * len(x) / rate):] = 0
-        return np.fft.irfft(spectrum, len(x))
-    return max(rms_db(after) - rms_db(before), rms_db(low(after)) - rms_db(low(before)))
+    return max(rms_db(after) - rms_db(before), rms_db(_band(after, rate, 0, 150)) - rms_db(_band(before, rate, 0, 150)))
 
 
 def _trap_results(ask, material) -> dict[str, bool]:
