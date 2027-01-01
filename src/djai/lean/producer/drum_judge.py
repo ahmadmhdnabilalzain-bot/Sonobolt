@@ -25,11 +25,6 @@ CENTRES = [40, 50, 63, 79, 100, 126, 159, 200, 252, 317, 400, 504, 635, 800, 100
            6400, 8063, 10160, 12800]
 SIDES = {"under_120": (None, 120), "120_500": (120, 500), "500_2k": (500, 2000), "2k_8k": (2000, 8000), "over_8k": (8000, None)}
 BPM = 128
-# the club beat of drum_clips under store song 66 as it was when it passed the listening test (chosen 4 of 4 against two
-# released beats, 25252609): the numbers a change to the club kit is held against
-CLUB_YARDSTICK = ("peak over average: 12.1 dB; 125 to 315 Hz against the whole: -7.8 dB; backbeat against kick, 1 to 4 kHz: "
-                  "-10.6 dB; 315 to 630 Hz: -18.2 dB; 6.3 to 8 kHz: -28.8 dB")
-
 
 def _db(x: float) -> float:
     return round(float(10 * np.log10(x + 1e-12)), 1)

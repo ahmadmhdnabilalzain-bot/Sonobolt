@@ -124,3 +124,23 @@ Afro house clip is over their 90th percentile, and their peak over average is 10
   takes a made kick that passes.
 - Not mine to mend: the checks' `kick_sound` refuses the third where a loud section's chord lacks it, and can then want a
   note outside 50 to 65 Hz that it refuses too.
+
+### The drum listening tests are withdrawn (the lead, test three)
+
+**No listening verdict on drums counts, test two included.** Run again, the listener picked new kits over released beats
+4 of 18 and the known bad first kits 5 of 18, so it cannot tell them apart (and in another format it chose the second clip
+86 of 96). "Club passed, house and Afro failed" is withdrawn both ways. **These kits have not been heard by anyone who can
+judge; the owner's ear on the next remix is the first real verdict.** The numbers lead, against several released beats.
+
+The released drums with bass of `remix-parts.json` (two remixes, four passages): 125 to 315 Hz -6.9 to -3.3 dB, 315 to 630
+Hz -14.9 to -10.8, 6.3 to 8 kHz -22.4 to -9.0 (the lead's figures for the remix of 66: -16.5 and -25.8). Now:
+
+| Clip under song 66 | 125-315 | 315-630 | 6.3-8k | peak/avg |
+| --- | --- | --- | --- | --- |
+| club before (`drum_clips --styles club_before`) | -7.4 | -19.3 | -28.9 | 11.6 |
+| club | -7.4 | -19.3 | -24.6 | 12.2 |
+| house | -6.5 | -17.3 | -22.3 | 13.5 |
+| afro_house | -6.4 | -17.1 | -22.2 | 12.6 |
+
+Club is no longer frozen and got the same top lift as the others. House and Afro house are back on the reese (the rounder
+bass had emptied 315 to 630 Hz). 315 to 630 Hz is still under the released passages' lowest, most in club.
