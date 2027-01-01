@@ -16,7 +16,7 @@ sung again elsewhere in the song, in a chorus or on the hook, little music leaki
 be chopped, a length that sits in 1, 2 or 4 bars, a start on a beat or its "and". No listening model orders anything:
 it failed as a judge (1 January 2027); the producer chooses among the best five, whose words he can read.
 
-    python -m djai.lean.producer.voice_loops SONG_FOLDER        # the best five of a song folder
+    python -m djai.lean.producer.voice_loops SONG_FOLDER        # the best five of a song folder (--no-words for a log)
 
 Limits: readings of a separated voice, not taste; a hook sung once and plainly can rank under a lesser line that repeats.
 Nothing here has been heard.
@@ -31,10 +31,12 @@ import sys
 
 import numpy as np
 
+from ..booth import sections as section_file
 from . import sound_registry, voice, voice_tune
 
 SHORTEST, LONGEST = 0.5, 4.25            # a line in song bars
 # the weights fall in the order the lead gave (1 January 2027); the beat and the strength of the voice settle near ties
+TIE = 0.5                          # scores this near are no difference: the hook goes first, then what returns most
 WEIGHTS = {"comes back": 3.0, "hook": 2.5, "clean": 2.0, "steady": 1.5, "fits": 1.25, "on the beat": 1.0, "strong": 0.5}
 # recorded instruments that may answer the singer, the first one there is; never a synth lead
 ANSWERS = ("piano.house", "keys.house_piano", "piano.grand", "guitar.electric", "wind.flute", "mallet.marimba", "brass.stabs")
@@ -88,7 +90,7 @@ def lines(song, material=None) -> list[dict]:
     left = voice._blocks(raw.mean(axis=1), hop)
     loud = float(np.percentile(level[level > 1e-4], 90)) if (level > 1e-4).any() else 1.0
     cuts = [int(round(song.beat0 + (bar - 1) * 4 * beat)) for bar in voice.cut_points(song)]      # every end is in a pause
-    hooks, out, back = _hooks(material), [], {}
+    hooks, out, back, spoken = _hooks(material), [], {}, sentences(song)
     notes = [(p, q, m) for p, q, m in voice_tune.held(x)]
     for i, a in enumerate(cuts):
         for b in cuts[i + 1:]:
@@ -125,20 +127,47 @@ def lines(song, material=None) -> list[dict]:
             marks["comes back"] = min(len(back[key]) / 2, 1.0) * min(bars / 1.5, 1.0)        # a short scrap comes back by luck
             one, two = _bar(song, a), _bar(song, b)
             marks["hook"] = float(any(min(two, h1) - max(one, h0) > 0.5 * (two - one) for h0, h1 in hooks))
-            if back[key]:
-                why.append(f"comes back {len(back[key])} more times (bar {', '.join(f'{_bar(song, k * hop):.0f}' for k in back[key][:4])})")
+            why.append(f"returns {len(back[key])} more times (bar {', '.join(f'{_bar(song, k * hop):.0f}' for k in back[key][:4])})"
+                       if back[key] else "sung once")
             if marks["hook"]:
                 why.append("in a chorus or on the hook")
+            if piece := _sentence(spoken, one, two):
+                why.append(piece)
             why += [said for mark, least, said in (("clean", 0.6, "no music leaking round it"), ("steady", 0.6, "steady notes to chop"),
                                                    ("strong", 0.7, "sung strongly")) if marks[mark] >= least]
             why.append(f"{bars:.1f} bars" + (f", sits in {fits}" if fits else ""))
             why.append({1.0: "starts on the beat", 0.5: "starts on the \"and\" of a beat", 0.0: "starts off the eighths"}[marks["on the beat"]])
             out.append({"from": round(one, 3), "to": round(two, 3), "start": round(_bar(song, start), 3), "words": words_in(song, one, two),
+                        "hook": bool(marks["hook"]), "returns": len(back[key]),
                         "score": round(sum(WEIGHTS[k] * v for k, v in marks.items()), 2), "why": why})
     return out
 
 
 HEARD = "loops_heard.json"     # in the song folder: how many of a line's timed words a listener made out
+
+
+def sentences(song) -> list[tuple[float, float]]:
+    """Where each sentence of the text stands, in song bars: the lyric lines of ``structure.json``; without them the words
+    parted at a full stop, a question or exclamation mark, or half a second of quiet; [] where the folder has no words."""
+    data = section_file.read(song.folder) if song.folder else None
+    found = [(line["start_s"], line["end_s"]) for s in (data or {}).get("sections", []) for line in s["lines"]]
+    if not found:
+        open_ = False
+        for w in voice.words_of(song.folder) or [] if song.folder else []:
+            if open_ and w["start"] - found[-1][1] < 0.5:
+                found[-1] = (found[-1][0], w["end"])
+            else:
+                found.append((w["start"], w["end"]))
+            open_ = not w.get("word", "").strip().endswith((".", "?", "!"))
+    return [(_bar(song, voice._s(a)), _bar(song, voice._s(b))) for a, b in sorted(found)]
+
+
+def _sentence(spoken: list, a: float, b: float) -> str:
+    """Whether song bars ``a`` to ``b`` hold whole sentences; "" where none is known there."""
+    inside = [(x, y) for x, y in spoken if min(y, b) - max(x, a) > 0.1]
+    if not inside:
+        return ""
+    return "a piece of a sentence" if any(x < a - 0.1 or y > b + 0.1 for x, y in inside) else "whole sentences" if len(inside) > 1 else "a whole sentence"
 
 
 def words_in(song, a: float, b: float) -> str:
@@ -173,16 +202,23 @@ def _intelligible(song, line: dict) -> str | None:
 
 
 def ranked(song, material=None, n: int = 3) -> list[dict]:
-    """The ``n`` best lines that share no more than a quarter with a better one, best first."""
+    """The ``n`` best lines that share no more than a quarter with a better one, best first. Among lines within ``TIE`` of
+    the best left, one of the hook or chorus goes first, then the one that returns most often."""
     if "_producer_lines" not in song.__dict__:
         song.__dict__["_producer_lines"] = lines(song, material)
+    left = sorted(song.__dict__["_producer_lines"], key=lambda found: (-found["score"], found["from"]))
     out: list[dict] = []
-    for line in sorted(song.__dict__["_producer_lines"], key=lambda found: (-found["score"], found["from"])):
+    while left and len(out) < n:
+        near = [line for line in left if line["score"] >= left[0]["score"] - TIE]
+        line = max(near, key=lambda found: (found["hook"], found["returns"], found["score"], -found["from"]))
+        higher = left[0]["score"] - line["score"]
+        left.remove(line)
         if all(min(line["to"], o["to"]) - max(line["from"], o["from"]) < 0.25 * (line["to"] - line["from"]) for o in out):
-            note = _intelligible(song, line)
-            out.append({**line, "why": [*line["why"], note]} if note else line)
-        if len(out) == n:
-            break
+            notes = [_intelligible(song, line)]
+            if higher > 0:
+                notes.append(f"goes before a line scored {higher:.2f} higher: near enough, and this one "
+                             + ("is in the hook or chorus" if line["hook"] else "returns more often"))
+            out.append({**line, "why": [*line["why"], *filter(None, notes)]})
     return out
 
 
@@ -317,10 +353,10 @@ def tool(material, line: int = 0, shape: str = "", drop: float = 33, bars: int =
 QUESTION = "Which words do you hear in this clip? Write only the words."
 
 
-def table(found: list[dict]) -> str:
-    """Lines as the producer reads them, the words first."""
+def table(found: list[dict], words: bool = True) -> str:
+    """Lines as the producer reads them, the words first; ``words`` False: without them, for a log that others see."""
     return "LINES FOR A DROP, best first (a take of these cuts no word); choose by the words\n" + "\n".join(
-        f"{k}. \"{f.get('words') or '(no timed words)'}\" song bars {f['from']:g} to {f['to']:g} (score {f['score']:g}): {'; '.join(f['why'])}"
+        f"{k}. " + (f"\"{f.get('words') or '(no timed words)'}\" " if words else "") + f"song bars {f['from']:g} to {f['to']:g} (score {f['score']:g}): {'; '.join(f['why'])}"
         for k, f in enumerate(found, 1))
 
 
@@ -368,13 +404,15 @@ def listening(material, bpm: float, n: int = 4) -> dict:
 
 
 def main(argv: list[str]) -> int:
+    words = "--no-words" not in argv
+    argv = [a for a in argv if a != "--no-words"]
     if len(argv) != 1:
-        print("python -m djai.lean.producer.voice_loops SONG_FOLDER")
+        print("python -m djai.lean.producer.voice_loops SONG_FOLDER [--no-words]")
         return 2
     from . import material
 
     m = material.load(argv[0])
-    print(table(ranked(m.song, m, n=5)))
+    print(table(ranked(m.song, m, n=5), words))
     return 0
 
 
