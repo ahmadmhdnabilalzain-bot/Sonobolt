@@ -1,7 +1,8 @@
 # What kind of song each style likes, for styles.suits. Our judgement, none of it measured. A style's own [fits] may say any
 # of these keys, and then it counts instead.
 # sung_share: how much of the song is sung, 0 to 1. energy: how busy the song's drums are, 0 to 1. hand_drums: how well hand
-# drums in the song sit, 0 to 1. moods / against: words for the song or for what is wished.
+# drums in the song sit, 0 to 1. moods / against: words for the song or for what is wished. asked: what a style loses when
+# none of its moods is wished.
 
 [club]
 sung_share = [0.3, 0.9]
@@ -37,3 +38,11 @@ energy = [0.35, 0.9]
 hand_drums = 0.5
 moods = ["flirty", "party", "summer", "sensual", "latin", "playful"]
 against = ["sad", "melancholy"]
+
+[future_rave]
+asked = 0.1                 # a hard, dark sound: it comes first only when a word of the wish is one of its moods
+sung_share = [0.2, 0.85]
+energy = [0.5, 1.0]
+hand_drums = 0.2
+moods = ["dark", "hard", "rave", "aggressive", "festival", "energetic", "epic"]
+against = ["calm", "romantic", "sad", "soft", "chill", "intimate", "warm"]

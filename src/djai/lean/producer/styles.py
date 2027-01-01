@@ -858,6 +858,8 @@ def _rate(s: Style, likes: dict, facts: dict) -> tuple[float, list[str], list[st
     if mine := [w for w in facts["mood"] if w in likes.get("moods", [])]:
         keep += min(0.08 * len(mine), 0.24)
         pros.append((0.08 * len(mine), f"it is made for {' and '.join(mine)}"))
+    else:
+        lose(likes.get("asked", 0), "it is a sound to be asked for, and nothing in the wish asks for it")
     if theirs := [w for w in facts["mood"] if w in likes.get("against", [])]:
         lose(min(0.2 * len(theirs), 0.4), f"it is wrong for {' and '.join(theirs)}")
     return keep, [why for _, why in sorted(pros, reverse=True)], [why for _, why in sorted(cons, reverse=True)]

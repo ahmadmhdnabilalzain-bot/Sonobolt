@@ -49,6 +49,19 @@ def test_between_two_that_fit_alike_the_one_the_song_sits_deeper_inside_comes_fi
     assert busy[0] == "club" and busy.index("house") == 1, busy
 
 
+def test_a_hard_niche_sound_comes_first_only_when_the_wish_says_so():
+    facts = {"bpm": 126, "sung_share": 0.6, "energy": 0.85}
+    assert names(styles.suits(facts))[0] != "future_rave"
+    assert names(styles.suits(facts, mood="dark, hard"))[0] == "future_rave"
+
+
+def test_every_style_says_what_it_likes():
+    """A style the picker knows nothing of would have nothing against it and come first for any song."""
+    for name in styles.names():
+        likes = styles._likes(styles.style(name), name)
+        assert {"sung_share", "energy", "hand_drums", "moods", "against"} <= set(likes), name
+
+
 def test_the_tool_says_it_is_a_judgement_and_how_to_choose_otherwise():
     text = styles.tool({"bpm": 126}, mood="party")
     assert "judgement" in text and "\"why\"" in text and "Does not suit:" in text and "1. " in text and "3. " in text
