@@ -28,7 +28,9 @@ snare swing, when a long kick smears the sub, or when the bass holds all through
 | moombahton | 106 to 114 (file: to 112), usually 108 | four-on-the-floor house kick, clap on the dembow, open hat off the beat, tambourine, tom rolls | pitched lead with glide, detuned saws, filtered saw bass | S7, S8 |
 | perreo (club) | 94 to 103 | hard kit, snare and clap on every dembow hit, fewer hats, fixed velocity | driven long 808, one dark synth figure, half-step (i to bII) colour, stops | S6, S13 |
 
-The file has no variant field, so a pattern's or arrangement's name starts with its variant; a name without prefix serves all.
+In the file a pattern or arrangement with `variant` belongs to it, one without serves all four, and `[variants.<name>]` holds each
+variant's own tempo range (classic 92 to 100, pop 88 to 100, perreo 94 to 103, moombahton 106 to 112), balance, ducking, swing
+and loudness. The differences in level and loudness between variants are ours, apart from the sources named beside them.
 
 ## Tempo, and taking a faster or slower song in
 
