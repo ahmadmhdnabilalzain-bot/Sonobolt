@@ -23,10 +23,9 @@ One style file with four variants (`variant` = `piano`, `tech`, `slap`, `deep`, 
   and `words`. Which real sounds answer to them depends on the sound builders.
 
 ## What the shared format lacks (`styles.py` was not changed)
-1. Variants exist now for patterns and arrangements, but `[tempo]`, `[swing]`, `[balance]`, `[duck]` and `[master]`
-   are still one value a style. Per-variant values live only in words.
-2. `fits()` judges the whole 118 to 128 range, so it can call a song a good fit that suits only one variant.
-3. One bass sound a style; slap (plucked bass plus sine), tech and deep need different ones (said in each clip's words).
+Variants now have their own patterns, arrangements and `[variants.<name>]` tables (tempo, swing, balance, duck, master, bass
+sound); the tables were added after the promises builder showed that the words alone gave all four 124 BPM and -9 LUFS.
+Left: a variant cannot change which roles play, so "slap leaves the chords out of its drops" stays words and arrangements.
 
 ## Tried on a real song
 `docs/proof/producer-house-s99/`: a hand-written piano-house score for store song 99 on the joined tree, four rounds, ending
