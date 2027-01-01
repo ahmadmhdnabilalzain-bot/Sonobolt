@@ -479,3 +479,19 @@ def test_another_run_finds_the_tracks_on_disk(tmp_path):
     assert np.array_equal(again.mix, first.mix)
     (tmp_path / "song" / "song.json").write_text('{"changed": 1}')
     assert render(s, material, cache=Cache(folder=tmp_path / "kept")).report["made"] == 2
+
+
+def test_the_demo_score_is_playable_for_any_song():
+    from djai.lean.producer import render_demo, score as sc
+
+    for key, bpm in (("A minor", 95.0), ("F# major", 127.0), ("D minor", 66.0)):
+        material = Song()
+        material.key, material.bpm, material.bars, material.cents = key, bpm, 96, 12
+        material.phrases = [[9.0, 25.0], [41.0, 57.0], [60.0, 68.5]]
+        material.chords = [[1, "Dm"], [9, "Bbmaj7"], [41, "C#m"], [60, "F"]]
+        made = render_demo.score_for(material)
+        facts = {"bars": material.bars, "parts": ("voice",), "tunes": list(material.tunes)}
+        assert sc.check(made, facts) == [], key
+        assert made["bars"] == 120 and made["cents"] == 12
+        voice = next(t for t in made["tracks"] if t["name"] == "voice")
+        assert all(1 <= p["take"][0] < p["take"][1] <= material.bars + 1 for p in voice["play"])

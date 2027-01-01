@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from functools import lru_cache, partial
 from pathlib import Path
@@ -55,6 +55,7 @@ class Inst:
     touch: float = 0.0            # dB taken off above 2.5 kHz at velocity 0, for sets recorded at one strength only
     roll: bool = False            # a plucked sound that can be rolled: ``tremolo`` strikes it again and again
     once: bool = False            # a take that sounds a second time (the next pluck, a knock) is cut off there
+    tuned_by: str = ""            # a set too damped to read takes the tuning of the same note in this set of its pack
 
 
 @dataclass(frozen=True)
@@ -220,7 +221,7 @@ def read_take(path: Path, midi: int, loop: bool, onset: float, tune: str = "", o
     run = np.concatenate([[0.0], np.cumsum(power)])
     loudest = float(np.max(run[win:] - run[:-win])) / win
     gain = 10 ** (LEVEL_DB / 20) / max(np.sqrt(loudest / 2), 1e-6)
-    if tune == "chorus":                                        # a hall's low end differs between the sides: keep it in the middle
+    if tune:                                                   # a hall, or two microphones: the low end differs, keep it in the middle
         side = sosfilt(butter(4, 180, "highpass", fs=rate, output="sos"), (audio[:, 0] - audio[:, 1]) / 2).astype(np.float32)
         middle = audio.mean(1)
         audio = np.stack([middle + side, middle - side], axis=1)
@@ -318,6 +319,11 @@ def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.n
             takes = _alternates(zmap, nearest, e.velocity, inst.borrow)
             path, note = takes[e.nth % len(takes)]
             take = read_take(path, note, inst.loop, inst.onset, tune, inst.once)
+            if inst.tuned_by:                                       # the same key, left to ring
+                pack, _, low, below = inst.voices[0][0]
+                ring = zones((_one(pack, inst.tuned_by, low, below),))[note]
+                roots = [read_take(p, note, inst.loop, inst.onset, tune).root for layer in ring for p in layer]
+                take = replace(take, root=float(np.median(roots)))
             ratio = 2.0 ** ((e.pitch - take.root) / 12) * take.rate / rate
             frac = Fraction(1 / ratio).limit_denominator(4000)
             skipped = int(skip * rate)
@@ -407,7 +413,9 @@ INSTRUMENTS = [
     Inst("wind.bamboo", "lead", "bamboo flute, high and breathy: near a bansuri", _v(_one("inst_bamboo", "bamboo")), 70, 92, loop=True,
          legato=True, release=0.14, onset=-18),
     Inst("mallet.balafon", "lead", "West African balafon, dry wooden keys with a buzz: afro hooks", _v(_one("inst_balafon", "balafon")),
-         58, 92, release=0.3, bars=True),
+         55, 96, release=0.3, bars=True),
+    Inst("mallet.balafon_muted", "lead", "balafon with the keys damped: short knocks for busy figures", _v(_one("inst_balafon", "balafon_muted")),
+         55, 96, release=0.1, bars=True, tuned_by="balafon"),
     Inst("zither.tranh", "lead", "plucked zither (Vietnamese dan tranh), the nearest recording to a qanun", _v(_one("inst_tranh", "dantranh")), 45, 84,
          release=0.5),
     Inst("zither.prime", "lead", "bright small zither, a thin high qanun-like pluck", _v(_one("inst_zither", "zither")), 67, 96, release=0.4),
