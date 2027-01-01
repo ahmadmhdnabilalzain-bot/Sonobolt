@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from scipy.signal import butter, sosfilt
+from scipy.signal import butter, sosfilt, sosfiltfilt
 
 from djai.lean.limiter import true_peak_dbtp
 from djai.lean.producer import devices as d
@@ -438,6 +438,61 @@ def test_the_masters_two_depths():
     held = d.strip("master", lufs=-6, clip_db=0, max_limit_db=2)
     d.run(held, x)
     assert held.report["max_limiting_db"] <= 2.05 and not held.report["reached"]
+
+
+# ---- the finish (DJAI-694 to DJAI-696) ---------------------------------------------------------------------------
+
+def cents_off(y, hz):
+    """(average, 95 % of the time within) of the pitch against ``hz``, by demodulation: noise beside the tone is ignored."""
+    t = np.arange(len(y)) / RATE
+    z = y[:, 0].astype(np.float64) * np.exp(-2j * np.pi * hz * t)
+    low = butter(4, 40, "low", fs=RATE, output="sos")
+    z = sosfiltfilt(low, z.real) + 1j * sosfiltfilt(low, z.imag)
+    off = 1200 * np.log2(1 + np.diff(np.unwrap(np.angle(z)))[RATE // 2:-RATE // 2] * RATE / (2 * np.pi) / hz)
+    return off.mean(), np.percentile(np.abs(off), 95)
+
+
+def test_colour_stays_in_tune_keeps_its_level_and_does_not_pump():
+    x = sine(440, 6.0, 0.3)
+    m = d.strip("colour", amount=1, noise=0.3, wobble=0.5, drive=0.5, crush=0.3, space=0.3, bpm=125)
+    y = d.run(m, x)
+    mean, most = cents_off(y, 440)
+    assert abs(mean) < 0.5 and 3 < most < 8
+    assert db(y) - db(x) == pytest.approx(0, abs=0.2)
+    steps = [db(y[a:a + RATE // 10]) - db(x[a:a + RATE // 10]) for a in range(RATE, 5 * RATE, RATE // 10)]
+    assert max(steps) - min(steps) < 1.0
+    assert abs(cents_off(d.run(d.strip("colour", amount=1, wobble=1), x), 440)[0]) < 5
+
+
+def test_colours_noise_follows_the_sound_and_its_dropouts_are_asked_for():
+    x = np.zeros((4 * RATE, 2), np.float32)
+    x[:2 * RATE] = sine(440, 2.0, 0.3)
+    y = d.run(d.strip("colour", amount=1, noise=1, wobble=0, drive=0, space=0), x)
+    assert db(y[int(0.5 * RATE):RATE] - x[int(0.5 * RATE):RATE]) > db(x[:RATE]) - 45       # there, under the sound
+    assert db(y[int(3.5 * RATE):]) < -100                                                  # and gone with it
+    worn = d.run(d.strip("colour", amount=1, noise=0, wobble=0, drive=0, space=0, dropout=1), sine(440, 8.0, 0.3))
+    levels = [db(worn[a:a + RATE // 50]) for a in range(0, 7 * RATE, RATE // 50)]
+    assert max(levels) - min(levels) > 8
+
+
+def test_widen_is_as_wide_as_asked_and_gone_in_mono():
+    x = noise(3.0, 0.1, 9).mean(axis=1, keepdims=True).repeat(2, axis=1).astype(np.float32)
+    high = butter(4, 1000, "high", fs=RATE, output="sos")
+    for side_db in (-2.0, -8.0):
+        y = d.run(d.strip("widen", side_db=side_db), x)
+        mid, side = (y[:, 0] + y[:, 1]) / 2, (y[:, 0] - y[:, 1]) / 2
+        assert db(sosfilt(high, side)) - db(sosfilt(high, mid)) == pytest.approx(side_db, abs=0.2)
+        assert np.abs(mid - x[:, 0]).max() < 1e-6
+
+
+def test_every_element_has_a_finish_a_score_can_write():
+    x = noise(0.6) + hit(0.4, 0.6)
+    for element in d.ELEMENTS:
+        steps = d.finish(element, 124)
+        assert d.problems(steps) == [], element
+        assert np.isfinite(d.run(d.chain_of(steps), x)).all()
+    with pytest.raises(ValueError, match="oriental_lead"):
+        d.finish("cowbell")
 
 
 # ---- the master ------------------------------------------------------------------------------------------------

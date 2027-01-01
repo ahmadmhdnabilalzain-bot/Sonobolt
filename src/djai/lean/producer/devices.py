@@ -21,7 +21,8 @@ changes the input array. Settings at their neutral value change nothing, bit for
 same output.
 
 The families live in ``devices_tone`` (EQ, saturation, clipper, width), ``devices_dyn`` (compressors, dynamic EQ,
-de-esser, transient, duck), ``devices_repair`` (gate, resonance tamer), ``devices_space`` (chorus, doubler, reverbs, echo), ``devices_moves``, ``devices_master``; the chains
+de-esser, transient, duck), ``devices_repair`` (gate, resonance tamer), ``devices_finish``
+(colour, widen and the finishing chain of each element: ``finish(element, bpm)``), ``devices_space`` (chorus, doubler, reverbs, echo), ``devices_moves``, ``devices_master``; the chains
 by role and style in ``devices_presets``, the groove templates in ``devices_groove`` (``grooves()``).
 
 Limits: textbook devices of our own, measured on test signals for doing what is written; how they sound is not judged.
@@ -32,6 +33,7 @@ import numpy as np
 
 from .devices_base import Choice, Data, Num, Strip, gain
 from .devices_dyn import Compressor, DeEsser, Duck, DynamicEQ, Glue, Transient
+from .devices_finish import ELEMENTS, Colour, Widen, finish
 from .devices_groove import Groove, grooved, grooves
 from .devices_groove import manual as groove_manual
 from .devices_master import CEILING_DBTP, Master
@@ -96,7 +98,7 @@ class Parallel(Chain):
 
 KINDS: dict[str, type[Strip]] = {c.kind: c for c in (
     EQ, Tilt, Saturation, Clip, Width, Compressor, Glue, DynamicEQ, DeEsser, Transient, Duck, Chorus, Doubler, Reverb, Echo,
-    Move, Master, Chain, Parallel, Gate, Resonance, MidSide)}
+    Move, Master, Chain, Parallel, Gate, Resonance, MidSide, Colour, Widen)}
 
 
 # What a score's ``strip`` may not hold, and what to write instead.
@@ -234,8 +236,10 @@ def manual() -> str:
     rest = [f'- {kind} (not in a strip; {how}): {KINDS[kind].words}' for kind, how in NOT_IN_A_STRIP.items()]
     example = '"strip": [{"kind": "eq", "highpass": 120, "bands": [[900, -3, 1.4]]}, {"kind": "compressor", "ratio": 4}]'
     return (f"THE DEVICES. In a score: {example}. A setting left out is at its usual value; 'why' may stand beside any.\n"
-            + "\n".join(rows + rest) + "\n\n" + groove_manual())
+            + "\n".join(rows + rest)
+            + f"\n\nFINISHING CHAINS, ready as a \"strip\" for {', '.join(ELEMENTS)}: widen, colour and space a sound would "
+              "otherwise be dry and flat without.\n\n" + groove_manual())
 
 
-__all__ = ["keyed", "resonances", "problems", "chain_of", "grooved", "strip", "chain", "run", "preset", "bus", "master", "returns", "clear", "manual", "grooves", "Groove", "Strip", "Chain",
+__all__ = ["finish", "ELEMENTS", "keyed", "resonances", "problems", "chain_of", "grooved", "strip", "chain", "run", "preset", "bus", "master", "returns", "clear", "manual", "grooves", "Groove", "Strip", "Chain",
            "KINDS", "STYLES", "CEILING_DBTP", "Choice"]
