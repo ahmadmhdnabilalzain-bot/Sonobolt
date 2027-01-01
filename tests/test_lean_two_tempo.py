@@ -292,3 +292,53 @@ def test_the_other_maps_of_the_first_part_are_offered_as_whole_joined_songs():
     assert name == "smooth" and "on the other map" in other.report["reasons"] and "on the other map" not in song.report["reasons"]
     assert other.bars == song.bars and other.report["tempo_after"] == song.report["tempo_after"]
     np.testing.assert_array_equal(other.mix, song.mix)
+
+
+# --------------------------------------------------------------------------- the tracker's word does not decide (promises of the tests of find, heard and confirmed)
+TWO = [(40, 110.0), (48, 127.0)]          # 160 beats, then 192
+
+
+def flawed(kind):
+    """Beats of ``TWO`` as a poor tracker reads them: wrong in places, right again after each; the hits stay where they are."""
+    beats, _ = beat_times(*TWO)
+    if kind == "on_frames":                                       # a 20 ms frame: single beats read 0.46 or 0.48 s
+        return np.round(beats * 50) / 50
+    if kind == "two_missed":
+        return np.delete(beats, [200, 260])
+    if kind == "slow_stretches":                                  # here and there 8 beats are counted as 7, slower
+        for k in (320, 260, 200):
+            beats = np.concatenate([beats[:k], np.linspace(beats[k], beats[k + 8], 8)[:-1], beats[k + 8 :]])
+        return beats
+    if kind == "doubled_near_the_end":
+        return np.sort(np.concatenate([beats, (beats[320:325] + beats[321:326]) / 2]))
+    beats = beats.copy()                                          # two odd readings just after the change
+    beats[[162, 164]] += (0.11, 0.15)
+    return beats
+
+
+@pytest.mark.parametrize("kind", ["on_frames", "two_missed", "slow_stretches", "doubled_near_the_end", "uneven_after_the_change"])
+def test_a_trackers_errors_do_not_hide_move_or_retime_the_change(kind):
+    clean, downs = beat_times(*TWO)                               # the bar starts are the tracker's own word, and right here
+    found = two_tempo.plan(played(clean), None, RATE, flawed(kind), downs)
+    assert [round(r.bpm) for r in found.runs] == [110, 127]
+    (step,) = found.steps
+    change = 40 * 240.0 / 110.0
+    assert step.read and not step.beats and abs(step.end_s - change) < 0.1 and abs(step.start_s - change) < 0.1
+
+
+def test_a_change_only_the_tracker_claims_is_no_change():
+    steady, _ = beat_times((96, 122.5))
+    claimed, downs = beat_times((72, 122.5), (28, 142.8))
+    assert two_tempo.plan(played(steady), None, RATE, claimed[:-1], downs[:-1]) is None
+    assert two_tempo.plan(hits((230, 122.5)), None, 8000, np.zeros(0), np.zeros(0)) is None
+
+
+def test_nothing_is_stretched_or_moved_either_side_of_a_join_on_a_bar_line():
+    beats, downs = beat_times((16, 120.0), (16, 150.0))          # the change at 32 s, on both grids
+    x = stereo(played(beats))
+    song = two_tempo.make(straight, x, {"drums": x}, beats[:-1], downs[:-1], RATE, heard(beats, downs))
+    assert song.bpm == pytest.approx(120.0, abs=0.05) and song.report["tempo_after"]["bar"] == 17
+    np.testing.assert_allclose(song.mix[: 31 * RATE], x[: 31 * RATE], atol=1e-3)
+    assert abs(len(song.mix) - len(x)) <= RATE // 2
+    shift = len(x) - len(song.mix)
+    np.testing.assert_allclose(song.mix[34 * RATE - shift : 55 * RATE - shift], x[34 * RATE : 55 * RATE], atol=1e-3)
