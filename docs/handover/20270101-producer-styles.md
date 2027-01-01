@@ -60,6 +60,15 @@
   recorded sound of a named family, not a judgement of whether it fits the song.
 - Applied by hand to store 99: `20270101-producer-trial-99/`. Measured, not heard.
 
+## Builds and harmony (the lead's mend of false alarms, train 2)
+- A club build: 8 bars or more, three growing things or more, not dry (a track without "sends" counts as wet as the style's
+  own sends make it), a hole of a bar at most. No silence is asked and nothing is said of the bass in a build.
+- New harmony only in drops. A build, or a sung place where no take of the song is clean, may hold the song's own chords there
+  (pads: three quarters of the note time on chord tones; a low track in a build: on the roots).
+- A chop played as colour (role "texture" or "fx") is not counted as the singer.
+- Checked with daw-survey's `buildups.py` (their head c5277abc) on store songs 66 and 99, four builds each in a plain club
+  score with `style_rules.faults` only: no fault names the build or its tracks. Their 4-bar builds would be faults now.
+
 ## Forms (DJAI-683, 712; row 5 of the producer's board)
 - `producer/forms.toml`: five whole-song forms, read from measured or released remixes (the released remix of store song 66 first).
   Each section: job, bars, energy, what plays and leaves, which singing, how a build works, and what a repeated job brings.
@@ -68,8 +77,7 @@
   from its recording when played and from the singer when sung), `tool` for the agent, `faults(score)`.
 - `faults`: a section doing an earlier one's job with nothing new; said by `style_rules.faults` for any style.
 - A style names the forms it likes (`forms = [...]`); only `club.toml` does so far.
-- Club builds changed after the owner's verdict on the full-length remix (DJAI-711, board row 4): 4, 8 or 16 bars, each ending
-  in a hole of a beat to a bar, the singer cut to halves only where the build loops them (was: one build of 4 bars).
+- Every build in the forms, the club arrangements and the club example is of 8 bars or more (the owner's least).
 - Tried on store 99 only (all five forms, three lengths): 68 % to 100 % of lines depending on form and cut; "verses held back" in
   full is 124 bars. A plan is not a score: nothing of it was rendered or heard.
 

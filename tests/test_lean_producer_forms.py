@@ -32,10 +32,21 @@ def test_the_data_file_is_sound():
 def test_the_released_remix_s_form_is_the_one_read():
     held = forms.form(HELD)
     assert [(s.job, s.bars) for s in held.sections] == [
-        ("mix-in", 8), ("hook", 8), ("verse", 24), ("ride", 6), ("build", 4), ("drop-chops", 6), ("drop-sung", 10), ("verse", 21),
+        ("mix-in", 8), ("hook", 8), ("verse", 20), ("ride", 6), ("build", 8), ("drop-chops", 6), ("drop-sung", 10), ("verse", 21),
         ("drop-chops", 6), ("drop-sung", 10), ("hook", 9), ("mix-out", 8)]
     assert sum(s.bars for s in held.sections) == 120
     assert "bass" in held.sections[2].plays and held.sections[4].build
+    assert "written as 8" in held.source                          # the release's 4 bars of build, at the owner's least
+
+
+def test_every_build_is_of_eight_bars_or_more_in_every_cut():
+    for name in forms.names():
+        for length in forms.LENGTHS:
+            short = [s.bars for s in forms.adapt(forms.form(name), length) if s.job == "build" and s.bars < 8]
+            assert not short, (name, length, short)
+    data = forms.read()
+    next(s for s in data["forms"][0]["sections"] if s["job"] == "build")["bars"] = 4
+    assert any("a build is of 8 bars or more" in p for p in forms.problems(data))
 
 
 def test_the_low_end_runs_under_the_singer_in_every_form():
@@ -185,7 +196,7 @@ def score_(second: dict, kind="drop"):
 def test_the_same_job_again_with_nothing_new_is_a_fault():
     got = forms.faults(score_(None))
     assert len(got) == 1 and "'two' (bars 17 to 25)" in got[0] and "'one'" in got[0] and "nothing new" in got[0]
-    assert style_rules.faults(score_(None), song()) == got          # said with the style's rules, which house has none of
+    assert set(got) <= set(style_rules.faults(score_(None), song()))          # said beside the style's own rules
 
 
 @pytest.mark.parametrize("second", [

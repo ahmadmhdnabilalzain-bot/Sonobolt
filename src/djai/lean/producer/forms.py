@@ -26,6 +26,7 @@ VOICES = ("none", "verses", "more", "hook-lines", "chops", "loop")
 LENGTHS = ("radio", "full", "extended")
 PLAYS = (*score_rules.ROLES, "chops")
 LINES_KEPT, LONGER_BY, LONGEST_MORE = 0.7, 4, 48
+BUILD_LEAST = 8                             # bars: the owner's least for a build (1 January 2027)
 BREATH_REACH = 2.0                          # bars a stretch of singing may grow to end at a breath
 VOICE_PARTS = ("voice", "lead", "backing")
 
@@ -87,6 +88,8 @@ def problems(data: dict | None = None) -> list[str]:
                 out.append(f"{here}: bars 1 to 64 and energy 0 to 1")
             if not set(s.get("plays") or ["?"]) <= set(PLAYS) or not set(s.get("leaves", [])) <= set(PLAYS):
                 out.append(f"{here}: plays and leaves are of {', '.join(PLAYS)}")
+            if job == "build" and isinstance(s.get("bars"), int) and s["bars"] < BUILD_LEAST:
+                out.append(f"{here}: a build is of {BUILD_LEAST} bars or more")
             bare = job not in ("mix-in", "mix-out", "intro", "outro", "build")
             if bare and (s.get("voice") != "none" or "kick" in s.get("plays", [])) and "bass" not in s.get("plays", []) and not s.get("why"):
                 out.append(f"{here}: sung or beaten with no bass; add \"bass\" or say \"why\"")
@@ -339,8 +342,8 @@ def tool(material, name: str = "", length: str = "", bpm: float = 0) -> str:
     p = plan(name, material, length or None, bpm or None)
     kept = "" if p["kept"] is None else f", keeps {p['kept']:.0%} of the distinct lines"
     out = [f"FORM \"{name}\", {p['length']}: {p['bars']} bars, {p['seconds'] // 60}:{p['seconds'] % 60:02d} at {p['bpm']:g} BPM{kept}"]
-    out.append('The bass: write "bass_line": true in the score (the song\'s own line, lighter under the singer than in the drops, '
-               "gone only in the last bar or two before a drop).")
+    out.append('The bass: write "bass_line": true in the score (the song\'s own line, lighter under the singer than in the drops; '
+               "where it leaves before a drop is yours to choose, and a second build chooses differently).")
     out += [f"note: {x}" for x in p["notes"]]
     for s in p["sections"]:
         head = f"bars {s['from']}-{s['to']} {s['name']} (kind {s['kind']}, energy {s['energy']:g}): {', '.join(s['plays'])}"
