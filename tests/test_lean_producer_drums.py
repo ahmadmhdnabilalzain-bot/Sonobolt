@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from djai.lean.producer import risers, sound_registry, sounds_drums
+from djai.lean.producer import risers, sound_registry, sounds_drums, yardstick
 from djai.lean.producer.sound_registry import Event
 
 RATE = 44100
@@ -33,6 +33,8 @@ def test_every_family_is_there():
     assert {n.split(".")[0] for n in DRUMS} == {"kick", "clap", "snare", "hat", "ride", "shaker", "perc"}
     for style in ("punch", "house", "tech", "hard", "slap", "afro", "amapiano", "reggaeton"):
         assert DRUMS[f"kick.{style}"].role == "kick"
+    assert DRUMS["shaker.soft"].role == DRUMS["shaker.bright"].role == "hats"       # the styles balance a shaker as a hat
+    assert DRUMS["snare.rim"].role == "snare" and DRUMS["shaker.tambourine"].role == "percussion"
     for name in ("clap.club", "snare.rim", "snare.dembow", "hat.open", "hat.closed", "perc.doum", "perc.tek", "perc.ka", "perc.riq_tek",
                  "perc.frame_doum", "perc.conga_low", "perc.tom_low", "perc.woodblock"):
         assert DRUMS[name].kind == "drum" and DRUMS[name].licence == "own synth"
@@ -47,6 +49,20 @@ def test_every_drum_peaks_at_minus_three_ends_at_zero_and_is_the_same_twice():
         assert np.abs(y[0]).max() < 0.35, name
     for name in ("kick.house", "clap.club", "shaker.soft"):
         np.testing.assert_array_equal(play(name, (0, 1), (0.5, 0.5)), play(name, (0, 1), (0.5, 0.5)))
+
+
+def test_every_drum_strikes_on_its_written_time_and_rings_out():
+    """Read as the yardstick and the checks read a drum: the steepest rise; a clap's loudest sample is its first hand too."""
+    for name in DRUMS:
+        for nth in (0, 1):
+            sound = DRUMS[name]
+            y = sound.make([Event(yardstick.PRE, 0.1, 0, 0.8, nth)], RATE, sound.values()).astype(float)
+            assert -1.0 < yardstick.strikes(y.mean(axis=1)) < 6.0, (name, nth)
+            if name.startswith("clap."):
+                loudest = np.argmax(np.abs(y).max(axis=1)) / RATE - yardstick.PRE
+                assert loudest < 0.008, (name, nth, loudest)
+            if not name.startswith("kick."):                  # a kick is gated: still sounding when its fade begins
+                assert db(np.abs(y[-int(0.005 * RATE):]).max() / np.abs(y).max()) < -40, (name, nth)
 
 
 def test_velocity_repeats_and_an_empty_part():
@@ -94,7 +110,7 @@ def test_the_groove_hat_opens_on_X_and_the_next_stroke_shuts_it():
     shut = play("hat.groove", (0.0, 1.0), (0.2, 0.8))
     assert rms_db(shut[ring]) < -60
     assert rms_db(play("hat.groove", (0.0, 1.0), (0.0, 1.0), (0.2, 0.8))[ring]) < -60      # two at once are both shut
-    assert rms_db(play("hat.open", (0.0, 1.0), (0.2, 0.3))[int(0.5 * RATE):]) < rms_db(play("hat.open", (0.0, 1.0))[int(0.5 * RATE):]) - 8
+    assert rms_db(play("hat.open", (0.0, 1.0), (0.2, 0.05))[int(0.5 * RATE):]) < rms_db(play("hat.open", (0.0, 1.0))[int(0.5 * RATE):]) - 8
 
 
 def test_a_shaker_goes_forward_and_back():

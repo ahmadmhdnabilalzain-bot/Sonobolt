@@ -7,8 +7,8 @@ nothing has been accepted by ear: nobody has listened to any of it.**
 
 | Call | What comes back |
 | --- | --- |
-| `take(song, part, a, b, bpm, stretch=1, pitch=0, fade=(0, 0), raw=False)` | `(frames, 2)` float32, exactly `frames_of(a, b, bpm, stretch)` long. Voices come cleaned. `fade` is in beats of the remix |
-| `remarks(song, part, a, b, bpm, stretch=1, pitch=0)` | plain sentences for the producer: speed, a word or held note cut at an end (with a bar where nothing is sung), far pitch |
+| `take(song, part, a, b, bpm, stretch=1, pitch=0, fit="auto", fade=(0, 0), raw=False)` | `(frames, 2)` float32, exactly `frames_of(a, b, bpm, stretch)` long. Voices come cleaned. `fade` is in beats of the remix |
+| `remarks(song, part, a, b, bpm, stretch=1, pitch=0, fit="auto")` | plain sentences for the producer: speed, a word or held note cut at an end (with a bar where nothing is sung), far pitch |
 | `chop(song, chop, name)` | a `Sound` (kind `notes`): an event with pitch 0 plays the cut as a drum, with a pitch it plays it moved from `root`; not registered |
 | `clean(x, words, width)` | the cleaning alone |
 | `stutter`, `throw`, `double`, `octave_layer`, `lead_in`, `pad` | audio from audio; `throw` is longer than its input by the echoes, `lead_in` ends where the word begins |
@@ -20,10 +20,14 @@ folder does not), else `ValueError`.
 - **Time.** Voice within 15 % of its own speed: stretched whole (Rubber Band R3), every syllable keeps its beat. Further:
   each phrase starts at its own place of the bar, runs at most 10 % off its own speed (more only where it would run into
   the next), syllables are drawn towards sixteenths within about 15 % local speed, and phrases over 1.25 bars are split at a
-  dip, else between words, else before a syllable. Other parts are always stretched whole.
-- **Edges.** A word less than 40 % inside the take (or under 0.12 s) is silenced; a longer piece stays and `remarks` says
-  so. Words come from the folder's `words.json`; singing the transcription missed is reported too.
-- **Cleaning**, once per song and part: 75 Hz high-pass, gate by phrase (45 dB, soft, never closed on a word), de-ess
+  dip, else between words, else before a syllable. Other parts are always stretched whole. `fit` overrides: `whole`,
+  `phrases`, or `lines` (split at dips only).
+- **Edges.** A word less than 40 % inside the take is silenced, never more than 0.45 s of it. Where no word covers the
+  edge (no `words.json`, or singing it missed) only the bit of a syllable is silenced. Anything longer stays, and
+  `remarks` says so. (Until 362a037's parent, a folder without words could lose nearly a whole take: fixed, and checked on
+  song 100, four takes from -61 dB rms to within 1 dB of the part.)
+- **Cleaning**, once per song and part: lone clicks predicted anew over 2 ms (the render check's own test of a click;
+  song 100 bar 18.34 went from 17.2 times its surroundings to 2.2, 4 places changed in that voice), 75 Hz high-pass, gate by phrase (45 dB, soft, never closed on a word), de-ess
   above 5 kHz, phrases evened by 60 % (5 dB at most), sides at 0.35.
 
 ## Choices made
@@ -95,6 +99,23 @@ down 3 dB or more. De-ess and evening were not measured on their own.
 
 **Tricks** on four songs: right lengths, finite, under 2.1 s each. The pad's level swings 1.5 to 5.4 dB; on a rapped song
 (41) there is no held vowel to draw out and it is weak.
+
+## What phrase fitting can and cannot do
+Song 100 (dense singing, no word timings), the plan over the whole song at each speed (speed = (remix bpm / song bpm) /
+stretch); no audio was judged.
+
+| speed | sung time over 12 % off its own speed | silent holes inside lines, median (worst) | syllables off their musical place, median |
+| --- | --- | --- | --- |
+| 0.62 | 9 % | 0.78 s (1.3) | 0.30 s |
+| 0.72 | 10 % | 0.42 s (0.8) | 0.17 s |
+| 0.80 | 9 % | 0.23 s (0.3) | 0.08 s |
+| 1.20 | 95 % | none | 0.02 s |
+| 1.47 | 98 % | none | 0.02 s |
+
+**Re-placing helps only when the song is slowed.** When it must go faster there are no gaps to give: every phrase must be
+over before the next begins, so the words run at almost the full change. So a song of 66 to 98 BPM goes into 108 to 117
+with `stretch` 2 (speed 0.55 to 0.89), one of 131 to 195 with `stretch` 1, and below about 0.8 the lines come apart.
+Keeping whole lines at a faster reading is not possible by placing alone; the producer would have to leave lines out.
 
 ## What the numbers cannot tell
 - None of them says how it sounds: not whether the words are clear, the stretch audible or the singer still themselves.

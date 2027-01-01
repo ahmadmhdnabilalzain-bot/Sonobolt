@@ -5,7 +5,10 @@ install step puts in ``DJAI_SURGE_DIR`` (``tools/ops/setup_surge.sh``), and what
     ready()                                              # False when Surge is not installed: leave its sounds out
     patches("Pluck")                                     # names such as "patches_factory/Plucks/....fxp"
     parameters(patch)                                    # every parameter: {name: (value, lowest, highest, as shown)}
-    play(events, rate, patch, {name: value}, bpm=128, glide=0.0, seed=0) -> (frames, 2) float32
+    play(events, rate, patch, {name: value}, mods=[(source, name, depth)], bpm=128, glide=0.0, seed=0) -> (frames, 2) float32
+
+``mods`` wires a source to a parameter: "velocity", "keytrack", "filtereg", "lfo1" to "lfo6" (each voice's own) or "slfo1" to
+"slfo6" (the part's), ``depth`` from -1 to 1 of the parameter's range. That is how a harder note gets a brighter tone.
 
 ``events`` are the registry's ``Event``s: any pitch between the semitones (played by a per-note bend, within 0.6 cents), velocity
 as the patch answers it. Frame 0 is time 0 of the events; the end is where the patch has died away. ``bpm`` times what the patch
@@ -146,21 +149,18 @@ def parameters(patch: str | None, rate: int = 44100) -> dict:
 
 # ---- when each key goes down and up ------------------------------------------------------------------------------------
 
-def schedule(events: Sequence[Event], rate: int, block: int, glide: float = 0.0) -> tuple[list, dict]:
-    """``(actions, bends)``: actions ``(block, 0 release or 1 strike, channel, key, velocity, slides)`` in order, and the bend of
-    each channel in Surge's units. ``slides``: with a ``glide``, the strike begins before the note before it has ended. All whole semitones play on channel 0; otherwise each distinct fraction has a channel of its own
-    (1 to 15), so that many notes a quarter tone off share one."""
+def schedule(events: Sequence[Event], rate: int, block: int, glide: float = 0.0) -> list:
+    """``(block, 0 release or 1 strike, channel, key, velocity, slides, bend)`` in the order to do them; ``bend`` is the
+    channel's, in Surge's units. ``slides``: with a ``glide``, the strike begins before the note before it has ended. All whole
+    semitones play on channel 0. With a fraction anywhere, every note has one of the channels 1 to 15: notes of the same
+    fraction share one, and one whose notes have all been let go is bent anew, the longest free first."""
     notes = []
     for e in sorted(events, key=lambda e: (e.start, e.pitch, e.nth)):
         key = int(math.floor(e.pitch + 0.5))
         bend = int(round((e.pitch - key) / BEND_RANGE * 8192))
         on = max(int(round(e.start * rate / block)), 0)
         off = max(int(round((e.start + e.length) * rate / block)), on + 1)
-        notes.append([on, off, key, bend, int(min(max(round(e.velocity * 127), 1), 127))])
-    fractions = sorted({n[3] for n in notes})
-    if len(fractions) > 15:
-        raise ValueError("more than 15 different fractions of a semitone in one part")
-    channel = {b: i + 1 for i, b in enumerate(fractions)} if any(fractions) else {0: 0}
+        notes.append([on, off, key, bend, int(min(max(round(e.velocity * 127), 1), 127)), 0])
     if glide > 0:          # one voice: a note that only touches the one before must not slide, so that one is let go first
         for i, n in enumerate(notes):
             for m in notes[i + 1:]:
@@ -168,53 +168,69 @@ def schedule(events: Sequence[Event], rate: int, block: int, glide: float = 0.0)
                     if n[1] == m[0]:
                         n[1] = max(m[0] - 1, n[0] + 1)
                     break
+    if any(n[3] for n in notes):
+        bent: dict = {}          # channel: its bend
+        until = dict.fromkeys(range(1, 16), -1)          # channel: when its last note is let go
+        for n in notes:
+            channel = next((c for c, b in bent.items() if b == n[3]), None)
+            if channel is None:
+                channel = min(until, key=until.get)
+                if until[channel] > n[0]:
+                    raise ValueError("more than 15 different fractions of a semitone sounding at once")
+            bent[channel], n[5] = n[3], channel
+            until[channel] = max(until[channel], n[1])
     last: dict = {}
     for n in notes:          # the same key struck again on a channel: let it go first, or the release would take both
-        before = last.get((channel[n[3]], n[2]))
+        before = last.get((n[5], n[2]))
         if before and before[1] >= n[0]:
             before[1] = max(n[0] - 1, before[0] + 1) if before[1] > before[0] + 1 else before[1]
-        last[(channel[n[3]], n[2])] = n
+        last[(n[5], n[2])] = n
     slides = [glide > 0 and i > 0 and notes[i - 1][0] < n[0] < notes[i - 1][1] for i, n in enumerate(notes)]
-    actions = [(on, 1, channel[bend], key, vel, slide) for (on, off, key, bend, vel), slide in zip(notes, slides)]
-    actions += [(off, 0, channel[bend], key, 0, False) for on, off, key, bend, vel in notes]
-    return sorted(actions), {c: b for b, c in channel.items()}
+    actions = [(on, 1, channel, key, vel, slide, bend) for (on, off, key, bend, vel, channel), slide in zip(notes, slides)]
+    actions += [(off, 0, channel, key, 0, False, bend) for on, off, key, bend, vel, channel in notes]
+    return sorted(actions)
 
 
 # ---- playing -------------------------------------------------------------------------------------------------------------
 
-def play(events: Sequence[Event], rate: int, patch: str | None, values: dict | None = None, *, bpm: float = 120.0,
-         glide: float = 0.0, seed: int = 0) -> np.ndarray:
+def play(events: Sequence[Event], rate: int, patch: str | None, values: dict | None = None, *, mods: Sequence = (),
+         bpm: float = 120.0, glide: float = 0.0, seed: int = 0) -> np.ndarray:
     """``patch`` (None: Surge's plain starting sound) with ``values`` (``{parameter name: value}`` in Surge's own units)."""
     if not events:
         return np.zeros((0, 2), np.float32)
     if not ready():
         _open(patch, rate)          # says what is missing
-    return _apart(lambda: _render(list(events), rate, patch, values, bpm, glide, seed))
+    return _apart(lambda: _render(list(events), rate, patch, values, mods, bpm, glide, seed))
 
 
-def _render(events, rate, patch, values, bpm, glide, seed) -> np.ndarray:
+def _render(events, rate, patch, values, mods, bpm, glide, seed) -> np.ndarray:
     synth = _open(patch, rate)
     names = _named(synth)
     if wrong := sorted(set(values or {}) - set(names)):
         raise ValueError(f"no parameter {', '.join(map(repr, wrong))}: see parameters({patch!r})")
     for name, value in (values or {}).items():
         synth.setParamVal(names[name], float(value))
+    module = _load(str(home()))
+    for source, name, depth in mods:
+        number = getattr(module.constants, f"ms_{source}", None)
+        if number is None or name not in names:
+            raise ValueError(f"no modulation of {name!r} by {source!r}")
+        synth.setModDepth01(names[name], synth.getModSource(number), float(depth), 0, 0)
     if glide > 0:
         for scene in ("A", "B"):
             synth.setParamVal(names[f"{scene} Play Mode"], ONE_VOICE)
     sliding = None
     block = synth.getBlockSize()
-    actions, bends = schedule(events, rate, block, glide)
-    if any(bends.values()):
+    actions = schedule(events, rate, block, glide)
+    per_note = any(a[2] for a in actions)
+    if per_note:
         synth.mpeEnabled = True
         for controller, value in ((101, 0), (100, 0), (6, BEND_RANGE)):          # the bend range, said the MPE way
             synth.channelController(1, controller, value)
     for _ in range(PREROLL):
         synth.process()
     synth.restart(seed & 0xFFFFFFFF, float(bpm))
-    for channel, bend in bends.items():
-        if bend or channel:
-            synth.pitchBend(channel, bend)
+    bent: dict = {}
     chunk = int(0.25 * rate) // block
     most = actions[-1][0] + int(MOST_TAIL * rate) // block + chunk
     out = synth.createMultiBlock(most)
@@ -226,8 +242,11 @@ def _render(events, rate, patch, values, bpm, glide, seed) -> np.ndarray:
             synth.processMultiBlock(out, at, to - at)
             at = to
 
-    for when, strike, channel, key, velocity, slides in actions:
+    for when, strike, channel, key, velocity, slides, bend in actions:
         run(when)
+        if strike and per_note and bent.get(channel) != bend:
+            synth.pitchBend(channel, bend)
+            bent[channel] = bend
         if strike and glide > 0 and slides != sliding:          # Surge would slide from any earlier key: only into an overlap
             sliding = slides
             for scene in ("A", "B"):

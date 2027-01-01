@@ -463,3 +463,19 @@ def test_a_track_is_nudged_and_swing_makes_no_slide(cache, monkeypatch):
     ends = [n.start + n.length * RATE for n in got]
     assert ends[0] <= got[1].start + 1                 # written to touch: swing moved the first, no slide comes of it
     assert ends[2] > got[3].start + 1000               # written to overlap: it still does
+
+
+@pytest.mark.usefixtures("quick")
+def test_another_run_finds_the_tracks_on_disk(tmp_path):
+    (tmp_path / "song").mkdir()
+    (tmp_path / "song" / "song.json").write_text("{}")
+    material = Song()
+    material.folder = tmp_path / "song"
+    s = score(tracks=[{"name": "kick", "sound": "kick.house", "play": [{"pattern": "X...X...X...X...", "from": 1, "to": 3}]},
+                      {"name": "mine", "sound": "standin.tick", "play": [{"pattern": "x...............", "from": 1, "to": 3}]}])
+    first = render(s, material, cache=Cache(folder=tmp_path / "kept"))
+    again = render(s, material, cache=Cache(folder=tmp_path / "kept"))          # as a new process finds it: memory empty
+    assert (again.report["made"], again.report["kept"]) == (1, 1)       # the studio's kick is found; a stand-in is not trusted
+    assert np.array_equal(again.mix, first.mix)
+    (tmp_path / "song" / "song.json").write_text('{"changed": 1}')
+    assert render(s, material, cache=Cache(folder=tmp_path / "kept")).report["made"] == 2
