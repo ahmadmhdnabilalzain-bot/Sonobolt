@@ -774,13 +774,13 @@ def _tune(r: _Remix) -> Line:
 
 # ---------------------------------------------------------------- where the song itself sounds in the mix (``trace``)
 
-def _found(r: _Remix, part: str) -> list[trace.Run]:
-    """The straight runs of the song's ``part`` in the finished mix."""
-    if ("trace", part) not in r._takes:
+def _found(r: _Remix, part: str, want: dict | None = None, matched: set | None = None) -> list[trace.Run]:
+    """The straight runs of the song's ``part`` in the finished mix; ``want`` and ``matched`` as ``trace.Mix.places``."""
+    if want or ("trace", part) not in r._takes:
         if "mix" not in r._takes:
             r._takes["mix"] = trace.Mix(r.mix.mono, r.rate, r.bpm)
         song = _mono(r.take(part, 1, r.material.bars + 1, r.material.bpm))
-        r._takes["trace", part] = trace.straight(r._takes["mix"].places(song, r.rate, r.material.bpm))
+        r._takes["trace", part] = trace.straight(r._takes["mix"].places(song, r.rate, r.material.bpm, want, matched))
     return r._takes["trace", part]
 
 
@@ -821,25 +821,28 @@ def _singer(r: _Remix) -> Line:
     takes = [(t, p) for t, p in r.takes if t["part"] in VOICE_PARTS and p.get("stretch", 1) == 1]
     song = _sung(_mono(r.take("voice", 1, r.material.bars + 1, r.material.bpm)), r.rate)
     per = 240.0 / r.material.bpm * 100                                # steps of 10 ms in a bar of the song
-    expected = set()
+    expected, want, first = set(), {}, int(round(r.first))
     for _, p in takes:
         a, b = p["take"]
         for k in range(int(b - a)):
             part = song[int((a - 1 + k) * per):int((a + k) * per)]
             if len(part) and part.mean() >= SUNG_BAR:
                 expected.add(int(p["at"] + k))
+                want[int(p["at"] + k) - first] = (a + k, int(round(p.get("pitch", 0))))
     if not expected:
         return Line("singer", MISSING, None, "The score writes no sung take at its own length, so there is nothing to look for.")
-    runs = _found(r, "voice")
-    heard = {int(round(r.first)) + run.first + k for run in runs for k in range(run.bars)}
-    share = len(expected & heard) / len(expected)
-    missing = sorted(expected - heard)
+    asked: set[int] = set()
+    runs = _found(r, "voice", want, asked)
+    heard = {first + run.first + k for run in runs for k in range(run.bars)}
+    share = len(expected & (heard | {first + bar for bar in asked})) / len(expected)
+    missing = sorted(expected - heard - {first + bar for bar in asked})
     told = "; ".join(_run_words(r, run) for run in runs[:8]) or "nowhere"
     extra = sorted(heard - {int(p["at"] + k) for _, p in takes for k in range(int(p["take"][1] - p["take"][0]) + 1)})
     return Line("singer", _grade(share, 0.5, 0.2), missing[0] if missing and share < 0.5 else None, f"The song's own singer is found in {100 * share:.0f} % of the "
                 f"{len(expected)} bars where the score puts singing" + (f", not in bars {_bar_names(missing)}" if share < 0.5 else "") + f". Found in straight lines: remix "
                 f"{told}" + (f"; also where no take is written: {_bar_names(extra)}" if len(extra) >= 4 else "") + ". A LEAD: found only in runs of 4 bars or more; a short "
-                "cry under a full drop is missed, and a chorus that repeats has several right places.")
+                "cry under a full drop is missed, and a chorus that repeats has several right places. A loop too short for such a line counts bar by bar where "
+                "the mix fits the very song bar the score names.")
 
 
 def _old_drums_trace(r: _Remix) -> Line:

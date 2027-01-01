@@ -6,6 +6,9 @@ part, at pitch moves of -3 to 3 semitones, and its best place kept. One such pla
 "matches" most bars); what counts is a STRAIGHT LINE: 4 remix bars or more whose place in the song moves on by one bar a bar,
 at one pitch. The lead's seven control runs with another song's singer or instruments gave no bar in a straight line.
 
+A loop of a bar or two never makes such a line. Where the score names the song bars a remix bar was taken from, that one
+place can be asked about instead (``want``).
+
 Limits: a repeated chorus has several right places; a short cry under a full drop may be missed; a take stretched to half or
 double time is not followed; a heuristic, no probability.
 """
@@ -24,6 +27,7 @@ PITCHES = 200.0 * 2 ** (np.arange(4 * 36 + 3) / 36)
 MOVES = range(-3, 4)                       # semitones
 NEED, OFF = 4, 0.15                        # bars in a row; how far each step may be from one bar
 QUIET = 35                                 # per cent of the part's frames, the quietest, that are left out
+AS_GOOD = 0.97                             # of the best fit: the place a score names counts as matched when it fits this well
 
 
 @dataclass(frozen=True)
@@ -66,8 +70,12 @@ class Mix:
         self.rows[energy < 1e-6] = 0
         self.bars = int(round(len(mono) / rate * bpm / 240.0))
 
-    def places(self, part: np.ndarray, rate: int, song_bpm: float) -> list[tuple[float, int] | None]:
-        """For each remix bar, the best place ``(song bar from 1, move)`` of the part; None where the mix says nothing."""
+    def places(self, part: np.ndarray, rate: int, song_bpm: float, want: dict[int, tuple[float, int]] | None = None,
+               matched: set[int] | None = None) -> list[tuple[float, int] | None]:
+        """For each remix bar, the best place ``(song bar from 1, move)`` of the part; None where the mix says nothing.
+        ``want``: where a score says a bar comes from, ``{bar: (song bar, move)}``; a bar whose named place fits as well as
+        the best is put into ``matched``. Only then does a single bar count: it was asked about one place, not searched for
+        among thousands."""
         rows, energy = _frames(part, rate, HOP * self.bpm / song_bpm)          # the part in remix time
         rows[energy <= max(float(np.percentile(energy, QUIET)), 1e-6)] = 0
         width = int(round(2 * self.per_bar))
@@ -87,6 +95,12 @@ class Mix:
             if best <= 0:
                 out.append(None)
                 continue
+            if want and bar in want and matched is not None:
+                song_bar, move = want[bar]
+                at = int(round((song_bar - 1) * self.per_bar))
+                near = fits[move + 3, max(at - 2, 0):at + 3] if -3 <= move <= 3 else fits[:0]
+                if near.size and float(near.max()) >= AS_GOOD * best:
+                    matched.add(bar)
             move, lag = np.unravel_index(int(np.argmax(fits)), fits.shape)
             out.append((1 + lag / self.per_bar, int(move) - 3))
         return out
