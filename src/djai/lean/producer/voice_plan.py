@@ -38,7 +38,6 @@ KEEP = 0.7                       # of the sung time, at the least (the owner: 70
 LINE_BARS = (1.0, 4.0)           # a line is put together of pauses' pieces until it is this long
 REST_BARS = 1.0                  # a silence this long ends a line whatever its length
 EDGE_BARS = 0.5                  # of the pause on either side that goes with a line
-BREATH_BEATS = (0.35, 0.25)      # in a stretch longer than a line with no usual pause, a shorter breath will do
 RADIO_S = 240                    # the longest a radio cut may last
 ALIKE = 0.55                     # of the moments either sings, both on the same pitch
 FAST, SLOW = 0.15, 0.15          # a voice this much off its own speed is still sung whole
@@ -83,16 +82,9 @@ def song_lines(song) -> list[dict]:
         return cache["_producer_plan_lines"]
     x = voice._kept(song, "voice")[0]
     sung = _sung(song)
-    cuts = voice.cut_points(song)
+    cuts = voice.breaks(song, LINE_BARS[1])
     ends = [1 + (len(x) - song.beat0) / (4 * 60.0 * voice.RATE / song.bpm)]
     marks = [min(1.0, sung[0][0] if sung else 1.0), *cuts, *ends]
-    said_at = [(_bar(song, a), _bar(song, b)) for a, b in voice.words(song)]
-    for least in BREATH_BEATS:
-        longer = [(a, b) for a, b in zip(marks, marks[1:]) if _length(_inside(sung, a, b)) > LINE_BARS[1]]
-        if longer:
-            more = [m for m in voice.cut_points(song, least=least) if any(a + 0.5 < m < b - 0.5 for a, b in longer)
-                    and not any(x + 0.02 < m < y - 0.02 for x, y in said_at)]
-            marks = sorted({*marks, *more})
     pieces = [(a, b, _inside(sung, a, b)) for a, b in zip(marks, marks[1:]) if _inside(sung, a, b)]
     joined: list[list] = []
     for a, b, inside in pieces:

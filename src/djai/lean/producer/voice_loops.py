@@ -89,7 +89,9 @@ def lines(song, material=None) -> list[dict]:
     level = voice._blocks(x.mean(axis=1), hop)
     left = voice._blocks(raw.mean(axis=1), hop)
     loud = float(np.percentile(level[level > 1e-4], 90)) if (level > 1e-4).any() else 1.0
-    cuts = [int(round(song.beat0 + (bar - 1) * 4 * beat)) for bar in voice.cut_points(song)]      # every end is in a pause
+    usual, marks_ = set(voice.cut_points(song)), voice.breaks(song, LONGEST)                      # every end is in a pause
+    cuts = [int(round(song.beat0 + (bar - 1) * 4 * beat)) for bar in marks_]
+    short = {cut for cut, bar in zip(cuts, marks_) if bar not in usual}
     hooks, out, back, spoken = _hooks(material), [], {}, sentences(song)
     notes = [(p, q, m) for p, q, m in voice_tune.held(x)]
     for i, a in enumerate(cuts):
@@ -136,6 +138,8 @@ def lines(song, material=None) -> list[dict]:
             why += [said for mark, least, said in (("clean", 0.6, "no music leaking round it"), ("steady", 0.6, "steady notes to chop"),
                                                    ("strong", 0.7, "sung strongly")) if marks[mark] >= least]
             why.append(f"{bars:.1f} bars" + (f", sits in {fits}" if fits else ""))
+            if a in short or b in short:
+                why.append("an end is at a short breath of a singer who hardly stops: hear that no word is cut")
             why.append({1.0: "starts on the beat", 0.5: "starts on the \"and\" of a beat", 0.0: "starts off the eighths"}[marks["on the beat"]])
             out.append({"from": round(one, 3), "to": round(two, 3), "start": round(_bar(song, start), 3), "words": words_in(song, one, two),
                         "hook": bool(marks["hook"]), "returns": len(back[key]),
