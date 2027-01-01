@@ -1,0 +1,633 @@
+name = "house"
+title = "Vocal house: a pop song remixed as piano, tech, slap or deep house"
+words = """
+A pop song over four on the floor with the voice in front and the song's own hook kept. Choose ONE variant for the whole remix
+and take its patterns, basses, tempo and arrangement: their names begin with it. A name without a variant fits all four.
+piano: classic house, 124 BPM, swing 0.14, bright syncopated piano or organ, open hat off the beat, master -9 LUFS. For a song
+with a real melody and chords, most of all a major or soulful one.
+tech: tech house, 126 BPM, swing 0.12, dry and percussive, a rolling or stabbing bass, little harmony, the voice cut into a short
+loop, master -8.5 LUFS. For a chantable, rhythmic hook.
+slap: slap house, 124 BPM, straight, a short hard kick and a plucked syncopated bass that IS the drop, the voice pitched or
+doubled an octave up, master -8 LUFS. For a minor-key chorus that can take speeding up.
+deep: deep house, 122 BPM, swing 0.16, soft kick, warm sevenths and ninths, round sub, the voice close and dry, master -10 LUFS.
+For an intimate, sung song.
+Against the balance below: slap lifts the bass 2 dB and ducks it 9 dB, and drops the chords from the drop; tech drops the
+chords 3 dB; deep drops snare and hats 2 dB.
+"""
+known_by = [
+  "four-on-the-floor kick with a clap on beats 2 and 4",
+  "an open hat between the kicks",
+  "piano: syncopated piano or organ chords that push ahead of the beat",
+  "tech: percussion and bass carry it, with a short vocal loop",
+  "slap: a short dry kick and a plucked bass that jumps octaves between the kicks",
+  "deep: soft drums, seventh and ninth chords, the singer very close",
+]
+kills = [
+  "a buried voice, or a voice whose downbeat misses the kick",
+  "a bass note that is still sounding when the next kick lands (tech, slap, piano)",
+  "straight, unswung tops in piano, tech and deep house",
+  "slap: a long boomy kick, or pads over the drop",
+  "tech: busy chords; deep: a bright aggressive lead or a crushed master",
+  "a song sped up or slowed past what its voice bears",
+  "chords with thirds under a melody with quarter tones",
+  "no drums at the start or the end, leaving the DJ nothing to mix with",
+]
+sources = [
+  "S1 https://www.attackmagazine.com/technique/beat-dissected/90s-house/ : 122 to 127 BPM, swing 55 to 60%, 909",
+  "S2 https://www.native-instruments.com/blogs/blog/tech-house and https://www.edmprod.com/how-to-make-tech-house/ : tech house 124 to 128 (which page was not named)",
+  "S3 https://blog.native-instruments.com/how-to-make-a-slap-house-track : 125 BPM, bass on chord roots with octave jumps",
+  "S4 https://www.odesamusic.com/2026/09/how-to-make-slap-house-like-imanbek.html : 122 to 126, short plucked bass between kicks",
+  "S5 https://blog.landr.com/slap-house : short percussive hollow kick",
+  "S6 https://zipdj.com/?p=35392 and https://digitaldjpool.com/blog/dj-bpm-guide/ : deep house 110 to 125, guides disagree",
+  "S7 https://pulsia.studio/en/blog/make-a-house-bassline/ and other bass tutorials of one search: off-beat bass (this page), swing 56 to 58%, release 100 to 120 ms (page not named)",
+  "S8 https://www.attackmagazine.com/technique/beat-dissected/dusted-deep-house/ : 123 BPM, 59% swing (page not named)",
+  "S9 https://theproducerschool.com/blogs/featured-blogs/building-a-rolling-bassline-like-chris-stussy-the-3-note-pattern-that-defines-modern-tech-house : rolling bass on 3 notes",
+  "S10 https://modeaudio.com/magazine/turn-any-synth-into-a-deep-house-chord : minor ninth voicing",
+  "S11 https://www.musicradar.com/how-to/how-to-create-classic-chicago-house-spread-piano-chords : piano chords, pushed a sixteenth",
+  "S12 https://audio.com/blog/sidechain-compression  and other guides of one search: bass 3 to 6 dB, pads 6 to 12 dB (page not named)",
+  "S13 https://www.mixgraph.io/tools/lufs-meter : released house median -9.2, tech -8.9, deep -10.3 LUFS",
+  "S14 https://online.berklee.edu/takenote/remix-song-structure/ : 16-bar intro, club blocks",
+  "S15 docs/REMIX-RESEARCH.md : stretch accepted to 10%, warned to 15%",
+  "Read as search summaries only, not as pages: see docs/research/STYLE-HOUSE.md",
+]
+
+[tempo]
+low = 118          # S6: the slow end of deep house
+high = 128         # S2: the fast end of tech house
+usual = 124        # S1, S3
+takes = ["straight", "half", "double"]
+most_stretch = 0.15    # S15
+words = "piano 124 (120 to 127), tech 126 (124 to 128), slap 124 (122 to 126), deep 122 (118 to 124). Speeding a voice up is kinder than slowing it; a song of 75 to 100 BPM fits house badly."     # S1 S2 S3 S4 S6
+
+[swing]
+usual = 0.12       # S7
+most = 0.24        # our judgement
+words = "piano 0.14 (S1), tech 0.12 (S7), slap 0 (our judgement), deep 0.16 (S8). Closed hats, shaker, percussion and bass swing alike; kick, clap and open hat sit on the grid."
+
+[fits]
+maqam = 0.6                  # our judgement
+swung = 0.7                  # our judgement
+words_a_second = [0.5, 3.0]  # our judgement
+
+# ---- drums (every pattern is our own; what the styles do: S1 S3 S5 S8) ----
+[[drums]]
+role = "kick"
+name = "four"
+sound = "kick"
+want = "house kick; slap: very short, hard and hollow; deep: soft and round; tech: tight with weight at 50 Hz"
+energy = [0.3, 1.0]
+pattern = "X...X...X...X..."
+
+[[drums]]
+role = "kick"
+name = "piano: pickup"
+sound = "kick"
+want = "909-like kick"
+energy = [0.6, 1.0]
+pattern = "X...X...X...X...|X...X...X...X..g"
+
+[[drums]]
+role = "kick"
+name = "deep: soft"
+sound = "kick"
+want = "soft round kick, little click"
+energy = [0.0, 0.7]
+pattern = "x...x...x...x..."
+
+[[drums]]
+role = "kick"
+name = "tech: skip"
+sound = "kick"
+want = "tight punchy kick"
+energy = [0.6, 1.0]
+pattern = "X...X...X...X...|X...X..gX...X..."
+
+[[drums]]
+role = "kick"
+name = "slap: breath"
+sound = "kick"
+want = "very short hollow kick"
+energy = [0.7, 1.0]
+pattern = "X...X...X...X...|X...X...X......."
+
+[[drums]]
+role = "kick"
+name = "turnaround"
+sound = "kick"
+want = "the kick of the section"
+energy = [0.4, 1.0]
+pattern = "X...X...X...X.x."
+fill = true
+
+[[drums]]
+role = "kick"
+name = "stop"
+sound = "kick"
+want = "the kick of the section"
+energy = [0.4, 1.0]
+pattern = "X...X...X......."
+fill = true
+
+# claps and snares
+[[drums]]
+role = "snare"
+name = "two and four"
+sound = "clap"
+want = "house clap; slap: a short dry snap"
+energy = [0.3, 1.0]
+pattern = "....X.......X..."
+
+[[drums]]
+role = "snare"
+name = "piano: pickup"
+sound = "clap"
+want = "909-like clap"
+energy = [0.6, 1.0]
+pattern = "....X.......X...|....X.......X..g"
+
+[[drums]]
+role = "snare"
+name = "deep: ghost"
+sound = "clap"
+want = "soft clap or rim"
+energy = [0.0, 0.7]
+pattern = "....x.......x...|....x.....g.x..."
+
+[[drums]]
+role = "snare"
+name = "tech: answer"
+sound = "clap"
+want = "dry short clap"
+energy = [0.6, 1.0]
+pattern = "....X.......X...|....X..g....X.g."
+
+[[drums]]
+role = "snare"
+name = "slap: double"
+sound = "snare"
+want = "tight snappy snare"
+energy = [0.7, 1.0]
+pattern = "....X.......X...|....X.......X.x."
+
+[[drums]]
+role = "snare"
+name = "build in eighths"
+sound = "snare"
+want = "tight snare; the snare_roll fx takes over in the last bars"
+energy = [0.5, 0.85]
+pattern = "o.o.o.o.x.x.x.x."
+
+[[drums]]
+role = "snare"
+name = "fill: two sixteenths"
+sound = "snare"
+want = "tight snare"
+energy = [0.4, 1.0]
+pattern = "....X.......X.xx"
+fill = true
+
+[[drums]]
+role = "snare"
+name = "fill: roll"
+sound = "snare"
+want = "tight snare"
+energy = [0.6, 1.0]
+pattern = "....X...x.x.xxXX"
+fill = true
+
+# closed hats
+[[drums]]
+role = "hats"
+name = "light eighths"
+sound = "hat"
+want = "soft closed hat"
+energy = [0.0, 0.7]
+pattern = "o.g.o.g.o.g.o.g."
+
+[[drums]]
+role = "hats"
+name = "piano: sixteenths"
+sound = "hat"
+want = "909-like closed hat"
+energy = [0.7, 1.0]
+pattern = "xgogxgogxgogxgog"
+
+[[drums]]
+role = "hats"
+name = "tech: shuffle"
+sound = "hat"
+want = "dry tight closed hat"
+energy = [0.5, 1.0]
+pattern = "gox.gox.gox.gox."
+
+[[drums]]
+role = "hats"
+name = "slap: eighths"
+sound = "hat"
+want = "crisp closed hat"
+energy = [0.6, 1.0]
+pattern = "o.x.o.x.o.x.o.x."
+
+[[drums]]
+role = "hats"
+name = "deep: between"
+sound = "hat"
+want = "dull quiet closed hat"
+energy = [0.3, 0.9]
+pattern = ".g.o.g.o.g.o.g.o"
+
+# open hats
+[[drums]]
+role = "hats"
+name = "open off the beat"
+sound = "hat.open"
+want = "short open hat"
+energy = [0.5, 1.0]
+pattern = "..x...x...x...x."
+
+[[drums]]
+role = "hats"
+name = "piano: loud open"
+sound = "hat.open"
+want = "909-like open hat"
+energy = [0.8, 1.0]
+pattern = "..X...X...X...X."
+
+[[drums]]
+role = "hats"
+name = "deep: soft open"
+sound = "hat.open"
+want = "short, dark open hat"
+energy = [0.3, 0.9]
+pattern = "..o...o...o...o."
+
+[[drums]]
+role = "hats"
+name = "tech: half open"
+sound = "hat.open"
+want = "very short open hat"
+energy = [0.5, 1.0]
+pattern = "......x.......x."
+
+[[drums]]
+role = "hats"
+name = "slap: bar end"
+sound = "hat.open"
+want = "short open hat"
+energy = [0.5, 1.0]
+pattern = "..............x."
+
+[[drums]]
+role = "hats"
+name = "fill: open run"
+sound = "hat.open"
+want = "short open hat"
+energy = [0.5, 1.0]
+pattern = "..x...x...x.x.x."
+fill = true
+
+# shaker and percussion
+[[drums]]
+role = "percussion"
+name = "shaker sixteenths"
+sound = "perc"
+want = "shaker, quiet"
+energy = [0.3, 1.0]
+pattern = "ogxgogxgogxgogxg"
+
+[[drums]]
+role = "percussion"
+name = "shaker light"
+sound = "perc"
+want = "shaker, very quiet"
+energy = [0.0, 0.6]
+pattern = "g.o.g.o.g.o.g.o."
+
+[[drums]]
+role = "percussion"
+name = "deep: rim"
+sound = "perc"
+want = "woody rim"
+energy = [0.3, 0.9]
+pattern = "...x..g....x....|...x..g....x..g."
+
+[[drums]]
+role = "percussion"
+name = "tech: conga"
+sound = "perc"
+want = "conga or tom, dry"
+energy = [0.5, 1.0]
+pattern = "...g..o....g..o.|...g..o..g.g..o."
+
+[[drums]]
+role = "percussion"
+name = "tech: clave"
+sound = "perc"
+want = "wood block or clave"
+energy = [0.7, 1.0]
+pattern = "x..x..x...x.x..."
+
+[[drums]]
+role = "percussion"
+name = "piano: tambourine"
+sound = "perc"
+want = "tambourine"
+energy = [0.7, 1.0]
+pattern = "..x...x...x...xo"
+
+[[drums]]
+role = "percussion"
+name = "fill: run up"
+sound = "perc"
+want = "toms or congas"
+energy = [0.4, 1.0]
+pattern = "........o.o.xxXX"
+fill = true
+
+# ---- bass ----
+[bass]
+sound = "bass"
+words = "The root of the chord sounding then, from E1 to D#2 (slap and tech F1 to E2). \"8\" and \"5\" are the jumps; over a major chord write \"8\" where \"b7\" stands. Nothing on steps 1, 5, 9, 13 but the held subs, and every note ends before the next kick. Mono, no reverb. Out in breaks and builds. The rhythms are our own (what the styles do: S3 S4 S7 S9)."
+
+[[bass.patterns]]
+name = "piano: off-beat"
+energy = [0.4, 1.0]
+bars = 1
+notes = [[1, 3, 2, "1", 0.9], [1, 7, 2, "1", 0.85], [1, 11, 2, "1", 0.9], [1, 15, 2, "1", 0.85]]
+words = "round organ or pluck bass"
+
+[[bass.patterns]]
+name = "piano: octaves"
+energy = [0.6, 1.0]
+bars = 1
+notes = [[1, 3, 2, "1", 0.9], [1, 7, 2, "8", 0.75], [1, 11, 2, "1", 0.9], [1, 15, 2, "8", 0.75]]
+words = "organ bass"
+
+[[bass.patterns]]
+name = "piano: bounce"
+energy = [0.7, 1.0]
+bars = 1
+notes = [[1, 3, 2, "1", 0.9], [1, 6, 1, "1", 0.6], [1, 7, 2, "8", 0.8], [1, 11, 2, "1", 0.9], [1, 14, 1, "5", 0.6], [1, 15, 2, "8", 0.8]]
+words = "organ bass"
+
+[[bass.patterns]]
+name = "tech: rolling"
+energy = [0.6, 1.0]
+bars = 1
+notes = [[1, 3, 1, "1", 0.9], [1, 4, 1, "1", 0.55], [1, 7, 1, "1", 0.9], [1, 8, 1, "b7", 0.6], [1, 11, 1, "1", 0.9], [1, 12, 1, "1", 0.55], [1, 15, 1, "8", 0.8], [1, 16, 1, "b7", 0.55]]
+words = "short dark synth bass, low-passed"
+
+[[bass.patterns]]
+name = "tech: talk"
+energy = [0.5, 1.0]
+bars = 2
+notes = [[1, 3, 2, "1", 0.9], [1, 8, 1, "1", 0.65], [1, 11, 2, "1", 0.9], [1, 14, 1, "5", 0.7], [2, 3, 2, "1", 0.9], [2, 7, 1, "8", 0.75], [2, 8, 1, "1", 0.6], [2, 12, 1, "b7", 0.75], [2, 15, 2, "5", 0.8]]
+words = "a bass with a vowel, short notes of different lengths"
+
+[[bass.patterns]]
+name = "slap: answer"
+energy = [0.7, 1.0]
+bars = 1
+notes = [[1, 3, 1.5, "1", 0.95], [1, 7, 1, "1", 0.8], [1, 8, 1, "8", 0.9], [1, 11, 1.5, "1", 0.95], [1, 15, 1, "1", 0.8], [1, 16, 1, "8", 0.9]]
+words = "the slap bass (plucked, metallic), with a clean sine sub under it"
+
+[[bass.patterns]]
+name = "slap: pop"
+energy = [0.7, 1.0]
+bars = 2
+notes = [[1, 3, 1, "1", 0.95], [1, 4, 1, "8", 0.8], [1, 7, 1.5, "1", 0.9], [1, 11, 1, "1", 0.95], [1, 12, 1, "8", 0.8], [1, 15, 1.5, "5", 0.85], [2, 3, 1, "1", 0.95], [2, 4, 1, "8", 0.8], [2, 7, 1.5, "1", 0.9], [2, 10, 1, "1", 0.75], [2, 11, 1, "8", 0.9], [2, 14, 1, "b7", 0.75], [2, 15, 2, "8", 0.9]]
+words = "the slap bass"
+
+[[bass.patterns]]
+name = "slap: held"
+energy = [0.0, 0.6]
+bars = 1
+notes = [[1, 1, 16, "1", 0.5]]
+words = "sine sub under a verse, filtered"
+
+[[bass.patterns]]
+name = "deep: round"
+energy = [0.3, 0.9]
+bars = 1
+notes = [[1, 3, 2, "1", 0.85], [1, 7, 2, "5", 0.7], [1, 11, 2, "1", 0.85], [1, 16, 1, "b7", 0.5]]
+words = "warm round sub"
+
+[[bass.patterns]]
+name = "deep: walk"
+energy = [0.4, 0.9]
+bars = 2
+notes = [[1, 3, 2, "1", 0.85], [1, 11, 2, "1", 0.75], [1, 15, 1, "5", 0.6], [2, 3, 2, "1", 0.85], [2, 7, 2, "b7", 0.65], [2, 11, 2, "5", 0.7], [2, 16, 1, "5", 0.45]]
+words = "warm round sub; the last note may be rewritten to lead into the next chord, a half step under its root"
+
+[[bass.patterns]]
+name = "deep: held"
+energy = [0.0, 0.5]
+bars = 1
+notes = [[1, 1, 16, "1", 0.55]]
+words = "one long sub under moving chords"
+
+# ---- chords ----
+[chords]
+sound = "keys"
+words = "Minor and major sevenths and ninths (minor ninth: 1 b3 5 b7 9, S10), right hand between C3 and C5, root left to the bass, voices moving as little as they can. piano: bright piano or organ, inversions, short stabs (S11). tech: at most a two-note stab. slap: a filtered pad or pluck in verse and break, none in the drop. deep: Rhodes or warm pad, third inversions, ninths."
+every_bars = [1, 2]
+maqam = "No third, seventh or ninth that fights the melody: hold root and fifth, or root, fourth and fifth, and keep every chord tone at least a semitone and a half from a neutral (quarter-tone) degree. Keep the stab rhythm, thin the notes; give the tune to an instrument that takes cents, never to a piano; the bass stays on the tonic and moves to the fourth or fifth only with the melody."
+progressions = [["i7", "iv7", "VII7", "IIImaj7"], ["i9", "VImaj7", "IIImaj7", "VII"], ["i7", "i7", "iv9", "v7"], ["ii7", "V7", "Imaj7", "vi7"], ["vi", "IV", "I", "V"]]
+
+[[chords.patterns]]
+name = "held"
+energy = [0.0, 0.75]
+bars = 1
+notes = [[1, 1, 16, 0.55]]
+words = "pad, slowly opening"
+
+[[chords.patterns]]
+name = "piano: push"
+energy = [0.5, 1.0]
+bars = 1
+notes = [[1, 1, 2, 0.85], [1, 4, 2, 0.75], [1, 7, 2, 0.85], [1, 11, 2, 0.75], [1, 14, 2, 0.8]]
+
+[[chords.patterns]]
+name = "piano: riff"
+energy = [0.7, 1.0]
+bars = 2
+notes = [[1, 1, 2, 0.9], [1, 4, 2, 0.75], [1, 7, 3, 0.85], [1, 11, 2, 0.75], [1, 15, 2, 0.8], [2, 2, 2, 0.75], [2, 4, 2, 0.8], [2, 7, 2, 0.85], [2, 10, 1, 0.65], [2, 12, 2, 0.8], [2, 15, 2, 0.8]]
+
+[[chords.patterns]]
+name = "off-beat stabs"
+energy = [0.6, 1.0]
+bars = 1
+notes = [[1, 3, 1.5, 0.75], [1, 7, 1.5, 0.75], [1, 11, 1.5, 0.75], [1, 15, 1.5, 0.75]]
+
+[[chords.patterns]]
+name = "tech: one stab"
+energy = [0.5, 1.0]
+bars = 2
+notes = [[1, 7, 1, 0.75], [2, 7, 1, 0.7], [2, 15, 1, 0.6]]
+words = "dry, with an echo"
+
+[[chords.patterns]]
+name = "deep: late"
+energy = [0.4, 0.9]
+bars = 2
+notes = [[1, 3, 2, 0.7], [1, 6, 2, 0.55], [1, 11, 3, 0.65], [2, 3, 2, 0.7], [2, 10, 1, 0.5], [2, 14, 3, 0.6]]
+words = "Rhodes, answering the voice"
+
+[hook]
+sounds = ["keys", "pluck", "lead"]
+octave = [0, 1]
+words = "The voice is the hook first; cut one or two beats of it into a second one. Then: piano: the tune on piano or organ. tech: the vocal loop and a short stab, the tune itself rarely. slap: the tune on a pluck an octave up, or in the rhythm of the slap bass. deep: the voice, answered softly by keys or a pluck."
+
+# ---- arrangements (all our own; the 16-bar DJ blocks: S14) ----
+[[arrangements]]
+name = "piano: sing it through"
+words = "piano house: verse and chorus of the song stay whole, two piano drops"
+sections = [
+  {kind = "intro", bars = 16, energy = 0.55, roles = ["kick", "hats", "percussion"]},
+  {kind = "verse", bars = 16, energy = 0.6, roles = ["kick", "snare", "hats", "voice", "chords"]},
+  {kind = "build", bars = 8, energy = 0.7, roles = ["snare", "voice", "chords", "fx"]},
+  {kind = "drop", bars = 16, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "fx"]},
+  {kind = "break", bars = 8, energy = 0.35, roles = ["voice", "chords", "texture"]},
+  {kind = "build", bars = 8, energy = 0.75, roles = ["snare", "voice", "chords", "fx"]},
+  {kind = "drop", bars = 24, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "fx"]},
+  {kind = "outro", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion"]},
+]
+
+[[arrangements]]
+name = "tech: hook loop"
+words = "tech house: the vocal loop early, the groove changing every 8 bars, one short breakdown before the long drop"
+sections = [
+  {kind = "intro", bars = 16, energy = 0.6, roles = ["kick", "hats", "percussion"]},
+  {kind = "drop", bars = 16, energy = 0.85, roles = ["kick", "snare", "hats", "percussion", "bass", "voice"]},
+  {kind = "verse", bars = 16, energy = 0.65, roles = ["kick", "snare", "hats", "bass", "voice"]},
+  {kind = "break", bars = 8, energy = 0.4, roles = ["voice", "percussion", "fx"]},
+  {kind = "build", bars = 8, energy = 0.75, roles = ["snare", "voice", "fx"]},
+  {kind = "drop", bars = 24, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "fx"]},
+  {kind = "outro", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion"]},
+]
+
+[[arrangements]]
+name = "slap: short and direct"
+words = "slap house: radio length, the voice from the start of the verse, the bass only in the drops"
+sections = [
+  {kind = "intro", bars = 8, energy = 0.5, roles = ["kick", "hats", "chords"]},
+  {kind = "verse", bars = 16, energy = 0.5, roles = ["kick", "hats", "voice", "chords"]},
+  {kind = "build", bars = 8, energy = 0.7, roles = ["snare", "voice", "chords", "fx"]},
+  {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "bass", "lead", "voice", "fx"]},
+  {kind = "verse", bars = 8, energy = 0.55, roles = ["kick", "hats", "voice", "chords", "bass"]},
+  {kind = "build", bars = 8, energy = 0.75, roles = ["snare", "voice", "chords", "fx"]},
+  {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "lead", "voice", "fx"]},
+  {kind = "outro", bars = 8, energy = 0.5, roles = ["kick", "hats"]},
+]
+
+[[arrangements]]
+name = "deep: voice first"
+words = "deep house: a slow rise, choruses that open instead of exploding"
+sections = [
+  {kind = "intro", bars = 16, energy = 0.4, roles = ["kick", "hats", "percussion", "chords"]},
+  {kind = "verse", bars = 16, energy = 0.5, roles = ["kick", "snare", "hats", "bass", "voice", "chords"]},
+  {kind = "chorus", bars = 16, energy = 0.75, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "chords", "lead"]},
+  {kind = "break", bars = 8, energy = 0.3, roles = ["voice", "chords", "texture"]},
+  {kind = "verse", bars = 8, energy = 0.55, roles = ["kick", "hats", "percussion", "bass", "voice"]},
+  {kind = "chorus", bars = 24, energy = 0.85, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "chords", "lead", "fx"]},
+  {kind = "outro", bars = 16, energy = 0.45, roles = ["kick", "hats", "percussion"]},
+]
+
+# ---- transitions (S2: rolls and risers before a drop; the rest our own) ----
+[[transitions]]
+into = "build"
+fx = ["riser"]
+bars = 8
+words = "take the bass out and raise a high-pass on the song's music; a riser over the build"
+
+[[transitions]]
+into = "drop"
+fx = ["snare_roll", "silence", "impact", "crash"]
+bars = 4
+words = "roll from eighths to thirty-seconds, one beat of silence with only the voice, impact and crash on the one; deep house keeps just the crash"
+
+[[transitions]]
+into = "chorus"
+fx = ["reverse", "crash"]
+bars = 1
+words = "a reversed swell into the one, no roll"
+
+[[transitions]]
+into = "break"
+fx = ["downlifter", "crash"]
+bars = 1
+words = "drums stop on the one, the crash rings into the voice"
+
+[[transitions]]
+into = "outro"
+fx = ["crash"]
+bars = 1
+words = "then clean drums for the DJ"
+
+# ---- balance, space and master: our judgement inside the sources' ranges, not yet heard ----
+[balance]
+kick = 0
+snare = -6
+hats = -13
+percussion = -14
+bass = -3
+chords = -9
+lead = -7
+texture = -18
+voice = -1
+song = -8
+fx = -12
+
+[duck.bass]
+depth_db = 6        # S12
+beats = 0.4         # our judgement, a little longer than the release of S7
+
+[duck.chords]
+depth_db = 7        # S12
+beats = 0.6
+
+[duck.texture]
+depth_db = 8        # S12
+beats = 0.6
+
+[duck.song]
+depth_db = 5        # our judgement
+beats = 0.5
+
+[duck.lead]
+depth_db = 3        # our judgement
+beats = 0.4
+
+[sends.voice]
+hall = -20
+echo = -18
+
+[sends.lead]
+hall = -18
+echo = -18
+
+[sends.snare]
+room = -16
+hall = -24
+
+[sends.percussion]
+room = -18
+
+[sends.chords]
+room = -20
+hall = -18
+
+[width]
+kick = 0.0
+bass = 0.0
+snare = 0.6
+hats = 1.1
+percussion = 1.2
+chords = 1.2
+lead = 1.0
+texture = 1.4
+voice = 0.7
+fx = 1.3
+
+[master]
+lufs = -9.0        # S13; per variant in the style's words
