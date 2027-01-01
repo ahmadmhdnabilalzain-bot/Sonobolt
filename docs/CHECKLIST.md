@@ -745,4 +745,5 @@ Includes track analysis.
 - [x] DJAI-679 Helpers wrapped up, checkpoints on their branches, handover of 29 December written.
 - [ ] DJAI-680 All repairs joined into one engine and proven; open helper work finished; handover updated in detail.
 - [ ] DJAI-681: the lead goes on from the handover with sub-sessions: prove the joined engine (123 and 69 byte for byte), finish the helpers' work, then all 99.
+- [ ] DJAI-682 The DJ judges with the Qwen listener on (leads only, measured again), inside the US$8; needs its key on the new account.
 - [ ] DJAI-674 Next version of our splitter: as clean as VirtualDJ's by the owner's ear, and faster; not now, maybe next month, when he says so.
