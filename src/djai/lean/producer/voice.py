@@ -40,6 +40,8 @@ WHOLE = 0.15            # a voice this much off its own speed is still stretched
 NEAR = 0.10             # past that its phrases run at most this much off their own speed (more only where they must fit)
 PAD_S = 0.25            # heard beyond both ends, so that the stretcher has something to lean on
 EDGE_S = 0.005          # a take never starts or stops with a step
+MOST_CUT_S = 0.45       # no end of a take ever silences more of the voice than this
+FITS = ("auto", "whole", "phrases", "lines")
 PROCESSES = 4           # runs of the stretcher at once; the samples do not depend on it
 
 
@@ -172,10 +174,11 @@ def words(song) -> list[tuple[int, int]]:
 
 
 def units(x: np.ndarray, sung: list[tuple[int, int]], said: list[tuple[int, int]], longest: int,
-          onsets: np.ndarray = ()) -> list[tuple[int, int]]:
+          onsets: np.ndarray = (), lines: bool = False) -> list[tuple[int, int]]:
     """``sung`` with every phrase longer than ``longest`` frames split, so that each part can be put back on its own place of
     the bar: where the voice dips 8 dB under the phrase's usual level outside every word; where there is no such dip, between
-    two words; where the words give nothing either (legato, or no transcription), just before a syllable."""
+    two words; where the words give nothing either (legato, or no transcription), just before a syllable. ``lines``: at a
+    dip only."""
     hop = _s(0.01)
     db = 20 * np.log10(_blocks(x.mean(axis=1), hop) + 1e-9)
     db = np.convolve(db, np.ones(5) / 5, "same") if len(db) >= 5 else db
@@ -194,7 +197,7 @@ def units(x: np.ndarray, sung: list[tuple[int, int]], said: list[tuple[int, int]
         dip = free[i:j] & (db[i:j] < np.percentile(db[a // hop:b // hop], 60) - 8)
         before = np.zeros(j - i, bool)
         before[[k for k in (np.asarray(onsets, int) - _s(0.02)) // hop - i if 0 <= k < j - i]] = True
-        for where in (dip, free[i:j] if said else dip, before):
+        for where in (dip,) if lines else (dip, free[i:j] if said else dip, before):
             if where.any():
                 cut = (i + int(np.argmin(np.where(where, score_, np.inf)))) * hop
                 todo += [(a, cut), (cut, b)]
@@ -281,7 +284,7 @@ def _kept(song, part: str) -> tuple[np.ndarray, list, np.ndarray]:
 def _edges(song, part: str, lo: int, hi: int) -> tuple[list[tuple[int, int]], list[str]]:
     """What to silence at the ends of frames [lo, hi) so that no word is left in half, and what the producer should know."""
     x, sung, onsets = _kept(song, part)
-    known = words(song) or sung
+    said = words(song)
     silent, notes = [], []
     bar = 4 * 60.0 * RATE / song.bpm
 
@@ -295,36 +298,56 @@ def _edges(song, part: str, lo: int, hi: int) -> tuple[list[tuple[int, int]], li
         near = [g for g in near if abs(g - frame) <= bar]
         return place(min(near, key=lambda g: abs(g - frame))) if near else None
 
+    def piece(edge: int, side: str, a: int, b: int) -> tuple[int, int] | None:
+        """Without a word at this edge: the bit of a syllable the take would begin or end on, in the phrase [a, b)."""
+        if side == "starts":
+            if b - edge < _s(0.35):
+                return edge, b
+            after = onsets[(onsets > edge + _s(0.06)) & (onsets < edge + _s(0.35))]
+            return (edge, int(after[0]) - _s(0.02)) if len(after) and not np.any(np.abs(onsets - edge) <= _s(0.06)) else None
+        if edge - a < _s(0.35):
+            return a, edge
+        before = onsets[(onsets > edge - _s(0.3)) & (onsets < edge)]
+        return (int(before[-1]) - _s(0.02), edge) if len(before) else None
+
     for edge, side in ((lo, "starts"), (hi, "ends")):
-        cut = next(((a, b) for a, b in known if a + _s(0.04) < edge < b - _s(0.04)), None)
-        if cut is None:            # singing the transcription missed still counts
-            if any(a + _s(0.08) < edge < b - _s(0.08) for a, b in sung):
-                other = free(edge)
-                notes.append(f"the take {side} at bar {place(edge)} inside singing" + (f"; nothing is sung at bar {other}" if other is not None else ""))
+        word = next(((a, b) for a, b in said if a + _s(0.04) < edge < b - _s(0.04)), None)
+        phrase = next(((a, b) for a, b in sung if a + _s(0.08) < edge < b - _s(0.08)), None)
+        if word is None and phrase is None:
             continue
-        a, b = cut
-        inside = b - edge if side == "starts" else edge - a
         other = free(edge)
         where = f"; nothing is sung at bar {other}" if other is not None else ""
-        if inside < max(0.4 * (b - a), _s(0.12)):
-            silent.append((edge, b) if side == "starts" else (a, edge))
-            notes.append(f"the take {side} at bar {place(edge)} inside a word: that piece of it is silenced{where}")
+        if word is not None:
+            a, b = word
+            inside = b - edge if side == "starts" else edge - a
+            cut = ((edge, b) if side == "starts" else (a, edge)) if inside < min(max(0.4 * (b - a), _s(0.12)), _s(MOST_CUT_S)) else None
+            name = "a word"
+        else:               # no words there: the folder has none, or the transcription missed this singing
+            missed = not any(a - _s(0.5) < edge < b + _s(0.5) for a, b in said)
+            cut = piece(edge, side, *phrase) if missed else None
+            name = "singing"
+        if cut is not None:
+            silent.append(cut)
+            notes.append(f"the take {side} at bar {place(edge)} inside {name}: {(cut[1] - cut[0]) / RATE:.2f} s of it is silenced{where}")
         else:
-            held = not np.any(np.abs(onsets - edge) < _s(0.08))
-            notes.append(f"the take {side} at bar {place(edge)} inside {'a held note' if held else 'a word'}{where}")
+            if not np.any(np.abs(onsets - edge) < _s(0.08)):
+                name = "a held note"
+            notes.append(f"the take {side} at bar {place(edge)} inside {name}{where}")
     return silent, notes
 
 
-def _how(song, part: str, a: float, b: float, bpm: float, stretch: float) -> tuple[int, float, bool]:
+def _how(song, part: str, a: float, b: float, bpm: float, stretch: float, fit: str = "auto") -> tuple[int, float, bool]:
     """The length of the take, its speed against the song (2 is twice as fast) and whether phrases are re-placed."""
+    if fit not in FITS:
+        raise ValueError(f"fit is one of {', '.join(FITS)}, not {fit!r}")
     n = frames_of(a, b, bpm, stretch)
     speed = (song.at(b) - song.at(a)) / max(n, 1)
-    return n, speed, part in VOICES and abs(speed - 1) > WHOLE + 1e-6
+    return n, speed, part in VOICES and (fit in ("phrases", "lines") or fit == "auto" and abs(speed - 1) > WHOLE + 1e-6)
 
 
-def remarks(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, pitch: float = 0.0) -> list[str]:
+def remarks(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, pitch: float = 0.0, *, fit: str = "auto") -> list[str]:
     """What the producer should know about ``take`` with the same arguments, in plain words; [] when nothing."""
-    _, speed, placed = _how(song, part, a, b, bpm, stretch)
+    _, speed, placed = _how(song, part, a, b, bpm, stretch, fit)
     out = []
     if part in VOICES:
         if placed:
@@ -388,17 +411,19 @@ def _place(x: np.ndarray, plan: list[tuple], n: int, pitch: float) -> np.ndarray
     return out
 
 
-def take(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, pitch: float = 0.0, *, fade: tuple = (0.0, 0.0),
-         raw: bool = False) -> np.ndarray:
+def take(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, pitch: float = 0.0, *, fit: str = "auto",
+         fade: tuple = (0.0, 0.0), raw: bool = False) -> np.ndarray:
     """Song bars ``a`` to ``b`` of one part at the remix's tempo: exactly ``frames_of(a, b, bpm, stretch)`` frames.
     A voice comes cleaned and with no word left in half at the ends (``remarks`` says where an end falls badly).
-    ``fade``: beats of the remix to come in and to go out over, as the score gives them. ``raw``: as the splitter gave it,
-    stretched whole."""
+    ``fit``: "whole" stretches it as one, "phrases" puts phrase by phrase back on the grid, "lines" does the same but splits
+    only where there is a breath or dip (a line stays whole and may wander further), "auto" takes "whole" within ``WHOLE``
+    of the voice's own speed and "phrases" past it. ``fade``: beats of the remix to come in and to go out over, as the
+    score gives them. ``raw``: as the splitter gave it, stretched whole."""
     if not b > a or not bpm > 0 or stretch not in (0.5, 1, 2):
         raise ValueError(f"take needs a < b, a tempo and a stretch of 0.5, 1 or 2, not {a}, {b}, {bpm}, {stretch}")
     if not -PITCH <= pitch <= PITCH:
         raise ValueError(f"pitch is -{PITCH:g} to {PITCH:g} semitones, not {pitch}")
-    n, speed, placed = _how(song, part, a, b, bpm, stretch)
+    n, speed, placed = _how(song, part, a, b, bpm, stretch, fit)
     lo, hi = song.at(a), song.at(b)
     pad = int(_s(PAD_S) * speed)
     first, last = int(round(lo)) - pad, int(round(hi)) + pad
@@ -418,7 +443,7 @@ def take(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, 
                 x[max(s, 0):max(min(e, len(x)), 0)] = 0
     if voiced and placed:
         sung = [(s, e) for s, e in sung if not any(c <= s + _s(0.02) and e - _s(0.02) <= d for c, d in silent)]
-        sung = units(x, sung, words(song), int(1.25 * 4 * 60.0 * RATE / song.bpm), onsets)
+        sung = units(x, sung, words(song), int(1.25 * 4 * 60.0 * RATE / song.bpm), onsets, lines=fit == "lines")
         out = _place(x, _plan(sung, onsets, lo, n, speed, bpm), n, pitch)
     else:
         source = _slice(x, first, last) if voiced else read_part(song, part, first, last)
