@@ -1,7 +1,13 @@
 # Producer part "material": what he knows about the song (1 January 2027)
 
-Files: `src/djai/lean/producer/material.py`, `tunes.py` (the singer's tunes), `anchors.py` (what a remix keeps), and
-`tests/test_lean_producer_{material,tunes,anchors}.py`. Implemented and measured; **nothing has been heard**.
+Files: `src/djai/lean/producer/material.py`, `tunes.py` (the singer's tunes), `anchors.py` (what a remix keeps), `reading.py`
+(beat line, bass line, peak, dips, choices, the one command), and `tests/test_lean_producer_{material,tunes,anchors,reading}.py`.
+Implemented and measured; **nothing has been heard**.
+
+## From a bare recording
+`python -m djai.lean.producer.reading RECORDING OUT NO [--stems DIR] [--no-sections]` splits with our own splitter when no parts are
+given, makes the booth's song folder, reads everything and writes `OUT/NO/material.txt`. The splitter path is only tested with a
+stand-in: its weights were not on this machine. With `--stems` it is the booth's own `deck.make`, run here on six songs.
 
 ## Getting a song to read
 `python tools/ops/final_run.py` has `Store().fetch`; `tools/ops/gate.inputs(work, number)` gives the recording and its parts. Then
@@ -18,6 +24,10 @@ is fetched by `tools/ops/setup_env.sh` (it needs `HF_HUB_DISABLE_XET=1`). Store 
 - `figure` (state, part, bars, `where`, notes, `rhythm`, `range`, `take` = the bars to lift from the recording), `loops`, `lyrics`, and
   `kept([(from, to), ...]) -> {"by", "lines", "bars", "lost"}`: the share of distinct lyric lines and of distinct sung bars a plan keeps.
 - Without words the sections are eight-bar blocks named by their levels, all "unsure".
+- `tunes["sung"]` is the singer's hook on every song that has one.
+- `beat_line` (`slips`, `swing` per sixteenth between beats, `offsets`), `bass` (`steps` 16 or 12; per bar `cells` of note name, "-" held,
+  "." rest, "?" no pitch; `sure`), `peak`, `dips`, `choice` (first and second thing to build on, with why), `best_loop`. `facts()` carries
+  `peak` and `dips`. Each loop has `off_ms`, `nudge_ms` (what to add to place it on the grid) and `beat` (why not, when unsure).
 - **Tune pitches are written against the song's own tuning** (`Material.cents`): the renderer adds the score's `cents` to them like to any
   new note, and no other offset.
 - `take` calls `voice.take(song, part, a, b, bpm, stretch=, pitch=)` when `voice.py` is there (tried once against the voice branch at
@@ -33,8 +43,12 @@ is fetched by `tools/ops/setup_env.sh` (it needs `HF_HUB_DISABLE_XET=1`). Store 
 - A sung passage counts a return by how alike it is.
 - The instrument figure is found by which pitches start in which sixteenth (what starts on every pitch at once is taken off: drum leftovers),
   its pitches read on the held sound, not the attack, and agreed over its passes; notes more than a fifth from the middle are brought back an octave.
-  A bass figure is never "sure" and wins only where the melody has next to nothing.
+  A bass figure is read only where the melody gives none, and is never "sure".
 - Loops and the lyric map tell lines apart by the voice's spectrum step by step (0.65; on song 99, 99 of 100 unrelated bar pairs lie under 0.6).
+- The hook's note starts are the strokes (steep rises, 200 to 6000 Hz) its passes agree on, so the swing stays; pitches by the passes' majority
+  after each stroke; a stroke under 0.3 of the strongest on the same pitch is a held note.
+- A slip is called from the beat strokes of windows whose strokes agree (middle half within 12 ms). A take is moved only where two parts
+  slip the same way: one part alone can be another instrument taking over.
 - No new dependency.
 
 ## How it was measured
@@ -90,6 +104,29 @@ Songs 66, 99 and 100 are originals of which the owner sent human remixes; the le
 - **Time:** 26 to 54 s to read a song the first time (two at once, 2 threads each); after that it is read from `producer.json`.
 - Not measured: whether the passage called the hook is the one a listener would hum; chords, sections, words and maqam name against a truth.
 
+## The song read from zero (row 11) and the lead's lessons from song 66
+
+| song | beat line | swing e / and / a (ms) | bass (steps, sure bars) | first / second to build on | best singer loop (bars) |
+|---|---|---|---|---|---|
+| 66 | kick slips at 79-85 and 113-127, melody at 71-75, 89-97, 103-107; no two agree | -2 / -28 / -9 | 12, 116 of 129 | riff / sung | 95 and 111, sure |
+| 99 | no slip | +4 / 0 / +4 | 16, 146 of 155 | sung / riff (figure: 3 returns, under singing) | 6 and 10, sure |
+| 100 | hats early 17 ms at 107-111 | +4 / -2 / +6 | 16, 131 of 133 | sung / riff (every pass under singing) | 46, 62, 118, unsure (no clean edges) |
+| 41 | no slip | +18 / +11 / +17 | 16, 108 of 113 | riff / sung | 13 and 61, sure |
+| 95 | no slip | -3 / -1 / +5 | 16, 92 of 241 | sung / riff (figure under singing) | 34, 52, 100, 184, unsure |
+| 123 | no slip | -20 / -54 / -16 | 12, 99 of 101 | riff / sung | 71 and 74, unsure |
+
+Songs 66 and 123 count in threes (bass at 12 steps): their off-beat numbers may be a triplet feel, not swung sixteenths. The text says so.
+
+Held against what the lead measured by hand on song 66, without tuning to it:
+- **Agrees:** 12 steps a bar for the bass, and the rest in the second half of bar 45 stays a rest; the figure at 41-56.
+- **Differs:** the lead found hats and melody 19 ms early from about bar 74 with a steady kick. Here only the melody reads early (11 ms,
+  bars 71-75), the hats do not, and the kick reads late in two places. No start is moved on this evidence.
+- **Differs:** the lead found in-between strokes 11 to 20 ms late. Here the "and" comes 28 ms early and the "a" 9 ms early against the beat
+  strokes, the same in verse, hook and last chorus: these strokes do not lie evenly. Which reading the new beat should follow is for ears.
+- **Differs:** the lead's best singer loop is bars 112-113; this ranking takes bar 95 (sung again at 111).
+
+All six have something to build on. 99, 100 and 95 have **no sure instrument figure**: they get the sung hook first and say why.
+
 ## What goes wrong
 - The singer does not repeat himself exactly: at the other returns a clip fits much less well than at its own place.
 - The figure is one line read out of several instruments: a chord stab gives its strongest pitch, and notes can be wrong even when the passage is right.
@@ -102,6 +139,7 @@ Songs 66, 99 and 100 are originals of which the owner sent human remixes; the le
 
 ## Missing
 - Nobody has heard a read tune, figure or loop.
+- The bass line, peak, dips, slips and swing are measured against no truth but the lead's few readings on song 66.
 - Whether words "make sense alone" is not judged; loops say where they start and end at a breath and carry their words.
 - No split of the voice into lead and backing (parts `lead`, `backing` appear only if a folder holds `lead.npy` / `backing.npy`).
 - Doubled or answering voices are read as one line.

@@ -144,7 +144,7 @@ def test_every_instrument_is_registered_and_not_ready_without_its_recordings(tmp
         s = registry[one.name]
         assert s.kind == "notes" and s.licence.startswith("inst_") and s.words and not s.ready()
         own = next(i for i in si.INSTRUMENTS if i.name == s.name)
-        assert set(s.values()) == {"release", "attack", "bright"} | ({"tremolo"} if own.roll else set()) | ({"ornament"} if own.hand else set())
+        assert set(s.values()) == {"release", "attack", "bright"} | ({"tremolo"} if own.roll else set()) | ({"ornament", "loose"} if own.hand else set())
 
 
 def test_every_instruments_range_is_covered_by_pinned_files_of_a_usable_licence():
@@ -229,3 +229,9 @@ def test_the_guide_for_the_producer_names_only_sounds_that_are_there():
     named = set(re.findall(r"\b[a-z]+\.[a-z0-9_]+", si.GUIDE))
     assert len(named) > 20
     assert not named - set(sounds()), named - set(sounds())
+
+
+def test_with_no_looseness_a_hand_strikes_exactly_where_the_tune_is():
+    line = [Event(n * 0.4, 0.3, p, 0.8, n) for n, p in enumerate([62.0, 63.5, 65.0, 62.0])]
+    exact, bends = si._played(line, 0.0, "pluck", 0.0)
+    assert exact == line and not bends
