@@ -271,7 +271,7 @@ MADE_INSTEAD = {"piano": "keys.piano", "epiano": "keys.epiano", "organ": "keys.o
                 "strings.stabs": "stab.saw", "strings.pizz": "pluck.deep", "strings": "lead.vocal", "guitar": "string.guitar",
                 "zither": "string.qanun", "wind": "lead.flute", "reed": "mizmar.reed", "fiddle": "lead.vocal", "brass": "stab.brass",
                 "choir": "pad.warm", "mallet.marimba": "mallet.made_marimba", "mallet.kalimba": "mallet.made_kalimba",
-                "mallet.vibes": "bell.fm", "mallet.balafon": "mallet.made_marimba",
+                "mallet.vibes": "bell.fm", "mallet.balafon": "mallet.made_marimba", "mallet.balafon_muted": "mallet.made_marimba",
                 "lute": "string.oud", "bass": "bass.pluck",
                 "keys.grand": "keys.piano", "keys.house_piano": "keys.piano", "keys.tine": "keys.epiano", "keys.lofi": "keys.epiano",
                 "rack.qanun_spark": "string.qanun", "rack.violin_shine": "lead.vocal", "rack.marimba_glass": "mallet.made_marimba",
