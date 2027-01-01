@@ -1,6 +1,6 @@
 # Sonobolt (code name DJAI): handover
 
-**29 December 2026, 11:00 UTC: start with the first section of `docs/handover/2026-12-29.md` on branch `claude/jolly-fermi-kcec0r` (PR #518, all repairs joined, not proven, not merged).**
+**1 January 2027: start with "Latest results" below, then `docs/PRODUCER-MISSING.md` (the board of the producer), `docs/SONG-CHECK.md` (the intros) and the builders' notes `docs/handover/20270101-*.md`. PR #518 of 29 December is settled: its repairs reached `main` with #521.**
 
 > **Latest: read [`docs/handover/2026-12-29.md`](docs/handover/2026-12-29.md) first: the owner moved to another account that day, and it holds the state, every song and the next commands. Then [`docs/handover/2026-12-28.md`](docs/handover/2026-12-28.md), [`docs/handover/2026-12-27.md`](docs/handover/2026-12-27.md), [`docs/handover/2026-12-22.md`](docs/handover/2026-12-22.md)**, **then the conversation in [`docs/handover/CHAT-20261221.md`](docs/handover/CHAT-20261221.md)**. Sections 3 to 6 and 9 below date from November; where they differ, the new file is right. Older: `docs/handover/2026-12-04-intros.md`, `2026-11-16.md`, `2026-11-10-evening.md`.
 
@@ -168,6 +168,23 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 - Nothing is backed up on the server side, because there is no server.
 
 ## Latest results
+
+**1 Jan 2027, 23:00 UTC.** Store numbers. `main` is `68a84110` (#525, notes only, on `444bceb1`).
+- **Intro engine:** `d699662c`'s whole run on `main` is green, the long suite included. The run of `68a84110`, which also holds the producer's first part, was still going when this was written: see Actions before calling that part finished.
+- **One joined pull request, #530,** holds #526 (tests for singing that leaks into an intro; the held-chord exception was taken out again because it cleared a sung bar), #527 (the final run: a build that crashed is "not built" and tried again, never packed), #529 (the producer's second part) and the DJ's plan, the remix map and this note. Joined because `main` wants every branch tested again after each merge. Open beside it: #528 (songs with several tempos and sliding grids; waits for the sheets of 71, 103, 105, 120).
+- **Tempo of all 127 songs in the parts release read with `two_tempo.runs` (#528's head):** only 71 (122.5, 95.2, 122.4, 142.9) and 73 (110.0, 127.5) hold more than one. First reading only, no builds. So the tempo parts stay on by default.
+- **Producer, rehearsed:** the agent ran 66 from start to delivery with a stand-in for the thinking and passed its delivery checks. No real run yet, and nothing of it was listened to.
+- **A sheet counts only when its build log ends with a status line.** `gate.py` used to say "done" for a build the system had killed for memory. Never run a test suite beside a build: one build takes about 7 GB.
+- **Order of work (DJAI-713):** the board first, joined, green, on `main`; then a run of 66 and 99 from nothing by the tools alone; only without an open fault the first real run of the producer; then the next remix for the owner.
+- **Measured on seven released remixes, `devices_room` (on the devices branch):** the 100 ms before a kick are as full as the drop itself (all bands -1.8 to +1.0 dB against the drop's average; 120 to 2000 Hz 0 to +2.8 over it; under 120 Hz +1.7 to -6.5). Our drops of 66 and 99 show 14 to 17 dB from the 10 ms before a kick to the kick, released ones 3 to 10. The cause is being looked for; nothing was listened to.
+- **The public repository stays as it is** until the owner brings it up (DJAI-717).
+
+**1 Jan 2027, 21:00 UTC.** Store numbers. On `main` (`444bceb1`): the intro engine (#521) and the first part of the producer, the agent that remixes a whole song (#524). Board of what is missing: `docs/PRODUCER-MISSING.md`.
+- **Intro engine, measured:** 123 and 69 come out byte for byte as the owner approved them, on `main`'s engine plus the held-chord rule (`claude/gate-b-20270101` @ e41e9d64, next pull request). Open: sliding and two-tempo songs, then all 99 from zero.
+- **Producer, implemented:** score, renderer, sounds, styles, checks, agent, delivery. No remix made by it has been accepted by the owner; his five points on the hand-made one of 66 are the board.
+- **The listening model is no judge (five tests, rules written before each run).** Absolute questions: 0 of 7 released remixes passed. Whole drops in pairs: the owner's refused versions beat released ones 11 of 14 each. Drum kits: the second clip chosen 86 of 96; in the other format our first bad kits did as well as the new ones. Builds: second clip 73 of 92. It now only describes a song before the build, and an answer counts when a measurement or a second passage agrees.
+- **So:** measured rules (ranges from 243 released recordings) and the owner's own rules decide whether a remix may go out. **Nothing we have judges taste**; every delivery says "taste: not judged". That is the largest open point for customers without a person in between.
+- **Next:** part two of the producer (`claude/producer-train2-20270101`), a remix of 66 by the tools alone without a fault, then the first real run and the next remix for the owner.
 
 **29 Dec 2026, 07:10 UTC.** Song numbers here are store numbers. The owner's order now: LIWA 1 intros only (DJAI-669, 672); no mix, key, lyric or chorus line holds an intro back (`--intro-only`).
 - **Listening accepted by the owner (VirtualDJ, 29 Dec):** 123 (sha256 867a439f..) and 69 (3f30cf75..), DJAI-673, 675. Both must come out byte for byte the same after every change; both do on this code.
