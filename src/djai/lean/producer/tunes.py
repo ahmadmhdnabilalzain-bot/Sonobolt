@@ -50,6 +50,7 @@ SNAP_CENTS = 50.0
 SAME_PITCH = 0.8                           # semitones: two steps of two passages carry the same note
 SAME_LINE = 0.5                            # share of sounding steps that must, for one passage to be a return of another
 COVER = 0.3                                # a passage with less singing than this is no sung tune
+RIFF_RETURNS = 3                           # an instrument line heard less often than this is a guess
 STEPS = BEATS * 4                          # sixteenths a bar
 NOTE_NAMES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
 NATURAL = {0, 2, 4, 5, 7, 9, 11}
@@ -265,7 +266,8 @@ def _joined(parts: list[tuple[int, int]], pitch: np.ndarray, step: float) -> lis
 # ------------------------------------------------------------------------------------------------- tuning, scale, grid
 def tuning_of(notes: Sequence[Note], coarse: float) -> int:
     """Cents the song stands from A = 440. Read from the notes on a quarter-tone circle, so half-way notes do not bend
-    it; ``coarse`` (the whole song's reading) says which of the two semitone grids."""
+    it; ``coarse`` (the whole song's reading) says which of the two semitone grids. Notes that scatter cancel out, so a
+    wavering singer beside steady instruments hardly moves it."""
     if not notes:
         return int(round(coarse))
     weight = np.array([n.end - n.start for n in notes])
@@ -362,6 +364,17 @@ def _typical(line: np.ndarray, found: dict) -> dict:
     return {**found, "start": max(found["where"], key=lambda w: (round(like(w), 3), w == found["start"]))}
 
 
+def closeness(line: np.ndarray, start: int, length: int, where: list[int]) -> list[float]:
+    """How alike each of the other returns is to the passage at ``start`` (bars from 0)."""
+    mine = line[start * STEPS:(start + length) * STEPS]
+    return [_alike(mine, line[w * STEPS:(w + length) * STEPS]) for w in where if w != start]
+
+
+def repeat_worth(alike: list[float]) -> float:
+    """0 to 1: three returns that match well. One that barely passes for the same line counts a third of one."""
+    return min(sum(float(np.clip((a - 0.4) / 0.3, 0, 1)) for a in alike), 3.0) / 3
+
+
 def _aligned(bar: int, sections: list[dict]) -> float:
     """1 on a section's first bar or a multiple of four after it, where phrases begin."""
     into = bar + 1 - max((s["from"] for s in sections if s["from"] <= bar + 1), default=1)
@@ -406,10 +419,11 @@ def _sung_passages(line, notes, sections, words, beat0_s, beat_s) -> list[dict]:
             mine = (word_bar >= s) & (word_bar < s + length)
             repeated = float(again[mine].mean()) if mine.any() else 0.0
             loud = _loud(notes, beat0_s + s * BEATS * beat_s, beat0_s + (s + length) * BEATS * beat_s)
-            value = (0.35 * min(len(where) - 1, 3) / 3 + 0.2 * chorus + 0.15 * repeated + 0.15 * loud + 0.15 * _aligned(s, sections)
+            alike = closeness(line, s, length, where)
+            value = (0.35 * repeat_worth(alike) + 0.2 * chorus + 0.15 * repeated + 0.15 * loud + 0.15 * _aligned(s, sections)
                      - (0.1 if np.isfinite(here[0]) and s and np.isfinite(line[s * STEPS - 1]) else 0.0)
                      - (0.1 if length == 2 else 0.0))             # two bars are alike by chance more often
-            why = [f"comes {len(where)} times" if len(where) > 1 else "sung once"]
+            why = [f"comes {len(where)} times, {np.mean(alike):.0%} alike" if alike else "sung once"]
             why += [f"{chorus:.0%} in a chorus"] if chorus else []
             why += ["its words come back"] if repeated > 0.5 else []
             why += ["sung strongly"] if loud > 0.6 else []
@@ -438,13 +452,13 @@ def _riff(line: np.ndarray, voice: np.ndarray) -> dict | None:
             if len(here) < 0.4 * length * STEPS or len(set(np.round(here).astype(int))) < 3:
                 continue
             where = _returns(line, int(s), length, quiet)
-            if len(where) < 2:
+            if len(where) < RIFF_RETURNS:
                 continue
             key = (len(where) * length, -length, len(here))
             if best is None or key > best["key"]:
-                best = {"key": key, "start": int(s), "bars": length, "where": where,
-                        "value": 0.3 + 0.5 * min(len(where) - 1, 3) / 3,
-                        "basis": f"comes {len(where)} times where the voice rests"}
+                alike = closeness(line, int(s), length, where)
+                best = {"key": key, "start": int(s), "bars": length, "where": where, "value": 0.3 + 0.5 * repeat_worth(alike),
+                        "basis": f"comes {len(where)} times where the voice rests, {np.mean(alike):.0%} alike"}
     return best
 
 
@@ -469,6 +483,7 @@ def _clip(timed, start: int, length: int, pitch_of, loud: float) -> list[list]:
     first, span = start * BEATS, length * BEATS
     lead = 0.125                                          # a note this little before the bar line is on it
     here = [(max(a - first, 0.0), d, n) for a, d, n in timed if first - lead <= a < first + span - lead]
+    here += [(0.0, a + d - first, n) for a, d, n in timed if a < first - lead and a + d > first + lead]      # held over
     # a pickup sung just before the bar line closes the clip, where its end is free, so that a loop leads into itself
     end = max((a + d for a, d, _ in here), default=0.0)
     here += [(span + a - first, min(d, first - a), n) for a, d, n in timed if first - 1 <= a < first - lead and span + a - first >= end]
@@ -499,7 +514,7 @@ def read(song, sections: list[dict], words: list[dict], coarse: float) -> dict:
     voice = notes_of(midi, db, step)
     line, line_db, line_step = line_track(song.read("other", 0, len(song.audio["other"])), song.rate, beat_s)
     instrument = notes_of(line, line_db, line_step)
-    cents = tuning_of(voice or instrument, coarse)
+    cents = tuning_of([*voice, *instrument], coarse)       # what is steadier weighs more: mostly the instruments
     degrees = scale_of([*voice, *instrument], cents)
     sung = _steps(midi, step, beat0_s, beat_s, song.bars)
     played = _steps(line, line_step, beat0_s, beat_s, song.bars)

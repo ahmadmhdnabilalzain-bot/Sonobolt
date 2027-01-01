@@ -1,62 +1,68 @@
 # The producer, joined (1 January 2027)
 
-Branch `claude/producer-join-20270101`, on `claude/confident-hypatia-lckt61` at `1282929d`. No pull request yet: the lead opens
-it. **Implemented and tested; nothing has been heard.**
+Branch `claude/producer-join-20270101`. No pull request yet: the lead opens it. **Implemented and tested; nothing has been heard.**
 
 ## What is joined, at which commit
-Merged in the lead's order, then again after each later push. None conflicted.
+Merged as pushed, round after round. "newer" = commits on the builder's branch that are not in the join.
 
-| Branch `claude/producer-…-20270101` | Commit |
-| --- | --- |
-| style-club | `458d9b20` |
-| style-house | `f971ce06` |
-| style-afro | `32b8eae2` |
-| style-amapiano | `180d2461` |
-| style-reggaeton | `d534b88d` |
-| drums | `f8e86c68` |
-| hits | `ff60f6d9` |
-| instruments | `dd879475` |
-| bass | `0e885a8c` |
-| synth | `992704d3` |
-| voice | `aff42421` |
-| material | `5b94f630` |
-| devices | `76a75088` |
-| render | `966b0b25` |
-| checks | `02c093cc` |
-| ears | `67dbc49e` |
-| craft | `92753b38` |
-| production | `c8d4c7da` |
-| daw-survey | `c7aad5e1` |
-| agent | `3ff8e474` |
+| Branch `claude/…` | Joined up to | Newer |
+| --- | --- | --- |
+| confident-hypatia-lckt61 | `3c408eaf` | 1 |
+| producer-style-club-20270101 | `458d9b20` | 0 |
+| producer-style-house-20270101 | `a0dfd75e` | 1 |
+| producer-style-afro-20270101 | `cf9e6d8c` | 0 |
+| producer-style-amapiano-20270101 | `d46d0d4c` | 1 |
+| producer-style-reggaeton-20270101 | `8471f2f7` | 0 |
+| producer-drums-20270101 | `f8e86c68` | 0 |
+| producer-hits-20270101 | `d1009c51` | 0 |
+| producer-instruments-20270101 | `4e9cbc7f` | 0 |
+| producer-bass-20270101 | `1be203ff` | 5 |
+| producer-synth-20270101 | `992704d3` | 0 |
+| producer-voice-20270101 | `147cc0cb` | 0 |
+| producer-material-20270101 | `fd87c198` | 1 |
+| producer-devices-20270101 | `76a75088` | 0 |
+| producer-render-20270101 | `bad21178` | 1 |
+| producer-checks-20270101 | `14c41ec0` | 1 |
+| producer-ears-20270101 | `ab3348e8` | 1 |
+| producer-craft-20270101 | `0a5f728f` | 1 |
+| producer-production-20270101 | `c8d4c7da` | 0 |
+| producer-daw-survey-20270101 | `c7aad5e1` | 0 |
+| producer-agent-20270101 | `a0dfd75e` | 5 |
 
 ## What the join added
-- `pyproject.toml`: the producer's data files go into the package. Proof: a wheel was built and listed, all 107 tracked files
-  under `lean/producer` and `lean/knowledge` were in it (36 producer `.json`, 5 style `.toml`).
-- `tools/ops/setup_env.sh` fetches the sound packs (29 packs, 1,795 files, 1.13 GB by their manifests). A pack that does not come
-  leaves its sounds out and stops nothing. The fetch line was run; the whole script was not.
-- A missing pack, in plain words: `python -m djai.lean.producer make|plan` names the packs that are not here and the command that
-  fetches them (`__main__.py`), and `score.check` says a sound's recordings are missing (`score.py`, the lead's shared file).
-- `tests/test_lean_producer_join.py`: every `sounds_*.py` loads and no name is taken twice; the five example scores pass
-  `score.check` with the real registry (readiness forced, so that no audio is needed); a missing pack's message; every data file
-  is matched by the package-data patterns. With the packs really there, all 226 sounds were ready and the five examples passed.
+- `pyproject.toml`: the producer's data files go into the package. Proved once by building a wheel and listing it (107 tracked
+  files, none missing); `tests/test_lean_producer_join.py` now holds the patterns to it.
+- `tools/ops/setup_env.sh` fetches the sound packs (about 1.1 GB when written). The fetch line was run; the whole script was not.
+- A missing pack in plain words: `python -m djai.lean.producer make|plan` names the packs that are not here, and `score.check`
+  says a sound's recordings are missing.
+- `tests/test_lean_producer_join.py`: every `sounds_*.py` loads with no name twice; the five example scores pass `score.check`
+  with the real registry; the missing-pack message; the data files.
+
+## Renders end to end
+All five example scores rendered on a **made-up** song with the real sounds (3 to 4 minutes of audio each, 47 to 191 s to
+render, 63 to 122 s to check, no silent track). The tunes `hook` and `riff` were written by hand then, because the reader had
+not arrived. With the reader, the house example (its `riff` swapped for `hook`: no riff is read on the made song) rendered in
+47 s: 32 checks ok, 4 unsure, 2 not measured, no fault. No real song was tried by the join.
 
 ## Red, and who has it
-Last round: `tests/test_lean_producer_*.py`, `test_lean_knowledge.py`, `test_lean_architecture.py` with `pytest -n 4`.
-1,016 tests: 1,013 pass with the packs, 1,012 without. No test was skipped or changed to get there.
+`tests/test_lean_producer_*.py`, `test_lean_knowledge.py`, `test_lean_architecture.py`, `test_lean_booth_dj.py`,
+`test_canary.py`, `pytest -n 4`: 1,125 tests, 3 red, with the packs and without.
 
-| Red | When | Why | Who |
-| --- | --- | --- | --- |
-| `checks::test_no_style_no_balance` | always | it expects no style files; its score asks for `house`, which is here now | checks builder |
-| `sound_yardstick::test_every_registered_sound_passes` | always | with the packs, 19 faults in 228: recorded instruments sound before the written start, `choir.ah` is 48 cents flat; two of the 19 are the stand-ins of the next row but one | instruments builder; bass builder (the yardstick is his) |
-| `sound_yardstick::test_the_table_covers_every_sound_and_brings_each_role_to_one_level` | always | sounds newer than its table (`python -m djai.lean.producer.yardstick write`), and the stand-ins below | bass builder |
-| (inside both) `stand.drum`, `stand.tone` | by test order | `test_lean_producer_pattern_tools.py` registers stand-ins into the real registry when it is imported | daw-survey builder |
-| `value_moves::test_every_value_allowed_on_a_made_sound_crossfades_cleanly` | without packs | it walks every `bass.*`, also the recorded `bass.upright`, whose files are not there | daw-survey builder |
+| Red | Why | Who |
+| --- | --- | --- |
+| `credits::test_every_registered_sound_has_a_known_licence_and_every_cc_by_file_its_credit` | `kit.club_kick: no licence is known` (the drum machine's `kit.*`) | credits builder, told |
+| `sound_yardstick::test_every_registered_sound_passes` | two faults seen before the drum machine came in: `hit.kick_808` late, `stab.saw` early | bass builder (his newer commits) |
+| `sound_yardstick::test_the_table_covers_every_sound_and_brings_each_role_to_one_level` | `kit.*`, `stab.saw` and a few more are not in the table | bass builder, told |
+
+Without the packs, `test_lean_producer_hits.py:189` skips itself ("no sample packs on this machine"). The skip is in the
+builder's test; the join added none.
 
 ## Not joined
-- `claude/producer-promises-20270101` (`0011ffa0`): not in the lead's list; its own commit says seven of its tests stay red, each
-  a finding.
+- bass, its newest commits: conflict with the join in `sound_yardstick.json` and its test. The bass builder was asked to merge
+  the join branch and resolve.
+- `claude/producer-promises-20270101` and `claude/producer-likeness-20270101`: on nobody's list to join; the lead decides.
 
 ## For the lead
 - `sound_registry.sounds()` marks itself done before it imports the `sounds_*` files. After one of them fails, later calls hand
-  out half a registry without a word (it happened with the doubled mallet names). The file is shared ground: not changed here.
-- `ruff check src tests` reports 12 errors, all in older tests; the base commit has the same number. None is in the producer.
+  out half a registry without a word. The file is shared ground: not changed here.
+- `ruff check src tests` had 12 errors, all in older tests, as on the base commit of the first join.

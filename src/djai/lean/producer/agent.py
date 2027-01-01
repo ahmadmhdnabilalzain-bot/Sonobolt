@@ -12,7 +12,8 @@
 * ``out/best_score.json`` and ``out/remix.flac`` are the best score so far: fewest faults, then the one he signed, then fewest
   unsure, then the latest. A later, worse one never takes its place.
 * It ends when he signs a score the checks find no fault in (``done``), when he hands the same faulty score in again and stands
-  by it, when no score is left, when too many answers could not be used, or before a call that would pass ``cap_usd``.
+  by it, when no score is left, when too many answers could not be used, or when ``cap_usd`` (one total, thinking and
+  listening together) no longer covers another call.
 
 The protocol between him and this loop is all here: ``ANSWER`` (what he may answer), ``read``, ``varied`` (a rehearsed way),
 ``TOOLS`` (what he may ask the studio to show him).
@@ -54,6 +55,7 @@ SYMPTOM_OF = {
     "ears_voice_in_front": "too_full", "ears_in_tune": "key_clash", "ears_in_time": "off_beat", "ears_natural": "sounds_artificial",
     "ears_problem": "stray_sound", "ears_drop_hits": "energy_drop", "ears_recognised": "dull"}
 TOOL_CHARS = 6000                                  # what one tool may put before him
+EARS_LEDGER = "ears_spend.json"                    # the file of ``hearing``'s own ledger, in the run's folder
 OUTPUT_GUESS = 20000                               # tokens he is taken to write before a first call is known, thinking included
 USD_PER_M = (4.0, 20.0)                            # dollars a million tokens in and out, for the estimate before the first call
 
@@ -288,7 +290,8 @@ def findings(lines: list[dict]) -> str:
 
 
 def desk(report) -> str:
-    """How each track stood in the mix and what the master did, from the renderer's report; "" when it says neither."""
+    """How each track stood in the mix and how loud the master came out, from the renderer's report; "" when it says neither.
+    What the limiter had to do is among the renderer's warnings."""
     if not isinstance(report, dict):
         return ""
     out = []
@@ -296,9 +299,10 @@ def desk(report) -> str:
         said = "silent" if t.get("loudness") is None else f"{t['loudness']:g} LUFS, peak {t['peak_db']:g} dB, bars {t['plays']}"
         out.append(f"- {name} ({t.get('role')}): {said}" + (f", level {t['level_db']:+g} dB of yours" if t.get("level_db") else "")
                    + (f", masked in bars {t['masked_bars']}" if t.get("masked_bars") else ""))
-    if (m := report.get("master") or {}).get("lufs") is not None:
-        out.append(f"master: {m['lufs']:g} LUFS (asked {m.get('target', 0):g}), true peak {m.get('peak_dbtp', 0):g} dB, the limiter takes "
-                   f"{m.get('max_reduction_db', 0):g} dB at most")
+    m = report.get("master") or {}
+    figures = (("lufs", "master: {:g} LUFS"), ("asked_lufs", " (asked {:g})"), ("true_peak_dbtp", ", true peak {:g} dB"))
+    if m.get("lufs") is not None:
+        out.append("".join(said.format(m[key]) for key, said in figures if m.get(key) is not None))
     return "\n".join(out)
 
 
@@ -393,11 +397,19 @@ def _audio(path: Path, rendered) -> None:
     new.replace(path)
 
 
+def _ledger(out: Path) -> list[dict]:
+    file = out / "spent.jsonl"
+    return [json.loads(row) for row in file.read_text(encoding="utf-8").splitlines()] if file.is_file() else []
+
+
 def spent(out: Path) -> float:
-    """Dollars every call of this run reported."""
-    ledger = out / "spent.jsonl"
-    rows = ledger.read_text(encoding="utf-8").splitlines() if ledger.is_file() else []
-    return round(sum(float(json.loads(row).get("usd") or 0) for row in rows), 4)
+    """Dollars of this run, thinking and listening: what every call reported. The ears keep a ledger of their own, which also
+    holds what a request that was cut short had set aside: where it says more, it counts."""
+    rows = _ledger(out)
+    heard = sum(float(r.get("usd") or 0) for r in rows if r.get("who") == "ears")
+    book = out / EARS_LEDGER
+    booked = float(json.loads(book.read_text(encoding="utf-8")).get("run_usd") or 0) if book.is_file() else 0.0
+    return round(sum(float(r.get("usd") or 0) for r in rows if r.get("who") != "ears") + max(heard, booked), 4)
 
 
 def _billed(out: Path, who: str, door, call: Callable):
@@ -412,9 +424,7 @@ def _billed(out: Path, who: str, door, call: Callable):
 
 
 def _dearest(out: Path) -> float | None:
-    ledger = out / "spent.jsonl"
-    rows = [json.loads(r) for r in ledger.read_text(encoding="utf-8").splitlines()] if ledger.is_file() else []
-    return max((float(r.get("usd") or 0) for r in rows if r.get("who") == "producer"), default=None)
+    return max((float(r.get("usd") or 0) for r in _ledger(out) if r.get("who") == "producer"), default=None)
 
 
 def _same_run(out: Path, now: dict) -> None:
@@ -451,7 +461,9 @@ class _Room:
         return self.cap_usd is None or spent(self.out) < self.cap_usd
 
     def ears(self, call: Callable):
-        """``call()`` on the ears, its cost written down."""
+        """``call()`` on the ears, its cost written down; they are first told what the run has left."""
+        if self.cap_usd is not None and (allow := getattr(self.hear, "allow", None)):
+            allow(max(self.cap_usd - spent(self.out), 0.0))
         return _billed(self.out, "ears", self.hear, call)
 
     def play(self, s: dict, folder: Path, audio: str, bars=None) -> tuple[list[dict] | str, object]:
@@ -578,6 +590,17 @@ def _original(room: _Room) -> str:
     return said
 
 
+def _affordable(ask: Ask, out: Path, before: str, question: str, left: float, usd_per_m: tuple[float, float]) -> bool:
+    """Whether another call fits what is left. A door with ``afford`` answers for itself, by the worst the call can cost, and
+    holds its output to that; one without is judged by the dearest call so far."""
+    if afford := getattr(ask, "afford", None):
+        return afford(before, question, left)
+    guess = _dearest(out)
+    if guess is None:
+        guess = (brief.tokens(before + question) * usd_per_m[0] + OUTPUT_GUESS * usd_per_m[1]) / 1e6
+    return guess <= left
+
+
 def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callable | None = None, *, style: str = "any", turns: int = TURNS,
          cap_usd: float | None = None, model: str = "", usd_per_m: tuple[float, float] = USD_PER_M, studio: Studio | None = None) -> dict:
     """See the module. ``model`` is only written down, so that a run is never carried on by another one."""
@@ -601,13 +624,9 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
             answer = (here / "answer.txt").read_text(encoding="utf-8")
         else:
             question = _question(done_turns, turns, style)
-            if cap_usd is not None:
-                guess = _dearest(out)
-                if guess is None:
-                    guess = (brief.tokens(before + question) * usd_per_m[0] + OUTPUT_GUESS * usd_per_m[1]) / 1e6
-                if spent(out) + guess > cap_usd:
-                    stopped = f"the next call (about ${guess:.2f}) would pass the cap of ${cap_usd:.2f}"
-                    break
+            if cap_usd is not None and not _affordable(ask, out, before, question, cap_usd - spent(out), usd_per_m):
+                stopped = f"${max(cap_usd - spent(out), 0):.2f} of the cap of ${cap_usd:.2f} is left: not enough for another call"
+                break
             _write(here / "question.txt", question)
             answer = _billed(out, "producer", ask, lambda q=question: ask(before, q))
             _write(here / "answer.txt", answer)
