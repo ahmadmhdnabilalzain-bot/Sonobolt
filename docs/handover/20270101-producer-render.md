@@ -1,11 +1,12 @@
 # The producer's renderer (1 January 2027)
 
-Branch `claude/producer-render-20270101`. State: **implemented and tested; measured on store song 9; nothing has been heard.**
+Branch `claude/producer-render-20270101`. State: **implemented and tested; measured on store songs 66 and 9; nothing has been heard.**
 
 ## What it does
 `render(score, material, bars=None) -> Rendered(rate, mix, tracks, at, report)` in `lean/producer/render.py`, with
 `render_parts.py` (the score as frames), `render_track.py` (one track), `render_mix.py` (the desk), `render_cache.py` (made
-tracks kept) and `render_demo.py` (a plain hand-written remix of any song folder, for measuring:
+tracks kept), `render_loud.py` (section levels and the master), `render_versions.py` (extended, radio, instrumental, a cappella)
+and `render_demo.py` (a plain hand-written remix of any song folder, for measuring:
 `python -m djai.lean.producer.render_demo SONG_FOLDER OUT_FOLDER`).
 
 1. **A track on its own:** instrument or takes; its strip (`devices`: the usual chain of its role in the style, or the score's
@@ -46,31 +47,53 @@ tracks kept) and `render_demo.py` (a plain hand-written remix of any song folder
   (`render_parts.drummer`; 0 where fewer than 8 hits). A rough reading. `material.groove` is used instead if it ever exists.
 - The style's `width` replaces the preset's; a sung take gets no second de-esser.
 
-## Open for the lead: loudness against clean attacks
-The lead asked for the remix to stop at 3 dB of limiting and say so; the promise tests ask the master to reach the style's or
-the score's loudness, which their own small scores cannot do in 3 dB. The tests won: the limiter keeps the desk's 8 dB, and the
-report says when more than 3 dB is taken, with the bars and the highest tracks. One number in `render.py` or the devices' master
-(`max_limit_db`) turns it. Measured on the demo remix of store song 66, asked -8 LUFS:
+## Loudness (the lead's decision of 1 January)
+- `master.lufs` is the loudness of the **loudest 8 bars**, not of the whole file (`render_loud.measure`).
+- Each section is set under it before the master, by its kind: drop 0, chorus -1.5, pre, build and verse -2.5, bridge -3,
+  intro, outro and break -4 dB. Drop, verse and break come from the lead's measure of one human remix; the rest are ours.
+  A section of the highest kind may sit 1 dB under the loudest. A section is cut 9 dB or lifted 6 dB at most, and said if
+  that is not enough. Up to 4 rounds of master, measure, correct (6 when the clipper moves).
+- The limiter takes 5 dB at most and is noted over 3 dB. Score key `master.clip_db` (0 to 4). Left out, the style's is
+  where it starts, and it goes deeper, to 4, only where the limiter would have to take more than 5 (said in the warnings).
+  Why: with amapiano's 1.5 dB the promise test's own material stopped at -11.75 LUFS against -9.5; at 4 dB it is -10.2.
+- The quiet sections (verse, pre, bridge, break) may lose 1 dB of peak over average at most (the middle bar's): where they
+  would lose more, first a clipper that went deeper comes back, then the gain gives way, and the report says so.
+- `report["master"]`: `lufs` (loudest 8 bars), `asked_lufs`, `whole_lufs`, `max_limiting_db`, `clip_db`, `rounds`, `sections`
+  (each with `level_db` and `peak_over_average_db` as [into the master, out of it]).
+- Changed tests of the hits builder's `test_lean_producer_promises.py`: the master one measures the loudest 8 bars (same
+  tolerance); "sections make no sound" is now "sections of one kind make none; an intro is set under its drop".
 
-| | loudness | true peak |
+## Sends, ducks and stems
+- A track with no `sends` key gets the style's `[sends]` of its role; `{}` is none; written ones replace them.
+- A track with no `duck` key gets the style's `[duck]` of its role under the kick; `{}` is none. A bass the style says
+  nothing of still gives up its lows on every kick.
+- For the delivery (the ears builder): `render_versions.stem(score, material, "voice" | "instrumental", full=None)` gives a
+  `Rendered` at the levels of the whole mix (same balance, ducks, section levels and gain; no glue or clipper of its own).
+  `render_versions.extended(score)` and `radio(score)` are there to take or leave. The renderer writes no files itself.
+
+## Measured on store song 66 with the above (`render_demo`'s score, 10 tracks, 227 s, asked -8.5 LUFS, 4 cores)
+| | no bus clips | clips on the drum, bass, music and voice buses (the demo now) |
 | --- | --- | --- |
-| limiter up to 8 dB (as now) | -10.3 LUFS | -1.04 dBTP |
-| limiter up to 3 dB | -13.2 LUFS | -1.05 dBTP |
-| limiter up to 3 dB, a relative clip at -5 dB on a drum bus | -11.0 LUFS | -1.03 dBTP |
+| Loudest 8 bars | -10.6 LUFS (limiter at 5 dB, clipper gone to 4) | -8.56 LUFS (limiter 3.3 dB, clipper 3) |
+| Verse, peak over average into and out of the master | 14.9 and 14.9 dB | 12.9 and 13.0 dB |
+| Drop, the same | 16.4 and 11.0 dB | 9.8 and 9.0 dB |
+| Verse under the drop (asked 2.5) | 2.4 dB | 2.1 dB |
+| Render | 83 s, 2.9 GB | 69 s with the tracks kept |
+
+The two stems added together lie within 0.1 dB of the mix outside the drops and 0.5 dB over it in them (no bus clips).
 
 ## Not done, on purpose
 - The yardstick's `onset_ms` (start a slow-to-strike sound early) is not applied: a hit stays on its sample. `nudge_ms` does it
   by hand.
-- A style's `[duck]` and `[sends]` are not applied: the score says them. Balance is per track, so two percussion tracks each
-  stand at the percussion level. Both belong in the score's manual (`score.py`), which is not the renderer's.
+- Balance is per track, so two percussion tracks each stand at the percussion level.
 
 ## Measured on store song 66
 `render_demo` (10 tracks, 227 s): the song read 27 s the first time; first render 47 s, 2.8 GB over the process tree; the same
 again in a new process 27 s with all 10 tracks found on disk (0.61 GB). Warnings: the voice's remarks (takes that begin or end
-inside a word) and the limiter's 8 dB.
+inside a word) and the limiter's 8 dB. (Before the loudness change of 1 January; the table above is newer.)
 
 ## Measured on store song 9
-(At `d96cd7ac`, before the repairs above.) Method: store song 9; the club example score moved to its key and tuning, its takes taken from this song's phrases, at 128 BPM;
+(At `d96cd7ac`, before the repairs and the loudness change above.) Method: store song 9; the club example score moved to its key and tuning, its takes taken from this song's phrases, at 128 BPM;
 17 tracks, 3:34. A stress copy has 25 differing tracks and 4:00. 4 cores. Memory is the summed PSS of the process tree, sampled
 every 0.2 s. The audio stayed outside Git, was not shown to anybody (DJAI-693: the first remix waits for the owner's yes) and
 is deleted.
@@ -100,5 +123,6 @@ These numbers say the renderer does what is written. They cannot say it sounds g
 - Kick hits are identical as the instrument makes them; after the club kick strip they differ by up to 6 % of peak, because the
   desk's detectors work on blocks of 32 frames and hits fall into them differently (`devices`).
 - `masked_bars` is loudness by band, not a model of hearing.
-- `value_moves` (an instrument's value moving over bars) is not wired in: its page holds the patch for the lead.
+- `checks.loudness` still holds the integrated loudness of the whole against `master.lufs`, so it will now read low; it wants
+  `render_loud.measure(mix, rate, bpm)[0]`. It is the checks builder's file.
 - A worker process is forked; where there is no `fork` (Windows) tracks are made one after another.
