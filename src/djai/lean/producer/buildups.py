@@ -43,8 +43,8 @@ EFFECTS = {                                  # each body takes the first that it
     "tease": ("echo_throw", "sub_drop", "impact", "reverse_hit", "noise_riser", "crash"),
 }
 LOWS = (30, 60, 110, 180, 300)               # the beat's high-pass, step by step
-DOWN = {"kick": 15, "clap": 7, "hat": 10}      # dB the beat sits under its usual level, so the drop comes in louder
-BED, BODY = 3, -3                            # dB of the bed and of every body track, set by measuring on one song
+DOWN = {"kick": 16, "clap": 8, "hat": 8}      # dB the beat sits under its usual level, so the drop comes in louder
+BED, BODY = 6, -1                            # dB of the bed and of every body track, set by measuring on one song
 _MARK = re.compile(r"^build@([\d.]+) (\w+) \| ([\w ]+):")
 _MADE = {"club": ("kick.punch", "clap.club", "hat.closed"), "afro_house": ("kick.afro", "snare.rim", "shaker.soft"),
          "amapiano": ("kick.afro", "snare.rim", "shaker.soft")}
@@ -150,17 +150,24 @@ class _Build:
         patterns = _SOFT_BEAT if self.style in GENTLE else _BEAT
         lows = self.lows()
         for piece, fallback in zip(("kick", "clap", "hat"), made):
-            moves = {"highpass": lows} if piece == "kick" else {"level": [[self.start, -4], [self.end, 0]]} if piece == "hat" else {}
+            moves = {"highpass": lows} if piece == "kick" else {"level": [[self.start, -12], [self.end, 4]]} if piece == "hat" else {}
+            plays = [{"pattern": patterns[piece], "from": self.start, "to": self.end}]
+            if piece == "hat":                                          # the hats double over the last quarter
+                turn = _stages(self.start, self.end)[2][0]
+                plays = [{**plays[0], "to": turn}, {"pattern": "x" * 16, "from": turn, "to": self.end}]
             self.track(f"beat {piece}", _first(f"kit.{kit}_{piece}", fallback), "beat", "the running beat",
-                       {"pattern": patterns[piece], "from": self.start, "to": self.end}, level=LEVELS[piece] - DOWN[piece],
+                       *plays, level=LEVELS[piece] - DOWN[piece],
                        **({"moves": moves} if moves else {}))
         chord = pt.voice_chord(_chord_at(self.chords, self.start, self.key), "close", low="C3")
         length = (self.drop - self.start) * 16
         self.track("bed", "pad.warm", "beat", "the music runs on under the build, opening, and stays, lower, through the hole",
                    {"notes": [[1, 1, length, p, 0.8] for p in chord], "bars": _clip_bars(self.start, self.drop),
                     "from": self.start, "to": self.drop},
-                   moves={"lowpass": [[self.start, 600], [self.drop, 5000, "slow"]],
+                   moves={"lowpass": [[self.start, 600], [self.drop, 14000, "slow"]],
                           "level": [[self.start, 0], [self.end, -6, "hold"]]}, level=BED)
+        if "noise_riser" not in self.effects:      # without air on top the tone ends far under the released builds'
+            self.effect("riser", "beat", "a quiet climb of noise", **{"from": self.start + (self.end - self.start) / 2,
+                                                                      "to": self.end}, level=-1)
         if self.chords:
             root = 36 + pt._chord(_chord_at(self.chords, self.start, self.key))[0]
             self.track("beat bass", "bass.sub", "beat", "the bass runs on and loses its lows with the kick",
@@ -205,7 +212,7 @@ class _Build:
         for name, sound, shift in (("call", "perc.conga_low", 0), ("answer", "perc.conga_high", 3)):
             plays = [{"pattern": f[-shift:] + f[:-shift] if shift else f, "from": a, "to": b}
                      for f, (a, b) in zip(figures, _stages(self.start, self.end))]
-            self.body(name, sound, KINDS["tease"], *plays, moves={"level": [[self.start, -3], [self.end, -2]], "highpass": self.lows()})
+            self.body(name, sound, KINDS["tease"], *plays, moves={"level": [[self.start, -4], [self.end, -4]], "highpass": self.lows()})
         if self.line:
             self.sung("line", self.line[0], min(2, self.line_beats()), echo=-6, hall=-10)
 
@@ -243,7 +250,7 @@ class _Build:
                           "from": at, "to": at + span})
             at += span
         track = self.body(name, sound, "the sung line, shorter and shorter", *plays, choke=f"b{self.start:g} voice",
-                          role="voice", level=-3)
+                          role="voice", level=-6)
         opening = {"lowpass": (900, 16000), "echo": (-30, echo), "hall": (-30, hall)}
         track.setdefault("moves", {}).update({what: [[self.start, low], [self.end, high, "slow"]]
                                               for what, (low, high) in opening.items()})
@@ -265,7 +272,7 @@ class _Build:
         for name in self.effects:
             if name == "noise_riser":
                 self.effect("riser", name, "noise and tone climbing in key, stops at the hole", **{"from": b, "to": e},
-                            level=-10 if self.style in GENTLE else -6)
+                            level=-5 if self.style in GENTLE else -1)
             elif name == "pitched_riser":
                 pc, mode = _tonic(self.key)
                 steps = [c / 100 for c in pt.SCALES.get(mode, pt.SCALES["minor"])]
