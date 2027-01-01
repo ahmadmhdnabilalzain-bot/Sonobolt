@@ -161,9 +161,6 @@ def test_a_weak_fundamental_beside_noise_is_still_in_tune():
 # What may differ, and why. Read on 1 January 2027 and reported to the sound's builder; take a line out when it is fixed.
 # A late strike does no harm once the renderer shifts the sound by the table's ``onset_ms``.
 REPORTED = {
-    # drums (sounds_drums)
-    ("late", "claps built from several bursts: the loud one comes 27 to 39 ms after the first"): "clap.afro clap.big clap.club clap.house",
-    ("cut", "still rings 36 dB under its peak where the audio ends"): "hat.open",
     # recorded one-shots (sounds_hits); their builder keeps these on purpose: trimming would cut audible bursts and strokes
     ("late", "claps and shakers whose main burst or stroke follows an audible first one"):
         "hit.clap_bright hit.clap_group hit.clap_house hit.clap_tight hit.clap_wide hit.darbuka2_5 hit.maracas hit.shaker_down "

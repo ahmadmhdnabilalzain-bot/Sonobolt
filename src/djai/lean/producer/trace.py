@@ -15,6 +15,7 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
+from scipy.fft import irfft, next_fast_len, rfft
 from scipy.ndimage import uniform_filter1d
 from scipy.signal import resample_poly
 
@@ -47,7 +48,7 @@ def _frames(mono: np.ndarray, rate: int, hop: float) -> tuple[np.ndarray, np.nda
     frames = np.lib.stride_tricks.sliding_window_view(x, SIZE)
     for a in range(0, len(starts), 1024):
         cut = frames[starts[a:a + 1024]] * window
-        mag = (np.abs(np.fft.rfft(cut, axis=1)) * (2 / window.sum())).astype(np.float32)
+        mag = (np.abs(rfft(cut, axis=1, workers=-1)) * (2 / window.sum())).astype(np.float32)
         rows[a:a + 1024] = np.log1p(100 * (mag[:, low] * (1 - part) + mag[:, low + 1] * part))
         energy[a:a + 1024] = (cut ** 2).sum(axis=1)
     rows -= uniform_filter1d(rows, 36, axis=1)
@@ -70,8 +71,8 @@ class Mix:
         rows, energy = _frames(part, rate, HOP * self.bpm / song_bpm)          # the part in remix time
         rows[energy <= max(float(np.percentile(energy, QUIET)), 1e-6)] = 0
         width = int(round(2 * self.per_bar))
-        size = 1 << int(np.ceil(np.log2(len(rows) + width)))
-        whole = np.fft.rfft(rows, size, axis=0).astype(np.complex64)
+        size = next_fast_len(len(rows) + width, real=True)
+        whole = rfft(rows, size, axis=0, workers=-1)
         out: list[tuple[float, int] | None] = []
         for bar in range(self.bars):
             a = int(round(bar * self.per_bar))
@@ -79,8 +80,9 @@ class Mix:
             if not np.any(piece):
                 out.append(None)
                 continue
-            seen = np.conj(np.fft.rfft(piece, size, axis=0)).astype(np.complex64)
-            fits = np.stack([np.fft.irfft((np.roll(seen, -3 * move, axis=1) * whole).sum(axis=1), size)[:len(rows)] for move in MOVES])
+            seen = np.conj(rfft(piece, size, axis=0, workers=-1))
+            across = np.stack([(np.roll(seen, -3 * move, axis=1) * whole).sum(axis=1) for move in MOVES])
+            fits = irfft(across, size, axis=1, workers=-1)[:, :len(rows)]
             best = float(fits.max())
             if best <= 0:
                 out.append(None)
