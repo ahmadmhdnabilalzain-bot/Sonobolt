@@ -36,6 +36,11 @@ def save(folder: Path, song: Song) -> None:
     os.replace(part, folder / NOTE)
 
 
+def holds(folder: Path) -> bool:
+    """Whether a song was kept there whole, without reading it."""
+    return (folder / NOTE).is_file()
+
+
 def load(folder: Path) -> Song | None:
     try:
         said = json.loads((folder / NOTE).read_text(encoding="utf-8"))
