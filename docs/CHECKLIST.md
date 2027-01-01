@@ -779,4 +779,5 @@ Includes track analysis.
 - [ ] DJAI-713 All missing producer parts built, joined, green and on main before the next remix goes to the owner.
 - [~] DJAI-714 Example set 6: tempo and levels measured; form, tone and parts open.
 - [~] DJAI-715 Nothing to download by hand for the owner: request withdrawn; oud, zurna, riq from sources we can fetch ourselves, or named as missing.
+- [ ] DJAI-716 The DJ takes over the producer's tools: plan in `docs/DJ-FROM-PRODUCER.md`; build after the producer is on main and LIWA 1 is delivered.
 - [ ] DJAI-674 Next version of our splitter: as clean as VirtualDJ's by the owner's ear, and faster; not now, maybe next month, when he says so.
