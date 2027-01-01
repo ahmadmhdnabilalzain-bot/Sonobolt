@@ -774,4 +774,8 @@ Includes track analysis.
 - [~] DJAI-708 MIDI for the producer: no licensed source of ready song MIDI found; reader from the recording to be tested, free pattern MIDI being collected.
 - [~] DJAI-709 Example set 4: tempo, form, tone measured; parts being split.
 - [~] DJAI-710 Example set 5 (Afro house): tempo, form, tone measured; parts being split.
+- [ ] DJAI-711 Kick (tuning, click, body), build-ups (8 bars, effects, each different), low bass in every section that has a beat or a singer, mix and master: as tools with checks.
+- [ ] DJAI-712 Quality checks against standards and many releases, not one remix; the liked remix's form stored as a form to choose.
+- [ ] DJAI-713 All missing producer parts built, joined, green and on main before the next remix goes to the owner.
+- [~] DJAI-714 Example set 6: tempo and levels measured; form, tone and parts open.
 - [ ] DJAI-674 Next version of our splitter: as clean as VirtualDJ's by the owner's ear, and faster; not now, maybe next month, when he says so.
