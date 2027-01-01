@@ -1,7 +1,8 @@
 """The build judge: a build swapped into a whole remix, and measured the way the released ones were."""
 import numpy as np
+import pytest
 
-from djai.lean.producer import buildups as bu, buildups_judge as judge, score
+from djai.lean.producer import buildups as bu, buildups_judge as judge, checks, score
 
 RATE = 44100
 SONG = {"bars": 80, "parts": ["voice", "music", "melody"], "tunes": ["hook", "riff"]}
@@ -90,3 +91,40 @@ def test_the_style_may_be_left_to_the_chooser(monkeypatch):
 
     monkeypatch.setattr(styles, "fits", lambda material: [("reggaeton", 0.9, "tempo"), ("club", 0.5, "")])
     assert judge.chosen_style(object(), "auto") == "reggaeton" and judge.chosen_style(object(), "house") == "house"
+
+
+# ---------------------------------------------------------------- every check over every offer
+
+
+def test_the_trial_without_its_build_plays_the_drop_s_beat_through_those_bars():
+    trial = {"sections": [{"kind": "build", "from": 5, "to": 13}, {"kind": "drop", "from": 13, "to": 17}],
+             "tracks": [{"name": "sketch kick", "sound": "kick.house", "play": [{"pattern": "X...", "from": 13, "to": 17}]},
+                        {"name": "sketch music", "part": "music", "play": [{"take": [9, 13], "at": 1}, {"take": [29, 33], "at": 13}]},
+                        {"name": "b5 roll", "sound": "snare.tight", "why": "build@5 snare | snare: x", "play": []}],
+             "fx": [{"kind": "riser", "why": "build@5 snare | noise_riser: x"}, {"kind": "crash", "at": 13}],
+             "chops": {"b5l": {}}}
+    bare = judge.plain(trial, 5)
+    kick, music = bare["tracks"]
+    assert [t["name"] for t in bare["tracks"]] == ["sketch kick", "sketch music"] and "chops" not in bare
+    assert kick["play"][0] == {"pattern": "X...", "from": 5, "to": 13}
+    assert music["play"][0] == {"take": [21, 29], "at": 5}                   # the song's eight bars before the drop's
+    assert bare["fx"] == [{"kind": "crash", "at": 13}] and trial["tracks"][-1]["name"] == "b5 roll"      # the trial is left as it was
+
+
+def test_only_the_faults_a_build_brought_are_said():
+    def line(name, state, bar, text="t"):
+        return checks.Line(name, state, bar, text)
+
+    without = [line("tone", "fault", 13), line("motif", "fault", 13), line("drums_time", "ok", None)]
+    with_ = [line("tone", "fault", 13), line("motif", "fault", 7), line("drums_time", "fault", 11, "b5 roll drifts. Measured: x"),
+             line("clicks", "unsure", 6)]
+    assert judge.refused(with_, without, 5, 13) == ["motif (bar 7): t", "drums_time (bar 11): b5 roll drifts."]
+
+
+@pytest.mark.parametrize("style", ("club", "house", "afro_house", "amapiano", "reggaeton", "future_rave"))
+def test_a_build_carries_on_the_drum_section_of_every_style(style):
+    beat = judge.style_beat(style)
+    built = bu.build("tease", 9, 8, style, "A minor", beat=beat, voice_bar=17)
+    played = {t["sound"] for t in built["tracks"] if " beat " in t["name"]}
+    assert {t["sound"] for t in beat} <= played
+    assert not [t for t in built["tracks"] if t["sound"].startswith("bass.") and t.get("role") != "fx"]

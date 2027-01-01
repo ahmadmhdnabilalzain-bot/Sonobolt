@@ -402,12 +402,12 @@ def _present(name: str) -> bool:
 
 def _builds(material, first: float, music_bar: float, second: float = 0, bars: int = 8, voice_line: list | None = None,
             tune: str = "hook", style: str = "club", bpm: float = 0, not_like: list | None = None, second_music_bar: float = 0,
-            second_voice_line: list | None = None, bass_line: bool = False) -> str:
+            second_voice_line: list | None = None, beat: list | None = None) -> str:
     """first, second: remix bars where your builds begin; music_bar: the song bar under them; voice_line: [from, to] of the
-    loops tool; bpm: yours. Offers only a build that passes on THIS song (rendered and checked, a minute or more), the second
+    loops tool; bpm: yours; beat: your drum tracks, which the build carries on. Offers only a build that passes on THIS song (rendered and checked, a minute or more), the second
     unlike the first, each with its build_up call; those left out are named with why."""
     return brief.optional("buildups_fit").tool(material, first, music_bar, second, bars, voice_line, tune, style, bpm, not_like,
-                                               second_music_bar, second_voice_line, bass_line)
+                                               second_music_bar, second_voice_line, beat)
 
 
 TOOLS: dict[str, Callable] = {"tune": _tune, "chords": _chords, "song": _song, "words": _sung, "sound": _sound,      # tool(material, **args) -> text
