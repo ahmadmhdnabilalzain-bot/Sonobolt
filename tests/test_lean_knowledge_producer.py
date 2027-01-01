@@ -106,3 +106,11 @@ def test_every_drum_sound_and_value_an_entry_names_is_there():
     assert named and not named - set(known)
     assert {"tune", "length", "click", "drive"} <= set(known["kick.punch"].params)
     assert (known["kick.punch"].params["tune"].low, known["kick.punch"].params["tune"].high) == (30, 90)
+
+
+def test_an_entry_says_each_thing_once():
+    """The producer reads and pays for every character."""
+    for e in CRAFT:
+        for text in (e.when, e.unless, e.do, e.because, e.listen_for, e.own):
+            said = re.split(r"(?<=\.)\s+(?=[A-Z])", text)
+            assert len(said) == len(set(said)) and text.count("In numbers:") <= 1, e.id
