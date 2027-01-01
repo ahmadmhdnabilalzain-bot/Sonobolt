@@ -379,3 +379,18 @@ MB downloaded per instrument (from the manifests; muted or slide versions share 
 | epiano.wurli | 2 | lute.sitar_slide | 2 | all of them together | 1164 |
 
 `packs fetch` with no names still takes the whole of `CORE_PACKS` (498 MB, no tremolo), for a machine that wants it all at once.
+
+## Lead against drums with the hits builder's new kicks (1 January 2027; measured, nobody has heard it)
+
+First drop of the demo builder's beat with the kit kick the chooser picks (house and club), lead at track level +4,
+this branch with and without the hits builder's commit acec47b7. Lead minus drums, dB, house / club kick:
+
+| Song | Lead | Over 150 Hz, before -> after | Over 500 Hz, after | Over 500 Hz with the under instrument |
+|---|---|---|---|---|
+| 66 | recorded take | +0.6 / +0.0 -> +1.2 / +0.7 | +3.6 / +3.5 | +4.1 / +3.9 |
+| 99 | recorded take | +0.9 / +0.3 -> +1.4 / +0.9 | +2.7 / +2.6 | +3.6 / +3.5 |
+| 100 | sung hook on zither.qanun | -0.6 / -1.2 -> -0.0 / -0.5 | +4.3 / +4.2 | none |
+
+The rule (3 to 7 dB over, above 150 Hz) fails in all six from 150 Hz. The kick is still 66 to 72 % of the drum power
+above 150 Hz. Whether the rule is read from 500 Hz is the lead's to decide; 500 Hz leaves out the kick's body.
+The figures say nothing about how it sounds.
