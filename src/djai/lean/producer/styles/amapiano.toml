@@ -1,0 +1,663 @@
+name = "amapiano"
+title = "Amapiano: shaker, jazz chords and the log drum, for remixes of pop and Arabic songs"
+words = """
+South African dance music at a relaxed tempo: a quiet four-on-the-floor kick, a sixteenth shaker that never stops, small
+percussion that talks around it, seventh and ninth chords on keys and pads, and the log drum, a pitched, gliding, drum-like
+bass that plays phrases of its own and is the event of the record. It builds by adding one thing at a time and it leaves holes.
+Three kinds live in this one file; take one and keep to it:
+- soulful (variant "soulful", private school): 110 to 113 BPM, soft log drum with little attack and longer notes, live-sounding
+  keys, ninths, smooth voice.
+- club (variant "club", log-drum led): 112 to 115, hard knocking log drum, octave jumps, stutters, shouts and chops, little harmony.
+- pop crossover (variant "pop"): 112 to 117, verse and chorus of the song kept, R&B-like chords, the log drum arrives with
+  the chorus.
+Patterns with no variant serve all three.
+For a remix that must beat the original in energy: do not raise the tempo past the style. Add parts, bring the log drum in
+late and hard, open the hats, make the second drop busier than the first, and drop to silence before it.
+"""  # S1 S2 S7 S10 S13; kinds and what to take: S1, S10; the level offsets are our judgement
+known_by = [
+  "the log drum: pitched, knocking, sliding bass phrases with gaps, not a steady bass line",  # S1 S2
+  "a shaker on every sixteenth from the first bar, strong on the beat, nearly silent right after it",  # S1
+  "a slow house pulse, 108 to 117 BPM, with a quiet kick and an off-beat open hat",  # S1 S3 S9
+  "jazzy seventh and ninth chords on electric piano, organ or soft pad",  # S1 S5
+  "a rim or wood-block figure about three times a bar that avoids the kick, and congas late in the bar",  # S1
+  "a long percussion opening, one new part every 8 or 16 bars, and the log drum held back",  # S1 S5
+]
+kills = [
+  "no log drum, or a plain held sub in its place: then it is slow deep house",  # S2 S4
+  "a loud, clicky club or EDM kick that covers the log drum",  # S1 S6
+  "a log drum on every beat, or one with so long a tail that the low end becomes a carpet",  # S6 S12
+  "a shaker with equal hits: the accents are the groove",  # S1
+  "two basses at once under the log drum",  # S5
+  "a 909-style snare roll and a big festival riser into a festival drop",  # S12 S5; 'festival' is our judgement
+  "speeding it up to raise the energy: above about 118 it turns into something else",  # S5 S13
+  "major or minor chords with thirds under a melody with quarter tones",  # S11, our judgement on amapiano
+  "a log drum note under a held, low sung phrase, or keys that play while the singer runs an ornament",  # our judgement
+]
+sources = [
+  "S1 https://open.uct.ac.za/server/api/core/bitstreams/6e9ea7ba-2251-4e59-8d0b-33e95e18d008/content : UCT thesis (D. Eaby-Lomas): tempo, shaker accents, quiet kick, rim and conga habits, log drum as improvising voice, subgenres, song form",
+  "S2 https://splice.com/blog/what-is-amapiano-music/ : producer Kooldrink: the log drum is essential, sub under it, off-beat trumpet as timekeeper, 110 to 115 BPM",
+  "S3 https://articles.roland.com/production-hacks-creating-amapiano-tracks : drum build, 108 to 115 BPM, conga figure on steps 5, 8, 11, 13",
+  "S4 https://wavgrind.com/blogs/music-production/amapiano-drum-pattern : broken kick, extra clap at the end of bar 2, log drum question and answer, 3-step gaps",
+  "S5 https://lucidsamples.com/blog/how-to-make-amapiano : two shakers, 54 to 58 percent swing (after RouteNote), chord voicings, arrangement plan, mono log drum",
+  "S6 https://armonai.app/en/mixing/afrobeats-and-amapiano : balance in LU per element, panning, filters, reference loudness",
+  "S7 https://okayafrica.com/tyla-water-producer-sammy-soso : a pop-amapiano producer on R&B chords over amapiano drums and log drum",
+  "S8 https://onloopin.com/blog/how-to-master-amapiano , https://mixmasterai.co/mastering/amapiano , https://genesismixlab.com/genres/amapiano , https://saucemastering.com/blog/how-to-master-amapiano : suggested loudness, -14 to -8 LUFS",
+  "S9 https://www.mixgraph.io : catalogue pages of 24 released amapiano records (tempo, loudness figure), read 1 January 2027; median tempo 113",
+  "S10 https://en.wikipedia.org/wiki/Amapiano : private school, popiano, bique, bacardi-influenced kinds",
+  "S11 https://maqamworld.com/maqamat.html and https://theghostproduction.com/arabic-maqam-workflows-playbook : maqam intervals; drones, fifths and pedal tones rather than triads",
+  "S12 https://sonaa.ca/en/styles/house/amapiano : fills are percussion rolls, long intro without log drum",
+  "S13 https://upcomingsounds.com/blog/en-za/amapiano-producing-the-sound-south-africa-gave-the-world-johannesburg : push percussion, swing and log drum, not tempo",
+]
+
+[tempo]
+low = 108          # S1 S3
+high = 117         # S9: pop-crossover records run to 117
+usual = 113        # S9 median; S1 most are 112 to 115
+takes = ["straight", "half", "double"]
+most_stretch = 0.10    # our judgement; DJs slowed 125 BPM house to 115 (8%) in the style's early days, S1
+words = """A source from 99 to 130 BPM goes straight in (a faster one is slowed: that is at home here). A source of 50 to 65 BPM runs in \
+half time (stretch 2), one of 198 to 260 in double. A source of 66 to 98 or 131 to 195 does not fit: do not stretch the voice; \
+use short cuts of it as chops and give its tune to an instrument (arrangement "hook on instruments"), or take another style."""
+
+[swing]
+usual = 0.1        # S5: 54 to 58 percent on an MPC scale is 0.08 to 0.16 of a sixteenth
+most = 0.2         # the repository's own amapiano preset (generative/compose)
+words = "Shaker, percussion, hats, rim and log drum take the same value; the kick, the chords and the voice stay straight."  # S5; straight kick, chords: our judgement
+
+[fits]
+maqam = 0.6                  # our judgement: rich chords are the style, so a quarter-tone melody limits them
+swung = 0.8                  # our judgement
+words_a_second = [0.3, 2.5]  # our judgement: room is part of the style, S1
+
+[rules]   # the styles builder's general rules (from the owner's words on club, DJAI-701 to 711), where they hold for amapiano
+drop_lead = ["recorded hook", "singer loop", "real instrument on the tune"]
+layer_under_db = 6
+light = {most_ratio = 2.5, most_duck_db = 3.0, never = ["saturation", "clip", "chorus", "doubler", "chain"]}
+bass_with_beat = true   # a verse that holds the log drum back says so: "why" on the section
+lines_kept = 0.7
+# no under_singer_db: it asks the song's own instruments under every sung part; here the backing is the log drum and keys
+
+# ---- drums. Rhythms are written by us from the habits in the sources named; velocities are our judgement ----
+# kick: quiet and soft (S1, S6); its loudness is set by [balance], the pattern only places it
+[[drums]]
+role = "kick"
+name = "four soft"
+sound = "kick"
+want = "soft, round house kick, almost no click, short tail, weight 50 to 80 Hz"  # S6
+energy = [0.2, 1.0]
+pattern = "x...x...x...x..."   # S1 S3
+
+[[drums]]
+role = "kick"
+name = "one and three"
+sound = "kick"
+want = "the same soft kick; leaves the log drum room, for soulful verses"
+energy = [0.0, 0.6]
+pattern = "x.......x......."   # S4
+
+[[drums]]
+role = "kick"
+name = "broken, two bars"
+sound = "kick"
+want = "the same soft kick"
+energy = [0.3, 0.8]
+pattern = "x.......x.......|x.....x...x....."   # S4 kind of break, figure ours
+
+[[drums]]
+role = "kick"
+name = "ghost push"
+sound = "kick"
+want = "the same soft kick"
+energy = [0.5, 1.0]
+pattern = "x...x...x...x...|x...x...x...x.g."   # our judgement
+
+[[drums]]
+role = "kick"
+name = "club three three two"
+variant = "club"
+sound = "kick"
+want = "a little more body, still no click"
+energy = [0.75, 1.0]
+pattern = "x...x...x..o..x.|x...x...x...x..."   # our judgement, after the bacardi-influenced kind, S10
+
+[[drums]]
+role = "kick"
+name = "gap before the turn"
+sound = "kick"
+want = "the same soft kick; the hole is where the log drum or a roll speaks"
+energy = [0.2, 1.0]
+pattern = "x...x...x......."   # our judgement
+fill = true
+
+# snare role: clap, rim, wood block
+[[drums]]
+role = "snare"
+name = "clap on 2 and 4"
+sound = "clap"
+want = "soft, dry-ish clap, not a big club clap"
+energy = [0.45, 1.0]
+pattern = "....x.......x..."   # S4
+
+[[drums]]
+role = "snare"
+name = "clap with answer"
+sound = "clap"
+want = "the same clap"
+energy = [0.6, 1.0]
+pattern = "....x.......x...|....x.......x..o"   # S4
+
+[[drums]]
+role = "snare"
+name = "rim three a bar"
+sound = "snare.rim"
+want = "dry rim shot, woody and short"
+energy = [0.2, 1.0]
+pattern = "...x..x.......x."   # S1: about three a bar, off the kick
+
+[[drums]]
+role = "snare"
+name = "wood block with ghosts"
+sound = "perc"
+want = "small wood block, higher than the log drum"
+energy = [0.2, 0.9]
+pattern = "...x......x...g.|...x..x...x..g.g"   # S1: ghosts toward the end of the bar
+
+[[drums]]
+role = "snare"
+name = "soulful late rim"
+variant = "soulful"
+sound = "snare.rim"
+want = "soft cross stick with a little room"
+energy = [0.0, 0.6]
+pattern = "......x.....x...|......x.....x..o"   # our judgement
+
+[[drums]]
+role = "snare"
+name = "roll, loose"
+sound = "snare.rim"
+want = "rim or small percussion, rising"
+energy = [0.4, 1.0]
+pattern = "....x..x..x.xoxx"   # S12: percussion rolls, figure ours
+fill = true
+
+[[drums]]
+role = "snare"
+name = "roll, last beat"
+sound = "perc"
+want = "small drum, rising"
+energy = [0.6, 1.0]
+pattern = "....x.......ooxX"   # our judgement
+fill = true
+
+# hats role: the open hats AND the shakers (the score has no shaker role). Keep a shaker in every section that has hats.
+[[drums]]
+role = "hats"
+name = "shaker: swell"
+sound = "shaker"
+want = "bright seeded shaker; the timekeeper, there from bar 1"
+energy = [0.0, 1.0]
+pattern = "XgoxXgoxXgoxXgox"   # S1: loudest first, second nearly silent, third and fourth rising
+
+[[drums]]
+role = "hats"
+name = "shaker: breathing"
+sound = "shaker"
+want = "soft shaker"
+energy = [0.0, 0.65]
+pattern = "xg.oxg.oxg.oxg.o"   # our judgement, from the accents of S1
+
+[[drums]]
+role = "hats"
+name = "shaker: two bars"
+sound = "shaker"
+want = "bright shaker"
+energy = [0.4, 1.0]
+pattern = "XgoxXgoxXgoxXgox|XgoxXgoxXgoxXoxx"   # S1 habit of a small change in bar 2
+
+[[drums]]
+role = "hats"
+name = "shaker: dark off-beat layer"
+sound = "shaker"
+want = "second, darker shaker, 6 dB under the first (track level -6), panned the other side"  # S5
+energy = [0.6, 1.0]
+pattern = "..x...x...x...x."   # S5
+
+[[drums]]
+role = "hats"
+name = "shaker: driving"
+sound = "shaker"
+want = "bright shaker, for drops"
+energy = [0.8, 1.0]
+pattern = "XooxXooxXooxXoox"   # our judgement
+
+[[drums]]
+role = "hats"
+name = "shaker: into the change"
+sound = "shaker"
+want = "the same shaker, rising"
+energy = [0.0, 1.0]
+pattern = "ggggooooxxxxXXXX"   # our judgement
+fill = true
+
+[[drums]]
+role = "hats"
+name = "open off-beat"
+sound = "hat.open"
+want = "short, thin open hat, high-passed, quiet"  # S4 S5
+energy = [0.5, 1.0]
+pattern = "..x...x...x...x."   # S1
+
+[[drums]]
+role = "hats"
+name = "open off-beat with pickup"
+sound = "hat.open"
+want = "the same"
+energy = [0.5, 1.0]
+pattern = "..o...o...o...o.|..o...o...o.x.o."   # our judgement: a pickup before the last off-beat
+
+[[drums]]
+role = "hats"
+name = "open on 2 and 4 ands"
+sound = "hat.open"
+want = "the same; half as many, for verses"
+energy = [0.3, 0.7]
+pattern = "......o.......o."   # our judgement
+
+[[drums]]
+role = "hats"
+name = "closed skips"
+sound = "hat"
+want = "tiny closed hat, dry"
+energy = [0.6, 1.0]
+pattern = ".g.....g.g....go|.g.....g.....ggo"   # our judgement
+
+# percussion: congas, bongos, toms, cowbell; quiet, spread wide (S1 S6)
+[[drums]]
+role = "percussion"
+name = "conga tail"
+sound = "perc"
+want = "warm conga, open tone"
+energy = [0.0, 1.0]
+pattern = ".......o.x..x.o."   # S1: congas busy in the second half of the bar
+
+[[drums]]
+role = "percussion"
+name = "clave line"
+sound = "perc"
+want = "clave or high conga"
+energy = [0.3, 1.0]
+pattern = "....x..x..x.x..."   # S3
+
+[[drums]]
+role = "percussion"
+name = "talking, two bars"
+sound = "perc"
+want = "bongo or two pitched congas"
+energy = [0.3, 0.9]
+pattern = ".o.....x......o.|.o.....x.x..o..."   # S4 question and answer, figure ours
+
+[[drums]]
+role = "percussion"
+name = "tom calls"
+sound = "perc"
+want = "low tom or djembe, soft; not as low as the log drum"
+energy = [0.0, 0.6]
+pattern = "................|......o......o.o"   # our judgement
+
+[[drums]]
+role = "percussion"
+name = "dense bounce"
+variant = "club"
+sound = "perc"
+want = "congas and small bell, for drops"
+energy = [0.75, 1.0]
+pattern = "x.o..ox.o..o.xo.|x.o..ox.o.xo.xox"   # our judgement
+
+[[drums]]
+role = "percussion"
+name = "darbuka answer"
+sound = "perc"
+want = "darbuka, low stroke on x, rim on o; only for Arabic songs"
+energy = [0.3, 1.0]
+pattern = "x..o...ox.o...o."   # our judgement; leaves beat 2 to the clap
+
+[[drums]]
+role = "percussion"
+name = "conga roll"
+sound = "perc"
+want = "conga roll into the next phrase"
+energy = [0.3, 1.0]
+pattern = "....o.o.x.oxxxXX"   # S12, figure ours
+fill = true
+
+# ---- log drum ----
+[bass]
+sound = "bass.log"     # the log drum of the basses module: plays MIDI 28 to 60
+words = """The log drum. It is bass, percussion and tune in one: phrases of 2 or 4 bars, call then answer, with real holes (S1 S4). \
+Root of the chord of that moment, then fifth, octave, flat seventh (S4 S5); "b7" and "b3" are for minor and dominant chords: on a \
+major chord write "5" and "3" instead. Root between MIDI 28 and 39 (E1 to D#2, 41 to 78 Hz; S6 fundamental 40 to 80 Hz), octave \
+jumps above it. bass.log starts at 28: where the root is under 33 (A1), write "5" for "-5". A note still held when the next starts \
+slides to it (S5 glide 30 to 60 ms); notes written to stop a quarter step short strike cleanly, swing or no swing. Its values (our \
+judgement, unheard): soulful knock 0.3 (S1: less attack), club knock 0.8 and drive 0.6, decay 0.5 for bouncy phrases. Give way \
+to it: duck the chords and pads by the log drum's track (duck "by", 3 dB, half a beat; our judgement). Kick and log \
+drum together on beat 1 is fine while the kick stays soft. Under the voice: take a sparse pattern, and move or drop notes that sit \
+on the singer's strong syllables (our judgement). Never the same four bars all through a drop: change one thing every 8 bars, and \
+let it improvise in the last drop (S1). One mono voice, clipped or saturated a little; no other bass with it (S2 S5)."""
+
+# all phrases are written by us from those habits; notes are [bar, step, length, degree, velocity]
+[[bass.patterns]]
+name = "tease"
+words = "before the first drop: a promise, then silence"
+energy = [0.2, 0.5]    # S5: one note is teased before the log drum comes
+bars = 4
+notes = [[2, 15, 2, "1", 0.6], [4, 12, 1, "8", 0.5], [4, 15, 2, "1", 0.75]]
+
+[[bass.patterns]]
+name = "soulful: root and answer"
+variant = "soulful"
+energy = [0.3, 0.7]
+bars = 2
+notes = [[1, 1, 4, "1", 0.8], [1, 11, 3, "5", 0.55], [2, 4, 2, "8", 0.55], [2, 7, 6, "1", 0.75]]
+
+[[bass.patterns]]
+name = "soulful: long slides"
+variant = "soulful"
+energy = [0.3, 0.7]
+bars = 4
+notes = [[1, 4, 6, "1", 0.75], [2, 7, 3, "-5", 0.55], [2, 9, 6, "1", 0.7], [3, 4, 3, "1", 0.7], [3, 11, 5, "b7", 0.55], [4, 1, 8, "1", 0.7]]
+
+[[bass.patterns]]
+name = "soulful: off the one"
+variant = "soulful"
+energy = [0.3, 0.65]
+bars = 2
+notes = [[1, 3, 3, "1", 0.7], [1, 8, 3, "5", 0.55], [1, 15, 3, "8", 0.5], [2, 8, 2, "-5", 0.55], [2, 11, 5, "1", 0.65]]
+
+[[bass.patterns]]
+name = "pop: verse, sparse"
+variant = "pop"
+energy = [0.3, 0.65]
+bars = 2
+notes = [[1, 1, 4, "1", 0.65], [2, 4, 2, "5", 0.5], [2, 11, 4, "1", 0.6]]
+
+[[bass.patterns]]
+name = "pop: chorus pocket"
+variant = "pop"
+words = "plays at the ends of the bar, leaving the middle to the hook"
+energy = [0.6, 0.95]
+bars = 2
+notes = [[1, 1, 3, "1", 0.85], [1, 11, 2, "1", 0.6], [1, 14, 1.75, "5", 0.7], [1, 16, 0.75, "8", 0.5], [2, 1, 3, "1", 0.85], [2, 12, 0.75, "8", 0.6], [2, 13, 3, "b7", 0.55]]
+
+[[bass.patterns]]
+name = "bounce: three three two"
+energy = [0.6, 0.95]   # S4: the three-step grouping
+bars = 2
+notes = [[1, 1, 2, "1", 0.95], [1, 4, 2, "1", 0.7], [1, 7, 2, "1", 0.85], [1, 11, 2, "-5", 0.7], [1, 15, 2, "1", 0.75], [2, 4, 2, "8", 0.75], [2, 7, 3, "1", 0.85], [2, 12, 1.75, "b7", 0.6], [2, 14, 2, "5", 0.65]]
+
+[[bass.patterns]]
+name = "club: octave knock"
+variant = "club"
+energy = [0.75, 1.0]
+bars = 2
+notes = [[1, 1, 1, "1", 1.0], [1, 4, 1, "1", 0.8], [1, 7, 0.75, "8", 0.9], [1, 8, 1, "8", 0.55], [1, 11, 2, "1", 0.95], [1, 15, 1, "b7", 0.7], [2, 4, 1, "1", 0.9], [2, 7, 2, "5", 0.8], [2, 11, 0.75, "8", 0.85], [2, 12, 1, "8", 0.55], [2, 15, 1.75, "1", 0.95]]
+
+[[bass.patterns]]
+name = "club: call and silence"
+variant = "club"
+words = "one full bar, one almost empty: put it under a shout or a chop"
+energy = [0.7, 1.0]
+bars = 2
+notes = [[1, 1, 1, "1", 1.0], [1, 3, 0.75, "8", 0.7], [1, 4, 2, "1", 0.85], [1, 9, 0.75, "b3", 0.7], [1, 10, 2, "1", 0.9], [1, 14, 1, "5", 0.7], [2, 4, 2, "1", 0.9], [2, 7, 3, "-5", 0.8]]
+
+[[bass.patterns]]
+name = "club: slide up"
+variant = "club"
+energy = [0.7, 1.0]
+bars = 2
+notes = [[1, 3, 3, "-5", 0.65], [1, 5, 3, "1", 1.0], [1, 11, 2, "5", 0.7], [1, 12, 4, "8", 0.9], [2, 3, 3, "b7", 0.65], [2, 5, 3, "8", 0.95], [2, 12, 2, "1", 0.8], [2, 15, 2, "-5", 0.7]]
+
+[[bass.patterns]]
+name = "club: stutter turn"
+variant = "club"
+words = "three bars of groove, the fourth stutters into the next phrase"   # S1: rapid repeats
+energy = [0.8, 1.0]
+bars = 4
+notes = [[1, 3, 2, "1", 0.95], [1, 7, 2, "1", 0.75], [1, 12, 3, "-5", 0.8], [2, 1, 2, "1", 0.9], [2, 6, 2, "8", 0.7], [2, 11, 3, "1", 0.9], [3, 3, 2, "1", 0.95], [3, 7, 2, "1", 0.75], [3, 12, 3, "5", 0.8], [4, 9, 0.75, "1", 0.6], [4, 10, 0.75, "1", 0.65], [4, 11, 0.75, "1", 0.75], [4, 12, 0.75, "1", 0.8], [4, 13, 1, "8", 0.9], [4, 15, 2, "8", 1.0]]
+
+[[bass.patterns]]
+name = "last drop: solo"
+words = "no bar repeats; only where the voice rests"   # S1
+energy = [0.85, 1.0]
+bars = 4
+notes = [[1, 1, 2, "1", 1.0], [1, 4, 2, "5", 0.75], [1, 7, 2, "8", 0.9], [1, 11, 0.75, "b7", 0.7], [1, 12, 3, "8", 0.85], [2, 3, 0.75, "8", 0.8], [2, 4, 1, "8", 0.6], [2, 6, 2, "5", 0.8], [2, 9, 3, "b3", 0.75], [2, 11, 4, "1", 0.95], [3, 1, 7, "-5", 0.7], [3, 7, 6, "1", 0.95], [4, 4, 0.75, "1", 0.8], [4, 5, 1, "5", 0.7], [4, 7, 1, "8", 0.9], [4, 10, 0.75, "b7", 0.7], [4, 11, 1, "8", 0.85], [4, 13, 1, "5", 0.75], [4, 15, 1.75, "1", 1.0]]
+
+# ---- chords ----
+[chords]
+sound = "keys"
+words = """Electric piano (Rhodes-like), soft organ or warm pad (S1 S5). Rootless or close voicings of 7ths and 9ths between MIDI 55 \
+and 76, moving as little as possible (in F: F-A-Bb-D, then E-G-Bb-D, E-G-A-C, E-F-A-C, S5); the log drum owns the root, so nothing \
+below MIDI 52, high-pass around 120 Hz (S6). Minor keys mostly (S1). Soft velocity, a pad an octave up may hold underneath (S5). \
+Under the voice: long chords; between the lines: comp. Club kind: one or two chords, short stabs. An off-beat brass or pluck on \
+the "and" of each beat (root, or two octaves) is the style's second timekeeper (S1 S2). In the score, let the chords give way to the log drum: on the \
+chord track, duck by the log drum's track, about 3 dB over half a beat (our judgement)."""
+every_bars = [1, 4]    # S5 one a bar; longer our judgement
+maqam = """Quarter tones (bayati, rast, saba, sikah): no third, sixth or seventh on a degree the singer bends, and no chord tone a \
+semitone or less from that note. Use a drone on root and fifth, or open fourths and sus chords built on the notes that are the \
+same on a piano (bayati on D: Dm7, Gm, Bb, no E or Eb in a chord; rast on C: C5, F, Dm, Gsus4, no E or B in a chord); the log drum plays root \
+and fifth, or the quarter tone itself with its cents (E2-50) where the tonic is one (sikah). Saba: D drone with F and A, no G \
+chord. Hijaz and kurd are piano notes: ordinary chords on I, bII, iv, bvii are fine. Set "cents" so the chords sit with the \
+singer (S11; the chord choices are our judgement, not heard)."""
+progressions = [["im9", "iv9"], ["im9", "VImaj9", "iv9", "v7"], ["ii9", "V9", "Imaj9", "vi9"], ["VImaj9", "v7", "im9", "im9"], ["im7", "VII", "VImaj7", "VII"], ["IVmaj9", "iii7", "ii9", "Imaj9"]]  # S5 for ii-V-I-vi; others our judgement; minor favoured, S1
+
+[[chords.patterns]]
+name = "held"
+energy = [0.0, 1.0]
+bars = 1
+notes = [[1, 1, 16, 0.55]]   # S1: wide, spacious chords
+
+[[chords.patterns]]
+name = "soulful comp"
+variant = "soulful"
+energy = [0.3, 0.8]
+bars = 2
+notes = [[1, 1, 5, 0.65], [1, 8, 2, 0.45], [1, 11, 5, 0.6], [2, 4, 3, 0.55], [2, 9, 7, 0.6]]   # our judgement
+
+[[chords.patterns]]
+name = "off-beat keys"
+energy = [0.4, 0.9]
+bars = 1
+notes = [[1, 3, 2, 0.7], [1, 7, 2, 0.6], [1, 11, 2, 0.7], [1, 15, 2, 0.6]]   # S1 S2
+
+[[chords.patterns]]
+name = "pushed"
+energy = [0.5, 1.0]
+bars = 1
+notes = [[1, 4, 3, 0.75], [1, 11, 4, 0.7], [1, 15, 2, 0.5]]   # our judgement
+
+[[chords.patterns]]
+name = "club stabs"
+variant = "club"
+energy = [0.75, 1.0]
+bars = 2
+notes = [[1, 1, 2, 0.85], [1, 4, 1, 0.6], [1, 12, 2, 0.75], [2, 7, 2, 0.7], [2, 12, 2, 0.75]]   # our judgement
+
+[hook]
+sounds = ["keys", "wind.flute", "lead.flute", "reed.sax", "pluck", "lead"]   # S5 sax and piano solos; the rest our judgement
+octave = [0, 1]
+words = """The singer stays the hook. The song's tune on an instrument goes where the singer is silent: intro (soft keys), the gaps \
+between lines, and the drop. Soulful: keys, flute, sax or guitar, free around the tune. Club: a short pluck or a dry lead playing \
+only the first motif, or a chop of the voice repeated on the off-beats. A tune with quarter tones goes on an instrument that takes \
+cents (flute, lead, violin, oud), not on piano. The log drum may answer the tune's rhythm but does not double it."""  # our judgement
+
+# ---- arrangements (bars at 113 BPM: one bar is 2.12 s) ----
+# energy numbers, section lengths and roles: our judgement on the form of S1, S5 and S12
+# The log drum plays under every sung part, quietly where energy is low (DJAI-711, the lead: bass under the singer)
+[[arrangements]]
+name = "soulful slow build"
+variant = "soulful"
+words = "soulful kind: a ballad or a smooth song; the log drum waits for the first chorus, the drop is full but gentle"
+sections = [
+  {kind = "intro", bars = 16, energy = 0.35, roles = ["kick", "hats", "percussion"]},
+  {kind = "verse", bars = 16, energy = 0.45, roles = ["kick", "hats", "percussion", "chords", "bass", "voice"]},
+  {kind = "chorus", bars = 16, energy = 0.65, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice"]},
+  {kind = "break", bars = 8, energy = 0.3, roles = ["hats", "chords", "bass", "voice", "texture"]},
+  {kind = "verse", bars = 8, energy = 0.55, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice"]},
+  {kind = "build", bars = 4, energy = 0.55, roles = ["hats", "percussion", "chords", "bass", "voice", "fx"]},
+  {kind = "drop", bars = 16, energy = 0.85, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "fx"]},
+  {kind = "break", bars = 4, energy = 0.35, roles = ["chords", "bass", "voice", "texture"]},
+  {kind = "outro", bars = 16, energy = 0.4, roles = ["kick", "hats", "percussion", "chords"]},
+]
+
+[[arrangements]]
+name = "club: log drum early"
+variant = "club"
+words = "club kind: a strong, rhythmic chorus; full log drum within 35 seconds, the second drop the hardest"
+sections = [
+  {kind = "intro", bars = 8, energy = 0.6, roles = ["kick", "hats", "percussion"]},
+  {kind = "build", bars = 8, energy = 0.6, roles = ["hats", "percussion", "chords", "bass", "voice", "fx"]},
+  {kind = "drop", bars = 16, energy = 0.9, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"]},
+  {kind = "verse", bars = 16, energy = 0.7, roles = ["kick", "snare", "hats", "percussion", "bass", "voice"]},
+  {kind = "break", bars = 8, energy = 0.35, roles = ["hats", "chords", "bass", "voice", "texture"]},
+  {kind = "build", bars = 8, energy = 0.7, roles = ["snare", "hats", "percussion", "bass", "voice", "fx"]},
+  {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "fx"]},
+  {kind = "outro", bars = 16, energy = 0.6, roles = ["kick", "hats", "percussion", "bass"]},
+]
+
+[[arrangements]]
+name = "pop crossover"
+variant = "pop"
+words = "pop kind: keep verse, pre-chorus and chorus; the log drum is the chorus"  # S7: pop structure over amapiano drums
+sections = [
+  {kind = "intro", bars = 8, energy = 0.4, roles = ["kick", "hats", "percussion", "chords"]},
+  {kind = "verse", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion", "chords", "bass", "voice"]},
+  {kind = "pre", bars = 8, energy = 0.55, roles = ["hats", "percussion", "snare", "chords", "bass", "voice", "fx"]},
+  {kind = "chorus", bars = 16, energy = 0.8, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "lead"]},
+  {kind = "verse", bars = 8, energy = 0.6, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice"]},
+  {kind = "bridge", bars = 8, energy = 0.35, roles = ["chords", "bass", "voice", "texture"]},
+  {kind = "chorus", bars = 16, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "lead", "fx"]},
+  {kind = "outro", bars = 8, energy = 0.5, roles = ["kick", "hats", "percussion"]},
+]
+
+[[arrangements]]
+name = "hook on instruments"
+words = "for a song whose tempo does not fit: the tune on keys or flute, the voice only as short cuts (chops, role texture)"
+sections = [
+  {kind = "intro", bars = 8, energy = 0.5, roles = ["kick", "hats", "percussion"]},
+  {kind = "verse", bars = 16, energy = 0.55, roles = ["kick", "hats", "percussion", "chords", "lead", "texture"]},
+  {kind = "build", bars = 4, energy = 0.6, roles = ["hats", "percussion", "snare", "texture", "fx"]},
+  {kind = "drop", bars = 16, energy = 0.9, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "texture", "fx"]},
+  {kind = "break", bars = 8, energy = 0.35, roles = ["chords", "lead", "texture"]},
+  {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "texture", "fx"]},
+  {kind = "outro", bars = 8, energy = 0.5, roles = ["kick", "hats", "percussion"]},
+]
+
+# ---- transitions: lengths our judgement; risers, impacts and reversed crashes are common, S1; keep them small, S5 ----
+[[transitions]]
+into = "drop"
+fx = ["reverse", "silence", "impact"]
+bars = 2
+words = "a reversed crash into the one; cut all but the voice for the last one or two beats; the log drum's first note is the impact"
+
+[[transitions]]
+into = "chorus"
+fx = ["reverse", "crash"]
+bars = 1
+words = "kick gap and a percussion roll in the last bar, soft crash on the one"
+
+[[transitions]]
+into = "build"
+fx = ["riser"]
+bars = 4
+words = "a quiet, short riser; the shaker gets louder, the log drum is already out"
+
+[[transitions]]
+into = "break"
+fx = ["downlifter", "crash"]
+bars = 1
+words = "log drum and kick stop; shaker or keys carry on so the pulse is not lost"
+
+[[transitions]]
+into = "outro"
+fx = ["crash"]
+bars = 1
+words = "no effects after it: shaker, kick and percussion for the DJ"
+
+# ---- balance: dB against the soft kick, K-weighted. From the LU table of S6 (kick -10 to -13, log drum -4 to -6, voice -5 to -7,
+# ---- piano -8 to -11, shakers -10 to -13, rim -10 to -12), middle values, then rounded down by us. Not heard. ----
+[balance]
+kick = 0
+snare = -1
+hats = -3
+percussion = -2
+bass = 5
+chords = 0
+lead = 1
+texture = -8
+voice = 5
+song = -2
+fx = -4
+
+[duck.bass]
+depth_db = 2       # S5 S6: light; the log drum leads
+beats = 0.25       # our judgement
+
+[duck.chords]
+depth_db = 2       # our judgement
+beats = 0.3
+
+[duck.texture]
+depth_db = 2       # our judgement
+beats = 0.3
+
+[sends.voice]
+hall = -18         # S6 medium-long reverb; numbers our judgement
+echo = -18         # S6 dotted-eighth or quarter delay
+
+[sends.chords]
+hall = -14         # our judgement
+
+[sends.lead]
+hall = -14
+echo = -18         # our judgement
+
+[sends.snare]
+room = -16
+hall = -22         # our judgement
+
+[sends.percussion]
+room = -18
+echo = -26         # our judgement
+
+[width]            # S6: kick, log drum and voice in the centre; percussion spread; pads and piano wide; numbers our judgement
+kick = 0.0
+bass = 0.0
+voice = 0.7
+snare = 0.5
+hats = 1.2
+percussion = 1.2
+chords = 1.3
+lead = 1.0
+texture = 1.4
+fx = 1.3
+
+[master]
+lufs = -9.5        # our judgement inside S6 and S8 (-14 to -7 suggested); released records measure quieter (S9): see docs/research/STYLE-AMAPIANO.md
+
+# ---- the three kinds. Tempos after S1 (private school slower, street quicker) and S9; levels our judgement ----
+[variants.soulful]
+bass = {sound = "bass.log_deep"}   # the afro builder's log drum: a round falling tone with a long tail; the choice is judgement, unheard
+tempo = {high = 113, usual = 111}  # S1: private school often 110 to 112
+balance = {bass = 3, chords = 1}   # our judgement: softer log drum, keys forward
+master = {lufs = -10.5}            # our judgement
+
+[variants.club]
+bass = {sound = "bass.log_dirt"}   # the afro builder's log drum: a growl that small speakers keep; the choice is judgement, unheard
+tempo = {usual = 114}              # S1: quicker than private school; the figure ours
+balance = {bass = 6, chords = -2}  # our judgement: the log drum is the record
+master = {lufs = -9.0}             # our judgement
+
+[variants.pop]
+bass = {sound = "bass.log_wood"}   # the afro builder's log drum: a hard knock, each hit heard; the choice is judgement, unheard
+tempo = {low = 112, usual = 115}   # S9: pop-crossover records run to 117
+balance = {voice = 6, bass = 4, chords = 1}   # our judgement: the song stays in front
+master = {lufs = -9.0}             # our judgement

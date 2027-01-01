@@ -1,0 +1,126 @@
+# Producer, part "hits": recorded and sampled one-shots (1 January 2027)
+
+Branch `claude/producer-hits-20270101`. Status: **implemented**, unit-tested, files fetched and **measured**; nothing is
+**accepted by ear** (nobody has heard any of it).
+
+## What it does
+- `producer/packs.py`: fetch, pin by SHA-256, verify, licence and credit record; folder `DJAI_PRODUCER_SOUNDS`, default
+  `~/.cache/djai/producer_sounds`. `python -m djai.lean.producer.packs fetch|verify|list|pin`. A pack is a manifest
+  `pack_<name>.json` beside the module (other builders add their own); a file may be a member of a ZIP (`x.zip!a.wav`).
+- `producer/sounds_hits.py` with `hits.json`: 105 "drum" sounds `hit.<name>` (velocity layers, takes in turn, `tune`,
+  `decay`, deterministic). Sources, counts per role, how they were chosen and the gaps: `docs/SOUND-LIBRARY.md`, last section.
+
+## For the lead
+- The machine that makes remixes must run `packs fetch` once (set-up script or image); until then these sounds are not
+  ready and are left out of the manual.
+- The registry's manual spends about 18,200 characters on the sounds. `sounds_hits.compact(sound_registry.manual())`
+  puts one line a family in their place, with eleven told in full: about 4,000 characters (measured with all files
+  present). `sounds_hits.line(name)` returns one sound's whole line. The brief has to call these; by itself nothing changes.
+- A score's `hits` semitones are applied by the renderer (the lead's word); these sounds ignore `Event.pitch`.
+- Gaps in Arabic and Gulf percussion: ask the owner's environment to open `freesound.org` and `cdn.freesound.org`.
+  The ids to take are listed in `docs/SOUND-LIBRARY.md`. Previews are lossy OGG; originals need a login.
+- `packs` opens the network only in `fetch` and `pin`; it reads the proxy settings of the environment.
+
+## Choices I made
+- Electronic one-shots synthesised by their maker are included (the brief asks for club drums); their words say
+  "synthesised", recorded ones "recorded", Sonic Pi's "sampled". `sounds_drums` has its own made drums besides.
+- Names are `hit.<name>` so they cannot collide with made drums.
+- Every file is put at the same peak; an event's velocity sets loudness (velocity to the power 1.5) and picks the layer.
+- Kicks and snares are folded to the middle.
+
+## Fit for the grid and the mix (after the bass builder's yardstick)
+`sounds_hits._load` cuts rumble, folds the bass to the middle and shortens quiet lead-ins; see the last section of
+`docs/SOUND-LIBRARY.md`. Left on purpose: 22 sounds read late by a steepest-rise timer (claps, shakers, hand drums).
+
+## How measured
+`tests/test_lean_producer_hits.py` (no network, synthetic files). A fresh `packs fetch` of all 404 files and `verify`;
+every sound rendered twice at four velocities and with `tune` and `decay` changed (same samples both times, finite, on
+time). The selection was a one-off script over `sounds_hits.measure`; `hits.json` is its result.
+
+## Limits
+Words come from numbers, not ears. Release archives of one source could be withdrawn by their owner (the hashes stop
+change, not removal). Licence reading is not legal advice.
+
+## The drum machine (second job of 1 January 2027)
+
+Status: **implemented and measured; nobody has heard any of it.** The owner's verdict on the earlier sounds ("none of them
+actually sound pro": thin, computer-like, dry, wrong style) is not answered until he hears these.
+
+- `producer/drum_maker.py`: layered kick (made sub, punch and click; a recorded bass drum over 110 Hz, moved and flipped so
+  the low ends add), clap and snare (made strike plus recorded hands, small room), takes for hats and shakers.
+- `producer/drum_kits.py` (data) and `sounds_kits.py`: `kit.<style>_kick|clap|hat|openhat|shaker|ride|perc` for club, house, afro,
+  amapiano, reggaeton, khaleeji. No trap or drill yet.
+- `producer/drum_map.py` with `drum_map.json`: 185 drum sounds by measured features; `find(like, want)` answers "the same
+  kick but shorter and harder" with the sound's own values and the nearest others. `drum_map.tool` has the shape of the
+  agent's `TOOLS`; **the agent builder still has to add it there**.
+- `producer/drum_judge.py`: an 8-bar beat of a kit through the renderer under a song's tune, beside the drums of a measured
+  human remix (`docs/research/producer/remix-parts.json`).
+
+Measured: kit kicks and claps strike within 5 ms of the written time (the made claps before were loudest 20 to 40 ms late).
+`kit.club_kick` falls 10, 20 and 30 dB in 29, 188 and 258 ms against 34, 210 and 250 ms for the remix's kick; it has about
+3 dB more at 120 to 500 Hz and less above 6 kHz (where the remix figure may hold its hats).
+
+Split agreed with the lead: sounds here; patterns, swing, velocity lines and timing are the daw-survey builder's.
+
+## The kick chooser (row 3 of `docs/PRODUCER-MISSING.md`, DJAI-711)
+
+`producer/kick_choice.py`, the agent's tool `kick_choice(style, bass)`. **Measured only; nobody has heard its kicks.**
+
+- Note: root, then fifth, then third of the chord that holds most bars (else the key's), between 50 and 65 Hz; when none
+  is there, 49 to 65.5 Hz. The kit kick of the style is tuned to it.
+- Refused in words: no audible click (2 to 6 kHz), no body 100 ms after the strike, still ringing at the next beat, a
+  note outside the chord. What it finds it first tries to mend with the sound's own values.
+- Lined up with the named bass's root note (delay 0 to 12 ms and polarity, most power at 40 to 90 Hz) and given the
+  track "level" that puts the kick's low peak 3 dB over the bass's after the renderer's balance (2.8 to 3.2 dB when
+  rendered with `bass.sub`).
+- New kick values: `sustain` (body held), `late_ms`, `flip`; `click` is now the share of the whole hit between 2 and
+  6 kHz (-38 dB at 0, -16 at 1), so every kit kick's click changed (club now -25 dB, as a released kick the owner likes).
+- Tested: 24 keys by six styles. Limits: one bass note is lined up, not every note of the line; 400 Hz to 2 kHz is still
+  about 3 dB under that released kick (-19 against -16).
+
+### Second round (the lead's three points)
+
+- **2 to 5 kHz of the test beat.** The clap carried 44 to 73 % of 3 to 5 kHz, then the open hat and the kick's click. Cured
+  in the kit: `LEVELS` now clap -8, hats -5, shaker -9, and a second-order dip in the clap's tone (the level did most: the
+  renderer's loudness balance turns a thinner clap back up). Against remix 66's drums the club beat went from +5.9 to about
+  +3.5 dB at 2.5 to 5 kHz, and from 7 to 1 third-octave bands more than 5 dB off above 100 Hz. **Not yet compared with the
+  range of many releases** (asked of the production builder). 12.8 kHz is still about +4 dB.
+- **The whole bass line.** `kick_choice(..., line=<the score's bass track>)` plays it against the kick as the studio does
+  and wants the bass 10 dB under the kick's body; where it is not, one sentence with a `duck` that was tried. Checked with
+  all the bass builder's basses (held notes are mostly 5 to 9 dB under: told; off-beat notes: clear).
+
+### After the first listening test (the lead's run: the released drums and bass chosen 6 of 6)
+
+The clips then read 6.6 dB peak over average, 4 to 10 dB too little at 125 to 315 Hz and a backbeat only 3 dB under the
+kick. Now (club / house / afro_house / amapiano / reggaeton; released passages in brackets). **Not heard again yet.**
+
+- Peak over average: 12.1 / 11.5 / 13.9 / 16.5 / 13.3 dB (8.6 and 12.0). The clips are the tracks with no bus, clipper or
+  limiter; the studio's drum bus and master at -8.5 LUFS took 6 dB of it (production's to mend in real remixes).
+- 125 to 315 Hz against the whole: -7.8 / -6.9 / -6.1 / -4.6 / -6.3 dB (about -7). Kick `harmonics`, a bass with harmonics.
+- Backbeat against kick, 1 to 4 kHz: -10.6 / -8.9 / -9.6 / -10.5 / -11.6 dB (-17). **Still 5 to 8 dB over.** The kick's
+  click was the larger part (spread over 12 ms and set lower), then the clap (level -15).
+- `drum_judge` prints the three numbers; `drum_clips` asks for drums with bass and takes the bars without a break.
+
+### After the second listening test (new kits over old 6 of 6; club 4 of 4 against released, house 1 of 4, Afro 0 of 4)
+
+Club is **frozen** (`test_club_is_frozen_as_it_passed`; its numbers are `drum_judge.CLUB_YARDSTICK`). House and Afro house
+changed, **not heard since**: recorded beater knock kept under 700 Hz (their kicks' upper-mid peak now as club's), house
+drive .15; Afro kick longer and held (sustain .65, harmonics .8), three takes in turn; bass under both `bass.fm` instead
+of the reese (315 to 630 Hz -17 / -16 to -23.6 / -22.9 dB); hats and shaker lifted over 6 kHz with tips rounded, and their
+own levels (`drum_kits.levels(style)`): 6.3 to 8 kHz -29 / -28 to -23.2 / -23.1 dB. Peak over average 13.6 / 13.2 dB,
+above the released 8.6 to 12. The club hats were left alone although they too lack air: it passed as it is.
+
+Against the 243 released recordings the production builder measured (`releases-measured.json`, be8ed539; full mixes,
+mostly pop, so only a rough fence for drums with bass): no third octave from 500 Hz to 12.8 kHz of the club, house or
+Afro house clip is over their 90th percentile, and their peak over average is 10.4 to 14.8 dB (middle 12.2), so 13.2 to
+13.6 dB is inside that range, though above the two club releases (8.6 and 12.0).
+
+### Faults the craft builder found running `kick_choice` on a whole song (song 66), mended
+
+- A whole-song bass line was refused: now only the first eight bars in which it plays are tried.
+- It turned the kick down, which put the clap over it: the kick's "level" is now 0 and the **bass** is given the level.
+- It tuned to the song's chords while the score wrote others: `chords=` takes the score's, and the answer names the chord.
+- Without the kit's recordings it fell to a made kick with no click and said only that: it now says to fetch the packs and
+  takes a made kick that passes.
+- Not mine to mend: the checks' `kick_sound` refuses the third where a loud section's chord lacks it, and can then want a
+  note outside 50 to 65 Hz that it refuses too.
