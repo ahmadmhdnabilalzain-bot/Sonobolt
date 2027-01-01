@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 from ..structure.dj_doors import USD_PER_M
-from . import agent, brief
+from . import agent, brief, packs
 
 MODEL, VIA, PRICES, KEY = "DJAI_PRODUCER_MODEL", "DJAI_PRODUCER_VIA", "DJAI_PRODUCER_USD_PER_M", "ANTHROPIC_API_KEY"
 TASK = "Make a total remix of this song with more energy than the original. It must be recognised at once."
@@ -163,6 +163,14 @@ def _plan(args, prices) -> int:
     return 0
 
 
+def _say_what_is_missing() -> None:
+    """A sound whose recordings are not here is left out of the studio without a word from the registry: say it up front."""
+    every = packs.packs()
+    if away := [name for name, pack in every.items() if not all(pack.here(file) for file in pack.files)]:
+        sys.stderr.write(f"producer: {len(away)} of {len(every)} packs of recorded sounds are not on this machine ({', '.join(away)}), "
+                         "so their sounds are left out. Fetch them with: python -m djai.lean.producer.packs fetch\n")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m djai.lean.producer", description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="what", required=True)
@@ -180,6 +188,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         _outside_the_checkout(args.out)
         prices = _prices()
+        _say_what_is_missing()
         if args.what == "plan":
             return _plan(args, prices)
         if not (model := os.environ.get(MODEL, "").strip()):
