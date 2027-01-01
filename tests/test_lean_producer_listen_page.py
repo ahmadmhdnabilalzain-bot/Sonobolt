@@ -66,7 +66,11 @@ def built(tmp_path_factory):
     (run / "turns" / "01" / "turn.json").write_text(json.dumps({"no": 1, "kind": "score", "score": {}, "lines": [
         {"name": "clicks", "state": "fault", "bar": 2, "text": "an earlier turn's line"}]}))
     (run / "turns" / "02" / "turn.json").write_text(json.dumps({"no": 2, "kind": "score", "score": score(), "lines": LINES}))
-    made = listen_page.make(run, song, root / "page.html")
+    apart = tmp_path_factory.mktemp("clip") / "clip.mp3"
+    sf.write(apart, beats(RATE, 0, 0.3, 900.0, 0.5), RATE)
+    clip = apart.read_bytes()
+    made = listen_page.make(run, song, root / "page.html", clips=[("Drums", clip, clip), ("Singer over the new beat", None, clip)],
+                            facts=["The remix: key A minor, tempo 128.0 BPM"], picture='<svg role="img" aria-label="the melody"></svg>')
     return root, run, song, made
 
 
@@ -211,10 +215,10 @@ const layout = p => p.evaluate(() => {
     await page.waitForSelector('#play:not([disabled])', { timeout: 20000 });
     await page.screenshot({ path: page_file + '.' + name + '.png', fullPage: true });
     const seen = { layout: await layout(page), start: await state(page) };
-    await page.getByRole('button', { name: /^Play/ }).click();
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
     await page.waitForTimeout(300);
     seen.playing = await state(page);
-    await page.getByRole('button', { name: /^Pause/ }).click();
+    await page.getByRole('button', { name: 'Pause', exact: true }).click();
     seen.paused = await state(page);
     await page.getByRole('button', { name: /^Break, remix bars 7 to 8/ }).first().click();
     seen.atBreak = await state(page);
@@ -229,6 +233,14 @@ const layout = p => p.evaluate(() => {
     seen.thereAndBack = await state(page);
     await page.getByRole('button', { name: /back one bar/i }).click();
     seen.backward = await state(page);
+    await page.getByRole('button', { name: 'Play before: Drums' }).click();
+    await page.waitForTimeout(200);
+    seen.clip = await state(page);
+    seen.clipPlaying = await page.getByRole('button', { name: 'Stop before: Drums' }).count();
+    await page.locator('#play').click();                                     // the remix again: the clip stops
+    await page.waitForTimeout(100);
+    seen.clipStopped = await page.getByRole('button', { name: 'Play before: Drums' }).count();
+    await page.locator('#play').click();
     await page.getByRole('button', { name: /I hear a fault/ }).click();
     seen.fault = await state(page);
     await page.getByRole('button', { name: /Copy/ }).click();
@@ -245,7 +257,7 @@ const layout = p => p.evaluate(() => {
     seen.cleared = await state(page);
     await page.getByRole('button', { name: /^Problem.*bar 9/ }).first().click();     // a marker on the bar
     seen.marker = await state(page);
-    await page.getByRole('button', { name: /^Pause/ }).click();
+    await page.getByRole('button', { name: 'Pause', exact: true }).click();
     await page.getByRole('button', { name: /Kick and bass/ }).last().click();        // the same in the list
     seen.listed = await state(page);
     await page.locator('body').click({ position: { x: 2, y: 2 } });                  // keys, with nothing focused
@@ -286,7 +298,7 @@ const layout = p => p.evaluate(() => {
     await page.getByRole('button', { name: 'Original', exact: true }).click();
     await page.locator('#play').click();
     await page.waitForFunction(() => document.getElementById('play').textContent === 'Play', null, { timeout: 12000 });
-    await page.getByRole('button', { name: /^Play/ }).click();
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
     await page.waitForTimeout(300);
     out.afterEnd = await state(page);
     await context.close();
@@ -304,7 +316,7 @@ const layout = p => p.evaluate(() => {
   for (const section of [/^Verse, remix bars/, /^Drop, remix bars/]) {
     await page.getByRole('button', { name: section }).first().click();
     await page.evaluate(() => { window.__heard = []; });
-    await page.getByRole('button', { name: /^Play/ }).click();
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
     await page.waitForTimeout(1300);
     await page.getByRole('button', { name: 'Original', exact: true }).click();
     const there = await page.evaluate(() => window.listenPage.lastSwitch.when);
@@ -312,7 +324,7 @@ const layout = p => p.evaluate(() => {
     await page.getByRole('button', { name: 'Remix', exact: true }).click();
     const back = await page.evaluate(() => window.listenPage.lastSwitch.when);
     await page.waitForTimeout(900);
-    await page.getByRole('button', { name: /^Pause/ }).click();
+    await page.getByRole('button', { name: 'Pause', exact: true }).click();
     out.switches.push({ there, back, bursts: bursts(await page.evaluate(() => window.__heard), rate) });
   }
   await browser.close();
@@ -408,3 +420,16 @@ def test_an_interruption_shows_as_paused(browsed):
 
 def test_after_the_end_of_the_original_play_starts_where_the_remix_does(browsed):
     assert "original bar 1," in browsed["afterEnd"]["where"] and "(remix bar 1)" in browsed["afterEnd"]["where"]
+
+
+def test_before_and_after_the_key_and_the_picture_are_on_the_page(built):
+    page = (built[0] / "page.html").read_text(encoding="utf-8")
+    written = page.split("<script")[0]
+    assert "key A minor, tempo 128.0 BPM" in written and 'aria-label="the melody"' in written
+    assert written.count('aria-label="Play before:') == 1 and written.count('aria-label="Play after:') == 2
+
+
+@pytest.mark.parametrize("size", ["phone", "desktop"])
+def test_a_before_or_after_button_plays_its_clip_and_only_one_thing_sounds(browsed, size):
+    s = browsed[size]
+    assert s["clipPlaying"] == 1 and not s["clip"]["playing"] and s["clipStopped"] == 1

@@ -202,3 +202,15 @@ def test_a_lone_click_is_filled_in_and_nothing_else_is_touched():
     assert np.abs(fixed - x)[R // 2 - 100:R // 2 + 100].max() < 0.03
     assert np.array_equal(np.delete(fixed, np.s_[R // 2 - 60:R // 2 + 60], axis=0), np.delete(dirty, np.s_[R // 2 - 60:R // 2 + 60], axis=0))
     assert np.array_equal(voice.declick(x), x)
+
+
+@needs_rubberband
+def test_a_word_timed_over_a_pause_does_not_make_an_end_there_a_cut(tmp_path):
+    (tmp_path / "words.json").write_text('[{"start": 0.0, "end": 1.9}, {"start": 2.0, "end": 3.5}]')
+    s = song(bpm=120, bars=4, notes=[(1, 1, 1, 220), (2, 1, 3, 262)], folder=tmp_path)      # sung 0 to 0.5 s and 2 to 3.5 s
+    assert voice.remarks(s, "voice", 1, 1.5, 120) == [] and voice.remarks(s, "voice", 1.5, 2, 120) == []      # 1 s: a pause
+    y = voice.take(s, "voice", 1, 1.5, 120)
+    assert np.abs(y[:R // 4]).max() > 0.05                                   # the note before the pause is all there
+    said = voice.remarks(s, "voice", 1, 2.25, 120)                            # 2.5 s: in the second note
+    assert len(said) == 1 and "ends at bar 2.25" in said[0]
+    assert float(said[0].rsplit("at bar ", 1)[1]) != 2.25

@@ -252,8 +252,15 @@ def _step(material, number: int) -> str:
     return working_order.row(int(number))
 
 
+def _drum(material, like: str = "", want: list | str = (), n: int = 5) -> str:
+    """like: a drum sound's name; want: what the other one must do; n: how many. The measured one-shots nearest to it."""
+    from . import drum_map                  # deferred: it reads its table of measurements
+
+    return drum_map.tool(material, like, want, n)
+
+
 TOOLS: dict[str, Callable] = {"tune": _tune, "chords": _chords, "song": _song, "words": _sung, "sound": _sound,      # tool(material, **args) -> text
-                              "how": _how, "step": _step}
+                              "drum": _drum, "how": _how, "step": _step}
 
 
 def _writing():
