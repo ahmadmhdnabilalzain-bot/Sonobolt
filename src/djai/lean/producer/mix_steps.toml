@@ -266,7 +266,7 @@ causes = [
 "production.mono-fold-check" = { stage = "translation", tools = ["device:width"], checks = ["std:mono_loss", "std:correlation", "low_mono", "width"] }
 "production.small-speaker-check" = { stage = "translation", tools = ["ask"], checks = ["phone"] }
 "production.quiet-check" = { stage = "translation", tools = ["ask"], checks = ["balance", "not measured"] }
-"production.clip-the-drum-peaks" = { stage = "colour", tools = ["device:clip", "score:buses"], checks = ["std:clip", "true_peak", "ref:peaks", "clipping"] }
+"production.clip-the-drum-peaks" = { stage = "colour", tools = ["device:clip", "score:buses"], checks = ["std:one_track_peaks", "std:clip", "true_peak", "ref:peaks", "clipping"] }
 "production.saturate-for-loudness" = { stage = "colour", tools = ["device:saturation"], checks = ["std:limiting", "ref:peaks", "loudness"] }
 "production.bus-compression-light" = { stage = "groups", tools = ["device:glue", "device:compressor", "device:parallel"], checks = ["glue", "ref:peaks"] }
 "production.club-loudness-range" = { stage = "loudness", tools = ["score:master", "device:master"], checks = ["std:true_peak", "std:loudness", "loudness", "true_peak"] }
