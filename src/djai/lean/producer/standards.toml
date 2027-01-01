@@ -1,0 +1,214 @@
+# The standards a remix is judged by (DJAI-712: standards first, then the middle and range over many releases; one remix
+# is an example, never a pass mark). Read by producer/standards.py.
+#
+# sure: "high" = a rule of the repository or a published measurement; "medium" = the releases measured here, or several
+# published sources that agree in kind; "low" = one source, a rule of thumb, or ours. "scale" is how far outside counts as
+# one unit of fault; "low_trouble" and "high_trouble" are words of mix_steps.toml. Web sources were read as search extracts
+# only. Releases: docs/research/producer/releases-measured.json (243 released recordings, loud passages, mostly pop: not
+# club masters). Measured, not heard.
+
+[tone]                  # third octaves of a drop, 50 Hz to 12.8 kHz
+tolerance_db = 3.0      # outside the releases' 10th to 90th percentile by more than this
+sure = "medium"
+source = "releases-measured.json, p10 to p90 of 243 recordings, plus 3 dB"
+
+[[standard]]
+id = "slope"
+what = "tone slope of the third octaves, 100 Hz to 4 kHz"
+unit = "dB/oct"
+scope = "drop"
+low = -2.5
+high = 0.0
+sure = "medium"
+scale = 0.5
+low_trouble = "muddy"
+high_trouble = "harsh"
+source = "releases p10 -1.7, p90 0.0; Pestana, Ma, Reiss 2013 (AES 135): about -5 dB/oct of spectrum, which is -2 in thirds"
+
+[[standard]]
+id = "low_mid"
+what = "126 to 317 Hz against the whole: not hollow, not thick"
+unit = "dB"
+scope = "drop"
+low = -10.0
+high = -4.0
+sure = "medium"
+scale = 2.0
+low_trouble = "thin"
+high_trouble = "muddy"
+source = "releases low_mid_db p10 -8.4 to p90 -4.0; 1.5 dB more room below, for a club's heavier low end"
+
+[[standard]]
+id = "peak_over_average"
+what = "largest sample over the average level"
+unit = "dB"
+scope = "drop"
+low = 9.0
+high = 15.0
+sure = "medium"
+scale = 1.0
+low_trouble = "squashed"
+source = "releases p10 10.4, p90 14.8; at least 9 as the lead set it (DJAI-712 board, row 6)"
+
+[[standard]]
+id = "loudness"
+what = "loudness of the drop"
+unit = "LUFS"
+scope = "drop"
+low = -10.0
+high = -7.5
+by_style = { club = [-9.5, -7.5], house = [-10.0, -8.0], afro_house = [-11.0, -9.0], amapiano = [-10.5, -8.5], reggaeton = [-9.5, -7.5] }
+sure = "medium"
+scale = 1.0
+low_trouble = "small"
+high_trouble = "squashed"
+source = "club about -8.5, Afro house -9.5 to -11 (lead); each style's own master figure; releases median -9.4"
+
+[[standard]]
+id = "limiting"
+what = "most the limiter takes off"
+unit = "dB"
+scope = "master"
+high = 5.0
+note_over = 3.0
+sure = "medium"
+scale = 1.0
+high_trouble = "squashed"
+source = "splice.com/blog/mastering-101-limiting and geargods.net: 2 to 4 dB on one limiter; 5 as the ledger's finish line"
+
+[[standard]]
+id = "clip"
+what = "depth of the soft clipper before the limiter"
+unit = "dB"
+scope = "master"
+high = 3.0
+sure = "low"
+scale = 1.0
+high_trouble = "squashed"
+source = "splice.com/blog/mastering-101-limiting (1 to 2 dB and more); 3 as the lead set it"
+
+[[standard]]
+id = "true_peak"
+what = "true peak of the master"
+unit = "dBTP"
+scope = "master"
+high = -1.0
+sure = "high"
+scale = 0.2
+high_trouble = "harsh"
+source = "the repository's ceiling for every finished song (DJAI-446, DJAI-496)"
+
+[[standard]]
+id = "low_side"
+what = "low end in mono: side against middle under 120 Hz"
+unit = "dB"
+scope = "drop"
+high = -12.0
+sure = "medium"
+scale = 3.0
+high_trouble = "muddy"
+source = "mono under about 100 to 120 Hz (masteringthemix.com, sonible.com); releases median -18, p90 -8"
+
+[[standard]]
+id = "correlation"
+what = "left against right"
+unit = ""
+scope = "drop"
+low = 0.5
+sure = "medium"
+scale = 0.15
+low_trouble = "small"
+source = "releases p10 0.53"
+
+[[standard]]
+id = "mono_loss"
+what = "level lost when folded to mono"
+unit = "dB"
+scope = "drop"
+low = -1.5
+sure = "medium"
+scale = 0.5
+low_trouble = "small"
+source = "releases p10 -1.2; no published figure found"
+
+[[standard]]
+id = "verse_under_drop"
+what = "sung verses under the drop"
+unit = "dB"
+scope = "song"
+low = 1.0
+high = 4.0
+sure = "low"
+scale = 1.0
+low_trouble = "the drop is weaker than the break"
+high_trouble = "small"
+source = "2 to 3 dB as the lead set it, with 1 dB of room; one example remix keeps them level and one Afro house example too"
+
+[[standard]]
+id = "voice_over_music"
+what = "the singer against all the music in 1 to 4 kHz, as the tracks stand before the buses"
+unit = "dB"
+scope = "voice"
+low = 0.0
+sure = "low"
+scale = 2.0
+low_trouble = "the voice is buried"
+source = "ours, from masking; Gerdes and Siedenburg 2023 (JASA EL) find the lead voice about 1 dB over the whole backing in pop"
+
+[[standard]]
+id = "voice_masked"
+what = "bars in which the renderer finds the voice hidden"
+unit = "bars"
+scope = "song"
+high = 0.0
+sure = "low"
+scale = 4.0
+high_trouble = "the voice is buried"
+source = "the renderer's own masking measure"
+
+[[standard]]
+id = "kick_over_bass"
+what = "drums against bass in 40 to 126 Hz"
+unit = "dB"
+scope = "drop"
+low = -6.0
+high = 12.0
+sure = "low"
+scale = 3.0
+low_trouble = "muddy"
+high_trouble = "thin"
+source = "ours: wide on purpose; the two split remixes are examples only"
+
+[[standard]]
+id = "reverb_predelay"
+what = "gap before a long reverb answers (hall, plate)"
+unit = "ms"
+scope = "returns"
+low = 10.0
+high = 100.0
+sure = "low"
+scale = 10.0
+low_trouble = "the voice is buried"
+source = "waves.com vocal reverb tips; eventideaudio.com (7500 / BPM)"
+
+[[standard]]
+id = "reverb_highpass"
+what = "nothing under this goes into a reverb"
+unit = "Hz"
+scope = "returns"
+low = 150.0
+sure = "low"
+scale = 50.0
+low_trouble = "muddy"
+source = "waves.com vocal reverb tips: about 200 Hz; izotope.com"
+
+[[standard]]
+id = "sub"
+what = "share of the drop's power under 45 Hz"
+unit = "dB"
+scope = "drop"
+high = -10.0
+sure = "medium"
+scale = 2.0
+high_trouble = "boomy"
+source = "releases sub_db p90 -10.6"

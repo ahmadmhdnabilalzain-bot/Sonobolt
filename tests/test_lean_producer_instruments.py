@@ -3,6 +3,7 @@ instruments against the packs' file lists. No network, no real audio."""
 import hashlib
 import io
 import json
+import re
 
 import numpy as np
 import pytest
@@ -142,8 +143,8 @@ def test_every_instrument_is_registered_and_not_ready_without_its_recordings(tmp
     for one in si.INSTRUMENTS:
         s = registry[one.name]
         assert s.kind == "notes" and s.licence.startswith("inst_") and s.words and not s.ready()
-        rolls = next(i.roll for i in si.INSTRUMENTS if i.name == s.name)
-        assert set(s.values()) == {"release", "attack", "bright"} | ({"tremolo"} if rolls else set())
+        own = next(i for i in si.INSTRUMENTS if i.name == s.name)
+        assert set(s.values()) == {"release", "attack", "bright"} | ({"tremolo"} if own.roll else set()) | ({"ornament", "loose"} if own.hand else set())
 
 
 def test_every_instruments_range_is_covered_by_pinned_files_of_a_usable_licence():
@@ -203,3 +204,34 @@ def test_a_repeated_note_borrows_its_neighbours_and_a_roll_strikes_again():
     assert len(struck) == 12 and struck[0].start == 1.0 and {e.pitch for e in struck} == {62.5}
     assert all(b.start > a.start for a, b in zip(struck, struck[1:])) and struck[-1].start + struck[-1].length <= 2.01
     assert len({e.nth for e in struck}) == 12
+
+
+def test_a_hand_never_strikes_twice_alike_and_ornaments_only_a_melody():
+    line = [Event(n * 0.6, 0.5, p, 0.8, n) for n, p in enumerate([62.0, 63.5, 65.0, 63.5, 62.0, 65.0, 67.0, 62.0])]
+    plain, none = si._played(line, 0.0, "pluck")
+    assert none == {} and len(plain) == len(line) and plain[0] == line[0]
+    assert all(0 <= a.start - b.start <= 0.013 and abs(a.pitch - b.pitch) <= 0.05 for a, b in zip(plain, line))
+    assert len({round(a.velocity, 4) for a in plain}) > 5
+    graced, _ = si._played([Event(0.0, 0.5, 62.0, 0.8, 0), Event(2.0, 0.5, 63.5, 0.8, 1), Event(3.0, 0.5, 65.0, 0.8, 2)], 1.0, "pluck")
+    assert len(graced) >= 5 and graced[1].length == 0.05 and graced[1].pitch == 65.0 and graced[2].start > graced[1].start
+    assert all(e.start >= 2.0 for e in graced[1:])
+    assert len(si._played([Event(n * 0.6, 0.5, 60.0, 0.8, n) for n in range(4)], 1.0, "pluck")[0]) == 4
+    blown, bends = si._played(line, 1.0, "wind")
+    assert "fall" in [kind for kind, _ in bends.values()]
+    tone = np.sin(2 * np.pi * 440 * np.arange(44100) / 44100)[:, None].repeat(2, 1).astype(np.float32)
+    for kind, cycle in (("scoop", 0), ("fall", -1)):            # the first cycle of a scoop and the last of a fall are long: low
+        bent = si._bent(tone, 44100, kind, -150.0, 1.0)
+        rising = np.flatnonzero(np.diff(np.signbit(bent[:, 0]).astype(int)) == -1)
+        assert bent.shape == tone.shape and np.diff(rising)[cycle] > 1.03 * 44100 / 440
+
+
+def test_the_guide_for_the_producer_names_only_sounds_that_are_there():
+    named = set(re.findall(r"\b[a-z]+\.[a-z0-9_]+", si.GUIDE))
+    assert len(named) > 20
+    assert not named - set(sounds()), named - set(sounds())
+
+
+def test_with_no_looseness_a_hand_strikes_exactly_where_the_tune_is():
+    line = [Event(n * 0.4, 0.3, p, 0.8, n) for n, p in enumerate([62.0, 63.5, 65.0, 62.0])]
+    exact, bends = si._played(line, 0.0, "pluck", 0.0)
+    assert exact == line and not bends
