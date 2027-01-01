@@ -72,3 +72,20 @@ def test_wide_sides_are_capped_and_a_narrow_voice_is_left_alone():
         y = voice.centre(x, [(0, R)])
         wide = 10 * np.log10(np.mean((y[:, 0] - y[:, 1]) ** 2) / np.mean((y[:, 0] + y[:, 1]) ** 2))
         assert (-7.5 < wide < -5) if ratio == 1.0 else np.allclose(x, y, atol=2e-3)
+
+
+def test_the_chains_de_esser_takes_the_s_sounds_down_and_leaves_the_vowels():
+    rng = np.random.default_rng(4)
+    x = sung((0.5, 1.0, 220), (2.0, 1.0, 247), (3.5, 1.0, 262))
+    hiss = np.diff(rng.normal(0, 1, R // 8 + 1)) * np.hanning(R // 8)                  # bright noise, as an s is
+    for at in (1.52, 3.02, 4.52):
+        x[int(at * R):int(at * R) + len(hiss)] += (0.12 * hiss)[:, None].astype(np.float32)
+    strip = voice_chain.singer("club")["strip"]
+    assert strip[-1]["kind"] == "deesser"
+    with_it, without = (devices.run(devices.chain_of(steps), x) for steps in (strip, strip[:-1]))
+
+    def db(a, t0, t1):
+        return 10 * np.log10(np.mean(np.square(a[int(t0 * R):int(t1 * R)], dtype=float)) + 1e-20)
+
+    assert all(db(with_it, t + 0.03, t + 0.1) < db(without, t + 0.03, t + 0.1) - 3 for t in (1.52, 3.02, 4.52))
+    assert all(abs(db(with_it, t, t + 0.6) - db(without, t, t + 0.6)) < 0.3 for t in (0.7, 2.2, 3.7))
