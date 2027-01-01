@@ -143,7 +143,7 @@ word = "thin"
 causes = [
   { cause = "Low end light against a finished remix", measure = "ref:thirds 50 to 100 Hz; energy_low", move = "Kick and bass up; heavier kick; bass roots lower", entries = ["production.balance-is-bass-heavy", "production.kick-pick-do-not-rescue"] },
   { cause = "Low middle hollow (cuts stacked around 300 Hz, chords too quiet)", measure = "ref:thirds 252 to 400 Hz", move = "Chords and pads up 3 dB, fewer cuts", entries = ["production.reference-third-octaves", "production.voicing-by-section"] },
-  { cause = "Nothing for small speakers", measure = "not measured", move = "Harmonics on the bass, a second layer an octave up", entries = ["production.bass-heard-on-small-speakers", "production.small-speaker-check"] },
+  { cause = "Nothing for small speakers", measure = "phone", move = "Harmonics on the bass, a second layer an octave up", entries = ["production.bass-heard-on-small-speakers", "production.small-speaker-check"] },
 ]
 
 [[trouble]]
@@ -191,7 +191,7 @@ causes = [
 "production.bass-around-the-kick-note" = { stage = "lowtime", tools = ["score:notes"], checks = ["kick_bass", "pitch_clash"] }
 "production.bass-off-the-kick" = { stage = "lowtime", tools = ["score:notes", "score:duck"], checks = ["kick_bass", "low_steady"] }
 "production.one-main-low-source" = { stage = "eq", tools = ["device:eq", "score:buses"], checks = ["ref:under_45", "kick_bass"] }
-"production.bass-heard-on-small-speakers" = { stage = "colour", tools = ["device:saturation"], checks = ["not measured"] }
+"production.bass-heard-on-small-speakers" = { stage = "colour", tools = ["device:saturation"], checks = ["phone"] }
 "production.low-end-mono" = { stage = "width", tools = ["device:width", "score:pan"], checks = ["low_mono", "ref:width"] }
 "production.cut-sub-for-headroom" = { stage = "eq", tools = ["device:eq"], checks = ["ref:under_45", "loudness"] }
 "production.duck-bass-under-kick" = { stage = "lowtime", tools = ["score:duck", "device:duck"], checks = ["kick_phase", "kick_bass"] }
@@ -264,7 +264,7 @@ causes = [
 "production.amateur-too-much-sub" = { stage = "reference", tools = ["reference", "score:level"], checks = ["ref:under_45", "ref:thirds"] }
 "production.amateur-loop-that-never-moves" = { stage = "automation", tools = ["score:pattern", "score:moves"], checks = ["unchanged"] }
 "production.mono-fold-check" = { stage = "translation", tools = ["device:width"], checks = ["low_mono", "width"] }
-"production.small-speaker-check" = { stage = "translation", tools = ["ask"], checks = ["not measured"] }
+"production.small-speaker-check" = { stage = "translation", tools = ["ask"], checks = ["phone"] }
 "production.quiet-check" = { stage = "translation", tools = ["ask"], checks = ["balance", "not measured"] }
 "production.clip-the-drum-peaks" = { stage = "colour", tools = ["device:clip", "score:buses"], checks = ["true_peak", "ref:peaks", "clipping"] }
 "production.saturate-for-loudness" = { stage = "colour", tools = ["device:saturation"], checks = ["ref:peaks", "loudness"] }

@@ -156,7 +156,7 @@ which shows that it runs and says nothing about how a remix sounds. The agent do
 - A finder for narrow resonances.
 - Mid/side or band-wise width on the master, and clip and limit depth settable in the score.
 - A dynamic EQ keyed by another track.
-- A phone-speaker check, and a punch or depth measure.
+- A punch or depth measure (a phone-speaker line came with the checks part).
 - Export of versions (extended, radio, instrumental, acapella).
 - Listening on real systems: the owner's.
 

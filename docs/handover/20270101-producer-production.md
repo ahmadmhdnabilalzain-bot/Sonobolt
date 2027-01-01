@@ -15,7 +15,8 @@ The producer reads with `knowledge.catalogue("remix")` and `knowledge.entries(id
 
 ## For the lead when joining
 
-1. This branch holds `claude/producer-join-20270101` at `ca5d832d`, merged.
+1. This branch holds `claude/producer-join-20270101` at `ca5d832d` and
+   `claude/producer-checks-20270101` at `4beead8b`, both merged.
 2. A written `strip` replaces the role's usual chain. `production.strip-replaces-the-usual-chain` says so and lists the chains as
    they are in `devices_presets.py`; if those change, change the entry and the voice entries.
 3. `look_up` takes `afro house` with a space; the score's style is `afro_house`.
