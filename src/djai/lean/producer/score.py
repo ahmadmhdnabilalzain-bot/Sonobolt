@@ -469,12 +469,17 @@ def _off_grid(score: dict) -> list[str]:
             if not (_number(a) and _number(at) and stretch in (0.5, 1, 2)):
                 continue
             if _number(p["take"][-1]) and (p["take"][-1] - a) * stretch < 1 / STEPS - 1e-9:
-                continue                           # a stutter's grain, shorter than a sixteenth: it is placed by its repeats
-            places = (at - a * stretch) * STEPS
+                if at > min(q["at"] for q in t["play"] if isinstance(q, dict) and q.get("take") == p["take"] and _number(q.get("at"))):
+                    continue                       # a stutter's later grain, shorter than a sixteenth: placed by its repeats
+                places = at * STEPS                # its first grain lies on the grid
+                belongs = round(places) / STEPS
+            else:
+                places = (at - a * stretch) * STEPS
+                belongs = at + (a * stretch - at + 0.5) % 1 - 0.5
             miss = (places - round(places)) * bar_s / STEPS
             if abs(miss) > OFF_GRID_S:
                 out.append(f"track {t.get('name')!r}: take {p['take']} at {at:g} lands {1000 * miss:+.0f} ms off the sixteenths: a take keeps the song's "
-                           f"fraction of a bar (at {at + (a * stretch - at + 0.5) % 1 - 0.5:g})")
+                           f"fraction of a bar (at {belongs:g})")
     return out
 
 
