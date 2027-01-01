@@ -148,9 +148,12 @@ def test_a_wrong_when_is_caught(monkeypatch, tmp_path):
 
 # ---------------------------------------------------------------- choosing otherwise
 def test_another_style_needs_a_reason(monkeypatch):
+    from types import SimpleNamespace
+
     monkeypatch.setattr(styles, "suits", lambda material, **_: {"suits": [{"name": n} for n in ("house", "club", "amapiano")]})
     score = {"style": "reggaeton", "bpm": 95, "bars": 16, "tracks": [], "sections": []}
-    got = style_rules.faults(score, object())
+    nothing = SimpleNamespace(tunes={}, parts=[])          # reggaeton has rules now, and they read the song
+    got = style_rules.faults(score, nothing)
     assert len(got) == 1 and "reggaeton" in got[0] and "house, club, amapiano" in got[0] and "\"why\"" in got[0]
-    assert style_rules.faults({**score, "why": "the customer asked for reggaeton"}, object()) == []
-    assert style_rules.faults({**score, "style": "house"}, object()) == []
+    assert style_rules.faults({**score, "why": "the customer asked for reggaeton"}, nothing) == []
+    assert style_rules.faults({**score, "style": "house"}, nothing) == []
