@@ -165,7 +165,7 @@ def test_the_limiters_cap_is_a_rule_the_last_round_keeps():
     assert got["score"]["master"]["lufs"] < -10 and len(got["weights"]) <= engineer.ROUNDS + 1
 
 
-def test_a_peaky_mix_gets_its_drum_peaks_clipped_once():
+def test_a_peaky_mix_is_made_denser_in_two_steps_and_only_with_room_for_the_hits():
     score = {"style": "club", "tracks": [{"name": "kick", "sound": "kick.punch"}, {"name": "bed", "sound": "pad.warm"}]}
     got = {"roles": {"kick": "kick", "bed": "chords"}, "peaks": {"kick": -2.0, "bed": -1.0}, "master": {"max_limiting_db": 7.0},
            "passages": []}
@@ -175,10 +175,16 @@ def test_a_peaky_mix_gets_its_drum_peaks_clipped_once():
     changed = engineer.apply(score, moves)
     clip = [d for d in changed["tracks"][0]["strip"] if d.get("why") == engineer.MARK]
     assert clip and clip[0]["kind"] == "clip" and "strip" not in changed["tracks"][1]
-    assert not [m for m in engineer.propose(changed, over, got) if m[0] == "density"], "once: loudness gives way, not the hits"
+    deeper = engineer.apply(changed, [m for m in engineer.propose(changed, over, got) if m[0] == "density"])
+    assert [d["ceiling_db"] for d in deeper["tracks"][0]["strip"] if d.get("why") == engineer.MARK] == [engineer.CLIP_LAST]
+    assert not [m for m in engineer.propose(deeper, over, got) if m[0] == "density"], "no deeper than that"
     assert sc._strip(changed["tracks"][0]) == []
     quiet = [{"id": "loudness", "where": "drop", "off": -2.0, "severity": 1.0, "value": -12.0}]
-    assert "density" not in {m[0] for m in engineer.propose(score, quiet, got)}
+    peaky = got | {"master": {"max_limiting_db": 5.0}, "passages": [{"kind": "drop", "name": "drop", "mix": {"peak_over_average_db": 12.0},
+                                                                    "tracks": {}}]}
+    assert "density" in {m[0] for m in engineer.propose(score, quiet, peaky)}
+    flat = peaky | {"passages": [{"kind": "drop", "name": "drop", "mix": {"peak_over_average_db": 9.4}, "tracks": {}}]}
+    assert "density" not in {m[0] for m in engineer.propose(score, quiet, flat)}, "loudness gives way, not the hits"
 
 
 def test_the_attack_of_a_hit_is_measured_as_the_standard_says():
@@ -228,3 +234,16 @@ def test_the_finish_line_of_the_board_is_said_line_by_line():
     assert len(told["finish_line"]) == 6 and told["thirds_beyond_the_range_db"] > 0
     assert told["finish_line"]["third octaves within 3 dB of the releases' range"] is False
     assert engineer.summary({"passages": []}) == {}
+
+
+def test_a_squashed_mix_with_an_idle_limiter_gets_less_clipping_not_less_loudness():
+    got = {"roles": {"kick": "kick"}, "peaks": {"kick": -1.0}, "master": {"clip_db": 3.0, "max_limiting_db": 0.2}, "passages": []}
+    score = {"style": "club", "tracks": [{"name": "kick", "sound": "kick.punch"}], "master": {"lufs": -8.5}}
+    faults = [{"id": "attack_loss", "where": "drop", "off": 2.0, "severity": 2.0, "value": 3.0},
+              {"id": "peak_over_average", "where": "drop", "off": -1.5, "severity": 1.5, "value": 7.5}]
+    moves = engineer.propose(score, faults, got)
+    assert [m[0] for m in moves] == ["clip"]
+    assert engineer.apply(score, moves)["master"] == {"lufs": -8.5, "clip_db": 2.0}
+    assert engineer.propose(score, faults[:1], got) == [], "the attack figure drives nothing by itself"
+    at_work = got | {"master": {"clip_db": 0.0, "max_limiting_db": 4.0}}
+    assert [m[0] for m in engineer.propose(score, faults, at_work)] == ["master"]

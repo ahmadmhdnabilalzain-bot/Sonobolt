@@ -206,18 +206,9 @@ def play(events: Sequence[Event], rate: int, patch: str | None, values: dict | N
 def _render(events, rate, patch, values, mods, bpm, glide, seed) -> np.ndarray:
     synth = _open(patch, rate)
     names = _named(synth)
-    values = dict(values or {})
-    # an oscillator's type first: Surge takes it up on its next block, and then that oscillator has other parameters
-    kinds = {name: values.pop(name) for name in list(values) if " Osc " in name and name.endswith(" Type") and name in names}
-    if kinds:
-        for name, value in kinds.items():
-            synth.setParamVal(names[name], float(value))
-        for _ in range(4):
-            synth.process()
-        names = _named(synth)
-    if wrong := sorted(set(values) - set(names)):
+    if wrong := sorted(set(values or {}) - set(names)):
         raise ValueError(f"no parameter {', '.join(map(repr, wrong))}: see parameters({patch!r})")
-    for name, value in values.items():
+    for name, value in (values or {}).items():
         synth.setParamVal(names[name], float(value))
     module = _load(str(home()))
     for source, name, depth in mods:

@@ -30,9 +30,12 @@ RATE = 44100
 PASS, FAULT, MISSING = "pass", "fault", "not measured"
 SUB_HZ = (35.0, 62.0)
 # ours unless a line says otherwise
-BASS_DB, BASS_SHARE = -12.0, 0.34           # under the whole between the kicks (releases 9 to 10 dB); blocks allowed far under it
+BASS_DB, BASS_SHARE = -12.0, 0.25           # under the whole between the kicks (releases 9 to 10 dB); blocks allowed far under it
+SUNG_BASS_DB = -20.0                        # where no beat plays, as the checks: a released singer part holds -14 to -19
 RETURN_DB = 3.0                             # the drop's low end over the bars before it
-SAME_BUILD_DB = 1.5
+SAME_BUILD_DB = 2.5                         # middle difference a cell: identical builds read 1.4 to 2.1, different made ones 3.8
+SHORT_BARS = 5                              # bars of climb; the refused remixes climb for 3 to 4
+CLIP_SHARE = 0.001                          # of all samples at full scale: released masters go to about 0.07 %
 CLICK_DB = -33.0                            # 2 to 6 kHz at the blow against the hit: the lead's "about -30" with 3 dB of room
 LIMITS = ("The rules were written with the help of the recordings they are tried on: passing them is not proof for a new song.",
           "Taste is not judged: whether the lead fits the song, whether a build pulls, whether it is good.")
@@ -129,7 +132,7 @@ class Song:
 
     def beaten(self, bar: int) -> bool:
         a, b = self.t0 + bar * self.bar, self.t0 + (bar + 1) * self.bar
-        return int(((self.kicks >= a - 0.07) & (self.kicks < b - 0.07)).sum()) >= 3
+        return int(((self.kicks >= a - 0.07) & (self.kicks < b - 0.07)).sum()) >= 2      # half time and dembow are beats too
 
     def between(self, a: float, b: float) -> float | None:
         """dB of 35 to 62 Hz under the whole in the gaps after the kicks, as the bass line tool reads it; without kicks, whole."""
@@ -158,13 +161,16 @@ class Song:
         full = [self.beaten(k) and louds[k] >= top - 3.0 for k in range(self.bars)]
         lows = [self.level(self.low, k, k + 1) for k in range(self.bars)]
         starts = []
+        low_of = lambda a, b: float(np.median(lows[max(a, 0):b]))
         for k in range(1, self.bars - 6):
             entered = not full[k - 1] or louds[k] - louds[k - 1] >= 2.0 or lows[k] - lows[k - 1] >= 6.0
-            if full[k] and entered and sum(full[k:k + 8]) >= 6 and (not starts or k - starts[-1] >= 12):
+            # a fill inside a drop is no new drop: the low end comes back, or the bars before were not the beat
+            returns = low_of(k - 4, k) <= low_of(k, k + 4) - 3 or sum(full[max(k - 4, 0):k]) <= 2
+            if full[k] and entered and returns and sum(full[k:k + 8]) >= 6 and (not starts or k - starts[-1] >= 12):
                 starts.append(k)
         if given is not None:
             k = int(round((given - self.t0) / self.bar))
-            starts = sorted({k, *(s for s in starts if abs(s - k) >= 12)})
+            starts = [k, *(s for s in starts if s - k >= 12)]               # it is the first: nothing before it is a drop
         out = []
         for k in starts:
             end = k + 1
@@ -186,18 +192,21 @@ class Song:
         tops = [self.level(self.high, k, min(k + 1, end)) for k in range(floor, int(np.ceil(end)))]
         if len(tops) < 2:
             return None
-        bottom = min(tops[:-1])
-        start = floor + max(i for i, v in enumerate(tops[:-1]) if v <= bottom + 1.0)          # where the climb begins
+        base = float(np.median(tops[-16:-8] or tops[:-4] or tops))             # the top before anything climbs
+        i = len(tops)
+        while i and tops[i - 1] > base + 1.5:                                  # back along the climb
+            i -= 1
+        start = floor + min(i, len(tops) - 1)
         full = self.level(self.low, drop, drop + 4)
         lows = [self.level(self.low, k, min(k + 1, end)) for k in range(start, int(np.ceil(end)))]
         if min(lows) > full - 6:
             how = "never leave"
         else:
             how = "step by step" if sum(full - 18 <= v <= full - 3 for v in lows) >= 2 else "at once"
-        return {"from": start, "bars": drop - start, "rise": tops[-1] - tops[start - floor], "gap": gap, "lows": how}
+        return {"from": start, "bars": drop - start if i < len(tops) else 0, "rise": tops[-1] - base, "gap": gap, "lows": how}
 
     def picture(self, a: int, b: int) -> np.ndarray:
-        """Levels of eight bands in every sixteenth of bars [a, b), the overall level taken off."""
+        """Levels of eight bands in every sixteenth of bars [a, b), the overall level taken off; near silence counts as 40 dB down."""
         edges = (30, 90, 200, 400, 800, 1600, 3200, 6400, 16000)
         rows = []
         for i in range((b - a) * 16):
@@ -206,6 +215,7 @@ class Song:
             hz = np.fft.rfftfreq(8192, 1 / RATE)
             rows.append([10 * np.log10(power[(hz >= lo) & (hz < hi)].sum() + 1e-9) for lo, hi in zip(edges, edges[1:])])
         out = np.array(rows)
+        out = np.maximum(out, np.percentile(out, 95) - 40)
         return out - out.mean()
 
 
@@ -226,18 +236,26 @@ def _held(name: str, row: str, values: list[float], style: str | None, note: str
 
 
 def running_bass(song: Song) -> Rule:
-    rows = []
+    louds = [song.loud(k, k + 1) for k in range(song.bars)]
+    top = float(np.percentile(louds, 92)) if louds else 0.0
+    rows = []                                                                  # (bar, dB over the floor it is held to)
+    middle = []
     for a in range(8, song.bars - 8, 4):                                       # a DJ's mix-in and mix-out may go without
-        if sum(song.beaten(k) for k in range(a, a + 4)) >= 3 and (v := song.between(a, a + 4)) is not None:
-            rows.append((a, v))
-    allowed = f"{BASS_DB:g} dB or more in the middle, at most {BASS_SHARE:.0%} of the blocks 3 dB under that"
-    if not rows:
+        if song.loud(a, a + 4) < top - 12 or (v := song.between(a, a + 4)) is None:       # a hole or a near-silent break
+            continue
+        beaten = sum(song.beaten(k) for k in range(a, a + 4)) >= 3
+        if beaten:
+            middle.append(v)
+        rows.append((a, v - (BASS_DB if beaten else SUNG_BASS_DB)))
+    allowed = (f"{BASS_DB:g} dB or more in the middle of the beat, and at most {BASS_SHARE:.0%} of all blocks 3 dB under {BASS_DB:g} "
+               f"({SUNG_BASS_DB:g} where no beat plays)")
+    if not middle:
         return Rule("running_bass", "-", allowed, MISSING, "no stretch with a beat was found")
-    middle = float(np.median([v for _, v in rows]))
-    thin = [a for a, v in rows if v < BASS_DB - 3]
-    bad = middle < BASS_DB or len(thin) > BASS_SHARE * len(rows)
-    return Rule("running_bass", f"{middle:.0f} dB, {len(thin)} of {len(rows)} blocks thin", allowed, FAULT if bad else PASS,
-                "35 to 62 Hz between the kicks against the whole" + (f"; thin from {', '.join(f'{song.t0 + a * song.bar:.0f} s' for a in thin[:4])}" if bad and thin else ""))
+    usual = float(np.median(middle))
+    thin = [a for a, over in rows if over < -3]
+    bad = usual < BASS_DB or len(thin) > BASS_SHARE * len(rows)
+    return Rule("running_bass", f"{usual:.0f} dB, {len(thin)} of {len(rows)} blocks thin", allowed, FAULT if bad else PASS,
+                "35 to 62 Hz between the kicks against the whole" + (f"; thin from {', '.join(f'{song.t0 + a * song.bar:.0f} s' for a in thin[:6])}" if bad and thin else ""))
 
 
 def drop_lows(song: Song, drops: list, builds: list) -> Rule:
@@ -249,13 +267,13 @@ def drop_lows(song: Song, drops: list, builds: list) -> Rule:
 
 
 def build(song: Song, builds: list) -> Rule:
-    allowed = "8 bars or more, or 4 with the top climbing 9 dB; lows leaving step by step, a gap before the drop"
+    allowed = f"{SHORT_BARS} bars of climb or more, or 4 with the top climbing 12 dB; lows leaving step by step, a gap before the drop"
     got = [b for b in builds if b]
     if not got:
         return Rule("build", "-", allowed, MISSING, "no drop with bars before it was found")
     faults = []
     for i, b in enumerate(got):
-        short = b["bars"] < 8 and not (b["bars"] >= 4 and b["rise"] >= 9)
+        short = b["bars"] < SHORT_BARS and not (b["bars"] >= 4 and b["rise"] >= 12)
         what = [w for w, bad in (("short and dry", short), ("the beat stops at once", b["lows"] == "at once"), ("no gap", b["gap"] == 0 and b["lows"] == "never leave"))
                 if bad]
         if what:
@@ -265,17 +283,16 @@ def build(song: Song, builds: list) -> Rule:
 
 
 def builds_differ(song: Song, drops: list, builds: list) -> Rule:
-    allowed = f"the bars before two drops differ by {SAME_BUILD_DB:g} dB or more"
-    got = [(d, b) for (d, _), b in zip(drops, builds) if b]
+    allowed = f"the four bars before two drops differ by {SAME_BUILD_DB:g} dB or more (the middle difference of a cell)"
+    got = [(d, b) for (d, _), b in zip(drops, builds) if b and d >= 4]
     if len(got) < 2:
         return Rule("builds_differ", "-", allowed, MISSING, "fewer than two drops with a build were found")
     apart = []
-    for i in range(1, len(got)):
-        (d1, b1), (d2, b2) = got[i - 1], got[i]
-        n = max(min(b1["bars"], b2["bars"], 8), 2)
-        apart.append(float(np.abs(song.picture(d1 - n, d1) - song.picture(d2 - n, d2)).mean()))
+    for i, (d1, _) in enumerate(got):
+        for d2, _ in got[i + 1:]:
+            apart.append(float(np.median(np.abs(song.picture(d1 - 4, d1) - song.picture(d2 - 4, d2)))))      # the four bars into each
     return Rule("builds_differ", ", ".join(f"{v:.1f} dB" for v in apart), allowed, FAULT if min(apart) < SAME_BUILD_DB else PASS,
-                "levels of 8 bands in every sixteenth; the singer's other words count as a difference")
+                "levels of 8 bands in every sixteenth; ours, set on the refused remixes")
 
 
 def kick(song: Song, drops: list, key: tuple[str, set[int]] | None) -> Rule:
@@ -325,13 +342,22 @@ def lead_share(drops: list, song: Song, stems: Path | None) -> Rule:
 
 
 def attack(song: Song, drops: list, style: str | None) -> Rule:
+    """The level of 10 ms from a hit over the 10 ms before it, the best place within 20 ms of each kick."""
     allowed = "the hits on the beats rise 3 dB or more in 10 ms (our floor, from few releases)"
+    mono = sosfilt(butter(2, 30, "highpass", fs=RATE, output="sos"), song.mono)
+    run = np.concatenate(([0.0], np.cumsum(np.square(mono, dtype=np.float64))))
+    ten = RATE // 100
     got = []
     for d, e in drops:
         s = song.span(d, e)
-        at = [int(1000 * (t - s.start / RATE)) for t in song.kicks if s.start / RATE <= t < s.stop / RATE]
-        if (v := passage.attack(song.x[s], [a for a in at if a >= 10], RATE)) is not None:
-            got.append(v)
+        rises = []
+        for t in song.kicks[(song.kicks >= s.start / RATE) & (song.kicks < s.stop / RATE)]:
+            at = np.arange(int((t - 0.02) * RATE), int((t + 0.02) * RATE), RATE // 1000)
+            at = at[(at >= ten) & (at + ten < len(run))]
+            if len(at):
+                rises.append(max(_db((run[i + ten] - run[i]) / ten) - _db((run[i] - run[i - ten]) / ten) for i in at))
+        if rises:
+            got.append(float(np.median(rises)))
     if not got:
         return Rule("attack", "-", allowed, MISSING, "no hits in a drop")
     return Rule("attack", ", ".join(f"{v:.1f} dB" for v in got), allowed, FAULT if sum(v < 3 for v in got) * 2 > len(got) else PASS,
@@ -356,7 +382,11 @@ def judge(x: np.ndarray, *, bpm: float | None = None, drop: float | None = None,
     off = [sum(v < lo or v > hi for v, lo, hi in zip(f["thirds_db"], low, high)) for f in figures]
     tone.append(Rule("third_octaves", ", ".join(f"{n} of 25 outside" for n in off) or "-", "at most 2 of 25 outside the releases' range with 3 dB room",
                      MISSING if not off else FAULT if sum(n > 2 for n in off) * 2 > len(off) else PASS))
-    loud = _told("loudness", style)
+    # a style's own range where one is named; else the middle eight tenths of the released recordings
+    if style and style in standards.standard("loudness").get("by_style", {}):
+        quiet, hot = standards.standard("loudness", style)["low"], standards.standard("loudness", style)["high"]
+    else:
+        quiet, hot = standards.releases()["figures"]["lufs"][0], standards.releases()["figures"]["lufs"][2]
     peak = float(limiter.true_peak_db(x))
     clipped = float(np.mean(np.abs(x) >= 0.999))
     rules = [running_bass(song), drop_lows(song, drops, builds), build(song, builds), builds_differ(song, drops, builds), kick(song, drops, key),
@@ -364,29 +394,26 @@ def judge(x: np.ndarray, *, bpm: float | None = None, drop: float | None = None,
              attack(song, drops, style), *tone, _held("low_mono", "low_side", [f["low_side_db"] for f in figures], style, "side against middle under 120 Hz"),
              _held("mono_fold", "mono_loss", [f["mono_loss_db"] for f in figures], style),
              _held("width", "correlation", [f["correlation"] for f in figures], style, "left against right", "{:.2f}"),
-             Rule("loudness", f"{top:.1f} LUFS" if top is not None else "-", f"{loud[1]} (the loudest 8 bars)",
-                  MISSING if top is None else PASS if loud[0]["low"] - 0.5 <= top <= loud[0]["high"] + 0.5 else FAULT),
+             Rule("loudness", f"{top:.1f} LUFS" if top is not None else "-", f"{quiet:g} to {hot:g} (the loudest 8 bars)",
+                  MISSING if top is None else PASS if quiet - 0.5 <= top <= hot + 0.5 else FAULT, "the style's" if style else "the releases' 10th to 90th percentile"),
              Rule("true_peak", f"{peak:+.1f} dBTP", _told("true_peak", style)[1], FAULT if peak > standards.standard("true_peak")["high"] + 0.05 else PASS,
                   "the ceiling for what we make; many commercial masters pass it"),
-             Rule("clipping", f"{100 * clipped:.3f} % of samples at full scale", "at most 0.010 %", FAULT if clipped > 1e-4 else PASS, "ours")]
+             Rule("clipping", f"{100 * clipped:.3f} % of samples at full scale", f"at most {100 * CLIP_SHARE:g} %", FAULT if clipped > CLIP_SHARE else PASS, "ours")]
     found = {"bpm": round(song.bpm, 2), "bar_one_s": round(song.t0, 3), "drops_s": [round(song.t0 + d * song.bar, 1) for d, _ in drops]}
     return rules, found
 
 
 def key_of(path: str | Path) -> tuple[str, set[int]] | None:
-    """The original's key as ``(name, pitch classes of its chord)``, from its chroma (a guess; None when unclear)."""
-    import librosa
+    """The original's key as ``(name, pitch classes of its chord)``, by the repository's key reader (``setplan.estimate_key``; a
+    heuristic); None when the song does not behave like a major or minor one."""
+    from ..setplan import estimate_key
 
-    x = read(path).mean(axis=1)
-    chroma = librosa.feature.chroma_cqt(y=librosa.resample(x, orig_sr=RATE, target_sr=22050), sr=22050).mean(axis=1)
-    major = np.array([6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88])          # Krumhansl and Kessler 1982
-    minor = np.array([6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17])
-    fits = [(float(np.corrcoef(chroma, np.roll(profile, k))[0, 1]), k, third) for profile, third in ((major, 4), (minor, 3)) for k in range(12)]
-    best, root, third = max(fits)
-    if best < 0.5:
+    told = estimate_key(read(path), RATE)
+    if not told.get("mode_certain", True):
         return None
-    name = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")[root] + (" minor" if third == 3 else " major")
-    return name, {root, (root + third) % 12, (root + 7) % 12}
+    root = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B").index(told["tonic"].replace("Db", "C#").replace("D#", "Eb")
+                                                                                   .replace("Gb", "F#").replace("G#", "Ab").replace("A#", "Bb"))
+    return told["key"], {root, (root + (3 if told["mode"] == "minor" else 4)) % 12, (root + 7) % 12}
 
 
 def said(rules: list[Rule], found: dict, name: str) -> str:

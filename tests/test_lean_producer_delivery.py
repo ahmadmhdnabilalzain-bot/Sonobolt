@@ -12,7 +12,7 @@ import soundfile as sf
 
 pytest.importorskip("djai.lean.producer.render", reason="the delivery stands on the material reader and the renderer")
 
-from djai.lean.producer import delivery, render, sound_registry
+from djai.lean.producer import delivery, render
 
 RATE, BPM, BARS, BEAT0 = 44100, 100.0, 10, 13230
 
@@ -54,8 +54,9 @@ def made_song(folder, figure=True):
     (folder / "song.json").write_text(json.dumps({"no": "7", "bpm": BPM, "beat0": BEAT0, "bars": BARS, "scale": 1 / 32767}))
 
 
-def pick(kind, role, low=0, high=127):
-    return next(n for n, s in sorted(sound_registry.sounds().items()) if s.kind == kind and s.role == role and s.ready() and s.low <= low and s.high >= high)
+# Synthesised sounds, named: what is "first by name" changes with the recorded packs installed, and a recorded brass stab's
+# overtones read as another key.
+KICK, LEAD, BASS, PAD = "kick.afro", "bell.fm", "bass.808", "chords.supersaw"
 
 
 def score(**changes):
@@ -63,11 +64,11 @@ def score(**changes):
     out = {"bpm": 120, "bars": 16, "key": "A minor",
            "sections": [{"name": "i", "kind": "intro", "from": 1, "to": 3, "energy": 0.3}, {"name": "c", "kind": "chorus", "from": 3, "to": 9, "energy": 0.9},
                         {"name": "o", "kind": "outro", "from": 9, "to": 17, "energy": 0.3}],
-           "tracks": [{"name": "kick", "sound": pick("drum", "kick"), "play": [{"pattern": "X...x...x...x...", "from": 1, "to": 17}]},
-                      {"name": "lead", "sound": pick("notes", "lead", 60, 84), "play": [{"tune": NAME["sung"], "from": 3, "to": 9}]},      # the line the singer sings
-                      {"name": "bass", "sound": pick("notes", "bass", 40, 45),
+           "tracks": [{"name": "kick", "sound": KICK, "play": [{"pattern": "X...x...x...x...", "from": 1, "to": 17}]},
+                      {"name": "lead", "sound": LEAD, "play": [{"tune": NAME["sung"], "from": 3, "to": 9}]},      # the line the singer sings
+                      {"name": "bass", "sound": BASS,
                        "play": [{"notes": [[1, 1, 7, "A2", 0.9], [1, 9, 7, "E2", 0.9]], "bars": 1, "from": 1, "to": 17}]},
-                      {"name": "pad", "sound": pick("notes", "chords", 57, 64), "play": [{"notes": held("A3", "C4", "E4"), "bars": 1, "from": 1, "to": 17}]},
+                      {"name": "pad", "sound": PAD, "play": [{"notes": held("A3", "C4", "E4"), "bars": 1, "from": 1, "to": 17}]},
                       {"name": "voice", "part": "voice", "play": [{"take": [3, 9], "at": 3}]}]}
     return {**copy.deepcopy(out), **changes}
 
@@ -174,7 +175,7 @@ def test_the_delivery_holds_all_the_owner_asked_for(delivered):
     run, got = delivered
     assert got["ok"], got["why"]
     assert {c["name"] for c in got["checks"]} == {"beat", "notes", "key of the original", "tempo of the original", "key of the remix",
-                                                  "tempo of the remix", "clicks", "singer moved", "singer's key", "midi", "versions"} and all(c["ok"] for c in got["checks"])
+                                                  "tempo of the remix", "clicks", "singer moved", "singer's key", "notes in key", "tuning", "midi", "versions"} and all(c["ok"] for c in got["checks"])
     names = {p.name for p in got["folder"].iterdir()}
     assert names >= {"1_remix.mp3", "2_singer_over_new_beat.mp3", "3_melody_before.mp3", "3_melody_after.mp3", "4_melody.mid", "4_new_parts.mid",
                      "5_key_and_tempo.txt", "page.html", "delivery.json", *[f"6_{p}_{w}.mp3" for p in delivery.PARTS for w in ("before", "after")]}
@@ -293,6 +294,42 @@ def test_midi_that_does_not_read_back_as_written_is_refused(tmp_path, song, monk
     monkeypatch.setattr(delivery, "midi_file", lambda tracks, bpm, key, signature: real(tracks, bpm * 2, key, signature))
     got = delivery.make(a_run(tmp_path, song), studio=Stood())
     assert not got["ok"] and any(w.startswith("midi") for w in got["why"]), got["why"]
+
+
+def reader_says(monkeypatch, first, second):
+    """The key reader hears the remix (32 s) as ``first`` with ``second`` behind it, and is sure of itself."""
+    real = delivery.estimate_key
+    monkeypatch.setattr(delivery, "estimate_key", lambda x, rate: {"key": first, "runner_up": {"key": second}, "confidence": 0.6}
+                        if len(x) / rate > 28 else real(x, rate))
+
+
+def test_a_fifth_heard_by_the_reader_alone_is_said_to_be_unsure_and_delivered(tmp_path, song, monkeypatch):
+    reader_says(monkeypatch, "E minor", "A minor")                       # strong overtones: the notes are still in A minor
+    got = delivery.make(a_run(tmp_path, song), studio=Stood())
+    assert got["ok"], got["why"]
+    assert next(c["text"] for c in got["checks"] if c["name"] == "key of the remix").startswith("unsure")
+    said = (got["folder"] / "5_key_and_tempo.txt").read_text()
+    assert "unsure" in said.splitlines()[1], said
+
+
+@pytest.mark.parametrize("first, second", [("E minor", "D minor"), ("C# major", "A minor")])
+def test_another_key_without_that_excuse_is_still_refused(tmp_path, song, monkeypatch, first, second):
+    reader_says(monkeypatch, first, second)
+    got = delivery.make(a_run(tmp_path, song), studio=Stood())
+    assert not got["ok"] and any(w.startswith("key of the remix") for w in got["why"]), got["why"]
+
+
+def test_notes_that_leave_the_song_s_key_are_refused_whatever_the_reader_hears(tmp_path, song, monkeypatch):
+    reader_says(monkeypatch, "E minor", "A minor")
+    wrong = score()
+    wrong["tracks"][3]["play"] = [{"notes": [[1, 1, 15, p, 0.7] for p in ("C#4", "D#4", "F#4")], "bars": 1, "from": 1, "to": 17}]
+    got = delivery.make(a_run(tmp_path, song, wrong), studio=Stood())
+    assert not got["ok"] and any(w.startswith("notes in key") for w in got["why"]), got["why"]
+
+
+def test_new_notes_tuned_away_from_the_singer_are_refused(tmp_path, song):
+    got = delivery.make(a_run(tmp_path, song, score(cents=45)), studio=Stood())
+    assert not got["ok"] and any(w.startswith("tuning") and "cents from where the song is" in w for w in got["why"]), got["why"]
 
 
 def test_a_click_in_any_file(tmp_path, song):
