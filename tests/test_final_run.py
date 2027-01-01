@@ -438,3 +438,120 @@ def test_an_engine_without_a_repair_the_run_needs_is_refused():
     with pytest.raises(F.Refused, match="does not contain ffffffff"):
         F.engine_commit("aaaaaaa", git(set(F.NEEDED)), {}, ("f" * 40,))
     assert F.parser().parse_args(["run", "o", "--songs", "1", "--commit", COMMIT, "--contains", "abc1234"]).contains == ["abc1234"]
+
+
+# ------------------------------------------------------------------ a build that is killed or fails half way (a build killed for memory once read as done)
+def test_a_build_that_failed_inside_is_not_built_and_is_tried_again(tmp_path, monkeypatch):
+    """``build_song`` never raises: out of memory, or a child program killed, comes back as status "refused", with whatever it had written."""
+    from djai.lean.song_check import engine, sheet
+    built = []
+
+    class Builder:
+        def __init__(self, source, parts, folder):
+            self.folder, self.song = folder, None
+
+        def build(self, actions):
+            half = self.folder / "Private Title.mp3"
+            half.write_bytes(b"half an in")
+            built.append(1)
+            return {"status": "refused", "reason": "error in render: MemoryError: /x/Private Title.wav", "output": {"path": str(half)}, "bpm": 100.0}
+
+        def close(self):
+            pass
+    monkeypatch.setattr(engine, "Builder", Builder)
+    monkeypatch.setattr(sheet, "of_build", lambda *a, **k: sheet.Sheet("07", "", 100.0, 60, (), True))
+    out = tmp_path / "o"
+    out.mkdir()
+    for _ in range(2):
+        F.go([7], out, COMMIT, FakeStore(), None, lambda: 0.0, cap_usd=0.5, most_usd=0.0, least_free=6.0, approved={}, tools={}, room=lambda _: 50.0, say=lambda _: None)
+    record = F.record_of(out, 7)
+    assert len(built) == 2                                                          # not "done": the next start builds it again
+    assert record.outcome == F.ERROR and record.why == "not built: error in render (MemoryError)" and not record.counts
+    assert not list(out.glob("finished/*")) and not list(out.glob("held/*"))
+    assert "not built: 7 (error in render (MemoryError))" in F.table([out], [7])[0]
+
+
+_KILLED = """
+import hashlib, importlib.util, os, sys
+from pathlib import Path
+spec = importlib.util.spec_from_file_location("final_run_k", sys.argv[1])
+F = importlib.util.module_from_spec(spec); sys.modules[spec.name] = F; spec.loader.exec_module(F)
+out, when = Path(sys.argv[2]), sys.argv[3]
+class Store:
+    def original_name(self, number, work): return "t.mp3"
+    def fetch(self, number, work):
+        (work / "parts").mkdir()
+        return work / "x.mp3", work / "parts"
+def judged(number, recording, parts, folder, *a):
+    file = folder / "a-intro.mp3"
+    file.write_bytes(b"half an in")
+    if when == "building":
+        os._exit(137)                                       # the kernel takes the process in the middle of the build
+    digest = hashlib.sha256(file.read_bytes()).hexdigest()
+    return {"song": "07", "outcome": "approved", "by": "DJ", "why": "", "file": str(file), "open": [], "usd": 0.0, "rounds": [],
+            "verdict": {"decision": "approved", "by": "DJ", "counts": True, "mp3_sha256": digest, "beat_one": "settled", "way_out": {}},
+            "report": {"bpm": 100.0, "output": {"path": str(file), "name": file.name, "tags": {}}}}
+if when == "put away":
+    real = F.note                                           # the file is in finished and its record is not written yet
+    F.note = lambda folder, record: real(folder, record) if record.why == F.DIED else os._exit(137)
+F.go([7], out, "a" * 40, Store(), None, lambda: 0.0, cap_usd=0.5, most_usd=0.0, least_free=0.0, approved={}, tools={}, judged=judged, say=print)
+"""
+
+
+def _killed(out, when):
+    out.mkdir(exist_ok=True)
+    return subprocess.run([sys.executable, "-c", _KILLED, str(HERE), str(out), when], env={**os.environ, "PYTHONPATH": str(HERE.parents[2] / "src")},
+                          capture_output=True, text=True, timeout=120, check=False).returncode
+
+
+@pytest.mark.parametrize("when", ["building", "put away"])
+def test_a_build_killed_half_way_is_never_finished_and_never_packed(tmp_path, monkeypatch, when):
+    out = tmp_path / "o"
+    assert _killed(out, when) == 137 and F.record_of(out, 7) is None
+    monkeypatch.setattr(intro_pack, "pack", lambda *a, **k: pytest.fail("a file without its record went to the zip") if list(out.glob("finished/*.mp3")) else F.Refused)
+    if list(out.glob("finished/*.mp3")):
+        with pytest.raises(F.Refused, match="without its record: 7;"):
+            F.pack_share(out, tmp_path / "z.zip", FakeStore())
+    assert _killed(out, when) == 137 and _killed(out, when) == 0                    # two deaths, then it is passed over and named
+    record = F.record_of(out, 7)
+    assert record.outcome == F.ERROR and record.why == F.DIED and not record.counts
+    assert not list(out.glob("finished/*")) and not list(out.glob("held/*"))
+    assert f"not built: 7 ({F.DIED})" in F.table([out], [7])[0]
+
+
+# ------------------------------------------------------------------ one build on a machine
+def test_a_second_final_run_on_the_machine_is_refused(tmp_path, monkeypatch, capsys):
+    started = []
+    monkeypatch.setattr(F, "LOCK", tmp_path / "lock")
+    monkeypatch.setattr(F, "engine_commit", lambda *a, **k: COMMIT)
+    monkeypatch.setattr(F, "Store", FakeStore)
+    monkeypatch.setattr(F, "stop_on_term", lambda: None)
+    monkeypatch.setattr(F, "go", lambda *a, **k: started.append(k))
+    asked = ["run", str(tmp_path / "o"), "--songs", "1", "--commit", COMMIT, "--no-dj"]
+    held = F.machine_lock()
+    assert F.main(asked) == F.REFUSED and not started and "another final run works on this machine" in capsys.readouterr().out
+    held.close()
+    F.main(asked)
+    assert started[0]["memory"] is F.free_memory_gb                                   # and the real run looks at the memory before each song
+
+
+def test_no_song_is_started_without_the_memory_for_a_build(tmp_path):
+    store, out = FakeStore(), tmp_path / "o"
+    out.mkdir()
+    with pytest.raises(F.Stop, match="5 GB of memory free") as stop:
+        F.go([1], out, COMMIT, store, None, lambda: 0.0, cap_usd=0.5, most_usd=0.0, least_free=6.0, approved={}, tools={}, room=lambda _: 50.0, memory=lambda: 5.0, judged=_judged())
+    assert stop.value.code == F.NO_ROOM and store.asked == [] and not list(out.glob("trying/*"))
+
+
+def test_the_memory_free_is_what_the_containers_own_limit_leaves(tmp_path):
+    proc, groups = tmp_path / "proc", tmp_path / "cgroup"
+    (proc / "self").mkdir(parents=True)
+    (proc / "meminfo").write_text("MemTotal: 16000000 kB\nMemAvailable: 12000000 kB\n")
+    (proc / "self/status").write_text("VmRSS:\t 1000000 kB\n")
+    (proc / "self/cgroup").write_text("4:memory:/a/b\n0::/\n")
+    (groups / "memory/a/b").mkdir(parents=True)
+    for name, text in (("memory.limit_in_bytes", "14000000000"), ("memory.usage_in_bytes", "13000000000"), ("memory.stat", "total_inactive_file 2000000000\n")):
+        (groups / "memory/a/b" / name).write_text(text)
+    assert F.free_memory_gb(proc, groups) == pytest.approx(3.0 + 1.024)                # the limit's rest, and what this run holds already
+    (proc / "self/cgroup").write_text("0::/\n")
+    assert F.free_memory_gb(proc, groups) == pytest.approx(12.288 + 1.024)            # no limit: the kernel's own word

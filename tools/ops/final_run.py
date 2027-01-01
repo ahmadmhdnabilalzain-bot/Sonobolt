@@ -44,6 +44,7 @@ import fcntl
 import hashlib
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -74,7 +75,13 @@ SILENT = "the DJ gave no answer"
 DIED, DEATHS = "the run died on it twice", 2
 SAME = {130: 110}                    # one recording under two numbers: it is built once and packed under both names
 NEEDED_GB = 12.0                     # of memory: a build takes up to about 9
+BUILD_GB = 8.0                       # free before a song is started: one build takes about 7
+LOCK = Path("/tmp/djai-final-run.lock")   # one for the machine, whatever OUT and TMPDIR are: one final run builds at a time
 REFUSED, NO_ROOM, STOPPED = 2, 3, 4
+
+
+class NotBuilt(Exception):
+    """The build did not come to an end: the song is tried again at the next start."""
 
 
 class Refused(Exception):
@@ -202,6 +209,40 @@ def tool_versions() -> dict[str, str]:
 
 def free_gb(path: Path) -> float:
     return shutil.disk_usage(path).free / 1e9
+
+
+def free_memory_gb(proc: Path = Path("/proc"), groups: Path = Path("/sys/fs/cgroup")) -> float:
+    """What this run can still use: the kernel's MemAvailable, no more than any limit of its container leaves (cgroup 1 or 2), and what it holds already."""
+    def kb(file: str, name: str) -> int:
+        return next(int(line.split()[1]) for line in (proc / file).read_text().splitlines() if line.startswith(name + ":")) * 1024
+    free = kb("meminfo", "MemAvailable")
+    for line in (proc / "self/cgroup").read_text().splitlines():
+        _, kind, where = line.split(":", 2)
+        if kind not in ("memory", ""):
+            continue
+        base = groups / kind if kind else groups
+        limits, used, cache = (("memory.limit_in_bytes", "memory.usage_in_bytes", "total_inactive_file") if kind else ("memory.max", "memory.current", "inactive_file"))
+        folder = base / where.lstrip("/")
+        while folder == base or base in folder.parents:
+            try:
+                limit, taken = (folder / limits).read_text().strip(), int((folder / used).read_text())
+                if limit != "max":
+                    stat = dict(x.split() for x in (folder / "memory.stat").read_text().splitlines())
+                    free = min(free, int(limit) - taken + int(stat.get(cache, 0)))
+            except (OSError, ValueError):
+                pass
+            folder = folder.parent
+    return (free + kb("self/status", "VmRSS")) / 1e9
+
+
+def machine_lock():
+    """Held as long as the file is open: a second final run on this machine is refused, in whatever folder it works."""
+    try:
+        lock = open(LOCK, "a")                                    # noqa: SIM115 - held until the process ends
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        raise Refused("another final run works on this machine: one build takes about 7 GB") from None
+    return lock
 
 
 # ------------------------------------------------------------------ the private releases
@@ -370,6 +411,7 @@ def judge(number: int, recording: Path, parts: Path, folder: Path, ask, spent: C
             (folder / f"sheet-{len(seen)}.txt").write_text(sheet.as_text(seen[path]) + "\n", encoding="utf-8")
         return seen[path]
     first = builder.build([])
+    whole(first)
     found = measure(first)
     file = (first.get("output") or {}).get("path")
     if approved and file and Path(file).is_file() and sha256(Path(file)) == approved:
@@ -384,7 +426,22 @@ def judge(number: int, recording: Path, parts: Path, folder: Path, ask, spent: C
         record = loop.check_song(name, builder, ask, measure, cap_usd=cap_usd, spent=spent, hear=None if ears is None else ears.hear,
                                  eyes=looks.Eyes(builder.song, None if ears is None else ears.hear))
     builder.close()
-    return {**record, "report": reports.get(str(record["file"]), first)}
+    return {**record, "report": whole(reports.get(str(record["file"]), first))}
+
+
+def whole(report: dict) -> dict:
+    """``build_song`` never raises: out of memory, or a child program killed, comes back as status "refused" with whatever it had written. Such a build is no
+    result. Only the stage and the error's type are kept: its message may hold a name."""
+    if report.get("status") != "refused":
+        return report
+    said = re.match(r"error in ([A-Za-z_ ]+): (\w+)", str(report.get("reason") or ""))
+    raise NotBuilt(f"not built: error in {said[1]} ({said[2]})" if said else "not built: the build refused")
+
+
+def drop_files(out: Path, number: int) -> None:
+    """What an earlier try of this song left in ``finished`` or ``held``: without a record that counts it, it is no result."""
+    for old in (out / d / f"{number:02d}{end}" for d in ("finished", "held") for end in ("-intro.mp3", "-qa.json", "_checked.json")):
+        old.unlink(missing_ok=True)
 
 
 def put_away(number: int, said: dict, original: str, out: Path, approved: str = "") -> str | None:
@@ -393,8 +450,7 @@ def put_away(number: int, said: dict, original: str, out: Path, approved: str = 
     good = bool(said["verdict"]["counts"]) and here is not None and here.is_file() and approved in ("", sha256(here))
     folder, name = out / ("finished" if good else "held"), f"{number:02d}"
     folder.mkdir(exist_ok=True)
-    for old in (out / d / f"{name}{end}" for d in ("finished", "held") for end in ("-intro.mp3", "-qa.json", "_checked.json")):
-        old.unlink(missing_ok=True)                              # a first try that was stopped before its record: what it left counts no more
+    drop_files(out, number)
     file = Path(said["file"]) if said.get("file") else None
     report = {**said["report"], "song": original}
     digest = None
@@ -430,6 +486,7 @@ def one(number: int, out: Path, commit: str, store, ask, spent: Callable[[], flo
     work, folder = out / "work" / f"{number:02d}", out / "build" / f"{number:02d}"
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
+    drop_files(out, number)
     shutil.rmtree(folder, ignore_errors=True)        # what a stopped try left would be read back, not made: every song starts as on a new machine
     folder.mkdir(parents=True)
     report: dict = {}
@@ -451,7 +508,7 @@ def one(number: int, out: Path, commit: str, store, ask, spent: Callable[[], flo
             shutil.copyfile(text, out / "sheets" / f"{number:02d}-{text.name}")
         shutil.rmtree(folder, ignore_errors=True)                # hundreds of MB, and the file is away
     except Exception as exc:  # noqa: BLE001 - the type only: a message may hold a name; the song is tried again when the run is started again
-        why = str(exc) if str(exc) == SILENT or isinstance(exc, Missing) else type(exc).__name__
+        why = str(exc) if str(exc) == SILENT or isinstance(exc, (Missing, NotBuilt)) else type(exc).__name__
         record = Record(number, ERROR, commit, why=why, tools=tools)
         (out / "logs").mkdir(exist_ok=True)
         (out / "logs" / f"{number:02d}.txt").write_text(traceback.format_exc(), encoding="utf-8")
@@ -481,7 +538,8 @@ def stop_on_term() -> None:
 
 
 def go(songs: list[int], out: Path, commit: str, store, ask, spent: Callable[[], float], *, cap_usd: float, most_usd: float, least_free: float, approved: dict[int, str],
-       tools: dict[str, str], tests: tuple[int, ...] = (), ears: Callable[[int], object] | None = None, room: Callable[[Path], float] = free_gb, judged: Callable = judge, say: Callable[[str], None] = print) -> None:
+       tools: dict[str, str], tests: tuple[int, ...] = (), ears: Callable[[int], object] | None = None, room: Callable[[Path], float] = free_gb, memory: Callable[[], float] | None = None,
+       judged: Callable = judge, say: Callable[[str], None] = print) -> None:
     silent = 0
     before = sum(r.usd for n in songs if (r := record_of(out, n)))            # what this folder's songs cost when it ran before
     for number in songs:
@@ -491,12 +549,15 @@ def go(songs: list[int], out: Path, commit: str, store, ask, spent: Callable[[],
         mark = out / "trying" / f"{number:02d}"                    # there until the song has its record: a process that dies leaves it
         tried = int(mark.read_text() or 1) if mark.is_file() else 0
         if tried >= DEATHS:
+            drop_files(out, number)                               # what it was putting away when it died counts no more
             if done is None:                                      # said once; the song stays passed over until the mark is taken away
                 note(out, Record(number, ERROR, commit, why=DIED, tools=tools))
                 say(told(record_of(out, number)))
             continue
         if room(out) < least_free:
             raise Stop(f"less than {least_free:g} GB free: stopped before song {number}", NO_ROOM)
+        if memory is not None and (free := memory()) < BUILD_GB:
+            raise Stop(f"only {free:.0f} GB of memory free: another build or a test suite runs beside; stopped before song {number}", NO_ROOM)
         if ask is not None and before + spent() + cap_usd > most_usd:
             raise Stop(f"the next song could pass ${most_usd:g} on this machine: stopped before song {number}", STOPPED)
         mark.parent.mkdir(exist_ok=True)
@@ -580,6 +641,8 @@ def pack_share(out: Path, zipped: Path, store) -> str:
     from djai.lean import intro_pack
     if ROOT == zipped.resolve() or ROOT in zipped.resolve().parents:
         raise Refused("the zip would lie inside the repository: it holds audio and names")
+    if loose := sorted(n for p in (out / "finished").glob("*-intro.mp3") if (n := int(p.name.split("-")[0])) and not ((r := record_of(out, n)) and r.counts)):
+        raise Refused(f"a file lies in finished without its record: {', '.join(map(str, loose))}; start the run again first")
     names = out / "work" / INDEX
     names.parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -606,6 +669,8 @@ def table(folders: list[Path], wanted: list[int] | None = None) -> tuple[str, bo
         lines.append(f"approved by the owner and other bytes here: {', '.join(map(str, moved))}")
     if deaf := sorted({r.song for r in rows if r.by == "DJ" and not r.heard}):
         lines.append(f"judged by the DJ but NOT HEARD: {', '.join(map(str, deaf))}")
+    if failed := sorted((r.song, r.why) for r in rows if r.outcome == ERROR):
+        lines.append("not built: " + "; ".join(f"{n} ({why.removeprefix('not built: ')})" for n, why in failed))
     lines.append(f"{len({r.song for r in rows})} songs: " + ", ".join(f"{n} {o}" for o, n in kinds.items()) + f"; ${sum(r.usd for r in rows):.2f} and ${sum(r.listen_usd for r in rows):.2f} for listening, {sum(r.minutes for r in rows) / 60:.1f} machine hours")
     if wanted:
         done, seen = {r.song for r in rows if r.counts}, {r.song for r in rows}
@@ -727,12 +792,13 @@ def main(argv: list[str] | None = None) -> int:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             raise Refused("another run works in this folder") from None
+        machine = machine_lock()                                  # noqa: F841 - held until the process ends
     except Refused as exc:
         print(f"refused: {exc}")
         return REFUSED
     stop_on_term()
     try:
-        go(songs, args.out, commit, Store(), ask, spent, cap_usd=args.cap_usd, most_usd=args.most_usd or 0.0, least_free=args.free_gb, approved=approved, tools=tool_versions(), tests=tuple(numbers(args.also)) if args.also else (), ears=ears)
+        go(songs, args.out, commit, Store(), ask, spent, cap_usd=args.cap_usd, most_usd=args.most_usd or 0.0, least_free=args.free_gb, approved=approved, tools=tool_versions(), tests=tuple(numbers(args.also)) if args.also else (), ears=ears, memory=free_memory_gb)
     except Stop as exc:
         print(f"STOPPED: {exc}")
         return exc.code
