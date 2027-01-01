@@ -341,6 +341,13 @@ def _pool(material, words: str = "", step: int = 0, id: str = "") -> str:  # noq
     return knowledge.brief(found).removeprefix(knowledge.FIRST_MIXES).lstrip()
 
 
+def _kick_choice(material, style: str = "club", bass: str = "bass.sub", key: str | None = None, bpm: float | None = None) -> str:
+    """style, bass: your bass sound: the kick to write, tuned to a note of the home chord, lined up and set against the bass."""
+    if not (kicks := brief.optional("kick_choice")):
+        raise ValueError("the kick chooser (producer/kick_choice.py) is not in this studio yet")
+    return kicks.tool(material, key=key, style=style, bpm=bpm, bass=bass)
+
+
 def _style(material, name: str, variant: str = "") -> str:
     """name: one style whole (its drums, bass, chords, hook and arrangements); variant: as that variant plays it."""
     if not ((styles := brief.optional("styles")) and name in styles.names()):
@@ -350,8 +357,8 @@ def _style(material, name: str, variant: str = "") -> str:
 
 TOOLS: dict[str, Callable] = {"tune": _tune, "chords": _chords, "song": _song, "words": _sung, "sound": _sound,      # tool(material, **args) -> text
                               "drum": _drum, "how": _how, "step": _step, "engineer": _engineer, "bass_line": _bass_line,
-                              "rhythm": _rhythm, "knowledge": _pool, "loops": _loops, "style": _style}
-NEEDS = {"loops": "voice_loops"}             # a tool listed only where its neighbour's module is
+                              "rhythm": _rhythm, "knowledge": _pool, "loops": _loops, "style": _style, "kick_choice": _kick_choice}
+NEEDS = {"loops": "voice_loops", "kick_choice": "kick_choice"}      # a tool listed only where its neighbour's module is
 
 
 def _writing():

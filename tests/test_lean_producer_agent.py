@@ -1160,3 +1160,14 @@ def test_a_style_asked_for_comes_whole_not_cut_off(monkeypatch):
     _stand_in(monkeypatch, styles=SimpleNamespace(names=lambda: ["a"], manual=lambda name, variant=None: long))
     said = agent.look(Song(), [{"tool": "style", "args": {"name": "a"}}])
     assert "THE END" in said and "cut off" not in said
+
+
+def test_the_kick_is_chosen_by_a_tool_when_the_hits_part_has_one(monkeypatch):
+    def tool(material, key=None, style="club", bpm=None, bass="bass.sub"):
+        return f"KICK for {style} against {bass} in {key}"
+
+    _stand_in(monkeypatch, kick_choice=SimpleNamespace(tool=tool))
+    said = agent.look(Song(), [{"tool": "kick_choice", "args": {"style": "house", "bass": "bass.house"}}])
+    assert "KICK for house against bass.house" in said and "- kick_choice:" in agent.tools_manual()
+    _stand_in(monkeypatch, kick_choice=None)
+    assert "- kick_choice:" not in agent.tools_manual()
