@@ -1241,3 +1241,103 @@ def test_an_example_that_names_a_sound_not_on_this_machine_says_so(monkeypatch):
     _stand_in(monkeypatch, examples=fake)
     said = brief.text(brief.blocks("t", Song(), protocol="p"))
     assert "not on this machine" in said and "zither.nowhere" in said and "do not use: test.kick" not in said
+
+
+def test_forms_and_the_instruments_that_fit_are_tools_when_their_parts_are_there(monkeypatch):
+    _stand_in(monkeypatch, forms=SimpleNamespace(tool=lambda m, name="", length="", bpm=0: f"FORM {name or 'list'} {length}"),
+              instrument_fit=SimpleNamespace(best=lambda m, originals=(), most=3: [{"sound": "reed.sax", "reason": "fits", "originals": list(originals)}]))
+    said = agent.look(Song(), [{"tool": "form", "args": {"name": "b", "length": "radio"}}, {"tool": "fit_instrument", "args": {"originals": ["oud"]}}])
+    assert "FORM b radio" in said and "reed.sax" in said and "oud" in said
+    assert "- form:" in agent.tools_manual() and "- fit_instrument:" in agent.tools_manual()
+    _stand_in(monkeypatch, forms=None, instrument_fit=None)
+    assert "- form:" not in agent.tools_manual() and "- fit_instrument:" not in agent.tools_manual()
+    _stand_in(monkeypatch, instrument_fit=SimpleNamespace(best=lambda m, originals=(), most=3: []))
+    assert "no recorded instrument fits" in agent.look(Song(), [{"tool": "fit_instrument"}])
+
+
+class Judge(Listener):
+    """Ears that also know the song before the plan and judge the run after it."""
+
+    def __init__(self, verdict="passed", text=""):
+        super().__init__()
+        self.verdict, self.text, self.gated, self.knew = verdict, text, [], 0
+
+    def know(self, material):
+        self.knew += 1
+        self.spent.append({"usd": 0.01})
+        return {"text": "THE ORIGINAL, HEARD PASSAGE BY PASSAGE: family khaleeji", "passages": [{"carrier": "oud"}]}
+
+    def gate(self, out, folder, originals=()):
+        self.gated.append((Path(out).name, Path(folder).name, list(originals)))
+        self.spent.append({"usd": 0.02})
+        winner = {"winner": True}
+        (Path(out) / "best_score.json").write_text(json.dumps(winner))
+        return {"ok": self.verdict == "passed", "verdict": self.verdict, "why": "a reason", "text": self.text, "chosen": "own hook"}
+
+
+def _delivering(monkeypatch):
+    called = []
+    _stand_in(monkeypatch, delivery=SimpleNamespace(make=lambda out, folder: called.append(1) or {"ok": True, "folder": "d"}))
+    return called
+
+
+def test_the_song_is_known_by_ear_before_the_plan_and_the_gate_hears_the_run_after_the_checks(tmp_path, monkeypatch):
+    called = _delivering(monkeypatch)
+    ears, model = Judge(), Model(hand_in(remix(), content=True))
+    made = run(tmp_path, model, hear=ears)
+    assert "HEARD PASSAGE BY PASSAGE" in model.asked[0][0] and ears.knew == 1
+    assert ears.gated == [("out", "07", ["oud"])] and made["taste"]["verdict"] == "passed" and called and made["usd"] == 0.04
+    again = run(tmp_path, Model(), hear=ears)
+    assert ears.knew == 1 and len(ears.gated) == 1 and again["taste"]["verdict"] == "passed"    # neither is paid twice
+    assert json.loads((tmp_path / "out" / "best_score.json").read_text()) == {"winner": True}   # and the gate's choice stays
+
+
+@pytest.mark.parametrize("verdict", ["refused", "not judged"])
+def test_a_remix_the_gate_does_not_pass_is_not_delivered_and_the_customer_is_told(tmp_path, monkeypatch, verdict):
+    called = _delivering(monkeypatch)
+    made = run(tmp_path, Model(hand_in(remix(), content=True)), hear=Judge(verdict, "We could not make this one well enough."))
+    assert not called and not made["done"] and made["refusal"] == "We could not make this one well enough."
+    assert made["delivery"]["ok"] is False and "a reason" in made["delivery"]["why"][0]
+    assert json.loads((tmp_path / "out" / "result.json").read_text())["refusal"] == made["refusal"]
+
+
+def test_without_ears_the_gate_is_said_not_to_have_listened_and_a_gate_that_fails_is_no_pass(tmp_path, monkeypatch):
+    called = _delivering(monkeypatch)
+    made = run(tmp_path, Model(hand_in(remix(), content=True)))
+    assert made["taste"]["verdict"] == "not listened" and called and "refusal" not in made
+
+    class Broken(Judge):
+        def gate(self, out, folder, originals=()):
+            raise OSError("the line dropped")
+
+    called.clear()
+    made = run(tmp_path / "other", Model(hand_in(remix(), content=True)), hear=Broken())
+    assert made["taste"]["verdict"] == "not judged" and "the line dropped" in made["taste"]["why"] and not called and made["refusal"]
+
+
+def test_the_command_binds_the_gate_and_says_the_refusal_last(command, tmp_path, monkeypatch, capsys):
+    ears = SimpleNamespace(usd=0.0, cap_usd=3.0)
+    asked = []
+
+    def gate(out, folder, ask, originals=()):
+        ask.usd += 0.03
+        asked.append(originals)
+        return {"verdict": "refused"}
+
+    module = SimpleNamespace(from_environment=lambda folder, cap_usd: ears, hear=None, meet=None, compare=None)
+    taste = SimpleNamespace(know=lambda material, ask: {"text": "known"}, gate=gate)
+    monkeypatch.setattr(brief, "optional", lambda name: module if name == "hearing" else taste if name == "taste" else None)
+    monkeypatch.setenv("DJAI_LISTENER", "qwen")
+    bound = command._ears(tmp_path, 3.0)
+    assert bound.know(None) == {"text": "known"} and bound.gate("out", "07", ["oud"]) == {"verdict": "refused"}
+    assert asked == [("oud",)] and bound.spent == [{"usd": 0.03}]
+
+    def make(*a, **k):
+        return {"done": False, "turns": [], "best": 1, "stopped": "signed", "usd": 0.1, "ask": [],
+                "delivery": {"ok": False, "why": ["not passed"]}, "refusal": "We could not make this one."}
+
+    monkeypatch.setattr(agent, "make", make)
+    monkeypatch.setenv("DJAI_PRODUCER_MODEL", "the-pinned-one")
+    monkeypatch.setattr(command, "door", lambda name, prices: Model())
+    assert command.main(["make", str(tmp_path / "07"), "--out", str(tmp_path / "o")]) == 1
+    assert capsys.readouterr().out.rstrip().endswith("TO THE CUSTOMER: We could not make this one.")
