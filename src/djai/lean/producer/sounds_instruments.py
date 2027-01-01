@@ -282,8 +282,9 @@ def _rolled(events: list[Event], speed: float) -> list[Event]:
 
 def _played(events: list[Event], amount: float, hand: str) -> tuple[list[Event], dict]:
     """The part as a player would give it: no two strikes the same, a grace note from the neighbour above where a phrase
-    begins, long plucked notes rolled, a blown phrase scooped into and dropped off. Returns the events and
-    ``{index: "scoop" | "fall"}``. The first note of a part (``nth`` 0) is left as written, and a part of fewer than three
+    begins, long plucked notes rolled, a slide in from the note just played, a short trill, a blown phrase scooped into and
+    dropped off. Returns the events and
+    ``{index: ("scoop" | "slide" | "fall", cents)}``. The first note of a part (``nth`` 0) is left as written, and a part of fewer than three
     pitches is no melody and gets no ornament."""
     order = sorted(events, key=lambda e: e.start)
     pitches = sorted({e.pitch for e in order})
@@ -308,16 +309,25 @@ def _played(events: list[Event], amount: float, hand: str) -> tuple[list[Event],
         if ornament and hand == "pluck" and length >= 0.8:
             out.extend(_rolled([Event(start, length, pitch, velocity, e.nth)], 12.0))
             continue
-        if ornament and hand == "wind" and (opens or closes) and length >= 0.25:
-            bends[len(out)] = "scoop" if opens else "fall"
+        before = order[k - 1] if k else None
+        if ornament and hand != "bar" and not opens and before and 0.4 <= abs(e.pitch - before.pitch) <= 2.5 and late < 0.5:
+            bends[len(out)] = ("slide", 100.0 * (before.pitch - e.pitch))         # in from the neighbour just played
+        elif ornament and hand != "bar" and 0.35 <= length < 0.8 and strength > 0.6:
+            above = next((p for p in pitches if 0.4 < p - e.pitch <= 3.0), e.pitch + 2.0)     # a trill on the way in
+            for step, note in enumerate((pitch, above, pitch, above)):
+                out.append(Event(start + 0.055 * step, 0.055, note, velocity * (1.0 if not step else 0.7), e.nth + 104729 * step))
+            start, length = start + 0.22, length - 0.22
+        if ornament and hand == "wind" and (opens or closes) and length >= 0.25 and len(out) not in bends:
+            bends[len(out)] = ("scoop", -80.0) if opens else ("fall", -150.0)
         out.append(Event(start, length, pitch, velocity, e.nth))
     return out, bends
 
 
-def _bent(y: np.ndarray, rate: int, kind: str, hold: float) -> np.ndarray:
-    """A scoop up into the note (from 80 cents under, in 90 ms) or a fall off its end (150 cents in the last 140 ms)."""
+def _bent(y: np.ndarray, rate: int, kind: str, by: float, hold: float) -> np.ndarray:
+    """The pitch moved by ``by`` cents: a "scoop" or a "slide" starts that far off and arrives in 90 ms, a "fall" goes that
+    far in the last 140 ms."""
     t = np.arange(len(y)) / rate
-    cents = -80.0 * np.clip(1 - t / 0.09, 0, 1) ** 2 if kind == "scoop" else -150.0 * np.clip((t - (hold - 0.14)) / 0.14, 0, 1)
+    cents = by * np.clip((t - (hold - 0.14)) / 0.14, 0, 1) if kind == "fall" else by * np.clip(1 - t / 0.09, 0, 1) ** 2
     at = np.concatenate([[0.0], np.cumsum(2.0 ** (cents / 1200))[:-1]])
     return np.stack([np.interp(at, np.arange(len(y)), y[:, side]) for side in (0, 1)], axis=1).astype(np.float32)
 
@@ -389,7 +399,7 @@ def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.n
                 high = sosfilt(butter(1, 2500, "highpass", fs=rate, output="sos"), y, axis=0)
                 y = (y - (1.0 - 10 ** (-cut_db / 20)) * high).astype(np.float32)
             if i in bends:
-                y = _bent(y, rate, bends[i], hold)
+                y = _bent(y, rate, *bends[i], hold)
             rise = int(max(CROSS if i in slurred else attack, 0.0) * rate)
             if rise:
                 n = min(rise, len(y))
@@ -454,29 +464,29 @@ INSTRUMENTS = [
     Inst("guitar.muted", "chords", "short muted electric guitar: funk and afro chops, plucked sixteenths", _v(_one("inst_blackgreen", "muted")),
          40, 86, release=0.06),
     Inst("zither.qanun", "lead", "real qanun, plucked; tremolo 10 to 13 rolls long notes: oriental leads and answers",
-         _v(_one("inst_qanun", "qanun")), 50, 91, release=0.5, touch=9.0, roll=True, once=True, bright=-5.0, hand="pluck", ornament=0.7),
-    Inst("lute.sitar", "lead", "sitar, plucked and left to ring: Indian hooks and drones", _v(_one("inst_sitar", "sitar")), 36, 81,
-         release=0.4, borrow=2, touch=7.0, roll=True, bright=-4.0, hand="pluck", ornament=0.5),
+         _v(_one("inst_qanun", "qanun")), 50, 91, release=1.8, touch=9.0, roll=True, once=True, bright=-5.0, hand="pluck", ornament=0.7),
+    Inst("lute.sitar", "lead", "sitar, plucked and left to ring: Indian hooks and drones (the recording's origin is unproven)", _v(_one("inst_sitar", "sitar")), 36, 81,
+         release=1.5, borrow=2, touch=7.0, roll=True, bright=-4.0, hand="pluck", ornament=0.5),
     Inst("lute.sitar_slide", "lead", "sitar sliding into each note: ornament for the ends of phrases", _v(_one("inst_sitar", "sitar_slide")),
          48, 81, release=0.35, borrow=2, touch=7.0, bright=-4.0, hand="pluck"),
-    Inst("wind.bamboo", "lead", "bamboo flute, high and breathy: near a bansuri", _v(_one("inst_bamboo", "bamboo")), 70, 92, loop=True,
+    Inst("wind.bamboo", "lead", "bamboo flute, high and breathy; not a ney or a bansuri", _v(_one("inst_bamboo", "bamboo")), 70, 92, loop=True,
          legato=True, release=0.14, onset=-18, bright=-3.0, hand="wind", ornament=0.7),
     Inst("mallet.balafon", "lead", "West African balafon, dry wooden keys with a buzz: afro hooks", _v(_one("inst_balafon", "balafon")),
          55, 96, release=0.3, bars=True, bright=-3.0, hand="bar", ornament=0.3),
     Inst("mallet.balafon_muted", "lead", "balafon with the keys damped: short knocks for busy figures", _v(_one("inst_balafon", "balafon_muted")),
          55, 96, release=0.1, bars=True, tuned_by="balafon", bright=-3.0, hand="bar"),
-    Inst("zither.tranh", "lead", "plucked zither (Vietnamese dan tranh), the nearest recording to a qanun", _v(_one("inst_tranh", "dantranh")), 45, 84,
+    Inst("zither.tranh", "lead", "plucked zither (Vietnamese dan tranh): bright Asian plucks; not a qanun", _v(_one("inst_tranh", "dantranh")), 45, 84,
          release=0.5),
-    Inst("zither.prime", "lead", "bright small zither, a thin high qanun-like pluck", _v(_one("inst_zither", "zither")), 67, 96, release=0.4),
-    Inst("wind.flute", "lead", "flute, legato: airy hooks; low and soft it stands in for a ney", _v(_one(WINDS, "flute")), 60, 93,
+    Inst("zither.prime", "lead", "bright small Hungarian zither: thin high plucks; not a santur or a qanun", _v(_one("inst_zither", "zither")), 67, 96, release=0.4),
+    Inst("wind.flute", "lead", "flute, legato: airy hooks, soft and breathy down low; not a ney", _v(_one(WINDS, "flute")), 60, 93,
          loop=True, legato=True, release=0.12, onset=-18),
     Inst("wind.flute_short", "lead", "flute, short tongued notes: bouncing riffs", _v(_one(WINDS, "flute_stac")), 67, 96, release=0.1),
     Inst("reed.oboe", "lead", "oboe, legato: nasal reedy lead", _v(_one(WINDS, "oboe")), 58, 86, loop=True, legato=True, release=0.1, onset=-18),
-    Inst("reed.chanter", "lead", "bagpipe chanter, a loud raw double reed: the nearest recording to a mizmar", _v(_one("inst_bagpipe", "chanter")),
+    Inst("reed.chanter", "lead", "bagpipe chanter, a loud raw double reed; not a mizmar or a zurna", _v(_one("inst_bagpipe", "chanter")),
          65, 81, loop=True, legato=True, release=0.06, onset=-20),
     Inst("reed.sax", "lead", "saxello (a straight soprano sax), legato: snake-charming leads", _v(_one(KEYS, "saxello")), 55, 86,
          loop=True, legato=True, release=0.1, onset=-18),
-    Inst("fiddle.erhu", "lead", "two-string bowed fiddle (erhu), near a rababa: sliding-voiced lead", _v(_one("inst_erhu", "erhu")), 62, 84,
+    Inst("fiddle.erhu", "lead", "Chinese two-string fiddle (erhu): sliding-voiced lead; not a rababa", _v(_one("inst_erhu", "erhu")), 62, 84,
          loop=True, legato=True, release=0.12, onset=-18),
     Inst("fiddle.erhu_short", "lead", "erhu, short bow strokes: nimble folk riffs", _v(_one("inst_erhu", "erhu_stac")), 62, 84,
          release=0.1),
@@ -494,6 +504,25 @@ INSTRUMENTS = [
     Inst("bass.finger", "bass", "electric bass guitar, plucked: round funk and disco lines", _v(_one("inst_bbbass", "finger_bass")), 28, 67,
          release=0.08),
 ]
+
+
+GUIDE = """INSTRUMENTS: which fits which song, and what is real (a recording) or missing
+A recorded instrument under the song's own recorded tune ({"under": "melody"}) usually sits better than one that leads alone.
+Fit by song, as a player would choose; your ears and the song come first:
+- Khaleeji and Arabic pop: zither.qanun (answers, and under the hook), strings.violin and strings.section.
+- Egyptian, shaabi, Levant: zither.qanun, organ.accordion, strings.violin_short.
+- Indian: lute.sitar, wind.bamboo.
+- West African, afro house, amapiano: mallet.balafon, mallet.kalimba, mallet.marimba.
+- Latin: piano.house, guitar.nylon, brass.stabs.
+- East Asian colour: fiddle.erhu, zither.tranh.
+Oriental instruments, each either a real recording or MISSING. Never offer a missing one: no other sound is it.
+- qanun: zither.qanun. sitar: lute.sitar (the recording's origin is unproven). balafon: mallet.balafon.
+- darbuka: hit.darbuka_dum, hit.darbuka_tek, hit.darbuka_pa. frame drum: hit.frame_open, hit.frame_muted (not recorded as a daff).
+- tabla: hit.tabla_na and its set (CC0 on its publisher's word only).
+- MISSING: oud, ney, mizmar or zurna, buzuq, santur, rababa, bansuri, harmonium, riq, mirwas, tabl, dhol, talking drum, kora, tres.
+- A sound whose name or words say one of these and is not listed above is made by computer, an imitation: do not call it the instrument.
+  reed.chanter is a bagpipe, organ.accordion an accordion, wind.bamboo another bamboo flute, zither.tranh a dan tranh.
+"""
 
 
 def sound(inst: Inst) -> Sound:

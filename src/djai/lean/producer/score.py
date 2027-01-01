@@ -63,6 +63,9 @@ whose front is slow or a part that should lay back. ``sends``: dB into "room", "
   sixteenths, pitch "C#3", "E4-50" (50 cents lower: a quarter tone) or a MIDI number, velocity 0 to 1 (0.8 when left out). The clip is ``bars`` long and repeats.
 * ``tune``: a melody read from the song ("hook", "verse", "riff": as the song folder names them), in the new key and tempo, ``octave`` up or down.
   ``simple``: true keeps only its long and strong notes.
+* ``under``: "melody", on a track with a sound: that instrument doubles the song's own instrumental part on its own strokes, read from
+  "song": [song bar, song bar after the last], from remix bar ``from`` to ``to``; ``pitch`` (the same as the take's) and ``octave``. It is set
+  6 to 9 dB under the take of that part. Play it together with such a take; never under the singer.
 * ``take``: the song's own sound from song bar to song bar, put at remix bar ``at``, stretched to the remix's tempo. ``stretch``: remix bars per
   song bar, 1, 2 (half time) or 0.5. ``pitch``: semitones, -5 to 5. ``gain``: dB. ``fade``: [in, out] in beats. ``fit``: how a
   voice is put on the grid: "auto" (phrase by phrase only when its speed changes much), "whole" (stretched as one), "phrases",
@@ -89,7 +92,7 @@ import math
 import re
 
 from ..booth import fx_registry
-from . import sound_registry, value_moves
+from . import doubling, sound_registry, value_moves
 
 KINDS = ("intro", "verse", "pre", "chorus", "build", "drop", "break", "bridge", "outro")
 ROLES = ("kick", "snare", "hats", "percussion", "bass", "chords", "lead", "texture", "voice", "song", "fx")
@@ -105,8 +108,10 @@ KEYS = {"the score": "style variant bpm bars key cents sections chords chops tra
         "a track": "name sound part role level pan swing groove nudge_ms values sends duck choke strip fx moves play",
         "a duck": "by depth_db beats curve below", "an fx": "kind from to at but level",
         "a pattern": "pattern from to", "a clip of hits": "hits bars from to", "a clip of notes": "notes bars from to",
-        "a tune": "tune octave simple from to", "a take": "take at stretch pitch gain fade fit"}
-WAYS = {"pattern": "a pattern", "hits": "a clip of hits", "notes": "a clip of notes", "tune": "a tune", "take": "a take"}
+        "a tune": "tune octave simple from to", "a take": "take at stretch pitch gain fade fit",
+        "a doubling": "under song octave pitch from to"}
+WAYS = {"pattern": "a pattern", "hits": "a clip of hits", "notes": "a clip of notes", "tune": "a tune", "take": "a take",
+        "under": "a doubling"}
 BPM, BARS, LUFS = (60, 180), (16, 400), (-14, -6)
 _PITCH = re.compile(r"^([A-G])([#b]?)(-?\d)([+-]\d+(?:\.\d+)?)?$")
 _PC = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
@@ -211,7 +216,7 @@ def _single_hits(play: dict) -> list[str]:
 def _play(play: dict, track: dict, sound, bars: int, song: dict | None) -> list[str]:
     ways = [k for k in WAYS if k in play]
     if len(ways) != 1:
-        return ["each play has exactly one of pattern, hits, notes, tune, take"]
+        return ["each play has exactly one of pattern, hits, notes, tune, take, under"]
     way = ways[0]
     out = _unknown(WAYS[way], play)
     if (way == "take") != ("part" in track):
@@ -245,6 +250,14 @@ def _play(play: dict, track: dict, sound, bars: int, song: dict | None) -> list[
         out.append(f"{sound.name} is a drum: it plays a pattern or hits")
     elif way == "notes":
         out += _notes(play, sound)
+    elif way == "under":
+        a, b = (list(play.get("song") or []) + [None, None])[:2]
+        if play["under"] not in doubling.PARTS:
+            out.append(f"under {play['under']!r}: an instrument lies only under the {', '.join(doubling.PARTS)}, never under the singer")
+        if not (_number(a, 1) and _number(b) and a < b and (not song or b <= song["bars"] + 1)):
+            out.append(f"under needs \"song\": [song bar, song bar after the last]; not {play.get('song')!r}")
+        if not _number(play.get("pitch", 0), -6, 6) or not _number(play.get("octave", 0), -2, 2):
+            out.append("pitch is -6 to 6 semitones, octave -2 to 2")
     elif song and play["tune"] not in song["tunes"]:
         out.append(f"the song has no tune {play['tune']!r}: {', '.join(song['tunes']) or 'none was read'}")
     return out

@@ -212,3 +212,32 @@ Limits of the qanun naming: Qwen also calls the untouched qanun recordings "guzh
 a "synthesizer" once a beat is under them. So a zither name is the best it can give, and its in-beat naming of a qanun tells
 nothing.
 
+### Row 20 of the board: under the recorded hook, and what is real
+
+Implemented and measured; nobody has heard it.
+
+- **`{"under": "melody", "song": [a, b], "from": x, "to": y}`** on a track with a sound (`doubling.py`): the sound plays on the
+  strokes of the song's own instrumental part, at their places in the bar, and the renderer sets it 7.5 dB under the take of
+  that part (`level` comes on top). Never under the singer (refused by the score check). Where a stroke lies in the song's
+  figure (`Material.figure`) it takes that figure's agreed pitch, quarter tone included; elsewhere it is read on its own and
+  folded to the figure's register. Song 66, bars 41 to 56: 143 strokes, 93 of them with a figure pitch.
+- **Played by hand**: uneven strikes, grace notes, rolls, short trills, slides from the note before, scoops and falls; plucked
+  strings ring on (qanun 1.8 s, sitar 1.5 s after the key).
+- **Honest names**: no sound's words say it is, or is near, another instrument. The producer's brief ends the sound list with
+  which instrument fits which song and what is missing (`sounds_instruments.GUIDE`).
+
+| Oriental instrument | Real recording (set, licence) |
+|---|---|
+| qanun | `zither.qanun`: Barış Bozkurt, CC0 |
+| sitar | `lute.sitar`, `lute.sitar_slide`: Discord SFZ GM Bank, CC0; origin unproven |
+| balafon | `mallet.balafon`: Hugo Kant, CC BY 3.0 |
+| darbuka | `hit.darbuka_*`: FreePats and VCSL, CC0 |
+| frame drum | `hit.frame_*`: VCSL, CC0 (not recorded as a daff) |
+| tabla | `hit.tabla_*`: Sonic Pi, CC0 on its word only |
+| oud, ney, mizmar or zurna, buzuq, santur, rababa, bansuri, harmonium, riq, mirwas, tabl, dhol, talking drum, kora, tres | **missing** |
+
+Made imitations carry some of the missing names (the synth builder's to rename), and the racks `rack.oud_soft`,
+`rack.ney_over_pad` and `rack.qanun_spark` do too (their builder's).
+Other recorded zithers and reeds are called by their own names: `zither.tranh` (Vietnamese dan tranh), `zither.prime`
+(Hungarian prime zither), `fiddle.erhu` (erhu), `reed.chanter` (bagpipe), `wind.bamboo` (a bamboo flute).
+

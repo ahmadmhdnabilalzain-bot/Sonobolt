@@ -3,6 +3,7 @@ instruments against the packs' file lists. No network, no real audio."""
 import hashlib
 import io
 import json
+import re
 
 import numpy as np
 import pytest
@@ -212,13 +213,19 @@ def test_a_hand_never_strikes_twice_alike_and_ornaments_only_a_melody():
     assert all(0 <= a.start - b.start <= 0.013 and abs(a.pitch - b.pitch) <= 0.05 for a, b in zip(plain, line))
     assert len({round(a.velocity, 4) for a in plain}) > 5
     graced, _ = si._played([Event(0.0, 0.5, 62.0, 0.8, 0), Event(2.0, 0.5, 63.5, 0.8, 1), Event(3.0, 0.5, 65.0, 0.8, 2)], 1.0, "pluck")
-    assert len(graced) == 5 and graced[1].length == 0.05 and graced[1].pitch == 65.0 and graced[2].start > graced[1].start
+    assert len(graced) >= 5 and graced[1].length == 0.05 and graced[1].pitch == 65.0 and graced[2].start > graced[1].start
     assert all(e.start >= 2.0 for e in graced[1:])
     assert len(si._played([Event(n * 0.6, 0.5, 60.0, 0.8, n) for n in range(4)], 1.0, "pluck")[0]) == 4
     blown, bends = si._played(line, 1.0, "wind")
-    assert len(blown) == len(line) and "fall" in bends.values()
+    assert "fall" in [kind for kind, _ in bends.values()]
     tone = np.sin(2 * np.pi * 440 * np.arange(44100) / 44100)[:, None].repeat(2, 1).astype(np.float32)
     for kind, cycle in (("scoop", 0), ("fall", -1)):            # the first cycle of a scoop and the last of a fall are long: low
-        bent = si._bent(tone, 44100, kind, 1.0)
+        bent = si._bent(tone, 44100, kind, -150.0, 1.0)
         rising = np.flatnonzero(np.diff(np.signbit(bent[:, 0]).astype(int)) == -1)
         assert bent.shape == tone.shape and np.diff(rising)[cycle] > 1.03 * 44100 / 440
+
+
+def test_the_guide_for_the_producer_names_only_sounds_that_are_there():
+    named = set(re.findall(r"\b[a-z]+\.[a-z0-9_]+", si.GUIDE))
+    assert len(named) > 20
+    assert not named - set(sounds()), named - set(sounds())
