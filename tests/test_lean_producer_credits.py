@@ -228,7 +228,8 @@ def test_a_big_archive_is_read_by_ranges_and_only_as_far_as_asked(monkeypatch):
         take("https://x/a.zip!none.bin")
 
 
-def test_a_score_names_its_files_and_a_server_fetches_only_those(monkeypatch):
+def test_a_score_names_its_files_and_a_server_fetches_only_those(monkeypatch, tmp_path):
+    monkeypatch.setenv("DJAI_PRODUCER_SOUNDS", str(tmp_path))            # an empty machine: every file is still to come
     score_ = {"tracks": [{"name": "a", "sound": "strings.violin", "play": [{}]}, {"name": "b", "sound": "bass.sub", "play": [{}]}]}
     files = credits.needed(score_)
     assert {pack for pack, _ in files} == {"inst_strings"} and all(file.startswith("violin/") for _, file in files)
