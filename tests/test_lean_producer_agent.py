@@ -1139,3 +1139,24 @@ def test_a_rhythm_track_of_a_score_is_written_out_before_it_is_checked(tmp_path,
     run(tmp_path, Model(hand_in(s, content=True)))
     kept = json.loads((tmp_path / "out" / "turns" / "01" / "score.json").read_text())
     assert [t["name"] for t in kept["tracks"]][-1] == "gulf dum"
+
+
+def test_only_the_two_styles_that_fit_best_are_given_in_full_and_another_is_asked_for(monkeypatch):
+    def manual(name, variant=None):
+        return f"STYLE {name}: the {name} one\nWORDS of {name}\nFULL DETAIL {name}"
+
+    fake = SimpleNamespace(names=lambda: ["a", "b", "c"], manual=manual, fits=lambda m: [("c", 0.9, "x"), ("a", 0.5, "y"), ("b", 0.1, "z")])
+    _stand_in(monkeypatch, styles=fake)
+    said = brief.text(brief.blocks("t", Song(), protocol="p"))
+    assert "FULL DETAIL c" in said and "FULL DETAIL a" in said and "FULL DETAIL b" not in said
+    assert "STYLE b: the b one" in said and "WORDS of b" in said and '"style" tool' in said
+    assert "FULL DETAIL b" in agent.look(Song(), [{"tool": "style", "args": {"name": "b"}}])
+    assert "FULL DETAIL b" in brief.text(brief.blocks("t", Song(), protocol="p", style="b"))
+    assert "could not" in agent.look(Song(), [{"tool": "style", "args": {"name": "zz"}}])
+
+
+def test_a_style_asked_for_comes_whole_not_cut_off(monkeypatch):
+    long = "STYLE a: long\n" + "x" * 15000 + " THE END"
+    _stand_in(monkeypatch, styles=SimpleNamespace(names=lambda: ["a"], manual=lambda name, variant=None: long))
+    said = agent.look(Song(), [{"tool": "style", "args": {"name": "a"}}])
+    assert "THE END" in said and "cut off" not in said

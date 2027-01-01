@@ -60,6 +60,7 @@ SYMPTOM_OF = {
     "ears_voice_in_front": "too_full", "ears_in_tune": "key_clash", "ears_in_time": "off_beat", "ears_natural": "sounds_artificial",
     "ears_problem": "stray_sound", "ears_drop_hits": "energy_drop", "ears_recognised": "dull"}
 TOOL_CHARS = 6000                                  # what one tool may put before him
+LONG_TOOLS = {"style": 30_000}                     # a style's manual is read whole
 RULE_REFUSALS = 2                                  # scores said back for the style's rules; after that they are played, with faults
 ENGINEER_ENTRIES = 6                               # of the engineer's entries for what was found, brought to the next turn
 FOUND_ENTRIES = 12                                 # of a search of the pool
@@ -340,9 +341,16 @@ def _pool(material, words: str = "", step: int = 0, id: str = "") -> str:  # noq
     return knowledge.brief(found).removeprefix(knowledge.FIRST_MIXES).lstrip()
 
 
+def _style(material, name: str, variant: str = "") -> str:
+    """name: one style whole (its drums, bass, chords, hook and arrangements); variant: as that variant plays it."""
+    if not ((styles := brief.optional("styles")) and name in styles.names()):
+        raise ValueError(f"there is no style {name!r}" + (f": {', '.join(styles.names())}" if styles else ""))
+    return styles.manual(name, variant or None)
+
+
 TOOLS: dict[str, Callable] = {"tune": _tune, "chords": _chords, "song": _song, "words": _sung, "sound": _sound,      # tool(material, **args) -> text
                               "drum": _drum, "how": _how, "step": _step, "engineer": _engineer, "bass_line": _bass_line,
-                              "rhythm": _rhythm, "knowledge": _pool, "loops": _loops}
+                              "rhythm": _rhythm, "knowledge": _pool, "loops": _loops, "style": _style}
 NEEDS = {"loops": "voice_loops"}             # a tool listed only where its neighbour's module is
 
 
@@ -423,7 +431,8 @@ def look(material, wishes: list) -> str:
                 raise ValueError(f"there is no tool {name!r}: {', '.join([*TOOLS, *written])}")
         except Exception as exc:  # noqa: BLE001 - his arguments are his: whatever they break is said back
             said = f"could not: {type(exc).__name__}: {exc}"
-        out.append(f"{head}\n{said[:TOOL_CHARS]}" + ("\n(cut off: ask for less at once)" if len(said) > TOOL_CHARS else ""))
+        most = LONG_TOOLS.get(name, TOOL_CHARS)
+        out.append(f"{head}\n{said[:most]}" + ("\n(cut off: ask for less at once)" if len(said) > most else ""))
     return "\n\n".join(out)
 
 
