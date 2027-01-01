@@ -8,7 +8,7 @@ A sound whose files cannot be told is not passed over: ``credits`` raises, so th
 """
 from __future__ import annotations
 
-from . import packs, sound_registry, sounds_hits, sounds_instruments
+from . import packs, sound_registry, sounds_hits, sounds_instruments, sounds_kits
 
 LICENCE_PAGE = {"CC-BY-3.0": "https://creativecommons.org/licenses/by/3.0/", "CC-BY-4.0": "https://creativecommons.org/licenses/by/4.0/"}
 CHANGED = "chosen from the set, tuned and pitch-shifted, trimmed, levelled, looped, filtered and mixed"
@@ -28,6 +28,8 @@ def sources(name: str) -> list[tuple[packs.Pack, packs.File]] | None:
     if instrument:
         wanted = [(pack, file) for voice in instrument.voices for pack, part, _, _ in voice
                   for file in every[pack].files if file.startswith(part + "/")]
+    elif name.startswith("kit."):
+        wanted = sounds_kits.files(name)
     elif entry := sounds_hits.table().get(name):
         wanted = sounds_hits.files_of(entry)
     else:

@@ -18,6 +18,8 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import butter, sosfilt
 
+from .drum_kits import LEVELS
+
 REFERENCE = Path(__file__).resolve().parents[4] / "docs/research/producer/remix-parts.json"
 CENTRES = [40, 50, 63, 79, 100, 126, 159, 200, 252, 317, 400, 504, 635, 800, 1008, 1270, 1600, 2016, 2540, 3200, 4032, 5080,
            6400, 8063, 10160, 12800]
@@ -71,14 +73,18 @@ def beat(style: str, bars: int = 8, tune: str | None = None) -> dict:
     """The score of the test beat: kick on every beat, clap on two and four, closed hats with an open one off the beat, a
     shaker, and the song's tune above."""
     def track(name, piece, pattern, **more):
-        return {"name": name, "sound": f"kit.{style}_{piece}", "play": [{"pattern": pattern, "from": 1, "to": bars + 1}], **more}
+        return {"name": name, "sound": f"kit.{style}_{piece}", "level": LEVELS[piece],
+                "play": [{"pattern": pattern, "from": 1, "to": bars + 1}], **more}
 
     tracks = [track("kick", "kick", "X...X...X...X..."), track("clap", "clap", "....X.......X..."),
               track("hat", "hat", "x.o.x.o.x.o.x.o.", pan=0.1), track("open", "openhat", "..x...x...x...x."),
               track("shaker", "shaker", "xgogxgogxgogxgog", pan=-0.2)]
     if tune:
         tracks.append({"name": "tune", "sound": "lead.pluck", "play": [{"tune": tune, "from": 1, "to": bars + 1}]})
-    return {"bpm": BPM, "bars": max(bars, 16), "key": "A minor",
+    bus = {"tracks": [t["name"] for t in tracks if t["name"] != "tune"], "strip": [
+        {"kind": "glue"}, {"kind": "saturation", "drive_db": 4, "mix": 0.6},
+        {"kind": "clip", "relative": True, "ceiling_db": -3, "knee_db": 3}]}
+    return {"bpm": BPM, "bars": max(bars, 16), "key": "A minor", "buses": {"drums": bus}, "master": {"lufs": -8.5},
             "sections": [{"name": "drop", "kind": "drop", "from": 1, "to": max(bars, 16) + 1, "energy": 1}], "tracks": tracks}
 
 
@@ -95,13 +101,17 @@ def main(argv: list[str]) -> int:
     got = render.render(score, song, bars=(1, 9))
     drums = sum(got.tracks[t["name"]] for t in score["tracks"] if t["name"] != "tune")
     mix = drums + (got.tracks["tune"] if "tune" in got.tracks else 0)
+    # the remix's drums were split from a finished record: ours are measured through the bus and the master too
+    alone = render.render({**score, "tracks": [t for t in score["tracks"] if t["name"] != "tune"]}, song, bars=(1, 9)).mix
+    ours = {**measure(alone, alone, got.rate), "level_db": measure(drums, mix, got.rate)["level_db"]}
+    ours["thirds_db"] = [round(x + ours["level_db"], 1) for x in ours["thirds_db"]]
     sys.stdout.write(f"{args.style} kit, {'under the tune' if 'tune' in got.tracks else 'no tune was read'}\n")
-    sys.stdout.write(report(measure(drums, mix, got.rate), reference()) + "\n")
+    sys.stdout.write(report(ours, reference()) + "\n")
     if args.out:
         import soundfile as sf
 
         args.out.mkdir(parents=True, exist_ok=True)
-        sf.write(args.out / f"beat_{args.style}.wav", got.mix.stereo, got.rate)
+        sf.write(args.out / f"beat_{args.style}.wav", got.mix, got.rate)
     return 0
 
 

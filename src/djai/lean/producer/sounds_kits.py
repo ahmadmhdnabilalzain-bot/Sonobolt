@@ -87,9 +87,13 @@ def _clap(events: Sequence[Event], rate: int, values: dict, *, style: str) -> np
 
 
 def _top(events: Sequence[Event], rate: int, values: dict, *, piece: str, spec: str) -> np.ndarray:
+    def stroke(e, nth):
+        x = M.onto_beat(np.asarray(_take(spec, nth, e.velocity, rate, False), np.float64), rate, 0.004)
+        return M.vary(x, values, rate, _seed(spec, nth))
+
     def hit(e):
-        x = M.onto_beat(np.asarray(_take(spec, e.nth, e.velocity, rate, False), np.float64), rate, 0.004)
-        return M.vary(x, values, rate, _seed(spec, e.nth)) * LEVEL[piece]
+        x = stroke(e, e.nth)
+        return M.widen(x, stroke(e, e.nth + 1), values["width"], rate) * LEVEL[piece]
 
     return _place(events, rate, hit, choke=piece != "shaker")
 
@@ -97,6 +101,12 @@ def _top(events: Sequence[Event], rate: int, values: dict, *, piece: str, spec: 
 def _recordings(style: str) -> dict[str, list]:
     hat, openhat, shaker = K.TOPS[style]
     return {"kick": [K.KICKS[style][2]], "clap": list(K.CLAPS[style][2]), "hat": [hat], "openhat": [openhat], "shaker": [shaker]}
+
+
+def files(name: str) -> list[tuple[str, str]]:
+    """The recordings in one kit sound, as ``kit.club_kick``."""
+    style, piece = name.removeprefix("kit.").rsplit("_", 1)
+    return [f for spec in _recordings(style)[piece] for f in _files(spec)]
 
 
 def needed() -> list[tuple[str, str]]:
@@ -111,6 +121,8 @@ def _ready(specs: list) -> bool:
 
 def _add(style: str, piece: str, role: str, words: str, make, params: dict) -> None:
     specs = _recordings(style)[piece]
+    if K.LEVELS[piece]:
+        words += f"; write \"level\": {K.LEVELS[piece]} with it"
     register(Sound(f"kit.{style}_{piece}", "drum", role, words, make, "own synth with CC0 recordings", params=params,
                    ready=partial(_ready, specs)))
 
@@ -128,10 +140,12 @@ for _style, (_words, _v, _recs) in K.CLAPS.items():
     _add(_style, "clap", "snare", _words, partial(_clap, style=_style), {
         "tune": _knob(-12, 12, _v["tune"], "semitones"), "length": _knob(0.3, 2.5, _v["length"], "times its usual length"),
         "snap": _knob(0, 1, _v["snap"]), "width": _knob(0, 1, _v["width"]), "room": _knob(0, 1, _v["room"]),
-        "drive": _knob(0, 1, _v["drive"]), "body": _knob(0, 1, _v["body"], "a snare's shell tone")})
+        "drive": _knob(0, 1, _v["drive"]), "body": _knob(0, 1, _v["body"], "a snare's shell tone"),
+        "air": _knob(0, 1, _v["air"], "more top, less hard upper middle")})
 for _style, (_hat, _openhat, _shaker) in K.TOPS.items():
     for _piece, _spec, _role, _what in (("hat", _hat, "hats", "closed hat"), ("openhat", _openhat, "hats", "open hat"),
                                         ("shaker", _shaker, "percussion", "shaker")):
         _add(_style, _piece, _role, f"{_style} kit {_what}, recorded, take by take",
              partial(_top, piece=_piece, spec=_spec),
-             {"tune": _knob(-12, 12, 0, "semitones"), "decay": _knob(0.05, 1, 1, "how much of its ring")})
+             {"tune": _knob(-12, 12, 0, "semitones"), "decay": _knob(0.05, 1, 1, "how much of its ring"),
+              "width": _knob(0, 1, 0.9, "the top differs from side to side")})
