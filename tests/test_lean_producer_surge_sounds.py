@@ -7,7 +7,7 @@ import pytest
 from scipy.signal import butter, lfilter, sosfilt
 
 from djai.lean.loudness import k_filters
-from djai.lean.producer import sound_registry
+from djai.lean.producer import delivery, sound_registry, tunes
 from djai.lean.producer import sounds_surge
 from djai.lean.producer import surge_door as door
 from djai.lean.producer import surge_fx as fx
@@ -104,3 +104,19 @@ def test_touch_chords_silence_and_the_same_twice(name):
     assert play(name, []).shape == (0, 2)
     later = play(name, [Event(0.5, 0.5, 69, 0.8, 0)])
     assert np.abs(later[:int(0.49 * RATE)]).max() < 1e-3
+
+
+@NEEDS
+@pytest.mark.parametrize("name", NAMES)
+def test_the_delivery_checks_hear_the_notes_and_no_click(name):
+    """The delivery refuses a remix whose melody instrument cannot be heard as written, or that clicks."""
+    sound = sound_registry.sounds()[name]
+    notes = [Event(0.1 + i * 0.6, 0.5, 69 + step, 0.8, i) for i, step in enumerate((0, 3, 7, 5, 3))]
+    y = play(name, notes)
+    assert delivery.clicks(y, RATE) is None
+    if sound.role != "lead":
+        return
+    midi, _, step = tunes.pitch_track(y.mean(axis=1), RATE)
+    heard = [midi[int((n.start + 0.02) / step):int((n.start + 0.49) / step)] for n in notes]
+    right = sum(np.isfinite(h).sum() >= 3 and abs((float(np.nanmedian(h)) - n.pitch + 6) % 12 - 6) <= 0.5 for h, n in zip(heard, notes))
+    assert right >= 4, right

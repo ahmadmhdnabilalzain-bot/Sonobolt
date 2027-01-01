@@ -135,6 +135,9 @@ hand: there is no measured Gulf keyboard, bell or koto to compare with.
 | `strings.khaleeji` | -3.1 to -0.1 | 4.0 (200 Hz up) | 1.6 | 12 s |
 | `pad.atmos` | -3.0 to 1.6 | 5.1 (200 Hz up) | 1.5 | 30 s |
 | `pluck.koto` | -3.2 to -2.7 | 5.5 (400 Hz up) | 1.3 | 21 s |
-| `bell.dark` | -10 to -6 | not compared: dark on purpose | 2.3 | 24 s |
+| `bell.dark` | -10 to -6 | not compared: dark on purpose | 2.7 | 30 s |
 
 Mono sum loses at most 2.7 dB. Pitch with one voice a stack within 2 cents. Render times move with the machine's load.
+
+The delivery check (the new instrument heard as written by the pitch tracker, no click in any file) is now a test of all
+eight: the bell first failed both. Surge takes an amp attack at its lowest value as no attack at all, which clicked.

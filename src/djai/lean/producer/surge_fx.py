@@ -129,7 +129,8 @@ def bursts(events: Sequence[Event], rate: int, frames: int, low_hz: float, high_
     if n < 2 or level <= 0:
         return out
     t = np.arange(n) / rate
-    env = (np.minimum(t / 0.0007, 1.0) * np.exp(-t * 1000 * 3 / decay_ms)).astype(np.float32)
+    # a rise of 2 ms: sharper, and a strike out of silence reads as a click in the finished file
+    env = (np.sin(np.pi / 2 * np.minimum(t / 0.002, 1.0)) ** 2 * np.exp(-np.maximum(t - 0.002, 0) * 1000 * 3 / decay_ms)).astype(np.float32)
     sos = butter(2, [low_hz, min(high_hz, 0.45 * rate)], "band", fs=rate, output="sos")
     seen: set[float] = set()
     for e in events:
