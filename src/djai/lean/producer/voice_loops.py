@@ -41,7 +41,10 @@ WEIGHTS = {"comes back": 3.0, "hook": 2.5, "clean": 2.0, "steady": 1.5, "fits": 
 # recorded instruments that may answer the singer, the first one there is; never a synth lead
 ANSWERS = ("piano.house", "keys.house_piano", "piano.grand", "guitar.electric", "wind.flute", "mallet.marimba", "brass.stabs")
 BUILDS = (4, 8, 16)             # bars
-SHAPES = ("whole then halved", "call and answer", "chopped syllables", "held word", "build")
+SHAPES = ("whole then halved", "straight", "call and answer", "every 8 bars", "turn", "pickup", "answered by the hook",
+          "chopped syllables", "held word", "build")
+PIECE = (1.3, 2.25)                # bars: the longest "one bar" piece of the released shapes; 2 where no shorter one exists
+STRAIGHT = 16                      # bars the singer sings on in "straight"
 
 
 def _bar(song, frame: float) -> float:
@@ -226,6 +229,23 @@ def ranked(song, material=None, n: int = 3) -> list[dict]:
     return out
 
 
+def pieces(song, line: dict, n: int = 3, material=None) -> list[dict]:
+    """Up to ``n`` one-bar pieces: first the best inside ``line``, then the best elsewhere that do not overlap it; two-bar
+    ones where the singer never stops within a bar."""
+    ranked(song, material, n=1)                                                       # reads the lines once
+    every = song.__dict__["_producer_lines"]
+    longest = next((most for most in PIECE if any(p["to"] - p["from"] <= most for p in every)), 0)
+    short = sorted((p for p in every if p["to"] - p["from"] <= longest),
+                   key=lambda p: (not p["from"] >= line["from"] - 0.05 or not p["to"] <= line["to"] + 0.05, -p["score"], p["from"]))
+    out: list[dict] = []
+    for p in short:
+        if all(min(p["to"], o["to"]) - max(p["from"], o["from"]) < 0.25 for o in out):
+            out.append(p)
+        if len(out) == n:
+            break
+    return out
+
+
 def _chop(song, bar: float, beats: float) -> dict:
     """The score's chop of the voice from song bar ``bar``, its note read off the cut."""
     a = int(round(song.at(bar)))
@@ -234,7 +254,7 @@ def _chop(song, bar: float, beats: float) -> dict:
 
 
 def _answer(material, drop: float, length: int) -> dict | None:
-    """What answers the singer in "call and answer": the song's own hook as it was recorded, else the hook on a recorded
+    """What answers the singer in "answered by the hook": the song's own hook as it was recorded, else the hook on a recorded
     instrument; None when there is neither (a synth lead does not answer)."""
     tune = (getattr(material, "tunes", None) or {}).get("hook")
     spots = [drop + (2 * k + 1) * length for k in (0, 1)]
@@ -291,8 +311,28 @@ def shapes(song, line: dict, drop: float = 33, material=None, bars: int = 8, var
         halves += [takes(drop + 2 * length + k * half, a, middle) for k in (0, 1)]
     out["whole then halved"] = {"tracks": [{**track, "play": halves}], "chops": {}}
 
+    def sung(plays: list) -> dict:
+        return {"tracks": [{**track, "play": plays}], "chops": {}}
+
+    marks = voice.breaks(song, LONGEST)
+    on = max((m for m in marks if b - 0.05 <= m <= a + STRAIGHT), default=b)          # the singer sings on, in order
+    out["straight"] = sung([takes(drop, a, on)])
+    if one := pieces(song, line, material=material):
+
+        def piece(at: float, p: dict) -> dict:
+            own = math.floor(p["start"] + 0.25)
+            return {"take": [p["from"], p["to"]], "at": round(max(at + p["from"] - own, 1), 3), "fade": [0.05, 0.25]}
+
+        every = 2 * max(1, round(one[0]["to"] - one[0]["from"]))                       # one sung, one free: A A B C
+        call = [one[0], one[0], one[min(1, len(one) - 1)], one[-1]]
+        out["call and answer"] = sung([piece(drop + every * k, p) for k, p in enumerate(call[:8 // every])])
+        out["every 8 bars"] = sung([piece(drop + 8 * k, one[0]) for k in (0, 1)])
+        out["turn"] = sung([piece(drop + 7, one[0])])                                  # the only voice of an instrumental drop
+        if drop >= 2:
+            out["pickup"] = sung([piece(drop - 1, one[0])])
+
     if answer := _answer(material, drop, length):
-        out["call and answer"] = {"tracks": [{**track, "play": [takes(drop + 2 * k * length, a, b) for k in (0, 1)]}, answer], "chops": {}}
+        out["answered by the hook"] = {"tracks": [{**track, "play": [takes(drop + 2 * k * length, a, b) for k in (0, 1)]}, answer], "chops": {}}
 
     beat = 60.0 * voice.RATE / song.bpm
     strong = sorted((o for o in onsets if song.at(a) <= o < song.at(b) - beat / 2),
@@ -339,7 +379,8 @@ def lower(track: dict, semitones: int = -4, level: float = -10.0) -> dict:
 
 def tool(material, line: int = 0, shape: str = "", drop: float = 33, bars: int = 8, variant: int = 0) -> str:
     """The song's best lines for a drop, with reasons (no arguments); with line (1, 2, 3...) and shape ("whole then halved",
-    "call and answer", "chopped syllables", "held word", "build"): the tracks and chops to put into the score, drop at remix
+    "straight", "call and answer", "every 8 bars", "turn", "pickup", "answered by the hook", "chopped syllables", "held
+    word", "build"): the tracks and chops to put into the score, drop at remix
     bar drop; a build is bars (4, 8, 16) long and comes in variant 0 or 1 (give the second build the other one)."""
     found = ranked(material.song, material, n=max(int(line), 5))
     if not found:

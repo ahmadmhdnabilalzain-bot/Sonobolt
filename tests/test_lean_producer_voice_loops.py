@@ -49,7 +49,10 @@ def test_every_shape_goes_into_a_score_as_it_is():
     s = sung_song()
     line = voice_loops.ranked(s)[0]
     made = voice_loops.shapes(s, line, drop=17, material=Known())
-    assert {"whole then halved", "call and answer", "chopped syllables", "held word", "build"} == set(made)
+    assert set(voice_loops.SHAPES) == set(made)
+    call = made["call and answer"]["tracks"][0]["play"]
+    assert call[0]["take"] == call[1]["take"] and call[1]["at"] - call[0]["at"] >= 2 * (call[0]["take"][1] - call[0]["take"][0]) - 1
+    assert len(made["turn"]["tracks"][0]["play"]) == 1 and made["straight"]["tracks"][0]["play"][0]["take"][1] >= line["to"]
     names = []
     for name, part in made.items():
         tracks = part["tracks"] + ([voice_loops.lower(part["tracks"][0])] if part["tracks"][0].get("part") == "voice" else [])
@@ -60,7 +63,7 @@ def test_every_shape_goes_into_a_score_as_it_is():
         assert all("sound" not in t or not t["sound"].startswith("lead.") for t in tracks)              # no synth answers
         names += [t["name"] for t in part["tracks"]]
     assert "voice" not in names
-    answer = made["call and answer"]["tracks"][1]
+    answer = made["answered by the hook"]["tracks"][1]
     assert answer["part"] == "melody" and answer["play"][0]["take"] == [2.0, 4.0]
     first = made["whole then halved"]["tracks"][0]["play"]
     assert abs(first[0]["at"] - 17) < 0.6 and first[1]["at"] - first[0]["at"] >= 1
