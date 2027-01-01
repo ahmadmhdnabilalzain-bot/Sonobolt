@@ -21,10 +21,11 @@ from scipy.ndimage import gaussian_filter1d, uniform_filter1d
 from scipy.signal import butter, find_peaks, freqz, resample_poly, sosfilt, sosfiltfilt, welch
 
 from .. import limiter, loudness
-from . import render_parts, sound_registry
+from . import render_parts, sound_registry, trace
 from .score import midi
 
 OK, FAULT, UNSURE, MISSING = "ok", "fault", "unsure", "not measured"
+NEED_BARS = trace.NEED
 VOICE_PARTS = ("voice", "lead", "backing")
 PITCHED = ("bass", "chords", "lead", "texture")
 PHRASE = 4                                   # bars: as ``song_check`` counts phrases
@@ -702,6 +703,79 @@ def _tune(r: _Remix) -> Line:
                 f"and {100 * rhythm:.0f} % start where they should" + (f"; first wrong note in bar {bad}" if bad and state != OK else "")
                 + ". One transposition for all is allowed; pitch read at each note on its own track, within 0.4 semitone. It cannot say whether the tune was read "
                 f"right from the song (the reading says {sure:.1f} of 1).")
+
+
+# ---------------------------------------------------------------- where the song itself sounds in the mix (``trace``)
+
+def _found(r: _Remix, part: str) -> list[trace.Run]:
+    """The straight runs of the song's ``part`` in the finished mix."""
+    if ("trace", part) not in r._takes:
+        if "mix" not in r._takes:
+            r._takes["mix"] = trace.Mix(r.mix.mono, r.rate, r.bpm)
+        song = _mono(r.take(part, 1, r.material.bars + 1, r.material.bpm))
+        r._takes["trace", part] = trace.straight(r._takes["mix"].places(song, r.rate, r.material.bpm))
+    return r._takes["trace", part]
+
+
+def _bar_names(bars: list[int]) -> str:
+    """``[3, 4, 5, 9]`` -> "3-5, 9"."""
+    out: list[list[int]] = []
+    for b in sorted(bars):
+        if out and b == out[-1][1] + 1:
+            out[-1][1] = b
+        else:
+            out.append([b, b])
+    return ", ".join(str(a) if a == z else f"{a}-{z}" for a, z in out)
+
+
+def _run_words(r: _Remix, run: trace.Run) -> str:
+    a = int(round(r.first)) + run.first
+    moved = f" {run.move:+d} semitones" if run.move else ""
+    return f"{a}-{a + run.bars - 1} = song {run.song:.0f}-{run.song + run.bars - 1:.0f}{moved}"
+
+
+def _singer(r: _Remix) -> Line:
+    if "voice" not in r.material.parts:
+        return Line("singer", MISSING, None, "The song has no voice part to look for.")
+    takes = [(t, p) for t, p in r.takes if t["part"] in VOICE_PARTS and p.get("stretch", 1) == 1]
+    song = _sung(_mono(r.take("voice", 1, r.material.bars + 1, r.material.bpm)), r.rate)
+    per = 240.0 / r.material.bpm * 100                                # steps of 10 ms in a bar of the song
+    expected = set()
+    for _, p in takes:
+        a, b = p["take"]
+        for k in range(int(b - a)):
+            part = song[int((a - 1 + k) * per):int((a + k) * per)]
+            if len(part) and part.mean() >= SUNG_BAR:
+                expected.add(int(p["at"] + k))
+    if not expected:
+        return Line("singer", MISSING, None, "The score writes no sung take at its own length, so there is nothing to look for.")
+    runs = _found(r, "voice")
+    heard = {int(round(r.first)) + run.first + k for run in runs for k in range(run.bars)}
+    share = len(expected & heard) / len(expected)
+    missing = sorted(expected - heard)
+    told = "; ".join(_run_words(r, run) for run in runs[:8]) or "nowhere"
+    extra = sorted(heard - {int(p["at"] + k) for _, p in takes for k in range(int(p["take"][1] - p["take"][0]) + 1)})
+    return Line("singer", _grade(share, 0.5, 0.2), missing[0] if missing and share < 0.5 else None, f"The song's own singer is found in {100 * share:.0f} % of the "
+                f"{len(expected)} bars where the score puts singing" + (f", not in bars {_bar_names(missing)}" if share < 0.5 else "") + f". Found in straight lines: remix "
+                f"{told}" + (f"; also where no take is written: {_bar_names(extra)}" if len(extra) >= 4 else "") + ". A LEAD: found only in runs of 4 bars or more; a short "
+                "cry under a full drop is missed, and a chorus that repeats has several right places.")
+
+
+def _old_drums_trace(r: _Remix) -> Line:
+    if "drums" not in r.material.parts:
+        return Line("old_drums_trace", MISSING, None, "The song has no separate drum part to look for.")
+    written = {int(p["at"] + k) for t, p in r.takes if t["part"] == "drums" for k in range(int((p["take"][1] - p["take"][0]) * p.get("stretch", 1)) + 1)}
+    first = int(round(r.first))
+    bars = sorted({first + run.first + k for run in _found(r, "drums") for k in range(run.bars)} - written)
+    if not bars:
+        return Line("old_drums_trace", OK, None, "The song's drum part is found nowhere in the finished mix in straight lines of 4 bars or more. A LEAD: old drums under "
+                    "louder new ones, or single old hits, are not seen this way.")
+    voice = {first + run.first + k for run in (_found(r, "voice") if "voice" in r.material.parts else []) for k in range(run.bars)}
+    alone = [b for b in bars if b not in voice]
+    state = FAULT if len(alone) >= NEED_BARS else UNSURE
+    return Line("old_drums_trace", state, (alone or bars)[0], f"The song's own drums are found in bars {_bar_names(bars)}, where no take of them is written"
+                + ("" if state == FAULT else "; the singer is found in the same bars, so this may be what of the drums stayed in the voice part")
+                + ". A LEAD: a new pattern very like the old one could look the same.")
 
 
 # ---------------------------------------------------------------- the old drums
@@ -1442,7 +1516,7 @@ def _unchanged(r: _Remix) -> Line:
 
 _LINES: dict[str, Callable[[_Remix], Line]] = {f.__name__[1:]: f for f in (
     _energy_loud, _energy_low, _energy_hits, _energy_bright, _energy_pulse, _energy_sections, _drop_strongest, _breaks_lower, _energy_curve,
-    _voice_bare, _low_steady, _voice_present, _hook, _tune, _old_drums, _old_drums_quiet, _flam, _voice_time, _drums_time, _tuning, _pitch_clash,
+    _voice_bare, _low_steady, _singer, _old_drums_trace, _voice_present, _hook, _tune, _old_drums, _old_drums_quiet, _flam, _voice_time, _drums_time, _tuning, _pitch_clash,
     _voice_masked, _kick_bass, _low_mono, _width, _tone, _sibilance, _loudness, _true_peak, _clipping, _clicks, _gaps, _balance,
     _phrases, _mix_ends, _tension, _second_drop, _unchanged)}
 NAMES = tuple(_LINES)
