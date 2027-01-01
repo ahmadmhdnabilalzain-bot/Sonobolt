@@ -1,7 +1,8 @@
 # Studio craft for a club remix: what the sources say
 
-Written 1 January 2027 for the producer (DJAI-683). The advice he reads is `src/djai/lean/knowledge/topics/production.toml`, 98
-entries of stage `remix`. This page says how far it can be trusted. Nothing here was heard, and no commercial record was measured.
+Written 1 January 2027 for the producer (DJAI-683). The advice he reads is `src/djai/lean/knowledge/topics/production.toml`, 99
+entries of stage `remix`. This page says how far it can be trusted. Nothing here was heard. The only measurements of released
+remixes behind it are the lead's, of four example remixes (DJAI-691).
 
 ## How it was gathered, and the limits
 
@@ -9,10 +10,10 @@ entries of stage `remix`. This page says how far it can be trusted. Nothing here
   was opened. Each source is marked `(search extract)` and no entry is rated `standard`.
 - The search tool summarises several pages at once. Which page said which sentence is in places my reading of that summary. Open the
   page before leaning on one figure.
-- Most pages are shops', makers' and services' blogs (`vendor`, 66 entries). Named people (Roger Linn, Mike Senior, Ian Shepherd,
-  James Hype, Sound On Sound writers) and one research paper's authors carry the 19 `practice` entries. 11 are my own judgement, 2 rest
-  on listening research.
-- 45 of the 98 entries rest on one site or less.
+- Most pages are shops', makers' and services' blogs (`vendor`, 65 entries). Named people (Roger Linn, Mike Senior, Ian Shepherd,
+  James Hype, Sound On Sound writers) and one research paper's authors carry the 19 `practice` entries. 12 are my own judgement, 3 rest
+  on measurements: two on listening research, one on the example remixes.
+- 44 of the 99 entries rest on one site or less.
 - `own` in an entry says which words no source said. Most figures in `listen_for` are mine: they tell the producer where to look in
   the measurements. Treat them as first settings to correct against real renders, not as pass marks.
 
@@ -46,7 +47,19 @@ entries of stage `remix`. This page says how far it can be trusted. Nothing here
 
 ## How loud these styles really are
 
-Nobody's measurement of released records was found. These are services' and guides' claims, integrated LUFS:
+**Measured** (by the lead, integrated loudness of four finished example remixes, not listened to; DJAI-691):
+
+| Example set | Tempo, original to remix | Remix LUFS |
+| --- | --- | --- |
+| 1 | 125 to 128 | -8.0 |
+| 2 | 124 to 125 | -7.4 |
+| 3, first remix | 118 to 120 | -10.2 |
+| 3, second remix | 118 to 118 | -10.8 |
+
+They share: no low end under the first sung part, one steady low level inside the drops, the lows out on the last bar of 8 or 16,
+a wider loudness range than the original. Which style each is was not given.
+
+**Claimed** by services' and guides' pages, integrated LUFS, none of them a measurement of releases:
 
 | Style | Claimed | By |
 | --- | --- | --- |
@@ -55,30 +68,24 @@ Nobody's measurement of released records was found. These are services' and guid
 | Afro house, amapiano, reggaeton | **no figure found** | |
 | Streaming playback, for comparison | about -14 | the platforms |
 
-The entries start a club remix at -9 and the slower styles at -10 to -9; both starts are mine. The club style being written by another
-builder records -8.0 LUFS for the example remix (read in his branch, not checked here), which is inside the claims and louder than my
-start: once measured references exist they should replace these figures.
-
-The project's published level for finished edits is -14 LUFS (DJAI-496). Whether it holds for a remix is not decided.
+The level of a remix is the lead's call (DJAI-692): true peak at or under -1 dBTP, as loud as its style asks, inside what the
+examples measure; the -14 LUFS of finished edits (DJAI-496) does not apply unless the owner says so.
 
 ## Not found, so not claimed
 
-- How many dB the drop should stand over the break or the build. The figures in `production.contrast-in-db` are mine. **Measuring
-  the section loudness of a handful of released remixes would be the most useful next step.**
+- How many dB the drop should stand over the break or the build. The figures in `production.contrast-in-db` are mine. The shape is
+  measured on the examples, the size is not in my entries. **Measuring their section loudness would be the most useful next step.**
 - Balance per style in numbers. Only the all-genre slope and that dance and hip hop are treated as bass-heavy.
 - A safe time-stretch or pitch figure for a split vocal.
 - A named Afro house or amapiano producer explaining their mix.
-- A mastering level for amapiano or reggaeton.
+- A mastering level for amapiano or reggaeton from any source.
 
-## Things the entries want that the score cannot say today
+## What the studio still cannot say
 
-As `producer/score.py` stands; the renderer or devices may add them.
+The entries are written for the score as the lead extended it (`strip`, `hits`, `choke`, duck `curve` and `below`, `buses`,
+`groove`), for the devices of `producer/devices.py` and the drum sounds of `sounds_drums.py`. Left over:
 
-- No cut EQ or shelf on a track: `filter.peak` only boosts, so the entries use `filter.notch` to cut.
-- No de-esser, compressor or gate field. No clipper field; `dist.hard` is the nearest.
-- No millisecond offset for a drum hit; `swing` moves only the second of two sixteenths. A clap cannot be nudged early unless the
-  sound has such a value.
-- No polarity or sample-start control for kick layers, so a cancelling pair can only be swapped.
-- No choke between open and closed hats.
-- Reverb and echo sends cannot be side-chained from the voice; the entries ride the send with `moves`.
-- A voice take's `pitch` accepts fractions in `check`; whether the renderer honours 7 cents is not checked.
+- A score cannot name another track as the key of a `dynamic_eq`, so the voice cannot be kept clear of a part that way; the
+  entries cut on a bus or move levels.
+- The reverb returns cannot be ducked under the voice (the echo can); the entries ride the send with `moves`.
+- A take's `pitch` accepts fractions in `check`; whether the renderer honours 7 cents is not checked.
