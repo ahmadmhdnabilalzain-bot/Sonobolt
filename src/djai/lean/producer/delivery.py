@@ -42,7 +42,7 @@ WINDOW = (8, 16)                                 # bars of the chorus
 CLIP_DBFS, PEAK_DBFS, FADE_S = -18.0, -1.0, 0.005
 VOICE_PARTS = ("voice", "lead", "backing")
 DRUM_ROLES = ("kick", "snare", "hats", "percussion")
-LINES = {"hook": "the line the singer sings (hook)", "riff": "the instrument's line that returns (riff)", "verse": "the verse's line"}
+LINES = {"hook": "the line the singer sings (hook)", "figure": "the instrument's line that is the song's hook", "riff": "the instrument's line that returns (riff)", "verse": "the verse's line"}
 PARTS = {"voice": "The singer", "drums": "Drums", "bass": "Bass", "melody": "Melody instruments"}
 GM_DRUM = {"kick": 36, "snare": 38, "hats": 42, "percussion": 39}
 PITCH_NAMES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
@@ -478,9 +478,10 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
     (work / "4_new_parts.mid").write_bytes(_new_parts_midi(score, material, studio))
     said = [f"{title}: key {keys[w]['key_heard']} (claimed {keys[w]['key_claimed']}), tempo {keys[w]['tempo_heard']:.1f} BPM (claimed {keys[w]['tempo_claimed']:g})"
             for w, title in (("original", "The song before"), ("remix", "The remix"))]
-    shown = [f"Melody shown: {LINES.get(name, name)}, played in the remix by {new_track['sound'].split('.')[-1].replace('_', ' ')}."]
+    said_as = "figure" if name == "hook" and part != "voice" else name      # a sure instrument figure takes the name "hook"
+    shown = [f"Melody shown: {LINES.get(said_as, name)}, played in the remix by {new_track['sound'].split('.')[-1].replace('_', ' ')}."]
     if name != "hook" and "hook" in material.tunes:
-        shown.append("No new instrument plays the sung hook in this remix.")
+        shown.append(f"No new instrument plays the {'sung ' if material.tunes['hook'].part == 'voice' else 'song' + chr(39) + 's '}hook in this remix.")
     (work / "5_key_and_tempo.txt").write_text("\n".join([*said, "Key and tempo were read from the two recordings themselves.", *shown, ""]), encoding="utf-8")
 
     spans = [[((n.start - clock.frame(first)) / rate, (n.start - clock.frame(first)) / rate + n.length, n.pitch) for n in notes
