@@ -49,6 +49,7 @@ Each is proven in `tests/test_lean_producer_checks.py` by a broken made-up remix
 | `kick_bass` L | bass louder than kick under 150 Hz in the kick's first 80 ms | over half of kicks: unsure only | set on real songs | an 808 that is meant to stand over |
 | `kick_key` L | pitch of the kick's body 40 to 240 ms after the hit against root and fifth of the score's key | 0.6 semitones: unsure only | chosen | short kicks; a kick meant to sit clear |
 | `kick_phase` L | kick and bass summed under 150 Hz against the two apart | 3 dB lost in 30 % of kicks: unsure only | chosen | |
+| `phone` L | kick and bass after mono and a 200 Hz high-pass, against the rest | 24 dB under: unsure only | chosen | what a given phone does |
 | `low_mono` | side against mid under 120 Hz | -11 / -7 dB | common mixing rule, loosened to what records reach | |
 | `width` | channel correlation and side level | under 0.3 or side under -30 dB / under 0 | chosen | |
 | `tone` L | third octaves and side per band of the drops, against the lead's measure of the owner's four human remixes | 3 dB outside their range: unsure only | four human remixes (numbers from the lead) | amapiano or reggaeton may rightly differ |
@@ -56,12 +57,12 @@ Each is proven in `tests/test_lean_producer_checks.py` by a broken made-up remix
 | `loudness` | integrated against the score's `master.lufs` | 1 / 2 dB | about one loudness step | |
 | `true_peak` | 4 x oversampled | over -0.9 / over -0.5 dBTP | -1 dBTP, the owner's ceiling | |
 | `clipping` | runs of 3 full-scale samples | 1 / 10 | chosen | |
-| `clicks` | a jump 10 x its surroundings, over a quarter of full scale, at most 10 samples; says which track has it; a drum that sharp by itself is left out; one already in the song's part is only `unsure` | 1 / 3 places | set on real songs | a click under a drum hit |
+| `clicks` | a jump 10 x its surroundings, over a quarter of full scale, at most 10 samples; says which track has it; the attack of a written note or hit of a new instrument is left out; one already in the song's part is only `unsure` | 1 / 3 places | set on real songs | a click under such an attack |
 | `gaps` | under -55 dBFS for 0.4 s between first and last sound, silences of the score left out | any | chosen | shorter stutters |
 | `balance` L | K-weighted loudness of each track against the kick, beside the style's table | 6 dB: unsure only | the style files (their own judgement) | how loud it seems |
 | `tempo` | score `bpm` in the style's range; how far the singer is played from their own speed | outside or over `most_stretch` / over 1.5 x | the style files | whether the stretch sounds clean |
 | `phrases` | length of the sections in which the singer does not lead | not in fours: unsure only | the lead's measure of human remixes | |
-| `mix_ends` | first and last 8 bars: intro/outro section, a hit on 75 % of beats (an onset or the low end jumping), no singer | any: fault | chosen | whether it is pleasant to mix |
+| `mix_ends` | first and last 8 bars: intro/outro section, a hit on 75 % of beats (an onset or the low end jumping), no singer | any: fault; both ends written under 8 bars (radio form): unsure | chosen | whether it is pleasant to mix |
 | `tension` L | before each drop (not a drop that goes on): highs rise, hits thicken, low end out, or the drop steps up | none: unsure only | chosen | tension of harmony |
 | `second_drop` L | 16th-by-band pictures of drop 2 against drop 1 | under 3 / 1.5 dB | chosen | a changed idea with the same sound |
 | `unchanged` | bars that match the bar 1, 2 or 4 before them | more than 16 bars: fault | the brief's 16 | slow filters, changing words |

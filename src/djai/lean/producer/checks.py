@@ -351,9 +351,10 @@ class _Remix:
     def sections(self) -> list[dict]:
         return [s for s in self.score.get("sections") or [] if self.inside(s["from"], s["to"]) and s["to"] - s["from"] >= 1]
 
-    def notes(self, track: dict) -> list:
-        """The hits the score asks of a drum track, as the renderer counts them (swing included, no groove), in order."""
-        plays = [p for p in track.get("play") or [] if "pattern" in p or "hits" in p]
+    def notes(self, track: dict, every: bool = False) -> list:
+        """The hits the score asks of a drum track, as the renderer counts them (swing included, no groove), in order.
+        ``every``: the notes of a pitched track as well."""
+        plays = [p for p in track.get("play") or [] if "pattern" in p or "hits" in p or (every and ("notes" in p or p.get("tune") in self.material.tunes))]
         clock = render_parts.Clock(self.bpm, self.rate)
         return render_parts.notes_of({**track, "play": plays, "groove": 0}, None, self.score, self.material, clock) if plays else []
 
@@ -1337,6 +1338,31 @@ def _kick_phase(r: _Remix) -> Line:
                 + ". A LEAD: turning the bass over or moving it a few ms gets the weight back.")
 
 
+def _phone(r: _Remix) -> Line:
+    """What a phone keeps: one channel, nothing under 200 Hz."""
+    band = butter(4, 200, "highpass", fs=r.rate, output="sos")
+    mix = sosfilt(band, r.mix.mono)
+    gone, read = [], []
+    for name, wanted in (("kick", lambda t: "sound" in t and r.role(t) == "kick"), ("bass", lambda t: r.role(t) == "bass" or t.get("part") == "bass")):
+        part = r.group(name, wanted)
+        if part is None or np.abs(part.mono).max() < 1e-4:
+            continue
+        small = sosfilt(band, part.mono)
+        n = r.rate // 20
+        whole, kept = _rms_frames(part.mono, n), _rms_frames(small, n)
+        on = whole > 0.5 * np.percentile(whole, 95)                  # where it sounds
+        if not on.any():
+            continue
+        under = _db(float(np.mean(kept[on] ** 2))) - _db(float(np.mean(_rms_frames(mix, n)[: len(on)][on] ** 2)))
+        read.append(f"the {name} is {under:.0f} dB against the rest")
+        if under < -24:
+            gone.append(name)
+    if not read:
+        return Line("phone", MISSING, None, "It needs a kick or a bass among the rendered tracks.")
+    return Line("phone", UNSURE if gone else OK, None, f"On a phone speaker (mono, above 200 Hz) {' and '.join(read)}" + (f": the {' and the '.join(gone)} all but "
+                "vanish; harmonics or a click above 200 Hz would carry it" if gone else "") + ". A LEAD, never a fault.")
+
+
 def _low_mono(r: _Remix) -> Line:
     low, _ = _low_end(r.mix.stereo, LOW_HZ, r.rate)
     mid, side = (low[:, 0] + low[:, 1]) / 2, (low[:, 0] - low[:, 1]) / 2
@@ -1414,11 +1440,10 @@ def _whose_click(r: _Remix, at: int, size: float) -> tuple[str, str] | None:
     top, t = max(found, key=lambda f: f[0], default=(0.0, None))
     if top < 0.25 * size:
         return None
-    if "sound" in t and (dry := r.dry(t) if r.role(t) in ("kick", "snare", "hats", "percussion") else None) is not None:
-        own = _jumps(dry[max(at - reach, 0):at + reach].astype(np.float64)).max(initial=0.0)
-        near = _mono(r.audio(t["name"])[max(at - reach, 0):at + reach])
-        if own / (np.abs(dry[max(at - reach, 0):at + reach]).max(initial=0.0) + 1e-9) >= 0.5 * top / (np.abs(near).max() + 1e-9):
-            return t["name"], "instrument"                           # the sound itself is that sharp there
+    if "sound" in t and not str(t["sound"]).startswith("chop."):
+        late = [at - int((r.seconds(1) + n.start / r.rate) * r.rate) for n in r.notes(t, every=True)]
+        if any(-reach <= x <= 12 * reach for x in late):             # from 5 ms before a written start to 60 ms after it
+            return t["name"], "instrument"                           # a pick, a snap or a stroke: the sound's own attack
     if "part" in t:
         for one, p in r.takes:
             i = at - r.frame(p["at"])
@@ -1450,7 +1475,7 @@ def _clicks(r: _Remix) -> Line:
             told += f"; {len(places) - len(made)} are in the song's own part already, not made by the remix"
     state = FAULT if len(made) > 2 else UNSURE if places else OK
     return Line("clicks", state, bar, (told or "No click") + ": a jump of the wave far over what is around it (10 times, a quarter of full scale, at most 10 samples "
-                "of it); a drum that is that sharp by itself is left out. A click under a drum hit is not seen.")
+                "of it); the attack of a written note or hit of a new instrument is left out. A click under such an attack is not seen.")
 
 
 def _gaps(r: _Remix) -> Line:
@@ -1624,6 +1649,11 @@ def _mix_ends(r: _Remix) -> Line:
         if wrong:
             state, where = FAULT, where or a
             told.append(f"the {name} (bars {a} to {a + 7}) {' and '.join(wrong)}")
+    every = r.score.get("sections") or []
+    short = [x for x in (every[:1] + every[-1:]) if x.get("to", 0) - x.get("from", 0) < 8]
+    if state == FAULT and len(short) == 2:
+        state = UNSURE                                          # both ends written short: a radio form, if that is what was meant
+        told.append("both ends are written shorter than 8 bars, as a radio form is: no fault if that is meant")
     return Line("mix_ends", state, where, (f"A DJ cannot mix it: {'; '.join(told)}" if told else "The first and last 8 bars keep the beat without the singer: a DJ can mix "
                 "them") + ". A hit on a beat is a sharp rise within 50 ms of it, or the low end jumping by 6 dB, in the finished mix.")
 
@@ -1713,7 +1743,7 @@ def _unchanged(r: _Remix) -> Line:
 _LINES: dict[str, Callable[[_Remix], Line]] = {f.__name__[1:]: f for f in (
     _energy_loud, _energy_low, _energy_hits, _energy_bright, _energy_pulse, _energy_sections, _drop_strongest, _breaks_lower, _energy_curve,
     _voice_bare, _low_steady, _singer, _old_drums_trace, _voice_present, _hook, _tune, _old_drums, _old_drums_quiet, _flam, _voice_time, _drums_time, _tuning, _pitch_clash,
-    _voice_masked, _kick_bass, _kick_key, _kick_phase, _low_mono, _width, _tone, _sibilance, _loudness, _true_peak, _clipping, _clicks, _gaps, _balance,
+    _voice_masked, _kick_bass, _kick_key, _kick_phase, _phone, _low_mono, _width, _tone, _sibilance, _loudness, _true_peak, _clipping, _clicks, _gaps, _balance,
     _tempo, _phrases, _mix_ends, _tension, _second_drop, _unchanged)}
 NAMES = tuple(_LINES)
 

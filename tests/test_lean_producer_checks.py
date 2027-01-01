@@ -329,7 +329,7 @@ def sound() -> dict[str, checks.Line]:
 def test_a_sound_remix_passes_every_line(sound):
     # made-up instruments have neither a style's balance nor a record's tone
     # and the made-up drums repeat, so they cannot be traced
-    wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone", "old_drums_trace", "tempo", "kick_key")]
+    wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone", "old_drums_trace", "tempo", "kick_key", "phone")]
     assert not wrong, "\n".join(wrong)
 
 
@@ -695,6 +695,37 @@ def test_a_bass_that_cancels_the_kick():
     fires(lines(_score(), ("kick_phase",), edit=against(-0.8))["kick_phase"])
 
 
+def test_a_plucked_note_is_no_click_and_a_jump_between_notes_is():
+    score = _score()
+    rendered = render(score)
+    for beats_in, state in ((0.0, "ok"), (2.25, "unsure")):                      # where a chord starts, and in the middle of it
+        at = int(round((_bar_s(13) + beats_in * 60.0 / BPM) * RATE))
+
+        def jump(x):                                                           # one sample far off, in the mix and in that track
+            out = x.copy()
+            out[at] = 0.9 if x[at - 1, 0] <= 0 else -0.9
+            return out
+        broken = SimpleNamespace(**{**vars(rendered), "mix": jump(rendered.mix), "tracks": {**rendered.tracks, "chords": jump(rendered.tracks["chords"])}})
+        got = checks.check(broken, score, MATERIAL, only=("clicks",))[0]
+        assert got.state == state, got
+        assert np.abs(np.diff(broken.mix[at - 3:at + 4, 0], 2)).max() > 0.5, "the jump is there to be found"
+
+
+def test_a_kick_and_bass_that_a_phone_does_not_play():
+    def sounds(pitch_hz, harmonics):
+        def edit(tracks):
+            n = len(tracks["bass"])
+            t = np.arange(n) / RATE
+            x = sum(a * np.sin(2 * np.pi * pitch_hz * k * t) for k, a in harmonics)
+            gate = (np.arange(n) > _bar_s(21) * RATE) & (np.arange(n) < _bar_s(29) * RATE)
+            tracks["bass"] = _stereo(0.3 * x * gate)
+            tracks["kick"] = _stereo(0.3 * x * gate)
+        return edit
+    assert lines(_score(), ("phone",), edit=sounds(55.0, ((1, 1.0), (6, 0.5), (9, 0.3))))["phone"].state == "ok"
+    got = lines(_score(), ("phone",), edit=sounds(55.0, ((1, 1.0),)))["phone"]
+    assert got.state == "unsure" and "bass" in got.text, got
+
+
 def test_a_wide_low_end():
     def wide(mix):
         low = sosfilt(butter(4, 150, "lowpass", fs=RATE, output="sos"), mix[:, 0])
@@ -851,6 +882,14 @@ def test_an_intro_a_dj_cannot_mix():
     _named(score, "voice")["play"].append({"take": [5, 9], "at": 1})
     _named(score, "kick")["play"][0]["from"] = 7
     fires(lines(score, ("mix_ends",))["mix_ends"], bar=1)
+
+
+def test_a_radio_form_without_dj_ends_is_no_fault():
+    score = _score()
+    score["sections"] = [{"name": "in", "kind": "intro", "from": 1, "to": 5, "energy": 0.4}, {"name": "song", "kind": "verse", "from": 5, "to": 45, "energy": 0.6},
+                         {"name": "out", "kind": "outro", "from": 45, "to": 49, "energy": 0.4}]
+    _named(score, "voice")["play"].append({"take": [5, 9], "at": 1})
+    assert lines(score, ("mix_ends",))["mix_ends"].state == "unsure"
 
 
 def test_nothing_that_builds_before_a_drop():
