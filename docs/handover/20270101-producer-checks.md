@@ -59,7 +59,9 @@ Each is proven in `tests/test_lean_producer_checks.py` by a broken made-up remix
 | `loudness` | the loudest 8 bars, as the renderer measures them (`render_loud.measure`), against the score's `master.lufs`; each section's level is told | 1 / 2 dB | a step that is heard | sections are reported, not judged |
 | `true_peak` | 4 times oversampled | over -1 dBTP | `standards.toml` (EBU R128, the repository's ceiling) | |
 | `peaks` | each drop: largest sample over the RMS of both channels | under 9 dB fault, over 15 unsure | `standards.toml` (releases p10 10.4, p90 14.8) | |
-| `limiter` | the render report's deepest limiting and clipper depth | 5 dB, 3 dB | `standards.toml` (published 2 to 4) | not measured without a master report |
+| `limiter` | the render report: the kick and snare attack the master took in each drop, its deepest limiting and clipper depth | 1 dB, 5 dB, 3 dB | `standards.toml` (attack_loss the lead's; published limiting 2 to 4) | not measured without a master report; drop peak over average is `peaks` |
+| `lead_share` | each drop, above 150 Hz on the tracks: the lead (lead tracks, takes of the song's melody) or else the singer, against the drums and the other parts | under the drums or not the loudest: fault; outside 3 to 7 dB over the drums: unsure | `standards.toml`; four released drops | few records, split by a splitter |
+| `singer_key` | the score: a tune on a new instrument against the singer's takes; a take moved more than 2 semitones without `why` | any semitone apart: fault | the ears builder's case (store 33), the lead's rule | maqam songs not treated apart; not refused before rendering (`score.check` is the renderer's) |
 | `clipping` | runs of 3 full-scale samples | 1 / 10 | chosen | |
 | `clicks` | a jump 10 x its surroundings, over a quarter of full scale, at most 10 samples; says which track has it; the attack of a written note or hit of a new instrument is left out; one already in the song's part is only `unsure` | 1 / 3 places | set on real songs | a click under such an attack |
 | `gaps` | under -55 dBFS for 0.4 s between first and last sound, silences of the score left out | any | chosen | shorter stutters |
