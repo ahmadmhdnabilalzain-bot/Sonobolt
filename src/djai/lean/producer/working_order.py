@@ -83,11 +83,18 @@ def block() -> str:
         if s.section != section:
             section = s.section
             out.append(section)
-        out.append(f"{s.number}. {s.name} [tool: {s.tool or 'not mapped'}; check: {s.check or 'not mapped'}]")
+        person = s.state.startswith("a person's step") and not (s.tool or s.check)
+        out.append(f"{s.number}. {s.name} [" + ("a person's step]" if person else f"tool: {_named(s.tool, 2)}; check: {_named(s.check, 3)}]"))
     if not out:
         return ""
     return ('THE FIFTY STEPS, your working order (the "step" tool gives one whole; "not mapped" means no tool or check has been '
             "named for it yet, so look to it yourself)\n" + "\n".join(out))
+
+
+def _named(cell: str, most: int) -> str:
+    """The first ``most`` names a cell gives in backticks, or its words up to the first break; ``row`` keeps the whole cell."""
+    names = re.findall(r"`([^`]+)`", cell)
+    return ", ".join(names[:most]) if names else re.split(r"[;:(]", cell)[0].strip() or "not mapped"
 
 
 def row(number: int) -> str:

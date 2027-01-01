@@ -984,6 +984,18 @@ def test_what_the_table_has_mapped_shows_on_the_steps_line(tmp_path, monkeypatch
     assert "6. Verify BPM and key [tool: material; check: tuning]" in said and "7. Set up [tool: not mapped; check: not mapped]" in said
 
 
+def test_a_steps_line_carries_the_names_only_and_the_whole_cells_are_asked_for(tmp_path, monkeypatch):
+    page = tmp_path / "steps.md"
+    page.write_text("## 1. Prep\n| Step | What | Words | Knowledge | Tool | Check and test | State |\n|---|---|---|---|---|---|---|\n"
+                    "| 9 | Warp | grid | remix.x | score `take` with `stretch`; `voice.take`, `voice.warp` | `voice_time` (test_a_late_voice), `drift` (test_d) | works |\n"
+                    "| 1 | Confirm rights | stems | | | | a person's step: ask whose permission |\n")
+    monkeypatch.setattr(working_order, "TABLE", page)
+    said = working_order.block()
+    assert "9. Warp [tool: take, stretch; check: voice_time, drift]" in said and "test_a_late_voice" not in said
+    assert "1. Confirm rights [a person's step]" in said
+    assert "voice.warp" in working_order.row(9) and "test_a_late_voice" in working_order.row(9)
+
+
 def test_the_delivery_is_made_at_the_end_of_a_run_by_the_run(tmp_path, monkeypatch):
     called = []
 

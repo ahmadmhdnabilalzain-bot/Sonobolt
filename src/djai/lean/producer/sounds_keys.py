@@ -232,10 +232,14 @@ def files_of(name: str) -> list[tuple[str, str]] | None:
     return None if keys is None else [(keys.pack, file) for file in packs.packs()[keys.pack].files]
 
 
+def _noise(pack: str, name: str) -> tuple[np.ndarray, int]:
+    return _read_noise(str(packs.packs()[pack].path(name)))
+
+
 @lru_cache(maxsize=128)
-def _noise_file(pack: str, name: str) -> tuple[np.ndarray, int]:
-    p = packs.packs()[pack]
-    audio, rate = sf.read(p.path(name), dtype="float32", always_2d=True)
+def _read_noise(path: str) -> tuple[np.ndarray, int]:
+    """Kept by the file: another folder of sounds is another file."""
+    audio, rate = sf.read(path, dtype="float32", always_2d=True)
     return np.repeat(audio, 2, 1) if audio.shape[1] == 1 else audio[:, :2], rate
 
 
@@ -299,7 +303,7 @@ def _notes(keys: Keys, events: list[Event], rate: int, release: float, noise: fl
         if noise > 0:
             name = f"release/{note:03d}.flac"
             if name in packs.packs()[keys.pack].files:
-                click, source = _noise_file(keys.pack, name)
+                click, source = _noise(keys.pack, name)
                 click = _at_rate(click[:int(0.4 * source)], source, rate)
                 parts.append((at + off, click * np.float32(RELEASE_GAIN * noise * velocity)))
     if noise > 0:
@@ -334,7 +338,7 @@ def _pedal(keys: Keys, events: list[Event], rate: int, noise: float) -> list[tup
     for at, pitches in sorted(chords.items()):
         if len(pitches) >= 3 and pitches != before:
             for name, late in (("pedal/up.flac", -0.01), ("pedal/down.flac", 0.05)):
-                x, source = _noise_file(keys.pack, name)
+                x, source = _noise(keys.pack, name)
                 parts.append((max(int((at * 0.03 + late) * rate), 0), _at_rate(x[:int(0.8 * source)], source, rate) * np.float32(PEDAL_GAIN * noise * 0.3)))
             before = pitches
     return parts

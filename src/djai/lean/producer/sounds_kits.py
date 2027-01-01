@@ -105,6 +105,12 @@ def _recordings(style: str) -> dict[str, list]:
     return {"kick": [K.KICKS[style][2]], "clap": list(K.CLAPS[style][2]), **tops}
 
 
+def files(name: str) -> list[tuple[str, str]]:
+    """The recordings in one kit sound, as ``kit.club_kick``."""
+    style, piece = name.removeprefix("kit.").rsplit("_", 1)
+    return [f for spec in _recordings(style)[piece] for f in _files(spec)]
+
+
 def needed() -> list[tuple[str, str]]:
     """Every file any kit is made of."""
     return sorted({f for style in K.KICKS for specs in _recordings(style).values() for spec in specs for f in _files(spec)})
