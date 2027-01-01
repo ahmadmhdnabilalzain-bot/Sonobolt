@@ -33,7 +33,7 @@ A style file (every number with a comment: its source, a key of ``sources``, or 
     want = "..."                   # what that sound should be like
     energy = [0.6, 1.0]            # section energies it is for
     pattern = "X...x...x...x..."   # the score's notation: X x o g . , 16 a bar, bars apart by |
-    fill = true                    # optional: only for the last bar of a phrase
+    fill = true                    # optional: only for the last bar of a phrase; a fill may be empty (the drum leaves)
 
     [bass]
     sound = "bass"
@@ -60,7 +60,7 @@ A style file (every number with a comment: its source, a key of ``sources``, or 
     words = "..."
 
     [[arrangements]]               # three or more, each 2:30 to 4:00 at the usual tempo
-    name = "..."
+    name = "..."                   # sections without "voice" or "song" are 1, 2 or fours of bars; sung ones keep the song's length
     words = "when to take it"
     sections = [{kind = "intro", bars = 16, energy = 0.5, roles = ["kick", "hats"]}, ...]   # score's kinds and roles
 
@@ -245,8 +245,8 @@ def _drums(data: dict) -> list[str]:
         bars = str(p.get("pattern") or "").split("|")
         if any(len(bar) != score.STEPS or set(bar) - set("Xxog.") for bar in bars):
             out.append(f"{said}: a pattern is 16 characters of X x o g . a bar, bars apart by |")
-        elif not score.hits(p["pattern"]):
-            out.append(f"{said}: the pattern has no hit")
+        elif not score.hits(p["pattern"]) and not p.get("fill"):
+            out.append(f"{said}: the pattern has no hit (only a fill may be empty: the drum leaves)")
     return out
 
 
@@ -289,11 +289,11 @@ def _arrangements(data: dict) -> list[str]:
         out.append("arrangements: each needs a name of its own")
     for a in many:
         said, parts = f"arrangement {a.get('name')!r}", a.get("sections") or []
-        bad = [s for s in parts if not (s.get("kind") in score.KINDS and isinstance(s.get("bars"), int) and (s["bars"] in (1, 2) or
-               s["bars"] >= 4 and s["bars"] % 4 == 0) and _num(s.get("energy"), 0, 1) and isinstance(s.get("roles"), list)
-               and set(s["roles"]) <= set(score.ROLES))]
+        bad = [s for s in parts if not (s.get("kind") in score.KINDS and isinstance(s.get("roles"), list) and set(s["roles"]) <= set(score.ROLES)
+               and _num(s.get("energy"), 0, 1) and isinstance(s.get("bars"), int) and 1 <= s["bars"] <= 64
+               and (set(s["roles"]) & {"voice", "song"} or s["bars"] in (1, 2) or s["bars"] % 4 == 0))]
         if bad or not parts or not a.get("words"):
-            out += [f"{said}: section {s} needs a kind of the score, bars (1, 2 or fours), energy 0 to 1 and roles of the score" for s in bad]
+            out += [f"{said}: section {s} needs a kind of the score, bars (without the song: 1, 2 or fours), energy 0 to 1 and roles of the score" for s in bad]
             out += [] if parts and a.get("words") else [f"{said}: needs words and sections"]
             continue
         total = sum(s["bars"] for s in parts)

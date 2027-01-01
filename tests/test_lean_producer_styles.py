@@ -28,7 +28,7 @@ def test_every_style_file_is_sound_and_reads(name):
 def test_patterns_play_in_a_score(name):
     """Every drum pattern goes into a score as it is (no sound of that family needs to exist for the pattern itself)."""
     for p in styles.style(name).drums:
-        assert score.hits(p.pattern)
+        assert score.hits(p.pattern) or p.fill
         assert all(len(bar) == score.STEPS for bar in p.pattern.split("|"))
 
 
@@ -41,6 +41,7 @@ def test_patterns_play_in_a_score(name):
     (lambda d: d["arrangements"].pop(), "at least three"),
     (lambda d: d["arrangements"][0]["sections"].pop(), "outro"),
     (lambda d: d["arrangements"][0]["sections"][0].update(bars=64), "not 150 to 240"),
+    (lambda d: d["arrangements"][0]["sections"][0].update(bars=11), "fours"),
     (lambda d: d["arrangements"][0]["sections"][0].update(roles=["kik"]), "roles of the score"),
     (lambda d: d.update(drums=[p for p in d["drums"] if p["role"] != "percussion"]), "no percussion pattern"),
     (lambda d: d["transitions"][0].update(fx=["sweep"]), "transition"),
@@ -53,6 +54,14 @@ def test_a_wrong_file_is_caught(break_it, said):
     data = copy.deepcopy(club())
     break_it(data)
     assert any(said in wrong for wrong in styles.problems(data)), styles.problems(data)
+
+
+def test_a_sung_part_keeps_the_song_s_length_and_a_fill_may_be_empty():
+    data = club()
+    sung = next(s for s in data["arrangements"][0]["sections"] if "voice" in s["roles"])
+    sung["bars"] = 21
+    assert any(p.get("fill") and not score.hits(p["pattern"]) for p in data["drums"])
+    assert styles.problems(data) == []
 
 
 def test_a_file_that_is_no_toml():
