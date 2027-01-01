@@ -4,8 +4,11 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import os
+import signal
 import subprocess
 import sys
+import time
 import zipfile
 from pathlib import Path
 
@@ -317,3 +320,23 @@ def test_a_mark_cut_short_by_the_stop_still_counts_once(tmp_path):
     (out / "trying").mkdir(parents=True)
     (out / "trying/05").write_text("")
     assert _run(out, [5], _judged())[0].asked == [5]
+
+
+def test_a_shutdown_is_a_stop_and_not_counted_against_the_song(tmp_path):
+    """A container that is taken away, or a command that reaches its time limit, sends SIGTERM: the song did nothing."""
+    keep = signal.getsignal(signal.SIGTERM)
+    try:
+        F.stop_on_term()
+        good = _judged()
+
+        def shut_down(*a):
+            os.kill(os.getpid(), signal.SIGTERM)
+            time.sleep(5)
+            return good(*a)
+        out = tmp_path / "o"
+        for _ in range(3):
+            with pytest.raises(KeyboardInterrupt):
+                _run(out, [7], shut_down)
+        assert not list((out / "trying").iterdir()) and _run(out, [7], good)[0].asked == [7]
+    finally:
+        signal.signal(signal.SIGTERM, keep)
