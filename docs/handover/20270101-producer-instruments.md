@@ -14,7 +14,9 @@ Implemented and measured. **Nobody has listened to any of it**: nothing here is 
 An instrument whose files are missing is left out of the manual, so a machine fetches only what it should play.
 **Minimum for Arabic pop (`CORE_PACKS`), about 340 MB:**
 
-    PYTHONPATH=src python -m djai.lean.producer.packs fetch inst_upright inst_strings inst_winds inst_tranh inst_classical inst_meatbass
+    PYTHONPATH=src python -m djai.lean.producer.packs fetch
+
+Credits owed, licence re-check and the set-up variable: `20270101-producer-credits.md`.
 
 It gives `piano.house`, `strings.section`, `strings.violin`, `wind.flute` (+ short), `reed.oboe`, `zither.tranh`, `guitar.nylon`,
 `bass.upright`. Everything is about 1.05 GB; the rest by need:

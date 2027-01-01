@@ -26,7 +26,7 @@ import numpy as np
 
 from .. import SAMPLE_RATE
 from ..daw.devices import Pan
-from . import devices, risers, sound_registry, styles, voice
+from . import credits, devices, risers, sound_registry, styles, voice
 from . import render_mix as desk
 from . import score as sc
 from .devices_presets import chain_for
@@ -493,6 +493,6 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
 
     fa, fb = clock.frame(a), clock.frame(b)
     report = {"bars": [a, b], "bpm": clock.bpm, "seconds": round((fb - fa) / rate, 3), "master": mastered, "tracks": told,
-              "fx": effects, "warnings": warnings, "made": len(todo), "kept": len(jobs) - len(todo),
+              "fx": effects, "warnings": warnings, "credits": credits.credits(score), "made": len(todo), "kept": len(jobs) - len(todo),
               "render_seconds": round(time.monotonic() - began, 2)}
     return Rendered(rate, np.array(mix[fa:fb], np.float32), Tracks(strips, fa, fb), lambda bar: clock.frame(bar) - fa, report)
