@@ -1,6 +1,7 @@
 """The style files and their loader (DJAI-685)."""
 import copy
 import tomllib
+from dataclasses import replace
 
 import pytest
 
@@ -38,7 +39,12 @@ def test_patterns_play_in_a_score(name):
     (lambda d: d["drums"][0].update(role="clap"), "role is one of"),
     (lambda d: d["bass"]["patterns"][0]["notes"][0].__setitem__(3, "9"), "not [bar"),
     (lambda d: d["chords"]["patterns"][0]["notes"][0].__setitem__(1, 17), "not [bar"),
-    (lambda d: d["arrangements"].pop(), "at least three"),
+    (lambda d: d["arrangements"].__delitem__(slice(2, None)), "at least three"),
+    (lambda d: d["arrangements"][3].pop("form"), "a DJ needs"),
+    (lambda d: d["arrangements"][0].update(form="vinyl"), "form is one of"),
+    (lambda d: d["arrangements"][0].update(variant="perreo"), "no pattern is of the variant"),
+    (lambda d: d["drums"][0].update(variant=""), "variant: a name"),
+    (lambda d: d["arrangements"][1].pop("extended"), "not 150 to 240"),
     (lambda d: d["arrangements"][0]["sections"].pop(), "outro"),
     (lambda d: d["arrangements"][0]["sections"][0].update(bars=64), "not 150 to 240"),
     (lambda d: d["arrangements"][0]["sections"][0].update(bars=11), "fours"),
@@ -62,6 +68,36 @@ def test_a_sung_part_keeps_the_song_s_length_and_a_fill_may_be_empty():
     sung["bars"] = 21
     assert any(p.get("fill") and not score.hits(p["pattern"]) for p in data["drums"])
     assert styles.problems(data) == []
+
+
+def test_the_club_tempo_is_the_song_s_own_lifted_a_little():
+    why = {n: w for n, _, w in styles.fits({"bpm": 124})}["club"]
+    assert "to 125.5" in why
+    assert [a.extended for a in styles.style("club").arrangements].count(True) == 1
+    assert "EXTENDED" in styles.manual("club")
+
+
+def test_variants_keep_together():
+    data = club()
+    kicks = [p for p in data["drums"] if p["role"] == "kick" and not p.get("fill")]
+    kicks[0]["variant"] = "a"
+    data["arrangements"][0]["variant"] = "a"
+    assert styles.problems(data) == []
+    data["drums"].append({**kicks[0], "name": "other", "variant": "b"})
+    data["arrangements"][1]["variant"] = "b"
+    assert styles.problems(data) == []
+    data["drums"] = [p for p in data["drums"] if p.get("variant") != "a"] + [{**kicks[0], "variant": "a", "energy": [0.0, 0.1]}]
+    assert any("no kick pattern" in wrong for wrong in styles.problems(data))
+    s = styles.style("club")
+    assert s.patterns("kick", 0.9) == s.patterns("kick", 0.9, variant="whatever")      # club's serve every variant
+    assert all(p.fill for p in s.patterns("kick", 0.9, fill=True))
+
+
+def test_exactly_the_most_stretch_is_not_too_much():
+    s = styles.style("club")
+    s = replace(s, tempo=replace(s.tempo, lift=None, low=110.0, usual=110.0, most_stretch=0.10))
+    how, why = styles._tempo_fit(s, 100.0)                                              # 110 / 100 - 1 is a hair over 0.1
+    assert how > 0.5 and "too much" not in why
 
 
 def test_a_file_that_is_no_toml():
