@@ -88,6 +88,20 @@ def test_the_kind_of_the_three_reference_songs(facts, second):
     assert [v for v, _ in found] == ["vocal", second], found
 
 
+def test_the_arabic_kind_is_worth_choosing():
+    """Recorded hand drums, a bass that runs under the singer 4 to 6 dB under the drop's, the song's own instruments forward."""
+    arabic, usual = styles.style("afro_house", "arabic"), styles.style("afro_house")
+    hands = [p for p in arabic.drums if p.variant == "arabic" and p.role == "percussion"]
+    assert len(hands) >= 4 and all(p.sound.startswith(("hit.darbuka", "hit.frame")) for p in hands), [p.sound for p in hands]
+    bass = {c.name: c for c in arabic.bass["patterns"]}
+    running, drop = bass["running under"], bass["three and a rest"]
+    assert running.energy[1] < 0.8 <= drop.energy[0]
+    assert {n[1] for n in running.notes} >= {1, 3, 5, 7, 9, 11, 13, 15}
+    under = 30 * np.log10(max(n[4] for n in running.notes) / max(n[4] for n in drop.notes))     # level goes with velocity ** 1.5
+    assert -6 <= under <= -4, under
+    assert arabic.balance["song"] > usual.balance["song"]
+
+
 def test_the_layers_leave_each_other_room(afro):
     by = {p.name: p for p in afro.drums}
 
