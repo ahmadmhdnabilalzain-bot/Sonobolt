@@ -32,3 +32,22 @@ def test_the_report_says_how_far_each_band_is_from_the_reference():
     assert ref["level_db"] == -4.0 and len(ref["thirds_db"]) == len(J.CENTRES)
     said = J.report(ref, ref)
     assert "nobody has heard" in said.lower() and "0 of 26" in said
+
+
+def test_out_writes_the_beat_it_measured(tmp_path, monkeypatch):
+    """The whole command with a stand-in song and renderer: ``--out`` must leave the beat as a file."""
+    import types
+
+    import soundfile as sf
+
+    from djai.lean.producer import material, render
+
+    def played(score, song, bars=None):
+        tracks = {t["name"]: sine(1008, 0.1, 1.0).astype(np.float32) for t in score["tracks"]}
+        return types.SimpleNamespace(rate=RATE, mix=sum(tracks.values()), tracks=tracks)
+
+    monkeypatch.setattr(material, "load", lambda folder: types.SimpleNamespace(tunes={"hook": None}))
+    monkeypatch.setattr(render, "render", played)
+    assert J.main([str(tmp_path), "--style", "house", "--out", str(tmp_path / "out")]) == 0
+    wav, rate = sf.read(tmp_path / "out" / "beat_house.wav")
+    assert rate == RATE and wav.shape == (RATE, 2)

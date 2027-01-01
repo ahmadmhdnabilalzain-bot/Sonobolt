@@ -50,4 +50,4 @@ def test_the_table_of_the_repository_places_every_kit_sound():
     from djai.lean.producer import sounds_kits
 
     rows = D.table()
-    assert not [f"kit.{s}_{p}" for s in sounds_kits.K.KICKS for p in ("kick", "clap", "hat", "openhat", "shaker") if f"kit.{s}_{p}" not in rows]
+    assert not [f"kit.{s}_{p}" for s in sounds_kits.K.KICKS for p in ("kick", "clap", "hat", "openhat", "shaker", "ride", "perc") if f"kit.{s}_{p}" not in rows]
