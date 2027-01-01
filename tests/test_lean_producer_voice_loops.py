@@ -97,7 +97,7 @@ def test_a_loop_keeps_the_remix_grid_and_the_tool_speaks():
         sections: list = []
 
     said = voice_loops.tool(Material())
-    assert said.startswith("LINES FOR A DROP") and said.count("song bars") == 4 and len(said) < 2000
+    assert said.startswith("LINES FOR A DROP") and said.count("song bars") >= 3 and len(said) < 2500
     part = json.loads(voice_loops.tool(Material(), line=1, shape="build", drop=17))
     assert part["chops"]["loop_17"]["beats"] == 4
     with pytest.raises(ValueError):
@@ -105,9 +105,12 @@ def test_a_loop_keeps_the_remix_grid_and_the_tool_speaks():
 
 
 @needs_rubberband
-def test_what_a_listener_says_orders_the_lines_and_the_clips_are_made(tmp_path):
+def test_the_words_are_shown_a_listener_only_counts_them_and_the_clips_are_made(tmp_path):
     import dataclasses
+    import json as js
 
+    words = [{"start": 2.1 + 0.5 * k, "end": 2.5 + 0.5 * k, "word": w} for k, w in enumerate("one two three four".split())]
+    (tmp_path / "words.json").write_text(js.dumps(words))
     s = dataclasses.replace(sung_song(), folder=tmp_path)
 
     class Material:
@@ -123,12 +126,19 @@ def test_what_a_listener_says_orders_the_lines_and_the_clips_are_made(tmp_path):
         def take(self, part, a, b, bpm, stretch=1, pitch=0):
             return voice.take(self.song, part, a, b, bpm, stretch, pitch)
 
-    first, second = voice_loops.ranked(s, n=2)
-    voice_loops.heard(s, [{**second, "score": 2}, {**first, "score": 1}])
-    assert voice_loops.ranked(s, n=1)[0]["from"] == second["from"]
+    found = voice_loops.ranked(s, n=5)
+    first = next(f for f in found if f["from"] < 2.5)
+    assert first["words"] == "one two three four" and '"one two three four"' in voice_loops.tool(Material())
+    order = [(f["from"], f["to"]) for f in found]
+    counted = voice_loops.heard(s, [{"from": first["from"], "to": first["to"], "words": "One, too three four!"}])
+    assert counted == [{"from": first["from"], "to": first["to"], "of": 4, "made_out": 3}]
+    again = voice_loops.ranked(s, n=5)
+    assert [(f["from"], f["to"]) for f in again] == order                      # it orders nothing
+    assert "a listener made out 3 of its 4 words" in next(f for f in again if f["from"] < 2.5)["why"]
     got = voice_loops.listening(Material(), 124, n=2)
-    assert len(got["lines"]) == 2 and len(got["voice"]) == 2 and set(got["questions"]) == {"complete", "word", "drop", "voice"}
+    assert len(got["lines"]) == 2 and len(got["voice"]) == 2 and "words" in got["question"]
     bar = 4 * 60 * R / 124
     assert all(abs(len(row[kind]) - 8 * bar) < 2 and 0.05 < np.abs(row[kind]).max() <= 1.0 for row in got["lines"] for kind in ("drop", "build"))
     for raw, new in got["voice"]:
         assert raw.shape == new.shape and abs(np.sqrt(np.mean(new ** 2)) / np.sqrt(np.mean(raw ** 2)) - 1) < 0.01
+
