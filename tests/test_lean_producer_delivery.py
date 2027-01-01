@@ -56,11 +56,11 @@ def pick(kind, role, low=0, high=127):
 
 def score(**changes):
     held = lambda *pitches: [[1, 1, 15, p, 0.7] for p in pitches]        # noqa: E731 - one bar of held notes
-    out = {"style": "none", "bpm": 120, "bars": 16, "key": "A minor",
+    out = {"style": "club", "bpm": 120, "bars": 16, "key": "A minor",
            "sections": [{"name": "i", "kind": "intro", "from": 1, "to": 3, "energy": 0.3}, {"name": "c", "kind": "chorus", "from": 3, "to": 9, "energy": 0.9},
                         {"name": "o", "kind": "outro", "from": 9, "to": 17, "energy": 0.3}],
            "tracks": [{"name": "kick", "sound": pick("drum", "kick"), "play": [{"pattern": "X...x...x...x...", "from": 1, "to": 17}]},
-                      {"name": "lead", "sound": pick("notes", "lead", 60, 84), "play": [{"tune": "hook", "from": 3, "to": 9}]},
+                      {"name": "lead", "sound": pick("notes", "lead", 60, 84), "play": [{"tune": "sung", "from": 3, "to": 9}]},      # the line the singer sings
                       {"name": "bass", "sound": pick("notes", "bass", 40, 45),
                        "play": [{"notes": [[1, 1, 7, "A2", 0.9], [1, 9, 7, "E2", 0.9]], "bars": 1, "from": 1, "to": 17}]},
                       {"name": "pad", "sound": pick("notes", "chords", 57, 64), "play": [{"notes": held("A3", "C4", "E4"), "bars": 1, "from": 1, "to": 17}]},
@@ -180,7 +180,7 @@ def test_the_page_has_before_and_after_and_the_picture(delivered):
         assert f'aria-label="Play before: {name}"' in written and f'aria-label="Play after: {name}"' in written
     assert 'aria-label="Play after: Singer over the new beat"' in written and "<polyline" in written and "<rect" in written
     assert "The singer in the chorus" in written and written.count("<svg") == 3
-    assert "Melody shown: the line the singer sings (hook)" in written
+    assert "Melody shown: the line the singer sings" in written
     assert "the singer" in written and " he " not in written and " she " not in written
 
 
@@ -274,24 +274,50 @@ def test_a_take_that_mutes_cut_words_does_not_mute_what_was_before(tmp_path, son
     assert np.sqrt(np.mean(before ** 2)) > 0.05
 
 
-def test_when_only_the_instrument_s_line_is_played_it_says_which_line_is_shown(tmp_path, song):
-    class Riff:
+def test_when_only_the_instrument_s_figure_is_played_it_says_so_and_still_gives_the_singer_s_line(tmp_path, song):
+    riffed = score()
+    riffed["tracks"][1]["play"] = [{"tune": "riff", "from": 3, "to": 9}]
+    got = delivery.make(a_run(tmp_path, song, riffed), studio=Stood())
+    said = (got["folder"] / "5_key_and_tempo.txt").read_text() if got["ok"] else str(got["why"])
+    assert "Melody shown: the instrument's own figure" in said and "no new instrument plays it" in said, said
+    assert [p for _, p in read_midi((got["folder"] / "4_singer_line.mid").read_bytes())[2]] == [69, 72, 76, 74, 72]
+
+
+def test_a_sharp_spot_in_the_song_s_own_sound_is_said_and_does_not_hold_the_delivery(tmp_path, song):
+    class Spiked:
         def __init__(self, material):
-            self.material = material
+            self.material, real = material, material.song
+
+            class Song:
+                audio, no = real.audio, real.no
+
+                def at(self, bar):
+                    return real.at(bar)
+
+                def read(self, part, a, b):
+                    x = np.array(real.read(part, a, b), np.float32)
+                    if part == "bass" and len(x) > RATE:
+                        x[len(x) // 2:len(x) // 2 + 2] = [[0.9, 0.9], [-0.9, -0.9]]
+                    return x
+
+            self.song = Song()
 
         def __getattr__(self, name):
             return getattr(self.material, name)
 
-        @property
-        def tunes(self):
-            hook = self.material.tunes["hook"]
-            return {"hook": hook, "riff": type(hook)({**hook, "part": "melody"})}
+    got = delivery.make(a_run(tmp_path, song), studio=Stood(material=Spiked))
+    assert got["ok"], got["why"]
+    assert "the song's own sound has one in 6_bass_before" in next(c["text"] for c in got["checks"] if c["name"] == "clicks")
 
-        def facts(self):
-            return {**self.material.facts(), "tunes": list(self.tunes)}
 
-    riffed = score()
-    riffed["tracks"][1]["play"] = [{"tune": "riff", "from": 3, "to": 9}]
-    got = delivery.make(a_run(tmp_path, song, riffed, material=Riff), studio=Stood(material=Riff))
-    said = (got["folder"] / "5_key_and_tempo.txt").read_text() if got["ok"] else str(got["why"])
-    assert "Melody shown: the instrument's line that returns (riff)" in said and "No new instrument plays the sung hook" in said, said
+def test_a_sharp_attack_that_is_no_click_at_its_level_in_the_remix(tmp_path, song):
+    def quiet_and_sharp(played, s):
+        tracks = dict(played.tracks)
+        x = tracks["lead"] * 0.05
+        x[len(x) // 2:len(x) // 2 + 2] = [[0.08, 0.08], [-0.08, -0.08]]        # far under a quarter of full scale
+        tracks["lead"] = x
+        played.tracks = tracks
+        return played
+
+    got = delivery.make(a_run(tmp_path, song), studio=Stood(played=quiet_and_sharp))
+    assert next(c["ok"] for c in got["checks"] if c["name"] == "clicks"), got["why"]

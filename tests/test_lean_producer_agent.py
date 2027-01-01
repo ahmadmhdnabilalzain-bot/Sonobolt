@@ -969,19 +969,22 @@ def test_every_step_is_accounted_for_and_only_changes_are_said_again(tmp_path, k
 def test_the_fifty_steps_are_fifty_short_lines_and_one_is_given_in_full_when_asked():
     said = brief.text(brief.blocks("t", Song(), protocol="p", order=True))
     block = said[said.index("THE FIFTY STEPS"):].split("\n\n")[0]
-    assert "1. Confirm rights or scope" in block and "50. Check on real systems" in block and len(block) < 4500
+    assert "1. Confirm rights or scope" in block and "50. Check on real systems" in block and len(block) < 3000
     assert "official remix stems" not in block
     assert "official remix stems" in agent.look(Song(), [{"tool": "step", "args": {"number": 1}}])
     assert "THE FIFTY STEPS" not in brief.text(brief.blocks("t", Song(), protocol="p"))
 
 
-def test_what_the_table_has_mapped_shows_on_the_steps_line(tmp_path, monkeypatch):
+def test_a_steps_line_is_its_number_name_and_state_and_the_rest_is_asked_for(tmp_path, monkeypatch):
     page = tmp_path / "steps.md"
     page.write_text("## 1. Prep\n| Step | What | Words | Knowledge | Tool | Check and test | State |\n|---|---|---|---|---|---|---|\n"
-                    "| 6 | Verify BPM and key | original tempo | songs.key | material | tuning | built |\n| 7 | Set up | buses |  |  |  |  |\n")
+                    "| 9 | Warp | grid | remix.x | `voice.warp` | `voice_time` (test_a_late_voice) | partly: no test in a render |\n"
+                    "| 1 | Confirm rights | stems | | | | a person's step: ask whose permission |\n| 7 | Set up | buses | | | | |\n")
     monkeypatch.setattr(working_order, "TABLE", page)
     said = working_order.block()
-    assert "6. Verify BPM and key [tool: material; check: tuning]" in said and "7. Set up [tool: not mapped; check: not mapped]" in said
+    assert "9. Warp [partly]" in said and "1. Confirm rights [a person's step]" in said and "7. Set up [not checked]" in said
+    assert "voice.warp" not in said and "voice_time" not in said
+    assert "voice.warp" in working_order.row(9) and "test_a_late_voice" in working_order.row(9)
 
 
 def test_the_delivery_is_made_at_the_end_of_a_run_by_the_run(tmp_path, monkeypatch):
