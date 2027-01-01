@@ -131,7 +131,7 @@ def _stub_builds(monkeypatch, fitted):
     monkeypatch.setattr(bar_mend, "summary", lambda v, n: {"off": [], "disputed": [], "not_judged": [], "verdict": "ok"})
     monkeypatch.setattr(bar_mend, "steadied", lambda *a: (np.arange(8.0), np.arange(8.0)[1::4],
                         {"used": True, "steady": True, "score": 2.0, "bpm": 120.0, "tracked_bpm": 120.0}))
-    monkeypatch.setattr(bar_mend.two_tempo, "heard", lambda *a: None)
+    monkeypatch.setattr(bar_mend.two_tempo, "plan", lambda *a: None)
     monkeypatch.setattr(bar_mend.line_fit, "heard", lambda stems, rate: [])
     monkeypatch.setattr(bar_mend.line_fit, "fitted", lambda parts, beats: fitted)
     monkeypatch.setattr(bar_mend, "_drift", lambda song: 0.0)
