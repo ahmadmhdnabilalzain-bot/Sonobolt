@@ -82,7 +82,7 @@ words_a_second = [0.3, 2.2]   # our judgement: the percussion needs gaps around 
 role = "kick"
 name = "four"
 sound = "kick"
-want = "round, short kick with a sharp front, mostly gone by the first offbeat (S2); of the made ones kick.house reads on time, kick.afro peaks 34 ms late through its usual chain (S26)"
+want = "round, short kick with a sharp front, mostly gone by the first offbeat (S2); of the made ones kick.house speaks at once, the front of kick.afro rises about 34 ms after its start through its usual chain (S26)"
 energy = [0.3, 1.0]
 pattern = "X...X...X...X..."    # S2, S3
 
@@ -133,7 +133,7 @@ fill = true
 [[drums]]
 role = "snare"
 name = "rim backbeat"
-sound = "rim"
+sound = "snare.rim"
 want = "dry rim or wood stroke, more room than attack; give the track role \"snare\""
 energy = [0.2, 1.0]
 pattern = "....x.......x..."    # S2, S3, S6
@@ -141,7 +141,7 @@ pattern = "....x.......x..."    # S2, S3, S6
 [[drums]]
 role = "snare"
 name = "rim with push"
-sound = "rim"
+sound = "snare.rim"
 want = "the backbeat and a very soft rim before the one"
 energy = [0.3, 1.0]
 pattern = "....x.......x.o."    # S2: ghost rim on step 15
@@ -151,7 +151,7 @@ role = "snare"
 name = "clap backbeat"
 variant = "vocal"
 sound = "clap"
-want = "short wide clap with a sharp front (clap.tight); the made afro and club claps peak 28 ms late (S26); for the drop of the vocal kind"
+want = "short wide clap with a sharp front (clap.tight); the front of the made afro and club claps rises about 28 ms after their start (S26); for the drop of the vocal kind"
 energy = [0.7, 1.0]
 pattern = "....X.......X..."    # S2
 
@@ -176,7 +176,7 @@ pattern = "....x......x...."    # the repository's afro_house preset
 [[drums]]
 role = "snare"
 name = "one on four"
-sound = "rim"
+sound = "snare.rim"
 want = "a single rim a bar, for verses under the voice and quiet starts"
 energy = [0.0, 0.6]
 pattern = "............x..."    # our judgement
@@ -184,7 +184,7 @@ pattern = "............x..."    # our judgement
 [[drums]]
 role = "snare"
 name = "rim run"
-sound = "rim"
+sound = "snare.rim"
 want = "short rising rim run into the next phrase, instead of a snare roll"
 energy = [0.3, 1.0]
 pattern = "....x.......xoxX"    # our judgement
@@ -520,7 +520,7 @@ notes = [[1, 3, 1, 0.8], [1, 7, 1, 0.7], [1, 11, 1, 0.8], [1, 15, 1, 0.7]]    # 
 
 # ---- hook ----
 [hook]
-sounds = ["pluck", "marimba", "kalimba", "flute", "lead"]    # S3, S5, S6
+sounds = ["pluck", "mallet.marimba", "mallet.made_marimba", "mallet.kalimba", "mallet.made_kalimba", "wind.flute", "lead.flute", "lead"]    # S3, S5, S6
 octave = [0, 1]
 words = """The song's own tune, cut down to its long and strong notes ("simple"), on a wooden or plucked sound or a flute (an
 oud or ney for an Arabic song if the studio has one), with a dotted-eighth echo (S3). When no tune was read from the song, write a

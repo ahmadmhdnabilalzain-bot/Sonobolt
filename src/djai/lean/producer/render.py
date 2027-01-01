@@ -41,7 +41,7 @@ PARALLEL_FROM_S = 600.0         # tracks x seconds of remix from which forked wo
 MOST_WORKERS = 3                # each holds a whole part in memory
 FX_BARS = {"impact": 2.0, "crash": 2.0, "reverse": 1.0}
 END_FADE_S = 0.02
-TAIL_POWER = 1e-4               # a bar 40 dB under a track's loudest holds its tail, not its playing
+TAIL_POWER = 1e-2               # a bar 20 dB under a track's loudest holds its tail, not its playing
 VOICE_PARTS = ("voice", "lead", "backing")
 
 
@@ -86,7 +86,8 @@ class _Strip:
     def placed(self) -> np.ndarray:
         """The track after fader, duck, width and pan, its frames [built.start, built.end)."""
         a, b = self.built.start, self.built.end
-        x = self.built.audio * np.float32(10 ** (self.gain_db / 20))
+        x = self.built.audio
+        x *= np.float32(10 ** (self.gain_db / 20))
         if self.level:
             db = envelope(self.level, a, b, self.clock)
             x *= np.where(db <= OFF_DB, 0.0, 10 ** (db / 20)).astype(np.float32)[:, None]
@@ -211,8 +212,10 @@ def _key(job: Job, score: dict, track: dict, material) -> str:
     """All that the made track depends on: not its level, pan, sends or duck, which the desk does."""
     told = [job.clock.bpm, job.clock.rate, job.total, job.bars, job.role, job.strip, job.moves, job.fx, job.spans, job.chokes]
     if job.sound is not None:
-        told += [job.cents if job.sound.kind == "drum" else 0, job.sound.name, id(job.sound.make) if not track["sound"].startswith("chop.") else score["chops"][track["sound"][5:]],
-                 job.sound.values(job.values), [(n.start, n.length, n.pitch, n.velocity, n.semis) for n in job.notes]]
+        # a chop is what the score says it is; a registered sound is its ``make``
+        which = score["chops"][track["sound"][5:]] if track["sound"].startswith("chop.") else id(job.sound.make)
+        told += [job.sound.name, which, job.cents if job.sound.kind == "drum" else 0, job.sound.values(job.values),
+                 [(n.start, n.length, n.pitch, n.velocity, n.semis) for n in job.notes]]
     else:
         told += [job.part, job.takes]
     return hashlib.sha256(json.dumps([told, _identity(material)], sort_keys=True, default=repr).encode()).hexdigest()
@@ -243,7 +246,7 @@ def _build_all(jobs: list[Job], material, workers: int) -> list[Built]:
 def _onsets(built: Built, rate: int) -> list[tuple[int, float]]:
     """Where a take hits: a 5 ms block 6 dB over the 30 ms before it, within 24 dB of the loudest, 100 ms apart."""
     hop = int(0.005 * rate)
-    n = len(built.audio) // hop
+    n = built.length // hop
     if not n:
         return []
     level = np.sqrt(np.mean(np.square(built.audio[:n * hop]).reshape(n, 2 * hop), axis=1))
@@ -365,11 +368,13 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
         duck, below = None, 0.0
         if spec := track.get("duck"):
             other = names[spec["by"]]
-            duck = desk.duck_curve(_hits(jobs[other], built[other]), spec["depth_db"], spec["beats"], clock, total,
-                                   spec.get("curve", "pump"))
+            hits = _hits(jobs[other], built[other])
+            if not any(velocity >= desk.GHOST for _, velocity in hits):
+                warnings.append(f"track {job.name!r}: its duck does nothing, {spec['by']!r} has no hit to follow")
+            duck = desk.duck_curve(hits, spec["depth_db"], spec["beats"], clock, total, spec.get("curve", "pump"))
             below = float(spec.get("below", 0.0))
             row["duck"] = f"{spec['depth_db']:g} dB under {spec['by']} for {spec['beats']:g} beats"
-        # a bass without a duck of its own under the kick gives up its lows on every hit
+        # a bass without a duck of its own gives up its lows on every kick
         elif job.role == "bass" and kick_hits:
             if low_room is None:
                 low_room = desk.duck_curve(kick_hits, desk.LOW_ROOM[1], desk.LOW_ROOM[2], clock, total)
@@ -396,14 +401,14 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
     rooms: dict[str, desk.Room] = {}              # by the roles that give way
     listeners: dict[str, list[str]] = {}
     for role, setting, who in desk.ROOM:
-        listened = [s for job, s in zip(jobs, strips.values()) if job.role == role and len(s.built.audio)]
+        listened = [s for job, s in zip(jobs, strips.values()) if job.role == role and s.built.length]
         if not listened or not any(job.role in who for job in jobs):
             continue
         key = np.zeros((total, 2), np.float32)
         for strip in listened:
             key[strip.built.start:strip.built.end] += strip.placed()
         # chords under the voice and under the lead share one band, so their cuts are one filtering
-        room = rooms.setdefault(setting, desk.Room(setting))
+        room = rooms.setdefault(setting, desk.Room(None, setting))
         room.listen(key)
         for r in who:
             listeners.setdefault(r, []).append(role)
@@ -418,7 +423,7 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
     def stand(k: int):
         """A track as it goes on to its bus and sends, with what the report says of it."""
         job, made = jobs[k], built[k]
-        if not len(made.audio):
+        if not made.length:
             return None
         x = strips[job.name].placed()
         if job.name in in_bus and job.role in listeners:       # a bus of the score's own: give way before it

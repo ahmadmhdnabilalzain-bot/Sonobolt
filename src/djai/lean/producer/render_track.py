@@ -21,6 +21,7 @@ from .render_parts import Clock, Note, RenderError, envelope
 EDGE_S = 0.003                  # every cut and every take comes and goes over this long
 FLOOR = 1e-6                    # -120 dBFS: below this a track is silent
 TAIL_S = 6.0                    # room after the last sound for a strip that rings
+PACK_GAP_S = 0.5                # a rest longer than this is not kept
 
 
 @dataclass
@@ -46,18 +47,41 @@ class Job:
 
 @dataclass
 class Built:
-    start: int                  # frame of audio[0]
-    audio: np.ndarray           # (frames, 2) float32, before balance, level, duck, pan and width
+    """A made track, before balance, level, duck, pan and width. Only its sounding stretches are kept: a part that plays
+    eight bars here and eight there would otherwise hold the rests between them too."""
+
+    start: int                  # frame of the remix at which it begins
+    length: int                 # frames from there to where it ends
+    runs: np.ndarray            # (k, 2): the stretches kept, as [from, to) counted from ``start``
+    data: np.ndarray            # (frames of all runs, 2) float32
     loud: float | None          # LUFS while it plays, before the moves and effects; None: silent
     bands: np.ndarray           # (bars, len(render_mix.BANDS)) mean power of each bar
 
+    @classmethod
+    def pack(cls, start: int, x: np.ndarray, loud: float | None, bands: np.ndarray, rate: int) -> Built:
+        on = _loud_frames(x) if len(x) else np.arange(0)
+        if not len(on):
+            return cls(0, 0, np.zeros((0, 2), np.int64), np.zeros((0, 2), np.float32), loud, bands)
+        gaps = np.flatnonzero(np.diff(on) > PACK_GAP_S * rate)
+        runs = np.stack((np.concatenate((on[:1], on[gaps + 1])), np.concatenate((on[gaps], on[-1:])) + 1), axis=1)
+        return cls(start, int(runs[-1, 1]), runs, np.concatenate([x[a:b] for a, b in runs]).astype(np.float32), loud, bands)
+
+    @property
+    def audio(self) -> np.ndarray:
+        """(length, 2) float32, a new array each time."""
+        out, at = np.zeros((self.length, 2), np.float32), 0
+        for a, b in self.runs:
+            out[a:b] = self.data[at:at + b - a]
+            at += b - a
+        return out
+
     @property
     def end(self) -> int:
-        return self.start + len(self.audio)
+        return self.start + self.length
 
     @property
     def nbytes(self) -> int:
-        return self.audio.nbytes + self.bands.nbytes
+        return self.data.nbytes + self.bands.nbytes
 
 
 def _edges(x: np.ndarray, into: int, out_of: int) -> np.ndarray:
@@ -208,7 +232,7 @@ def build(job: Job, material) -> Built:
     sounding = _loud_frames(buf)
     nothing = np.zeros((job.bars, len(band_energies(np.zeros(2), rate))), np.float32)
     if not len(sounding):
-        return Built(0, np.zeros((0, 2), np.float32), None, nothing)
+        return Built.pack(0, buf[:0], None, nothing, rate)
     lo = max(int(sounding[0]) - int(MARGIN_S * rate), 0)
     ring = TAIL_S if any(kind in ("reverb", "echo", "chain", "parallel") for kind, _ in job.strip) else MARGIN_S
     hi = total if job.fx else min(int(sounding[-1]) + int(ring * rate), total)
@@ -236,7 +260,7 @@ def build(job: Job, material) -> Built:
         x[max(a - lo, 0):max(b - lo, 0)] = 0
     on = _loud_frames(x)
     if not len(on):
-        return Built(0, np.zeros((0, 2), np.float32), None, nothing)
+        return Built.pack(0, x[:0], None, nothing, rate)
     x = x[on[0]:on[-1] + 1].astype(np.float32)
     start = lo + int(on[0])
     bands = nothing
@@ -245,4 +269,4 @@ def build(job: Job, material) -> Built:
         i, j = max(a - start, 0), min(b - start, len(x))
         if j > i:
             bands[bar] = band_energies(x[i:j].mean(axis=1), rate) * (j - i) / (b - a)
-    return Built(start, x, loud, bands)
+    return Built.pack(start, x, loud, bands, rate)
