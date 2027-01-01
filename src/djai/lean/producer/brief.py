@@ -71,28 +71,29 @@ def _devices() -> str:
     return manual() if manual else ""
 
 
-def _styles(material, style: str) -> tuple[str, str, str]:
-    """``(the styles, how they fit this song, the one that fits best or was asked for)``."""
+def _styles(material, style: str) -> tuple[str, str, list[str]]:
+    """``(the styles, how they fit this song, their names, best fit first)``."""
     styles = optional("styles")
     if not styles:
-        return "THE STYLES\nnone is in the studio yet: choose from your own knowledge", "", ""
+        return "THE STYLES\nnone is in the studio yet: choose from your own knowledge", "", []
     wanted = [style] if style != "any" else styles.names()
     manuals = "\n\n".join(styles.manual(name) for name in wanted)
     found = [(name, how, why) for name, how, why in styles.fits(material) if name in wanted]
     fits = "\n".join(f"- {name}: {how:.2f} of 1: {why}" for name, how, why in found)
     return (manuals, "HOW THE STYLES FIT THIS SONG (a rule of thumb from tempo, feel and mode; not a probability, and you may differ)\n"
-            + fits, found[0][0] if found else "")
+            + fits, [name for name, _, _ in found])
 
 
-def _example(style: str) -> str:
-    """A finished score in that style, where the studio has one."""
+def _example(wanted: list[str]) -> str:
+    """One finished score, to show the form: in the first of the ``wanted`` styles that has one, else in any."""
     examples = optional("examples")
-    return examples.text(style) if examples and style in examples.names() else ""
+    have = examples.names() if examples else []
+    return examples.text(next((n for n in wanted if n in have), have[0])) if have else ""
 
 
 def blocks(task: str, material, *, style: str = "any", protocol: str, heard: str = "") -> list[tuple[str, str]]:
     """The cached part, block by block, in the order he reads it. ``heard``: what the ears said about the original."""
-    styles, fits, best = _styles(material, style)
+    styles, fits, ranked = _styles(material, style)
     effects = fx_registry.manual()
     if effects:
         effects = ("ON A TRACK of yours an effect is {\"fx\": [{\"kind\": ..., \"at\": remix bar, \"beats\": how long, settings}]}; \"mix bar\" below "
@@ -100,7 +101,7 @@ def blocks(task: str, material, *, style: str = "any", protocol: str, heard: str
     out = [("who you are", WHO), ("how to think", THINK), ("the answer", protocol), ("the score", (score.__doc__ or "").strip()),
            ("the sounds", sound_registry.manual()), ("the effects", effects), ("the devices", _devices()), ("the styles", styles),
            ("the song", "THE SONG\n" + material.text()), ("what was heard", heard), ("how the styles fit", fits),
-           ("an example score", _example(best)),
+           ("an example score", _example(ranked)),
            ("your task", f"YOUR TASK\n{task}" + (f"\nThe style is {style}." if style != "any" else ""))]
     return [(name, body) for name, body in out if body]
 
@@ -122,11 +123,16 @@ def sizes(found: list[tuple[str, str]]) -> list[tuple[str, int, int]]:
 
 def knowledge_text(*, symptoms=(), styles=(), revising: bool = False, named=()) -> str:
     """The entries of stage ``remix`` for this turn: those he named before first, then those that share a symptom with what was
-    found, then by how they are known. An entry for one style is given only when no style is chosen yet or it is that one."""
+    found; after that the topics take turns (the remixer's decisions, the studio's craft), each by how its entries are known.
+    An entry for one style is given only when no style is chosen yet or it is that one."""
     mine = {s for style in styles for s in (style, *POOL_STYLES.get(style, ()))}
     asked, kept = set(symptoms), set(named)
     found = [e for e in knowledge.pool() if "remix" in e.stages and (not e.styles or not mine or mine & set(e.styles))]
-    found.sort(key=lambda e: (e.id not in kept, -len(asked & set(e.symptoms)), knowledge.BASES.index(e.basis), e.id))
+    found.sort(key=lambda e: (knowledge.BASES.index(e.basis), e.id))
+    turn, counted = {}, {}
+    for e in found:
+        turn[e.id] = counted[e.topic] = counted.get(e.topic, -1) + 1
+    found.sort(key=lambda e: (e.id not in kept, -len(asked & set(e.symptoms)), turn[e.id], e.topic))
     found = found[:REVISING_ENTRIES if revising else PLANNING_ENTRIES]
     if not found:
         return "WHAT THE PROFESSION KNOWS\nThe pool holds no entry on remixing yet."

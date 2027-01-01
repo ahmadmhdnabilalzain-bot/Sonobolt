@@ -608,3 +608,22 @@ def test_the_worked_examples_of_a_remix_come_with_the_planning_turn_only(monkeyp
     monkeypatch.setattr(brief.knowledge, "all_examples", lambda step: ["x"])
     monkeypatch.setattr(brief.knowledge, "lessons", lambda found: "A WORKED CASE")
     assert "A WORKED CASE" in brief.knowledge_text() and "A WORKED CASE" not in brief.knowledge_text(revising=True)
+
+
+def test_neither_topic_of_the_pool_crowds_the_other_out(monkeypatch):
+    def entry(topic, k, basis):
+        return SimpleNamespace(id=f"{topic}.e{k:02d}", topic=topic, stages=("remix",), symptoms=(), styles=(), basis=basis)
+
+    pool = [entry("production", k, "measured") for k in range(70)] + [entry("remix", k, "judgement") for k in range(70)]
+    monkeypatch.setattr(brief.knowledge, "pool", lambda: tuple(pool))
+    monkeypatch.setattr(brief.knowledge, "brief", lambda found: " ".join(f"[{e.id}]" for e in found))
+    monkeypatch.setattr(brief.knowledge, "STEPS", ())
+    text = brief.knowledge_text()
+    assert text.count("[remix.") == text.count("[production.") == brief.PLANNING_ENTRIES // 2 and "[remix.e00]" in text
+
+
+def test_some_example_score_is_shown_when_the_fitting_style_has_none(monkeypatch):
+    styles = SimpleNamespace(names=lambda: ["club", "house"], manual=lambda n: "S", fits=lambda m: [("house", 0.9, "y"), ("club", 0.5, "y")])
+    examples = SimpleNamespace(names=lambda: ["club"], text=lambda n: f"EXAMPLE OF {n}")
+    monkeypatch.setattr(brief, "optional", {"styles": styles, "examples": examples}.get)
+    assert "EXAMPLE OF club" in brief.text(brief.blocks("t", Song(), protocol="p"))
