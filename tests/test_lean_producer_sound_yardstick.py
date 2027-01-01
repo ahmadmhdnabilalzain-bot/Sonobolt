@@ -161,9 +161,6 @@ def test_a_weak_fundamental_beside_noise_is_still_in_tune():
 # What may differ, and why. Read on 1 January 2027 and reported to the sound's builder; take a line out when it is fixed.
 # A late strike does no harm once the renderer shifts the sound by the table's ``onset_ms``.
 REPORTED = {
-    # drums (sounds_drums)
-    ("late", "claps built from several bursts: the loud one comes 27 to 39 ms after the first"): "clap.afro clap.big clap.club clap.house",
-    ("cut", "still rings 36 dB under its peak where the audio ends"): "hat.open",
     # recorded one-shots (sounds_hits); their builder keeps these on purpose: trimming would cut audible bursts and strokes
     ("late", "claps and shakers whose main burst or stroke follows an audible first one"):
         "hit.clap_bright hit.clap_group hit.clap_house hit.clap_tight hit.clap_wide hit.darbuka2_5 hit.maracas hit.shaker_down "
@@ -173,8 +170,11 @@ REPORTED = {
     ("late", "bowed and blown recordings that reach half their peak 16 to 40 ms after the written start, lead-in and all"):
         "brass.stabs fiddle.erhu_short organ.accordion reed.chanter strings.section strings.stabs strings.violin "
         "strings.violin_short wind.flute_short",
-    ("peak", "levelled by loudness, a very short strike passes 0 dBFS by 3 to 13 dB"): "guitar.muted guitar.steel piano.house",
+    ("peak", "levelled by loudness, a very short strike passes 0 dBFS by 3 to 13 dB"): "brass.stabs guitar.muted guitar.steel mallet.balafon mallet.balafon_muted piano.house strings.pizz",
     ("pitch", "its top note sustains 25 cents flat"): "strings.violin",
+    ("pitch", "a struck bar's upper partials are no harmonics and pull this reading; the fundamental is within 1 c (phrase test)"):
+        "mallet.balafon mallet.balafon_muted",
+    ("octave", "a damped stroke has no steady pitch to read; it takes the ringing take's tuning"): "mallet.balafon_muted",
     # racks (sounds_racks)
     ("octave", "by design: a layer doubles the note an octave below"): "rack.festival_lead rack.violin_shine",
     # synthesised melody sounds (sounds_synth)

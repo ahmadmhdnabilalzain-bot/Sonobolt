@@ -25,10 +25,10 @@ KICKS = {
                  {"tune": 55, "length": 0.36, "punch": 0.5, "click": 0.35, "drive": 0.35}, HARD),
 }
 
-_CLAP = {"tune": 0.0, "length": 1.0, "snap": 0.5, "width": 0.5, "room": 0.3, "drive": 0.35, "body": 0.0}
+_CLAP = {"tune": 0.0, "length": 1.0, "snap": 0.5, "width": 0.5, "room": 0.3, "drive": 0.35, "body": 0.0, "air": 0.6}
 # style: (what it is, values, the recordings laid on the strike)
 CLAPS = {
-    "club": ("big club clap: made bursts with real hands on them", {**_CLAP, "snap": 0.6, "width": 0.7, "room": 0.35, "drive": 0.45},
+    "club": ("big club clap: made bursts with real hands on them", {**_CLAP, "snap": 0.6, "width": 1.0, "room": 0.35, "drive": 0.45, "air": 0.8},
              ("hit.clap_group", "hit.clap_tight")),
     "house": ("warm house clap with real hands", _CLAP, ("hit.clap_group", "hit.clap_dry")),
     "afro": ("dry low hand clap for Afro house", {**_CLAP, "tune": -2.0, "snap": 0.3, "room": 0.25, "drive": 0.2},
@@ -42,12 +42,16 @@ CLAPS = {
                  ("hit.clap_group", "hit.clap_body")),
 }
 
-# style: (closed hat, open hat, shaker), each a recording played take by take
+# style: (closed hat, open hat, shaker, ride, percussion), each a recording played take by take
 TOPS = {
-    "club": ("hit.hat_real", "hit.ohat_real", "hit.shaker_fast"),
-    "house": ("hit.hat_real", "hit.ohat_real", "hit.shaker_fast"),
-    "afro": ("hit.hat_real", "hit.ohat_real", "hit.shaker_soft"),
-    "amapiano": ("hit.hat_real", "hit.ohat_real", "hit.shaker_soft"),
-    "reggaeton": ("hit.hat_real", "hit.ohat_real", "hit.shaker_fast"),
-    "khaleeji": ("hit.hat_real", "hit.ohat_real", "hit.tambourine_jingle"),
+    "club": ("hit.hat_real", "hit.ohat_real", "hit.shaker_fast", "hit.ride", "hit.tambourine_jingle"),
+    "house": ("hit.hat_real", "hit.ohat_real", "hit.shaker_fast", "hit.ride", "hit.conga_high"),
+    "afro": ("hit.hat_real", "hit.ohat_real", "hit.shaker_soft", "hit.ride_bell", "hit.conga"),
+    "amapiano": ("hit.hat_real", "hit.ohat_real", "hit.shaker_soft", "hit.ride_sizzle", "hit.woodblock"),
+    "reggaeton": ("hit.hat_real", "hit.ohat_real", "hit.shaker_fast", "hit.ride_bell", "hit.cowbell_muted"),
+    "khaleeji": ("hit.hat_real", "hit.ohat_real", "hit.tambourine_jingle", "hit.ride", "hit.darbuka_tek"),
 }
+
+# the track "level" to write with each piece, on top of the automatic balance by role (which a sound cannot set itself):
+# with these the beat's upper bands came nearer a measured remix's drums (drum_judge); nobody has heard it
+LEVELS = {"kick": 0, "clap": -5, "hat": -3, "openhat": -3, "shaker": -7, "ride": -4, "perc": -4}

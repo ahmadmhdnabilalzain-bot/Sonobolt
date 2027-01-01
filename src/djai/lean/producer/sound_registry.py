@@ -15,9 +15,9 @@ from __future__ import annotations
 
 import importlib
 import pkgutil
+import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from pathlib import Path
 
 import numpy as np
 
@@ -59,6 +59,7 @@ class Sound:
 
 
 _SOUNDS: dict[str, Sound] = {}
+_FILE: dict[str, str] = {}                  # the ``sounds_*`` file each sound came in with
 _found = False
 
 
@@ -68,18 +69,35 @@ def register(sound: Sound) -> Sound:
     if sound.kind not in KINDS or "." not in sound.name or not sound.licence:
         raise ValueError(f"the sound {sound.name} needs a kind, a family and a licence")
     _SOUNDS[sound.name] = sound
+    frame = sys._getframe(1)
+    while frame and not (frame.f_code.co_name == "<module>" and frame.f_globals.get("__name__", "").startswith(f"{__package__}.sounds_")):
+        frame = frame.f_back
+    if frame:
+        _FILE[sound.name] = frame.f_globals["__name__"]
     return sound
 
 
 def sounds() -> dict[str, Sound]:
-    """Every sound by name, ready or not: the ``sounds_*`` modules beside this one are read on the first call."""
+    """Every sound by name, ready or not: the ``sounds_*`` modules beside this one are read on the first call. One that does
+    not load raises ``RuntimeError`` with its name, on this call and on every later one: never half a registry."""
     global _found
     if not _found:
-        _found = True
-        for m in pkgutil.iter_modules([str(Path(__file__).parent)]):
+        for m in pkgutil.iter_modules(importlib.import_module(__package__).__path__):
             if m.name.startswith("sounds_"):
-                importlib.import_module(f"{__package__}.{m.name}")
+                _load(f"{__package__}.{m.name}")
+        _found = True
     return _SOUNDS
+
+
+def _load(module: str) -> None:
+    try:
+        importlib.import_module(module)
+    except Exception as exc:
+        # what it registered before it failed goes again, so that the next try meets the same fault and not "registered twice"
+        for name in [n for n, file in _FILE.items() if file not in sys.modules]:
+            _SOUNDS.pop(name, None)
+            del _FILE[name]
+        raise RuntimeError(f"the sound file {module.rsplit('.', 1)[-1]} does not load: {type(exc).__name__}: {exc}") from exc
 
 
 def manual() -> str:

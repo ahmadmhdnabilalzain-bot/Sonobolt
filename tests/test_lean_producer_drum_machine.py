@@ -161,7 +161,7 @@ def test_every_style_has_a_kick_a_clap_and_hats_that_strike_on_the_beat(made_pac
     from djai.lean.producer.score import ROLES
 
     for style in ("club", "house", "afro", "amapiano", "reggaeton", "khaleeji"):
-        for piece in ("kick", "clap", "hat", "openhat", "shaker"):
+        for piece in ("kick", "clap", "hat", "openhat", "shaker", "ride", "perc"):
             s = R.sounds()[f"kit.{style}_{piece}"]
             assert s.kind == "drum" and s.role in ROLES and s.ready(), s.name
             x = s.make([R.Event(0.5, 0.1, 0, 1.0, 0)], RATE, s.values())
@@ -195,3 +195,33 @@ def test_a_kick_falls_fast_and_then_rings():
     milliseconds, 20 dB down only after about a fifth of a second."""
     x = kick(drive=0.55)
     assert falls(x, -10) < 0.08 and 0.15 < falls(x, -20) < 0.30
+
+
+def test_a_kit_can_be_credited_and_owes_nobody():
+    """The renderer refuses a sound whose recordings cannot be told; all the kits' are CC0."""
+    from djai.lean.producer import credits, drum_kits
+
+    for style in drum_kits.KICKS:
+        for piece in ("kick", "clap", "hat", "openhat", "shaker", "ride", "perc"):
+            found = credits.sources(f"kit.{style}_{piece}")
+            assert found and all(file.license.startswith("CC0") for _, file in found), (style, piece)
+
+
+def test_air_lifts_a_claps_top_and_takes_from_its_upper_middle():
+    def tilt(air):
+        v = {"length": 1.0, "snap": 0.4, "width": 0.5, "room": 0.0, "drive": 0.0, "tune": 0.0, "air": air}
+        x = M.clap(v, RATE, np.random.default_rng(3), recorded=[])[: int(0.08 * RATE), 0]
+        return energy(band(x, 8000)) / energy(band(x, 2000, 4000))
+
+    assert tilt(1.0) > 4 * tilt(0.0)
+
+
+def test_wide_tops_differ_between_the_sides_above_the_middle_only(made_packs):
+    from djai.lean.producer import sound_registry as R
+
+    s = R.sounds()["kit.club_shaker"]
+    narrow, wide = (s.make([R.Event(0, 0.1, 0, 1.0, 0)], RATE, s.values({"width": w})) for w in (0.0, 1.0))
+    assert np.array_equal(narrow[:, 0], narrow[:, 1])
+    side, mid = wide[:, 0] - wide[:, 1], wide[:, 0] + wide[:, 1]
+    assert energy(band(side, 7000)) > 0.3 * energy(band(mid, 7000))
+    assert energy(band(side, None, 1500)) < 0.05 * energy(band(mid, None, 1500))
