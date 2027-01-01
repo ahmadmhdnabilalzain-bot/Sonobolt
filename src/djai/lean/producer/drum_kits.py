@@ -42,16 +42,16 @@ CLAPS = {
                  ("hit.clap_group", "hit.clap_body")),
 }
 
-# style: (closed hat, open hat, shaker), each a recording played take by take
+# style: (closed hat, open hat, shaker, ride, percussion), each a recording played take by take
 TOPS = {
-    "club": ("hit.hat_real", "hit.ohat_real", "hit.shaker_fast"),
-    "house": ("hit.hat_real", "hit.ohat_real", "hit.shaker_fast"),
-    "afro": ("hit.hat_real", "hit.ohat_real", "hit.shaker_soft"),
-    "amapiano": ("hit.hat_real", "hit.ohat_real", "hit.shaker_soft"),
-    "reggaeton": ("hit.hat_real", "hit.ohat_real", "hit.shaker_fast"),
-    "khaleeji": ("hit.hat_real", "hit.ohat_real", "hit.tambourine_jingle"),
+    "club": ("hit.hat_real", "hit.ohat_real", "hit.shaker_fast", "hit.ride", "hit.tambourine_jingle"),
+    "house": ("hit.hat_real", "hit.ohat_real", "hit.shaker_fast", "hit.ride", "hit.conga_high"),
+    "afro": ("hit.hat_real", "hit.ohat_real", "hit.shaker_soft", "hit.ride_bell", "hit.conga"),
+    "amapiano": ("hit.hat_real", "hit.ohat_real", "hit.shaker_soft", "hit.ride_sizzle", "hit.woodblock"),
+    "reggaeton": ("hit.hat_real", "hit.ohat_real", "hit.shaker_fast", "hit.ride_bell", "hit.cowbell_muted"),
+    "khaleeji": ("hit.hat_real", "hit.ohat_real", "hit.tambourine_jingle", "hit.ride", "hit.darbuka_tek"),
 }
 
 # the track "level" to write with each piece, on top of the automatic balance by role (which a sound cannot set itself):
 # with these the beat's upper bands came nearer a measured remix's drums (drum_judge); nobody has heard it
-LEVELS = {"kick": 0, "clap": -5, "hat": -3, "openhat": -3, "shaker": -7}
+LEVELS = {"kick": 0, "clap": -5, "hat": -3, "openhat": -3, "shaker": -7, "ride": -4, "perc": -4}

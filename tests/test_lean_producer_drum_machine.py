@@ -161,7 +161,7 @@ def test_every_style_has_a_kick_a_clap_and_hats_that_strike_on_the_beat(made_pac
     from djai.lean.producer.score import ROLES
 
     for style in ("club", "house", "afro", "amapiano", "reggaeton", "khaleeji"):
-        for piece in ("kick", "clap", "hat", "openhat", "shaker"):
+        for piece in ("kick", "clap", "hat", "openhat", "shaker", "ride", "perc"):
             s = R.sounds()[f"kit.{style}_{piece}"]
             assert s.kind == "drum" and s.role in ROLES and s.ready(), s.name
             x = s.make([R.Event(0.5, 0.1, 0, 1.0, 0)], RATE, s.values())
@@ -202,7 +202,7 @@ def test_a_kit_can_be_credited_and_owes_nobody():
     from djai.lean.producer import credits, drum_kits
 
     for style in drum_kits.KICKS:
-        for piece in ("kick", "clap", "hat", "openhat", "shaker"):
+        for piece in ("kick", "clap", "hat", "openhat", "shaker", "ride", "perc"):
             found = credits.sources(f"kit.{style}_{piece}")
             assert found and all(file.license.startswith("CC0") for _, file in found), (style, piece)
 
