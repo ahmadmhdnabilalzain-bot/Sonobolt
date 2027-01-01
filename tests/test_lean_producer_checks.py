@@ -1044,7 +1044,7 @@ def test_a_kick_with_a_click_a_body_and_a_note_of_the_key_passes(monkeypatch):
     assert got.state == "ok", got
 
 
-@pytest.mark.parametrize("broken, said", [({"click": 0.0}, "click"), ({"hz": 49.0}, "Hz"), ({"tail_s": 0.025}, "body")])
+@pytest.mark.parametrize("broken, said", [({"click": 0.0}, "click"), ({"hz": 31.0}, "Hz"), ({"tail_s": 0.025}, "body")])
 def test_a_kick_without_click_or_body_or_off_the_chord_is_a_fault(monkeypatch, broken, said):
     got = lines(_score(), ("kick_sound",), edit=_other_kick(monkeypatch, **broken))["kick_sound"]
     assert got.state == "fault" and said in got.text, got
@@ -1216,14 +1216,25 @@ def _g_minor(*chords) -> dict:
     return {**_score(), "key": "G minor", "chords": [list(c) for c in chords]}
 
 
-def test_a_kick_on_the_third_passes_only_when_every_loud_chord_holds_it(monkeypatch):
-    kick = _other_kick(monkeypatch, hz=58.3)                                           # Bb: the third of G minor, whose root is under 50 Hz
-    everywhere = lines(_g_minor([1, "Gm"]), ("kick_sound", "kick_key"), edit=kick)
-    assert everywhere["kick_sound"].state == "ok" and "third" in everywhere["kick_sound"].text, everywhere["kick_sound"]
-    assert everywhere["kick_key"].state == "ok" and "third" in everywhere["kick_key"].text, everywhere["kick_key"]
-    not_in_a_drop = lines(_g_minor([1, "Gm"], [33, "F"]), ("kick_sound", "kick_key"), edit=kick)
-    assert not_in_a_drop["kick_sound"].state == "fault" and "bar 33" in not_in_a_drop["kick_sound"].text, not_in_a_drop["kick_sound"]
-    assert not_in_a_drop["kick_key"].state == "unsure", not_in_a_drop["kick_key"]
+def test_a_kick_keeps_one_note_through_the_chords(monkeypatch):
+    """Released kicks do not follow the chords: Bb on G minor stands although a loud chord (F) does not hold it."""
+    kick = _other_kick(monkeypatch, hz=58.3)
+    got = lines(_g_minor([1, "Gm"], [33, "F"]), ("kick_sound", "kick_key"), edit=kick)
+    assert got["kick_sound"].state == "ok" and got["kick_key"].state == "ok", got
+
+
+def test_a_kick_on_no_note_of_the_chord_is_worth_a_look_and_no_fault(monkeypatch):
+    got = lines(_score(), ("kick_sound",), edit=_other_kick(monkeypatch, hz=49.0))["kick_sound"]          # G over A minor
+    assert got.state == "unsure" and "49 Hz" in got.text, got
+
+
+def test_a_bass_half_a_tone_from_the_kick_at_the_same_moment_is_a_remark(monkeypatch):
+    score = _low_bass()
+    for play in _named(score, "bass")["play"]:
+        play["notes"] = [[bar, step - 2, length, "A#1", velocity] for bar, step, length, _, velocity in play["notes"]]          # on the beat, with the kick
+    _named(score, "bass").pop("duck", None)
+    got = lines(score, ("kick_sound",), edit=_other_kick(monkeypatch))["kick_sound"]
+    assert got.state == "unsure" and "half a tone" in got.text, got
 
 
 def test_the_low_end_line_says_it_judges_the_remix_and_not_the_song():
@@ -1300,37 +1311,39 @@ def test_hits_pressed_flat_are_a_fault_whatever_the_master_says():
     assert got.state == "fault" and got.bar == 21, got
 
 
-def _lead_at(db_over_drums: float, voice: float = 0.0):
-    """An ``edit`` that sets the lead ``db_over_drums`` against the drums above 150 Hz in the first drop, and the voice at ``voice`` times the lead."""
+def _lead_at(db_over_drums: float, who: str = "hook"):
+    """An ``edit`` that sets ``who`` (the lead or the voice) ``db_over_drums`` against the drums above 500 Hz in the first drop."""
     def edit(tracks):
         a, b = int(_bar_s(21) * RATE), int(_bar_s(29) * RATE)
-        sos = butter(4, 150, "highpass", fs=RATE, output="sos")
+        sos = butter(4, 500, "highpass", fs=RATE, output="sos")
 
         def power(x):
             return float(np.mean(sosfilt(sos, x[a:b].mean(axis=1)) ** 2))
         drums = power(tracks["kick"] + tracks["snare"] + tracks["hats"])
-        tracks["hook"] = tracks["hook"] * float(np.sqrt(drums / power(tracks["hook"]) * 10 ** (db_over_drums / 10)))
-        tracks["chords"] = tracks["chords"] * 0.05
-        tracks["bass"] = tracks["bass"] * 0.05
-        tracks["voice"] = tracks["voice"] * 0.0
-        if voice:
-            tracks["voice"][a:b] = tracks["hook"][a:b] * voice
+        if who == "voice":
+            tracks["voice"][a:b] = tracks["hook"][a:b]
+            tracks["hook"] = tracks["hook"] * 0.0
+        tracks[who] = tracks[who] * float(np.sqrt(drums / power(tracks[who]) * 10 ** (db_over_drums / 10)))
+        for other in ("chords", "bass", *(("voice",) if who == "hook" else ())):
+            tracks[other] = tracks[other] * 0.05
     return edit
 
 
-def test_who_leads_the_drop_is_the_loudest_part_over_150_hz():
-    def read(**how):
-        score = _score()
-        score["sections"] = [x for x in score["sections"]]
-        score["sections"][5] = {"name": "drop 2", "kind": "break", "from": 33, "to": 41, "energy": 0.5}          # one drop to judge
-        score["fx"] = []
-        return lines(score, ("lead_share",), edit=_lead_at(**how))["lead_share"]
-    assert read(db_over_drums=5).state == "ok", read(db_over_drums=5)
-    buried = read(db_over_drums=-6)
-    assert buried.state == "fault" and "under the drums" in buried.text and buried.bar == 21, buried
-    assert read(db_over_drums=11).state == "unsure"
-    drowned = read(db_over_drums=5, voice=2.0)
-    assert drowned.state == "fault" and "louder" in drowned.text, drowned
+@pytest.mark.parametrize("over, state, said", [(5, "ok", "lead"), (1, "fault", "under"), (-6, "fault", "under"), (11, "unsure", "over")])
+def test_the_lead_of_a_drop_stands_3_db_over_the_drums_from_500_hz(over, state, said):
+    score = _score()
+    score["sections"][5] = {"name": "drop 2", "kind": "break", "from": 33, "to": 41, "energy": 0.5}          # one drop to judge
+    score["fx"] = []
+    got = lines(score, ("lead_share",), edit=_lead_at(over))["lead_share"]
+    assert got.state == state and said in got.text, got
+
+
+def test_a_drop_the_singer_leads_counts_the_singer():
+    score = _score()
+    score["sections"][5] = {"name": "drop 2", "kind": "break", "from": 33, "to": 41, "energy": 0.5}
+    score["fx"] = []
+    got = lines(score, ("lead_share",), edit=_lead_at(5, "voice"))["lead_share"]
+    assert got.state == "ok" and "singer" in got.text, got
 
 
 def test_a_part_clear_in_its_own_range_is_heard_under_a_loud_low_end():
@@ -1390,3 +1403,51 @@ def test_a_long_remix_of_many_tracks_is_not_all_kept_in_memory(monkeypatch):
     kept = [x for x in remix._audio.values() if x is not None]
     assert sum(x.nbytes for x in kept) <= 2 * one.nbytes, len(kept)
     assert np.array_equal(remix.audio("kick"), one)                               # asked again after it was let go: the same
+
+
+def test_a_drop_led_by_the_sung_hook_has_its_motif():
+    score = _score()
+    _named(score, "hook")["play"] = []
+    _named(score, "voice")["play"] = [{"take": [9, 13], "at": 21}, {"take": [9, 13], "at": 33}]          # the sung hook
+    got = lines(score, ("motif",))["motif"]
+    assert got.state == "ok", got
+    _named(score, "voice")["play"] = [{"take": [5, 9], "at": 21}, {"take": [5, 9], "at": 33}]            # a verse is no hook
+    assert lines(score, ("motif",))["motif"].state == "fault"
+
+
+def test_a_kit_piece_is_held_to_the_styles_balance_and_the_kits_own_level(monkeypatch):
+    monkeypatch.setattr(checks, "_style_balance", lambda name, variant=None: {"kick": 0.0, "snare": -6.0})
+    score = _score()
+    score["tracks"] = [t for t in score["tracks"] if t["name"] in ("kick", "snare")]
+    out = render(score)
+    base = {name: checks._k_loudness(out.tracks[name], RATE) for name in ("kick", "snare")}
+    out.tracks["snare"] = out.tracks["snare"] * 10 ** ((base["kick"] - 21.0 - base["snare"]) / 20)          # 6 dB of the style and 15 of the kit under
+    assert checks.check(out, score, MATERIAL, only=("balance",))[0].state == "unsure"
+    _named(score, "snare")["sound"] = "kit.club_clap"
+    got = checks.check(out, score, MATERIAL, only=("balance",))[0]
+    assert got.state == "ok", got
+
+
+@pytest.mark.parametrize("mark", ["build@13 riser | lows_stays riser", "build@13 widen_then_alone | riser"])
+def test_a_build_marked_as_keeping_its_lows_is_not_asked_to_lose_them(mark):
+    score = _built()
+    score["fx"][0]["why"] = f"{mark}: made for the test"
+    got = lines(score, ("builds",))["builds"]
+    assert "never" not in got.text, got
+
+
+def test_the_builds_line_says_what_differs_and_by_how_much():
+    score = _built()
+    score["sections"][4] = {"name": "build 2", "kind": "build", "from": 25, "to": 33, "energy": 0.65}
+    score["sections"][3]["to"] = 25
+    _named(score, "kick")["play"] = [_play(FOUR, 1, 33), _play(FOUR, 33, 49)]
+    score["fx"] += [{"kind": "downlifter", "from": 25, "to": 29}, {"kind": "reverse", "at": 33}]
+    got = lines(score, ("builds",), edit=_lows_leave())["builds"]
+    assert "level line" in got.text and "sounds" in got.text and "length" in got.text, got
+
+
+def test_a_drop_under_11_lufs_is_a_warning_even_when_the_score_asked_for_it():
+    score = _score()
+    score["master"]["lufs"] = -14
+    got = lines(score, ("loudness",))["loudness"]
+    assert got.state == "unsure" and "-11" in got.text, got

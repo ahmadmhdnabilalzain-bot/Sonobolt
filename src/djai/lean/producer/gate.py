@@ -24,7 +24,7 @@ import soxr
 from scipy.signal import butter, find_peaks, sosfilt, sosfiltfilt
 
 from .. import limiter, loudness
-from . import passage, render_loud, standards
+from . import kick_choice, passage, render_loud, standards
 
 RATE = 44100
 PASS, FAULT, MISSING, REMARK = "pass", "fault", "not measured", "remark"
@@ -33,8 +33,12 @@ SUB_HZ = (35.0, 62.0)
 BASS_DB, BASS_SHARE = -12.0, 0.25           # under the whole between the kicks (releases 9 to 10 dB); blocks allowed far under it
 SUNG_BASS_DB = -20.0                        # where no beat plays, as the checks: a released singer part holds -14 to -19
 RETURN_DB = 3.0                             # the drop's low end over the bars before it
-KICK_HZ = (36.0, 66.0)                      # released kicks read 38 to 60 Hz
+KICK_HZ = kick_choice.LIMITS_HZ             # where released kicks lie (the one rule of the kick chooser and the checks)
 OVER_BUILD_DB = 1.5                         # a drop stands this far over what leads to it
+BUILD_UNDER_DB = 3.0                        # ours: the four bars before a drop lie this far under it (released 3 to 17, mostly 4 to 7)
+BUILDS_APART_DB = 2.5                       # ours: the middle difference of a cell of the bars into two drops (version 11 reads 2.2 to 2.4)
+# who leads a drop: read from this frequency up; ours stands at least the first figure over the drums, over the second is worth a look
+LEAD_HZ, LEAD_DB = 500.0, (3.0, 10.0)
 ATTACK_DB = 5.0                             # what a finished file of ours keeps of a hit's rise (the standards row "attack")
 # The mix rows, each limit drawn so that at most 5 % of 242 released recordings fail it (loud_figures on each, 1 January 2027). Of the
 # 242, 62 (26 %) fail at least one of these rows: that is the false alarm of the mix side. Low limit, high limit, the figure.
@@ -291,32 +295,54 @@ def build_reading(level: list, low: list) -> dict:
     return {"under": float(np.median(level[-8:-4])) - drop, "gone": gone, "fall": float(np.median(level[-8:-5])) - level[-5]}
 
 
-def build(song: Song, drops: list) -> Rule:
-    allowed = ("released remixes (17 places): -3 to -9 dB under the drop, lows gone from none to four bars and more, the last bar falling "
-               "3 dB in some: never a fault")
-    told = []
+def build_verdict(under: list[float], ours: bool) -> str:
+    """Ours is a fault where a drop does not stand ``BUILD_UNDER_DB`` over the four bars before it. Of another's recording only a
+    remark: sung full-beat parts are found as drops there."""
+    return FAULT if ours and any(u > -BUILD_UNDER_DB + 0.05 for u in under) else REMARK
+
+
+def build(song: Song, drops: list, ours: bool = False) -> Rule:
+    allowed = (f"ours: the drop {BUILD_UNDER_DB:g} dB or more over the four bars before it. 18 real drops in the seven released remixes: bass out before every "
+               "one (2 to 30 bars, median 8, 7 to 33 dB under the drop), whole 3 to 17 dB under, mostly 4 to 7; treble rises in six")
+    told, under = [], []
     for i, (d, _) in enumerate(drops):
         a = max(d - 16, 0)
         if d - a < 8:
             continue
         got = build_reading([song.loud(k, k + 1) for k in range(a, d + 4)], [song.level(song.low, k, k + 1) for k in range(a, d + 4)])
+        under.append(got["under"])
         told.append(f"drop {i + 1}: {got['under']:+.0f} dB under the drop, lows gone {got['gone']} bars, last bar falls {got['fall']:.0f} dB")
     if not told:
         return Rule("build", "-", allowed, MISSING, "no drop with 8 bars before it was found")
-    return Rule("build", "; ".join(told), allowed, REMARK, "bar levels cannot tell a good build from a bad one; ours is judged from its score (checks: builds)")
+    verdict = build_verdict(under, ours)
+    note = ("a drop is hardly louder than its build: take the level and the lows out of the build (mix step, before: build level, allowed: "
+            f"{BUILD_UNDER_DB:g} dB or more under the drop)" if verdict == FAULT else "the shape of a build is judged from its score (checks: builds)")
+    return Rule("build", "; ".join(told), allowed, verdict, note)
 
 
-def builds_differ(song: Song, drops: list) -> Rule:
-    allowed = "released remixes read from 0.7 dB upwards (the middle difference of a cell of the four bars before two drops): never a fault"
+def builds_differ(song: Song, drops: list, ours: bool = False) -> Rule:
+    allowed = (f"ours: the four bars into one drop {BUILDS_APART_DB:g} dB or more from those into another (the middle difference of a cell of the sound "
+               "picture); released remixes read from 0.7 dB, so for others only a remark")
     got = [d for d, _ in drops if d >= 4]
     if len(got) < 2:
         return Rule("builds_differ", "-", allowed, MISSING, "fewer than two drops with a build were found")
-    apart = []
+
+    def line(d: int) -> np.ndarray:                                 # the level of each beat of the four bars into a drop
+        return np.array([song.loud(k / 4, (k + 1) / 4) for k in range(4 * (d - 4), 4 * d)])
+
+    def gone(d: int) -> int:
+        a = max(d - 16, 0)
+        return build_reading([song.loud(k, k + 1) for k in range(a, d + 4)], [song.level(song.low, k, k + 1) for k in range(a, d + 4)])["gone"]
+    apart, told = [], []
     for i, d1 in enumerate(got):
         for d2 in got[i + 1:]:
             apart.append(float(np.median(np.abs(song.picture(d1 - 4, d1) - song.picture(d2 - 4, d2)))))      # the four bars into each
-    return Rule("builds_differ", ", ".join(f"{v:.1f} dB" for v in apart), allowed, REMARK,
-                "audio alone cannot tell two builds from one; ours is judged from its score (checks: builds)")
+            told.append(f"sound picture {apart[-1]:.1f} dB apart, level line {float(np.median(np.abs(line(d1) - line(d2)))):.1f} dB apart, "
+                        f"lows gone {gone(d1)} and {gone(d2)} bars")
+    same = ours and min(apart) < BUILDS_APART_DB
+    return Rule("builds_differ", "; ".join(told), allowed, FAULT if same else PASS if ours else REMARK,
+                "the first build-up should be different from the second: give the second another kind, other sounds or another length" if same else
+                "" if ours else "audio alone cannot tell two builds from one; ours is also judged from its score (checks: builds)")
 
 
 def kick(song: Song, drops: list, key: tuple[str, set[int]] | None) -> Rule:
@@ -337,7 +363,7 @@ def kick(song: Song, drops: list, key: tuple[str, set[int]] | None) -> Rule:
     wrong = []
     note = int(round(69 + 12 * np.log2(body / 440))) % 12
     aside = f"remark: {body:.0f} Hz is not a note of {key[0]}; " if key and note not in key[1] else ""
-    if not KICK_HZ[0] <= body <= KICK_HZ[1]:
+    if not KICK_HZ[0] - 0.5 <= body <= KICK_HZ[1] + 0.5:
         wrong.append(f"its body is at {body:.0f} Hz")
     if click < CLICK_DB:
         wrong.append("no click to be heard")
@@ -346,22 +372,25 @@ def kick(song: Song, drops: list, key: tuple[str, set[int]] | None) -> Rule:
 
 
 def lead_share(drops: list, song: Song, stems: Path | None) -> Rule:
-    allowed = "in each drop the leader is 3 to 7 dB over the drums above 150 Hz, and no part is louder than it"
+    allowed = (f"ours: in each drop the leader (the melody or the singer, the louder of the two) {LEAD_DB[0]:g} dB or more over the drums from {LEAD_HZ:g} Hz "
+               f"up; over {LEAD_DB[1]:g} is worth a look")
     if stems is None or not drops:
         return Rule("lead_share", "-", allowed, MISSING, "it needs the parts apart (--stems DIR); no splitter is on this machine")
     files = {p: next(iter(sorted(stems.glob(f"{p}.*"))), None) for p in ("drums", "bass", "vocals", "melody")}
     if not all(files.values()):
         return Rule("lead_share", "-", allowed, MISSING, "the folder needs drums, bass, vocals and melody")
-    sos = butter(4, 150.0, "highpass", fs=RATE, output="sos")
+    sos = butter(4, LEAD_HZ, "highpass", fs=RATE, output="sos")
     parts = {p: sosfilt(sos, read(f).mean(axis=1)) for p, f in files.items()}
-    got, bad = [], 0
+    got, under, much = [], 0, 0
     for d, e in drops:
         level = {p: _power(v[song.span(d, e)]) for p, v in parts.items()}
         leader = max(("vocals", "melody"), key=level.get)
         over = _db(level[leader]) - _db(level["drums"])
         got.append(f"{leader} {over:+.0f} dB over the drums")
-        bad += over < 0 or level[leader] < max(level.values())
-    return Rule("lead_share", "; ".join(got), allowed, FAULT if bad * 2 > len(drops) else PASS, "a leader under the drums, or not the loudest, is the fault")
+        under += over < LEAD_DB[0] - 0.05
+        much += over > LEAD_DB[1] + 0.05
+    return Rule("lead_share", "; ".join(got), allowed, FAULT if under else REMARK if much else PASS,
+                "from four releases split by a separator: a floor, not a target")
 
 
 def hit_rise(mono: np.ndarray, times: list, span: tuple[float, float], rate: int = RATE) -> float | None:
@@ -400,18 +429,19 @@ def judge(x: np.ndarray, *, bpm: float | None = None, drop: float | list | None 
     loud = _told("loudness", style)
     low_ok, high_ok = loud[0]["low"] - 0.5, loud[0]["high"] + 0.5
     ceiling = standards.standard("true_peak")["high"]
-    rules = [running_bass(song), drop_lows(song, drops), build(song, drops), builds_differ(song, drops), kick(song, drops, key),
+    rules = [running_bass(song), drop_lows(song, drops), build(song, drops, ours), builds_differ(song, drops, ours), kick(song, drops, key),
              lead_share(drops, song, stems), attack(song, drops, style), *(_held(name, mix) for name in CALIBRATED),
              Rule("loudness", f"{top:.1f} LUFS" if top is not None else "-", f"{loud[1]} (the loudest 8 bars)",
-                  MISSING if top is None else PASS if low_ok <= top <= high_ok else FAULT if ours else REMARK,
-                  "the style's wish" if ours else "a wish for our own files; on others only a remark"),
+                  MISSING if top is None else PASS if low_ok <= top <= high_ok else FAULT if ours and top > high_ok else REMARK,
+                  (f"a warning: under {loud[0]['low']:g} LUFS, aim at {loud[0]['aim']:g}" if top is not None and top < low_ok else "the standard's wish")
+                  if ours else "a wish for our own files; on others only a remark"),
              Rule("true_peak", f"{peak:+.1f} dBTP", f"at most {ceiling:g}", PASS if peak <= ceiling + 0.05 else FAULT if ours else REMARK,
                   "the ceiling for what we make" if ours else "a rule for our own files; on others only a remark")]
     if not ours:                                                       # released remixes go under both: 8.89 against 9, 3.7 against 5
         for r in rules:
-            if r.name in ("peaks", "attack") and r.verdict == FAULT:
+            if r.name in ("peaks", "attack", "lead_share") and r.verdict == FAULT:
                 r.verdict, r.note = REMARK, "a rule for our own files; on others only a remark"
-    found = {"bpm": round(song.bpm, 2), "bar_one_s": round(song.t0, 3), "drops_s": [round(song.t0 + d * song.bar, 1) for d, _ in drops]}
+    found = {"ours": ours, "bpm": round(song.bpm, 2), "bar_one_s": round(song.t0, 3), "drops_s": [round(song.t0 + d * song.bar, 1) for d, _ in drops]}
     return rules, found
 
 
@@ -429,7 +459,8 @@ def key_of(path: str | Path) -> tuple[str, set[int]] | None:
 
 
 def said(rules: list[Rule], found: dict, name: str) -> str:
-    out = [f"{name}: {found['bpm']:g} BPM, drops at {', '.join(f'{t:g} s' for t in found['drops_s']) or 'none found'}"]
+    what = "drops at" if found.get("ours") else "full beat from"                  # of another's song a sung full-beat part is found too
+    out = [f"{name}: {found['bpm']:g} BPM, {what} {', '.join(f'{t:g} s' for t in found['drops_s']) or 'none found'}"]
     out += [f"  {r.verdict.upper() if r.verdict == FAULT else r.verdict:12s} {r.name:14s} {r.value}  [allowed: {r.allowed}]" + (f"  {r.note}" if r.note else "") for r in rules]
     faults = [r.name for r in rules if r.verdict == FAULT]
     out.append(f"  {len(faults)} fault(s){': ' + ', '.join(faults) if faults else ''}; {sum(r.verdict == MISSING for r in rules)} not measured; taste: not judged")

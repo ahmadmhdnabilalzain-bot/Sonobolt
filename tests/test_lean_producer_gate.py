@@ -84,7 +84,7 @@ def remix(bass_hz: float = 55.0, kick_hz: float = 55.0, click: float = 1.0, buil
         for bar in range(8):
             cut = (30, 30, 30, 30, 30, 35, 60, 400)[bar]                     # as released ones: the lows go at the end
             beaten = np.zeros(_at(1) + RATE // 4)
-            for beat in range(4):
+            for beat in range(4) if not (other and bar >= 4) else ():          # the second build goes on without its beat
                 _add(beaten, hit, beat / 4, 0.8)
                 _add(beaten, _tone(bass_hz, BEAT * 0.55), (beat + 0.4) / 4, 0.4)
             _add(out, sosfilt(butter(4, cut, "highpass", fs=RATE, output="sos"), beaten)[:_at(1)], first + bar)
@@ -131,14 +131,13 @@ def test_the_build_is_described_and_never_faulted_from_audio():
     """Released builds do everything the refused one did, bar by bar (17 places read): only the score can judge ours."""
     for how in ("two", "short"):
         got = _judged(builds=how)["build"]
-        assert got.verdict == gate.REMARK and "under the drop" in got.value and "-3 to -9" in got.allowed, got
+        assert got.verdict == gate.REMARK and "under the drop" in got.value and "3 to 17 dB under" in got.allowed, got
 
 
-def test_the_same_build_twice_is_told_and_never_faulted_from_audio():
-    """The same kind of reading as the build: released remixes come close too, so only the score judges ours."""
-    for ours in (False, True):
-        got = {r.name: r for r in gate.judge(remix(builds="same"), bpm=BPM, drop=DROPS[0] * BAR, ours=ours)[0]}["builds_differ"]
-        assert got.verdict == gate.REMARK and got.value.startswith("0.") and "score" in got.note, got
+def test_the_same_build_twice_of_a_strangers_recording_is_only_told():
+    """Released remixes come close too: of another's recording it is a remark."""
+    got = _judged(builds="same")["builds_differ"]
+    assert got.verdict == gate.REMARK and got.value.startswith("sound picture 0.0") and "score" in got.note, got
 
 
 def test_a_master_pressed_against_full_scale_clips_and_loses_its_peaks():
@@ -190,3 +189,50 @@ def test_on_other_peoples_recordings_loudness_and_true_peak_are_remarks():
     ours = {r.name: r for r in gate.judge(x, bpm=BPM, drop=DROPS[0] * BAR, ours=True, style="club")[0]}
     assert theirs["true_peak"].verdict == theirs["loudness"].verdict == gate.REMARK, (theirs["true_peak"], theirs["loudness"])
     assert ours["true_peak"].verdict == ours["loudness"].verdict == gate.FAULT, (ours["true_peak"], ours["loudness"])
+
+
+@pytest.mark.parametrize("under, ours, verdict", [([-5.0, -4.0], True, "remark"), ([-2.0, -5.0], True, "fault"), ([2.0, -5.0], True, "fault"),
+                                                   ([-2.0, -2.0], False, "remark")])
+def test_on_our_files_a_drop_must_stand_3_db_over_its_build(under, ours, verdict):
+    """-2 and -3 dB are what the refused version 11 reads; a build louder than its drop was read on a house remix of ours."""
+    assert gate.build_verdict(under, ours) == verdict
+
+
+def test_on_our_files_two_builds_alike_are_a_fault_and_the_row_says_by_how_much():
+    for ours, verdict in ((True, gate.FAULT), (False, gate.REMARK)):
+        got = {r.name: r for r in gate.judge(remix(builds="same"), bpm=BPM, drop=DROPS[0] * BAR, ours=ours)[0]}["builds_differ"]
+        assert got.verdict == verdict and "level line" in got.value, got
+    good = {r.name: r for r in gate.judge(remix(), bpm=BPM, drop=DROPS[0] * BAR, ours=True)[0]}["builds_differ"]
+    assert good.verdict == gate.PASS, good
+
+
+def test_a_strangers_file_has_full_beat_passages_not_drops(capsys):
+    rules, found = gate.judge(remix(), bpm=BPM)
+    assert "full beat from" in gate.said(rules, found, "x")
+    rules, found = gate.judge(remix(), bpm=BPM, drop=DROPS[0] * BAR, ours=True)
+    assert "drops at" in gate.said(rules, found, "x")
+
+
+def test_the_lead_of_a_drop_is_read_from_the_parts_from_500_hz(tmp_path):
+    import soundfile as sf
+
+    n = _at(BARS)
+    drums = 0.05 * _noise(n / RATE, 5, 600, 2000)
+    for name, x in (("drums", drums), ("bass", _tone(55, n / RATE)), ("vocals", np.zeros(n)), ("melody", 0.012 * _tone(1200, n / RATE))):
+        sf.write(tmp_path / f"{name}.wav", np.stack((x, x), axis=1).astype(np.float32), RATE, subtype="FLOAT")
+    low = {r.name: r for r in gate.judge(remix(), bpm=BPM, drop=DROPS[0] * BAR, stems=tmp_path, ours=True)[0]}["lead_share"]
+    theirs = {r.name: r for r in gate.judge(remix(), bpm=BPM, drop=DROPS[0] * BAR, stems=tmp_path)[0]}["lead_share"]
+    assert theirs.verdict == gate.REMARK, theirs
+    sf.write(tmp_path / "melody.wav", np.stack((drums, drums), axis=1).astype(np.float32) * 2.5, RATE, subtype="FLOAT")          # 8 dB over
+    high = {r.name: r for r in gate.judge(remix(), bpm=BPM, drop=DROPS[0] * BAR, stems=tmp_path, ours=True)[0]}["lead_share"]
+    assert low.verdict == gate.FAULT and high.verdict == gate.PASS, (low, high)
+
+
+def test_a_quiet_file_of_ours_is_warned_about_loudness():
+    got = {r.name: r for r in gate.judge(remix() * 0.15, bpm=BPM, drop=DROPS[0] * BAR, ours=True)[0]}["loudness"]
+    assert got.verdict == gate.REMARK and "under" in got.note, got
+
+
+def test_a_kick_body_under_38_hz_is_outside_where_released_kicks_lie():
+    got = {r.name: r for r in gate.judge(remix(kick_hz=37.4), bpm=BPM, drop=DROPS[0] * BAR)[0]}["kick"]
+    assert got.verdict == gate.FAULT and "body" in got.note, got
