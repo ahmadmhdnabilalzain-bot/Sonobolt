@@ -128,23 +128,26 @@ class Material:
         at = np.linspace(0, len(x) - 1, frames)
         return np.stack([np.interp(at, np.arange(len(x)), x[:, c]) for c in range(2)], 1).astype(np.float32)
 
-    def take_drums(self, part: str, a: float, b: float) -> dict:
+    def take_drums(self, part: str, a: float, b: float, highpass: float = 0.0) -> dict:
         """The song's old drums left in this take (``take_clean.measure``): ``state`` "ok", "unsure", "fault" or "not read"."""
-        key = (part, round(a, 3), round(b, 3))
+        key = (part, round(a, 3), round(b, 3), highpass)
         if key not in self._drums:
-            self._drums[key] = take_clean.take_drums(self, part, a, b)
+            self._drums[key] = take_clean.take_drums(self, part, a, b, highpass)
         return self._drums[key]
 
-    def clean_take(self, part: str, a: float, b: float) -> tuple[float, float] | None:
+    def clean_take(self, part: str, a: float, b: float, highpass: float = 0.0) -> tuple[float, float] | None:
         """The song bars to take instead of ``a`` to ``b`` so the check does not refuse them; None where no repeat is clean."""
-        return take_clean.clean_take(self, part, a, b)
+        return take_clean.clean_take(self, part, a, b, highpass)
 
     def _drums_said(self, part: str, a: float, b: float) -> str:
         got = self.take_drums(part, a, b)
         if got["state"] in ("ok", "not read"):
             return ""
         share = max(got["share"] or 0.0, got["quiet_share"] or 0.0)
-        return f", OLD DRUMS {share:.0%} ({got['hits_per_bar']:g} hits a bar): " + ("do not take" if got["state"] == "fault" else "listen first")
+        said = f", OLD DRUMS {share:.0%} ({got['hits_per_bar']:g} hits a bar): "
+        if self.take_drums(part, a, b, take_clean.LOW_CUT)["state"] == "ok":           # what is left is the old kick
+            return said + f'clean with {{"kind": "eq", "highpass": {take_clean.LOW_CUT}}} on its track'
+        return said + ("do not take" if got["state"] == "fault" else "listen first")
 
     def kept(self, ranges: list) -> dict:
         """What a plan that uses these song bars ``[(from, to), ...]`` keeps of the lyrics: ``lines`` the share of the

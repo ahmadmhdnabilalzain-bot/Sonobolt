@@ -96,3 +96,16 @@ def test_a_take_too_short_for_the_checks_reading_is_laid_end_to_end_until_it_rea
     material.take = lambda part, a, b, bpm, stretch=1, pitch=0: np.stack(
         [x := (sparse if part == "drums" else tone(4) + 0.5 * sparse)[int((a - 1) * BAR):int((b - 1) * BAR)], x], 1)
     assert take_clean.take_drums(material, "voice", 2, 3)["state"] == "fault"
+
+
+def test_a_take_is_judged_as_it_will_be_played_with_its_high_pass():
+    kick = np.zeros(4 * BAR, np.float32)
+    t = np.arange(3000) / RATE
+    for k in range(16):                                      # a low thump on every beat: what a high-pass takes away
+        kick[k * BAR // 4 + 700:k * BAR // 4 + 3700] = (0.5 * np.sin(2 * np.pi * 170 * t) * np.exp(-t * 40)).astype(np.float32)
+    material = song(set())
+    material.take = lambda part, a, b, bpm, stretch=1, pitch=0: np.stack(
+        [x := (kick if part == "drums" else tone(4, 1500) + kick)[int((a - 1) * BAR):int((b - 1) * BAR)], x], 1)
+    assert take_clean.take_drums(material, "voice", 1, 5)["state"] == "fault"
+    assert take_clean.take_drums(material, "voice", 1, 5, highpass=800)["state"] == "ok"
+    assert take_clean.clean_take(material, "voice", 1, 5) is None and take_clean.clean_take(material, "voice", 1, 5, highpass=800) == (1, 5)

@@ -10,12 +10,14 @@ from types import SimpleNamespace
 
 import librosa
 import numpy as np
+from scipy.signal import butter, sosfilt
 
 from . import checks
 
 READ_BARS = 4                    # a shorter take is laid end to end up to this, so the check's reading has its 8 hits
 LONGEST_BARS = 32                # ... and further, up to this, where few hits reach above the check's 150 Hz
 SAME_NOTES = 0.7                 # the pitch classes of two places, sixteenth by sixteenth, this alike: the same music
+LOW_CUT = 250                    # Hz: a high-pass here takes an old kick out of a take that is wanted for what lies above
 NOT_READ = "not read"
 
 
@@ -45,11 +47,14 @@ def measure(take: np.ndarray, drums: np.ndarray, rate: int, bpm: float) -> dict:
             "hits_per_bar": 0 if state == checks.OK else None if found is None else round(len(found[3]) / bars, 1)}
 
 
-def take_drums(material, part: str, a: float, b: float) -> dict:
-    """``measure`` of song bars ``a`` to ``b`` of a part."""
+def take_drums(material, part: str, a: float, b: float, highpass: float = 0.0) -> dict:
+    """``measure`` of song bars ``a`` to ``b`` of a part, through the ``highpass`` (Hz, as the desk's ``eq``) its track will
+    have: what lies low in a take is not in the remix."""
     if "drums" not in material.parts:
         return {"state": NOT_READ, "share": None, "quiet_share": None, "under_db": None, "hits_per_bar": None}
     x, d = (material.take(p, a, b, material.bpm).mean(axis=1) for p in (part, "drums"))
+    if highpass > 0:
+        x = sosfilt(butter(2, highpass, "highpass", fs=material.rate, output="sos"), x).astype(np.float32)
     times = max(1, math.ceil(READ_BARS / (b - a) - 1e-9))
     while True:                          # the same sound over and over: more hits to read, the answer is the take's own
         got = measure(np.tile(x, times), np.tile(d, times), material.rate, material.bpm)
@@ -96,13 +101,13 @@ def repeats(material, a: float, b: float) -> list[tuple[float, float]]:
     return found
 
 
-def clean_take(material, part: str, a: float, b: float) -> tuple[float, float] | None:
+def clean_take(material, part: str, a: float, b: float, highpass: float = 0.0) -> tuple[float, float] | None:
     """``(a, b)`` itself where its old drums are under the check's limit, else the cleanest place with the same notes that
     is, else None: then no recording of it is to be offered."""
-    if take_drums(material, part, a, b)["state"] == checks.OK:
+    if take_drums(material, part, a, b, highpass)["state"] == checks.OK:
         return a, b
     mine = _notes(material, part, a, b)
     clean = [(got["share"] or 0.0, span) for span in repeats(material, a, b)
-             if (got := take_drums(material, part, *span))["state"] == checks.OK
+             if (got := take_drums(material, part, *span, highpass=highpass))["state"] == checks.OK
              and _alike(mine, _notes(material, part, *span)) >= SAME_NOTES]
     return min(clean)[1] if clean else None
