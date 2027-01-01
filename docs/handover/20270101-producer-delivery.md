@@ -33,6 +33,10 @@ goes into the mix, before the buses and the master.
   tempo, lie within 5 ms of the remix's grid; and the rendered singer lies within 5 ms of the score's take.
 * **notes:** the new instrument's line, rendered alone, read by the tune reader's pitch tracker: at least half its notes
   readable and 85 % of those the written note (octaves aside).
+* **notes in key:** at least 85 % of the time of the new pitched notes lies in the song's key, moved as the singer is (a minor
+  key takes its raised seventh). **tuning:** the score's `cents` are within 25 of the song's. Not checked for a maqam.
+  Where these and the singer's key hold and only the key reader disagrees, hearing a fifth away with the claimed key as its
+  second reading (brass stabs do that), the remix is delivered and the key is written as **unsure**.
 * **key** and **tempo** of both recordings (`setplan.estimate_key`; Beat This) are the ones claimed: the same notes (a
   relative key passes), tempo within 1 % (half and double pass). A maqam with half-way notes is not checked for key.
 * **singer moved:** a take of the singer is moved only by its own `pitch`; more than 2 semitones is refused unless the play
