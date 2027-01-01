@@ -41,19 +41,19 @@ EFFECTS = {                                  # each body takes the first that it
     "chord_pulse": ("pitched_riser", "growing_room", "falling_sweep", "reverse_hit", "crash", "noise_riser"),
     "swell": ("growing_room", "reverse_hit", "sub_drop", "falling_sweep", "crash", "pitched_riser"),
     "riff": ("noise_riser", "echo_throw", "reverse_hit", "impact", "crash", "pitched_riser"),
-    "loop": ("echo_throw", "reverse_voice", "pitched_riser", "falling_sweep", "crash", "noise_riser"),
+    "loop": ("echo_throw", "noise_riser", "reverse_voice", "pitched_riser", "falling_sweep", "crash"),
     "held_word": ("reverse_voice", "growing_room", "sub_drop", "reverse_hit", "crash", "falling_sweep"),
     "tease": ("echo_throw", "sub_drop", "impact", "reverse_hit", "noise_riser", "crash"),
     "widen_then_alone": ("crash", "reverse_hit"),
 }
-LOWS = (120, 150, 200, 250, 300)             # the beat's high-pass in the "early" shape: out from the first bar, and further
+LOWS = (120, 130, 140, 160, 180)             # the beat's high-pass in the "early" shape: out from the first bar, and a little further
 # how the low end goes. Seven released remixes read bar by bar, 18 drops: the bass is out before every one, 2 to 30 bars
 # (median 8). "early": for all of the build. "late": the last two bars, for a short or a second build. "stays": only when
 # asked, with a reason.
 SHAPES = ("early", "late", "stays")
-DOWN = {"kick": 19, "clap": 0, "hat": 6}       # dB the beat sits under its kit's usual level, so the drop comes in louder
+DOWN = {"kick": 9, "clap": 0, "hat": 6}       # dB the beat sits under its kit's usual level, so the drop comes in louder
 BED, BODY = 6, -1                            # dB of the bed and of every body track, set by measuring on one song
-_EVEN = {"kind": "compressor", "threshold_db": -14, "ratio": 5, "attack_ms": 15, "release_ms": 120}      # the song's own music
+_EVEN = {"kind": "compressor", "threshold_db": -22, "ratio": 8, "attack_ms": 15, "release_ms": 120}      # the song's own music
 _HOW = {"voice": " (voice_line [from, to] of the loops tool, or voice_bar, in song bars)", "tune": " (\"hook\" or \"riff\")",
         "chords": " (the song's own chords under the build, [[remix bar, name]]: a build takes no new harmony)"}
 _MARK = re.compile(r"^build@([\d.]+) (\w+) \| ([\w ]+):")
@@ -216,7 +216,7 @@ class _Build:
         if self.music_bar:                                           # its own low end leaves with the kick's
             fall = [] if self.shape == "stays" else [[self.end, -4, "hold"]]
             self.own_music("bed", "beat", words, level=BED, strip=[_EVEN],
-                           moves={"level": [[self.start, -4], [self.end, 2], *fall],
+                           moves={"level": [[self.start, -1], [self.end, 0], *fall],
                                   "lowpass": [[self.start, 700], [self.drop, 5500, "slow"]], **self.thinned()})
         elif self.spans(self.start, self.drop):                      # the song's chords on a pad of ours; none read, none
             self.track("bed", "pad.warm", "beat", words, *self.held("close", low="C3"), moves=moves, level=BED)
@@ -227,7 +227,7 @@ class _Build:
 
     # ---- bodies -------------------------------------------------------------------------------------------------------
 
-    def _roll(self, name, sound, words, ramp=(-5, 0), highpass=False, **more):
+    def _roll(self, name, sound, words, ramp=(-1, -6), highpass=False, **more):
         """Quarters, eighths, sixteenths, thirty-seconds; the last two climb in pitch when the shelf says so."""
         plays = []
         for i, ((a, b), per) in enumerate(zip(_stages(self.start, self.end), (1, 2, 4, 8))):
@@ -254,7 +254,7 @@ class _Build:
                   moves=self.thinned())
 
     def toms(self):
-        self._roll("roll", "perc.tom_mid", KINDS["toms"], ramp=(-3, -2), highpass=True)
+        self._roll("roll", "perc.tom_mid", KINDS["toms"], ramp=(-1, -6), highpass=True)
         self.body("low tom", "perc.tom_low", "marks each bar", {"pattern": "X.........x.....", "from": self.start, "to": self.end},
                   level=-3, moves=self.thinned())
 

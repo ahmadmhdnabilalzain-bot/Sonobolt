@@ -54,7 +54,7 @@ def test_the_beat_runs_on_and_its_lows_leave_step_by_step_until_a_hole(bars, hol
     assert min(p["from"] for p in kick["play"]) == 9 and max(p["to"] for p in kick["play"]) == drop - hole
     points = kick["moves"]["highpass"]
     assert [p[2] for p in points[1:]] == ["hold"] * (len(points) - 1) and len(points) >= 4
-    assert [p[1] for p in points] == sorted({p[1] for p in points}) and points[-1][1] >= 250
+    assert [p[1] for p in points] == sorted({p[1] for p in points}) and points[-1][1] >= 160
     assert all(max(p["to"] for p in t["play"]) <= drop - hole for t in beat.values())
 
 
@@ -325,7 +325,7 @@ def highpass(built):
 
 def test_the_low_end_may_leave_early_or_late_or_stay():
     early, late, stays = (made("toms", 8, lows=shape) for shape in ("early", "late", "stays"))
-    assert highpass(early)[0] == [9, 120] and highpass(early)[-1][1] >= 250                          # out from the first bar
+    assert highpass(early)[0] == [9, 120] and highpass(early)[-1][1] >= 160                          # out from the first bar
     assert highpass(late)[1][0] >= 9 + 8 - 2 and highpass(late)[-1][1] >= 250                          # the last two bars
     assert highpass(stays) is None and max(p["to"] for p in beat_of(stays)["kick"]["play"]) == 17      # the beat runs into the drop
     for built, shape in ((early, "early"), (late, "late"), (stays, "stays")):
