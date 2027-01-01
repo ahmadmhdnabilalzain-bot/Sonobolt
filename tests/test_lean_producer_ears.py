@@ -417,6 +417,7 @@ def test_the_original_he_hears_is_the_recording_itself_where_there_is_one(switch
     material.song = Song()
     hearing.meet(material, ears())
     assert ("mix", 12 * BAR, 20 * BAR) in read
+    assert ("vocals", 0, BAR) in read       # who sings where is read on the stem itself: a take may mute words cut by its ends
 
 
 def test_the_trial_refuses_a_broken_clip_that_is_not_broken(switched_on, tmp_path):

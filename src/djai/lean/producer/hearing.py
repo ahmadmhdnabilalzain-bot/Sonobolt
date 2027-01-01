@@ -297,7 +297,13 @@ def _voice_levels(material) -> np.ndarray:
     """Level in dB of the singer in every song bar; empty without a voice part."""
     if "voice" not in material.parts:
         return np.array([])
-    return np.array([rms_db(_take(material, "voice", bar, bar + 1)) for bar in range(1, material.bars + 1)])
+    song = getattr(material, "song", None)      # the stem itself where there is one: a take may mute words cut by its ends
+
+    def bar(n: int) -> np.ndarray:
+        if song is None:
+            return _take(material, "voice", n, n + 1)
+        return _mono(song.read("vocals", int(round(song.at(n))), int(round(song.at(n + 1)))))
+    return np.array([rms_db(bar(n)) for n in range(1, material.bars + 1)])
 
 
 def _passages(material) -> dict[str, int]:
