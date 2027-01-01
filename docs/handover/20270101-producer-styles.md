@@ -73,6 +73,24 @@
 - Tried on store 99 only (all five forms, three lengths): 68 % to 100 % of lines depending on form and cut; "verses held back" in
   full is 124 bars. A plan is not a score: nothing of it was rendered or heard.
 
+## Which styles suit a song (DJAI-683)
+- `styles.suits(material, mood, hand_drums, plucked)`: three styles in order with variant, remix tempo, stretch and reason,
+  and one that does not suit; `styles.tool` says it to the producer; `styles.propose_variant(name, material)` reads what a
+  variant says it wants (`[variants.<name>.when]`). **Our judgement** (`producer/suits.toml`), not measured, not heard.
+- A score in a style outside the three needs a top-level `"why"` (said by `style_rules.faults`).
+- Read from the song: tempo, sung share, maqam, how busy the drums are, words a second. Hand drums are read only with the
+  rhythm chooser in the join, and then only as "yes"; mood and a plucked lead are told, not read.
+- On the built songs, no mood given (none of the four read as a maqam):
+
+| Song | Read | 1 | 2 | 3 | Named as not suiting |
+| --- | --- | --- | --- | --- | --- |
+| 33 | 110 BPM, sung 63 %, drums 0.41 | amapiano (soulful) 111 | reggaeton (moombahton) 108 | house (deep) 118 | club: +10.9 % |
+| 66 | 125 BPM, sung 76 %, drums 0.87 | club 126.5 | house (piano) 124 | afro house (club) 123 | reggaeton: -10.4 % |
+| 99 | 124 BPM, sung 81 %, drums 0.38 | house (piano) 124 | club 125.5 | afro house (club) 123 | reggaeton |
+| 100 | 118 BPM, sung 78 %, drums 0.23 | amapiano (pop) 115 | house (deep) 122 | afro house (arabic) 118 | reggaeton |
+
+  Songs 99 and 66 tie near the top (the mood "party" puts club first on 99): the order between close styles is weak.
+
 ## For the join
 - `pyproject.toml` package data needs `lean/producer/styles/*.toml` and `lean/producer/examples/*.json`.
 - `fits` reads `bpm`, `mode` (the booth's mode record) or `key`, `swing`, and `words` with `bars`. `Material` in the contract has
