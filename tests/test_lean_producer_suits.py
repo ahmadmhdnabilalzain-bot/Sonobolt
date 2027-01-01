@@ -123,6 +123,49 @@ def test_a_kind_alone_is_refused_too(monkeypatch, tmp_path):
     assert styles.propose_variant("club", {"bpm": 128, "maqam": True, "sung_share": 0.8})[0][0] == "soft"
 
 
+# ---------------------------------------------------------------- Arabic: by what is known of the song, maqam or not
+ALIF, LAM = "\u0627", "\u0644"                    # two letters of the Arabic script: no word of a song is written here
+
+
+def timed(*words):
+    return [{"start": k, "end": k + 0.5, "word": w} for k, w in enumerate(words)]
+
+
+@pytest.mark.parametrize("facts, why", [
+    ({"words": timed(ALIF + LAM, LAM + ALIF), "bars": 100}, "its words are in Arabic"),
+    ({"family": "Arabic pop"}, "the ears hear Arabic pop"),
+    ({"region": "the Gulf"}, "the ears hear the Gulf"),
+    ({"rhythm": "khaleeji"}, "its drums play a khaleeji rhythm"),
+    ({"maqam": True}, "it is in a maqam"),
+])
+def test_arabic_is_told_from_the_words_the_ears_the_drums_or_a_maqam(facts, why):
+    assert styles.song_facts({"bpm": 112, **facts})["arabic"] == why
+
+
+@pytest.mark.parametrize("facts", [
+    {"words": timed("one", "two"), "bars": 100}, {"family": "Latin pop", "region": "the Caribbean"}, {"rhythm": "desi"},
+    {"words": timed("\u0679" + ALIF), "bars": 100},                 # a letter of Urdu's own: South Asian, not Arabic
+    {},
+])
+def test_a_song_of_which_nothing_says_arabic_is_not_called_it(facts):
+    assert styles.song_facts({"bpm": 112, **facts})["arabic"] == ""
+
+
+def test_an_arabic_song_in_no_maqam_gets_the_arabic_kind_and_says_how_it_is_known():
+    sung = {"bpm": 112, "sung_share": 0.7, "words": timed(ALIF + LAM), "bars": 100}
+    first, why = styles.propose_variant("afro_house", styles.song_facts(sung))[0]
+    assert first == "arabic" and "its words are in Arabic" in why
+    assert styles.propose_variant("afro_house", styles.song_facts({**sung, "words": timed("one")}))[0][0] == "vocal"
+
+
+def test_hand_drums_the_song_does_not_ask_for_are_offered_as_taste(monkeypatch):
+    sung = {"bpm": 112, "sung_share": 0.7, "energy": 0.4, "words": timed(ALIF + LAM), "bars": 100, "hand_drums": False}
+    got = next(x for x in styles.suits(sung, mood="deep, desert, hypnotic")["suits"] if x["name"] == "afro_house")
+    assert got["variant"] == "arabic" and "your taste" in got["reason"]
+    asked = next(x for x in styles.suits({**sung, "hand_drums": True}, mood="deep, desert, hypnotic")["suits"] if x["name"] == "afro_house")
+    assert "your taste" not in asked["reason"]
+
+
 def test_hand_drums_are_what_the_rhythm_chooser_finds():
     from types import SimpleNamespace
 
@@ -132,9 +175,9 @@ def test_hand_drums_are_what_the_rhythm_chooser_finds():
             made.why_none = lambda beat: "nothing fits"
         return made
 
-    assert styles._hand_drums(chooser([{"name": "khaliji"}]), None, 44100, 124) is True
-    assert styles._hand_drums(chooser([]), None, 44100, 124) is False
-    assert styles._hand_drums(chooser([{"name": "adani"}], new=False), None, 44100, 124) is None      # the older chooser always names one
+    assert styles._hand_drums(chooser([{"name": "khaliji", "family": "khaleeji"}]), None, 44100, 124) == (True, "khaleeji")
+    assert styles._hand_drums(chooser([]), None, 44100, 124) == (False, "")
+    assert styles._hand_drums(chooser([{"name": "adani"}], new=False), None, 44100, 124) == (None, "")  # the older chooser always names one
 
 
 def test_each_suggestion_names_a_form():
