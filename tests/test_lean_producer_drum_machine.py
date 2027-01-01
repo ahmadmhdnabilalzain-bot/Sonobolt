@@ -265,3 +265,9 @@ def test_a_kick_can_be_set_late_and_turned_over():
     plain, moved = kick(), kick(late_ms=5.0, flip=1.0)
     n = int(round(0.005 * RATE))
     assert np.allclose(moved[:n], 0) and np.allclose(moved[n: n + 4000], -plain[:4000])
+
+
+def test_harmonics_give_the_kick_body_above_its_note():
+    """The released kicks hold much more between 125 and 315 Hz than a sine and its click do."""
+    plain, full = (kick(harmonics=h, punch=0.0, drive=0.0, sustain=0.7) for h in (0.0, 1.0))
+    assert share(full, 100, 315) > share(plain, 100, 315) + 4 and note(full) == pytest.approx(note(plain), abs=1.0)
