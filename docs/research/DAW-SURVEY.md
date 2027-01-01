@@ -14,8 +14,8 @@ is that check. Only behaviour was learnt. No code, preset, sample or wavetable w
 ## The ranked table
 Rank: how much it changes what a listener hears in a higher-energy remix that keeps the singer. My judgement, not a measurement.
 **Have** = in the repository; **Building** = a part of `docs/PRODUCER-AGENT.md` covers it; **MISSING** = nobody has it;
-**In the score** = the lead added it to the notation after this table was first sent (commit 1282929), and the sound or the renderer
-still has to carry it out. "Ours" says which; the ranks are as first sent.
+**In the score** = the lead added it to the notation after this table was first sent (commit 1282929, which the lead counts as done);
+the sounds and the renderer carry it out on their builders' branches, not yet joined when this was written. The ranks are as first sent.
 
 ### Missing or half there (give these to the builders first)
 | # | What the three have | Ours | Who should take it | Why it matters in a remix |
@@ -25,10 +25,10 @@ still has to carry it out. "Ours" says which; the ranks are as first sent.
 | 3 | Glide between notes: 808 slides, log drum bends (FL slide notes, Logic and Ableton mono glide) | **In the score**: overlapping notes slide where the sound says it does | sounds_bass | The mark of amapiano log drum, reggaeton and trap 808 |
 | 4 | Choke groups: a closed hat cuts the open one, a chop cuts the last (Ableton 16 groups, FL cut groups) | **In the score** (`choke`) | renderer | Open hats and vocal chops smear over each other |
 | 5 | Shaped ducking: curve, length, lows only (Kickstart, LFOTool, Gross Beat volume) | **In the score** (`curve`, `below`) | renderer | The pump is the energy of club and house; a wrong release kills the groove |
-| 6 | Pitch a voice and keep its formants (Ableton Complex Pro, FL Stretch Pro, Logic Flex Pitch) | **MISSING**: `stretch.py` has no formant setting | voice.py (Rubber Band and Signalsmith both have one to try, recall) | Any key move over about 2 semitones turns the singer small or large, and he must still be recognised |
-| 7 | Auto-slicing at hits and syllables (Slicex, Simpler, Quick Sampler) | Half: `chops` are cut where the score says; words have times, music has no hit list | material.py or voice.py (a list of onsets per part) | Chops that start on the attack, not mid-sound |
+| 6 | Pitch a voice and keep its formants (Ableton Complex Pro, FL Stretch Pro, Logic Flex Pitch) | **MISSING**: `stretch.py` has no formant setting. Given to voice.py | voice.py (Rubber Band and Signalsmith both have one to try, recall) | Any key move over about 2 semitones turns the singer small or large, and he must still be recognised |
+| 7 | Auto-slicing at hits and syllables (Slicex, Simpler, Quick Sampler) | Half: `chops` are cut where the score says; words have times, music has no hit list. Given to material.py | material.py | Chops that start on the attack, not mid-sound |
 | 8 | Groove taken from the record and laid on new parts (Ableton Extract Groove, Logic groove template) | Half: `beat_layer.song_pattern` reads swing and offset; **in the score** (`groove`); `devices.grooves` **building** | devices, material, renderer | New drums that sit in the singer's pocket |
-| 9 | Automating any instrument control: a synth filter opening through a build, macros (all three) | Half: track `lowpass`/`highpass`/`level` moves and fx moves; instrument `values` are fixed numbers | lead (score), renderer | Builds; the track filter covers most of it |
+| 9 | Automating any instrument control: a synth filter opening through a build, macros (all three) | **Proposed and tried**: `values.<name>` moves (`producer/value_moves.py`, handover page value-moves); the shared files are not changed yet | lead | Builds; the track filter covers most of it |
 | 10 | Buses and parallel paths: drum bus glue, parallel crush, returns (all three) | Half: sends `room`/`hall`/`echo`; `daw.mixer` has buses; **in the score** (`buses`) | devices, renderer | Drum punch and glue |
 | 11 | Match a reference's tone and loudness (Logic Mastering Assistant, FL Cloud reference) | Half: `compose/balance.py` band targets and `tonal_eq`, `reference_match.py` | checks, renderer | A remix that is not dull or harsh beside released ones |
 | 12 | Retune single sung notes (Flex Pitch, NewTone, Pitcher) and add harmony voices or vocoder (Vocodex) | **MISSING**: whole takes move by -5 to 5 semitones | voice.py, later | Rarely needed, and it risks the recognition the owner asked for |
@@ -45,7 +45,7 @@ still has to carry it out. "Ours" says which; the ranks are as first sent.
 | Reading harmony and tune | Chord ID, Convert Melody/Harmony/Drums, Flex to MIDI | **Have**: `music/chords`, `music/melody`, `leadsheet` drum reading; `tunes.py` **building** |
 | Instruments | synths, samplers, drum machines | **Building**: bass, synth, drums, recorded hits, played instruments; chops play as `chop.*` |
 | Drum grid, swing | channel rack, Drum Rack, Step Sequencer | **Have**: score patterns with per-track swing; `booth/drummachine` |
-| Piano roll helpers | stamps, strum, arpeggiate, humanise, scale lock, ghost notes, Euclidean, half/double time | **Have** (new): `producer/pattern_tools.py` |
+| Piano roll helpers | stamps, strum, arpeggiate, humanise, scale lock, ghost notes, Euclidean, half/double time | **Have** (new): `producer/pattern_tools.py`, with rolls, flams and choked hat pairs |
 | MIDI effects | chord, scale, arpeggiator, note repeat, randomise, velocity | **Have** (new, done offline by the same tools) |
 | Effects | delays, reverbs, filters, distortion, modulation | **Have**: 45 booth effects in `fx_*`; daw compressor, reverb, delay, EQ |
 | Transitions | risers, impacts, crashes, reverse, silence | **Building** (`risers.py`); `macro.build` |
@@ -57,8 +57,7 @@ still has to carry it out. "Ours" says which; the ranks are as first sent.
 
 ## Warnings for the lead (found while reading our side)
 1. Fixed in 1282929: `score.check` did not check a track's `fx` chain and accepted unknown keys.
-2. The score's `master.lufs` goes to -6 and its example asks -8.5, but `mastering.py` holds true peaks at **-6 dBTP** (the owner's rule for
-   Mix). Both together cannot be met: that would leave 2.5 dB between peak and loudness. The renderer must say which ceiling a remix has.
+2. Settled (DJAI-692): the score's `master.lufs` goes to -6, which Mix's -6 dBTP ceiling could not meet; a remix's ceiling is -1 dBTP.
 
 ## By area: what each tool does and why a remixer uses it
 Ranges are the makers' unless marked. URL keys: `A` = https://www.ableton.com/en/manual/ , `A12` = https://www.ableton.com/en/live-manual/12/ ,

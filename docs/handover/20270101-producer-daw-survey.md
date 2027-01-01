@@ -1,11 +1,12 @@
 # Producer part: the DAW survey and the writing tools (1 January 2027)
 
 Branch `claude/producer-daw-survey-20270101`. Files: `docs/research/DAW-SURVEY.md`, `src/djai/lean/producer/pattern_tools.py`,
-`tests/test_lean_producer_pattern_tools.py`, this page. State: **built** and **measured** as below; not merged; nothing heard.
+`tests/test_lean_producer_pattern_tools.py`, this page; and `producer/value_moves.py` with its test and page
+`20270101-producer-value-moves.md` (a proposal to the lead). State: **built** and **measured** as below; not merged; nothing heard.
 
 ## What it does
 - The survey: what FL Studio, Ableton Live and Logic Pro give a remixer, area by area, and a ranked table of what we lack.
-- `pattern_tools`: 19 functions over the score's forms: note clips, clips of hits, patterns (bars of 16, 12, 24, 32) and chords. The lead's
+- `pattern_tools`: 23 functions over the score's forms: note clips, clips of hits, patterns (bars of 16, 12, 24, 32) and chords. The lead's
   score of commit 1282929 is merged into this branch. The agent gets them from `TOOLS` (name to function) and
   their descriptions from `manual()` (about 7,000 characters). Wrong input raises `ValueError` with words the producer can act on.
 
@@ -14,16 +15,16 @@ Branch `claude/producer-daw-survey-20270101`. Files: `docs/research/DAW-SURVEY.m
 | Chords | `voice_chord` (close, open, drop2, spread; least movement), `chords_clip` |
 | Bass | `bass_follow` (your rhythm, degrees 1 3 5 7 8, leading note) |
 | Piano roll | `arpeggio`, `strum`, `humanise`, `half_time`, `double_time`, `transpose`, `snap` |
-| Drums | `fill` (also `fast`: thirty-seconds), `drop_hits`, `ghost_notes`, `ratchet` (gives a clip of hits), `euclid` |
+| Drums | `fill` (also `fast`: thirty-seconds), `drop_hits`, `ghost_notes`, `ratchet` (gives a clip of hits), `roll` (speeds up, climbs), `flam`, `open_hats`, `hat_tracks` (choke group), `euclid` |
 | Voice | `sung` (song words to remix bars), `gaps`, `answer` |
 | Check | `clashes` (notes against chords, in cents) |
 
 The agent is not wired to them yet: `agent.py`/`brief.py` belong to another part.
 
 ## How it was measured
-- `pytest tests/test_lean_producer_pattern_tools.py`: 50 tests, about 1 s. Notes, hits and patterns are put into a score and passed through
+- `pytest tests/test_lean_producer_pattern_tools.py`: 54 tests, about 1 s. Notes, hits and patterns are put into a score and passed through
   `score.check` with stand-in sounds.
-- A random run (not in the repository): 3,000 seeds through the writing functions, hits and mixed bar lengths included; every result
+- A random run (not in the repository): 2,000 to 3,000 seeds through the writing functions, hits, rolls, flams and mixed bar lengths included; every result
   passed `score.check` (the stand-in sound's range was left wide).
 - Three songs by store number (123, 69, 40), parts from the private release, folder made with `booth.deck` (`sections=False, mend=False`),
   chords read per beat with `music.chords`. The audio was deleted afterwards. The songs were run before the new score forms came in;
@@ -55,7 +56,8 @@ The agent is not wired to them yet: `agent.py`/`brief.py` belong to another part
 1. The top of the survey's table, for the builders: rolls and hits, strips, glide, choke, duck shape, groove and buses are now in the
    score and wait for the renderer and the sounds. Not in anyone's list yet: formants kept when the voice is pitched (rank 6) and a list
    of onsets to cut chops on (rank 7).
-2. Still open: `master.lufs` up to -6 against `mastering.py`'s -6 dBTP ceiling.
+2. The ceiling question is settled (DJAI-692: -1 dBTP for a remix).
+3. Moving an instrument's value over bars: read `20270101-producer-value-moves.md` and apply its patch if you want it.
 
 ## Choices made on the way
 - Names say the direction: strum is `low_first`/`high_first`, not "down"/"up". Quarter tones are written from the note above (`E4-50`).
