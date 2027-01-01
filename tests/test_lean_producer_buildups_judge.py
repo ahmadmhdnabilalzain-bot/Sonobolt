@@ -79,3 +79,27 @@ def test_the_listening_set_is_at_one_loudness_with_every_pair_in_both_orders(tmp
     levels = [np.sqrt(np.mean(sf.read(tmp_path / f)[0] ** 2)) for f in ("toms.wav", "loop.wav", "reference_1.wav")]
     assert max(levels) / min(levels) < 1.02
     assert "missing" in judge.listening_set(tmp_path, ["toms"], [])
+
+
+def test_the_quiet_build_is_not_held_against_the_driving_builds_ranges():
+    found = {"lows_db": [-3, -4], "mid_rise_db": 1, "centroid_hz": [300, 400], "level_span_db": 1, "hole_db": 1, "drop_jump_db": 8}
+    assert judge.outside(found) and judge.outside(found, "widen_then_alone") == []
+    assert judge.outside(found, "toms") == judge.outside(found)
+
+
+def test_a_known_bad_passage_is_heard_against_the_released_ones_and_against_every_build(tmp_path):
+    import soundfile as sf
+
+    noise = np.random.default_rng(1).standard_normal((RATE * 4, 2)) * 0.1
+    for name in ("toms", "loop", "released", "refused"):
+        sf.write(tmp_path / f"{name}.wav", noise, RATE, subtype="PCM_24")
+    listed = judge.listening_set(tmp_path, ["toms", "loop"], [tmp_path / "released.wav"], [tmp_path / "refused.wav"])
+    assert listed["bad"] == ["bad_1.wav"] and (tmp_path / "bad_1.wav").is_file()
+    asked = {}
+    for pair in listed["pairs"]:
+        asked.setdefault(pair["against"], []).append((pair["first"], pair["second"]))
+    assert len(asked["released"]) == 4 and len(asked["bad"]) == 4 and len(asked["bad_against_released"]) == 2
+    for pairs in asked.values():                                        # every pair once each way round
+        assert sorted(pairs) == sorted((b, a) for a, b in pairs) and len(set(pairs)) == len(pairs)
+    assert ("toms.wav", "bad_1.wav") in asked["bad"] and ("bad_1.wav", "reference_1.wav") in asked["bad_against_released"]
+    assert not judge.listening_set(tmp_path, ["toms"], [tmp_path / "released.wav"])["bad"]

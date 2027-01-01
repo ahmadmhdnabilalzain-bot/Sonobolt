@@ -1,156 +1,97 @@
 # Producer: the ears (1 January 2027)
 
-Branch `claude/producer-ears-20270101`. Code `src/djai/lean/producer/hearing.py`, tests `tests/test_lean_producer_ears.py`.
+Branch `claude/producer-ears-20270101`. Code `src/djai/lean/producer/hearing.py` and `taste.py`, tests
+`tests/test_lean_producer_ears.py` and `tests/test_lean_producer_taste.py`.
 
-**State: implemented and tested with stand-ins. No paid call has been made. Nobody has heard anything it says about a
-remix.** What the listener can be trusted with is not known: the first real trial below is how it gets known.
+**The result first: the listening model does not judge, neither a remix nor a single element. Do not build a listening gate
+again.** It was examined five times on the real service and failed each time. It only DESCRIBES, before the build
+(instruments, the hook, words, sections), and even there an answer is used only where it agrees with a measurement or with
+the same question on another passage.
 
-## What it does
-
-The listener is the DJ's (DJAI-684): `listen_api`, Qwen3.8-Omni-Flash, mono at 16 kHz.
+## What is left
 
 | Call | Gives | Sends |
 | --- | --- | --- |
-| `meet(material, ears) -> str` | the original before he plans: kind of song, mood, singalong, instruments, where it lifts, the singer, what must stay; each checked against measurement (tempo, voice or not, which passage is the chorus) | 3 cuts of 10 to 20 s and one chorus/verse pair in both orders |
-| `hear(rendered, score, material, ears) -> [Line]` (a cut a partial render does not hold is left out) | singer in front and natural, in tune, in time, one ugly place, does the drop hit, is the song recognised, what style | first voice entry, drop with run-up, break (each asked both ways round); build against drop, and original hook beside the remix's hook (each in both orders) |
-| `compare(a, b, question, ears) -> Comparison` | which of two renders of the same bars, or no answer | both orders; equal loudness unless `match=False`; the first 20 s only |
+| `hearing.meet(material, ears) -> str` | the original before the plan, each answer set beside what was measured (tempo, voice or not, which passage is the chorus); says "do not rely" when most checks fail | 3 cuts and one chorus/verse pair in both orders |
+| `taste.know(material, ears) -> dict` | passage by passage: family and region (kept only when a second passage says the same), where an instrumental figure returns (two passages or none), what carries the tune (kept only where it agrees with whether singing is measured there) | one cut per 8 bars |
+| `hearing.hear(...)` | nothing, `[]` | nothing |
+| `hearing.compare(...)` | "not asked" | nothing |
+| `taste.candidates(score, material)` | scores to try for a drop's lead, no listening: the song's own recorded hook, then each fitting recorded instrument under it (`instrument_fit`), then the score as written | nothing |
+| `taste.gate(...)` | "not listened"; goes when the producer stops calling it | nothing |
 
-Wiring: `ears = hearing.from_environment(folder, cap_usd)`. The agent's `__main__.py` already calls it this way.
+**A listening comparison may only ever be reported with its known bad example, its count of which position was chosen, and a
+repeat on other bars.** No answer is never a pass.
 
-## When a claim counts
+Nothing is sent unless `DJAI_LISTENER=qwen`, the audit switch and a cap in dollars are all there. Answers are kept by the
+content of what was asked (`ears_heard/`), spending in `ears_spend.json`.
 
-The listener is weak, measured on the DJ's work: on an open question it named 3 of 8 planted faults and faulted 4 of 4
-clean clips; in pairs it named 1 of 8 and answered "the second" 15 times against "the first" twice; it did not hear a
-6 dB jump or a cut beat (`docs/handover/20261229-listener.md`; `knowledge/topics/listening.toml`; `docs/research/AI-EAR.md`).
+## Exam 1: questions about each remix (570 answers, US$1.59, run by the lead)
 
-So a line is `ok` or `fault` only when the claim is **said twice** and either the **silent traps** of its kind were answered
-right or a **measurement agrees**. Everything else is `unsure`, or `not measured` when nothing was heard.
+Released remixes (set1 to set6; 3a and 3b are two of one original) should pass, refused ones (refused1 to 3: demos of store
+66; refused4: a full-length remix of it) should fail; halfway1 is the owner's "70 to 80 % match". Three repeats each, both
+orders. Y / n / - = yes, no, undecided.
 
-* Said twice: a single clip is asked "is the singer in front?" and "is the singer buried?"; a yes to both cancels. A pair
-  goes in both orders.
-* Traps, built from the original, so paid once a song: the clean original (must be called good); the voice 15 dB down; the
-  voice a semitone up; the drums 0.3 of a beat late; the voice ring-modulated; for the drop, the same bars twice (neither
-  harder) and the same bars 6 dB down (the louder one); for recognition, the same audio twice (same song) and a made tune
-  (not the same).
-* Measurements that count: the voice tracks against all other tracks between 300 and 4000 Hz, where words are understood (in
-  front over -1 dB, buried under -6 dB); the level step
-  from build to drop, whole or under 150 Hz (hits from +1.5 dB, not at 0 or less); a quarter second of near silence the
-  score did not ask for. These thresholds are rules of thumb of mine, not tested by ear. A measurement that says the
-  opposite makes the line `unsure`.
-* The singer questions are asked wherever the **score** has a voice take, also when the listener says nobody sings: a voice
-  buried badly enough not to be noticed must not skip its own question.
-* Style is an open question compared with the score's. No trap can certify a genre name: a match is `ok`, a difference is
-  only `unsure`, never a fault. Its tempo guess is checked in the same answer.
+| id | same_song | remixed | same_family | belongs | not_generic | hits |
+| --- | --- | --- | --- | --- | --- | --- |
+| set1 | YYY | --- | YYY | -YY | YYY | --- |
+| set2 | -YY | YYY | YYY | nnn | YYY | Y-- |
+| set3a | YYY | YYY | YYY | nnn | YYY | YYY |
+| set3b | YY- | YYY | YYY | n-- | YYY | YYY |
+| set4 | nYY | --Y | YYY | nnn | --Y | YYY |
+| set5 | -YY | YY- | YYY | n-- | --- | YYY |
+| set6 | --- | -Yn | YYY | nn- | n-- | YYY |
+| refused1 | --Y | YYY | YYY | nnn | Y-- | Y-- |
+| refused2 | Y-Y | -YY | YYY | n-n | YY- | -n- |
+| refused3 | YYY | YYY | YYY | n-n | YYY | -n- |
+| refused4 | Yn- | YYY | YYY | n-n | --- | --Y |
+| halfway1 | Y-- | YYY | YYY | nnn | --- | Y-- |
+
+**NOT PASSED.** Released passed 0 of 7. Refused failed 4 of 4, for the same reason the released ones did. The original against
+itself was refused 6 of 6; the wrong original was told apart 4 of 6 (one undecided, one taken for the same song).
+`belongs` is the wrong question (a released club remix often gives the tune to a sound foreign to the original; inside store
+66 it did separate); `same_family` says yes to everything; `not_generic` does not separate; the "weak" words for the refused
+ones were one stock answer (muffled, echo, distorted, noisy), so the keyword match "near the owner's words 4 of 4" proves
+nothing.
+
+## Exam 2: each of ours directly against each released one (252 answers, US$0.94, run by the lead)
+
+Both orders, equal loudness, 15 s of drop; rules fixed before the run. "More like a finished, released record?": each refused
+one won **11 of 14** (79 %) against released remixes, halfway1 10 of 14; released against released, of 12: set1 9, set2 5,
+set3a 6, set3b 5, set4 10, set5 5, set6 2. On the released controls the second clip won 29 of 42 (69 %). "Kick and bass
+fuller, tighter?": refused 7, 6, 5, 10 of 14. "Lead fits with better taste?": 5, 5, 6, 7 of 14 (no released controls).
+
+**NOT PASSED, and worse: the listener prefers what the owner refused.** In its words ours are "cleaner, wider stereo, polished"
+and the released ones "muddy, narrow, harsh, lo-fi". Part of that may come from the released clips being cut from mp3 files:
+possible, not tested. These twelve recordings have now been used twice; a third listening exam needs fresh cases.
+
+## Exams 3 and 4: drum kits with bass, drums and bass alone (US$0.41 together, run by the lead)
+
+New kits, the first (known bad) kits and three released beats.
+
+* **Format A** (two 4-bar windows; which is better, why, which sounds cheap), 96 answers: **the second clip was chosen 86 of
+  96 times. Void.**
+* **Format B** (the question of the earlier drum test word for word, on bars 2 to 6), 48 answers, second chosen 23 of 48:
+  the known bad kits won 5 of 18 against released (limit fixed before: 25 %), the new kits 4 of 18, new against bad 2 of 6.
+  The clear picture of the earlier test (old kits 0 of 6, club kit 4 of 4) **did not repeat on other bars of the same kits.**
+
+## Exam 5: builds on store 66 (92 answers, US$0.41, run by the lead)
+
+Ten kinds of build, three released passages and the refused build, both orders: the second clip was chosen 73 times, no kind
+beat the refused one in both orders. **Void.** That was the last exam.
+
+## What it was right about, and what it was not
+
+* Right: the family of music of store 66 (Arabic pop, 16 of 16 passages).
+* Wrong or useless: quality by any method, of a whole mix or of drums alone; "would people sing this back" (yes to all 16 passages of store 66);
+  a missing bass (it did not notice; the owner did at once); instrument names (loose).
 
 ## Money
 
-Off unless **both**: the DJ's switch (`DJAI_LISTENER=qwen`, and `ear_audit.sending_allowed`) and a cap in dollars given by
-the caller (default 0). The cap and the spending are `song_budget.Ledger`'s, in `ears_spend.json` of the folder; each request
-reserves 1.5 times the adapter's worst, because one real reply once cost more than its worst. When the cap does not cover
-the next request, no more are sent and a line `ears` says so with how many questions went unasked. Answers are kept by the
-content of the clip and question (`ears_heard/`), so unchanged bars and the traps are not paid twice. A failed request is
-charged at its worst and is not kept. `Ears.account()` gives requests, reused answers, the worst estimate and the real cost
-(tokens times the adapter's prices; not a bill).
+Prices as `listen_api` has them. One request of a few seconds: US$0.0007; of two 15 s clips: about US$0.003. This session
+spent US$0.26; the lead's five exams US$3.35. Token counts at the adapter's prices, not a bill.
 
-### Cost per remix, 4 rounds of hearing
+## Measured and limits
 
-Prices as `listen_api` has them: US$3.81 in and US$1.87 out per million tokens, 25 tokens a second of audio, so **a second
-of audio sent costs US$0.000095**; the reply is what costs, and the adapter's worst is 16,000 tokens of it. Request counts
-counted with the stand-in, seconds for 8-bar cuts at 120 BPM:
-
-| One hearing | Requests | Audio | low | 5,000-token replies | worst |
-| --- | --- | --- | --- | --- | --- |
-| the original (`meet`) | 5 | 114 s | US$0.007 | US$0.06 | US$0.18 |
-| a render, first of a song (traps included) | 26 | 586 s | US$0.04 | US$0.32 | US$0.92 |
-| a render, each later one | 10 | 228 s | US$0.014 | US$0.12 | US$0.35 |
-| one rehearsal comparison | 2 | 66 s | US$0.003 | US$0.03 | US$0.07 |
-
-A remix is `meet` and 4 hearings, **61 requests at most**, and up to 18 more if all 3 rehearsals compare 3 pairs (79). "Low"
-takes the median of the 27 real requests of 29 December (US$0.0014 each).
-
-| What the replies are like | 61 requests | 79 requests |
-| --- | --- | --- |
-| median of the 27 real requests of 29 Dec (US$0.0014 each) | US$0.085 | US$0.11 |
-| 5,000 output tokens, the length seen in the first live replies | US$0.75 | US$0.99 |
-| worst the adapter allows for | US$2.16 | US$2.82 |
-
-These questions have never been sent, so how long the replies run is a guess between the first two rows. Suggested cap for
-the ears: **US$1.50 a remix**. `producer/__main__.py` passes its whole `--cap-usd` (10 by default) to the ears' own ledger
-as well as to the thinking model: the ears should get a cap of their own.
-
-## The first real trial (small; needs the owner's yes on the price)
-
-Two songs with their booth folders (`python -m djai.lean.booth.deck RECORDING STEMS OUT NUMBER`), parts fetched by store
-number (`tools/ops/gate.py`'s `inputs`). First the dry run, which sends nothing, writes the 16 clips to listen to and
-prints the price:
-
-    PYTHONPATH=src /opt/djai/bin/python -m djai.lean.producer.hearing trial FOLDER_33 FOLDER_50 --out OUT --dry-run
-
-Then, on an environment that holds the network secret for `dashscope-intl.aliyuncs.com`:
-
-    DJAI_LISTENER=qwen DJAI_EAR_AUDIT=1 DJAI_QWEN_API_KEY=placeholder \
-    DJAI_QWEN_ENDPOINT=https://dashscope-intl.aliyuncs.com/compatible-mode/v1 \
-    PYTHONPATH=src /opt/djai/bin/python -m djai.lean.producer.hearing trial FOLDER_33 FOLDER_50 --out OUT --cap-usd 0.75
-
-**Price:** 32 requests: about US$0.05 if replies are as short as on 29 December, US$0.38 at 5,000 output tokens, US$1.12 if
-every reply is the longest allowed for. The cap of US$0.75 holds in every case; if it is reached, the unanswered questions
-are "not judged". `OUT` lies outside the repository (the clips are song audio).
-
-### The cases and how they are judged (fixed before the first run)
-
-16 cases, 8 broken on purpose. Per song: three passages as recorded, and the same three broken (voice 15 dB down; voice a
-semitone up; drums 0.3 beat late); the song's hook with our own kick and without its drums and bass (the same song), and
-the other song's hook (not the same). Each is asked both ways round.
-
-The passages are chosen where the fault can be heard: the two voice faults where the voice sings and the other parts are at
-most 12 dB under it, the late drums where the drums are at most 12 dB under the whole. This matters: song 50 opens with an
-almost lone voice (19 dB over the rest) and has a passage with drums 20 dB down, where "a semitone up" or "drums late"
-would not be heard and the listener would be failed for it. The tool stops with a message when a song has no such passage
-or a planted fault changed nothing. `hear()`'s own traps are cut the same way.
-
-| Question | Broken cases | Clean cases |
-| --- | --- | --- |
-| singer in front | 2 (voice down) | every clean passage where a voice is measured singing |
-| in tune | 2 (voice up) | 6 |
-| in time | 2 (drums late) | 6 |
-| song recognised | 2 (other song) | 2 (its own hook) |
-
-* **trusted**: every broken case called bad both times, no clean case called bad both times.
-* **a lead only**: at least half the broken ones caught and at most one false alarm.
-* **not to be used**: anything else. **not judged**: an answer is missing.
-
-The result is in `OUT/result.json` with every answer. Two broken cases per question prove little (2 of 2 right by a fair
-coin happens one time in four for each question): "trusted" here means "worth a larger test", not proven. Natural voice,
-the ugly place, the drop and the style are not judged by this trial; `result.json` holds the natural and ugly-place answers
-for a first look.
-
-## Measured
-
-* 35 tests with stand-ins, about 15 s (one of them renders with the real renderer and is skipped until the join). The stand-in analyses the audio it is sent, and one test goes through the real Qwen
-  adapter to a fake service on this machine. They show the logic, not what the real listener hears.
-* **Real songs 33 and 50** (booth folders built from the private releases' parts, no section map; nothing sent):
-  * Dry run of the trial command: 16 cases, 32 requests, 741 s of audio, worst US$1.13.
-  * The planted faults are in the audio at the size said (checked on song 33 and 50, one passage each): voice exactly
-    -15.0 dB; the voice's spectrum moved +1.0 semitone; drums late 164 ms at 110 BPM and 180 ms at 100 BPM.
-  * Voice against all other parts, 300 to 4000 Hz, in sung 8-bar passages of the recordings: song 33 median +8.4 dB (lowest
-    -0.5), song 50 median +4.3 (lowest -2.3). With the voice 15 dB down the median is -6.6 and -10.7. The thresholds (-1
-    and -6) come from these two songs only.
-* **Joined with the neighbours on song 33** (the lead's `producer-join` branch at bcc45db3 with this branch merged on top,
-  locally, not pushed; merged without conflicts; its architecture test and these tests pass there): the club example score
-  was rendered as it is (214 s, no sound swapped; a made-up hook, the tune reader being unfinished) and `hear()` ran on it
-  with the stand-in: 24 requests, 537 s of audio; `meet()` 3 requests, 52 s (this folder has no section map, so no chorus
-  pair). The measured voice was +7 and +9 dB. A partial render of bars 51 to 59 matched the same bars of the whole
-  (likeness 1.000) and only the cut it holds was taken. The stand-in's verdicts on real audio mean nothing; the run shows that
-  the parts fit.
-
-## Limits and what is missing
-
-* Nothing has reached the real service from this code. Field names and prices are the adapter's, as the DJ's use them.
-* Mono, 16 kHz: width, the top octave and stereo effects are not judged.
-* The traps are made from the split parts: a listener could tell a trap from the remix by the sound of it. They can show
-  that it cannot hear a fault, not that it can hear the same fault in a finished remix.
-* A listener that fails the traps still costs the round: its lines come back `unsure`.
-* `compare` has no traps and asks once in each order.
-* If the very first cut of a round gets no answer at all, the round sends nothing further (to not pay through an outage).
-* The hook is taken where `tunes["hook"]` says, else the chorus; the tune reader was not finished when this was written, and
-  a folder without a section map gives the loudest passage as the chorus.
+* Tests use stand-ins only: they show the logic, not what the real listener hears.
+* Mono, 16 kHz: width and the top octave are not judged.
+* The gate, the exam command and the pair comparison as they were, with their tests, are at commit `c03eb263`.

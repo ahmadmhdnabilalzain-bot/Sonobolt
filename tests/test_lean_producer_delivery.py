@@ -12,7 +12,7 @@ import soundfile as sf
 
 pytest.importorskip("djai.lean.producer.render", reason="the delivery stands on the material reader and the renderer")
 
-from djai.lean.producer import delivery, render, sound_registry
+from djai.lean.producer import delivery, render
 
 RATE, BPM, BARS, BEAT0 = 44100, 100.0, 10, 13230
 
@@ -54,8 +54,9 @@ def made_song(folder, figure=True):
     (folder / "song.json").write_text(json.dumps({"no": "7", "bpm": BPM, "beat0": BEAT0, "bars": BARS, "scale": 1 / 32767}))
 
 
-def pick(kind, role, low=0, high=127):
-    return next(n for n, s in sorted(sound_registry.sounds().items()) if s.kind == kind and s.role == role and s.ready() and s.low <= low and s.high >= high)
+# Synthesised sounds, named: what is "first by name" changes with the recorded packs installed, and a recorded brass stab's
+# overtones read as another key.
+KICK, LEAD, BASS, PAD = "kick.afro", "bell.fm", "bass.808", "chords.supersaw"
 
 
 def score(**changes):
@@ -63,11 +64,11 @@ def score(**changes):
     out = {"bpm": 120, "bars": 16, "key": "A minor",
            "sections": [{"name": "i", "kind": "intro", "from": 1, "to": 3, "energy": 0.3}, {"name": "c", "kind": "chorus", "from": 3, "to": 9, "energy": 0.9},
                         {"name": "o", "kind": "outro", "from": 9, "to": 17, "energy": 0.3}],
-           "tracks": [{"name": "kick", "sound": pick("drum", "kick"), "play": [{"pattern": "X...x...x...x...", "from": 1, "to": 17}]},
-                      {"name": "lead", "sound": pick("notes", "lead", 60, 84), "play": [{"tune": NAME["sung"], "from": 3, "to": 9}]},      # the line the singer sings
-                      {"name": "bass", "sound": pick("notes", "bass", 40, 45),
+           "tracks": [{"name": "kick", "sound": KICK, "play": [{"pattern": "X...x...x...x...", "from": 1, "to": 17}]},
+                      {"name": "lead", "sound": LEAD, "play": [{"tune": NAME["sung"], "from": 3, "to": 9}]},      # the line the singer sings
+                      {"name": "bass", "sound": BASS,
                        "play": [{"notes": [[1, 1, 7, "A2", 0.9], [1, 9, 7, "E2", 0.9]], "bars": 1, "from": 1, "to": 17}]},
-                      {"name": "pad", "sound": pick("notes", "chords", 57, 64), "play": [{"notes": held("A3", "C4", "E4"), "bars": 1, "from": 1, "to": 17}]},
+                      {"name": "pad", "sound": PAD, "play": [{"notes": held("A3", "C4", "E4"), "bars": 1, "from": 1, "to": 17}]},
                       {"name": "voice", "part": "voice", "play": [{"take": [3, 9], "at": 3}]}]}
     return {**copy.deepcopy(out), **changes}
 
@@ -97,11 +98,22 @@ def cut_of(the_score, material, bars=None):
                            at=lambda bar: full.at(bar) - lo, report=full.report)
 
 
+def stood_versions(the_score, material):
+    """Versions made from the one whole render: lengths as the real ones, without rendering each."""
+    full = whole(the_score, material)
+    bars = the_score["bars"]
+    longer = SimpleNamespace(rate=full.rate, mix=np.concatenate([full.mix, full.mix[:full.at(33) - full.at(1)] if bars >= 32 else
+                                                                 np.tile(full.mix, (3, 1))[:full.at(bars + 1) * 2]]))
+    return {"full": full, "extended": longer, "extra_bars": 32 if bars >= 32 else bars * 2, "radio": (1.0, bars + 1.0),
+            "instrumental": SimpleNamespace(rate=full.rate, mix=full.mix), "a_cappella": SimpleNamespace(rate=full.rate, mix=full.tracks["voice"])}
+
+
 class Stood(delivery.Studio):
     """The real neighbours, each song read once, with the tempo reader stood in for and what a test breaks."""
 
-    def __init__(self, material=lambda m: m, played=lambda r, s: r, render_spans=cut_of):
+    def __init__(self, material=lambda m: m, played=lambda r, s: r, render_spans=cut_of, versions=None):
         super().__init__()
+        self.versions = versions or stood_versions
         load = self.load
         self.load = lambda folder: material(READ.setdefault(str(folder), load(folder)))
         self.render = lambda s, m, bars=None: played(render_spans(s, m, bars=bars), s)
@@ -130,7 +142,9 @@ def a_run(tmp_path, song, the_score=None, record=None, material=lambda m: m):
 @pytest.fixture(scope="module")
 def delivered(tmp_path_factory, song):
     run = a_run(tmp_path_factory.mktemp("good"), song)
-    return run, delivery.make(run, studio=Stood(render_spans=render.render))        # the run says where its song folder is
+    studio = Stood(render_spans=render.render)
+    studio.versions = delivery.Studio().versions                                     # the real versions, rendered
+    return run, delivery.make(run, studio=studio)                                   # the run says where its song folder is
 
 
 def read_midi(data):
@@ -161,7 +175,7 @@ def test_the_delivery_holds_all_the_owner_asked_for(delivered):
     run, got = delivered
     assert got["ok"], got["why"]
     assert {c["name"] for c in got["checks"]} == {"beat", "notes", "key of the original", "tempo of the original", "key of the remix",
-                                                  "tempo of the remix", "clicks", "singer moved", "singer's key"} and all(c["ok"] for c in got["checks"])
+                                                  "tempo of the remix", "clicks", "singer moved", "singer's key", "notes in key", "tuning", "midi", "versions"} and all(c["ok"] for c in got["checks"])
     names = {p.name for p in got["folder"].iterdir()}
     assert names >= {"1_remix.mp3", "2_singer_over_new_beat.mp3", "3_melody_before.mp3", "3_melody_after.mp3", "4_melody.mid", "4_new_parts.mid",
                      "5_key_and_tempo.txt", "page.html", "delivery.json", *[f"6_{p}_{w}.mp3" for p in delivery.PARTS for w in ("before", "after")]}
@@ -245,6 +259,77 @@ def test_a_singer_moved_far_is_refused_unless_the_score_says_why(tmp_path, song)
     (tmp_path / "b").mkdir()
     got = delivery.make(a_run(tmp_path / "b", song, moved), studio=Stood())
     assert not any(w.startswith("singer moved") for w in got["why"]), got["why"]
+
+
+def seconds(path):
+    return sf.info(path).duration
+
+
+def test_every_version_is_written_at_its_length_and_listed_with_key_and_tempo(delivered):
+    folder = delivered[1]["folder"]
+    whole_s = seconds(folder / "1_remix.mp3")
+    assert seconds(folder / "7_extended.mp3") == pytest.approx(whole_s + 32 * 2.0, abs=0.2)       # 16 bars of beat each side
+    assert seconds(folder / "7_instrumental.mp3") == pytest.approx(whole_s, abs=0.2)
+    assert seconds(folder / "7_a_cappella.mp3") == pytest.approx(whole_s, abs=0.2)
+    assert 0 < seconds(folder / "7_radio.mp3") <= whole_s + 0.2
+    listed = (folder / "5_key_and_tempo.txt").read_text()
+    for name, key, bpm in (("7_radio.mp3", "A minor", "120 BPM"), ("7_extended.mp3", "A minor", "120 BPM"),
+                           ("3_melody_before.mp3", "A minor", "100 BPM"), ("4_melody.mid", "A minor", "100 BPM"), ("4_new_parts.mid", "A minor", "120 BPM")):
+        line = next(x for x in listed.splitlines() if x.startswith(name))
+        assert key in line and bpm in line, line
+
+
+def test_a_silent_version_is_refused(tmp_path, song):
+    def hushed(the_score, material):
+        out = stood_versions(the_score, material)
+        out["instrumental"] = SimpleNamespace(rate=out["full"].rate, mix=out["full"].mix * 0)
+        return out
+
+    got = delivery.make(a_run(tmp_path, song), studio=Stood(versions=hushed))
+    assert not got["ok"] and any(w.startswith("versions") and "instrumental" in w for w in got["why"]), got["why"]
+
+
+def test_midi_that_does_not_read_back_as_written_is_refused(tmp_path, song, monkeypatch):
+    real = delivery.midi_file
+    monkeypatch.setattr(delivery, "midi_file", lambda tracks, bpm, key, signature: real(tracks, bpm * 2, key, signature))
+    got = delivery.make(a_run(tmp_path, song), studio=Stood())
+    assert not got["ok"] and any(w.startswith("midi") for w in got["why"]), got["why"]
+
+
+def reader_says(monkeypatch, first, second):
+    """The key reader hears the remix (32 s) as ``first`` with ``second`` behind it, and is sure of itself."""
+    real = delivery.estimate_key
+    monkeypatch.setattr(delivery, "estimate_key", lambda x, rate: {"key": first, "runner_up": {"key": second}, "confidence": 0.6}
+                        if len(x) / rate > 28 else real(x, rate))
+
+
+def test_a_fifth_heard_by_the_reader_alone_is_said_to_be_unsure_and_delivered(tmp_path, song, monkeypatch):
+    reader_says(monkeypatch, "E minor", "A minor")                       # strong overtones: the notes are still in A minor
+    got = delivery.make(a_run(tmp_path, song), studio=Stood())
+    assert got["ok"], got["why"]
+    assert next(c["text"] for c in got["checks"] if c["name"] == "key of the remix").startswith("unsure")
+    said = (got["folder"] / "5_key_and_tempo.txt").read_text()
+    assert "unsure" in said.splitlines()[1], said
+
+
+@pytest.mark.parametrize("first, second", [("E minor", "D minor"), ("C# major", "A minor")])
+def test_another_key_without_that_excuse_is_still_refused(tmp_path, song, monkeypatch, first, second):
+    reader_says(monkeypatch, first, second)
+    got = delivery.make(a_run(tmp_path, song), studio=Stood())
+    assert not got["ok"] and any(w.startswith("key of the remix") for w in got["why"]), got["why"]
+
+
+def test_notes_that_leave_the_song_s_key_are_refused_whatever_the_reader_hears(tmp_path, song, monkeypatch):
+    reader_says(monkeypatch, "E minor", "A minor")
+    wrong = score()
+    wrong["tracks"][3]["play"] = [{"notes": [[1, 1, 15, p, 0.7] for p in ("C#4", "D#4", "F#4")], "bars": 1, "from": 1, "to": 17}]
+    got = delivery.make(a_run(tmp_path, song, wrong), studio=Stood())
+    assert not got["ok"] and any(w.startswith("notes in key") for w in got["why"]), got["why"]
+
+
+def test_new_notes_tuned_away_from_the_singer_are_refused(tmp_path, song):
+    got = delivery.make(a_run(tmp_path, song, score(cents=45)), studio=Stood())
+    assert not got["ok"] and any(w.startswith("tuning") and "cents from where the song is" in w for w in got["why"]), got["why"]
 
 
 def test_a_click_in_any_file(tmp_path, song):
