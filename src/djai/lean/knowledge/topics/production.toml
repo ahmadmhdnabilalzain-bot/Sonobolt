@@ -1158,12 +1158,12 @@ stages = ["remix"]
 symptoms = ["loudness", "true_peak", "uneven"]
 when = "Kick and snare peaks stand far above the rest and the limiter has to catch them."
 unless = "The drums are already dense, or distortion is heard on them."
-do = "Shave the sharpest peaks before the limiter, about 1 to 3 dB on kick and clap: put the drums in a bus with {kind: clip, relative: true, ceiling_db: -2, knee_db: 3}. The usual kick chain and the style's master already clip a little, so compare at equal loudness."
+do = "Clip only stray peaks, a dB or two, and check the attack of kick and clap after it. Do not buy loudness with a clip on the drums or their bus: on our renders a 3 dB clip on the drum bus cost about 3 dB of kick and clap attack. When the loudness asked needs more than that, let the loudness give way."
 because = "Clipping a very short peak is hardly heard and leaves the limiter less to do; sound sources put it just before the final limiter."
 listen_for = "Crackle or a papery kick: too much. In numbers: peak falls 2 to 3 dB with short-term loudness unchanged."
 basis = "vendor"
 source = "https://www.gearnews.com/?p=244404 (search extract) and https://www.soundonsound.com/sound-advice/q-whats-best-way-clip-my-drums (search extract)"
-own = "The bus way and the values. Sources give from 0.5 to 2 dB on a bus up to 3 to 6 dB on single tracks."
+own = "The dB or two and the rule that loudness gives way. The 3 dB of attack was measured on example renders by the devices part, not listened to."
 
 [[entry]]
 id = "production.saturate-for-loudness"
