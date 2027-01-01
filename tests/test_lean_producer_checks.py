@@ -478,6 +478,7 @@ def test_a_drop_built_from_a_looped_line_is_the_singer_too():
     _named(score, "voice")["play"] = [{"take": [9, 11], "at": at} for at in range(21, 37, 2)]          # the hook's first 2 bars, 8 times
     got = lines(score, ("singer",))["singer"]
     assert got.state == "ok", got
+    assert int(got.text.split("found in ")[1].split(" %")[0]) >= 90, got.text          # both bars of the loop, not only its first
 
     def other(tracks):                                                   # the same loop places, another singer
         x = np.zeros(len(tracks["voice"]))
