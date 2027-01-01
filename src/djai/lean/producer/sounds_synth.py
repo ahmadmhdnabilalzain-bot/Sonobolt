@@ -521,10 +521,10 @@ _add("keys.epiano", "chords", "mellow FM electric piano with a tine, harder note
       "width": _width(0.5)}, 36, 96)
 _add("bell.fm", "lead", "FM bell that rings on after the key; attack 2 ms, spectrum about 970 Hz, narrow, 40 dB down in 2.5 s", _bell,
      {"bright": _bright(), "attack": _attack(0.002), "release": _release(1.2), "decay": _decay(2.5, 0.3, 8.0), "width": _width(0.5)}, 60, 100)
-_add("mallet.marimba", "lead", "marimba-like wooden mallet, round and dry; attack 3 ms, spectrum about 290 Hz, narrow, gone in 0.45 s",
+_add("mallet.made_marimba", "lead", "marimba-like wooden mallet, round and dry; attack 3 ms, spectrum about 290 Hz, narrow, gone in 0.45 s",
      _mallet((1.0, 3.99, 9.9), (1.0, 0.5, 0.22), (1.0, 0.3, 0.12), 0.14, 0.9),
      {"bright": _bright(), "attack": _attack(0.002), "release": _release(0.25), "decay": _decay(0.9), "width": _width(0.3)}, 45, 96)
-_add("mallet.kalimba", "lead", "kalimba-like thumb piano, a clear tone with a small ping; attack 3 ms, spectrum about 310 Hz, narrow, gone in 0.69 s",
+_add("mallet.made_kalimba", "lead", "kalimba-like thumb piano, a clear tone with a small ping; attack 3 ms, spectrum about 310 Hz, narrow, gone in 0.69 s",
      _mallet((1.0, 2.0, 6.27, 17.55), (1.0, 0.12, 0.5, 0.15), (1.0, 0.5, 0.2, 0.08), 0.12, 1.4),
      {"bright": _bright(), "attack": _attack(0.002), "release": _release(0.3), "decay": _decay(1.4), "width": _width(0.3)}, 55, 96)
 
