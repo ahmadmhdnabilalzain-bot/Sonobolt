@@ -184,7 +184,8 @@ def _say_what_is_missing() -> None:
     every = packs.packs()
     if away := [name for name, pack in every.items() if not all(pack.here(file) for file in pack.files)]:
         sys.stderr.write(f"producer: {len(away)} of {len(every)} packs of recorded sounds are not on this machine ({', '.join(away)}), "
-                         "so their sounds are left out. Fetch them with: python -m djai.lean.producer.packs fetch\n")
+                         "so their sounds are left out. Fetch the usual ones with: python -m djai.lean.producer.packs fetch "
+                         "(every one: ... fetch all)\n")
 
 
 def main(argv: list[str] | None = None) -> int:

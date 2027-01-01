@@ -258,7 +258,7 @@ Built 1 January 2027, separate from the library above. **Status:** implemented a
 measured; every sound rendered. **Nobody has listened to any of them.**
 
 ```sh
-PYTHONPATH=src python -m djai.lean.producer.packs fetch      # 406 files, each checked against its SHA-256
+PYTHONPATH=src python -m djai.lean.producer.packs fetch      # 404 files, each checked against its SHA-256
 PYTHONPATH=src python -m djai.lean.producer.packs verify     # or: list
 PYTHONPATH=src python -m djai.lean.producer.sounds_hits      # every sound: ready or not, and its words
 ```
@@ -285,7 +285,7 @@ This is a reading of licence texts, not legal advice. Two risks remain: Faderhau
 "synthesized from scratch" cannot be checked from outside; the Sonic Pi samples were marked CC0 by freesound.org
 uploaders whose own pages were not read (that host is closed to this machine).
 
-### The sounds: 106, by what they are
+### The sounds: 105, by what they are
 
 | Role in the score | Count | What |
 | --- | --- | --- |
@@ -293,7 +293,7 @@ uploaders whose own pages were not read (that host is closed to this machine).
 | snare | 15 | 7 claps (4 electronic, group, solo, cupped) and a dry hand clap, 5 electronic snares (one a dembow snare), acoustic snare, cross-stick rim |
 | hats | 14 | 6 closed (5 electronic, 1 real), 5 open (4 electronic, 1 real), 3 rides |
 | fx | 4 | 2 crashes, china, electronic crash |
-| percussion | 57 | 6 shakers, cabasa, maracas, 3 tambourines, 6 darbuka strokes (3 dum/tek/pa with many takes, 3 from a second drum), 4 frame drum strokes, finger cymbal, djembe, 5 conga, 2 bongo, 2 cajon, 5 tabla, 2 cowbell, 2 agogo, claves, woodblock, 2 triangle, guiro, castanets, 2 slit drum, 2 snaps, stomp, 2 electronic toms, 3 electronic percussion |
+| percussion | 56 | 6 shakers, cabasa, maracas, 3 tambourines, 6 darbuka strokes (3 dum/tek/pa with many takes, 3 from a second drum), 3 frame drum strokes, finger cymbal, djembe, 5 conga, 2 bongo, 2 cajon, 5 tabla, 2 cowbell, 2 agogo, claves, woodblock, 2 triangle, guiro, castanets, 2 slit drum, 2 snaps, stomp, 2 electronic toms, 3 electronic percussion |
 
 Real recordings have up to 6 strengths and 20 takes in turn; most electronic sounds are one file, which is varied a
 little in level and pitch from hit to hit. Each sound takes `tune` (semitones) and `decay`.
@@ -306,6 +306,17 @@ full-scale samples. Electronic sounds were taken as the file nearest a target pe
 short, some click") among files without clipped runs; recorded instruments were taken whole, by the maker's strength
 layers and takes. The words beside each sound are made from those numbers. Measurements cannot tell character, room,
 noise under the hit or whether a sound is good. The note is a guess where the drum has no clear pitch.
+
+### What is done to a file as it is loaded
+
+The pinned file stays as published. A file with rumble under 10 Hz (more than a thousandth of its energy) is cut under
+25 Hz; the sides under 150 Hz are folded to the middle; a lead-in 12 dB or more under the hit is shortened to 12 ms
+before the steepest rise. A take recorded less than 45 dB over its last bit is not used: levelled up, its noise would sit
+under the hit (left out for this: the frame drum tapped by hand, and one soft low-conga take). Measured on all 106 as
+then played (the bass builder's three rules): no sound with rumble, none
+wide in the bass. **22 still read more than 15 ms late** by the steepest-rise timer the studio's checks use: claps
+(several bursts over 35 ms), shaker and tambourine strokes, and drums whose level only ripples. They start at full level,
+so nothing is cut; whether any of them sounds late is for an ear.
 
 ### What has no free single hit here
 
@@ -326,3 +337,9 @@ CC0). For riq and daf it found loops only; for mirwas nothing.
 licence), Salamander and other SA kits, Dirt-Samples, Zenodo and sample.cloud (hosts closed here), DrumGizmo kits (CC-BY,
 rock kits, not needed yet).
 
+
+### The kits (`producer/drum_maker.py`, `sounds_kits.py`)
+
+`kit.<style>_kick`, `_clap`, `_hat`, `_openhat`, `_shaker` for club, house, afro, amapiano, reggaeton and khaleeji: made
+layers with the recordings above laid in, measured, never heard. Three recorded bass drums were added to `hits-sonic-pi`
+for the kicks (`drum_heavy_kick`, `drum_bass_hard`, `drum_bass_soft`, CC0, same licence words as above).

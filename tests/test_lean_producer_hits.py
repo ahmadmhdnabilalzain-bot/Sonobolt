@@ -10,6 +10,7 @@ import zipfile
 import numpy as np
 import pytest
 import soundfile as sf
+from scipy.signal import butter, sosfiltfilt
 
 from djai.lean.producer import packs, score
 from djai.lean.producer import sound_registry as R
@@ -179,6 +180,23 @@ def test_every_sound_of_the_table_is_whole_and_registered():
         assert all(file in every[pack].files for pack, file in H.files_of(e)), name
 
 
+def test_no_recording_is_so_quiet_that_its_bit_steps_show():
+    """Every hit is levelled up to the same peak, so a take recorded 30 dB over its last bit plays with that noise 30 dB
+    under the hit. Judged on the files that are fetched here."""
+    here = [(name, packs.packs()[pack], file) for name, e in H.table().items() for layer in e["layers"] for pack, file in layer
+            if packs.packs()[pack].here(file)]
+    if not here:
+        pytest.skip("no sample packs on this machine")
+    bit = {"PCM_U8": 2.0 ** -7, "PCM_16": 2.0 ** -15, "PCM_24": 2.0 ** -23}
+    poor = []
+    for name, pack, file in here:
+        path = pack.path(file)
+        over = 20 * np.log10(np.abs(sf.read(path)[0]).max() / bit.get(sf.info(path).subtype, 2.0 ** -23))
+        if over < 45:
+            poor.append(f"{name}: {file} {over:.0f} dB")
+    assert not poor, poor
+
+
 def test_a_sound_without_its_files_is_not_ready(tmp_path, monkeypatch):
     monkeypatch.setenv(packs.ENV, str(tmp_path))
     packs.packs.cache_clear()
@@ -205,3 +223,32 @@ def test_without_files_nothing_is_listed(tmp_path, monkeypatch):
     monkeypatch.setenv(packs.ENV, str(tmp_path))
     packs.packs.cache_clear()
     assert H.grouped() == "" and H.compact("THE SOUNDS\n- lead.x (notes, lead): a") == "THE SOUNDS\n- lead.x (notes, lead): a"
+
+
+def test_a_file_is_made_fit_for_the_grid_and_the_mix(tmp_path):
+    """A quiet 60 ms lead-in before the hit, a constant offset and a bass that differs left and right."""
+    t = np.arange(int(0.4 * RATE)) / RATE
+    lead = int(0.06 * RATE)
+    noise = 0.02 * np.random.default_rng(0).standard_normal(lead)
+    body = 0.5 * np.sin(2 * np.pi * 900 * t) * np.exp(-t / 0.05)
+    wide = 0.3 * np.sin(2 * np.pi * 70 * t) * np.exp(-t / 0.1)
+    x = np.stack((np.concatenate((noise, body + wide)), np.concatenate((noise, body - wide))), axis=1) + 0.05
+    sf.write(tmp_path / "x.wav", x, RATE, subtype="PCM_24")
+    out = H._load(str(tmp_path / "x.wav"), RATE, 0, False)
+    assert H._steepest(out.mean(axis=1), RATE) <= int(0.015 * RATE) and out[0, 0] == pytest.approx(0, abs=1e-3)
+    low = butter(6, 100, "low", fs=RATE, output="sos")
+    side, mid = (sosfiltfilt(low, (out[:, 0] + s * out[:, 1]) / 2) for s in (-1, 1))
+    assert np.sum(side ** 2) < 0.01 * np.sum(sosfiltfilt(low, (x[:, 0] - x[:, 1]) / 2) ** 2)
+    long_ = np.concatenate((out[:, 0], np.zeros(RATE)))
+    spec = np.abs(np.fft.rfft(long_)) ** 2
+    assert spec[: int(10 * len(long_) / RATE)].sum() < 10 ** -2.5 * spec.sum() and np.abs(out).max() == pytest.approx(H.PEAK, rel=1e-3)
+
+
+def test_a_loud_start_is_the_sound_and_stays(tmp_path):
+    """A clap-like hit: a first burst nearly as loud as the main one 35 ms later. Nothing of it may be cut."""
+    rng = np.random.default_rng(1)
+    burst = rng.standard_normal(int(0.2 * RATE)) * np.exp(-np.arange(int(0.2 * RATE)) / (0.05 * RATE))
+    first = rng.standard_normal(int(0.035 * RATE))
+    sf.write(tmp_path / "c.wav", np.concatenate((0.2 * first, 0.4 * burst)), RATE, subtype="PCM_24")
+    out = H._load(str(tmp_path / "c.wav"), RATE, 0, False)
+    assert len(out) >= int(0.23 * RATE)                                  # cut at the second burst it would be 0.21 s
