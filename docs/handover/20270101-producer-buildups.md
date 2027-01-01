@@ -8,7 +8,7 @@
 tune, chords, not_like, seed)`. It returns the tracks, effects and chops of one build of 4, 8 or 16 bars. The two old
 worked examples (`worked_buildup`) are gone: they stopped the beat and cut to silence.
 
-- **Nine kinds:** `snare`, `hand_drums`, `toms`, `chord_pulse`, `swell`, `riff`, `loop`, `held_word`, `tease`.
+- **Nine driving kinds:** `snare`, `hand_drums`, `toms`, `chord_pulse`, `swell`, `riff`, `loop`, `held_word`, `tease`.\n- **One quiet kind:** `widen_then_alone` (below).
 - **In every one:** kick, clap and hat run on, quieter than in a drop, and the kick's high-pass climbs 30, 60, 110, 180,
   300 Hz; a chord bed opens under it and stays, 6 dB lower, through the hole; the body stops at the hole (half a bar in a 4 bar
   build, else one bar).
@@ -27,33 +27,58 @@ with two equal builds is not refused yet.
 
 ## Measured
 
-Each kind, 8 bars, on store song 66 at 128 BPM, into a plain four-bar drop of my own, master asked for -14 LUFS so the
-limiter stays out of the way. Half bar by half bar on the finished mix.
+Each driving kind, 8 bars, swapped into a whole remix (`render_demo`) of store songs 99 and 100, so that it lands in a real
+drop; master asked for -14 LUFS. `buildups_judge` does it. Figures over both songs:
 
 | | released remixes (the lead's figures) | these builds |
 |---|---|---|
-| under 120 Hz against the whole, start to end, dB | -12 to -29 | -5 to -6 at the start, -27 to -31 at the end |
-| 500 Hz to 2 kHz, rise, dB | 3 to 5 | 3 to 8 |
-| tone centre, start to end, Hz | about 300 to 1600 | 490 to 740 at the start, 650 to 2500 at the end |
-| level, highest to lowest before the hole, dB | within 2 (the board asks 3) | 1.4 to 2.6 |
-| the hole against the bar before it, dB | -5 to -7 | -5.2 to -7.4 |
-| the drop against the build, dB | +3 to +7 | +4.6 to +5.0 |
+| under 120 Hz against the whole, start to end, dB | -12 to -29 | -7 to -9 at the start, -23 to -30 at the end |
+| the same in the drop | | -1.3 to -1.7 |
+| 500 Hz to 2 kHz, rise, dB | 3 to 5 | 3.4 to 6.9 |
+| tone centre, start to end, Hz | about 300 to 1600 | 400 to 570 at the start, 1000 to 3000 at the end |
+| level, highest to lowest before the hole, dB | within 2 (the board asks 3) | 1.0 to 3.6 |
+| the hole against the bar before it, dB | -5 to -7 | -4.2 to -6.8 |
+| the drop against the build, dB | +3 to +7 | +5.8 to +6.4 |
 
-At 4 and 16 bars, asked the same way: level within 2.6 dB before the hole, the hole -4.2 to -7.3 dB, the drop up 5.2 to
-5.7 dB (4 bars) and 3.5 to 4.0 dB (16 bars), under 120 Hz -24 to -30 dB at the end.
+Figures outside the ranges in `buildups_judge.RANGES`, both songs together (of 16 each): `chord_pulse` 1, `held_word` 1,
+`toms` 2, `riff` 2, `swell` 3, `loop` 3, `tease` 3, `snare` 4, `hand_drums` 6. Mostly the tone centre (starts a little high,
+`snare` ends bright, `swell` and `tease` end dark), and level swing of 3.3 to 3.6 dB in `hand_drums`, `loop`, `tease` on 99.
 
-Asked for -9 LUFS instead, the limiter works its full 8 dB on this sparse test mix and flattens the step into the drop.
+Tone centre is my spectral centroid (power-weighted).
 
-Tone centre is my spectral centroid (power-weighted); how the released figure was taken I do not know.
+## The quiet kind
+
+`widen_then_alone`, after the owner's sixth example as the lead measured it: no beat; the chord opens wide under a soft rising
+noise; in the last bar it narrows, loses its lows, and the sung line stands alone. It needs the sung line. Chosen for a second
+build when `not_like` is a driving one. On songs 99 and 100: level holds within 1.2 dB, the drop is 8.0 to 8.1 dB louder; on
+99, side against middle goes -11.8 to -7.6 dB then -17, lows thin 1 dB and then 8 more, the top rises 9 dB. **Far narrower
+than the example** (-2 to +1 dB) and its top rises more than the example's 3 dB.
+
+## The sung line
+
+`loop`, `held_word` and `tease` take the line as `voice_line` [from, to] in song bars (the voice loops tool offers them) and
+bring it back every 2 bars, then 1, a half, a quarter, opening and with more echo and room toward the hole.
+
+## Turns
+
+`turns.turns` (tool `section_turns`) gives every other border between sections one small mark: a fill, a falling sweep, a
+reverse hit, an echo on the last word or one empty beat, never the same twice in a row and never over a sung word.
+`turns.bare_borders(score)` names the borders with nothing; nothing calls it yet.
+
+## To listen
+
+    python -m djai.lean.producer.buildups_judge SONG_FOLDER OUT --reference RELEASED.wav [--reference ...] [--kinds a,b]
+
+Each build with 8 bars before and 8 after at -14 LUFS, and `clips.json` with every pair in both orders. It hears nothing. The
+lead's pass rule: at least three kinds win a third or more of their answers against released passages and are no longer called
+dry, thin or artificial; kinds that fail stay out of the default choice.
 
 ## Where it misses
 
-- The builds start with more low end than the released ones: drums and one pad are little besides the kick.
-- `swell`, `chord_pulse` and `tease` end darker than 1600 Hz; `snare` ends brighter.
-- The drop in the measurement is mine, not a remix's: the step into a real drop depends on that drop.
-- The balance was set by measuring on this one song. The Afro house and amapiano versions were rendered for two kinds and
-  one kind.
+- Nobody has heard any of it.
+- The balance was set on three kinds on song 99 and then measured on 99 and 100.
+- The Afro house and amapiano versions were not measured after the last changes.
 
 ## Tests
 
-All producer tests on the newest join at the time: 1,660 passed, 39 skipped, none failed.
+See the commit: the producer's tests for build-ups, turns and the judge.

@@ -79,3 +79,9 @@ def test_the_listening_set_is_at_one_loudness_with_every_pair_in_both_orders(tmp
     levels = [np.sqrt(np.mean(sf.read(tmp_path / f)[0] ** 2)) for f in ("toms.wav", "loop.wav", "reference_1.wav")]
     assert max(levels) / min(levels) < 1.02
     assert "missing" in judge.listening_set(tmp_path, ["toms"], [])
+
+
+def test_the_quiet_build_is_not_held_against_the_driving_builds_ranges():
+    found = {"lows_db": [-3, -4], "mid_rise_db": 1, "centroid_hz": [300, 400], "level_span_db": 1, "hole_db": 1, "drop_jump_db": 8}
+    assert judge.outside(found) and judge.outside(found, "widen_then_alone") == []
+    assert judge.outside(found, "toms") == judge.outside(found)

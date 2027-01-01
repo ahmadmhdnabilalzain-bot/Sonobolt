@@ -98,8 +98,10 @@ def figures(mix: np.ndarray, rate: int, bpm: float, bars: int, hole: float, afte
             "drop_jump_db": one(drop[:, 0].mean() - body[:, 0].mean())}
 
 
-def outside(found: dict) -> list[str]:
-    """The figures that leave the released range, in words."""
+def outside(found: dict, kind: str = "") -> list[str]:
+    """The figures that leave the released range, in words. A quiet build has no range here: it follows another example."""
+    if kind in buildups.QUIET:
+        return []
     out = []
     for what, (key, at, low, high) in RANGES.items():
         value = found[key] if at is None else found[key][at]
@@ -174,7 +176,7 @@ def main(argv: list[str] | None = None) -> int:
         whole = {**into(score, built), "master": {"lufs": -14}}
         done = render.render(whole, material, bars=(a - AROUND, drop + AROUND))
         found = figures(done.mix[done.at(a):], done.rate, whole["bpm"], got.bars, 0.5 if got.bars == 4 else 1)
-        rows[kind] = {**found, "outside": outside(found), "ingredients": built["ingredients"]}
+        rows[kind] = {**found, "outside": outside(found, kind), "ingredients": built["ingredients"]}
         sf.write(got.out / f"{kind}.wav", done.mix, done.rate, subtype="PCM_24")
         print(kind, json.dumps(rows[kind]), flush=True)
     (got.out / "figures.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
