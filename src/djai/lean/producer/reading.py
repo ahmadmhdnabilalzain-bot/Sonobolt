@@ -264,7 +264,8 @@ def peak(song, words: list[dict], sections: list[dict]) -> dict | None:
         back = float(again[mine].mean()) if mine.any() else 0.0
         value = up / spread_loud + above / spread_high + back + here.mean() + (0.25 if a % 2 == 0 else 0.0)
         if best is None or value > best[0]:
-            why = [f"voice {'loud' if up > 0 else 'soft'} ({up:+.0f} dB on the song's usual)", f"{above:+.0f} semitones on its usual height"]
+            level = "at its usual level" if abs(up) < 1 else f"{'loud' if up > 0 else 'soft'} ({up:+.0f} dB on the song's usual)"
+            why = [f"voice {level}", f"{above:+.0f} semitones on its usual height"]
             why += ["its words come back"] if back > 0.5 else []
             best = (value, {"from": a + 1, "to": a + 1 + PEAK_BARS, "why": ", ".join(why)})
     return best[1] if best else None
