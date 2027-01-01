@@ -187,8 +187,10 @@ def _drops(score: dict, material, rules: dict, balance: dict) -> list[str]:
                 said += f". A synth lead ({', '.join(synths)}) alone is refused for a song whose hook is a played instrument"
             out.append(said + ".")
         for recording, play in records:
-            out += _light(recording, score, rules)
             x, y = _span(play)
+            if _role(recording, score) == "song" and sum(_over(x, y, u, v) for u, v, _ in _sung(score, s)) >= (y - x) / 2:
+                continue                                            # under the singer it is what he stands on, not the lead
+            out += _light(recording, score, rules)
             for t in here:
                 if "sound" not in t or not _plays(t, x, y) or _part(t, score) is not None:
                     continue
@@ -213,15 +215,16 @@ def _sung(score: dict, s: dict) -> list[tuple[float, float, dict]]:
 
 
 def _under(score: dict, material, rules: dict, balance: dict) -> list[str]:
-    out, low, high = [], *rules["under_singer_db"]
+    out, levels = [], rules.get("under_singer_db")
     own = [t for t in score["tracks"] if _part(t, score) in OWN]
     for s in score["sections"]:
-        if s["kind"] not in rules["new_chords"]:
+        if "new_chords" in rules and s["kind"] not in rules["new_chords"]:
             out += [f"track {t['name']!r} plays in {s['name']!r} ({_bars(s['from'], s['to'])}): new chords and pads only in the drops; "
                     "under the singer stand the song's own instruments" for t in score["tracks"]
                     if "sound" in t and _part(t, score) is None and _role(t, score) in ("chords", "texture") and _plays(t, s["from"], s["to"])]
-        if s["kind"] in ("drop", "build") or not set(OWN) & set(material.parts):
+        if levels is None or s["kind"] in ("drop", "build") or not set(OWN) & set(material.parts):
             continue
+        low, high = levels
         for x, y, voice in _sung(score, s):
             there = [t for t in own if _plays(t, x, y)]
             if not there:
@@ -279,6 +282,21 @@ def _bass(score: dict, material, rules: dict, line: np.ndarray | None) -> list[s
     return out
 
 
+def _bass_with_beat(score: dict) -> list[str]:
+    """Sections where a kick plays and no bass does. Builds, and a mix-in or mix-out without the singer, are left out, as the
+    check on the sound leaves them; a section's "why" excuses it."""
+    out = []
+    for s in score["sections"]:
+        a, b = s["from"], s["to"]
+        if s.get("why") or s["kind"] == "build" or (s["kind"] in ("intro", "outro") and not _sung(score, s)):
+            continue
+        here = [t for t in score["tracks"] if _plays(t, a, b)]
+        if any(_role(t, score) == "kick" for t in here) and not any(_role(t, score) == "bass" or t.get("part") == "bass" for t in here):
+            out.append(f"{s['name']!r} ({_bars(a, b)}) has a beat and no bass: the low end runs through; write the bass, or \"why\" on "
+                       "the section")
+    return out
+
+
 # ---------------------------------------------------------------- the form
 def _form(score: dict, material, rules: dict) -> list[str]:
     out = []
@@ -290,9 +308,12 @@ def _form(score: dict, material, rules: dict) -> list[str]:
         if after[0] < before[0]:
             out.append(f"remix bar {at:g} goes back to song bar {after[0]:g} after bar {before[0]:g}: keep the song's order")
     builds = [s for s in score["sections"] if s["kind"] == "build"]
-    sizes = rules["build_bars"]
-    allowed = f"{', '.join(map(str, sizes[:-1]))} or {sizes[-1]}" if len(sizes) > 1 else str(sizes[0])
-    if not builds:
+    sizes = rules.get("build_bars")
+    if sizes is None:
+        builds, allowed = [], ""
+    else:
+        allowed = f"{', '.join(map(str, sizes[:-1]))} or {sizes[-1]}" if len(sizes) > 1 else str(sizes[0])
+    if sizes and not builds:
         out.append(f"the score has no build: a drop comes out of one, of {allowed} bars")
     for s in builds:
         a, b = s["from"], s["to"]
@@ -310,11 +331,26 @@ def _form(score: dict, material, rules: dict) -> list[str]:
         if not any(f["kind"] == "silence" and set(f.get("but") or []) <= singer and abs(f["to"] - b) < 0.01
                    and 0.25 - 0.05 <= f["to"] - f["from"] <= 1 for f in score.get("fx") or []):
             out.append(f"{here}: end it in a hole of a beat to a bar, an fx \"silence\" from {b - 0.5:g} to {b:g}")
-    if kept := getattr(material, "kept", None):
+    if (kept := getattr(material, "kept", None)) and "lines_kept" in rules:
         share = kept([p["take"] for _, p, _ in voice])["lines"]
         if share < rules["lines_kept"]:
             out.append(f"the remix keeps {share:.0%} of the song's distinct lines; at least {rules['lines_kept']:.0%}")
     return out
+
+
+def _chosen(score: dict, material) -> list[str]:
+    """A style that is not among the three that suit the song needs its reason."""
+    if score.get("why"):
+        return []
+    try:
+        found = styles.suits(material)
+    except (AttributeError, KeyError, TypeError, ValueError):       # a song that cannot be read for it: nothing is said
+        return []
+    three = [x["name"] for x in found["suits"]]
+    if score["style"] in three:
+        return []
+    return [f"style {score['style']!r} is not among the styles that suit this song ({', '.join(three)}): choose one of them, or say why "
+            "in the score's \"why\""]
 
 
 def faults(score: dict, material, line: np.ndarray | None = None) -> list[str]:
@@ -323,12 +359,17 @@ def faults(score: dict, material, line: np.ndarray | None = None) -> list[str]:
     out = forms.faults(score)
     if not score.get("style"):
         return out
+    out += _chosen(score, material)
     style = styles.style(score["style"], score.get("variant"))
     rules = style.rules
     if not rules:
         return out
-    if line is None:
-        line = bass_line(material)
-    out += (_drops(score, material, rules, style.balance) + _under(score, material, rules, style.balance)
-            + _bass(score, material, rules, line) + _form(score, material, rules))
+    if "drop_lead" in rules:
+        out += _drops(score, material, rules, style.balance)
+    out += _under(score, material, rules, style.balance)
+    if "bass_line_match" in rules:
+        out += _bass(score, material, rules, bass_line(material) if line is None else line)
+    if rules.get("bass_with_beat"):
+        out += _bass_with_beat(score)
+    out += _form(score, material, rules)
     return list(dict.fromkeys(out))
