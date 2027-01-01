@@ -32,7 +32,7 @@ Source tempo `s` into remix tempo `b` (speed of the song's own sound = `b / (str
 | --- | --- | --- |
 | 99 to 130 | straight | good |
 | 50 to 65 | stretch 2 (half time) | good |
-| 196 to 260 | stretch 0.5 (double) | works |
+| 198 to 260 | stretch 0.5 (double) | works |
 | 66 to 98, 131 to 195 | none within 10 % | voice as chops, tune on an instrument, or another style |
 
 The gap holds many pop and Arabic songs. The score has no other ratio; whether a chop-based remix keeps the song recognisable is
