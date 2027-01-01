@@ -271,3 +271,11 @@ def test_the_low_end_between_the_kicks_is_read_by_section():
     assert got["a"] == pytest.approx(-7.0, abs=0.7) and got["b"] < -20       # 0.25/2 of 1.25/2, and next to nothing
     score["tracks"][0]["play"] = [{"pattern": "X...X...X...X...", "from": 1, "to": 5}]
     assert list(bass_line.between_kicks(score, Played(np.stack([mix, mix], 1).astype(np.float32)))) == ["a"]
+
+
+def test_a_chord_elsewhere_in_the_song_lets_no_stray_note_in():
+    song = Song([[(0, 8, 36), (8, 8, 47)]] * 2 + [[(0, 16, 43)]], key="C minor", chords=[[1.0, "Cm"], [3.0, "B"]])
+    got = bass_line.read(song)                               # the B chord comes later: B is no note of C minor before it
+    assert got.slots[:32] == [0.0] * 32
+    song = Song([[(0, 8, 36), (8, 8, 47)]] * 2, key="C minor", chords=[[1.0, "B"]])
+    assert bass_line.read(song).slots[12] == 11.0            # the root of the chord sounding there is let through

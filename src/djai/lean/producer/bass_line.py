@@ -82,14 +82,15 @@ def _chord_at(chords: list, bar: float) -> float | None:
 
 
 def allowed(material) -> list[float]:
-    """The note classes a bass may take: the song's own scale as measured where it is no major or minor, else its key's."""
+    """The note classes of the song: its own scale as measured where it is no major or minor, else its key's. The root of
+    the chord that sounds is let through beside them."""
     mode = material.mode or {}
     if mode.get("kind") not in (None, "major or minor") and mode.get("notes"):
         scale = [((n - mode.get("tuning_cents", 0)) / 100) % 12 for n in mode["notes"]]
     else:
         tonic = _root(material.key.split()[0])
         scale = [(tonic + d) % 12 for d in (MINOR if material.key.endswith("minor") else MAJOR)]
-    return scale + [_root(name) for _, name in material.chords]
+    return scale
 
 
 def _nearest(pc: float, scale: list[float]) -> tuple[float, float]:
@@ -145,14 +146,14 @@ def read(material) -> Reading:
         power = mag ** 2
         near = np.min(np.abs(freqs[:, None] - f0 * np.arange(1, 5)), axis=1) <= 8.0
         share = power[near].sum() / (power[(freqs >= 25) & (freqs <= 800)].sum() + 1e-20)
+        root = _chord_at(material.chords, 1 + k / 16)
         if share < SURE_SHARE:
-            root = _chord_at(material.chords, 1 + k / 16)
             if root is None:
                 continue
             slots[k], source[k] = root, "chord"
         else:
             heard = (69 + 12 * np.log2(f0 / 440) - material.cents / 100) % 12
-            note, away = _nearest(heard, scale)
+            note, away = _nearest(heard, scale if root is None else [*scale, root])
             slots[k], source[k] = note if away <= SNAP or last is None else last, "song"
         last = slots[k]
     for k in range(1, count - 1):                   # one sixteenth alone between two of one note is a misreading
