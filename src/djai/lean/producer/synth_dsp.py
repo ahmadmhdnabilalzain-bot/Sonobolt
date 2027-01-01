@@ -72,7 +72,7 @@ def lowpass_gain(f: np.ndarray, cut: np.ndarray, q: float, poles: int) -> np.nda
     return g if poles == 2 else g / np.sqrt(1 + x ** 4)
 
 
-@lru_cache(maxsize=160)
+@lru_cache(maxsize=96)          # a row set is about 1 MB
 def filtered(wave: Callable[[int], np.ndarray], k: int, f0: float, q: float = 0.707, poles: int = 4) -> Bank:
     """``wave`` (its first ``k`` harmonics) through a low-pass at every cutoff of ``CUTS``."""
     f = np.arange(1, k + 1) * f0
@@ -300,6 +300,10 @@ def finish(mix: np.ndarray, rate: int) -> np.ndarray:
         side = (mix[:, 0] - mix[:, 1]) * 0.5
         side = sosfiltfilt(butter(4, MONO_HZ, "high", fs=rate, output="sos"), side).astype(np.float32)
         mix = np.stack([mid + side, mid - side], axis=1)
+        k = min(int(0.0015 * rate), len(mix) // 2)          # the two-way filter leaves a trace at the very ends
+        ends = rise(np.arange(k) / rate, 0.0015).astype(np.float32)[:, None]
+        mix[:k] *= ends
+        mix[-k:] *= ends[::-1]
     peak = float(np.max(np.abs(mix))) if len(mix) else 0.0
     if peak > PEAK:
         mix = mix * np.float32(PEAK / peak)
