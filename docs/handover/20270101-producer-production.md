@@ -56,6 +56,9 @@ are mine. The device check proves that names and ranges exist, not that a settin
   render. Until then nothing he does calls them.
 - Method, limits and gaps: `docs/research/PRODUCTION-CRAFT.md`, "The mix and master engineer".
 - A new device or check needs an entry in `mix_steps.toml`, or the linking test fails.
+- After joining the voice part (`producer/voice_chain.py`, `claude/producer-voice-20270101` at `39a54f4d`, not merged here): the
+  voice entries that set an eq or compressor (`voice-highpass`, `voice-bright-over-a-drop`, `voice-even-level`,
+  `voice-sibilance`) should change that chain's values, not add a second one, and name it as their tool.
 
 ## Missing
 
