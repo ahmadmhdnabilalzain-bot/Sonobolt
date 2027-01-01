@@ -14,7 +14,7 @@ Kicks also cut their own tail at the next kick, so a long kick never piles up.
 the same phase every time. A shaker goes forward on even ``nth`` and back (softer, slower) on odd ones.
 
 How they are built is the usual teaching of club drum design (a swept sine plus a click for a kick; several short noise bursts
-and a tail for a clap; two shell tones plus noise for a snare; six square waves, filtered, for metal), read from search
+and a tail for a clap, the loud burst first, on the written time; two shell tones plus noise for a snare; six square waves, filtered, for metal), read from search
 summaries of public pages; the numbers are our own choice. Limits: synthetic, not recordings; nobody has heard any of them.
 The Middle Eastern hand drums are stand-ins until recorded ones are there.
 """
@@ -153,12 +153,17 @@ def _clap(style, v, rate, rng, take):
     up = 2 ** (v["tune"] / 12)
     length, tail = seconds * v["length"], tail * v["length"]
     t = _t(length, rate)
-    starts = [i * gap * rng.uniform(0.85, 1.15) for i in range(bursts)]
+    starts = [i * gap * rng.uniform(0.85, 1.15) for i in range(bursts)]           # the first on the written time
     low, high = band[0] * up, band[1] * up
-    hands = sum(_env(t, 0.004, 0.0002, s) for s in starts[:-1]) if bursts > 1 else 0.0
-    core = _noise(rng, t, rate, low, high) * (hands + _env(t, tail * 0.5, 0.0002, starts[-1]))
-    core += air * _noise(rng, t, rate, 6000 * up, 14000) * _env(t, tail * 0.6, 0.0002, starts[-1])
-    sides = [width * (_noise(rng, t, rate, low, high) * _env(t, tail * 1.6, 0.004, starts[-1]) * 0.45) for _ in range(2)]
+
+    def layer(level, decay, attack=0.0002, at=0.0, lo=low, hi=high):
+        """Noise under one envelope, brought to ``level``: the first hand stays the loudest, take after take."""
+        x = _noise(rng, t, rate, lo, hi) * _env(t, decay, attack, at)
+        return level * x / np.abs(x).max()
+
+    core = layer(1.0, 0.005) + sum(layer(0.35, 0.004, at=s) for s in starts[1:])          # the other hands follow, softer
+    core += layer(0.35, tail * 0.5, at=starts[-1]) + layer(0.6 * air, tail * 0.6, lo=6000 * up, hi=14000)
+    sides = [layer(0.18 * width, tail * 1.6, 0.004, starts[-1]) for _ in range(2)]
     if style == "snap":
         core += 0.6 * _modes(t, rate, [(2100 * up, 1.0, 0.012), (3150 * up, 0.5, 0.007)])
     return _end(_stereo(core, *sides), rate)
@@ -175,7 +180,7 @@ SNARES = {
                ((430, 0.35, 0.022),), 0.1),
     "rimshot": ("rimshot: stick on rim and head at once, cracking", "snare", 0.20, 250, 0.030, 0.7, (2500, 10000), 0.022, 1.4,
                 ((850, 0.5, 0.028), (1480, 0.35, 0.018)), 0.1),
-    "rim": ("rim click (side stick): dry wooden tick for amapiano and Afro grooves", "percussion", 0.12, 520, 0.012, 0.6, (3000, 9000),
+    "rim": ("rim click (side stick): dry wooden tick for amapiano and Afro grooves", "snare", 0.12, 520, 0.012, 0.6, (3000, 9000),
             0.003, 0.5, ((1720, 0.8, 0.011), (2600, 0.3, 0.006)), 0.0),
 }
 
@@ -200,7 +205,7 @@ HATS = {
     "tight": ("very short closed hat for busy sixteenths", 0.08, 0.010, (8000, 16000), 0.8, 0.9),
     "soft": ("dark soft hat that does not cut through", 0.16, 0.026, (5000, 9500), 0.9, 0.6),
     "bright": ("bright sizzling closed hat", 0.20, 0.034, (9000, 17000), 0.4, 1.2),
-    "open": ("open hat, the off-beat lift; cut by the next hit of the same track", 0.70, 0.170, (6500, 15000), 1.0, 0.8),
+    "open": ("open hat, the off-beat lift; cut by the next hit of the same track", 1.05, 0.170, (6500, 15000), 1.0, 0.8),
 }
 
 
@@ -239,7 +244,7 @@ def _ride(style, v, rate, rng, take):
 
 # ---- shakers and tambourine ------------------------------------------------------------------------------------------
 # name: words, band of the forward stroke, decay s, attack s
-SHAKERS = {"soft": ("soft dark shaker, back and forth, for sixteenths", (3800, 9000), 0.032, 0.014),
+SHAKERS = {"soft": ("soft dark shaker, back and forth, for sixteenths", (3800, 9000), 0.032, 0.010),
            "bright": ("bright crisp shaker, back and forth", (6000, 14000), 0.028, 0.009),
            "tambourine": ("tambourine: jingles, back and forth", (5000, 13000), 0.060, 0.004)}
 
@@ -251,7 +256,8 @@ def _shaker(style, v, rate, rng, take):
         low, high, tau, attack = low * 0.8, high * 0.8, tau * 0.8, attack * 1.9
     up, long = 2 ** (v["tune"] / 12), v["length"]
     t = _t((attack + tau * 6) * long, rate)
-    env = np.minimum(1.0, t / (attack * long)) ** 2 * np.exp(-np.maximum(t - attack * long, 0) / (tau * long))
+    swell = np.minimum(1.0, t / 0.001) * (0.45 + 0.55 * np.sin(0.5 * np.pi * np.minimum(1.0, t / (attack * long))))
+    env = swell * np.exp(-np.maximum(t - attack * long, 0) / (tau * long))
     grains = [rng.standard_normal(len(t)) * (0.35 + np.abs(_filter(rng.standard_normal(len(t)), rate, high=600)) * 5) for _ in range(2)]
     left, right = (_filter(g, rate, low * up, high * up) * env * 0.35 for g in grains)
     if style == "tambourine":
@@ -391,7 +397,7 @@ _add("hat.groove", "hats", "closed and open hat on one track: X is open, x o g c
 for _style, (_words, *_) in RIDES.items():
     _add(f"ride.{_style}", "hats", _words, partial(_ride, _style))
 for _style, (_words, *_) in SHAKERS.items():
-    _add(f"shaker.{_style}", "percussion", _words, partial(_shaker, _style))
+    _add(f"shaker.{_style}", "percussion" if _style == "tambourine" else "hats", _words, partial(_shaker, _style))
 for _style, (_words, *_) in DRUMS.items():
     _add(f"perc.{_style}", "percussion", _words, partial(_drum, _style))
 _add("perc.riq_jingle", "percussion", "riq jingles alone, shaken", _riq_jingle)

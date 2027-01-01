@@ -9,6 +9,11 @@ level inside drops; the lows leave on the last bar of 8 or 16; a wider loudness 
 What the human remixers did with the song (measured against its split parts): the singer stays whole, one or two passages of 15
 to 49 bars of the song in its own order and pitch; every instrument and drum is new; only one short line (4 bars) or the
 opening line (8 bars) is repeated; the beat comes in under the running singer.
+Learned on a first render of a real song (measured, not heard): clip the drum bus (kind "clip", relative, ceiling -8, knee 4)
+and the bass, music and voice buses, or the master stays far from its target; keep riq, shaker, hand claps and sixteenth hats
+for the drops (a sung section with the whole kit measures as strong as a drop); run a sixteenth shaker or hats through every
+beat section, or the remix has fewer onsets than the original; leave the bass out of the outro so the last bars stay clear
+for a DJ; plucked oud or qanun riffs 5 dB down (their attacks read as clicks); write "clap.tight" (clap.club lands late).
 Choices, not rules: the tempo stays or goes up by 2.5 % at most; a DJ form that begins and ends on the beat and its low
 end (two examples) or a radio form with no mix-in or mix-out (the other two); the singer out of the drop or in it; breaks of odd
 lengths (9, 10, 19, 23 bars) between beat sections of 8 or 16; a loud master (-8 to -7.4 LUFS, DJ form) or a quieter,
@@ -103,7 +108,7 @@ fill = true
 [[drums]]
 role = "snare"
 name = "clap on 2 and 4"
-sound = "clap.club"
+sound = "clap.tight"          # clap.club's body lands 37 ms late (measured): take it back when that is put right
 want = "wide, bright clap"
 energy = [0.4, 1.0]
 pattern = "....X.......X..."
@@ -196,6 +201,14 @@ sound = "clap.tight"
 want = "a group of hand claps, narrower and drier than the drum-machine clap"
 energy = [0.5, 1.0]
 pattern = "X..x..x.X..x..x."
+
+[[drums]]
+role = "percussion"
+name = "shaker"            # ours: measured on a first render, it brings the onsets up to the original's
+sound = "shaker.bright"
+want = "a crisp shaker, 3 dB under the rest of the percussion"
+energy = [0.5, 1.0]
+pattern = "ggxgggxgggxgggxg"
 
 [[drums]]
 role = "percussion"

@@ -68,3 +68,19 @@ def test_the_montuno_anticipates_the_next_chord():
     assert {n[3] for n in notes if n[0] == 2 and n[1] == 15} == {55, 67}          # back to the first chord
     with pytest.raises(ValueError):
         lp.chord_tones("H")
+
+
+def test_brass_and_tres_are_registered_as_note_sounds():
+    sounds = sound_registry.sounds()
+    for name in ("latin.brass_fall", "latin.brass_swell", "latin.tres"):
+        assert sounds[name].kind == "notes" and "CC0-1.0" in sounds[name].licence
+
+
+@pytest.mark.skipif(not sound_registry.sounds()["latin.brass_swell"].ready(), reason="brass recordings not fetched")
+def test_a_swell_grows_and_a_fall_ends_low():
+    sounds = sound_registry.sounds()
+    y = sounds["latin.brass_swell"].make([Event(0.0, 1.5, 67, 0.9, 0)], RATE, sounds["latin.brass_swell"].values())
+    quarter = lambda k: float(np.sqrt(np.mean(y[int(k * 0.375 * RATE):int((k + 1) * 0.375 * RATE)] ** 2)))
+    assert quarter(3) > 3 * quarter(0)
+    z = sounds["latin.brass_fall"].make([Event(0.0, 0.5, 67, 0.9, 0)], RATE, sounds["latin.brass_fall"].values())
+    assert np.abs(z[int(0.93 * RATE):]).max() < 0.1 * np.abs(z).max()

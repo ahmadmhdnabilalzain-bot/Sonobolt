@@ -45,8 +45,13 @@ def _files(name: str, sound) -> list[tuple[str, str]] | None:
     if entry := sounds_hits.table().get(name):
         return sounds_hits.files_of(entry)
     if name.startswith("kit."):
-        style, piece = name.removeprefix("kit.").rsplit("_", 1)
-        return [f for spec in sounds_kits._recordings(style)[piece] for f in sounds_kits._files(spec)]
+        return sounds_kits.files(name)
+    if name == "latin.tres":                            # made from the recorded steel guitar
+        return _files("guitar.steel", sound_registry.sounds()["guitar.steel"])
+    brass = {"latin.brass_fall": ("fall", "trumpet_sus", "trombone_sus"), "latin.brass_swell": ("trumpet_sus", "trombone_sus")}
+    if name in brass:
+        return [(sounds_latin.BRASS_PACK, file) for part in brass[name] for layers in sounds_latin._notes_of(part).values()
+                for files in layers.values() for file in files]
     if name.startswith("latin."):
         recorded = "latin.timbale_high" if name == "latin.timbale_rim" else name
         if recorded not in sounds_latin.RECORDED:

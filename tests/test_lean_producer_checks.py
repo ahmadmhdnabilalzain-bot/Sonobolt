@@ -328,7 +328,8 @@ def sound() -> dict[str, checks.Line]:
 
 def test_a_sound_remix_passes_every_line(sound):
     # made-up instruments have neither a style's balance nor a record's tone
-    wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone")]
+    # and the made-up drums repeat, so they cannot be traced
+    wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone", "old_drums_trace")]
     assert not wrong, "\n".join(wrong)
 
 
@@ -374,7 +375,7 @@ def test_a_low_end_that_comes_and_goes_in_the_drop():
     def pump(mix):
         out = mix.copy()
         for bar in (22, 24, 26):
-            out[int(_bar_s(bar) * RATE):int(_bar_s(bar + 1) * RATE)] *= 0.2
+            out[int(_bar_s(bar) * RATE):int(_bar_s(bar + 1) * RATE)] *= 0.35
         return out
     got = lines(_score(), ("low_steady",), after=pump)["low_steady"]
     assert got.state == "fault" and got.bar in (22, 24, 26), got
@@ -483,7 +484,9 @@ def test_the_songs_drums_heard_where_none_are_written():
         tracks["voice"] = tracks["voice"] + _stereo(x)
     got = checks.check(render(score, edit=leftover), score, played, only=("old_drums_trace",))[0]
     assert got.state in ("fault", "unsure") and 21 <= got.bar <= 33, got
-    assert lines(_score(), ("old_drums_trace",), material=MATERIAL)["old_drums_trace"].state == "ok"
+    assert lines(_score(), ("old_drums_trace",), material=played)["old_drums_trace"].state == "ok"
+    # the plain made-up drums are the same in every bar: no place of them can be told from the next, and the line says so
+    assert lines(_score(), ("old_drums_trace",))["old_drums_trace"].state == "not measured"
 
 
 # ---------------------------------------------------------------- the old drums, and time
