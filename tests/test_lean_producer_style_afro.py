@@ -77,6 +77,17 @@ def test_the_kind_is_chosen_from_the_song(facts, first):
     assert found[0][0] == first and found[0][1] and len(found) == 2, found
 
 
+# what the studio read from store songs 66, 99 and 100 (1 January 2027): numbers only; none reads as a maqam
+@pytest.mark.parametrize("facts, second", [
+    ({"bpm": 125, "maqam": False, "sung_share": 0.76, "energy": 0.87}, "club"),     # store song 66
+    ({"bpm": 124, "maqam": False, "sung_share": 0.81, "energy": 0.38}, "club"),     # store song 99
+    ({"bpm": 118, "maqam": False, "sung_share": 0.77, "energy": 0.22}, "arabic"),   # store song 100: second on tempo and singing alone
+])
+def test_the_kind_of_the_three_reference_songs(facts, second):
+    found = styles.propose_variant("afro_house", styles.song_facts(facts))
+    assert [v for v, _ in found] == ["vocal", second], found
+
+
 def test_the_layers_leave_each_other_room(afro):
     by = {p.name: p for p in afro.drums}
 
