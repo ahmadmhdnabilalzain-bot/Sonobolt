@@ -314,13 +314,15 @@ def _rhythm(material, name: str = "", at: int = 1, bars: int = 4, bpm: float = 0
     return rhythms.manual()
 
 
-def _loops(material, line: int = 0, shape: str = "", drop: float = 33, bars: int = 8, variant: int = 0) -> str:
+def _loops(material, line: int = 0, shape: str = "", drop: float = 33, bars: int | None = None,
+           variant: int | None = None) -> str:
     """The song's best sung lines to loop in a drop (no arguments), or one of them (line 1, 2...) in one shape ("whole then
     halved", "call and answer", "chopped syllables", "held word", "build") as tracks and chops, the drop at remix bar drop; bars: how long a build is (4, 8 or 16); variant: 0 or 1,
     two ways of the same shape."""
     if not (loops := brief.optional("voice_loops")):
         raise ValueError("the loops (producer/voice_loops.py) are not in this studio yet")
-    return loops.tool(material, line=int(line), shape=shape, drop=drop, bars=int(bars), variant=int(variant))
+    more = {k: int(v) for k, v in (("bars", bars), ("variant", variant)) if v is not None}
+    return loops.tool(material, line=int(line), shape=shape, drop=drop, **more)
 
 
 def _pool(material, words: str = "", step: int = 0, id: str = "") -> str:  # noqa: A002 - the pool's own word for it
