@@ -18,7 +18,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from . import pulse, seam_check, song_repair, two_tempo
+from . import pulse, seam_check, song_repair, tempo_grid, two_tempo
 from .groove_types import BEATS, Song
 from .tempo_grid import source_at
 
@@ -158,11 +158,11 @@ def lay(song: Song, bar: int, build: Callable[..., Song], mix: np.ndarray, stems
     report = {**song.report, "source_map": [*(row for row in song.report["source_map"] if row[0] < line_s - here.bar_s / 2),
                                             [round(line_s, 4), round(found.line_s, 4)],
                                             *([round(s + shift, 4), round(t + from_s, 4)] for s, t in rest.report["source_map"] if s + shift > line_s + 0.01)]}
-    if after := report.get("tempo_after"):
-        if int(after["bar"]) > seam:
-            report.pop("tempo_after")
-    if later := rest.report.get("tempo_after"):
-        report["tempo_after"] = {"bar": int(later["bar"]) - first + seam - 1, "bpm": later["bpm"], "at_s": round(float(later["at_s"]) + shift, 6)}
+    told = [c for c in tempo_grid.changes(report) if int(c["bar"]) <= seam]
+    told += [{"bar": int(c["bar"]) - first + seam - 1, "bpm": c["bpm"], "at_s": round(float(c["at_s"]) + shift, 6)} for c in tempo_grid.changes(rest.report)]
+    report.pop("tempo_after", None)
+    if told:
+        report["tempo_after"] = tempo_grid.as_after(told)
     if report.get("laid_bars"):                                                  # bars laid by hand after the seam are gone with it
         report["laid_bars"] = [x for x in report["laid_bars"] if x["bars"][1] < seam]
     report["new_phases"] = [*(x for x in report.get("new_phases") or [] if not x["done"] or x["bar"] < seam),

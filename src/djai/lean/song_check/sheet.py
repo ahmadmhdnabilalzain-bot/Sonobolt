@@ -373,10 +373,10 @@ def _made_from(report: dict) -> list[Line]:
 def _placed(report: dict, file: np.ndarray, mono: list, grid: tempo_grid.TempoGrid) -> plain.Kicks:
     """The finished file against the recording (``mono``: it and its drums), from bar 9 on, at the places the build noted."""
     song, origin = report["one_tempo"], report["origin"]
-    natives = [float(song["native_bpm"]), *(float((song.get("second_part") or {}).get("native_bpm") or a.bpm) for a in grid.anchors[1:])]
+    natives = tempo_grid.natives(song, grid)
     at = report.get("entry_source_s")                              # the build's own clock: where the recording plays what the file has at bar 9
-    change = song.get("tempo_after")
-    later = [] if grid.one or not change or (there := tempo_grid.source_at(song.get("source_map"), float(change["at_s"]))) is None else [there]
+    changed = [] if grid.one else tempo_grid.changes(song)
+    later = [there for change in changed if (there := tempo_grid.source_at(song.get("source_map"), float(change["at_s"]))) is not None]
     return plain.compare_song(file, *mono, grid=grid, from_bar=INTRO_BARS, natives=natives, placed=at is not None, later_s=later, seams=new_phase.seams(song, INTRO_BARS - int(report["entry_bar"])),
                               about_s=origin["first_beat_s"] + int(report["entry_bar"]) * 60.0 * BEATS / natives[0] if at is None else float(at))
 
