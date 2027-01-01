@@ -396,3 +396,12 @@ def test_a_beat_two_steady_runs_share_is_counted_once():
     k, t, _ = ot.number_beats(beats, 0.433, lambda ts: np.ones(len(ts)))
     assert len(np.unique(t)) == len(t) == len(beats)
     assert np.all(np.diff(k) == 1)
+
+
+def test_a_stretch_a_few_percent_off_the_songs_tempo_is_counted_though_its_beats_are_uneven():
+    """A tracker gives beats on its own frames: a stretch a little faster than the song reads as 0.40 to 0.44 beside 0.433,
+    one interval in four off by more than a run allows. Its own length holds, so it is a run and every beat of it is counted."""
+    uneven = [0.40, 0.42, 0.44, 0.42] * 8                       # the song itself counts 0.433
+    beats = np.concatenate(([0.0], np.cumsum([0.433] * 60 + uneven + [0.433] * 60)))
+    k, t, _ = ot.number_beats(beats, 0.433, lambda ts: np.ones(len(ts)))
+    assert len(t) == len(beats) and np.all(np.diff(k) == 1)

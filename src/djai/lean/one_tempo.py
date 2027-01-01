@@ -219,7 +219,8 @@ def _steady_runs(beats: np.ndarray, period: float) -> list[tuple[int, int, float
     while i + TEMPO_CHANGE_RUN <= len(d):
         seg = d[i : i + TEMPO_CHANGE_RUN]
         m = float(np.median(seg))
-        simple = min(abs(m / period / r - 1) for r in (0.5, 2 / 3, 0.75, 1.0, 4 / 3, 1.5, 2.0))
+        # a stretch near the song's own beat is a run too: uneven beats a few percent off it fit neither pass alone
+        simple = min(abs(m / period / r - 1) for r in (0.5, 2 / 3, 0.75, 4 / 3, 1.5, 2.0))
         if (
             used[i : i + TEMPO_CHANGE_RUN].any()
             or np.abs(seg / m - 1).max() > RUN_TOL
