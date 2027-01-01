@@ -1322,3 +1322,12 @@ def test_who_leads_the_drop_is_the_loudest_part_over_150_hz():
     assert read(db_over_drums=11).state == "unsure"
     drowned = read(db_over_drums=5, voice=2.0)
     assert drowned.state == "fault" and "louder" in drowned.text, drowned
+
+
+def test_a_part_clear_in_its_own_range_is_heard_under_a_loud_low_end():
+    """One rule decides "heard" for every line (the step checks' third octaves): a deep boom does not mask a melody."""
+    def boom(mix):
+        t = np.arange(len(mix)) / RATE
+        return (mix + (14.0 * np.sin(2 * np.pi * 40 * t))[:, None]).astype(np.float32)          # 30 dB over everything, all of it at 40 Hz
+    got = lines(_score(), ("hook",), after=boom)["hook"]
+    assert got.state == "ok", got

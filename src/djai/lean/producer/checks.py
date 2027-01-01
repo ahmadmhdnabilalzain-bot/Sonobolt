@@ -32,7 +32,6 @@ NEED_BARS = trace.NEED
 VOICE_PARTS = ("voice", "lead", "backing")
 PITCHED = ("bass", "chords", "lead", "texture")
 PHRASE = 4                                   # bars: as ``song_check`` counts phrases
-AUDIBLE_DB = 18.0                            # a part this far under the mix is not heard as itself (chosen)
 SUNG_UNDER_DB, SUNG_BAR = 12.0, 0.35         # as ``song_check.sheet``: sung is within 12 dB of the usual singing; a third of a bar
 LOW_HZ, BRIGHT_HZ = 120.0, 4000.0
 SINGER_MOST, LEAD_OVER_HZ = 2, 150.0           # semitones a take may move without a "why" (the lead's rule); who leads is read above this
@@ -349,8 +348,9 @@ class _Remix:
         return _db(float(np.mean(np.square(part, dtype=np.float64)))) if len(part) else -120.0
 
     def audible(self, x: np.ndarray, a: float, b: float) -> bool:
-        level = self.rms(x, a, b)
-        return level > -55 and level > self.rms(self.mix.mono, a, b) - AUDIBLE_DB
+        """Is this track (mono or stereo) heard from remix bar ``a`` to ``b``? The step checks' one rule, third octave by third octave."""
+        x = x if x.ndim == 2 else np.stack([x, x], axis=1)
+        return checks_steps._heard(self, x, slice(self.frame(a), self.frame(b))) != "not"
 
     # the score
     @cached_property

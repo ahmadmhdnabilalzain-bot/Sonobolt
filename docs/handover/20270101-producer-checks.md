@@ -152,7 +152,7 @@ is said without blocking `done`; `fault` is for something written that does not 
 ### Heard, band by band
 `chops`, `dubs`, `motif` and `pads` judge "heard" by third octaves (31 Hz to 16 kHz): per frame, how far the sound's own strongest bands lie under the mix in
 the same band; the median over the frames where it sounds. Up to 12 dB: heard. 12 to 18: barely (`unsure`). Past 18: not heard (`fault`). Both numbers are our
-own judgement of masking, not a hearing model. The other lines of `checks.py` still compare whole levels (18 dB).
+own judgement of masking, not a hearing model. The lines of `checks.py` that ask whether a part is heard (`voice_present`, `hook`, the beat of the song's drums, `mix_ends`) use the same function; `barely` counts as heard there.
 
 ### On real renders (1 January 2027)
 Four trials rendered and checked: song 99 club, songs 99 and 66 future rave, song 66 club v12. Nobody listened to these lines against the audio; "true" below
