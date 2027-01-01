@@ -468,6 +468,8 @@ def _off_grid(score: dict) -> list[str]:
             stretch, at = p.get("stretch", 1), p.get("at")
             if not (_number(a) and _number(at) and stretch in (0.5, 1, 2)):
                 continue
+            if _number(p["take"][-1]) and (p["take"][-1] - a) * stretch < 1 / STEPS - 1e-9:
+                continue                           # a stutter's grain, shorter than a sixteenth: it is placed by its repeats
             places = (at - a * stretch) * STEPS
             miss = (places - round(places)) * bar_s / STEPS
             if abs(miss) > OFF_GRID_S:
