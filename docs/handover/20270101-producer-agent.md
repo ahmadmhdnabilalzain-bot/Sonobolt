@@ -12,8 +12,13 @@ call was made, no call to the ears, nothing was spent, nothing has been accepted
   Every score says `did`, `out` or `ask` for each; `out/steps.md` is the account.
 - The run, not the model, puts the questions of **steps 1, 4 and 50** to the person (`out/questions.md`, `result.json` `ask`)
   and goes on: it publishes nothing. `--rights` and `--source` answer the first two beforehand.
-- A style's own rules (`style_rules.faults`) are said back without a render, twice; after that the score is played and they
-  are faults. Lyric lines heard are counted again in the score itself (`lyrics_kept`).
+- A score that breaks a rule of its style (`style_rules.faults`, forms included) is said back in the rule's words and **never
+  rendered**. These have an allowance of their own (4); when it is used up the run ends with nothing handed over. Lyric lines
+  heard are counted again in the score itself (`lyrics_kept`).
+- With ears: `taste.know` hears the original passage by passage before the plan (`out/know.json`), and after the run
+  `taste.gate` judges it (`out/taste.json`). **Refused or not judged: no delivery**, `result.json` has `refusal`, and the command
+  prints it as its last line. Passed or refused is not asked again when the run is started again. Without ears the verdict is
+  "not listened" and the delivery is made: nothing has then judged it.
 - After a run the **delivery** is made by `delivery.make` (DJAI-700); it refuses with its reasons in `delivery_refused.json`.
 
 ## What it does
@@ -43,17 +48,21 @@ One JSON object: `{"plan"}`, or `{"score", "decisions", "needs", "content", "ste
 Tools of the studio: `tune`, `chords`, `song`, `words`, `sound`, `drum`, `how`, `step`, `engineer` (the mix and master
 engineer's stages and trouble words), `bass_line` (the song's bass as notes), `rhythm` (chosen for the song, or one written
 out), `knowledge` (the whole pool, by words, by step or by name), `loops` (the singer's lines for a drop), `style` (one style
-whole), `kick_choice`; and everything in `pattern_tools.TOOLS`. `loops` and `kick_choice` are listed only where
-`voice_loops.py` and `kick_choice.py` are in the checkout. A score may hold `"comp"` plays and `"rhythm"` tracks
-(`rhythm_choice.written_out`): both are written out before the check.
+whole), `kick_choice`, `vocal_plan`, `form` (whole-song forms), `fit_instrument` (a recorded instrument for the song's tune),
+`improve` (the mix engineer on the last score; listed only with `engineer.py`); and everything in `pattern_tools.TOOLS`
+(build-ups and `section_turns` among them). A tool of a neighbour is listed only where its module is in the checkout. A score may
+hold `"comp"` plays, `"rhythm"` tracks and `"bass_line": true`: all are written out before the check.
 
 ## What the neighbours give
 - `material.load`, `render.render(score, material, bars=(a, b))` (`b` not included), `checks.check(rendered, score, material)`.
-- Ears, for `--hear`: `hearing.from_environment(out, cap_usd)`, `hear`, `meet` (the original, once a run, kept in
-  `out/heard_original.txt`) and `compare` (each later way of a rehearsal against the first).
-- Used when there: `styles`, `style_rules`, `examples`, `devices`, `pattern_tools`, `reference` (the reference desk's report is
-  shown after a played score), `mix` (its entries for a failed check come with the next turn), `rhythm_choice`, `voice_loops`,
-  `kick_choice`, `delivery`, knowledge entries and worked examples of stage `remix`.
+- Ears, for `--hear`: `hearing.from_environment(out, cap_usd)`, `hear`, `meet` (the original, once a run), `compare` (the ways
+  of a rehearsal) and `taste.know` / `taste.gate`.
+- Used when there: `styles`, `style_rules`, `examples`, `devices`, `pattern_tools`, `standards.report` (else
+  `reference.report`) after a played score, `mix` (its entries for a failed check come with the next turn), `rhythm_choice`,
+  `voice_loops`, `voice_plan`, `bass_line`, `kick_choice`, `forms`, `instrument_fit`, `engineer.improve`, `delivery`,
+  knowledge entries and worked examples of stage `remix`.
+- **`standards.py` and `engineer.py` had not been pushed** when this was written: both are wired to the calls their builder
+  named and tried with stand-ins only.
 - The renderer's warnings reach him as `unsure`; each track's loudness, peak, bars and masking, and the master's, are shown too.
 
 ## The brief and its size
@@ -93,8 +102,8 @@ and 8,000, 20,000, 32,000 tokens written a call), on song 66: 3 calls $0.99 / 1.
 prints the table for the song in hand. The listening is extra and has its own price in the ears' ledger.
 
 ## A real run on song 66 (for the lead; not done here)
-1. Code: the join once it holds this branch and the hits, voice, rhythms and groove parts. Where the join stops on
-   `agent.py` (the hits and voice parts added their tool there too), keep this branch's file: it has both tools.
+1. Code: `main` once the second train is on it. Where the join stops on `agent.py` (the hits, voice and bass parts edited it
+   too), keep this branch's file: it has their tools.
 2. Packs: `python -m djai.lean.producer.packs fetch` (and `fetch hits-freepats hits-vcsl` for the played rhythms).
 3. Song folder: `tools/ops/gate.py` `inputs(DIR, 66)` gives `DIR/in/S66.mp3` and `DIR/stems/S66`; then
    `python -m djai.lean.booth.deck DIR/in/S66.mp3 DIR/stems/S66 DIR/songs 66` (words included, about 20 minutes on CPU).
@@ -104,7 +113,8 @@ prints the table for the song in hand. The listening is extra and has its own pr
    `python -m djai.lean.producer make DIR/songs/66 --out OUT --hear --cap-usd 15 --ears-cap-usd 5 --rights "..." --source "..."`
    (`OUT` outside the checkout).
 6. Where to look in `OUT`: the plan in `turns/NN/answer.txt` and `turn.json`; candidates in `turns/NN/way*.flac`; what the ears
-   answered in `heard_original.txt` and the `heard`/`ears_*` lines of `turn.json`; lyric lines kept in the `lyrics_kept` line;
+   answered in `heard_original.txt`, `know.json`, the `heard`/`ears_*` lines of `turn.json` and `taste.json` (the gate's rows;
+   `*.before_gate.*` keep what it replaced); lyric lines kept in the `lyrics_kept` line;
    cost in `spent.jsonl`, `ears_spend.json` and `result.json` `usd`; `remix.flac`, `best_score.json`, `delivery/` or
    `delivery_refused.json`.
 7. When somebody does not answer: the model's door fails (network, timeout after 1,800 s and the SDK's retries, refusal, another
@@ -112,13 +122,13 @@ prints the table for the song in hand. The listening is extra and has its own pr
    `not measured`, the run goes on, and that is not a pass. The cap is reached - no further call is made.
 
 ## Dry run, 1 January 2027 (store 66, free)
-A rule-made score stood in for the model: plan, a three-way rehearsal, **all 43 tools called once and all answered**, a score,
-a revision, a signature; 260 s of studio time on 4 cores. The chain ran to the end. What failed:
+A rule-made score stood in for the model: plan, a three-way rehearsal, **all 47 tools then there called once and all answered**,
+a score, a revision, a signature; 400 s of studio time on 4 cores. Made on a local trial join of every builder's newest push.
 - **Delivery refused**: the song's own kicks lie +7.7 ms from the new beat (at most 5 ms), on 109 hits; the singer is placed
-  to 0.0 ms. The figure comes from the song's beat grid, so the producer cannot mend it in the score (delivery and material).
-- Two faults on the stand-in's own score (a pad against the voice; 2 LU under the asked loudness). It is not a remix to judge.
-- **No taste gate** to call (board row 12 is not pushed): three candidates are rehearsed, nobody judges them without `--hear`.
-- Forms as data and the new build-ups (board rows 4 and 5) have no tool yet beyond `style` and `worked_buildup`.
+  to 0.0 ms. It comes from the song's beat grid, so the score cannot mend it (the lead asked ears and material).
+- Five faults on the stand-in's own score, which the newer checks find: a pad against the voice, the kick's note and click,
+  builds with too few effects, no room for the singer in a verse, no motif in the drops. It is not a remix to judge.
+- The gate said "not listened" (no ears, no money). Versions (step 49) are not made by the delivery yet.
 
 ## Choices made
 - Stateless, one question a call, like the DJ: the client door allows no more.
