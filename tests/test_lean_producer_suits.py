@@ -44,6 +44,11 @@ def test_the_voice_s_stretch_is_the_remix_tempo_against_the_song_s():
     assert club["stretch"] == pytest.approx(club["bpm"] / 124 - 1, abs=1e-3)
 
 
+def test_between_two_that_fit_alike_the_one_the_song_sits_deeper_inside_comes_first():
+    busy = names(styles.suits({"bpm": 125, "energy": 0.87, "sung_share": 0.76}))        # store 66 as read
+    assert busy[0] == "club" and busy.index("house") == 1, busy
+
+
 def test_the_tool_says_it_is_a_judgement_and_how_to_choose_otherwise():
     text = styles.tool({"bpm": 126}, mood="party")
     assert "judgement" in text and "\"why\"" in text and "Does not suit:" in text and "1. " in text and "3. " in text

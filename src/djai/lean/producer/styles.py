@@ -845,6 +845,10 @@ def _rate(s: Style, likes: dict, facts: dict) -> tuple[float, list[str], list[st
     return keep, [why for _, why in sorted(pros, reverse=True)], [why for _, why in sorted(cons, reverse=True)]
 
 
+def _off_middle(likes: dict, facts: dict) -> float:
+    return sum(abs(facts[key] - sum(likes[key]) / 2) for key in ("sung_share", "energy") if facts[key] is not None and key in likes)
+
+
 def suits(material, mood: str = "", hand_drums: bool | None = None, plucked: bool | None = None) -> dict:
     """``{"suits": [three of {"name", "variant", "bpm", "stretch", "score", "reason"}], "not": {"name", "reason"}, "note"}``:
     the styles for this song, best first, and one that does not suit it. A judgement by rules, not a probability."""
@@ -862,8 +866,9 @@ def suits(material, mood: str = "", hand_drums: bool | None = None, plucked: boo
         tempo = f"{facts['bpm']:g} BPM{'' if way == 'straight' else f' in {way} time'} to {round(target, 1):g} ({need:+.1%}" + (
             ")" if within else ", more than the singer bears)")
         rated.append({"name": name, "variant": variant, "bpm": round(target, 1), "stretch": round(need, 4), "raw": how * keep,
-                      "tempo": tempo, "pros": pros, "cons": cons, "within": within})
-    rated.sort(key=lambda x: (-x["raw"], abs(x["stretch"]), x["name"]))
+                      "tempo": tempo, "pros": pros, "cons": cons, "within": within, "off": _off_middle(_likes(s, name), facts)})
+    # between two that fit alike: the one whose ranges the song sits deeper inside
+    rated.sort(key=lambda x: (-round(x["raw"], 3), x["off"], abs(x["stretch"]), x["name"]))
     best, worst = rated[:3], rated[-1]
     out = [{"name": x["name"], "variant": x["variant"], "bpm": x["bpm"], "stretch": x["stretch"], "score": round(min(max(x["raw"], 0.0), 1.0), 3),
             "reason": "; ".join([x["tempo"], *x["pros"][:2], *x["cons"][:1]])} for x in best]
