@@ -22,7 +22,8 @@ has been heard by anybody.
 ## The protocol (one place: `agent.ANSWER`, `agent.read`, `agent.varied`, `agent.TOOLS`)
 One JSON object: `{"score", "decisions", "needs", "content"}`, or `{"rehearse": {"from", "to", "ways", "base"}}` (1 to 4 ways, a way
 being a whole score or only what differs; at most 32 bars), and/or `{"tools": [{"tool", "args"}]}`. Tools: `tune`, `chords`, `song`
-(level of each part per song bar), `words`, and everything in `pattern_tools.TOOLS`, whose manual is in the brief.
+(level of each part per song bar), `words`, `sound` (one sound's whole line: the long list of recorded hits is grouped in the
+brief), and everything in `pattern_tools.TOOLS`, whose manual is in the brief.
 
 ## What the neighbours give
 - `material.load`, `render.render(score, material, bars=(a, b))` (`b` not included), `checks.check(rendered, score, material)`.
@@ -38,26 +39,46 @@ effects, devices, styles; then the song, what was heard, how the styles fit, an 
 question): knowledge (60 entries and the worked examples until the first score, 12 while revising; the two topics take turns),
 his last score, what was found, rehearsals, allowances.
 
-Measured on 1 January 2027 on a **made** 96-bar song with every pushed part joined locally (characters / 3.5, **an estimate,
-not a tokenizer**): cached part about 44,000 tokens (styles 21,000, sounds 6,600, example 4,500), a question before the first
-score 16,500 to 17,800, a revising question about 4,700, a hand-written 80-bar score about 1,200. The pool holds 201 `remix`
-entries, about 44,000 tokens in all. A real song's text is longer than the made one's.
+Measured on 1 January 2027 on **store song 66** (129 bars) with the lead's join of every part and this branch
+(characters / 3.5, **an estimate, not a tokenizer**; a true count needs a paid key):
 
-## Cost of one remix (estimate)
-About $2.7 of thinking: 5 calls, 20,000 tokens written a call (assumed; thinking included), $4 / $20 a million tokens (the DJ's
-model's list price; set `DJAI_PRODUCER_USD_PER_M` for the pinned one), one-hour cache. The output assumption is the largest
-term and is unmeasured. The ears are not in it. `--cap-usd` (default 10) stops before a call that would pass it; the first call
-is judged from an estimate, so one call can overrun a very small cap.
+| | characters | tokens |
+| --- | --- | --- |
+| styles (five) | 80,600 | 23,000 |
+| example score | 29,600 | 8,400 |
+| sounds, as on this machine (88 of 255) | 26,700 | 7,600 |
+| the song | 5,750 | 2,200 |
+| **cached part** | **179,100** | **51,800** |
+| first question | 58,200 | 16,600 |
+| **the whole first call** | **237,300** | **68,400** |
 
-## One whole run, measured
-Real material, renderer and checks of the local join, a hand-written score in place of the model, the made song: rehearsal,
-tools and two scores ran through. On a 4-core container, 81 bars (2:32): a render 40 s cold and 15 to 17 s with kept tracks,
-the checks about 40 s on a whole remix and 5 s on 4 bars. This shows the parts fit; the song is synthetic, so what the checks
-said about it means nothing.
+With every sound pack fetched the sound list is 46,300 characters (recorded hits grouped; 60,400 ungrouped), so the cached
+part is about 57,400 tokens. A revising question is about 27,000 characters (knowledge 11,000, his last score 14,000).
 
-What broke between the parts was sent to the lead: two sound names registered twice (synth, instruments); `score.check` calls
-`devices.problems`, which devices did not have; the renderer did not yet play the score's `hits`, `choke`, `groove`, `strip`
-and `buses`; `hearing` reads `rendered.at` as a number and the renderer gives a function.
+## Money for one remix (estimate, nothing spent)
+Thinking only, every pack fetched, $4 / $20 a million tokens (the DJ's model's list price; set `DJAI_PRODUCER_USD_PER_M` for
+the pinned one), a one-hour cache (writing twice the input price, reading a tenth):
+
+| calls | low | usual | high | caching saves (usual) |
+| --- | --- | --- | --- | --- |
+| 3 | $1.08 | $1.88 | $3.19 | $0.18 |
+| 5 | $1.51 | $2.81 | $4.95 | $0.60 |
+| 8 | $2.16 | $4.21 | $7.58 | $1.22 |
+
+Low, usual, high: 4, 3.5, 3 characters a token and 8,000, 20,000, 40,000 tokens written a call. **What is written, thinking
+included, is the largest term and has never been measured.** The ears are not in it. `plan` prints this table for the song
+and machine in hand. `--cap-usd` (default 10) stops before a call that would pass it; the first call is judged from an
+estimate, so one call can overrun a very small cap.
+
+## One whole run on a real song, measured
+Store song 66, real material, renderer and checks; a score made by rules from the song and the style stood in for the model
+(it is not a remix anyone should judge): a rehearsal, the studio's tools and two scores, signed with no fault and 6 lines
+unsure. 162 s of studio time on a 4-core container: a render of 112 bars about 10 s with kept tracks (33 s cold, for 4 bars
+rehearsed), the checks about 40 s. Making the song folder with words takes about 20 minutes on CPU, once a song. The tunes
+were empty (their reader is not written), so "the song's tune is heard" was not measured.
+
+Found between the parts and told to the lead: the `afro_house` and `amapiano` styles name sounds there are no families for
+(`flute`, `kalimba`, `marimba`, `rim`, `sax`), so a score that follows them is refused.
 
 ## Choices made
 - Stateless, one question a call, like the DJ: the client door allows no more.
@@ -69,4 +90,5 @@ and `buses`; `hearing` reads `rendered.at` as a number and the renderer gives a 
 ## Limits and what is missing
 - "Best" counts faults: a thin remix that trips no check ranks over a fuller one that trips one.
 - The client door gets no cache control of its own; what it costs is what the command reports.
-- Not run: a real model, real ears, a real song. The ears were bound by their shape and tried with stand-ins only.
+- Not run: a real model, real ears. The ears were bound by their shape and tried with stand-ins only. Song 99 was not run.
+- Nothing has been heard by a person or by the ears.

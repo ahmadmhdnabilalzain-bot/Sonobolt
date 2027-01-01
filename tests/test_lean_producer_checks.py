@@ -441,6 +441,51 @@ def test_a_tune_in_another_key_and_a_quarter_tone_singer_still_match():
     assert got["tune"].state == "ok", got["tune"]
 
 
+# ---------------------------------------------------------------- the song found in the finished mix
+
+def test_the_singer_is_found_where_the_score_puts_them():
+    got = lines(_score(), ("singer",))["singer"]
+    # the made-up verse repeats every 2 bars, so only the hook (remix bars 13 to 16) has places that move on bar by bar
+    assert got.state == "ok" and "13-16 = song " in got.text, got
+
+
+def test_a_voice_that_is_not_the_songs_is_not_found():
+    def other(tracks):
+        x = np.zeros(len(tracks["voice"]))
+        rng = np.random.default_rng(9)
+        for k in np.arange(_bar_s(9), _bar_s(45), _bar_s(2) / 4):          # another singer, other notes
+            _add(x, _tone(float(rng.integers(55, 72)), 0.3, VOICE_H), float(k), 0.25)
+        tracks["voice"] = _stereo(x)
+    fires(lines(_score(), ("singer",), edit=other)["singer"])
+
+
+def _fills(part: str, a: float, b: float, bpm: float, stretch: float = 1, pitch: float = 0) -> np.ndarray:
+    """The song's parts, its drums with a tom on another note at every beat: played drums are not the same bar after bar."""
+    if part != "drums":
+        return _take(part, a, b, bpm, stretch, pitch)
+    beat = 60.0 / bpm
+    song = _song("drums", bpm, 0.0).copy()
+    rng = np.random.default_rng(3)
+    for k in range(SONG_BARS * 4):
+        _add(song, _tone(float(rng.integers(60, 84)), 0.1, (1.0,)), k * beat, 0.08)
+    return _stereo(song[int((a - 1) * 4 * beat * RATE):int((b - 1) * 4 * beat * RATE)])
+
+
+def test_the_songs_drums_heard_where_none_are_written():
+    score = _score()
+    score["tracks"] = [t for t in score["tracks"] if t["name"] == "voice"]
+    score["fx"] = []
+    played = SimpleNamespace(**{**vars(MATERIAL), "take": _fills})
+
+    def leftover(tracks):
+        x = np.zeros(len(tracks["voice"]))
+        _add(x, _fills("drums", 1, 13, BPM).mean(axis=1), _bar_s(21))
+        tracks["voice"] = tracks["voice"] + _stereo(x)
+    got = checks.check(render(score, edit=leftover), score, played, only=("old_drums_trace",))[0]
+    assert got.state in ("fault", "unsure") and 21 <= got.bar <= 33, got
+    assert lines(_score(), ("old_drums_trace",), material=MATERIAL)["old_drums_trace"].state == "ok"
+
+
 # ---------------------------------------------------------------- the old drums, and time
 
 def _bleed(gain: float, late_s: float = 0.0, score: dict | None = None):
