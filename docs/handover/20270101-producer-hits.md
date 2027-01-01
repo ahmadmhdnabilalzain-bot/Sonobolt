@@ -88,3 +88,15 @@ Split agreed with the lead: sounds here; patterns, swing, velocity lines and tim
 - **The whole bass line.** `kick_choice(..., line=<the score's bass track>)` plays it against the kick as the studio does
   and wants the bass 10 dB under the kick's body; where it is not, one sentence with a `duck` that was tried. Checked with
   all the bass builder's basses (held notes are mostly 5 to 9 dB under: told; off-beat notes: clear).
+
+### After the first listening test (the lead's run: the released drums and bass chosen 6 of 6)
+
+The clips then read 6.6 dB peak over average, 4 to 10 dB too little at 125 to 315 Hz and a backbeat only 3 dB under the
+kick. Now (club / house / afro_house / amapiano / reggaeton; released passages in brackets). **Not heard again yet.**
+
+- Peak over average: 12.1 / 11.5 / 13.9 / 16.5 / 13.3 dB (8.6 and 12.0). The clips are the tracks with no bus, clipper or
+  limiter; the studio's drum bus and master at -8.5 LUFS took 6 dB of it (production's to mend in real remixes).
+- 125 to 315 Hz against the whole: -7.8 / -6.9 / -6.1 / -4.6 / -6.3 dB (about -7). Kick `harmonics`, a bass with harmonics.
+- Backbeat against kick, 1 to 4 kHz: -10.6 / -8.9 / -9.6 / -10.5 / -11.6 dB (-17). **Still 5 to 8 dB over.** The kick's
+  click was the larger part (spread over 12 ms and set lower), then the clap (level -15).
+- `drum_judge` prints the three numbers; `drum_clips` asks for drums with bass and takes the bars without a break.
