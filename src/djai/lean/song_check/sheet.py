@@ -357,6 +357,17 @@ def _timed_by_notes(report: dict) -> list[Line]:
                  how, worst, notes.FAULT_MS, () if state == OK else (bar,))]
 
 
+# stages whose error the build goes on from, and what the file then lacks; ``NoLoop`` is the loop stage's own answer
+BROKEN = {"groove_loop": "the song's own groove could not be built, so the intro is a made beat",
+          "beat_under": "the beat the intro needs could not be laid, so the intro and the verse go without it"}
+
+
+def _broke(report: dict) -> list[Line]:
+    """A crash the build went on from: without this line the file only sounds different. The error's kind alone, for its text may hold a name."""
+    rows = [(t["stage"], str(t.get("reason")).split(":")[0]) for t in report.get("trace") or [] if t.get("decision") == "failed" and t.get("stage") in BROKEN]
+    return [Line("intro", f"{stage}_broke", FAULT, f"{BROKEN[stage]}: the program broke ({kind})", BY_BUILD) for stage, kind in rows if kind != "NoLoop"]
+
+
 def _made_from(report: dict) -> list[Line]:
     """Which bar of the untouched song plays in each bar of the intro (``intro_source``)."""
     try:
@@ -841,7 +852,7 @@ def of_build(report: dict, *, song: str | None = None, track: Track | None = Non
     off = (deck.info.get("exit") or {}).get("voice_off_s") if deck is not None else None
     leaves = grid.time_of(int(deck.exit_bar)) if deck is not None and deck.exit_bar is not None else None
     lines = [*_elsewhere(report, str(path), until), *_tempos(grid, None if deck is None else deck.exit_bar), *source,
-             _count(str(path), bpm, pattern.read(_no_voice(audio, deck)[:None if until is None else int(until * rate)], rate, grid.time_of(INTRO_BARS), bpm), until), _place_of_count(report), *bars, _one_of_the_song(report), intro, *_made_from(report), *_laid(report), *_phased(report), *_timed_by_notes(report), *(_in_file_bars(_one_run(_checked(c), (report.get("groove") or {}).get("segments")), int(report["entry_bar"])) for c in report.get("checks", [])), *_words(report, count), *_points(report, deck), _key(deck)]
+             _count(str(path), bpm, pattern.read(_no_voice(audio, deck)[:None if until is None else int(until * rate)], rate, grid.time_of(INTRO_BARS), bpm), until), _place_of_count(report), *bars, _one_of_the_song(report), intro, *_broke(report), *_made_from(report), *_laid(report), *_phased(report), *_timed_by_notes(report), *(_in_file_bars(_one_run(_checked(c), (report.get("groove") or {}).get("segments")), int(report["entry_bar"])) for c in report.get("checks", [])), *_words(report, count), *_points(report, deck), _key(deck)]
     lines = _voice_against_words(lines, report, deck, audio.mean(axis=1))
     if deck is not None and (heard := _voice_starts(deck)) is not None:
         lines.append(heard)

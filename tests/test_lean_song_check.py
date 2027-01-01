@@ -86,6 +86,18 @@ def test_no_file_is_no_pass():
     assert [x.name for x in sheet.open()] == ["file"] and loop._broken(sheet)
 
 
+@pytest.mark.parametrize("stage, reason, told", [
+    ("groove_loop", "TypeError: /x/A title.mp3 is not an index", "the intro is a made beat: the program broke (TypeError)"),
+    ("beat_under", "KeyError: 'drums'", "go without it: the program broke (KeyError)"),
+    ("groove_loop", "NoLoop: no 4 or 8 bar phrase fits 8 intro bars", None),      # the loop's own answer, no crash
+])
+def test_an_intro_that_a_crash_changed_is_a_fault(tmp_path, stage, reason, told):
+    report = {**_file(tmp_path), "trace": [{"stage": stage, "decision": "failed", "reason": reason}]}
+    found = [x for x in sheets.of_build(report, intro_only=True).faults() if x.name == f"{stage}_broke"]
+    assert [x.says.endswith(told) for x in found] == ([] if told is None else [True])
+    assert all("title" not in x.says for x in found)
+
+
 # --------------------------------------------------------------------------- the file in another program
 needs_ffmpeg = pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs ffmpeg")
 GRID = tempo_grid.TempoGrid((tempo_grid.Anchor(0, 0.0, 120.0),))

@@ -154,6 +154,10 @@ NO_DRUMS_DB = -18.0  # drums this far under the instrumental: no beat to speak o
 SPARSE_BADNESS = 25.0  # missing-layer badness at which the best window is not a groove
 
 
+class NoLoop(ValueError):
+    """The song has no loop for its intro: an answer, not a crash (the sheet faults a crash, ``song_check.sheet``)."""
+
+
 @dataclass
 class Features:
     """Per-beat facts of one song. Powers are mean squares of the mono signal."""
@@ -1521,7 +1525,7 @@ def build(
     loop stage heard there. ``own_opening=False``: a loop of the song from verse 1 on, even where it has an opening.
     Raises ``ValueError`` for a song too short to hold a two-bar window, a window that does not fit, or no such loop."""
     if song.bars < 2 or n_bars < 2:
-        raise ValueError("the groove loop needs at least two bars of song and of intro")
+        raise NoLoop("the groove loop needs at least two bars of song and of intro")
     song, stem_gain, stem_miss = match_stems(song)
     f = features(song)
     entry = _entry(song, f, verse_bar)
@@ -1539,7 +1543,7 @@ def build(
     split = window is None and own_opening and _split_opening(ph)
     replaced = _replacement(ph) if window is None and (not own_opening or split or _silent_start(ph)) else []
     if not own_opening and not replaced:
-        raise ValueError("no loop of the song can stand in for its opening")
+        raise NoLoop("no loop of the song can stand in for its opening")
     opening = ph.opening() if window is None and not replaced else None
     if opening is not None:
         sources = [w + i for w, k, _ in opening for i in range(k)]
@@ -1550,7 +1554,7 @@ def build(
     else:
         ranked = ph.loops() if window is None else [_asked(ph, window)]
     if not ranked:
-        raise ValueError(f"no 4 or 8 bar phrase fits {n_bars} intro bars")
+        raise NoLoop(f"no 4 or 8 bar phrase fits {n_bars} intro bars")
     best = ranked[0]
     melody = not (window is None and best["tier"] != "o" and best["cropped"])   # every phrase cropped: no melody
     if window is not None:
