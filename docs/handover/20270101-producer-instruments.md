@@ -181,14 +181,18 @@ forbidden. Not used: SP-Kora (CC0, but 7 files of 1 s or less).
 - `hugokant.com`: used (the balafon above).
 - `zenodo.org`: answers, with rate limits. No oud, ney or zurna audio with a usable licence was found there.
 - `remix.berklee.edu`: the [collection page](https://remix.berklee.edu/bisa/) says "These sounds are accessible for all under a
-  CC BY License" and links CC BY 4.0. It has Persian tar one-shots (a lute near the oud) and riq, frame drum, doholla and davul
-  one-shots. **The file downloads answer with a Cloudflare "are you human" check (403); not got round.** A person can download
-  them in a browser and put them where the packs can reach them.
-- `freesound.org`: **stopped.** Its search answers 403 to this machine and its `robots.txt` shuts `ClaudeBot` out of the whole
-  site, so no more is fetched from it. A person can: zurna `people/cdrk/sounds/18661` (page says CC BY 4.0, 4 notes), harmonium
-  `people/donyaquick/sounds/330410`, oud `people/hammondman` (3 notes).
+  CC BY License" and links CC BY 4.0, but its file downloads answer with a Cloudflare "are you human" check (403). Not got
+  round. Nothing from it is used.
+- `freesound.org`: its search answers 403 to this machine and its `robots.txt` shuts `ClaudeBot` out of the whole site, so
+  nothing is fetched from it.
 
-No free recording found yet: oud, ney, mizmar/zurna, buzuq, mirwas/tabl, talking drum, tres, salsa piano.
+**Closed (DJAI-715):** the owner does not download recordings file by file, and buying or commissioning is not on the table.
+What only those two sites had is **missing**: oud, riq, zurna, harmonium, Persian tar. Where an oud is wanted the producer
+uses a recording under its own name (`guitar.nylon`, `zither.qanun`, `lute.sitar`), never as an oud; for a riq,
+`hit.tambourine` is a tambourine.
+
+No free recording found: oud, ney, mizmar or zurna, buzuq, santur, rababa, bansuri, harmonium, riq, mirwas, tabl, talking
+drum, kora, tres.
 
 ### Played by hand, softer, and heard by the machine listener (1 January 2027)
 
@@ -241,3 +245,15 @@ Made imitations carry some of the missing names (the synth builder's to rename),
 Other recorded zithers and reeds are called by their own names: `zither.tranh` (Vietnamese dan tranh), `zither.prime`
 (Hungarian prime zither), `fiddle.erhu` (erhu), `reed.chanter` (bagpipe), `wind.bamboo` (a bamboo flute).
 
+
+### Which instrument for the song's own tune (row 12, `instrument_fit.best`)
+
+At most three recorded instruments, or none: from the instrumental figure (`Material.figure`), its quarter tones or maqam,
+range, speed, and what the original is heard to play. Each comes with the play that puts it under the recording
+(`{"under": "melody"}`), no ornament or looseness added, and the share of ornaments that would suit it alone. No figure on an
+instrument, or only a sung line, gives nothing. The points are our judgement, not measured.
+
+The qanun's notes were measured against the raw recordings (song 66's figure): same decay to 200 ms; 300 to 400 ms after the
+strike they were 1.9 dB lower because the key-off fade damped them, now 1.2 dB with the longest ring (3 s). The two halves of
+the riff measure alike (decay within 0.4 dB, brightness 1991 and 1999 Hz), so the listener's "banjo" on the second half is
+not in the notes.
