@@ -12,17 +12,17 @@ SOFT = (_PI, "etc/samples/drum_bass_soft.flac")
 # style: (what it is, the values of the made part, the recording laid in)
 KICKS = {
     "club": ("club kick: tuned sub, punch, click and a recorded bass drum",
-             {"tune": 50, "length": 0.40, "punch": 0.7, "click": 0.55, "drive": 0.55}, DEEP),
+             {"tune": 50, "length": 0.43, "punch": 0.45, "click": 0.55, "drive": 0.55}, DEEP),
     "house": ("round house kick with a recorded bass drum in it",
-              {"tune": 50, "length": 0.42, "punch": 0.55, "click": 0.35, "drive": 0.40}, HARD),
+              {"tune": 50, "length": 0.45, "punch": 0.35, "click": 0.35, "drive": 0.40}, HARD),
     "afro": ("deep soft-edged Afro house kick",
              {"tune": 47, "length": 0.50, "punch": 0.40, "click": 0.20, "drive": 0.25}, SOFT),
     "amapiano": ("soft short amapiano kick that stays under the log drum",
                  {"tune": 45, "length": 0.34, "punch": 0.25, "click": 0.10, "drive": 0.15}, SOFT),
     "reggaeton": ("short hard reggaeton kick with a knock",
-                  {"tune": 57, "length": 0.26, "punch": 0.8, "click": 0.45, "drive": 0.55}, DEEP),
+                  {"tune": 57, "length": 0.32, "punch": 0.55, "click": 0.45, "drive": 0.55}, DEEP),
     "khaleeji": ("dry punchy kick for Gulf pop in a club",
-                 {"tune": 55, "length": 0.30, "punch": 0.7, "click": 0.35, "drive": 0.35}, HARD),
+                 {"tune": 55, "length": 0.36, "punch": 0.5, "click": 0.35, "drive": 0.35}, HARD),
 }
 
 _CLAP = {"tune": 0.0, "length": 1.0, "snap": 0.5, "width": 0.5, "room": 0.3, "drive": 0.35, "body": 0.0}

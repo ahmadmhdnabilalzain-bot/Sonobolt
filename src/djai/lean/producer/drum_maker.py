@@ -94,22 +94,25 @@ def kick(values: dict, rate: int, rng: np.random.Generator, recorded: np.ndarray
     """One kick, mono. ``tune`` (Hz of the body), ``length`` (seconds), ``punch``, ``click``, ``drive`` (0 to 1).
     ``recorded``: a recorded kick or bass drum, of which what lies over 110 Hz is laid in step with the body."""
     tune, length, punch, click = values["tune"], values["length"], values["punch"], values["click"]
-    t = np.arange(int(max(length * 1.7, 0.05) * rate)) / rate            # to 45 dB under: nothing audible is cut
+    t = np.arange(int(max(length * 2.2, 0.05) * rate)) / rate            # to 45 dB under: nothing audible is cut
     attack = np.minimum(1.0, t / 0.0008)
     hz = tune * (1 + 1.6 * np.exp(-t / 0.011) + 1.5 * np.exp(-t / 0.0035))
-    hold = min(0.045, 0.14 * length)
-    tau = (0.8 * length - hold) / np.log(10)                    # 20 dB down at four fifths of the length
-    body = np.sin(2 * np.pi * np.cumsum(hz) / rate) * attack * np.exp(-np.maximum(t - hold, 0) / tau)
+    # two falls, as in a measured remix kick: a quick one of some 10 dB, then the ring, 20 dB down near half the length
+    env = attack * (0.7 * np.exp(-t / 0.015) + 0.3 * np.exp(-t / (0.48 * length)))
+    env *= np.exp(-np.maximum(t - 0.5 * length, 0) / (0.12 * length))           # and shut, so the next beat is clear
+    d = 5.0 * values["drive"]
+    dense = (lambda wave: np.tanh(d * wave) / np.tanh(d)) if d > 0 else (lambda wave: wave)    # before the envelope: the fall stays
+    body = dense(np.sin(2 * np.pi * np.cumsum(hz) / rate)) * env
     thud = 100 + 130 * np.exp(-t / 0.007)
-    body = body + 0.7 * punch * np.sin(2 * np.pi * np.cumsum(thud) / rate) * attack * np.exp(-t / 0.022)
-    top = _band(rng.standard_normal(len(t)), rate, 2500, 9000) * np.exp(-t / 0.0028) * np.minimum(1.0, t / 0.0003)
+    body = body + 0.7 * punch * dense(np.sin(2 * np.pi * np.cumsum(thud) / rate)) * attack * np.exp(-t / 0.022)
+    top = _band(rng.standard_normal(len(t)), rate, 2800, 12000) * np.exp(-t / 0.0028) * np.minimum(1.0, t / 0.0003)
     x = body + 0.45 * click * top
     if recorded is not None:
         layer = _band(onto_beat(_mono(recorded), rate, 0.002), rate, low=110)
         layer = align(layer, body, rate, low=60, high=400)[: len(x)]
         layer *= 0.3 * np.abs(body).max() / max(float(np.abs(layer).max()), 1e-9)
-        x[: len(layer)] += layer * np.exp(-np.maximum(t[: len(layer)] - 0.5 * length, 0) / tau)
-    return _finish(saturate(x, values["drive"]), rate)
+        x[: len(layer)] += layer * np.exp(-t[: len(layer)] / (0.48 * length))
+    return _finish(saturate(x, 0.2 * values["drive"]), rate)
 
 
 def _room(x: np.ndarray, rate: int, level: float, rng: np.random.Generator) -> np.ndarray:
