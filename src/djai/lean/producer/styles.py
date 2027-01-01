@@ -96,6 +96,7 @@ length is judged at its variant's usual tempo.
 """
 from __future__ import annotations
 
+import importlib.util
 import re
 import tomllib
 from dataclasses import dataclass, field
@@ -604,6 +605,9 @@ def manual(name: str, variant: str | None = None) -> str:
            f"Swing {s.swing['usual']:g} (at most {s.swing['most']:g}). {s.swing.get('words', '')}", "", "DRUMS (16 characters a bar unless written otherwise, bars apart by |)"]
     out += [f"- {p.role} \"{p.name}\"{_of_variant(p)}{' (fill)' if p.fill else ''}, {_energy(p.energy)}, sound {p.sound} ({p.want}): {p.pattern}"
             for p in s.drums]
+    out += ["", "THE LOW END runs through: the bass is there under the singer too, lighter than in the drop, and leaves only in the last "
+            "bars before a drop." + (' Write "bass_line": true and the studio writes the song\'s own bass; the patterns below are for '
+                                     "when you write it yourself." if importlib.util.find_spec(f"{__package__}.bass_line") else "")]
     out += ["", f"BASS, sound {s.bass['sound']}: {s.bass['words']}", "notes are [bar, step, length in sixteenths, chord degree, velocity]"]
     out += [f"- \"{c.name}\"{_of_variant(c)}, {_energy(c.energy)}, {c.bars} bar(s): {[list(n) for n in c.notes]} {c.words}".rstrip() for c in s.bass["patterns"]]
     out += ["", f"CHORDS, sound {s.chords['sound']}: {s.chords['words']}",
@@ -910,3 +914,39 @@ def tool(material, mood: str = "", hand_drums: str = "") -> str:
             for k, x in enumerate(found["suits"], 1)]
     return "\n".join([f"STYLES for this song. {found['note']}", *rows, f"Does not suit: {found['not']['name']}: {found['not']['reason']}.",
                       "Choose another only with a reason, written in the score's \"why\"."])
+
+
+# ---------------------------------------------------------------- the finish a sound brings along
+FINISHES = Path(__file__).parent / "finishes.toml"
+_ORIENTAL = ("zither.", "string.qanun", "string.oud", "synth.pluck_wood", "synth.pluck_bright", "wind.", "reed.", "lute.", "fiddle.", "mizmar",
+             "strings.violin", "buzuq.")
+_KEYS = ("keys.", "piano.", "epiano.", "organ.")
+
+
+def element_of(track: dict, role: str) -> str | None:
+    """Which of the desk's finishes a track is. None for the song's own parts (the recordings are left as they are), but for
+    the voice."""
+    if "part" in track:
+        return "voice" if role == "voice" else None
+    sound = track["sound"]
+    if role == "bass":
+        return "808" if sound.startswith("bass.808") else "bass"
+    if role in ("chords", "texture"):
+        return "pad" if role == "texture" or sound.startswith("pad.") else "keys" if sound.startswith(_KEYS) else "chords"
+    if role == "lead":
+        return "oriental_lead" if sound.startswith(_ORIENTAL) else "pluck" if "pluck" in sound else "lead"
+    return {"kick": "kick", "snare": "clap", "hats": "hats", "percussion": "hand_percussion", "voice": "voice"}.get(role)
+
+
+def finish_for(style_name: str | None, track: dict, role: str, bpm: float) -> list[dict] | None:
+    """The finishing chain a style lays on this track when the score writes no strip; None where it lays none."""
+    if not style_name or not FINISHES.is_file():
+        return None
+    row = tomllib.loads(FINISHES.read_text(encoding="utf-8")).get(style_name, {})
+    element = element_of(track, role)
+    if element not in row.get("elements", []):
+        return None
+    from . import devices       # deferred: the desk is not needed to read a style
+
+    offset = row.get("side_db", {}).get(element, 0)
+    return [{**d, "side_db": max(d["side_db"] + offset, -60)} if d["kind"] == "widen" and offset else d for d in devices.finish(element, bpm)]
