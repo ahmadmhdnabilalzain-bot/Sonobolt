@@ -22,8 +22,7 @@ def _eq(highpass=0.0, slope=12, bands=(), **more):
 
 def _shave(db: float):
     """A light soft clip of a part's or a bus's own peaks: ``db`` under its 99.9th percentile."""
-    # bass and melody only, where it leaves kick and clap alone: cut as written
-    return ("clip", {"relative": True, "ceiling_db": -db, "knee_db": 3.0, "keep_db": 18})
+    return ("clip", {"relative": True, "ceiling_db": -db, "knee_db": 3.0})
 
 
 def _wide(db: float):
@@ -92,7 +91,6 @@ _BY_STYLE = {
     # from its style's builder, not heard: the lead sits under the kick and the low end, so it is cut at 2.6 kHz and up
     "future_rave": {
         "lead": [_eq(200, 24, [[2600, -7.0, 0.7]], high_shelf_hz=6000, high_shelf_db=-3.0), _shave(4)],
-        "chords": [_eq(120, 24)],       # wide as made; no widener
     },
 }
 
@@ -106,16 +104,16 @@ _BUSES = {
 }
 
 # The loudness is the score's (``master.lufs``); these are the rest of the master chain.
-# ``clip_db`` here (or a score's) is a request: the master grants only as much as keeps the hits (``keep_db``,
-# ``least_crest_db`` of ``devices_master``), and reports what it took. Loudness gives way, not the hits.
+# ``clip_db`` here (or a score's) is a request: the master grants at most 2 dB of it, and only as much as keeps the hits
+# (``least_attack_db``, ``least_crest_db`` of ``devices_master``), and reports what it took.
 _MASTERS = {
-    "club": {"glue_ratio": 1.6, "mono_below": 120.0, "tilt_db": 0.5},
-    "house": {"glue_ratio": 1.5, "mono_below": 110.0},
-    "afro_house": {"glue_ratio": 1.3, "mono_below": 110.0},
-    "amapiano": {"glue_ratio": 1.3, "mono_below": 100.0},
-    "reggaeton": {"glue_ratio": 1.6, "mono_below": 110.0},
+    "club": {"glue_ratio": 1.6, "clip_db": 3.0, "mono_below": 120.0, "tilt_db": 0.5},
+    "house": {"glue_ratio": 1.5, "clip_db": 2.0, "mono_below": 110.0},
+    "afro_house": {"glue_ratio": 1.3, "clip_db": 2.5, "mono_below": 110.0},
+    "amapiano": {"glue_ratio": 1.3, "clip_db": 2.0, "mono_below": 100.0},
+    "reggaeton": {"glue_ratio": 1.6, "clip_db": 3.0, "mono_below": 110.0},
     # asked by its style's builder: the loudness gives way to the hits (the style asks -11 LUFS), no chains of its own
-    "future_rave": {"glue_ratio": 1.4, "mono_below": 120.0, "tilt_db": 0.0},
+    "future_rave": {"glue_ratio": 1.4, "clip_db": 1.5, "mono_below": 120.0, "tilt_db": 0.0},
 }
 
 # Keeping one part clear of another: the settings of a ``dynamic_eq`` on the part that gives way; the key is the other one.

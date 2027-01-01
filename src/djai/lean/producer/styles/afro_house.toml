@@ -55,6 +55,7 @@ sources = [
   "S26 docs/proof/PRODUCER-AFRO-SONG100-20270101.md : a remix of store song 100 written, rendered and measured in our studio, not heard",
   "S27 the lead's measurement of example set 5, 1 January 2027: an Arabic song and its released Afro house remix (106 BPM remixed at 118); numbers only, the audio is not in this repository; not heard by the writer of this file",
   "S28 docs/research/PRODUCTION-CRAFT.md (branch claude/producer-production-20270101 at 1d4442d8): our studio's Afro house example measured against four human club remixes",
+  "S29 the lead's reading of the drop groove of example set 5 (bars 49 to 64) from split parts on a 16-step grid, 1 January 2027; not listened to",
 ]
 
 [tempo]
@@ -75,6 +76,15 @@ maqam = 0.8                   # our judgement: one or two chords and a drone lea
 swung = 0.7                   # our judgement: the percussion is swung anyway
 words_a_second = [0.3, 2.2]   # our judgement: the percussion needs gaps around the voice (S9)
 
+# ---- rules (checked on a score by style_rules; the club style's, taken where they hold here) ----
+[rules]
+drop_lead = ["recorded hook", "singer loop", "real instrument on the tune"]    # DJAI-702
+layer_under_db = 6
+light = {most_ratio = 2.5, most_duck_db = 3.0, never = ["saturation", "clip", "chorus", "doubler", "chain"]}
+under_singer_db = [8, 10]    # the song's own instruments stand under the singer, outside drops
+bass_with_beat = true        # a mix-in without the singer is exempt, as set 5's intro is
+lines_kept = 0.7             # DJAI-701
+
 # ---- drums ----
 # Layers, not one kit: take one kick, at most one or two snare-role, one hat with one shaker, and two to four percussion
 # patterns that do not strike the same steps. A "call" and its "answer" are meant to run together.
@@ -84,7 +94,7 @@ words_a_second = [0.3, 2.2]   # our judgement: the percussion needs gaps around 
 role = "kick"
 name = "four"
 sound = "kick"
-want = "round, short kick with a sharp front, mostly gone by the first offbeat (S2); of the made ones kick.house speaks at once, the front of kick.afro rises about 34 ms after its start through its usual chain (S26). Set its tune low, 35 to 45 Hz, under a sung Arabic song (S27), near 56 Hz for the club kind (S28)"
+want = "round, short kick with a sharp front, mostly gone by the first offbeat (S2); of the made ones kick.house speaks at once, the front of kick.afro rises about 34 ms after its start through its usual chain (S26). Tune it to the key's root, fifth or third between 50 and 65 Hz, with a click that is heard; the bass carries what lies below (S28)"
 energy = [0.3, 1.0]
 pattern = "X...X...X...X..."    # S2, S3
 
@@ -439,6 +449,60 @@ fill = true
 
 [[drums]]
 role = "percussion"
+name = "maqsum dum"
+variant = "arabic"
+sound = "hit.darbuka_dum"
+want = "the darbuka's low stroke, light under the singer, never over the words"
+energy = [0.3, 0.7]
+pattern = "x.......x......."    # the maqsum's two dums, our judgement
+
+[[drums]]
+role = "percussion"
+name = "maqsum tek"
+variant = "arabic"
+sound = "hit.darbuka_tek"
+want = "the darbuka's edge stroke answering the dum"
+energy = [0.3, 0.7]
+pattern = "..x...x.....x..."    # the maqsum's three teks, our judgement
+
+[[drums]]
+role = "percussion"
+name = "frame under"
+variant = "arabic"
+sound = "hit.frame_open"
+want = "one open frame drum stroke every two bars, low in level: the floor of the sung part"
+energy = [0.3, 0.75]
+pattern = "x...............|................"    # our judgement
+
+[[drums]]
+role = "percussion"
+name = "drop low hand"
+variant = "arabic"
+sound = "hit.darbuka_dum"
+want = "the darbuka dum, 150 to 450 Hz; set the track's nudge_ms to 12 so that it sits behind the beat; steps 4 and 12 stay empty"
+energy = [0.8, 1.0]
+pattern = "..X...x.....X.Xx"    # S29
+
+[[drums]]
+role = "percussion"
+name = "drop bright hand"
+variant = "arabic"
+sound = "hit.darbuka_tek"
+want = "the darbuka tek, 2 to 5 kHz; nudge_ms 12 as the low one; steps 4 and 12 stay empty"
+energy = [0.8, 1.0]
+pattern = "..X..X.o.o..X..X"    # S29
+
+[[drums]]
+role = "hats"
+name = "drop sixteenths with two holes"
+variant = "arabic"
+sound = "hat"
+want = "every sixteenth but the fourth and the twelfth, loudest on the fifth: the two holes make the groove"
+energy = [0.8, 1.0]
+pattern = "xxx.Xxxxxxx.xxxx"    # S29
+
+[[drums]]
+role = "percussion"
 name = "tom pickup"
 sound = "perc"
 want = "one tom into the next phrase, every fourth bar"
@@ -472,8 +536,9 @@ words = """Deep, round, mono: a sine or filtered saw with a short decay, roots b
 between the kicks, one figure repeated for many bars; it takes the chord's root when the chord changes and moves at most at the
 end of the figure (S3, S4). A log drum may play the same figure as a colour, not as the song (S11). Under a maqam melody use only
 the degrees 1, 5 and -5. Move it off any step the low conga holds (S2). Out in builds and breaks.
-Under a sung Arabic song: long low notes, the lowest the key allows (about 40 Hz is where the released remix was strongest),
-and no bass at all in the intro (S27)."""
+Under a sung Arabic song: under the singer the bass runs in eighths 4 to 6 dB under the drop's (the pattern running under), or long low notes, the lowest the key allows (about 40 Hz is where the released remix was strongest),
+and no bass at all in the intro (S27). After the intro the bass and the kick's low body run under the whole sung part and the
+drop; they thin a little from six or eight bars before a drop and are gone only in its last four (S27)."""
 
 [[bass.patterns]]
 name = "long low"
@@ -482,6 +547,20 @@ energy = [0.3, 1.0]
 bars = 1
 notes = [[1, 1, 10, "1", 0.85], [1, 11, 6, "1", 0.7]]    # S27 (long low notes under the singer), our steps
 words = "Write the root as low as the key allows (bass.sub goes to E1)."
+
+[[bass.patterns]]
+name = "running under"
+variant = "arabic"
+energy = [0.3, 0.75]
+bars = 1
+notes = [[1, 1, 1.8, "1", 0.58], [1, 3, 1.8, "1", 0.55], [1, 5, 1.8, "1", 0.58], [1, 7, 1.8, "1", 0.55], [1, 9, 1.8, "1", 0.58], [1, 11, 1.8, "1", 0.55], [1, 13, 1.8, "1", 0.58], [1, 15, 1.8, "5", 0.55]]    # S27: under the singer, about 5 dB under the drop's
+
+[[bass.patterns]]
+name = "three and a rest"
+variant = "arabic"
+energy = [0.8, 1.0]
+bars = 1
+notes = [[1, 1, 0.85, "1", 0.67], [1, 2, 0.85, "1", 0.85], [1, 3, 0.85, "1", 0.85], [1, 5, 0.85, "1", 0.67], [1, 6, 0.85, "1", 0.85], [1, 7, 0.85, "1", 0.85], [1, 9, 0.85, "1", 0.67], [1, 10, 0.85, "1", 0.85], [1, 11, 0.85, "1", 0.85], [1, 13, 0.85, "1", 0.67], [1, 14, 0.85, "1", 0.85], [1, 15, 0.85, "1", 0.85]]    # S29: the first of each three about 3 dB softer
 
 [[bass.patterns]]
 name = "five in the gaps"
@@ -559,7 +638,7 @@ notes = [[1, 3, 1, 0.8], [1, 7, 1, 0.7], [1, 11, 1, 0.8], [1, 15, 1, 0.7]]    # 
 
 # ---- hook ----
 [hook]
-sounds = ["pluck", "string.oud", "strings.violin", "mallet.marimba", "mallet.made_marimba", "mallet.kalimba", "mallet.made_kalimba", "wind.flute", "lead.flute", "lead"]    # S3, S5, S6
+sounds = ["pluck", "string.oud", "string.qanun", "strings.violin", "mallet.marimba", "mallet.made_marimba", "mallet.kalimba", "mallet.made_kalimba", "wind.flute", "lead.flute", "lead"]    # S3, S5, S6
 octave = [0, 1]
 words = """The song's own tune, cut down to its long and strong notes ("simple"), on a wooden or plucked sound or a flute (an
 oud or ney for an Arabic song if the studio has one), with a dotted-eighth echo (S3). When no tune was read from the song, write a
@@ -578,10 +657,10 @@ variant = "vocal"
 words = "the usual choice for a known song: verse light, chorus as the drop, one long break for the singer, second drop bigger"
 sections = [
   {kind = "intro", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion"]},
-  {kind = "verse", bars = 16, energy = 0.55, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "texture"]},
+  {kind = "verse", bars = 16, energy = 0.55, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song", "texture"]},
   {kind = "build", bars = 8, energy = 0.65, roles = ["hats", "percussion", "voice", "chords", "fx"]},
   {kind = "drop", bars = 16, energy = 0.9, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "lead"]},
-  {kind = "break", bars = 16, energy = 0.35, roles = ["percussion", "voice", "chords", "texture"]},
+  {kind = "break", bars = 16, energy = 0.35, roles = ["percussion", "voice", "song", "chords", "texture"]},
   {kind = "build", bars = 8, energy = 0.7, roles = ["hats", "percussion", "voice", "chords", "fx"]},
   {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "lead", "fx"]},
   {kind = "outro", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion"]},
@@ -593,8 +672,8 @@ variant = "vocal"
 words = "short: the chorus within 20 seconds, for a song everybody knows by its chorus"
 sections = [
   {kind = "intro", bars = 8, energy = 0.5, roles = ["kick", "hats", "percussion"]},
-  {kind = "chorus", bars = 16, energy = 0.75, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice"]},
-  {kind = "verse", bars = 16, energy = 0.55, roles = ["kick", "hats", "percussion", "bass", "voice", "texture"]},
+  {kind = "chorus", bars = 16, energy = 0.75, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "song"]},
+  {kind = "verse", bars = 16, energy = 0.55, roles = ["kick", "hats", "percussion", "bass", "voice", "song", "texture"]},
   {kind = "build", bars = 8, energy = 0.7, roles = ["hats", "percussion", "voice", "chords", "fx"]},
   {kind = "drop", bars = 24, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "lead", "fx"]},
   {kind = "outro", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion"]},
@@ -607,7 +686,7 @@ words = "for a song with a strong tune or a slow, emotional voice: long break wi
 sections = [
   {kind = "intro", bars = 16, energy = 0.4, roles = ["kick", "hats", "percussion", "texture"]},
   {kind = "verse", bars = 16, energy = 0.55, roles = ["kick", "hats", "percussion", "bass", "chords", "lead"]},
-  {kind = "break", bars = 16, energy = 0.3, roles = ["percussion", "chords", "voice", "texture"]},
+  {kind = "break", bars = 16, energy = 0.3, roles = ["percussion", "chords", "voice", "song", "texture"]},
   {kind = "build", bars = 8, energy = 0.6, roles = ["hats", "percussion", "chords", "voice", "lead", "fx"]},
   {kind = "drop", bars = 24, energy = 0.85, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice"]},
   {kind = "break", bars = 8, energy = 0.45, roles = ["percussion", "chords", "lead", "texture"]},
@@ -621,10 +700,10 @@ variant = "tribal"
 words = "the drums carry it: one layer joins every 8 bars, the voice as chants, the break keeps the drums and drops only the kick"
 sections = [
   {kind = "intro", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion"]},
-  {kind = "verse", bars = 16, energy = 0.65, roles = ["kick", "snare", "hats", "percussion", "bass", "voice"]},
+  {kind = "verse", bars = 16, energy = 0.65, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song"]},
   {kind = "drop", bars = 16, energy = 0.85, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "lead"]},
-  {kind = "break", bars = 8, energy = 0.45, roles = ["hats", "percussion", "voice", "texture"]},
-  {kind = "verse", bars = 16, energy = 0.7, roles = ["kick", "snare", "hats", "percussion", "bass", "voice"]},
+  {kind = "break", bars = 8, energy = 0.45, roles = ["hats", "percussion", "voice", "song", "texture"]},
+  {kind = "verse", bars = 16, energy = 0.7, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song"]},
   {kind = "build", bars = 8, energy = 0.75, roles = ["hats", "percussion", "voice", "fx"]},
   {kind = "drop", bars = 24, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "lead", "fx"]},
   {kind = "outro", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion"]},
@@ -633,12 +712,12 @@ sections = [
 [[arrangements]]
 name = "arabic: sung and string drops"
 variant = "arabic"
-words = "the form of a released Afro house remix of an Arabic song (S27): beat and a plucked riff with no bass, a long sung part over the full beat with its lows filtered away over the last six bars, a drop where a string tune takes over, the same again. Peaks stay 13 to 14 dB over the average: clip little. Wide: width moves of 1.5 on pads, hats, hand drums and the string, a room on the drums"
+words = "the form of a released Afro house remix of an Arabic song (S27): beat and a plucked riff with no bass, a long sung part over the full beat with the bass and the kick's low body running under the singer, thinned a little from six or eight bars before the drop and gone only in the last four, a drop where a fast plucked or bowed tune takes over, moving on nearly every sixteenth, the same again. Peaks stay 13 to 14 dB over the average: clip little. Wide: width moves of 1.5 on pads, hats, hand drums and the string, a room on the drums"
 sections = [
   {kind = "intro", bars = 16, energy = 0.5, roles = ["kick", "snare", "hats", "percussion", "lead"]},
-  {kind = "verse", bars = 32, energy = 0.65, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "texture"]},
+  {kind = "verse", bars = 32, energy = 0.65, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song", "texture"]},
   {kind = "drop", bars = 16, energy = 0.85, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"]},
-  {kind = "verse", bars = 16, energy = 0.65, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "texture"]},
+  {kind = "verse", bars = 16, energy = 0.65, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song", "texture"]},
   {kind = "drop", bars = 20, energy = 0.9, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"]},
   {kind = "outro", bars = 8, energy = 0.45, roles = ["kick", "hats", "percussion"]},
 ]
@@ -649,10 +728,10 @@ variant = "club"
 words = "the harder, louder kind for a club: shorter sung parts, two big drops (S28)"
 sections = [
   {kind = "intro", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion"]},
-  {kind = "verse", bars = 16, energy = 0.6, roles = ["kick", "snare", "hats", "percussion", "bass", "voice"]},
+  {kind = "verse", bars = 16, energy = 0.6, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song"]},
   {kind = "build", bars = 8, energy = 0.7, roles = ["hats", "percussion", "voice", "chords", "fx"]},
   {kind = "drop", bars = 24, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "lead", "fx"]},
-  {kind = "break", bars = 8, energy = 0.4, roles = ["percussion", "voice", "chords", "texture"]},
+  {kind = "break", bars = 8, energy = 0.4, roles = ["percussion", "voice", "song", "chords", "texture"]},
   {kind = "build", bars = 8, energy = 0.75, roles = ["hats", "percussion", "voice", "chords", "fx"]},
   {kind = "drop", bars = 24, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "lead", "fx"]},
   {kind = "outro", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion"]},
@@ -669,7 +748,7 @@ words = "the kick and bass leave on the one; a quiet noise riser, the percussion
 into = "drop"
 fx = ["silence", "impact"]
 bars = 0.25
-words = "a conga run or three toms in the last bar, one beat of nothing but the voice, kick and bass back on the one (our judgement)"
+words = "no snare roll; a conga run or three toms in the last bar, one beat of nothing but the voice, kick and bass back on the one (our judgement)"
 
 [[transitions]]
 into = "chorus"
@@ -776,8 +855,31 @@ lufs = -9.0        # S17: reference median -9.2. S26: on a real song the desk re
 
 [variants.arabic]  # an Arabic song carried as its released Afro house remix does it (S27); one record, so not the default
 tempo = {usual = 118}
-balance = {hats = -7, percussion = -8, chords = -8, lead = -1, voice = 1}    # S27: fitted on store song 66; with the kit's hats add no level
+balance = {hats = -7, percussion = -8, chords = -8, lead = -1, voice = 1, song = -7}    # song: the original's own instruments forward, 8 under the singer; S27: fitted on store song 66; with the kit's hats add no level
 master = {lufs = -10.0}    # S27 measures the drop at -11.8 LUFS, no louder than the singing: a score may ask -12
+
+# which kind a song gets (styles.propose_variant): each key that holds counts for the kind, each that does not against it.
+# All our judgement; "plucked" is not asked, as no reading of a song says it yet.
+[variants.arabic.when]
+maqam = true
+sung_share = [0.45, 1.0]    # the long sung form needs a singer to carry it: a fast Arabic song with little singing does not get it
+tempo = [105, 120]          # what stretches to about 118
+
+[variants.vocal.when]
+maqam = false
+sung_share = [0.45, 1.0]
+
+[variants.melodic.when]
+hand_drums = false
+sung_share = [0.2, 0.7]
+
+[variants.tribal.when]
+hand_drums = true
+sung_share = [0.0, 0.45]
+
+[variants.club.when]
+hand_drums = false
+tempo = [121, 140]
 
 [variants.club]    # the harder, louder kind (S28; S17: club remixes' median -9.2)
 tempo = {usual = 123}

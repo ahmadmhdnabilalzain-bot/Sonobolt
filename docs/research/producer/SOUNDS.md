@@ -35,7 +35,7 @@ Role levels (LUFS): bass -15.8, chords -16.3, fx -23.0, hats -17.0, kick -12.9, 
 
 | sound | LUFS | offset | peak | heard | strikes | vel | cents | oct | low side | 4 min | faults |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|---|
-| brass.stabs | -14.9 | -1.4 | 5.6 | -0 | 6 | 14.8 | +15 |  |  | 0.6 | peak |
+| brass.stabs | -20.9 | 4.6 | -0.4 | -0 | 6 | 14.8 | +15 |  |  | 0.6 |  |
 | chords.supersaw | -22.9 | +6.6 | -8.9 | 1 | 9 | 12.6 | -4 |  |  | 8.7 |  |
 | epiano.fm | -15.4 | -0.9 | 0.0 | -1 | 1 | 14.5 | -1 |  |  | 0.3 |  |
 | epiano.rhodes | -14.2 | -2.1 | -2.6 | -1 | 1 | 15.3 | +1 |  |  | 0.4 |  |

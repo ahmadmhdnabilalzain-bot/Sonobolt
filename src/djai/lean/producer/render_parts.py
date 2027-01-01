@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from . import score as sc
+from . import doubling, score as sc
 
 JUMP_S = 0.005                  # a jump of a move takes this long and ends on its place
 SHAPES = {"linear": lambda u: u, "scurve": lambda u: u * u * (3 - 2 * u), "slow": lambda u: u * u,
@@ -140,6 +140,13 @@ def notes_of(track: dict, sound, score: dict, material, clock: Clock, *, tuned: 
         elif "notes" in play:
             length = play["bars"]
             rows = [(n[0], n[1], n[2], sc.midi(n[3]) + cents, n[4] if len(n) > 4 else 0.8, 0.0) for n in play["notes"]]
+        elif "under" in play:
+            a, b = play["song"]
+            length = max(int(math.ceil(b - a - 1e-9)), 1)
+            shift = float(play.get("pitch", 0)) + 12 * float(play.get("octave", 0))
+            rows = [(*r[:3], r[3] + shift, *r[4:]) for r in doubling.rows(material, a, b)]
+            if sound is not None:
+                rows = [(*r[:3], _into(r[3], sound.low, sound.high), *r[4:]) for r in rows]
         else:
             tune = material.tunes.get(play["tune"])
             if tune is None:

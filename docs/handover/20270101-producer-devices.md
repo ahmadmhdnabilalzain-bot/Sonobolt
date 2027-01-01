@@ -1,7 +1,7 @@
 # Producer: the devices (1 January 2027)
 
 **State: implemented and measured; nothing has been heard.** `src/djai/lean/producer/devices*.py`, tests in
-`tests/test_lean_producer_devices.py` (114, about 45 s). The part is not "done" in the sense of DJAI-689: it is not on main.
+`tests/test_lean_producer_devices.py` (about 90, 30 s). The part is not "done" in the sense of DJAI-689: it is not on main.
 
 ## What it does
 
@@ -103,49 +103,25 @@ So the finish cleans the low side and brings the tone a little closer. It does n
 on top and spikier than the human one, and wider above 2 kHz. The human numbers come from split parts (the splitter leaks),
 from one remix. Whether it sounds better is not known.
 
-## Loudness gives way, not the hits (DJAI-713): implemented and measured, nobody has heard it
+## The hits in a loud master (DJAI-713): implemented and measured, nobody has heard it
 
-The lead's rule after a listening test found the drums squeezed. It is enforced in **one place, the master**
-(`devices_master.py`), whatever depth or gain it is asked for:
+An earlier rule of ours, at most 1 dB of attack lost in the master, was withdrawn by the lead on 1 January: no released remix
+was ever held to it, and it kept real songs near -14 LUFS. The rule now, in the master and in the renderer's loop:
 
-- the clipper and limiter together take at most `keep_db` (1 dB) of the hits' attack (median over the onsets: first 10 ms
-  over the body from 20 to 120 ms);
-- the loudest stretches keep `least_crest_db` (9 dB) of peak over average;
-- both are counted against the mix as it came into the master. A mix that came in flatter is not asked to be peakier.
-- `keep_db=18, least_crest_db=0` switch it off.
+- the finished drop keeps **9 dB or more** of peak over average;
+- it keeps **5 dB or more** of attack, read as the gate reads it (10 ms from a kick over the 10 ms before it); a part that
+  came in under either is held near what it had;
+- what the hits lost from before to after is only reported, with a warning over 3 dB;
+- no clipper takes more than 2 dB, and stems keep the whole mix's gain;
+- within those the master goes for the loudness asked; under -11 LUFS it says so.
 
-A louder ask, or a louder `fixed_gain_db`, stops there. The report says so (`said`, `held_by_the_hits`, `gain_held_db`,
-`attack_lost_db`, `peak_over_average_db`, `hits_judged`). The hits are judged on up to ten of the loudest 3 s stretches (a
-short or sparse part on all of them). A four-minute master takes 18 s (11 s when nothing is held).
+The seven released remixes the lead read with the gate: -11.0 to -5.9 LUFS, 8.9 to 12.6 dB of peak over average, 3.7 to
+9.5 dB of attack. `keep_db=18, least_crest_db=0, least_attack_db=0` switch the master's rule off. A four-minute master is
+searched on up to ten of the loudest 3 s stretches.
 
-No drum chain, drum bus preset or drum finish of this part clips. Bass, lead and music keep light clips.
-
-**Clip depth has one owner (the lead's decision): this part.** No master preset carries a depth. A `clip` written in a score
-is a wish: the device raises the ceiling until its own input's hits lose at most `keep_db` (1 dB), and says what it cut.
-`keep_db: 18` cuts as written (this part's bass and melody clips do). A part with fewer than 8 hits is cut as written.
-
-**Which stage took the attack**, on the hits builder's club clip (`25252609`, 8 bars of store song 66; attack in dB of kick
-and clap, then peak over average):
-
-| Stage | Drum bus | Full mix |
-| --- | --- | --- |
-| sounds, no chains | 7.6 / 7.3, 13.7 | 7.2 / 7.0, 12.3 |
-| role chains (with the drum clips of `9908fbee`: 5.3 / 5.5) | 8.6 / 8.3, 14.9 | 7.8 / 7.6, 13.1 |
-| bus glue | 8.9 / 8.5, 15.0 | 8.1 / 7.8, 13.0 |
-| bus saturation | 8.4 / 8.1, 14.5 | 7.6 / 7.4, 12.6 |
-| the clip's own drum bus clip (-3) | 5.4 / 5.2, 11.0 | 6.3 / 6.3, 10.4 |
-| master, rule on, asked -8.5 | . | 5.7 / 5.5, 9.3 at -10.3 LUFS |
-| **the same without that bus clip** | 8.4 / 8.1, 14.5 | 7.0 / 6.7, 10.6 at -11.6 LUFS |
-| the old master, no rule, -8.5 | . | 4.6 / 4.4, 7.4 |
-
-So the loudness of the earlier tables was bought with the hits, and those tables are gone from this page.
-
-**Not mine, and needed** (each told to its owner):
-
-- the renderer's loudness stage should report what the master did (`clip_db`, `said`), stop deepening the clipper, and
-  its stem path must pass
-  `keep_db=18, least_crest_db=0`, or each stem gets a gain of its own and stems stop matching the mix;
-- `colour` and `widen` need a link in the producer's mix manual (`mix_steps.toml`).
+**What the drums' clips cost** (hits builder's club clip, 8 bars of store song 66; attack there is a hit's first 10 ms over
+the body after it, not the gate's reading): its drum bus clip of -3 took 3 dB of kick and clap attack, the first master
+another 3. No drum chain, drum bus preset or drum finish of this part clips.
 
 ## On real renders (the club example on store songs 66 and 99): off by default
 
@@ -159,7 +135,7 @@ So the loudness of the earlier tables was bought with the hits, and those tables
 ## Limits and what is missing
 
 - Apart from the clips and the cut at 48 Hz (set on earlier renders), **every number in the presets is our judgement.** The
-  1 dB and 9 dB of the hits rule are the lead's.
+  9 dB, 5 dB, 3 dB and 2 dB of the hits rule are the lead's.
 - Measured on one song's voice in all five styles, with stand-in tunes. Another song may sit differently.
 - `knowledge/topics/production.toml` lists the usual chains; its entry on them is now behind (the production builder's).
 - Grooves: the swing percentages follow Roger Linn's published definition; the direction of `afro.lilt` was measured in
