@@ -189,3 +189,26 @@ forbidden. Not used: SP-Kora (CC0, but 7 files of 1 s or less).
   `people/donyaquick/sounds/330410`, oud `people/hammondman` (3 notes).
 
 No free recording found yet: oud, ney, mizmar/zurna, buzuq, mirwas/tabl, talking drum, tres, salsa piano.
+
+### Played by hand, softer, and heard by the machine listener (1 January 2027)
+
+The oriental instruments are now played unevenly (timing, strength, a few cents) with grace notes and rolls (plucked), scoops
+and falls (flute), set by `ornament`; their usual tone is softer (`bright` down 3 to 5 dB). The qanun no longer borrows
+neighbouring notes: with borrowing Qwen heard a banjo, without it a zither.
+
+Test: the song's own instrumental figure (`Material.figure`, store song 66, 1 bar looped 8 times, 125 BPM, with its quarter
+tones), asked openly and then in pairs against a computer-made sound of the same notes, both orders. Listener
+`qwen3.8-omni-flash`, about US$0.14 in all (token counts at the adapter's prices, not a bill). It is a weak listener
+(DJAI-682): these are leads, not verdicts, and no person has judged the sounds.
+
+| Sound | Named, alone / in a beat | Pair: "more like a real instrument" | Reading |
+|---|---|---|---|
+| `zither.qanun` (final setting) | koto; its second half alone: banjo / (beat, earlier setting: synthesizer) | real, in both orders | **borderline: goes back** |
+| `lute.sitar` | sitar / sitar | real, in both orders | named right twice |
+| `wind.bamboo` | flute / flute | "second" both times | named right; the pair says nothing |
+| `mallet.balafon` | xylophone / xylophone | "second" both times | its family only; the pair says nothing |
+
+Limits of the qanun naming: Qwen also calls the untouched qanun recordings "guzheng" and "koto", never "qanun", and calls them
+a "synthesizer" once a beat is under them. So a zither name is the best it can give, and its in-beat naming of a qanun tells
+nothing.
+
