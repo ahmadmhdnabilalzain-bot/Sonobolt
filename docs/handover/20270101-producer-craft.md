@@ -48,23 +48,15 @@
 4. To raise trust, open these hosts and read the pages: soundonsound.com, attackmagazine.com, musictech.com, djmag.com,
    musicradar.com, billboard.com, thefader.com, en.wikipedia.org, youtube.com.
 
-## The first remix made by hand (store song 66, club)
-Score `docs/research/producer/first-remix-66.json`, numbers and check lines in `first-remix-66-measured.json` beside it. Made on
-`claude/producer-join-20270101` at `ffe4d01d`, no paid model. **Nobody has heard it.** Audio is not in Git.
+## The first remix made by hand (store song 66, club), version 7
+Score `docs/research/producer/first-remix-66.json` (the song's riff and hook by tune name, none of its notes), numbers, passage
+measurements and check lines in `first-remix-66-measured.json`. Made on `claude/producer-join-20270101` at `a05edf97` with the
+material branch at `fd87c198` merged in, no paid model. **Nobody has heard it.** Audio is not in Git.
 
-| | Human remix (the lead's figures) | This one (measured here, by another method) |
-| --- | --- | --- |
-| Length | 120 bars | 120 bars, 225.0 s |
-| Loudness | -8.0 LUFS | -10.1 LUFS (the master stops there) |
-| Loudness range | 4.0 | 3.8 |
-| Low end in the drops | steady | -12.5 and -12.6 dB under 120 Hz |
-| Low end under the first singing | none | none (-58.6 dB) |
+Checks: 31 ok, 3 unsure, 0 fault, 1 not measured. 120 bars. Passages, K-weighted (ungated) dB, mine / human: singer without
+beat -10.8 / -9.9; singer on the beat -8.8 / -6.8; drop without singer -9.4 / -7.0; drop with singer -9.1 / -6.5; riff on the
+beat -9.7 / -7.2. Integrated -9.7 / -8.0 LUFS (the score asks -9.5), range 3.2 / 4.0.
 
-Checks: 28 ok, 4 unsure, 0 fault, 3 not measured. The score asks -9.5 LUFS, not -8, because the studio cannot reach -8.
-The song's riff was read by hand (pitch tracking) and its notes are left out of the stored score, so that the stored score plays
-those two tracks silent. The drop tune is new.
-
-**What was missing or wrong, sent to each builder:** no tunes read from the song; claps loud 20 to 37 ms late; the master capped
-near -10; a false fault on the outro's kicks; a fault between two drop sections and on a build after an odd-length sung part;
-every run renders all tracks again (about 4.5 minutes a round with the checks); no command to play a hand-written score.
-
+**Where it still differs from the human remix:** 1.4 to 2.6 dB quieter by passage; 6 dB more at 50 Hz and 4 dB less at 63 Hz in
+the drop; narrower from 2 to 8 kHz (side against mid -4.1 / -0.6 dB) and no width below 120 Hz. First version: 22 checks ok and
+6 faults; what it showed was missing went to each builder.

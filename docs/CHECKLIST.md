@@ -762,4 +762,6 @@ Includes track analysis.
 - [ ] DJAI-696 Each sound held against the human remixes and then his ear; real oriental recordings with commercial rights searched for and fetched.
 - [ ] DJAI-697 Mixing and mastering in a professional engineer's order, every step tied to knowledge, tool and check.
 - [ ] DJAI-698 The producer and the DJ as a team with one knowledge pool, and each alone for single requests.
+- [ ] DJAI-699 The fifty steps as the producer's working order, each with knowledge, tool, check and test.
+- [~] DJAI-700 Every demo for the owner carries the melody MIDI, before and after stems, key and tempo, and the singer over the new beat. First one for song 66 in work.
 - [ ] DJAI-674 Next version of our splitter: as clean as VirtualDJ's by the owner's ear, and faster; not now, maybe next month, when he says so.
