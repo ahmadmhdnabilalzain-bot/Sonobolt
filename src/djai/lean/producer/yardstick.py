@@ -139,13 +139,11 @@ def pitch_of(segment: np.ndarray, asked: float) -> tuple[float, int]:
     base = f * 2.0 ** octaves
     found = []                                      # (power, cents) of each of the first partials that has a line
     for k in range(1, 7):
-        near = band(k * base, 80)
+        near = band(k * base, max(80.0, 1200 * np.log2(1 + 3.0 / (k * base))))       # never narrower than 3 Hz each side
         if near.stop >= len(power) or power[near].max(initial=0.0) <= 0:
             continue
-        peak = (near.start + int(np.argmax(power[near]))) * step
-        spread = max(35.0, 1200 * np.log2(1 + 2.0 / (len(segment) / RATE) / peak))
-        around = band(peak, spread)
-        centre = float((power[around] * np.arange(around.start, around.stop)).sum() / (power[around].sum() + 1e-30)) * step
+        # the weighted middle of all that sounds there: several players spread round a note are that note
+        centre = float((power[near] * np.arange(near.start, near.stop)).sum() / power[near].sum()) * step
         found.append((float(power[near].max()), float(1200 * np.log2(centre / (k * base)))))
     strongest = max((p for p, _ in found), default=0.0)
     cents = [c for p, c in found if p > 0.03 * strongest]          # the middle one: noise beside one partial moves nothing
@@ -205,8 +203,8 @@ def faults(sound: Sound, m: dict) -> dict[str, str]:
         return out | {"silent": f"peak {m['peak']:.0f} dBFS"}
     if m["peak"] > 3:
         out["peak"] = f"peaks at {m['peak']:+.1f} dBFS"
-    if m["early"] > -50:
-        out["early"] = f"sounds before the written start, at {m['early']:.0f} dB under its peak"
+    if m["onset_ms"] < -LATE_MS:               # a swell that begins ahead and lands on the beat is how a player plays
+        out["early"] = f"strikes {-m['onset_ms']:.0f} ms before the written start"
     if not m["slow"] and m["onset_ms"] > LATE_MS and sound.role != "fx":
         out["late"] = f"strikes {m['onset_ms']:.0f} ms after the written start (first heard at {m['heard_ms']:.0f} ms)"
     if m["end"] > -40:
@@ -290,7 +288,7 @@ def _page(every, measured, seconds, roles) -> str:
            "", "**How.** Level: BS.1770 loudness (the renderer's own) of the role's usual two bars at 124 bpm, velocity 0.8, usual settings. "
            "Offset: dB to the role's level. Peak: highest sample at velocity 1. Heard / strikes: ms from the written start to 30 dB under the peak / to where "
            "it strikes: for a drum the steepest rise of its analytic envelope (at the start if it is within 3 dB of its loudest in 10 ms), for a pitched sound half the peak of the first 150 ms "
-           "(`s` after it: a slow attack by design, not to be shifted). Vel: loudness at velocity 1.0 minus at 0.3. Cents: worst of four notes "
+           "(`s` after it: a slow attack by design, not to be shifted). Vel: loudness at velocity 1.0 minus at 0.3. Cents: the weighted middle of the first partials, worst of four notes "
            "(usual, a quarter tone above a fifth up, near the lowest, near the highest); Oct: octaves off. Low side: side against mid below 120 Hz, dB "
            "(empty: hardly anything there). 4 min: seconds to render 124 bars of the usual part, sounds measured side by side on all cores.",
            "", "Role levels (LUFS): " + ", ".join(f"{r} {v}" for r, v in sorted(roles.items())), ""]
