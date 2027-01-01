@@ -636,16 +636,19 @@ lufs = -9.5        # our judgement inside S6 and S8 (-14 to -7 suggested); relea
 
 # ---- the three kinds. Tempos after S1 (private school slower, street quicker) and S9; levels our judgement ----
 [variants.soulful]
+bass = {sound = "bass.log_deep"}   # the afro builder's log drum: a round falling tone with a long tail; the choice is judgement, unheard
 tempo = {high = 113, usual = 111}  # S1: private school often 110 to 112
 balance = {bass = 3, chords = 1}   # our judgement: softer log drum, keys forward
 master = {lufs = -10.5}            # our judgement
 
 [variants.club]
+bass = {sound = "bass.log_dirt"}   # the afro builder's log drum: a growl that small speakers keep; the choice is judgement, unheard
 tempo = {usual = 114}              # S1: quicker than private school; the figure ours
 balance = {bass = 6, chords = -2}  # our judgement: the log drum is the record
 master = {lufs = -9.0}             # our judgement
 
 [variants.pop]
+bass = {sound = "bass.log_wood"}   # the afro builder's log drum: a hard knock, each hit heard; the choice is judgement, unheard
 tempo = {low = 112, usual = 115}   # S9: pop-crossover records run to 117
 balance = {voice = 6, bass = 4, chords = 1}   # our judgement: the song stays in front
 master = {lufs = -9.0}             # our judgement
