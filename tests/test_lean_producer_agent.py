@@ -54,11 +54,11 @@ def sounds(monkeypatch):
 
 
 def remix(faults=(), unsure=(), name="a", bars=16):
-    """A score that can be played. What the stand-in checks will find is written into it."""
-    return {"style": "house", "bpm": 124, "bars": bars, "key": "A minor", "name": name,
+    """A score that can be played. What the stand-in checks will find is written into its ``why``; ``variant`` names it."""
+    return {"style": "house", "bpm": 124, "bars": bars, "key": "A minor", "variant": name,
             "sections": [{"name": "drop", "kind": "drop", "from": 1, "to": bars + 1, "energy": 0.9}],
             "tracks": [{"name": "kick", "sound": "test.kick", "play": [{"pattern": "X...X...X...X...", "from": 1, "to": bars + 1}]}],
-            "_faults": [list(f) for f in faults], "_unsure": [list(u) for u in unsure]}
+            "why": {"faults": [list(f) for f in faults], "unsure": [list(u) for u in unsure]}}
 
 
 def hand_in(s, content=False, **more):
@@ -75,15 +75,16 @@ class Studio:
         return self.song
 
     def render(self, s, material, bars=None):
-        self.rendered.append((s.get("name"), bars))
-        if s.get("name") == "broken":
+        self.rendered.append((s.get("variant"), bars))
+        if s.get("variant") == "broken":
             raise ValueError("no room for that track")
-        return SimpleNamespace(rate=RATE, mix=np.zeros((RATE // 10, 2), np.float32), tracks={}, at=bars, report=["rendered " + str(s.get("name"))])
+        return SimpleNamespace(rate=RATE, mix=np.zeros((RATE // 10, 2), np.float32), tracks={}, at=bars, report=["rendered " + str(s.get("variant"))])
 
     def check(self, rendered, s, material):
-        self.checked.append(s.get("name"))
-        return ([Line("low end", "fault", bar, text) for bar, text in s.get("_faults", [])]
-                + [Line("tune heard", "unsure", bar, text) for bar, text in s.get("_unsure", [])] + [Line("length", "ok", None, "fine")])
+        self.checked.append(s.get("variant"))
+        found = s.get("why") or {}
+        return ([Line("low end", "fault", bar, text) for bar, text in found.get("faults", [])]
+                + [Line("tune heard", "unsure", bar, text) for bar, text in found.get("unsure", [])] + [Line("length", "ok", None, "fine")])
 
 
 class Model:
@@ -112,7 +113,7 @@ def test_a_whole_run_goes_from_a_broken_answer_to_a_signed_remix(tmp_path):
     model = Model(
         "I would start with the drums.",
         hand_in(refused),
-        json.dumps({"rehearse": {"from": 5, "to": 9, "base": remix(name="base"), "ways": {"straight": {}, "other": {"name": "other", "bpm": 126}}}}),
+        json.dumps({"rehearse": {"from": 5, "to": 9, "base": remix(name="base"), "ways": {"straight": {}, "other": {"variant": "other", "bpm": 126}}}}),
         json.dumps({"tools": [{"tool": "tune", "args": {"name": "hook"}}]}),
         hand_in(remix([(9, "kick and bass pile up")], name="first")),
         hand_in(remix([(3, "harsh"), (9, "muddy"), (None, "too quiet")], name="worse")),
@@ -134,7 +135,7 @@ def test_a_whole_run_goes_from_a_broken_answer_to_a_signed_remix(tmp_path):
     assert len({before for before, _ in model.asked}) == 1                                     # the cached part never changes
     assert (tmp_path / "out" / "turns" / "05" / "score.json").is_file()
     assert (tmp_path / "out" / "turns" / "05" / "mix.flac").is_file()
-    assert json.loads((tmp_path / "out" / "best_score.json").read_text())["name"] == "signed"
+    assert json.loads((tmp_path / "out" / "best_score.json").read_text())["variant"] == "signed"
     assert (tmp_path / "out" / "remix.flac").is_file()
     assert json.loads((tmp_path / "out" / "result.json").read_text())["done"] is True
 
@@ -143,7 +144,7 @@ def test_a_worse_later_turn_does_not_take_the_place_of_the_best(tmp_path):
     model = Model(hand_in(remix([(2, "one")], name="good")), hand_in(remix([(2, "one"), (3, "two")], name="bad")))
     made = run(tmp_path, model, turns=2)
     assert made["done"] is False and made["best"] == 1
-    assert json.loads((tmp_path / "out" / "best_score.json").read_text())["name"] == "good"
+    assert json.loads((tmp_path / "out" / "best_score.json").read_text())["variant"] == "good"
     assert "last score" in model.asked[1][1]
 
 
@@ -176,7 +177,7 @@ def test_a_rehearsal_over_the_allowance_is_refused(tmp_path):
 
 
 def test_a_rehearsed_way_that_cannot_be_played_does_not_stop_the_others(tmp_path):
-    wish = {"rehearse": {"from": 1, "to": 3, "base": remix(), "ways": {"bad": {"bpm": 999}, "crash": {"name": "broken"}, "good": {"name": "good"}}}}
+    wish = {"rehearse": {"from": 1, "to": 3, "base": remix(), "ways": {"bad": {"bpm": 999}, "crash": {"variant": "broken"}, "good": {"variant": "good"}}}}
     model = Model(json.dumps(wish), hand_in(remix(), content=True))
     run(tmp_path, model)
     asked = model.asked[1][1]
@@ -258,8 +259,8 @@ def test_the_ears_are_used_only_when_given_and_their_faults_count(tmp_path):
     heard = []
 
     def hear(rendered, s, material):
-        heard.append(s["name"])
-        return [Line("heard: the drop", "fault" if s["name"] == "one" else "ok", 1, "the drop does not lift")]
+        heard.append(s["variant"])
+        return [Line("heard: the drop", "fault" if s["variant"] == "one" else "ok", 1, "the drop does not lift")]
 
     model = Model(hand_in(remix(name="one"), content=True), hand_in(remix(name="two"), content=True))
     made = run(tmp_path, model, hear=hear)
@@ -503,8 +504,9 @@ def test_what_the_renderer_warns_of_reaches_him_as_not_passed(tmp_path):
 def test_devices_are_listed_only_when_a_score_can_ask_for_them(monkeypatch):
     devices = SimpleNamespace(manual=lambda: "THE DEVICES\n- compressor")
     monkeypatch.setattr(brief, "optional", lambda name: devices if name == "devices" else None)
+    monkeypatch.setattr(brief.score, "__doc__", "a score with no way to ask for one")
     assert "THE DEVICES" not in brief.text(brief.blocks("t", Song(), protocol="p"))
-    monkeypatch.setattr(brief.score, "__doc__", score.__doc__ + "\n``devices``: a chain of the studio's devices on a track.")
+    monkeypatch.setattr(brief.score, "__doc__", "``strip``: devices in order, see the devices")
     assert "THE DEVICES" in brief.text(brief.blocks("t", Song(), protocol="p"))
 
 
@@ -532,7 +534,7 @@ class Listener:
         self.spent, self.met, self.heard, self.compared = [], 0, [], []
 
     def __call__(self, rendered, s, material):
-        self.heard.append(s.get("name"))
+        self.heard.append(s.get("variant"))
         return [Line("drop hits", "ok", 1, "it does")]
 
     def meet(self, material):
@@ -556,7 +558,7 @@ def test_the_ears_hear_the_original_once_and_he_reads_it_with_the_song(tmp_path)
 
 def test_the_ways_of_a_rehearsal_are_compared_by_ear_not_heard_one_by_one(tmp_path):
     ears = Listener()
-    wish = {"rehearse": {"from": 1, "to": 3, "base": remix(name="one"), "ways": {"plain": {}, "two": {"name": "two"}, "three": {"name": "three"}}}}
+    wish = {"rehearse": {"from": 1, "to": 3, "base": remix(name="one"), "ways": {"plain": {}, "two": {"variant": "two"}, "three": {"variant": "three"}}}}
     model = Model(json.dumps(wish), hand_in(remix(name="signed"), content=True))
     run(tmp_path, model, hear=ears)
     assert len(ears.compared) == 2 and ears.heard == ["signed"]
