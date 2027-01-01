@@ -87,7 +87,7 @@ def test_moving_notes_do_not_alias(name, no_noise):
     top = SOUNDS[name].high
     notes = [(0.0, 0.25, top - 12.5, 1.0), (0.2, 0.4, top, 1.0)]          # they overlap, so a sound that slides does
     values = {"glide": 0.12, "movement": 1.0, "width": 0.0, "detune": 0.0, "bright": 1.0}          # each takes those it has
-    low, high = play(name, notes, **values)[:, 0], play(name, notes, rate=4 * RATE, **values)[:, 0]
+    low, high = play(name, notes, **values).mean(axis=1), play(name, notes, rate=4 * RATE, **values).mean(axis=1)          # mono: the side filter differs a little by rate
     n = max(len(low), len(high) // 4 + 1)
     down = np.fft.irfft(np.fft.rfft(high.astype(np.float64), 4 * n)[:n // 2 + 1], n) / 4
     f, wrong = spectrum(np.pad(low, (0, n - len(low))) - down)
@@ -155,6 +155,13 @@ def test_every_parameter_changes_the_sound(name):
         n = max(len(a), len(b))
         a, b = np.pad(a, ((0, n - len(a)), (0, 0))), np.pad(b, ((0, n - len(b)), (0, 0)))
         assert db(np.mean((a - b) ** 2), max(np.mean(a ** 2), np.mean(b ** 2))) > -40, f"{name}: {k} does nothing"
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_nothing_sounds_before_its_note(name):
+    mid = round((SOUNDS[name].low + SOUNDS[name].high) / 2)
+    y = play(name, [(0.2, 0.3, mid, 1.0)], width=1.0)
+    assert np.abs(y[:int(0.2 * RATE)]).max() == 0.0, name
 
 
 @pytest.mark.parametrize("name", NAMES)

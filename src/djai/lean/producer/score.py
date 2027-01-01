@@ -7,7 +7,7 @@ in words he can act on.
      "bpm": 122,                                # one tempo for the whole remix
      "bars": 128,                               # length of the remix, 4 beats a bar; bars are counted from 1
      "key": "A minor",                          # what the new music is written in
-     "cents": -12,                              # optional: everything new is tuned this far from A440, to sit with the singer
+     "cents": -12,                              # optional: everything new that has a note is tuned this far from A440
      "sections": [{"name": "drop 1", "kind": "drop", "from": 49, "to": 65, "energy": 0.95}],   # "to" not included; no gap, no overlap
      "chords": [[1, "Am7"], [3, "Fmaj7"], [4.5, "G"]],                      # remix bar, chord; 4.5 = its third beat. For reading and checks
      "chops": {"ah": {"part": "voice", "from": 17.25, "beats": 1, "root": "A3"}},     # a cut of the song that plays as the sound "chop.ah"
@@ -27,6 +27,10 @@ in words he can act on.
      "fx": [{"kind": "riser", "from": 45, "to": 49, "level": -3}, {"kind": "impact", "at": 49}],
      "master": {"lufs": -8.5}}
 
+**Style.** ``style``: one of the studio's styles. ``variant``, optional: one of that style's variants. An unknown name of either is refused.
+
+**Tuning.** ``cents``: to sit with the singer. Everything new that has a note follows it, a drum with a note too.
+
 **Bars.** Remix bars and song bars are both counted from 1, a place may be a fraction (17.25 is beat 2 of bar 17). ``take`` and
 ``chops`` count bars of the SONG, everything else bars of the REMIX. ``to`` is never included.
 
@@ -35,9 +39,11 @@ in words he can act on.
 every role (``ROLES``) where the style wants it: 0 is right until something says otherwise. ``role``: optional, when the sound is used
 for something else than it is made for. ``values``: the sound's own parameters. ``pan`` -1 to 1. ``swing`` 0 to 0.6: how far the
 second of two sixteenths comes late, in sixteenths. ``groove`` 0 to 1: how far the hits move to where the song's own drummer
-puts them (0: on the grid). ``sends``: dB into "room", "hall" and "echo".
+puts them (0: on the grid). ``nudge_ms`` -30 to 30: the whole track this many milliseconds later (minus: earlier), for a sound
+whose front is slow or a part that should lay back. ``sends``: dB into "room", "hall" and "echo".
 
-* ``duck``: this track goes down under every hit of another (``by``) by ``depth_db`` and is back after ``beats``. ``curve``: "pump" (down at once,
+* ``duck``: this track goes down under every hit of another (``by``) that is not a ghost (velocity 0.4 and up), by ``depth_db``,
+  and is back after ``beats``. ``curve``: "pump" (down at once,
   back in a swell; the usual one), "soft" (gentle both ways), "gate" (down, then back at once). ``below``: a frequency; only what lies under it ducks.
 * ``choke``: the name of a group. A hit cuts what still rings of the group's tracks: the closed hat the open one, a chop the chop before it.
 * ``strip``: devices in order, [{"kind": "compressor", "ratio": 4}, ...], see the devices. Left out, the track gets the usual chain of its role in
@@ -90,7 +96,7 @@ STEPS, BAR_OF = 16, (16, 12, 24, 32)        # characters a pattern bar may have
 CURVES, BELOW = ("pump", "soft", "gate"), (40, 500)
 KEYS = {"the score": "style variant bpm bars key cents sections chords chops tracks buses fx master",
         "a section": "name kind from to energy", "a chop": "part from beats root", "the master": "lufs", "a bus": "tracks strip level",
-        "a track": "name sound part role level pan swing groove values sends duck choke strip fx moves play",
+        "a track": "name sound part role level pan swing groove nudge_ms values sends duck choke strip fx moves play",
         "a duck": "by depth_db beats curve below", "an fx": "kind from to at but level",
         "a pattern": "pattern from to", "a clip of hits": "hits bars from to", "a clip of notes": "notes bars from to",
         "a tune": "tune octave simple from to", "a take": "take at stretch pitch gain fade"}
@@ -302,7 +308,7 @@ def _track(track: dict, names: list[str], score: dict, bars: int, song: dict | N
                     if k not in sound.params or not _number(v, sound.params[k].low, sound.params[k].high)]
     if "role" in track and track["role"] not in ROLES:
         out.append(f"role is one of {', '.join(ROLES)}")
-    for key, low, high in (("level", -40, 12), ("pan", -1, 1), ("swing", 0, 0.6), ("groove", 0, 1)):
+    for key, low, high in (("level", -40, 12), ("pan", -1, 1), ("swing", 0, 0.6), ("groove", 0, 1), ("nudge_ms", -30, 30)):
         if not _number(track.get(key, 0), low, high):
             out.append(f"{key} is {low} to {high}")
     if "choke" in track and not (isinstance(track["choke"], str) and track["choke"]):
@@ -353,6 +359,19 @@ def _fx(item: dict, names: list[str], bars: int) -> list[str]:
     return out + [f"fx kind {kind!r}: {', '.join(FX_SPAN + FX_AT)}"]
 
 
+def _style(score: dict) -> list[str]:
+    name, variant = score.get("style"), score.get("variant")
+    if not name:
+        return [f"variant {variant!r} needs a \"style\""] if variant else []
+    from . import styles      # read here: ``styles`` itself reads this module
+
+    if name not in styles.names():
+        return [f"there is no style {name!r}: {', '.join(styles.names())}"]
+    if variant and variant not in (found := styles.style(name).variants):
+        return [f"style {name} has no variant {variant!r}: {', '.join(found) or 'it has none'}"]
+    return []
+
+
 def check(score: dict, song: dict | None = None) -> list[str]:
     """What is wrong, in plain words; [] when it can be played. ``song``: ``{"bars", "parts", "tunes"}`` of the song folder, when there is one."""
     bars = score.get("bars")
@@ -363,7 +382,7 @@ def check(score: dict, song: dict | None = None) -> list[str]:
     out += _unknown("the score", score) + _unknown("the master", master)
     if not _number(master.get("lufs", LUFS[0]), *LUFS):
         out.append(f"master lufs is {LUFS[0]} to {LUFS[1]}")
-    out += _sections(score, bars)
+    out += _style(score) + _sections(score, bars)
     for name, chop in (score.get("chops") or {}).items():
         out += [f"chop {name!r}: {wrong}" for wrong in _unknown("a chop", chop)]
         if chop.get("part") not in PARTS or not _number(chop.get("from"), 1) or not _number(chop.get("beats"), 0.05, 16):

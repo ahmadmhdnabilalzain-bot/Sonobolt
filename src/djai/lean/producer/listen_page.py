@@ -32,7 +32,7 @@ from ..intro_review_page import STYLE, clock_js
 
 VOICE_PARTS = ("voice", "lead", "backing")
 KINDS = {"pre": "Pre-chorus"}
-TITLES = {"ears": "Not listened to", "ears_voice_in_front": "Singer in front", "ears_in_tune": "In tune", "ears_in_time": "In time",
+TITLES = {"ears": "Not listened to", "studio": "Studio warning", "ears_voice_in_front": "Singer in front", "ears_in_tune": "In tune", "ears_in_time": "In time",
           "ears_natural": "Natural voice", "ears_problem": "An ugly place", "ears_drop_hits": "Does the drop hit", "ears_recognised": "Song recognised",
           "ears_style": "Style", "kick_bass": "Kick and bass", "low_mono": "Bass in mono", "true_peak": "Peaks", "voice_present": "Singer present",
           "voice_masked": "Singer covered", "voice_time": "Singer in time", "drums_time": "Drums in time", "breaks_lower": "Breaks under the drops"}
@@ -72,7 +72,7 @@ def _sections(score: dict) -> list[dict]:
     for label, s in rows:
         seen[label] = seen.get(label, 0) + 1
         several = sum(other == label for other, _ in rows) > 1
-        out.append({"label": f"{label} {seen[label]}" if several else label, "from": s["from"], "to": s["to"]})
+        out.append({"label": f"{label} {seen[label]}" if several else label, "kind": s["kind"], "from": s["from"], "to": s["to"]})
     return out
 
 
@@ -146,6 +146,7 @@ button:hover{border-color:var(--mut)}button:focus-visible,textarea:focus-visible
 .t{font-variant-numeric:tabular-nums}#status{min-height:3em}
 #strip{position:relative;display:flex;height:44px;margin-top:8px;cursor:pointer;user-select:none;border-radius:6px;overflow:hidden}
 #strip div.s{min-width:0;overflow:hidden;white-space:nowrap;font-size:11px;padding:2px 3px;background:var(--line);border-right:1px solid var(--card)}
+#strip div.s.build{background:#8886}#strip div.s.chorus{background:#8884}#strip div.s.drop{background:var(--mut);color:var(--bg);font-weight:700}
 #head{position:absolute;top:0;bottom:0;width:2px;background:var(--acc);pointer-events:none;left:0}
 #marks{position:relative;height:46px}#marks button{position:absolute;top:2px;width:28px;min-width:28px;padding:0;border-radius:14px;font-weight:700}
 .fault{background:var(--acc);border-color:var(--acc);color:#fff}.unsure{background:#e8b04a;border-color:#e8b04a;color:#1a1a20}
@@ -163,8 +164,9 @@ textarea{width:100%;min-height:110px;background:var(--bg);color:var(--fg);border
 <button type="button" id="play" disabled>Play</button>
 <button type="button" id="forward" aria-label="Forward one bar" disabled>+1 bar</button></div>
 <div id="where" class="t"></div><div id="status" class="mut" role="status" aria-live="polite">Loading the audio&hellip; If this stays, the page was opened in a preview that cannot run it: open it in a web browser.</div>
-<div id="strip" aria-hidden="true"><div id="head"></div></div><div id="marks"></div><div id="chips"></div>
+<div id="strip" aria-hidden="true"><div id="head"></div></div><div id="marks"></div>
 <div class="row"><button type="button" id="fault" disabled>I hear a fault here</button></div>
+<div id="chips"></div>
 </div>
 <div class="card"><label for="notes"><b>Your notes</b> <span class="mut">(copy them and send them; this browser keeps them until you clear them)</span></label>
 <textarea id="notes" placeholder="Each press of the button adds a line. Write your own words after it."></textarea>
@@ -292,15 +294,16 @@ textarea{width:100%;min-height:110px;background:var(--bg);color:var(--fg);border
   }
   function hear(bar) { seek((bar - 2) * D.bar_s); play(); }                   // from one bar before
   D.sections.forEach(function (s) {
-    var d = document.createElement('div'); d.className = 's'; d.style.flex = (s.to - s.from) + ' 1 0'; d.textContent = s.label;
+    var d = document.createElement('div'); d.className = 's ' + s.kind; d.style.flex = (s.to - s.from) + ' 1 0'; d.dataset.name = s.label;
     $('strip').appendChild(d);
     button($('chips'), s.label, s.label + ', remix bars ' + s.from + ' to ' + (s.to - 1), function () { seek((s.from - 1) * D.bar_s); }).className = 'chip';
   });
   $('strip').addEventListener('click', function (e) {
     var box = this.getBoundingClientRect(); seek((e.clientX - box.left) / box.width * D.bars * D.bar_s);
   });
-  function marks() {                           // one mark for findings that would lie on each other
+  function marks() {                           // a name only where it fits, one mark for findings that would lie on each other
     var wide = $('marks').clientWidth, groups = [];
+    $('strip').querySelectorAll('.s').forEach(function (d) { d.textContent = d.dataset.name; if (d.scrollWidth > d.clientWidth) d.textContent = ''; });
     D.findings.filter(function (f) { return f.bar !== null; }).forEach(function (f) {
       var x = Math.min(wide - 28, Math.max(0, (f.bar - 1) / D.bars * wide - 14)), last = groups[groups.length - 1];
       if (last && x - last.x < 30) last.list.push(f); else groups.push({ x: x, list: [f] });
