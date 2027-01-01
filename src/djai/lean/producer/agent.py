@@ -299,14 +299,24 @@ def _bass_line(material, **span) -> str:
     return f"the song's bass, song bars {bars.start} to {bars.stop - 1}, notes [bar, step, length, pitch, velocity]: " + json.dumps(notes)
 
 
-def _rhythm(material, name: str = "", at: int = 1, bars: int = 4, bpm: float = 0) -> str:
-    """name: a played rhythm of the region; at: remix bar it begins; bars; bpm: the remix's. Gives its score tracks; without a
-    name, the list."""
+def _rhythm(material, name: str = "", at: int = 1, bars: int = 4, bpm: float = 0, style: str = "", origin: str = "") -> str:
+    """name: a played rhythm of the region, at: remix bar it begins, bars, bpm: the remix's - its score tracks; without a name:
+    the ones that suit this song (style: the remix's; origin: khaleeji, arabic, egyptian, iraqi or desi when known)."""
     from . import rhythms
 
-    if not name:
-        return rhythms.manual()
-    return "tracks to put in the score: " + json.dumps(rhythms.tracks(name, int(at), int(bars), float(bpm or material.bpm)))
+    if name:
+        return "tracks to put in the score: " + json.dumps(rhythms.tracks(name, int(at), int(bars), float(bpm or material.bpm)))
+    if choice := brief.optional("rhythm_choice"):
+        return choice.tool(material, style=style, origin=origin)
+    return rhythms.manual()
+
+
+def _loops(material, line: int = 0, shape: str = "", drop: float = 33) -> str:
+    """The song's best sung lines to loop in a drop (no arguments), or one of them (line 1, 2...) in one shape ("whole then
+    halved", "call and answer", "chopped syllables", "held word", "build") as tracks and chops, the drop at remix bar drop."""
+    if not (loops := brief.optional("voice_loops")):
+        raise ValueError("the loops (producer/voice_loops.py) are not in this studio yet")
+    return loops.tool(material, line=int(line), shape=shape, drop=drop)
 
 
 def _pool(material, words: str = "", step: int = 0, id: str = "") -> str:  # noqa: A002 - the pool's own word for it
@@ -332,7 +342,8 @@ def _pool(material, words: str = "", step: int = 0, id: str = "") -> str:  # noq
 
 TOOLS: dict[str, Callable] = {"tune": _tune, "chords": _chords, "song": _song, "words": _sung, "sound": _sound,      # tool(material, **args) -> text
                               "drum": _drum, "how": _how, "step": _step, "engineer": _engineer, "bass_line": _bass_line,
-                              "rhythm": _rhythm, "knowledge": _pool}
+                              "rhythm": _rhythm, "knowledge": _pool, "loops": _loops}
+NEEDS = {"loops": "voice_loops"}             # a tool listed only where its neighbour's module is
 
 
 def _writing():
@@ -347,7 +358,8 @@ def _short(name: str, fn: Callable) -> str:
 
 
 def tools_manual() -> str:
-    looks = "THE STUDIO'S TOOLS, to look at the song\n" + "\n".join(f"- {name}: {' '.join((fn.__doc__ or '').split())}" for name, fn in TOOLS.items())
+    here = {name: fn for name, fn in TOOLS.items() if name not in NEEDS or brief.optional(NEEDS[name])}
+    looks = "THE STUDIO'S TOOLS, to look at the song\n" + "\n".join(f"- {name}: {' '.join((fn.__doc__ or '').split())}" for name, fn in here.items())
     if not (writing := _writing()):
         return looks
     head = ("THE WRITING TOOLS (called the same way; \"how\" gives one in full, with each usual value)\nA clip is a play of notes or of hits, "
@@ -368,7 +380,10 @@ def protocol(order: bool = False) -> str:
 
 
 def written_out(score: dict) -> dict:
-    """The score as the studio takes it: every "comp" play written out as notes. ``ValueError`` says what is wrong."""
+    """The score as the studio takes it: every "rhythm" track written out as stroke tracks and every "comp" play as notes.
+    ``ValueError`` says what is wrong."""
+    if choice := brief.optional("rhythm_choice"):
+        score = choice.written_out(score)
     tracks = score.get("tracks")
     plays = [p for t in (tracks if isinstance(tracks, list) else []) if isinstance(t, dict) for p in t.get("play") or []]
     if not any(isinstance(p, dict) and "comp" in p for p in plays):
@@ -663,7 +678,7 @@ class _Room:
         try:
             s = written_out(s)
         except Exception as exc:  # noqa: BLE001 - his rhythm and chords: whatever they break is said back
-            return f"- a \"comp\" play cannot be written out: {type(exc).__name__}: {exc}", None
+            return f"- a \"comp\" play or a \"rhythm\" track cannot be written out: {type(exc).__name__}: {exc}", None
         try:
             wrong = remix_score.check(s, self.material.facts())
         except Exception as exc:  # noqa: BLE001 - his JSON can have any shape: one the check cannot walk is refused too

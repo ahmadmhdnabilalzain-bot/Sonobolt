@@ -1102,3 +1102,40 @@ def test_what_the_person_has_already_said_is_not_asked_again_and_reaches_him(tmp
                              told={1: "my own song", 4: "official stems"})
     assert [n for n, _ in made["ask"]] == [50]
     assert "my own song" in model.asked[0][0] and "official stems" in model.asked[0][0]
+
+
+def _stand_in(monkeypatch, **modules):
+    real = brief.optional
+    monkeypatch.setattr(brief, "optional", lambda name: modules[name] if name in modules else real(name))
+
+
+def test_the_songs_loops_are_a_tool_when_the_voice_part_has_them(monkeypatch):
+    def tool(material, line: int = 0, shape: str = "", drop: float = 33):
+        return f"LINES FOR A DROP: line {line} {shape} at {drop}"
+
+    _stand_in(monkeypatch, voice_loops=SimpleNamespace(tool=tool))
+    assert "line 2 held word at 41" in agent.look(Song(), [{"tool": "loops", "args": {"line": 2, "shape": "held word", "drop": 41}}])
+    assert "- loops:" in agent.tools_manual()
+    _stand_in(monkeypatch, voice_loops=None)
+    assert "- loops:" not in agent.tools_manual()
+    assert "could not" in agent.look(Song(), [{"tool": "loops"}])
+
+
+def test_without_a_name_the_rhythm_tool_chooses_for_the_song(monkeypatch):
+    _stand_in(monkeypatch, rhythm_choice=SimpleNamespace(tool=lambda m, style="", origin="": f"RHYTHMS for this song ({style}, {origin})",
+                                                         written_out=lambda s: s))
+    assert "(club, egyptian)" in agent.look(Song(), [{"tool": "rhythm", "args": {"style": "club", "origin": "egyptian"}}])
+
+
+def test_a_rhythm_track_of_a_score_is_written_out_before_it_is_checked(tmp_path, monkeypatch):
+    def written_out(s):
+        dum = {"name": "gulf dum", "sound": "test.kick", "play": [{"pattern": "X.......X.......", "from": 5, "to": 9}]}
+        tracks = [dum if "rhythm" in t else t for t in s["tracks"]]
+        return {**s, "tracks": tracks}
+
+    _stand_in(monkeypatch, rhythm_choice=SimpleNamespace(written_out=written_out, tool=None))
+    s = remix()
+    s["tracks"].append({"name": "gulf", "rhythm": "khaliji", "play": [{"from": 5, "to": 9}]})
+    run(tmp_path, Model(hand_in(s, content=True)))
+    kept = json.loads((tmp_path / "out" / "turns" / "01" / "score.json").read_text())
+    assert [t["name"] for t in kept["tracks"]][-1] == "gulf dum"
