@@ -256,6 +256,40 @@ def _moves(moves: dict, bars: int) -> list[str]:
     return out
 
 
+# what to use on a machine that has not fetched a recorded sound: by its name, else by its family
+MADE_INSTEAD = {"piano": "keys.piano", "epiano": "keys.epiano", "organ": "keys.organ", "strings.section": "pad.warm",
+                "strings.stabs": "stab.saw", "strings.pizz": "pluck.deep", "strings": "lead.vocal", "guitar": "string.guitar",
+                "zither": "string.qanun", "wind": "lead.flute", "reed": "mizmar.reed", "fiddle": "lead.vocal", "brass": "stab.brass",
+                "choir": "pad.warm", "mallet.marimba": "mallet.made_marimba", "mallet.kalimba": "mallet.made_kalimba",
+                "mallet.vibes": "bell.fm", "bass": "bass.pluck"}
+USUAL_DRUM = {"kick": "kick.house", "snare": "snare.house", "hats": "hat.closed", "percussion": "perc.tek", "fx": "ride.bright"}
+
+
+SAME_WORD = {"ohat": ("hat", "open"), "dum": ("doum",), "rim": ("rim", "rimshot"), "dembow": ("dembow", "reggaeton")}
+
+
+def made_instead(sound) -> str | None:
+    """The made sound nearest a recorded one: the table's, or among drums of its role the one whose name says most the same."""
+    made = {s.name: s for s in sound_registry.sounds().values() if s.licence == "own synth" and s.kind == sound.kind and s.ready()}
+    if sound.kind == "notes":
+        name = MADE_INSTEAD.get(sound.name) or MADE_INSTEAD.get(sound.name.split(".")[0])
+        return name if name in made else None
+    words = {w for part in re.split("[._]", sound.name) if part != "hit" for w in SAME_WORD.get(part, (part,))}
+    alike = [s.name for s in made.values() if s.role == sound.role]
+    if not alike:               # a crash: none is made as a drum (the score's "fx" has one)
+        return USUAL_DRUM.get(sound.role) if USUAL_DRUM.get(sound.role) in made else None
+    return max(sorted(alike), key=lambda n: (len(words & set(re.split("[._]", n))), n == USUAL_DRUM.get(sound.role)))
+
+
+def _away(sound) -> str:
+    from . import credits     # deferred: it reads every pack's list
+
+    wanted = sorted({pack.name for pack, _ in credits.sources(sound.name) or []})
+    near = made_instead(sound)
+    return (f"there is no sound {sound.name!r} on this machine, its recordings are missing: python -m djai.lean.producer.packs fetch"
+            + "".join(f" {p}" for p in wanted) + (f" (or use {near!r}, the nearest made sound)" if near else ""))
+
+
 def _track(track: dict, names: list[str], score: dict, bars: int, song: dict | None) -> list[str]:
     known, chops, out, sound = sound_registry.sounds(), score.get("chops") or {}, _unknown("a track", track), None
     if ("sound" in track) == ("part" in track):
@@ -267,7 +301,7 @@ def _track(track: dict, names: list[str], score: dict, bars: int, song: dict | N
         if sound is None:
             out.append(f"there is no sound {track['sound']!r}")
         elif not sound.ready():
-            out.append(f"there is no sound {sound.name!r} on this machine, its recordings are missing: python -m djai.lean.producer.packs fetch")
+            out.append(_away(sound))
         else:
             out += [f"{sound.name} has no parameter {k!r}, or {v!r} is outside it" for k, v in (track.get("values") or {}).items()
                     if k not in sound.params or not _number(v, sound.params[k].low, sound.params[k].high)]

@@ -10,7 +10,8 @@ from 1, audio is ``(frames, 2)`` float32 at 44.1 kHz. The same input gives the s
 
 **Time.** A voice whose speed would change by at most ``WHOLE`` (15 %; from 10 % ``remarks`` warns) is stretched as a
 whole. Past that it keeps nearly its own speed: every phrase starts at the same place of its bar as before, the gaps take up the difference, and the syllables inside
-it are moved towards the remix's sixteenths (``_place``). Where a phrase would not fit before the next it is sped up as far
+it are moved towards the remix's sixteenths (``_plan``). A phrase over 1.25 bars is split first where the voice dips between
+words (``units``). Where a phrase would not fit before the next it is sped up as far
 as it must be, never further than the whole span. Every other part is stretched as a whole.
 
 Limits: words come from the folder's ``words.json`` when it is there (a transcription, its times rough), else the voice's
@@ -167,6 +168,30 @@ def words(song) -> list[tuple[int, int]]:
     return [(_s(w["start"]), _s(w["end"])) for w in found or [] if w.get("end", 0) > w.get("start", 0)]
 
 
+def units(x: np.ndarray, sung: list[tuple[int, int]], said: list[tuple[int, int]], longest: int) -> list[tuple[int, int]]:
+    """``sung`` with every phrase longer than ``longest`` frames split where the voice dips, so that each part can be put
+    back on its own place of the bar. A split needs a dip of 8 dB under the phrase's usual level, outside every word."""
+    hop = _s(0.01)
+    db = 20 * np.log10(_blocks(x.mean(axis=1), hop) + 1e-9)
+    db = np.convolve(db, np.ones(5) / 5, "same") if len(db) >= 5 else db
+    free = np.ones(len(db), bool)
+    for a, b in said:
+        free[a // hop + 2:max(b // hop - 2, 0)] = False
+    out, todo = [], list(sung)
+    while todo:
+        a, b = todo.pop()
+        i, j = (a + _s(0.5)) // hop, (b - _s(0.5)) // hop
+        if b - a > longest and j > i:
+            dips = np.where(free[i:j] & (db[i:j] < np.percentile(db[a // hop:b // hop], 60) - 8), db[i:j], np.inf)
+            if np.isfinite(dips).any():
+                middle = np.abs(np.arange(i, j) - (a + b) / 2 / hop) / ((b - a) / hop)
+                cut = (i + int(np.argmin(dips + 12 * middle))) * hop          # deep, and near the middle
+                todo += [(a, cut), (cut, b)]
+                continue
+        out.append((a, b))
+    return sorted(out)
+
+
 # ---------------------------------------------------------------- cleaning
 def gate(n: int, sung: list[tuple[int, int]], said: list[tuple[int, int]] = (), floor_db: float = -45.0) -> np.ndarray:
     """The gain over ``n`` frames that leaves the singing and turns the rest down by ``floor_db``: open 0.06 s before a
@@ -244,7 +269,7 @@ def _kept(song, part: str) -> tuple[np.ndarray, list, np.ndarray]:
 def _edges(song, part: str, lo: int, hi: int) -> tuple[list[tuple[int, int]], list[str]]:
     """What to silence at the ends of frames [lo, hi) so that no word is left in half, and what the producer should know."""
     x, sung, onsets = _kept(song, part)
-    units = words(song) or sung
+    known = words(song) or sung
     silent, notes = [], []
     bar = 4 * 60.0 * RATE / song.bpm
 
@@ -259,8 +284,11 @@ def _edges(song, part: str, lo: int, hi: int) -> tuple[list[tuple[int, int]], li
         return place(min(near, key=lambda g: abs(g - frame))) if near else None
 
     for edge, side in ((lo, "starts"), (hi, "ends")):
-        cut = next(((a, b) for a, b in units if a + _s(0.04) < edge < b - _s(0.04)), None)
-        if cut is None:
+        cut = next(((a, b) for a, b in known if a + _s(0.04) < edge < b - _s(0.04)), None)
+        if cut is None:            # singing the transcription missed still counts
+            if any(a + _s(0.08) < edge < b - _s(0.08) for a, b in sung):
+                other = free(edge)
+                notes.append(f"the take {side} at bar {place(edge)} inside singing" + (f"; nothing is sung at bar {other}" if other is not None else ""))
             continue
         a, b = cut
         inside = b - edge if side == "starts" else edge - a
@@ -301,12 +329,12 @@ def remarks(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.
 
 
 # ---------------------------------------------------------------- take
-def _place(x: np.ndarray, sung: list, onsets: np.ndarray, lo: float, n: int, speed: float, bpm: float, pitch: float) -> np.ndarray:
-    """Phrases of the voice ``x`` from song frame ``lo`` on, ``n`` frames of remix: each starts at the same place of its bar
-    (``speed`` maps song to remix), runs at nearly its own speed, and has its syllables drawn to the sixteenths."""
+def _plan(sung: list, onsets: np.ndarray, lo: float, n: int, speed: float, bpm: float) -> list[tuple]:
+    """Where each phrase of the song from frame ``lo`` goes in ``n`` frames of remix (``speed``: song frames per remix
+    frame): ``(first source frame, last, output frame of first, output length, [(source, output) pins])``."""
     hi, sixteenth = lo + n * speed, 15.0 * RATE / bpm
     starts = [(max(a, int(round(lo))), min(b, int(round(hi)))) for a, b in sung if b > lo + _s(0.05) and a < hi - _s(0.05)]
-    jobs = []
+    out = []
     for k, (s, e) in enumerate(starts):
         here = (s - lo) / speed
         after = (starts[k + 1][0] - lo) / speed if k + 1 < len(starts) else n
@@ -324,24 +352,36 @@ def _place(x: np.ndarray, sung: list, onsets: np.ndarray, lo: float, n: int, spe
             to = float(np.clip(wanted, pins[-1][1] + gone / (own * 1.15), pins[-1][1] + gone / (own * 0.87)))
             if to + (e - o) / own <= max(after, here + (e - s) / own):      # never into the next phrase
                 pins.append((float(o), to))
-        length = pins[-1][1] - at + max(last - pins[-1][0], 0) / own
-        keys = [(int(o - first), int(round(t - at))) for o, t in pins]
-        jobs.append((_slice(x, first, last), int(round(length)), keys, int(round(at)), int(round(here))))
+        length = int(round(pins[-1][1] - at + max(last - pins[-1][0], 0) / own))
+        out.append((first, last, int(round(at)), length, pins))
+    return out
+
+
+def _place(x: np.ndarray, plan: list[tuple], n: int, pitch: float) -> np.ndarray:
+    """The phrases of the voice ``x`` put where ``_plan`` says."""
+    def made(job):
+        first, last, at, length, pins = job
+        return warp(_slice(x, first, last), length, pitch, [(int(o - first), int(round(t - at))) for o, t in pins])
+
     with ThreadPoolExecutor(PROCESSES) as pool:
-        made = list(pool.map(lambda j: warp(j[0], j[1], pitch, j[2]), jobs))
+        pieces = list(pool.map(made, plan))
     out = np.zeros((n, 2), np.float32)
-    for k, ((_, length, _, at, _), y) in enumerate(zip(jobs, made)):
-        stop = min(length, jobs[k + 1][4] - at) if k + 1 < len(jobs) else length      # a tail gives way to the next word
-        y = fade_edges(y[:max(stop, 0)], _s(0.02), _s(0.03))
+    for k, ((_, _, at, length, _), y) in enumerate(zip(plan, pieces)):
+        if k + 1 < len(plan):                                   # a tail gives way to the next phrase's first word
+            length = min(length, int(plan[k + 1][4][0][1]) - at)
+        y = fade_edges(y[:max(length, 0)], _s(0.02), _s(0.03))
         a, b = max(at, 0), min(at + len(y), n)
         if b > a:
             out[a:b] += y[a - at:b - at]
     return out
 
 
-def take(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, pitch: float = 0.0, *, raw: bool = False) -> np.ndarray:
+def take(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, pitch: float = 0.0, *, fade: tuple = (0.0, 0.0),
+         raw: bool = False) -> np.ndarray:
     """Song bars ``a`` to ``b`` of one part at the remix's tempo: exactly ``frames_of(a, b, bpm, stretch)`` frames.
-    A voice comes cleaned and with no word left in half at the ends; ``raw``: as the splitter gave it, stretched whole."""
+    A voice comes cleaned and with no word left in half at the ends (``remarks`` says where an end falls badly).
+    ``fade``: beats of the remix to come in and to go out over, as the score gives them. ``raw``: as the splitter gave it,
+    stretched whole."""
     if not b > a or not bpm > 0 or stretch not in (0.5, 1, 2):
         raise ValueError(f"take needs a < b, a tempo and a stretch of 0.5, 1 or 2, not {a}, {b}, {bpm}, {stretch}")
     if not -PITCH <= pitch <= PITCH:
@@ -366,14 +406,15 @@ def take(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, 
                 x[max(s, 0):max(min(e, len(x)), 0)] = 0
     if voiced and placed:
         sung = [(s, e) for s, e in sung if not any(c <= s + _s(0.02) and e - _s(0.02) <= d for c, d in silent)]
-        out = _place(x, sung, onsets, lo, n, speed, bpm, pitch)
+        sung = units(x, sung, words(song), int(1.25 * 4 * 60.0 * RATE / song.bpm))
+        out = _place(x, _plan(sung, onsets, lo, n, speed, bpm), n, pitch)
     else:
         source = _slice(x, first, last) if voiced else read_part(song, part, first, last)
         whole = int(round(len(source) / speed))
         made = warp(source, whole, pitch, formant=part in VOICES)
         start = int(round((lo - first) / speed))
         out = _slice(made, start, start + n)
-    return fade_edges(out, _s(EDGE_S), _s(EDGE_S))
+    return fade_edges(out, *(max(_s(EDGE_S), int(round(beats * 60.0 * RATE / bpm))) for beats in fade))
 
 
 # ---------------------------------------------------------------- the cut that plays

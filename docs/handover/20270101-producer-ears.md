@@ -37,6 +37,8 @@ right or a **measurement agrees**. Everything else is `unsure`, or `not measured
   from build to drop, whole or under 150 Hz (hits from +1.5 dB, not at 0 or less); a quarter second of near silence the
   score did not ask for. These thresholds are rules of thumb of mine, not tested by ear. A measurement that says the
   opposite makes the line `unsure`.
+* The singer questions are asked wherever the **score** has a voice take, also when the listener says nobody sings: a voice
+  buried badly enough not to be noticed must not skip its own question.
 * Style is an open question compared with the score's. No trap can certify a genre name: a match is `ok`, a difference is
   only `unsure`, never a fault. Its tempo guess is checked in the same answer.
 
@@ -52,15 +54,25 @@ charged at its worst and is not kept. `Ears.account()` gives requests, reused an
 
 ### Cost per remix, 4 rounds of hearing
 
-Counted with the stand-in: `meet` 5 requests, first round up to 28 (10 of the remix, 18 traps), each later round 10; so
-**61 requests at most** for `meet` and 4 rounds, and up to 18 more if all 3 rehearsals compare 3 pairs (79). Prices from
-the adapter: US$3.81 in and US$1.87 out per million tokens, 25 tokens a second of audio, worst reply 16,000 tokens.
+Prices as `listen_api` has them: US$3.81 in and US$1.87 out per million tokens, 25 tokens a second of audio, so **a second
+of audio sent costs US$0.000095**; the reply is what costs, and the adapter's worst is 16,000 tokens of it. Request counts
+counted with the stand-in, seconds for 8-bar cuts at 120 BPM:
+
+| One hearing | Requests | Audio | low | 5,000-token replies | worst |
+| --- | --- | --- | --- | --- | --- |
+| the original (`meet`) | 5 | 114 s | US$0.007 | US$0.06 | US$0.18 |
+| a render, first of a song (traps included) | 26 | 586 s | US$0.04 | US$0.32 | US$0.92 |
+| a render, each later one | 10 | 228 s | US$0.014 | US$0.12 | US$0.35 |
+| one rehearsal comparison | 2 | 66 s | US$0.003 | US$0.03 | US$0.07 |
+
+A remix is `meet` and 4 hearings, **61 requests at most**, and up to 18 more if all 3 rehearsals compare 3 pairs (79). "Low"
+takes the median of the 27 real requests of 29 December (US$0.0014 each).
 
 | What the replies are like | 61 requests | 79 requests |
 | --- | --- | --- |
-| median of the 27 real requests of 29 Dec (US$0.0014 each) | US$0.09 | US$0.11 |
-| 5,000 output tokens, the length seen in the first live replies | US$0.74 | US$0.96 |
-| worst the adapter allows for | US$2.14 | US$2.78 |
+| median of the 27 real requests of 29 Dec (US$0.0014 each) | US$0.085 | US$0.11 |
+| 5,000 output tokens, the length seen in the first live replies | US$0.75 | US$0.99 |
+| worst the adapter allows for | US$2.16 | US$2.82 |
 
 These questions have never been sent, so how long the replies run is a guess between the first two rows. Suggested cap for
 the ears: **US$1.50 a remix**. `producer/__main__.py` passes its whole `--cap-usd` (10 by default) to the ears' own ledger
@@ -88,12 +100,17 @@ are "not judged". `OUT` lies outside the repository (the clips are song audio).
 
 16 cases, 8 broken on purpose. Per song: three passages as recorded, and the same three broken (voice 15 dB down; voice a
 semitone up; drums 0.3 beat late); the song's hook with our own kick and without its drums and bass (the same song), and
-the other song's hook (not the same). Each is asked both ways round. The tool refuses to run if a planted fault changed
-nothing.
+the other song's hook (not the same). Each is asked both ways round.
+
+The passages are chosen where the fault can be heard: the two voice faults where the voice sings and the other parts are at
+most 12 dB under it, the late drums where the drums are at most 12 dB under the whole. This matters: song 50 opens with an
+almost lone voice (19 dB over the rest) and has a passage with drums 20 dB down, where "a semitone up" or "drums late"
+would not be heard and the listener would be failed for it. The tool stops with a message when a song has no such passage
+or a planted fault changed nothing. `hear()`'s own traps are cut the same way.
 
 | Question | Broken cases | Clean cases |
 | --- | --- | --- |
-| singer in front | 2 (voice down) | every clean passage where a voice sings (measured) |
+| singer in front | 2 (voice down) | every clean passage where a voice is measured singing |
 | in tune | 2 (voice up) | 6 |
 | in time | 2 (drums late) | 6 |
 | song recognised | 2 (other song) | 2 (its own hook) |
@@ -109,9 +126,20 @@ for a first look.
 
 ## Measured
 
-* 29 tests with stand-ins, about 15 s. The stand-in analyses the audio it is sent, and one test goes through the real Qwen
+* 32 tests with stand-ins, about 17 s. The stand-in analyses the audio it is sent, and one test goes through the real Qwen
   adapter to a fake service on this machine. They show the logic, not what the real listener hears.
-* Real songs: see below.
+* **Real songs 33 and 50** (booth folders built from the private releases' parts, no section map; nothing sent):
+  * Dry run of the trial command: 16 cases, 32 requests, 741 s of audio, worst US$1.13.
+  * The planted faults are in the audio at the size said (checked on song 33 and 50, one passage each): voice exactly
+    -15.0 dB; the voice's spectrum moved +1.0 semitone; drums late 164 ms at 110 BPM and 180 ms at 100 BPM.
+  * Voice against all other parts, 300 to 4000 Hz, in sung 8-bar passages of the recordings: song 33 median +8.4 dB (lowest
+    -0.5), song 50 median +4.3 (lowest -2.3). With the voice 15 dB down the median is -6.6 and -10.7. The thresholds (-1
+    and -6) come from these two songs only.
+* **Joined with the neighbours on song 33** (local merge of material, voice, render, checks, synth, bass, drums, devices and
+  the club style, not pushed; merged without conflicts): the club example score with two not-yet-built sounds swapped for a
+  supersaw was rendered (214 s) and `hear()` ran on it with the stand-in: 24 requests, clips of 15 to 36 s, 12 lines, `Line`
+  is the checks' own class, a render of single bars was the same sound as that span of the whole. The stand-in's verdicts on
+  real audio mean nothing; the run shows that the parts fit. On this remix the measured voice was +7 and +12 dB.
 
 ## Limits and what is missing
 
@@ -122,4 +150,5 @@ for a first look.
 * A listener that fails the traps still costs the round: its lines come back `unsure`.
 * `compare` has no traps and asks once in each order.
 * If the very first cut of a round gets no answer at all, the round sends nothing further (to not pay through an outage).
-* The hook is taken where `tunes["hook"]` says, else the chorus; the tune reader was not finished when this was written.
+* The hook is taken where `tunes["hook"]` says, else the chorus; the tune reader was not finished when this was written, and
+  a folder without a section map gives the loudest passage as the chorus.
