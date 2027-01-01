@@ -769,4 +769,9 @@ Includes track analysis.
 - [ ] DJAI-703 Taste gate that works without the owner: candidates, an exam for the judge, fallback, honest refusal. Being built.
 - [~] DJAI-704 Qwen listens before the build and at every comparison. Done by hand for the third demo; being built into the producer.
 - [x] DJAI-705 No spending cap on listening and thinking while we build; total still reported. GPU rental and purchases still asked first.
+- [~] DJAI-706 Melody of song 21 at 70-80 %: chords, bass and hook treatment corrected in the full-length trial; owner's verdict open.
+- [~] DJAI-707 Full-length remix to judge: first one sent (song 21, 4:02); the producer itself must deliver one every time.
+- [~] DJAI-708 MIDI for the producer: no licensed source of ready song MIDI found; reader from the recording to be tested, free pattern MIDI being collected.
+- [~] DJAI-709 Example set 4: tempo, form, tone measured; parts being split.
+- [~] DJAI-710 Example set 5 (Afro house): tempo, form, tone measured; parts being split.
 - [ ] DJAI-674 Next version of our splitter: as clean as VirtualDJ's by the owner's ear, and faster; not now, maybe next month, when he says so.
