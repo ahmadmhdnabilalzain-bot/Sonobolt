@@ -54,10 +54,10 @@ def third_range() -> tuple[list[float], list[float]]:
 
 # ------------------------------------------------------------------------------------------------ measuring a render
 def sections(score: dict, rendered) -> list[tuple[str, str, int, int]]:
-    """(``drop`` or ``verse``, its name, first frame, frame after) for the drops and the verses."""
+    """(``drop``, ``verse`` or ``build``, its name, first frame, frame after)."""
     out = []
     for s in score.get("sections") or []:
-        kind = {"drop": "drop", "verse": "verse", "pre": "verse"}.get(s["kind"])
+        kind = {"drop": "drop", "verse": "verse", "pre": "verse", "build": "build"}.get(s["kind"])
         a, b = max(rendered.at(s["from"]), 0), min(rendered.at(s["to"]), len(rendered.mix))
         if kind and b - a >= rendered.rate:
             out.append((kind, s.get("name") or s["kind"], a, b))
@@ -76,7 +76,7 @@ def _track_bands(x: np.ndarray, rate: int) -> dict:
     side = passage.spectrum((x[:, 0] - x[:, 1]) / 2, rate)[1]
     return {"thirds": passage.thirds(hz, power, 1.0), **{name: passage.band(hz, power, a, b) for name, (a, b) in REGIONS.items()},
             "sub": passage.band(hz, power, 10, 45), "low": passage.band(hz, power, 40, 140),
-            "voice band": passage.band(hz, power, 1000, 4000), "air": passage.band(hz, power, 5700, 20000),
+            "voice band": passage.band(hz, power, 1000, 4000), "over 150": passage.band(hz, power, 150, 20000), "air": passage.band(hz, power, 5700, 20000),
             "low side": passage.band(hz, side, 20, passage.LOW_HZ), "side": float(side.sum()), "square": _square(x)}
 
 
@@ -91,13 +91,29 @@ def measure(score: dict, rendered) -> dict:
         if figures:
             passages.append({"kind": kind, "name": name, "frames": (a, b), "mix": figures,
                              "lufs": loudness(rendered.mix[a:b], rendered.rate), "tracks": {}})
+    roles = {name: row["role"] for name, row in rows.items()}
+    # every track is asked for once (the renderer makes it anew each time); per drop the tracks are also summed, before
+    # any bus or master, with the kick's and snare's apart, to see what the hits lose on the way
+    sums = {i: (np.zeros((b - a, 2), np.float32), np.zeros((b - a, 2), np.float32))
+            for i, (a, b) in enumerate(p["frames"] for p in passages) if passages[i]["kind"] == "drop"}
     for track in rendered.tracks:
-        x = rendered.tracks[track]                       # made anew on each asking: ask once
-        for p in passages:
+        x = rendered.tracks[track]
+        for i, p in enumerate(passages):
             a, b = p["frames"]
+            if i in sums:
+                sums[i][0][:] += x[a:b]
+                if roles[track] in ("kick", "snare"):
+                    sums[i][1][:] += x[a:b]
             if _square(x[a:b]) > 1e-9:
                 p["tracks"][track] = _track_bands(x[a:b], rendered.rate)
-    roles = {name: row["role"] for name, row in rows.items()}
+    lost = {(s.get("name") or s.get("kind")): s["attack_lost_db"]
+            for s in (rendered.report.get("master") or {}).get("sections") or [] if "attack_lost_db" in s}
+    for i, (total, struck) in sums.items():
+        passages[i]["attack_lost_db"] = lost.get(passages[i]["name"])
+        a, b = passages[i]["frames"]
+        at = passage.hits(struck, rendered.rate) if _square(struck) > 1e-9 else []
+        passages[i]["attack"] = {"before": passage.attack(total, at, rendered.rate),
+                                 "after": passage.attack(rendered.mix[a:b], at, rendered.rate)}
     masked = set()
     for name, row in rows.items():
         if row["role"] == "voice":
@@ -107,6 +123,20 @@ def measure(score: dict, rendered) -> dict:
     peaks = {name: row["peak_db"] for name, row in rows.items() if row.get("peak_db") is not None}
     return {"passages": passages, "master": rendered.report.get("master") or {}, "roles": roles, "peaks": peaks,
             "masked_bars": len(masked)}
+
+
+def leader(p: dict, roles: dict) -> str | None:
+    """Who leads this drop, as the score says it: its lead tracks when any sounds there, else the singer."""
+    if any(roles[n] == "lead" for n in p["tracks"]):
+        return "lead"
+    return "voice" if any(roles[n] == "voice" for n in p["tracks"]) else None
+
+
+def over_150(p: dict, roles: dict) -> dict:
+    """Power above 150 Hz of the lead, the singer, the drums, the bass and the rest."""
+    of = {"lead": ("lead",), "voice": ("voice",), "drums": GROUPS["drums"], "bass": ("bass",),
+          "rest": ("chords", "texture", "song", "fx")}
+    return {part: sum(b["over 150"] for n, b in p["tracks"].items() if roles[n] in who) for part, who in of.items()}
 
 
 def _group(p: dict, roles: dict, group: str, key: str) -> float:
@@ -178,11 +208,28 @@ def judge(score: dict, got: dict) -> list[dict]:
         drums, bass = _group(p, roles, "drums", "low"), _group(p, roles, "bass", "low")
         if drums > 0 and bass > 0:
             hold("kick_over_bass", where, passage.db(drums) - passage.db(bass))
+        # the renderer measures it on the audio that goes into its master; only without that, from the tracks summed
+        if (lost := p.get("attack_lost_db")) is not None:
+            hold("attack_loss", where, lost)
+        elif (a := p.get("attack")) and a["before"] is not None and a["after"] is not None:
+            hold("attack_loss", where, a["before"] - a["after"])
+        if who := leader(p, roles):
+            parts = over_150(p, roles)
+            if parts["drums"] > 0 and parts[who] > 0:
+                hold("lead_over_drums", where, passage.db(parts[who]) - passage.db(parts["drums"]), leader=who)
+                other = max(v for part, v in parts.items() if part != who)
+                if other > 0:
+                    hold("leader_loudest", where, passage.db(parts[who]) - passage.db(other), leader=who,
+                         rival=max((part for part in parts if part != who), key=lambda part: parts[part]))
+    for build, drop in zip(got["passages"], got["passages"][1:]):
+        if build["kind"] == "build" and drop["kind"] == "drop":
+            hold("drop_over_build", drop["name"], drop["lufs"] - build["lufs"])
     if drops and verses:
         drop = float(np.median([p["lufs"] for p in drops]))
         for p in verses:
             hold("verse_under_drop", p["name"], drop - p["lufs"])
-    for p in [*drops, *verses]:
+    # the singer stands over the music where the singer leads: a verse, or a drop no lead track plays in
+    for p in [*(d for d in drops if leader(d, roles) == "voice"), *verses]:
         voice = _group(p, roles, "voice", "voice band")
         rest = sum(_group(p, roles, g, "voice band") for g in ("drums", "bass", "other"))
         if voice > 1e-9 and rest > 0:

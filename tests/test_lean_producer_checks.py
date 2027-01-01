@@ -18,7 +18,7 @@ from scipy.ndimage import uniform_filter1d
 from scipy.signal import butter, sosfilt
 
 from djai.lean import limiter, loudness
-from djai.lean.producer import checks, sound_registry
+from djai.lean.producer import checks, passage, sound_registry, standards
 from djai.lean.producer import render as renderer
 from djai.lean.producer import render_loud
 from djai.lean.producer.score import hits, midi
@@ -332,7 +332,7 @@ def test_a_sound_remix_passes_every_line(sound):
     # and the made-up drums repeat, so they cannot be traced
     wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone", "old_drums_trace", "tempo", "kick_key", "phone")
              # the made-up remix leaves its sung parts without bass, its kick has no click and its build just stops: each of the three has its own sound case below
-             and x.name not in ("low_runs", "kick_sound", "builds", *checks.checks_steps.LINES)]      # the steps: their own tests
+             and x.name not in ("low_runs", "kick_sound", "builds", "limiter", "lead_share", *checks.checks_steps.LINES)]   # own tests; no master report
     assert not wrong, "\n".join(wrong)
 
 
@@ -848,31 +848,49 @@ def test_a_style_nobody_knows_gives_no_balance():
 
 # ---------------------------------------------------------------- the tone of the full passages
 
-def _shaped(boost_hz: float | None = None, side_db: tuple = (-20, -9, -5, -4, -3)) -> SimpleNamespace:
-    """Noise whose third octaves have the level of the middle of the four human remixes, its sides in their range."""
+def _shaped(boost_hz: float | None = None) -> SimpleNamespace:
+    """Noise whose third octaves have the level of the middle of the released recordings the standards draw on."""
     n = int(_bar_s(49) * RATE)
     hz = np.fft.rfftfreq(n, 1 / RATE)
-    mid, side = (np.fft.rfft(_noise(n, seed)) for seed in (71, 72))
-    gain, wide = np.zeros(len(hz)), np.zeros(len(hz))
-    for centre, level in zip(checks.THIRDS, checks.TONE_MEDIAN):
+    mid = np.fft.rfft(_noise(n, 71))
+    gain = np.zeros(len(hz))
+    for centre, row in zip(passage.CENTRES, standards.releases()["thirds_db"]):
         band = (hz >= centre * 2 ** (-1 / 6)) & (hz < centre * 2 ** (1 / 6))
         if band.any():
-            gain[band] = 10 ** ((level + (12 if boost_hz == centre else 0)) / 20) / np.sqrt(band.sum())
-    for (low, high), db in zip(((20, 120), (120, 500), (500, 2000), (2000, 8000), (8000, 16000)), side_db):
-        wide[(hz >= low) & (hz < high)] = 10 ** (db / 20)
-    m, s = np.fft.irfft(mid * gain, n), np.fft.irfft(side * gain * wide, n)
-    mix = np.stack((m + s, m - s), axis=1)
+            boost = 14 if boost_hz and abs(np.log2(centre / boost_hz)) < 0.17 else 0
+            gain[band] = 10 ** ((row[1] + boost) / 20) / np.sqrt(band.sum())
+    m = np.fft.irfft(mid * gain, n)
+    mix = np.stack((m, m), axis=1)
     mix = (0.2 * mix / np.sqrt(np.mean(mix ** 2))).astype(np.float32)
     return SimpleNamespace(rate=RATE, mix=mix, tracks={}, at=lambda bar: int(round(_bar_s(bar) * RATE)), report={})
 
 
-def test_the_tone_of_the_human_remixes_passes_and_a_bump_is_named():
+def test_the_tone_of_the_releases_passes_and_a_bump_is_named():
     good = checks.check(_shaped(), _score(), MATERIAL, only=("tone",))[0]
     assert good.state == "ok", good
     bump = checks.check(_shaped(252), _score(), MATERIAL, only=("tone",))[0]
-    assert bump.state == "unsure" and "252 Hz" in bump.text and bump.bar == 21, bump
-    mono = checks.check(_shaped(side_db=(-20, -40, -40, -4, -3)), _score(), MATERIAL, only=("tone",))[0]
-    assert mono.state == "unsure" and "side" in mono.text, mono
+    assert bump.state == "fault" and "252 Hz" in bump.text and bump.bar == 21, bump
+
+
+def test_a_drop_squashed_flat_has_lost_its_peaks():
+    assert checks.check(_shaped(), _score(), MATERIAL, only=("peaks",))[0].state == "ok"
+    got = lines(_score(), ("peaks",), after=lambda m: np.clip(m * 30, -0.5, 0.5))["peaks"]
+    assert got.state == "fault" and got.bar == 21, got
+
+
+@pytest.mark.parametrize("master, state", [({}, "not measured"), ({"max_limiting_db": 2.0, "clip_db": 1.0}, "ok"),
+                                           ({"max_limiting_db": 7.0, "clip_db": 1.0}, "fault"), ({"max_limiting_db": 2.0, "clip_db": 4.0}, "fault")])
+def test_a_master_that_leans_on_its_limiter_or_clipper(master, state):
+    out = _shaped()
+    out.report = {"master": master}
+    assert checks.check(out, _score(), MATERIAL, only=("limiter",))[0].state == state
+
+
+def test_a_peak_over_the_standards_ceiling_is_a_fault():
+    def to(db):
+        return lambda m: m * 10 ** ((db - limiter.true_peak_db(m)) / 20)
+    assert lines(_score(), ("true_peak",), after=to(-1.2))["true_peak"].state == "ok"
+    assert lines(_score(), ("true_peak",), after=to(-0.7))["true_peak"].state == "fault"
 
 
 def test_a_tempo_the_style_does_not_play_and_a_singer_rushed(monkeypatch):
@@ -1214,3 +1232,93 @@ def test_a_kick_on_the_third_passes_only_when_every_loud_chord_holds_it(monkeypa
 
 def test_the_low_end_line_says_it_judges_the_remix_and_not_the_song():
     assert "not a judgement of the original song" in lines(_low_bass(), ("low_runs",))["low_runs"].text
+
+
+def test_a_returning_figure_of_the_song_is_not_called_missing_where_the_reading_is_unsure():
+    score = _score()
+    _named(score, "voice")["play"] = [{"take": [5, 9], "at": 9}]                   # no sung hook anywhere
+    _named(score, "hook")["play"] = []
+    score["tracks"].append({"name": "riff", "part": "music", "play": [{"take": [17, 21], "at": 9}, {"take": [17, 21], "at": 33}]})
+    unsure = SimpleNamespace(**{**vars(MATERIAL), "figure": {"state": "unsure"}})
+    got = lines(score, ("hook",), material=unsure)["hook"]
+    assert got.state == "unsure" and got.bar == 9 and "not sure" in got.text, got
+    assert lines(score, ("hook",), material=SimpleNamespace(**{**vars(MATERIAL), "figure": {"state": "sure"}}))["hook"].state == "fault"
+    score["tracks"][-1]["play"] = score["tracks"][-1]["play"][:1]                  # played once: nothing returns
+    assert lines(score, ("hook",), material=unsure)["hook"].state == "fault"
+
+
+def test_a_track_is_heard_at_the_level_it_has_in_the_mix():
+    """The renderer hands tracks over before the section levels and the master's gain, and says both in its report."""
+    score = _score()
+    out = render(score)
+    handed = SimpleNamespace(**{**vars(out), "tracks": {k: v * 0.05 for k, v in out.tracks.items()}})          # 26 dB under the mix
+    assert checks.check(handed, score, MATERIAL, only=("hook",))[0].state == "fault"
+    handed.report = {"master": {"gain_db": 20.0, "sections": [{"from": 1, "to": BARS + 1, "level_db": 6.0}]}}
+    got = checks.check(handed, score, MATERIAL, only=("hook",))[0]
+    assert got.state == "ok", got
+
+
+def test_the_kicks_chord_is_read_from_the_song_not_from_a_chord_left_standing(monkeypatch):
+    kick = _other_kick(monkeypatch, hz=58.3)                                        # Bb over G minor
+    song = SimpleNamespace(**{**vars(MATERIAL), "key": "G minor", "chords": [[1, "Gm"]]})
+    score = {**_score(), "key": "G minor", "chords": [[1, "Gm"], [4, "F"]]}          # F written once and never taken back
+    got = lines(score, ("kick_sound",), edit=kick, material=song)["kick_sound"]
+    assert got.state == "ok", got
+
+
+def test_a_singer_in_another_key_than_the_new_tune_is_a_fault():
+    assert lines(_score(), ("singer_key",))["singer_key"].state == "ok"
+    apart = lines({**_score(), "key": "D minor"}, ("singer_key",))["singer_key"]      # the tune moves 5 semitones, the takes do not
+    assert apart.state == "fault" and "5 semitones" in apart.text, apart
+
+
+def test_a_singer_moved_far_needs_a_reason():
+    score = _score()
+    for p in _named(score, "voice")["play"]:
+        p["pitch"] = 3
+    _named(score, "hook")["play"] = []
+    got = lines(score, ("singer_key",))["singer_key"]
+    assert got.state == "fault" and "why" in got.text, got
+    _named(score, "voice")["why"] = "the singer asked for it"
+    assert lines(score, ("singer_key",))["singer_key"].state == "ok"
+
+
+@pytest.mark.parametrize("lost, state", [(0.4, "ok"), (2.2, "fault")])
+def test_hits_squeezed_by_the_master_are_a_fault(lost, state):
+    out = _shaped()
+    out.report = {"master": {"max_limiting_db": 2.0, "clip_db": 1.0, "sections": [{"name": "drop 1", "kind": "drop", "from": 21, "to": 29, "attack_lost_db": lost}]}}
+    got = checks.check(out, _score(), MATERIAL, only=("limiter",))[0]
+    assert got.state == state and ("attack" in got.text or state == "ok"), got
+
+
+def _lead_at(db_over_drums: float, voice: float = 0.0):
+    """An ``edit`` that sets the lead ``db_over_drums`` against the drums above 150 Hz in the first drop, and the voice at ``voice`` times the lead."""
+    def edit(tracks):
+        a, b = int(_bar_s(21) * RATE), int(_bar_s(29) * RATE)
+        sos = butter(4, 150, "highpass", fs=RATE, output="sos")
+
+        def power(x):
+            return float(np.mean(sosfilt(sos, x[a:b].mean(axis=1)) ** 2))
+        drums = power(tracks["kick"] + tracks["snare"] + tracks["hats"])
+        tracks["hook"] = tracks["hook"] * float(np.sqrt(drums / power(tracks["hook"]) * 10 ** (db_over_drums / 10)))
+        tracks["chords"] = tracks["chords"] * 0.05
+        tracks["bass"] = tracks["bass"] * 0.05
+        tracks["voice"] = tracks["voice"] * 0.0
+        if voice:
+            tracks["voice"][a:b] = tracks["hook"][a:b] * voice
+    return edit
+
+
+def test_who_leads_the_drop_is_the_loudest_part_over_150_hz():
+    def read(**how):
+        score = _score()
+        score["sections"] = [x for x in score["sections"]]
+        score["sections"][5] = {"name": "drop 2", "kind": "break", "from": 33, "to": 41, "energy": 0.5}          # one drop to judge
+        score["fx"] = []
+        return lines(score, ("lead_share",), edit=_lead_at(**how))["lead_share"]
+    assert read(db_over_drums=5).state == "ok", read(db_over_drums=5)
+    buried = read(db_over_drums=-6)
+    assert buried.state == "fault" and "under the drums" in buried.text and buried.bar == 21, buried
+    assert read(db_over_drums=11).state == "unsure"
+    drowned = read(db_over_drums=5, voice=2.0)
+    assert drowned.state == "fault" and "louder" in drowned.text, drowned

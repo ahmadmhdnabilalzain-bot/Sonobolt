@@ -11,6 +11,8 @@ folder: one exact tempo, the parts, words and sections. Every bar here is a SONG
 * ``chords``: ``[[bar, name], ...]``, each where it begins (``music.chords`` on the melody and bass parts).
 * ``key``: "X major" or "X minor". For a song in a maqam with half-way notes (or hijaz) the tonic is ``booth.mode``'s,
   minor when a note stands a minor third over it; ``mode`` and ``maqam`` say what the song really stands in.
+* ``song``: the booth's song with ``beat0`` moved onto the record's own kicks where they say so (``grid`` tells how far
+  and on what evidence); ``song_of(folder)`` gives the same to a reader that needs no more. Every place is on that grid.
 * ``cents``: where the song stands against A = 440. Tune pitches are written relative to it: an in-tune note reads "E4",
   and the ``cents`` of a score (everything new) brings it to the singer.
 * ``sections``: ``{"name", "kind", "from", "to", "sure", "db"}``, by eight-bar levels where no words name any; ``words``: ``{"from", "to", "word"}``; ``phrases``:
@@ -27,7 +29,7 @@ import importlib.util
 import json
 import os
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -41,7 +43,7 @@ from ..energy import to_rate
 from ..music import chords as ch
 from . import anchors, reading, score, tunes
 
-VERSION = 8                      # raise it when a reading changes: kept ones are made again
+VERSION = 11                      # raise it when a reading changes: kept ones are made again
 NAME = "producer.json"
 KINDS = {"intro": "intro", "verse": "verse", "prechorus": "pre", "chorus": "chorus", "bridge": "bridge",
          "instrumental": "break", "outro": "outro"}
@@ -89,12 +91,14 @@ class Material:
     bass: dict = field(default_factory=lambda: {"steps": 16, "bars": []})
     peak: dict | None = None
     dips: list = field(default_factory=list)
+    grid: dict = field(default_factory=dict)
     clean: list[str] = field(default_factory=list)
     rate: int = 44100
 
     def facts(self) -> dict:
         """What ``score.check`` takes, and the song's own high and low places."""
-        return {"bars": self.bars, "parts": list(self.parts), "tunes": list(self.tunes), "peak": self.peak, "dips": list(self.dips)}
+        return {"bars": self.bars, "parts": list(self.parts), "tunes": list(self.tunes), "peak": self.peak, "dips": list(self.dips),
+                "grid": dict(self.grid)}
 
     @property
     def best_loop(self) -> dict | None:
@@ -155,14 +159,21 @@ class Material:
         slips = "; ".join(f"{x['part']} {'early' if x['ms'] < 0 else 'late'} by {abs(x['ms']):.0f} ms at bars {x['from']} to {x['to']}"
                           for x in line["slips"])
         swing = ", ".join(f'"{name}" {ms:+.0f} ms' for name, ms in line["swing"].items()) or "not read"
+        swing += " (the bass counts in threes: this may be a triplet feel, not swung sixteenths)" if self.bass["steps"] == 12 else ""
         sure = sum(b["sure"] == "sure" for b in self.bass["bars"])
+        g = self.grid
+        moved = (f"moved {g['shift_ms']:+.0f} ms onto the record's {g['by']} ({g['hits']} hits, half within {g['spread_ms']:g} ms)"
+                 if g.get("applied") else f"as the booth made it: {g.get('why', 'not checked')}"
+                 + (f" ({g['hits']} {g['by']}, middle {g['shift_ms']:+.0f} ms)" if g.get("hits") else ""))
         out = ["FACTS OF THE SONG",
+               f"  grid: {moved}",
                f"  beat line: {slips or 'no part slips 10 ms or more'}; off-beat sixteenths against the beat: {swing}",
                "  emotional peak: " + (f"bars {self.peak['from']} to {self.peak['to']} ({self.peak['why']})" if self.peak else "nothing is sung"),
                "  energy dips: " + (", ".join(f"bars {d['from']} to {d['to']} ({d['db']:g} dB)" for d in self.dips) or "none"),
                f"  bass line: read at {self.bass['steps']} steps a bar, {sure} of {len(self.bass['bars'])} bars sure (never guess the others)",
-               f"  build on: first {choice['first']}, second {choice['second']}"
-               + (f" (bars {_bar(choice['loop'][0])} to {_bar(choice['loop'][1])})" if "loop" in choice else "") + f"; {choice['why']}"]
+               f"  build on, in this order ({choice['why']}):"]
+        out += [f"    {k}. {x['what']}" + (f", song bars {_bar(x['bars'][0])} to {_bar(x['bars'][1])}" if "bars" in x else "") + f": {x['why']}"
+                for k, x in enumerate(choice["order"], 1)]
         if loop := self.best_loop:
             nudge = f", place it with nudge_ms {loop['nudge_ms']:+.0f}" if loop.get("nudge_ms") else ""
             nudge += f"; its start is {loop['beat']}" if loop.get("beat") else ""
@@ -483,9 +494,19 @@ def _read(folder: Path, song: deck_song.DeckSong, sections: list, words: list) -
     return out
 
 
+def song_of(folder: str | Path) -> tuple[deck_song.DeckSong, dict]:
+    """``(the booth's song on the corrected grid, how it was corrected)``: what everything that counts bars of this song
+    must use, never the folder's own ``beat0``."""
+    song = deck_song.load(folder)
+    grid = reading.grid_fit(song)
+    if grid["applied"]:
+        song = replace(song, beat0=max(0, song.beat0 + int(round(grid["shift_ms"] * song.rate / 1000))))
+    return song, grid
+
+
 def load(folder: str | Path) -> Material:
     folder = Path(folder)
-    song = deck_song.load(folder)
+    song, grid = song_of(folder)
     for name in ("lead", "backing"):             # a voice split in two, where someone made one
         if (folder / f"{name}.npy").is_file():
             song.audio[name] = np.load(folder / f"{name}.npy", mmap_mode="r")
@@ -498,4 +519,4 @@ def load(folder: str | Path) -> Material:
                     read["key"], int(read["cents"]), sections, words, read["phrases"], read["mode"], _maqam(read["mode"]),
                     read["range"], read["pitched"], read["figure"], read["loops"],
                     anchors.lyric_map(words, _spans(folder, song, read["phrases"]), read["line_groups"]), read["bar_groups"],
-                    read["beat_line"], read["bass"], read["peak"], read["dips"], read["clean"], song.rate)
+                    read["beat_line"], read["bass"], read["peak"], read["dips"], grid, read["clean"], song.rate)

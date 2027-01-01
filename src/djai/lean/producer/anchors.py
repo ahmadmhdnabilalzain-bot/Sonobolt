@@ -34,13 +34,13 @@ from .score import midi as midi_of
 SR, HOP = 22050, 512
 STEPS = BEATS * 4
 PARTS = (("melody", "other", 48, 4), ("bass", "bass", 24, 3))       # name, stem, lowest MIDI, octaves read
+PHASES = (-0.45, -0.25, -0.05)                                        # where a sixteenth's bin begins, in sixteenths
 PER_OCTAVE = 36
 QUIET_BAR = 0.15            # a bar with less voice than this share is one where nobody sings
 SAME_FIGURE = 0.55          # cosine of what starts when: on a real song the true repeats lie over 97 of 100 other pairs
 FIGURE_RETURNS = 3
 SURE_RETURNS, SURE_ALIKE, SURE_AGREE = 4, 0.6, 0.7
-CANDIDATES = 6              # passages of each part whose notes are read before one is chosen
-BASS_WORTH = 0.25            # a bass line repeats in any song: it wins only where the melody has next to nothing
+CANDIDATES, ALONE = 6, 3    # passages of each part whose notes are read before one is chosen, and of those free of singing
 ONSET_SHARE = 0.25          # of the strong starts: a weaker one is no note
 NOTE_AGREE = 0.4            # a note fewer passes agree on is left out
 SAME_SOUND = 0.65           # of the voice's spectrum step by step: on a real song 99 of 100 unrelated bar pairs lie under 0.6
@@ -97,8 +97,8 @@ def _in_chorus(bar: int, sections: list[dict]) -> bool:
 
 
 # ------------------------------------------------------------------------------------------------- the instrument's hook
-def _spectra(song, stem: str, low: int, octaves: int) -> tuple[np.ndarray, np.ndarray]:
-    """Per sixteenth: ``(level of every third of a semitone, how much of it starts there)``."""
+def _spectra(song, stem: str, low: int, octaves: int) -> tuple[np.ndarray, list[np.ndarray]]:
+    """Per sixteenth: ``(level of every third of a semitone, [how much of it starts there, one for each of PHASES])``."""
     import librosa
 
     x = _mono(song, stem)
@@ -106,9 +106,10 @@ def _spectra(song, stem: str, low: int, octaves: int) -> tuple[np.ndarray, np.nd
                            bins_per_octave=PER_OCTAVE, tuning=0.0))
     c = np.log1p(c / (np.percentile(c, 99) + 1e-9) * 20)
     rise = np.maximum(c - np.concatenate([c[:, :1], c[:, :-1]], axis=1), 0)
-    # a note may start a few frames before its sixteenth: the starts are gathered half a sixteenth early
-    early = _edges(song, HOP / SR, c.shape[1], -0.25)
-    return _per_step(c, _edges(song, HOP / SR, c.shape[1])), _per_step(rise, early, np.sum)
+    # a note may start before its sixteenth, and a player or a grid a few ms off puts it on a bin's edge, where passes of
+    # one figure fall to different sides: the starts are gathered three times, each bin a little earlier
+    return (_per_step(c, _edges(song, HOP / SR, c.shape[1])),
+            [_per_step(rise, _edges(song, HOP / SR, c.shape[1], shift), np.sum) for shift in PHASES])
 
 
 def _windows(chroma: np.ndarray, bars: int, length: int) -> np.ndarray:
@@ -153,13 +154,19 @@ def _candidates(chroma: np.ndarray, quiet: np.ndarray, chorus: np.ndarray, secti
             held = sum(1.0 if counts[w] >= 1 else 0.5 for w in where)
             key = (held * length * (1.0 - 0.1 * np.log2(length)) * alike ** 2, (s + 1 - begins) % length == 0, -s)
             found.append({"key": key, "start": s, "bars": length, "where": where, "alike": alike})
+    # the most returning, and beside them the most returning of those that start where nobody sings: there the tune
+    # stands alone and is read from the instruments themselves
     out: list[dict] = []
-    for c in sorted(found, key=lambda c: c["key"], reverse=True):
-        ground = {w + k for w in c["where"] for k in range(c["bars"])}
-        if all(len(ground & g["ground"]) < 0.5 * len(ground) for g in out):
-            out.append({**c, "ground": ground})
-        if len(out) == CANDIDATES:
-            break
+    ranked = sorted(found, key=lambda c: c["key"], reverse=True)
+    for most, pool in ((CANDIDATES, ranked), (ALONE, [c for c in ranked if quiet[c["start"]:c["start"] + c["bars"]].all()])):
+        taken = 0
+        for c in pool:
+            ground = {w + k for w in c["where"] for k in range(c["bars"])}
+            if all(len(ground & g["ground"]) < 0.5 * len(ground) for g in out):
+                out.append({**c, "ground": ground})
+                taken += 1
+            if taken == most:
+                break
     return out
 
 
@@ -267,6 +274,12 @@ def _stroked(song, stem: str, low: int, octaves: int, takes: list[int], length: 
     return out
 
 
+def placed(sixteenth: float) -> tuple[int, float]:
+    """``(bar from 1, step 1 to 16.99)`` of a place counted in sixteenths; rounded first, so no step reads 17."""
+    bar, step = divmod(round(float(sixteenth), 2), STEPS)
+    return int(bar) + 1, round(step + 1, 2)
+
+
 def figure(song, sections: list[dict], cents: float, degrees: list[int]) -> dict | None:
     """The instrument figure the song is known by; None where nothing returns. See the module note."""
     voice = _voice_bars(song)
@@ -274,13 +287,18 @@ def figure(song, sections: list[dict], cents: float, degrees: list[int]) -> dict
     chorus = np.array([_in_chorus(k, sections) for k in range(song.bars)])
     best = None
     for name, stem, low, octaves in PARTS:
-        level, starts = _spectra(song, stem, low, octaves)
-        # what starts on every pitch at once is a drum left in the part, not a note
-        starts = np.maximum(starts - np.median(starts, axis=0, keepdims=True), 0)
-        chroma = starts.reshape(octaves, PER_OCTAVE, -1).sum(axis=0).reshape(12, PER_OCTAVE // 12, -1).sum(axis=1)
-        # the middle of the sixteenths around is taken off: a hiss or a swell that starts everywhere says nothing
-        chroma = np.maximum(chroma - median_filter(chroma, size=(1, 9)), 0)
-        for found in _candidates(chroma, quiet, chorus, sections):
+        if name == "bass" and best is not None:          # a bass line repeats in any song: asked only where no melody is
+            break
+        level, phases = _spectra(song, stem, low, octaves)
+        pool = []
+        for starts in phases:
+            # what starts on every pitch at once is a drum left in the part, not a note
+            starts = np.maximum(starts - np.median(starts, axis=0, keepdims=True), 0)
+            chroma = starts.reshape(octaves, PER_OCTAVE, -1).sum(axis=0).reshape(12, PER_OCTAVE // 12, -1).sum(axis=1)
+            # the middle of the sixteenths around is taken off: a hiss or a swell that starts everywhere says nothing
+            chroma = np.maximum(chroma - median_filter(chroma, size=(1, 9)), 0)
+            pool += [(found, starts) for found in _candidates(chroma, quiet, chorus, sections)]
+        for found, starts in pool:
             length, where = found["bars"], found["where"]
             clear = [w for w in where if quiet[w:w + length].all()]
             notes = _consensus(level, starts, clear if len(clear) >= SURE_RETURNS else where, length, low)
@@ -288,8 +306,8 @@ def figure(song, sections: list[dict], cents: float, degrees: list[int]) -> dict
             if len(notes) < 2 or different < 2:
                 continue
             agree = float(np.mean([n[3] for n in notes]))
-            # a line is richer than a pulse on one or two notes; a bass line returns in any song and counts less
-            value = found["key"][0] * min(different, 4) / 4 * agree * (1.0 if name == "melody" else BASS_WORTH)
+            # a line is richer than a pulse on one or two notes; passes under the singer may be his leftover
+            value = found["key"][0] * min(different, 4) / 4 * agree * (0.5 + 0.5 * len(clear) / len(where))
             if best is None or value > best["value"]:
                 best = {**found, "value": value, "notes": notes, "agree": agree, "part": name, "clear": clear, "different": different,
                         "read": (stem, low, octaves)}
@@ -302,7 +320,9 @@ def figure(song, sections: list[dict], cents: float, degrees: list[int]) -> dict
         if len(struck) >= 2 and len({int(round(n[2])) % 12 for n in struck}) >= best["different"] - 1:
             notes = struck
             best["agree"] = float(np.mean([n[3] for n in struck]))
-    take = min(clear or where, key=lambda w: (round(float(voice[w:w + length].mean()), 2), w))
+    # the pass with the least singing over it, and of those the fullest: an intro's thin telling is not what a drop lifts
+    mix = reading._bar_db(song, "mix")
+    take = min(clear or where, key=lambda w: (round(float(voice[w:w + length].mean()), 2), -round(float(np.nanmean(mix[w:w + length]))), w))
     # a bass line that returns is what bass lines do: it is never called the song's hook on this evidence alone
     # with the singer over every pass it may be his leftover that returns: two passes without him are asked
     sure = (best["part"] == "melody" and len(where) >= SURE_RETURNS and len(clear) >= 2 and best["alike"] >= SURE_ALIKE
@@ -314,8 +334,8 @@ def figure(song, sections: list[dict], cents: float, degrees: list[int]) -> dict
     ) if failed]
     loud = max(n[4] for n in notes)
     own = gathered([n[2] - cents / 100 for n in notes])
-    made = [[int(k // STEPS) + 1, round(k % STEPS + 1, 2), round(held, 2), tunes.named(tunes.snapped(p, degrees)),
-             round(0.5 + 0.45 * f / loud, 2)] for (k, held, _, _, f), p in zip(notes, own)]
+    made = [[*placed(k), round(held, 2), tunes.named(tunes.snapped(p, degrees)), round(0.5 + 0.45 * f / loud, 2)]
+            for (k, held, _, _, f), p in zip(notes, own)]
     ordered = sorted(made, key=lambda n: midi_of(n[3]))
     return {"state": "sure" if sure else "unsure", "why": [] if sure else why, "part": best["part"], "bars": length, "where": [w + 1 for w in where],
             "alike": round(best["alike"], 2), "agree": round(best["agree"], 2), "notes": made,

@@ -50,14 +50,15 @@ class Inst:
     bright: float = 0.0           # dB above 3 kHz
     onset: float = -34.0          # where the note begins, dB under its peak: later for slow bows, so they are not late
     chorus: bool = False          # many voices in each recording: tuned by ``ensemble_cents``
+    hand: str = ""                # played by hand, never quite even, with ornaments: "pluck", "wind" or "bar"
+    ornament: float = 0.0         # the usual share of the places that get one
     bars: bool = False            # struck bars, whose upper partials are no harmonics: tuned by the fundamental alone
     borrow: int = 0               # where a note has few takes, its neighbours this many semitones off serve as further ones
     touch: float = 0.0            # dB taken off above 2.5 kHz at velocity 0, for sets recorded at one strength only
     roll: bool = False            # a plucked sound that can be rolled: ``tremolo`` strikes it again and again
     once: bool = False            # a take that sounds a second time (the next pluck, a knock) is cut off there
     tuned_by: str = ""            # a set too damped to read takes the tuning of the same note in this set of its pack
-    hand: str = ""                # played by hand, never quite even, with ornaments: "pluck", "wind" or "bar"
-    ornament: float = 0.0         # the usual share of the places that get one
+    trim: float = 0.0             # dB on the whole sound: a very short strike levelled by loudness would pass 0 dBFS
 
 
 @dataclass(frozen=True)
@@ -420,6 +421,8 @@ def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.n
     if bright and end:
         high = sosfilt(butter(1, 3000, "highpass", fs=rate, output="sos"), out, axis=0)
         out = (out + (10 ** (bright / 20) - 1) * high).astype(np.float32)
+    if inst.trim:
+        out *= np.float32(10 ** (inst.trim / 20))
     return out
 
 
@@ -491,7 +494,7 @@ INSTRUMENTS = [
     Inst("fiddle.erhu_short", "lead", "erhu, short bow strokes: nimble folk riffs", _v(_one("inst_erhu", "erhu_stac")), 62, 84,
          release=0.1),
     Inst("brass.stabs", "chords", "trumpet and trombone short together: brass hits",
-         ((_one(BRASS, "trumpet_stac"),), (_one(BRASS, "trombone_stac"),)), 46, 74, release=0.12),
+         ((_one(BRASS, "trumpet_stac"),), (_one(BRASS, "trombone_stac"),)), 46, 74, release=0.12, trim=-6.0),
     # singers at several pitches: only two recordings of forty, and only where the mean of the voices and the strongest one both
     # stand within 10 cents on every note, at the start and round the loop (docs/handover/20270101-producer-instruments.md)
     Inst("choir.ah", "texture", "low tenor choir singing ah, D3 to B3 only: held chords under a lift or a break",

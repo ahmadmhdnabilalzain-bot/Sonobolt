@@ -35,7 +35,20 @@ def test_the_released_remix_s_form_is_the_one_read():
         ("mix-in", 8), ("hook", 8), ("verse", 24), ("ride", 6), ("build", 4), ("drop-chops", 6), ("drop-sung", 10), ("verse", 21),
         ("drop-chops", 6), ("drop-sung", 10), ("hook", 9), ("mix-out", 8)]
     assert sum(s.bars for s in held.sections) == 120
-    assert "bass" not in held.sections[0].plays and held.sections[4].build
+    assert "bass" in held.sections[2].plays and held.sections[4].build
+
+
+def test_the_low_end_runs_under_the_singer_in_every_form():
+    """A section that is sung or has a kick holds the bass, unless it says why not; a build may lose it (its last bars)."""
+    for name in forms.names():
+        for s in forms.form(name).sections:
+            if s.job not in ("mix-in", "mix-out", "intro", "outro", "build") and (s.voice != "none" or "kick" in s.plays):
+                assert "bass" in s.plays or s.why, (name, s.job)
+    data = forms.read()
+    data["forms"][0]["sections"][2]["plays"] = ["song"]
+    assert any("no bass" in p for p in forms.problems(data))
+    data["forms"][0]["sections"][2]["why"] = "a naked line before the chorus, as the release has it"
+    assert forms.problems(data) == []
 
 
 def test_every_section_has_a_job_and_a_repeated_job_says_what_is_new():
@@ -115,9 +128,43 @@ def test_the_sung_sections_take_words_not_the_song_s_instrumentals_or_repeats():
 def test_a_played_hook_is_taken_from_the_recording_and_a_sung_one_from_the_singer():
     played, sung = forms.plan(HELD, song()), forms.plan(HELD, song(played=False))
     first = next(s for s in played["sections"] if s["job"] == "hook")
-    assert {"part": "melody", "take": [5, 9], "at": first["from"]} in first["takes"]
-    assert not [t for s in sung["sections"] for t in s["takes"] if t["part"] == "melody"]
+    assert {"part": "melody", "take": [5, 9], "at": first["from"]} in first["takes"]      # the recording
+    assert not [t for s in sung["sections"] for t in s["takes"] if t["part"] == "melody" and "song" not in s["plays"]]
     assert any("sung hook" in n for n in sung["notes"])
+
+
+def test_a_section_that_plays_the_song_says_which_bars_of_it():
+    """The song's own instruments under the singer are the same song bars as their take; where nobody sings, the hook's."""
+    for name in forms.names():
+        for s in forms.plan(name, song())["sections"]:
+            if "song" not in s["plays"]:
+                continue
+            voice = [(t["take"], t["at"]) for t in s["takes"] if t["part"] == "voice"]
+            under = [(t["take"], t["at"]) for t in s["takes"] if t["part"] == "melody"]
+            assert under and (s["voice"] == "loop" or all(x in under for x in voice)), (name, s["name"], s["takes"])
+
+
+def test_takes_end_at_breaths_where_the_voice_can_be_read(monkeypatch):
+    from djai.lean.producer import voice
+
+    material = song()
+    material.song = object()
+    monkeypatch.setattr(voice, "cut_points", lambda song_: [])
+    monkeypatch.setattr(voice, "snap", lambda song_, a, b: (a + 0.25, b - 0.25))
+    long = [t for t in voices(forms.plan(HELD, material), "verse")]
+    assert long and all(t["take"][0] % 1 == 0.25 and abs((t["at"] - t["take"][0]) % 1) < 1e-9 for t in long)
+
+
+def test_takes_begin_and_end_where_the_singer_breathes(monkeypatch):
+    from djai.lean.producer import voice
+
+    breaths = [8.5 + 4 * k for k in range(40)]
+    material = song()
+    material.song = object()
+    monkeypatch.setattr(voice, "cut_points", lambda song_: breaths)
+    monkeypatch.setattr(voice, "snap", lambda song_, a, b: (a, b))
+    first = voices(forms.plan(HELD, material), "verse")[0]          # the run begins at a breath and is cut at one
+    assert first["take"][0] in breaths and first["take"][1] in breaths, first
 
 
 def test_drops_with_the_singer_take_the_chorus_lines():
@@ -175,6 +222,6 @@ def test_the_tool_lists_the_forms_and_fits_one():
     listed = forms.tool(song())
     assert all(name in listed for name in forms.names())
     text = forms.tool(song(), name=HELD, length="radio", bpm=128)
-    assert "radio" in text and "drop-sung" in text and '"take"' in text and "% of the distinct lines" in text
+    assert "radio" in text and "drop-sung" in text and '"take"' in text and "% of the distinct lines" in text and '"bass_line": true' in text
     with pytest.raises(ValueError, match="no form"):
         forms.tool(song(), name="polka")
