@@ -10,25 +10,52 @@ score tests skip sounds that are not in the tree).
 `rhythm_choice` (below), which the agent builder has been asked to register in `agent.py`.
 
 ## Choosing for a song (`rhythm_choice.py`)
-`tool(material, style, origin)` proposes one to three, each with a reason and where it enters; `written_out(score)` turns a
-track `{"name": ..., "rhythm": ..., "play": [{"from", "to"}]}` into stroke tracks and a bus. It reads where the song's drum
-part strikes (low and high, 48 places a bar), the script of its words and its maqam; the weights of origin, style and fit are
-judgement. A script cannot tell Gulf from Egyptian: the caller passes `origin` when it knows. A desi rhythm leads only on a
-desi song. Beside a clap the rhythm drops its claps and halves its strokes on two and four; beside hats it drops the
-jingles; its bus dips 4 dB at 2.8 kHz. Tests: `tests/test_lean_producer_rhythm_choice.py`.
+`tool(material, style, origin)` proposes up to three, each with a reason and where it enters, **or says why it proposes
+none**; `written_out(score)` turns a track `{"name": ..., "rhythm": ..., "play": [{"from", "to"}]}` into stroke tracks and a
+bus. Beside a clap the rhythm drops its claps and halves its strokes on two and four; beside hats it drops the jingles; its
+bus dips 4 dB at 2.8 kHz. Tests: `tests/test_lean_producer_rhythm_choice.py`.
 
-On the three songs (style club, origin not told: words were not read in this run, so the word-script path is tested only on
-made words):
+It reads where the drum part strikes (under 150 Hz, and 700 to 3500 Hz) in 48 places a bar and correlates that with each
+rhythm's dum and tek places. A rhythm is proposed when the fit is 0.7 or more and beats four plain western beats by over 0.05,
+and the drums strike in 32 bars or more (half of a short part). Words' script, maqam, style and a passed `origin` only order
+what fits; a desi rhythm needs a desi origin. **All figures are judgement, set on the loops below.**
 
-| song | drum bars | in threes (0 to 1) | proposed, with fit to the song's drums |
+Asked against chosen, 8-bar loops made with the producer's own sounds (fit in brackets):
+
+| loop | wanted | chosen |
+|---|---|---|
+| straight four, clap 2+4, 124 BPM | none | none |
+| western pop, 100 | none | none |
+| half-time pop, 140 | none | none |
+| funk, 96 | none | none |
+| boom bap, 90 | none | none |
+| trap half-time, 142 | none | none |
+| disco, 118 | none | none |
+| dembow, 95 | none | malfuf (0.79): the two strike the same places |
+| maqsum, 98 / dum and tek only, 120 | maqsum | maqsum (0.96 / 0.98) |
+| saidi, 106 / 88 | saidi | saidi (0.98 / 0.98) |
+| khaliji, 134 / 100 | khaliji | khaliji (0.85, malfuf 0.84 close behind / 0.92) |
+| malfuf, 92 / 128 | malfuf | malfuf (0.98 / 0.99) |
+
+The rhythm loops are made from the chooser's own patterns, and four of the western loops are close to its western beats, so
+this shows it tells them apart, not that it reads records well. No builder had split drums of a western pop record for it.
+
+The three songs (style club; words **not read**: the speech model's weights come from a host this environment blocks,
+`cas-server.xethub.hf.co`):
+
+| song | drum bars | best western beat | chosen |
 |---|---|---|---|
-| 66 | 121 of 129 | 0.05 | khaliji 0.79, maqsum 0.65, malfuf 0.68 |
-| 99 | 54 of 155 | 0.21 | maqsum 0.78, khaliji 0.62, saidi 0.75 |
-| 100 | 31 of 133 | 0.52 | khaliji 0.34, adani 0.50, bandari 0.32 (few drum bars: the tool says the fit means little) |
+| 66 | 121 of 129 | a backbeat, 0.87 | none (best rhythm maqsum, 0.60) |
+| 99 | 56 of 155 | a backbeat, 0.40 | saidi 0.87, maqsum 0.79 |
+| 100 | 8 of 133 | - | none (drums barely strike; best fit 0.09) |
 
-Room for clap and hats, song 66 chorus, whole mix 1.6 to 4 kHz over the human remix's drop (mean of five third octaves):
-beat alone -0.9 dB; maqsum -0.3 as written and -0.6 with the room made; khaliji -0.2 and -0.6. So the room takes back about
-half of what a rhythm adds there, which was under 1 dB to begin with.
+## Not done: the listening test
+Asked for (style beat alone, with the chosen rhythm, with a wrong one; 66 and 99; both orders, equal loudness). **Not run:
+the session's auto mode refused the call** (reason given: "Destructive or Unwanted Actions"). So no rhythm is proved to make
+a part better. The three renders of 66 were made; nothing was sent to the listener.
+
+Room for clap and hats, measured on 66's chorus: whole mix 1.6 to 4 kHz over the human remix's drop: beat alone -0.9 dB,
+maqsum -0.3 as written and -0.6 with the room made, khaliji -0.2 and -0.6.
 
 ## Where the patterns come from
 Dum and tek places of maqsum, saidi, malfuf, khaliji and adani: two written charts (`source` in each entry). Keherwa and
