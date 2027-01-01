@@ -20,13 +20,13 @@ Merged in the lead's order, then again after each later push. None conflicted.
 | synth | `992704d3` |
 | voice | `aff42421` |
 | material | `5b94f630` |
-| devices | `2496ee0a` |
+| devices | `76a75088` |
 | render | `966b0b25` |
-| checks | `c651b539` |
+| checks | `02c093cc` |
 | ears | `0969dc5f` |
 | craft | `92753b38` |
 | production | `c8d4c7da` |
-| daw-survey | `a5889dcb` |
+| daw-survey | `c7aad5e1` |
 | agent | `3ff8e474` |
 
 ## What the join added
@@ -42,7 +42,7 @@ Merged in the lead's order, then again after each later push. None conflicted.
 
 ## Red, and who has it
 Last round: `tests/test_lean_producer_*.py`, `test_lean_knowledge.py`, `test_lean_architecture.py` with `pytest -n 4`.
-989 tests: 988 pass with the packs, 987 without. No test was skipped or changed to get there.
+997 tests: 996 pass with the packs, 995 without. No test was skipped or changed to get there.
 
 | Red | When | Why | Who |
 | --- | --- | --- | --- |
