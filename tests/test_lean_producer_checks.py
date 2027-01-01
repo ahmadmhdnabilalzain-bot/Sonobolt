@@ -1,0 +1,813 @@
+"""Every line of ``producer.checks`` proven on made-up audio: a sound little remix passes it, a broken one makes it fire.
+
+The song, the instruments and the renderer here are stand-ins made by numbers (the real ``Material`` and ``render`` are other
+parts). They prove that a line reacts to the fault it names, not how often it is right on real music.
+"""
+from __future__ import annotations
+
+import copy
+import functools
+import json
+import os
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+from scipy.ndimage import uniform_filter1d
+from scipy.signal import butter, sosfilt
+
+from djai.lean import limiter, loudness
+from djai.lean.producer import checks, sound_registry
+from djai.lean.producer import render as renderer
+from djai.lean.producer.score import hits, midi
+
+RATE = 16000
+SONG_BPM, SONG_BARS, BPM, BARS = 100, 32, 160, 48          # a fast remix: less audio to make and read
+
+
+def _env(n: int, decay_s: float, attack_s: float = 0.002) -> np.ndarray:
+    t = np.arange(n) / RATE
+    return np.minimum(t / attack_s, 1.0) * np.exp(-t / decay_s)
+
+
+def _noise(n: int, seed: int) -> np.ndarray:
+    return np.random.default_rng(seed).standard_normal(n)
+
+
+def _kick(seed: int = 0) -> np.ndarray:
+    n = int(0.25 * RATE)
+    t = np.arange(n) / RATE
+    return np.sin(2 * np.pi * (50 * t + 70 * 0.03 * (1 - np.exp(-t / 0.03)))) * _env(n, 0.09)
+
+
+def _snare(seed: int = 0) -> np.ndarray:
+    n = int(0.2 * RATE)
+    high = sosfilt(butter(2, 1200, "highpass", fs=RATE, output="sos"), _noise(n, 11 + seed))
+    return (0.5 * high + 0.5 * np.sin(2 * np.pi * 190 * np.arange(n) / RATE)) * _env(n, 0.05)
+
+
+def _hat(seed: int = 0) -> np.ndarray:
+    n = int(0.08 * RATE)
+    return sosfilt(butter(4, 7000, "highpass", fs=RATE, output="sos"), _noise(n, 23 + seed)) * _env(n, 0.018)
+
+
+def _tone(pitch: float, seconds: float, harmonics: tuple[float, ...], attack: float = 0.008, release: float = 0.03) -> np.ndarray:
+    n = max(int(seconds * RATE), 1)
+    t = np.arange(n) / RATE
+    f = 440.0 * 2 ** ((pitch - 69) / 12)
+    x = sum(a * np.sin(2 * np.pi * f * (k + 1) * t) for k, a in enumerate(harmonics) if f * (k + 1) < RATE / 2)
+    return x * np.clip(np.minimum(t / attack, (seconds - t) / release), 0, 1)
+
+
+DRUMS = {"kick": (_kick, 0.9), "snare": (_snare, 0.5), "hats": (_hat, 0.16)}
+VOICE_H, LEAD_H, PAD_H, BASS_H = (1.0, 0.6, 0.45, 0.3, 0.2), (1.0, 0.5, 0.33, 0.25), (1.0, 0.3, 0.1), (1.0, 0.35)
+
+
+def _add(out: np.ndarray, x: np.ndarray, at_s: float, gain: float = 1.0) -> None:
+    a = int(round(at_s * RATE))
+    if a < 0:
+        x, a = x[-a:], 0
+    n = min(len(x), len(out) - a)
+    if n > 0:
+        out[a:a + n] += gain * x[:n]
+
+
+def _stereo(x: np.ndarray) -> np.ndarray:
+    return np.repeat(np.asarray(x, np.float32)[:, None], 2, axis=1)
+
+
+# ---------------------------------------------------------------- the made-up song
+
+HOOK = [[1, 1, 4, "A3", 0.9], [1, 5, 4, "C4", 0.9], [1, 9, 6, "E4", 1.0], [2, 1, 4, "F4", 0.9], [2, 7, 8, "C4", 0.9],
+        [3, 1, 4, "G4", 1.0], [3, 5, 4, "E4", 0.9], [3, 11, 5, "C4", 0.8], [4, 1, 6, "D4", 0.9], [4, 9, 7, "B3", 0.9]]
+VERSE = [[1, 1, 3, "E4", 0.8], [1, 5, 3, "E4", 0.8], [1, 11, 5, "C4", 0.8], [2, 3, 6, "A3", 0.8], [2, 11, 4, "C4", 0.8]]
+CHORDS = (("A3", "C4", "E4"), ("F3", "A3", "C4"), ("C4", "E4", "G4"), ("G3", "B3", "D4"))
+ROOTS = ("A1", "F1", "C2", "G1")
+HOOK_AT = (9, 21)
+SUNG = ((5, 9, "verse"), (9, 13, "hook"), (17, 21, "verse"), (21, 25, "hook"))
+
+
+def _song_events(part: str) -> list[tuple[float, float, str, float]]:
+    """``(beat from 0, beats long, what, velocity)`` of one part of the song."""
+    out = []
+    for bar in range(SONG_BARS):
+        b = 4.0 * bar
+        if part == "drums":
+            out += [(b, 0, "kick", 0.8), (b + 2, 0, "kick", 0.8), (b + 1, 0, "snare", 0.8), (b + 3, 0, "snare", 0.8)]
+            out += [(b + k / 2, 0, "hats", 0.6) for k in range(8)]
+        if part == "bass":
+            out.append((b, 3.5, ROOTS[bar % 4], 0.8))
+        if part == "music":
+            out += [(b, 3.9, p, 0.8) for p in CHORDS[bar % 4]]
+    if part == "voice":
+        for a, z, what in SUNG:
+            notes, length = (HOOK, 4) if what == "hook" else (VERSE, 2)
+            for start in range(a, z, length):
+                out += [(4.0 * (start - 1 + n[0] - 1) + (n[1] - 1) / 4, n[2] / 4, n[3], n[4]) for n in notes]
+    return out
+
+
+GAINS = {"voice": 0.22, "drums": 0.45, "bass": 0.14, "music": 0.12}
+SHAPES = {"voice": VOICE_H, "bass": BASS_H, "music": PAD_H}
+
+
+@functools.lru_cache(maxsize=None)
+def _song(part: str, bpm: float, pitch: float) -> np.ndarray:
+    beat = 60.0 / bpm
+    out = np.zeros(int((SONG_BARS * 4 + 2) * beat * RATE))
+    for at, length, what, velocity in _song_events(part):
+        if what in DRUMS:
+            make, gain = DRUMS[what]
+            _add(out, make(), at * beat, gain * velocity * GAINS[part])
+        else:
+            _add(out, _tone(midi(what) + pitch, length * beat, SHAPES[part]), at * beat, GAINS[part] * velocity)
+    return out
+
+
+def _take(part: str, a: float, b: float, bpm: float, stretch: float = 1, pitch: float = 0) -> np.ndarray:
+    beat = 60.0 / (bpm / stretch)
+    x = _song(part, bpm / stretch, pitch)
+    i = int(round((a - 1) * 4 * beat * RATE))
+    n = int(round((b - a) * stretch * 4 * 60.0 / bpm * RATE))
+    out = np.zeros(n)
+    got = x[i:i + n]
+    out[:len(got)] = got
+    return _stereo(out)
+
+
+def _tune(notes: list, where: list) -> SimpleNamespace:
+    return SimpleNamespace(bars=4, notes=[list(n) for n in notes], **{"from": where[0]}, where=where, sure=0.9)
+
+
+MATERIAL = SimpleNamespace(rate=RATE, bpm=SONG_BPM, bars=SONG_BARS, parts=["voice", "drums", "bass", "music"],
+                           tunes={"hook": _tune(HOOK, list(HOOK_AT))}, chords=[], key="A minor", cents=0, sections=[], words=[], take=_take)
+
+# ---------------------------------------------------------------- the made-up remix
+
+FOUR = "X...x...x...x..."
+
+
+def _play(pattern: str, a: float, b: float) -> dict:
+    return {"pattern": pattern, "from": a, "to": b}
+
+
+def _score() -> dict:
+    sections = [("intro", "intro", 1, 9, 0.55), ("verse", "verse", 9, 17, 0.5), ("build", "build", 17, 21, 0.65), ("drop 1", "drop", 21, 29, 1.0),
+                ("break", "break", 29, 33, 0.3), ("drop 2", "drop", 33, 41, 0.98), ("outro", "outro", 41, 49, 0.45)]
+    chords = [[1 + k, 1, 16, p, 0.8] for k in range(4) for p in CHORDS[k]]
+    bass = [[1 + k, step, 2, ROOTS[k].replace("1", "2") if "1" in ROOTS[k] else ROOTS[k], 0.9] for k in range(4) for step in (3, 7, 11, 15)]
+    return {"style": "standin", "bpm": BPM, "bars": BARS, "key": "A minor",
+            "sections": [{"name": n, "kind": k, "from": a, "to": b, "energy": e} for n, k, a, b, e in sections],
+            "tracks": [
+                {"name": "kick", "sound": "kick.standin", "play": [_play(FOUR, 1, 9), _play(FOUR, 17, 19), _play(FOUR, 21, 29), _play(FOUR, 33, 49)]},
+                {"name": "snare", "sound": "snare.standin", "play": [_play("....x.......x...", 9, 17), _play("....x.......x...", 21, 29),
+                                                                    _play("....x.......x...", 33, 41), _play("x...x...x...x...|x.x.x.x.xxxxxxxx", 19, 21)]},
+                {"name": "hats", "sound": "hat.standin", "play": [_play("..x...x...x...x.", 1, 17), _play("x.x.x.x.x.x.x.x.", 21, 29),
+                                                                  _play("x.xxx.xxx.xxx.xx", 33, 41), _play("..x...x...x...x.", 41, 49)]},
+                {"name": "bass", "sound": "bass.standin", "duck": {"by": "kick", "depth_db": 12, "beats": 0.75},
+                 "play": [{"notes": bass, "bars": 4, "from": 21, "to": 29}, {"notes": bass, "bars": 4, "from": 33, "to": 41}]},
+                {"name": "chords", "sound": "pad.standin", "play": [{"notes": chords, "bars": 4, "from": 9, "to": 41}]},
+                {"name": "hook", "sound": "lead.standin", "play": [{"tune": "hook", "octave": 1, "from": 21, "to": 29}, {"tune": "hook", "octave": 1, "from": 33, "to": 41}]},
+                {"name": "voice", "part": "voice", "play": [{"take": [5, 13], "at": 9}, {"take": [21, 25], "at": 29}, {"take": [9, 13], "at": 33},
+                                                              {"take": [13, 17], "at": 41}]},       # song bars where nobody sings
+            ],
+            "fx": [{"kind": "riser", "from": 17, "to": 21}, {"kind": "impact", "at": 21}, {"kind": "riser", "from": 31, "to": 33}, {"kind": "impact", "at": 33}],
+            "master": {"lufs": -10}}
+
+
+LEVELS = {"kick": 0.75, "snare": 0.35, "hats": 0.28, "bass": 0.34, "chords": 0.04, "hook": 0.08, "voice": 1.1}
+
+
+def _bar_s(bar: float) -> float:
+    return (bar - 1) * 4 * 60.0 / BPM
+
+
+def _track(track: dict, score: dict, material) -> np.ndarray:
+    out = np.zeros(int(_bar_s(score["bars"] + 1) * RATE))
+    step_s = 60.0 / BPM / 4
+    name = track["name"]
+    for play in track["play"]:
+        if "pattern" in play:
+            bars = play["pattern"].count("|") + 1
+            make, _ = DRUMS["kick" if name == "kick" else "snare" if name == "snare" else "hats"]
+            for start in np.arange(play["from"], play["to"], bars):
+                for b, s, velocity in hits(play["pattern"]):
+                    if start + b < play["to"]:
+                        _add(out, make(), _bar_s(start + b) + (s + track.get("swing", 0) * (s % 2)) * step_s, velocity * LEVELS[name])
+        elif "take" in play:
+            a, b = play["take"]
+            x = material.take(track["part"], a, b, BPM, play.get("stretch", 1), play.get("pitch", 0))
+            _add(out, x.mean(axis=1), _bar_s(play["at"]), LEVELS.get(name, 1.0))
+        else:
+            if "tune" in play:
+                tune = material.tunes[play["tune"]]
+                notes, length, shift = tune.notes, tune.bars, 12 * play.get("octave", 0)
+            else:
+                notes, length, shift = play["notes"], play["bars"], 0
+            shape = BASS_H if name == "bass" else PAD_H if name == "chords" else LEAD_H
+            for start in np.arange(play["from"], play["to"], length):
+                for bar, step, long, pitch, velocity in notes:
+                    at = start + bar - 1
+                    if at < play["to"]:
+                        _add(out, _tone(midi(pitch) + shift + score.get("cents", 0) / 100, long * step_s, shape),
+                             _bar_s(at) + (step - 1) * step_s, velocity * LEVELS[name])
+    if duck := track.get("duck"):
+        by = next(t for t in score["tracks"] if t["name"] == duck["by"])
+        gain = np.ones(len(out))
+        n = int(duck["beats"] * 60.0 / BPM * RATE)
+        shape = 1 - (1 - 10 ** (-duck["depth_db"] / 20)) * np.clip(2 * (1 - np.arange(n) / n), 0, 1)
+        for play in by["play"]:
+            for start in range(int(play["from"]), int(play["to"])):
+                for _, s, _v in hits(play["pattern"].split("|")[0]):
+                    i = int((_bar_s(start) + s * step_s) * RATE)
+                    gain[i:i + n] = np.minimum(gain[i:i + n], shape[:len(gain[i:i + n])])
+        out = out * gain
+    return out
+
+
+def _fx(score: dict) -> np.ndarray:
+    out = np.zeros(int(_bar_s(score["bars"] + 1) * RATE))
+    for k, item in enumerate(score.get("fx", [])):
+        if item["kind"] == "riser":
+            n = int((_bar_s(item["to"]) - _bar_s(item["from"])) * RATE)
+            x = sosfilt(butter(2, 2000, "highpass", fs=RATE, output="sos"), _noise(n, 40 + k)) * np.linspace(0, 1, n) ** 2
+            _add(out, x, _bar_s(item["from"]), 0.05)
+        elif item["kind"] == "impact":
+            n = int(1.5 * RATE)
+            _add(out, sosfilt(butter(2, 3000, "lowpass", fs=RATE, output="sos"), _noise(n, 60 + k)) * _env(n, 0.4), _bar_s(item["at"]), 0.12)
+    return out
+
+
+def _master(tracks: dict[str, np.ndarray], lufs: float) -> np.ndarray:
+    mix = sum(tracks.values()).astype(np.float64)
+    mix = mix * 10 ** ((lufs - loudness._lufs(mix, RATE)) / 20)
+    ceiling = 10 ** (-2.6 / 20)
+    mix = mix * limiter.smooth_gain(np.abs(mix).max(axis=1).astype(np.float32), ceiling, RATE)[:, None]
+    mix = mix * 10 ** ((lufs - loudness._lufs(mix, RATE)) / 20)
+    mix = mix * limiter.smooth_gain(limiter.peak_envelope(mix), 10 ** (-1.2 / 20), RATE)[:, None]          # the true peak
+    return mix.astype(np.float32)
+
+
+def _wide(name: str, x: np.ndarray) -> np.ndarray:
+    """Hats and chords a little to the sides, as a mix has them."""
+    out = _stereo(x)
+    if name in ("hats", "chords"):
+        out[:, 1] = np.roll(out[:, 1], 9 if name == "hats" else 260)
+    return out
+
+
+@functools.lru_cache(maxsize=None)
+def _cached_track(key: str) -> np.ndarray:
+    track, score = json.loads(key)
+    return _wide(track["name"], _track(track, score, MATERIAL))
+
+
+@functools.lru_cache(maxsize=None)
+def _mixed(key: str) -> np.ndarray:
+    """The finished mix of an unedited score, made once."""
+    score = json.loads(key)
+    return _master(_tracks(score, MATERIAL), score["master"]["lufs"])
+
+
+def _tracks(score: dict, material) -> dict[str, np.ndarray]:
+    tracks = {}
+    for t in score["tracks"]:
+        by = [x for x in score["tracks"] if x["name"] == t.get("duck", {}).get("by")]
+        context = {"bars": score["bars"], "cents": score.get("cents", 0), "tracks": by}
+        if material is MATERIAL:
+            tracks[t["name"]] = _cached_track(json.dumps([t, context], sort_keys=True))
+        else:
+            tracks[t["name"]] = _wide(t["name"], _track(t, {**context, "tracks": by}, material))
+    tracks["fx"] = _stereo(_fx(score))
+    return tracks
+
+
+def render(score: dict, edit=None, after=None, material=MATERIAL) -> SimpleNamespace:
+    """``edit(tracks)`` changes the tracks before the mix is made, ``after(mix)`` the finished mix."""
+    tracks = _tracks(score, material)
+    if edit or material is not MATERIAL:
+        tracks = {k: v.copy() for k, v in tracks.items()}
+        if edit:
+            edit(tracks)
+        mix = _master(tracks, score["master"]["lufs"])
+    else:
+        mix = _mixed(json.dumps(score, sort_keys=True)).copy()
+    if after:
+        mix = after(mix)
+    return SimpleNamespace(rate=RATE, mix=mix, tracks=tracks, at=lambda bar: int(round(_bar_s(bar) * RATE)), report={})
+
+
+def lines(score: dict, names: tuple[str, ...], edit=None, after=None, material=MATERIAL) -> dict[str, checks.Line]:
+    got = checks.check(render(score, edit, after, material), score, material, only=names)
+    assert {x.name for x in got} == set(names), got
+    return {x.name: x for x in got}
+
+
+def fires(line: checks.Line, *, bar: int | None = None) -> None:
+    assert line.state in ("fault", "unsure"), line
+    if bar is not None:
+        assert line.bar == bar, line
+
+
+def _named(score: dict, name: str) -> dict:
+    return next(t for t in score["tracks"] if t["name"] == name)
+
+
+def _shift(x: np.ndarray, seconds: float) -> np.ndarray:
+    return np.roll(x, int(round(seconds * RATE)), axis=0)
+
+
+# ---------------------------------------------------------------- the sound remix
+
+@pytest.fixture(scope="module")
+def sound() -> dict[str, checks.Line]:
+    score = _score()
+    return {x.name: x for x in checks.check(render(score), score, MATERIAL)}
+
+
+def test_a_sound_remix_passes_every_line(sound):
+    # made-up instruments have neither a style's balance nor a record's tone
+    wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone")]
+    assert not wrong, "\n".join(wrong)
+
+
+def test_every_line_is_there_and_is_plain_words(sound):
+    assert set(sound) == set(checks.NAMES)
+    assert all(x.state in ("ok", "unsure", "fault", "not measured") and len(x.text) > 20 for x in sound.values())
+
+
+# ---------------------------------------------------------------- energy
+
+def _tame(score: dict) -> dict:
+    """A remix with less in it than the original: no drums, no bass, only the voice and a pad."""
+    score["tracks"] = [t for t in score["tracks"] if t["name"] in ("voice", "chords")]
+    score["fx"] = []
+    score["master"]["lufs"] = -14
+    return score
+
+
+def test_a_tame_remix_is_not_more_energy():
+    got = lines(_tame(_score()), ("energy_low", "energy_hits", "energy_bright", "energy_pulse", "energy_sections"),
+                after=lambda m: m * 0.3)
+    for name in got:
+        fires(got[name])
+
+
+def test_a_flat_remix_has_less_contrast_than_its_original():
+    def flat(mix):
+        level = np.sqrt(uniform_filter1d((mix.astype(np.float64) ** 2).sum(axis=1), int(1.5 * RATE)))
+        return (mix * (0.2 / (level + 1e-3))[:, None]).astype(np.float32)
+    fires(lines(_score(), ("energy_loud",), after=flat)["energy_loud"])
+    quiet = lines(_score(), ("energy_loud", "energy_low"), after=lambda m: m * 0.3)
+    assert quiet["energy_loud"].state == "ok" and quiet["energy_low"].state == "ok", quiet          # a quieter file is not less energy
+
+
+def test_a_singer_who_never_stands_without_the_low_end():
+    score = _score()
+    _named(score, "kick")["play"].append(_play(FOUR, 9, 17))
+    _named(score, "bass")["play"].append({**_named(score, "bass")["play"][0], "from": 9, "to": 17})
+    fires(lines(score, ("voice_bare",))["voice_bare"])
+
+
+def test_a_low_end_that_comes_and_goes_in_the_drop():
+    def pump(mix):
+        out = mix.copy()
+        for bar in (22, 24, 26):
+            out[int(_bar_s(bar) * RATE):int(_bar_s(bar + 1) * RATE)] *= 0.2
+        return out
+    got = lines(_score(), ("low_steady",), after=pump)["low_steady"]
+    assert got.state == "fault" and got.bar in (22, 24, 26), got
+
+
+def test_a_drop_that_goes_on_needs_no_tension_of_its_own():
+    score = _score()
+    score["sections"][3]["to"] = 25
+    score["sections"].insert(4, {"name": "drop 1b", "kind": "drop", "from": 25, "to": 29, "energy": 1.0})
+    assert lines(score, ("tension",))["tension"].state == "ok"
+
+
+def test_a_weak_drop_is_not_the_strongest_place():
+    score = _score()
+    for name in ("kick", "snare", "hats", "bass"):
+        t = _named(score, name)
+        t["play"] = [p for p in t["play"] if p.get("from") != 21]
+    got = lines(score, ("drop_strongest", "energy_curve"))
+    fires(got["drop_strongest"], bar=21)
+    fires(got["energy_curve"])
+
+
+def test_a_full_break_is_not_lower():
+    score = _score()
+    for name in ("kick", "snare", "hats", "bass"):
+        t = _named(score, name)
+        t["play"].append({**t["play"][-1 if name != "snare" else 1], "from": 29, "to": 33})
+    fires(lines(score, ("breaks_lower",))["breaks_lower"], bar=29)
+
+
+# ---------------------------------------------------------------- recognition
+
+def test_a_voice_that_is_hardly_there():
+    score = _score()
+    score["tracks"].remove(_named(score, "hook"))
+    _named(score, "voice")["play"] = [{"take": [9, 11], "at": 37}]
+    got = lines(score, ("voice_present", "hook"))
+    fires(got["voice_present"])
+    fires(got["hook"])
+
+
+def test_a_hook_that_comes_once():
+    score = _score()
+    _named(score, "voice")["play"] = [{"take": [9, 13], "at": 9}, {"take": [17, 21], "at": 29}, {"take": [5, 9], "at": 33}]
+    score["tracks"].remove(_named(score, "hook"))
+    fires(lines(score, ("hook",))["hook"], bar=9)
+
+
+def test_a_tune_with_the_wrong_notes_is_not_the_songs_tune():
+    wrong = _tune([[n[0], n[1], n[2], p, n[4]] for n, p in zip(HOOK, ["C4", "B3", "A#3", "D4", "E4", "C#4", "F#4", "A3", "G#4", "F4"])], list(HOOK_AT))
+    played = SimpleNamespace(**{**vars(MATERIAL), "tunes": {"hook": wrong}})
+    score = _score()
+    rendered = render(score, material=played)
+    got = {x.name: x for x in checks.check(rendered, score, MATERIAL, only=("tune",))}
+    fires(got["tune"], bar=21)
+
+
+def test_a_tune_in_another_key_and_a_quarter_tone_singer_still_match():
+    moved = _tune([[n[0], n[1], n[2], midi(n[3]) + 3, n[4]] for n in HOOK], list(HOOK_AT))
+    played = SimpleNamespace(**{**vars(MATERIAL), "tunes": {"hook": moved}})
+    score = _score()
+    rendered = render(score, material=played)
+    got = {x.name: x for x in checks.check(rendered, score, MATERIAL, only=("tune",))}
+    assert got["tune"].state == "ok", got["tune"]
+
+
+# ---------------------------------------------------------------- the old drums, and time
+
+def _bleed(gain: float, late_s: float = 0.0, score: dict | None = None):
+    """The song's drums left in the voice takes."""
+    def edit(tracks):
+        for play in _named(score or _score(), "voice")["play"]:
+            a, b = play["take"]
+            drums = MATERIAL.take("drums", a, b, BPM).mean(axis=1) * gain
+            x = np.zeros(len(tracks["voice"]))
+            _add(x, drums, _bar_s(play["at"]) + late_s)
+            tracks["voice"] = tracks["voice"] + _stereo(x)
+    return edit
+
+
+def test_old_drums_left_in_the_voice_are_heard():
+    score = _score()
+    got = lines(score, ("old_drums", "old_drums_quiet"), edit=_bleed(1.2, score=score))
+    fires(got["old_drums"])
+    fires(got["old_drums_quiet"])
+
+
+def test_the_songs_drum_part_laid_into_the_remix():
+    score = _score()
+    score["tracks"].append({"name": "break loop", "part": "drums", "play": [{"take": [1, 9], "at": 21}]})
+    got = lines(score, ("old_drums",))["old_drums"]
+    assert got.state == "fault" and got.bar == 21, got
+
+
+def test_an_old_hit_beside_a_new_one_is_a_flam():
+    fires(lines(_score(), ("flam",), edit=_bleed(1.2, late_s=0.028))["flam"])
+
+
+def test_a_voice_that_is_late_and_one_that_drifts():
+    late = lines(_score(), ("voice_time",), edit=lambda t: t.update(voice=_shift(t["voice"], 0.055)))
+    fires(late["voice_time"], bar=9)
+
+    def drift(tracks):
+        x = tracks["voice"]
+        i = np.arange(len(x))
+        start, length = _bar_s(9) * RATE, _bar_s(9) * RATE - _bar_s(1) * RATE
+        src = i - np.clip((i - start) / length, 0, 1) * 0.06 * RATE
+        tracks["voice"] = np.stack([np.interp(src, i, x[:, c]) for c in (0, 1)], axis=1).astype(np.float32)
+    fires(lines(_score(), ("voice_time",), edit=drift)["voice_time"])
+
+
+def test_a_voice_take_placed_off_the_grid():
+    score = _score()
+    _named(score, "voice")["play"][0]["at"] = 9.03
+    got = lines(score, ("voice_time",))["voice_time"]
+    assert got.state == "fault" and got.bar == 9, got
+
+
+def test_drums_beside_the_grid():
+    got = lines(_score(), ("drums_time",), edit=lambda t: t.update(kick=_shift(t["kick"], 0.045)))["drums_time"]
+    assert got.state == "fault" and "kick" in got.text, got
+
+
+def test_swung_hats_are_on_their_swung_places():
+    score = _score()
+    _named(score, "hats")["swing"] = 0.4
+    assert lines(score, ("drums_time",))["drums_time"].state == "ok"
+
+
+# ---------------------------------------------------------------- the real instruments through the real renderer
+
+EXAMPLES = Path(checks.__file__).with_name("examples")
+PLAYERS = SimpleNamespace(**{**vars(MATERIAL), "rate": 44100, "facts": lambda: {"bars": SONG_BARS, "parts": list(MATERIAL.parts), "tunes": ["hook"]}})
+DRUM_ROLES = ("kick", "snare", "hats", "percussion")
+
+
+def _real(score: dict) -> tuple[dict, object]:
+    rendered = renderer.render(score, PLAYERS)
+    return {x.name: x for x in checks.check(rendered, score, PLAYERS, only=("drums_time",))}["drums_time"], rendered
+
+
+def _first_drop(name: str) -> dict:
+    """The drum tracks of an example score over 4 bars from its first drop, no effects (4 bars: every hit is synthesised)."""
+    score = json.loads((EXAMPLES / f"{name}.json").read_text(encoding="utf-8"))
+    a = max(score["sections"], key=lambda s: (s["kind"] == "drop", s["energy"]))["from"]
+    tracks = []
+    for t in score["tracks"]:
+        sound = sound_registry.sounds().get(t.get("sound", ""))
+        if not sound or sound.role not in DRUM_ROLES or not sound.ready():
+            continue
+        plays = [{**p, "from": max(p["from"], a) - a + 1, "to": min(p["to"], a + 4) - a + 1} for p in t["play"] if p["from"] < a + 4 and p["to"] > a]
+        if plays:
+            tracks.append({**{k: v for k, v in t.items() if k in ("name", "sound", "swing", "values", "level", "pan", "strip", "choke")}, "play": plays})
+    return {"style": score["style"], "bpm": score["bpm"], "bars": 16, "tracks": tracks,
+            "sections": [{"name": "drop", "kind": "drop", "from": 1, "to": 17, "energy": 1.0}], "master": {"lufs": -10}}
+
+
+# all five take half a minute to synthesise; CI runs the one with the most hand drums, DJAI_ALL_EXAMPLES=1 runs every one
+@pytest.mark.parametrize("name", ["club", "house", "afro_house", "amapiano", "reggaeton"] if os.environ.get("DJAI_ALL_EXAMPLES") else ["afro_house"])
+def test_the_drums_of_every_example_score_are_on_time(name):
+    line, _ = _real(_first_drop(name))
+    assert line.state == "ok", line
+
+
+def test_a_kick_clap_shaker_or_darbuka_20_ms_late_is_a_fault():
+    patterns = {"kick": ("kick.punch", "X...x...x...x..."), "clap": ("clap.club", "....x.......x..."), "shaker": ("shaker.soft", "xoxoxoxoxoxoxoxo"),
+                "darbuka": ("perc.doum", "X..x..x.x...x...")}
+    score = {"style": "club", "bpm": 126, "bars": 16, "sections": [{"name": "drop", "kind": "drop", "from": 1, "to": 17, "energy": 1.0}],
+             "tracks": [{"name": k, "sound": sound, "play": [_play(p, 1, 5)]} for k, (sound, p) in patterns.items()], "master": {"lufs": -10}}
+    line, rendered = _real(score)
+    assert line.state == "ok", line
+    made = {k: rendered.tracks[k] for k in patterns}
+    for name in patterns:
+        moved = SimpleNamespace(rate=rendered.rate, mix=rendered.mix, at=rendered.at, report={},
+                                tracks={**made, name: np.roll(made[name], int(0.02 * rendered.rate), axis=0)})
+        got = checks.check(moved, score, PLAYERS, only=("drums_time",))[0]
+        assert got.state == "fault" and got.text.startswith(f"Drums beside the grid: {name} "), got
+
+
+# ---------------------------------------------------------------- pitch
+
+def _retuned(cents: float, names: tuple[str, ...]):
+    def edit(tracks):
+        ratio = 2 ** (cents / 1200)
+        for name in names:
+            x = tracks[name]
+            i = np.arange(len(x))
+            # read a little faster and wrap the time back every half second: the pitch moves, the places hardly do
+            block = RATE // 2
+            src = (i // block) * block + (i % block) * ratio
+            tracks[name] = np.stack([np.interp(src, i, x[:, c]) for c in (0, 1)], axis=1).astype(np.float32)
+    return edit
+
+
+def test_new_instruments_out_of_tune_with_the_singer():
+    fires(lines(_score(), ("tuning",), edit=_retuned(35, ("chords", "bass", "hook")))["tuning"])
+
+
+def test_chords_a_semitone_off_rub_against_the_voice():
+    score = _score()
+    for name in ("chords", "bass", "hook"):
+        t = _named(score, name)
+        for play in t["play"]:
+            if "notes" in play:
+                play["notes"] = [[*n[:3], midi(n[3]) + 1, n[4]] for n in play["notes"]]
+    score["tracks"].remove(_named(score, "hook"))
+    got = lines(score, ("pitch_clash",))["pitch_clash"]
+    assert got.state == "fault" and got.bar is not None, got
+
+
+def test_a_natural_third_under_a_neutral_one_is_a_clash():
+    """The singer holds E half-flat over a chord with E natural."""
+    def neutral(part, a, b, bpm, stretch=1, pitch=0):
+        return _take(part, a, b, bpm, stretch, pitch - 0.5 if part == "voice" else pitch)
+    material = SimpleNamespace(**{**vars(MATERIAL), "take": neutral})
+    score = _score()
+    e = [[k, 1, 16, p, 0.8] for k in range(1, 5) for p in ("C3", "E3", "G#2")]
+    _named(score, "chords")["play"] = [{"notes": e, "bars": 4, "from": 9, "to": 41}]
+    score["tracks"] = [t for t in score["tracks"] if t["name"] in ("voice", "chords", "kick")]
+    got = {x.name: x for x in checks.check(render(score, material=material), score, material, only=("pitch_clash",))}
+    assert got["pitch_clash"].state == "fault", got["pitch_clash"]
+
+
+# ---------------------------------------------------------------- mix
+
+def test_a_lead_on_top_of_the_voice():
+    fires(lines(_score(), ("voice_masked",), edit=lambda t: t.update(chords=t["chords"] * 30))["voice_masked"])
+
+
+def test_kick_and_bass_fighting():
+    score = _score()
+    _named(score, "bass").pop("duck")
+    for play in _named(score, "bass")["play"]:
+        play["notes"] = [[k, step, 2, ROOTS[k - 1], 1.0] for k in range(1, 5) for step in (1, 5, 9, 13)]
+    fires(lines(score, ("kick_bass",), edit=lambda t: t.update(bass=t["bass"] * 2.5))["kick_bass"])
+
+
+def test_a_wide_low_end():
+    def wide(mix):
+        low = sosfilt(butter(4, 150, "lowpass", fs=RATE, output="sos"), mix[:, 0])
+        out = mix.copy()
+        out[:, 1] -= (1.6 * low).astype(np.float32)
+        return out
+    fires(lines(_score(), ("low_mono",), after=wide)["low_mono"])
+
+
+def test_channels_against_each_other():
+    fires(lines(_score(), ("width",), after=lambda m: m * np.array([1.0, -1.0], np.float32) + 0.0 * m)["width"])
+
+
+def test_sharp_s_sounds():
+    def hiss(tracks):
+        band = butter(6, (5500, 7500), "bandpass", fs=RATE, output="sos")
+        x = sosfilt(band, _noise(len(tracks["voice"]), 5))
+        gate = np.zeros(len(tracks["voice"]))
+        for k in np.arange(_bar_s(9), _bar_s(17), 0.9):
+            gate[int(k * RATE):int((k + 0.15) * RATE)] = 1
+        tracks["voice"] = tracks["voice"] + _stereo(0.2 * x * gate)
+    fires(lines(_score(), ("sibilance",), edit=hiss)["sibilance"])
+
+
+def test_loudness_peak_and_clipping():
+    got = lines(_score(), ("loudness", "true_peak", "clipping"), after=lambda m: np.clip(m * 2.4, -1, 1))
+    assert got["loudness"].state == "fault" and got["true_peak"].state == "fault" and got["clipping"].state == "fault", got
+    fires(lines(_score(), ("loudness",), after=lambda m: m * 0.6)["loudness"])
+
+
+def test_a_sharp_drum_is_no_click():
+    def rim(mix):
+        out = mix.copy()
+        at = int(_bar_s(31.3) * RATE)
+        out[at:at + 60] += (0.5 * _noise(60, 3) * np.linspace(1, 0.3, 60))[:, None].astype(np.float32)
+        return np.clip(out, -0.9, 0.9)
+    assert lines(_score(), ("clicks",), after=rim)["clicks"].state == "ok"
+
+
+def test_the_silence_at_the_end_is_no_gap():
+    def end(mix):
+        out = mix.copy()
+        out[int(_bar_s(47) * RATE):] = 0
+        return out
+    assert lines(_score(), ("gaps",), after=end)["gaps"].state == "ok"
+
+
+def test_a_click():
+    def click(mix):
+        out = mix.copy()
+        at = int(_bar_s(31.3) * RATE)
+        out[at:at + 40] += np.where(np.arange(40) < 20, 0.7, -0.7)[:, None].astype(np.float32)
+        return np.clip(out, -0.9, 0.9)
+    fires(lines(_score(), ("clicks",), after=click)["clicks"], bar=31)
+
+
+def test_a_dead_gap():
+    def gap(mix):
+        out = mix.copy()
+        out[int(_bar_s(12.5) * RATE):int(_bar_s(13) * RATE)] = 0
+        return out
+    got = lines(_score(), ("gaps",), after=gap)["gaps"]
+    assert got.state == "fault" and got.bar == 12, got
+
+
+def test_a_silence_the_score_asks_for_is_no_gap():
+    score = _score()
+    score["fx"].append({"kind": "silence", "from": 20.75, "to": 21})
+
+    def gap(mix):
+        out = mix.copy()
+        out[int(_bar_s(20.75) * RATE):int(_bar_s(21) * RATE)] = 0
+        return out
+    assert lines(score, ("gaps",), after=gap)["gaps"].state == "ok"
+
+
+def test_a_role_far_from_the_styles_balance(monkeypatch):
+    monkeypatch.setattr(checks, "_style_balance", lambda name: {"kick": 0.0, "snare": -6.0, "voice": 4.0})
+    assert lines(_score(), ("balance",))["balance"].state == "ok"
+    fires(lines(_score(), ("balance",), edit=lambda t: t.update(snare=t["snare"] * 20))["balance"])
+
+
+def test_a_style_nobody_knows_gives_no_balance():
+    score = {**_score(), "style": "no such style"}
+    assert lines(score, ("balance",))["balance"].state == "not measured"
+
+
+# ---------------------------------------------------------------- the tone of the full passages
+
+def _shaped(boost_hz: float | None = None, side_db: tuple = (-20, -9, -5, -4, -3)) -> SimpleNamespace:
+    """Noise whose third octaves have the level of the middle of the four human remixes, its sides in their range."""
+    n = int(_bar_s(49) * RATE)
+    hz = np.fft.rfftfreq(n, 1 / RATE)
+    mid, side = (np.fft.rfft(_noise(n, seed)) for seed in (71, 72))
+    gain, wide = np.zeros(len(hz)), np.zeros(len(hz))
+    for centre, level in zip(checks.THIRDS, checks.TONE_MEDIAN):
+        band = (hz >= centre * 2 ** (-1 / 6)) & (hz < centre * 2 ** (1 / 6))
+        if band.any():
+            gain[band] = 10 ** ((level + (12 if boost_hz == centre else 0)) / 20) / np.sqrt(band.sum())
+    for (low, high), db in zip(((20, 120), (120, 500), (500, 2000), (2000, 8000), (8000, 16000)), side_db):
+        wide[(hz >= low) & (hz < high)] = 10 ** (db / 20)
+    m, s = np.fft.irfft(mid * gain, n), np.fft.irfft(side * gain * wide, n)
+    mix = np.stack((m + s, m - s), axis=1)
+    mix = (0.2 * mix / np.sqrt(np.mean(mix ** 2))).astype(np.float32)
+    return SimpleNamespace(rate=RATE, mix=mix, tracks={}, at=lambda bar: int(round(_bar_s(bar) * RATE)), report={})
+
+
+def test_the_tone_of_the_human_remixes_passes_and_a_bump_is_named():
+    good = checks.check(_shaped(), _score(), MATERIAL, only=("tone",))[0]
+    assert good.state == "ok", good
+    bump = checks.check(_shaped(252), _score(), MATERIAL, only=("tone",))[0]
+    assert bump.state == "unsure" and "252 Hz" in bump.text and bump.bar == 21, bump
+    mono = checks.check(_shaped(side_db=(-20, -40, -40, -4, -3)), _score(), MATERIAL, only=("tone",))[0]
+    assert mono.state == "unsure" and "side" in mono.text, mono
+
+
+# ---------------------------------------------------------------- form
+
+def test_sections_off_the_phrases():
+    score = _score()
+    score["sections"][0]["to"] = score["sections"][1]["from"] = 7
+    got = lines(score, ("phrases",))["phrases"]
+    assert got.state == "unsure" and got.bar == 1, got
+    score = _score()
+    score["sections"][1]["to"] = score["sections"][2]["from"] = 15          # 6 bars in which the singer leads, 6 in which nobody sings
+    told = lines(score, ("phrases",))["phrases"].text
+    assert "'build'" in told and "'verse'" not in told, told
+
+
+def test_an_intro_a_dj_cannot_mix():
+    score = _score()
+    _named(score, "voice")["play"].append({"take": [5, 9], "at": 1})
+    _named(score, "kick")["play"][0]["from"] = 7
+    fires(lines(score, ("mix_ends",))["mix_ends"], bar=1)
+
+
+def test_nothing_that_builds_before_a_drop():
+    score = _score()
+    score["fx"] = []
+    _named(score, "kick")["play"][0]["to"] = 21
+    _named(score, "snare")["play"] = [_play("....x.......x...", 9, 41)]
+    _named(score, "hats")["play"] = [_play("x.x.x.x.x.x.x.x.", 1, 49)]
+    _named(score, "bass")["play"] = [{**_named(score, "bass")["play"][0], "from": 17, "to": 41}]
+    fires(lines(score, ("tension",))["tension"])
+
+
+def test_a_second_drop_that_is_the_first_again():
+    score = _score()
+    _named(score, "hats")["play"][2] = _play("x.x.x.x.x.x.x.x.", 33, 41)
+    _named(score, "voice")["play"] = [{"take": [9, 17], "at": 9}, {"take": [9, 13], "at": 29}]
+    got = lines(score, ("second_drop",))["second_drop"]
+    assert got.state == "fault" and got.bar == 33, got
+
+
+def test_a_long_stretch_in_which_nothing_changes():
+    score = _score()
+    score["tracks"] = [t for t in score["tracks"] if t["name"] in ("kick", "hats")]
+    score["fx"] = []
+    _named(score, "kick")["play"] = [_play(FOUR, 1, 49)]
+    _named(score, "hats")["play"] = [_play("..x...x...x...x.", 1, 49)]
+    got = lines(score, ("unchanged",))["unchanged"]
+    assert got.state == "fault" and got.bar == 1, got
+
+
+# ---------------------------------------------------------------- the whole
+
+def test_a_part_of_a_remix_and_missing_tracks_are_not_measured_not_passed():
+    score = _score()
+    rendered = SimpleNamespace(rate=RATE, mix=render(score).mix, tracks={}, at=render(score).at, report={})
+    names = ("voice_present", "old_drums", "voice_time", "drums_time", "tuning", "kick_bass", "voice_masked")
+    got = {x.name: x for x in checks.check(rendered, score, MATERIAL, only=names)}
+    for name in names:
+        assert got[name].state == "not measured", got[name]
+
+
+def test_a_part_rendered_from_the_middle_is_read_at_its_own_bars():
+    score = _score()
+    whole = render(score)
+    a, b = whole.at(21), whole.at(41)
+    part = SimpleNamespace(rate=RATE, mix=whole.mix[a:b], tracks={k: v[a:b] for k, v in whole.tracks.items()}, at=lambda bar: whole.at(bar) - a, report={})
+    got = {x.name: x for x in checks.check(part, score, MATERIAL, only=("drums_time", "voice_time", "mix_ends", "drop_strongest"))}
+    assert got["drums_time"].state == "ok" and got["voice_time"].state == "ok", got
+    assert got["mix_ends"].state == "not measured" and got["drop_strongest"].state == "ok", got
+
+
+def test_the_desks_own_room_for_the_voice_is_counted(monkeypatch):
+    score = _score()
+    rendered = render(score, edit=lambda t: t.update(chords=t["chords"] * 30))
+    monkeypatch.setattr(checks, "_give_way", lambda x, voice, role, made: x * 0.05)
+    without = checks.check(rendered, score, MATERIAL, only=("voice_masked",))[0]
+    rendered.report = {"tracks": {"chords": {"room": "gives way to the voice"}}}
+    with_room = checks.check(rendered, score, MATERIAL, only=("voice_masked",))[0]
+    assert with_room.state == "ok" and without.state != "ok", (with_room, without)
+
+
+def test_the_same_input_gives_the_same_lines():
+    score, names = _score(), ("old_drums", "unchanged", "tune")
+    rendered = render(score)
+    assert checks.check(rendered, copy.deepcopy(score), MATERIAL, only=names) == checks.check(rendered, score, MATERIAL, only=names)

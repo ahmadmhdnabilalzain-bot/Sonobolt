@@ -46,7 +46,9 @@ FOLDER = Path(__file__).parent / "topics"
 EXAMPLES = Path(__file__).parent / "examples"
 MENTALITY = Path(__file__).parent / "mentality.md"
 WAYS = Path(__file__).parent / "ways.md"
-STAGES = ("set", "intro", "mix", "effects", "scratch", "mastering", "analysis", "genre")
+STAGES = ("set", "intro", "mix", "effects", "scratch", "mastering", "analysis", "genre", "remix")
+PRODUCER = "remix"                     # the producer's stage and step: the DJ is not given what bears on a remix alone (``dj_pool``)
+DJ_STAGES = tuple(s for s in STAGES if s != PRODUCER)
 OPTIONAL = {"styles", "cases", "limit", "setting", "own"}
 KINDS = ("craft", "house")
 OWN_PAGE = "docs/KNOWLEDGE-SENIOR-20261227.md"       # where reasoning of our own is listed: no witness
@@ -71,11 +73,12 @@ SYMPTOMS = {
     "wrong_neighbour": "two songs that do not belong side by side", "tempo_gap": "neighbours too far apart in tempo to blend",
     "weak_opening": "the first song does not open the set", "weak_ending": "the set stops instead of ending"}
 STYLES = frozenset({
-    "afrobeats", "amapiano", "arabic", "bachata", "ballad", "dabke", "dancehall", "disco", "drum and bass",
+    "afro house", "afrobeats", "amapiano", "arabic", "bachata", "ballad", "club", "dabke", "dancehall", "disco", "drum and bass",
     "dubstep", "edm", "eighties", "funk", "hip hop", "house", "iraqi", "khaleeji", "latin",
     "maghrebi", "mahraganat", "merengue", "moombahton", "pop", "punjabi", "reggaeton", "rnb", "rock", "salsa",
     "seventies", "shaabi", "soul", "techno", "trap", "turkish"})
 WIDER = {"arabic": ("khaleeji", "mahraganat", "shaabi", "dabke", "iraqi", "maghrebi"),
+         "house": ("afro house",),
          "latin": ("salsa", "bachata", "merengue", "reggaeton")}     # what holds for the first holds for these
 CHECKS = frozenset({
     "one_tempo", "beat_one", "switch_on_bar", "switch_timing", "intro_level", "intro_bass", "intro_steady", "intro_phrase",
@@ -159,6 +162,11 @@ def pool() -> tuple[Entry, ...]:
     return entries
 
 
+def dj_pool() -> tuple[Entry, ...]:
+    """Every entry the DJ is given: all but those that bear on a remix alone, which are the producer's."""
+    return tuple(e for e in pool() if set(e.stages) != {PRODUCER})
+
+
 def _is_kind(entry: Entry, kind: str | None) -> bool:
     if kind is not None and kind not in KINDS:
         raise ValueError(f"unknown kind: {kind}")
@@ -234,7 +242,8 @@ def review_brief(entries: list[Entry]) -> str:
 
 
 # --------------------------------------------------------------------------- how he thinks, and worked examples
-STEPS = ("set", "mix", "intro", "showcase")     # showcase: a routine for judges or a stage, closed for our mixes
+STEPS = ("set", "mix", "intro", "showcase", "remix")     # showcase: closed for our mixes; remix: the producer's
+DJ_STEPS = tuple(s for s in STEPS if s != PRODUCER)
 
 
 @dataclass(frozen=True)
