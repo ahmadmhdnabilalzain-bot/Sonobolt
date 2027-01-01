@@ -1,12 +1,18 @@
 """The producer's recorded sounds: the packs (fetch, pins, licences) and the one-shot drums. No network, no real audio."""
+import functools
 import hashlib
 import io
 import json
 import zipfile
 
+import numpy as np
 import pytest
+import soundfile as sf
 
-from djai.lean.producer import packs
+from djai.lean.producer import packs, score
+from djai.lean.producer import sound_registry as R
+from djai.lean.producer import sounds_hits as H
+from djai.lean.producer.sound_registry import Event
 
 DATA = b"one recorded hit"
 
@@ -92,3 +98,86 @@ def test_every_manifest_in_the_repository_reads():
     packs.packs.cache_clear()
     assert all(p.files for p in packs.packs().values())
     packs.packs.cache_clear()
+
+
+# ---- the drums ---------------------------------------------------------------------------------------------------------------
+
+RATE = 44100
+
+
+def hit(freq=55.0, seconds=0.3, level=0.5):
+    t = np.arange(int(seconds * RATE)) / RATE
+    return level * np.sin(2 * np.pi * freq * t) * np.exp(-t / 0.08)
+
+
+@pytest.fixture
+def drum(tmp_path, monkeypatch):
+    """A pack of synthetic files and an entry of two strengths, the soft one with two takes."""
+    names = {"soft1.wav": hit(100), "soft2.wav": hit(110), "hard.wav": hit(200)}
+    files = {}
+    for name, x in names.items():
+        sf.write(tmp_path / name, np.concatenate((np.zeros(2000), x)), RATE, subtype="PCM_24")
+        data = (tmp_path / name).read_bytes()
+        files[name] = {"from": name, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
+    manifest(tmp_path, files=files)
+    monkeypatch.setattr(packs, "MANIFESTS", tmp_path)
+    packs.packs.cache_clear()
+    packs.fetch(folder=tmp_path / "s", download=lambda url: (tmp_path / url.rsplit("/", 1)[1]).read_bytes())
+    entry = {"role": "percussion", "layers": [[["t", "soft1.wav"], ["t", "soft2.wav"]], [["t", "hard.wav"]]]}
+    yield functools.partial(H.make, entry=entry, folder=tmp_path / "s")
+    packs.packs.cache_clear()
+
+
+def note(x):
+    return np.argmax(np.abs(np.fft.rfft(x[:, 0], 1 << 16))) * RATE / (1 << 16)
+
+
+def test_velocity_picks_the_layer_takes_go_round_and_the_silence_is_cut(drum):
+    soft = [drum([Event(0, 0.1, 0, 0.3, n)], RATE, {}) for n in (0, 1, 2)]
+    assert [round(note(x), -1) for x in soft] == [100, 110, 100]
+    loud = drum([Event(0, 0.1, 0, 1.0, 0)], RATE, {})
+    assert round(note(loud), -1) == 200 and loud.dtype == np.float32 and loud.shape[1] == 2
+    assert np.argmax(np.abs(loud[:, 0]) > 0.05) < RATE // 200            # 45 ms of silence in the file are gone
+    assert np.abs(loud).max() > 3 * np.abs(soft[0]).max()
+
+
+def test_hits_land_where_they_are_asked_and_the_same_events_give_the_same_samples(drum):
+    events = [Event(0.5, 0.1, 0, 0.8, 0), Event(1.0, 0.1, 0, 0.8, 1)]
+    out = drum(events, RATE, {})
+    assert not out[: RATE // 2].any() and out[RATE // 2: RATE // 2 + 500].any() and out[RATE: RATE + 500].any()
+    assert np.array_equal(out, drum(events, RATE, {}))
+    one, two = (drum([Event(0, 0.1, 0, 1.0, n)], RATE, {}) for n in (0, 1))
+    assert not np.array_equal(one, two)                                  # a single take still differs a little
+
+
+def test_tune_moves_the_note_and_decay_cuts_the_ring(drum):
+    plain = drum([Event(0, 0.1, 0, 1.0)], RATE, {})
+    up = drum([Event(0, 0.1, 0, 1.0)], RATE, {"tune": 12})
+    assert note(up) == pytest.approx(2 * note(plain), rel=0.04)
+    assert len(drum([Event(0, 0.1, 0, 1.0)], RATE, {"decay": 0.25})) < len(plain) / 2
+
+
+def test_measure_and_the_words_made_of_it():
+    facts = H.measure(np.stack([hit(55), hit(55)], axis=1), RATE)
+    assert facts["note"] == pytest.approx(55, abs=3) and facts["low"] > 0.9 and not facts["clipped"]
+    assert 100 < facts["body"] < 250
+    words = H.describe("club kick", facts, "synthesised", swell=False)
+    assert words == f"short bassy club kick, {facts['note']} Hz, rings {facts['body'] / 1000:.2f} s, sharp attack (synthesised)"
+    assert H.measure(np.clip(hit(level=3.0), -1, 1), RATE)["clipped"]
+
+
+def test_every_sound_of_the_table_is_whole_and_registered():
+    packs.packs.cache_clear()
+    every, table, known = packs.packs(), H.table(), R.sounds()
+    assert len(table) > 80
+    for name, e in table.items():
+        s = known[name]
+        assert name.startswith("hit.") and s.kind == "drum" and s.role in score.ROLES and s.licence and e["words"] == s.words
+        assert e["how"] in s.words and set(s.params) == {"tune", "decay"}
+        assert all(file in every[pack].files for pack, file in H.files_of(e)), name
+
+
+def test_a_sound_without_its_files_is_not_ready(tmp_path, monkeypatch):
+    monkeypatch.setenv(packs.ENV, str(tmp_path))
+    packs.packs.cache_clear()
+    assert not R.sounds()["hit.kick_tech"].ready()
