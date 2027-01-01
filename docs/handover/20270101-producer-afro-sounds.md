@@ -3,7 +3,7 @@
 **State: made and measured. Nobody has heard any of them. None is called good: the owner's ear is the last step.**
 
 ## What is there
-`src/djai/lean/producer/sounds_afro.py`, all our own synthesis (no sample, wavetable or preset of anyone's); tests in
+`src/djai/lean/producer/sounds_afro.py`, our own synthesis except the djembe (CC0 recordings); tests in
 `tests/test_lean_producer_sounds_afro.py`; rows in `sound_yardstick.json`.
 
 | Sound | What it is |
@@ -13,8 +13,11 @@
 | `perc.talk_open`, `perc.talk_up`, `perc.talk_down` | talking drum: skin modes with a squeeze that lands on the written note, so it plays in the song's key |
 | `keys.organ_deep` | drawbar-like house organ with a percussion knock |
 | `stab.deep` | detuned saws, added harmonic by harmonic, opening and closing quickly |
+| `djembe.bass`, `djembe.tone`, `djembe.slap` | CC0 recordings (Karoryfer Swirly Drums), takes sorted into strokes by their spectrum, not by ear |
 
 Kept by others: marimba, kalimba and balafon (instruments builder), `hit.djembe` and the congas (hits builder), `bass.log` (bass).
+The amapiano builder was told when to use which log drum; `styles/afro_house.toml` names the log drums' neighbours, organ, stab
+and shekere.
 
 ## Measured
 - Shared yardstick: no fault on any of the ten (onset, level, cut tail, DC, stereo lows, velocity, pitch).
@@ -29,6 +32,5 @@ Kept by others: marimba, kalimba and balafon (instruments builder), `hit.djembe`
     its 8 dB. That is the drum bus and the mix's work, not one sound's.
 
 ## Missing
-- Djembe strokes (bass, tone, slap) as sounds of their own: the recording is the hits builder's; not decided who splits it.
-- Nothing here has been judged by ear, and no style names the new sounds yet.
+- Nothing here has been judged by ear.
 - The kit builder's drums were not compared with these.

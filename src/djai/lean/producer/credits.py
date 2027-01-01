@@ -8,7 +8,7 @@ A sound whose files cannot be told is not passed over: ``credits`` raises, so th
 """
 from __future__ import annotations
 
-from . import packs, sound_registry, sounds_hits, sounds_instruments, sounds_keys, sounds_kits, sounds_latin, sounds_racks
+from . import packs, sound_registry, sounds_afro, sounds_hits, sounds_instruments, sounds_keys, sounds_kits, sounds_latin, sounds_racks
 
 LICENCE_PAGE = {"CC-BY-3.0": "https://creativecommons.org/licenses/by/3.0/", "CC-BY-4.0": "https://creativecommons.org/licenses/by/4.0/"}
 CHANGED = "chosen from the set, tuned and pitch-shifted, trimmed, levelled, looped, filtered and mixed"
@@ -44,6 +44,8 @@ def _files(name: str) -> list[tuple[str, str]] | None:
     if family == "kit":
         style, _, piece = rest.rpartition("_")
         return [f for spec in sounds_kits._recordings(style)[piece] for f in sounds_kits._files(spec)]
+    if family == "djembe":
+        return sounds_afro.files_of(name)
     if family == "latin":
         return _latin(name)
     if family == "rack" and rest in sounds_racks.RACKS:
