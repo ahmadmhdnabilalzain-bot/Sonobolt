@@ -329,7 +329,7 @@ def sound() -> dict[str, checks.Line]:
 def test_a_sound_remix_passes_every_line(sound):
     # made-up instruments have neither a style's balance nor a record's tone
     # and the made-up drums repeat, so they cannot be traced
-    wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone", "old_drums_trace", "tempo", "kick_key", "phone")]
+    wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone", "old_drums_trace", "tempo", "kick_key", "phone", *checks.checks_steps.LINES)]      # steps: their own tests
     assert not wrong, "\n".join(wrong)
 
 
@@ -471,6 +471,23 @@ def test_a_voice_that_is_not_the_songs_is_not_found():
             _add(x, _tone(float(rng.integers(55, 72)), 0.3, VOICE_H), float(k), 0.25)
         tracks["voice"] = _stereo(x)
     fires(lines(_score(), ("singer",), edit=other)["singer"])
+
+
+def test_a_drop_built_from_a_looped_line_is_the_singer_too():
+    score = _score()
+    _named(score, "voice")["play"] = [{"take": [9, 11], "at": at} for at in range(21, 37, 2)]          # the hook's first 2 bars, 8 times
+    got = lines(score, ("singer",))["singer"]
+    assert got.state == "ok", got
+    assert int(got.text.split("found in ")[1].split(" %")[0]) >= 90, got.text          # both bars of the loop, not only its first
+
+    def other(tracks):                                                   # the same loop places, another singer
+        x = np.zeros(len(tracks["voice"]))
+        rng = np.random.default_rng(9)
+        loop = [float(rng.integers(55, 72)) for _ in range(8)]
+        for k, at in enumerate(np.arange(_bar_s(21), _bar_s(37), _bar_s(2) / 4)):
+            _add(x, _tone(loop[k % 8], 0.3, VOICE_H), float(at), 0.25)
+        tracks["voice"] = _stereo(x)
+    fires(lines(score, ("singer",), edit=other)["singer"])
 
 
 def _fills(part: str, a: float, b: float, bpm: float, stretch: float = 1, pitch: float = 0) -> np.ndarray:

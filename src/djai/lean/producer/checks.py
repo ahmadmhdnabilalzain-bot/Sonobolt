@@ -24,7 +24,7 @@ from scipy.ndimage import gaussian_filter1d, uniform_filter1d
 from scipy.signal import butter, find_peaks, freqz, resample_poly, sosfilt, sosfiltfilt, welch
 
 from .. import limiter, loudness
-from . import render_parts, sound_registry, trace
+from . import checks_steps, render_parts, sound_registry, trace
 from .score import midi
 
 OK, FAULT, UNSURE, MISSING = "ok", "fault", "unsure", "not measured"
@@ -234,6 +234,7 @@ class _Remix:
     def __init__(self, rendered, score: dict, material):
         self.score, self.material, self.rate = score, material, int(rendered.rate)
         self.raw = rendered.tracks or {}
+        self.versions = getattr(rendered, "versions", None)                # {"extended" | "radio" | "instrumental" | "a_cappella": audio}
         self.told = (getattr(rendered, "report", None) or {}).get("tracks") or {}
         self._audio: dict = {}
         self.mix = _Audio(rendered.mix, self.rate)
@@ -776,13 +777,13 @@ def _tune(r: _Remix) -> Line:
 
 # ---------------------------------------------------------------- where the song itself sounds in the mix (``trace``)
 
-def _found(r: _Remix, part: str) -> list[trace.Run]:
-    """The straight runs of the song's ``part`` in the finished mix."""
-    if ("trace", part) not in r._takes:
+def _found(r: _Remix, part: str, want: dict | None = None, matched: set | None = None) -> list[trace.Run]:
+    """The straight runs of the song's ``part`` in the finished mix; ``want`` and ``matched`` as ``trace.Mix.places``."""
+    if want or ("trace", part) not in r._takes:
         if "mix" not in r._takes:
             r._takes["mix"] = trace.Mix(r.mix.mono, r.rate, r.bpm)
         song = _mono(r.take(part, 1, r.material.bars + 1, r.material.bpm))
-        r._takes["trace", part] = trace.straight(r._takes["mix"].places(song, r.rate, r.material.bpm))
+        r._takes["trace", part] = trace.straight(r._takes["mix"].places(song, r.rate, r.material.bpm, want, matched))
     return r._takes["trace", part]
 
 
@@ -823,25 +824,28 @@ def _singer(r: _Remix) -> Line:
     takes = [(t, p) for t, p in r.takes if t["part"] in VOICE_PARTS and p.get("stretch", 1) == 1]
     song = _sung(_mono(r.take("voice", 1, r.material.bars + 1, r.material.bpm)), r.rate)
     per = 240.0 / r.material.bpm * 100                                # steps of 10 ms in a bar of the song
-    expected = set()
+    expected, want, first = set(), {}, int(round(r.first))
     for _, p in takes:
         a, b = p["take"]
         for k in range(int(b - a)):
             part = song[int((a - 1 + k) * per):int((a + k) * per)]
             if len(part) and part.mean() >= SUNG_BAR:
                 expected.add(int(p["at"] + k))
+                want[int(p["at"] + k) - first] = (a + k, int(round(p.get("pitch", 0))))
     if not expected:
         return Line("singer", MISSING, None, "The score writes no sung take at its own length, so there is nothing to look for.")
-    runs = _found(r, "voice")
-    heard = {int(round(r.first)) + run.first + k for run in runs for k in range(run.bars)}
-    share = len(expected & heard) / len(expected)
-    missing = sorted(expected - heard)
+    asked: set[int] = set()
+    runs = _found(r, "voice", want, asked)
+    heard = {first + run.first + k for run in runs for k in range(run.bars)}
+    share = len(expected & (heard | {first + bar for bar in asked})) / len(expected)
+    missing = sorted(expected - heard - {first + bar for bar in asked})
     told = "; ".join(_run_words(r, run) for run in runs[:8]) or "nowhere"
     extra = sorted(heard - {int(p["at"] + k) for _, p in takes for k in range(int(p["take"][1] - p["take"][0]) + 1)})
     return Line("singer", _grade(share, 0.5, 0.2), missing[0] if missing and share < 0.5 else None, f"The song's own singer is found in {100 * share:.0f} % of the "
                 f"{len(expected)} bars where the score puts singing" + (f", not in bars {_bar_names(missing)}" if share < 0.5 else "") + f". Found in straight lines: remix "
                 f"{told}" + (f"; also where no take is written: {_bar_names(extra)}" if len(extra) >= 4 else "") + ". A LEAD: found only in runs of 4 bars or more; a short "
-                "cry under a full drop is missed, and a chorus that repeats has several right places.")
+                "cry under a full drop is missed, and a chorus that repeats has several right places. A loop too short for such a line counts bar by bar where "
+                "the mix fits the very song bar the score names.")
 
 
 def _old_drums_trace(r: _Remix) -> Line:
@@ -1747,6 +1751,7 @@ _LINES: dict[str, Callable[[_Remix], Line]] = {f.__name__[1:]: f for f in (
     _voice_bare, _low_steady, _singer, _old_drums_trace, _voice_present, _hook, _tune, _old_drums, _old_drums_quiet, _flam, _voice_time, _drums_time, _tuning, _pitch_clash,
     _voice_masked, _kick_bass, _kick_key, _kick_phase, _phone, _low_mono, _width, _tone, _sibilance, _loudness, _true_peak, _clipping, _clicks, _gaps, _balance,
     _tempo, _phrases, _mix_ends, _tension, _second_drop, _unchanged)}
+_LINES.update(checks_steps.LINES)            # steps 15, 16, 18, 31, 32, 33, 43 and 44
 NAMES = tuple(_LINES)
 
 

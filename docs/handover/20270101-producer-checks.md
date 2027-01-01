@@ -33,7 +33,7 @@ Each is proven in `tests/test_lean_producer_checks.py` by a broken made-up remix
 | `energy_curve` L | pairs of sections written 0.15 apart that measure that way round | under 85 % / under 70 % | chosen | |
 | `voice_bare` L | bars before the first drop where the singer stands without low end | under 8: unsure only | human remixes do 14 to 30 | |
 | `low_steady` | low end of the drops bar to bar (8th bars and taken-out lows left out) | 3 / 6 dB | human remixes keep about 1 dB | |
-| `singer` L | straight runs of the song's own voice found in the mix against the bars where the score puts singing | under 50 % / under 20 % | the lead's method; shares chosen | short cries under a drop; takes at half or double time |
+| `singer` L | straight runs of the song's own voice found in the mix against the bars where the score puts singing; a loop too short for a run counts bar by bar where the mix fits the very song bar the score names (within 3 % of the best fit anywhere; one bar, not two, at a loop's joint) | under 50 % / under 20 % | the lead's method; shares and 3 % chosen. Store song 66, a drop of 2-bar loops: as written 100 % of 16 bars; voice left out 0 %; another song's singer at the same places 0 % | short cries under a drop; takes at half or double time; one song measured for the loop case |
 | `old_drums_trace` L | straight runs of the song's drum part found where no take is written | 4 bars: fault (unsure where the singer is found too) | the lead's method | mostly blind under new drums: it says `not measured` when 16 bars laid into a copy are not found |
 | `voice_present` | bars where the voice is sung (within 12 dB of its usual) and within 18 dB of the mix; also a take where nobody sings, lifted until heard (fault) | under 25 % / under 15 % of bars | sung rule from `song_check.sheet`; shares chosen | whether the words fit |
 | `hook` | places where the score plays the hook and the track is audible | after 65 s or once / after 95 s or never | chosen | it trusts the score for *what* is played |
@@ -118,3 +118,24 @@ bars. The song's own drums laid back under the new ones were **not** found on tw
 `docs/PRODUCER-FIFTY-STEPS.md` is filled from the joined code; `tests/test_lean_producer_steps.py` holds the empty cells. Count: works 33,
 partly 13, built not wired 1, missing 1, a person's step 2. The knowledge and tool columns were read out by two helper runs and spot
 checked (style sends not rendered; 60 entries a planning turn); they were not all read line by line by me.
+
+## The step checks (`producer/checks_steps.py`)
+Proven in `tests/test_lean_producer_checks_steps.py`: a made good case passes, a made fault fires. **Every limit is our own judgement**; none is from a single
+record and no standard is quoted (`producer/standards.toml` was not there yet). Where a step was simply left out the line is `unsure`, not `fault`, so that it
+is said without blocking `done`; `fault` is for something written that does not work, or a step that is plainly broken.
+
+| Line (step) | Fault | Unsure | What it reads | What it cannot see |
+| --- | --- | --- | --- | --- |
+| `source` (4) | none | a part clips; nothing above about 0.72 of the top frequency | the split parts | who owns the audio, whether it is official stems |
+| `stems` (5) | voice, drums, bass or instruments missing | a part silent | the song folder | how clean the split is |
+| `versions` (49) | a version missing or silent, radio not shorter, instrumental or a cappella of another length | never (`not measured` when none is written) | `rendered.versions` = name to audio | what is in them; **nothing writes them yet** (row 13) |
+| `chops` (15) | a chop is written and not heard | no chop; over 60 % of hits on top of the singer | chop tracks at their hits, the voice | whether the cut is the hook |
+| `dubs` (16) | no drop has the singer or a chop in its 4 bars before | some drops have not | voice and chop tracks | whether it is a key syllable |
+| `vocal_space` (18) | no send (above -45 dB), delay or reverb on the voice, or a sung verse without any | loudest send under -32 dB | the score only | how the room sounds; bus effects |
+| `motif` (31) | a drop with no lead or riff heard | over 70 % of its notes on top of the singer | lead tracks at their notes | whether it is a good answer |
+| `pads` (32) | a pad is written and not heard | no pad; 4-bar stretches move under 0.25 octaves and 2 dB | the pad's own track | texture changes inside a stretch |
+| `mangled` (33) | a written effect changes the sound's shape under 3 dB | nothing of the song is mangled | part tracks against their takes | mangling done by a strip; chops are taken at their word |
+| `glue` (43) | the voice shares a bus with drums | a bus without compressor, or past 4:1 | the score only (buses are not in the tracks) | what the bus does to the sound |
+| `throws` (44) | a send over -9 dB unmoved for 16 bars or more | no send moves up 6 dB within 2 bars before a new section | the score only | whether the throw lands on a word |
+
+Not done: none of the eight was run on a real song or a real render; a full check's time with them was not measured.
