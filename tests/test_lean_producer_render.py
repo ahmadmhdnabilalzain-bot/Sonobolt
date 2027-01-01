@@ -520,6 +520,9 @@ def only_master(monkeypatch):
     """No strips or bus chains, the real master."""
     monkeypatch.setattr(desk, "BUS_STRIPS", {})
     monkeypatch.setattr(renderer, "chain_for", lambda role, style: [])
+    from djai.lean.producer import devices
+    usual = devices.master_for                   # the master's keeping of the hits is off: these measure the levels
+    monkeypatch.setattr(devices, "master_for", lambda style: {**usual(style), "keep_db": 18, "least_crest_db": 0})
 
 
 def part(got, a, b):
