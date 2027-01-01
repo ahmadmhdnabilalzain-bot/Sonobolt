@@ -14,6 +14,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from scipy.ndimage import uniform_filter1d
 from scipy.signal import butter, sosfilt
 
 from djai.lean import limiter, loudness
@@ -107,7 +108,7 @@ def _song_events(part: str) -> list[tuple[float, float, str, float]]:
     return out
 
 
-GAINS = {"voice": 0.22, "drums": 0.45, "bass": 0.14, "music": 0.045}
+GAINS = {"voice": 0.22, "drums": 0.45, "bass": 0.14, "music": 0.12}
 SHAPES = {"voice": VOICE_H, "bass": BASS_H, "music": PAD_H}
 
 
@@ -152,14 +153,14 @@ def _play(pattern: str, a: float, b: float) -> dict:
 
 
 def _score() -> dict:
-    sections = [("intro", "intro", 1, 9, 0.4), ("verse", "verse", 9, 17, 0.55), ("build", "build", 17, 21, 0.65), ("drop 1", "drop", 21, 29, 1.0),
+    sections = [("intro", "intro", 1, 9, 0.55), ("verse", "verse", 9, 17, 0.5), ("build", "build", 17, 21, 0.65), ("drop 1", "drop", 21, 29, 1.0),
                 ("break", "break", 29, 33, 0.3), ("drop 2", "drop", 33, 41, 0.98), ("outro", "outro", 41, 49, 0.45)]
     chords = [[1 + k, 1, 16, p, 0.8] for k in range(4) for p in CHORDS[k]]
     bass = [[1 + k, step, 2, ROOTS[k].replace("1", "2") if "1" in ROOTS[k] else ROOTS[k], 0.9] for k in range(4) for step in (3, 7, 11, 15)]
     return {"style": "standin", "bpm": BPM, "bars": BARS, "key": "A minor",
             "sections": [{"name": n, "kind": k, "from": a, "to": b, "energy": e} for n, k, a, b, e in sections],
             "tracks": [
-                {"name": "kick", "sound": "kick.standin", "play": [_play(FOUR, 1, 19), _play(FOUR, 21, 29), _play(FOUR, 33, 49)]},
+                {"name": "kick", "sound": "kick.standin", "play": [_play(FOUR, 1, 9), _play(FOUR, 17, 19), _play(FOUR, 21, 29), _play(FOUR, 33, 49)]},
                 {"name": "snare", "sound": "snare.standin", "play": [_play("....x.......x...", 9, 17), _play("....x.......x...", 21, 29),
                                                                     _play("....x.......x...", 33, 41), _play("x...x...x...x...|x.x.x.x.xxxxxxxx", 19, 21)]},
                 {"name": "hats", "sound": "hat.standin", "play": [_play("..x...x...x...x.", 1, 17), _play("x.x.x.x.x.x.x.x.", 21, 29),
@@ -241,10 +242,10 @@ def _fx(score: dict) -> np.ndarray:
 def _master(tracks: dict[str, np.ndarray], lufs: float) -> np.ndarray:
     mix = sum(tracks.values()).astype(np.float64)
     mix = mix * 10 ** ((lufs - loudness._lufs(mix, RATE)) / 20)
-    ceiling = 10 ** (-2.0 / 20)
+    ceiling = 10 ** (-2.6 / 20)
     mix = mix * limiter.smooth_gain(np.abs(mix).max(axis=1).astype(np.float32), ceiling, RATE)[:, None]
     mix = mix * 10 ** ((lufs - loudness._lufs(mix, RATE)) / 20)
-    mix = mix * limiter.smooth_gain(np.abs(mix).max(axis=1).astype(np.float32), ceiling, RATE)[:, None]
+    mix = mix * limiter.smooth_gain(limiter.peak_envelope(mix), 10 ** (-1.2 / 20), RATE)[:, None]          # the true peak
     return mix.astype(np.float32)
 
 
@@ -347,10 +348,43 @@ def _tame(score: dict) -> dict:
 
 
 def test_a_tame_remix_is_not_more_energy():
-    got = lines(_tame(_score()), ("energy_loud", "energy_low", "energy_hits", "energy_bright", "energy_pulse", "energy_sections"),
+    got = lines(_tame(_score()), ("energy_low", "energy_hits", "energy_bright", "energy_pulse", "energy_sections"),
                 after=lambda m: m * 0.3)
     for name in got:
         fires(got[name])
+
+
+def test_a_flat_remix_has_less_contrast_than_its_original():
+    def flat(mix):
+        level = np.sqrt(uniform_filter1d((mix.astype(np.float64) ** 2).sum(axis=1), int(1.5 * RATE)))
+        return (mix * (0.2 / (level + 1e-3))[:, None]).astype(np.float32)
+    fires(lines(_score(), ("energy_loud",), after=flat)["energy_loud"])
+    quiet = lines(_score(), ("energy_loud", "energy_low"), after=lambda m: m * 0.3)
+    assert quiet["energy_loud"].state == "ok" and quiet["energy_low"].state == "ok", quiet          # a quieter file is not less energy
+
+
+def test_a_singer_who_never_stands_without_the_low_end():
+    score = _score()
+    _named(score, "kick")["play"].append(_play(FOUR, 9, 17))
+    _named(score, "bass")["play"].append({**_named(score, "bass")["play"][0], "from": 9, "to": 17})
+    fires(lines(score, ("voice_bare",))["voice_bare"])
+
+
+def test_a_low_end_that_comes_and_goes_in_the_drop():
+    def pump(mix):
+        out = mix.copy()
+        for bar in (22, 24, 26):
+            out[int(_bar_s(bar) * RATE):int(_bar_s(bar + 1) * RATE)] *= 0.2
+        return out
+    got = lines(_score(), ("low_steady",), after=pump)["low_steady"]
+    assert got.state == "fault" and got.bar in (22, 24, 26), got
+
+
+def test_a_drop_that_goes_on_needs_no_tension_of_its_own():
+    score = _score()
+    score["sections"][3]["to"] = 25
+    score["sections"].insert(4, {"name": "drop 1b", "kind": "drop", "from": 25, "to": 29, "energy": 1.0})
+    assert lines(score, ("tension",))["tension"].state == "ok"
 
 
 def test_a_weak_drop_is_not_the_strongest_place():
@@ -700,7 +734,11 @@ def test_sections_off_the_phrases():
     score = _score()
     score["sections"][0]["to"] = score["sections"][1]["from"] = 7
     got = lines(score, ("phrases",))["phrases"]
-    assert got.state == "fault" and got.bar == 7, got
+    assert got.state == "unsure" and got.bar == 1, got
+    score = _score()
+    score["sections"][1]["to"] = score["sections"][2]["from"] = 15          # 6 bars in which the singer leads, 6 in which nobody sings
+    told = lines(score, ("phrases",))["phrases"].text
+    assert "'build'" in told and "'verse'" not in told, told
 
 
 def test_an_intro_a_dj_cannot_mix():
