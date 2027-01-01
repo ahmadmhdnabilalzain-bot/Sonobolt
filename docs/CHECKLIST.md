@@ -744,4 +744,5 @@ Includes track analysis.
 - [x] DJAI-678 Trial of Google's strongest listening model for the DJ, at most US$1, made songs only. Run once on 29 December: failed (3 of 8 clear faults, 1 of 2 late beats, 1 finding in 12 clean pairs; US$0.09). Nothing wired; the DJ judges by measurements until a listener passes.
 - [x] DJAI-679 Helpers wrapped up, checkpoints on their branches, handover of 29 December written.
 - [ ] DJAI-680 All repairs joined into one engine and proven; open helper work finished; handover updated in detail.
+- [ ] DJAI-681: the lead goes on from the handover with sub-sessions: prove the joined engine (123 and 69 byte for byte), finish the helpers' work, then all 99.
 - [ ] DJAI-674 Next version of our splitter: as clean as VirtualDJ's by the owner's ear, and faster; not now, maybe next month, when he says so.

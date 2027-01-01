@@ -583,13 +583,14 @@ def test_hits_are_tamed_only_when_the_file_gets_louder_by_it(monkeypatch):
 
     def standard(audio, rate):
         calls.append(audio)
-        return audio, {"capped": len(calls) == 1, "before_lufs": -20.0, "after_lufs": -17.0 if len(calls) == 1 else second}
+        return audio, {"capped": len(calls) == 1, "gain_db": 0.0, "before_lufs": -20.0, "after_lufs": -17.0 if len(calls) == 1 else second}
 
     monkeypatch.setattr(gf, "to_standard", standard)
+    monkeypatch.setattr(gf, "loses_low_hits", lambda *_: False)        # its own test; here no low hit is lost
     audio = np.concatenate([_noise(2, 0.8), _noise(2, 0.1)])
     for second, kept in ((-16.8, False), (-14.0, True)):
         calls.clear()
-        out, level, over = gf._to_standard(audio, len(audio) // 2, 44100)
+        out, level, over = gf._to_standard(audio, len(audio) // 2, 44100, 120.0)
         assert len(calls) == 2 and (over > 0) is kept
         assert level["after_lufs"] == (second if kept else -17.0)
         assert np.array_equal(out, audio) is not kept
