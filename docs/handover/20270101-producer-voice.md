@@ -15,7 +15,8 @@ nothing has been accepted by ear: nobody has listened to any of it.**
 | `cut_points(song)`, `snap(song, a, b)` | the song bars where the singer pauses; `snap` moves a take's ends there or raises `ValueError` |
 | `voice_tune.strays(song)`, `take(..., tune=True)` | notes clearly out, and the take with them corrected |
 | `voice_loops.ranked`, `shapes`, `lower`, `tool` | loops and chops for drops and builds; `tool` is the agent's `loops` |
-| `voice_loops.listening(material, bpm)`, `heard(song, scores)` | clips and questions for a listener; its order of the lines, kept in the song folder |
+| `voice_loops.listening(material, bpm)`, `heard(song, said)` | clips for an ear; counts the timed words a listener made out, orders nothing |
+| `voice_plan.choose(material, bars, bpm)` | for a form that asks a length: which lines go so that the singing fits |
 | `voice_plan.share(song, ranges)` | **the** way the kept share of the singing is counted |
 | `voice_plan.plans`, `check`, `fragments`, `tool` | vocal plans for the whole song; `tool` is the agent's `vocal_plan` |
 | `stutter`, `throw`, `double`, `octave_layer`, `lead_in`, `pad` | audio from audio; `throw` is longer than its input by the echoes, `lead_in` ends where the word begins |
@@ -171,40 +172,40 @@ with word timings, only those from bar 31 lose more than 8 dB (15 to 16), being 
 bars. The report probably came from an older join.
 
 ## Loops and chops (board row 10)
-`voice_loops`: lines run from pause to pause (0.5 to 4.25 bars), ranked by: comes back, on the hook or chorus, strong,
-clearly pitched, no music leaking round it, 1.5 to 2.5 bars, starts on or just before a beat. Shapes: whole then halved,
-call and answer (the song's own melody at its hook, else the hook on a recorded instrument; never a synth), chopped
-syllables, held word, and a build of 4, 8 or 16 bars in two variants. Names end in the drop's bar. The halved line and the chops cut inside a line, at a syllable. `lower` adds a copy 3 to 5 semitones under.
+`voice_loops`: lines run from pause to pause (0.5 to 4.25 bars), so a take of one cuts no word. They are ranked only by
+what can be read, in this order of weight: sung again elsewhere, in a chorus or on the hook, little music leaking round
+it, a steady pitch where it would be chopped, sits in 1, 2 or 4 bars, starts on a beat or its "and", sung strongly. Each
+comes with its timed words, and the producer chooses among the best five:
 
-On songs 66, 99 and 100: four candidates each (of 110, 46 and 19 lines), none cut in singing at either end, on the cleaned
-voice or the untouched split; every shape of the best line passes `score.check` and renders (the answer track was left
-out of the render). 15 to 19 s a song to rank. Which line is the better one is a reading, not a taste.
+    python -m djai.lean.producer.voice_loops SONG_FOLDER
 
-**Heard order:** the ears builder makes the clips with `listening` and writes its verdicts with `heard`; `ranked` then
-offers the lines in that order, its own score breaking ties. No listening has happened yet, and no paid call was made.
+No listening model orders or judges anything (it failed as a judge); `heard` only counts how many of a line's words it made
+out. Shapes: whole then halved (halved only at a pause or between words), call and answer (the song's own melody, else a
+recorded instrument; never a synth), chopped syllables, held word, and a build of 4, 8 or 16 bars in two variants. `lower`
+adds a copy 3 to 5 semitones under. Which line is the better one is a reading, not a taste.
 
 ## Vocal plans (DJAI-716)
-`voice_plan` reads every line between two pauses (weak, buried under music, not clearly pitched, repeating an earlier
-one), then proposes plans: **A** every line once, **B** the weakest left out (about 78 %), **C** as few lines as allowed.
-Each names the lines of every verse, the lines left out with why, the drop's line, and another loop for the second build.
-Under 70 % a plan is refused. **The share** is sung time heard against sung time of the song, a line that comes back
-counted once (`share`; the checks should read this one, not a count of lyric lines).
-The reading (half, own, double) is the one nearest the singer's own speed, faster counting double, with what each does
-to the words said in numbers.
+`voice_plan` reads every line between two pauses (a long stretch with no usual pause is also cut at short breaths, never
+inside a timed word), marks the weak, buried, unpitched and repeated ones, and proposes plans: **A** every line once,
+**B** a radio cut (at most 4:00) with as much singing as fits, **C** the shortest radio cut that still holds 70 %. Lines
+keep the song's order. Chorus lines are sung on the drops; a section that sings loops nothing; the loops of the drops
+and builds differ. Where 70 % cannot fit 4:00 the plan says so with its bars. **The share** is sung time heard against
+sung time of the song, a line that comes back counted once (`share`; the checks should read this one, not a count of
+lyric lines). The reading (half, own, double) is the one nearest the singer's own speed, faster counting double.
 
-| | song 66 to 128 | song 99 to 125 | song 100 to 122 |
-| --- | --- | --- | --- |
-| lines, repeats | 34, 1 | 36, 11 | 26, 5 |
-| plan A share, bars | 100 %, 184 | 100 %, 200 | 100 %, 176 |
-| plan B | 78 %, 152 | 79 %, 160 | 79 %, 144 |
-| plan C | 70 %, 144 | 71 %, 152 | 70 %, 136 |
+| at 125 BPM | song 66 | song 99 |
+| --- | --- | --- |
+| lines, repeats | 47, 1 | 43, 14 |
+| plan A share, bars | 100 %, 200 (6:24) | 100 %, 200 |
+| plan B | 82 %, 124 (3:58) | 84 %, 124 |
+| plan C | 70 %, 112 | 70 %, 108 |
 
-All nine pass `score.check` and render (voice only), 46 to 81 s each. Limits: a line is what lies between two pauses, not
-a line of the text (these folders have no words); a repeat is found by its pitches, so a rapped repeat can be missed and
-then counts twice; the verses are as long as their lines need, the form is a plain default (`plans(..., form=)` takes
-another); the tempo advice rests on the same three near-tempo songs plus made signals.
+All pass `score.check` and render (voice only), 35 to 118 s each. These folders have no words and their section labels
+come from loudness alone, so a folder with words will split and place the lines differently. A repeat is found by its
+pitches, so a rapped or changed repeat is missed and then counts twice (1 repeat of 47 lines on 66 is probably low).
 
-**Lines outside this part's files:** `agent.TOOLS` has `"vocal_plan": voice_plan.tool` and `"loops": voice_loops.tool`; `render.py` passes the remix's
+**Lines outside this part's files:** `agent.py` (the agent builder's wrappers on train 2) calls `voice_plan.tool` and
+`voice_loops.tool`; `render.py` passes the remix's
 tempo to `voice.chop`, so that a chop's beats are the remix's and loops stay on the grid.
 
 ## What phrase fitting can and cannot do
