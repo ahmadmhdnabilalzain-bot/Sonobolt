@@ -358,13 +358,13 @@ name = "radio, short and contrasted"
 form = "radio"
 words = "the shape of the third example's short remix (S000): quiet opening with the singer coming in halfway and no low end, two drops, no mix-in or mix-out, 2:00"
 sections = [
-  {kind = "intro", bars = 8, energy = 0.2, roles = ["chords", "texture"]},
-  {kind = "verse", bars = 8, energy = 0.3, roles = ["voice", "chords"]},
+  {kind = "intro", bars = 4, energy = 0.2, roles = ["chords", "texture"]},
+  {kind = "verse", bars = 16, energy = 0.3, roles = ["voice", "chords"]},
   {kind = "drop", bars = 8, energy = 0.9, roles = ["kick", "snare", "hats", "percussion", "bass", "lead", "fx"]},
   {kind = "drop", bars = 8, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "lead"]},        # its last 2 bars thin out
   {kind = "break", bars = 8, energy = 0.3, roles = ["voice", "chords", "fx"]},                                      # no low end
   {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"]},
-  {kind = "outro", bars = 8, energy = 0.3, roles = ["chords", "fx"]},
+  {kind = "outro", bars = 4, energy = 0.3, roles = ["chords", "fx"]},
 ]
 
 [[arrangements]]
