@@ -322,3 +322,12 @@ def test_the_afro_kick_is_not_the_same_hit_twice(made_packs):
         return abs(falls(a) - falls(b)) / falls(a), abs(20 * np.log10(np.abs(a).max() / np.abs(b).max()))
 
     assert two("afro")[0] > 0.02 and two("afro")[1] > 0.2 and two("club")[1] < 0.05
+
+
+def test_a_dip_takes_the_kicks_low_middle_and_leaves_its_weight_and_click():
+    def ratio(x, a, b, c, d):
+        return 10 * np.log10(energy(band(x, a, b)) / energy(band(x, c, d)))
+
+    plain, dipped = kick(harmonics=0.7, sustain=0.7, dip_db=0.0), kick(harmonics=0.7, sustain=0.7, dip_db=4.0)
+    assert ratio(plain, 150, 500, 40, 100) - ratio(dipped, 150, 500, 40, 100) > 2.5
+    assert abs(ratio(plain, 2000, 6000, 40, 100) - ratio(dipped, 2000, 6000, 40, 100)) < 1.2

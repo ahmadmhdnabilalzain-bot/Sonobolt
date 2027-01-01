@@ -163,3 +163,24 @@ of attack). Figures of the clips (no chain), after, beside the released drums-wi
 | Afro house, rounder bass -> now | -7.5 -> -7.5 | -22.9 -> -16.6 | -23.1 -> -21.3 | 13.2 |
 
 315 to 630 Hz is still below the released passages in all three (most in club), and 125 to 315 a little.
+
+## The kick's low middle (1 January 2027)
+
+Instruments found a lead at +4 dB only as loud as the drums above 150 Hz, and the kick's body the
+cause. Measured on each kick's first 120 ms, as energy under the weight:
+
+| | 150-500 under 40-120 Hz | 120-500 under 20-120 Hz |
+| --- | --- | --- |
+| one released remix kick (n=1, 16 hits) | not split this way | -8.0 |
+| acoustic bass drum recordings (n=3) | median -14.3 (-16.5 to -13.1) | median -12.2 (-13.2 to -11.4) |
+| the fetched kick files, mostly synthesised (n=16) | median -8.1 (-27.6 to 1.6) | |
+| our kit kicks before (G minor, 128) | -7.2 to -9.3 | -4.5 to -7.0 |
+| our kit kicks now | -10.2 to -10.7 | -7.1 to -8.0 |
+
+- `dip_db` on the kit kicks: a bell at 260 Hz (q 0.8), by style: club 2.5, house 2, afro 1.5,
+  amapiano 6, reggaeton 4.5, khaleeji 3. It comes before the click is added. 0 turns it off.
+- In an 8-bar beat under song 66 the drums above 150 Hz fall only 0.6 dB (club), 0.4 (house) and
+  1.9 (amapiano); the kick's 40-120 Hz rises 0.2 to 1.1 dB, because the renderer balances by
+  loudness. A 9 dB cut would take only 1.6 to 1.8 dB, so the sound alone does not free 3 dB for a
+  lead: the rest is the level of the drum bus.
+- Not measured: lead against drums on songs 99 and 100. Nobody has heard these kicks.
