@@ -5,6 +5,12 @@ BS.1770 integrated measure. The ceiling is the one every finished song of the re
 ``booth.engine``). ``mastering.py``'s -6 dBTP belongs to the owner's Mix delivery, whose loudness is a result; a remix has a
 loudness to reach, which -6 dBTP would not let it.
 
+**Loudness gives way, not the hits** (DJAI-713). The clipper and the limiter together may take at most ``keep_db`` of the
+hits' attack (the median over the drum-like onsets of the loudest stretches: a hit's first 10 ms over the body after it,
+``mastering``'s measure) and leave the loudest stretches ``least_crest_db`` of peak over average, both against the mix as it
+came in. This is the one place where that is decided: whatever clip or limit depth is passed in, a louder ask stops there and
+the report says so. ``keep_db`` 18 and ``least_crest_db`` 0 switch the rule off.
+
 Method: everything before the gain is done once; the gain into the limiter is then found by secant steps on the predicted
 loudness (energy per 100 ms times the mean square of the limiter's gain there) and the result is measured again. The limiter
 takes at most ``max_limit_db`` off the highest peak: a louder ask is not forced, and ``report`` says so.
@@ -18,7 +24,7 @@ from __future__ import annotations
 import numpy as np
 
 from ..limiter import PEAK_TAPS, peak_envelope, smooth_gain
-from ..mastering import HOP_S, hop_energy, integrated_lufs
+from ..mastering import HOP_S, _env_1ms, attack_crest_db, find_onsets, hop_energy, integrated_lufs
 from .devices_base import Data, Num, Strip, gain, spread
 from .devices_dyn import Glue
 from .devices_tone import Clip, MidSide, Tilt, Width, _bands
@@ -45,6 +51,8 @@ class Master(Strip):
         "side_bands": Data((), "bells on the sides [[hz, db, q], ...]", _bands),
         "clip_db": Num(0, 9, 0, "how far under the mix's own peaks (99.9th percentile) the soft clipper cuts"),
         "max_limit_db": Num(0, 18, 8, "the most the limiter takes off"),
+        "keep_db": Num(0, 18, 1.0, "the most attack the hits may lose, dB; 18: no limit"),
+        "least_crest_db": Num(0, 18, 9.0, "peak over average of the loudest stretches never under this; 0: no floor"),
         "fixed_gain_db": Num(-40, 60, -40, "use this gain into the limiter instead of searching (-40: search)"),
     }
 
@@ -67,8 +75,14 @@ class Master(Strip):
                                "max_limiting_db": 0.0, "said": "under the ceiling as it is"}
                 return y
         y = y / top                                             # from here the highest sample is 0 dBFS
-        if s["clip_db"] > 0:        # counted from the mix's own peaks: one stray spike must not use up the clipper
-            y = Clip(relative=True, ceiling_db=-s["clip_db"], knee_db=min(3.0, s["clip_db"])).apply(y)
+        hits = _Hits(x / float(np.abs(x).max()), s["keep_db"], s["least_crest_db"], rate)       # the mix as it came in
+        clip_db = s["clip_db"] if s["keep_db"] >= 18 else min(s["clip_db"], 2 * s["keep_db"])
+        while clip_db > 0:          # counted from the mix's own peaks: one stray spike must not use up the clipper
+            shaved = Clip(relative=True, ceiling_db=-clip_db, knee_db=min(3.0, clip_db)).apply(y)
+            if hits.kept(shaved):
+                y = shaved
+                break
+            clip_db = clip_db / 2 if clip_db > 0.4 else 0.0         # the clipper alone took too much: less of it
         env = _envelope(y)
         energy = hop_energy(y.astype(np.float32), rate)
         loud = integrated_lufs(energy)
@@ -77,7 +91,7 @@ class Master(Strip):
         asked, own = s["lufs"], 20 * np.log10(top)              # own: the gain that gives the part its level back
         search = s["fixed_gain_db"] == -40 and asked != 0 and loud is not None
         work_db, correction = ceiling - MARGIN_DB, 0.0
-        db, before = None, None
+        db, before, held = None, None, False
         for _ in range(3):                  # predict, write, measure; the measure corrects the next prediction
             work = float(gain(work_db))
             most = work_db + s["max_limit_db"] - env_top        # gain at which the limiter is at its cap
@@ -105,12 +119,22 @@ class Master(Strip):
                 db = s["fixed_gain_db"] + own if s["fixed_gain_db"] != -40 else min(own, most)
             if curve is None:
                 curve, _ = at(db)
+            if not hits.kept(y, curve):                         # as loud as the hits allow, no louder
+                low, high = min(work_db - env_top, db), db      # at ``low`` the limiter does nothing
+                for _ in range(7):
+                    middle = (low + high) / 2
+                    if hits.kept(y, at(middle)[0]):
+                        low = middle
+                    else:
+                        high = middle
+                db, held = low, True
+                curve, _ = at(db)
             out = (y * (gain(db) * curve)[:, None]).astype(np.float32)
             peak = _true_peak(out)                              # the more careful meter has the last word
             got = integrated_lufs(hop_energy(out, rate))
             over = peak - (ceiling - 0.02)
             short = 0.0 if not search or got is None else asked - got
-            if over <= 0 and (abs(short) <= 0.1 or (db >= most and short > 0)):
+            if over <= 0 and (abs(short) <= 0.1 or (short > 0 and (db >= most or held))):
                 break
             work_db -= max(over, 0.0) + (0.02 if over > 0 else 0.0)
             correction += short
@@ -120,8 +144,13 @@ class Master(Strip):
             got = integrated_lufs(hop_energy(out, rate))
         limiting = max(0.0, env_top + db - work_db)
         reached = asked == 0 or (got is not None and abs(got - asked) <= NEAR_LU)
+        lost, crest = hits.cost(y, curve)
         if got is None:
             said = "too short or too quiet to measure loudness"
+        elif held and not reached:
+            said = (f"{got:.1f} LUFS, not the {asked:.1f} asked: louder would take more than {s['keep_db']:g} dB of the hits' attack or leave "
+                    f"under {hits.floor:.1f} dB of peak over average (now {lost:.1f} dB of attack, {crest:.1f} dB). Loudness gives way, "
+                    "not the hits")
         elif reached:
             said = f"{got:.1f} LUFS, true peak {peak:.2f} dBTP, limiter {limiting:.1f} dB at most"
         elif limiting >= s["max_limit_db"] - 0.1:
@@ -131,8 +160,58 @@ class Master(Strip):
             said = f"asked {asked:.1f} LUFS, reached {got:.1f}"
         self.report = {"lufs": None if got is None else round(float(got), 2), "asked_lufs": asked or None, "reached": bool(reached),
                        "true_peak_dbtp": round(float(peak), 2), "ceiling_dbtp": ceiling,
-                       "max_limiting_db": round(float(limiting), 2), "gain_db": round(float(db - own), 3), "said": said}
+                       "max_limiting_db": round(float(limiting), 2), "gain_db": round(float(db - own), 3), "said": said,
+                       "attack_lost_db": round(float(lost), 2), "hits_judged": int(len(hits.onsets)), "peak_over_average_db": round(float(crest), 2),
+                       "clip_db": round(float(clip_db), 2), "held_by_the_hits": bool(held and not reached)}
         return out.astype(np.float64)
+
+
+class _Hits:
+    """What the hits of a mix were, so that what is done to it can be judged against them."""
+
+    def __init__(self, x: np.ndarray, keep_db: float, least_crest_db: float, rate: int):
+        self.keep, self.rate, self.bin = keep_db, rate, max(1, int(round(rate / 1000)))
+        env, power = self._bins(x, None)
+        window = min(3000, len(env))                                    # 3 s of 1 ms bins
+        self.windows = [(a, a + window) for a in range(0, len(env) - window + 1, max(window // 2, 1))] if window else []
+        loud = np.array([power[a:b].mean() for a, b in self.windows])
+        if self.windows:
+            self.windows = [w for w, p in zip(self.windows, loud) if p >= np.percentile(loud, 70)]
+        onsets = np.array([k for k in find_onsets(env) if k + 121 < len(env)], int)
+        self.onsets = np.array([k for k in onsets if any(a <= k < b for a, b in self.windows)], int)
+        if len(self.onsets) < 8:                                        # a short or sparse part: judge every hit it has
+            self.onsets = onsets
+        self.before = attack_crest_db(env, self.onsets) if len(self.onsets) else np.empty(0)
+        came = self._crest(env, power)
+        # a mix that came in flatter than the floor is not asked to be peakier than it was
+        self.floor = min(least_crest_db, came - (keep_db if came < least_crest_db else 0.0))
+
+    def _bins(self, x: np.ndarray, curve: np.ndarray | None) -> tuple[np.ndarray, np.ndarray]:
+        """Peak and mean square of every millisecond, after the limiter's gain ``curve``."""
+        n = len(x) // self.bin * self.bin
+        env = _env_1ms(x[:n].astype(np.float32), self.rate).astype(np.float64)
+        power = np.square(x[:n], dtype=np.float64).mean(axis=1).reshape(-1, self.bin).mean(axis=1)
+        if curve is not None:
+            g = curve[:n].astype(np.float64).reshape(-1, self.bin)
+            env, power = env * g.min(axis=1), power * (g * g).mean(axis=1)
+        return env, power
+
+    def _crest(self, env: np.ndarray, power: np.ndarray) -> float:
+        got = [20 * np.log10(env[a:b].max() + 1e-12) - 10 * np.log10(power[a:b].mean() + 1e-20) for a, b in self.windows
+               if power[a:b].mean() > 1e-12]
+        return float(np.median(got)) if got else 0.0
+
+    def cost(self, x: np.ndarray, curve: np.ndarray | None = None) -> tuple[float, float]:
+        """``(attack lost by the median hit, peak over average of the loudest stretches)`` of ``x`` after ``curve``."""
+        env, power = self._bins(x, curve)
+        lost = float(np.median(self.before - attack_crest_db(env, self.onsets))) if len(self.onsets) else 0.0
+        return lost, self._crest(env, power)
+
+    def kept(self, x: np.ndarray, curve: np.ndarray | None = None) -> bool:
+        if self.keep >= 18 and self.floor <= 0:
+            return True
+        lost, crest = self.cost(x, curve)
+        return lost <= self.keep + 0.02 and crest >= self.floor - 0.02
 
 
 def _envelope(x: np.ndarray, chunk: int = 1 << 18, pad: int = 64) -> np.ndarray:

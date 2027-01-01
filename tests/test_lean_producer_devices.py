@@ -426,16 +426,16 @@ def test_the_parallel_bus_brings_up_the_body_of_the_drums():
     y = d.run(d.bus("drums.parallel"), x)
     body = np.concatenate([np.arange(k * len(one) + RATE // 20, k * len(one) + RATE // 4) for k in range(2, 8)])
     assert db(y[body]) - db(x[body]) > 2.0
-    assert 20 * np.log10(np.abs(y).max() / np.abs(x).max()) < 1.0
+    assert 0 <= 20 * np.log10(np.abs(y).max() / np.abs(x).max()) < 4.0                          # the hits lose nothing
 
 
 def test_the_masters_two_depths():
     x = song(8.0)
     crest = lambda y: 20 * np.log10(np.abs(y).max()) - db(y)                                   # noqa: E731
-    deep = d.run(d.strip("master", lufs=-10, clip_db=6, max_limit_db=12), x)
-    shallow = d.run(d.strip("master", lufs=-10, clip_db=0, max_limit_db=12), x)
+    deep = d.run(d.strip("master", lufs=-10, clip_db=6, max_limit_db=12, **NO_RULE), x)
+    shallow = d.run(d.strip("master", lufs=-10, clip_db=0, max_limit_db=12, **NO_RULE), x)
     assert not np.array_equal(deep, shallow) and crest(deep) < crest(shallow) + 0.1
-    held = d.strip("master", lufs=-6, clip_db=0, max_limit_db=2)
+    held = d.strip("master", lufs=-6, clip_db=0, max_limit_db=2, **NO_RULE)
     d.run(held, x)
     assert held.report["max_limiting_db"] <= 2.05 and not held.report["reached"]
 
@@ -503,6 +503,44 @@ def test_every_element_has_a_finish_a_score_can_write():
 
 # ---- the master ------------------------------------------------------------------------------------------------
 
+NO_RULE = {"keep_db": 18, "least_crest_db": 0}
+
+
+def attack_and_crest(x, mix):
+    """The median attack of the hits of ``mix`` as they are in ``x``, and the peak over average of ``x``."""
+    from djai.lean.mastering import _env_1ms, attack_crest_db, find_onsets
+    hits_ = find_onsets(_env_1ms((mix / np.abs(mix).max()).astype(np.float32), RATE))
+    assert len(hits_) >= 10
+    return float(np.median(attack_crest_db(_env_1ms(x.astype(np.float32), RATE), hits_))), 20 * np.log10(np.abs(x).max()) - db(x)
+
+
+@pytest.mark.parametrize("asked,clip", [(-8.0, 0.0), (-6.0, 6.0)])
+def test_loudness_gives_way_not_the_hits(asked, clip):
+    x = song(12.0) * 0.5
+    m = d.master("club", lufs=asked, clip_db=clip, max_limit_db=18)                     # whatever depth is asked
+    y = d.run(m, x)
+    before, after = attack_and_crest(x, x), attack_and_crest(y, x)
+    assert before[0] - after[0] <= 1.15 and after[1] >= min(9.0, before[1] - 1.0) - 0.4
+    assert m.report["held_by_the_hits"] and not m.report["reached"] and "Loudness gives way" in m.report["said"]
+    assert m.report["attack_lost_db"] <= 1.05 and true_peak_dbtp(y)[0] <= d.CEILING_DBTP
+    loud = d.master("club", lufs=asked, clip_db=clip, max_limit_db=18, **NO_RULE)
+    z = d.run(loud, x)
+    unheld = attack_and_crest(z, x)                                                     # and what the rule kept back
+    assert loud.report["lufs"] > m.report["lufs"] + 1.0 and before[0] - unheld[0] > 1.05 and unheld[1] < 9.0
+    assert m.report["hits_judged"] >= 8                                  # a short part is judged on all its hits
+    easy = d.master("club", lufs=-20)                                                   # nothing to hold back
+    d.run(easy, x)
+    assert easy.report["reached"] and not easy.report["held_by_the_hits"]
+
+
+def test_no_drum_chain_clips():
+    from djai.lean.producer.devices_presets import chain_for
+    for style in d.STYLES:
+        for role in ("kick", "snare", "hats", "percussion"):
+            assert not any(kind == "clip" for kind, _ in chain_for(role, style)), (style, role)
+    assert "clip" not in str(d.bus("drums.parallel").set["steps"][0].set) and len(d.bus("drums.parallel").set["steps"]) == 1
+
+
 def song(seconds=12.0):
     x = noise(seconds, 0.03, 3) + sine(55, seconds, 0.2)
     for k in range(int(seconds * 2)):
@@ -513,7 +551,7 @@ def song(seconds=12.0):
 @pytest.mark.parametrize("lufs", [-14.0, -9.0])
 def test_master_reaches_its_loudness_under_the_ceiling(lufs):
     pyloudnorm = pytest.importorskip("pyloudnorm")
-    m = d.master("club", lufs=lufs)
+    m = d.master("club", lufs=lufs, **NO_RULE)                      # the loudness machinery on its own
     y = d.run(m, song())
     assert pyloudnorm.Meter(RATE).integrated_loudness(y.astype(np.float64)) == pytest.approx(lufs, abs=0.3)
     assert true_peak_dbtp(y)[0] <= d.CEILING_DBTP and m.report["reached"]
@@ -523,7 +561,7 @@ def test_master_says_when_it_cannot():
     x = noise(8.0, 0.002)
     for k in range(16):
         x[k * RATE // 2:k * RATE // 2 + 40] += 0.9                   # nothing but clicks is loud
-    m = d.strip("master", lufs=-8, max_limit_db=3)
+    m = d.strip("master", lufs=-8, max_limit_db=3, **NO_RULE)
     y = d.run(m, x)
     assert not m.report["reached"] and m.report["max_limiting_db"] == pytest.approx(3, abs=0.1)
     assert "cannot" not in m.report["said"] and "limiter is at its 3 dB" in m.report["said"]
@@ -561,7 +599,7 @@ def test_one_stray_spike_does_not_use_up_the_master():
     x = song(8.0) * 0.5
     spiky = x.copy()
     spiky[RATE:RATE + 3] = 0.99                                     # three samples, far over everything else
-    plain, with_spike = d.master("house", lufs=-9), d.master("house", lufs=-9)
+    plain, with_spike = d.master("house", lufs=-9, **NO_RULE), d.master("house", lufs=-9, **NO_RULE)
     d.run(plain, x)
     y = d.run(with_spike, spiky)
     assert with_spike.report["reached"] and plain.report["reached"]
