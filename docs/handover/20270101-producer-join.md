@@ -1,69 +1,58 @@
-# The producer, joined (1 January 2027)
+# The producer, joined: train 1 (1 January 2027)
 
-Branch `claude/producer-join-20270101`. No pull request yet: the lead opens it. **Implemented and tested; nothing has been heard.**
+Branch `claude/producer-join-20270101`. The lead opens the pull request to `main` from it. **Implemented and tested; nothing
+has been accepted by ear.**
 
-## What is joined, at which commit
-Merged as pushed, round after round. "newer" = commits on the builder's branch that are not in the join.
+## What is in train 1
+Every builder branch as it stood up to about 19:10 UTC, then the heads the lead named for train 1: checks `e759c631`, the
+agent's steps block `017a211b`, production, voice `7129d93e`, style-afro `fcf939f1`, hits `67ce97a6`, render `1ad892f4`, and the
+lead's documents and, last, the lead's head with gate A's intro engine (`b235aebc`). `git log --first-parent` shows each merge with its commit.
 
-| Branch `claude/…` | Joined up to | Newer |
+Material is at `153ff5fc`. The newer `f5006c19` makes the delivery tests' made song lose its figure; the lead has it travel with
+the ears builder's changed fixture in train 2.
+
+## Left out, for train 2
+- `material` `f5006c19` and later (with the ears commit that changes the made song), `daw-survey` `62f408e1` and later, `amapiano`
+  rhythm choice, `hits` `1c509ae8` (kick choice), `agent` after `017a211b`, `render` `561eaf01` and later, `bass`, `synth`
+  (the renaming of the five imitations was not pushed), and whatever the other builders pushed after 19:10 (among them `material` `6410b87b`, which needs an
+  instrument line in the delivery tests' made song; `style-reggaeton` `b1904d48`, a sixth style; `daw-survey` `31a32d0c`; `style-afro`,
+  whose builder asked to hold `6abbff2c` for a corrected head).
+- `sounds_kits.files()` was not restored: nothing calls it; `credits.py` reads a kit's own table, and tests render and credit
+  every kit piece.
+
+## Changes made in the join (not a builder's own)
+- `pyproject.toml`: the producer's data files go into the package; `tests/test_lean_producer_join.py` holds the patterns to it.
+- `tools/ops/setup_env.sh`: sound packs only when `DJAI_PRODUCER_PACKS` is set (`core` takes the recorded hits too); else one
+  line saying how.
+- `sound_registry.sounds()`: a sound file that does not load is raised by name every time, never half a registry.
+- `score.check`, `python -m djai.lean.producer`: plain words for recordings that are not on the machine.
+- A take carries `fit` to the material, the voice and its remarks; a take of the song's melody part can lead a drop (tested).
+- The producer has the drum map as the tool `drum`. The hook check does not count a take of the singer when the hook is the
+  instrument's figure.
+- Drums (`sounds_drums.py`): claps and shakers strike on time, the open hat rings out, shaker and rim take the roles the styles use.
+- Merge conflicts resolved: the yardstick's allow-list and table (several rounds), `credits.py`, `render.py` (cache key with value
+  moves), `render_track.py` (lead-in and choke lanes with value moves).
+- Other builders' tests touched, each by a few lines: two scores dropped the style `none`, which the score now refuses
+  (delivery, ears); the rhythms' score check counts sounds as present.
+- `sounds_keys.py`: release and pedal noises are cached by path. Cached by name, a test's fake noise came back as the piano's key-off.
+
+## Public-repository check
+Every `.json` score under `docs/`, `tests/` and `producer/` was read for written notes: bass, chords and pads, short chops, and
+drop leads that their pages say are new (the builder confirmed the Afro marimba figure). No score carries a song's melody as
+notes; the song's tunes appear by name. No Arabic lyric or song-service link was found in scores or tests. Two style files and
+`docs/research/STYLE-AFRO-HOUSE.md` cite tutorial and reference videos with their titles, as research sources.
+
+## The suite
+`tests/test_lean_producer_*.py`, `test_lean_knowledge.py`, `test_lean_architecture.py`, `test_lean_booth_dj.py`, `test_canary.py`,
+`pytest -n 4`, Surge XT installed (`tools/ops/setup_surge.sh`):
+| When | With the sound packs | Without |
 | --- | --- | --- |
-| confident-hypatia-lckt61 | `ee494bc3` | 1 |
-| producer-style-club-20270101 | `458d9b20` | 0 |
-| producer-style-house-20270101 | `cf9d782d` | 0 |
-| producer-style-afro-20270101 | `cf9e6d8c` | 2 |
-| producer-style-amapiano-20270101 | `333d9026` | 0 |
-| producer-style-reggaeton-20270101 | `8471f2f7` | 1 |
-| producer-drums-20270101 | `f8e86c68` | 0 |
-| producer-hits-20270101 | `d1009c51` | 0 |
-| producer-instruments-20270101 | `4e9cbc7f` | 0 |
-| producer-bass-20270101 | `d9824bad` | 3 |
-| producer-synth-20270101 | `992704d3` | 0 |
-| producer-voice-20270101 | `147cc0cb` | 1 |
-| producer-material-20270101 | `de340eec` | 0 |
-| producer-devices-20270101 | `76a75088` | 0 |
-| producer-render-20270101 | `da187f8a` | 1 |
-| producer-checks-20270101 | `bb66fe4e` | 0 |
-| producer-ears-20270101 | `c80fa797` | 0 |
-| producer-craft-20270101 | `6c562465` | 0 |
-| producer-production-20270101 | `c8d4c7da` | 0 |
-| producer-daw-survey-20270101 | `c7aad5e1` | 0 |
-| producer-agent-20270101 | `4a845327` | 1 |
+| `dd23e9e6`, whole suite | 1,666 passed, 0 failed, 0 skipped | 1,631 passed, 0 failed, 35 skipped |
+| `b235aebc` (lead's intro engine head merged), its five test files | 234 passed | 234 passed |
 
-## What the join added
-- `pyproject.toml`: the producer's data files go into the package. Proved once by building a wheel and listing it (107 tracked
-  files, none missing); `tests/test_lean_producer_join.py` now holds the patterns to it.
-- `tools/ops/setup_env.sh` fetches the sound packs (about 1.1 GB when written). The fetch line was run; the whole script was not.
-- A missing pack in plain words: `python -m djai.lean.producer make|plan` names the packs that are not here, and `score.check`
-  says a sound's recordings are missing.
-- `tests/test_lean_producer_join.py`: every `sounds_*.py` loads with no name twice; the five example scores pass `score.check`
-  with the real registry; the missing-pack message; the data files.
+The 35 skips without packs are the builders' own tests that need the recordings: `test_lean_producer_racks.py` (33),
+`test_lean_producer_hits.py` (1), `test_lean_producer_latin.py` (1).
 
-## Renders end to end
-All five example scores rendered on a **made-up** song with the real sounds (3 to 4 minutes of audio each, 47 to 191 s to
-render, 63 to 122 s to check, no silent track). The tunes `hook` and `riff` were written by hand then, because the reader had
-not arrived. With the reader, the house example (its `riff` swapped for `hook`: no riff is read on the made song) rendered in
-47 s: 32 checks ok, 4 unsure, 2 not measured, no fault. No real song was tried by the join.
-
-## Red, and who has it
-`tests/test_lean_producer_*.py`, `test_lean_knowledge.py`, `test_lean_architecture.py`, `test_lean_booth_dj.py`,
-`test_canary.py`, `pytest -n 4`: 1,149 tests, 4 red, with the packs and without.
-
-| Red | Why | Who |
-| --- | --- | --- |
-| `credits::test_every_registered_sound_has_a_known_licence_and_every_cc_by_file_its_credit` | `kit.club_kick: no licence is known` (the drum machine's `kit.*`) | credits builder, told |
-| `credits::test_every_recorded_sound_has_a_made_one_to_stand_in_for_it` | newest round; a recorded sound has no made stand-in | credits builder |
-| `sound_yardstick::test_every_registered_sound_passes` | two faults seen before the drum machine came in: `hit.kick_808` late, `stab.saw` early | bass builder (his newer commits) |
-| `sound_yardstick::test_the_table_covers_every_sound_and_brings_each_role_to_one_level` | `kit.*`, `stab.saw` and a few more are not in the table | bass builder, told |
-
-Without the packs, `test_lean_producer_hits.py:189` skips itself ("no sample packs on this machine"). The skip is in the
-builder's test; the join added none.
-
-## Not joined
-- bass, its newest commits: conflict with the join in `sound_yardstick.json` and its test. The bass builder was asked to merge
-  the join branch and resolve.
-- `claude/producer-promises-20270101` and `claude/producer-likeness-20270101`: on nobody's list to join; the lead decides.
-
-## For the lead
-- `sound_registry.sounds()` marks itself done before it imports the `sounds_*` files. After one of them fails, later calls hand
-  out half a registry without a word. The file is shared ground: not changed here.
-- `ruff check src tests` had 12 errors, all in older tests, as on the base commit of the first join.
+## Not proven
+A wheel was built and listed in an earlier round; the set-up script was not run as a whole; no real song was rendered by the join
+itself (the builders' real-song pages are theirs); a machine without Surge XT skips its tests.

@@ -200,6 +200,11 @@ def stubs(monkeypatch):
         monkeypatch.setitem(sys.modules, f"djai.lean.{module}", stub)
         monkeypatch.setattr(djai.lean, module, stub, raising=False)          # ``from . import x`` reads this
     sys.modules["djai.lean.ear_audit"].is_fault = is_fault
+    # the sheet's reading of bars off on the finished file: it pulls the bar readers, which the stubbed stages cannot serve
+    sheet = types.ModuleType("djai.lean.song_check.sheet")
+    sheet.bars_off_check = lambda rep, track=None: {"name": "bars_off", "passed": True, "value": 0, "limit": 0, "judged": True,
+                                                    "advisory": True}
+    monkeypatch.setitem(sys.modules, "djai.lean.song_check.sheet", sheet)
     return s
 
 
