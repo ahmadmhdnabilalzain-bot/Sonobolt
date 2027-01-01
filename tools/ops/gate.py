@@ -71,13 +71,16 @@ def main(argv: list[str]) -> int:
         out.parent.mkdir(exist_ok=True)
         started = time.monotonic()
         with open(out.parent / f"S{number}.log", "w") as log:
-            subprocess.run([sys.executable, "-W", "ignore", "-c", BUILD, song, stems, out], cwd=tree, env=env, stdout=log, stderr=log, check=False)
+            ended = subprocess.run([sys.executable, "-W", "ignore", "-c", BUILD, song, stems, out], cwd=tree, env=env, stdout=log, stderr=log,
+                                   check=False).returncode
             subprocess.run([sys.executable, "-W", "ignore", "-m", "djai.lean.song_check", out, "--intro-only", "--out", f"{out}-sheet"],
                            cwd=tree, env=env, stdout=log, stderr=log, check=False)
         files = sorted(out.glob("*.mp3"))
         digest = hashlib.sha256(files[0].read_bytes()).hexdigest() if files else None
         same = "" if number not in APPROVED else "  APPROVED BYTES" if digest == APPROVED[number] else "  NOT THE APPROVED BYTES"
-        wrong += bool(same) and digest != APPROVED[number] or digest is None
+        if ended:       # killed or crashed: a file it left is an earlier try, not what this engine makes
+            same += f"  BUILD DID NOT FINISH (exit {ended})"
+        wrong += ended != 0 or number in APPROVED and digest != APPROVED[number] or digest is None
         print(f"{tree.name}  {number}  {(digest or 'no file')[:12]}{same}  {(time.monotonic() - started) / 60:.1f} min", flush=True)
         for sheet in sorted(Path(f"{out}-sheet").glob("*.txt")):
             for line in sheet.read_text(encoding="utf-8").splitlines():
