@@ -1,14 +1,15 @@
 """The example scores (DJAI-685): each can be played, and each keeps the rules of its own style."""
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from djai.lean.producer import examples, score, sound_registry, styles
+from djai.lean.producer import examples, score, sound_registry, style_rules, styles
 
 ROLE_OF = {"kick": "kick", "snare": "snare", "clap": "snare", "hat": "hats", "ride": "hats", "perc": "percussion", "shaker": "percussion",
            "bass": "bass", "pad": "chords", "stab": "chords", "chords": "chords", "keys": "chords", "lead": "lead", "pluck": "lead",
-           "string": "lead", "mallet": "lead"}
+           "string": "lead", "mallet": "lead", "zither": "lead"}
 PITCHED = {"bass", "chords", "lead"}
 RULED = {*styles.DRUMS, "bass", "chords", "lead"}      # the roles a style's arrangements say something about
 BASS_RANGES = {"bass.sub": (24, 55), "bass.house": (28, 60), "bass.log": (28, 60), "bass.festival": (28, 52), "bass.808": (24, 55)}   # as registered
@@ -169,10 +170,26 @@ def test_the_singer_stays_whole(made):
     """As the human remixers of the owner's examples did: long passes of the voice in the song's order and pitch, and at most
     one short line that returns."""
     _, the = made
+    builds = [s for s in the["sections"] if s["kind"] == "build"]
     takes = [p for t in the["tracks"] if t.get("part") == "voice" for p in t["play"]]
+    takes = [p for p in takes if not (p["take"][1] - p["take"][0] < 1 and any(s["from"] <= p["at"] < s["to"] for s in builds))]   # the build's cuts
     long, short = [p for p in takes if p["take"][1] - p["take"][0] >= 15], [p for p in takes if p["take"][1] - p["take"][0] < 15]
     assert len(long) == 2 and all(p["take"][1] - p["take"][0] <= 49 and not p.get("pitch") and p.get("stretch", 1) == 1 for p in long)
     assert sorted(long, key=lambda p: p["at"]) == sorted(long, key=lambda p: p["take"][0])
     assert len({tuple(p["take"]) for p in short}) <= 1 and all(p["take"][1] - p["take"][0] in (4, 8) for p in short)
     beats = [p for t in the["tracks"] if role(t) == "kick" for p in t["play"]]
     assert any(p["at"] < k["from"] < p["at"] + p["take"][1] - p["take"][0] for p in long for k in beats), "the beat never enters under the singer"
+
+
+def test_the_club_example_keeps_the_rules_of_its_style():
+    """On a song whose hook is played on the melody part at song bars 41 and 57."""
+    the = examples.example("club")
+    figure = SimpleNamespace(part="melody", bars=4, where=[41, 57], from_=41)
+    song = SimpleNamespace(bars=80, bpm=124.0, parts=examples.SONG["parts"], tunes={"riff": figure, "hook": figure},
+                           kept=lambda ranges: {"lines": 0.9})
+    line = np.full(80 * 16, np.nan)
+    bass = next(t for t in the["tracks"] if t["name"] == "bass")["play"][0]
+    for bar, step, length, pitch, _ in bass["notes"]:
+        at = (bar - 1) * 16 + step - 1
+        line[at:at + length] = score.midi(pitch)
+    assert style_rules.faults(the, song, line=line) == []
