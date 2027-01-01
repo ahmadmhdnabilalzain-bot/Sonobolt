@@ -40,11 +40,11 @@ def test_at_least_four_variants_of_each_kind_of_drum_and_fills(afro):
             assert len(afro.patterns(role, 0.9 if kind != "melodic" else 0.5, kind)) >= 2, (kind, role)
 
 
-def test_the_arabic_setting_is_the_measured_one_and_club_the_harder(afro):
-    arabic, club = styles.style("afro_house", "arabic"), styles.style("afro_house", "club")
-    assert arabic.tempo.usual == 118 < afro.tempo.usual <= club.tempo.usual
-    assert arabic.lufs < afro.lufs <= club.lufs and arabic.balance["lead"] > afro.balance["lead"]
-    assert any(p.variant == "arabic" for p in arabic.bass["patterns"])
+def test_the_default_follows_the_measured_remix_and_club_is_harder(afro):
+    club = styles.style("afro_house", "club")
+    assert afro.tempo.usual == 118 < club.tempo.usual
+    assert afro.lufs < club.lufs and afro.balance["lead"] > club.balance["lead"]
+    assert any(p.name == "long low" and not p.variant for p in afro.bass["patterns"])
 
 
 def test_the_layers_leave_each_other_room(afro):

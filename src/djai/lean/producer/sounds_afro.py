@@ -266,9 +266,14 @@ def files_of(name: str) -> list[tuple[str, str]] | None:
     return sounds_hits.files_of(_DJEMBE[name]) if name in _DJEMBE else None
 
 
+def _play(events, rate: int, values: dict, *, entry: dict) -> np.ndarray:
+    """The hits builder's player, from here: the credits ask the module of a sound's player for its files."""
+    return sounds_hits.make(events, rate, values, entry=entry)
+
+
 def _djembe(name: str, words: str) -> None:
     entry = _DJEMBE[name]
-    register(Sound(name, "drum", "percussion", words, partial(sounds_hits.make, entry=entry), "CC0-1.0 (hits-swirly)",
+    register(Sound(name, "drum", "percussion", words, partial(_play, entry=entry), "CC0-1.0 (hits-swirly)",
                    params={"tune": _p(-7, 7, 0, "semitones"), "decay": _p(0.1, 1, 1, "share of the ring that is kept")},
                    ready=partial(sounds_hits._here, entry)))
 
