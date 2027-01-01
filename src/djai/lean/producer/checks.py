@@ -1418,74 +1418,33 @@ def _gaps(r: _Remix) -> Line:
                 if found else "No dead gap") + " (under -55 dBFS for 0.4 s or more between the first sound and the last; silences written in the score are left out).")
 
 
-def _style_balance(name: str, variant: str | None = None) -> dict | None:
-    """Loudness of each role against the kick, in dB, as the style wants it. None while the style says nothing."""
+def _style(name: str, variant: str | None = None):
+    """The style as ``styles`` has it, or None while there is none of that name."""
     try:
         from . import styles
-        found = styles.style(name, variant).balance
+        return styles.style(name, variant)
     except Exception:  # noqa: BLE001 - no styles yet, or no style of that name: then there is nothing to compare with
         return None
+
+
+def _style_balance(name: str, variant: str | None = None) -> dict | None:
+    """Loudness of each role against the kick, in dB, as the style wants it. None while the style says nothing."""
+    found = getattr(_style(name, variant), "balance", None)
     return dict(found) if found else None
 
 
-def _k_loudness(x: np.ndarray, rate: int) -> float | None:
-    """Gated loudness in the manner of BS.1770, read from the spectrum of the mono sum: quick, and fit for comparing tracks
-    with each other (a wide track reads a little low)."""
-    a = _Audio(x, rate)
-    k = np.ones(len(a.hz))
-    for top, bottom, gain in loudness.k_filters(rate):
-        k *= np.abs(gain * freqz(top, bottom, worN=a.hz, fs=rate)[1]) ** 2
-    blocks = uniform_filter1d(a.spec @ k.astype(np.float32), max(int(0.4 * rate / a.HOP), 1))[::max(int(0.1 * rate / a.HOP), 1)]
-    blocks = blocks[blocks > blocks.max(initial=0.0) * 1e-5]
-    if not len(blocks) or blocks.max() < 1e-10:
-        return None
-    return _db(float(blocks[blocks > blocks.mean() * 0.1].mean()))
-
-
-def _full_passages(r: _Remix) -> list[tuple[float, float]]:
-    """Remix bars where everything plays: the drops, else the bars in which the score asks for a kick."""
-    drops = [(s["from"], s["to"]) for s in r.sections if s["kind"] == "drop"]
-    if drops:
-        return drops
-    kicked = sorted({r.bar_at(t) for track in r.tracks(lambda t: "sound" in t and r.role(t) == "kick") for t in r.drum_hits(track)})
-    return [(b, b + 1) for b in kicked if r.inside(b, b + 1)]
-
-
-def _tone(r: _Remix) -> Line:
-    spans = _full_passages(r)
-    x = [r.mix.stereo[r.frame(a):r.frame(b)] for a, b in spans]
-    x = np.concatenate(x).astype(np.float64) if x else np.zeros((0, 2))
-    if len(x) < 16384 or np.abs(x).max() < 1e-4:
-        return Line("tone", MISSING, None, "No drop or passage with a kick was rendered to read the tone of.")
-
-    def power(signal):
-        return welch(signal, r.rate, nperseg=16384, axis=0)[1]
-    hz = np.fft.rfftfreq(16384, 1 / r.rate)
-    spec = power(x).sum(axis=1)
-    mid, side = power((x[:, 0] + x[:, 1]) / 2), power((x[:, 0] - x[:, 1]) / 2)
-    out = []                                                  # (dB outside, words)
-    for centre, low, high in zip(THIRDS, TONE_MIN, TONE_MAX):
-        if centre * 2 ** (1 / 6) > r.rate / 2:
-            continue
-        level = _db(float(spec[(hz >= centre * 2 ** (-1 / 6)) & (hz < centre * 2 ** (1 / 6))].sum() / spec.sum()))
-        if level > high + 3:
-            out.append((level - high, f"too much at {centre} Hz: {level - high:+.0f} dB over the fullest of four human remixes"))
-        elif level < low - 3:
-            out.append((low - level, f"too little at {centre} Hz: {level - low:+.0f} dB under the leanest of them"))
-    for (a, b), low, high in SIDES:
-        if b > r.rate / 2:
-            continue
-        band = (hz >= a) & (hz < b)
-        wide = _db(float(side[band].sum())) - _db(float(mid[band].sum()))
-        if wide > high + 3 or (wide < low - 3 and a >= 120):                    # a low end without sides is no fault
-            far = wide - high if wide > high else wide - low
-            out.append((abs(far), f"{a} to {b} Hz: the side is {wide:.0f} dB against the middle, theirs {low:g} to {high:g}"))
-    how = (f"third octaves of the {'drops' if any(s['kind'] == 'drop' for s in r.sections) else 'bars with a kick'} against the same of four human remixes (club and "
-           "pop), 3 dB of room. Never a fault: four records are few, and amapiano or reggaeton may rightly differ")
-    if not out:
-        return Line("tone", OK, None, f"Tone and width lie within those of the human remixes: {how}.")
-    worst = "; ".join(words for _, words in sorted(out, reverse=True)[:5])
-    return Line("tone", UNSURE, int(spans[0][0]), f"{worst}" + (f"; and {len(out) - 5} more" if len(out) > 5 else "") + f". Measured: {how}.")
+def _tempo(r: _Remix) -> Line:
+    style = _style(r.score.get("style"), r.score.get("variant"))
+    if style is None:
+        return Line("tempo", MISSING, None, f"No style {r.score.get('style')!r} to take its tempo range from.")
+    low, high, most = style.tempo.low, style.tempo.high, style.tempo.most_stretch
+    voice = [(abs(r.bpm / (r.material.bpm * p.get("stretch", 1)) - 1), int(p["at"])) for t, p in r.takes if t["part"] in VOICE_PARTS]
+    far, bar = max(voice, default=(0.0, None))
+    inside = low <= r.bpm <= high
+    state = FAULT if far > 1.5 * most else UNSURE if far > most or not inside else OK
+    return Line("tempo", state, bar if far > most else None, f"{r.bpm:g} BPM, the style plays {low:g} to {high:g}" + ("" if inside else ": outside it")
+                + (f"; the singer is played {100 * far:.0f} % from their own speed, the style bears {100 * most:.0f} % (half and double time as the takes say)"
+                   if voice else "; the singer is nowhere taken") + ". From the score and the style file.")
 
 
 def _balance(r: _Remix) -> Line:
@@ -1644,7 +1603,7 @@ _LINES: dict[str, Callable[[_Remix], Line]] = {f.__name__[1:]: f for f in (
     _energy_loud, _energy_low, _energy_hits, _energy_bright, _energy_pulse, _energy_sections, _drop_strongest, _breaks_lower, _energy_curve,
     _voice_bare, _low_steady, _singer, _old_drums_trace, _voice_present, _hook, _tune, _old_drums, _old_drums_quiet, _flam, _voice_time, _drums_time, _tuning, _pitch_clash,
     _voice_masked, _kick_bass, _low_mono, _width, _tone, _sibilance, _loudness, _true_peak, _clipping, _clicks, _gaps, _balance,
-    _phrases, _mix_ends, _tension, _second_drop, _unchanged)}
+    _tempo, _phrases, _mix_ends, _tension, _second_drop, _unchanged)}
 NAMES = tuple(_LINES)
 
 

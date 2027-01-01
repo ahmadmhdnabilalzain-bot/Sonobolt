@@ -329,7 +329,7 @@ def sound() -> dict[str, checks.Line]:
 def test_a_sound_remix_passes_every_line(sound):
     # made-up instruments have neither a style's balance nor a record's tone
     # and the made-up drums repeat, so they cannot be traced
-    wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone", "old_drums_trace")]
+    wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone", "old_drums_trace", "tempo")]
     assert not wrong, "\n".join(wrong)
 
 
@@ -800,6 +800,15 @@ def test_the_tone_of_the_human_remixes_passes_and_a_bump_is_named():
     assert bump.state == "unsure" and "252 Hz" in bump.text and bump.bar == 21, bump
     mono = checks.check(_shaped(side_db=(-20, -40, -40, -4, -3)), _score(), MATERIAL, only=("tone",))[0]
     assert mono.state == "unsure" and "side" in mono.text, mono
+
+
+def test_a_tempo_the_style_does_not_play_and_a_singer_rushed(monkeypatch):
+    style = SimpleNamespace(tempo=SimpleNamespace(low=150, high=170, most_stretch=0.65), balance={})
+    monkeypatch.setattr(checks, "_style", lambda name, variant=None: style)
+    assert lines(_score(), ("tempo",))["tempo"].state == "ok"
+    style.tempo = SimpleNamespace(low=118, high=128, most_stretch=0.08)
+    got = lines(_score(), ("tempo",))["tempo"]
+    assert got.state == "fault" and "outside" in got.text and "60 %" in got.text, got
 
 
 # ---------------------------------------------------------------- form
