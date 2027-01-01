@@ -340,3 +340,13 @@ def test_a_shutdown_is_a_stop_and_not_counted_against_the_song(tmp_path):
         assert not list((out / "trying").iterdir()) and _run(out, [7], good)[0].asked == [7]
     finally:
         signal.signal(signal.SIGTERM, keep)
+
+
+def test_a_machine_with_its_own_thread_count_still_builds_as_the_gate_does(monkeypatch):
+    """``gate.py`` forces 2 threads, as the approved files were built: a value the machine already had must not stand."""
+    monkeypatch.setenv("OMP_NUM_THREADS", "8")
+    again = importlib.util.spec_from_file_location("final_run_env", HERE)
+    module = importlib.util.module_from_spec(again)
+    sys.modules[again.name] = module
+    again.loader.exec_module(module)
+    assert os.environ["OMP_NUM_THREADS"] == "2"

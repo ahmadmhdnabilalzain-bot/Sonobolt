@@ -54,8 +54,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-for _name, _value in (("OMP_NUM_THREADS", "2"), ("HF_HUB_OFFLINE", "1")):     # as the approved files were built
-    os.environ.setdefault(_name, _value)
+os.environ["OMP_NUM_THREADS"] = "2"                  # as the approved files were built, whatever the machine had set (``gate.py`` too)
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tools/stemtrain"), str(ROOT / "tools/stemtrain/jobs")]
 
 REPO = "ahmadmhdnabilalzain-bot/sonobolt"
