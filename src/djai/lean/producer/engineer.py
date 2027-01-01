@@ -29,6 +29,7 @@ CLIP_FIRST = -2.0                    # a part's own peaks clipped this far under
 IDLE_DB = 1.5                        # the limiter taking less than this is not what flattens a mix
 USUAL_BUS = {"drums": ("drums", "drums.parallel"), "music": ("music",), "voice": ("voice",)}
 ROOM_DB = 1.5                        # peak over average to spare before a bus is clipped for loudness
+CLIP_STEP_UP_DB = 1.5                # and goes this much deeper a round while a quiet drop has room
 CLIP_STEP_DB = 1.0                   # the master's clipper backs off this much a round when the peaks suffer
 LIMITER_PER_DB = 2.0        # what a dB of asked loudness costs the limiter, about: its peak figure moves more than the ask
 MARK = "engineer"
@@ -223,6 +224,7 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
                     lambda s, n=name: _bell(s, n, roles[n], 2500, -2.0))
     _density_move(score, faults, got, add)
     _bus_move(score, faults, got, add)
+    _clipper_move(faults, got, out, add)
     # squashed peaks or hits and a clipper at work: it backs off, and the loudness gives way
     clipped = float(got["master"].get("clip_db") or 0.0)
     hurt = [f for f in faults if f["id"] in ("peak_over_average", "attack") and f["off"] < 0]
@@ -250,6 +252,26 @@ def _density_move(score: dict, faults: list, got: dict, add) -> None:
             _device(s, n, got["roles"][n], "clip").update(relative=True, ceiling_db=CLIP_FIRST, knee_db=2.0)
 
     add("density", tight[0], f"{' and '.join(names)}: peaks clipped {-CLIP_FIRST:g} dB (the limiter was over its cap)", change)
+
+
+def _clipper_move(faults: list, got: dict, out: dict, add) -> None:
+    """A quiet drop that the limiter's cap stops, with peak over average and attack still to spare: the master's clipper takes
+    a little of the work, to the depth the standard allows."""
+    quiet = [f for f in faults if f["id"] == "loudness" and f["off"] < 0]
+    master = got["master"]
+    now, deepest = float(master.get("clip_db") or 0.0), standards.standard("clip")["high"]
+    if not quiet or "clip" in out or now >= deepest - 0.05:
+        return
+    if (master.get("max_limiting_db") or 0.0) < standards.standard("limiting")["high"] - 0.3:
+        return                                  # the limiter has room: something else holds the loudness back
+    drops = [p for p in got["passages"] if p["kind"] == "drop"]
+    for key, name, room in (("peak_over_average_db", "peak_over_average", 1.0), ("attack", "attack", 1.0)):
+        figures = [p["mix"][key] if key.endswith("_db") else p.get(key) for p in drops]
+        if any(v is not None and v < standards.standard(name)["low"] + room for v in figures):
+            return
+    deeper = round(min(now + CLIP_STEP_UP_DB, deepest), 1)
+    add("clip", quiet[0], f"master clip_db {now:g} -> {deeper:g}: the limiter is at its cap and the hits have room",
+        lambda s, d=deeper: s.setdefault("master", {}).update(clip_db=d))
 
 
 def _bus_move(score: dict, faults: list, got: dict, add) -> None:

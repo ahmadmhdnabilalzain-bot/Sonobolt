@@ -288,3 +288,14 @@ def test_a_quiet_drop_with_room_gets_its_peakiest_bus_clipped_and_keeps_the_usua
     assert [m[0] for m in again if m[0][0] == "bus"] == [("bus", "bass")], "once a bus, then the next that holds peaks"
     flat = got | {"passages": [drop | {"mix": {"peak_over_average_db": 9.5}}]}
     assert not [m for m in engineer.propose(score, quiet, flat) if m[0][0] == "bus"], "no room, no clip"
+
+
+def test_the_clipper_goes_deeper_only_when_the_limiter_is_the_stop_and_the_hits_have_room():
+    drop = {"kind": "drop", "name": "drop", "mix": {"peak_over_average_db": 13.0}, "tracks": {}, "attack": 8.0}
+    got = {"roles": {}, "peaks": {}, "master": {"clip_db": 0.0, "max_limiting_db": 5.0, "reached": False}, "passages": [drop]}
+    score = {"style": "house", "sections": [], "tracks": [], "master": {"lufs": -9.0}}
+    quiet = [{"id": "loudness", "where": "drop", "off": -2.0, "severity": 2.0, "value": -13.0}]
+    assert engineer.apply(score, engineer.propose(score, quiet, got))["master"] == {"lufs": -9.0, "clip_db": 1.5}
+    for changed in ({"master": {"clip_db": 3.0, "max_limiting_db": 5.0}}, {"master": {"clip_db": 0.0, "max_limiting_db": 2.0, "reached": False}},
+                    {"passages": [drop | {"attack": 5.5}]}, {"passages": [drop | {"mix": {"peak_over_average_db": 9.5}}]}):
+        assert not [m for m in engineer.propose(score, quiet, got | changed) if m[0] == "clip"], changed
