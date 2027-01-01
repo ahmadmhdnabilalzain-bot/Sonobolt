@@ -553,6 +553,8 @@ def test_no_drum_chain_clips():
     for style in d.STYLES:
         for role in ("kick", "snare", "hats", "percussion"):
             assert not any(kind == "clip" for kind, _ in chain_for(role, style)), (style, role)
+    for element in ("kick", "clap", "hats", "hand_percussion"):
+        assert not any(step["kind"] == "clip" for step in d.finish(element, 124)), element
     assert "clip" not in str(d.bus("drums.parallel").set["steps"][0].set) and len(d.bus("drums.parallel").set["steps"]) == 1
 
 
