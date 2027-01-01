@@ -106,7 +106,7 @@ def test_no_word_is_left_in_half_at_the_ends_and_a_held_note_is_said(tmp_path):
     assert np.abs(y[int(1.2 * R):int(1.9 * R)]).max() > 0.05
     said = voice.remarks(s, "voice", 2, 3, 120)
     assert any("starts" in line and "silenced" in line for line in said)
-    assert any("ends" in line and "held note" in line and "nothing is sung at bar" in line for line in said)
+    assert any("ends" in line and "held note" in line and "the nearest pause is at bar" in line for line in said)
 
 
 @needs_rubberband
@@ -260,3 +260,35 @@ def test_cut_points_are_where_the_singer_breathes_and_snap_moves_or_refuses():
     assert a != 1.25 and b in places or b == 2.4
     with pytest.raises(ValueError):
         voice.snap(s, 1, 3.4, reach=0.3)                                        # deep in the held note
+
+
+def _db(a) -> float:
+    return 10 * np.log10(np.mean(np.square(a, dtype=float)) + 1e-20)
+
+
+@needs_rubberband
+def test_a_span_inside_one_long_phrase_plays_and_says_so():
+    s = song(bpm=120, bars=10, notes=[(2, 1 + k, 1.0, 220 + 7 * k) for k in range(20)])          # one phrase, bars 2 to 7
+    y = voice.take(s, "voice", 3.25, 4.25, 120)                                                  # inside it on both sides
+    assert _db(y) > _db(s.read("vocals", int(s.at(3.25)), int(s.at(4.25)))) - 3
+    said = voice.remarks(s, "voice", 3.25, 4.25, 120)
+    assert any("starts" in line and "inside" in line and "the nearest pause is at bar" in line for line in said)
+    assert any("ends" in line and "the nearest pause is at bar" in line for line in said)
+
+
+@needs_rubberband
+def test_no_take_is_twenty_decibels_under_the_stem_it_was_cut_from(tmp_path):
+    notes = [(1, 1 + k, 1.0, 220 + 9 * k) for k in range(10)] + [(5, 3, 0.5, 262), (6, 1, 3, 247)]
+    (tmp_path / "words.json").write_text('[{"start": 0.0, "end": 4.6}, {"start": 9.0, "end": 12.9}]')        # times that stretch
+    s = song(bpm=120, bars=12, notes=notes, folder=tmp_path)
+    x = s.audio["vocals"]
+    x[int(14 * R):int(16 * R)] += tone(2.0, 294) * 10 ** (-32 / 20)                              # singing 32 dB under the rest
+    loud = _db(x[:2 * R])
+    seen = 0
+    for a in np.arange(1, 10, 0.5):
+        for bars, bpm in ((0.5, 120), (1, 120), (2, 150)):
+            stem = s.read("vocals", int(s.at(a)), int(s.at(a + bars)))
+            if _db(stem) > loud - 35:
+                seen += 1
+                assert _db(voice.take(s, "voice", float(a), float(a + bars), bpm)) > _db(stem) - 20, (a, bars, bpm)
+    assert seen > 20

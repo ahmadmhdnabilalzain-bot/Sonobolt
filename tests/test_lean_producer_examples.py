@@ -12,7 +12,7 @@ ROLE_OF = {"kick": "kick", "snare": "snare", "clap": "snare", "hat": "hats", "ri
            "string": "lead", "mallet": "lead", "zither": "lead"}
 PITCHED = {"bass", "chords", "lead"}
 RULED = {*styles.DRUMS, "bass", "chords", "lead"}      # the roles a style's arrangements say something about
-BASS_RANGES = {"bass.sub": (24, 55), "bass.house": (28, 60), "bass.log": (28, 60), "bass.festival": (28, 52), "bass.808": (24, 55)}   # as registered
+BASS_RANGES = {"bass.sub": (24, 55), "bass.house": (28, 60), "bass.log": (28, 60), "bass.festival": (28, 52), "bass.808": (24, 55), "bass.reese": (28, 55)}   # as registered
 
 
 def family(sound: str) -> str:
@@ -78,7 +78,7 @@ def chord_tones(name: str) -> set[int]:
 
 
 def test_there_is_an_example():
-    assert set(examples.names()) == {"club", "house", "afro_house", "amapiano", "reggaeton"}
+    assert set(examples.names()) == {"club", "house", "afro_house", "amapiano", "reggaeton", "future_rave"}
     for name in examples.names():
         assert examples.example(name)["style"] == name and examples.text(name).endswith("}")
         assert len((examples.FOLDER / f"{name}.json").read_text().splitlines()) <= 260
