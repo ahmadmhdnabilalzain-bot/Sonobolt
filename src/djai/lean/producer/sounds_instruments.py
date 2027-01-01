@@ -50,14 +50,14 @@ class Inst:
     bright: float = 0.0           # dB above 3 kHz
     onset: float = -34.0          # where the note begins, dB under its peak: later for slow bows, so they are not late
     chorus: bool = False          # many voices in each recording: tuned by ``ensemble_cents``
+    hand: str = ""                # played by hand, never quite even, with ornaments: "pluck", "wind" or "bar"
+    ornament: float = 0.0         # the usual share of the places that get one
     bars: bool = False            # struck bars, whose upper partials are no harmonics: tuned by the fundamental alone
     borrow: int = 0               # where a note has few takes, its neighbours this many semitones off serve as further ones
     touch: float = 0.0            # dB taken off above 2.5 kHz at velocity 0, for sets recorded at one strength only
     roll: bool = False            # a plucked sound that can be rolled: ``tremolo`` strikes it again and again
     once: bool = False            # a take that sounds a second time (the next pluck, a knock) is cut off there
     tuned_by: str = ""            # a set too damped to read takes the tuning of the same note in this set of its pack
-    hand: str = ""                # played by hand, never quite even, with ornaments: "pluck", "wind" or "bar"
-    ornament: float = 0.0         # the usual share of the places that get one
 
 
 @dataclass(frozen=True)
