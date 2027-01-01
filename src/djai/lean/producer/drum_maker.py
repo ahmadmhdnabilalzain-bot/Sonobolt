@@ -92,7 +92,7 @@ def _finish(x: np.ndarray, rate: int, seconds: float = 0.01) -> np.ndarray:
 
 def kick(values: dict, rate: int, rng: np.random.Generator, recorded: np.ndarray | None) -> np.ndarray:
     """One kick, mono. ``tune`` (Hz of the body), ``length`` (seconds), ``punch``, ``click``, ``drive`` (0 to 1);
-    ``sustain`` (0 to 1) holds the body level before it falls; ``late_ms`` and ``flip`` move and turn the whole hit, to
+    ``harmonics`` (0 to 1) adds the note's second and third; ``sustain`` (0 to 1) holds the body level before it falls; ``late_ms`` and ``flip`` move and turn the whole hit, to
     line it up with a bass. ``recorded``: a recorded kick or bass drum, of which what lies over 110 Hz is laid in step with the body."""
     tune, length, punch, click = values["tune"], values["length"], values["punch"], values["click"]
     t = np.arange(int(max(length * 2.2, 0.05) * rate)) / rate            # to 45 dB under: nothing audible is cut
@@ -109,9 +109,14 @@ def kick(values: dict, rate: int, rng: np.random.Generator, recorded: np.ndarray
     body = dense(np.sin(2 * np.pi * np.cumsum(hz) / rate)) * env
     thud = 100 + 130 * np.exp(-t / 0.007)
     body = body + 0.7 * punch * dense(np.sin(2 * np.pi * np.cumsum(thud) / rate)) * attack * np.exp(-t / 0.022)
+    if harmonics := values.get("harmonics", 0.0):          # the note's second and third, where a released kick has its body
+        phase = 2 * np.pi * np.cumsum(hz) / rate
+        body = body + harmonics * (0.4 * np.sin(2 * phase) + 0.25 * np.sin(3 * phase)) * env
     x = body
     if recorded is not None:
         layer = _band(onto_beat(_mono(recorded), rate, 0.002), rate, low=110)
+        if below := values.get("knock_below", 0.0):
+            layer = _band(layer, rate, high=below, order=4)
         layer = align(layer, body, rate, low=60, high=400)[: len(x)]
         layer *= 0.3 * np.abs(body).max() / max(float(np.abs(layer).max()), 1e-9)
         x = x.copy()
@@ -128,8 +133,9 @@ def kick(values: dict, rate: int, rng: np.random.Generator, recorded: np.ndarray
 def _click(x: np.ndarray, t: np.ndarray, amount: float, rate: int, rng: np.random.Generator) -> np.ndarray:
     """The beater: noise at 2 to 7 kHz and a knock under it. Its share of the whole hit between 2 and 6 kHz is set, not
     its level: -38 dB at ``amount`` 0, -16 dB at 1, whatever the body does."""
-    top = _band(rng.standard_normal(len(t)), rate, 2000, 7000) * np.exp(-t / 0.0035) * np.minimum(1.0, t / 0.0003)
-    knock = _band(rng.standard_normal(len(t)), rate, 600, 1800) * np.exp(-t / 0.007) * np.minimum(1.0, t / 0.0005)
+    # spread over some 12 ms: the same energy in 3 ms stood as a spike far over what a released kick has
+    top = _band(rng.standard_normal(len(t)), rate, 2000, 7000) * np.exp(-t / 0.012) * np.minimum(1.0, t / 0.0015)
+    knock = _band(rng.standard_normal(len(t)), rate, 600, 1800) * np.exp(-t / 0.016) * np.minimum(1.0, t / 0.0015)
     click = top + 2.4 * knock
     hz = np.fft.rfftfreq(len(t), 1 / rate)
     band = (hz >= 2000) & (hz < 6000)
@@ -196,6 +202,8 @@ def vary(recorded: np.ndarray, values: dict, rate: int, rng: np.random.Generator
     x = soxr.resample(np.asarray(recorded, np.float64), rate * ratio, rate)
     top = _band(x, rate, low=7000, order=1)
     x = (x + top * (10 ** (rng.uniform(-1.5, 1.5) / 20) - 1)) * 10 ** (rng.uniform(-0.7, 0.7) / 20)
+    if air := values.get("air", 0.0):
+        x = x + _band(x, rate, low=6000, order=2) * (10 ** (7 * air / 20) - 1)
     decay = values.get("decay", 1.0)
     if decay < 1:
         keep = max(int(len(x) * decay), min(len(x), rate // 50))

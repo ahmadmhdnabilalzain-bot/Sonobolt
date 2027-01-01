@@ -50,14 +50,15 @@ class Inst:
     bright: float = 0.0           # dB above 3 kHz
     onset: float = -34.0          # where the note begins, dB under its peak: later for slow bows, so they are not late
     chorus: bool = False          # many voices in each recording: tuned by ``ensemble_cents``
+    hand: str = ""                # played by hand, never quite even, with ornaments: "pluck", "wind" or "bar"
+    ornament: float = 0.0         # the usual share of the places that get one
     bars: bool = False            # struck bars, whose upper partials are no harmonics: tuned by the fundamental alone
     borrow: int = 0               # where a note has few takes, its neighbours this many semitones off serve as further ones
     touch: float = 0.0            # dB taken off above 2.5 kHz at velocity 0, for sets recorded at one strength only
     roll: bool = False            # a plucked sound that can be rolled: ``tremolo`` strikes it again and again
     once: bool = False            # a take that sounds a second time (the next pluck, a knock) is cut off there
     tuned_by: str = ""            # a set too damped to read takes the tuning of the same note in this set of its pack
-    hand: str = ""                # played by hand, never quite even, with ornaments: "pluck", "wind" or "bar"
-    ornament: float = 0.0         # the usual share of the places that get one
+    trim: float = 0.0             # dB on the whole sound: a very short strike levelled by loudness would pass 0 dBFS
 
 
 @dataclass(frozen=True)
@@ -280,7 +281,7 @@ def _rolled(events: list[Event], speed: float) -> list[Event]:
     return out
 
 
-def _played(events: list[Event], amount: float, hand: str) -> tuple[list[Event], dict]:
+def _played(events: list[Event], amount: float, hand: str, loose: float = 1.0) -> tuple[list[Event], dict]:
     """The part as a player would give it: no two strikes the same, a grace note from the neighbour above where a phrase
     begins, long plucked notes rolled, a slide in from the note just played, a short trill, a blown phrase scooped into and
     dropped off. Returns the events and
@@ -295,8 +296,8 @@ def _played(events: list[Event], amount: float, hand: str) -> tuple[list[Event],
         if not e.nth:
             out.append(e)
             continue
-        start, velocity = e.start + 0.012 * late, e.velocity * (0.92 + 0.16 * strength)
-        pitch = e.pitch + 0.08 * (cents - 0.5)
+        start, velocity = e.start + 0.012 * late * loose, e.velocity * (1.0 + loose * (0.16 * strength - 0.08))
+        pitch = e.pitch + 0.08 * (cents - 0.5) * loose
         opens = not k or e.start - (order[k - 1].start + order[k - 1].length) > 0.2
         closes = k + 1 == len(order) or order[k + 1].start - (e.start + e.length) > 0.25
         ornament = len(pitches) >= 3 and chance < amount
@@ -354,7 +355,7 @@ def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.n
     if inst.roll and values.get("tremolo", 0.0) > 0:
         events = _rolled(events, values["tremolo"])
     if inst.hand:
-        events, bends = _played(events, values.get("ornament", inst.ornament), inst.hand)
+        events, bends = _played(events, values.get("ornament", inst.ornament), inst.hand, values.get("loose", 1.0))
     release, attack = values.get("release", inst.release), values.get("attack", 0.0)
     tune = "chorus" if inst.chorus else "bars" if inst.bars else ""
     cut, slurred = _legato(events, inst.legato)
@@ -420,6 +421,8 @@ def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.n
     if bright and end:
         high = sosfilt(butter(1, 3000, "highpass", fs=rate, output="sos"), out, axis=0)
         out = (out + (10 ** (bright / 20) - 1) * high).astype(np.float32)
+    if inst.trim:
+        out *= np.float32(10 ** (inst.trim / 20))
     return out
 
 
@@ -464,7 +467,7 @@ INSTRUMENTS = [
     Inst("guitar.muted", "chords", "short muted electric guitar: funk and afro chops, plucked sixteenths", _v(_one("inst_blackgreen", "muted")),
          40, 86, release=0.06),
     Inst("zither.qanun", "lead", "real qanun, plucked; tremolo 10 to 13 rolls long notes: oriental leads and answers",
-         _v(_one("inst_qanun", "qanun")), 50, 91, release=1.8, touch=9.0, roll=True, once=True, bright=-5.0, hand="pluck", ornament=0.7),
+         _v(_one("inst_qanun", "qanun")), 50, 91, release=3.0, touch=9.0, roll=True, once=True, bright=-5.0, hand="pluck", ornament=0.7),
     Inst("lute.sitar", "lead", "sitar, plucked and left to ring: Indian hooks and drones (the recording's origin is unproven)", _v(_one("inst_sitar", "sitar")), 36, 81,
          release=1.5, borrow=2, touch=7.0, roll=True, bright=-4.0, hand="pluck", ornament=0.5),
     Inst("lute.sitar_slide", "lead", "sitar sliding into each note: ornament for the ends of phrases", _v(_one("inst_sitar", "sitar_slide")),
@@ -491,7 +494,7 @@ INSTRUMENTS = [
     Inst("fiddle.erhu_short", "lead", "erhu, short bow strokes: nimble folk riffs", _v(_one("inst_erhu", "erhu_stac")), 62, 84,
          release=0.1),
     Inst("brass.stabs", "chords", "trumpet and trombone short together: brass hits",
-         ((_one(BRASS, "trumpet_stac"),), (_one(BRASS, "trombone_stac"),)), 46, 74, release=0.12),
+         ((_one(BRASS, "trumpet_stac"),), (_one(BRASS, "trombone_stac"),)), 46, 74, release=0.12, trim=-6.0),
     # singers at several pitches: only two recordings of forty, and only where the mean of the voices and the strongest one both
     # stand within 10 cents on every note, at the start and round the loop (docs/handover/20270101-producer-instruments.md)
     Inst("choir.ah", "texture", "low tenor choir singing ah, D3 to B3 only: held chords under a lift or a break",
@@ -533,7 +536,8 @@ def sound(inst: Inst) -> Sound:
                   "attack": Param(0.0, 2.0, 0.0, "extra swell at the start, seconds"),
                   "bright": Param(-12.0, 12.0, inst.bright, "dB above 3 kHz"),
                   **({"tremolo": Param(0.0, 16.0, 0.0, "strikes a second on every note; 0 plucks it once")} if inst.roll else {}),
-                  **({"ornament": Param(0.0, 1.0, inst.ornament, "share of the places that get a grace note, roll, scoop or fall")}
+                  **({"ornament": Param(0.0, 1.0, inst.ornament, "share of the places that get a grace note, roll, scoop or fall"),
+                      "loose": Param(0.0, 1.0, 1.0, "unevenness of the strikes; 0 where it must sit exactly on another")}
                      if inst.hand else {})},
                  partial(ready, inst))
 

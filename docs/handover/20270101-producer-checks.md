@@ -134,13 +134,13 @@ is said without blocking `done`; `fault` is for something written that does not 
 | `source` (4) | none | a part clips; nothing above about 0.72 of the top frequency | the split parts | who owns the audio, whether it is official stems |
 | `stems` (5) | voice, drums, bass or instruments missing | a part silent | the song folder | how clean the split is |
 | `versions` (49) | a version missing or silent, radio not shorter, instrumental or a cappella of another length | never (`not measured` when none is written) | `rendered.versions` = name to audio | what is in them; **nothing writes them yet** (row 13) |
-| `chops` (15) | a chop is written and not heard | no chop; over 60 % of hits on top of the singer | chop tracks at their hits, the voice | whether the cut is the hook |
-| `dubs` (16) | no drop has the singer or a chop in its 4 bars before | some drops have not | voice and chop tracks | whether it is a key syllable |
+| `chops` (15) | a chop is written and not heard | a chop barely heard; no chop; over 60 % of chop hits on top of the singer | `chop.` tracks at their hits, and voice takes of half a bar or less played again (stutters) | whether the cut is the hook |
+| `dubs` (16) | no drop has the singer or a chop in its 4 bars before (a drop that follows a drop is not asked) | some drops have not | voice and chop tracks | whether it is a key syllable |
 | `vocal_space` (18) | no send (above -45 dB), delay or reverb on the voice, or a sung verse without any | loudest send under -32 dB | the score only | how the room sounds; bus effects |
-| `motif` (31) | a drop with no lead or riff heard | over 70 % of its notes on top of the singer | lead tracks at their notes | whether it is a good answer |
-| `pads` (32) | a pad is written and not heard | no pad; 4-bar stretches move under 0.25 octaves and 2 dB | the pad's own track | texture changes inside a stretch |
+| `motif` (31) | a drop with no lead or riff heard | the lead barely heard; over 70 % of a written lead's notes on top of the singer | written leads at their notes; takes of the song's melody marked `lead`, or with no role | whether it is a good answer |
+| `pads` (32) | a pad is written and not heard | a pad barely heard; no pad; 4-bar stretches move under 0.25 octaves and 2 dB | the pad's own track | texture changes inside a stretch |
 | `mangled` (33) | a written effect changes the sound's shape under 3 dB | nothing of the song is mangled | part tracks against their takes | mangling done by a strip; chops are taken at their word |
-| `glue` (43) | the voice shares a bus with drums | a bus without compressor, or past 4:1 | the score only (buses are not in the tracks) | what the bus does to the sound |
+| `glue` (43) | the voice shares a bus with drums | a bus without compressor or clipper, or past 4:1 | the score only (buses are not in the tracks) | what the bus does to the sound |
 | `throws` (44) | a send over -9 dB unmoved for 16 bars or more | no send moves up 6 dB within 2 bars before a new section | the score only | whether the throw lands on a word |
 
 Not done: none of the eight was run on a real song or a real render; a full check's time with them was not measured.
@@ -148,6 +148,30 @@ Not done: none of the eight was run on a real song or a real render; a full chec
 **Track levels.** The renderer hands tracks over before the section levels and the master's gain; the checks put both back from its report before asking whether a part is heard. Until 1 January 2027 they did not, and read parts of real renders 4 to 5 dB too quiet, or more.
 
 **The standards lines on released records** (7 store originals as they are, their three loudest 16 s standing for drops): `true_peak` faults 6 (commercial masters often pass -1 dBTP), `tone` 3, `low_mono` 2, `peaks` 1. These are the targets for what we make, not a judgement of the records; with limits drawn at the releases' 10th and 90th percentile, some releases fall outside by construction.
+
+### Heard, band by band
+`chops`, `dubs`, `motif` and `pads` judge "heard" by third octaves (31 Hz to 16 kHz): per frame, how far the sound's own strongest bands lie under the mix in
+the same band; the median over the frames where it sounds. Up to 12 dB: heard. 12 to 18: barely (`unsure`). Past 18: not heard (`fault`). Both numbers are our
+own judgement of masking, not a hearing model. The other lines of `checks.py` still compare whole levels (18 dB).
+
+### On real renders (1 January 2027)
+Four trials rendered and checked: song 99 club, songs 99 and 66 future rave, song 66 club v12. Nobody listened to these lines against the audio; "true" below
+is read from the score and from measurements.
+
+| Line | First run | Finding | Now |
+| --- | --- | --- | --- |
+| `motif`, song 99 club | fault | wrong: the song's recorded hook plays in both drops, as a take | ok |
+| `motif`, v12 | fault at bars 45, 105 | wrong: a take of the song's melody, level +3, 3.9 dB under the mix in its range | unsure at bar 89: the only lead there (oud, 112 notes) lands on the singer 93 % of the time. True; may be intended in a sung chorus drop |
+| `pads`, rave 99 and 66 | fault "cannot be heard" | wrong: 24 dB under the whole mix, 7 dB under it in its own range | ok |
+| `chops`, rave 99 | fault "cannot be heard" | too strong: 12.7 dB under in its own range | unsure, barely heard |
+| `chops`, song 99 club and v12 | unsure "no chop" | wrong: the voice is stuttered as short takes | ok on 99; v12 unsure: the cuts from bar 119 are barely heard (13 dB) |
+| `glue`, song 99 club and v12 | unsure "no compressor" | wrong: a clipper on the drum bus is the glue | ok |
+| `dubs`, rave 99 | unsure for two drops | wrong: those drops follow a drop | ok |
+| `vocal_space`, rave 99 and 66, bar 17 | fault | true: no send, move or effect, and the voice alone falls 22 to 68 dB within 0.45 s of a phrase | unchanged |
+| `source`, song 99 | unsure "nothing above 15.8 kHz" | true of the file; the limit (0.72 of the top) is close to it | unchanged |
+| `source` on 66; `stems`; `versions`; `mangled`; `throws`; v12 `throws` | ok, unsure, not measured | agree with the scores | unchanged |
+
+A full check of one render takes 62 to 119 s on this 4-core machine (all lines, not only these).
 
 ## The checks against the owner's words (store song 66, version 11)
 
@@ -173,4 +197,3 @@ builds_differ, kick, peaks and low_middle (12 also third_octaves): the owner's f
 Limits: the thresholds that are ours were set on these refused remixes, so that they fail is not proof; no released **remix** has been run
 by this session (the lead has them). A pop original fails build and running_bass, which do not apply to it, and often true_peak, width
 and mono_fold. Builds and drops are found from the audio and can be wrong. Taste is not judged.
-
