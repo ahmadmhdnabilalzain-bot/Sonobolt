@@ -5,7 +5,8 @@
   so a fill or a leftover of the voice in one pass does not count. With it: rhythm, range, how far the passes agree, and
   the bars where the recording itself is cleanest to take.
 * ``loops``: every 1, 2 and 4 bar sung phrase ranked as a loop: how often it returns (by sound), clean start and end (a
-  start may lie up to a beat before the bar line), strength, its words, how much of it sits on the chords of the hook.
+  start may lie up to a beat before the bar line), strength, how much of it sits on the chords of the hook. Faint sound in
+  the voice part (maybe a leftover of another part) ranks last and is never "sure".
 * ``lyric_map`` and ``kept``: the distinct lines with their places, so a plan can count what share it keeps. By the words;
   by sound where none are known, and it says which.
 * ``block_sections``: sections from the levels, where no words name any.
@@ -34,18 +35,21 @@ STEPS = BEATS * 4
 PARTS = (("melody", "other", 48, 4), ("bass", "bass", 24, 3))       # name, stem, lowest MIDI, octaves read
 PER_OCTAVE = 36
 QUIET_BAR = 0.15            # a bar with less voice than this share is one where nobody sings
-SAME_FIGURE = 0.6           # cosine of what starts when, for one passage to be the same figure as another
+SAME_FIGURE = 0.55          # cosine of what starts when: on a real song the true repeats lie over 97 of 100 other pairs
 FIGURE_RETURNS = 3
-SURE_RETURNS, SURE_ALIKE, SURE_AGREE = 4, 0.7, 0.6
+SURE_RETURNS, SURE_ALIKE, SURE_AGREE = 4, 0.6, 0.7
+CANDIDATES = 6              # passages of each part whose notes are read before one is chosen
+BASS_WORTH = 0.25            # a bass line repeats in any song: it wins only where the melody has next to nothing
 ONSET_SHARE = 0.25          # of the strong starts: a weaker one is no note
 NOTE_AGREE = 0.4            # a note fewer passes agree on is left out
-SAME_SOUND = 0.8            # cosine of the voice's spectrum, step by step, for the same line sung again
+SAME_SOUND = 0.65           # of the voice's spectrum step by step: on a real song 99 of 100 unrelated bar pairs lie under 0.6
 LOOP_COVER = 0.35
+FAINT = 0.05                # strength of a phrase 5 dB and more under the usual singing: maybe a leftover of another part
 VOICE_UNDER_DB, VOICE_FLOOR_DB = 24.0, -55.0
 BREATH_S = 0.3
 KEPT_COVER = 0.8
 SAME_WORDS = 0.75
-TOP_LOOPS = 6
+TOP_LOOPS, TOP_WHOLE = 6, 4   # the best loops of a length, and beside them whole phrases that may be sung only once
 BLOCK_BARS = 8
 
 
@@ -125,9 +129,10 @@ def _repeats(sim: np.ndarray, s: int, length: int, same: float) -> list[int]:
     return sorted(out)
 
 
-def _choose(chroma: np.ndarray, quiet: np.ndarray, chorus: np.ndarray, sections: list[dict]) -> dict | None:
+def _candidates(chroma: np.ndarray, quiet: np.ndarray, chorus: np.ndarray, sections: list[dict]) -> list[dict]:
+    """The passages that return most, the best first, no two on the same ground."""
     bars = len(quiet)
-    best = None
+    found = []
     for length in (1, 2, 4):
         if bars < length * FIGURE_RETURNS:
             continue
@@ -138,16 +143,23 @@ def _choose(chroma: np.ndarray, quiet: np.ndarray, chorus: np.ndarray, sections:
             if counts[s] < 1 or not x[s].any():
                 continue
             where = _repeats(sim, s, length, SAME_FIGURE)
-            held = sum(float(counts[w]) for w in where)          # returns where it can be heard as the song's own
-            if len(where) < FIGURE_RETURNS or held < 2:
+            if len(where) < FIGURE_RETURNS or sum(counts[w] for w in where) < 2:
                 continue
             begins = max((sec["from"] for sec in sections if sec["from"] <= s + 1), default=1)
             alike = float(np.mean([sim[s, w] for w in where if w != s]))
-            # more bars of the song explained wins; a longer figure must explain a tenth more than a shorter one
-            key = (round(held * length * (1.0 - 0.1 * np.log2(length))), (s + 1 - begins) % length == 0, round(alike, 2), -s)
-            if best is None or key > best["key"]:
-                best = {"key": key, "start": s, "bars": length, "where": where, "alike": alike}
-    return best
+            # returns under singing count half (a booth's section names are often wrong there); a longer figure must
+            # explain a tenth more than a shorter one, and how alike the passes are weighs twice
+            held = sum(1.0 if counts[w] >= 1 else 0.5 for w in where)
+            key = (held * length * (1.0 - 0.1 * np.log2(length)) * alike ** 2, (s + 1 - begins) % length == 0, -s)
+            found.append({"key": key, "start": s, "bars": length, "where": where, "alike": alike})
+    out: list[dict] = []
+    for c in sorted(found, key=lambda c: c["key"], reverse=True):
+        ground = {w + k for w in c["where"] for k in range(c["bars"])}
+        if all(len(ground & g["ground"]) < 0.5 * len(ground) for g in out):
+            out.append({**c, "ground": ground})
+        if len(out) == CANDIDATES:
+            break
+    return out
 
 
 def _pitch_of(starts: np.ndarray, low: int) -> float | None:
@@ -168,11 +180,18 @@ def _pitch_of(starts: np.ndarray, low: int) -> float | None:
     return low + (k + off) * 12 / PER_OCTAVE
 
 
+def gathered(pitches: list[float]) -> list[float]:
+    """Each note in the octave nearest the middle one when it lies more than a fifth off: overtones make octaves unsure."""
+    middle = float(np.median(pitches))
+    return [p - 12 * np.round((p - middle) / 12) if abs(p - middle) > 7 else p for p in pitches]
+
+
 def _consensus(level: np.ndarray, starts: np.ndarray, takes: list[int], length: int, low: int) -> list[list]:
     """``[step from 0, sixteenths long, MIDI, share of passes that agree, level]`` of the middle of the passes."""
     size = length * STEPS
     s = np.stack([starts[:, t * STEPS:t * STEPS + size] for t in takes])
-    c = np.median(np.stack([level[:, t * STEPS:t * STEPS + size] for t in takes]), axis=0)
+    each = np.stack([level[:, t * STEPS:t * STEPS + size] for t in takes])
+    c = np.median(each, axis=0)
     middle = np.median(s, axis=0)
     flux = middle.sum(axis=0)
     if flux.max() <= 0:
@@ -182,10 +201,11 @@ def _consensus(level: np.ndarray, starts: np.ndarray, takes: list[int], length: 
     onsets = [k for k in range(size) if flux[k] > strong and flux[k] >= around[k] and flux[k] >= 0.6 * around[k + 2]]
     out = []
     for i, k in enumerate(onsets):
-        pitch = _pitch_of(middle[:, k], low)
+        # the pitch is read on what sounds at the start: the attack itself is smeared over its neighbours
+        pitch = _pitch_of(c[:, k], low)
         if pitch is None:
             continue
-        agree = [p is not None and abs((p - pitch + 6) % 12 - 6) <= 0.6 for p in (_pitch_of(x[:, k], low) for x in s)]
+        agree = [p is not None and abs((p - pitch + 6) % 12 - 6) <= 0.6 for p in (_pitch_of(x[:, k], low) for x in each)]
         b = int(round((pitch - low) * PER_OCTAVE / 12))
         end = onsets[i + 1] if i + 1 < len(onsets) else size
         held = next((j for j in range(k + 1, end) if c[max(b - 1, 0):b + 2, j].max() < 0.5 * c[max(b - 1, 0):b + 2, k].max()), end)
@@ -199,36 +219,46 @@ def figure(song, sections: list[dict], cents: float, degrees: list[int]) -> dict
     voice = _voice_bars(song)
     quiet = voice < QUIET_BAR
     chorus = np.array([_in_chorus(k, sections) for k in range(song.bars)])
+    best = None
     for name, stem, low, octaves in PARTS:
         level, starts = _spectra(song, stem, low, octaves)
+        # what starts on every pitch at once is a drum left in the part, not a note
+        starts = np.maximum(starts - np.median(starts, axis=0, keepdims=True), 0)
         chroma = starts.reshape(octaves, PER_OCTAVE, -1).sum(axis=0).reshape(12, PER_OCTAVE // 12, -1).sum(axis=1)
         # the middle of the sixteenths around is taken off: a hiss or a swell that starts everywhere says nothing
         chroma = np.maximum(chroma - median_filter(chroma, size=(1, 9)), 0)
-        found = _choose(chroma, quiet, chorus, sections)
-        if not found:
-            continue
-        length, where = found["bars"], found["where"]
-        clear = [w for w in where if quiet[w:w + length].all()]
-        notes = _consensus(level, starts, clear if len(clear) >= FIGURE_RETURNS else where, length, low)
-        if len(notes) < 2 or len({int(round(n[2])) for n in notes}) < 2:
-            continue
-        take = min(clear or where, key=lambda w: (round(float(voice[w:w + length].mean()), 2), w))
-        agree = float(np.mean([n[3] for n in notes]))
-        sure = len(where) >= SURE_RETURNS and found["alike"] >= SURE_ALIKE and agree >= SURE_AGREE and len(notes) >= 3
-        loud = max(n[4] for n in notes)
-        own = [n[2] - cents / 100 for n in notes]
-        made = [[k // STEPS + 1, k % STEPS + 1, held, tunes.named(tunes.snapped(p, degrees)), round(0.5 + 0.45 * f / loud, 2)]
-                for (k, held, _, _, f), p in zip(notes, own)]
-        ordered = sorted(made, key=lambda n: midi_of(n[3]))
-        return {"state": "sure" if sure else "unsure", "part": name, "bars": length, "where": [w + 1 for w in where],
-                "alike": round(found["alike"], 2), "agree": round(agree, 2), "notes": made,
-                "raw": [[n[0], n[1], n[2], tunes.named(p), n[4]] for n, p in zip(made, own)],
-                "pitches": [[k // STEPS + 1, k % STEPS + 1, held, round(p, 2), round(a, 2)]
-                            for (k, held, _, a, _), p in zip(notes, own)],
-                "rhythm": "".join("x" if any(n[0] == k for n in notes) else "." for k in range(length * STEPS)),
-                "range": [ordered[0][3], ordered[-1][3]], "take": [take + 1, take + 1 + length],
-                "take_voice": round(float(voice[take:take + length].mean()), 2), "under_voice": len(where) - len(clear)}
-    return None
+        for found in _candidates(chroma, quiet, chorus, sections):
+            length, where = found["bars"], found["where"]
+            clear = [w for w in where if quiet[w:w + length].all()]
+            notes = _consensus(level, starts, clear if len(clear) >= SURE_RETURNS else where, length, low)
+            different = len({int(round(n[2])) % 12 for n in notes})
+            if len(notes) < 2 or different < 2:
+                continue
+            agree = float(np.mean([n[3] for n in notes]))
+            # a line is richer than a pulse on one or two notes; a bass line returns in any song and counts less
+            value = found["key"][0] * min(different, 4) / 4 * agree * (1.0 if name == "melody" else BASS_WORTH)
+            if best is None or value > best["value"]:
+                best = {**found, "value": value, "notes": notes, "agree": agree, "part": name, "clear": clear, "different": different}
+    if best is None:
+        return None
+    length, where, notes, clear = best["bars"], best["where"], best["notes"], best["clear"]
+    take = min(clear or where, key=lambda w: (round(float(voice[w:w + length].mean()), 2), w))
+    # a bass line that returns is what bass lines do: it is never called the song's hook on this evidence alone
+    # with the singer over every pass it may be his leftover that returns: two passes without him are asked
+    sure = (best["part"] == "melody" and len(where) >= SURE_RETURNS and len(clear) >= 2 and best["alike"] >= SURE_ALIKE
+            and best["agree"] >= SURE_AGREE and best["different"] >= 3)
+    loud = max(n[4] for n in notes)
+    own = gathered([n[2] - cents / 100 for n in notes])
+    made = [[k // STEPS + 1, k % STEPS + 1, held, tunes.named(tunes.snapped(p, degrees)), round(0.5 + 0.45 * f / loud, 2)]
+            for (k, held, _, _, f), p in zip(notes, own)]
+    ordered = sorted(made, key=lambda n: midi_of(n[3]))
+    return {"state": "sure" if sure else "unsure", "part": best["part"], "bars": length, "where": [w + 1 for w in where],
+            "alike": round(best["alike"], 2), "agree": round(best["agree"], 2), "notes": made,
+            "raw": [[n[0], n[1], n[2], tunes.named(p), n[4]] for n, p in zip(made, own)],
+            "pitches": [[k // STEPS + 1, k % STEPS + 1, held, round(p, 2), round(a, 2)] for (k, held, _, a, _), p in zip(notes, own)],
+            "rhythm": "".join("x" if any(n[0] == k for n in notes) else "." for k in range(length * STEPS)),
+            "range": [ordered[0][3], ordered[-1][3]], "take": [take + 1, take + 1 + length],
+            "take_voice": round(float(voice[take:take + length].mean()), 2), "under_voice": len(where) - len(clear)}
 
 
 # ------------------------------------------------------------------------------------------------- the singer
@@ -334,16 +364,18 @@ def loops(song, sections: list[dict], words: list[dict], chords: list, hook: dic
                 fit = round(float(np.mean([min(abs((v - cents / 100 - t + 6) % 12 - 6) for t in tones) <= 0.5 for v in p])), 2) if len(p) else None
             chorus = _in_chorus(s, sections)
             value = (0.35 * tunes.repeat_worth(alike) + 0.25 * (head + tail) / 2 + 0.15 * strength + 0.1 * chorus
-                     + 0.1 * min(len(alike), 3) / 3 + 0.05 * (fit or 0.0))
+                     + 0.1 * min(len(alike), 3) / 3 + 0.05 * (fit or 0.0)) - (0.5 if strength < FAINT else 0.0)
             best.append({"bar": round(1 + a / STEPS, 3), "bars": length, "where": [w + 1 for w in where], "clean_start": head,
                          "clean_end": tail, "strength": round(strength, 2), "chords_fit": fit, "chorus": chorus,
-                         "score": round(float(value), 3), "state": "sure" if len(where) >= 3 and head and tail else "unsure"})
+                         "score": round(float(value), 3), "state": "sure" if len(where) >= 3 and head and tail and strength >= FAINT else "unsure"})
         taken: list[dict] = []
         for c in sorted(best, key=lambda c: (-c["score"], c["bar"])):
             mine = set(range(int(round(c["bar"])), int(round(c["bar"])) + length))
             if all(not mine & {w + k for w in [*t["where"], int(round(t["bar"]))] for k in range(length)} for t in taken):
                 taken.append(c)
-        found += taken[:TOP_LOOPS]
+        # how often a line returns does not say whether it is the one to take: complete strong phrases are listed too
+        whole = [c for c in sorted(taken[TOP_LOOPS:], key=lambda c: (-c["strength"], c["bar"])) if c["clean_start"] and c["clean_end"]]
+        found += taken[:TOP_LOOPS] + whole[:TOP_WHOLE]
     return found
 
 

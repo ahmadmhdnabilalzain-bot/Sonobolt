@@ -127,3 +127,19 @@ def test_sections_come_from_the_levels_where_no_words_name_them(song):
     assert all(s["sure"] == "unsure" for s in found)
     assert next(s for s in found if s["from"] <= 12 < s["to"])["kind"] == "break"
     assert next(s for s in found if s["from"] <= 20 < s["to"])["kind"] in ("verse", "chorus")
+
+
+def test_a_note_read_an_octave_off_goes_back_among_its_neighbours():
+    assert anchors.gathered([67, 55, 70, 67, 48, 74, 79, 67]) == [67, 67, 70, 67, 72, 74, 67, 67]
+
+
+def test_a_faint_phrase_never_leads_the_loops(song):
+    deck, sections = song
+    voice = deck.audio["vocals"].copy()
+    bar = int(BAR * RATE)
+    voice[10 * bar:16 * bar] = np.tile(voice[:2 * bar], (3, 1)) * 0.08        # the first lines again, 22 dB down, in the break
+    loops = anchors.loops(DeckSong("3", BPM, 0, BARS, {**deck.audio, "vocals": voice}), sections, [], [], None)
+    for length in (1, 2, 4):
+        first = next(x for x in loops if x["bars"] == length)
+        assert first["strength"] >= anchors.FAINT and not 11 <= first["bar"] < 16
+    assert all(x["state"] == "unsure" for x in loops if x["strength"] < anchors.FAINT)

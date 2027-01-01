@@ -154,7 +154,9 @@ def test_the_instruments_sure_figure_is_the_hook_and_the_sung_line_keeps_its_own
     assert out["hook"].part == out["riff"].part == "melody" and out["hook"].from_ == 11 and out["hook"].sure == 0.72
     assert out["sung"].part == "voice" and out["sung_raw"] == "raw" and out["hook_raw"].notes[0][3] == "G4+12"
     unsure = material._with_figure(sung, {**figure, "state": "unsure"})
-    assert unsure["hook"].part == "voice" and unsure["riff"].part == "melody" and "sung" not in unsure
+    assert unsure["hook"].part == "voice" and unsure["riff"].part == "melody" and unsure["sung"] == unsure["hook"]
+    alone = material._with_figure(sung, None)                   # a score that asks for the singer's line finds it on every song
+    assert alone["sung"] == alone["hook"] and alone["sung_raw"] == "raw" and "riff" not in alone
 
 
 def test_the_text_holds_the_instrument_hook_the_loops_and_the_lyric_map(loaded):
@@ -162,3 +164,15 @@ def test_the_text_holds_the_instrument_hook_the_loops_and_the_lyric_map(loaded):
     for part in ("THE SONG'S HOOK", "LOOPS OF THE SINGER", "LYRIC MAP", "1 bar:", "told apart by words"):
         assert part in said, part
     assert loaded.kept([(1, 9)])["lines"] == 1.0 and loaded.kept([])["lines"] == 0.0
+
+
+def test_a_chord_held_bar_after_bar_is_no_figure_and_the_sung_line_is_the_hook(tmp_path):
+    phrase = [(0, 1, 69), (1, 1, 72), (2, 2, 76), (4, 2, 74), (6, 2, 72)]
+    voice = track([(8 + 8 * k + at, n, m) for k in range(3) for at, n, m in phrase], bars=10)
+    pad = track([(4 * bar, 3.9, m, 0.05) for bar in range(10) for m in (57, 60, 64)], bars=10)
+    folder = write_folder(tmp_path / "4", voice, pad, track([(4 * bar, 3.9, 45, 0.15) for bar in range(10)], bars=10), clicks(10), no="4")
+    record = json.loads((folder / "song.json").read_text())
+    (folder / "song.json").write_text(json.dumps({**record, "bars": 10}))
+    song = material.load(folder)
+    assert song.figure is None or song.figure["state"] == "unsure"
+    assert song.tunes["hook"].part == "voice" and song.tunes["sung"] == song.tunes["hook"]
