@@ -7,7 +7,7 @@ in words he can act on.
      "bpm": 122,                                # one tempo for the whole remix
      "bars": 128,                               # length of the remix, 4 beats a bar; bars are counted from 1
      "key": "A minor",                          # what the new music is written in
-     "cents": -12,                              # optional: everything new is tuned this far from A440, to sit with the singer
+     "cents": -12,                              # optional: everything new that has a note is tuned this far from A440
      "sections": [{"name": "drop 1", "kind": "drop", "from": 49, "to": 65, "energy": 0.95}],   # "to" not included; no gap, no overlap
      "chords": [[1, "Am7"], [3, "Fmaj7"], [4.5, "G"]],                      # remix bar, chord; 4.5 = its third beat. For reading and checks
      "chops": {"ah": {"part": "voice", "from": 17.25, "beats": 1, "root": "A3"}},     # a cut of the song that plays as the sound "chop.ah"
@@ -27,6 +27,10 @@ in words he can act on.
      "fx": [{"kind": "riser", "from": 45, "to": 49, "level": -3}, {"kind": "impact", "at": 49}],
      "master": {"lufs": -8.5}}
 
+**Style.** ``style``: one of the studio's styles. ``variant``, optional: one of that style's variants. An unknown name of either is refused.
+
+**Tuning.** ``cents``: to sit with the singer. Everything new that has a note follows it, a drum with a note too.
+
 **Bars.** Remix bars and song bars are both counted from 1, a place may be a fraction (17.25 is beat 2 of bar 17). ``take`` and
 ``chops`` count bars of the SONG, everything else bars of the REMIX. ``to`` is never included.
 
@@ -38,7 +42,8 @@ second of two sixteenths comes late, in sixteenths. ``groove`` 0 to 1: how far t
 puts them (0: on the grid). ``nudge_ms`` -30 to 30: the whole track this many milliseconds later (minus: earlier), for a sound
 whose front is slow or a part that should lay back. ``sends``: dB into "room", "hall" and "echo".
 
-* ``duck``: this track goes down under every hit of another (``by``) by ``depth_db`` and is back after ``beats``. ``curve``: "pump" (down at once,
+* ``duck``: this track goes down under every hit of another (``by``) that is not a ghost (velocity 0.4 and up), by ``depth_db``,
+  and is back after ``beats``. ``curve``: "pump" (down at once,
   back in a swell; the usual one), "soft" (gentle both ways), "gate" (down, then back at once). ``below``: a frequency; only what lies under it ducks.
 * ``choke``: the name of a group. A hit cuts what still rings of the group's tracks: the closed hat the open one, a chop the chop before it.
 * ``strip``: devices in order, [{"kind": "compressor", "ratio": 4}, ...], see the devices. Left out, the track gets the usual chain of its role in
@@ -257,7 +262,11 @@ MADE_INSTEAD = {"piano": "keys.piano", "epiano": "keys.epiano", "organ": "keys.o
                 "strings.stabs": "stab.saw", "strings.pizz": "pluck.deep", "strings": "lead.vocal", "guitar": "string.guitar",
                 "zither": "string.qanun", "wind": "lead.flute", "reed": "mizmar.reed", "fiddle": "lead.vocal", "brass": "stab.brass",
                 "choir": "pad.warm", "mallet.marimba": "mallet.made_marimba", "mallet.kalimba": "mallet.made_kalimba",
-                "mallet.vibes": "bell.fm", "bass": "bass.pluck"}
+                "mallet.vibes": "bell.fm", "mallet.balafon": "mallet.made_marimba",
+                "lute": "string.oud", "bass": "bass.pluck",
+                "keys": "keys.piano", "keys.tine": "keys.epiano", "keys.lofi": "keys.epiano", "keys.reed": "keys.epiano",
+                "latin.tres": "string.guitar", "latin.brass_fall": "stab.brass", "latin.brass_swell": "stab.brass"}
+USUAL_NOTES = {"bass": "bass.pluck", "chords": "keys.piano", "lead": "pluck.deep", "texture": "pad.warm"}   # a rack's, by its role
 USUAL_DRUM = {"kick": "kick.house", "snare": "snare.house", "hats": "hat.closed", "percussion": "perc.tek", "fx": "ride.bright"}
 
 
@@ -268,7 +277,7 @@ def made_instead(sound) -> str | None:
     """The made sound nearest a recorded one: the table's, or among drums of its role the one whose name says most the same."""
     made = {s.name: s for s in sound_registry.sounds().values() if s.licence == "own synth" and s.kind == sound.kind and s.ready()}
     if sound.kind == "notes":
-        name = MADE_INSTEAD.get(sound.name) or MADE_INSTEAD.get(sound.name.split(".")[0])
+        name = MADE_INSTEAD.get(sound.name) or MADE_INSTEAD.get(sound.name.split(".")[0]) or USUAL_NOTES.get(sound.role)
         return name if name in made else None
     words = {w for part in re.split("[._]", sound.name) if part != "hit" for w in SAME_WORD.get(part, (part,))}
     alike = [s.name for s in made.values() if s.role == sound.role]
@@ -354,6 +363,19 @@ def _fx(item: dict, names: list[str], bars: int) -> list[str]:
     return out + [f"fx kind {kind!r}: {', '.join(FX_SPAN + FX_AT)}"]
 
 
+def _style(score: dict) -> list[str]:
+    name, variant = score.get("style"), score.get("variant")
+    if not name:
+        return [f"variant {variant!r} needs a \"style\""] if variant else []
+    from . import styles      # read here: ``styles`` itself reads this module
+
+    if name not in styles.names():
+        return [f"there is no style {name!r}: {', '.join(styles.names())}"]
+    if variant and variant not in (found := styles.style(name).variants):
+        return [f"style {name} has no variant {variant!r}: {', '.join(found) or 'it has none'}"]
+    return []
+
+
 def check(score: dict, song: dict | None = None) -> list[str]:
     """What is wrong, in plain words; [] when it can be played. ``song``: ``{"bars", "parts", "tunes"}`` of the song folder, when there is one."""
     bars = score.get("bars")
@@ -364,7 +386,7 @@ def check(score: dict, song: dict | None = None) -> list[str]:
     out += _unknown("the score", score) + _unknown("the master", master)
     if not _number(master.get("lufs", LUFS[0]), *LUFS):
         out.append(f"master lufs is {LUFS[0]} to {LUFS[1]}")
-    out += _sections(score, bars)
+    out += _style(score) + _sections(score, bars)
     for name, chop in (score.get("chops") or {}).items():
         out += [f"chop {name!r}: {wrong}" for wrong in _unknown("a chop", chop)]
         if chop.get("part") not in PARTS or not _number(chop.get("from"), 1) or not _number(chop.get("beats"), 0.05, 16):
