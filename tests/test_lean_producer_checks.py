@@ -18,7 +18,7 @@ from scipy.ndimage import uniform_filter1d
 from scipy.signal import butter, sosfilt
 
 from djai.lean import limiter, loudness
-from djai.lean.producer import checks, sound_registry
+from djai.lean.producer import checks, passage, sound_registry, standards
 from djai.lean.producer import render as renderer
 from djai.lean.producer import render_loud
 from djai.lean.producer.score import hits, midi
@@ -332,7 +332,7 @@ def test_a_sound_remix_passes_every_line(sound):
     # and the made-up drums repeat, so they cannot be traced
     wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone", "old_drums_trace", "tempo", "kick_key", "phone")
              # the made-up remix leaves its sung parts without bass, its kick has no click and its build just stops: each of the three has its own sound case below
-             and x.name not in ("low_runs", "kick_sound", "builds", *checks.checks_steps.LINES)]      # the steps: their own tests
+             and x.name not in ("low_runs", "kick_sound", "builds", "limiter", *checks.checks_steps.LINES)]      # the steps: their own tests; no master report
     assert not wrong, "\n".join(wrong)
 
 
@@ -848,31 +848,49 @@ def test_a_style_nobody_knows_gives_no_balance():
 
 # ---------------------------------------------------------------- the tone of the full passages
 
-def _shaped(boost_hz: float | None = None, side_db: tuple = (-20, -9, -5, -4, -3)) -> SimpleNamespace:
-    """Noise whose third octaves have the level of the middle of the four human remixes, its sides in their range."""
+def _shaped(boost_hz: float | None = None) -> SimpleNamespace:
+    """Noise whose third octaves have the level of the middle of the released recordings the standards draw on."""
     n = int(_bar_s(49) * RATE)
     hz = np.fft.rfftfreq(n, 1 / RATE)
-    mid, side = (np.fft.rfft(_noise(n, seed)) for seed in (71, 72))
-    gain, wide = np.zeros(len(hz)), np.zeros(len(hz))
-    for centre, level in zip(checks.THIRDS, checks.TONE_MEDIAN):
+    mid = np.fft.rfft(_noise(n, 71))
+    gain = np.zeros(len(hz))
+    for centre, row in zip(passage.CENTRES, standards.releases()["thirds_db"]):
         band = (hz >= centre * 2 ** (-1 / 6)) & (hz < centre * 2 ** (1 / 6))
         if band.any():
-            gain[band] = 10 ** ((level + (12 if boost_hz == centre else 0)) / 20) / np.sqrt(band.sum())
-    for (low, high), db in zip(((20, 120), (120, 500), (500, 2000), (2000, 8000), (8000, 16000)), side_db):
-        wide[(hz >= low) & (hz < high)] = 10 ** (db / 20)
-    m, s = np.fft.irfft(mid * gain, n), np.fft.irfft(side * gain * wide, n)
-    mix = np.stack((m + s, m - s), axis=1)
+            boost = 14 if boost_hz and abs(np.log2(centre / boost_hz)) < 0.17 else 0
+            gain[band] = 10 ** ((row[1] + boost) / 20) / np.sqrt(band.sum())
+    m = np.fft.irfft(mid * gain, n)
+    mix = np.stack((m, m), axis=1)
     mix = (0.2 * mix / np.sqrt(np.mean(mix ** 2))).astype(np.float32)
     return SimpleNamespace(rate=RATE, mix=mix, tracks={}, at=lambda bar: int(round(_bar_s(bar) * RATE)), report={})
 
 
-def test_the_tone_of_the_human_remixes_passes_and_a_bump_is_named():
+def test_the_tone_of_the_releases_passes_and_a_bump_is_named():
     good = checks.check(_shaped(), _score(), MATERIAL, only=("tone",))[0]
     assert good.state == "ok", good
     bump = checks.check(_shaped(252), _score(), MATERIAL, only=("tone",))[0]
-    assert bump.state == "unsure" and "252 Hz" in bump.text and bump.bar == 21, bump
-    mono = checks.check(_shaped(side_db=(-20, -40, -40, -4, -3)), _score(), MATERIAL, only=("tone",))[0]
-    assert mono.state == "unsure" and "side" in mono.text, mono
+    assert bump.state == "fault" and "252 Hz" in bump.text and bump.bar == 21, bump
+
+
+def test_a_drop_squashed_flat_has_lost_its_peaks():
+    assert checks.check(_shaped(), _score(), MATERIAL, only=("peaks",))[0].state == "ok"
+    got = lines(_score(), ("peaks",), after=lambda m: np.clip(m * 30, -0.5, 0.5))["peaks"]
+    assert got.state == "fault" and got.bar == 21, got
+
+
+@pytest.mark.parametrize("master, state", [({}, "not measured"), ({"max_limiting_db": 2.0, "clip_db": 1.0}, "ok"),
+                                           ({"max_limiting_db": 7.0, "clip_db": 1.0}, "fault"), ({"max_limiting_db": 2.0, "clip_db": 4.0}, "fault")])
+def test_a_master_that_leans_on_its_limiter_or_clipper(master, state):
+    out = _shaped()
+    out.report = {"master": master}
+    assert checks.check(out, _score(), MATERIAL, only=("limiter",))[0].state == state
+
+
+def test_a_peak_over_the_standards_ceiling_is_a_fault():
+    def to(db):
+        return lambda m: m * 10 ** ((db - limiter.true_peak_db(m)) / 20)
+    assert lines(_score(), ("true_peak",), after=to(-1.2))["true_peak"].state == "ok"
+    assert lines(_score(), ("true_peak",), after=to(-0.7))["true_peak"].state == "fault"
 
 
 def test_a_tempo_the_style_does_not_play_and_a_singer_rushed(monkeypatch):
