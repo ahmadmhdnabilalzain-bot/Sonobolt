@@ -34,7 +34,22 @@ def test_the_song_is_heard_passage_by_passage_before_the_plan():
     known = taste.know(Material(), Hears())
     assert [p["from"] for p in known["passages"]] == [1, 9, 17, 25]
     assert known["family"] == "Arabic pop" and known["region"] == "Gulf" and known["own_hook_bars"] == [1, 25]
-    assert "Arabic pop (4 of 4 passages)" in known["text"] and "a lead from a listening model" in known["text"] and "sing back" not in known["text"]
+    assert "family: Arabic pop (4 of 4 passages)" in known["text"] and "a lead from a listening model" in known["text"] and "sing back" not in known["text"]
+
+
+def test_an_answer_is_kept_only_where_a_measurement_or_another_passage_repeats_it():
+    class Liar(Hears):
+        """A reed everywhere, a figure in one passage only, and a new family each time."""
+
+        def __call__(self, mono, rate, prompt, accept=None):
+            self.prompts.append(prompt)
+            n = len(self.prompts)
+            return json.dumps({"family": f"family {n}", "region": "Gulf", "carrier": "a reed", "own_hook": "yes" if n == 2 else "no"})
+
+    known = taste.know(Material(), Liar())
+    assert known["family"] is None and known["region"] == "Gulf" and known["own_hook_bars"] == []
+    assert [p["from"] for p in known["passages"] if p["carrier"]] == [25]        # the one passage where nobody sings
+    assert "family: not agreed" in known["text"]
 
 
 def test_without_ears_the_song_is_said_not_to_have_been_heard():

@@ -38,28 +38,37 @@ NOT_JUDGED = "The remix was not judged by ear: the listening model cannot judge 
 
 # -------------------------------------------------------------------------------------------- the song
 def know(material, ask) -> dict:
-    """The original passage by passage, before the plan: ``{"family", "region", "own_hook_bars", "passages", "text"}``. Family
-    and region are what most passages said. It is not asked what people would sing back: it said so of every passage."""
+    """The original passage by passage, before the plan: ``{"family", "region", "own_hook_bars", "passages", "text"}``. An answer
+    is kept only where something repeats it: family, region and a returning figure need a second passage; what carries the tune
+    must agree with whether singing is measured there. It is not asked what people would sing back: it said so of everything."""
     rate, n, rows = material.rate, hearing.cut_bars(material.bpm), []
     for a in range(1, material.bars + 1, n):
         clip = hearing._recording(material, a, min(a + n, material.bars + 1))[:int(MOST_S * rate)] if ask is not None else np.zeros(0)
         if not (LEAST_S <= len(clip) / rate <= MOST_S + 0.01 and rms_db(clip) > QUIET_DB):        # silence, or a wrong rate
             continue
         got = hearing._ask(ask, clip, rate, KNOW, *KNOW_KEYS)
-        if got is not None:
-            rows.append({"from": a, "carrier": hearing._words(got["carrier"], 60), "family": hearing._words(got["family"], 60),
-                         "region": hearing._words(got["region"], 60), "own_hook": hearing._yes(got["own_hook"])})
+        if got is None:
+            continue
+        carrier = hearing._words(got["carrier"], 60)
+        sung = hearing._sung(material, a, min(n, material.bars + 1 - a))
+        if sung is None or sung != any(word in carrier.lower() for word in ("sing", "voice", "vocal")):
+            carrier = None
+        rows.append({"from": a, "carrier": carrier, "family": hearing._words(got["family"], 60), "region": hearing._words(got["region"], 60),
+                     "own_hook": hearing._yes(got["own_hook"])})
     if not rows:
         why = "no ears were given" if ask is None else ask.off or "the listener gave no usable answer"
         return {"family": None, "region": None, "own_hook_bars": [], "passages": [], "text": f"NOT HEARD: {why}. Nobody has listened to the original."}
     most = {key: Counter(r[key] for r in rows).most_common(1)[0] for key in ("family", "region")}
+    named = {key: word if count > 1 else None for key, (word, count) in most.items()}
     hooks = [r["from"] for r in rows if r["own_hook"]]
+    hooks = hooks if len(hooks) > 1 else []
+    said = "; ".join(f"{key}: {named[key]} ({most[key][1]} of {len(rows)} passages)" if named[key] else f"{key}: not agreed" for key in most)
     text = "\n".join([
         "THE ORIGINAL, HEARD PASSAGE BY PASSAGE (a lead from a listening model, not a verdict; measured facts outrank it)",
-        f"family: {most['family'][0]} ({most['family'][1]} of {len(rows)} passages); region: {most['region'][0]} ({most['region'][1]} of {len(rows)})",
-        f"an instrumental figure returns around song bars: {', '.join(map(str, hooks)) or 'none heard'}",
-        *(f"song bar {r['from']}: carried by {r['carrier']}" for r in rows)])
-    return {"family": most["family"][0], "region": most["region"][0], "own_hook_bars": hooks, "passages": rows, "text": text}
+        said,
+        f"an instrumental figure returns around song bars: {', '.join(map(str, hooks)) or 'none agreed'}",
+        *(f"song bar {r['from']}: carried by {r['carrier']}" for r in rows if r["carrier"])])
+    return {**named, "own_hook_bars": hooks, "passages": rows, "text": text}
 
 
 # ------------------------------------------------------------------------------------------ candidates

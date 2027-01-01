@@ -134,8 +134,8 @@ class Stand:
         return Heard(json.dumps(self.answer(np.asarray(mono, float), rate, prompt)), qwen.MODEL, 1, 500, 900, 0.004)
 
     def answer(self, x, rate, prompt):
-        if '"better"' in prompt or '"choice"' in prompt:
-            key = "better" if '"better"' in prompt else "choice"
+        if '"choice"' in prompt:
+            key = "choice"
             if self.mood in ("second", "agrees", "grumbles"):
                 return {key: "2", "why": "because"}
             a, b = halves(x, rate)
@@ -156,26 +156,28 @@ def switched_on(monkeypatch):
     monkeypatch.setenv("DJAI_EAR_AUDIT", "1")
 
 
-def two_kits(door, question="which is better?", **kw):
-    return hearing.compare(render().mix[8 * BAR:16 * BAR], render(0.05).mix[8 * BAR:16 * BAR], question, door, rate=RATE, element="drum kit", **kw)
+def one_question(door, clip=None):
+    """The one pair question left, which is the chorus: asked in both orders."""
+    mix = render().mix.mean(axis=1)
+    return hearing._pair(door, mix[:8 * BAR] if clip is None else clip, mix[16 * BAR:24 * BAR], RATE, "Which of the two is the chorus?")
 
 
 def test_off_unless_switched_on_and_says_why(monkeypatch):
     monkeypatch.delenv(listen_api.NAME_ENV, raising=False)
     stand = Stand()
-    got = two_kits(ears(stand))
-    assert got.better is None and "off" in got.text and not stand.asked
+    door = ears(stand)
+    assert one_question(door) is None and "off" in door.off and not stand.asked
     assert "NOT HEARD" in hearing.meet(Material(), ears(stand)) and not stand.asked
 
 
 def test_no_ears_at_all_is_not_heard():
-    assert "NOT HEARD" in hearing.meet(Material(), None) and "no ears" in two_kits(None).text
+    assert "NOT HEARD" in hearing.meet(Material(), None)
 
 
 def test_without_a_cap_nothing_is_sent(switched_on):
     stand = Stand()
-    got = two_kits(ears(stand, cap=0.0))
-    assert not stand.asked and "cap" in got.text
+    door = ears(stand, cap=0.0)
+    assert one_question(door) is None and not stand.asked and "cap" in door.off
 
 
 def test_the_cap_stops_further_calls_and_says_so(switched_on, tmp_path):
@@ -196,7 +198,7 @@ def test_nothing_is_paid_twice(switched_on, tmp_path):
 
 def test_the_cost_is_counted_as_estimated_and_as_real(switched_on):
     door = ears()
-    two_kits(door)
+    one_question(door)
     assert door.requests == 2 and door.usd == pytest.approx(0.008) and door.estimated_usd == pytest.approx(0.04)
     assert "2 requests" in door.account()
 
@@ -207,10 +209,10 @@ def test_a_remix_gets_no_line_from_the_ears_and_nothing_is_asked(switched_on):
     assert hearing.hear(render(voice_amp=0.02), score(), Material(), ears(stand)) == [] and not stand.asked
 
 
-def test_which_of_two_whole_mixes_is_better_is_not_asked(switched_on):
+def test_which_of_two_versions_is_better_is_not_asked_of_anything(switched_on):
     stand = Stand()
     got = hearing.compare(render().mix, render(0.05).mix, "which is the better record?", ears(stand), rate=RATE)
-    assert got.better is None and "element" in got.text and not stand.asked
+    assert got.better is None and "not asked" in got.text and not stand.asked
 
 
 def test_a_question_that_got_no_answer_is_not_read_as_no(switched_on):
@@ -218,22 +220,7 @@ def test_a_question_that_got_no_answer_is_not_read_as_no(switched_on):
         def hear(self, mono, rate, prompt):
             raise listen_api.ListenerFailed("timed out", 1)
 
-    assert two_kits(ears(TimesOut())).better is None and hearing._yes(None) is None
-
-
-def test_compare_names_a_winner_only_when_both_orders_agree(switched_on):
-    loud, quiet = render().mix[:8 * BAR], render().mix[:8 * BAR] * 0.5
-    stand = Stand("second")
-    assert hearing.compare(loud, quiet, "which hits harder?", ears(stand), rate=RATE, match=False, element="drum kit").better is None and len(stand.asked) == 2
-    louder = hearing.compare(render().mix[:8 * BAR], render().mix[16 * BAR:24 * BAR], "which is louder?", ears(), rate=RATE, match=False, element="drum kit")
-    assert louder.better == "b"
-
-
-def test_compare_plays_both_at_one_loudness_and_asks_nothing_of_equals(switched_on):
-    mix = render().mix[:8 * BAR]
-    assert hearing.compare(mix, mix * 0.5, "which is better?", ears(), rate=RATE, element="drum kit").better is None      # matched: no difference
-    stand = Stand()
-    assert hearing.compare(mix, mix, "which is better?", ears(stand), rate=RATE, element="drum kit").better is None and not stand.asked
+    assert one_question(ears(TimesOut())) is None and hearing._yes(None) is None
 
 
 def test_meet_tells_what_it_heard_and_which_checks_came_out_right(switched_on):
@@ -277,10 +264,10 @@ def test_through_the_real_adapter_against_a_stand_in_service(monkeypatch, switch
     monkeypatch.setenv(qwen.ENDPOINT_ENV, f"http://127.0.0.1:{server.server_port}/compatible-mode/v1")
     try:
         door = hearing.Ears(qwen.Qwen(), cap_usd=1.0)
-        got = hearing.compare(render().mix[:8 * BAR], render().mix[16 * BAR:24 * BAR], "which is louder?", door, rate=RATE, match=False, element="drum kit")
+        got = one_question(door)
     finally:
         server.shutdown()
-    assert got.better == "b" and [r for r, _ in seen] == [16000, 16000]
+    assert got == "b" and [r for r, _ in seen] == [16000, 16000]
     assert door.usd == pytest.approx(2 * (600 * qwen.PRICE_IN + 900 * qwen.PRICE_OUT) / 1e6)
 
 
@@ -302,6 +289,3 @@ def test_the_original_he_hears_is_the_recording_itself_where_there_is_one(switch
     assert ("vocals", 0, BAR) in read       # who sings where is read on the stem itself: a take may mute words cut by its ends
 
 
-def test_compare_says_when_only_the_start_was_heard(switched_on):
-    long = render().mix
-    assert "first 20 s" in hearing.compare(long, long * np.linspace(1, 0.1, len(long))[:, None], "better?", ears(), rate=RATE, element="drum kit").text

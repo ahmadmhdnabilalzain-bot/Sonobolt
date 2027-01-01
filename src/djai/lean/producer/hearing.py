@@ -1,12 +1,11 @@
 """The producer's ears: the DJ's listening model (``listen_api``, Qwen), for what it can be checked on (DJAI-684).
 
 * ``meet(material, ask) -> text``: the ORIGINAL heard before the plan, each answer set beside what was measured.
-* ``compare(a, b, question, ask, element=...)``: two versions of ONE ELEMENT (a drum kit, a voice loop), asked in both orders.
 
-It does not judge a remix. Two exams on 1 January 2027, with released remixes, refused ones and traps, showed that it can neither
-pass nor refuse a whole mix: asked directly it preferred what the owner had refused (docs/handover/20270101-producer-ears.md).
-So ``hear`` of a render says nothing, and ``compare`` of whole mixes is not asked. Every listening set of single elements must
-hold a known bad one that the owner refused; if that one is not clearly last, the set is void.
+It describes; it does not judge. On 1 January 2027 it was examined four times with known bad examples: it could pass or refuse
+no remix, ranked no drum kit reliably, and in pairs mostly named the second clip (docs/handover/20270101-producer-ears.md). So
+``hear`` of a render says nothing and ``compare`` asks nothing. A listening comparison may only ever be reported with its known
+bad example, its count of positions chosen, and a repeat on other bars.
 
 ``ask`` is an ``Ears`` (``from_environment(folder, cap_usd)``), or None. Nothing is sent unless the DJ's listening switch is on
 (``DJAI_LISTENER=qwen``, ``ear_audit.sending_allowed``) AND a cap in dollars was given. Every answer is kept by the content of
@@ -35,7 +34,7 @@ CUT_S = (10.0, 20.0)
 GAP_S = 1.0
 MARGIN = 1.5                   # reserved over the adapter's worst: one real reply once cost more than its worst (29 Dec 2026)
 STEMS = ("voice", "drums", "bass", "melody")
-NOT_ASKED = "not asked: the listener does not say which whole mix is better; only versions of one element are compared"
+NOT_ASKED = "not asked: the listening model cannot say which of two versions is better"
 
 
 # -------------------------------------------------------------------------------------------- the door
@@ -329,34 +328,17 @@ def meet(material, ask: Ears | None) -> str:
     return "\n".join([head, f"checked against what was measured: {summary} ({right} of {len(checks)} right)", *rows])
 
 
-# --------------------------------------------------------------------------------------------- compare
+# ------------------------------------------------------------------------------------------------------- compare
 @dataclass(frozen=True)
 class Comparison:
-    better: str | None           # "a", "b" or None: no answer
+    better: str | None           # always None: the listener ranks nothing
     text: str
 
 
-def compare(a, b, question: str, ask: Ears | None, rate: int = 44100, match: bool = True,
-            element: str | None = None) -> Comparison:
-    """Which of two versions of one element (``element``: "drum kit", "voice loop", ...) answers ``question`` better, asked in
-    both orders. ``a``, ``b``: arrays or ``Rendered``. ``match``: at one loudness (RMS); False when level is what is asked. Cuts
-    over 20 s are cut to their start. Without ``element`` nothing is asked: two whole mixes are not for the listener to rank."""
-    if element is None:
-        return Comparison(None, NOT_ASKED)
-    rate = getattr(a, "rate", rate)
-    one, two = (_mono(getattr(x, "mix", x)) for x in (a, b))
-    heard = f"; only the first {CUT_S[1]:g} s of each were played" if max(len(one), len(two)) > CUT_S[1] * rate else ""
-    one, two = (x[:int(CUT_S[1] * rate)] for x in (one, two))
-    if match:
-        target = min(rms_db(one), rms_db(two))
-        one, two = (x * 10 ** ((target - rms_db(x)) / 20) for x in (one, two))
-    if one.shape == two.shape and np.allclose(one, two, atol=1e-4):
-        return Comparison(None, "the two are the same sound: nothing to ask")
-    named = _pair(ask, one, two, rate, question, key="better")
-    if named in ("a", "b"):
-        return Comparison(named, f"{named} in both orders (a lead from a listening model){heard}")
-    why = ask.off if ask is not None and ask.off else "the two orders disagree or no difference is heard"
-    return Comparison(None, "no answer: " + (why if ask is not None else "no ears were given") + heard)
+def compare(a, b, question: str, ask: Ears | None, rate: int = 44100) -> Comparison:
+    """Nothing is asked. The listener failed to rank whole mixes, and drum kits alone did not repeat on other bars: asked for one
+    of two it mostly named the second. Kept so that the producer's call stays as it is."""
+    return Comparison(None, NOT_ASKED)
 
 
 # ------------------------------------------------------------------------------------------------ hear

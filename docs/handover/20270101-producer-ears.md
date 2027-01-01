@@ -3,23 +3,24 @@
 Branch `claude/producer-ears-20270101`. Code `src/djai/lean/producer/hearing.py` and `taste.py`, tests
 `tests/test_lean_producer_ears.py` and `tests/test_lean_producer_taste.py`.
 
-**The result first: the listening model cannot judge a remix. Do not build a listening gate again.** It was examined twice on
-the real service, by two methods, and failed both. It stays only for what it can be checked on.
+**The result first: the listening model does not judge, neither a remix nor a single element. Do not build a listening gate
+again.** It was examined four times on the real service and failed each time. It only DESCRIBES, before the build
+(instruments, the hook, words, sections), and even there an answer is used only where it agrees with a measurement or with
+the same question on another passage.
 
 ## What is left
 
 | Call | Gives | Sends |
 | --- | --- | --- |
-| `hearing.meet(material, ears) -> str` | the original before the plan, each answer set beside what was measured (tempo, voice or not, which passage is the chorus) | 3 cuts and one chorus/verse pair in both orders |
-| `taste.know(material, ears) -> dict` | the original passage by passage: family, region, what carries the tune, where an instrumental figure returns | one cut per 8 bars |
-| `hearing.compare(a, b, question, ears, element=...)` | which of two versions of **one element** (a drum kit, a voice loop), or no answer | both orders, equal loudness |
+| `hearing.meet(material, ears) -> str` | the original before the plan, each answer set beside what was measured (tempo, voice or not, which passage is the chorus); says "do not rely" when most checks fail | 3 cuts and one chorus/verse pair in both orders |
+| `taste.know(material, ears) -> dict` | passage by passage: family and region (kept only when a second passage says the same), where an instrumental figure returns (two passages or none), what carries the tune (kept only where it agrees with whether singing is measured there) | one cut per 8 bars |
 | `hearing.hear(...)` | nothing, `[]` | nothing |
-| `hearing.compare(...)` without `element` | "not asked" | nothing |
-| `taste.candidates(score, material)` | the scores to try for a drop's lead, no listening: the song's own recorded hook, then each fitting recorded instrument under it (`instrument_fit`), then the score as written | nothing |
+| `hearing.compare(...)` | "not asked" | nothing |
+| `taste.candidates(score, material)` | scores to try for a drop's lead, no listening: the song's own recorded hook, then each fitting recorded instrument under it (`instrument_fit`), then the score as written | nothing |
 | `taste.gate(...)` | "not listened"; goes when the producer stops calling it | nothing |
 
-**The rule for every listening set of single elements:** it holds a known bad example, one the owner refused. If that one is
-not clearly last, the set is void and says so. No answer is never a pass.
+**A listening comparison may only ever be reported with its known bad example, its count of which position was chosen, and a
+repeat on other bars.** No answer is never a pass.
 
 Nothing is sent unless `DJAI_LISTENER=qwen`, the audit switch and a cap in dollars are all there. Answers are kept by the
 content of what was asked (`ears_heard/`), spending in `ears_spend.json`.
@@ -63,20 +64,29 @@ fuller, tighter?": refused 7, 6, 5, 10 of 14. "Lead fits with better taste?": 5,
 and the released ones "muddy, narrow, harsh, lo-fi". Part of that may come from the released clips being cut from mp3 files:
 possible, not tested. These twelve recordings have now been used twice; a third listening exam needs fresh cases.
 
+## Exams 3 and 4: drum kits with bass, drums and bass alone (US$0.41 together, run by the lead)
+
+New kits, the first (known bad) kits and three released beats.
+
+* **Format A** (two 4-bar windows; which is better, why, which sounds cheap), 96 answers: **the second clip was chosen 86 of
+  96 times. Void.**
+* **Format B** (the question of the earlier drum test word for word, on bars 2 to 6), 48 answers, second chosen 23 of 48:
+  the known bad kits won 5 of 18 against released (limit fixed before: 25 %), the new kits 4 of 18, new against bad 2 of 6.
+  The clear picture of the earlier test (old kits 0 of 6, club kit 4 of 4) **did not repeat on other bars of the same kits.**
+
 ## What it was right about, and what it was not
 
-* Right: the family of music of store 66 (Arabic pop, 16 of 16 passages); an old drum kit heard against released drums,
-  drums and bass alone (0 of 6 won, the faults named: thin, boxy, snare too loud); the lead's report, few answers.
-* Wrong or useless: whole-mix quality by any method; "would people sing this back" (yes to all 16 passages of store 66);
+* Right: the family of music of store 66 (Arabic pop, 16 of 16 passages).
+* Wrong or useless: quality by any method, of a whole mix or of drums alone; "would people sing this back" (yes to all 16 passages of store 66);
   a missing bass (it did not notice; the owner did at once); instrument names (loose).
 
 ## Money
 
 Prices as `listen_api` has them. One request of a few seconds: US$0.0007; of two 15 s clips: about US$0.003. This session
-spent US$0.26; the lead's two exams US$2.53. Token counts at the adapter's prices, not a bill.
+spent US$0.26; the lead's four exams US$2.94. Token counts at the adapter's prices, not a bill.
 
 ## Measured and limits
 
 * Tests use stand-ins only: they show the logic, not what the real listener hears.
 * Mono, 16 kHz: width and the top octave are not judged.
-* The gate and the exam command as they were, with their tests, are at commit `c03eb263`.
+* The gate, the exam command and the pair comparison as they were, with their tests, are at commit `c03eb263`.
