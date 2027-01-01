@@ -65,13 +65,20 @@ bring it back every 2 bars, then 1, a half, a quarter, opening and with more ech
 reverse hit, an echo on the last word or one empty beat, never the same twice in a row and never over a sung word.
 `turns.bare_borders(score)` names the borders with nothing; nothing calls it yet.
 
-## To listen
+## The listening test: void, and the last of its kind
 
-    python -m djai.lean.producer.buildups_judge SONG_FOLDER OUT --reference RELEASED.wav [--reference ...] [--kinds a,b]
+The lead asked an AI listener about ten kinds on song 66 beside three released passages and the build the owner refused
+(last 4 bars of each build and first 4 of the drop; 92 answers). By rules fixed before, the set is **void**: the second clip
+was chosen 73 of 92 times (79 %, limit 65) and no kind beat the refused build both ways round (7 needed). It is no evidence
+for or against any kind. The listener also times out over about 40 s of sound. The listening path is out of `buildups_judge`;
+do not spend on one again. What decides: the released ranges, then the owner's ear.
 
-Each build with 8 bars before and 8 after at -14 LUFS, and `clips.json` with every pair in both orders. It hears nothing. The
-lead's pass rule: at least three kinds win a third or more of their answers against released passages and are no longer called
-dry, thin or artificial; kinds that fail stay out of the default choice.
+    python -m djai.lean.producer.buildups_judge SONG_FOLDER OUT [--kinds a,b]      # figures and one wav a kind
+
+## Decided by the lead
+
+A build may have a hole of up to one bar before a drop; where a style rule says otherwise, the rule yields. `style_rules`
+still asks for true silence (an fx "silence") in every build, so `check_style` flags these builds until its owner changes it.
 
 ## Where it misses
 
