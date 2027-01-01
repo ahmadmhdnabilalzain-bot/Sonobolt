@@ -200,3 +200,7 @@ def test_one_bin_phase_holds_most_of_a_stroke_wherever_the_grid_lies():
         note = 8 * 16 + 5                                   # a lone note of the figure, its neighbours two sixteenths off
         held = [(around := p.sum(axis=0)[note - 1:note + 2]).max() / (around.sum() + 1e-9) for p in phases]
         assert max(held) >= 0.6, (late_ms, held)          # the analysis window is long: no bin holds a rise whole
+
+
+def test_two_notes_that_barely_match_are_no_melody_figure():
+    assert not anchors.carries(2, 0.57) and anchors.carries(3, 0.57) and anchors.carries(2, 0.8)
