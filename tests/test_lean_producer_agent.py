@@ -1346,17 +1346,11 @@ def test_the_kick_and_loops_tools_hand_on_everything_their_neighbours_take(monke
     assert got == {"chords": [[1, "Gm"]], "bars": 16, "variant": 1}
 
 
-def test_the_brief_offers_instruments_for_the_sung_hook_only_where_the_song_has_no_figure_of_its_own(monkeypatch):
-    found = {"candidates": [{"sound": "reed.sax", "reason": "breathes like the singer", "octave": 1}],
-             "refused": [("zither.qanun", "cannot hold the long notes")]}
-    fit = SimpleNamespace(facts=lambda m: None, sung=lambda m, originals=(): found)
-    _stand_in(monkeypatch, instrument_fit=fit)
-    said = brief.text(brief.blocks("t", Song(), protocol="p"))
-    assert "THE SUNG HOOK ON AN INSTRUMENT" in said and "reed.sax (octave +1): breathes like the singer" in said
-    assert "zither.qanun: cannot hold the long notes" in said
-    fit.facts = lambda m: {"figure": "there is one"}
-    assert "THE SUNG HOOK ON AN INSTRUMENT" not in brief.text(brief.blocks("t", Song(), protocol="p"))
-    fit.facts, found["candidates"], found["refused"] = (lambda m: None), [], []
-    assert "THE SUNG HOOK ON AN INSTRUMENT" not in brief.text(brief.blocks("t", Song(), protocol="p"))
-    _stand_in(monkeypatch, instrument_fit=SimpleNamespace(facts=lambda m: None))            # before the part is pushed
-    assert "THE SUNG HOOK ON AN INSTRUMENT" not in brief.text(brief.blocks("t", Song(), protocol="p"))
+def test_the_brief_carries_the_instruments_parts_own_words_on_the_sung_hook_once(monkeypatch):
+    said = "THE SUNG HOOK ON A REAL INSTRUMENT\n- stand.in: breathes like the singer"
+    _stand_in(monkeypatch, instrument_fit=SimpleNamespace(said=lambda m: said))
+    names = [name for name, body in brief.blocks("t", Song(), protocol="p") if "stand.in:" in body]
+    assert names == ["the hook on an instrument"]
+    for module in (SimpleNamespace(said=lambda m: ""), SimpleNamespace(), None):       # nothing to say; not pushed yet; absent
+        _stand_in(monkeypatch, instrument_fit=module)
+        assert "the hook on an instrument" not in dict(brief.blocks("t", Song(), protocol="p"))
