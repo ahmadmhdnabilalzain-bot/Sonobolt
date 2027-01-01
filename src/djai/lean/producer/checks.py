@@ -150,10 +150,11 @@ class _Audio:
                 "pulse": max(near, default=0.0) / (float(flux @ flux) + 1e-12)}
 
 
-def _energy(m: dict) -> float:
-    """One number for how strong a stretch is, in dB-like steps: its loudness, its low end, how many hits, how bright.
-    The weights are a choice; each part is also told on its own by the ``energy_*`` lines."""
-    return m["loud"] + m["low"] / 4 + 3 * float(np.log2(1 + m["hits"])) + m["bright"] / 6
+def _energy(m: dict, level: bool = True) -> float:
+    """One number for how strong a stretch is, in dB-like steps: its low end, how many hits, how bright, and with ``level``
+    how loud. ``level`` compares sections of one file; without it two files are compared, whose loudness says nothing (two
+    of the owner's human remixes are quieter than their original). The weights are a choice."""
+    return (m["loud"] + m["low"] / 4 if level else (m["low"] - m["loud"]) / 4) + 3 * float(np.log2(1 + m["hits"])) + m["bright"] / 6
 
 
 def _sung(x: np.ndarray, rate: int) -> np.ndarray:
@@ -450,20 +451,30 @@ def _over(value: float, unsure: float, fault: float) -> str:
     return FAULT if value > fault else UNSURE if value > unsure else OK
 
 
+def _range_lu(x: np.ndarray, rate: int) -> float:
+    """Loudness range in the manner of EBU Tech 3342: the spread of the 3 s loudness, quiet stretches gated out."""
+    level = loudness.short_term_lufs(x, rate)[1]
+    level = level[level > -70]
+    if not len(level):
+        return 0.0
+    level = level[level > 10 * np.log10(np.mean(10 ** (level / 10))) - 20]
+    return float(np.percentile(level, 95) - np.percentile(level, 10))
+
+
 def _energy_loud(r: _Remix) -> Line:
-    now, was = loudness._lufs(r.mix.stereo, r.rate), loudness._lufs(r.original.stereo, r.rate)
-    d = now - was
-    return Line("energy_loud", _grade(d, 0.0, -1.0), None, f"Loudness as it is: the remix {now:.1f} LUFS, the original {was:.1f}, so {d:+.1f} dB "
-                "(BS.1770 integrated, both as they are; a louder file is not by itself more energy).")
+    now, was = _range_lu(r.mix.stereo, r.rate), _range_lu(r.original.stereo, r.rate)
+    loud = [loudness._lufs(x.stereo, r.rate) for x in (r.mix, r.original)]
+    return Line("energy_loud", OK if now >= was - 0.5 else UNSURE, None, f"Contrast: the loudness moves over {now:.1f} LU in the remix, {was:.1f} in the original; every "
+                "human remix measured had the wider range (loudness range after EBU Tech 3342). For information, the files are "
+                + " and ".join("silent" if x is None else f"{x:.1f} LUFS" for x in loud) + ": a louder file is not more energy.")
 
 
 def _energy_low(r: _Remix) -> Line:
     now, was = r.pair
     raw = now["low"] - was["low"]
     share = (now["low"] - now["loud"]) - (was["low"] - was["loud"])
-    state = OK if raw >= 0 and share >= -2 else FAULT if raw < -1 or share < -3 else UNSURE
-    return Line("energy_low", state, None, f"Low end (under {LOW_HZ:.0f} Hz) against the original: {raw:+.1f} dB as it is, {share:+.1f} dB at equal loudness "
-                "(mean power of the whole, each at its own tempo).")
+    return Line("energy_low", _grade(share, -1.0, -3.0), None, f"Low end (under {LOW_HZ:.0f} Hz) against the original: {share:+.1f} dB at equal loudness ({raw:+.1f} dB "
+                "as the files are; mean power of the whole, each at its own tempo).")
 
 
 def _energy_hits(r: _Remix) -> Line:
@@ -494,10 +505,10 @@ def _energy_sections(r: _Remix) -> Line:
     o, beat = r.original, 60.0 / r.material.bpm
     bar = 4 * beat
     starts = range(0, max(r.material.bars - 7, 1), 4)
-    best = max(_energy(o.measure(k * bar, min((k + 8) * bar, len(o.mono) / r.rate), beat)) for k in starts)
-    rows = [(s, _energy(m) - best) for s, m in r.per_section]
+    best = max(_energy(o.measure(k * bar, min((k + 8) * bar, len(o.mono) / r.rate), beat), level=False) for k in starts)
+    rows = [(s, _energy(m, level=False) - best) for s, m in r.per_section]
     drops = [(s, d) for s, d in rows if s["kind"] == "drop"]
-    how = "strength = loudness + low end/4 + 3 log2(1 + onsets a second) + brightness/6, a chosen mix of the measures above"
+    how = "strength = low end against loudness/4 + 3 log2(1 + onsets a second) + brightness/6, a chosen mix that no file's loudness moves"
     if not drops:
         return Line("energy_sections", MISSING, None, f"There is no drop among the sections that were rendered; {how}.")
     s, worst = min(drops, key=lambda x: x[1])
@@ -514,9 +525,9 @@ def _drop_strongest(r: _Remix) -> Line:
         return Line("drop_strongest", MISSING, None, "It needs a drop and another section among what was rendered.")
     drop, low = min(drops, key=lambda x: x[1])
     other, high = max(rest, key=lambda x: x[1])
-    return Line("drop_strongest", _over(high - low, -0.5, 0.5), int(drop["from"]), f"{drop['name']} (bar {drop['from']}) is {low - high:+.1f} in strength "
+    return Line("drop_strongest", _over(high - low, 0.5, 2.0), int(drop["from"]), f"{drop['name']} (bar {drop['from']}) is {low - high:+.1f} in strength "
                 f"against {other['name']} (bar {other['from']}), the strongest section that is no drop (strength: a chosen mix of loudness, low end, onsets and "
-                "brightness; 0.5 either way is not told apart).")
+                "brightness; a section that only ties with the drop is no fault: finished remixes keep their lows level).")
 
 
 def _breaks_lower(r: _Remix) -> Line:
@@ -543,6 +554,46 @@ def _energy_curve(r: _Remix) -> Line:
         told = f" Worst: {a['name']} (bar {a['from']}) is written {a['energy']:g} and measures under {b['name']} (bar {b['from']}, written {b['energy']:g})."
     return Line("energy_curve", _grade(right, 0.85, 0.7), int(wrong[0]["from"]) if told else None, f"{100 * right:.0f} % of the pairs of sections written at least "
                 f"0.15 apart also measure that way round (strength as above; sound design can feel stronger than it measures).{told}")
+
+
+def _bar_lows(r: _Remix) -> dict[int, float]:
+    """Level under 120 Hz of each whole bar rendered, dB."""
+    low, down = _low_end(r.mix.mono, LOW_HZ, r.rate)
+    return {b: _db(float(np.mean(low[r.frame(b) // down:r.frame(b + 1) // down] ** 2))) for b in range(int(np.ceil(r.first)), int(r.last + 0.05))
+            if r.frame(b + 1) // down <= len(low) + 1}
+
+
+def _voice_bare(r: _Remix) -> Line:
+    drop = next((s for s in r.sections if s["kind"] == "drop"), None)
+    if drop is None or r.voice is None:
+        return Line("voice_bare", MISSING, None, "It needs the voice and a drop among what was rendered.")
+    lows = _bar_lows(r)
+    there = [lows[b] for b in range(int(drop["from"]), int(drop["to"])) if b in lows]
+    bare = []
+    for b in range(int(np.ceil(r.first)), int(drop["from"])):
+        part = r.sung[int(r.seconds(b) * 100):int(r.seconds(b + 1) * 100)]
+        if there and len(part) and part.mean() >= SUNG_BAR and lows.get(b, 0) <= float(np.median(there)) - 10:
+            bare.append(b)
+    return Line("voice_bare", OK if len(bare) >= 8 else UNSURE, bare[0] if bare else 1, f"Before the first drop (bar {drop['from']}) the singer stands without low end "
+                f"(10 dB or more under the drop's, below {LOW_HZ:.0f} Hz) for {len(bare)} bars; the human remixes do so for 14 to 30, 8 is asked here. Never a fault.")
+
+
+def _low_steady(r: _Remix) -> Line:
+    drops = [s for s in r.sections if s["kind"] == "drop"]
+    if not drops:
+        return Line("low_steady", MISSING, None, "No drop was rendered.")
+    lows, worst = _bar_lows(r), (0.0, None, None)
+    for s in drops:
+        bars = [b for b in range(int(s["from"]), int(s["to"])) if b in lows and (b - int(s["from"])) % 8 != 7]     # the 8th bar is for fills
+        if not bars:
+            continue
+        usual = float(np.median([lows[b] for b in bars]))
+        for b in bars:
+            if abs(lows[b] - usual) > worst[0]:
+                worst = (abs(lows[b] - usual), b, s["name"])
+    return Line("low_steady", _over(worst[0], 3.0, 6.0), worst[1] if worst[0] > 3 else None, f"The low end of the drops keeps its level within {worst[0]:.1f} dB from "
+                "bar to bar" + (f", the farthest is bar {worst[1]} in {worst[2]}" if worst[0] > 3 else "") + " (every 8th bar left out for fills; the human remixes "
+                "keep within about 1 dB).")
 
 
 # ---------------------------------------------------------------- recognition
@@ -1126,8 +1177,8 @@ def _loudness(r: _Remix) -> Line:
 
 def _true_peak(r: _Remix) -> Line:
     peak = limiter.true_peak_db(r.mix.stereo)
-    return Line("true_peak", _over(peak, -0.8, 0.0), None, f"The true peak is {peak:+.1f} dBTP (4 times oversampled); the ceiling is -1 (EBU R128 and the "
-                "streaming services), over 0 clips in a player.")
+    return Line("true_peak", _over(peak, -0.9, -0.5), None, f"The true peak is {peak:+.1f} dBTP (4 times oversampled); a finished remix stays at or under -1 "
+                "(the owner's ceiling, as EBU R128 and the streaming services ask).")
 
 
 def _clipping(r: _Remix) -> Line:
@@ -1261,14 +1312,19 @@ def _balance(r: _Remix) -> Line:
 
 def _phrases(r: _Remix) -> Line:
     sections = r.score.get("sections") or []
-    off = [s for s in sections if (s["from"] - 1) % PHRASE]
-    if r.bars % PHRASE:
-        off = off or [{"name": "the end", "from": r.bars + 1}]
+
+    def sung(s):
+        if r.voice is None or not r.inside(s["from"], s["to"]):
+            return False
+        part = r.sung[int(r.seconds(s["from"]) * 100):int(r.seconds(s["to"]) * 100)]
+        return len(part) > 0 and part.mean() > 0.3
+    off = [s for s in sections if (s["to"] - s["from"]) % PHRASE and not sung(s)]
     eight = sum((s["to"] - s["from"]) % 8 == 0 for s in sections)
     if not off:
-        return Line("phrases", OK, None, f"Every section begins on a phrase of {PHRASE} bars; {eight} of {len(sections)} are a multiple of 8 long.")
-    return Line("phrases", FAULT, int(off[0]["from"]), f"{', '.join(repr(s['name']) + ' begins at bar ' + format(s['from'], 'g') for s in off)}: not on a phrase of "
-                f"{PHRASE} bars, so it falls in the middle of one (read from the score's sections).")
+        return Line("phrases", OK, None, f"Every section in which the singer does not lead is counted in phrases of {PHRASE} bars; {eight} of {len(sections)} are a "
+                    "multiple of 8 long.")
+    return Line("phrases", UNSURE, int(off[0]["from"]), f"{', '.join(repr(s['name']) + ' is ' + format(s['to'] - s['from'], 'g') + ' bars long' for s in off)}: not in "
+                f"phrases of {PHRASE}, though the singer does not lead there. Worth a look, no fault: sung parts may have any length.")
 
 
 def _mix_ends(r: _Remix) -> Line:
@@ -1281,7 +1337,14 @@ def _mix_ends(r: _Remix) -> Line:
             wrong.append(f"is no {name} section of 8 bars or more")
         grid = np.arange(32) * r.beat_s + r.seconds(a)
         strikes = r.mix.onsets * r.mix.HOP / r.rate
-        on = float(np.mean([np.abs(strikes - t).min() < 0.05 for t in grid])) if len(strikes) else 0.0
+        low, down = _low_end(r.mix.mono, 100.0, r.rate)
+        rate = r.rate / down
+
+        def kicked(t):                                          # a kick under a busy bass is no new onset, but the low end jumps
+            i = int(t * rate)
+            before, after = low[max(i - int(0.06 * rate), 0):i], low[i:i + int(0.06 * rate)]
+            return len(before) > 0 and len(after) > 0 and np.mean(after ** 2) > 4 * np.mean(before ** 2) + 1e-7
+        on = float(np.mean([(len(strikes) and np.abs(strikes - t).min() < 0.05) or kicked(t) for t in grid]))
         if on < 0.75:
             wrong.append(f"has a hit on only {100 * on:.0f} % of its beats, too few to mix against")
         if r.voice is not None:
@@ -1292,28 +1355,33 @@ def _mix_ends(r: _Remix) -> Line:
             state, where = FAULT, where or a
             told.append(f"the {name} (bars {a} to {a + 7}) {' and '.join(wrong)}")
     return Line("mix_ends", state, where, (f"A DJ cannot mix it: {'; '.join(told)}" if told else "The first and last 8 bars keep the beat without the singer: a DJ can mix "
-                "them") + ". A hit on a beat is a sharp rise within 50 ms of it, in the finished mix.")
+                "them") + ". A hit on a beat is a sharp rise within 50 ms of it, or the low end jumping by 6 dB, in the finished mix.")
 
 
 def _tension(r: _Remix) -> Line:
-    drops = [s for s in r.sections if s["kind"] == "drop" and r.inside(s["from"] - 4, s["from"] + 1)]
+    every = r.score.get("sections") or []
+    inner = {b["from"] for a, b in zip(every, every[1:]) if a["kind"] == b["kind"] == "drop"}      # a drop that goes on needs no new tension
+    drops = [s for s in r.sections if s["kind"] == "drop" and s["from"] not in inner and r.inside(s["from"] - 4, s["from"] + 1)]
     if not drops:
         return Line("tension", MISSING, None, "No drop with 4 bars before it was rendered.")
-    told, flat = [], []
+    told, flat, lows = [], [], _bar_lows(r)
     for s in drops:
         d = s["from"]
         first, last, drop = (r.mix.measure(r.seconds(a), r.seconds(a + 1), r.beat_s) for a in (d - 4, d - 1, d))
 
         def high(a):
             return _db(float(r.mix.over(BRIGHT_HZ)[r.mix.frame_range(r.seconds(a), r.seconds(a + 1))].mean()))
+        bare = [b for b in range(int(d) - 5, int(d)) if b in lows and int(d) in lows and lows[b] <= lows[int(d)] - 10]
         signs = [words for words, there in (("the highs rise", high(d - 1) - high(d - 4) >= 3), ("the hits thicken", last["hits"] >= 1.35 * first["hits"]),
-                                            ("the low end drops out", last["low"] <= drop["low"] - 6), ("the drop is clearly louder", drop["loud"] - last["loud"] >= 2.5))
+                                            ("the low end drops out", bool(bare) or last["low"] <= drop["low"] - 6),
+                                            ("the drop is clearly louder", drop["loud"] - last["loud"] >= 2.5))
                  if there]
         told.append(f"bar {d}: {', '.join(signs) or 'nothing'}")
         if not signs:
             flat.append(d)
     return Line("tension", UNSURE if flat else OK, flat[0] if flat else None, f"Before each drop, in its 4 bars: {'; '.join(told)}. A LEAD: rises of 3 dB in the "
-                "highs, a third more hits, 6 dB less low end or 2.5 dB of step into the drop are what is looked for; a tension of harmony alone is not seen.")
+                "highs, a third more hits, the low end out (10 dB in one of 5 bars, 6 dB in the last) or 2.5 dB of step into the drop are what is looked for; a tension of "
+                "harmony alone is not seen.")
 
 
 def _pictures(r: _Remix) -> dict[int, np.ndarray]:
@@ -1374,7 +1442,7 @@ def _unchanged(r: _Remix) -> Line:
 
 _LINES: dict[str, Callable[[_Remix], Line]] = {f.__name__[1:]: f for f in (
     _energy_loud, _energy_low, _energy_hits, _energy_bright, _energy_pulse, _energy_sections, _drop_strongest, _breaks_lower, _energy_curve,
-    _voice_present, _hook, _tune, _old_drums, _old_drums_quiet, _flam, _voice_time, _drums_time, _tuning, _pitch_clash,
+    _voice_bare, _low_steady, _voice_present, _hook, _tune, _old_drums, _old_drums_quiet, _flam, _voice_time, _drums_time, _tuning, _pitch_clash,
     _voice_masked, _kick_bass, _low_mono, _width, _tone, _sibilance, _loudness, _true_peak, _clipping, _clicks, _gaps, _balance,
     _phrases, _mix_ends, _tension, _second_drop, _unchanged)}
 NAMES = tuple(_LINES)
