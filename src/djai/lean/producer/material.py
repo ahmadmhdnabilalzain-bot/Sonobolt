@@ -91,7 +91,7 @@ class Material:
     def facts(self) -> dict:
         return {"bars": self.bars, "parts": list(self.parts), "tunes": list(self.tunes)}
 
-    def take(self, part: str, a: float, b: float, bpm: float, stretch: float = 1, pitch: float = 0) -> np.ndarray:
+    def take(self, part: str, a: float, b: float, bpm: float, stretch: float = 1, pitch: float = 0, *, fit: str = "auto") -> np.ndarray:
         """Song bars ``a`` to ``b`` of a part at the remix's tempo: exactly ``(b - a) * stretch * 4 * 60 / bpm`` seconds.
 
         ``voice.py`` does it when it is there. Without it a stand-in: the audio is resampled to the length, so the pitch
@@ -101,7 +101,7 @@ class Material:
         if importlib.util.find_spec(f"{__package__}.voice") is not None:
             from . import voice
 
-            return voice.take(self.song, part, a, b, bpm, stretch=stretch, pitch=pitch)
+            return voice.take(self.song, part, a, b, bpm, stretch=stretch, pitch=pitch, fit=fit)
         frames = int(round((b - a) * stretch * BEATS * 60.0 / bpm * self.rate))
         stem = ("voice" if "instrumental" in self.song.audio else "vocals") if part == "voice" else STEMS[part]
         x = self.song.read(stem, int(round(self.song.at(a))), int(round(self.song.at(b))))
