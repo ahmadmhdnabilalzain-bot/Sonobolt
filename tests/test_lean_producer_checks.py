@@ -1150,3 +1150,12 @@ def test_the_songs_own_drums_are_a_beat_in_every_section_they_run_through():
     score["tracks"].append({"name": "their drums", "part": "drums", "play": [{"take": [1, 25], "at": 25}]})          # from the drop to the end
     got = lines(score, ("low_runs",))["low_runs"]
     assert got.state == "fault" and got.bar == 33, got                                  # drop 2: their drums, no singer, no bass, and no take starts in it
+
+
+def test_a_take_a_little_off_by_its_numbers_is_worth_a_look_and_far_off_is_a_fault():
+    for ms, state in ((19, "unsure"), (45, "fault")):
+        score = _score()
+        for p in _named(score, "voice")["play"]:
+            p["at"] += ms / 1000 / (4 * 60 / BPM)
+        got = lines(score, ("voice_time",))["voice_time"]
+        assert got.state == state, (ms, got)

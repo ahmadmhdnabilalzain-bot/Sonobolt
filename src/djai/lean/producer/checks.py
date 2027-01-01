@@ -1173,7 +1173,8 @@ def _voice_time(r: _Remix) -> Line:
                 lags.append((int(p["at"] + k / 1000 / r.bar_s), float(reach[int(np.argmax(fit))]), int(p["at"])))
     if off:
         bar, miss = max(off, key=lambda x: abs(x[1]))
-        return Line("voice_time", FAULT, bar, f"The voice take at bar {bar} is put {1000 * miss:+.0f} ms off the sixteenths of the new grid, by the score's own numbers.")
+        return Line("voice_time", _over(abs(miss) * 1000, 15, 30), bar, f"The voice take at bar {bar} is put {1000 * miss:+.0f} ms off the sixteenths of the new grid, by "
+                    "the score's own numbers" + (": meant so, against a recording that leans there? Listen" if abs(miss) <= 0.030 else "") + ".")
     if not lags:
         return Line("voice_time", MISSING, None, f"The rendered voice could not be laid over the song's voice ({how}).")
     bar, worst, _ = max(lags, key=lambda x: abs(x[1]))
