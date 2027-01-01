@@ -27,7 +27,7 @@ from statistics import median
 
 import numpy as np
 
-from .drum_judge import LEVELS   # the kits' suggested levels
+from .drum_kits import levels      # the level to write with each style's kit
 from .score import hits as pattern_hits
 
 DATA = Path(__file__).with_name("groove_gmd.json")
@@ -186,7 +186,7 @@ def fit(tracks: list[dict], melody: list | dict, voice: list | dict | None = Non
 def _tracks(lines: dict[str, list], style: str, bars: int, from_bar: float, to_bar: float, name: str) -> list[dict]:
     kit = KITS.get(style, style)
     return [{"name": f"{name} {line}", "sound": f"kit.{kit}_{LINES[line][2]}", "why": CREDIT, **LINES[line][3],
-             "level": LEVELS[LINES[line][2]] - UNDER.get(line, 0),
+             "level": levels(kit)[LINES[line][2]] - UNDER.get(line, 0),
              "play": [{**_clip([[p, 0, v] for p, v in events], bars), "from": from_bar, "to": to_bar}]}
             for line, events in lines.items() if events]
 
@@ -244,7 +244,7 @@ def drum_fill(style: str, bar: float, beats: int = 1, energy: float = 0.7, seed:
         lines["clap" if code == "S" else "perc" if code in "RT" else "hats"].append((max(place, start - 0.4), 0.95 * rel / loudest * grow))
     kit = KITS.get(style, style)
     pieces = {"clap": "clap", "perc": "perc", "hats": "hat"}
-    return [{"name": f"fill {bar:g} {line}", "sound": f"kit.{kit}_{pieces[line]}", "why": CREDIT, "level": LEVELS[pieces[line]],
+    return [{"name": f"fill {bar:g} {line}", "sound": f"kit.{kit}_{pieces[line]}", "why": CREDIT, "level": levels(kit)[pieces[line]],
              "play": [{**_clip([[p, 0, v] for p, v in events], 1), "from": bar, "to": bar + 1}]}
             for line, events in lines.items() if events]
 
