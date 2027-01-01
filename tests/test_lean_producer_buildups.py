@@ -380,3 +380,12 @@ def test_the_sub_drop_is_an_effect_and_no_bass_line():
     built = made("toms")
     assert "sub_drop" in built["ingredients"]
     assert next(t for t in built["tracks"] if t["name"].endswith("sub drop"))["role"] == "fx"
+
+
+def test_where_a_newer_sound_takes_the_pulse_s_place_it_is_played_and_its_brightness_moves(monkeypatch):
+    # the synth builder's branch: sound_registry.current names the newer sound, whose tone setting is "brightness"
+    monkeypatch.setattr(sound_registry, "current", lambda name: "bass.house" if name == "chords.supersaw" else name, raising=False)
+    pulse = next(t for t in made("chord_pulse")["tracks"] if t["name"].endswith("pulse"))
+    assert pulse["sound"] == "bass.house" and "values.brightness" in pulse["moves"] and "values.bright" not in pulse["moves"]
+    wide = next(t for t in made("widen_then_alone")["tracks"] if t["name"].endswith("wide"))
+    assert wide["sound"] == "bass.house"

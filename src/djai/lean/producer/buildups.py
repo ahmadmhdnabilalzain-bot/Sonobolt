@@ -92,6 +92,11 @@ def _stages(a: float, b: float) -> list[tuple[float, float]]:
     return list(zip(cuts, cuts[1:]))
 
 
+def _newest(name: str) -> str:
+    """The sound that takes this one's place on this machine, where the registry says so."""
+    return getattr(sound_registry, "current", lambda same: same)(name)
+
+
 def _short(x: float) -> float | int:
     return int(x) if x == int(x) else round(x, 2)
 
@@ -274,8 +279,10 @@ class _Build:
             for x, y, name in self.spans(a, b):
                 notes = [[1, s + 1, _short(every * 0.7), p] for s in range(0, 16, every) for p in pt.voice_chord(name, "open")]
                 plays.append({"notes": notes, "bars": 1, "from": x, "to": y})
-        self.body("pulse", "chords.supersaw", KINDS["chord_pulse"], *plays,
-                  moves={"values.bright": [[self.start, 0.05], [self.end, 0.9, "slow"]], "level": [[self.start, -10], [self.end, 0]]})
+        sound = _newest("chords.supersaw")
+        tone = "brightness" if "brightness" in sound_registry.sounds()[sound].params else "bright"
+        self.body("pulse", sound, KINDS["chord_pulse"], *plays,
+                  moves={f"values.{tone}": [[self.start, 0.05], [self.end, 0.9, "slow"]], "level": [[self.start, -10], [self.end, 0]]})
 
     def swell(self):
         plays = [{**p, "to": min(p["to"], self.end)} for p in self.held("open") if p["from"] < self.end]
@@ -283,7 +290,7 @@ class _Build:
                   moves={"lowpass": [[self.start, 400], [self.end, 14000, "slow"]], "level": [[self.start, -10], [self.end, 1]]})
 
     def riff(self):
-        self.body("riff", "lead.pluck", KINDS["riff"], {"tune": self.tune, "from": self.start, "to": self.end},
+        self.body("riff", _newest("lead.pluck"), KINDS["riff"], {"tune": self.tune, "from": self.start, "to": self.end},
                   moves={"lowpass": [[self.start, 350], [self.end, 14000, "slow"]], "level": [[self.start, -6], [self.end, 1]]})
 
     def line_beats(self) -> float:
@@ -333,7 +340,7 @@ class _Build:
             clean = {"kind": "eq", "highpass": 150}
             self.track("pad", "pad.warm", self.kind, words, *self.held("spread"), level=-0.5, sends={"hall": -12},
                        strip=[clean, wide], moves={"width": widening(1.45), **thin, "level": [[b, 0], [last, -7, "hold"]]})
-            self.track("wide", "chords.supersaw", self.kind, words, *self.held("open", low="C3"), level=-1.5,
+            self.track("wide", _newest("chords.supersaw"), self.kind, words, *self.held("open", low="C3"), level=-1.5,
                        sends={"hall": -8}, strip=[clean, wide],
                        moves={"width": widening(1.45), **thin, "lowpass": [[b, 11000], [last, 18000]],
                               "level": [[b, -4], [last, 0], [last, -8, "hold"]]})
@@ -360,7 +367,7 @@ class _Build:
                 notes = [[k * each // 16 + 1, k * each % 16 + 1, each, int(48 + pc + 12 * (k // len(steps)) + steps[k % len(steps)]), 0.7]
                          for k in range(int((e - b) * 16 // each))]
                 notes = [[*n[:3], min(n[3], 88), n[4]] for n in notes]
-                self.track("riser tone", "lead.pluck", name, "up the scale, a step each half bar",
+                self.track("riser tone", _newest("lead.pluck"), name, "up the scale, a step each half bar",
                            {"notes": notes, "bars": _clip_bars(b, e), "from": b, "to": e},
                            moves={"level": [[b, -14], [e, -4]]})
             elif name == "reverse_hit":
