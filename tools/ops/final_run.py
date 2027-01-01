@@ -63,6 +63,8 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tools/stemtrain"), str(ROOT / "to
 REPO = "ahmadmhdnabilalzain-bot/sonobolt"
 SONGS, PARTS, INDEX = "djai-private-intro-test-inputs", "djai-private-stems-resplit-mega53-20261228", "intro-inputs.json"
 FREE_GB, TRIES = 6.0, 3
+# repairs no run may do without; ``--contains`` adds more, as the final commit once it is named
+NEEDED = {"86f7d03f": "an approved file stays as it was (69)", "817be6f1": "a song with a grid fault gets the other grids"}
 REFERENCES = ROOT / "tools/ops/approved"          # NN.json: the numbers of the build the owner approved, step by step
 # variables that may be set: they name the doors of the DJ and of his listener and where models lie, and change no sample of a build
 HARMLESS = {"DJAI_DJ_MODEL", "DJAI_DJ_VIA", "DJAI_ALIGN_WEIGHTS", "DJAI_PANNS_DIR", "DJAI_CLAP_DIR", "DJAI_EARS_PYLIB", "DJAI_STEM_WEIGHTS", "DJAI_DATA", "DJAI_WORK",
@@ -153,8 +155,8 @@ def _git(*args: str) -> str:
     return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, check=True).stdout.strip()
 
 
-def engine_commit(wanted: str, git: Callable[..., str] = _git, environ: dict[str, str] | None = None) -> str:
-    """The full commit of this checkout, when it is the wanted one and untouched."""
+def engine_commit(wanted: str, git: Callable[..., str] = _git, environ: dict[str, str] | None = None, contains: tuple[str, ...] = ()) -> str:
+    """The full commit of this checkout, when it is the wanted one, untouched and holding ``NEEDED`` and ``contains``."""
     head = git("rev-parse", "HEAD")
     if len(wanted) < 7 or not head.startswith(wanted.lower()):
         raise Refused(f"this checkout is {head[:12]}, not the commit of the run")
@@ -162,6 +164,12 @@ def engine_commit(wanted: str, git: Callable[..., str] = _git, environ: dict[str
         raise Refused(f"{len(dirty.splitlines())} changed or new file(s) in src or tools: the engine is not that commit")
     if switches := sorted(k for k in (os.environ if environ is None else environ) if k.startswith("DJAI_") and k not in HARMLESS):
         raise Refused(f"set, and may change a build: {', '.join(switches)}")
+    for needed in (*NEEDED, *contains):
+        try:
+            git("merge-base", "--is-ancestor", needed, head)
+        except subprocess.CalledProcessError:
+            why = f" ({NEEDED[needed]})" if needed in NEEDED else ""
+            raise Refused(f"this engine does not contain {needed[:8]}{why}") from None
     return head
 
 
@@ -628,6 +636,7 @@ def parser() -> argparse.ArgumentParser:
         p.add_argument("--also", default="", help="numbers this machine builds first, whatever its share: an approved song, as a test of the machine")
         if name == "run":
             p.add_argument("--commit", required=True, help="the engine commit of the run")
+            p.add_argument("--contains", action="append", default=[], metavar="SHA", help="a commit the engine must hold, beside the ones the tool names itself")
             p.add_argument("--approved", action="append", default=[], metavar="NUMBER=SHA256", help="a file the owner approved: other bytes are held and reported, and stop the run when the song is in --also")
             p.add_argument("--cap-usd", type=float, default=0.50, help="most the DJ may cost for one song (default %(default)s)")
             p.add_argument("--most-usd", type=float, help="most he may cost on this machine; needed unless --no-dj")
@@ -694,7 +703,7 @@ def main(argv: list[str] | None = None) -> int:
         print("\n".join(found) if found else f"ready: {len(songs)} songs, every input is there and the machine is like the approved one")
         return 1 if found else 0
     try:
-        commit = engine_commit(args.commit)
+        commit = engine_commit(args.commit, contains=tuple(args.contains))
         begun(args.out, commit, not args.no_dj)
         ask, spent = None, lambda: 0.0
         if not args.no_dj:

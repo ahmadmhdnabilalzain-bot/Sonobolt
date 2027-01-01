@@ -414,3 +414,22 @@ def test_a_reference_is_only_taken_from_the_approved_bytes(tmp_path, monkeypatch
         F.take_reference(1, tmp_path / "b", "0" * 64, COMMIT, {})
     path = F.take_reference(1, tmp_path / "b", hashlib.sha256(b"the approved file").hexdigest(), COMMIT, {"ffmpeg": "6"})
     assert path == tmp_path / "refs/01.json" and "Private" not in path.read_text() and json.loads(path.read_text())["steps"]["tools"] == {"ffmpeg": "6"}
+
+
+def test_an_engine_without_a_repair_the_run_needs_is_refused():
+    def git(has):
+        def ran(*a):
+            if a[0] == "rev-parse":
+                return COMMIT
+            if a[0] == "merge-base" and a[2] not in has:
+                raise subprocess.CalledProcessError(1, "git")
+            return ""
+        return ran
+    everything = set(F.NEEDED) | {"f" * 40}
+    assert F.engine_commit("aaaaaaa", git(everything), {}, ("f" * 40,)) == COMMIT
+    for name in F.NEEDED:
+        with pytest.raises(F.Refused, match=name):
+            F.engine_commit("aaaaaaa", git(everything - {name}), {})
+    with pytest.raises(F.Refused, match="does not contain ffffffff"):
+        F.engine_commit("aaaaaaa", git(set(F.NEEDED)), {}, ("f" * 40,))
+    assert F.parser().parse_args(["run", "o", "--songs", "1", "--commit", COMMIT, "--contains", "abc1234"]).contains == ["abc1234"]
