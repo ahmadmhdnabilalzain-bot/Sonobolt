@@ -1,9 +1,9 @@
 # Producer, part "craft": the remixer's knowledge (1 January 2027)
 
 ## What is there
-- `knowledge/topics/remix.toml`: 103 entries, stage `remix`. 3 are the owner's word (DJAI-683, 685), the rest craft: 7 `measured`
-  (the lead's figures from four finished remixes, ids `remix.measured-*`), 65 `practice`, 21 `vendor`, 7 `judgement`.
-- `knowledge/examples/remix.toml`: 13 worked examples. Facts they ask for: `bpm` (the song's), `target` (a style asked for, or
+- `knowledge/topics/remix.toml`: 107 entries, stage `remix`. 3 are the owner's word (DJAI-683, 685), the rest craft: 12 `measured`
+  (the lead's figures from four finished remixes, mostly ids `remix.measured-*`), 64 `practice`, 21 `vendor`, 7 `judgement`.
+- `knowledge/examples/remix.toml`: 14 worked examples. Facts they ask for: `bpm` (the song's), `target` (a style asked for, or
   `open`), `feel` (`six-eight`, `three-three-two`, ...), `styles`, `quarter_tones`, `free_time_opening`, `voice_clean`,
   `hook_sure`, `chords_sure`.
 - `knowledge/__init__.py`: `remix` added to `STAGES` and to `STEPS` (commit 70aa45e). The lead has since given this file to the
@@ -24,7 +24,7 @@
 - Nothing was heard, and no entry is accepted by ear. The `measured` entries rest on the lead's figures, which I did not
   re-measure; they count what four remixes did, not that it sounds better.
 - Where those figures disagreed with web craft, the figures won: bass may stay in the DJ intro, sung parts may keep odd lengths,
-  the drop may be a riff without the singer.
+  the drop may be a riff without the singer, and the singer is kept whole: chopping entries carry a `limit` that says so.
 
 ## Limits
 - **No web page could be opened** (network settings), so every web source is a search extract: a search engine's summary. Numbers

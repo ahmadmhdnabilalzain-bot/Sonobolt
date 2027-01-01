@@ -126,7 +126,7 @@ stages = ["remix"]
 symptoms = ["sounds_artificial", "tempo_gap"]
 when = "The song lies about halfway between a style's tempo and half of it, such as roughly 96 BPM under a remix near 128."
 unless = "A style at or near the song's own tempo is available, such as reggaeton or moombahton."
-do = "Prefer a slower style whose range holds the song. If the fast style is wanted, speed up rather than halve, keep the voice to short phrases and chops, and let instruments carry the long notes."
+do = "Prefer a slower style whose range holds the song. If the fast style is wanted, speed up rather than halve, check the longest-held line by ear, and let instruments carry what does not survive the stretch."
 because = "This is the worst case: both ways are a stretch of about a third."
 listen_for = "Held vocal notes that warble."
 basis = "practice"
@@ -139,21 +139,21 @@ own = "Moving the long notes to instruments."
 id = "remix.keep-the-key-phrase"
 stages = ["remix"]
 symptoms = ["too_full", "too_long", "dull"]
-when = "A song with long verses becomes a club remix."
-unless = "A story song or a classic whose verses are what people sing along to: keep whole phrases then."
-do = "Choose on purpose between three shapes: the song's structure kept, one line that carries the message repeated, or short fragments. In a club drop either take one short line of the chorus or stop the singer and let a riff take over; let verses sit where the low end is out or thin."
-because = "A dense vocal over a full club beat leaves no room, and the one line people know does the recognising."
-listen_for = "Words fighting the drums for four or more bars in a drop."
-basis = "practice"
-source = "https://www.musicradar.com/tuition/tech/18-pro-remixing-tips-283713 (search extract) and https://www.attackmagazine.com/features/long-read/is-there-a-secret-to-a-truly-great-remix/ (search extract)"
+when = "A sung song with long verses becomes a club remix."
+unless = "A brief that asks for a chopped or fragment treatment."
+do = "Keep one or two long passages of the singing whole and in their own order. In the drop stop the singer and let a riff take over, or bring back one short line. Do not cut the verses to pieces."
+because = "Four finished remixes kept long unbroken passages and let only a short line return; chopping to fragments is one club habit, not the taste measured here."
+listen_for = "A verse that no longer reads as the singer telling it."
+basis = "measured"
+source = "DJAI-683, docs/research/REMIX-CASES.md and https://www.attackmagazine.com/features/long-read/is-there-a-secret-to-a-truly-great-remix/ (search extract)"
 
 [[entry]]
 id = "remix.emotional-phrases"
 stages = ["remix"]
 symptoms = ["dull", "cut_phrase"]
-when = "Picking which vocal lines survive."
+when = "Picking which line comes back as the hook."
 unless = ""
-do = "Pull out the most emotional phrases first, place them in the break and drop, and arrange the other parts around them. Cut at phrase ends, with the pickup and the last vowel kept."
+do = "Take the most emotional short line and bring it back in the break or drop, beside the long passages that stay whole. Cut at phrase ends, with the pickup and the last vowel kept."
 because = "The moments that moved people are the ones they wait for in the remix."
 listen_for = "A kept line that starts or ends mid word."
 basis = "practice"
@@ -185,6 +185,7 @@ listen_for = "Clicks at the edits, or a chop line nobody could sing back."
 basis = "vendor"
 source = "https://www.edmprod.com/vocal-chops/ (search extract)"
 own = "The true root in the score."
+limit = "The example remixes keep the singer whole: use this as spice beside the long passages, never in place of them (docs/research/REMIX-CASES.md)."
 
 [[entry]]
 id = "remix.chop-becomes-hook"
@@ -198,6 +199,7 @@ listen_for = "Can the listener name the song from the chop alone, or after the f
 basis = "practice"
 source = "https://www.pointblankmusicschool.com/blog/learn-how-to-get-the-most-out-of-your-vocal-stems-in-our-remix-tutorial/ (search extract) and https://djmag.com/news/tom-swoons-guide-remixing (search extract)"
 own = "The exception for ornamented singing."
+limit = "The example remixes keep the singer whole: use this as spice beside the long passages, never in place of them (docs/research/REMIX-CASES.md)."
 
 [[entry]]
 id = "remix.stutter-at-the-end"
@@ -600,6 +602,7 @@ because = "A remixer picks songs with few elements and a simple bass so that add
 listen_for = "Two basses or two chord instruments at once."
 basis = "practice"
 source = "https://musictech.com/features/interviews/dr-packer-remix-tips-production/ (search extract)"
+limit = "The example remixes keep none of the song's own instruments around the singer, save 8 bars in one: replay a figure on a new instrument before keeping it from the recording (docs/research/REMIX-CASES.md)."
 
 # --- energy above the original
 
@@ -910,6 +913,7 @@ because = "A slow song became a large dance hit with its guitar brought forward,
 listen_for = "A remix that sounds like the original with a kick only: the signature must be clearly louder and the beat new."
 basis = "practice"
 source = "https://www.bax-shop.nl/blog/dj-gear/robin-schulz-meisjesmuziek/ (search extract) and https://www.izotope.com/en/learn/how-to-remix-a-song (search extract)"
+limit = "The example remixes keep none of the song's own instruments around the singer, save 8 bars in one: replay a figure on a new instrument before keeping it from the recording (docs/research/REMIX-CASES.md)."
 
 [[entry]]
 id = "remix.already-club-tempo"
@@ -959,6 +963,7 @@ listen_for = "Gibberish that no longer suggests the song."
 basis = "practice"
 source = "https://www.rollingstone.com/music/music-lists/armand-van-helden-my-life-in-15-songs-21159/tori-amos-professional-widow-armands-star-trunk-funkin-mix-249372/ (search extract) and https://www.attackmagazine.com/features/long-read/seven-iconic-electronic-music-lyrics/ (search extract)"
 own = "Bringing a longer piece back."
+limit = "The example remixes keep the singer whole: use this as spice beside the long passages, never in place of them (docs/research/REMIX-CASES.md)."
 
 [[entry]]
 id = "remix.chords-then-chop"
@@ -972,6 +977,7 @@ listen_for = "A chop that sounds sour every time its chord comes round."
 basis = "practice"
 source = "https://ambient-phantom.tumblr.com/post/80159169757/machine-love-mk (search extract) and https://5mag.net/features/mk-5-magazine-interview/ (search extract)"
 own = "Placing each chop on a chord note."
+limit = "The example remixes keep the singer whole: use this as spice beside the long passages, never in place of them (docs/research/REMIX-CASES.md)."
 
 [[entry]]
 id = "remix.one-bar-carries-it"
@@ -984,6 +990,7 @@ because = "A famous house remix was built on a single bar of bass found deep in 
 listen_for = "The loop sounding like a mistake: check its seam and its level."
 basis = "practice"
 source = "https://daily.redbullmusicacademy.com/2015/04/armand-van-helden-interview/ (search extract)"
+limit = "The example remixes keep none of the song's own instruments around the singer, save 8 bars in one: replay a figure on a new instrument before keeping it from the recording (docs/research/REMIX-CASES.md)."
 
 [[entry]]
 id = "remix.do-not-be-too-careful"
@@ -1046,6 +1053,7 @@ because = "The style runs on groove and one simple repeated hook."
 listen_for = "Long melodies crowding the groove."
 basis = "vendor"
 source = "https://www.edmprod.com/how-to-make-tech-house/ (search extract) and https://www.beatportal.com/articles/692607-step-by-step-guide-to-producing-tech-house-like-fisher-chris-lake-cloonee-and-michael-bibi (search extract)"
+limit = "The example remixes keep the singer whole: use this as spice beside the long passages, never in place of them (docs/research/REMIX-CASES.md)."
 
 [[entry]]
 id = "remix.style-afro-house"
@@ -1132,6 +1140,7 @@ listen_for = "The old drums still audible inside the kept parts."
 basis = "practice"
 source = "https://purplediscomachine.com/blogs/news/purple-disco-machine-takes-home-his-first-grammy (search extract) and https://weraveyou.com/2022/05/purple-disco-machine-lizzo-about-damn-time-remix/ (search extract)"
 own = "All-new drums under the kept figure."
+limit = "The example remixes keep none of the song's own instruments around the singer, save 8 bars in one: replay a figure on a new instrument before keeping it from the recording (docs/research/REMIX-CASES.md)."
 
 [[entry]]
 id = "remix.hold-something-back"
@@ -1156,6 +1165,7 @@ because = "A tech house remixer turned a rap into short house hooks over a faste
 listen_for = "Words smeared by stretching a whole verse."
 basis = "practice"
 source = "https://edm.com/music-releases/gorillaz-new-gold-dom-dolla-remix/ (search extract)"
+limit = "The example remixes keep the singer whole: use this as spice beside the long passages, never in place of them (docs/research/REMIX-CASES.md)."
 
 [[entry]]
 id = "remix.major-voice-minor-drop"
@@ -1270,7 +1280,7 @@ because = "In two finished club remixes of Arabic pop the singer stops at the dr
 listen_for = "A drop that no longer suggests the song."
 basis = "measured"
 source = "DJAI-683 and docs/research/REMIX-CASES.md"
-own = "Where the riff comes from."
+own = "Where the riff comes from: whether the measured drops replay a melody of the song has not been measured."
 
 [[entry]]
 id = "remix.measured-steady-low-end"
@@ -1332,3 +1342,53 @@ because = "Two remixers of the same song at 118 BPM chose 120 BPM and 2:04, and 
 listen_for = "A long form that repeats without need, or a short one with no room to breathe."
 basis = "measured"
 source = "DJAI-683 and docs/research/REMIX-CASES.md"
+
+[[entry]]
+id = "remix.measured-voice-whole"
+stages = ["remix"]
+symptoms = ["cut_phrase", "sounds_artificial", "dull"]
+when = "Planning what the voice does in a club remix of a sung song."
+unless = "A brief that asks for a chopped treatment, or a song whose tempo forces a large stretch."
+do = "Put the singer in one or two long takes of unbroken song bars, in the song's own order, at pitch 0, moved only by the tempo. Let the beat change around them and do not cut the verses up."
+because = "In all four finished remixes measured the singer runs in passages of 15 to 49 song bars, in order, at the song's pitch, with the tempo moved 0 to 2.5 percent."
+listen_for = "A line that jumps, repeats or is shifted where the singer did not."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
+own = "Measured by matching split parts against the finished remixes, not listened to."
+
+[[entry]]
+id = "remix.measured-new-around-the-voice"
+stages = ["remix"]
+symptoms = ["dull", "too_full", "muddy"]
+when = "Choosing which parts of the recording go into the remix."
+unless = "A short break where a few bars of the original backing are a deliberate memory of it."
+do = "Take only the singer from the song. Make drums, bass, chords, riffs and effects new."
+because = "In the four remixes measured the song's own instruments are not there, apart from 8 bars in the breaks of one."
+listen_for = "Bleed or old harmony under the voice fighting the new bass."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
+
+[[entry]]
+id = "remix.measured-one-line-returns"
+stages = ["remix"]
+symptoms = ["dull", "weak_ending", "too_empty"]
+when = "The drop or a second break needs the song in it without the whole passage again."
+unless = "A drop left wholly to the riff, as one measured remix does with its second."
+do = "Bring one short line back as the hook: about 4 bars in the second half of a drop, or the song's opening line of about 8 bars making the break, and again for the second break."
+because = "One measured remix uses a single 4 bar line twice, both times in the second half of a drop; another builds both breaks from the song's opening line."
+listen_for = "A returning line that arrives in the first half of the drop and leaves it nothing to grow into."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
+
+[[entry]]
+id = "remix.measured-plan-from-the-bars"
+stages = ["remix"]
+symptoms = ["dull", "too_long", "uneven"]
+when = "Starting to plan a remix from the song's bars, before any note is written."
+unless = "A brief that names its own form."
+do = "Decide four things in this order: which one or two long sung passages to keep, where the beat enters under each, what plays in the drop, and which short line comes back as the hook. Then lay the beat sections around them."
+because = "The measured remixes differ in exactly these choices while sharing the rest."
+listen_for = "A plan made of sections into which the singing was then chopped to fit."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
+own = "The order of the four choices."

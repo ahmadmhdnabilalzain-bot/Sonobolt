@@ -19,7 +19,7 @@ its worked examples. Public, well-known releases only.
 
 Added 1 January 2027 from the lead's figures. The files are private; no title or artist is written down here. **Measured on the
 finished files by the lead session, not listened to, and not re-measured by the writer of this page.** How loudness range and bar
-counts were taken was not passed on. Parts were not yet split, so nothing here says what plays them.
+counts were taken was not passed on. What was then found by splitting the parts is below.
 
 | | Original | Remix | Length | Loudness (LUFS) | Loudness range |
 | --- | --- | --- | --- | --- | --- |
@@ -41,6 +41,23 @@ counts were taken was not passed on. Parts were not yet split, so nothing here s
 - The drop is made by what was missing before it and by what plays on top, not by more bass.
 - Sung parts keep odd lengths (23, 10, 19, 9 bars); beat parts are 8 or 16.
 - Louder than the original.
+
+**What of the song is used (measured by matching the split parts against the finished remixes)**
+The lead counted straight runs of at least 4 bars; seven controls with a wrong song found nothing.
+- The singer is kept whole: unbroken passages of 15 to 49 song bars, in the song's order, at its pitch, only the tempo moved
+  (0 to 2.5 percent). No cut-up verses.
+- The song's own instruments are not there; everything around the singer is new (one exception: 8 bars in the breaks of set 2).
+
+| | Song bars used, in order |
+| --- | --- |
+| Set 1 | 6 to 41, a drop, 53 to 74; one 4-bar line (75 to 79) twice, both times in the second half of a drop |
+| Set 2 | 12 to 60; a break from the opening line (3 to 11); 89 to 138; the opening line again for the second break |
+| Set 3, remix A | 10 to 42 and nothing else; the second drop has no singer |
+| Set 3, remix B | 9 to 56; an instrumental stretch; 81 to 129 |
+
+So the remixer decides which one or two long passages to keep, where the beat enters under them, what plays in the drop and
+which short line returns. **Not measured:** whether the drop's riff replays a melody of the song. For this taste chops are
+spice, not the meal, and the pool's chopping entries are marked so.
 
 **The third song: two remixers, two answers**
 - Remix A: 16 quiet bars, 16 of drop, 8 of break, 16 of drop.
