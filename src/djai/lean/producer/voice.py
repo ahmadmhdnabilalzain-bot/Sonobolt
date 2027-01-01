@@ -269,7 +269,7 @@ def _kept(song, part: str) -> tuple[np.ndarray, list, np.ndarray]:
 def _edges(song, part: str, lo: int, hi: int) -> tuple[list[tuple[int, int]], list[str]]:
     """What to silence at the ends of frames [lo, hi) so that no word is left in half, and what the producer should know."""
     x, sung, onsets = _kept(song, part)
-    units = words(song) or sung
+    known = words(song) or sung
     silent, notes = [], []
     bar = 4 * 60.0 * RATE / song.bpm
 
@@ -284,8 +284,11 @@ def _edges(song, part: str, lo: int, hi: int) -> tuple[list[tuple[int, int]], li
         return place(min(near, key=lambda g: abs(g - frame))) if near else None
 
     for edge, side in ((lo, "starts"), (hi, "ends")):
-        cut = next(((a, b) for a, b in units if a + _s(0.04) < edge < b - _s(0.04)), None)
-        if cut is None:
+        cut = next(((a, b) for a, b in known if a + _s(0.04) < edge < b - _s(0.04)), None)
+        if cut is None:            # singing the transcription missed still counts
+            if any(a + _s(0.08) < edge < b - _s(0.08) for a, b in sung):
+                other = free(edge)
+                notes.append(f"the take {side} at bar {place(edge)} inside singing" + (f"; nothing is sung at bar {other}" if other is not None else ""))
             continue
         a, b = cut
         inside = b - edge if side == "starts" else edge - a
@@ -373,9 +376,12 @@ def _place(x: np.ndarray, plan: list[tuple], n: int, pitch: float) -> np.ndarray
     return out
 
 
-def take(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, pitch: float = 0.0, *, raw: bool = False) -> np.ndarray:
+def take(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, pitch: float = 0.0, *, fade: tuple = (0.0, 0.0),
+         raw: bool = False) -> np.ndarray:
     """Song bars ``a`` to ``b`` of one part at the remix's tempo: exactly ``frames_of(a, b, bpm, stretch)`` frames.
-    A voice comes cleaned and with no word left in half at the ends; ``raw``: as the splitter gave it, stretched whole."""
+    A voice comes cleaned and with no word left in half at the ends (``remarks`` says where an end falls badly).
+    ``fade``: beats of the remix to come in and to go out over, as the score gives them. ``raw``: as the splitter gave it,
+    stretched whole."""
     if not b > a or not bpm > 0 or stretch not in (0.5, 1, 2):
         raise ValueError(f"take needs a < b, a tempo and a stretch of 0.5, 1 or 2, not {a}, {b}, {bpm}, {stretch}")
     if not -PITCH <= pitch <= PITCH:
@@ -408,7 +414,7 @@ def take(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, 
         made = warp(source, whole, pitch, formant=part in VOICES)
         start = int(round((lo - first) / speed))
         out = _slice(made, start, start + n)
-    return fade_edges(out, _s(EDGE_S), _s(EDGE_S))
+    return fade_edges(out, *(max(_s(EDGE_S), int(round(beats * 60.0 * RATE / bpm))) for beats in fade))
 
 
 # ---------------------------------------------------------------- the cut that plays
