@@ -141,10 +141,8 @@ def notes_of(track: dict, sound, score: dict, material, clock: Clock, *, tuned: 
             rows = tune_rows(tune)
             if play.get("simple"):
                 rows = simplified(rows)
-            # the tune was read in the song's tuning: only what the remix asks beyond that is added
-            shift = transposition(getattr(material, "key", None), score.get("key")) + 12 * float(play.get("octave", 0))
-            if "cents" in score and tuned:
-                shift += (float(score["cents"]) - float(getattr(material, "cents", 0) or 0)) / 100
+            # a tune's pitches are written against the song's own tuning, as a score's are: the same ``cents`` brings them to it
+            shift = transposition(getattr(material, "key", None), score.get("key")) + 12 * float(play.get("octave", 0)) + cents
             rows = [(bar, step, length, pitch + shift, velocity) for bar, step, length, pitch, velocity in rows]
             if sound is not None and sound.kind == "notes":
                 rows = [(*r[:3], _into(r[3], sound.low, sound.high), r[4]) for r in rows]

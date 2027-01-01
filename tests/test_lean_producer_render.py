@@ -75,7 +75,7 @@ class Song:
     rate, bpm, bars, key, cents = RATE, 100.0, 32, "A minor", -20
     parts = ("voice", "music")
     chords, sections, words = [], [], []
-    tunes = {"hook": types.SimpleNamespace(bars=1, notes=[[1, 1, 4, "E4-20", 0.9], [1, 6, 1, "A4-20", 0.3], [1, 9, 4, "C5-20", 0.8]])}
+    tunes = {"hook": types.SimpleNamespace(bars=1, notes=[[1, 1, 4, "E4", 0.9], [1, 6, 1, "A4", 0.3], [1, 9, 4, "C5", 0.8]])}
 
     def facts(self):
         return {"bars": self.bars, "parts": self.parts, "tunes": list(self.tunes)}
@@ -257,14 +257,14 @@ def test_the_tune_follows_the_key_and_the_tuning():
     clock = Clock(BPM, RATE)
     t = {"name": "hook", "sound": "standin.pad", "play": [{"tune": "hook", "octave": -1, "from": 2, "to": 3}]}
     plain = notes_of(t, SOUNDS[-1], {"key": "B minor", "cents": -20}, SONG, clock)
-    assert [round(n.pitch, 2) for n in plain] == [53.8, 58.8, 61.8]          # E4-20 two up, an octave down
+    assert [round(n.pitch, 2) for n in plain] == [53.8, 58.8, 61.8]          # E4, two up, an octave down, 20 cents under
     assert [round(n.pitch, 2) for n in notes_of(t, SOUNDS[-1], {"key": "A minor", "cents": 10}, SONG, clock)] == [52.1, 57.1, 60.1]
     t["play"][0]["simple"] = True
     assert len(notes_of(t, SOUNDS[-1], {"key": "A minor"}, SONG, clock)) == 2
 
 
 def test_effects_of_the_whole_remix_are_heard_where_they_belong(cache, monkeypatch):
-    def make(kind, seconds, bpm, rate, key=None, seed=0):
+    def make(kind, seconds, bpm, rate, key=None, seed=0, cents=0.0):
         n = int(round(seconds * rate))
         x = np.random.default_rng(seed).standard_normal(n) * (np.linspace(0, 1, n) ** 4 if kind != "impact" else np.linspace(1, 0, n))
         return np.repeat(x[:, None], 2, axis=1).astype(np.float32) * 0.3

@@ -289,19 +289,15 @@ def _effect(item: dict, score: dict, clock: Clock) -> tuple[int, np.ndarray]:
         seconds = (clock.frame(float(item["to"])) - clock.frame(where)) / clock.rate
     else:
         seconds = FX_BARS[kind] * 240.0 / clock.bpm
-    speed = 2 ** (float(score.get("cents", 0)) / 1200)          # tuned as all new sound is: made long, played faster
     seed = zlib.crc32(f"{kind} {where:g}".encode())
     try:
-        x = np.asarray(risers.make(kind, seconds * speed, clock.bpm, clock.rate, key=score.get("key"), seed=seed), np.float32)
-        peak = float(risers.peak_at(kind, seconds * speed)) / speed
+        x = np.asarray(risers.make(kind, seconds, clock.bpm, clock.rate, key=score.get("key"), seed=seed,
+                                   cents=float(score.get("cents", 0))), np.float32)
+        peak = float(risers.peak_at(kind, seconds))
     except Exception as exc:  # noqa: BLE001
         raise RenderError(f"{said}: {type(exc).__name__} {exc}") from exc
     if x.ndim != 2 or x.shape[1] != 2 or not np.isfinite(x).all():
         raise RenderError(f"{said}: no finite (frames, 2) audio came back")
-    if speed != 1:
-        import soxr
-
-        x = np.asarray(soxr.resample(x, clock.rate * speed, clock.rate), np.float32)
     start = clock.frame(where) - (0 if kind in sc.FX_SPAN else int(round(peak * clock.rate)))
     return start, x
 
