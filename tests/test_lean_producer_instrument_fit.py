@@ -128,6 +128,15 @@ def test_in_the_gaps_no_note_stands_on_the_singer():
     assert fit.gaps(sung_song([(1, 1, 2, "E4", 0.9)]), {"octave": 0}, (3, 7), 17) is None
 
 
+def test_the_producer_is_told_of_the_hook_only_where_no_instrument_figure_is(all_here, slow_fiddle):
+    song = sung_song()
+    said = fit.said(song)
+    assert "- strings.violin (" in said and '"hook": "gaps"' in said and "Never on top of the singer" in said
+    song.figure = {"part": "melody", "bars": 1, "raw": [[1, 1, 2, "E4", 0.9], [1, 5, 2, "F4", 0.8]], "take": [1, 2], "state": "sure"}
+    assert fit.said(song) == ""
+    assert fit.said(types.SimpleNamespace(bpm=BPM, tunes={}, figure=None)) == ""
+
+
 def test_the_hook_play_changes_the_rendered_remix_and_keeps_off_the_singer(monkeypatch, all_here):
     def tone(events, rate, values):
         out = np.zeros((int(max(e.start + e.length for e in events) * rate) + 64, 2), np.float32)
