@@ -93,17 +93,33 @@ def test_a_clap_whose_body_comes_after_a_quiet_burst_is_late():
     assert 32 < m["onset_ms"] < 40 and "late" in yardstick.faults(_stand_in("clap", "snare", clap, 0.6), m)
 
 
-def test_a_drum_is_timed_as_the_checks_time_it():
-    """Loud early bursts do not hide a body that strikes 35 ms late: drums are read at their steepest rise, as ``checks`` does."""
+def test_a_clap_with_audible_early_bursts_is_still_late():
+    """Early bursts 5 dB down do not hide a body that strikes 35 ms late: a drum is read at its steepest rise."""
     noise = np.random.default_rng(2).standard_normal(RATE)
 
     def clap(t, f):
-        env = 0.9 * np.exp(-t / 0.004) + np.where(t > 0.035, np.exp(-(t - 0.035) / 0.05), 0.0) * np.clip((t - 0.035) / 0.001, 0, 1)
+        env = 0.65 * np.exp(-t / 0.012) + np.where(t > 0.035, np.exp(-(t - 0.035) / 0.05), 0.0) * np.clip((t - 0.035) / 0.001, 0, 1)
         return 0.2 * env * noise[:len(t)]
 
     sound = _stand_in("bursts", "snare", clap, 0.6)
     m = yardstick.measure(sound)
     assert 33 < m["onset_ms"] < 40 and "late" in yardstick.faults(sound, m)
+
+
+def test_a_low_drum_is_not_late_because_a_later_cycle_is_louder():
+    def boom(t, f):
+        return 0.2 * np.clip(t / 0.004, 0, 1) * np.where(t < 0.045, 0.6, 1.0) * np.exp(-t / 0.4) * np.sin(2 * np.pi * 45 * t)
+
+    assert "late" not in faults(_stand_in("boom", "kick", boom, 0.8))
+
+
+def test_a_drum_at_full_level_from_the_start_is_not_late_for_a_later_swell():
+    """A conga's overtones beat: the level falls and comes back more sharply than it first came."""
+    def conga(t, f):
+        env = 0.85 * np.clip(t / 0.008, 0, 1) * np.where((t > 0.028) & (t < 0.034), 0.15, 1.0) * np.where(t > 0.034, 1.18, 1.0) * np.exp(-t / 0.3)
+        return 0.2 * env * np.sin(2 * np.pi * 900 * t)
+
+    assert "late" not in faults(_stand_in("conga", "percussion", conga, 0.6))
 
 
 def test_a_weak_fundamental_beside_noise_is_still_in_tune():

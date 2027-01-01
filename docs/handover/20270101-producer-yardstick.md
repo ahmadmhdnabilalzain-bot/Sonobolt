@@ -23,7 +23,9 @@ for a sound that is not in the table or whose level moved by over 2 dB since it 
 
 ## How it measures, and what it cannot tell
 The definitions head the table. Loudness is BS.1770, which undercounts deep bass and short clicks against ears in a club. A drum is timed as
-`checks` times a drum track (steepest rise); where a recording has two strikes of equal weight that picks one of them. A pitched sound is timed at
+`checks` times a drum track (steepest rise), on the analytic envelope, and at its start when it is within 3 dB of its loudest in 10 ms. The first
+version took the plain 3 ms envelope and read kicks and congas that were loud at once as 26 to 48 ms late (found by the hits builder). `checks`
+still reads them that way. Where a recording has two strikes of nearly equal weight the rule picks the first. A pitched sound is timed at
 half its peak, which is not a model of where a listener hears the beat. Pitch is the middle of the first six partials of four notes; a wrong octave
 is read from which harmonics are there, so a sound with a strong sub-octave by design would be flagged. Each sound is measured at its usual settings
 only. Clicks are looked for where a key goes up and where the audio ends, not inside a note.
