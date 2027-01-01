@@ -44,7 +44,7 @@ All of it is in `src/djai/lean/producer/`. `score.py` and `sound_registry.py` ar
 | Recorded drums | `sounds_hits.py`, `packs.py` | free-licence one-shots and hand percussion; `packs` fetches by command, pinned by hash, never in Git |
 | Recorded instruments | `sounds_instruments.py` | free-licence played instruments (piano, strings, guitar, brass, flute, oud and its family), through `packs` |
 | Transitions | `risers.py` | `make(kind, seconds, bpm, rate, key=None, seed=0) -> (frames, 2)` for every `fx` kind of the score; `peak_at(kind, seconds)`: where its moment lies |
-| Devices | `devices.py` | `strip(kind, **settings) -> daw Device`: what a channel strip, a bus and the master are built of; also `grooves()` (swing and timing templates) |
+| Devices | `devices.py` | `strip(kind, **settings) -> daw Device`: what a channel strip, a bus and the master are built of; `problems(chain) -> [what is wrong]` of a score's `strip`; `preset(role, style)`, `bus`, `master`; also `grooves()` (swing and timing templates) |
 | Song material | `material.py`, `tunes.py` | `load(folder) -> Material`, below |
 | The song's own sound | `voice.py` | `take(song, part, a, b, bpm, stretch=1, pitch=0)`, `chop(song, chop) -> Sound`, `clean(...)`: what `Material.take` calls |
 | Renderer | `render.py` | `render(score, material, bars=None) -> Rendered(rate, mix, tracks, at, report)`; `bars=(a, b)` renders only those |
@@ -60,7 +60,7 @@ producer reads. It stands on the booth's song folder (`booth.deck`, `booth.song`
 `Tune`: `bars`, `notes` (as a score's: bar, step, length, pitch, velocity; pitch with cents, because much of this music is not in semitones), `from` (the song bar it was read at), `where` (all its returns), `sure` (how sure the reading is).
 
 ## Rules for everybody who builds here
-- No title, artist, lyric, link, key or audio in this public repository. Songs by store number only. The owner's example is called "the example pair".
+- No title, artist, lyric, link, key or audio in this public repository. Songs by store number only. The owner's examples are called example set 1, 2 and 3 (store 66, 99, 100; DJAI-691).
 - Free and clean: our own code. From other programs we learn what a tool does and why, out of public manuals; no code, preset, sample or wavetable of theirs is taken. Recorded sounds only under CC0, public
   domain or CC-BY with its credit kept (`docs/SOUND-LIBRARY.md`).
 - CPU only, deterministic, 44.1 kHz stereo float32. Reuse `daw/`, the booth's effects (`booth/fx_registry`), `music/`, `stretch`, `limiter`, `loudness` before writing anything new; no new dependency without the lead.
