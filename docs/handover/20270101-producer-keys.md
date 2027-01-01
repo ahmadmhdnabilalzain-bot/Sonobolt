@@ -11,8 +11,13 @@
 | `keys.house_piano` | the same grand, hard layers only | bright, dense, dry; new overtones on top |
 | `keys.tine` | jRhodes3d tine piano (CC BY), up to 5 layers | made width, new overtones from 900 Hz |
 | `keys.lofi` | the tine, soft layers | wow, flutter, hiss under the notes, closed top, drive |
+| `keys.felt` | the grand's two softest layers | low-pass at 2.6 kHz, a knock under each note, pedal noise, narrow |
+| `keys.reed` | Wurlitzer EP200 (the instruments' `inst_wurli`, CC BY 3.0), 3 layers | 5.5 Hz tremolo, made width |
+| `keys.clav` | made here: a struck and damped string with two pickups (Karplus-Strong) | drive, made width |
+| `keys.drawbar` | made here: drawbar sines, contact click, quint ping | turning speaker, drive |
+| `keys.organ_stab` | made here: a hollow drawbar setting with a fast fall | click, drive, made width |
 
-Fetch once: `python -m djai.lean.producer.packs fetch keys_grand keys_tine` (226 MB). A set-up with
+Fetch once: `python -m djai.lean.producer.packs fetch keys_grand keys_tine inst_wurli` (228 MB). A set-up with
 `DJAI_PRODUCER_PACKS=all` takes them. Licences were read at the pinned commits: Salamander's LICENSE is CC BY 3.0, jRhodes'
 says "License for samples: CC BY". Credit lines are in the manifests.
 
@@ -25,22 +30,29 @@ note is off by up to 1.5 cents, 2.5 ms and 2 % of velocity (the same every run).
 house beat at 128 BPM and measures the two keys tracks as `docs/research/producer/remix-parts.json` measured the `other`
 part of the drop of a human remix of store song 66.
 
-| | remix | grand | house piano | tine | lofi |
-|---|---|---|---|---|---|
-| level against the whole, dB | -5.8 | -10.3 | -10.5 | -10.1 | -10.0 |
-| peak over average, dB | 14.9 | 18.1 | 18.5 | 14.3 | 15.3 |
-| side against middle 500 Hz to 2 kHz, dB | -0.9 | 0.1 | -1.1 | -2.1 | -1.8 |
-| mean gap of the band shape 100 Hz to 10 kHz, dB | 0 | 7.2 | 6.8 | 12.2 | 12.2 |
+| sound | level | peak over average | side 120-500 | side 500-2k | side 2k-8k | mean band gap |
+|---|---|---|---|---|---|---|
+| the remix's `other` part | -5.8 | 14.9 | -3.3 | -0.9 | -0.4 | 0 |
+| grand | -10.3 | 18.1 | -1.1 | 0.1 | -2.2 | 7.2 |
+| house_piano | -10.5 | 18.5 | -2.2 | -1.1 | -3.2 | 6.8 |
+| felt | -10.0 | 16.2 | -3.8 | -2.6 | -5.1 | 14.9 |
+| tine | -10.1 | 14.3 | -5.0 | -1.7 | 0.7 | 12.2 |
+| lofi | -10.0 | 15.3 | -6.5 | -1.7 | 0.3 | 12.2 |
+| reed | -10.3 | 14.4 | -3.2 | -3.2 | -3.0 | 10.8 |
+| clav | -12.6 | 19.2 | -3.0 | -4.0 | -3.2 | 10.1 |
+| drawbar | -10.1 | 15.2 | -5.1 | -4.1 | 0.3 | 8.8 |
+| organ_stab | -10.7 | 17.1 | -3.9 | -2.4 | -3.8 | 7.1 |
 
-Before the shaping rounds the gaps were 10.2, 9.4, 18.4 and 12.6 dB. What is still off: 250 to 650 Hz is 6 to 16 dB over the
-remix's shape, and the top is 8 to 29 dB under it. Part of that is not the sound: the reference holds every pitched
-instrument of the record (and what the splitter leaked of hats and bass), and the judge voices its chords from G3. The level
-is the style's balance for chords, not the sound.
+All in dB; level is against the whole passage, side against the middle by band, the gap is between band shapes from 100 Hz to
+10 kHz. Before the shaping rounds the first four had gaps of 10.2, 9.4, 18.4 and 12.6.
+
+Still off: the pianos and electric pianos are over the remix's shape at 250 to 650 Hz and far under it above 4 kHz (felt by
+design). Part of that is not the sound: the reference holds every pitched instrument of the record (and what the splitter
+leaked of hats and bass), and the judge voices its chords from G3. The level is the style's balance for chords.
 
 ## Limits and what is next
 - The "round robin" is a neighbouring layer: these sets have one take a layer.
 - `keys.house_piano` is a made-bright grand, not a recording of a house piano.
-- To come: upright felt, reed electric piano, clavinet, drawbar organ, house organ stab. No free clavinet recording is
-  known to me yet; it and the organs will be made from published methods.
+- The clavinet and organs are plain first models: no body, no pickup response, one drawbar setting each.
 - `credits.py` (the instruments builder's) does not know `keys.*` yet, so a score naming one stops at the credits step.
   `sounds_keys.files_of(name)` is there for it; asked for.

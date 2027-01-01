@@ -1,8 +1,9 @@
 """The producer's keys set (DJAI-695): pianos played from many-layered recordings, made to move, and finished.
 
-Sounds: ``keys.grand``, ``keys.house_piano``, ``keys.tine``, and ``keys.lofi`` (the tine piano worn). The recordings are the
-``pack_keys_*.json`` packs beside this module (CC-BY, credit in the manifest; ``python -m djai.lean.producer.packs fetch
-keys_grand keys_tine``). Nothing of any product is copied.
+From recordings: ``keys.grand``, ``keys.house_piano``, ``keys.felt``, ``keys.tine``, ``keys.lofi`` (the tine piano worn) and
+``keys.reed``. Made here: ``keys.clav``, ``keys.drawbar``, ``keys.organ_stab``. The recordings are the ``pack_keys_*.json``
+packs beside this module and the instruments' ``inst_wurli`` (CC-BY, credit in the manifest; ``python -m
+djai.lean.producer.packs fetch keys_grand keys_tine inst_wurli``). Nothing of any product is copied.
 
 What makes a note move, all the same for the same events:
 
@@ -17,7 +18,10 @@ What makes a note move, all the same for the same events:
 * **Wear** (``wear`` 0 to 1): slow pitch wow, faster flutter, a closed top, more drive, and hiss that only lives under the
   notes.
 
-Limits: the "round robin" is another layer, not another take (the sets have one take a layer); the house piano is the grand,
+The made ones have the same touch and timing play and the same finish; a clavinet is a struck string with two pickups, the
+organs are sums of drawbar sines with contact click, a quint ping and a turning speaker.
+
+Limits: the felt piano is the grand's soft hits under a low-pass with a knock, not a felted upright; the "round robin" is another layer, not another take (the sets have one take a layer); the house piano is the grand,
 hard and bright, not a recording of a house piano; nothing has been judged by ear.
 """
 from __future__ import annotations
@@ -60,6 +64,9 @@ class Keys:
     air: float = 0.0            # new overtones above 5 kHz, made from what lies above 2 kHz
     spread: float = 0.0         # copies in the sides only, which mono does not hear
     air_from: float = 2000.0    # where the new overtones are made from, Hz: lower for a dark instrument
+    dull: float = 0.0           # a low-pass at this many Hz on the notes (0: none): felt between hammer and string
+    thump: float = 0.0          # the soft knock of a muted action under each note
+    tremolo: float = 0.0        # depth of a 5.5 Hz shake in level, as a reed piano's amplifier does
 
 
 KEYS = (
@@ -68,9 +75,14 @@ KEYS = (
     Keys("keys.house_piano", "the grand struck hard and made bright and dense: house stabs and piano riffs over a beat",
          "keys_grand", "grand", (4, 5, 6), 43, 96, release=0.12, bright=5.0, room=0.1, noise=0.2, width=0.7, body=0.55, air=0.7),
     Keys("keys.tine", "tine electric piano, bell when hit hard: deep house, R&B and amapiano chords",
-         "keys_tine", "tine", (1, 2, 3, 4, 5), 31, 94, release=0.2, room=0.18, noise=0.0, width=1.2, bright=4.0, body=0.6, air=0.6, spread=0.9, air_from=900.0),
+         "keys_tine", "tine", (1, 2, 3, 4, 5), 31, 94, release=0.2, room=0.18, noise=0.0, width=1.2, bright=4.0, body=0.6, air=0.6, spread=0.6, air_from=900.0),
     Keys("keys.lofi", "the tine piano worn: wow, flutter, hiss and a closed top, for lo-fi and R&B breaks",
-         "keys_tine", "tine", (1, 2, 3), 31, 88, release=0.3, room=0.2, wear=0.7, noise=0.0, air=0.2, spread=0.7, air_from=900.0),
+         "keys_tine", "tine", (1, 2, 3), 31, 88, release=0.3, room=0.2, wear=0.7, noise=0.0, air=0.2, spread=0.45, air_from=900.0),
+    Keys("keys.felt", "a muted, close upright colour (the grand's softest hits under felt): intimate intros, lo-fi and deep breaks",
+         "keys_grand", "grand", (1, 2), 36, 88, release=0.35, room=0.22, noise=1.0, body=0.25, dull=2600.0, thump=1.0, width=0.6),
+    Keys("keys.reed", "reed electric piano with its shaking amplifier: funky off-beat chords, R&B",
+         "inst_wurli", "wurli", (1, 2, 3), 36, 90, release=0.18, room=0.12, noise=0.0, body=0.45, air=0.3, spread=0.6, tremolo=0.25,
+         air_from=1200.0),
 )
 
 
@@ -93,6 +105,126 @@ def ready(keys: Keys) -> bool:
     except (KeyError, ValueError):
         return False
     return all(pack.path(name).is_file() for name in pack.files)
+
+
+# ---- made here: no recording (published methods: a plucked string after Karplus and Strong; drawbar organs as sums of sines) ----
+DRAWBARS = (0.5, 1.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0)          # 16', 5 1/3', 8', 4', 2 2/3', 2', 1 3/5', 1 1/3', 1'
+
+
+def _clav_note(pitch: float, velocity: float, hold: float, rate: int, nth: int) -> np.ndarray:
+    """A struck, damped string heard by two pickups: a loop of one period with a little loss, then the comb of the pickups."""
+    hz = 440.0 * 2.0 ** ((pitch - 69) / 12)
+    period = int(rate / hz - 0.5)
+    n = int((hold + 0.06) * rate)
+    strike = np.zeros(n)
+    burst = np.random.default_rng([nth, period]).uniform(-1, 1, period)
+    strike[:period] = sosfilt(butter(1, min(1200 + 9000 * velocity ** 2, 0.45 * rate), "lowpass", fs=rate, output="sos"), burst)
+    loss = 0.001 ** (period / (rate * 2.2))                       # the string falls by 60 dB in 2.2 s while the key is down
+    feedback = np.zeros(period + 2)
+    feedback[0], feedback[period], feedback[period + 1] = 1.0, -0.5 * loss, -0.5 * loss
+    y = lfilter([1.0], feedback, strike)
+    y -= 0.85 * np.concatenate([np.zeros(max(int(0.17 * period), 1)), y])[:n]          # the pickups' comb
+    off = int(hold * rate)
+    y[off:] *= np.exp(-np.arange(n - off) / (0.008 * rate))       # the yarn damper
+    up = Fraction((rate / (period + 0.5)) / hz).limit_denominator(600)      # the loop sounds at rate / (period + 0.5)
+    return resample_poly(y, up.numerator, up.denominator)[:n] * velocity
+
+
+def _organ_note(pitch: float, velocity: float, hold: float, rate: int, bars: tuple, decay: float, click: float, percussion: float,
+                nth: int) -> np.ndarray:
+    n = int((hold + 0.03) * rate)
+    t = np.arange(n) / rate
+    hz = 440.0 * 2.0 ** ((pitch - 69) / 12)
+    y = np.zeros(n)
+    for footage, level in zip(DRAWBARS, bars):
+        if level and hz * footage < 0.45 * rate:
+            y += level / 8 * np.sin(2 * np.pi * hz * footage * t + footage)
+    if decay:
+        y *= 0.25 + 0.75 * np.exp(-t / decay)
+    if percussion and hz * 3 < 0.45 * rate:
+        y += percussion * np.sin(2 * np.pi * hz * 3 * t) * np.exp(-t / 0.12)
+    y *= np.minimum(1.0, t / 0.002) * np.clip((hold + 0.03 - t) / 0.012, 0, 1)
+    if click:                                                     # the contacts closing
+        m = min(int(0.006 * rate), n)
+        y[:m] += click * 0.6 * np.random.default_rng(nth).uniform(-1, 1, m) * np.exp(-np.arange(m) / (0.0015 * rate))
+    return y * (0.6 + 0.4 * velocity) * 0.25
+
+
+def _rotary(x: np.ndarray, rate: int, speed: float) -> np.ndarray:
+    """A turning horn: the part above 800 Hz sways in pitch and level, the two sides half a turn apart."""
+    high = sosfilt(butter(2, 800, "highpass", fs=rate, output="sos"), x)
+    low = x - high
+    t = np.arange(len(x)) / rate
+    out = np.zeros((len(x), 2))
+    for c, turn in enumerate((0.0, np.pi / 2)):
+        late = 0.00045 * rate * (1 + np.sin(2 * np.pi * speed * t + turn))
+        swayed = np.interp(np.arange(len(x)) - late, np.arange(len(x)), high)
+        out[:, c] = low + swayed * (1 + 0.25 * np.cos(2 * np.pi * speed * t + turn))
+    return out.astype(np.float32)
+
+
+@dataclass(frozen=True)
+class Made:
+    name: str
+    words: str
+    low: float
+    high: float
+    bars: tuple = ()            # drawbar settings 0 to 8; none: the clavinet's string
+    decay: float = 0.0          # a falling organ envelope, seconds; 0: held
+    click: float = 0.0
+    percussion: float = 0.0
+    rotary: float = 0.0         # turns a second; 0: still
+    bright: float = 0.0
+    room: float = 0.1
+    drive: float = 0.0
+    spread: float = 0.0
+
+
+MADE = (
+    Made("keys.clav", "clavinet: short nasal plucks for funk, afro and disco house chops", 36, 88, bright=3.0, room=0.06, drive=1.5, spread=0.55),
+    Made("keys.drawbar", "drawbar organ with a turning speaker: held chords, gospel and deep house pads", 36, 96,
+         bars=(8, 8, 8, 3, 0, 0, 0, 0, 2), click=0.4, percussion=0.25, rotary=0.8, room=0.15, drive=0.8, spread=0.5),
+    Made("keys.organ_stab", "house organ stab: short, hollow and bright, for off-beat bass-and-chord hits", 36, 96,
+         bars=(6, 0, 8, 6, 0, 4, 0, 0, 2), decay=0.18, click=0.6, room=0.08, drive=1.2, spread=0.6),
+)
+
+
+def render_made(made: Made, events: Sequence[Event], rate: int, values: dict) -> np.ndarray:
+    parts: list[tuple[int, np.ndarray]] = []
+    click, percussion = values.get("click", made.click), values.get("percussion", made.percussion)
+    for e in events:
+        if e.velocity <= 0:
+            continue
+        rng = np.random.default_rng([e.nth, int(round(e.pitch * 100))])
+        cents, late, loose = rng.uniform(-1, 1, 3) * (CENTS, LATE, LOOSE)
+        velocity, pitch, hold = float(np.clip(e.velocity + loose, 0.02, 1.0)), e.pitch + cents / 100, max(e.length, 0.05)
+        y = _organ_note(pitch, velocity, hold, rate, made.bars, made.decay, click, percussion, e.nth) if made.bars else \
+            _clav_note(pitch, velocity, hold, rate, e.nth)
+        parts.append((max(int(round((e.start + late) * rate)), 0), y.astype(np.float32)))
+    if not parts:
+        return np.zeros((0, 2), np.float32)
+    mono = np.zeros(max(at + len(y) for at, y in parts), np.float32)
+    for at, y in parts:
+        mono[at:at + len(y)] += y
+    peak = float(np.abs(mono).max())
+    if peak <= 0:
+        return np.zeros((len(mono), 2), np.float32)
+    if drive := values.get("drive", made.drive):
+        mono = (np.tanh(drive * mono / peak) / np.tanh(drive) * peak).astype(np.float32)
+    speed = values.get("rotary", made.rotary)
+    x = _rotary(mono, rate, speed) if speed > 0 else np.repeat(mono[:, None], 2, axis=1)
+    return _level(_finish(x, rate, values.get("bright", made.bright), values.get("room", made.room), values.get("wear", 0.0),
+                          values.get("width", 1.0), 0.15, 0.0, values.get("spread", made.spread), 2000.0))
+
+
+def sound_made(made: Made) -> Sound:
+    params = {"bright": Param(-12.0, 12.0, made.bright, "dB above 6 kHz"), "room": Param(0.0, 0.6, made.room, "share of the room"),
+              "drive": Param(0.0, 4.0, made.drive, "saturation"), "wear": Param(0.0, 1.0, 0.0, "worn tape"),
+              "width": Param(0.0, 2.0, 1.0, "of the sides"), "spread": Param(0.0, 1.0, made.spread, "made width in the sides only")}
+    if made.bars:
+        params |= {"click": Param(0.0, 1.0, made.click, "key contact click"), "percussion": Param(0.0, 1.0, made.percussion, "quint ping"),
+                   "rotary": Param(0.0, 8.0, made.rotary, "turning speaker, turns a second; 0 is still")}
+    return Sound(made.name, "notes", "chords", made.words, partial(render_made, made), "own synth", made.low, made.high, params)
 
 
 def files_of(name: str) -> list[tuple[str, str]] | None:
@@ -159,7 +291,12 @@ def _notes(keys: Keys, events: list[Event], rate: int, release: float, noise: fl
             t = np.arange(len(y) - off, dtype=np.float32) / max(int(release * rate), 1)
             y[off:] *= np.square(np.clip(1 - t, 0, 1))[:, None]
         at = max(int(round((e.start + late) * rate)), 0)
-        parts.append((at, _tone(y, velocity, layer, layers, rate)))
+        y = _tone(y, velocity, layer, layers, rate)
+        if keys.dull:
+            y = sosfilt(butter(2, keys.dull, "lowpass", fs=rate, output="sos"), y, axis=0).astype(np.float32)
+        parts.append((at, y))
+        if keys.thump:
+            parts.append((at, _thump(rate, velocity * keys.thump, e.nth)))
         if noise > 0:
             name = f"release/{note:03d}.flac"
             if name in packs.packs()[keys.pack].files:
@@ -173,6 +310,18 @@ def _notes(keys: Keys, events: list[Event], rate: int, release: float, noise: fl
     for at, y in parts:
         out[at:at + len(y)] += y
     return out
+
+
+def _thump(rate: int, strength: float, nth: int) -> np.ndarray:
+    """The knock of a felted hammer: 30 ms of noise under 300 Hz."""
+    n = int(0.03 * rate)
+    x = sosfilt(butter(2, (60, 300), "bandpass", fs=rate, output="sos"), np.random.default_rng(nth).standard_normal(n))
+    x *= np.exp(-np.arange(n) / (0.007 * rate)) * 0.05 * strength / max(np.abs(x).max(), 1e-9)
+    return np.repeat(x[:, None], 2, axis=1).astype(np.float32)
+
+
+def _tremolo(x: np.ndarray, rate: int, depth: float) -> np.ndarray:
+    return (x * (1 - depth * 0.5 * (1 - np.cos(2 * np.pi * 5.5 * np.arange(len(x)) / rate)))[:, None]).astype(np.float32)
 
 
 def _pedal(keys: Keys, events: list[Event], rate: int, noise: float) -> list[tuple[int, np.ndarray]]:
@@ -266,7 +415,7 @@ def _spread(mid: np.ndarray, rate: int, amount: float) -> np.ndarray:
     side = np.zeros_like(mid)
     side[a:] += mid[:-a]
     side[b:] -= mid[:-b]
-    return amount * 0.5 * side
+    return amount * 0.8 * side
 
 
 def _finish(x: np.ndarray, rate: int, bright: float, room: float, wear: float, width: float, body: float, air: float,
@@ -301,8 +450,13 @@ def render(keys: Keys, events: Sequence[Event], rate: int, values: dict) -> np.n
     dry = _notes(keys, events, rate, release, noise)
     if not len(dry) or not np.any(dry):
         return dry
-    made = _finish(dry, rate, values.get("bright", keys.bright), values.get("room", keys.room), values.get("wear", keys.wear),
-                   values.get("width", keys.width), keys.body, values.get("air", keys.air), values.get("spread", keys.spread), keys.air_from)
+    if tremolo := values.get("tremolo", keys.tremolo):
+        dry = _tremolo(dry, rate, tremolo)
+    return _level(_finish(dry, rate, values.get("bright", keys.bright), values.get("room", keys.room), values.get("wear", keys.wear),
+                   values.get("width", keys.width), keys.body, values.get("air", keys.air), values.get("spread", keys.spread), keys.air_from))
+
+
+def _level(made: np.ndarray) -> np.ndarray:
     loud = float(np.percentile(np.abs(made).max(axis=1), 99.9))
     made *= np.float32(min(0.6 / max(loud, 1e-9), 4.0))             # one level for every part; the desk sets the balance
     return np.clip(made, -0.98, 0.98)
@@ -317,9 +471,12 @@ def sound(keys: Keys) -> Sound:
               "noise": Param(0.0, 1.0, keys.noise, "key release and pedal noise"),
               "width": Param(0.0, 2.0, keys.width, "of the sides; the middle is not touched"),
               "air": Param(0.0, 1.0, keys.air, "new overtones above 5 kHz"),
-              "spread": Param(0.0, 1.0, keys.spread, "made width in the sides only, silent in mono")}
+              "spread": Param(0.0, 1.0, keys.spread, "made width in the sides only, silent in mono"),
+              "tremolo": Param(0.0, 0.8, keys.tremolo, "depth of a 5.5 Hz shake in level")}
     return Sound(keys.name, "notes", "chords", keys.words, partial(render, keys), licence, keys.low, keys.high, params, partial(ready, keys))
 
 
 for _keys in KEYS:
     register(sound(_keys))
+for _made in MADE:
+    register(sound_made(_made))
