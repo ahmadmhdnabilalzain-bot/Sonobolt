@@ -663,3 +663,28 @@ def test_one_sounds_line_can_be_asked_for_without_the_hits_too(monkeypatch):
     monkeypatch.setattr(brief, "optional", lambda name: None)
     seen = agent.look(Song(), [{"tool": "sound", "args": {"name": "test.kick"}}, {"tool": "sound", "args": {"name": "no.such"}}])
     assert "- test.kick (drum" in seen and "there is no sound 'no.such'" in seen
+
+
+def test_every_sound_a_style_file_names_is_in_the_studio():
+    """A name the studio does not have is refused by score.check, so a producer who follows the style is turned away."""
+    import tomllib
+
+    def named(node):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key == "sound" and isinstance(value, str):
+                    yield value
+                elif key == "sounds" and isinstance(value, list):
+                    yield from (v for v in value if isinstance(v, str))
+                else:
+                    yield from named(value)
+        elif isinstance(node, list):
+            for value in node:
+                yield from named(value)
+
+    have = set(sound_registry.sounds())
+    families = {n.split(".")[0] for n in have}
+    files = sorted(Path(agent.__file__).parent.glob("styles/*.toml"))
+    missing = {f"{path.stem}: {name}" for path in files for name in named(tomllib.loads(path.read_text(encoding="utf-8")))
+               if not (name in have if "." in name else name in families)}
+    assert files and not missing, sorted(missing)
