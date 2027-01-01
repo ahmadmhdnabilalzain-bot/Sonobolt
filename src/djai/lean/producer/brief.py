@@ -128,7 +128,16 @@ def _example(wanted: list[str]) -> str:
     """One finished score, to show the form: in the first of the ``wanted`` styles that has one, else in any."""
     examples = optional("examples")
     have = examples.names() if examples else []
-    return examples.text(next((n for n in wanted if n in have), have[0])) if have else ""
+    if not have:
+        return ""
+    name = next((n for n in wanted if n in have), have[0])
+    said = examples.text(name)
+    if not (read := getattr(examples, "example", None)):
+        return said
+    known = sound_registry.sounds()
+    away = sorted({s for t in read(name).get("tracks", []) if (s := t.get("sound")) and not s.startswith("chop.")
+                   and not (s in known and known[s].ready())})
+    return said + (f"\nOf its sounds these are not on this machine, so take others from the list: {', '.join(away)}" if away else "")
 
 
 def blocks(task: str, material, *, style: str = "any", protocol: str, heard: str = "", order: bool = False) -> list[tuple[str, str]]:
