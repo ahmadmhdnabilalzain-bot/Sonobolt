@@ -11,6 +11,13 @@ hard (each a list of takes), and one line of words made from measurements (``mea
 credits are the packs' (``packs``). Most of the electronic drums were synthesised by their maker, not recorded: the words say
 which.
 
+As it is loaded a file is made fit for the grid and the mix (the pinned file itself stays as published): a file with
+rumble under 10 Hz is cut under 25 Hz (others are not filtered: the phase of a kick stays), the sides under 150 Hz are
+folded to the middle, and a **quiet** lead-in is shortened so that the sound's
+steepest rise comes ``LEAD_S`` after its start. Quiet means 12 dB under the hit: a clap's first bursts, a shaker's stroke
+and a drum whose level only ripples are the sound itself and stay, though a timer that looks for the steepest rise (the
+studio's checks do) reads them late.
+
 A hit plays the layer its velocity asks for, takes the takes in turn, and, where there is only one file, differs a little in
 level and pitch from the one before. Every file is put at the same peak, so ``velocity`` alone sets how loud a hit is.
 ``tune`` moves it in semitones, ``decay`` shortens its ring. ``length`` and ``pitch`` of an event are ignored.
@@ -25,6 +32,8 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+from scipy.ndimage import uniform_filter1d
+from scipy.signal import butter, sosfilt, sosfilt_zi
 
 from . import packs, sound_registry
 from .sound_registry import Event, Param, Sound
@@ -32,6 +41,9 @@ from .sound_registry import Event, Param, Sound
 TABLE = Path(__file__).with_name("hits.json")
 PEAK = 10 ** (-1 / 20)
 MAX_SECONDS = 6.0
+LEAD_S = 0.012                  # what is left before the steepest rise where a quiet lead-in is cut
+LEAD_QUIET = 10 ** (-12 / 20)   # quiet: its highest sample this far under the hit's
+RUMBLE = 10 ** (-30 / 10)       # share of a file's energy under 10 Hz from which it is filtered
 PARAMS = {"tune": Param(-12, 12, 0), "decay": Param(0.05, 1, 1)}      # semitones; under 1 the ring is cut short
 CENTRED = ("kick", "snare")      # these roles sit in the middle, whatever the microphones did
 
@@ -106,27 +118,58 @@ def describe(what: str, facts: dict, how: str, layers: Sequence[Sequence] = ((0,
 
 # ---- playing ----------------------------------------------------------------------------------------------------------------
 
+def _highpass(x: np.ndarray, hz: float, rate: int, order: int = 4) -> np.ndarray:
+    """Minimum phase, so nothing comes before the hit; started as if the first sample had always been there, so no step."""
+    sos = butter(order, hz, "highpass", fs=rate, output="sos")
+    zi = sosfilt_zi(sos)
+    return sosfilt(sos, x, axis=0, zi=zi * x[0] if x.ndim == 1 else zi[:, :, None] * x[0])[0]
+
+
+def _steepest(mono: np.ndarray, rate: int) -> int:
+    """The frame where the level (3 ms RMS) climbs fastest."""
+    n = int(0.003 * rate)
+    env = np.sqrt(np.maximum(uniform_filter1d(mono ** 2, n, mode="constant"), 0))
+    return int(np.argmax(env - np.concatenate((np.zeros(n), env[:-n]))))
+
+
 @lru_cache(maxsize=256)
 def _load(path: str, rate: int, cents: int, centred: bool) -> np.ndarray:
-    """A file as ``(frames, 2)``: at ``rate``, moved by ``cents``, silence before and after cut, peak -1 dBFS."""
+    """A file as ``(frames, 2)``: at ``rate``, moved by ``cents``, no rumble, narrow in the bass, silence and a long
+    lead-in cut, peak -1 dBFS."""
     x, sr = sf.read(path, dtype="float64", always_2d=True)
     x = x[:, :2]
     if x.shape[1] == 1:
         x = np.repeat(x, 2, axis=1)
     if centred:
         x = np.repeat(x.mean(axis=1, keepdims=True), 2, axis=1)
+    elif len(x) > 64:
+        side = _highpass((x[:, 0] - x[:, 1]) / 2, 150, sr, order=6)
+        mid = x.mean(axis=1)
+        x = np.stack((mid + side, mid - side), axis=1)
     ratio = 2 ** (cents / 1200)
     if sr != rate or cents:
         import soxr      # deferred: only resampling needs it
 
         x = soxr.resample(x, sr * ratio, rate, quality="VHQ")
+    energy = np.abs(np.fft.rfft(x, len(x) + rate // 5, axis=0)) ** 2
+    if energy[: 10 * (len(x) + rate // 5) // rate + 1].sum() > RUMBLE * energy.sum():
+        x = _highpass(x, 25, rate)
     level = np.abs(x).max(axis=1)
     peak = float(level.max()) if level.size else 0.0
     if peak <= 0:
         return np.zeros((1, 2), np.float32)
-    start = max(0, int(np.argmax(level > peak * 0.01)) - rate // 1000)
+    first = int(np.argmax(level > peak * 0.01))
+    start = max(0, first - rate // 1000)
+    cut = first + _steepest(x.mean(axis=1)[first:first + rate // 4], rate) - int(LEAD_S * rate)
+    late = cut > start and float(level[start:cut].max()) < LEAD_QUIET * float(level[first:first + rate * 3 // 20].max())
+    if late:
+        start = cut
     end = int(np.flatnonzero(level > peak * 0.001)[-1]) + 1
     out = x[start:min(end, start + int(MAX_SECONDS * rate))] * (PEAK / peak)
+    if late:
+        into = min(len(out), int(0.003 * rate))
+        out[:into] *= np.linspace(0.0, 1.0, into)[:, None]
+    out *= PEAK / max(float(np.abs(out).max()), 1e-9)        # what was cut may have held the peak
     fade = min(len(out) // 2, int((0.15 if len(out) >= int(MAX_SECONDS * rate) else 0.005) * rate))
     if fade:
         out[-fade:] *= np.linspace(1.0, 0.0, fade)[:, None]

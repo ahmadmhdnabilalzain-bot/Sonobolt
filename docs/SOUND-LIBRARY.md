@@ -307,6 +307,15 @@ short, some click") among files without clipped runs; recorded instruments were 
 layers and takes. The words beside each sound are made from those numbers. Measurements cannot tell character, room,
 noise under the hit or whether a sound is good. The note is a guess where the drum has no clear pitch.
 
+### What is done to a file as it is loaded
+
+The pinned file stays as published. A file with rumble under 10 Hz (more than a thousandth of its energy) is cut under
+25 Hz; the sides under 150 Hz are folded to the middle; a lead-in 12 dB or more under the hit is shortened to 12 ms
+before the steepest rise. Measured on all 106 as played (the bass builder's three rules): no sound with rumble, none
+wide in the bass. **22 still read more than 15 ms late** by the steepest-rise timer the studio's checks use: claps
+(several bursts over 35 ms), shaker and tambourine strokes, and drums whose level only ripples. They start at full level,
+so nothing is cut; whether any of them sounds late is for an ear.
+
 ### What has no free single hit here
 
 * **Riq, daf, sagat, mirwas, tar, tabl, khaleeji claps.** A tambourine stands in for the riq, a frame drum for daf and
