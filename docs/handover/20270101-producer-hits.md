@@ -154,6 +154,10 @@ range only says what is worth a look, as does a third a loud chord does not hold
 Bb at 58 again, not G at 49, with the click and the held body, in Afro house too. `checks.kick_sound` still refuses that
 Bb (its own rule, and bar 80's chord lacks the third).
 
+The home chord is read as `checks.kick_sound` reads it: the song's chords when the remix keeps the song's key, else the
+key. The `chords=` of a score stand in its drops only (the craft builder got F as the home chord of song 66 from the one
+written before a 37-bar gap); they are now only what a third is held against.
+
 For a score with `"bass_line": true` the chooser now says that those tracks set their own level and ducking, instead of
 giving a level to write.
 

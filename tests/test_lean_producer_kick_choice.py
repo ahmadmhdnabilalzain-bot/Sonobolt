@@ -176,11 +176,15 @@ def test_the_kick_stays_the_zero_of_the_balance_and_the_bass_is_given_the_level(
     assert '"level": 0' in said and f'bass track "level": {got["bass_level"]:g}' in said
 
 
-def test_the_chords_the_remix_writes_are_the_ones_it_is_tuned_to(made_packs):  # noqa: F811
+def test_the_home_chord_is_the_songs_in_its_own_key_as_the_check_reads_it(made_packs):  # noqa: F811
+    """A score writes chords only in its drops: the one before a long gap is not the home chord."""
     material = type("M", (), {"key": "G minor", "bpm": 125.0, "chords": [[1, "Gm"]]})()
-    assert '"tune": 58.27' in C.tool(material)
-    told = C.tool(material, chords=[[1, "F"], [5, "F"]])
-    assert '"tune": 55' in told and "chord F" in told
+    told = C.tool(material, chords=[[80, "Eb"], [87, "F"], [125, "Cm"]])
+    assert '"tune": 58.27' in told and "home chord Gm" in told, told
+    assert "third" in told, told                                          # the score's F does not hold Bb: said, not refused
+    away = C.tool(material, key="F major", chords=[[1, "Gm"]])            # moved to another key: the key's own chord
+    assert '"tune": 55' in away and "home chord F major" in away, away
+    assert "home chord F" in C.tool(None, key="A minor", bpm=124, chords=[[1, "F"]])     # with no song, the chords named
 
 
 def test_a_bass_written_by_bass_line_is_not_told_to_take_a_level_of_yours(made_packs):  # noqa: F811

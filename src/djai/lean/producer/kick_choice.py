@@ -348,7 +348,7 @@ def choose(key: str, chords: Sequence = (), bpm: float = 124, style: str = "club
 def said(got: dict, key: str, bass: str | None, written: bool = False) -> str:
     values = ", ".join(f'"{k}": {v:g}' for k, v in got["values"].items())
     out = [f"kick for {key}: {got['note']} at {got['hz']:.2f} Hz (the note of the home chord {got['chord']} nearest where "
-           "released kicks gather). Your score writes other chords? Ask again with them.",
+           "released kicks gather).",
            f'Write on the kick track: "sound": "{got["sound"]}", "values": {{{values}}}, "level": {got["level"]:g}']
     if got.get("stand_in"):
         out.append(f"{got['stand_in']} is not ready here, its recordings are not fetched (python -m djai.lean.producer.packs fetch): "
@@ -373,10 +373,13 @@ def tool(material, key: str | None = None, style: str = "club", bpm: float | Non
     key = key or getattr(material, "key", None)
     if not key:
         return "name the key, as \"G minor\": the song's was not read"
-    if not chords:      # the remix's own chords when given; else the song's, if it is in its own key
-        chords = [] if key != getattr(material, "key", None) else getattr(material, "chords", None) or []
+    written, loud = chords or [], []
+    if material is not None:     # the home chord as ``checks.kick_sound`` reads it: the song's chords in its own key, else the key
+        chords = (getattr(material, "chords", None) or []) if key == getattr(material, "key", None) else []
     try:
-        got = choose(key, chords, float(bpm or getattr(material, "bpm", 124)), style, bass, line, material)
+        if material is not None:        # the score's chords stand in drops only: they are what a third is held against
+            loud = [name for _, name in written]
+        got = choose(key, chords or [], float(bpm or getattr(material, "bpm", 124)), style, bass, line, material, loud)
     except (ValueError, KeyError, TypeError) as exc:
         return str(exc)
     from . import bass_line
