@@ -125,7 +125,9 @@ def resonances(x: np.ndarray, threshold_db: float = 12.0, count: int = 4, low_hz
 
 class Resonance(Strip):
     kind = "resonance"
-    words = "finds the bands that ring (a boxy room, a whistling hat) and turns each down only while it rings"
+    words = ("finds the bands that ring (a boxy room, a whistling hat) and turns each down only while it rings; off by default: "
+             "on a part with held notes it picks the notes themselves, so use it only on a recording with a ring you hear, and "
+             "read what it names first")
     PARAMS = {
         "depth_db": Num(0, 24, 0, "the most a ringing band goes down; 0 is off"),
         "threshold_db": Num(6, 30, 12, "how far a band must stand over the octave around it"),
