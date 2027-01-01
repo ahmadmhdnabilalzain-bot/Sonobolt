@@ -232,12 +232,16 @@ def test_quarter_tones_and_the_score_tuning(play):
         assert got == pytest.approx([tuning, tuning - 50, tuning + 50], abs=4)
 
 
-def test_everything_new_is_tuned_by_the_score_cents_a_drum_too(play):
-    """"cents": everything new is tuned this far from A440. A drum with a note is new as well."""
+def test_everything_new_with_a_note_follows_the_score_cents_a_drum_too(play):
+    """"Everything new that has a note follows it, a drum with a note too": by the drum's own tuning, not by playing the
+    hit slower, which would also stretch it."""
     def wood(tuning):
-        return pitch(play(sheet(hit("a", "perc.woodblock", ONE_HIT), cents=tuning)).tracks["a"][:8000, 0], 300)
+        x = play(sheet(hit("a", "perc.woodblock", ONE_HIT), cents=tuning)).tracks["a"][:20000, 0]
+        return pitch(x[:8000], 300), int(np.flatnonzero(np.abs(x) > 1e-3 * np.abs(x).max())[-1])
 
-    assert cents(wood(-30), wood(0)) == pytest.approx(-30, abs=8)
+    (low, low_end), (plain, plain_end) = wood(-40), wood(0)
+    assert cents(low, plain) == pytest.approx(-40, abs=8)
+    assert abs(low_end - plain_end) < 0.01 * plain_end                   # resampled by 40 cents it would last 2.3 % longer
 
 
 def test_a_tune_comes_in_the_new_key_octave_and_tempo(play):
@@ -323,10 +327,13 @@ def test_duck_below_takes_only_what_lies_under_the_frequency(play):
         assert tone(ducked[window], 2000) - tone(plain[window], 2000) == pytest.approx(high, abs=1.5)
 
 
-def test_duck_answers_every_hit_of_the_other_a_ghost_too(play):
-    """"duck: this track goes down under every hit of another"."""
-    ducked, plain = _under(play, pattern="g...............")
-    assert min(_gain(ducked, plain, BAR + i) for i in range(0, BEAT, 441)) < -6
+@pytest.mark.parametrize("velocity,ducks", [(0.3, False), (0.39, False), (0.4, True), (0.55, True)])
+def test_duck_answers_every_hit_that_is_not_a_ghost(play, velocity, ducks):
+    """"under every hit of another that is not a ghost (velocity 0.4 and up)"."""
+    kick = {"name": "k", "sound": "kick.punch", "strip": [], "play": [{"hits": [[1, 1, velocity]], "bars": 1, "from": 2, "to": 3}]}
+    ducked, plain = _under(play, by=kick)
+    deepest = min(_gain(ducked, plain, BAR + i) for i in range(0, BEAT, 441))
+    assert deepest == pytest.approx(-12 if ducks else 0, abs=1)
 
 
 def test_duck_follows_the_hits_of_a_part_of_the_song(play):
@@ -625,9 +632,15 @@ def test_the_variant_of_a_style_is_played(play):
     assert not np.array_equal(got["soulful"].mix, got["club"].mix)
 
 
-def test_a_variant_the_style_does_not_have_is_refused():
-    assert sc.check(_song_of("amapiano", variant="soulful", bars=16)) == []
-    assert sc.check(_song_of("amapiano", variant="no such variant", bars=16))
+def test_an_unknown_style_or_variant_is_refused_and_the_real_ones_are_named():
+    def said(style=None, **more):
+        return " ".join(sc.check(_song_of(style, bars=16, **more)))
+
+    assert said("amapiano", variant="soulful") == "" and said("club") == "" and said() == ""
+    assert "soulful" in said("amapiano", variant="no such variant")
+    assert "it has none" in said("club", variant="soulful")              # a style without variants refuses any
+    assert "amapiano" in said("no such style")
+    assert said(variant="soulful")                                       # a variant of no style
 
 
 # ---------------------------------------------------------------- sections and parts of the whole
