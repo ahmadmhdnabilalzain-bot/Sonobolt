@@ -11,7 +11,7 @@ from djai.lean.producer import engineer, mix, passage, score as sc, standards
 RATE = 44_100
 NEEDED = {"slope", "low_mid", "sub", "peak_over_average", "loudness", "limiting", "clip", "true_peak", "low_side", "correlation",
           "mono_loss", "verse_under_drop", "voice_over_music", "voice_masked", "kick_over_bass", "reverb_predelay", "reverb_highpass",
-          "attack_loss", "lead_over_drums", "leader_loudest", "drop_over_build"}
+          "attack", "lead_over_drums", "leader_loudest", "drop_over_build", "bass_out"}
 
 
 def test_every_standard_has_a_range_a_source_and_a_sureness():
@@ -20,12 +20,12 @@ def test_every_standard_has_a_range_a_source_and_a_sureness():
     for r in rows:
         assert ("low" in r or "high" in r) and r["source"] and r["sure"] in standards.WEIGHT and r["scale"] > 0, r["id"]
         assert r["how"] and r["ours"] and r["recordings"] >= 0 and "unit" in r, r["id"]
-        assert r["recordings"] in (0, 3, standards.releases()["recordings"]), "the releases, three read remixes, or none"
+        assert r["recordings"] in (0, 7, standards.releases()["recordings"]), "the releases, the seven read remixes, or none"
         for word in (r.get("low_trouble"), r.get("high_trouble")):
             assert word is None or word in mix.words(), f"{r['id']}: no trouble word {word}"
         for low, high in r.get("by_style", {}).values():
             assert low < high
-    assert standards.standard("loudness", "afro_house")["high"] < standards.standard("loudness", "club")["high"]
+    assert standards.standard("loudness", "club")["aim"] == -9.0
 
 
 def test_the_range_of_the_tone_comes_from_many_releases_not_from_one_remix():
@@ -182,15 +182,15 @@ def test_peaks_are_clipped_only_when_the_limiter_is_over_its_cap():
     assert "density" not in {m[0] for m in engineer.propose(score, quiet, got)}, "never for loudness: loudness gives way"
 
 
-def test_the_renderers_attack_figure_is_the_one_judged_and_a_build_too_close_is_named():
+def test_soft_hits_and_a_build_that_keeps_its_bass_are_named():
     got = {"roles": {}, "peaks": {}, "master": {}, "masked_bars": 0, "passages": [
         {"kind": "build", "name": "build", "lufs": -10.0, "mix": {}, "tracks": {}},
-        {"kind": "drop", "name": "drop", "lufs": -9.0, "tracks": {}, "attack_lost_db": 2.5, "attack": {"before": 20.0, "after": 20.0},
+        {"kind": "drop", "name": "drop", "lufs": -9.0, "tracks": {}, "attack": 2.5, "bass_out_db": 1.0,
          "mix": {"thirds_db": MIDDLE, "slope_db_oct": -0.8, "low_mid_db": -6.0, "sub_db": -20.0, "peak_over_average_db": 11.0,
                  "low_side_db": -20.0, "correlation": 0.8, "mono_loss_db": -0.5}}]}
     faults = {f["id"]: f for f in standards.judge({"style": "club", "tracks": []}, got)}
-    assert faults["attack_loss"]["value"] == 2.5 and faults["drop_over_build"]["value"] == 1.0
-    assert faults["drop_over_build"]["trouble"] == "the drop is weaker than the break"
+    assert faults["attack"]["value"] == 2.5 and faults["drop_over_build"]["value"] == 1.0 and faults["bass_out"]["value"] == 1.0
+    assert faults["bass_out"]["trouble"] == "the drop is weaker than the break"
 
 
 def test_the_attack_of_a_hit_is_measured_as_the_standard_says():
@@ -255,10 +255,8 @@ def test_a_squashed_mix_with_an_idle_limiter_gets_less_clipping_not_less_loudnes
     assert [m[0] for m in engineer.propose(score, faults, at_work)] == ["master"]
 
 
-def test_the_renderers_squeezed_hits_take_the_clipper_back():
+def test_soft_hits_take_the_clipper_back():
     got = {"roles": {}, "peaks": {}, "master": {"clip_db": 2.5, "max_limiting_db": 0.7}, "passages": []}
-    lost = {"id": "attack_loss", "where": "drop", "off": 1.6, "severity": 0.4, "value": 2.6}
+    soft = {"id": "attack", "where": "drop", "off": -2.0, "severity": 2.0, "value": 3.0}
     score = {"style": "club", "tracks": [], "master": {"lufs": -8.5}}
-    assert engineer.propose(score, [lost], got) == [], "the figure from summed tracks moves nothing"
-    moves = engineer.propose(score, [lost | {"measured_in": "renderer"}], got)
-    assert engineer.apply(score, moves)["master"] == {"lufs": -8.5, "clip_db": 1.5}
+    assert engineer.apply(score, engineer.propose(score, [soft], got))["master"] == {"lufs": -8.5, "clip_db": 1.5}

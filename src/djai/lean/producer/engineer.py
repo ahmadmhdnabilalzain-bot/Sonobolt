@@ -212,11 +212,9 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
                 add(("room", name), f, f"{name}: -2 dB at 2500 Hz (room for the singer)",
                     lambda s, n=name: _bell(s, n, roles[n], 2500, -2.0))
     _density_move(score, faults, got, add)
-    # squashed peaks or hits and a clipper at work: it backs off, and the loudness gives way. Only the renderer's attack
-    # figure drives this: the one from the summed tracks also counts buses and reverb returns
+    # squashed peaks or hits and a clipper at work: it backs off, and the loudness gives way
     clipped = float(got["master"].get("clip_db") or 0.0)
-    hurt = [f for f in faults if (f["id"] == "peak_over_average" and f["off"] < 0)
-            or (f["id"] == "attack_loss" and f["off"] > 0 and f.get("measured_in") == "renderer")]
+    hurt = [f for f in faults if f["id"] in ("peak_over_average", "attack") and f["off"] < 0]
     if hurt and clipped > 0 and "clip" not in out:
         less = round(max(clipped - CLIP_STEP_DB, 0.0), 1)
         add("clip", hurt[0], f"master clip_db {clipped:g} -> {less:g}: the peaks or the hits were squashed, loudness gives way",
