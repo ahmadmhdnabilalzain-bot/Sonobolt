@@ -134,7 +134,7 @@ def _room(x: np.ndarray, rate: int, level: float, rng: np.random.Generator) -> n
 def clap(values: dict, rate: int, rng: np.random.Generator, recorded: Sequence[np.ndarray]) -> np.ndarray:
     """One clap, ``(frames, 2)``: a made burst that strikes on the beat, two softer ones after it, a tail, and recordings
     laid on the strike. ``tune`` (semitones), ``length`` (a factor), ``snap``, ``width``, ``room``, ``drive`` (0 to 1);
-    ``body`` (0 to 1) adds the shell tone of a snare."""
+    ``body`` (0 to 1) adds the shell tone of a snare; ``air`` (0 to 1) lifts the top and takes from 2 to 4 kHz."""
     up, long = 2 ** (values["tune"] / 12), values["length"]
     t = np.arange(int(0.35 * long * rate)) / rate
     env = np.exp(-t / 0.004) * np.minimum(1.0, t / 0.0004)
@@ -157,7 +157,11 @@ def clap(values: dict, rate: int, rng: np.random.Generator, recorded: Sequence[n
         layer = np.repeat(layer[:, None], 2, axis=1) if layer.ndim == 1 else layer
         layer = layer[: len(x)] * (0.8 * peak / max(float(np.abs(layer).max()), 1e-9))
         x[: len(layer)] += layer
-    return _finish(_room(saturate(x, values["drive"]), rate, values["room"], rng), rate)
+    x = _room(saturate(x, values["drive"]), rate, values["room"], rng)
+    if air := values.get("air", 0.0):            # up with the top, down with the hard upper middle
+        x = (x + _band(x, rate, low=7000, order=1) * (10 ** (7 * air / 20) - 1)
+             - _band(x, rate, 1900, 4200, order=1) * (1 - 10 ** (-7 * air / 20)))
+    return _finish(x, rate)
 
 
 def vary(recorded: np.ndarray, values: dict, rate: int, rng: np.random.Generator) -> np.ndarray:
@@ -177,3 +181,19 @@ def vary(recorded: np.ndarray, values: dict, rate: int, rng: np.random.Generator
         x[-fall:] *= (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, fall)))[:, None] if x.ndim == 2 else (
             0.5 + 0.5 * np.cos(np.linspace(0, np.pi, fall)))
     return x
+
+
+def widen(one: np.ndarray, other: np.ndarray, width: float, rate: int) -> np.ndarray:
+    """``(frames, 2)``: the two channels share everything under 4 kHz; above it the right one takes ``width`` of another
+    take's top, so the sides differ as two players' would."""
+    mid = _mono(one)
+    out = np.stack((mid, mid), axis=1)
+    if width <= 0:
+        return out
+    low_of = lambda x: sosfiltfilt(butter(2, 4000, "lowpass", fs=rate, output="sos"), x)
+    alt = np.zeros(len(mid))
+    alt[: min(len(mid), len(other))] = _mono(other)[: len(mid)]
+    top, other_top = mid - low_of(mid), alt - low_of(alt)
+    size = np.sqrt(np.sum(top ** 2) / max(float(np.sum(other_top ** 2)), 1e-12))
+    out[:, 1] = mid + width * (other_top * size - top)
+    return out

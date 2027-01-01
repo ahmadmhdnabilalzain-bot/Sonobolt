@@ -37,7 +37,7 @@ MAX_TOKENS, MIN_TOKENS, TIMEOUT_S = 32_000, 12_000, 1800    # a call may write (
 SURPRISE = 3.5 / 3                                 # the input may hold this much more tokens than ``brief.tokens`` says
 CACHE_WRITE, CACHE_READ = 2.0, 0.1                 # of the input price: writing a one-hour cache, reading it
 CALL_COUNTS = (3, 5, 8)                            # calls one remix may take: few, as expected, many
-PLANNING_CALLS = 2                                 # of them before his first score is in: a rehearsal, then the score
+PLANNING_CALLS = 2                                 # of them before his first score is in: the plan of the song, then the score
 LEVELS = {"low": (4.0, 8_000), "usual": (3.5, 20_000), "high": (3.0, MAX_TOKENS)}    # assumed: characters a token, tokens written a call
 SCORE_AND_FOUND = 6_000                            # tokens, assumed: his last score and what was found, in a revising question
 
@@ -198,8 +198,8 @@ def _outside_the_checkout(out: Path) -> None:
 def _plan(args, prices) -> str:
     """Writes what he would read and says how large it is; nobody is asked."""
     material = agent.load(args.folder)
-    found = brief.blocks(args.task, material, style=args.style, protocol=agent.protocol())
-    body, question = brief.text(found), agent._question([], args.turns, args.style)
+    found = brief.blocks(args.task, material, style=args.style, protocol=agent.protocol(order=True), order=True)
+    body, question = brief.text(found), agent._question([], args.turns, args.style, order=True)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "brief.txt").write_text(body, encoding="utf-8")
     (args.out / "question.txt").write_text(question, encoding="utf-8")
@@ -272,6 +272,10 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print(f"{'done' if made['done'] else 'not done'}: {made['stopped']}. {len(made['turns'])} turn(s), ${made['usd']:.2f} spent. "
           + (f"The best score is turn {made['best']}: {args.out / 'best_score.json'}" if made["best"] else "No score was played."))
+    if got := made.get("delivery"):
+        print(f"delivery: {got.get('folder')}" if got.get("ok") else f"delivery not made: {'; '.join(map(str, got.get('why') or []))}")
+    if made.get("ask"):
+        print("left to a person: " + "; ".join(f"step {n}: {words}" for n, words in made["ask"]))
     return 0 if made["best"] else 1
 
 

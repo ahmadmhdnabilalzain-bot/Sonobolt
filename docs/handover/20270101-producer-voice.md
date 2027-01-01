@@ -1,14 +1,15 @@
 # Producer, part `voice` (1 January 2027)
 
-`src/djai/lean/producer/voice.py`, tests `tests/test_lean_producer_voice.py` (made signals only). **Implemented and measured;
+`src/djai/lean/producer/voice.py` and `voice_chain.py`, tests `tests/test_lean_producer_voice.py` and
+`tests/test_lean_producer_voice_chain.py` (made signals only). **Implemented and measured;
 nothing has been accepted by ear: nobody has listened to any of it.**
 
 ## What the others call
 
 | Call | What comes back |
 | --- | --- |
-| `take(song, part, a, b, bpm, stretch=1, pitch=0, fade=(0, 0), raw=False)` | `(frames, 2)` float32, exactly `frames_of(a, b, bpm, stretch)` long. Voices come cleaned. `fade` is in beats of the remix |
-| `remarks(song, part, a, b, bpm, stretch=1, pitch=0)` | plain sentences for the producer: speed, a word or held note cut at an end (with a bar where nothing is sung), far pitch |
+| `take(song, part, a, b, bpm, stretch=1, pitch=0, fit="auto", fade=(0, 0), raw=False)` | `(frames, 2)` float32, exactly `frames_of(a, b, bpm, stretch)` long. Voices come cleaned. `fade` is in beats of the remix |
+| `remarks(song, part, a, b, bpm, stretch=1, pitch=0, fit="auto")` | plain sentences for the producer: speed, a word or held note cut at an end (with a bar where nothing is sung), far pitch |
 | `chop(song, chop, name)` | a `Sound` (kind `notes`): an event with pitch 0 plays the cut as a drum, with a pitch it plays it moved from `root`; not registered |
 | `clean(x, words, width)` | the cleaning alone |
 | `stutter`, `throw`, `double`, `octave_layer`, `lead_in`, `pad` | audio from audio; `throw` is longer than its input by the echoes, `lead_in` ends where the word begins |
@@ -20,11 +21,16 @@ folder does not), else `ValueError`.
 - **Time.** Voice within 15 % of its own speed: stretched whole (Rubber Band R3), every syllable keeps its beat. Further:
   each phrase starts at its own place of the bar, runs at most 10 % off its own speed (more only where it would run into
   the next), syllables are drawn towards sixteenths within about 15 % local speed, and phrases over 1.25 bars are split at a
-  dip, else between words, else before a syllable. Other parts are always stretched whole.
-- **Edges.** A word less than 40 % inside the take (or under 0.12 s) is silenced; a longer piece stays and `remarks` says
-  so. Words come from the folder's `words.json`; singing the transcription missed is reported too.
-- **Cleaning**, once per song and part: 75 Hz high-pass, gate by phrase (45 dB, soft, never closed on a word), de-ess
-  above 5 kHz, phrases evened by 60 % (5 dB at most), sides at 0.35.
+  dip, else between words, else before a syllable. Other parts are always stretched whole. `fit` overrides: `whole`,
+  `phrases`, or `lines` (split at dips only).
+- **Edges.** A word less than 40 % inside the take is silenced, never more than 0.45 s of it. Where no word covers the
+  edge (no `words.json`, or singing it missed) only the bit of a syllable is silenced. Anything longer stays, and
+  `remarks` says so. (Until 362a037's parent, a folder without words could lose nearly a whole take: fixed, and checked on
+  song 100, four takes from -61 dB rms to within 1 dB of the part.)
+- **Cleaning**, once per song and part: lone clicks predicted anew over 2 ms (the render check's own test of a click;
+  song 100 bar 18.34 went from 17.2 times its surroundings to 2.2, 4 places changed in that voice), 75 Hz high-pass, gate by phrase (45 dB, soft, never closed on a word), de-ess
+  above 5 kHz, phrases evened by 60 % (5 dB at most), sides capped at -6 dB against the middle, under and over 2 kHz apart
+  (a narrower voice is left alone).
 
 ## Choices made
 - **Rubber Band R3 with formants (`-F`)** for voices. No new dependency.
@@ -96,6 +102,58 @@ down 3 dB or more. De-ess and evening were not measured on their own.
 **Tricks** on four songs: right lengths, finite, under 2.1 s each. The pad's level swings 1.5 to 5.4 dB; on a rapped song
 (41) there is no held vowel to draw out and it is weak.
 
+## The singer's chain (`voice_chain`, fifty steps 11 to 18 and 41 to 48)
+`singer(style)` gives the voice track's `strip`, `sends` and `duck` in the score's notation; `sing(take, bpm, style)` applies
+strip, echo and room to one take; `throws(take, bpm, at, style)` is the `echo` move for last words. Only the desk's
+devices: EQ (body), two 2:1 compressors, EQ (presence and air), de-esser; returns `echo` (on the beat, ping-pong, down 6 dB
+under the singer) and `room`. The kick's duck of the voice is 1 to 2 dB in club, house and Afro house. The music giving way
+around the middle is already the renderer's (`render_mix.ROOM`).
+
+**To use it**, a score's voice track takes `strip` and `sends` from `singer(style)` (the renderer keeps a written strip as
+it is). Nothing does that yet: a track without `strip` still gets `devices_presets`' voice chain.
+
+**Against the yardstick** (the lead's measure of one human remix, song 66: its voice against the original's). Song 66 at
+128, song 99 at 125, song 100 at 122, `house`, the whole voice; each against the same take untreated.
+
+| dB | 160 | 200 | 500 | 2.5k | 5k | 6.3k | 8k | 10k | 12.5k | 16k |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| the remixer | +3.4 | +2.2 | -1.3 | +1.6 | +2.4 | +3.5 | +3.4 | +4.6 | +4.4 | +1.7 |
+| chain, song 66 (tuned on it) | +3.2 | +2.6 | -0.6 | +1.8 | +3.1 | +3.1 | +3.5 | +4.2 | +3.9 | +2.0 |
+| chain, song 99 | +3.4 | +3.2 | -0.1 | +1.9 | +3.0 | +4.0 | +4.8 | +3.6 | +4.2 | +1.7 |
+| chain, song 100 | +4.7 | +3.4 | -0.3 | +1.3 | +3.0 | +3.3 | +3.7 | +4.3 | +5.4 | +3.2 |
+
+| | remixer (original to remix) | song 66 | song 99 | song 100 |
+| --- | --- | --- | --- | --- |
+| median syllable under the loud ones, dB | 5.1 to 3.6 | 3.2 to 1.9 | 3.3 to 1.8 | 1.6 to 1.1 |
+| quietest quarter, dB | 10.3 to 8.0 | 6.1 to 4.2 | 6.0 to 3.7 | 3.2 to 2.7 |
+| peak over average, dB | 13.2 to 12.3 | 13.3 to 11.9 | 13.1 to 11.5 | 11.4 to 10.5 |
+| sides against middle, 200 Hz to 2 kHz | -4.0 to -6.4 | -7.9 to -7.3 | -10.8 to -9.2 | -13.4 to -11.2 |
+| sides against middle, 2 to 8 kHz | +0.1 to -5.6 | -4.5 to -5.2 | -12.2 to -9.6 | -15.0 to -11.5 |
+| level in the pauses against the loud syllables | nearly silent to -20 | -47 to -30 | -47 to -34 | -47 to -43 |
+| 5 to 9 kHz in s sounds against the vowels | not measured | -13.0 to -14.1 | -13.1 to -15.4 | -12.4 to -14.3 |
+
+The syllable levels are this page's own definition (150 ms from each onset, loud = 90th percentile), which reads the same
+original's spread smaller than the lead's does (3.2 and 6.1 against 5.1 and 10.3; peak over average agrees), so compare the
+changes, not the values. The echo and room add side signal. The -20 dB of the remix includes beat that leaked through the
+splitter; ours is left drier, and `sends` is the knob. s sounds did not rise on any of the three.
+
+## What phrase fitting can and cannot do
+Song 100 (dense singing, no word timings), the plan over the whole song at each speed (speed = (remix bpm / song bpm) /
+stretch); no audio was judged.
+
+| speed | sung time over 12 % off its own speed | silent holes inside lines, median (worst) | syllables off their musical place, median |
+| --- | --- | --- | --- |
+| 0.62 | 9 % | 0.78 s (1.3) | 0.30 s |
+| 0.72 | 10 % | 0.42 s (0.8) | 0.17 s |
+| 0.80 | 9 % | 0.23 s (0.3) | 0.08 s |
+| 1.20 | 95 % | none | 0.02 s |
+| 1.47 | 98 % | none | 0.02 s |
+
+**Re-placing helps only when the song is slowed.** When it must go faster there are no gaps to give: every phrase must be
+over before the next begins, so the words run at almost the full change. So a song of 66 to 98 BPM goes into 108 to 117
+with `stretch` 2 (speed 0.55 to 0.89), one of 131 to 195 with `stretch` 1, and below about 0.8 the lines come apart.
+Keeping whole lines at a faster reading is not possible by placing alone; the producer would have to leave lines out.
+
 ## What the numbers cannot tell
 - None of them says how it sounds: not whether the words are clear, the stretch audible or the singer still themselves.
 - Spectrum and envelope differences are against the untouched voice; a small number can still hide phasiness, and "0 dB"
@@ -105,6 +163,13 @@ down 3 dB or more. De-ess and evening were not measured on their own.
 - Pitch error says the harmonics sit where asked, not that the note is in tune with the new music.
 - Word endings rest on transcription times that are themselves off by up to a few tenths of a second.
 - Four songs of one store; no claim for other voices.
+
+## Word times
+Folders made with `sections=False` (all of mine, and `deck --no-sections`) have no `words.json`: that option skips the
+hearing. Without words an end of a take silences 0.45 s at most (the join's 40 % of a phrase is gone). Separately, on this
+machine the set-up before the session (`tools/ops/setup_env.sh`, its `snapshot_download` line) had left the Whisper
+snapshot without `model.bin`; why, I cannot tell. The same call run again fetched it. Whether a `sections=True` build on
+such a machine ends up without words was not tried.
 
 ## Limits
 - Words are a transcription: its times are rough, and it missed up to 31 % of the sung time of one song.

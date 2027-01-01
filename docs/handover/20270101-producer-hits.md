@@ -48,8 +48,8 @@ actually sound pro": thin, computer-like, dry, wrong style) is not answered unti
 
 - `producer/drum_maker.py`: layered kick (made sub, punch and click; a recorded bass drum over 110 Hz, moved and flipped so
   the low ends add), clap and snare (made strike plus recorded hands, small room), takes for hats and shakers.
-- `producer/drum_kits.py` (data) and `sounds_kits.py`: `kit.<style>_kick|clap|hat|openhat|shaker` for club, house, afro,
-  amapiano, reggaeton, khaleeji. No ride, percussion, trap or drill yet.
+- `producer/drum_kits.py` (data) and `sounds_kits.py`: `kit.<style>_kick|clap|hat|openhat|shaker|ride|perc` for club, house, afro,
+  amapiano, reggaeton, khaleeji. No trap or drill yet.
 - `producer/drum_map.py` with `drum_map.json`: 185 drum sounds by measured features; `find(like, want)` answers "the same
   kick but shorter and harder" with the sound's own values and the nearest others. `drum_map.tool` has the shape of the
   agent's `TOOLS`; **the agent builder still has to add it there**.

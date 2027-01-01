@@ -763,5 +763,21 @@ Includes track analysis.
 - [ ] DJAI-697 Mixing and mastering in a professional engineer's order, every step tied to knowledge, tool and check.
 - [ ] DJAI-698 The producer and the DJ as a team with one knowledge pool, and each alone for single requests.
 - [ ] DJAI-699 The fifty steps as the producer's working order, each with knowledge, tool, check and test.
-- [~] DJAI-700 Every demo for the owner carries the melody MIDI, before and after stems, key and tempo, and the singer over the new beat. First one for song 66 in work.
+- [~] DJAI-700 Every demo for the owner carries the melody MIDI, before and after stems, key and tempo, and the singer over the new beat. Two demos of store 66 sent this way on 1 January; not yet built into the producer.
+- [~] DJAI-701 Whole-song plan first, drop built from the singer's best loop, at least 70 % of the lyrics kept. Shown by hand on one 55 second passage of store 66; the general reader is being built.
+- [~] DJAI-702 The drop's tune is the song's own hook or a loop of its singer, on a fitting instrument. Second demo refused by the owner; third demo sent, not yet judged by him.
+- [ ] DJAI-703 Taste gate that works without the owner: candidates, an exam for the judge, fallback, honest refusal. Being built.
+- [~] DJAI-704 Qwen listens before the build and at every comparison. Done by hand for the third demo; being built into the producer.
+- [x] DJAI-705 No spending cap on listening and thinking while we build; total still reported. GPU rental and purchases still asked first.
+- [~] DJAI-706 Melody of song 21 at 70-80 %: chords, bass and hook treatment corrected in the full-length trial; owner's verdict open.
+- [~] DJAI-707 Full-length remix to judge: first one sent (song 21, 4:02); the producer itself must deliver one every time.
+- [~] DJAI-708 MIDI for the producer: no licensed source of ready song MIDI found; reader from the recording to be tested, free pattern MIDI being collected.
+- [~] DJAI-709 Example set 4: tempo, form, tone measured; parts being split.
+- [~] DJAI-710 Example set 5 (Afro house): tempo, form, tone measured; parts being split.
+- [ ] DJAI-711 Kick (tuning, click, body), build-ups (8 bars, effects, each different), low bass in every section that has a beat or a singer, mix and master: as tools with checks.
+- [ ] DJAI-712 Quality checks against standards and many releases, not one remix; the liked remix's form stored as a form to choose.
+- [ ] DJAI-713 All missing producer parts built, joined, green and on main before the next remix goes to the owner.
+- [~] DJAI-714 Example set 6: tempo and levels measured; form, tone and parts open.
+- [~] DJAI-715 Nothing to download by hand for the owner: request withdrawn; oud, zurna, riq from sources we can fetch ourselves, or named as missing.
+- [ ] DJAI-716 The DJ takes over the producer's tools: plan in `docs/DJ-FROM-PRODUCER.md`; build after the producer is on main and LIWA 1 is delivered.
 - [ ] DJAI-674 Next version of our splitter: as clean as VirtualDJ's by the owner's ear, and faster; not now, maybe next month, when he says so.
