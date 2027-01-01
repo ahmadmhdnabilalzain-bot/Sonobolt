@@ -1,0 +1,200 @@
+"""What a score asks of each track, as frames: hits and notes with their sample, takes of the song, lanes of the moves.
+
+A place in the remix is a bar (from 1, fractions allowed); its frame is ``round`` of its time, each place on its own, so
+nothing drifts. The shape of a move's point says how the way TO it goes (``score``'s example: a high-pass sweeps up, holds,
+and is gone on the 1).
+"""
+from __future__ import annotations
+
+import math
+import re
+from dataclasses import dataclass
+
+import numpy as np
+
+from . import score as sc
+
+JUMP_S = 0.005                  # a jump of a move takes this long and ends on its place
+SHAPES = {"linear": lambda u: u, "scurve": lambda u: u * u * (3 - 2 * u), "slow": lambda u: u * u,
+          "fast": lambda u: u * (2 - u), "hold": lambda u: np.zeros_like(u)}
+
+
+class RenderError(ValueError):
+    """The score cannot be rendered; the message names the track or the effect."""
+
+
+@dataclass(frozen=True)
+class Clock:
+    bpm: float
+    rate: int = 44100
+
+    def frame(self, bar: float) -> int:
+        return int(round((bar - 1) * 240.0 * self.rate / self.bpm))
+
+    def frames_of_beats(self, beats: float) -> int:
+        return int(round(beats * 60.0 * self.rate / self.bpm))
+
+    def bar_of(self, frame: int) -> float:
+        return 1 + frame * self.bpm / (240.0 * self.rate)
+
+
+@dataclass(frozen=True)
+class Note:
+    start: int                  # frame
+    length: float               # seconds the key is held
+    pitch: float                # MIDI; 0 for a drum
+    velocity: float
+
+
+def swung(pos: float, swing: float) -> float:
+    """``pos`` (bars from 0) moved late by ``swing`` sixteenths when it is the second of two sixteenths."""
+    step = pos * sc.STEPS
+    near = round(step)
+    return pos + (swing / sc.STEPS if abs(step - near) < 1e-6 and near % 2 else 0.0)
+
+
+def _note(clock: Clock, pos: float, until: float, length: float, pitch: float, velocity: float, swing: float) -> Note | None:
+    """A note at ``pos`` bars (from 0) of at most ``length`` bars, not past ``until``."""
+    if pos >= until - 1e-9:
+        return None
+    start = clock.frame(swung(pos, swing) + 1)
+    held = min(length, until - pos)
+    return Note(start, (clock.frame(pos + held + 1) - clock.frame(pos + 1)) / clock.rate, pitch, velocity)
+
+
+def _clip(clock: Clock, rows: list, bars: int, first: float, until: float, swing: float) -> list[Note]:
+    """``rows``: (bar, step, length, pitch, velocity) of a clip ``bars`` long, repeated from ``first`` to ``until`` (bars from 0)."""
+    out = []
+    for r in range(int(math.ceil((until - first) / bars - 1e-9))):
+        for bar, step, length, pitch, velocity in rows:
+            pos = first + r * bars + (bar - 1) + (step - 1) / sc.STEPS
+            if n := _note(clock, pos, until, length / sc.STEPS, pitch, velocity, swing):
+                out.append(n)
+    return out
+
+
+def _field(note, name: str, index: int, default=None):
+    """A tune's note may be a list as the score writes it, a dict or an object."""
+    if isinstance(note, dict):
+        return note.get(name, default)
+    if hasattr(note, name):
+        return getattr(note, name)
+    return note[index] if index < len(note) else default
+
+
+def tune_rows(tune) -> list[tuple]:
+    return [(float(_field(n, "bar", 0)), float(_field(n, "step", 1)), float(_field(n, "length", 2)),
+             sc.midi(_field(n, "pitch", 3)), float(_field(n, "velocity", 4, 0.8))) for n in tune.notes]
+
+
+def simplified(rows: list[tuple]) -> list[tuple]:
+    """The long and strong notes: at least half the median of length x velocity, a note on a beat counting half as much again."""
+    if not rows:
+        return rows
+    weight = [length * velocity * (1.5 if (step - 1) % 4 < 1e-6 else 1.0) for _, step, length, _, velocity in rows]
+    half = float(np.median(weight))
+    return [r for r, w in zip(rows, weight) if w >= half - 1e-9]
+
+
+_KEY = re.compile(r"^\s*([A-G])([#b]?)\s*(.*)$")
+
+
+def signature(key: str | None) -> int | None:
+    """The pitch class of the major scale with the same notes as ``key`` ("A minor" -> 0, "8A" -> 0); None when unread."""
+    if not isinstance(key, str) or not key.strip():
+        return None
+    if m := re.match(r"^\s*(\d{1,2})([AB])\b", key):             # Camelot: 8B is C major, one step is a fifth
+        return ((int(m[1]) - 8) * 7) % 12
+    if not (m := _KEY.match(key)):
+        return None
+    pc = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}[m[1]] + {"#": 1, "b": -1, "": 0}[m[2]]
+    mode = m[3].strip().lower()
+    minor = mode.startswith("min") or mode == "m" or any(w in mode for w in ("kurd", "nahawand", "aeolian"))
+    return (pc + (3 if minor else 0)) % 12
+
+
+def transposition(song_key: str | None, new_key: str | None) -> int:
+    """Semitones from the song's key to the remix's, -6 to 5; 0 when either is not read."""
+    a, b = signature(song_key), signature(new_key)
+    return 0 if a is None or b is None else (b - a + 6) % 12 - 6
+
+
+def notes_of(track: dict, sound, score: dict, material, clock: Clock, *, tuned: bool = True) -> list[Note]:
+    """Every hit or note of a sound's track in the order they start. ``tuned``: the sound is new and takes the score's
+    ``cents``; a chop of the song already has the singer's tuning."""
+    swing = float(track.get("swing", 0))
+    cents = float(score.get("cents", 0)) / 100 if tuned else 0.0
+    out: list[Note] = []
+    for play in track.get("play") or []:
+        first, until = float(play["from"]) - 1, float(play["to"]) - 1
+        if "pattern" in play:
+            length = str(play["pattern"]).count("|") + 1
+            rows = [(bar + 1, step + 1, 1, 0.0, velocity) for bar, step, velocity in sc.hits(play["pattern"])]
+            out += _clip(clock, rows, length, first, until, swing)
+        elif "notes" in play:
+            rows = [(n[0], n[1], n[2], sc.midi(n[3]) + cents, n[4] if len(n) > 4 else 0.8) for n in play["notes"]]
+            out += _clip(clock, rows, play["bars"], first, until, swing)
+        else:
+            tune = material.tunes.get(play["tune"])
+            if tune is None:
+                raise RenderError(f"track {track['name']!r}: the song has no tune {play['tune']!r}")
+            rows = tune_rows(tune)
+            if play.get("simple"):
+                rows = simplified(rows)
+            # a tune's pitches are written against the song's own tuning, as a score's are: the same ``cents`` brings them to it
+            shift = transposition(getattr(material, "key", None), score.get("key")) + 12 * float(play.get("octave", 0)) + cents
+            rows = [(bar, step, length, pitch + shift, velocity) for bar, step, length, pitch, velocity in rows]
+            if sound is not None and sound.kind == "notes":
+                rows = [(*r[:3], _into(r[3], sound.low, sound.high), r[4]) for r in rows]
+            out += _clip(clock, rows, max(int(math.ceil(float(tune.bars) - 1e-9)), 1), first, until, swing)
+    return sorted(out, key=lambda n: (n.start, n.pitch))
+
+
+def _into(pitch: float, low: float, high: float) -> float:
+    """``pitch`` moved by octaves into the sound's range."""
+    while pitch < low and pitch + 12 <= high:
+        pitch += 12
+    while pitch > high and pitch - 12 >= low:
+        pitch -= 12
+    return pitch
+
+
+def envelope(points: list, a: int, b: int, clock: Clock, *, hz: bool = False) -> np.ndarray:
+    """Values of a move for the frames [a, b): held before the first point and after the last, the way to each point in its
+    shape; points on one place and "hold" jump over ``JUMP_S``, ending there. ``hz`` moves evenly in pitch."""
+    at = [clock.frame(float(p[0])) for p in points]
+    out = np.empty(b - a)
+    out[:] = float(points[0][1])
+    jump = max(int(JUMP_S * clock.rate), 1)
+    for i in range(1, len(points)):
+        v0, v1 = float(points[i - 1][1]), float(points[i][1])
+        shape = points[i][2] if len(points[i]) > 2 else "linear"
+        f0, f1 = at[i - 1], at[i]
+        if shape == "hold" or f1 <= f0:                       # stays, then jumps: a short ramp ending on the place
+            lo, hi = max(f1 - jump, f0, a), min(f1, b)
+            if lo > a:
+                out[max(f0, a) - a:lo - a] = v0
+        else:
+            lo, hi = max(f0, a), min(f1, b)
+        if hi > lo:
+            ramp = shape == "hold" or f1 <= f0
+            start = f1 - jump if ramp else f0
+            u = (np.arange(lo, hi) - start) / max((jump if ramp else f1 - f0), 1)
+            u = np.clip(u, 0, 1) if ramp else SHAPES[shape](u)
+            out[lo - a:hi - a] = v0 * (v1 / v0) ** u if hz and v0 > 0 and v1 > 0 else v0 + (v1 - v0) * u
+        if f1 < b:
+            out[max(f1, a) - a:] = v1
+    return out
+
+
+def silences(score: dict, name: str | None, clock: Clock, total: int) -> tuple[tuple[int, int], ...]:
+    """The frames in which ``name`` (a track, or None: an effect) is silent, in order and joined."""
+    spans = sorted((clock.frame(float(f["from"])), min(clock.frame(float(f["to"])), total)) for f in score.get("fx") or []
+                   if f.get("kind") == "silence" and (name is None or name not in (f.get("but") or [])))
+    out: list[list[int]] = []
+    for a, b in spans:
+        if out and a <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], b)
+        elif b > a:
+            out.append([a, b])
+    return tuple((a, b) for a, b in out)

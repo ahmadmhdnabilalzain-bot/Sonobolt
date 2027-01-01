@@ -1,0 +1,298 @@
+"""The producer's renderer on stand-in sounds and a stand-in song: everything here is measured on numbers, nothing is heard."""
+import copy
+import sys
+import types
+
+import numpy as np
+import pytest
+
+from djai.lean.producer import render_mix as desk
+from djai.lean.producer import sound_registry as reg
+from djai.lean.producer.render import Cache, RenderError, render
+from djai.lean.producer.render_parts import Clock, envelope, notes_of, signature, transposition
+
+RATE = 22050                # half the studio's rate: the sums are the same and the tests stay short
+BPM = 125.0
+BARS = 16
+
+
+def _tone(events, rate, values, *, decay, wave, hold=False):
+    end = max((int((e.start + (e.length if hold else 0) + 6 * decay) * rate) for e in events), default=0)
+    out = np.zeros((end + 1, 2), np.float32)
+    for e in events:
+        at = int(round(e.start * rate))
+        n = int(((e.length if hold else 0) + 5 * decay) * rate)
+        t = np.arange(n) / rate
+        env = np.exp(-np.maximum(t - (e.length if hold else 0), 0) / decay)
+        x = (wave(t, e) * env * e.velocity).astype(np.float32)
+        out[at:at + n] += x[:, None]
+    return out
+
+
+def _hz(pitch):
+    return 440 * 2 ** ((pitch - 69) / 12)
+
+
+def _kick(events, rate, values):
+    return _tone(events, rate, values, decay=0.07, wave=lambda t, e: np.cos(2 * np.pi * 55 * t))
+
+
+def _hat(events, rate, values):
+    return _tone(events, rate, values, decay=0.015, wave=lambda t, e: np.random.default_rng(e.nth).standard_normal(len(t)) * 0.5)
+
+
+def _bass(events, rate, values):
+    return _tone(events, rate, values, decay=0.02, wave=lambda t, e: np.sin(2 * np.pi * _hz(e.pitch) * t), hold=True)
+
+
+def _pad(events, rate, values):
+    return _tone(events, rate, values, decay=0.6, wave=lambda t, e: np.sin(2 * np.pi * _hz(e.pitch) * t), hold=True)
+
+
+def _tick(events, rate, values):
+    out = np.zeros((int(max(e.start for e in events) * rate) + 64, 2), np.float32)
+    for e in events:
+        out[int(round(e.start * rate))] += e.velocity
+    return out
+
+
+SOUNDS = [reg.Sound("standin.kick", "drum", "kick", "stand-in", _kick, "test"),
+          reg.Sound("standin.hat", "drum", "hats", "stand-in", _hat, "test"),
+          reg.Sound("standin.tick", "drum", "percussion", "stand-in", _tick, "test"),
+          reg.Sound("standin.bass", "notes", "bass", "stand-in", _bass, "test"),
+          reg.Sound("standin.pad", "notes", "chords", "stand-in", _pad, "test")]
+
+
+@pytest.fixture(autouse=True)
+def stand_in_sounds(monkeypatch):
+    reg.sounds()
+    for s in SOUNDS:
+        monkeypatch.setitem(reg._SOUNDS, s.name, s)
+
+
+class Song:
+    """A stand-in for Material: the voice is a 300 + 2000 Hz tone, on for three beats of four."""
+    rate, bpm, bars, key, cents = RATE, 100.0, 32, "A minor", -20
+    parts = ("voice", "music")
+    chords, sections, words = [], [], []
+    tunes = {"hook": types.SimpleNamespace(bars=1, notes=[[1, 1, 4, "E4", 0.9], [1, 6, 1, "A4", 0.3], [1, 9, 4, "C5", 0.8]])}
+
+    def facts(self):
+        return {"bars": self.bars, "parts": self.parts, "tunes": list(self.tunes)}
+
+    def take(self, part, a, b, bpm, stretch=1, pitch=0):
+        n = int(round((b - a) * stretch * 4 * 60 * RATE / bpm))
+        t = np.arange(n) / RATE
+        x = 0.2 * (np.sin(2 * np.pi * 300 * t) + np.sin(2 * np.pi * 2000 * t))
+        x *= ((t * bpm / 60) % 4 < 3)
+        return np.repeat(x[:, None], 2, axis=1).astype(np.float32)
+
+
+SONG = Song()
+SCORE = {
+    "style": "none", "bpm": BPM, "bars": BARS, "key": "A minor",
+    "sections": [{"name": "a", "kind": "drop", "from": 1, "to": 17, "energy": 0.9}],
+    "tracks": [
+        {"name": "kick", "sound": "standin.kick", "play": [{"pattern": "X...X...X...X...", "from": 1, "to": 17}]},
+        {"name": "hats", "sound": "standin.hat", "swing": 0.2, "play": [{"pattern": "..x...x...x...x.", "from": 3, "to": 17}]},
+        {"name": "bass", "sound": "standin.bass", "play": [{"notes": [[1, 1, 16, "A1", 0.9]], "bars": 1, "from": 1, "to": 17}]},
+        {"name": "pad", "sound": "standin.pad", "sends": {"hall": -6}, "play": [{"notes": [[1, 1, 16, "A3", 0.8]], "bars": 2,
+                                                                               "from": 1, "to": 17}]},
+        {"name": "voice", "part": "voice", "play": [{"take": [1, 9], "at": 5}]},
+    ],
+}
+
+
+def score(**changes):
+    out = copy.deepcopy(SCORE)
+    out.update(changes)
+    return out
+
+
+def track(s, name):
+    return next(t for t in s["tracks"] if t["name"] == name)
+
+
+@pytest.fixture(scope="module")
+def cache():
+    return Cache()
+
+
+@pytest.fixture
+def full(cache):
+    return render(score(), SONG, cache=cache)
+
+
+def rms(x):
+    return float(np.sqrt(np.mean(np.square(x))))
+
+
+def test_a_remix_comes_out_whole_with_its_report(full):
+    clock = Clock(BPM, RATE)
+    assert full.mix.shape == (clock.frame(BARS + 1), 2) and full.mix.dtype == np.float32
+    assert set(full.tracks) == {"kick", "hats", "bass", "pad", "voice"}
+    assert full.report["master"]["peak_dbtp"] <= -1.0
+    assert abs(full.report["master"]["lufs"] - desk.DEFAULT_LUFS) < 1.0
+    assert full.report["tracks"]["hats"]["plays"] == "3-16"
+    assert full.report["tracks"]["voice"]["plays"] == "5-12"
+    assert full.at(3) == clock.frame(3)
+
+
+def test_each_track_stands_at_its_role_against_the_kick(full):
+    level = {n: r["loudness"] for n, r in full.report["tracks"].items()}
+    for name, role in (("hats", "hats"), ("bass", "bass"), ("pad", "chords"), ("voice", "voice")):
+        assert level[name] - level["kick"] == pytest.approx(desk.BALANCE[role], abs=0.05)
+    assert desk.loudness(full.tracks["kick"], RATE) == pytest.approx(level["kick"], abs=0.5)
+    louder = score()
+    track(louder, "hats")["level"] = 4
+    assert render(louder, SONG).report["tracks"]["hats"]["loudness"] == pytest.approx(level["hats"] + 4, abs=0.05)
+
+
+def test_hits_lie_on_their_sample_with_the_swing_added(cache):
+    s = score(tracks=[{"name": "tick", "sound": "standin.tick", "swing": 0.5,
+                       "play": [{"pattern": "x..........x....", "from": 3.5, "to": 6}]}])
+    x = np.abs(render(s, SONG, cache=cache).tracks["tick"][:, 0])
+    bar = 240 * RATE / BPM
+    # from bar 3.5: its step 1 is the ninth sixteenth of bar 3 (on the beat), its step 12 the fourth of bar 4 (second of two)
+    wanted = [(2.5 + r) * bar for r in range(3)] + [(2.5 + r + 11 / 16 + 0.5 / 16) * bar for r in range(3) if 3.5 + r + 11 / 16 < 6]
+    found = np.flatnonzero(x > 0.5 * x.max())
+    assert len(found) == len(wanted)
+    assert np.abs(found - np.sort(wanted)).max() <= 1.0
+
+
+def test_a_ducked_track_goes_down_under_each_hit(full, cache):
+    s = score()
+    track(s, "pad")["duck"] = {"by": "kick", "depth_db": 12, "beats": 0.5}
+    ducked = render(s, SONG, cache=cache)
+    clock = Clock(BPM, RATE)
+    on = slice(clock.frame(9) + 200, clock.frame(9) + 1500)
+    off = slice(clock.frame(9.2), clock.frame(9.25))
+    assert 20 * np.log10(rms(ducked.tracks["pad"][on]) / rms(full.tracks["pad"][on])) < -10
+    assert rms(ducked.tracks["pad"][off]) == pytest.approx(rms(full.tracks["pad"][off]), rel=0.01)
+    assert ducked.report["made"] == 0
+
+
+def test_a_bass_with_no_duck_gives_the_kick_its_lows(full):
+    assert "kick" in full.report["tracks"]["bass"]["room"]
+
+
+def test_moves_go_over_remix_bars(cache):
+    s = score()
+    track(s, "pad")["moves"] = {"level": [[5, 0], [6, -60, "hold"], [7, 0, "hold"]]}
+    track(s, "voice")["moves"] = {"highpass": [[5, 20], [9, 1000], [10, 20, "hold"]]}
+    got = render(s, SONG, cache=cache)
+    clock = Clock(BPM, RATE)
+    assert np.abs(got.tracks["pad"][clock.frame(6.05):clock.frame(6.95)]).max() == 0
+    assert rms(got.tracks["pad"][clock.frame(7.1):clock.frame(7.5)]) > 0.01
+
+    def low(x):
+        spectrum = np.abs(np.fft.rfft(x[:, 0]))
+        hz = RATE / len(x)
+        return spectrum[int(250 / hz):int(350 / hz)].max() / spectrum[int(1950 / hz):int(2050 / hz)].max()
+
+    early, late = (got.tracks["voice"][clock.frame(b):clock.frame(b + 0.5)] for b in (5, 9.0))
+    assert low(late) < 0.15 * low(early)
+    assert np.allclose(envelope([[1, 30], [3, 900], [4, 30, "hold"]], clock.frame(3.5), clock.frame(3.5) + 2, clock), 900)
+
+
+def test_silence_cuts_everything_and_no_tail_comes_back(cache):
+    s = score(fx=[{"kind": "silence", "from": 8.5, "to": 9, "but": ["voice"]}])
+    track(s, "pad")["play"] = [{"notes": [[1, 1, 16, "A3", 0.8]], "bars": 1, "from": 7, "to": 9}]
+    track(s, "voice")["sends"] = {"hall": -6}
+    got = render(s, SONG, cache=cache)
+    clock = Clock(BPM, RATE)
+    quiet = slice(clock.frame(8.5), clock.frame(9))
+    for name in ("kick", "hats", "bass", "pad"):
+        assert np.abs(got.tracks[name][quiet]).max() == 0, name
+    assert rms(got.tracks["voice"][quiet]) > 0.01
+    # the pad stopped before the silence: its release and its hall are gone after it too, as the desk sums them
+    alone = score(tracks=[track(s, "pad")], fx=[{"kind": "silence", "from": 8.5, "to": 9}])
+    after = render(alone, SONG, cache=cache).mix
+    assert np.abs(after[clock.frame(8.6):]).max() < 1e-4
+    assert np.abs(render(score(tracks=alone["tracks"]), SONG, cache=cache).mix[clock.frame(9.1):clock.frame(9.5)]).max() > 1e-3
+
+
+def test_some_bars_are_the_same_as_in_the_whole(full, cache):
+    part = render(score(), SONG, bars=(7, 10.5), cache=cache)
+    clock = Clock(BPM, RATE)
+    a, b = clock.frame(7), clock.frame(10.5)
+    assert part.mix.shape == (b - a, 2)
+    assert np.array_equal(part.mix, full.mix[a:b])
+    assert np.array_equal(part.tracks["pad"], full.tracks["pad"][a:b])
+    assert part.at(7) == 0 and part.at(8) == clock.frame(8) - a
+    fresh = render(score(), SONG, bars=(7, 10.5), cache=Cache(), workers=2)
+    assert np.abs(fresh.mix - part.mix).max() < 1e-6      # made again, and side by side
+
+
+def test_only_what_changed_is_made_again(cache):
+    render(score(), SONG, cache=cache)
+    again = score()
+    track(again, "pad")["level"] = -3
+    track(again, "bass")["sends"] = {"room": -12}
+    assert render(again, SONG, cache=cache).report["made"] == 0
+    track(again, "hats")["play"][0]["to"] = 9
+    got = render(again, SONG, cache=cache)
+    assert (got.report["made"], got.report["kept"]) == (1, 4)
+    small = Cache(budget=1000)
+    render(score(), SONG, cache=small)
+    assert small.size <= 1000
+
+
+def test_a_booth_effect_on_remix_bars(full, cache):
+    s = score()
+    track(s, "voice")["fx"] = [{"kind": "delay.dub", "at": 12, "beats": 4}]
+    known = render(score(), SONG, cache=cache)
+    from djai.lean.booth import fx_registry
+
+    s["tracks"][-1]["fx"][0]["kind"] = "dub" if "dub" in fx_registry.effects() else sorted(fx_registry.effects())[0]
+    got = render(s, SONG, cache=cache)
+    clock = Clock(BPM, RATE)
+    assert np.array_equal(got.tracks["voice"][:clock.frame(11)], known.tracks["voice"][:clock.frame(11)])
+    assert not np.array_equal(got.tracks["voice"][clock.frame(12):], known.tracks["voice"][clock.frame(12):])
+
+
+def test_the_tune_follows_the_key_and_the_tuning():
+    assert (signature("A minor"), signature("C major"), signature("8A"), signature("8B")) == (0, 0, 0, 0)
+    assert (transposition("A minor", "C major"), transposition("A minor", "B minor"), transposition("A minor", "?")) == (0, 2, 0)
+    clock = Clock(BPM, RATE)
+    t = {"name": "hook", "sound": "standin.pad", "play": [{"tune": "hook", "octave": -1, "from": 2, "to": 3}]}
+    plain = notes_of(t, SOUNDS[-1], {"key": "B minor", "cents": -20}, SONG, clock)
+    assert [round(n.pitch, 2) for n in plain] == [53.8, 58.8, 61.8]          # E4, two up, an octave down, 20 cents under
+    assert [round(n.pitch, 2) for n in notes_of(t, SOUNDS[-1], {"key": "A minor", "cents": 10}, SONG, clock)] == [52.1, 57.1, 60.1]
+    t["play"][0]["simple"] = True
+    assert len(notes_of(t, SOUNDS[-1], {"key": "A minor"}, SONG, clock)) == 2
+
+
+def test_effects_of_the_whole_remix_are_heard_where_they_belong(cache, monkeypatch):
+    def make(kind, seconds, bpm, rate, key=None, seed=0, cents=0.0):
+        n = int(round(seconds * rate))
+        x = np.random.default_rng(seed).standard_normal(n) * (np.linspace(0, 1, n) ** 4 if kind != "impact" else np.linspace(1, 0, n))
+        return np.repeat(x[:, None], 2, axis=1).astype(np.float32) * 0.3
+
+    risers = types.SimpleNamespace(make=make, peak_at=lambda kind, seconds: 0.0 if kind == "impact" else seconds)
+    monkeypatch.setitem(sys.modules, "djai.lean.producer.risers", risers)
+    s = score(tracks=[SCORE["tracks"][0]], fx=[{"kind": "impact", "at": 9}, {"kind": "reverse", "at": 5}])
+    s["tracks"][0] = {**s["tracks"][0], "play": [{"pattern": "X...............", "from": 16, "to": 17}]}
+    got = render(s, SONG, cache=cache)
+    impact, reverse = got.report["fx"]
+    assert impact["from_bar"] == 9 and reverse["to_bar"] == 5 and reverse["from_bar"] == 4
+    clock = Clock(BPM, RATE)
+    assert rms(got.mix[clock.frame(9):clock.frame(9.25)]) > 20 * rms(got.mix[clock.frame(8):clock.frame(8.9)])
+
+
+def test_what_cannot_be_played_is_said_with_its_name(cache):
+    s = score()
+    track(s, "pad")["sound"] = "standin.nothing"
+    with pytest.raises(RenderError, match="'pad'"):
+        render(s, SONG, cache=cache)
+    s = score()
+    track(s, "pad")["fx"] = [{"kind": "nothing", "at": 1, "beats": 4}]
+    with pytest.raises(RenderError, match="'pad'"):
+        render(s, SONG, cache=cache)
+
+    class Broken(Song):
+        def take(self, *a, **k):
+            raise ValueError("no stem")
+
+    with pytest.raises(RenderError, match="'voice'.*no stem"):
+        render(score(), Broken(), cache=Cache())
