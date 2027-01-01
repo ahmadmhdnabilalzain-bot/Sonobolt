@@ -329,7 +329,7 @@ def sound() -> dict[str, checks.Line]:
 def test_a_sound_remix_passes_every_line(sound):
     # made-up instruments have neither a style's balance nor a record's tone
     # and the made-up drums repeat, so they cannot be traced
-    wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone", "old_drums_trace")]
+    wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone", "old_drums_trace", "tempo", "kick_key", "phone")]
     assert not wrong, "\n".join(wrong)
 
 
@@ -415,6 +415,19 @@ def test_a_voice_that_is_hardly_there():
     got = lines(score, ("voice_present", "hook"))
     fires(got["voice_present"])
     fires(got["hook"])
+
+
+def test_a_take_where_nobody_sings_brought_up_until_it_is_heard():
+    noisy = SimpleNamespace(**{**vars(MATERIAL), "take": lambda part, a, b, bpm, stretch=1, pitch=0: (
+        _stereo(0.001 * _noise(len(_take(part, a, b, bpm)), 8)) if part == "voice" and a == 13 else _take(part, a, b, bpm, stretch, pitch))})
+    score = _score()
+    _named(score, "voice")["play"] = [{"take": [5, 13], "at": 9}, {"take": [13, 17], "at": 29}]
+
+    def lifted(tracks):
+        x = tracks["voice"]
+        x[int(_bar_s(29) * RATE):int(_bar_s(33) * RATE)] = _stereo(0.2 * _noise(int(_bar_s(33) * RATE) - int(_bar_s(29) * RATE), 8))
+    got = checks.check(render(score, edit=lifted, material=noisy), score, noisy, only=("voice_present",))[0]
+    assert got.state == "fault" and got.bar == 29, got
 
 
 def test_a_hook_that_comes_once():
@@ -660,6 +673,59 @@ def test_kick_and_bass_fighting():
     fires(lines(score, ("kick_bass",), edit=lambda t: t.update(bass=t["bass"] * 2.5))["kick_bass"])
 
 
+def test_a_kick_whose_body_is_off_the_key():
+    def boom(pitch):
+        def edit(tracks):
+            x = np.zeros(len(tracks["kick"]))
+            for k in np.arange(_bar_s(21), _bar_s(29), 60.0 / BPM):
+                _add(x, _tone(pitch, 0.25, (1.0,), attack=0.002), float(k), 0.5)
+            tracks["kick"] = _stereo(x)
+        return edit
+    assert lines(_score(), ("kick_key",), edit=boom(33))["kick_key"].state == "ok"          # A1 in A minor
+    got = lines(_score(), ("kick_key",), edit=boom(34))["kick_key"]                          # a semitone over the tonic
+    assert got.state == "unsure" and "A#1" in got.text, got
+
+
+def test_a_bass_that_cancels_the_kick():
+    def against(sign):
+        def edit(tracks):
+            tracks["bass"] = tracks["kick"] * sign
+        return edit
+    assert lines(_score(), ("kick_phase",), edit=against(0.8))["kick_phase"].state == "ok"
+    fires(lines(_score(), ("kick_phase",), edit=against(-0.8))["kick_phase"])
+
+
+def test_a_plucked_note_is_no_click_and_a_jump_between_notes_is():
+    score = _score()
+    rendered = render(score)
+    for beats_in, state in ((0.0, "ok"), (2.25, "unsure")):                      # where a chord starts, and in the middle of it
+        at = int(round((_bar_s(13) + beats_in * 60.0 / BPM) * RATE))
+
+        def jump(x):                                                           # one sample far off, in the mix and in that track
+            out = x.copy()
+            out[at] = 0.9 if x[at - 1, 0] <= 0 else -0.9
+            return out
+        broken = SimpleNamespace(**{**vars(rendered), "mix": jump(rendered.mix), "tracks": {**rendered.tracks, "chords": jump(rendered.tracks["chords"])}})
+        got = checks.check(broken, score, MATERIAL, only=("clicks",))[0]
+        assert got.state == state, got
+        assert np.abs(np.diff(broken.mix[at - 3:at + 4, 0], 2)).max() > 0.5, "the jump is there to be found"
+
+
+def test_a_kick_and_bass_that_a_phone_does_not_play():
+    def sounds(pitch_hz, harmonics):
+        def edit(tracks):
+            n = len(tracks["bass"])
+            t = np.arange(n) / RATE
+            x = sum(a * np.sin(2 * np.pi * pitch_hz * k * t) for k, a in harmonics)
+            gate = (np.arange(n) > _bar_s(21) * RATE) & (np.arange(n) < _bar_s(29) * RATE)
+            tracks["bass"] = _stereo(0.3 * x * gate)
+            tracks["kick"] = _stereo(0.3 * x * gate)
+        return edit
+    assert lines(_score(), ("phone",), edit=sounds(55.0, ((1, 1.0), (6, 0.5), (9, 0.3))))["phone"].state == "ok"
+    got = lines(_score(), ("phone",), edit=sounds(55.0, ((1, 1.0),)))["phone"]
+    assert got.state == "unsure" and "bass" in got.text, got
+
+
 def test_a_wide_low_end():
     def wide(mix):
         low = sosfilt(butter(4, 150, "lowpass", fs=RATE, output="sos"), mix[:, 0])
@@ -688,6 +754,19 @@ def test_loudness_peak_and_clipping():
     got = lines(_score(), ("loudness", "true_peak", "clipping"), after=lambda m: np.clip(m * 2.4, -1, 1))
     assert got["loudness"].state == "fault" and got["true_peak"].state == "fault" and got["clipping"].state == "fault", got
     fires(lines(_score(), ("loudness",), after=lambda m: m * 0.6)["loudness"])
+
+
+def test_a_click_that_the_singers_own_part_already_has():
+    def broken(part, a, b, bpm, stretch=1, pitch=0):
+        x = _take(part, a, b, bpm, stretch, pitch)
+        if part == "voice" and a == 5:
+            at = int(2.3 * 4 * 60 / bpm * RATE)                       # the same glitch is in the song's separated voice
+            x[at] = -0.95 if x[at, 0] > 0 else 0.95                      # one sample far off
+        return x
+    material = SimpleNamespace(**{**vars(MATERIAL), "take": broken})
+    score = _score()
+    got = checks.check(render(score, material=material), score, material, only=("clicks",))[0]
+    assert got.state == "unsure" and "song's own part" in got.text and "'voice'" in got.text, got
 
 
 def test_a_sharp_drum_is_no_click():
@@ -737,7 +816,7 @@ def test_a_silence_the_score_asks_for_is_no_gap():
 
 
 def test_a_role_far_from_the_styles_balance(monkeypatch):
-    monkeypatch.setattr(checks, "_style_balance", lambda name: {"kick": 0.0, "snare": -6.0, "voice": 4.0})
+    monkeypatch.setattr(checks, "_style_balance", lambda name, variant=None: {"kick": 0.0, "snare": -6.0, "voice": 4.0})
     assert lines(_score(), ("balance",))["balance"].state == "ok"
     fires(lines(_score(), ("balance",), edit=lambda t: t.update(snare=t["snare"] * 20))["balance"])
 
@@ -776,6 +855,15 @@ def test_the_tone_of_the_human_remixes_passes_and_a_bump_is_named():
     assert mono.state == "unsure" and "side" in mono.text, mono
 
 
+def test_a_tempo_the_style_does_not_play_and_a_singer_rushed(monkeypatch):
+    style = SimpleNamespace(tempo=SimpleNamespace(low=150, high=170, most_stretch=0.65), balance={})
+    monkeypatch.setattr(checks, "_style", lambda name, variant=None: style)
+    assert lines(_score(), ("tempo",))["tempo"].state == "ok"
+    style.tempo = SimpleNamespace(low=118, high=128, most_stretch=0.08)
+    got = lines(_score(), ("tempo",))["tempo"]
+    assert got.state == "fault" and "outside" in got.text and "60 %" in got.text, got
+
+
 # ---------------------------------------------------------------- form
 
 def test_sections_off_the_phrases():
@@ -794,6 +882,14 @@ def test_an_intro_a_dj_cannot_mix():
     _named(score, "voice")["play"].append({"take": [5, 9], "at": 1})
     _named(score, "kick")["play"][0]["from"] = 7
     fires(lines(score, ("mix_ends",))["mix_ends"], bar=1)
+
+
+def test_a_radio_form_without_dj_ends_is_no_fault():
+    score = _score()
+    score["sections"] = [{"name": "in", "kind": "intro", "from": 1, "to": 5, "energy": 0.4}, {"name": "song", "kind": "verse", "from": 5, "to": 45, "energy": 0.6},
+                         {"name": "out", "kind": "outro", "from": 45, "to": 49, "energy": 0.4}]
+    _named(score, "voice")["play"].append({"take": [5, 9], "at": 1})
+    assert lines(score, ("mix_ends",))["mix_ends"].state == "unsure"
 
 
 def test_nothing_that_builds_before_a_drop():
@@ -843,6 +939,15 @@ def test_a_part_rendered_from_the_middle_is_read_at_its_own_bars():
     got = {x.name: x for x in checks.check(part, score, MATERIAL, only=("drums_time", "voice_time", "mix_ends", "drop_strongest"))}
     assert got["drums_time"].state == "ok" and got["voice_time"].state == "ok", got
     assert got["mix_ends"].state == "not measured" and got["drop_strongest"].state == "ok", got
+
+
+def test_the_renderers_own_room_can_be_played_again():
+    """Not a stand-in: the renderer's ``Room`` as it is, so that a change of it fails here and not in a remix."""
+    score = _score()
+    rendered = render(score)
+    rendered.report = {"tracks": {"chords": {"room": "gives way to the voice"}}}
+    got = checks.check(rendered, score, MATERIAL, only=("voice_masked",))[0]
+    assert got.state == "ok", got
 
 
 def test_the_desks_own_room_for_the_voice_is_counted(monkeypatch):

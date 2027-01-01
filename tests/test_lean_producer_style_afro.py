@@ -33,11 +33,18 @@ def test_at_least_four_variants_of_each_kind_of_drum_and_fills(afro):
     for kind in ("kick", "clap and rim", "hats", "shaker", "hand drums", "hand"):
         assert len({p.pattern for p in plain if group(p) == kind}) >= 4, kind
     assert {p.role for p in afro.drums if p.fill} == set(styles.DRUMS)
-    assert {a.name.split(":")[0] for a in afro.arrangements} == {"vocal", "melodic", "tribal"} and len(afro.arrangements) >= 3
+    assert {a.name.split(":")[0] for a in afro.arrangements} == {"vocal", "melodic", "tribal", "arabic", "club"}
     assert all(a.variant == a.name.split(":")[0] for a in afro.arrangements)
-    for kind in ("vocal", "melodic", "tribal"):     # each kind keeps a choice: its own patterns and the shared ones
+    for kind in ("vocal", "melodic", "tribal", "arabic", "club"):     # each kind keeps a choice: its own patterns and the shared ones
         for role in styles.DRUMS:
             assert len(afro.patterns(role, 0.9 if kind != "melodic" else 0.5, kind)) >= 2, (kind, role)
+
+
+def test_the_arabic_setting_is_the_measured_one_and_club_the_harder(afro):
+    arabic, club = styles.style("afro_house", "arabic"), styles.style("afro_house", "club")
+    assert arabic.tempo.usual == 118 < afro.tempo.usual <= club.tempo.usual
+    assert arabic.lufs < afro.lufs <= club.lufs and arabic.balance["lead"] > afro.balance["lead"]
+    assert any(p.variant == "arabic" for p in arabic.bass["patterns"])
 
 
 def test_the_layers_leave_each_other_room(afro):

@@ -60,3 +60,12 @@ the beat -8.3 / -6.8; drop without singer -8.6 / -7.0; drop with singer -8.6 / -
 **Still different:** drops 1.6 to 2.1 dB quieter; 4 to 7 dB short from 126 to 200 Hz and about 10 dB at 31 to 40 Hz; no width
 below 120 Hz. **Open gaps met here:** the drum machine's kits have no licence entry and stop a render (the run script skipped
 that lookup); the clicks check faults a clap's snap and an oud's pick; no export of radio or instrumental versions.
+
+## Version 11 (DJAI-701 to 705): three drop variants
+`docs/research/producer/first-remix-66-v11A.json`, `-v11B.json`, `-v11C.json`, check lines and lyric share in
+`-v11-checks.json`. Only the drop's lead differs. The drop and the intro and outro play the song's own recording; the builds cut the
+singer's line at song bar 112 to halves, quarters and eighths, then a silent beat; takes from song bar 74 on start 19 ms later; the
+new hats and bass follow the song's drummer (`groove` 1). By the lyric map (told apart by sound) 29 of 41 lines are kept (70.7 %).
+Each: 30 checks ok, 2 fault. Both faults are known: `voice_time` reads the asked 19 ms correction as late, `hook` does not count the
+recorded figure. `voice_masked` does not run on this join (`Room.__init__` TypeError). Nobody has heard any of them.
+

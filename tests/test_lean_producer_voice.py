@@ -202,3 +202,61 @@ def test_a_lone_click_is_filled_in_and_nothing_else_is_touched():
     assert np.abs(fixed - x)[R // 2 - 100:R // 2 + 100].max() < 0.03
     assert np.array_equal(np.delete(fixed, np.s_[R // 2 - 60:R // 2 + 60], axis=0), np.delete(dirty, np.s_[R // 2 - 60:R // 2 + 60], axis=0))
     assert np.array_equal(voice.declick(x), x)
+
+
+@needs_rubberband
+def test_a_word_timed_over_a_pause_does_not_make_an_end_there_a_cut(tmp_path):
+    (tmp_path / "words.json").write_text('[{"start": 0.0, "end": 1.9}, {"start": 2.0, "end": 3.5}]')
+    s = song(bpm=120, bars=4, notes=[(1, 1, 1, 220), (2, 1, 3, 262)], folder=tmp_path)      # sung 0 to 0.5 s and 2 to 3.5 s
+    assert voice.remarks(s, "voice", 1, 1.5, 120) == [] and voice.remarks(s, "voice", 1.5, 2, 120) == []      # 1 s: a pause
+    y = voice.take(s, "voice", 1, 1.5, 120)
+    assert np.abs(y[:R // 4]).max() > 0.05                                   # the note before the pause is all there
+    said = voice.remarks(s, "voice", 1, 2.25, 120)                            # 2.5 s: in the second note
+    assert len(said) == 1 and "ends at bar 2.25" in said[0]
+    assert float(said[0].rsplit("at bar ", 1)[1]) != 2.25
+
+
+def breathy(bars: int = 4):
+    """A note, a pause with a breath in it, a note, then a held note: at 120 a bar is 2 s."""
+    s = song(bpm=120, bars=bars, notes=[(1, 1, 2, 220), (1, 4.5, 2, 247), (2, 4, 6, 262)])
+    x = s.audio["vocals"]
+    noise = np.random.default_rng(5).normal(0, 1, int(0.25 * R))
+    noise = np.convolve(noise, np.ones(8) / 8, "same") * np.hanning(len(noise))            # soft, not a hiss
+    at = int(1.35 * R)                                                                     # ends 0.15 s before the second note
+    x[at:at + len(noise)] += (0.12 * noise / np.abs(noise).max())[:, None].astype(np.float32)
+    return s, x, at
+
+
+def test_a_loud_breath_is_turned_down_but_stays():
+    _, x, at = breathy()
+    found = voice.breaths(x)
+    assert len(found) == 1 and abs(found[0][0] - at) < 0.05 * R
+    y = voice.clean(x)
+
+    def db(a):
+        return 10 * np.log10(np.mean(np.square(a[at + R // 20:at + R // 5], dtype=float)) + 1e-20)
+
+    assert db(x) - 10 < db(y) < db(x) - 2
+
+
+def test_a_pop_loses_its_low_thump_and_nothing_above():
+    x = song(bpm=120, bars=2, notes=[(1, 1, 4, 220)]).read("vocals", 0, 4 * R).copy()
+    t = np.arange(int(0.05 * R)) / R
+    pop = (0.8 * np.sin(2 * np.pi * 90 * t) * np.hanning(len(t)))[:, None].astype(np.float32)
+    dirty = x.copy()
+    dirty[R:R + len(pop)] += pop
+    fixed = voice.depop(dirty)
+    assert np.abs(fixed - x)[R:R + len(pop)].max() < 0.45 * np.abs(pop).max()
+    assert np.array_equal(voice.depop(x), x)
+
+
+@needs_rubberband
+def test_cut_points_are_where_the_singer_breathes_and_snap_moves_or_refuses():
+    s, _, _ = breathy()
+    places = voice.cut_points(s)                              # sung: 0 to 1 s, 1.75 to 2.75 s, 3.5 to 6.5 s
+    assert any(1.5 < p < 1.9 for p in places) and any(2.35 < p < 2.75 for p in places)
+    assert not any(1.05 < p < 1.35 or 2.8 < p < 4.2 for p in places)            # never inside a note
+    a, b = voice.snap(s, 1.25, 2.4)                                             # 1.25 is in the first note
+    assert a != 1.25 and b in places or b == 2.4
+    with pytest.raises(ValueError):
+        voice.snap(s, 1, 3.4, reach=0.3)                                        # deep in the held note

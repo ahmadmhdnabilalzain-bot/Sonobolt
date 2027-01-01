@@ -14,11 +14,12 @@ manual says which values may move, and that an opening filter on a made bass get
 `make(events, rate, values)` gives the same samples every time, so `producer/value_moves.py` plays the same notes at a few settings along
 the move and crossfades them by the curve: 2 to 6 settings (`MOST = 6`), a fifth of the value's range apart at most. No instrument and no
 registry change. Only tone values of our own made pitched sounds may move. Time and pitch values (glide, detune, speed, drop, attack,
-release) would blend two different waves. In the renderer: `render.py` (the job and its cache key) and `render_track.py` (`_make`).
+release) would blend two different waves. In the renderer: `render.py` (the job and its cache key) and `render_track.py` (`_make`, which
+reads the curve from where the audio begins, `LEAD_S` before the first note; a test jumps a value and finds the jump on its bar).
 
 ## Measured
 - **A score without `values.` moves is unchanged:** the five example scores on a stand-in song, 80 tracks and 5 mixes, identical sample
-  hashes with and without the change (against the join's head `c6d63d1`). Chops were a fixed stand-in in both runs, and afro_house's marimba (a recording not on this
+  hashes with and without the change (against the join's head `8abfb05`). Chops were a fixed stand-in in both runs, and afro_house's marimba (a recording not on this
   machine) was the made marimba in both.
 - Half-and-half of two settings a fifth of the range apart against the sound set halfway, 12 basses and 26 synths, worst of five places:
   87 of 90 pairs of sound and value are under -20 dB, 77 under -30. Three are not, and are **kept**, as a sweep only passes that place:
@@ -45,12 +46,12 @@ Rendered on a stand-in song (a made voice that sings another note of A minor on 
 
 | | club | Afro house |
 | --- | --- | --- |
-| Moved synth, spectral centre bar 1 to bar 8 | 1253 to 3649 Hz | 410 to 1172 Hz (not steadily) |
-| Low end (under 120 Hz), bars 1-6 / bar 8 | -13.6 / -43 dB | -13.3 / -20 dB |
-| Highs (over 4 kHz), bar 1 / bar 7 | -25 / -21 dB | -31 / -27 dB |
-| Last beat of bar 8 | silent | silent |
-| Loudness asked and reached | -9.5 LUFS | -10 LUFS |
-| Studio checks: ok / unsure / fault / not measured | 27 / 4 / 1 / 8 | 29 / 2 / 1 / 8 |
+| Moved synth, spectral centre bar 1 to bar 8 | 1258 to 3648 Hz | 408 to 1178 Hz (not steadily) |
+| Low end (under 120 Hz), bars 1-6 / bar 8 | -14.2 / -44 dB | -13.8 / -20 dB |
+| Highs (over 4 kHz), bar 1 / bar 7 | -26 / -22 dB | -31 / -28 dB |
+| Last beat of bar 8 | the voice alone | the voice alone |
+| Loudness asked / reached | -9.5 / -9.7 LUFS | -10 / -10.2 LUFS |
+| Studio checks: ok / unsure / fault / not measured | 28 / 4 / 1 / 7 | 30 / 2 / 1 / 7 |
 
 The one fault in both is `mix_ends`: sixteen bars have no intro or outro for a DJ. The unsure lines are the singer's short stretch without
 low end, the spectrum beside four remixes, and in club the beat's steadiness and the stabs rubbing the made voice. At -8 LUFS, which the full examples ask, the limiter would have had to take over 8 dB.
