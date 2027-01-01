@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import inspect
 import json
+import os
 import logging
 import math
 import re
@@ -88,6 +89,17 @@ A score that cannot be played is said back to you in words and costs no score, b
 
 
 RULES_SAID = "The style's rules are not kept:\n"
+WITHOUT_SURGE = "DJAI_WITHOUT_SURGE"                # "1": run with the older sounds where Surge XT is not installed
+NEED_THE_SINGER = ("sung", "gaps", "answer")        # writing tools that place notes round the singer
+
+
+def surge_missing() -> str:
+    """Why a run may not pay for anything here, or "": Surge XT is not installed and nobody has said to run without it."""
+    missing = getattr(sound_registry, "without_surge", lambda: [])()
+    if not missing or os.environ.get(WITHOUT_SURGE) == "1":
+        return ""
+    return (f"Surge XT is not installed: {', '.join(missing)} are missing and the remix would sound cheaper. bash "
+            f"tools/ops/setup_surge.sh, or {WITHOUT_SURGE}=1 to run with the older sounds")
 
 
 class NoAnswer(ValueError):
@@ -231,6 +243,8 @@ def _song(material, **span) -> str:
 def _sung(material, **span) -> str:
     """from, to: the words sung from those song bars on, each with where it begins and ends."""
     bars = _bars(span["from"], span["to"], material.bars)
+    if said := getattr(material, "words_between", None):             # says why, where the words were not read
+        return said(bars.start, bars.stop)
     return "words [from, to, word]: " + json.dumps([[w["from"], w["to"], w["word"]] for w in material.words
                                                     if bars.start <= w["from"] < bars.stop], ensure_ascii=False)
 
@@ -424,7 +438,7 @@ def _short(name: str, fn: Callable) -> str:
 def tools_manual() -> str:
     here = {name: fn for name, fn in TOOLS.items() if _present(name)}
     looks = "THE STUDIO'S TOOLS, to look at the song\n" + "\n".join(f"- {name}: {' '.join((fn.__doc__ or '').split())}" for name, fn in here.items())
-    if brief.optional("engineer"):
+    if (engineer := brief.optional("engineer")) and not hasattr(engineer, "mend"):      # mend runs by itself after a score
         looks += "\n" + IMPROVE
     if not (writing := _writing()):
         return looks
@@ -490,6 +504,8 @@ def look(material, wishes: list) -> str:
             if name in TOOLS:
                 inspect.signature(TOOLS[name]).bind(material, **args)
                 said = str(TOOLS[name](material, **args))
+            elif name in NEED_THE_SINGER and (why := getattr(material, "not_read", {}).get("words")):
+                raise ValueError(f"words: not read ({why}): where the singer is, is unknown, so nothing is written round them")
             elif name in written:
                 inspect.signature(written[name]).bind(**args)
                 said = json.dumps(written[name](**args), ensure_ascii=False, default=str)
@@ -626,6 +642,8 @@ def _question(turns: list[dict], scores: int, style: str, order: bool = False) -
         out.append(f"WHAT WAS FOUND IN TURN {last['no']} (measured; unsure and not measured are not passes)\n{findings(last['lines'])}")
         if last.get("desk"):
             out.append("THE TRACKS AS PLAYED (loudness of each while it plays, in the mix)\n" + last["desk"])
+        if last.get("engineer"):
+            out.append("THE ENGINEER, after your score (your last score below is what he left: build on it)\n" + last["engineer"][:TOOL_CHARS])
         if last.get("reference"):
             out.append("THE REFERENCE DESK (your remix beside released ones)\n" + last["reference"][:TOOL_CHARS])
     out += [t["said"] for t in turns[(last["no"] if last else 0):] if t.get("said") and t["kind"] in ("rehearsal", "tools", "plan")]
@@ -792,6 +810,33 @@ class _Room:
                           f"RMS {rms_db(x):.1f} dBFS, sample peak {20 * math.log10(float(np.abs(x).max(initial=0)) + 1e-9):.1f} dBFS"})
         return lines, rendered
 
+    def mend(self, s: dict, folder: Path) -> dict:
+        """The mix engineer's loop on a played score (``engineer.mend``): what the turn keeps in place of his, and what is said.
+        His score stays where the engineer changes nothing, fails, or hands back one that breaks the form or a rule."""
+        engineer = brief.optional("engineer")
+        if not (engineer and hasattr(engineer, "mend")):
+            return {}
+        try:
+            before = written_out(s, self.material)
+            got = engineer.mend(before, self.material)
+            mended = got["score"]
+            rows = [f"- {r['mark']}: {r['before']} -> {r['after']} (asked {r['asked']}"
+                    + ("" if r["met"] is None else ", met" if r["met"] else ", NOT met") + ")" for r in got.get("table", [])]
+            said = "\n".join(["What he changed: " + ("; ".join(map(str, got.get("notes") or [])) or "nothing"), *rows,
+                              *map(str, got.get("unmet") or [])])
+            if mended == before:
+                return {"engineer": said, "reference": got.get("report", "")}
+            if wrong := remix_score.check(mended, self.material.facts()) or self.rules(mended):
+                return {"engineer": said + "\nHis version is not kept, it breaks: " + "; ".join(wrong)}
+            found, _ = self.play(mended, folder, "mix")
+            if isinstance(found, str):
+                return {"engineer": said + "\nHis version could not be played, so yours is kept: " + found}
+        except Exception as exc:  # noqa: BLE001 - the score as written is played and measured all the same
+            log.warning("the engineer could not mend the score (%s)", type(exc).__name__)
+            return {"engineer": f"the engineer could not mend it: {type(exc).__name__}: {exc}"}
+        report = json.loads((folder / "mix.report.json").read_text(encoding="utf-8"))
+        return {"score": mended, "his": s, "lines": found, "desk": desk(report), "engineer": said, "reference": got.get("report", "")}
+
     def improve(self, turns: list[dict]) -> str:
         """The mix engineer on the last played score: what he changed, as a difference from it."""
         head = "TOOL improve {}\n"
@@ -869,15 +914,17 @@ class _Room:
         s = turn["score"] = said["score"]
         turn["looked"] = looked
         turn["unknown"] = knowledge.entries([i for d in said["decisions"] for i in d.get("entries") or []], limit=1000)[1]
-        if same := next((t for t in turns if t["kind"] == "score" and t["score"] == s), None):       # played already
-            turn.update(kind="score", lines=same["lines"], desk=same.get("desk", ""), reference=same.get("reference", ""),
-                        same_as=same.get("same_as") or same["no"])
+        if same := next((t for t in turns if t["kind"] == "score" and s in (t["score"], t.get("his"))), None):      # played already
+            turn.update(kind="score", score=same["score"], lines=same["lines"], desk=same.get("desk", ""),
+                        reference=same.get("reference", ""), engineer=same.get("engineer", ""), same_as=same.get("same_as") or same["no"])
         else:
             got, rendered = self.play(s, folder, "mix", strict=True)
             if isinstance(got, str):
                 return {**turn, "kind": "refused", "said": got, "rules": got.startswith(RULES_SAID)}
             turn.update(kind="score", lines=got, desk=desk(json.loads((folder / "mix.report.json").read_text(encoding="utf-8"))),
                         reference=self.reference(s, rendered))
+            turn.update({k: v for k, v in self.mend(s, folder).items() if v or k != "reference"})
+        s = turn["score"]                            # what is kept: the engineer's where he mended it
         _write(folder / "score.json", _json(written_out(s, self.material)))         # playable as it stands
         if self.order:                               # measured anew each time: his account grows while a score may not
             own = working_order.found(written_out(s, self.material), self.material, _steps_of([*turns, turn]))
@@ -971,6 +1018,8 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     _same_run(out, {"task": task, "song": Path(folder).name, "style": style, "model": model}, {"folder": str(Path(folder).resolve())})
+    if (why := surge_missing()) and any(hasattr(door, "spent") for door in (ask, hear) if door):     # before anything is paid
+        raise RuntimeError(why)
     tools = studio or globals()["studio"]()
     material = tools.load(folder)
     room, done_turns = _Room(material, tools, hear, out, cap_usd, order), []

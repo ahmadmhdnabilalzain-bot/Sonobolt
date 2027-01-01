@@ -50,6 +50,7 @@ class Song:
 
 @pytest.fixture(autouse=True)
 def sounds(monkeypatch):
+    monkeypatch.setenv("DJAI_WITHOUT_SURGE", "1")       # the refusal where Surge XT is missing has tests of its own
     sound_registry.sounds()
     monkeypatch.setitem(sound_registry._SOUNDS, "test.kick", sound_registry.Sound(
         "test.kick", "drum", "kick", "a stand-in kick", lambda *a: None, "own synth"))
@@ -1436,13 +1437,15 @@ def test_the_gate_asks_for_surge_and_the_packs_the_style_needs(monkeypatch, tmp_
         monkeypatch.setitem(sound_registry._SOUNDS, name, sound(name, ready))
     packs = {"kit.club_kick": "hits-a", "test.away": "hits-b", "kit.house_kick": "hits-never"}
     fake = SimpleNamespace(names=lambda: ["club"], example=lambda name: {"tracks": [{"sound": "test.there"}, {"sound": "test.away"}, {"sound": "no.such"}]})
-    surge = SimpleNamespace(ready=lambda: False)
-    _stand_in(monkeypatch, examples=fake, surge_door=surge, sounds_surge=SimpleNamespace(),
+    away = ["lead.made_away", "pad.made_away"]
+    monkeypatch.setattr(sound_registry, "without_surge", lambda: away)
+    monkeypatch.delenv("DJAI_WITHOUT_SURGE", raising=False)
+    _stand_in(monkeypatch, examples=fake,
               credits=SimpleNamespace(sources=lambda name: [(SimpleNamespace(name=packs[name]), "f")] if name in packs else []))
     said = cli._studio_missing(tmp_path, "club")
-    assert any(x.endswith("bash tools/ops/setup_surge.sh") for x in said)
+    assert any("lead.made_away" in x and "bash tools/ops/setup_surge.sh, or DJAI_WITHOUT_SURGE=1" in x for x in said)
     assert any("python -m djai.lean.producer.packs fetch hits-a hits-b" in x and "hits-never" not in x for x in said) and len(said) == 2
-    surge.ready = lambda: True
+    monkeypatch.setenv("DJAI_WITHOUT_SURGE", "1")
     for name in ("kit.club_kick", "test.away"):
         monkeypatch.setitem(sound_registry._SOUNDS, name, sound(name, True))
     assert cli._studio_missing(tmp_path, "club") == []
@@ -1495,3 +1498,77 @@ def test_a_second_start_goes_on_from_the_last_finished_call_and_pays_nothing_twi
     assert made["done"] and delivered == [1]
     assert paid + len(again.spent) == 3 and made["usd"] == 0.75          # three answers, each paid for once
     assert [t["kind"] for t in made["turns"]] == ["score"] * 3
+
+
+class Paid(Model):
+    """A stand-in for a door that costs: it keeps ``spent``, as both real doors do (so does ``Model``)."""
+
+
+def test_a_run_that_would_pay_refuses_at_its_very_start_when_surge_is_missing(tmp_path, monkeypatch):
+    monkeypatch.setattr(sound_registry, "without_surge", lambda: ["lead.made_away"])
+    monkeypatch.delenv("DJAI_WITHOUT_SURGE", raising=False)
+    studio, ears = Studio(), Listener()
+    studio.load = lambda folder: pytest.fail("the song was read before the refusal")
+    model = Model(hand_in(remix(), content=True))
+    with pytest.raises(RuntimeError, match="lead.made_away.*setup_surge.sh.*DJAI_WITHOUT_SURGE=1"):
+        run(tmp_path, model, studio, hear=ears)
+    assert model.asked == [] and ears.met == 0
+    monkeypatch.setenv("DJAI_WITHOUT_SURGE", "1")
+    assert run(tmp_path, model, Studio(), hear=ears)["done"]
+    monkeypatch.delenv("DJAI_WITHOUT_SURGE")
+    free = iter([hand_in(remix(), content=True)])
+    assert run(tmp_path / "free", lambda before, question: next(free))["done"]      # a door that costs nothing is let through
+
+
+def _engineer(monkeypatch, mend):
+    _stand_in(monkeypatch, engineer=SimpleNamespace(mend=mend, improve=lambda s, m: None))
+
+
+def _mended(s, material):
+    return {"score": {**s, "why": {"name": "mended"}}, "table": [{"mark": "limiter at most 5 dB", "before": "7", "after": "4", "asked": "5", "met": True}],
+            "unmet": ["not met: loudness is -12 (asked -9); the moves a score can make did not get there"], "notes": ["the kick bus was clipped"],
+            "report": "standards: after the engineer"}
+
+
+def test_the_engineer_mends_every_score_and_the_mended_one_is_what_is_kept(tmp_path, monkeypatch):
+    calls = []
+    _engineer(monkeypatch, lambda s, m: calls.append(label(s)) or _mended(s, m))
+    assert "- improve:" not in agent.tools_manual()
+    studio, model = Studio(), Model(hand_in(remix(name="his")), hand_in(remix(name="his"), content=True))
+    made = run(tmp_path, model, studio)
+    assert calls == ["his"] and [n for n, _ in studio.rendered] == ["his", "mended"]       # the same score is not mended twice
+    said = model.asked[1][1]
+    assert "the kick bus was clipped" in said and "limiter at most 5 dB" in said and "not met: loudness is -12" in said
+    assert "standards: after the engineer" in said and '"name": "mended"' in said
+    assert label(json.loads((tmp_path / "out" / "best_score.json").read_text())) == "mended" and made["done"]
+
+
+def test_a_mend_that_breaks_or_breaks_a_rule_leaves_his_score_as_it_was(tmp_path, monkeypatch):
+    def broken(s, m):
+        raise RuntimeError("no drop to work on")
+
+    _engineer(monkeypatch, broken)
+    made = run(tmp_path, Model(hand_in(remix(name="his"), content=True)))
+    assert made["done"] and label(json.loads((tmp_path / "out" / "best_score.json").read_text())) == "his"
+    assert "no drop to work on" in made["turns"][0]["engineer"]
+    _engineer(monkeypatch, _mended)
+    monkeypatch.setattr(style_rules, "faults", lambda s, m, line=None: ["a rule"] if label(s) == "mended" else [])
+    studio = Studio()
+    made = run(tmp_path / "rule", Model(hand_in(remix(name="his"), content=True)), studio)
+    assert [n for n, _ in studio.rendered] == ["his"] and "a rule" in made["turns"][0]["engineer"]
+    assert label(json.loads((tmp_path / "rule" / "out" / "best_score.json").read_text())) == "his"
+
+
+def test_words_that_were_not_read_are_said_so_and_nothing_is_written_round_them(monkeypatch):
+    class Unread(Song):
+        not_read = {"words": "no transcription in the song's folder"}
+
+        def words_between(self, a, b):
+            return f"words: not read ({self.not_read['words']})"
+
+    said = agent.look(Unread(), [{"tool": "words", "args": {"from": 1, "to": 9}}])
+    assert "words: not read (no transcription" in said and "[]" not in said
+    for name, args in (("sung", {"track": {}, "words": []}), ("gaps", {"sung": [], "from_bar": 1, "to_bar": 9}), ("answer", {"play": {}, "sung": []})):
+        said = agent.look(Unread(), [{"tool": name, "args": args}])
+        assert "could not:" in said and "words: not read" in said, name
+    assert "words [from" in agent.look(Song(), [{"tool": "words", "args": {"from": 1, "to": 9}}])

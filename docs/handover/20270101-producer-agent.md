@@ -20,6 +20,12 @@ call was made, no call to the ears, nothing was spent, nothing has been accepted
   rehearsed way is ranked, `taste.gate` is not called. Candidates are chosen by the producer's reasons and the measured checks;
   `result.json` says `taste: not judged` and the delivery gets `TASTE.txt` saying so. Single elements asked in both orders with
   a known bad example are allowed by that order; nothing here does that yet.
+- **The engineer mends every played score** (`engineer.mend`, where it is on the train): his version is rendered, measured
+  and kept in place of the producer's unless it changes nothing, fails or breaks the form or a style rule; the producer reads
+  the marks before and after, what was not met and what was changed, and builds on the mended score. The same score is not
+  mended twice. **It is slow**: up to seven renders a score (about 8 minutes on song 66) besides our own. Tried with a
+  stand-in only: `mend` was not on the train when this was written.
+- Words that were not read are said so (`material.words_between`), and `sung`, `gaps` and `answer` then refuse.
 - After a run the **delivery** is made by `delivery.make` (DJAI-700); it refuses with its reasons in `delivery_refused.json`.
 
 ## What it does
@@ -107,7 +113,8 @@ prints the table for the song in hand. The listening is extra and has its own pr
 2. Packs: `python -m djai.lean.producer.packs fetch` (and `fetch hits-freepats hits-vcsl` for the played rhythms). **The run has
    a start gate** (`__main__.missing`): before anything is paid it refuses with one `producer: missing:` line each and its cure
    for: `--out` inside the checkout, a song folder without its sheet, words or parts, no model name, no key (`api`) or no
-   `claude` command (`client`), `--hear` without a listener, Surge XT not installed (once `sounds_surge.py` is on the train),
+   `claude` command (`client`), `--hear` without a listener, Surge XT not installed (`bash tools/ops/setup_surge.sh`, or
+   `DJAI_WITHOUT_SURGE=1` to run with the older sounds; `agent.make` refuses this too for any door that keeps `spent`),
    and recordings the style needs (its kit and its example's sounds; with `--style any`, of the two styles that fit best).
 3. Song folder: `tools/ops/gate.py` `inputs(DIR, 66)` gives `DIR/in/S66.mp3` and `DIR/stems/S66`; then
    `python -m djai.lean.booth.deck DIR/in/S66.mp3 DIR/stems/S66 DIR/songs 66` (words included, about 20 minutes on CPU).

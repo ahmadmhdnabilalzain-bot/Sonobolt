@@ -203,8 +203,8 @@ BUILD = "python -m djai.lean.booth.deck RECORDING STEMS OUT NO"
 def _studio_missing(folder: Path | None, style: str) -> list[str]:
     """The synthesizer and the recordings the style needs that are not on this machine, with what brings them."""
     out = []
-    if brief.optional("sounds_surge") and (surge := brief.optional("surge_door")) and not surge.ready():
-        out.append("Surge XT is not installed, so its lead and chord sounds are silent: bash tools/ops/setup_surge.sh")
+    if why := agent.surge_missing():
+        out.append(why)
     names = [style]
     if style == "any":
         if not folder or not (styles := brief.optional("styles")):           # which styles it needs is read from the song
