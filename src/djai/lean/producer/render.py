@@ -1,8 +1,8 @@
 """Plays a remix score: ``render(score, material, bars=None) -> Rendered``.
 
 A track is made on its own (``render_track``): the instrument or the takes, its strip, its moves and effects. Made tracks
-are kept, keyed by all that went into them, so a revised score only makes what changed; they are made side by side in
-forked processes. Then the desk (``render_mix``): each track to the level its role has in the style, the score's level on
+are kept (``render_cache``), keyed by all that went into them, so a revised score only makes what changed, in another run
+too; they are made side by side in forked processes. Then the desk (``render_mix``): each track to the level its role has in the style, the score's level on
 top, duck, pan, width, room between the parts, sends, buses, the whole-remix effects, the master.
 
 ``bars=(a, b)`` gives remix bars a up to b, not included: the same samples as in the whole remix (it is mixed whole and
@@ -16,7 +16,6 @@ import multiprocessing
 import os
 import time
 import zlib
-from collections import OrderedDict
 from collections.abc import Callable, Mapping
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import dataclass
@@ -31,6 +30,7 @@ from . import credits, devices, risers, sound_registry, styles, voice
 from . import render_mix as desk
 from . import score as sc
 from .devices_presets import chain_for
+from .render_cache import Cache, fingerprint, folder
 from .render_parts import Clock, RenderError, drummer, envelope, notes_of, silences
 from .render_track import FLOOR, Built, Job, build
 
@@ -47,28 +47,7 @@ TAIL_POWER = 1e-2               # a bar 20 dB under a track's loudest holds its 
 VOICE_PARTS = ("voice", "lead", "backing")
 
 
-class Cache:
-    """Made tracks by what went into them, the longest unused dropped first when they pass ``budget`` bytes."""
-
-    def __init__(self, budget: int = 1_200_000_000):
-        self.budget, self.size, self.kept = budget, 0, OrderedDict()
-
-    def get(self, key: str) -> Built | None:
-        if key in self.kept:
-            self.kept.move_to_end(key)
-            return self.kept[key][0]
-        return None
-
-    def put(self, key: str, built: Built, owner=None) -> None:
-        if key in self.kept or built.nbytes > self.budget:
-            return
-        self.kept[key] = (built, owner)      # ``owner``: held so that its identity stays its own
-        self.size += built.nbytes
-        while self.size > self.budget:
-            self.size -= self.kept.popitem(last=False)[1][0].nbytes
-
-
-CACHE = Cache()
+CACHE = Cache(folder=folder())
 _GROOVES: dict = {}             # a song's drummer, read once
 
 
@@ -208,23 +187,36 @@ def _starts(job: Job) -> list[int]:
 
 
 def _identity(material) -> str:
-    folder = getattr(material, "folder", None)
-    if folder and (Path(folder) / "song.json").is_file():
-        return f"{Path(folder).resolve()} {(Path(folder) / 'song.json').stat().st_mtime_ns} {material.bpm}"
+    """A song folder by its files (``producer.json`` is what the reading of them made); anything else by the object."""
+    where = getattr(material, "folder", None)
+    if where and (Path(where) / "song.json").is_file():
+        files = [(p.name, p.stat().st_size, p.stat().st_mtime_ns) for p in sorted(Path(where).iterdir())
+                 if p.suffix in (".npy", ".json") and p.name != "producer.json"]
+        return f"{Path(where).resolve()} {material.bpm} {files}"
     return f"object {id(material)}"
 
 
-def _key(job: Job, score: dict, track: dict, material) -> str:
-    """All that the made track depends on: not its level, pan, sends or duck, which the desk does."""
+def _key(job: Job, score: dict, track: dict, material) -> tuple[str, bool]:
+    """All that the made track depends on (not its level, pan, sends or duck, which the desk does), and whether that can be
+    told again in another process."""
     told = [job.clock.bpm, job.clock.rate, job.total, job.bars, job.role, job.strip, job.moves, job.fx, job.spans, job.chokes, job.moving]
+    who = _identity(material)
+    lasting = not who.startswith("object ")
     if job.sound is not None:
-        # a chop is what the score says it is; a registered sound is its ``make``
-        which = score["chops"][track["sound"][5:]] if track["sound"].startswith("chop.") else id(job.sound.make)
+        # a chop is what the score says it is; a registered sound is this code's, or else known only by its ``make``
+        made_by = getattr(getattr(job.sound.make, "func", job.sound.make), "__module__", "") or ""
+        if track["sound"].startswith("chop."):
+            which = score["chops"][track["sound"][5:]]
+        elif made_by.startswith(f"{__package__}."):
+            which = made_by
+        else:
+            which, lasting = id(job.sound.make), False
         told += [job.sound.name, which, job.cents if job.sound.kind == "drum" else 0, job.sound.values(job.values),
                  [(n.start, n.length, n.pitch, n.velocity, n.semis) for n in job.notes]]
     else:
         told += [job.part, job.takes, job.nudge]
-    return hashlib.sha256(json.dumps([told, _identity(material)], sort_keys=True, default=repr).encode()).hexdigest()
+    said = json.dumps([told, who, fingerprint()], sort_keys=True, default=repr)
+    return hashlib.sha256(said.encode()).hexdigest(), lasting
 
 
 _SHARED: tuple = ()             # (jobs, material), read by the forked workers
@@ -351,13 +343,13 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
         if "choke" in track:
             job.chokes = tuple(sorted(set(groups[track["choke"]])))
     keys = [_key(job, score, track, material) for job, track in zip(jobs, tracks)]
-    built: list[Built | None] = [cache.get(k) for k in keys]
+    built: list[Built | None] = [cache.get(k, lasting) for k, lasting in keys]
     todo = [i for i, x in enumerate(built) if x is None]
     if workers is None:
         workers = (os.cpu_count() or 1) if len(todo) * total / rate >= PARALLEL_FROM_S else 1
     for i, made in zip(todo, _build_all([jobs[i] for i in todo], material, min(workers, MOST_WORKERS))):
         built[i] = made
-        cache.put(keys[i], made, material)
+        cache.put(keys[i][0], made, material, keys[i][1])
     names = {job.name: i for i, job in enumerate(jobs)}
 
     strips: dict[str, _Strip] = {}

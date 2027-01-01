@@ -24,7 +24,7 @@ def _air(hz: float) -> tuple:
 
 
 # dB that brings the usual part of each to its role's level, read with the yardstick before any trim
-TRIM = {"festival_lead": 5.3, "wide_pluck": 5.8, "ney_over_pad": 6.3, "oud_soft": 6.5, "qanun_spark": 3.7, "violin_shine": 0.4, "marimba_glass": -2.1, "air_piano": 1.0, "deep_chord": 0.4, "brass_stab": 2.0, "warm_keys": 5.7, "supersaw_wall": 8.3, "house_organ": 6.8, "strings_swell": -1.1, "dark_pad": 7.7, "choir_air": -5.4, "log_sub": -1.4, "reese_sub": -1.4, "growl_sub": -2.1, "kick_festival": 3.8, "kick_club": 4.6, "kick_deep": 3.7, "kick_dembow": 5.2, "clap_stack": 4.1}
+TRIM = {"festival_lead": 5.3, "wide_pluck": 5.8, "ney_over_pad": 6.3, "oud_soft": 6.5, "qanun_spark": 3.7, "violin_shine": 0.4, "marimba_glass": -2.1, "air_piano": 1.0, "deep_chord": 0.4, "brass_stab": 0.5, "warm_keys": 5.7, "supersaw_wall": 8.3, "house_organ": 6.8, "strings_swell": -1.1, "dark_pad": 7.7, "choir_air": -5.4, "log_sub": -1.4, "reese_sub": -1.4, "growl_sub": -2.1, "kick_festival": 3.8, "kick_club": 4.6, "kick_deep": 3.7, "kick_dembow": 5.2, "clap_stack": 4.1}
 RACKS: dict[str, Rack] = {}
 
 
@@ -68,8 +68,8 @@ _rack("strings_swell", "notes", "chords", "Strings that swell: the bowed section
 # ---- textures ---------------------------------------------------------------------------------------------------------
 _rack("dark_pad", "notes", "texture", "Dark pad that moves: a low slow bed with a restless higher layer swinging in it; under verses and breaks.",
       (L("pad.dark"), L("pad.moving", octave=1, db=-13, values={"attack": 1.2, "movement": 0.8})), 36, 60, WIDE)
-_rack("choir_air", "notes", "texture", "Choir with air: tenors and sopranos singing ah over a warm pad, a thin high haze above; lifts, breaks and drops.",
-      (L("choir.ah"), L("pad.warm", db=-10), L("pad.moving", octave=1, db=-20, chain=_air(1500), values={"attack": 0.8})), 50, 72,
+_rack("choir_air", "notes", "texture", "Choir with air: low tenors singing ah over a warm pad, a thin high haze above; D3 to B3, under a break or a lift.",
+      (L("choir.ah"), L("pad.warm", db=-10), L("pad.moving", octave=1, db=-20, chain=_air(1500), values={"attack": 0.8})), 50, 59,
       (("reverb", {"space": "hall", "mix": 0.2}),))
 
 # ---- basses -----------------------------------------------------------------------------------------------------------

@@ -1,12 +1,14 @@
 """What a remix owes for the sounds in it (DJAI-683): the credit lines of the CC-BY recordings a score really plays.
 
-Every sound has a licence recorded. A made sound ("own synth") and a CC0 or public-domain recording owe nothing. A CC-BY recording owes its maker, its source, its
+A made sound ("own synth") and a CC0 or public-domain recording owe nothing. A CC-BY recording owes its maker, its source, its
 licence and a word on what was changed, all taken from the pack's own manifest. The song's own parts and chops are the
 customer's matter and are not listed here.
 
 A sound whose files cannot be told is not passed over: ``credits`` raises, so that no remix goes out with a name left off.
 """
 from __future__ import annotations
+
+import sys
 
 from . import packs, sound_registry, sounds_hits, sounds_instruments, sounds_keys, sounds_kits, sounds_latin, sounds_racks
 
@@ -19,50 +21,50 @@ def sources(name: str) -> list[tuple[packs.Pack, packs.File]] | None:
     if name.startswith("chop."):
         return []
     sound = sound_registry.sounds().get(name)
-    if sound is None or not sound.licence:
+    if sound is None:
         return None
     if sound.licence == "own synth":
         return []
-    wanted = _files(name)
+    if name.startswith("rack."):                        # what its layers are made of
+        layers = [sources(layer.sound) for layer in sounds_racks.RACKS[name.removeprefix("rack.")].layers]
+        return None if None in layers else list({(pack.name, file.name): (pack, file) for found in layers for pack, file in found}.values())
+    wanted = _files(name, sound)
     if wanted is None:
         return None
     every = packs.packs()
     return [(every[pack], every[pack].files[file]) for pack, file in wanted]
 
 
-def _files(name: str) -> list[tuple[str, str]] | None:
-    """``(pack, file)`` of a recorded sound, asked of the family that made it; None when no family knows the name."""
+def _files(name: str, sound) -> list[tuple[str, str]] | None:
+    """``[(pack, file)]`` of a sound that has recordings. A sound module that is not named here is asked itself: its
+    ``files_of(name)`` gives the same list, or None."""
+    every = packs.packs()
+    folder = lambda pack, part: [(pack, file) for file in every[pack].files if file.startswith(part + "/")]
     if instrument := next((i for i in sounds_instruments.INSTRUMENTS if i.name == name), None):
-        every = packs.packs()
-        return [(pack, file) for voice in instrument.voices for pack, part, _, _ in voice
-                for file in every[pack].files if file.startswith(part + "/")]
+        return [f for voice in instrument.voices for pack, part, _, _ in voice for f in folder(pack, part)]
     if entry := sounds_hits.table().get(name):
         return sounds_hits.files_of(entry)
-    family, _, rest = name.partition(".")
-    if family == "keys":
-        return sounds_keys.files_of(name)
-    if family == "kit":
-        style, _, piece = rest.rpartition("_")
+    if name.startswith("kit."):
+        style, piece = name.removeprefix("kit.").rsplit("_", 1)
         return [f for spec in sounds_kits._recordings(style)[piece] for f in sounds_kits._files(spec)]
-    if family == "latin":
-        return _latin(name)
-    if family == "rack" and rest in sounds_racks.RACKS:
-        layers = [sources(layer.sound) for layer in sounds_racks.RACKS[rest].layers]
-        return None if None in layers else sorted({(pack.name, file.name) for found in layers for pack, file in found})
-    return None
-
-
-def _latin(name: str) -> list[tuple[str, str]] | None:
-    if name == "latin.tres":                        # made from the recorded steel guitar
-        return _files("guitar.steel")
+    if name == "latin.tres":                            # made from the recorded steel guitar
+        return _files("guitar.steel", sound_registry.sounds()["guitar.steel"])
     brass = {"latin.brass_fall": ("fall", "trumpet_sus", "trombone_sus"), "latin.brass_swell": ("trumpet_sus", "trombone_sus")}
     if name in brass:
         return [(sounds_latin.BRASS_PACK, file) for part in brass[name] for layers in sounds_latin._notes_of(part).values()
                 for files in layers.values() for file in files]
-    name = "latin.timbale_high" if name == "latin.timbale_rim" else name        # the rim shot is that drum and a made stroke
-    if name not in sounds_latin.RECORDED:
-        return None
-    return [(sounds_latin.RECORDED[name][0], file) for files in sounds_latin.files_of(name).values() for file in files]
+    if name.startswith("latin."):
+        recorded = "latin.timbale_high" if name == "latin.timbale_rim" else name
+        if recorded not in sounds_latin.RECORDED:
+            return None
+        return folder(*sounds_latin.RECORDED[recorded][:2])
+    make = getattr(sound.make, "func", sound.make)
+    asked = getattr(sys.modules.get(make.__module__), "files_of", None)
+    if asked and (found := asked(name)) is not None:
+        return found
+    if keys := next((k for k in sounds_keys.KEYS if k.name == name), None):
+        return [(keys.pack, file) for file in every[keys.pack].files]
+    return None
 
 
 def used(score: dict) -> list[str]:

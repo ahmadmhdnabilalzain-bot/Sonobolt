@@ -64,7 +64,10 @@ whose front is slow or a part that should lay back. ``sends``: dB into "room", "
 * ``tune``: a melody read from the song ("hook", "verse", "riff": as the song folder names them), in the new key and tempo, ``octave`` up or down.
   ``simple``: true keeps only its long and strong notes.
 * ``take``: the song's own sound from song bar to song bar, put at remix bar ``at``, stretched to the remix's tempo. ``stretch``: remix bars per
-  song bar, 1, 2 (half time) or 0.5. ``pitch``: semitones, -5 to 5. ``gain``: dB. ``fade``: [in, out] in beats.
+  song bar, 1, 2 (half time) or 0.5. ``pitch``: semitones, -5 to 5. ``gain``: dB. ``fade``: [in, out] in beats. ``fit``: how a
+  voice is put on the grid: "auto" (phrase by phrase only when its speed changes much), "whole" (stretched as one), "phrases",
+  "lines" (also split within a sung line). A take of a "melody" or "music" part, as ``role`` "lead" with its own strip and duck,
+  is how the song's own instrument leads a drop.
 
 **moves** go over remix bars, [bar, value, shape], the shape being how the way TO that point goes ("hold": stay, then jump): "level" (dB), "lowpass" and "highpass" (Hz), "pan", "room", "hall", "echo" (dB), "width" (0 to 1.5).
 And one of the sound's own tone values, as "values.brightness" in that value's range: brightness, bright, drive, width, movement, metal,
@@ -102,7 +105,7 @@ KEYS = {"the score": "style variant bpm bars key cents sections chords chops tra
         "a track": "name sound part role level pan swing groove nudge_ms values sends duck choke strip fx moves play",
         "a duck": "by depth_db beats curve below", "an fx": "kind from to at but level",
         "a pattern": "pattern from to", "a clip of hits": "hits bars from to", "a clip of notes": "notes bars from to",
-        "a tune": "tune octave simple from to", "a take": "take at stretch pitch gain fade"}
+        "a tune": "tune octave simple from to", "a take": "take at stretch pitch gain fade fit"}
 WAYS = {"pattern": "a pattern", "hits": "a clip of hits", "notes": "a clip of notes", "tune": "a tune", "take": "a take"}
 BPM, BARS, LUFS = (60, 180), (16, 400), (-14, -6)
 _PITCH = re.compile(r"^([A-G])([#b]?)(-?\d)([+-]\d+(?:\.\d+)?)?$")
@@ -226,6 +229,8 @@ def _play(play: dict, track: dict, sound, bars: int, song: dict | None) -> list[
             out.append(f"take {play['take']} at {play.get('at')!r} runs past the end of the remix (bar {bars + 1})")
         if not _number(play.get("pitch", 0), -5, 5):
             out.append("pitch is -5 to 5 semitones")
+        if play.get("fit", "auto") not in ("auto", "whole", "phrases", "lines"):
+            out.append("fit is auto, whole, phrases or lines")
         return out
     if wrong := _span(play, bars):
         out.append(wrong)
@@ -271,9 +276,14 @@ MADE_INSTEAD = {"piano": "keys.piano", "epiano": "keys.epiano", "organ": "keys.o
                 "strings.stabs": "stab.saw", "strings.pizz": "pluck.deep", "strings": "lead.vocal", "guitar": "string.guitar",
                 "zither": "string.qanun", "wind": "lead.flute", "reed": "mizmar.reed", "fiddle": "lead.vocal", "brass": "stab.brass",
                 "choir": "pad.warm", "mallet.marimba": "mallet.made_marimba", "mallet.kalimba": "mallet.made_kalimba",
-                "mallet.vibes": "bell.fm", "mallet.balafon": "mallet.made_marimba",
+                "mallet.vibes": "bell.fm", "mallet.balafon": "mallet.made_marimba", "mallet.balafon_muted": "mallet.made_marimba",
                 "lute": "string.oud", "bass": "bass.pluck",
-                "keys": "keys.piano", "keys.tine": "keys.epiano", "keys.lofi": "keys.epiano", "keys.reed": "keys.epiano",
+                "keys.grand": "keys.piano", "keys.house_piano": "keys.piano", "keys.tine": "keys.epiano", "keys.lofi": "keys.epiano",
+                "rack.qanun_spark": "string.qanun", "rack.violin_shine": "lead.vocal", "rack.marimba_glass": "mallet.made_marimba",
+                "rack.air_piano": "keys.piano", "rack.deep_chord": "keys.epiano", "rack.brass_stab": "stab.brass",
+                "rack.warm_keys": "keys.epiano", "rack.house_organ": "keys.organ", "rack.strings_swell": "pad.warm",
+                "rack.choir_air": "pad.warm",
+                "keys.felt": "keys.piano", "keys.reed": "keys.epiano",
                 "latin.tres": "string.guitar", "latin.brass_fall": "stab.brass", "latin.brass_swell": "stab.brass"}
 USUAL_NOTES = {"bass": "bass.pluck", "chords": "keys.piano", "lead": "pluck.deep", "texture": "pad.warm"}   # a rack's, by its role
 USUAL_DRUM = {"kick": "kick.house", "snare": "snare.house", "hats": "hat.closed", "percussion": "perc.tek", "fx": "ride.bright"}

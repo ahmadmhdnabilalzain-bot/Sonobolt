@@ -320,7 +320,7 @@ def _register() -> None:
         sound_registry.register(Sound(name=name, kind="drum", role="percussion", words=words, make=partial(make, name=name),
                                       licence=licence, params=PARAMS, ready=partial(_here, name)))
     steel = next(i for i in sounds_instruments.INSTRUMENTS if i.name == "guitar.steel")
-    sound_registry.register(Sound(name="latin.tres", kind="notes", role="chords", low=50, high=79,
+    sound_registry.register(Sound(name="latin.tres", kind="notes", role="chords", low=50, high=84,
                                   words="tres for montunos: double strings, bright, short; made from the recorded steel guitar",
                                   licence="CC0-1.0 (inst_shiny)", make=tres,
                                   params={"bright": Param(0, 9, 3, "dB above 3 kHz")},
