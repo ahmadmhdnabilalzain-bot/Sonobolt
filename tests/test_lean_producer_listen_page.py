@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from djai.lean.producer import listen_page
+from djai.lean.producer import listen_page, material
 
 RATE = 44100
 SONG_BPM, REMIX_BPM, SONG_BARS, REMIX_BARS = 100.0, 120.0, 11, 12
@@ -107,7 +107,9 @@ def test_sections_takes_and_the_best_turn_s_findings(built):
     assert [(f["title"], f["state"], f["bar"], f["who"]) for f in data["findings"]] == [
         ("Loudness", "unsure", None, "measured"), ("Kick and bass", "unsure", 5, "measured"), ("Singer in front", "fault", 9, "listening model")]
     assert data["passed"] == 1 and data["unmeasured"] == 1
-    assert (data["bar_s"], data["song_bar_s"], data["beat0_s"]) == (2.0, 2.4, pytest.approx(0.3))
+    shared = material.song_of(built[2])[0]                              # its made hits are read 2.5 ms early of 0.3 s
+    assert (data["bar_s"], data["song_bar_s"], data["beat0_s"]) == (2.0, 2.4, pytest.approx(shared.beat0 / shared.rate))
+    assert data["beat0_s"] == pytest.approx(0.3, abs=0.005)
 
 
 def test_the_louder_one_is_turned_down_to_the_other(built):
@@ -433,3 +435,22 @@ def test_before_and_after_the_key_and_the_picture_are_on_the_page(built):
 def test_a_before_or_after_button_plays_its_clip_and_only_one_thing_sounds(browsed, size):
     s = browsed[size]
     assert s["clipPlaying"] == 1 and not s["clip"]["playing"] and s["clipStopped"] == 1
+
+
+def test_the_page_counts_bars_where_the_material_reader_does(built, tmp_path):
+    folder, late = tmp_path / "7", 0.008                                   # the record's kicks come 8 ms after its written grid
+    folder.mkdir()
+    frames = BEAT0 + int(SONG_BARS * 240 / SONG_BPM * RATE)
+    t = np.arange(int(0.18 * RATE)) / RATE
+    kick = (0.7 * np.exp(-22 * t) * np.sin(2 * np.pi * (45 * t + 1.6 * (1 - np.exp(-40 * t))))).astype(np.float32)
+    drums = np.zeros(frames, np.float32)
+    for k in range(SONG_BARS * 4):
+        at = BEAT0 + int(round((k * 60 / SONG_BPM + late) * RATE))
+        drums[at:at + len(kick)] += kick[:frames - at]
+    for name in ("mix", "drums", "bass", "vocals", "other"):
+        x = drums if name in ("mix", "drums") else np.zeros(frames, np.float32)
+        np.save(folder / f"{name}.npy", np.rint(np.stack([x, x], 1) * 32767).astype(np.int16))
+    (folder / "song.json").write_text(json.dumps({"no": "7", "bpm": SONG_BPM, "beat0": BEAT0, "bars": SONG_BARS, "scale": 1 / 32767}))
+    shared = material.load(folder).song
+    assert shared.at(1) / shared.rate == pytest.approx(BEAT0 / RATE + late, abs=0.002), "the shared reader moves the grid onto the kicks"
+    assert listen_page.page_data(built[1], folder)["beat0_s"] == pytest.approx(shared.at(1) / shared.rate, abs=1e-4)

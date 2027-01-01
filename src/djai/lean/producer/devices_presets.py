@@ -5,15 +5,15 @@ so a chain means the same on a quiet part and a hot one; the level of a part in 
 
 Sources. The habits are common mixing practice (high-pass what does not need lows, a mono low end under about 120 Hz, a
 2:1 bus compressor with a slow attack after the SSL G-series habit, a fast low-ratio compressor and de-esser on a voice).
-**The particular numbers are our judgement**; the light clips on parts, buses and master were set by
-measurement on full renders of the five example scores (1 January 2027). The voice's de-esser depth (10 dB) is what the
+**The particular numbers are our judgement.** No chain of a drum clips: measured on the hits builder's club beat, the drum
+clips and the master's clipper took 4 to 5 dB of kick and clap attack (1 January 2027). The voice's de-esser depth (10 dB) is what the
 craft builder found right on one song. Nothing has been listened to.
 """
 from __future__ import annotations
 
 from .score import ROLES
 
-STYLES = ("club", "house", "afro_house", "amapiano", "reggaeton")
+STYLES = ("club", "house", "afro_house", "amapiano", "reggaeton", "future_rave")
 
 
 def _eq(highpass=0.0, slope=12, bands=(), **more):
@@ -36,11 +36,11 @@ _LOW_CUT = 35
 
 
 _BASE = {
-    "kick": [_eq(_LOW_CUT, 24), ("transient", {"attack_db": 2.0}), _shave(3.5)],
+    "kick": [_eq(_LOW_CUT, 24), ("transient", {"attack_db": 2.0})],
     "snare": [_eq(110, 12, [[200, 1.5, 1.2], [5000, 2.0, 0.8]]), ("transient", {"attack_db": 2.0}),
-              ("saturation", {"drive_db": 3.0}), _shave(4)],
-    "hats": [_eq(300, 24, high_shelf_hz=9000, high_shelf_db=1.0), _shave(5), ("width", {"width": 1.3})],
-    "percussion": [_eq(150, 12), ("transient", {"attack_db": 1.0}), _shave(6), ("width", {"width": 1.3, "mono_below": 200})],
+              ("saturation", {"drive_db": 3.0})],
+    "hats": [_eq(300, 24, high_shelf_hz=9000, high_shelf_db=1.0), ("width", {"width": 1.3})],
+    "percussion": [_eq(150, 12), ("transient", {"attack_db": 1.0}), ("width", {"width": 1.3, "mono_below": 200})],
     "bass": [_eq(_LOW_CUT, 24), ("saturation", {"drive_db": 4.0, "bias": 0.1}),
              ("compressor", {"ratio": 3.0, "threshold_db": -6.0, "attack_ms": 15, "release_ms": 100}), _shave(2),
              ("width", {"mono_below": 120})],
@@ -56,34 +56,34 @@ _BASE = {
 
 _BY_STYLE = {
     "club": {
-        "kick": [_eq(_LOW_CUT, 24, [[60, 1.5, 1.0]]), ("transient", {"attack_db": 3.0}), _shave(5)],
+        "kick": [_eq(_LOW_CUT, 24, [[60, 1.5, 1.0]]), ("transient", {"attack_db": 3.0})],
         "snare": [_eq(110, 12, [[200, 1.5, 1.2], [5000, 2.0, 0.8]]), ("transient", {"attack_db": 2.0}),
-                  ("saturation", {"drive_db": 3.0}), _shave(6)],
+                  ("saturation", {"drive_db": 3.0})],
         "bass": [_eq(_LOW_CUT, 24), ("saturation", {"drive_db": 7.0, "bias": 0.15}),
                  ("compressor", {"ratio": 4.0, "threshold_db": -6.0, "attack_ms": 10, "release_ms": 80}), _shave(2),
                  ("width", {"mono_below": 130})],
     },
     "afro_house": {
-        "kick": [_eq(_LOW_CUT, 24), ("transient", {"attack_db": 1.0}), _shave(3)],
+        "kick": [_eq(_LOW_CUT, 24), ("transient", {"attack_db": 1.0})],
         "snare": [_eq(110, 12, [[200, 1.5, 1.2], [5000, 2.0, 0.8]]), ("transient", {"attack_db": 2.0}),
-                  ("saturation", {"drive_db": 3.0}), _shave(6)],
-        "percussion": [_eq(120, 12), ("transient", {"attack_db": 1.5}), _shave(6),
+                  ("saturation", {"drive_db": 3.0})],
+        "percussion": [_eq(120, 12), ("transient", {"attack_db": 1.5}),
                        ("width", {"width": 1.5, "mono_below": 200})],
         "bass": [_eq(_LOW_CUT, 24), ("saturation", {"drive_db": 3.0}),
                  ("compressor", {"ratio": 2.5, "threshold_db": -6.0, "attack_ms": 20, "release_ms": 120}), _shave(2),
                  ("width", {"mono_below": 120})],
     },
     "amapiano": {
-        "kick": [_eq(_LOW_CUT, 24), ("transient", {"attack_db": 0.0, "sustain_db": -2.0}), _shave(3)],
+        "kick": [_eq(_LOW_CUT, 24), ("transient", {"attack_db": 0.0, "sustain_db": -2.0})],
         # the log drum carries the tune: keep its attack and its growl
         "bass": [_eq(_LOW_CUT, 24), ("transient", {"attack_db": 2.0}), ("saturation", {"drive_db": 6.0, "bias": 0.2}),
                  _shave(2), ("width", {"mono_below": 110})],
     },
     "reggaeton": {
-        "kick": [_eq(30, 24), ("transient", {"attack_db": 2.0}), _shave(4.5)],
+        "kick": [_eq(30, 24), ("transient", {"attack_db": 2.0})],
         # the dembow is what the style is known by: its attack is given up last
         "snare": [_eq(130, 12, [[220, 2.0, 1.2], [4500, 2.5, 0.8]]), ("transient", {"attack_db": 3.0}),
-                  ("saturation", {"drive_db": 4.0}), _shave(4)],
+                  ("saturation", {"drive_db": 4.0})],
         "bass": [_eq(_LOW_CUT, 24), ("saturation", {"drive_db": 4.0, "bias": 0.1}),
                  ("compressor", {"ratio": 3.0, "threshold_db": -6.0, "attack_ms": 15, "release_ms": 100}), _shave(2),
                  ("width", {"mono_below": 120})],
@@ -93,23 +93,23 @@ _BY_STYLE = {
 _BUSES = {
     "drums": [("glue", {"ratio": 2.0, "threshold_db": -4.0, "attack_ms": 30, "release_ms": 120}),
               ("saturation", {"drive_db": 2.0, "mix": 0.5})],
-    # the renderer runs this after "drums": the second of the drums' light clips sits at its end
     "drums.parallel": [("parallel", {"level_db": -10.0, "steps": [
-        ("compressor", {"ratio": 8.0, "threshold_db": -18.0, "attack_ms": 3, "release_ms": 60, "makeup_db": 6.0})]}),
-        _shave(1.5)],
+        ("compressor", {"ratio": 8.0, "threshold_db": -18.0, "attack_ms": 3, "release_ms": 60, "makeup_db": 6.0})]})],
     "music": [("glue", {"ratio": 1.5, "threshold_db": -6.0, "attack_ms": 40, "release_ms": 200}), _shave(3)],
     "voice": [("glue", {"ratio": 2.0, "threshold_db": -5.0, "attack_ms": 15, "release_ms": 120})],
 }
 
 # The loudness is the score's (``master.lufs``); these are the rest of the master chain.
-# ``clip_db`` is the knee of "loudness reached against its price" (docs/handover/20270101-producer-devices.md): past it,
-# a dB of clipping buys about 0.2 LU and costs about 0.5 dB of the kick's attack.
+# ``clip_db`` here (or a score's) is a request: the master grants at most 2 dB of it, and only as much as keeps the hits
+# (``least_attack_db``, ``least_crest_db`` of ``devices_master``), and reports what it took.
 _MASTERS = {
     "club": {"glue_ratio": 1.6, "clip_db": 3.0, "mono_below": 120.0, "tilt_db": 0.5},
     "house": {"glue_ratio": 1.5, "clip_db": 2.0, "mono_below": 110.0},
     "afro_house": {"glue_ratio": 1.3, "clip_db": 2.5, "mono_below": 110.0},
     "amapiano": {"glue_ratio": 1.3, "clip_db": 2.0, "mono_below": 100.0},
     "reggaeton": {"glue_ratio": 1.6, "clip_db": 3.0, "mono_below": 110.0},
+    # asked by its style's builder: the loudness gives way to the hits (the style asks -11 LUFS), no chains of its own
+    "future_rave": {"glue_ratio": 1.4, "clip_db": 1.5, "mono_below": 120.0, "tilt_db": 0.0},
 }
 
 # Keeping one part clear of another: the settings of a ``dynamic_eq`` on the part that gives way; the key is the other one.

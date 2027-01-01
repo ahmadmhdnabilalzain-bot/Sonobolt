@@ -426,16 +426,16 @@ def test_the_parallel_bus_brings_up_the_body_of_the_drums():
     y = d.run(d.bus("drums.parallel"), x)
     body = np.concatenate([np.arange(k * len(one) + RATE // 20, k * len(one) + RATE // 4) for k in range(2, 8)])
     assert db(y[body]) - db(x[body]) > 2.0
-    assert 20 * np.log10(np.abs(y).max() / np.abs(x).max()) < 1.0
+    assert 0 <= 20 * np.log10(np.abs(y).max() / np.abs(x).max()) < 4.0                          # the hits lose nothing
 
 
 def test_the_masters_two_depths():
     x = song(8.0)
     crest = lambda y: 20 * np.log10(np.abs(y).max()) - db(y)                                   # noqa: E731
-    deep = d.run(d.strip("master", lufs=-10, clip_db=6, max_limit_db=12), x)
-    shallow = d.run(d.strip("master", lufs=-10, clip_db=0, max_limit_db=12), x)
+    deep = d.run(d.strip("master", lufs=-10, clip_db=6, max_limit_db=12, **NO_RULE), x)
+    shallow = d.run(d.strip("master", lufs=-10, clip_db=0, max_limit_db=12, **NO_RULE), x)
     assert not np.array_equal(deep, shallow) and crest(deep) < crest(shallow) + 0.1
-    held = d.strip("master", lufs=-6, clip_db=0, max_limit_db=2)
+    held = d.strip("master", lufs=-6, clip_db=0, max_limit_db=2, **NO_RULE)
     d.run(held, x)
     assert held.report["max_limiting_db"] <= 2.05 and not held.report["reached"]
 
@@ -503,6 +503,99 @@ def test_every_element_has_a_finish_a_score_can_write():
 
 # ---- the master ------------------------------------------------------------------------------------------------
 
+NO_RULE = {"keep_db": 18, "least_crest_db": 0, "least_attack_db": 0}
+
+
+def beat(bed, seconds=12.0):
+    """A kick each beat at 120 bpm over a held bed: the higher the bed, the less the kick rises out of it."""
+    x = noise(seconds, bed, 3) + sine(330, seconds, bed * 2)
+    t = np.arange(RATE * 2 // 5) / RATE
+    kick = (0.8 * np.sin(2 * np.pi * 55 * t) * np.exp(-t / 0.1))[:, None].astype(np.float32)
+    for k in range(int(seconds * 2) - 1):
+        x[k * RATE // 2 + 1000:k * RATE // 2 + 1000 + len(t)] += kick
+    return x
+
+
+def gates_attack(x):
+    from djai.lean.producer import gate
+    return float(gate.attack(gate.Song(x, bpm=120, drop=0.0), [(0, len(x) // (2 * RATE))], None).value.split()[0])
+
+
+def crest(x):
+    return float(20 * np.log10(np.abs(x).max()) - db(x))
+
+
+def test_the_masters_attack_is_the_gates():
+    x = beat(0.06)
+    m = d.master("club", lufs=-9)
+    y = d.run(m, x)
+    assert m.report["attack_before_db"] == pytest.approx(gates_attack(x), abs=0.1)
+    assert m.report["attack_db"] == pytest.approx(gates_attack(y), abs=0.3) and m.report["hits_judged"] >= 8
+    assert m.report["attack_lost_db"] == pytest.approx(m.report["attack_before_db"] - m.report["attack_db"], abs=0.02)
+
+
+@pytest.mark.parametrize("bed,attack_floor_binds", [(0.16, True), (0.02, False)])
+def test_loudness_gives_way_at_the_floors(bed, attack_floor_binds):
+    x = beat(bed)
+    m = d.master("club", lufs=-4, max_limit_db=18)
+    y = d.run(m, x)
+    assert gates_attack(y) >= 4.9 and crest(y) >= 8.9 and true_peak_dbtp(y)[0] <= d.CEILING_DBTP
+    assert (gates_attack(y) < 5.6) == attack_floor_binds and (crest(y) < 9.4) != attack_floor_binds
+    assert m.report["held_by_the_hits"] and not m.report["reached"] and "Loudness gives way" in m.report["said"]
+    loud = d.master("club", lufs=-4, max_limit_db=18, **NO_RULE)
+    z = d.run(loud, x)
+    assert loud.report["lufs"] > m.report["lufs"] + 0.1 and (gates_attack(z) < 5.5 or crest(z) < 8.8)
+    forced = d.master("club", lufs=-4, fixed_gain_db=30, max_limit_db=18)               # a gain set from outside, too
+    v = d.run(forced, x)
+    assert forced.report["held_by_the_hits"] and forced.report["gain_held_db"] > 10
+    assert "under what was set" in forced.report["said"] and gates_attack(v) >= 4.9 and crest(v) >= 8.9
+
+
+def test_attack_lost_is_reported_and_warned_over_three_db_and_quiet_masters_are_said():
+    sharp = d.master("club", lufs=-9)
+    d.run(sharp, beat(0.02))                                            # 21 dB of attack in, about 10 left
+    assert sharp.report["attack_lost_db"] > 3 and "Warning: the hits lost" in sharp.report["said"]
+    easy = d.master("club", lufs=-14)
+    d.run(easy, beat(0.12))
+    assert easy.report["reached"] and not easy.report["held_by_the_hits"] and "Warning" not in easy.report["said"]
+    low = d.master("club", lufs=-6, max_limit_db=0)
+    d.run(low, beat(0.02))
+    assert low.report["lufs"] < -11 and "under -11 LUFS" in low.report["said"]
+
+
+def test_a_limit_on_the_loss_still_holds_where_one_is_asked():
+    x = beat(0.06)
+    m = d.master("club", lufs=-6, keep_db=1, max_limit_db=18)
+    y = d.run(m, x)
+    assert gates_attack(x) - gates_attack(y) <= 1.15 and m.report["held_by_the_hits"]
+
+
+def test_no_clip_takes_more_than_two_db_while_the_rule_is_on():
+    m = d.master("club", lufs=-9, clip_db=6)
+    d.run(m, beat(0.06))
+    assert m.report["clip_db"] <= 2
+
+
+def test_a_long_part_is_judged_on_its_loud_stretches_and_holds_there():
+    x = np.tile(beat(0.16), (5, 1)) * 0.25
+    x[len(x) // 2:] *= 2                                                # the loud half is where it is judged
+    m = d.master("club", lufs=-4, max_limit_db=18)
+    y = d.run(m, x)
+    half = y[len(y) // 2:]
+    assert m.report["held_by_the_hits"] and 8 <= m.report["hits_judged"] < 80
+    assert gates_attack(half) >= 4.9 and crest(half) >= 8.9
+
+
+def test_no_drum_chain_clips():
+    from djai.lean.producer.devices_presets import chain_for
+    for style in d.STYLES:
+        for role in ("kick", "snare", "hats", "percussion"):
+            assert not any(kind == "clip" for kind, _ in chain_for(role, style)), (style, role)
+    for element in ("kick", "clap", "hats", "hand_percussion"):
+        assert not any(step["kind"] == "clip" for step in d.finish(element, 124)), element
+    assert "clip" not in str(d.bus("drums.parallel").set["steps"][0].set) and len(d.bus("drums.parallel").set["steps"]) == 1
+
+
 def song(seconds=12.0):
     x = noise(seconds, 0.03, 3) + sine(55, seconds, 0.2)
     for k in range(int(seconds * 2)):
@@ -513,7 +606,7 @@ def song(seconds=12.0):
 @pytest.mark.parametrize("lufs", [-14.0, -9.0])
 def test_master_reaches_its_loudness_under_the_ceiling(lufs):
     pyloudnorm = pytest.importorskip("pyloudnorm")
-    m = d.master("club", lufs=lufs)
+    m = d.master("club", lufs=lufs, **NO_RULE)                      # the loudness machinery on its own
     y = d.run(m, song())
     assert pyloudnorm.Meter(RATE).integrated_loudness(y.astype(np.float64)) == pytest.approx(lufs, abs=0.3)
     assert true_peak_dbtp(y)[0] <= d.CEILING_DBTP and m.report["reached"]
@@ -523,7 +616,7 @@ def test_master_says_when_it_cannot():
     x = noise(8.0, 0.002)
     for k in range(16):
         x[k * RATE // 2:k * RATE // 2 + 40] += 0.9                   # nothing but clicks is loud
-    m = d.strip("master", lufs=-8, max_limit_db=3)
+    m = d.strip("master", lufs=-8, max_limit_db=3, **NO_RULE)
     y = d.run(m, x)
     assert not m.report["reached"] and m.report["max_limiting_db"] == pytest.approx(3, abs=0.1)
     assert "cannot" not in m.report["said"] and "limiter is at its 3 dB" in m.report["said"]
@@ -561,7 +654,7 @@ def test_one_stray_spike_does_not_use_up_the_master():
     x = song(8.0) * 0.5
     spiky = x.copy()
     spiky[RATE:RATE + 3] = 0.99                                     # three samples, far over everything else
-    plain, with_spike = d.master("house", lufs=-9), d.master("house", lufs=-9)
+    plain, with_spike = d.master("house", lufs=-9, **NO_RULE), d.master("house", lufs=-9, **NO_RULE)
     d.run(plain, x)
     y = d.run(with_spike, spiky)
     assert with_spike.report["reached"] and plain.report["reached"]

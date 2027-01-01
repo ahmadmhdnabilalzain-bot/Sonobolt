@@ -6,8 +6,56 @@ a plain bar, a busier bar and a fill. `tracks(name, start, bars, bpm, seed=...)`
 strokes of the fills. Tests: `tests/test_lean_producer_rhythms.py` (35 passed on 1 January 2027 with the packs fetched; the
 score tests skip sounds that are not in the tree).
 
-**Implemented and measured. Not accepted by ear: nobody has heard it.** The agent and the score do not call it yet; the
-joiner or the agent builder has to offer `tracks()` and `manual()` to the producer.
+**Implemented and measured. Not accepted by ear: nobody has heard it.** The producer reaches it through
+`rhythm_choice` (below), which the agent builder has been asked to register in `agent.py`.
+
+## Choosing for a song (`rhythm_choice.py`)
+`tool(material, style, origin)` proposes up to three, each with a reason and where it enters, **or says why it proposes
+none**; `written_out(score)` turns a track `{"name": ..., "rhythm": ..., "play": [{"from", "to"}]}` into stroke tracks and a
+bus. Beside a clap the rhythm drops its claps and halves its strokes on two and four; beside hats it drops the jingles; its
+bus dips 4 dB at 2.8 kHz. Tests: `tests/test_lean_producer_rhythm_choice.py`.
+
+It reads where the drum part strikes (under 150 Hz, and 700 to 3500 Hz) in 48 places a bar and correlates that with each
+rhythm's dum and tek places. A rhythm is proposed when the fit is 0.7 or more and beats four plain western beats by over 0.05,
+and the drums strike in 32 bars or more (half of a short part). Words' script, maqam, style and a passed `origin` only order
+what fits; a desi rhythm needs a desi origin. **All figures are judgement, set on the loops below.**
+
+Asked against chosen, 8-bar loops made with the producer's own sounds (fit in brackets):
+
+| loop | wanted | chosen |
+|---|---|---|
+| straight four, clap 2+4, 124 BPM | none | none |
+| western pop, 100 | none | none |
+| half-time pop, 140 | none | none |
+| funk, 96 | none | none |
+| boom bap, 90 | none | none |
+| trap half-time, 142 | none | none |
+| disco, 118 | none | none |
+| dembow, 95 | none | malfuf (0.79): the two strike the same places |
+| maqsum, 98 / dum and tek only, 120 | maqsum | maqsum (0.96 / 0.98) |
+| saidi, 106 / 88 | saidi | saidi (0.98 / 0.98) |
+| khaliji, 134 / 100 | khaliji | khaliji (0.85, malfuf 0.84 close behind / 0.92) |
+| malfuf, 92 / 128 | malfuf | malfuf (0.98 / 0.99) |
+
+The rhythm loops are made from the chooser's own patterns, and four of the western loops are close to its western beats, so
+this shows it tells them apart, not that it reads records well. No builder had split drums of a western pop record for it.
+
+The three songs (style club; words **not read**: the speech model's weights come from a host this environment blocks,
+`cas-server.xethub.hf.co`):
+
+| song | drum bars | best western beat | chosen |
+|---|---|---|---|
+| 66 | 121 of 129 | a backbeat, 0.87 | none (best rhythm maqsum, 0.60) |
+| 99 | 56 of 155 | a backbeat, 0.40 | saidi 0.87, maqsum 0.79 |
+| 100 | 8 of 133 | - | none (drums barely strike; best fit 0.09) |
+
+## Not done: the listening test
+Asked for (style beat alone, with the chosen rhythm, with a wrong one; 66 and 99; both orders, equal loudness). **Not run:
+the session's auto mode refused the call** (reason given: "Destructive or Unwanted Actions"). So no rhythm is proved to make
+a part better. The three renders of 66 were made; nothing was sent to the listener.
+
+Room for clap and hats, measured on 66's chorus: whole mix 1.6 to 4 kHz over the human remix's drop: beat alone -0.9 dB,
+maqsum -0.3 as written and -0.6 with the room made, khaliji -0.2 and -0.6.
 
 ## Where the patterns come from
 Dum and tek places of maqsum, saidi, malfuf, khaliji and adani: two written charts (`source` in each entry). Keherwa and
@@ -41,6 +89,9 @@ passage has the singer throughout and its drop has little of him, so the two are
 | + maqsum | -2.4 | 18.0 | -34 / -14 | 10 | -15.7 |
 | + khaliji | -2.4 | 18.3 | -24 / -10 | 9 | -16.0 |
 | + keherwa | -2.4 | 17.9 | -34 / -25 | 9 | -14.3 |
+
+These are drum tracks before buses and master, against a part split from a finished record. In the **whole mix** the 1.6 to
+4 kHz bands are within 2 dB of the remix's (above), so the 5 to 10 dB below is not what the finished file does.
 
 What the numbers say: the rhythms bring the sides of the mids toward the remix's. Our drums are 5 to 6 dB spikier than the
 remix's and 5 to 10 dB over its shape at 1.6 to 4 kHz with or without the rhythm set (that is the base kit and the bus

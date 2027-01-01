@@ -1,19 +1,16 @@
-"""The versions of a remix (DJ and streaming, step 49 of the fifty): measured on stand-in sounds."""
-import json
-
+"""What the versions of a remix are made from (step 49): the singer alone or left out at the mix's own levels, and the longer
+and shorter shapes of a score. Measured on stand-in sounds."""
 import numpy as np
 import pytest
-import soundfile as sf
 
+import test_lean_producer_render as standin
 from djai.lean.producer import render_mix as desk
 from djai.lean.producer import render_versions as versions
 from djai.lean.producer import score as sc
 from djai.lean.producer.render import Cache, RenderError, render
-
-import test_lean_producer_render as standin
 from test_lean_producer_render import RATE, SONG, sections, track
 
-stand_in_sounds, quick = standin.stand_in_sounds, standin.quick         # its fixtures, for this file too
+stand_in_sounds, quick, only_master = standin.stand_in_sounds, standin.quick, standin.only_master
 
 
 def remix(**changes):
@@ -32,33 +29,33 @@ def remix(**changes):
     return out
 
 
-def names(score):
-    return [t["name"] for t in score["tracks"]]
+def test_the_voice_alone_and_the_rest_are_at_the_levels_of_the_mix(only_master):
+    cache, quiet = Cache(), remix(master={"lufs": -14})
+    full = render(quiet, SONG, cache=cache)
+    voice = versions.stem(quiet, SONG, "voice", full, cache=cache)
+    rest = versions.stem(quiet, SONG, "instrumental", full, cache=cache)
+    assert voice.mix.shape == rest.mix.shape == full.mix.shape
+    sung = slice(full.at(17), full.at(25))
+    assert np.abs(voice.mix[:full.at(16)]).max() < 1e-6                           # no drums, no effects in it
+    assert desk.loudness(full.mix[sung], RATE) == pytest.approx(desk.loudness((voice.mix + rest.mix)[sung], RATE), abs=0.7)
+    off = (voice.mix + rest.mix - full.mix)[sung]
+    assert 20 * np.log10(standin.rms(off) / standin.rms(full.mix[sung])) < -15
+    assert voice.report["master"]["gain_db"] == rest.report["master"]["gain_db"] == full.report["master"]["gain_db"]
 
 
-def test_the_instrumental_is_the_remix_without_the_singer():
-    got = versions.instrumental(remix())
-    assert sc.check(got, SONG.facts()) == []
-    assert names(got) == ["kick", "hats", "bass"] and list(got["buses"]) == ["drums"]
-    assert [f["kind"] for f in got["fx"]] == ["silence", "impact"] and "but" not in got["fx"][0]
-    assert names(remix())[-1] == "voice"                       # the score given is left as it was
-
-
-def test_the_a_cappella_is_the_singer_alone():
-    got = versions.a_cappella(remix())
-    assert sc.check(got, SONG.facts()) == []
-    assert names(got) == ["voice"] and list(got["buses"]) == ["singer"]
-    assert got["fx"] == [] and "duck" not in got["tracks"][0]
-    assert [s["kind"] for s in got["sections"]] == ["verse"] and got["master"] == {"lufs": -14, "clip_db": 0}
+def test_a_stem_without_the_mix_given_renders_it_first(quick):
+    voice = versions.stem(remix(), SONG, "voice", cache=Cache())
+    assert np.abs(voice.mix).max() > 0.01
     with pytest.raises(RenderError, match="no voice"):
-        versions.a_cappella(versions.instrumental(remix()))
+        versions.stem(remix(tracks=remix()["tracks"][:3], buses={}, fx=[]), SONG, "voice", cache=Cache())
+    with pytest.raises(RenderError, match="voice.*instrumental"):
+        versions.stem(remix(), SONG, "drums", cache=Cache())
 
 
 def test_a_chop_of_the_voice_goes_with_the_singer():
     chopped = remix(chops={"ah": {"part": "voice", "from": 1, "beats": 1, "root": "A3"}})
     chopped["tracks"].append({"name": "chops", "sound": "chop.ah", "play": [{"pattern": "x...............", "from": 17, "to": 25}]})
-    assert "chops" not in names(versions.instrumental(chopped))
-    assert names(versions.a_cappella(chopped)) == ["voice", "chops"]
+    assert versions.voices(chopped) == {"voice", "chops"}
 
 
 def test_the_extended_mix_gives_the_dj_sixteen_bars_more_of_the_beat_at_each_end(quick):
@@ -77,21 +74,9 @@ def test_the_extended_mix_gives_the_dj_sixteen_bars_more_of_the_beat_at_each_end
     for a, b in ((1, 17), (57, 73)):
         assert np.abs(played.tracks["kick mix"][played.at(a):played.at(b)]).max() > 0.01
     assert np.abs(played.tracks["kick"][played.at(1):played.at(16)]).max() == 0
+    assert remix()["bars"] == 40                                                       # the score given is left as it was
 
 
 def test_the_radio_edit_has_four_bars_at_each_end():
     assert versions.radio(remix()) == (13.0, 37.0)
     assert versions.radio(remix(sections=sections(("drop", 1, 41)))) == (1.0, 41.0)
-
-
-def test_export_writes_every_version_outside_the_checkout(quick, tmp_path):
-    out = versions.export(remix(), SONG, tmp_path, cache=Cache())
-    assert set(out) == {"mix", "extended", "radio", "instrumental", "a_cappella"}
-    frames = {name: sf.info(tmp_path / f"{name}.flac").frames for name in out}
-    assert frames["extended"] > frames["mix"] == frames["instrumental"] == frames["a_cappella"] > frames["radio"]
-    assert frames["radio"] == pytest.approx(24 * 240 / 175 * RATE, abs=2)
-    said = json.loads((tmp_path / "versions.json").read_text(encoding="utf-8"))
-    assert said["radio"]["bars"] == [13.0, 37.0] and said["mix"]["seconds"] == pytest.approx(40 * 240 / 175, abs=0.01)
-    assert desk.loudness(sf.read(tmp_path / "radio.flac", dtype="float32")[0], RATE) is not None
-    with pytest.raises(RenderError, match="checkout"):
-        versions.export(remix(), SONG, versions.CHECKOUT / "out", cache=Cache())
