@@ -136,3 +136,12 @@ def test_the_tricks_return_audio_of_their_lengths():
     assert voice.lead_in(x, 120, 2).shape == (2 * beat, 2)
     held = voice.pad(x, 120, 8)
     assert held.shape == (8 * beat, 2) and np.abs(held[3 * beat:4 * beat]).max() > 0.02 and abs(voice.note_of(held[2 * beat:4 * beat]) - 60) < 0.2
+
+
+@needs_rubberband
+def test_fades_are_beats_of_the_remix_and_missed_words_still_show_singing_at_an_edge(tmp_path):
+    (tmp_path / "words.json").write_text('[{"start": 0.0, "end": 0.4}]')          # the transcription missed the long note
+    s = song(bpm=120, bars=4, notes=[(1, 3, 8, 220)], folder=tmp_path)
+    y = voice.take(s, "voice", 2, 3, 120, fade=(2, 0))
+    assert np.abs(y[:R // 10]).max() < 0.1 * np.abs(y[R:]).max()
+    assert any("inside singing" in line for line in voice.remarks(s, "voice", 2, 3, 120))

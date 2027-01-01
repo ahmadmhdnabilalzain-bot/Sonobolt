@@ -10,6 +10,7 @@ returns the very array it was given.
 """
 from __future__ import annotations
 
+import json
 import os
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -55,7 +56,8 @@ class Choice:
         return value
 
     def said(self, name: str) -> str:
-        return f"{name} {'/'.join(map(str, self.options))}, usually {self.default}" + (f": {self.words}" if self.words else "")
+        options = "/".join(json.dumps(o) for o in self.options)
+        return f"{name} {options}, usually {json.dumps(self.default)}" + (f": {self.words}" if self.words else "")
 
 
 @dataclass(frozen=True)
@@ -179,6 +181,14 @@ def spread(work: Callable, items) -> list:
     answer is the same, in the same order."""
     with ThreadPoolExecutor(os.cpu_count() or 1) as pool:
         return list(pool.map(work, items))
+
+
+def peak_db(peaks: np.ndarray) -> float:
+    """The level of a signal's own peaks: the 99.9th percentile of its block peaks, dBFS, so that one stray spike does not
+    move it. Clipping and saturation are counted from here (the loud level of ``loud_db`` can lie 10 dB under the hits of a
+    drum part, measured on the drum parts of three songs)."""
+    heard = peaks[peaks > 1e-6]
+    return float(to_db(np.percentile(heard, 99.9))) if len(heard) else FLOOR_DB
 
 
 def oversampled(x: np.ndarray, change: Callable[[np.ndarray], np.ndarray], times: int = 4,

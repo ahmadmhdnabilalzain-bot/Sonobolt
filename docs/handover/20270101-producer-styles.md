@@ -13,7 +13,8 @@
 - The numbers of the three examples (four remixes) are the lead's and the brief's: the finished mix bar by bar, not listened to, parts not split.
 
 ## What the sources can and cannot tell
-- The pages in `sources` were opened with a remote page reader (this machine's network refuses them). Many are belly-dance,
+- The pages in `sources` were opened with a remote page reader (TinyFish; this machine's network refuses them). The lead later
+  said it may be billed by the page and not to use it again: 5 searches and 26 page addresses had gone through it. Many are belly-dance,
   genre-database, sample-shop or producer-blog pages; the rhythm charts disagree in detail. One chart page answered 403 and was dropped.
 - Opening the pages corrected three things first taken from search excerpts: the khaliji pattern, 126 to 130 (festival EDM, not
   future rave, which is about 126), and -6 LUFS (short-term in a drop, not integrated).
@@ -23,27 +24,30 @@
 
 ## Choices made where the contract said nothing
 - `takes`: `straight`, `half` (the song's bar lasts two of the remix's, score `stretch` 2), `double` (`stretch` 0.5).
-- Drum patterns name sound **families** (`kick`, `clap`, `snare`, `hat`, `hat.open`, `perc`), not sounds: the instrument parts
-  were still being written. `bass`, `pad`, `lead`, `pluck` likewise.
+- A pattern's `sound` is a family or a sound (`kick.punch`, `perc.doum`, `bass`, `pad`).
 - `[balance]`: dB of a role against the kick while it plays, K-weighted. `[width]`: 1 is the sound as it comes.
 - A fill may be an empty bar (the drum leaves). Sung sections and breaks may have any number of bars; others are 1, 2 or fours.
 - `extended = true` marks a DJ edit of up to 8:00; `form = "radio"` one with no mix-in or mix-out (from 2:00);
   `tempo.lift` is how much faster than its original the style plays a song.
 - `variant` (optional, on patterns and arrangements) says what belongs together: `patterns(role, energy, variant=None)` gives the
   variant's and the untagged ones, or all of them. Older files need no change.
+- Variant tables `[variants.<name>]` change tempo, swing, balance, duck, master and bass sound; `style(name, variant)` reads the
+  style as that variant plays it, and `fits` names the best variant where their tempos tell them apart.
 - Club's tempo range is 122 to 130. 118 to 122, which two of the example remixes use, is `house.toml`'s (118 to 128).
 
 ## The example scores (`examples.py`, `examples/<style>.json`)
 - `example(style)` and `text(style)`: one finished score a style (club, house, afro_house, amapiano, reggaeton) for a made-up song
-  (80 bars; voice, music, melody; tunes "hook" and "riff"). Each keeps one variant and one arrangement of its style, takes the
-  style file's own drum patterns, bass and chord clips, and changes them by section, with fills, chops, moves and transitions.
+  (80 bars; voice, music, melody; tunes "hook" and "riff"). Each keeps one arrangement of its style (house and afro house name
+  their variant), takes the style file's own patterns and clips, and has fills, choke groups, a roll hit by hit, moves and
+  transitions. The voice is two long passes in the song's order and pitch, as the human remixers of the examples did.
 - `tests/test_lean_producer_examples.py` checks each against `score.check` with stand-in sounds, against the roles its style's
-  arrangements use (skipped where the style file is not joined), the bass against the chords, and that the last drop differs.
-- Measured on 1 January: all five passed with the four other style files copied in from their branches, and their drum and bass
-  tracks passed `score.check` against the registered sounds of the drums and bass branches. **Not rendered, not heard.**
-- Synth names are guesses until that part is pushed: `pad.warm`, `stab.saw`, `keys.piano`, `keys.rhodes`, `lead.pluck`,
-  `lead.supersaw`.
+  arrangements use (skipped where the style file is not joined), the bass against the chords, and the voice rule.
+- Measured on 1 January: all five passed with the four other style files copied in from their branches, and against the
+  registered drum, bass and synth sounds of those branches (score check only: the files are valid). **Not rendered, not heard.**
 - `text(style)` is 15 to 29 thousand characters: the brief should show only the chosen style's.
+- `club.json` follows what the lead measured on the split parts of the first example: one held root with the whole step below
+  as a pickup (two new bass patterns in `club.toml`), no bass part in intro or outro, the song's riff at its own pitch, and a new
+  tune in the drops. The second and third examples' bass has not been measured; their arrangements are unchanged.
 
 ## For the join
 - `pyproject.toml` package data needs `lean/producer/styles/*.toml` and `lean/producer/examples/*.json`.

@@ -71,6 +71,29 @@ _ALL = (
 )
 
 
+def grooved(places, groove, amount: float = 1.0, bpm: float | None = None) -> list[tuple[int, float]]:
+    """``places``, ``(bar from 0, step from 0 in sixteenths)`` as ``score.hits`` counts them, moved towards ``groove`` as
+    far as ``amount`` (0: as written, 1: all the way): a track's ``groove``. ``groove`` is a ``Groove`` or 16 offsets in
+    sixteenths, as the song's own drummer is read. ``bpm`` is needed for a template with times in milliseconds. A step
+    between two sixteenths goes with the nearer one; one moved over a bar line changes its bar (the first may become -1)."""
+    if not 0 <= amount <= 1:
+        raise ValueError(f"a groove is taken 0 to 1 of the way, not {amount!r}")
+    if isinstance(groove, Groove):
+        if any(groove.ms) and not bpm:
+            raise ValueError(f"the groove {groove.name} has times in milliseconds: give bpm")
+        late = [a + b * bpm / 15000.0 if b else a for a, b in zip(groove.late, groove.ms)]
+    else:
+        late = [float(v) for v in groove] or [0.0] * STEPS          # () : no drummer was read
+        if len(late) != STEPS:
+            raise ValueError(f"a groove is {STEPS} offsets, not {len(late)}")
+    out = []
+    for bar, step in places:
+        moved = step + amount * late[int(round(step)) % STEPS]
+        over = int(moved // STEPS)
+        out.append((int(bar) + over, moved - over * STEPS))
+    return out
+
+
 def grooves() -> dict[str, Groove]:
     return {g.name: g for g in _ALL}
 

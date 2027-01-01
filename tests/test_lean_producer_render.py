@@ -59,11 +59,11 @@ def _tick(events, rate, values):
     return out
 
 
-SOUNDS = [reg.Sound("standin.kick", "drum", "kick", "stand-in", _kick, "test"),
-          reg.Sound("standin.hat", "drum", "hats", "stand-in", _hat, "test"),
-          reg.Sound("standin.tick", "drum", "percussion", "stand-in", _tick, "test"),
-          reg.Sound("standin.bass", "notes", "bass", "stand-in", _bass, "test"),
-          reg.Sound("standin.pad", "notes", "chords", "stand-in", _pad, "test")]
+SOUNDS = [reg.Sound("standin.kick", "drum", "kick", "stand-in", _kick, "own synth"),
+          reg.Sound("standin.hat", "drum", "hats", "stand-in", _hat, "own synth"),
+          reg.Sound("standin.tick", "drum", "percussion", "stand-in", _tick, "own synth"),
+          reg.Sound("standin.bass", "notes", "bass", "stand-in", _bass, "own synth"),
+          reg.Sound("standin.pad", "notes", "chords", "stand-in", _pad, "own synth")]
 
 
 @pytest.fixture(autouse=True)

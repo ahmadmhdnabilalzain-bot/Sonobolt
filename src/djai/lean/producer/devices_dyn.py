@@ -185,6 +185,10 @@ def _times(name: str, value) -> np.ndarray:
 
 RETURNS = {"smooth": lambda u: 0.5 - 0.5 * np.cos(np.pi * u), "linear": lambda u: u,
            "fast": lambda u: np.sin(0.5 * np.pi * u), "slow": lambda u: 1 - np.cos(0.5 * np.pi * u)}
+# The score's words for a duck: the shape of the way back, how long before the hit the fall begins, the hold.
+WORDS_OF_THE_SCORE = {"pump": ("smooth", {"attack_ms": 4.0}),                 # down at once, back in a swell: the usual one
+                      "soft": ("smooth", {"attack_ms": 40.0, "hold": 0.0}),   # gentle both ways
+                      "gate": ("fast", {"attack_ms": 4.0})}                   # down, held, back at once
 
 
 class Duck(Strip):
@@ -196,10 +200,18 @@ class Duck(Strip):
         "depth_db": Num(0, 40, 0, "how far down on the hit; 0 is off"),
         "beats": Num(0.05, 4, 0.5, "from the hit until it is back at 0 dB"),
         "hold": Num(0, 4, 0.06, "beats it stays at full depth after the hit (less than beats)"),
-        "attack_ms": Num(1, 100, 6, "how long before the hit the fall begins"),
-        "curve": Choice(tuple(RETURNS), "smooth", "the shape of the way back"),
+        "attack_ms": Num(1, 100, 4, "how long before the hit the fall begins"),
+        "curve": Choice((*WORDS_OF_THE_SCORE, *RETURNS), "pump", "pump, soft and gate are the score's; the rest only shape the way back"),
         "split_hz": Num(0, 5000, 0, "only what is under this frequency goes down; 0: all of it"),
+        "below": Num(0, 500, 0, "the score's name for split_hz; wins over it"),
     }
+
+    def __init__(self, **given):
+        super().__init__(**given)
+        _, more = WORDS_OF_THE_SCORE.get(self.set["curve"], (None, {}))
+        if self.set["curve"] == "gate":
+            more = {**more, "hold": max(self.set["beats"] - 1 / 16, 0.0)}
+        self.set.update({k: v for k, v in more.items() if k not in given})      # what is written out wins
 
     def curve_db(self, n: int) -> np.ndarray:
         """The gain in dB at every frame of a part of ``n`` frames."""
@@ -208,7 +220,7 @@ class Duck(Strip):
         back = s["beats"] * beat
         hold = min(s["hold"] * beat, 0.9 * back)
         attack = s["attack_ms"] / 1000
-        rise = RETURNS[s["curve"]]
+        rise = RETURNS[WORDS_OF_THE_SCORE.get(s["curve"], (s["curve"],))[0]]
         depth = s["depth_db"]
         out = np.zeros(n)
         for hit in s["hits"]:
@@ -231,6 +243,6 @@ class Duck(Strip):
         if s["depth_db"] == 0 or not len(s["hits"]):
             return x
         g = gain(self.curve_db(len(x)))
-        if s["split_hz"] > 0:
-            return x + (g - 1)[:, None] * low_band(x, s["split_hz"], self.rate)
+        if split := s["below"] or s["split_hz"]:
+            return x + (g - 1)[:, None] * low_band(x, split, self.rate)
         return x * g[:, None]
