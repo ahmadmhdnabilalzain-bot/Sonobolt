@@ -34,7 +34,8 @@ def beats(frames, first, beat_s, base, amp):
 def score():
     return {"style": "club", "bpm": REMIX_BPM, "bars": REMIX_BARS,
             "sections": [{"name": "x", "kind": "intro", "from": 1, "to": 3, "energy": 0.3}, {"name": "y", "kind": "verse", "from": 3, "to": 7, "energy": 0.6},
-                         {"name": "z", "kind": "break", "from": 7, "to": 9, "energy": 0.4}, {"name": "w", "kind": "drop", "from": 9, "to": 13, "energy": 1.0}],
+                         {"name": "z", "kind": "break", "from": 7, "to": 9, "energy": 0.4}, {"name": "w", "kind": "drop", "from": 9, "to": 12, "energy": 1.0},
+                         {"name": "v", "kind": "outro", "from": 12, "to": 13, "energy": 0.3}],     # one bar: too narrow for its name on a phone
             "tracks": [{"name": "band", "part": "music", "play": [MUSIC_TAKE, LATER_TAKE]},
                        {"name": "singer", "part": "voice", "play": [VOICE_TAKE, HALF_TAKE]},
                        {"name": "kick", "sound": "kick.punch", "play": [{"pattern": "X...x...x...x...", "from": 1, "to": 13}]}]}
@@ -96,7 +97,7 @@ def test_it_names_the_song_by_number_only(built):
 
 def test_sections_takes_and_the_best_turn_s_findings(built):
     data = data_of((built[0] / "page.html").read_text(encoding="utf-8"))
-    assert [(s["label"], s["from"], s["to"]) for s in data["sections"]] == [("Intro", 1, 3), ("Verse", 3, 7), ("Break", 7, 9), ("Drop", 9, 13)]
+    assert [(s["label"], s["from"], s["to"]) for s in data["sections"]] == [("Intro", 1, 3), ("Verse", 3, 7), ("Break", 7, 9), ("Drop", 9, 12), ("Outro", 12, 13)]
     assert data["maps"] == [{"at": 1, "end": 3, "a": 1, "s": 1, "voice": False}, {"at": 3, "end": 7, "a": 3, "s": 1, "voice": True},
                             {"at": 9, "end": 13, "a": 9, "s": 2, "voice": True}, {"at": 12, "end": 13, "a": 8, "s": 1, "voice": False}]
     assert [(f["title"], f["state"], f["bar"], f["who"]) for f in data["findings"]] == [
@@ -186,7 +187,10 @@ const state = p => p.evaluate(() => ({
 
 const layout = p => p.evaluate(() => {
   const els = [...document.querySelectorAll('button, textarea')];
+  const y = s => document.querySelector(s).getBoundingClientRect().top;
   return { sideways: document.documentElement.scrollWidth - window.innerWidth,
+    cutNames: [...document.querySelectorAll('#strip .s')].filter(d => d.textContent && d.scrollWidth > d.clientWidth).length,
+    faultBeforeChips: y('#fault') < y('#chips'),
     unnamed: els.filter(e => !(e.getAttribute('aria-label') || e.textContent || (e.labels && e.labels.length))).length,
     small: els.filter(e => { const r = e.getBoundingClientRect(); return r.width < 24 || r.height < 24; }).map(e => e.outerHTML.slice(0, 80)),
     outside: els.filter(e => { const r = e.getBoundingClientRect(); return r.left < -0.5 || r.right > window.innerWidth + 0.5; }).length };
@@ -332,7 +336,7 @@ def browsed(built, tmp_path_factory):
 @pytest.mark.parametrize("size", ["phone", "desktop"])
 def test_it_fits_and_every_control_has_a_name_and_room_for_a_finger(browsed, size):
     seen = browsed[size]
-    assert seen["layout"] == {"sideways": 0, "unnamed": 0, "small": [], "outside": 0}
+    assert seen["layout"] == {"sideways": 0, "unnamed": 0, "small": [], "outside": 0, "cutNames": 0, "faultBeforeChips": True}
     assert seen["asked"] == [] and seen["errors"] == [] and "BUTTON" in seen["tabbed"]
 
 
