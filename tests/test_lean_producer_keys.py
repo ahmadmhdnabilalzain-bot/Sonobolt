@@ -48,7 +48,7 @@ def centroid(x: np.ndarray) -> float:
     return float(np.sum(np.fft.rfftfreq(len(x), 1 / RATE) * spec) / spec.sum())
 
 
-DRY = {"room": 0.0, "noise": 0.0, "wear": 0.0}
+DRY = {"room": 0.0, "noise": 0.0, "wear": 0.0, "spread": 0.0, "air": 0.0}
 
 
 def test_the_same_events_give_the_same_samples_and_the_sounds_are_ready(made):
@@ -73,7 +73,7 @@ def test_a_repeated_note_is_not_the_same_recording_twice(made):
 
 def test_letting_go_of_a_key_is_heard_only_with_noise_on(made):
     note = [Event(0.0, 0.3, 60, 0.8, 0)]
-    quiet, noisy = play("keys.grand", note, **DRY), play("keys.grand", note, room=0.0, wear=0.0, noise=1.0)
+    quiet, noisy = play("keys.grand", note, **DRY), play("keys.grand", note, **{**DRY, "noise": 1.0})
     n = max(len(quiet), len(noisy))
     quiet, noisy = (np.pad(x, ((0, n - len(x)), (0, 0))) for x in (quiet, noisy))
     at_release = slice(int(0.3 * RATE), int(0.45 * RATE))
@@ -83,7 +83,7 @@ def test_letting_go_of_a_key_is_heard_only_with_noise_on(made):
 
 def test_the_room_widens_without_emptying_the_middle(made):
     events = [Event(0.0, 0.6, p, 0.7, i) for i, p in enumerate((57, 60, 64))]
-    dry, wet = play("keys.tine", events, **DRY), play("keys.tine", events, room=0.4, noise=0.0)
+    dry, wet = play("keys.tine", events, **DRY), play("keys.tine", events, **{**DRY, "room": 0.4})
 
     def sides(x):
         return float(np.mean(((x[:, 0] - x[:, 1]) / 2) ** 2) / np.mean(x.mean(axis=1) ** 2))
@@ -92,7 +92,7 @@ def test_the_room_widens_without_emptying_the_middle(made):
 
 def test_wear_bends_the_pitch_and_closes_the_top(made):
     long = [Event(0.0, 1.0, 69, 0.8, 0)]
-    clean, worn = play("keys.tine", long, **DRY), play("keys.tine", long, room=0.0, noise=0.0, wear=1.0)
+    clean, worn = play("keys.tine", long, **DRY), play("keys.tine", long, **{**DRY, "wear": 1.0})
 
     def wander(x):
         mono = x.mean(axis=1)[int(0.1 * RATE):int(0.9 * RATE)]
@@ -108,3 +108,23 @@ def test_wear_bends_the_pitch_and_closes_the_top(made):
 def test_silence_and_missing_recordings(tmp_path, monkeypatch):
     monkeypatch.setenv(packs.ENV, str(tmp_path))
     assert not any(sounds_keys.sound(k).ready() for k in sounds_keys.KEYS)
+
+
+def test_the_judges_beat_is_a_score_the_studio_takes(made):
+    from djai.lean.producer import keys_judge, score, sound_registry
+    chords = keys_judge.chords_from([[1.0, "Am"], [3.0, "F"], [4.5, "G7"]], 1, 8)
+    assert chords == ["Am", "Am", "F", "F", "G7", "G7", "G7", "G7"]
+    assert keys_judge.voicing("G7") == [59, 62, 65]                       # the root is the bass's
+    s = keys_judge.score("keys.tine", chords, None)
+    wrong = [w for w in score.check(s, None) if "there is no sound" not in w and "recordings" not in w]
+    assert wrong == [] and "keys.tine" in sound_registry.sounds()
+    assert set(keys_judge.OURS) == {k.name for k in sounds_keys.KEYS}
+
+
+def test_made_width_is_silent_in_mono(made):
+    events = [Event(0.0, 0.6, p, 0.7, i) for i, p in enumerate((57, 60, 64))]
+    narrow, wide = play("keys.tine", events, **DRY), play("keys.tine", events, **{**DRY, "spread": 1.0})
+    n = min(len(narrow), len(wide))
+    a, b = (x[:n].mean(axis=1) for x in (narrow, wide))
+    assert np.abs(a / np.abs(a).max() - b / np.abs(b).max()).max() < 0.01                       # the middle is the same
+    assert np.mean(((wide[:, 0] - wide[:, 1]) / 2) ** 2) > 4 * np.mean(((narrow[:, 0] - narrow[:, 1]) / 2) ** 2)

@@ -11,8 +11,9 @@ What makes a note move, all the same for the same events:
 * **No two the same.** A repeated note takes the neighbouring layer's recording every other time; each note is off by up to
   1.5 cents, 2.5 ms and 2 % of velocity.
 * **Release and pedal.** The grand's own key-release noise at note-off, and its pedal noise where the harmony changes.
-* **Finish** (on the whole part): low cut, a dip at 350 Hz and a lift at 3 kHz, gentle compression, soft saturation, a short
-  room of our own whose stereo part cancels in mono, and a ``width`` of the sides only.
+* **Finish** (on the whole part): low cut, a cut in the middle and a lift at 3 kHz, new overtones on top (``air``),
+  compression, soft saturation, a short room of our own, made width (``spread``) and a ``width`` of the sides: all width is
+  in the sides alone, so mono hears none of it.
 * **Wear** (``wear`` 0 to 1): slow pitch wow, faster flutter, a closed top, more drive, and hiss that only lives under the
   notes.
 
@@ -37,7 +38,7 @@ from .sounds_instruments import read_take
 CENTS, LATE, LOOSE = 1.5, 0.0025, 0.02          # how far a note may be off: pitch, seconds, velocity
 RELEASE_GAIN = 0.5                              # of the grand's own level of its release noise
 PEDAL_GAIN = 0.35
-KNEE_DB, RATIO = -10.0, 2.5                     # the compressor: threshold under the part's loud level, and its ratio
+KNEE_DB, RATIO = -14.0, 3.5                     # the compressor: threshold under the part's loud level, and its ratio
 
 
 @dataclass(frozen=True)
@@ -55,17 +56,21 @@ class Keys:
     wear: float = 0.0
     noise: float = 0.5          # release and pedal noise
     width: float = 1.0
+    body: float = 0.4           # how much of the boxy middle (220 to 700 Hz) is taken out
+    air: float = 0.0            # new overtones above 5 kHz, made from what lies above 2 kHz
+    spread: float = 0.0         # copies in the sides only, which mono does not hear
+    air_from: float = 2000.0    # where the new overtones are made from, Hz: lower for a dark instrument
 
 
 KEYS = (
     Keys("keys.grand", "full grand piano, six touch layers, with its key and pedal noises: pop and house chords, riffs, breaks",
-         "keys_grand", "grand", (1, 2, 3, 4, 5, 6), 36, 96, width=0.8),
+         "keys_grand", "grand", (1, 2, 3, 4, 5, 6), 36, 96, width=0.8, body=0.55, air=0.5),
     Keys("keys.house_piano", "the grand struck hard and made bright and dense: house stabs and piano riffs over a beat",
-         "keys_grand", "grand", (4, 5, 6), 43, 96, release=0.12, bright=5.0, room=0.1, noise=0.2, width=0.7),
+         "keys_grand", "grand", (4, 5, 6), 43, 96, release=0.12, bright=5.0, room=0.1, noise=0.2, width=0.7, body=0.55, air=0.7),
     Keys("keys.tine", "tine electric piano, bell when hit hard: deep house, R&B and amapiano chords",
-         "keys_tine", "tine", (1, 2, 3, 4, 5), 31, 94, release=0.2, room=0.18, noise=0.0, width=1.2),
+         "keys_tine", "tine", (1, 2, 3, 4, 5), 31, 94, release=0.2, room=0.18, noise=0.0, width=1.2, bright=4.0, body=0.6, air=0.6, spread=0.9, air_from=900.0),
     Keys("keys.lofi", "the tine piano worn: wow, flutter, hiss and a closed top, for lo-fi and R&B breaks",
-         "keys_tine", "tine", (1, 2, 3), 31, 88, release=0.3, room=0.2, wear=0.7, noise=0.0),
+         "keys_tine", "tine", (1, 2, 3), 31, 88, release=0.3, room=0.2, wear=0.7, noise=0.0, air=0.2, spread=0.7, air_from=900.0),
 )
 
 
@@ -88,6 +93,12 @@ def ready(keys: Keys) -> bool:
     except (KeyError, ValueError):
         return False
     return all(pack.path(name).is_file() for name in pack.files)
+
+
+def files_of(name: str) -> list[tuple[str, str]] | None:
+    """``[(pack, file), ...]`` behind a sound of this module, for the credits; None for any other name."""
+    keys = next((k for k in KEYS if k.name == name), None)
+    return None if keys is None else [(keys.pack, file) for file in packs.packs()[keys.pack].files]
 
 
 @lru_cache(maxsize=128)
@@ -236,13 +247,38 @@ def _wear(x: np.ndarray, rate: int, wear: float) -> np.ndarray:
     return (y + hiss * under[:, None] * wear * 10 ** (-24 / 20)).astype(np.float32)          # the hiss sits 24 dB under the notes
 
 
-def _finish(x: np.ndarray, rate: int, bright: float, room: float, wear: float, width: float) -> np.ndarray:
+def _excite(x: np.ndarray, rate: int, air: float, crossover: float) -> np.ndarray:
+    """A piano has little above 5 kHz; a record's keys have. The part above ``crossover`` is bent hard and only the new
+    overtones above twice it are added back."""
+    high = sosfilt(butter(2, crossover, "highpass", fs=rate, output="sos"), x, axis=0)
+    level = float(np.percentile(np.abs(high), 99.5))
+    if level <= 0:
+        return x
+    up = resample_poly(high / level, 2, 1, axis=0)                    # bent at twice the rate, so that little folds back
+    bent = resample_poly(np.tanh(3.0 * up) * level, 1, 2, axis=0)[:len(x)]
+    new = sosfilt(butter(2, 2.5 * crossover, "highpass", fs=rate, output="sos"), bent, axis=0)
+    return (x + 1.6 * air * new).astype(np.float32)
+
+
+def _spread(mid: np.ndarray, rate: int, amount: float) -> np.ndarray:
+    """A side signal made of two short late copies of the middle: wide on two speakers, gone without a trace in mono."""
+    a, b = int(0.011 * rate), int(0.017 * rate)
+    side = np.zeros_like(mid)
+    side[a:] += mid[:-a]
+    side[b:] -= mid[:-b]
+    return amount * 0.5 * side
+
+
+def _finish(x: np.ndarray, rate: int, bright: float, room: float, wear: float, width: float, body: float, air: float,
+            spread: float, air_from: float) -> np.ndarray:
     x = sosfilt(butter(2, 55, "highpass", fs=rate, output="sos"), x, axis=0).astype(np.float32)
-    dip = sosfilt(butter(1, (220, 560), "bandpass", fs=rate, output="sos"), x, axis=0)          # the boxy middle
+    dip = sosfilt(butter(1, (220, 700), "bandpass", fs=rate, output="sos"), x, axis=0)          # the boxy middle
     lift = sosfilt(butter(1, (2000, 4500), "bandpass", fs=rate, output="sos"), x, axis=0)       # where a piano cuts through
-    x = (x - 0.22 * dip + 0.2 * lift).astype(np.float32)
+    x = (x - body * dip + 0.35 * lift).astype(np.float32)
     if bright:
         x = _shelf(x, 6000.0, bright, rate)
+    if air > 0:
+        x = _excite(x, rate, air, air_from)
     if wear > 0:
         x = _wear(x, rate, wear)
     x = _compress(x, rate)
@@ -253,6 +289,8 @@ def _finish(x: np.ndarray, rate: int, bright: float, room: float, wear: float, w
     if room > 0:
         x = _room(x, rate, room)
     mid, side = x.mean(axis=1), (x[:, 0] - x[:, 1]) / 2 * width
+    if spread > 0 and len(mid) > rate // 50:
+        side = side + _spread(mid, rate, spread)
     side = sosfilt(butter(2, 180, "highpass", fs=rate, output="sos"), side)       # the low end stays in the middle
     return np.stack([mid + side, mid - side], axis=1).astype(np.float32)
 
@@ -264,7 +302,7 @@ def render(keys: Keys, events: Sequence[Event], rate: int, values: dict) -> np.n
     if not len(dry) or not np.any(dry):
         return dry
     made = _finish(dry, rate, values.get("bright", keys.bright), values.get("room", keys.room), values.get("wear", keys.wear),
-                   values.get("width", keys.width))
+                   values.get("width", keys.width), keys.body, values.get("air", keys.air), values.get("spread", keys.spread), keys.air_from)
     loud = float(np.percentile(np.abs(made).max(axis=1), 99.9))
     made *= np.float32(min(0.6 / max(loud, 1e-9), 4.0))             # one level for every part; the desk sets the balance
     return np.clip(made, -0.98, 0.98)
@@ -277,7 +315,9 @@ def sound(keys: Keys) -> Sound:
               "room": Param(0.0, 0.6, keys.room, "share of the room; 0 is dry"),
               "wear": Param(0.0, 1.0, keys.wear, "worn tape: wow, flutter, hiss, closed top"),
               "noise": Param(0.0, 1.0, keys.noise, "key release and pedal noise"),
-              "width": Param(0.0, 2.0, keys.width, "of the sides; the middle is not touched")}
+              "width": Param(0.0, 2.0, keys.width, "of the sides; the middle is not touched"),
+              "air": Param(0.0, 1.0, keys.air, "new overtones above 5 kHz"),
+              "spread": Param(0.0, 1.0, keys.spread, "made width in the sides only, silent in mono")}
     return Sound(keys.name, "notes", "chords", keys.words, partial(render, keys), licence, keys.low, keys.high, params, partial(ready, keys))
 
 
