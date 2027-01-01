@@ -67,6 +67,8 @@ producer reads. It stands on the booth's song folder (`booth.deck`, `booth.song`
 - Nothing spends money. Listening calls are tested with a stand-in.
 - Every number says how it was measured and what it cannot tell. "Implemented", "measured" and "accepted by ear" are three different things.
 
+- A part is **done** only when it is tested, proven by measurement on real songs, merged to main, and main is green (DJAI-689). Before that it is "built" or "measured".
+
 ## State
 | Part | State |
 | --- | --- |
