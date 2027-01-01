@@ -752,4 +752,8 @@ Includes track analysis.
 - [~] DJAI-686 Every sub-session looked at every ten minutes while any works.
 - [ ] DJAI-687 Case studies of known remixers in the knowledge pool, with sources.
 - [ ] DJAI-688 Survey of FL Studio, Ableton Live and Logic Pro against our engine, and our own version of what is missing.
+- [~] DJAI-689 Nothing is called done before it is tested, proven on real songs, merged to main and main is green.
+- [x] DJAI-690 Up to 25 sub-sessions: 5 on LIWA 1, 20 on the producer, opened 1 January 2027.
+- [~] DJAI-691 The owner's three example sets (store 66, 99, 100 and four human remixes): finished files measured; their parts are being split and compared.
+- [~] DJAI-692 A remix's level: -1 dBTP, loudness by style between -7 and -11 LUFS. The devices' master is built for it; not joined, not heard.
 - [ ] DJAI-674 Next version of our splitter: as clean as VirtualDJ's by the owner's ear, and faster; not now, maybe next month, when he says so.
