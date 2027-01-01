@@ -109,3 +109,17 @@ def test_a_sound_that_is_not_ready_is_neither_offered_nor_accepted(monkeypatch):
 def test_a_name_is_registered_once():
     with pytest.raises(ValueError, match="twice"):
         registry.register(registry.Sound("test.kick", "drum", "kick", "again", lambda *a: None, "own synth"))
+
+
+@pytest.mark.parametrize("ms", [-30, -7.5, 0, 12, 30])
+def test_a_track_may_be_nudged_a_few_milliseconds(ms):
+    s = copy.deepcopy(GOOD)
+    s["tracks"][0]["nudge_ms"] = ms
+    assert score.check(s, SONG) == []
+
+
+@pytest.mark.parametrize("ms", [-31, 30.5, "5", True, None, float("nan")])
+def test_a_nudge_beyond_thirty_milliseconds_is_refused(ms):
+    s = copy.deepcopy(GOOD)
+    s["tracks"][0]["nudge_ms"] = ms
+    assert any("nudge_ms is -30 to 30" in line for line in score.check(s, SONG))

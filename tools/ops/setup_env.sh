@@ -16,3 +16,17 @@ snapshot_download("mobiuslabsgmbh/faster-whisper-large-v3-turbo")
 File2Beats(checkpoint_path="final0", device="cpu")
 print("ready")
 P
+# The producer's recorded sounds (free licences, pinned by hash, kept outside the checkout), only when asked for, so that a
+# machine that never remixes loads none: DJAI_PRODUCER_PACKS=core (the usual instruments and the recorded drum hits, about
+# 420 MB), all (about 1.5 GB), or pack names with commas. A pack that does not come leaves its sounds out and stops nothing here.
+want="${DJAI_PRODUCER_PACKS:-}"
+if [ "$want" = core ]; then
+  want="$(PYTHONPATH=src /opt/djai/bin/python -c 'from djai.lean.producer import packs
+print(*packs.CORE_PACKS, *(n for n in packs.packs() if n.startswith("hits")))')"
+fi
+if [ -n "$want" ]; then
+  PYTHONPATH=src /opt/djai/bin/python -m djai.lean.producer.packs fetch ${want//,/ } ||
+    echo "not every sound pack came; run the set-up again, or: PYTHONPATH=src /opt/djai/bin/python -m djai.lean.producer.packs fetch"
+else
+  echo "producer: recorded sounds not fetched; a machine that remixes sets DJAI_PRODUCER_PACKS=core (or all) and runs this again"
+fi
