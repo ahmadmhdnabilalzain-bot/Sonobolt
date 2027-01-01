@@ -452,6 +452,13 @@ class _Render:
         return x[max(self.at(a), 0):max(self.at(b), 0)]
 
 
+def _fit(view: _Render, a: float, n: int) -> int | None:
+    """Where a cut of ``n`` bars wanted at bar ``a`` lies in the render: moved by half its length at most to fit, None when the
+    render does not hold it (a partial render is never listened to somewhere else in its place)."""
+    at = int(min(max(a, view.first), view.end - n))
+    return at if at >= view.first and abs(at - a) <= n // 2 else None
+
+
 def _entry(score: dict) -> int | None:
     """The remix bar where the singer first comes in."""
     voices = {t["name"] for t in score.get("tracks") or [] if t.get("part") in VOICE_PARTS}
@@ -481,8 +488,8 @@ def cuts(score: dict, rendered) -> list[Cut]:
     wanted += [("break", s["from"]) for s in score.get("sections") or [] if s.get("kind") == "break"][:1]
     out = []
     for name, a in wanted:
-        a = int(min(max(a, view.first), view.end - n))
-        if a >= view.first and all(abs(a - c.a) >= n // 2 for c in out):
+        a = _fit(view, a, n)
+        if a is not None and all(abs(a - c.a) >= n // 2 for c in out):
             out.append(Cut(name, a, a + n))
     return out
 
@@ -632,10 +639,8 @@ def _recognised_line(ask, material, score, view) -> list[Line]:
     played = [p for t in score.get("tracks") or [] for p in t.get("play") or [] if p.get("tune") == "hook"]
     drop = _drop(score)
     start = int(played[0]["from"]) if played else drop["from"] if drop else _entry(score)
+    start = None if start is None else _fit(view, start, n)
     if start is None:
-        return []
-    start = int(min(max(start, view.first), view.end - n))
-    if start < view.first:
         return []
     cut = Cut("the hook", start, start + n)
     hook = _recording(material, a, a + cut_bars(material.bpm))

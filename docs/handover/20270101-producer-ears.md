@@ -12,7 +12,7 @@ The listener is the DJ's (DJAI-684): `listen_api`, Qwen3.8-Omni-Flash, mono at 1
 | Call | Gives | Sends |
 | --- | --- | --- |
 | `meet(material, ears) -> str` | the original before he plans: kind of song, mood, singalong, instruments, where it lifts, the singer, what must stay; each checked against measurement (tempo, voice or not, which passage is the chorus) | 3 cuts of 10 to 20 s and one chorus/verse pair in both orders |
-| `hear(rendered, score, material, ears) -> [Line]` | singer in front and natural, in tune, in time, one ugly place, does the drop hit, is the song recognised, what style | first voice entry, drop with run-up, break (each asked both ways round); build against drop, and original hook beside the remix's hook (each in both orders) |
+| `hear(rendered, score, material, ears) -> [Line]` (a cut a partial render does not hold is left out) | singer in front and natural, in tune, in time, one ugly place, does the drop hit, is the song recognised, what style | first voice entry, drop with run-up, break (each asked both ways round); build against drop, and original hook beside the remix's hook (each in both orders) |
 | `compare(a, b, question, ears) -> Comparison` | which of two renders of the same bars, or no answer | both orders; equal loudness unless `match=False`; the first 20 s only |
 
 Wiring: `ears = hearing.from_environment(folder, cap_usd)`. The agent's `__main__.py` already calls it this way.
@@ -126,7 +126,7 @@ for a first look.
 
 ## Measured
 
-* 32 tests with stand-ins, about 17 s. The stand-in analyses the audio it is sent, and one test goes through the real Qwen
+* 35 tests with stand-ins, about 15 s (one of them renders with the real renderer and is skipped until the join). The stand-in analyses the audio it is sent, and one test goes through the real Qwen
   adapter to a fake service on this machine. They show the logic, not what the real listener hears.
 * **Real songs 33 and 50** (booth folders built from the private releases' parts, no section map; nothing sent):
   * Dry run of the trial command: 16 cases, 32 requests, 741 s of audio, worst US$1.13.
@@ -135,11 +135,13 @@ for a first look.
   * Voice against all other parts, 300 to 4000 Hz, in sung 8-bar passages of the recordings: song 33 median +8.4 dB (lowest
     -0.5), song 50 median +4.3 (lowest -2.3). With the voice 15 dB down the median is -6.6 and -10.7. The thresholds (-1
     and -6) come from these two songs only.
-* **Joined with the neighbours on song 33** (local merge of material, voice, render, checks, synth, bass, drums, devices and
-  the club style, not pushed; merged without conflicts): the club example score with two not-yet-built sounds swapped for a
-  supersaw was rendered (214 s) and `hear()` ran on it with the stand-in: 24 requests, clips of 15 to 36 s, 12 lines, `Line`
-  is the checks' own class, a render of single bars was the same sound as that span of the whole. The stand-in's verdicts on
-  real audio mean nothing; the run shows that the parts fit. On this remix the measured voice was +7 and +12 dB.
+* **Joined with the neighbours on song 33** (the lead's `producer-join` branch at bcc45db3 with this branch merged on top,
+  locally, not pushed; merged without conflicts; its architecture test and these tests pass there): the club example score
+  was rendered as it is (214 s, no sound swapped; a made-up hook, the tune reader being unfinished) and `hear()` ran on it
+  with the stand-in: 24 requests, 537 s of audio; `meet()` 3 requests, 52 s (this folder has no section map, so no chorus
+  pair). The measured voice was +7 and +9 dB. A partial render of bars 51 to 59 matched the same bars of the whole
+  (likeness 1.000) and only the cut it holds was taken. The stand-in's verdicts on real audio mean nothing; the run shows that
+  the parts fit.
 
 ## Limits and what is missing
 
