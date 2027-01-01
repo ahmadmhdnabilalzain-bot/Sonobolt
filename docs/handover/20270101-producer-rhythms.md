@@ -39,8 +39,8 @@ passage has the singer throughout and its drop has little of him, so the two are
 | + keherwa | -2.4 | 17.9 | -34 / -25 | 9 | -14.3 |
 
 What the numbers say: the rhythms bring the sides of the mids toward the remix's. Our drums are 5 to 6 dB spikier than the
-remix's and 5 to 11 dB over its shape at 1.6 to 4 kHz with or without the rhythm set (that is the base kit and the bus
-processing, not these patterns), and maqsum and khaliji add 6 to 7 dB around 500 Hz to 1.3 kHz. The check list: no fault
+remix's and 5 to 10 dB over its shape at 1.6 to 4 kHz with or without the rhythm set (that is the base kit and the bus
+processing, not these patterns), and with maqsum and khaliji some bands from 500 Hz to 1.3 kHz stand 6 to 7 dB over it. The check list: no fault
 but `mix_ends` (a 16-bar cut has no intro or outro) on maqsum and khaliji; keherwa also `energy_bright` (same reading as
 the base beat alone, there marked unsure).
 
