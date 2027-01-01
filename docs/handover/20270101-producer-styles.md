@@ -1,4 +1,4 @@
-# Producer, part "styles": the format, the loader and the club style (1 January 2027, DJAI-686)
+# Producer, part "styles": the format, the loader and the club style (1 January 2027, DJAI-685)
 
 ## What is built (implemented; nothing heard)
 - `src/djai/lean/producer/styles.py`: `names()`, `style(name)`, `manual(name)`, `fits(material)`, `problems(toml)`. The file format
@@ -13,10 +13,13 @@
 - The numbers of the example pair are the lead's and the brief's: the finished mix bar by bar, not listened to, parts not split.
 
 ## What the sources can and cannot tell
-- Research was read as **search-result excerpts only**: this machine's network refused the pages themselves. Nothing was verified
-  on the page, several are belly-dance, sample-shop or producer-blog pages, and the khaliji charts disagree with each other.
+- The pages in `sources` were opened with a remote page reader (this machine's network refuses them). Many are belly-dance,
+  genre-database, sample-shop or producer-blog pages; the rhythm charts disagree in detail. One chart page answered 403 and was dropped.
+- Opening the pages corrected three things first taken from search excerpts: the khaliji pattern, 126 to 130 (festival EDM, not
+  future rave, which is about 126), and -6 LUFS (short-term in a drop, not integrated).
 - Every number marked "our judgement" has no source: balance, ducking, sends, width, most of the stretch and swing limits.
-- No public account of how a Gulf club remix is put together was found; the shape of the style rests on the one example.
+- No remixer's account of building a Gulf club remix bar by bar was found: the shape rests on the one example. Guetta and
+  MORTEN's interviews say nothing about how they build a drop. No khobayti notation was found, so there is no khobayti pattern.
 
 ## Choices made where the contract said nothing
 - `takes`: `straight`, `half` (the song's bar lasts two of the remix's, score `stretch` 2), `double` (`stretch` 0.5).
