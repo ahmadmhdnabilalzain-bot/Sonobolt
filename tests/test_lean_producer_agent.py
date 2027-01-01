@@ -1034,6 +1034,7 @@ def test_the_engineer_is_asked_by_trouble_word_or_stage():
 
 
 def test_the_songs_bass_line_is_given_as_notes_of_a_clip(monkeypatch):
+    _stand_in(monkeypatch, bass_line=None)                     # where the bass part's own reader is not in the studio
     line = np.full(64 * 16, np.nan)
     line[:4] = 45.0
     read = []
