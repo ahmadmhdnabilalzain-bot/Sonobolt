@@ -69,7 +69,8 @@ def _sounds() -> str:
     """Every ready sound; the long run of recorded one-shots grouped, where their module can (``sound`` gives one whole)."""
     hits = optional("sounds_hits")
     listed = sound_registry.manual()
-    return hits.compact(listed) if hits else listed
+    instruments = optional("sounds_instruments")
+    return (hits.compact(listed) if hits else listed) + ("\n\n" + instruments.GUIDE if instruments else "")
 
 
 def _setting(name: str, p) -> str:

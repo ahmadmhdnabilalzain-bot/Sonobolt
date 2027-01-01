@@ -26,7 +26,7 @@ import numpy as np
 
 from .. import SAMPLE_RATE
 from ..daw.devices import Pan
-from . import credits, devices, risers, sound_registry, styles, voice
+from . import credits, devices, doubling, risers, sound_registry, styles, voice
 from . import render_loud as levels
 from . import render_mix as desk
 from . import score as sc
@@ -165,6 +165,8 @@ def _job(track: dict, score: dict, material, clock: Clock, total: int, style: st
         job.sound = _chop_sound(material, track["sound"][5:], chop, clock.bpm) if chop else sound_registry.sounds()[track["sound"]]
         job.role = track.get("role") or job.sound.role
         job.values = track.get("values") or {}
+        if track.get("play") and all("under" in p for p in track["play"]):
+            job.under = track["play"][0]["under"]
         job.moving = {k.removeprefix("values."): v for k, v in (track.get("moves") or {}).items() if k.startswith("values.") and v}
         job.cents = 0.0 if chop else float(score.get("cents", 0))
         job.notes = notes_of(track, job.sound, score, material, clock, tuned=not chop,
@@ -384,6 +386,12 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
         else:
             most = MOST_TAKE_LIFT_DB if job.sound is None else 40.0
             wanted = desk.REFERENCE_LUFS + table[job.role] - made.loud
+            if job.under:                  # a doubling stands a set distance under the take of the part it lies on
+                partner = next((j for j in jobs if j.part == job.under), None)
+                if partner is None:
+                    warnings.append(f"track {job.name!r} lies under the {job.under}, and no track plays a take of it")
+                raised = next((float(t.get("level", 0)) for t in score["tracks"] if partner and t["name"] == partner.name), 0.0)
+                wanted = desk.REFERENCE_LUFS + table[partner.role if partner else "song"] + raised - doubling.UNDER_DB - made.loud
             balance = float(np.clip(wanted, -60, most))
             if wanted > most:
                 warnings.append(f"track {job.name!r} is next to silent at {made.loud:.0f} LUFS: it is lifted {most:g} dB and "
