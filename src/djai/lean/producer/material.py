@@ -6,8 +6,8 @@ folder: one exact tempo, the parts, words and sections. Every bar here is a SONG
 (17.25 is beat 2 of bar 17); ``to`` is never included.
 
 * ``chords``: ``[[bar, name], ...]``, each where it begins (``music.chords`` on the melody and bass parts).
-* ``key``: "X major" or "X minor". For a song in a maqam with half-way notes (or hijaz) the tonic is ``booth.mode``'s and
-  minor or major says whether the third over it is low; ``mode`` and ``maqam`` say what the song really stands in.
+* ``key``: "X major" or "X minor". For a song in a maqam with half-way notes (or hijaz) the tonic is ``booth.mode``'s,
+  minor when a note stands a minor third over it; ``mode`` and ``maqam`` say what the song really stands in.
 * ``cents``: where the song stands against A = 440. Tune pitches are written relative to it: an in-tune note reads "E4",
   and the ``cents`` of a score (everything new) brings it to the singer.
 * ``sections``: ``{"name", "kind", "from", "to", "sure", "db"}``; ``words``: ``{"from", "to", "word"}``; ``phrases``:
@@ -38,7 +38,7 @@ from ..energy import to_rate
 from ..music import chords as ch
 from . import score, tunes
 
-VERSION = 1                      # raise it when a reading changes: kept ones are made again
+VERSION = 2                      # raise it when a reading changes: kept ones are made again
 NAME = "producer.json"
 KINDS = {"intro": "intro", "verse": "verse", "prechorus": "pre", "chorus": "chorus", "bridge": "bridge",
          "instrumental": "break", "outro": "outro"}
@@ -236,7 +236,7 @@ def _key_of_mode(found: dict, key: str) -> str:
         return key
     tonic = (found["tonic"] - found.get("tuning_cents", 0)) % 1200
     degrees = [(n - found.get("tuning_cents", 0) - tonic) % 1200 for n in found.get("notes", [])]
-    low = sum(abs(d - 300) <= 25 for d in degrees) and not sum(abs(d - 400) <= 25 for d in degrees)
+    low = any(abs(d - 300) <= 25 for d in degrees)       # saba holds a note at 400 too: that one is its fourth
     return f"{ch.ROOTS[int(round(tonic / 100)) % 12]} {'minor' if low else 'major'}"
 
 

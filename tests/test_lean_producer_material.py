@@ -132,3 +132,15 @@ def test_long_singing_is_cut_at_its_widest_breaths_and_unpitched_voice_is_said(t
     assert all(b - a <= 4.05 for a, b in song.phrases) and len(song.phrases) >= 3
     rows = [r for r in song.text().splitlines() if r.startswith("  bars ")]
     assert "no pitch" in rows[-1] and not any("no pitch" in r for r in rows[:-1])
+
+
+def test_a_maqam_is_named_and_new_parts_get_a_key_on_its_tonic():
+    saba = [900, 1050, 0, 100, 400, 500, 700]                    # on A: half-flat second, minor third, low fourth
+    circle = np.zeros(120)
+    circle[[n // 10 for n in saba]] = 1000 / len(saba)
+    found = {"kind": "quarter-tone mode", "tonic": 900, "tonic_sure": True, "notes": sorted(saba), "circle": circle.tolist(),
+             "tuning_cents": 0}
+    assert material._key_of_mode(found, "C major") == "A minor"
+    assert material._maqam(found)["name"] == "saba"
+    rast = {**found, "tonic": 0, "notes": [0, 200, 350, 500, 700, 900, 1050]}
+    assert material._key_of_mode(rast, "F major") == "C major"
