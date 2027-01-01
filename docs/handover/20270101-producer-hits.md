@@ -100,3 +100,17 @@ kick. Now (club / house / afro_house / amapiano / reggaeton; released passages i
 - Backbeat against kick, 1 to 4 kHz: -10.6 / -8.9 / -9.6 / -10.5 / -11.6 dB (-17). **Still 5 to 8 dB over.** The kick's
   click was the larger part (spread over 12 ms and set lower), then the clap (level -15).
 - `drum_judge` prints the three numbers; `drum_clips` asks for drums with bass and takes the bars without a break.
+
+### After the second listening test (new kits over old 6 of 6; club 4 of 4 against released, house 1 of 4, Afro 0 of 4)
+
+Club is **frozen** (`test_club_is_frozen_as_it_passed`; its numbers are `drum_judge.CLUB_YARDSTICK`). House and Afro house
+changed, **not heard since**: recorded beater knock kept under 700 Hz (their kicks' upper-mid peak now as club's), house
+drive .15; Afro kick longer and held (sustain .65, harmonics .8), three takes in turn; bass under both `bass.fm` instead
+of the reese (315 to 630 Hz -17 / -16 to -23.6 / -22.9 dB); hats and shaker lifted over 6 kHz with tips rounded, and their
+own levels (`drum_kits.levels(style)`): 6.3 to 8 kHz -29 / -28 to -23.2 / -23.1 dB. Peak over average 13.6 / 13.2 dB,
+above the released 8.6 to 12. The club hats were left alone although they too lack air: it passed as it is.
+
+Against the 243 released recordings the production builder measured (`releases-measured.json`, be8ed539; full mixes,
+mostly pop, so only a rough fence for drums with bass): no third octave from 500 Hz to 12.8 kHz of the club, house or
+Afro house clip is over their 90th percentile, and their peak over average is 10.4 to 14.8 dB (middle 12.2), so 13.2 to
+13.6 dB is inside that range, though above the two club releases (8.6 and 12.0).

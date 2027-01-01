@@ -29,7 +29,7 @@ RATE = 44100
 KIT = {"club": "club", "house": "house", "afro_house": "afro", "amapiano": "amapiano", "reggaeton": "reggaeton", "khaleeji": "khaleeji"}
 MADE = {"club": "punch", "house": "house", "afro": "afro", "amapiano": "amapiano", "reggaeton": "reggaeton", "khaleeji": "punch"}
 MIN_CLICK_DB = {"club": -31.0, "house": -31.0, "afro": -37.0, "amapiano": -40.0, "reggaeton": -31.0, "khaleeji": -31.0}
-SUSTAIN = {"club": 0.7, "house": 0.6, "afro": 0.35, "amapiano": 0.0, "reggaeton": 0.4, "khaleeji": 0.5}
+SUSTAIN = {"club": 0.7, "house": 0.5, "afro": 0.65, "amapiano": 0.0, "reggaeton": 0.4, "khaleeji": 0.5}
 CLICK = {"club": 0.35, "house": 0.35, "afro": 0.25, "amapiano": 0.12, "reggaeton": 0.35, "khaleeji": 0.35}
 BODY_DB = -20.0         # the low band's level 100 ms after the strike, against its loudest
 NEXT_DB = -18.0         # and just before the next beat
@@ -261,7 +261,8 @@ def choose(key: str, chords: Sequence = (), bpm: float = 124, style: str = "club
         name = f"kick.{MADE[kit]}"
     sound = sounds[name]
     beat = 60 / bpm
-    values = {"tune": round(hz, 2), "length": round(float(np.clip((0.7 if kit == "amapiano" else 0.88) * beat, 0.28, 0.55)), 2),
+    long_ = {"amapiano": 0.7, "afro": 1.05}.get(kit, 0.88)
+    values = {"tune": round(hz, 2), "length": round(float(np.clip(long_ * beat, 0.28, 0.55)), 2),
               "click": CLICK[kit], "sustain": SUSTAIN[kit]}
     values = {k: v for k, v in values.items() if k in sound.params}
 

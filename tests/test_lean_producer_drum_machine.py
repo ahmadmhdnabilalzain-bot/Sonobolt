@@ -271,3 +271,52 @@ def test_harmonics_give_the_kick_body_above_its_note():
     """The released kicks hold much more between 125 and 315 Hz than a sine and its click do."""
     plain, full = (kick(harmonics=h, punch=0.0, drive=0.0, sustain=0.7) for h in (0.0, 1.0))
     assert share(full, 100, 315) > share(plain, 100, 315) + 4 and note(full) == pytest.approx(note(plain), abs=1.0)
+
+
+def test_club_is_frozen_as_it_passed():
+    """The club beat was chosen 4 of 4 against two released beats (the lead's listening test at 25252609). Changing any of
+    these asks for that test again."""
+    from djai.lean.producer import drum_clips, drum_kits as K, kick_choice
+
+    assert K.KICKS["club"][1] == {"tune": 50, "length": 0.43, "punch": 0.45, "click": 0.35, "drive": 0.55, "harmonics": 0.7}
+    assert K.KICKS["club"][2] == K.DEEP and K.CLAPS["club"][2] == ("hit.clap_group", "hit.clap_tight")
+    assert {k: v for k, v in K.CLAPS["club"][1].items()} == {"tune": 0.0, "length": 1.0, "snap": 0.6, "width": 1.0, "room": 0.35,
+                                                             "drive": 0.45, "body": 0.0, "air": 0.8}
+    assert K.levels("club") == {"kick": 0, "clap": -15, "hat": -5, "openhat": -5, "shaker": -9, "ride": -6, "perc": -5}
+    assert (kick_choice.CLICK["club"], kick_choice.SUSTAIN["club"], drum_clips.bass_of("club")) == (0.35, 0.7, "bass.reese")
+    assert "club" not in K.KNOCK_BELOW and "club" not in K.HAT_AIR and "club" not in K.VARIED
+
+
+def test_house_and_afro_have_more_hat_and_air(made_packs):
+    from djai.lean.producer import drum_kits as K, sound_registry as R
+
+    for style in ("house", "afro"):
+        assert K.levels(style)["hat"] > K.levels("club")["hat"] and K.levels(style)["kick"] == 0
+    hat = R.sounds()["kit.house_hat"]
+    plain, airy = (hat.make([R.Event(0, 0.1, 0, 1.0, 0)], RATE, hat.values({"air": a, "width": 0}))[:, 0] for a in (0.0, 1.0))
+    top = lambda x: energy(band(x, 6000)) / energy(band(x, 1000, 3000))
+    assert top(airy) > 2 * top(plain) and hat.values()["air"] > 0
+
+
+def test_a_recorded_beater_stays_out_of_the_upper_middle_where_the_kit_says_so(made_packs):
+    """The made recording knocks at 900 Hz: house and Afro house keep it under their limit, club as it was."""
+    from djai.lean.producer import sound_registry as R
+
+    def knock(style):
+        s = R.sounds()[f"kit.{style}_kick"]
+        x = s.make([R.Event(0, 0.3, 0, 1.0, 0)], RATE, s.values({"click": 0.0, "drive": 0.0, "harmonics": 0.0}))[:, 0]
+        return share(x[: int(0.05 * RATE)], 800, 1100)
+
+    assert knock("afro") < knock("club") - 6 and knock("house") < knock("club") - 6
+
+
+def test_the_afro_kick_is_not_the_same_hit_twice(made_packs):
+    from djai.lean.producer import sound_registry as R
+
+    def two(style):
+        s = R.sounds()[f"kit.{style}_kick"]
+        x = s.make([R.Event(i * 0.5, 0.3, 0, 1.0, i) for i in range(2)], RATE, s.values({"click": 0.0}))[:, 0].astype(float)
+        a, b = x[: int(0.4 * RATE)], x[int(0.5 * RATE): int(0.9 * RATE)]
+        return abs(falls(a) - falls(b)) / falls(a), abs(20 * np.log10(np.abs(a).max() / np.abs(b).max()))
+
+    assert two("afro")[0] > 0.02 and two("afro")[1] > 0.2 and two("club")[1] < 0.05
