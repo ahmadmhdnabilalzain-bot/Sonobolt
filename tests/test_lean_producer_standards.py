@@ -493,3 +493,16 @@ def test_what_a_style_forbids_stays_off_a_recording():
     told = engineer._clean_takes(fresh)
     assert told and "strip" in fresh["tracks"][0] and not never & {d["kind"] for d in fresh["tracks"][0]["strip"]}
     assert engineer._clean_takes({"style": "club", "tracks": [{"name": "v", "part": "voice"}]}) == [], "the singer's chain is not mine"
+
+
+def test_a_build_too_close_under_its_drop_is_lowered_as_a_whole_and_the_drop_never_raised():
+    got = _got([{"kind": "build", "name": "build", "lufs": -11.0, "mix": {}, "tracks": {}}, _drop("drop 1", -9.0)])
+    changed, told = engineer.build_step(SECTIONED, got)
+    levels = {t["name"]: t["moves"]["level"] for t in changed["tracks"]}
+    assert set(levels) == {"kick", "bass", "pad", "voice"}, "the whole build, the singer with it and never alone"
+    assert levels["pad"] == [[1, 0.0], [1, 0.0, "hold"], [2, -1.0], [9, -1.0], [9, 0.0, "hold"]]
+    assert len(told) == 1 and "1 dB down" in told[0] and "moves" not in SECTIONED["tracks"][0]
+    assert sc.CLIP_DB and all(point[1] <= 0 for moves in levels.values() for point in moves), "nothing goes up"
+    deep, said = engineer.build_step(SECTIONED, _got([got["passages"][0] | {"lufs": -9.2}, _drop("drop 1", -9.0)]))
+    assert deep["tracks"][0]["moves"]["level"][2][1] == -engineer.BUILD_MOST_DB and said[1].startswith("remark, the arrangement")
+    assert engineer.build_step(SECTIONED, _got([got["passages"][0] | {"lufs": -13.0}, _drop("drop 1", -9.0)]))[1] == []

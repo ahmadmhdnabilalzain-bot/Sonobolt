@@ -29,6 +29,7 @@ CLIP_FIRST = -2.0                    # a part's own peaks clipped this far under
 IDLE_DB = 1.5                        # the limiter taking less than this is not what flattens a mix
 USUAL_BUS = {"drums": ("drums", "drums.parallel"), "music": ("music",), "voice": ("voice",)}
 ROOM_DB = 1.5                        # peak over average to spare before a bus is clipped for loudness
+BUILD_MOST_DB = 1.5                  # the most a build is lowered for the step into its drop
 BASS_REST_HZ, BASS_OUT_HZ = 10.0, 180.0     # the high-pass move: at rest, and over the bar before a drop
 SOFTEN_STEP_DB, SOFTEN_MOST_DB = 4.0, 16.0   # a spiky drum track's peaks, softened a step a round
 SOFTEN_ATTACK_LOST_DB = 1.0          # its own hits may lose this much attack, no more
@@ -554,6 +555,42 @@ def apply(score: dict, moves: list) -> dict:
     return out
 
 
+# ------------------------------------------------------------------------------------------------ last, the build's step
+def build_step(score: dict, got: dict) -> tuple[dict, list[str]]:
+    """After bass and levels are set: a drop that stands under ``drop_over_build``'s mark over the build before it has that
+    whole build lowered by what is missing, ``BUILD_MOST_DB`` at most, easing down from its first bar. The drop is never
+    raised and the singer never moved alone. ``(score, what was done and what the arrangement still lacks)``."""
+    want = standards.standard("drop_over_build")["low"]
+    sections = score.get("sections") or []
+    loud = {p["name"]: p["lufs"] for p in got["passages"]}
+    out, told = copy.deepcopy(score), []
+    for build, drop in zip(sections, sections[1:]):
+        names = [s.get("name") or s["kind"] for s in (build, drop)]
+        if build["kind"] != "build" or drop["kind"] != "drop" or not all(n in loud for n in names):
+            continue
+        missing = want - (loud[names[1]] - loud[names[0]])
+        if missing < 0.1:
+            continue
+        lower = round(min(missing, BUILD_MOST_DB), 1)
+        a, b = build["from"], build["to"]
+        there = [t["name"] for t in out["tracks"] if _sections_of((t.get("moves") or {}).get("level") or [], 0.0) == {}]
+        taken = [t["name"] for t in out["tracks"] if t["name"] not in there]
+        for name in there:
+            _track(out, name).setdefault("moves", {})["level"] = [[1, 0.0], [a, 0.0, "hold"], [min(a + 1, b), -lower], [b, -lower],
+                                                                  [b, 0.0, "hold"]]
+        for name in taken:                              # it moves its level already: a point-for-point lowering over the build
+            points = _track(out, name)["moves"]["level"]
+            for point in points:
+                if a <= point[0] < b:
+                    point[1] = round(point[1] - lower, 1)
+        told.append(f"{names[0]}: the whole build {lower:g} dB down, easing from bar {a:g} ({names[1]} stood "
+                    f"{loud[names[1]] - loud[names[0]]:.1f} dB over it, {want:g} wanted)")
+        if missing > BUILD_MOST_DB + 0.05:
+            told.append(f"remark, the arrangement: {names[1]} is {missing:.1f} dB short of {want:g} dB over {names[0]}; a level "
+                        f"can give {BUILD_MOST_DB:g} of it, the rest is the parts'")
+    return out, told
+
+
 # ------------------------------------------------------------------------------------------------ the loop
 def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) -> dict:
     """``{"score", "notes", "faults", "weights", "report"}``: the best score found, what was changed and why, what is
@@ -570,7 +607,8 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
     weights, told = [standards.penalty(faults)], list(cleaned)
     used = 0
     first_attack, blocked = _attack_of(got), set()
-    while used < rounds - 1:             # the last round is kept for the limiter's cap
+    trials = rounds - 1 - (1 if rounds >= 5 else 0)   # the last rounds are kept for the limiter's cap and the build's step
+    while used < trials:
         moves = propose(score, faults, got | {"soften_blocked": blocked})
         if not moves:
             break
@@ -578,7 +616,7 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
         quieter = [m for m in moves if m[0] not in ("master", "clip", "density")]
         fallback = quieter if 0 < len(quieter) < len(moves) else moves[:1]
         for trial in ([moves, fallback] if len(moves) > 1 else [moves]):
-            if used >= rounds - 1:
+            if used >= trials:
                 break
             used += 1
             changed = apply(score, trial)
@@ -598,7 +636,7 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
                 break
         else:
             break
-        if used >= rounds - 1:
+        if used >= trials:
             break
     cap = standards.standard("limiting")["high"]
     while used < rounds and (over := (got["master"].get("max_limiting_db") or 0.0) - cap) > 0:
@@ -610,6 +648,13 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
         weights.append(standards.penalty(faults))
         told.append(f"last: master lufs {now:g} -> {new:g}: the limiter was still {over:g} dB over its cap of {cap:g}; the mix has "
                     "to be denser before it can be louder")
+    lowered, said = build_step(score, got)
+    if said and used < rounds:
+        used += 1
+        score = lowered
+        got, faults, rendered = look(score)
+        weights.append(standards.penalty(faults))
+        told += [f"last: {line}" for line in said]
     report = "\n".join([f"standards: weight {weights[0]:g} -> {weights[-1]:g} in {len(weights) - 1} kept round(s). Measured, not heard.",
                         *told, f"still off ({len(faults)}):", *map(standards.line, faults), *standards.notes(got)])
     if told:
