@@ -35,7 +35,7 @@ def test_every_family_is_there():
         assert DRUMS[f"kick.{style}"].role == "kick"
     assert DRUMS["shaker.soft"].role == DRUMS["shaker.bright"].role == "hats"       # the styles balance a shaker as a hat
     assert DRUMS["snare.rim"].role == "snare" and DRUMS["shaker.tambourine"].role == "percussion"
-    for name in ("clap.club", "snare.rim", "snare.dembow", "hat.open", "hat.closed", "perc.doum", "perc.tek", "perc.ka", "perc.riq_tek",
+    for name in ("clap.club", "snare.rim", "snare.dembow", "hat.open", "hat.closed", "perc.doum", "perc.tek", "perc.ka", "perc.jingle_tek",
                  "perc.frame_doum", "perc.conga_low", "perc.tom_low", "perc.woodblock"):
         assert DRUMS[name].kind == "drum" and DRUMS[name].licence == "own synth"
 

@@ -130,6 +130,37 @@ def test_many_different_fractions_one_after_another_are_all_in_tune():
 
 
 @NEEDS
+def test_the_settings_of_another_oscillator_type_hold():
+    def note(values):
+        return door.play([ev(0, 0.5, 57)], RATE, None, values)
+
+    string = {"A Osc 1 Type": 9.0, "A Osc 1 String 1 Decay": 1.0, "A Osc 1 String 2 Decay": 1.0}
+    long, short = note(string), note(string | {"A Osc 1 String 1 Decay": 0.5, "A Osc 1 String 2 Decay": 0.5})
+    assert np.abs(long[int(0.3 * RATE):int(0.45 * RATE)]).max() > 3 * np.abs(short[int(0.3 * RATE):int(0.45 * RATE)]).max()
+    power = np.abs(np.fft.rfft(long[int(0.05 * RATE):int(0.45 * RATE), 0], 1 << 19)) ** 2          # the note's own line
+    f = np.fft.rfftfreq(1 << 19, 1 / RATE)
+    near = (f > 220 * 2 ** (-1 / 12)) & (f < 220 * 2 ** (1 / 12))
+    assert abs(1200 * np.log2(f[near][np.argmax(power[near])] / 220)) < 12          # its two strings are 10 cents apart
+
+
+@NEEDS
+def test_ramps_move_the_pitch_and_a_parameter_over_the_part():
+    climb = {"Bend": [(0.0, -12.0), (1.0, 0.0), (2.0, 0.0)]}
+    for pitch in (57.0, 60.5):          # whole and per-note mode
+        y = door.play([ev(0, 2.0, pitch)], RATE, None, {"A Osc 1 Type": 1.0}, ramps=climb)
+        assert pitch_of(y, 0.02, 0.05) == pytest.approx(pitch - 11.5, abs=0.5)
+        assert pitch_of(y, 1.3, 0.5) == pytest.approx(pitch, abs=0.02)
+    opening = {"A Filter 1 Cutoff": [(0.0, -30.0), (1.0, 50.0)]}
+    y = door.play([ev(0, 1.0, 45)], RATE, None, {"A Filter 1 Type": 2.0}, ramps=opening)
+    early, late = (np.sqrt(np.mean(np.diff(y[int(a * RATE):int((a + 0.1) * RATE), 0]) ** 2)) for a in (0.05, 0.85))
+    assert late > 4 * early
+    with pytest.raises(ValueError, match="to ramp"):
+        door.play([ev(0, 0.2, 45)], RATE, None, ramps={"nonsense": [(0, 1)]})
+    with pytest.raises(ValueError, match="at most"):
+        door.play([ev(0, 0.2, 45)], RATE, None, ramps={"Bend": [(0, 30.0)]})
+
+
+@NEEDS
 def test_a_modulation_makes_harder_notes_brighter():
     tone = {"A Filter 1 Type": 1, "A Filter 1 Cutoff": -10.0}
     wired = [("velocity", "A Filter 1 Cutoff", 0.4)]

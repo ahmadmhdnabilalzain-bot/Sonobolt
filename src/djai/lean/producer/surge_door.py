@@ -5,10 +5,14 @@ install step puts in ``DJAI_SURGE_DIR`` (``tools/ops/setup_surge.sh``), and what
     ready()                                              # False when Surge is not installed: leave its sounds out
     patches("Pluck")                                     # names such as "patches_factory/Plucks/....fxp"
     parameters(patch)                                    # every parameter: {name: (value, lowest, highest, as shown)}
-    play(events, rate, patch, {name: value}, mods=[(source, name, depth)], bpm=128, glide=0.0, seed=0) -> (frames, 2) float32
+    play(events, rate, patch, {name: value}, mods=[(source, name, depth)], ramps={name: [(seconds, value)]}, bpm=128,
+         glide=0.0, seed=0) -> (frames, 2) float32
 
 ``mods`` wires a source to a parameter: "velocity", "keytrack", "filtereg", "lfo1" to "lfo6" (each voice's own) or "slfo1" to
 "slfo6" (the part's), ``depth`` from -1 to 1 of the parameter's range. That is how a harder note gets a brighter tone.
+
+``ramps`` moves a parameter over the part, linear between ``(seconds, value)`` points, every 6 ms; the name "Bend" moves the
+pitch of every note, in semitones (to 24 either way). That is how a riser climbs and a filter opens for as long as a note is.
 
 ``events`` are the registry's ``Event``s: any pitch between the semitones (played by a per-note bend, within 0.6 cents), velocity
 as the patch answers it. Frame 0 is time 0 of the events; the end is where the patch has died away. ``bpm`` times what the patch
@@ -39,6 +43,8 @@ from .sound_registry import Event
 ENV = "DJAI_SURGE_DIR"
 BEND_RANGE = 48                 # semitones a per-note bend reaches: one step of 8192 is 0.6 cents
 SILENT = 1e-4                   # -80 dB: below this a tail has died
+TICK = 8                        # blocks between two steps of a ramp
+MOST_BEND = 24                  # semitones a ramp may bend
 MOST_TAIL = 10.0                # seconds rendered after the last note, at most
 PREROLL = 64                    # blocks run before time 0, while the patch and its effects settle in
 M_PERTURB = -6                 # glibc's mallopt: new memory is filled with the complement of the value given
@@ -149,10 +155,10 @@ def parameters(patch: str | None, rate: int = 44100) -> dict:
 
 # ---- when each key goes down and up ------------------------------------------------------------------------------------
 
-def schedule(events: Sequence[Event], rate: int, block: int, glide: float = 0.0) -> list:
+def schedule(events: Sequence[Event], rate: int, block: int, glide: float = 0.0, per_note: bool = False) -> list:
     """``(block, 0 release or 1 strike, channel, key, velocity, slides, bend)`` in the order to do them; ``bend`` is the
     channel's, in Surge's units. ``slides``: with a ``glide``, the strike begins before the note before it has ended. All whole
-    semitones play on channel 0. With a fraction anywhere, every note has one of the channels 1 to 15: notes of the same
+    semitones play on channel 0. With a fraction anywhere (or ``per_note``), every note has one of the channels 1 to 15: notes of the same
     fraction share one, and one whose notes have all been let go is bent anew, the longest free first."""
     notes = []
     for e in sorted(events, key=lambda e: (e.start, e.pitch, e.nth)):
@@ -168,7 +174,7 @@ def schedule(events: Sequence[Event], rate: int, block: int, glide: float = 0.0)
                     if n[1] == m[0]:
                         n[1] = max(m[0] - 1, n[0] + 1)
                     break
-    if any(n[3] for n in notes):
+    if per_note or any(n[3] for n in notes):
         bent: dict = {}          # channel: its bend
         until = dict.fromkeys(range(1, 16), -1)          # channel: when its last note is let go
         for n in notes:
@@ -194,22 +200,37 @@ def schedule(events: Sequence[Event], rate: int, block: int, glide: float = 0.0)
 # ---- playing -------------------------------------------------------------------------------------------------------------
 
 def play(events: Sequence[Event], rate: int, patch: str | None, values: dict | None = None, *, mods: Sequence = (),
-         bpm: float = 120.0, glide: float = 0.0, seed: int = 0) -> np.ndarray:
+         ramps: dict | None = None, bpm: float = 120.0, glide: float = 0.0, seed: int = 0) -> np.ndarray:
     """``patch`` (None: Surge's plain starting sound) with ``values`` (``{parameter name: value}`` in Surge's own units)."""
     if not events:
         return np.zeros((0, 2), np.float32)
     if not ready():
         _open(patch, rate)          # says what is missing
-    return _apart(lambda: _render(list(events), rate, patch, values, mods, bpm, glide, seed))
+    return _apart(lambda: _render(list(events), rate, patch, values, mods, ramps or {}, bpm, glide, seed))
 
 
-def _render(events, rate, patch, values, mods, bpm, glide, seed) -> np.ndarray:
+def _render(events, rate, patch, values, mods, ramps, bpm, glide, seed) -> np.ndarray:
     synth = _open(patch, rate)
     names = _named(synth)
-    if wrong := sorted(set(values or {}) - set(names)):
+    values = dict(values or {})
+    # an oscillator's type first: Surge takes it up on its next block, and then that oscillator has other parameters
+    kinds = {name: values.pop(name) for name in list(values) if " Osc " in name and name.endswith(" Type") and name in names}
+    if kinds:
+        for name, value in kinds.items():
+            synth.setParamVal(names[name], float(value))
+        for _ in range(4):
+            synth.process()
+        names = _named(synth)
+    if wrong := sorted(set(values) - set(names)):
         raise ValueError(f"no parameter {', '.join(map(repr, wrong))}: see parameters({patch!r})")
-    for name, value in (values or {}).items():
+    for name, value in values.items():
         synth.setParamVal(names[name], float(value))
+    if wrong := sorted(set(ramps) - set(names) - {"Bend"}):
+        raise ValueError(f"no parameter {', '.join(map(repr, wrong))} to ramp: see parameters({patch!r})")
+    if bend := ramps.get("Bend"):
+        if max(abs(value) for _, value in bend) > MOST_BEND:
+            raise ValueError(f"a ramp bends at most {MOST_BEND} semitones")
+
     module = _load(str(home()))
     for source, name, depth in mods:
         number = getattr(module.constants, f"ms_{source}", None)
@@ -221,7 +242,8 @@ def _render(events, rate, patch, values, mods, bpm, glide, seed) -> np.ndarray:
             synth.setParamVal(names[f"{scene} Play Mode"], ONE_VOICE)
     sliding = None
     block = synth.getBlockSize()
-    actions = schedule(events, rate, block, glide)
+    # a bend that moves goes note by note (MPE): the ordinary bend wheel is smoothed by Surge and would land late
+    actions = schedule(events, rate, block, glide, per_note="Bend" in ramps)
     per_note = any(a[2] for a in actions)
     if per_note:
         synth.mpeEnabled = True
@@ -236,17 +258,37 @@ def _render(events, rate, patch, values, mods, bpm, glide, seed) -> np.ndarray:
     out = synth.createMultiBlock(most)
     at = 0
 
+    struck: dict = {}          # channel: the bend its note was struck with (0 without per-note mode)
+
+    def move() -> None:
+        now = at * block / rate
+        for name, points in ramps.items():
+            value = float(np.interp(now, [p[0] for p in points], [p[1] for p in points]))
+            if name != "Bend":
+                synth.setParamVal(names[name], value)
+            else:
+                for channel, base in struck.items():
+                    synth.pitchBend(channel, int(np.clip(base + round(value / BEND_RANGE * 8192), -8192, 8191)))
+
     def run(to: int) -> None:
         nonlocal at
-        if to > at:
-            synth.processMultiBlock(out, at, to - at)
-            at = to
+        while to > at:
+            step = to - at
+            if ramps:
+                move()
+                step = min(step, TICK - at % TICK)
+            synth.processMultiBlock(out, at, step)
+            at += step
 
     for when, strike, channel, key, velocity, slides, bend in actions:
         run(when)
         if strike and per_note and bent.get(channel) != bend:
             synth.pitchBend(channel, bend)
             bent[channel] = bend
+        if strike:
+            struck[channel] = bend
+            if ramps:
+                move()
         if strike and glide > 0 and slides != sliding:          # Surge would slide from any earlier key: only into an overlap
             sliding = slides
             for scene in ("A", "B"):
