@@ -3,7 +3,7 @@
 ## What it does
 
 `src/djai/lean/producer/styles/reggaeton.toml`: the style in the club builder's format, read by `styles.style("reggaeton")`.
-88 to 112 BPM (usual 95), four variants (classic, pop, moombahton, perreo: the format's `variant` key and `[variants.*]` tables), 41 drum
+88 to 112 BPM (usual 95), four variants (classic, pop, moombahton, perreo: the format's `variant` key and `[variants.*]` tables), 42 drum
 patterns (one an empty bar: the kick leaves), 6 bass and 5 chord rhythms, maqam rule, four arrangements, transitions, balance, duck, sends, width, -8.5 LUFS.
 Research and sources: `docs/research/STYLE-REGGAETON.md`. The branch stands on the club builder's commit (`c1249db8`);
 `styles.py` is unchanged; their later commits up to `2ae8dc32` are merged in. Ledger number of the style work: DJAI-685
@@ -14,6 +14,11 @@ Research and sources: `docs/research/STYLE-REGGAETON.md`. The branch stands on t
 `python -m pytest -q tests/test_lean_producer_style_reggaeton.py tests/test_lean_producer_styles.py`: 31 passed in 3.6 s;
 `ruff check` clean; `styles.problems("reggaeton") == []`. Every drum pattern rendered with `booth.drummachine` lands within 0.0 ms
 of its written place (95 and 108 BPM, and with swing). That says the notation is right, nothing about the sound.
+
+## Proof on a real song
+
+`docs/research/STYLE-REGGAETON-PROOF.md`: a hand-written score for store song 44, six renders, no fault left, not heard; what the run
+found in the other parts is listed there.
 
 ## Limits
 
