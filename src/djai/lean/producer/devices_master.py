@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..limiter import peak_envelope, smooth_gain, true_peak_dbtp
+from ..limiter import PEAK_TAPS, peak_envelope, smooth_gain
 from ..mastering import HOP_S, hop_energy, integrated_lufs
 from .devices_base import Num, Strip, gain, spread
 from .devices_dyn import Glue
@@ -137,6 +137,16 @@ def _envelope(x: np.ndarray, chunk: int = 1 << 18, pad: int = 64) -> np.ndarray:
     return np.concatenate(spread(one, range(0, len(x), chunk)))
 
 
-def _true_peak(x: np.ndarray, chunk: int = 1 << 18, pad: int = 32) -> float:
-    """``limiter.true_peak_dbtp`` on every core."""
-    return max(spread(lambda a: true_peak_dbtp(x[max(0, a - pad):a + chunk + pad])[0], range(0, len(x), chunk)))
+def _true_peak(x: np.ndarray, chunk: int = 1 << 18) -> float:
+    """``limiter.true_peak_dbtp`` (the same interpolator) on every core. Each stretch is read with its real neighbours: a
+    part cut out and handed to the meter rings at the cut and reads too high."""
+    taps = np.arange(-PEAK_TAPS, PEAK_TAPS + 1)
+    window = np.kaiser(len(taps) + 2, 6.0)[1:-1]
+    kernels = [(np.sinc(taps - offset) * window)[::-1] for offset in (0.0, 0.25, 0.5, 0.75)]
+    padded = np.pad(np.asarray(x, np.float64), ((PEAK_TAPS, PEAK_TAPS), (0, 0)))
+
+    def one(a: int) -> float:
+        part = padded[a:a + chunk + 2 * PEAK_TAPS]
+        return max(float(np.abs(np.convolve(part[:, c], k, "valid")).max()) for c in range(part.shape[1]) for k in kernels)
+
+    return float(20 * np.log10(max(spread(one, range(0, len(x), chunk))) + 1e-12))

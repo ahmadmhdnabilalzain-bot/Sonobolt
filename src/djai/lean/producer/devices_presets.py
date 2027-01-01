@@ -1,7 +1,7 @@
 """Starting chains by role and style (DJAI-683): ``(kind, settings)`` lists that ``devices.preset`` turns into a ``Chain``.
 
-Dynamics, saturation and clipping in these are counted from the part's own loud level, so a chain means the same on a
-quiet part and a hot one; the level of a part in the mix is the renderer's balance, not the chain's.
+Compressor thresholds in these are counted from the part's own loud level, saturation and clipping from its own peaks,
+so a chain means the same on a quiet part and a hot one; the level of a part in the mix is the renderer's balance, not the chain's.
 
 Sources. The habits are common mixing practice (high-pass what does not need lows, a mono low end under about 120 Hz, a
 2:1 bus compressor with a slow attack after the SSL G-series habit, a fast low-ratio compressor and de-esser on a voice).

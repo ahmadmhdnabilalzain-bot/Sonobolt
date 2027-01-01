@@ -281,7 +281,7 @@ def test_what_is_expected_is_read_first_and_no_scratch_has_a_length_limit():
     for competition in (True, False):
         text = dj.whole_pool(competition)
         assert text.startswith("WHAT IS EXPECTED OF YOU") and text.index("[expected.") < text.index("WHAT THE PROFESSION KNOWS")
-        assert all(text.count(f"[{e.id}] (") == 1 for e in kn.pool())
+        assert all(text.count(f"[{e.id}] (") == 1 for e in kn.dj_pool())
     known = {e.id: e for e in kn.pool()}
     pool = " ".join(" ".join((e.unless, e.do, e.limit)) for e in kn.pool() if e.topic in ("expected", "scratching"))
     assert not re.search(r"1\.5 to 2 seconds|up to 3\.7", pool)                       # no limit on a scratch's length (28 December 2026)

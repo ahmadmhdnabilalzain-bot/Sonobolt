@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 from ..structure.dj_doors import USD_PER_M
-from . import agent, brief
+from . import agent, brief, packs
 
 MODEL, VIA, PRICES, KEY = "DJAI_PRODUCER_MODEL", "DJAI_PRODUCER_VIA", "DJAI_PRODUCER_USD_PER_M", "ANTHROPIC_API_KEY"
 TASK = "Make a total remix of this song with more energy than the original. It must be recognised at once."
@@ -27,8 +27,10 @@ BETTER = "Both are a remix of the same bars. Which is the better record: the sin
 CAP_USD = 10.0                                     # unless --cap-usd says otherwise: no run spends without a limit
 MAX_TOKENS, TIMEOUT_S = 64_000, 1800
 CACHE_WRITE, CACHE_READ = 2.0, 0.1                 # of the input price: writing a one-hour cache, reading it
-CALLS = 5                                          # of one remix, as assumed: a plan, a rehearsal, three more scores
-OUTPUT_PER_CALL, CHANGING_PER_CALL = agent.OUTPUT_GUESS, 8_000     # tokens, as assumed: written; his last score and what was found
+CALL_COUNTS = (3, 5, 8)                            # calls one remix may take: few, as expected, many
+PLANNING_CALLS = 2                                 # of them before his first score is in: a rehearsal, then the score
+LEVELS = {"low": (4.0, 8_000), "usual": (3.5, 20_000), "high": (3.0, 40_000)}    # assumed: characters a token, tokens written a call
+SCORE_AND_FOUND = 6_000                            # tokens, assumed: his last score and what was found, in a revising question
 
 
 class ApiDoor:
@@ -90,16 +92,29 @@ def door(model: str, prices: tuple[float, float]) -> ClientDoor | ApiDoor:
     return ApiDoor(model, key, prices)
 
 
-def estimate(cached: int, knowledge: int, prices: tuple[float, float]) -> dict:
-    """The thinking of one remix in dollars, from the sizes of the brief (tokens). The listening is not in it."""
-    first = cached * CACHE_WRITE + knowledge + OUTPUT_PER_CALL * prices[1] / prices[0]
-    later = cached * CACHE_READ + knowledge * 0.25 + CHANGING_PER_CALL + OUTPUT_PER_CALL * prices[1] / prices[0]
-    usd = (first + (CALLS - 1) * later) * prices[0] / 1e6
-    return {"usd": round(usd, 2), "calls": CALLS, "words":
-            f"about ${usd:.2f} for one remix's thinking, assuming {CALLS} calls, {OUTPUT_PER_CALL:,} tokens written a call (thinking "
-            f"included), {CHANGING_PER_CALL:,} tokens of last score and findings, the brief cached between calls, and "
-            f"${prices[0]:g} in / ${prices[1]:g} out a million tokens. Sizes are estimated from characters, not counted by the model; "
-            "what a remix costs is known after the first real one. The ears are not in it."}
+def estimate(cached: int, planning: int, revising: int, prices: tuple[float, float]) -> list[dict]:
+    """The thinking of one remix in dollars for ``CALL_COUNTS`` calls, ``LEVELS`` apiece, from sizes in tokens at 3.5
+    characters each: the cached part, a question before the first score, a later one. ``saved``: what the cache saves."""
+    rows = []
+    for calls in CALL_COUNTS:
+        first = min(PLANNING_CALLS, calls)
+        cache = CACHE_WRITE + CACHE_READ * (calls - 1)        # the cached part: written once, then read
+        row = {"calls": calls, "saved": round(cached * (calls - cache) * prices[0] / 1e6, 2)}
+        for level, (per_token, written) in LEVELS.items():
+            sent = (cached * cache + planning * first + revising * (calls - first)) * 3.5 / per_token
+            row[level] = round((sent * prices[0] + calls * written * prices[1]) / 1e6, 2)
+        rows.append(row)
+    return rows
+
+
+def money(rows: list[dict], prices: tuple[float, float]) -> str:
+    said = "; ".join(f"{name}: {per_token:g} characters a token, {written:,} tokens written a call" for name, (per_token, written) in LEVELS.items())
+    return "\n".join([
+        "THE THINKING OF ONE REMIX, in dollars (an estimate; the ears are not in it)",
+        *(f"  {r['calls']} calls: low {r['low']:.2f}, usual {r['usual']:.2f}, high {r['high']:.2f}; caching saves {r['saved']:.2f}" for r in rows),
+        f"  assumed, ${prices[0]:g} in and ${prices[1]:g} out a million tokens, a one-hour cache (writing it twice the price, reading it a tenth), "
+        f"{said}.", "  Sizes are estimated from characters, not counted by the model. What is written, thinking included, is the largest "
+        "term and is not measured: a real remix will say."])
 
 
 def _ears(out: Path, cap_usd: float):
@@ -145,22 +160,31 @@ def _outside_the_checkout(out: Path) -> None:
         raise ValueError(f"--out {out} lies inside the checkout, which is public: it would hold lyrics and audio")
 
 
-def _plan(args, prices) -> int:
+def _plan(args, prices) -> str:
+    """Writes what he would read and says how large it is; nobody is asked."""
     material = agent.load(args.folder)
     found = brief.blocks(args.task, material, style=args.style, protocol=agent.protocol())
     body, question = brief.text(found), agent._question([], args.turns, args.style)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "brief.txt").write_text(body, encoding="utf-8")
     (args.out / "question.txt").write_text(question, encoding="utf-8")
-    cached, knowledge = brief.tokens(body), brief.tokens(question)
-    print("THE BRIEF, block by block (characters, estimated tokens)")
-    for name, chars, n in brief.sizes(found):
-        print(f"  {name:<20} {chars:>8,} {n:>8,}")
-    print(f"  {'cached part':<20} {len(body):>8,} {cached:>8,}" + ("   TOO LARGE" if cached > brief.MOST_TOKENS else ""))
-    print(f"  {'first question':<20} {len(question):>8,} {knowledge:>8,}")
-    print(estimate(cached, knowledge, prices)["words"])
-    print(f"Written to {args.out}; nobody was asked.")
-    return 0
+    cached, planning = brief.tokens(body), brief.tokens(question)
+    revising = brief.tokens(brief.knowledge_text(revising=True)) + SCORE_AND_FOUND
+    out = ["THE BRIEF, block by block (characters, estimated tokens)",
+           *(f"  {name:<20} {chars:>8,} {n:>8,}" for name, chars, n in brief.sizes(found)),
+           f"  {'cached part':<20} {len(body):>8,} {cached:>8,}" + ("   TOO LARGE" if cached > brief.MOST_TOKENS else ""),
+           f"  {'first question':<20} {len(question):>8,} {planning:>8,}",
+           f"  {'the whole first call':<20} {len(body) + len(question):>8,} {cached + planning:>8,}",
+           money(estimate(cached, planning, revising, prices), prices), f"Written to {args.out}; nobody was asked."]
+    return "\n".join(out)
+
+
+def _say_what_is_missing() -> None:
+    """A sound whose recordings are not here is left out of the studio without a word from the registry: say it up front."""
+    every = packs.packs()
+    if away := [name for name, pack in every.items() if not all(pack.here(file) for file in pack.files)]:
+        sys.stderr.write(f"producer: {len(away)} of {len(every)} packs of recorded sounds are not on this machine ({', '.join(away)}), "
+                         "so their sounds are left out. Fetch them with: python -m djai.lean.producer.packs fetch\n")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -180,8 +204,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         _outside_the_checkout(args.out)
         prices = _prices()
+        _say_what_is_missing()
         if args.what == "plan":
-            return _plan(args, prices)
+            print(_plan(args, prices))
+            return 0
         if not (model := os.environ.get(MODEL, "").strip()):
             raise ValueError(f"name the producer's model in {MODEL}: no model is built in and none is taken in its place")
         ask = door(model, prices)

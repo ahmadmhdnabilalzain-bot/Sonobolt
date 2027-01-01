@@ -60,7 +60,23 @@ def test_settings_are_checked():
     with pytest.raises(ValueError):
         d.strip("eq").process(noise(0.1), 100)                     # a strip takes the whole part
     text = d.manual()
-    assert all(f"- {k}:" in text for k in d.KINDS) and "dembow.layback" in text
+    assert all(f"- {k}" in text for k in d.KINDS) and "dembow.layback" in text and "signal" not in text.split("GROOVES")[0][-400:]
+
+
+def test_a_scores_strip_is_checked_in_words():
+    good = [{"kind": "eq", "highpass": 120, "bands": [[900, -3]], "why": "room"}, {"kind": "compressor", "ratio": 4},
+            {"kind": "echo", "bpm": 122, "mix": 0.2},
+            {"kind": "parallel", "level_db": -8, "steps": [{"kind": "saturation", "drive_db": 9}]}]
+    assert d.problems(good) == [] and d.problems([]) == []
+    y = d.run(d.chain(*[(s["kind"], {k: v for k, v in s.items() if k not in ("kind", "why")}) for s in good]), noise(0.5))
+    assert y.shape == noise(0.5).shape and np.isfinite(y).all()                       # what passes can be played
+    for bad, said in (([{"kind": "phaser"}], "no such device"), ([{"kind": "duck"}], "\"duck\""),
+                      ([{"kind": "eq", "gain": 2}], "not gain"), ([{"kind": "eq", "bands": 5}], "device 1"),
+                      ([{"kind": "compressor", "key": "kick"}], "signal"), ([{"kind": "echo"}], "bpm"),
+                      ([{"kind": "parallel", "steps": [{"kind": "clip", "ceiling_db": 40}]}], "ceiling_db"),
+                      ([{"kind": ["eq"]}], "device 1"), ([{"kind": "eq"}] * 13, "at most"), ({"kind": "eq"}, "list")):
+        got = d.problems(bad)
+        assert got and said in got[0], (bad, got)
 
 
 def test_every_preset_runs_and_is_deterministic():
@@ -333,6 +349,12 @@ def test_silence_and_a_few_frames_do_no_harm():
             y = d.run(d.strip(kind, **settings), x)
             assert y.shape == x.shape and np.isfinite(y).all(), kind
             assert x.any() or not y.any(), kind
+
+
+def test_the_meter_of_the_master_is_the_limiters():
+    from djai.lean.producer.devices_master import _true_peak
+    x = noise(2.0, 0.2) + sine(9000, 2.0, 0.5)
+    assert _true_peak(x, chunk=1000) == pytest.approx(true_peak_dbtp(x)[0], abs=1e-6)
 
 
 def test_master_without_a_target_only_holds_the_ceiling():
