@@ -1,0 +1,170 @@
+"""The club style's rules on a score (DJAI-685; DJAI-701, 702, 706): what leads a drop, what plays under the singer, the form."""
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from djai.lean.producer import style_rules, styles
+
+A, C, E, G = 33.0, 36.0, 40.0, 31.0          # the made song's bass: a bar of A, a rest in its third beat, over and over
+LINE = np.array(([A] * 4 + [C] * 4 + [np.nan] * 4 + [E] * 2 + [G] * 2) * 80)
+BASS = [[1, 1, 4, "A1", 0.9], [1, 5, 4, "C2", 0.9], [1, 13, 2, "E2", 0.9], [1, 15, 2, "G1", 0.9]]      # that bar, as notes
+
+
+def song(hook_part="melody", share=0.8, sure=True):
+    """A song as the rules read it: its instrument figure at bars 41 and 61, four bars long."""
+    figure = SimpleNamespace(part=hook_part, bars=4, where=[41, 61], from_=41)
+    tunes = {"riff": figure, "sung": SimpleNamespace(part="voice", bars=4, where=[9])}
+    if sure:
+        tunes["hook"] = figure
+    return SimpleNamespace(bars=80, bpm=124.0, parts=["voice", "music", "melody", "drums", "bass"], tunes=tunes,
+                           kept=lambda ranges: {"lines": share})
+
+
+def take(a, b, at):
+    return {"take": [a, b], "at": at}
+
+
+def score_(**change) -> dict:
+    """A club score that keeps every rule: intro 1-9, verse 9-25, build 25-29, drop 29-37, outro 37-45."""
+    tracks = {
+        "kick": {"name": "kick", "sound": "kick.punch", "play": [{"pattern": "X...X...X...X...", "from": 1, "to": 45}]},
+        "voice": {"name": "voice", "part": "voice", "play": [take(9, 25, 9), take(17, 17.5, 25), take(17, 17.5, 25.5),
+                  take(17, 17.5, 26), take(17, 17.25, 27), take(17, 17.25, 27.25), take(17, 17.125, 28), take(17, 17.125, 28.125)]},
+        "music": {"name": "song", "part": "music", "play": [take(9, 25, 9)]},
+        "bass": {"name": "bass", "sound": "bass.festival", "play": [{"notes": BASS, "bars": 1, "from": 9, "to": 25}]},
+        "recording": {"name": "recorded hook", "part": "melody", "role": "lead",
+                      "strip": [{"kind": "eq", "highpass": 170}, {"kind": "compressor", "ratio": 2}], "play": [take(41, 45, 29), take(41, 45, 33)]},
+        "qanun": {"name": "qanun", "sound": "zither.tranh", "level": -9, "play": [{"tune": "hook", "from": 29, "to": 37}]},
+    }
+    tracks.update(change.pop("tracks", {}))
+    sections = [{"name": k, "kind": k, "from": a, "to": b, "energy": 0.7} for k, a, b in
+                (("intro", 1, 9), ("verse", 9, 25), ("build", 25, 29), ("drop", 29, 37), ("outro", 37, 45))]
+    return {"style": "club", "bpm": 124, "bars": 45 - 1, "sections": sections, "tracks": [t for t in tracks.values() if t],
+            "fx": [{"kind": "silence", "from": 28.75, "to": 29}], **change}
+
+
+def faults(score, material=None) -> str:
+    return "\n".join(style_rules.faults(score, material or song(), line=LINE))
+
+
+def test_a_score_that_keeps_the_rules_has_no_fault():
+    assert faults(score_()) == ""
+
+
+def test_a_style_without_rules_asks_nothing():
+    assert styles.style("house").rules == {}
+    assert faults({**score_(tracks={"recording": None, "qanun": None}), "style": "house"}) == ""
+
+
+def test_the_club_style_carries_the_rules():
+    assert styles.style("club").rules["drop_lead"] == ["recorded hook", "singer loop", "real instrument on the tune"]
+    assert styles.style("club").lufs == -8.5
+
+
+# ---- what leads a drop ----
+SAW = {"name": "saw", "sound": "lead.supersaw", "play": [{"notes": [[1, 1, 2, "A4"]], "bars": 1, "from": 29, "to": 37}]}
+
+
+def test_a_synth_lead_alone_is_refused_for_a_played_hook():
+    got = faults(score_(tracks={"recording": None, "qanun": None, "saw": SAW}))
+    assert "drop 'drop' (bars 29 to 37)" in got and "synth" in got
+
+
+def test_a_synth_over_the_recording_lies_well_under_it():
+    assert "saw" not in faults(score_(tracks={"saw": {**SAW, "level": -10}}))
+    assert "'saw' is only" in faults(score_(tracks={"saw": SAW}))
+
+
+def test_the_recording_of_a_sure_hook_comes_first():
+    only_qanun = {"recording": None, "qanun": {"name": "qanun", "sound": "zither.tranh", "play": [{"tune": "hook", "from": 29, "to": 37}]}}
+    assert "the recording comes first" in faults(score_(tracks=only_qanun))
+    assert faults(score_(tracks=only_qanun), song(sure=False)) == ""          # a figure that is not sure: the instrument may
+
+
+def test_a_take_that_is_not_of_the_hook_s_bars_is_not_its_recording():
+    other = {"name": "recorded hook", "part": "melody", "role": "lead", "strip": [], "play": [take(10, 18, 29)]}
+    assert "the recording comes first" in faults(score_(tracks={"recording": other, "qanun": None}))
+
+
+def test_an_instrument_over_the_recording_lies_under_it():
+    loud = {"name": "qanun", "sound": "zither.tranh", "level": -2, "play": [{"tune": "hook", "from": 29, "to": 37}]}
+    assert "'qanun' is only 2 dB under the recorded hook" in faults(score_(tracks={"qanun": loud}))
+
+
+@pytest.mark.parametrize("change, said", [
+    ({"strip": [{"kind": "saturation", "drive_db": 2}]}, "saturation"),
+    ({"strip": [{"kind": "compressor", "ratio": 6}]}, "2:1"),
+    ({"strip": None}, "write its strip"),
+    ({"duck": {"by": "kick", "depth_db": 6, "beats": 0.5}}, "ducked 6 dB"),
+])
+def test_the_recording_is_treated_lightly(change, said):
+    recording = {**score_()["tracks"][4], **change}
+    if change.get("strip", 0) is None:
+        del recording["strip"]
+    assert said in faults(score_(tracks={"recording": recording}))
+
+
+# ---- under the singer ----
+def test_new_chords_play_only_in_the_drops():
+    pad = {"name": "pad", "sound": "pad.warm", "play": [{"notes": [[1, 1, 16, "A3"]], "bars": 1, "from": 9, "to": 25}]}
+    assert "only in the drops" in faults(score_(tracks={"pad": pad}))
+    assert faults(score_(tracks={"pad": {**pad, "level": -12, "play": [{**pad["play"][0], "from": 29, "to": 37}]}})) == ""
+
+
+def test_the_singer_has_the_song_s_own_instruments_under_them():
+    assert "none of the song's own instruments" in faults(score_(tracks={"music": None}))
+
+
+def test_they_lie_eight_to_ten_db_under_the_voice():
+    music = {"name": "song", "part": "music", "level": 4, "play": [take(9, 25, 9)]}
+    assert "'song' lies 5 dB under the singer" in faults(score_(tracks={"music": music}))
+    buses = {"voice": {"tracks": ["voice"], "level": 4}}
+    assert "'song' lies 13 dB under the singer" in faults(score_(buses=buses))
+
+
+def test_new_bass_is_the_song_s_own_line():
+    walk = {"name": "bass", "sound": "bass.festival", "play": [{"notes": [[1, 3, 2, "F#1"], [1, 7, 2, "F#1"], [1, 11, 2, "F#1"], [1, 15, 2, "F#1"]],
+            "bars": 1, "from": 9, "to": 25}]}
+    got = faults(score_(tracks={"bass": walk}))
+    assert "track 'bass'" in got and "not the song's bass line" in got
+    on_the_bass = song(hook_part="bass")
+    as_tune = {"name": "bass", "sound": "bass.festival", "play": [{"tune": "hook", "from": 9, "to": 25}]}
+    assert "not the song's bass line" not in faults(score_(tracks={"bass": as_tune}), on_the_bass)
+
+
+def test_the_line_s_own_clip_is_the_song_s_line():
+    assert style_rules.bass_clip(LINE, 9, 10) == BASS
+
+
+# ---- the form ----
+def test_there_is_one_build_of_four_bars():
+    score = score_()
+    score["sections"][0]["kind"] = "build"
+    assert "one build of 4 bars" in faults(score)
+
+
+def test_the_build_cuts_the_singer_in_halves_and_ends_in_a_silent_beat():
+    whole = {"name": "voice", "part": "voice", "play": [take(9, 25, 9), take(17, 21, 25)]}
+    assert "a half, a quarter and an eighth" in faults(score_(tracks={"voice": whole}))
+    assert "a silent beat" in faults(score_(fx=[]))
+
+
+def test_the_song_keeps_its_order():
+    back = {"name": "voice", "part": "voice", "play": [take(41, 49, 9), take(9, 17, 17), *score_()["tracks"][1]["play"][1:]]}
+    assert "keep the song's order" in faults(score_(tracks={"voice": back, "music": {"name": "song", "part": "music", "play": [take(41, 49, 9), take(9, 17, 17)]}}))
+
+
+def test_seven_in_ten_of_the_lines_stay():
+    assert "54% of the song's distinct lines" in faults(score_(), song(share=0.54))
+
+
+# ---- the style file keeps its own rules ----
+def test_an_arrangement_that_breaks_a_rule_is_a_wrong_style():
+    import tomllib
+
+    data = tomllib.loads((styles.FOLDER / "club.toml").read_text(encoding="utf-8"))
+    verse = next(s for s in data["arrangements"][0]["sections"] if s["kind"] == "verse")
+    verse["roles"] = ["voice", "chords"]
+    assert any("only in the drops" in p for p in styles.problems(data))
+    assert styles.problems(styles.FOLDER / "club.toml") == []

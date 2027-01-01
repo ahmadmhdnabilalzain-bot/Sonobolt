@@ -106,3 +106,9 @@ def test_stand_ins_are_said():
     assert rhythms.stand_ins("keherwa") == {}          # tabla is recorded tabla
     assert "dhol" in " ".join(rhythms.stand_ins("bhangra").values())
     assert "mirwas" in " ".join(rhythms.stand_ins("khaliji").values())
+
+
+def test_a_crowded_rhythm_is_turned_down_as_a_whole():
+    # khaliji has six voices; at the others' level it stood 2.6 dB above maqsum in the chorus test and clicked
+    assert _track(rhythms.tracks("khaliji", 1, 4, 128), "dum")["level"] == rhythms.VOICES["dum"].level - 3
+    assert _track(rhythms.tracks("maqsum", 1, 4, 128), "dum")["level"] == rhythms.VOICES["dum"].level

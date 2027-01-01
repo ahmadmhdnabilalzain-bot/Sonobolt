@@ -230,8 +230,19 @@ def _mix_parts(material) -> tuple[str, ...]:
     raise ValueError(f"the original cannot be put together from the parts {sorted(have)}")
 
 
-def _take(material, part: str, a: float, b: float, **how) -> np.ndarray:
-    return _mono(material.take(part, a, b, material.bpm, **how))
+def _take(material, part: str, a: float, b: float, pitch: float = 0) -> np.ndarray:
+    """Mono of one part at the song's own tempo. Where the material stands on a song folder the stem is read as it is: ``take``
+    mutes words the ends of a span would cut, which can silence the whole span (seen on a real song)."""
+    song = getattr(material, "song", None)
+    if song is None:
+        return _mono(material.take(part, a, b, material.bpm, **({"pitch": pitch} if pitch else {})))
+    stem = {"voice": "vocals", "melody": "other"}.get(part, part)
+    x = np.asarray(song.read(stem, int(round(song.at(a))), int(round(song.at(b)))), np.float32)
+    if pitch:
+        from ..stretch import rubberband
+
+        x = rubberband(x, 1.0, material.rate, pitch=2 ** (pitch / 12))
+    return _mono(x)
 
 
 def original(material, a: float, b: float, parts: tuple[str, ...] | None = None) -> np.ndarray:
@@ -878,15 +889,6 @@ class _Folder:
         record = Path(folder) / "structure.json"
         found = json.loads(record.read_text(encoding="utf-8"))["sections"] if record.is_file() else []
         self.sections = [{"kind": s["label"], "from": s["start_bar"] + 1, "to": s["end_bar"] + 1} for s in found]
-
-    def take(self, part, a, b, bpm, stretch=1, pitch=0):
-        stem = {"voice": "vocals", "melody": "other"}.get(part, part)
-        x = np.asarray(self.song.read(stem, int(round(self.song.at(a))), int(round(self.song.at(b)))), np.float32)
-        if pitch:
-            from ..stretch import rubberband
-
-            x = rubberband(x, 1.0, self.rate, pitch=2 ** (pitch / 12))
-        return x
 
 
 def main(argv: list[str] | None = None) -> int:

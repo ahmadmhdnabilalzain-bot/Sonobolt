@@ -42,6 +42,20 @@ Store song 100, by hand: `docs/proof/PRODUCER-AFRO-SONG100-20270101.md` (score b
 3 unsure, 1 check crashes); the remix carries the song's own hook; not heard. The style file was corrected by it: sharp-fronted
 kick and clap, darbuka for djembe and talking drum, roles for shaker and rim, master -9.0.
 
+## Beside a released Afro house remix (example set 5)
+The lead measured an Arabic song's released remix (106 BPM remixed at 118). Measured here with the style on store song 66 in that
+shape (16 bars sung, lows filtered away, 16 bars drop with the song's riff on the oud); not heard:
+
+| | As the style was | `arabic` setting | Released remix |
+|---|---|---|---|
+| Third octaves of the drop, rms gap | 6.3 dB | 3.2 dB | |
+| Drop / sung, LUFS | -11.2 / -10.8 | -11.9 / -12.1 | -11.8 / -11.4 |
+| Drop peak over average | 10.2 dB | 11.8 dB | 13 to 14 dB |
+
+Still short: 2 to 3.15 kHz by 5 to 8 dB, and stereo width from 120 Hz to 2 kHz by about 5 dB. One reference record only, so it is
+the `arabic` variant and not the default; `club` takes the values the production builder fitted to four club remixes. Width,
+sends and the filter move are written into the score (a style variant cannot hold them).
+
 ## Missing
 Listening. A check with the producer's own renderer when it exists. Measured stem balances and loudness of real records (the
 balance is our judgement, the loudness is quoted).
