@@ -110,6 +110,7 @@ DEGREES = ("1", "b2", "2", "b3", "3", "4", "b5", "5", "b6", "6", "b7", "7", "8")
 SECONDS = (150.0, 240.0)
 EXTENDED = 480.0                                          # the longest a DJ edit may be
 RADIO = 120.0                                             # the shortest a radio form may be
+TIE = 0.10                                                # variants this close in tempo fit are named together
 FORMS = ("club", "radio")
 OVERRIDES = {"tempo": ("low", "high", "usual", "takes", "most_stretch", "lift", "words"), "swing": ("usual", "most", "words"),
              "balance": score.ROLES, "duck": score.ROLES, "master": ("lufs",), "bass": ("sound",)}     # what a variant may change
@@ -592,9 +593,9 @@ def _best_variant(name: str, bpm: float) -> tuple[float, str]:
         t = _tempo_of(_merged(data, variant)["tempo"])
         how, why = _tempo_fit(t, bpm)
         off = min(abs(t.usual / (bpm * TAKES[way]) - 1) for way in t.takes)        # how far its usual tempo is
-        found.append(((round(how, 3), -round(off, 3)), variant, why))
+        found.append(((round(how, 3), -round(off, 3)), variant, why))                # the nearer usual tempo breaks a tie
     best, _, why = max(found, key=lambda x: x[0])
-    winners = [v for key, v, _ in found if key == best]
+    winners = [v for (how, _), v, _ in found if how >= best[0] - TIE]          # a few percent does not decide within a style
     if len(winners) < len(found):
         why += f"; best variant{'s' if len(winners) > 1 else ''}: {', '.join(winners)}"
     return best[0], why
