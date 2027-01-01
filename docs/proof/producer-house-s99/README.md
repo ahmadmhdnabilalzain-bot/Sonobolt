@@ -83,18 +83,16 @@ splitter, which moves the kick's low end into another part, and ours are the ren
 Where it differs most: ours is 4 to 5 dB leaner at 200-400 Hz and 3 to 6 dB at 2-8 kHz in the drop, 4 dB heavier at 50 Hz,
 and clearly narrower, above all under the singer. These are differences from one remix, not faults by themselves.
 
-## What the listening model said (leads, not verdicts)
-`qwen` listener, 16 kHz mono clips, every comparison in both orders, about US$0.32 by token counts (not a bill).
-- Heard first, the original: named an oud carrying it, a "microtonal ornamentation" to keep, and in the break "driving
-  rhythm and melodic hook". It got the tempo wrong once and could not tell chorus from verse.
-- **Candidates for the drop**, bars 57-65 against the original's break: the recorded hook was "the same song" in both
-  orders, the chopped-singer drop was not. As a drop it preferred the recorded hook to the chops: the hook was chosen.
-- The finished remix: "same song as the original" in both orders at drop 1, verse, chorus and drop 2; the singer clearly in
-  front; the drop hits (+9.2 dB from build to drop). "Is the song recognised in the hook" turned with the order of the
-  question this time (it had been yes on the version before), so it is not claimed. It heard the style as "house music"
-  and once as "eurodance". It reported sudden cuts at bars 23, 56 and 80, each said once and not to be relied on (56 is
-  the build's chop).
-- Between the last two versions, and between drop 2's end and drop 1: no answer.
+## What was asked of a listening model, and why none of it is proof
+The `qwen` listener (16 kHz mono clips, every comparison in both orders, about US$0.32 by token counts, not a bill) failed the
+lead's exam on 1 January on whole remixes and on drums. Its answers are kept here as a record of what was asked. **None of
+them shows that the remix is any good or that the song is recognised.**
+- The original, before the score: named the instruments and the break's "hook"; got the tempo wrong once and could not tell
+  chorus from verse.
+- The drop: the recorded hook and a chopped-singer candidate, each beside the original's break ("same song?"). The recorded
+  hook was chosen; the owner's rule asks for it anyway (DJAI-702).
+- The finished remix: "same song?" at drop 1, verse, chorus and drop 2; "is the singer in front?"; "does the drop hit?";
+  "is the song recognised in the hook?" (this one turned with the order of the question); style; sudden cuts.
 
 ## What is left
 - A person's ears.
