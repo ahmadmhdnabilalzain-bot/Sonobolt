@@ -105,6 +105,22 @@ drop (the turn, where the voice builder's "turn" line goes), with the `bass_high
 
 `style_rules` still asks for an fx "silence" at a build's end and allows new chords only in drops, until its owner changes it.
 
+## The proposer, and craft's score of song 66
+
+The agent's tool `builds` renders candidates over the song's own bars and offers only those that pass: no fault in the checks'
+`builds` line, no fall over 3 dB inside the build, 3 dB or more under its drop; a pair, the second unlike the first.
+
+Proof on craft's tool-only score (`637e0ef1`), checks of `70144b9d`:
+
+| | build 1 | build 2 | `builds` |
+|---|---|---|---|
+| before | 4 bars (68–72), dry, 1.7 dB under its drop | 4 bars (113–117), dry, 2.6 dB under | fault |
+| after | 8 bars (64–72) `hand_drums`, 3.1 dB under | 8 bars (109–117) `widen_then_alone`, 2.6 dB under | no fault; worth a look: level falls 7.9 dB in bar 71, the hole |
+
+The four bars each build gained are the last of the sung chorus before it (64–68, 109–113); the singer carries on into the
+build. Build 2 stays 0.4 dB short of 3: its level is the singer's (the build's own parts 6 dB lower change nothing), so it
+needs a drop a little louder or the voice a little lower there.
+
 ## Where it misses
 
 - Nobody has heard any of it.

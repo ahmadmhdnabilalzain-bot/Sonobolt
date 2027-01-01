@@ -9,6 +9,8 @@ checks' line says ok, not that it sounds good. Nothing here has been heard.
 """
 from __future__ import annotations
 
+import numpy as np
+
 from . import brief, buildups
 
 TRIAL = 5                        # the remix bar the build begins on in the sketch it is tried in
@@ -41,19 +43,29 @@ def pick(build, judge, kinds: list, from_bars: tuple, not_like: list | None = No
     return offered, left
 
 
-def faults(text: str, drop: float) -> list[str]:
-    """What the checks' line found, less a fall that begins in the last bar: that bar is the hole, and a fall there is a
-    choice (the lead's reading of released remixes)."""
-    last = f"from bar {drop - 1:g}, before the hole"
-    return [x for x in text.rstrip(".").split("; ") if x and not x.endswith(last)]
+def faults(text: str) -> list[str]:
+    """Of what the checks' line said, what refuses a build: not what it only holds worth a look (the level and the low end,
+    which released builds lose too; the level is judged here, inside the build)."""
+    body = text.split(" Read from")[0].split(" Measured")[0].rstrip(".")
+    return [x for x in body.split("; ") if x and not x.startswith("the level falls") and "lows" not in x]
+
+
+def shape_faults(bars: list, jump: float) -> list[str]:
+    """``bars``: the level of each bar of the build, dB; the last is the hole. ``jump``: dB the drop stands over the build."""
+    out = []
+    if (fall := bars[0] - min(bars[:-1])) > 3:
+        out.append(f"the level falls {fall:.1f} dB inside the build")
+    if jump < 3:
+        out.append(f"only {jump:g} dB under its drop (3 asked)")
+    return out
 
 
 def said(offered: list, left: list, ask: dict | None = None) -> str:
     """The offers as the producer reads them, each with the call that makes it."""
-    more = "".join(f", {k}={v!r}" for k, v in (ask or {}).items() if v not in (None, "", 0)).replace("'", '"')
     rows = ["BUILDS THAT PASS HERE (each rendered over this song's own last bars and run through the checks; nobody has heard them)"]
     for n, one in enumerate(offered, 1):
         built = one["build"]
+        more = "".join(f", {k}={v!r}" for k, v in one.get("ask", ask or {}).items() if v not in (None, "", 0)).replace("'", '"')
         unlike = f", not_like={one['not_like']!r}".replace("'", '"') if one["not_like"] else ""
         rows.append(f"{n}. {built['kind']} into bar {built['drop_at']:g}: {one['said']}\n   build_up(from_bar={built['from']:g}, "
                     f"bars={built['drop_at'] - built['from']:g}, kind=\"{built['kind']}\"{more}{unlike})")
@@ -118,9 +130,13 @@ def tool(material, first: float, music_bar: float, second: float = 0, bars: int 
         score = _sketch(tried, material, where[built["from"]][0], bpm, style)
         done = render.render(score, material, bars=(1, tried["drop_at"] + 4))
         line = checks.check(done, score, material, only=("builds",))[0]
-        if line.state != "ok" and (wrong := faults(line.text.split(" Measured")[0], tried["drop_at"])):
+        start = done.at(TRIAL)
+        found = buildups_judge.figures(done.mix[start:], done.rate, bpm, bars, 0.5 if bars == 4 else 1)
+        bar = int(240 / bpm * done.rate)
+        levels = [10 * np.log10(np.mean(done.mix[start + k * bar:start + (k + 1) * bar] ** 2) + 1e-12) for k in range(bars)]
+        wrong = (faults(line.text) if line.state != "ok" else []) + shape_faults(levels, found["drop_jump_db"])
+        if wrong:
             return False, "; ".join(wrong)
-        found = buildups_judge.figures(done.mix[done.at(TRIAL):], done.rate, bpm, bars, 0.5 if bars == 4 else 1)
         return True, (f"level swing {found['level_span_db']} dB, bass {found['bass_under_drop_db']} dB under the drop's, step into "
                       f"the drop {found['drop_jump_db']} dB")
 
@@ -129,7 +145,10 @@ def tool(material, first: float, music_bar: float, second: float = 0, bars: int 
     turn = int(music_bar) % len(able)                # where the trying starts differs from song to song, the same each time
     able = able[turn:] + able[:turn]
     offered, left = pick(build, judge, able, (first, second) if second else (first,), not_like)
-    text = said(offered, left, {k: v for k, v in given.items() if k != "key"})
+    for one in offered:                                  # each build is asked with its own song bars
+        bar, line = where[one["build"]["from"]]
+        one["ask"] = {**{k: v for k, v in given.items() if k != "key"}, "music_bar": bar, "voice_line": line}
+    text = said(offered, left)
     if short and bars == 8:
         text += ("\nA club build is 8 bars or more: where your form has a shorter one, take its bars from the end of the section "
                  "before it (the singer carries on into the build).")
