@@ -136,7 +136,12 @@ def voice(family: Family, line: Line, v: dict):
     phase = line.phase(freq)
     fall = lambda t: np.exp(-t * np.log(10) / v["length"])
     ring = line.struck(fall) if family.again else fall(line.t)
-    snap = 1.0 + 0.8 * punch * np.exp(-since / 0.012)
+
+    def burst(seconds: float) -> np.ndarray:           # 1 at a strike and gone; eased back in over 3 ms when struck again
+        shape = lambda t: np.exp(-t / seconds)
+        return line.struck(shape) if family.again else shape(line.t)
+
+    snap = 1.0 + 0.8 * punch * burst(0.012)
     env = ring * line.gate(0.003, family.release) * snap
     note_top = float(hz(settled.max()))
     top = max(1, int(TOP_HZ / note_top))
@@ -160,10 +165,10 @@ def voice(family: Family, line: Line, v: dict):
                     + osc(q * 0.994 + 0.31, cut, "saw-", note_top * 1.5, rate, q=1.0))
             return (0.25 + 0.9 * grit) * high_pass(saws, 130, rate, 4) + 0.6 * level * locked(p)
         if family.upper == "pluck":
-            cut = (180 + (500 + 2500 * grit) * np.exp(-since / 0.05)) / freq
+            cut = (180 + (500 + 2500 * grit) * burst(0.05)) / freq
             return (0.15 + 0.8 * grit) * high_pass(osc(q, cut, "saw-", note_top * 1.3, rate, q=1.4), 100, rate) + 0.5 * level * locked(p)
         sharp, slow, floor = (3.2, 0.05, 1.1) if family.upper == "donk" else (2.6, 0.03, 1.2)       # enough to keep a fifth harmonic
-        index = floor + sharp * (0.3 + 0.7 * grit) * np.exp(-since / slow)
+        index = floor + sharp * (0.3 + 0.7 * grit) * burst(slow)
         knock = np.sin(2 * np.pi * (q % 1.0) + index * sine(2 * q)) - sine(q)
         return (0.25 + 0.9 * grit) * high_pass(knock, 110, rate, 4) + 0.55 * level * locked(p)
 

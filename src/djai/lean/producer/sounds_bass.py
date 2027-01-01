@@ -164,7 +164,7 @@ def _log(line, v):
     since, knock = line.since_strike(), v["knock"]
     freq = _freq(line, v, 11 * knock * np.exp(-since / 0.014))
     phase = line.phase(freq)
-    index = 0.45 + 3.0 * knock * np.exp(-since / 0.022)       # the wooden "pock": much modulation, gone in a few cycles
+    index = 0.45 + 3.0 * knock * line.struck(lambda t: np.exp(-t / 0.022))   # the wooden "pock"; eased back in on a slid strike
     y = np.sin(2 * np.pi * (phase % 1.0) + index * sine(2 * phase))
     y = y * line.struck(lambda t: np.exp(-t * np.log(10) / v["decay"])) * line.gate(0.002, 0.09)
     return drive(y, 0.8 * v["drive"], line.rate, bias=0.25, push=5.0) * line.level(), None

@@ -149,3 +149,14 @@ def test_every_note_starts_the_same_and_ends_in_silence(name):
     n = int(0.15 * RATE)
     assert np.allclose(alone[:n], later[RATE:RATE + n], atol=3e-4)
     assert np.abs(alone[0]).max() < 2e-2 and np.abs(alone[-1]).max() < 1e-4
+
+
+@pytest.mark.parametrize("name", ["log", "log_drum", "donk"])
+def test_a_slid_strike_steps_no_harder_than_the_first(name):
+    """A struck-again note may not jump the wave: at the usual settings its largest step from one sample to the next is
+    about that of the same note struck on its own."""
+    slid = play(name, [(0.0, 0.5, 33), (0.3, 0.5, 36)]).mean(axis=1)
+    alone = play(name, [(0.3, 0.5, 36)]).mean(axis=1)
+    window = slice(int(0.299 * RATE), int(0.36 * RATE))
+    first, again = np.abs(np.diff(alone[window])).max(), np.abs(np.diff(slid[window])).max()
+    assert again < 1.25 * first, (round(float(first), 3), round(float(again), 3))
