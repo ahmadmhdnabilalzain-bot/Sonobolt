@@ -28,3 +28,24 @@ differently. Nothing was heard. Real songs, sampled sounds and `voice.take` are 
 - A score has at least 16 bars; the tests lower that limit.
 - A choke group changes a track's automatic level (about 1 dB on an open hat), since the level is read over what plays.
 - `sections[].energy` is accepted and changes no sound; the score's words promise none.
+
+## What the producer reads (second set)
+
+`tests/test_lean_producer_words.py`: knowledge entries and examples, style files, worked scores, manuals and the brief, held
+to the code. At 1c8dfb34: 22 green, 5 red. Each red one is a finding sent to its writer; none is softened.
+
+| Finding | Where | Writer |
+| --- | --- | --- |
+| A variant's words give its own tempo, swing and loudness; no `[variants]` table, so the code plays all four alike | `styles/house.toml` | house style |
+| "about -10 to -9" LUFS against style masters of -8 to -10.5 | `production.loudness-slower-styles` | production |
+| "the usual chain cuts at 150 Hz": 120 in afro_house | `production.percussion-round-the-voice` | production |
+| Adds `cents` to the kick's Hz by hand: twice once the renderer tunes drums | `production.kick-tune-to-the-key` | production |
+| Swing 0.2 to 0.4; no style goes past 0.25 | `remix.swing-the-plucks` | craft |
+
+Also sent, without a test: the "usual chains" in `production.strip-replaces-the-usual-chain` are house's; snippets such as a
+lone high-pass replace a track's whole chain when pasted as its strip (`production.one-main-low-source`);
+`production.club-loudness-range` says about -8 for house, whose style masters at -9.
+
+Limits: prose advice that names no sound, setting or figure is not judged by any test. The checks of names and snippets show
+that a thing exists and is accepted, not that it does what the sentence says. The worked `afro_house` score needs the sample
+packs fetched (`mallet.marimba`); the test leaves that refusal out.
