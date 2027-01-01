@@ -11,7 +11,7 @@ from djai.lean.producer import engineer, mix, passage, score as sc, standards
 RATE = 44_100
 NEEDED = {"slope", "low_mid", "sub", "peak_over_average", "loudness", "limiting", "clip", "true_peak", "low_side", "correlation",
           "mono_loss", "verse_under_drop", "voice_over_music", "voice_masked", "kick_over_bass", "reverb_predelay", "reverb_highpass",
-          "attack", "lead_over_drums", "leader_loudest", "drop_over_build", "bass_out", "one_track_peaks"}
+          "attack", "lead_over_drums", "leader_loudest", "drop_over_build", "bass_out", "one_track_peaks", "later_drop"}
 
 
 def test_every_standard_has_a_range_a_source_and_a_sureness():
@@ -416,3 +416,80 @@ def test_a_leader_far_over_the_drums_is_said_and_not_moved():
     over = standards._fault(standards.standard("lead_over_drums"), "drop", 12.0, leader="lead")
     assert over["remark"] and over["severity"] == 0 and standards.line(over).startswith("remark: ")
     assert engineer.propose({"style": "house", "tracks": [], "sections": []}, [over], {"roles": {}, "passages": [], "master": {}}) == []
+
+
+def _drop(name, lufs, peaks=12.0, hits=9.0, **more):
+    return {"kind": "drop", "name": name, "lufs": lufs, "tracks": {}, "attack": hits,
+            "mix": {"thirds_db": MIDDLE, "slope_db_oct": -0.8, "low_mid_db": -6.0, "sub_db": -20.0, "peak_over_average_db": peaks,
+                    "low_side_db": -20.0, "correlation": 0.8, "mono_loss_db": -0.5}, **more}
+
+
+SECTIONED = {"style": "house", "bpm": 124, "master": {"lufs": -9.0},
+             "sections": [{"name": "build", "kind": "build", "from": 1, "to": 9}, {"name": "drop 1", "kind": "drop", "from": 9, "to": 17},
+                          {"name": "drop 2", "kind": "drop", "from": 25, "to": 33}],
+             "tracks": [{"name": "kick", "sound": "kick.punch"}, {"name": "bass", "sound": "bass.sub"}, {"name": "pad", "sound": "pad.warm"},
+                        {"name": "voice", "part": "voice"}]}
+ROLES = {"kick": "kick", "bass": "bass", "pad": "chords", "voice": "voice"}
+
+
+def _got(passages, **master):
+    return {"roles": ROLES, "peaks": {}, "master": master, "masked_bars": 0, "passages": passages}
+
+
+def test_loudness_goes_on_to_the_aim_until_a_floor_and_the_floor_is_named():
+    got = _got([_drop("drop 1", -11.0), _drop("drop 2", -10.9)], max_limiting_db=1.0)
+    faults = standards.judge(SECTIONED, got)
+    aim = [f for f in faults if f.get("aim")]
+    assert [f["where"] for f in aim] == ["drop 2"] and aim[0]["severity"] > 0 and aim[0]["off"] == -1.9
+    moved = engineer.apply(SECTIONED, [m for m in engineer.propose(SECTIONED, faults, got) if m[0] == "master"])
+    assert moved["master"]["lufs"] > -9.0
+    assert "no floor" in engineer.stopped_by(got)
+    flat = _got([_drop("drop 1", -11.0, peaks=9.2), _drop("drop 2", -10.9, peaks=9.3)], max_limiting_db=1.0)
+    assert not [m for m in engineer.propose(SECTIONED, standards.judge(SECTIONED, flat), flat) if m[0] == "master"]
+    assert "peak over average" in engineer.stopped_by(flat)
+    assert "reached" in engineer.stopped_by(_got([_drop("drop 1", -9.2)]))
+
+
+def test_a_drop_that_keeps_its_bass_before_it_gets_it_taken_out_build_or_not():
+    got = _got([_drop("drop 1", -9.0, bass_out_db=1.0), _drop("drop 2", -9.0, bass_out_db=12.0)])
+    faults = standards.judge(SECTIONED, got)
+    assert [f["where"] for f in faults if f["id"] == "bass_out"] == ["drop 1"]
+    changed = engineer.apply(SECTIONED, [m for m in engineer.propose(SECTIONED, faults, got) if m[0] == "bass out"])
+    kick = next(t for t in changed["tracks"] if t["name"] == "kick")
+    assert kick["moves"]["highpass"] == [[1, engineer.BASS_REST_HZ], [8, engineer.BASS_OUT_HZ, "hold"], [9, engineer.BASS_REST_HZ, "hold"]]
+    assert "moves" not in next(t for t in changed["tracks"] if t["name"] == "pad")
+    again = engineer.apply(changed, [m for m in engineer.propose(changed, standards.judge(changed, _got(
+        [_drop("drop 2", -9.0, bass_out_db=0.0)])), _got([_drop("drop 2", -9.0, bass_out_db=0.0)])) if m[0] == "bass out"])
+    assert len(next(t for t in again["tracks"] if t["name"] == "kick")["moves"]["highpass"]) == 5, "both bars, one move"
+
+
+def test_a_quieter_second_drop_is_lifted_in_its_own_section():
+    got = _got([_drop("drop 1", -9.0, bass_out_db=12.0), _drop("drop 2", -10.5, bass_out_db=12.0)])
+    nothing = dict.fromkeys(("low", "voice band", "over lead", "air", "low side", "side", "sub", "square", *standards.REGIONS), 0.0)
+    got["passages"][1]["tracks"] = {n: nothing | {"thirds": [-200.0] * len(passage.CENTRES)} for n in ("kick", "pad", "voice")}
+    faults = standards.judge(SECTIONED, got)
+    later = [f for f in faults if f["id"] == "later_drop"]
+    assert [f["where"] for f in later] == ["drop 2"] and later[0]["value"] == -1.5
+    changed = engineer.apply(SECTIONED, [m for m in engineer.propose(SECTIONED, faults, got) if m[0][0] == "later"])
+    level = {t["name"]: (t.get("moves") or {}).get("level") for t in changed["tracks"]}
+    assert level["pad"] == [[1, 0.0], [25, 1.4, "hold"], [33, 0.0, "hold"]] and level["voice"] is None and level["bass"] is None
+
+
+def test_what_a_style_forbids_stays_off_a_recording():
+    score = {"style": "club", "bpm": 128, "sections": [], "tracks": [{"name": "hook", "part": "melody"},
+                                                                       {"name": "kick", "sound": "kick.punch"}]}
+    never, ratio = engineer._never(score)
+    assert {"saturation", "clip"} <= never and ratio <= 2.5
+    engineer._device(score, "hook", "song", "eq")
+    strip = score["tracks"][0]["strip"]
+    assert not never & {d["kind"] for d in strip} and all(d.get("ratio", 1) <= ratio for d in strip if d["kind"] == "compressor")
+    got = {"roles": {"hook": "song", "kick": "kick"}, "peaks": {"hook": -1.0, "kick": -2.0}, "master": {"max_limiting_db": 7.0},
+           "passages": []}
+    over = [{"id": "limiting", "where": "the master", "off": 2.0, "severity": 2.0, "value": 7.0},
+            {"id": "one_track_peaks", "where": "d", "off": 0.2, "severity": 2.0, "value": 0.5, "track": "hook", "level_db": -12.0}]
+    changed = engineer.apply(score, engineer.propose(score, over, got))
+    assert not [d for d in changed["tracks"][0]["strip"] if d["kind"] == "clip"]
+    fresh = {"style": "club", "bpm": 128, "tracks": [{"name": "hook", "part": "lead", "role": "lead"}]}
+    told = engineer._clean_takes(fresh)
+    assert told and "strip" in fresh["tracks"][0] and not never & {d["kind"] for d in fresh["tracks"][0]["strip"]}
+    assert engineer._clean_takes({"style": "club", "tracks": [{"name": "v", "part": "voice"}]}) == [], "the singer's chain is not mine"

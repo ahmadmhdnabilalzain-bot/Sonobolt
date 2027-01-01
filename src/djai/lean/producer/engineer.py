@@ -16,7 +16,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from . import devices_presets, passage, standards, styles
-from .render import _channel, render
+from .render import VOICE_PARTS, _channel, render
 from .render_mix import BUSES
 
 ROUNDS = 4
@@ -29,6 +29,7 @@ CLIP_FIRST = -2.0                    # a part's own peaks clipped this far under
 IDLE_DB = 1.5                        # the limiter taking less than this is not what flattens a mix
 USUAL_BUS = {"drums": ("drums", "drums.parallel"), "music": ("music",), "voice": ("voice",)}
 ROOM_DB = 1.5                        # peak over average to spare before a bus is clipped for loudness
+BASS_REST_HZ, BASS_OUT_HZ = 10.0, 180.0     # the high-pass move: at rest, and over the bar before a drop
 SOFTEN_STEP_DB, SOFTEN_MOST_DB = 4.0, 16.0   # a spiky drum track's peaks, softened a step a round
 SOFTEN_ATTACK_LOST_DB = 1.0          # its own hits may lose this much attack, no more
 CLIP_STEP_UP_DB = 1.5                # and goes this much deeper a round while a quiet drop has room
@@ -42,6 +43,21 @@ def _track(score: dict, name: str) -> dict:
     return next(t for t in score["tracks"] if t["name"] == name)
 
 
+NEVER = ("saturation", "clip", "chorus", "doubler", "chain")   # on a recording, where the style names no list of its own
+
+
+def _never(score: dict) -> tuple[set, float]:
+    """What the score's style forbids on a recorded take, and the most a compressor on one may do."""
+    style = score.get("style")
+    light = (styles.style(style, score.get("variant")).rules.get("light") or {}) if style else {}
+    return set(light.get("never", NEVER)), float(light.get("most_ratio", 2.5))
+
+
+def _is_take(track: dict, role: str) -> bool:
+    """A recorded take of the song that is not the singer: kept clean apart from EQ and light compression."""
+    return "part" in track and role != "voice"
+
+
 def _device(score: dict, name: str, role: str, kind: str) -> dict:
     """The engineer's device of ``kind`` at the end of the track's strip; the usual chain is written out first, so that
     nothing else of the sound changes."""
@@ -50,13 +66,37 @@ def _device(score: dict, name: str, role: str, kind: str) -> dict:
         style = score.get("style")
         widths = {"kick": 0.0, "bass": 0.0, **(styles.style(style, score.get("variant")).width if style else {})}
         job = SimpleNamespace(role=role, part=track.get("part"), clock=SimpleNamespace(bpm=float(score.get("bpm") or 124.0)))
-        chain = _channel(track, job, style, widths)
-        track["strip"] = [{"kind": k, **settings} for k, settings in chain]
+        chain = [{"kind": k, **settings} for k, settings in _channel(track, job, style, widths)]
+        track["strip"] = _clean(score, chain) if _is_take(track, role) else chain
     for step in track["strip"]:
         if step.get("why") == MARK and step["kind"] == kind:
             return step
     track["strip"].append({"kind": kind, "why": MARK})
     return track["strip"][-1]
+
+
+def _clean(score: dict, chain: list) -> list:
+    """``chain`` as the style lets it stand on a recording."""
+    never, ratio = _never(score)
+    return [d | {"ratio": min(float(d["ratio"]), ratio)} if d["kind"] == "compressor" and "ratio" in d else d
+            for d in chain if d["kind"] not in never]
+
+
+def _clean_takes(score: dict) -> list[str]:
+    """Write a clean strip on every recorded take whose usual chain carries something its style forbids; what was done."""
+    style, told = score.get("style"), []
+    for track in score.get("tracks") or []:
+        role = track.get("role") or ("voice" if track.get("part") in VOICE_PARTS else "song")
+        if not _is_take(track, role) or "strip" in track or not style:
+            continue
+        widths = {"kick": 0.0, "bass": 0.0, **styles.style(style, score.get("variant")).width}
+        job = SimpleNamespace(role=role, part=track["part"], clock=SimpleNamespace(bpm=float(score.get("bpm") or 124.0)))
+        chain = [{"kind": k, **settings} for k, settings in _channel(track, job, style, widths)]
+        never = _never(score)[0]
+        if dirty := sorted({d["kind"] for d in chain if d["kind"] in never}):
+            track["strip"] = _clean(score, chain)
+            told.append(f"{track['name']}: a recording, its strip written without {', '.join(dirty)} (the style forbids it there)")
+    return told
 
 
 def _bell(score: dict, name: str, role: str, hz: float, db: float) -> None:
@@ -104,7 +144,7 @@ def _master_move(score: dict, faults: list, got: dict) -> tuple | None:
     if down:
         step = -min(down + 0.2, 2.5)
     else:
-        quiet = worst.get(("loudness", False), 0.0)
+        quiet = worst.get(("loudness", False), 0.0) if not _at_a_floor(got) else 0.0
         # a dB more loudness costs the limiter more than a dB: the other moves of a round raise peaks too
         step = min(quiet + 0.2, (standards.standard("limiting")["high"] - 0.3 - limiting) / 1.5, 1.5) if quiet else 0.0
         if step < 0.3 or got["master"].get("reached") is False:
@@ -118,6 +158,35 @@ def _master_move(score: dict, faults: list, got: dict) -> tuple | None:
 
     why = "the limiter was at work too hard or the drop too loud" if step < 0 else "the drop was under its loudness"
     return ("master", max(f["severity"] for f in faults), f"master lufs {now:g} -> {new:g}: {why}", change)
+
+
+def _at_a_floor(got: dict, room: float = 0.5) -> list[str]:
+    """The floors the drops stand at (within ``room``), in words: loudness goes no further there."""
+    drops = [p for p in got.get("passages") or [] if p["kind"] == "drop"]
+    out = []
+    peaks = min((p["mix"]["peak_over_average_db"] for p in drops if "peak_over_average_db" in p.get("mix", {})), default=None)
+    hits = min((p["attack"] for p in drops if p.get("attack") is not None), default=None)
+    for value, name, words in ((peaks, "peak_over_average", "peak over average"), (hits, "attack", "the hits' attack")):
+        floor = standards.standard(name)["low"]
+        if value is not None and value < floor + room:
+            out.append(f"the floor of {words} ({value:g} dB, {floor:g} at least)")
+    return out
+
+
+def stopped_by(got: dict) -> str:
+    """Why the loudest drop stands where it does, in words."""
+    drops = [p for p in got["passages"] if p["kind"] == "drop"]
+    aim, loudest = standards.standard("loudness")["aim"], max(p["lufs"] for p in drops)
+    if loudest >= aim - standards.REMARK_SLACK:
+        return f"the aim of {aim:g} LUFS is reached"
+    if floors := _at_a_floor(got):
+        return " and ".join(floors)
+    master = got["master"]
+    if master.get("reached") is False and master.get("said"):
+        return f"the master: {master['said']}"
+    if (master.get("max_limiting_db") or 0.0) >= standards.standard("limiting")["high"] - 0.3:
+        return "the limiter at its cap"
+    return "no floor: no move a score can make brought it closer in the rounds there are"
 
 
 def propose(score: dict, faults: list, got: dict) -> list[tuple]:
@@ -229,6 +298,8 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
                     lambda s, n=name: _bell(s, n, roles[n], 2500, -2.0))
     _density_move(score, faults, got, add)
     _soften_move(score, faults, got, add)
+    _bass_out_move(score, faults, got, add)
+    _later_drop_move(score, faults, passages, roles, add)
     _bus_move(score, faults, got, add)
     _clipper_move(faults, got, out, add)
     # squashed peaks or hits and a clipper at work: it backs off, and the loudness gives way
@@ -248,7 +319,8 @@ def _density_move(score: dict, faults: list, got: dict, add) -> None:
     # never for loudness: clipping the hits for it costs their attack, and loudness gives way (measured by the devices part)
     tight = [f for f in faults if f["id"] == "limiting" and f["off"] > 0]
     done = {t["name"] for t in score["tracks"] for d in t.get("strip") or [] if d.get("why") == MARK and d["kind"] == "clip"}
-    loud = [n for n, r in got["roles"].items() if r in (*standards.GROUPS["drums"], "voice", "bass") and n in got["peaks"]]
+    loud = [n for n, r in got["roles"].items() if r in (*standards.GROUPS["drums"], "bass") and n in got["peaks"]
+            and "part" not in _track(score, n)]
     names = sorted((n for n in loud if n not in done), key=lambda n: -got["peaks"][n])[:2]
     if not tight or not names:
         return
@@ -258,6 +330,49 @@ def _density_move(score: dict, faults: list, got: dict, add) -> None:
             _device(s, n, got["roles"][n], "clip").update(relative=True, ceiling_db=CLIP_FIRST, knee_db=2.0)
 
     add("density", tight[0], f"{' and '.join(names)}: peaks clipped {-CLIP_FIRST:g} dB (the limiter was over its cap)", change)
+
+
+def _drop_span(score: dict, where: str) -> tuple | None:
+    return next(((s["from"], s["to"]) for s in score.get("sections") or []
+                 if s["kind"] == "drop" and (s.get("name") or s["kind"]) == where), None)
+
+
+def _bass_out_move(score: dict, faults: list, got: dict, add) -> None:
+    """The low end out for the bar before every drop that keeps it: a high-pass over that bar on the bass and the kick."""
+    wanted = [(f, span) for f in faults if f["id"] == "bass_out" and (span := _drop_span(score, f["where"])) and span[0] > 1]
+    names = [n for n, r in got["roles"].items() if r in ("bass", "kick")]
+    if not wanted or not names:
+        return
+    bars = sorted({(span[0] - 1, span[0]) for _, span in wanted})
+
+    def change(s):
+        for n in names:
+            track = _track(s, n)
+            values = _sections_of((track.get("moves") or {}).get("highpass") or [], BASS_REST_HZ)
+            if values is None:                          # it moves its high-pass already: the level goes instead
+                _section_level(s, n, bars, -18.0)
+                continue
+            _write_sections(track, "highpass", BASS_REST_HZ, values | {bar: BASS_OUT_HZ for bar in bars})
+
+    add("bass out", wanted[0][0], f"{', '.join(names)}: high-pass {BASS_OUT_HZ:g} Hz for the bar before "
+        f"{', '.join(f['where'] for f, _ in wanted)} (the low end has to leave before a drop)", change)
+
+
+def _later_drop_move(score: dict, faults: list, passages: dict, roles: dict, add) -> None:
+    """A later drop never quieter than the first: what plays round the singer up in that section alone."""
+    for f in faults:
+        span = _drop_span(score, f["where"])
+        if f["id"] != "later_drop" or not span:
+            continue
+        db = round(min(-f["off"] + 0.2, 2.0), 1)
+        names = sorted(n for n in passages[f["where"]]["tracks"] if roles[n] != "voice")
+
+        def change(s, names=names, db=db, span=span):
+            for n in names:
+                _section_level(s, n, [span], db)
+
+        add(("later", f["where"]), f, f"{f['where']}: the music {db:+.1f} dB for the section (it stood {f['value']:g} dB "
+            "against the first drop)", change)
 
 
 def _softened(score: dict, name: str) -> float:
@@ -271,7 +386,7 @@ def _soften_move(score: dict, faults: list, got: dict, add) -> None:
     its share is normal. The loop takes the step back where the track's own attack suffers."""
     worst: dict = {}
     for f in faults:
-        if f["id"] == "one_track_peaks" and f["track"] not in got.get("soften_blocked", ()):
+        if f["id"] == "one_track_peaks" and f["track"] not in got.get("soften_blocked", ()) and "part" not in _track(score, f["track"]):
             worst[f["track"]] = max(worst.get(f["track"], f), f, key=lambda g: g["value"])
     for name, f in worst.items():
         depth = _softened(score, name) + SOFTEN_STEP_DB
@@ -328,11 +443,11 @@ def _bus_move(score: dict, faults: list, got: dict, add) -> None:
         for bus, share in (p.get("bus_peaks") or {}).items():
             held[bus] = held.get(bus, 0.0) + share / len(drops)
     done = {b["why"].removeprefix(f"{MARK} ") for b in (score.get("buses") or {}).values() if str(b.get("why", "")).startswith(MARK)}
-    left = sorted((b for b in held if b not in done and b != "fx" and held[b] > 0.15), key=lambda b: -held[b])
+    left = sorted((b for b in held if b not in done and b not in ("fx", "voice") and held[b] > 0.15), key=lambda b: -held[b])
     if not left:
         return
     bus = left[0]
-    members = [n for n, r in got["roles"].items() if BUSES.get(r) == bus]
+    members = [n for n, r in got["roles"].items() if BUSES.get(r) == bus and "part" not in _track(score, n)]    # recordings stay clean
     if not members:
         return
 
@@ -370,18 +485,42 @@ def _drop_level(score: dict, key: str, names: list, db: float, passages: dict, f
 
     def change(s):
         for n in names:
-            track = _track(s, n)
-            before = (track.get("moves") or {}).get("level")
-            now = float(before[1][1]) if before and len(before) > 1 else 0.0
-            ours = [[1, 0.0]] + [point for a, b in spans for point in ([a, now, "hold"], [b, 0.0, "hold"])]
-            if before and before != ours:               # the producer's own move stays: the level goes all over instead
+            if not _section_level(s, n, spans, d):      # the producer's own level move stays: the level goes all over instead
                 _level(s, n, d)
-                continue
-            value = round(max(min(now + d, 12.0), -12.0), 1)
-            track.setdefault("moves", {})["level"] = [[1, 0.0]] + [point for a, b in spans
-                                                                  for point in ([a, value, "hold"], [b, 0.0, "hold"])]
 
     add((key, "drops"), f, what, change)
+
+
+def _sections_of(points: list, rest: float) -> dict | None:
+    """``{(from, to): value}`` of a move this loop wrote (``rest`` everywhere else); None for anyone else's."""
+    if not points:
+        return {}
+    if len(points) % 2 != 1 or points[0] != [1, rest]:
+        return None
+    out = {}
+    for up, down in zip(points[1::2], points[2::2]):
+        if len(up) != 3 or len(down) != 3 or up[2] != "hold" or down[1:] != [rest, "hold"]:
+            return None
+        out[up[0], down[0]] = up[1]
+    return out
+
+
+def _write_sections(track: dict, kind: str, rest: float, values: dict) -> None:
+    track.setdefault("moves", {})[kind] = [[1, rest]] + [point for (a, b), v in sorted(values.items())
+                                                        for point in ([a, v, "hold"], [b, rest, "hold"])]
+
+
+def _section_level(score: dict, name: str, spans: list, db: float) -> bool:
+    """``db`` more for ``name`` over ``spans`` (bars), on top of what the loop set there before; False where the track has a
+    level move of its own, which is left as it is."""
+    track = _track(score, name)
+    values = _sections_of((track.get("moves") or {}).get("level") or [], 0.0)
+    if values is None:
+        return False
+    for span in spans:
+        values[span] = round(max(min(values.get(span, 0.0) + db, 12.0), -12.0), 1)
+    _write_sections(track, "level", 0.0, values)
+    return True
 
 
 def _verse_move(score: dict, faults: list, passages: dict, roles: dict, add) -> None:
@@ -394,17 +533,15 @@ def _verse_move(score: dict, faults: list, passages: dict, roles: dict, add) -> 
     up = faults[0]["off"] > 0
     db = round(min(max(abs(f["off"]) for f in faults) + 0.3, 2.0) * (1 if up else -1), 1)
     sounding = {n for f in faults for n in passages[f["where"]]["tracks"]}
-    names = [n for n in sounding if (roles[n] == "voice") is up and "level" not in (_track(score, n).get("moves") or {})]
+    names = [n for n in sounding if (roles[n] == "voice") is up
+             and _sections_of((_track(score, n).get("moves") or {}).get("level") or [], 0.0) is not None]
     if not names:
         return
     where = sorted(spans[f["where"]] for f in faults)
 
     def change(s, names=sorted(names), d=db, where=where):
         for n in names:
-            points = [[1, 0.0]]
-            for a, b in where:
-                points += [[a, d, "hold"], [b, 0.0, "hold"]]
-            _track(s, n).setdefault("moves", {})["level"] = points
+            _section_level(s, n, where, d)
 
     add("verses", faults[0], f"{', '.join(f['where'] for f in faults)}: {'voice' if up else 'the bed'} {db:+.1f} dB for the section "
         f"(stood {', '.join(format(f['value'], 'g') for f in faults)} dB under the drop)", change)
@@ -427,8 +564,10 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
         got = standards.measure(s, rendered)
         return got, standards.judge(s, got), rendered
 
+    score = copy.deepcopy(score)
+    cleaned = _clean_takes(score)            # a style's do-not is law, whatever the weights say
     got, faults, rendered = look(score)
-    weights, told = [standards.penalty(faults)], []
+    weights, told = [standards.penalty(faults)], list(cleaned)
     used = 0
     first_attack, blocked = _attack_of(got), set()
     while used < rounds - 1:             # the last round is kept for the limiter's cap
@@ -525,6 +664,10 @@ def mend(score: dict, material, *, rounds: int = MEND_ROUNDS, render_it=render) 
              else "no move a score can make brought it up within the floors")
     remarks = [f"remark: {r['mark']} is {r['after']} (aimed {r['asked']}); {cause}" for r in rows if r["met"] == "remark"]
     unmet += ["not measured: the score has no drop" for _ in [0] if all(r["met"] is None for r in rows)]
+    loudest = [p["lufs"] for p in got["measured"]["passages"] if p["kind"] == "drop"]
+    if loudest:
+        remarks.append(f"the loudest drop is {max(loudest):.1f} LUFS (aim {standards.standard('loudness')['aim']:g}); stopped by "
+                       f"{stopped_by(got['measured'])}")
     return {"score": got["score"], "table": rows, "unmet": unmet, "remarks": remarks, "notes": got["notes"], "report": got["report"]}
 
 

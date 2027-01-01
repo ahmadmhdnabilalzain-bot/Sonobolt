@@ -250,7 +250,7 @@ causes = [
 "production.riser-ends-on-the-one" = { stage = "automation", tools = ["score:fx"], checks = ["tension", "clicks"] }
 "production.gap-before-the-drop" = { stage = "automation", tools = ["score:fx"], checks = ["std:bass_out", "gaps", "tension"] }
 "production.mark-the-release" = { stage = "automation", tools = ["score:fx"], checks = ["drop_strongest"] }
-"production.what-returns-at-the-drop" = { stage = "automation", tools = ["score:pattern"], checks = ["second_drop", "energy_sections"] }
+"production.what-returns-at-the-drop" = { stage = "automation", tools = ["score:pattern"], checks = ["std:later_drop", "second_drop", "energy_sections"] }
 "production.lower-the-build-not-raise-the-drop" = { stage = "automation", tools = ["score:moves", "score:level"], checks = ["std:drop_over_build", "drop_strongest", "breaks_lower"] }
 "production.contrast-in-db" = { stage = "automation", tools = ["reference", "score:moves"], checks = ["std:verse_under_drop", "energy_loud", "energy_curve", "breaks_lower", "ref:singer_level"] }
 "production.contrast-in-parts" = { stage = "automation", tools = ["device:colour", "score:pattern"], checks = ["energy_curve", "unchanged"] }
