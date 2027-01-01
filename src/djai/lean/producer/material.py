@@ -110,28 +110,6 @@ class Material:
         """A first and a second thing to build the remix on, with why (``reading.hook_choice``)."""
         return reading.hook_choice(self.figure, self.tunes.get("sung"), self.loops)
 
-    @property
-    def not_read(self) -> dict[str, str]:
-        """What could not be read, and why: ``{"words": ..., "sung": ...}``. What is named here is unknown, never empty."""
-        out = {}
-        if not self.words:
-            if section_file.words_of(self.folder) is None:
-                out["words"] = "no transcription in the song's folder"
-            elif self.phrases:
-                out["words"] = "the transcription heard none, though the voice sounds"
-        if self.phrases and "sung" not in self.tunes:
-            out["sung"] = "no returning line of the singer could be read"
-        return out
-
-    def words_between(self, a: float, b: float) -> str:
-        """The answer to "what is sung from bar ``a`` to bar ``b``": the words, or why there are none; never an empty list."""
-        if why := self.not_read.get("words"):
-            return f"words: not read ({why})"
-        if not self.words:
-            return "words: none, nobody sings in this song"
-        found = [[w["from"], w["to"], w["word"]] for w in self.words if a <= w["from"] < b]
-        return "words [from, to, word]: " + json.dumps(found, ensure_ascii=False) if found else "words: none sung in these bars"
-
     def take(self, part: str, a: float, b: float, bpm: float, stretch: float = 1, pitch: float = 0) -> np.ndarray:
         """Song bars ``a`` to ``b`` of a part at the remix's tempo: exactly ``(b - a) * stretch * 4 * 60 / bpm`` seconds.
 
@@ -156,6 +134,28 @@ class Material:
         sung = {"lines": [{"places": [[a, a + 1] for a, g in self.bar_groups if g == group]}
                           for group in dict.fromkeys(g for _, g in self.bar_groups)]}
         return {"by": self.lyrics["by"], "lines": round(share, 3), "lost": lost, "bars": round(anchors.kept(sung, ranges)[0], 3)}
+
+    @property
+    def not_read(self) -> dict[str, str]:
+        """What could not be read, and why: ``{"words": ..., "sung": ...}``. What is named here is unknown, never empty."""
+        out = {}
+        if not self.words:
+            if section_file.words_of(self.folder) is None:
+                out["words"] = "no transcription in the song's folder"
+            elif self.phrases:
+                out["words"] = "the transcription heard none, though the voice sounds"
+        if self.phrases and "sung" not in self.tunes:
+            out["sung"] = "no returning line of the singer could be read"
+        return out
+
+    def words_between(self, a: float, b: float) -> str:
+        """The answer to "what is sung from bar ``a`` to bar ``b``": the words, or why there are none; never an empty list."""
+        if why := self.not_read.get("words"):
+            return f"words: not read ({why})"
+        if not self.words:
+            return "words: none, nobody sings in this song"
+        found = [[w["from"], w["to"], w["word"]] for w in self.words if a <= w["from"] < b]
+        return "words [from, to, word]: " + json.dumps(found, ensure_ascii=False) if found else "words: none sung in these bars"
 
     def text(self) -> str:
         """The song as the producer reads it."""
