@@ -33,7 +33,7 @@
   "name": "energy_sections",
   "state": "ok",
   "bar": 101,
-  "text": "Each section against the original's strongest 8 bars, in strength: intro +1.0, verse, no low end -4.5, beat back -0.5, build -5.1, drop 1 +1.1, sung break -1.0, beat back 2 +1.0, drop 2 +0.9, outro +0.8. The weakest drop is drop 2 at bar 101 (strength = low end against loudness/4 + 3 log2(1 + onsets a second) + brightness/6, a chosen mix that no file's loudness moves)."
+  "text": "Each section against the original's strongest 8 bars, in strength: intro +1.0, verse, no low end -4.5, beat back -0.5, build -5.3, drop 1 +1.1, sung break -1.0, beat back 2 +1.1, drop 2 +0.9, outro +0.8. The weakest drop is drop 2 at bar 101 (strength = low end against loudness/4 + 3 log2(1 + onsets a second) + brightness/6, a chosen mix that no file's loudness moves)."
  },
  {
   "name": "drop_strongest",
@@ -189,7 +189,7 @@
   "name": "sibilance",
   "state": "ok",
   "bar": null,
-  "text": "The sharpest s sounds of the voice (5 to 9.5 kHz, against its usual singing level) are +1.7 dB against the song's own voice part. A LEAD: it compares the sharpest half per cent of moments, not how it sounds."
+  "text": "The sharpest s sounds of the voice (5 to 9.5 kHz, against its usual singing level) are +1.6 dB against the song's own voice part. A LEAD: it compares the sharpest half per cent of moments, not how it sounds."
  },
  {
   "name": "loudness",
