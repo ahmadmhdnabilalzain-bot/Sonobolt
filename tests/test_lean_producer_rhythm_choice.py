@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from djai.lean.producer import rhythm_choice as rc
-from djai.lean.producer import rhythms, score, sound_registry
+from djai.lean.producer import score, sound_registry
 
 RATE, BPM, BARS = 44100, 120.0, 8
 
@@ -28,14 +28,16 @@ def drums(low: list[float], high: list[float] = ()) -> np.ndarray:
     return x
 
 
-STRAIGHT = drums([0, 1, 2, 3], [1, 3, 0.5, 1.75, 2.5])
+MAQSUM = drums([0, 2], [0.5, 1.5, 3])             # dum on 1 and 3, tek on the places of maqsum
+SAIDI = drums([0, 1.5, 2], [0.5, 3])
+WESTERN = drums([0, 1, 2, 3], [1, 3])              # four on the floor, clap on two and four
 THREES = drums([0, 2], [i / 3 for i in range(12)])
 
 
 def test_the_beat_is_read_from_the_drums():
-    straight, threes = rc.read_beat(STRAIGHT, RATE, BPM), rc.read_beat(THREES, RATE, BPM)
-    assert straight.bars == BARS and straight.triplet < 0.2 < 0.6 < threes.triplet
-    assert set(np.argsort(straight.low)[-4:]) == {0, 12, 24, 36}         # 48 places a bar
+    western, threes = rc.read_beat(WESTERN, RATE, BPM), rc.read_beat(THREES, RATE, BPM)
+    assert western.bars == western.of == BARS and western.triplet < 0.2 < 0.6 < threes.triplet
+    assert set(np.argsort(western.low)[-4:]) == {0, 12, 24, 36}         # 48 places a bar
     assert rc.read_beat(np.zeros((RATE * 4, 2), np.float32), RATE, BPM).bars == 0
 
 
@@ -47,17 +49,28 @@ def test_the_origin_is_read_from_the_script_and_the_maqam():
     assert rc.origin_of([], maqam="rast") == "arabic"
 
 
-@pytest.mark.parametrize("origin, family", [("khaleeji", "khaleeji"), ("egyptian", "arabic"), ("desi", "desi")])
-def test_the_first_proposal_follows_the_origin_and_says_why(origin, family):
-    found = rc.propose(rc.read_beat(STRAIGHT, RATE, BPM), BPM, origin=origin)
-    assert 1 <= len(found) <= 3 and found[0]["family"] == family
-    assert all(p["name"] in rhythms.RHYTHMS and origin in p["reason"] and "fit" in p["reason"] for p in found[:1])
-    assert len({p["name"] for p in found}) == len(found)
+@pytest.mark.parametrize("beat, name", [(MAQSUM, "maqsum"), (SAIDI, "saidi")])
+def test_it_tells_rhythms_apart_and_says_the_fit(beat, name):
+    found = rc.propose(rc.read_beat(beat, RATE, BPM), BPM)
+    assert found[0]["name"] == name and found[0]["fit"] >= rc.MIN_FIT and "fit" in found[0]["reason"]
+    assert len(found) <= 3 and all(p["fit"] >= rc.MIN_FIT and p["family"] != "desi" for p in found)
 
 
-def test_a_song_in_threes_gets_a_rhythm_in_threes():
-    found = rc.propose(rc.read_beat(THREES, RATE, BPM), BPM)
-    assert rhythms.RHYTHMS[found[0]["name"]].places == 12
+@pytest.mark.parametrize("origin", ["", "arabic", "desi"])
+def test_a_plain_western_beat_gets_none_whatever_the_origin(origin):
+    assert rc.propose(rc.read_beat(WESTERN, RATE, BPM), BPM, origin=origin) == []
+
+
+def test_drums_in_few_of_the_songs_bars_get_none():
+    thin = MAQSUM.copy()
+    thin[int(2 * 4 * 60 / BPM * RATE):] = 0                           # two bars of eight
+    assert rc.propose(rc.read_beat(thin, RATE, BPM), BPM) == []
+
+
+def test_the_origin_orders_what_fits_and_never_lets_a_desi_rhythm_into_another_song():
+    beat = rc.read_beat(MAQSUM, RATE, BPM)
+    assert [p["name"] for p in rc.propose(beat, BPM, origin="desi")] == [p["name"] for p in rc.propose(beat, BPM, origin="egyptian")]
+    assert "egyptian" in rc.propose(beat, BPM, origin="egyptian")[0]["reason"]
 
 
 def test_the_main_rhythm_enters_at_the_choruses_and_drops_and_the_second_where_it_is_thin():
@@ -121,12 +134,35 @@ class Song:
     words = [{"word": "يا"}, {"word": "ليل"}]
     sections = [{"name": "chorus", "kind": "chorus", "from": 1, "to": 9}]
 
+    def __init__(self, drum_part=MAQSUM):
+        self.drum_part = drum_part
+
     def take(self, part, a, b, bpm, **_):
-        return STRAIGHT
+        return self.drum_part
 
 
 def test_the_tool_says_what_to_write_why_and_what_is_missing():
     said = rc.tool(Song(), style="club")
-    assert '"rhythm"' in said and "arabic" in said and "chorus" in said
+    assert '"rhythm": "maqsum"' in said and "arabic" in said and "chorus" in said
     assert "stand" in said and "nobody has heard" in said.lower()
     assert len(said) < 2500
+
+
+def test_the_tool_says_when_it_proposes_none_and_why():
+    said = rc.tool(Song(WESTERN), style="club")
+    assert "No rhythm proposed" in said and "western" in said and '"rhythm"' not in said
+
+
+def test_a_long_stretch_of_drums_is_enough_even_in_under_half_the_song():
+    long = np.concatenate([np.tile(MAQSUM, (5, 1)), np.zeros((len(MAQSUM) * 20, 2), np.float32)])      # 40 bars of 200
+    assert rc.propose(rc.read_beat(long, RATE, BPM), BPM)[0]["name"] == "maqsum"
+
+
+def test_a_song_whose_two_halves_read_differently_gets_none():
+    long = lambda part: np.tile(part, (5, 1))                                                 # 40 bars
+    same = rc.read_beat(np.concatenate([long(MAQSUM), long(MAQSUM)]), RATE, BPM)
+    torn = rc.read_beat(np.concatenate([long(MAQSUM), long(SAIDI)]), RATE, BPM)
+    half = rc.read_beat(np.concatenate([long(MAQSUM), long(WESTERN)]), RATE, BPM)
+    assert [h.bars for h in same.halves] == [40, 40] and rc.propose(same, BPM)[0]["name"] == "maqsum"
+    assert rc.propose(torn, BPM) == [] and "halves" in rc.why_none(torn) and "saidi" in rc.why_none(torn)
+    assert rc.propose(half, BPM) == [] and "halves" in rc.why_none(half) or "western" in rc.why_none(half)

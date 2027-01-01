@@ -159,3 +159,20 @@ def test_each_kind_has_its_own_log_drum(variant, sound):
         pytest.skip(f"{sound} is not in this tree")
     assert styles.style("amapiano", variant).bass["sound"] == sound
     assert (sound_registry.sounds()[sound].low, sound_registry.sounds()[sound].high) == (28, 60)
+
+
+def test_it_keeps_the_general_rules_that_hold_for_it_and_not_the_one_that_does_not():
+    rules = style().rules
+    assert rules["drop_lead"][0] == "recorded hook" and rules["bass_with_beat"] is True and rules["lines_kept"] == 0.7
+    assert "under_singer_db" not in rules          # the new backing is the log drum and keys, not the song's own instruments
+    assert styles.problems("amapiano") == []
+
+
+def test_the_low_end_runs_under_the_singer():
+    # DJAI-711: almost no low bass was heard under the sung parts of the first full remix
+    for a in style().arrangements:
+        parts = getattr(a, "sections", None) or a["sections"]
+        for s in parts:
+            roles = getattr(s, "roles", None) or s["roles"]
+            if "voice" in roles:
+                assert "bass" in roles, (getattr(a, "name", ""), s)

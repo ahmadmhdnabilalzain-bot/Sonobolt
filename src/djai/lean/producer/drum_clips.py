@@ -43,7 +43,8 @@ def _score(style: str, key: str, chords) -> dict:
     score["style"] = style
     got = kick_choice.choose(key, chords, drum_judge.BPM, style, bass_of(style))
     kick = next(t for t in score["tracks"] if t["name"] == "kick")
-    kick.update(values=got["values"], level=got["level"])
+    # the clips turn the kick, not the bass: the same balance, and club's beat stays as it passed
+    kick.update(values=got["values"], level=-got["bass_level"])
     root = kick_choice.NAMES[kick_choice._chord(kick_choice.home(chords) or key)[0]]
     low = f"{root}1" if kick_choice.pitch_class(root) >= 4 else f"{root}2"        # E1 to D#2: the bass's own octave
     score["tracks"].append({"name": "bass", "sound": bass_of(style), "duck": {"by": "kick", "depth_db": 9, "beats": 0.5},

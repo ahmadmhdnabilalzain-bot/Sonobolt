@@ -262,3 +262,22 @@ In a full beat (kick, clap, hats, sub; house style) the usual strip of a lead (E
 more than 2 dB, and the renderer finds it not masked (no range where the rest is 12 dB louder in every band it lives in). Nothing
 was changed there. The listener also calls the untouched recordings a "synthesizer" under a beat.
 
+### Songs 66, 99 and 100: the instrument offered, and the drop's level (1 January 2027)
+
+`instrument_fit.best`: song 66 gets `zither.qanun`, then `strings.violin`, then `strings.violin_short`, all in the song's own
+octave (its figure has quarter tones; the reader marks it "unsure"). Songs 99 and 100 get **nothing**: the only figure that
+returns is in the bass, so the recorded tune stands alone.
+
+Share of each part in what lies over 150 Hz, first drop of the demo builder's full beat (house), with the recorded melody part
+leading. Not a real remix score, and no person has heard it.
+
+| Song | Music at tune level +0 / +2 / +4 / +6 dB | Voice, drums, bass at +4 |
+|---|---|---|
+| 66 (qanun under) | -5.4 / -4.5 / -3.5 / -2.6 | -5.6, -6.0, -15.9 |
+| 99 | -5.3 / -4.3 / -3.4 / -2.5 | -6.0, -5.6, -16.4 |
+| 100 | -5.3 / -4.3 / -3.3 / -2.5 | -5.9, -6.0, -15.8 |
+
+The released remix of song 66 has music -3.7, drums -6.8, voice -9.9, bass -9.7 (the lead's split). So a tune that leads a drop
+wants about +4 on its track (or the house lead balance raised: production's table). The bass over 150 Hz is about 6 dB short in
+all three.
+
