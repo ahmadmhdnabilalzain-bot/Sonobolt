@@ -1280,7 +1280,7 @@ because = "In two finished club remixes of Arabic pop the singer stops at the dr
 listen_for = "A drop that no longer suggests the song."
 basis = "measured"
 source = "DJAI-683 and docs/research/REMIX-CASES.md"
-own = "Where the riff comes from: whether the measured drops replay a melody of the song has not been measured."
+own = "Where the riff comes from. In the one remix checked, the drop tune was not found in the song: its own riff framed the piece instead."
 
 [[entry]]
 id = "remix.measured-steady-low-end"
@@ -1392,3 +1392,29 @@ listen_for = "A plan made of sections into which the singing was then chopped to
 basis = "measured"
 source = "DJAI-683 and docs/research/REMIX-CASES.md"
 own = "The order of the four choices."
+
+[[entry]]
+id = "remix.measured-own-riff-frames"
+stages = ["remix"]
+symptoms = ["weak_opening", "weak_ending", "dull"]
+when = "The song has an instrumental riff of its own."
+unless = "The riff cannot be read with confidence."
+do = "Open and close the remix with it: about two bars of it, simplified, on a new instrument at the song's pitch, played from the read tune. The drops may carry a new tune."
+because = "One finished remix begins and ends on the song's own two bar riff, simplified and re-played, while the tune in its drops is not from the song."
+listen_for = "An opening that does not say which song this is, or a simplified riff that lost the notes that name it."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
+own = "Playing it from the read tune. Seen in one remix only."
+
+[[entry]]
+id = "remix.measured-one-note-bass"
+stages = ["remix"]
+symptoms = ["key_clash", "muddy", "dull", "bass_clash"]
+when = "Writing the bass of a driving club remix of an Arabic pop song."
+unless = "A song whose chord changes are part of the hook, and styles whose bass is a melody."
+do = "Keep the bass on the root for the whole remix, with the step below as a pickup, in a galloping sixteenth figure, with no chord changes. Put a kick on every beat and an open hat on the off-beats over it."
+because = "One finished remix does exactly this from start to end, so the drive comes from rhythm and nothing can clash with the singer's changes."
+listen_for = "A pickup note that sours against a held vocal note."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
+own = "Seen in one remix only."

@@ -56,8 +56,15 @@ The lead counted straight runs of at least 4 bars; seven controls with a wrong s
 | Set 3, remix B | 9 to 56; an instrumental stretch; 81 to 129 |
 
 So the remixer decides which one or two long passages to keep, where the beat enters under them, what plays in the drop and
-which short line returns. **Not measured:** whether the drop's riff replays a melody of the song. For this taste chops are
-spice, not the meal, and the pool's chopping entries are marked so.
+which short line returns. For this taste chops are spice, not the meal, and the pool's chopping entries are marked so.
+
+**Set 1, from its split parts (one remix only)**
+- The riff that opens and closes the remix is the song's own instrumental riff (about song bars 41 to 48): two bars long,
+  simplified, on a new instrument, at the same pitch.
+- The bass stays on one note through the whole remix (the root, with the step below as pickup) in a galloping sixteenth rhythm.
+  No chord changes.
+- Kick on every beat, open hat on the off-beats.
+- The tune in the drops is not found in the song. Not known: the same for the other remixes.
 
 **The third song: two remixers, two answers**
 - Remix A: 16 quiet bars, 16 of drop, 8 of break, 16 of drop.

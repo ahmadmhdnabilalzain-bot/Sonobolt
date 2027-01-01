@@ -1,7 +1,7 @@
 # Producer, part "craft": the remixer's knowledge (1 January 2027)
 
 ## What is there
-- `knowledge/topics/remix.toml`: 107 entries, stage `remix`. 3 are the owner's word (DJAI-683, 685), the rest craft: 12 `measured`
+- `knowledge/topics/remix.toml`: 109 entries, stage `remix`. 3 are the owner's word (DJAI-683, 685), the rest craft: 14 `measured`
   (the lead's figures from four finished remixes, mostly ids `remix.measured-*`), 64 `practice`, 21 `vendor`, 7 `judgement`.
 - `knowledge/examples/remix.toml`: 14 worked examples. Facts they ask for: `bpm` (the song's), `target` (a style asked for, or
   `open`), `feel` (`six-eight`, `three-three-two`, ...), `styles`, `quarter_tones`, `free_time_opening`, `voice_clean`,
@@ -19,7 +19,7 @@
 - `kn.all_examples("remix")`, or `kn.examples("remix", facts)`.
 
 ## How it was checked
-- `pytest tests/test_lean_knowledge*.py`: 568 passed. This checks the form (fields, ids, sources present, no house wording in craft,
+- `pytest tests/test_lean_knowledge*.py`: 570 passed. This checks the form (fields, ids, sources present, no house wording in craft,
   no booth control that does not exist). It does not check that a source says what an entry says.
 - Nothing was heard, and no entry is accepted by ear. The `measured` entries rest on the lead's figures, which I did not
   re-measure; they count what four remixes did, not that it sounds better.
@@ -40,7 +40,7 @@
 1. **The DJ now reads the remix pool too.** `booth/dj.py: whole_pool()` takes every entry and the examples of every step. The remix
    part is about 81,000 characters, which makes that text about 23% longer on every DJ call. Suggested: leave out entries whose
    only stage is `remix`, and the `remix` step, there; `test_what_is_expected_is_read_first...` then needs the same filter. Not my
-   file, so not changed.
+   file, so not changed. The lead has since given this filter to the production builder.
 2. The case page and the source links name public songs and artists, as the case studies need. Check that none is one of the
    owner's own or of the example pair before merging; I did not look at his songs.
 3. The entries use the score as of `1282929d` (triplet and 32nd patterns, single hits, groove). Still wished for: a stretch and
