@@ -60,8 +60,8 @@ LEDGER, HEARD = "ears_spend.json", "ears_heard"
 CUT_S = (10.0, 20.0)
 GAP_S = 1.0
 MARGIN = 1.5                   # reserved over the adapter's worst: one real reply once cost more than its worst (29 Dec 2026)
-ROUNDS = 4                     # the rounds of hearing a remix is priced for
 RING_HZ, BURIED_DB, LATE_BEATS = 80.0, -15.0, 0.3     # how the trap clips are broken
+CARRY_DB = -12.0                         # a fault is heard only when what it plays against is at most this far under
 WORDS_HZ = (300.0, 4000.0)               # where words are understood (as ``checks`` measures it)
 FRONT_DB, UNDER_DB = -1.0, -6.0          # voice against all other tracks there: clearly in front, clearly buried
 HIT_DB = 1.5                             # a drop this much over its build, whole or in the low band, measurably hits
@@ -272,6 +272,30 @@ def _broken(material, a: int, b: int, how: str) -> np.ndarray | None:
     return voice[:n] + back[:n]
 
 
+def _fault_bars(material) -> dict[str, int]:
+    """The song bar to break for each fault, where the fault can be heard: a voice has no clash and no burial without a backing
+    beside it, late drums need drums that are heard. The fullest passage first, each fault its own where there are enough; a
+    fault no passage can carry is left out."""
+    parts, n = _mix_parts(material), cut_bars(material.bpm)
+    if "voice" not in parts:
+        return {}
+    rows, levels = [], _voice_levels(material)                 # (bar, sung, backing against voice, drums against all)
+    for a in range(1, max(material.bars + 2 - n, 2), n // 2):
+        voice, rest = original(material, a, a + n, ("voice",)), original(material, a, a + n, tuple(p for p in parts if p != "voice"))
+        drums = original(material, a, a + n, ("drums",)) if "drums" in parts else None
+        k = min(len(voice), len(rest))
+        rows.append((a, bool(_sung(material, a, n, levels)), rms_db(rest) - rms_db(voice),
+                     -np.inf if drums is None else rms_db(drums) - rms_db(voice[:k] + rest[:k])))
+    sung = sorted((r for r in rows if r[1] and r[2] >= CARRY_DB), key=lambda r: -min(r[2], r[3], 0.0))
+    beat = sorted((r for r in rows if r[3] >= CARRY_DB), key=lambda r: -r[3])
+    out: dict[str, int] = {}
+    for how, pool in (("buried", sung), ("off_tune", sung), ("off_time", beat), ("robot", sung)):
+        apart = [r for r in pool if all(abs(r[0] - a) >= n for a in out.values())]
+        if pool:
+            out[how] = (apart or pool)[0][0]
+    return out
+
+
 def _decoy(rate: int, frames: int) -> np.ndarray:
     """A made tune nobody sang: the known "not the same song"."""
     draw = np.random.default_rng(0)
@@ -321,9 +345,9 @@ def _passages(material) -> dict[str, int]:
     return {"chorus": min(chorus, last), "voice": min(first, last), "quiet": int(np.argmin(share)) + 1}
 
 
-def _sung(material, a: int, n: int) -> bool | None:
+def _sung(material, a: int, n: int, levels: np.ndarray | None = None) -> bool | None:
     """Whether a voice sings in song bars a to a+n, measured on the voice part; None when it cannot be told."""
-    levels = _voice_levels(material)
+    levels = _voice_levels(material) if levels is None else levels
     if not len(levels):
         return None
     share = (levels[a - 1:a - 1 + n] > levels.max() - 20).mean()
@@ -435,6 +459,12 @@ def _entry(score: dict) -> int | None:
     return int(min(at)) if at else None
 
 
+def _voice_on(score: dict, cut: Cut) -> bool:
+    """Whether the score has the singer anywhere in the cut."""
+    return any(p["at"] < cut.b and p["at"] + (p["take"][1] - p["take"][0]) * p.get("stretch", 1) > cut.a
+               for t in score.get("tracks") or [] if t.get("part") in VOICE_PARTS for p in t.get("play") or [] if "take" in p)
+
+
 def _drop(score: dict) -> dict | None:
     drops = [s for s in score.get("sections") or [] if s.get("kind") == "drop"]
     return max(drops, key=lambda s: s.get("energy", 0), default=None)
@@ -499,14 +529,14 @@ def _jump_db(before: np.ndarray, after: np.ndarray, rate: int) -> float:
 def _trap_results(ask, material) -> dict[str, bool]:
     """The silent traps, built from the original (so they are paid once a song): passed when the clean clip is heard as good
     and the broken one as bad, both ways of asking."""
-    rate, n = material.rate, cut_bars(material.bpm)
-    a = _passages(material)["voice"]
+    rate, n, can = material.rate, cut_bars(material.bpm), _fault_bars(material)
+    a = can.get("buried", _passages(material)["voice"])          # one full passage: the clean clip and what is broken in it
     clean = _answers(ask, original(material, a, a + n), rate)
     heard = {}
     passed = {}
     for question, how in TRAPS.items():
         if how not in heard:
-            clip = _broken(material, a, a + n, how)
+            clip = _broken(material, a, a + n, how) if how in can else None
             heard[how] = None if clip is None else _answers(ask, clip, rate)
         passed[question] = heard[how] is not None and _verdicts(clean, question) == [True, True] and _verdicts(heard[how], question) == [False, False]
     return passed
@@ -521,10 +551,9 @@ def _single_lines(ask, rendered, score, view, cut, traps, heard: list) -> list[L
     heard.append((cut, answers))
     if answers == [None, None]:
         return [] if ask.off else [Line("ears", "not measured", cut.a, f"bars {cut.a} to {cut.b} ({cut.name}): no usable answer")]
-    sung = _yes((answers[0] or answers[1]).get("singing"))
-    out = []
+    sung, out = _voice_on(score, cut), []          # the score says so: a buried singer may not even be heard
     for question, (_, _, good, bad) in SINGLE.items():
-        if question in VOICE_QUESTIONS and sung is False:
+        if question in VOICE_QUESTIONS and not sung:
             continue
         both = _verdicts(answers, question)
         measured, figure = _voice_measured(rendered, score, view, cut) if question == "voice_in_front" else (None, "")
@@ -571,12 +600,12 @@ def _hit_line(ask, material, score, view) -> list[Line]:
     named = _pair(ask, build, hit, view.rate, HITS)
     if ask.off and named is None:
         return []
+    if named is None:
+        return [_claim("drop_hits", cut, "unsure", "the two orders did not agree", "whether the drop hits")]
     a = _passages(material)["chorus"]
     clip = original(material, a, a + n)
     trap = _pair(ask, clip, clip * 0.5, view.rate, HITS) == "a" and _pair(ask, clip, clip.copy(), view.rate, HITS) == "neither"
     jump = _jump_db(build, hit, view.rate)
-    if named is None:
-        return [_claim("drop_hits", cut, "unsure", "the two orders disagree", "whether the drop hits")]
     hits = named == "b"
     measured = True if jump >= HIT_DB else False if jump <= 0.0 else None
     state, why = _grade([hits, hits], trap, measured)
@@ -744,15 +773,17 @@ def _cases(songs: list) -> list[dict]:
     cases = []
     hooks = [original(m, _hook_bar(m), _hook_bar(m) + cut_bars(m.bpm)) for m in songs]
     for s, material in enumerate(songs):
-        n, at, rate = cut_bars(material.bpm), _passages(material), material.rate
-        passages = [at["chorus"], at["voice"] if at["voice"] != at["chorus"] else at["voice"] + n, _verse(material, at, n)]
-        for a, how, question in zip(passages, ("buried", "off_tune", "off_time"), ("voice_in_front", "in_tune", "in_time")):
+        n, rate, can = cut_bars(material.bpm), material.rate, _fault_bars(material)
+        for how, question in (("buried", "voice_in_front"), ("off_tune", "in_tune"), ("off_time", "in_time")):
+            if how not in can:
+                raise ValueError(f"song {s + 1} has no passage that can carry the fault {how}: take another song")
+            a = can[how]
             clip, sung = original(material, a, a + n), _sung(material, a, n)
-            cases.append({"id": f"s{s + 1}-bar{a}-clean", "broken": False, "question": None, "clip": clip, "rate": rate, "sung": sung,
-                          "what": f"song {s + 1}, bars {a} to {a + n}, as recorded"})
             broken = _broken(material, a, a + n, how)
             if broken is None or (broken.shape == clip.shape and np.allclose(broken, clip, atol=1e-3)):
                 raise ValueError(f"song {s + 1}, bars {a} to {a + n}: the fault {how} could not be planted, the clip would be the clean one")
+            cases.append({"id": f"s{s + 1}-bar{a}-clean-for-{how}", "broken": False, "question": None, "clip": clip, "rate": rate, "sung": sung,
+                          "what": f"song {s + 1}, bars {a} to {a + n}, as recorded"})
             cases.append({"id": f"s{s + 1}-bar{a}-{how}", "broken": True, "question": question, "clip": broken, "rate": rate,
                           "what": f"song {s + 1}, bars {a} to {a + n}, {how}"})
         a = _hook_bar(material)
@@ -765,15 +796,6 @@ def _cases(songs: list) -> list[dict]:
         cases.append({"id": f"s{s + 1}-other", "broken": True, "question": "recognised", "clip": other, "beside": hooks[s], "rate": rate,
                       "what": f"song {s + 1} beside {'another song' if len(songs) > 1 else 'a made tune'}"})
     return cases
-
-
-def _verse(material, at: dict, n: int) -> int:
-    """A third sung passage, away from the other two."""
-    taken = (at["chorus"], at["voice"])
-    for a in range(1, material.bars + 2 - n, n):
-        if _sung(material, a, n) and all(abs(a - t) >= n for t in taken):
-            return a
-    return min(at["voice"] + 2 * n, material.bars + 1 - n)
 
 
 def _decoy_kick(rate: int, frames: int, bpm: float) -> np.ndarray:
@@ -824,7 +846,7 @@ def trial(songs: list, out: str | Path, ask: Ears, dry_run: bool = False) -> dic
     for q in ("voice_in_front", "in_tune", "in_time", "recognised"):
         broken = [r["said"][q] for r in rows if r["broken"] and r["question"] == q]
         # where nobody sings, a question about the singer has no true answer
-        clean = [r["said"][q] for r in rows if not r["broken"] and q in r["said"] and not (q == "voice_in_front" and r["sung"] is False)]
+        clean = [r["said"][q] for r in rows if not r["broken"] and q in r["said"] and not (q == "voice_in_front" and r["sung"] is not True)]
         caught, false = sum(v == [False, False] for v in broken), sum(v == [False, False] for v in clean)
         unanswered = sum(None in v for v in broken + clean)
         verdict = ("not judged" if unanswered else "trusted" if caught == len(broken) and not false else
