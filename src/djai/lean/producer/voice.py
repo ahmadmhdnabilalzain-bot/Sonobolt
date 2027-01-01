@@ -10,8 +10,8 @@ from 1, audio is ``(frames, 2)`` float32 at 44.1 kHz. The same input gives the s
 
 **Time.** A voice whose speed would change by at most ``WHOLE`` (15 %; from 10 % ``remarks`` warns) is stretched as a
 whole. Past that it keeps nearly its own speed: every phrase starts at the same place of its bar as before, the gaps take up the difference, and the syllables inside
-it are moved towards the remix's sixteenths (``_plan``). A phrase over 1.25 bars is split first where the voice dips between
-words (``units``). Where a phrase would not fit before the next it is sped up as far
+it are moved towards the remix's sixteenths (``_plan``). A phrase over 1.25 bars is split first, where the voice dips,
+else between words, else before a syllable (``units``). Where a phrase would not fit before the next it is sped up as far
 as it must be, never further than the whole span. Every other part is stretched as a whole.
 
 Limits: words come from the folder's ``words.json`` when it is there (a transcription, its times rough), else the voice's
@@ -80,11 +80,14 @@ def fade_edges(x: np.ndarray, into: int, out_of: int) -> np.ndarray:
 
 def warp(x: np.ndarray, n_out: int, pitch: float = 0.0, keys: list[tuple[int, int]] | None = None, formant: bool = True) -> np.ndarray:
     """``x`` made ``n_out`` frames long by Rubber Band's finer engine, moved ``pitch`` semitones with the formants kept.
-    ``keys``: ``(source frame, target frame)`` pins in between. One pass."""
+    ``keys``: ``(source frame, target frame)`` pins in between. One pass.
+
+    A pin at frame 0 is left out: the command line tool (3.3) then puts the whole piece 35 to 70 ms off (measured)."""
     out = np.zeros((max(n_out, 0), 2), np.float32)
     peak = float(np.abs(x).max(initial=0.0))
     if peak <= 1e-6 or n_out <= 0:
         return out
+    keys = [(a, b) for a, b in keys or [] if 0 < a < len(x) and 0 < b < n_out]
     if len(x) == n_out and not pitch and not keys:
         return x.astype(np.float32, copy=True)
     gain = np.float32(0.9 / peak)        # the engine loses the pitch of a quiet input (``stretch.rubberband_r3``)
@@ -168,9 +171,11 @@ def words(song) -> list[tuple[int, int]]:
     return [(_s(w["start"]), _s(w["end"])) for w in found or [] if w.get("end", 0) > w.get("start", 0)]
 
 
-def units(x: np.ndarray, sung: list[tuple[int, int]], said: list[tuple[int, int]], longest: int) -> list[tuple[int, int]]:
-    """``sung`` with every phrase longer than ``longest`` frames split where the voice dips, so that each part can be put
-    back on its own place of the bar. A split needs a dip of 8 dB under the phrase's usual level, outside every word."""
+def units(x: np.ndarray, sung: list[tuple[int, int]], said: list[tuple[int, int]], longest: int,
+          onsets: np.ndarray = ()) -> list[tuple[int, int]]:
+    """``sung`` with every phrase longer than ``longest`` frames split, so that each part can be put back on its own place of
+    the bar: where the voice dips 8 dB under the phrase's usual level outside every word; where there is no such dip, between
+    two words; where the words give nothing either (legato, or no transcription), just before a syllable."""
     hop = _s(0.01)
     db = 20 * np.log10(_blocks(x.mean(axis=1), hop) + 1e-9)
     db = np.convolve(db, np.ones(5) / 5, "same") if len(db) >= 5 else db
@@ -180,15 +185,22 @@ def units(x: np.ndarray, sung: list[tuple[int, int]], said: list[tuple[int, int]
     out, todo = [], list(sung)
     while todo:
         a, b = todo.pop()
-        i, j = (a + _s(0.5)) // hop, (b - _s(0.5)) // hop
-        if b - a > longest and j > i:
-            dips = np.where(free[i:j] & (db[i:j] < np.percentile(db[a // hop:b // hop], 60) - 8), db[i:j], np.inf)
-            if np.isfinite(dips).any():
-                middle = np.abs(np.arange(i, j) - (a + b) / 2 / hop) / ((b - a) / hop)
-                cut = (i + int(np.argmin(dips + 12 * middle))) * hop          # deep, and near the middle
+        i, j = (a + _s(0.4)) // hop, min((b - _s(0.4)) // hop, len(db))
+        if b - a <= longest or j <= i:
+            out.append((a, b))
+            continue
+        middle = np.abs(np.arange(i, j) - (a + b) / 2 / hop) / ((b - a) / hop)
+        score_ = db[i:j] + 24 * middle                                          # deep, and near the middle
+        dip = free[i:j] & (db[i:j] < np.percentile(db[a // hop:b // hop], 60) - 8)
+        before = np.zeros(j - i, bool)
+        before[[k for k in (np.asarray(onsets, int) - _s(0.02)) // hop - i if 0 <= k < j - i]] = True
+        for where in (dip, free[i:j] if said else dip, before):
+            if where.any():
+                cut = (i + int(np.argmin(np.where(where, score_, np.inf)))) * hop
                 todo += [(a, cut), (cut, b)]
-                continue
-        out.append((a, b))
+                break
+        else:
+            out.append((a, b))
     return sorted(out)
 
 
@@ -406,7 +418,7 @@ def take(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, 
                 x[max(s, 0):max(min(e, len(x)), 0)] = 0
     if voiced and placed:
         sung = [(s, e) for s, e in sung if not any(c <= s + _s(0.02) and e - _s(0.02) <= d for c, d in silent)]
-        sung = units(x, sung, words(song), int(1.25 * 4 * 60.0 * RATE / song.bpm))
+        sung = units(x, sung, words(song), int(1.25 * 4 * 60.0 * RATE / song.bpm), onsets)
         out = _place(x, _plan(sung, onsets, lo, n, speed, bpm), n, pitch)
     else:
         source = _slice(x, first, last) if voiced else read_part(song, part, first, last)
@@ -584,11 +596,14 @@ def pad(x: np.ndarray, bpm: float, beats: float = 8.0, seed: int = 0) -> np.ndar
     shape = np.hanning(grain).astype(np.float32)[:, None]
     out, total = np.zeros((n + grain, 2), np.float32), np.zeros((n + grain, 1), np.float32)
     rng = np.random.default_rng(seed)
+    usual = float(np.sqrt(np.mean(np.square(_slice(x, start, start + win)))))
     period = int(round(RATE / (440 * 2 ** ((note_of(_slice(x, start, start + win)) - 69) / 12)))) or 1
     for at in range(0, n, grain // 4):
         where = int(rng.integers(0, max(win - grain, 1)))
         where = start + where // period * period + at % period          # grains stay in step with the note, so it does not flutter
-        out[at:at + grain] += _slice(x, where, where + grain) * shape
+        piece = _slice(x, where, where + grain)
+        piece *= np.float32(np.clip(usual / (np.sqrt(np.mean(np.square(piece))) + 1e-9), 0.5, 2.0))     # the grains evened
+        out[at:at + grain] += piece * shape
         total[at:at + grain] += shape
     out = out[:n] / np.maximum(total[:n], 0.5)
     return fade_edges(out.astype(np.float32), min(_s(0.4), n // 3), min(_s(0.6), n // 3))

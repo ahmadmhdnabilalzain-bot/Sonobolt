@@ -756,4 +756,10 @@ Includes track analysis.
 - [x] DJAI-690 Up to 25 sub-sessions: 5 on LIWA 1, 20 on the producer, opened 1 January 2027.
 - [~] DJAI-691 The owner's three example sets (store 66, 99, 100 and four human remixes): finished files measured; their parts are being split and compared.
 - [~] DJAI-692 A remix's level: -1 dBTP, loudness by style between -7 and -11 LUFS. The devices' master is built for it; not joined, not heard.
+- [x] DJAI-693 Upgrades and the step-by-step plan put to the owner before any remix.
+- [~] DJAI-694 Sounds are shown on the melody of his own song, in key, in a full mixed beat. First sounds refused by him on 1 January; a new demo on song 66's chorus is being made.
+- [ ] DJAI-695 Our own generator for every element of a song, at the level of the products he named; builders at work, nothing accepted.
+- [ ] DJAI-696 Each sound held against the human remixes and then his ear; real oriental recordings with commercial rights searched for and fetched.
+- [ ] DJAI-697 Mixing and mastering in a professional engineer's order, every step tied to knowledge, tool and check.
+- [ ] DJAI-698 The producer and the DJ as a team with one knowledge pool, and each alone for single requests.
 - [ ] DJAI-674 Next version of our splitter: as clean as VirtualDJ's by the owner's ear, and faster; not now, maybe next month, when he says so.

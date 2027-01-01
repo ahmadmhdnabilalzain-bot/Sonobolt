@@ -145,3 +145,25 @@ def test_fades_are_beats_of_the_remix_and_missed_words_still_show_singing_at_an_
     y = voice.take(s, "voice", 2, 3, 120, fade=(2, 0))
     assert np.abs(y[:R // 10]).max() < 0.1 * np.abs(y[R:]).max()
     assert any("inside singing" in line for line in voice.remarks(s, "voice", 2, 3, 120))
+
+
+def test_a_long_phrase_without_a_breath_is_still_split():
+    x = song(bpm=120, bars=8, notes=[(1, 1 + k, 1.0, 220 + 10 * k) for k in range(16)]).read("vocals", 0, 16 * R)
+    sung = voice.phrases(x)
+    assert len(sung) == 1
+    onsets = voice.syllables(x)
+    for said in ([], [(int(k * 0.5 * R), int((k + 1) * 0.5 * R)) for k in range(16)]):
+        parts = voice.units(x, sung, said, int(2.5 * R), onsets)
+        assert parts[0][0] == sung[0][0] and parts[-1][1] == sung[0][1] and all(b == c for (_, b), (c, _) in zip(parts, parts[1:]))
+        assert len(parts) >= 3 and max(b - a for a, b in parts) <= int(2.5 * R)
+        cuts = np.array([b for _, b in parts[:-1]]) / R
+        assert np.all(np.abs(cuts - np.round(cuts * 2) / 2) < 0.06)          # between notes, never inside one
+
+
+@needs_rubberband
+@pytest.mark.parametrize("speed", [0.7, 1.47])
+def test_pins_from_the_very_start_do_not_shift_a_piece(speed):
+    x = song(bpm=120, bars=2, notes=[(1, 1 + k, 0.5, 220) for k in range(4)]).read("vocals", 0, 2 * R)
+    pins = [(int(k * 0.5 * R), int(k * 0.5 * R / speed)) for k in range(4)]          # the first pin is (0, 0)
+    y = voice.warp(x, int(len(x) / speed), 0.0, pins)
+    assert np.allclose(onsets(y), [k * 0.5 / speed for k in range(4)], atol=0.015)

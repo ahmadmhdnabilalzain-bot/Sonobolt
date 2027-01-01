@@ -1,0 +1,197 @@
+"""The layered drum generators (DJAI-683): what each promises, measured on the samples. Made-up recordings stand for the
+packs, so nothing here needs a fetched file. None of this says a drum sounds good."""
+import numpy as np
+import pytest
+from scipy.signal import butter, sosfiltfilt
+
+from djai.lean.producer import drum_maker as M
+
+RATE = 44100
+
+
+def t(seconds):
+    return np.arange(int(seconds * RATE)) / RATE
+
+
+def band(x, low=None, high=None):
+    kind, hz = ("bandpass", [low, high]) if low and high else ("highpass", low) if low else ("lowpass", high)
+    return sosfiltfilt(butter(4, hz, kind, fs=RATE, output="sos"), x, axis=0)
+
+
+def energy(x):
+    return float(np.sum(np.square(x)))
+
+
+def note(x, start=0.08, seconds=0.3):
+    seg = x[int(start * RATE): int((start + seconds) * RATE)]
+    spec = np.abs(np.fft.rfft(seg * np.hanning(len(seg)), 1 << 18))
+    return np.argmax(spec) * RATE / (1 << 18)
+
+
+def falls(x, db=-20):
+    e = M.envelope(x, RATE)
+    return np.flatnonzero(e >= e.max() * 10 ** (db / 20))[-1] / RATE
+
+
+def thump(at=0.0, sign=1.0, seconds=0.4):
+    """A made bass-drum recording: a 60 Hz ring and a short knock, ``at`` seconds into the file."""
+    x = t(seconds)
+    body = np.sin(2 * np.pi * 60 * x) * np.exp(-x / 0.08) + 0.6 * np.sin(2 * np.pi * 900 * x) * np.exp(-x / 0.004)
+    return sign * 0.8 * np.concatenate((np.zeros(int(at * RATE)), body))
+
+
+def claps(lead=0.03):
+    """A made group clap: two soft early hands, then all of them ``lead`` seconds later."""
+    rng = np.random.default_rng(5)
+    out = np.zeros(int(0.3 * RATE))
+    for at, level in ((0.0, 0.2), (lead / 2, 0.3), (lead, 1.0)):
+        a = int(at * RATE)
+        n = len(out) - a
+        out[a:] += level * rng.standard_normal(n) * np.exp(-np.arange(n) / (0.012 * RATE))
+    return np.stack((out, out), 1) * 0.3
+
+
+def kick(**over):
+    v = {"tune": 50.0, "length": 0.4, "punch": 0.6, "click": 0.4, "drive": 0.4, **over}
+    return M.kick(v, RATE, np.random.default_rng(1), recorded=thump())
+
+
+def test_a_kick_strikes_on_its_beat():
+    assert M.strike(kick(), RATE) <= 0.010
+
+
+@pytest.mark.parametrize("hz", [41.2, 55.0, 61.7])
+def test_the_body_of_a_kick_is_the_note_asked_for(hz):
+    assert note(kick(tune=hz, length=0.7, drive=0.2)) == pytest.approx(hz, abs=1.0)
+
+
+def test_length_is_how_long_the_kick_takes_to_die():
+    short, long_ = falls(kick(length=0.2)), falls(kick(length=0.8))
+    assert short < 0.2 and long_ > 2.5 * short
+
+
+def test_click_adds_top_and_punch_adds_the_middle_low():
+    assert energy(band(kick(click=1.0), 3000)) > 2 * energy(band(kick(click=0.0), 3000))
+    first = slice(0, int(0.06 * RATE))
+    with_, without = kick(punch=1.0, drive=0)[first], kick(punch=0.0, drive=0)[first]
+    share = lambda x: energy(band(x, 90, 250)) / energy(x)
+    assert share(with_) > 1.15 * share(without)
+
+
+def test_drive_makes_the_kick_denser_at_the_same_peak():
+    def crest(x):
+        seg = x[: int(0.15 * RATE)]
+        return np.abs(seg).max() / np.sqrt(np.mean(seg ** 2))
+
+    assert np.abs(kick(drive=0)).max() == pytest.approx(np.abs(kick(drive=1)).max(), rel=0.02)
+    assert crest(kick(drive=1)) < 0.85 * crest(kick(drive=0))
+
+
+def test_a_layer_late_and_upside_down_is_put_in_step():
+    ref = thump()
+    got = M.align(thump(at=0.003, sign=-1), ref, RATE)
+    n = int(0.05 * RATE)
+    assert np.dot(got[:n], ref[:n]) > 0.98 * np.linalg.norm(got[:n]) * np.linalg.norm(ref[:n])
+
+
+def test_the_recording_never_takes_low_end_away():
+    v = {"tune": 60.0, "length": 0.4, "punch": 0.5, "click": 0.3, "drive": 0.0}
+    alone = M.kick(v, RATE, np.random.default_rng(1), recorded=None)
+    for sign, late in ((1, 0.0), (-1, 0.0), (1, 0.008), (-1, 0.0035)):
+        both = M.kick(v, RATE, np.random.default_rng(1), recorded=thump(late, sign))
+        low = lambda x: energy(band(x[: int(0.06 * RATE)], 40, 200)) / np.abs(x).max() ** 2
+        assert low(both) >= 0.8 * low(alone), (sign, late)
+
+
+def test_a_clap_is_loudest_where_it_is_written():
+    v = {"length": 1.0, "snap": 0.5, "width": 0.5, "room": 0.3, "drive": 0.3, "tune": 0.0}
+    x = M.clap(v, RATE, np.random.default_rng(2), recorded=[claps()])
+    assert M.strike(x, RATE) <= 0.008
+    assert x.shape[1] == 2 and not np.array_equal(x[:, 0], x[:, 1])
+
+
+def test_onto_beat_cuts_the_early_hands_and_keeps_the_ring():
+    x = claps(0.04)
+    got = M.onto_beat(x, RATE)
+    assert M.strike(x, RATE) > 0.035 and M.strike(got, RATE) <= 0.004
+    assert len(got) >= len(x) - int(0.04 * RATE) and got[0] == pytest.approx([0, 0], abs=1e-6)
+
+
+def test_a_hat_is_never_the_same_twice_and_always_the_same_again():
+    rec = claps(0.0)
+    v = {"tune": 0.0, "decay": 1.0}
+    one, two = (M.vary(rec, v, RATE, np.random.default_rng(n)) for n in (1, 2))
+    again = M.vary(rec, v, RATE, np.random.default_rng(1))
+    assert np.array_equal(one, again)
+    n = min(len(one), len(two))
+    assert np.abs(one[:n] - two[:n]).max() > 0.01 * np.abs(one).max()
+    assert len(M.vary(rec, {"tune": 0.0, "decay": 0.3}, RATE, np.random.default_rng(1))) < 0.5 * len(one)
+
+
+def test_body_turns_the_clap_into_a_snare():
+    def mid_low(body):
+        v = {"length": 1.0, "snap": 0.4, "width": 0.3, "room": 0.0, "drive": 0.0, "tune": 0.0, "body": body}
+        x = M.clap(v, RATE, np.random.default_rng(3), recorded=[])[: int(0.08 * RATE), 0]
+        return energy(band(x, 150, 260)) / energy(x)
+
+    assert mid_low(1.0) > 4 * mid_low(0.0)
+
+
+# ---- the kits ------------------------------------------------------------------------------------------------------------
+
+@pytest.fixture
+def made_packs(tmp_path, monkeypatch):
+    """Every file the kits ask for, as a made recording in a folder of its own."""
+    import soundfile as sf
+
+    from djai.lean.producer import packs, sounds_kits
+
+    monkeypatch.setenv(packs.ENV, str(tmp_path))
+    for pack, file in sounds_kits.needed():
+        path = packs.packs()[pack].path(file)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        x = thump() if "kick" in file or "drum_bass" in file else claps(0.02)[:, 0]
+        sf.write(path, x, RATE, format="FLAC" if path.suffix == ".flac" else "WAV", subtype="PCM_24")
+        monkeypatch.setattr(packs.Pack, "here", lambda self, file, folder=None: self.path(file, folder).is_file())
+    return sounds_kits
+
+
+def test_every_style_has_a_kick_a_clap_and_hats_that_strike_on_the_beat(made_packs):
+    from djai.lean.producer import sound_registry as R
+    from djai.lean.producer.score import ROLES
+
+    for style in ("club", "house", "afro", "amapiano", "reggaeton", "khaleeji"):
+        for piece in ("kick", "clap", "hat", "openhat", "shaker"):
+            s = R.sounds()[f"kit.{style}_{piece}"]
+            assert s.kind == "drum" and s.role in ROLES and s.ready(), s.name
+            x = s.make([R.Event(0.5, 0.1, 0, 1.0, 0)], RATE, s.values())
+            assert x.dtype == np.float32 and x.shape[1] == 2, s.name
+            assert 0.5 <= np.argmax(np.abs(x).max(1) > 1e-4) / RATE + 1e-3 and M.strike(x[int(0.5 * RATE):], RATE) <= 0.012, s.name
+
+
+def test_softer_is_quieter_and_a_new_kick_ends_the_one_before(made_packs):
+    from djai.lean.producer import sound_registry as R
+
+    s = R.sounds()["kit.club_kick"]
+    loud, soft = (np.abs(s.make([R.Event(0, 0.1, 0, v, 0)], RATE, s.values())).max() for v in (1.0, 0.5))
+    assert soft == pytest.approx(loud * 0.5 ** 1.5, rel=0.1)
+    long_ = s.values({"length": 1.5})
+    alone = s.make([R.Event(0, 0.1, 0, 1.0, 0)], RATE, long_)
+    two = s.make([R.Event(0, 0.1, 0, 1.0, 0), R.Event(0.2, 0.1, 0, 1.0, 1)], RATE, long_)
+    after = two[int(0.35 * RATE):len(alone)]
+    assert np.abs(after - alone[int(0.15 * RATE):][:len(after)]).max() < 0.05
+    assert np.abs(two).max() < 1.15 * np.abs(alone).max()
+
+
+def test_a_kit_without_its_recordings_is_not_ready(tmp_path, monkeypatch):
+    from djai.lean.producer import packs, sound_registry
+
+    monkeypatch.setenv(packs.ENV, str(tmp_path))
+    assert not sound_registry.sounds()["kit.club_kick"].ready()
+
+
+def test_a_kick_falls_fast_and_then_rings():
+    """As the kick of a measured remix does (docs/research/producer/remix-parts.json): 10 dB down within some tens of
+    milliseconds, 20 dB down only after about a fifth of a second."""
+    x = kick(drive=0.55)
+    assert falls(x, -10) < 0.08 and 0.15 < falls(x, -20) < 0.30
