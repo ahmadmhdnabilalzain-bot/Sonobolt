@@ -203,6 +203,8 @@ def test_a_stutter_in_sixteenths_or_thirty_seconds_can_be_written(beats):
     bars = beats / 4
     plays = [{"take": [18 - bars, 18], "at": 16 + i * bars} for i in range(4)]
     assert sc.check(score({"name": "voice", "part": "voice", "play": plays})) == []
+    late = [{**play, "at": play["at"] + 1 / 32} for play in plays]         # the first grain off the grid is refused
+    assert any("off the sixteenths" in line for line in sc.check(score({"name": "voice", "part": "voice", "play": late})))
 
 
 # ---- numbers ------------------------------------------------------------------------------------------------------------
