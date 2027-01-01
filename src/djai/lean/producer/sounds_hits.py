@@ -170,6 +170,9 @@ def _load(path: str, rate: int, cents: int, centred: bool) -> np.ndarray:
         into = min(len(out), int(0.003 * rate))
         out[:into] *= np.linspace(0.0, 1.0, into)[:, None]
     out *= PEAK / max(float(np.abs(out).max()), 1e-9)        # what was cut may have held the peak
+    if np.abs(out[0]).max() > 0.01:                          # a take that opens in mid-air clicks: half a millisecond in
+        into = min(len(out), rate // 2000)
+        out[:into] *= np.linspace(0.0, 1.0, into)[:, None]
     fade = min(len(out) // 2, int((0.15 if len(out) >= int(MAX_SECONDS * rate) else 0.005) * rate))
     if fade:
         out[-fade:] *= np.linspace(1.0, 0.0, fade)[:, None]
