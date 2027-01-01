@@ -353,7 +353,7 @@ def test_the_words_of_a_stretch_of_the_song_can_be_asked_for():
 # ------------------------------------------------------------------------------------------------------------- the command and the doors
 
 @pytest.fixture
-def command(monkeypatch):
+def command(monkeypatch, tmp_path):
     from djai.lean.producer import __main__ as cli
 
     studio = Studio()
@@ -361,7 +361,23 @@ def command(monkeypatch):
     monkeypatch.setattr(agent, "studio", lambda: agent.Studio(studio.load, studio.render, studio.check))
     for name in ("DJAI_PRODUCER_MODEL", "DJAI_PRODUCER_VIA", "DJAI_PRODUCER_USD_PER_M", "ANTHROPIC_API_KEY"):
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(cli, "_studio_missing", lambda folder, style: [])        # this machine's sounds have a test of their own
+    monkeypatch.setattr(cli.shutil, "which", lambda name: f"/usr/bin/{name}")
+    song_files(tmp_path / "07")
     return cli
+
+
+def song_files(folder, without=()):
+    """A booth folder in name only: what the start gate looks for."""
+    folder.mkdir(parents=True, exist_ok=True)
+    from djai.lean.producer.__main__ import SONG_FILES
+
+    for name in SONG_FILES:
+        if name in without:
+            (folder / name).unlink(missing_ok=True)
+        else:
+            (folder / name).write_bytes(b"")
+    return folder
 
 
 def test_plan_writes_the_brief_and_asks_nobody(command, tmp_path, capsys, monkeypatch):
@@ -799,6 +815,7 @@ def test_the_client_door_holds_its_output_to_the_same_limit(command, monkeypatch
 def test_the_command_takes_one_total_of_5_and_150_of_it_for_the_ears(command, tmp_path, monkeypatch, capsys):
     got = {}
     monkeypatch.setenv("DJAI_PRODUCER_MODEL", "the-pinned-one")
+    monkeypatch.setenv("DJAI_LISTENER", "qwen")                 # --hear: the gate wants a listener named
     monkeypatch.setattr(command, "door", lambda name, prices: "the door")
     monkeypatch.setattr(command, "_ears", lambda out, cap: got.setdefault("ears", cap))
     monkeypatch.setattr(agent, "make", lambda *a, **k: got.update(cap=k["cap_usd"]) or {"done": False, "stopped": "x", "turns": [], "usd": 0, "best": None})
@@ -1368,3 +1385,113 @@ def test_the_brief_offers_instruments_for_the_sung_hook_once_and_only_where_the_
 def test_the_brief_says_a_build_up_is_long_and_not_dry(keys):
     said = brief.text(brief.blocks("t", Song(), protocol="p", order=True))
     assert "Each build-up is 8 bars or more and never dry" in said
+
+
+def test_the_brief_carries_todays_measures_of_a_finished_record(keys):
+    said = brief.text(brief.blocks("t", Song(), protocol="p", order=True))
+    for line in ("peak over average 9 dB or more", "attack 5 dB or more", "-9 LUFS in the loudest 8 bars", "under -11 is a warning",
+                 "at least 5 dB down, before every drop", "at least 3 dB over its build", "clearly unlike the first",
+                 "6 to 7 bars without the voice and then one hook line", "not law"):
+        assert line in said
+    assert "dB of attack lost" not in said
+
+
+def test_a_run_is_refused_before_anything_is_asked_with_a_line_for_each_missing_thing(command, tmp_path, capsys, monkeypatch):
+    def nobody(*a, **k):
+        raise AssertionError("a paid door was made before the gate")
+
+    monkeypatch.setattr(command, "door", nobody)
+    monkeypatch.setattr(command, "_ears", nobody)
+    monkeypatch.setattr(command, "_studio_missing", lambda folder, style: ["Surge XT is not installed: bash tools/ops/setup_surge.sh"])
+    monkeypatch.setenv("DJAI_PRODUCER_VIA", "api")
+    inside = Path(__file__).parent / "never_made"
+    folder = song_files(tmp_path / "07", without=("words.json", "bass.npy"))
+    assert command.main(["make", str(folder), "--out", str(inside), "--hear"]) == 2
+    said = [x for x in capsys.readouterr().err.splitlines() if x.startswith("producer: missing: ")]
+    for part in ("inside the checkout", "bass.npy, words.json", "djai.lean.booth.deck", "DJAI_PRODUCER_MODEL", "ANTHROPIC_API_KEY",
+                 "DJAI_LISTENER", "setup_surge.sh"):
+        assert sum(part in x for x in said) == 1, part
+    assert len(said) == 6 and not inside.exists()
+
+
+def test_the_gate_names_the_song_folder_and_the_command_the_client_door_needs(command, tmp_path, monkeypatch):
+    monkeypatch.setattr(command.shutil, "which", lambda name: None)
+    monkeypatch.setenv("DJAI_PRODUCER_MODEL", "the-pinned-one")
+    said = command.missing(tmp_path / "nowhere", tmp_path / "out", "any", False)
+    assert any("no song folder" in x for x in said) and any("claude command" in x for x in said) and len(said) == 2
+    monkeypatch.setenv("DJAI_PRODUCER_VIA", "telephone")
+    assert any("client or api" in x for x in command.missing(song_files(tmp_path / "07"), tmp_path / "out", "any", False))
+    monkeypatch.setenv("DJAI_PRODUCER_VIA", "client")
+    monkeypatch.setattr(command.shutil, "which", lambda name: "/usr/bin/claude")
+    assert command.missing(tmp_path / "07", tmp_path / "out", "any", False) == []
+
+
+def test_the_gate_asks_for_surge_and_the_packs_the_style_needs(monkeypatch, tmp_path):
+    from djai.lean.producer import __main__ as cli
+
+    def sound(name, ready):
+        return sound_registry.Sound(name, "drum", "kick", "x", lambda *a: None, "own synth", ready=lambda: ready)
+
+    for name, ready in (("kit.club_kick", False), ("kit.house_kick", False), ("test.there", True), ("test.away", False)):
+        monkeypatch.setitem(sound_registry._SOUNDS, name, sound(name, ready))
+    packs = {"kit.club_kick": "hits-a", "test.away": "hits-b", "kit.house_kick": "hits-never"}
+    fake = SimpleNamespace(names=lambda: ["club"], example=lambda name: {"tracks": [{"sound": "test.there"}, {"sound": "test.away"}, {"sound": "no.such"}]})
+    surge = SimpleNamespace(ready=lambda: False)
+    _stand_in(monkeypatch, examples=fake, surge_door=surge, sounds_surge=SimpleNamespace(),
+              credits=SimpleNamespace(sources=lambda name: [(SimpleNamespace(name=packs[name]), "f")] if name in packs else []))
+    said = cli._studio_missing(tmp_path, "club")
+    assert any(x.endswith("bash tools/ops/setup_surge.sh") for x in said)
+    assert any("python -m djai.lean.producer.packs fetch hits-a hits-b" in x and "hits-never" not in x for x in said) and len(said) == 2
+    surge.ready = lambda: True
+    for name in ("kit.club_kick", "test.away"):
+        monkeypatch.setitem(sound_registry._SOUNDS, name, sound(name, True))
+    assert cli._studio_missing(tmp_path, "club") == []
+
+
+BREAKS = ["the door at the first call", "the door at the third call", "a kill while a score is rendered", "a kill while it is checked",
+          "a kill while the delivery is made"]
+
+
+@pytest.mark.parametrize("where", BREAKS)
+def test_a_second_start_goes_on_from_the_last_finished_call_and_pays_nothing_twice(tmp_path, monkeypatch, where):
+    answers = [hand_in(remix(name="one")), hand_in(remix(name="two")), hand_in(remix(name="three"), content=True)]
+    delivered, killed = [], []
+
+    def kill(at):
+        if where == at and not killed:
+            killed.append(1)
+            raise KeyboardInterrupt                       # the process is stopped: nothing below catches it
+
+    def make(out, folder):
+        kill("a kill while the delivery is made")
+        delivered.append(1)
+        return {"ok": True, "folder": "d"}
+
+    _stand_in(monkeypatch, delivery=SimpleNamespace(make=make))
+    studio = Studio()
+    rendered, checked = studio.render, studio.check
+
+    def render(s, material, bars=None):
+        if label(s) == "two":
+            kill("a kill while a score is rendered")
+        return rendered(s, material, bars=bars)
+
+    def check(r, s, material):
+        if label(s) == "two":
+            kill("a kill while it is checked")
+        return checked(r, s, material)
+
+    studio.render, studio.check = render, check
+    first = list(answers)
+    if "door" in where:
+        first.insert(0 if "first" in where else 2, ConnectionError("the line dropped"))
+    model = Model(*first, usd=0.25)
+    stops = (ConnectionError, KeyboardInterrupt)
+    with pytest.raises(stops):
+        run(tmp_path, model, studio)
+    paid = len(model.spent)
+    again = Model(*answers[paid:], usd=0.25)
+    made = run(tmp_path, again, studio)
+    assert made["done"] and delivered == [1]
+    assert paid + len(again.spent) == 3 and made["usd"] == 0.75          # three answers, each paid for once
+    assert [t["kind"] for t in made["turns"]] == ["score"] * 3

@@ -169,7 +169,8 @@ def blocks(task: str, material, *, style: str = "any", protocol: str, heard: str
         effects = ("ON A TRACK of yours an effect is {\"fx\": [{\"kind\": ..., \"at\": remix bar, \"beats\": how long, settings}]}; \"mix bar\" below "
                    "means remix bar.\n" + effects)
     rules, steps, lines = (working_order.RULES, working_order.block(), working_order.lines_block(material)) if order else ("", "", "")
-    out = [("who you are", WHO), ("how to think", THINK), ("the whole song first", rules), ("the fifty steps", steps), ("the answer", protocol), ("the score", (score.__doc__ or "").strip()),
+    finished = working_order.FINISHED if order else ""
+    out = [("who you are", WHO), ("how to think", THINK), ("the whole song first", rules), ("the finished record", finished), ("the fifty steps", steps), ("the answer", protocol), ("the score", (score.__doc__ or "").strip()),
            ("the sounds", _sounds()), ("the effects", effects), ("the devices", _devices(ranked)), ("the styles", styles),
            ("the song", "THE SONG\n" + material.text()), ("the lines of the song", lines), ("the hook on an instrument", _hook_on_instrument(material)), ("what was heard", heard), ("how the styles fit", fits),
            ("an example score", _example(ranked)),

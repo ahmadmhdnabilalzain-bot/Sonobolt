@@ -51,6 +51,14 @@ RULES = """THE WHOLE SONG FIRST. These hold before any sound is chosen.
   revise.
 - Nothing that sounds stuck on. You have to make it work with nobody there to judge: when in doubt, stay with the song."""
 
+FINISHED = """THE FINISHED RECORD (measured on the file you hand over)
+- In the drop: peak over average 9 dB or more, and attack 5 dB or more. Aim at -9 LUFS in the loudest 8 bars;
+  under -11 is a warning.
+- The bass is out, at least 5 dB down, before every drop; the drop is at least 3 dB over its build; the second build is
+  clearly unlike the first. Missing any of these is a fault, not a remark.
+- The singer in the drops: the first may be sung straight. In a second drop, common in released remixes:
+  6 to 7 bars without the voice and then one hook line. That is an example, not law."""
+
 PLAN_FORM = """THE PLAN (your first answer; it costs no score), also in place of what follows when you change your mind:
 {"plan": {"known_by": "...", "idea": "...",
           "tune": [41, 53],            # song bars of the song's own instrument tune, "to" not included; null when it has none
