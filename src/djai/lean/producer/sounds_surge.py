@@ -118,10 +118,10 @@ def _finish(x: np.ndarray, rate: int) -> np.ndarray:
     return x
 
 
-def _tune(y: np.ndarray, width: float, keep: float) -> np.ndarray:
-    """A lead that carries the tune stays near the middle: its stack's sides are drawn in to ``keep`` at the usual width
-    (0.7), so that a mono speaker loses about 1.5 dB of it at most; the room added after is what stays wide."""
-    return fx.narrow(y, keep * (0.3 + width))
+def _tune(y: np.ndarray, rate: int) -> np.ndarray:
+    """A lead that carries the tune stays near the middle: nowhere, in any third octave, does a mono speaker lose more than
+    1 dB of it. Last in its chain, so that the room is held too."""
+    return fx.mono_safe(y, rate, 1.0)
 
 
 def _add(name: str, role: str, words: str, build, params: dict, low: float, high: float) -> None:
@@ -161,7 +161,7 @@ def _club_lead(events, rate, v):
     y = fx.shelf(y, rate, 3500, 4.0)
     y = fx.chorus(y, rate, 0.5 * v["width"])
     y = fx.widen(y, rate, 0.55 * v["width"])
-    return fx.reverb(_tune(y, v["width"], 0.55), rate, 1.4, -17)
+    return _tune(fx.reverb(y, rate, 1.4, -17), rate)
 
 
 def _pop_pluck(events, rate, v):
@@ -178,7 +178,7 @@ def _pop_pluck(events, rate, v):
     y = fx.shelf(y, rate, 3000, 5.0)
     y = fx.chorus(y, rate, 0.25 * v["width"])
     y = fx.widen(y, rate, 0.3 * v["width"])
-    return fx.reverb(_tune(y, v["width"], 0.52), rate, 1.6, -13, predelay_ms=22)
+    return _tune(fx.reverb(y, rate, 1.6, -13, predelay_ms=22), rate)
 
 
 def _wide_chords(events, rate, v):
@@ -214,7 +214,7 @@ def _khaleeji_lead(events, rate, v):
     y = fx.bell(y, rate, 1800, 3.0, 1.1)
     y = fx.shelf(y, rate, 4500, 3.0)
     y = fx.chorus(y, rate, 0.25 * v["width"], hz=0.9)
-    return fx.reverb(_tune(y, v["width"], 0.55), rate, 1.8, -14, predelay_ms=30)
+    return _tune(fx.reverb(y, rate, 1.8, -14, predelay_ms=30), rate)
 
 
 def _khaleeji_strings(events, rate, v):
@@ -258,7 +258,7 @@ def _dark_bell(events, rate, v):
     y = fx.shelf(y, rate, 5000, 2.0)
     y = fx.chorus(y, rate, 0.15 * v["width"], hz=0.35, ms=14.0, sweep_ms=4.0)
     y = fx.widen(y, rate, 0.35 * v["width"])
-    return fx.reverb(y, rate, 2.6, -14, predelay_ms=35, low_hz=250.0, high_hz=6000.0)
+    return _tune(fx.reverb(y, rate, 2.6, -14, predelay_ms=35, low_hz=250.0, high_hz=6000.0), rate)
 
 
 def _atmos_pad(events, rate, v):
@@ -286,7 +286,7 @@ def _sharp_string(events, rate, v):
     pick = ({"A Velocity > VCA Gain": -10.0}, (("velocity", "A Filter 1 Cutoff", 0.16),))
     y = _play([
         _layer(string, _filter(38, 14, 0.1), _envelope("Amp", QUICK, 1, 1.0, -2), _envelope("Filter", -8, -2, 0.4, -2), touch=pick,
-               level=1.6),
+               level=1.85),
     ], events, rate, v["brightness"], v["release"], 0.0)
     y = y + fx.bursts(events, rate, len(y), 2200, 7500, 9, 0.08 * float(np.abs(y).max()))
     y = fx.saturate(y, 2.0)
@@ -296,7 +296,7 @@ def _sharp_string(events, rate, v):
     y = fx.shelf(y, rate, 5000, 7.0)
     y = fx.chorus(y, rate, 0.45 * v["width"])
     y = fx.widen(y, rate, 0.75 * v["width"])
-    return fx.reverb(_tune(y, v["width"], 0.75), rate, 2.2, -14, predelay_ms=25)
+    return _tune(fx.reverb(y, rate, 2.2, -14, predelay_ms=25), rate)
 
 
 _add("lead.club", "lead", "a style choice for club and future rave, never the default for a song with an oriental tune. Festival lead: "
