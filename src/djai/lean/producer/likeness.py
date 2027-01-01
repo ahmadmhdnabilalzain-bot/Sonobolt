@@ -82,8 +82,8 @@ FAMILIES = {
 
 # made sounds by the start of their name; the first that fits
 MADE = {"kick.": "kick", "snare.": "snare", "clap.": "clap", "hat.": "hat", "ride.": "ride", "shaker.": "shaker", "perc.": "percussion",
-        "bass.slap": "bass", "bass.": "synth", "string.qanun": "zither", "string.": "plucked", "buzuq.": "plucked", "lead.flute": "flute", "lead.ney": "flute",
-        "mizmar.": "reed", "keys.organ": "organ", "keys.piano": "piano", "keys.epiano": "epiano", "mallet.made_marimba": "marimba",
+        "bass.slap": "bass", "bass.": "synth", "synth.pluck_bright": "zither", "synth.pluck_wood": "plucked", "synth.pluck_metal": "plucked", "string.": "plucked", "lead.flute": "flute", "synth.pipe_airy": "flute",
+        "synth.reed_loud": "reed", "keys.organ": "organ", "keys.piano": "piano", "keys.epiano": "epiano", "mallet.made_marimba": "marimba",
         "mallet.made_kalimba": "kalimba", "bell.": "bell", "stab.brass": "brass", "lead.vocal": "voice", "lead.": "synth", "pluck.": "synth",
         "pad.": "synth", "stab.": "synth", "chords.": "synth"}
 

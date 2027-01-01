@@ -54,10 +54,10 @@ def third_range() -> tuple[list[float], list[float]]:
 
 # ------------------------------------------------------------------------------------------------ measuring a render
 def sections(score: dict, rendered) -> list[tuple[str, str, int, int]]:
-    """(``drop`` or ``verse``, its name, first frame, frame after) for the drops and the verses."""
+    """(``drop``, ``verse`` or ``build``, its name, first frame, frame after)."""
     out = []
     for s in score.get("sections") or []:
-        kind = {"drop": "drop", "verse": "verse", "pre": "verse"}.get(s["kind"])
+        kind = {"drop": "drop", "verse": "verse", "pre": "verse", "build": "build"}.get(s["kind"])
         a, b = max(rendered.at(s["from"]), 0), min(rendered.at(s["to"]), len(rendered.mix))
         if kind and b - a >= rendered.rate:
             out.append((kind, s.get("name") or s["kind"], a, b))
@@ -106,7 +106,10 @@ def measure(score: dict, rendered) -> dict:
                     sums[i][1][:] += x[a:b]
             if _square(x[a:b]) > 1e-9:
                 p["tracks"][track] = _track_bands(x[a:b], rendered.rate)
+    lost = {(s.get("name") or s.get("kind")): s["attack_lost_db"]
+            for s in (rendered.report.get("master") or {}).get("sections") or [] if "attack_lost_db" in s}
     for i, (total, struck) in sums.items():
+        passages[i]["attack_lost_db"] = lost.get(passages[i]["name"])
         a, b = passages[i]["frames"]
         at = passage.hits(struck, rendered.rate) if _square(struck) > 1e-9 else []
         passages[i]["attack"] = {"before": passage.attack(total, at, rendered.rate),
@@ -205,7 +208,10 @@ def judge(score: dict, got: dict) -> list[dict]:
         drums, bass = _group(p, roles, "drums", "low"), _group(p, roles, "bass", "low")
         if drums > 0 and bass > 0:
             hold("kick_over_bass", where, passage.db(drums) - passage.db(bass))
-        if (a := p.get("attack")) and a["before"] is not None and a["after"] is not None:
+        # the renderer measures it on the audio that goes into its master; only without that, from the tracks summed
+        if (lost := p.get("attack_lost_db")) is not None:
+            hold("attack_loss", where, lost)
+        elif (a := p.get("attack")) and a["before"] is not None and a["after"] is not None:
             hold("attack_loss", where, a["before"] - a["after"])
         if who := leader(p, roles):
             parts = over_150(p, roles)
@@ -215,6 +221,9 @@ def judge(score: dict, got: dict) -> list[dict]:
                 if other > 0:
                     hold("leader_loudest", where, passage.db(parts[who]) - passage.db(other), leader=who,
                          rival=max((part for part in parts if part != who), key=lambda part: parts[part]))
+    for build, drop in zip(got["passages"], got["passages"][1:]):
+        if build["kind"] == "build" and drop["kind"] == "drop":
+            hold("drop_over_build", drop["name"], drop["lufs"] - build["lufs"])
     if drops and verses:
         drop = float(np.median([p["lufs"] for p in drops]))
         for p in verses:

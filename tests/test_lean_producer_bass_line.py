@@ -280,3 +280,27 @@ def test_a_chord_elsewhere_in_the_song_lets_no_stray_note_in():
     assert got.slots[:32] == [0.0] * 32
     song = Song([[(0, 8, 36), (8, 8, 47)]] * 2, key="C minor", chords=[[1.0, "B"]])
     assert bass_line.read(song).slots[12] == 11.0            # the root of the chord sounding there is let through
+
+
+def bass_bands(style):
+    """The two bass tracks of a rendered drop: ``(125 to 355 Hz, 355 to 900 Hz)`` against the whole of them, dB."""
+    from djai.lean.producer import render
+
+    song, _ = minor_song(7)
+    song.facts = lambda: {"bars": song.bars, "parts": song.parts, "tunes": []}
+    song.tunes, song.words, song.groove = {}, [], (0.0,) * 16
+    score = {**remix(song, kind="drop", bars=4, energy=1.0), "style": style, "bass_line": True}
+    score["tracks"] = score["tracks"][:1]
+    got = render.render(bass_line.written_out(score, song), song, bars=(1, 5))
+    x = (got.tracks["bass line"] + got.tracks["bass line top"]).mean(axis=1)
+    power = np.abs(np.fft.rfft(x)) ** 2
+    f = np.fft.rfftfreq(len(x), 1 / RATE)
+    return tuple(10 * np.log10(power[(f >= a) & (f < b)].sum() / power.sum()) for a, b in ((140, 355), (355, 900)))
+
+
+def test_a_drop_has_overtones_in_the_bass_and_the_deep_style_fewer():
+    # the released drop bass of the first measured remix: -5.7 dB from 125 to 315 Hz, -14.9 from 400 to 630 Hz
+    club, house, afro = (bass_bands(s) for s in ("club", "house", "afro_house"))
+    assert -8.5 < club[0] < -3 and club[1] < -12
+    assert -8.5 < house[0] < -3 and house[1] < club[1]           # rounder: less above the body
+    assert afro[0] < club[0] - 3 and afro[1] < house[1]          # the deep kind

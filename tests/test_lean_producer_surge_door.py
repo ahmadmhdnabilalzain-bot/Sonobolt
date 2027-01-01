@@ -130,6 +130,20 @@ def test_many_different_fractions_one_after_another_are_all_in_tune():
 
 
 @NEEDS
+def test_the_settings_of_another_oscillator_type_hold():
+    def note(values):
+        return door.play([ev(0, 0.5, 57)], RATE, None, values)
+
+    string = {"A Osc 1 Type": 9.0, "A Osc 1 String 1 Decay": 1.0, "A Osc 1 String 2 Decay": 1.0}
+    long, short = note(string), note(string | {"A Osc 1 String 1 Decay": 0.5, "A Osc 1 String 2 Decay": 0.5})
+    assert np.abs(long[int(0.3 * RATE):int(0.45 * RATE)]).max() > 3 * np.abs(short[int(0.3 * RATE):int(0.45 * RATE)]).max()
+    power = np.abs(np.fft.rfft(long[int(0.05 * RATE):int(0.45 * RATE), 0], 1 << 19)) ** 2          # the note's own line
+    f = np.fft.rfftfreq(1 << 19, 1 / RATE)
+    near = (f > 220 * 2 ** (-1 / 12)) & (f < 220 * 2 ** (1 / 12))
+    assert abs(1200 * np.log2(f[near][np.argmax(power[near])] / 220)) < 12          # its two strings are 10 cents apart
+
+
+@NEEDS
 def test_a_modulation_makes_harder_notes_brighter():
     tone = {"A Filter 1 Type": 1, "A Filter 1 Cutoff": -10.0}
     wired = [("velocity", "A Filter 1 Cutoff", 0.4)]
