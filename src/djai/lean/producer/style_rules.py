@@ -156,6 +156,9 @@ def _light(track: dict, score: dict, rules: dict) -> list[str]:
         out.append(f"{said}: the usual chain of its role adds {colour[0]}; write its strip, a high-pass near 170 Hz and at most 2:1 compression")
     elif colour:
         out.append(f"{said}: no {colour[0]} on the recording, it turns it into a synth; a high-pass and light compression")
+    for name, bus in (score.get("buses") or {}).items():
+        if track["name"] in bus["tracks"] and (there := [d["kind"] for d in bus.get("strip") or [] if d["kind"] in light["never"]]):
+            out.append(f"{said}: its bus {name!r} puts {there[0]} on the recording; keep the recording out of that bus")
     if any(d["kind"] == "compressor" and d.get("ratio", 1) > light["most_ratio"] for d in chain):
         out.append(f"{said}: compress the recording 2:1 at most")
     if (deep := (track.get("duck") or {}).get("depth_db", 0)) > light["most_duck_db"]:
@@ -233,23 +236,29 @@ def _under(score: dict, material, rules: dict, balance: dict) -> list[str]:
 
 
 def _agrees(notes: list, bars: int, line: np.ndarray, shifts: set[float]) -> float:
-    """The best a clip agrees with any passage of the song's bass of its length: of the sixteenths where either sounds,
-    the share where both sound the same note (any octave)."""
+    """How far a clip is the song's bass: four bars of it at a time are held against the passage of the song that fits them
+    best, so that a passage may be looped. Of the sixteenths where either sounds, the share where both sound the same note."""
     from .score import midi
 
     mine = np.full(bars * 16, np.nan)
     for bar, step, length, pitch, *_ in notes:
         a = int((bar - 1) * 16 + round(step - 1))
         mine[a:a + max(1, int(round(length)))] = midi(pitch)
-    best = 0.0
-    for start in range(len(line) // 16 - bars + 1):
-        theirs = line[start * 16:(start + bars) * 16]
-        either = int((~np.isnan(mine) | ~np.isnan(theirs)).sum())
-        both = ~np.isnan(mine) & ~np.isnan(theirs)
-        for shift in shifts:
-            off = np.abs((mine[both] - theirs[both] - shift + 6) % 12 - 6)
-            best = max(best, float((off < 0.6).sum()) / max(either, 1))
-    return best
+    same, all_ = 0, 0
+    for first in range(0, bars, LOOP_BARS):
+        piece = mine[first * 16:(first + LOOP_BARS) * 16]
+        long = len(piece) // 16
+        best = (0.0, 0, int((~np.isnan(piece)).sum()))
+        for start in range(len(line) // 16 - long + 1):
+            theirs = line[start * 16:(start + long) * 16]
+            either = int((~np.isnan(piece) | ~np.isnan(theirs)).sum())
+            both = ~np.isnan(piece) & ~np.isnan(theirs)
+            for shift in shifts:
+                hit = int((np.abs((piece[both] - theirs[both] - shift + 6) % 12 - 6) < 0.6).sum())
+                if either and hit / either > best[0]:
+                    best = (hit / either, hit, either)
+        same, all_ = same + best[1], all_ + best[2]
+    return same / max(all_, 1)
 
 
 def _bass(score: dict, material, rules: dict, line: np.ndarray | None) -> list[str]:

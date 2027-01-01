@@ -49,6 +49,18 @@
   as a pickup (two new bass patterns in `club.toml`), no bass part in intro or outro, the song's riff at its own pitch, and a new
   tune in the drops. The second and third examples' bass has not been measured; their arrangements are unchanged.
 
+## The club rules (added later on 1 January; DJAI-701, 702, 706)
+- `[rules]` in a style's table is what a score of it must keep; only `club.toml` has one. `producer/style_rules.py`:
+  `faults(score, material)` says in words what breaks it, `bass_line(material)` reads the song's bass a sixteenth at a time,
+  `bass_clip(line, a, b)` writes song bars of it as a clip. Club arrangements, the club example and the master (-8.5 LUFS, the
+  loudest 8 bars) follow the rules; `styles.problems` checks the arrangements against them.
+- **Nothing calls `faults` yet.** The agent should say them back with `score.check`'s: `wrong = remix_score.check(s, facts) or
+  style_rules.faults(s, material)` (`agent.py`, the lead's file).
+- Limits: levels are read from the score and the style's balance, not measured; the bass reading is one pitch a sixteenth from
+  the separated bass, so half agreement passes a clip (a threshold by judgement, tried on one song); "a real instrument" is a
+  recorded sound of a named family, not a judgement of whether it fits the song.
+- Applied by hand to store 99: `20270101-producer-trial-99/`. Measured, not heard.
+
 ## For the join
 - `pyproject.toml` package data needs `lean/producer/styles/*.toml` and `lean/producer/examples/*.json`.
 - `fits` reads `bpm`, `mode` (the booth's mode record) or `key`, `swing`, and `words` with `bars`. `Material` in the contract has

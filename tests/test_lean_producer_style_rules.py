@@ -105,6 +105,11 @@ def test_the_recording_is_treated_lightly(change, said):
     assert said in faults(score_(tracks={"recording": recording}))
 
 
+def test_the_recording_s_bus_may_not_saturate_it():
+    buses = {"music": {"tracks": ["recorded hook"], "strip": [{"kind": "saturation", "drive_db": 3}]}}
+    assert "saturation" in faults(score_(buses=buses))
+
+
 # ---- under the singer ----
 def test_new_chords_play_only_in_the_drops():
     pad = {"name": "pad", "sound": "pad.warm", "play": [{"notes": [[1, 1, 16, "A3"]], "bars": 1, "from": 9, "to": 25}]}
@@ -131,6 +136,16 @@ def test_new_bass_is_the_song_s_own_line():
     on_the_bass = song(hook_part="bass")
     as_tune = {"name": "bass", "sound": "bass.festival", "play": [{"tune": "hook", "from": 9, "to": 25}]}
     assert "not the song's bass line" not in faults(score_(tracks={"bass": as_tune}), on_the_bass)
+
+
+def test_a_passage_of_the_song_s_bass_may_be_looped():
+    line = LINE.copy()
+    four = np.random.default_rng(1).integers(28, 40, 4 * 16).astype(float)      # four bars that come only once
+    line[:len(four)] = four
+    notes = [[bar, step, length, pitch, 0.9] for turn in range(4) for bar_, step, length, pitch, _ in style_rules.bass_clip(line, 1, 5)
+             for bar in [bar_ + 4 * turn]]
+    loop = {"name": "bass", "sound": "bass.festival", "play": [{"notes": notes, "bars": 16, "from": 9, "to": 25}]}
+    assert "bass line" not in "\n".join(style_rules.faults(score_(tracks={"bass": loop}), song(), line=line))
 
 
 def test_the_line_s_own_clip_is_the_song_s_line():
