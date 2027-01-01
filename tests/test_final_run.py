@@ -350,3 +350,67 @@ def test_a_machine_with_its_own_thread_count_still_builds_as_the_gate_does(monke
     sys.modules[again.name] = module
     again.loader.exec_module(module)
     assert os.environ["OMP_NUM_THREADS"] == "2"
+
+
+# ------------------------------------------------------------------ other bytes than approved: the record says where the builds part
+def _report(**change):
+    said = {"inputs": {"recording": "a1", "measuring/drums.flac": "d1"}, "bpm": 93.0, "entry_bar": 4, "intro_bars": 8, "beat_added": "under bars 4-13 (made)",
+            "one_tempo": {"bpm": 93.0, "method": "bars", "title": "Private Title", "beat_one": {"shift_beats": 0}},
+            "groove": {"segments": [[0, 4, "open"]], "beat_under": {"runs": [{"bars": [4, 13], "source": "made", "kicks_left_out": 2}]}},
+            "trace": [{"stage": "song_map", "reason": "map verse 1; lyrics refused: Private words; words in 3 s"}],
+            "finish": {"shape": "continuous", "level": {"intro_gain_db": 0.0, "file_gain_db": 0.53}, "bars_raised_db": {"bar 5": -0.42},
+                       "loudness": {"after_lufs": -14.02}}, "output": {"tags": {"title": "Private Title"}}}
+    for path, value in change.items():
+        at = said
+        *way, last = path.split("__")
+        for k in way:
+            at = at[k]
+        at[last] = value
+    return said
+
+
+def test_the_steps_of_a_build_hold_numbers_and_no_name():
+    steps = F.build_steps(_report(), {"ffmpeg": "6", "threads": "2"})
+    assert list(steps) == ["inputs", "tools", "grid", "sections", "beat", "finish"] and "Private" not in json.dumps(steps)
+
+
+def test_the_first_step_that_differs_is_named():
+    approved = F.build_steps(_report(), {"ffmpeg": "6"})
+
+    def differs(tools=None, **change):
+        return F.first_difference(approved, F.build_steps(_report(**change), tools or {"ffmpeg": "6"}))
+    assert differs(finish__level__file_gain_db=0.2) == "finish (level.file_gain_db)"
+    assert differs(finish__level__file_gain_db=0.2, entry_bar=5).startswith("sections (")             # the earliest wins
+    assert differs({"ffmpeg": "7"}, entry_bar=5) == "tools (ffmpeg)"
+    assert differs(inputs={"recording": "a1", "measuring/drums.flac": "other"}).startswith("inputs (")
+    assert differs(inputs={"recording": "a1", "drums": "d1"}) == "no step's readings: only the encoded bytes"   # another layout of the same files
+
+
+def test_an_approved_song_with_other_bytes_says_where_it_parted(tmp_path, monkeypatch):
+    monkeypatch.setattr(F, "REFERENCES", tmp_path / "refs")
+    (tmp_path / "refs").mkdir()
+    (tmp_path / "refs/01.json").write_text(json.dumps({"sha256": "3" * 64, "commit": COMMIT, "steps": F.build_steps(_report(), {})}))
+    good = _judged()
+
+    def judged(*a):
+        said = good(*a)
+        said["report"] = {**_report(finish__level__file_gain_db=0.2), **said["report"]}
+        return said
+    store, lines = FakeStore(), []
+    (tmp_path / "o").mkdir()
+    F.go([1, 2], tmp_path / "o", COMMIT, store, object(), lambda: 0.0, cap_usd=0.5, most_usd=100.0, least_free=6.0, approved={1: "3" * 64, 2: "4" * 64}, tools={},
+         room=lambda _: 50.0, judged=judged, say=lines.append)
+    assert F.record_of(tmp_path / "o", 1).why == "NOT the bytes the owner approved: held; parted at finish (level.file_gain_db)"
+    assert F.record_of(tmp_path / "o", 2).why == "NOT the bytes the owner approved: held; no reference of the approved build"
+    assert "parted at finish" in F.table([tmp_path / "o"])[0]
+
+
+def test_a_reference_is_only_taken_from_the_approved_bytes(tmp_path, monkeypatch):
+    monkeypatch.setattr(F, "REFERENCES", tmp_path / "refs")
+    (tmp_path / "b").mkdir()
+    (tmp_path / "b/x.mp3").write_bytes(b"the approved file")
+    (tmp_path / "b/x_qa.json").write_text(json.dumps(_report(output__name="x.mp3")))
+    with pytest.raises(F.Refused, match="not the approved bytes"):
+        F.take_reference(1, tmp_path / "b", "0" * 64, COMMIT, {})
+    path = F.take_reference(1, tmp_path / "b", hashlib.sha256(b"the approved file").hexdigest(), COMMIT, {"ffmpeg": "6"})
+    assert path == tmp_path / "refs/01.json" and "Private" not in path.read_text() and json.loads(path.read_text())["steps"]["tools"] == {"ffmpeg": "6"}

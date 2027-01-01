@@ -1,0 +1,110 @@
+{
+ "sha256": "867a439f6eac07f4c547f33c34624d70839b92aafb5deec065c40d0328dcbf02",
+ "commit": "1282929d",
+ "steps": {
+  "inputs": {
+   "recording": "3c61f5821b87367f",
+   "parts": [
+    "110d4436d6696132",
+    "2c3f0505dcc5d773",
+    "355cfaeac561535a",
+    "548080d8a15294f3",
+    "8a2c7fbe9c50d659",
+    "efb880c4ed49a963"
+   ]
+  },
+  "tools": {
+   "numpy": "2.4.6",
+   "scipy": "1.17.1",
+   "librosa": "0.11.0",
+   "soxr": "1.1.0",
+   "threads": "2",
+   "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FF",
+   "rubberband": "3.3.0"
+  },
+  "grid": {
+   "bpm": 83.0,
+   "method": "varispeed",
+   "grid_moved_ms": -4.7,
+   "confidence": "low",
+   "shift_beats": 0,
+   "maps_tried": []
+  },
+  "sections": {
+   "entry_bar": 6,
+   "intro_bars": 8,
+   "lyrics": "matched"
+  },
+  "beat": {
+   "beat_added": "under bars 0-8 (made)",
+   "segments": [
+    [
+     2,
+     2,
+     "open"
+    ],
+    [
+     0,
+     6,
+     "lead"
+    ]
+   ],
+   "runs": [
+    {
+     "bars": [
+      0,
+      8
+     ],
+     "source": "made",
+     "pattern": "genre:neutral",
+     "kicks_moved": 0,
+     "kicks_left_out": 9,
+     "gain_db": -8.7
+    }
+   ]
+  },
+  "finish": {
+   "shape": "continuous",
+   "level": {
+    "before_db": {
+     "rms": -4.39,
+     "k": -4.95,
+     "bass": -2.03
+    },
+    "intro_gain_db": 2.67,
+    "file_gain_db": -4.12,
+    "bass_shelf_db": 0.0,
+    "intro_under_next_bars_db": 3.67,
+    "turned_down_for_the_end_db": 0.0,
+    "intro_heard_under_next_bars_db": 4.34,
+    "after_db": {
+     "rms": -1.73,
+     "k": -2.29,
+     "bass": 0.64
+    },
+    "under_fullest_db": -2.33,
+    "fullest_from_bar": 15,
+    "bass_off_db": 0.64,
+    "bass_reference": "after",
+    "steady_db": 0.41,
+    "cannot_meet": [],
+    "last_bar_change_db": 0.38
+   },
+   "bars_raised_db": {},
+   "holes_filled": [],
+   "first_beat_from": [],
+   "end_cut_s": 2.41,
+   "loudness": {
+    "before_lufs": -13.79,
+    "after_lufs": -14.0,
+    "gain_db": -0.21,
+    "max_limiter_reduction_db": 0.0,
+    "fraction_limited": 0.0,
+    "true_peak_dbtp": -1.51,
+    "shortfall_lu": 0.0,
+    "capped": false,
+    "reason": null
+   }
+  }
+ }
+}

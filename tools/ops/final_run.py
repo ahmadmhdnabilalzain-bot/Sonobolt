@@ -5,6 +5,8 @@
     python tools/ops/final_run.py table OUT [OUT ...] [--songs 1-99]    what is finished, by number, and of the wanted what is not
     python tools/ops/final_run.py check OUT --songs 1-99 --share 3/10   before a run: is every recording and every part there, and is this machine like the others
     python tools/ops/final_run.py pack OUT --out FILE.zip               this machine's finished songs under their own names (``intros pack``)
+    python tools/ops/final_run.py reference FOLDER --approved 123=<sha256> --commit <sha>
+                                                                        the numbers of an approved build, step by step, to say where another parts from it
 
 One song at a time: its recording and its six parts are fetched from the private draft releases, checked against their
 digests, built (``song_check.engine``), read by the sheet for a file that is wanted as the same track with an intro
@@ -61,6 +63,7 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tools/stemtrain"), str(ROOT / "to
 REPO = "ahmadmhdnabilalzain-bot/sonobolt"
 SONGS, PARTS, INDEX = "djai-private-intro-test-inputs", "djai-private-stems-resplit-mega53-20261228", "intro-inputs.json"
 FREE_GB, TRIES = 6.0, 3
+REFERENCES = ROOT / "tools/ops/approved"          # NN.json: the numbers of the build the owner approved, step by step
 # variables that may be set: they name the doors of the DJ and of his listener and where models lie, and change no sample of a build
 HARMLESS = {"DJAI_DJ_MODEL", "DJAI_DJ_VIA", "DJAI_ALIGN_WEIGHTS", "DJAI_PANNS_DIR", "DJAI_CLAP_DIR", "DJAI_EARS_PYLIB", "DJAI_STEM_WEIGHTS", "DJAI_DATA", "DJAI_WORK",
             "DJAI_LISTENER", "DJAI_EAR_AUDIT", "DJAI_QWEN_API_KEY", "DJAI_QWEN_ENDPOINT"}
@@ -277,6 +280,69 @@ def sha256(path: Path) -> str:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+# ------------------------------------------------------------------ where two builds of one song part
+def _pick(said: dict, *keys: str) -> dict:
+    return {k: said[k] for k in keys if k in said}
+
+
+def build_steps(report: dict, tools: dict[str, str]) -> dict:
+    """What a build read and decided, in the order it does: numbers and fixed words only, never a title or a lyric."""
+    inputs, grid = report.get("inputs") or {}, report.get("one_tempo") or {}
+    groove, finish = report.get("groove") or {}, report.get("finish") or {}
+    mapped = next((str(t.get("reason") or "") for t in report.get("trace") or [] if t.get("stage") == "song_map"), "")
+    said = mapped.partition("lyrics ")[2].split()[:1]
+    return {"inputs": {"recording": inputs.get("recording"), "parts": sorted(v for k, v in inputs.items() if k != "recording")},
+            "tools": dict(tools),
+            "grid": {**_pick(grid, "bpm", "method", "ratio", "grid_moved_ms", "confidence"), "shift_beats": (grid.get("beat_one") or {}).get("shift_beats"),
+                     "maps_tried": [m.get("map") for m in report.get("maps_tried") or []]},
+            "sections": {**_pick(report, "entry_bar", "intro_bars"), "lyrics": said[0].strip(":;,") if said else None},
+            "beat": {**_pick(report, "beat_added"), **_pick(groove, "segments"),
+                     "runs": [_pick(r, "bars", "source", "pattern", "donor_bar", "kicks_moved", "kicks_left_out", "stops_s", "gain_db") for r in (groove.get("beat_under") or {}).get("runs") or []]},
+            "finish": _pick(finish, "shape", "level", "bars_raised_db", "holes_filled", "first_beat_from", "end_cut_s", "loudness", "listener_ways")}
+
+
+def _apart(a, b, at: str = "") -> list[str]:
+    if isinstance(a, dict) and isinstance(b, dict):
+        return [x for k in sorted({*a, *b}) for x in _apart(a.get(k), b.get(k), f"{at}.{k}" if at else k)]
+    return [] if a == b else [at]
+
+
+def first_difference(approved: dict, mine: dict) -> str:
+    """The first step whose readings differ, with up to three of their names. The readings went through JSON in the reference."""
+    mine = json.loads(json.dumps(mine, default=float))
+    for step in mine:
+        if found := _apart(approved.get(step), mine[step]):
+            return f"{step} ({', '.join(found[:3])})"
+    return "no step's readings: only the encoded bytes"
+
+
+def parted(number: int, approved: str, report: dict, tools: dict[str, str]) -> str:
+    try:
+        kept = json.loads((REFERENCES / f"{number:02d}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        kept = {}
+    if kept.get("sha256") != approved:
+        return "no reference of the approved build"
+    return "parted at " + first_difference(kept["steps"], build_steps(report, tools))
+
+
+def take_reference(number: int, folder: Path, approved: str, commit: str, tools: dict[str, str]) -> Path:
+    """``REFERENCES/NN.json`` from the build in ``folder`` whose file is exactly the approved one."""
+    for mp3 in sorted(folder.glob("*.mp3")):
+        if sha256(mp3) != approved:
+            continue
+        reports = sorted(folder.glob("*qa.json"))
+        own = folder / mp3.name.replace("-intro.mp3", "-qa.json")
+        if own not in reports and len(reports) != 1:
+            break
+        report = json.loads((own if own in reports else reports[0]).read_text(encoding="utf-8"))
+        REFERENCES.mkdir(parents=True, exist_ok=True)
+        path = REFERENCES / f"{number:02d}.json"
+        path.write_text(json.dumps({"sha256": approved, "commit": commit, "steps": build_steps(report, tools)}, indent=1, default=float) + "\n", encoding="utf-8")
+        return path
+    raise Refused("not the approved bytes: no file here with its report has them")
+
+
 # ------------------------------------------------------------------ one song
 def judge(number: int, recording: Path, parts: Path, folder: Path, ask, spent: Callable[[], float], cap_usd: float, approved: str = "", ears=None) -> dict:
     """``ears``: ``hearing.Ears`` of this song. ``approved``: the bytes the owner approved: made at the first build, they need no other word. The song's round, or its first sheet alone when that has a fault. Returns ``song_check.loop``'s record, with ``report``, the report of the file it names."""
@@ -358,11 +424,13 @@ def one(number: int, out: Path, commit: str, store, ask, spent: Callable[[], flo
     work.mkdir(parents=True)
     shutil.rmtree(folder, ignore_errors=True)        # what a stopped try left would be read back, not made: every song starts as on a new machine
     folder.mkdir(parents=True)
+    report: dict = {}
     try:
         recording, parts = store.fetch(number, work)
         said = judged(number, recording, parts, folder, ask, spent, cap_usd, approved.get(number, ""), ears(number) if ears is not None else None)
         if any(r.get("no_answer") for r in said["rounds"]):       # a file he did not judge is not done
             raise LookupError(SILENT)
+        report = said["report"]
         digest = put_away(number, said, store.original_name(number, work), out, approved.get(number, ""))
         sheet_now = said["rounds"][-1]["sheet"] if said["rounds"] else {"faults": [], "open": []}
         record = Record(number, said["outcome"], commit, digest, bool(said["verdict"]["counts"]), said["verdict"]["by"], said["verdict"]["beat_one"], sheet_now["faults"], list(said["open"]),
@@ -385,7 +453,7 @@ def one(number: int, out: Path, commit: str, store, ask, spent: Callable[[], flo
     record.minutes, record.usd = round((time.monotonic() - started) / 60, 1), round(spent() - paid, 4)
     wrong = number in approved and record.outcome != ERROR and record.sha256 != approved[number]
     if wrong:
-        record.why, record.counts = "NOT the bytes the owner approved: held", False
+        record.why, record.counts = f"NOT the bytes the owner approved: held; {parted(number, approved[number], report, tools)}", False
     note(out, record)
     if wrong and test:
         raise Stop(f"song {number}: {record.why} ({(record.sha256 or 'no file')[:12]} here)", STOPPED)
@@ -570,6 +638,10 @@ def parser() -> argparse.ArgumentParser:
     p = sub.add_parser("table")
     p.add_argument("outs", nargs="+", type=Path)
     p.add_argument("--songs", default="", help="the numbers of the whole run: says which are not finished and not built")
+    p = sub.add_parser("reference")
+    p.add_argument("folder", type=Path, help="a build folder: the file and its report")
+    p.add_argument("--approved", required=True, metavar="NUMBER=SHA256")
+    p.add_argument("--commit", required=True, help="the engine commit that built it")
     p = sub.add_parser("pack")
     p.add_argument("out", type=Path)
     p.add_argument("--out", dest="zipped", type=Path, required=True, help="the zip of this machine's finished songs; outside the repository")
@@ -589,6 +661,15 @@ def main(argv: list[str] | None = None) -> int:
         text, fits = table(args.outs, numbers(args.songs) if args.songs else None)
         print(text)
         return 0 if fits else 1
+    if args.what == "reference":
+        try:
+            (number, digest), = approvals([args.approved]).items()
+            record = record_of(args.folder.parent, number)
+            print(take_reference(number, args.folder, digest, args.commit, record.tools if record else tool_versions()))
+        except (Refused, ValueError) as exc:
+            print(f"refused: {exc}")
+            return REFUSED
+        return 0
     if args.what == "pack":
         try:
             print(pack_share(args.out, args.zipped, Store()))
