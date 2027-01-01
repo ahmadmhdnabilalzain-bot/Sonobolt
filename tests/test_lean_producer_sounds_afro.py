@@ -1,6 +1,7 @@
 """The Afro and amapiano sounds made here (DJAI-695, DJAI-696). Numbers only: nobody's ear is tested."""
 import numpy as np
 import pytest
+from scipy.signal import butter, sosfilt
 
 from djai.lean.producer import sound_registry as registry
 from djai.lean.producer import yardstick
@@ -70,3 +71,67 @@ def test_an_overlapping_note_slides_without_a_click(name):
     own = max(np.abs(np.diff(one(name, pitch))).max() for pitch in (33, 36, 45))
     join = int(0.5 * RATE)
     assert step[join - 40:join + 400].max() < 1.5 * own
+
+
+# ---- shekere, talking drum, organ, stab -------------------------------------------------------------------------------
+
+SHEKERE = ("shaker.shekere", "perc.shekere_slap")
+TALK = ("perc.talk_open", "perc.talk_up", "perc.talk_down")
+CHORDS = ("keys.organ_deep", "stab.deep")
+
+
+@pytest.mark.parametrize("name", SHEKERE + TALK + CHORDS)
+def test_the_other_sounds_are_made_ones_that_pass_the_yardstick(name):
+    sound = registry.sounds()[name]
+    assert sound.licence == "own synth"
+    assert yardstick.faults(sound, yardstick.measure(sound)) == {}
+
+
+def hit(name, nth=0, velocity=0.8):
+    sound = registry.sounds()[name]
+    x = sound.make([Event(0.1, 0.2, 0.0, velocity, nth)], RATE, sound.values())
+    return np.asarray(x, np.float64).mean(axis=1)
+
+
+def test_the_shekere_is_beads_and_no_two_strokes_are_alike():
+    assert share_above(hit("shaker.shekere"), 3000) > 0.6
+    assert share_above(hit("perc.shekere_slap"), 3000) < share_above(hit("shaker.shekere"), 3000)    # the gourd is struck too
+    a, b = hit("shaker.shekere", 0), hit("shaker.shekere", 2)
+    assert len(a) == len(b) and not np.allclose(a, b)
+    assert np.array_equal(a, hit("shaker.shekere", 0))
+
+
+def pitch_at(x, start, end, asked):
+    return yardstick.pitch_of(part_of(x, start, end), asked)[0]
+
+
+@pytest.mark.parametrize("pitch", [45, 52, 60])
+def test_the_talking_drum_bends_and_lands_on_the_written_note(pitch):
+    for name in TALK:
+        assert abs(pitch_at(one(name, pitch), 0.16, 0.45, pitch)) <= 12
+    low = butter(8, 1.1 * yardstick.hz(pitch), "low", fs=RATE, output="sos")        # the note itself, not the skin's higher modes
+    crossings = lambda name, a, b: int(np.sum(np.diff(np.signbit(part_of(sosfilt(low, one(name, pitch)), a, b)).astype(int)) == 1))
+    early = {name: crossings(name, 0.005, 0.065) for name in TALK}
+    assert early["perc.talk_up"] <= early["perc.talk_open"] <= early["perc.talk_down"]
+    assert early["perc.talk_up"] < early["perc.talk_down"]
+
+
+def test_the_organ_holds_and_the_stab_falls_and_darkens():
+    rms = lambda x, a, b: float(np.sqrt(np.mean(part_of(x, a, b) ** 2)))
+    organ, stab = one("keys.organ_deep", 60), one("stab.deep", 60)
+    assert rms(organ, 0.6, 0.8) > rms(organ, 0.15, 0.35) * 10 ** (-3 / 20)
+    assert rms(stab, 0.5, 0.6) < rms(stab, 0.0, 0.1) * 10 ** (-15 / 20)
+    assert share_above(part_of(stab, 0.0, 0.04), 1200) > 2 * share_above(part_of(stab, 0.15, 0.3), 1200)
+
+
+@pytest.mark.parametrize("name", SHEKERE)
+def test_the_shekere_is_not_spiky(name):
+    """A bar of sixteenths: peaks no more than 20 dB over the average, or the limiter pays for it."""
+    sound = registry.sounds()[name]
+    x = sound.make([Event(i * 0.13, 0.1, 0.0, 0.8, i) for i in range(16)], RATE, sound.values()).mean(axis=1).astype(float)
+    assert 20 * np.log10(np.abs(x).max() / np.sqrt(np.mean(x ** 2))) < 20
+
+
+def test_the_talking_drum_has_a_skin_above_its_note():
+    x = part_of(one("perc.talk_open", 52), 0.0, 0.1)                 # E3, 165 Hz
+    assert share_above(x, 300) > 0.2
