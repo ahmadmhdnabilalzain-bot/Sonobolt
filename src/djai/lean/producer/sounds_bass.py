@@ -270,4 +270,5 @@ for _f in bass_gen.FAMILIES:
     _add(_f.name, partial(bass_gen.voice, _f), _f.words, _f.low, _f.high, _f.release, {
         "weight": _p(0, 1, _f.weight, "how much clean sub against the rest"), "grit": _p(0, 1, _f.grit, "drive and upper harmonics, heard on a phone"),
         "punch": _p(0, 1, _f.punch, "pitch fall, snap and click at the start"), "length": _p(0.1, 8, _f.length, "seconds to fall 20 dB"),
-        "slide": _p(0, 0.5, _f.slide, "seconds into an overlapping note; one step at 128 bpm is 0.117"), "width": _p(0, 1, _f.width, "stereo above 200 Hz")}, _f.trim)
+        "slide": _p(0, 0.5, _f.slide, "seconds into an overlapping note; one step at 128 bpm is 0.117"), "width": _p(0, 1, _f.width, "stereo above 200 Hz"),
+        "hollow": _p(0, 1, 0.0, "1: only octaves and fifths above the note, no third or seventh on a singer (the driven part)")}, _f.trim)

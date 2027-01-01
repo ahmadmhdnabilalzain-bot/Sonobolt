@@ -26,6 +26,7 @@ from .bass_dsp import Line, high_pass, hz, osc, sine
 
 TOP_HZ = 6000.0                 # no harmonic of the driven part above this
 DONK_TOP_HZ = 350.0
+OCTAVES_AND_FIFTHS = (2, 3, 4, 6, 8, 12, 16)     # the harmonics that are no third and no seventh over the note
 CYCLE = 4096
 _TABLES: dict[tuple, np.ndarray] = {}
 
@@ -87,12 +88,12 @@ def curve(shape: str, x: np.ndarray, amount: float) -> np.ndarray:
     raise ValueError(f"no curve {shape!r}")
 
 
-def harmonics(shape: str, amount: float, top: int, nasal: bool = False) -> np.ndarray:
+def harmonics(shape: str, amount: float, top: int, nasal: bool = False, hollow: float = 0.0) -> np.ndarray:
     """One cycle of the upper part of a sine on the note, harmonics 2 to ``top``, scaled so that the second harmonic's
     amplitude is 1: the driven sine's own beside a
     saw's (a symmetric curve alone makes only the odd ones, and the second and fourth are what a bass is heard by on a
     small speaker), softened above about 1 kHz (more grit, later)."""
-    key = (shape, round(amount, 2), top, nasal)
+    key = (shape, round(amount, 2), top, nasal, round(hollow, 2))
     if key not in _TABLES:
         angle = 2 * np.pi * np.arange(4 * CYCLE) / (4 * CYCLE)
         spec = np.fft.rfft(curve(shape, np.sin(angle), round(amount, 2)))[:CYCLE // 2 + 1] / 4
@@ -102,6 +103,7 @@ def harmonics(shape: str, amount: float, top: int, nasal: bool = False) -> np.nd
         saw = np.zeros_like(spec)
         saw[2:top + 1] = -0.5j * CYCLE / k[2:top + 1]
         spec = 0.5 * spec / max(float(np.linalg.norm(spec)), 1e-9) + saw / max(float(np.linalg.norm(saw)), 1e-9)
+        spec[~np.isin(k, OCTAVES_AND_FIFTHS)] *= 1.0 - round(hollow, 2)
         pitch = TOP_HZ / max(top, 1)                                   # about the highest note these harmonics serve
         spec *= 1.0 / np.sqrt(1.0 + (k * pitch / (900.0 + 1800.0 * amount)) ** 4)
         if nasal:
@@ -155,7 +157,7 @@ def voice(family: Family, line: Line, v: dict):
     level = 0.2 + 0.85 * grit                         # the second harmonic's amplitude; the sub's is about 0.8
 
     def locked(q: np.ndarray) -> np.ndarray:           # the upper part locked to the sub: harder at the strike
-        soft, hard = (_read(harmonics(family.shape, a, top, nasal), q) for a in (0.5 * amount, amount))
+        soft, hard = (_read(harmonics(family.shape, a, top, nasal, v.get("hollow", 0.0)), q) for a in (0.5 * amount, amount))
         return soft + (hard - soft) * ring
 
     def upper(p: np.ndarray, detune: float = 1.0) -> np.ndarray:
