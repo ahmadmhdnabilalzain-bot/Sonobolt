@@ -8,6 +8,9 @@
  "evidence": "All the bundled samples are individually licensed under a CC0 1.0 Universal Public Domain Dedication.",
  "credit": "",
  "files": {
+  "etc/samples/drum_bass_hard.flac": {"from": "etc/samples/drum_bass_hard.flac", "sha256": "ed3ac2187d679ca1c3fec533ea1c3576c840c81ba98b8d967eb12a8f27471bc1", "bytes": 33950},
+  "etc/samples/drum_bass_soft.flac": {"from": "etc/samples/drum_bass_soft.flac", "sha256": "87bfb846ea7adf747515b1c59602555c2dde5da40ba4cb5a19244df06385ff23", "bytes": 25370},
+  "etc/samples/drum_heavy_kick.flac": {"from": "etc/samples/drum_heavy_kick.flac", "sha256": "9c141c8de85e695baf6d490c9904b057d97c2c49fa3985f0396fea320ce35a57", "bytes": 19715},
   "etc/samples/bd_808.flac": {"from": "etc/samples/bd_808.flac", "sha256": "f8cae3f73c93622a2ebc37fd66752ad69fcad5cdf61d82fa46ef38c104476ca8", "bytes": 19122},
   "etc/samples/bd_haus.flac": {"from": "etc/samples/bd_haus.flac", "sha256": "b9aa2aa81a8ccabc1a93763e689587447860497a661ed03ba3f9bd6c06e99346", "bytes": 19237},
   "etc/samples/perc_snap.flac": {"from": "etc/samples/perc_snap.flac", "sha256": "09d5cc75cd9ef183e9464801c7e7b2e441ca8e12f99b2610cbc2d5168297a19d", "bytes": 22089},
