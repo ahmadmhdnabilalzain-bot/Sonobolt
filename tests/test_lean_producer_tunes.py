@@ -60,10 +60,10 @@ def test_a_note_sung_again_is_two_notes():
 
 
 def test_the_tuning_is_measured_and_quarter_tones_do_not_bend_it():
-    x = sing(QUARTER_LINE, 4.0, cents=-20)
-    cents = tunes.tuning(x, RATE, coarse=-25)
-    assert cents == pytest.approx(-20, abs=6)
-    assert tunes.named(heard(x)[1].pitch - cents / 100).startswith("E4-")
+    found = heard(sing(QUARTER_LINE, 4.0, cents=-20))
+    cents = tunes.tuning_of(found, coarse=-25)
+    assert cents == pytest.approx(-20, abs=4)
+    assert tunes.named(found[1].pitch - cents / 100).startswith("E4-")
 
 
 def test_the_scale_is_the_songs_own_and_snapping_never_goes_to_semitones():
@@ -85,16 +85,19 @@ BEAT = 0.5          # 120 BPM
 HOOK = [(0, 1, 69), (1, 1, 71), (2, 2, 72), (4, 1, 71), (5, 1, 69), (6, 2, 67), (8, 1, 64), (9, 1, 67), (10, 4, 69)]      # beats, 4 bars
 VERSE_1 = [(0, 2, 62), (2, 2, 64), (4, 3, 62), (8, 2, 65), (10, 2, 64), (12, 2, 62)]
 VERSE_2 = [(0, 1, 60), (1, 3, 64), (4, 2, 60), (6, 2, 59), (8, 4, 62), (13, 1, 60)]
+RIFF = [(0, 0.5, 76), (0.5, 0.5, 79), (1, 1, 81), (2, 0.5, 79), (2.5, 0.5, 76), (3, 1, 74)]          # one bar, on the instrument
+
+
 def line(parts):
     return [((4 * bar + at) * BEAT, n * BEAT * 0.95, m) for bar, notes in parts for at, n, m in notes]
 
 
-def whole_song():
-    """20 bars: verse, chorus (the hook), other verse, chorus again, then four bars without the singer."""
+def whole_song(riff_bars=(16, 17, 18, 19)):
+    """20 bars: verse, chorus (the hook), other verse, chorus again, then the instrument's riff alone."""
     seconds = 20 * 4 * BEAT + 1
     voice = sing(line([(0, VERSE_1), (4, HOOK), (8, VERSE_2), (12, HOOK)]), seconds)
-    band = sing(line([(b, [(0, 4, 50)]) for b in range(20)]), seconds, vibrato=0, seed=2)
-    audio = {k: np.stack([v, v], 1) for k, v in (("vocals", voice), ("other", band), ("mix", voice + band))}
+    riff = sing(line([(b, RIFF) for b in riff_bars]), seconds, vibrato=0, seed=2)
+    audio = {k: np.stack([v, v], 1) for k, v in (("vocals", voice), ("other", riff), ("mix", voice + riff))}
     song = DeckSong("5", 120.0, 0, 20, audio)
     sections = [{"name": n, "kind": k, "from": a, "to": a + 4} for n, k, a in
                 (("verse 1", "verse", 1), ("chorus 1", "chorus", 5), ("verse 2", "verse", 9), ("chorus 2", "chorus", 13),
@@ -117,8 +120,11 @@ def test_the_hook_is_what_returns_in_the_chorus(read):
     assert [round(m) for _, m in got] == [m for _, _, m in HOOK]
 
 
-def test_the_verse_is_another_tune(read):
-    assert read["tunes"]["verse"].from_ in (1, 9) and set(read["tunes"]) == {"hook", "hook_raw", "verse", "verse_raw"}
+def test_the_verse_and_the_riff_are_other_tunes(read):
+    verse, riff = read["tunes"]["verse"], read["tunes"]["riff"]
+    assert verse.from_ in (1, 9)
+    assert riff.part == "melody" and riff.bars == 1 and riff.where == [17, 18, 19, 20]
+    assert [round(score.midi(n[3])) for n in riff.notes] == [m for _, _, m in RIFF]
 
 
 def test_a_read_tune_passes_the_score_check_and_has_its_raw_twin(read):
@@ -134,6 +140,18 @@ def test_a_read_tune_passes_the_score_check_and_has_its_raw_twin(read):
 def test_the_same_sound_reads_the_same():
     x = sing(QUARTER_LINE, 4.0)
     assert heard(x) == heard(x)
+    one, two = (tunes.line_track(x, RATE, BEAT)[0] for _ in range(2))
+    assert np.array_equal(one, two, equal_nan=True)
+
+
+def test_a_line_only_the_instrument_carries_is_the_hook():
+    seconds = 20 * 4 * BEAT + 1
+    voice = sing(line([(0, VERSE_1), (8, VERSE_2)]), seconds)
+    riff = sing(line([(b, RIFF) for b in (16, 17, 18, 19)]), seconds, vibrato=0, seed=2)
+    audio = {k: np.stack([v, v], 1) for k, v in (("vocals", voice), ("other", riff), ("mix", voice + riff))}
+    found = tunes.read(DeckSong("6", 120.0, 0, 20, audio), [], [], 0)["tunes"]
+    assert found["hook"].part == "melody" and found["hook"].where == [17, 18, 19, 20]
+    assert "no sung line comes back" in found["hook"].basis
 
 
 def test_a_silent_voice_and_melody_give_no_tune():
@@ -153,6 +171,15 @@ def test_a_close_return_counts_for_more_than_a_loose_one():
     assert tunes.repeat_worth([1.0, 1.0]) > tunes.repeat_worth([0.55, 0.5]) + 0.3
 
 
+def test_a_line_heard_only_twice_is_no_riff():
+    played, voice = np.full(12 * 16, np.nan), np.full(12 * 16, np.nan)
+    one_bar = np.repeat([76.0, 79, 81, 79, 76, 74, 76, 79], 2)
+    played[:32] = np.tile(one_bar, 2)
+    assert tunes._riff(played, voice) is None
+    played[32:48] = one_bar
+    assert tunes._riff(played, voice)["where"] == [0, 1, 2]
+
+
 def test_a_note_held_over_the_bar_line_is_in_the_clip():
     held, next_one = tunes.Note(1.5, 3.0, 62, -20), tunes.Note(3.0, 3.5, 64, -20)       # bar 2 begins at 2 s, beat 4
     clip = tunes._clip(tunes._on_beats([held, next_one], 0.0, 0.5), 1, 1, lambda n: n.pitch, -20)
@@ -160,6 +187,9 @@ def test_a_note_held_over_the_bar_line_is_in_the_clip():
 
 
 def test_steady_instruments_decide_the_tuning_not_a_wavering_singer():
+    singer = [tunes.Note(k, k + 1.0, 64 + c / 100, -20) for k, c in enumerate((-24, -10, 20, -30, 5, -24, 22, -2))]
+    band = [tunes.Note(k, k + 1.0, 60 + k % 5, -20) for k in range(8)]
+    assert tunes.tuning_of(singer + band, coarse=0) == pytest.approx(0, abs=4)
     wavering = [(s, n, m + c / 100) for (s, n, m), c in zip(QUARTER_LINE, (-24, -10, 20, -30, 5, -24, 22, -30))]
     audio = {k: np.stack([v, v], 1) for k, v in (("vocals", sing(wavering, 4.0)), ("other", sing([(0, 4.0, 60)], 4.0, vibrato=0, seed=5)))}
     audio["mix"] = audio["vocals"] + audio["other"]

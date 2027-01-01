@@ -84,3 +84,14 @@ def test_a_swell_grows_and_a_fall_ends_low():
     assert quarter(3) > 3 * quarter(0)
     z = sounds["latin.brass_fall"].make([Event(0.0, 0.5, 67, 0.9, 0)], RATE, sounds["latin.brass_fall"].values())
     assert np.abs(z[int(0.93 * RATE):]).max() < 0.1 * np.abs(z).max()
+
+
+def test_a_figure_keeps_clear_of_the_melody_in_register_and_strokes():
+    lead = [[1, 1, 2, 60, 0.9], [1, 7, 2, 67, 0.8], [2, 1, 4, 62, 0.9]]
+    got = lp.clear_of(lp.montuno(["Gm", "Gm"], low=55), lead)
+    assert got and min(n[3] for n in got) >= 67                                  # lifted above a low melody
+    assert not [n for n in got if (n[0], n[1]) in {(1, 1), (1, 7), (2, 1)}]
+    high = [[1, 2, 2, 78, 0.9], [1, 8, 2, 86, 0.8]]
+    assert max(n[3] for n in lp.clear_of(lp.montuno(["Gm"], low=67), high)) < 77      # under a high one
+    assert lp.clear_of(lp.montuno(["Gm"]), []) == lp.montuno(["Gm"])
+    assert lp.chord_tones("Gmaj7/B", 55) == (55, 59, 62)

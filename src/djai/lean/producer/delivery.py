@@ -491,6 +491,9 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
     if tune.part not in VOICE_PARTS and sung is not None:
         (work / "4_singer_line.mid").write_bytes(_melody_midi(sung, material, studio))
         shown.append("The line the singer sings is in 4_singer_line.mid; no new instrument plays it.")
+    hook = material.tunes.get("hook")
+    if name != "hook" and hook is not None and (hook.part not in VOICE_PARTS or tune.part in VOICE_PARTS):
+        shown.append(f"No new instrument plays the {'sung ' if hook.part in VOICE_PARTS else 'song' + chr(39) + 's '}hook in this remix.")
     (work / "5_key_and_tempo.txt").write_text("\n".join([*said, "Key and tempo were read from the two recordings themselves.", *shown, ""]), encoding="utf-8")
 
     spans = [[((n.start - clock.frame(first)) / rate, (n.start - clock.frame(first)) / rate + n.length, n.pitch) for n in notes

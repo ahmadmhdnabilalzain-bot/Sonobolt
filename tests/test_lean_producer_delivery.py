@@ -2,6 +2,7 @@
 is stood in for (the beat tracker takes half a minute a file; it was tried on such files by hand), and the cases that must be
 refused cut their spans from one whole render instead of rendering each."""
 import copy
+import dataclasses
 import json
 import struct
 from types import SimpleNamespace
@@ -56,11 +57,11 @@ def pick(kind, role, low=0, high=127):
 
 def score(**changes):
     held = lambda *pitches: [[1, 1, 15, p, 0.7] for p in pitches]        # noqa: E731 - one bar of held notes
-    out = {"style": "club", "bpm": 120, "bars": 16, "key": "A minor",
+    out = {"bpm": 120, "bars": 16, "key": "A minor",
            "sections": [{"name": "i", "kind": "intro", "from": 1, "to": 3, "energy": 0.3}, {"name": "c", "kind": "chorus", "from": 3, "to": 9, "energy": 0.9},
                         {"name": "o", "kind": "outro", "from": 9, "to": 17, "energy": 0.3}],
            "tracks": [{"name": "kick", "sound": pick("drum", "kick"), "play": [{"pattern": "X...x...x...x...", "from": 1, "to": 17}]},
-                      {"name": "lead", "sound": pick("notes", "lead", 60, 84), "play": [{"tune": "sung", "from": 3, "to": 9}]},      # the line the singer sings
+                      {"name": "lead", "sound": pick("notes", "lead", 60, 84), "play": [{"tune": NAME["sung"], "from": 3, "to": 9}]},      # the line the singer sings
                       {"name": "bass", "sound": pick("notes", "bass", 40, 45),
                        "play": [{"notes": [[1, 1, 7, "A2", 0.9], [1, 9, 7, "E2", 0.9]], "bars": 1, "from": 1, "to": 17}]},
                       {"name": "pad", "sound": pick("notes", "chords", 57, 64), "play": [{"notes": held("A3", "C4", "E4"), "bars": 1, "from": 1, "to": 17}]},
@@ -74,6 +75,7 @@ def tempo_by_length(x, rate):
 
 WHOLE: dict = {}                        # score -> its whole render, made once
 READ: dict = {}                         # song folder -> what the material reader read
+NAME = {"sung": "sung"}                 # what the material reader calls the line the singer sings: "sung", or "hook" in the older reader
 
 
 def whole(the_score, material):
@@ -107,6 +109,7 @@ class Stood(delivery.Studio):
 def song(tmp_path_factory):
     folder = tmp_path_factory.mktemp("delivery") / "7"
     made_song(folder)
+    NAME["sung"] = "sung" if "sung" in Stood().load(folder).tunes else "hook"
     return folder
 
 
@@ -274,13 +277,30 @@ def test_a_take_that_mutes_cut_words_does_not_mute_what_was_before(tmp_path, son
     assert np.sqrt(np.mean(before ** 2)) > 0.05
 
 
+def figured(*names):
+    """The material with the singer's line also given to an instrument under ``names``: one reader finds such a figure, one does not."""
+    def change(m):
+        voice = m.tunes[NAME["sung"]]
+        figure = type(voice)({**voice, "part": "melody"})
+        return dataclasses.replace(m, tunes={**m.tunes, "sung": voice, **dict.fromkeys(names, figure)})
+    return change
+
+
 def test_when_only_the_instrument_s_figure_is_played_it_says_so_and_still_gives_the_singer_s_line(tmp_path, song):
-    riffed = score()
+    riffed, material = score(), figured("riff")
     riffed["tracks"][1]["play"] = [{"tune": "riff", "from": 3, "to": 9}]
-    got = delivery.make(a_run(tmp_path, song, riffed), studio=Stood())
+    got = delivery.make(a_run(tmp_path, song, riffed, material=material), studio=Stood(material=material))
     said = (got["folder"] / "5_key_and_tempo.txt").read_text() if got["ok"] else str(got["why"])
     assert "Melody shown: the instrument's own figure" in said and "no new instrument plays it" in said, said
     assert [p for _, p in read_midi((got["folder"] / "4_singer_line.mid").read_bytes())[2]] == [69, 72, 76, 74, 72]
+
+
+def test_an_instrument_hook_that_no_new_instrument_plays_is_said(tmp_path, song):
+    riffed, material = score(), figured("hook", "riff")
+    riffed["tracks"][1]["play"] = [{"tune": "riff", "from": 3, "to": 9}]
+    got = delivery.make(a_run(tmp_path, song, riffed, material=material), studio=Stood(material=material))
+    said = (got["folder"] / "5_key_and_tempo.txt").read_text() if got["ok"] else str(got["why"])
+    assert "No new instrument plays the song's hook" in said, said
 
 
 def test_a_sharp_spot_in_the_song_s_own_sound_is_said_and_does_not_hold_the_delivery(tmp_path, song):
