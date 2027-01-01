@@ -1198,7 +1198,10 @@ def one_ratio(x: np.ndarray, speed: float, rate: int, n_out: int) -> np.ndarray:
     return out
 
 
-def keyframe_stretch(x: np.ndarray, frames: list[tuple[int, int]], rate: int, n_out: int) -> np.ndarray:
+FINE, SHARP = ("-3",), ("-2", "-c", "6")  # Rubber Band's two engines: the finer one, and the one that keeps strikes sharp
+
+
+def keyframe_stretch(x: np.ndarray, frames: list[tuple[int, int]], rate: int, n_out: int, engine: tuple[str, ...] = FINE) -> np.ndarray:
     """Pitch-preserving time map by the Rubber Band command line (``(source, target)`` frames)."""
     with tempfile.TemporaryDirectory() as tmp:
         src, dst, keys = Path(tmp, "in.wav"), Path(tmp, "out.wav"), Path(tmp, "map.txt")
@@ -1208,7 +1211,7 @@ def keyframe_stretch(x: np.ndarray, frames: list[tuple[int, int]], rate: int, n_
             [
                 "rubberband",
                 "-q",
-                "-3",
+                *engine,
                 "--ignore-clipping",
                 "-M",
                 str(keys),
@@ -1226,12 +1229,13 @@ def keyframe_stretch(x: np.ndarray, frames: list[tuple[int, int]], rate: int, n_
     return out
 
 
-def stretch_each(cuts: dict[str, np.ndarray], frames: list[tuple[int, int]], rate: int, n_out: int) -> dict[str, np.ndarray]:
+def stretch_each(cuts: dict[str, np.ndarray], frames: list[tuple[int, int]], rate: int, n_out: int, sharp: tuple[str, ...] = ()) -> dict[str, np.ndarray]:
     """``keyframe_stretch`` of every cut. Each is a run of its own and knows nothing of the others, so as many go at once as
-    this process may use cores (``STRETCH_AT_ONCE`` at most, for the memory); the samples are the same as one after another."""
+    this process may use cores (``STRETCH_AT_ONCE`` at most, for the memory); the samples are the same as one after another.
+    The cuts named in ``sharp`` go through the ``SHARP`` engine."""
     cores = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 1
     with ThreadPoolExecutor(max(1, min(cores, STRETCH_AT_ONCE, len(cuts)))) as pool:
-        made = pool.map(lambda x: keyframe_stretch(x, frames, rate, n_out), cuts.values())
+        made = pool.map(lambda name: keyframe_stretch(cuts[name], frames, rate, n_out, **({"engine": SHARP} if name in sharp else {})), cuts)
         return dict(zip(cuts, made))
 
 
@@ -1242,9 +1246,12 @@ def render(
     rate: int,
     straight: bool,
     apart: tuple[str, ...] = (),
+    sharp: bool = False,
 ) -> tuple[dict[str, np.ndarray], dict]:
     """Every array through the same map: source time ``src_t`` plays at output time ``out_t`` (both from 0 s). ``apart``:
-    other cuts of the same song, each inside the one before it and all inside the mix (instrumental, beat and bass: DJAI-626)."""
+    other cuts of the same song, each inside the one before it and all inside the mix (instrumental, beat and bass: DJAI-626).
+    ``sharp``: a map that is stretched unevenly all through doubles drum strikes in the fine engine, so the drum stem and the
+    innermost cut (beat with bass) take the other one."""
     n_src = len(next(iter(arrays.values())))
     n_out = int(round(float(np.interp(n_src / rate, src_t, out_t)) * rate))
     speed = np.diff(src_t) / np.diff(out_t)
@@ -1271,7 +1278,10 @@ def render(
                      for name, inside in zip(("mix", *apart), (*apart, None))}
         elif stem_residual_db(arrays["mix"], parts) > RESIDUAL_MIN_DB:
             cuts["left"] = arrays["mix"] - sum(parts.values())
-        made = stretch_each(cuts, keys, rate, n_out)
+        strikes = ("drums", *([f"layer of {apart[-1]}"] if apart else []))
+        made = stretch_each(cuts, keys, rate, n_out, **({"sharp": strikes} if sharp else {}))
+        if sharp:
+            info["drums_engine"] = " ".join(SHARP)
         done = {name: made[name] if name in made else np.zeros((n_out, 2), np.float32) for name in parts}
         if apart:
             # what each cut holds more than the one inside it (voice, music, beat) is stretched once and the cuts are built
@@ -1931,7 +1941,7 @@ def remake(
         straight = False
     arrays = {"mix": mix, **{name: stems[name] for name in STEMS}, **(extra or {})}
     before = stem_residual_db(mix, {n: stems[n] for n in STEMS})
-    done, render_info = render(arrays, out_t, beat_t, rate, straight and not drift_info["applied"], tuple(extra or ()))
+    done, render_info = render(arrays, out_t, beat_t, rate, straight and not drift_info["applied"], tuple(extra or ()), **({"sharp": True} if wanders else {}))
     if clock:  # the source time of every sample: the edits and moves below carry it with the audio
         heard = np.interp(np.arange(len(done["mix"])) / rate, out_t, beat_t).astype(np.float32)
         done["clock"] = np.column_stack((heard, heard))
