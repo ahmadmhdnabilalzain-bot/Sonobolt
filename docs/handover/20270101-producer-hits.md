@@ -28,6 +28,10 @@ Branch `claude/producer-hits-20270101`. Status: **implemented**, unit-tested, fi
 - Every file is put at the same peak; an event's velocity sets loudness (velocity to the power 1.5) and picks the layer.
 - Kicks and snares are folded to the middle.
 
+## Fit for the grid and the mix (after the bass builder's yardstick)
+`sounds_hits._load` cuts rumble, folds the bass to the middle and shortens quiet lead-ins; see the last section of
+`docs/SOUND-LIBRARY.md`. Left on purpose: 22 sounds read late by a steepest-rise timer (claps, shakers, hand drums).
+
 ## How measured
 `tests/test_lean_producer_hits.py` (no network, synthetic files). A fresh `packs fetch` of all 406 files and `verify`;
 every sound rendered twice at four velocities and with `tune` and `decay` changed (same samples both times, finite, on
