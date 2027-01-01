@@ -50,6 +50,11 @@ class Inst:
     bright: float = 0.0           # dB above 3 kHz
     onset: float = -34.0          # where the note begins, dB under its peak: later for slow bows, so they are not late
     chorus: bool = False          # many voices in each recording: tuned by ``ensemble_cents``
+    bars: bool = False            # struck bars, whose upper partials are no harmonics: tuned by the fundamental alone
+    borrow: int = 0               # where a note has few takes, its neighbours this many semitones off serve as further ones
+    touch: float = 0.0            # dB taken off above 2.5 kHz at velocity 0, for sets recorded at one strength only
+    roll: bool = False            # a plucked sound that can be rolled: ``tremolo`` strikes it again and again
+    once: bool = False            # a take that sounds a second time (the next pluck, a knock) is cut off there
 
 
 @dataclass(frozen=True)
@@ -122,6 +127,31 @@ def ensemble_cents(mono: np.ndarray, rate: int, midi: float) -> float:
     return float(np.average(got, weights=weight))
 
 
+def fundamental_cents(mono: np.ndarray, rate: int, midi: float, span: float = 150.0) -> float:
+    """For a struck bar: where its strongest partial within ``span`` cents of ``midi`` stands."""
+    seg = mono[int(0.01 * rate):int(0.41 * rate)]
+    size = 1 << 19
+    spec = np.abs(np.fft.rfft(seg * np.hanning(len(seg)), size))
+    mid = freq(midi) * size / rate
+    lo, hi = int(mid * 2 ** (-span / 1200)), int(mid * 2 ** (span / 1200)) + 2
+    i = lo + int(np.argmax(spec[lo:hi]))
+    a, b, c = np.log(spec[i - 1:i + 2] + 1e-12)
+    d = 0.5 * (a - c) / (a - 2 * b + c) if a - 2 * b + c < 0 else 0.0
+    return float(1200 * np.log2((i + d) / mid))
+
+
+def again(audio: np.ndarray, rate: int) -> int:
+    """Where a struck or plucked recording sounds a second time: the first 10 ms, after the first 0.3 s, that stand 15 dB
+    over the quietest since the strike and within 22 dB of the peak. The length, if there is none."""
+    n = rate // 100
+    level = np.maximum.reduceat(np.abs(audio).max(1), np.arange(0, len(audio), n)) + 1e-12
+    db = 20 * np.log10(level / level.max())
+    quiet = np.minimum.accumulate(db[int(np.argmax(db[:30])):])
+    later = db[len(db) - len(quiet):]
+    found = np.flatnonzero((later > np.concatenate([quiet[:1], quiet[:-1]]) + 15) & (later > -22) & (np.arange(len(later)) > 30))
+    return len(audio) if not len(found) else (int(found[0]) + len(db) - len(quiet) - 2) * n
+
+
 def _envelope(x: np.ndarray, rate: int, win: float) -> np.ndarray:
     n = max(int(win * rate), 1)
     run = np.concatenate([[0.0], np.cumsum(np.square(x, dtype=np.float64))])
@@ -174,13 +204,14 @@ def _fft_valid(x: np.ndarray, h: np.ndarray) -> np.ndarray:
 
 
 @lru_cache(maxsize=192)
-def read_take(path: Path, midi: int, loop: bool, onset: float, chorus: bool = False) -> Take:
+def read_take(path: Path, midi: int, loop: bool, onset: float, tune: str = "", once: bool = False) -> Take:
     audio, rate = sf.read(path, dtype="float32", always_2d=True)
     audio = np.repeat(audio, 2, 1) if audio.shape[1] == 1 else audio[:, :2].copy()
     env = _envelope(audio.mean(1), rate, 0.005)
     begin = int(np.argmax(env >= env.max() * 10 ** (onset / 20)))
     audio = audio[max(begin - int(0.004 * rate), 0):]
-    audio = audio[strike(audio, rate):][:int(LONGEST * rate)].copy()
+    audio = audio[strike(audio, rate):][:int(LONGEST * rate)]
+    audio = audio[:again(audio, rate) if once else None].copy()
     fade = min(int((0.006 if onset > -30 else 0.002) * rate), len(audio))
     audio[:fade] *= np.linspace(0.0, 1.0, fade, dtype=np.float32)[:, None]
     mono = audio.mean(1).astype(np.float64)
@@ -189,7 +220,7 @@ def read_take(path: Path, midi: int, loop: bool, onset: float, chorus: bool = Fa
     run = np.concatenate([[0.0], np.cumsum(power)])
     loudest = float(np.max(run[win:] - run[:-win])) / win
     gain = 10 ** (LEVEL_DB / 20) / max(np.sqrt(loudest / 2), 1e-6)
-    if chorus:                                                 # a hall's low end differs between the sides: keep it in the middle
+    if tune == "chorus":                                        # a hall's low end differs between the sides: keep it in the middle
         side = sosfilt(butter(4, 180, "highpass", fs=rate, output="sos"), (audio[:, 0] - audio[:, 1]) / 2).astype(np.float32)
         middle = audio.mean(1)
         audio = np.stack([middle + side, middle - side], axis=1)
@@ -197,7 +228,7 @@ def read_take(path: Path, midi: int, loop: bool, onset: float, chorus: bool = Fa
     if body is None:                                                      # the file may be cut off while still sounding
         tail = min(int(0.02 * rate), len(audio))
         audio[len(audio) - tail:] *= np.linspace(1.0, 0.0, tail, dtype=np.float32)[:, None]
-    off = (ensemble_cents if chorus else cents_off)(mono, rate, midi)
+    off = {"chorus": ensemble_cents, "bars": fundamental_cents}.get(tune, cents_off)(mono, rate, midi)
     return Take(audio, rate, midi + off / 100, float(gain), body, start)
 
 
@@ -221,6 +252,31 @@ def ready(inst: Inst) -> bool:
     return all(pack.here(f) for pack, part in wanted for f in pack.files if f.startswith(part + "/"))
 
 
+def _alternates(zmap: dict, note: int, velocity: float, reach: int) -> list[tuple]:
+    """``[(take path, named note)]`` to go round: the note's own first, then the neighbours' within ``reach`` semitones, nearest
+    first. Each is a recording of its own, so a repeated note is not the same sound twice."""
+    near = sorted((n for n in zmap if abs(n - note) <= reach), key=lambda n: (abs(n - note), n)) or [note]
+    found = []
+    for n in near:
+        layers = zmap[n]
+        found += [(path, n) for path in layers[min(int(max(velocity, 0.0) * len(layers)), len(layers) - 1)]]
+    return found
+
+
+def _rolled(events: list[Event], speed: float) -> list[Event]:
+    """Every held note struck again and again, ``speed`` times a second, as a risha or the qanun's rings do: the strikes are
+    not quite even, and every second one is lighter."""
+    out = []
+    for e in events:
+        count = max(int(e.length * speed), 1)
+        step = e.length / count
+        for k in range(count):
+            lag = 0.08 * step * np.sin(2.4 * (e.nth + k)) if k else 0.0
+            out.append(Event(e.start + k * step + lag, step - lag, e.pitch, e.velocity * (1.0 if k == 0 else 0.86 if k % 2 else 0.93),
+                             e.nth + k))
+    return out
+
+
 def _legato(events: list[Event], on: bool) -> tuple[dict, dict]:
     """``(index -> where it is cut off for the next note, indexes that take over without an attack)``."""
     cut, slurred = {}, set()
@@ -239,7 +295,10 @@ def _legato(events: list[Event], on: bool) -> tuple[dict, dict]:
 def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.ndarray:
     """The whole part at once; the same events, rate and values give the same samples."""
     events = list(events)
+    if inst.roll and values.get("tremolo", 0.0) > 0:
+        events = _rolled(events, values["tremolo"])
     release, attack = values.get("release", inst.release), values.get("attack", 0.0)
+    tune = "chorus" if inst.chorus else "bars" if inst.bars else ""
     cut, slurred = _legato(events, inst.legato)
     maps = [zones(v) for v in inst.voices]
     share = 1.0 / np.sqrt(len(maps))
@@ -255,15 +314,15 @@ def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.n
             hold, fall = max(cut[i] - e.start, 0.02), CROSS
         skip = 0.12 if i in slurred else 0.0
         for zmap in maps:
-            note = min(zmap, key=lambda n: (abs(n - e.pitch), n))
-            layers = zmap[note]
-            takes = layers[min(int(max(e.velocity, 0.0) * len(layers)), len(layers) - 1)]
-            take = read_take(takes[e.nth % len(takes)], note, inst.loop, inst.onset, inst.chorus)
+            nearest = min(zmap, key=lambda n: (abs(n - e.pitch), n))
+            takes = _alternates(zmap, nearest, e.velocity, inst.borrow)
+            path, note = takes[e.nth % len(takes)]
+            take = read_take(path, note, inst.loop, inst.onset, tune, inst.once)
             ratio = 2.0 ** ((e.pitch - take.root) / 12) * take.rate / rate
             frac = Fraction(1 / ratio).limit_denominator(4000)
             skipped = int(skip * rate)
             want = skipped + int((hold + fall) * rate)
-            key = (takes[e.nth % len(takes)], frac)
+            key = (path, frac)
             shifted, whole = resampled.get(key, (None, False))
             if shifted is None or (len(shifted) < want and not whole):
                 source = take.frames(int((want + rate // 2) * ratio) + 64)
@@ -272,6 +331,10 @@ def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.n
             y = resampled[key][0][skipped:want] * np.float32(take.gain * amp)
             if len(y) == 0:
                 continue
+            cut_db = inst.touch * (1.0 - min(max(e.velocity, 0.0), 1.0))
+            if cut_db:                                              # a lighter hand sounds duller, not only softer
+                high = sosfilt(butter(1, 2500, "highpass", fs=rate, output="sos"), y, axis=0)
+                y = (y - (1.0 - 10 ** (-cut_db / 20)) * high).astype(np.float32)
             rise = int(max(CROSS if i in slurred else attack, 0.0) * rate)
             if rise:
                 n = min(rise, len(y))
@@ -335,6 +398,16 @@ INSTRUMENTS = [
     Inst("guitar.electric", "lead", "clean electric guitar: riffs and chops", _v(_one("inst_blackgreen", "clean")), 40, 86, release=0.1),
     Inst("guitar.muted", "chords", "short muted electric guitar: funk and afro chops, plucked sixteenths", _v(_one("inst_blackgreen", "muted")),
          40, 86, release=0.06),
+    Inst("zither.qanun", "lead", "real qanun, plucked; tremolo 10 to 13 rolls long notes: oriental leads and answers",
+         _v(_one("inst_qanun", "qanun")), 50, 91, release=0.5, borrow=2, touch=9.0, roll=True, once=True),
+    Inst("lute.sitar", "lead", "sitar, plucked and left to ring: Indian hooks and drones", _v(_one("inst_sitar", "sitar")), 36, 81,
+         release=0.4, borrow=2, touch=7.0, roll=True),
+    Inst("lute.sitar_slide", "lead", "sitar sliding into each note: ornament for the ends of phrases", _v(_one("inst_sitar", "sitar_slide")),
+         48, 81, release=0.35, borrow=2, touch=7.0),
+    Inst("wind.bamboo", "lead", "bamboo flute, high and breathy: near a bansuri", _v(_one("inst_bamboo", "bamboo")), 70, 92, loop=True,
+         legato=True, release=0.14, onset=-18),
+    Inst("mallet.balafon", "lead", "West African balafon, dry wooden keys with a buzz: afro hooks", _v(_one("inst_balafon", "balafon")),
+         58, 92, release=0.3, bars=True),
     Inst("zither.tranh", "lead", "plucked zither (Vietnamese dan tranh), the nearest recording to a qanun", _v(_one("inst_tranh", "dantranh")), 45, 84,
          release=0.5),
     Inst("zither.prime", "lead", "bright small zither, a thin high qanun-like pluck", _v(_one("inst_zither", "zither")), 67, 96, release=0.4),
@@ -372,7 +445,8 @@ def sound(inst: Inst) -> Sound:
     return Sound(inst.name, "notes", inst.role, inst.words, partial(render, inst), licence, inst.low, inst.high,
                  {"release": Param(0.02, 3.0, inst.release, "seconds after the key is let go"),
                   "attack": Param(0.0, 2.0, 0.0, "extra swell at the start, seconds"),
-                  "bright": Param(-12.0, 12.0, inst.bright, "dB above 3 kHz")},
+                  "bright": Param(-12.0, 12.0, inst.bright, "dB above 3 kHz"),
+                  **({"tremolo": Param(0.0, 16.0, 0.0, "strikes a second on every note; 0 plucks it once")} if inst.roll else {})},
                  partial(ready, inst))
 
 

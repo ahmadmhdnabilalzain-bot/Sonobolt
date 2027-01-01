@@ -6,8 +6,8 @@ over the whole of what it plays, after its strip and before its moves, effects, 
 ``level`` comes on top.
 
 **Room.** Chords, textures and the song's other parts give way around the middle while the voice sings, the lead a little
-where the voice is, chords while a lead plays; a bass with no ``duck`` of its own under the kick gives up its lows (only
-those) on every kick.
+where the voice is, chords while a lead plays; a bass with no ``duck`` of its own gives up its lows (only those) on every
+kick.
 
 Limits: measured for doing what is written; how it sounds is not judged. Loudness is not a masking model: ``masked`` only
 says where the other sounds are 12 dB louder in every band a part lives in.
@@ -113,9 +113,12 @@ def apply_duck(x: np.ndarray, curve: np.ndarray, below: float = 0.0) -> None:
 class Room:
     """Parts giving way to others around one band: how much of the band is left, worked out once from what is listened to."""
 
-    def __init__(self, setting: str):
+    def __init__(self, key: np.ndarray | None, setting: str):
+        """``key``: the remix's frames of what is listened to; more are added with ``listen``. ``checks`` uses it too."""
         self.how = devices.clear(setting)
         self.left: np.ndarray | None = None       # gain of the band over the remix
+        if key is not None:
+            self.listen(key)
 
     def _band(self, x: np.ndarray) -> np.ndarray:
         return devices.strip("dynamic_eq", **self.how).band(x)

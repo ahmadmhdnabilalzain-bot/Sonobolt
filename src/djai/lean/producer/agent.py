@@ -229,7 +229,17 @@ def _sound(material, name: str) -> str:
     raise ValueError(f"there is no sound {name!r}")
 
 
-TOOLS: dict[str, Callable] = {"tune": _tune, "chords": _chords, "song": _song, "words": _sung, "sound": _sound}     # tool(material, **args) -> text
+def _how(material, name: str) -> str:
+    """name: one writing tool in full, with the usual value of each argument."""
+    writing = _writing()
+    if not (writing and name in writing.TOOLS):
+        raise ValueError(f"there is no writing tool {name!r}")
+    fn = writing.TOOLS[name]
+    return f"{name}{inspect.signature(fn)}: {' '.join((fn.__doc__ or '').split())}"
+
+
+TOOLS: dict[str, Callable] = {"tune": _tune, "chords": _chords, "song": _song, "words": _sung, "sound": _sound,      # tool(material, **args) -> text
+                              "how": _how}
 
 
 def _writing():
@@ -237,14 +247,51 @@ def _writing():
     return brief.optional("pattern_tools")
 
 
+def _short(name: str, fn: Callable) -> str:
+    """A writing tool in one line: its arguments (``?``: may be left out) and the first sentence of what it does."""
+    args = ", ".join(p.name + ("" if p.default is p.empty else "?") for p in inspect.signature(fn).parameters.values())
+    return f"- {name}({args}): {re.split(r'(?<=[.!]) ', ' '.join((fn.__doc__ or '').split()))[0]}"
+
+
 def tools_manual() -> str:
     looks = "THE STUDIO'S TOOLS, to look at the song\n" + "\n".join(f"- {name}: {' '.join((fn.__doc__ or '').split())}" for name, fn in TOOLS.items())
-    writing = _writing()
-    return f"{looks}\n\n{writing.manual()}" if writing else looks
+    if not (writing := _writing()):
+        return looks
+    head = ("THE WRITING TOOLS (called the same way; \"how\" gives one in full, with each usual value)\nA clip is a play of notes or of hits, "
+            f"a pattern a drum's string, chords the score's list. Scales for \"key\": a tonic and one of {', '.join(writing.SCALES)}.")
+    return "\n".join([looks, "", head, *(_short(name, fn) for name, fn in writing.TOOLS.items())])
+
+
+COMP = """IN A SCORE YOU WRITE, a play may also be {"comp": "..x...x...x...x.", "from": 9, "to": 17}: the score's "chords" struck on
+every x (sixteenths, over and over) and held to the next, voiced for you; also "style" close/open/drop2/spread, "low", "high",
+"velocity". Write this instead of chord notes."""
+COMP_SETTINGS = ("style", "low", "high", "velocity")
 
 
 def protocol() -> str:
-    return f"{ANSWER}\n\n{tools_manual()}"
+    return "\n\n".join(x for x in (ANSWER, COMP if hasattr(_writing(), "chords_clip") else "", tools_manual()) if x)
+
+
+def written_out(score: dict) -> dict:
+    """The score as the studio takes it: every "comp" play written out as notes. ``ValueError`` says what is wrong."""
+    tracks = score.get("tracks")
+    plays = [p for t in (tracks if isinstance(tracks, list) else []) if isinstance(t, dict) for p in t.get("play") or []]
+    if not any(isinstance(p, dict) and "comp" in p for p in plays):
+        return score
+
+    def out(p):
+        if not (isinstance(p, dict) and "comp" in p):
+            return p
+        if unknown := set(p) - {"comp", "from", "to", "why", *COMP_SETTINGS}:
+            raise ValueError(f"it has no {', '.join(map(repr, sorted(unknown)))}")
+        if not (_writing() and score.get("chords")):
+            raise ValueError("it needs the score's \"chords\"")
+        play = _writing().chords_clip(score["chords"], p["from"], p["to"], rhythm=p["comp"], **{k: p[k] for k in COMP_SETTINGS if k in p})
+        if not play["notes"]:
+            raise ValueError(f"{p['comp']!r} from {p['from']} to {p['to']} strikes no chord")
+        return play
+
+    return {**score, "tracks": [{**t, "play": [out(p) for p in t["play"]]} if isinstance(t, dict) and "play" in t else t for t in tracks]}
 
 
 def look(material, wishes: list) -> str:
@@ -439,7 +486,7 @@ def _same_run(out: Path, now: dict) -> None:
 
 def _keep_best(out: Path, turns: list[dict]) -> None:
     if best := _best(turns):
-        _write(out / "best_score.json", _json(best["score"]))
+        _write(out / "best_score.json", _json(written_out(best["score"])))
         mix = out / "turns" / f"{best.get('same_as') or best['no']:02d}" / "mix.flac"
         if (owed := mix.with_name("mix.credits.txt")).is_file():
             _write(out / "CREDITS.txt", owed.read_text(encoding="utf-8"))
@@ -468,6 +515,10 @@ class _Room:
 
     def play(self, s: dict, folder: Path, audio: str, bars=None) -> tuple[list[dict] | str, object]:
         """``(the lines of what was found, the render)``; in place of the lines, in words why it could not be played."""
+        try:
+            s = written_out(s)
+        except Exception as exc:  # noqa: BLE001 - his rhythm and chords: whatever they break is said back
+            return f"- a \"comp\" play cannot be written out: {type(exc).__name__}: {exc}", None
         try:
             wrong = remix_score.check(s, self.material.facts())
         except Exception as exc:  # noqa: BLE001 - his JSON can have any shape: one the check cannot walk is refused too
@@ -559,7 +610,6 @@ class _Room:
         s = turn["score"] = said["score"]
         turn["looked"] = looked
         turn["unknown"] = knowledge.entries([i for d in said["decisions"] for i in d.get("entries") or []], limit=1000)[1]
-        _write(folder / "score.json", _json(s))
         if same := next((t for t in turns if t["kind"] == "score" and t["score"] == s), None):       # played already
             turn.update(kind="score", lines=same["lines"], desk=same.get("desk", ""), same_as=same.get("same_as") or same["no"])
         else:
@@ -567,10 +617,24 @@ class _Room:
             if isinstance(got, str):
                 return {**turn, "kind": "refused", "said": got}
             turn.update(kind="score", lines=got, desk=desk(json.loads((folder / "mix.report.json").read_text(encoding="utf-8"))))
+        _write(folder / "score.json", _json(written_out(s)))         # playable as it stands
         faults = _count(turn, "fault")
         turn["done"] = turn["content"] and not faults
         turn["stands"] = bool(turn["content"] and faults and "same_as" in turn)
         return turn
+
+
+def play_score(folder: str | Path, s: dict, out: str | Path, bars: tuple[int, int] | None = None) -> tuple[bool, str]:
+    """A score somebody wrote, rendered and measured into ``out``; nobody is asked. ``(it was played, what to say)``."""
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    tools = studio()
+    room = _Room(tools.load(folder), tools, None, out, None)
+    found, rendered = room.play(s, out, "mix", bars=bars)
+    if isinstance(found, str):
+        return False, f"the score cannot be played:\n{found}"
+    _write(out / "score.json", _json(written_out(s)))
+    return True, "\n\n".join(x for x in (findings(found), desk(getattr(rendered, "report", None)), f"Written to {out}.") if x)
 
 
 def _original(room: _Room) -> str:
