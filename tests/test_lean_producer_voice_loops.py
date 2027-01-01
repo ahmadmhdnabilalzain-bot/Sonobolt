@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import shutil
 
+import numpy as np
 import pytest
 from test_lean_producer_voice import R, song
 
@@ -72,3 +73,33 @@ def test_a_loop_keeps_the_remix_grid_and_the_tool_speaks():
     assert part["chops"]["loop"]["beats"] == 4
     with pytest.raises(ValueError):
         voice_loops.tool(Material(), line=1, shape="jazz")
+
+
+@needs_rubberband
+def test_what_a_listener_says_orders_the_lines_and_the_clips_are_made(tmp_path):
+    import dataclasses
+
+    s = dataclasses.replace(sung_song(), folder=tmp_path)
+
+    class Material:
+        song = s
+        tunes: dict = {}
+        sections: list = []
+        rate, bpm, bars, parts, folder = R, 120.0, 18, ["voice"], tmp_path
+        cents, groove = 0, None
+
+        def facts(self):
+            return {"bars": 18, "parts": ["voice"], "tunes": []}
+
+        def take(self, part, a, b, bpm, stretch=1, pitch=0):
+            return voice.take(self.song, part, a, b, bpm, stretch, pitch)
+
+    first, second = voice_loops.ranked(s, n=2)
+    voice_loops.heard(s, [{**second, "score": 2}, {**first, "score": 1}])
+    assert voice_loops.ranked(s, n=1)[0]["from"] == second["from"]
+    got = voice_loops.listening(Material(), 124, n=2)
+    assert len(got["lines"]) == 2 and len(got["voice"]) == 2 and set(got["questions"]) == {"complete", "word", "drop", "voice"}
+    bar = 4 * 60 * R / 124
+    assert all(abs(len(row[kind]) - 8 * bar) < 2 and 0.05 < np.abs(row[kind]).max() <= 1.0 for row in got["lines"] for kind in ("drop", "build"))
+    for raw, new in got["voice"]:
+        assert raw.shape == new.shape and abs(np.sqrt(np.mean(new ** 2)) / np.sqrt(np.mean(raw ** 2)) - 1) < 0.01

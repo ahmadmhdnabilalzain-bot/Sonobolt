@@ -119,12 +119,32 @@ def lines(song, material=None) -> list[dict]:
     return out
 
 
+HEARD = "loops_heard.json"     # in the song folder: what a listener made of the candidates
+
+
+def _ears(song) -> list[dict]:
+    path = song.folder / HEARD if song.folder else None
+    return json.loads(path.read_text(encoding="utf-8")) if path and path.is_file() else []
+
+
+def _said(line: dict, ears: list[dict]) -> float:
+    return next((e["score"] for e in ears if abs(e["from"] - line["from"]) < 0.1 and abs(e["to"] - line["to"]) < 0.1), 0.0)
+
+
+def heard(song, scores: list[dict]) -> None:
+    """Keep what a listener made of ``ranked``'s lines: ``[{"from", "to", "score"}]``, higher is better, 0 as if unheard.
+    From then on ``ranked`` offers them in that order, its own score settling ties."""
+    (song.folder / HEARD).write_text(json.dumps([{k: float(s[k]) for k in ("from", "to", "score")} for s in scores]), encoding="utf-8")
+
+
 def ranked(song, material=None, n: int = 3) -> list[dict]:
-    """The ``n`` best lines that share no more than a quarter with a better one, best first."""
+    """The ``n`` best lines that share no more than a quarter with a better one, best first: by what a listener made of them
+    (``heard``), then by their own score."""
     if "_producer_lines" not in song.__dict__:
         song.__dict__["_producer_lines"] = lines(song, material)
+    ears = _ears(song)
     out: list[dict] = []
-    for line in sorted(song.__dict__["_producer_lines"], key=lambda found: (-found["score"], found["from"])):
+    for line in sorted(song.__dict__["_producer_lines"], key=lambda found: (-_said(found, ears), -found["score"], found["from"])):
         if all(min(line["to"], o["to"]) - max(line["from"], o["from"]) < 0.25 * (line["to"] - line["from"]) for o in out):
             out.append(line)
         if len(out) == n:
@@ -202,6 +222,52 @@ def shapes(song, line: dict, drop: float = 33) -> dict:
     out["build"] = {"chops": chops, "tracks": [{"name": "loop", "sound": "chop.loop", "choke": "vox",
                                                 "play": [{"notes": rows, "bars": 8, "from": drop - 8, "to": drop}]}]} if drop >= 9 else None
     return {k: v for k, v in out.items() if v}
+
+
+QUESTIONS = {"complete": "Does this loop feel complete, or cut off?", "word": "Is any word broken?",
+             "drop": "Which of these would you put in the drop?", "voice": "Is the voice clearer in one of these, or damaged?"}
+
+
+def _on_a_beat(material, bpm: float, part: dict, bars: int):
+    """The shape's tracks rendered with a plain beat, ``bars`` long."""
+    from . import render
+
+    beat = [{"name": "kick", "sound": "kick.house", "play": [{"pattern": "X...x...x...x...", "from": 1, "to": bars + 1}]},
+            {"name": "hat", "sound": "hat.closed", "play": [{"pattern": "..x...x...x...x.", "from": 1, "to": bars + 1}]},
+            {"name": "clap", "sound": "clap.house", "play": [{"pattern": "....x.......x...", "from": 1, "to": bars + 1}]}]
+    made = {"bpm": bpm, "bars": max(bars, 16), "chops": part["chops"], "tracks": part["tracks"] + beat,
+            "sections": [{"name": "a", "kind": "drop", "from": 1, "to": max(bars, 16) + 1, "energy": 1}]}
+    out = render.render(made, material)
+    return out.mix[:out.at(bars + 1)]
+
+
+def listening(material, bpm: float, n: int = 4) -> dict:
+    """What a listener needs to order the lines and judge the cleaning, made here from the song: ``{"lines": [{"line", "from",
+    "to", "drop", "build"}], "voice": [(untouched, cleaned)], "questions", "rate"}``. Each clip is 8 bars on a plain beat
+    at ``bpm``; each voice pair is 8 bars at the song's own tempo at one loudness (ask in both orders)."""
+    song = material.song
+    lines = []
+    for k, line in enumerate(ranked(song, material, n=n), 1):
+        made = shapes(song, line, drop=9)
+        row = {"line": k, "from": line["from"], "to": line["to"]}
+        for kind, shape, start in (("drop", "whole then halved", 9), ("build", "build", 1)):
+            part = made.get(shape)
+            if not part:
+                continue
+            moved = [{**t, "play": [{**p, **({"at": max(p["at"] - start + 1, 1)} if "at" in p else {}),
+                                     **({"from": max(p["from"] - start + 1, 1), "to": min(p["to"] - start + 1, 9)} if "from" in p else {})}
+                                    for p in t["play"] if p.get("at", p.get("from", 0)) < start + 8]} for t in part["tracks"]]
+            if "part" in moved[0]:                      # only the takes that fit the 8 bars
+                moved[0]["play"] = [p for p in moved[0]["play"] if p["at"] + p["take"][1] - p["take"][0] <= 9.01] or moved[0]["play"][:1]
+            row[kind] = _on_a_beat(material, bpm, {"chops": part["chops"], "tracks": moved}, 8)
+        lines.append(row)
+    pairs = []
+    for row in lines[:2]:
+        a = math.floor(row["from"])
+        raw, new = (voice.take(song, "voice", a, a + 8, song.bpm, raw=flag) for flag in (True, False))
+        level = np.sqrt(np.mean(np.square(raw))) / (np.sqrt(np.mean(np.square(new))) + 1e-12)
+        pairs.append((raw, (new * level).astype(np.float32)))
+    return {"lines": lines, "voice": pairs, "questions": dict(QUESTIONS), "rate": voice.RATE}
 
 
 def lower(track: dict, semitones: int = -4, level: float = -10.0) -> dict:
