@@ -225,3 +225,19 @@ def test_wide_tops_differ_between_the_sides_above_the_middle_only(made_packs):
     side, mid = wide[:, 0] - wide[:, 1], wide[:, 0] + wide[:, 1]
     assert energy(band(side, 7000)) > 0.3 * energy(band(mid, 7000))
     assert energy(band(side, None, 1500)) < 0.05 * energy(band(mid, None, 1500))
+
+
+def test_a_score_with_kit_sounds_renders_to_the_end(made_packs):
+    """A merge once lost what ``credits`` asks the kits for, and every score with a kit sound crashed at the end of its
+    render. So: a whole render of each piece, through the real renderer and credits."""
+    from test_lean_producer_promises import Song
+
+    from djai.lean.producer import render, render_cache
+
+    pieces = ("kick", "clap", "hat", "openhat", "shaker", "ride", "perc")
+    tracks = [{"name": p, "sound": f"kit.club_{p}", "play": [{"pattern": "x...x...x...x...", "from": 1, "to": 3}]} for p in pieces]
+    score = {"style": "club", "bpm": 128, "bars": 16, "key": "A minor",
+             "sections": [{"name": "a", "kind": "drop", "from": 1, "to": 17, "energy": 1}], "tracks": tracks}
+    got = render.render(score, Song(), bars=(1, 3), cache=render_cache.Cache(folder=None), workers=1)
+    assert all(np.abs(got.tracks[p]).max() > 1e-3 for p in pieces) and np.abs(got.mix).max() > 0.05
+    assert got.report["credits"] == []
