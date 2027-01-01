@@ -44,32 +44,33 @@ class Note:
     length: float               # seconds the key is held
     pitch: float                # MIDI; 0 for a drum
     velocity: float
+    semis: float = 0.0          # a single hit played this many semitones higher or lower
 
 
-def swung(pos: float, swing: float) -> float:
-    """``pos`` (bars from 0) moved late by ``swing`` sixteenths when it is the second of two sixteenths."""
+def swung(pos: float, swing: float, groove: tuple = ()) -> float:
+    """``pos`` (bars from 0) moved late by ``swing`` sixteenths when it is the second of two sixteenths, and by the
+    ``groove`` offset of its sixteenth (16 numbers, in sixteenths)."""
     step = pos * sc.STEPS
     near = round(step)
-    return pos + (swing / sc.STEPS if abs(step - near) < 1e-6 and near % 2 else 0.0)
+    if abs(step - near) > 1e-6:
+        return pos
+    late = (swing if near % 2 else 0.0) + (groove[near % sc.STEPS] if groove else 0.0)
+    return pos + late / sc.STEPS
 
 
-def _note(clock: Clock, pos: float, until: float, length: float, pitch: float, velocity: float, swing: float) -> Note | None:
-    """A note at ``pos`` bars (from 0) of at most ``length`` bars, not past ``until``."""
-    if pos >= until - 1e-9:
-        return None
-    start = clock.frame(swung(pos, swing) + 1)
-    held = min(length, until - pos)
-    return Note(start, (clock.frame(pos + held + 1) - clock.frame(pos + 1)) / clock.rate, pitch, velocity)
-
-
-def _clip(clock: Clock, rows: list, bars: int, first: float, until: float, swing: float) -> list[Note]:
-    """``rows``: (bar, step, length, pitch, velocity) of a clip ``bars`` long, repeated from ``first`` to ``until`` (bars from 0)."""
+def _clip(clock: Clock, rows: list, bars: int, first: float, until: float, swing: float, groove: tuple) -> list[Note]:
+    """``rows``: (bar, step, length in sixteenths, pitch, velocity, semitones) of a clip ``bars`` long, repeated from
+    ``first`` to ``until`` (bars from 0)."""
     out = []
     for r in range(int(math.ceil((until - first) / bars - 1e-9))):
-        for bar, step, length, pitch, velocity in rows:
+        for bar, step, length, pitch, velocity, semis in rows:
             pos = first + r * bars + (bar - 1) + (step - 1) / sc.STEPS
-            if n := _note(clock, pos, until, length / sc.STEPS, pitch, velocity, swing):
-                out.append(n)
+            if pos >= until - 1e-9:
+                continue
+            held = min(length / sc.STEPS, until - pos)
+            seconds = (clock.frame(pos + held + 1) - clock.frame(pos + 1)) / clock.rate
+            # a drummer who is early on the first beat cannot be early on the remix's first sample
+            out.append(Note(max(clock.frame(swung(pos, swing, groove) + 1), 0), seconds, pitch, velocity, semis))
     return out
 
 
@@ -119,35 +120,63 @@ def transposition(song_key: str | None, new_key: str | None) -> int:
     return 0 if a is None or b is None else (b - a + 6) % 12 - 6
 
 
-def notes_of(track: dict, sound, score: dict, material, clock: Clock, *, tuned: bool = True) -> list[Note]:
+def notes_of(track: dict, sound, score: dict, material, clock: Clock, *, tuned: bool = True, groove: tuple = ()) -> list[Note]:
     """Every hit or note of a sound's track in the order they start. ``tuned``: the sound is new and takes the score's
-    ``cents``; a chop of the song already has the singer's tuning."""
+    ``cents``; a chop of the song already has the singer's tuning. ``groove``: where the song's drummer puts each
+    sixteenth (in sixteenths), taken as far as the track's ``groove`` says."""
     swing = float(track.get("swing", 0))
+    groove = tuple(float(track.get("groove", 0)) * g for g in groove) if track.get("groove") else ()
     cents = float(score.get("cents", 0)) / 100 if tuned else 0.0
     out: list[Note] = []
     for play in track.get("play") or []:
         first, until = float(play["from"]) - 1, float(play["to"]) - 1
         if "pattern" in play:
             length = str(play["pattern"]).count("|") + 1
-            rows = [(bar + 1, step + 1, 1, 0.0, velocity) for bar, step, velocity in sc.hits(play["pattern"])]
-            out += _clip(clock, rows, length, first, until, swing)
+            rows = [(bar + 1, step + 1, 1, 0.0, velocity, 0.0) for bar, step, velocity in sc.hits(play["pattern"])]
+        elif "hits" in play:
+            length = play["bars"]
+            rows = [(h[0], h[1], 1, 0.0, h[2], float(h[3]) if len(h) > 3 else 0.0) for h in play["hits"] if h[2] > 0]
         elif "notes" in play:
-            rows = [(n[0], n[1], n[2], sc.midi(n[3]) + cents, n[4] if len(n) > 4 else 0.8) for n in play["notes"]]
-            out += _clip(clock, rows, play["bars"], first, until, swing)
+            length = play["bars"]
+            rows = [(n[0], n[1], n[2], sc.midi(n[3]) + cents, n[4] if len(n) > 4 else 0.8, 0.0) for n in play["notes"]]
         else:
             tune = material.tunes.get(play["tune"])
             if tune is None:
                 raise RenderError(f"track {track['name']!r}: the song has no tune {play['tune']!r}")
+            length = max(int(math.ceil(float(tune.bars) - 1e-9)), 1)
             rows = tune_rows(tune)
             if play.get("simple"):
                 rows = simplified(rows)
             # a tune's pitches are written against the song's own tuning, as a score's are: the same ``cents`` brings them to it
             shift = transposition(getattr(material, "key", None), score.get("key")) + 12 * float(play.get("octave", 0)) + cents
-            rows = [(bar, step, length, pitch + shift, velocity) for bar, step, length, pitch, velocity in rows]
+            rows = [(bar, step, long, pitch + shift, velocity, 0.0) for bar, step, long, pitch, velocity in rows]
             if sound is not None and sound.kind == "notes":
-                rows = [(*r[:3], _into(r[3], sound.low, sound.high), r[4]) for r in rows]
-            out += _clip(clock, rows, max(int(math.ceil(float(tune.bars) - 1e-9)), 1), first, until, swing)
+                rows = [(*r[:3], _into(r[3], sound.low, sound.high), *r[4:]) for r in rows]
+        out += _clip(clock, rows, length, first, until, swing, groove)
     return sorted(out, key=lambda n: (n.start, n.pitch))
+
+
+def drummer(drums: np.ndarray, clock: Clock) -> tuple:
+    """Where the drummer of ``drums`` (the song's own drum part, from its bar 1, at the clock's tempo) puts each of the
+    sixteen sixteenths: the median distance of the hits from the grid, in sixteenths; 0 where fewer than 8 bars hit
+    there. A hit is where the level climbs fastest."""
+    hop = max(int(0.001 * clock.rate), 1)
+    n = len(drums) // hop
+    if n < 2:
+        return ()
+    level = np.sqrt(np.mean(np.square(drums[:n * hop], dtype=np.float32).reshape(n, -1), axis=1))
+    rise = np.maximum(np.diff(level, prepend=level[:1]), 0)
+    if rise.max(initial=0) <= 1e-5:
+        return ()
+    sixteenth = 15.0 * clock.rate / clock.bpm
+    far: list[list[float]] = [[] for _ in range(sc.STEPS)]
+    threshold = 0.3 * float(np.percentile(rise[rise > 0], 99))
+    for i in np.flatnonzero((rise[1:-1] >= rise[:-2]) & (rise[1:-1] > rise[2:]) & (rise[1:-1] > threshold)) + 1:
+        at = i * hop / sixteenth
+        off = at - round(at)
+        if abs(off) <= 0.35:
+            far[round(at) % sc.STEPS].append(off)
+    return tuple(float(np.median(f)) if len(f) >= 8 else 0.0 for f in far)
 
 
 def _into(pitch: float, low: float, high: float) -> float:
