@@ -9,7 +9,7 @@ import pytest
 
 from djai.lean.generative.compose.events import Arrangement, Note
 from djai.lean.generative.compose.render import _Clock, _render_track
-from djai.lean.producer import score
+from djai.lean.producer import score, sound_registry
 
 styles = pytest.importorskip("djai.lean.producer.styles")
 if not hasattr(styles, "style"):     # styles.py is another builder's; without it the name is only the folder of the .toml files
@@ -111,6 +111,24 @@ def test_log_drum_phrases_sound_where_written_and_in_tune():
     for c in style().bass["patterns"]:
         late, cents = log_errors(c)
         assert late <= 5.0 and cents <= 35.0, (c.name, late, cents)
+
+
+def test_log_drum_phrases_suit_the_log_drum():
+    """Any chord root E1 to D#2 keeps every note inside the instrument, and no note slides by accident under the most swing."""
+    log = sound_registry.sounds().get("bass.log")
+    if log is None:
+        pytest.skip("the basses module is not here yet")
+    most = style().swing["most"]
+    for c in style().bass["patterns"]:
+        notes = sorted(c.notes, key=lambda n: (n[0], n[1]))
+        for root in range(28, 40):
+            played = [root + DEGREE["5" if n[3] == "-5" and root < 33 else n[3].removeprefix("-")] - (12 if n[3] == "-5" and root >= 33 else 0)
+                      for n in notes]
+            assert all(log.low <= m <= log.high for m in played), (c.name, root, played)
+        at = [(n[0] - 1) * 16 + n[1] - 1 for n in notes]
+        for i, (n, b) in enumerate(zip(notes, at[1:] + [at[0] + c.bars * 16])):
+            over = at[i] + most * (at[i] % 2) + n[2] - (b + most * (b % 2))
+            assert over < 0 or over >= 0.5, (c.name, n, over)        # clear of the next note, or plainly a slide into it
 
 
 if __name__ == "__main__":

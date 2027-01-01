@@ -12,6 +12,10 @@ stored, and no record was downloaded or listened to: **nothing here has been hea
 | Catalogue figures of real records | S9 (method of the site's loudness figure unknown) |
 | Blog and service pages, weak | S6, S8, S12, S13: used only where nothing better exists, and marked "our judgement" where we chose |
 
+**Read as pages:** S1 (the parts on sound and form), S2, S4, S5, S6, S7, and one of the S9 catalogue pages. **Seen only as
+search excerpts:** S3, S8, S9 (the other 23 records), S10, S11, S12, S13; claims resting on them are that much weaker. A
+later attempt to open them directly failed: the session's network does not reach those hosts.
+
 ## The style and its kinds
 - Two things make it: the shaker and the log drum (S1: "listen for the shaker, wait for the log drum"; S2: without the log
   drum it is not amapiano).
@@ -19,7 +23,7 @@ stored, and no record was downloaded or listened to: **nothing here has been hea
   (rawer, rapping, quicker), tech (freer). S10 adds popiano (pop blend), bique, a bacardi-influenced kind. The file keeps the
   three the remixer needs: soulful, club (log-drum led), pop crossover. "3-step", bacardi and bique are not covered.
 - Producers credited: MDU aka TRP with the log drum sound (Kabza De Small's account, quoted in S1); Kabza De Small and DJ
-  Maphorisa for the main sound; Kelvin Momo for private school (S10); Kooldrink and Sammy Soso for the pop crossover (S2, S7).
+  Maphorisa for the main sound; Kelvin Momo for private school (a DJ Mag feature on amapiano producers, excerpt); Kooldrink and Sammy Soso for the pop crossover (S2, S7).
 - The log drum comes from a DX7-family patch, shipped with FL Studio's DX10 (S1, S2).
 
 ## Tempo
@@ -59,7 +63,9 @@ untested.
   same envelope and a clipper (S2).
 - File: 12 phrases of 2 to 4 bars, written by us from these habits, copied from no record or pack. Degrees are relative to the
   chord; `b3`/`b7` are for minor and dominant chords.
-- **Open:** a slide is written as a note that starts before the previous one ends. The basses module has to slide on that.
+- The basses module's `bass.log` (branch of the basses builder) plays MIDI 28 to 60 and slides into a note that starts while
+  the one before is still held. So: roots from 28 to 39, `5` for `-5` under a root of 33, and notes that should not slide stop
+  a quarter step short, because swing would otherwise push a note into the next.
 
 ## Chords, keys, hook
 - Mostly minor, usually natural minor; producers often work by ear on white notes (S1). Wide, spacious chords on thick pads,
@@ -100,6 +106,9 @@ the hits in the audio without being told where they are (1 ms envelope).
   pattern was respaced.
 - Log drum: 12 phrases on an A root, every note starts within 0.1 ms and within 1 cent of the written pitch, each note
   rendered alone.
-- What it cannot tell: compose's drums and log drum are synthetic and exact, so this shows that the notation means what we
-  meant, not how it sounds with the producer's instruments, whether slides work, whether phrases leave room for a voice, or
-  whether any of it is good amapiano. **Nobody has heard it.**
+- With the producer's own `bass.log` (basses branch, commit eda99a0): all 12 phrases render for an A root, every note rendered
+  alone starts within 0.2 ms and within 1 cent; the phrases hold 6 slides, the ones written as slides. For every root from 28
+  to 39 all notes lie inside the instrument (a test). Onsets inside a ringing phrase were not measured.
+- What it cannot tell: the drums are compose's synthetic ones, not the producer's; it shows that the notation means what we
+  meant, not whether slides sound right, whether phrases leave room for a voice, or whether any of it is good amapiano.
+  **Nobody has heard it.**
