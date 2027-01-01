@@ -4,10 +4,11 @@ Two doors. ``tool(material, style, origin)`` reads the song and proposes one to 
 holds a short track, ``{"name": "gulf", "rhythm": "khaliji", "play": [{"from": 33, "to": 49}]}``, and ``written_out(score)``
 turns it into the stroke tracks and their bus before the score is checked.
 
-What is read of the song: where its drum part strikes, low and high, in 48 places a bar (so sixteenths and triplets both
-have places), the script its words are written in, and its maqam. What is judgement, not measured: how much each of these
-counts, which families go with which origin and style, and every figure of the room made for clap and hats. A script
-cannot tell a Gulf singer from an Egyptian one: pass ``origin`` when it is known. Nothing here has been heard by anybody.
+What is read of the song: where its drum part strikes, low and middle, in 48 places a bar (so sixteenths and triplets both
+have places). A rhythm fits when its own strokes lie there (the correlation of the two) and no plain western beat explains
+the drums as well; when none does, or the drums play in under half the song, none is proposed. The words' script and the
+maqam only order what fits. Every threshold and figure is judgement, set on made loops (DJAI-696). A script cannot tell a
+Gulf singer from an Egyptian one: pass ``origin`` when it is known. Nothing here has been heard by anybody.
 """
 from __future__ import annotations
 
@@ -19,16 +20,21 @@ from scipy.signal import butter, sosfiltfilt
 from . import rhythms, sound_registry
 
 PLACES = 48
-LOW_VOICES, HIGH_VOICES = ("dum", "ghe", "dagga", "tabl", "daff"), ("tek", "clap_a", "na", "tilli", "mirwas", "tun")
-# what each origin adds to a family's score; our judgement, larger than what the drum fit can move, so the origin leads
-ORIGINS = {"khaleeji": {"khaleeji": 0.5, "arabic": 0.2}, "arabic": {"arabic": 0.45, "khaleeji": 0.3},
-           "egyptian": {"arabic": 0.5, "khaleeji": 0.1}, "iraqi": {"arabic": 0.35, "khaleeji": 0.35}, "desi": {"desi": 0.6}}
+BANDS = (("lowpass", 150), ("bandpass", [700, 3500]))      # the drum's body; tek, slap, snare and clap, without the hats
+LOW_VOICES, HIGH_VOICES = ("dum", "ghe", "dagga", "tabl"), ("tek", "na", "tilli")
+DUM_HIGH = 0.5                  # a dum's attack is heard in the middle band too
+MIN_FIT, OVER_WESTERN = 0.7, 0.05
+# beats of western pop, (low, middle) places of 48: where one of them explains the drums, nothing regional does
+WESTERN = {"four on the floor": ((0, 12, 24, 36), (12, 36)), "a backbeat": ((0, 24), (12, 36)),
+           "a pop beat": ((0, 24, 30), (12, 36)), "a half-time beat": ((0, 30), (24,))}
+# what each origin adds when ordering the rhythms that fit; our judgement
+ORIGINS = {"khaleeji": {"khaleeji": 0.2, "arabic": 0.05}, "arabic": {"arabic": 0.15, "khaleeji": 0.1},
+           "egyptian": {"arabic": 0.2}, "iraqi": {"arabic": 0.1, "khaleeji": 0.1}, "desi": {"desi": 0.2}}
 STYLES = {"amapiano": {"khaliji": 0.1, "maqsum": 0.1, "keherwa": 0.05},          # our judgement
           "afro_house": {"maqsum": 0.12, "saidi": 0.1, "malfuf": 0.08},
           "club": {"maqsum": 0.12, "khaliji": 0.1, "malfuf": 0.08, "bhangra": 0.1},
           "house": {"maqsum": 0.1, "malfuf": 0.1},
           "reggaeton": {"maqsum": 0.1, "adani": 0.05}}
-NOT_DESI = 0.3                   # taken from a desi rhythm on a song that is not called desi
 MAIN, SECOND = ("chorus", "drop"), ("verse", "pre", "break", "bridge")
 CLAP_STEPS, CLAP_NEAR, SOFTEN = (5.0, 13.0), 0.4, 0.5       # two and four, in the clip's steps
 ON_THE_CLAP = ("tek", "tilli", "na", "mirwas")
@@ -42,6 +48,7 @@ class Beat:
     high: np.ndarray
     triplet: float               # 0: strikes lie on sixteenths, 1: on triplets
     bars: int                    # bars in which the drums strike
+    of: int                      # bars of the drum part
 
 
 def read_beat(drums: np.ndarray, rate: int, bpm: float) -> Beat:
@@ -49,8 +56,9 @@ def read_beat(drums: np.ndarray, rate: int, bpm: float) -> Beat:
     mono = np.asarray(drums, np.float64)
     mono = mono.mean(axis=1) if mono.ndim == 2 else mono
     bar, hop = 4 * 60.0 / bpm * rate, max(rate // 1000, 1)
-    found, per_bar = [], np.zeros(int(len(mono) // bar) + 1)
-    for kind, hz in (("lowpass", 150), ("highpass", 1000)):
+    whole = int(round(len(mono) / bar))
+    found, per_bar = [], np.zeros(whole + 1)
+    for kind, hz in BANDS:
         x = sosfiltfilt(butter(4, hz, kind, fs=rate, output="sos"), mono)
         n = len(x) // hop
         # 20 ms: longer than a period of the low band, so a ringing drum is one rise and not one a cycle
@@ -70,7 +78,7 @@ def read_beat(drums: np.ndarray, rate: int, bpm: float) -> Beat:
     sixteenths = sum(both[i] for i in range(PLACES) if i % 6 == 3)
     bars = int((per_bar > 0.1 * per_bar.max()).sum()) if per_bar.max() > 0 else 0
     return Beat(low / max(low.sum(), 1e-12), high / max(high.sum(), 1e-12),
-                float(threes / (threes + sixteenths)) if threes + sixteenths > 1e-9 else 0.0, bars)
+                float(threes / (threes + sixteenths)) if threes + sixteenths > 1e-9 else 0.0, bars, whole)
 
 
 def origin_of(words, maqam=None) -> str:
@@ -98,34 +106,69 @@ def _template(r: rhythms.Rhythm, voices: tuple) -> np.ndarray:
 
 
 def _alike(a: np.ndarray, b: np.ndarray) -> float:
+    """The correlation of two bars' places: a beat that strikes everywhere is alike to nothing."""
+    a, b = a - a.mean(), b - b.mean()
     norm = float(np.linalg.norm(a) * np.linalg.norm(b))
     return float(a @ b) / norm if norm > 1e-12 else 0.0
 
 
+def _shape(r: rhythms.Rhythm) -> tuple[np.ndarray, np.ndarray]:
+    return _template(r, LOW_VOICES), _template(r, HIGH_VOICES) + DUM_HIGH * _template(r, ("dum",))
+
+
+def fits(beat: Beat) -> tuple[dict[str, float], str, float]:
+    """How well each rhythm's strokes lie where the song's drums strike (1: the same), and the western beat that fits them
+    best with its figure."""
+    low, high = _spread(beat.low), _spread(beat.high)
+    of = lambda a, b: (_alike(low, a) + _alike(high, b)) / 2
+    at = lambda places: _spread(np.isin(np.arange(PLACES), places).astype(float))
+    western = {name: of(at(a), at(b) + DUM_HIGH * at(a)) for name, (a, b) in WESTERN.items()}
+    best = max(western, key=western.get)
+    return {name: of(*_shape(r)) for name, r in rhythms.RHYTHMS.items()}, best, western[best]
+
+
+def why_none(beat: Beat) -> str:
+    """Why nothing is proposed for these drums, or "" when something is."""
+    if beat.bars < beat.of / 2 or not beat.bars:
+        return f"the song's drums strike in only {beat.bars} of {beat.of} bars: too little to read a rhythm from"
+    found, western, of_western = fits(beat)
+    name = max(found, key=found.get)
+    as_well = found[name] <= of_western + OVER_WESTERN
+    said = f"{western}, a western beat, explains the drums as well ({of_western:.2f}) as {name} does ({found[name]:.2f})"
+    if as_well and of_western >= MIN_FIT:
+        return said
+    if found[name] < MIN_FIT:
+        return f"no rhythm's strokes lie where the drums strike (best: {name}, fit {found[name]:.2f}; {MIN_FIT} is needed)"
+    if as_well:
+        return said
+    return ""
+
+
 def propose(beat: Beat, bpm: float, style: str = "", origin: str = "", count: int = 3) -> list[dict]:
-    """One to ``count`` rhythms, best first: ``{"name", "family", "score", "fit", "reason"}``. The second and third are only
-    given when they score close to the first and strike differently."""
+    """One to ``count`` rhythms that fit the song's drums, best first: ``{"name", "family", "score", "fit", "reason"}``;
+    none when ``why_none`` says so. The second and third are only given when they strike differently."""
     if origin and origin not in ORIGINS:
         raise ValueError(f"origin {origin!r}: one of {', '.join(ORIGINS)}, or leave it out")
+    if why_none(beat):
+        return []
+    found, _, of_western = fits(beat)
     rated = []
     for name, r in rhythms.RHYTHMS.items():
-        fit = (_alike(_spread(beat.low), _template(r, LOW_VOICES)) + _alike(_spread(beat.high), _template(r, HIGH_VOICES))) / 2
-        bonus = ORIGINS.get(origin, {}).get(r.family, 0.0)
+        fit = found[name]
+        if fit < MIN_FIT or fit <= of_western + OVER_WESTERN or (r.family == "desi" and origin != "desi"):
+            continue
         of_style = STYLES.get(style, {}).get(name, 0.0)
-        feel = 0.3 * (beat.triplet - 0.4) if r.places == 12 else -0.3 * max(beat.triplet - 0.4, 0.0)
-        total = 0.6 * fit + bonus + of_style + feel - (NOT_DESI if r.family == "desi" and origin != "desi" else 0.0)
-        why = [f"{r.family}, {r.words}", f"origin {origin}" if origin else "origin not told",
-               f"fit {fit:.2f} with the song's own drums (1: the same places)" if beat.bars else "no drums to read, fit 0"]
+        total = fit + ORIGINS.get(origin, {}).get(r.family, 0.0) + of_style / 2
+        why = [f"{r.family}, {r.words}", f"fit {fit:.2f} with the song's own drums (1: the same places; western beats {of_western:.2f})",
+               f"origin {origin}" if origin else "origin not told"]
         if of_style:
             why.append(f"suits {style} (judgement)")
-        if r.places == 12:
-            why.append("in threes like the song" if beat.triplet >= 0.4 else "swung over a straight song")
         rated.append({"name": name, "family": r.family, "score": round(total, 3), "fit": round(fit, 2), "reason": "; ".join(why)})
     rated.sort(key=lambda p: -p["score"])
-    shape = lambda name: np.concatenate([_template(rhythms.RHYTHMS[name], v) for v in (LOW_VOICES, HIGH_VOICES)])
+    shape = lambda name: np.concatenate(_shape(rhythms.RHYTHMS[name]))
     out = rated[:1]
     for p in rated[1:]:
-        if len(out) < count and p["score"] >= rated[0]["score"] - 0.2 and all(_alike(shape(p["name"]), shape(q["name"])) < 0.9 for q in out):
+        if len(out) < count and all(_alike(shape(p["name"]), shape(q["name"])) < 0.9 for q in out):
             out.append(p)
     return out
 
@@ -200,13 +243,14 @@ def written_out(score: dict) -> dict:
 def tool(material, style: str = "", origin: str = "", count: int = 3) -> str:
     """style: the remix's style; origin: khaleeji, arabic, egyptian, iraqi or desi when known (else read from the words); count: 1 to 3. Gulf, Arabic and Indian rhythms that suit this song, why, where they enter and how to write them."""
     heard = material.take("drums", 1, material.bars + 1, material.bpm) if "drums" in material.parts else np.zeros((0, 2))
-    beat = read_beat(heard, material.rate, material.bpm) if len(heard) else Beat(np.zeros(PLACES), np.zeros(PLACES), 0.0, 0)
+    beat = read_beat(heard, material.rate, material.bpm) if len(heard) else Beat(np.zeros(PLACES), np.zeros(PLACES), 0.0, 0, material.bars)
     origin = origin or origin_of(material.words, material.maqam)
     found = propose(beat, material.bpm, style, origin, min(max(int(count), 1), 3))
+    if not found:
+        return (f"No rhythm proposed: {why_none(beat) or 'only a desi rhythm fits, and the song is not called desi'}. "
+                "Words' origin: " + (origin or "not told") + ". A rhythm can still be written by name (your judgement, unheard).")
     where = ("chorus and drop", "verse and break", "the last chorus or drop, on top")
     lines = ["RHYTHMS for this song, chosen by rules; nobody has heard them."]
-    if beat.bars < material.bars / 2:
-        lines.append(f"The song's drums strike in only {beat.bars} of {material.bars} bars: the fit says little.")
     lines += [f"{i + 1}. {p['name']}: {p['reason']}. Enters: {where[i]}." for i, p in enumerate(found)]
     lines.append(f'To write one, a track of its own: {{"name": "{found[0]["name"]} layer", "rhythm": "{found[0]["name"]}", '
                  '"play": [{"from": 33, "to": 49}]} (remix bars; "level" in dB if needed). It is written out for you: beside your '
