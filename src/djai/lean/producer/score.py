@@ -262,7 +262,7 @@ def _track(track: dict, names: list[str], score: dict, bars: int, song: dict | N
         if sound is None:
             out.append(f"there is no sound {track['sound']!r}")
         elif not sound.ready():
-            out.append(f"the sound {sound.name!r} needs recordings that are not on this machine: python -m djai.lean.producer.packs fetch")
+            out.append(f"there is no sound {sound.name!r} on this machine, its recordings are missing: python -m djai.lean.producer.packs fetch")
         else:
             out += [f"{sound.name} has no parameter {k!r}, or {v!r} is outside it" for k, v in (track.get("values") or {}).items()
                     if k not in sound.params or not _number(v, sound.params[k].low, sound.params[k].high)]

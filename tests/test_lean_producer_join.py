@@ -46,7 +46,7 @@ def test_a_sound_without_its_recordings_is_refused_in_plain_words(monkeypatch):
     monkeypatch.setattr(sound_registry, "sounds", lambda: {"hit.test": sound})
     the = {"bpm": 120, "bars": 16, "sections": [{"name": "a", "kind": "drop", "from": 1, "to": 17, "energy": 1}],
            "tracks": [{"name": "kick", "sound": "hit.test", "play": [{"pattern": "x...x...x...x...", "from": 1, "to": 17}]}]}
-    assert score.check(the) == [f"track 'kick': the sound 'hit.test' needs recordings that are not on this machine: {FETCH}"]
+    assert score.check(the) == [f"track 'kick': there is no sound 'hit.test' on this machine, its recordings are missing: {FETCH}"]
 
 
 def test_the_command_says_which_packs_are_not_here(monkeypatch, tmp_path, capsys):
