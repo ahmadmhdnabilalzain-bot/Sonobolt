@@ -1,6 +1,7 @@
 """The taste gate against a stand-in listener: no test reaches a real one. The stand-in reads the synthetic audio it is sent, so a
 wrong tune or a foreign sound is really in the clip it judges; other stand-ins are the ways a real listener fails."""
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -90,7 +91,10 @@ class Honest:
         said = self.answer(prompt, first, second)
         text = json.dumps(said)
         if accept:
-            accept(text)
+            try:
+                accept(text)
+            except ValueError as exc:                                  # the real door gives up on it the same way
+                raise listen_api.ListenerFailed(str(exc), 1) from None
         return text
 
     def answer(self, prompt, first, second):
@@ -109,6 +113,14 @@ class Honest:
         if "hits harder" in prompt:
             low = [level(x[:2 * RATE], 60.0, RATE) / (float(np.sqrt(np.mean(x ** 2))) + 1e-9) for x in (first, second)]
             return {"answer": "1" if low[0] > low[1] * 1.05 else "2" if low[1] > low[0] * 1.05 else "neither", "why": "kick"}
+        if "dance remix of the" in prompt:
+            made_of = [np.array([level(x[:2 * RATE], hz, RATE) for hz in (60.0, 110.0, MELODY_HZ, OTHER_HZ, 1000.0, PRESET_HZ)])
+                       / (float(np.sqrt(np.mean(x[:2 * RATE] ** 2))) + 1e-9) for x in (candidate, reference)]
+            again = np.max(np.abs(made_of[0] - made_of[1])) < 0.03
+            return word(tune(candidate) == tune(reference) and not again)
+        if "weak or wrong" in prompt:
+            found = [*(["a generic preset synth"] if preset(candidate) else []), *(["the tune does not match"] if tune(candidate) != tune(reference) else [])]
+            return {"weak": found or ["nothing"]}
         if "same song" in prompt:
             return word(tune(candidate) == tune(reference))
         return word(not preset(candidate) and tune(candidate) == tune(reference))
@@ -184,7 +196,7 @@ def clips(name):
 
 def test_a_true_remix_is_said_right_on_every_question():
     said = taste.judge(*clips("true"), Honest(), RATE)
-    assert said == {q: True for q in ("same_song", "same_family", "belongs", "not_generic", "hits")}
+    assert said == {q: True for q in ("same_song", "remixed", "same_family", "belongs", "not_generic", "hits")}
 
 
 def test_a_wrong_tune_fails_and_a_preset_from_another_music_fails():
@@ -212,9 +224,40 @@ def test_a_clip_of_the_wrong_length_is_not_sent():
 
 
 # ------------------------------------------------------------------ the candidates
-def test_the_candidates_are_the_song_s_own_hook_first_then_what_was_written():
-    names = [n for n, _ in taste.candidates(score(), Material())]
-    assert names == ["the song's own hook", "the song's own hook with an instrument under it", "as written"]
+def fits(monkeypatch, *sounds):
+    """Stands in the instruments builder's choice: these sounds, under song bars 3 to 5."""
+    offered = [{"sound": s, "values": {"ornament": 0.0}, "play": {"under": "melody", "song": [3, 5], "octave": 0}} for s in sounds]
+    asked = []
+    monkeypatch.setattr(taste, "instrument_fit", SimpleNamespace(best=lambda material, originals=(): asked.append(list(originals)) or offered))
+    return asked
+
+
+def with_figure():
+    m = Material()
+    m.figure = {"part": "melody", "take": [3, 5], "bars": 2}
+    return m
+
+
+def test_the_candidates_are_the_song_s_own_hook_first_then_instruments_that_fit_then_what_was_written(monkeypatch):
+    asked = fits(monkeypatch, "zither.qanun", "strings.violin")
+    got = taste.candidates(score(), with_figure(), ("oud",))
+    assert [n for n, _ in got] == ["the song's own hook", "the song's own hook with zither.qanun under it",
+                                   "the song's own hook with strings.violin under it", "as written"]
+    assert asked == [["oud"]]
+    under = next(t for t in got[1][1]["tracks"] if t.get("sound") == "zither.qanun")
+    assert under["play"] == [{"under": "melody", "song": [3, 5], "octave": 0, "from": 17, "to": 25}] and under["values"] == {"ornament": 0.0}
+
+
+def test_where_no_instrument_fits_the_recorded_hook_stands_alone(monkeypatch):
+    fits(monkeypatch)
+    assert [n for n, _ in taste.candidates(score(), with_figure())] == ["the song's own hook", "as written"]
+
+
+def test_the_recorded_hook_is_taken_from_the_bars_of_the_song_s_figure(monkeypatch):
+    fits(monkeypatch)
+    own = dict(taste.candidates(score(), with_figure()))["the song's own hook"]
+    takes = next(t for t in own["tracks"] if t.get("part") == "melody")["play"]
+    assert [p["take"] for p in takes] == [[3, 5]] * 4 and [p["at"] for p in takes] == [17, 19, 21, 23]
 
 
 def test_the_song_s_own_hook_takes_the_drop_and_the_written_lead_leaves_it():
@@ -277,42 +320,73 @@ def test_a_silent_candidate_is_not_judged(tmp_path):
 
 
 # ------------------------------------------------------------------ the exam
-def a_clip(path, hz, extra=None, amp=0.2):
-    x = kicks(16 * RATE) + tone(hz, 0, 16 * RATE, amp) + (tone(extra, 0, 16 * RATE, 0.15) if extra else 0)
+def a_clip(path, hz, extra=None, amp=0.2, kick=True):
+    x = (kicks(20 * RATE) if kick else np.zeros(20 * RATE)) + tone(hz, 0, 20 * RATE, amp) + (tone(extra, 0, 20 * RATE, 0.15) if extra else 0)
     sf.write(path, x.astype(np.float32), RATE)
     return path.name
 
 
-def test_the_exam_keeps_the_questions_that_are_better_than_a_coin(tmp_path):
-    cases = []
-    for i in range(1, 5):
-        original = a_clip(tmp_path / f"set{i}-original.wav", MELODY_HZ, amp=0.1)
-        cases.append({"id": f"set{i}", "original": original, "clip": a_clip(tmp_path / f"set{i}-remix.wav", MELODY_HZ, amp=0.4), "truth": "good"})
-        cases.append({"id": f"set{i}-preset", "original": original, "clip": a_clip(tmp_path / f"set{i}-preset.wav", MELODY_HZ, PRESET_HZ, 0.4),
-                      "truth": "bad", "bad_on": ["same_family", "belongs", "not_generic"]})
-        cases.append({"id": f"set{i}-other", "original": original, "clip": a_clip(tmp_path / f"set{i}-wrong.wav", OTHER_HZ, amp=0.4),
-                      "truth": "bad", "bad_on": ["same_song", "same_family", "belongs"]})
-    (tmp_path / "exam.json").write_text(json.dumps(cases))
+def a_folder(tmp_path):
+    """The lead's layout with made tones: two released remixes of one original and one of another, two refused, one between."""
+    folder = tmp_path / "exam"
+    folder.mkdir()
+    one = a_clip(folder / "set1-original.wav", MELODY_HZ, amp=0.1, kick=False)
+    two = a_clip(folder / "set2-original.wav", OTHER_HZ, amp=0.1, kick=False)
 
-    class CoinOnHits(Honest):
-        def answer(self, prompt, first, second):
-            if "hits harder" in prompt:
-                return {"answer": "neither", "why": ""}
-            return super().answer(prompt, first, second)
+    def case(name, kind, original, remix, **more):
+        return {"id": name, "kind": kind, "original": original, "remix": remix, "store": None, "original_drop_s": [0, 15], "remix_drop_s": [2, 18], **more}
 
-    got = taste.exam(tmp_path / "exam.json", CoinOnHits())
-    assert got["kept"] == ["same_song", "same_family", "belongs", "not_generic"] and "hits" not in got["kept"]
-    assert got["questions"]["same_song"]["right"] == got["questions"]["same_song"]["answered"] == 8
-    assert got["right"] == got["cases"] == 12 and got["good_passed"] == "4 of 4" and got["bad_failed"] == "8 of 8"
+    cases = [case("set1a", "released", one, a_clip(folder / "set1a-remix.wav", MELODY_HZ, amp=0.4)),
+             case("set1b", "released", one, a_clip(folder / "set1b-remix.wav", MELODY_HZ, amp=0.3)),
+             case("set2", "released", two, a_clip(folder / "set2-remix.wav", OTHER_HZ, amp=0.4)),
+             case("refused1", "refused", one, a_clip(folder / "refused-1.wav", MELODY_HZ, PRESET_HZ, 0.4), owner_said="the lead instrument does not fit, no taste"),
+             case("refused2", "refused", one, a_clip(folder / "refused-2.wav", OTHER_HZ, amp=0.4), owner_said="the tune does not match the song"),
+             case("halfway1", "between", one, a_clip(folder / "halfway.wav", MELODY_HZ, amp=0.2))]
+    (folder / "exam.json").write_text(json.dumps(cases))
+    return folder
 
 
-def test_the_exam_plants_an_unrelated_song_and_a_wrong_lead_itself(tmp_path):
-    cases = []
-    for i, hz in ((1, MELODY_HZ), (2, OTHER_HZ)):
-        original = a_clip(tmp_path / f"set{i}-original.wav", hz, amp=0.1)
-        cases.append({"id": f"set{i}", "original": original, "clip": a_clip(tmp_path / f"set{i}-remix.wav", hz, amp=0.4), "truth": "good"})
-    (tmp_path / "exam.json").write_text(json.dumps(cases))
-    got = taste.exam(tmp_path / "exam.json", Honest(), plant=True)
-    assert {r["id"] for r in got["rows"]} == {"set1", "set2", "set1-unrelated", "set2-unrelated", "set1-wrong-lead", "set2-wrong-lead"}
-    unrelated = next(r for r in got["rows"] if r["id"] == "set1-unrelated")
-    assert unrelated["said"]["same_song"] is False
+def test_the_exam_with_made_tones_passes_and_says_so(tmp_path):
+    ask = Honest()
+    got = taste.exam(a_folder(tmp_path), tmp_path / "result.json", ask, repeats=3, say=lambda line: None)
+    assert got["exam_passed"] is True, got["summary"]
+    assert got["summary"]["released_passed"] == "3 of 3" and got["summary"]["refused_failed"] == "2 of 2"
+    assert got["summary"]["refused_with_a_reason_near_the_owner_s"] == "2 of 2"
+    assert got["summary"]["original_against_itself_refused"] == "2 of 2" and got["summary"]["wrong_original_told_apart"] == "2 of 2"
+    assert got["per_question"]["same_song"]["answers_agreed"] == 1.0
+    assert json.loads((tmp_path / "result.json").read_text())["cost"]["requests"] == ask.requests
+    assert "halfway1" in {c["id"] for c in got["cases"]} and got["summary"]["between"] == ["halfway1: passed"]
+
+
+def test_the_exam_fails_a_listener_that_cannot_tell_them_apart(tmp_path):
+    got = taste.exam(a_folder(tmp_path), tmp_path / "result.json", SaysYes(), repeats=2, say=lambda line: None)
+    assert got["exam_passed"] is False and got["summary"]["released_passed"] == "0 of 3"
+    assert got["summary"]["wrong_original_told_apart"] == "0 of 2"
+
+
+def test_each_repeat_is_asked_anew_and_the_words_hold_no_file_name(tmp_path):
+    ask = Honest()
+    taste.exam(a_folder(tmp_path), tmp_path / "result.json", ask, repeats=2, say=lambda line: None)
+    assert sum("listening number 2" in p for p in ask.prompts) == len(ask.prompts) // 2
+    assert ".wav" not in (tmp_path / "result.json").read_text()
+
+
+def test_the_exam_says_the_price_before_and_after_and_a_dry_run_sends_nothing(tmp_path):
+    ask, said = Honest(), []
+    got = taste.exam(a_folder(tmp_path), tmp_path / "result.json", ask, repeats=3, dry_run=True, say=said.append)
+    assert not ask.prompts and got["cost"]["requests_planned"] > 100 and got["cost"]["before_usd_estimate"] > 0
+    assert any("US$" in line for line in said) and any("passes the exam when" in line for line in said)
+    said.clear()
+    got = taste.exam(tmp_path / "exam", tmp_path / "r2.json", ask, repeats=1, say=said.append)
+    assert got["cost"]["requests"] == got["cost"]["requests_planned"] and sum("US$" in line for line in said) >= 2
+
+
+@pytest.mark.parametrize("field, value, wrong", [("remix_drop_s", [10, 40], "past the end"), ("remix", "../outside.wav", "outside the folder"),
+                                                 ("original_drop_s", [0, 2], "too short"), ("kind", "liked", "kind")])
+def test_the_exam_refuses_a_folder_that_is_wrong(tmp_path, field, value, wrong):
+    folder = a_folder(tmp_path)
+    cases = json.loads((folder / "exam.json").read_text())
+    cases[0][field] = value
+    (folder / "exam.json").write_text(json.dumps(cases))
+    with pytest.raises(ValueError, match=wrong):
+        taste.exam(folder, tmp_path / "result.json", Honest(), dry_run=True, say=lambda line: None)

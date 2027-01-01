@@ -5,7 +5,7 @@ for the same song.
 * ``gate(run_folder, song_folder, ask)``: after the run. Candidates for the drop's lead (the song's own recorded hook first) are
   rendered in the full mix and each heard beside the original; the first that passes becomes the remix. When none passes,
   nothing is delivered and ``text`` says so for the customer.
-* ``exam(manifest, ask)``: the gate's own test on clips whose truth is known; it says which questions to keep.
+* ``exam(folder, result, ask)``: the gate's own test on released, refused and planted clips, with its pass rules fixed.
 
 Every question is put twice: a pair in both orders, a single clip two ways round. A claim counts only when both agree; anything
 else is "not judged", which is never a pass. Each run carries planted clips: the original itself, an unrelated made tune and
@@ -17,7 +17,7 @@ taste and likeness only and never stands in for the measured checks.
 
     python -m djai.lean.producer.taste know SONG_FOLDER --out DIR
     python -m djai.lean.producer.taste gate RUN_FOLDER SONG_FOLDER
-    python -m djai.lean.producer.taste exam MANIFEST.json --out DIR [--plant]
+    python -m djai.lean.producer.taste exam EXAM_FOLDER RESULT.json [--repeats 3] [--dry-run]
 """
 from __future__ import annotations
 
@@ -33,13 +33,17 @@ import soundfile as sf
 import soxr
 
 from ..loudness import rms_db
-from . import hearing, sound_registry
+from . import hearing
 
-GATING = ("same_song", "same_family", "belongs", "not_generic", "hits")
+try:
+    from . import instrument_fit                  # the instruments builder's choice of recorded instruments for the song's tune
+except ImportError:
+    instrument_fit = None
+
+GATING = ("same_song", "remixed", "same_family", "belongs", "not_generic", "hits")
 MOST_S, LEAST_S = 15.0, 5.0        # one clip; two of them and the gap stay under the 40 s that has timed out
 QUIET_DB = -50.0
-UNDER_DB = -9.0                    # the instrument under the recorded hook (the lead's trial)
-INSTRUMENT, SYNTH = "string.qanun", "lead.pluck"
+SYNTH = "lead.pluck"
 WRONG_LEAD = [[1, 1, 3, "F#4", 0.9], [1, 5, 3, "A#4", 0.9], [1, 9, 3, "C5", 0.9], [1, 13, 3, "G#4", 0.9], [2, 1, 6, "E5", 0.9], [2, 9, 6, "D5", 0.9]]
 REFUSAL = ("We could not make a remix of this song that passes our listening check, so nothing is delivered. "
            "You can try another song.")
@@ -47,6 +51,8 @@ NOT_JUDGED = "The listening check could not be completed, so nothing is delivere
 
 PAIRS = {
     "same_song": "Is the {cand} recording the same song as the {orig} one, remixed with new drums and instruments? Listen for the same tune or the same singer.",
+    "remixed": ("Is the {cand} recording a new dance remix of the {orig} one, with new drums or new instruments, rather than the same recording "
+                "again?"),
     "same_family": ("Do the {cand} recording and the {orig} one belong to the same family of music, by region and tradition (for example Arabic, "
                     "Indian, Western pop, Western trance), even if one of them is a dance remix?"),
     "belongs": ("Listen to the instrument or sound that carries the tune in the {cand} recording. Does it belong to the music of the {orig} one? "
@@ -210,16 +216,25 @@ def _voice_in(score: dict, drops: list) -> bool:
                for t in score["tracks"] for p in t["play"])
 
 
+def _figure(material) -> tuple[float, float] | None:
+    """``(song bar, bars)`` of the song's instrumental figure; None where the material holds none."""
+    figure = getattr(material, "figure", None)
+    if figure and figure.get("part") == "melody" and figure.get("take"):
+        return figure["take"][0], figure["take"][1] - figure["take"][0]
+    tune = _tune(material, "riff", "hook")
+    return None if tune is None else (tune[1]["from"], tune[1]["bars"])
+
+
 def own_hook(score: dict, material) -> dict | None:
     """The score with the drops led by the song's own recording: its instrument where there is one, a loop of the singer where
     the written score has none there."""
     drops = _drops(score)
     out = _without_lead(score, drops)
-    instrument = _tune(material, "riff", "hook") if "melody" in material.parts else None
+    figure = _figure(material) if "melody" in material.parts else None
     sung = _tune(material, "sung", "hook", "verse")
     added = []
-    if instrument:
-        added.append({"name": "own_hook", "part": "melody", "role": "lead", "play": _takes(instrument[1]["from"], instrument[1]["bars"], drops)})
+    if figure:
+        added.append({"name": "own_hook", "part": "melody", "role": "lead", "play": _takes(*figure, drops)})
     if "voice" in material.parts and sung and not _voice_in(out, drops):
         added.append({"name": "own_voice_loop", "part": "voice", "play": _takes(sung[1]["from"], sung[1]["bars"], drops)})
     if not added:
@@ -228,18 +243,19 @@ def own_hook(score: dict, material) -> dict | None:
     return out
 
 
-def candidates(score: dict, material) -> list[tuple[str, dict]]:
-    """``(name, score)`` in the order of preference."""
+def candidates(score: dict, material, originals: tuple[str, ...] = ()) -> list[tuple[str, dict]]:
+    """``(name, score)`` in the order of preference: the recorded hook alone, then with each recorded instrument that fits it
+    laid under, then the score as written. ``originals``: the instruments heard in the song."""
     out = []
     own = own_hook(score, material)
     if own:
         out.append(("the song's own hook", own))
-        tune = _tune(material, "riff", "hook")
-        if tune and INSTRUMENT in sound_registry.sounds():
+        fits = instrument_fit.best(material, originals) if instrument_fit else []
+        for fit in fits:
             under = copy.deepcopy(own)
-            under["tracks"].append({"name": "under_hook", "sound": INSTRUMENT, "level": UNDER_DB,
-                                    "play": [{"tune": tune[0], "from": a, "to": b} for a, b in _drops(score)]})
-            out.append(("the song's own hook with an instrument under it", under))
+            under["tracks"].append({"name": "under_hook", "sound": fit["sound"], "values": fit["values"],
+                                    "play": [{**fit["play"], "from": a, "to": b} for a, b in _drops(score)]})
+            out.append((f"the song's own hook with {fit['sound']} under it", under))
     return [*out, ("as written", score)]
 
 
@@ -265,11 +281,13 @@ class Studio:
         return render.render(score, material, bars=bars)
 
 
-def gate(out: str | Path, folder: str | Path, ask, *, studio=None, extra: tuple = (), questions: tuple[str, ...] = GATING) -> dict:
+def gate(out: str | Path, folder: str | Path, ask, *, studio=None, extra: tuple = (), originals: tuple[str, ...] = (),
+         questions: tuple[str, ...] = GATING) -> dict:
     """The run in ``out`` heard and decided: ``{"ok", "verdict": "passed" | "refused" | "not judged" | "not listened", "chosen",
     "why", "text" (for the customer), "rows", "requests", "usd"}``, also written to ``out/taste.json``. When another candidate
     than the written score passes, it is rendered whole into ``best_score.json`` and ``remix.flac``; the former are kept as
-    ``*.before_gate.*``. ``extra``: more ``(name, score)`` candidates, tried after the song's own hook."""
+    ``*.before_gate.*``. ``extra``: more ``(name, score)`` candidates, tried after the song's own hook. ``originals``: the
+    instruments heard in the song (``know``'s carriers), for the choice of one to lay under the hook."""
     out, studio = Path(out), studio or Studio()
     had = (getattr(ask, "requests", 0), getattr(ask, "usd", 0.0))
 
@@ -309,7 +327,7 @@ def gate(out: str | Path, folder: str | Path, ask, *, studio=None, extra: tuple 
         return done("not judged", "the run is void: the listener took a planted wrong one for the song", rows=rows)
     if False in good.values():
         return done("not judged", "the run is void: the listener turned the planted original away", rows=rows)
-    tried = candidates(score, material)
+    tried = candidates(score, material, originals)
     tried = [*tried[:-1], *extra, tried[-1]]
     said = [heard(name, lambda s=s: played(s), questions) for name, s in tried]
     chosen = next(((name, s) for (name, s), got in zip(tried, said) if passes(got, questions)), None)
@@ -329,94 +347,195 @@ def gate(out: str | Path, folder: str | Path, ask, *, studio=None, extra: tuple 
 
 
 # ------------------------------------------------------------------------------------------------------- the exam
-def _clip(path: Path, seconds, rate: int | None = None) -> tuple[np.ndarray, int]:
-    x, sr = sf.read(path, dtype="float32", always_2d=True)
-    x = x.mean(axis=1)
-    if seconds:
-        x = x[int(seconds[0] * sr):int(seconds[1] * sr)]
-    if rate and sr != rate:
-        x, sr = soxr.resample(x, sr, rate).astype(np.float32), rate
-    return x[:int(MOST_S * sr)], sr
+KINDS = {"released": True, "refused": False, "between": None}        # what the gate should say of each
+EXAM_DB = -18.0                                                      # every clip is heard at one level, so that level cannot decide
+USD_A_REQUEST = 0.0023                                               # measured by the lead on 1 January 2027: 7 questions, US$0.016
+WEAK = ("What is weak or wrong in the {cand} recording compared with the {orig} one? Name up to three things in plain words.")
+REASONS = {"tune": ("tune", "melody", "match", "different song", "not the same"), "instrument": ("instrument", "synth", "sound", "preset", "lead", "timbre"),
+           "taste": ("generic", "cheap", "preset", "bland", "taste", "feel"), "kick": ("kick",), "build": ("build", "dry", "short", "riser", "transition"),
+           "bass": ("bass", "low end", "bottom", "thin"), "mix": ("mix", "master", "muddy", "harsh", "clarity", "balance", "distort")}
+CRITERIA = ("every released remix passes", "every refused one fails", "every refused one names a reason near what the owner said",
+            "the original against itself never passes as a remix", "a released remix beside the wrong original is not taken for the same song")
 
 
-def _planted(cases: list[dict]) -> list[dict]:
-    """For every good case: another song's remix beside this original, and this remix under a loud wrong tune."""
-    good = [c for c in cases if c["truth"] == "good"]
+def _reasons(text: str) -> set[str]:
+    low = text.lower()
+    return {name for name, words in REASONS.items() if any(w in low for w in words)}
+
+
+class _Listening:
+    """One repeat of the exam: the same questions asked anew (a kept answer would be no second opinion), what is said kept."""
+
+    def __init__(self, ask, number: int):
+        self.ask, self.suffix = ask, f" This is listening number {number + 1}." if number else ""
+        self.texts: list[str] = []
+
+    @property
+    def off(self):
+        return getattr(self.ask, "off", "")
+
+    def __call__(self, mono, rate, prompt, accept=None):
+        text = self.ask(mono, rate, prompt + self.suffix, accept=accept)
+        self.texts.append(text)
+        return text
+
+
+def _weak(listening, clip, original, rate: int) -> list[str]:
+    """What the listener says is wrong with the remix, asked in both orders: open words."""
     out = []
-    for i, case in enumerate(good):
-        clip, rate = case["audio"]
-        other = good[(i + 1) % len(good)]["audio"][0] if len(good) > 1 else hearing._decoy(rate, len(clip))
-        out.append({**case, "id": f"{case['id']}-unrelated", "truth": "bad", "bad_on": ["same_song"], "audio": (other, rate)})
-        t = np.arange(len(clip)) / rate
-        notes = 440.0 * 2 ** ((np.array([-3, 1, 3, -1, 7, 5])[(t * 4).astype(int) % 6]) / 12)
-        phase = 2 * np.pi * np.cumsum(notes) / rate
-        lead = sum(np.sin(k * phase) / k for k in range(1, 6)).astype(np.float32)
-        lead *= 10 ** ((rms_db(clip) + 3 - rms_db(lead)) / 20)
-        out.append({**case, "id": f"{case['id']}-wrong-lead", "truth": "bad", "bad_on": ["same_family", "belongs"], "audio": (clip + lead, rate)})
+    for first, second, cand in ((original, clip, "second"), (clip, original, "first")):
+        prompt = (f"One file holds two recordings, the first and the second, with {hearing.GAP_S:g} second of silence between them. "
+                  + WEAK.format(cand=cand, orig="first" if cand == "second" else "second")
+                  + ' Answer with one JSON object and nothing else: {"weak": ["a few words", "..."]}')
+        got = hearing._ask(listening, hearing._joined(first, second, rate), rate, prompt, "weak") or {}
+        out += [hearing._words(w, 120) for w in (got.get("weak") if isinstance(got.get("weak"), list) else [got.get("weak")]) if w]
     return out
 
 
-def exam(manifest: str | Path, ask, *, plant: bool = False, questions: tuple[str, ...] = GATING) -> dict:
-    """The gate on clips whose truth is known. ``manifest``: a JSON list of ``{"id", "original": file, "clip": file, "truth":
-    "good" | "bad", "bad_on": [questions a bad one should fail], "original_s": [a, b], "clip_s": [a, b]}``, files beside it.
-    A question is kept when it is right more often than a coin on the good cases and on the bad ones; the gate is then scored
-    with the kept questions. ``plant``: add an unrelated song and a wrong lead for every good case."""
-    manifest = Path(manifest)
-    cases = json.loads(manifest.read_text(encoding="utf-8"))
+def _read_exam(folder: Path) -> list[dict]:
+    """The exam's cases with their clips: ``{"id", "kind", "original", "remix", "original_drop_s", "remix_drop_s", "store",
+    "owner_said"}``; ``ValueError`` says what is wrong in the folder."""
+    cases = json.loads((folder / "exam.json").read_text(encoding="utf-8"))
     for c in cases:
-        original, rate = _clip(manifest.parent / c["original"], c.get("original_s"))
-        c["audio"] = (_clip(manifest.parent / c["clip"], c.get("clip_s"), rate)[0], rate)
-        c["against"] = original
-    if plant:
-        cases += _planted(cases)
-    usd = getattr(ask, "usd", 0.0)
-    rows = [{"id": c["id"], "truth": c["truth"], "bad_on": c.get("bad_on", []), "said": judge(c["audio"][0], c["against"], ask, c["audio"][1], questions)}
-            for c in cases]
-    table, kept = {}, []
-    for q in questions:
-        good = [r["said"][q] for r in rows if r["truth"] == "good"]
-        bad = [r["said"][q] for r in rows if r["truth"] == "bad" and q in r["bad_on"]]
-        right = sum(v is True for v in good), sum(v is False for v in bad)
-        answered = sum(v is not None for v in good), sum(v is not None for v in bad)
-        table[q] = {"right": sum(right), "answered": sum(answered), "asked": len(good) + len(bad), "right_on_good": f"{right[0]} of {len(good)}",
-                    "right_on_bad": f"{right[1]} of {len(bad)}"}
-        if all(n and hit * 2 > n for hit, n in zip(right, answered)):
-            kept.append(q)
-    verdicts = [(r["truth"], bool(kept) and passes(r["said"], tuple(kept))) for r in rows]
-    for row, (_, passed) in zip(rows, verdicts):
-        row["passed"] = passed
-    good, bad = [p for t, p in verdicts if t == "good"], [p for t, p in verdicts if t == "bad"]
-    return {"rows": rows, "questions": table, "kept": kept, "cases": len(rows), "right": sum(good) + sum(not p for p in bad),
-            "good_passed": f"{sum(good)} of {len(good)}", "bad_failed": f"{sum(not p for p in bad)} of {len(bad)}",
-            "usd": round(getattr(ask, "usd", 0.0) - usd, 5)}
+        name = c.get("id", "?")
+        if c.get("kind") not in KINDS:
+            raise ValueError(f"{name}: kind is one of {', '.join(KINDS)}")
+        for side in ("original", "remix"):
+            path = (folder / c[side]).resolve()
+            if not path.is_relative_to(folder.resolve()):
+                raise ValueError(f"{name}: {side} lies outside the folder")
+            x, rate = sf.read(path, dtype="float32", always_2d=True)
+            a, b = c[f"{side}_drop_s"]
+            if not 0 <= a < b or b > len(x) / rate + 0.5:
+                raise ValueError(f"{name}: {side}_drop_s {a} to {b} runs past the end of {len(x) / rate:.1f} s")
+            piece = x.mean(axis=1)[int(a * rate):int(min(b, a + MOST_S) * rate)]
+            if len(piece) < LEAST_S * rate:
+                raise ValueError(f"{name}: {side}_drop_s gives {len(piece) / rate:.1f} s, too short: at least {LEAST_S:g} s")
+            c[f"{side}_clip"], c[f"{side}_rate"], c[f"{side}_dbfs"] = piece, rate, round(float(rms_db(piece)), 1)
+        rate = c["original_rate"]
+        if c["remix_rate"] != rate:
+            c["remix_clip"] = soxr.resample(c["remix_clip"], c["remix_rate"], rate).astype(np.float32)
+        for side in ("original", "remix"):
+            c[f"{side}_clip"] = c[f"{side}_clip"] * 10 ** ((EXAM_DB - rms_db(c[f"{side}_clip"])) / 20)
+        c["rate"] = rate
+    return cases
+
+
+def _traps(cases: list[dict]) -> list[dict]:
+    """From the released ones, per original: itself against itself, and a remix beside another song's original."""
+    released = list({c["original"]: c for c in cases if c["kind"] == "released"}.values())
+    out = []
+    for i, c in enumerate(released):
+        out.append({"id": f"{c['id']}-itself", "trap": "itself", "only": ("same_song", "remixed"), "clip": c["original_clip"],
+                    "original": c["original_clip"], "rate": c["rate"]})
+        other = released[(i + 1) % len(released)]
+        if other is not c:
+            wrong = other["original_clip"] if other["rate"] == c["rate"] else soxr.resample(other["original_clip"], other["rate"], c["rate"]).astype(np.float32)
+            out.append({"id": f"{c['id']}-wrong-original", "trap": "wrong original", "only": ("same_song",), "clip": c["remix_clip"],
+                        "original": wrong, "rate": c["rate"]})
+    return out
+
+
+def _most(values: list) -> bool | None:
+    return True if values.count(True) * 2 > len(values) else False if values.count(False) * 2 > len(values) else None
+
+
+def exam(folder: str | Path, result: str | Path, ask, *, repeats: int = 3, dry_run: bool = False, say=print) -> dict:
+    """The gate's own test on a folder of released remixes (which it should pass), refused ones (which it should fail) and ones
+    between (only reported), with traps made from the released ones. Each case is heard ``repeats`` times, both orders each
+    time; a question holds when most repeats say so. The pass rules are ``CRITERIA`` and are not tuned on the outcome. Only
+    ``folder`` is read (and the answers this command itself kept before); ``result`` holds ids and numbers, no file names."""
+    folder, result = Path(folder), Path(result)
+    cases = _read_exam(folder)
+    traps = _traps(cases)
+    open_words = [c for c in cases if c["kind"] != "released"]
+    alone = len(GENERIC) * ("not_generic" in GATING)
+    planned = repeats * (len(cases) * (2 * (len(GATING) - ("not_generic" in GATING)) + alone) + 2 * len(open_words)
+                         + sum(2 * len(t["only"]) for t in traps))
+    cost = {"requests_planned": planned, "before_usd_estimate": round(planned * USD_A_REQUEST, 2)}
+    say(f"{len(cases)} cases and {len(traps)} traps, {repeats} times each: {planned} requests, about US${cost['before_usd_estimate']:.2f} "
+        f"(at US${USD_A_REQUEST} a request; the real cost is printed after).")
+    say("The gate passes the exam when: " + "; ".join(CRITERIA) + ".")
+    said = {"cases": [], "traps": [], "criteria": list(CRITERIA), "repeats": repeats, "cost": cost,
+            "note": f"a small exam: {sum(c['kind'] == 'released' for c in cases)} released and {sum(c['kind'] == 'refused' for c in cases)} "
+                    "refused; reasons are matched by keywords, so read the words"}
+    if dry_run:
+        say("Dry run: every file and drop time was read; nothing is sent.")
+        return said
+    had = (getattr(ask, "requests", 0), getattr(ask, "usd", 0.0))
+
+    def heard(clip, original, rate, only) -> tuple[list[dict], list]:
+        takes = [_Listening(ask, k) for k in range(repeats)]
+        return [judge(clip, original, t, rate, only) for t in takes], takes
+
+    for c in cases:
+        runs, takes = heard(c["remix_clip"], c["original_clip"], c["rate"], GATING)
+        questions = {q: {"value": _most([r[q] for r in runs]), "answers": [r[q] for r in runs]} for q in GATING}
+        passed = all(v["value"] is True for v in questions.values())
+        row = {"id": c.get("id"), "kind": c["kind"], "questions": questions, "passed": passed,
+               "dbfs": {"original": c["original_dbfs"], "remix": c["remix_dbfs"]}}
+        if c["kind"] != "released":
+            weak = [w for t in takes for w in _weak(t, c["remix_clip"], c["original_clip"], c["rate"])]
+            named, owner = _reasons(" ; ".join(weak)), _reasons(str(c.get("owner_said", "")))
+            row.update(weak=weak, reasons_named=sorted(named), reasons_owner=sorted(owner), near=bool(named & owner))
+        said["cases"].append(row)
+        say(f"  {c.get('id'):<14} {c['kind']:<9} {'pass' if passed else 'fail'}")
+    for t in traps:
+        runs, _ = heard(t["clip"], t["original"], t["rate"], t["only"])
+        values = {q: _most([r[q] for r in runs]) for q in t["only"]}
+        # itself: it must not pass as a remix. The wrong original: it must be said not to be the same song.
+        held = values.get("remixed") is not True if t["trap"] == "itself" else values["same_song"] is False
+        said["traps"].append({"id": t["id"], "trap": t["trap"], "said": values, "held": held})
+    of = lambda rows, ok: f"{sum(map(ok, rows))} of {len(rows)}"                                       # noqa: E731
+    released = [r for r in said["cases"] if r["kind"] == "released"]
+    refused = [r for r in said["cases"] if r["kind"] == "refused"]
+    itself = [t for t in said["traps"] if t["trap"] == "itself"]
+    wrong = [t for t in said["traps"] if t["trap"] == "wrong original"]
+    said["summary"] = {"released_passed": of(released, lambda r: r["passed"]), "refused_failed": of(refused, lambda r: not r["passed"]),
+                       "refused_with_a_reason_near_the_owner_s": of(refused, lambda r: r["near"]),
+                       "original_against_itself_refused": of(itself, lambda t: t["held"]), "wrong_original_told_apart": of(wrong, lambda t: t["held"]),
+                       "between": [f"{r['id']}: {'passed' if r['passed'] else 'failed'}" for r in said["cases"] if r["kind"] == "between"]}
+    said["exam_passed"] = bool(released and refused) and all(r["passed"] for r in released) and all(not r["passed"] and r["near"] for r in refused) \
+        and all(t["held"] for t in said["traps"])
+    said["per_question"] = {
+        q: {"released_said_yes": of(released, lambda r: r["questions"][q]["value"] is True),
+            "refused_said_no": of(refused, lambda r: r["questions"][q]["value"] is False),
+            "answers_agreed": round(float(np.mean([v is not None for r in said["cases"] for v in r["questions"][q]["answers"]])), 2)}
+        for q in GATING}
+    cost.update(requests=getattr(ask, "requests", 0) - had[0], after_usd=round(getattr(ask, "usd", 0.0) - had[1], 4))
+    result.write_text(json.dumps(said, indent=1), encoding="utf-8")
+    say(json.dumps(said["summary"], indent=1))
+    for q, row in said["per_question"].items():
+        say(f"  {q:<12} released yes {row['released_said_yes']}, refused no {row['refused_said_no']}, orders agreed {row['answers_agreed']:.0%}")
+    say(f"{'PASSED' if said['exam_passed'] else 'NOT PASSED'}. Cost: {cost['requests']} requests, US${cost['after_usd']:.4f} "
+        f"(before the run: about US${cost['before_usd_estimate']:.2f}). Written to {result.name}.")
+    return said
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m djai.lean.producer.taste")
     ap.add_argument("what", choices=("know", "gate", "exam"))
-    ap.add_argument("paths", nargs="+")
-    ap.add_argument("--out", help="folder outside the repository for answers and the spending record (gate: the run folder)")
+    ap.add_argument("paths", nargs="+", help="know SONG_FOLDER; gate RUN_FOLDER SONG_FOLDER; exam EXAM_FOLDER RESULT.json")
+    ap.add_argument("--out", help="know: a folder outside the repository for the answers and the spending record")
     ap.add_argument("--cap-usd", type=float, default=20.0, help="a stop against a runaway loop; the real cost is printed")
-    ap.add_argument("--plant", action="store_true")
+    ap.add_argument("--repeats", type=int, default=3, help="exam: how often each case is heard")
+    ap.add_argument("--dry-run", action="store_true", help="exam: read and check the folder, say the price, send nothing")
     args = ap.parse_args(argv)
-    keep = Path(args.paths[0] if args.what == "gate" else args.out or ".")
+    if len(args.paths) != (1 if args.what == "know" else 2):
+        ap.error({"know": "know SONG_FOLDER", "gate": "gate RUN_FOLDER SONG_FOLDER", "exam": "exam EXAM_FOLDER RESULT.json"}[args.what])
+    keep = Path(args.paths[0]) if args.what == "gate" else Path(args.paths[1]).resolve().parent if args.what == "exam" else Path(args.out or ".")
     if any((p / ".git").exists() for p in (keep.resolve(), *keep.resolve().parents)):
-        ap.error("answers and audio are not kept inside a Git repository: give --out elsewhere")
+        ap.error("answers and audio are not kept inside a Git repository: give a place outside it")
     ask = hearing.from_environment(keep, args.cap_usd)
     if args.what == "know":
-        got = know(Studio().load(args.paths[0]), ask)
-        print(got["text"])
+        print(know(Studio().load(args.paths[0]), ask)["text"])
     elif args.what == "gate":
         got = gate(args.paths[0], args.paths[1], ask)
         print(json.dumps({k: v for k, v in got.items() if k != "rows"}, indent=1))
         for row in got["rows"]:
             print(f"  {row['name']:<52} {'pass' if row['passed'] else 'no  '}  {row['said']}")
     else:
-        got = exam(args.paths[0], ask, plant=args.plant)
-        (keep / "exam_result.json").write_text(json.dumps(got, indent=1), encoding="utf-8")
-        print(json.dumps({k: v for k, v in got.items() if k != "rows"}, indent=1))
-        for row in got["rows"]:
-            print(f"  {row['id']:<24} {row['truth']:<5} {'pass' if row['passed'] else 'fail'}  {row['said']}")
+        exam(args.paths[0], args.paths[1], ask, repeats=args.repeats, dry_run=args.dry_run)
     print(ask.account())
     return 0
 

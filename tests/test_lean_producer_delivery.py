@@ -161,7 +161,7 @@ def test_the_delivery_holds_all_the_owner_asked_for(delivered):
     run, got = delivered
     assert got["ok"], got["why"]
     assert {c["name"] for c in got["checks"]} == {"beat", "notes", "key of the original", "tempo of the original", "key of the remix",
-                                                  "tempo of the remix", "clicks"} and all(c["ok"] for c in got["checks"])
+                                                  "tempo of the remix", "clicks", "singer moved", "singer's key"} and all(c["ok"] for c in got["checks"])
     names = {p.name for p in got["folder"].iterdir()}
     assert names >= {"1_remix.mp3", "2_singer_over_new_beat.mp3", "3_melody_before.mp3", "3_melody_after.mp3", "4_melody.mid", "4_new_parts.mid",
                      "5_key_and_tempo.txt", "page.html", "delivery.json", *[f"6_{p}_{w}.mp3" for p in delivery.PARTS for w in ("before", "after")]}
@@ -224,6 +224,27 @@ def test_an_instrument_that_does_not_play_the_written_notes(tmp_path, song):
 def test_a_key_that_is_not_the_one_claimed(tmp_path, song):
     got = delivery.make(a_run(tmp_path, song, score(key="C# major")), studio=Stood())
     assert not got["ok"] and any(w.startswith("key of the remix") for w in got["why"]), got["why"]
+
+
+def test_how_far_the_singer_was_moved_is_written(delivered):
+    said = (delivered[1]["folder"] / "5_key_and_tempo.txt").read_text()
+    assert "The singer was not moved." in said, said
+
+
+def test_new_instruments_in_another_key_than_the_singer_are_refused(tmp_path, song):
+    got = delivery.make(a_run(tmp_path, song, score(key="D minor")), studio=Stood())
+    assert not got["ok"] and any(w.startswith("singer's key") and "5 semitones" in w for w in got["why"]), got["why"]
+
+
+def test_a_singer_moved_far_is_refused_unless_the_score_says_why(tmp_path, song):
+    moved = score()
+    moved["tracks"][-1]["play"][0]["pitch"] = -4
+    got = delivery.make(a_run(tmp_path, song, moved), studio=Stood())
+    assert not got["ok"] and any(w.startswith("singer moved") and "-4 semitones" in w for w in got["why"]), got["why"]
+    moved["tracks"][-1]["play"][0]["why"] = "the customer's singer asked for the lower key"
+    (tmp_path / "b").mkdir()
+    got = delivery.make(a_run(tmp_path / "b", song, moved), studio=Stood())
+    assert not any(w.startswith("singer moved") for w in got["why"]), got["why"]
 
 
 def test_a_click_in_any_file(tmp_path, song):

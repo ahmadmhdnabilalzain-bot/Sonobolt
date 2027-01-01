@@ -126,7 +126,7 @@ def test_the_producer_gets_a_whole_build_from_one_tool():
         assert got["kind"] == kind and got["tracks"] and got["fx"] is not None
 
 
-@pytest.mark.parametrize("kind", sorted(bu.KINDS))
+@pytest.mark.parametrize("kind", sorted(set(bu.KINDS) - set(bu.QUIET)))
 def test_a_bed_runs_into_the_drop_lower_in_the_hole_and_the_body_stops_there(kind):
     built = made(kind, 8)
     hole = 9 + 8 - 1
@@ -184,3 +184,51 @@ def test_a_line_may_be_given_as_two_song_bars_and_a_voice_bar_still_does():
         bu.build("held_word", 9, 8)
     with pytest.raises(ValueError, match="voice_line"):
         bu.build("loop", 9, 8, voice_line=[19, 17])
+
+
+# ---- the quiet form: no beat, widening, the sung line alone in the last bar -------------------------------------------
+
+QUIET = "widen_then_alone"
+
+
+@pytest.mark.parametrize("bars", (4, 8, 16))
+def test_the_quiet_build_has_no_beat_and_leaves_the_sung_line_alone_in_the_last_bar(bars):
+    built = made(QUIET, bars)
+    last = 9 + bars - 1
+    assert bu.QUIET == (QUIET,)
+    assert not any(" beat " in t["name"] or "kit." in t["sound"] or t["sound"].startswith(("kick.", "snare.", "clap.", "hat."))
+                   for t in built["tracks"])
+    voice = [t for t in built["tracks"] if t["sound"].startswith("chop.")]
+    assert len(voice) == 1 and [(p["from"], p["to"]) for p in voice[0]["play"]] == [(last, last + 1)]
+    music = [t for t in built["tracks"] if t not in voice]
+    assert music and all(max(p["to"] for p in t["play"]) == last + 1 for t in music)       # the music goes on, thinned
+    assert score.check(as_score(built), SONG) == []
+
+
+def value(points, bar):
+    """What a move says at ``bar``."""
+    return [p[1] for p in points if p[0] <= bar + 1e-9][-1]
+
+
+def test_the_quiet_build_opens_wide_then_closes_narrow_and_loses_its_lows_in_the_last_bar():
+    built = made(QUIET, 8)
+    music = [t for t in built["tracks"] if not t["sound"].startswith("chop.")]
+    wide = [t for t in music if "width" in t.get("moves", {})]
+    assert wide
+    for track in wide:
+        points = track["moves"]["width"]
+        assert points[1][1] > points[0][1] >= 1 > value(points, 16)
+    cut = [t["moves"]["highpass"] for t in music if "highpass" in t.get("moves", {})]
+    assert cut and all(value(p, 16) >= 90 > value(p, 15.9) for p in cut)                  # the step into the last bar
+    assert any(f["kind"] == "riser" and f["to"] == 16 for f in built["fx"])                  # a soft layer rises, and stops
+
+
+def test_it_is_the_second_build_beside_a_driving_one():
+    first = bu.build("toms", 9, 8, key="A minor", **MATERIAL)
+    for seed in range(5):
+        second = bu.build(None, 41, 8, key="A minor", not_like=first["ingredients"], seed=seed, **MATERIAL)
+        assert second["kind"] == QUIET and bu.need_different(first, second) is None
+    assert bu.build(None, 9, 8, **MATERIAL)["kind"] not in bu.QUIET                          # a first build drives
+    with pytest.raises(ValueError, match="voice_line"):
+        bu.build(QUIET, 9, 8)
+    assert [b["kind"] for b in bu.builds_in(as_score(made(QUIET)))] == [QUIET]

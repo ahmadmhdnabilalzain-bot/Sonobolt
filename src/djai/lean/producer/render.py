@@ -110,6 +110,15 @@ class Tracks(Mapping):
         return len(self._strips)
 
 
+@dataclass(frozen=True)
+class Stem:
+    """Part of a remix at the levels of the whole: which tracks are heard, the whole mix's ``report["master"]``, and whether
+    the remix's own effects sound."""
+    heard: frozenset
+    master: dict
+    effects: bool
+
+
 @dataclass
 class Rendered:
     rate: int
@@ -312,10 +321,11 @@ def _cut_by_silence(x: np.ndarray, start: int, spans: tuple, rate: int) -> np.nd
 
 # ---------------------------------------------------------------- the desk
 def render(score: dict, material, bars: tuple[float, float] | None = None, *, cache: Cache | None = None,
-           workers: int | None = None) -> Rendered:
+           workers: int | None = None, stem: Stem | None = None) -> Rendered:
     """Play ``score`` with the song ``material``. ``bars=(a, b)``: only remix bars a up to b. ``cache``: where made tracks are
     kept (the module's own when None). ``workers``: processes that make tracks side by side (None: as many as cores, one for a
-    small job)."""
+    small job). ``stem``: only part of it, at the whole mix's levels (``render_versions.stem``): every track still ducks and
+    makes room as it did."""
     began = time.monotonic()
     if wrong := sc.check(score, material.facts()):
         raise RenderError("; ".join(wrong))
@@ -359,7 +369,13 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
     told: dict[str, dict] = {}
     kicks = [i for i, job in enumerate(jobs) if job.role == "kick"]
     kick_hits = sorted(h for i in kicks for h in _hits(jobs[i], built[i]))
-    low_room = None
+    curves: dict[tuple, np.ndarray] = {}        # the ducks under the kick, each made once
+
+    def under_kick(depth: float, beats: float) -> np.ndarray:
+        if (depth, beats) not in curves:
+            curves[depth, beats] = desk.duck_curve(kick_hits, depth, beats, clock, total)
+        return curves[depth, beats]
+
     for track, job, made in zip(tracks, jobs, built):
         moves = track.get("moves") or {}
         level = float(track.get("level", 0))
@@ -373,11 +389,13 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
             duck = desk.duck_curve(hits, spec["depth_db"], spec["beats"], clock, total, spec.get("curve", "pump"))
             below = float(spec.get("below", 0.0))
             row["duck"] = f"{spec['depth_db']:g} dB under {spec['by']} for {spec['beats']:g} beats"
-        # a bass without a duck of its own gives up its lows on every kick
-        elif job.role == "bass" and kick_hits:
-            if low_room is None:
-                low_room = desk.duck_curve(kick_hits, desk.LOW_ROOM[1], desk.LOW_ROOM[2], clock, total)
-            duck, below = low_room, desk.LOW_ROOM[0]
+        # "duck" left out: the style's for the role; a bass it says nothing of still gives up its lows on every kick
+        elif "duck" not in track and kick_hits and style and job.role in style.duck:
+            usual = style.duck[job.role]
+            duck = under_kick(usual["depth_db"], usual["beats"])
+            row["duck"] = f"{usual['depth_db']:g} dB under the kick for {usual['beats']:g} beats (the style's)"
+        elif "duck" not in track and job.role == "bass" and kick_hits:
+            duck, below = under_kick(desk.LOW_ROOM[1], desk.LOW_ROOM[2]), desk.LOW_ROOM[0]
             row["room"] = f"lows under {below:g} Hz give way to the kick by {desk.LOW_ROOM[1]:g} dB"
         gain = level
         if made.loud is None:
@@ -432,7 +450,7 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
     def stand(k: int):
         """A track as it goes on to its bus and sends, with what the report says of it."""
         job, made = jobs[k], built[k]
-        if not made.length:
+        if not made.length or (stem and job.name not in stem.heard):
             return None
         x = strips[job.name].placed()
         if job.name in in_bus and job.role in listeners:       # a bus of the score's own: give way before it
@@ -495,6 +513,8 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
         if item["kind"] == "silence":
             effects.append({"kind": "silence", "from": item["from"], "to": item["to"], "but": item.get("but") or []})
             continue
+        if stem and not stem.effects:
+            continue
         start, x = _effect(item, score, clock)
         where = float(item.get("at", item.get("from")))
         loud = desk.loudness(x, rate)
@@ -552,8 +572,11 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
         chain = devices.master(kind, lufs=lufs, max_limit_db=levels.MOST_LIMITING_DB, **settings)
         return desk.run("master", chain, x), dict(chain.report)
 
-    mix, mastered, said_of_sections, into = levels.master(mix, clock, score.get("sections") or [], lufs, run, clip_db,
-                                                          asked_clip is not None)
+    rows = score.get("sections") or []
+    if stem:
+        mix, mastered, said_of_sections, into = levels.at_levels(mix, clock, rows, stem.master, run)
+    else:
+        mix, mastered, said_of_sections, into = levels.master(mix, clock, rows, lufs, run, clip_db, asked_clip is not None)
     warnings += said_of_sections
     premaster = np.maximum.reduceat(np.maximum(np.abs(into[:, 0]), np.abs(into[:, 1])), np.arange(0, total, rate // 100))
     del into
@@ -586,4 +609,4 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
     report = {"bars": [a, b], "bpm": clock.bpm, "seconds": round((fb - fa) / rate, 3), "master": mastered, "tracks": told,
               "fx": effects, "warnings": warnings, "credits": credits.credits(score), "made": len(todo), "kept": len(jobs) - len(todo),
               "render_seconds": round(time.monotonic() - began, 2)}
-    return Rendered(rate, np.array(mix[fa:fb], np.float32), Tracks(strips, fa, fb), lambda bar: clock.frame(bar) - fa, report)
+    return Rendered(rate, np.array(mix[fa:fb], np.float32), Tracks({n: s for n, s in strips.items() if not stem or n in stem.heard}, fa, fb), lambda bar: clock.frame(bar) - fa, report)

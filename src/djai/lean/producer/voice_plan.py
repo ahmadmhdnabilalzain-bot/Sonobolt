@@ -29,6 +29,7 @@ from . import voice, voice_loops, voice_tune
 KEEP = 0.7                       # of the sung time, at the least (the owner: 70 to 80 %)
 LINE_BARS = (1.0, 4.0)           # a line is put together of pauses' pieces until it is this long
 REST_BARS = 1.0                  # a silence this long ends a line whatever its length
+EDGE_BARS = 0.5                  # of the pause on either side that goes with a line
 ALIKE = 0.55                     # of the moments either sings, both on the same pitch
 FAST, SLOW = 0.15, 0.15          # a voice this much off its own speed is still sung whole
 DEFAULT_FORM = (("intro", 8), ("verse", 0), ("build", 8), ("drop", 16), ("verse", 0), ("build", 8), ("drop", 16), ("outro", 8))
@@ -88,23 +89,26 @@ def song_lines(song) -> list[dict]:
     left = voice._blocks(voice.read_part(song, "voice", 0, len(x)).mean(axis=1), hop)
     loud = float(np.percentile(level[level > 1e-4], 90)) if (level > 1e-4).any() else 1.0
     quiet, tune = voice.hush(x), voice_tune.pitches(x)
-    words = voice.words(song)
+    words, bar = voice.words(song), 4 * 60.0 * voice.RATE / song.bpm / hop
     out: list[dict] = []
     for a, b, inside in joined:
         i, j = (int(round(song.at(v))) // hop for v in (inside[0][0], inside[-1][1]))
         there = ~quiet[i:j]
         around = slice(max(i - 300, 0), j + 300)
         gaps = left[around][quiet[around]]
+        a, b = max(a, inside[0][0] - EDGE_BARS), min(b, inside[-1][1] + EDGE_BARS)     # a long rest is not part of the line
         line = {"no": len(out) + 1, "from": round(a, 3), "to": round(b, 3), "start": round(inside[0][0], 3), "sung": inside, "same_as": None,
                 "level_db": round(20 * math.log10(float(np.percentile(level[i:j][there], 75)) / loud + 1e-9), 1) if there.any() else -60.0,
                 "clear": round(float(np.mean(~np.isnan(tune[i:j][there]))), 2) if there.any() else 0.0,
                 "leak_db": round(20 * math.log10(float(np.median(gaps)) / loud + 1e-9), 1) if len(gaps) else -90.0,
-                "tune": tune[i:j]}
-        for other in out:
-            if other["same_as"] is None and 0.75 < len(line["tune"]) / max(len(other["tune"]), 1) < 1.33 and line["clear"] > 0.3 and \
-                    max(voice_loops._same(other["tune"][max(d, 0):], line["tune"][max(-d, 0):]) for d in (-12, -6, 0, 6, 12)) > ALIKE:
-                line["same_as"] = other["no"]
-                break
+                "span": (i, j)}
+        # a repeat is found wherever it lies: the same tune an earlier whole number of beats back, however that was cut
+        if line["clear"] > 0.3 and j - i >= 0.8 * bar:
+            for at in voice_loops._returns(tune, i, j - i, bar / 4):
+                other = next((o for o in out if at < i and min(at + j - i, o["span"][1]) - max(at, o["span"][0]) > 0.5 * (j - i)), None)
+                if other is not None:
+                    line["same_as"] = other["same_as"] or other["no"]
+                    break
         line["said"] = " ".join(w["word"] for w in (voice.words_of(song.folder) or []) if words and a <= _bar(song, voice._s(w["start"])) < b) \
             if song.folder else ""
         out.append(line)
@@ -222,6 +226,20 @@ def check(plan: dict, song) -> list[str]:
     return out
 
 
+def _loops(material, n: int = 3) -> list[dict]:
+    """The best lines to loop that are not each other's repeat, so that the second build has something new."""
+    song = material.song
+    tune, hop = voice_tune.pitches(voice._kept(song, "voice")[0]), voice._s(0.01)
+    out: list[dict] = []
+    for found in voice_loops.ranked(song, material, n=4 * n):
+        run = tune[int(round(song.at(found["start"]))) // hop:int(round(song.at(found["to"]))) // hop]
+        if all(max(voice_loops._same(run[max(d, 0):], other[max(-d, 0):]) for d in (-12, -6, 0, 6, 12)) <= ALIKE for _, other in out):
+            out.append((found, run))
+        if len(out) == n:
+            break
+    return [{k: found[k] for k in ("from", "to", "start", "why")} for found, _ in out]
+
+
 def plans(material, bpm: float, form=DEFAULT_FORM) -> list[dict]:
     """Two or three vocal plans for a remix at ``bpm``, each holding; ``form``: ``[(kind, bars)]``, a verse's bars 0 to
     let its lines say."""
@@ -231,7 +249,7 @@ def plans(material, bpm: float, form=DEFAULT_FORM) -> list[dict]:
         line["again"] = sum(other["same_as"] == line["no"] for other in lines)
     first = [line for line in lines if line["same_as"] is None]
     repeats = [(line, f"repeats line {line['same_as']}") for line in lines if line["same_as"] is not None]
-    loops = [{k: found[k] for k in ("from", "to", "start", "why")} for found in voice_loops.ranked(song, material, n=3)]
+    loops = _loops(material)
     ways = readings(song, bpm)
     best = ways[0]
     out = []
@@ -280,7 +298,9 @@ def fragments(material, plan: dict) -> dict:
             takes.append({**take, **({"stretch": stretch} if stretch != 1 else {})})
             at += bars
         if loop := row.get("loop"):
-            made = voice_loops.shapes(song, loop, drop=row["to"] if row["kind"] == "build" else row["from"])
+            made = voice_loops.shapes(song, loop, drop=row["to"] if row["kind"] == "build" else row["from"], material=material,
+                                      bars=max((b for b in voice_loops.BUILDS if b <= row["to"] - row["from"]), default=4),
+                                      variant=(count[row["kind"]] - 1) % 2)
             part = made.get("build" if row["kind"] == "build" else "whole then halved")
             if not part:
                 continue

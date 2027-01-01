@@ -1,6 +1,6 @@
 # The producer's renderer (1 January 2027)
 
-Branch `claude/producer-render-20270101`. State: **implemented and tested; measured on store song 9; nothing has been heard.**
+Branch `claude/producer-render-20270101`. State: **implemented and tested; measured on store songs 66 and 9; nothing has been heard.**
 
 ## What it does
 `render(score, material, bars=None) -> Rendered(rate, mix, tracks, at, report)` in `lean/producer/render.py`, with
@@ -56,29 +56,44 @@ and `render_demo.py` (a plain hand-written remix of any song folder, for measuri
 - The limiter takes 5 dB at most and is noted over 3 dB. Score key `master.clip_db` (0 to 4). Left out, the style's is
   where it starts, and it goes deeper, to 4, only where the limiter would have to take more than 5 (said in the warnings).
   Why: with amapiano's 1.5 dB the promise test's own material stopped at -11.75 LUFS against -9.5; at 4 dB it is -10.2.
-- `report["master"]`: `lufs` (loudest 8 bars), `asked_lufs`, `whole_lufs`, `max_limiting_db`, `clip_db`, `rounds`, `sections`.
+- The quiet sections (verse, pre, bridge, break) may lose 1 dB of peak over average at most (the middle bar's): where they
+  would lose more, first a clipper that went deeper comes back, then the gain gives way, and the report says so.
+- `report["master"]`: `lufs` (loudest 8 bars), `asked_lufs`, `whole_lufs`, `max_limiting_db`, `clip_db`, `rounds`, `sections`
+  (each with `level_db` and `peak_over_average_db` as [into the master, out of it]).
 - Changed tests of the hits builder's `test_lean_producer_promises.py`: the master one measures the loudest 8 bars (same
   tolerance); "sections make no sound" is now "sections of one kind make none; an intro is set under its drop".
 
-## Sends and versions
+## Sends, ducks and stems
 - A track with no `sends` key gets the style's `[sends]` of its role; `{}` is none; written ones replace them.
-- `render_versions.export` / `python -m djai.lean.producer.render_versions SONG_FOLDER SCORE.json OUT`: `mix`, `extended`
-  (16 bars of drums more at each end), `radio` (the mix with 4 bars of intro and outro at most; a long remix stays long),
-  `instrumental`, `a_cappella` (-14 LUFS, no clipper, no effects), `versions.json`. Not wired into `delivery` or `__main__`.
+- A track with no `duck` key gets the style's `[duck]` of its role under the kick; `{}` is none. A bass the style says
+  nothing of still gives up its lows on every kick.
+- For the delivery (the ears builder): `render_versions.stem(score, material, "voice" | "instrumental", full=None)` gives a
+  `Rendered` at the levels of the whole mix (same balance, ducks, section levels and gain; no glue or clipper of its own).
+  `render_versions.extended(score)` and `radio(score)` are there to take or leave. The renderer writes no files itself.
+
+## Measured on store song 66 with the above (`render_demo`'s score, 10 tracks, 227 s, asked -8.5 LUFS, 4 cores)
+| | no bus clips | clips on the drum, bass, music and voice buses (the demo now) |
+| --- | --- | --- |
+| Loudest 8 bars | -10.6 LUFS (limiter at 5 dB, clipper gone to 4) | -8.56 LUFS (limiter 3.3 dB, clipper 3) |
+| Verse, peak over average into and out of the master | 14.9 and 14.9 dB | 12.9 and 13.0 dB |
+| Drop, the same | 16.4 and 11.0 dB | 9.8 and 9.0 dB |
+| Verse under the drop (asked 2.5) | 2.4 dB | 2.1 dB |
+| Render | 83 s, 2.9 GB | 69 s with the tracks kept |
+
+The two stems added together lie within 0.1 dB of the mix outside the drops and 0.5 dB over it in them (no bus clips).
 
 ## Not done, on purpose
 - The yardstick's `onset_ms` (start a slow-to-strike sound early) is not applied: a hit stays on its sample. `nudge_ms` does it
   by hand.
-- A style's `[duck]` is not applied: the score says it. Balance is per track, so two percussion tracks each stand at the
-  percussion level.
+- Balance is per track, so two percussion tracks each stand at the percussion level.
 
 ## Measured on store song 66
 `render_demo` (10 tracks, 227 s): the song read 27 s the first time; first render 47 s, 2.8 GB over the process tree; the same
 again in a new process 27 s with all 10 tracks found on disk (0.61 GB). Warnings: the voice's remarks (takes that begin or end
-inside a word) and the limiter's 8 dB.
+inside a word) and the limiter's 8 dB. (Before the loudness change of 1 January; the table above is newer.)
 
 ## Measured on store song 9
-(At `d96cd7ac`, before the repairs above.) Method: store song 9; the club example score moved to its key and tuning, its takes taken from this song's phrases, at 128 BPM;
+(At `d96cd7ac`, before the repairs and the loudness change above.) Method: store song 9; the club example score moved to its key and tuning, its takes taken from this song's phrases, at 128 BPM;
 17 tracks, 3:34. A stress copy has 25 differing tracks and 4:00. 4 cores. Memory is the summed PSS of the process tree, sampled
 every 0.2 s. The audio stayed outside Git, was not shown to anybody (DJAI-693: the first remix waits for the owner's yes) and
 is deleted.

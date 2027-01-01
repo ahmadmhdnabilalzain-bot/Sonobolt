@@ -41,7 +41,7 @@ from ..energy import to_rate
 from ..music import chords as ch
 from . import anchors, reading, score, tunes
 
-VERSION = 6                      # raise it when a reading changes: kept ones are made again
+VERSION = 8                      # raise it when a reading changes: kept ones are made again
 NAME = "producer.json"
 KINDS = {"intro": "intro", "verse": "verse", "prechorus": "pre", "chorus": "chorus", "bridge": "bridge",
          "instrumental": "break", "outro": "outro"}
@@ -85,7 +85,7 @@ class Material:
     loops: list = field(default_factory=list)
     lyrics: dict = field(default_factory=lambda: {"by": "sound", "lines": []})
     bar_groups: list = field(default_factory=list)
-    beat_line: dict = field(default_factory=lambda: {"slips": [], "swing_ms": None, "drift_ms": None, "offsets": {}})
+    beat_line: dict = field(default_factory=lambda: {"slips": [], "swing": {}, "offsets": {}})
     bass: dict = field(default_factory=lambda: {"steps": 16, "bars": []})
     peak: dict | None = None
     dips: list = field(default_factory=list)
@@ -154,10 +154,10 @@ class Material:
         line, choice = self.beat_line, self.choice
         slips = "; ".join(f"{x['part']} {'early' if x['ms'] < 0 else 'late'} by {abs(x['ms']):.0f} ms at bars {x['from']} to {x['to']}"
                           for x in line["slips"])
-        swing = "not read" if line["swing_ms"] is None else f"{line['swing_ms']:+.0f} ms on the strokes between the eighths"
+        swing = ", ".join(f'"{name}" {ms:+.0f} ms' for name, ms in line["swing"].items()) or "not read"
         sure = sum(b["sure"] == "sure" for b in self.bass["bars"])
         out = ["FACTS OF THE SONG",
-               f"  beat line: {slips or 'no part slips 10 ms or more'}; swing {swing}",
+               f"  beat line: {slips or 'no part slips 10 ms or more'}; off-beat sixteenths against the beat: {swing}",
                "  emotional peak: " + (f"bars {self.peak['from']} to {self.peak['to']} ({self.peak['why']})" if self.peak else "nothing is sung"),
                "  energy dips: " + (", ".join(f"bars {d['from']} to {d['to']} ({d['db']:g} dB)" for d in self.dips) or "none"),
                f"  bass line: read at {self.bass['steps']} steps a bar, {sure} of {len(self.bass['bars'])} bars sure (never guess the others)",
@@ -165,6 +165,7 @@ class Material:
                + (f" (bars {_bar(choice['loop'][0])} to {_bar(choice['loop'][1])})" if "loop" in choice else "") + f"; {choice['why']}"]
         if loop := self.best_loop:
             nudge = f", place it with nudge_ms {loop['nudge_ms']:+.0f}" if loop.get("nudge_ms") else ""
+            nudge += f"; its start is {loop['beat']}" if loop.get("beat") else ""
             out.append(f"  best singer loop: bars {_bar(loop['bar'])} to {_bar(loop['bar'] + loop['bars'])}, {loop['state']} ({loop['why']}){nudge}")
         return out
 
@@ -464,6 +465,7 @@ def _read(folder: Path, song: deck_song.DeckSong, sections: list, words: list) -
     for loop in loops:                       # a take from a place where the recording slips gets its own start correction
         loop["off_ms"] = reading.off_ms(beat_line, loop["bar"], loop["bars"])
         loop["nudge_ms"] = -loop["off_ms"] if loop["off_ms"] else 0.0
+        loop["beat"] = reading.off_note(beat_line, loop["bar"], loop["bars"])
     cover = np.array([c == "x" for c in read["pitched"]]).reshape(song.bars, -1).mean(axis=1)
     sung_bars = [[k + 1, k + 2] for k in range(song.bars) if cover[k] >= 0.25]
     out = {"of": _stamp(folder), "mode": found, "chords": harmony, "key": _key_of_mode(found, key), "phrases": phrases,

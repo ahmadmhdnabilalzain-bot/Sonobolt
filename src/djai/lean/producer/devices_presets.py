@@ -25,6 +25,11 @@ def _shave(db: float):
     return ("clip", {"relative": True, "ceiling_db": -db, "knee_db": 3.0})
 
 
+def _wide(db: float):
+    """At least this wide (side ``db`` under the middle): only a narrower part is widened, and mono stays as it was."""
+    return ("widen", {"side_db": -db, "above_hz": 350.0})
+
+
 # Kick and bass are cut under this (24 dB an octave, -1 dB at 41 Hz, the lowest note the bass line writes). The production
 # builder measured up to a sixth of the power under 45 Hz on the example remixes and none there on the releases.
 _LOW_CUT = 35
@@ -39,9 +44,9 @@ _BASE = {
     "bass": [_eq(_LOW_CUT, 24), ("saturation", {"drive_db": 4.0, "bias": 0.1}),
              ("compressor", {"ratio": 3.0, "threshold_db": -6.0, "attack_ms": 15, "release_ms": 100}), _shave(2),
              ("width", {"mono_below": 120})],
-    "chords": [_eq(180, 12), ("chorus", {"mix": 0.25}), ("width", {"width": 1.3, "mono_below": 200})],
-    "lead": [_eq(200, 12, [[3000, 1.5, 1.0]]), ("saturation", {"drive_db": 2.0}), _shave(4)],
-    "texture": [_eq(300, 12, lowpass=12000), ("width", {"width": 1.5, "mono_below": 300})],
+    "chords": [_eq(180, 12), ("chorus", {"mix": 0.25}), _wide(4), ("width", {"width": 1.3, "mono_below": 200})],
+    "lead": [_eq(200, 12, [[3000, 1.5, 1.0]]), ("saturation", {"drive_db": 2.0}), _wide(5), _shave(4)],
+    "texture": [_eq(300, 12, lowpass=12000), _wide(3), ("width", {"width": 1.5, "mono_below": 300})],
     "voice": [_eq(90, 24, [[3500, 2.0, 0.8]], high_shelf_hz=10000, high_shelf_db=1.5),
               ("compressor", {"ratio": 3.0, "threshold_db": -10.0, "attack_ms": 5, "release_ms": 90}),
               ("deesser", {"range_db": 10.0})],

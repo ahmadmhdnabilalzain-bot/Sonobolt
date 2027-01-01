@@ -1,4 +1,6 @@
 """The build judge: a build swapped into a whole remix, and measured the way the released ones were."""
+import json
+
 import numpy as np
 
 from djai.lean.producer import buildups as bu, buildups_judge as judge, score
@@ -52,3 +54,28 @@ def test_the_figures_follow_the_released_ones_and_name_what_leaves_the_range():
     assert any("centre" in line for line in said) is (abs(got["centroid_hz"][1] - 1600) > 500)
     assert not any("hole" in line for line in said)
     assert any("under 120 Hz at the start" in line for line in said)
+
+
+def test_the_drop_s_low_end_is_reported_beside_the_build_s():
+    bar = 240 / 128
+    body = np.concatenate([tone(6 * bar, 1600, 0.3) + tone(6 * bar, 60, 0.01), tone(bar, 1600, 0.15),
+                           tone(bar, 60, 0.5) + tone(bar, 1600, 0.3), np.zeros(RATE // 10)])
+    got = judge.figures(np.stack([body, body], axis=1).astype(np.float32), RATE, 128, bars=7, hole=1, after=1)
+    assert got["lows_db"][1] < -25 and got["lows_drop_db"] > -4
+
+
+def test_the_listening_set_is_at_one_loudness_with_every_pair_in_both_orders(tmp_path):
+    import soundfile as sf
+
+    noise = np.random.default_rng(0).standard_normal((RATE * 4, 2)) * 0.1
+    for name, gain in (("toms", 1.0), ("loop", 0.2)):
+        sf.write(tmp_path / f"{name}.wav", noise * gain, RATE, subtype="PCM_24")
+    sf.write(tmp_path / "released.wav", noise * 0.5, RATE)
+    listed = judge.listening_set(tmp_path, ["toms", "loop"], [tmp_path / "released.wav"])
+    assert listed == json.loads((tmp_path / "clips.json").read_text(encoding="utf-8"))
+    assert {(p["first"], p["second"]) for p in listed["pairs"]} == {
+        ("toms.wav", "reference_1.wav"), ("reference_1.wav", "toms.wav"), ("loop.wav", "reference_1.wav"), ("reference_1.wav", "loop.wav")}
+    assert "pull" in listed["ask"] and "second" in listed["ask"]
+    levels = [np.sqrt(np.mean(sf.read(tmp_path / f)[0] ** 2)) for f in ("toms.wav", "loop.wav", "reference_1.wav")]
+    assert max(levels) / min(levels) < 1.02
+    assert "missing" in judge.listening_set(tmp_path, ["toms"], [])
