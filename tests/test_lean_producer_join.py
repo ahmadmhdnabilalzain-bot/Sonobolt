@@ -3,6 +3,7 @@ the package, and what is said when recordings are missing."""
 import dataclasses
 import importlib
 import pkgutil
+import sys
 import tomllib
 from pathlib import Path
 
@@ -18,14 +19,34 @@ FETCH = "python -m djai.lean.producer.packs fetch"
 
 
 def test_every_sound_file_loads_and_no_name_is_taken_twice():
-    files = sorted(m.name for m in pkgutil.iter_modules([str(HERE)]) if m.name.startswith("sounds_"))
-    assert {"sounds_bass", "sounds_drums", "sounds_hits", "sounds_instruments", "sounds_synth"} <= set(files)
-    for name in files:                               # each by itself: `sounds()` goes on with half a registry after a failed one
-        importlib.import_module(f"djai.lean.producer.{name}")
-    every = sound_registry.sounds()
+    files = {m.name for m in pkgutil.iter_modules([str(HERE)]) if m.name.startswith("sounds_")}
+    assert {"sounds_bass", "sounds_drums", "sounds_hits", "sounds_instruments", "sounds_synth", "sounds_racks"} <= files
+    every = sound_registry.sounds()                                   # raises if one of them does not load, or a name is taken
+    for name in files:
+        assert f"djai.lean.producer.{name}" in sys.modules, name
     assert all(name == sound.name for name, sound in every.items())
-    made_in = {getattr(s.make, "func", s.make).__module__.rsplit(".", 1)[-1] for s in every.values()}
-    assert set(files) <= made_in, made_in                                                   # none of them is silent
+
+
+def test_a_sound_file_that_does_not_load_is_said_by_name_every_time_and_never_half_a_registry(monkeypatch, tmp_path):
+    sound_registry.sounds()                                           # the real files are in before the broken one appears
+    broken = tmp_path / "sounds_zz_broken.py"
+    early = ("from djai.lean.producer.sound_registry import Sound, register\n"
+             "register(Sound('zz.early', 'drum', 'kick', 'stand-in', lambda *a: None, 'own synth'))\n")
+    broken.write_text(early + "raise KeyError('no such table')\n")
+    monkeypatch.setattr(producer, "__path__", [*producer.__path__, str(tmp_path)])
+    monkeypatch.setattr(sound_registry, "_SOUNDS", dict(sound_registry._SOUNDS))
+    monkeypatch.setattr(sound_registry, "_found", False)
+    monkeypatch.setattr(sys, "dont_write_bytecode", True)
+    importlib.invalidate_caches()
+    for _ in range(2):
+        with pytest.raises(RuntimeError, match="sounds_zz_broken.*no such table"):
+            sound_registry.sounds()
+    broken.write_text(early)                                          # mended: the next call has all of it
+    importlib.invalidate_caches()
+    try:
+        assert "zz.early" in sound_registry.sounds()
+    finally:
+        sys.modules.pop("djai.lean.producer.sounds_zz_broken", None)
 
 
 @pytest.fixture

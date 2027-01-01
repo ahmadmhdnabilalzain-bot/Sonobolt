@@ -5,8 +5,8 @@ all measured the same way, whoever built the sound.
     python -m djai.lean.producer.yardstick one kick.punch
 
 ``sound_yardstick.json`` beside this module holds per sound ``level_db`` (what to add so that it stands at its role's level
-on the part below) and ``onset_ms``: written start to where the sound strikes. For a drum that is the steepest rise, exactly as ``checks`` times
-a drum track; for a pitched sound, half the peak of its attack (a held note's steepest rise may fall anywhere). ``slow``
+on the part below) and ``onset_ms``: written start to where the sound strikes. For a drum that is the steepest rise, as ``checks`` times a drum
+track, but not fooled by the cycles of a low drum or by a swell after it is already loud (``strikes``); for a pitched sound, half the peak of its attack (a held note's steepest rise may fall anywhere). ``slow``
 marks a pitched attack that is long by design and should not be shifted. The table is ``docs/research/producer/SOUNDS.md``.
 
 What it cannot tell: nothing here says whether a sound is good, and "level" is BS.1770 loudness, which undercounts deep bass
@@ -23,8 +23,9 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
+from scipy.fft import next_fast_len
 from scipy.ndimage import uniform_filter1d
-from scipy.signal import butter, sosfiltfilt
+from scipy.signal import butter, hilbert, sosfiltfilt
 
 from . import sound_registry
 from .render_mix import loudness
@@ -92,12 +93,15 @@ def _single(sound: Sound, pitch: float, velocity: float = 0.8, length: float = 1
 
 # ---- the measurements -------------------------------------------------------------------------------------------------
 
-def steepest(mono: np.ndarray) -> float:
-    """ms after the written start to the steepest rise within 60 ms of it: how ``checks`` finds a late drum."""
-    env = np.sqrt(np.maximum(uniform_filter1d(mono ** 2, int(0.003 * RATE)), 0))
+def strikes(mono: np.ndarray) -> float:
+    """ms after the written start to where a drum strikes: the steepest rise within 60 ms, as ``checks`` finds a late
+    drum, but read on the analytic envelope, which does not ripple with each cycle of a low drum. A drum already within
+    3 dB of its loudest in the first 10 ms strikes there, whatever beats or swells later."""
+    env = uniform_filter1d(np.abs(hilbert(mono, next_fast_len(len(mono)))[:len(mono)]), int(0.003 * RATE))
     rise = env - np.concatenate((np.zeros(int(0.003 * RATE)), env[:-int(0.003 * RATE)]))
-    start, w = int(PRE * RATE), int(0.06 * RATE)
-    return float(1000 * (start - w + int(np.argmax(rise[start - w:start + w])) - start) / RATE)
+    start, w, soon = int(PRE * RATE), int(0.06 * RATE), int(0.01 * RATE)
+    at_once = env[start - w:start + soon].max() >= env.max() * 10 ** (-3 / 20)
+    return float(1000 * (np.argmax(rise[start - w:start + (soon if at_once else w)]) - w) / RATE)
 
 
 def onsets(mono: np.ndarray) -> tuple[float, float, bool]:
@@ -135,13 +139,11 @@ def pitch_of(segment: np.ndarray, asked: float) -> tuple[float, int]:
     base = f * 2.0 ** octaves
     found = []                                      # (power, cents) of each of the first partials that has a line
     for k in range(1, 7):
-        near = band(k * base, 80)
+        near = band(k * base, max(80.0, 1200 * np.log2(1 + 3.0 / (k * base))))       # never narrower than 3 Hz each side
         if near.stop >= len(power) or power[near].max(initial=0.0) <= 0:
             continue
-        peak = (near.start + int(np.argmax(power[near]))) * step
-        spread = max(35.0, 1200 * np.log2(1 + 2.0 / (len(segment) / RATE) / peak))
-        around = band(peak, spread)
-        centre = float((power[around] * np.arange(around.start, around.stop)).sum() / (power[around].sum() + 1e-30)) * step
+        # the weighted middle of all that sounds there: several players spread round a note are that note
+        centre = float((power[near] * np.arange(near.start, near.stop)).sum() / power[near].sum()) * step
         found.append((float(power[near].max()), float(1200 * np.log2(centre / (k * base)))))
     strongest = max((p for p, _ in found), default=0.0)
     cents = [c for p, c in found if p > 0.03 * strongest]          # the middle one: noise beside one partial moves nothing
@@ -159,7 +161,7 @@ def measure(sound: Sound) -> dict:
         return m | {"level": None}
     heard, attack, slow = onsets(np.abs(one).max(axis=1))
     if not notes:                              # a drum: where its check will look
-        attack, slow = steepest(mono), False
+        attack, slow = strikes(mono), False
     m |= {"heard_ms": heard, "onset_ms": attack, "slow": slow,
           "early": db(float(np.abs(one[:int((PRE - 0.003) * RATE)]).max(initial=0.0)) / peak),
           "end": db(float(np.abs(one[-int(0.005 * RATE):]).max()) / peak)}
@@ -201,8 +203,8 @@ def faults(sound: Sound, m: dict) -> dict[str, str]:
         return out | {"silent": f"peak {m['peak']:.0f} dBFS"}
     if m["peak"] > 3:
         out["peak"] = f"peaks at {m['peak']:+.1f} dBFS"
-    if m["early"] > -50:
-        out["early"] = f"sounds before the written start, at {m['early']:.0f} dB under its peak"
+    if m["onset_ms"] < -LATE_MS:               # a swell that begins ahead and lands on the beat is how a player plays
+        out["early"] = f"strikes {-m['onset_ms']:.0f} ms before the written start"
     if not m["slow"] and m["onset_ms"] > LATE_MS and sound.role != "fx":
         out["late"] = f"strikes {m['onset_ms']:.0f} ms after the written start (first heard at {m['heard_ms']:.0f} ms)"
     if m["end"] > -40:
@@ -285,8 +287,8 @@ def _page(every, measured, seconds, roles) -> str:
            "Written by `python -m djai.lean.producer.yardstick write`; do not edit the tables. Measured on this machine, nothing heard.",
            "", "**How.** Level: BS.1770 loudness (the renderer's own) of the role's usual two bars at 124 bpm, velocity 0.8, usual settings. "
            "Offset: dB to the role's level. Peak: highest sample at velocity 1. Heard / strikes: ms from the written start to 30 dB under the peak / to where "
-           "it strikes: for a drum the steepest rise (as the checks time a drum track), for a pitched sound half the peak of the first 150 ms "
-           "(`s` after it: a slow attack by design, not to be shifted). Vel: loudness at velocity 1.0 minus at 0.3. Cents: worst of four notes "
+           "it strikes: for a drum the steepest rise of its analytic envelope (at the start if it is within 3 dB of its loudest in 10 ms), for a pitched sound half the peak of the first 150 ms "
+           "(`s` after it: a slow attack by design, not to be shifted). Vel: loudness at velocity 1.0 minus at 0.3. Cents: the weighted middle of the first partials, worst of four notes "
            "(usual, a quarter tone above a fifth up, near the lowest, near the highest); Oct: octaves off. Low side: side against mid below 120 Hz, dB "
            "(empty: hardly anything there). 4 min: seconds to render 124 bars of the usual part, sounds measured side by side on all cores.",
            "", "Role levels (LUFS): " + ", ".join(f"{r} {v}" for r, v in sorted(roles.items())), ""]
