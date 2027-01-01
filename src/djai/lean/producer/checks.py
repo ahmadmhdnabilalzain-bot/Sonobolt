@@ -35,6 +35,7 @@ PITCHED = ("bass", "chords", "lead", "texture")
 PHRASE = 4                                   # bars: as ``song_check`` counts phrases
 SUNG_UNDER_DB, SUNG_BAR = 12.0, 0.35         # as ``song_check.sheet``: sung is within 12 dB of the usual singing; a third of a bar
 LOW_HZ, BRIGHT_HZ = 120.0, 4000.0
+AUDIO_BYTES = 1_500_000_000                    # of tracks kept at once
 BUILD_BARS, WET_DB = 8, -30.0                  # the owner's "very short, dry": 8 bars unless there is a reason; a send under -30 dB is none
 SINGER_MOST, LEAD_OVER_HZ = 2, 150.0           # semitones a take may move without a "why" (the lead's rule); who leads is read above this
 # The low end (DJAI-711): a released remix stands 9 to 10 dB under its whole at 35 to 62 Hz between the kicks, the refused trial 15 to 17.
@@ -303,9 +304,14 @@ class _Remix:
         return [t for t in self.score.get("tracks") or [] if wanted(t)]
 
     def audio(self, name: str) -> np.ndarray | None:
-        if name not in self._audio:
-            self._audio[name] = self._read(name)
-        return self._audio[name]
+        """A track over the whole render. Only the last asked are kept (``AUDIO_BYTES``): fifty tracks of five minutes are 5 GB."""
+        x = self._audio.pop(name) if name in self._audio else self._read(name)
+        self._audio[name] = x                                              # the newest last
+        held = sum(v.nbytes for v in self._audio.values() if v is not None)
+        while held > AUDIO_BYTES and len(self._audio) > 1:
+            gone = self._audio.pop(next(iter(self._audio)))
+            held -= 0 if gone is None else gone.nbytes
+        return x
 
     def _read(self, name: str) -> np.ndarray | None:
         if name not in self.raw:                                          # the renderer makes a track only when it is asked for

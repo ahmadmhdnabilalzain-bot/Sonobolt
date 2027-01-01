@@ -1371,3 +1371,17 @@ def test_a_small_room_left_standing_is_not_a_wet_build():
     _named(score, "snare")["sends"] = {"room": -16}
     got = lines(score, ("builds",), edit=_lows_leave())["builds"]
     assert got.state == "fault" and "is dry" in got.text, got
+
+
+def test_a_long_remix_of_many_tracks_is_not_all_kept_in_memory(monkeypatch):
+    score = _score()
+    out = render(score)
+    one = checks._Remix(out, score, MATERIAL).audio("kick")
+    monkeypatch.setattr(checks, "AUDIO_BYTES", 2 * one.nbytes)
+    remix = checks._Remix(out, score, MATERIAL)
+    names = [t["name"] for t in score["tracks"]]
+    for name in [*names, *names]:
+        remix.audio(name)
+    kept = [x for x in remix._audio.values() if x is not None]
+    assert sum(x.nbytes for x in kept) <= 2 * one.nbytes, len(kept)
+    assert np.array_equal(remix.audio("kick"), one)                               # asked again after it was let go: the same
