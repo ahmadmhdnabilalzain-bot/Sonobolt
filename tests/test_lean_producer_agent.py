@@ -1118,7 +1118,7 @@ def _stand_in(monkeypatch, **modules):
 
 
 def test_the_songs_loops_are_a_tool_when_the_voice_part_has_them(monkeypatch):
-    def tool(material, line: int = 0, shape: str = "", drop: float = 33):
+    def tool(material, line: int = 0, shape: str = "", drop: float = 33, bars: int = 8, variant: int = 0):
         return f"LINES FOR A DROP: line {line} {shape} at {drop}"
 
     _stand_in(monkeypatch, voice_loops=SimpleNamespace(tool=tool))
