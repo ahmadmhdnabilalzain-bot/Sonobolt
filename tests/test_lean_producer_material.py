@@ -219,3 +219,15 @@ def test_a_grid_that_was_left_alone_says_not_corrected_and_a_large_shift_asks_fo
     assert "grid not corrected" in row and "scatter" in row and "by hand" in row
     small = replace(loaded, grid={"applied": True, "shift_ms": 8.1, "hits": 175, "by": "kicks", "spread_ms": 7.6})
     assert "by hand" not in next(r for r in small.text().splitlines() if "grid" in r)
+
+
+def test_every_take_the_material_offers_says_what_old_drums_it_holds(loaded, monkeypatch):
+    assert loaded.take_drums("voice", 1, 3)["state"] == "ok" and loaded.clean_take("voice", 1, 3) == (1, 3)
+    assert "old drums" not in loaded.text()                      # made tones over made clicks: nothing leaked
+    dirty = {"state": "fault", "share": 0.07, "quiet_share": None, "under_db": -12.0, "hits_per_bar": 3.5}
+    monkeypatch.setattr(material.take_clean, "take_drums", lambda m, part, a, b: dirty)
+    dirtied = replace(loaded)                                    # a fresh one: what was measured is kept per material
+    said = dirtied.text().splitlines()
+    loops = [r for r in said if r.startswith("    from ")]
+    assert loops and all("OLD DRUMS 7% (3.5 hits a bar): do not take" in r for r in loops)
+    assert dirtied.clean_take("voice", 1, 3) is None

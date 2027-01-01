@@ -41,7 +41,7 @@ from ..booth import wordtimes
 from ..booth.song import BEATS
 from ..energy import to_rate
 from ..music import chords as ch
-from . import anchors, reading, score, tunes
+from . import anchors, reading, score, take_clean, tunes
 
 VERSION = 12                      # raise it when a reading changes: kept ones are made again
 NAME = "producer.json"
@@ -94,6 +94,7 @@ class Material:
     dips: list = field(default_factory=list)
     grid: dict = field(default_factory=dict)
     clean: list[str] = field(default_factory=list)
+    _drums: dict = field(default_factory=dict, init=False, repr=False, compare=False)   # old drums already measured, per take
     rate: int = 44100
 
     def facts(self) -> dict:
@@ -126,6 +127,24 @@ class Material:
         x = self.song.read(stem, int(round(self.song.at(a))), int(round(self.song.at(b))))
         at = np.linspace(0, len(x) - 1, frames)
         return np.stack([np.interp(at, np.arange(len(x)), x[:, c]) for c in range(2)], 1).astype(np.float32)
+
+    def take_drums(self, part: str, a: float, b: float) -> dict:
+        """The song's old drums left in this take (``take_clean.measure``): ``state`` "ok", "unsure", "fault" or "not read"."""
+        key = (part, round(a, 3), round(b, 3))
+        if key not in self._drums:
+            self._drums[key] = take_clean.take_drums(self, part, a, b)
+        return self._drums[key]
+
+    def clean_take(self, part: str, a: float, b: float) -> tuple[float, float] | None:
+        """The song bars to take instead of ``a`` to ``b`` so the check does not refuse them; None where no repeat is clean."""
+        return take_clean.clean_take(self, part, a, b)
+
+    def _drums_said(self, part: str, a: float, b: float) -> str:
+        got = self.take_drums(part, a, b)
+        if got["state"] in ("ok", "not read"):
+            return ""
+        share = max(got["share"] or 0.0, got["quiet_share"] or 0.0)
+        return f", OLD DRUMS {share:.0%} ({got['hits_per_bar']:g} hits a bar): " + ("do not take" if got["state"] == "fault" else "listen first")
 
     def kept(self, ranges: list) -> dict:
         """What a plan that uses these song bars ``[(from, to), ...]`` keeps of the lyrics: ``lines`` the share of the
@@ -202,11 +221,15 @@ class Material:
                "  energy dips: " + (", ".join(f"bars {d['from']} to {d['to']} ({d['db']:g} dB)" for d in self.dips) or "none"),
                f"  bass line: read at {self.bass['steps']} steps a bar, {sure} of {len(self.bass['bars'])} bars sure (never guess the others)",
                f"  build on, in this order ({choice['why']}):"]
+        played = (self.figure or {}).get("part")                   # whose take a figure's bars are; the rest are the singer's
         out += [f"    {k}. {x['what']}" + (f", song bars {_bar(x['bars'][0])} to {_bar(x['bars'][1])}" if "bars" in x else "") + f": {x['why']}"
+                + (self._drums_said(part, *x["bars"]) if "bars" in x and (part := played if x["what"] in ("riff", "recording", "part")
+                                                                          else "voice") in self.parts else "")
                 for k, x in enumerate(choice["order"], 1)]
         if loop := self.best_loop:
             nudge = f", place it with nudge_ms {loop['nudge_ms']:+.0f}" if loop.get("nudge_ms") else ""
             nudge += f"; its start is {loop['beat']}" if loop.get("beat") else ""
+            nudge += self._drums_said("voice", loop["bar"], loop["bar"] + loop["bars"]) if "voice" in self.parts else ""
             out.append(f"  best singer loop: bars {_bar(loop['bar'])} to {_bar(loop['bar'] + loop['bars'])}, {loop['state']} ({loop['why']}){nudge}")
         return out
 
@@ -218,7 +241,8 @@ class Material:
         out = [head, f"  {f['state']}: {f['bars']} bars on the {f['part']} part at song bars {', '.join(map(str, f['where']))} "
                f"({f['under_voice']} of them under singing); passes {f['alike']:.0%} alike, {f['agree']:.0%} agree on the notes; "
                f"range {f['range'][0]} to {f['range'][1]}",
-               f"  to take the recording itself: song bars {f['take'][0]} to {f['take'][1]} (voice there {f['take_voice']:.0%} of the time)",
+               f"  to take the recording itself: song bars {f['take'][0]} to {f['take'][1]} (voice there {f['take_voice']:.0%} of the time)"
+               + (self._drums_said(f["part"], *f["take"]) if f["part"] in self.parts else ""),
                f"  rhythm in sixteenths: {f['rhythm']}"]
         for bar in range(1, f["bars"] + 1):
             out.append(f"    bar {bar}: " + (" ".join(f"{n[3]}@{n[1]}/{n[2]}" for n in f["notes"] if n[0] == bar) or "-"))
@@ -236,7 +260,8 @@ class Material:
                 said = self._sung(a, b)
                 comes = f"comes {len(x['where'])} times (bars {', '.join(map(str, x['where']))})" if len(x["where"]) > 1 else "sung once"
                 strength = "faint (maybe a leftover of another part)" if x["strength"] < anchors.FAINT else f"strength {x['strength']:g}"
-                out.append(f"    from {_bar(a)}: {comes}, {edges}, {strength}{fit}, {x['state']}" + (f": {said}" if said else ""))
+                out.append(f"    from {_bar(a)}: {comes}, {edges}, {strength}{fit}, {x['state']}{self._drums_said('voice', a, b)}"
+                           + (f": {said}" if said else ""))
         return out
 
     def _lyric_rows(self) -> list[str]:
