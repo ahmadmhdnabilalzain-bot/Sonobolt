@@ -2,7 +2,8 @@
 
 A track is found by a hash of all that went into it. On disk it is only kept when that can be told again another day: the
 song is a folder (told apart by its files' sizes and times) and the instrument is this code's own, whose fingerprint (every
-source and data file that makes sound) is part of the name, so that a changed instrument is made anew. The folder is outside
+source and data file that makes sound, and which synthesizer is installed) is part of the name, so that a changed instrument
+is made anew. The folder is outside
 the checkout: ``DJAI_PRODUCER_CACHE``, else ``~/.cache/djai/producer_tracks``; ``off`` keeps nothing on disk.
 """
 from __future__ import annotations
@@ -16,6 +17,7 @@ from pathlib import Path
 import numpy as np
 import scipy
 
+from . import surge_door
 from .render_track import Built
 
 LEAN = Path(__file__).resolve().parents[1]
@@ -31,6 +33,9 @@ def fingerprint() -> str:
     for path in sorted(p for pattern in MAKES_SOUND for p in LEAN.glob(pattern)):
         said.update(path.relative_to(LEAN).as_posix().encode())
         said.update(path.read_bytes())
+    # a sound that plays on Surge XT, or a rack that takes other layers with it, is another sound without it
+    pin = surge_door.home() / "pin"
+    said.update(f"surge {surge_door.ready()} {pin.read_text() if surge_door.ready() and pin.is_file() else ''}".encode())
     return said.hexdigest()
 
 
