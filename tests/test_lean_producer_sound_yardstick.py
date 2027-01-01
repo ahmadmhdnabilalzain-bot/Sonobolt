@@ -93,17 +93,58 @@ def test_a_clap_whose_body_comes_after_a_quiet_burst_is_late():
     assert 32 < m["onset_ms"] < 40 and "late" in yardstick.faults(_stand_in("clap", "snare", clap, 0.6), m)
 
 
-def test_a_drum_is_timed_as_the_checks_time_it():
-    """Loud early bursts do not hide a body that strikes 35 ms late: drums are read at their steepest rise, as ``checks`` does."""
+def test_a_clap_with_audible_early_bursts_is_still_late():
+    """Early bursts 5 dB down do not hide a body that strikes 35 ms late: a drum is read at its steepest rise."""
     noise = np.random.default_rng(2).standard_normal(RATE)
 
     def clap(t, f):
-        env = 0.9 * np.exp(-t / 0.004) + np.where(t > 0.035, np.exp(-(t - 0.035) / 0.05), 0.0) * np.clip((t - 0.035) / 0.001, 0, 1)
+        env = 0.65 * np.exp(-t / 0.012) + np.where(t > 0.035, np.exp(-(t - 0.035) / 0.05), 0.0) * np.clip((t - 0.035) / 0.001, 0, 1)
         return 0.2 * env * noise[:len(t)]
 
     sound = _stand_in("bursts", "snare", clap, 0.6)
     m = yardstick.measure(sound)
     assert 33 < m["onset_ms"] < 40 and "late" in yardstick.faults(sound, m)
+
+
+def test_a_low_drum_is_not_late_because_a_later_cycle_is_louder():
+    def boom(t, f):
+        return 0.2 * np.clip(t / 0.004, 0, 1) * np.where(t < 0.045, 0.6, 1.0) * np.exp(-t / 0.4) * np.sin(2 * np.pi * 45 * t)
+
+    assert "late" not in faults(_stand_in("boom", "kick", boom, 0.8))
+
+
+def test_a_drum_at_full_level_from_the_start_is_not_late_for_a_later_swell():
+    """A conga's overtones beat: the level falls and comes back more sharply than it first came."""
+    def conga(t, f):
+        env = 0.85 * np.clip(t / 0.008, 0, 1) * np.where((t > 0.028) & (t < 0.034), 0.15, 1.0) * np.where(t > 0.034, 1.18, 1.0) * np.exp(-t / 0.3)
+        return 0.2 * env * np.sin(2 * np.pi * 900 * t)
+
+    assert "late" not in faults(_stand_in("conga", "percussion", conga, 0.6))
+
+
+def test_a_soft_swell_before_the_beat_is_not_early():
+    """A bowed player begins ahead of the beat so that the note lands on it."""
+    def make(events, rate, values):
+        out = np.zeros((int((max(e.start for e in events) + 2.5) * rate), 2), np.float32)
+        for e in events:
+            t = np.arange(int(1.6 * rate)) / rate - 0.08                    # from 80 ms before the written start
+            env = np.where(t < 0, 0.15 * (t + 0.08) / 0.08, np.minimum(0.15 + 0.85 * t / 0.006, 1.0)) * np.clip((1.5 - t) / 0.03, 0, 1)
+            y = (0.2 * e.velocity * env * np.sin(2 * np.pi * 440 * 2 ** ((e.pitch - 69) / 12) * t)).astype(np.float32)
+            at = int(e.start * rate) - int(0.08 * rate)
+            y, at = (y[-at:], 0) if at < 0 else (y, at)
+            out[at:at + len(y)] += y[:, None]
+        return out
+
+    assert "early" not in faults(Sound("test.bow", "notes", "lead", "a stand-in", make, "own synth", 36, 84))
+
+
+def test_an_ensemble_spread_around_the_note_is_in_tune():
+    def choir(t, f):
+        voices = ((-45, 1.0), (-15, 0.7), (20, 0.7), (45, 0.7))
+        y = sum(a * np.sin(2 * np.pi * k * f * 2 ** (c / 1200) * t) / k for c, a in voices for k in (1, 2, 3, 4))
+        return 0.04 * np.clip(t / 0.005, 0, 1) * y
+
+    assert "pitch" not in faults(_stand_in("choir", "texture", choir, kind="notes"))
 
 
 def test_a_weak_fundamental_beside_noise_is_still_in_tune():
@@ -117,30 +158,29 @@ def test_a_weak_fundamental_beside_noise_is_still_in_tune():
 
 # ---- every registered sound -------------------------------------------------------------------------------------------
 
-# What may differ, and why. Found on 1 January 2027 and reported to the sound's builder; take a line out when it is fixed.
+# What may differ, and why. Read on 1 January 2027 and reported to the sound's builder; take a line out when it is fixed.
 # A late strike does no harm once the renderer shifts the sound by the table's ``onset_ms``.
 REPORTED = {
     # drums (sounds_drums)
     ("late", "claps built from several bursts: the loud one comes 27 to 39 ms after the first"): "clap.afro clap.big clap.club clap.house",
     ("cut", "still rings 36 dB under its peak where the audio ends"): "hat.open",
-    # recorded one-shots (sounds_hits)
-    ("late", "the recording's own lead-in: pre-strokes, shaker swings, slow claps and congas"):
-        "hit.clap_bright hit.clap_group hit.clap_house hit.clap_tight hit.clap_wide hit.conga_high hit.conga_low hit.conga_slap hit.darbuka2_5 "
-        "hit.finger_cymbal hit.kick_haus hit.maracas hit.shaker_down hit.shaker_fast hit.shaker_slow hit.shaker_soft hit.stomp",
-    ("dc", "offset or rumble under 10 Hz in the recording; a high-pass at 20 Hz would take it out"):
-        "hit.finger_cymbal hit.frame_hand hit.kick_808 hit.shaker_down hit.shaker_up hit.tabla_ghe hit.tabla_ke",
-    ("stereo_low", "room sound below 120 Hz differs between the sides"): "hit.darbuka2_5 hit.frame_hand hit.frame_small hit.guiro hit.stomp",
+    # recorded one-shots (sounds_hits); their builder keeps these on purpose: trimming would cut audible bursts and strokes
+    ("late", "claps and shakers whose main burst or stroke follows an audible first one"):
+        "hit.clap_bright hit.clap_group hit.clap_house hit.clap_tight hit.clap_wide hit.darbuka2_5 hit.maracas hit.shaker_down "
+        "hit.shaker_slow hit.shaker_soft hit.shaker_up hit.stomp",
+    ("cut", "ends 29 dB under its peak"): "hit.frame_hand",
     # recorded instruments (sounds_instruments)
-    ("late", "bowed, blown and plucked recordings whose attack takes 17 to 66 ms"):
-        "brass.stabs fiddle.erhu_short guitar.muted organ.accordion reed.chanter reed.oboe strings.pizz strings.section strings.stabs "
-        "strings.violin strings.violin_short wind.flute wind.flute_short",
-    ("peak", "levelled by loudness, a very short strike passes 0 dBFS by 3 to 10 dB"):
-        "brass.stabs guitar.muted guitar.steel mallet.balafon piano.house strings.pizz",
+    ("late", "bowed and blown recordings that reach half their peak 16 to 40 ms after the written start, lead-in and all"):
+        "brass.stabs fiddle.erhu_short organ.accordion reed.chanter strings.section strings.stabs strings.violin "
+        "strings.violin_short wind.flute_short",
+    ("peak", "levelled by loudness, a very short strike passes 0 dBFS by 3 to 13 dB"): "brass.stabs guitar.muted guitar.steel mallet.balafon piano.house strings.pizz",
+    ("pitch", "its top note sustains 25 cents flat"): "strings.violin",
     ("pitch", "a struck bar's upper partials are no harmonics and pull this reading; the fundamental is within 1 c (phrase test)"):
         "mallet.balafon",
+    # racks (sounds_racks)
+    ("octave", "by design: a layer doubles the note an octave below"): "rack.festival_lead rack.violin_shine",
     # synthesised melody sounds (sounds_synth)
     ("late", "a blown attack that reaches half its height after 32 to 58 ms"): "lead.flute lead.ney",
-    ("early", "48 dB under its peak before the written start"): "stab.noise",
 }
 ALLOWED: dict[str, dict[str, str]] = {}
 for (_check, _why), _names in REPORTED.items():

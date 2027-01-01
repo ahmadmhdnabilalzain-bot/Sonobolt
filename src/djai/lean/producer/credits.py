@@ -8,7 +8,9 @@ A sound whose files cannot be told is not passed over: ``credits`` raises, so th
 """
 from __future__ import annotations
 
-from . import packs, sound_registry, sounds_hits, sounds_instruments
+import sys
+
+from . import packs, sound_registry, sounds_hits, sounds_instruments, sounds_keys, sounds_kits, sounds_latin, sounds_racks
 
 LICENCE_PAGE = {"CC-BY-3.0": "https://creativecommons.org/licenses/by/3.0/", "CC-BY-4.0": "https://creativecommons.org/licenses/by/4.0/"}
 CHANGED = "chosen from the set, tuned and pitch-shifted, trimmed, levelled, looped, filtered and mixed"
@@ -23,16 +25,40 @@ def sources(name: str) -> list[tuple[packs.Pack, packs.File]] | None:
         return None
     if sound.licence == "own synth":
         return []
-    instrument = next((i for i in sounds_instruments.INSTRUMENTS if i.name == name), None)
-    every = packs.packs()
-    if instrument:
-        wanted = [(pack, file) for voice in instrument.voices for pack, part, _, _ in voice
-                  for file in every[pack].files if file.startswith(part + "/")]
-    elif entry := sounds_hits.table().get(name):
-        wanted = sounds_hits.files_of(entry)
-    else:
+    if name.startswith("rack."):                        # what its layers are made of
+        layers = [sources(layer.sound) for layer in sounds_racks.RACKS[name.removeprefix("rack.")].layers]
+        return None if None in layers else list({(pack.name, file.name): (pack, file) for found in layers for pack, file in found}.values())
+    wanted = _files(name, sound)
+    if wanted is None:
         return None
+    every = packs.packs()
     return [(every[pack], every[pack].files[file]) for pack, file in wanted]
+
+
+def _files(name: str, sound) -> list[tuple[str, str]] | None:
+    """``[(pack, file)]`` of a sound that has recordings. A sound module that is not named here is asked itself: its
+    ``files_of(name)`` gives the same list, or None."""
+    every = packs.packs()
+    folder = lambda pack, part: [(pack, file) for file in every[pack].files if file.startswith(part + "/")]
+    if instrument := next((i for i in sounds_instruments.INSTRUMENTS if i.name == name), None):
+        return [f for voice in instrument.voices for pack, part, _, _ in voice for f in folder(pack, part)]
+    if entry := sounds_hits.table().get(name):
+        return sounds_hits.files_of(entry)
+    if name.startswith("kit."):
+        style, piece = name.removeprefix("kit.").rsplit("_", 1)
+        return [f for spec in sounds_kits._recordings(style)[piece] for f in sounds_kits._files(spec)]
+    if name.startswith("latin."):
+        recorded = "latin.timbale_high" if name == "latin.timbale_rim" else name
+        if recorded not in sounds_latin.RECORDED:
+            return None
+        return folder(*sounds_latin.RECORDED[recorded][:2])
+    make = getattr(sound.make, "func", sound.make)
+    asked = getattr(sys.modules.get(make.__module__), "files_of", None)
+    if asked and (found := asked(name)) is not None:
+        return found
+    if keys := next((k for k in sounds_keys.KEYS if k.name == name), None):
+        return [(keys.pack, file) for file in every[keys.pack].files]
+    return None
 
 
 def used(score: dict) -> list[str]:

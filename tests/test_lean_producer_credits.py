@@ -3,13 +3,14 @@ No network, no real audio."""
 import dataclasses
 import hashlib
 import json
+import sys
 import urllib.error
 
 import pytest
 
 from djai.lean.producer import agent, credits, packs, score, sound_registry, sounds_instruments
 
-MADE_HERE = {"sounds_bass", "sounds_drums", "sounds_synth"}
+MADE_HERE = {"sounds_bass", "sounds_drums", "sounds_latin", "sounds_racks", "sounds_synth"}
 
 
 def real_sounds() -> dict:
@@ -48,6 +49,26 @@ def test_a_score_owes_one_line_a_maker_and_nothing_for_cc0_or_made_sounds():
         assert words in said, words
     assert credits.text(lines).count("\n- ") == 3 and "needs a credit" in credits.text([])
     assert credits.used({"tracks": [{"name": "a", "sound": "piano.grand", "play": []}, {"name": "v", "part": "voice", "play": [{}]}]}) == []
+
+
+def test_kits_racks_latin_and_keys_are_known_and_a_module_not_named_is_asked(monkeypatch):
+    every = packs.packs()
+    for name, pack in (("latin.timbale_rim", "latin-virtuosity"), ("keys.grand", "keys_grand"), ("kit.club_kick", "hits-sonic-pi")):
+        assert pack in {p.name for p, _ in credits.sources(name)}, name
+    assert credits.sources("latin.timbale_shell") == []
+    assert "VocalSet" in " ".join(credits.credits(score_of("rack.choir_air")))        # a rack owes what its layers owe
+    assert credits.sources("rack.supersaw_wall") == []
+    file = next(iter(every["inst_qanun"].files))
+    odd = sound_registry.Sound("late.horn", "notes", "lead", "?", _late, "CC0-1.0")
+    monkeypatch.setattr(sound_registry, "sounds", lambda: {"late.horn": odd})
+    monkeypatch.setattr(sys.modules[__name__], "files_of", lambda name: [("inst_qanun", file)], raising=False)
+    assert [f.name for _, f in credits.sources("late.horn")] == [file]
+    monkeypatch.setattr(sys.modules[__name__], "files_of", lambda name: None)
+    assert credits.sources("late.horn") is None
+
+
+def _late(events, rate, values):
+    return None
 
 
 def test_a_sound_of_unknown_origin_stops_the_credits(monkeypatch):

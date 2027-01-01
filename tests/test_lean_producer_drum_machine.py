@@ -188,3 +188,10 @@ def test_a_kit_without_its_recordings_is_not_ready(tmp_path, monkeypatch):
 
     monkeypatch.setenv(packs.ENV, str(tmp_path))
     assert not sound_registry.sounds()["kit.club_kick"].ready()
+
+
+def test_a_kick_falls_fast_and_then_rings():
+    """As the kick of a measured remix does (docs/research/producer/remix-parts.json): 10 dB down within some tens of
+    milliseconds, 20 dB down only after about a fifth of a second."""
+    x = kick(drive=0.55)
+    assert falls(x, -10) < 0.08 and 0.15 < falls(x, -20) < 0.30

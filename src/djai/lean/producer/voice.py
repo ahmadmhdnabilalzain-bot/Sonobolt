@@ -510,7 +510,8 @@ def stutter(x: np.ndarray, bpm: float, at: float, every: float = 0.25, times: in
     """``x`` with the syllable at beat ``at`` said ``times`` times, once every ``every`` beats, louder each time."""
     out, step = x.astype(np.float32, copy=True), every * _beat(bpm)
     first = int(round(at * _beat(bpm)))
-    source = _slice(x, _onset_near(x, first, int(step / 2)), _onset_near(x, first, int(step / 2)) + int(round(step)))
+    begin = _onset_near(x, first, int(step / 2))
+    source = _slice(x, begin, begin + int(round(step)))
     source = fade_edges(source, _s(0.002), _s(0.008))
     for k in range(times):
         a, b = first + int(round(k * step)), first + int(round((k + 1) * step))
@@ -597,7 +598,8 @@ def pad(x: np.ndarray, bpm: float, beats: float = 8.0, seed: int = 0) -> np.ndar
     out, total = np.zeros((n + grain, 2), np.float32), np.zeros((n + grain, 1), np.float32)
     rng = np.random.default_rng(seed)
     usual = float(np.sqrt(np.mean(np.square(_slice(x, start, start + win)))))
-    period = int(round(RATE / (440 * 2 ** ((note_of(_slice(x, start, start + win)) - 69) / 12)))) or 1
+    note = note_of(_slice(x, start, start + win))
+    period = int(round(RATE / (440 * 2 ** ((note - 69) / 12)))) if note else 1
     for at in range(0, n, grain // 4):
         where = int(rng.integers(0, max(win - grain, 1)))
         where = start + where // period * period + at % period          # grains stay in step with the note, so it does not flutter

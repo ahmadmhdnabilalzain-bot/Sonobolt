@@ -337,3 +337,9 @@ CC0). For riq and daf it found loops only; for mirwas nothing.
 licence), Salamander and other SA kits, Dirt-Samples, Zenodo and sample.cloud (hosts closed here), DrumGizmo kits (CC-BY,
 rock kits, not needed yet).
 
+
+### The kits (`producer/drum_maker.py`, `sounds_kits.py`)
+
+`kit.<style>_kick`, `_clap`, `_hat`, `_openhat`, `_shaker` for club, house, afro, amapiano, reggaeton and khaleeji: made
+layers with the recordings above laid in, measured, never heard. Three recorded bass drums were added to `hits-sonic-pi`
+for the kicks (`drum_heavy_kick`, `drum_bass_hard`, `drum_bass_soft`, CC0, same licence words as above).
