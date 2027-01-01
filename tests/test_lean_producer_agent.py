@@ -1,0 +1,446 @@
+"""The producer's loop: what reaches him, what a turn costs him, what stays on disk, and that a stopped run goes on.
+
+The model, the song, the renderer and the checks are stand-ins (the song is made up): this shows the loop, not that any remix is good.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from typing import NamedTuple
+
+import numpy as np
+import pytest
+
+from djai.lean.producer import agent, brief, score, sound_registry
+
+RATE = 44100
+
+
+class Line(NamedTuple):
+    name: str
+    state: str
+    bar: float | None
+    text: str
+
+
+class Song:
+    """A made-up song in the shape of ``Material``."""
+    rate, bpm, bars, parts, key, cents = RATE, 100.0, 64, ["voice", "drums", "bass", "music"], "A minor", 0
+    chords = [[1, "Am"], [5, "F"]]
+    sections = [{"name": "verse", "from": 1, "to": 17}]
+    words = []
+
+    def __init__(self):
+        note = [1, 1, 4, "A4", 0.8]
+        self.tunes = {"hook": SimpleNamespace(bars=2, notes=[note], where=[9, 41], sure=0.7, **{"from": 9})}
+
+    def facts(self):
+        return {"bars": self.bars, "parts": self.parts, "tunes": list(self.tunes)}
+
+    def text(self):
+        return "SONG 07: 64 bars at 100 BPM, A minor. The hook is read at bar 9."
+
+    def take(self, part, a, b, bpm, stretch=1, pitch=0):
+        level = 0.5 if part == "voice" and a >= 8 else 0.001
+        return np.full((int((b - a) * stretch * 4 * 60 / bpm * self.rate), 2), level, np.float32)
+
+
+@pytest.fixture(autouse=True)
+def sounds(monkeypatch):
+    sound_registry.sounds()
+    monkeypatch.setitem(sound_registry._SOUNDS, "test.kick", sound_registry.Sound(
+        "test.kick", "drum", "kick", "a stand-in kick", lambda *a: None, "own synth"))
+
+
+def remix(faults=(), unsure=(), name="a", bars=16):
+    """A score that can be played. What the stand-in checks will find is written into it."""
+    return {"style": "house", "bpm": 124, "bars": bars, "key": "A minor", "name": name,
+            "sections": [{"name": "drop", "kind": "drop", "from": 1, "to": bars + 1, "energy": 0.9}],
+            "tracks": [{"name": "kick", "sound": "test.kick", "play": [{"pattern": "X...X...X...X...", "from": 1, "to": bars + 1}]}],
+            "_faults": [list(f) for f in faults], "_unsure": [list(u) for u in unsure]}
+
+
+def hand_in(s, content=False, **more):
+    return json.dumps({"score": s, "decisions": [{"what": "four on the floor", "because": "energy", "entries": []}], "needs": [], "content": content, **more})
+
+
+class Studio:
+    """Renders nothing and measures what the score says is wrong."""
+
+    def __init__(self, song=None):
+        self.song, self.rendered, self.checked = song or Song(), [], []
+
+    def load(self, folder):
+        return self.song
+
+    def render(self, s, material, bars=None):
+        self.rendered.append((s.get("name"), bars))
+        if s.get("name") == "broken":
+            raise ValueError("no room for that track")
+        return SimpleNamespace(rate=RATE, mix=np.zeros((RATE // 10, 2), np.float32), tracks={}, at=bars, report=["rendered " + str(s.get("name"))])
+
+    def check(self, rendered, s, material):
+        self.checked.append(s.get("name"))
+        return ([Line("low end", "fault", bar, text) for bar, text in s.get("_faults", [])]
+                + [Line("tune heard", "unsure", bar, text) for bar, text in s.get("_unsure", [])] + [Line("length", "ok", None, "fine")])
+
+
+class Model:
+    """Answers from a list; keeps what it was given. An exception in the list is raised in its place."""
+
+    def __init__(self, *answers, usd=0.0):
+        self.left, self.asked, self.usd, self.spent = list(answers), [], usd, []
+
+    def __call__(self, before, question):
+        self.asked.append((before, question))
+        said = self.left.pop(0)
+        if isinstance(said, BaseException):
+            raise said
+        self.spent.append({"tokens_in": 10, "tokens_out": 5, "usd": self.usd})
+        return said
+
+
+def run(tmp_path, ask, studio=None, **kw):
+    return agent.make("remix it", tmp_path / "07", tmp_path / "out", ask, studio=studio or Studio(), **kw)
+
+
+def test_a_whole_run_goes_from_a_broken_answer_to_a_signed_remix(tmp_path):
+    studio = Studio()
+    refused = remix(name="refused")
+    del refused["sections"]
+    model = Model(
+        "I would start with the drums.",
+        hand_in(refused),
+        json.dumps({"rehearse": {"from": 5, "to": 9, "base": remix(name="base"), "ways": {"straight": {}, "other": {"name": "other", "bpm": 126}}}}),
+        json.dumps({"tools": [{"tool": "tune", "args": {"name": "hook"}}]}),
+        hand_in(remix([(9, "kick and bass pile up")], name="first")),
+        hand_in(remix([(3, "harsh"), (9, "muddy"), (None, "too quiet")], name="worse")),
+        hand_in(remix(name="signed"), content=True),
+    )
+    made = run(tmp_path, model, studio)
+
+    assert made["done"] is True and made["best"] == 7
+    assert [t["kind"] for t in made["turns"]] == ["unreadable", "refused", "rehearsal", "tools", "score", "score", "score"]
+    assert [n for n, _ in studio.rendered] == ["base", "other", "first", "worse", "signed"]     # neither the broken nor the refused one
+    assert ("base", (5, 9)) in studio.rendered and ("first", None) in studio.rendered
+    questions = [q for _, q in model.asked]
+    assert "not JSON" in questions[1] or "no JSON" in questions[1]
+    assert "the sections end at bar 1" in questions[2]
+    assert "REHEARSAL" in questions[3] and "straight" in questions[3] and "other" in questions[3]
+    assert "A4" in questions[4]                                                                # the tune he asked to see
+    assert "bar 9" in questions[5] and "kick and bass pile up" in questions[5]
+    assert "turn 5 is still your best" in questions[6] and '"first"' in questions[6] and '"worse"' in questions[6]
+    assert len({before for before, _ in model.asked}) == 1                                     # the cached part never changes
+    assert (tmp_path / "out" / "turns" / "05" / "score.json").is_file()
+    assert (tmp_path / "out" / "turns" / "05" / "mix.flac").is_file()
+    assert json.loads((tmp_path / "out" / "best_score.json").read_text())["name"] == "signed"
+    assert (tmp_path / "out" / "remix.flac").is_file()
+    assert json.loads((tmp_path / "out" / "result.json").read_text())["done"] is True
+
+
+def test_a_worse_later_turn_does_not_take_the_place_of_the_best(tmp_path):
+    model = Model(hand_in(remix([(2, "one")], name="good")), hand_in(remix([(2, "one"), (3, "two")], name="bad")))
+    made = run(tmp_path, model, turns=2)
+    assert made["done"] is False and made["best"] == 1
+    assert json.loads((tmp_path / "out" / "best_score.json").read_text())["name"] == "good"
+    assert "last score" in model.asked[1][1]
+
+
+def test_saying_content_over_a_fault_does_not_finish_until_he_stands_by_the_same_score(tmp_path):
+    studio, s = Studio(), remix([(1, "clips")], name="kept")
+    made = run(tmp_path, Model(hand_in(s, content=True), hand_in(s, content=True)), studio)
+    assert made["done"] is False and "stands by" in made["stopped"]
+    assert studio.rendered == [("kept", None)]                                                 # the same score is not played twice
+
+
+def test_he_is_given_no_more_scores_than_he_has(tmp_path):
+    model = Model(*[hand_in(remix([(1, "x")], name=str(k))) for k in range(5)])
+    made = run(tmp_path, model, turns=3)
+    assert len(model.asked) == 3 and "no score is left" in made["stopped"]
+
+
+def test_answers_that_cannot_be_used_do_not_go_on_for_ever(tmp_path):
+    model = Model(*["nonsense"] * 20)
+    made = run(tmp_path, model)
+    assert len(model.asked) == agent.MENDS and made["best"] is None and not made["done"]
+
+
+def test_a_rehearsal_over_the_allowance_is_refused(tmp_path):
+    wish = json.dumps({"rehearse": {"from": 1, "to": 3, "ways": {"a": remix()}}})
+    model = Model(*[wish] * (agent.REHEARSALS + 1), hand_in(remix(), content=True))
+    studio = Studio()
+    made = run(tmp_path, model, studio)
+    assert made["done"] and len(studio.rendered) == agent.REHEARSALS + 1
+    assert "no rehearsal is left" in model.asked[-1][1]
+
+
+def test_a_rehearsed_way_that_cannot_be_played_does_not_stop_the_others(tmp_path):
+    wish = {"rehearse": {"from": 1, "to": 3, "base": remix(), "ways": {"bad": {"bpm": 999}, "crash": {"name": "broken"}, "good": {"name": "good"}}}}
+    model = Model(json.dumps(wish), hand_in(remix(), content=True))
+    run(tmp_path, model)
+    asked = model.asked[1][1]
+    assert "bpm is 60 to 180" in asked and "no room for that track" in asked and "good" in asked
+
+
+def test_a_way_changes_only_what_it_names(tmp_path):
+    base = remix()
+    base["tracks"].append({"name": "hat", "sound": "test.kick", "play": []})
+    way = agent.varied(base, {"bpm": 128, "tracks": [{"name": "hat", "remove": True}, {"name": "clap", "sound": "test.kick"},
+                                                     {"name": "kick", "sound": "test.kick", "level": -3}]})
+    assert way["bpm"] == 128 and way["bars"] == base["bars"]
+    assert [t["name"] for t in way["tracks"]] == ["kick", "clap"] and way["tracks"][0]["level"] == -3
+    assert [t["name"] for t in base["tracks"]] == ["kick", "hat"]
+
+
+def test_the_renderers_refusal_is_said_to_him_and_costs_no_score(tmp_path):
+    model = Model(hand_in(remix(name="broken")), hand_in(remix(name="fine"), content=True))
+    made = run(tmp_path, model, turns=1)
+    assert made["done"] and made["turns"][0]["kind"] == "refused"
+    assert "no room for that track" in model.asked[1][1]
+    assert "Traceback" in (tmp_path / "out" / "turns" / "01" / "error.txt").read_text()
+
+
+def test_a_stopped_run_goes_on_where_it_stood(tmp_path):
+    first = hand_in(remix([(1, "x")], name="one"))
+    with pytest.raises(ConnectionError):
+        run(tmp_path, Model(first, ConnectionError("the line went down")))
+    studio, model = Studio(), Model(hand_in(remix(name="two"), content=True))
+    made = run(tmp_path, model, studio)
+    assert made["done"] and made["best"] == 2
+    assert [n for n, _ in studio.rendered] == ["two"] and len(model.asked) == 1                # turn 1 neither asked nor played again
+    assert '"one"' in model.asked[0][1]
+
+
+def test_a_stop_while_playing_keeps_the_answer_that_was_paid_for(tmp_path):
+    class Dies(Studio):
+        def render(self, s, material, bars=None):
+            raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        run(tmp_path, Model(hand_in(remix(name="paid"), content=True), usd=1.5), Dies())
+    model = Model()
+    made = run(tmp_path, model)
+    assert made["done"] and model.asked == [] and made["usd"] == 1.5
+
+
+def test_a_finished_run_is_not_asked_anything_again(tmp_path):
+    run(tmp_path, Model(hand_in(remix(), content=True)))
+    again = Model()
+    assert run(tmp_path, again)["done"] and again.asked == []
+
+
+def test_another_task_or_model_does_not_carry_on_a_run(tmp_path):
+    run(tmp_path, Model(hand_in(remix([(1, "x")]))), turns=1, model="m-1")
+    with pytest.raises(ValueError, match="model"):
+        run(tmp_path, Model(), model="m-2")
+
+
+def test_the_cap_stops_the_run_before_the_call_that_would_pass_it(tmp_path):
+    model = Model(*[hand_in(remix([(1, "x")], name=str(k))) for k in range(4)], usd=2.0)
+    made = run(tmp_path, model, cap_usd=5.0)
+    assert len(model.asked) == 2 and made["usd"] == 4.0 and "cap" in made["stopped"]
+    assert made["best"] is not None
+
+
+def test_a_call_that_fails_after_it_was_paid_is_counted(tmp_path):
+    class Refuses(Model):
+        def __call__(self, before, question):
+            self.spent.append({"usd": 3.0})
+            raise RuntimeError("cut off")
+
+    with pytest.raises(RuntimeError):
+        run(tmp_path, Refuses())
+    assert run(tmp_path, Model(hand_in(remix(), content=True)))["usd"] == 3.0
+
+
+def test_the_ears_are_used_only_when_given_and_their_faults_count(tmp_path):
+    heard = []
+
+    def hear(rendered, s, material):
+        heard.append(s["name"])
+        return [Line("heard: the drop", "fault" if s["name"] == "one" else "ok", 1, "the drop does not lift")]
+
+    model = Model(hand_in(remix(name="one"), content=True), hand_in(remix(name="two"), content=True))
+    made = run(tmp_path, model, hear=hear)
+    assert made["done"] and heard == ["one", "two"] and "does not lift" in model.asked[1][1]
+
+
+def test_ears_that_fail_are_not_measured_not_passed(tmp_path):
+    def hear(rendered, s, material):
+        raise RuntimeError("the listener did not answer")
+
+    model = Model(hand_in(remix(), content=True))
+    made = run(tmp_path, model, hear=hear, turns=1)
+    assert made["turns"][0]["lines"][-1]["state"] == "not measured" and "did not answer" in made["turns"][0]["lines"][-1]["text"]
+
+
+@pytest.mark.parametrize("answer", ['```json\n{"score": {"bars": 1}}\n```', 'Here it is: {"score": {"bars": 1}} - done.'])
+def test_json_in_a_wrapper_is_read(answer):
+    assert agent.read(answer)["score"] == {"bars": 1}
+
+
+@pytest.mark.parametrize("answer", ["", "{}", '{"score": []}', '{"tools": "tune"}', '{"rehearse": {"ways": {}}}', '{"score": {"bars": 1}', "[1, 2]"])
+def test_an_answer_out_of_form_says_why(answer):
+    with pytest.raises(agent.NoAnswer):
+        agent.read(answer)
+
+
+def test_the_studio_looks_at_a_stretch_of_the_song_and_the_chords():
+    song = Song()
+    seen = agent.look(song, [{"tool": "song", "args": {"from": 8, "to": 10}}, {"tool": "chords", "args": {"from": 1, "to": 9}}])
+    assert "bar 8" in seen and "voice -6" in seen and "F" in seen
+
+
+def test_a_tool_that_does_not_exist_or_gets_wrong_arguments_says_so():
+    seen = agent.look(Song(), [{"tool": "magic"}, {"tool": "tune", "args": {"name": "nothing"}}, {"tool": "song", "args": {"bars": 3}}])
+    assert "no tool 'magic'" in seen and "no tune 'nothing'" in seen and seen.count("could not") == 3
+
+
+# ------------------------------------------------------------------------------------------------------------------------ the brief
+
+def test_the_brief_holds_the_rules_the_manual_the_song_and_the_task_in_that_order():
+    blocks = brief.blocks("remix it", Song(), protocol=agent.protocol())
+    names = [n for n, _ in blocks]
+    assert names.index("who you are") < names.index("how to think") < names.index("the answer") < names.index("the score") < names.index("the song")
+    assert names[-1] == "your task"
+    text = brief.text(blocks)
+    for wanted in ("test.kick", score.manual()[:80], "SONG 07", "remix it", "voice", "recognised", '"rehearse"', "tools"):
+        assert wanted in text
+
+
+def test_the_size_of_every_block_is_stated():
+    blocks = brief.blocks("remix it", Song(), protocol=agent.protocol())
+    rows = brief.sizes(blocks)
+    assert [r[0] for r in rows] == [n for n, _ in blocks]
+    assert sum(r[2] for r in rows) == sum(brief.tokens(t) for _, t in blocks) and brief.tokens("abcdefg" * 100) == 200
+
+
+def test_knowledge_is_more_at_the_planning_turn_than_while_revising(monkeypatch):
+    entries = [SimpleNamespace(id=f"remix.e{k}", stages=("remix",), symptoms=("muddy",) if k == 70 else (), styles=(), basis="practice",
+                               closed=False, setting="", topic="remix") for k in range(100)]
+    monkeypatch.setattr(brief.knowledge, "pool", lambda: tuple(entries))
+    monkeypatch.setattr(brief.knowledge, "brief", lambda found: " ".join(f"[{e.id}]" for e in found))
+    planning, revising = brief.knowledge_text(), brief.knowledge_text(symptoms=("muddy",), revising=True)
+    assert planning.count("[") == brief.PLANNING_ENTRIES and revising.count("[") == brief.REVISING_ENTRIES
+    assert "[remix.e70]" in revising and revising.index("[remix.e70]") < revising.index("[remix.e0]")
+
+
+def test_an_entry_for_another_style_is_not_given(monkeypatch):
+    entries = [SimpleNamespace(id="remix.a", stages=("remix",), symptoms=(), styles=("amapiano",), basis="practice", topic="remix"),
+               SimpleNamespace(id="remix.b", stages=("mix",), symptoms=(), styles=(), basis="practice", topic="remix")]
+    monkeypatch.setattr(brief.knowledge, "pool", lambda: tuple(entries))
+    monkeypatch.setattr(brief.knowledge, "brief", lambda found: " ".join(f"[{e.id}]" for e in found))
+    assert "[remix.a]" not in brief.knowledge_text(styles=("house",)) and "[remix.b]" not in brief.knowledge_text()
+    assert "[remix.a]" in brief.knowledge_text(styles=("amapiano",)) and "[remix.a]" in brief.knowledge_text()
+
+
+def test_the_words_of_a_stretch_of_the_song_can_be_asked_for():
+    song = Song()
+    song.words = [{"from": 2.0, "to": 2.25, "word": "la"}, {"from": 20.0, "to": 20.25, "word": "lo"}]
+    seen = agent.look(song, [{"tool": "words", "args": {"from": 1, "to": 5}}])
+    assert '"la"' in seen and '"lo"' not in seen
+
+
+# ------------------------------------------------------------------------------------------------------------- the command and the doors
+
+@pytest.fixture
+def command(monkeypatch):
+    from djai.lean.producer import __main__ as cli
+
+    studio = Studio()
+    monkeypatch.setattr(agent, "studio", lambda: agent.Studio(studio.load, studio.render, studio.check))
+    for name in ("DJAI_PRODUCER_MODEL", "DJAI_PRODUCER_VIA", "DJAI_PRODUCER_USD_PER_M", "ANTHROPIC_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    return cli
+
+
+def test_plan_writes_the_brief_and_asks_nobody(command, tmp_path, capsys):
+    assert command.main(["plan", str(tmp_path / "07"), "--out", str(tmp_path / "out")]) == 0
+    said = capsys.readouterr().out
+    assert "who you are" in said and "tokens" in said and "one remix" in said and "$" in said
+    assert "SONG 07" in (tmp_path / "out" / "brief.txt").read_text()
+    assert (tmp_path / "out" / "question.txt").is_file() and not (tmp_path / "out" / "turns").exists()
+
+
+def test_without_the_pinned_model_nothing_is_made(command, tmp_path, capsys):
+    assert command.main(["make", str(tmp_path / "07"), "--out", str(tmp_path / "out")]) == 2
+    assert "DJAI_PRODUCER_MODEL" in capsys.readouterr().err
+
+
+def test_the_api_door_needs_its_key(command, tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("DJAI_PRODUCER_MODEL", "the-pinned-one")
+    monkeypatch.setenv("DJAI_PRODUCER_VIA", "api")
+    assert command.main(["make", str(tmp_path / "07"), "--out", str(tmp_path / "out")]) == 2
+    assert "ANTHROPIC_API_KEY" in capsys.readouterr().err
+
+
+def test_the_output_may_not_lie_in_the_public_checkout(command, capsys):
+    inside = Path(__file__).resolve().parents[1] / "outputs" / "remix"
+    assert command.main(["plan", "07", "--out", str(inside)]) == 2
+    assert "checkout" in capsys.readouterr().err and not inside.exists()
+
+
+def test_make_runs_the_turns_through_the_door_of_the_environment(command, tmp_path, monkeypatch, capsys):
+    model = Model(hand_in(remix(), content=True))
+    monkeypatch.setenv("DJAI_PRODUCER_MODEL", "the-pinned-one")
+    monkeypatch.setattr(command, "door", lambda name, prices: model)
+    assert command.main(["make", str(tmp_path / "07"), "--out", str(tmp_path / "out"), "--turns", "2"]) == 0
+    assert "signed" in capsys.readouterr().out
+    assert json.loads((tmp_path / "out" / "run.json").read_text())["model"] == "the-pinned-one"
+
+
+def test_a_door_that_fails_stops_the_run_and_says_how_to_go_on(command, tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("DJAI_PRODUCER_MODEL", "the-pinned-one")
+    monkeypatch.setattr(command, "door", lambda name, prices: Model(RuntimeError("not answered by the pinned model")))
+    assert command.main(["make", str(tmp_path / "07"), "--out", str(tmp_path / "out")]) == 1
+    err = capsys.readouterr().err
+    assert "not answered by the pinned model" in err and "same command" in err
+
+
+class Client:
+    """A stand-in for the SDK's client: keeps what was sent, answers as told."""
+
+    def __init__(self, model="the-pinned-one", stop="end_turn"):
+        self.model, self.stop, self.sent, self.messages = model, stop, {}, self
+
+    def __call__(self, **kw):
+        return self
+
+    def stream(self, **sent):
+        self.sent = sent
+        usage = SimpleNamespace(input_tokens=1000, output_tokens=2000, cache_creation_input_tokens=30000, cache_read_input_tokens=0)
+        said = SimpleNamespace(model=self.model, stop_reason=self.stop, usage=usage,
+                               content=[SimpleNamespace(type="thinking", thinking=""), SimpleNamespace(type="text", text="{}")])
+
+        class Stream:
+            def __enter__(self):
+                return SimpleNamespace(get_final_message=lambda: said)
+
+            def __exit__(self, *a):
+                return False
+
+        return Stream()
+
+
+def test_the_api_door_sends_the_brief_to_be_cached_and_counts_what_it_cost(command):
+    client = Client()
+    ask = command.ApiDoor("the-pinned-one", "key", (4.0, 20.0), make=client)
+    assert ask("THE BRIEF", "THE QUESTION") == "{}"
+    assert client.sent["model"] == "the-pinned-one" and client.sent["output_config"] == {"effort": "high"}
+    assert client.sent["system"][0] == {"type": "text", "text": "THE BRIEF", "cache_control": {"type": "ephemeral", "ttl": "1h"}}
+    assert "fallbacks" not in client.sent and "tools" not in client.sent
+    assert ask.spent[0]["usd"] == pytest.approx((1000 * 4 + 30000 * 8 + 2000 * 20) / 1e6)
+
+
+@pytest.mark.parametrize("client", [Client(model="another"), Client(stop="max_tokens"), Client(stop="refusal")])
+def test_an_answer_by_another_model_or_cut_off_does_not_count_but_is_paid(command, client):
+    ask = command.ApiDoor("the-pinned-one", "key", (4.0, 20.0), make=client)
+    with pytest.raises(RuntimeError):
+        ask("b", "q")
+    assert ask.spent and ask.spent[0]["usd"] > 0
+
+
+def test_the_estimate_of_one_remix_follows_from_the_sizes(command):
+    small, large = command.estimate(10_000, 2_000, (4.0, 20.0)), command.estimate(60_000, 20_000, (4.0, 20.0))
+    assert 0 < small["usd"] < large["usd"] and small["calls"] == command.CALLS and "assum" in small["words"]
