@@ -100,7 +100,7 @@ every instrument, placed low, middle and high in its range, at velocity 0.8 and 
 
 ## Missing: no free note-by-note recording found
 Searched GitHub, Hugging Face, and (by web pages only) Freesound, FreePats, the sfzinstruments list and Zenodo; not exhaustive.
-The lead gives these to the synth builder:
+The synth builder makes these:
 
 | Wanted | What stands in here meanwhile | As a made sound |
 |---|---|---|
@@ -112,12 +112,25 @@ The lead gives these to the synth builder:
 | tonewheel organ | `organ.pipe`, `organ.accordion` | drawbar organ and the house organ bass |
 | held brass | `brass.stabs` (short only) | brass swells |
 
-## Open: one host
-`cdn.freesound.org` (preview files, no login) would give recordings for three of the gaps. Their pages link to CC0 1.0: kanun,
-every chromatic note in one MP3 (freesound.org/people/barisbozkurt/sounds/211133/); bouzouki, 64 files, 8 pitches, 4 strengths
-(freesound.org/people/JustMog/packs/31055/, one sound's page checked); baglama, 30 notes
-(freesound.org/people/fcerim/packs/40093/, one sound's page checked). Not downloaded, not heard. The kanun file would need
-cutting into notes, which the sampler does not do yet.
+## For later: what Freesound would add
+Not taken up: the lead allows no new hosts for now (1 January 2027). The synth builder makes oud, qanun, nay, buzuq and mizmar.
+`cdn.freesound.org` serves preview files without a login (originals need one). Nothing below was downloaded or heard.
+
+Page opened by me, linking to CC0 1.0 (`freesound.org/people/<user>/sounds|packs/<id>/`):
+
+| Gives | User and id | What the page says | Checked |
+|---|---|---|---|
+| qanun | `barisbozkurt/sounds/211133` | every chromatic note, one MP3, 160 kbit/s mono; needs cutting into notes | that sound |
+| bouzouki (near buzuq) | `JustMog/packs/31055` | open strings and octaves of G, D, A, E; pick and thumb at several strengths, WAV | sound 553595 |
+| baglama / saz | `fcerim/packs/40093` | short-neck baglama notes, 2 s, 96 kbit/s MP3 | sound 719281 |
+
+Reported by a research helper with licences as the pages state them; **not opened by me**, so check before use:
+santoor `batchku/packs/581` (CC0, 15 pitches, mostly rolls), oud `hammondman/sounds/172682`, `172683`, `172684` (CC0, 3 notes
+only), duduk `blood_of_a_pomegranate/sounds/479213` (CC0, 1 note), zurna `cdrk/sounds/18661` (CC BY 4.0, 4 short samples),
+bansuri `sankalp/sounds/179694`-`179696` (CC BY 4.0, one note), accordion `Miles_Thompson/packs/31477` (CC0). No usable nay:
+the CC0 ones are melodies, not notes.
+
+The sampler reads one file per note; the qanun file needs a start and end per note, or cutting when it is fetched.
 
 ## Limits
 - One or two layers and round robins, and some sets thinned to every third semitone, to keep the download small.
