@@ -483,6 +483,12 @@ def test_widen_is_as_wide_as_asked_and_gone_in_mono():
         mid, side = (y[:, 0] + y[:, 1]) / 2, (y[:, 0] - y[:, 1]) / 2
         assert db(sosfilt(high, side)) - db(sosfilt(high, mid)) == pytest.approx(side_db, abs=0.2)
         assert np.abs(mid - x[:, 0]).max() < 1e-6
+    wide = noise(1.0, 0.1, 9)                                                   # two channels that share nothing
+    assert np.array_equal(d.run(d.strip("widen", side_db=-3), wide), wide)
+    half = d.run(d.strip("widen", side_db=-6), x)
+    again = d.run(d.strip("widen", side_db=-2), half)                            # only what is missing is added
+    mid, side = (again[:, 0] + again[:, 1]) / 2, (again[:, 0] - again[:, 1]) / 2
+    assert db(sosfilt(high, side)) - db(sosfilt(high, mid)) == pytest.approx(-2, abs=0.3)
 
 
 def test_every_element_has_a_finish_a_score_can_write():
