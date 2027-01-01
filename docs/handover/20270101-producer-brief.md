@@ -10,7 +10,7 @@ READ, in this order: AGENTS.md; docs/PRODUCER-AGENT.md (the plan, the contract b
 ## Rules
 - You own ONLY the files named in your part (plus their tests, tests/test_lean_producer_<part>.py, and one handover page docs/handover/20270101-producer-<part>.md). Others are writing the other files right now: build against the contract, use small stand-ins in tests where a neighbour's part is not there yet. Do not touch the ledger, the checklist or HANDOVER.md.
 - The repository is PUBLIC: no song title, artist, lyric, link to a song of the owner's, key, e-mail, audio, sample or weight may enter it. Songs by store number only. Generated and downloaded audio stays outside the checkout.
-- Nothing may cost money: no paid API call, no paid download, no GPU rental. Do not ask the owner anything; you have only the lead.
+- Nothing may cost money: no paid API call, no paid download, no GPU rental. That includes the owner's connectors that count credits or money by the page (Firecrawl, TinyFish and the like): do not use them; where a page cannot be read, say so. Do not ask the owner anything; you have only the lead.
 - Our own code only. From other programs and papers we learn what something does and why, from public pages; never copy code, presets, samples or wavetables. No new Python dependency without the lead's word.
 - CPU only, deterministic for the same input, 44.1 kHz stereo float32. Reuse what the repository has before writing new things (daw/, booth/fx_registry and its effects, generative/compose, music/, stretch, limiter, loudness, sounds, beat_layer).
 - Words you use in reports: "implemented", "measured", "accepted by ear" are three different things, and nobody has heard anything yet. Every number says how it was measured and what it cannot tell.
