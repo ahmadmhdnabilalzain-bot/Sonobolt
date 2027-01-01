@@ -240,6 +240,14 @@ def original(material, a: float, b: float, parts: tuple[str, ...] | None = None)
     return np.sum([p[:n] for p in pieces], axis=0, dtype=np.float32)
 
 
+def _recording(material, a: float, b: float) -> np.ndarray:
+    """The recording itself where the material stands on a song folder; else the parts added up."""
+    song = getattr(material, "song", None)
+    if song is None:
+        return original(material, a, b)
+    return _mono(song.read("mix", int(round(song.at(a))), int(round(song.at(b)))))
+
+
 def _broken(material, a: int, b: int, how: str) -> np.ndarray | None:
     """The original with one fault planted; None when this material has no part to plant it in."""
     parts, rate = _mix_parts(material), material.rate
@@ -404,13 +412,13 @@ class _Render:
     def __init__(self, rendered, score: dict):
         self.rate, self.bar_s = rendered.rate, 240.0 / score["bpm"]
         self.mix = _mono(rendered.mix)
-        at = _number(getattr(rendered, "at", 1))                  # read as the remix bar where the mix starts
-        self.first = int(at) if at is not None and at >= 1 else 1
-        self.end = self.first + int(round(len(self.mix) / (self.bar_s * self.rate)))
+        self.at = rendered.at                                     # the frame of a remix bar in the mix
+        long = self.bar_s * self.rate
+        self.first = 1 + int(round(-self.at(1) / long))
+        self.end = self.first + int(round(len(self.mix) / long))
 
     def bars(self, x: np.ndarray, a: float, b: float) -> np.ndarray:
-        frames = int(round(self.bar_s * self.rate))
-        return x[int((a - self.first) * frames):int((b - self.first) * frames)]
+        return x[max(self.at(a), 0):max(self.at(b), 0)]
 
 
 def _entry(score: dict) -> int | None:
@@ -588,7 +596,7 @@ def _recognised_line(ask, material, score, view) -> list[Line]:
     if start < view.first:
         return []
     cut = Cut("the hook", start, start + n)
-    hook = original(material, a, a + cut_bars(material.bpm))
+    hook = _recording(material, a, a + cut_bars(material.bpm))
     both = _same(ask, hook, view.bars(view.mix, cut.a, cut.b), view.rate)
     if both == [None, None]:
         return []
@@ -662,7 +670,7 @@ def meet(material, ask: Ears | None) -> str:
         if a in done:
             continue
         done.add(a)
-        got = _ask(ask, original(material, a, a + n), rate, MEET, *MEET_KEYS)
+        got = _ask(ask, _recording(material, a, a + n), rate, MEET, *MEET_KEYS)
         if got is None:
             continue
         if (tempo := _number(got["bpm"])) is not None:
@@ -679,7 +687,7 @@ def meet(material, ask: Ears | None) -> str:
     verse = next(((a, b) for kind, a, b in _sections(material) if kind == "verse"), None)
     if rows and chorus and verse:
         n_c = min(n, chorus[1] - chorus[0], verse[1] - verse[0])
-        named = _pair(ask, original(material, chorus[0], chorus[0] + n_c), original(material, verse[0], verse[0] + n_c), rate,
+        named = _pair(ask, _recording(material, chorus[0], chorus[0] + n_c), _recording(material, verse[0], verse[0] + n_c), rate,
                       "Both are from one song. Which of the two is the chorus?")
         if named is not None:
             checks.append(("chorus", named == "a"))
@@ -704,7 +712,9 @@ def compare(a, b, question: str, ask: Ears | None, rate: int = 44100, match: boo
     """Which of two renders of the same bars answers ``question`` better, asked in both orders. ``a``, ``b``: arrays or
     ``Rendered``. ``match``: at one loudness (RMS); False when level is what is asked. Cuts over 20 s are cut to their start."""
     rate = getattr(a, "rate", rate)
-    one, two = (_mono(getattr(x, "mix", x))[:int(CUT_S[1] * rate)] for x in (a, b))
+    one, two = (_mono(getattr(x, "mix", x)) for x in (a, b))
+    heard = f"; only the first {CUT_S[1]:g} s of each were played" if max(len(one), len(two)) > CUT_S[1] * rate else ""
+    one, two = (x[:int(CUT_S[1] * rate)] for x in (one, two))
     if match:
         target = min(rms_db(one), rms_db(two))
         one, two = (x * 10 ** ((target - rms_db(x)) / 20) for x in (one, two))
@@ -712,9 +722,9 @@ def compare(a, b, question: str, ask: Ears | None, rate: int = 44100, match: boo
         return Comparison(None, "the two are the same sound: nothing to ask")
     named = _pair(ask, one, two, rate, question, key="better")
     if named in ("a", "b"):
-        return Comparison(named, f"{named} in both orders (a lead from a listening model)")
+        return Comparison(named, f"{named} in both orders (a lead from a listening model){heard}")
     why = ask.off if ask is not None and ask.off else "the two orders disagree or no difference is heard"
-    return Comparison(None, "no answer: " + (why if ask is not None else "no ears were given"))
+    return Comparison(None, "no answer: " + (why if ask is not None else "no ears were given") + heard)
 
 
 # ------------------------------------------------------------------------------------------------------- the first trial
@@ -729,7 +739,10 @@ def _cases(songs: list) -> list[dict]:
             clip, sung = original(material, a, a + n), _sung(material, a, n)
             cases.append({"id": f"s{s + 1}-bar{a}-clean", "broken": False, "question": None, "clip": clip, "rate": rate, "sung": sung,
                           "what": f"song {s + 1}, bars {a} to {a + n}, as recorded"})
-            cases.append({"id": f"s{s + 1}-bar{a}-{how}", "broken": True, "question": question, "clip": _broken(material, a, a + n, how), "rate": rate,
+            broken = _broken(material, a, a + n, how)
+            if broken is None or (broken.shape == clip.shape and np.allclose(broken, clip, atol=1e-3)):
+                raise ValueError(f"song {s + 1}, bars {a} to {a + n}: the fault {how} could not be planted, the clip would be the clean one")
+            cases.append({"id": f"s{s + 1}-bar{a}-{how}", "broken": True, "question": question, "clip": broken, "rate": rate,
                           "what": f"song {s + 1}, bars {a} to {a + n}, {how}"})
         a = _hook_bar(material)
         kick = _decoy_kick(rate, len(hooks[s]), material.bpm)

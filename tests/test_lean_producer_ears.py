@@ -86,7 +86,7 @@ def render(voice_amp=0.3, voice_hz=VOICE_HZ, drop_gain=1.6, gap_at=None):
     mix = back + voice
     if gap_at is not None:
         mix[int(gap_at * BAR):int(gap_at * BAR) + RATE // 2] = 0
-    return SimpleNamespace(rate=RATE, mix=stereo(mix), tracks={"voice": stereo(voice), "kick": stereo(back)}, at=1, report={})
+    return SimpleNamespace(rate=RATE, mix=stereo(mix), tracks={"voice": stereo(voice), "kick": stereo(back)}, at=lambda bar: int(round((bar - 1) * BAR)), report={})
 
 
 # ------------------------------------------------------------------ the stand-in listener
@@ -397,5 +397,39 @@ def test_a_cut_without_a_usable_answer_says_so_and_numbers_are_given_with_voice(
 
 def test_the_render_may_start_at_a_later_bar(switched_on):
     part = render()
-    part.mix, part.tracks, part.at = part.mix[14 * BAR:], {k: v[14 * BAR:] for k, v in part.tracks.items()}, 15.0
+    part.mix, part.tracks = part.mix[14 * BAR:], {k: v[14 * BAR:] for k, v in part.tracks.items()}
+    part.at = lambda bar: int(round((bar - 15) * BAR))             # as the renderer gives it: the frame of a remix bar
     assert [(c.name, c.a) for c in hearing.cuts(score(), part)] == [("voice entry", 15), ("break", 25)]
+
+
+def test_the_original_he_hears_is_the_recording_itself_where_there_is_one(switched_on):
+    read = []
+
+    class Song:
+        def at(self, bar):
+            return (bar - 1) * BAR
+
+        def read(self, part, a, b):
+            read.append((part, a, b))
+            return stereo(tone(MELODY_HZ, a, b, 0.2))
+
+    material = Material()
+    material.song = Song()
+    hearing.meet(material, ears())
+    assert ("mix", 12 * BAR, 20 * BAR) in read
+
+
+def test_the_trial_refuses_a_broken_clip_that_is_not_broken(switched_on, tmp_path):
+    class Deaf(Material):
+        def take(self, part, a, b, bpm, stretch=1, pitch=0):           # a take that cannot shift a voice
+            return super().take(part, a, b, bpm)
+
+    stand = Stand()
+    with pytest.raises(ValueError, match="off_tune"):
+        hearing.trial([Deaf()], tmp_path, ears(stand), dry_run=True)
+    assert not stand.asked
+
+
+def test_compare_says_when_only_the_start_was_heard(switched_on):
+    long = render().mix
+    assert "first 20 s" in hearing.compare(long, long * np.linspace(1, 0.1, len(long))[:, None], "better?", ears(), rate=RATE).text
