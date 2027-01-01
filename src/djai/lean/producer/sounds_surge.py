@@ -238,12 +238,12 @@ def _sine(which: int, volume: float = 1.0, octave: int = 0, pitch: float = 0.0, 
 
 def _dark_bell(events, rate, v):
     # the bending eases off up the keyboard, or its partials would pass half the rate and fold back
-    struck = ({"A FM Routing": 1.0, "A FM Depth": -40.0}, (("velocity", "A FM Depth", 0.14), ("filtereg", "A FM Depth", 0.24)))
+    struck = ({"A FM Routing": 1.0, "A FM Depth": -40.0}, (("velocity", "A FM Depth", 0.14), ("filtereg", "A FM Depth", 0.17)))
     y = _play([
         # the note itself, a plain sine: without it the metal partials hide which note was struck
-        _layer(_sine(1), _envelope("Amp", QUICK, 0.6, 0.0, -1.2), touch=_touch(0.0), gain=1.0, level=-0.6),
+        _layer(_sine(1), _envelope("Amp", QUICK, 0.6, 0.0, -2.6), touch=_touch(0.0), gain=1.0, level=-0.6),
         # a sine bent by another 3.7 times its pitch: the partials of metal, not of a string
-        _with(_layer(_sine(1), _sine(2, octave=2, pitch=-1.35, mute=True), _filter(34, 12, 0.0), _envelope("Amp", QUICK, 0.6, 0.0, -1.2),
+        _with(_layer(_sine(1), _sine(2, octave=2, pitch=-1.35, mute=True), _filter(34, 12, 0.0), _envelope("Amp", QUICK, 0.6, 0.0, -2.6),
                      _envelope("Filter", -8, -1.6, 0.0, -1), touch=_touch(0.06), gain=0.4, level=-0.6), struck),
         _layer(_sine(1), _envelope("Amp", QUICK, 0.4, 0.0, -0.5), {"A Osc 1 Pitch": 0.018}, touch=_touch(0.0), octave=1,
                gain=0.08, level=0.0),

@@ -343,7 +343,7 @@
   "chords.wide": {"level_db": 3.1, "onset_ms": 10.6, "slow": false},
   "lead.khaleeji": {"level_db": 2.9, "onset_ms": 3.6, "slow": false},
   "strings.khaleeji": {"level_db": 0.1, "onset_ms": 66.1, "slow": true},
-  "bell.dark": {"level_db": -5.1, "onset_ms": 4.8, "slow": false},
+  "bell.dark": {"level_db": -4.6, "onset_ms": 4.8, "slow": false},
   "pad.atmos": {"level_db": -2.2, "onset_ms": 84.8, "slow": true},
   "pluck.koto": {"level_db": -0.5, "onset_ms": 4.8, "slow": false}
  }}
