@@ -1,8 +1,8 @@
 """The bass line tool (DJAI-713): the song's own bass, read from its bass part, placed low and written into the score.
 
 A score that says ``"bass_line": true`` (or ``{"shape": {section name: shape}, "loop": [song bar, song bar after]}``) gets two
-tracks from ``written_out``: **bass line**, a steady sub on the note, and **bass line top**, the same notes with harmonics at
-100 to 300 Hz for small speakers. Both duck under the kick and are back after 0.3 of a beat.
+tracks from ``written_out``: **bass line**, a steady sub on the note, and **bass line top**, the same notes' overtones from
+110 Hz up, for small speakers and the body of the bass (how loud and how high by style: ``MID_OF``). Both duck under the kick and are back after 0.3 of a beat.
 
 **What is read.** One note class a sixteenth of the song: the strongest harmonic series in the bass part, snapped to the
 song's scale (a note out of it takes the one before); where the part sounds but no series stands out, the chord's root;
@@ -60,9 +60,12 @@ SHAPES_OF = {"club": ("rolling", "held", "offbeat"), "house": ("offbeat", "bounc
              "amapiano": ("log", "held"), "reggaeton": ("tresillo", "held", "halves")}
 
 DUCK = {"depth_db": 9, "beats": 0.3}
-LOW = {"sound": "bass.sub", "values": {"drive": 0.15}}
-TOP = {"sound": "bass.sub_club", "level": -9, "values": {"weight": 0.0, "grit": 0.6, "punch": 0.2},
-       "strip": [{"kind": "eq", "highpass": 110, "highpass_slope": 24, "lowpass": 450, "lowpass_slope": 12}]}
+LOW = {"sound": "bass.sub", "level": 1, "values": {"drive": 0.15}}
+TOP = {"sound": "bass.sub_club", "values": {"weight": 0.0, "grit": 0.6, "punch": 0.2}}
+# (level in dB, where the overtones are cut off, Hz, dB an octave) by style: at the bass's own level and up to 450 Hz
+# reads like the released drop bass; house rounder; afro_house deep, the overtones well under
+MID = (0, 450, 12)
+MID_OF = {"house": (0, 400, 24), "afro_house": (-6, 300, 24)}
 
 
 @dataclass
@@ -360,7 +363,10 @@ def line(score: dict, material, options: dict | None = None) -> tuple[list[dict]
         return [], said
     kick = next((t["name"] for t in score.get("tracks") or [] if _role(t) == "kick"), None)
     duck = {"duck": {"by": kick, **DUCK}} if kick else {}
-    return [{"name": name, **layer, "role": "bass", **duck, "play": plays} for name, layer in zip(OWN, (LOW, TOP))], said
+    level, cut, slope = MID_OF.get(score.get("style"), MID)
+    strip = [{"kind": "eq", "highpass": 110, "highpass_slope": 24, "lowpass": cut, "lowpass_slope": slope}]
+    layers = (LOW, {**TOP, "level": level, "strip": strip})
+    return [{"name": name, **layer, "role": "bass", **duck, "play": plays} for name, layer in zip(OWN, layers)], said
 
 
 def written_out(score: dict, material) -> dict:
