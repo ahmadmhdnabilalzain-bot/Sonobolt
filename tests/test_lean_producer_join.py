@@ -10,11 +10,12 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import soundfile as sf
 import test_lean_producer_render as rendered
 
 from djai.lean import producer
 from djai.lean.producer import __main__ as command
-from djai.lean.producer import agent, checks, examples, material, packs, score, sound_registry, voice
+from djai.lean.producer import agent, checks, examples, material, packs, score, sound_registry, sounds_keys, voice
 from djai.lean.producer import render as renderer
 from djai.lean.producer.render import Cache
 
@@ -157,3 +158,17 @@ def test_the_hook_check_counts_takes_of_the_line_the_hook_is(hook_part, counted)
                       {"name": "tune", "sound": "x", "play": [{"tune": "hook", "from": 33, "to": 41}]}]}
     remix = types.SimpleNamespace(material=types.SimpleNamespace(tunes={"hook": hook}), score=the)
     assert {name for _, _, name in checks._hook_places(remix)} == counted
+
+
+def test_a_sound_read_from_one_folder_is_not_served_for_another(monkeypatch, tmp_path):
+    """The piano's release and pedal noises are kept after reading: by the file, not by its name alone."""
+    pack = next(p for p in packs.packs().values() if "pedal/down.flac" in p.files)
+    for folder, level in (("one", 0.5), ("two", 0.125)):
+        path = tmp_path / folder / pack.name / "pedal" / "down.flac"
+        path.parent.mkdir(parents=True)
+        sf.write(path, np.full((64, 2), level, np.float32), 44100)
+    heard = []
+    for folder in ("one", "two"):
+        monkeypatch.setenv(packs.ENV, str(tmp_path / folder))
+        heard.append(float(sounds_keys._noise(pack.name, "pedal/down.flac")[0].max()))
+    assert heard == pytest.approx([0.5, 0.125], abs=1e-3)
