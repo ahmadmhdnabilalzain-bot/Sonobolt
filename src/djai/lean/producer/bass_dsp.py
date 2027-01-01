@@ -140,19 +140,28 @@ class Line:
         self.t = np.arange(self.n) / self.rate
         self.off = max(n[1] for n in self.notes)
 
+    def segments(self):
+        """``(first frame, frame after the last)`` from each note's start to the next one's. Every track is built a
+        segment at a time, so that a long slid line costs no more than its length."""
+        starts = [min(n[0], self.n) for n in self.notes] + [self.n]
+        return zip(starts[:-1], starts[1:])
+
     def slide(self, values: list[float], seconds: float) -> np.ndarray:
         """A value a note as one track: each note after the first is reached in ``seconds``, fast at first, and then held
         exactly."""
-        out = np.full(self.n, values[0], np.float64)
+        out = np.empty(self.n)
         span = max(int(max(seconds, 0.004) * self.rate), 2)
         tail = np.exp(-3.0)
-        for (start, *_), value in zip(self.notes[1:], values[1:]):
-            if start >= self.n:
-                break
-            ramp = (np.exp(-3.0 * np.arange(min(span, self.n - start)) / span) - tail) / (1 - tail)
-            before = out[start]
-            out[start:] = value
-            out[start:start + len(ramp)] += (before - value) * ramp
+
+        def left(frames):                          # share of the old value still there, ``frames`` after a note starts
+            return (np.exp(-3.0 * np.minimum(frames, span) / span) - tail) / (1 - tail)
+
+        before = values[0]
+        for (a, b), value in zip(self.segments(), values):
+            ramp = min(span, b - a)
+            out[a:b] = value
+            out[a:a + ramp] += (before - value) * left(np.arange(ramp))
+            before = value + (before - value) * left(b - a)
         return out
 
     def pitch(self, glide: float) -> np.ndarray:
@@ -180,21 +189,27 @@ class Line:
 
     def since_strike(self) -> np.ndarray:
         """Seconds since the last note start, for sounds that are struck again by a slid note."""
-        out = self.t.copy()
-        for start, *_ in self.notes[1:]:
-            out[start:] = self.t[:max(self.n - start, 0)]
+        out = np.empty(self.n)
+        for a, b in self.segments():
+            out[a:b] = self.t[:b - a]
         return out
 
     def struck(self, shape, blend: float = 0.003) -> np.ndarray:
         """``shape(seconds)`` begun again at every note, from the level it is at."""
-        out = shape(self.t)
-        for start, *_ in self.notes[1:]:
-            if start >= self.n:
-                break
-            t = self.t[:self.n - start]
-            rise = np.clip(t / blend, 0, 1)
-            new = shape(t)
-            out[start:] = new + (out[start] - new) * (1 - rise)
+        out, before = np.empty(self.n), None
+        for a, b in self.segments():
+            t = self.t[:b - a]
+            part = shape(t)
+            if before is not None:
+                rise = np.clip(t / blend, 0, 1)
+                part = part + (before[0] - part) * (1 - rise)
+            out[a:b] = part
+            if b > a:                              # the level where the next note finds it
+                end = np.array([(b - a) / self.rate])
+                now = shape(end)
+                if before is not None:
+                    now = now + (before[0] - now) * (1 - np.clip(end / blend, 0, 1))
+                before = now
         return out
 
 

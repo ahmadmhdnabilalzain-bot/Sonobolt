@@ -187,3 +187,15 @@ def test_a_long_part_renders_fast():
         t0 = time.perf_counter()
         play(name, notes)
         assert time.perf_counter() - t0 < 6.0, name
+
+
+def test_a_long_slid_line_takes_time_in_step_with_its_length():
+    """A whole part slid together is one voice: twice the notes in it may not cost four times as much."""
+    def seconds(count):
+        notes = [(i * 0.1, 0.11, 33 + i % 5) for i in range(count)]
+        t0 = time.perf_counter()
+        play("log", notes)
+        return time.perf_counter() - t0
+
+    play("log", [(0.0, 0.2, p) for p in range(33, 38)])           # make the levels first
+    assert seconds(800) < 5 * seconds(200) and seconds(800) < 6.0
