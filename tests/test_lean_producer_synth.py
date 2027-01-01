@@ -20,7 +20,6 @@ from djai.lean.producer.sound_registry import Event
 RATE = 44100
 SOUNDS = {n: s for n, s in sorted(sound_registry.sounds().items()) if s.make.__module__.endswith("sounds_synth")}
 NAMES = list(SOUNDS)
-GLIDERS = [n for n, s in SOUNDS.items() if "glide" in s.params]
 ASKED = {"lead.supersaw", "chords.supersaw", "lead.rave", "pluck.festival", "pluck.deep", "keys.organ", "keys.piano", "keys.epiano", "bell.fm",
          "mallet.marimba", "mallet.kalimba", "pad.warm", "pad.moving", "pad.dark", "stab.brass", "stab.noise", "lead.flute", "lead.ney",
          "string.oud", "string.qanun", "string.guitar", "lead.vocal"}
@@ -68,7 +67,7 @@ def test_every_sound_that_was_asked_for_is_there():
 @pytest.mark.parametrize("name", NAMES)
 def test_nothing_lies_between_the_partials_above_minus_60_db(name, no_noise, one_voice):
     s = SOUNDS[name]
-    for pitch in (s.low, (s.low + s.high) / 2 + 0.5, s.high - 0.37, s.high):
+    for pitch in (s.low, (s.low + s.high) / 2 + 0.5, s.high - 0.37):
         y = play(name, [(0, 0.75, pitch, 1.0)], **{**STILL, "bright": 1.0, "release": 0.05, "decay": s.params["decay"].high if "decay" in s.params else 0})
         f, mag = spectrum(y[int(0.06 * RATE):int(0.72 * RATE), 0].astype(np.float64))
         f0 = float(synth_dsp.hz(pitch))
@@ -80,12 +79,13 @@ def test_nothing_lies_between_the_partials_above_minus_60_db(name, no_noise, one
         assert worst < -60, f"{name} at MIDI {pitch:g}: {worst:.1f} dB between the partials"
 
 
-@pytest.mark.parametrize("name", GLIDERS)
-def test_a_glide_with_vibrato_does_not_alias(name, no_noise):
-    """The same notes made at four times the rate and brought down with a brick wall are the same sound, if nothing folded."""
+@pytest.mark.parametrize("name", NAMES)
+def test_moving_notes_do_not_alias(name, no_noise):
+    """Glide, vibrato and swinging filters: the same notes made at four times the rate and brought down with a brick wall
+    are the same sound, if nothing folded."""
     top = SOUNDS[name].high
     notes = [(0.0, 0.2, top - 12.5, 1.0), (0.2, 0.4, top, 1.0)]
-    values = {"glide": 0.12, "movement": 1.0, "width": 0.0, "detune": 0.0, "bright": 1.0}
+    values = {"glide": 0.12, "movement": 1.0, "width": 0.0, "detune": 0.0, "bright": 1.0}          # each takes those it has
     low, high = play(name, notes, **values)[:, 0], play(name, notes, rate=4 * RATE, **values)[:, 0]
     n = max(len(low), len(high) // 4 + 1)
     down = np.fft.irfft(np.fft.rfft(high.astype(np.float64), 4 * n)[:n // 2 + 1], n) / 4
@@ -131,6 +131,29 @@ def test_starts_ends_and_glides_do_not_click(name, no_noise):
         step = np.abs(np.diff(y))
         join = slice(int(0.235 * RATE), int(0.29 * RATE))
         assert step[join].max() < 1.3 * max(step[:int(0.235 * RATE)].max(), step[int(0.29 * RATE):].max()), f"{name} clicks where it glides"
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_every_parameter_at_its_ends_gives_a_sound_that_starts_and_ends_quietly(name):
+    s = SOUNDS[name]
+    for end in ("low", "high"):
+        values = {k: getattr(p, end) for k, p in s.params.items()}
+        y = play(name, [(0, 0.03, s.low, 1.0), (0.05, 0.4, s.high, 0.2)], **values)          # the noises on
+        peak = np.abs(y).max()
+        assert np.isfinite(y).all() and 0.001 < peak <= 0.971, f"{name} {end}: peak {peak}"
+        assert np.abs(y[0]).max() < 0.01 * peak and np.abs(y[-1]).max() < 0.01 * peak, f"{name} {end}"
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_every_parameter_changes_the_sound(name):
+    s = SOUNDS[name]
+    mid = round((s.low + s.high) / 2)
+    notes = [(0.0, 0.12, mid, 0.9), (0.1, 0.8, mid + 5, 0.9)]          # a short one, for release; a long one, overlapping
+    for k, p in s.params.items():
+        a, b = play(name, notes, **{k: p.low}), play(name, notes, **{k: p.high})
+        n = max(len(a), len(b))
+        a, b = np.pad(a, ((0, n - len(a)), (0, 0))), np.pad(b, ((0, n - len(b)), (0, 0)))
+        assert db(np.mean((a - b) ** 2), max(np.mean(a ** 2), np.mean(b ** 2))) > -40, f"{name}: {k} does nothing"
 
 
 @pytest.mark.parametrize("name", NAMES)

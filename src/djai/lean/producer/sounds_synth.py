@@ -269,7 +269,7 @@ def _piano_row(t):
 def _piano(note: Note, v: dict):
     voices = [(-0.9, -0.6 * v["width"], 0.75), (0.9, 0.6 * v["width"], 0.75)]
     k = min(harmonics(note.top_hz(0.0, 0.9), note.rate), 60)
-    b = _piano_bank(k, round(note.f0, 3), round(min(1.0, v["bright"] * _touch(note)), 2))
+    b = _piano_bank(k, round(note.f0, 3), round(min(1.0, v["bright"] * _touch(note)) * 20) / 20)
     phases = np.array([0.0, 0.02])
     y = dsp.unison(Reader(b, _piano_row(note.t)), note.cycles(), voices, phases)
     y += dsp.noise(note, 1000, 5000) * (0.3 * fall(note.t, 0.02)).astype(np.float32)[:, None]          # the hammer
@@ -371,7 +371,7 @@ def _mallet(ratios, sizes, lasts, tick: float, default_decay: float):
             return amps(t) * (rise(t, v["attack"]) * note.gate())[:, None]
 
         y = _partials(note, ratios, struck, amps(LEVEL_T, default_decay), LEAD_DB, v["width"])
-        knock = dsp.noise(note, 900, 5000) * (tick * fall(note.t, 0.012)).astype(np.float32)[:, None]
+        knock = dsp.noise(note, 900, 5000) * (tick * fall(note.t, 0.012) * rise(note.t, 0.0015) * note.gate()).astype(np.float32)[:, None]
         first = dsp.partial_gain(LEAD_DB, ratios * note.f0, amps(LEVEL_T, default_decay))
         y += knock * np.float32(first * note.loud())
         return y
@@ -383,7 +383,7 @@ def _mallet(ratios, sizes, lasts, tick: float, default_decay: float):
 STRING_T = np.array([0.0, 0.008, 0.025, 0.06, 0.12, 0.22, 0.38, 0.6, 0.9, 1.4, 2.1, 3.1, 4.5])
 
 
-@lru_cache(maxsize=192)
+@lru_cache(maxsize=128)
 def _string_bank(k: int, f0: float, pick: float, slope: float, damp_hz: float, body: tuple, decay: float) -> Bank:
     """A plucked string as its harmonics over time: plucked at ``pick`` of its length (which takes out every harmonic with a
     node there), the high ones dying first, and the body of the instrument lifting its own frequencies."""
@@ -406,12 +406,13 @@ def _string(strings: tuple, pick, slope, damp_hz, body, click: float, default_de
         detune = max(abs(c) for c, _, _ in voices)
         k = min(harmonics(note.top_hz(0.0, detune), note.rate), 160)
         damp = damp_hz * 2.0 ** (2.0 * (v["bright"] - 0.5) + 0.6 * (note.velocity - 0.8))
-        b = _string_bank(k, round(note.f0, 3), pick, slope, round(float(damp), 0), body, round(v["decay"], 3))
+        damp = float(round(damp / 50.0) * 50.0)          # steps of 50 Hz: a humanised line reuses its tables
+        b = _string_bank(k, round(note.f0, 3), pick, slope, damp, body, round(v["decay"], 3))
         phases = note.rng.random() + np.linspace(0.0, 0.015, len(voices))          # a chord's notes do not start in step
         y = dsp.unison(Reader(b, _string_row(note.t)), note.cycles(), voices, phases)
         tail = fall(note.t, 2.0, after=4.5)
         y += dsp.noise(note, 1500, 7000) * (click * fall(note.t, 0.014)).astype(np.float32)[:, None]          # the plectrum
-        level = _string_bank(k, round(note.f0, 3), pick, slope, round(float(damp), 0), body, default_decay)
+        level = _string_bank(k, round(note.f0, 3), pick, slope, damp, body, default_decay)
         gain = dsp.table_gain(PICK_DB, [(level, _string_row(LEVEL_T), 1.0)], note.f0, voices, phases)
         y *= (rise(note.t, v["attack"]) * note.gate() * tail * gain * note.loud()).astype(np.float32)[:, None]
         return y
@@ -535,8 +536,8 @@ _add("string.qanun", "lead", "plucked qanun-like zither, bright and ringing; att
      _string(((-3.0, -1.0, 0.6), (0.0, 0.0, 0.7), (3.0, 1.0, 0.6)), 0.09, 0.6, 3800.0, ((550.0, 200.0, 0.5), (1500.0, 600.0, 0.8), (3000.0, 900.0, 0.7)),
              0.3, 2.6),
      {**_STRING_PARAMS, "decay": _decay(2.6, 0.2, 6.0)}, 50, 96)
-_add("string.guitar", "lead", "plucked nylon-guitar-like string for riffs; attack 4 ms, spectrum about 530 Hz, mono, gone in 0.87 s",
-     _string(((0.0, -0.4, 0.75), (1.0, 0.4, 0.75)), 0.2, 1.0, 1700.0, ((105.0, 40.0, 1.2), (215.0, 70.0, 0.8), (420.0, 150.0, 0.6)), 0.12, 2.0),
+_add("string.guitar", "lead", "plucked nylon-guitar-like string for riffs; attack 4 ms, spectrum about 530 Hz, narrow, gone in 0.87 s",
+     _string(((-1.2, -1.0, 0.75), (1.2, 1.0, 0.75)), 0.2, 1.0, 1700.0, ((105.0, 40.0, 1.2), (215.0, 70.0, 0.8), (420.0, 150.0, 0.6)), 0.12, 2.0),
      {**_STRING_PARAMS, "decay": _decay(2.0, 0.2, 6.0)}, 40, 88)
 
 _add("lead.flute", "lead", "soft flute-like lead with breath; attack 28 ms, spectrum about 1.7 kHz, mono, holds", _wind((1.0, 0.22, 0.09, 0.035, 0.015), 0.22, 0.03, 5.2, 30.0),
