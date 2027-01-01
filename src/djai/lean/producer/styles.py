@@ -720,7 +720,6 @@ def fits(material) -> list[tuple[str, float, str]]:
 
 # ---------------------------------------------------------------- which styles suit a song
 SUITS = Path(__file__).parent / "suits.toml"
-HAND_FIT = 0.6                   # a hand rhythm this close to the song's own drums is heard as hand drums; our judgement
 FREE_STRETCH = 0.02
 NOTE = "Our judgement, by rules on a few readings of the song; nobody has heard any of it."
 
@@ -741,9 +740,14 @@ def _heard_drums(material) -> tuple[float | None, bool | None]:
         from . import rhythm_choice
     except ImportError:
         return energy, None
-    beat = rhythm_choice.read_beat(x, song.rate, material.bpm)
-    found = rhythm_choice.propose(beat, material.bpm, count=3)
-    return energy, True if any(p["fit"] >= HAND_FIT for p in found) else None      # a poor fit does not say there are none
+    return energy, _hand_drums(rhythm_choice, x, song.rate, material.bpm)
+
+
+def _hand_drums(chooser, x, rate: int, bpm: float) -> bool | None:
+    """The chooser names a rhythm only when one fits the drums (``why_none`` says why not); without that it says nothing."""
+    if not hasattr(chooser, "why_none"):
+        return None
+    return bool(chooser.propose(chooser.read_beat(x, rate, bpm), bpm, count=1))
 
 
 def song_facts(material, mood: str = "", hand_drums: bool | None = None, plucked: bool | None = None) -> dict:
@@ -784,20 +788,22 @@ def propose_variant(name: str, material) -> list[tuple[str, str]]:
     rated = []
     for variant in found:
         when = (data.get("variants") or {}).get(variant, {}).get("when", {})
-        score_, met = 0, []
+        score_, met, refused = 0, [], False
         for key, wanted in when.items():
             have = facts["bpm"] if key == "tempo" else facts.get(key)
             if have is None:
                 continue
             good = have == wanted if isinstance(wanted, bool) else wanted[0] <= have <= wanted[1]
             score_ += 1 if good else -1
+            refused |= not good and key in ("sung_share", "tempo")     # a kind made for much singing, or a tempo, says no by itself
             if good:
                 met.append(_WANTS[key][0 if wanted else 1] if key in _WANTS else
                            f"it is sung {have:.0%} of the time" if key == "sung_share" else f"its tempo is {have:g} BPM")
-        fit = _taken(_tempo_of(_merged(data, variant)["tempo"]), facts["bpm"])[0]
-        rated.append(((score_, round(fit, 3)), variant, " and ".join(met) or "its tempo fits best"))
+        if not refused:
+            fit = _taken(_tempo_of(_merged(data, variant)["tempo"]), facts["bpm"])[0]
+            rated.append(((score_, round(fit, 3)), variant, " and ".join(met) or "its tempo fits best"))
     rated.sort(key=lambda x: (-x[0][0], -x[0][1], x[1]))
-    return [(variant, why) for _, variant, why in rated[:2]]
+    return [(variant, why) for _, variant, why in rated[:2]] or [("", "none of its kinds asks for this song")]
 
 
 def _likes(s: Style, name: str) -> dict:
@@ -849,8 +855,26 @@ def _off_middle(likes: dict, facts: dict) -> float:
     return sum(abs(facts[key] - sum(likes[key]) / 2) for key in ("sung_share", "energy") if facts[key] is not None and key in likes)
 
 
+def _form_for(s: Style, material, bpm: float, mood: list[str]) -> str:
+    """The style's own forms (else those of full length, nearest in tempo): the first that keeps the lines of this song
+    without its sung sections growing long."""
+    liked = list(s.forms) or sorted((n for n in forms.names() if forms.form(n).length != "radio"), key=lambda n: abs(forms.form(n).bpm - bpm))
+    if "radio" in mood:
+        liked = sorted(liked, key=lambda n: forms.form(n).length != "radio")
+    if getattr(material, "lyrics", None) is None:
+        return liked[0]
+    grown = []
+    for name in liked:
+        made = forms.plan(name, material)
+        longer = made["bars"] - forms.form(name).bars
+        if (made["kept"] is None or made["kept"] >= forms.LINES_KEPT) and longer <= 16:
+            return name
+        grown.append(((made["kept"] or 0) < forms.LINES_KEPT, longer, name))
+    return min(grown)[2]
+
+
 def suits(material, mood: str = "", hand_drums: bool | None = None, plucked: bool | None = None) -> dict:
-    """``{"suits": [three of {"name", "variant", "bpm", "stretch", "score", "reason"}], "not": {"name", "reason"}, "note"}``:
+    """``{"suits": [three of {"name", "variant", "bpm", "stretch", "score", "form", "reason"}], "not": {"name", "reason"}, "note"}``:
     the styles for this song, best first, and one that does not suit it. A judgement by rules, not a probability."""
     facts, rated = song_facts(material, mood, hand_drums, plucked), []
     for name in names():
@@ -871,6 +895,7 @@ def suits(material, mood: str = "", hand_drums: bool | None = None, plucked: boo
     rated.sort(key=lambda x: (-round(x["raw"], 3), x["off"], abs(x["stretch"]), x["name"]))
     best, worst = rated[:3], rated[-1]
     out = [{"name": x["name"], "variant": x["variant"], "bpm": x["bpm"], "stretch": x["stretch"], "score": round(min(max(x["raw"], 0.0), 1.0), 3),
+            "form": _form_for(style(x["name"]), material, x["bpm"], facts["mood"]),
             "reason": "; ".join([x["tempo"], *x["pros"][:2], *x["cons"][:1]])} for x in best]
     against = worst["cons"][:2] or (["nothing speaks against it but that the others fit it better"] if worst["within"] else [])
     return {"suits": out, "not": {"name": worst["name"], "reason": "; ".join([worst["tempo"], *against])},
@@ -881,6 +906,7 @@ def tool(material, mood: str = "", hand_drums: str = "") -> str:
     """mood (words for the song or the wish), hand_drums (yes, no): the three styles that suit this song, and one that does not."""
     known = {"yes": True, "no": False}.get(str(hand_drums).lower())
     found = suits(material, mood, known)
-    rows = [f"{k}. {x['name']}" + (f", variant {x['variant']}" if x["variant"] else "") + f": {x['reason']}." for k, x in enumerate(found["suits"], 1)]
+    rows = [f"{k}. {x['name']}" + (f", variant {x['variant']}" if x["variant"] else "") + f", form \"{x['form']}\": {x['reason']}."
+            for k, x in enumerate(found["suits"], 1)]
     return "\n".join([f"STYLES for this song. {found['note']}", *rows, f"Does not suit: {found['not']['name']}: {found['not']['reason']}.",
                       "Choose another only with a reason, written in the score's \"why\"."])

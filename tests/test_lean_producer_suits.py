@@ -92,6 +92,47 @@ def test_a_variant_is_proposed_from_what_the_style_says_it_wants(monkeypatch, tm
     assert styles.propose_variant("club", {"bpm": 128, "hand_drums": True, "maqam": False})[0][0] == "hard"
 
 
+def test_sung_share_and_tempo_refuse_a_kind_whose_maqam_matches():
+    """An Arabic song, fast and hardly sung, does not get the long sung kind just because it is Arabic."""
+    arabic = {"bpm": 128, "maqam": True, "sung_share": 0.2, "hand_drums": None}
+    assert "arabic" not in [v for v, _ in styles.propose_variant("afro_house", arabic)]
+    sung = {**arabic, "bpm": 112, "sung_share": 0.7}
+    assert styles.propose_variant("afro_house", sung)[0][0] == "arabic"
+
+
+def test_a_kind_alone_is_refused_too(monkeypatch, tmp_path):
+    written = (styles.FOLDER / "club.toml").read_text(encoding="utf-8") + EXTRA.format(v="soft") + \
+        "[variants.soft]\nwhen = {maqam = true, sung_share = [0.5, 1.0]}\n"
+    (tmp_path / "club.toml").write_text(written, encoding="utf-8")
+    monkeypatch.setattr(styles, "FOLDER", tmp_path)
+    assert styles.propose_variant("club", {"bpm": 128, "maqam": True, "sung_share": 0.2}) == [("", "none of its kinds asks for this song")]
+    assert styles.propose_variant("club", {"bpm": 128, "maqam": True, "sung_share": 0.8})[0][0] == "soft"
+
+
+def test_hand_drums_are_what_the_rhythm_chooser_finds():
+    from types import SimpleNamespace
+
+    def chooser(found, new=True):
+        made = SimpleNamespace(read_beat=lambda x, rate, bpm: "beat", propose=lambda beat, bpm, count=3: found)
+        if new:
+            made.why_none = lambda beat: "nothing fits"
+        return made
+
+    assert styles._hand_drums(chooser([{"name": "khaliji"}]), None, 44100, 124) is True
+    assert styles._hand_drums(chooser([]), None, 44100, 124) is False
+    assert styles._hand_drums(chooser([{"name": "adani"}], new=False), None, 44100, 124) is None      # the older chooser always names one
+
+
+def test_each_suggestion_names_a_form():
+    from djai.lean.producer import forms
+
+    found = styles.suits({"bpm": 126}, mood="party")
+    assert all(x["form"] in forms.names() for x in found["suits"])
+    club = next(x for x in found["suits"] if x["name"] == "club")
+    assert club["form"] == styles.style("club").forms[0]
+    assert "form \"" in styles.tool({"bpm": 126})
+
+
 def test_a_style_with_no_kinds_says_so():
     assert styles.propose_variant("club", {"bpm": 126}) == [("", "the style has one kind")]
 
