@@ -176,9 +176,16 @@ instrument file (`zip!file.fmsi!name.wav`). The new packs are **not** in `CORE_P
 Refused: OUD LAB (GeorgeNaser/OUD-LAB): "Extract the samples for redistribution or use in another sampler or instrument" is
 forbidden. Not used: SP-Kora (CC0, but 7 files of 1 s or less).
 
-No free recording found yet: oud, ney, mizmar/zurna, buzuq, mirwas/tabl, talking drum, tres, salsa piano.
+### What the hosts opened later on 1 January 2027 gave
 
-On hosts our network refuses (licences there not read by us): `remix.berklee.edu` (riq, frame drum, doholla, davul one-shots,
-Persian tar, said to be CC BY), `zenodo.org` (tabla strokes, record 7110248 and the Deolekar set, said to be CC BY),
-`freesound.org` with `cdn.freesound.org` (harmonium 330410, zurna 18661, bouzouki, baglama, santoor, bansuri, three oud
-notes, dhol and dholak hits), `hugokant.com` (a second balafon, said to be CC BY 3.0).
+- `hugokant.com`: used (the balafon above).
+- `zenodo.org`: answers, with rate limits. No oud, ney or zurna audio with a usable licence was found there.
+- `remix.berklee.edu`: the [collection page](https://remix.berklee.edu/bisa/) says "These sounds are accessible for all under a
+  CC BY License" and links CC BY 4.0. It has Persian tar one-shots (a lute near the oud) and riq, frame drum, doholla and davul
+  one-shots. **The file downloads answer with a Cloudflare "are you human" check (403); not got round.** A person can download
+  them in a browser and put them where the packs can reach them.
+- `freesound.org`: **stopped.** Its search answers 403 to this machine and its `robots.txt` shuts `ClaudeBot` out of the whole
+  site, so no more is fetched from it. A person can: zurna `people/cdrk/sounds/18661` (page says CC BY 4.0, 4 notes), harmonium
+  `people/donyaquick/sounds/330410`, oud `people/hammondman` (3 notes).
+
+No free recording found yet: oud, ney, mizmar/zurna, buzuq, mirwas/tabl, talking drum, tres, salsa piano.
