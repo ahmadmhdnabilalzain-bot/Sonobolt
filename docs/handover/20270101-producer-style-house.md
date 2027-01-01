@@ -13,7 +13,7 @@ One style file with four variants, told apart by name (`piano:`, `tech:`, `slap:
 - Every drum pattern rendered with `booth/drummachine` (211 hits, worst 0.8 ms off) and `generative/compose` (165 hits,
   worst 3.3 ms; 46 ghost hits not measurable there). Table in the research page. The test repeats the first for all patterns and
   the second for ten.
-- Without `styles.py` on the branch, the one test that needs it is skipped; it runs once the branches are joined.
+- The club branch (`2ae8dc3`) is merged into this one at the lead's word, so all its checks and ours run here: 71 passed.
 
 ## Limits
 - The research is search-result summaries: the article pages are blocked by this environment's network settings. Every
