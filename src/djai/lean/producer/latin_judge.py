@@ -63,8 +63,10 @@ def score(latin: bool = True) -> dict:
     sub = [[1, 1, 3, "G1", 0.95], [1, 4, 3, "G1", 0.8], [1, 7, 4, "G1", 0.85], [1, 11, 2, "D2", 0.75], [1, 13, 4, "G1", 0.85]]
     tune = hook()
     music = [notes("bass", "bass.sub", sub, 1, BARS + 1, 1),
-             notes("montuno", "piano.house", latin_patterns.montuno(["Gm", "Gm"], low=55, velocity=0.6), 1, BARS + 1, 2,
-                   level=-5, pan=-0.15),
+             notes("montuno", "latin.tres", latin_patterns.montuno(["Gm", "Gm"], low=55, velocity=0.65), 1, BARS + 1, 2,
+                   level=-4, pan=-0.25),
+             notes("swell", "latin.brass_swell", [[1, 9, 8, 62, 0.8]], 4, 5, 1, level=-6),
+             notes("fall", "latin.brass_fall", [[1, 13, 3, 67, 0.95]], BARS, BARS + 1, 1, level=-4),
              notes("hook", "guitar.nylon", tune, 1, BARS + 1, 4),
              notes("hook brass", "brass.stabs", [[b, s, ln, sc.midi(p) - 12, v] for b, s, ln, p, v in tune], 5, BARS + 1, 4, level=-3)]
     for d in percussion:
