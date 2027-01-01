@@ -131,10 +131,11 @@ def to_db(x):
     return 20.0 * np.log10(np.maximum(x, 10 ** (FLOOR_DB / 20)))
 
 
-def low_band(x: np.ndarray, hz: float, rate: int = SAMPLE_RATE) -> np.ndarray:
-    """The part of ``x`` below ``hz`` without any phase shift (2nd-order Butterworth run both ways: -6 dB at ``hz``,
-    24 dB an octave). ``x - low_band(x)`` is the rest, and the two add up to ``x`` exactly."""
-    sos = butter(2, min(max(hz, 10.0), 0.45 * rate), "low", fs=rate, output="sos")
+def low_band(x: np.ndarray, hz: float, rate: int = SAMPLE_RATE, order: int = 2) -> np.ndarray:
+    """The part of ``x`` below ``hz`` without any phase shift (Butterworth run both ways: -6 dB at ``hz``, ``12 * order``
+    dB an octave). ``x - low_band(x)`` is the rest, and the two add up to ``x`` exactly. At half of ``hz`` the order-2 band
+    still lacks 0.5 dB of the sound."""
+    sos = butter(order, min(max(hz, 10.0), 0.45 * rate), "low", fs=rate, output="sos")
     return sosfiltfilt(sos, x, axis=0, padlen=min(len(x) - 1, 4096))
 
 

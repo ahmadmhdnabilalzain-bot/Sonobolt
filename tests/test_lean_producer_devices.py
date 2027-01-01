@@ -1,0 +1,305 @@
+"""The producer's desk (DJAI-683): every claim of a device, measured on test signals."""
+from __future__ import annotations
+
+import numpy as np
+import pytest
+from scipy.signal import butter, sosfilt
+
+from djai.lean.limiter import true_peak_dbtp
+from djai.lean.producer import devices as d
+from djai.lean.producer.score import ROLES
+
+RATE = 44100
+
+
+def sine(hz, seconds=1.0, amp=0.25):
+    t = np.arange(int(seconds * RATE)) / RATE
+    return np.repeat((amp * np.sin(2 * np.pi * hz * t))[:, None], 2, axis=1).astype(np.float32)
+
+
+def noise(seconds=1.0, amp=0.1, seed=0):
+    return (amp * np.random.default_rng(seed).standard_normal((int(seconds * RATE), 2))).astype(np.float32)
+
+
+def db(x):
+    return 10 * np.log10(np.mean(np.square(x, dtype=np.float64)) + 1e-20)
+
+
+def change_db(y, x, a=0.25, b=0.75):
+    lo, hi = int(a * len(x)), int(b * len(x))
+    return db(y[lo:hi]) - db(x[lo:hi])
+
+
+def hit(amp=0.5, seconds=0.5):
+    """A drum-like hit: sudden, then fading."""
+    t = np.arange(int(seconds * RATE)) / RATE
+    x = amp * np.sin(2 * np.pi * 180 * t) * np.exp(-t / 0.12)
+    return np.repeat(x[:, None], 2, axis=1).astype(np.float32)
+
+
+# ---- the door ----------------------------------------------------------------------------------------------------
+
+NEUTRAL = {"glue": {"ratio": 1}, "chorus": {}, "doubler": {}, "reverb": {"mix": 0}, "echo": {"mix": 0},
+           "deesser": {}, "dynamic_eq": {}, "duck": {"hits": [0.1, 0.5]}}
+
+
+@pytest.mark.parametrize("kind", sorted(d.KINDS))
+def test_neutral_settings_change_nothing(kind):
+    x = noise(0.5)
+    before = x.copy()
+    y = d.run(d.strip(kind, **NEUTRAL.get(kind, {})), x)
+    assert np.array_equal(y, x) and np.array_equal(x, before) and y.dtype == np.float32
+
+
+def test_settings_are_checked():
+    for bad in ({"kind": "phaser"}, {"kind": "eq", "gain": 1}, {"kind": "compressor", "ratio": 0.5},
+                {"kind": "compressor", "ratio": float("nan")}, {"kind": "reverb", "space": "cave"},
+                {"kind": "eq", "bands": [[50000, 3]]}, {"kind": "chain", "steps": ["eq"]}):
+        with pytest.raises(ValueError):
+            d.strip(**bad)
+    with pytest.raises(ValueError):
+        d.strip("eq").process(noise(0.1), 100)                     # a strip takes the whole part
+    text = d.manual()
+    assert all(f"- {k}:" in text for k in d.KINDS) and "dembow.layback" in text
+
+
+def test_every_preset_runs_and_is_deterministic():
+    x = noise(0.6) + hit(0.4, 0.6)
+    for style in d.STYLES:
+        for role in ROLES:
+            d.preset(role, style)                                   # the settings of every chain pass the checks
+    for role in ROLES:
+        y = d.run(d.preset(role, "club"), x)
+        assert y.shape == x.shape and np.isfinite(y).all() and np.array_equal(y, d.run(d.preset(role, "club"), x))
+    for name in ("drums", "drums.parallel", "music", "voice"):
+        assert np.isfinite(d.run(d.bus(name), x)).all()
+
+
+# ---- tone ------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("settings,hz,want", [
+    ({"bands": [[1000, 6, 2]]}, 1000, 6.0), ({"bands": [[1000, -9, 2]]}, 1000, -9.0), ({"bands": [[1000, 6, 2]]}, 60, 0.0),
+    ({"highpass": 200}, 200, -3.0), ({"lowpass": 4000, "lowpass_slope": 24}, 4000, -3.0),
+    ({"highpass": 400, "highpass_slope": 24}, 100, -48.2), ({"low_shelf_hz": 200, "low_shelf_db": 6}, 200, 3.0),
+    ({"low_shelf_hz": 200, "low_shelf_db": 6}, 30, 6.0), ({"high_shelf_hz": 5000, "high_shelf_db": -6}, 16000, -6.0)])
+def test_eq_has_the_gain_it_says(settings, hz, want):
+    x = sine(hz)
+    assert change_db(d.run(d.strip("eq", **settings), x), x) == pytest.approx(want, abs=0.25)
+
+
+def test_tilt():
+    for hz, want in ((60, -2.0), (10000, 2.0)):
+        x = sine(hz)
+        assert change_db(d.run(d.strip("tilt", db=4), x), x) == pytest.approx(want, abs=0.25)
+
+
+def test_clip_holds_its_ceiling_and_leaves_the_quiet_alone():
+    quiet = sine(220, amp=0.2)
+    assert np.array_equal(d.run(d.strip("clip", ceiling_db=-6), quiet), quiet)
+    loud = sine(220, amp=0.9) + sine(3100, amp=0.3)
+    y = d.run(d.strip("clip", ceiling_db=-6), loud)
+    assert np.abs(y).max() <= 10 ** (-6 / 20) + 1e-6
+    # counted from the part's own level the same part, 20 dB down, is shaved by the same amount
+    a = d.run(d.strip("clip", relative=True, ceiling_db=-3), loud)
+    b = d.run(d.strip("clip", relative=True, ceiling_db=-3), loud * 0.1)
+    assert np.abs(a * 0.1 - b).max() < 1e-4
+
+
+def test_saturation_keeps_quiet_level_and_adds_harmonics():
+    x = sine(1000, amp=0.5)
+    y = d.run(d.strip("saturation", drive_db=12), x)
+    spec = np.abs(np.fft.rfft(y[:RATE, 0]))
+    assert spec[3000] / spec[1000] > 0.05 and spec[2000] / spec[1000] < 1e-3            # odd only
+    even = np.abs(np.fft.rfft(d.run(d.strip("saturation", drive_db=12, bias=0.3), x)[:RATE, 0]))
+    assert even[2000] / even[1000] > 0.02
+    small = sine(1000, amp=0.001)
+    assert change_db(d.run(d.strip("saturation", drive_db=12, relative=False), small), small) == pytest.approx(0, abs=0.05)
+
+
+def test_width():
+    x = noise(1.0)
+    assert np.allclose(*d.run(d.strip("width", width=0), x).T)
+    y = d.run(d.strip("width", mono_below=200), x)
+    low = butter(4, 70, "low", fs=RATE, output="sos")
+    side = lambda s: sosfilt(low, (s[:, 0] - s[:, 1]) / 2)[RATE // 4:]      # noqa: E731
+    assert db(side(y)) - db(side(x)) < -30 and np.allclose(y.mean(1), x.mean(1), atol=1e-6)
+    mono = sine(100)
+    assert np.array_equal(d.run(d.strip("width", width=1.8), mono), mono)
+
+
+# ---- dynamics --------------------------------------------------------------------------------------------------
+
+def test_compressor_follows_its_curve():
+    x = sine(5000, amp=10 ** (-6 / 20))
+    m = d.strip("compressor", threshold_db=-18, relative=False, ratio=4, knee_db=0, attack_ms=1, release_ms=500)
+    assert change_db(d.run(m, x), x, 0.5, 0.9) == pytest.approx(-9.0, abs=0.3)          # 12 dB over, 3 left
+    assert m.report["max_gain_reduction_db"] == pytest.approx(9.0, abs=0.3)
+    # relative: the same answer 20 dB down
+    r = d.strip("compressor", threshold_db=-12, ratio=4, knee_db=0, attack_ms=1, release_ms=500)
+    assert change_db(d.run(r, x * 0.1), x * 0.1, 0.5, 0.9) == pytest.approx(-9.0, abs=0.3)
+
+
+def test_compressor_ducks_under_its_key():
+    x = sine(5000, 2.0)
+    key = np.zeros_like(x)
+    key[:RATE] = sine(2000, amp=0.8)
+    y = d.run(d.strip("compressor", threshold_db=-20, relative=False, ratio=20, attack_ms=2, release_ms=60, key=key), x)
+    assert change_db(y[:RATE], x[:RATE]) < -12
+    assert change_db(y[int(1.5 * RATE):], x[int(1.5 * RATE):]) == pytest.approx(0, abs=0.05)
+
+
+def test_dynamic_eq_moves_only_its_band_and_only_with_its_key():
+    voice = np.zeros((2 * RATE, 2), np.float32)
+    voice[:RATE] = sine(2500, amp=0.5)
+    lead = sine(2500, 2.0) + sine(200, 2.0)
+    m = d.strip("dynamic_eq", hz=2500, q=2, range_db=6, ratio=20, threshold_db=-24, attack_ms=2, release_ms=60, key=voice)
+    y = d.run(m, lead)
+    at = lambda s, hz, a: 20 * np.log10(np.abs(np.fft.rfft(s[a:a + RATE // 2, 0]))[hz // 2])      # noqa: E731
+    assert at(y, 2500, RATE // 4) - at(lead, 2500, RATE // 4) == pytest.approx(-6, abs=0.3)
+    assert at(y, 200, RATE // 4) - at(lead, 200, RATE // 4) == pytest.approx(0, abs=0.1)
+    assert at(y, 2500, 3 * RATE // 2) - at(lead, 2500, 3 * RATE // 2) == pytest.approx(0, abs=0.05)
+    # as a low band: the kick's place in the bass
+    low = d.run(d.strip("dynamic_eq", **d.clear("kick_over_bass"), key=sine(55, amp=0.5)), sine(40))
+    assert change_db(low, sine(40)) == pytest.approx(-7, abs=0.4)
+
+
+def test_deesser_works_on_the_hiss_only():
+    body, hiss = sine(300, 2.0, 0.3), np.zeros((2 * RATE, 2), np.float32)
+    hiss[RATE:RATE + RATE // 4] = sine(8000, 0.25, 0.3)
+    x = body * np.float32(1.0)
+    x[RATE:RATE + RATE // 4] = hiss[RATE:RATE + RATE // 4] + 0.1 * body[RATE:RATE + RATE // 4]
+    y = d.run(d.strip("deesser", range_db=8, threshold_db=-18), x)          # the hiss is well over: range_db is the limit
+    assert np.abs(y[:RATE - 2000] - x[:RATE - 2000]).max() < 1e-4
+    a, b = RATE + 2000, RATE + RATE // 4 - 2000
+    assert db(y[a:b]) - db(x[a:b]) == pytest.approx(-8, abs=0.5)
+
+
+def test_transient_shapes_attack_and_ring_at_any_level():
+    x = hit()
+    first, late = slice(0, RATE // 200), slice(RATE // 5, RATE // 3)
+    up = d.run(d.strip("transient", attack_db=6), x)
+    assert db(up[first]) - db(x[first]) == pytest.approx(6, abs=1.5)
+    assert db(up[late]) - db(x[late]) == pytest.approx(0, abs=0.5)
+    ring = d.run(d.strip("transient", sustain_db=-9), x)
+    assert db(ring[late]) - db(x[late]) < -5 and db(ring[first]) - db(x[first]) == pytest.approx(0, abs=0.7)
+    assert np.allclose(d.run(d.strip("transient", attack_db=6), x * 0.05), up * 0.05, atol=1e-5)
+
+
+def gain_of(y, x):
+    return 20 * np.log10(np.maximum(np.abs(y[:, 0] / x[:, 0]), 1e-9))
+
+
+def test_duck_is_at_its_depth_on_the_hit_and_back_when_it_says():
+    bpm, beats = 120, 0.5                                                                # back 250 ms after the hit
+    x = np.full((2 * RATE, 2), 0.5, np.float32)
+    y = d.run(d.strip("duck", hits=[0.5, 1.0], bpm=bpm, depth_db=12, beats=beats, hold=0.1, attack_ms=5), x)
+    g = gain_of(y, x)
+    for at in (RATE // 2, RATE):
+        assert g[at] == pytest.approx(-12, abs=0.5)
+        assert g[at - int(0.006 * RATE)] == pytest.approx(0, abs=0.01)
+        assert g[at + int(0.04 * RATE)] == pytest.approx(-12, abs=0.5)                   # still held (50 ms)
+        assert g[at + int(0.25 * RATE) + 1] == pytest.approx(0, abs=0.01)
+        assert g[at + int(0.22 * RATE)] < -0.2                                           # not back early
+    assert np.array_equal(y[int(0.8 * RATE):int(0.99 * RATE)], x[int(0.8 * RATE):int(0.99 * RATE)])
+    # no click: a smooth 5 ms fall and a smooth way back; no step in the sound and none in its slope
+    assert np.abs(np.diff(y[:, 0])).max() < 0.005 and np.abs(np.diff(y[:, 0], 2)).max() < 1e-4
+
+
+def test_duck_of_the_lows_only():
+    x = sine(40, 2.0) + sine(4000, 2.0)
+    y = d.run(d.strip("duck", hits=[1.0], depth_db=30, beats=1, hold=0.5, split_hz=200), x)
+    part = slice(RATE + 100, RATE + RATE // 5)
+    spec = lambda s, hz: np.abs(np.fft.rfft(s[part, 0] * np.hanning(part.stop - part.start)))           # noqa: E731
+    bin_ = lambda hz: int(round(hz * (part.stop - part.start) / RATE))                                  # noqa: E731
+    assert 20 * np.log10(spec(y, 40)[bin_(40)] / spec(x, 40)[bin_(40)]) < -24
+    assert 20 * np.log10(spec(y, 4000)[bin_(4000)] / spec(x, 4000)[bin_(4000)]) == pytest.approx(0, abs=0.05)
+    assert np.abs(y[:RATE - 400] - x[:RATE - 400]).max() < 1e-6
+
+
+# ---- space -----------------------------------------------------------------------------------------------------
+
+def test_chorus_and_doubler_widen_a_mono_part():
+    x = sine(440)
+    for m in (d.strip("chorus", mix=0.6), d.strip("doubler", mix=0.5)):
+        y = d.run(m, x)
+        assert db((y[:, 0] - y[:, 1]) / 2) > -35 and abs(change_db(y, x)) < 4
+
+
+def test_reverb_dies_in_its_time():
+    click = np.zeros((3 * RATE, 2), np.float32)
+    click[0] = 1
+    m = d.strip("reverb", space="hall", decay_s=1.5, predelay_ms=20, low_hz=20, high_hz=18000)
+    y = d.run(m, click)
+    assert np.abs(y[:int(0.019 * RATE)]).max() < 1e-6 and m.tail_s == pytest.approx(1.52, abs=0.01)
+    level = lambda t: db(y[int(t * RATE):int((t + 0.1) * RATE)])                                        # noqa: E731
+    assert (level(0.2) - level(0.9)) / 0.7 * 1.5 == pytest.approx(60, abs=6)            # dB per decay time
+
+
+def test_echo_repeats_on_the_beat():
+    click = np.zeros((2 * RATE, 2), np.float32)
+    click[100] = 1
+    y = d.run(d.strip("echo", bpm=120, beats=0.5, feedback=0.5, low_hz=0, high_hz=0, pingpong=True), click)
+    step = RATE // 4
+    assert [int(np.abs(y[100 + k * step - 50:100 + k * step + 50]).max(axis=1).argmax()) for k in (1, 2, 3)] == [50] * 3
+    one, two = y[100 + step], y[100 + 2 * step]
+    assert abs(one[0]) > 10 * abs(one[1]) and abs(two[1]) > 10 * abs(two[0])
+    assert abs(two[1]) == pytest.approx(0.5 * abs(one[0]), rel=0.01)
+
+
+def test_echo_gets_out_of_the_way():
+    x = np.zeros((3 * RATE, 2), np.float32)
+    x[:RATE] = noise(1.0)
+    plain = d.run(d.strip("echo", bpm=120, beats=0.5), x)
+    ducked = d.run(d.strip("echo", bpm=120, beats=0.5, duck_db=12), x)
+    busy, gap = slice(RATE // 2, RATE), slice(int(1.3 * RATE), int(1.9 * RATE))
+    assert db(ducked[busy]) - db(plain[busy]) == pytest.approx(-12, abs=1)
+    assert db(ducked[gap]) - db(plain[gap]) > -3
+
+
+# ---- the master ------------------------------------------------------------------------------------------------
+
+def song(seconds=12.0):
+    x = noise(seconds, 0.03, 3) + sine(55, seconds, 0.2)
+    for k in range(int(seconds * 2)):
+        x[k * RATE // 2:k * RATE // 2 + RATE // 4] += hit(0.5, 0.25)
+    return x
+
+
+@pytest.mark.parametrize("lufs", [-14.0, -9.0])
+def test_master_reaches_its_loudness_under_the_ceiling(lufs):
+    pyloudnorm = pytest.importorskip("pyloudnorm")
+    m = d.master("club", lufs=lufs)
+    y = d.run(m, song())
+    assert pyloudnorm.Meter(RATE).integrated_loudness(y.astype(np.float64)) == pytest.approx(lufs, abs=0.3)
+    assert true_peak_dbtp(y)[0] <= d.CEILING_DBTP and m.report["reached"]
+
+
+def test_master_says_when_it_cannot():
+    x = noise(8.0, 0.002)
+    for k in range(16):
+        x[k * RATE // 2:k * RATE // 2 + 40] += 0.9                   # nothing but clicks is loud
+    m = d.strip("master", lufs=-8, max_limit_db=3)
+    y = d.run(m, x)
+    assert not m.report["reached"] and m.report["max_limiting_db"] == pytest.approx(3, abs=0.1)
+    assert "cannot" not in m.report["said"] and "limiter is at its 3 dB" in m.report["said"]
+    assert true_peak_dbtp(y)[0] <= d.CEILING_DBTP
+
+
+def test_master_without_a_target_only_holds_the_ceiling():
+    quiet = sine(220, 2.0, 0.3)
+    assert np.array_equal(d.run(d.strip("master"), quiet), quiet)
+    hot = sine(11000, 2.0, 1.2)
+    assert true_peak_dbtp(d.run(d.strip("master", ceiling_db=-1.5), hot))[0] <= -1.5
+
+
+# ---- grooves ---------------------------------------------------------------------------------------------------
+
+def test_grooves():
+    g = d.grooves()
+    assert all(len(t.late) == len(t.ms) == len(t.velocity) == 16 and t.source and t.words for t in g.values())
+    assert all(g["straight"].shift(s, 123) == 0 and g["straight"].swung(s, 0.8) == 0.8 for s in range(16))
+    assert g["swing.medium"].shift(1, 120) == pytest.approx(0.16 * 0.125) and g["swing.medium"].shift(2, 120) == 0
+    assert g["swing.light"].shift(5, 100) < g["swing.heavy"].shift(5, 100)
+    assert g["claps.behind"].shift(4, 90) == g["claps.behind"].shift(4, 150) == pytest.approx(0.014)
+    assert g["afro.lilt"].shift(3, 120) < 0 and g["dembow.layback"].shift(3, 95) > 0
+    assert all(abs(t.shift(s, 60)) < 0.125 for t in g.values() for s in range(16))       # never past half a sixteenth

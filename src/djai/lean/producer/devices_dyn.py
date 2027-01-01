@@ -90,7 +90,7 @@ class DynamicEQ(Strip):
              "of the bass; as low or high it is a multiband compressor's band")
     PARAMS = {
         "shape": Choice(("bell", "low", "high"), "bell", "a band around hz, everything under it, or everything over it"),
-        "hz": Num(30, 16000, 2500),
+        "hz": Num(30, 16000, 2500, "the centre of a bell; where low or high splits (all of range_db from an octave past it)"),
         "q": Num(0.3, 8, 1.4, "bell only: higher is narrower"),
         "threshold_db": Num(-60, 12, -12, "dB from the loud level of the key's band (see relative)"),
         "relative": Choice((True, False), True, "threshold counted from the key band's own loud level"),
@@ -131,7 +131,7 @@ class DeEsser(Strip):
     kind = "deesser"
     words = "turns the top of a voice down only on the s and sh sounds"
     PARAMS = {
-        "hz": Num(3000, 12000, 5500, "where the hiss starts"),
+        "hz": Num(3000, 12000, 5500, "where the hiss starts: -6 dB of the work here, all of it from a fifth higher"),
         "threshold_db": Num(-36, 0, -8, "how loud the top may be next to the whole voice before it is turned down"),
         "range_db": Num(0, 18, 0, "the most it goes down, dB; 0 is off"),
         "release_ms": Num(5, 500, 60),
@@ -141,7 +141,7 @@ class DeEsser(Strip):
         s = self.set
         if s["range_db"] == 0:
             return x
-        top = x - low_band(x, s["hz"], self.rate)
+        top = x - low_band(x, s["hz"], self.rate, order=4)
         whole, hiss = block_peaks(x), block_peaks(top)
         # level next to level: the same answer on a quiet take and a hot one
         over = to_db(follow(hiss, 0.5, 15, self.rate)) - to_db(follow(whole, 0.5, 15, self.rate)) - s["threshold_db"]
