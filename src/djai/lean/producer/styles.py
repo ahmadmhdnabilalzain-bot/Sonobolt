@@ -935,9 +935,11 @@ _KEYS = ("keys.", "piano.", "epiano.", "organ.")
 
 def element_of(track: dict, role: str) -> str | None:
     """Which of the desk's finishes a track is. None for the song's own parts (the recordings are left as they are), but for
-    the voice."""
+    the voice, and none for a doubling under a take."""
     if "part" in track:
         return "voice" if role == "voice" else None
+    if any("under" in p for p in track.get("play", [])):     # a doubling follows its take: nothing of its own after it
+        return None
     sound = track["sound"]
     if role == "bass":
         return "808" if sound.startswith("bass.808") else "bass"
