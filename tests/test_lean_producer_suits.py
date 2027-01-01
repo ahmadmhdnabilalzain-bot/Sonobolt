@@ -1,5 +1,6 @@
 """Which styles suit a song, and which variant of one (DJAI-683): our judgement, as rules, on made facts at the edges."""
 import shutil
+from types import SimpleNamespace
 
 import pytest
 
@@ -47,6 +48,19 @@ def test_the_voice_s_stretch_is_the_remix_tempo_against_the_song_s():
 def test_between_two_that_fit_alike_the_one_the_song_sits_deeper_inside_comes_first():
     busy = names(styles.suits({"bpm": 125, "energy": 0.87, "sung_share": 0.76}))        # store 66 as read
     assert busy[0] == "club" and busy.index("house") == 1, busy
+
+
+def test_a_hard_niche_sound_comes_first_only_when_the_wish_says_so():
+    facts = {"bpm": 126, "sung_share": 0.6, "energy": 0.85}
+    assert names(styles.suits(facts))[0] != "future_rave"
+    assert names(styles.suits(facts, mood="dark, hard"))[0] == "future_rave"
+
+
+def test_every_style_says_what_it_likes():
+    """A style the picker knows nothing of would have nothing against it and come first for any song."""
+    for name in styles.names():
+        likes = styles._likes(styles.style(name), name)
+        assert {"sung_share", "energy", "hand_drums", "moods", "against"} <= set(likes), name
 
 
 def test_the_tool_says_it_is_a_judgement_and_how_to_choose_otherwise():
@@ -150,7 +164,11 @@ def test_a_wrong_when_is_caught(monkeypatch, tmp_path):
 def test_another_style_needs_a_reason(monkeypatch):
     monkeypatch.setattr(styles, "suits", lambda material, **_: {"suits": [{"name": n} for n in ("house", "club", "amapiano")]})
     score = {"style": "reggaeton", "bpm": 95, "bars": 16, "tracks": [], "sections": []}
-    got = style_rules.faults(score, object())
+    nothing = SimpleNamespace(tunes={}, parts=[], bars=16, chords=[])        # a style's own rules may read the song
+
+    def about_the_style(**change) -> list[str]:
+        return [f for f in style_rules.faults({**score, **change}, nothing) if "suit this song" in f]
+
+    got = about_the_style()
     assert len(got) == 1 and "reggaeton" in got[0] and "house, club, amapiano" in got[0] and "\"why\"" in got[0]
-    assert style_rules.faults({**score, "why": "the customer asked for reggaeton"}, object()) == []
-    assert style_rules.faults({**score, "style": "house"}, object()) == []
+    assert about_the_style(why="the customer asked for reggaeton") == [] and about_the_style(style="house") == []

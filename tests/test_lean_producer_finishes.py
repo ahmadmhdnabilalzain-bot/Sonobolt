@@ -21,6 +21,12 @@ def test_the_song_s_own_parts_are_never_finished_but_the_voice():
     assert styles.element_of({"part": "voice"}, "voice") == "voice"
 
 
+def test_a_doubling_under_a_take_stays_as_dry_as_the_take():
+    """A layer that doubles the recording moves with it: no room or throw of its own after the take ends."""
+    track = {"sound": "zither.qanun", "play": [{"under": "melody", "song": [3, 5], "from": 1, "to": 5}]}
+    assert styles.element_of(track, "lead") is None
+
+
 def test_a_style_takes_the_finishes_it_lists_and_no_other(monkeypatch, tmp_path):
     table = tmp_path / "finishes.toml"
     table.write_text('[club]\nelements = ["lead", "clap"]\n[club.side_db]\nlead = -4\n', encoding="utf-8")

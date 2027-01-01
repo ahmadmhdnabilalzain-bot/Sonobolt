@@ -450,15 +450,12 @@ def _variant_tables(data: dict) -> list[str]:
     return out
 
 
-def _size(x) -> bool:
-    return isinstance(x, list) and bool(x) and all(_num(v, 1, 32) for v in x)
-
-
 # every rule is a key of its own: a style takes the ones that hold for it
 RULES = {"drop_lead": _texts, "layer_under_db": lambda x: _num(x, 0, 30), "light": lambda x: isinstance(x, dict) and _texts(x.get("never"))
          and _num(x.get("most_ratio"), 1, 20) and _num(x.get("most_duck_db"), 0, 40), "under_singer_db": lambda x: _range(x, 0, 30),
          "new_chords": lambda x: _texts(x) and set(x) <= set(score.KINDS), "bass_line_match": lambda x: _num(x, 0, 1),
-         "bass_with_beat": lambda x: isinstance(x, bool), "build_bars": _size, "lines_kept": lambda x: _num(x, 0, 1)}
+         "bass_with_beat": lambda x: isinstance(x, bool), "build_least_bars": lambda x: _num(x, 1, 64), "build_growing": lambda x: _num(x, 0, 6),
+         "lines_kept": lambda x: _num(x, 0, 1)}
 
 
 def _rules(data: dict) -> list[str]:
@@ -477,11 +474,11 @@ def _rules(data: dict) -> list[str]:
     for a in data["arrangements"]:
         said, parts = f"arrangement {a.get('name')!r}", a.get("sections") or []
         builds = [s["bars"] for s in parts if s["kind"] == "build"]
-        if "build_bars" in rules and (not builds or set(builds) - set(rules["build_bars"])):
-            out.append(f"{said}: a build, each of {', '.join(map(str, rules['build_bars']))} bars")
+        if "build_least_bars" in rules and (not builds or min(builds) < rules["build_least_bars"]):
+            out.append(f"{said}: a build of {rules['build_least_bars']:g} bars or more")
         for s in parts:
             if "new_chords" in rules and s["kind"] not in rules["new_chords"] and set(s["roles"]) & {"chords", "texture"}:
-                out.append(f"{said}: new chords and pads only in the drops, not in a {s['kind']}")
+                out.append(f"{said}: new harmony only in the drops, not in a {s['kind']}")
             if "under_singer_db" in rules and s["kind"] not in ("drop", "build") and "voice" in s["roles"] and "song" not in s["roles"]:
                 out.append(f"{said}: the singer in a {s['kind']} has the song's own instruments under them (role \"song\")")
     return sorted(set(out), key=out.index)
@@ -584,14 +581,16 @@ def _said(r: dict) -> list[str]:
     if "under_singer_db" in r:
         out.append(f"under the singer the song's own instruments {r['under_singer_db'][0]:g} to {r['under_singer_db'][1]:g} dB under the voice")
     if "new_chords" in r:
-        out.append(f"new chords and pads only in the {' and '.join(r['new_chords'])}")
+        out.append(f"new harmony only in the {' and '.join(r['new_chords'])} (a build, or a pad where no take of the song is clean, may hold "
+                   "the song's own chords at that place)")
     if "bass_line_match" in r:
         out.append("new bass is the song's own line")
     if r.get("bass_with_beat"):
         out.append("every section with a beat has bass (builds and a bare mix-in or mix-out aside), or says why")
-    if "build_bars" in r:
-        out.append(f"builds of {', '.join(map(str, r['build_bars']))} bars, each ending in a hole of a beat to a bar, a looped singer cut "
-                   "to a half, a quarter and an eighth")
+    if "build_least_bars" in r:
+        out.append(f"builds of {r['build_least_bars']:g} bars or more, 3 to 9 dB under their drop, not dry, with {r.get('build_growing', 0):g} "
+                   "growing things or more; the bass leaves early, late or stays; no silence is asked, a hole is a bar at most; the "
+                   "second build unlike the first")
     if "lines_kept" in r:
         out.append(f"the song's order; {r['lines_kept']:.0%} of the distinct lines or more")
     return out + ["no section doing an earlier one's job with nothing new"]
@@ -633,6 +632,9 @@ def manual(name: str, variant: str | None = None) -> str:
             "Ducked under the kick: " + ", ".join(f"{k} {d['depth_db']:g} dB over {d['beats']:g} beat" for k, d in s.duck.items()),
             "Sends (dB): " + "; ".join(f"{k} " + " ".join(f"{a} {b:g}" for a, b in d.items()) for k, d in s.sends.items()),
             "Width: " + ", ".join(f"{k} {v:g}" for k, v in s.width.items()), f"Master {s.lufs:g} LUFS"]
+    if FINISHES.is_file() and (row := tomllib.loads(FINISHES.read_text(encoding="utf-8")).get(s.name)):
+        out += ["", "FINISH: a sound of " + ", ".join(row["elements"]) + " that you give no \"strip\" gets the desk's finishing chain "
+                "for it (colour, width, space; lows stay mono). Write a strip to say otherwise."]
     if s.forms:
         out += ["", "FORMS it likes (tool \"form\" fits one to the song): " + ", ".join(s.forms)]
     if s.rules:
@@ -855,6 +857,8 @@ def _rate(s: Style, likes: dict, facts: dict) -> tuple[float, list[str], list[st
     if mine := [w for w in facts["mood"] if w in likes.get("moods", [])]:
         keep += min(0.08 * len(mine), 0.24)
         pros.append((0.08 * len(mine), f"it is made for {' and '.join(mine)}"))
+    else:
+        lose(likes.get("asked", 0), "it is a sound to be asked for, and nothing in the wish asks for it")
     if theirs := [w for w in facts["mood"] if w in likes.get("against", [])]:
         lose(min(0.2 * len(theirs), 0.4), f"it is wrong for {' and '.join(theirs)}")
     return keep, [why for _, why in sorted(pros, reverse=True)], [why for _, why in sorted(cons, reverse=True)]
@@ -930,9 +934,11 @@ _KEYS = ("keys.", "piano.", "epiano.", "organ.")
 
 def element_of(track: dict, role: str) -> str | None:
     """Which of the desk's finishes a track is. None for the song's own parts (the recordings are left as they are), but for
-    the voice."""
+    the voice, and none for a doubling under a take."""
     if "part" in track:
         return "voice" if role == "voice" else None
+    if any("under" in p for p in track.get("play", [])):     # a doubling follows its take: nothing of its own after it
+        return None
     sound = track["sound"]
     if role == "bass":
         return "808" if sound.startswith("bass.808") else "bass"
