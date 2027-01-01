@@ -44,7 +44,7 @@ RULES = """THE WHOLE SONG FIRST. These hold before any sound is chosen.
   copied onto a synth.
 - When loudness and the hits disagree, give up loudness, not the hits.
 - Work in this order: read the song, hear it, choose the style and the rhythms, plan the voice,
-  choose the kick and the bass together, then the tune, the builds, the borders between the sections, the mix, the checks,
+  choose the kick and the bass together, then the tune, the builds, the borders between the sections ("section_turns"), the mix, the checks,
   listen, revise.
 - Nothing that sounds stuck on. You have to make it work with nobody there to judge: when in doubt, stay with the song."""
 
@@ -52,8 +52,8 @@ PLAN_FORM = """THE PLAN (your first answer; it costs no score), also in place of
 {"plan": {"known_by": "...", "idea": "...",
           "tune": [41, 53],            # song bars of the song's own instrument tune, "to" not included; null when it has none
           "loop": [75, 77],            # the best voice loop: two song bars in which somebody sings
-          "form": "...",               # which arrangement of the style, and what you change in it
-          "builds": ["...", "..."],    # the first build-up and the second, and they differ
+          "form": "...",               # which whole-song form ("form" tool) or arrangement of the style, and what you change
+          "builds": ["...", "..."],    # the first build-up and the second ("build_up" kinds), and they differ
           "bass": "...",               # what plays the bass in every section with a beat or the singer
           "lines": [[1, 9], [2, "out: why"]],   # EVERY line of the song by its number: the remix bar it goes to, or why not
           "lead": ["own", "sound", "sound"],    # candidates for the drop's tune: "own" (the song's recorded hook) first when

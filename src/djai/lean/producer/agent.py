@@ -60,7 +60,8 @@ SYMPTOM_OF = {
     "ears_voice_in_front": "too_full", "ears_in_tune": "key_clash", "ears_in_time": "off_beat", "ears_natural": "sounds_artificial",
     "ears_problem": "stray_sound", "ears_drop_hits": "energy_drop", "ears_recognised": "dull"}
 TOOL_CHARS = 6000                                  # what one tool may put before him
-LONG_TOOLS = {"style": 30_000, "vocal_plan": 16_000, "improve": 16_000}      # read whole
+LONG_TOOLS = {"style": 30_000, "vocal_plan": 16_000, "improve": 16_000, "form": 16_000}      # read whole
+NOT_JUDGED = "This remix was not judged by ear, so it is not handed over."       # where the gate has no words of its own
 RULE_REFUSALS = 4                                  # scores said back for the style's rules (never rendered); then the run ends
 ENGINEER_ENTRIES = 6                               # of the engineer's entries for what was found, brought to the next turn
 FOUND_ENTRIES = 12                                 # of a search of the pool
@@ -358,6 +359,23 @@ def _vocal_plan(material, bpm: float = 0, plan: str = "") -> str:
     return voice.tool(material, bpm=bpm, plan=plan)
 
 
+def _form(material, name: str = "", length: str = "", bpm: float = 0) -> str:
+    """name, length (radio, full, extended), bpm: the whole-song forms, or with a name one fitted to this song: sections, jobs,
+    the singer's takes."""
+    if not (forms := brief.optional("forms")):
+        raise ValueError("the forms (producer/forms.py) are not in this studio yet")
+    return forms.tool(material, name, length, bpm)
+
+
+def _fit_instrument(material, originals: list | tuple = ()) -> str:
+    """originals: the instruments heard in the song. The recorded instruments that suit its own tune, best first, each with its
+    reason and the play that puts it under the recording; none where none fits."""
+    if not (fit := brief.optional("instrument_fit")):
+        raise ValueError("the instrument choice (producer/instrument_fit.py) is not in this studio yet")
+    got = fit.best(material, list(originals))
+    return json.dumps(got, ensure_ascii=False, default=str) if got else "no recorded instrument fits: keep the song's own recording alone"
+
+
 def _style(material, name: str, variant: str = "") -> str:
     """name: one style whole (its drums, bass, chords, hook and arrangements); variant: as that variant plays it."""
     if not ((styles := brief.optional("styles")) and name in styles.names()):
@@ -367,8 +385,10 @@ def _style(material, name: str, variant: str = "") -> str:
 
 TOOLS: dict[str, Callable] = {"tune": _tune, "chords": _chords, "song": _song, "words": _sung, "sound": _sound,      # tool(material, **args) -> text
                               "drum": _drum, "how": _how, "step": _step, "engineer": _engineer, "bass_line": _bass_line,
-                              "rhythm": _rhythm, "knowledge": _pool, "loops": _loops, "style": _style, "kick_choice": _kick_choice, "vocal_plan": _vocal_plan}
-NEEDS = {"loops": "voice_loops", "kick_choice": "kick_choice", "vocal_plan": "voice_plan"}      # listed only with their module
+                              "rhythm": _rhythm, "knowledge": _pool, "loops": _loops, "style": _style, "kick_choice": _kick_choice, "vocal_plan": _vocal_plan, "form": _form,
+                              "fit_instrument": _fit_instrument}
+NEEDS = {"loops": "voice_loops", "kick_choice": "kick_choice", "vocal_plan": "voice_plan", "form": "forms",
+         "fit_instrument": "instrument_fit"}                                                      # listed only with their module
 IMPROVE = """- improve: (no arguments) the mix engineer works on your last played score - he measures, moves, renders, up to four rounds,
 which takes minutes - and gives what he changed and what is still off."""
 
@@ -907,6 +927,40 @@ def _original(room: _Room) -> str:
     return said
 
 
+def _known(room: _Room) -> dict:
+    """The original heard passage by passage before the plan (``taste.know``), asked once a run and kept; {} without ears."""
+    kept = room.out / "know.json"
+    if kept.is_file():
+        return json.loads(kept.read_text(encoding="utf-8"))
+    if not (getattr(room.hear, "know", None) and room.affordable()):
+        return {}
+    try:
+        got = room.ears(lambda: room.hear.know(room.material))
+    except Exception as exc:  # noqa: BLE001 - he can plan without it
+        log.warning("the ears did not hear the original passage by passage (%s)", type(exc).__name__)
+        return {}
+    if not str(got.get("text", "NOT HEARD")).startswith("NOT HEARD"):
+        _write(kept, _json(got))
+    return got
+
+
+def _gate(room: _Room, folder: str | Path, originals: list[str]) -> dict:
+    """The taste gate's verdict on the run (``taste.gate``): without ears "not listened"; anything that stops ears which were
+    given from judging is "not judged", which is no pass."""
+    def unjudged(why: str) -> dict:
+        return {"verdict": "not judged", "why": why, "text": getattr(brief.optional("taste"), "NOT_JUDGED", NOT_JUDGED)}
+
+    if not (gate := getattr(room.hear, "gate", None)):
+        return {"verdict": "not listened", "why": "no ears were given", "text": ""}
+    if not room.affordable():
+        return unjudged(f"the cap of ${room.cap_usd:.2f} is reached")
+    try:
+        return room.ears(lambda: gate(room.out, folder, originals))
+    except Exception as exc:  # noqa: BLE001 - the remix is on disk; it has not passed
+        _write(room.out / "gate_error.txt", traceback.format_exc())
+        return unjudged(f"{type(exc).__name__}: {exc}")
+
+
 def _affordable(ask: Ask, out: Path, before: str, question: str, left: float, usd_per_m: tuple[float, float]) -> bool:
     """Whether another call fits what is left. A door with ``afford`` answers for itself, by the worst the call can cost, and
     holds its output to that; one without is judged by the dearest call so far."""
@@ -951,7 +1005,9 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
         _write(out / "questions.md", working_order.questions_page(told))
         if told:
             task += "\nWHAT THE PERSON HAS SAID: " + "; ".join(f"step {n}: {said}" for n, said in sorted(told.items()))
-    before = brief.text(brief.blocks(task, material, style=style, protocol=protocol(order), heard=_original(room), order=order))
+    known = _known(room)
+    heard = "\n\n".join(x for x in (_original(room), known.get("text", "")) if x)
+    before = brief.text(brief.blocks(task, material, style=style, protocol=protocol(order), heard=heard, order=order))
     _write(out / "brief.txt", before)
     while (out / "turns" / f"{len(done_turns) + 1:02d}" / "turn.json").is_file():
         done_turns.append(json.loads((out / "turns" / f"{len(done_turns) + 1:02d}" / "turn.json").read_text(encoding="utf-8")))
@@ -978,17 +1034,30 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
         stopped = _over(done_turns, turns)
 
     best = _best(done_turns)
-    _keep_best(out, done_turns)
-    result = {"done": bool(done_turns and done_turns[-1].get("done")), "best": best and best["no"], "stopped": stopped, "usd": spent(out)}
+    file = out / "result.json"
+    before_now = json.loads(file.read_text(encoding="utf-8")) if file.is_file() else {}
+    judged = before_now.get("taste") or {}
+    if best and judged.get("best") == best["no"] and judged.get("verdict") in ("passed", "refused"):
+        taste = {**judged, "text": before_now.get("refusal", "")}        # heard already, and its choice of lead stays
+    else:
+        _keep_best(out, done_turns)
+        carriers = list(dict.fromkeys(str(p["carrier"]) for p in known.get("passages", []) if p.get("carrier")))
+        taste = _gate(room, folder, carriers) if best else None
+    passing = not taste or taste["verdict"] not in ("refused", "not judged")
+    result = {"done": bool(done_turns and done_turns[-1].get("done")) and passing, "best": best and best["no"], "stopped": stopped,
+              "usd": spent(out)}
+    if taste:
+        result["taste"] = {"verdict": taste["verdict"], "why": taste.get("why", ""), "best": best["no"]}
+        if not passing:
+            result["refusal"] = taste.get("text") or NOT_JUDGED
     if order:
         account = _steps_of([t for t in done_turns if best and t["no"] <= best["no"]])
         _write(out / "steps.md", working_order.page(account))
         asked = {n: words for n, (how, words) in account.items() if how == "ask" and n not in working_order.QUESTIONS}
         asked.update({n: question for n, (question, _) in working_order.QUESTIONS.items() if n not in told})
         result["ask"] = [list(x) for x in sorted(asked.items())]
-    file = out / "result.json"
-    before_now = json.loads(file.read_text(encoding="utf-8")) if file.is_file() else {}
     _write(file, _json(result))                      # the delivery reads it
-    result["delivery"] = _delivery(out, folder, result["best"], before_now)
+    result["delivery"] = (_delivery(out, folder, result["best"], before_now) if passing else
+                          {"ok": False, "why": [f"the taste gate: {taste['verdict']}: {taste.get('why', '')}"]})
     _write(file, _json(result))
     return {**result, "turns": done_turns}

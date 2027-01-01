@@ -178,6 +178,9 @@ def _ears(out: Path, ears_cap: float):
     hear.spent, hear.allow = spent, allow
     hear.meet = lambda material: counted(lambda: hearing.meet(material, ears))
     hear.compare = lambda a, b: counted(lambda: hearing.compare(a, b, BETTER, ears).text)
+    if taste := brief.optional("taste"):
+        hear.know = lambda material: counted(lambda: taste.know(material, ears))
+        hear.gate = lambda run, folder, originals=(): counted(lambda: taste.gate(run, folder, ears, originals=tuple(originals)))
     return hear
 
 
@@ -278,7 +281,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"delivery: {got.get('folder')}" if got.get("ok") else f"delivery not made: {'; '.join(map(str, got.get('why') or []))}")
     if made.get("ask"):
         print("left to a person:\n" + "\n".join(f"- step {n}: {words}" for n, words in made["ask"]))
-    return 0 if made["best"] else 1
+    if made.get("refusal"):
+        print(f"TO THE CUSTOMER: {made['refusal']}")                # the last word (DJAI-703)
+    return 0 if made["best"] and not made.get("refusal") else 1
 
 
 if __name__ == "__main__":
