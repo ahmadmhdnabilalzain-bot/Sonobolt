@@ -1,7 +1,8 @@
 """The producer's recorded sounds on disk: which files, from where, under which licence, and that they are those files.
 
     python -m djai.lean.producer.packs list                 # every pack: licence, size, how much of it is here
-    python -m djai.lean.producer.packs fetch  [PACK ...]    # downloads what is missing, refuses other bytes, writes CREDITS
+    python -m djai.lean.producer.packs fetch                # the usual packs (CORE_PACKS): downloads what is missing
+    python -m djai.lean.producer.packs fetch  all | PACK ... # every pack, or the named ones; other bytes are refused
     python -m djai.lean.producer.packs verify [PACK ...]    # reads every file again and compares its SHA-256
     python -m djai.lean.producer.packs pin    MANIFEST      # writer's tool: fills in the SHA-256 and size of new files
 
@@ -21,7 +22,8 @@ A pack is one manifest ``pack_<name>.json`` beside this module (found by its nam
 member is taken out; the hash and size are the member's, so the archive may be repacked but its sounds may not change.
 
 A file may carry ``license``, ``license_url``, ``evidence`` and ``credit`` of its own where a pack mixes them (recordings
-of many people). Audio lives outside Git (DJAI-037) in the folder ``DJAI_PRODUCER_SOUNDS``, by default
+of many people). A fetch that is broken off goes on where it stood: a file that is here and right is not asked for again (an
+archive is asked for again while any file of it is missing). Audio lives outside Git (DJAI-037) in the folder ``DJAI_PRODUCER_SOUNDS``, by default
 ``~/.cache/djai/producer_sounds``, as ``<folder>/<pack>/<file>``. Only ``fetch`` and ``pin`` open the network.
 """
 from __future__ import annotations
@@ -31,6 +33,7 @@ import io
 import json
 import os
 import threading
+import time
 import urllib.parse
 import urllib.request
 import zipfile
@@ -45,6 +48,12 @@ from ..filehash import sha256_file
 ENV = "DJAI_PRODUCER_SOUNDS"
 MANIFESTS = Path(__file__).parent
 ALLOWED = ("CC0-1.0", "PUBLIC-DOMAIN", "CC-BY-3.0", "CC-BY-4.0")     # usable inside a paid, automatic service
+# the least a machine that remixes Arabic pop needs, about 340 MB: piano, strings and violin, flute and oboe, zither, nylon guitar, bass
+CORE_PACKS = ("inst_upright", "inst_strings", "inst_winds", "inst_tranh", "inst_classical", "inst_meatbass")
+
+
+class Offline(ValueError):
+    """Nothing answered: there is no network, or the host does not reply."""
 
 
 @dataclass(frozen=True)
@@ -168,8 +177,10 @@ def _download(url: str) -> bytes:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "sound-fetch"}), timeout=120) as r:
                 return r.read()
         except OSError as exc:
-            if attempt == 3 or getattr(exc, "code", 500) in (401, 403, 404):
-                raise ValueError(f"{url}: {exc}") from exc
+            code = getattr(exc, "code", None)            # an HTTP answer has one, a dead line has none
+            if attempt == 3 or code in (401, 403, 404):
+                raise (ValueError if code else Offline)(f"{url}: {exc}") from exc
+            time.sleep(2 ** attempt)
     raise AssertionError
 
 
@@ -205,16 +216,29 @@ def fetch(names: Iterable[str] | None = None, *, folder: str | Path | None = Non
                 todo.append((pack, f, path))
 
     take = _taker(download)
+    dead: list[str] = []
+    gone = threading.Event()
 
     def one(item) -> None:
         pack, f, path = item
-        data = take(f.url)
+        if gone.is_set():
+            return
+        try:
+            data = take(f.url)
+        except Offline as exc:                  # no use asking for the rest
+            dead.append(str(exc))
+            gone.set()
+            return
         if hashlib.sha256(data).hexdigest() != f.sha256:
             raise ValueError(f"{pack.name}, {f.name}: the downloaded file is not the one that was recorded")
         _write(path, data)
 
     with ThreadPoolExecutor(max(jobs, 1)) as pool:
         list(pool.map(one, todo))
+    if gone.is_set():
+        left = sum(not path.is_file() for _, _, path in todo)
+        raise Offline(f"no network: {left} of {len(todo)} files are still to come. What has come is kept; run the same command "
+                      f"again when there is a line. ({dead[0]})")
     for pack in chosen:
         _write(root(folder) / pack.name / "CREDITS.txt", credits([pack.name]).encode())
     return len(todo)
@@ -270,7 +294,8 @@ def main(argv=None) -> int:
         if a.do == "pin":
             sys.stdout.write(f"{pin(a.manifest)} files pinned\n")
         elif a.do == "fetch":
-            sys.stdout.write(f"{fetch(a.pack)} files fetched into {root()}\n")
+            usual = not a.pack or a.pack == ["core"]
+            sys.stdout.write(f"{fetch(list(CORE_PACKS) if usual else None if a.pack == ['all'] else a.pack)} files fetched into {root()}\n")
         elif a.do == "verify":
             wrong = verify(a.pack)
             sys.stdout.write("\n".join(wrong or ["ok"]) + "\n")
@@ -281,6 +306,9 @@ def main(argv=None) -> int:
                 sys.stdout.write(f"{p.name}: {p.license}, {here}/{len(p.files)} files here, "
                                  f"{sum(f.bytes for f in p.files.values()) / 1e6:.1f} MB  {p.page}\n")
             sys.stdout.write(f"folder: {root()}\n")
+    except Offline as exc:
+        sys.stderr.write(f"packs: {exc}\n")
+        return 1
     except ValueError as exc:
         ap.error(str(exc))
     return 0

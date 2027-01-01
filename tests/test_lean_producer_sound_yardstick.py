@@ -168,12 +168,8 @@ REPORTED = {
     ("late", "claps and shakers whose main burst or stroke follows an audible first one"):
         "hit.clap_bright hit.clap_group hit.clap_house hit.clap_tight hit.clap_wide hit.darbuka2_5 hit.maracas hit.shaker_down "
         "hit.shaker_slow hit.shaker_soft hit.shaker_up hit.stomp",
-    ("cut", "ends 29 dB under its peak"): "hit.frame_hand",
     # recorded instruments (sounds_instruments)
-    ("late", "bowed and blown recordings that reach half their peak 16 to 40 ms after the written start, lead-in and all"):
-        "brass.stabs fiddle.erhu_short organ.accordion reed.chanter strings.section strings.stabs strings.violin "
-        "strings.violin_short wind.flute_short",
-    ("peak", "levelled by loudness, a very short strike passes 0 dBFS by 3 to 13 dB"): "guitar.muted guitar.steel piano.house",
+    ("peak", "levelled by loudness, a very short strike passes 0 dBFS by 3 to 13 dB"): "brass.stabs guitar.muted guitar.steel strings.pizz",
     ("pitch", "its top note sustains 25 cents flat"): "strings.violin",
     # racks (sounds_racks)
     ("octave", "by design: a layer doubles the note an octave below"): "rack.festival_lead rack.violin_shine",

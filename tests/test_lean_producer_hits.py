@@ -180,6 +180,23 @@ def test_every_sound_of_the_table_is_whole_and_registered():
         assert all(file in every[pack].files for pack, file in H.files_of(e)), name
 
 
+def test_no_recording_is_so_quiet_that_its_bit_steps_show():
+    """Every hit is levelled up to the same peak, so a take recorded 30 dB over its last bit plays with that noise 30 dB
+    under the hit. Judged on the files that are fetched here."""
+    here = [(name, packs.packs()[pack], file) for name, e in H.table().items() for layer in e["layers"] for pack, file in layer
+            if packs.packs()[pack].here(file)]
+    if not here:
+        pytest.skip("no sample packs on this machine")
+    bit = {"PCM_U8": 2.0 ** -7, "PCM_16": 2.0 ** -15, "PCM_24": 2.0 ** -23}
+    poor = []
+    for name, pack, file in here:
+        path = pack.path(file)
+        over = 20 * np.log10(np.abs(sf.read(path)[0]).max() / bit.get(sf.info(path).subtype, 2.0 ** -23))
+        if over < 45:
+            poor.append(f"{name}: {file} {over:.0f} dB")
+    assert not poor, poor
+
+
 def test_a_sound_without_its_files_is_not_ready(tmp_path, monkeypatch):
     monkeypatch.setenv(packs.ENV, str(tmp_path))
     packs.packs.cache_clear()

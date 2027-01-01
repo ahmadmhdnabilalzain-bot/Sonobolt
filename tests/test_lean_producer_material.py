@@ -119,3 +119,16 @@ def test_text_tells_him_the_song_without_a_title(loaded, song_folder):
     assert "SECRET" not in said
     for part in ("120 BPM", "8 bars", "chorus 5-9", "THE VOICE", "bars 1.00-3.00", "bars 5.00-7.00", "rests", "one two three"):
         assert part in said, part
+
+
+def test_long_singing_is_cut_at_its_widest_breaths_and_unpitched_voice_is_said(tmp_path):
+    # ten bars' worth of syllables with short breaths, a wider one every two bars, in an 8 bar song: then a shout without pitch
+    line = [(k, 0.8 if k % 8 == 7 else 0.95, 62 + k % 5) for k in range(0, 24)]
+    voice = track(line)
+    noise = np.random.default_rng(3).standard_normal(4 * BEAT).astype(np.float32) * 0.1
+    voice[BEAT0 + 28 * BEAT:BEAT0 + 32 * BEAT] += noise
+    folder = write_folder(tmp_path / "9", voice, track([(0, 32, 60, 0.05)]), track([(0, 32, 36, 0.2)]), clicks(), no="9")
+    song = material.load(folder)
+    assert all(b - a <= 4.05 for a, b in song.phrases) and len(song.phrases) >= 3
+    rows = [r for r in song.text().splitlines() if r.startswith("  bars ")]
+    assert "no pitch" in rows[-1] and not any("no pitch" in r for r in rows[:-1])

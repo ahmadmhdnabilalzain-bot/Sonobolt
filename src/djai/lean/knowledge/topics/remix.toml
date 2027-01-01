@@ -871,12 +871,12 @@ stages = ["remix"]
 symptoms = ["dull", "sounds_artificial"]
 when = "A repeating pluck or chord pattern over a straight kick sounds stiff."
 unless = "A straight, driving style such as a festival drop."
-do = "Give that track some swing, roughly 0.2 to 0.4, while the kick stays straight, and soften the exact hit point with a light shaker or tambourine."
-because = "A much-streamed remix owes part of its bounce to plucks swung by about 22 to 40 percent."
+do = "Give that track some swing, roughly 0.1 to 0.2 and never past what the style allows, while the kick stays straight, and soften the exact hit point with a light shaker or tambourine."
+because = "A much-streamed remix owes part of its bounce to swung plucks; the study gives 22 to 40 percent on its own scale, which is not the score's swing value."
 listen_for = "A bounce that feels late or drunk: reduce the swing."
 basis = "practice"
 source = "https://www.musicradar.com/news/seeb-i-took-a-pill-in-ibiza-swing (search extract) and https://www.uio.no/ritmo/english/news-and-events/news/2023/this-is-how-they-created-the-track-that-has-more-t.html (search extract)"
-own = "Mapping the swing percentage onto the score's swing value."
+own = "The score values; the styles set their own most."
 
 [[entry]]
 id = "remix.harmony-after-tempo"

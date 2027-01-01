@@ -149,8 +149,8 @@ high-pass on the music rising through the build.
 ## How the file holds four variants
 Drum, bass and chord patterns and arrangements carry `variant = "piano" | "tech" | "slap" | "deep"` (and say so in their
 names); those without one serve all four. An arrangement takes the patterns of its variant and the shared ones, and the
-loader checks that they are enough. Tempo, swing, balance and loudness are one value a style in the shared format, so the
-style's words give each variant's own.
+loader checks that they are enough. Each variant's tempo, swing, loudness, bass sound and changes of balance and duck are
+its `[variants.<name>]` table.
 
 ## Loudness
 | variant | target (LUFS) | what it rests on |

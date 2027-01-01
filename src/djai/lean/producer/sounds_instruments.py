@@ -7,7 +7,8 @@ fetch``). A file of a set is ``<set>/<midi>_v<layer>_r<take>``: the note the mak
   the pitch asked for, quarter tones too.
 * **Loudness.** Every recording is brought to one K-weighted level; ``velocity`` then sets the level and picks the layer.
 * **Length.** Bowed and blown sounds loop (a seam found by likeness, cross-faded); struck and plucked ones die by themselves.
-* **On time.** A recording that swells begins that much early (``Take.lead``), so that it is heard on the beat.
+* **On time.** A recording that swells is cut in to where it is half way up (``strike``), so that it is on the beat and
+  nothing of it sounds before. ``attack`` puts a swell back where one is wanted.
 * **Legato.** On the one-voice instruments a note that follows straight on takes over without a new attack.
 """
 from __future__ import annotations
@@ -32,7 +33,7 @@ _FILE = re.compile(r"^(?P<set>[^/]+)/(?P<midi>\d{3})_v(?P<layer>\d+)_r(?P<take>\
 LEGATO_GAP, LEGATO_LAP, CROSS = 0.03, 0.09, 0.06      # seconds
 LONGEST = 14.0                                        # seconds kept of a recording
 HARMONICS = range(1, 9)                               # the overtones the tuner looks at
-HEARD_DB, EARLY, MOST_EARLY = -12.0, 0.008, 0.15      # a note is "there" at this level under its peak; seconds before and at most
+BEFORE = 0.006                                        # seconds kept before a recording is half way up
 
 
 @dataclass(frozen=True)
@@ -60,7 +61,6 @@ class Take:
     gain: float
     loop: np.ndarray | None       # the seamless stretch that repeats after ``start`` frames
     start: int
-    lead: int                     # frames from the beginning until the note is there (``HEARD_DB``)
 
     def frames(self, n: int) -> np.ndarray:
         """The first ``n`` frames, looped as often as needed; a sound that does not loop just ends."""
@@ -106,8 +106,8 @@ def cents_off(mono: np.ndarray, rate: int, midi: float, span: float = 150.0) -> 
 
 def ensemble_cents(mono: np.ndarray, rate: int, midi: float) -> float:
     """The same for many voices at once, which have no one pitch: the power-weighted mean of where the energy lies within
-    0.7 semitones of each of the first four overtones, over 3 s."""
-    seg = mono[int(0.05 * rate):int(3.05 * rate)]
+    0.7 semitones of each of the first four overtones, over 6 s."""
+    seg = mono[int(0.05 * rate):int(6.05 * rate)]
     power = np.abs(np.fft.rfft(seg * np.hanning(len(seg)), 1 << 19)) ** 2
     hz = np.arange(len(power)) * rate / (1 << 19)
     got, weight = [], []
@@ -128,6 +128,19 @@ def _envelope(x: np.ndarray, rate: int, win: float) -> np.ndarray:
     at = np.arange(len(x))
     lo, hi = np.maximum(at - n // 2, 0), np.minimum(at + n - n // 2, len(x))
     return np.sqrt(np.maximum(run[hi] - run[lo], 0.0) / n)
+
+
+def strike(audio: np.ndarray, rate: int) -> int:
+    """The frame to begin at: a few ms before the sound passes half (0.55) of the peak of what then follows within 150 ms."""
+    env = _envelope(np.abs(audio[:int(2 * rate)]).max(1), rate, 0.003)
+    begin = 0
+    for _ in range(8):                                                    # the later it begins, the higher that peak may be
+        window = env[begin:begin + int(0.15 * rate)]
+        at = max(begin + int(np.argmax(window > 0.55 * window.max())) - int(BEFORE * rate), 0)
+        if at <= begin:
+            break
+        begin = at
+    return begin
 
 
 def _seam(audio: np.ndarray, rate: int) -> tuple[np.ndarray | None, int]:
@@ -166,23 +179,26 @@ def read_take(path: Path, midi: int, loop: bool, onset: float, chorus: bool = Fa
     audio = np.repeat(audio, 2, 1) if audio.shape[1] == 1 else audio[:, :2].copy()
     env = _envelope(audio.mean(1), rate, 0.005)
     begin = int(np.argmax(env >= env.max() * 10 ** (onset / 20)))
-    audio = audio[max(begin - int(0.004 * rate), 0):][:int(LONGEST * rate)]
-    fade = min(int((0.012 if onset > -30 else 0.002) * rate), len(audio))
+    audio = audio[max(begin - int(0.004 * rate), 0):]
+    audio = audio[strike(audio, rate):][:int(LONGEST * rate)].copy()
+    fade = min(int((0.006 if onset > -30 else 0.002) * rate), len(audio))
     audio[:fade] *= np.linspace(0.0, 1.0, fade, dtype=np.float32)[:, None]
     mono = audio.mean(1).astype(np.float64)
-    env = _envelope(mono[:int(0.6 * rate)], rate, 0.01)
-    lead = int(np.argmax(env >= env.max() * 10 ** (HEARD_DB / 20)))
-    power = np.sum(np.square(k_weight(audio[:lead + int(0.5 * rate)], rate)), axis=1)   # levelled by how the note begins
+    power = np.sum(np.square(k_weight(audio[:int(0.5 * rate)], rate)), axis=1)     # levelled by how the note begins
     win = min(int(0.4 * rate), len(power))
     run = np.concatenate([[0.0], np.cumsum(power)])
     loudest = float(np.max(run[win:] - run[:-win])) / win
     gain = 10 ** (LEVEL_DB / 20) / max(np.sqrt(loudest / 2), 1e-6)
+    if chorus:                                                 # a hall's low end differs between the sides: keep it in the middle
+        side = sosfilt(butter(4, 180, "highpass", fs=rate, output="sos"), (audio[:, 0] - audio[:, 1]) / 2).astype(np.float32)
+        middle = audio.mean(1)
+        audio = np.stack([middle + side, middle - side], axis=1)
     body, start = _seam(audio, rate) if loop else (None, 0)
     if body is None:                                                      # the file may be cut off while still sounding
         tail = min(int(0.02 * rate), len(audio))
         audio[len(audio) - tail:] *= np.linspace(1.0, 0.0, tail, dtype=np.float32)[:, None]
     off = (ensemble_cents if chorus else cents_off)(mono, rate, midi)
-    return Take(audio, rate, midi + off / 100, float(gain), body, start, lead)
+    return Take(audio, rate, midi + off / 100, float(gain), body, start)
 
 
 def zones(voice: tuple) -> dict:
@@ -246,8 +262,7 @@ def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.n
             ratio = 2.0 ** ((e.pitch - take.root) / 12) * take.rate / rate
             frac = Fraction(1 / ratio).limit_denominator(4000)
             skipped = int(skip * rate)
-            early = 0 if i in slurred else max(int(min(take.lead / ratio, MOST_EARLY * rate)) - int(EARLY * rate), 0)
-            want = skipped + early + int((hold + fall) * rate)
+            want = skipped + int((hold + fall) * rate)
             key = (takes[e.nth % len(takes)], frac)
             shifted, whole = resampled.get(key, (None, False))
             if shifted is None or (len(shifted) < want and not whole):
@@ -262,17 +277,13 @@ def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.n
                 n = min(rise, len(y))
                 y[:n] *= np.sin(np.linspace(0, np.pi / 2, rise, dtype=np.float32)[:n])[:, None] if i in slurred else \
                     np.linspace(0, 1, rise, dtype=np.float32)[:n, None]
-            off = early + int(hold * rate)
+            off = int(hold * rate)
             if off < len(y):
                 n = max(int(fall * rate), 1)
                 t = np.arange(len(y) - off, dtype=np.float32) / n
                 shape = np.cos(np.clip(t, 0, 1) * np.pi / 2) if i in cut else np.square(np.clip(1 - t, 0, 1))
                 y[off:] *= shape[:, None]
-            at = int(round(e.start * rate)) - early
-            if at < 0:                                      # nothing comes before time 0: the swell is cut short there
-                y, at = y[-at:], 0
-                y[:int(0.003 * rate)] *= np.linspace(0, 1, len(y[:int(0.003 * rate)]), dtype=np.float32)[:, None]
-            notes.append((at, y))
+            notes.append((int(round(e.start * rate)), y))
     end = max((at + len(y) for at, y in notes), default=0)
     out = np.zeros((end, 2), np.float32)
     for at, y in notes:
@@ -292,8 +303,6 @@ def _v(*sources: tuple) -> tuple:
     return (sources,)
 
 
-# what a machine needs at least for an Arabic pop remix: piano, strings and violin, flute and oboe, zither, nylon guitar, bass (340 MB)
-CORE_PACKS = ("inst_upright", "inst_strings", "inst_winds", "inst_tranh", "inst_classical", "inst_meatbass")
 STRINGS, SHORT, WINDS, BRASS = "inst_strings", "inst_strings_short", "inst_winds", "inst_brass"
 MALLETS, KEYS = "inst_mallets", "inst_vcsl_keys"
 INSTRUMENTS = [
@@ -343,8 +352,10 @@ INSTRUMENTS = [
          release=0.1),
     Inst("brass.stabs", "chords", "trumpet and trombone short together: brass hits",
          ((_one(BRASS, "trumpet_stac"),), (_one(BRASS, "trombone_stac"),)), 46, 74, release=0.12),
-    Inst("choir.ah", "texture", "choir singing ah, tenors and sopranos: held chords, lifts and drops",
-         _v(_one("inst_choir", "ah_t", 0, 62), _one("inst_choir", "ah_s", 62, 128)), 47, 80, loop=True, release=0.45, onset=-16, chorus=True),
+    # singers at several pitches: only two recordings of forty, and only where the mean of the voices and the strongest one both
+    # stand within 10 cents on every note, at the start and round the loop (docs/handover/20270101-producer-instruments.md)
+    Inst("choir.ah", "texture", "low tenor choir singing ah, D3 to B3 only: held chords under a lift or a break",
+         _v(_one("inst_choir", "ah_t")), 50, 59, loop=True, release=0.45, onset=-16, chorus=True),
     Inst("mallet.marimba", "lead", "marimba: woody plucks for afro house and amapiano hooks", _v(_one(MALLETS, "marimba")), 41, 96, release=0.4),
     Inst("mallet.kalimba", "lead", "kalimba (thumb piano): small glinting figures", _v(_one(MALLETS, "kalimba")), 57, 83, release=0.5),
     Inst("mallet.vibes", "chords", "vibraphone, hard mallets: ringing chords and bells", _v(_one(MALLETS, "vibes")), 53, 89, release=0.35),
