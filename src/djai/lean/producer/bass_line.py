@@ -15,7 +15,8 @@ Equal neighbours are one held note. Each style has its rhythm shapes: a drop tak
 song's own rhythm. A section with a kick, drums or the singer gets a bass unless its "why" says "no bass".
 
 ``python -m djai.lean.producer.bass_line measure BOOTH_FOLDER SCORE.json`` renders a score with its bass line and says, for
-every section with a kick, how far 35 to 62 Hz between the kicks lies under the whole.
+every section with a kick, how far 35 to 62 Hz between the kicks lies under the whole; exit status 1 when one lies more than
+12 dB under.
 
 Limits: one note a sixteenth, so slides and ornaments are not kept; the octave of the song's bass is not kept (the range
 holds each note once); nothing here was judged by ear.
@@ -397,14 +398,16 @@ def tool(material, **span) -> str:
 
 
 # ------------------------------------------------------------------------------------------------- what is left between the kicks
-AFTER_KICK = 1 / 3                # of a beat: this long after a kick is the kick's
+AFTER_KICK = 1 / 2                # of a beat: this long after a kick is the kick's and its tail's
 BAND = (35.0, 62.0)
+ENOUGH_DB = 12.0
 
 
 def between_kicks(score: dict, rendered) -> dict[str, float]:
-    """``{section: dB}``: 35 to 62 Hz against the whole mix, in the gaps from a third of a beat after each kick to the next
-    one, for each section that has a kick. Each gap is read on its own (a Hann window and its spectrum), so nothing of the
-    kick smears into it. A note at 65 Hz or higher (C2 to Eb2) lies over this band and counts little here."""
+    """``{section: dB}`` for each section with a kick: the 35 to 62 Hz of the mix in the gaps, from half a beat after a kick
+    to the next one, against the whole section, kicks and all. Each gap is read on its own (a Hann window and its
+    spectrum), so nothing of the kick smears into it. With no bass a section reads 14 dB under or lower (songs 66 and 99);
+    a note at 65 Hz or higher (C2 to Eb2) lies over this band and counts little."""
     mix = np.asarray(rendered.mix, np.float64).mean(axis=1)
     beat = 60.0 / score["bpm"]
     kicks = []
@@ -421,20 +424,20 @@ def between_kicks(score: dict, rendered) -> dict[str, float]:
     for section in score.get("sections") or []:
         a, b = section["from"], section["to"]
         here = [k for k in kicks if a - 1e-6 <= k < b]
-        low = whole = 0.0
+        gaps = []
         for kick, after in zip(here, [*here[1:], b]):
             start = rendered.at(kick) + int(AFTER_KICK * beat * rendered.rate)
             end = min(rendered.at(after), start + int(2 * beat * rendered.rate), len(mix))       # a long gap: its start
             if end - start < 0.05 * rendered.rate:
                 continue
-            piece = mix[start:end] * np.hanning(end - start)
+            window = np.hanning(end - start)
             nfft = max(1 << 14, end - start)
-            power = np.abs(np.fft.rfft(piece, nfft)) ** 2
+            power = np.abs(np.fft.rfft(mix[start:end] * window, nfft)) ** 2
             f = np.fft.rfftfreq(nfft, 1 / rendered.rate)
-            low += power[(f >= BAND[0]) & (f < BAND[1])].sum()
-            whole += power.sum()
-        if whole > 0:
-            out[section["name"]] = round(float(10 * np.log10(low / whole + 1e-20)), 1)
+            gaps.append(2 * power[(f >= BAND[0]) & (f < BAND[1])].sum() / (nfft * np.sum(window ** 2)))
+        if gaps:
+            whole = np.mean(mix[rendered.at(a):rendered.at(b)] ** 2)
+            out[section["name"]] = round(float(10 * np.log10(np.mean(gaps) / (whole + 1e-20) + 1e-20)), 1)
     return out
 
 
@@ -451,9 +454,9 @@ def main(argv: list[str]) -> int:
     score = agent.written_out({**json.loads(Path(argv[2]).read_text(encoding="utf-8")), "bass_line": True}, material)
     got = between_kicks(score, render.render(score, material))
     for name, db in got.items():
-        print(f"{name}: {db:g} dB{'' if db >= -12 else '  TOO LOW'}")
+        print(f"{name}: {db:g} dB{'' if db >= -ENOUGH_DB else '  TOO LOW'}")
     print("\n".join(line(score, material)[1]))
-    return 0
+    return int(any(db < -ENOUGH_DB for db in got.values()))
 
 
 if __name__ == "__main__":
