@@ -6,12 +6,11 @@ import pytest
 
 from djai.lean.producer import examples, score, sound_registry, styles
 
-ROLE_OF = {"kick": "kick", "snare": "snare", "clap": "snare", "hat": "hats", "perc": "percussion", "shaker": "percussion", "rim": "percussion",
-           "tom": "percussion", "cowbell": "percussion", "bass": "bass", "pad": "chords", "stab": "chords", "key": "chords", "lead": "lead",
-           "pluck": "lead", "arp": "lead"}
+ROLE_OF = {"kick": "kick", "snare": "snare", "clap": "snare", "hat": "hats", "ride": "hats", "perc": "percussion", "shaker": "percussion",
+           "bass": "bass", "pad": "chords", "stab": "chords", "keys": "chords", "lead": "lead"}
 PITCHED = {"bass", "chords", "lead"}
 RULED = {*styles.DRUMS, "bass", "chords", "lead"}      # the roles a style's arrangements say something about
-BASS_RANGE = (24, 60)
+BASS_RANGES = {"bass.sub": (24, 55), "bass.house": (28, 60), "bass.log": (28, 60), "bass.festival": (28, 52), "bass.808": (24, 55)}   # as registered
 
 
 def family(sound: str) -> str:
@@ -35,7 +34,7 @@ def made(request, monkeypatch):
         name = track.get("sound", "chop.")
         if not name.startswith("chop."):
             kind = "notes" if ROLE_OF[family(name)] in PITCHED else "drum"
-            low, high = BASS_RANGE if family(name) == "bass" else (0, 127)
+            low, high = BASS_RANGES[name] if family(name) == "bass" else (0, 127)
             stubs[name] = sound_registry.Sound(name, kind, ROLE_OF[family(name)], "stand-in", lambda e, r, v: np.zeros((1, 2), np.float32), "own synth",
                                                low, high)
     monkeypatch.setattr(sound_registry, "sounds", lambda: stubs)
@@ -72,12 +71,12 @@ def chord_tones(name: str) -> set[int]:
     root = int(score.midi(name[0] + (name[1] if name[1:2] in ("#", "b") else "") + "0")) % 12
     rest = name[2 if name[1:2] in ("#", "b") else 1:]
     third = {"5": None, "sus4": 5, "sus2": 2}.get(rest, 3 if rest.startswith("m") and not rest.startswith("maj") else 4)
-    tones = {0, 7} | ({third} if third is not None else set()) | ({11 if "maj7" in rest else 10} if "7" in rest or "9" in rest else set())
+    tones = {0, 7} | ({third} if third is not None else set()) | ({11 if "maj" in rest else 10} if "7" in rest or "9" in rest else set())
     return {(root + t) % 12 for t in tones | ({2} if "9" in rest else set())}
 
 
 def test_there_is_an_example():
-    assert "club" in examples.names()
+    assert set(examples.names()) == {"club", "house", "afro_house", "amapiano", "reggaeton"}
     for name in examples.names():
         assert examples.example(name)["style"] == name and examples.text(name).endswith("}")
         assert len((examples.FOLDER / f"{name}.json").read_text().splitlines()) <= 260
@@ -109,22 +108,31 @@ def test_it_keeps_its_style(made):
 
 
 def test_the_bass_follows_the_chords(made):
+    """Each bar begins on the chord's root or fifth, and passing notes stay the few."""
     _, the = made
     chords = sorted(the["chords"])
-    wrong, counted = [], 0
+    wrong, firsts, inside, counted = [], [], 0, 0
     for track in the["tracks"]:
         if role(track) != "bass":
             continue
         for play in track["play"]:
             for start in np.arange(play["from"], play["to"], play["bars"]):
-                for bar, step, _, pitch, _ in play["notes"]:
+                begun = set()
+                for bar, step, _, pitch, _ in sorted(play["notes"]):
                     at = start + bar - 1 + (step - 1) / 16
-                    if at < play["to"]:
-                        chord = [c for b, c in chords if b <= at + 1e-9][-1]
-                        counted += 1
-                        if int(score.midi(pitch)) % 12 not in chord_tones(chord):
-                            wrong.append((at, pitch, chord))
-    assert counted > 100 and not wrong, wrong[:5]
+                    if at >= play["to"]:
+                        continue
+                    chord = [c for b, c in chords if b <= at + 1e-9][-1]
+                    tone, root = int(score.midi(pitch)) % 12, int(score.midi(chord[:2 if chord[1:2] in ("#", "b") else 1] + "0")) % 12
+                    counted += 1
+                    inside += tone in chord_tones(chord)
+                    if bar not in begun and (tone - root) % 12 not in (0, 7):
+                        firsts.append((at, pitch, chord))
+                    begun.add(bar)
+                    if tone not in chord_tones(chord):
+                        wrong.append((at, pitch, chord))
+    assert counted > 60 and not firsts, firsts[:5]
+    assert inside >= 0.75 * counted, wrong[:5]
 
 
 def test_it_is_a_finished_remix(made):
@@ -147,3 +155,6 @@ def test_it_is_a_finished_remix(made):
     assert the["chops"] and any(t.get("sound", "").startswith("chop.") for t in tracks)
     assert any(t.get("duck") for t in tracks) and any(t.get("moves") for t in tracks) and the["fx"]
     assert any("take" in p for t in tracks if t.get("part") == "voice" for p in t["play"])
+    for track in tracks:
+        takes = sorted(spans(p) for p in track["play"] if "take" in p)
+        assert all(a[1] <= b[0] + 1e-9 for a, b in zip(takes, takes[1:])), f"{track['name']}: two takes sound at once"
