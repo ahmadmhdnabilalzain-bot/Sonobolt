@@ -38,7 +38,7 @@ class Master(Strip):
         "glue_ratio": Num(1, 4, 1, "1 is off"),
         "glue_threshold_db": Num(-24, 0, -5, "from the mix's own loud level"),
         "mono_below": Num(0, 250, 0, "the low end to the middle, Hz"),
-        "clip_db": Num(0, 9, 0, "how far under the highest peak the soft clipper cuts"),
+        "clip_db": Num(0, 9, 0, "how far under the mix's own peaks (99.9th percentile) the soft clipper cuts"),
         "max_limit_db": Num(0, 18, 8, "the most the limiter takes off"),
         "fixed_gain_db": Num(-40, 60, -40, "use this gain into the limiter instead of searching (-40: search)"),
     }
@@ -61,8 +61,8 @@ class Master(Strip):
                                "max_limiting_db": 0.0, "said": "under the ceiling as it is"}
                 return y
         y = y / top                                             # from here the highest sample is 0 dBFS
-        if s["clip_db"] > 0:
-            y = Clip(ceiling_db=-s["clip_db"], knee_db=min(3.0, s["clip_db"])).apply(y)
+        if s["clip_db"] > 0:        # counted from the mix's own peaks: one stray spike must not use up the clipper
+            y = Clip(relative=True, ceiling_db=-s["clip_db"], knee_db=min(3.0, s["clip_db"])).apply(y)
         env = _envelope(y)
         energy = hop_energy(y.astype(np.float32), rate)
         loud = integrated_lufs(energy)

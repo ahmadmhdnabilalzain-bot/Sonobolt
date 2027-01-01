@@ -385,6 +385,17 @@ def test_silence_and_a_few_frames_do_no_harm():
             assert x.any() or not y.any(), kind
 
 
+def test_one_stray_spike_does_not_use_up_the_master():
+    x = song(8.0) * 0.5
+    spiky = x.copy()
+    spiky[RATE:RATE + 3] = 0.99                                     # three samples, far over everything else
+    plain, with_spike = d.master("house", lufs=-9), d.master("house", lufs=-9)
+    d.run(plain, x)
+    y = d.run(with_spike, spiky)
+    assert with_spike.report["reached"] and plain.report["reached"]
+    assert with_spike.report["lufs"] == pytest.approx(plain.report["lufs"], abs=0.2) and true_peak_dbtp(y)[0] <= d.CEILING_DBTP
+
+
 def test_the_meter_of_the_master_is_the_limiters():
     from djai.lean.producer.devices_master import _true_peak
     x = noise(2.0, 0.2) + sine(9000, 2.0, 0.5)
