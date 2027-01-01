@@ -75,13 +75,18 @@ def test_the_beat_line_says_where_the_hats_slip_and_by_how_much(song):
     assert slips and slips[0]["from"] == 9 and slips[-1]["to"] == BARS + 1
     assert all(x["ms"] == pytest.approx(-20, abs=5) for x in slips)
     assert not [x for x in found["slips"] if x["part"] == "kick"]
-    assert found["swing_ms"] == pytest.approx(18, abs=5)
-    assert reading.off_ms(found, 12, 2) == pytest.approx(-20, abs=5) and reading.off_ms(found, 2, 2) == 0
+    assert found["swing"]["e"] == pytest.approx(18, abs=5) and found["swing"]["a"] == pytest.approx(18, abs=5)
+    assert abs(found["swing"]["and"]) <= 4
+    assert reading.off_ms(found, 12, 2) == 0                                        # one part alone moves no start
+    assert reading.off_note(found, 12, 2).startswith("unsure: only the hats")
+    two = {**found, "slips": [*slips, {**slips[0], "part": "melody", "ms": -17.0}]}
+    assert reading.off_ms(two, 12, 2) == pytest.approx(-18.5, abs=4) and reading.off_note(two, 12, 2) == ""
+    assert reading.off_ms(two, 2, 2) == 0 and reading.off_note(two, 2, 2) == ""
 
 
 def test_a_straight_song_has_no_slip_and_no_swing():
     found = reading.beat_line(made(early_ms=0, swing_ms=0))
-    assert found["slips"] == [] and abs(found["swing_ms"]) <= 3
+    assert found["slips"] == [] and all(abs(v) <= 3 for v in found["swing"].values())
 
 
 def test_the_bass_line_is_read_step_by_step_and_a_rest_stays_a_rest(song):
@@ -119,3 +124,27 @@ def test_the_best_loop_is_two_bars_sung_again_with_clean_edges():
     best = reading.best_loop(loops)
     assert best["bar"] == 17 and best["state"] == "sure"
     assert reading.best_loop(loops[:3])["state"] == "unsure"
+
+
+def test_one_command_splits_only_where_no_parts_are_given(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from djai.lean import splitter
+    from djai.lean.booth import deck
+    from djai.lean.producer import material
+
+    split, made_from = [], []
+    monkeypatch.setattr(splitter, "mega", lambda source, stems, **kw: split.append(stems))
+    monkeypatch.setattr(material, "load", lambda folder: SimpleNamespace(text=lambda: "what he reads"))
+
+    def make(recording, stems, out, no, **kw):
+        made_from.append(stems)
+        (out / no).mkdir(parents=True, exist_ok=True)
+        return out / no
+
+    monkeypatch.setattr(deck, "make", make)
+    folder = reading.from_recording(tmp_path / "a.mp3", tmp_path, "7")
+    assert split == [tmp_path / "7-split"] and made_from[0] == tmp_path / "7-split" / splitter.FOLDER / "mega"
+    assert (folder / "material.txt").read_text() == "what he reads"
+    reading.from_recording(tmp_path / "a.mp3", tmp_path, "8", stems=tmp_path / "parts")
+    assert len(split) == 1 and made_from[1] == tmp_path / "parts"

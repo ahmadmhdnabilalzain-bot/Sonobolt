@@ -5,14 +5,15 @@
 One command: our own splitter when no parts are given, the booth's song folder (one exact tempo, parts, sections, words),
 every reading of ``material``, and ``OUT/NO/material.txt``, which is what the producer reads.
 
-Here: ``beat_line`` (where kick, hats and melody stand against the grid, the places where one slips, the swing),
+Here: ``beat_line`` (where kick, hats and melody stand against the grid, the places where one slips, the swing of each
+sixteenth between the beats),
 ``off_ms`` (how far a passage taken from such a place stands off), ``bass_line`` (the song's bass at 12 or 16 steps a
 bar, rests kept, sure or not bar by bar), ``peak`` (the loudest and highest sung passage with words that come back),
 ``dips`` (bars where the energy falls), ``best_loop`` and ``hook_choice`` (a first and a second thing to build on, with why).
 
 **Method.** A stroke is a steep rise of the level in a band (kick 30 to 150 Hz, hats above 6 kHz, melody 700 to 6000 Hz).
-Its place is held against the grid's eighths; the song's own middle of each part is the zero, so a band's delay cancels.
-Swing is how late the strokes between the eighths come against those on them. The bass is read with pYIN on the bass part.
+Its place is held against the grid; the place most stretches of a part agree on is its zero, so a band's delay cancels.
+Swing is how late each sixteenth between the beats comes against the beats around it. The bass is read with pYIN on the bass part.
 
 **Limits.** All of it reads the splitter's parts, leftovers included. A slip is called from 10 ms over four bars; shorter or
 smaller ones pass. The bass part misses what the kick covers; a note under a kick may read as a rest. "Peak" is a measure of
@@ -36,7 +37,9 @@ STROKE_DB, STROKE_GAP_MS = 6.0, 60
 STRONG = 0.3                 # of the strong strokes' rise: a weaker one does not place a beat
 NEAR = 0.35                  # of a sixteenth: a stroke farther from every place of the grid is not held against it
 SLIP_MS = 10.0
+SLIP_SPREAD_MS = 12.0        # the middle half of a window's strokes must lie this close for the window to say anything
 WINDOW_BARS, WINDOW_STROKES, SLIP_WINDOWS = 2, 4, 2
+PLACES = {1: "e", 2: "and", 3: "a"}          # the sixteenths between the beats
 SWING_STROKES = 20
 BASS_SR, BASS_HOP, BASS_FRAME = 4000, 40, 512        # 10 ms a step
 BASS_LOW, BASS_HIGH = 29.0, 350.0
@@ -90,30 +93,33 @@ def _usual(values: list[float]) -> float:
 
 def beat_line(song) -> dict:
     """Where the parts stand against the grid. ``slips``: ``{"part", "from", "to", "ms"}`` (bars from 1, ``to`` not
-    included, minus: early); ``swing_ms``: how late the strokes between the eighths come; ``drift_ms``: the farthest
-    window of the kick from its own middle; ``offsets``: ``{part: [[bar, ms], ...]}`` every two bars."""
+    included, minus: early), from the strokes on the beats; ``swing``: ``{"e", "and", "a"}``, how late each sixteenth
+    between the beats comes against the beats (minus: early); ``offsets``: ``{part: [[bar, ms], ...]}`` every two bars."""
     size = WINDOW_BARS * BEATS * 4
-    slips, offsets, between, drift = [], {}, [], []
+    slips, offsets, between = [], {}, {p: [] for p in PLACES}
     for part in BANDS:
         k, off = _offsets(song, part)
-        on = k % 2 == 0
-        if on.sum() < 16:
+        place = k % 4
+        counts = np.bincount(place, minlength=4)
+        if counts.max(initial=0) < 16:
             continue
+        on = place == (0 if counts[0] >= 16 else int(counts.argmax()))     # the beats, unless the part never hits them
         rows = []
         for bar in range(0, song.bars, WINDOW_BARS):
             there = (k >= bar * BEATS * 4) & (k < bar * BEATS * 4 + size)
             here = off[on & there]
             if len(here) >= WINDOW_STROKES:
                 middle = float(np.median(here))
-                rows.append([bar + 1, middle])
-                between.extend(off[~on & there] - middle)              # against its own neighbours: a slip cancels
+                if part != "kick" and counts[0] >= 16:
+                    for p in PLACES:
+                        between[p].extend(off[(place == p) & there] - middle)      # against its neighbours: a slip cancels
+                if np.subtract(*np.percentile(here, [75, 25])) <= SLIP_SPREAD_MS:
+                    rows.append([bar + 1, middle])
         if not rows:
             continue
         usual = _usual([ms for _, ms in rows])
         rows = [[bar, round(ms - usual, 1)] for bar, ms in rows]
         offsets[part] = rows
-        if part == "kick":
-            drift = [abs(ms) for _, ms in rows]
         run: list = []
         for bar, ms in [*rows, [None, 0.0]]:
             if run and (bar != run[-1][0] + WINDOW_BARS or abs(ms) < SLIP_MS or (ms < 0) != (run[-1][1] < 0)):
@@ -123,15 +129,28 @@ def beat_line(song) -> dict:
                 run = []
             if bar is not None and abs(ms) >= SLIP_MS:
                 run.append([bar, ms])
-    swing = round(float(np.median(between)), 1) if len(between) >= SWING_STROKES else None
-    return {"slips": slips, "swing_ms": swing, "drift_ms": round(float(max(drift)), 1) if drift else None, "offsets": offsets}
+    swing = {name: round(float(np.median(between[p])), 1) for p, name in PLACES.items() if len(between[p]) >= SWING_STROKES}
+    return {"slips": slips, "swing": swing, "offsets": offsets}
+
+
+def _slipped(line: dict, bar: float, bars: float) -> dict[str, float]:
+    return {s["part"]: s["ms"] for s in line["slips"] if s["from"] < bar + bars and bar < s["to"]}
 
 
 def off_ms(line: dict, bar: float, bars: float) -> float:
-    """How far the recording stands from the grid at song bars ``bar`` to ``bar + bars`` (minus: early), from the hats and
-    the melody: 0 unless a slip lies there. To place a take from there on the grid, move it by minus this."""
-    here = [s["ms"] for s in line["slips"] if s["part"] != "kick" and s["from"] < bar + bars and bar < s["to"]]
-    return round(float(np.median(here)), 1) if here else 0.0
+    """How far the recording stands from the grid at song bars ``bar`` to ``bar + bars`` (minus: early), where two parts
+    slip the same way (within ``SLIP_MS``); else 0. To place a take from there on the grid, move it by minus this."""
+    here = sorted(_slipped(line, bar, bars).values())
+    pairs = [(a + b) / 2 for a, b in zip(here, here[1:]) if b - a <= SLIP_MS and (a < 0) == (b < 0)]
+    return round(float(np.median(pairs)), 1) if pairs else 0.0
+
+
+def off_note(line: dict, bar: float, bars: float) -> str:
+    """What to say where something moves but no two parts agree; "" otherwise."""
+    here = _slipped(line, bar, bars)
+    if not here or off_ms(line, bar, bars):
+        return ""
+    return "unsure: only the " + " and the ".join(f"{part} ({ms:+.0f} ms)" for part, ms in sorted(here.items())) + " move here"
 
 
 # ------------------------------------------------------------------------------------------------- the bass line
