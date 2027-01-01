@@ -38,16 +38,21 @@ All of it is in `src/djai/lean/producer/`. `score.py` and `sound_registry.py` ar
 | --- | --- | --- |
 | Score | `score.py` | `check(score, song) -> [what is wrong]`, `manual()`, `midi(pitch)`, `hits(pattern)` |
 | Instruments | `sound_registry.py` | `register(Sound(...))`, `sounds()`, `Event`; a module `sounds_<family>.py` plugs itself in |
-| Own synths | `sounds_synth.py`, `sounds_drums.py` (and a folder of their own if needed) | bass, lead, pluck, pad, keys, arp, 808, log drum, made drums, risers and impacts |
-| Recorded sounds | `sounds_recorded.py`, `packs.py` | free-licence one-shots and instruments; fetched by command, pinned by hash, never in Git |
+| Made basses | `sounds_bass.py` | sub, 808, reese, pluck, slap and FM basses, log drum |
+| Made melody sounds | `sounds_synth.py` | leads, plucks, pads, keys, stabs, arps, with pitches between the semitones |
+| Made drums | `sounds_drums.py` | kicks, snares, claps, hats, percussion of every style |
+| Recorded drums | `sounds_hits.py`, `packs.py` | free-licence one-shots and hand percussion; `packs` fetches by command, pinned by hash, never in Git |
+| Recorded instruments | `sounds_instruments.py` | free-licence played instruments (piano, strings, guitar, brass, flute, oud and its family), through `packs` |
+| Transitions | `risers.py` | `make(kind, seconds, bpm, rate, key=None, seed=0) -> (frames, 2)` for every `fx` kind of the score; `peak_at(kind, seconds)`: where its moment lies |
 | Devices | `devices.py` | `strip(kind, **settings) -> daw Device`: what a channel strip, a bus and the master are built of; also `grooves()` (swing and timing templates) |
-| Song material | `material.py`, `tunes.py`, `voice.py` | `load(folder) -> Material`, below |
+| Song material | `material.py`, `tunes.py` | `load(folder) -> Material`, below |
+| The song's own sound | `voice.py` | `take(song, part, a, b, bpm, stretch=1, pitch=0)`, `chop(song, chop) -> Sound`, `clean(...)`: what `Material.take` calls |
 | Renderer | `render.py` | `render(score, material, bars=None) -> Rendered(rate, mix, tracks, at, report)`; `bars=(a, b)` renders only those |
-| Styles | `styles.py`, `styles/<name>.toml` | `style(name) -> Style` (tempo range, patterns, bass and chord habits, arrangements, balance per role, loudness), `manual(name)`, `fits(material) -> [(name, how well, why)]` |
+| Styles | `styles.py` (with `club`), `styles/<name>.toml` one each | `style(name) -> Style` (tempo range, patterns, bass and chord habits, arrangements, balance per role, loudness), `manual(name)`, `fits(material) -> [(name, how well, why)]` |
 | Checks | `checks.py` | `check(rendered, score, material) -> [Line(name, state, bar, text)]`, state `ok`, `unsure`, `fault` or `not measured` |
 | Ears | `hearing.py` | `hear(rendered, score, material, ask) -> [Line]`; off unless switched on, with a cap in dollars |
 | The agent | `agent.py`, `brief.py` | `make(task, folder, out, ask, hear=None) -> {"done", "turns"}`; `python -m djai.lean.producer ...` |
-| Knowledge | `knowledge/topics/remix.toml`, `knowledge/examples/remix.toml` | entries of the pool, stage `remix` |
+| Knowledge | `knowledge/topics/remix.toml`, `knowledge/examples/remix.toml`; `knowledge/topics/production.toml` | entries of the pool, stage `remix`: the remixer's decisions; the studio craft (sound, layers, tension, mix, master) |
 
 `Material`: `rate` (44100), `bpm`, `bars`, `parts` (names a score may use), `tunes` (`{"hook": Tune, ...}`), `chords` (`[[song bar, name], ...]`), `key`, `cents`, `sections`, `words`, and
 `take(part, a, b, bpm, stretch=1, pitch=0) -> (frames, 2)`: song bars a to b at the remix's tempo, exactly `(b - a) * stretch * 4 * 60 / bpm` seconds long. `facts()` gives `score.check` its `song`; `text()` is what the
