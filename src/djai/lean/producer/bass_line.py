@@ -14,6 +14,9 @@ transposed as they are; a bar without one loops the song's chorus; where that gi
 Equal neighbours are one held note. Each style has its rhythm shapes: a drop takes the style's moving one, the rest hold the
 song's own rhythm. A section with a kick, drums or the singer gets a bass unless its "why" says "no bass".
 
+``python -m djai.lean.producer.bass_line measure BOOTH_FOLDER SCORE.json`` renders a score with its bass line and says, for
+every section with a kick, how far 35 to 62 Hz between the kicks lies under the whole.
+
 Limits: one note a sixteenth, so slides and ornaments are not kept; the octave of the song's bass is not kept (the range
 holds each note once); nothing here was judged by ear.
 """
@@ -390,3 +393,69 @@ def tool(material, **span) -> str:
     rows.append(f"a section with no take of the song loops song bars {loop[0]} to {loop[0] + loop[1]} (\"loop\" changes it). "
                 f"Shapes by section (\"shape\"): {', '.join(SHAPES)}. A section is left without bass when its \"why\" says \"no bass\".")
     return "\n".join(rows)
+
+
+# ------------------------------------------------------------------------------------------------- what is left between the kicks
+AFTER_KICK = 1 / 3                # of a beat: this long after a kick is the kick's
+BAND = (35.0, 62.0)
+
+
+def between_kicks(score: dict, rendered) -> dict[str, float]:
+    """``{section: dB}``: 35 to 62 Hz against the whole mix, in the gaps from a third of a beat after each kick to the next
+    one, for each section that has a kick. Each gap is read on its own (a Hann window and its spectrum), so nothing of the
+    kick smears into it. A note at 65 Hz or higher (C2 to Eb2) lies over this band and counts little here."""
+    mix = np.asarray(rendered.mix, np.float64).mean(axis=1)
+    beat = 60.0 / score["bpm"]
+    kicks = []
+    for track in score.get("tracks") or []:
+        if _role(track) != "kick":
+            continue
+        for p in track.get("play") or []:
+            if "pattern" in p:
+                once, long = sc.hits(p["pattern"]), p["pattern"].count("|") + 1
+                for start in range(0, int(np.ceil(p["to"] - p["from"])), long):
+                    kicks += [x for bar, step, _ in once if (x := p["from"] + start + bar + step / 16) < p["to"]]
+    kicks = sorted(set(kicks))
+    out = {}
+    for section in score.get("sections") or []:
+        a, b = section["from"], section["to"]
+        here = [k for k in kicks if a - 1e-6 <= k < b]
+        low = whole = 0.0
+        for kick, after in zip(here, [*here[1:], b]):
+            start = rendered.at(kick) + int(AFTER_KICK * beat * rendered.rate)
+            end = min(rendered.at(after), start + int(2 * beat * rendered.rate), len(mix))       # a long gap: its start
+            if end - start < 0.05 * rendered.rate:
+                continue
+            piece = mix[start:end] * np.hanning(end - start)
+            nfft = max(1 << 14, end - start)
+            power = np.abs(np.fft.rfft(piece, nfft)) ** 2
+            f = np.fft.rfftfreq(nfft, 1 / rendered.rate)
+            low += power[(f >= BAND[0]) & (f < BAND[1])].sum()
+            whole += power.sum()
+        if whole > 0:
+            out[section["name"]] = round(float(10 * np.log10(low / whole + 1e-20)), 1)
+    return out
+
+
+def main(argv: list[str]) -> int:
+    import json
+    from pathlib import Path
+
+    from . import agent, render
+
+    if len(argv) != 3 or argv[0] != "measure":
+        print(__doc__)
+        return 2
+    material = agent.load(argv[1])
+    score = agent.written_out({**json.loads(Path(argv[2]).read_text(encoding="utf-8")), "bass_line": True}, material)
+    got = between_kicks(score, render.render(score, material))
+    for name, db in got.items():
+        print(f"{name}: {db:g} dB{'' if db >= -12 else '  TOO LOW'}")
+    print("\n".join(line(score, material)[1]))
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+
+    raise SystemExit(main(sys.argv[1:]))

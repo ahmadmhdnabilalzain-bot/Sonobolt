@@ -247,3 +247,27 @@ def test_the_agent_has_one_tool_and_writes_the_line_into_what_it_plays():
     played = agent.written_out(score, song)
     assert [t["name"] for t in played["tracks"]][-2:] == ["bass line", "bass line top"] and "bass_line" not in played
     assert "bass_line" in score                                  # what it wrote stays short
+
+
+class Played:
+    """A made render: 128 BPM is not needed, the clock is the score's own."""
+
+    def __init__(self, mix):
+        self.mix, self.rate = mix, RATE
+
+    def at(self, bar):
+        return int(round((bar - 1) * 2.0 * RATE))                 # 120 BPM: a bar is 2 s
+
+
+def test_the_low_end_between_the_kicks_is_read_by_section():
+    t = np.arange(8 * 2 * RATE) / RATE
+    mid, low = np.sin(2 * np.pi * 1000 * t), np.sin(2 * np.pi * 49 * t)
+    thump = (t % 0.5 < 0.15) * np.sin(2 * np.pi * 55 * t)              # a kick each beat: not counted
+    mix = mid + 10 * thump + np.where(t < 8, 0.5 * low, 0.05 * low)
+    score = {"bpm": BPM, "bars": 8,
+             "sections": [{"name": "a", "kind": "drop", "from": 1, "to": 5}, {"name": "b", "kind": "drop", "from": 5, "to": 9},],
+             "tracks": [{"name": "kick", "sound": "kick.punch", "play": [{"pattern": "X...X...X...X...", "from": 1, "to": 9}]}]}
+    got = bass_line.between_kicks(score, Played(np.stack([mix, mix], 1).astype(np.float32)))
+    assert got["a"] == pytest.approx(-7.0, abs=0.7) and got["b"] < -20       # 0.25/2 of 1.25/2, and next to nothing
+    score["tracks"][0]["play"] = [{"pattern": "X...X...X...X...", "from": 1, "to": 5}]
+    assert list(bass_line.between_kicks(score, Played(np.stack([mix, mix], 1).astype(np.float32)))) == ["a"]
