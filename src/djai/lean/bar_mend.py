@@ -20,7 +20,7 @@ import soundfile as sf
 from scipy.signal import resample_poly
 
 from .bar_check import BEATS, FAR_S, check_bars, pattern_drift
-from . import beat_one, file_check, grid_view, half_beat, hit_damage, pulse, quantise, smooth_map, two_tempo
+from . import beat_one, file_check, grid_view, half_beat, hit_damage, line_fit, pulse, quantise, smooth_map, two_tempo
 from .map_guard import keep_where_played
 from .groove_types import Check
 from .one_tempo import CHECK_TOL_MS, Song, measure_grid, remake
@@ -28,7 +28,7 @@ from .one_tempo import CHECK_TOL_MS, Song, measure_grid, remake
 ROUNDS = 3
 LOW_READABLE = 1 / 3         # fewer bars judged from the low drum than this share: its drift is not a number
 LEFT_BARS, LEFT_PCT = 8, 3.0   # this many bars this far from the tempo before them: the song has changed its tempo
-ORDER = ("line", "line_other", "smooth", "eased", "mended", "quantised", "followed", "stretches", "trimmed")    # the newest map last: it
+ORDER = ("line", "line_other", "smooth", "eased", "mended", "quantised", "followed", "stretches", "trimmed", "fitted")    # the newest map last: it
 # takes a song only from maps that break something, so that approved songs keep theirs
 START_BARS, MIN_TIMED_S = 16, 30.0    # a slip read this early is the start's own; shorter files are not timed
 SHIFT_MS, START_MS = 5.0, 8.0    # the seam's limits (switch_timing, grid_switch): a start further off is moved, counted
@@ -200,8 +200,11 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
     straight line at the pulse is built too and the one that reads better kept (``report["pulse"]["map"]``). The finished file must repeat at
     its own tempo (``report["pulse"]``). A pulse grid is built as one straight line: no step bends it. A song that changes
     its tempo and keeps each one is built part by part (``two_tempo``), unless ``split`` is off: a part is never cut
-    again. ``bpm``: build at this tempo whatever the song's own rounds to. ``keep_source``: leave ``report["source_s"]``. ``others``: a list that gets ``(name, make)`` for every other
-    candidate map, best first; ``make()`` finishes that one without building it again (``map_retry``)."""
+    again. ``bpm``: build at this tempo whatever the song's own rounds to. ``keep_source``: leave ``report["source_s"]``.
+    ``others``: a list that gets ``(name, make)`` for every other candidate map, best first; ``make()`` finishes that one
+    without building it again (``map_retry``). Where the played hits ask for another tempo than the straight line's, or
+    show where the recording was cut (``line_fit``), ``fitted`` stands first in that list: it is built only when ``make()``
+    is called, so the first build is the same with or without it."""
     if two_tempo.switched_on() and split and (tempos := two_tempo.plan(stems.get("drums"), stems.get("bass"), rate, beats_s, downbeats_s)):
         return two_tempo.make(remake_mended, mix, stems, beats_s, downbeats_s, rate, tempos, extra=extra, track=track, others=others)
     steady_beats, steady_downs, heard = steadied(stems, rate, beats_s, downbeats_s)
@@ -209,12 +212,12 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
     builders: dict[int, Callable] = {}
     builds = 0
 
-    def made(beats: np.ndarray, downs: np.ndarray, line: bool, other: float | None = None) -> Song:
+    def made(beats: np.ndarray, downs: np.ndarray, line: bool, other: float | None = None, held: tuple[Nudge, ...] = ()) -> Song:
         def build(nudges: tuple[Nudge, ...]) -> Song:
             nonlocal builds
             builds += 1
             forced = {"bpm": other or bpm} if other or bpm else {}
-            song = remake(mix, stems, beats, downs, rate, extra=extra, nudges=nudges, clock=True, **forced,
+            song = remake(mix, stems, beats, downs, rate, extra=extra, nudges=(*held, *nudges), clock=True, **forced,
                           guard=None if line else keep_where_played, one_line=line, wanders=not heard["steady"])
             song.report["nudges"] = nudges           # what this build was bent by, for one more correction on top
             return song
@@ -225,13 +228,16 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
         return built
 
     first = made(steady_beats, steady_downs, heard["used"])
+    line_grid = steady_beats, steady_downs      # where the line map's beats lie in the recording
     built: dict[str, Song] = {"line" if heard["used"] else "followed": first}
     line = first if heard["used"] else None
     tracked = heard["tracked_bpm"]
 
     def straight() -> Song:
+        nonlocal line_grid
         pulsed = min((heard["bpm"] * f for f in (0.5, 1.0, 2.0)), key=lambda t: abs(t / tracked - 1))
-        return made(*lined(stems, rate, pulsed, beats_s, downbeats_s), True)
+        line_grid = lined(stems, rate, pulsed, beats_s, downbeats_s)
+        return made(*line_grid, True)
 
     def seen(song: Song) -> tuple[int, int]:
         return damage(song, mix, stems["drums"])
@@ -320,6 +326,18 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
     if others is not None:
         ranked = sorted(sorted(built, key=ORDER.index), key=counts.__getitem__)
         others.extend((n, partial(finish, n)) for n in ranked if n != name)
+        found = None if line is None else line_fit.fitted(line_fit.heard(stems, rate), line_grid[0])
+        if found is not None:
+            bent, cuts = found
+            ones = [int(np.argmin(np.abs(line_grid[0] - at))) for at in line_grid[1]]
+
+            def fitted() -> Song:
+                built["fitted"] = made(bent, bent[ones], True, held=() if cuts is None else (cuts,))
+                built["fitted"].report["fitted_line"] = line_fit.told(bent, cuts)
+                counts["fitted"] = seen(built["fitted"])
+                return finish("fitted")
+
+            others.insert(0, ("fitted", fitted))
     return finish(name)
 
 
