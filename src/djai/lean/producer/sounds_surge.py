@@ -127,7 +127,7 @@ def _add(name: str, role: str, words: str, build, params: dict, low: float, high
         return _finish(build(events, rate, full), rate)
 
     register(Sound(name=name, kind="notes", role=role, words=words, make=make, licence="own synth", low=low, high=high,
-                   params=params, ready=door.ready))
+                   params=params, ready=door.ready, needs="surge"))
 
 
 def _params(glide: bool = False, **more) -> dict:
@@ -294,7 +294,8 @@ def _sharp_string(events, rate, v):
     return fx.reverb(y, rate, 2.2, -14, predelay_ms=25)
 
 
-_add("lead.club", "lead", "festival lead: two saw stacks an octave apart, a click at the front and a room; harder is brighter. "
+_add("lead.club", "lead", "a style choice for club and future rave, never the default for a song with an oriental tune. Festival lead: "
+     "two saw stacks an octave apart, a click at the front and a room; harder is brighter. "
      "Measured wide (side as strong as middle), even within 1 dB from MIDI 57 to 99; nobody has heard it", _club_lead,
      _params(glide=True), 55, 100)
 _add("pluck.pop", "lead", "bright pop pluck: a short filter snap over a low-filtered body, a click and a room. Measured wide, peaks 21 dB "
@@ -302,10 +303,10 @@ _add("pluck.pop", "lead", "bright pop pluck: a short filter snap over a low-filt
 _add("chords.wide", "chords", "wide chord stack of detuned saws for future bass and house, opening a little after each strike. Measured "
      "closest in tone to one remix's synth layers of the three, mono sum 3 dB down at worst; nobody has heard it", _wide_chords,
      _params(), 48, 88)
-_add("lead.khaleeji", "lead", "Gulf keyboard reed lead with a late vibrato and a slide: two saws and a narrow pulse, nasal at 1.8 kHz. "
+_add("lead.khaleeji", "lead", "synth, in the Gulf style: keyboard reed lead with a late vibrato and a slide: two saws and a narrow pulse, nasal at 1.8 kHz. "
      "Takes quarter tones. Measured wide and even within 1 dB from MIDI 57 to 93; nobody has heard it", _khaleeji_lead,
      _params(glide=True), 55, 96)
-_add("strings.khaleeji", "chords", "keyboard string section in the Gulf pop manner: slow-bowed saw stacks, two choruses, a long room. Takes "
+_add("strings.khaleeji", "chords", "synth, in the Gulf style: keyboard string section: slow-bowed saw stacks, two choruses, a long room. Takes "
      "quarter tones. Measured bright to 12 kHz, even within 2 dB from MIDI 50 to 92; nobody has heard it", _khaleeji_strings,
      _params(), 48, 96)
 _add("bell.dark", "lead", "dark bell: a plain sine under metal partials that die first, a soft strike and a long dim room. Measured "

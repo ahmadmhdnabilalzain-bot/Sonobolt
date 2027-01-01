@@ -53,6 +53,7 @@ class Sound:
     high: float = 127.0
     params: dict[str, Param] = field(default_factory=dict)
     ready: Callable[[], bool] = lambda: True
+    needs: str = ""             # "surge": it plays on Surge XT, which a machine may not have
 
     def values(self, given: dict | None = None) -> dict:
         return {k: float((given or {}).get(k, p.default)) for k, p in self.params.items()}
@@ -100,9 +101,30 @@ def _load(module: str) -> None:
         raise RuntimeError(f"the sound file {module.rsplit('.', 1)[-1]} does not load: {type(exc).__name__}: {exc}") from exc
 
 
-def manual() -> str:
-    """All ready sounds as the producer reads them, by family."""
+# older made sounds that measure weaker than a newer one (narrower, and further from a remix's tone): where the newer one can
+# play, they are in no default and not in the producer's list
+OLDER = {"lead.supersaw": "lead.club", "lead.pluck": "pluck.pop", "pluck.festival": "pluck.pop", "pluck.deep": "pluck.pop",
+         "chords.supersaw": "chords.wide"}
+
+
+def current(name: str) -> str:
+    """``name``, or the newer sound that takes its place on this machine."""
+    new = sounds().get(OLDER.get(name, ""))
+    return new.name if new is not None and new.ready() else name
+
+
+def without_surge() -> list[str]:
+    """The sounds this machine lacks because Surge XT is not installed, by name: never a thing to pass over in silence."""
+    return sorted(s.name for s in sounds().values() if s.needs == "surge" and not s.ready())
+
+
+def manual(everything: bool = False) -> str:
+    """The ready sounds as the producer reads them, by family; ``everything``: the older ones too, which the list leaves out."""
     rows = [f"- {s.name} ({s.kind}, {s.role}" + (f", MIDI {s.low:g} to {s.high:g}" if s.kind == "notes" else "") + f"): {s.words}"
             + "".join(f" [{k} {p.low:g} to {p.high:g}, usually {p.default:g}{': ' + p.words if p.words else ''}]" for k, p in s.params.items())
-            for s in sorted(sounds().values(), key=lambda s: s.name) if s.ready()]
+            for s in sorted(sounds().values(), key=lambda s: s.name) if s.ready() and (everything or current(s.name) == s.name)]
+    if missing := without_surge():
+        rows.append(f"WARNING: SURGE XT IS NOT INSTALLED ON THIS MACHINE. Missing: {', '.join(missing)}. Older sounds stand in their "
+                    "places and the remix sounds cheaper than it should: say so in the score's \"why\". Install: bash "
+                    "tools/ops/setup_surge.sh")
     return "THE SOUNDS\n" + ("\n".join(rows) if rows else "none is ready")

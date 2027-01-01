@@ -240,7 +240,7 @@ def _sound(material, name: str) -> str:
     if hits := brief.optional("sounds_hits"):
         return hits.line(name)
     wanted = f"- {name.rstrip('*')} ("
-    if line := next((x for x in sound_registry.manual().splitlines() if x.startswith(wanted)), None):
+    if line := next((x for x in sound_registry.manual(everything=True).splitlines() if x.startswith(wanted)), None):
         return line
     raise ValueError(f"there is no sound {name!r}")
 

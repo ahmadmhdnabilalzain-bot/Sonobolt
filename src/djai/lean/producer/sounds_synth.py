@@ -532,20 +532,20 @@ def _vocal(note: Note, v: dict):
 _SAW_PARAMS = {"bright": _bright(0.55), "attack": _attack(0.005), "release": _release(0.14), "detune": Param(0.0, 1.0, 0.45, "thin to thick"),
                "width": _width(0.8), "movement": _movement(0.2, "vibrato"), "glide": _glide()}
 
-_add("lead.supersaw", "lead", "the big trance and festival hook: a wide supersaw lead; attack 5 ms, spectrum about 3.6 kHz, wide, holds", _supersaw(LEAD_DB, 1500.0),
+_add("lead.supersaw", "lead", "older sound, for a machine without Surge XT. the big trance and festival hook: a wide supersaw lead; attack 5 ms, spectrum about 3.6 kHz, wide, holds", _supersaw(LEAD_DB, 1500.0),
      _SAW_PARAMS, 48, 96)
-_add("chords.supersaw", "chords", "the drop's wall of chords: stacked supersaws; attack 8 ms, spectrum about 3.2 kHz, wide, holds", _supersaw(CHORD_DB, 1100.0),
+_add("chords.supersaw", "chords", "older sound, for a machine without Surge XT. the drop's wall of chords: stacked supersaws; attack 8 ms, spectrum about 3.2 kHz, wide, holds", _supersaw(CHORD_DB, 1100.0),
      {**_SAW_PARAMS, "attack": _attack(0.01), "release": _release(0.3), "width": _width(1.0), "movement": _movement(0.0, "vibrato")}, 40, 88)
 _add("lead.rave", "lead", "metallic future-rave lead, FM and soft clipping, hard and nasal, slides where notes overlap; attack 5 ms, spectrum about 3.1 kHz, wide, holds", _rave,
      {"bright": _bright(), "attack": _attack(0.004), "release": _release(0.1), "width": _width(0.5),
       "movement": _movement(0.3, "wobble of the metal and vibrato"), "glide": _glide(0.05)}, 41, 84)
-_add("pluck.festival", "lead", "short festival pluck for hooks and arps; attack 2 ms, spectrum about 1.2 kHz, wide, gone in 0.27 s",
+_add("pluck.festival", "lead", "older sound, for a machine without Surge XT. short festival pluck for hooks and arps; attack 2 ms, spectrum about 1.2 kHz, wide, gone in 0.27 s",
      _pluck(PICK_DB - 0.8, _saw_oct, FIVE, 15.0, 1.6, 500.0, 3500.0, 2.5, 0.5, 0.85),
      {"bright": _bright(), "attack": _attack(0.002), "release": _release(0.12), "decay": _decay(0.5), "width": _width(0.7)}, 48, 96)
-_add("pluck.deep", "chords", "soft round deep-house pluck for chords and gentle riffs; attack 3 ms, spectrum about 460 Hz, narrow, gone in 0.21 s",
+_add("pluck.deep", "chords", "older sound, for a machine without Surge XT. soft round deep-house pluck for chords and gentle riffs; attack 3 ms, spectrum about 460 Hz, narrow, gone in 0.21 s",
      _pluck(CHORD_DB, _saw_square, THREE, 7.0, 2.2, 220.0, 1100.0, 2.2, 0.6),
      {"bright": _bright(), "attack": _attack(0.004), "release": _release(0.18), "decay": _decay(0.6), "width": _width(0.4)}, 40, 88)
-_add("lead.pluck", "lead", "plain clean pluck for tunes, riffs and plucked chords; attack 2 ms, spectrum about 690 Hz, narrow, gone in 0.21 s",
+_add("lead.pluck", "lead", "older sound, for a machine without Surge XT. plain clean pluck for tunes, riffs and plucked chords; attack 2 ms, spectrum about 690 Hz, narrow, gone in 0.21 s",
      _pluck(PICK_DB - 1.0, _saw_square, THREE, 11.0, 1.3, 400.0, 2400.0, 2.4, 0.45, 0.8),
      {"bright": _bright(), "attack": _attack(0.002), "release": _release(0.12), "decay": _decay(0.45), "width": _width(0.5)}, 40, 96)
 _add("stab.saw", "chords", "plain short saw chord stab; attack 3 ms, spectrum about 1.1 kHz, wide, gone in 0.17 s",

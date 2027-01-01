@@ -18,7 +18,7 @@ in words he can act on.
         "play": [{"pattern": "..x...x...x...x.|..x...x...x..xx.", "from": 25, "to": 65}]},
        {"name": "bass", "sound": "bass.sub", "duck": {"by": "kick", "depth_db": 9, "beats": 0.5},
         "play": [{"notes": [[1, 3, 2, "A1", 0.9], [2, 1, 4, "F1"]], "bars": 4, "from": 49, "to": 65}]},
-       {"name": "hook", "sound": "lead.pluck",
+       {"name": "hook", "sound": "bell.fm",
         "play": [{"tune": "hook", "octave": 1, "from": 49, "to": 57}]},     # the song's own tune on a new instrument
        {"name": "voice", "part": "voice",
         "play": [{"take": [17, 25], "at": 33}, {"take": [25, 26], "at": 48, "stretch": 2, "pitch": 0}],
@@ -332,28 +332,32 @@ USUAL_DRUM = {"kick": "kick.house", "snare": "snare.house", "hats": "hat.closed"
 SAME_WORD = {"ohat": ("hat", "open"), "dum": ("doum",), "rim": ("rim", "rimshot"), "dembow": ("dembow", "reggaeton")}
 
 
-# a synthesized sound does not carry an instrument's name: the old ids, each with its new one and the recording where one is
-RENAMED = {"string.oud": ("synth.pluck_wood", None), "string.qanun": ("synth.pluck_bright", "zither.qanun"),
-           "buzuq.risha": ("synth.pluck_metal", None), "mizmar.reed": ("synth.reed_loud", None), "lead.ney": ("synth.pipe_airy", None),
-           "rack.oud_soft": ("rack.pluck_wood_soft", None), "rack.ney_over_pad": ("rack.pipe_over_pad", None),
-           "rack.qanun_spark": ("rack.pluck_bright_spark", "zither.qanun"), "perc.riq_doum": ("perc.jingle_doum", None),
-           "perc.riq_tek": ("perc.jingle_tek", None), "perc.riq_jingle": ("perc.jingles", None),
-           "pluck.koto": ("pluck.sharp_string", None)}
+# a synthesized sound does not carry an instrument's name. The old ids: the instrument each claimed, the recording of it where
+# one is, and the synthesized sound that goes that way. None of the old ids plays.
+RENAMED = {"string.oud": ("an oud", None, "synth.pluck_wood"), "string.qanun": ("a qanun", "zither.qanun", "synth.pluck_bright"),
+           "buzuq.risha": ("a buzuq", None, "synth.pluck_metal"), "mizmar.reed": ("a mizmar", None, "synth.reed_loud"),
+           "lead.ney": ("a nay", None, "synth.pipe_airy"), "rack.oud_soft": ("an oud", None, "rack.pluck_wood_soft"),
+           "rack.ney_over_pad": ("a nay", None, "rack.pipe_over_pad"),
+           "rack.qanun_spark": ("a qanun", "zither.qanun", "rack.pluck_bright_spark"),
+           "perc.riq_doum": ("a riq", None, "perc.jingle_doum"), "perc.riq_tek": ("a riq", None, "perc.jingle_tek"),
+           "perc.riq_jingle": ("a riq", None, "perc.jingles"), "pluck.koto": ("a koto", None, "pluck.sharp_string")}
 
 
 def _unknown_sound(name: str) -> str:
     if name not in RENAMED:
         return f"there is no sound {name!r}"
-    new, recorded = RENAMED[name]
-    return (f"there is no sound {name!r}: it is {new!r} now, as a synthesized sound carries no instrument's name"
-            + (f" (the recorded instrument is {recorded!r})" if recorded else ""))
+    instrument, recording, synth = RENAMED[name]
+    has = f"the recording of {instrument} is {recording!r}" if recording else f"there is no recording of {instrument} here"
+    return f"there is no sound {name!r}: {has}. The synthesized sound that goes that way is {synth!r}; it is no {instrument.split()[-1]}"
 
 
 def made_instead(sound) -> str | None:
     """The made sound nearest a recorded one: the table's, or among drums of its role the one whose name says most the same."""
     made = {s.name: s for s in sound_registry.sounds().values() if s.licence == "own synth" and s.kind == sound.kind and s.ready()}
     if sound.kind == "notes":
-        name = MADE_INSTEAD.get(sound.name) or MADE_INSTEAD.get(sound.name.split(".")[0]) or USUAL_NOTES.get(sound.role)
+        older = next((old for old, new in sound_registry.OLDER.items() if new == sound.name), None)
+        name = older or MADE_INSTEAD.get(sound.name) or MADE_INSTEAD.get(sound.name.split(".")[0]) or USUAL_NOTES.get(sound.role)
+        name = sound_registry.current(name) if name else name
         return name if name in made else None
     words = {w for part in re.split("[._]", sound.name) if part != "hit" for w in SAME_WORD.get(part, (part,))}
     alike = [s.name for s in made.values() if s.role == sound.role]
@@ -365,8 +369,11 @@ def made_instead(sound) -> str | None:
 def _away(sound) -> str:
     from . import credits     # deferred: it reads every pack's list
 
-    wanted = sorted({pack.name for pack, _ in credits.sources(sound.name) or []})
     near = made_instead(sound)
+    if sound.needs == "surge":
+        return (f"there is no sound {sound.name!r} on this machine: it plays on Surge XT, which is not installed: bash "
+                "tools/ops/setup_surge.sh" + (f" (or use {near!r}, an older and weaker sound)" if near else ""))
+    wanted = sorted({pack.name for pack, _ in credits.sources(sound.name) or []})
     return (f"there is no sound {sound.name!r} on this machine, its recordings are missing: python -m djai.lean.producer.packs fetch"
             + "".join(f" {p}" for p in wanted) + (f" (or use {near!r}, the nearest made sound)" if near else ""))
 

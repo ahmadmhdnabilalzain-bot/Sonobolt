@@ -29,11 +29,12 @@ def test_a_description_names_an_instrument_only_as_a_direction_or_as_the_recordi
 
 def test_an_old_name_is_refused_with_the_new_one_and_no_alias():
     every = sound_registry.sounds()
-    for old, (new, recorded) in score.RENAMED.items():
+    for old, (instrument, recorded, new) in score.RENAMED.items():
         assert old not in every and new in every and (recorded is None or recorded in every), old
         kind = every[new].kind
         play = {"notes": [[1, 1, 4, "A3"]], "bars": 1} if kind == "notes" else {"pattern": "x...x...x...x..."}
         plan = {"bpm": 120, "bars": 16, "key": "A minor", "sections": [{"name": "d", "kind": "drop", "from": 1, "to": 17, "energy": 1}],
                 "tracks": [{"name": "t", "sound": old, "play": [play | {"from": 1, "to": 5}]}]}
         said = [line for line in score.check(plan) if old in line]
-        assert said and new in said[0] and (recorded is None or recorded in said[0]), (old, said)
+        missing = f"there is no recording of {instrument}"
+        assert said and new in said[0] and (recorded in said[0] if recorded else missing in said[0]), (old, said)
