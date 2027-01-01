@@ -524,9 +524,9 @@ def held_master(monkeypatch):
 
 @pytest.fixture
 def only_master(held_master, monkeypatch):
-    """The same with the master's rule for the hits off, so that levels and warnings can be measured by themselves."""
+    """The same with the master's rules for the hits off, so that levels and warnings can be measured by themselves."""
     usual = devices.master_for
-    monkeypatch.setattr(devices, "master_for", lambda style: {**usual(style), "keep_db": 18, "least_crest_db": 0})
+    monkeypatch.setattr(devices, "master_for", lambda style: {**usual(style), "keep_db": 18, "least_crest_db": 0, "least_attack_db": 0})
 
 
 def part(got, a, b):
@@ -618,28 +618,21 @@ def test_a_track_with_no_duck_of_its_own_gets_the_styles(quick, cache):
     assert "duck" not in usual.report["tracks"]["kick"] and "duck" not in render(score(), SONG, cache=cache).report["tracks"]["pad"]
 
 
-def test_loudness_gives_way_and_the_hits_do_not(held_master, cache):
-    """The master holds the hits (the devices' rule); the renderer asks no more of it, and says how far under it stays."""
-    got = render(all_drop(master={"lufs": -6}), SONG, cache=cache)
-    m = got.report["master"]
-    assert not m["reached"] and m["held_by_the_hits"] and m["attack_lost_all_hits_db"] <= 1.05
-    # the master does not yet judge kick, snare and clap by themselves: where they lose more, it is reported and warned of
-    assert m["attack"]["over_limit"] == (m["attack_lost_db"] > 1.05)
-    assert not m["attack"]["over_limit"] or any(w.startswith("master: kick and snare lose") for w in got.report["warnings"])
-    said = [w for w in got.report["warnings"] if w.startswith("master: asked -6.0 LUFS")]
-    assert said and "dB under" in said[0] and "Loudness gives way, not the hits" in said[0] and "denser" in said[0]
-    assert m["rounds"] <= 3                                             # asking for more gets no more
-    assert m["held_back"]["by"] == "the hits" and m["held_back"]["db"] == pytest.approx(-6 - m["lufs"], abs=0.02)
-
-
-def test_the_attack_reported_is_the_worse_of_all_hits_and_kick_snare_and_clap(only_master, cache):
-    claps = all_drop(master={"lufs": -14, "clip_db": 4})
-    claps["tracks"][0] = {**claps["tracks"][0], "sound": "clap.tight", "role": "percussion"}      # a clap is a clap
-    got = render(claps, SONG, cache=cache)
-    m = got.report["master"]
-    assert m["attack"]["hits"] == 96
-    assert m["attack_lost_db"] == pytest.approx(max(m["attack"]["in_master_db"], m["attack_lost_all_hits_db"]), abs=0.005)
-    assert m["attack"]["over_limit"] == (max(m["attack"]["in_master_db"], m["attack"]["lost_db"]) > 1.05)
+def test_loudness_gives_way_and_the_hits_do_not(only_master, cache, monkeypatch):
+    """A drop of the finished mix keeps its attack, as the gate reads it; what it lost on the way is warned of over 3 dB."""
+    from djai.lean.producer import render_loud
+    loud = render(all_drop(master={"lufs": -6}), SONG, cache=cache)
+    drop = loud.report["master"]["sections"][0]
+    assert drop["attack_db"] >= render_loud.LEAST_ATTACK_DB and drop["attack_lost_db"] > 3
+    assert any("'drop 1'" in w and "of its hits' attack" in w for w in loud.report["warnings"])
+    soft = render(all_drop(master={"lufs": -12}), SONG, cache=cache)
+    assert soft.report["master"]["reached"] and soft.report["master"]["sections"][0]["attack_lost_db"] < 3
+    assert not any("of its hits' attack" in w for w in soft.report["warnings"]) and soft.report["master"]["held_back"] is None
+    monkeypatch.setattr(render_loud, "LEAST_ATTACK_DB", drop["attack_db"] + 1.0)        # a floor these drums do reach
+    held = render(all_drop(master={"lufs": -6}), SONG, cache=cache)
+    m = held.report["master"]
+    assert m["sections"][0]["attack_db"] >= render_loud.LEAST_ATTACK_DB - 0.15 and m["lufs"] < loud.report["master"]["lufs"]
+    assert m["held_back"]["by"] == "the attack floor" and any("held back by the attack floor" in w for w in held.report["warnings"])
 
 
 def test_a_level_a_section_names_wins_over_the_table(only_master, cache):
@@ -679,7 +672,9 @@ def test_a_style_may_say_how_deep_its_clipper_cuts(only_master, cache, monkeypat
     assert styles.problems({**data, "master": {"lufs": -8, "clip_db": 5}}) == ["master.clip_db: 0 to 4"]
 
 
-def test_hits_the_clipper_takes_are_said_even_when_the_limiter_takes_nothing(only_master, cache):
+def test_hits_the_clipper_takes_are_said_even_when_the_limiter_takes_nothing(only_master, cache, monkeypatch):
+    from djai.lean.producer import render_loud
+    monkeypatch.setattr(render_loud, "MOST_ATTACK_LOST_DB", 1.0)        # the clipper takes under 3 dB of these drums
     got = render(all_drop(master={"lufs": -14, "clip_db": 4}), SONG, cache=cache)
     assert got.report["master"]["max_limiting_db"] <= 0.1 and got.report["master"]["sections"][0]["attack_lost_db"] > 1.1
     said = [w for w in got.report["warnings"] if "of its hits' attack" in w]
@@ -693,10 +688,13 @@ def test_the_attack_the_chain_takes_is_said_from_the_tracks_to_the_master(only_m
     hard = render(all_drop(master={"lufs": -14, "clip_db": 0}, buses=crushed), SONG, cache=cache)
     free = render(all_drop(master={"lufs": -14, "clip_db": 0}), SONG, cache=cache)
     chain, bus = hard.report["master"]["attack"], hard.report["buses"]["drums"]
-    assert bus["attack_lost_db"] > 1.5 and chain["over_limit"] and chain["lost_db"] > 1.0
+    # a report line, on the gate's reading at the score's own times, with a warning over 3 dB: no limit of its own
+    assert bus["attack_lost_db"] > 3 and chain["lost_db"] > chain["warn_over_db"] == 3
     assert chain["before_master_db"] + chain["in_master_db"] == pytest.approx(chain["lost_db"], abs=0.3)
     assert any(w.startswith("master: kick and snare lose") and "'drums'" in w for w in hard.report["warnings"])
-    assert not free.report["master"]["attack"]["over_limit"] and abs(free.report["master"]["attack"]["before_master_db"]) < 0.1
+    clean = free.report["master"]["attack"]
+    assert clean["lost_db"] < clean["warn_over_db"] and abs(clean["before_master_db"]) < 0.1
+    assert not any(w.startswith("master: kick and snare lose") for w in free.report["warnings"])
 
 
 def test_the_audio_as_it_goes_into_the_master_is_carried(only_master, cache):
@@ -801,3 +799,20 @@ def test_a_quiet_lower_copy_beneath_the_singer_is_a_harmony_not_a_move():
     assert sc.check(both, FACTS) == []
     alone = {**both, "tracks": both["tracks"][1:]}                      # nothing above it: then it is the singer, moved
     assert any("-4 semitones" in w for w in sc.check(alone, FACTS))
+
+
+def test_a_mix_that_stays_under_minus_11_names_the_bus_that_is_too_peaky(only_master, cache, monkeypatch):
+    buses = {"drums": {"tracks": ["kick"]}, "bed": {"tracks": ["pad"]}}
+    quiet = all_drop(master={"lufs": -8, "clip_db": 0}, buses=buses)
+    usual = devices.master_for
+    monkeypatch.setattr(devices, "master_for", lambda style: {**usual(style), "least_crest_db": 17.5})    # a floor that holds it down
+    got = render(quiet, SONG, cache=cache)
+    assert got.report["master"]["lufs"] < -11
+    said = [w for w in got.report["warnings"] if "too peaky or too thin" in w]
+    spiky = max(got.report["buses"], key=lambda b: got.report["buses"][b]["peak_over_average_db"])
+    assert said and f"{spiky!r}" in said[0] and "-11" in said[0]
+    monkeypatch.setattr(devices, "master_for", lambda style: {**usual(style), "least_crest_db": 0})
+    loud = render(all_drop(master={"lufs": -9, "clip_db": 3}, buses=buses), SONG, cache=cache)
+    asked_quiet = render(all_drop(master={"lufs": -13}, buses=buses), SONG, cache=cache)
+    assert loud.report["master"]["lufs"] > -11
+    assert not any("too peaky or too thin" in w for r in (loud, asked_quiet) for w in r.report["warnings"])

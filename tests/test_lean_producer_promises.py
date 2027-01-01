@@ -618,15 +618,14 @@ def _song_of(style=None, **more):
 
 
 def _loud_as_promised(got, asked):
-    """The mix (its loudest 8 bars) is within 1 dB of the loudness asked, or the report names what held it back and by how
-    much; either way kick and clap lost at most 1 dB of attack. Returns whether it was reached."""
+    """The mix (its loudest 8 bars) is within 1 dB of the loudness asked, or the report names the floor that held it and by
+    how much. Returns whether it was reached."""
     loud, m = measure(got.mix, RATE, BPM)[0], got.report["master"]
     reached = abs(loud - asked) <= 1.0
     if not reached:
         assert loud < asked
         assert m["held_back"]["by"] and m["held_back"]["db"] == pytest.approx(asked - loud, abs=0.2)
         assert any(w.startswith("master:") and m["held_back"]["by"] in w for w in got.report["warnings"])
-    assert m["attack_lost_db"] <= 1.05                     # 0.05: the step the master measures in
     return reached
 
 
