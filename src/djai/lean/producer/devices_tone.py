@@ -13,7 +13,7 @@ from scipy.signal import butter, sosfilt
 
 from ..daw.devices import rbj
 from ..generative.compose.polish import saturate
-from .devices_base import Choice, Data, Num, Strip, block_peaks, gain, loud_db, low_band, oversampled
+from .devices_base import Choice, Data, Num, Strip, block_peaks, gain, low_band, oversampled, peak_db
 
 
 def _bands(name: str, value) -> list:
@@ -79,7 +79,7 @@ class Saturation(Strip):
         "bias": Num(0, 0.6, 0, "0: odd harmonics only; more adds even ones (tube)"),
         "mix": Num(0, 1, 1, "share of the coloured sound"),
         "output_db": Num(-18, 18, 0),
-        "relative": Choice((True, False), True, "drive counted from the part's own loud level, not from full scale"),
+        "relative": Choice((True, False), True, "drive counted from the part's own peaks, not from full scale"),
     }
 
     def apply(self, x):
@@ -89,8 +89,8 @@ class Saturation(Strip):
         if k > 0 and mix > 0:
             ref = 1.0
             if s["relative"]:
-                loud = loud_db(block_peaks(x))
-                ref = float(gain(loud)) if loud > -100 else 1.0
+                own = peak_db(block_peaks(x))
+                ref = float(gain(own)) if own > -100 else 1.0
             if bias > 0:
                 rest = np.tanh(k * bias)
                 def curve(u):
@@ -112,13 +112,13 @@ class Clip(Strip):
         "drive_db": Num(0, 18, 0, "gain into the clipper"),
         "ceiling_db": Num(-36, 6, 0, "the level nothing goes past, dBFS (6 with drive 0: off)"),
         "knee_db": Num(0, 12, 3, "how far under the ceiling the bending starts"),
-        "relative": Choice((True, False), False, "ceiling counted from the part's own loud level, not from full scale"),
+        "relative": Choice((True, False), False, "ceiling counted from the part's own peaks, not from full scale"),
     }
 
     def apply(self, x):
         s = self.set
         y = x * float(gain(s["drive_db"])) if s["drive_db"] != 0 else x
-        top = float(gain(s["ceiling_db"] + (loud_db(block_peaks(y)) if s["relative"] else 0.0)))
+        top = float(gain(s["ceiling_db"] + (peak_db(block_peaks(y)) if s["relative"] else 0.0)))
         knee = top * float(gain(-s["knee_db"]))
         peak = float(np.abs(y).max())
         self.report = {"peak_in_db": round(20 * np.log10(peak + 1e-12), 2)}
