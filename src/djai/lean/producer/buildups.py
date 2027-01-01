@@ -46,10 +46,11 @@ EFFECTS = {                                  # each body takes the first that it
     "tease": ("echo_throw", "sub_drop", "impact", "reverse_hit", "noise_riser", "crash"),
     "widen_then_alone": ("crash", "reverse_hit"),
 }
-LOWS = (30, 60, 110, 180, 300)               # the beat's high-pass, step by step (the "early" shape)
-# how the low end goes, three shapes read off seven released remixes (17 drops): out in the last one or two bars, out four
-# bars or more before the drop, or hardly at all. The first listed is taken unless an earlier build has it.
-SHAPES = ("late", "early", "stays")
+LOWS = (120, 150, 200, 250, 300)             # the beat's high-pass in the "early" shape: out from the first bar, and further
+# how the low end goes. Seven released remixes read bar by bar, 18 drops: the bass is out before every one, 2 to 30 bars
+# (median 8). "early": for all of the build. "late": the last two bars, for a short or a second build. "stays": only when
+# asked, with a reason.
+SHAPES = ("early", "late", "stays")
 DOWN = {"kick": 19, "clap": 0, "hat": 6}       # dB the beat sits under its kit's usual level, so the drop comes in louder
 BED, BODY = 6, -1                            # dB of the bed and of every body track, set by measuring on one song
 _EVEN = {"kind": "compressor", "threshold_db": -14, "ratio": 5, "attack_ms": 15, "release_ms": 120}      # the song's own music
@@ -167,7 +168,7 @@ class _Build:
             return None
         if self.shape == "late":                                     # the last bar before the hole and the hole
             return [[b, 30], [round(max(e - 1, b), 3), 150, "hold"], [round(e - 0.4, 3), 300, "hold"]]
-        step = (e - b) / 2 / (len(LOWS) - 1)                         # early: gone by half way
+        step = (e - b) / len(LOWS)                                   # early: out from the start
         return [[round(b + i * step, 3), hz] + (["hold"] if i else []) for i, hz in enumerate(LOWS)]
 
     def thinned(self) -> dict:
@@ -320,8 +321,7 @@ class _Build:
         def widening(most: float) -> list:
             return [[b, 1.0], [last, most, "slow"], [last, 0.7, "hold"]]
 
-        cut = {"stays": [], "late": [[b, 30], [last, 65], [last, 95, "hold"]],
-               "early": [[b, 30], [round(b + (last - b) / 2, 3), 95, "hold"]]}[self.shape]
+        cut = {"stays": [], "late": [[b, 30], [last, 65], [last, 95, "hold"]], "early": [[b, 120]]}[self.shape]
         thin = {"highpass": cut} if cut else {}
         words = f"lows_{self.shape}: opens wide, then closes"
         wide = {"kind": "widen", "side_db": -2, "above_hz": 300}      # a narrow part has no side for a width move to open
@@ -420,7 +420,8 @@ def build(kind: str | None, from_bar: float, bars: int = 8, style: str = "club",
         raise ValueError(f"the {kind} build needs music_bar (the song's own music) or chords{_HOW['chords']}")
     if lows is not None and lows not in SHAPES:
         raise ValueError(f"lows is how the low end goes, one of {', '.join(sorted(SHAPES))}, not {lows!r}")
-    shape = lows or next((x for x in SHAPES if f"lows_{x}" not in seen), SHAPES[0])
+    usual = ("late", "early") if bars < 8 or kind in QUIET else ("early", "late")      # the quiet form's own example is late
+    shape = lows or next((x for x in usual if f"lows_{x}" not in seen), usual[0])
     effects = _effects(kind, style, line, seen, seed)
     made = _Build(kind, from_bar, bars, style, key, effects, line, tune, chords, music_bar, shape)
     if kind not in QUIET:

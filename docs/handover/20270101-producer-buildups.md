@@ -81,12 +81,15 @@ do not spend on one again. What decides: the released ranges, then the owner's e
 
 ## Decided by the lead
 
-The lead read nine bars before 17 drops of seven released remixes: the whole build lies 3 to 9 dB under the drop, and the
-low end goes one of three ways, none of them a rule. `build_up` takes `lows`: **`late`** (out in the last two bars, the
-default), **`early`** (gone from half way) or **`stays`** (the beat runs into the drop with its bass). The second build of a
-remix takes another shape (`need_different` says so). A last-bar fall and true silence (for a beat, at most a bar) are
-choices. The owner's rules: not under 8 bars without a reason (the tool asks for `reason`), not dry, things that grow, the
-first build unlike the second. Chords in a build are the song's own there.
+The lead read all seven released remixes bar by bar (18 drops): **the bass is out before every one**, 2 to 30 bars (median
+8), 7 to 33 dB under the drop; the whole build lies 3 to 9 dB under the drop; treble over 5 kHz rises in six of the 18 and
+is level in the rest. So `build_up`'s `lows` is **`early`** (out for the whole build, the default), **`late`** (the last two
+bars: a short or second build, and the quiet kind) or **`stays`** (only with a reason). A last-bar fall and true silence
+(for a beat, at most a bar) are choices. The owner's rules: not under 8 bars without a reason, not dry, things that grow,
+the first build unlike the second. Chords in a build are the song's own there.
+
+`section_turns` also gives `bass_out`: one bar without bass every 32 bars of long singing, and at the 8th bar of a long
+drop (the turn, where the voice builder's "turn" line goes), with the `bass_highpass` moves that do it.
 
 `style_rules` still asks for an fx "silence" at a build's end and allows new chords only in drops, until its owner changes it.
 

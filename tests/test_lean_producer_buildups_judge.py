@@ -51,7 +51,7 @@ def test_the_figures_follow_the_released_ones_and_name_what_leaves_the_range():
     said = judge.outside(got)
     assert any("centre" in line for line in said) is (abs(got["centroid_hz"][1] - 1600) > 500)
     assert not any("hole" in line for line in said)
-    assert any("under 120 Hz at the start" in line for line in said)
+    assert not any("bass" in line for line in said)
 
 
 def test_the_drop_s_low_end_is_reported_beside_the_build_s():
@@ -63,12 +63,23 @@ def test_the_drop_s_low_end_is_reported_beside_the_build_s():
 
 
 def test_the_quiet_build_is_not_held_against_the_driving_builds_ranges():
-    found = {"lows_db": [-3, -4], "mid_rise_db": 1, "centroid_hz": [300, 400], "level_span_db": 1, "hole_db": 1, "drop_jump_db": 8}
+    found = {"lows_db": [-3, -4], "bass_under_drop_db": 2, "mid_rise_db": 1, "centroid_hz": [300, 400], "level_span_db": 1, "hole_db": 1, "drop_jump_db": 8}
     assert judge.outside(found) and judge.outside(found, "widen_then_alone") == []
     assert judge.outside(found, "toms") == judge.outside(found)
 
 
 def test_a_build_whose_bass_stays_is_not_asked_to_lose_it():
-    found = {"lows_db": [-3, -4], "mid_rise_db": 4, "centroid_hz": [300, 1600], "level_span_db": 1, "hole_db": -6, "drop_jump_db": 8.5}
+    found = {"lows_db": [-3, -4], "bass_under_drop_db": 2, "mid_rise_db": 4, "centroid_hz": [300, 1600], "level_span_db": 1, "hole_db": -6, "drop_jump_db": 8.5}
     assert judge.outside(found)
     assert judge.outside(found, "toms", ["toms", "lows_stays"]) == []
+
+
+def test_the_bass_is_measured_against_the_drop_s():
+    bar = 240 / 128
+    body = np.concatenate([tone(6 * bar, 1600, 0.3) + tone(6 * bar, 60, 0.03), tone(bar, 1600, 0.15),
+                           tone(bar, 60, 0.3) + tone(bar, 1600, 0.3), np.zeros(RATE // 10)])
+    got = judge.figures(np.stack([body, body], axis=1).astype(np.float32), RATE, 128, bars=7, hole=1, after=1)
+    assert 18 < got["bass_under_drop_db"] < 22                                   # a tenth of the drop's low tone: 20 dB
+    assert not any("bass" in line for line in judge.outside(got))
+    assert any("bass" in line for line in judge.outside({**got, "bass_under_drop_db": 2.0}))
+    assert not any("bass" in line for line in judge.outside({**got, "bass_under_drop_db": 2.0}, "toms", ["lows_stays"]))

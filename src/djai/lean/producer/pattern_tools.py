@@ -692,9 +692,9 @@ def build_up(from_bar: float, bars: int = 8, style: str = "club", key: str = "A 
     comes back every 2 bars, then 1, a half, a quarter, opening and wetter toward the hole. widen_then_alone (needs the line too)
     has no beat: the music widens, then closes for a last bar where the line stands alone; chosen for a second build when
     not_like is a driving one. music_bar: the song bar from which its own "music" part runs under the build (give it where the
-    song has one). lows: how the low end goes, "late" (out in the last two bars, the usual), "early" (gone from half way) or
-    "stays"; a second build takes another. reason: your reason for the shape, and it is needed for a build under 8 bars (4 is
-    allowed only with one). A long build comes in pieces: where the answer says "of": 2, ask again with piece=2, and add the plays of a
+    song has one). lows: how the low end goes: "early" (out for the whole build, the usual), "late" (the last two bars, for a
+    short or a second build) or "stays" (needs a reason). reason: why this shape or length; a build under 8 bars needs one too.
+    A long build comes in pieces: where the answer says "of": 2, ask again with piece=2, and add the plays of a
     track named as one you already have to that track. chords: the SONG's own chords at those bars, [[remix bar, name]] from the chords tool, never new ones; without
     them and without music_bar a build writes no chord, and chord_pulse and swell are not to be had. Left out, a kind is chosen. For the second build of a remix give not_like, the
     first one's "ingredients". Start your drop at "drop_at", louder than the build."""
@@ -702,6 +702,8 @@ def build_up(from_bar: float, bars: int = 8, style: str = "club", key: str = "A 
 
     if bars < 8 and not (reason or "").strip():
         raise ValueError("a build under 8 bars needs a reason: give reason=\"why this one is short\", or ask for 8")
+    if lows == "stays" and not (reason or "").strip():
+        raise ValueError("released remixes take the bass out before every drop: give reason=\"why it stays here\"")
     made = buildups.build(kind, from_bar, bars, style, key, seed, voice_bar, tune, chords, not_like, voice_line, music_bar, lows)
     if reason:
         made["why"] = reason.strip()[:200]
@@ -740,7 +742,9 @@ def section_turns(sections: list, sung: list | None = None, style: str = "club",
     """A small turn for every border between two of your sections (the build into a drop keeps its build): a fill, a falling
     sweep, a reverse hit, an echo on the last word or one beat left empty, never the same twice in a row and never over a sung
     word. sections: your score's list. sung: where the voice is heard, in remix bars (the sung tool's answer). Add its tracks
-    and fx to your score, and its voice_fx to the "fx" of your voice track; voice_tracks: the names an empty beat leaves on."""
+    and fx to your score, and its voice_fx to the "fx" of your voice track; voice_tracks: the names an empty beat leaves on.
+    bass_out: bars where the bass leaves for one bar (every 32 bars of long singing, and half way through a long drop, where
+    the voice loops' "turn" line belongs): put bass_highpass into the "highpass" moves of your bass and kick tracks."""
     from . import turns
 
     return turns.turns(sections, sung, style, seed, voice_tracks)

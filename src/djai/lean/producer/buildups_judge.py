@@ -28,7 +28,7 @@ from . import brief, buildups
 
 AROUND = 8                       # bars of the remix heard before the build and after it
 RANGES = {                       # what released builds did, with a little room
-    "under 120 Hz at the start, dB": ("lows_db", 0, -18, -8), "under 120 Hz at the end, dB": ("lows_db", 1, -40, -24),
+    "bass under the drop's at the build's end, dB": ("bass_under_drop_db", None, 7, 33),
     "500 Hz to 2 kHz rise, dB": ("mid_rise_db", None, 2, 6), "tone centre at the start, Hz": ("centroid_hz", 0, 150, 450),
     "tone centre at the end, Hz": ("centroid_hz", 1, 1100, 2100), "level swing before the hole, dB": ("level_span_db", None, 0, 3),
     "hole against the bar before, dB": ("hole_db", None, -8, -4), "drop against the build, dB": ("drop_jump_db", None, 3, 9),
@@ -90,6 +90,7 @@ def figures(mix: np.ndarray, rate: int, bpm: float, bars: int, hole: float, afte
     return {"lows_db": [one(body[:2, 1].mean()), one(body[-2:, 1].mean())], "mid_rise_db": one(body[-2:, 2].mean() - body[:2, 2].mean()),
             "centroid_hz": [int(body[:2, 3].mean()), int(body[-2:, 3].mean())],
             "lows_drop_db": one(drop[:, 1].mean()), "level_span_db": one(body[:, 0].max() - body[:, 0].min()),
+            "bass_under_drop_db": one((drop[:, 0] + drop[:, 1]).mean() - (body[-2:, 0] + body[-2:, 1]).mean()),
             "hole_db": one(gap[:, 0].mean() - body[-2:, 0].mean()),
             "drop_jump_db": one(drop[:, 0].mean() - body[:, 0].mean())}
 
@@ -101,7 +102,7 @@ def outside(found: dict, kind: str = "", ingredients: list | tuple = ()) -> list
         return []
     out = []
     for what, (key, at, low, high) in RANGES.items():
-        if key == "lows_db" and "lows_stays" in ingredients:
+        if key == "bass_under_drop_db" and "lows_stays" in ingredients:
             continue
         value = found[key] if at is None else found[key][at]
         if not low <= value <= high:
