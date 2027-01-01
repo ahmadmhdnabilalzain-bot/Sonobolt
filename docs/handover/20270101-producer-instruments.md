@@ -337,3 +337,41 @@ Demo beat, drop without the singer, qanun leading with the hook, share of what l
 
 The usual fetch is now about 500 MB. Nothing of it has been heard.
 
+
+## Recorded tremolo, and fetching by need (the lead's request, 1 January; train 3)
+
+**Tremolo (implemented, measured; nobody has heard it).** The track value `tremolo_from` (seconds, 0 never) on
+`strings.violin` and `zither.tranh`: a note that long or longer plays the recorded tremolo, looped, instead of one bow or
+pluck. A beat is 60 / BPM, so ask for about a beat in a break or the last bars of a build. It is a recording, not
+repeated strikes (a test fails if a made roll is used). Violin: VSCO 2 CE, solo violin tremolo, CC0. Tranh: VCSL dan
+tranh tremolo, CC0. The violin takes open with a bow accent: the first 0.5 s is left out and the note is levelled by
+what follows. Measured by rendering every recorded note for 3 s at two velocities against the plain note:
+pitch within 0.3 cent; median level difference +1.0 to +1.4 dB (violin) and -0.3 to +1.1 dB (tranh), single notes
+-6 to +7 dB (violin) and -3 to +3 dB (tranh). The measurement does not say whether it sounds like good playing.
+
+**Fetch by need (implemented, tested with a stand-in download; not run on a fresh server).** With
+`DJAI_PRODUCER_FETCH=need`, a render first downloads only the recordings of the sounds its score names (a tremolo set
+only when a track asks for it), each checked by its SHA-256. The instruments are then listed as ready although their
+files are not there yet. Without the variable nothing changes. It covers readiness for `sounds_instruments` only: drums
+and other recorded sounds still need their packs in advance (`packs fetch` of the hits packs), and the setup script
+(`tools/ops/setup_env.sh`, not mine) must then leave `CORE_PACKS` out of `DJAI_PRODUCER_PACKS`.
+
+MB downloaded per instrument (from the manifests; muted or slide versions share files with their parent):
+
+| instrument | MB | instrument | MB | instrument | MB |
+|---|---|---|---|---|---|
+| strings.section | 104 | piano.grand | 94 | piano.house | 84 |
+| strings.violin | 74 (+34 tremolo) | guitar.steel | 56 | mallet.balafon | 54 |
+| strings.stabs | 46 | epiano.fm | 45 | organ.pipe | 45 |
+| strings.pizz | 44 | mallet.vibes | 42 | bass.finger | 40 |
+| reed.oboe | 35 | zither.tranh | 34 (+25 tremolo) | zither.prime | 33 |
+| mallet.marimba | 32 | bass.upright | 29 | fiddle.erhu | 28 |
+| wind.flute | 26 | epiano.rhodes | 24 | reed.sax | 24 |
+| guitar.electric | 22 | zither.qanun | 21 | mallet.kalimba | 21 |
+| brass.stabs | 17 | reed.chanter | 15 | strings.violin_short | 13 |
+| mallet.balafon_muted | 12 | fiddle.erhu_short | 10 | lute.sitar | 8 |
+| guitar.muted | 7 | wind.flute_short | 7 | guitar.nylon | 5 |
+| organ.accordion | 4 | wind.bamboo | 3 | choir.ah | 3 |
+| epiano.wurli | 2 | lute.sitar_slide | 2 | all of them together | 1164 |
+
+The usual fetch (`CORE_PACKS`) is still 498 MB and holds no tremolo.

@@ -226,3 +226,18 @@ def test_a_big_archive_is_read_by_ranges_and_only_as_far_as_asked(monkeypatch):
     assert sum(sent) < len(blob) / 4
     with pytest.raises(ValueError, match="no member"):
         take("https://x/a.zip!none.bin")
+
+
+def test_a_score_names_its_files_and_a_server_fetches_only_those(monkeypatch):
+    score_ = {"tracks": [{"name": "a", "sound": "strings.violin", "play": [{}]}, {"name": "b", "sound": "bass.sub", "play": [{}]}]}
+    files = credits.needed(score_)
+    assert {pack for pack, _ in files} == {"inst_strings"} and all(file.startswith("violin/") for _, file in files)
+    score_["tracks"][0]["values"] = {"tremolo_from": 0.5}
+    assert "inst_violin_trem" in {pack for pack, _ in credits.needed(score_)}
+    asked = []
+    monkeypatch.setattr(packs, "fetch", lambda names=None, **how: asked.append(how["only"]) or 0)
+    assert credits.fetch_needed(score_) == 0 and not asked
+    monkeypatch.setenv("DJAI_PRODUCER_FETCH", "need")
+    credits.fetch_needed(score_)
+    assert asked == [credits.needed(score_)]
+    assert sounds_instruments.ready(next(i for i in sounds_instruments.INSTRUMENTS if i.name == "strings.violin"))

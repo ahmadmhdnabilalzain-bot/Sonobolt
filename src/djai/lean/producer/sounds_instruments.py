@@ -34,6 +34,7 @@ LEGATO_GAP, LEGATO_LAP, CROSS = 0.03, 0.09, 0.06      # seconds
 LONGEST = 14.0                                        # seconds kept of a recording
 HARMONICS = range(1, 9)                               # the overtones the tuner looks at
 BEFORE = 0.006                                        # seconds kept before a recording is half way up
+ACCENT_S = 0.5                    # the bow accent that opens a recorded tremolo
 SOFT_S = 0.02                                         # the swell of the lightest note where only one strength is recorded
 
 
@@ -58,6 +59,7 @@ class Inst:
     touch: float = 0.0            # dB taken off above 2.5 kHz at velocity 0, for sets recorded at one strength only
     roll: bool = False            # a plucked sound that can be rolled: ``tremolo`` strikes it again and again
     once: bool = False            # a take that sounds a second time (the next pluck, a knock) is cut off there
+    tremolo: tuple = ()           # (pack, set) of recorded tremolo, which long notes may play
     tuned_by: str = ""            # a set too damped to read takes the tuning of the same note in this set of its pack
     trim: float = 0.0             # dB on the whole sound: a very short strike levelled by loudness would pass 0 dBFS
 
@@ -209,21 +211,23 @@ def _fft_valid(x: np.ndarray, h: np.ndarray) -> np.ndarray:
 
 
 @lru_cache(maxsize=192)
-def read_take(path: Path, midi: int, loop: bool, onset: float, tune: str = "", once: bool = False) -> Take:
+def read_take(path: Path, midi: int, loop: bool, onset: float, tune: str = "", once: bool = False,
+              held: bool = False) -> Take:
+    """``held``: a recorded tremolo. Its bow accent at the start is left out and it is levelled by the part that follows."""
     audio, rate = sf.read(path, dtype="float32", always_2d=True)
     audio = np.repeat(audio, 2, 1) if audio.shape[1] == 1 else audio[:, :2].copy()
     env = _envelope(audio.mean(1), rate, 0.005)
     begin = int(np.argmax(env >= env.max() * 10 ** (onset / 20)))
     audio = audio[max(begin - int(0.004 * rate), 0):]
-    audio = audio[strike(audio, rate):][:int(LONGEST * rate)]
+    audio = audio[int(ACCENT_S * rate):][:int(LONGEST * rate)] if held else audio[strike(audio, rate):][:int(LONGEST * rate)]
     audio = audio[:again(audio, rate) if once else None].copy()
-    fade = min(int((0.006 if onset > -30 else 0.002) * rate), len(audio))
+    fade = min(int((0.03 if held else 0.006 if onset > -30 else 0.002) * rate), len(audio))
     audio[:fade] *= np.linspace(0.0, 1.0, fade, dtype=np.float32)[:, None]
     mono = audio.mean(1).astype(np.float64)
-    power = np.sum(np.square(k_weight(audio[:int(0.5 * rate)], rate)), axis=1)     # levelled by how the note begins
+    power = np.sum(np.square(k_weight(audio[:int((2.0 if held else 0.5) * rate)], rate)), axis=1)   # by how it begins
     win = min(int(0.4 * rate), len(power))
     run = np.concatenate([[0.0], np.cumsum(power)])
-    loudest = float(np.max(run[win:] - run[:-win])) / win
+    loudest = float((np.median if held else np.max)(run[win:] - run[:-win])) / win       # a tremolo swells: its middle
     gain = 10 ** (LEVEL_DB / 20) / max(np.sqrt(loudest / 2), 1e-6)
     if tune:                                                   # a hall, or two microphones: the low end differs, keep it in the middle
         side = sosfilt(butter(4, 180, "highpass", fs=rate, output="sos"), (audio[:, 0] - audio[:, 1]) / 2).astype(np.float32)
@@ -254,6 +258,8 @@ def ready(inst: Inst) -> bool:
         wanted = [(packs.packs()[pack], part) for voice in inst.voices for pack, part, _, _ in voice]
     except (KeyError, ValueError):
         return False
+    if packs.on_demand():                   # it can be had: the render fetches what a score names
+        return True
     return all(pack.here(f) for pack, part in wanted for f in pack.files if f.startswith(part + "/"))
 
 
@@ -365,6 +371,7 @@ def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.n
     resampled: dict = {}
     notes = []
     struck: dict = {}                              # per voice: (pitch, recording) of the note before
+    shaking = None                                 # the recorded tremolo's notes, read when first asked for
     for i, e in sorted(enumerate(events), key=lambda x: x[1].start):
         amp = share * (max(e.velocity, 0.0) / 0.8) ** 1.4
         if amp <= 0:
@@ -374,7 +381,12 @@ def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.n
         if i in cut:
             hold, fall = max(cut[i] - e.start, 0.02), CROSS
         skip = 0.12 if i in slurred else 0.0
-        for part, zmap in enumerate(maps):
+        rolled = inst.tremolo and 0 < values.get("tremolo_from", 0.0) <= e.length
+        if rolled and shaking is None:
+            shaking = zones((_one(*inst.tremolo),))
+            if not all(path.is_file() for layers in shaking.values() for takes in layers for path in takes):
+                raise ValueError(f"the recorded tremolo of {inst.name} is not here: packs fetch {inst.tremolo[0]}")
+        for part, zmap in enumerate([shaking] if rolled else maps):
             nearest = min(zmap, key=lambda n: (abs(n - e.pitch), n))
             takes = _alternates(zmap, nearest, e.velocity, inst.borrow)
             path, note = takes[e.nth % len(takes)]
@@ -382,7 +394,8 @@ def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.n
                 other = [t for reach in (inst.borrow, 1, 2, 5) for t in _alternates(zmap, nearest, e.velocity, reach) if t[0] != path]
                 path, note = other[0] if other else (path, note)
             struck[part] = (round(e.pitch), path)
-            take = read_take(path, note, inst.loop, inst.onset, tune, inst.once)
+            take = read_take(path, note, True, inst.onset, tune, held=True) if rolled else \
+                read_take(path, note, inst.loop, inst.onset, tune, inst.once)
             if inst.tuned_by:                                       # the same key, left to ring
                 pack, _, low, below = inst.voices[0][0]
                 ring = zones((_one(pack, inst.tuned_by, low, below),))[note]
@@ -464,7 +477,7 @@ INSTRUMENTS = [
     Inst("strings.pizz", "chords", "plucked string section: light bouncing chords and figures",
          _v(_one(SHORT, "cellos_pizz", 0, 55), _one(SHORT, "violins_pizz", 55, 128)), 36, 84, release=0.25),
     Inst("strings.violin", "lead", "solo violin with vibrato, legato: singing lead lines, Arabic hooks", _v(_one(STRINGS, "violin")), 55, 93,
-         loop=True, legato=True, release=0.15, onset=-16),
+         loop=True, legato=True, release=0.15, onset=-16, tremolo=("inst_violin_trem", "violin_trem")),
     Inst("strings.violin_short", "lead", "solo violin, short bow: quick oriental and dance riffs", _v(_one(SHORT, "violin_spic")), 55, 93,
          release=0.15),
     Inst("guitar.nylon", "chords", "nylon classical guitar: picked figures, Latin and oriental plucking", _v(_one("inst_classical", "nylon")),
@@ -487,7 +500,7 @@ INSTRUMENTS = [
     Inst("mallet.balafon_muted", "lead", "balafon with the keys damped: short knocks for busy figures", _v(_one("inst_balafon", "balafon_muted")),
          55, 96, release=0.1, bars=True, tuned_by="balafon", bright=-3.0, hand="bar"),
     Inst("zither.tranh", "lead", "plucked zither (Vietnamese dan tranh): bright Asian plucks; not a qanun", _v(_one("inst_tranh", "dantranh")), 45, 84,
-         release=0.5),
+         release=0.5, tremolo=("inst_tranh_trem", "dantranh_trem")),
     Inst("zither.prime", "lead", "bright small Hungarian zither: thin high plucks; not a santur or a qanun", _v(_one("inst_zither", "zither")), 67, 96, release=0.4),
     Inst("wind.flute", "lead", "flute, legato: airy hooks, soft and breathy down low; not a ney", _v(_one(WINDS, "flute")), 60, 93,
          loop=True, legato=True, release=0.12, onset=-18),
@@ -526,6 +539,8 @@ Fit by song, as a player would choose; your ears and the song come first:
 - West African, afro house, amapiano: mallet.balafon, mallet.kalimba, mallet.marimba.
 - Latin: piano.house, guitar.nylon, brass.stabs.
 - East Asian colour: fiddle.erhu, zither.tranh.
+Long notes (a beat or more) in a break or the last bars of a build: strings.violin and zither.tranh have a recorded
+tremolo, asked with the track value "tremolo_from" (seconds).
 Oriental instruments, each either a real recording or MISSING. Never offer a missing one: no other sound is it.
 - qanun: zither.qanun. sitar: lute.sitar (the recording's origin is unproven). balafon: mallet.balafon.
 - darbuka: hit.darbuka_dum, hit.darbuka_tek, hit.darbuka_pa. frame drum: hit.frame_open, hit.frame_muted (not recorded as a daff).
@@ -537,13 +552,15 @@ Oriental instruments, each either a real recording or MISSING. Never offer a mis
 
 
 def sound(inst: Inst) -> Sound:
-    sources = sorted({pack for voice in inst.voices for pack, _, _, _ in voice})
+    sources = sorted({pack for voice in inst.voices for pack, _, _, _ in voice} | set(inst.tremolo[:1]))
     licence = ", ".join(f"{p} {packs.read_pack(packs.MANIFESTS / f'pack_{p}.json').license}" for p in sources)
     return Sound(inst.name, "notes", inst.role, inst.words, partial(render, inst), licence, inst.low, inst.high,
                  {"release": Param(0.02, 3.0, inst.release, "seconds after the key is let go"),
                   "attack": Param(0.0, 2.0, 0.0, "extra swell at the start, seconds"),
                   "bright": Param(-12.0, 12.0, inst.bright, "dB above 3 kHz"),
                   **({"tremolo": Param(0.0, 16.0, 0.0, "strikes a second on every note; 0 plucks it once")} if inst.roll else {}),
+                  **({"tremolo_from": Param(0.0, 4.0, 0.0, "seconds: a note this long or longer plays the recorded tremolo "
+                                            "(a beat is 60 / BPM); 0 never")} if inst.tremolo else {}),
                   **({"ornament": Param(0.0, 1.0, inst.ornament, "share of the places that get a grace note, roll, scoop or fall"),
                       "loose": Param(0.0, 1.0, 1.0, "unevenness of the strikes; 0 where it must sit exactly on another")}
                      if inst.hand else {})},

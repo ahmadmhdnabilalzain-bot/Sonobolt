@@ -269,7 +269,7 @@ def _download(url: str, span: tuple[int, int] | None = None) -> bytes:
 
 def _write(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    part = path.with_name(path.name + ".part")
+    part = path.with_name(f"{path.name}.{os.getpid()}-{threading.get_ident()}.part")   # two renders may fetch it
     part.write_bytes(data)
     part.replace(path)
 
@@ -287,13 +287,26 @@ def credits(names: Iterable[str] | None = None) -> str:
     return "\n".join(out) + "\n"
 
 
+def on_demand() -> bool:
+    """``DJAI_PRODUCER_FETCH=need``: nothing is fetched in advance; a render fetches what its score names."""
+    return os.environ.get("DJAI_PRODUCER_FETCH", "").strip() == "need"
+
+
 def fetch(names: Iterable[str] | None = None, *, folder: str | Path | None = None, jobs: int = 8,
-          download: Callable[[str], bytes] = _download) -> int:
-    """Downloads every file that is not there; bytes that are not the recorded ones are refused. Returns how many came."""
+          download: Callable[[str], bytes] = _download, only: Iterable[tuple[str, str]] | None = None) -> int:
+    """Downloads every file that is not there; bytes that are not the recorded ones are refused. Returns how many came.
+    ``only``: just these ``(pack, file)``."""
     todo = []
+    wanted = None if only is None else set(only)
+    if wanted is not None:
+        names = sorted({pack for pack, _ in wanted})
+        if not names:
+            return 0
     chosen = _named(names)
     for pack in chosen:
         for name, f in pack.files.items():
+            if wanted is not None and (pack.name, name) not in wanted:
+                continue
             path = pack.path(name, folder)
             if not (path.is_file() and path.stat().st_size == f.bytes and sha256_file(path) == f.sha256):
                 todo.append((pack, f, path))
