@@ -1,7 +1,7 @@
 # Producer: the devices (1 January 2027)
 
 **State: implemented and measured; nothing has been heard.** `src/djai/lean/producer/devices*.py`, tests in
-`tests/test_lean_producer_devices.py` (61, about 5 s). The part is not "done" in the sense of DJAI-689: it is not on main.
+`tests/test_lean_producer_devices.py` (79, about 8 s). The part is not "done" in the sense of DJAI-689: it is not on main.
 
 ## What it does
 
@@ -20,6 +20,21 @@ The door is `devices.py`; its docstring is the manual for callers, `manual()` is
 
 Kinds: eq, tilt, saturation, clip, width, compressor (external side-chain), glue, dynamic_eq (also a multiband
 compressor's band), deesser, transient, duck, chorus, doubler, reverb, echo, move, master, chain, parallel.
+
+Row 8 of the board (DJAI-713), each null when neutral and proved on a made fault in the tests:
+
+| Tool | Made fault | Measured cure |
+| --- | --- | --- |
+| `gate` | noise under notes | 30 dB down between them; the notes within 0.001 from their first sample |
+| `resonance` (`resonances(x)` names them) | a 2.7 kHz ring for 3 s of 4 | named within 30 Hz; over 8 dB down while it rings; nothing taken when it stops |
+| `midside`; master `width_low/mid/high`, `mid_bands`, `side_bands` | a wide bass, a harsh side | side bass 30 dB down, the side bell within 0.4 dB, the middle untouched |
+| `dynamic_eq` shape `band`, `clear("voice_over_music")`, `"key": "<track>"` | a singer over music | 1 to 4 kHz down 2 to 3 dB only while singing |
+| `move` highpass on a bus | a beat through a build | each quarter loses 5 dB more of its lows; no step over the beat's own |
+| `parallel`, `bus("drums.parallel")` | drums all click | body up over 2 dB, peak up under 1 dB |
+| master `clip_db`, `max_limit_db` | a peaky mix | deeper clip, less crest; the limiter stops at its depth |
+
+**Needs the neighbours:** a score's `"key"` works once `score.check` passes the track names to `problems()` and the renderer
+hands their signals to `chain_of()`.
 
 Reused: the `daw`'s biquads, compressor curve and tempo delay; the booth's reverb rooms; `generative/compose/polish`'s
 saturation curve; `limiter`'s envelope and gain; `mastering`'s loudness measure.
@@ -57,15 +72,68 @@ melody and voice; 4 cores; the loudness read again with `pyloudnorm`):
 Role chains: 3 to 6 s each on four minutes. Twelve devices in a row (far more than a channel has): 15 to 16 s.
 A filter sweep over four minutes: 5 s. The de-esser worked on 3 to 18 % of the three voices.
 
-The loudest of those examples, -7.4, lies above what the rough sums reached (-8.3 to -8.9 at the 8 dB cap). A real
-remix's drums may be denser; if not, `clip_db` and `max_limit_db` are the knobs, to be set by ear.
-
 These say the devices do what is written. They do not say it sounds good, that a remix's real mix can reach its target,
 or what the limiter's 5 to 8 dB does to the drums.
 
+## The finish (DJAI-694 to DJAI-696): implemented and measured, nobody has heard it
+
+`devices_finish.py`: `colour` (the worn-record and old-tape colour: filters, slow and fast pitch drift, drive, fewer bits,
+noise that follows the sound, dropouts, a small room, one `amount` knob), `widen` (brings a narrow part to a width; leaves a
+wide one alone; the mono sum is the input), and `finish(element, bpm)`: a ready `strip` for lead, pluck, chords, pad, keys,
+bass, 808, kick, clap, hats, hand_percussion, oriental_lead, voice. The default lead, chords and texture chains now widen too.
+**Nothing asks for a finish by itself**: a score, a style or a sound has to put it in a `strip`.
+
+Measured on test tones: colour stays in tune within 0.2 cents on average (drift peaks 5.6 cents at half `wobble`, 11 at
+full); level unchanged; no level swing over 1 dB unless `dropout` is asked; silent when its input is.
+
+Judged test: the club example with store song 66, its recorded hook (`finish("lead")`), zither (`oriental_lead`) and stabs
+(`chords`), drops only, against the "other" part of the human remix of that song (`docs/research/producer/remix-parts.json`):
+
+| Melody tracks together | Usual chains | With the finish | Human |
+| --- | --- | --- | --- |
+| side against middle, under 120 Hz | -8.6 | -16.2 | -22.8 dB |
+| 120 to 500 Hz | -1.5 | -1.9 | -3.3 dB |
+| 500 Hz to 2 kHz | -0.9 | -1.0 | -0.9 dB |
+| 2 to 8 kHz | +0.6 | +0.9 | -0.4 dB |
+| shape from 317 Hz to 12.8 kHz, rms difference | 3.8 | 3.1 | - |
+| 5 to 12.8 kHz under the human shape | 4.2 | 3.1 | - |
+| peak over RMS | 17.5 | 17.9 | 14.9 dB |
+
+So the finish cleans the low side and brings the tone a little closer. It does not close the gap: the melody is still duller
+on top and spikier than the human one, and wider above 2 kHz. The human numbers come from split parts (the splitter leaks),
+from one remix. Whether it sounds better is not known.
+
+## Loud like the real ones (full renders of the five example scores)
+
+**Now** (join `dd23e9e6` with the renderer's levels stage `561eaf01`, store song 66, the song's own tunes; loudness is that of
+the loudest 8 bars, as the renderer now asks it). Nothing was heard.
+
+| Style | Asked | Reached | Whole remix | Limiter at most | True peak |
+| --- | --- | --- | --- | --- | --- |
+| club | -8.5 | -8.5 | -10.4 | 0.2 dB | -1.04 dBTP |
+| house | -9.0 | -9.0 | -10.9 | 3.0 dB | -1.04 dBTP |
+| afro house | -8.5 | -8.5 | -10.7 | 0.3 dB | -1.05 dBTP |
+| amapiano | -9.5 | -9.8 | -11.1 | 1.6 dB | -1.02 dBTP |
+| reggaeton | -8.5 | -8.6 | -9.8 | 4.3 dB | -1.02 dBTP |
+
+**Before** (chains as first pushed, loudness of the whole remix, the limiter at 8 dB in every one): -10.3, -10.9, -10.6,
+-11.8, -9.9 LUFS against asks of -8.0 to -9.5.
+
+**Where the headroom was lost:** drum transients. A clap peaked 3 dB over the kick (21 dB crest), hand percussion next; the
+bass was quiet and well ducked, the voice already dense. **What was changed:** light clips on the drum, lead and bass chains,
+on the music bus and (1.5 dB) the drum bus; the master's clipper counts from the mix's own 99.9th percentile instead of its
+highest sample (one spike used to use it up).
+
+**The price**, measured on the whole-remix runs before the renderer's new stage: on club, -9.0 LUFS cost 1.1 dB of kick
+attack against the unprocessed mix, -8.8 cost 1.7 dB, -8.1 cost 2.7 dB. The human remixes hold 9.2 dB of peak over RMS in
+their drops at -6.4 to -7.0; these renders did not reach that (about 8 dB at -7.4 to -8.6): they have less sustained middle
+than a human's mix. Loud targets past -8 are not recommended.
+
 ## Limits and what is missing
 
-- **Every number in the presets is our judgement.** No record was measured for them.
+- Apart from the clips and the cut at 48 Hz (set on the renders above), **every number in the presets is our judgement.**
+- Measured on one song's voice in all five styles, with stand-in tunes. Another song may sit differently.
+- `knowledge/topics/production.toml` lists the usual chains; its entry on them is now behind (the production builder's).
 - Grooves: the swing percentages follow Roger Linn's published definition; the direction of `afro.lilt` was measured in
   samba, not afro house; all sizes but the swings are our judgement.
 - The presets were written for single sounds. Run on a whole drum part, the `kick` chain takes several dB off its highest

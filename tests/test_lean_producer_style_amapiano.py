@@ -151,3 +151,11 @@ if __name__ == "__main__":
     for c in style().bass["patterns"]:
         late, cents = log_errors(c)
         print(f"log drum {c.name}: {len(c.notes)} notes in {c.bars} bars, worst start {late:.1f} ms, worst pitch {cents:.0f} cents")
+
+
+@pytest.mark.parametrize("variant, sound", [(None, "bass.log"), ("soulful", "bass.log_deep"), ("club", "bass.log_dirt"), ("pop", "bass.log_wood")])
+def test_each_kind_has_its_own_log_drum(variant, sound):
+    if sound not in sound_registry.sounds():
+        pytest.skip(f"{sound} is not in this tree")
+    assert styles.style("amapiano", variant).bass["sound"] == sound
+    assert (sound_registry.sounds()[sound].low, sound_registry.sounds()[sound].high) == (28, 60)

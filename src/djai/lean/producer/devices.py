@@ -21,7 +21,8 @@ changes the input array. Settings at their neutral value change nothing, bit for
 same output.
 
 The families live in ``devices_tone`` (EQ, saturation, clipper, width), ``devices_dyn`` (compressors, dynamic EQ,
-de-esser, transient, duck), ``devices_space`` (chorus, doubler, reverbs, echo), ``devices_moves``, ``devices_master``; the chains
+de-esser, transient, duck), ``devices_repair`` (gate, resonance tamer), ``devices_finish``
+(colour, widen and the finishing chain of each element: ``finish(element, bpm)``), ``devices_space`` (chorus, doubler, reverbs, echo), ``devices_moves``, ``devices_master``; the chains
 by role and style in ``devices_presets``, the groove templates in ``devices_groove`` (``grooves()``).
 
 Limits: textbook devices of our own, measured on test signals for doing what is written; how they sound is not judged.
@@ -32,13 +33,15 @@ import numpy as np
 
 from .devices_base import Choice, Data, Num, Strip, gain
 from .devices_dyn import Compressor, DeEsser, Duck, DynamicEQ, Glue, Transient
+from .devices_finish import ELEMENTS, Colour, Widen, finish
 from .devices_groove import Groove, grooved, grooves
 from .devices_groove import manual as groove_manual
 from .devices_master import CEILING_DBTP, Master
 from .devices_moves import Move
 from .devices_presets import STYLES, bus_for, chain_for, clear_for, master_for
+from .devices_repair import Gate, Resonance, resonances
 from .devices_space import Chorus, Doubler, Echo, Reverb
-from .devices_tone import EQ, Clip, Saturation, Tilt, Width
+from .devices_tone import EQ, Clip, MidSide, Saturation, Tilt, Width
 
 
 def _settings(step: dict) -> dict:
@@ -95,7 +98,7 @@ class Parallel(Chain):
 
 KINDS: dict[str, type[Strip]] = {c.kind: c for c in (
     EQ, Tilt, Saturation, Clip, Width, Compressor, Glue, DynamicEQ, DeEsser, Transient, Duck, Chorus, Doubler, Reverb, Echo,
-    Move, Master, Chain, Parallel)}
+    Move, Master, Chain, Parallel, Gate, Resonance, MidSide, Colour, Widen)}
 
 
 # What a score's ``strip`` may not hold, and what to write instead.
@@ -104,9 +107,10 @@ NOT_IN_A_STRIP = {"duck": "write the track's \"duck\"", "move": "write the track
 MAX_STEPS = 12
 
 
-def problems(chain) -> list[str]:
+def problems(chain, tracks=()) -> list[str]:
     """What is wrong with the ``strip`` of a score (a track's or a bus's), in words its writer can act on; [] when every
-    device can be made."""
+    device can be made. ``tracks``: the names a ``"key"`` may stand for (a device that listens to another track); whoever
+    passes them must hand their signals to ``chain_of``."""
     if not isinstance(chain, (list, tuple)) or len(chain) > MAX_STEPS:
         return [f"a strip is a list of at most {MAX_STEPS} devices"]
     out = []
@@ -120,9 +124,11 @@ def problems(chain) -> list[str]:
             out.append(f"{said}: not in a strip; {NOT_IN_A_STRIP[kind]}")
         elif kind not in KINDS:
             out.append(f"{said}: there is no such device: {', '.join(k for k in KINDS if k not in NOT_IN_A_STRIP)}")
-        elif "key" in settings:
-            out.append(f"{said}: a score cannot hand over a signal: leave \"key\" out (the device then listens to its own "
-                       "track; to make way for another track write \"duck\")")
+        elif "key" in settings and not ("key" in KINDS[kind].PARAMS and isinstance(settings["key"], str)
+                                        and settings["key"] in tracks):
+            out.append(f"{said}: a score cannot hand over a signal: \"key\" is the name of a track that is listened to"
+                       + (f" ({', '.join(tracks)})" if tracks else ", and this renderer takes none: leave it out")
+                       + "; to make way for another track on its hits write \"duck\"")
         elif kind == "echo" and "bpm" not in settings:
             out.append(f"{said}: give \"bpm\", the remix's tempo, or use the track's \"sends\" to \"echo\"")
         elif kind in ("chain", "parallel"):
@@ -130,24 +136,41 @@ def problems(chain) -> list[str]:
             if not isinstance(inner, list):
                 out.append(f"{said}: needs \"steps\", a list of devices")
                 continue
-            out += [f"{said}: {wrong}" for wrong in problems(inner)]
+            out += [f"{said}: {wrong}" for wrong in problems(inner, tracks)]
             try:
                 strip(kind, **{**settings, "steps": []})
             except (ValueError, TypeError) as exc:
                 out.append(f"{said}: {exc}")
         else:
             try:
-                strip(kind, **settings)
+                strip(kind, **{k: v for k, v in settings.items() if k != "key"})
             except (ValueError, TypeError) as exc:
                 out.append(f"{said}: {exc}")
     return out
 
 
-def chain_of(steps) -> Chain:
-    """The ``Chain`` of a score's ``strip``; ``ValueError`` with the ``problems`` when it has any."""
-    if wrong := problems(steps):
+def keyed(steps, keys: dict) -> list:
+    """``steps`` (each ``{"kind": ...}`` or ``(kind, settings)``) with every ``"key": "<track>"`` replaced by that track's
+    signal from ``keys``; ``ValueError`` when a named one is not there."""
+    out = []
+    for step in steps:
+        kind, settings = (step["kind"], _settings(step)) if isinstance(step, dict) else (step[0], dict(step[1]))
+        if isinstance(settings.get("key"), str):
+            if settings["key"] not in keys:
+                raise ValueError(f"{kind}: there is no signal for the key {settings['key']!r}")
+            settings["key"] = keys[settings["key"]]
+        if "steps" in settings:
+            settings["steps"] = keyed(settings["steps"], keys)
+        out.append((kind, settings))
+    return out
+
+
+def chain_of(steps, keys: dict | None = None) -> Chain:
+    """The ``Chain`` of a score's ``strip``; ``ValueError`` with the ``problems`` when it has any. ``keys``: {track name:
+    its signal}, for the devices that name one as their ``key``."""
+    if wrong := problems(steps, tuple(keys or ())):
         raise ValueError("; ".join(wrong))
-    return Chain(steps=list(steps))
+    return Chain(steps=keyed(steps, keys or {}))
 
 
 def strip(kind: str, **settings) -> Strip:
@@ -195,8 +218,8 @@ def returns(name: str, bpm: float = 120) -> Strip:
 
 
 def clear(name: str) -> dict:
-    """Settings of a ``dynamic_eq`` that keeps one part clear of another: ``voice_over_lead``, ``voice_over_chords``,
-    ``kick_over_bass``. Add the ``key``."""
+    """Settings of a ``dynamic_eq`` that keeps one part clear of another: ``voice_over_music`` (1 to 4 kHz, only while
+    singing), ``voice_over_lead``, ``voice_over_chords``, ``kick_over_bass``. Add the ``key``."""
     return clear_for(name)
 
 
@@ -213,8 +236,10 @@ def manual() -> str:
     rest = [f'- {kind} (not in a strip; {how}): {KINDS[kind].words}' for kind, how in NOT_IN_A_STRIP.items()]
     example = '"strip": [{"kind": "eq", "highpass": 120, "bands": [[900, -3, 1.4]]}, {"kind": "compressor", "ratio": 4}]'
     return (f"THE DEVICES. In a score: {example}. A setting left out is at its usual value; 'why' may stand beside any.\n"
-            + "\n".join(rows + rest) + "\n\n" + groove_manual())
+            + "\n".join(rows + rest)
+            + f"\n\nFINISHING CHAINS, ready as a \"strip\" for {', '.join(ELEMENTS)}: widen, colour and space a sound would "
+              "otherwise be dry and flat without.\n\n" + groove_manual())
 
 
-__all__ = ["problems", "chain_of", "grooved", "strip", "chain", "run", "preset", "bus", "master", "returns", "clear", "manual", "grooves", "Groove", "Strip", "Chain",
+__all__ = ["finish", "ELEMENTS", "keyed", "resonances", "problems", "chain_of", "grooved", "strip", "chain", "run", "preset", "bus", "master", "returns", "clear", "manual", "grooves", "Groove", "Strip", "Chain",
            "KINDS", "STYLES", "CEILING_DBTP", "Choice"]
