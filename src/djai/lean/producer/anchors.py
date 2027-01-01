@@ -25,9 +25,10 @@ import re
 
 import numpy as np
 from scipy.ndimage import median_filter
+from scipy.signal import find_peaks
 
 from ..booth.song import BEATS
-from . import tunes
+from . import reading, tunes
 from .score import midi as midi_of
 
 SR, HOP = 22050, 512
@@ -214,6 +215,58 @@ def _consensus(level: np.ndarray, starts: np.ndarray, takes: list[int], length: 
     return out
 
 
+def _stroked(song, stem: str, low: int, octaves: int, takes: list[int], length: int) -> list[list]:
+    """``[sixteenths from the start, long, MIDI, share of passes that agree, rise]``: the notes where the recording is
+    struck, on the strokes its passes agree on (so the song's swing stays), each pitch by the passes' majority after it."""
+    import librosa
+
+    bar_s = BEATS * 60.0 / song.bpm
+    step_ms, size_ms = 15000.0 / song.bpm, int(round(length * bar_s * 1000))
+    lead = 20                                                           # ms before the bar: an early stroke counts
+    x = song.read(stem, 0, len(song.audio[stem])).mean(axis=1)
+    curve = reading.stroke_curve(x, song.rate, 200, 6000)
+    starts = [1000.0 * song.beat0 / song.rate + w * bar_s * 1000 for w in takes]
+    rows = []
+    for t in starts:
+        a = int(round(t)) - lead
+        piece = curve[max(a, 0):max(a + size_ms + lead, 0)]
+        rows.append(np.pad(piece, (max(-a, 0), max(size_ms + lead - max(-a, 0) - len(piece), 0)))[:size_ms + lead])
+    middle = np.median(np.stack(rows), axis=0)
+    if middle.max() <= 0:
+        return []
+    at, _ = find_peaks(middle, height=max(3.0, 0.15 * middle.max()), distance=int(0.45 * step_ms))
+    times = [(int(k) - lead, float(middle[k])) for k in at if int(k) - lead < size_ms - 0.3 * step_ms]
+    if len(times) < 2:
+        return []
+    low_x = _mono(song, stem)
+    c = np.abs(librosa.cqt(low_x, sr=SR, hop_length=HOP, fmin=librosa.midi_to_hz(low), n_bins=PER_OCTAVE * octaves,
+                           bins_per_octave=PER_OCTAVE, tuning=0.0))
+    c = np.log1p(c / (np.percentile(c, 99) + 1e-9) * 20)
+
+    def heard(ms: float, until: float) -> float | None:
+        a, b = (int(round(v / 1000 * SR / HOP)) for v in (ms + 30, max(min(until, ms + 180), ms + 60)))
+        return _pitch_of(c[:, a:max(b, a + 1)].mean(axis=1), low) if 0 <= a < c.shape[1] else None
+
+    out: list[list] = []
+    strongest = max(rise for _, rise in times)
+    for i, (rel, rise) in enumerate(times):
+        until = times[i + 1][0] if i + 1 < len(times) else size_ms
+        pitches = [p for t in starts if (p := heard(t + rel, t + until)) is not None]
+        if not pitches:
+            continue
+        classes = [int(round(p)) % 12 for p in pitches]
+        most = max(sorted(set(classes)), key=classes.count)
+        agreeing = [p for p, k in zip(pitches, classes) if k == most]
+        pitch, agree = float(np.median(agreeing)), len(agreeing) / len(starts)
+        if out and rise < 0.3 * strongest and int(round(out[-1][2])) % 12 == most:
+            continue                                                    # a weak stroke on the same pitch: it is held
+        if agree >= NOTE_AGREE:
+            out.append([max(rel, 0) / step_ms, 0.0, pitch, agree, rise])
+    for i, note in enumerate(out):
+        note[1] = (out[i + 1][0] if i + 1 < len(out) else length * STEPS) - note[0]
+    return out
+
+
 def figure(song, sections: list[dict], cents: float, degrees: list[int]) -> dict | None:
     """The instrument figure the song is known by; None where nothing returns. See the module note."""
     voice = _voice_bars(song)
@@ -238,25 +291,37 @@ def figure(song, sections: list[dict], cents: float, degrees: list[int]) -> dict
             # a line is richer than a pulse on one or two notes; a bass line returns in any song and counts less
             value = found["key"][0] * min(different, 4) / 4 * agree * (1.0 if name == "melody" else BASS_WORTH)
             if best is None or value > best["value"]:
-                best = {**found, "value": value, "notes": notes, "agree": agree, "part": name, "clear": clear, "different": different}
+                best = {**found, "value": value, "notes": notes, "agree": agree, "part": name, "clear": clear, "different": different,
+                        "read": (stem, low, octaves)}
     if best is None:
         return None
     length, where, notes, clear = best["bars"], best["where"], best["notes"], best["clear"]
+    if best["part"] == "melody":
+        struck = _stroked(song, *best["read"], clear if len(clear) >= SURE_RETURNS else where, length)
+        # the strokes are used when they hear as much of a line as the sixteenths did, and agree as well
+        if len(struck) >= 2 and len({int(round(n[2])) % 12 for n in struck}) >= best["different"] - 1:
+            notes = struck
+            best["agree"] = float(np.mean([n[3] for n in struck]))
     take = min(clear or where, key=lambda w: (round(float(voice[w:w + length].mean()), 2), w))
     # a bass line that returns is what bass lines do: it is never called the song's hook on this evidence alone
     # with the singer over every pass it may be his leftover that returns: two passes without him are asked
     sure = (best["part"] == "melody" and len(where) >= SURE_RETURNS and len(clear) >= 2 and best["alike"] >= SURE_ALIKE
             and best["agree"] >= SURE_AGREE and best["different"] >= 3)
+    why = [text for failed, text in (
+        (best["part"] != "melody", "only the bass repeats a figure"), (len(where) < SURE_RETURNS, f"it comes back only {len(where)} times"),
+        (len(clear) < 2, "every pass but one lies under singing"), (best["alike"] < SURE_ALIKE, f"its passes are only {best['alike']:.0%} alike"),
+        (best["agree"] < SURE_AGREE, f"only {best['agree']:.0%} of the passes agree on the notes"), (best["different"] < 3, "fewer than three notes"),
+    ) if failed]
     loud = max(n[4] for n in notes)
     own = gathered([n[2] - cents / 100 for n in notes])
-    made = [[k // STEPS + 1, k % STEPS + 1, held, tunes.named(tunes.snapped(p, degrees)), round(0.5 + 0.45 * f / loud, 2)]
-            for (k, held, _, _, f), p in zip(notes, own)]
+    made = [[int(k // STEPS) + 1, round(k % STEPS + 1, 2), round(held, 2), tunes.named(tunes.snapped(p, degrees)),
+             round(0.5 + 0.45 * f / loud, 2)] for (k, held, _, _, f), p in zip(notes, own)]
     ordered = sorted(made, key=lambda n: midi_of(n[3]))
-    return {"state": "sure" if sure else "unsure", "part": best["part"], "bars": length, "where": [w + 1 for w in where],
+    return {"state": "sure" if sure else "unsure", "why": [] if sure else why, "part": best["part"], "bars": length, "where": [w + 1 for w in where],
             "alike": round(best["alike"], 2), "agree": round(best["agree"], 2), "notes": made,
             "raw": [[n[0], n[1], n[2], tunes.named(p), n[4]] for n, p in zip(made, own)],
-            "pitches": [[k // STEPS + 1, k % STEPS + 1, held, round(p, 2), round(a, 2)] for (k, held, _, a, _), p in zip(notes, own)],
-            "rhythm": "".join("x" if any(n[0] == k for n in notes) else "." for k in range(length * STEPS)),
+            "pitches": [[n[0], n[1], n[2], round(p, 2), round(x[3], 2)] for n, x, p in zip(made, notes, own)],
+            "rhythm": "".join("x" if any(int(round(n[0])) == k for n in notes) else "." for k in range(length * STEPS)),
             "range": [ordered[0][3], ordered[-1][3]], "take": [take + 1, take + 1 + length],
             "take_voice": round(float(voice[take:take + length].mean()), 2), "under_voice": len(where) - len(clear)}
 
