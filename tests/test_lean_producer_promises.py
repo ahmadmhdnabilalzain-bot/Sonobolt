@@ -15,6 +15,7 @@ from djai.lean.producer import devices, styles
 from djai.lean.producer import score as sc
 from djai.lean.producer import sound_registry as reg
 from djai.lean.producer.render import Cache, render
+from djai.lean.producer.render_loud import measure
 from djai.lean.producer.render_mix import loudness
 
 RATE, BPM, BAR, STEP, BEAT = 44100, 150.0, 70560, 4410, 17640
@@ -616,12 +617,26 @@ def _song_of(style=None, **more):
     return sheet(*tracks, **({"style": style} if style else {}), **more)
 
 
+def _loud_as_promised(got, asked):
+    """The mix (its loudest 8 bars) is within 1 dB of the loudness asked, or the report names the floor that held it and by
+    how much. Returns whether it was reached."""
+    loud, m = measure(got.mix, RATE, BPM)[0], got.report["master"]
+    reached = abs(loud - asked) <= 1.0
+    if not reached:
+        assert loud < asked
+        assert m["held_back"]["by"] and m["held_back"]["db"] == pytest.approx(asked - loud, abs=0.2)
+        assert any(w.startswith("master:") and m["held_back"]["by"] in w for w in got.report["warnings"])
+    return reached
+
+
 @pytest.mark.parametrize("style", ["house", "amapiano"])
-def test_the_master_reaches_the_loudness_of_the_style_or_of_the_score(play, style):
+def test_the_master_reaches_the_loudness_asked_or_says_what_held_it_back(play, style):
+    """The promise as the lead set it on 1 January 2027: loudness gives way, not the hits."""
     own = styles.style(style).lufs
-    assert loudness(play(_song_of(style)).mix, RATE) == pytest.approx(own, abs=0.8)
-    assert loudness(play(_song_of(style, master={"lufs": -13})).mix, RATE) == pytest.approx(-13, abs=0.8)
-    assert abs(own + 13) > 2
+    _loud_as_promised(play(_song_of(style)), own)
+    assert _loud_as_promised(play(_song_of(style, master={"lufs": -13.5})), -13.5)          # within reach: reached
+    assert not _loud_as_promised(play(_song_of(style, master={"lufs": -6})), -6)            # out of reach: said why
+    assert abs(own + 13.5) > 2
 
 
 def test_the_variant_of_a_style_is_played(play):
@@ -644,11 +659,13 @@ def test_an_unknown_style_or_variant_is_refused_and_the_real_ones_are_named():
 
 
 # ---------------------------------------------------------------- sections and parts of the whole
-def test_sections_have_no_gap_and_no_overlap_and_make_no_sound(play):
+def test_sections_have_no_gap_and_no_overlap_and_only_their_kind_sets_a_level(play):
     one = sheet(hit("a", "perc.clave", "x...x...x...x...", 1, 5))
-    two = {**one, "sections": [{"name": "a", "kind": "intro", "from": 1, "to": 3, "energy": 0.1},
+    two = {**one, "sections": [{"name": "a", "kind": "drop", "from": 1, "to": 3, "energy": 0.1},
                                {"name": "b", "kind": "drop", "from": 3, "to": 5, "energy": 1.0}]}
     assert np.array_equal(play(one).mix, play(two).mix)
+    lower = {**two, "sections": [{**two["sections"][0], "kind": "intro"}, two["sections"][1]]}      # an intro stands under its drop
+    assert db(play(lower).mix[:bar(3)]) - db(play(lower).mix[bar(3):]) < db(play(one).mix[:bar(3)]) - db(play(one).mix[bar(3):]) - 2
     for bad in ([("intro", 1, 3), ("drop", 4, 5)], [("intro", 1, 4), ("drop", 3, 5)]):
         sections = [{"name": k, "kind": k, "from": a, "to": b, "energy": 0.5} for k, a, b in bad]
         assert sc.check({**one, "sections": sections})

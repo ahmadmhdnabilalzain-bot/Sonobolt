@@ -24,11 +24,13 @@ from . import score, sound_registry, working_order
 
 PLANNING_ENTRIES, REVISING_ENTRIES = 60, 12
 MOST_TOKENS = 80_000                                # of the cached part: over this, ``plan`` says so
+FULL_STYLES, SHORT_STYLE = 2, 220                  # of the styles that fit the song best, whole; of each other, this much
 POOL_STYLES = {"club": ("edm",), "afro_house": ("house", "afro house"), "reggaeton": ("moombahton",)}   # the pool's names, where they differ
 
 WHO = """You are a senior music producer and remixer, the producer of this studio. You are given one song, already split into its parts,
 and you make a new record out of it: a total remix. You write it as a score; the studio plays your score exactly, measures
-the result, and may let a listening model hear it. You revise until you would put your name to it.
+the result. No listener judges it: what you hand in stands on your own reasons and the measured checks. You revise until you
+would put your name to it.
 
 THE OWNER'S RULES FOR A REMIX
 - The song must still be recognised at once.
@@ -41,7 +43,7 @@ THE OWNER'S RULES FOR A REMIX
 
 HOW YOUR WORK IS JUDGED
 Measurements say whether something is wrong, not whether it is good; "unsure" and "not measured" are not passes. Nobody has
-heard your score until the ears or a person do. Say what you are unsure of rather than claim it."""
+heard your score until a person does. Say what you are unsure of rather than claim it."""
 
 THINK = """HOW TO THINK, in this order
 1. Listen to the song's facts: tempo, key or maqam, tuning, where the voice is, which tune people would sing back, how dense the words are.
@@ -68,7 +70,8 @@ def _sounds() -> str:
     """Every ready sound; the long run of recorded one-shots grouped, where their module can (``sound`` gives one whole)."""
     hits = optional("sounds_hits")
     listed = sound_registry.manual()
-    return hits.compact(listed) if hits else listed
+    instruments = optional("sounds_instruments")
+    return (hits.compact(listed) if hits else listed) + ("\n\n" + instruments.GUIDE if instruments else "")
 
 
 def _setting(name: str, p) -> str:
@@ -99,14 +102,27 @@ def _devices(ranked: list[str]) -> str:
     return "\n".join(rows)
 
 
+def _in_short(manual: str) -> str:
+    """A style's manual in one line: its title, and how it begins to describe itself."""
+    head = [x for x in manual.splitlines() if x and not x.startswith("VARIANTS")]
+    return f"- {head[0]} - {head[1][:SHORT_STYLE] if len(head) > 1 else ''}"
+
+
 def _styles(material, style: str) -> tuple[str, str, list[str]]:
     """``(the styles, how they fit this song, their names, best fit first)``."""
     styles = optional("styles")
     if not styles:
         return "THE STYLES\nnone is in the studio yet: choose from your own knowledge", "", []
     wanted = [style] if style != "any" else styles.names()
-    manuals = "\n\n".join(styles.manual(name) for name in wanted)
     found = [(name, how, why) for name, how, why in styles.fits(material) if name in wanted]
+    full = [name for name, _, _ in found][:FULL_STYLES] or wanted
+    manuals = "\n\n".join(styles.manual(name) for name in full)
+    if short := [name for name in wanted if name not in full]:
+        manuals += ('\n\nTHE OTHER STYLES, in short (the "style" tool gives one in full; take one of them only when you have read it)\n'
+                    + "\n".join(_in_short(styles.manual(name)) for name in short))
+    if hasattr(styles, "tool") and style == "any":
+        manuals += ('\n\nThe "suits" tool names the three styles that suit this song and one that does not; choosing another than the '
+                    'three needs a top-level "why" in the score.')
     fits = "\n".join(f"- {name}: {how:.2f} of 1: {why}" for name, how, why in found)
     return (manuals, "HOW THE STYLES FIT THIS SONG (a rule of thumb from tempo, feel and mode; not a probability, and you may differ)\n"
             + fits, [name for name, _, _ in found])
@@ -116,7 +132,16 @@ def _example(wanted: list[str]) -> str:
     """One finished score, to show the form: in the first of the ``wanted`` styles that has one, else in any."""
     examples = optional("examples")
     have = examples.names() if examples else []
-    return examples.text(next((n for n in wanted if n in have), have[0])) if have else ""
+    if not have:
+        return ""
+    name = next((n for n in wanted if n in have), have[0])
+    said = examples.text(name)
+    if not (read := getattr(examples, "example", None)):
+        return said
+    known = sound_registry.sounds()
+    away = sorted({s for t in read(name).get("tracks", []) if (s := t.get("sound")) and not s.startswith("chop.")
+                   and not (s in known and known[s].ready())})
+    return said + (f"\nOf its sounds these are not on this machine, so take others from the list: {', '.join(away)}" if away else "")
 
 
 def blocks(task: str, material, *, style: str = "any", protocol: str, heard: str = "", order: bool = False) -> list[tuple[str, str]]:

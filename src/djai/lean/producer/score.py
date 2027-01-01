@@ -40,14 +40,17 @@ every role (``ROLES``) where the style wants it: 0 is right until something says
 for something else than it is made for. ``values``: the sound's own parameters. ``pan`` -1 to 1. ``swing`` 0 to 0.6: how far the
 second of two sixteenths comes late, in sixteenths. ``groove`` 0 to 1: how far the hits move to where the song's own drummer
 puts them (0: on the grid). ``nudge_ms`` -30 to 30: the whole track this many milliseconds later (minus: earlier), for a sound
-whose front is slow or a part that should lay back. ``sends``: dB into "room", "hall" and "echo".
+whose front is slow or a part that should lay back. ``sends``: dB into "room", "hall" and "echo"; left out, the track gets the
+style's usual sends for its role, written, these instead ({} is none).
 
-* ``duck``: this track goes down under every hit of another (``by``) that is not a ghost (velocity 0.4 and up), by ``depth_db``,
+* ``duck``: left out, the track gets the style's usual duck of its role under the kick; ``{}`` is none. Written, this track goes down under every hit of another (``by``) that is not a ghost (velocity 0.4 and up), by ``depth_db``,
   and is back after ``beats``. ``curve``: "pump" (down at once,
   back in a swell; the usual one), "soft" (gentle both ways), "gate" (down, then back at once). ``below``: a frequency; only what lies under it ducks.
 * ``choke``: the name of a group. A hit cuts what still rings of the group's tracks: the closed hat the open one, a chop the chop before it.
 * ``strip``: devices in order, [{"kind": "compressor", "ratio": 4}, ...], see the devices. Left out, the track gets the usual chain of its role in
-  this style; written, it gets this one instead ([] is none).
+  this style; written, it gets this one instead ([] is none). A device that listens (dynamic_eq, compressor) may name another track as its "key": it then works while that
+  track sounds, as the music making room for the singer: {"kind": "dynamic_eq", "shape": "band", "hz": 1000, "top_hz": 4000,
+  "range_db": 2.5, "ratio": 6, "threshold_db": -18, "key": "voice"}. A track that is listened to names no key itself.
 * ``fx``: the booth's effects, [{"kind", "at": remix bar, "beats", ...}].
 * A bass or lead slides where a note begins before the one before it has ended, if its sound says that it slides.
 
@@ -63,11 +66,14 @@ whose front is slow or a part that should lay back. ``sends``: dB into "room", "
   sixteenths, pitch "C#3", "E4-50" (50 cents lower: a quarter tone) or a MIDI number, velocity 0 to 1 (0.8 when left out). The clip is ``bars`` long and repeats.
 * ``tune``: a melody read from the song ("hook", "verse", "riff": as the song folder names them), in the new key and tempo, ``octave`` up or down.
   ``simple``: true keeps only its long and strong notes.
+* ``under``: "melody", on a track with a sound: that instrument doubles the song's own instrumental part on its own strokes, read from
+  "song": [song bar, song bar after the last], from remix bar ``from`` to ``to``; ``pitch`` (the same as the take's) and ``octave``. It is set
+  6 to 9 dB under the take of that part. Play it together with such a take; never under the singer.
 * ``take``: the song's own sound from song bar to song bar, put at remix bar ``at``, stretched to the remix's tempo. ``stretch``: remix bars per
   song bar, 1, 2 (half time) or 0.5. ``pitch``: semitones, -5 to 5. ``gain``: dB. ``fade``: [in, out] in beats. ``fit``: how a
   voice is put on the grid: "auto" (phrase by phrase only when its speed changes much), "whole" (stretched as one), "phrases",
   "lines" (also split within a sung line). A take of a "melody" or "music" part, as ``role`` "lead" with its own strip and duck,
-  is how the song's own instrument leads a drop.
+  is how the song's own instrument leads a drop. ``at`` keeps the take's place in the bar, to a sixteenth: song bar 26.1 goes to a remix bar .1.
 
 **moves** go over remix bars, [bar, value, shape], the shape being how the way TO that point goes ("hold": stay, then jump): "level" (dB), "lowpass" and "highpass" (Hz), "pan", "room", "hall", "echo" (dB), "width" (0 to 1.5).
 And one of the sound's own tone values, as "values.brightness" in that value's range: brightness, bright, drive, width, movement, metal,
@@ -77,7 +83,12 @@ An opening filter on a made bass gets brighter and not louder, so a build also w
 **fx** of the whole remix: "riser" and "snare_roll" (``from``, ``to``), "downlifter" (``from``, ``to``), "impact", "crash" and "reverse" (``at``: where it
 is heard), "silence" (``from``, ``to``: everything but the tracks in ``but``).
 
-**master**: ``lufs`` (integrated loudness, -14 to -6). The ceiling is the engine's.
+**master**: ``lufs`` (-14 to -6) is the loudness of the loudest 8 bars, the drop, not of the whole. The other sections are set
+under it by their ``kind`` (a chorus about 2 dB, a verse 2.5, a break 4, so name the kinds rightly), and your "level" moves are
+heard as written on top. A section may name its own "level" instead, dB under the loudest (-24 to 0; a chorus nearer than 1.5
+needs "why"). ``clip_db`` (0 to 4, the style's when left out): how far under the mix's own peaks the clipper cuts before the
+limiter; more is louder and blunter. Loudness gives way, not the hits: where the drop's attack or a quiet part's peaks would
+suffer, the remix stays under the asked loudness and the report says by how much. The ceiling is the engine's.
 
 Anything may carry ``why``, your reason in words; it is not played. Any other key that is not named here is refused.
 
@@ -89,7 +100,7 @@ import math
 import re
 
 from ..booth import fx_registry
-from . import sound_registry, value_moves
+from . import doubling, sound_registry, value_moves
 
 KINDS = ("intro", "verse", "pre", "chorus", "build", "drop", "break", "bridge", "outro")
 ROLES = ("kick", "snare", "hats", "percussion", "bass", "chords", "lead", "texture", "voice", "song", "fx")
@@ -101,13 +112,18 @@ HITS = {"X": 1.0, "x": 0.8, "o": 0.55, "g": 0.3}
 STEPS, BAR_OF = 16, (16, 12, 24, 32)        # characters a pattern bar may have
 CURVES, BELOW = ("pump", "soft", "gate"), (40, 500)
 KEYS = {"the score": "style variant bpm bars key cents sections chords chops tracks buses fx master",
-        "a section": "name kind from to energy", "a chop": "part from beats root", "the master": "lufs", "a bus": "tracks strip level",
+        "a section": "name kind from to energy level", "a chop": "part from beats root", "the master": "lufs clip_db", "a bus": "tracks strip level",
         "a track": "name sound part role level pan swing groove nudge_ms values sends duck choke strip fx moves play",
         "a duck": "by depth_db beats curve below", "an fx": "kind from to at but level",
         "a pattern": "pattern from to", "a clip of hits": "hits bars from to", "a clip of notes": "notes bars from to",
-        "a tune": "tune octave simple from to", "a take": "take at stretch pitch gain fade fit"}
-WAYS = {"pattern": "a pattern", "hits": "a clip of hits", "notes": "a clip of notes", "tune": "a tune", "take": "a take"}
+        "a tune": "tune octave simple from to", "a take": "take at stretch pitch gain fade fit",
+        "a doubling": "under song octave pitch from to"}
+WAYS = {"pattern": "a pattern", "hits": "a clip of hits", "notes": "a clip of notes", "tune": "a tune", "take": "a take",
+        "under": "a doubling"}
 BPM, BARS, LUFS = (60, 180), (16, 400), (-14, -6)
+CLIP_DB = (0, 4)
+OFF_GRID_S = 0.015                          # a take further than this off a sixteenth is refused, as the check of the voice faults it
+CHORUS_UNDER = -1.5
 _PITCH = re.compile(r"^([A-G])([#b]?)(-?\d)([+-]\d+(?:\.\d+)?)?$")
 _PC = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 
@@ -133,21 +149,33 @@ def _unknown(what: str, item: dict) -> list[str]:
     return [f"{what} has no {k!r}: {', '.join(known)}" for k in item if k not in known and k != "why"]
 
 
-def _strip_problems(strip: list[dict]) -> list[str]:
+def keys_of(strip) -> set[str]:
+    """The tracks a strip's devices listen to (their "key")."""
+    out: set[str] = set()
+    for device in strip if isinstance(strip, list) else []:
+        if isinstance(device, dict):
+            if isinstance(device.get("key"), str):
+                out.add(device["key"])
+            out |= keys_of(device.get("steps"))
+    return out
+
+
+def _strip_problems(strip: list[dict], tracks: tuple = ()) -> list[str]:
     try:
         from . import devices
     except ImportError:
         return ["there are no devices yet"]
-    return devices.problems(strip)
+    return devices.problems(strip, tracks)
 
 
-def _strip(item: dict) -> list[str]:
+def _strip(item: dict, tracks: tuple = ()) -> list[str]:
     if "strip" not in item:
         return []
     strip = item["strip"]
     if not isinstance(strip, list) or any(not isinstance(d, dict) or "kind" not in d for d in strip):
         return ["strip is a list of devices, each with its \"kind\""]
-    return [f"strip: {wrong}" for wrong in _strip_problems(strip)]
+    # the names go along only where a key asks for them
+    return [f"strip: {wrong}" for wrong in (_strip_problems(strip, tracks) if keys_of(strip) else _strip_problems(strip))]
 
 
 def _number(x, low: float = -math.inf, high: float = math.inf) -> bool:
@@ -170,6 +198,10 @@ def _sections(score: dict, bars: int) -> list[str]:
             out.append(f"{said}: kind is one of {', '.join(KINDS)}")
         if not _number(s.get("energy"), 0, 1):
             out.append(f"{said}: energy is a number from 0 to 1")
+        if not _number(s.get("level", 0), -24, 0):
+            out.append(f"{said}: level is -24 to 0, dB under the loudest 8 bars")
+        elif s.get("kind") == "chorus" and s.get("level", -9) > CHORUS_UNDER and not str(s.get("why") or "").strip():
+            out.append(f"{said}: a sung chorus stays {-CHORUS_UNDER} dB or more under the drop; say \"why\" it may come nearer")
         if wrong := _span(s, bars):
             out.append(f"{said}: {wrong}")
             continue
@@ -211,7 +243,7 @@ def _single_hits(play: dict) -> list[str]:
 def _play(play: dict, track: dict, sound, bars: int, song: dict | None) -> list[str]:
     ways = [k for k in WAYS if k in play]
     if len(ways) != 1:
-        return ["each play has exactly one of pattern, hits, notes, tune, take"]
+        return ["each play has exactly one of pattern, hits, notes, tune, take, under"]
     way = ways[0]
     out = _unknown(WAYS[way], play)
     if (way == "take") != ("part" in track):
@@ -245,6 +277,14 @@ def _play(play: dict, track: dict, sound, bars: int, song: dict | None) -> list[
         out.append(f"{sound.name} is a drum: it plays a pattern or hits")
     elif way == "notes":
         out += _notes(play, sound)
+    elif way == "under":
+        a, b = (list(play.get("song") or []) + [None, None])[:2]
+        if play["under"] not in doubling.PARTS:
+            out.append(f"under {play['under']!r}: an instrument lies only under the {', '.join(doubling.PARTS)}, never under the singer")
+        if not (_number(a, 1) and _number(b) and a < b and (not song or b <= song["bars"] + 1)):
+            out.append(f"under needs \"song\": [song bar, song bar after the last]; not {play.get('song')!r}")
+        if not _number(play.get("pitch", 0), -6, 6) or not _number(play.get("octave", 0), -2, 2):
+            out.append("pitch is -6 to 6 semitones, octave -2 to 2")
     elif song and play["tune"] not in song["tunes"]:
         out.append(f"the song has no tune {play['tune']!r}: {', '.join(song['tunes']) or 'none was read'}")
     return out
@@ -314,7 +354,7 @@ def _away(sound) -> str:
             + "".join(f" {p}" for p in wanted) + (f" (or use {near!r}, the nearest made sound)" if near else ""))
 
 
-def _track(track: dict, names: list[str], score: dict, bars: int, song: dict | None) -> list[str]:
+def _track(track: dict, names: list[str], score: dict, bars: int, song: dict | None, deaf: tuple = ()) -> list[str]:
     known, chops, out, sound = sound_registry.sounds(), score.get("chops") or {}, _unknown("a track", track), None
     if ("sound" in track) == ("part" in track):
         return out + ["a track has either a \"sound\" or a \"part\" of the song"]
@@ -336,7 +376,7 @@ def _track(track: dict, names: list[str], score: dict, bars: int, song: dict | N
             out.append(f"{key} is {low} to {high}")
     if "choke" in track and not (isinstance(track["choke"], str) and track["choke"]):
         out.append("choke is the name of a group")
-    out += _strip(track)
+    out += _strip(track, deaf)
     if track.get("fx"):
         out += fx_registry.check(track["fx"], 1, bars + 1)
     if duck := track.get("duck"):
@@ -360,7 +400,7 @@ def _buses(buses: dict, names: list[str]) -> list[str]:
     out, taken = [], {}
     for name, bus in buses.items():
         said = f"bus {name!r}"
-        out += [f"{said}: {wrong}" for wrong in _unknown("a bus", bus) + _strip(bus)]
+        out += [f"{said}: {wrong}" for wrong in _unknown("a bus", bus) + _strip(bus, tuple(names))]
         if not _number(bus.get("level", 0), -40, 12):
             out.append(f"{said}: level is -40 to 12")
         for track in bus.get("tracks") or [None]:
@@ -395,6 +435,30 @@ def _style(score: dict) -> list[str]:
     return []
 
 
+def _off_grid(score: dict) -> list[str]:
+    """A take keeps the song's place in the bar, to a sixteenth: a cut from song bar 26.1 belongs at a remix bar .1, not .0."""
+    out, bar_s = [], 4 * 60.0 / score["bpm"]
+    for t in score.get("tracks") or []:
+        for p in (t.get("play") or []) if isinstance(t, dict) and "part" in t else []:
+            a = p["take"][0] if isinstance(p.get("take"), list) and p["take"] else None
+            stretch, at = p.get("stretch", 1), p.get("at")
+            if not (_number(a) and _number(at) and stretch in (0.5, 1, 2)):
+                continue
+            if _number(p["take"][-1]) and (p["take"][-1] - a) * stretch < 1 / STEPS - 1e-9:
+                if at > min(q["at"] for q in t["play"] if isinstance(q, dict) and q.get("take") == p["take"] and _number(q.get("at"))):
+                    continue                       # a stutter's later grain, shorter than a sixteenth: placed by its repeats
+                places = at * STEPS                # its first grain lies on the grid
+                belongs = round(places) / STEPS
+            else:
+                places = (at - a * stretch) * STEPS
+                belongs = at + (a * stretch - at + 0.5) % 1 - 0.5
+            miss = (places - round(places)) * bar_s / STEPS
+            if abs(miss) > OFF_GRID_S:
+                out.append(f"track {t.get('name')!r}: take {p['take']} at {at:g} lands {1000 * miss:+.0f} ms off the sixteenths: a take keeps the song's "
+                           f"fraction of a bar (at {belongs:g})")
+    return out
+
+
 def check(score: dict, song: dict | None = None) -> list[str]:
     """What is wrong, in plain words; [] when it can be played. ``song``: ``{"bars", "parts", "tunes"}`` of the song folder, when there is one."""
     bars = score.get("bars")
@@ -405,6 +469,8 @@ def check(score: dict, song: dict | None = None) -> list[str]:
     out += _unknown("the score", score) + _unknown("the master", master)
     if not _number(master.get("lufs", LUFS[0]), *LUFS):
         out.append(f"master lufs is {LUFS[0]} to {LUFS[1]}")
+    if not _number(master.get("clip_db", 0), *CLIP_DB):
+        out.append(f"master clip_db is {CLIP_DB[0]} to {CLIP_DB[1]}")
     out += _style(score) + _sections(score, bars)
     for name, chop in (score.get("chops") or {}).items():
         out += [f"chop {name!r}: {wrong}" for wrong in _unknown("a chop", chop)]
@@ -414,9 +480,13 @@ def check(score: dict, song: dict | None = None) -> list[str]:
     names = [t.get("name") for t in tracks]
     if not tracks or not all(isinstance(n, str) and n for n in names) or len(set(names)) != len(names):
         return out + ["tracks is a list, each with a name of its own"]
-    for t in tracks:
-        out += [f"track {t['name']!r}: {wrong}" for wrong in _track(t, names, score, bars, song)]
+    listening = {t["name"] for t in tracks if keys_of(t.get("strip"))}
+    for t in tracks:            # a key is a track that listens to nothing itself: then all can be made in two rounds
+        deaf = tuple(n for n in names if n != t["name"] and n not in listening)
+        out += [f"track {t['name']!r}: {wrong}" for wrong in _track(t, names, score, bars, song, deaf)]
     out += _buses(score.get("buses") or {}, names)
+    if _number(score.get("bpm"), *BPM):
+        out += _off_grid(score)
     return out + [wrong for item in score.get("fx") or [] for wrong in _fx(item, names, bars)]
 
 

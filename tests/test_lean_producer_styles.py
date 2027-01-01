@@ -191,3 +191,14 @@ def test_fits_says_what_else_it_read():
     assert score_ < plain and "quarter-tone" in why and "swung" in why and "words a second" in why
     with pytest.raises(ValueError):
         styles.fits({})
+
+
+def test_every_style_asks_for_the_bass_under_the_singer(monkeypatch):
+    """DJAI-711: the low end runs through; the studio's own line is asked for where the studio has it."""
+    import importlib.util
+
+    for name in styles.names():
+        assert "under the singer too, lighter than in the drop" in styles.manual(name), name
+    real = importlib.util.find_spec
+    monkeypatch.setattr(importlib.util, "find_spec", lambda n, *a: object() if n.endswith("producer.bass_line") else real(n, *a))
+    assert '"bass_line": true' in styles.manual("house")

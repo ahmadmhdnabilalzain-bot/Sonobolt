@@ -13,11 +13,12 @@ every "gain" below is what should improve, not what has.
 
 ## Before any of it
 
-1. **The producer is not on the DJ's line.** `grid-slides` has no `producer/`. No `lean/` code outside `producer/`
-   imports it.
-2. **Bringing it in is not only new files.** `producer-join` also changes `groove_finish.py` (level ways, `intro_expect`),
-   `booth/dj.py` and `knowledge/`. The intro engine imports nothing from `booth/`, but this merge touches it: gate 123 and
-   69 right after it.
+1. **The first joined build of the producer is on `main`** (pull request 524, 1 January 2027); the second and third are
+   still to come. No `lean/` code outside `producer/` imports it yet. (When this page was surveyed, on the branch
+   `grid-slides`, it was not there at all.)
+2. **Bringing it in is not only new files.** The joined builds also change `groove_finish.py` (level ways, `intro_expect`),
+   `booth/dj.py` and `knowledge/`. The intro engine imports nothing from `booth/`, but these merges touch it: gate 123 and
+   69 right after each.
 3. **Several useful pieces are on builders' branches only:** `render_loud.py` and `render_versions.py`
    (`producer-render`), `voice_loops.py` and `voice_plan.py` (`producer-voice`), `kick_choice.py` (`producer-hits`),
    `bass_line.py` (`producer-bass`), `groove_maker.py` and `rhythm_choice.py` (drum and style branches).
@@ -47,7 +48,11 @@ every "gain" below is what should improve, not what has.
   `booth/fx_macro.py` build. `_effect` passes no `root_hz`, so the tonal riser is not tuned. No stand-alone impact.
 - **Plug in:** new effect names in `booth/score.py` and `_effect` that call `producer/risers.make(kind, seconds, bpm,
   rate, key)`; `risers.peak_at` places the peak on the bar line.
-- **Change:** the booth passes the incoming song's key. Do not re-point the existing effect names: old scores must render
+- **Change:** the booth passes the incoming song's key. `DeckSong.key_at` gives a Camelot code (`8A`), `risers.make` wants
+  a note name (`A minor`) and refuses a code: turn it first (the root and mode
+  whose `setplan.camelot_code` is that code; no function for this way round exists yet). Key
+  unknown, or a song that is in neither major nor minor (`DeckSong.mode`): only the kinds without a pitch, never the
+  default A. Do not re-point the existing effect names: old scores must render
   as before.
 - **Gain:** a tuned riser and a hit on the drop.
 - **Proof:** measured: riser pitch is a note of the key, peak within a few ms of the line, `check.check_mix` passes, an
@@ -57,7 +62,9 @@ every "gain" below is what should improve, not what has.
 - **Today:** solo the voice with controls, loop it, `shots` and scratches (`booth/turntable.py`); word edges from
   `wordtimes.measured`; `booth/censor.guard` only mutes; no clean-up of the voice at play time.
 - **Plug in:** `producer/voice.cut_points`, `snap`, `clean`, `throw` where the booth places a vocal shot or loop
-  (`booth/engine.py`, `booth/workshop.py`); `throw` also as a second way for censoring than a mute.
+  (`booth/engine.py`, `booth/workshop.py`); `throw` also as what follows a
+  censored word. The marked word stays muted: `throw` keeps and repeats what it is given, so it gets only the clean words
+  before the mark (`DeckSong.muted`), never the marked span.
 - **Change:** `voice.take` needs the `rubberband` program; `voice.py` on `producer-voice` is newer than the joined one:
   join that first.
 - **Gain:** cuts at pauses and without bleed between words; a censored word that keeps the line alive.
@@ -88,7 +95,7 @@ every "gain" below is what should improve, not what has.
 | Need | DJ's code |
 |---|---|
 | Beat grid and tempo | `one_tempo.remake`, `bar_mend.remake_mended`, `booth/deck.py` |
-| Time-stretch and key lock | `booth/stretch.py` |
+| Time-stretch and key lock | `lean/stretch.py` (the booth's `engine.py` uses it) |
 | Effects | `daw/devices.py`, `booth/fx_registry.register`, `fx.py` |
 | Checks on audio | `booth/check.check_mix` (audio and a plan), `limiter.py`, `standard_level.to_standard` |
 | Listening | `booth/beside.compare` (can only reject) |
