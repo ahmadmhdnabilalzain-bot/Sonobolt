@@ -171,10 +171,11 @@ def test_every_kick_is_compared_with_the_untouched_song(stretch):
     assert 14 in bad.gone + bad.blind and 19 in bad.weak and 22 in bad.extra and set(bad.gone + bad.weak + bad.extra + bad.blind) == {14, 19, 22}
 
 
-def _followed(louder=(), swell=()):
+def _followed(louder=(), swell=(), lead_s=0.06, twice=()):
     """``_played``, every kick with its own low note 150 ms after it, as a record has them. ``louder``: bars (from 0) whose first note is laid twice as loud,
-    a second hit the recording lacks. ``swell``: bars with a soft low tone rising over the 60 ms before their first kick, which is no hit."""
-    x = _played(bars=24).astype(np.float64)
+    ``twice``: bars whose first kick comes again 70 ms later: second hits the recording lacks. ``swell``: bars with a soft low tone rising over the ``lead_s``
+    before their first kick, which is no hit: it draws the fit of that kick up to 30 ms early."""
+    x = _played(bars=24, twice={(b, 0) for b in twice}).astype(np.float64)
     t = np.arange(int(0.12 * RATE)) / RATE
     note = 0.24 * np.sin(2 * np.pi * 60 * t) * np.exp(-t * 35)
     for bar in range(24):
@@ -182,20 +183,46 @@ def _followed(louder=(), swell=()):
             at = int((bar + place / 4) * BAR * RATE) + int(0.15 * RATE)
             x[at:at + len(note)] += note * (2.5 if bar in louder and place == 0.0 else 1.0)
     for bar in swell:
-        at, n = int(bar * BAR * RATE), int(0.06 * RATE)
-        x[at - n:at] += 0.12 * np.linspace(0, 1, n) * np.sin(2 * np.pi * 60 * np.arange(n) / RATE)
+        at, n = int(bar * BAR * RATE), int(lead_s * RATE)
+        x[at - n:at] += 0.12 * (lead_s / 0.06) * np.linspace(0, 1, n) * np.sin(2 * np.pi * 60 * np.arange(n) / RATE)
     return x.astype(np.float32)
 
 
-def test_a_fit_that_ran_to_the_edge_of_its_search_is_not_believed():
-    """The swell draws the place of the kick after it 30 ms early, the whole reach of the search, and the note that the recording has too then stands over it."""
-    source, how = _followed(), {"entry_s": 0.0, "bar_s": BAR, "their_bar_s": BAR, "about_s": 0.0, "intro_bars": 8}
-    place = plain._attack(plain.level(_followed(swell=(13,))), plain.level(source), 13 * BAR, 13 * BAR)
-    assert place == 13 * BAR                                                          # compared at the bar's own place
-    got = plain.compare_kicks(_followed(swell=(13,)), source, None, **how)
-    assert got.compared > 55 and not (got.extra or got.gone or got.weak)
-    twin = plain.compare_kicks(_followed(louder=(13,), swell=(13,)), source, None, **how)   # a real second hit there stays one
-    assert 22 in twin.extra and set(twin.extra) == {22} and not twin.gone
+AS_PLAYED = {"entry_s": 0.0, "bar_s": BAR, "their_bar_s": BAR, "about_s": 0.0, "intro_bars": 8}
+SWELLS = {"to the edge of the search": {"swell": (13,)}, "short of the edge": {"swell": (13,), "lead_s": 0.04}, "none": {}}
+
+
+def _own_map(bars=24, stretch=1.0):
+    """The build's ``source_map``: [second of the song, second of the recording] of every bar line."""
+    return [[k * BAR, k * BAR * stretch] for k in range(bars + 1)]
+
+
+@pytest.mark.parametrize("variant", ["to the edge of the search", "short of the edge"])
+def test_a_second_hit_that_only_the_fit_makes_is_none(variant):
+    """The swell moves the fitted place early, and the note the recording has too then stands over it. At the place of the build's own map it does not."""
+    source, file = _followed(), _followed(**SWELLS[variant])
+    assert 22 in plain.compare_kicks(file, source, None, **AS_PLAYED).extra          # read at the fit alone, as the build itself still does
+    for clock in (_own_map(), []):                                                   # no map: the bar's own place
+        got = plain.compare_kicks(file, source, None, clock=clock, **AS_PLAYED)
+        assert got.compared > 55 and not (got.extra or got.gone or got.weak), clock[:2]
+
+
+@pytest.mark.parametrize("variant", list(SWELLS))
+@pytest.mark.parametrize("real", [{"louder": (13,)}, {"twice": (13,)}])
+def test_a_real_second_hit_stays_one_however_the_kick_was_fitted(variant, real):
+    for clock in (_own_map(), [], None):
+        got = plain.compare_kicks(_followed(**real, **SWELLS[variant]), _followed(), None, clock=clock, **AS_PLAYED)
+        assert set(got.extra) == {22} and not got.gone, (variant, real, clock is None)
+
+
+@pytest.mark.parametrize("stretch", [1.0, 1.04])
+def test_with_the_map_a_kick_left_out_or_softened_is_still_told(stretch):
+    source = _played(bars=24, stretch=stretch)
+    how = {"entry_s": 0.0, "bar_s": BAR, "their_bar_s": BAR * stretch, "about_s": 0.0, "intro_bars": 8, "clock": _own_map(stretch=stretch)}
+    clean = plain.compare_kicks(_played(bars=24), source, None, **how)
+    assert clean.compared > 55 and not (clean.gone or clean.weak or clean.extra or clean.blind)
+    bad = plain.compare_kicks(_played(bars=24, skip={(5, 1)}, soft={(10, 0)}, twice={(13, 0)}), source, None, **how)
+    assert 14 in bad.gone + bad.blind and 19 in bad.weak and 22 in bad.extra and set(bad.gone + bad.weak + bad.extra + bad.blind) == {14, 19, 22}
 
 
 def test_a_beat_that_was_skipped_is_named():

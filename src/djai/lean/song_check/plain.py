@@ -244,8 +244,13 @@ class Kicks:
 
 
 def compare_kicks(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None, *, entry_s: float, bar_s: float, their_bar_s: float, about_s: float,
-                  intro_bars: int, placed: bool = False) -> Kicks:
-    """``file``, ``source``, ``drums`` (the source's own drums, None: the hits are looked for in the whole source): mono."""
+                  intro_bars: int, placed: bool = False, clock: list | None = None) -> Kicks:
+    """``file``, ``source``, ``drums`` (the source's own drums, None: the hits are looked for in the whole source): mono.
+
+    A kick is looked for where the file rises as the source does (``_attack``). Anything before the kick that the source has not, a soft hit or a tail of the
+    laid beat, can draw that fit up to 30 ms early, and the kick's own body or the source's next note then reads as a second hit. With ``clock`` (the build's
+    ``source_map``; [] where there is none) every kick is read at the fitted place AND at the place the map gives (``map_place``), which needs no fit, and a
+    loss or a second hit counts only when it shows at both. None reads at the fit alone, as the build's own callers do."""
     ours, theirs = level(file), level(source)
     kicks, _ = low_hits(source if drums is None else drums)
     faint, _ = rises(theirs, GHOST)
@@ -263,26 +268,39 @@ def compare_kicks(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None
             continue
         for hit in inside:
             place = _attack(ours, theirs, here + (hit - there) * stretch, hit)
-            rows.append((number, _peak(ours, place), _peak(theirs, hit), place, hit))
+            places = (place,) if clock is None else (place, map_place(clock, here, there, hit, stretch, bar_s))
+            rows.append((number, _peak(ours, place), _peak(theirs, hit), places, hit))
         for hit in heard[(heard >= here - EDGE_S) & (heard < here + bar_s - EDGE_S)]:
             stroke = struck[np.abs(struck - hit) <= NEAR_S]                          # without one the low end only moved
             if _none_near(faint, there + (hit - here) / stretch) and any(_none_near(faint_strokes, there + (at - here) / stretch) for at in stroke):
                 extra.append(number)
     gain = float(np.median([g / max(w, 1e-9) for _, g, w, *_ in rows])) if rows else 1.0
-    lost = [(number, 20 * np.log10(max(got, 1e-9) / max(want * gain, 1e-9))) for number, got, want, *_ in rows]
-    strokes = [(_peak(click_ours, place), _peak(click_theirs, hit)) for *_, place, hit in rows]
+    lost = [(number, 20 * np.log10(max(*(_peak(ours, p) for p in places), 1e-9) / max(want * gain, 1e-9))) for number, _, want, places, _ in rows]
+    strokes = [(_peak(click_ours, places[0]), _peak(click_theirs, hit)) for *_, places, hit in rows]
     click_gain = float(np.median([g / max(w, 1e-9) for g, w in strokes])) if rows else 1.0
-    extra += [number for (number, _, want, place, hit), (_, stroke) in zip(rows, strokes, strict=True)
-              if _tail(ours, theirs, place, hit, gain) > SECOND * want and _tail(click_ours, click_theirs, place, hit, click_gain) > SECOND * stroke]
-    whole = [20 * np.log10(max(got, 1e-9) / max(want * click_gain, 1e-9)) > WEAK_DB for got, want in strokes]
+    extra += [number for (number, _, want, places, hit), (_, stroke) in zip(rows, strokes, strict=True)
+              if all(_tail(ours, theirs, p, hit, gain) > SECOND * want and _tail(click_ours, click_theirs, p, hit, click_gain) > SECOND * stroke for p in places)]
+    whole = [20 * np.log10(max(*(_peak(click_ours, p) for p in places), 1e-9) / max(want * click_gain, 1e-9)) > WEAK_DB
+             for (_, want), (*_, places, _) in zip(strokes, rows, strict=True)]
     return Kicks(len(rows), tuple(n for (n, db), stroke in zip(lost, whole, strict=True) if db <= GONE_DB and not stroke),
                  tuple(n for (n, db), stroke in zip(lost, whole, strict=True) if GONE_DB < db <= WEAK_DB and not stroke),
                  tuple(n for (n, db), stroke in zip(lost, whole, strict=True) if db <= WEAK_DB and stroke), tuple(sorted(extra)), tuple(blind),
                  tuple(intro_bars + 1 + k for k in odd_bars(walk)), pace(walk), float(min((db for _, db in lost if GONE_DB < db <= WEAK_DB), default=0.0)), float(np.median([like for *_, like in walk])), tuple(walk))
 
 
+def map_place(clock: list, here: float, there: float, hit: float, stretch: float, bar_s: float) -> float:
+    """Where the file has the source's second ``hit`` by the build's own map (``source_map``, [song second, source second] a bar), counted from the line of this
+    bar (``here`` in the file, ``there`` in the source). Where the map does not reach, the bar's own place: the bar runs evenly, ``stretch`` as long."""
+    if len(clock) > 1:
+        k = min(range(len(clock)), key=lambda i: abs(clock[i][1] - there))
+        other = k + 1 if k == 0 or (hit >= clock[k][1] and k + 1 < len(clock)) else k - 1
+        if abs(clock[k][1] - there) < 0.25 * bar_s / stretch and clock[other][1] != clock[k][1]:
+            return here + (hit - clock[k][1]) * (clock[other][0] - clock[k][0]) / (clock[other][1] - clock[k][1])
+    return here + (hit - there) * stretch
+
+
 def compare_song(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None, *, grid: TempoGrid, from_bar: int, natives: list[float], about_s: float,
-                 placed: bool = False, later_s: list[float] = (), seams: dict[int, float] | None = None) -> Kicks:
+                 placed: bool = False, later_s: list[float] = (), seams: dict[int, float] | None = None, clock: list | None = None) -> Kicks:
     """``compare_kicks`` over a file of one tempo or more, stretch by stretch: ``grid`` of the file, its song part from ``from_bar`` (from 0) on, and the recording's own
     tempo in each stretch (``natives``). ``about_s``: where the recording has that bar (``placed``: known, not believed); a later stretch begins at its
     second in ``later_s``, or, where the build did not say, where the one before it ended.
@@ -300,7 +318,7 @@ def compare_song(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None,
             until = part.end_s if stop is None else grid.time_of(stop)
             end = len(file) if until >= len(file) / RATE else int((until + 0.02) * RATE)          # the last bar whole
             one = compare_kicks(file[:end], source, drums, entry_s=grid.time_of(start), bar_s=part.anchor.bar_s, their_bar_s=60.0 * BEATS / native, about_s=about_s,
-                                intro_bars=start, placed=placed or bool(found) or start in (seams or {}))
+                                intro_bars=start, placed=placed or bool(found) or start in (seams or {}), clock=clock)
             found.append(one)
             if one.walk:
                 about_s = one.walk[-1][1] + one.walk[-1][2]
@@ -345,14 +363,12 @@ def odd_bars(walk: list[Bar]) -> list[int]:
 
 
 def _attack(ours: np.ndarray, theirs: np.ndarray, place: float, hit: float) -> float:
-    """``place`` moved to where the file rises as the source does up to this hit. Only the rise is read, so a second hit after it moves nothing.
-    A fit that ends at the edge of its search has found no rise, only something before the hit that is not in the source, and is not believed: ``place`` stays."""
+    """``place`` moved to where the file rises as the source does up to this hit. Only the rise is read, so a second hit after it moves nothing."""
     span = np.arange(-0.06, 0.012, HOP_S)
     axis = np.arange(max(len(ours), len(theirs))) * HOP_S
     wanted = np.interp(hit + span, axis[:len(theirs)], theirs)
     shifts = np.arange(-0.03, 0.0301, 0.002)
-    best = int(np.argmax([_like(wanted, np.interp(place + d + span, axis[:len(ours)], ours)) for d in shifts]))
-    return place if best in (0, len(shifts) - 1) else place + float(shifts[best])
+    return place + float(shifts[int(np.argmax([_like(wanted, np.interp(place + d + span, axis[:len(ours)], ours)) for d in shifts]))])
 
 
 def _tail(ours: np.ndarray, theirs: np.ndarray, place: float, hit: float, gain: float) -> float:

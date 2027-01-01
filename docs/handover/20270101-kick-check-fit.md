@@ -8,23 +8,40 @@ within 30 ms either way. There the fit ended at the edge, -30 ms, so the 150 ms 
 own place the file stands 0.00 over the recording (limit 0.20), and from there on the two agree within 1 dB in the low band. 61 is not stretched (one ratio
 of 1.0), so this is not the doubling that stretching can make.
 
-## The mend
-A fit that ends at the edge of its search is not believed: the kick is compared at the bar's own place, with the same limits. Nothing is skipped.
-Test: `test_a_fit_that_ran_to_the_edge_of_its_search_is_not_believed` (a soft swell before a kick draws the fit to the edge; with a real second hit there
-too, it stays a fault). It does not cover a fit that stops short of the edge: in made sound a shorter swell moved the place 22 to 24 ms and still read a
-second hit.
+## The rule: when a fit is believed
+The sheet reads every kick twice: at the fitted place, and at the place the build's own map gives (`source_map`, counted from the bar's line; the bar's own
+place where there is no map). The map's place needs no fit. **A kick counts as missing, weaker or doubled only when it reads so at both.** A fit is therefore
+never believed alone, whether it ran to the edge of its search or stopped short of it. Nothing is skipped and no limit changed (second hit: 0.20).
+
+The build's own callers of the same function (`loses_low_hits`, which can switch the limiter, and `lay_bars`) give no map and read exactly as before, so no
+build changes a sample. The first form of this mend changed the fit itself and could have; it is not used.
+
+Tests (`tests/test_lean_song_check.py`): a swell before a kick that draws the fit to the edge, and one that draws it 22 to 24 ms, read a second hit at the
+fit alone and none at both places; a real second hit (a louder note 150 ms on, or the kick again after 70 ms) stays one with every swell, with a map,
+without one and at the fit alone; with a map, a kick left out or softened is still told, stretched or not. 103 passed.
+
+## How far the fit lies from the map's place, measured
+| Songs | Kicks | p99 | Largest | Over 12 ms |
+|---|---|---|---|---|
+| Not stretched: 61, 91, 106, 107, 132 | 1833 | 0 ms (61: 10) | 30 ms (61's one) | 1 |
+| Stretched: 66, 67, 69, 129, 141 | 1578 | 1 ms or less | 1 ms | 0 |
+| Stretched: 123 | 55 | 7 ms | 14 ms | 1 |
+
+So in these builds the map is good to about 1 ms, and no threshold on the distance is needed: a loss must show at both places. Measured with the fit's own
+search of 30 ms either way, on the kicks the sheet compares. 103 and 71, where two-tempo saw fits 14 to 30 ms off, are not in this table.
 
 ## Every kicks line held here, old and new
-| Store | Built at | Fits at the edge | Old | New |
-|---|---|---|---|---|
-| 61 | 43b84518 | 1 | fault: 1 second hit, 1 weaker low end, bar 21 | ok |
-| 66, 91 | 840c8e4f | 0 | ok | unchanged |
-| 67, 106, 107, 132 | 43b84518 | 0 | ok | unchanged |
-| 69 | 86f7d03f | 0 | ok | unchanged |
-| 129, 141 | 817be6f1 | 0 | ok | unchanged |
-| 123 | 36b3fcfa | 0 | ok | unchanged |
+| Store | Built at | Old | New |
+|---|---|---|---|
+| 61 | 43b84518 | fault: 1 second hit, 1 weaker low end, bar 21 | ok |
+| 66, 91 | 840c8e4f | ok | unchanged |
+| 67, 106, 107, 132 | 43b84518 | ok | unchanged |
+| 69 | 86f7d03f | ok | unchanged |
+| 129, 141 | 817be6f1 | ok | unchanged |
+| 123 | 36b3fcfa | ok | unchanged |
 
-**Not yet checked:** 103 and 71, whose doubled kicks are real and must stay faults with the same bars. No build of them was here.
+**Not yet checked:** 103 and 71 (being built at `852d4684`). Two-tempo showed by a plain speed change that 103 has no real doubled kick; its flagged bars
+are 58, 84, 103, 128, 147, 163, 203, of which 128 is a new hit and another rule. 71's bars 143, 157, 158, 169 are settled neither way.
 
 ## What lies before that kick in 61
 Ours. The made beat adds a pickup kick on step 14 (the "and" of beat 4) of every fourth bar unless the song has a kick there (`beat_layer._variation`).

@@ -378,7 +378,8 @@ def _placed(report: dict, file: np.ndarray, mono: list, grid: tempo_grid.TempoGr
     change = song.get("tempo_after")
     later = [] if grid.one or not change or (there := tempo_grid.source_at(song.get("source_map"), float(change["at_s"]))) is None else [there]
     return plain.compare_song(file, *mono, grid=grid, from_bar=INTRO_BARS, natives=natives, placed=at is not None, later_s=later, seams=new_phase.seams(song, INTRO_BARS - int(report["entry_bar"])),
-                              about_s=origin["first_beat_s"] + int(report["entry_bar"]) * 60.0 * BEATS / natives[0] if at is None else float(at))
+                              about_s=origin["first_beat_s"] + int(report["entry_bar"]) * 60.0 * BEATS / natives[0] if at is None else float(at),
+                              clock=song.get("source_map") or [])
 
 
 def beside_the_recording(report: dict, file: np.ndarray, grid: tempo_grid.TempoGrid) -> tuple[np.ndarray, tuple] | None:
