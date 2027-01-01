@@ -6,6 +6,9 @@ end, long drum-less passages where the singer carries it, a short build, a full 
 The song stays recognisable: the voice is the lead; in the drop the singer stops and the riff or hook answers.
 What all of the owner's examples share (four remixes of three songs): no low end under the first sung part; one steady low
 level inside drops; the lows leave on the last bar of 8 or 16; a wider loudness range than the original.
+What the human remixers did with the song (measured against its split parts): the singer stays whole, one or two passages of 15
+to 49 bars of the song in its own order and pitch; every instrument and drum is new; only one short line (4 bars) or the
+opening line (8 bars) is repeated; the beat comes in under the running singer.
 Choices, not rules: the tempo stays or goes up by 2.5 % at most; a DJ form that begins and ends on kick and bass (two
 examples) or a radio form with no mix-in or mix-out (the other two); the singer out of the drop or in it; breaks of odd
 lengths (9, 10, 19, 23 bars) between beat sections of 8 or 16; a loud master (-8 to -7.4 LUFS, DJ form) or a quieter,
@@ -23,6 +26,7 @@ kills = [
   "a lead that fights the singer in the same octave",
   "a drop that is only more bass: on the examples the low end is no louder there, the build before it and what plays on top make it",
   "a tempo jump: a singer pushed more than a few percent no longer sounds like themselves",
+  "a singer cut into many short pieces: chops are spice, the song is sung through",
   "major or minor chords with thirds under a melody with quarter tones",
   "in the DJ form, drums that stop at the end and leave the DJ nothing to mix out of",
 ]

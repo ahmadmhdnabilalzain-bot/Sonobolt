@@ -1,5 +1,6 @@
 {
  "style": "house",
+ "variant": "piano",
  "bpm": 124,
  "bars": 112,
  "key": "A minor",
@@ -36,14 +37,23 @@
    {"pattern": "....X.......X...|....X.......X..g|....X.......X...|....X.......X..g|....X.......X...|....X.......X..g|....X.......X...|....X.......X.xx", "from": 89, "to": 97}]},
   {"name": "build snare", "sound": "snare.house", "role": "snare", "sends": {"room": -14}, "play": [
    {"pattern": "o.o.o.o.x.x.x.x.|o.o.o.o.x.x.x.x.|o.o.o.o.x.x.x.x.|o.o.o.o.x.x.x.x.|o.o.o.o.x.x.x.x.|o.o.o.o.x.x.x.x.|o.o.o.o.x.x.x.x.|....X...x.x.xxXX", "from": 33, "to": 41},
-   {"pattern": "o.o.o.o.x.x.x.x.|o.o.o.o.x.x.x.x.|o.o.o.o.x.x.x.x.|o.o.o.o.x.x.x.x.|o.o.o.o.x.x.x.x.|o.o.o.o.x.x.x.x.|o.o.o.o.x.x.x.x.|....X...x.x.xxXX", "from": 65, "to": 73}]},
-  {"name": "closed hat", "sound": "hat.closed", "swing": 0.14, "pan": -0.1, "play": [
+   {"pattern": "o.o.o.o.x.x.x.x.|o.o.o.o.x.x.x.x.|o.o.o.o.x.x.x.x.|o.o.o.o.x.x.x.x.|o.o.o.o.x.x.x.x.|o.o.o.o.x.x.x.x.|o.o.o.o.x.x.x.x.", "from": 65, "to": 72},
+   {
+    "hits": [
+     [1, 1, 0.45, 0], [1, 2, 0.49, 0], [1, 3, 0.52, 1], [1, 4, 0.56, 1], [1, 5, 0.6, 2], [1, 6, 0.63, 2], [1, 7, 0.67, 3], [1, 8, 0.71, 3], [1, 9.0, 0.74, 4], [1, 9.5, 0.78, 4], [1, 10.0, 0.82, 5], [1, 10.5, 0.85, 5],
+     [1, 11.0, 0.89, 6], [1, 11.5, 0.93, 6], [1, 12.0, 0.96, 7], [1, 12.5, 1.0, 7]
+    ],
+    "bars": 1,
+    "from": 72,
+    "to": 73
+   }]},
+  {"name": "closed hat", "sound": "hat.closed", "swing": 0.14, "pan": -0.1, "choke": "hats", "play": [
    {"pattern": "o.g.o.g.o.g.o.g.|o.g.o.g.o.g.o.g.|o.g.o.g.o.g.o.g.|o.g.o.g.o.g.o.g.|o.g.o.g.o.g.o.g.|o.g.o.g.o.g.o.g.|o.g.o.g.o.g.o.g.|o.g.o.g.o.g.o.g.", "from": 1, "to": 17},
    {"pattern": "o.g.o.g.o.g.o.g.|o.g.o.g.o.g.o.g.|o.g.o.g.o.g.o.g.|o.g.o.g.o.g.o.g.|o.g.o.g.o.g.o.g.|o.g.o.g.o.g.o.g.|o.g.o.g.o.g.o.g.|o.g.o.g.o.g.o.g.", "from": 97, "to": 113},
    {"pattern": "xgogxgogxgogxgog|xgogxgogxgogxgog|xgogxgogxgogxgog|xgogxgogxgogxgog|xgogxgogxgogxgog|xgogxgogxgogxgog|xgogxgogxgogxgog|xgogxgogxgogxgog", "from": 41, "to": 57},
    {"pattern": "xgogxgogxgogxgog|xgogxgogxgogxgog|xgogxgogxgogxgog|xgogxgogxgogxgog|xgogxgogxgogxgog|xgogxgogxgogxgog|xgogxgogxgogxgog|xgogxgogxgogxgog", "from": 73, "to": 89},
    {"pattern": "xgogxgogxgogxgog|xgogxgogxgogxgog|xgogxgogxgogxgog|xgogxgogxgogxgog|xgogxgogxgogxgog|xgogxgogxgogxgog|xgogxgogxgogxgog|xgogxgogxgogxgog", "from": 89, "to": 97}]},
-  {"name": "open hat", "sound": "hat.open", "pan": 0.15, "play": [
+  {"name": "open hat", "sound": "hat.open", "pan": 0.15, "choke": "hats", "play": [
    {"pattern": "..x...x...x...x.|..x...x...x...x.|..x...x...x...x.|..x...x...x...x.|..x...x...x...x.|..x...x...x...x.|..x...x...x...x.|..x...x...x.x.x.", "from": 17, "to": 33},
    {"pattern": "..x...x...x...x.|..x...x...x...x.|..x...x...x...x.|..x...x...x...x.|..x...x...x...x.|..x...x...x...x.|..x...x...x...x.|..x...x...x.x.x.", "from": 41, "to": 57},
    {"pattern": "..X...X...X...X.|..X...X...X...X.|..X...X...X...X.|..X...X...X...X.|..X...X...X...X.|..X...X...X...X.|..X...X...X...X.|..x...x...x.x.x.", "from": 73, "to": 89},
@@ -168,24 +178,16 @@
   {"name": "tune", "sound": "keys.piano", "role": "lead", "sends": {"echo": -16, "hall": -18}, "pan": 0.1, "play": [
    {"tune": "hook", "octave": 1, "from": 73, "to": 89},
    {"tune": "hook", "octave": 1, "from": 89, "to": 97}]},
-  {"name": "pluck", "sound": "lead.pluck", "role": "lead", "sends": {"echo": -14}, "pan": -0.2, "play": [
+  {"name": "pluck", "sound": "pluck.festival", "role": "lead", "sends": {"echo": -14}, "pan": -0.2, "play": [
    {"tune": "riff", "octave": 1, "simple": true, "from": 89, "to": 97}]},
   {"name": "chop", "sound": "chop.ah", "role": "texture", "sends": {"echo": -14}, "play": [
-   {"notes": [[2, 12, 1, "A3", 0.6], [2, 15, 2, "A3", 0.8]], "bars": 2, "from": 49, "to": 57},
-   {"notes": [[1, 3, 1, "A3", 0.6], [1, 11, 1, "C4", 0.5], [2, 7, 1, "A3", 0.6], [2, 15, 2, "E4", 0.7]], "bars": 2, "from": 89, "to": 97}]},
-  {"name": "voice", "part": "voice", "sends": {"hall": -20, "echo": -18}, "moves": {"highpass": [[33, 60], [40.5, 450, "slow"], [41, 60, "hold"], [65, 60], [72.5, 500, "slow"], [73, 60, "hold"]], "echo": [[56, -30], [56.75, -10], [57, -30, "hold"]]}, "play": [
-   {"take": [9, 25], "at": 17},
-   {"take": [23, 25], "at": 33},
-   {"take": [23, 25], "at": 35},
-   {"take": [24, 25], "at": 37},
-   {"take": [24, 25], "at": 38},
-   {"take": [24, 25], "at": 39},
-   {"take": [24, 25], "at": 40, "fade": [0, 0.5]},
-   {"take": [25, 41], "at": 41},
-   {"take": [41, 49], "at": 57},
-   {"take": [49, 57], "at": 65},
-   {"take": [57, 73], "at": 73},
-   {"take": [25, 33], "at": 89}]}
+   {"notes": [[2, 15, 2, "A3", 0.7]], "bars": 2, "from": 49, "to": 57},
+   {"notes": [[1, 11, 1, "C4", 0.5], [2, 15, 2, "E4", 0.6]], "bars": 2, "from": 81, "to": 89}]},
+  {"name": "voice", "part": "voice", "sends": {"hall": -20, "echo": -18}, "moves": {"highpass": [[33, 60], [40.5, 350, "slow"], [41, 60, "hold"], [65, 60], [72.5, 400, "slow"], [73, 60, "hold"]], "echo": [[88, -30], [88.75, -10], [89, -30, "hold"]]}, "play": [
+   {"take": [9, 41], "at": 25},
+   {"take": [41, 73], "at": 57, "fade": [0, 0.25]},
+   {"take": [25, 29], "at": 89},
+   {"take": [25, 29], "at": 93}]}
  ],
  "fx": [
   {"kind": "reverse", "at": 17},

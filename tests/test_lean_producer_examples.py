@@ -7,7 +7,8 @@ import pytest
 from djai.lean.producer import examples, score, sound_registry, styles
 
 ROLE_OF = {"kick": "kick", "snare": "snare", "clap": "snare", "hat": "hats", "ride": "hats", "perc": "percussion", "shaker": "percussion",
-           "bass": "bass", "pad": "chords", "stab": "chords", "keys": "chords", "lead": "lead"}
+           "bass": "bass", "pad": "chords", "stab": "chords", "chords": "chords", "keys": "chords", "lead": "lead", "pluck": "lead",
+           "string": "lead", "mallet": "lead"}
 PITCHED = {"bass", "chords", "lead"}
 RULED = {*styles.DRUMS, "bass", "chords", "lead"}      # the roles a style's arrangements say something about
 BASS_RANGES = {"bass.sub": (24, 55), "bass.house": (28, 60), "bass.log": (28, 60), "bass.festival": (28, 52), "bass.808": (24, 55)}   # as registered
@@ -93,7 +94,9 @@ def test_it_keeps_its_style(made):
     name, the = made
     if name not in styles.names():
         pytest.skip(f"styles/{name}.toml is on its builder's branch, not joined yet")
-    style = styles.style(name)
+    variant = the.get("variant")
+    assert not variant or variant in styles.style(name).variants
+    style = styles.style(name, variant)
     assert style.tempo.low <= the["bpm"] <= style.tempo.high
     assert abs(the["master"]["lufs"] - style.lufs) <= 1
     assert styles.SECONDS[0] <= the["bars"] * 240 / the["bpm"] <= styles.SECONDS[1]
@@ -154,7 +157,20 @@ def test_it_is_a_finished_remix(made):
     assert heard(drops[0]) != heard(drops[-1]), "the last drop is the first again"
     assert the["chops"] and any(t.get("sound", "").startswith("chop.") for t in tracks)
     assert any(t.get("duck") for t in tracks) and any(t.get("moves") for t in tracks) and the["fx"]
-    assert any("take" in p for t in tracks if t.get("part") == "voice" for p in t["play"])
+    assert any(t.get("choke") for t in tracks) and any("hits" in p for t in tracks for p in t["play"]), "no choke group, no roll hit by hit"
     for track in tracks:
         takes = sorted(spans(p) for p in track["play"] if "take" in p)
         assert all(a[1] <= b[0] + 1e-9 for a, b in zip(takes, takes[1:])), f"{track['name']}: two takes sound at once"
+
+
+def test_the_singer_stays_whole(made):
+    """As the human remixers of the owner's examples did: long passes of the voice in the song's order and pitch, and at most
+    one short line that returns."""
+    _, the = made
+    takes = [p for t in the["tracks"] if t.get("part") == "voice" for p in t["play"]]
+    long, short = [p for p in takes if p["take"][1] - p["take"][0] >= 15], [p for p in takes if p["take"][1] - p["take"][0] < 15]
+    assert len(long) == 2 and all(p["take"][1] - p["take"][0] <= 49 and not p.get("pitch") and p.get("stretch", 1) == 1 for p in long)
+    assert sorted(long, key=lambda p: p["at"]) == sorted(long, key=lambda p: p["take"][0])
+    assert len({tuple(p["take"]) for p in short}) <= 1 and all(p["take"][1] - p["take"][0] in (4, 8) for p in short)
+    beats = [p for t in the["tracks"] if role(t) == "kick" for p in t["play"]]
+    assert any(p["at"] < k["from"] < p["at"] + p["take"][1] - p["take"][0] for p in long for k in beats), "the beat never enters under the singer"
