@@ -8,12 +8,12 @@
 
 | Family | Sounds |
 | --- | --- |
-| Leads | `lead.supersaw`, `lead.pluck`, `lead.rave` (metallic FM), `lead.flute`, `lead.ney` (the nay), `lead.vocal` (formants), `mizmar.reed` |
+| Leads | `lead.supersaw`, `lead.pluck`, `lead.rave` (metallic FM), `lead.flute`, `synth.pipe_airy` (the nay), `lead.vocal` (formants), `synth.reed_loud` |
 | Plucks, stabs | `pluck.festival`, `pluck.deep`, `stab.brass`, `stab.noise`, `stab.saw`, `chords.supersaw` |
 | Pads | `pad.warm`, `pad.moving`, `pad.dark` |
 | Keys | `keys.organ`, `keys.piano`, `keys.epiano` (FM) |
 | Bell, mallets | `bell.fm`, `mallet.made_marimba`, `mallet.made_kalimba` |
-| Strings | `string.oud`, `string.qanun`, `string.guitar`, `buzuq.risha` |
+| Strings | `synth.pluck_wood`, `synth.pluck_bright`, `string.guitar`, `synth.pluck_metal` |
 
 Each has a line of words in the manual (`score.manual()`), ending in figures measured on one note; a test holds the words to
 the sound.
@@ -43,8 +43,8 @@ By hand: `PYTHONPATH=src /opt/djai/bin/python tests/test_lean_producer_synth.py 
 
 ## For whoever joins the parts
 - A sound with `glide` above 0 plays one note at a time (notes that start together are still a chord) and slides only
-  where a note begins before the one before it has ended. `lead.rave`, `lead.ney`, `lead.vocal`, `string.oud`, `buzuq.risha`
-  and `mizmar.reed` have a glide by default.
+  where a note begins before the one before it has ended. `lead.rave`, `synth.pipe_airy`, `lead.vocal`, `synth.pluck_wood`, `synth.pluck_metal`
+  and `synth.reed_loud` have a glide by default.
 - `tremolo` (oud, qanun, buzuq): strokes a second on held notes, each stroke struck anew; off by default.
 - Loudness between sounds is not equal by design: leads sit near -22 dB, chord sounds near -25, pads near -26 (K-weighted, one
   note at velocity 0.9). The automatic balance of the renderer is expected to place them.
@@ -55,7 +55,7 @@ By hand: `PYTHONPATH=src /opt/djai/bin/python tests/test_lean_producer_synth.py 
 
 ## Choices made without asking
 - Own names for the families the brief did not name (`chords.supersaw`, `stab.*`, `string.*`). The oud and qanun stayed
-  `string.oud` and `string.qanun` (styles already name them); the nay is `lead.ney`.
+  `synth.pluck_wood` and `synth.pluck_bright` (styles already name them); the nay is `synth.pipe_airy`.
 - The buzuq really has frets; here it slides like the oud when `glide` is above 0, so the producer should use that sparingly.
 - Plucked strings are a sum of harmonics with their own decays, not a delay line: exact in tune and fast, without string
   stiffness or sympathetic strings.
@@ -124,7 +124,7 @@ note nothing folds back above -60 dB with the room off.
 What this cannot tell: whether any of it sounds good. The remix's `other` was split from a finished record and holds every
 synth layer at once, so one sound alone is not meant to match it; the tone gap depends on the tune's register.
 
-## Five more on Surge: `lead.khaleeji`, `strings.khaleeji`, `bell.dark`, `pad.atmos`, `pluck.koto`
+## Five more on Surge: `lead.khaleeji`, `strings.khaleeji`, `bell.dark`, `pad.atmos`, `pluck.sharp_string`
 Same method and same limits as the first three; **nobody has heard them**. Through the renderer on song 66 (strings and
 pad play its chords, the others its hook), against the same `other` passage of one remix, which is the only yardstick at
 hand: there is no measured Gulf keyboard, bell or koto to compare with.
@@ -134,7 +134,7 @@ hand: there is no measured Gulf keyboard, bell or koto to compare with.
 | `lead.khaleeji` | -0.6 to -0.4 dB | 4.4 dB (400 Hz up) | 1.2 dB | 12-29 s |
 | `strings.khaleeji` | -3.1 to -0.1 | 4.0 (200 Hz up) | 1.6 | 12 s |
 | `pad.atmos` | -3.0 to 1.6 | 5.1 (200 Hz up) | 1.5 | 30 s |
-| `pluck.koto` | -3.2 to -2.7 | 5.5 (400 Hz up) | 1.3 | 21 s |
+| `pluck.sharp_string` | -3.2 to -2.7 | 5.5 (400 Hz up) | 1.3 | 21 s |
 | `bell.dark` | -10 to -6 | not compared: dark on purpose | 2.7 | 30 s |
 
 Mono sum loses at most 2.7 dB. Pitch with one voice a stack within 2 cents. Render times move with the machine's load.

@@ -275,7 +275,7 @@ def _atmos_pad(events, rate, v):
     return fx.reverb(y, rate, 4.5, -10, predelay_ms=40)
 
 
-def _koto(events, rate, v):
+def _sharp_string(events, rate, v):
     string = {"A Osc 1 Type": OSC_STRING, "A Osc 1 Exciter": 4.0, "A Osc 1 String 1 Decay": 0.93, "A Osc 1 String 2 Decay": 0.9,
               "A Osc 1 String 2 Detune": 0.03}
     pick = ({"A Velocity > VCA Gain": -10.0}, (("velocity", "A Filter 1 Cutoff", 0.16),))
@@ -312,5 +312,5 @@ _add("bell.dark", "lead", "dark bell: a plain sine under metal partials that die
      "little above 5 kHz, even within 3 dB from MIDI 54 to 90; nobody has heard it", _dark_bell, _params(), 52, 96)
 _add("pad.atmos", "texture", "slow moving atmosphere: saw stacks whose filters drift over seconds, a breath of noise and a very long "
      "room; takes a second to arrive. Measured wide, mono sum 2.5 dB down at worst; nobody has heard it", _atmos_pad, _params(), 40, 84)
-_add("pluck.koto", "lead", "sharp plucked string in the koto manner: a string model struck hard, a pick click and a room. Takes quarter "
-     "tones. Measured even within 1.5 dB from MIDI 50 to 92; nobody has heard it", _koto, _params(), 48, 96)
+_add("pluck.sharp_string", "lead", "sharp plucked string: a string model struck hard, a pick click and a room, in the direction of a Japanese koto. Takes "
+     "quarter tones. Measured even within 1.5 dB from MIDI 50 to 92; nobody has heard it", _sharp_string, _params(), 48, 96)

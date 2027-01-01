@@ -14,7 +14,7 @@ from djai.lean.producer import surge_fx as fx
 from djai.lean.producer.sound_registry import Event
 
 RATE = 44100
-NAMES = ("lead.club", "pluck.pop", "chords.wide", "lead.khaleeji", "strings.khaleeji", "bell.dark", "pad.atmos", "pluck.koto")
+NAMES = ("lead.club", "pluck.pop", "chords.wide", "lead.khaleeji", "strings.khaleeji", "bell.dark", "pad.atmos", "pluck.sharp_string")
 NEEDS = pytest.mark.skipif(not door.ready(), reason="Surge XT is not installed: tools/ops/setup_surge.sh")
 
 

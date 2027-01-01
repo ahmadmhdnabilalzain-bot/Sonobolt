@@ -292,12 +292,12 @@ def _moves(moves: dict, bars: int, sound=None) -> list[str]:
 # what to use on a machine that has not fetched a recorded sound: by its name, else by its family
 MADE_INSTEAD = {"piano": "keys.piano", "epiano": "keys.epiano", "organ": "keys.organ", "strings.section": "pad.warm",
                 "strings.stabs": "stab.saw", "strings.pizz": "pluck.deep", "strings": "lead.vocal", "guitar": "string.guitar",
-                "zither": "string.qanun", "wind": "lead.flute", "reed": "mizmar.reed", "fiddle": "lead.vocal", "brass": "stab.brass",
+                "zither": "synth.pluck_bright", "wind": "lead.flute", "reed": "synth.reed_loud", "fiddle": "lead.vocal", "brass": "stab.brass",
                 "choir": "pad.warm", "mallet.marimba": "mallet.made_marimba", "mallet.kalimba": "mallet.made_kalimba",
                 "mallet.vibes": "bell.fm", "mallet.balafon": "mallet.made_marimba", "mallet.balafon_muted": "mallet.made_marimba",
-                "lute": "string.oud", "bass": "bass.pluck",
+                "lute": "synth.pluck_wood", "bass": "bass.pluck",
                 "keys.grand": "keys.piano", "keys.house_piano": "keys.piano", "keys.tine": "keys.epiano", "keys.lofi": "keys.epiano",
-                "rack.qanun_spark": "string.qanun", "rack.violin_shine": "lead.vocal", "rack.marimba_glass": "mallet.made_marimba",
+                "rack.pluck_bright_spark": "synth.pluck_bright", "rack.violin_shine": "lead.vocal", "rack.marimba_glass": "mallet.made_marimba",
                 "rack.air_piano": "keys.piano", "rack.deep_chord": "keys.epiano", "rack.brass_stab": "stab.brass",
                 "rack.warm_keys": "keys.epiano", "rack.house_organ": "keys.organ", "rack.strings_swell": "pad.warm",
                 "rack.choir_air": "pad.warm",
@@ -308,6 +308,23 @@ USUAL_DRUM = {"kick": "kick.house", "snare": "snare.house", "hats": "hat.closed"
 
 
 SAME_WORD = {"ohat": ("hat", "open"), "dum": ("doum",), "rim": ("rim", "rimshot"), "dembow": ("dembow", "reggaeton")}
+
+
+# a synthesized sound does not carry an instrument's name: the old ids, each with its new one and the recording where one is
+RENAMED = {"string.oud": ("synth.pluck_wood", None), "string.qanun": ("synth.pluck_bright", "zither.qanun"),
+           "buzuq.risha": ("synth.pluck_metal", None), "mizmar.reed": ("synth.reed_loud", None), "lead.ney": ("synth.pipe_airy", None),
+           "rack.oud_soft": ("rack.pluck_wood_soft", None), "rack.ney_over_pad": ("rack.pipe_over_pad", None),
+           "rack.qanun_spark": ("rack.pluck_bright_spark", "zither.qanun"), "perc.riq_doum": ("perc.jingle_doum", None),
+           "perc.riq_tek": ("perc.jingle_tek", None), "perc.riq_jingle": ("perc.jingles", None),
+           "pluck.koto": ("pluck.sharp_string", None)}
+
+
+def _unknown_sound(name: str) -> str:
+    if name not in RENAMED:
+        return f"there is no sound {name!r}"
+    new, recorded = RENAMED[name]
+    return (f"there is no sound {name!r}: it is {new!r} now, as a synthesized sound carries no instrument's name"
+            + (f" (the recorded instrument is {recorded!r})" if recorded else ""))
 
 
 def made_instead(sound) -> str | None:
@@ -341,7 +358,7 @@ def _track(track: dict, names: list[str], score: dict, bars: int, song: dict | N
     if "sound" in track and not (track["sound"].startswith("chop.") and track["sound"][5:] in chops):
         sound = known.get(track["sound"])
         if sound is None:
-            out.append(f"there is no sound {track['sound']!r}")
+            out.append(_unknown_sound(track["sound"]))
         elif not sound.ready():
             out.append(_away(sound))
         else:

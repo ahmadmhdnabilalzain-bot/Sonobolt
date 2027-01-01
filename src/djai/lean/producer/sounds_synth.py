@@ -589,10 +589,10 @@ _STRING_PARAMS = {"bright": _bright(), "attack": _attack(0.002), "release": _rel
 def _slid(glide: float) -> dict:
     return {**_STRING_PARAMS, "glide": _glide(glide), "tremolo": _tremolo()}
 
-_add("string.oud", "lead", "oud-like: woody double strings, risha attack, fretless slides where notes overlap, tremolo; a synth likeness not judged by ear; attack 3 ms, spectrum about 670 Hz, narrow, gone in 0.74 s",
+_add("synth.pluck_wood", "lead", "synthesizer pluck, woody double strings with a hard pick attack, fretless slides where notes overlap, tremolo; in the direction of an oud, not one and not judged by ear; attack 3 ms, spectrum about 670 Hz, narrow, gone in 0.74 s",
      _string(((-1.0, -0.4, 0.9), (1.0, 0.6, 0.4)), 0.18, 1.0, 2200.0, ((110.0, 40.0, 1.0), (220.0, 60.0, 0.9), (480.0, 180.0, 0.8)), 0.25, 1.8),
      {**_slid(0.05), "decay": _decay(1.8, 0.2, 6.0)}, 38, 81)
-_add("string.qanun", "lead", "qanun-like: bright ringing triple strings, fast tremolo with tremolo 10 to 14; a synth likeness not judged by ear (the recorded zither.tranh is nearer); attack 4 ms, spectrum about 1.6 kHz, narrow, gone in 0.87 s",
+_add("synth.pluck_bright", "lead", "synthesizer pluck, bright ringing triple strings, fast tremolo with tremolo 10 to 14; in the direction of a qanun and not judged by ear (zither.qanun is the recording); attack 4 ms, spectrum about 1.6 kHz, narrow, gone in 0.87 s",
      _string(((-0.5, -1.0, 0.35), (0.0, 0.0, 0.9), (0.5, 1.0, 0.35)), 0.09, 0.6, 3800.0, ((550.0, 200.0, 0.5), (1500.0, 600.0, 0.8), (3000.0, 900.0, 0.7)),
              0.3, 2.6),
      {**_STRING_PARAMS, "tremolo": _tremolo(), "decay": _decay(2.6, 0.2, 6.0)}, 50, 96)
@@ -600,17 +600,17 @@ _add("string.guitar", "lead", "plucked nylon-guitar-like string for riffs; attac
      _string(((-0.8, -0.5, 0.9), (0.8, 1.0, 0.4)), 0.2, 1.0, 1700.0, ((105.0, 40.0, 1.2), (215.0, 70.0, 0.8), (420.0, 150.0, 0.6)), 0.12, 2.0),
      {**_STRING_PARAMS, "decay": _decay(2.0, 0.2, 6.0)}, 40, 88)
 
-_add("buzuq.risha", "lead", "buzuq-like: bright metal double strings, risha attack, slides and tremolo; a synth likeness not judged by ear, and an audio tagger hears keys in it more than strings; attack 4 ms, spectrum about 1.5 kHz, narrow, gone in 0.88 s",
+_add("synth.pluck_metal", "lead", "synthesizer pluck, bright metal double strings with a hard pick attack, slides and tremolo; in the direction of a buzuq and not judged by ear, and an audio tagger hears keys in it more than strings; attack 4 ms, spectrum about 1.5 kHz, narrow, gone in 0.88 s",
      _string(((-1.0, -0.4, 0.9), (1.0, 0.7, 0.4)), 0.14, 0.7, 3200.0, ((200.0, 60.0, 0.8), (850.0, 300.0, 0.7), (2200.0, 700.0, 0.6)), 0.3, 2.2),
      {**_slid(0.04), "decay": _decay(2.2, 0.2, 6.0)}, 45, 91)
-_add("mizmar.reed", "lead", "mizmar-like: loud nasal double reed, slides where notes overlap; a synth likeness not judged by ear (reed.chanter is the recorded one); attack 12 ms, spectrum about 3 kHz, narrow, holds", _reed,
+_add("synth.reed_loud", "lead", "synthesizer reed, loud nasal double reed, slides where notes overlap; in the direction of a mizmar and not judged by ear (reed.chanter is a recorded reed pipe); attack 12 ms, spectrum about 3 kHz, narrow, holds", _reed,
      {"bright": _bright(), "attack": _attack(0.02), "release": _release(0.08), "movement": _movement(0.5, "vibrato"),
       "breath": Param(0.0, 1.0, 0.25, "clean to rough with air"), "width": _width(0.3), "glide": _glide(0.04)}, 55, 91)
 
 _add("lead.flute", "lead", "soft flute-like synth lead with breath; it does not pass for a real flute (use wind.flute for that); attack 16 ms, spectrum about 860 Hz, mono, holds", _wind((1.0, 0.15, 0.12, 0.07, 0.05, 0.03, 0.022, 0.016, 0.012, 0.008, 0.006), 0.08, 0.006, 5.2, 10.0),
      {"bright": _bright(), "attack": _attack(0.025), "release": _release(0.12), "movement": _movement(0.5, "vibrato"),
       "breath": Param(0.0, 1.0, 0.4, "pure tone to airy"), "glide": _glide()}, 60, 96)
-_add("lead.ney", "lead", "nay-like synth lead: airy pipe, slides where notes overlap, for maqam lines; a likeness not judged by ear; attack 23 ms, spectrum about 1.5 kHz, mono, holds",
+_add("synth.pipe_airy", "lead", "synthesizer pipe, airy and breathy, slides where notes overlap, for maqam lines; in the direction of a nay and not judged by ear; attack 23 ms, spectrum about 1.5 kHz, mono, holds",
      _wind((1.0, 0.6, 0.45, 0.25, 0.15, 0.09, 0.06, 0.04), 0.2, 0.025, 4.6, 25.0),
      {"bright": _bright(), "attack": _attack(0.035), "release": _release(0.15), "movement": _movement(0.6, "vibrato"),
       "breath": Param(0.0, 1.0, 0.6, "pure tone to airy"), "glide": _glide(0.06)}, 55, 91)
