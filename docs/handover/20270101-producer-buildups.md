@@ -5,21 +5,28 @@
 ## What there is
 
 `src/djai/lean/producer/buildups.py`, and one tool for the agent, `build_up(from_bar, bars, style, key, kind, voice_bar,
-tune, chords, not_like, seed)`. It returns the tracks, effects and chops of one build of 4, 8 or 16 bars. The two old
+tune, chords, not_like, seed, ..., beat)`. It returns the tracks, effects and chops of one build of 4, 8 or 16 bars. The two old
 worked examples (`worked_buildup`) are gone: they stopped the beat and cut to silence.
 
 - **Nine driving kinds:** `snare`, `hand_drums`, `toms`, `chord_pulse`, `swell`, `riff`, `loop`, `held_word`, `tease`.\n- **One quiet kind:** `widen_then_alone` (below).
-- **In every driving one:** kick, clap and hat run on, quieter than in a drop; the kick's high-pass climbs 30, 60, 110,
-  180, 300 Hz; the song's own "music" runs underneath (`music_bar`), compressed, high-passed with the kick and lower in the
+- **The beat is the score's own** (`beat`: its drum tracks with their sound, level, values, swing and pattern; hits too).
+  The kick sits 9 dB and the hats and percussion 6 dB under the score's level, the clap at it; of a section's patterns the
+  last one of 2 bars or more is carried on, so a one-bar fill is not; the snare roll and the thrown hit play the score's
+  clap. Without `beat`, the style's kit plays a plain pattern. Only the pieces the score plays are played.
+- **No bass** (style-house's remix of 100 showed its bass refused beside "bass_line"): the build writes none, and answers with `section_why`, "no bass: ...", for
+  the section's `why`, which is what the club rules ask of a build without one. Where a score says `"bass_line": true`, the
+  studio writes the song's line unless that `why` says "no bass".
+- **In every driving one:** kick, clap and hat run on, quieter than in a drop; the kick's high-pass climbs 120 to 180 Hz;
+  the song's own "music" runs underneath (`music_bar`), compressed, high-passed with the kick and lower in the
   hole; the body stops at the hole (half a bar in a 4 bar build, else one bar).
 - **Off the shelf, three or four a build:** noise riser, pitched riser, reverse hit, reversed voice, falling sweep, echo
   throw, growing room, climbing roll, sub drop, crash, impact.
 - **Afro house and amapiano:** no snare roll and no impact unless asked; three effects.
 
-The producer has to end his own kick, clap, hats and bass where a build begins.
+The producer ends its own drum tracks and bass where a build begins.
 
 **Only the song's own chords** (the lead's decision): `chords` are those the song has at those bars, moved to remix bars
-(`chords_under`). Without them a build writes no chord and no bass, `chord_pulse` and `swell` are not to be had, and without
+(`chords_under`). Without them a build writes no chord, `chord_pulse` and `swell` are not to be had, and without
 `music_bar` either there is no bed and no quiet kind. Where chords change often a build is more than the agent shows of one
 tool, so `build_up` hands it over in pieces (`piece=2`), which lose nothing.
 
