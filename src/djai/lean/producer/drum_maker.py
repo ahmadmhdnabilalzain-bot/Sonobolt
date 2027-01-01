@@ -94,7 +94,7 @@ def kick(values: dict, rate: int, rng: np.random.Generator, recorded: np.ndarray
     """One kick, mono. ``tune`` (Hz of the body), ``length`` (seconds), ``punch``, ``click``, ``drive`` (0 to 1).
     ``recorded``: a recorded kick or bass drum, of which what lies over 110 Hz is laid in step with the body."""
     tune, length, punch, click = values["tune"], values["length"], values["punch"], values["click"]
-    t = np.arange(int(max(length * 1.3, 0.05) * rate)) / rate
+    t = np.arange(int(max(length * 1.7, 0.05) * rate)) / rate            # to 45 dB under: nothing audible is cut
     attack = np.minimum(1.0, t / 0.0008)
     hz = tune * (1 + 1.6 * np.exp(-t / 0.011) + 1.5 * np.exp(-t / 0.0035))
     hold = min(0.045, 0.14 * length)
