@@ -113,9 +113,12 @@ def apply_duck(x: np.ndarray, curve: np.ndarray, below: float = 0.0) -> None:
 class Room:
     """Parts giving way to others around one band: how much of the band is left, worked out once from what is listened to."""
 
-    def __init__(self, setting: str):
+    def __init__(self, key: np.ndarray | None, setting: str):
+        """``key``: the remix's frames of what is listened to; more are added with ``listen``. ``checks`` uses it too."""
         self.how = devices.clear(setting)
         self.left: np.ndarray | None = None       # gain of the band over the remix
+        if key is not None:
+            self.listen(key)
 
     def _band(self, x: np.ndarray) -> np.ndarray:
         return devices.strip("dynamic_eq", **self.how).band(x)

@@ -404,7 +404,7 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
         for strip in listened:
             key[strip.built.start:strip.built.end] += strip.placed()
         # chords under the voice and under the lead share one band, so their cuts are one filtering
-        room = rooms.setdefault(setting, desk.Room(setting))
+        room = rooms.setdefault(setting, desk.Room(None, setting))
         room.listen(key)
         for r in who:
             listeners.setdefault(r, []).append(role)
