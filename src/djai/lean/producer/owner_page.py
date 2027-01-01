@@ -23,8 +23,8 @@ from .. import audio_io
 from ..intro_review_page import STYLE
 
 LIMIT = 15_800_000                                    # bytes: under the owner's 16 MB with room to spare
-PAIRS = ((256, 128), (224, 128), (192, 128), (224, 96), (192, 112), (192, 96), (160, 96), (128, 96))
-ALONE = (256, 224, 192, 160, 128, 96)                 # the remix where the instrumental cannot come along
+PAIRS = ((256, 128), (224, 128), (192, 128), (224, 96), (192, 112), (192, 96))     # the remix never under 192 for the sake of the other
+ALONE = (256, 224, 192, 160, 128, 96)                 # the remix by itself; under 192 only for a song too long for anything else
 SHORT_KBPS = 160                                      # the few seconds of the short pieces
 MEASURED = "Measured: the singer is in time with the new beat, the key and tempo are the ones shown below, and there are no clicks."
 NOT_JUDGED = "Not judged by us: whether it sounds good. That is for your ears."
@@ -38,6 +38,9 @@ PAGE = """<!doctype html>
 main{max-width:760px}body{overflow-wrap:anywhere}h2{font-size:16px;margin:0 0 8px}audio{display:block;width:100%;min-height:44px}
 .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}figure{margin:0}figcaption{font-weight:700;margin-bottom:4px}
 .notes a{display:inline-block;padding:10px 0;margin-right:16px;min-height:44px}svg{max-width:100%;height:auto}
+.places{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button{background:var(--line);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px 12px;font:inherit;cursor:pointer;min-height:44px}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
 </style></head><body><main>
 <h1>@@TITLE@@</h1>
@@ -49,6 +52,13 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px 8px;
 // a phone plays a long sound better from memory than from the page's own text; where this cannot run, the text is played
 for (const a of document.querySelectorAll('audio')) {
   fetch(a.src).then(r => r.blob()).then(b => { if (a.paused && !a.currentTime) a.src = URL.createObjectURL(b); }).catch(() => {});
+}
+for (const b of document.querySelectorAll('[data-t]')) {
+  b.addEventListener('click', () => {
+    const a = document.getElementById('remix');
+    const go = () => { a.currentTime = Number(b.dataset.t); a.play(); };
+    if (a.readyState >= 1) go(); else { a.addEventListener('loadedmetadata', go, { once: true }); a.load(); }
+  });
 }
 </script>
 </body></html>
@@ -67,8 +77,9 @@ def _inside(data: bytes) -> int:
     return 4 * math.ceil(len(data) / 3)
 
 
-def _player(data: bytes, label: str) -> str:
-    return (f'<audio controls preload="metadata" aria-label="{html.escape(label, quote=True)}" '
+def _player(data: bytes, label: str, name: str = "") -> str:
+    named = f'id="{name}" ' if name else ""
+    return (f'<audio controls preload="metadata" {named}aria-label="{html.escape(label, quote=True)}" '
             f'src="data:audio/mpeg;base64,{base64.b64encode(data).decode()}"></audio>')
 
 
@@ -77,10 +88,12 @@ def _card(title: str, inner: str) -> str:
 
 
 def make(out: str | Path, *, number: int | None, sounds: dict, rate: int, midis: dict[str, bytes], keys: dict, melody: str,
-         picture: str = "") -> dict:
+         picture: str = "", places: list[tuple[str, float]] = (), singer_words: str = "", sides: tuple[str, str] = ("", "")) -> dict:
     """Writes the page to ``out``; ``{"bytes", "remix_kbps", "instrumental_kbps"}``. ``sounds``: ``remix``, ``singer``,
     ``before``, ``after``, ``instrumental`` (audio at ``rate``; singer and instrumental may be None). ``midis``: what he reads
-    on the link -> the file. ``keys``: ``original``/``remix`` -> ``(key, bpm, unsure)``. ``melody``: one plain line."""
+    on the link -> the file. ``keys``: ``original``/``remix`` -> ``(key, bpm, unsure)``. ``melody``: one plain line.
+    ``places``: ``(label, seconds)`` in the remix to tap. ``singer_words``: what the singer's piece holds. ``sides``: what plays
+    in the melody before and after."""
     out = Path(out)
     title = f"Song {number}: your remix" if number is not None else "Your remix"
     with tempfile.TemporaryDirectory() as tmp:
@@ -105,12 +118,14 @@ def make(out: str | Path, *, number: int | None, sounds: dict, rate: int, midis:
     said = lambda k: html.escape(f"{keys[k][0]}{' (not certain)' if keys[k][2] else ''}")               # noqa: E731
     table = (f'<table><tr><th></th><th>Before</th><th>After</th></tr><tr><th>Key</th><td>{said("original")}</td><td>{said("remix")}</td></tr>'
              f'<tr><th>Tempo</th><td>{keys["original"][1]:g} BPM</td><td>{keys["remix"][1]:g} BPM</td></tr></table>')
-    sides = "".join(f"<figure><figcaption>{name}</figcaption>{_player(short[k], name + ': the melody')}</figure>"
-                    for k, name in (("before", "Before"), ("after", "After")))
-    body = [_card("The whole remix", _player(long["remix"], "The whole remix"))]
+    heard = "".join(f'<figure><figcaption>{name}</figcaption><p class="mut">{html.escape(says)}</p>{_player(short[k], name + ": the melody")}</figure>'
+                    for k, name, says in (("before", "Before", sides[0]), ("after", "After", sides[1])))
+    jumps = "".join(f'<button type="button" data-t="{at:.1f}">{html.escape(label)} {int(at) // 60}:{int(at) % 60:02d}</button>' for label, at in places)
+    body = [_card("The whole remix", _player(long["remix"], "The whole remix", "remix") + (f'<div class="places">{jumps}</div>' if jumps else ""))]
     if "singer" in short:
-        body.append(_card("The singer over the new beat", _player(short["singer"], "The singer over the new beat")))
-    body.append(_card("The melody", f'<p>{html.escape(melody)}</p><p class="notes">{links}</p><div class="pair">{sides}</div>{picture}'))
+        said_of = f'<p class="mut">{html.escape(singer_words)}</p>' if singer_words else ""
+        body.append(_card("The singer over the new beat", said_of + _player(short["singer"], "The singer over the new beat")))
+    body.append(_card("The melody", f'<p>{html.escape(melody)}</p><p class="notes">{links}</p><div class="pair">{heard}</div>{picture}'))
     body.append(_card("Key and tempo", table))
     instrumental = (_player(long["instrumental"], "Instrumental") if "instrumental" in long else
                     f"<p>{html.escape(TOO_LONG if 'instrumental' in seconds else NO_INSTRUMENTAL)}</p>")

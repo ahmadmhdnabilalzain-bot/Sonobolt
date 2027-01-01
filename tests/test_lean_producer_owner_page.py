@@ -29,6 +29,8 @@ def built(tmp_path, long=8.0, **changes):
             "midis": {"Melody notes": b"MThd-one", "The singer's melody notes": b"MThd-two"},
             "keys": {"original": ("G minor", 125.0, False), "remix": ("G minor", 125.0, False)},
             "melody": "The melody in the drop is the song's own recording.",
+            "places": [("First build", 2.0), ("First drop", 5.0)], "singer_words": "16 bars: a verse line, then the chorus.",
+            "sides": ("The song's own instrument, as in the original.", "A qanun playing the tune."),
             "picture": '<svg role="img" aria-label="the melody"></svg>', **changes}
     got = owner_page.make(tmp_path / "page.html", **args)
     return (tmp_path / "page.html").read_text(encoding="utf-8"), got
@@ -63,6 +65,14 @@ def test_a_key_the_reader_was_not_sure_of_is_said_plainly(tmp_path):
     assert "A minor (not certain)" in words(page)
 
 
+def test_the_places_of_the_remix_are_under_it_and_the_players_say_what_they_play(tmp_path):
+    page, _ = built(tmp_path)
+    text = words(page)
+    assert text.index("The whole remix") < text.index("First build 0:02") < text.index("First drop 0:05") < text.index("The singer over")
+    assert 'data-t="5.0"' in page and "16 bars: a verse line, then the chorus." in text
+    assert "Before The song's own instrument, as in the original." in text and "After A qanun playing the tune." in text
+
+
 def test_without_a_singer_or_an_instrumental_the_page_says_so_instead(tmp_path):
     page, _ = built(tmp_path, sounds={"remix": noise(4), "singer": None, "before": tone(2), "after": tone(2), "instrumental": None})
     assert page.count("<audio controls") == 3 and "There is no instrumental" in words(page)
@@ -73,6 +83,12 @@ def test_a_full_length_song_stays_under_16_mb_with_the_remix_at_a_high_rate(tmp_
     size = (tmp_path / "page.html").stat().st_size
     assert size == got["bytes"] and size < 16_000_000, size
     assert got["remix_kbps"] >= 192 and got["instrumental_kbps"] >= 96
+
+
+def test_the_instrumental_is_dropped_before_the_remix_is_made_worse(tmp_path):
+    page, got = built(tmp_path, long=400.0)                                  # too long for both at the remix's rate
+    assert got["remix_kbps"] >= 192 and got["instrumental_kbps"] is None and "too long to sit on this page" in words(page)
+    assert (tmp_path / "page.html").stat().st_size < 16_000_000
 
 
 def test_an_instrumental_that_cannot_fit_is_left_to_the_folder_and_said(tmp_path):
@@ -96,7 +112,10 @@ const { chromium, devices } = require('playwright');
   }))));
   const played = await page.$eval('audio', async a => { a.muted = true; await a.play(); await new Promise(r => setTimeout(r, 500)); return a.currentTime; });
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  console.log(JSON.stringify({ lengths, played, wide, errors }));
+  await page.tap('button[data-t="5.0"]');
+  await page.waitForTimeout(600);
+  const jumped = await page.$eval('#remix', a => [a.currentTime, a.paused]);
+  console.log(JSON.stringify({ lengths, played, wide, errors, jumped }));
   await browser.close();
 })();
 """
@@ -114,3 +133,4 @@ def test_every_sound_loads_and_plays_at_phone_size(tmp_path):
     got = json.loads(done.stdout.strip().splitlines()[-1])
     assert not got["errors"] and got["wide"] <= 0, got
     assert [round(x) for x in got["lengths"]] == [8, 4, 2, 2, 8] and got["played"] > 0.1, got
+    assert 5.0 < got["jumped"][0] < 7.0 and got["jumped"][1] is False, got

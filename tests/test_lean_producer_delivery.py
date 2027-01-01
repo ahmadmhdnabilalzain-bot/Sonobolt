@@ -203,7 +203,7 @@ def read_midi(data):
 def test_the_delivery_holds_all_the_owner_asked_for(delivered):
     run, got = delivered
     assert got["ok"], got["why"]
-    assert {c["name"] for c in got["checks"]} == {"beat", "notes", "key of the original", "tempo of the original", "key of the remix",
+    assert {c["name"] for c in got["checks"]} - {"synthesizer"} == {"beat", "notes", "key of the original", "tempo of the original", "key of the remix",
                                                   "tempo of the remix", "clicks", "singer moved", "singer's key", "notes in key", "tuning", "midi", "versions"} and all(c["ok"] for c in got["checks"])
     names = {p.name for p in got["folder"].iterdir()}
     assert names >= {"1_remix.mp3", "2_singer_over_new_beat.mp3", "3_melody_before.mp3", "3_melody_after.mp3", "4_melody.mid", "4_new_parts.mid",
@@ -228,6 +228,21 @@ def test_the_page_is_the_one_the_owner_opens(delivered):
     assert "<polyline" in page and "<rect" in page and page.count("<svg") == 3 and "The singer in the chorus" in page
     assert "the line the singer sings" in page and " he " not in page and " she " not in page
     assert (delivered[1]["folder"] / "page.html").stat().st_size < 16_000_000
+
+
+def test_the_melody_before_and_after_are_the_same_bars_and_equally_loud(delivered):
+    folder = delivered[1]["folder"]
+    before, after = (sf.read(folder / f"3_melody_{side}.mp3")[0] for side in ("before", "after"))
+    assert len(before) / len(after) == pytest.approx(120 / 100, rel=0.02)          # the same bars: slower in the song than in the remix
+    assert 10 < len(after) / 44100 <= 16.1
+    level = [20 * np.log10(np.sqrt(np.mean(x ** 2)) + 1e-9) for x in (before, after)]
+    assert abs(level[0] - level[1]) < 0.7, level
+
+
+def test_the_page_can_be_tapped_to_its_places_and_says_what_each_piece_plays(delivered):
+    page = (delivered[1]["folder"] / "page.html").read_text(encoding="utf-8")
+    assert "Mix-out 0:16" in page and "First" not in page                      # the test score has no build or drop: none is made up
+    assert "as in the original." in page and "playing the sung line." in page
 
 
 def test_the_remix_in_the_folder_is_at_a_high_rate(delivered):
