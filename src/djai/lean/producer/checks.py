@@ -686,12 +686,14 @@ def _hook_places(r: _Remix) -> list[tuple[float, float, str]]:
     tune = r.material.tunes["hook"]
     spans = [(float(w[0] if isinstance(w, (list, tuple)) else w),) for w in (tune.where or [getattr(tune, "from")])]
     spans = [(a, a + tune.bars) for (a,) in spans]
+    # the hook is the sung line, or the instrument's figure when that is sure: a take of the singer does not carry the figure
+    carried = ("melody", "music") if getattr(tune, "part", "voice") in ("melody", "music") else (*VOICE_PARTS, "melody", "music")
     out = []
     for t in r.score.get("tracks") or []:
         for p in t.get("play") or []:
             if p.get("tune") == "hook":
                 out.append((p["from"], p["to"], t["name"]))
-            elif "take" in p and t.get("part") in (*VOICE_PARTS, "melody", "music"):
+            elif "take" in p and t.get("part") in carried:
                 (a, b), stretch = p["take"], p.get("stretch", 1)
                 for x, y in spans:
                     lo, hi = max(a, x), min(b, y)
