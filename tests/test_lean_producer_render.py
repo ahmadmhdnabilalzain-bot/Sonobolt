@@ -816,3 +816,10 @@ def test_a_mix_that_stays_under_minus_11_names_the_bus_that_is_too_peaky(only_ma
     asked_quiet = render(all_drop(master={"lufs": -13}, buses=buses), SONG, cache=cache)
     assert loud.report["master"]["lufs"] > -11
     assert not any("too peaky or too thin" in w for r in (loud, asked_quiet) for w in r.report["warnings"])
+
+
+def test_the_master_reports_the_loss_of_the_scores_own_kick_snare_and_clap(only_master, cache):
+    got = render(all_drop(master={"lufs": -8, "clip_db": 3}), SONG, cache=cache)
+    m = got.report["master"]
+    assert m["attack_lost_on"] == "the hits named"
+    assert m["attack_lost_db"] == pytest.approx(m["attack"]["in_master_db"], abs=0.02)          # one function, the same hits

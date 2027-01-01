@@ -649,7 +649,8 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
     clip_db = float(master_for(kind).get("clip_db", 0.0) if clip_db is None else clip_db)
 
     def run(x: np.ndarray, **settings) -> tuple[np.ndarray, dict]:
-        chain = devices.master(kind, lufs=lufs, max_limit_db=levels.MOST_LIMITING_DB, **{"clip_db": clip_db, **settings})
+        # the master reports what these lose (kick, snare, clap at the score's own times); naming them changes no sample
+        chain = devices.master(kind, lufs=lufs, max_limit_db=levels.MOST_LIMITING_DB, **{"clip_db": clip_db, "hits": hits, **settings})
         return desk.run("master", chain, x), dict(chain.report)
 
     rows = score.get("sections") or []
