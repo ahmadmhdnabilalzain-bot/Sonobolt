@@ -6,8 +6,29 @@ a plain bar, a busier bar and a fill. `tracks(name, start, bars, bpm, seed=...)`
 strokes of the fills. Tests: `tests/test_lean_producer_rhythms.py` (35 passed on 1 January 2027 with the packs fetched; the
 score tests skip sounds that are not in the tree).
 
-**Implemented and measured. Not accepted by ear: nobody has heard it.** The agent and the score do not call it yet; the
-joiner or the agent builder has to offer `tracks()` and `manual()` to the producer.
+**Implemented and measured. Not accepted by ear: nobody has heard it.** The producer reaches it through
+`rhythm_choice` (below), which the agent builder has been asked to register in `agent.py`.
+
+## Choosing for a song (`rhythm_choice.py`)
+`tool(material, style, origin)` proposes one to three, each with a reason and where it enters; `written_out(score)` turns a
+track `{"name": ..., "rhythm": ..., "play": [{"from", "to"}]}` into stroke tracks and a bus. It reads where the song's drum
+part strikes (low and high, 48 places a bar), the script of its words and its maqam; the weights of origin, style and fit are
+judgement. A script cannot tell Gulf from Egyptian: the caller passes `origin` when it knows. A desi rhythm leads only on a
+desi song. Beside a clap the rhythm drops its claps and halves its strokes on two and four; beside hats it drops the
+jingles; its bus dips 4 dB at 2.8 kHz. Tests: `tests/test_lean_producer_rhythm_choice.py`.
+
+On the three songs (style club, origin not told: words were not read in this run, so the word-script path is tested only on
+made words):
+
+| song | drum bars | in threes (0 to 1) | proposed, with fit to the song's drums |
+|---|---|---|---|
+| 66 | 121 of 129 | 0.05 | khaliji 0.79, maqsum 0.65, malfuf 0.68 |
+| 99 | 54 of 155 | 0.21 | maqsum 0.78, khaliji 0.62, saidi 0.75 |
+| 100 | 31 of 133 | 0.52 | khaliji 0.34, adani 0.50, bandari 0.32 (few drum bars: the tool says the fit means little) |
+
+Room for clap and hats, song 66 chorus, whole mix 1.6 to 4 kHz over the human remix's drop (mean of five third octaves):
+beat alone -0.9 dB; maqsum -0.3 as written and -0.6 with the room made; khaliji -0.2 and -0.6. So the room takes back about
+half of what a rhythm adds there, which was under 1 dB to begin with.
 
 ## Where the patterns come from
 Dum and tek places of maqsum, saidi, malfuf, khaliji and adani: two written charts (`source` in each entry). Keherwa and
@@ -41,6 +62,9 @@ passage has the singer throughout and its drop has little of him, so the two are
 | + maqsum | -2.4 | 18.0 | -34 / -14 | 10 | -15.7 |
 | + khaliji | -2.4 | 18.3 | -24 / -10 | 9 | -16.0 |
 | + keherwa | -2.4 | 17.9 | -34 / -25 | 9 | -14.3 |
+
+These are drum tracks before buses and master, against a part split from a finished record. In the **whole mix** the 1.6 to
+4 kHz bands are within 2 dB of the remix's (above), so the 5 to 10 dB below is not what the finished file does.
 
 What the numbers say: the rhythms bring the sides of the mids toward the remix's. Our drums are 5 to 6 dB spikier than the
 remix's and 5 to 10 dB over its shape at 1.6 to 4 kHz with or without the rhythm set (that is the base kit and the bus

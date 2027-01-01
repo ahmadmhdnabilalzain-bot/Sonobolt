@@ -18,13 +18,17 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import butter, sosfilt, sosfiltfilt
 
-from .drum_kits import LEVELS
+from .drum_kits import LEVELS, levels  # noqa: F401 - the groove maker reads LEVELS from here
 
 REFERENCE = Path(__file__).resolve().parents[4] / "docs/research/producer/remix-parts.json"
 CENTRES = [40, 50, 63, 79, 100, 126, 159, 200, 252, 317, 400, 504, 635, 800, 1008, 1270, 1600, 2016, 2540, 3200, 4032, 5080,
            6400, 8063, 10160, 12800]
 SIDES = {"under_120": (None, 120), "120_500": (120, 500), "500_2k": (500, 2000), "2k_8k": (2000, 8000), "over_8k": (8000, None)}
 BPM = 128
+# the club beat of drum_clips under store song 66 as it was when it passed the listening test (chosen 4 of 4 against two
+# released beats, 25252609): the numbers a change to the club kit is held against
+CLUB_YARDSTICK = ("peak over average: 12.1 dB; 125 to 315 Hz against the whole: -7.8 dB; backbeat against kick, 1 to 4 kHz: "
+                  "-10.6 dB; 315 to 630 Hz: -18.2 dB; 6.3 to 8 kHz: -28.8 dB")
 
 
 def _db(x: float) -> float:
@@ -49,11 +53,16 @@ def measure(part: np.ndarray, mix: np.ndarray, rate: int) -> dict:
             "peak_over_rms_db": round(float(20 * np.log10(np.abs(part).max() / (rms + 1e-12))), 1), "side_db": sides}
 
 
-def body_db(x: np.ndarray, rate: int) -> float:
-    """The third octaves from 125 to 315 Hz against the whole, dB: the body of the kick and the bass's first overtones."""
+def bands_db(x: np.ndarray, rate: int, low: float, high: float) -> float:
+    """The third octaves from ``low`` to ``high`` Hz against the whole, dB."""
     power = np.abs(np.fft.rfft(_mono(x))) ** 2
     hz = np.fft.rfftfreq(len(x), 1 / rate)
-    return _db(float(power[(hz >= 125 * 2 ** (-1 / 6)) & (hz < 315 * 2 ** (1 / 6))].sum() / power.sum()))
+    return _db(float(power[(hz >= low * 2 ** (-1 / 6)) & (hz < high * 2 ** (1 / 6))].sum() / power.sum()))
+
+
+def body_db(x: np.ndarray, rate: int) -> float:
+    """125 to 315 Hz: the body of the kick and the bass's first overtones."""
+    return bands_db(x, rate, 125, 315)
 
 
 def backbeat(x: np.ndarray, rate: int, bpm: float) -> float:
@@ -68,11 +77,12 @@ def backbeat(x: np.ndarray, rate: int, bpm: float) -> float:
 
 
 def numbers(x: np.ndarray, rate: int, bpm: float) -> str:
-    """The three numbers a beat with its bass is held to."""
+    """The numbers a beat with its bass is held to."""
     mono = _mono(x)
     crest = 20 * np.log10(np.abs(x).max() / (np.sqrt(np.mean(mono ** 2)) + 1e-12))
     return (f"peak over average: {crest:.1f} dB; 125 to 315 Hz against the whole: {body_db(x, rate):.1f} dB; "
-            f"backbeat against kick, 1 to 4 kHz: {backbeat(x, rate, bpm):.1f} dB")
+            f"backbeat against kick, 1 to 4 kHz: {backbeat(x, rate, bpm):.1f} dB; 315 to 630 Hz: "
+            f"{bands_db(x, rate, 315, 630):.1f} dB; 6.3 to 8 kHz: {bands_db(x, rate, 6300, 8000):.1f} dB")
 
 
 def _mono(x: np.ndarray) -> np.ndarray:
@@ -104,7 +114,7 @@ def beat(style: str, bars: int = 8, tune: str | None = None) -> dict:
     """The score of the test beat: kick on every beat, clap on two and four, closed hats with an open one off the beat, a
     shaker, and the song's tune above."""
     def track(name, piece, pattern, **more):
-        return {"name": name, "sound": f"kit.{style}_{piece}", "level": LEVELS[piece],
+        return {"name": name, "sound": f"kit.{style}_{piece}", "level": levels(style)[piece],
                 "play": [{"pattern": pattern, "from": 1, "to": bars + 1}], **more}
 
     tracks = [track("kick", "kick", "X...X...X...X..."), track("clap", "clap", "....X.......X..."),

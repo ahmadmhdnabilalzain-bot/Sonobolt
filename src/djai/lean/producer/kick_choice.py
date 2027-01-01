@@ -29,7 +29,7 @@ RATE = 44100
 KIT = {"club": "club", "house": "house", "afro_house": "afro", "amapiano": "amapiano", "reggaeton": "reggaeton", "khaleeji": "khaleeji"}
 MADE = {"club": "punch", "house": "house", "afro": "afro", "amapiano": "amapiano", "reggaeton": "reggaeton", "khaleeji": "punch"}
 MIN_CLICK_DB = {"club": -31.0, "house": -31.0, "afro": -37.0, "amapiano": -40.0, "reggaeton": -31.0, "khaleeji": -31.0}
-SUSTAIN = {"club": 0.7, "house": 0.6, "afro": 0.35, "amapiano": 0.0, "reggaeton": 0.4, "khaleeji": 0.5}
+SUSTAIN = {"club": 0.7, "house": 0.5, "afro": 0.65, "amapiano": 0.0, "reggaeton": 0.4, "khaleeji": 0.5}
 CLICK = {"club": 0.35, "house": 0.35, "afro": 0.25, "amapiano": 0.12, "reggaeton": 0.35, "khaleeji": 0.35}
 BODY_DB = -20.0         # the low band's level 100 ms after the strike, against its loudest
 NEXT_DB = -18.0         # and just before the next beat
@@ -213,7 +213,9 @@ def check_line(got: dict, line: dict, material, *, key: str, bpm: float, style: 
     by = duck.get("by", "kick")
     first = min(float(p["from"]) for p in line["play"])
     until = min(max(float(p["to"]) for p in line["play"]), first + 8)
-    bass = {**line, "name": line.get("name") if line.get("name") not in (None, by) else "bass"}
+    plays = [{**p, "to": min(float(p["to"]), until)} if "to" in p else p for p in line["play"] if float(p["from"]) < until]
+    bass = {**{k: v for k, v in line.items() if k != "level"}, "play": plays,             # with the level it is about to be given
+            "name": line.get("name") if line.get("name") not in (None, by) else "bass", "level": got["bass_level"]}
     kick = {"name": by, "sound": got["sound"], "values": got["values"], "level": got["level"],
             "play": [{"pattern": "x...x...x...x...", "from": first, "to": until}]}
     bars = max(16, int(np.ceil(until - 1)))
@@ -250,20 +252,30 @@ def check_line(got: dict, line: dict, material, *, key: str, bpm: float, style: 
 
 def choose(key: str, chords: Sequence = (), bpm: float = 124, style: str = "club", bass: str | None = "bass.sub",
            line: dict | None = None, material=None) -> dict:
-    """``{"sound", "values", "level", "note", "hz", "faults", "line"}``: what to write on the kick track. ``line``: the
-    score's whole bass track; with the song's ``material`` it is played against the kick (``"line"``: what to change)."""
+    """``{"sound", "values", "level", "bass_level", "note", "hz", "chord", "faults", "line", "stand_in"}``: what to write on
+    the kick track ("level" stays 0, the zero of the balance) and the "level" for the bass track. ``line``: the score's
+    whole bass track; with the song's ``material`` it is played against the kick (``"line"``: what to change)."""
     bass = line.get("sound", bass) if line else bass
     kit = KIT.get(style, "club")
     hz, note = note_for(key, chords)
     sounds = sound_registry.sounds()
-    name = f"kit.{kit}_kick"
-    if name not in sounds or not sounds[name].ready():
-        name = f"kick.{MADE[kit]}"
-    sound = sounds[name]
+    name, stand_in = f"kit.{kit}_kick", None
     beat = 60 / bpm
-    values = {"tune": round(hz, 2), "length": round(float(np.clip((0.7 if kit == "amapiano" else 0.88) * beat, 0.28, 0.55)), 2),
-              "click": CLICK[kit], "sustain": SUSTAIN[kit]}
-    values = {k: v for k, v in values.items() if k in sound.params}
+    long_ = {"amapiano": 0.7, "afro": 1.05}.get(kit, 0.88)
+    wished = {"tune": round(hz, 2), "length": round(float(np.clip(long_ * beat, 0.28, 0.55)), 2), "click": CLICK[kit],
+              "sustain": SUSTAIN[kit]}
+    if name not in sounds or not sounds[name].ready():
+        stand_in, wished["click"] = name, 1.0                # a made kick needs all the click it has
+        made = [f"kick.{MADE[kit]}", *sorted(n for n in sounds if n.startswith("kick."))]
+
+        def passes(n):
+            values = sounds[n].values({k: v for k, v in wished.items() if k in sounds[n].params})
+            x = sounds[n].make([sound_registry.Event(0.0, beat, 0.0, 1.0, 0)], RATE, values)
+            return not faults(x, RATE, key=key, bpm=bpm, style=style, chords=chords)
+
+        name = next((n for n in made if passes(n)), made[0])
+    sound = sounds[name]
+    values = {k: v for k, v in wished.items() if k in sound.params}
 
     def hit():
         return sound.make([sound_registry.Event(0.0, beat, 0.0, 1.0, 0)], RATE, sound.values(values))
@@ -289,8 +301,11 @@ def choose(key: str, chords: Sequence = (), bpm: float = 124, style: str = "club
         if "late_ms" in sound.params:
             late, flip = line_up(x, under, RATE)
             values.update({k: v for k, v in (("late_ms", late), ("flip", float(flip))) if v})
-    got = {"sound": name, "values": values, "level": level_over(x, under, RATE, _balance(style), OVER_DB + RENDERER_DB),
-           "note": note, "hz": hz, "faults": faults(x, RATE, key=key, bpm=bpm, style=style, chords=chords), "line": None}
+    # what the kick would have to be turned by to stand over the bass is given to the bass instead: the kick is the zero of
+    # the balance, and turned down it leaves the clap on top
+    got = {"sound": name, "values": values, "level": 0, "bass_level": -level_over(x, under, RATE, _balance(style), OVER_DB + RENDERER_DB),
+           "note": note, "hz": hz, "chord": home(chords) or key, "faults": faults(x, RATE, key=key, bpm=bpm, style=style, chords=chords),
+           "line": None, "stand_in": stand_in}
     if line and material is not None:
         got["line"] = check_line(got, line, material, key=key, bpm=bpm, style=style)
     return got
@@ -298,10 +313,15 @@ def choose(key: str, chords: Sequence = (), bpm: float = 124, style: str = "club
 
 def said(got: dict, key: str, bass: str | None) -> str:
     values = ", ".join(f'"{k}": {v:g}' for k, v in got["values"].items())
-    out = [f"kick for {key}: {got['note']} at {got['hz']:.2f} Hz (a note of the home chord, low enough to be a kick).",
-           f'Write: "sound": "{got["sound"]}", "values": {{{values}}}, "level": {got["level"]:g}']
+    out = [f"kick for {key}: {got['note']} at {got['hz']:.2f} Hz (a note of the home chord {got['chord']}, low enough to be a kick). "
+           "Your score writes other chords? Ask again with them.",
+           f'Write on the kick track: "sound": "{got["sound"]}", "values": {{{values}}}, "level": {got["level"]:g}']
+    if got.get("stand_in"):
+        out.append(f"{got['stand_in']} is not ready here, its recordings are not fetched (python -m djai.lean.producer.packs fetch): "
+                   f"{got['sound']} stands in.")
     if bass:
-        out.append(f"lined up with {bass} on the chord's root, and set in level against it. With another bass, ask again.")
+        out.append(f'and on the bass track "level": {got["bass_level"]:g} (lined up with {bass} on the chord\'s root, and set in level '
+                   "against it; with another bass, ask again).")
     if got.get("line") is not None:
         out += [f"STILL WRONG with your bass line: {x}" for x in got["line"]] or ["Your bass line stays clear of the kick's body on every note."]
     out += [f"STILL WRONG: {x}" for x in got["faults"]] or ["Nothing measured is wrong with it; nobody has heard it."]
@@ -309,12 +329,13 @@ def said(got: dict, key: str, bass: str | None) -> str:
 
 
 def tool(material, key: str | None = None, style: str = "club", bpm: float | None = None, bass: str | None = "bass.sub",
-         line: dict | None = None, **_) -> str:
+         line: dict | None = None, chords: Sequence | None = None, **_) -> str:
     """The shape the agent's ``TOOLS`` asks: ``(material, **args) -> text``."""
     key = key or getattr(material, "key", None)
     if not key:
         return "name the key, as \"G minor\": the song's was not read"
-    chords = [] if key != getattr(material, "key", None) else getattr(material, "chords", None) or []
+    if not chords:      # the remix's own chords when given; else the song's, if it is in its own key
+        chords = [] if key != getattr(material, "key", None) else getattr(material, "chords", None) or []
     try:
         got = choose(key, chords, float(bpm or getattr(material, "bpm", 124)), style, bass, line, material)
     except (ValueError, KeyError, TypeError) as exc:

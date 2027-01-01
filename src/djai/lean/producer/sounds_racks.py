@@ -54,7 +54,7 @@ _rack("air_piano", "notes", "chords", "Grand piano with air: the recorded grand 
 _rack("deep_chord", "notes", "chords", "Deep house chord: a warm Rhodes, a soft pluck on its edge and a low pad behind, glued; off-beat and held chords.",
       (L("epiano.rhodes"), L("pluck.deep", db=-8), L("pad.warm", db=-15, values={"attack": 0.15, "release": 0.4})), 48, 79, WIDE + ROOM)
 _rack("brass_stab", "notes", "chords", "Big brass stab: trumpet and trombone with a synth brass and a saw doubling them, glued; drop hits and answers.",
-      (L("brass.stabs"), L("stab.brass", db=-5), L("stab.saw", db=-11)), 48, 72, GLUE + ROOM)
+      (L("brass.stabs", db=6), L("stab.brass", db=-5), L("stab.saw", db=-11)), 48, 72, GLUE + ROOM)
 _rack("warm_keys", "notes", "chords", "Warm keys: a mellow FM electric piano with a reedy Wurlitzer in it for bite; amapiano and deep house comping.",
       (L("keys.epiano"), L("epiano.wurli", db=-9)), 48, 84, WIDE)
 _rack("supersaw_wall", "notes", "chords", "Supersaw wall: wide chords, a short stab on the front of each and a warm pad behind; the drop of a club or festival remix.",

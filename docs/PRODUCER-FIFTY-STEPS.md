@@ -18,7 +18,7 @@ named entry may not reach him. Nothing here has been judged by ear.
 | 4 | Source audio files | official stems, multitracks or a clean WAV reference |  | `material.load` (reads a prepared booth song folder) | `source` | partly: never asks or records whether the audio is official stems, multitracks or a clean WAV |
 | 5 | Split stems if needed | vocals, drums, bass and instruments, when official stems are not available |  | `splitter.mega` (outside the producer) | `stems` | built, not wired: the producer only loads stems split before |
 | 6 | Verify BPM and key | original tempo and key, and tempo drift | remix.find-the-key-first | `material.load` (tempo from the song folder, key and chords read, tuning in cents) | `tuning` | partly: tempo is taken as given and drift is never told to him |
-| 7 | Set up the project | club metering, buses, named tracks |  | score `tracks[].name`, `buses`; `render_mix.BUSES`; the desk text with LUFS and peak | `loudness`, `true_peak`, `clipping` | works |
+| 7 | Set up the project | club metering, buses, named tracks |  | score `tracks[].name`, `buses`; `render_mix.BUSES`; the desk text with LUFS and peak | `loudness`, `true_peak`, `clipping`, `limiter`, `peaks` | works |
 | 8 | Set club BPM | a dancefloor tempo (124 to 130 for house and tech, faster for trance, garage, drum and bass) | remix.style-near-the-song, remix.style-house | score `bpm`; `render_parts.Clock` | `tempo` | works |
 | 9 | Warp and time-stretch | vocals and melodic stems on the grid, clean stretch | remix.stretch-comfort, production.voice-lands-on-the-bar | score `take` with `stretch`; `voice.take`, `voice.warp` | `voice_time` | works |
 | 10 | Check key fit | keep the original key or transpose to match the new bassline | remix.pitch-moves-timbre, production.voice-pitch-is-limited | score `key`, take `pitch`; `render_parts.transposition`; `pattern_tools.clashes` | `pitch_clash`, `tuning` | works |
@@ -83,7 +83,7 @@ named entry may not reach him. Nothing here has been judged by ear.
 | 44 | Automate effect sends | throws into transitions, not static washes | production.throw-the-last-word, production.big-space-in-the-break-only | score `moves` room, hall, echo | `throws` | works |
 | 45 | Mono-check the low end | sub centred | production.low-end-mono, production.mono-fold-check | `devices_presets` mono_below on bass and master; kick and bass width 0 | `low_mono` | partly: forced mono, no render test shows it |
 | 46 | Widen selectively | percussion, effects and doubles wide, leads focused | production.width-above-the-lows, production.voice-width-double | style widths, `moves` width and pan, strip `doubler` | `width`, `tone` | works |
-| 47 | A/B with references | loudness, tonal balance and drop punch against current club releases | production.compare-with-a-reference, production.judge-at-equal-loudness | `drum_judge.reference` (drums only), `hearing.compare` (his own ways only) | `tone`, `loudness` | partly: the drops' tone is held against four human remixes; no A/B against current releases |
+| 47 | A/B with references | loudness, tonal balance and drop punch against current club releases | production.compare-with-a-reference, production.judge-at-equal-loudness | `drum_judge.reference` (drums only), `hearing.compare` (his own ways only) | `tone`, `loudness` | partly: the drops' tone is held against 243 released recordings (the standards table); no A/B by ear against current releases |
 
 ## 7. Mastering and deliverables
 
@@ -119,6 +119,8 @@ named entry may not reach him. Nothing here has been judged by ear.
 | `low_steady` | test_a_low_end_that_comes_and_goes_in_the_drop |
 | `mix_ends` | test_an_intro_a_dj_cannot_mix |
 | `old_drums_quiet` | test_old_drums_left_in_the_voice_are_heard |
+| `limiter` | test_a_master_that_leans_on_its_limiter_or_clipper |
+| `peaks` | test_a_drop_squashed_flat_has_lost_its_peaks |
 | `phrases` | test_sections_off_the_phrases |
 | `pitch_clash` | test_chords_a_semitone_off_rub_against_the_voice |
 | `second_drop` | test_a_second_drop_that_is_the_first_again |
@@ -126,7 +128,7 @@ named entry may not reach him. Nothing here has been judged by ear.
 | `singer` | test_the_singer_is_found_where_the_score_puts_them |
 | `tempo` | test_a_tempo_the_style_does_not_play_and_a_singer_rushed |
 | `tension` | test_nothing_that_builds_before_a_drop |
-| `tone` | test_the_tone_of_the_human_remixes_passes_and_a_bump_is_named |
+| `tone` | test_the_tone_of_the_releases_passes_and_a_bump_is_named |
 | `true_peak` | test_loudness_peak_and_clipping |
 | `tune` | test_a_tune_with_the_wrong_notes_is_not_the_songs_tune |
 | `tuning` | test_new_instruments_out_of_tune_with_the_singer |

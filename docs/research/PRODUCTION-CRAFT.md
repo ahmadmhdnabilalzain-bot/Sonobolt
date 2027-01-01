@@ -128,14 +128,51 @@ spectrum within 0.2 dB), and `tunes.py` was not joined, so the hook is a stand-i
 pack was not fetched). Nothing here was heard: clipping this hard may be audible. No remix is known to be reggaeton or amapiano,
 so do not push those two far toward the figures. The chord lift sits at the fit's limit of 6 dB in club: watch the singer.
 
+## The standards a remix is judged by
+
+The owner, 1 January 2027 (DJAI-712): sound quality is judged by standards and by the spread over many released recordings,
+never by one remix. So:
+
+- `src/djai/lean/producer/standards.toml`: every target with its range, source and how sure it is.
+- `producer/standards.py` holds a render against it; `producer/engineer.py` is the loop (measure, name the trouble, move,
+  render again, at most four rounds, each move written in the mix notes).
+- `docs/research/producer/releases-measured.json`: 243 released recordings from the store, the loud quarter of each, made by
+  `tools/analysis/producer_releases.py`. Numbers only. They are mostly pop, compressed files and not club masters.
+
+| Measured on the releases (10th, middle, 90th) | Value |
+|---|---|
+| loudness of the loud passages, LUFS | -14.9, -9.4, -7.1 |
+| peak over average, dB | 10.4, 12.2, 14.8 |
+| tone slope of the third octaves, 100 Hz to 4 kHz, dB per octave | -1.7, -0.8, 0.0 |
+| side against middle under 120 Hz, dB | -31.5, -18.1, -7.8 |
+| correlation of left and right | 0.53, 0.74, 0.95 |
+| level lost in mono, dB | -1.2, -0.6, -0.1 |
+
+Published figures found on 1 January 2027 (search extracts only, no page opened):
+
+- Limiting: one writer puts the most at 3 to 4 dB on a limiter, another at 2.5, a mastering guide at 2 to 4; a soft clipper
+  goes before it when more than 1 to 2 dB would be needed ([splice.com](https://splice.com/blog/mastering-101-limiting),
+  [geargods.net](https://geargods.net/news/how-much-gain-reduction-should-you-use-on-the-master-limiter)).
+- Mono: keep what is under about 60 to 120 Hz narrow
+  ([masteringthemix.com](https://www.masteringthemix.com/blogs/learn/how-to-add-width-to-bass-without-losing-mono-compatibility),
+  [sonible.com](https://www.sonible.com/blog/stereo-to-mono/)). No accepted figure for the loss in mono was found.
+- The singer: in 300 pop hits the lead voice sits about 1 dB over the whole backing since 1975
+  ([Gerdes and Siedenburg 2023](https://publishing.aip.org/publications/latest-content/lead-vocal-tracks-in-popular-music-go-quiet/)).
+- Reverb: high-pass about 200 Hz ([waves.com](https://www.waves.com/vocal-reverb-tips-to-make-your-mix-sing)); a pre-delay of
+  7500 / BPM ms is one recipe ([eventideaudio.com](https://www.eventideaudio.com/?p=173500)). No source gave a range.
+- Tone: about 5 dB per octave of spectrum from 100 Hz to 4 kHz over several hundred commercial records
+  ([Pestana, Ma and Reiss 2013](https://joshreiss.github.io/documents/2013/Pestana%20Ma%20Reiss%20-%20AES135.pdf)), which is
+  about 2 in third octaves.
+- Not found: a published minimum of peak over average for club masters, and loudness per club style from a measurement.
+
 ## The mix and master engineer
 
 Where it is: `src/djai/lean/producer/mix_steps.toml` (18 stages in order, each naming its steps of the owner's fifty; 8 trouble
 words with causes, how to measure and the move; for every mixing entry of the pool the tool that carries it out and the check
-that proves it), `producer/mix.py` reads it, `producer/reference.py` is the reference desk. A test fails for a mixing entry that
-leads nowhere, and for a device or check no entry names.
+that proves it), `producer/mix.py` reads it. A test fails for a mixing entry that leads nowhere, and for a device, check or
+standard no entry names.
 
-The reference desk sets a render beside the two remixes of `producer/remix-parts.json`, per drop and per sung passage with drums,
+`producer/reference.py` shows two remixes beside a render as examples, never as a pass mark. It sets a render beside the two remixes of `producer/remix-parts.json`, per drop and per sung passage with drums,
 for the mix, vocals, drums, bass and the rest:
 
 - level against the passage (the mix's against the first drop), third octaves against the passage's power (judged in seven
@@ -152,9 +189,8 @@ which shows that it runs and says nothing about how a remix sounds. The agent do
 
 ### What a professional desk has and the studio lacks
 
-- A noise gate or breath editor for the split parts.
-- A finder for narrow resonances.
-- Mid/side or band-wise width on the master, and clip and limit depth settable in the score.
+- A breath editor for the split voice (the devices part has since added a gate, a resonance tamer and a mid/side device).
+- A resonance or mid/side setting on the master that a score can reach, and the limiter's own depth.
 - A dynamic EQ keyed by another track.
 - A punch or depth measure (a phone-speaker line came with the checks part).
 - Export of versions (extended, radio, instrumental, acapella).

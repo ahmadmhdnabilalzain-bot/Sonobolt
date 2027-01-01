@@ -20,6 +20,7 @@ builder). In code: `delivery.make(run, song_folder) -> {"ok", "folder", "why", "
 | `4_melody.mid`, `4_new_parts.mid` (`4_singer_line.mid`) | the melody shown; every new part; the singer's line when the melody shown is the instrument's. Tempo and key inside, quarter tones as pitch bend |
 | `5_key_and_tempo.txt` | key and tempo before and after, **read from the two recordings**, and which line "the melody" is |
 | `6_voice|drums|bass|melody_before|after.mp3` | every part at the same place of the song (an "after" is missing where the remix has nothing there) |
+| `7_extended|radio|instrumental|a_cappella.mp3` | the versions (board row 13), from `render_versions`; the radio edit is cut from the mix; no instrumental or a cappella without a singer |
 | `page.html` | the listening page with a before and after column, plain buttons, and the melody drawn |
 | `delivery.json` | the checks and figures |
 
@@ -39,6 +40,9 @@ goes into the mix, before the buses and the master.
 * **singer's key:** the song's tune on a new instrument follows the score's `key`. Where that lands it away from where the
   singer sings it, the remix is refused. The stub run on song 33 (club example, A minor over a D minor song, singer not
   moved) had this fault: the tune was 5 semitones away from the singer, and earlier versions delivered it.
+* **midi:** both MIDI files are read back and hold the tempo and the number of notes written.
+* **versions:** each lasts what its bars say (within 0.25 s) and is not silent; they are checked for clicks with the rest.
+  `5_key_and_tempo.txt` ends with every file, its length, key and tempo.
 * **clicks:** no narrow jump of the wave (the rule of `checks`) in anything we make, judged at its level in the remix. A sharp
   spot in the song's own stems (the "before" files) is reported, not removed.
 * Also refused: no melody read from the song; no new instrument plays it; the singer is in no take; another song folder.

@@ -9,7 +9,7 @@ distinct lyric line goes or why it is left out, and three or more instruments to
 can be measured of it. ``lines_kept`` measures the same share of lines again in the score itself, by what its voice takes.
 
 Limits: the lines are read from the song's transcribed words and grouped by likeness of spelling, so a misheard line can be
-counted twice. Whether the lead instrument fits is the ears' to say; here only that three real ones were named.
+counted twice. Whether the lead instrument fits is not measured; here only that three real ones were named.
 """
 from __future__ import annotations
 
@@ -38,22 +38,23 @@ RULES = """THE WHOLE SONG FIRST. These hold before any sound is chosen.
 - Build into the drop from loops of the best part of the singing: the loop whole, then half, quarter, eighth, then one silent
   beat. The two builds differ, and so do the two drops.
 - Every section with a beat or the singer has bass.
-- A new instrument belongs to the song's family and region. Have at least three candidates heard in the full mix beside the
-  original (rehearse them as ways). When none clearly fits, stay with the song's own recording and the voice loop.
+- A new instrument belongs to the song's family and region. Rehearse at least three candidates in the full mix (as ways) and
+  choose by your own reasons and the measured checks. When none clearly fits, stay with the song's own recording and the
+  voice loop.
 - Somewhere an instrument carries the song's own hook or the sung line; the drop's tune is still never the whole sung line
   copied onto a synth.
 - When loudness and the hits disagree, give up loudness, not the hits.
 - Work in this order: read the song, hear it, choose the style and the rhythms, plan the voice,
-  choose the kick and the bass together, then the tune, the builds, the borders between the sections, the mix, the checks,
-  listen, revise.
+  choose the kick and the bass together, then the tune, the builds, the borders between the sections ("section_turns"), the mix, the checks,
+  revise.
 - Nothing that sounds stuck on. You have to make it work with nobody there to judge: when in doubt, stay with the song."""
 
 PLAN_FORM = """THE PLAN (your first answer; it costs no score), also in place of what follows when you change your mind:
 {"plan": {"known_by": "...", "idea": "...",
           "tune": [41, 53],            # song bars of the song's own instrument tune, "to" not included; null when it has none
           "loop": [75, 77],            # the best voice loop: two song bars in which somebody sings
-          "form": "...",               # which arrangement of the style, and what you change in it
-          "builds": ["...", "..."],    # the first build-up and the second, and they differ
+          "form": "...",               # which whole-song form ("form" tool) or arrangement of the style, and what you change
+          "builds": ["...", "..."],    # the first build-up and the second ("build_up" kinds), and they differ
           "bass": "...",               # what plays the bass in every section with a beat or the singer
           "lines": [[1, 9], [2, "out: why"]],   # EVERY line of the song by its number: the remix bar it goes to, or why not
           "lead": ["own", "sound", "sound"],    # candidates for the drop's tune: "own" (the song's recorded hook) first when

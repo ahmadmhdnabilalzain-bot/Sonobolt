@@ -682,7 +682,9 @@ def build_up(from_bar: float, bars: int = 8, style: str = "club", key: str = "A 
     End your own kick, clap, hats and bass at from_bar: the build plays them, their lows leaving step by step, then a hole.
     kind: snare, hand_drums, toms, chord_pulse, swell, riff (needs tune "hook" or "riff"), tease, and loop or held_word,
     which need the singer's line: voice_line [from, to] in song bars (take one the loops tool offers), or voice_bar. The line
-    comes back every 2 bars, then 1, a half, a quarter, opening and wetter toward the hole. Left out, a kind is chosen. For the second build of a remix give not_like, the
+    comes back every 2 bars, then 1, a half, a quarter, opening and wetter toward the hole. widen_then_alone (needs the line too)
+    has no beat: the music widens, then closes for a last bar where the line stands alone; chosen for a second build when
+    not_like is a driving one. Left out, a kind is chosen. For the second build of a remix give not_like, the
     first one's "ingredients". Start your drop at "drop_at", louder than the build."""
     from . import buildups      # deferred: it is written with the tools here
 

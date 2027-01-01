@@ -5,12 +5,21 @@ or cannot be settled, and each text says what to change. ``checks`` takes ``LINE
 
 Every limit here is OUR OWN JUDGEMENT, written beside it; none is taken from a single record, and no standard is quoted for them. They read the score and the
 rendered tracks. Sends, buses and master are not in the rendered tracks: what those add is read from the score only.
+
+"Heard" is judged band by band, not on the whole level: the kick and the bass carry most of a club mix's power, so a pad or a chop lies 20 dB under the whole
+and is plain to the ear in its own range. A sound is heard where one of its own main third octaves comes near the mix in that same third octave.
 """
 from __future__ import annotations
+
+from collections import Counter
 
 import numpy as np
 
 CHOP_HIT_S = 0.25                # the stretch after a chop's hit that is listened to
+CUT_BARS = 0.5                   # a take of the voice this short, played again, is a chop (a stutter), whatever its sound is called
+HEARD_DB, LOST_DB = 12.0, 18.0   # how far a sound's best own third octave lies under the mix's: within the first it is heard, past the second it is not
+MAIN_BAND = 0.05                 # a sound's own main third octaves: those with this share of its strongest one (-13 dB)
+FLOOR_DB = -55.0                 # under this a track is silence, whatever lies over it
 OVER_SINGER = 0.6                # share of chop hits on top of singing past which they do not answer it
 SEND_OFF_DB, SEND_HEARD_DB = -45.0, -32.0      # a send under the first is none; under the second it is hardly heard
 TALK_OVER = 0.7                  # share of a motif's notes on top of singing past which it does not answer
@@ -26,7 +35,7 @@ CUT_AT, CUT_DB = 0.72, 60.0     # a source with nothing above this share of the 
 CLIPPED = 1e-4                  # share of samples at full scale in a part from which the source is clipped
 SILENT_DB = -60.0
 VERSIONS = ("extended", "radio", "instrumental", "a_cappella")
-COMPRESSORS = ("glue", "compressor", "multiband", "ott", "bus_compressor")
+COMPRESSORS = ("glue", "compressor", "clip")      # the devices that hold a bus together: clipping the drum bus is the usual club glue
 MANGLERS = ("dist.lofi", "slice.", "pitch.", "mod.ring", "delay.reverse")
 
 
@@ -60,21 +69,55 @@ def _sung_share(r, a: float, b: float) -> float:
     return float(part.mean()) if len(part) else 0.0
 
 
-def _heard(level_of: np.ndarray, mix: np.ndarray) -> bool:
-    """Within ``AUDIBLE_DB`` of the mix over the same frames, both channels' power: a wide sound cancels in mono and is heard all the same."""
-    from .checks import AUDIBLE_DB
-    if not len(level_of):
-        return False
-    level = 10 * np.log10(np.mean(np.square(level_of, dtype=np.float64)) + 1e-12)
-    return bool(level > -55 and level > 10 * np.log10(np.mean(np.square(mix, dtype=np.float64)) + 1e-12) - AUDIBLE_DB)
+def _heard(r, x: np.ndarray, picked) -> str:
+    """"heard", "barely" or "not": over the frames of ``picked`` where the track sounds, the median of how far its best main third octave lies under the
+    mix's same third octave. Both channels' power (a wide sound cancels in mono and is heard all the same). Our own judgement of masking, not a hearing model."""
+    part, mix = x[picked], r.mix.stereo[picked]
+    size, hop = 4096, 2048
+    if not len(part):
+        return "not"
+    if len(part) < size:
+        part, mix = (np.pad(v, ((0, size - len(v)), (0, 0))) for v in (part, mix))
+    hz = np.fft.rfftfreq(size, 1 / r.rate)
+    spans = [(np.searchsorted(hz, c * 2 ** (-1 / 6)), np.searchsorted(hz, c * 2 ** (1 / 6))) for c in 125 * 2 ** (np.arange(-4, 22) / 3)]
+    spans = [(a, b) for a, b in spans if b > a]
+    window = np.hanning(size).astype(np.float32)
+    ours, theirs = [], []
+    starts = np.arange(0, len(part) - size + 1, hop)
+    for batch in range(0, len(starts), 256):
+        rows = starts[batch:batch + 256, None] + np.arange(size)
+        for signal, out in ((part, ours), (mix, theirs)):
+            power = sum(np.abs(np.fft.rfft(signal[rows, channel] * window, axis=1)) ** 2 for channel in (0, 1))
+            out.append(np.stack([power[:, a:b].sum(axis=1) for a, b in spans]))
+    ours, theirs = np.concatenate(ours, axis=1), np.concatenate(theirs, axis=1)
+    total = ours.sum(axis=0)
+    level = total / (2 * np.sum(window ** 2) * size / 2)                              # mean square of the frame, per channel
+    sounding = (total > total.max() * 1e-5) & (level > 10 ** (FLOOR_DB / 10))
+    if not sounding.any():
+        return "not"
+    ours, theirs = ours[:, sounding], theirs[:, sounding]
+    under = 10 * np.log10((theirs + 1e-12) / (ours + 1e-12))
+    margin = float(np.median(np.where(ours >= ours.max(axis=0) * MAIN_BAND, under, np.inf).min(axis=0)))
+    return "heard" if margin <= HEARD_DB else "barely" if margin <= LOST_DB else "not"
 
 
-def _heard_at(r, x: np.ndarray, times: list[float]) -> bool:
-    """Is this track heard at its own hits?"""
+def _at(r, x: np.ndarray, times: list[float]) -> str:
+    """How this track is heard at its own hits."""
     if not times:
-        return False
-    picked = np.concatenate([np.arange(int(t * r.rate), min(int((t + CHOP_HIT_S) * r.rate), len(x))) for t in times])
-    return _heard(x[picked], r.mix.stereo[picked])
+        return "not"
+    return _heard(r, x, np.concatenate([np.arange(int(t * r.rate), min(int((t + CHOP_HIT_S) * r.rate), len(x))) for t in times]))
+
+
+def _over(r, x: np.ndarray, spans: list[tuple[float, float]]) -> str:
+    """How this track is heard over these stretches of remix bars."""
+    picked = [np.arange(r.frame(a), min(r.frame(b), len(x))) for a, b in spans if b > a]
+    return _heard(r, x, np.concatenate(picked)) if picked else "not"
+
+
+def _spans(t: dict) -> list[tuple[float, float]]:
+    """The remix bars a track plays: a pattern's from and to, a take's length."""
+    out = [(float(p["from"]), float(p["to"])) for p in t.get("play") or [] if "from" in p and "to" in p]
+    return out + [(float(p["at"]), float(p["at"]) + (p["take"][1] - p["take"][0]) * p.get("stretch", 1)) for p in t.get("play") or [] if "take" in p]
 
 
 def _mono(x: np.ndarray) -> np.ndarray:
@@ -83,6 +126,21 @@ def _mono(x: np.ndarray) -> np.ndarray:
 
 def _is_chop(t: dict) -> bool:
     return str(t.get("sound", "")).startswith("chop.")
+
+
+def _cuts(r, t: dict) -> list[float]:
+    """Seconds at which a voice track plays a short cut of the song again: a stutter written as takes is a chop all the same."""
+    if t.get("part") not in ("voice", "lead", "backing"):
+        return []
+    short = [p for p in t.get("play") or [] if "take" in p and p["take"][1] - p["take"][0] <= CUT_BARS + 1e-6]
+    again = Counter(round(float(p["take"][0]), 2) for p in short)
+    return [at for p in short if again[round(float(p["take"][0]), 2)] > 1 and 0 <= (at := r.seconds(p["at"])) < len(r.mix.mono) / r.rate]
+
+
+def _chopped(r) -> list[tuple[dict, list[float]]]:
+    """Every track that chops the song, with the seconds of its chops."""
+    played = [(t, _onsets(r, t)) for t in r.tracks(_is_chop)]
+    return played + [(t, cuts) for t in r.tracks(lambda t: "part" in t) if (cuts := _cuts(r, t))]
 
 
 # ---------------------------------------------------------------- 4 and 5
@@ -151,31 +209,45 @@ def _versions(r):
 # ---------------------------------------------------------------- 15
 
 def _chops(r):
-    chops = r.tracks(_is_chop)
+    chops = _chopped(r)
     if not chops:
         return _line("chops", "unsure", None, "No chop of the hook is played (step 15): cut a syllable of it into \"chops\" and play it as short stabs, or in the "
                      "singer's rests as an answer. Read from the score.")
     times: list[float] = []
-    for t in chops:
-        mine, x = _onsets(r, t), r.audio(t["name"])
+    stabs: list[float] = []              # chops of their own sound: these can answer the singer; a stutter of the voice is the singer
+    faint = []
+    for t, mine in chops:
+        x = r.audio(t["name"])
         if x is None:
             return _line("chops", "not measured", None, f"The chop track {t['name']!r} was not rendered, so it could not be listened to.")
-        if not _heard_at(r, x, mine):
-            return _line("chops", "fault", r.bar_at(mine[0]) if mine else _bars_of(t), f"The chop {t['name']!r} is written but cannot be heard: raise its level, or thin "
-                         "what plays with it. Measured on its own track at its hits against the mix (18 dB under is not heard; our judgement).")
+        how = _at(r, x, mine)
+        where = r.bar_at(mine[0]) if mine else _bars_of(t)
+        if how == "not":
+            return _line("chops", "fault", where, f"The chop {t['name']!r} is written but cannot be heard: raise its level, or thin what plays with it. Measured at "
+                         f"its hits: over {LOST_DB:g} dB under the mix in every third octave of its own (our judgement).")
+        if how == "barely":
+            faint.append((t, where))
         times += mine
-    on_top = float(np.mean([_sung_at(r, t) for t in times])) if r.voice is not None else 0.0
+        stabs += mine if _is_chop(t) else []
+    if faint:
+        t, where = faint[0]
+        return _line("chops", "unsure", where, f"The chop {t['name']!r} is barely heard: raise it a few dB or take out what plays in its range. Measured at its hits: "
+                     f"{HEARD_DB:g} to {LOST_DB:g} dB under the mix in its own third octaves (our judgement).")
+    on_top = float(np.mean([_sung_at(r, t) for t in stabs])) if r.voice is not None and stabs else 0.0
     if on_top > OVER_SINGER:
         return _line("chops", "unsure", r.bar_at(min(times)), f"{100 * on_top:.0f} % of the chop hits land while the singer sings: move them into the rests so "
                      f"they answer the voice. Our judgement: over {100 * OVER_SINGER:.0f} % is on top of it.")
+    if not stabs:
+        return _line("chops", "ok", r.bar_at(min(times)), "The voice is cut short and played again, and the cuts are heard.")
     return _line("chops", "ok", r.bar_at(min(times)), f"The chops are heard and {100 * (1 - on_top):.0f} % of their hits fall where the singer rests.")
 
 
 # ---------------------------------------------------------------- 16
 
 def _dubs(r):
-    drops = [s for s in r.sections if s["kind"] == "drop" and r.inside(s["from"] - 4, s["from"])]
-    chops = [(t, _onsets(r, t)) for t in r.tracks(_is_chop)]
+    inner = {b["from"] for a, b in zip(r.sections, r.sections[1:]) if a["kind"] == b["kind"] == "drop"}      # a drop that goes on needs no new lead-in
+    drops = [s for s in r.sections if s["kind"] == "drop" and s["from"] not in inner and r.inside(s["from"] - 4, s["from"])]
+    chops = _chopped(r)
     if r.voice is None and not chops:
         return _line("dubs", "not measured", None, "No voice or chop track was rendered, so no vocal layer could be looked for.")
     if not drops:
@@ -184,7 +256,7 @@ def _dubs(r):
     for s in drops:
         a, b = s["from"] - 4, s["from"]
         voiced = r.voice is not None and _sung_share(r, a, b) >= 0.1 and r.audible(r.voice.mono, a, b)
-        chopped = any((x := r.audio(t["name"])) is not None and _heard_at(r, x, [h for h in times if r.seconds(a) <= h < r.seconds(b)]) for t, times in chops)
+        chopped = any((x := r.audio(t["name"])) is not None and _at(r, x, [h for h in times if r.seconds(a) <= h < r.seconds(b)]) != "not" for t, times in chops)
         if not voiced and not chopped:
             bare.append(a)
     if not bare:
@@ -192,7 +264,7 @@ def _dubs(r):
     said = f"bars {', '.join(f'{a:g} to {a + 3:g}' for a in bare)}"
     state = "fault" if len(bare) == len(drops) else "unsure"
     return _line("dubs", state, bare[0], f"Nothing of the singer leads into {'any drop' if state == 'fault' else 'every drop'} ({said}): put a key syllable "
-                 "there as a chop or a short take, under the riser or the fill (step 16). Measured: singing or a chop within 18 dB of the mix (our judgement).")
+                 "there as a chop or a short take, under the riser or the fill (step 16). Measured: singing, or a chop that can be heard (our judgement).")
 
 
 # ---------------------------------------------------------------- 18
@@ -254,27 +326,46 @@ def _vocal_space(r):
 
 # ---------------------------------------------------------------- 31
 
+def _is_hook(r, t: dict) -> bool:
+    """A lead or riff: a written sound in that role, or the song's own recorded melody played as the hook (a take with no other role)."""
+    if "part" in t:
+        return t.get("role") == "lead" or ("role" not in t and t["part"] == "melody")
+    return "sound" in t and not _is_chop(t) and r.role(t) == "lead"
+
+
 def _motif(r):
     drops = [s for s in r.sections if s["kind"] == "drop"]
     if not drops:
         return _line("motif", "not measured", None, "No drop was rendered.")
-    leads = [(t, _onsets(r, t)) for t in r.tracks(lambda t: "sound" in t and not _is_chop(t) and r.role(t) == "lead")]
-    without, over = [], []
+    leads = [(t, _onsets(r, t)) for t in r.tracks(lambda t: _is_hook(r, t))]
+    without, faint, over = [], [], []
     for s in drops:
         a, b = r.seconds(s["from"]), r.seconds(s["to"])
-        heard = []
+        heard, how, recorded = [], set(), False
         for t, times in leads:
-            here = [h for h in times if a <= h < b]
-            if here and (x := r.audio(t["name"])) is not None and _heard_at(r, x, here):
-                heard += here
-        if not heard:
-            without.append(s["from"])
-        elif r.voice is not None and _sung_share(r, s["from"], s["to"]) >= SINGS and float(np.mean([_sung_at(r, h) for h in heard])) > TALK_OVER:
+            x = r.audio(t["name"])
+            if x is None:
+                continue
+            if "part" in t:
+                here = [(max(c, s["from"]), min(d, s["to"])) for c, d in _spans(t) if c < s["to"] and d > s["from"]]
+                got = _over(r, x, here)
+                recorded |= got == "heard"
+            else:
+                here = [h for h in times if a <= h < b]
+                got = _at(r, x, here)
+                heard += here if got == "heard" else []
+            how.add(got)
+        if "heard" not in how:
+            (faint if "barely" in how else without).append(s["from"])
+        elif heard and not recorded and r.voice is not None and _sung_share(r, s["from"], s["to"]) >= SINGS and float(np.mean([_sung_at(r, h) for h in heard])) > TALK_OVER:
             over.append(s["from"])
     if without:
         return _line("motif", "fault", without[0], f"The drop at bar {', '.join(format(b, 'g') for b in without)} has no lead or riff that can be heard: add a motif "
-                     "that answers the singer, in their rests (pattern_tools.answer or pattern_tools.gaps; step 31). Measured: a lead heard within 18 dB of the mix "
-                     "at its notes.")
+                     "that answers the singer, in their rests (pattern_tools.answer or pattern_tools.gaps; step 31). Measured: a lead or the song's recorded hook, "
+                     f"within {LOST_DB:g} dB of the mix in a third octave of its own (our judgement).")
+    if faint:
+        return _line("motif", "unsure", faint[0], f"In the drop at bar {', '.join(format(b, 'g') for b in faint)} the lead is barely heard: raise it or take out what "
+                     f"plays in its range. Measured: {HEARD_DB:g} to {LOST_DB:g} dB under the mix in its own third octaves (our judgement).")
     if over:
         return _line("motif", "unsure", over[0], f"In the drop at bar {', '.join(format(b, 'g') for b in over)} nearly every note of the lead lands on top of the "
                      f"singer: move the motif into the rests so it answers. Our judgement: over {100 * TALK_OVER:.0f} % of its notes.")
@@ -310,16 +401,19 @@ def _pads(r):
     pads = r.tracks(_is_pad)
     if not pads:
         return _line("pads", "unsure", None, "No pad is written (step 32): an evolving pad or texture under the break or the intro gives the drop room to hit.")
-    still = []
+    still, faint = [], []
     for t in pads:
         x, notes = r.audio(t["name"]), r.notes(t, every=True)
         if x is None or not notes:
             continue
         spans = [(p["from"], p["to"]) for p in t.get("play") or []]
         first, last = min(a for a, _ in spans), max(b for _, b in spans)
-        if not _heard(x[r.frame(first):r.frame(last)], r.mix.stereo[r.frame(first):r.frame(last)]):
+        how = _over(r, x, [(first, last)])
+        if how == "not":
             return _line("pads", "fault", first, f"The pad {t['name']!r} is written but cannot be heard: raise its level or thin what plays with it. Measured on its "
-                         "own track against the mix (18 dB under is not heard; our judgement).")
+                         f"own track: over {LOST_DB:g} dB under the mix in every third octave of its own (our judgement).")
+        if how == "barely":
+            faint.append((t, first))
         if sum(b - a for a, b in spans) < PAD_BARS:
             continue
         blocks = _blocks(r, _mono(x), spans)
@@ -328,6 +422,10 @@ def _pads(r):
         bright, level = zip(*blocks)
         if max(bright) - min(bright) < MOVES_OCTAVES and max(level) - min(level) < MOVES_DB:
             still.append((t, first))
+    if faint:
+        t, first = faint[0]
+        return _line("pads", "unsure", first, f"The pad {t['name']!r} is barely heard: raise it a few dB or take out what plays in its range. Measured on its own "
+                     f"track: {HEARD_DB:g} to {LOST_DB:g} dB under the mix in its own third octaves (our judgement).")
     if still:
         t, first = still[0]
         return _line("pads", "unsure", first, f"The pad {t['name']!r} stays the same from start to end: let it evolve, for example a \"lowpass\" move that opens over "

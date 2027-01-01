@@ -69,6 +69,14 @@ maqam = 0.6                  # our judgement: rich chords are the style, so a qu
 swung = 0.8                  # our judgement
 words_a_second = [0.3, 2.5]  # our judgement: room is part of the style, S1
 
+[rules]   # the styles builder's general rules (from the owner's words on club, DJAI-701 to 711), where they hold for amapiano
+drop_lead = ["recorded hook", "singer loop", "real instrument on the tune"]
+layer_under_db = 6
+light = {most_ratio = 2.5, most_duck_db = 3.0, never = ["saturation", "clip", "chorus", "doubler", "chain"]}
+bass_with_beat = true   # a verse that holds the log drum back says so: "why" on the section
+lines_kept = 0.7
+# no under_singer_db: it asks the song's own instruments under every sung part; here the backing is the log drum and keys
+
 # ---- drums. Rhythms are written by us from the habits in the sources named; velocities are our judgement ----
 # kick: quiet and soft (S1, S6); its loudness is set by [balance], the pattern only places it
 [[drums]]
