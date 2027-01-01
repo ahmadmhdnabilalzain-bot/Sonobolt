@@ -88,7 +88,7 @@ def test_the_doubling_moves_with_the_take_and_stands_under_it():
         for step, _ in PLAYED:
             at = clock.frame(bar + step / 16)
             assert x[at:at + int(0.02 * RATE)].max() > 0.2 * x.max(), (bar, step)
-    assert not x[clock.frame(5) + RATE // 5:].any()
+    assert x[clock.frame(5) + RATE // 5:].max() < 1e-6          # silent: a finishing filter's own tail stays under -120 dBFS
     louder = render(_score(level=1.5), Song()).report["tracks"]["under"]["loudness"]
     assert louder - rows["under"]["loudness"] == pytest.approx(1.5, abs=0.05)
     assert desk.loudness(made.tracks["under"], RATE) == pytest.approx(rows["under"]["loudness"], abs=0.5)
