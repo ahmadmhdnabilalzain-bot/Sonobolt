@@ -102,6 +102,7 @@ layer_under_db = 6          # what lies over the recorded hook is at least this 
 under_singer_db = [8, 10]   # the song's own instruments under the voice
 new_chords = ["drop"]
 bass_line_match = 0.5       # our judgement: the bass is read from a split part, half agreement is the song's line
+bass_with_beat = true       # DJAI-711: almost no low bass was heard; S0 leaves it out only of the bare ways in and out
 build_bars = [4, 8, 16]
 lines_kept = 0.7
 light = {most_ratio = 2.5, most_duck_db = 3.0, never = ["saturation", "clip", "chorus", "doubler", "chain"]}

@@ -32,7 +32,7 @@ def score_(**change) -> dict:
         "voice": {"name": "voice", "part": "voice", "play": [take(9, 25, 9), take(17, 17.5, 25), take(17, 17.5, 25.5),
                   take(17, 17.5, 26), take(17, 17.25, 27), take(17, 17.25, 27.25), take(17, 17.125, 28), take(17, 17.125, 28.125)]},
         "music": {"name": "song", "part": "music", "play": [take(9, 25, 9)]},
-        "bass": {"name": "bass", "sound": "bass.festival", "play": [{"notes": BASS, "bars": 1, "from": 9, "to": 25}]},
+        "bass": {"name": "bass", "sound": "bass.festival", "play": [{"notes": BASS, "bars": 1, "from": a, "to": b} for a, b in ((9, 25), (29, 37))]},
         "recording": {"name": "recorded hook", "part": "melody", "role": "lead",
                       "strip": [{"kind": "eq", "highpass": 170}, {"kind": "compressor", "ratio": 2}], "play": [take(41, 45, 29), take(41, 45, 33)]},
         "qanun": {"name": "qanun", "sound": "zither.tranh", "level": -9, "play": [{"tune": "hook", "from": 29, "to": 37}]},
@@ -161,6 +161,27 @@ def test_a_passage_of_the_song_s_bass_may_be_looped():
 
 def test_the_line_s_own_clip_is_the_song_s_line():
     assert style_rules.bass_clip(LINE, 9, 10) == BASS
+
+
+# ---- bass with the beat ----
+def test_every_section_with_a_beat_has_bass_unless_it_says_why():
+    kick = {"name": "kick", "sound": "kick.punch", "play": [{"pattern": "X...X...X...X...", "from": 1, "to": 45}]}
+    assert "'verse' (bars 9 to 25) has a beat and no bass" not in faults(score_())
+    got = faults(score_(tracks={"bass": None, "kick": kick}))
+    assert "'verse' (bars 9 to 25) has a beat and no bass" in got and "'intro'" not in got and "'outro'" not in got      # a DJ's ends
+    assert "'build'" not in got
+    score = score_(tracks={"bass": None})
+    score["sections"][1]["why"] = "the singer stands on the drums alone"
+    assert "'verse'" not in faults(score)
+
+
+def test_a_style_may_take_only_some_of_the_rules(monkeypatch, tmp_path):
+    written = (styles.FOLDER / "house.toml").read_text(encoding="utf-8") + '\n[rules]\nlines_kept = 0.7\n'
+    (tmp_path / "house.toml").write_text(written, encoding="utf-8")
+    monkeypatch.setattr(styles, "FOLDER", tmp_path)
+    assert styles.problems("house") == []
+    score = {**score_(tracks={"recording": None, "qanun": None, "saw": SAW}), "style": "house", "why": "asked for"}
+    assert faults(score, song(share=0.5)) == "the remix keeps 50% of the song's distinct lines; at least 70%"
 
 
 # ---- the form ----
