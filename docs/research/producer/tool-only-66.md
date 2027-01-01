@@ -143,3 +143,29 @@ Code as at `3df6d01a` (only documents and a test differ), so the third round's t
 | the two builds unlike | 8.2 dB a cell | passes |
 
 The gate has no `--ours` on train 2 yet; it was run from the checks branch. Who listens: nobody yet.
+
+## Train 2 at `27082ea9` (the master mend)
+
+Same score as the third round, plus the builds' reason. Gate from `70144b9d` with `--ours`. Nobody has heard it.
+
+| Fault | Before | After | Who owns it |
+| --- | --- | --- | --- |
+| `kick_sound` | Bb not in the chord at bar 80 | the same | hits, checks |
+| `flam` | 91 hits | 91 hits | material, style-club |
+| `old_drums`, `old_drums_quiet` | 7 % and 44 % | the same | material, style-club |
+| `pitch_clash` | 40 % | 40 % (bass's `4028f175` is not in this head) | bass |
+| `lead_share` | 7 dB under the drums | the same | synth, instruments |
+| `tone` | 63 Hz at -3 to -4 dB | -3 dB | bass, hits |
+
+Seven faults, as before. Master -9.2 against -8.5 asked (before: -9.5).
+
+| Point | Line | Reads |
+| --- | --- | --- |
+| kick | `kick_sound`; gate `kick` | check faults the third; gate passes: 58 Hz, click -29 dB |
+| build | `builds` | passes on this head |
+| builds alike | `builds`; `builds_differ` | differ; 8.2 dB |
+| low end | `low_runs`; `running_bass` | pass; 0 of 33 blocks thin |
+| mix and master | `third_octaves` (gate); `tone`, `lead_share` | 39 dB outside against 35; `tone` and `lead_share` faults |
+
+Marks: bass out before the drops +8 and +10 dB, passes. Drop over its build 3 and 4 dB: **both pass now** (build 1 was 1 dB
+short). The two builds unlike, passes.
