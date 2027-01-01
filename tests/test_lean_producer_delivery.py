@@ -56,7 +56,7 @@ def pick(kind, role, low=0, high=127):
 
 def score(**changes):
     held = lambda *pitches: [[1, 1, 15, p, 0.7] for p in pitches]        # noqa: E731 - one bar of held notes
-    out = {"style": "none", "bpm": 120, "bars": 16, "key": "A minor",
+    out = {"bpm": 120, "bars": 16, "key": "A minor",
            "sections": [{"name": "i", "kind": "intro", "from": 1, "to": 3, "energy": 0.3}, {"name": "c", "kind": "chorus", "from": 3, "to": 9, "energy": 0.9},
                         {"name": "o", "kind": "outro", "from": 9, "to": 17, "energy": 0.3}],
            "tracks": [{"name": "kick", "sound": pick("drum", "kick"), "play": [{"pattern": "X...x...x...x...", "from": 1, "to": 17}]},

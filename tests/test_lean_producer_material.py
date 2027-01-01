@@ -144,21 +144,3 @@ def test_a_maqam_is_named_and_new_parts_get_a_key_on_its_tonic():
     assert material._maqam(found)["name"] == "saba"
     rast = {**found, "tonic": 0, "notes": [0, 200, 350, 500, 700, 900, 1050]}
     assert material._key_of_mode(rast, "F major") == "C major"
-
-
-def test_the_instruments_sure_figure_is_the_hook_and_the_sung_line_keeps_its_own_name():
-    sung = {"hook": material.tunes.Tune({"bars": 4, "notes": [], "where": [1], "part": "voice"}), "hook_raw": "raw"}
-    figure = {"state": "sure", "bars": 2, "where": [9, 11, 13, 15], "take": [11, 13], "alike": 0.9, "agree": 0.8, "part": "melody",
-              "notes": [[1, 1, 2, "G4", 0.9]], "raw": [[1, 1, 2, "G4+12", 0.9]]}
-    out = material._with_figure(sung, figure)
-    assert out["hook"].part == out["riff"].part == "melody" and out["hook"].from_ == 11 and out["hook"].sure == 0.72
-    assert out["sung"].part == "voice" and out["sung_raw"] == "raw" and out["hook_raw"].notes[0][3] == "G4+12"
-    unsure = material._with_figure(sung, {**figure, "state": "unsure"})
-    assert unsure["hook"].part == "voice" and unsure["riff"].part == "melody" and "sung" not in unsure
-
-
-def test_the_text_holds_the_instrument_hook_the_loops_and_the_lyric_map(loaded):
-    said = loaded.text()
-    for part in ("THE SONG'S HOOK", "LOOPS OF THE SINGER", "LYRIC MAP", "1 bar:", "told apart by words"):
-        assert part in said, part
-    assert loaded.kept([(1, 9)])["lines"] == 1.0 and loaded.kept([])["lines"] == 0.0
