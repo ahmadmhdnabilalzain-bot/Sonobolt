@@ -115,6 +115,8 @@ def kick(values: dict, rate: int, rng: np.random.Generator, recorded: np.ndarray
     x = body
     if recorded is not None:
         layer = _band(onto_beat(_mono(recorded), rate, 0.002), rate, low=110)
+        if below := values.get("knock_below", 0.0):
+            layer = _band(layer, rate, high=below, order=4)
         layer = align(layer, body, rate, low=60, high=400)[: len(x)]
         layer *= 0.3 * np.abs(body).max() / max(float(np.abs(layer).max()), 1e-9)
         x = x.copy()
@@ -200,6 +202,8 @@ def vary(recorded: np.ndarray, values: dict, rate: int, rng: np.random.Generator
     x = soxr.resample(np.asarray(recorded, np.float64), rate * ratio, rate)
     top = _band(x, rate, low=7000, order=1)
     x = (x + top * (10 ** (rng.uniform(-1.5, 1.5) / 20) - 1)) * 10 ** (rng.uniform(-0.7, 0.7) / 20)
+    if air := values.get("air", 0.0):
+        x = x + _band(x, rate, low=6000, order=2) * (10 ** (7 * air / 20) - 1)
     decay = values.get("decay", 1.0)
     if decay < 1:
         keep = max(int(len(x) * decay), min(len(x), rate // 50))

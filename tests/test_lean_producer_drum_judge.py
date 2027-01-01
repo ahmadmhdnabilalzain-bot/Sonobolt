@@ -81,3 +81,4 @@ def test_the_printed_numbers_name_all_three():
     ref = J.reference("drop")
     said = J.numbers(beat_of(), RATE, 128)
     assert "peak over average" in said and "125 to 315 Hz" in said and "backbeat against kick" in said and ref["level_db"] == -4.0
+    assert "315 to 630 Hz" in said and "6.3 to 8 kHz" in said
