@@ -52,6 +52,8 @@ GRID_REACH_MS = 60.0         # a drum hit farther from a beat is no hit on that 
 GRID_HITS, GRID_SPREAD_MS, GRID_DRIFT_MS = 16, 12.0, 10.0      # to move the grid: so many hits, this close, this steady
 GRID_MOVES_MS = (1.0, 40.0)  # smaller is no move, larger is another fault than a late or early grid
 PEAK_BARS = 4
+RECORD_VOICE, PART_VOICE = 0.15, 0.5   # share of the take's time with voice: under it the bars pass as the instruments' own
+PART_AGREE = 0.85
 
 
 def _mono(song, part: str) -> np.ndarray:
@@ -347,24 +349,42 @@ def best_loop(loops: list[dict]) -> dict | None:
     return None
 
 
+def _sure_part(figure: dict) -> dict | None:
+    """One bar of an unsure figure whose own notes the passes agree on: three notes and two pitches at least."""
+    for bar in range(1, figure["bars"] + 1):
+        mine = [(n, p[4]) for n, p in zip(figure["notes"], figure["pitches"]) if n[0] == bar]
+        if len(mine) >= 3 and len({n[3] for n, _ in mine}) >= 2 and float(np.mean([a for _, a in mine])) >= PART_AGREE:
+            return {"what": "part", "of_figure": bar, "bars": [figure["take"][0] + bar - 1, figure["take"][0] + bar],
+                    "notes": [[1, *n[1:]] for n, _ in mine],
+                    "why": f"bar {bar} of the figure alone: its notes are agreed by {np.mean([a for _, a in mine]):.0%} of the passes"}
+    return None
+
+
 def hook_choice(figure: dict | None, sung: dict | None, loops: list[dict]) -> dict:
-    """``{"first", "second", "why"}`` out of "riff" (the instrument's figure), "sung", "loop" and "peak": an unsure song
-    still leaves the producer something to build on, and the reason."""
-    loop = best_loop(loops)
-    rest = "loop" if loop else "peak"
-    if figure and figure["state"] == "sure":
-        out = {"first": "riff", "second": "sung" if sung else rest, "why": "the instrument's own figure is sure"}
+    """``{"first", "second", "why", "order"}``: everything the producer may build on, in a fixed order, the sure first. An
+    unsure song still ends in something good and never in a made-up tune: the record's own bars as audio with no notes read,
+    then the singer's line, then a shorter part of the figure that is sure, then his best loop, then the song's peak."""
+    sure = bool(figure) and figure["state"] == "sure"
+    alone = bool(figure) and figure["take_voice"] <= PART_VOICE                  # some pass without the singer over it
+    order: list[dict] = []
+    if sure:
+        order.append({"what": "riff", "bars": figure["take"], "why": "the instrument's own figure is sure"})
+    elif figure and figure["take_voice"] < RECORD_VOICE:
+        order.append({"what": "recording", "bars": figure["take"],
+                      "why": "the record's own bars as audio, no notes read: they are free of the singer"})
+    if sung:
+        order.append({"what": "sung", "bars": [sung["from"], sung["from"] + sung["bars"]], "why": "the singer's own line that returns most"})
+    if not sure and alone and (part := _sure_part(figure)):
+        order.append(part)
+    if loop := best_loop(loops):
+        order.append({"what": "loop", "bars": [loop["bar"], loop["bar"] + loop["bars"]], "why": f"the singer's best loop: {loop['why']}"})
+    order.append({"what": "peak", "why": "the song's loudest and highest sung passage, as recorded"})
+    if sure:
+        why = "the instrument's own figure is sure"
     else:
-        unsure = "; ".join(figure.get("why") or ["its passes agree too little"]) if figure else "no instrument figure returns three times"
-        if sung:
-            out = {"first": "sung", "second": "riff" if figure else rest, "why": f"the instrument figure is not sure: {unsure}"}
-        elif figure:
-            out = {"first": "riff", "second": rest, "why": f"no sung tune was read; the instrument figure is not sure: {unsure}"}
-        else:
-            out = {"first": rest, "second": "peak", "why": f"no tune was read and {unsure}"}
-    if loop and "loop" in (out["first"], out["second"]):
-        out["loop"] = [loop["bar"], loop["bar"] + loop["bars"]]
-    return out
+        why = "the instrument figure is not sure: " + "; ".join(figure.get("why") or ["its passes agree too little"]) if figure \
+            else "no instrument figure returns three times"
+    return {"first": order[0]["what"], "second": order[1]["what"] if len(order) > 1 else "peak", "why": why, "order": order}
 
 
 # ------------------------------------------------------------------------------------------------- one command

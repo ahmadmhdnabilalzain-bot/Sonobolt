@@ -39,8 +39,7 @@ QUIET_BAR = 0.15            # a bar with less voice than this share is one where
 SAME_FIGURE = 0.55          # cosine of what starts when: on a real song the true repeats lie over 97 of 100 other pairs
 FIGURE_RETURNS = 3
 SURE_RETURNS, SURE_ALIKE, SURE_AGREE = 4, 0.6, 0.7
-CANDIDATES = 6              # passages of each part whose notes are read before one is chosen
-BASS_WORTH = 0.25            # a bass line repeats in any song: it wins only where the melody has next to nothing
+CANDIDATES, ALONE = 6, 3    # passages of each part whose notes are read before one is chosen, and of those free of singing
 ONSET_SHARE = 0.25          # of the strong starts: a weaker one is no note
 NOTE_AGREE = 0.4            # a note fewer passes agree on is left out
 SAME_SOUND = 0.65           # of the voice's spectrum step by step: on a real song 99 of 100 unrelated bar pairs lie under 0.6
@@ -153,13 +152,19 @@ def _candidates(chroma: np.ndarray, quiet: np.ndarray, chorus: np.ndarray, secti
             held = sum(1.0 if counts[w] >= 1 else 0.5 for w in where)
             key = (held * length * (1.0 - 0.1 * np.log2(length)) * alike ** 2, (s + 1 - begins) % length == 0, -s)
             found.append({"key": key, "start": s, "bars": length, "where": where, "alike": alike})
+    # the most returning, and beside them the most returning of those that start where nobody sings: there the tune
+    # stands alone and is read from the instruments themselves
     out: list[dict] = []
-    for c in sorted(found, key=lambda c: c["key"], reverse=True):
-        ground = {w + k for w in c["where"] for k in range(c["bars"])}
-        if all(len(ground & g["ground"]) < 0.5 * len(ground) for g in out):
-            out.append({**c, "ground": ground})
-        if len(out) == CANDIDATES:
-            break
+    ranked = sorted(found, key=lambda c: c["key"], reverse=True)
+    for most, pool in ((CANDIDATES, ranked), (ALONE, [c for c in ranked if quiet[c["start"]:c["start"] + c["bars"]].all()])):
+        taken = 0
+        for c in pool:
+            ground = {w + k for w in c["where"] for k in range(c["bars"])}
+            if all(len(ground & g["ground"]) < 0.5 * len(ground) for g in out):
+                out.append({**c, "ground": ground})
+                taken += 1
+            if taken == most:
+                break
     return out
 
 
@@ -280,6 +285,8 @@ def figure(song, sections: list[dict], cents: float, degrees: list[int]) -> dict
     chorus = np.array([_in_chorus(k, sections) for k in range(song.bars)])
     best = None
     for name, stem, low, octaves in PARTS:
+        if name == "bass" and best is not None:          # a bass line repeats in any song: asked only where no melody is
+            break
         level, starts = _spectra(song, stem, low, octaves)
         # what starts on every pitch at once is a drum left in the part, not a note
         starts = np.maximum(starts - np.median(starts, axis=0, keepdims=True), 0)
@@ -294,8 +301,8 @@ def figure(song, sections: list[dict], cents: float, degrees: list[int]) -> dict
             if len(notes) < 2 or different < 2:
                 continue
             agree = float(np.mean([n[3] for n in notes]))
-            # a line is richer than a pulse on one or two notes; a bass line returns in any song and counts less
-            value = found["key"][0] * min(different, 4) / 4 * agree * (1.0 if name == "melody" else BASS_WORTH)
+            # a line is richer than a pulse on one or two notes; passes under the singer may be his leftover
+            value = found["key"][0] * min(different, 4) / 4 * agree * (0.5 + 0.5 * len(clear) / len(where))
             if best is None or value > best["value"]:
                 best = {**found, "value": value, "notes": notes, "agree": agree, "part": name, "clear": clear, "different": different,
                         "read": (stem, low, octaves)}

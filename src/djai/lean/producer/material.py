@@ -171,8 +171,9 @@ class Material:
                "  emotional peak: " + (f"bars {self.peak['from']} to {self.peak['to']} ({self.peak['why']})" if self.peak else "nothing is sung"),
                "  energy dips: " + (", ".join(f"bars {d['from']} to {d['to']} ({d['db']:g} dB)" for d in self.dips) or "none"),
                f"  bass line: read at {self.bass['steps']} steps a bar, {sure} of {len(self.bass['bars'])} bars sure (never guess the others)",
-               f"  build on: first {choice['first']}, second {choice['second']}"
-               + (f" (bars {_bar(choice['loop'][0])} to {_bar(choice['loop'][1])})" if "loop" in choice else "") + f"; {choice['why']}"]
+               f"  build on, in this order ({choice['why']}):"]
+        out += [f"    {k}. {x['what']}" + (f", song bars {_bar(x['bars'][0])} to {_bar(x['bars'][1])}" if "bars" in x else "") + f": {x['why']}"
+                for k, x in enumerate(choice["order"], 1)]
         if loop := self.best_loop:
             nudge = f", place it with nudge_ms {loop['nudge_ms']:+.0f}" if loop.get("nudge_ms") else ""
             nudge += f"; its start is {loop['beat']}" if loop.get("beat") else ""

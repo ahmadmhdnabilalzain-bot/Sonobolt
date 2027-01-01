@@ -176,7 +176,7 @@ def test_the_facts_of_the_song_reach_the_producer(loaded):
     assert loaded.choice["first"] and loaded.choice["second"] and loaded.choice["why"]
     assert len(loaded.bass["bars"]) == BARS and loaded.bass["bars"][0]["cells"][0] == "C2"
     said = loaded.text()
-    for part in ("FACTS OF THE SONG", "beat line:", "emotional peak:", "bass line: read at", "build on:"):
+    for part in ("FACTS OF THE SONG", "grid:", "beat line:", "emotional peak:", "bass line: read at", "build on, in this order"):
         assert part in said, part
 
 

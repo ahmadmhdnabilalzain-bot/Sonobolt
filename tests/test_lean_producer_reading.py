@@ -104,15 +104,34 @@ def test_the_peak_is_the_loud_high_passage_and_the_dip_is_said(song):
     assert reading.dips(song) == [{"from": 14, "to": 15, "db": pytest.approx(-18, abs=5)}]
 
 
-def test_an_unsure_hook_still_leaves_a_second_choice_with_its_reason():
-    sung = {"sure": 0.4, "from": 5}
-    unsure = reading.hook_choice({"state": "unsure", "why": ["every pass lies under singing"], "bars": 4}, sung, [])
-    assert unsure["first"] == "sung" and unsure["second"] == "riff" and "under singing" in unsure["why"]
-    sure = reading.hook_choice({"state": "sure", "why": [], "bars": 2}, sung, [])
-    assert sure["first"] == "riff" and sure["second"] == "sung"
-    loop = {"bar": 9, "bars": 2, "where": [9, 13], "clean_start": True, "clean_end": True, "strength": 0.6}
-    nothing = reading.hook_choice(None, None, [loop])
-    assert nothing["first"] == "loop" and "no instrument figure" in nothing["why"] and nothing["loop"] == [9, 11]
+def figure(state="unsure", take_voice=0.9, notes=(), agree=0.7):
+    return {"state": state, "why": ["every pass but one lies under singing"], "bars": 2, "take": [9, 11], "take_voice": take_voice,
+            "notes": [list(n) for n in notes], "pitches": [[n[0], n[1], 1, 60, a] for n, a in zip(notes, [agree] * len(notes))]}
+
+
+LOOP = {"bar": 9, "bars": 2, "where": [9, 13], "clean_start": True, "clean_end": True, "strength": 0.6}
+
+
+def test_a_sure_figure_is_first_and_the_singer_second():
+    got = reading.hook_choice(figure("sure"), {"sure": 0.4, "from": 5, "bars": 4}, [LOOP])
+    assert got["first"] == "riff" and got["second"] == "sung" and [x["what"] for x in got["order"]] == ["riff", "sung", "loop", "peak"]
+
+
+def test_an_unsure_figure_ends_in_the_records_own_bars_then_the_singer_then_a_sure_part():
+    notes = [[1, 1, 2, "G4", 0.9], [1, 9, 2, "C5", 0.9], [1, 13, 2, "D5", 0.9]]
+    got = reading.hook_choice(figure(take_voice=0.05, notes=notes, agree=0.95), {"sure": 0.4, "from": 5, "bars": 4}, [LOOP])
+    assert [x["what"] for x in got["order"]] == ["recording", "sung", "part", "loop", "peak"]
+    assert got["order"][0]["bars"] == [9, 11] and "no notes" in got["order"][0]["why"]
+    part = got["order"][2]
+    assert part["of_figure"] == 1 and part["notes"] == [n for n in notes]
+    assert "under singing" in got["why"]
+
+
+def test_a_figure_only_ever_under_singing_gives_no_recording_of_its_own():
+    got = reading.hook_choice(figure(take_voice=0.85), {"sure": 0.9, "from": 122, "bars": 4}, [])
+    assert got["first"] == "sung" and [x["what"] for x in got["order"]] == ["sung", "peak"]
+    nothing = reading.hook_choice(None, None, [])
+    assert nothing["first"] == "peak" and "no instrument figure" in nothing["why"] and nothing["second"] == "peak"
 
 
 def test_the_best_loop_is_two_bars_sung_again_with_clean_edges():

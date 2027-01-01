@@ -43,7 +43,7 @@ is fetched by `tools/ops/setup_env.sh` (it needs `HF_HUB_DISABLE_XET=1`). Store 
 - A sung passage counts a return by how alike it is.
 - The instrument figure is found by which pitches start in which sixteenth (what starts on every pitch at once is taken off: drum leftovers),
   its pitches read on the held sound, not the attack, and agreed over its passes; notes more than a fifth from the middle are brought back an octave.
-  A bass figure is never "sure" and wins only where the melody has next to nothing.
+  A bass figure is read only where the melody gives none, and is never "sure".
 - Loops and the lyric map tell lines apart by the voice's spectrum step by step (0.65; on song 99, 99 of 100 unrelated bar pairs lie under 0.6).
 - The hook's note starts are the strokes (steep rises, 200 to 6000 Hz) its passes agree on, so the swing stays; pitches by the passes' majority
   after each stroke; a stroke under 0.3 of the strongest on the same pitch is a held note.
