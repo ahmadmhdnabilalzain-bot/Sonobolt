@@ -6,7 +6,7 @@ from djai.lean.producer import risers, sound_registry, sounds_drums
 from djai.lean.producer.sound_registry import Event
 
 RATE = 44100
-DRUMS = {n: s for n, s in sound_registry.sounds().items() if s.make.__module__ == "functools" and s.make.func is sounds_drums._part}
+DRUMS = {n: s for n, s in sound_registry.sounds().items() if getattr(s.make, "func", None) is sounds_drums._part}
 
 
 def play(name, *hits, rate=RATE, **values):
@@ -93,6 +93,7 @@ def test_the_groove_hat_opens_on_X_and_the_next_stroke_shuts_it():
     assert len(play("hat.groove", (0.0, 0.8))) < 0.2 * RATE                               # closed: over at once
     shut = play("hat.groove", (0.0, 1.0), (0.2, 0.8))
     assert rms_db(shut[ring]) < -60
+    assert rms_db(play("hat.groove", (0.0, 1.0), (0.0, 1.0), (0.2, 0.8))[ring]) < -60      # two at once are both shut
     assert rms_db(play("hat.open", (0.0, 1.0), (0.2, 0.3))[int(0.5 * RATE):]) < rms_db(play("hat.open", (0.0, 1.0))[int(0.5 * RATE):]) - 8
 
 

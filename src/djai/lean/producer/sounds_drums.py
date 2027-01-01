@@ -338,11 +338,13 @@ def _cowbell(v, rate, rng, take):
 def _part(events, rate, values, *, name, voice, choke=False, by_velocity=False):
     """The whole part of one drum: every hit a take of ``voice``, brought to the peak, scaled by its velocity."""
     events = sorted(events, key=lambda e: e.start)
-    takes, placed, frames, after = {}, [], 0, None
-    for e in reversed(events):                                              # from the end, so that `after` is the next hit's frame
+    takes, placed, frames, start, after = {}, [], 0, None, None
+    for e in reversed(events):                                              # from the end: `after` is where the next hit falls
         at = max(0, int(round(e.start * rate)))
         if e.velocity <= 0:
             continue
+        if at != start:
+            start, after = at, start
         take = e.nth % TAKES
         key = (take, e.velocity >= 0.9) if by_velocity else take
         if key not in takes:
@@ -353,11 +355,8 @@ def _part(events, rate, values, *, name, voice, choke=False, by_velocity=False):
                 level *= 0.7
             takes[key] = hit * (level / max(float(np.abs(hit).max()), 1e-9))
         hit = takes[key] * min(float(e.velocity), 1.0) ** 1.5
-        if choke and after is not None and at < after[0] < at + len(hit):
-            cut, fade = after[0] - at, max(2, int(0.005 * rate))
-            hit = _end(hit[:cut + fade].copy(), rate, 0.005)
-        if choke and (after is None or at < after[0]):
-            after = (at,)
+        if choke and after is not None and after - at < len(hit):
+            hit = _end(hit[:after - at + max(2, int(0.005 * rate))].copy(), rate, 0.005)
         placed.append((at, hit))
         frames = max(frames, at + len(hit))
     out = np.zeros((frames, 2))
