@@ -81,6 +81,11 @@ class Mix:
         width = int(round(2 * self.per_bar))
         size = next_fast_len(len(rows) + width, real=True)
         whole = rfft(rows, size, axis=0, workers=-1)
+        def fit(piece: np.ndarray) -> np.ndarray:                    # how well it sits at every move and place of the part
+            seen = np.conj(rfft(piece, size, axis=0, workers=-1))
+            across = np.stack([(np.roll(seen, -3 * move, axis=1) * whole).sum(axis=1) for move in MOVES])
+            return irfft(across, size, axis=1, workers=-1)[:, :len(rows)]
+
         out: list[tuple[float, int] | None] = []
         for bar in range(self.bars):
             a = int(round(bar * self.per_bar))
@@ -88,18 +93,18 @@ class Mix:
             if not np.any(piece):
                 out.append(None)
                 continue
-            seen = np.conj(rfft(piece, size, axis=0, workers=-1))
-            across = np.stack([(np.roll(seen, -3 * move, axis=1) * whole).sum(axis=1) for move in MOVES])
-            fits = irfft(across, size, axis=1, workers=-1)[:, :len(rows)]
+            fits = fit(piece)
             best = float(fits.max())
             if best <= 0:
                 out.append(None)
                 continue
             if want and bar in want and matched is not None:
                 song_bar, move = want[bar]
+                # where the take ends with this bar (a loop's joint), two bars would run into something else: ask for one
+                here = fits if want.get(bar + 1) == (song_bar + 1, move) else fit(self.rows[a:a + int(round(self.per_bar))])
                 at = int(round((song_bar - 1) * self.per_bar))
-                near = fits[move + 3, max(at - 2, 0):at + 3] if -3 <= move <= 3 else fits[:0]
-                if near.size and float(near.max()) >= AS_GOOD * best:
+                near = here[move + 3, max(at - 2, 0):at + 3] if -3 <= move <= 3 else here[:0]
+                if near.size and float(near.max()) >= AS_GOOD * float(here.max()) > 0:
                     matched.add(bar)
             move, lag = np.unravel_index(int(np.argmax(fits)), fits.shape)
             out.append((1 + lag / self.per_bar, int(move) - 3))
