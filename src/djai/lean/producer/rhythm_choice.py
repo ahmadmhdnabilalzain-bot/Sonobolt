@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.signal import butter, sosfilt
+from scipy.signal import butter, sosfiltfilt
 
 from . import rhythms, sound_registry
 
@@ -28,7 +28,7 @@ STYLES = {"amapiano": {"khaliji": 0.1, "maqsum": 0.1, "keherwa": 0.05},         
           "club": {"maqsum": 0.12, "khaliji": 0.1, "malfuf": 0.08, "bhangra": 0.1},
           "house": {"maqsum": 0.1, "malfuf": 0.1},
           "reggaeton": {"maqsum": 0.1, "adani": 0.05}}
-NOT_DESI = 0.15                  # taken from a desi rhythm on a song that is not called desi
+NOT_DESI = 0.3                   # taken from a desi rhythm on a song that is not called desi
 MAIN, SECOND = ("chorus", "drop"), ("verse", "pre", "break", "bridge")
 CLAP_STEPS, CLAP_NEAR, SOFTEN = (5.0, 13.0), 0.4, 0.5       # two and four, in the clip's steps
 ON_THE_CLAP = ("tek", "tilli", "na", "mirwas")
@@ -51,15 +51,19 @@ def read_beat(drums: np.ndarray, rate: int, bpm: float) -> Beat:
     bar, hop = 4 * 60.0 / bpm * rate, max(rate // 1000, 1)
     found, per_bar = [], np.zeros(int(len(mono) // bar) + 1)
     for kind, hz in (("lowpass", 150), ("highpass", 1000)):
-        x = sosfilt(butter(4, hz, kind, fs=rate, output="sos"), mono)
+        x = sosfiltfilt(butter(4, hz, kind, fs=rate, output="sos"), mono)
         n = len(x) // hop
-        level = np.sqrt(np.convolve(np.square(x[:n * hop]).reshape(n, hop).mean(axis=1), np.ones(5) / 5)[:n])
-        rise = np.maximum(np.diff(level, prepend=0.0), 0)
-        rise[rise < 0.05 * rise.max(initial=0)] = 0
-        where = np.flatnonzero(rise > 1e-4)
-        place = np.round(where * hop / bar * PLACES).astype(int)
-        found.append(np.bincount(place % PLACES, weights=rise[where], minlength=PLACES))
-        np.add.at(per_bar, np.minimum(place // PLACES, len(per_bar) - 1), rise[where])
+        # 20 ms: longer than a period of the low band, so a ringing drum is one rise and not one a cycle
+        level = np.sqrt(np.convolve(np.square(x[:n * hop]).reshape(n, hop).mean(axis=1), np.ones(20) / 20, "same"))
+        edges = np.diff(np.concatenate(([0], (np.diff(level, prepend=0.0) > 0).astype(np.int8), [0])))
+        start, end = np.flatnonzero(edges == 1), np.flatnonzero(edges == -1) - 1
+        gain = level[end] - level[np.maximum(start - 1, 0)]
+        keep = gain > max(0.15 * gain.max(initial=0), 1e-4)
+        # a rise is timed where it has done a tenth of its way: the filter's faint run-up before a hit does not count
+        struck = np.array([a + int(np.argmax(level[a:z + 1] >= level[z] - 0.9 * g)) for a, z, g in zip(start[keep], end[keep], gain[keep])], int)
+        place = np.round((struck * hop + 0.01 * rate) / bar * PLACES).astype(int)       # +10 ms: half the window
+        found.append(np.bincount(place % PLACES, weights=gain[keep], minlength=PLACES))
+        np.add.at(per_bar, np.minimum(place // PLACES, len(per_bar) - 1), gain[keep])
     low, high = found
     both = low / max(low.sum(), 1e-12) + high / max(high.sum(), 1e-12)
     threes = sum(both[i] for i in range(PLACES) if i % 4 == 0 and i % 12)
@@ -201,6 +205,8 @@ def tool(material, style: str = "", origin: str = "", count: int = 3) -> str:
     found = propose(beat, material.bpm, style, origin, min(max(int(count), 1), 3))
     where = ("chorus and drop", "verse and break", "the last chorus or drop, on top")
     lines = ["RHYTHMS for this song, chosen by rules; nobody has heard them."]
+    if beat.bars < material.bars / 2:
+        lines.append(f"The song's drums strike in only {beat.bars} of {material.bars} bars: the fit says little.")
     lines += [f"{i + 1}. {p['name']}: {p['reason']}. Enters: {where[i]}." for i, p in enumerate(found)]
     lines.append(f'To write one, a track of its own: {{"name": "{found[0]["name"]} layer", "rhythm": "{found[0]["name"]}", '
                  '"play": [{"from": 33, "to": 49}]} (remix bars; "level" in dB if needed). It is written out for you: beside your '

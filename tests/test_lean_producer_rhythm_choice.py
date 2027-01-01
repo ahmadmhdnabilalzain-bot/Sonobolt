@@ -60,6 +60,12 @@ def test_a_song_in_threes_gets_a_rhythm_in_threes():
     assert rhythms.RHYTHMS[found[0]["name"]].places == 12
 
 
+def test_a_desi_rhythm_only_leads_when_the_song_is_desi():
+    swung = rc.read_beat(THREES, RATE, BPM)
+    assert all(p["family"] != "desi" for p in rc.propose(swung, BPM))
+    assert rc.propose(swung, BPM, origin="desi")[0]["family"] == "desi"
+
+
 def test_the_main_rhythm_enters_at_the_choruses_and_drops_and_the_second_where_it_is_thin():
     sections = [{"name": n, "kind": k, "from": a, "to": a + 8} for a, (n, k) in enumerate(
         [("intro", "intro"), ("v1", "verse"), ("c1", "chorus"), ("drop", "drop"), ("break", "break")])]
