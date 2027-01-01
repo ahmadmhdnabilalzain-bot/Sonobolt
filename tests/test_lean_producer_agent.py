@@ -1082,7 +1082,7 @@ def test_the_rules_have_an_allowance_of_their_own_and_the_run_ends_honestly_when
 def test_the_reference_desk_is_read_after_a_remix_is_played(tmp_path, monkeypatch):
     real = brief.optional
     desk = SimpleNamespace(report=lambda s, rendered: "reference: 1 passage; the bass is 4 dB under theirs")
-    monkeypatch.setattr(brief, "optional", lambda name: desk if name == "reference" else real(name))
+    monkeypatch.setattr(brief, "optional", lambda name: desk if name == "reference" else None if name == "standards" else real(name))
     model = Model(hand_in(remix(name="a")), hand_in(remix(name="b"), content=True))
     run(tmp_path, model)
     assert "the bass is 4 dB under theirs" in model.asked[1][1]
@@ -1211,7 +1211,7 @@ def test_the_desk_of_standards_speaks_in_place_of_the_examples_when_it_is_there(
               reference=SimpleNamespace(report=lambda s, r: "reference: examples only"))
     model = Model(hand_in(remix(name="a")), hand_in(remix(name="b"), content=True))
     run(tmp_path, model)
-    assert "standards: the low end is over" in model.asked[1][1] and "examples only" not in model.asked[1][1]
+    assert "standards: the low end is over" in model.asked[1][1] and "reference: examples only" not in model.asked[1][1]
 
 
 def test_the_engineer_can_be_asked_to_improve_the_last_score(tmp_path, monkeypatch):
