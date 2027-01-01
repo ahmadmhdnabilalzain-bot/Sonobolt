@@ -344,11 +344,19 @@ def _edges(song, part: str, lo: int, hi: int) -> tuple[list[tuple[int, int]], li
     def place(frame: float) -> float:
         return round((frame - song.beat0) / bar + 1, 2)
 
+    hop = _s(0.01)
+    level = _blocks(x.mean(axis=1), hop)
+    quiet = level <= 10 ** (-30 / 20) * np.percentile(level[level > 1e-4], 95) if (level > 1e-4).any() else level >= 0
+
+    def silent_at(frame: int) -> bool:
+        """Is nothing heard 30 ms either side of here? The sound decides: a word's timing often stretches over a pause."""
+        return bool(quiet[max(frame - _s(0.03), 0) // hop:(frame + _s(0.03)) // hop + 1].all())
+
     def free(frame: int) -> float | None:
-        """The nearest place within a bar where nothing is sung."""
-        gaps = [(b, c) for (_, b), (c, _) in zip([(0, 0), *sung], [*sung, (len(x) + int(bar), 0)]) if c - b >= _s(0.1)]
-        near = [min(max(frame, b + _s(0.04)), c - _s(0.04)) for b, c in gaps]
-        near = [g for g in near if abs(g - frame) <= bar]
+        """The nearest other place within a bar where nothing is heard."""
+        gaps = [(a * hop, b * hop) for a, b in _runs(quiet) if (b - a) * hop >= _s(0.08)] + [(len(x), len(x) + 2 * int(bar))]
+        near = [min(max(frame, a + _s(0.04)), b - _s(0.04)) for a, b in gaps]
+        near = [g for g in near if abs(g - frame) <= bar and place(g) != place(frame)]
         return place(min(near, key=lambda g: abs(g - frame))) if near else None
 
     def piece(edge: int, side: str, a: int, b: int) -> tuple[int, int] | None:
@@ -366,7 +374,7 @@ def _edges(song, part: str, lo: int, hi: int) -> tuple[list[tuple[int, int]], li
     for edge, side in ((lo, "starts"), (hi, "ends")):
         word = next(((a, b) for a, b in said if a + _s(0.04) < edge < b - _s(0.04)), None)
         phrase = next(((a, b) for a, b in sung if a + _s(0.08) < edge < b - _s(0.08)), None)
-        if word is None and phrase is None:
+        if word is None and phrase is None or silent_at(edge):
             continue
         other = free(edge)
         where = f"; nothing is sung at bar {other}" if other is not None else ""
