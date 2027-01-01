@@ -21,12 +21,14 @@ song in a maqam with half-way notes is not checked for key; "no click" means no 
 from __future__ import annotations
 
 import argparse
+import filecmp
 import json
 import os
 import shutil
 import struct
 from functools import lru_cache
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import soxr
@@ -56,12 +58,34 @@ PITCH_NAMES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
 SHARPS = {0: 0, 7: 1, 2: 2, 9: 3, 4: 4, 11: 5, 6: 6, 5: -1, 10: -2, 3: -3, 8: -4, 1: -5}          # major scale -> key signature
 
 
-def versions(score: dict, material) -> dict:
-    """The whole mix and its versions, from the renderer: ``{"full", "extended", "extra_bars", "radio": (a, b), "instrumental",
-    "a_cappella"}``; the last two are None where no track is the singer's."""
-    from . import render, render_versions
+def handed_on(run: Path) -> dict | None:
+    """The report of the render that made ``run``'s remix, when the run kept it: the mix beside it is the remix byte for byte,
+    its score is the best score, and the levels a stem is made at came back as numbers. The mended mix (``final``) first."""
+    remix, best = run / "remix.flac", run / "best_score.json"
+    for turn in [run / "final", *sorted((run / "turns").glob("*"), reverse=True)]:
+        mix, report, score = turn / "mix.flac", turn / "mix.report.json", turn / "score.json"
+        if not (mix.is_file() and report.is_file() and score.is_file() and filecmp.cmp(mix, remix, shallow=False)
+                and _json(score) == _json(best)):
+            continue
+        got = _json(report)
+        master = got.get("master") if isinstance(got, dict) else None
+        if isinstance(master, dict) and all(isinstance(x, (int, float)) for x in
+                                            [master.get("gain_db", 0), *(r.get("level_db") for r in master.get("sections") or [])]):
+            return got
+    return None
 
-    full = render.render(score, material)
+
+def versions(score: dict, material, *, report: dict | None = None, mix: np.ndarray | None = None) -> dict:
+    """The whole mix and its versions, from the renderer: ``{"full", "extended", "extra_bars", "radio": (a, b), "instrumental",
+    "a_cappella"}``; the last two are None where no track is the singer's. ``report``, ``mix``: the finished remix of this very
+    score (``handed_on``), which is then not rendered a second time."""
+    from . import render, render_parts, render_versions
+
+    if report is None:
+        full = render.render(score, material)
+    else:
+        clock = render_parts.Clock(float(score["bpm"]), material.rate)
+        full = SimpleNamespace(rate=material.rate, mix=mix, report=report, at=lambda bar: clock.frame(bar))
     longer = render_versions.extended(score)
     out = {"full": full, "extended": render.render(longer, material), "extra_bars": longer["bars"] - score["bars"],
            "radio": render_versions.radio(score), "instrumental": None, "a_cappella": None}
@@ -500,12 +524,13 @@ def _clock(seconds: float) -> str:
     return f"{int(round(seconds)) // 60}:{int(round(seconds)) % 60:02d}"
 
 
-def _versions(got: dict, bar_s: float) -> tuple[dict[str, np.ndarray], dict[str, float]]:
-    """``(file stem -> audio, file stem -> the seconds it must last)`` of the versions; the radio edit is cut from the mix."""
+def _versions(got: dict, bar_s: float, remix: np.ndarray) -> tuple[dict[str, np.ndarray], dict[str, float]]:
+    """``(file stem -> audio, file stem -> the seconds it must last)`` of the versions; the radio edit is cut from the remix he
+    gets."""
     full, rate = got["full"], got["full"].rate
     whole_s = len(full.mix) / rate
     a, b = got["radio"]
-    radio = np.array(full.mix[full.at(a):full.at(b)], np.float32)
+    radio = np.array(remix[full.at(a):full.at(b)], np.float32)
     edge = min(int(FADE_S * rate), len(radio) // 2)
     radio[:edge] *= np.linspace(0, 1, edge, dtype=np.float32)[:, None]
     radio[len(radio) - edge:] *= np.linspace(1, 0, edge, dtype=np.float32)[:, None]
@@ -782,7 +807,9 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
     back = {name: read_midi(data) for name, data in midis.items()}
     check("midi", all(abs(back[n][0] - struck[n][0]) < 0.01 and back[n][1] == struck[n][1] for n in midis),
           "the MIDI files read back: " + ", ".join(f"{n} {back[n][1]} notes at {back[n][0]:.1f} BPM (written {struck[n][1]} at {struck[n][0]:.1f})" for n in midis))
-    versions_, wanted = _versions(studio.versions(score, material), bar_s)
+    handed = handed_on(run) if remix_rate == material.rate else None
+    made_of = studio.versions(score, material, report=handed, mix=np.asarray(remix, np.float32)) if handed else studio.versions(score, material)
+    versions_, wanted = _versions(made_of, bar_s, np.asarray(remix, np.float32))
     wrong = [f"{n} is {len(x) / rate:.1f} s long, {wanted[n]:.1f} s expected" for n, x in versions_.items() if abs(len(x) / rate - wanted[n]) > LENGTH_S]
     wrong += [f"{n} is silent" for n, x in versions_.items() if _db(x) < -55]
     check("versions", not wrong, "; ".join(wrong) if wrong else ", ".join(f"{n[2:].replace('_', ' ')} {_clock(len(x) / rate)}" for n, x in versions_.items())
@@ -877,7 +904,8 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
                            melody=_plain_melody(recorded, tune, new_track, "The singer's melody notes" in notes_files),
                            places=places(score), singer_words=singer_words, sides=_sides(recorded, part, new_track))
     (work / "delivery.json").write_text(json.dumps({"song": str(material.song.no), "melody": name, "chorus": window, "keys": keys, "checks": checks, "page": page,
-                                            "singer_bars": pieces, "melody_bars": [m_first, m_last]}, indent=1),
+                                            "singer_bars": pieces, "melody_bars": [m_first, m_last],
+                                            "render_handed_on": handed is not None}, indent=1),
                                         encoding="utf-8")
     shutil.rmtree(folder, ignore_errors=True)
     work.replace(folder)

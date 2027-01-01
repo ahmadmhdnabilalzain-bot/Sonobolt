@@ -1,6 +1,9 @@
 """Which bars the owner's page plays: the places to tap in the remix, the singer's sixteen bars, and the same eight bars of the
 melody before and after. Scores only, nothing rendered."""
+import json
 from types import SimpleNamespace
+
+import pytest
 
 from djai.lean.producer import delivery
 
@@ -67,3 +70,35 @@ def test_a_tune_on_a_new_instrument_goes_round_to_fill_the_same_eight_bars():
 def test_a_melody_that_plays_for_less_than_eight_bars_is_given_as_long_as_it_plays():
     track = {"name": "lead", "sound": "lead.x", "play": [{"tune": "riff", "from": 9, "to": 13}]}
     assert delivery.melody_window({"bars": 64, "sections": [], "tracks": [track]}, track) == (9.0, 13.0)
+
+
+# ------------------------------------------------------------------ the finished remix handed on to the versions
+def kept(run, where, mix=b"flac-one", score=None, master=None):
+    folder = run / where
+    folder.mkdir(parents=True)
+    (folder / "mix.flac").write_bytes(mix)
+    (folder / "score.json").write_text(json.dumps(score or {"bars": 8}))
+    (folder / "mix.report.json").write_text(json.dumps({"master": master or {"gain_db": -3.5, "sections": [{"level_db": 0.5}]}, "where": where}))
+
+
+def a_finished(tmp_path):
+    (tmp_path / "remix.flac").write_bytes(b"flac-one")
+    (tmp_path / "best_score.json").write_text(json.dumps({"bars": 8}))
+    return tmp_path
+
+
+def test_the_report_of_the_turn_that_made_the_remix_is_handed_on_the_mended_one_first(tmp_path):
+    run = a_finished(tmp_path)
+    assert delivery.handed_on(run) is None
+    kept(run, "turns/01")
+    assert delivery.handed_on(run)["where"] == "turns/01"
+    kept(run, "final")
+    assert delivery.handed_on(run)["where"] == "final"
+
+
+@pytest.mark.parametrize("changes", [{"mix": b"flac-two"}, {"score": {"bars": 9}}, {"master": {"gain_db": "-3.5"}},
+                                     {"master": {"gain_db": -3.5, "sections": [{"level_db": "0.5"}]}}])
+def test_anything_that_does_not_match_byte_for_byte_or_came_back_as_text_is_rendered_again(tmp_path, changes):
+    run = a_finished(tmp_path)
+    kept(run, "turns/02", **changes)
+    assert delivery.handed_on(run) is None

@@ -3,6 +3,7 @@ is stood in for (the beat tracker takes half a minute a file; it was tried on su
 refused cut their spans from one whole render instead of rendering each."""
 import copy
 import json
+import shutil
 import struct
 from types import SimpleNamespace
 
@@ -98,7 +99,7 @@ def cut_of(the_score, material, bars=None):
                            at=lambda bar: full.at(bar) - lo, report=full.report)
 
 
-def stood_versions(the_score, material):
+def stood_versions(the_score, material, **handed):
     """Versions made from the one whole render: lengths as the real ones, without rendering each."""
     full = whole(the_score, material)
     bars = the_score["bars"]
@@ -243,6 +244,29 @@ def test_the_page_can_be_tapped_to_its_places_and_says_what_each_piece_plays(del
     page = (delivered[1]["folder"] / "page.html").read_text(encoding="utf-8")
     assert "Mix-out 0:16" in page and "First" not in page                      # the test score has no build or drop: none is made up
     assert "as in the original." in page and "playing the sung line." in page
+
+
+def test_a_finished_remix_handed_on_gives_the_same_versions_byte_for_byte(tmp_path, song):
+    the_score = score()
+    run = a_run(tmp_path, song, the_score)
+    turn = run / "turns" / "01"
+    turn.mkdir(parents=True)
+    played = render.render(the_score, Stood().load(song))
+    sf.write(turn / "mix.flac", played.mix, played.rate, format="FLAC", subtype="PCM_24")          # as a run keeps a turn
+    (turn / "mix.report.json").write_text(json.dumps(played.report, default=str))
+    (turn / "score.json").write_text(json.dumps(the_score))
+    (run / "remix.flac").write_bytes((turn / "mix.flac").read_bytes())
+    studio = Stood(render_spans=render.render)
+    studio.versions = delivery.Studio().versions
+    got = delivery.make(run, studio=studio)
+    assert got["ok"] and json.loads((got["folder"] / "delivery.json").read_text())["render_handed_on"], got["why"]
+    names = ("7_extended", "7_radio", "7_instrumental", "7_a_cappella")
+    handed = {name: (got["folder"] / f"{name}.mp3").read_bytes() for name in names}
+    shutil.rmtree(run / "turns")                                        # the same run with nothing kept: rendered again
+    got = delivery.make(run, studio=studio)
+    assert got["ok"] and not json.loads((got["folder"] / "delivery.json").read_text())["render_handed_on"], got["why"]
+    for name in names:
+        assert (got["folder"] / f"{name}.mp3").read_bytes() == handed[name], name
 
 
 def test_the_remix_in_the_folder_is_at_a_high_rate(delivered):
