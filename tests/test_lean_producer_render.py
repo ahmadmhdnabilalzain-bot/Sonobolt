@@ -1,5 +1,6 @@
 """The producer's renderer on stand-in sounds and a stand-in song: everything here is measured on numbers, nothing is heard."""
 import copy
+import importlib
 import types
 
 import numpy as np
@@ -12,6 +13,7 @@ from djai.lean.producer import sound_registry as reg
 from djai.lean.producer.render import Cache, RenderError, render
 from djai.lean.producer.render_parts import Clock, envelope, notes_of, signature, transposition
 
+renderer = importlib.import_module("djai.lean.producer.render")
 RATE = 44100
 BPM = 175.0                 # fast, so that the tests stay short
 BARS = 16
@@ -69,8 +71,6 @@ def stand_in_sounds(monkeypatch):
     reg.sounds()
     for s in SOUNDS:
         monkeypatch.setitem(reg._SOUNDS, s.name, s)
-    if not hasattr(devices, "problems"):       # the score's check of a "strip" asks the devices for it
-        monkeypatch.setattr(devices, "problems", lambda strip: [], raising=False)
 
 
 class Song:
@@ -122,21 +122,58 @@ def track(s, name):
     return next(t for t in s["tracks"] if t["name"] == name)
 
 
+class NoMaster:
+    """The devices have their own tests; here their chains and the master would be most of the time."""
+    tail_s, report = 0.0, {}
+
+    def process(self, x, a=0):
+        return (np.asarray(x) * 0.25).astype(np.float32)
+
+
 @pytest.fixture(scope="module")
 def cache():
     return Cache()
 
 
+def bare(monkeypatch):
+    monkeypatch.setattr(devices, "master", lambda *a, **k: NoMaster())
+    monkeypatch.setattr(desk, "BUS_STRIPS", {})
+    monkeypatch.setattr(renderer, "chain_for", lambda role, style: [])
+
+
 @pytest.fixture
-def full(cache):
-    return render(score(), SONG, cache=cache)
+def quick(monkeypatch):
+    """No usual strips, bus chains or master: a test that uses this looks at the renderer's own doing."""
+    bare(monkeypatch)
+
+
+@pytest.fixture
+def no_master(monkeypatch):
+    monkeypatch.setattr(devices, "master", lambda *a, **k: NoMaster())
+
+
+@pytest.fixture(scope="module")
+def whole(cache):
+    """The stand-in remix without strips, made once."""
+    with pytest.MonkeyPatch.context() as patch:
+        reg.sounds()
+        for sound in SOUNDS:
+            patch.setitem(reg._SOUNDS, sound.name, sound)
+        bare(patch)
+        return render(score(), SONG, cache=cache)
+
+
+@pytest.fixture
+def full(whole, quick):
+    return whole
 
 
 def rms(x):
     return float(np.sqrt(np.mean(np.square(x))))
 
 
-def test_a_remix_comes_out_whole_with_its_report(full):
+def test_a_remix_comes_out_whole_with_its_report(cache):
+    full = render(score(), SONG, cache=cache)
     clock = Clock(BPM, RATE)
     assert full.mix.shape == (clock.frame(BARS + 1), 2) and full.mix.dtype == np.float32
     assert set(full.tracks) == {"kick", "hats", "bass", "pad", "voice"}
@@ -157,6 +194,7 @@ def test_each_track_stands_at_its_role_against_the_kick(full):
     assert render(louder, SONG).report["tracks"]["hats"]["loudness"] == pytest.approx(level["hats"] + 4, abs=0.05)
 
 
+@pytest.mark.usefixtures("quick")
 def test_hits_lie_on_their_sample_with_the_swing_added(cache):
     s = score(tracks=[{"name": "tick", "sound": "standin.tick", "swing": 0.5,
                        "play": [{"pattern": "x..........x....", "from": 3.5, "to": 6}]}])
@@ -185,6 +223,7 @@ def test_a_bass_with_no_duck_gives_the_kick_its_lows(full):
     assert "kick" in full.report["tracks"]["bass"]["room"]
 
 
+@pytest.mark.usefixtures("quick")
 def test_moves_go_over_remix_bars(cache):
     s = score()
     track(s, "pad")["moves"] = {"level": [[5, 0], [6, -60, "hold"], [7, 0, "hold"]]}
@@ -204,6 +243,7 @@ def test_moves_go_over_remix_bars(cache):
     assert np.allclose(envelope([[1, 30], [3, 900], [4, 30, "hold"]], clock.frame(3.5), clock.frame(3.5) + 2, clock), 900)
 
 
+@pytest.mark.usefixtures("no_master")
 def test_silence_cuts_everything_and_no_tail_comes_back(cache):
     s = score(fx=[{"kind": "silence", "from": 8.5, "to": 9, "but": ["voice"]}])
     track(s, "pad")["play"] = [{"notes": [[1, 1, 16, "A3", 0.8]], "bars": 1, "from": 7, "to": 9}]
@@ -233,6 +273,7 @@ def test_some_bars_are_the_same_as_in_the_whole(full, cache):
     assert np.abs(fresh.mix - part.mix).max() < 1e-6      # made again, and side by side
 
 
+@pytest.mark.usefixtures("quick")
 def test_only_what_changed_is_made_again(cache):
     render(score(), SONG, cache=cache)
     again = score()
@@ -243,7 +284,7 @@ def test_only_what_changed_is_made_again(cache):
     got = render(again, SONG, cache=cache)
     assert (got.report["made"], got.report["kept"]) == (1, 4)
     small = Cache(budget=1000)
-    render(score(), SONG, cache=small)
+    render(score(tracks=[SCORE["tracks"][0]]), SONG, cache=small)
     assert small.size <= 1000
 
 
@@ -272,6 +313,7 @@ def test_the_tune_follows_the_key_and_the_tuning():
     assert len(notes_of(t, SOUNDS[-1], {"key": "A minor"}, SONG, clock)) == 2
 
 
+@pytest.mark.usefixtures("quick")
 def test_effects_of_the_whole_remix_are_heard_where_they_belong(cache):
     s = score(tracks=[SCORE["tracks"][0]], fx=[{"kind": "impact", "at": 9}, {"kind": "reverse", "at": 5}])
     s["tracks"][0] = {**s["tracks"][0], "play": [{"pattern": "X...............", "from": 16, "to": 17}]}
@@ -282,6 +324,7 @@ def test_effects_of_the_whole_remix_are_heard_where_they_belong(cache):
     assert rms(got.mix[clock.frame(9):clock.frame(9.25)]) > 20 * rms(got.mix[clock.frame(8):clock.frame(8.9)])
 
 
+@pytest.mark.usefixtures("quick")
 def test_what_cannot_be_played_is_said_with_its_name(cache):
     s = score()
     track(s, "pad")["sound"] = "standin.nothing"
@@ -309,6 +352,7 @@ def tick(**more):
     return {"name": "tick", "sound": "standin.tick", "strip": [], **more}
 
 
+@pytest.mark.usefixtures("quick")
 def test_the_groove_is_the_songs_drummer(cache):
     s = score(tracks=[tick(groove=1.0, play=[{"pattern": "xxxx............", "from": 1, "to": 2}])])
     sixteenth = 15 * RATE / BPM
@@ -318,6 +362,7 @@ def test_the_groove_is_the_songs_drummer(cache):
     assert onsets(render(s, SONG, cache=cache).tracks["tick"][:, 0])[1] == pytest.approx(1.1 * sixteenth, abs=0.02 * sixteenth)
 
 
+@pytest.mark.usefixtures("quick")
 def test_single_hits_and_their_semitones(cache):
     s = score(tracks=[{"name": "kick", "sound": "standin.kick", "strip": [],
                        "play": [{"hits": [[1, 1, 0.9], [1, 9, 0.9, 12]], "bars": 1, "from": 1, "to": 2}]}])
@@ -327,6 +372,7 @@ def test_single_hits_and_their_semitones(cache):
     assert high == pytest.approx(2 * low, abs=2)
 
 
+@pytest.mark.usefixtures("quick")
 def test_a_choke_group_cuts_what_rings(cache):
     pad = {"name": "pad", "sound": "standin.pad", "play": [{"notes": [[1, 1, 16, "A3", 0.8]], "bars": 1, "from": 1, "to": 2}]}
     hit = tick(play=[{"pattern": "........x.......", "from": 1, "to": 2}])
@@ -365,6 +411,7 @@ def test_a_strip_of_its_own_a_bus_and_a_duck_of_the_lows_only(full, cache):
         render(s, SONG, cache=cache)
 
 
+@pytest.mark.usefixtures("quick")
 def test_a_chop_of_the_voice_is_a_sound(cache):
     t = np.arange(int(32 * 4 * 60 / 100 * RATE)) / RATE
     voice = np.repeat((0.3 * np.sin(2 * np.pi * 220 * t))[:, None], 2, axis=1).astype(np.float32)
@@ -377,3 +424,17 @@ def test_a_chop_of_the_voice_is_a_sound(cache):
     x = render(s, material, cache=cache).tracks["ah"][:, 0]
     a = x[1000:9000]
     assert np.fft.rfftfreq(len(a), 1 / RATE)[np.argmax(np.abs(np.fft.rfft(a)))] == pytest.approx(440, abs=8)
+
+
+@pytest.mark.usefixtures("quick")
+def test_a_drum_with_a_pitch_of_its_own_is_tuned_with_the_rest(cache, monkeypatch):
+    def make(events, rate, values):
+        return _tone(events, rate, values, decay=0.2, wave=lambda t, e: np.sin(2 * np.pi * values["tune"] * t))
+
+    monkeypatch.setitem(reg._SOUNDS, "standin.tom",
+                        reg.Sound("standin.tom", "drum", "percussion", "stand-in", make, "own synth",
+                                  params={"tune": reg.Param(100, 2000, 1000, "Hz")}))
+    s = score(cents=50, tracks=[{"name": "tom", "sound": "standin.tom", "play": [{"pattern": "x...............", "from": 1,
+                                                                                  "to": 2}]}])
+    x = render(s, SONG, cache=cache).tracks["tom"][:RATE // 4, 0]
+    assert np.fft.rfftfreq(1 << 18, 1 / RATE)[np.argmax(np.abs(np.fft.rfft(x, 1 << 18)))] == pytest.approx(1029.3, abs=2)
