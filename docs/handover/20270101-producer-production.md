@@ -92,6 +92,17 @@ to -5.9 (aim -9). The lead asked to judge everything but loudness until the devi
 The scores were made by the loop while it still backed the clipper off for the withdrawn attack rule: that cost song 99 about
 1 dB. The table measures those scores with the desk as it stands now; the loop as it stands now has not been run again.
 
+## The one call (the lead: the agent runs it after every score)
+
+`engineer.mend(score, material)` -> `{"score", "table", "unmet", "notes", "report"}`, at most six rounds. The bus that holds
+the highest peaks is clipped 2 dB when a drop is under its loudness and has peak over average to spare; tone is cured by a
+wide bell, or by level where one track holds 60 % of the third. A dry run on song 99 (render 858d97a3 + devices 6804f5f8, 330 s):
+third octaves 1.0 -> 0.0 beyond, peak over average 14.7 -> 14.3, loudness -14.7 -> -14.4 LUFS, held by the renderer's 1 dB
+attack limit.
+
+**To do:** rerun `mend` on songs 66, 99 and 21 from the example scores as they were at `14176da8` once the devices mend (and
+the renderer's 1 dB limit) is in; send the same table as above.
+
 ## Missing
 
 - The definition of the 10 ms rise figure in `remix-parts.json`.
