@@ -152,3 +152,40 @@ The sampler reads one file per note; the qanun file needs a start and end per no
 - Legato has no portamento: the new note takes over by a 60 ms cross-fade.
 - `piano.house` is a Yamaha upright, brightened; there is no M1-style house piano among free recordings.
 - The FM piano and the saxello are CC0 recordings of a hardware synth and an unusual sax; they are what their names say.
+
+## Real oriental and African recordings (first batch, 1 January 2027)
+
+Implemented and measured; **nobody has heard them**. Recordings are fetched, never in Git.
+
+| Sound | Recording | Licence and where its words were read (1 January 2027) | Notes in the set | Open points |
+|---|---|---|---|---|
+| `zither.qanun` | Barış Bozkurt's qanun, cut by FUNtasia Audio ([release](https://github.com/funtasiaaudio/Luciela-Qanun/releases/tag/v1.0.0)) | CC0 1.0: the release's `CREDITS.txt`; the [recording's own page](https://freesound.org/people/barisbozkurt/sounds/211133/) linked CC0 1.0 | 36, every semitone 53–88, one strength | roll is computer-timed real plucks; only the needed part of the 401 MB archive is fetched; 5 takes trimmed where they sound twice |
+| `lute.sitar`, `lute.sitar_slide` | [Discord SFZ GM Bank](https://github.com/sfzinstruments/Discord-SFZ-GM-Bank) @7a9c478, sitar | its `readme.md`: "Sitar samples and SFZ contributed by Dr. Narayan Bhagawan Raikar with CC0 license." | 26 plain (36–79), 19 slides (48–79) | **origin doubtful**: most notes sit within 1 c of equal temperament, and nobody says how they were recorded. Owner's ear decides |
+| `wind.bamboo` | [NeoSoundFonts SP-Bamboo-Flute](https://github.com/NeoSoundFonts/SP-Bamboo-Flute) @bffe30a | `LICENSE`: CC0 1.0 Universal; README: "recorded by Simone Piervergili" | 12 (72–90), one strength | higher than a bansuri; README says some notes are distorted; its two trills are not used yet |
+| `mallet.balafon`, `mallet.balafon_muted` | [Hugo Kant's balafon](https://hugokant.com/samples/balafon) | the maker's page: "v1.0 - CC BY 3.0" (needs its credit line) | 22 pitches (MIDI 58–94), 4 strengths, 3 takes; damped strokes, 1 take | peaks reach +9 dBFS before the mix |
+
+Measured by the written 8-bar phrase (rast, two quarter tones, low/middle/high, two velocities): pitch worst 5 c or less by
+overtones (balafon by fundamental), loudness sd 0.4 dB or less, strike 3 ms or less after the written start, no clicks. That
+says nothing about how real or good they sound.
+
+What the sampler gained for them: a repeated note goes round its neighbours' recordings (`borrow`), soft notes are duller
+where there is one strength only (`touch`), `tremolo` strikes a long note again and again (qanun, sitar), a take that sounds
+twice is cut (`once`), bars are tuned by their fundamental (`bars`). `packs.py` can take one recording out of a Fantasia
+instrument file (`zip!file.fmsi!name.wav`). The four new packs are in `CORE_PACKS` (about 437 MB now). Of an archive over 64 MB only the members asked for are fetched.
+
+Refused: OUD LAB (GeorgeNaser/OUD-LAB): "Extract the samples for redistribution or use in another sampler or instrument" is
+forbidden. Not used: SP-Kora (CC0, but 7 files of 1 s or less).
+
+### What the hosts opened later on 1 January 2027 gave
+
+- `hugokant.com`: used (the balafon above).
+- `zenodo.org`: answers, with rate limits. No oud, ney or zurna audio with a usable licence was found there.
+- `remix.berklee.edu`: the [collection page](https://remix.berklee.edu/bisa/) says "These sounds are accessible for all under a
+  CC BY License" and links CC BY 4.0. It has Persian tar one-shots (a lute near the oud) and riq, frame drum, doholla and davul
+  one-shots. **The file downloads answer with a Cloudflare "are you human" check (403); not got round.** A person can download
+  them in a browser and put them where the packs can reach them.
+- `freesound.org`: **stopped.** Its search answers 403 to this machine and its `robots.txt` shuts `ClaudeBot` out of the whole
+  site, so no more is fetched from it. A person can: zurna `people/cdrk/sounds/18661` (page says CC BY 4.0, 4 notes), harmonium
+  `people/donyaquick/sounds/330410`, oud `people/hammondman` (3 notes).
+
+No free recording found yet: oud, ney, mizmar/zurna, buzuq, mirwas/tabl, talking drum, tres, salsa piano.

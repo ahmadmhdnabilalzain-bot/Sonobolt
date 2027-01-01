@@ -9,6 +9,12 @@ level inside drops; the lows leave on the last bar of 8 or 16; a wider loudness 
 What the human remixers did with the song (measured against its split parts): the singer stays whole, one or two passages of 15
 to 49 bars of the song in its own order and pitch; every instrument and drum is new; only one short line (4 bars) or the
 opening line (8 bars) is repeated; the beat comes in under the running singer.
+Learned on a first render of a real song (measured, not heard): clip the drum bus (kind "clip", relative, ceiling -8, knee 4)
+and the bass, music and voice buses, or the master stays far from its target; keep riq, shaker, hand claps and sixteenth hats
+for the drops (a sung section with the whole kit measures as strong as a drop); run a sixteenth shaker or hats through every
+beat section, or the remix has fewer onsets than the original; leave the bass out of the outro so the last bars stay clear
+for a DJ; tune the kick to about 56 Hz ("values": {"tune": 56}; the sound's 52 leaves 63 Hz short); write "clap.tight" (clap.club
+lands late).
 Choices, not rules: the tempo stays or goes up by 2.5 % at most; a DJ form that begins and ends on the beat and its low
 end (two examples) or a radio form with no mix-in or mix-out (the other two); the singer out of the drop or in it; breaks of odd
 lengths (9, 10, 19, 23 bars) between beat sections of 8 or 16; a loud master (-8 to -7.4 LUFS, DJ form) or a quieter,
@@ -103,7 +109,7 @@ fill = true
 [[drums]]
 role = "snare"
 name = "clap on 2 and 4"
-sound = "clap.club"
+sound = "clap.tight"          # clap.club's body lands 37 ms late (measured): take it back when that is put right
 want = "wide, bright clap"
 energy = [0.4, 1.0]
 pattern = "....X.......X..."
@@ -196,6 +202,14 @@ sound = "clap.tight"
 want = "a group of hand claps, narrower and drier than the drum-machine clap"
 energy = [0.5, 1.0]
 pattern = "X..x..x.X..x..x."
+
+[[drums]]
+role = "percussion"
+name = "shaker"            # ours: measured on a first render, it brings the onsets up to the original's
+sound = "shaker.bright"
+want = "a crisp shaker, 3 dB under the rest of the percussion"
+energy = [0.5, 1.0]
+pattern = "ggxgggxgggxgggxg"
 
 [[drums]]
 role = "percussion"
@@ -344,13 +358,13 @@ name = "radio, short and contrasted"
 form = "radio"
 words = "the shape of the third example's short remix (S000): quiet opening with the singer coming in halfway and no low end, two drops, no mix-in or mix-out, 2:00"
 sections = [
-  {kind = "intro", bars = 8, energy = 0.2, roles = ["chords", "texture"]},
-  {kind = "verse", bars = 8, energy = 0.3, roles = ["voice", "chords"]},
+  {kind = "intro", bars = 4, energy = 0.2, roles = ["chords", "texture"]},
+  {kind = "verse", bars = 16, energy = 0.3, roles = ["voice", "chords"]},
   {kind = "drop", bars = 8, energy = 0.9, roles = ["kick", "snare", "hats", "percussion", "bass", "lead", "fx"]},
   {kind = "drop", bars = 8, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "lead"]},        # its last 2 bars thin out
   {kind = "break", bars = 8, energy = 0.3, roles = ["voice", "chords", "fx"]},                                      # no low end
   {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"]},
-  {kind = "outro", bars = 8, energy = 0.3, roles = ["chords", "fx"]},
+  {kind = "outro", bars = 4, energy = 0.3, roles = ["chords", "fx"]},
 ]
 
 [[arrangements]]
@@ -392,14 +406,16 @@ bars = 1
 words = "no effects and no harmony after it: clean drums for the DJ (S7)"
 
 # ---- balance and master: our judgement, not yet heard ----
+# snare, hats, percussion, bass, lead: fitted by the production builder to the drop third octaves of four human remixes
+# (docs/research/PRODUCTION-CRAFT.md); chords at half their fit, then tried on one real song. Measured, not heard.
 [balance]
 kick = 0
-snare = -5
-hats = -13
-percussion = -10
-bass = -3
-chords = -10
-lead = -5
+snare = -6
+hats = -16
+percussion = -11
+bass = -7
+chords = -8
+lead = -7
 texture = -18
 voice = -1
 song = -8

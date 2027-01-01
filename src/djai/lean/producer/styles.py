@@ -66,7 +66,7 @@ A style file (every number with a comment: its source, a key of ``sources``, or 
     [[arrangements]]               # three or more, each 2:30 to 4:00 at the usual tempo
     name = "..."                   # sections without "voice" or "song" are 1, 2 or fours of bars; sung ones and breaks any length
     extended = true                # optional: a long DJ edit, up to 8:00; it does not count among the three
-    form = "radio"                 # optional: no mix-in or mix-out for a DJ, from 2:00; without it the "club" form
+    form = "radio"                 # optional: no mix-in or mix-out for a DJ (intro and outro under 8 bars), from 2:00
     words = "when to take it"
     sections = [{kind = "intro", bars = 16, energy = 0.5, roles = ["kick", "hats"]}, ...]   # score's kinds and roles
 
@@ -110,6 +110,7 @@ DEGREES = ("1", "b2", "2", "b3", "3", "4", "b5", "5", "b6", "6", "b7", "7", "8")
 SECONDS = (150.0, 240.0)
 EXTENDED = 480.0                                          # the longest a DJ edit may be
 RADIO = 120.0                                             # the shortest a radio form may be
+TIE = 0.10                                                # variants this close in tempo fit are named together
 FORMS = ("club", "radio")
 OVERRIDES = {"tempo": ("low", "high", "usual", "takes", "most_stretch", "lift", "words"), "swing": ("usual", "most", "words"),
              "balance": score.ROLES, "duck": score.ROLES, "master": ("lufs",), "bass": ("sound",)}     # what a variant may change
@@ -362,8 +363,8 @@ def _arrangements(data: dict) -> list[str]:
         if _num(usual, *score.BPM) and not shortest <= total * 240 / usual <= longest:
             out.append(f"{said}: {total} bars are {total * 240 / usual:.0f} s at {usual} BPM, not {shortest:.0f} to {longest:.0f}")
         for end, s in (("intro", parts[0]), ("outro", parts[-1])):
-            if form == "radio" and s["kind"] != end:
-                out.append(f"{said}: begins with an intro and ends with an outro")
+            if form == "radio" and (s["kind"] != end or s["bars"] >= 8):           # longer ends are read as a DJ's by the checks
+                out.append(f"{said}: a radio form begins with an intro and ends with an outro, each under 8 bars")
             elif form != "radio" and (s["kind"] != end or s["bars"] < 8 or not set(s["roles"]) & set(DRUMS)):
                 out.append(f"{said}: a DJ needs an {end} of 8 bars or more with drums, {'first' if end == 'intro' else 'last'}")
         if not any(s["kind"] in ("drop", "chorus") for s in parts):
@@ -592,9 +593,9 @@ def _best_variant(name: str, bpm: float) -> tuple[float, str]:
         t = _tempo_of(_merged(data, variant)["tempo"])
         how, why = _tempo_fit(t, bpm)
         off = min(abs(t.usual / (bpm * TAKES[way]) - 1) for way in t.takes)        # how far its usual tempo is
-        found.append(((round(how, 3), -round(off, 3)), variant, why))
+        found.append(((round(how, 3), -round(off, 3)), variant, why))                # the nearer usual tempo breaks a tie
     best, _, why = max(found, key=lambda x: x[0])
-    winners = [v for key, v, _ in found if key == best]
+    winners = [v for (how, _), v, _ in found if how >= best[0] - TIE]          # a few percent does not decide within a style
     if len(winners) < len(found):
         why += f"; best variant{'s' if len(winners) > 1 else ''}: {', '.join(winners)}"
     return best[0], why

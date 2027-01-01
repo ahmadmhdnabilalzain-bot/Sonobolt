@@ -68,3 +68,30 @@ def test_the_montuno_anticipates_the_next_chord():
     assert {n[3] for n in notes if n[0] == 2 and n[1] == 15} == {55, 67}          # back to the first chord
     with pytest.raises(ValueError):
         lp.chord_tones("H")
+
+
+def test_brass_and_tres_are_registered_as_note_sounds():
+    sounds = sound_registry.sounds()
+    for name in ("latin.brass_fall", "latin.brass_swell", "latin.tres"):
+        assert sounds[name].kind == "notes" and "CC0-1.0" in sounds[name].licence
+
+
+@pytest.mark.skipif(not sound_registry.sounds()["latin.brass_swell"].ready(), reason="brass recordings not fetched")
+def test_a_swell_grows_and_a_fall_ends_low():
+    sounds = sound_registry.sounds()
+    y = sounds["latin.brass_swell"].make([Event(0.0, 1.5, 67, 0.9, 0)], RATE, sounds["latin.brass_swell"].values())
+    quarter = lambda k: float(np.sqrt(np.mean(y[int(k * 0.375 * RATE):int((k + 1) * 0.375 * RATE)] ** 2)))
+    assert quarter(3) > 3 * quarter(0)
+    z = sounds["latin.brass_fall"].make([Event(0.0, 0.5, 67, 0.9, 0)], RATE, sounds["latin.brass_fall"].values())
+    assert np.abs(z[int(0.93 * RATE):]).max() < 0.1 * np.abs(z).max()
+
+
+def test_a_figure_keeps_clear_of_the_melody_in_register_and_strokes():
+    lead = [[1, 1, 2, 60, 0.9], [1, 7, 2, 67, 0.8], [2, 1, 4, 62, 0.9]]
+    got = lp.clear_of(lp.montuno(["Gm", "Gm"], low=55), lead)
+    assert got and min(n[3] for n in got) >= 67                                  # lifted above a low melody
+    assert not [n for n in got if (n[0], n[1]) in {(1, 1), (1, 7), (2, 1)}]
+    high = [[1, 2, 2, 78, 0.9], [1, 8, 2, 86, 0.8]]
+    assert max(n[3] for n in lp.clear_of(lp.montuno(["Gm"], low=67), high)) < 77      # under a high one
+    assert lp.clear_of(lp.montuno(["Gm"]), []) == lp.montuno(["Gm"])
+    assert lp.chord_tones("Gmaj7/B", 55) == (55, 59, 62)

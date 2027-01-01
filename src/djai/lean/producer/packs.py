@@ -20,6 +20,8 @@ A pack is one manifest ``pack_<name>.json`` beside this module (found by its nam
 
 ``from`` may name a file inside an archive, as ``vol-1/pack.zip!Kicks/Kick.wav``: the archive is fetched once and that
 member is taken out; the hash and size are the member's, so the archive may be repacked but its sounds may not change.
+``pack.zip!Instruments/x.fmsi!note.wav`` goes one step further: one recording out of a Fantasia instrument file. Of an
+archive over ``BIG`` bytes only the members asked for are fetched, by HTTP ranges.
 
 A file may carry ``license``, ``license_url``, ``evidence`` and ``credit`` of its own where a pack mixes them (recordings
 of many people). A fetch that is broken off goes on where it stood: a file that is here and right is not asked for again (an
@@ -32,6 +34,7 @@ import hashlib
 import io
 import json
 import os
+import struct
 import threading
 import time
 import urllib.parse
@@ -43,13 +46,19 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+import numpy as np
+
 from ..filehash import sha256_file
 
 ENV = "DJAI_PRODUCER_SOUNDS"
 MANIFESTS = Path(__file__).parent
 ALLOWED = ("CC0-1.0", "PUBLIC-DOMAIN", "CC-BY-3.0", "CC-BY-4.0")     # usable inside a paid, automatic service
 # the least a machine that remixes Arabic pop needs, about 340 MB: piano, strings and violin, flute and oboe, zither, nylon guitar, bass
-CORE_PACKS = ("inst_upright", "inst_strings", "inst_winds", "inst_tranh", "inst_classical", "inst_meatbass")
+CORE_PACKS = ("inst_upright", "inst_strings", "inst_winds", "inst_tranh", "inst_classical", "inst_meatbass",
+              "inst_qanun", "inst_sitar", "inst_bamboo", "inst_balafon")
+
+
+BIG, AHEAD = 64 << 20, 4 << 20      # an archive over BIG is read by ranges, AHEAD bytes or more at a time
 
 
 class Offline(ValueError):
@@ -138,26 +147,98 @@ def _url(base: str, source: str) -> str:
     return base + urllib.parse.quote(archive) + (f"!{member}" if member else "")
 
 
+def _fmsi(data: bytes, name: str) -> bytes:
+    """One recording of a Fantasia instrument file as a WAV. In ``FMSINST1`` each is its frame count, its name, then float32
+    at 44.1 kHz, the whole left side and after it the whole right. The header is written here, so the same recording is
+    always the same bytes; where the two sides are one, the WAV is mono."""
+    if not data.startswith(b"FMSINST1"):
+        raise ValueError("not a Fantasia instrument file")
+    at = data.find(name.encode())
+    frames = int.from_bytes(data[at - 4:at], "little") if at >= 4 else 0
+    start = at + len(name.encode())
+    if at < 4 or not 0 < frames <= (len(data) - start) // 8:
+        raise KeyError(name)
+    left, right = data[start:start + frames * 4], data[start + frames * 4:start + frames * 8]
+    sides = 1 if left == right else 2
+    body = left if sides == 1 else np.stack([np.frombuffer(left, "<f4"), np.frombuffer(right, "<f4")], axis=1).tobytes()
+    return struct.pack("<4sI4s4sIHHIIHH4sI", b"RIFF", 36 + len(body), b"WAVE", b"fmt ", 16, 3, sides, 44100, 176400 * sides,
+                       4 * sides, 32, b"data", len(body)) + body
+
+
+class _Remote(io.RawIOBase):
+    """A file on a server as ``zipfile`` reads it: by ranges, each at least ``AHEAD`` bytes."""
+
+    def __init__(self, url: str, size: int):
+        self.url, self.size, self.at, self.start, self.held = url, size, 0, 0, b""
+
+    def seekable(self) -> bool:
+        return True
+
+    def readable(self) -> bool:
+        return True
+
+    def tell(self) -> int:
+        return self.at
+
+    def seek(self, offset: int, whence: int = 0) -> int:
+        self.at = offset + (0 if whence == 0 else self.at if whence == 1 else self.size)
+        return self.at
+
+    def read(self, n: int = -1) -> bytes:
+        n = self.size - self.at if n < 0 else max(min(n, self.size - self.at), 0)
+        if not n:
+            return b""
+        if not (self.start <= self.at and self.at + n <= self.start + len(self.held)):
+            self.start, self.held = self.at, _download(self.url, (self.at, min(self.at + max(n, AHEAD), self.size) - 1))
+        out = self.held[self.at - self.start:self.at - self.start + n]
+        if len(out) != n:
+            raise ValueError(f"{self.url}: the server sent less than was asked for")
+        self.at += n
+        return out
+
+
+def _size(url: str) -> int | None:
+    """The bytes of a file whose server hands out ranges; None when it does not."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "sound-fetch", "Range": "bytes=0-0"}), timeout=120) as r:
+            total = r.headers.get("Content-Range", "").rpartition("/")[2]
+            return int(total) if r.status == 206 and total.isdigit() else None
+    except OSError:
+        return None                               # the whole download will say what is wrong
+
+
 def _taker(download: Callable[[str], bytes]) -> Callable[[str], bytes]:
-    """``download`` that also takes one member out of a ZIP (``url!member``); an archive is downloaded once."""
+    """``download`` that also takes one member out of a ZIP (``url!member``). An archive is opened once: by ranges when it is
+    big and the server gives them, else downloaded whole."""
     archives: dict[str, Future] = {}
+    inners: dict[tuple[str, str], Future] = {}     # instrument files, from each of which many recordings are taken
     lock = threading.Lock()
+
+    def once(table: dict, key, make):
+        with lock:
+            first = key not in table
+            got = table.setdefault(key, Future())
+        if first:
+            try:
+                got.set_result(make())
+            except BaseException as exc:
+                got.set_exception(exc)
+        return got.result()
+
+    def opened(archive: str) -> zipfile.ZipFile:
+        size = _size(archive) if download is _download else None
+        return zipfile.ZipFile(_Remote(archive, size) if size and size > BIG else io.BytesIO(download(archive)))
 
     def take(url: str) -> bytes:
         archive, _, member = url.partition("!")
         if not member:
             return download(url)
-        with lock:
-            first = archive not in archives
-            got = archives.setdefault(archive, Future())
-        if first:
-            try:
-                got.set_result(download(archive))
-            except BaseException as exc:
-                got.set_exception(exc)
+        inner, _, zone = member.partition("!")
         try:
-            with zipfile.ZipFile(io.BytesIO(got.result())) as z:
-                return z.read(member)
+            z = once(archives, archive, lambda: opened(archive))
+            if not zone:
+                return z.read(inner)
+            return _fmsi(once(inners, (archive, inner), lambda: z.read(inner)), zone)
         except (KeyError, zipfile.BadZipFile) as exc:
             raise ValueError(f"{archive}: no member {member!r} could be read") from exc
 
@@ -171,10 +252,12 @@ def _named(names: Iterable[str] | None) -> list[Pack]:
     return [every[n] for n in names] if names else list(every.values())
 
 
-def _download(url: str) -> bytes:
+def _download(url: str, span: tuple[int, int] | None = None) -> bytes:
+    """The whole file, or its bytes ``span`` (first and last, both kept)."""
+    headers = {"User-Agent": "sound-fetch"} | ({"Range": f"bytes={span[0]}-{span[1]}"} if span else {})
     for attempt in range(4):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "sound-fetch"}), timeout=120) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=120) as r:
                 return r.read()
         except OSError as exc:
             code = getattr(exc, "code", None)            # an HTTP answer has one, a dead line has none
