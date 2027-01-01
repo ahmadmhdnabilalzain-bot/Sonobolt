@@ -1,4 +1,4 @@
-"""What each style is, as data: ``styles/<name>.toml``, one file a style (DJAI-686). ``styles/club.toml`` is the pattern to copy.
+"""What each style is, as data: ``styles/<name>.toml``, one file a style (DJAI-685). ``styles/club.toml`` is the pattern to copy.
 
 ``names()``, ``style(name) -> Style``, ``manual(name)`` (the text the producer reads), ``fits(material) -> [(name, how well
 0 to 1, why)]`` and ``problems(toml) -> [what is wrong]``.
