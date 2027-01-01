@@ -159,7 +159,7 @@ Implemented and measured; **nobody has heard them**. Recordings are fetched, nev
 
 | Sound | Recording | Licence and where its words were read (1 January 2027) | Notes in the set | Open points |
 |---|---|---|---|---|
-| `zither.qanun` | Barış Bozkurt's qanun, cut by FUNtasia Audio ([release](https://github.com/funtasiaaudio/Luciela-Qanun/releases/tag/v1.0.0)) | CC0 1.0: the release's `CREDITS.txt`; the [recording's own page](https://freesound.org/people/barisbozkurt/sounds/211133/) linked CC0 1.0 | 36, every semitone 53–88, one strength | roll is computer-timed real plucks; 401 MB download for 26 MB used; 5 takes trimmed where they sound twice |
+| `zither.qanun` | Barış Bozkurt's qanun, cut by FUNtasia Audio ([release](https://github.com/funtasiaaudio/Luciela-Qanun/releases/tag/v1.0.0)) | CC0 1.0: the release's `CREDITS.txt`; the [recording's own page](https://freesound.org/people/barisbozkurt/sounds/211133/) linked CC0 1.0 | 36, every semitone 53–88, one strength | roll is computer-timed real plucks; only the needed part of the 401 MB archive is fetched; 5 takes trimmed where they sound twice |
 | `lute.sitar`, `lute.sitar_slide` | [Discord SFZ GM Bank](https://github.com/sfzinstruments/Discord-SFZ-GM-Bank) @7a9c478, sitar | its `readme.md`: "Sitar samples and SFZ contributed by Dr. Narayan Bhagawan Raikar with CC0 license." | 26 plain (36–79), 19 slides (48–79) | **origin doubtful**: most notes sit within 1 c of equal temperament, and nobody says how they were recorded. Owner's ear decides |
 | `wind.bamboo` | [NeoSoundFonts SP-Bamboo-Flute](https://github.com/NeoSoundFonts/SP-Bamboo-Flute) @bffe30a | `LICENSE`: CC0 1.0 Universal; README: "recorded by Simone Piervergili" | 12 (72–90), one strength | higher than a bansuri; README says some notes are distorted; its two trills are not used yet |
 | `mallet.balafon`, `mallet.balafon_muted` | [Hugo Kant's balafon](https://hugokant.com/samples/balafon) | the maker's page: "v1.0 - CC BY 3.0" (needs its credit line) | 22 pitches (MIDI 58–94), 4 strengths, 3 takes; damped strokes, 1 take | peaks reach +9 dBFS before the mix |
@@ -171,7 +171,7 @@ says nothing about how real or good they sound.
 What the sampler gained for them: a repeated note goes round its neighbours' recordings (`borrow`), soft notes are duller
 where there is one strength only (`touch`), `tremolo` strikes a long note again and again (qanun, sitar), a take that sounds
 twice is cut (`once`), bars are tuned by their fundamental (`bars`). `packs.py` can take one recording out of a Fantasia
-instrument file (`zip!file.fmsi!name.wav`). The new packs are **not** in `CORE_PACKS`: `packs fetch all` or by name.
+instrument file (`zip!file.fmsi!name.wav`). The four new packs are in `CORE_PACKS` (about 437 MB now). Of an archive over 64 MB only the members asked for are fetched.
 
 Refused: OUD LAB (GeorgeNaser/OUD-LAB): "Extract the samples for redistribution or use in another sampler or instrument" is
 forbidden. Not used: SP-Kora (CC0, but 7 files of 1 s or less).
