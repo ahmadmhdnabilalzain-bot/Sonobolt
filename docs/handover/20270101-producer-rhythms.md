@@ -22,7 +22,11 @@ tambourine have several takes, which the sampler plays in turn. The tabla stroke
 darbuka), dhol (djembe and cajon slap). Dholak has no voice at all. Looked at and not taken: the BISA Middle Eastern pack at
 remix.berklee.edu (says CC BY, version not confirmed, licence not read at source; has riq and davul). A repository with dhol,
 dholak and tabla (funtasiaaudio/Soleria-Bhangra-Beats) could not be opened: this session's auto mode refused to add it, and
-nothing of it was fetched.
+nothing of it was fetched. Also not to be got from here: Berklee's file downloads stop at a human check, and Freesound
+refuses automated access (both as the instruments builder reported; the lead asked the owner for the Berklee files).
+Seen on zenodo.org, not yet fetched: record 7110248, tabla playing with marked strokes (CC BY 4.0 read in the record, 170 MB;
+single strokes would have to be cut out); records 19931555 (dhol supplement) and 3994999 (drum kits), both listed CC BY 4.0,
+contents not read (rate limit).
 
 ## Measured under song 66's chorus
 16 bars, remix 128 BPM, song bars 91 to 106 with the singer, kick `kick.punch`, clap `clap.tight`, hat `hat.closed`, `bass.sub`
