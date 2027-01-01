@@ -18,7 +18,7 @@ import numpy as np
 from scipy.ndimage import maximum_filter, maximum_filter1d, median_filter, uniform_filter1d
 from scipy.signal import butter, fftconvolve, find_peaks, sosfiltfilt, stft
 
-from . import ear_audit
+from . import ear_audit, file_check
 from .groove_types import BEATS
 
 # A removed or added beat moves the song by a whole beat; half a beat separates that from a few ms of decoder offset,
@@ -31,6 +31,10 @@ SHELF_CLEAR_HZ = 300.0      # the level is read above this: a build may shelve t
 # Tones over 1.5 times (3.5 dB) the fitted source in their place are not the source's: the limiter and the codec move a
 # spectral peak by less. A line 12 dB under the music is 6 % of a bar's tonal energy; a clean file leaves under 2 %.
 SLACK, FOREIGN_SHARE = 1.5, 0.05
+# ... and a line goes on for bars, which no limiter or codec does: this many bars in a row over what a clean file may leave
+# are one too, though each is short of ``FOREIGN_SHARE`` (a deep tune has little of itself between 130 and 2000 Hz).
+# Fifteen untouched real files leave 0.0 % in every bar.
+CLEAN_SHARE, LINE_BARS = 0.02, 3
 # A low rise the source does not explain, a quarter as sharp as a usual hit and 20 ms or more from the source's own,
 # is a second or a moved hit.
 HIT_SHARE, HIT_APART_S = 0.25, 0.020
@@ -93,53 +97,54 @@ def _foreign(got: np.ndarray, want: np.ndarray, rate: int) -> tuple[float, float
     return float(np.sum(over ** 2) / (np.sum(a ** 2) + 1e-12)), gain
 
 
+def _low(x: np.ndarray, rate: int) -> np.ndarray:
+    return sosfiltfilt(butter(4, 150.0, "lowpass", fs=rate, output="sos"), x)
+
+
 def _rise(x: np.ndarray, rate: int) -> np.ndarray:
-    low = sosfiltfilt(butter(4, 150.0, "lowpass", fs=rate, output="sos"), x)
-    loud = np.sqrt(np.maximum(uniform_filter1d(np.square(low, dtype=np.float64), int(0.02 * rate)), 0.0))
+    loud = np.sqrt(np.maximum(uniform_filter1d(np.square(_low(x, rate), dtype=np.float64), int(0.02 * rate)), 0.0))
     step = int(0.005 * rate)
     return np.maximum(loud - np.concatenate([loud[:step], loud[:-step]]), 0.0)
 
 
 def _hits(got: np.ndarray, want: np.ndarray, rate: int, beat: float, beats: int, gains: list[float]) -> list[dict]:
-    """Low hits the plan does not have, one finding for each place beside the plan's hits (``ms``). A hit is the plan's own
-    when the plan has one within ``HIT_APART_S`` of it, strongest or not: a kick with a bass note right behind it is two
-    rises, and a shelf or a limiter that favours one of them moves nothing. The low band has its own gain in each bar (a
-    shelf turns it apart from the tones), read at the plan's own hits."""
+    """Low hits the plan does not have, one finding for each place beside the plan's strongest hit (``ms``).
+
+    The low band has its own gain in each bar (a shelf turns it apart from the tones), fitted on the waveform, which a hit
+    laid over it hardly moves. Where the plan has a weaker hit of its own (a bass note right behind the kick), that one may
+    stand out more than it did: by as much as a shelf or a limiter can favour it (``LOW_OVER``), not by more. Limit: a
+    late hit that falls right on such a note is one louder hit, and is not told from it."""
     a, b = _rise(got, rate), _rise(want, rate)
+    low_a, low_b = _low(got, rate), _low(want, rate)
     before, after, slack = int(0.03 * rate), int(0.13 * rate), int(0.01 * rate)
     apart = int(HIT_APART_S * rate)
     spans = [(max(0, int(round(k * beat)) - before), int(round(k * beat)) + after) for k in range(beats)]
-    strong = [float(b[lo:hi].max(initial=0.0)) for lo, hi in spans]
-    level = float(np.median(strong))
-    if level <= 0:
-        return []
     low = []
     for bar in range(0, beats, BEATS):
-        ratios = []
-        for k in range(bar, min(bar + BEATS, beats)):
-            lo, hi = spans[k]
-            if strong[k] > HIT_SHARE * level and hi + slack < len(a):
-                at = lo + int(b[lo:hi].argmax())
-                ratios.append(float(a[max(at - slack, 0):at + slack].max()) / strong[k])
-        tones = gains[bar // BEATS]
-        # never under the tones' gain (a hit that moved away reads as none there), nor more than a shelf over it
-        low.append(float(np.clip(np.median(ratios), tones, tones * LOW_OVER)) if ratios else tones)
-    usual = float(np.median([x * low[k // BEATS] for k, x in enumerate(strong)]))
+        x, y = (z[int(round(bar * beat)):int(round((bar + BEATS) * beat))] for z in (low_a, low_b))
+        size, tones = min(len(x), len(y)), gains[bar // BEATS]
+        fit = float(x[:size] @ y[:size]) / (float(y[:size] @ y[:size]) + 1e-12)
+        low.append(float(np.clip(fit, tones, tones * LOW_OVER)))
+    usual = float(np.median([b[lo:hi].max(initial=0.0) * low[k // BEATS] for k, (lo, hi) in enumerate(spans)]))
     found = []
     for k, (lo, hi) in enumerate(spans):
         ours = a[lo:hi]
         if len(ours) < after or usual <= 0:
             continue
-        gain = low[k // BEATS]
         wide = max(lo - apart, 0)
-        theirs = b[wide:hi + apart] * gain
-        over = np.maximum(ours - 1.3 * maximum_filter1d(theirs, 2 * slack + 1)[lo - wide:lo - wide + len(ours)], 0.0)
+        theirs = b[wide:hi + apart] * low[k // BEATS]
+        there = maximum_filter1d(theirs, 2 * slack + 1)[lo - wide:lo - wide + len(ours)]
+        peaks = find_peaks(theirs, height=HIT_SHARE * usual)[0] + wide - lo
+        room = np.full(len(ours), 1.3)
+        for at in peaks:                                        # around a hit of the plan's own
+            room[max(at - apart, 0):max(at + apart, 0)] = LOW_OVER
+        over = np.maximum(ours - room * there, 0.0)
         at = int(over.argmax())
         if over[at] <= HIT_SHARE * usual:
             continue
-        peaks = find_peaks(theirs, height=HIT_SHARE * usual)[0] + wide - lo
-        # at another strength in its own place it is the plan's hit; a place counted from the beat where the plan has none
-        own = int(peaks[np.abs(peaks - at).argmin()]) if len(peaks) else before
+        strongest = theirs[lo - wide:lo - wide + len(ours)]
+        # a place counted from the beat where the plan has no hit
+        own = int(strongest.argmax()) if strongest.max(initial=0.0) > HIT_SHARE * usual else before
         if abs(at - own) >= apart:
             found.append((k, (at - own) * 1000.0 / rate))
     out, left = [], found
@@ -200,6 +205,11 @@ def findings(got: np.ndarray, want: np.ndarray, rate: int, bpm: float, intro_bar
                           "what": f"the intro is {abs(step):.1f} dB {'softer' if step > 0 else 'louder'} against the song "
                                   "than it was made to be"})
     foreign = [(i, share) for i, (share, _) in enumerate(read) if share > FOREIGN_SHARE]
+    if not foreign:
+        for i in range(len(read) - LINE_BARS + 1):
+            if min(share for share, _ in read[i:i + LINE_BARS]) > CLEAN_SHARE:
+                foreign = [(k, read[k][0]) for k in range(i, i + LINE_BARS)]
+                break
     if foreign:
         i, share = foreign[0]
         found.append({"check": "foreign_sound", "bar": i + 1,
@@ -211,7 +221,9 @@ def findings(got: np.ndarray, want: np.ndarray, rate: int, bpm: float, intro_bar
 
 def lost(got: np.ndarray, want: np.ndarray, rate: int, bpm: float, intro_bars: int) -> list[dict]:
     """``intro_quiet``, ``weak_bass`` and ``muffled`` with the source as the reference, at ``ear_audit``'s own limits:
-    how much the intro against the song changed from what its material had."""
+    how much the intro against the song changed from what its material had. Bass is counted from what the intro may have:
+    its material's, but no more than the ``file_check.BASS_RANGE_DB`` over the song that ``intro_bass`` allows, as what
+    is over that has to go."""
     entry = int(round(intro_bars * BEATS * 60.0 * rate / bpm))
     end = min(len(got), len(want))
     if end - entry < rate:
@@ -225,7 +237,10 @@ def lost(got: np.ndarray, want: np.ndarray, rate: int, bpm: float, intro_bars: i
 
     found, level = [], balance(got, None) - balance(want, None)
     for check, (band, limit, name) in bands.items():
-        change = level if band is None else balance(got, band) - balance(want, band)
+        had = 0.0 if band is None else balance(want, band)
+        if check == "weak_bass":
+            had = min(had, file_check.BASS_RANGE_DB)
+        change = level if band is None else balance(got, band) - had
         if check == "muffled":
             change -= level                                         # the share of top end, not its level
         if change < limit:

@@ -41,3 +41,19 @@ def test_one_bar_is_mended_by_ramps_no_steeper_than_the_curve():
     out = smooth_map.eased(move)
     assert np.allclose(out[20:24], 0.06) and np.isclose(out[40], -0.03)
     assert np.abs(np.diff(out)).max() <= smooth_map.SLOW_STRETCH + 1e-9 and out[0] == 0 and out[-1] == 0
+
+
+def test_a_step_that_stays_gives_two_straight_stretches_and_a_short_bend_gives_one():
+    step = smooth_map.stretches(hits(lambda k: np.where(k >= 200, 0.08, 0.0)), HZ, 1.0, BPM, BEATS)
+    assert np.abs(np.diff(step)).max() <= smooth_map.SLOW_STRETCH + 1e-9
+    assert np.abs(step[:176] - step[0]).max() < 0.01 and np.abs(step[232:] - step[-1]).max() < 0.01
+    assert abs((step[-1] - step[0]) - 0.08) < 0.01
+    assert not smooth_map.stretches(hits(lambda k: np.where((k >= 200) & (k < 208), 0.08, 0.0)), HZ, 1.0, BPM, BEATS).any()
+    assert not smooth_map.stretches(hits(lambda k: 0.0 * k), HZ, 1.0, BPM, BEATS).any()
+
+
+def test_the_offsets_of_stretches_are_taken_out_slowly_and_the_usual_one_stays():
+    late = smooth_map.trim([1, 9, 17, 25, 33], [2.0, 2.0, 10.0, 2.0, 2.0], 16, 120.0, 4 * 48)
+    assert np.isclose(late.max(), 8 * 120 / 60000) and late[0] == 0 and late[-1] == 0
+    assert np.abs(np.diff(late)).max() <= smooth_map.SLOW_STRETCH + 1e-9
+    assert not smooth_map.trim([1], [9.0], 16, 120.0, 64).any()

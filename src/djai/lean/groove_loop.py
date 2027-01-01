@@ -127,6 +127,7 @@ QUIET_LIFT_DB = 6.0                  # most the opening's own music is raised; m
 NEAR_EMPTY_UNDER_DB = 30.0           # an opening this far under holds nothing worth raising: straight to borrowing
 BED_UNDER_DB = 10.0                  # borrowed bass and music sit here, inside the owner's 8 to 12 dB under
 VOICE_LEFT_DB = -20.0                # a voice taken out of a bar may still explain this much of it (the file check's line)
+VOICE_LEFT_S, VOICE_LEFT_STEP_S = 1.2, 0.4  # ... read over stretches this long (as ``ear_audit`` does): a bar's sum hides half a line
 SPLIT_STEM_DB = -15.0                # a vocal stem the other stem explains better than this is an instrument cut in two
 FALLS_AWAY_DB = 5.0  # an own opening whose last bar is this far under its first half has fallen apart ...
 FALLEN_DB = 2.0      # ... over the bars at its end that are this far under: they get the raise and the borrowed music
@@ -799,6 +800,15 @@ def render_like(x: np.ndarray, song: Song, groove: Groove) -> np.ndarray:
     return _assemble(parts, song)
 
 
+def voice_left(audio: np.ndarray, voice: np.ndarray, rate: int) -> float:
+    """The most voice any short stretch of ``audio`` holds (``stem_clean.residue_db`` over ``VOICE_LEFT_S``, both channels
+    together: the finished file is read that way), dB."""
+    audio, voice = (_mono(x)[:, None] for x in (audio, voice))
+    size, step = int(VOICE_LEFT_S * rate), int(VOICE_LEFT_STEP_S * rate)
+    last = max(len(audio) - size, 0)
+    return max(stem_clean.residue_db(audio[a : a + size], voice[a : a + size], rate) for a in (*range(0, last, step), last))
+
+
 def beat_under(song: Song, groove: Groove) -> dict:
     """The beat for an intro and the verse after it: ``dict(intro=, song=, report=)``. ``intro`` is added to
     ``groove.audio``, ``song`` (as long as the song, on its clock) to the song from the entry on. Call it with the
@@ -943,7 +953,7 @@ def _lift_quiet(ph: "_Phrases", groove: Groove) -> Groove | None:
     if want.any() and w is None and triggered:
         return None
     if w is not None:
-        bed = {s: render_loop(song.stems[s], song, w, 4, n) for s in ("bass", "other")}
+        bed = {s: render_loop(x, song, w, 4, n) for s, x in (("bass", song.stems["bass"]), ("other", song.melody))}
         level = float(_db(np.mean(np.square(_mono(bed["bass"] + bed["other"]), dtype=np.float64))))
         ramp = np.zeros(total, np.float32)
         for i, q in enumerate(want):
@@ -1104,7 +1114,8 @@ class _Phrases:
         loud[max(pickup_from, 0) : self.entry * BEATS] = False         # the pickup belongs to verse 1: it stays
         self.loud = loud.reshape(-1, BEATS).any(axis=1)
         self.heard = _voice_not_leak(f, self.loud, self.entry)
-        self.instrumental = song.instrumental
+        self.instrumental = song.instrumental                    # measured
+        self.voiceless_song = song.voiceless                      # heard
         self.other = _mono(song.stems["other"])
         self.groove_mono = _mono(self.instrumental)
         self.mix_mono = _mono(song.mix)
@@ -1257,7 +1268,7 @@ class _Phrases:
     def voiceless(self, gone: np.ndarray) -> np.ndarray:
         """The instrumental, cleaned further in the bars taken from it (``gone``) where the voice can still be heard:
         first ``stem_clean.clean_instrumental``, then, if that is not enough, the cancellation of its leak."""
-        song, out = self.song, self.instrumental
+        song, out = self.song, self.voiceless_song
         fade = int(round(WRAP_FADE_MS * 1e-3 * song.rate))
         for b in range(self.entry):
             a, c = max(song.at(b), 0), song.at(b + 1)
@@ -1267,10 +1278,12 @@ class _Phrases:
             if stem_clean.residue_db(out[a:c], voice, song.rate) <= VOICE_LEFT_DB:
                 continue
             lo, hi = max(a - fade, 0), min(c + fade, len(song.mix))
-            made = stem_clean.clean_instrumental(song.mix, song.stems, song.rate, lo, hi, song.bar)["audio"]
+            made = stem_clean.cancel_leak(out[lo:hi], song.stems["vocals"][lo:hi]) if song.played else None
+            if made is None or stem_clean.residue_db(made[a - lo : c - lo], voice, song.rate) > VOICE_LEFT_DB:
+                made = stem_clean.clean_instrumental(song.mix, song.stems, song.rate, lo, hi, song.bar)["audio"]
             if stem_clean.residue_db(made[a - lo : c - lo], voice, song.rate) > VOICE_LEFT_DB:
                 made = stem_clean.cancel_leak(made, song.stems["vocals"][lo:hi])
-            if out is self.instrumental:
+            if out is self.voiceless_song:
                 out = out.copy()
             up = np.ones(hi - lo, np.float32)
             up[: a - lo] = np.linspace(0.0, 1.0, a - lo, dtype=np.float32)
@@ -1317,7 +1330,7 @@ class _Phrases:
             elif source == "lead":
                 x = self.lead_in()
             else:
-                x = self.instrumental
+                x = self.voiceless_song
             need = start + int(np.ceil(length * song.bar)) + 1
             if need > len(x):
                 x = np.pad(x, ((0, need - len(x)), (0, 0)))
@@ -1331,7 +1344,7 @@ class _Phrases:
             beat = song.bar / BEATS
             at = song.at(self.entry) - int(round((self.pickup + PICKUP_PAD_BEATS) * beat if self.pickup else 0))
             n = int(round(WRAP_FADE_MS * 1e-3 * song.rate))
-            x = self.instrumental.copy()
+            x = self.voiceless_song.copy()
             a = max(at - n, 0)
             up = np.linspace(0.0, 1.0, at - a, dtype=np.float32)[:, None]
             x[a:at] = x[a:at] * (1.0 - up) + song.mix[a:at] * up
@@ -1398,12 +1411,24 @@ class _Phrases:
         layers = {s: _assemble(self.parts(segments, s), self.song) for s in GROOVE_STEMS}
         if not melody:
             layers["other"] = np.zeros_like(layers["other"])
+            if self.song.played:
+                layers["bass"] = self.beat_bass(segments) - layers["drums"]
             return layers["drums"] + layers["bass"], layers
         if c["source"] == "mix" or c["continuous"]:
             audio = _assemble(self.parts(segments, None), self.song)
             layers["rest"] = audio - layers["drums"] - layers["bass"] - layers["other"]
             return audio, layers
+        if self.song.played:                                     # the layers still add up to what is heard
+            audio, beat = _assemble(self.parts(segments, None), self.song), self.beat_bass(segments)
+            layers["bass"], layers["other"] = beat - layers["drums"], audio - beat
+            return audio, layers
         return layers["drums"] + layers["bass"] + layers["other"], layers
+
+    def beat_bass(self, segments: list) -> np.ndarray:
+        """The beat with the bass of these segments, as it is heard."""
+        x = self.song.played["beat_bass"]
+        return _assemble([(np.pad(x, ((0, len(like) - len(x)), (0, 0))) if len(like) > len(x) else x, start, n)
+                          for like, start, n in self.parts(segments, "bass")], self.song)
 
 
 def _asked(ph: "_Phrases", window: dict) -> dict:

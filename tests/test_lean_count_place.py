@@ -124,3 +124,35 @@ def test_his_answer_names_the_sixteenths(told, good):
     else:
         with pytest.raises(ValueError, match="sixteenths"):
             dj.checked(answer, paper, [song_repair.SHIFT])
+
+
+def test_after_a_count_move_the_lines_are_set_on_the_hits_again(monkeypatch):
+    from dataclasses import dataclass
+
+    @dataclass
+    class Built:
+        report: dict
+        stems: dict
+        rate: int = 100
+        bpm: float = 120.0
+        beat0: int = 0
+
+    place = lambda chooses, state: {"chooses": chooses, "state": state, "sixteenths": -1 if chooses else 0, "why": "w",  # noqa: E731
+                                    "parts": {}}
+    moved: list[float] = []
+    monkeypatch.setattr(groove_build, "_count_read", lambda s: Built({**s.report, "count_place": place(True, "off")}, s.stems))
+
+    def counted(song, beats):
+        moved.append(beats)
+        return Built({**song.report, "count_place": place(False, "on")}, song.stems)
+
+    monkeypatch.setattr(groove_build, "_counted_anew", counted)
+    reads = iter([0.024, 0.002])                       # the offset before the second move, and after it
+    monkeypatch.setattr(groove_build, "_offset_s", lambda song: next(reads))
+    groove_build._count_chosen(Built({}, {"drums": None}))
+    assert moved == [-0.25, pytest.approx(0.048)]
+    moved.clear()
+    worse = iter([0.024, -0.026])                      # a move that lands further off is not kept
+    monkeypatch.setattr(groove_build, "_offset_s", lambda song: next(worse))
+    kept = groove_build._count_chosen(Built({}, {"drums": None}))
+    assert moved == [-0.25, pytest.approx(0.048)] and kept.report["count_place"]["state"] == "on"

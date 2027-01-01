@@ -168,7 +168,7 @@ def test_a_single_hit_may_be_limited_deeper_to_reach_the_target():
     x = sine([(-20.0, 60.0)])
     n = int(0.005 * SR)
     x[30 * SR : 30 * SR + n] *= (amp(-8.0 + 20.0 + 3.0 - 20.0) / amp(-20.0)) * np.hanning(n)[:, None].astype(np.float32) + 1
-    quiet = sl._level(x, SR, loudness._lufs(x, SR), limiter.peak_envelope(x), sl.MAX_LIMIT_DB)[1]
+    quiet = sl._level(x, SR, loudness._lufs(x, SR), limiter.peak_envelope(x), sl.MAX_LIMIT_DB, np.zeros(len(x), bool))[1]
     out, rep = run(x)
     assert quiet["capped"] and not rep["capped"]
     assert sl.MAX_LIMIT_DB < rep["max_limiter_reduction_db"] <= sl.RARE_LIMIT_DB + 0.05
@@ -217,3 +217,19 @@ def test_too_short_untouched():
     assert rep["after_lufs"] is None
     assert rep["gain_db"] == 0
     assert rep["reason"]
+
+
+def test_low_hits_are_not_flattened_to_reach_the_target():
+    n = SR * 20
+    t = np.arange(n) / SR
+    bed = amp(-24.0) * np.sin(2 * np.pi * 1000 * t)
+    kick = np.zeros(n)
+    for start in range(SR // 2, n - SR, SR):              # a low hit each second, far over the bed
+        m = np.arange(int(0.12 * SR))
+        kick[start:start + len(m)] = amp(-2.0) * np.sin(2 * np.pi * 60 * m / SR) * np.exp(-m / (0.04 * SR))
+    plain, usual = sl.to_standard(stereo(bed + kick), SR)
+    assert usual["max_limiter_reduction_db"] > sl.HIT_LIMIT_DB      # asked for nothing, the hits are not held
+    out, report = sl.to_standard(stereo(bed + kick), SR, hit_cap=True)
+    assert report["max_limiter_reduction_db"] <= sl.HIT_LIMIT_DB + 0.01
+    assert report["capped"] and "low drum hits" in report["reason"]
+    assert report["after_lufs"] < sl.TARGET_LUFS - sl.SETTLED_LU

@@ -68,6 +68,28 @@ def test_a_made_fault_is_named_and_a_clean_published_file_is_silent(number, name
         assert not found and not intro_expect.lost(got, want, RATE, songs[number].bpm, 8), found
 
 
+@pytest.mark.parametrize("bars, named", [(4, True), (3, True), (2, False), (1, False)])
+def test_a_deep_line_is_named_when_it_goes_on_and_a_moment_of_it_is_not(bars, named, tmp_path):
+    """A tune too deep or too soft to reach the share of one bar: three bars of it in a row are a line."""
+    style = intro_songs.JUDGING[0]
+    audio, want = _case(style, intro_songs.JUDGING[1], "clean")
+    bar = 4 * int(round(60 * RATE / style.bpm))
+    t = np.arange(bars * bar) / RATE
+    freq = 261.63 * 2 ** ((style.key + 6) / 12)
+    shares = []
+    for loud in (0.012, 0.014, 0.016, 0.018, 0.02):
+        made = audio.copy()
+        made[441 + 2 * bar:441 + (2 + bars) * bar] += loud * np.sin(2 * np.pi * freq * t).astype(np.float32)
+        got = _published(made, tmp_path)[441:]
+        read = [intro_expect._foreign(got[k * bar:(k + 1) * bar], want[k * bar:(k + 1) * bar], RATE)[0] for k in range(7)]
+        shares = sorted(read[2:2 + bars])
+        if shares[0] > intro_expect.CLEAN_SHARE:
+            break
+    assert intro_expect.CLEAN_SHARE < shares[0] and shares[-1] < intro_expect.FOREIGN_SHARE, shares
+    found, _ = intro_expect.findings(got, want, RATE, style.bpm, 8, 0.0)
+    assert ([f["bar"] for f in found if f["check"] == "foreign_sound"] == [3]) is named
+
+
 @pytest.mark.parametrize("planned", [-2.5, 2.0])
 def test_a_level_the_plan_chose_is_not_a_fault(planned, tmp_path):
     songs = intro_songs.JUDGING

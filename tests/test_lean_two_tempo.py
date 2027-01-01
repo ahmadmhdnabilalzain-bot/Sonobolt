@@ -140,3 +140,12 @@ def test_the_seam_is_found_near_the_ordered_bar():
     for ordered in (39, 41, 43):
         assert two_tempo.seam(curve, hz, 0.0, bpm, ordered) == 41
     assert two_tempo.seam(curve, hz, 0.0, bpm, 20) == 20     # nothing changes there: the order stands
+
+
+def test_a_trackers_change_that_the_hits_do_not_keep_is_dropped():
+    steady = hits((230, 122.5))
+    jumped = hits((180, 122.5), (50, 142.8))
+    claimed = two_tempo.Change(180.0, 122.5, 142.8)
+    assert two_tempo.confirmed(claimed, steady, 8000) is None
+    assert two_tempo.confirmed(claimed, jumped, 8000) == claimed
+    assert two_tempo.confirmed(None, steady, 8000) is None

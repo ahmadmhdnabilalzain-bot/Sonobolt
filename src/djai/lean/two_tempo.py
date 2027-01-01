@@ -148,6 +148,17 @@ def seam(onsets: np.ndarray, frame_hz: float, beat1_s: float, bpm: float, bar: i
     return best if score[best] > score.get(bar, 0.0) * SEAM_GAIN else bar
 
 
+def confirmed(change: Change | None, drums: np.ndarray, rate: int, bass: np.ndarray | None = None) -> Change | None:
+    """A tracker's change kept only where the hits themselves keep another pulse after it: a tracker that goes over to
+    counting differently (double, two against three) on a song of one pulse is not a change of tempo."""
+    if change is None or drums is None:      # no drums to ask: the tracker's word stands
+        return change
+    cut = int(change.at_s * rate)
+    after = pulse.read(drums[cut:], rate, None if bass is None else bass[cut:])
+    before = pulse.read(drums[:cut], rate, None if bass is None else bass[:cut])
+    return change if not pulse.same_tempo(before.bpm, after.bpm, JUMP) else None
+
+
 def make(build: Callable[..., Song], mix: np.ndarray, stems: dict[str, np.ndarray], beats_s: np.ndarray,
          downbeats_s: np.ndarray, rate: int, change: Change, *, extra: dict[str, np.ndarray] | None = None, **kwargs) -> Song:
     """Both parts built by ``build`` (``bar_mend.remake_mended``, reporting ``source_s``) and joined on the bar line."""

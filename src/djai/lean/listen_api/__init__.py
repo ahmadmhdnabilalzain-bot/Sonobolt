@@ -1,7 +1,7 @@
 """A listening model behind one maker-neutral door (DJAI-563, 564).
 
 A ``Listener`` takes mono audio and a question in words and gives back text with what it used. Makers differ only in
-their adapter (``qwen``). What may leave the machine is decided here, for all of them: nothing unless a listener is
+their adapter (``qwen``, ``google``). What may leave the machine is decided here, for all of them: nothing unless a listener is
 named (``DJAI_LISTENER``), the audit's sending switch allows it (``ear_audit.sending_allowed``, DJAI-476), and a money
 cap set by the caller still covers each request at its worst. At most ``ear_audit.MAX_CALLS`` requests go out for one
 question.

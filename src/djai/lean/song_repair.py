@@ -31,6 +31,7 @@ VOICE_OFF = "leave_voice_off"
 TEMPO = {"count_at_half": 0.5, "count_at_double": 2.0}
 TEMPO_FROM, TEMPO_TO = 50.0, 200.0      # BPM a recount may end at: chosen wide, he decides which count is right
 HEADS_CLEAR = 1.15                      # new bars that begin on one kind of old bar line change this much more than on the other
+LESS_BEAT, LESS_BEAT_DB = "less_beat_after", -6.0      # each such order takes this much off our beat after the entry
 EXIT = {"leave_earlier": -1, "leave_later": 1}
 DOES = {
     "count_half_later": "count the song from half a beat later: every bar line and the entry move, and the 8 bars of intro are made anew in front of the new entry; the song itself is not touched",
@@ -50,6 +51,7 @@ DOES = {
                 "kicks get no better, and the next sheet says so)",
     "new_phase": "lay everything from the bar you name again from the untouched song, on its own beat one: for a song that from one bar on is played a part of a beat beside our "
                  "count, to its end (needs \"bars\" with that one bar; the seam is looked for within two bars of it; what lies before it stays)",
+    LESS_BEAT: "play our own added beat 6 dB softer from the entry on, where the song has no drums of its own; the intro and the song itself stay",
     "leave_earlier": "hand over at the phrase line before, where no sung sound is under way",
     "leave_later": "hand over at the next phrase line where no sung sound is under way",
     VOICE_OFF: "hand over at the same line with the voice taken off: it stops where the last sung sound before the line ends, and the song's instruments go on to the line"}
@@ -79,7 +81,7 @@ def count_beats(action: str) -> float | None:
 
 def of_the_song(action: str) -> bool:
     """An order about the song itself or where it is left, not about its intro."""
-    return count_beats(action) is not None or action in TEMPO or action in EXIT or action == VOICE_OFF
+    return count_beats(action) is not None or action in TEMPO or action in EXIT or action in (VOICE_OFF, LESS_BEAT)
 
 
 # --------------------------------------------------------------------------- the count

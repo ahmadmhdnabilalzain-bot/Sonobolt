@@ -157,6 +157,31 @@ def test_quiet_entry_is_judged_on_the_fullest_part(loop):
     assert found["intro_bass"].passed
 
 
+def _rising(loop, intro_db=0.0, step_db=12.0):
+    """The song: level through the entry, up by ``step_db`` eight bars later. The file: the same, its intro ``intro_db`` off."""
+    song = loop.copy() * 0.15
+    song[16 * 4 * BEAT:] *= 10 ** (step_db / 20)
+    made = song.copy()
+    made[: 8 * 4 * BEAT] *= 10 ** (intro_db / 20)
+    return made, song
+
+
+def test_a_rise_the_song_makes_itself_is_no_fault_of_the_intro(loop):
+    made, song = _rising(loop)
+    assert not _by_name(made)["intro_level"].passed  # without the untouched song nothing shows whose step it is
+    check = _by_name(made, source=song)["intro_level"]
+    assert check.passed and "the song itself rises by 1" in check.why and "at bar 17" in check.why
+
+
+@pytest.mark.parametrize("step_db, made_step_db", [(0.0, 0.0), (12.0, 12.0), (0.0, 12.0)])
+def test_an_intro_too_quiet_before_the_entry_stays_a_fault(loop, step_db, made_step_db):
+    made, _ = _rising(loop, -5.0, made_step_db)          # 5 dB under the bars it runs into, or a step the song lacks
+    _, song = _rising(loop, 0.0, step_db)
+    if made_step_db != step_db:
+        made, _ = _rising(loop, 0.0, made_step_db)
+    assert not _by_name(made, source=song)["intro_level"].passed
+
+
 def test_muted_beat_and_gap(loop):
     x = loop.copy()
     x[9 * BEAT : 10 * BEAT] = 0.0
@@ -801,3 +826,32 @@ def test_beat_one_is_not_guessed_when_a_fill_drowns_the_clap():
         hit(b + 0.5, 0.35 * tom)
     filled = fc.check_start(x.mean(axis=1)[::2].astype(float), BPM)
     assert not filled.judged and filled.value is None
+
+
+def _with_rests(loop, rests=()):
+    """A loop with a tune over it, so that every place sounds like itself alone; ``rests``: (first beat, last beat) of silence."""
+    rng, t = np.random.default_rng(11), np.arange(BEAT) / RATE
+    tune = np.concatenate([np.sin(2 * np.pi * hz * t) for hz in rng.choice(np.arange(220, 880), len(loop) // BEAT, replace=False)])
+    x = loop.copy()
+    x[: len(tune)] += 0.08 * tune[:, None].astype(np.float32)
+    for a, b in rests:
+        x[int(a * BEAT) : int(b * BEAT)] = 0.0
+    return x
+
+
+def test_a_rest_the_untouched_song_has_there_is_its_own(loop):
+    rests = [(k + 0.55, k + 0.95) for k in (5, 9, 13)]                 # 200 ms before a beat, as one real song rests in nearly every bar
+    song = _with_rests(loop, rests)
+    alone = _by_name(song)["intro_gaps"]
+    assert not alone.passed and "cuts out" in alone.why                 # without the song nobody can tell
+    found = _by_name(song, source=song)["intro_gaps"]
+    assert found.passed and "The song's own rest at bar 2" in found.why
+
+
+def test_a_hole_of_ours_stays_a_fault_also_beside_the_songs_own_rests(loop):
+    rests = [(5.55, 5.95)]
+    song = _with_rests(loop, rests)
+    cut = song.copy()
+    cut[int(10.5 * BEAT) : int(10.5 * BEAT) + int(0.16 * RATE)] = 0.0   # 160 ms where the original plays on
+    found = _by_name(cut, source=song)["intro_gaps"]
+    assert not found.passed and "cuts out" in found.why and found.bar == 3

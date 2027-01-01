@@ -7,7 +7,8 @@ when the intro is the song's own music, a plain switch on the bar line; a noise 
 intro's gain glides back to the song's level inside the song's own audio. Level: an intro of the song's own music is
 compared with the 4 bars it runs into (over 2.5 dB under them it is raised to 1 dB under, at most 4 dB; a joined one over
 1 dB over them is lowered), is never turned up so far that it ends over 1 dB above the
-first full bar (unless the song does), and gets a 3 dB shelf only when its bass is over 4 dB out; what it cannot meet is a
+first full bar (unless the song does), and gets a 3 dB shelf only when its bass is over 4 dB out (what a shelf down takes
+off a lowered intro's level is given back); what it cannot meet is a
 line in the report. Dead silence after the song's last sound is cut to one second. Bars of the song's own intro that fall out (a voice
 taken out, or one bar under a level intro) are raised, and silence inside it gets the groove's own drums,
 the same beat of another bar, or the ring of the beat
@@ -28,13 +29,14 @@ reported; unevenness inside the groove is reported, not repaired; nothing here h
 
 from __future__ import annotations
 
+from contextvars import ContextVar
 from dataclasses import replace
 
 import numpy as np
 from scipy.ndimage import maximum_filter1d
 from scipy.signal import butter, resample_poly, sosfilt, sosfiltfilt
 
-from . import fades, file_check, fx, groove_loop, loudness
+from . import fades, file_check, fx, groove_loop, intro_expect, loudness
 from .groove_types import BEATS, PLAN_AFTER_BARS, STEMS, Edit, Groove, Song
 from .intro_fx import freeverb
 from .limiter import peak_envelope, smooth_gain, true_peak_db
@@ -66,7 +68,7 @@ OWN_SHELF_FROM_DB = 4.0  # ... and its bass is not touched at all unless it is f
 OWN_MATCH_BARS = 4  # its level is compared with these bars it runs into, never with the song's fullest part
 OWN_UNDER_DB = 2.5  # up to this far under them it gets no gain (0.3 to 2.1 dB under were approved by ear)
 OWN_RAISED_TO_DB = 1.0  # ... a quieter one is raised to this far under them
-OWN_OVER_DB = 1.0  # a joined intro over them by more than this is lowered to half of it; a continuous one is the song's
+OWN_OVER_DB = 1.0  # a joined intro over them by more than this is lowered to just inside it; a continuous one is the song's
 HEARD_HIGHPASS_HZ = 60.0  # an intro's level as it is heard: without the sub-bass, which the levels above count in full
 HEARD_UNDER_DB = 2.8  # ... that far under the same measure of the bars it runs into is past the owner's references
 HEARD_RAISED_TO_DB = 1.5  # ... and it is raised to this far under them (the references' median is 0.5 under)
@@ -140,6 +142,8 @@ LEVEL_RETRY_MARGIN_DB = 0.2  # ... aiming this far inside the check's limit (the
 END_SOUND_DB = -60.0  # the song's last sound: the last 50 ms this close to its overall level (a fade-out stays whole)
 END_KEEP_S = 1.0  # silence kept after it
 END_FADE_S = 0.05  # and the file ends at digital zero
+# The level ways added for DJAI-655. True: on, so that each can be called by itself. ``finish`` turns them off first.
+_NEW_WAYS: ContextVar[bool] = ContextVar("new_ways", default=True)
 
 
 # ---- measuring ----------------------------------------------------------------------------------------------
@@ -342,8 +346,11 @@ def preroll(groove: Groove, song: Song, n: int) -> np.ndarray:
         lead = np.array(song.mix[a - n : a], np.float32)
     else:
         names = [k for k in STEMS if k != "vocals" and (k in groove.layers or not groove.layers)]
-        lead = sum(song.stems[k][a - n : a] for k in names or ("drums", "bass", "other"))
-        lead = lead * np.float32(groove.report.get("stem_gain") or 1.0)  # the loop stage may have rescaled the stems
+        if song.played and np.any(groove.layers.get("other", 1.0)):
+            lead = np.array(song.voiceless[a - n : a], np.float32)
+        else:
+            lead = sum(song.stems[k][a - n : a] for k in names or ("drums", "bass", "other"))
+            lead = lead * np.float32(groove.report.get("stem_gain") or 1.0)  # the loop stage may have rescaled the stems
     for name, layer in groove.layers.items():
         if name not in STEMS and name != "rest":  # a beat laid on top carries on from the end of its own loop
             lead = lead + layer[-n:]
@@ -385,7 +392,8 @@ def own_gain(groove: Groove, song: Song, line: int) -> tuple[float, dict]:
     if diff > OWN_UNDER_DB:
         gain = min(diff - OWN_RAISED_TO_DB, OWN_MAX_GAIN_DB)
     elif -diff > OWN_OVER_DB and (not groove.report.get("continuous") or groove.report.get("handed_over")):
-        gain = max(diff + OWN_OVER_DB / 2, -OWN_MAX_GAIN_DB)
+        lower = diff + (OWN_OVER_DB - MARGIN_DB if _NEW_WAYS.get() else OWN_OVER_DB / 2)  # new: as far as the rule asks
+        gain = max(lower, -OWN_MAX_GAIN_DB)
     first = next((v for v in heads if v >= max(heads) - OWN_FULL_BAR_DB), heads[0])  # the first full bar
     end = _db(groove.audio[-bar:])
     before = _db(song.mix[line - bar : line]) if line >= bar else -np.inf
@@ -495,26 +503,39 @@ def _bar_gains(groove: Groove, level: list[float]) -> dict[int, float]:
 
 
 def even_bars(groove: Groove, song: Song) -> tuple[Groove, dict]:
-    """``groove`` with its fallen-out bars raised (every layer alike, ramped inside the bar's first and last 1/8 beat)."""
+    """``groove`` with its fallen-out bars raised (every layer alike, ramped inside the bar's first and last 1/8 beat).
+    With the new ways a raise lifts the bar, not the intro's highest peak: a hit that would stand over every peak the loop
+    had is held at that height, or the whole intro would be turned down for it (``MAX_INTRO_GR_DB``)."""
     n, bar = groove.n_bars, song.bar
     cuts = [int(round(k * bar)) for k in range(n + 1)]
     gains = _bar_gains(groove, [levels(groove.audio[a:b], song.rate)["rms"] for a, b in zip(cuts, cuts[1:])])
     if not gains:
         return groove, {}
-    return turn_bars(groove, song, gains), {f"bar {k + 1}": round(float(db), 1) for k, db in sorted(gains.items())}
+    raised = turn_bars(groove, song, gains)
+    if _NEW_WAYS.get():
+        hold = smooth_gain(peak_envelope(raised.audio), float(peak_envelope(groove.audio).max()), song.rate)[:, None]
+        raised = replace(raised, audio=raised.audio * hold, layers={name: x * hold for name, x in raised.layers.items()})
+    return raised, {f"bar {k + 1}": round(float(db), 1) for k, db in sorted(gains.items())}
 
 
 def turn_bars(groove: Groove, song: Song, gains: dict[int, float]) -> Groove:
-    """``groove`` with the bars in ``gains`` (0 = first) turned by those dB."""
+    """``groove`` with the bars in ``gains`` (0 = first) turned by those dB, each ramped inside its own first and last 1/8
+    beat. With the new ways, between two turned bars the gain goes straight from one to the other before the line, and the
+    intro starts at its own: a ramp back to 0 dB there would dip every downbeat."""
     cuts = [int(round(k * song.bar)) for k in range(groove.n_bars + 1)]
     env = np.ones(len(groove.audio), np.float32)
     ramp = int(song.bar / BEATS / 8)
+    new = _NEW_WAYS.get()
     for k, db in gains.items():
         a, b = cuts[k], cuts[k + 1]
         shape = np.ones(b - a, np.float32)
-        shape[:ramp] = np.linspace(0.0, 1.0, ramp)
-        shape[-ramp:] = np.linspace(1.0, 0.0, ramp)
+        if not new or (k and k - 1 not in gains):
+            shape[:ramp] = np.linspace(0.0, 1.0, ramp)
+        if not new or k + 1 not in gains:
+            shape[-ramp:] = np.linspace(1.0, 0.0, ramp)
         env[a:b] = 1.0 + (10 ** (db / 20) - 1.0) * shape
+        if new and k + 1 in gains:
+            env[b - ramp : b] = np.linspace(10 ** (db / 20), 10 ** (gains[k + 1] / 20), ramp)
     layers = {name: x * env[:, None] for name, x in groove.layers.items()}
     return replace(groove, audio=groove.audio * env[:, None], layers=layers)
 
@@ -535,7 +556,7 @@ def hand_over(groove: Groove, song: Song) -> tuple[Groove, list]:
     out = turn_bars(groove, song, env)
     w = info.get("fallen_bed_bar")
     if w is not None:
-        bed = {s: groove_loop.render_loop(song.stems[s], song, w, 4, n) for s in ("bass", "other")}
+        bed = {s: groove_loop.render_loop(x, song, w, 4, n) for s, x in (("bass", song.stems["bass"]), ("other", song.melody))}
         gain = 10 ** ((usual - groove_loop.BED_UNDER_DB - _db(bed["bass"] + bed["other"])) / 20)
         ramp = np.zeros(total, np.float32)
         for k in fallen:
@@ -788,6 +809,9 @@ def lead_audio(song: Song, groove: Groove, f: dict, beats: int, head: int) -> tu
     if pickup:
         gate[-pickup:] = 1.0
         gate[-pickup : len(gate) - pickup + k] = np.linspace(0.0, 1.0, k)
+    if song.played:                                 # the voice's stem is not all of the voice: the cut without it is
+        bare = np.pad(song.voiceless[max(0, a) : line], ((max(0, -a), 0), (0, 0))).astype(np.float32)
+        return bare + (mix - bare) * gate[:, None], "instrumental and pickup"
     return mix - voice * (1.0 - gate)[:, None], "instrumental and pickup"
 
 
@@ -926,13 +950,49 @@ def trim_end(rest: np.ndarray, rate: int) -> tuple[np.ndarray, float]:
     return out, (len(rest) - keep) / rate
 
 
+END_ROOM_DB = 0.15  # under the check's limit, so the encoder does not put the intro's end back over it
+END_TRIES = 3
+
+
 def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0, level_nudge_db: float = 0.0) -> Edit:
     """Join ``groove`` to ``song`` at ``groove.entry_bar`` and finish the file (see the module docstring). The repairs
     of the intro (``REPAIRS``) are kept only if the finished file's checks gain by them (``lost_by``); the
     ones left out are named in ``report["repairs_dropped"]``. Last, the whole file goes to the published loudness.
     ``level_nudge_db`` moves the intro against the song (a listener's "louder" or "quieter"). An intro of the song's
     own music whose bass the file check still fails, and any intro short of bass, gets ``keep_bass``; before that an
-    intro that reads too quiet once published is raised once (``raise_quiet``)."""
+    intro that reads too quiet once published is raised once (``raise_quiet``).
+
+    The newer level ways (``_NEW_WAYS``: ``own_gain``, the shelf's give-back, no ramp between raised bars, the held peak)
+    are tried only on a file that raises an alarm without them, and kept only if they clear some of it and raise none:
+    a file without an alarm stays byte for byte as it was (DJAI-680)."""
+    def made(new: bool) -> Edit:
+        token = _NEW_WAYS.set(new)
+        try:
+            return _made(groove, song, shape, seed, level_nudge_db)
+        finally:
+            _NEW_WAYS.reset(token)
+
+    old = made(False)
+    before = _alarms(old, song)
+    if not before:
+        return old
+    new = made(True)
+    if not _alarms(new, song) < before:
+        return old
+    return replace(new, report={**new.report, "listener_ways": sorted(before)})
+
+
+def _alarms(edit: Edit, song: Song) -> set[str]:
+    """The names of the finished-file checks that fail, and of what the intro lost against the material it was made of
+    (``intro_expect.lost``). The true peak is not one: the export holds that ceiling itself."""
+    names = {c.name for c in _file_checks(edit, song) if c.judged and not c.passed and not c.advisory and c.name != "true_peak"}
+    if edit.plan is not None:
+        got = edit.audio[edit.beat0:].mean(axis=1)
+        names |= {f["check"] for f in intro_expect.lost(got, edit.plan, edit.rate, edit.bpm, edit.intro_bars)}
+    return names
+
+
+def _made(groove: Groove, song: Song, shape: str, seed: int, level_nudge_db: float) -> Edit:
     base = _repaired(groove, song, shape, seed)
     out = publish(base, level_nudge_db)
     base, out = raise_quiet(base, out, song, level_nudge_db)
@@ -940,7 +1000,27 @@ def finish(groove: Groove, song: Song, *, shape: str = "auto", seed: int = 0, le
     bass = level_checks(out.audio, out.rate, out.bpm, out.intro_bars)[1]
     if own_music or (not bass.passed and (bass.value or 0.0) < 0):
         out = keep_bass(base, out, song, level_nudge_db)
-    return out
+    return out if level_nudge_db > 0 else end_level(out, song)
+
+
+def end_level(edit: Edit, song: Song) -> Edit:
+    """``edit`` with the intro turned down, on the finished sound, until it ends no more over the song's first full bars
+    than the file check allows. An intro that passes, or whose step the song itself makes, is returned as it is."""
+    def mono(audio: np.ndarray, rate: int) -> np.ndarray:
+        g = int(np.gcd(file_check.ASR, rate))
+        return resample_poly(audio.mean(axis=1, dtype=np.float64), file_check.ASR // g, rate // g)
+
+    source, beat = mono(song.mix, song.rate), 60.0 / edit.bpm * edit.rate
+    audio, down = edit.audio, 0.0
+    for _ in range(END_TRIES):
+        found = file_check.check_intro_end(mono(audio, edit.rate), edit.bpm, edit.intro_bars, source)
+        if found.passed or not found.judged or found.value is None:
+            break
+        down += float(found.value - found.limit) + END_ROOM_DB
+        audio = nudge_intro(edit.audio, edit.entry, beat, -down)
+    if not down:
+        return edit
+    return replace(edit, audio=audio, report={**edit.report, "intro_end_turned_down_db": round(down, 2)})
 
 
 def _file_checks(edit: Edit, song: Song) -> list:
@@ -983,20 +1063,26 @@ def raise_quiet(base: Edit, out: Edit, song: Song, level_nudge_db: float = 0.0) 
     return raised, trial
 
 
-def _bass_moved(base: Edit, shelf_db: float, ceiling_db: float, *, tame: bool = True) -> tuple[Edit, float]:
+def _bass_moved(base: Edit, shelf_db: float, ceiling_db: float, *, tame: bool = True,
+                give_back: bool = False) -> tuple[Edit, float]:
     """``(edit, dB)``: ``base`` with the intro's bass shelved by ``shelf_db``, back to nothing before the switch, and,
     when the bass is to stay or grow, the intro's hits brought under ``ceiling_db`` (``tame_hits``), so that the
     published level's limiter does not take the bass off them again. The dB is how far the hits came down."""
     audio, entry, rate = base.audio, base.entry, base.rate
+    was, back = base.report["level"], 0.0
     if shelf_db:
         intro = audio[:entry]
-        moved = intro + (low_shelf(intro, rate, shelf_db) - intro) * _back_to_the_song(entry, rate)
+        shelved = low_shelf(intro, rate, shelf_db)
+        if give_back and shelf_db < 0 and was["intro_gain_db"] < 0:     # turned down already: what the shelf takes comes back
+            back = float(np.clip(_db(intro) - _db(shelved), 0.0, -was["intro_gain_db"]))
+            shelved = shelved * np.float32(10 ** (back / 20))
+        moved = intro + (shelved - intro) * _back_to_the_song(entry, rate)
         audio = np.concatenate([moved.astype(np.float32), audio[entry:]])
     down = 0.0
     if tame and shelf_db >= 0:
         audio, down = tame_hits(audio, entry, rate, ceiling_db)
-    was = base.report["level"]
-    report = {**base.report, "level": {**was, "bass_shelf_db": round(was["bass_shelf_db"] + shelf_db, 2)}}
+    report = {**base.report, "level": {**was, "bass_shelf_db": round(was["bass_shelf_db"] + shelf_db, 2),
+                                       "intro_gain_db": round(was["intro_gain_db"] + back, 2)}}
     return replace(base, audio=audio, report=report), down
 
 
@@ -1019,12 +1105,14 @@ def keep_bass(base: Edit, out: Edit, song: Song, level_nudge_db: float = 0.0) ->
     ours = not short and base.report["level"]["intro_gain_db"] >= now.value - BASS_WINDOW_DB   # raised over by us
     near = abs(now.value) <= OWN_SHELF_FROM_DB
     shelves = BASS_LAST_DB if short or ours or not near else ()  # a bass that near and over is not shelved
-    for step in ((0.0,) if short else ()) + shelves:
+    # each step of a lowered intro first with the level given back
+    lowered = _NEW_WAYS.get() and not short and base.report["level"]["intro_gain_db"] < 0
+    for step, give_back in [(0.0, False)] * short + [(x, y) for x in shelves for y in ((True, False) if lowered else (False,))]:
         shelf = step if short else -step
         if abs(base.report["level"]["bass_shelf_db"] + shelf) > OWN_SHELF_RANGE_DB[1]:
             continue
         plain_lift = short and near and shelf > 0  # no taming: nothing is squashed to make room for it
-        moved, down = _bass_moved(base, shelf, ceiling, tame=not plain_lift)
+        moved, down = _bass_moved(base, shelf, ceiling, tame=not plain_lift, give_back=give_back)
         if not shelf and not down:
             continue
         trial = publish(moved, level_nudge_db)
@@ -1116,16 +1204,36 @@ def _back_to_the_song(frames: int, rate: int) -> np.ndarray:
     return ramp[:, None].astype(np.float32)
 
 
-def _to_standard(audio: np.ndarray, entry: int, rate: int) -> tuple[np.ndarray, dict, float]:
+def _to_standard(audio: np.ndarray, entry: int, rate: int, bpm: float) -> tuple[np.ndarray, dict, float]:
+    """``_at_standard``; when the file it makes has lost low hits by the sheet's own check, the same with the limiter
+    held off them (the loudness target gives way, not the song's hits). A file without that alarm is left as it is."""
+    out, level, tamed = _at_standard(audio, entry, rate)
+    if not loses_low_hits(audio * np.float32(10 ** (level["gain_db"] / 20)), out, entry, rate, bpm):
+        return out, level, tamed
+    return _at_standard(audio, entry, rate, hit_cap=True)
+
+
+def loses_low_hits(made: np.ndarray, done: np.ndarray, entry: int, rate: int, bpm: float) -> bool:
+    """Whether the song of ``done`` has lost or weakened low hits against ``made`` (the same file at the same gain,
+    not limited), read by the function and limits of the sheet's ``kicks`` line."""
+    from .song_check import plain  # the sheet's reading; it imports the file checks
+
+    bar = BEATS * 60.0 / bpm
+    found = plain.compare_kicks(done.mean(axis=1), made.mean(axis=1), None, entry_s=entry / rate, bar_s=bar,
+                                their_bar_s=bar, about_s=entry / rate, intro_bars=int(round(entry / rate / bar)))
+    return bool(found.gone or found.weak)
+
+
+def _at_standard(audio: np.ndarray, entry: int, rate: int, *, hit_cap: bool = False) -> tuple[np.ndarray, dict, float]:
     """``to_standard``; when peaks keep the file under the target and the intro's hits are the highest of them, once more
     with those tamed, so a drum intro neither holds the whole song down nor sinks under it in the limiter. Kept only when
     it is worth it (``TAME_WORTH_LU``). The last value is ``tame_hits``' dB."""
-    out, level = to_standard(audio, rate)
+    out, level = to_standard(audio, rate, hit_cap=hit_cap) if hit_cap else to_standard(audio, rate)
     if not level["capped"] or true_peak_db(audio[:entry]) <= true_peak_db(audio[entry:]):
         return out, level, 0.0
     fits = CEILING_DBTP - CODEC_MARGIN_DB - (TARGET_LUFS - level["before_lufs"])  # needs no limiting at the target
     tamed, over = tame_hits(audio, entry, rate, fits)
-    after, reached = to_standard(tamed, rate)
+    after, reached = to_standard(tamed, rate, hit_cap=hit_cap) if hit_cap else to_standard(tamed, rate)
     if reached["after_lufs"] - level["after_lufs"] < TAME_WORTH_LU:
         return out, level, 0.0
     return after, reached, over
@@ -1137,7 +1245,7 @@ def publish(edit: Edit, level_nudge_db: float = 0.0) -> Edit:
     bar = BEATS * 60.0 / edit.bpm * rate
     if level_nudge_db:
         audio = nudge_intro(audio, entry, bar / BEATS, level_nudge_db)
-    audio, level, tamed = _to_standard(audio, entry, rate)
+    audio, level, tamed = _to_standard(audio, entry, rate, edit.bpm)
     measured, fit = _measure(audio, rate, edit.bpm, entry, bar, pre)
     was, last = edit.report["level"], entry - int(round(bar))
     warnings = list(edit.report["warnings"])
@@ -1206,12 +1314,17 @@ def _finish(groove: Groove, song: Song, shape: str, seed: int, repairs: set, did
     if own_music:
         level_warning = None
 
+    def shelf_cost(shelf_db: float) -> float:
+        """What the shelf takes off the intro's whole level, dB (0 for a shelf up)."""
+        return max(_db(own) - _db(low_shelf(own, rate, shelf_db)), 0.0) if shelf_db < 0 else 0.0
+
     def gain_for(shelf_db: float) -> float:
-        if own_music:
-            return own_level
+        if own_music:                       # turned down once, not twice: what a bass shelf takes is given back
+            return min(own_level + shelf_cost(shelf_db), 0.0) if give_back else own_level
         rms = levels(low_shelf(own, rate, shelf_db), rate)["rms"]
         return float(np.clip(target - rms, -max_gain, max_gain))
 
+    give_back = _NEW_WAYS.get() and own_music and own_level < 0
     before = levels(own, rate)
     entry_levels = levels(_span(song.mix, line, song.at(groove.entry_bar + LEVEL_AFTER_BARS)), rate)
     gain_db = gain_for(0.0)
@@ -1315,23 +1428,31 @@ def _finish(groove: Groove, song: Song, shape: str, seed: int, repairs: set, did
         untouched = level_checks(assemble(gain_db, 0.0)[0], rate, song.bpm, groove.n_bars)[1]
         if abs(untouched.value or 0.0) <= OWN_SHELF_FROM_DB:
             shelf_range = (0.0, 0.0)
-    for _ in range(SHELF_STEPS):
-        level_check, bass_check = level_checks(assemble(gain_db, shelf_db)[0], rate, song.bpm, groove.n_bars)
-        off = bass_check.value or 0.0
-        step = limit - off - 0.05 if off > limit else -limit - off + 0.05 if off < -limit else 0.0
-        new = float(np.clip(shelf_db + step, *shelf_range))
-        floor_db = -(MAX_UNDER_FULLEST_DB - MARGIN_DB)
-        short = floor_db - (level_check.value or 0.0) if level_check.limit == -MAX_UNDER_FULLEST_DB else 0.0
-        moved = target
-        if short > 0.02:  # the finished file reads too far under the fullest part
-            moved = min(target + short, max(target, level_range(refs)[1]))
-        elif new == shelf_db:  # the shelf is used up (or not needed): give way with the level, inside its own limits
-            moved = float(np.clip(target + step, *level_range(refs)))
-        if new == shelf_db and gain_for(new) == gain_db and moved == target:
+    for _ in range(2 if give_back else 1):  # the second time as it is: no level given back, where that costs the bass
+        for _ in range(SHELF_STEPS):
+            level_check, bass_check = level_checks(assemble(gain_db, shelf_db)[0], rate, song.bpm, groove.n_bars)
+            off = bass_check.value or 0.0
+            step = limit - off - 0.05 if off > limit else -limit - off + 0.05 if off < -limit else 0.0
+            lowest = shelf_range[0]
+            if give_back and lowest < 0:      # ... and the shelf may go on by that much: as much bass as before
+                lowest = max(lowest - (gain_for(shelf_db) - own_level), SHELF_RANGE_DB[0])
+            new = float(np.clip(shelf_db + step, lowest, shelf_range[1]))
+            floor_db = -(MAX_UNDER_FULLEST_DB - MARGIN_DB)
+            short = floor_db - (level_check.value or 0.0) if level_check.limit == -MAX_UNDER_FULLEST_DB else 0.0
+            moved = target
+            if short > 0.02:  # the finished file reads too far under the fullest part
+                moved = min(target + short, max(target, level_range(refs)[1]))
+            elif new == shelf_db:  # the shelf is used up (or not needed): give way with the level, inside its own limits
+                moved = float(np.clip(target + step, *level_range(refs)))
+            if new == shelf_db and gain_for(new) == gain_db and moved == target:
+                break
+            target, shelf_db = moved, new
+            gain_db = gain_for(shelf_db)
+        bass_check = level_checks(assemble(gain_db, shelf_db)[0], rate, song.bpm, groove.n_bars)[1]
+        if bass_check.passed or not give_back:
             break
-        target, shelf_db = moved, new
-        gain_db = gain_for(shelf_db)
-    bass_check = level_checks(assemble(gain_db, shelf_db)[0], rate, song.bpm, groove.n_bars)[1]
+        give_back, target, shelf_db = False, aim, 0.0
+        gain_db = gain_for(0.0)
     bass_given_up = not bass_check.passed
     if bass_given_up:  # it fails either way (an entry with little bass): keep the groove whole, judge by the fullest part
         target, shelf_db = aim, 0.0

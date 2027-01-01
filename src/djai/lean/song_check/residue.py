@@ -287,13 +287,13 @@ class Sixteenth:
 READ_DB, BESIDE_S = 20.0, 0.03
 
 
-def sixteenths(file: np.ndarray, source: np.ndarray, walk: tuple, rate: int, *, min_like: float = 0.7) -> list[Sixteenth]:
+def sixteenths(file: np.ndarray, source: np.ndarray, walk: tuple, rate: int, *, min_like: float = 0.7, hz: tuple[float | None, float] = (None, 150.0)) -> list[Sixteenth]:
     """Every sixteenth of the bars found, its low end (under 150 Hz) in the file and in the recording at one level for the whole song. Each beat of the recording is put in
     place for itself. A sixteenth is read where either stands less than ``READ_DB`` under the loud ones.
 
     The method is the hand reading that named the doubled hits of three real songs (29 December 2026); in bars where nothing was laid the two differed by 0.3 dB at most
-    on four real songs. ``walk``: ``plain.Bar`` of every bar."""
-    low = butter(4, 150, "lowpass", fs=rate, output="sos")
+    on four real songs. ``hz``: another band than the low end. ``walk``: ``plain.Bar`` of every bar."""
+    low = butter(4, hz[1], "lowpass", fs=rate, output="sos") if hz[0] is None else butter(4, hz, "bandpass", fs=rate, output="sos")
     ours, theirs = (sosfiltfilt(low, np.asarray(x, np.float64)) for x in (file, source))
     slack, beats = int(BESIDE_S * rate), []
     for k, (here, there, long, like) in enumerate(walk):

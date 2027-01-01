@@ -28,6 +28,7 @@ LOW_HZ, HIGH_HZ = 180.0, (1200.0, 6000.0)
 MIN_ATTACKS = 4
 MIN_MATCH, RIVAL = 0.6, 0.92      # a bar's pattern must match the song's this well, and its best place beat the next by this
 BINS = 200
+EARLY_BEATS = 0.1                  # a first hit may come this early
 ENDING_DB = -40.0                  # a bar this far under the song's level at its end is its last ring
 DRIFT_BARS, DRIFT_JUDGED = 16, 4     # a drift is read over stretches this long, holding this many judged bars
 
@@ -67,14 +68,21 @@ def _lag(turned: list[np.ndarray], h: np.ndarray) -> tuple[float, float, float]:
     return ((best + BINS // 2) % BINS - BINS // 2) / BINS, float(score[best]), rival
 
 
-def bar_lags(times: np.ndarray, strengths: np.ndarray, beat0: float, beat: float, bars: int) -> list[float | None]:
-    """Per bar, seconds the bar's pattern sits after the song's own; None where it cannot be judged."""
-    u = (np.asarray(times) - beat0) / beat
+def pattern(u: np.ndarray, strengths: np.ndarray) -> np.ndarray | None:
+    """The pattern within the beat of these attacks (``u``: places in beats), None where they are too few."""
     if len(u) < 4 * MIN_ATTACKS:
-        return [None] * bars
+        return None
     template = _fold(u, strengths, BINS)
     template = template - template.mean()
-    template /= np.linalg.norm(template) + 1e-12
+    return template / (np.linalg.norm(template) + 1e-12)
+
+
+def bar_lags(times: np.ndarray, strengths: np.ndarray, beat0: float, beat: float, bars: int, against: np.ndarray | None = None) -> list[float | None]:
+    """Per bar, seconds the bar's pattern sits after the song's own (or ``against``, a ``pattern``); None where it cannot be judged."""
+    u = (np.asarray(times) - beat0) / beat
+    template = pattern(u, strengths) if against is None else against
+    if template is None or not len(u):
+        return [None] * bars
     turned = _turned(template)
     loud = 0.2 * float(np.median(strengths))
     out: list[float | None] = []
@@ -114,6 +122,40 @@ def check_bars(parts: dict[str, np.ndarray], rate: int, bpm: float, beat0: float
     for i in ending(parts, rate, beat0, BEATS * beat, bars):
         found[i] |= {"state": "not judged", "off_ms": 0.0, "ending": True}
     return found
+
+
+def check_song_apart(mono: np.ndarray, rate: int, bpm: float, beat0: float, bars: int, intro_bars: int, tracked: np.ndarray | None = None,
+                     tracked_song: np.ndarray | None = None) -> list[dict]:
+    """``check_bars`` of a finished file whose first ``intro_bars`` are a made intro, so that no bar of the song leans on what the intro is made of (29 December 2026: one bar, the
+    same sound in two files, read 36 ms off beside one intro and clean beside the other). The song's attacks, its pattern and ``tracked_song`` (a tracker's beats on the song part
+    alone, in the file's seconds) are read without the intro; the intro is held against the song's pattern. A song bar that is off by the pattern of the whole song and in
+    place by that of its first or its second half is ``disputed``: the song has more than one pattern."""
+    beat = 60.0 / bpm
+    line = beat0 + intro_bars * BEATS * beat
+    at = max(line - EARLY_BEATS * beat, 0.0)
+    song = np.array(mono[int(at * rate):], np.float32)
+    fade = min(int(0.005 * rate), len(song))
+    song[:fade] *= np.linspace(0.0, 1.0, fade, dtype=np.float32)
+    count, silent = max(bars - intro_bars, 0), np.zeros_like(song)
+    own = {n: (np.asarray(times) + at, s) for n, (times, s) in witnesses({"drums": song, "bass": silent}, rate).items()}
+    kept = {n: (t[t >= at + 0.01], s[t >= at + 0.01]) for n, (t, s) in own.items()}                     # the cut itself is no attack
+    places = {n: ((t - line) / beat, s) for n, (t, s) in kept.items()}
+
+    def read(attacks_of: dict, first_line: float, n: int, against: dict[str, np.ndarray | None], beats: np.ndarray | None) -> list[dict]:
+        lags = {name: bar_lags(t, s, first_line, beat, n, against[name]) if against[name] is not None else [None] * n for name, (t, s) in attacks_of.items()}
+        if beats is not None:
+            lags["tracker"] = tracked_lags(beats, first_line, beat, n)
+        return [verdict({k: v[i] for k, v in lags.items() if v[i] is not None}) for i in range(n)]
+    whole = {n: pattern(u, s) for n, (u, s) in places.items()}
+    halves = [{n: pattern(u[side(u)], s[side(u)]) for n, (u, s) in places.items()} for side in (lambda u: u < BEATS * count / 2, lambda u: u >= BEATS * count / 2)]
+    found = read(kept, line, count, whole, tracked_song)
+    for other in (read(kept, line, count, half, tracked_song) for half in halves):
+        found = [{**f, "state": "disputed", "off_ms": 0.0} if f["state"] == "off" and o["state"] == "ok" else f for f, o in zip(found, other)]
+    for i in ending({"drums": song, "bass": silent, "other": silent}, rate, line - at, BEATS * beat, count):
+        found[i] |= {"state": "not judged", "off_ms": 0.0, "ending": True}
+    before = np.asarray(mono[:int((line + EARLY_BEATS * beat) * rate)], np.float32)
+    intro = read(witnesses({"drums": before, "bass": np.zeros_like(before)}, rate), beat0, min(intro_bars, bars), whole, tracked)
+    return [{"bar": i + 1, **f} for i, f in enumerate([*intro, *found])]
 
 
 def ending(parts: dict[str, np.ndarray], rate: int, beat0: float, bar_s: float, bars: int) -> list[int]:

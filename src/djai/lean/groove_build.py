@@ -33,11 +33,13 @@ import zlib
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import asdict, replace
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
 from scipy.signal import resample_poly
 
+from . import map_retry
 from . import SAMPLE_RATE, audio_io, owner_gate, tempo_grid
 from .groove_types import BEATS, Check, Edit, Groove, Song
 
@@ -102,6 +104,7 @@ VOCAL_CUT_S = 0.1       # as ``ear_audit``'s "vocal_cut" looks before the switch
 LINE_TOL_BEATS = 0.5    # ... and the same allowance in the check that no lyric line is before the entry
 START_LIMIT_BARS = 9  # beat 1 to the first sung phrase (DJAI-478): our 8 bars and one of pickup
 WHISPER_MODEL = "large-v3-turbo"  # song_map's own default
+PICKUP_BREAK_DB = 20.0  # a voice this far under the pick-up's own level is a pause: what is sung before it is not the pick-up
 VOCAL_LIMIT_DB = -20.0  # leftover vocal per intro bar, dB under the groove (INTROS-V3 acceptance 5)
 NEEDS = ("none", "reinforce", "beat")        # beat_layer.needs()["action"]
 MAX_RELISTENS = 1  # one rebuild is heard again: each listen is paid for, so two ``verify`` calls a track at most
@@ -756,6 +759,8 @@ def _cleaned(song: Song, groove: Groove, trace: list) -> Groove:
     left alone; a cleaner that fails leaves the plain sum and says so in the trace."""
     if "rest" in groove.layers or groove.window_bar is None or groove.report.get("continuous"):
         return groove
+    if song.played:
+        return _without_leak(song, groove, trace)
     try:
         with _stage(trace, "stem_clean") as line:
             gain = np.float32(groove.report.get("stem_gain", 1.0))
@@ -779,6 +784,22 @@ def _cleaned(song: Song, groove: Groove, trace: list) -> Groove:
     return replace(groove, audio=audio, layers=layers, report={**groove.report, "stem_clean": made["report"]})
 
 
+def _without_leak(song: Song, groove: Groove, trace: list) -> Groove:
+    """A loop made of the played cuts, which are the song without its voice already: only what the splitter left of the
+    voice is taken out, and only where a short stretch of it can be heard (``groove_loop.voice_left``)."""
+    loops = _module("groove_loop")
+    voice = loops.render_like(song.stems["vocals"], song, groove) * np.float32(groove.report.get("stem_gain", 1.0))
+    left = loops.voice_left(groove.audio, voice, song.rate)
+    if left <= loops.VOICE_LEFT_DB:
+        return groove
+    with _stage(trace, "stem_clean") as line:
+        audio = _module("stem_clean").cancel_leak(groove.audio, voice).astype(np.float32)
+        after = loops.voice_left(audio, voice, song.rate)
+        line.update(decision="played cuts, leak cancelled", reason=f"voice left {left:.1f} dB, now {after:.1f} dB")
+    layers = {**groove.layers, "other": groove.layers.get("other", 0.0) + (audio - groove.audio)}
+    return replace(groove, audio=audio, layers=layers)
+
+
 def _pickup_frames(song: Song, groove: Groove) -> int:
     """The end of a continuous intro where the song's own vocal pickup is heard."""
     beats = groove.report.get("pickup_in_audio_beats") or 0.0
@@ -789,13 +810,13 @@ def _pickup_frames(song: Song, groove: Groove) -> int:
 
 
 def _vocal_residues(song: Song, groove: Groove) -> list[float]:
-    """Every intro bar's leftover vocal (``stem_clean.residue_db``: what the vocal stem explains of the groove)."""
+    """Every intro bar's leftover vocal: the most any short stretch of the bar holds (``groove_loop.voice_left``), as the
+    finished file is read. A sum over the bar hid the end of a sung line that stops in its first half."""
     if groove.window_bar is None:
         return []
     loops = _module("groove_loop")
     vocals = loops.render_like(song.stems["vocals"], song, groove)
     vocals = vocals * np.float32(groove.report.get("stem_gain", 1.0))
-    residue_db = _module("stem_clean").residue_db
     out = []
     for i in range(groove.n_bars):
         a, b = int(round(i * song.bar)), int(round((i + 1) * song.bar))
@@ -804,7 +825,7 @@ def _vocal_residues(song: Song, groove: Groove) -> list[float]:
             if b - a < song.bar / BEATS:                          # all of the bar is that voice: nothing is left over in it
                 out.append(NO_VOICE_DB)
                 continue
-        out.append(residue_db(groove.audio[a:b], vocals[a:b], song.rate))
+        out.append(loops.voice_left(groove.audio[a:b], vocals[a:b], song.rate))
     return out
 
 
@@ -833,8 +854,7 @@ def _file_passes(song: Song, groove: Groove, *, bass: bool = True) -> bool:
 
 
 def vocal_check(song: Song, groove: Groove) -> Check:
-    """The worst intro bar's leftover vocal (``stem_clean.residue_db``: what the vocal stem explains of the groove),
-    against ``VOCAL_LIMIT_DB``. The chosen pickup is added later by finishing and is not part of the groove. It cannot
+    """The worst intro bar's leftover vocal (``_vocal_residues``: what the vocal stem explains of the groove), against ``VOCAL_LIMIT_DB``. The chosen pickup is added later by finishing and is not part of the groove. It cannot
     see a voice the separator left out of the vocal stem."""
     worst, bar_no = -60.0, 1
     residues = _vocal_residues(song, groove)
@@ -1184,6 +1204,16 @@ def _count_read(song: Song) -> Song:
     return replace(song, report={**song.report, "count_place": found})
 
 
+def _one_read(song: Song, witnesses: dict) -> Song:
+    """``song`` with beat 1 read on its present count by every witness the grid stage had: the played parts and the
+    tracker's downbeats, where the build has them."""
+    stems = {**song.stems, **witnesses.get("stems", {})}
+    one = _module("beat_one").read(stems, song.rate, song.beat0 / song.rate, 60.0 / song.bpm, song.bars,
+                                   witnesses.get("downbeats"))
+    said = {"shift_beats": one.shift, "margin": one.margin, "known": one.known, "first_choices": one.first_choices}
+    return replace(song, report={**song.report, "beat_one": said})
+
+
 def _counted_anew(song: Song, beats_later: float) -> Song:
     """``song`` with its count moved, and which beat is the 1 read again on the new count."""
     song = _module("song_repair").move_count(song, beats_later)
@@ -1193,7 +1223,132 @@ def _counted_anew(song: Song, beats_later: float) -> Song:
     return _count_read(replace(song, report={**song.report, **said}))
 
 
-def _count_chosen(song: Song) -> Song:
+def _offset_s(song: Song) -> float:
+    """Seconds the drums sit after the grid lines (``grid_view``'s median, as the finished file's ``grid_offset``); 0 where
+    it cannot be read."""
+    try:
+        read = _module("grid_view").measure(song.stems["drums"], bpm=song.bpm, beat1_s=song.beat0 / song.rate, intro_bars=0,
+                                            drums=song.stems["drums"], rate=song.rate)["median_offset_ms"]
+    except ValueError:
+        return 0.0
+    return 0.0 if read is None else float(read) / 1000.0
+
+
+def _votes(choices: dict[str, int]) -> list[int]:
+    """How many of the build's readers of beat 1 begin the bar on each beat; a kick against a clap speaks for both beats of
+    its pair."""
+    votes = [0] * BEATS
+    for name, beat in choices.items():
+        for k in ((beat, (beat + 2) % BEATS) if name == "kick_and_clap" else (beat,)):
+            votes[k] += 1
+    return votes
+
+
+def _most_say(choices: dict[str, int]) -> int | None:
+    """The beat most readers name, two at least and alone. None without one."""
+    votes = _votes(choices)
+    most = max(votes)
+    return votes.index(most) if most >= 2 and votes.count(most) == 1 else None
+
+
+def _halves(choices: dict[str, int]) -> tuple[int, int | None] | None:
+    """``(beat, the beat most readers name or None)`` where the readers are split between ``beat`` and the one half a bar on:
+    those two lead the others, and both are named. None otherwise."""
+    votes = _votes(choices)
+    top = sorted(range(BEATS), key=lambda k: -votes[k])[:2]
+    most = _most_say(choices)
+    beat = most if most is not None else min(top)
+    other = (beat + 2) % BEATS
+    split = votes[beat] >= 2 and votes[other] >= 2 and max(votes[(beat + 1) % BEATS], votes[(beat + 3) % BEATS]) < votes[other]
+    return (beat, most) if split else None
+
+
+def _bar_halves_read(song: Song) -> Song:
+    """``song`` with ``report["bar_half"]``: the rarer events on the beats of its present count (``bar_half``). Recorded for
+    every song, so that songs whose 1 is certain show what it would have said."""
+    stems = {k: song.stems.get(k) for k in ("drums", "bass", "vocals", "other")}
+    if any(v is None for v in stems.values()):
+        return song
+    try:
+        found = {"counts": _module("bar_half").counts(stems, song.rate, song.beat0 / song.rate, 60.0 / song.bpm)}
+    except Exception as exc:  # noqa: BLE001 - one witness fewer, and the record says so
+        found = {"counts": {}, "why": f"it could not be read ({type(exc).__name__})"}
+    return replace(song, report={**song.report, "bar_half": found})
+
+
+def _settled(song: Song) -> Song:
+    """A reading of beat 1 that is not sure, settled where the chords, block by block (``count_place.block_witness``),
+    begin the bar on the beat most readers name. No limit of the reading itself is lowered."""
+    song = _bar_halves_read(song)
+    one = song.report.get("beat_one") or {}
+    if one.get("known"):
+        return song
+    choices = one.get("first_choices") or {}
+    most = _most_say(choices)
+    witness = _module("count_place").block_witness(song.report.get("count_place") or {})
+    if witness is None or witness[0] != most:
+        witness = None
+        if (halves := _halves(choices)) and (found := (song.report.get("bar_half") or {}).get("counts")):
+            verdict, why = _module("bar_half").judge(found, halves[0])
+            if verdict is not None and halves[1] in (None, verdict):       # never against the beat most readers name
+                witness = (verdict, why)
+    if witness is None:
+        return song
+    said = {**one, "shift_beats": witness[0], "known": True, "settled_by": witness[1]}
+    return replace(song, report={**song.report, "beat_one": said})
+
+
+def _open_after_move(one: dict) -> dict:
+    """``one``, the reading after a move, kept open where a reader still begins the bar half a bar from our line: the move
+    proves the pair of beats, not which of the two is the 1. A kick against a clap names both, so it does not count."""
+    half = [k.replace("_", " ") for k, v in (one.get("first_choices") or {}).items() if v == BEATS // 2 and k != "kick_and_clap"]
+    if not half:
+        return one
+    why = f"half a bar from our line by {', '.join(half)}: the 1 or the 3 of the bar is open"
+    return {**{k: v for k, v in one.items() if k != "settled_by"}, "known": False, "open": why}
+
+
+def _one_moved(song: Song, witnesses: dict) -> Song:
+    """The count moved by whole beats onto the 1 the build's own reading hears elsewhere, where that reading leads by its
+    limit and the chords do not turn against it; kept only if beat 1 then reads "on our bar line". ``report["one_move"]``
+    says what was tried."""
+    one = song.report.get("beat_one") or {}
+    shift = one.get("shift_beats")
+    if not shift or not one.get("known"):
+        return song
+    tried = {"beats": shift, "done": False}
+    if against := _module("count_place").turns_against(song.report.get("count_place") or {}, shift):
+        return replace(song, report={**song.report, "one_move": {**tried, "why": against}})
+    moved = _counted_anew(song, shift if shift <= BEATS // 2 else shift - BEATS)
+    late = _module("one_tempo").grid_offset(moved.stems["drums"], moved.rate, moved.bpm, moved.beat0)
+    if late:
+        moved = _counted_anew(moved, late * moved.bpm / 60.0)
+    moved = _settled(_one_read(moved, witnesses))
+    new = moved.report["beat_one"]
+    if not new["known"] or new["shift_beats"]:
+        why = "moved there, the new reading does not say on our bar line: the count stays"
+        return replace(song, report={**song.report, "one_move": {**tried, "why": why, "after": new}})
+    why = f"the 1 was heard {shift} beat(s) after our bar line: the count was moved onto it"
+    return replace(moved, report={**moved.report, "beat_one": _open_after_move(new),
+                                  "one_move": {**tried, "done": True, "why": why, "before": one},
+                                  "reasons": [*moved.report.get("reasons", []), why]})
+
+
+def one_unsettled(report: dict) -> str | None:
+    """Why beat 1 is not settled, from the song's final readings, or None. Such a song is held."""
+    one = report.get("beat_one") or {}
+    if shift := one.get("shift_beats"):
+        tried = (report.get("one_move") or {}).get("why")
+        sure = "" if one.get("known") else " (its readers do not agree)"
+        return f"beat 1 is not settled: the 1 is heard {shift} beat(s) after our bar line{sure}" + (f"; {tried}" if tried else "")
+    place = report.get("count_place") or {}
+    turn = place.get("sixteenths") or 0
+    if place.get("state") == "off" and turn and turn % BEATS == 0:          # whole beats: the chords begin the bar elsewhere
+        return f"beat 1 is not settled: {place.get('why')}"
+    return None
+
+
+def _count_chosen(song: Song, witnesses: dict | None = None) -> Song:
     """The first build's count, moved where the bass and the chords agree on another place in every block and beat 1 then carries the chords (``count_place``): by sixteenths, and then by
     whole beats where the chords turn on another beat. The DJ sees it and may undo it."""
     song = _count_read(song)
@@ -1205,11 +1360,21 @@ def _count_chosen(song: Song) -> Song:
             break
         moves.append(found)
         song = moved
+    witnesses = {**(witnesses or {}), "downbeats": song.report.pop("tracked_downbeats", None)}
     if not moves:
-        return song
+        return _one_moved(_settled(song), witnesses)
+    # a move by whole sixteenths leaves what the hits sit off a sixteenth: the lines are set on them again
+    late = _offset_s(song)
+    if late:       # moved once, by the reading the sheet makes, and kept only if that reading then stands nearer
+        again = _counted_anew(song, late * song.bpm / 60.0)
+        if abs(_offset_s(again)) < abs(late):
+            song = again
     total, why = sum(f["sixteenths"] for f in moves), "; then ".join(f["why"] for f in moves)
-    return replace(song, report={**song.report, "count_chosen": {"sixteenths": total, "why": why, "before": {k: v["share"] for k, v in before["parts"].items()}},
+    song = replace(song, report={**song.report, "count_chosen": {"sixteenths": total, "why": why, "before": {k: v["share"] for k, v in before["parts"].items()}},
                                  "reasons": [*song.report.get("reasons", []), f"the count was moved by {total:+d} sixteenths: {why}"]})
+    if witnesses.get("stems") or witnesses["downbeats"] is not None:
+        song = _one_read(song, witnesses)                  # the moves above read beat 1 without these witnesses
+    return _one_moved(_settled(song), witnesses)
 
 
 def sung_from(song: Song, groove: Groove, loop: Groove | None) -> tuple[bool, float | None]:
@@ -1390,6 +1555,12 @@ def _attempt(label: str, make, shape: str, song: Song, trace: list, seed: int, d
             "kick": kick, **out}
 
 
+def voice_left_over(attempt: dict) -> bool:
+    """Whether the intro still holds a voice that can be heard: the one alarm that lets it be made of the splitter's played
+    cuts (``Song.played``) and not of the stems. An intro without that fault stays as it is, byte for byte."""
+    return any(c.name == "intro_vocal" for c in failures(attempt["checks"]))
+
+
 def best_edit(
     song: Song,
     trace: list,
@@ -1453,7 +1624,22 @@ def _kept_voice_frames(song: Song, groove: Groove, edit: Edit) -> int:
     beats = min(float(groove.report.get("pickup_beats") or 0.0), getattr(_module("groove_finish"), "PICKUP_MAX_BEATS", 2.0))
     pad = getattr(_module("groove_loop"), "PICKUP_PAD_BEATS", 0.0)
     laid = int(round((beats + pad) * edit.rate * 60.0 / edit.bpm)) if beats > 0 else 0
-    return min(max(laid, _pickup_frames(song, groove)), edit.entry - edit.beat0)
+    kept = max(laid, _pickup_frames(song, groove))
+    if kept and groove.report.get("continuous"):
+        kept += _sung_on(song, song.at(groove.entry_bar) - kept, song.at(groove.entry_bar))
+    return min(kept, edit.entry - edit.beat0)
+
+
+def _sung_on(song: Song, start: int, entry: int) -> int:
+    """How many frames before ``start`` the pick-up ``[start, entry)`` is already being sung, without a break: it is placed
+    by beats and can begin up to one beat before the beat that was counted. A voice with a pause after it is not of it."""
+    step, stop = int(0.02 * song.rate), max(start - int(song.bar / BEATS), 0)
+    voice = song.stems["vocals"]
+    least = float(np.mean(np.square(voice[max(start, 0):entry], dtype=np.float64))) * 10 ** (-PICKUP_BREAK_DB / 10)
+    a = start
+    while a - step >= stop and least > 0 and float(np.mean(np.square(voice[a - step:a], dtype=np.float64))) > least:
+        a -= step
+    return start - a
 
 
 def vocal_track(song: Song, groove: Groove, edit: Edit, trim_db: float) -> np.ndarray:
@@ -1899,6 +2085,7 @@ def _track(
     return np.asarray(times, float), np.asarray(downs, float)
 
 
+@map_retry.on_grid_faults
 def build_song(
     song_path: str | Path,
     stems_dir: str | Path,
@@ -1927,6 +2114,7 @@ def build_song(
     remade: str | Path | None = None,
     four_parts: bool = False,
     new_phase: int | None = None,
+    grid_map: list | Callable | None = None,
 ) -> dict:
     """``song_path`` + stems -> ``NN - Artist - Title.mp3`` and ``<stem>_qa.json`` in ``out_dir``. ``beats``:
     ``(beats_s, downbeats_s)`` to skip the tracker. ``debug``: each stage's audio as WAV in ``<stem>_debug/``.
@@ -1999,6 +2187,7 @@ def build_song(
             **({} if mend else {"mend": False}),
             **({} if remade is None else {"remade": Path(remade)}),
             **({"four_parts": True} if four_parts else {}),
+            **({"grid_map": grid_map} if grid_map is not None else {}),
             **({"new_phase": new_phase} if new_phase is not None else {}),
         )
     except (
@@ -2134,6 +2323,7 @@ def _build(
     remade: Path | None = None,
     four_parts: bool = False,
     new_phase: int | None = None,
+    grid_map: list | Callable | None = None,
 ) -> None:
     trace, warnings = rep["trace"], rep["warnings"]
     files = find_stems(stems_dir)
@@ -2169,6 +2359,9 @@ def _build(
     with _stage(trace, "one_tempo") as line:
         song = _module("remade").load(remade) if remade is not None else None
         kept = song is not None
+        witnesses: dict = {}
+        if kept:
+            witnesses = {"stems": {name: song.stems.pop(name) for name in _module("played_cuts").NAMES if name in song.stems}}
         if not kept and mend:
             track = None if beats is not None else _module("grid").estimate_beats
             cuts = _module("played_cuts").read(stems_dir, mix, stems["vocals"])      # as the DJ's deck reads them
@@ -2176,15 +2369,18 @@ def _build(
             if cuts is None:
                 warnings.append("built without the played files: grid not final")
                 rep["grid_final"] = False
-            song = _module("bar_mend").remake_mended(mix, stems, times, downs, SAMPLE_RATE, extra=cuts, track=track)
-            for name in cuts or ():          # read for the grid only: what follows works on the four stems
-                song.stems.pop(name, None)
+            song = grid_map() if callable(grid_map) else _module("bar_mend").remake_mended(
+                mix, stems, times, downs, SAMPLE_RATE, extra=cuts, track=track,
+                **({} if grid_map is None else {"others": grid_map}))
+            # read for the grid only: what follows works on the four stems, and a move of beat 1 listens to these again
+            witnesses = {"stems": {name: song.stems.pop(name) for name in cuts or () if name in song.stems}}
         elif not kept:
             song = _module("one_tempo").remake(mix, stems, times, downs, SAMPLE_RATE)
         if not kept:
-            song = _count_chosen(song)
+            song = _count_chosen(song, witnesses)
+        cuts_heard = witnesses.get("stems") or {}
         if remade is not None and not kept:
-            _module("remade").save(remade, song)
+            _module("remade").save(remade, replace(song, stems={**song.stems, **cuts_heard}))
             if replay is not None:
                 warnings.append("the song was put on its tempo again for this repair: bars outside the repair may differ from the build before")
         line.update(
@@ -2217,9 +2413,11 @@ def _build(
                     line.update(decision=song.report["new_phases"][-1]["why"])
         if any(a in fix.TEMPO or phase.bar_of(a) is not None for a in asked):      # read again on the song as it now is
             song = replace(song, report=_count_read(replace(song, **laid) if laid else song).report)
+        song.report["after_beat_db"] = fix.LESS_BEAT_DB * asked.count(fix.LESS_BEAT)
         song.report["leave_steps"] = sum(fix.EXIT.get(a, 0) for a in asked)
         song.report["leave_voice_off"] = fix.VOICE_OFF in asked
         asked = [a for a in asked if not fix.of_the_song(a) and bars.runs_of(a) is None and phase.bar_of(a) is None]
+    song.report.pop("tracked_downbeats", None)          # a song laid again brings them along; no reader left needs them
     song.report.update(tag_hints(song_path, warnings))
     with _stage(trace, "song_drift") as line:
         drift = song_drift(replace(song, **laid) if laid else song)
@@ -2267,6 +2465,14 @@ def _build(
         return best, tried, loop
 
     best, tried, loop = versions(song)
+    if cuts_heard and not laid and voice_left_over(best):
+        with _stage(trace, "played_cuts") as line:
+            heard = replace(song, played=cuts_heard)
+            other = versions(heard)
+            if better := not voice_left_over(other[0]) and order(other[0]) < order(best):
+                song, (best, tried, loop) = heard, other
+            line.update(decision="the intro is made of the played cuts" if better else "the intro stays made of the stems",
+                        reason="the voice was still heard in it")
     if laid:                                             # an order changes the bars it names: the intro stays, unless it plays them
         after, bars, phases = replace(song, **laid), _module("lay_bars"), [x["bar"] for x in song.report.get("new_phases") or [] if x["done"]]
         if phases and sections and best["groove"].entry_bar + 1 >= min(phases):      # the words lie elsewhere now: the entry is chosen on the song as it is
@@ -2383,6 +2589,9 @@ def _deliver(state: dict, rep: dict, song: Song, best: dict, tried: list, song_p
         warnings += rep["internal_errors"]
     rep["checks"] = [asdict(c) for c in final]
     rep["checks_before_mp3"] = [asdict(c) for c in attempt["checks"]]
+    # bars off the grid, read on the finished file as the sheet will read it: ``map_retry`` builds another map on a fault
+    from .song_check.sheet import bars_off_check          # deferred: the sheet pulls the bar readers and the tracker
+    rep["checks"].append(bars_off_check(rep, None if beats is not None else _module("grid").estimate_beats))
     measured = chosen["grid"]
     if measured is not None:
         rep["grid"] = {k: measured.get(k) for k in ("median_offset_ms", "drift_ms", "switch_step_ms", "windows_judged",
@@ -2422,12 +2631,16 @@ def _deliver(state: dict, rep: dict, song: Song, best: dict, tried: list, song_p
     rep["reason"] = "; ".join(failed) or None
     if decide or review:
         rep["deliver"], rep["deliver_reason"] = deliverable(rep["status"], rep["reason"] or (WAITING if decide and not gate.get("owner_heard") else None), unmet)
+    unsettled = one_unsettled(song.report)
+    if unsettled:                                        # written for the sheet, never delivered
+        rep.update(reason="; ".join(filter(None, [unsettled, rep.get("reason")])), deliver="hold", deliver_reason=unsettled)
+        rep["status"] = "ok_with_issues" if rep["status"] == "ok" else rep["status"]
     missing = song.report.get("words_missing")
     if missing:                                          # the file is written, but it is not a normal build
         rep.update(status="needs_words", reason="; ".join([missing, *failed]), deliver="hold", deliver_reason=missing)
     if review:
         rep["deliver"], rep["deliver_reason"] = _module("reviewer").delivery(rep, rep["deliver"], rep["deliver_reason"])
-    unmet = [*unmet, *([missing] if missing else [])]
+    unmet = [*unmet, *([unsettled] if unsettled else []), *([missing] if missing else [])]
     rep["verdict"] = approve.verdict(attempt["label"], found, unmet, None)
     approve.apply_trap(rep, out_dir, False)
     if (meta := state["meta"]) is not None:

@@ -57,20 +57,28 @@ class Source:
 
 OTHER_BUILD = ("the delivered file is not what this tree builds now: a second build's own file was judged, NOT the "
                "delivered one")
+PLACED = ("off_beat", "dropout", "loop_seam", "click")      # one place each; there may be more behind it
+MOST_PLACES = 40            # looked at behind places the song explains; an intro has 32 beats
 AGAINST_SOURCE = ("intro_quiet", "weak_bass", "muffled", "intro_level", "intro_bass")       # ``intro_expect.lost``
 
 
-def _ear(mono: np.ndarray, edit: Edit, voice: np.ndarray | None, kinds) -> list[dict]:
+def _ear(mono: np.ndarray, edit: Edit, voice: np.ndarray | None, kinds, window: tuple | None = None) -> list[dict]:
+    """``window``: seconds from beat 1 to look in; the whole intro without it."""
     geo = ear_audit.Geometry(edit.bpm, edit.intro_bars, edit.beat0 / edit.rate)
     found = []
     for kind in kinds:
         end = geo.at(geo.intro_bars) if kind == "dropout" else geo.switch_s - 0.01       # as ``ear_audit.screen``
+        start = geo.beat0_s - 0.02
+        if window is not None:
+            start, end = max(start, geo.beat0_s + window[0]), min(end, geo.beat0_s + window[1])
+            if end - start < 0.02:
+                continue
         if kind == "leftover_vocal" and voice is None:
             continue
-        hit = ear_audit.check(kind, mono, geo, (geo.beat0_s - 0.02, end), edit.rate, voice)
+        hit = ear_audit.check(kind, mono, geo, (start, end), edit.rate, voice)
         if hit and hit["hit"]:
             bar = None if kind in ear_audit.GLOBAL else geo.bar_beat(hit["at_s"])[0]
-            place = {} if bar is None or kind == "abrupt_switch" else {"at_s": hit["at_s"] - geo.beat0_s}
+            place = {} if bar is None or kind == "abrupt_switch" else {"at_s": hit["at_s"] - geo.beat0_s, "value": hit["value"]}
             if "end_s" in hit:
                 place["end_s"] = hit["end_s"] - geo.beat0_s
             found.append({"check": kind, "bar": bar, "what": hit["text"], **place})
@@ -87,7 +95,7 @@ def _file(audio: np.ndarray, edit: Edit) -> list[dict]:
         # a bar line is looked at from the first sound on, a lone spike's place is counted from the file's first frame
         seam = c.name == "clicks" and " clicks or cuts at bar" in c.why
         late = 0 if c.name != "clicks" else (file_check._first_loud(audio.mean(axis=1), edit.rate) if seam else 0) - edit.beat0
-        place = {} if c.at_s is None else {"at_s": c.at_s + late / edit.rate}
+        place = {} if c.at_s is None else {"at_s": c.at_s + late / edit.rate, "value": c.value}
         found.append({"check": c.name, "bar": c.bar, "what": c.why, **place, **({"seam": True} if seam else {})})
     return found
 
@@ -111,12 +119,46 @@ def measured(audio: np.ndarray, edit: Edit, voice: np.ndarray | None, source: So
     for f in found:
         if f["check"] in AGAINST_SOURCE:
             continue
-        there = _jump(got, edit, source) if f["check"] == "abrupt_switch" else intro_source.read(
-            f, got, source.song, edit.intro_bars)
+        f, there = _read(f, mono, got, edit, source)
         own = bool(there and there["own"])
         kept.append({**f, **({"there": there} if there else {}), **({"song_own": True, "advisory": True} if own else {})})
     kept += against + intro_expect.lost(got, source.want, edit.rate, edit.bpm, edit.intro_bars)
     return kept + [{**f, "advisory": True} for f in turns]
+
+
+def _read(f: dict, mono: np.ndarray, got: np.ndarray, edit: Edit, source: Source) -> tuple[dict, dict | None]:
+    """``(finding, its reading in the song)``. A check names its worst place only: where the song explains that one, the
+    rest of the intro is looked at again, so that nothing of ours hides behind it."""
+    if f["check"] == "abrupt_switch":
+        return f, _jump(got, edit, source)
+
+    def read(one: dict) -> dict | None:
+        return intro_source.read(one, got, source.song, edit.intro_bars, source.want)
+
+    first = read(f)
+    if first and "bar" in first:                                # a level: the reading has gone through all bars
+        return {**f, "bar": first["bar"]}, first
+    if not (first and first["own"]) or f["check"] not in PLACED:
+        return f, first
+    beat_s = 60.0 / edit.bpm
+
+    def beside(one: dict) -> list[tuple]:
+        if one["check"] == "off_beat":
+            k = intro_source.late_beat(one, edit.bpm)
+            return [(-0.02, k * beat_s - 0.001), ((k + 1) * beat_s - 0.001, np.inf)]
+        return [(-0.02, one["at_s"] - 0.01), (one.get("end_s", one["at_s"]) + 0.01, np.inf)]
+
+    left = beside(f)
+    for _ in range(MOST_PLACES):
+        if not left:
+            break
+        a, b = left.pop()
+        for one in _ear(mono, edit, None, [f["check"]], (a, b)):
+            there = read(one)
+            if not (there and there["own"]):
+                return one, there
+            left += [(max(a, x), min(b, y)) for x, y in beside(one)]
+    return f, first
 
 
 def _jump(got: np.ndarray, edit: Edit, source: Source) -> dict | None:

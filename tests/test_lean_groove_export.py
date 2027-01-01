@@ -161,6 +161,15 @@ def test_export_suffix_is_an_option_and_hot_audio_lands_under_the_ceiling(tmp_pa
     assert rep["trim_db"] < -1.0
 
 
+def test_a_peak_ffmpeg_rounds_down_to_the_ceiling_is_still_turned_down(tmp_path, monkeypatch):
+    readings = iter([-0.98, -1.2])
+    monkeypatch.setattr(audio_io, "true_peak_dbtp", lambda path: -1.0)
+    monkeypatch.setattr(groove_export, "true_peak_dbtp", lambda x: (next(readings), 0))
+    rep = groove_export.export(_edit(_noise(3.0, 0.1)), _source(tmp_path), tmp_path / "out")
+    assert rep["peak_ok"] and rep["true_peak_dbtp"] == -1.0
+    assert rep["trim_db"] == pytest.approx(-(0.02 + groove_export.TRIM_MARGIN_DB), abs=0.01)
+
+
 def test_untagged_source_keeps_its_name_and_is_never_overwritten(tmp_path):
     source = _source(tmp_path, name="my song.mp3", cover=False, tags=False)
     before = source.read_bytes()

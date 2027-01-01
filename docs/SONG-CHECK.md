@@ -34,7 +34,7 @@ as the way out, or the song's own opening (`song_repair.py`). Each has a test th
    `kicks` compares loudness and is nearly deaf to a hit beside a kick: of 20 second hits planted 6 dB under it, 30 to 90 ms late, it named 2 to 11. Two lines stand beside it.
    `low_sixteenths` decides: the low end of file and recording, a sixteenth at a time, at one level for the whole song. It is the hand reading that named the doubled places of three real songs; where nothing was laid
    the two differ by 0.3 dB at most in two bars of each of four real songs, and by 1 to 2 dB on the loudest kicks of a whole clean song. Named from 2 dB, a fault from 4 dB (chosen). The intro is not compared.
-   After it a difference is a fault where nothing was laid and where a beat was laid although the song's own drums play (its drum part has a strong low stroke in that bar); where the song has no drums of its
+   After it a difference is a fault where nothing was laid and where a beat was laid although the song's own drums play (`beat_layer.drums_play`, the engine's own rule: low strokes on two of the four beats, and no more than 24 dB under the song); where the song has no drums of its
    own the laid beat is named without blame. It cannot see a second hit within a kick's own sixteenth.
    `added_hits` (`residue.py`) sees those: it lays the recording under the file, takes it out and names what is left, each find fitted once more for itself. On made-up songs played faster it named hits down to
    14 dB under a kick and none that was not there; its first version was wrong on real songs, so it never says more than unsure until the repaired one was read on them.
@@ -68,6 +68,7 @@ as the way out, or the song's own opening (`song_repair.py`). Each has a test th
    seam within two bars (`two_tempo.seam`), builds the rest as a song of its own on its own beat one and joins it on the bar line. What lies before stays, but for the volume of the whole file (on the made-up song: song bars before the seam alike to 52 dB under their level, intro bars to 39 dB, both through the MP3). It is refused, with the
    reason, where the beat does not move, where the rest runs at another tempo, or with less than eight bars left. The sheet suspects such a place (`new_phase`) where the last eight or more readable bars lie beside
    our beat by the same distance, and never calls it a fault by itself. Up to half a bar of the recording is heard twice or not at all at the seam: `seam_check.py` measures the join (level, spectrum and break against all other bar lines of the song, a sound cut in voice, bass or melody, the drum strokes on both sides), and the line `phase_laid` is ok, a fault with its reasons, or unsure where something could not be read.
+   A silence in the intro (`intro_gaps`) is the song's own rest where the untouched song is as quiet at the same place: the sound beside it must be found there. Everything else that is silent stays a fault. A beat of ours laid under that sound can hide it, and the rest then counts as ours.
    A soft first bar of the intro (`intro_steady` fails) can be replaced by the bars four later, the same place in the phrase (`opening_four_later`); the build tries it first by itself.
 
 Sheets of songs already built: `python -m djai.lean.song_check BUILD_FOLDER --out SHEETS_FOLDER` (numbers only; the list of names stays beside the folder and must not be sent).
@@ -162,6 +163,39 @@ Built here with the real builder; beat 1 is known exactly, because the songs wer
 - Whether a kick sounds right: its tone, punch and click are not judged. A second hit closer than about 20 ms, or much quieter than the first, can pass.
 - All four songs were made on a machine at one whole tempo. **A live recording, a hand-drum rhythm or a real customer's file has not been tried.**
 
+`bars_off` and its neighbours read the song part without the intro (`bar_check.check_song_apart`): its hits, its pattern and the tracker's beats come from the song alone, and the intro is held against the song's pattern.
+Before, one bar with the same sound read 36 ms off beside one intro and clean beside another. A song bar that is off by the pattern of the whole song and in place by that of its first or second half is disputed, not a fault.
+Shown on made-up drums with three intros: every song bar read the same. The engine's own mending still uses the old reading.
+
+## The listener beside the sheet
+
+`song_check/hearing.py` (DJAI-676): before the DJ is asked about a file, the house's listener (`listen_api`, Qwen) hears it: the whole intro through eight bars after the entry, and in a second request the end of the file and
+up to six places: first where our own beat plays under the song, then where the sheet is unsure. Our beat after the entry can be ordered 6 dB softer, twice (`less_beat_after`). Mono sound goes out with one fixed question; no title, no words of the song and no reason why a place is sent. The DJ reads the answer as his block HEARD and may have more bars
+listened to before he decides (the look `hear`, below); he may claim to have heard only what stands there (`"heard": [1, 3]`).
+
+A lead is no fault. Each place is measured again: a fault line of the sheet at that place confirms it, or after the entry a sixteenth that differs from the recording by 4 dB or more in the low, middle or high band and by clearly
+more than the song's own do. Confirmed after the entry, it becomes the fault line `heard_confirmed`; else it is noted and holds nothing back. Hearing nothing clears no fault. The listener failed its trap test on 28 December 2026
+(3 of 8 planted faults named, 4 of 4 clean clips faulted), and the DJ is told so.
+
+Two tries, then the record says `heard: false` and why. Money: `--listen-usd` a song and `--most-listen-usd` over all songs of the folder, kept in `listening.json`; a file once heard is not sent again. It needs `DJAI_LISTENER=qwen`,
+`DJAI_QWEN_API_KEY` and `DJAI_QWEN_ENDPOINT`; `--no-listen` leaves it out. Tried with a stand-in listener only: the cost of a real song is not measured.
+
+## The DJ's own looks
+
+`song_check/looks.py` (DJAI-677): before he answers, the DJ may order looks, up to four at a time and three times for a file, within the money limit of the song: `fold` (chord changes, bass, sung lines and low drum by beat of our
+bar, over the song and by 16 bars), `returns` (the beat on which the drums come back after a break and the voice after a rest), `hits` (strokes of named bars against our lines), `compare` (named bars against the same bars of
+the original in three bands) and `hear`. Where beat 1 is open on the sheet, the first two are made before he is asked: they cost nothing.
+
+Every look says which of our beats its witnesses take for the 1, or that they say nothing. His word on beat 1 is `right`, `wrong` or `open`. The code takes `right` and `wrong` only when he cites two witnesses of different kinds
+(chords and bass count as one) that really said so, with at least twice as many kinds for as against among all looks made; with `wrong` the order must be the `count_shift` that puts the count there. A settled word takes a doubt off
+the sheet and never a fault. `open` holds the song, with the looks on the record.
+
+From the second turn about the same sheet on, he reads only what is new: lines that passed are named and no longer spelled out, and his last answer stands there in short. In an intro-only round the knowledge on effects, mixer
+units, decks, transitions and dance floors is left out (76,500 to 62,100 characters). The knowledge is the same bytes for every song and turn, so that the client can read it from its cache; what that saves is not measured.
+
+Tried on a made-up song counted right and counted two beats beside its 1 on purpose: chords and drum returns named the real 1 both times. Not tried on a real song, and the cost is not measured. The DJ is asked in text, so he gets
+no picture of the grid.
+
 ## The final run
 
 `tools/ops/final_run.py` builds, measures and judges a list of songs by one engine commit, one song at a time, and can be split over machines:
@@ -174,5 +208,5 @@ python -m djai.lean.cli intros pack OUT/finished --approvals OUT/finished --name
 
 `--share i/n` gives every n-th number of the ordered list from the i-th on: the same list and 1/10 to 10/10 cover it once. A song with a fault on the sheet (`--intro-only`) is recorded and held, never mended there; the
 others go to the DJ, whose round may order repairs. It goes on where it stopped, and it refuses another commit, changed files, or a switch that changes a build. What it leaves: `finished` (approved), `held`, `sheets`, and `records`
-with numbers only. It stops under 6 GB of free disk, at its money limit, when the DJ is silent twice in a row, and when the test song of the machine (`--also`) comes out as other bytes than the owner approved; any other approved song (`--approved`) that does so is held and reported. Exactly the approved bytes are finished by the owner's word, recorded `by` "owner" beside the sheet, without asking the DJ. Two store numbers of one recording are built once: `intros pack --same 130=110` puts the one file in under both names. The song file keeps its original name while it is built,
+with numbers only. The listener hears every file the DJ is asked about; `table` names the songs that were judged without being heard. It stops under 6 GB of free disk, at its money limit, when the DJ is silent twice in a row, and when the test song of the machine (`--also`) comes out as other bytes than the owner approved; any other approved song (`--approved`) that does so is held and reported. Exactly the approved bytes are finished by the owner's word, recorded `by` "owner" beside the sheet, without asking the DJ. Two store numbers of one recording are built once: `intros pack --same 130=110` puts the one file in under both names. The song file keeps its original name while it is built,
 because the build takes its random seed from it. Tried with stand-ins for the release and the DJ, and once through the real builder on a made-up song without the DJ; not yet with the private release.
