@@ -133,9 +133,9 @@ def _groove(material) -> tuple:
     return _GROOVES[who]
 
 
-def _chop_sound(material, name: str, chop: dict) -> sound_registry.Sound:
+def _chop_sound(material, name: str, chop: dict, bpm: float) -> sound_registry.Sound:
     try:
-        return voice.chop(material.song, chop, name)
+        return voice.chop(material.song, chop, name, bpm)
     except Exception as exc:  # noqa: BLE001
         raise RenderError(f"chop {name!r}: {type(exc).__name__} {exc}") from exc
 
@@ -161,7 +161,7 @@ def _job(track: dict, score: dict, material, clock: Clock, total: int, style: st
               moves={k: moves[k] for k in ("lowpass", "highpass") if moves.get(k)}, spans=silences(score, name, clock, total))
     if "sound" in track:
         chop = (score.get("chops") or {}).get(track["sound"][5:]) if track["sound"].startswith("chop.") else None
-        job.sound = _chop_sound(material, track["sound"][5:], chop) if chop else sound_registry.sounds()[track["sound"]]
+        job.sound = _chop_sound(material, track["sound"][5:], chop, clock.bpm) if chop else sound_registry.sounds()[track["sound"]]
         job.role = track.get("role") or job.sound.role
         job.values = track.get("values") or {}
         job.moving = {k.removeprefix("values."): v for k, v in (track.get("moves") or {}).items() if k.startswith("values.") and v}

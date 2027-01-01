@@ -661,10 +661,11 @@ def note_of(x: np.ndarray) -> float:
     return float(np.median(found)) if found else 0.0
 
 
-def chop(song, chop: dict, name: str = "cut") -> Sound:
+def chop(song, chop: dict, name: str = "cut", bpm: float | None = None) -> Sound:
     """The score's chop ``{"part", "from" (song bar), "beats", "root"}`` as a sound. A pattern (pitch 0) plays it as it
     is; a note plays it moved from ``root`` to the note's pitch (read off the cut when no root is given), for as long as
-    the key is held."""
+    the key is held. ``bpm``: the remix's tempo; the cut's ``beats`` then are that tempo's, so a loop of it stays on the
+    grid (left out, it plays at the song's own speed)."""
     part, beats = chop["part"], float(chop["beats"])
     x = _kept(song, part)[0] if part in VOICES else None
     start = int(round(song.at(float(chop["from"]))))
@@ -675,6 +676,8 @@ def chop(song, chop: dict, name: str = "cut") -> Sound:
             start = int(near[np.argmin(np.abs(near - start))]) - _s(0.005)
     length = int(round(beats * 60.0 * RATE / song.bpm))
     cut = _slice(x, start, start + length) if x is not None else read_part(song, part, start, start + length)
+    if bpm:
+        cut = warp(cut, int(round(beats * 60.0 * RATE / bpm)))
     cut = fade_edges(cut, _s(0.003), _s(0.015))
     root = score.midi(chop["root"]) if chop.get("root") is not None else note_of(cut) or 60.0
     moved: dict[tuple, np.ndarray] = {}
