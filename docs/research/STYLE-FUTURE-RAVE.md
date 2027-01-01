@@ -10,6 +10,14 @@ of -13.2 to -14.5 dB, strokes only in the last bar (13 to 15); drops of 7 bars, 
 50 Hz -5 and 63 Hz -7 dB of the whole, peak over average 8.9 dB, low end mono, wide above 500 Hz, the second brighter and
 wider. Full figures: `docs/research/producer/drop-and-melody-lessons.md`. One remix is an example, not a quality mark.
 
+## The example's first drop, read from split parts (S5, the lead; not listened to)
+126.0 BPM, 7 bars and a bar without lows. Kick on every beat with its own top above 7 kHz; a bright backbeat on 2, 3 and 4,
+10 dB softer on 1; no hats, no percussion. A lead on every sixteenth, within 10 ms of the kick, the first of each beat 5 to
+6 dB softer: the pump is most of the groove. Lead -10.4, bass -14.4, drums -19.9 dB; side to mid -6 dB at 120 to 500 Hz,
+-3.6 at 500 Hz to 2 kHz, -3.8 above, mono under 120 Hz. The bass only below 500 Hz, never on the beat, swelling from the
+second sixteenth to the beat's end. Before the drop: quiet and very wide, no voice. The style file and the example follow
+this; notes and sounds are our own, and it is one form among others.
+
 ## Public pages (search-result excerpts only; the session could not open them)
 - [Melodigging: Future Rave](https://www.melodigging.com/genre/future-rave): 126 to 130 BPM, minor keys, saturated
   supersaws, reese or rolling basses, offbeat stabs, cinematic builds, a steady kick with tight sub, rolling eighths or
@@ -34,6 +42,5 @@ the beat running while its lows leave, which the owner's example does not (near 
 an ear prefers the example's held build, take the style's "build: quiet" and "build: last bar roll" patterns instead.
 
 ## Not settled
-No source gave a bass figure, a lead rhythm or mixing levels of the style. The lead is splitting the example's first drop;
-kick, bass rhythm and lead are to be revised from it. No new synth sound was needed for this version: `lead.rave`,
+Only one record gave a bass figure, a lead rhythm and levels (S5). No new synth sound was needed for this version: `lead.rave`,
 `bass.reese`, `stab.saw`, `chords.supersaw` and `rack.kick_festival` were there.
