@@ -102,6 +102,12 @@ tried with a paid call). The ears' ledger reserves each request's worst before s
 before each listen. Tested with both spending their worst. It holds while the input is at most one token to 3 characters and
 the configured prices are the model's.
 
+**Where the two prices come from:** $4 a million tokens in and $20 out are the list price of that tier on
+https://platform.claude.com/docs/en/about-claude/pricing, read 1 January 2027 (the page carries no date of its own; it gives
+$8 for writing the one-hour cache and $0.20 for reading it, where the estimate counts $0.40, so it is a few cents high). They
+are the built-in pair of `structure/dj_doors.py` (noted there 28 December 2026). `plan` prints them, their source and the
+total for one remix. A model with another price needs `DJAI_PRODUCER_USD_PER_M`.
+
 Estimate of the thinking, nothing spent ($4 / $20 a million, one-hour cache; low, usual, high = 4, 3.5, 3 characters a token
 and 8,000, 20,000, 32,000 tokens written a call), on song 66: 3 calls $0.99 / 1.79 / 2.60; 5 calls $1.41 / 2.70 / 4.01;
 8 calls $2.03 / 4.06 / 6.12. **What is written, thinking included, is the largest term and has never been measured.** `plan`

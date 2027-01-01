@@ -738,6 +738,16 @@ def _keep_best(out: Path, turns: list[dict]) -> None:
 
 # ------------------------------------------------------------------------------------------------------------------------ the turns
 
+def _take_audio(folder: Path, name: str, as_name: str) -> None:
+    """The render called ``name`` (audio, report, credits) becomes the one called ``as_name``, all of it or nothing of the old."""
+    for end in (".flac", ".report.json", ".credits.txt"):
+        new, old = folder / f"{name}{end}", folder / f"{as_name}{end}"
+        if new.is_file():
+            new.replace(old)
+        else:
+            old.unlink(missing_ok=True)
+
+
 class _Room:
     """What one turn works with."""
 
@@ -828,12 +838,16 @@ class _Room:
                 return {"engineer": said, "reference": got.get("report", "")}
             if wrong := remix_score.check(mended, self.material.facts()) or self.rules(mended):
                 return {"engineer": said + "\nHis version is not kept, it breaks: " + "; ".join(wrong)}
-            found, _ = self.play(mended, folder, "mix")
+            found, _ = self.play(mended, folder, "engineer")       # under its own name until it is known to hold
             if isinstance(found, str):
                 return {"engineer": said + "\nHis version could not be played, so yours is kept: " + found}
+            _take_audio(folder, "engineer", "mix")
         except Exception as exc:  # noqa: BLE001 - the score as written is played and measured all the same
             log.warning("the engineer could not mend the score (%s)", type(exc).__name__)
             return {"engineer": f"the engineer could not mend it: {type(exc).__name__}: {exc}"}
+        finally:
+            for left in folder.glob("engineer.*"):
+                left.unlink()
         report = json.loads((folder / "mix.report.json").read_text(encoding="utf-8"))
         return {"score": mended, "his": s, "lines": found, "desk": desk(report), "engineer": said, "reference": got.get("report", "")}
 

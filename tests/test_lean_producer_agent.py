@@ -12,6 +12,7 @@ from typing import NamedTuple
 
 import numpy as np
 import pytest
+import soundfile as sf
 
 from djai.lean import knowledge
 from djai.lean.producer import mix, style_rules, agent, brief, score, sound_registry, working_order
@@ -1572,3 +1573,42 @@ def test_words_that_were_not_read_are_said_so_and_nothing_is_written_round_them(
         said = agent.look(Unread(), [{"tool": name, "args": args}])
         assert "could not:" in said and "words: not read" in said, name
     assert "words [from" in agent.look(Song(), [{"tool": "words", "args": {"from": 1, "to": 9}}])
+
+
+def test_the_turns_audio_is_always_the_score_that_is_kept_also_when_the_engineers_version_fails_halfway(tmp_path, monkeypatch):
+    _engineer(monkeypatch, _mended)
+    studio = Studio()
+    rendered, checked = studio.render, studio.check
+
+    def render(s, material, bars=None):
+        got = rendered(s, material, bars=bars)
+        got.mix = np.full((64, 2), 0.5 if label(s) == "mended" else 0.25, np.float32)
+        return got
+
+    def check(r, s, material):
+        if label(s) == "mended":
+            raise RuntimeError("the checks fell over")
+        return checked(r, s, material)
+
+    studio.render, studio.check = render, check
+    made = run(tmp_path, Model(hand_in(remix(name="his"), content=True)), studio)
+    assert made["done"] and "the checks fell over" in made["turns"][0]["engineer"]
+    turn = tmp_path / "out" / "turns" / "01"
+    for audio in (turn / "mix.flac", tmp_path / "out" / "remix.flac"):
+        assert abs(float(sf.read(audio)[0].max()) - 0.25) < 0.01               # his, as the score that was kept
+    assert not (turn / "engineer.flac").is_file()
+    studio.check = checked                                                      # and when his version holds, it is the audio
+    run(tmp_path / "holds", Model(hand_in(remix(name="his"), content=True)), studio)
+    assert abs(float(sf.read(tmp_path / "holds" / "out" / "remix.flac")[0].max()) - 0.5) < 0.01
+    assert label(json.loads((tmp_path / "holds" / "out" / "turns" / "01" / "score.json").read_text())) == "mended"
+
+
+def test_plan_prints_the_total_and_where_the_two_prices_come_from(command, tmp_path, capsys, monkeypatch):
+    assert command.main(["plan", str(tmp_path / "07"), "--out", str(tmp_path / "out")]) == 0
+    said = capsys.readouterr().out
+    assert "TOTAL THINKING for one remix: about $" in said and "5 calls" in said
+    assert "platform.claude.com/docs/en/about-claude/pricing" in said and "read 1 January 2027" in said
+    monkeypatch.setenv("DJAI_PRODUCER_USD_PER_M", "2,10")
+    assert command.main(["plan", str(tmp_path / "07"), "--out", str(tmp_path / "out2")]) == 0
+    said = capsys.readouterr().out
+    assert "DJAI_PRODUCER_USD_PER_M" in said and "about-claude/pricing" not in said
