@@ -489,10 +489,12 @@ def cuts(score: dict, rendered) -> list[Cut]:
 
 def _voice_measured(rendered, score: dict, view: _Render, cut: Cut) -> tuple[bool | None, str]:
     """The singer's tracks against all the others, between ``WORDS_HZ``: True clearly in front, False clearly buried, None in
-    between or unknown; and the figure, in words. Both sides are read before the master."""
+    between or unknown; and the figure, in words. Both sides are read before the buses and the master; a bus's level is added,
+    what its devices do is not seen."""
     tracks = getattr(rendered, "tracks", None) or {}
     voices = {t["name"] for t in score.get("tracks") or [] if t.get("part") in VOICE_PARTS}
-    sides = [[_mono(x) for name, x in tracks.items() if (name in voices) is is_voice] for is_voice in (True, False)]
+    gain = {name: 10 ** (bus.get("level", 0) / 20) for bus in (score.get("buses") or {}).values() for name in bus.get("tracks") or []}
+    sides = [[_mono(x) * gain.get(name, 1.0) for name, x in tracks.items() if (name in voices) is is_voice] for is_voice in (True, False)]
     if not all(sides):
         return None, ""
     voice, rest = (_band(view.bars(np.sum(side, axis=0), cut.a, cut.b), view.rate, *WORDS_HZ) for side in sides)

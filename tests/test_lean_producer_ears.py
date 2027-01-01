@@ -483,3 +483,40 @@ def test_a_voice_so_buried_that_the_listener_hears_none_is_still_a_fault(switche
     buried = by_name(hearing.hear(render(voice_amp=0.01), score(), Material(), ears()), "ears_voice_in_front")
     assert "fault" in states(buried)
     assert not [x for x in buried if x.bar == 25]                  # the score has no singer in the break: nothing to ask there
+
+
+# ------------------------------------------------------------------ with the real renderer (there after the join)
+class Sung:
+    """A song for the renderer: the voice sings another note in every bar, so a cut taken a bar off shows."""
+    rate, bpm, bars, key, cents = 44100, 120.0, 32, "A minor", 0
+    parts = ("voice",)
+    chords, sections, words, tunes = [], [], [], {}
+
+    def facts(self):
+        return {"bars": self.bars, "parts": list(self.parts), "tunes": []}
+
+    def take(self, part, a, b, bpm, stretch=1, pitch=0):
+        n = int(round((b - a) * stretch * 240 / bpm * self.rate))
+        bar = a + np.arange(n) / (240 / bpm * self.rate * stretch)
+        return stereo((0.3 * np.sin(2 * np.pi * np.cumsum(200 + 37 * np.floor(bar)) / self.rate)).astype(np.float32))
+
+
+def test_cuts_of_a_partial_render_are_the_same_bars_as_of_the_whole():
+    desk = pytest.importorskip("djai.lean.producer.render", reason="the renderer is another builder's: this runs after the join")
+    # the singer alone: a drum that repeats every bar would look the same a bar off
+    played = {**score(), "style": "none", "tracks": [{"name": "voice", "part": "voice", "play": [{"take": [5, 21], "at": 9}]}]}
+    whole, part = desk.render(played, Sung(), workers=1), desk.render(played, Sung(), bars=(13, 25), workers=1)
+    one, two = hearing._Render(whole, played), hearing._Render(part, played)
+    assert (one.first, one.end, two.first, two.end) == (1, 33, 13, 25)
+    for a, b in ((13, 21), (17, 25)):
+        x, y = one.bars(one.mix, a, b), two.bars(two.mix, a, b)
+        assert len(x) == len(y) and np.corrcoef(x, y)[0, 1] > 0.9
+        assert np.corrcoef(x, one.bars(one.mix, a + 1, b + 1))[0, 1] < 0.5      # a bar off would not pass
+    assert all(13 <= c.a and c.b <= 25 for c in hearing.cuts(played, part))
+
+
+def test_a_bus_level_counts_in_the_measured_balance(switched_on):
+    # the tracks come before the buses: a score that turns the singer's bus down and the band's up has buried the singer
+    turned = {**score(), "buses": {"lead": {"tracks": ["voice"], "level": -12}, "band": {"tracks": ["kick"], "level": 6}}}
+    lines = hearing.hear(render(), turned, Material(), ears(Stand("grumbles")))
+    assert "fault" in states(by_name(lines, "ears_voice_in_front"))

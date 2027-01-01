@@ -54,15 +54,25 @@ charged at its worst and is not kept. `Ears.account()` gives requests, reused an
 
 ### Cost per remix, 4 rounds of hearing
 
-Counted with the stand-in: `meet` 5 requests, first round up to 28 (10 of the remix, 18 traps), each later round 10; so
-**61 requests at most** for `meet` and 4 rounds, and up to 18 more if all 3 rehearsals compare 3 pairs (79). Prices from
-the adapter: US$3.81 in and US$1.87 out per million tokens, 25 tokens a second of audio, worst reply 16,000 tokens.
+Prices as `listen_api` has them: US$3.81 in and US$1.87 out per million tokens, 25 tokens a second of audio, so **a second
+of audio sent costs US$0.000095**; the reply is what costs, and the adapter's worst is 16,000 tokens of it. Request counts
+counted with the stand-in, seconds for 8-bar cuts at 120 BPM:
+
+| One hearing | Requests | Audio | low | 5,000-token replies | worst |
+| --- | --- | --- | --- | --- | --- |
+| the original (`meet`) | 5 | 114 s | US$0.007 | US$0.06 | US$0.18 |
+| a render, first of a song (traps included) | 26 | 586 s | US$0.04 | US$0.32 | US$0.92 |
+| a render, each later one | 10 | 228 s | US$0.014 | US$0.12 | US$0.35 |
+| one rehearsal comparison | 2 | 66 s | US$0.003 | US$0.03 | US$0.07 |
+
+A remix is `meet` and 4 hearings, **61 requests at most**, and up to 18 more if all 3 rehearsals compare 3 pairs (79). "Low"
+takes the median of the 27 real requests of 29 December (US$0.0014 each).
 
 | What the replies are like | 61 requests | 79 requests |
 | --- | --- | --- |
-| median of the 27 real requests of 29 Dec (US$0.0014 each) | US$0.09 | US$0.11 |
-| 5,000 output tokens, the length seen in the first live replies | US$0.74 | US$0.96 |
-| worst the adapter allows for | US$2.14 | US$2.78 |
+| median of the 27 real requests of 29 Dec (US$0.0014 each) | US$0.085 | US$0.11 |
+| 5,000 output tokens, the length seen in the first live replies | US$0.75 | US$0.99 |
+| worst the adapter allows for | US$2.16 | US$2.82 |
 
 These questions have never been sent, so how long the replies run is a guess between the first two rows. Suggested cap for
 the ears: **US$1.50 a remix**. `producer/__main__.py` passes its whole `--cap-usd` (10 by default) to the ears' own ledger
