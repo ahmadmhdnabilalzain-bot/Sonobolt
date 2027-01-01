@@ -415,6 +415,13 @@ notes = [[1, 3, 2, "1", 0.9], [1, 7, 2, "1", 0.85], [1, 11, 2, "1", 0.85], [1, 1
 words = "answers the kick: nothing on the first and fourth beat"
 
 [[bass.patterns]]
+name = "under the singer"
+energy = [0.0, 0.55]
+bars = 1
+notes = [[1, 3, 2, "1", 0.6], [1, 11, 2, "1", 0.55]]
+words = "two soft roots a bar off the beat, so that the low end runs on through a break and under the voice"
+
+[[bass.patterns]]
 name = "piano: off-beat"
 variant = "piano"
 energy = [0.4, 1.0]
@@ -573,11 +580,11 @@ variant = "piano"
 words = "piano house: verse and chorus of the song stay whole, two piano drops"
 sections = [
   {kind = "intro", bars = 16, energy = 0.55, roles = ["kick", "hats", "percussion"]},
-  {kind = "verse", bars = 16, energy = 0.6, roles = ["kick", "snare", "hats", "voice", "song", "chords"]},
-  {kind = "build", bars = 8, energy = 0.7, roles = ["snare", "voice", "chords", "fx"]},
+  {kind = "verse", bars = 16, energy = 0.6, roles = ["bass", "kick", "snare", "hats", "voice", "song", "chords"]},
+  {kind = "build", bars = 8, energy = 0.7, roles = ["bass", "snare", "voice", "chords", "fx"]},
   {kind = "drop", bars = 16, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "fx"]},
-  {kind = "break", bars = 8, energy = 0.35, roles = ["voice", "song", "chords", "texture"]},
-  {kind = "build", bars = 8, energy = 0.75, roles = ["snare", "voice", "chords", "fx"]},
+  {kind = "break", bars = 8, energy = 0.35, roles = ["bass", "voice", "song", "chords", "texture"]},
+  {kind = "build", bars = 8, energy = 0.75, roles = ["bass", "snare", "voice", "chords", "fx"]},
   {kind = "drop", bars = 24, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "fx"]},
   {kind = "outro", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion"]},
 ]
@@ -589,14 +596,14 @@ extended = true
 words = "the singer in two long passages in the song's order, at its own pitch, one short line coming back in the instrumental drop and the break; tried once on a 155-bar song: no faults measured, not heard"
 sections = [
   {kind = "intro", bars = 16, energy = 0.55, roles = ["kick", "hats", "percussion", "chords"]},
-  {kind = "verse", bars = 20, energy = 0.5, roles = ["kick", "hats", "percussion", "voice", "song", "chords"]},
+  {kind = "verse", bars = 20, energy = 0.5, roles = ["bass", "kick", "hats", "percussion", "voice", "song", "chords"]},
   {kind = "verse", bars = 8, energy = 0.6, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song", "chords"]},
-  {kind = "build", bars = 8, energy = 0.7, roles = ["kick", "snare", "percussion", "voice", "chords", "fx"]},
+  {kind = "build", bars = 8, energy = 0.7, roles = ["bass", "kick", "snare", "percussion", "voice", "chords", "fx"]},
   {kind = "drop", bars = 32, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "fx"]},
-  {kind = "break", bars = 12, energy = 0.35, roles = ["voice", "song", "chords", "fx"]},
-  {kind = "verse", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion", "voice", "song", "chords"]},
+  {kind = "break", bars = 12, energy = 0.35, roles = ["bass", "voice", "song", "chords", "fx"]},
+  {kind = "verse", bars = 16, energy = 0.5, roles = ["bass", "kick", "hats", "percussion", "voice", "song", "chords"]},
   {kind = "verse", bars = 8, energy = 0.6, roles = ["kick", "hats", "percussion", "bass", "voice", "song", "chords"]},
-  {kind = "build", bars = 8, energy = 0.75, roles = ["kick", "snare", "percussion", "voice", "chords", "fx"]},
+  {kind = "build", bars = 8, energy = 0.75, roles = ["bass", "kick", "snare", "percussion", "voice", "chords", "fx"]},
   {kind = "drop", bars = 24, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "fx"]},
   {kind = "outro", bars = 16, energy = 0.5, roles = ["kick", "snare", "hats", "percussion"]},
 ]
@@ -609,12 +616,12 @@ words = "the drops are the song's recorded instrumental hook, the piano chords a
 sections = [
   {kind = "intro", bars = 16, energy = 0.55, roles = ["kick", "snare", "hats", "percussion", "chords", "song"]},
   {kind = "verse", bars = 32, energy = 0.55, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song", "chords"]},
-  {kind = "build", bars = 8, energy = 0.75, roles = ["kick", "snare", "percussion", "voice", "chords", "fx"]},
+  {kind = "build", bars = 8, energy = 0.75, roles = ["bass", "kick", "snare", "percussion", "voice", "chords", "fx"]},
   {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"]},
-  {kind = "break", bars = 8, energy = 0.4, roles = ["hats", "percussion", "voice", "song", "chords"]},
+  {kind = "break", bars = 8, energy = 0.4, roles = ["bass", "hats", "percussion", "voice", "song", "chords"]},
   {kind = "verse", bars = 24, energy = 0.55, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song", "chords"]},
   {kind = "chorus", bars = 16, energy = 0.85, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song", "chords"]},
-  {kind = "build", bars = 8, energy = 0.75, roles = ["kick", "snare", "percussion", "voice", "chords", "fx"]},
+  {kind = "build", bars = 8, energy = 0.75, roles = ["bass", "kick", "snare", "percussion", "voice", "chords", "fx"]},
   {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "fx"]},
   {kind = "outro", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion", "chords"]},
 ]
@@ -629,7 +636,7 @@ sections = [
   {kind = "verse", bars = 32, energy = 0.5, roles = ["voice", "song", "bass", "chords"]},
   {kind = "build", bars = 8, energy = 0.7, roles = ["voice", "chords", "bass", "fx"]},
   {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "bass", "chords", "voice", "fx"]},
-  {kind = "break", bars = 1, energy = 0.4, roles = ["voice", "song", "chords"]},
+  {kind = "break", bars = 1, energy = 0.4, roles = ["bass", "voice", "song", "chords"]},
   {kind = "drop", bars = 8, energy = 1.0, roles = ["kick", "snare", "hats", "bass", "chords", "voice"]},
   {kind = "verse", bars = 16, energy = 0.5, roles = ["voice", "song", "bass", "chords"]},
   {kind = "build", bars = 8, energy = 0.75, roles = ["voice", "chords", "bass", "fx"]},
@@ -645,8 +652,8 @@ sections = [
   {kind = "intro", bars = 16, energy = 0.6, roles = ["kick", "hats", "percussion"]},
   {kind = "drop", bars = 16, energy = 0.85, roles = ["kick", "snare", "hats", "percussion", "bass", "voice"]},
   {kind = "verse", bars = 16, energy = 0.65, roles = ["kick", "snare", "hats", "bass", "voice", "song"]},
-  {kind = "break", bars = 8, energy = 0.4, roles = ["voice", "song", "percussion", "fx"]},
-  {kind = "build", bars = 8, energy = 0.75, roles = ["snare", "voice", "fx"]},
+  {kind = "break", bars = 8, energy = 0.4, roles = ["bass", "voice", "song", "percussion", "fx"]},
+  {kind = "build", bars = 8, energy = 0.75, roles = ["bass", "snare", "voice", "fx"]},
   {kind = "drop", bars = 24, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "fx"]},
   {kind = "outro", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion"]},
 ]
@@ -657,11 +664,11 @@ variant = "slap"
 words = "slap house: radio length, the voice from the start of the verse, the bass only in the drops"
 sections = [
   {kind = "intro", bars = 8, energy = 0.5, roles = ["kick", "hats", "chords"]},
-  {kind = "verse", bars = 16, energy = 0.5, roles = ["kick", "hats", "voice", "song", "chords"]},
-  {kind = "build", bars = 8, energy = 0.7, roles = ["snare", "voice", "chords", "fx"]},
+  {kind = "verse", bars = 16, energy = 0.5, roles = ["bass", "kick", "hats", "voice", "song", "chords"]},
+  {kind = "build", bars = 8, energy = 0.7, roles = ["bass", "snare", "voice", "chords", "fx"]},
   {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "bass", "lead", "voice", "fx"]},
   {kind = "verse", bars = 8, energy = 0.55, roles = ["kick", "hats", "voice", "song", "chords", "bass"]},
-  {kind = "build", bars = 8, energy = 0.75, roles = ["snare", "voice", "chords", "fx"]},
+  {kind = "build", bars = 8, energy = 0.75, roles = ["bass", "snare", "voice", "chords", "fx"]},
   {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "lead", "voice", "fx"]},
   {kind = "outro", bars = 8, energy = 0.5, roles = ["kick", "hats"]},
 ]
@@ -674,7 +681,7 @@ sections = [
   {kind = "intro", bars = 16, energy = 0.4, roles = ["kick", "hats", "percussion", "chords"]},
   {kind = "verse", bars = 16, energy = 0.5, roles = ["kick", "snare", "hats", "bass", "voice", "song", "chords"]},
   {kind = "chorus", bars = 16, energy = 0.75, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song", "chords", "lead"]},
-  {kind = "break", bars = 8, energy = 0.3, roles = ["voice", "song", "chords", "texture"]},
+  {kind = "break", bars = 8, energy = 0.3, roles = ["bass", "voice", "song", "chords", "texture"]},
   {kind = "verse", bars = 8, energy = 0.55, roles = ["kick", "hats", "percussion", "bass", "voice", "song"]},
   {kind = "chorus", bars = 24, energy = 0.85, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song", "chords", "lead", "fx"]},
   {kind = "outro", bars = 16, energy = 0.45, roles = ["kick", "hats", "percussion"]},
