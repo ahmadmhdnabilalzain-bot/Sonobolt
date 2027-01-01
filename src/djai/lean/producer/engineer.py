@@ -742,6 +742,28 @@ def table(before: dict, after: dict) -> list[dict]:
     return rows
 
 
+LOW_BEFORE_KICK_DB = -6.5            # the least of seven releases (``devices_room``): under it the low end has left the kick
+
+
+def low_before_kicks(score: dict, rendered) -> str | None:
+    """The devices part's reading of the 100 ms before each kick of the drops; a line when the low end is gone there."""
+    from . import devices_room
+
+    kicks = [rendered.tracks[n] for n in rendered.tracks if rendered.report["tracks"][n]["role"] == "kick"]
+    spans = [(a, b) for kind, _, a, b in standards.sections(score, rendered) if kind == "drop"]
+    if not kicks or not spans:
+        return None
+    hits = [int(ms * rendered.rate / 1000) for ms in passage.hits(sum(kicks), rendered.rate)]
+    try:
+        got = devices_room.before_kicks(rendered.mix, spans, hits, rendered.rate)
+    except ValueError:                      # no kick lies inside a drop
+        return None
+    if got["under_120"] >= LOW_BEFORE_KICK_DB:
+        return None
+    return (f"remark: the 100 ms before each kick hold {got['under_120']:.1f} dB of the drop's low end (seven releases: "
+            f"{LOW_BEFORE_KICK_DB:g} dB at least): the bass has left before the kick comes")
+
+
 def mend(score: dict, material, *, rounds: int = MEND_ROUNDS, render_it=render) -> dict:
     """The loop as one call, for any score: ``{"score", "table", "unmet", "remarks", "notes", "report"}``. ``table``: every
     mark before and after; ``unmet``: one plain line for each mark it could not meet; ``remarks``: what is only an aim and
@@ -765,6 +787,8 @@ def mend(score: dict, material, *, rounds: int = MEND_ROUNDS, render_it=render) 
     under_drums = {f["where"] for f in got["faults"] if f["id"] == "lead_over_drums"}        # the desk's reading decides
     remarks += [f"remark: {a['say']}" for a in got["lead"] if a.get("fault") and a["drop"] in under_drums]
     unmet += ["not measured: the score has no drop" for _ in [0] if all(r["met"] is None for r in rows)]
+    if hasattr(got["rendered"], "mix") and (said := low_before_kicks(got["score"], got["rendered"])):
+        remarks.append(said)
     loudest = [p["lufs"] for p in got["measured"]["passages"] if p["kind"] == "drop"]
     if loudest:
         remarks.append(f"the loudest drop is {max(loudest):.1f} LUFS (aim {standards.standard('loudness')['aim']:g}); stopped by "

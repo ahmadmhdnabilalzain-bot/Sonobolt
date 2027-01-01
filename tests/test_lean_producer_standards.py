@@ -717,3 +717,28 @@ def test_the_order_is_drum_peaks_first_the_lead_second_loudness_last(monkeypatch
     monkeypatch.setattr(lead_level, "settle", settle)
     got = engineer.improve({"tracks": [], "sections": []}, None, rounds=6, render_it=lambda s, m: None)
     assert got["score"]["marks"] == ["peaks", "lead", "loud"], got["report"]
+
+
+def test_a_low_end_lost_before_the_kick_is_said():
+    """The devices part's reading: on seven releases the 100 ms before a kick held -6.5 to +1.7 dB of the drop's own low end."""
+    score = {"sections": [{"name": "drop 1", "kind": "drop", "from": 1, "to": 5}], "tracks": [{"name": "kick", "sound": "kick.punch"}]}
+    t = np.arange(8 * RATE) / RATE
+    beat = t % 0.5
+    thump = (np.sin(2 * np.pi * 55 * t) * np.exp(-beat / 0.05)).astype(np.float32)
+    bass = (0.4 * np.sin(2 * np.pi * 55 * t) * (beat < 0.3)).astype(np.float32)            # gone before the next kick
+    mix = np.repeat((thump + bass)[:, None], 2, axis=1)
+    rendered = types.SimpleNamespace(rate=RATE, mix=mix, tracks={"kick": np.repeat(thump[:, None], 2, axis=1)},
+                                     at=lambda bar: int((bar - 1) * 2 * RATE), report={"tracks": {"kick": {"role": "kick"}}})
+    said = engineer.low_before_kicks(score, rendered)
+    assert said and "before each kick" in said and "-6.5" in said
+    full = types.SimpleNamespace(**{**vars(rendered), "mix": np.repeat((thump + 0.4 * np.sin(2 * np.pi * 55 * t))[:, None], 2, axis=1).astype(np.float32)})
+    assert engineer.low_before_kicks(score, full) is None
+
+
+def test_a_hit_far_into_a_song_is_found_where_it_is():
+    x = np.zeros((200 * RATE, 2), np.float32)
+    at_ms = [1000, 60_000, 199_000]
+    for ms in at_ms:
+        a = ms * RATE // 1000
+        x[a:a + 2000] = (0.8 * np.exp(-np.arange(2000) / 200) * np.sin(2 * np.pi * 200 * np.arange(2000) / RATE))[:, None]
+    assert all(abs(a - b) <= 6 for a, b in zip(passage.hits(x, RATE), at_ms)) and len(passage.hits(x, RATE)) == 3
