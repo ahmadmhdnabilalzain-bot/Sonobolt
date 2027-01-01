@@ -119,6 +119,21 @@ The seven released remixes the lead read with the gate: -11.0 to -5.9 LUFS, 8.9 
 9.5 dB of attack. `keep_db=18, least_crest_db=0, least_attack_db=0` switch the master's rule off. A four-minute master is
 searched on up to ten of the loudest 3 s stretches.
 
+**Whole songs through the rule** (the club example, asked -9; attack is the gate's reading of the finished file):
+
+| Song, drum bus | Reached (loudest 8 bars) | Drop peak/average | Attack | Lost on the drum bus / in the master |
+| --- | --- | --- | --- | --- |
+| 66, as written (clip 8 dB under its peaks) | -9.46 LUFS | 9.4 dB | 17.0 dB | 1.7 / 0.3 dB |
+| 66, clip 2 dB | -9.94 | 10.7 | 15.6 | 0.0 / 3.8 |
+| 66, no bus clips | -10.21 | 10.9 | 15.6 | 0.0 / 4.0 |
+| 99, as written | -9.02 | 9.5 | 15.9 | 1.7 / 0.0 |
+| 99, clip 2 dB | -9.99 | 10.6 | 14.5 | 0.0 / 3.5 |
+| 99, no bus clips | -10.27 | 10.8 | 14.0 | 0.0 / 3.2 |
+| seven released remixes (the lead's reading) | -11.0 to -5.9 | 8.9 to 12.6 | 3.7 to 9.5 | - |
+
+Where the clip is shallow or absent the renderer's 5 dB limiter cap holds the loudness, not the floors: our attack stays far
+over 5 dB. The master can be told the kick's, snare's and clap's hits (`hits`), and then reports their loss.
+
 **What the drums' clips cost** (hits builder's club clip, 8 bars of store song 66; attack there is a hit's first 10 ms over
 the body after it, not the gate's reading): its drum bus clip of -3 took 3 dB of kick and clap attack, the first master
 another 3. No drum chain, drum bus preset or drum finish of this part clips.
