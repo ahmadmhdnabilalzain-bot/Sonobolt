@@ -21,6 +21,7 @@ import numpy as np
 from scipy.signal import butter, sosfiltfilt
 
 from . import drum_maker, sound_registry
+from . import score as score_words
 
 NAMES = ("C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
 _PC = {**{n: i for i, n in enumerate(NAMES)}, "C#": 1, "D#": 3, "Gb": 6, "G#": 8, "A#": 10, "Cb": 11, "B#": 0, "E#": 5, "Fb": 4}
@@ -33,6 +34,7 @@ CLICK = {"club": 0.6, "house": 0.55, "afro": 0.3, "amapiano": 0.15, "reggaeton":
 BODY_DB = -20.0         # the low band's level 100 ms after the strike, against its loudest
 NEXT_DB = -18.0         # and just before the next beat
 OVER_DB = 3.0           # the kick's low peak over the bass's
+BASS_UNDER_DB = 10.0    # what the bass line must lie under the kick while the kick's body sounds
 # rendered through the studio, kick and sub bass landed 1.6 to 1.9 dB short of the estimate: its loudness counts a low bass
 # as quieter than plain RMS does
 RENDERER_DB = 1.7
@@ -167,8 +169,90 @@ def _balance(style: str) -> float:
         return 0.0
 
 
-def choose(key: str, chords: Sequence = (), bpm: float = 124, style: str = "club", bass: str | None = "bass.sub") -> dict:
-    """``{"sound", "values", "level", "note", "hz", "faults"}``: what to write on the kick track."""
+def _note_names(line: dict, sixteenth: float) -> str | None:
+    """The written note of the bass line that sounds ``sixteenth`` sixteenths from the remix's start."""
+    for play in line.get("play") or []:
+        if "notes" not in play:
+            continue
+        first, until, length = (float(play["from"]) - 1) * 16, (float(play["to"]) - 1) * 16, float(play["bars"]) * 16
+        if not first <= sixteenth < until:
+            continue
+        place = (sixteenth - first) % length
+        for bar, step, held, pitch, *_ in play["notes"]:
+            at = (bar - 1) * 16 + step - 1
+            if at <= place < at + held:
+                midi = int(round(score_words.midi(pitch)))
+                return f"{NAMES[midi % 12]}{midi // 12 - 1}"
+    return None
+
+
+def _under(score: dict, material, line: dict, first: float, until: float) -> list[tuple[float, str]]:
+    """``(dB the bass lies under the kick, its note)`` in the body of every kick, both tracks as the studio plays them:
+    with their strips, balance, level and duck."""
+    from . import render      # deferred: slow to import
+
+    got = render.render(score, material, bars=(first, until))
+    kick, bass = (got.tracks[t["name"]] for t in score["tracks"])
+    low = lambda x: sosfiltfilt(butter(4, 200, "lowpass", fs=got.rate, output="sos"), x.mean(axis=1))
+    kick, bass = low(kick), low(bass)
+    beat, start, out = 60 / score["bpm"] * got.rate, got.at(first), []
+    for i in range(int(round((until - first) * 4))):
+        at = start + int(round(i * beat))
+        window = slice(at + int(0.02 * got.rate), at + int(0.15 * got.rate))
+        k, b = (float(np.sqrt(np.mean(x[window] ** 2))) if x[window].size else 0.0 for x in (kick, bass))
+        if k > 0 and b > 0:
+            name = _note_names(line, (first - 1) * 16 + i * 4 + 1) or "the bass"
+            out.append((float(20 * np.log10(k / b)), name))
+    return out
+
+
+def check_line(got: dict, line: dict, material, *, key: str, bpm: float, style: str) -> list[str]:
+    """[] when in the body of every kick the bass lies ``BASS_UNDER_DB`` under it; else one sentence with what to change,
+    its figures tried out. Four kicks a bar, over the first eight bars in which the line plays."""
+    duck = line.get("duck") or {}
+    by = duck.get("by", "kick")
+    first = min(float(p["from"]) for p in line["play"])
+    until = min(max(float(p["to"]) for p in line["play"]), first + 8)
+    bass = {**line, "name": line.get("name") if line.get("name") not in (None, by) else "bass"}
+    kick = {"name": by, "sound": got["sound"], "values": got["values"], "level": got["level"],
+            "play": [{"pattern": "x...x...x...x...", "from": first, "to": until}]}
+    bars = max(16, int(np.ceil(until - 1)))
+
+    def run(track):
+        from . import styles
+
+        score = {"bpm": bpm, "bars": bars, "key": key, "tracks": [kick, track],
+                 "sections": [{"name": "a", "kind": "drop", "from": 1, "to": bars + 1, "energy": 1}]}
+        if style in styles.names():
+            score["style"] = style
+        return _under(score, material, line, first, until)
+
+    found = run(bass)
+    bad = [x for x in found if x[0] < BASS_UNDER_DB]
+    if not bad:
+        return []
+    worst = min(x[0] for x in bad)
+    notes = ", ".join(sorted({x[1] for x in bad}))
+    depth = duck.get("depth_db", 0) + BASS_UNDER_DB - worst + 2
+    beats = max(float(duck.get("beats", 0)), 0.5)
+    for _ in range(4):                                          # say only figures that were tried
+        depth = int(min(40, np.ceil(depth)))
+        left = [x for x in run({**bass, "duck": {**duck, "by": by, "depth_db": depth, "beats": beats}}) if x[0] < BASS_UNDER_DB]
+        if not left:
+            break
+        depth, beats = depth + 6, min(1.0, beats + 0.25)
+    advice = (f'give the bass track "duck": {{"by": "{by}", "depth_db": {depth}, "beats": {beats:g}}}' if not left else
+              "ducking alone does not clear it: shorten those notes or move them off the beat")
+    said_at = f"{worst:.0f} dB under" if worst >= 0 else f"{-worst:.0f} dB over"
+    return [f"under {len(bad)} of {len(found)} kicks the bass ({notes}) lies only {said_at} the kick in its body "
+            f"({BASS_UNDER_DB:g} under is wanted): {advice}"]
+
+
+def choose(key: str, chords: Sequence = (), bpm: float = 124, style: str = "club", bass: str | None = "bass.sub",
+           line: dict | None = None, material=None) -> dict:
+    """``{"sound", "values", "level", "note", "hz", "faults", "line"}``: what to write on the kick track. ``line``: the
+    score's whole bass track; with the song's ``material`` it is played against the kick (``"line"``: what to change)."""
+    bass = line.get("sound", bass) if line else bass
     kit = KIT.get(style, "club")
     hz, note = note_for(key, chords)
     sounds = sound_registry.sounds()
@@ -205,8 +289,11 @@ def choose(key: str, chords: Sequence = (), bpm: float = 124, style: str = "club
         if "late_ms" in sound.params:
             late, flip = line_up(x, under, RATE)
             values.update({k: v for k, v in (("late_ms", late), ("flip", float(flip))) if v})
-    return {"sound": name, "values": values, "level": level_over(x, under, RATE, _balance(style), OVER_DB + RENDERER_DB), "note": note, "hz": hz,
-            "faults": faults(x, RATE, key=key, bpm=bpm, style=style, chords=chords)}
+    got = {"sound": name, "values": values, "level": level_over(x, under, RATE, _balance(style), OVER_DB + RENDERER_DB),
+           "note": note, "hz": hz, "faults": faults(x, RATE, key=key, bpm=bpm, style=style, chords=chords), "line": None}
+    if line and material is not None:
+        got["line"] = check_line(got, line, material, key=key, bpm=bpm, style=style)
+    return got
 
 
 def said(got: dict, key: str, bass: str | None) -> str:
@@ -215,21 +302,24 @@ def said(got: dict, key: str, bass: str | None) -> str:
            f'Write: "sound": "{got["sound"]}", "values": {{{values}}}, "level": {got["level"]:g}']
     if bass:
         out.append(f"lined up with {bass} on the chord's root, and set in level against it. With another bass, ask again.")
+    if got.get("line") is not None:
+        out += [f"STILL WRONG with your bass line: {x}" for x in got["line"]] or ["Your bass line stays clear of the kick's body on every note."]
     out += [f"STILL WRONG: {x}" for x in got["faults"]] or ["Nothing measured is wrong with it; nobody has heard it."]
     return "\n".join(out)
 
 
-def tool(material, key: str | None = None, style: str = "club", bpm: float | None = None, bass: str | None = "bass.sub", **_) -> str:
+def tool(material, key: str | None = None, style: str = "club", bpm: float | None = None, bass: str | None = "bass.sub",
+         line: dict | None = None, **_) -> str:
     """The shape the agent's ``TOOLS`` asks: ``(material, **args) -> text``."""
     key = key or getattr(material, "key", None)
     if not key:
         return "name the key, as \"G minor\": the song's was not read"
     chords = [] if key != getattr(material, "key", None) else getattr(material, "chords", None) or []
     try:
-        got = choose(key, chords, float(bpm or getattr(material, "bpm", 124)), style, bass)
-    except ValueError as exc:
+        got = choose(key, chords, float(bpm or getattr(material, "bpm", 124)), style, bass, line, material)
+    except (ValueError, KeyError, TypeError) as exc:
         return str(exc)
-    return said(got, key, bass)
+    return said(got, key, (line or {}).get("sound", bass))
 
 
 def main(argv: list[str]) -> int:
