@@ -190,3 +190,15 @@ def test_fit_asks_for_the_way_a_voice_is_put_on_the_new_tempo():
     assert len(voice.take(s, "voice", 1, 3, 90, fit="lines")) == voice.frames_of(1, 3, 90)
     with pytest.raises(ValueError):
         voice.take(s, "voice", 1, 3, 130, fit="words")
+
+
+def test_a_lone_click_is_filled_in_and_nothing_else_is_touched():
+    x = song(bpm=120, bars=2, notes=[(1, 1, 3, 220), (2, 1, 2, 330)]).read("vocals", 0, 4 * R).copy()
+    noise = np.random.default_rng(2).normal(0, 0.03, (R // 20, 1)).astype(np.float32)        # a consonant: 50 ms of noise
+    x[3 * R:3 * R + len(noise)] += noise
+    dirty = x.copy()
+    dirty[R // 2:R // 2 + 3] += 0.5
+    fixed = voice.declick(dirty)
+    assert np.abs(fixed - x)[R // 2 - 100:R // 2 + 100].max() < 0.03
+    assert np.array_equal(np.delete(fixed, np.s_[R // 2 - 60:R // 2 + 60], axis=0), np.delete(dirty, np.s_[R // 2 - 60:R // 2 + 60], axis=0))
+    assert np.array_equal(voice.declick(x), x)

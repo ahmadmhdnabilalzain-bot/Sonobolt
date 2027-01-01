@@ -26,7 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import soundfile as sf
-from scipy.ndimage import maximum_filter1d, median_filter
+from scipy.ndimage import maximum_filter1d, median_filter, uniform_filter1d
 from scipy.signal import butter, sosfiltfilt
 
 from ..booth.sections import words_of
@@ -227,6 +227,41 @@ def gate(n: int, sung: list[tuple[int, int]], said: list[tuple[int, int]] = (), 
     return floor + (1 - floor) * open_
 
 
+def declick(x: np.ndarray, times: float = 10.0, floor: float = 0.04) -> np.ndarray:
+    """Lone clicks of a separated voice filled in from what is around them. A click, as the remix's own check takes it
+    (``checks``): the wave's second difference over ``times`` its rms of the 23 ms around and over ``floor`` of the voice's
+    loudest sample, with at most 10 samples of that size within 5 ms (a consonant or a rim shot has many). 2 ms round it are
+    predicted anew from 10 ms on each side."""
+    if len(x) < 2048:
+        return x
+    jump = np.abs(np.diff(x.astype(np.float64), 2, axis=0, prepend=x[:1], append=x[-1:])).max(axis=1)
+    around = np.sqrt(np.maximum(uniform_filter1d(jump ** 2, int(0.023 * RATE)), 0))
+    found = np.flatnonzero((jump > floor * float(np.abs(x).max())) & (jump > times * around))
+    reach, side, order = _s(0.005), _s(0.01), 32
+    half = _s(0.001)
+    out, done = x, -RATE
+    for p in found:
+        a, b = p - half, p + half
+        if p - done < reach or a - side < 0 or b + side > len(x) or (jump[p - reach:p + reach] > 0.3 * jump[p]).sum() > 10:
+            continue
+        if out is x:
+            out = x.copy()
+        done = p
+        span = out[a - side:b + side].astype(np.float64)
+        unknown = np.zeros(len(span), bool)
+        unknown[side:side + b - a] = True
+        for c in range(2):
+            y = span[:, c].copy()
+            past = np.concatenate([np.lib.stride_tricks.sliding_window_view(part, order + 1) for part in (y[:side], y[side + b - a:])])
+            ar = np.linalg.lstsq(past[:, :order], past[:, order], rcond=1e-9)[0]      # each sample from the ones before it
+            error = np.zeros((len(y) - order, len(y)))
+            for k, weight in enumerate(np.append(-ar, 1.0)):
+                error[np.arange(len(error)), np.arange(len(error)) + k] = weight
+            y[unknown] = np.linalg.lstsq(error[:, unknown], -error[:, ~unknown] @ y[~unknown], rcond=None)[0]
+            out[a:b, c] = y[unknown]
+    return out
+
+
 def de_ess(x: np.ndarray, sung: list[tuple[int, int]], most_db: float = 8.0) -> np.ndarray:
     """Sharp s-sounds turned down: above 5 kHz, whatever is louder than that band usually is while singing (its 85th
     percentile) comes down 3 to 1, by ``most_db`` at most. Below 5 kHz nothing is touched."""
@@ -259,10 +294,10 @@ def evenness(x: np.ndarray, sung: list[tuple[int, int]], share: float = 0.6, mos
 
 
 def clean(x: np.ndarray, said: list[tuple[int, int]] = (), width: float = 0.35) -> np.ndarray:
-    """A separated voice made ready for a dense mix: rumble under 75 Hz out, what is left of drums and music between the
+    """A separated voice made ready for a dense mix: lone clicks filled in, rumble under 75 Hz out, what is left of drums and music between the
     phrases gated, s-sounds tamed, phrases evened, the sides narrowed to ``width`` so that the singer stands in the
     middle, dry. ``said``: the words as frames, which the gate never closes on."""
-    x = sosfiltfilt(butter(4, 75, "highpass", fs=RATE, output="sos"), x, axis=0).astype(np.float32)
+    x = sosfiltfilt(butter(4, 75, "highpass", fs=RATE, output="sos"), declick(x), axis=0).astype(np.float32)
     sung = phrases(x)
     x = x * gate(len(x), sung, said)[:, None]
     x = de_ess(x, sung)
