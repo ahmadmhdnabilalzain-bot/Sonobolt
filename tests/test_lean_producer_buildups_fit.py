@@ -56,3 +56,9 @@ def test_a_fall_in_the_last_bar_is_the_hole_and_refuses_nothing():
     assert fit.faults("the level falls 4.6 dB from bar 12, before the hole; the build at bar 5 has only 2 effect(s) (x).", drop=13) == [
         "the build at bar 5 has only 2 effect(s) (x)"]
     assert fit.faults("the level falls 6.3 dB from bar 11, before the hole.", drop=13) == ["the level falls 6.3 dB from bar 11, before the hole"]
+
+
+def test_leaving_kinds_out_does_not_make_the_first_build_the_quiet_one():
+    offered, _ = fit.pick(build, refuses(), list(bu.KINDS), from_bars=(33, 73), not_like=["loop", "held_word"])
+    first, second = (o["build"]["kind"] for o in offered)
+    assert first not in bu.QUIET + ("loop", "held_word") and second in bu.QUIET

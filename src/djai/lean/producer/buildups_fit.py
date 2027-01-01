@@ -22,7 +22,8 @@ def pick(build, judge, kinds: list, from_bars: tuple, not_like: list | None = No
     offered, left, refused = [], [], set()
     before = list(not_like or [])
     for k, from_bar in enumerate(from_bars):
-        order = sorted(kinds, key=lambda x: (x in buildups.QUIET) != bool(k or not_like))      # a second build: quiet first
+        second = bool(k) or any(w.startswith("lows_") for w in not_like or [])           # an earlier build's ingredients
+        order = sorted(kinds, key=lambda x: (x in buildups.QUIET) != second)              # a second build: the quiet one first
         for kind in order:
             if kind in refused or kind in before:
                 continue
@@ -91,7 +92,7 @@ def _sketch(built: dict, material, music_bar: float, bpm: float, style: str) -> 
 
 def tool(material, first: float, music_bar: float, second: float = 0, bars: int = 8, voice_line: list | None = None,
          tune: str = "hook", style: str = "club", bpm: float = 0, not_like: list | None = None, second_music_bar: float = 0,
-         second_voice_line: list | None = None) -> str:
+         second_voice_line: list | None = None, bass_line: bool = False) -> str:
     """first, second: remix bars where your builds begin; music_bar: the song bar under them; voice_line: [from, to] of the
     loops tool. Only builds that pass on THIS song are offered (rendered and checked, a minute or more), the second unlike the
     first, each with its build_up call; those left out are named with why."""
@@ -103,13 +104,14 @@ def tool(material, first: float, music_bar: float, second: float = 0, bars: int 
     short = bars < 8
     bars = max(bars, 8) if style == "club" else bars                    # a club build is 8 bars or more (the owner)
     where = {first: (music_bar, voice_line), second: (second_music_bar or music_bar, second_voice_line or voice_line)}
-    given = {"music_bar": music_bar, "voice_line": voice_line, "tune": tune, "style": style, "key": material.key}
+    given = {"music_bar": music_bar, "voice_line": voice_line, "tune": tune, "style": style, "key": material.key,
+             "bass_line": bass_line or None}
 
     def build(kind, from_bar, not_like=None, at=None):
         bar, line = where[from_bar if at is None else at]
         return buildups.build(kind, from_bar, bars, style, material.key or "A minor", voice_line=line, tune=tune,
                               chords=buildups.chords_under(material.chords, bar, from_bar, bars),
-                              music_bar=bar if "music" in material.parts else None, not_like=not_like)
+                              music_bar=bar if "music" in material.parts else None, not_like=not_like, bass_line=bass_line)
 
     def judge(built):
         tried = build(built["kind"], TRIAL, not_like=built["not_like"] or None, at=built["from"])
