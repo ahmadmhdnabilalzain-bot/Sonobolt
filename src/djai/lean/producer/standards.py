@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 
 from . import devices, devices_space, passage
-from .render_mix import loudness
+from .render_mix import BUSES, loudness
 
 FILE = Path(__file__).with_name("standards.toml")
 RELEASES = Path(__file__).resolve().parents[4] / "docs" / "research" / "producer" / "releases-measured.json"
@@ -68,6 +68,18 @@ def _square(x: np.ndarray) -> float:
     return float(np.mean(np.square(x, dtype=np.float64)))
 
 
+def _bus_peaks(buses: dict, into: np.ndarray | None) -> dict:
+    """Of the highest samples of the mix that goes into the master (the buses summed, where the renderer does not give it),
+    the share each bus holds: what to act on to bring the peaks down."""
+    if not buses:
+        return {}
+    total = sum(buses.values()) if into is None else into
+    mono = total[:, 0] + total[:, 1]
+    at = np.flatnonzero(np.abs(mono) >= np.percentile(np.abs(mono), 99.9))
+    way, top = np.sign(mono[at]), float(np.mean(np.abs(mono[at]))) + 1e-12
+    return {bus: round(float(np.mean((x[at, 0] + x[at, 1]) * way)) / top, 2) for bus, x in buses.items()}
+
+
 def _low_db(x: np.ndarray, rate: int) -> float:
     hz, power = passage.spectrum((x[:, 0] + x[:, 1]) / 2, rate)
     return passage.db(passage.band(hz, power, 20, passage.LOW_HZ))
@@ -101,18 +113,24 @@ def measure(score: dict, rendered) -> dict:
     # to find where the hits start
     sums = {i: np.zeros((b - a, 2), np.float32)
             for i, (a, b) in enumerate(p["frames"] for p in passages) if passages[i]["kind"] == "drop"}
+    buses: dict = {i: {} for i in sums}                 # per drop, each usual bus's tracks summed (before its processing)
     for track in rendered.tracks:
         x = rendered.tracks[track]
         for i, p in enumerate(passages):
             a, b = p["frames"]
-            if i in sums and roles[track] in ("kick", "snare"):
-                sums[i] += x[a:b]
+            if i in sums:
+                if roles[track] in ("kick", "snare"):
+                    sums[i] += x[a:b]
+                if bus := BUSES.get(roles[track]):
+                    buses[i].setdefault(bus, np.zeros((b - a, 2), np.float32))[:] += x[a:b]
             if _square(x[a:b]) > 1e-9:
                 p["tracks"][track] = _track_bands(x[a:b], rendered.rate)
     for i, struck in sums.items():
         a, b = passages[i]["frames"]
         at = passage.hits(struck, rendered.rate) if _square(struck) > 1e-9 else []
         passages[i]["attack"] = passage.attack(rendered.mix[a:b], at, rendered.rate)
+        into = getattr(rendered, "into", None)
+        passages[i]["bus_peaks"] = _bus_peaks(buses[i], None if into is None else into[a:b])
     masked = set()
     for name, row in rows.items():
         if row["role"] == "voice":

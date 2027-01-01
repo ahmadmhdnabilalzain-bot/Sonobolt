@@ -15,14 +15,20 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-from . import passage, standards, styles
+from . import devices_presets, passage, standards, styles
 from .render import _channel, render
+from .render_mix import BUSES
 
 ROUNDS = 4
+MEND_ROUNDS = 6
+BUS_CLIP_DB = -2.0                   # the bus that holds the peaks: its own peaks clipped this far, before the master
+HOLDS = 0.6                          # a track holding this much of a faulty third is moved by its level, not by a bell
 BETTER = 0.2                # a round must take this much weight off to be kept
 SHARE = 0.05                 # a track holding this much of a third is moved with it
 CLIP_FIRST = -2.0                    # a part's own peaks clipped this far under them, once, when the limiter is over its cap
 IDLE_DB = 1.5                        # the limiter taking less than this is not what flattens a mix
+USUAL_BUS = {"drums": ("drums", "drums.parallel"), "music": ("music",), "voice": ("voice",)}
+ROOM_DB = 1.5                        # peak over average to spare before a bus is clipped for loudness
 CLIP_STEP_DB = 1.0                   # the master's clipper backs off this much a round when the peaks suffer
 LIMITER_PER_DB = 2.0        # what a dB of asked loudness costs the limiter, about: its peak figure moves more than the ask
 MARK = "engineer"
@@ -58,7 +64,7 @@ def _bell(score: dict, name: str, role: str, hz: float, db: float) -> None:
             band[1] = round(max(min(band[1] + db, 9.0), -9.0), 1)
             return
     if len(bands) < 8:
-        bands.append([hz, round(db, 1), 1.0])
+        bands.append([hz, round(db, 1), 0.7])              # wide: a narrow bell mends a third and spoils its neighbours
 
 
 def _level(score: dict, name: str, db: float) -> None:
@@ -145,6 +151,10 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
 
                 add(("tone", region), f, f"{', '.join(low)}: {step:+.1f} dB (the low end of the balance was {f['off']:+g} dB "
                     f"outside at {hz} Hz in {f['where']})", levels)
+            elif names and power[names[0]] >= HOLDS * sum(power.values()):
+                _drop_level(score, ("tone", region), names[:1], max(min(db, 3.0), -3.0), passages, f,
+                            f"{names[0]}: {max(min(db, 3.0), -3.0):+.1f} dB in the drops (it holds most of {hz} Hz, which was "
+                            f"{f['off']:+g} dB outside in {f['where']})", add)
             elif names:
                 def bells(s, names=names, h=hz, d=db):
                     for n in names:
@@ -212,6 +222,7 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
                 add(("room", name), f, f"{name}: -2 dB at 2500 Hz (room for the singer)",
                     lambda s, n=name: _bell(s, n, roles[n], 2500, -2.0))
     _density_move(score, faults, got, add)
+    _bus_move(score, faults, got, add)
     # squashed peaks or hits and a clipper at work: it backs off, and the loudness gives way
     clipped = float(got["master"].get("clip_db") or 0.0)
     hurt = [f for f in faults if f["id"] in ("peak_over_average", "attack") and f["off"] < 0]
@@ -239,6 +250,51 @@ def _density_move(score: dict, faults: list, got: dict, add) -> None:
             _device(s, n, got["roles"][n], "clip").update(relative=True, ceiling_db=CLIP_FIRST, knee_db=2.0)
 
     add("density", tight[0], f"{' and '.join(names)}: peaks clipped {-CLIP_FIRST:g} dB (the limiter was over its cap)", change)
+
+
+def _bus_move(score: dict, faults: list, got: dict, add) -> None:
+    """A drop under its loudness while its peaks stand well over its average has room to give: the bus that holds the highest
+    peaks is clipped a little before the master, which keeps its hits' share. Once a bus."""
+    quiet = [f for f in faults if f["id"] == "loudness" and f["off"] < 0]
+    drops = [p for p in got["passages"] if p["kind"] == "drop"]
+    room = min((p["mix"]["peak_over_average_db"] for p in drops), default=0.0) - standards.standard("peak_over_average")["low"]
+    if not quiet or room < ROOM_DB:
+        return
+    held: dict = {}
+    for p in drops:
+        for bus, share in (p.get("bus_peaks") or {}).items():
+            held[bus] = held.get(bus, 0.0) + share / len(drops)
+    done = {b["why"].removeprefix(f"{MARK} ") for b in (score.get("buses") or {}).values() if str(b.get("why", "")).startswith(MARK)}
+    left = sorted((b for b in held if b not in done and b != "fx" and held[b] > 0.15), key=lambda b: -held[b])
+    if not left:
+        return
+    bus = left[0]
+    members = [n for n, r in got["roles"].items() if BUSES.get(r) == bus]
+    if not members:
+        return
+
+    def change(s, bus=bus, members=tuple(members)):
+        buses = s.setdefault("buses", {})
+        clip = {"kind": "clip", "why": MARK, "relative": True, "ceiling_db": BUS_CLIP_DB, "knee_db": 2.0}
+        theirs = [b for b in buses.values() if set(b["tracks"]) & set(members)]
+        for b in theirs:                                  # the producer's own bus over them: the clip goes at its end
+            b["strip"] = [*(b.get("strip") or []), clip]
+            b["why"] = f"{MARK} {bus}"
+        taken = {n for b in theirs for n in b["tracks"]}
+        if free := [n for n in members if n not in taken]:
+            # a bus of the score's own takes its tracks out of the usual one, so the usual processing is written out first
+            usual = [_said(kind, settings) for preset in USUAL_BUS.get(bus, ()) for kind, settings in devices_presets.bus_for(preset)]
+            buses[f"{MARK} {bus}"] = {"tracks": free, "strip": [*usual, clip], "why": f"{MARK} {bus}"}
+
+    add(("bus", bus), quiet[0], f"{bus} bus clipped {-BUS_CLIP_DB:g} dB: it holds {held[bus]:.0%} of the highest peaks and the drop "
+        f"has {room:.1f} dB of peak over average to spare", change)
+
+
+def _said(kind: str, settings: dict) -> dict:
+    """A preset's step as a score writes a device."""
+    if "steps" in settings:
+        settings = settings | {"steps": [_said(k, s) for k, s in settings["steps"]]}
+    return {"kind": kind, **copy.deepcopy(settings)}
 
 
 def _drop_level(score: dict, key: str, names: list, db: float, passages: dict, f: dict, what: str, add) -> None:
@@ -350,6 +406,47 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
     return {"score": score, "notes": told, "faults": faults, "weights": weights, "report": report, "rendered": rendered, "measured": got}
 
 
+# ------------------------------------------------------------------------------------------------ the one call
+MARKS = (   # name, figure in ``summary``, what is asked, whether a figure meets it
+    ("third octaves within 3 dB of the releases' range", "thirds_beyond_the_range_db", "0 dB beyond", lambda v: v < 0.05),
+    ("peak over average in the drop", "peak_over_average_db", "at least 9 dB", lambda v: v >= standards.standard("peak_over_average")["low"]),
+    ("limiter", "limiting_db", "at most 5 dB", lambda v: v <= standards.standard("limiting")["high"] + 0.05),
+    ("true peak", "true_peak_dbtp", "at most -1 dBTP", lambda v: v <= standards.standard("true_peak")["high"] + 0.005),
+    ("side against middle under 120 Hz", "low_side_db", "at most -12 dB", lambda v: v <= standards.standard("low_side")["high"]),
+    ("bars where the singer is masked", "masked_bars", "none", lambda v: v == 0),
+    ("attack of the hits on the finished mix", "attack_db", "at least 5 dB", lambda v: v >= standards.standard("attack")["low"]),
+    ("loudness of the quietest drop", "quietest_lufs", "-11 LUFS or more (aim -9)", lambda v: v >= standards.standard("loudness")["low"]),
+)
+
+
+def table(before: dict, after: dict) -> list[dict]:
+    """``before`` and ``after``: two ``summary`` answers. One row a mark: {"mark", "before", "after", "asked", "met"}."""
+    rows = []
+    for name, key, asked, meets in MARKS:
+        now = after.get(key)
+        rows.append({"mark": name, "before": before.get(key), "after": now, "asked": asked, "met": None if now is None else bool(meets(now))})
+    return rows
+
+
+def mend(score: dict, material, *, rounds: int = MEND_ROUNDS, render_it=render) -> dict:
+    """The loop as one call, for any score: ``{"score", "table", "unmet", "notes", "report"}``. ``table``: every mark before
+    and after; ``unmet``: one plain line for each mark it could not meet; ``score``: the mended one."""
+    first = []
+
+    def watched(s, m):
+        rendered = render_it(s, m)
+        if not first:
+            first.append(summary(standards.measure(s, rendered)))
+        return rendered
+
+    got = improve(score, material, rounds=min(rounds, MEND_ROUNDS), render_it=watched)
+    rows = table(first[0], summary(got["measured"]))
+    unmet = [f"not met: {r['mark']} is {r['after']} (asked {r['asked']}); the moves a score can make did not get there" for r in rows
+             if r["met"] is False]
+    unmet += ["not measured: the score has no drop" for _ in [0] if all(r["met"] is None for r in rows)]
+    return {"score": got["score"], "table": rows, "unmet": unmet, "notes": got["notes"], "report": got["report"]}
+
+
 def summary(got: dict) -> dict:
     """The figures the finish line names, over the drops."""
     drops = [p for p in got["passages"] if p["kind"] == "drop"]
@@ -366,7 +463,9 @@ def summary(got: dict) -> dict:
               "true peak at most -1 dBTP": true_peak is not None and true_peak <= standards.standard("true_peak")["high"] + 0.005,
               "low end mono": low_side <= standards.standard("low_side")["high"],
               "nothing masked under the singer": got["masked_bars"] == 0}
-    return {"finish_line": finish, "thirds_beyond_the_range_db": round(worst, 1), "peak_over_average_db": peak, "limiting_db": limiting,
+    hits = [p["attack"] for p in drops if p.get("attack") is not None]
+    return {"finish_line": finish, "thirds_beyond_the_range_db": round(worst, 1),
+            "attack_db": min(hits) if hits else None, "quietest_lufs": round(min(p["lufs"] for p in drops), 1), "peak_over_average_db": peak, "limiting_db": limiting,
             "true_peak_dbtp": true_peak, "low_side_db": low_side, "lufs": [round(p["lufs"], 1) for p in drops],
             "masked_bars": got["masked_bars"], "slope_db_oct": [p["mix"]["slope_db_oct"] for p in drops]}
 

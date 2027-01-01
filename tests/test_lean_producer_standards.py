@@ -149,7 +149,7 @@ def test_the_strip_the_engineer_writes_is_one_the_score_takes(kind):
     if kind == "eq":
         engineer._bell(score, "bed", "chords", 2540, -3.0)
         engineer._bell(score, "bed", "chords", 2540, -3.0)
-        assert step["bands"] == [[2540, -6.0, 1.0]]
+        assert step["bands"] == [[2540, -6.0, 0.7]], "one wide bell, added up"
     assert sc._strip(score["tracks"][0]) == []
 
 
@@ -260,3 +260,30 @@ def test_soft_hits_take_the_clipper_back():
     soft = {"id": "attack", "where": "drop", "off": -2.0, "severity": 2.0, "value": 3.0}
     score = {"style": "club", "tracks": [], "master": {"lufs": -8.5}}
     assert engineer.apply(score, engineer.propose(score, [soft], got))["master"] == {"lufs": -8.5, "clip_db": 1.5}
+
+
+def test_one_call_mends_a_score_and_says_what_it_could_not():
+    score, material = copy.deepcopy(SCORE), _material(harsh_db=12.0)
+    got = engineer.mend(score, material, render_it=_desk)
+    assert got["score"] != score and got["notes"] and "standards:" in got["report"]
+    assert [r["mark"] for r in got["table"]] == [m[0] for m in engineer.MARKS]
+    assert all(r["before"] is not None and r["after"] is not None for r in got["table"] if r["mark"] != "attack of the hits on the finished mix")
+    assert len(got["unmet"]) == sum(r["met"] is False for r in got["table"]) and all(line.startswith("not met: ") for line in got["unmet"])
+    empty = engineer.mend({"tracks": score["tracks"], "sections": []}, material, render_it=_desk)
+    assert empty["unmet"] == ["not measured: the score has no drop"]
+
+
+def test_a_quiet_drop_with_room_gets_its_peakiest_bus_clipped_and_keeps_the_usual_processing():
+    drop = {"kind": "drop", "name": "drop", "mix": {"peak_over_average_db": 13.0}, "tracks": {}, "bus_peaks": {"drums": 0.7, "bass": 0.2}}
+    got = {"roles": {"kick": "kick", "clap": "snare", "bass": "bass"}, "peaks": {}, "master": {"max_limiting_db": 5.0}, "passages": [drop]}
+    score = {"style": "house", "sections": [], "tracks": [{"name": n, "sound": "kick.punch"} for n in ("kick", "clap", "bass")]}
+    quiet = [{"id": "loudness", "where": "drop", "off": -2.0, "severity": 2.0, "value": -13.0}]
+    moves = engineer.propose(score, quiet, got)
+    changed = engineer.apply(score, moves)
+    bus = changed["buses"]["engineer drums"]
+    assert bus["tracks"] == ["kick", "clap"] and [d["kind"] for d in bus["strip"]] == ["glue", "saturation", "parallel", "clip"]
+    assert bus["strip"][-1]["ceiling_db"] == engineer.BUS_CLIP_DB and sc._strip(bus) == []
+    again = engineer.propose(changed, quiet, got)
+    assert [m[0] for m in again if m[0][0] == "bus"] == [("bus", "bass")], "once a bus, then the next that holds peaks"
+    flat = got | {"passages": [drop | {"mix": {"peak_over_average_db": 9.5}}]}
+    assert not [m for m in engineer.propose(score, quiet, flat) if m[0][0] == "bus"], "no room, no clip"
