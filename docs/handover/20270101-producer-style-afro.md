@@ -10,7 +10,7 @@
 - `docs/research/STYLE-AFRO-HOUSE.md`: the research, sources, how remixes of Arabic and pop songs are made.
 - `tests/test_lean_producer_style_afro.py`: variant counts, layers that must not collide, hit positions in two renderers
   (about 10 s).
-- The branch contains the `style-club` builder's commits unchanged (up to 2ae8dc32: `styles.py`, `club.toml`, their test); this part changes none
+- The branch contains the `style-club` builder's commits unchanged (`styles.py`, `club.toml`, the example scores, their tests); this part changes none
   of it.
 
 ## How it was measured
@@ -19,14 +19,15 @@ off. Composer renderer: median 0.2 to 1.5 ms, worst 4.0 ms, and the same check g
 Limits are in the research page.
 
 ## Choices made without asking
-- One file, three kinds told apart by the arrangement names ("vocal:", "melodic:", "tribal:") and the words.
+- One file, three kinds told apart by `variant` ("vocal", "melodic", "tribal") on the arrangements and on the 15 patterns that
+  belong to one kind; the rest serve all three. Which pattern belongs where is our judgement.
 - Shaker is role `hats` (it does the closed hat's job); congas, djembe, talking drum, toms and wood are `percussion`.
 - `most_stretch` 0.12. Sources of 72 to 105 BPM therefore do not fit (`fits` scores them near 0).
 - Arrangements are short enough for the checker's 2:30 to 4:00; real club versions run 6 minutes and more.
 
 ## For the lead: what the format lacks (`styles.py` not changed)
-1. No way to say which patterns are layers of one groove or belong to one kind. It is only in the names and `want`. An optional
-   `with = [...]` or `kinds = [...]` on a pattern would let the producer be told.
+1. `variant` now sorts the kinds (done). Still no way to say which patterns are layers of one groove (call and answer); that is
+   only in `want`.
 2. A pattern carries no swing; which ones swing is only in `[swing] words`. Suggest an optional `swing` per pattern.
 3. No triplets and no per-hit lateness in the 16-step notation.
 4. `transitions.fx` cannot name a filter sweep or an echo throw (the score's `moves`); they are words only.
@@ -34,7 +35,7 @@ Limits are in the research page.
 6. Drum patterns name sound families as the other styles do (`kick`, `clap`, `rim`, `hat`, `hat.open`, `shaker`, `perc`); which
    instrument a `perc` or `kick` pattern wants (conga low or high, djembe, talking drum, tom, wood, clave, tambourine) is only in
    `want`. The drum sounds were not published when this was written, so nothing is matched to the registry.
-7. Songs near 95 BPM fit neither this style nor `club`; check that another style takes them.
+7. Tempo coverage of the library by every style: `docs/research/STYLE-COVERAGE.md`.
 
 ## Missing
 Listening. A check with the producer's own renderer when it exists. Measured stem balances and loudness of real records (the
