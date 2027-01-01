@@ -21,8 +21,6 @@ Nothing here is listening-accepted.
 
 from __future__ import annotations
 
-from math import gcd
-
 import numpy as np
 from scipy.ndimage import (
     binary_dilation,
@@ -31,7 +29,7 @@ from scipy.ndimage import (
     uniform_filter,
     uniform_filter1d,
 )
-from scipy.signal import correlate, istft, resample_poly, stft
+from scipy.signal import correlate, istft, stft
 
 NFFT, HOP = (
     2048,
@@ -124,31 +122,6 @@ def residue_db(audio: np.ndarray, vocals: np.ndarray, rate: int) -> float:
     shift = v.shape[-1] // 2                      # half the window away: same spectrum, unrelated timing
     excess = _coherent(x, v) - _coherent(x, np.roll(v, shift, axis=-1))
     return max(_db(excess / total) if excess > 0 else -60.0, -60.0)
-
-
-def pitch_movement_cents(x: np.ndarray, rate: int) -> float | None:
-    """How far the loudest partials of ``x`` (``(frames, 2)``) move from one 12 ms frame to the next, in cents, weighted by
-    their level. A held chord of an instrument stays within a few cents; singing, with its vibrato, slides and syllables,
-    moves more. None: no partial to follow. Limit: a voice held perfectly still reads like an instrument."""
-    low, size, hop = 22050, 4096, 256
-    common = gcd(low, rate)
-    mono = resample_poly(x.mean(axis=1, dtype=np.float64), low // common, rate // common)
-    freqs, _, spec = stft(mono, fs=low, nperseg=size, noverlap=size - hop)
-    mag = np.abs(spec[freqs <= 4000.0])
-    frames = []
-    for column in mag.T:
-        peak = np.flatnonzero((column[1:-1] > column[:-2]) & (column[1:-1] >= column[2:])) + 1
-        peak = peak[(freqs[peak] > 100.0) & (column[peak] > column.max() * 0.18)]      # within 15 dB of the loudest
-        peak = peak[np.argsort(column[peak])[::-1][:8]]
-        a, b, c = (np.log(column[peak + k] + EPS) for k in (-1, 0, 1))
-        exact = (peak + 0.5 * (a - c) / (a - 2 * b + c - EPS)) * low / size            # the top of a parabola
-        frames.append((1200 * np.log2(exact), column[peak]))
-    moves = []
-    for (now, level), (after, _) in zip(frames, frames[1:]):
-        if len(now) and len(after):
-            far = np.minimum(np.abs(now[:, None] - after[None, :]).min(axis=1), 100.0)
-            moves.append(float(np.average(far, weights=level)))
-    return float(np.mean(moves)) if moves else None
 
 
 def cancel_leak(audio: np.ndarray, vocals: np.ndarray) -> np.ndarray:

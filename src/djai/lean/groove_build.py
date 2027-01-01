@@ -106,9 +106,6 @@ START_LIMIT_BARS = 9  # beat 1 to the first sung phrase (DJAI-478): our 8 bars a
 WHISPER_MODEL = "large-v3-turbo"  # song_map's own default
 PICKUP_BREAK_DB = 20.0  # a voice this far under the pick-up's own level is a pause: what is sung before it is not the pick-up
 VOCAL_LIMIT_DB = -20.0  # leftover vocal per intro bar, dB under the groove (INTROS-V3 acceptance 5)
-# A vocal stem that moves no more than this from frame to frame is held like an instrument's chord. Measured on 11 songs:
-# the held chord of song 81 reads 1.5 to 4.0, its sung verse 5.1 at the 1st percentile and 7.5 at the middle.
-HELD_MAX_CENTS = 4.5
 NEEDS = ("none", "reinforce", "beat")        # beat_layer.needs()["action"]
 MAX_RELISTENS = 1  # one rebuild is heard again: each listen is paid for, so two ``verify`` calls a track at most
 LEVEL_STEP_DB = 1.5                          # one "level_up" / "level_down": clearly audible, inside the 0-3 dB window
@@ -832,39 +829,6 @@ def _vocal_residues(song: Song, groove: Groove) -> list[float]:
     return out
 
 
-def held_chord_bars(song: Song, groove: Groove, residues: list[float]) -> set[int]:
-    """The intro bars (0 = first) over ``VOCAL_LIMIT_DB`` whose "voice" is a held chord the splitter shares between the
-    vocal and the melody stem: an instrument cut in two, so not a voice. Looked at only for a bar that raised the alarm,
-    and only when every stretch of it over the limit is held (``HELD_MAX_CENTS``) and the melody stem explains the vocal
-    stem there (``groove_loop.SPLIT_STEM_DB``, at the middle of those stretches)."""
-    over = [i for i, value in enumerate(residues) if value > VOCAL_LIMIT_DB]
-    if not over or "other" not in getattr(song, "stems", {}):
-        return set()
-    loops, clean = _module("groove_loop"), _module("stem_clean")
-    gain = np.float32(groove.report.get("stem_gain", 1.0))
-    vocals, melody = (loops.render_like(song.stems[k], song, groove) * gain for k in ("vocals", "other"))
-    size, step = int(loops.VOICE_LEFT_S * song.rate), int(loops.VOICE_LEFT_STEP_S * song.rate)
-    held = set()
-    for i in over:
-        a, b = int(round(i * song.bar)), int(round((i + 1) * song.bar))
-        if i == groove.n_bars - 1:
-            b -= _pickup_frames(song, groove)
-        last = max(b - a - size, 0)
-        shared = []
-        for s in (*range(0, last, step), last):
-            w = slice(a + s, min(a + s + size, b))
-            if clean.residue_db(groove.audio[w], vocals[w], song.rate) <= VOCAL_LIMIT_DB:
-                continue
-            moved = clean.pitch_movement_cents(vocals[w], song.rate)
-            if moved is None or moved > HELD_MAX_CENTS:
-                shared = []
-                break
-            shared.append(clean.residue_db(vocals[w], melody[w], song.rate))
-        if shared and float(np.median(shared)) > loops.SPLIT_STEM_DB:
-            held.add(i)
-    return held
-
-
 def loops_no_worse(candidates: list[dict]) -> list[dict]:
     """The ranked loops that may replace the first one for its chord phrase alone: in step with the verse and at least as
     good as it on every other count (voice taken out, cropped melody, level, a sparse groove, cost). Swapping for a
@@ -897,8 +861,7 @@ def vocal_check(song: Song, groove: Groove) -> Check:
     if not residues:
         why = "Nothing to measure: the intro plays none of the song's bars."
         return Check("intro_vocal", False, None, VOCAL_LIMIT_DB, why, judged=False, advisory=True)
-    held = held_chord_bars(song, groove, residues)
-    for i, value in enumerate(NO_VOICE_DB if k in held else v for k, v in enumerate(residues)):
+    for i, value in enumerate(residues):
         if value > worst:
             worst, bar_no = value, i + 1
     passed = bool(worst <= VOCAL_LIMIT_DB)
@@ -906,9 +869,6 @@ def vocal_check(song: Song, groove: Groove) -> Check:
            f"(it must be at least {-VOCAL_LIMIT_DB:.0f} dB under).")
     if passed:
         why = "No leftover vocal above the limit in the intro."
-    if held:
-        why += (f" Not counted, by measurement and not by ear: {', '.join(f'bar {k + 1}' for k in sorted(held))}, a held "
-                f"chord the splitter shares between the vocal and the melody stem.")
     return Check("intro_vocal", passed, round(float(worst), 1), VOCAL_LIMIT_DB, why,
                  round((bar_no - 1) * BEATS * 60.0 / song.bpm, 2), bar_no)
 
@@ -1490,9 +1450,7 @@ def ladder(song: Song, groove: Groove, loop: Groove | None, trace: list, seed: i
                 "auto",
             )
     if loop is not None and loop.report.get("tier") == "o":
-        residues = _vocal_residues(song, loop)
-        held = held_chord_bars(song, loop, residues)
-        sung = [i for i, v in enumerate(residues) if v > VOCAL_LIMIT_DB and i not in held]
+        sung = [i for i, v in enumerate(_vocal_residues(song, loop)) if v > VOCAL_LIMIT_DB]
         if sung:                              # a faint voice the loop stage took for an instrument: take it out too
             yield (
                 "unvoiced",
