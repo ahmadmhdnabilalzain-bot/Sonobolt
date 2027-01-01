@@ -12,6 +12,7 @@ Nothing here is a listening verdict. The lines marked LEAD in the handover page 
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -2058,6 +2059,9 @@ def _build_shape(r: _Remix, s: dict) -> str:
     return repr(sorted(rows, key=repr))
 
 
+ABOUT_LENGTH = re.compile(r"\b(bars?|short|long|length)\b", re.I)          # a reason for a short build speaks of its length
+
+
 def _style_builds_long(r: _Remix) -> bool:
     """Does the remix's style allow a build of ``BUILD_BARS`` at all? One that only writes short ones is its own reason."""
     style = _style(str(r.score.get("style")), r.score.get("variant"))
@@ -2106,7 +2110,8 @@ def _wet(r: _Remix, s: dict, growing: list[dict]) -> bool:
     for t in growing or [t for t in r.score.get("tracks") or [] if plays(t)]:
         told = r.told.get(t["name"])
         sends = (told.get("sends") if told is not None and "sends" in told else t.get("sends")) or {}
-        if any(float(db) >= WET_DB for db in sends.values()) or any(w in (t.get("moves") or {}) for w in ("room", "hall", "echo")):
+        # a room that only stands there is no build effect: a hall, an echo, or a room that grows
+        if any(float(sends.get(w, -99)) >= WET_DB for w in ("hall", "echo")) or any(w in (t.get("moves") or {}) for w in ("room", "hall", "echo")):
             return True
         if any(d.get("kind") in ("reverb", "delay", "echo") for d in t.get("strip") or []):
             return True
@@ -2151,8 +2156,8 @@ def _builds(r: _Remix) -> Line:
         fallen = [(k, ref - loud(k, k + 1)) for k in bars if ref - loud(k, k + 1) > 3]
         if fallen:
             doubts.append((fallen[0][0], f"the level falls {max(d for _, d in fallen):.1f} dB from bar {fallen[0][0]}, before the hole"))
-        if b - a < BUILD_BARS and not s.get("why") and _style_builds_long(r):
-            problems.append((a, f"the build at bar {a} is {b - a} bars; at least {BUILD_BARS}, unless the style or the section's \"why\" gives a reason"))
+        if b - a < BUILD_BARS and not ABOUT_LENGTH.search(str(s.get("why") or "")) and _style_builds_long(r):
+            problems.append((a, f"the build at bar {a} is {b - a} bars; at least {BUILD_BARS}, unless the style, or a \"why\" on the section that speaks of its bars, gives a reason"))
         grows = _growing(r, s)
         if len(grows) < 3:
             problems.append((a, f"only {len(grows)} thing(s) grow in the build at bar {a} ({', '.join(grows) or 'none'}): three are the least of a roll, a rise of "

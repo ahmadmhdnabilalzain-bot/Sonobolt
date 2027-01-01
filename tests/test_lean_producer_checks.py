@@ -1356,3 +1356,18 @@ def test_a_build_with_nothing_wet_on_it_is_dry():
     wet = render(score, _lows_leave())                                             # the desk's own sends count: it says what it applied
     wet.report = {"tracks": {"snare": {"sends": {"echo": -18}}}}
     assert "is dry" not in checks.check(wet, score, MATERIAL, only=("builds",))[0].text
+
+
+def test_a_reason_for_something_else_does_not_excuse_a_short_build():
+    score = _built()
+    score["sections"][1:3] = [{"name": "verse", "kind": "verse", "from": 9, "to": 17, "energy": 0.5},
+                              {"name": "build", "kind": "build", "from": 17, "to": 21, "energy": 0.65, "why": "no bass: the form leaves it out here"}]
+    got = lines(score, ("builds",))["builds"]
+    assert got.state == "fault" and "is 4 bars" in got.text, got
+
+
+def test_a_small_room_left_standing_is_not_a_wet_build():
+    score = _built()
+    _named(score, "snare")["sends"] = {"room": -16}
+    got = lines(score, ("builds",), edit=_lows_leave())["builds"]
+    assert got.state == "fault" and "is dry" in got.text, got
