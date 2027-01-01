@@ -1,0 +1,257 @@
+"""The remix score: what the producer writes, the whole remix in one JSON document. ``check`` refuses what cannot be played,
+in words he can act on.
+
+::
+
+    {"style": "afro_house",
+     "bpm": 122,                                # one tempo for the whole remix
+     "bars": 128,                               # length of the remix, 4 beats a bar; bars are counted from 1
+     "key": "A minor",                          # what the new music is written in
+     "cents": -12,                              # optional: everything new is tuned this far from A440, to sit with the singer
+     "sections": [{"name": "drop 1", "kind": "drop", "from": 49, "to": 65, "energy": 0.95}],   # "to" not included; no gap, no overlap
+     "chords": [[1, "Am7"], [3, "Fmaj7"], [4.5, "G"]],                      # remix bar, chord; 4.5 = its third beat. For reading and checks
+     "chops": {"ah": {"part": "voice", "from": 17.25, "beats": 1, "root": "A3"}},     # a cut of the song that plays as the sound "chop.ah"
+     "tracks": [
+       {"name": "kick", "sound": "kick.punch", "level": 0,
+        "play": [{"pattern": "X...x...x...x...", "from": 17, "to": 65}]},
+       {"name": "hats", "sound": "hat.open", "swing": 0.1, "pan": 0.15,
+        "play": [{"pattern": "..x...x...x...x.|..x...x...x..xx.", "from": 25, "to": 65}]},
+       {"name": "bass", "sound": "bass.sub", "duck": {"by": "kick", "depth_db": 9, "beats": 0.5},
+        "play": [{"notes": [[1, 3, 2, "A1", 0.9], [2, 1, 4, "F1"]], "bars": 4, "from": 49, "to": 65}]},
+       {"name": "hook", "sound": "lead.pluck",
+        "play": [{"tune": "hook", "octave": 1, "from": 49, "to": 57}]},     # the song's own tune on a new instrument
+       {"name": "voice", "part": "voice",
+        "play": [{"take": [17, 25], "at": 33}, {"take": [25, 26], "at": 48, "stretch": 2, "pitch": 0}],
+        "moves": {"highpass": [[45, 30], [48, 900], [49, 30, "hold"]]}}],
+     "fx": [{"kind": "riser", "from": 45, "to": 49, "level": -3}, {"kind": "impact", "at": 49}],
+     "master": {"lufs": -8.5}}
+
+**Bars.** Remix bars and song bars are both counted from 1, a place may be a fraction (17.25 is beat 2 of bar 17). ``take`` and
+``chops`` count bars of the SONG, everything else bars of the REMIX. ``to`` is never included.
+
+**Tracks.** Each has a ``name`` of its own and either a ``sound`` (a new instrument) or a ``part`` of the song: "voice", "lead",
+"backing", "music", "melody", "drums", "bass" (those the song folder has). ``level`` is dB on top of the automatic balance, which puts
+every role (``ROLES``) where the style wants it: 0 is right until something says otherwise. ``role``: optional, when the sound is used
+for something else than it is made for. ``values``: the sound's own parameters. ``pan`` -1 to 1. ``swing`` 0 to 0.6: how far the
+second of two sixteenths comes late, in sixteenths. ``sends``: dB into "room", "hall" and "echo". ``fx``: the booth's effects, on
+remix bars. ``duck``: this track goes down under every hit of another (``by``).
+
+**play**, one of four:
+
+* ``pattern``: a drum. 16 characters a bar, bars apart by "|", repeated from ``from`` to ``to``: ``X`` hard, ``x`` normal, ``o`` soft, ``g`` ghost, ``.`` nothing.
+* ``notes``: [bar, step, length, pitch, velocity]: bar from 1 inside this clip, step 1 to 16 (2.5 lies between two), length in
+  sixteenths, pitch "C#3", "E4-50" (50 cents lower: a quarter tone) or a MIDI number, velocity 0 to 1 (0.8 when left out). The clip is ``bars`` long and repeats.
+* ``tune``: a melody read from the song ("hook", "verse", "riff": as the song folder names them), in the new key and tempo, ``octave`` up or down.
+  ``simple``: true keeps only its long and strong notes.
+* ``take``: the song's own sound from song bar to song bar, put at remix bar ``at``, stretched to the remix's tempo. ``stretch``: remix bars per
+  song bar, 1, 2 (half time) or 0.5. ``pitch``: semitones, -5 to 5. ``gain``: dB. ``fade``: [in, out] in beats.
+
+**moves** go over remix bars, [bar, value, shape]: "level" (dB), "lowpass" and "highpass" (Hz), "pan", "room", "hall", "echo" (dB), "width" (0 to 1.5).
+
+**fx** of the whole remix: "riser" and "snare_roll" (``from``, ``to``), "downlifter" (``from``, ``to``), "impact", "crash" and "reverse" (``at``: where it
+is heard), "silence" (``from``, ``to``: everything but the tracks in ``but``).
+
+**master**: ``lufs`` (integrated loudness, -14 to -6). The ceiling is the engine's.
+
+Limits: ``check`` says whether it can be played, not whether it is good.
+"""
+from __future__ import annotations
+
+import math
+import re
+
+from . import sound_registry
+
+KINDS = ("intro", "verse", "pre", "chorus", "build", "drop", "break", "bridge", "outro")
+ROLES = ("kick", "snare", "hats", "percussion", "bass", "chords", "lead", "texture", "voice", "song", "fx")
+PARTS = ("voice", "lead", "backing", "music", "melody", "drums", "bass")
+MOVES = {"level": (-60, 12), "lowpass": (40, 20000), "highpass": (10, 12000), "pan": (-1, 1), "room": (-60, 6), "hall": (-60, 6), "echo": (-60, 6), "width": (0, 1.5)}
+SHAPES = ("linear", "scurve", "slow", "fast", "hold")
+FX_SPAN, FX_AT = ("riser", "snare_roll", "downlifter", "silence"), ("impact", "crash", "reverse")
+HITS = {"X": 1.0, "x": 0.8, "o": 0.55, "g": 0.3}
+STEPS = 16
+BPM, BARS, LUFS = (60, 180), (16, 400), (-14, -6)
+_PITCH = re.compile(r"^([A-G])([#b]?)(-?\d)([+-]\d+(?:\.\d+)?)?$")
+_PC = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+
+
+def midi(pitch: str | float) -> float:
+    """"A4" -> 69.0, "E4-50" -> 63.5; a number stays. ``ValueError`` when it is no pitch."""
+    if isinstance(pitch, (int, float)) and not isinstance(pitch, bool):
+        return float(pitch)
+    m = _PITCH.match(str(pitch).strip())
+    if not m:
+        raise ValueError(f"{pitch!r} is no pitch: write \"C#3\", \"E4-50\" or a MIDI number")
+    letter, sharp, octave, cents = m.groups()
+    return 12.0 * (int(octave) + 1) + _PC[letter] + {"#": 1, "b": -1, "": 0}[sharp] + float(cents or 0) / 100
+
+
+def hits(pattern: str) -> list[tuple[int, int, float]]:
+    """``(bar from 0, step from 0, velocity)`` of a pattern; its length in bars is ``pattern.count("|") + 1``."""
+    return [(b, s, HITS[c]) for b, bar in enumerate(pattern.split("|")) for s, c in enumerate(bar) if c != "."]
+
+
+def _number(x, low: float = -math.inf, high: float = math.inf) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and low <= x <= high
+
+
+def _span(item: dict, bars: int) -> str | None:
+    a, b = item.get("from"), item.get("to")
+    if not (_number(a, 1) and _number(b) and a < b <= bars + 1):
+        return f"from {a!r} to {b!r} does not lie in bars 1 to {bars + 1}"
+    return None
+
+
+def _sections(score: dict, bars: int) -> list[str]:
+    out, at = [], 1
+    for s in score.get("sections") or []:
+        said = f"section {s.get('name')!r}"
+        if s.get("kind") not in KINDS:
+            out.append(f"{said}: kind is one of {', '.join(KINDS)}")
+        if not _number(s.get("energy"), 0, 1):
+            out.append(f"{said}: energy is a number from 0 to 1")
+        if wrong := _span(s, bars):
+            out.append(f"{said}: {wrong}")
+            continue
+        if s["from"] != at:
+            out.append(f"{said}: begins at bar {s['from']}, the one before ends at {at}")
+        at = s["to"]
+    if at != bars + 1:
+        out.append(f"the sections end at bar {at}, the remix at {bars + 1}")
+    return out
+
+
+def _notes(play: dict, sound) -> list[str]:
+    if not (isinstance(play.get("bars"), int) and play["bars"] >= 1):
+        return ["a clip of notes needs \"bars\", its length"]
+    out = []
+    for n in play["notes"]:
+        if not (isinstance(n, list) and len(n) in (4, 5) and _number(n[0], 1, play["bars"]) and _number(n[1], 1, STEPS + 0.99) and _number(n[2], 0.1)
+                and (len(n) == 4 or _number(n[4], 0, 1))):
+            out.append(f"note {n}: [bar 1 to {play['bars']}, step 1 to 16, length in sixteenths, pitch, velocity 0 to 1]")
+            continue
+        try:
+            at = midi(n[3])
+        except ValueError as exc:
+            out.append(str(exc))
+            continue
+        if sound and not sound.low <= at <= sound.high:
+            out.append(f"note {n}: {sound.name} plays MIDI {sound.low:g} to {sound.high:g}, this is {at:g}")
+    return out
+
+
+def _play(play: dict, track: dict, sound, bars: int, song: dict | None) -> list[str]:
+    ways = [k for k in ("pattern", "notes", "tune", "take") if k in play]
+    if len(ways) != 1:
+        return ["each play has exactly one of pattern, notes, tune, take"]
+    way, out = ways[0], []
+    if (way == "take") != ("part" in track):
+        return ["a take belongs on a track with a \"part\" of the song, everything else on a track with a \"sound\""]
+    if way == "take":
+        a, b = (list(play["take"]) + [None, None])[:2] if isinstance(play["take"], list) else (None, None)
+        stretch = play.get("stretch", 1)
+        if not (_number(a, 1) and _number(b) and a < b):
+            return [f"take {play['take']!r}: [song bar, song bar after the last]"]
+        if song and b > song["bars"] + 1:
+            out.append(f"take {play['take']}: the song has {song['bars']} bars")
+        if stretch not in (0.5, 1, 2):
+            out.append(f"stretch {stretch!r}: 0.5, 1 or 2")
+        elif not (_number(play.get("at"), 1) and play["at"] + (b - a) * stretch <= bars + 1 + 1e-9):
+            out.append(f"take {play['take']} at {play.get('at')!r} runs past the end of the remix (bar {bars + 1})")
+        if not _number(play.get("pitch", 0), -5, 5):
+            out.append("pitch is -5 to 5 semitones")
+        return out
+    if wrong := _span(play, bars):
+        out.append(wrong)
+    if way == "pattern":
+        if sound and sound.kind != "drum":
+            out.append(f"{sound.name} plays notes, not a pattern")
+        out += [f"pattern bar {bar!r}: 16 characters of X x o g ." for bar in str(play["pattern"]).split("|") if len(bar) != STEPS or set(bar) - set("Xxog.")]
+    elif sound and sound.kind == "drum":
+        out.append(f"{sound.name} is a drum: it plays a pattern")
+    elif way == "notes":
+        out += _notes(play, sound)
+    elif song and play["tune"] not in song["tunes"]:
+        out.append(f"the song has no tune {play['tune']!r}: {', '.join(song['tunes']) or 'none was read'}")
+    return out
+
+
+def _moves(moves: dict, bars: int) -> list[str]:
+    out = []
+    for what, points in moves.items():
+        if what not in MOVES:
+            out.append(f"moves are {', '.join(MOVES)}; not {what!r}")
+            continue
+        low, high = MOVES[what]
+        bad = [p for p in points if not (isinstance(p, list) and len(p) in (2, 3) and _number(p[0], 1, bars + 1) and _number(p[1], low, high)
+                                         and (len(p) == 2 or p[2] in SHAPES))]
+        out += [f"{what} {p}: [bar 1 to {bars + 1}, {low} to {high}, {'/'.join(SHAPES)}]" for p in bad]
+        if not bad and any(q[0] < p[0] for p, q in zip(points, points[1:])):
+            out.append(f"{what}: its points go back in time")
+    return out
+
+
+def _track(track: dict, names: list[str], score: dict, bars: int, song: dict | None) -> list[str]:
+    known, chops, out, sound = sound_registry.sounds(), score.get("chops") or {}, [], None
+    if ("sound" in track) == ("part" in track):
+        return ["a track has either a \"sound\" or a \"part\" of the song"]
+    if "part" in track and track["part"] not in (song["parts"] if song else PARTS):
+        out.append(f"no part {track['part']!r}: {', '.join(song['parts'] if song else PARTS)}")
+    if "sound" in track and not (track["sound"].startswith("chop.") and track["sound"][5:] in chops):
+        sound = known.get(track["sound"])
+        if sound is None or not sound.ready():
+            out.append(f"there is no sound {track['sound']!r}")
+        else:
+            out += [f"{sound.name} has no parameter {k!r}, or {v!r} is outside it" for k, v in (track.get("values") or {}).items()
+                    if k not in sound.params or not _number(v, sound.params[k].low, sound.params[k].high)]
+    if "role" in track and track["role"] not in ROLES:
+        out.append(f"role is one of {', '.join(ROLES)}")
+    for key, low, high in (("level", -40, 12), ("pan", -1, 1), ("swing", 0, 0.6)):
+        if not _number(track.get(key, 0), low, high):
+            out.append(f"{key} is {low} to {high}")
+    if duck := track.get("duck"):
+        if duck.get("by") not in names or duck["by"] == track["name"]:
+            out.append(f"duck by {duck.get('by')!r}: another track's name")
+        if not (_number(duck.get("depth_db"), 0, 40) and _number(duck.get("beats"), 0.05, 4)):
+            out.append("duck needs depth_db 0 to 40 and beats 0.05 to 4")
+    if bad := [k for k, v in (track.get("sends") or {}).items() if k not in ("room", "hall", "echo") or not _number(v, -60, 6)]:
+        out.append(f"sends {bad}: room, hall and echo, -60 to 6 dB")
+    for play in track.get("play") or []:
+        out += _play(play, track, sound, bars, song)
+    return out + _moves(track.get("moves") or {}, bars)
+
+
+def _fx(item: dict, names: list[str], bars: int) -> list[str]:
+    kind = item.get("kind")
+    if kind in FX_SPAN:
+        out = [f"{kind}: {wrong}"] if (wrong := _span(item, bars)) else []
+        return out + [f"silence: there is no track {n!r}" for n in item.get("but") or [] if n not in names]
+    if kind in FX_AT:
+        return [] if _number(item.get("at"), 1, bars + 1) else [f"{kind} needs \"at\", a remix bar"]
+    return [f"fx kind {kind!r}: {', '.join(FX_SPAN + FX_AT)}"]
+
+
+def check(score: dict, song: dict | None = None) -> list[str]:
+    """What is wrong, in plain words; [] when it can be played. ``song``: ``{"bars", "parts", "tunes"}`` of the song folder, when there is one."""
+    bars = score.get("bars")
+    if not (isinstance(bars, int) and BARS[0] <= bars <= BARS[1]):
+        return [f"bars is a whole number from {BARS[0]} to {BARS[1]}"]
+    out = [] if _number(score.get("bpm"), *BPM) else [f"bpm is {BPM[0]} to {BPM[1]}"]
+    if not _number((score.get("master") or {}).get("lufs", LUFS[0]), *LUFS):
+        out.append(f"master lufs is {LUFS[0]} to {LUFS[1]}")
+    out += _sections(score, bars)
+    for name, chop in (score.get("chops") or {}).items():
+        if chop.get("part") not in PARTS or not _number(chop.get("from"), 1) or not _number(chop.get("beats"), 0.05, 16):
+            out.append(f"chop {name!r}: needs a part, \"from\" (song bar) and \"beats\" 0.05 to 16")
+    tracks = [t for t in score.get("tracks") or [] if isinstance(t, dict)]
+    names = [t.get("name") for t in tracks]
+    if not tracks or not all(isinstance(n, str) and n for n in names) or len(set(names)) != len(names):
+        return out + ["tracks is a list, each with a name of its own"]
+    for t in tracks:
+        out += [f"track {t['name']!r}: {wrong}" for wrong in _track(t, names, score, bars, song)]
+    return out + [wrong for item in score.get("fx") or [] for wrong in _fx(item, names, bars)]
+
+
+def manual() -> str:
+    """The score as the producer reads it, with every sound there is."""
+    return (__doc__ or "").strip() + "\n\n" + sound_registry.manual()

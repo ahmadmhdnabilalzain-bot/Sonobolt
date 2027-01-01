@@ -746,4 +746,10 @@ Includes track analysis.
 - [ ] DJAI-680 All repairs joined into one engine and proven; open helper work finished; handover updated in detail.
 - [ ] DJAI-681: the lead goes on from the handover with sub-sessions: prove the joined engine (123 and 69 byte for byte), finish the helpers' work, then all 99.
 - [ ] DJAI-682 The DJ judges with the Qwen listener on (leads only, measured again), inside the US$8; needs its key on the new account.
+- [~] DJAI-683 The producer: an agent that remixes a whole song. Plan and contract written (`docs/PRODUCER-AGENT.md`), score format built and tested; the rest is being built. Nothing heard.
+- [ ] DJAI-684 The producer hears through the DJ's listening model: the original first, then his own renders, with a cap in dollars.
+- [ ] DJAI-685 Remix rules: voice stays, song recognised at once, tune on any instrument, drums all new, more energy than the original; five styles first; free sounds first.
+- [~] DJAI-686 Every sub-session looked at every ten minutes while any works.
+- [ ] DJAI-687 Case studies of known remixers in the knowledge pool, with sources.
+- [ ] DJAI-688 Survey of FL Studio, Ableton Live and Logic Pro against our engine, and our own version of what is missing.
 - [ ] DJAI-674 Next version of our splitter: as clean as VirtualDJ's by the owner's ear, and faster; not now, maybe next month, when he says so.
