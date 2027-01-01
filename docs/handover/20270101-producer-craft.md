@@ -6,7 +6,9 @@
 - `knowledge/examples/remix.toml`: 13 worked examples. Facts they ask for: `bpm` (the song's), `target` (a style asked for, or
   `open`), `feel` (`six-eight`, `three-three-two`, ...), `styles`, `quarter_tones`, `free_time_opening`, `voice_clean`,
   `hook_sure`, `chords_sure`.
-- `knowledge/__init__.py`: `remix` added to `STAGES` and to `STEPS`.
+- `knowledge/__init__.py`: `remix` added to `STAGES` and to `STEPS` (commit 70aa45e). The lead has since given this file to the
+  production builder; if the two differ, take theirs and keep `remix` in both tuples. Without it in `STEPS` the examples cannot
+  be read.
 - `tests/test_lean_knowledge.py`: two lines, so that the example test knows the remix facts (without them the new step fails it).
 - `docs/research/REMIX-CASES.md`: the cases, field by field, and what no source tells.
 
@@ -26,7 +28,8 @@
 
 ## Limits
 - **No web page could be opened** (network settings), so every web source is a search extract: a search engine's summary. Numbers
-  and attributions can be off. Four research helpers gathered them; their notes were not kept in the repository.
+  and attributions can be off. Four research helpers gathered them with the built-in web search and page fetch only (their logs show no paid connector);
+  their notes were not kept in the repository.
 - The two things the owner asked for by name are thin: Guetta's filmed build could not be watched, and Tiësto's method is not told
   beyond the aim of one remix.
 - Arabic and Gulf cases, which matter most, give almost no technique. The harmony advice for quarter tones rests on one book read
@@ -40,7 +43,7 @@
    file, so not changed.
 2. The case page and the source links name public songs and artists, as the case studies need. Check that none is one of the
    owner's own or of the example pair before merging; I did not look at his songs.
-3. What the entries would like from the engine and may not have: triplet drum patterns for 6/8 songs (patterns are sixteenths);
-   a stretch and pitch that keep the formants (check `voice.py`).
+3. The entries use the score as of `1282929d` (triplet and 32nd patterns, single hits, groove). Still wished for: a stretch and
+   pitch that keep the formants (check `voice.py`).
 4. To raise trust, open these hosts and read the pages: soundonsound.com, attackmagazine.com, musictech.com, djmag.com,
    musicradar.com, billboard.com, thefader.com, en.wikipedia.org, youtube.com.

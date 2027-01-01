@@ -15,7 +15,7 @@ its worked examples. Public, well-known releases only.
   "not told", no source told it. Nothing was filled in.
 - The cases are mostly hits, so they show what was done, not what reliably works.
 
-## The example pairs: finished remixes, measured (these count most)
+## The owner's example sets: finished remixes, measured (these count most)
 
 Added 1 January 2027 from the lead's figures. The files are private; no title or artist is written down here. **Measured on the
 finished files by the lead session, not listened to, and not re-measured by the writer of this page.** How loudness range and bar

@@ -541,12 +541,12 @@ symptoms = ["off_beat", "phrase_out_of_step"]
 styles = ["khaleeji", "maghrebi", "iraqi"]
 when = "The song is sung in 6/8 or 12/8, which many Gulf and Maghrebi songs are, and the remix is on a four-beat grid."
 unless = ""
-do = "Identify the native rhythm first. Let the kick keep the pulse once per group of three, carry the triplet motion with the song's own hand drums as a take, and do not write straight sixteenth drum patterns against it."
+do = "Identify the native rhythm first. Let the kick keep the pulse once per group of three, write hand drums and hats as triplet patterns of 12 or 24 characters a bar or carry them with the song's own drums as a take, and write no straight sixteenth pattern against them."
 because = "A straight grid puts every off-beat of a triplet song in the wrong place; some of these songs are even notated wrongly as three-four."
 listen_for = "Hats flamming against the claps and words arriving early or late."
 basis = "judgement"
 source = "https://www.sama3y.net/forum/archive/index.php/t-84625.html (search extract)"
-own = "Using the song's own drums as the triplet layer, because the score's patterns are sixteenths."
+own = "All of the remix advice; the source only names the metres."
 
 [[entry]]
 id = "remix.free-opening-becomes-break"
@@ -582,12 +582,12 @@ stages = ["remix"]
 symptoms = ["off_beat", "sounds_artificial"]
 when = "New straight drums go under a singer or a part that swings or leans."
 unless = "A style that is machine straight by intent."
-do = "Set swing on the new hats and percussion to follow the feel of the kept parts, and try the groove against a take before writing the whole remix."
+do = "Set swing on the new hats and percussion, or groove to move their hits to where the song's own drummer puts them, and try it against a take before writing the whole remix."
 because = "Lifting the original's timing onto new parts keeps the performance and the beat together."
 listen_for = "A voice that seems to stumble over the hats."
 basis = "practice"
 source = "https://www.musicradar.com/tutorials/music-production-tutorials/do-you-want-to-remix-faster-and-better-heres-6-essential-remix-skills-every-producer-should-know (search extract)"
-own = "Matching through the score's swing."
+own = "Matching through the score's swing and groove."
 
 [[entry]]
 id = "remix.room-for-additions"
@@ -687,7 +687,7 @@ stages = ["remix"]
 symptoms = ["dull", "abrupt_change"]
 when = "A build of 8 bars needs tension."
 unless = "Afro house and amapiano, which build by layers and fills rather than a festival roll."
-do = "Double the snare roll's rate as it goes: quarters for two bars, eighths for two, then sixteenths and thirty-seconds, with a noise riser under it, or use the snare roll effect over the same bars."
+do = "Double the snare roll's rate as it goes: quarters for two bars, eighths for two, then sixteenths and thirty-seconds (bars of 32 characters, or single hits that also climb in pitch), with a noise riser under it, or use the snare roll effect over the same bars."
 because = "The rising rate is heard as rushing toward the one."
 listen_for = "A roll that covers the last vocal words."
 basis = "vendor"

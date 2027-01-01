@@ -99,8 +99,8 @@ source = "http://www.khafif.com/rhy/ (search extract)"
 id = "remix.six-eight-song"
 fits = { feel = ["six-eight"] }
 situation = "The song is sung in 6/8 and the remix runs on four beats a bar."
-options = ["a pulse once per group of three with the song's own hand drums carrying the triplets", "straight sixteenth hats and a dembow under the voice", "cut the voice into pieces that fit straight sixteenths"]
-pick = "a pulse once per group of three with the song's own hand drums carrying the triplets"
+options = ["a pulse once per group of three with triplet patterns or the song's own hand drums over it", "straight sixteenth hats and a dembow under the voice", "cut the voice into pieces that fit straight sixteenths"]
+pick = "a pulse once per group of three with triplet patterns or the song's own hand drums over it"
 because = "The voice's phrasing is in threes; a straight grid would put its off-beats in the wrong place."
 turns_on = "The triplet feel being in the sung phrases, not only in the backing."
 changes_if = "only short words are used, as chops: then they can sit on a straight grid."
