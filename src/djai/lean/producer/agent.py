@@ -36,7 +36,7 @@ import numpy as np
 
 from .. import knowledge
 from ..loudness import rms_db
-from . import brief, score as remix_score, sound_registry
+from . import brief, credits, score as remix_score, sound_registry
 
 log = logging.getLogger("djai.lean.producer")
 
@@ -431,6 +431,8 @@ def _keep_best(out: Path, turns: list[dict]) -> None:
     if best := _best(turns):
         _write(out / "best_score.json", _json(best["score"]))
         mix = out / "turns" / f"{best.get('same_as') or best['no']:02d}" / "mix.flac"
+        if (owed := mix.with_name("mix.credits.txt")).is_file():
+            _write(out / "CREDITS.txt", owed.read_text(encoding="utf-8"))
         if mix.is_file():
             new = out / "remix.flac.new"
             new.write_bytes(mix.read_bytes())
@@ -468,6 +470,8 @@ class _Room:
             return f"- the studio could not play it: {type(exc).__name__}: {exc}", None
         _audio(folder / f"{audio}.flac", rendered)
         _write(folder / f"{audio}.report.json", _json(getattr(rendered, "report", None)))
+        if "credits" in (getattr(rendered, "report", None) or {}):
+            _write(folder / f"{audio}.credits.txt", credits.text(rendered.report["credits"]))
         lines = [_line(x) for x in self.studio.check(rendered, s, self.material)]
         report = getattr(rendered, "report", None)
         warned = report.get("warnings", []) if isinstance(report, dict) else []

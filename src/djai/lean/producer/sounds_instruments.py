@@ -292,8 +292,6 @@ def _v(*sources: tuple) -> tuple:
     return (sources,)
 
 
-# what a machine needs at least for an Arabic pop remix: piano, strings and violin, flute and oboe, zither, nylon guitar, bass (340 MB)
-CORE_PACKS = ("inst_upright", "inst_strings", "inst_winds", "inst_tranh", "inst_classical", "inst_meatbass")
 STRINGS, SHORT, WINDS, BRASS = "inst_strings", "inst_strings_short", "inst_winds", "inst_brass"
 MALLETS, KEYS = "inst_mallets", "inst_vcsl_keys"
 INSTRUMENTS = [

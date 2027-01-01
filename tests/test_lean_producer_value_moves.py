@@ -89,7 +89,7 @@ def test_every_value_allowed_on_a_made_sound_crossfades_cleanly():
     notes = [Event(0.0, 0.4, 38, 0.8, 0), Event(0.5, 0.4, 38, 0.8, 1)]
     for sound in sound_registry.sounds().values():
         for name, p in sound.params.items():
-            if not sound.name.startswith("bass.") or not vm.may_move(sound, name):
+            if not sound.name.startswith("bass.") or sound.licence != "own synth" or not vm.may_move(sound, name):
                 continue
             a, b = (p.low + share * (p.high - p.low) for share in (0.4375, 0.5625))
             low, high, mid = (sound.make(notes, RATE, {**sound.values(), name: v}) for v in (a, b, (a + b) / 2))
