@@ -226,6 +226,11 @@ def faults(sound: Sound, m: dict) -> dict[str, str]:
 
 # ---- every sound ------------------------------------------------------------------------------------------------------
 
+def registered() -> list[str]:
+    """Every ready sound of a ``sounds_*`` module, by name (not a stand-in somebody else has plugged in, as tests do)."""
+    home = f"{__package__}.sounds_"
+    return sorted(n for n, s in sound_registry.sounds().items() if getattr(s.make, "func", s.make).__module__.startswith(home) and s.ready())
+
 def _named(name: str) -> dict:
     return measure(sound_registry.sounds()[name])
 
@@ -261,8 +266,7 @@ def _cell(x, form: str = ".1f") -> str:
 
 def write(retarget: bool = False, workers: int | None = None) -> None:
     """Measure and time every ready sound; write the data file and the table. Role levels stay unless ``retarget``."""
-    every = sound_registry.sounds()
-    names = sorted(n for n, s in every.items() if s.ready())
+    every, names = sound_registry.sounds(), registered()
     measured = measure_all(names, workers)
     seconds = dict(zip(names, _side_by_side(_timed, names, workers)))
     roles = {} if retarget else table()["roles"]
