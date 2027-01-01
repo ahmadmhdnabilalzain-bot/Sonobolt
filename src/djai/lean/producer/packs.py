@@ -20,6 +20,7 @@ A pack is one manifest ``pack_<name>.json`` beside this module (found by its nam
 
 ``from`` may name a file inside an archive, as ``vol-1/pack.zip!Kicks/Kick.wav``: the archive is fetched once and that
 member is taken out; the hash and size are the member's, so the archive may be repacked but its sounds may not change.
+``pack.zip!Instruments/x.fmsi!note.wav`` goes one step further: one recording out of a Fantasia instrument file.
 
 A file may carry ``license``, ``license_url``, ``evidence`` and ``credit`` of its own where a pack mixes them (recordings
 of many people). A fetch that is broken off goes on where it stood: a file that is here and right is not asked for again (an
@@ -32,6 +33,7 @@ import hashlib
 import io
 import json
 import os
+import struct
 import threading
 import time
 import urllib.parse
@@ -42,6 +44,8 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
+
+import numpy as np
 
 from ..filehash import sha256_file
 
@@ -138,6 +142,24 @@ def _url(base: str, source: str) -> str:
     return base + urllib.parse.quote(archive) + (f"!{member}" if member else "")
 
 
+def _fmsi(data: bytes, name: str) -> bytes:
+    """One recording of a Fantasia instrument file as a WAV. In ``FMSINST1`` each is its frame count, its name, then float32
+    at 44.1 kHz, the whole left side and after it the whole right. The header is written here, so the same recording is
+    always the same bytes; where the two sides are one, the WAV is mono."""
+    if not data.startswith(b"FMSINST1"):
+        raise ValueError("not a Fantasia instrument file")
+    at = data.find(name.encode())
+    frames = int.from_bytes(data[at - 4:at], "little") if at >= 4 else 0
+    start = at + len(name.encode())
+    if at < 4 or not 0 < frames <= (len(data) - start) // 8:
+        raise KeyError(name)
+    left, right = data[start:start + frames * 4], data[start + frames * 4:start + frames * 8]
+    sides = 1 if left == right else 2
+    body = left if sides == 1 else np.stack([np.frombuffer(left, "<f4"), np.frombuffer(right, "<f4")], axis=1).tobytes()
+    return struct.pack("<4sI4s4sIHHIIHH4sI", b"RIFF", 36 + len(body), b"WAVE", b"fmt ", 16, 3, sides, 44100, 176400 * sides,
+                       4 * sides, 32, b"data", len(body)) + body
+
+
 def _taker(download: Callable[[str], bytes]) -> Callable[[str], bytes]:
     """``download`` that also takes one member out of a ZIP (``url!member``); an archive is downloaded once."""
     archives: dict[str, Future] = {}
@@ -157,7 +179,8 @@ def _taker(download: Callable[[str], bytes]) -> Callable[[str], bytes]:
                 got.set_exception(exc)
         try:
             with zipfile.ZipFile(io.BytesIO(got.result())) as z:
-                return z.read(member)
+                inner, _, zone = member.partition("!")
+                return _fmsi(z.read(inner), zone) if zone else z.read(inner)
         except (KeyError, zipfile.BadZipFile) as exc:
             raise ValueError(f"{archive}: no member {member!r} could be read") from exc
 

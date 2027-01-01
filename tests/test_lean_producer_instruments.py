@@ -1,6 +1,7 @@
 """The producer's recorded instruments: the sampler on stand-in recordings with a known, wrong pitch, and the table of real
 instruments against the packs' file lists. No network, no real audio."""
 import hashlib
+import io
 import json
 
 import numpy as np
@@ -141,7 +142,8 @@ def test_every_instrument_is_registered_and_not_ready_without_its_recordings(tmp
     for one in si.INSTRUMENTS:
         s = registry[one.name]
         assert s.kind == "notes" and s.licence.startswith("inst_") and s.words and not s.ready()
-        assert set(s.values()) == {"release", "attack", "bright"}
+        rolls = next(i.roll for i in si.INSTRUMENTS if i.name == s.name)
+        assert set(s.values()) == {"release", "attack", "bright"} | ({"tremolo"} if rolls else set())
 
 
 def test_every_instruments_range_is_covered_by_pinned_files_of_a_usable_licence():
@@ -168,3 +170,36 @@ def test_a_chorus_is_tuned_by_the_middle_of_its_voices():
     t = np.arange(3 * RATE) / RATE
     voices = sum(np.sin(2 * np.pi * k * si.freq(60 + cents / 100) * t) / k for cents in (4, 28) for k in (1, 2, 3))
     assert si.ensemble_cents(voices, RATE, 60) == pytest.approx(16, abs=3)
+
+
+def test_a_fantasia_file_gives_its_recordings_with_the_two_sides_side_by_side():
+    left, right = np.arange(6, dtype="<f4") / 10, -np.arange(6, dtype="<f4") / 10
+    zone = lambda name, a, b: (6).to_bytes(4, "little") + name + a.tobytes() + b.tobytes()
+    data = b"FMSINST1" + bytes(12) + zone(b"one.wav", left, right) + zone(b"two.wav", left, left)
+    for name, sides, want in (("one.wav", 2, np.stack([left, right], 1)), ("two.wav", 1, left[:, None])):
+        got, rate = sf.read(io.BytesIO(packs._fmsi(data, name)), dtype="float32", always_2d=True)
+        assert rate == 44100 and got.shape == (6, sides) and np.array_equal(got, want)
+        assert packs._fmsi(data, name) == packs._fmsi(data, name)
+    with pytest.raises(KeyError):
+        packs._fmsi(data, "three.wav")
+    with pytest.raises(ValueError):
+        packs._fmsi(b"RIFF" + bytes(20), "one.wav")
+
+
+def test_a_take_that_sounds_a_second_time_is_cut_there():
+    t = np.arange(int(2.0 * 44100)) / 44100
+    pluck = np.sin(2 * np.pi * 330 * t) * np.exp(-t / 0.15)
+    twice = pluck.copy()
+    twice[44100:] += pluck[:44100]
+    assert si.again(np.stack([pluck, pluck], 1), 44100) == len(pluck)
+    assert abs(si.again(np.stack([twice, twice], 1), 44100) / 44100 - 1.0) < 0.05
+
+
+def test_a_repeated_note_borrows_its_neighbours_and_a_roll_strikes_again():
+    zmap = {60: [["soft60"], ["loud60"]], 61: [["soft61"], ["loud61"]], 59: [["soft59"], ["loud59"]], 66: [["soft66"], ["loud66"]]}
+    assert si._alternates(zmap, 60, 0.9, 1) == [("loud60", 60), ("loud59", 59), ("loud61", 61)]
+    assert si._alternates(zmap, 60, 0.2, 0) == [("soft60", 60)]
+    struck = si._rolled([Event(1.0, 1.0, 62.5, 0.8, 3)], 12.0)
+    assert len(struck) == 12 and struck[0].start == 1.0 and {e.pitch for e in struck} == {62.5}
+    assert all(b.start > a.start for a, b in zip(struck, struck[1:])) and struck[-1].start + struck[-1].length <= 2.01
+    assert len({e.nth for e in struck}) == 12
