@@ -47,7 +47,7 @@ def test_the_layers_leave_each_other_room(afro):
         bars = by[name].pattern.split("|")
         return {s for s, c in enumerate(bars[bar % len(bars)]) if c != "."}
 
-    for call, answer in (("conga low call", "conga high answer"), ("conga low call", "bongo reply"), ("conga low call", "djembe answer")):
+    for call, answer in (("conga low call", "conga high answer"), ("conga low call", "bongo reply"), ("conga low call", "darbuka answer")):
         for bar in (0, 1):
             assert not steps(call, bar) & steps(answer, bar), (call, answer)
     for name in ("conga low call", "conga high answer", "low tom second bar"):     # S2: low drums keep off the kick
