@@ -91,6 +91,26 @@
 
   Songs 99 and 66 tie near the top (the mood "party" puts club first on 99): the order between close styles is weak.
 
+## Finishes a sound brings along (DJAI-694 to 696)
+- The desk builder's `devices.finish(element, bpm)` is laid by `render._channel` on a sound (and on the voice) that has no
+  `strip`, for the elements the style names in `producer/finishes.toml` (`styles.element_of`, `styles.finish_for`). The song's
+  own recordings are never finished. A score's strip wins.
+- Measured on each style's example score rendered on store song 66, drops only, finishes off -> on. "Tone" is the sum of dB
+  outside the third-octave range of four human remixes (lower is better); sides are side against middle. Nothing was heard.
+
+| Style | Tone | Side 2-8 kHz (range -9 to -0.5) | Side 8-16 kHz (range -7 to 0) | Peak over average |
+| --- | --- | --- | --- | --- |
+| club | 21.3 -> 20.1 | -4.1 -> -3.6 | 0.5 -> 0.5 (over, unchanged) | 7.3 -> 7.6 dB |
+| house | 12.7 -> 12.4 | -6.6 -> -6.1 | -1.9 -> -1.8 | 9.3 -> 9.3 |
+| afro house, widening 6 dB narrower | 13.3 -> 12.8 | -3.8 -> -3.4 | -0.4 -> -0.2 | 9.0 -> 9.1 |
+| amapiano | 22.6 -> 22.0 | -7.2 -> -6.6 | -1.9 -> -1.8 | 12.0 -> 12.0 |
+| reggaeton | 7.3 -> 6.9 | -11.7 -> -9.5 | -7.2 -> -6.6 (now inside) | 10.1 -> 10.1 |
+
+- Afro house at the desk's own widths went over at 8-16 kHz (0.1), so its widening is 6 dB narrower.
+- Under 120 Hz the side stayed at -43 dB or lower everywhere.
+- Limits: one song, one score a style, whole drops only; an element a style's example did not use is not named and gets none.
+  The tone numbers are far from zero before and after: the finishes are not what moves them.
+
 ## For the join
 - `pyproject.toml` package data needs `lean/producer/styles/*.toml` and `lean/producer/examples/*.json`.
 - `fits` reads `bpm`, `mode` (the booth's mode record) or `key`, `swing`, and `words` with `bars`. `Material` in the contract has

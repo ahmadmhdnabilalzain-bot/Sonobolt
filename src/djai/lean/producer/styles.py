@@ -628,6 +628,9 @@ def manual(name: str, variant: str | None = None) -> str:
             "Ducked under the kick: " + ", ".join(f"{k} {d['depth_db']:g} dB over {d['beats']:g} beat" for k, d in s.duck.items()),
             "Sends (dB): " + "; ".join(f"{k} " + " ".join(f"{a} {b:g}" for a, b in d.items()) for k, d in s.sends.items()),
             "Width: " + ", ".join(f"{k} {v:g}" for k, v in s.width.items()), f"Master {s.lufs:g} LUFS"]
+    if FINISHES.is_file() and (row := tomllib.loads(FINISHES.read_text(encoding="utf-8")).get(s.name)):
+        out += ["", "FINISH: a sound of " + ", ".join(row["elements"]) + " that you give no \"strip\" gets the desk's finishing chain "
+                "for it (colour, width, space; lows stay mono). Write a strip to say otherwise."]
     if s.forms:
         out += ["", "FORMS it likes (tool \"form\" fits one to the song): " + ", ".join(s.forms)]
     if s.rules:
