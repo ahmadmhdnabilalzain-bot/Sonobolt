@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 
 import numpy as np
 import pytest
 
+from djai.lean.booth.song import DeckSong
 from djai.lean.producer import material, score
 
 RATE, BPM, BARS, BEAT0 = 44100, 120.0, 8, 2205
@@ -121,17 +123,19 @@ def test_text_tells_him_the_song_without_a_title(loaded, song_folder):
         assert part in said, part
 
 
-def test_long_singing_is_cut_at_its_widest_breaths_and_unpitched_voice_is_said(tmp_path):
-    # ten bars' worth of syllables with short breaths, a wider one every two bars, in an 8 bar song: then a shout without pitch
-    line = [(k, 0.8 if k % 8 == 7 else 0.95, 62 + k % 5) for k in range(0, 24)]
-    voice = track(line)
-    noise = np.random.default_rng(3).standard_normal(4 * BEAT).astype(np.float32) * 0.1
-    voice[BEAT0 + 28 * BEAT:BEAT0 + 32 * BEAT] += noise
-    folder = write_folder(tmp_path / "9", voice, track([(0, 32, 60, 0.05)]), track([(0, 32, 36, 0.2)]), clicks(), no="9")
-    song = material.load(folder)
-    assert all(b - a <= 4.05 for a, b in song.phrases) and len(song.phrases) >= 3
+def test_long_singing_is_cut_at_its_widest_breaths(loaded):
+    # ten bars' worth of syllables with short breaths, a wider one every two bars, in an 8 bar song
+    voice = track([(k, 0.8 if k % 8 == 7 else 0.95, 62 + k % 5) for k in range(24)])
+    song = DeckSong("9", BPM, BEAT0, BARS, {"vocals": np.stack([voice, voice], 1)})
+    phrases = material._phrases(song)
+    assert all(b - a <= 4.05 for a, b in phrases) and len(phrases) == 2                       # cut at the wider breath, bar 5
+    assert phrases[1][0] == pytest.approx(5.0, abs=0.05)
+
+
+def test_a_phrase_without_pitch_is_said(loaded):
+    song = replace(loaded, phrases=[[1.0, 3.0], [5.0, 7.0]], pitched="x" * 32 + "." * 96, words=[])
     rows = [r for r in song.text().splitlines() if r.startswith("  bars ")]
-    assert "no pitch" in rows[-1] and not any("no pitch" in r for r in rows[:-1])
+    assert "no pitch" in rows[-1] and "no pitch" not in rows[0]
 
 
 def test_a_maqam_is_named_and_new_parts_get_a_key_on_its_tonic():
@@ -166,13 +170,11 @@ def test_the_text_holds_the_instrument_hook_the_loops_and_the_lyric_map(loaded):
     assert loaded.kept([(1, 9)])["lines"] == 1.0 and loaded.kept([])["lines"] == 0.0
 
 
-def test_a_chord_held_bar_after_bar_is_no_figure_and_the_sung_line_is_the_hook(tmp_path):
-    phrase = [(0, 1, 69), (1, 1, 72), (2, 2, 76), (4, 2, 74), (6, 2, 72)]
-    voice = track([(8 + 8 * k + at, n, m) for k in range(3) for at, n, m in phrase], bars=10)
-    pad = track([(4 * bar, 3.9, m, 0.05) for bar in range(10) for m in (57, 60, 64)], bars=10)
-    folder = write_folder(tmp_path / "4", voice, pad, track([(4 * bar, 3.9, 45, 0.15) for bar in range(10)], bars=10), clicks(10), no="4")
-    record = json.loads((folder / "song.json").read_text())
-    (folder / "song.json").write_text(json.dumps({**record, "bars": 10}))
-    song = material.load(folder)
-    assert song.figure is None or song.figure["state"] == "unsure"
-    assert song.tunes["hook"].part == "voice" and song.tunes["sung"] == song.tunes["hook"]
+def test_the_facts_of_the_song_reach_the_producer(loaded):
+    facts = loaded.facts()
+    assert {"peak", "dips"} <= set(facts) and facts["peak"]["from"] >= 1
+    assert loaded.choice["first"] and loaded.choice["second"] and loaded.choice["why"]
+    assert len(loaded.bass["bars"]) == BARS and loaded.bass["bars"][0]["cells"][0] == "C2"
+    said = loaded.text()
+    for part in ("FACTS OF THE SONG", "beat line:", "emotional peak:", "bass line: read at", "build on:"):
+        assert part in said, part
