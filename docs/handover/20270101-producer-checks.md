@@ -187,15 +187,33 @@ The owner refused the first full-length remix (DJAI-711). On version 11, nearly 
 
 ## The gate: audio only (`producer/gate.py`)
 
-`python -m djai.lean.producer.gate REMIX --original SONG [--bpm B] [--drop S] [--style S] [--stems DIR] [--json OUT]`
+`python -m djai.lean.producer.gate REMIX --original SONG [--ours] [--bpm B] [--drop S] [--style S] [--stems DIR] [--json OUT]`
+(`--drop`: seconds of the first drop. `--ours`: a file we made; loudness and true peak are then rules, otherwise remarks.)
 
-Rules: running_bass, drop_lows, build, builds_differ, kick, lead_share (needs `--stems`; no splitter on the build machine), peaks,
-attack, tone_slope, low_middle, sub, third_octaves, low_mono, mono_fold, width, loudness, true_peak, clipping. Ranges: `standards.toml`
-and the releases' percentiles; the limits of build, builds_differ, attack, clipping and kick click are ours.
+**Mix rows**, each limit drawn so that at most 5 % of 242 released recordings fail it (the 243 of the store, one unreadable; loud
+passages, measured as the standards' releases were; only numbers kept). **62 of them (26 %) fail at least one mix row: the false alarm.**
 
-On versions 11 and 12 of song 66 (rendered here, 1 January 2027), with `--bpm 128` and `--drop`: both fail running_bass, build,
-builds_differ, kick, peaks and low_middle (12 also third_octaves): the owner's five points by name.
+| Row | Allowed | Releases failing |
+|---|---|---|
+| tone_slope | -2.5 to 0.45 dB/octave | 3.7 % |
+| low_middle | -10.7 to -3.2 dB | 5.0 % |
+| sub | at most -8 dB | 4.5 % |
+| third_octaves | at most 35 dB outside, all bands added | 4.1 % |
+| peaks | 9 to 16.5 dB | 4.5 % |
+| low_mono | at most -5.5 dB | 4.5 % |
+| mono_fold | at least -1.5 dB | 3.7 % |
+| width | at least 0.45 | 4.5 % |
+| clipping | at most 0.1 % | 4.1 % |
 
-Limits: the thresholds that are ours were set on these refused remixes, so that they fail is not proof; no released **remix** has been run
-by this session (the lead has them). A pop original fails build and running_bass, which do not apply to it, and often true_peak, width
-and mono_fold. Builds and drops are found from the audio and can be wrong. Taste is not judged.
+**Rows of the remix's form**: they cannot be set on releases, which are not remixes. **They rest on 7 released remixes and 1 refused.**
+
+- `running_bass`: the one row that separated the refused from all seven released (the lead's run of d714affa).
+- `build`: rewritten from three released readings (bar by bar): level held until the last bar, lows still there four bars before,
+  last bar falling, drop over the build. The refused build sank and lost its lows four bars ahead.
+- `kick`: body 36 to 66 Hz (released 38 to 60), click -36 dB or more (released -26 to -33); the key's note is a remark.
+- `builds_differ`: 1.8 dB (a released remix reads 2.0). Version 11 read 2.2: a guard, not proof.
+- `drop_lows`, `attack`, `lead_share` (needs `--stems`): guards; they did not separate.
+
+Limits: the remix-form thresholds were set with these recordings in view, so passing them is not proof for a new song; n = 7 and 1.
+Builds and drops are found from the audio and can be wrong. Not yet run on the twelve with this version. Taste is not judged.
+
