@@ -53,14 +53,20 @@ and `render_demo.py` (a plain hand-written remix of any song folder, for measuri
   chorus -2, pre, build and verse -2.5, bridge -3, intro, outro and break -4 dB. **This table is our judgement**, started from
   one human remix; `producer/standards.toml` (production builder) is to replace it. A track's `level` moves are heard as
   written on top of the table. A chorus named nearer than 1.5 dB needs `why`. Cut 9 dB or lifted 6 at most.
-- The clipper's depth is the score's `master.clip_db`, else the style file's `[master] clip_db` (new, optional), else the
-  desk's preset. The renderer never deepens it.
-- The gain into the limiter stops before: the limiter takes over 5 dB; a drop falls under 9 dB peak over average (or 1 dB
-  under what it had) or its kick and snare hits lose over 1 dB of attack (highest sample of 15 ms over the section's mean
-  power); a verse, pre, bridge or break loses over 1 dB of peak over average. Where the clipper and glue alone are past a
-  limit, the limiter may add 0.25 dB and the report says so. The mix then stays under the asked loudness; the report says
-  by how much and what would make it denser.
-- Whoever takes it, a drop or quiet section past a limit at the master is named in the warnings.
+- **One owner of clip and limit depth: the devices' master** (their `12bde77a`). It lowers any gain that would take over 1 dB
+  of the hits' attack or leave under 9 dB peak over average in the loudest stretches, and grants what clipping that allows.
+  The renderer asks for a gain and reports what the master did. It keeps two limits of its own: the limiter takes 5 dB at
+  most, and a verse, pre, bridge or break loses 1 dB of peak over average at most. Under the asked loudness, the report says
+  by how much and why. Stems take the mix's gain with the hits rule off, so they match the mix.
+- `report["master"]["attack"]`: what kick and snare lose from the tracks to the mix (`before_master_db`, `in_master_db`,
+  `lost_db`, `over_limit`), measured as the master measures; `report["buses"]`: the same per bus. Over 1 dB is a warning
+  that names the buses. `Rendered.into` carries the audio as it went into the master (for the production builder's desk).
+- **Open:** the master judges the median of every drum-like onset, so hats outvote kick and clap: on a made club beat it read
+  0.99 dB of loss where kick and clap lose 3.2 dB. Asked of the devices builder: take the kick and snare frames.
+- **Open:** the promise test "the master reaches the style's loudness" fails on the devices branch alone and here (house
+  -10.35 against -9, amapiano -13.1 against -9.5): the master holds the hits of that sparse material. The lead's call.
+- The desk's own stages on drums in no bus of the score: `drums` (glue 2:1, saturation 2 dB half in) and `drums.parallel`
+  (compression 8:1 mixed in at -10 dB). On the made beat they take no attack (+0.7 dB).
 - `report["master"]`: `lufs`, `asked_lufs`, `whole_lufs`, `max_limiting_db`, `clip_db`, `rounds`, `sections` (`asked_db`,
   `written_db`, `lufs`, `level_db`, `peak_over_average_db` [before, after], drops also `attack_lost_db`).
 - Changed tests of the hits builder's `test_lean_producer_promises.py`: the master one measures the loudest 8 bars (same

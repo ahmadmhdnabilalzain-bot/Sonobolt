@@ -126,6 +126,7 @@ class Rendered:
     tracks: Mapping                             # {name: (frames, 2)}
     at: Callable[[float], int]                  # the frame in ``mix`` of a remix bar
     report: dict
+    into: np.ndarray | None = None              # the mix as it went into the master (section levels set), over the same bars
 
 
 # ---------------------------------------------------------------- the tracks
@@ -481,6 +482,10 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
     in_bus = {member: bus for bus, spec in (score.get("buses") or {}).items() for member in spec["tracks"]}
     setting_of = {r: setting for _, setting, who in desk.ROOM for r in who}
     buses: dict[tuple, np.ndarray] = {}
+    members: dict[tuple, set] = {}              # the tracks in each bus, for whose hits go through it
+    struck = {job.name: [frame for frame, velocity in _hits(job, made) if velocity >= desk.GHOST]
+              for job, made in zip(jobs, built) if job.role in ("kick", "snare")}
+    through: dict[str, dict] = {}               # what each bus takes from the attack of the kick and snare in it
     sends: dict = {}
     energy, roles = {}, {}
 
@@ -527,6 +532,7 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
             else:
                 where = ("usual", desk.BUSES[job.role], setting_of[job.role] if gives else "")
             buses.setdefault(where, np.zeros((total, 2), np.float32))[start:end] += x
+            members.setdefault(where, set()).add(job.name)
             moves = track.get("moves") or {}
             bus_db = float(score["buses"][in_bus[job.name]].get("level", 0)) if job.name in in_bus else 0.0
             # like the strip: left out, the style's for the role; written, these and no others
@@ -583,6 +589,7 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
             if job.role in listeners and desk.BUSES[job.role] == where[1] and setting_of[job.role] == where[2]:
                 desk.mute(x, 0, job.spans, rate)
         buses.setdefault(("usual", where[1], ""), np.zeros((total, 2), np.float32))[:] += x
+        members.setdefault(("usual", where[1], ""), set()).update(members.get(where, ()))
         del x
 
     def bus(where: tuple) -> np.ndarray:
@@ -590,6 +597,8 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
         on = desk.islands(x, rate)
         if not len(on):
             return x
+        hits = sorted(h for n in members.get(where, ()) for h in struck.get(n, ()))
+        came = levels.crests(x, rate, hits) if hits else None
         part = x[on]
         level = 0.0
         if where[0] == "score":
@@ -608,8 +617,19 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
             for preset in desk.BUS_STRIPS.get(where[1], ()):
                 part = desk.run(f"bus {where[1]!r}", devices.bus(preset), part)
         x[on] = part * np.float32(10 ** (level / 20))
+        if hits:
+            label = where[1] if where[0] == "score" else f"desk {where[1]}"
+            through[label] = {"hits": len(hits), "attack_lost_db": round(levels.attack_lost(came, levels.crests(x, rate, hits)), 2)}
         return x
 
+    hits = sorted(h for found in struck.values() for h in found)
+    as_made = None
+    if hits and buses:                          # the tracks together as they stand, before any bus
+        dry = np.zeros((total, 2), np.float32)
+        for x in buses.values():
+            dry += x
+        as_made = levels.crests(dry, rate, hits)
+        del dry
     for where in sorted(buses):
         mix += bus(where)
 
@@ -625,14 +645,23 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
     if stem:
         mix, mastered, said_of_sections, into = levels.at_levels(mix, clock, rows, stem.master, run)
     else:
-        hits = [frame for job, made in zip(jobs, built) if job.role in ("kick", "snare")
-                for frame, velocity in _hits(job, made) if velocity >= desk.GHOST]
         mix, mastered, said_of_sections, into = levels.master(mix, clock, rows, lufs, run, _written(rows, as_played, as_unmoved),
-                                                              hits, clip_db)
-    mastered["clip_db"] = 0.0 if stem else clip_db
+                                                              hits)
+    mastered.setdefault("clip_db", 0.0 if stem else clip_db)          # the master says what it granted
     warnings += said_of_sections
+    if as_made is not None and not stem:        # from the tracks to the mix: what the whole chain takes of kick and snare
+        went, came_out = levels.crests(into, rate, hits), levels.crests(mix, rate, hits)
+        lost = levels.attack_lost(as_made, came_out)
+        mastered["attack"] = {"hits": len(hits), "lost_db": round(lost, 2),
+                              "before_master_db": round(levels.attack_lost(as_made, went), 2),
+                              "in_master_db": round(levels.attack_lost(went, came_out), 2),
+                              "limit_db": levels.MOST_ATTACK_LOST_DB, "over_limit": lost > levels.MOST_ATTACK_LOST_DB + 0.05}
+        if mastered["attack"]["over_limit"]:
+            named = ", ".join(f"{bus!r} {row['attack_lost_db']:.1f} dB" for bus, row in sorted(through.items()))
+            warnings.append(f"master: kick and snare lose {lost:.1f} dB of attack from the tracks to the mix, over "
+                            f"{levels.MOST_ATTACK_LOST_DB:g} dB: {mastered['attack']['before_master_db']:.1f} before the master "
+                            f"(buses: {named}), {mastered['attack']['in_master_db']:.1f} in it")
     premaster = np.maximum.reduceat(np.maximum(np.abs(into[:, 0]), np.abs(into[:, 1])), np.arange(0, total, rate // 100))
-    del into
     # where nothing is let through, the silence is digital: the master's filters ring into none
     whole = silences({"fx": [f for f in score.get("fx") or [] if not f.get("but")]}, None, clock, total)
     desk.mute(mix, 0, whole, rate)
@@ -660,6 +689,8 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
 
     fa, fb = clock.frame(a), clock.frame(b)
     report = {"bars": [a, b], "bpm": clock.bpm, "seconds": round((fb - fa) / rate, 3), "master": mastered, "tracks": told,
-              "fx": effects, "warnings": warnings, "credits": credits.credits(score), "made": made_anew, "kept": len(jobs) - made_anew,
+              "buses": through, "fx": effects, "warnings": warnings, "credits": credits.credits(score), "made": made_anew, "kept": len(jobs) - made_anew,
               "render_seconds": round(time.monotonic() - began, 2)}
-    return Rendered(rate, np.array(mix[fa:fb], np.float32), Tracks({n: s for n, s in strips.items() if not stem or n in stem.heard}, fa, fb), lambda bar: clock.frame(bar) - fa, report)
+    heard = {n: s for n, s in strips.items() if not stem or n in stem.heard}
+    return Rendered(rate, np.array(mix[fa:fb], np.float32), Tracks(heard, fa, fb), lambda bar: clock.frame(bar) - fa, report,
+                    np.array(into[fa:fb], np.float32))

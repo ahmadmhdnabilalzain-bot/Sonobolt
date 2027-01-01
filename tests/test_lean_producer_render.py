@@ -516,10 +516,17 @@ def three_parts(**changes):
 
 
 @pytest.fixture
-def only_master(monkeypatch):
-    """No strips or bus chains, the real master."""
+def held_master(monkeypatch):
+    """No strips or bus chains, the real master with its rule for the hits."""
     monkeypatch.setattr(desk, "BUS_STRIPS", {})
     monkeypatch.setattr(renderer, "chain_for", lambda role, style: [])
+
+
+@pytest.fixture
+def only_master(held_master, monkeypatch):
+    """The same with the master's rule for the hits off, so that levels and warnings can be measured by themselves."""
+    usual = devices.master_for
+    monkeypatch.setattr(devices, "master_for", lambda style: {**usual(style), "keep_db": 18, "least_crest_db": 0})
 
 
 def part(got, a, b):
@@ -611,24 +618,14 @@ def test_a_track_with_no_duck_of_its_own_gets_the_styles(quick, cache):
     assert "duck" not in usual.report["tracks"]["kick"] and "duck" not in render(score(), SONG, cache=cache).report["tracks"]["pad"]
 
 
-def test_loudness_gives_way_and_the_hits_do_not(only_master, cache):
-    """The drop keeps its hits: at most 1 dB less attack than before the master, and the clipper stays as it was set."""
-    own = render(all_drop(master={"lufs": -6}), SONG, cache=cache)       # the style's clipper bites past 1 dB by itself
-    assert own.report["master"]["clip_db"] == 2 and not own.report["master"]["reached"]
-    assert own.report["master"]["max_limiting_db"] < 0.6 and any("of its hits' attack" in w for w in own.report["warnings"])
-    loud = render(all_drop(master={"lufs": -6, "clip_db": 1}), SONG, cache=cache)
-    idle = render(all_drop(master={"lufs": -14, "clip_db": 0}), SONG, cache=cache)
-    assert loud.report["master"]["clip_db"] == 1 and not loud.report["master"]["reached"]
-
-    def attack(got):
-        beat = Clock(BPM, RATE).frame(2) // 4
-        x = got.mix[got.at(9):got.at(17)]
-        peaks = [np.abs(x[k * beat:k * beat + int(0.015 * RATE)]).max() for k in range(32)]
-        return float(np.median(20 * np.log10(peaks)) - 20 * np.log10(rms(x)))
-
-    assert attack(idle) - attack(loud) <= 1.2
-    drop = loud.report["master"]["sections"][0]
-    assert drop["attack_lost_db"] <= 1.1
+def test_loudness_gives_way_and_the_hits_do_not(held_master, cache):
+    """The master holds the hits (the devices' rule); the renderer asks no more of it, and says how far under it stays."""
+    got = render(all_drop(master={"lufs": -6}), SONG, cache=cache)
+    m = got.report["master"]
+    assert not m["reached"] and m["held_by_the_hits"] and m["attack_lost_db"] <= 1.05
+    said = [w for w in got.report["warnings"] if w.startswith("master: asked -6.0 LUFS")]
+    assert said and "dB under" in said[0] and "Loudness gives way, not the hits" in said[0] and "denser" in said[0]
+    assert m["rounds"] <= 3                                             # asking for more gets no more
 
 
 def test_a_level_a_section_names_wins_over_the_table(only_master, cache):
@@ -675,6 +672,25 @@ def test_hits_the_clipper_takes_are_said_even_when_the_limiter_takes_nothing(onl
     assert said and "'drop 1'" in said[0] and "clip_db" in said[0] and "4" in said[0]
     gentle = render(all_drop(master={"lufs": -14, "clip_db": 0}), SONG, cache=cache)
     assert not any("of its hits' attack" in w for w in gentle.report["warnings"])
+
+
+def test_the_attack_the_chain_takes_is_said_from_the_tracks_to_the_master(only_master, cache):
+    crushed = {"drums": {"tracks": ["kick"], "strip": [{"kind": "clip", "relative": True, "ceiling_db": -12, "knee_db": 3}]}}
+    hard = render(all_drop(master={"lufs": -14, "clip_db": 0}, buses=crushed), SONG, cache=cache)
+    free = render(all_drop(master={"lufs": -14, "clip_db": 0}), SONG, cache=cache)
+    chain, bus = hard.report["master"]["attack"], hard.report["buses"]["drums"]
+    assert bus["attack_lost_db"] > 1.5 and chain["over_limit"] and chain["lost_db"] > 1.0
+    assert chain["before_master_db"] + chain["in_master_db"] == pytest.approx(chain["lost_db"], abs=0.3)
+    assert any(w.startswith("master: kick and snare lose") and "'drums'" in w for w in hard.report["warnings"])
+    assert not free.report["master"]["attack"]["over_limit"] and abs(free.report["master"]["attack"]["before_master_db"]) < 0.1
+
+
+def test_the_audio_as_it_goes_into_the_master_is_carried(only_master, cache):
+    whole = render(three_parts(master={"lufs": -12}), SONG, cache=cache)
+    some = render(three_parts(master={"lufs": -12}), SONG, bars=(9, 11), cache=cache)
+    assert whole.into.shape == whole.mix.shape and whole.into.dtype == np.float32
+    assert np.array_equal(some.into, whole.into[whole.at(9):whole.at(11)])
+    assert part(whole, 9, 17) != pytest.approx(desk.loudness(whole.into[whole.at(9):whole.at(17)], RATE), abs=0.5)
 
 
 # ---------------------------------------------------------------- a device that listens to another track
