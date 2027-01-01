@@ -33,9 +33,12 @@ def _key(x: np.ndarray, key: np.ndarray | None) -> np.ndarray:
 
 
 def reduction(peaks: np.ndarray, threshold_db: float, ratio: float, knee_db: float, attack_ms: float,
-              release_ms: float, rate: int) -> np.ndarray:
-    """Gain change (dB, <= 0) per block for a detector that sees ``peaks``."""
+              release_ms: float, rate: int, most_db: float = 0.0) -> np.ndarray:
+    """Gain change (dB, <= 0) per block for a detector that sees ``peaks``. ``most_db``: never more than this (0: no
+    limit), taken before the smoothing, so that a loud key does not hold the gain down long after it has gone."""
     wanted = DawCompressor(threshold_db, ratio, knee_db=knee_db).gain_computer(to_db(peaks))
+    if most_db:
+        wanted = np.maximum(wanted, -most_db)
     return -follow(-wanted, attack_ms, release_ms, rate)
 
 
@@ -89,7 +92,9 @@ class DynamicEQ(Strip):
     words = ("turns one band down only while the key is loud in that band: the voice clear of the lead, the kick clear "
              "of the bass; as low or high it is a multiband compressor's band")
     PARAMS = {
-        "shape": Choice(("bell", "low", "high"), "bell", "a band around hz, everything under it, or everything over it"),
+        "shape": Choice(("bell", "low", "high", "band"), "bell",
+                        "a bell around hz, everything under it, everything over it, or all of hz to top_hz alike"),
+        "top_hz": Num(100, 18000, 4000, "band only: its upper edge"),
         "hz": Num(30, 16000, 2500, "the centre of a bell; where low or high splits (all of range_db from an octave past it)"),
         "q": Num(0.3, 8, 1.4, "bell only: higher is narrower"),
         "threshold_db": Num(-60, 12, -12, "dB from the loud level of the key's band (see relative)"),
@@ -108,6 +113,9 @@ class DynamicEQ(Strip):
             return low_band(x, s["hz"], self.rate)
         if s["shape"] == "high":
             return x - low_band(x, s["hz"], self.rate)
+        if s["shape"] == "band":
+            top = max(s["top_hz"], s["hz"] * 1.5)
+            return low_band(x, top, self.rate, order=4) - low_band(x, s["hz"], self.rate, order=4)
         # run both ways the response is squared: 0.644 of the Q gives the same -3 dB width as the Q asked for
         b, a = iirpeak(s["hz"], s["q"] * 0.644, fs=self.rate)
         sos = np.concatenate((b, a))[None, :]
@@ -120,8 +128,7 @@ class DynamicEQ(Strip):
         band = self.band(x)
         peaks = block_peaks(band if s["key"] is None else self.band(_key(x, s["key"])))
         threshold = s["threshold_db"] + (loud_db(peaks) if s["relative"] else 0.0)
-        db = reduction(peaks, threshold, s["ratio"], 6.0, s["attack_ms"], s["release_ms"], self.rate)
-        db = np.maximum(db, -s["range_db"])
+        db = reduction(peaks, threshold, s["ratio"], 6.0, s["attack_ms"], s["release_ms"], self.rate, s["range_db"])
         self.report = {"threshold_dbfs": round(threshold, 2), "max_gain_reduction_db": round(float(-db.min()), 2),
                        "mean_gain_reduction_db": round(float(-db.mean()), 2)}
         return x + (gain(per_frame(db, len(x))) - 1)[:, None] * band

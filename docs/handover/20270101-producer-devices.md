@@ -1,7 +1,7 @@
 # Producer: the devices (1 January 2027)
 
 **State: implemented and measured; nothing has been heard.** `src/djai/lean/producer/devices*.py`, tests in
-`tests/test_lean_producer_devices.py` (61, about 5 s). The part is not "done" in the sense of DJAI-689: it is not on main.
+`tests/test_lean_producer_devices.py` (62, about 5 s). The part is not "done" in the sense of DJAI-689: it is not on main.
 
 ## What it does
 
@@ -57,15 +57,56 @@ melody and voice; 4 cores; the loudness read again with `pyloudnorm`):
 Role chains: 3 to 6 s each on four minutes. Twelve devices in a row (far more than a channel has): 15 to 16 s.
 A filter sweep over four minutes: 5 s. The de-esser worked on 3 to 18 % of the three voices.
 
-The loudest of those examples, -7.4, lies above what the rough sums reached (-8.3 to -8.9 at the 8 dB cap). A real
-remix's drums may be denser; if not, `clip_db` and `max_limit_db` are the knobs, to be set by ear.
-
 These say the devices do what is written. They do not say it sounds good, that a remix's real mix can reach its target,
 or what the limiter's 5 to 8 dB does to the drums.
 
+## Loud like the real ones (full renders of the five example scores)
+
+Song 66 of the store, renderer of the join; the song gave no readable tune, so `hook` and `riff` are plain stand-in
+melodies. Every number is read from the finished file of a full render. "Before" is the chains as first pushed (on the
+join as it stood then), "after" as now; each style asked for what its file says. Loudness is BS.1770 integrated; drops are
+the sections of kind drop (amapiano, reggaeton: the most energetic ones). Nothing was heard.
+
+| Style | Asked | Before | After | Drops: LUFS, peak over RMS | Kick attack: unprocessed, before, after | Snare attack |
+| --- | --- | --- | --- | --- | --- | --- |
+| club | -8.0 | -10.3 | -8.1 | -7.4, 7.9 dB | 7.0, 7.6, 4.3 dB | 7.3, 7.9, 4.5 dB |
+| house | -9.0 | -10.9 | -9.5 | -8.6, 8.8 dB | 8.7, 8.3, 5.9 dB | 9.6, 9.0, 6.1 dB |
+| afro house | -8.5 | -10.6 | -8.9 | -7.9, 8.0 dB | 7.3, 8.2, 5.3 dB | 6.2, 8.1, 5.1 dB |
+| amapiano | -9.5 | -11.8 | -9.7 | -8.4, 9.0 dB | 8.9, 10.8, 7.9 dB | 10.4, 11.4, 8.0 dB |
+| reggaeton | -8.5 | -9.9 | -9.0 | -7.8, 8.1 dB | 7.8, 6.6, 5.7 dB | 12.6, 10.3, 8.9 dB |
+
+True peak at most -1.02 dBTP in all five. "Attack" is the median, over the hits in the drops, of the peak in a hit's first
+10 ms against the RMS of the 60 ms after it, **on the whole mix** (other sounds overlap). The limiter is at its 8 dB cap
+on the highest peak in all five; house, afro and reggaeton stop 0.4 to 0.5 LU short of their files and say so.
+
+**Where the headroom was lost** (club, before): drum transients. A clap peaked 3 dB over the kick (21 dB crest), hand
+percussion next; the bass was quiet and well ducked, the voice already dense (6 dB crest). On top of that every style had
+3 to 6 dB too much at 48-50 Hz and club, house and afro 5 to 7 dB too little at 317 Hz against the tone of the human remixes.
+
+**What was changed:** a light clip on the drum, lead and bass chains, on the music bus and (1.5 dB) the drum bus; 2 to
+4 dB less at 48 Hz on kick and bass; the master's clipper counts from the mix's own 99.9th percentile instead of its
+highest sample (one spike used to use it up); `clip_db` per style at the knee.
+
+**The price, and where to stop.** Loudness against price is nearly one curve wherever the clipping is done. Club, kick
+attack lost against the unprocessed mix: -9.0 LUFS costs 1.1 dB, -8.8 costs 1.7 dB, -8.1 costs 2.7 dB; -7.7 was not
+reached without flattening both drums further. A 4 dB drum-bus clip instead of 1.5 buys house, afro and reggaeton their
+last 0.3 to 0.4 LU for about 0.5 dB more attack: not taken. The human remixes hold 9.2 dB of peak over RMS in their drops
+at -6.4 to -7.0; **these renders do not** (7.9 to 9.0 dB at -7.4 to -8.6), because they have less sustained middle than a
+human's mix. Recommended: club stops at -8, not -7.5; if the ear finds the drums dull, ask -8.5. What would buy more is
+balance and arrangement (music +4 dB and bass +2 dB under the drums raised club's crest by 0.4 dB at the same loudness),
+which is not the desk's.
+
+The master alone (its input against its output, a gain per 20 ms taken out): what is left is -27 to -32 dB under the signal
+in the lows, -24 to -26 in the low mids, -20 to -25 above; the voice band dips 1 to 3 dB on the kicks (3 to 4 dB before).
+The new clips on parts and buses, against the parts without them, leave about -11 to -14 dB in the low mids: most of that
+is the shaved drum transients themselves (measured on the 4 dB bus clip, so a little less now). Whether it is heard as
+distortion is not known.
+
 ## Limits and what is missing
 
-- **Every number in the presets is our judgement.** No record was measured for them.
+- Apart from the clips and the cut at 48 Hz (set on the renders above), **every number in the presets is our judgement.**
+- Measured on one song's voice in all five styles, with stand-in tunes. Another song may sit differently.
+- `knowledge/topics/production.toml` lists the usual chains; its entry on them is now behind (the production builder's).
 - Grooves: the swing percentages follow Roger Linn's published definition; the direction of `afro.lilt` was measured in
   samba, not afro house; all sizes but the swings are our judgement.
 - The presets were written for single sounds. Run on a whole drum part, the `kick` chain takes several dB off its highest

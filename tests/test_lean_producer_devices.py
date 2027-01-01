@@ -329,6 +329,117 @@ def test_echo_gets_out_of_the_way():
     assert db(ducked[gap]) - db(plain[gap]) > -3
 
 
+# ---- the desk's repair tools, each on a made fault (DJAI-713) ----------------------------------------------------
+
+def band_db(x, lo, hi, a=0, b=None):
+    m = x[a:b].mean(axis=1).astype(np.float64)
+    spec = np.abs(np.fft.rfft(m)) ** 2
+    f = np.fft.rfftfreq(len(m), 1 / RATE)
+    return 10 * np.log10(spec[(f >= lo) & (f < hi)].sum() / len(m) + 1e-20)
+
+
+def test_gate_takes_the_noise_between_the_notes_and_leaves_the_notes():
+    x = noise(4.0, 0.0004)                                          # the fault: noise under everything
+    for k in range(4):
+        x[k * RATE:k * RATE + RATE // 4] += sine(440, 0.25, 0.4)
+    y = d.run(d.strip("gate", ratio=8, range_db=30, threshold_db=-30), x)
+    gap = slice(int(0.7 * RATE), int(0.95 * RATE))
+    assert db(y[gap]) - db(x[gap]) == pytest.approx(-30, abs=0.5)
+    for k in range(4):                                              # from the first sample on, and the held tail
+        note = slice(k * RATE, k * RATE + RATE // 4 + RATE // 50)
+        assert np.abs(y[note] - x[note]).max() < 1e-3
+
+
+def test_resonance_names_the_ringing_band_and_lowers_it_only_while_it_rings():
+    from scipy.signal import iirpeak, lfilter
+    clean = noise(4.0, 0.05, 7)
+    num, den = iirpeak(2700, 25, fs=RATE)
+    ring = lfilter(num, den, clean, axis=0).astype(np.float32) * 12
+    ring[3 * RATE:] = 0                                             # it rings for three seconds of four
+    x = clean + ring
+    found = d.resonances(x)
+    assert found and found[0]["hz"] == pytest.approx(2700, abs=30) and found[0]["over_db"] > 12
+    assert d.resonances(clean) == [] and np.array_equal(d.run(d.strip("resonance", depth_db=12), clean), clean)
+    m = d.strip("resonance", depth_db=12, threshold_db=9)
+    y = d.run(m, x)
+    assert band_db(y, 2650, 2750, RATE, 2 * RATE) - band_db(x, 2650, 2750, RATE, 2 * RATE) < -8
+    for lo, hi in ((200, 1500), (5000, 12000)):
+        assert band_db(y, lo, hi) - band_db(x, lo, hi) == pytest.approx(0, abs=0.2)
+    after = slice(int(3.3 * RATE), 4 * RATE)
+    assert db(y[after] - x[after]) < db(x[after]) - 30                # nothing rings there: nothing is taken
+    assert m.report["bands"][0]["max_cut_db"] >= 8
+
+
+def test_mid_side_and_width_by_band():
+    mid = sine(60, 2.0, 0.3) + noise(2.0, 0.03, 1).mean(axis=1, keepdims=True)
+    wide = np.stack((sine(80, 2.0, 0.2)[:, 0] + sine(1000, 2.0, 0.2)[:, 0] + sine(9000, 2.0, 0.1)[:, 0], ) * 2, axis=1)
+    wide[:, 1] *= -1                                                # a wide bass and a harsh side
+    x = (mid + wide).astype(np.float32)
+    y = d.run(d.strip("midside", width_low=0, width_high=1.6, side_bands=[[1000, -6, 1]]), x)
+    side = lambda s, hz: 20 * np.log10(np.abs(np.fft.rfft((s[:RATE, 0] - s[:RATE, 1]) / 2))[hz] + 1e-9)        # noqa: E731
+    assert side(y, 80) - side(x, 80) < -30 and side(y, 1000) - side(x, 1000) == pytest.approx(-6, abs=0.4)
+    assert side(y, 9000) - side(x, 9000) == pytest.approx(20 * np.log10(1.6), abs=0.3)
+    assert np.allclose(y.mean(axis=1), x.mean(axis=1), atol=1e-6)                                        # the middle is untouched
+    out = d.run(d.strip("master", width_low=0, lufs=-16), x)
+    assert side(out, 80) - side(out, 1000) < -30                                      # the master takes the same settings
+
+
+def test_the_singer_makes_room_in_the_music_only_while_singing():
+    music = noise(4.0, 0.1, 5)
+    voice = np.zeros_like(music)
+    voice[RATE:2 * RATE] = sine(2000, 1.0, 0.4)
+    y = d.run(d.strip("dynamic_eq", **d.clear("voice_over_music"), key=voice), music)
+    sung = (int(1.2 * RATE), int(1.9 * RATE))
+    cut = band_db(y, 1200, 3500, *sung) - band_db(music, 1200, 3500, *sung)
+    assert -3.0 < cut < -2.0
+    assert band_db(y, 60, 500, *sung) - band_db(music, 60, 500, *sung) == pytest.approx(0, abs=0.1)
+    alone = slice(int(3.5 * RATE), 4 * RATE)                           # after the release of 200 ms
+    assert np.abs(y[alone] - music[alone]).max() < 1e-4 and np.abs(y[:RATE - 1000] - music[:RATE - 1000]).max() < 1e-4
+
+
+def test_a_score_can_name_the_track_that_is_listened_to():
+    said = [{"kind": "dynamic_eq", "shape": "band", "hz": 1000, "top_hz": 4000, "range_db": 3, "key": "voice"}]
+    assert "name of a track" in d.problems(said)[0] and d.problems(said, ["voice", "pad"]) == []
+    assert d.problems(said, ["pad"]) and d.problems([{"kind": "eq", "key": "voice"}], ["voice"])
+    music, voice = noise(1.0), sine(2000, 1.0, 0.4)
+    by_name = d.run(d.chain_of(said, {"voice": voice}), music)
+    assert np.array_equal(by_name, d.run(d.strip("dynamic_eq", **d.keyed(said, {"voice": voice})[0][1]), music))
+    assert not np.array_equal(by_name, music)
+    with pytest.raises(ValueError, match="name of a track"):
+        d.chain_of(said)
+
+
+def test_a_bus_loses_its_lows_through_a_build_without_steps():
+    beat = song(8.0)
+    curve = np.geomspace(35, 600, len(beat))
+    y = d.run(d.strip("move", what="highpass", curve=curve), beat)
+    quarter = len(beat) // 4
+    lows = [band_db(y, 30, 120, k * quarter, (k + 1) * quarter) - band_db(beat, 30, 120, k * quarter, (k + 1) * quarter) for k in range(4)]
+    assert all(b < a - 5 for a, b in zip(lows, lows[1:])) and lows[-1] < -30
+    assert np.abs(np.diff(y[:, 0])).max() < 1.2 * np.abs(np.diff(beat[:, 0])).max()
+
+
+def test_the_parallel_bus_brings_up_the_body_of_the_drums():
+    t = np.arange(RATE // 2) / RATE
+    one = (0.8 * np.exp(-t / 0.004) + 0.03 * np.exp(-t / 0.3)) * np.sin(2 * np.pi * 200 * t)    # all click, no body
+    x = np.repeat(np.tile(one, 8)[:, None], 2, axis=1).astype(np.float32)
+    y = d.run(d.bus("drums.parallel"), x)
+    body = np.concatenate([np.arange(k * len(one) + RATE // 20, k * len(one) + RATE // 4) for k in range(2, 8)])
+    assert db(y[body]) - db(x[body]) > 2.0
+    assert 20 * np.log10(np.abs(y).max() / np.abs(x).max()) < 1.0
+
+
+def test_the_masters_two_depths():
+    x = song(8.0)
+    crest = lambda y: 20 * np.log10(np.abs(y).max()) - db(y)                                   # noqa: E731
+    deep = d.run(d.strip("master", lufs=-10, clip_db=6, max_limit_db=12), x)
+    shallow = d.run(d.strip("master", lufs=-10, clip_db=0, max_limit_db=12), x)
+    assert not np.array_equal(deep, shallow) and crest(deep) < crest(shallow) + 0.1
+    held = d.strip("master", lufs=-6, clip_db=0, max_limit_db=2)
+    d.run(held, x)
+    assert held.report["max_limiting_db"] <= 2.05 and not held.report["reached"]
+
+
 # ---- the master ------------------------------------------------------------------------------------------------
 
 def song(seconds=12.0):
@@ -383,6 +494,17 @@ def test_silence_and_a_few_frames_do_no_harm():
             y = d.run(d.strip(kind, **settings), x)
             assert y.shape == x.shape and np.isfinite(y).all(), kind
             assert x.any() or not y.any(), kind
+
+
+def test_one_stray_spike_does_not_use_up_the_master():
+    x = song(8.0) * 0.5
+    spiky = x.copy()
+    spiky[RATE:RATE + 3] = 0.99                                     # three samples, far over everything else
+    plain, with_spike = d.master("house", lufs=-9), d.master("house", lufs=-9)
+    d.run(plain, x)
+    y = d.run(with_spike, spiky)
+    assert with_spike.report["reached"] and plain.report["reached"]
+    assert with_spike.report["lufs"] == pytest.approx(plain.report["lufs"], abs=0.2) and true_peak_dbtp(y)[0] <= d.CEILING_DBTP
 
 
 def test_the_meter_of_the_master_is_the_limiters():
