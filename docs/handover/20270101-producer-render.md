@@ -47,19 +47,21 @@ and `render_demo.py` (a plain hand-written remix of any song folder, for measuri
   (`render_parts.drummer`; 0 where fewer than 8 hits). A rough reading. `material.groove` is used instead if it ever exists.
 - The style's `width` replaces the preset's; a sung take gets no second de-esser.
 
-## Loudness (the lead's decision of 1 January)
-- `master.lufs` is the loudness of the **loudest 8 bars**, not of the whole file (`render_loud.measure`).
-- Each section is set under it before the master, by its kind: drop 0, chorus -1.5, pre, build and verse -2.5, bridge -3,
-  intro, outro and break -4 dB. Drop, verse and break come from the lead's measure of one human remix; the rest are ours.
-  A section of the highest kind may sit 1 dB under the loudest. A section is cut 9 dB or lifted 6 dB at most, and said if
-  that is not enough. Up to 4 rounds of master, measure, correct (6 when the clipper moves).
-- The limiter takes 5 dB at most and is noted over 3 dB. Score key `master.clip_db` (0 to 4). Left out, the style's is
-  where it starts, and it goes deeper, to 4, only where the limiter would have to take more than 5 (said in the warnings).
-  Why: with amapiano's 1.5 dB the promise test's own material stopped at -11.75 LUFS against -9.5; at 4 dB it is -10.2.
-- The quiet sections (verse, pre, bridge, break) may lose 1 dB of peak over average at most (the middle bar's): where they
-  would lose more, first a clipper that went deeper comes back, then the gain gives way, and the report says so.
-- `report["master"]`: `lufs` (loudest 8 bars), `asked_lufs`, `whole_lufs`, `max_limiting_db`, `clip_db`, `rounds`, `sections`
-  (each with `level_db` and `peak_over_average_db` as [into the master, out of it]).
+## Loudness and section levels (the lead's decisions of 1 January): loudness gives way, not the hits
+- `master.lufs` is the loudness of the **loudest 8 bars**, not of the whole file (`render_loud.measure(x, rate, bpm)[0]`).
+- A section lies under it, before the master, by the `level` it names (new score key, -24 to 0), else by its kind: drop 0,
+  chorus -2, pre, build and verse -2.5, bridge -3, intro, outro and break -4 dB. **This table is our judgement**, started from
+  one human remix; `producer/standards.toml` (production builder) is to replace it. A track's `level` moves are heard as
+  written on top of the table. A chorus named nearer than 1.5 dB needs `why`. Cut 9 dB or lifted 6 at most.
+- The clipper's depth is the score's `master.clip_db`, else the style file's `[master] clip_db` (new, optional), else the
+  desk's preset. The renderer never deepens it.
+- The gain into the limiter stops before: the limiter takes over 5 dB; a drop falls under 9 dB peak over average (or 1 dB
+  under what it had) or its kick and snare hits lose over 1 dB of attack (highest sample of 15 ms over the section's mean
+  power); a verse, pre, bridge or break loses over 1 dB of peak over average. Where the clipper and glue alone are past a
+  limit, the limiter may add 0.25 dB and the report says so. The mix then stays under the asked loudness; the report says
+  by how much and what would make it denser.
+- `report["master"]`: `lufs`, `asked_lufs`, `whole_lufs`, `max_limiting_db`, `clip_db`, `rounds`, `sections` (`asked_db`,
+  `written_db`, `lufs`, `level_db`, `peak_over_average_db` [before, after], drops also `attack_lost_db`).
 - Changed tests of the hits builder's `test_lean_producer_promises.py`: the master one measures the loudest 8 bars (same
   tolerance); "sections make no sound" is now "sections of one kind make none; an intro is set under its drop".
 
@@ -70,17 +72,6 @@ and `render_demo.py` (a plain hand-written remix of any song folder, for measuri
 - For the delivery (the ears builder): `render_versions.stem(score, material, "voice" | "instrumental", full=None)` gives a
   `Rendered` at the levels of the whole mix (same balance, ducks, section levels and gain; no glue or clipper of its own).
   `render_versions.extended(score)` and `radio(score)` are there to take or leave. The renderer writes no files itself.
-
-## Measured on store song 66 with the above (`render_demo`'s score, 10 tracks, 227 s, asked -8.5 LUFS, 4 cores)
-| | no bus clips | clips on the drum, bass, music and voice buses (the demo now) |
-| --- | --- | --- |
-| Loudest 8 bars | -10.6 LUFS (limiter at 5 dB, clipper gone to 4) | -8.56 LUFS (limiter 3.3 dB, clipper 3) |
-| Verse, peak over average into and out of the master | 14.9 and 14.9 dB | 12.9 and 13.0 dB |
-| Drop, the same | 16.4 and 11.0 dB | 9.8 and 9.0 dB |
-| Verse under the drop (asked 2.5) | 2.4 dB | 2.1 dB |
-| Render | 83 s, 2.9 GB | 69 s with the tracks kept |
-
-The two stems added together lie within 0.1 dB of the mix outside the drops and 0.5 dB over it in them (no bus clips).
 
 ## Not done, on purpose
 - The yardstick's `onset_ms` (start a slow-to-strike sound early) is not applied: a hit stays on its sample. `nudge_ms` does it

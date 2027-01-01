@@ -1,15 +1,23 @@
 """How loud the remix is (DJAI-683). The loudness a score asks is that of its loudest 8 bars, and each section stands under
-that by what its kind says.
+that. **Loudness gives way, not the hits.**
 
 A mix squeezed whole into a limiter loses the lift between its sections (on one real song 3 dB set before the master came out
 as 0.3 dB). So each section's level is set before the master, the master is run, what comes out is measured again, and the
 levels and the gain are put right, ``ROUNDS`` times at most.
 
-``SECTION_DB`` is dB under the drop. The drop, the verse and the break come from measures of one human remix (store song 66:
-drops -6.6 to -7.4 LUFS, sung verses without the full beat -9.5 to -10.3); the other kinds are our judgement. None is heard.
+A section's level, in dB under the loudest 8 bars: the ``level`` the score names for it; else ``SECTION_DB`` of its kind, and
+on top of that what the score's own ``level`` moves write there, so a move is heard as written. ``SECTION_DB`` is our
+judgement, started from measures of one human remix; the figures of many releases are to take its place
+(``producer/standards.toml``, not there yet).
 
-Limits: one level a section (a build's rise inside it is the score's own "level" move); a section cut by a ``silence`` is
-measured over what sounds; the limiter's cap is kept even where the asked loudness then stays out of reach.
+The gain into the limiter stops, and the mix stays under the asked loudness, before the limiter takes more than
+``MOST_LIMITING_DB``, before a drop falls under ``DROP_PEAK_OVER_AVERAGE_DB`` (or 1 dB under what it had) or its kick and
+snare lose more than ``MOST_ATTACK_LOST_DB`` of attack, and before a quiet section loses more than ``MOST_FLATTENED_DB`` of
+peak over average. The clipper's depth is the score's or the style's and is never changed here; what it takes by itself is
+said, not made up for.
+
+Limits: one level a section; a section cut by a ``silence`` is measured over what sounds; "attack" is the highest sample of
+the 15 ms from a hit over the section's mean power, not how a hit feels.
 """
 from __future__ import annotations
 
@@ -20,17 +28,21 @@ import numpy as np
 from ..mastering import HOP_S, hop_energy, integrated_lufs
 from .render_parts import Clock
 
-SECTION_DB = {"drop": 0.0, "chorus": -1.5, "pre": -2.5, "build": -2.5, "verse": -2.5, "bridge": -3.0, "intro": -4.0, "outro": -4.0,
+SECTION_DB = {"drop": 0.0, "chorus": -2.0, "pre": -2.5, "build": -2.5, "verse": -2.5, "bridge": -3.0, "intro": -4.0, "outro": -4.0,
               "break": -4.0}
 WINDOW_BARS = 8
 SAME_DB = 1.0                   # a section of the highest kind may sit this far under the loudest: a second drop may be bigger
 MOST_CUT_DB, MOST_LIFT_DB = 9.0, 6.0
 MOST_LIMITING_DB = 5.0
-MOST_CLIP_DB = 4.0              # a clipper no score has set goes this deep rather than the limiter past its cap
-ROUNDS = 4
+IDLE_DB = 0.1                   # a limiter taking less than this is not what takes anything
+ROUNDS = 6
 NEAR_DB = 0.4                   # the rounds stop here
 QUIET = ("verse", "pre", "bridge", "break")
-MOST_FLATTENED_DB = 1.0         # of peak over average a quiet section may lose: the loudness gives way first
+MOST_FLATTENED_DB = 1.0         # of peak over average a quiet section may lose
+DROP_PEAK_OVER_AVERAGE_DB = 9.0
+MOST_ATTACK_LOST_DB = 1.0
+ATTACK_S = 0.015
+SPARE_DB = 0.25                 # what the limiter may still add where the clipper and glue alone are past a limit
 REACHED_DB = 0.5
 RAMP_S = 0.02                   # a level changes over this long before the section's first beat
 
@@ -79,125 +91,155 @@ def _peak_over_average(x: np.ndarray, clock: Clock, section: dict) -> float | No
     return round(float(np.median(found)), 2) if found else None
 
 
-def _lost(x: np.ndarray, out: np.ndarray, clock: Clock, sections: list) -> float:
-    """dB by which the worst quiet section is flattened past what it may be (under 0: that much is still to spare)."""
-    worst = -MOST_FLATTENED_DB
+def _attack(x: np.ndarray, clock: Clock, section: dict, hits: list) -> float | None:
+    """dB of the middle hit's highest sample, in the ``ATTACK_S`` from it, over the section's mean power."""
+    a, b = clock.frame(float(section["from"])), clock.frame(float(section["to"]))
+    long = int(ATTACK_S * clock.rate)
+    peaks = [float(np.abs(x[h:h + long]).max()) for h in hits if a <= h < b and h < len(x)]
+    power = float(np.mean(np.square(x[a:b], dtype=np.float32), dtype=np.float64)) if b > a else 0.0
+    peaks = [p for p in peaks if p > 1e-6]
+    return float(20 * np.log10(np.median(peaks)) - 10 * np.log10(power)) if peaks and power > 1e-9 else None
+
+
+def _taken(x: np.ndarray, out: np.ndarray, clock: Clock, sections: list, hits: list) -> float:
+    """dB by which the worst section has lost more than it may between ``x`` and ``out`` (under 0: that much is to spare)."""
+    worst = -99.0
     for s in sections:
+        if s["kind"] not in QUIET and s["kind"] != "drop":
+            continue
+        before, after = _peak_over_average(x, clock, s), _peak_over_average(out, clock, s)
+        if before is None or after is None:
+            continue
         if s["kind"] in QUIET:
-            before, after = _peak_over_average(x, clock, s), _peak_over_average(out, clock, s)
-            if before is not None and after is not None:
-                worst = max(worst, before - after - MOST_FLATTENED_DB)
+            worst = max(worst, before - after - MOST_FLATTENED_DB)
+            continue
+        worst = max(worst, min(DROP_PEAK_OVER_AVERAGE_DB, before - MOST_FLATTENED_DB) - after)
+        if (had := _attack(x, clock, s, hits)) is not None and (has := _attack(out, clock, s, hits)) is not None:
+            worst = max(worst, had - has - MOST_ATTACK_LOST_DB)
     return worst
 
 
-def _off(under: float, asked: float) -> float:
-    """dB a section needs, ``under`` being where it lies against the loudest 8 bars."""
+def under(sections: list) -> list[float]:
+    """dB each section is to lie under the loudest 8 bars, before what the score's moves write."""
+    table = [SECTION_DB[s["kind"]] for s in sections]
+    return [float(s["level"]) if "level" in s else t - max(table) for s, t in zip(sections, table)]
+
+
+def _off(at: float, asked: float) -> float:
+    """dB a section needs, ``at`` being where it lies against the loudest 8 bars."""
     if asked == 0:
-        return max(-SAME_DB - under, 0.0)
-    return asked - under
+        return max(-SAME_DB - at, 0.0)
+    return asked - at
 
 
-def master(mix: np.ndarray, clock: Clock, sections: list, asked: float, run: Callable, clip_db: float,
-           clip_set: bool) -> tuple[np.ndarray, dict, list, np.ndarray]:
+def master(mix: np.ndarray, clock: Clock, sections: list, asked: float, run: Callable, written: list,
+           hits: list) -> tuple[np.ndarray, dict, list, np.ndarray]:
     """``(the mastered mix, its report, warnings, the mix as it went into the master)``. ``run(x, **settings)`` gives
-    ``(mastered, the chain's report)``; ``asked``: LUFS of the loudest 8 bars; ``clip_db``: the clipper's depth, which the
-    score has set (``clip_set``) or the style, and then it may go deeper."""
-    wanted = [SECTION_DB[s["kind"]] for s in sections]
-    rel = [w - max(wanted) for w in wanted]
+    ``(mastered, the chain's report)``; ``asked``: LUFS of the loudest 8 bars; ``written``: dB the score's level moves write
+    in each section; ``hits``: the frames of the kick's and snare's hits."""
+    rel = under(sections)
+    target = [r if "level" in s else r + w for s, r, w in zip(sections, rel, written)]
     top, parts = measure(mix, clock.rate, clock.bpm, sections)
     if top is None:
-        out, told = run(mix, clip_db=clip_db)
-        return out, {**told, "clip_db": clip_db}, [], mix
-    started = clip_db
+        out, told = run(mix)
+        return out, told, [], mix
     limit = (-MOST_CUT_DB, MOST_LIFT_DB)
-    gains = [0.0 if p is None else float(np.clip(_off(p - top, r), *limit)) for p, r in zip(parts, rel)]
+    gains = [0.0 if p is None else float(np.clip(_off(p - top, t), *limit)) for p, t in zip(parts, target)]
     y = _levelled(mix, clock, sections, gains)
     gain = asked - (top if y is mix else measure(y, clock.rate, clock.bpm)[0])
-    before = None
-    most = 60.0                 # the gain the quiet sections bear: closed in on between what they bore and what they did not
-    bore, broke = None, None
-    round_, rounds = 0, ROUNDS
-    while round_ < rounds:
-        round_ += 1
-        gain = float(np.clip(min(gain, most), -39.0, 60.0))
-        out, told = run(y, clip_db=clip_db, fixed_gain_db=gain)
+    alone = None                # what the master takes without its limiter: the clipper and the glue
+    held = False                # by the sections, not by the limiter's cap
+
+    def over(y: np.ndarray, out: np.ndarray, limiting: float) -> float:
+        nonlocal alone
+        if limiting <= IDLE_DB or (worst := _taken(y, out, clock, sections, hits)) <= 0:
+            return -1.0
+        if alone is None:
+            alone = max(_taken(y, run(y, fixed_gain_db=-30.0)[0], clock, sections, hits), 0.0)
+        return worst - alone - (SPARE_DB if alone > 0.1 else 0.0)
+
+    bore, broke, before, lost_before = None, None, None, None
+    for round_ in range(1, ROUNDS + 1):
+        gain = float(np.clip(gain, -39.0, 60.0))
+        out, told = run(y, fixed_gain_db=gain)
         got, parts = measure(out, clock.rate, clock.bpm, sections)
         if got is None:
             break
         limiting = float(told.get("max_limiting_db", 0.0))
-        short, room = asked - got, MOST_LIMITING_DB - limiting
-        off = [0.0 if p is None else _off(p - got, r) for p, r in zip(parts, rel)]
+        short = asked - got
+        off = [0.0 if p is None else _off(p - got, t) for p, t in zip(parts, target)]
         moved = [float(np.clip(g + d, *limit)) for g, d in zip(gains, off)]
-        held = short > NEAR_DB and room < 0.05                          # the limiter is at its most
-        lost = _lost(y, out, clock, sections)
-        if lost > 0.05 and clip_db > started:           # a clipper that went deeper comes back before the gain gives way
-            clip_db, clip_set, rounds, before = started, True, ROUNDS + 2, None
-            continue
-        if lost > 0.05:
+        shifted = any(abs(m - g) > NEAR_DB for m, g in zip(moved, gains))
+        too_much = over(y, out, limiting)
+        if shifted:                     # other levels: what they bear is not known yet
+            bore, broke = None, None
+        elif too_much > 0.05:
             broke = gain if broke is None else min(broke, gain)
-            rounds = ROUNDS + 2
         else:
             bore = gain if bore is None else max(bore, gain)
-        if broke is not None:
-            most = broke - max(lost, 0.0) - 0.1 if bore is None else (bore + broke) / 2
-        if held and not clip_set and clip_db < MOST_CLIP_DB and lost < -0.3:
-            # the clipper takes what the limiter may not; two rounds more, for the room it gives the gain
-            clip_db, rounds, before = min(MOST_CLIP_DB, clip_db + short + 0.5), ROUNDS + 2, None
-            continue
-        held = held or (short > NEAR_DB and broke is not None and bore is not None and broke - bore < 0.5)
-        done = (abs(short) <= NEAR_DB or held) and room > -0.05 and lost <= 0.05 and all(abs(m - g) <= NEAR_DB for m, g in zip(moved, gains))
-        if done or round_ >= rounds:
-            break
         # past the limiter a dB in is less than a dB out: how much less is read from the last two rounds
         slope = 1.0 if before is None or abs(gain - before[0]) < 0.2 else float(np.clip((got - before[1]) / (gain - before[0]), 0.35, 1.0))
         before = (gain, got)
-        if any(abs(m - g) > NEAR_DB for m, g in zip(moved, gains)):         # other levels: what they bear is not known yet
-            bore, broke, most = None, None, 60.0 if lost <= 0.05 else gain - lost
+        nxt = gain + min(short / slope, MOST_LIMITING_DB - limiting)
+        if too_much > 0.05:
+            # a dB of gain gives back less than a dB of what is lost: how much is read from the last two rounds
+            give = 1.0
+            if lost_before is not None and abs(gain - lost_before[0]) > 0.2:
+                give = float(np.clip((too_much - lost_before[1]) / (gain - lost_before[0]), 0.35, 1.0))
+            lost_before = (gain, too_much)
+            nxt = min(nxt, gain - min(too_much / give, limiting + 0.5))
+        if broke is not None and nxt > (top_ := broke - 0.1 if bore is None else (bore + broke) / 2):
+            nxt, held = top_, True
+        held = held or too_much > 0.05
+        done = not shifted and too_much <= 0.05 and limiting <= MOST_LIMITING_DB + 0.05 and abs(nxt - gain) <= 0.25
+        if done or round_ == ROUNDS:
+            break
         if moved != gains:
             gains, y = moved, _levelled(mix, clock, sections, moved)
-        gain = min(gain + min(short / slope, room), most)
-    for _ in range(3):                  # whatever the rounds came to, the two limits hold
-        over = max(float(told.get("max_limiting_db", 0.0)) - MOST_LIMITING_DB - 0.05, _lost(y, out, clock, sections))
-        if got is None or over <= 0.0:
+        gain = nxt
+    for _ in range(3):                  # whatever the rounds came to, the limits hold
+        limiting = float(told.get("max_limiting_db", 0.0))
+        excess = max(limiting - MOST_LIMITING_DB - 0.05, over(y, out, limiting))
+        if got is None or excess <= 0.0:
             break
-        gain = float(np.clip(gain - over - 0.1, -39.0, 60.0))
-        out, told = run(y, clip_db=clip_db, fixed_gain_db=gain)
+        gain = float(np.clip(gain - excess - 0.1, -39.0, 60.0))
+        out, told = run(y, fixed_gain_db=gain)
         got, parts = measure(out, clock.rate, clock.bpm, sections)
     if got is None:
-        return out, {**told, "clip_db": clip_db}, [], y
+        return out, told, [], y
 
     rows, warnings = [], []
-    if clip_db > started:
-        warnings.append(f"master: the clipper went from {started:g} to {clip_db:g} dB under the highest peak, so that the limiter "
-                        f"stays at {MOST_LIMITING_DB:g} dB: the hits are blunter (a score's master.clip_db holds it)")
-    for s, p, r, g in zip(sections, parts, rel, gains):
-        before, after = _peak_over_average(y, clock, s), _peak_over_average(out, clock, s)
-        rows.append({"name": s.get("name"), "kind": s["kind"], "from": s["from"], "to": s["to"], "asked_db": r,
-                     "lufs": None if p is None else round(float(p), 2), "level_db": round(g, 2),
-                     "peak_over_average_db": [before, after]})
+    for s, p, r, w, t, g in zip(sections, parts, rel, written, target, gains):
+        had, has = _peak_over_average(y, clock, s), _peak_over_average(out, clock, s)
+        row = {"name": s.get("name"), "kind": s["kind"], "from": s["from"], "to": s["to"], "asked_db": r,
+               "written_db": round(w, 2), "lufs": None if p is None else round(float(p), 2), "level_db": round(g, 2),
+               "peak_over_average_db": [had, has]}
+        if s["kind"] == "drop" and (a := _attack(y, clock, s, hits)) is not None and (b := _attack(out, clock, s, hits)) is not None:
+            row["attack_lost_db"] = round(a - b, 2)
+        rows.append(row)
         if p is None:
             continue
-        off = _off(p - got, r)
+        off = _off(p - got, t)
         said = f"master: section {s.get('name')!r} ({s['kind']}, bars {s['from']:g}-{s['to']:g})"
         if off > NEAR_DB and g >= MOST_LIFT_DB - 1e-6:
             warnings.append(f"{said} lies {off:.1f} dB under its level even lifted {MOST_LIFT_DB:g} dB: it is too thin")
         elif off < -NEAR_DB and g <= -MOST_CUT_DB + 1e-6:
             warnings.append(f"{said} lies {-off:.1f} dB over its level even cut {MOST_CUT_DB:g} dB")
-        if s["kind"] in QUIET and before is not None and after is not None and before - after > MOST_FLATTENED_DB + 0.1:
-            warnings.append(f"{said} loses {before - after:.1f} dB of peak over average in the master")
     limiting = float(told.get("max_limiting_db", 0.0))
+    if alone is not None and alone > 0.1:
+        warnings.append(f"master: without any limiting the clipper and glue already take {alone:.1f} dB more of a drop's attack "
+                        "or a section's peak over average than it may lose: a shallower master.clip_db keeps the hits")
     reached = abs(asked - got) <= REACHED_DB
     said = (f"{got:.1f} LUFS in the loudest {WINDOW_BARS} bars (asked {asked:g}), true peak "
             f"{told.get('true_peak_dbtp', float('nan')):.2f} dBTP, limiter {limiting:.1f} dB at most")
-    if not reached and got < asked and broke is not None and limiting < MOST_LIMITING_DB - 0.1:
-        said = (f"asked {asked:.1f} LUFS for the loudest {WINDOW_BARS} bars, reached {got:.1f}: more would flatten the quiet "
-                f"sections past {MOST_FLATTENED_DB:g} dB of peak over average. Tame the peaks in them (clips or compression on "
-                "the buses) or ask for less")
-    elif not reached and got < asked and limiting >= MOST_LIMITING_DB - 0.1:
-        said = (f"asked {asked:.1f} LUFS for the loudest {WINDOW_BARS} bars, reached {got:.1f}: the limiter is at its "
-                f"{MOST_LIMITING_DB:g} dB. Make the mix denser (clip_db, clips on the buses, less peaky drums) or ask for less")
+    if not reached and got < asked:
+        why = ("the limiter is at its 5 dB" if limiting >= MOST_LIMITING_DB - 0.2 and not held
+               else "more would take the hits' attack or flatten a section")
+        said = (f"asked {asked:.1f} LUFS for the loudest {WINDOW_BARS} bars, reached {got:.1f}, {asked - got:.1f} dB under: {why}. "
+                "To make it denser: clips or compression on the drum, bass and music buses, less peaky drums, or a deeper "
+                "master.clip_db (blunter hits)")
     report = {**told, "lufs": round(float(got), 2), "asked_lufs": asked, "whole_lufs": told.get("lufs"), "reached": bool(reached),
-              "clip_db": round(float(clip_db), 2), "sections": rows, "rounds": round_, "said": said}
+              "sections": rows, "rounds": round_, "said": said}
     return out, report, warnings, y
 
 

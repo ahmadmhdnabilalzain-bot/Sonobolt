@@ -79,9 +79,11 @@ An opening filter on a made bass gets brighter and not louder, so a build also w
 is heard), "silence" (``from``, ``to``: everything but the tracks in ``but``).
 
 **master**: ``lufs`` (-14 to -6) is the loudness of the loudest 8 bars, the drop, not of the whole. The other sections are set
-under it by their ``kind``: a verse about 2.5 dB, a break 4, so name the kinds rightly. ``clip_db`` (0 to 4, the style's
-when left out, and then it goes deeper, to 4 at most, where the limiter would have to take more than 5): how far under the
-highest peak the clipper cuts before the limiter; more is louder and blunter. The ceiling is the engine's.
+under it by their ``kind`` (a chorus about 2 dB, a verse 2.5, a break 4, so name the kinds rightly), and your "level" moves are
+heard as written on top. A section may name its own "level" instead, dB under the loudest (-24 to 0; a chorus nearer than 1.5
+needs "why"). ``clip_db`` (0 to 4, the style's when left out): how far under the mix's own peaks the clipper cuts before the
+limiter; more is louder and blunter. Loudness gives way, not the hits: where the drop's attack or a quiet part's peaks would
+suffer, the remix stays under the asked loudness and the report says by how much. The ceiling is the engine's.
 
 Anything may carry ``why``, your reason in words; it is not played. Any other key that is not named here is refused.
 
@@ -105,7 +107,7 @@ HITS = {"X": 1.0, "x": 0.8, "o": 0.55, "g": 0.3}
 STEPS, BAR_OF = 16, (16, 12, 24, 32)        # characters a pattern bar may have
 CURVES, BELOW = ("pump", "soft", "gate"), (40, 500)
 KEYS = {"the score": "style variant bpm bars key cents sections chords chops tracks buses fx master",
-        "a section": "name kind from to energy", "a chop": "part from beats root", "the master": "lufs clip_db", "a bus": "tracks strip level",
+        "a section": "name kind from to energy level", "a chop": "part from beats root", "the master": "lufs clip_db", "a bus": "tracks strip level",
         "a track": "name sound part role level pan swing groove nudge_ms values sends duck choke strip fx moves play",
         "a duck": "by depth_db beats curve below", "an fx": "kind from to at but level",
         "a pattern": "pattern from to", "a clip of hits": "hits bars from to", "a clip of notes": "notes bars from to",
@@ -113,6 +115,7 @@ KEYS = {"the score": "style variant bpm bars key cents sections chords chops tra
 WAYS = {"pattern": "a pattern", "hits": "a clip of hits", "notes": "a clip of notes", "tune": "a tune", "take": "a take"}
 BPM, BARS, LUFS = (60, 180), (16, 400), (-14, -6)
 CLIP_DB = (0, 4)
+CHORUS_UNDER = -1.5
 _PITCH = re.compile(r"^([A-G])([#b]?)(-?\d)([+-]\d+(?:\.\d+)?)?$")
 _PC = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 
@@ -175,6 +178,10 @@ def _sections(score: dict, bars: int) -> list[str]:
             out.append(f"{said}: kind is one of {', '.join(KINDS)}")
         if not _number(s.get("energy"), 0, 1):
             out.append(f"{said}: energy is a number from 0 to 1")
+        if not _number(s.get("level", 0), -24, 0):
+            out.append(f"{said}: level is -24 to 0, dB under the loudest 8 bars")
+        elif s.get("kind") == "chorus" and s.get("level", -9) > CHORUS_UNDER and not str(s.get("why") or "").strip():
+            out.append(f"{said}: a sung chorus stays {-CHORUS_UNDER} dB or more under the drop; say \"why\" it may come nearer")
         if wrong := _span(s, bars):
             out.append(f"{said}: {wrong}")
             continue
