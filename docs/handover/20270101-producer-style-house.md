@@ -35,3 +35,13 @@ model; no person has heard it.
 
 The style file took from it: the drop's tune is the song's recording (never the sung line on a piano or synth), the song's
 own instruments stay under the singer with the bass held back, and the arrangement `piano: the song's hook is the drop`.
+
+## Later the same day
+- From one house remix of a sung disco song (read by the lead from its split parts; an example, not a standard): three drum
+  and bass or chord patterns, and the arrangement `piano: beat first, the hook cut over chords`. Not tried in a render.
+- Balance: hats, percussion, bass, chords and lead as the production builder measured them against four remixes' drops
+  (on another song and pattern set than mine); `song` -10, so the song's instruments lie 9 dB under the voice.
+- The club builder's general rules: house takes `drop_lead`, `layer_under_db`, `light`, `under_singer_db`, `bass_with_beat`
+  and `lines_kept`; it refuses `new_chords` (house plays chords and pads under the singer), `bass_line_match` (house basses
+  are their own figures on the chord roots) and `build_bars` (`deep: voice first` has no build on purpose). The `[rules]`
+  block is **not yet in `house.toml`**: four tests of the club builder take house to have no rules and have to change with it.
