@@ -1,0 +1,125 @@
+"""Which builds pass on THIS song (DJAI-683): each candidate is rendered over the song's own last bars into a plain drop, run
+through the checks' ``builds`` line, and only those that pass are offered; the rest are named with why.
+
+Two are asked for, for the two builds of a remix: the second is another kind with another shape of the low end (the quiet one
+is tried first there), so a remix's two builds differ. One rendering is some 20 seconds, so it stops as soon as it has them.
+
+Limits: the context is a sketch (the song's music and singer, a plain beat), not the producer's remix; "passes" means the
+checks' line says ok, not that it sounds good. Nothing here has been heard.
+"""
+from __future__ import annotations
+
+from . import brief, buildups
+
+TRIAL = 5                        # the remix bar the build begins on in the sketch it is tried in
+_PLAIN = {"kick": "X...X...X...X...", "clap": "....X.......X...", "hat": "x.o.x.o.x.o.x.o."}
+
+
+def pick(build, judge, kinds: list, from_bars: tuple, not_like: list | None = None) -> tuple[list, list]:
+    """``(offered, left out)``: for each bar of ``from_bars`` the first kind that ``judge`` passes and that differs from those
+    before. ``build(kind, from_bar, not_like)`` makes one; ``judge(built)`` gives ``(passes, what to say)``. A kind refused
+    once is not tried again."""
+    offered, left, refused = [], [], set()
+    before = list(not_like or [])
+    for k, from_bar in enumerate(from_bars):
+        order = sorted(kinds, key=lambda x: (x in buildups.QUIET) != bool(k or not_like))      # a second build: quiet first
+        for kind in order:
+            if kind in refused or kind in before:
+                continue
+            built = build(kind, from_bar, not_like=before or None)
+            if any(buildups.need_different(one["build"], built) for one in offered):
+                continue
+            passes, said = judge({**built, "not_like": list(before)})
+            if not passes:
+                refused.add(kind)
+                left.append((kind, said))
+                continue
+            offered.append({"build": built, "said": said, "not_like": list(before)})
+            before = before + built["ingredients"]
+            break
+    return offered, left
+
+
+def faults(text: str, drop: float) -> list[str]:
+    """What the checks' line found, less a fall that begins in the last bar: that bar is the hole, and a fall there is a
+    choice (the lead's reading of released remixes)."""
+    last = f"from bar {drop - 1:g}, before the hole"
+    return [x for x in text.rstrip(".").split("; ") if x and not x.endswith(last)]
+
+
+def said(offered: list, left: list, ask: dict | None = None) -> str:
+    """The offers as the producer reads them, each with the call that makes it."""
+    more = "".join(f", {k}={v!r}" for k, v in (ask or {}).items() if v not in (None, "", 0)).replace("'", '"')
+    rows = ["BUILDS THAT PASS HERE (each rendered over this song's own last bars and run through the checks; nobody has heard them)"]
+    for n, one in enumerate(offered, 1):
+        built = one["build"]
+        unlike = f", not_like={one['not_like']!r}".replace("'", '"') if one["not_like"] else ""
+        rows.append(f"{n}. {built['kind']} into bar {built['drop_at']:g}: {one['said']}\n   build_up(from_bar={built['from']:g}, "
+                    f"bars={built['drop_at'] - built['from']:g}, kind=\"{built['kind']}\"{more}{unlike})")
+    if not offered:
+        rows.append("none passes: write the build yourself, or try other bars of the song (music_bar)")
+    if left:
+        rows.append("LEFT OUT: " + "; ".join(f"{kind}: {why}" for kind, why in left)[:2500])
+    return "\n".join(rows)
+
+
+def _sketch(built: dict, material, music_bar: float, bpm: float, style: str) -> dict:
+    """A short remix around the build: four bars of the song before it, and a plain drop after it."""
+    long = built["drop_at"] - built["from"]
+    drop, end = TRIAL + long, TRIAL + long + 4
+    made = buildups._MADE.get(style, buildups._MADE["club"])
+    kit = {"afro_house": "afro"}.get(style, style)
+    tracks = [{"name": f"sketch {piece}", "sound": buildups._first(f"kit.{kit}_{piece}", fallback), "level": buildups.levels(kit)[piece],
+               "play": [{"pattern": _PLAIN[piece], "from": a, "to": b} for a, b in
+                        (((1, TRIAL), (drop, end)) if piece == "hat" else ((drop, end),))]}      # a verse has no full beat
+              for piece, fallback in zip(("kick", "clap", "hat"), made)]
+    root = 36 + buildups._tonic(material.key or "A minor")[0]
+    tracks.append({"name": "sketch bass", "sound": "bass.sub", "duck": {"by": "sketch kick", "depth_db": 7, "beats": 0.5},
+                   "play": [{"notes": [[1, s, 2, root, 0.9] for s in (3, 7, 11, 15)], "bars": 1, "from": drop, "to": end}]})
+    for part in ("music", "voice"):
+        takes = [{"take": [a, a + 4], "at": at} for a, at in ((music_bar - 4, 1), (music_bar + long, drop))
+                 if a >= 1 and a + 4 <= material.bars + 1]
+        if part in material.parts and takes:
+            tracks.append({"name": f"sketch {part}", "part": part, "play": takes})
+    sections = [{"name": "before", "kind": "verse", "from": 1, "to": TRIAL, "energy": 0.6},
+                {"name": "build", "kind": "build", "from": TRIAL, "to": drop, "energy": 0.7},
+                {"name": "drop", "kind": "drop", "from": drop, "to": max(end, 17), "energy": 1}]
+    score = {"style": style, "bpm": bpm, "bars": max(end - 1, 16), "key": material.key or "A minor", "cents": material.cents,
+             "sections": sections, "tracks": tracks + built["tracks"], "fx": built["fx"], "master": {"lufs": -14}}
+    return {**score, "chops": built["chops"]} if built["chops"] else score
+
+
+def tool(material, first: float, music_bar: float, second: float = 0, bars: int = 8, voice_line: list | None = None,
+         tune: str = "hook", style: str = "club", bpm: float = 0, not_like: list | None = None) -> str:
+    """first, second: remix bars where your builds begin; music_bar: the song bar under them; voice_line: [from, to] of the
+    loops tool. Only builds that pass on THIS song are offered (rendered and checked, a minute or more), the second unlike the
+    first, each with its build_up call; those left out are named with why."""
+    from . import buildups_judge, checks, render      # deferred: slow
+
+    bpm = float(bpm or round(material.bpm))
+    style = style if brief.optional("styles") and style in brief.optional("styles").names() else "club"
+    tune = tune if tune in material.tunes else None
+    given = {"music_bar": music_bar, "voice_line": voice_line, "tune": tune, "style": style, "key": material.key}
+
+    def build(kind, from_bar, not_like=None):
+        return buildups.build(kind, from_bar, bars, style, material.key or "A minor", voice_line=voice_line, tune=tune,
+                              chords=buildups.chords_under(material.chords, music_bar, from_bar, bars),
+                              music_bar=music_bar if "music" in material.parts else None, not_like=not_like)
+
+    def judge(built):
+        tried = build(built["kind"], TRIAL, not_like=built["not_like"] or None)
+        score = _sketch(tried, material, music_bar, bpm, style)
+        done = render.render(score, material, bars=(1, tried["drop_at"] + 4))
+        line = checks.check(done, score, material, only=("builds",))[0]
+        if line.state != "ok" and (wrong := faults(line.text.split(" Measured")[0], tried["drop_at"])):
+            return False, "; ".join(wrong)
+        found = buildups_judge.figures(done.mix[done.at(TRIAL):], done.rate, bpm, bars, 0.5 if bars == 4 else 1)
+        return True, (f"level swing {found['level_span_db']} dB, bass {found['bass_under_drop_db']} dB under the drop's, step into "
+                      f"the drop {found['drop_jump_db']} dB")
+
+    needs = {"tune": tune, "voice": voice_line, "chords": buildups.chords_under(material.chords, music_bar, first, bars)}
+    able = [k for k in buildups.KINDS if k not in buildups.NEEDS or needs[buildups.NEEDS[k]]]
+    turn = int(music_bar) % len(able)                # where the trying starts differs from song to song, the same each time
+    able = able[turn:] + able[:turn]
+    offered, left = pick(build, judge, able, (first, second) if second else (first,), not_like)
+    return said(offered, left, {k: v for k, v in given.items() if k != "key"})
