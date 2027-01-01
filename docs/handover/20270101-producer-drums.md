@@ -13,6 +13,14 @@ Branch `claude/producer-drums-20270101`. **Implemented and measured; nothing has
   riser, snare_roll, downlifter, impact, crash, reverse (`silence` gives zeros).
 - `tests/test_lean_producer_drums.py`.
 
+## Changed after the first renders (1 January, from the builders' measurements)
+- Claps: the loud burst is now on the written time and the other hands follow softer (before, it came 20 to 39 ms late).
+  `yardstick.strikes` reads all claps at 1.5 to 1.7 ms.
+- `hat.open` is 1.05 s long and ends 59 dB under its peak (before, cut at -36 dB).
+- Shakers speak at once and fill a little later (`shaker.soft` struck at 12 ms, now under 3). `shaker.soft` and `bright`
+  are role `hats`, `snare.rim` is role `snare`, as the styles balance them.
+- Kicks were reported late through the role chain; on the yardstick they read 1.4 to 3.5 ms, dry and through the chain.
+
 ## For the lead and the renderer
 - `hat.groove` is the way to get an open hat shut by a closed one: one track, `X` open, `x o g` closed. Every `hat.*` and `kick.*`
   sound cuts its own last hit; two tracks never cut each other.

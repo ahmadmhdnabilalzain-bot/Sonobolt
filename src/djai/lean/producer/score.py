@@ -272,7 +272,15 @@ MADE_INSTEAD = {"piano": "keys.piano", "epiano": "keys.epiano", "organ": "keys.o
                 "zither": "string.qanun", "wind": "lead.flute", "reed": "mizmar.reed", "fiddle": "lead.vocal", "brass": "stab.brass",
                 "choir": "pad.warm", "mallet.marimba": "mallet.made_marimba", "mallet.kalimba": "mallet.made_kalimba",
                 "mallet.vibes": "bell.fm", "mallet.balafon": "mallet.made_marimba",
-                "lute": "string.oud", "bass": "bass.pluck"}
+                "lute": "string.oud", "bass": "bass.pluck",
+                "keys.grand": "keys.piano", "keys.house_piano": "keys.piano", "keys.tine": "keys.epiano", "keys.lofi": "keys.epiano",
+                "rack.qanun_spark": "string.qanun", "rack.violin_shine": "lead.vocal", "rack.marimba_glass": "mallet.made_marimba",
+                "rack.air_piano": "keys.piano", "rack.deep_chord": "keys.epiano", "rack.brass_stab": "stab.brass",
+                "rack.warm_keys": "keys.epiano", "rack.house_organ": "keys.organ", "rack.strings_swell": "pad.warm",
+                "rack.choir_air": "pad.warm",
+                "keys.felt": "keys.piano", "keys.reed": "keys.epiano",
+                "latin.tres": "string.guitar", "latin.brass_fall": "stab.brass", "latin.brass_swell": "stab.brass"}
+USUAL_NOTES = {"bass": "bass.pluck", "chords": "keys.piano", "lead": "pluck.deep", "texture": "pad.warm"}   # a rack's, by its role
 USUAL_DRUM = {"kick": "kick.house", "snare": "snare.house", "hats": "hat.closed", "percussion": "perc.tek", "fx": "ride.bright"}
 
 
@@ -283,7 +291,7 @@ def made_instead(sound) -> str | None:
     """The made sound nearest a recorded one: the table's, or among drums of its role the one whose name says most the same."""
     made = {s.name: s for s in sound_registry.sounds().values() if s.licence == "own synth" and s.kind == sound.kind and s.ready()}
     if sound.kind == "notes":
-        name = MADE_INSTEAD.get(sound.name) or MADE_INSTEAD.get(sound.name.split(".")[0])
+        name = MADE_INSTEAD.get(sound.name) or MADE_INSTEAD.get(sound.name.split(".")[0]) or USUAL_NOTES.get(sound.role)
         return name if name in made else None
     words = {w for part in re.split("[._]", sound.name) if part != "hit" for w in SAME_WORD.get(part, (part,))}
     alike = [s.name for s in made.values() if s.role == sound.role]

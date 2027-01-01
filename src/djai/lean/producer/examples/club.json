@@ -31,7 +31,7 @@
    {"pattern": "X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|................", "from": 83, "to": 99},
    {"pattern": "X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X.x.", "from": 99, "to": 107},
    {"pattern": "X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|................", "from": 107, "to": 115}]},
-  {"name": "clap", "sound": "clap.club", "sends": {"room": -16, "hall": -24}, "play": [
+  {"name": "clap", "sound": "clap.tight", "sends": {"room": -16, "hall": -24}, "play": [
    {"pattern": "....X.......X...|....X.......X...|....X.......X...|....X.......X...|....X.......X...|....X.......X...|....X.......X...|....X.......X.X.", "from": 9, "to": 17},
    {"pattern": "....X.......X...|....X.......X...|....X.......X...|....X.......X...|....X.......X...|....X.......X...|....X.......X...|....X.......X.X.", "from": 33, "to": 41},
    {"pattern": "....X.......X...|....X.......X...|....X.......X...|....X.......X...|....X.......X...|....X.......X...|....X.......X...|....X.......X.X.", "from": 45, "to": 61},
@@ -159,7 +159,7 @@
      [1, 1, 2, "A4", 0.9], [1, 4, 2, "A4", 0.8], [1, 7, 2, "C5", 0.85], [1, 11, 2, "A4", 0.8], [1, 13, 3, "G4", 0.85], [2, 1, 2, "E5", 0.95], [2, 4, 2, "D5", 0.85], [2, 7, 2, "C5", 0.85], [2, 11, 5, "A4", 0.9]]},
    {"bars": 2, "from": 83, "to": 99, "notes": [
      [1, 1, 2, "A4", 0.9], [1, 4, 2, "A4", 0.8], [1, 7, 2, "C5", 0.85], [1, 11, 2, "A4", 0.8], [1, 13, 3, "G4", 0.85], [2, 1, 2, "E5", 0.95], [2, 4, 2, "D5", 0.85], [2, 7, 2, "C5", 0.85], [2, 11, 5, "A4", 0.9]]}]},
-  {"name": "riff qanun", "sound": "string.qanun", "role": "lead", "sends": {"hall": -16, "echo": -18}, "pan": -0.15, "play": [
+  {"name": "riff qanun", "sound": "string.qanun", "role": "lead", "level": -5, "sends": {"hall": -16, "echo": -18}, "pan": -0.15, "play": [
    {"tune": "riff", "from": 9, "to": 17},
    {"tune": "riff", "from": 99, "to": 107}]},
   {"name": "high pluck", "sound": "pluck.festival", "duck": {"by": "kick", "depth_db": 3, "beats": 0.4}, "sends": {"echo": -18}, "pan": 0.1, "play": [
@@ -177,6 +177,12 @@
    {"take": [9, 25], "at": 17, "fade": [2, 2]},
    {"take": [43, 51], "at": 63, "fade": [2, 1]}]}
  ],
+ "buses": {
+  "drums": {"tracks": ["kick", "clap", "roll", "open hat", "closed hat", "darbuka doum", "darbuka tek", "hand claps"], "strip": [{"kind": "clip", "relative": true, "ceiling_db": -8, "knee_db": 4}]},
+  "low": {"tracks": ["bass"], "strip": [{"kind": "saturation", "drive_db": 5}, {"kind": "clip", "relative": true, "ceiling_db": -6, "knee_db": 3}]},
+  "music": {"tracks": ["pad", "stabs", "lead", "riff qanun", "high pluck"], "strip": [{"kind": "compressor", "ratio": 3, "threshold_db": -10}, {"kind": "clip", "relative": true, "ceiling_db": -7, "knee_db": 4}]},
+  "voice": {"tracks": ["voice"], "strip": [{"kind": "compressor", "ratio": 3, "threshold_db": -14, "attack_ms": 5}, {"kind": "clip", "relative": true, "ceiling_db": -8, "knee_db": 4}]}
+ },
  "fx": [
   {"kind": "crash", "at": 17},
   {"kind": "riser", "from": 41, "to": 45},

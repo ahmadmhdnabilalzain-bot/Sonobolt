@@ -44,8 +44,8 @@ class Job:
     spans: tuple = ()                              # frames of silence
     chokes: tuple = ()                             # frames at which its group cuts what rings
     cents: float = 0.0                             # the score's tuning, for a drum that has a pitch of its own
-    moving: dict = field(default_factory=dict)     # {value of the sound: its points}, at most one
     nudge: int = 0                                 # frames the takes are laid late (notes carry it already)
+    moving: dict = field(default_factory=dict)     # {value of the sound: its points}, at most one
 
 
 @dataclass

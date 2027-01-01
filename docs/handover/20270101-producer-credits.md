@@ -77,3 +77,10 @@ are no longer needed. `DJAI_PRODUCER_PACKS` in `setup_env.sh` is here too; the l
 - `test_lean_producer_sound_yardstick.py`: `stab.saw` sounds 49 dB under its peak before its start; and the table lacks
   `buzuq.risha`, `choir.ah`, `lead.pluck`, `mizmar.reed`, `stab.saw`: run `python -m djai.lean.producer.yardstick write`
   with every pack fetched.
+
+## Sound files that joined later
+
+`credits.sources` also knows the kits (`kit.*`), the Latin percussion (`latin.*`), the keys (`keys.*`) and the racks
+(`rack.*`, which owe what their layers owe). A new sound file needs no edit here: give it
+`files_of(name) -> [(pack, file)]`, or None for a name it has no recordings for. A new recorded sound of notes also needs
+its made stand-in in `score.MADE_INSTEAD`; the credits tests name any that is missing.

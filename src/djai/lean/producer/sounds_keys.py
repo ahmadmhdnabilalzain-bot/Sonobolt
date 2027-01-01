@@ -42,7 +42,9 @@ from .sounds_instruments import read_take
 CENTS, LATE, LOOSE = 1.5, 0.0025, 0.02          # how far a note may be off: pitch, seconds, velocity
 RELEASE_GAIN = 0.5                              # of the grand's own level of its release noise
 PEDAL_GAIN = 0.35
-KNEE_DB, RATIO = -14.0, 3.5                     # the compressor: threshold under the part's loud level, and its ratio
+THRESHOLD_DB, RATIO = -20.0, 2.5     # the compressor: fixed, so that a softly played part stays soft
+MAKEUP_DB = 2.0
+REF = 0.5                            # the level the saturation is counted from, fixed for the same reason
 
 
 @dataclass(frozen=True)
@@ -127,7 +129,7 @@ def _clav_note(pitch: float, velocity: float, hold: float, rate: int, nth: int) 
     off = int(hold * rate)
     y[off:] *= np.exp(-np.arange(n - off) / (0.008 * rate))       # the yarn damper
     up = Fraction((rate / (period + 0.5)) / hz).limit_denominator(600)      # the loop sounds at rate / (period + 0.5)
-    return resample_poly(y, up.numerator, up.denominator)[:n] * velocity
+    return resample_poly(y, up.numerator, up.denominator)[:n] * (velocity / 0.8) * 0.2
 
 
 def _organ_note(pitch: float, velocity: float, hold: float, rate: int, bars: tuple, decay: float, click: float, percussion: float,
@@ -147,7 +149,7 @@ def _organ_note(pitch: float, velocity: float, hold: float, rate: int, bars: tup
     if click:                                                     # the contacts closing
         m = min(int(0.006 * rate), n)
         y[:m] += click * 0.6 * np.random.default_rng(nth).uniform(-1, 1, m) * np.exp(-np.arange(m) / (0.0015 * rate))
-    return y * (0.6 + 0.4 * velocity) * 0.25
+    return y * (velocity / 0.8) * 0.08
 
 
 def _rotary(x: np.ndarray, rate: int, speed: float) -> np.ndarray:
@@ -183,7 +185,7 @@ class Made:
 MADE = (
     Made("keys.clav", "clavinet: short nasal plucks for funk, afro and disco house chops", 36, 88, bright=3.0, room=0.06, drive=1.5, spread=0.55),
     Made("keys.drawbar", "drawbar organ with a turning speaker: held chords, gospel and deep house pads", 36, 96,
-         bars=(8, 8, 8, 3, 0, 0, 0, 0, 2), click=0.4, percussion=0.25, rotary=0.8, room=0.15, drive=0.8, spread=0.5),
+         bars=(2, 0, 8, 6, 3, 3, 0, 0, 2), click=0.4, percussion=0.25, rotary=0.8, room=0.15, drive=0.8, spread=0.5),
     Made("keys.organ_stab", "house organ stab: short, hollow and bright, for off-beat bass-and-chord hits", 36, 96,
          bars=(6, 0, 8, 6, 0, 4, 0, 0, 2), decay=0.18, click=0.6, room=0.08, drive=1.2, spread=0.6),
 )
@@ -206,14 +208,11 @@ def render_made(made: Made, events: Sequence[Event], rate: int, values: dict) ->
     mono = np.zeros(max(at + len(y) for at, y in parts), np.float32)
     for at, y in parts:
         mono[at:at + len(y)] += y
-    peak = float(np.abs(mono).max())
-    if peak <= 0:
-        return np.zeros((len(mono), 2), np.float32)
     if drive := values.get("drive", made.drive):
-        mono = (np.tanh(drive * mono / peak) / np.tanh(drive) * peak).astype(np.float32)
+        mono = _saturate(mono, drive)
     speed = values.get("rotary", made.rotary)
     x = _rotary(mono, rate, speed) if speed > 0 else np.repeat(mono[:, None], 2, axis=1)
-    return _level(_finish(x, rate, values.get("bright", made.bright), values.get("room", made.room), values.get("wear", 0.0),
+    return _guard(_finish(x, rate, values.get("bright", made.bright), values.get("room", made.room), values.get("wear", 0.0),
                           values.get("width", 1.0), 0.15, 0.0, values.get("spread", made.spread), 2000.0))
 
 
@@ -353,10 +352,7 @@ def _compress(x: np.ndarray, rate: int) -> np.ndarray:
     for i, p in enumerate(power):
         level = (up if p > level else down) * (level - p) + p
         env[i] = level
-    db = 10 * np.log10(env + 1e-12)
-    threshold = np.percentile(db[db > db.max() - 40], 95) + KNEE_DB
-    gain = -np.maximum(db - threshold, 0) * (1 - 1 / RATIO)
-    gain += -KNEE_DB * (1 - 1 / RATIO) * 0.6
+    gain = MAKEUP_DB - np.maximum(10 * np.log10(env + 1e-12) - THRESHOLD_DB, 0) * (1 - 1 / RATIO)
     curve = np.interp(np.arange(len(x)), np.arange(n) * hop + hop / 2, 10 ** (gain / 20))
     return (x * curve[:, None]).astype(np.float32)
 
@@ -418,6 +414,11 @@ def _spread(mid: np.ndarray, rate: int, amount: float) -> np.ndarray:
     return amount * 0.8 * side
 
 
+def _saturate(x: np.ndarray, drive: float) -> np.ndarray:
+    """Soft: a quiet sound keeps its level, a loud one is rounded."""
+    return (np.tanh(drive * x / REF) / drive * REF).astype(np.float32)
+
+
 def _finish(x: np.ndarray, rate: int, bright: float, room: float, wear: float, width: float, body: float, air: float,
             spread: float, air_from: float) -> np.ndarray:
     x = sosfilt(butter(2, 55, "highpass", fs=rate, output="sos"), x, axis=0).astype(np.float32)
@@ -431,10 +432,7 @@ def _finish(x: np.ndarray, rate: int, bright: float, room: float, wear: float, w
     if wear > 0:
         x = _wear(x, rate, wear)
     x = _compress(x, rate)
-    peak = float(np.abs(x).max())
-    if peak > 0:                                                  # soft saturation counted from the part's own peak
-        drive = 0.9 + 1.4 * wear
-        x = (np.tanh(drive * x / peak) / np.tanh(drive) * peak).astype(np.float32)
+    x = _saturate(x, 0.9 + 1.4 * wear)
     if room > 0:
         x = _room(x, rate, room)
     mid, side = x.mean(axis=1), (x[:, 0] - x[:, 1]) / 2 * width
@@ -452,14 +450,14 @@ def render(keys: Keys, events: Sequence[Event], rate: int, values: dict) -> np.n
         return dry
     if tremolo := values.get("tremolo", keys.tremolo):
         dry = _tremolo(dry, rate, tremolo)
-    return _level(_finish(dry, rate, values.get("bright", keys.bright), values.get("room", keys.room), values.get("wear", keys.wear),
+    return _guard(_finish(dry, rate, values.get("bright", keys.bright), values.get("room", keys.room), values.get("wear", keys.wear),
                    values.get("width", keys.width), keys.body, values.get("air", keys.air), values.get("spread", keys.spread), keys.air_from))
 
 
-def _level(made: np.ndarray) -> np.ndarray:
-    loud = float(np.percentile(np.abs(made).max(axis=1), 99.9))
-    made *= np.float32(min(0.6 / max(loud, 1e-9), 4.0))             # one level for every part; the desk sets the balance
-    return np.clip(made, -0.98, 0.98)
+def _guard(made: np.ndarray) -> np.ndarray:
+    """Only ever down, and only when it would clip: the level a part was played at is kept."""
+    peak = float(np.abs(made).max(initial=0.0))
+    return made if peak <= 0.95 else (made * np.float32(0.95 / peak)).astype(np.float32)
 
 
 def sound(keys: Keys) -> Sound:

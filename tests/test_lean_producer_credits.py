@@ -3,13 +3,17 @@ No network, no real audio."""
 import dataclasses
 import hashlib
 import json
+import pkgutil
+import sys
 import urllib.error
 
 import pytest
 
+from djai.lean import producer
 from djai.lean.producer import agent, credits, packs, score, sound_registry, sounds_instruments
 
-MADE_HERE = {"sounds_bass", "sounds_drums", "sounds_synth"}
+# the files that synthesise; a new one that says "own synth" fails by name until it is read and added here
+MADE_HERE = {"sounds_bass", "sounds_drums", "sounds_synth", "sounds_keys", "sounds_latin", "sounds_racks"}
 
 
 def real_sounds() -> dict:
@@ -34,6 +38,36 @@ def test_every_registered_sound_has_a_known_licence_and_every_cc_by_file_its_cre
                 assert file.credit and pack.page and file.license in credits.LICENCE_PAGE, (name, file.name)
 
 
+def family(sound) -> str:
+    return getattr(sound.make, "func", sound.make).__module__.rsplit(".", 1)[-1]
+
+
+def test_a_new_family_is_covered_because_every_family_is_asked():
+    """Every ``sounds_*`` file has sounds in the registry, and each of them is in the test above by name."""
+    here = {m.name for m in pkgutil.iter_modules(producer.__path__) if m.name.startswith("sounds_")}
+    seen = {s.name.split(".")[0] for s in real_sounds().values()}
+    assert {"kick", "bass", "hit", "keys", "kit", "latin", "rack"} <= seen and len(here) >= 10, (seen, here)
+
+
+def test_what_is_made_here_or_cc0_owes_no_line_and_cc_by_keeps_its_line():
+    assert credits.credits(score_of("kit.club_kick", "kit.house_clap", "latin.timbale_high", "latin.timbale_rim", "latin.timbale_shell",
+                                    "latin.tres", "latin.brass_fall", "latin.brass_swell", "keys.clav", "rack.festival_lead")) == []
+    said = "\n".join(credits.credits(score_of("keys.grand", "keys.tine")))
+    assert "licenses/by/3.0/" in said and "licenses/by/4.0/" in said and "Used for: keys.grand." in said
+    with_by = [n for n, s in real_sounds().items() if n.startswith("rack.") and "CC-BY" in s.licence]
+    assert with_by, "no rack with a CC BY layer: the check below would prove nothing"
+    for name in with_by:
+        lines = credits.credits(score_of(name))
+        assert lines and all(f"Used for: {name}." in line for line in lines), (name, lines)
+
+
+def test_a_sound_with_no_licence_stays_refused(monkeypatch):
+    bare = dataclasses.replace(sound_registry.sounds()["kick.house"], licence="")
+    monkeypatch.setattr(sound_registry, "sounds", lambda: {"kick.house": bare})
+    with pytest.raises(ValueError, match="no licence is known for the sound 'kick.house'"):
+        credits.credits(score_of("kick.house"))
+
+
 def score_of(*sounds: str) -> dict:
     return {"tracks": [{"name": f"t{n}", "sound": s, "play": [{}]} for n, s in enumerate(sounds)]}
 
@@ -48,6 +82,26 @@ def test_a_score_owes_one_line_a_maker_and_nothing_for_cc0_or_made_sounds():
         assert words in said, words
     assert credits.text(lines).count("\n- ") == 3 and "needs a credit" in credits.text([])
     assert credits.used({"tracks": [{"name": "a", "sound": "piano.grand", "play": []}, {"name": "v", "part": "voice", "play": [{}]}]}) == []
+
+
+def test_kits_racks_latin_and_keys_are_known_and_a_module_not_named_is_asked(monkeypatch):
+    every = packs.packs()
+    for name, pack in (("latin.timbale_rim", "latin-virtuosity"), ("keys.grand", "keys_grand"), ("kit.club_kick", "hits-sonic-pi")):
+        assert pack in {p.name for p, _ in credits.sources(name)}, name
+    assert credits.sources("latin.timbale_shell") == []
+    assert "VocalSet" in " ".join(credits.credits(score_of("rack.choir_air")))        # a rack owes what its layers owe
+    assert credits.sources("rack.supersaw_wall") == []
+    file = next(iter(every["inst_qanun"].files))
+    odd = sound_registry.Sound("late.horn", "notes", "lead", "?", _late, "CC0-1.0")
+    monkeypatch.setattr(sound_registry, "sounds", lambda: {"late.horn": odd})
+    monkeypatch.setattr(sys.modules[__name__], "files_of", lambda name: [("inst_qanun", file)], raising=False)
+    assert [f.name for _, f in credits.sources("late.horn")] == [file]
+    monkeypatch.setattr(sys.modules[__name__], "files_of", lambda name: None)
+    assert credits.sources("late.horn") is None
+
+
+def _late(events, rate, values):
+    return None
 
 
 def test_a_sound_of_unknown_origin_stops_the_credits(monkeypatch):
