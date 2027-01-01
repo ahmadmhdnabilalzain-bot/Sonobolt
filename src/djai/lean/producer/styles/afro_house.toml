@@ -511,7 +511,7 @@ end of the figure (S3, S4). A log drum may play the same figure as a colour, not
 the degrees 1, 5 and -5. Move it off any step the low conga holds (S2). Out in builds and breaks.
 Under a sung Arabic song: long low notes, the lowest the key allows (about 40 Hz is where the released remix was strongest),
 and no bass at all in the intro (S27). After the intro the bass and the kick's low body run under the whole sung part and the
-drop; only the last four bars before a drop lose them (S27)."""
+drop; they thin a little from six or eight bars before a drop and are gone only in its last four (S27)."""
 
 [[bass.patterns]]
 name = "long low"
@@ -678,7 +678,7 @@ sections = [
 [[arrangements]]
 name = "arabic: sung and string drops"
 variant = "arabic"
-words = "the form of a released Afro house remix of an Arabic song (S27): beat and a plucked riff with no bass, a long sung part over the full beat with the bass and the kick's low body running under the singer, taken out only in the last four bars before the drop, a drop where a fast plucked or bowed tune takes over, moving on nearly every sixteenth, the same again. Peaks stay 13 to 14 dB over the average: clip little. Wide: width moves of 1.5 on pads, hats, hand drums and the string, a room on the drums"
+words = "the form of a released Afro house remix of an Arabic song (S27): beat and a plucked riff with no bass, a long sung part over the full beat with the bass and the kick's low body running under the singer, thinned a little from six or eight bars before the drop and gone only in the last four, a drop where a fast plucked or bowed tune takes over, moving on nearly every sixteenth, the same again. Peaks stay 13 to 14 dB over the average: clip little. Wide: width moves of 1.5 on pads, hats, hand drums and the string, a room on the drums"
 sections = [
   {kind = "intro", bars = 16, energy = 0.5, roles = ["kick", "snare", "hats", "percussion", "lead"]},
   {kind = "verse", bars = 32, energy = 0.65, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "texture"]},
