@@ -137,3 +137,50 @@ def test_a_bed_runs_into_the_drop_lower_in_the_hole_and_the_body_stops_there(kin
     for track in built["tracks"]:
         if kind in track["why"].split("|")[1].split(":")[0].split():          # the body's tracks
             assert track["moves"]["level"][-1] == [hole, -60, "hold"], track["name"]
+
+
+LINE = {"from": 17.0, "to": 19.0, "start": 17.25}
+
+
+def voice_of(build):
+    return next(t for t in build["tracks"] if t["sound"].startswith("chop.") and t["name"].split()[-1] in ("loop", "word", "line"))
+
+
+def periods(track):
+    """Sixteenths from one start of the loop to the next, stretch by stretch."""
+    out = []
+    for play in sorted(track["play"], key=lambda p: p["from"]):
+        starts = [(h[0] - 1) * 16 + h[1] - 1 for h in play["hits"]]
+        out.append(starts[1] - starts[0] if len(starts) > 1 else play["bars"] * 16)
+    return out
+
+
+@pytest.mark.parametrize("bars", (4, 8, 16))
+@pytest.mark.parametrize("kind", ("loop", "held_word", "tease"))
+def test_the_sung_line_is_the_heart_and_gets_shorter_toward_the_hole(kind, bars):
+    built = bu.build(kind, 9, bars, voice_line=LINE)
+    voice, hole = voice_of(built), 9 + bars - (0.5 if bars == 4 else 1)
+    assert periods(voice) == [32, 16, 8, 4]
+    assert max(p["to"] for p in voice["play"]) == hole and voice["moves"]["level"][-1] == [hole, -60, "hold"]
+    chop = built["chops"][voice["sound"][5:]]
+    assert chop["from"] >= 17 and chop["from"] + chop["beats"] / 4 <= 19
+    assert score.check(as_score(built), SONG) == []
+
+
+@pytest.mark.parametrize("kind", ("loop", "held_word", "tease"))
+def test_the_loop_opens_and_gets_wetter_toward_the_end_and_stops_feeding_the_echo_at_the_hole(kind):
+    voice = voice_of(bu.build(kind, 9, 8, voice_line=LINE))
+    for what in ("lowpass", "echo", "hall"):
+        first, last = voice["moves"][what][0], voice["moves"][what][-1]
+        assert first[0] == 9 and last[0] == 16 and last[1] > first[1], what
+    assert voice["role"] == "voice"
+
+
+def test_a_line_may_be_given_as_two_song_bars_and_a_voice_bar_still_does():
+    assert voice_of(bu.build("loop", 9, 8, voice_line=[17, 19]))
+    assert voice_of(bu.build("loop", 9, 8, voice_bar=17))
+    assert not any(t["sound"].startswith("chop.") for t in bu.build("tease", 9, 8)["tracks"])
+    with pytest.raises(ValueError, match="voice_line"):
+        bu.build("held_word", 9, 8)
+    with pytest.raises(ValueError, match="voice_line"):
+        bu.build("loop", 9, 8, voice_line=[19, 17])
