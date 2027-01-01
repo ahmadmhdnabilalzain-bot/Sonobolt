@@ -2,8 +2,8 @@
 
     python -m djai.lean.producer.kick_choice "G minor" [--bpm 125] [--style club] [--bass bass.sub]
 
-From the key, the chords, the tempo and the style: the style's kick, tuned to a note of the home chord inside the style's
-range (38 to 66 Hz in all; ``note_for`` and ``judge_note`` are the one rule for notes), its click, body and length checked
+From the key, the chords, the tempo and the style: the style's kick, tuned to the note of the home chord nearest 54 Hz
+(40 in Afro house) within 38 to 66 Hz (``note_for`` and ``judge_note`` are the one rule for notes), its click, body and length checked
 on the hit itself, lined up in phase with the bass note under it and set in level against that bass. A kick without an
 audible click, without a body, ringing over the next beat or outside 38 to 66 Hz is refused in words; one off the chord
 is said, not refused.
@@ -31,10 +31,13 @@ KIT = {"club": "club", "house": "house", "afro_house": "afro", "amapiano": "amap
 MADE = {"club": "punch", "house": "house", "afro": "afro", "amapiano": "amapiano", "reggaeton": "reggaeton", "khaleeji": "punch"}
 MIN_CLICK_DB = {"club": -33.0, "house": -33.0, "afro": -37.0, "amapiano": -40.0, "reggaeton": -33.0, "khaleeji": -33.0}
 # Hz. The outer limits and the clicks (-23 to -33 dB) are as read from seven released remixes (bodies at 38 to 60 Hz, one
-# of them no note of its key); each style's own range is our choice inside them: Afro house low, club in the middle.
+# of them no note of its key); each style's own range is our choice inside them and only says what is worth a look.
 LIMITS_HZ = (38.0, 66.0)
-RANGES = {"club": (45.0, 62.0), "house": (43.0, 60.0), "afro": (38.0, 52.0), "amapiano": (38.0, 55.0), "reggaeton": (45.0, 66.0),
+RANGES = {"club": (45.0, 62.0), "house": (43.0, 62.0), "afro": (38.0, 52.0), "amapiano": (38.0, 62.0), "reggaeton": (45.0, 66.0),
           "khaleeji": (45.0, 62.0)}
+# where released kicks gather: five released bodies at 47, 48, 54, 54 and 60 Hz; the one Afro house example is strongest at 40
+CENTRE_HZ = {"afro": 40.0}
+CENTRE_ELSE = 54.0
 SUSTAIN = {"club": 0.7, "house": 0.5, "afro": 0.65, "amapiano": 0.0, "reggaeton": 0.4, "khaleeji": 0.5}
 CLICK = {"club": 0.35, "house": 0.35, "afro": 0.25, "amapiano": 0.12, "reggaeton": 0.35, "khaleeji": 0.35}
 BODY_DB = -20.0         # the low band's level 100 ms after the strike, against its loudest
@@ -84,20 +87,12 @@ def _within(pc: int, low: float, high: float) -> float | None:
     return next((hz for m in range(27, 37) if m % 12 == pc and low <= (hz := 440 * 2 ** ((m - 69) / 12)) <= high), None)
 
 
-def note_for(key: str, chords: Sequence = (), style: str = "club", loud: Sequence[str] = ()) -> tuple[float, str]:
-    """``(Hz, name)`` of the kick: the root, then the fifth, then the third of the home chord that lies in the style's range;
-    the third only where every chord of ``loud`` (the chords under the loud sections; the home chord when none are given)
-    holds it. With no such note there, the key's tonic or fifth in the range; only then a note of the chord outside it."""
-    chord = home(chords) or key
-    root, third, fifth = _chord(chord)
-    low, high = kick_range(style)
-    usable = [root, fifth] + ([third] if all(third in triad(c) for c in (loud or [chord])) else [])
-    tonic = _chord(key)
-    for pcs, span in ((usable, (low, high)), ((tonic[0], tonic[2]), (low, high)), (usable, LIMITS_HZ)):
-        for pc in pcs:
-            if hz := _within(pc, *span):
-                return hz, NAMES[pc]
-    return _within(root, 30.0, 70.0), NAMES[root]
+def note_for(key: str, chords: Sequence = (), style: str = "club") -> tuple[float, str]:
+    """``(Hz, name)`` of the kick: the note of the home chord (root, third or fifth) within 38 to 66 Hz that lies nearest
+    the style's centre, 54 Hz and in Afro house 40. A third a loud chord does not hold is taken too; ``judge_note`` says it."""
+    centre = CENTRE_HZ.get(KIT.get(style, style), CENTRE_ELSE)
+    notes = [(hz, NAMES[pc]) for pc in _chord(home(chords) or key) if (hz := _within(pc, *LIMITS_HZ))]
+    return min(notes, key=lambda note: abs(np.log2(note[0] / centre)))
 
 
 def judge_note(hz: float, key: str, chords: Sequence = (), style: str = "club", loud: Sequence[str] = ()) -> tuple[str | None, str | None]:
@@ -297,7 +292,7 @@ def choose(key: str, chords: Sequence = (), bpm: float = 124, style: str = "club
     whole bass track; with the song's ``material`` it is played against the kick (``"line"``: what to change)."""
     bass = line.get("sound", bass) if line else bass
     kit = KIT.get(style, "club")
-    hz, note = note_for(key, chords, style, loud)
+    hz, note = note_for(key, chords, style)
     sounds = sound_registry.sounds()
     name, stand_in = f"kit.{kit}_kick", None
     beat = 60 / bpm
@@ -351,15 +346,18 @@ def choose(key: str, chords: Sequence = (), bpm: float = 124, style: str = "club
     return got
 
 
-def said(got: dict, key: str, bass: str | None) -> str:
+def said(got: dict, key: str, bass: str | None, written: bool = False) -> str:
     values = ", ".join(f'"{k}": {v:g}' for k, v in got["values"].items())
-    out = [f"kick for {key}: {got['note']} at {got['hz']:.2f} Hz (home chord {got['chord']}; in the range a kick of this style "
-           "has). Your score writes other chords? Ask again with them.",
+    out = [f"kick for {key}: {got['note']} at {got['hz']:.2f} Hz (the note of the home chord {got['chord']} nearest where "
+           "released kicks of this style gather). Your score writes other chords? Ask again with them.",
            f'Write on the kick track: "sound": "{got["sound"]}", "values": {{{values}}}, "level": {got["level"]:g}']
     if got.get("stand_in"):
         out.append(f"{got['stand_in']} is not ready here, its recordings are not fetched (python -m djai.lean.producer.packs fetch): "
                    f"{got['sound']} stands in.")
-    if bass:
+    if written:
+        out.append('Your bass tracks are the ones "bass_line": true writes: it sets their level and ducking itself and takes '
+                   "neither from you. To use other figures, write the bass as your own track.")
+    elif bass:
         out.append(f'and on the bass track "level": {got["bass_level"]:g} (lined up with {bass} on the chord\'s root, and set in level '
                    "against it; with another bass, ask again).")
     if got.get("line") is not None:
@@ -382,7 +380,9 @@ def tool(material, key: str | None = None, style: str = "club", bpm: float | Non
         got = choose(key, chords, float(bpm or getattr(material, "bpm", 124)), style, bass, line, material)
     except (ValueError, KeyError, TypeError) as exc:
         return str(exc)
-    return said(got, key, (line or {}).get("sound", bass))
+    from . import bass_line
+
+    return said(got, key, (line or {}).get("sound", bass), written=(line or {}).get("name") in bass_line.OWN)
 
 
 def main(argv: list[str]) -> int:

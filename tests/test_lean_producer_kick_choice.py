@@ -26,18 +26,19 @@ def test_the_note_lies_in_the_styles_range_and_in_the_chord_when_one_of_it_does(
             assert C.pitch_class(name) in C.triad(key), (key, name)
 
 
-def test_afro_sits_low_and_club_in_the_middle():
+def test_club_and_house_take_the_chord_note_nearest_54_hz_and_afro_the_one_nearest_40():
+    """Released remixes' kick bodies lie at 60, 54, 48, 54 and 47 Hz; the one Afro house example is strongest at 40."""
+    for style in ("club", "house", "amapiano"):
+        assert C.note_for("G minor", style=style) == (pytest.approx(58.27, abs=0.05), "Bb"), style
     assert C.note_for("A minor", style="club") == (pytest.approx(55.0, abs=0.05), "A")
+    assert C.note_for("G minor", style="afro_house") == (pytest.approx(49.0, abs=0.05), "G")        # the D below 38 Hz is none
     assert C.note_for("A minor", style="afro_house")[0] == pytest.approx(41.2, abs=0.05)            # the fifth, E1
-    assert C.note_for("G minor", style="club") == (pytest.approx(49.0, abs=0.05), "G")
 
 
-def test_the_third_is_taken_only_where_every_loud_chord_holds_it():
-    """The checks' rule, in the same function: C minor's third Eb is no note of G major in a drop."""
-    assert C.note_for("C minor", style="amapiano")[1] in ("C", "Eb", "G")
-    with_third = C.note_for("B minor", style="afro_house", loud=["Bm", "G"])
-    without = C.note_for("B minor", style="afro_house", loud=["Bm", "E"])
-    assert without[1] != "D" and with_third[0] <= 52 and without[0] <= 52
+def test_a_third_no_loud_chord_holds_is_still_taken_and_is_said():
+    hz, name = C.note_for("G minor")
+    wrong, doubt = C.judge_note(hz, "G minor", loud=["Gm", "F"])
+    assert name == "Bb" and wrong is None and "third" in doubt
 
 
 def test_judging_a_note_one_rule_for_tool_check_and_gate():
@@ -111,7 +112,7 @@ def test_the_level_puts_the_kicks_low_peak_over_the_basss_as_they_stand_after_th
 def test_the_agents_tool_answers_with_what_to_write(made_packs):  # noqa: F811
     material = type("M", (), {"key": "G minor", "bpm": 125.0, "chords": [[1, "Gm"], [2, "Gm"], [3, "Eb"]]})()
     said = C.tool(material, style="club", bass="bass.sub")
-    assert '"sound": "kit.club_kick"' in said and '"tune": 49' in said and '"level"' in said and "G at" in said
+    assert '"sound": "kit.club_kick"' in said and '"tune": 58.27' in said and '"level"' in said and "Bb at" in said
 
 
 def test_the_agent_can_ask_for_it_by_name(made_packs):  # noqa: F811
@@ -178,9 +179,15 @@ def test_the_kick_stays_the_zero_of_the_balance_and_the_bass_is_given_the_level(
 
 def test_the_chords_the_remix_writes_are_the_ones_it_is_tuned_to(made_packs):  # noqa: F811
     material = type("M", (), {"key": "G minor", "bpm": 125.0, "chords": [[1, "Gm"]]})()
-    assert '"tune": 49' in C.tool(material)
+    assert '"tune": 58.27' in C.tool(material)
     told = C.tool(material, chords=[[1, "F"], [5, "F"]])
     assert '"tune": 55' in told and "chord F" in told
+
+
+def test_a_bass_written_by_bass_line_is_not_told_to_take_a_level_of_yours(made_packs):  # noqa: F811
+    line = {"name": "bass line", "sound": "bass.sub", "play": [{"notes": [[1, 1, 4, 33, 0.8]], "bars": 1, "from": 1, "to": 9}]}
+    said = C.tool(None, key="A minor", bpm=124, line=line)
+    assert '"bass_line"' in said and 'on the bass track "level"' not in said, said
 
 
 def test_without_the_kits_recordings_a_kick_that_passes_stands_in_and_it_is_said(tmp_path, monkeypatch):

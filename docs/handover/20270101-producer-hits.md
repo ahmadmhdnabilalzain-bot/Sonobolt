@@ -147,10 +147,14 @@ bass had emptied 315 to 630 Hz). 315 to 630 Hz is still under the released passa
 
 ### The kick note, one rule (`kick_choice.note_for`, `judge_note`, `kick_range`)
 
-38 to 66 Hz, each style its own range inside it (Afro house 38 to 52, club 45 to 62); a note of the home chord is preferred,
-its third only where every loud chord holds it; a kick off the chord is said, not refused. For the checks and the gate to
-call, so tool, check and gate agree. Under song 66 (G minor) the club kick is now the root G at 49 Hz, with a click and a
-held body, where it was Bb at 58.
+38 to 66 Hz. The kick takes the note of the home chord (root, third or fifth) nearest 54 Hz, and in Afro house nearest
+40 (the lead's ruling: five released kick bodies at 47 to 60, and the one Afro house example strongest at 40). Each style's
+range only says what is worth a look, as does a third a loud chord does not hold. Under song 66 (G minor) the club kick is
+Bb at 58 again, not G at 49, with the click and the held body; Afro house keeps G. `checks.kick_sound` still refuses that
+Bb (its own rule, and bar 80's chord lacks the third).
+
+For a score with `"bass_line": true` the chooser now says that those tracks set their own level and ducking, instead of
+giving a level to write.
 
 No clip or limiter is written into a beat score any more (the devices builder measured the 3 dB drum bus clip taking 3 dB
 of attack). Figures of the clips (no chain), after, beside the released drums-with-bass passages (`remix-parts.json`):
@@ -183,4 +187,7 @@ cause. Measured on each kick's first 120 ms, as energy under the weight:
   1.9 (amapiano); the kick's 40-120 Hz rises 0.2 to 1.1 dB, because the renderer balances by
   loudness. A 9 dB cut would take only 1.6 to 1.8 dB, so the sound alone does not free 3 dB for a
   lead: the rest is the level of the drum bus.
+- At 315 to 630 Hz, where the beats are already thin, the cut costs 0.3 to 0.9 dB in the 8-bar beats.
+- By the one released kick ours were heavier, by 1 to 3.5 dB, so the cut stays. One kick makes no range: six other released
+  kick bodies are listed in `standards.toml`, none with this share. To undo: set `DIP_DB` in `drum_kits.py` to 0.
 - Not measured: lead against drums on songs 99 and 100. Nobody has heard these kicks.
