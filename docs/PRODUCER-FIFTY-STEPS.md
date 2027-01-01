@@ -119,7 +119,7 @@ named entry may not reach him. Nothing here has been judged by ear.
 | `low_steady` | test_a_low_end_that_comes_and_goes_in_the_drop |
 | `mix_ends` | test_an_intro_a_dj_cannot_mix |
 | `old_drums_quiet` | test_old_drums_left_in_the_voice_are_heard |
-| `lead_share` | test_who_leads_the_drop_is_the_loudest_part_over_150_hz |
+| `lead_share` | test_who_leads_the_drop_is_the_loudest_part_over_500_hz |
 | `singer_key` | test_a_singer_in_another_key_than_the_new_tune_is_a_fault |
 | `limiter` | test_a_master_that_leans_on_its_limiter_or_clipper |
 | `peaks` | test_a_drop_squashed_flat_has_lost_its_peaks |
