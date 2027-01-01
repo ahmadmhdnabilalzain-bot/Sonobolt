@@ -101,6 +101,16 @@ def test_which_source_tempos_it_takes(bpm, best):
     assert (how > 0.5) == best, how
 
 
+@pytest.mark.parametrize("variant", ["soulful", "club", "pop"])
+def test_each_of_the_three_kinds_is_whole(variant):
+    s = styles.style("amapiano", variant)
+    assert s.arrangements[0].variant == variant and s.bass["patterns"]
+    for a in s.arrangements:
+        for section in a.sections:
+            for role in set(section.roles) & {*styles.DRUMS, "bass", "chords"}:
+                assert s.patterns(role, section.energy, a.variant), (a.name, section.kind, role)
+
+
 def test_drum_patterns_sound_where_written():
     for p in style().drums:
         written, found, worst = drum_errors(p)
