@@ -1,4 +1,4 @@
-"""The Afro house style file (DJAI-686): what the brief asks it to hold, and that its patterns put the hits where they say when
+"""The Afro house style file (DJAI-685): what the brief asks it to hold, and that its patterns put the hits where they say when
 the repository's two drum renderers play them. The second half measures positions only; nobody has heard any of it."""
 import numpy as np
 import pytest
@@ -11,7 +11,8 @@ from djai.lean.producer import score, styles
 
 RATE = drummachine.SAMPLE_RATE
 BPM, SWING = 122, 0.12
-SWUNG = ("shaker", "hat", "perc", "snare.rim")     # sounds whose second sixteenth comes late; kick, clap, open hat stay straight
+SWUNG = ("shaker", "hat", "perc", "rim")     # sounds whose second sixteenth comes late; kick, clap, open hat stay straight
+HAND = {"wood three three two", "wood three against four", "son clave", "tambourine on the kick", "sparse wood", "block answer"}
 
 
 @pytest.fixture(scope="module")
@@ -23,7 +24,7 @@ def group(p) -> str:
     if p.role == "hats":
         return "shaker" if p.sound == "shaker" else "hats"
     if p.role == "percussion":
-        return "hand" if p.sound.split(".")[-1] in ("wood", "clave", "tambourine") else "hand drums"
+        return "hand" if p.name in HAND else "hand drums"
     return {"kick": "kick", "snare": "clap and rim"}[p.role]
 
 
@@ -80,7 +81,7 @@ def test_the_drum_machine_puts_every_pattern_where_it_is_written(afro):
     lane = {"kick": "kick", "snare": "clap", "hats": "hat", "percussion": "tek"}
     worst = 0.0
     for p in afro.drums:
-        swing = SWING if p.sound.startswith(SWUNG) else 0.0
+        swing = SWING if p.sound in SWUNG else 0.0
         name = lane[p.role]
         rows = ["".join("x" if c != "." else "." for c in bar) for bar in p.pattern.split("|")]     # it has no o and g
         audio = np.concatenate([drummachine.render({name: row}, BPM, 1, 0.5 + swing / 2) for row in rows])[:, 0]

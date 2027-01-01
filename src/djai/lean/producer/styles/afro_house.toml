@@ -128,7 +128,7 @@ fill = true
 [[drums]]
 role = "snare"
 name = "rim backbeat"
-sound = "snare.rim"
+sound = "rim"
 want = "dry rim or wood stroke, more room than attack"
 energy = [0.2, 1.0]
 pattern = "....x.......x..."    # S2, S3, S6
@@ -136,7 +136,7 @@ pattern = "....x.......x..."    # S2, S3, S6
 [[drums]]
 role = "snare"
 name = "rim with push"
-sound = "snare.rim"
+sound = "rim"
 want = "the backbeat and a very soft rim before the one"
 energy = [0.3, 1.0]
 pattern = "....x.......x.o."    # S2: ghost rim on step 15
@@ -168,7 +168,7 @@ pattern = "....x......x...."    # the repository's afro_house preset
 [[drums]]
 role = "snare"
 name = "one on four"
-sound = "snare.rim"
+sound = "rim"
 want = "a single rim a bar, for verses under the voice and quiet starts"
 energy = [0.0, 0.6]
 pattern = "............x..."    # our judgement
@@ -176,7 +176,7 @@ pattern = "............x..."    # our judgement
 [[drums]]
 role = "snare"
 name = "rim run"
-sound = "snare.rim"
+sound = "rim"
 want = "short rising rim run into the next phrase, instead of a snare roll"
 energy = [0.3, 1.0]
 pattern = "....x.......xoxX"    # our judgement
@@ -277,7 +277,7 @@ fill = true
 [[drums]]
 role = "percussion"
 name = "conga low call"
-sound = "perc.conga_low"
+sound = "perc"
 want = "low conga, open tone; run it with the high answer"
 energy = [0.3, 1.0]
 pattern = "...x..x........."    # S2: steps 4 and 7, never on a kick
@@ -285,7 +285,7 @@ pattern = "...x..x........."    # S2: steps 4 and 7, never on a kick
 [[drums]]
 role = "percussion"
 name = "conga high answer"
-sound = "perc.conga_high"
+sound = "perc"
 want = "higher conga in the second half of the bar, the last stroke muted; answers the low call"
 energy = [0.4, 1.0]
 pattern = ".........x.o...."    # S2
@@ -293,7 +293,7 @@ pattern = ".........x.o...."    # S2
 [[drums]]
 role = "percussion"
 name = "bongo reply"
-sound = "perc.bongo"
+sound = "perc"
 want = "one bongo stroke, two in the second bar; answers the congas"
 energy = [0.5, 1.0]
 pattern = ".............x..|.............xx."    # S2
@@ -301,7 +301,7 @@ pattern = ".............x..|.............xx."    # S2
 [[drums]]
 role = "percussion"
 name = "conga two bars"
-sound = "perc.conga"
+sound = "perc"
 want = "call and answer on one conga track; the second bar turns the answer"
 energy = [0.5, 1.0]
 pattern = "...x..x..x.o....|...x..x..xx....."    # S2
@@ -309,15 +309,15 @@ pattern = "...x..x..x.o....|...x..x..xx....."    # S2
 [[drums]]
 role = "percussion"
 name = "conga open and slap"
-sound = "perc.conga"
-want = "open tones on X, soft slaps on o; the busy one, alone or with wood"
+sound = "perc"
+want = "conga: open tones on X, soft slaps on o; the busy one, alone or with wood"
 energy = [0.7, 1.0]
 pattern = "...o..Xo...o..Xo"    # S3
 
 [[drums]]
 role = "percussion"
 name = "djembe triplet lean"
-sound = "perc.djembe"
+sound = "perc"
 want = "djembe: 3-3-2 twice a bar, bass stroke on X; swung"
 energy = [0.6, 1.0]
 pattern = "X..x..X.X..x..X."    # S6
@@ -325,7 +325,7 @@ pattern = "X..x..X.X..x..X."    # S6
 [[drums]]
 role = "percussion"
 name = "djembe answer"
-sound = "perc.djembe"
+sound = "perc"
 want = "djembe only in the second half: answers the conga low call"
 energy = [0.4, 0.9]
 pattern = "..........x.xx.."    # our judgement
@@ -333,7 +333,7 @@ pattern = "..........x.xx.."    # our judgement
 [[drums]]
 role = "percussion"
 name = "talking drum reply"
-sound = "perc.talking"
+sound = "perc"
 want = "talking drum at the end of every second bar, rising in strength"
 energy = [0.6, 1.0]
 pattern = "................|..........x.x.oX"    # our judgement
@@ -341,7 +341,7 @@ pattern = "................|..........x.x.oX"    # our judgement
 [[drums]]
 role = "percussion"
 name = "low tom second bar"
-sound = "perc.tom"
+sound = "perc"
 want = "round tom tuned to the tonic, short"
 energy = [0.5, 1.0]
 pattern = "................|..........x..x.."    # S3: steps 11 and 14, every second bar
@@ -350,7 +350,7 @@ pattern = "................|..........x..x.."    # S3: steps 11 and 14, every se
 [[drums]]
 role = "percussion"
 name = "wood three three two"
-sound = "perc.wood"
+sound = "perc"
 want = "woodblock, clave or cowbell, bright, off centre"
 energy = [0.4, 1.0]
 pattern = "x..x..x.x..x..x."    # S2, S5
@@ -358,15 +358,15 @@ pattern = "x..x..x.x..x..x."    # S2, S5
 [[drums]]
 role = "percussion"
 name = "wood three against four"
-sound = "perc.wood"
-want = "every three sixteenths across the bar line, back on the one every three bars; only one such cycle at a time"
+sound = "perc"
+want = "woodblock every three sixteenths across the bar line, back on the one every three bars; only one such cycle at a time"
 energy = [0.6, 1.0]
 pattern = "x..o..x..o..x..o|..x..o..x..o..x.|.o..x..o..x..o.."    # S3, S4
 
 [[drums]]
 role = "percussion"
 name = "son clave"
-sound = "perc.clave"
+sound = "perc"
 want = "dry clave"
 energy = [0.3, 0.9]
 pattern = "x..x..x...x.x..."    # S3
@@ -374,7 +374,7 @@ pattern = "x..x..x...x.x..."    # S3
 [[drums]]
 role = "percussion"
 name = "tambourine on the kick"
-sound = "perc.tambourine"
+sound = "perc"
 want = "tight tambourine, low in level: adds edge to the kick"
 energy = [0.5, 1.0]
 pattern = "o...o...o...o..."    # S1
@@ -382,23 +382,23 @@ pattern = "o...o...o...o..."    # S1
 [[drums]]
 role = "percussion"
 name = "sparse wood"
-sound = "perc.wood"
-want = "two strokes a bar, for quiet parts and under the voice"
+sound = "perc"
+want = "woodblock, two strokes a bar, for quiet parts and under the voice"
 energy = [0.0, 0.55]
 pattern = "..x.......x....."    # our judgement
 
 [[drums]]
 role = "percussion"
 name = "block answer"
-sound = "perc.wood"
-want = "answers whatever fills the first half of the bar"
+sound = "perc"
+want = "woodblock that answers whatever fills the first half of the bar"
 energy = [0.3, 1.0]
 pattern = "...........x..x."    # our judgement
 
 [[drums]]
 role = "percussion"
 name = "tom pickup"
-sound = "perc.tom"
+sound = "perc"
 want = "one tom into the next phrase, every fourth bar"
 energy = [0.0, 1.0]
 pattern = "...............x"    # S2
@@ -407,7 +407,7 @@ fill = true
 [[drums]]
 role = "percussion"
 name = "three toms"
-sound = "perc.tom"
+sound = "perc"
 want = "three toms, high to low, getting louder: end of eight bars"
 energy = [0.4, 1.0]
 pattern = ".............oxX"    # S2
@@ -416,7 +416,7 @@ fill = true
 [[drums]]
 role = "percussion"
 name = "conga run"
-sound = "perc.conga"
+sound = "perc"
 want = "conga run into a drop, instead of a snare roll"
 energy = [0.6, 1.0]
 pattern = "........x.xoxoxX"    # our judgement

@@ -10,7 +10,7 @@
 - `docs/research/STYLE-AFRO-HOUSE.md`: the research, sources, how remixes of Arabic and pop songs are made.
 - `tests/test_lean_producer_style_afro.py`: variant counts, layers that must not collide, hit positions in two renderers
   (about 10 s).
-- The branch contains the `style-club` builder's commit unchanged (`styles.py`, `club.toml`, their test); this part changes none
+- The branch contains the `style-club` builder's commits unchanged (up to 2ae8dc32: `styles.py`, `club.toml`, their test); this part changes none
   of it.
 
 ## How it was measured
@@ -31,10 +31,9 @@ Limits are in the research page.
 3. No triplets and no per-hit lateness in the 16-step notation.
 4. `transitions.fx` cannot name a filter sweep or an echo throw (the score's `moves`); they are words only.
 5. One balance per role: shaker and hats, congas and wood cannot differ.
-6. Drum `sound` names here (`kick`, `clap`, `snare.rim`, `hat`, `hat.open`, `shaker`, `perc.conga_low`, `perc.conga_high`,
-   `perc.conga`, `perc.bongo`, `perc.djembe`, `perc.talking`, `perc.tom`, `perc.wood`, `perc.clave`, `perc.tambourine`) and hook
-   sounds (`pluck`, `marimba`, `kalimba`, `flute`, `lead`) are wishes; the registry had no drum module when this was written.
-   Whoever joins the parts should map them or rename.
+6. Drum patterns name sound families as the other styles do (`kick`, `clap`, `rim`, `hat`, `hat.open`, `shaker`, `perc`); which
+   instrument a `perc` or `kick` pattern wants (conga low or high, djembe, talking drum, tom, wood, clave, tambourine) is only in
+   `want`. The drum sounds were not published when this was written, so nothing is matched to the registry.
 7. Songs near 95 BPM fit neither this style nor `club`; check that another style takes them.
 
 ## Missing

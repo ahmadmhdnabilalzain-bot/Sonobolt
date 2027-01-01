@@ -1,6 +1,6 @@
 # Afro house, for remixes of pop and Arabic songs
 
-Research behind `src/djai/lean/producer/styles/afro_house.toml` (DJAI-686), 1 January 2027.
+Research behind `src/djai/lean/producer/styles/afro_house.toml` (DJAI-685), 1 January 2027.
 
 **Method and limits.** Web search and page reading: interviews, label notes, two tutorial transcripts, production guides, one
 reference-loudness table. Much of it is tutorial or shop writing of uneven quality, some of it recent and unsigned. No record
