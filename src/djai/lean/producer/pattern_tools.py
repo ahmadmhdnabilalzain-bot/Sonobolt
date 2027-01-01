@@ -689,6 +689,17 @@ def build_up(from_bar: float, bars: int = 8, style: str = "club", key: str = "A 
     return buildups.build(kind, from_bar, bars, style, key, seed, voice_bar, tune, chords, not_like, voice_line)
 
 
+def section_turns(sections: list, sung: list | None = None, style: str = "club", seed: int = 0,
+                  voice_tracks: list | None = None) -> dict:
+    """A small turn for every border between two of your sections (the build into a drop keeps its build): a fill, a falling
+    sweep, a reverse hit, an echo on the last word or one beat left empty, never the same twice in a row and never over a sung
+    word. sections: your score's list. sung: where the voice is heard, in remix bars (the sung tool's answer). Add its tracks
+    and fx to your score, and its voice_fx to the "fx" of your voice track; voice_tracks: the names an empty beat leaves on."""
+    from . import turns
+
+    return turns.turns(sections, sung, style, seed, voice_tracks)
+
+
 def drum_groove(style: str, from_bar: float, to_bar: float, bars: int = 2, busy: float = 0.5, different: float = 0.3,
                 melody: list | dict | None = None, voice: list | dict | None = None, seed: int = 0) -> list:
     """Hats, open hat and percussion as a real drummer played them, as score tracks ready for "tracks". busy 0 to 1 (how many
@@ -725,7 +736,7 @@ def cross_rhythm(pulses: int, beats: float = 4, bars: int = 1) -> dict:
 
 
 TOOLS = {f.__name__: f for f in (voice_chord, chords_clip, bass_follow, arpeggio, strum, humanise, fill, drop_hits, ghost_notes,
-                                 ratchet, roll, flam, open_hats, hat_tracks, euclid, half_time, double_time, transpose, snap, sung, gaps, answer, clashes, build_up, drum_groove, drum_feel,
+                                 ratchet, roll, flam, open_hats, hat_tracks, euclid, half_time, double_time, transpose, snap, sung, gaps, answer, clashes, build_up, section_turns, drum_groove, drum_feel,
                                  drum_fill, cross_rhythm)}
 
 
