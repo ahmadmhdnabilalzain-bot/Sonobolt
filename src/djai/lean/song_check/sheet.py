@@ -179,6 +179,24 @@ def _bars(audio: np.ndarray, rate: int, deck, grid: tempo_grid.TempoGrid, track:
     return lines, count
 
 
+def bars_off_check(report: dict, track: Track | None = None) -> dict:
+    """``bars_off`` of a finished build, read on its file as the sheet reads it (``_bars``), in the form of a build's check,
+    so that the build itself sees what the sheet will say. Not judged where the file cannot be read this way."""
+    check = {"name": "bars_off", "passed": False, "value": None, "limit": 0, "judged": False, "advisory": True}
+    path = Path((report.get("output") or {}).get("path") or "")
+    try:
+        deck = groove_deck.load(report["deck"]) if report.get("deck") else None
+        audio = audio_io.load(path)
+        lines, count = _bars(audio, audio_io.SAMPLE_RATE, deck, tempo_grid.of_report(report), track, str(path))
+    except Exception as exc:  # noqa: BLE001 - not known is said, never 0
+        return {**check, "why": f"Not judged: the finished file could not be read bar by bar ({type(exc).__name__}: {exc})."}
+    off = next((line for line in lines if line.name == "bars_off"), None)
+    if off is None and not any(line.name in ("bars_on", "bars_disputed") for line in lines):
+        return {**check, "why": f"Not judged: none of the {count} bars could be read."}
+    return {**check, "judged": True, "passed": off is None, "value": len(off.bars) if off else 0, "bars": list(off.bars) if off else [],
+            "why": off.why if off else f"No bar of {count} reads off the grid."}
+
+
 def _beside_from(verdicts: list[dict], how: str) -> list[Line]:
     """Does the song from one bar on, to its end, lie beside our beat by one and the same distance? Then a new phase begins there (``new_phase`` is the order for it)."""
     read = [v for v in verdicts if v["state"] in ("ok", "off")]
