@@ -251,3 +251,95 @@ Check each licence on the page before downloading. Put the files in
 * exact-length tempo-synced synth FX surviving `build`
 * deterministic synthesis per seed
 * scratch emulation
+
+## The producer's drums (`producer/packs.py`, `producer/sounds_hits.py`) — DJAI-683
+
+Built 1 January 2027, separate from the library above. **Status:** implemented and unit-tested; every file fetched and
+measured; every sound rendered. **Nobody has listened to any of them.**
+
+```sh
+PYTHONPATH=src python -m djai.lean.producer.packs fetch      # 404 files, each checked against its SHA-256
+PYTHONPATH=src python -m djai.lean.producer.packs verify     # or: list
+PYTHONPATH=src python -m djai.lean.producer.sounds_hits      # every sound: ready or not, and its words
+```
+
+Files go to `DJAI_PRODUCER_SOUNDS` (default `~/.cache/djai/producer_sounds`), about 80 MB kept. The fetch also
+downloads eight Faderhaus archives (about 230 MB) to take 35 files out of them. A manifest `producer/pack_<name>.json`
+pins each file; another builder adds a pack by adding a manifest (`packs pin <manifest>` fills the hashes). Only CC0,
+public domain and CC-BY with a credit line are accepted; `fetch` writes a `CREDITS.txt` into each pack's folder.
+
+### Sources and licences (read 1 January 2027; none asks for credit)
+
+| Pack | Source, pinned | Licence words, as read | What is taken |
+| --- | --- | --- | --- |
+| `hits-faderhaus` | [Faderhaus-vst/soundpacks](https://github.com/Faderhaus-vst/soundpacks), release archives, each file by hash | README: "All packs are CC0 1.0 (public domain). Use the sounds in any music, commercial or not. No credit needed." and "Most sounds were synthesized from scratch." | 35 electronic kicks, claps, snares, hats, crash, toms, percussion |
+| `hits-vcsl` | [sgossner/VCSL](https://github.com/sgossner/VCSL) `c1ea7bc` | README: "This collection is under a Creative Commons 0 license. Essentially it's Public Domain- you can do whatever you want with these sounds (even make commercial software), no royalties, no credit, no special terms." | claps, snare, rim, hat, shakers, tambourine, darbuka, frame drums, conga, bongo, cajon, bells, wood |
+| `hits-freepats` | [freepats/world-percussion](https://github.com/freepats/world-percussion) `e54eb29` | README.txt: "Published under the terms of Creative Commons CC0 public domain dedication" | darbuka, egg shakers, maracas, tambourine, hand clap, castanets, muted conga |
+| `hits-big-rusty` | [karoryfer.big-rusty-drums](https://github.com/sfzinstruments/karoryfer.big-rusty-drums) `f07ce00` | LICENSE: "CC0 1.0 Universal" | rides, crashes, china |
+| `hits-swirly` | [karoryfer.swirly-drums](https://github.com/sfzinstruments/karoryfer.swirly-drums) `c40dafe` | license: "CC0 1.0 Universal" | djembe |
+| `hits-body` | [sfzinstruments/body_percussion](https://github.com/sfzinstruments/body_percussion) `4ac9d89` | LICENSE: CC0 1.0; readme.txt: "CC 0 license." | cupped claps, stomp |
+| `hits-sonic-pi` | [sonic-pi `etc/samples`](https://github.com/sonic-pi-net/sonic-pi/tree/dev/etc/samples) `d607d89` | LICENSE.md: "All the bundled samples are individually licensed under a CC0 1.0 Universal Public Domain Dedication." | two kicks, two snaps, five tabla strokes |
+| `hits-meadowlark` | [BillyDM/meadowlark-factory-library](https://github.com/BillyDM/meadowlark-factory-library) `9e99c92` | README: "All samples and presets found in this repo are licensed under the Creative Commons Zero (CC0) license." | three kicks |
+
+This is a reading of licence texts, not legal advice. Two risks remain: Faderhaus is a new repository by one maker, and
+"synthesized from scratch" cannot be checked from outside; the Sonic Pi samples were marked CC0 by freesound.org
+uploaders whose own pages were not read (that host is closed to this machine).
+
+### The sounds: 105, by what they are
+
+| Role in the score | Count | What |
+| --- | --- | --- |
+| kick | 16 | club, tech house (2), house (2), deep house, festival, big room, techno, reggaeton, amapiano, distorted, snappy, thud, classic house, 808 style |
+| snare | 15 | 7 claps (4 electronic, group, solo, cupped) and a dry hand clap, 5 electronic snares (one a dembow snare), acoustic snare, cross-stick rim |
+| hats | 14 | 6 closed (5 electronic, 1 real), 5 open (4 electronic, 1 real), 3 rides |
+| fx | 4 | 2 crashes, china, electronic crash |
+| percussion | 56 | 6 shakers, cabasa, maracas, 3 tambourines, 6 darbuka strokes (3 dum/tek/pa with many takes, 3 from a second drum), 3 frame drum strokes, finger cymbal, djembe, 5 conga, 2 bongo, 2 cajon, 5 tabla, 2 cowbell, 2 agogo, claves, woodblock, 2 triangle, guiro, castanets, 2 slit drum, 2 snaps, stomp, 2 electronic toms, 3 electronic percussion |
+
+Real recordings have up to 6 strengths and 20 takes in turn; most electronic sounds are one file, which is varied a
+little in level and pitch from hit to hit. Each sound takes `tune` (semitones) and `decay`.
+
+### How they were chosen, and what that cannot tell
+
+About 3,000 candidate files were measured (`sounds_hits.measure`): time to the loudest point, time until 20 and 45 dB
+under it, brightness (spectral centroid), share under 120 Hz, the strongest note under 1.2 kHz, quietest 20 ms, runs of
+full-scale samples. Electronic sounds were taken as the file nearest a target per role (for example "club kick, 52 Hz,
+short, some click") among files without clipped runs; recorded instruments were taken whole, by the maker's strength
+layers and takes. The words beside each sound are made from those numbers. Measurements cannot tell character, room,
+noise under the hit or whether a sound is good. The note is a guess where the drum has no clear pitch.
+
+### What is done to a file as it is loaded
+
+The pinned file stays as published. A file with rumble under 10 Hz (more than a thousandth of its energy) is cut under
+25 Hz; the sides under 150 Hz are folded to the middle; a lead-in 12 dB or more under the hit is shortened to 12 ms
+before the steepest rise. A take recorded less than 45 dB over its last bit is not used: levelled up, its noise would sit
+under the hit (left out for this: the frame drum tapped by hand, and one soft low-conga take). Measured on all 106 as
+then played (the bass builder's three rules): no sound with rumble, none
+wide in the bass. **22 still read more than 15 ms late** by the steepest-rise timer the studio's checks use: claps
+(several bursts over 35 ms), shaker and tambourine strokes, and drums whose level only ripples. They start at full level,
+so nothing is cut; whether any of them sounds late is for an ear.
+
+### What has no free single hit here
+
+* **Riq, daf, sagat, mirwas, tar, tabl, khaleeji claps.** A tambourine stands in for the riq, a frame drum for daf and
+  tar, one finger cymbal recording for the sagat, ordinary group claps for khaleeji claps. Mirwas, tabl: nothing.
+* **Shekere, talking drum, udu.** The only CC0 shekere files reached were clipped, continuous shaking and were left out.
+* **Amapiano:** the log drum is synthesised elsewhere (`sounds_bass`); here are only an acoustic slit drum and general
+  shakers. **Dembow:** one electronic snare and one kick.
+* **Darbuka** has recordings (two instruments) but its words are not checked by ear.
+
+A search of a Freesound mirror (titles and tags of 640k files, CC0 and CC-BY only) found single hits worth adding **if
+`freesound.org` (licence page) and `cdn.freesound.org` (previews) were opened**: darbuka set by pjcohen (413777 to
+413807, CC-BY), finger cymbals "Zyl" by pjcohen (414476 to 414478, CC-BY) and by Luc Henrion (439616, CC0), udu by
+iyankc (479245 to 479253, CC0) and AncientOracle (476875 to 476884, CC-BY), shekere by jonopodmore (586994, 607221,
+CC0). For riq and daf it found loops only; for mirwas nothing.
+
+**Not used:** Fischer TR-808 copies (no licence at their origin), `Boochi44/free-drum-samples` ("royalty-free", no
+licence), Salamander and other SA kits, Dirt-Samples, Zenodo and sample.cloud (hosts closed here), DrumGizmo kits (CC-BY,
+rock kits, not needed yet).
+
+
+### The kits (`producer/drum_maker.py`, `sounds_kits.py`)
+
+`kit.<style>_kick`, `_clap`, `_hat`, `_openhat`, `_shaker`, `_ride`, `_perc` for club, house, afro, amapiano, reggaeton and khaleeji: made
+layers with the recordings above laid in, measured, never heard. Three recorded bass drums were added to `hits-sonic-pi`
+for the kicks (`drum_heavy_kick`, `drum_bass_hard`, `drum_bass_soft`, CC0, same licence words as above).
