@@ -55,12 +55,13 @@ sources = [
   "S26 docs/proof/PRODUCER-AFRO-SONG100-20270101.md : a remix of store song 100 written, rendered and measured in our studio, not heard",
   "S27 the lead's measurement of example set 5, 1 January 2027: an Arabic song and its released Afro house remix (106 BPM remixed at 118); numbers only, the audio is not in this repository; not heard by the writer of this file",
   "S28 docs/research/PRODUCTION-CRAFT.md (branch claude/producer-production-20270101 at 1d4442d8): our studio's Afro house example measured against four human club remixes",
+  "S29 the lead's reading of the drop groove of example set 5 (bars 49 to 64) from split parts on a 16-step grid, 1 January 2027; not listened to",
 ]
 
 [tempo]
 low = 118              # S2, S3, S4
 high = 124             # S2, S11
-usual = 118            # S27 (the released remix); S1, S4: 120 to 122 is common, which the "club" variant takes
+usual = 122            # S1, S4 (120-122 common), at the top for the owner's higher energy: our judgement
 takes = ["straight", "half", "double"]
 most_stretch = 0.12    # our judgement, between S16's 5 % (safe) and 24 % (sounds processed)
 words = "Sources of 106 to 140 BPM fit straight, 53 to 70 in half time, 212 and up as double. A song near 72 to 105 does not fit: keep only short chops of it, or take another style (S16, S9)."
@@ -84,7 +85,7 @@ words_a_second = [0.3, 2.2]   # our judgement: the percussion needs gaps around 
 role = "kick"
 name = "four"
 sound = "kick"
-want = "round, short kick with a sharp front, mostly gone by the first offbeat (S2); of the made ones kick.house speaks at once, the front of kick.afro rises about 34 ms after its start through its usual chain (S26). Tune it to the key's root, fifth or third between 50 and 65 Hz, with a click that is heard; the bass carries the 40 Hz below (S27, S28)"
+want = "round, short kick with a sharp front, mostly gone by the first offbeat (S2); of the made ones kick.house speaks at once, the front of kick.afro rises about 34 ms after its start through its usual chain (S26). Tune it to the key's root, fifth or third between 50 and 65 Hz, with a click that is heard; the bass carries what lies below (S28)"
 energy = [0.3, 1.0]
 pattern = "X...X...X...X..."    # S2, S3
 
@@ -443,8 +444,35 @@ name = "maqsum under the singer"
 variant = "arabic"
 sound = "perc"
 want = "a low and a dry hand drum keeping an Arabic feel; light, never over the words"
-energy = [0.3, 0.9]
-pattern = "x..x....x...x..."    # our judgement: the maqsum shape, dum tek . tek dum . tek .
+energy = [0.3, 0.7]
+pattern = "x..x....x...x..."    # our judgement: the maqsum shape
+
+[[drums]]
+role = "percussion"
+name = "drop low hand"
+variant = "arabic"
+sound = "perc"
+want = "low hand drum, 150 to 450 Hz; set the track's nudge_ms to 12 so that it sits behind the beat; steps 4 and 12 stay empty"
+energy = [0.8, 1.0]
+pattern = "..X...x.....X.Xx"    # S29
+
+[[drums]]
+role = "percussion"
+name = "drop bright hand"
+variant = "arabic"
+sound = "perc"
+want = "bright hand drum or wood, 2 to 5 kHz; nudge_ms 12 as the low one; steps 4 and 12 stay empty"
+energy = [0.8, 1.0]
+pattern = "..X..X.o.o..X..X"    # S29
+
+[[drums]]
+role = "hats"
+name = "drop sixteenths with two holes"
+variant = "arabic"
+sound = "hat"
+want = "every sixteenth but the fourth and the twelfth, loudest on the fifth: the two holes make the groove"
+energy = [0.8, 1.0]
+pattern = "xxx.Xxxxxxx.xxxx"    # S29
 
 [[drums]]
 role = "percussion"
@@ -486,10 +514,18 @@ and no bass at all in the intro (S27)."""
 
 [[bass.patterns]]
 name = "long low"
+variant = "arabic"
 energy = [0.3, 1.0]
 bars = 1
 notes = [[1, 1, 10, "1", 0.85], [1, 11, 6, "1", 0.7]]    # S27 (long low notes under the singer), our steps
 words = "Write the root as low as the key allows (bass.sub goes to E1)."
+
+[[bass.patterns]]
+name = "three and a rest"
+variant = "arabic"
+energy = [0.8, 1.0]
+bars = 1
+notes = [[1, 1, 0.85, "1", 0.67], [1, 2, 0.85, "1", 0.85], [1, 3, 0.85, "1", 0.85], [1, 5, 0.85, "1", 0.67], [1, 6, 0.85, "1", 0.85], [1, 7, 0.85, "1", 0.85], [1, 9, 0.85, "1", 0.67], [1, 10, 0.85, "1", 0.85], [1, 11, 0.85, "1", 0.85], [1, 13, 0.85, "1", 0.67], [1, 14, 0.85, "1", 0.85], [1, 15, 0.85, "1", 0.85]]    # S29: the first of each three about 3 dB softer
 
 [[bass.patterns]]
 name = "five in the gaps"
@@ -617,7 +653,7 @@ sections = [
   {kind = "verse", bars = 16, energy = 0.55, roles = ["kick", "hats", "percussion", "bass", "chords", "lead"]},
   {kind = "break", bars = 16, energy = 0.3, roles = ["percussion", "chords", "voice", "texture"]},
   {kind = "build", bars = 8, energy = 0.6, roles = ["hats", "percussion", "chords", "voice", "lead", "fx"]},
-  {kind = "drop", bars = 16, energy = 0.85, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice"]},
+  {kind = "drop", bars = 24, energy = 0.85, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice"]},
   {kind = "break", bars = 8, energy = 0.45, roles = ["percussion", "chords", "lead", "texture"]},
   {kind = "drop", bars = 16, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "fx"]},
   {kind = "outro", bars = 16, energy = 0.45, roles = ["kick", "hats", "percussion"]},
@@ -634,14 +670,14 @@ sections = [
   {kind = "break", bars = 8, energy = 0.45, roles = ["hats", "percussion", "voice", "texture"]},
   {kind = "verse", bars = 16, energy = 0.7, roles = ["kick", "snare", "hats", "percussion", "bass", "voice"]},
   {kind = "build", bars = 8, energy = 0.75, roles = ["hats", "percussion", "voice", "fx"]},
-  {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "lead", "fx"]},
+  {kind = "drop", bars = 24, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "lead", "fx"]},
   {kind = "outro", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion"]},
 ]
 
 [[arrangements]]
 name = "arabic: sung and string drops"
 variant = "arabic"
-words = "the form of a released Afro house remix of an Arabic song (S27): beat and a plucked riff with no bass, a long sung part over the full beat with its lows filtered away over the last six bars, a drop where a string tune takes over, the same again. Peaks stay 13 to 14 dB over the average: clip little. The drop is not louder than the singing; the singer stops and the tune takes over"
+words = "the form of a released Afro house remix of an Arabic song (S27): beat and a plucked riff with no bass, a long sung part over the full beat with its lows filtered away over the last six bars, a drop where a fast plucked or bowed tune takes over, moving on nearly every sixteenth, the same again. Peaks stay 13 to 14 dB over the average: clip little. Wide: width moves of 1.5 on pads, hats, hand drums and the string, a room on the drums"
 sections = [
   {kind = "intro", bars = 16, energy = 0.5, roles = ["kick", "snare", "hats", "percussion", "lead"]},
   {kind = "verse", bars = 32, energy = 0.65, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "texture"]},
@@ -677,7 +713,7 @@ words = "the kick and bass leave on the one; a quiet noise riser, the percussion
 into = "drop"
 fx = ["silence", "impact"]
 bars = 0.25
-words = "the lows filtered away step by step over the six bars before (S27), a conga run or three toms in the last bar, no snare roll, one beat of nothing but the voice, kick and bass back on the one (our judgement)"
+words = "no snare roll; a conga run or three toms in the last bar, one beat of nothing but the voice, kick and bass back on the one (our judgement)"
 
 [[transitions]]
 into = "chorus"
@@ -707,13 +743,13 @@ words = "layers leave in reverse order; clean kick and percussion for the DJ (S3
 [balance]
 kick = 0
 snare = -9          # little clap or rim (S6)
-hats = -7           # S27 fit (S10 had it further under); with the kit's hats do not add their suggested -3 on top
-percussion = -8     # S27 fit; the percussion still leads the hats of older records (S2)
+hats = -11          # shaker forward but under the congas (S10: shaker the first thing to turn down)
+percussion = -6     # the percussion leads (S2)
 bass = -2
-chords = -8         # S27 fit: the released remix is full above 1 kHz
-lead = -1           # S27 fit: the string tune takes over in the drop
+chords = -12
+lead = -7
 texture = -17
-voice = 1           # S27 fit: the sung part is as loud as the drop there
+voice = -1          # the singer is the lead of the vocal kind (S12)
 song = -9
 fx = -12
 
@@ -739,17 +775,17 @@ beats = 0.35
 
 # The desk takes balance, width and loudness from here; duck, sends, swing and the drum bus are written into the score (S26):
 # a bus of the drums with {"kind": "glue"} and a soft {"kind": "clip", "relative": true, "drive_db": 5, "ceiling_db": -5} makes it loud.
-# sends: S27 fit for percussion, lead and chords (wider than before); otherwise our judgement, after S10 (one short filtered room for the percussion, short reverbs and tempo echoes for chants)
+# sends: our judgement, after S10 (one short filtered room for the percussion, short reverbs and tempo echoes for chants)
 [sends.voice]
 hall = -19
 echo = -16
 
 [sends.lead]
-hall = -8
+hall = -15
 echo = -16
 
 [sends.percussion]
-room = -10
+room = -18
 
 [sends.snare]
 room = -15
@@ -759,7 +795,7 @@ hall = -24
 room = -26
 
 [sends.chords]
-hall = -8
+hall = -14
 
 [sends.texture]
 hall = -10
@@ -769,20 +805,24 @@ hall = -10
 kick = 0.0
 bass = 0.0
 snare = 0.6
-hats = 1.5          # S27: side against middle near 0 dB above 2 kHz
-percussion = 1.5
-chords = 1.5
-lead = 1.5
+hats = 1.2
+percussion = 1.2
+chords = 1.3
+lead = 1.0
 texture = 1.4
-voice = 1.0
+voice = 0.7
 song = 1.0
 fx = 1.3
 
 [master]
-lufs = -10.0       # the studio's standard for these styles (-10 to -9); S27 measures one released drop at -11.8, no louder than
-                   # its singing, so nothing here chases loudness; peaks stand 13 to 14 dB over the average there
+lufs = -9.0        # S17: reference median -9.2. S26: on a real song the desk reached -9.4 with the drums clipped on their bus
+                   # (-9.9 without); -8.5 asked more than its limiter gives
+
+[variants.arabic]  # an Arabic song carried as its released Afro house remix does it (S27); one record, so not the default
+tempo = {usual = 118}
+balance = {hats = -7, percussion = -8, chords = -8, lead = -1, voice = 1}    # S27: fitted on store song 66; with the kit's hats add no level
+master = {lufs = -10.0}    # S27 measures the drop at -11.8 LUFS, no louder than the singing: a score may ask -12
 
 [variants.club]    # the harder, louder kind (S28; S17: club remixes' median -9.2)
 tempo = {usual = 123}
-balance = {snare = -7, hats = -13.5, percussion = -8, bass = -3, chords = -8, lead = -5.5, voice = -1}
-master = {lufs = -9.0}
+balance = {snare = -7, hats = -13.5, percussion = -8, bass = -3, chords = -8, lead = -5.5}

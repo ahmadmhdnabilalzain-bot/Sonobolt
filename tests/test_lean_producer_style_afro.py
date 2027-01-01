@@ -40,11 +40,19 @@ def test_at_least_four_variants_of_each_kind_of_drum_and_fills(afro):
             assert len(afro.patterns(role, 0.9 if kind != "melodic" else 0.5, kind)) >= 2, (kind, role)
 
 
-def test_the_default_follows_the_measured_remix_and_club_is_harder(afro):
-    club = styles.style("afro_house", "club")
-    assert afro.tempo.usual == 118 < club.tempo.usual
-    assert afro.lufs < club.lufs and afro.balance["lead"] > club.balance["lead"]
-    assert any(p.name == "long low" and not p.variant for p in afro.bass["patterns"])
+def test_the_default_stands_and_the_arabic_kind_is_chosen_apart(afro):
+    arabic, club = styles.style("afro_house", "arabic"), styles.style("afro_house", "club")
+    assert afro.tempo.usual == 122 and arabic.tempo.usual == 118 < club.tempo.usual
+    assert arabic.lufs < afro.lufs and arabic.balance["lead"] > afro.balance["lead"]
+
+
+def test_the_arabic_drop_leaves_the_fourth_and_twelfth_sixteenth_empty(afro):
+    drop = [p for p in afro.drums if p.variant == "arabic" and p.energy[0] >= 0.8]
+    assert {p.role for p in drop} == {"hats", "percussion"} and len(drop) >= 3
+    for p in drop:
+        assert not {s for _, s, _ in score.hits(p.pattern)} & {3, 11}, p.name
+    bass = next(c for c in styles.style("afro_house", "arabic").bass["patterns"] if c.name == "three and a rest")
+    assert sorted(n[1] for n in bass.notes) == [1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15]
 
 
 def test_the_layers_leave_each_other_room(afro):
