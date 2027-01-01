@@ -47,7 +47,8 @@ def _files(name: str, sound) -> list[tuple[str, str]] | None:
     if entry := sounds_hits.table().get(name):
         return sounds_hits.files_of(entry)
     if name.startswith("kit."):
-        return sounds_kits.files(name)
+        style, piece = name.removeprefix("kit.").rsplit("_", 1)
+        return [f for spec in sounds_kits._recordings(style)[piece] for f in sounds_kits._files(spec)]
     if name == "latin.tres":                            # made from the recorded steel guitar
         return _files("guitar.steel", sound_registry.sounds()["guitar.steel"])
     brass = {"latin.brass_fall": ("fall", "trumpet_sus", "trombone_sus"), "latin.brass_swell": ("trumpet_sus", "trombone_sus")}
