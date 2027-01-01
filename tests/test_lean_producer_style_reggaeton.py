@@ -48,7 +48,7 @@ def _measure(bar: dict[int, float], role: str, bpm: float, swing: float = 0.0) -
 
 @pytest.mark.parametrize("bpm", [STYLE.tempo.usual, 108.0])
 def test_every_pattern_lands_where_it_is_written(bpm):
-    assert max(_measure(bar, p.role, bpm) for p in STYLE.drums for bar in _bars(p.pattern)) < 1.0
+    assert max(_measure(bar, p.role, bpm) for p in STYLE.drums for bar in _bars(p.pattern) if bar) < 1.0
 
 
 def test_swing_moves_the_second_sixteenths_only():

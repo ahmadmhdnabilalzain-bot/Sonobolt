@@ -114,6 +114,15 @@ energy = [0.3, 1.0]
 pattern = "X...x...X......."         # S9: kick muted on the last beat
 fill = true
 
+[[drums]]
+role = "kick"
+name = "gap: a bar without kick"
+sound = "kick"
+want = "silence: the kick leaves for the bar"
+energy = [0.3, 1.0]
+pattern = "................"         # S1: everything out but the bass, back on the first snare
+fill = true
+
 # ---- the dembow snare and its layers (hits on 4, 7, 12, 15; never moved) ----
 [[drums]]
 role = "snare"
@@ -319,7 +328,7 @@ name = "arabic: khaleeji dum"
 sound = "perc"
 want = "low frame drum or darbuka dum"
 energy = [0.2, 1.0]
-pattern = "X..x....X..x...."         # S10: dum on 1 and 4 of each half bar, on the kick and the first snare
+pattern = "X..x....X..x...."         # S10: dum on 1 and 4 of each half bar, on the kick and the first snare (other charts differ)
 
 [[drums]]
 role = "percussion"

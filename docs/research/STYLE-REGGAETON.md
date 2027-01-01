@@ -90,7 +90,8 @@ baladi    D . D . . . T . D . . . T . . .     all but the second dum on 3
 
 What follows (ours):
 
-- **Khaleeji and malfuf songs** sit on the dembow with no change of feel; play the dum low and the tek with claps.
+- **Khaleeji and malfuf songs** sit on the dembow with no change of feel; play the dum low and the tek with claps. Khaleeji charts
+  disagree: the one the club style uses puts dums on steps 1, 7 and 13, which also fall on a kick or a snare.
 - **Maqsum, saidi, baladi**: the stroke on 3 falls one sixteenth before the snare on 4 and can sound like a stumble. Keep it as a
   ghost, or drop it; never move the snare to meet it.
 - One Arabic line at a time, quieter than the dembow snare, panned a little off centre. The song's own percussion is a part of it:
@@ -166,7 +167,7 @@ and rare here (S1).
 
 ## What was measured
 
-`tests/test_lean_producer_style_reggaeton.py` renders every bar of all 40 drum patterns (43 bars, 237 hits) with the booth's drum
+`tests/test_lean_producer_style_reggaeton.py` renders every bar of all 40 drum patterns that have a hit (43 bars, 237 hits) with the booth's drum
 machine and finds the hits in the audio by matching the drum's own sound: largest distance from the written place 0.0 ms at 95 and
 108 BPM straight, and at 95 BPM with swing 0.12 (also 0.06 in a one-off run). The same finder does see a hit moved by a step.
 
