@@ -8,11 +8,14 @@ from __future__ import annotations
 import math
 from types import SimpleNamespace
 
+import librosa
 import numpy as np
 
 from . import checks
 
 READ_BARS = 4                    # a shorter take is laid end to end up to this, so the check's reading has its 8 hits
+LONGEST_BARS = 32                # ... and further, up to this, where few hits reach above the check's 150 Hz
+SAME_NOTES = 0.7                 # the pitch classes of two places, sixteenth by sixteenth, this alike: the same music
 NOT_READ = "not read"
 
 
@@ -48,12 +51,29 @@ def take_drums(material, part: str, a: float, b: float) -> dict:
         return {"state": NOT_READ, "share": None, "quiet_share": None, "under_db": None, "hits_per_bar": None}
     x, d = (material.take(p, a, b, material.bpm).mean(axis=1) for p in (part, "drums"))
     times = max(1, math.ceil(READ_BARS / (b - a) - 1e-9))
-    return measure(np.tile(x, times), np.tile(d, times), material.rate, material.bpm)
+    while True:                          # the same sound over and over: more hits to read, the answer is the take's own
+        got = measure(np.tile(x, times), np.tile(d, times), material.rate, material.bpm)
+        if got["state"] != NOT_READ or times * (b - a) >= LONGEST_BARS:
+            return got
+        times *= 2
+
+
+def _notes(material, part: str, a: float, b: float) -> np.ndarray:
+    """Twelve pitch classes for every sixteenth of the take, each row about its own mean."""
+    x = librosa.resample(material.take(part, a, b, material.bpm).mean(axis=1), orig_sr=material.rate, target_sr=22050)
+    found = librosa.feature.chroma_cqt(y=x, sr=22050, hop_length=512)
+    edges = np.linspace(0, found.shape[1], max(int(round((b - a) * 16)), 1) + 1).astype(int)
+    rows = np.stack([found[:, i:max(j, i + 1)].mean(axis=1) for i, j in zip(edges, edges[1:])])
+    return rows - rows.mean(axis=1, keepdims=True)
+
+
+def _alike(p: np.ndarray, q: np.ndarray) -> float:
+    return float(np.mean((p * q).sum(axis=1) / (np.linalg.norm(p, axis=1) * np.linalg.norm(q, axis=1) + 1e-9)))
 
 
 def repeats(material, a: float, b: float) -> list[tuple[float, float]]:
-    """Other places of the song that hold what bars ``a`` to ``b`` hold: the same sung line, the same pass of the hook's
-    figure, or bars that sound alike."""
+    """Places that may hold what bars ``a`` to ``b`` hold: the same sung line, the same pass of the hook's figure, or bars
+    that sound alike. Whether one does is read from its notes (``clean_take``)."""
     starts: list[float] = []
     for line in material.lyrics["lines"]:
         mine = next((x for x, y in line["places"] if x - 0.5 <= a < y), None)
@@ -70,17 +90,19 @@ def repeats(material, a: float, b: float) -> list[tuple[float, float]]:
         if all(j in group and group.get(j + away) == group[j] for j in bars):
             starts.append(a + away)
     size, found = b - a, []
-    for x in sorted({round(x, 3) for x in starts}):
+    for x in sorted({round(float(x), 3) for x in starts}):
         if abs(x - a) > 0.25 and x >= 1 and x + size <= material.bars + 1 + 1e-9:
             found.append((x, round(x + size, 3)))
     return found
 
 
 def clean_take(material, part: str, a: float, b: float) -> tuple[float, float] | None:
-    """``(a, b)`` itself where its old drums are under the check's limit, else the cleanest repeat of it that is, else None:
-    then no recording of it is to be offered."""
+    """``(a, b)`` itself where its old drums are under the check's limit, else the cleanest place with the same notes that
+    is, else None: then no recording of it is to be offered."""
     if take_drums(material, part, a, b)["state"] == checks.OK:
         return a, b
+    mine = _notes(material, part, a, b)
     clean = [(got["share"] or 0.0, span) for span in repeats(material, a, b)
-             if (got := take_drums(material, part, *span))["state"] == checks.OK]
+             if (got := take_drums(material, part, *span))["state"] == checks.OK
+             and _alike(mine, _notes(material, part, *span)) >= SAME_NOTES]
     return min(clean)[1] if clean else None

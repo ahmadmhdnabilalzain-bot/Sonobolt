@@ -19,9 +19,9 @@ def drums(bars: int) -> np.ndarray:
     return out
 
 
-def tone(bars: int) -> np.ndarray:
+def tone(bars: int, hz: float = 330) -> np.ndarray:
     t = np.arange(bars * BAR) / RATE
-    return (0.2 * np.sin(2 * np.pi * 330 * t + 3 * np.sin(2 * np.pi * 5 * t))).astype(np.float32)
+    return (0.2 * np.sin(2 * np.pi * hz * t + 3 * np.sin(2 * np.pi * 5 * t))).astype(np.float32)
 
 
 def test_a_take_that_holds_the_drums_is_refused_and_one_that_does_not_is_not():
@@ -49,9 +49,11 @@ def test_the_limits_are_the_checks_own(monkeypatch):
     assert sorted(seen) == ["old_drums", "old_drums_quiet"]
 
 
-def song(dirty_bars: set[int], bars: int = 16, **seen):
-    """A made material: the voice part holds the drums in ``dirty_bars`` (from 1)."""
+def song(dirty_bars: set[int], bars: int = 16, other_notes: set[int] = frozenset(), **seen):
+    """A made material: the voice part holds the drums in ``dirty_bars`` (from 1) and another note in ``other_notes``."""
     voice = tone(bars)
+    for k in other_notes:
+        voice[(k - 1) * BAR:k * BAR] = tone(1, 466)
     hit = drums(bars)
     for k in dirty_bars:
         voice[(k - 1) * BAR:k * BAR] += 0.5 * hit[(k - 1) * BAR:k * BAR]
@@ -77,3 +79,20 @@ def test_a_dirty_take_with_no_clean_repeat_is_not_offered():
     material = song(set(range(1, 17)), lyrics={"lines": [{"places": [[1, 3], [5, 7]]}]})
     assert take_clean.clean_take(material, "voice", 1, 3) is None
     assert take_clean.clean_take(song({1, 2, 3, 4}), "voice", 1, 3) is None          # nothing known to repeat it
+
+
+def test_a_place_with_other_notes_is_no_repeat_however_clean():
+    lines = {"lines": [{"places": [[1, 3], [5, 7], [9, 11]]}]}
+    assert take_clean.clean_take(song({1, 2}, other_notes={5, 6}, lyrics=lines), "voice", 1, 3) == (9, 11)
+    assert take_clean.clean_take(song({1, 2}, other_notes={5, 6, 9, 10}, lyrics=lines), "voice", 1, 3) is None
+
+
+def test_a_take_too_short_for_the_checks_reading_is_laid_end_to_end_until_it_reads():
+    sparse = drums(4)
+    for k in range(16):
+        if k % 4:                                            # one hit a bar, as where only a snare lies above the kick
+            sparse[k * BAR // 4:(k + 1) * BAR // 4] = 0.0
+    material = song(set())
+    material.take = lambda part, a, b, bpm, stretch=1, pitch=0: np.stack(
+        [x := (sparse if part == "drums" else tone(4) + 0.5 * sparse)[int((a - 1) * BAR):int((b - 1) * BAR)], x], 1)
+    assert take_clean.take_drums(material, "voice", 2, 3)["state"] == "fault"
