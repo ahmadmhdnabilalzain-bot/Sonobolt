@@ -256,7 +256,7 @@ causes = [
 "production.contrast-in-parts" = { stage = "automation", tools = ["score:pattern"], checks = ["energy_curve", "unchanged"] }
 "production.energy-without-level" = { stage = "automation", tools = ["score:pattern", "score:moves"], checks = ["energy_hits", "energy_bright"] }
 "production.narrow-then-wide" = { stage = "width", tools = ["score:moves"], checks = ["width", "ref:width"] }
-"production.drop-not-squashed" = { stage = "loudness", tools = ["score:master", "device:clip"], checks = ["std:peak_over_average", "ref:peaks", "loudness"] }
+"production.drop-not-squashed" = { stage = "loudness", tools = ["score:master", "device:clip"], checks = ["std:attack_loss", "std:peak_over_average", "ref:peaks", "loudness"] }
 "production.spectrum-slope" = { stage = "mastertone", tools = ["device:tilt", "reference"], checks = ["std:slope", "ref:thirds", "tone"] }
 "production.compare-with-a-reference" = { stage = "reference", tools = ["reference"], checks = ["std:tone", "ref:thirds", "ref:parts"] }
 "production.low-mid-pile-up" = { stage = "eq", tools = ["device:resonance", "device:eq", "score:buses"], checks = ["std:low_mid", "ref:thirds", "tone"] }
@@ -292,3 +292,4 @@ causes = [
 "remix.measured-new-around-the-voice" = { stage = "balance", tools = ["score:level"], checks = ["singer", "mix_ends"] }
 "remix.measured-one-note-bass" = { stage = "lowtime", tools = ["score:notes"], checks = ["pitch_clash", "low_steady"] }
 "production.export-the-versions" = { stage = "final", tools = ["desk:master"], checks = ["versions"] }
+"production.the-one-who-leads-is-loudest" = { stage = "balance", tools = ["score:level", "score:moves"], checks = ["std:leader_loudest", "std:lead_over_drums"] }
