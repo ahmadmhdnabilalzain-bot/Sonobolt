@@ -1219,7 +1219,7 @@ def _give_way(x: np.ndarray, voice: np.ndarray, role: str, made: dict) -> np.nda
     if setting is None:
         return x
     if setting not in made:
-        made[setting] = Room(setting)
+        made[setting] = Room(None, setting)
         made[setting].listen(voice)
     out = x.copy()
     made[setting].give_way(out, 0)

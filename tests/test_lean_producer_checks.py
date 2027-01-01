@@ -941,6 +941,15 @@ def test_a_part_rendered_from_the_middle_is_read_at_its_own_bars():
     assert got["mix_ends"].state == "not measured" and got["drop_strongest"].state == "ok", got
 
 
+def test_the_renderers_own_room_can_be_played_again():
+    """Not a stand-in: the renderer's ``Room`` as it is, so that a change of it fails here and not in a remix."""
+    score = _score()
+    rendered = render(score)
+    rendered.report = {"tracks": {"chords": {"room": "gives way to the voice"}}}
+    got = checks.check(rendered, score, MATERIAL, only=("voice_masked",))[0]
+    assert got.state == "ok", got
+
+
 def test_the_desks_own_room_for_the_voice_is_counted(monkeypatch):
     score = _score()
     rendered = render(score, edit=lambda t: t.update(chords=t["chords"] * 30))
