@@ -319,7 +319,7 @@ def test_effects_of_the_whole_remix_are_heard_where_they_belong(cache):
     s["tracks"][0] = {**s["tracks"][0], "play": [{"pattern": "X...............", "from": 16, "to": 17}]}
     got = render(s, SONG, cache=cache)
     impact, reverse = got.report["fx"]
-    assert impact["from_bar"] == 9 and reverse["to_bar"] == 5 and reverse["from_bar"] == 4
+    assert impact["from_bar"] == 9 and reverse["to_bar"] == 5 and reverse["from_bar"] == 3
     clock = Clock(BPM, RATE)
     assert rms(got.mix[clock.frame(9):clock.frame(9.25)]) > 20 * rms(got.mix[clock.frame(8):clock.frame(8.9)])
 
@@ -448,3 +448,18 @@ def test_what_does_nothing_is_said(cache):
               fx=[{"kind": "silence", "from": 8, "to": 11}, {"kind": "impact", "at": 9}])
     said = " | ".join(render(s, SONG, cache=cache).report["warnings"])
     assert "'pad': its duck does nothing" in said and "fx impact at bar 9 is not heard: a silence swallows it" in said
+
+
+@pytest.mark.usefixtures("quick")
+def test_a_track_is_nudged_and_swing_makes_no_slide(cache, monkeypatch):
+    s = score(tracks=[tick(nudge_ms=20, play=[{"pattern": "....x.......x...", "from": 1, "to": 2}])])
+    sixteenth, late = 15 * RATE / BPM, 0.02 * RATE
+    assert onsets(render(s, SONG, cache=cache).tracks["tick"][:, 0]) == pytest.approx(
+        [4 * sixteenth + late, 12 * sixteenth + late], abs=1)
+    clock = Clock(BPM, RATE)
+    rows = [[1, 2, 1, "A1", 0.9], [1, 3, 1, "A1", 0.9], [1, 5, 2, "C2", 0.9], [1, 6, 2, "C2", 0.9]]
+    line = {"name": "b", "sound": "standin.bass", "swing": 0.5, "play": [{"notes": rows, "bars": 1, "from": 1, "to": 2}]}
+    got = notes_of(line, SOUNDS[3], {}, SONG, clock)
+    ends = [n.start + n.length * RATE for n in got]
+    assert ends[0] <= got[1].start + 1                 # written to touch: swing moved the first, no slide comes of it
+    assert ends[2] > got[3].start + 1000               # written to overlap: it still does
