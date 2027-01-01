@@ -1447,6 +1447,66 @@ def _tempo(r: _Remix) -> Line:
                    if voice else "; the singer is nowhere taken") + ". From the score and the style file.")
 
 
+def _k_loudness(x: np.ndarray, rate: int) -> float | None:
+    """Gated loudness in the manner of BS.1770, read from the spectrum of the mono sum: quick, and fit for comparing tracks
+    with each other (a wide track reads a little low)."""
+    a = _Audio(x, rate)
+    k = np.ones(len(a.hz))
+    for top, bottom, gain in loudness.k_filters(rate):
+        k *= np.abs(gain * freqz(top, bottom, worN=a.hz, fs=rate)[1]) ** 2
+    blocks = uniform_filter1d(a.spec @ k.astype(np.float32), max(int(0.4 * rate / a.HOP), 1))[::max(int(0.1 * rate / a.HOP), 1)]
+    blocks = blocks[blocks > blocks.max(initial=0.0) * 1e-5]
+    if not len(blocks) or blocks.max() < 1e-10:
+        return None
+    return _db(float(blocks[blocks > blocks.mean() * 0.1].mean()))
+
+
+def _full_passages(r: _Remix) -> list[tuple[float, float]]:
+    """Remix bars where everything plays: the drops, else the bars in which the score asks for a kick."""
+    drops = [(s["from"], s["to"]) for s in r.sections if s["kind"] == "drop"]
+    if drops:
+        return drops
+    kicked = sorted({r.bar_at(t) for track in r.tracks(lambda t: "sound" in t and r.role(t) == "kick") for t in r.drum_hits(track)})
+    return [(b, b + 1) for b in kicked if r.inside(b, b + 1)]
+
+
+def _tone(r: _Remix) -> Line:
+    spans = _full_passages(r)
+    x = [r.mix.stereo[r.frame(a):r.frame(b)] for a, b in spans]
+    x = np.concatenate(x).astype(np.float64) if x else np.zeros((0, 2))
+    if len(x) < 16384 or np.abs(x).max() < 1e-4:
+        return Line("tone", MISSING, None, "No drop or passage with a kick was rendered to read the tone of.")
+
+    def power(signal):
+        return welch(signal, r.rate, nperseg=16384, axis=0)[1]
+    hz = np.fft.rfftfreq(16384, 1 / r.rate)
+    spec = power(x).sum(axis=1)
+    mid, side = power((x[:, 0] + x[:, 1]) / 2), power((x[:, 0] - x[:, 1]) / 2)
+    out = []                                                  # (dB outside, words)
+    for centre, low, high in zip(THIRDS, TONE_MIN, TONE_MAX):
+        if centre * 2 ** (1 / 6) > r.rate / 2:
+            continue
+        level = _db(float(spec[(hz >= centre * 2 ** (-1 / 6)) & (hz < centre * 2 ** (1 / 6))].sum() / spec.sum()))
+        if level > high + 3:
+            out.append((level - high, f"too much at {centre} Hz: {level - high:+.0f} dB over the fullest of four human remixes"))
+        elif level < low - 3:
+            out.append((low - level, f"too little at {centre} Hz: {level - low:+.0f} dB under the leanest of them"))
+    for (a, b), low, high in SIDES:
+        if b > r.rate / 2:
+            continue
+        band = (hz >= a) & (hz < b)
+        wide = _db(float(side[band].sum())) - _db(float(mid[band].sum()))
+        if wide > high + 3 or (wide < low - 3 and a >= 120):                    # a low end without sides is no fault
+            far = wide - high if wide > high else wide - low
+            out.append((abs(far), f"{a} to {b} Hz: the side is {wide:.0f} dB against the middle, theirs {low:g} to {high:g}"))
+    how = (f"third octaves of the {'drops' if any(s['kind'] == 'drop' for s in r.sections) else 'bars with a kick'} against the same of four human remixes (club and "
+           "pop), 3 dB of room. Never a fault: four records are few, and amapiano or reggaeton may rightly differ")
+    if not out:
+        return Line("tone", OK, None, f"Tone and width lie within those of the human remixes: {how}.")
+    worst = "; ".join(words for _, words in sorted(out, reverse=True)[:5])
+    return Line("tone", UNSURE, int(spans[0][0]), f"{worst}" + (f"; and {len(out) - 5} more" if len(out) > 5 else "") + f". Measured: {how}.")
+
+
 def _balance(r: _Remix) -> Line:
     want = _style_balance(r.score.get("style"), r.score.get("variant"))
     if not want:
