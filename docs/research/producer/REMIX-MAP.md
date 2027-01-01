@@ -30,4 +30,10 @@ place of the original. A window is found when its peak stands 5.5 standard devia
 - The drop rule is a rule about bass only; a drop with no bass change is not seen.
 - An input that does not decode, or is silent, gives `not read` (exit code 1), never an empty list.
 
+## Checked
+On three of the owner's original and remix pairs, whole files, 1-bar windows: the same answer as the study's first scripts
+on 284 of 286 bars (1 January 2027). On a fourth pair with separated voices: 102 of 122; the rest are bars near the
+threshold that only one of the two accepts, because each found a slightly different tempo rate. Agreement with our own
+earlier scripts is not proof that a source bar is right; nobody has marked the true answers.
+
 Tests: `tests/test_lean_remix_map.py` (a made song and a made remix with known answers).
