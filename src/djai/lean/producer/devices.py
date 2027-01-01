@@ -6,6 +6,8 @@
     y = run(d, x)                                               # (frames, 2) float32 at 44.1 kHz in, the same out
     y = run(preset("bass", "club"), x)                          # a starting chain for a role in a style
     y = run(strip("duck", hits=times, bpm=122, depth_db=9, beats=0.5), x)     # the score's "duck"
+    y = run(strip("move", what="highpass", curve=hz_per_frame), x)           # the score's "moves", already drawn
+    wet = run(returns("hall"), sent)                            # the score's "sends": room, hall, echo
     y = run(strip("dynamic_eq", **clear("kick_over_bass"), key=kick), bass)   # give way only while the other plays
     m = master("club", lufs=-9); y = run(m, mix); m.report      # the last chain, and what it reached
 
@@ -16,8 +18,8 @@ changes the input array. Settings at their neutral value change nothing, bit for
 same output.
 
 The families live in ``devices_tone`` (EQ, saturation, clipper, width), ``devices_dyn`` (compressors, dynamic EQ,
-de-esser, transient, duck), ``devices_space`` (chorus, doubler, reverbs, echo), ``devices_master``; the chains by role and
-style in ``devices_presets``, the groove templates in ``devices_groove`` (``grooves()``).
+de-esser, transient, duck), ``devices_space`` (chorus, doubler, reverbs, echo), ``devices_moves``, ``devices_master``; the chains
+by role and style in ``devices_presets``, the groove templates in ``devices_groove`` (``grooves()``).
 
 Limits: textbook devices of our own, measured on test signals for doing what is written; how they sound is not judged.
 """
@@ -30,6 +32,7 @@ from .devices_dyn import Compressor, DeEsser, Duck, DynamicEQ, Glue, Transient
 from .devices_groove import Groove, grooves
 from .devices_groove import manual as groove_manual
 from .devices_master import CEILING_DBTP, Master
+from .devices_moves import Move
 from .devices_presets import STYLES, bus_for, chain_for, clear_for, master_for
 from .devices_space import Chorus, Doubler, Echo, Reverb
 from .devices_tone import EQ, Clip, Saturation, Tilt, Width
@@ -82,7 +85,7 @@ class Parallel(Chain):
 
 KINDS: dict[str, type[Strip]] = {c.kind: c for c in (
     EQ, Tilt, Saturation, Clip, Width, Compressor, Glue, DynamicEQ, DeEsser, Transient, Duck, Chorus, Doubler, Reverb, Echo,
-    Master, Chain, Parallel)}
+    Move, Master, Chain, Parallel)}
 
 
 def strip(kind: str, **settings) -> Strip:
@@ -120,6 +123,15 @@ def master(style: str = "house", **settings) -> Master:
     return Master(**{**master_for(style), **settings})
 
 
+def returns(name: str, bpm: float = 120) -> Strip:
+    """The return a score's send goes to: ``room``, ``hall`` or ``echo`` (the repeats alone: add them to the mix)."""
+    if name in ("room", "hall"):
+        return Reverb(space=name)
+    if name == "echo":
+        return Echo(bpm=bpm, beats=0.75, feedback=0.35, pingpong=True, duck_db=6.0)
+    raise ValueError("a return is room, hall or echo")
+
+
 def clear(name: str) -> dict:
     """Settings of a ``dynamic_eq`` that keeps one part clear of another: ``voice_over_lead``, ``voice_over_chords``,
     ``kick_over_bass``. Add the ``key``."""
@@ -133,5 +145,5 @@ def manual() -> str:
     return "THE DEVICES\n" + "\n".join(rows) + "\n\n" + groove_manual()
 
 
-__all__ = ["strip", "chain", "run", "preset", "bus", "master", "clear", "manual", "grooves", "Groove", "Strip", "Chain",
+__all__ = ["strip", "chain", "run", "preset", "bus", "master", "returns", "clear", "manual", "grooves", "Groove", "Strip", "Chain",
            "KINDS", "STYLES", "CEILING_DBTP", "Choice"]

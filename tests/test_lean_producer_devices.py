@@ -165,7 +165,7 @@ def test_dynamic_eq_moves_only_its_band_and_only_with_its_key():
 
 def test_deesser_works_on_the_hiss_only():
     body, hiss = sine(300, 2.0, 0.3), np.zeros((2 * RATE, 2), np.float32)
-    hiss[RATE:RATE + RATE // 4] = sine(8000, 0.25, 0.3)
+    hiss[RATE:RATE + RATE // 4] = sine(9000, 0.25, 0.3)
     x = body * np.float32(1.0)
     x[RATE:RATE + RATE // 4] = hiss[RATE:RATE + RATE // 4] + 0.1 * body[RATE:RATE + RATE // 4]
     y = d.run(d.strip("deesser", range_db=8, threshold_db=-18), x)          # the hiss is well over: range_db is the limit
@@ -214,6 +214,29 @@ def test_duck_of_the_lows_only():
     assert 20 * np.log10(spec(y, 40)[bin_(40)] / spec(x, 40)[bin_(40)]) < -24
     assert 20 * np.log10(spec(y, 4000)[bin_(4000)] / spec(x, 4000)[bin_(4000)]) == pytest.approx(0, abs=0.05)
     assert np.abs(y[:RATE - 400] - x[:RATE - 400]).max() < 1e-6
+
+
+# ---- moves -----------------------------------------------------------------------------------------------------
+
+def test_moves_follow_their_curve_without_clicks():
+    x = sine(1000, 2.0)
+    level = np.r_[np.zeros(RATE), np.full(RATE, -12.0)]                                  # a hard step
+    y = d.run(d.strip("move", what="level", curve=level), x)
+    assert np.array_equal(y[:RATE - 100], x[:RATE - 100]) and change_db(y, x, 0.6, 0.9) == pytest.approx(-12, abs=0.01)
+    assert np.abs(np.diff(y[:, 0])).max() <= np.abs(np.diff(x[:, 0])).max() * 1.01
+    open_ = d.strip("move", what="highpass", curve=np.full(100, 10.0))
+    assert np.array_equal(d.run(open_, x), x)
+    sweep = np.geomspace(30, 8000, 2 * RATE)
+    up = d.run(d.strip("move", what="highpass", curve=sweep), x)
+    assert change_db(up, x, 0.05, 0.15) == pytest.approx(0, abs=0.1) and change_db(up, x, 0.9, 1.0) < -50
+    assert np.abs(np.diff(up[:, 0])).max() < 1.3 * np.abs(np.diff(x[:, 0])).max()
+    low = d.run(d.strip("move", what="lowpass", curve=np.r_[np.full(RATE, 20000.0), np.full(RATE, 200.0)]), x)
+    assert np.array_equal(low[:RATE - 300], x[:RATE - 300]) and change_db(low, x, 0.7, 0.9) < -40      # glides 10 ms
+    assert np.abs(np.diff(low[:, 0])).max() < 1.3 * np.abs(np.diff(x[:, 0])).max()
+    right = d.run(d.strip("move", what="pan", curve=np.full(2 * RATE, 1.0)), x)
+    assert np.abs(right[:, 0]).max() < 1e-6 and np.allclose(right[:, 1], x[:, 1])
+    wide = noise(1.0)
+    assert np.allclose(*d.run(d.strip("move", what="width", curve=np.zeros(RATE)), wide).T, atol=1e-6)
 
 
 # ---- space -----------------------------------------------------------------------------------------------------
@@ -283,6 +306,33 @@ def test_master_says_when_it_cannot():
     assert not m.report["reached"] and m.report["max_limiting_db"] == pytest.approx(3, abs=0.1)
     assert "cannot" not in m.report["said"] and "limiter is at its 3 dB" in m.report["said"]
     assert true_peak_dbtp(y)[0] <= d.CEILING_DBTP
+
+
+def test_returns_and_the_daw_mixer():
+    from djai.lean.daw import ArraySource, Arrangement, AudioClip, Master, TempoMap, render
+    x = noise(1.0)
+    for name in ("room", "hall", "echo"):
+        wet = d.run(d.returns(name, 124), x, tail_s=1.0)
+        assert len(wet) == 2 * RATE and db(wet[RATE:RATE + RATE // 2]) > -60
+    # as an insert of the daw, in one chunk, the same sound as called by hand
+    arr = Arrangement(TempoMap.constant(120), length=RATE)
+    arr.master = Master(limiter=None)
+    arr.track("t", inserts=[d.strip("eq", highpass=500)]).add(AudioClip(ArraySource(x), 0))
+    out = render(arr, chunk=RATE, envelopes=False).audio
+    assert np.allclose(out, d.run(d.strip("eq", highpass=500), x), atol=1e-6)
+
+
+def test_silence_and_a_few_frames_do_no_harm():
+    busy = {"compressor": {"ratio": 4}, "dynamic_eq": {"range_db": 6}, "deesser": {"range_db": 6},
+            "transient": {"attack_db": 6}, "clip": {"relative": True, "ceiling_db": -3}, "saturation": {"drive_db": 9},
+            "width": {"mono_below": 120}, "duck": {"hits": [0.0], "depth_db": 9, "split_hz": 150}, "chorus": {"mix": 0.5},
+            "doubler": {"mix": 0.5}, "reverb": {}, "echo": {"duck_db": 6}, "master": {"lufs": -9}, "eq": {"highpass": 100},
+            "move": {"what": "highpass", "curve": [100.0]}}
+    for x in (np.zeros((RATE, 2), np.float32), noise(1.0)[:7]):
+        for kind, settings in busy.items():
+            y = d.run(d.strip(kind, **settings), x)
+            assert y.shape == x.shape and np.isfinite(y).all(), kind
+            assert x.any() or not y.any(), kind
 
 
 def test_master_without_a_target_only_holds_the_ceiling():

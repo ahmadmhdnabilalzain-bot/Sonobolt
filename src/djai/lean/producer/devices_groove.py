@@ -48,7 +48,8 @@ def _at(values: dict, rest: float = 0.0) -> tuple:
     return tuple(values.get(k, rest) for k in range(STEPS))
 
 
-_LINN = "R. Linn's swing percentages (Attack Magazine interview, 2013); which one suits: our judgement"
+_LINN = ("the swing definition and the 54 % and 62 % examples of Roger Linn (interview in Attack Magazine, \"Roger Linn on swing, "
+         "groove and the magic of the MPC's timing\"); which one suits a part: our judgement")
 _ALL = (
     Groove("straight", "dead on the grid", "the grid itself"),
     Groove("swing.light", "a little loose: most house hats", _LINN, late=_swing(54), velocity=_beat(1, 0.85, 0.95, 0.85)),
@@ -57,8 +58,9 @@ _ALL = (
     Groove("shaker.push", "the shaker leans forward and accents the off-beat",
            "our judgement, after the accent pattern of played shakers", late=_beat(0, -0.06, 0, -0.08),
            velocity=_beat(0.8, 0.55, 1.0, 0.65)),
-    Groove("afro.lilt", "the third and fourth sixteenth come early, as in much African and Afro-Brazilian drumming",
-           "direction from microtiming studies of samba (Gerischer 2006; Naveda et al. 2011); size: our judgement",
+    Groove("afro.lilt", "the third and fourth sixteenth of every beat come early",
+           "the direction was measured in samba (Naveda, Gouyon, Guedes, Leman, J. New Music Research 40(3), 2011); taking it "
+           "to afro house, and the size, are our judgement",
            late=_beat(0, 0.05, -0.08, -0.14), velocity=_beat(1, 0.7, 0.8, 0.9)),
     Groove("dembow.layback", "the dembow snares sit a touch back; kicks stay on the grid",
            "the steps are the dembow pattern itself (4th, 7th, 12th, 15th); the lag: our judgement",
