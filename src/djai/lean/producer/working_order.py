@@ -9,7 +9,7 @@ distinct lyric line goes or why it is left out, and three or more instruments to
 can be measured of it. ``lines_kept`` measures the same share of lines again in the score itself, by what its voice takes.
 
 Limits: the lines are read from the song's transcribed words and grouped by likeness of spelling, so a misheard line can be
-counted twice. Whether the lead instrument fits is the ears' to say; here only that three real ones were named.
+counted twice. Whether the lead instrument fits is not measured; here only that three real ones were named.
 """
 from __future__ import annotations
 
@@ -38,14 +38,15 @@ RULES = """THE WHOLE SONG FIRST. These hold before any sound is chosen.
 - Build into the drop from loops of the best part of the singing: the loop whole, then half, quarter, eighth, then one silent
   beat. The two builds differ, and so do the two drops.
 - Every section with a beat or the singer has bass.
-- A new instrument belongs to the song's family and region. Have at least three candidates heard in the full mix beside the
-  original (rehearse them as ways). When none clearly fits, stay with the song's own recording and the voice loop.
+- A new instrument belongs to the song's family and region. Rehearse at least three candidates in the full mix (as ways) and
+  choose by your own reasons and the measured checks. When none clearly fits, stay with the song's own recording and the
+  voice loop.
 - Somewhere an instrument carries the song's own hook or the sung line; the drop's tune is still never the whole sung line
   copied onto a synth.
 - When loudness and the hits disagree, give up loudness, not the hits.
 - Work in this order: read the song, hear it, choose the style and the rhythms, plan the voice,
   choose the kick and the bass together, then the tune, the builds, the borders between the sections ("section_turns"), the mix, the checks,
-  listen, revise.
+  revise.
 - Nothing that sounds stuck on. You have to make it work with nobody there to judge: when in doubt, stay with the song."""
 
 PLAN_FORM = """THE PLAN (your first answer; it costs no score), also in place of what follows when you change your mind:

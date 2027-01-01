@@ -10,10 +10,12 @@ cannot drift apart in definition.
 - low side: side (L-R)/2 against middle (L+R)/2 under 120 Hz, dB
 - correlation of left and right, -1 to 1
 - mono loss: the level of (L+R)/2 against the mean level of the two channels, dB (0: nothing lost)
+- attack: for each hit the level of the 10 ms from its start less that of the 10 ms before, 30 Hz high-passed mono, dB
 """
 from __future__ import annotations
 
 import numpy as np
+from scipy.signal import butter, sosfilt
 
 CENTRES = tuple(50 * 2 ** (k / 3) for k in range(25))          # 50 Hz to 12.8 kHz
 LOW_HZ = 120
@@ -69,3 +71,34 @@ def figures(x: np.ndarray, rate: int) -> dict:
             "low_side_db": round(db(band(hz, ps, 20, LOW_HZ)) - db(band(hz, pm, 20, LOW_HZ)), 1),
             "correlation": round(float(np.mean(left.astype(np.float64) * right) / (np.sqrt(ll * rr) + 1e-12)), 3),
             "mono_loss_db": round(db(float(np.mean(np.square(mid, dtype=np.float64))) / square), 2)}
+
+
+def _levels(x: np.ndarray, rate: int) -> np.ndarray:
+    """Mean square of ``x`` (mono, high-passed at 30 Hz) in every run of 10 ms, one a millisecond."""
+    mono = sosfilt(butter(2, 30, "high", fs=rate, output="sos"), (x[:, 0] + x[:, 1]) / 2)
+    run = np.concatenate(([0.0], np.cumsum(np.square(mono, dtype=np.float64))))
+    step, width = rate // 1000, rate // 100
+    at = np.arange(0, len(mono) - width, step)
+    return (run[at + width] - run[at]) / width
+
+
+def hits(drums: np.ndarray, rate: int) -> list[int]:
+    """Where hits start in ``(frames, 2)`` of drums: the sharpest rise in each 100 ms that climbs 6 dB or more and is not
+    far under the loudest, in milliseconds."""
+    level = 10 * np.log10(_levels(drums, rate) + 1e-12)
+    if len(level) < 20:
+        return []
+    rise = level[10:] - level[:-10]                                  # the 10 ms from a place less the 10 ms before it
+    good = np.flatnonzero((rise >= 6.0) & (level[10:] > level.max() - 30.0))
+    found: list[int] = []
+    for i in sorted(good, key=lambda i: -rise[i]):
+        if all(abs(i + 10 - j) >= 100 for j in found):
+            found.append(int(i) + 10)
+    return sorted(found)
+
+
+def attack(x: np.ndarray, at_ms: list[int], rate: int) -> float | None:
+    """The middle attack of ``x`` over the hits that start at ``at_ms``; None without hits."""
+    level = 10 * np.log10(_levels(x, rate) + 1e-12)
+    rises = [level[i] - level[i - 10] for i in at_ms if 10 <= i < len(level)]
+    return round(float(np.median(rises)), 2) if rises else None

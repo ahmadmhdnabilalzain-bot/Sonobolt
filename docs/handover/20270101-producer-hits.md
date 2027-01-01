@@ -114,3 +114,13 @@ Against the 243 released recordings the production builder measured (`releases-m
 mostly pop, so only a rough fence for drums with bass): no third octave from 500 Hz to 12.8 kHz of the club, house or
 Afro house clip is over their 90th percentile, and their peak over average is 10.4 to 14.8 dB (middle 12.2), so 13.2 to
 13.6 dB is inside that range, though above the two club releases (8.6 and 12.0).
+
+### Faults the craft builder found running `kick_choice` on a whole song (song 66), mended
+
+- A whole-song bass line was refused: now only the first eight bars in which it plays are tried.
+- It turned the kick down, which put the clap over it: the kick's "level" is now 0 and the **bass** is given the level.
+- It tuned to the song's chords while the score wrote others: `chords=` takes the score's, and the answer names the chord.
+- Without the kit's recordings it fell to a made kick with no click and said only that: it now says to fetch the packs and
+  takes a made kick that passes.
+- Not mine to mend: the checks' `kick_sound` refuses the third where a loud section's chord lacks it, and can then want a
+  note outside 50 to 65 Hz that it refuses too.

@@ -10,7 +10,8 @@ from djai.lean.producer import engineer, mix, passage, score as sc, standards
 
 RATE = 44_100
 NEEDED = {"slope", "low_mid", "sub", "peak_over_average", "loudness", "limiting", "clip", "true_peak", "low_side", "correlation",
-          "mono_loss", "verse_under_drop", "voice_over_music", "voice_masked", "kick_over_bass", "reverb_predelay", "reverb_highpass"}
+          "mono_loss", "verse_under_drop", "voice_over_music", "voice_masked", "kick_over_bass", "reverb_predelay", "reverb_highpass",
+          "attack_loss", "lead_over_drums", "leader_loudest"}
 
 
 def test_every_standard_has_a_range_a_source_and_a_sureness():
@@ -18,6 +19,8 @@ def test_every_standard_has_a_range_a_source_and_a_sureness():
     assert {r["id"] for r in rows} == NEEDED
     for r in rows:
         assert ("low" in r or "high" in r) and r["source"] and r["sure"] in standards.WEIGHT and r["scale"] > 0, r["id"]
+        assert r["how"] and r["ours"] and r["recordings"] >= 0 and "unit" in r, r["id"]
+        assert r["recordings"] in (0, standards.releases()["recordings"]), "a number rests on the releases or on none"
         for word in (r.get("low_trouble"), r.get("high_trouble")):
             assert word is None or word in mix.words(), f"{r['id']}: no trouble word {word}"
         for low, high in r.get("by_style", {}).values():
@@ -162,20 +165,51 @@ def test_the_limiters_cap_is_a_rule_the_last_round_keeps():
     assert got["score"]["master"]["lufs"] < -10 and len(got["weights"]) <= engineer.ROUNDS + 1
 
 
-def test_a_peaky_mix_gets_its_drum_peaks_clipped():
+def test_a_peaky_mix_gets_its_drum_peaks_clipped_once():
     score = {"style": "club", "tracks": [{"name": "kick", "sound": "kick.punch"}, {"name": "bed", "sound": "pad.warm"}]}
     got = {"roles": {"kick": "kick", "bed": "chords"}, "peaks": {"kick": -2.0, "bed": -1.0}, "master": {"max_limiting_db": 7.0},
            "passages": []}
-    moves = engineer.propose(score, [{"id": "limiting", "where": "the master", "off": 2.0, "severity": 2.0, "value": 7.0}], got)
+    over = [{"id": "limiting", "where": "the master", "off": 2.0, "severity": 2.0, "value": 7.0}]
+    moves = engineer.propose(score, over, got)
     assert {m[0] for m in moves} == {"master", "density"}
     changed = engineer.apply(score, moves)
     clip = [d for d in changed["tracks"][0]["strip"] if d.get("why") == engineer.MARK]
     assert clip and clip[0]["kind"] == "clip" and "strip" not in changed["tracks"][1]
-    again = [{"id": "limiting", "where": "the master", "off": 1.0, "severity": 1.0, "value": 6.0}]
-    deeper = engineer.apply(changed, [m for m in engineer.propose(changed, again, got) if m[0] == "density"])
-    assert [d["ceiling_db"] for d in deeper["tracks"][0]["strip"] if d.get("why") == engineer.MARK] == [engineer.CLIP_LAST]
-    assert not [m for m in engineer.propose(deeper, again, got) if m[0] == "density"], "no deeper than that"
+    assert not [m for m in engineer.propose(changed, over, got) if m[0] == "density"], "once: loudness gives way, not the hits"
     assert sc._strip(changed["tracks"][0]) == []
+    quiet = [{"id": "loudness", "where": "drop", "off": -2.0, "severity": 1.0, "value": -12.0}]
+    assert "density" not in {m[0] for m in engineer.propose(score, quiet, got)}
+
+
+def test_the_attack_of_a_hit_is_measured_as_the_standard_says():
+    click = np.zeros((2 * RATE, 2), np.float32)
+    n = RATE // 50
+    for at in range(RATE // 4, 2 * RATE - n, RATE // 2):
+        click[at:at + n] = (0.8 * np.exp(-np.arange(n) / (RATE * 0.004)) * np.sin(2 * np.pi * 200 * np.arange(n) / RATE))[:, None]
+    click += (0.002 * np.random.default_rng(0).standard_normal((2 * RATE, 1))).astype(np.float32)
+    at = passage.hits(click, RATE)
+    assert len(at) == 4 and all(abs(a - (250 + 500 * k)) <= 6 for k, a in enumerate(at))
+    sharp = passage.attack(click, at, RATE)
+    dulled = passage.attack(np.clip(click, -0.05, 0.05) + 0.05 * np.random.default_rng(1).standard_normal((2 * RATE, 1)).astype(np.float32),
+                            at, RATE)
+    assert sharp > 20 and dulled < sharp - 10
+    assert passage.attack(click, [], RATE) is None and passage.hits(np.zeros((RATE, 2), np.float32), RATE) == []
+
+
+def test_the_one_who_leads_the_drop_stands_over_the_drums():
+    score, material = copy.deepcopy(SCORE), _material()
+    material["kick"] = material["kick"] + _noise_of(MIDDLE, 3, 16) * 0.5            # drums with a middle and a top
+    got = standards.measure(score, _desk(score, material))
+    drop = next(p for p in got["passages"] if p["kind"] == "drop")
+    assert standards.leader(drop, got["roles"]) == "voice", "no lead track: the singer leads"
+    material["voice"] = material["voice"] * 0.1
+    got = standards.measure(score, _desk(score, material))
+    faults = {f["id"]: f for f in standards.judge(score, got)}
+    assert faults["lead_over_drums"]["off"] < 0 or faults["leader_loudest"]["off"] < 0
+    moves = engineer.propose(score, list(faults.values()), got)
+    raised = engineer.apply(score, [m for m in moves if m[0] == ("leader", "drops")])
+    voice = next(t for t in raised["tracks"] if t["name"] == "voice")
+    assert voice["moves"]["level"][1][1] > 0 and voice["moves"]["level"][2] == [5, 0.0, "hold"], "in the drops only"
 
 
 def test_a_clipper_gone_too_deep_is_held():

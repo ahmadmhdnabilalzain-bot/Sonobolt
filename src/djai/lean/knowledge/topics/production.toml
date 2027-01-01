@@ -1347,3 +1347,16 @@ listen_for = "A version that is missing, silent or cut short. In numbers: the le
 basis = "practice"
 source = "DJAI-699 and docs/PRODUCER-FIFTY-STEPS.md"
 own = "What to check in each; no source was read for it."
+
+[[entry]]
+id = "production.the-one-who-leads-is-loudest"
+stages = ["remix"]
+symptoms = ["uneven", "dull", "voice_leak"]
+when = "Balancing a drop: a tune, chops of the singer or the singer lead it."
+unless = "A drum drop with nothing leading."
+do = "Above 150 Hz make the one who leads the loudest thing, 3 to 7 dB over the drums: the lead track's level up in a tune drop and the singer's chops a few dB under it; the singer up in a sung drop. Below 150 Hz the kick stays the loudest. Let loudness be what the limiter then gives without dulling the hits."
+because = "A drop is heard as the thing that leads it; drums that cover it make a mix sound like a beat with something behind."
+listen_for = "A tune that has to be searched for behind the drums. In numbers: above 150 Hz the leader less than 3 dB over the drum tracks, or another part louder than the leader."
+basis = "judgement"
+source = "DJAI-712 and docs/research/PRODUCTION-CRAFT.md"
+own = "The figures come from a few released drops split by our splitter, one each: targets, not ranges."
