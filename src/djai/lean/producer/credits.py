@@ -14,6 +14,8 @@ from . import packs, sound_registry, sounds_hits, sounds_instruments, sounds_key
 
 LICENCE_PAGE = {"CC-BY-3.0": "https://creativecommons.org/licenses/by/3.0/", "CC-BY-4.0": "https://creativecommons.org/licenses/by/4.0/"}
 CHANGED = "chosen from the set, tuned and pitch-shifted, trimmed, levelled, looped, filtered and mixed"
+FEEL = ("Drum timing, accents and lines: the Groove MIDI Dataset by Google Magenta. Source: https://magenta.tensorflow.org/datasets/groove. "
+        f"Licence: {LICENCE_PAGE['CC-BY-4.0']}. Changed: cut into bars, reduced to numbers, laid onto new patterns.")
 
 
 def sources(name: str) -> list[tuple[packs.Pack, packs.File]] | None:
@@ -67,9 +69,31 @@ def _files(name: str, sound) -> list[tuple[str, str]] | None:
     return None
 
 
+def needed(score: dict) -> list[tuple[str, str]]:
+    """``[(pack, file)]`` a score plays: every recording of the sounds it names, and the tremolo of those it asks for one."""
+    out = {(pack.name, file.name) for name in used(score) for pack, file in sources(name) or []}
+    asked = {t.get("sound") for t in score.get("tracks") or [] if t.get("play") and (t.get("values") or {}).get("tremolo_from")}
+    for inst in sounds_instruments.INSTRUMENTS:
+        if inst.tremolo and inst.name in asked:
+            pack, part = inst.tremolo
+            out |= {(pack, file) for file in packs.packs()[pack].files if file.startswith(part + "/")}
+    return sorted(out)
+
+
+def fetch_needed(score: dict) -> int:
+    """Where recordings are fetched as they are needed (``packs.on_demand``), those of this score; else nothing."""
+    return packs.need(needed(score)) if packs.on_demand() else 0
+
+
 def used(score: dict) -> list[str]:
     """The sounds that play somewhere in the score."""
     return sorted({t["sound"] for t in score.get("tracks") or [] if t.get("sound") and t.get("play")})
+
+
+def _played_feel(score: dict) -> bool:
+    """Whether a track carries the groove maker's mark: its lines or its timing come from the Groove MIDI Dataset."""
+    return any("Groove MIDI Dataset" in str([t.get("why"), *(p.get("why") for p in t.get("play") or [])])
+               for t in score.get("tracks") or [])
 
 
 def credits(score: dict) -> list[str]:
@@ -82,8 +106,9 @@ def credits(score: dict) -> list[str]:
         for pack, file in found:
             if file.license in LICENCE_PAGE:
                 owed.setdefault((file.credit, file.license, pack.page), set()).add(name)
-    return [f"{credit}. Source: {page}. Licence: {LICENCE_PAGE[licence]}. Changed: {CHANGED}. Used for: {', '.join(sorted(names))}."
-            for (credit, licence, page), names in sorted(owed.items())]
+    lines = [f"{credit}. Source: {page}. Licence: {LICENCE_PAGE[licence]}. Changed: {CHANGED}. Used for: {', '.join(sorted(names))}."
+             for (credit, licence, page), names in sorted(owed.items())]
+    return lines + ([FEEL] if _played_feel(score) else [])
 
 
 def text(lines: list[str]) -> str:

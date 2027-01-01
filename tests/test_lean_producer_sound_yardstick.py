@@ -167,7 +167,7 @@ REPORTED = {
         "hit.shaker_slow hit.shaker_soft hit.shaker_up hit.stomp",
     # recorded instruments (sounds_instruments)
     ("peak", "levelled by loudness, a very short strike passes 0 dBFS by 3 to 13 dB"):
-        "brass.stabs guitar.muted guitar.steel mallet.balafon mallet.balafon_muted piano.house strings.pizz",
+        "guitar.muted guitar.steel mallet.balafon mallet.balafon_muted piano.house strings.pizz",
     ("pitch", "its top note sustains 25 cents flat"): "strings.violin",
     ("pitch", "a struck bar's upper partials are no harmonics and pull this reading; the fundamental is within 1 c (phrase test)"):
         "mallet.balafon mallet.balafon_muted",
@@ -175,9 +175,10 @@ REPORTED = {
     # racks (sounds_racks)
     ("octave", "by design: a layer doubles the note an octave below"): "rack.festival_lead rack.violin_shine",
     # synthesised melody sounds (sounds_synth)
-    ("late", "a blown attack that reaches half its height after 32 to 58 ms"): "lead.ney",
-    # recorded keys (sounds_keys), told to the lead
-    ("velocity", "velocity 0.3 to 1.0 changes the level by 0 to 3 dB"): "keys.grand keys.house_piano keys.lofi keys.tine",
+    ("late", "a blown attack that reaches half its height after 32 to 58 ms"): "synth.pipe_airy",
+    # the build-up sounds (sounds_buildups): their pitch is read by their own test, where they sit on the note
+    ("octave", "by design: the pitch moves over the note"): "riser.pitched sweep.down drop.sub",
+    ("pitch", "by design: the pitch moves over the note"): "riser.pitched sweep.down drop.sub",
 }
 ALLOWED: dict[str, dict[str, str]] = {}
 for (_check, _why), _names in REPORTED.items():

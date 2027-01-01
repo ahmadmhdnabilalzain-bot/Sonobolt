@@ -1,0 +1,39 @@
+# What kind of song each style likes, for styles.suits. Our judgement, none of it measured. A style's own [fits] may say any
+# of these keys, and then it counts instead.
+# sung_share: how much of the song is sung, 0 to 1. energy: how busy the song's drums are, 0 to 1. hand_drums: how well hand
+# drums in the song sit, 0 to 1. moods / against: words for the song or for what is wished.
+
+[club]
+sung_share = [0.3, 0.9]
+energy = [0.3, 1.0]
+hand_drums = 0.8
+moods = ["party", "dance", "festival", "energetic", "anthem", "wedding", "celebration"]
+against = ["calm", "intimate", "quiet"]
+
+[house]
+sung_share = [0.2, 0.85]
+energy = [0.2, 0.85]
+hand_drums = 0.6
+moods = ["warm", "groovy", "uplifting", "summer", "feel-good", "dance", "soulful"]
+against = ["aggressive"]
+
+[afro_house]
+sung_share = [0.1, 0.7]
+energy = [0.15, 0.8]
+hand_drums = 1.0
+moods = ["deep", "hypnotic", "spiritual", "desert", "sunset", "warm", "melancholy", "tribal"]
+against = ["aggressive", "festival"]
+
+[amapiano]
+sung_share = [0.2, 0.85]
+energy = [0.1, 0.65]
+hand_drums = 0.7
+moods = ["laid-back", "groovy", "summer", "chill", "smooth", "relaxed"]
+against = ["aggressive", "anthem"]
+
+[reggaeton]
+sung_share = [0.4, 0.95]
+energy = [0.35, 0.9]
+hand_drums = 0.5
+moods = ["flirty", "party", "summer", "sensual", "latin", "playful"]
+against = ["sad", "melancholy"]
