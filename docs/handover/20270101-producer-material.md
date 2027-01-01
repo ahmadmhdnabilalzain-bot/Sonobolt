@@ -35,6 +35,10 @@ is fetched by `tools/ops/setup_env.sh` (it needs `HF_HUB_DISABLE_XET=1`). Store 
 - `key` of a song in a maqam with half-way notes is its tonic, minor when a note stands a minor third over it.
 - The heavy readings are kept in the folder's `producer.json` (no words in it).
 
+**What was not read.** `material.not_read` is `{"words": why, "sung": why}` for what is unknown; `material.words_between(a, b)` answers a
+question about the words and never with an empty list. `material.words` itself stays a list: whoever reads it (the agent's `words` tool, anything
+that keeps a part to the holes in the singing) must look at `not_read` first, or an unread song looks like one where nobody sings.
+
 ## Decisions taken
 - Voice pitch: pYIN at 20-cent states (its default 10 cents needs about 28 s a minute of audio), then each frame refined on the YIN difference function.
 - Quantising is half-way to the sixteenth or triplet place ("lightly"). Ornaments under 90 ms go into the note beside them.
@@ -119,6 +123,9 @@ folder's `beat0`.
 | 100 | 183 drum hits | -22.7 | 30.0 / -12.3 | no: drift |
 | 41 | 283 | +13.3 | 29.3 / +30.5 | no: drift (folder made with `mend=False`) |
 | 123 | 54 | +10.6 | 46.5 / -3.1 | no: spread |
+
+Over the seven songs held: 3 moved (the largest by 8.1 ms), 4 left alone (2 for spread, 2 for drift), no correction over 15 ms made. Song 100's
+-22.7 ms was not made and is the one to look at by hand. `text()` says "grid not corrected" with the reason, and asks for a look over 15 ms.
 
 The 66 timing riddle: the reading rule is not it (the ears builder's rendered kick reads -1.0 ms by it) and our kick is not it: the booth's
 grid was 8 ms early. The singer on the corrected grid reads +6 ms median on the beats with half between -14 and +22 ms: phrasing, not an

@@ -190,3 +190,32 @@ def test_material_stands_on_the_corrected_grid(tmp_path):
     folder = write_folder(tmp_path / "6", np.zeros_like(drums), np.zeros_like(drums), np.zeros_like(drums), drums, no="6")
     song, grid = material.song_of(folder)
     assert grid["applied"] and (song.beat0 - BEAT0) / RATE * 1000 == pytest.approx(9, abs=2.5)
+
+
+def test_words_that_were_never_read_say_not_read_never_an_empty_list(loaded, tmp_path):
+    bare = replace(loaded, folder=tmp_path, words=[])                         # a folder with no transcription in it
+    assert "no transcription" in bare.not_read["words"]
+    assert bare.words_between(1, 9).startswith("words: not read (no transcription") and "[" not in bare.words_between(1, 9)
+    assert "words: not read (no transcription" in bare.text()
+    assert "not read" not in loaded.words_between(1, 9) and '"one"' in loaded.words_between(1, 9) and "words" not in loaded.not_read
+
+
+def test_a_transcription_that_heard_nothing_under_a_singing_voice_is_not_read_either(loaded):
+    deaf = replace(loaded, words=[])                                          # its folder does hold a transcription
+    assert "heard none" in deaf.not_read["words"] and "not read" in deaf.words_between(1, 9)
+    nobody = replace(loaded, words=[], phrases=[])
+    assert "words" not in nobody.not_read and "nobody sings" in nobody.words_between(1, 9)
+    assert loaded.words_between(3, 4) == "words: none sung in these bars"
+
+
+def test_a_sung_line_that_could_not_be_read_is_said(loaded):
+    mute = replace(loaded, tunes={k: v for k, v in loaded.tunes.items() if not k.startswith("sung")})
+    assert "sung" in mute.not_read and "sung: not read" in mute.text() and "sung: not read" not in loaded.text()
+
+
+def test_a_grid_that_was_left_alone_says_not_corrected_and_a_large_shift_asks_for_a_look(loaded):
+    left = replace(loaded, grid={"applied": False, "why": "the hits scatter by 30 ms", "hits": 183, "by": "drums", "shift_ms": -22.7})
+    row = next(r for r in left.text().splitlines() if "grid" in r)
+    assert "grid not corrected" in row and "scatter" in row and "by hand" in row
+    small = replace(loaded, grid={"applied": True, "shift_ms": 8.1, "hits": 175, "by": "kicks", "spread_ms": 7.6})
+    assert "by hand" not in next(r for r in small.text().splitlines() if "grid" in r)

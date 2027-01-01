@@ -54,6 +54,7 @@ PHRASE_MIN_S = 0.25              # a sound shorter than this is no phrase
 PHRASE_BARS = 4                  # a longer run of singing is cut at its widest breath
 BREATH_S = 0.1                   # a gap this long may be a breath
 NO_PITCH = 0.2                   # under this share of pitched sixteenths a phrase is spoken or shouted
+LOOK_MS = 15                     # a grid correction over this, made or not, is for a person to check
 SAME_LINE = 0.75                 # two lines this alike (difflib) are the same words coming back
 LEFT_DB = -20.0                  # a leftover louder than this against its part is said
 # degrees in cents over the tonic; the name is the nearest by the notes in use, and only as sure as the tonic
@@ -109,6 +110,28 @@ class Material:
         """A first and a second thing to build the remix on, with why (``reading.hook_choice``)."""
         return reading.hook_choice(self.figure, self.tunes.get("sung"), self.loops)
 
+    @property
+    def not_read(self) -> dict[str, str]:
+        """What could not be read, and why: ``{"words": ..., "sung": ...}``. What is named here is unknown, never empty."""
+        out = {}
+        if not self.words:
+            if section_file.words_of(self.folder) is None:
+                out["words"] = "no transcription in the song's folder"
+            elif self.phrases:
+                out["words"] = "the transcription heard none, though the voice sounds"
+        if self.phrases and "sung" not in self.tunes:
+            out["sung"] = "no returning line of the singer could be read"
+        return out
+
+    def words_between(self, a: float, b: float) -> str:
+        """The answer to "what is sung from bar ``a`` to bar ``b``": the words, or why there are none; never an empty list."""
+        if why := self.not_read.get("words"):
+            return f"words: not read ({why})"
+        if not self.words:
+            return "words: none, nobody sings in this song"
+        found = [[w["from"], w["to"], w["word"]] for w in self.words if a <= w["from"] < b]
+        return "words [from, to, word]: " + json.dumps(found, ensure_ascii=False) if found else "words: none sung in these bars"
+
     def take(self, part: str, a: float, b: float, bpm: float, stretch: float = 1, pitch: float = 0) -> np.ndarray:
         """Song bars ``a`` to ``b`` of a part at the remix's tempo: exactly ``(b - a) * stretch * 4 * 60 / bpm`` seconds.
 
@@ -142,17 +165,23 @@ class Material:
                    f"{s['name']}: {s['kind']} {_bar(s['from'])}-{_bar(s['to'])} ({s['sure']}, {s['db']:g} dB)"
                    for s in self.sections) or "not known"),
                "", "CHORDS by bar (read from bass and melody, an estimate)", *self._chord_rows(),
-               "", "THE VOICE, phrase by phrase (bar places: 17.25 is beat 2 of bar 17)", *self._voice_rows()]
+               "", "THE VOICE, phrase by phrase (bar places: 17.25 is beat 2 of bar 17)", *self._unread_rows("words"),
+               *self._voice_rows()]
         again = self._come_back()
         if again:
             out += ["", "WORDS THAT COME BACK", *again]
         out += ["", "TUNES read from the song (pitch@step/length in sixteenths; pitch with cents over the song's tuning)"]
         out += tunes.said(self.tunes) or ["  none was read"]
+        out += self._unread_rows("sung")
         if self.voice_range:
             out.append(f"range of the voice: {self.voice_range[0]} to {self.voice_range[1]}")
         out += ["", *self._loop_rows(), "", *self._lyric_rows()]
         out += ["", "THE PARTS", *[f"  {line}" for line in self.clean]]
         return "\n".join(out)
+
+    def _unread_rows(self, what: str) -> list[str]:
+        why = self.not_read.get(what)
+        return [f"  {what}: not read ({why})"] if why else []
 
     def _fact_rows(self) -> list[str]:
         line, choice = self.beat_line, self.choice
@@ -163,8 +192,9 @@ class Material:
         sure = sum(b["sure"] == "sure" for b in self.bass["bars"])
         g = self.grid
         moved = (f"moved {g['shift_ms']:+.0f} ms onto the record's {g['by']} ({g['hits']} hits, half within {g['spread_ms']:g} ms)"
-                 if g.get("applied") else f"as the booth made it: {g.get('why', 'not checked')}"
+                 if g.get("applied") else f"grid not corrected, as the booth made it: {g.get('why', 'not checked')}"
                  + (f" ({g['hits']} {g['by']}, middle {g['shift_ms']:+.0f} ms)" if g.get("hits") else ""))
+        moved += f"; more than {LOOK_MS} ms: check it by hand" if abs(g.get("shift_ms") or 0) > LOOK_MS else ""
         out = ["FACTS OF THE SONG",
                f"  grid: {moved}",
                f"  beat line: {slips or 'no part slips 10 ms or more'}; off-beat sixteenths against the beat: {swing}",
