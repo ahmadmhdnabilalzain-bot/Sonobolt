@@ -157,3 +157,22 @@ def test_the_hooks_note_starts_are_the_strokes_of_the_recording_swing_and_all():
     assert all(abs(late[s] - 0.025) < 0.008 for s, _ in FIGURE if s % 2 and s in late), late
     assert all(min(late[s], STEP - late[s]) < 0.008 for s, _ in FIGURE if not s % 2 and s in late), late
     assert [s for s, _ in FIGURE if s % 2 and s in late] == [5, 21]                   # the figure has two off-beat notes
+
+
+def test_a_stroke_a_hair_before_the_bar_line_opens_the_next_bar():
+    assert anchors.placed(15.999) == (2, 1.0) and anchors.placed(15.5) == (1, 16.5) and anchors.placed(0.0) == (1, 1.0)
+
+
+def test_a_figure_that_stands_alone_beats_one_only_heard_under_the_singer():
+    deck, sections = made_song()
+    other = np.zeros_like(deck.audio["other"][:, 0])
+    covered = [(0, 62), (3, 65), (6, 69), (8, 65), (12, 62), (16, 60), (19, 65), (22, 69), (24, 65), (28, 60)]
+    for bar in range(8, 16, 2):                                                      # alone, four times
+        for step, midi in FIGURE:
+            place(other, pluck(midi, 0.22), bar * BAR + step * STEP)
+    for bar in (0, 2, 4, 6, 16, 18, 20, 22):                                         # under the singer, eight times
+        for step, midi in covered:
+            place(other, pluck(midi, 0.22), bar * BAR + step * STEP)
+    song = DeckSong("3", BPM, 0, BARS, {**deck.audio, "other": np.stack([other, other], 1)})
+    found = anchors.figure(song, sections, 0, [0, 200, 400, 500, 700, 900])
+    assert found["where"] == [9, 11, 13, 15] and found["take_voice"] == 0.0 and found["state"] == "sure"
