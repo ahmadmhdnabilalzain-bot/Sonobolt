@@ -439,22 +439,25 @@ def _string(strings: tuple, pick, slope, damp_hz, body, click: float, default_de
 # ---- breath and voice ----------------------------------------------------------------------------------------------------
 
 def _wind(partials: tuple, breath_tone: float, hiss: float, vib_hz: float, vib_cents: float):
-    """A few harmonics, breath that rings at the note's own pitch (turbulence in a pipe) and a little plain hiss."""
+    """Harmonics of a blown pipe, breath that rings at the note's own pitch (turbulence) and a little plain hiss. The vibrato
+    is the player's breath: mostly a pulse of loudness and brightness, little of pitch."""
     def voice(note: Note, v: dict):
         sizes = np.array(partials) * np.where(np.arange(len(partials)) > 0, 4.0 ** (v["bright"] - 0.5), 1.0)
         vib = note.vibrato(vib_cents * v["movement"], vib_hz, 0.22)
         k = harmonics(note.top_hz(vib_cents * v["movement"]), note.rate)
-        b = dsp.bank(sizes[None, :k])
+        upper = np.arange(len(sizes)) > 0
+        b = dsp.bank(np.stack([sizes * np.where(upper, 0.6, 1.0), sizes, sizes * np.where(upper, 1.5, 1.0)])[:, :k])
         voices, phases = [(0.0, 0.0, 1.0)], np.zeros(1)
-        y = dsp.unison(Reader(b), note.cycles(vib), voices, phases)
+        pulse = 0.0 if vib is None else vib / vib_cents          # -movement to movement
+        y = dsp.unison(Reader(b, 1.0 + pulse), note.cycles(vib), voices, phases)
         f = note.f0
         tube = dsp.noise(note, 0.94 * f, 1.06 * f, 1) + 0.6 * dsp.noise(note, 1.9 * f, 2.1 * f, 1)
         air = dsp.noise(note, 2500, 9000)
-        chiff = dsp.noise(note, 2.0 * f, min(6.0 * f, 12000.0), 1) * (1.2 * fall(note.t - v["attack"] * 0.4, 0.09)).astype(np.float32)[:, None]
+        chiff = dsp.noise(note, 2.0 * f, min(6.0 * f, 12000.0), 1) * (0.3 * fall(note.t - v["attack"] * 0.4, 0.07)).astype(np.float32)[:, None]
         breath = v["breath"]
         y += np.float32(breath) * (np.float32(breath_tone) * tube + np.float32(hiss) * air + np.float32(0.25) * chiff)
-        gain = dsp.table_gain(LEAD_DB, [(b, 0.0, 1.0)], f, voices, phases)
-        swell = 1.0 if vib is None else 1.0 + 0.12 * vib / vib_cents
+        gain = dsp.table_gain(LEAD_DB, [(b, 1.0, 1.0)], f, voices, phases)
+        swell = 1.0 + 0.2 * pulse
         y *= (rise(note.t, v["attack"]) * swell * note.gate() * gain * note.loud()).astype(np.float32)[:, None]
         return y
     return voice
@@ -467,17 +470,17 @@ def _reed_bank(k: int, f0: float, bright: float) -> Bank:
     f = n * f0
     sizes = (0.08 + np.abs(np.sin(np.pi * n * 0.17))) * n ** -(0.95 - 0.6 * bright)
     sizes *= 0.15 + 1.0 / np.sqrt(1 + ((f - 1300.0) / 350.0) ** 2) + 0.8 / np.sqrt(1 + ((f - 2900.0) / 600.0) ** 2)
-    return dsp.bank(sizes / (1 + (f / 7000.0) ** 4))
+    return dsp.bank(sizes / (1 + (f / 9000.0) ** 4))
 
 
 def _reed(note: Note, v: dict):
-    voices = [(-4.0, -0.7 * v["width"], 0.7), (4.0, 0.7 * v["width"], 0.7)]
+    voices = [(0.0, 0.0, 0.95), (1.5, 0.9 * v["width"], 0.2)]
     vib = note.vibrato(35.0 * v["movement"], 5.8, 0.15)
     k = harmonics(note.top_hz(35.0 * v["movement"], 4.0), note.rate)
     b = _reed_bank(k, round(note.f0, 3), round(v["bright"], 3))
     phases = np.array([0.0, 0.04])
     y = dsp.unison(Reader(b), note.cycles(vib), voices, phases)
-    y += dsp.noise(note, 1800, 7000) * np.float32(0.12 * v["breath"])
+    y += dsp.noise(note, 1800, 7000) * np.float32(0.015 * v["breath"])
     gain = dsp.table_gain(LEAD_DB, [(b, 0.0, 1.0)], note.f0, voices, phases)
     y *= (rise(note.t, v["attack"]) * note.gate() * gain * note.loud()).astype(np.float32)[:, None]
     return y
@@ -567,8 +570,8 @@ _add("keys.epiano", "chords", "mellow FM electric piano with a tine, harder note
       "width": _width(0.5)}, 36, 96)
 _add("bell.fm", "lead", "FM bell that rings on after the key; attack 2 ms, spectrum about 970 Hz, narrow, 40 dB down in 2.5 s", _bell,
      {"bright": _bright(), "attack": _attack(0.002), "release": _release(1.2), "decay": _decay(2.5, 0.3, 8.0), "width": _width(0.5)}, 60, 100)
-_add("mallet.made_marimba", "lead", "marimba-like wooden mallet, round and dry; attack 3 ms, spectrum about 290 Hz, narrow, gone in 0.45 s",
-     _mallet((1.0, 3.99, 9.9), (1.0, 0.5, 0.22), (1.0, 0.3, 0.12), 0.14, 0.9),
+_add("mallet.made_marimba", "lead", "marimba-like wooden mallet, round and dry; attack 3 ms, spectrum about 390 Hz, narrow, gone in 0.43 s",
+     _mallet((1.0, 3.99, 9.9), (1.0, 0.8, 0.25), (1.0, 0.45, 0.12), 0.06, 0.9),
      {"bright": _bright(), "attack": _attack(0.002), "release": _release(0.25), "decay": _decay(0.9), "width": _width(0.3)}, 45, 96)
 _add("mallet.made_kalimba", "lead", "kalimba-like thumb piano, a clear tone with a small ping; attack 3 ms, spectrum about 310 Hz, narrow, gone in 0.69 s",
      _mallet((1.0, 2.0, 6.27, 17.55), (1.0, 0.12, 0.5, 0.15), (1.0, 0.5, 0.2, 0.08), 0.12, 1.4),
@@ -578,29 +581,29 @@ _STRING_PARAMS = {"bright": _bright(), "attack": _attack(0.002), "release": _rel
 def _slid(glide: float) -> dict:
     return {**_STRING_PARAMS, "glide": _glide(glide), "tremolo": _tremolo()}
 
-_add("string.oud", "lead", "oud-like: woody double strings, risha attack, fretless slides where notes overlap, tremolo; a synth likeness not judged by ear; attack 3 ms, spectrum about 600 Hz, narrow, gone in 0.59 s",
-     _string(((-1.5, -0.5, 0.75), (1.5, 0.5, 0.75)), 0.14, 0.75, 1300.0, ((110.0, 40.0, 1.0), (220.0, 60.0, 0.9), (480.0, 180.0, 0.8)), 0.25, 1.8),
+_add("string.oud", "lead", "oud-like: woody double strings, risha attack, fretless slides where notes overlap, tremolo; a synth likeness not judged by ear; attack 3 ms, spectrum about 670 Hz, narrow, gone in 0.74 s",
+     _string(((-1.0, -0.4, 0.9), (1.0, 0.6, 0.4)), 0.18, 1.0, 2200.0, ((110.0, 40.0, 1.0), (220.0, 60.0, 0.9), (480.0, 180.0, 0.8)), 0.25, 1.8),
      {**_slid(0.05), "decay": _decay(1.8, 0.2, 6.0)}, 38, 81)
-_add("string.qanun", "lead", "qanun-like: bright ringing triple strings, fast tremolo with tremolo 10 to 14; a synth likeness not judged by ear; attack 4 ms, spectrum about 2.6 kHz, narrow, gone in 0.9 s",
-     _string(((-3.0, -1.0, 0.6), (0.0, 0.0, 0.7), (3.0, 1.0, 0.6)), 0.09, 0.6, 3800.0, ((550.0, 200.0, 0.5), (1500.0, 600.0, 0.8), (3000.0, 900.0, 0.7)),
+_add("string.qanun", "lead", "qanun-like: bright ringing triple strings, fast tremolo with tremolo 10 to 14; a synth likeness not judged by ear (the recorded zither.tranh is nearer); attack 4 ms, spectrum about 1.6 kHz, narrow, gone in 0.87 s",
+     _string(((-0.5, -1.0, 0.35), (0.0, 0.0, 0.9), (0.5, 1.0, 0.35)), 0.09, 0.6, 3800.0, ((550.0, 200.0, 0.5), (1500.0, 600.0, 0.8), (3000.0, 900.0, 0.7)),
              0.3, 2.6),
      {**_STRING_PARAMS, "tremolo": _tremolo(), "decay": _decay(2.6, 0.2, 6.0)}, 50, 96)
-_add("string.guitar", "lead", "plucked nylon-guitar-like string for riffs; attack 4 ms, spectrum about 530 Hz, narrow, gone in 0.87 s",
-     _string(((-1.2, -1.0, 0.75), (1.2, 1.0, 0.75)), 0.2, 1.0, 1700.0, ((105.0, 40.0, 1.2), (215.0, 70.0, 0.8), (420.0, 150.0, 0.6)), 0.12, 2.0),
+_add("string.guitar", "lead", "plucked nylon-guitar-like string for riffs; attack 4 ms, spectrum about 560 Hz, narrow, gone in 0.84 s",
+     _string(((-0.8, -0.5, 0.9), (0.8, 1.0, 0.4)), 0.2, 1.0, 1700.0, ((105.0, 40.0, 1.2), (215.0, 70.0, 0.8), (420.0, 150.0, 0.6)), 0.12, 2.0),
      {**_STRING_PARAMS, "decay": _decay(2.0, 0.2, 6.0)}, 40, 88)
 
-_add("buzuq.risha", "lead", "buzuq-like: bright metal double strings, risha attack, slides and tremolo; a synth likeness not judged by ear; attack 4 ms, spectrum about 2.1 kHz, narrow, gone in 0.82 s",
-     _string(((-2.0, -0.6, 0.75), (2.0, 0.6, 0.75)), 0.08, 0.55, 3200.0, ((200.0, 60.0, 0.8), (850.0, 300.0, 0.7), (2200.0, 700.0, 0.6)), 0.3, 2.2),
+_add("buzuq.risha", "lead", "buzuq-like: bright metal double strings, risha attack, slides and tremolo; a synth likeness not judged by ear, and an audio tagger hears keys in it more than strings; attack 4 ms, spectrum about 1.5 kHz, narrow, gone in 0.88 s",
+     _string(((-1.0, -0.4, 0.9), (1.0, 0.7, 0.4)), 0.14, 0.7, 3200.0, ((200.0, 60.0, 0.8), (850.0, 300.0, 0.7), (2200.0, 700.0, 0.6)), 0.3, 2.2),
      {**_slid(0.04), "decay": _decay(2.2, 0.2, 6.0)}, 45, 91)
-_add("mizmar.reed", "lead", "mizmar-like: loud nasal double reed, slides where notes overlap; a synth likeness not judged by ear; attack 15 ms, spectrum about 3.1 kHz, narrow, holds", _reed,
+_add("mizmar.reed", "lead", "mizmar-like: loud nasal double reed, slides where notes overlap; a synth likeness not judged by ear (reed.chanter is the recorded one); attack 12 ms, spectrum about 3 kHz, narrow, holds", _reed,
      {"bright": _bright(), "attack": _attack(0.02), "release": _release(0.08), "movement": _movement(0.5, "vibrato"),
       "breath": Param(0.0, 1.0, 0.25, "clean to rough with air"), "width": _width(0.3), "glide": _glide(0.04)}, 55, 91)
 
-_add("lead.flute", "lead", "soft flute-like lead with breath; attack 28 ms, spectrum about 1.7 kHz, mono, holds", _wind((1.0, 0.22, 0.09, 0.035, 0.015), 0.22, 0.03, 5.2, 30.0),
+_add("lead.flute", "lead", "soft flute-like synth lead with breath; it does not pass for a real flute (use wind.flute for that); attack 28 ms, spectrum about 860 Hz, mono, holds", _wind((1.0, 0.15, 0.12, 0.07, 0.05, 0.03, 0.022, 0.016, 0.012, 0.008, 0.006), 0.08, 0.006, 5.2, 10.0),
      {"bright": _bright(), "attack": _attack(0.05), "release": _release(0.12), "movement": _movement(0.5, "vibrato"),
       "breath": Param(0.0, 1.0, 0.4, "pure tone to airy"), "glide": _glide()}, 60, 96)
-_add("lead.ney", "lead", "nay-like: airy breathy pipe, slides where notes overlap, for maqam lines; a synth likeness not judged by ear; attack 73 ms, spectrum about 3.3 kHz, narrow, holds",
-     _wind((1.0, 0.7, 0.55, 0.3, 0.18, 0.1, 0.06), 0.45, 0.16, 4.6, 45.0),
+_add("lead.ney", "lead", "nay-like synth lead: airy pipe, slides where notes overlap, for maqam lines; a likeness not judged by ear; attack 69 ms, spectrum about 1.5 kHz, mono, holds",
+     _wind((1.0, 0.6, 0.45, 0.25, 0.15, 0.09, 0.06, 0.04), 0.2, 0.025, 4.6, 25.0),
      {"bright": _bright(), "attack": _attack(0.09), "release": _release(0.15), "movement": _movement(0.6, "vibrato"),
       "breath": Param(0.0, 1.0, 0.6, "pure tone to airy"), "glide": _glide(0.06)}, 55, 91)
 _add("lead.vocal", "lead", "voice-like formant lead, oo to ee, not a singer, slides where notes overlap; attack 11 ms, spectrum about 3.2 kHz, narrow, holds", _vocal,
