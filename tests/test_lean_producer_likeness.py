@@ -60,8 +60,8 @@ def test_the_verdict(made, recorded, control, said):
 def test_the_made_melody_sounds_and_the_obvious_ones_have_a_family():
     mine = [n for n, s in sound_registry.sounds().items() if s.make.__module__.endswith("sounds_synth")]
     assert mine and all(L.family_of(n) in L.FAMILIES for n in mine)
-    for name, family in (("kick.punch", "kick"), ("bass.slap", "bass"), ("bass.reese", "synth"), ("string.qanun", "zither"),
-                         ("string.oud", "plucked"), ("lead.ney", "flute"), ("lead.pluck", "synth"), ("keys.organ", "organ")):
+    for name, family in (("kick.punch", "kick"), ("bass.slap", "bass"), ("bass.reese", "synth"), ("synth.pluck_bright", "zither"),
+                         ("synth.pluck_wood", "plucked"), ("synth.pipe_airy", "flute"), ("lead.pluck", "synth"), ("keys.organ", "organ")):
         assert L.family_of(name) == family, name
     assert L.family_of("hit.kick_deep") is None          # a recording is a yardstick, not judged
 
@@ -85,7 +85,7 @@ def test_the_phrases_lie_in_the_range_and_are_the_same_for_the_whole_family(fami
 
 
 def test_a_made_sound_is_judged_against_recordings_and_controls(monkeypatch):
-    stub = {"string.oud": _sound("string.oud", value=0.5), "guitar.nylon": _sound("guitar.nylon", value=0.5),
+    stub = {"synth.pluck_wood": _sound("synth.pluck_wood", value=0.5), "guitar.nylon": _sound("guitar.nylon", value=0.5),
             "guitar.steel": _sound("guitar.steel", value=0.5), "wind.flute": _sound("wind.flute"), "organ.pipe": _sound("organ.pipe"),
             "strings.section": _sound("strings.section"), "string.guitar": _sound("string.guitar", value=0.2)}
     monkeypatch.setattr(sound_registry, "sounds", lambda: stub)
@@ -95,16 +95,16 @@ def test_a_made_sound_is_judged_against_recordings_and_controls(monkeypatch):
     def play(sound, events):
         y = sound.make(events, RATE, {})
         marks[sound.name] = float(y[0, 0])
-        y[::2] *= -1 if sound.name in ("string.oud", "guitar.nylon", "guitar.steel") else 1          # "brightness"
+        y[::2] *= -1 if sound.name in ("synth.pluck_wood", "guitar.nylon", "guitar.steel") else 1          # "brightness"
         return y
 
     tag = stand_in(lambda x: {"Guitar": 0.6} if np.mean(np.abs(np.diff(x))) > 0.01 else {"Guitar": 0.004})
-    got = L.judge(["string.oud", "string.guitar"], tag, play)
-    assert got["string.oud"]["verdict"] == "heard" and got["string.oud"]["recorded"] == 0.6
-    assert got["string.oud"]["control"] == 0.004 and got["string.oud"]["near"] >= 0
+    got = L.judge(["synth.pluck_wood", "string.guitar"], tag, play)
+    assert got["synth.pluck_wood"]["verdict"] == "heard" and got["synth.pluck_wood"]["recorded"] == 0.6
+    assert got["synth.pluck_wood"]["control"] == 0.004 and got["synth.pluck_wood"]["near"] >= 0
     assert got["string.guitar"]["verdict"] == "no" and set(got["string.guitar"]["controls_by"]) == {"wind.flute", "organ.pipe", "strings.section"}
     stub["guitar.nylon"] = stub["guitar.steel"] = _sound("guitar.nylon", ready=False)
-    assert L.judge(["string.oud"], tag, play)["string.oud"]["verdict"].startswith("not measured")
+    assert L.judge(["synth.pluck_wood"], tag, play)["synth.pluck_wood"]["verdict"].startswith("not measured")
 
 
 def test_a_remix_is_tagged_as_a_whole_and_by_section():

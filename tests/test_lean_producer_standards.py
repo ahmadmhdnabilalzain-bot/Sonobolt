@@ -397,3 +397,22 @@ def test_loudness_under_its_aim_is_a_remark_and_a_hair_under_moves_nothing():
     assert engineer.propose({"style": "house", "tracks": [], "sections": []}, [near], {"roles": {}, "passages": [], "master": {}}) == []
     rows = engineer.table({}, {"quietest_lufs": -11.2, "masked_bars": 0})
     assert {r["met"] for r in rows if r["after"] is not None} == {"remark", True}
+
+
+def test_what_counts_as_lead_when_who_leads_is_read():
+    lead = standards.lead_role
+    assert standards.LEAD_OVER_HZ == 500.0
+    assert lead({"sound": "lead.supersaw"}, "lead") == "lead"
+    assert lead({"part": "melody"}, "song") == "lead" and lead({"part": "music"}, "song") == "lead"
+    for way in ({"under": "melody"}, {"hook": "lead"}, {"tune": "hook"}):             # it plays the song's own tune
+        assert lead({"sound": "guitar.nylon", "play": [way]}, "chords") == "lead"
+    assert lead({"sound": "pad.warm"}, "texture") == "texture"
+    assert lead({"sound": "pad.warm", "role": "lead", "play": [{"pattern": "x"}]}, "lead") != "lead"   # a pad is no lead
+    assert lead({"sound": "bass.house", "play": [{"tune": "riff"}]}, "bass") == "bass"
+    assert lead({"part": "melody", "role": "texture"}, "texture") == "texture"
+
+
+def test_a_leader_far_over_the_drums_is_said_and_not_moved():
+    over = standards._fault(standards.standard("lead_over_drums"), "drop", 12.0, leader="lead")
+    assert over["remark"] and over["severity"] == 0 and standards.line(over).startswith("remark: ")
+    assert engineer.propose({"style": "house", "tracks": [], "sections": []}, [over], {"roles": {}, "passages": [], "master": {}}) == []

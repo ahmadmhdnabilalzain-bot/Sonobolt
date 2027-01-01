@@ -140,6 +140,17 @@ def notes_of(track: dict, sound, score: dict, material, clock: Clock, *, tuned: 
         elif "notes" in play:
             length = play["bars"]
             rows = [(n[0], n[1], n[2], sc.midi(n[3]) + cents, n[4] if len(n) > 4 else 0.8, 0.0) for n in play["notes"]]
+        elif "hook" in play:
+            from . import instrument_fit           # deferred: it reads every instrument
+
+            if instrument_fit.hook_of(material) is None:
+                raise RenderError(f"track {track['name']!r}: the song has no sung hook")
+            how = {"octave": int(play.get("octave", 0))}
+            shift = float(play.get("pitch", 0))
+            made = (instrument_fit.gaps(material, how, play["song"], play["from"], semitones=shift) if play["hook"] == "gaps"
+                    else instrument_fit.lead(material, how, play["from"], play["to"], semitones=shift))
+            length = made["bars"] if made else 1
+            rows = [(n[0], n[1], n[2], sc.midi(n[3]) + cents, n[4], 0.0) for n in made["notes"]] if made else []
         elif "under" in play:
             a, b = play["song"]
             length = max(int(math.ceil(b - a - 1e-9)), 1)

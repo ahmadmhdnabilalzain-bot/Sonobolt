@@ -1292,10 +1292,10 @@ def test_hits_squeezed_by_the_master_are_a_fault(lost, state):
 
 
 def _lead_at(db_over_drums: float, voice: float = 0.0):
-    """An ``edit`` that sets the lead ``db_over_drums`` against the drums above 150 Hz in the first drop, and the voice at ``voice`` times the lead."""
+    """An ``edit`` that sets the lead ``db_over_drums`` against the drums above 500 Hz in the first drop, and the voice at ``voice`` times the lead."""
     def edit(tracks):
         a, b = int(_bar_s(21) * RATE), int(_bar_s(29) * RATE)
-        sos = butter(4, 150, "highpass", fs=RATE, output="sos")
+        sos = butter(4, checks.LEAD_OVER_HZ, "highpass", fs=RATE, output="sos")
 
         def power(x):
             return float(np.mean(sosfilt(sos, x[a:b].mean(axis=1)) ** 2))
@@ -1309,7 +1309,7 @@ def _lead_at(db_over_drums: float, voice: float = 0.0):
     return edit
 
 
-def test_who_leads_the_drop_is_the_loudest_part_over_150_hz():
+def test_who_leads_the_drop_is_the_loudest_part_over_500_hz():
     def read(**how):
         score = _score()
         score["sections"] = [x for x in score["sections"]]
@@ -1318,7 +1318,8 @@ def test_who_leads_the_drop_is_the_loudest_part_over_150_hz():
         return lines(score, ("lead_share",), edit=_lead_at(**how))["lead_share"]
     assert read(db_over_drums=5).state == "ok", read(db_over_drums=5)
     buried = read(db_over_drums=-6)
-    assert buried.state == "fault" and "under the drums" in buried.text and buried.bar == 21, buried
+    assert buried.state == "fault" and "under the 3 dB" in buried.text and buried.bar == 21, buried
+    assert read(db_over_drums=1.5).state == "fault" and read(db_over_drums=9).state == "ok"
     assert read(db_over_drums=11).state == "unsure"
     drowned = read(db_over_drums=5, voice=2.0)
     assert drowned.state == "fault" and "louder" in drowned.text, drowned

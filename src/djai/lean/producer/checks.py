@@ -35,7 +35,7 @@ PHRASE = 4                                   # bars: as ``song_check`` counts ph
 AUDIBLE_DB = 18.0                            # a part this far under the mix is not heard as itself (chosen)
 SUNG_UNDER_DB, SUNG_BAR = 12.0, 0.35         # as ``song_check.sheet``: sung is within 12 dB of the usual singing; a third of a bar
 LOW_HZ, BRIGHT_HZ = 120.0, 4000.0
-SINGER_MOST, LEAD_OVER_HZ = 2, 150.0           # semitones a take may move without a "why" (the lead's rule); who leads is read above this
+SINGER_MOST, LEAD_OVER_HZ = 2, standards.LEAD_OVER_HZ           # semitones a take may move without a "why" (the lead's rule); who leads is read above this
 # The low end (DJAI-711): a released remix stands 9 to 10 dB under its whole at 35 to 62 Hz between the kicks, the refused trial 15 to 17.
 SUB_HZ, SUB_DB, SUNG_SUB_DB = (35.0, 62.0), -12.0, -20.0          # under the whole, with a beat; where the singer stands without one
 BASS_TOP_HZ = 80.0                                                 # a bass whose lowest partial lies above this is an octave up
@@ -360,7 +360,7 @@ class _Remix:
     def notes(self, track: dict, every: bool = False) -> list:
         """The hits the score asks of a drum track, as the renderer counts them (swing included, no groove), in order.
         ``every``: the notes of a pitched track as well."""
-        plays = [p for p in track.get("play") or [] if "pattern" in p or "hits" in p or (every and ("notes" in p or "under" in p or p.get("tune") in self.material.tunes))]
+        plays = [p for p in track.get("play") or [] if "pattern" in p or "hits" in p or (every and ("notes" in p or "under" in p or "hook" in p or p.get("tune") in self.material.tunes))]
         clock = render_parts.Clock(self.bpm, self.rate)
         return render_parts.notes_of({**track, "play": plays, "groove": 0}, None, self.score, self.material, clock) if plays else []
 
@@ -1612,8 +1612,8 @@ def _lead_share(r: _Remix) -> Line:
     def group(t: dict) -> str:
         if t.get("part") in VOICE_PARTS:
             return "voice"
-        role = r.role(t)
-        if role == "lead" or (t.get("part") in ("melody", "music") and "role" not in t):
+        role = standards.lead_role(t, r.role(t))
+        if role == "lead":
             return "lead"
         return "drums" if role in ("kick", "snare", "hats", "percussion") or t.get("part") == "drums" else "bass" if role == "bass" or t.get("part") == "bass" else "rest"
     sos = butter(4, LEAD_OVER_HZ, "highpass", fs=r.rate, output="sos")
@@ -1635,16 +1635,16 @@ def _lead_share(r: _Remix) -> Line:
         over = _db(power[who]) - _db(power.get("drums", 0))
         rival = max((k for k in power if k != who), key=power.get, default=None)
         told.append(f"{x['name']}: {whose} {over:+.0f} dB over the drums, {share:.1f} dB of all")
-        if power.get("drums", 0) > 1e-9 and over < 0:
-            wrong.append((x, f"{x['name']}: {whose} lies {-over:.0f} dB under the drums"))
+        if power.get("drums", 0) > 1e-9 and over < told_row["low"]:
+            wrong.append((x, f"{x['name']}: {whose} stands {over:+.1f} dB over the drums, under the {told_row['low']:g} dB it needs"))
         elif rival and power[rival] > power[who]:
             wrong.append((x, f"{x['name']}: the {'singer' if rival == 'voice' else rival} is louder than {whose}, who leads it"))
-        elif power.get("drums", 0) > 1e-9 and not told_row["low"] <= over <= told_row["high"]:
-            doubt.append((x, f"{x['name']}: {whose} stands {over:+.0f} dB over the drums, released drops {told_row['low']:g} to {told_row['high']:g}"))
+        elif power.get("drums", 0) > 1e-9 and over > told_row["high"]:
+            doubt.append((x, f"{x['name']}: {whose} stands {over:+.0f} dB over the drums; above {told_row['high']:g} dB is only a remark"))
     said = wrong or doubt
     return Line("lead_share", FAULT if wrong else UNSURE if doubt else OK, int(said[0][0]["from"]) if said else None,
                 ("; ".join(words for _, words in said) if said else "Who leads each drop is its loudest part (" + "; ".join(told) + ")") + ". Measured on the tracks "
-                f"above {LEAD_OVER_HZ:.0f} Hz, before the buses. The range rests on four released drops split by a splitter: outside it is a thing to listen to.")
+                f"above {LEAD_OVER_HZ:.0f} Hz, before the buses. The figure is the lead's rule, read without the kick's body: nobody has checked it by ear.")
 
 
 def _figures(r: _Remix) -> list[tuple[dict, dict]]:

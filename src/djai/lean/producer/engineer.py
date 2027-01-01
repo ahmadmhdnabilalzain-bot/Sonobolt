@@ -187,6 +187,8 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
             deepest = standards.standard("clip")["high"]
             add("clip", f, f"master clip_db held at {deepest:g} (it had gone to {f['value']:g}: the hits get blunt)",
                 lambda s, d=deepest: s.setdefault("master", {}).update(clip_db=d))
+        elif kind == "lead_over_drums" and f["off"] > 0:
+            continue                      # far over the drums is only a remark: nothing is moved for it
         elif kind in ("lead_over_drums", "leader_loudest") and p:
             who = f["leader"]
             names = [n for n in p["tracks"] if roles[n] == who]
