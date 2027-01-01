@@ -10,6 +10,7 @@ returns the very array it was given.
 """
 from __future__ import annotations
 
+import json
 import os
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -55,7 +56,8 @@ class Choice:
         return value
 
     def said(self, name: str) -> str:
-        return f"{name} {'/'.join(map(str, self.options))}, usually {self.default}" + (f": {self.words}" if self.words else "")
+        options = "/".join(json.dumps(o) for o in self.options)
+        return f"{name} {options}, usually {json.dumps(self.default)}" + (f": {self.words}" if self.words else "")
 
 
 @dataclass(frozen=True)

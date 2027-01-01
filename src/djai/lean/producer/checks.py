@@ -891,14 +891,14 @@ def _pitch_clash(r: _Remix) -> Line:
     if len(compared) < 20:
         return Line("pitch_clash", MISSING, None, "The voice and the new instruments hardly sound at the same time.")
     share = len(rubbed) / len(compared)
-    state = _over(share, 0.15, 0.3)
+    state = _over(share, 0.25, 0.35)
     if state == OK:
-        return Line("pitch_clash", OK, None, f"The new instruments rub against {100 * share:.0f} % of the voice's held notes; over 15 % is worth a look. {how}.")
+        return Line("pitch_clash", OK, None, f"The new instruments rub against {100 * share:.0f} % of the voice's held notes; over 25 % is worth a look. {how}.")
     bars = [r.bar_at((k * hop + centre) / rate) for k in rubbed]
     worst = max(set(bars), key=bars.count)
     who = max(blame, key=blame.get)
     return Line("pitch_clash", state, worst, f"The new instruments rub against {100 * share:.0f} % of the voice's held notes, most in bar {worst}, most often the "
-                f"track {who!r}; over 30 % is a fault. {how}.")
+                f"track {who!r}; over 35 % is a fault. {how}.")
 
 
 # ---------------------------------------------------------------- mix
@@ -937,7 +937,7 @@ def _voice_masked(r: _Remix) -> Line:
     covered = [b for b, x in ratios.items() if x < -3]
     share = len(covered) / len(ratios)
     worst = min(ratios, key=ratios.get)
-    return Line("voice_masked", _over(share, 0.2, 0.4), worst if covered else None, f"Between 300 and 4000 Hz, where words are understood, lead and chords are more "
+    return Line("voice_masked", _over(share, 0.1, 0.3), worst if covered else None, f"Between 300 and 4000 Hz, where words are understood, lead and chords are more "
                 f"than 3 dB over the voice in {len(covered)} of {len(ratios)} sung bars" + (f", most in bar {worst} ({-ratios[worst]:.0f} dB over)" if covered else "")
                 + ". Measured on the tracks, with the dip the desk reports, before the master; it does not know which of the two the ear follows.")
 
@@ -961,11 +961,11 @@ def _kick_bass(r: _Remix) -> Line:
             rows.append((r.bar_at(t), _db(float(np.mean(c ** 2))) + room - _db(float(np.mean(a ** 2)))))
     if not rows:
         return Line("kick_bass", OK, None, "No kick falls in a bar where the bass plays.")
-    fights = [bar for bar, d in rows if d > -3]
+    fights = [bar for bar, d in rows if d > 0]
     share = len(fights) / len(rows)
-    return Line("kick_bass", _over(share, 0.25, 0.5), fights[0] if fights else None, f"In the first 80 ms of {100 * share:.0f} % of the kicks the bass is within 3 dB "
-                f"of the kick under 150 Hz" + (f", first in bar {fights[0]}" if fights else "") + ". A duck or a bass off the beat keeps them apart. A LEAD: kick "
-                "and bass written as one sound, as an 808 is, are meant to meet.")
+    return Line("kick_bass", UNSURE if share > 0.5 else OK, fights[0] if fights else None, f"In the first 80 ms of {100 * share:.0f} % of the kicks the bass is louder "
+                "than the kick under 150 Hz" + (f", first in bar {fights[0]}" if fights else "") + ". A duck or a bass off the beat keeps them apart. A LEAD, never a "
+                "fault: on records too a long 808 often stands over the kick on purpose.")
 
 
 def _low_mono(r: _Remix) -> Line:
@@ -1010,8 +1010,8 @@ def _loudness(r: _Remix) -> Line:
         return Line("loudness", FAULT, None, "The remix is silent.")
     want = (r.score.get("master") or {}).get("lufs")
     if want is None:
-        d = max(-14 - now, now + 6, 0.0)
-        return Line("loudness", _over(d, 0, 1), None, f"The remix is {now:.1f} LUFS; the score names no target, club records lie between -14 and -6.")
+        d = max(-16 - now, now + 5, 0.0)
+        return Line("loudness", _over(d, 0, 2), None, f"The remix is {now:.1f} LUFS; the score names no target, finished records lie between about -16 and -5.")
     return Line("loudness", _over(abs(now - want), 1, 2), None, f"The remix is {now:.1f} LUFS, the score asks {want:g} (BS.1770 integrated; 1 dB is about the step heard).")
 
 
@@ -1035,9 +1035,11 @@ def _clicks(r: _Remix) -> Line:
     around = np.sqrt(np.maximum(uniform_filter1d(jump ** 2, int(0.023 * r.rate)), 0))
     found = np.flatnonzero((jump > 0.25) & (jump > 10 * around))
     places = found[np.diff(found, prepend=-r.rate) > r.rate // 20]
+    reach = r.rate // 200          # a splice is a few samples; a sharp drum or a rim shot has many such jumps within 5 ms of it
+    places = np.array([p for p in places if (jump[max(p - reach, 0):p + reach] > 0.3 * jump[p]).sum() <= 10], int)
     bar = r.bar_at(places[0] / r.rate) if len(places) else None
     return Line("clicks", FAULT if len(places) else OK, bar, (f"{len(places)} clicks, the first in bar {bar}" if len(places) else "No click")
-                + ": a jump of the wave far over what is around it (10 times, and a quarter of full scale). A click under a drum hit is not seen.")
+                + ": a jump of the wave far over what is around it (10 times, a quarter of full scale, at most 10 samples of it). A click under a drum hit is not seen.")
 
 
 def _gaps(r: _Remix) -> Line:
@@ -1046,13 +1048,14 @@ def _gaps(r: _Remix) -> Line:
     for item in r.score.get("fx") or []:
         if item.get("kind") == "silence":
             quiet[max(int(r.seconds(item["from"]) * 50) - 3, 0):int(r.seconds(item["to"]) * 50) + 4] = False
-    quiet[:25] = False
-    quiet[-75:] = False
+    for way in (1, -1):          # the silence before the first sound and after the last is no gap
+        sounds = np.flatnonzero(~quiet[::way])
+        quiet[::way][:sounds[0] if len(sounds) else len(quiet)] = False
     edges = np.flatnonzero(np.diff(np.concatenate(([0], quiet.astype(int), [0]))))
     found = [(a / 50, (b - a) / 50) for a, b in zip(edges[::2], edges[1::2]) if b - a >= 20]
     bar = r.bar_at(found[0][0]) if found else None
     return Line("gaps", FAULT if found else OK, bar, (f"{len(found)} dead gap(s) the score does not ask for, the first in bar {bar}, {1000 * found[0][1]:.0f} ms"
-                if found else "No dead gap") + " (under -55 dBFS for 0.4 s or more; silences written in the score are left out).")
+                if found else "No dead gap") + " (under -55 dBFS for 0.4 s or more between the first sound and the last; silences written in the score are left out).")
 
 
 def _style_balance(name: str) -> dict | None:

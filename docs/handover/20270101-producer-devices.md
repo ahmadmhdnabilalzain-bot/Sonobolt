@@ -1,7 +1,7 @@
 # Producer: the devices (1 January 2027)
 
 **State: implemented and measured; nothing has been heard.** `src/djai/lean/producer/devices*.py`, tests in
-`tests/test_lean_producer_devices.py` (55, about 5 s). The part is not "done" in the sense of DJAI-689: it is not on main.
+`tests/test_lean_producer_devices.py` (61, about 5 s). The part is not "done" in the sense of DJAI-689: it is not on main.
 
 ## What it does
 
@@ -10,7 +10,9 @@ The door is `devices.py`; its docstring is the manual for callers, `manual()` is
 | Call | For |
 | --- | --- |
 | `strip(kind, **settings)`, `chain(...)`, `run(device, x, tail_s=0)` | one device or a row of them; settings checked |
-| `problems(strip)` | what `score.check` asks about a score's `strip` |
+| `problems(strip)`, `chain_of(strip)` | what `score.check` asks about a score's `strip`, and the chain it means |
+| `strip("duck", ..., curve="pump"/"soft"/"gate", below=hz)` | the score's `duck` words |
+| `grooved(places, groove, amount)` | a track's `groove`: (bar, step) from 0 moved towards a template or 16 offsets |
 | `preset(role, style)`, `bus(name)`, `master(style, lufs=...)` | starting chains; the master reports what it reached |
 | `returns("room"/"hall"/"echo", bpm)` | the score's `sends` |
 | `clear(name)` | `dynamic_eq` settings that keep one part clear of another (the caller adds `key`) |
@@ -27,8 +29,8 @@ saturation curve; `limiter`'s envelope and gain; `mastering`'s loudness measure.
 - **A strip takes a whole part in one call** and refuses a second chunk: it may look ahead (a duck at its depth on the
   hit, band splits without phase shift).
 - **The master's ceiling is -1 dBTP** (DJAI-446, DJAI-496, `booth.engine`), not `mastering.py`'s -6 dBTP, which belongs to
-  the Mix delivery and would put the score's -14 to -6 LUFS out of reach. DJAI-496 also says finished songs are at
-  -14 LUFS, while the score allows up to -6: that question is open for the lead.
+  the Mix delivery and would put the score's -14 to -6 LUFS out of reach. The loudness is the style's, not DJAI-496's
+  -14 LUFS (the lead's answer; DJAI-692 gives -7.4 to -10.8 LUFS for the owner's four example remixes).
 - The master's limiter takes at most 8 dB (`max_limit_db`). A louder ask is not forced; `report["said"]` says so.
 - `move` takes the **finished curve**, one value per frame. How a score's points and shapes become a curve is the
   renderer's.
@@ -54,6 +56,9 @@ melody and voice; 4 cores; the loudness read again with `pyloudnorm`):
 
 Role chains: 3 to 6 s each on four minutes. Twelve devices in a row (far more than a channel has): 15 to 16 s.
 A filter sweep over four minutes: 5 s. The de-esser worked on 3 to 18 % of the three voices.
+
+The loudest of those examples, -7.4, lies above what the rough sums reached (-8.3 to -8.9 at the 8 dB cap). A real
+remix's drums may be denser; if not, `clip_db` and `max_limit_db` are the knobs, to be set by ear.
 
 These say the devices do what is written. They do not say it sounds good, that a remix's real mix can reach its target,
 or what the limiter's 5 to 8 dB does to the drums.
