@@ -8,10 +8,13 @@ nothing has been accepted by ear: nobody has listened to any of it.**
 
 | Call | What comes back |
 | --- | --- |
-| `take(song, part, a, b, bpm, stretch=1, pitch=0, fit="auto", fade=(0, 0), raw=False)` | `(frames, 2)` float32, exactly `frames_of(a, b, bpm, stretch)` long. Voices come cleaned. `fade` is in beats of the remix |
+| `take(song, part, a, b, bpm, stretch=1, pitch=0, fit="auto", fade=(0, 0), raw=False, tune=False)` | `(frames, 2)` float32, exactly `frames_of(a, b, bpm, stretch)` long. Voices come cleaned. `fade` is in beats of the remix |
 | `remarks(song, part, a, b, bpm, stretch=1, pitch=0, fit="auto")` | plain sentences for the producer: speed, a word or held note cut at an end (with a bar where nothing is sung), far pitch |
 | `chop(song, chop, name)` | a `Sound` (kind `notes`): an event with pitch 0 plays the cut as a drum, with a pitch it plays it moved from `root`; not registered |
-| `clean(x, words, width)` | the cleaning alone |
+| `clean(x, words)` | the cleaning alone: also tames pops and turns loud breaths down (never out) |
+| `cut_points(song)`, `snap(song, a, b)` | the song bars where the singer pauses; `snap` moves a take's ends there or raises `ValueError` |
+| `voice_tune.strays(song)`, `take(..., tune=True)` | notes clearly out, and the take with them corrected |
+| `voice_loops.ranked`, `shapes`, `lower`, `tool` | loops and chops for drops and builds; `tool` is the agent's `loops` |
 | `stutter`, `throw`, `double`, `octave_layer`, `lead_in`, `pad` | audio from audio; `throw` is longer than its input by the echoes, `lead_in` ends where the word begins |
 
 Parts: `voice`, `music`, `melody`, `drums`, `bass`; `lead` and `backing` only if the song folder holds them (today's booth
@@ -136,6 +139,37 @@ The syllable levels are this page's own definition (150 ms from each onset, loud
 original's spread smaller than the lead's does (3.2 and 6.1 against 5.1 and 10.3; peak over average agrees), so compare the
 changes, not the values. The echo and room add side signal. The -20 dB of the remix includes beat that leaked through the
 splitter; ours is left drier, and `sends` is the knob. s sounds did not rise on any of the three.
+
+## Breaths, pops, de-esser, stray notes, cuts (board row 9)
+Songs 66 (at 128) and 99 (at 125); nothing heard.
+
+| 5 to 9 kHz in s sounds against the vowels, dB | song 66 | song 99 |
+| --- | --- | --- |
+| split voice, untouched | -12.5 | -12.3 |
+| cleaned take | -15.3 | -16.3 |
+| **rendered** by the renderer, singer's chain without its de-esser | -7.6 | -8.0 |
+| rendered, whole chain | -13.8 | -14.1 |
+
+32 bars each; 62 s frames on song 66, only 9 on song 99.
+- **Breaths:** 41 on song 66 (9.9 a minute), 31 on song 99 (6.2). Median from 9 to 16, and from 13 to 18 dB under the
+  loud level; none turned down 20 dB or more. **Pops:** 0 and 1 places touched. A test has one made pop and breath.
+- **Cut points** (a pause of an eighth at 24 dB under loud; a breath lies under that): 12.6 a minute on 66, 8.3 on 99. Of
+  the lead's seven good places on 66, ours has 19.0, 26.25 (26.1), 53.75 (53.9), 80.75 (80.65) and 118.0. At 42.2 and
+  96.85 the voice is 15 and 21 dB under loud, so no pause is found there.
+- **Stray notes:** none found on 66 (39 held notes) or 99 (93). The correction has run on made signals only.
+
+## Loops and chops (board row 10)
+`voice_loops`: lines run from pause to pause (0.5 to 4.25 bars), ranked by: comes back, on the hook or chorus, strong,
+clearly pitched, no music leaking round it, short, starts on or just before a beat. Shapes: whole then halved, call and
+answer (the song's `hook` on `lead.pluck`), chopped syllables, held word, and an 8-bar build of 1, 1/2, 1/4, 1/8 bar
+loops. The halved line and the chops cut inside a line, at a syllable. `lower` adds a copy 3 to 5 semitones under.
+
+On songs 66, 99 and 100: four candidates each (of 110, 46 and 19 lines), none cut in singing at either end, on the cleaned
+voice or the untouched split; every shape of the best line passes `score.check` and renders (the answer track was left
+out of the render). 15 to 19 s a song to rank. Which line is the better one is a reading, not a taste.
+
+**Two lines outside this part's files:** `agent.TOOLS` has `"loops": voice_loops.tool`; `render.py` passes the remix's
+tempo to `voice.chop`, so that a chop's beats are the remix's and loops stay on the grid.
 
 ## What phrase fitting can and cannot do
 Song 100 (dense singing, no word timings), the plan over the whole song at each speed (speed = (remix bpm / song bpm) /
