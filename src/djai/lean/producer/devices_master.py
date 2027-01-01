@@ -36,6 +36,13 @@ MARGIN_DB = 0.05
 NEAR_LU = 0.3
 
 
+def _frames(name: str, value) -> np.ndarray:
+    frames = np.asarray(value, np.int64)
+    if frames.ndim != 1 or (frames < 0).any():
+        raise ValueError(f"{name}: a list of frames, none under 0")
+    return frames
+
+
 class Master(Strip):
     kind = "master"
     words = "the last chain: tilt, mid/side and width by band, glue, clip and limit to a loudness, never over the true-peak ceiling"
@@ -55,6 +62,7 @@ class Master(Strip):
         "max_limit_db": Num(0, 18, 8, "the most the limiter takes off"),
         "keep_db": Num(0, 18, 1.0, "the most attack the hits may lose, dB; 18: no limit"),
         "least_crest_db": Num(0, 18, 9.0, "peak over average of the loudest stretches never under this; 0: no floor"),
+        "hits": Data((), "frames of the kick and snare hits in the part given; named, they alone are judged", _frames),
         "fixed_gain_db": Num(-40, 60, -40, "use this gain into the limiter instead of searching (-40: search)"),
     }
 
@@ -77,7 +85,7 @@ class Master(Strip):
                                "max_limiting_db": 0.0, "said": "under the ceiling as it is"}
                 return y
         y = y / top                                             # from here the highest sample is 0 dBFS
-        hits = Hits(x / float(np.abs(x).max()), s["keep_db"], s["least_crest_db"], rate)       # the mix as it came in
+        hits = Hits(x / float(np.abs(x).max()), s["keep_db"], s["least_crest_db"], rate, s["hits"])       # the mix as it came in
         clip_db = s["clip_db"] if s["keep_db"] >= 18 else min(s["clip_db"], 2 * s["keep_db"])
         while clip_db > 0:          # counted from the mix's own peaks: one stray spike must not use up the clipper
             shaved = Clip(relative=True, ceiling_db=-clip_db, knee_db=min(3.0, clip_db), keep_db=18).apply(y)      # judged here

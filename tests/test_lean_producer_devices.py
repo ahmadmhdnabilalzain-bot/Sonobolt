@@ -611,6 +611,32 @@ def test_a_clip_goes_no_deeper_than_its_hits_bear():
     assert np.array_equal(d.run(d.strip("clip", **wish), held), d.run(d.strip("clip", keep_db=18, **wish), held))
 
 
+def test_the_master_judges_the_kick_and_snare_it_is_told_of():
+    def drum(amp, body, seconds):
+        t = np.arange(int(seconds * RATE)) / RATE
+        v = body * np.sin(2 * np.pi * 180 * t)
+        v[:132] += amp * np.sin(2 * np.pi * 900 * t[:132])
+        return np.repeat(v[:, None], 2, axis=1).astype(np.float32)
+
+    x = noise(12.0, 0.003, 3) + sine(55, 12.0, 0.01)
+    named = []
+    for k in range(94):                                 # a loud hat on most eighths: they outvote the kicks
+        a = k * RATE // 8 + 2000
+        if k % 8 == 0:
+            x[a:a + RATE // 10] += drum(0.5, 0.25, 0.1)                     # the kick: less spike, more body
+            named.append(a)
+        else:
+            x[a:a + RATE // 10] += drum(0.75, 0.02, 0.1)
+    from djai.lean.mastering import _env_1ms, attack_crest_db
+    bins = np.array(named) // round(RATE / 1000)
+    attack = lambda v: attack_crest_db(_env_1ms((v / np.abs(x).max()).astype(np.float32), RATE), bins)
+    told = d.master("club", lufs=-6, max_limit_db=18, least_crest_db=0, hits=named)
+    y = d.run(told, x)
+    assert float(np.median(attack(x) - attack(y))) <= 1.1 and told.report["hits_judged"] == len(named)
+    with pytest.raises(ValueError):
+        d.master("club", hits=[-1])
+
+
 def test_no_master_preset_carries_a_clip_depth():
     assert all(d.master(style).set["clip_db"] == 0 and d.master(style).set["keep_db"] == 1 for style in d.STYLES)
 

@@ -20,7 +20,8 @@ class Hits:
     gain then runs the limiter over half a minute instead of the whole song. A short or sparse part is judged whole.
     """
 
-    def __init__(self, x: np.ndarray, keep_db: float, least_crest_db: float, rate: int):
+    def __init__(self, x: np.ndarray, keep_db: float, least_crest_db: float, rate: int, at=()):
+        """``at``: the frames of the hits that count (kick and snare), where the caller knows them; empty: they are found."""
         self.keep, self.rate, self.bin = keep_db, rate, max(1, int(round(rate / 1000)))
         env, power = self._bins(x, None)
         window = min(3000, len(env))                                    # 3 s of 1 ms bins
@@ -29,7 +30,9 @@ class Hits:
             loud = np.array([power[a:b].mean() for a, b in windows])
             windows = [w for w, p in zip(windows, loud) if p >= np.percentile(loud, 70)]
             windows = [windows[i] for i in np.unique(np.linspace(0, len(windows) - 1, min(len(windows), MOST_WINDOWS)).round().astype(int))]
-        onsets = np.array([k for k in find_onsets(env) if k + 121 < len(env)], int)
+        named = np.unique(np.asarray(at, int) // self.bin)
+        found = named[named >= 5] if len(named) else find_onsets(env)
+        onsets = np.array([k for k in found if k + 121 < len(env)], int)
         bins = np.unique(np.concatenate([np.arange(a, b) for a, b in windows])) if windows else np.arange(len(env))
         inside = onsets[np.isin(onsets, bins) & np.isin(onsets + 121, bins)]
         if len(inside) < 8:                                             # a short or sparse part: judge every hit it has
@@ -40,7 +43,8 @@ class Hits:
         env, power = env[bins], power[bins]
         # the loud hits (kick, snare, clap) are judged by themselves too: a limiter cuts them, and many quiet ones would hide it
         peaks = np.array([env[k:k + 11].max() for k in self.onsets])
-        self.strong = peaks >= np.percentile(peaks, STRONG_PCT) if len(peaks) else np.empty(0, bool)
+        cut = 0 if len(named) else STRONG_PCT                    # named hits are all loud ones: one median over them
+        self.strong = peaks >= np.percentile(peaks, cut) if len(peaks) else np.empty(0, bool)
         self.before = attack_crest_db(env, self.onsets) if len(self.onsets) else np.empty(0)
         came = self._crest(env, power)
         # a mix that came in flatter than the floor is not asked to be peakier than it was
