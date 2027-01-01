@@ -1,0 +1,2400 @@
+{
+ "style": "house",
+ "variant": "piano",
+ "bpm": 124,
+ "bars": 160,
+ "key": "D minor",
+ "sections": [
+  {
+   "name": "mix-in 1",
+   "kind": "intro",
+   "from": 1,
+   "to": 9,
+   "energy": 0.7,
+   "why": "no bass: the form leaves it out here"
+  },
+  {
+   "name": "hook 1",
+   "kind": "chorus",
+   "from": 9,
+   "to": 17,
+   "energy": 0.75,
+   "why": "no bass: the form leaves it out here"
+  },
+  {
+   "name": "verse 1",
+   "kind": "verse",
+   "from": 17,
+   "to": 56,
+   "energy": 0.3
+  },
+  {
+   "name": "ride 1",
+   "kind": "chorus",
+   "from": 56,
+   "to": 76,
+   "energy": 0.7
+  },
+  {
+   "name": "build 1",
+   "kind": "build",
+   "from": 76,
+   "to": 80,
+   "energy": 0.7,
+   "why": "no bass: the form leaves it out here; 4 bars as the form 'built drops' has them, measured on the first example pair"
+  },
+  {
+   "name": "drop-hook 1",
+   "kind": "drop",
+   "from": 80,
+   "to": 88,
+   "energy": 0.9
+  },
+  {
+   "name": "drop-hook 2",
+   "kind": "drop",
+   "from": 88,
+   "to": 96,
+   "energy": 1.0
+  },
+  {
+   "name": "break 1",
+   "kind": "break",
+   "from": 96,
+   "to": 106,
+   "energy": 0.3
+  },
+  {
+   "name": "ride 2",
+   "kind": "chorus",
+   "from": 106,
+   "to": 125,
+   "energy": 0.75
+  },
+  {
+   "name": "build 2",
+   "kind": "build",
+   "from": 125,
+   "to": 129,
+   "energy": 0.75,
+   "why": "no bass: the form leaves it out here; 4 bars as the form 'built drops' has them, measured on the first example pair"
+  },
+  {
+   "name": "drop-hook 3",
+   "kind": "drop",
+   "from": 129,
+   "to": 137,
+   "energy": 0.9
+  },
+  {
+   "name": "drop-hook 4",
+   "kind": "drop",
+   "from": 137,
+   "to": 145,
+   "energy": 1.0
+  },
+  {
+   "name": "hook 2",
+   "kind": "chorus",
+   "from": 145,
+   "to": 153,
+   "energy": 0.85,
+   "why": "no bass: the form leaves it out here"
+  },
+  {
+   "name": "mix-out 1",
+   "kind": "outro",
+   "from": 153,
+   "to": 161,
+   "energy": 0.6,
+   "why": "no bass: the form leaves it out here"
+  }
+ ],
+ "chords": [
+  [
+   88,
+   "A"
+  ],
+  [
+   90.0,
+   "Dm"
+  ],
+  [
+   91.0,
+   "Am"
+  ],
+  [
+   91.5,
+   "D7"
+  ],
+  [
+   92,
+   "A"
+  ],
+  [
+   94.0,
+   "Dm"
+  ],
+  [
+   95.0,
+   "Am"
+  ],
+  [
+   95.5,
+   "D7"
+  ],
+  [
+   137,
+   "A"
+  ],
+  [
+   139.0,
+   "Dm"
+  ],
+  [
+   140.0,
+   "Am"
+  ],
+  [
+   140.5,
+   "D7"
+  ],
+  [
+   141,
+   "A"
+  ],
+  [
+   143.0,
+   "Dm"
+  ],
+  [
+   144.0,
+   "Am"
+  ],
+  [
+   144.5,
+   "D7"
+  ]
+ ],
+ "bass_line": true,
+ "buses": {
+  "bass": {
+   "tracks": [
+    "bass line",
+    "bass line top"
+   ],
+   "level": 2.7,
+   "strip": [
+    {
+     "kind": "glue"
+    }
+   ]
+  },
+  "drums": {
+   "tracks": [
+    "kick",
+    "clap",
+    "open hat",
+    "hats",
+    "shaker",
+    "conga"
+   ],
+   "strip": [
+    {
+     "kind": "clip",
+     "relative": true,
+     "ceiling_db": -5,
+     "knee_db": 4
+    }
+   ]
+  }
+ },
+ "tracks": [
+  {
+   "name": "kick",
+   "sound": "kit.house_kick",
+   "level": 0,
+   "values": {
+    "tune": 55,
+    "length": 0.43,
+    "click": 0.35,
+    "sustain": 0.5,
+    "late_ms": 3.5
+   },
+   "play": [
+    {
+     "pattern": "X...X...X...X...",
+     "from": 1,
+     "to": 9
+    },
+    {
+     "pattern": "X...X...X...X...",
+     "from": 9,
+     "to": 17
+    },
+    {
+     "pattern": "X...X...X...X...",
+     "from": 56,
+     "to": 76
+    },
+    {
+     "pattern": "X...X...X...X...",
+     "from": 106,
+     "to": 125
+    },
+    {
+     "pattern": "X...X...X...X...",
+     "from": 145,
+     "to": 153
+    },
+    {
+     "pattern": "X...X...X...X...",
+     "from": 153,
+     "to": 161
+    },
+    {
+     "pattern": "X...X...X...X...|X...X...X...X..g",
+     "from": 80,
+     "to": 88
+    },
+    {
+     "pattern": "X...X...X...X...|X...X...X...X..g",
+     "from": 88,
+     "to": 96
+    },
+    {
+     "pattern": "X...X...X...X...|X...X...X...X..g",
+     "from": 129,
+     "to": 137
+    },
+    {
+     "pattern": "X...X...X...X...|X...X...X...X..g",
+     "from": 137,
+     "to": 145
+    }
+   ]
+  },
+  {
+   "name": "clap",
+   "sound": "clap.snap",
+   "play": [
+    {
+     "pattern": "....X.......X...",
+     "from": 1,
+     "to": 9
+    },
+    {
+     "pattern": "....X.......X...",
+     "from": 9,
+     "to": 17
+    },
+    {
+     "pattern": "....X.......X...",
+     "from": 56,
+     "to": 76
+    },
+    {
+     "pattern": "....X.......X...",
+     "from": 106,
+     "to": 125
+    },
+    {
+     "pattern": "....X.......X...",
+     "from": 145,
+     "to": 153
+    },
+    {
+     "pattern": "....X.......X...",
+     "from": 153,
+     "to": 161
+    },
+    {
+     "pattern": "....X.......X...|....X.......X..g",
+     "from": 80,
+     "to": 88
+    },
+    {
+     "pattern": "....X.......X...|....X.......X..g",
+     "from": 88,
+     "to": 96
+    },
+    {
+     "pattern": "....X.......X...|....X.......X..g",
+     "from": 129,
+     "to": 137
+    },
+    {
+     "pattern": "....X.......X...|....X.......X..g",
+     "from": 137,
+     "to": 145
+    }
+   ]
+  },
+  {
+   "name": "open hat",
+   "sound": "hat.open",
+   "play": [
+    {
+     "pattern": "..x...x...x...x.",
+     "from": 1,
+     "to": 9
+    },
+    {
+     "pattern": "..x...x...x...x.",
+     "from": 9,
+     "to": 17
+    },
+    {
+     "pattern": "..x...x...x...x.",
+     "from": 56,
+     "to": 76
+    },
+    {
+     "pattern": "..x...x...x...x.",
+     "from": 80,
+     "to": 88
+    },
+    {
+     "pattern": "..x...x...x...x.",
+     "from": 88,
+     "to": 96
+    },
+    {
+     "pattern": "..x...x...x...x.",
+     "from": 106,
+     "to": 125
+    },
+    {
+     "pattern": "..x...x...x...x.",
+     "from": 129,
+     "to": 137
+    },
+    {
+     "pattern": "..x...x...x...x.",
+     "from": 137,
+     "to": 145
+    },
+    {
+     "pattern": "..x...x...x...x.",
+     "from": 145,
+     "to": 153
+    },
+    {
+     "pattern": "..x...x...x...x.",
+     "from": 153,
+     "to": 161
+    }
+   ]
+  },
+  {
+   "name": "hats",
+   "sound": "hat.closed",
+   "swing": 0.14,
+   "play": [
+    {
+     "pattern": "xgogxgogxgogxgog",
+     "from": 80,
+     "to": 88
+    },
+    {
+     "pattern": "xgogxgogxgogxgog",
+     "from": 88,
+     "to": 96
+    },
+    {
+     "pattern": "xgogxgogxgogxgog",
+     "from": 129,
+     "to": 137
+    },
+    {
+     "pattern": "xgogxgogxgogxgog",
+     "from": 137,
+     "to": 145
+    }
+   ]
+  },
+  {
+   "name": "shaker",
+   "sound": "shaker.soft",
+   "swing": 0.14,
+   "play": [
+    {
+     "pattern": "ogxgogxgogxgogxg",
+     "from": 1,
+     "to": 9
+    },
+    {
+     "pattern": "ogxgogxgogxgogxg",
+     "from": 9,
+     "to": 17
+    },
+    {
+     "pattern": "ogxgogxgogxgogxg",
+     "from": 56,
+     "to": 76
+    },
+    {
+     "pattern": "ogxgogxgogxgogxg",
+     "from": 80,
+     "to": 88
+    },
+    {
+     "pattern": "ogxgogxgogxgogxg",
+     "from": 88,
+     "to": 96
+    },
+    {
+     "pattern": "ogxgogxgogxgogxg",
+     "from": 106,
+     "to": 125
+    },
+    {
+     "pattern": "ogxgogxgogxgogxg",
+     "from": 129,
+     "to": 137
+    },
+    {
+     "pattern": "ogxgogxgogxgogxg",
+     "from": 137,
+     "to": 145
+    },
+    {
+     "pattern": "ogxgogxgogxgogxg",
+     "from": 145,
+     "to": 153
+    },
+    {
+     "pattern": "ogxgogxgogxgogxg",
+     "from": 153,
+     "to": 161
+    }
+   ]
+  },
+  {
+   "name": "conga",
+   "sound": "perc.conga_high",
+   "swing": 0.14,
+   "pan": 0.3,
+   "play": [
+    {
+     "pattern": "...g..o....g..o.|...g..o..g.g..o.",
+     "from": 80,
+     "to": 88
+    },
+    {
+     "pattern": "...g..o....g..o.|...g..o..g.g..o.",
+     "from": 88,
+     "to": 96
+    },
+    {
+     "pattern": "...g..o....g..o.|...g..o..g.g..o.",
+     "from": 129,
+     "to": 137
+    },
+    {
+     "pattern": "...g..o....g..o.|...g..o..g.g..o.",
+     "from": 137,
+     "to": 145
+    }
+   ]
+  },
+  {
+   "name": "saidi layer",
+   "rhythm": "saidi",
+   "play": [
+    {
+     "from": 80,
+     "to": 88
+    },
+    {
+     "from": 88,
+     "to": 96
+    },
+    {
+     "from": 129,
+     "to": 137
+    },
+    {
+     "from": 137,
+     "to": 145
+    }
+   ]
+  },
+  {
+   "name": "hook",
+   "part": "melody",
+   "role": "lead",
+   "play": [
+    {
+     "take": [
+      46,
+      50
+     ],
+     "at": 9
+    },
+    {
+     "take": [
+      46,
+      50
+     ],
+     "at": 13
+    },
+    {
+     "take": [
+      46,
+      50
+     ],
+     "at": 80
+    },
+    {
+     "take": [
+      46,
+      50
+     ],
+     "at": 84
+    },
+    {
+     "take": [
+      46,
+      50
+     ],
+     "at": 88
+    },
+    {
+     "take": [
+      46,
+      50
+     ],
+     "at": 92
+    },
+    {
+     "take": [
+      46,
+      50
+     ],
+     "at": 129
+    },
+    {
+     "take": [
+      46,
+      50
+     ],
+     "at": 133
+    },
+    {
+     "take": [
+      46,
+      50
+     ],
+     "at": 137
+    },
+    {
+     "take": [
+      46,
+      50
+     ],
+     "at": 141
+    },
+    {
+     "take": [
+      46,
+      50
+     ],
+     "at": 145
+    },
+    {
+     "take": [
+      46,
+      50
+     ],
+     "at": 149
+    }
+   ],
+   "strip": [
+    {
+     "kind": "eq",
+     "highpass": 170
+    },
+    {
+     "kind": "compressor",
+     "ratio": 2
+    }
+   ],
+   "duck": {
+    "by": "kick",
+    "depth_db": 2,
+    "beats": 0.4
+   }
+  },
+  {
+   "name": "voice",
+   "part": "voice",
+   "play": [
+    {
+     "take": [
+      2,
+      7.5
+     ],
+     "at": 17,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      11.25,
+      28.5
+     ],
+     "at": 23.25,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      30.125,
+      33.5
+     ],
+     "at": 41.125,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      36.5,
+      38.5
+     ],
+     "at": 45.5,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      44.5,
+      50.5
+     ],
+     "at": 48.5,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      50.5,
+      52.5
+     ],
+     "at": 56.5,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      60.5,
+      76.45
+     ],
+     "at": 59.5,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      103.875,
+      104.875
+     ],
+     "at": 76,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      103.875,
+      104.375
+     ],
+     "at": 77,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      103.875,
+      104.375
+     ],
+     "at": 77.5,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      103.875,
+      104.125
+     ],
+     "at": 78,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      103.875,
+      104.125
+     ],
+     "at": 78.25,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      103.875,
+      104.125
+     ],
+     "at": 78.5,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      103.875,
+      104.125
+     ],
+     "at": 78.75,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      103.875,
+      104
+     ],
+     "at": 79,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      103.875,
+      104
+     ],
+     "at": 79.125,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      103.875,
+      104
+     ],
+     "at": 79.25,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      103.875,
+      104
+     ],
+     "at": 79.375,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      103.875,
+      104
+     ],
+     "at": 79.5,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      103.875,
+      104
+     ],
+     "at": 79.625,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      90.34,
+      95.5
+     ],
+     "at": 96.34,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      95.5,
+      111.5
+     ],
+     "at": 106.5,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      111.5,
+      114.5
+     ],
+     "at": 125.5,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    }
+   ],
+   "sends": {
+    "echo": -18,
+    "hall": -20
+   }
+  },
+  {
+   "name": "voice chops",
+   "part": "voice",
+   "role": "voice",
+   "play": [
+    {
+     "take": [
+      103.875,
+      104.875
+     ],
+     "at": 129.875,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      103.875,
+      104.875
+     ],
+     "at": 131.875,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      103.875,
+      104.875
+     ],
+     "at": 133.875,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      103.875,
+      104.875
+     ],
+     "at": 135.875,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      103.875,
+      104.875
+     ],
+     "at": 137.875,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      103.875,
+      104.875
+     ],
+     "at": 139.875,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      103.875,
+      104.875
+     ],
+     "at": 141.875,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      103.875,
+      104.875
+     ],
+     "at": 143.875,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    }
+   ]
+  },
+  {
+   "name": "song under him",
+   "part": "melody",
+   "role": "song",
+   "play": [
+    {
+     "take": [
+      2,
+      7.5
+     ],
+     "at": 17
+    },
+    {
+     "take": [
+      11.25,
+      28.5
+     ],
+     "at": 23.25
+    },
+    {
+     "take": [
+      30.125,
+      33.5
+     ],
+     "at": 41.125
+    },
+    {
+     "take": [
+      36.5,
+      38.5
+     ],
+     "at": 45.5
+    },
+    {
+     "take": [
+      44.5,
+      50.5
+     ],
+     "at": 48.5
+    },
+    {
+     "take": [
+      50.5,
+      52.5
+     ],
+     "at": 56.5
+    },
+    {
+     "take": [
+      60.5,
+      76.45
+     ],
+     "at": 59.5
+    },
+    {
+     "take": [
+      46,
+      50
+     ],
+     "at": 76
+    },
+    {
+     "take": [
+      90.34,
+      95.5
+     ],
+     "at": 96.34
+    },
+    {
+     "take": [
+      95.5,
+      111.5
+     ],
+     "at": 106.5
+    }
+   ]
+  },
+  {
+   "name": "piano",
+   "sound": "piano.house",
+   "role": "chords",
+   "play": [
+    {
+     "comp": "x..x..x...x..x..",
+     "from": 88,
+     "to": 96
+    },
+    {
+     "comp": "x..x..x...x..x..",
+     "from": 137,
+     "to": 145
+    }
+   ]
+  },
+  {
+   "name": "b76 beat kick",
+   "sound": "kit.house_kick",
+   "why": "build@76 snare | beat: the running beat",
+   "level": -16,
+   "moves": {
+    "highpass": [
+     [
+      76.0,
+      30
+     ],
+     [
+      76.7,
+      60,
+      "hold"
+     ],
+     [
+      77.4,
+      110,
+      "hold"
+     ],
+     [
+      78.1,
+      180,
+      "hold"
+     ],
+     [
+      78.8,
+      300,
+      "hold"
+     ]
+    ]
+   },
+   "play": [
+    {
+     "pattern": "X...X...X...X...",
+     "from": 76,
+     "to": 79.5
+    }
+   ]
+  },
+  {
+   "name": "b76 beat clap",
+   "sound": "kit.house_clap",
+   "why": "build@76 snare | beat: the running beat",
+   "level": -23,
+   "play": [
+    {
+     "pattern": "....X.......X...",
+     "from": 76,
+     "to": 79.5
+    }
+   ]
+  },
+  {
+   "name": "b76 beat hat",
+   "sound": "kit.house_hat",
+   "why": "build@76 snare | beat: the running beat",
+   "level": -13,
+   "moves": {
+    "level": [
+     [
+      76,
+      -12
+     ],
+     [
+      79.5,
+      4
+     ]
+    ]
+   },
+   "play": [
+    {
+     "pattern": "x.o.x.o.x.o.x.o.",
+     "from": 76,
+     "to": 78.5
+    },
+    {
+     "pattern": "xxxxxxxxxxxxxxxx",
+     "from": 78.5,
+     "to": 79.5
+    }
+   ]
+  },
+  {
+   "name": "b76 roll",
+   "sound": "snare.tight",
+   "why": "build@76 snare | snare roll_climb: a snare or clap roll that doubles, quarters to thirty-seconds",
+   "moves": {
+    "level": [
+     [
+      76,
+      -5
+     ],
+     [
+      79.49,
+      0
+     ],
+     [
+      79.5,
+      -60,
+      "hold"
+     ]
+    ]
+   },
+   "role": "percussion",
+   "level": -1,
+   "play": [
+    {
+     "pattern": "x...x...x...x...",
+     "from": 76,
+     "to": 77.5
+    },
+    {
+     "pattern": "x.x.x.x.x.x.x.x.",
+     "from": 77.5,
+     "to": 78.5
+    },
+    {
+     "hits": [
+      [
+       1,
+       1.0,
+       0.6,
+       0.0
+      ],
+      [
+       1,
+       2.0,
+       0.62,
+       0.4
+      ],
+      [
+       1,
+       3.0,
+       0.65,
+       0.9
+      ],
+      [
+       1,
+       4.0,
+       0.68,
+       1.3
+      ],
+      [
+       1,
+       5.0,
+       0.7,
+       1.8
+      ],
+      [
+       1,
+       6.0,
+       0.72,
+       2.2
+      ],
+      [
+       1,
+       7.0,
+       0.75,
+       2.6
+      ],
+      [
+       1,
+       8.0,
+       0.78,
+       3.1
+      ]
+     ],
+     "bars": 1,
+     "from": 78.5,
+     "to": 79.0
+    },
+    {
+     "hits": [
+      [
+       1,
+       1.0,
+       0.8,
+       3.5
+      ],
+      [
+       1,
+       1.5,
+       0.81,
+       3.7
+      ],
+      [
+       1,
+       2.0,
+       0.82,
+       3.9
+      ],
+      [
+       1,
+       2.5,
+       0.84,
+       4.2
+      ],
+      [
+       1,
+       3.0,
+       0.85,
+       4.4
+      ],
+      [
+       1,
+       3.5,
+       0.86,
+       4.6
+      ],
+      [
+       1,
+       4.0,
+       0.88,
+       4.8
+      ],
+      [
+       1,
+       4.5,
+       0.89,
+       5.0
+      ],
+      [
+       1,
+       5.0,
+       0.9,
+       5.2
+      ],
+      [
+       1,
+       5.5,
+       0.91,
+       5.5
+      ],
+      [
+       1,
+       6.0,
+       0.93,
+       5.7
+      ],
+      [
+       1,
+       6.5,
+       0.94,
+       5.9
+      ],
+      [
+       1,
+       7.0,
+       0.95,
+       6.1
+      ],
+      [
+       1,
+       7.5,
+       0.96,
+       6.3
+      ],
+      [
+       1,
+       8.0,
+       0.97,
+       6.6
+      ],
+      [
+       1,
+       8.5,
+       0.99,
+       6.8
+      ]
+     ],
+     "bars": 1,
+     "from": 79.0,
+     "to": 79.5
+    }
+   ]
+  },
+  {
+   "name": "b125 beat kick",
+   "sound": "kit.house_kick",
+   "why": "build@125 chord_pulse | beat: the running beat",
+   "level": -16,
+   "moves": {
+    "highpass": [
+     [
+      125.0,
+      30
+     ],
+     [
+      125.7,
+      60,
+      "hold"
+     ],
+     [
+      126.4,
+      110,
+      "hold"
+     ],
+     [
+      127.1,
+      180,
+      "hold"
+     ],
+     [
+      127.8,
+      300,
+      "hold"
+     ]
+    ]
+   },
+   "play": [
+    {
+     "pattern": "X...X...X...X...",
+     "from": 125,
+     "to": 128.5
+    }
+   ]
+  },
+  {
+   "name": "b125 beat clap",
+   "sound": "kit.house_clap",
+   "why": "build@125 chord_pulse | beat: the running beat",
+   "level": -23,
+   "play": [
+    {
+     "pattern": "....X.......X...",
+     "from": 125,
+     "to": 128.5
+    }
+   ]
+  },
+  {
+   "name": "b125 beat hat",
+   "sound": "kit.house_hat",
+   "why": "build@125 chord_pulse | beat: the running beat",
+   "level": -13,
+   "moves": {
+    "level": [
+     [
+      125,
+      -12
+     ],
+     [
+      128.5,
+      4
+     ]
+    ]
+   },
+   "play": [
+    {
+     "pattern": "x.o.x.o.x.o.x.o.",
+     "from": 125,
+     "to": 127.5
+    },
+    {
+     "pattern": "xxxxxxxxxxxxxxxx",
+     "from": 127.5,
+     "to": 128.5
+    }
+   ]
+  },
+  {
+   "name": "b125 pulse",
+   "sound": "chords.supersaw",
+   "why": "build@125 chord_pulse | chord_pulse growing_room: the chord pulsing faster and faster while its filter opens",
+   "moves": {
+    "values.bright": [
+     [
+      125,
+      0.05
+     ],
+     [
+      128.5,
+      0.9,
+      "slow"
+     ]
+    ],
+    "level": [
+     [
+      125,
+      -10
+     ],
+     [
+      128.49,
+      0
+     ],
+     [
+      128.5,
+      -60,
+      "hold"
+     ]
+    ],
+    "hall": [
+     [
+      125,
+      -30
+     ],
+     [
+      128.5,
+      -6,
+      "slow"
+     ]
+    ]
+   },
+   "level": -1,
+   "play": [
+    {
+     "notes": [
+      [
+       1,
+       1,
+       2.8,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       1,
+       2.8,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       1,
+       2.8,
+       "A4",
+       0.75
+      ],
+      [
+       1,
+       5,
+       2.8,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       5,
+       2.8,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       5,
+       2.8,
+       "A4",
+       0.75
+      ],
+      [
+       1,
+       9,
+       2.8,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       9,
+       2.8,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       9,
+       2.8,
+       "A4",
+       0.75
+      ],
+      [
+       1,
+       13,
+       2.8,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       13,
+       2.8,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       13,
+       2.8,
+       "A4",
+       0.75
+      ]
+     ],
+     "bars": 1,
+     "from": 125,
+     "to": 126.5
+    },
+    {
+     "notes": [
+      [
+       1,
+       1,
+       1.4,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       1,
+       1.4,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       1,
+       1.4,
+       "A4",
+       0.75
+      ],
+      [
+       1,
+       3,
+       1.4,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       3,
+       1.4,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       3,
+       1.4,
+       "A4",
+       0.75
+      ],
+      [
+       1,
+       5,
+       1.4,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       5,
+       1.4,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       5,
+       1.4,
+       "A4",
+       0.75
+      ],
+      [
+       1,
+       7,
+       1.4,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       7,
+       1.4,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       7,
+       1.4,
+       "A4",
+       0.75
+      ],
+      [
+       1,
+       9,
+       1.4,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       9,
+       1.4,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       9,
+       1.4,
+       "A4",
+       0.75
+      ],
+      [
+       1,
+       11,
+       1.4,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       11,
+       1.4,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       11,
+       1.4,
+       "A4",
+       0.75
+      ],
+      [
+       1,
+       13,
+       1.4,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       13,
+       1.4,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       13,
+       1.4,
+       "A4",
+       0.75
+      ],
+      [
+       1,
+       15,
+       1.4,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       15,
+       1.4,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       15,
+       1.4,
+       "A4",
+       0.75
+      ]
+     ],
+     "bars": 1,
+     "from": 126.5,
+     "to": 127.5
+    },
+    {
+     "notes": [
+      [
+       1,
+       1,
+       0.7,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       1,
+       0.7,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       1,
+       0.7,
+       "A4",
+       0.75
+      ],
+      [
+       1,
+       2,
+       0.7,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       2,
+       0.7,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       2,
+       0.7,
+       "A4",
+       0.75
+      ],
+      [
+       1,
+       3,
+       0.7,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       3,
+       0.7,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       3,
+       0.7,
+       "A4",
+       0.75
+      ],
+      [
+       1,
+       4,
+       0.7,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       4,
+       0.7,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       4,
+       0.7,
+       "A4",
+       0.75
+      ],
+      [
+       1,
+       5,
+       0.7,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       5,
+       0.7,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       5,
+       0.7,
+       "A4",
+       0.75
+      ],
+      [
+       1,
+       6,
+       0.7,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       6,
+       0.7,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       6,
+       0.7,
+       "A4",
+       0.75
+      ],
+      [
+       1,
+       7,
+       0.7,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       7,
+       0.7,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       7,
+       0.7,
+       "A4",
+       0.75
+      ],
+      [
+       1,
+       8,
+       0.7,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       8,
+       0.7,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       8,
+       0.7,
+       "A4",
+       0.75
+      ],
+      [
+       1,
+       9,
+       0.7,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       9,
+       0.7,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       9,
+       0.7,
+       "A4",
+       0.75
+      ],
+      [
+       1,
+       10,
+       0.7,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       10,
+       0.7,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       10,
+       0.7,
+       "A4",
+       0.75
+      ],
+      [
+       1,
+       11,
+       0.7,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       11,
+       0.7,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       11,
+       0.7,
+       "A4",
+       0.75
+      ],
+      [
+       1,
+       12,
+       0.7,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       12,
+       0.7,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       12,
+       0.7,
+       "A4",
+       0.75
+      ],
+      [
+       1,
+       13,
+       0.7,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       13,
+       0.7,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       13,
+       0.7,
+       "A4",
+       0.75
+      ],
+      [
+       1,
+       14,
+       0.7,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       14,
+       0.7,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       14,
+       0.7,
+       "A4",
+       0.75
+      ],
+      [
+       1,
+       15,
+       0.7,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       15,
+       0.7,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       15,
+       0.7,
+       "A4",
+       0.75
+      ],
+      [
+       1,
+       16,
+       0.7,
+       "F3",
+       0.75
+      ],
+      [
+       1,
+       16,
+       0.7,
+       "D4",
+       0.75
+      ],
+      [
+       1,
+       16,
+       0.7,
+       "A4",
+       0.75
+      ]
+     ],
+     "bars": 1,
+     "from": 127.5,
+     "to": 128.5
+    }
+   ]
+  },
+  {
+   "name": "b125 riser tone",
+   "sound": "lead.pluck",
+   "why": "build@125 chord_pulse | pitched_riser: up the scale, a step each half bar",
+   "moves": {
+    "level": [
+     [
+      125,
+      -14
+     ],
+     [
+      128.5,
+      -4
+     ]
+    ]
+   },
+   "play": [
+    {
+     "notes": [
+      [
+       1,
+       1,
+       8,
+       50.0,
+       0.7
+      ],
+      [
+       1,
+       9,
+       8,
+       52.0,
+       0.7
+      ],
+      [
+       2,
+       1,
+       8,
+       53.0,
+       0.7
+      ],
+      [
+       2,
+       9,
+       8,
+       55.0,
+       0.7
+      ],
+      [
+       3,
+       1,
+       8,
+       57.0,
+       0.7
+      ],
+      [
+       3,
+       9,
+       8,
+       58.0,
+       0.7
+      ],
+      [
+       4,
+       1,
+       8,
+       60.0,
+       0.7
+      ]
+     ],
+     "bars": 4,
+     "from": 125,
+     "to": 128.5
+    }
+   ]
+  },
+  {
+   "name": "turn clap",
+   "sound": "kit.house_clap",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "level": -15,
+   "play": [
+    {
+     "bars": 1,
+     "hits": [
+      [
+       1,
+       8.83,
+       0.58
+      ],
+      [
+       1,
+       9.17,
+       0.625
+      ],
+      [
+       1,
+       10.07,
+       0.662
+      ],
+      [
+       1,
+       11,
+       0.701
+      ],
+      [
+       1,
+       11.94,
+       0.74
+      ]
+     ],
+     "from": 8,
+     "to": 9
+    },
+    {
+     "bars": 1,
+     "hits": [
+      [
+       1,
+       14.81,
+       0.768
+      ],
+      [
+       1,
+       15.84,
+       0.854
+      ]
+     ],
+     "from": 95,
+     "to": 96
+    }
+   ]
+  },
+  {
+   "name": "turn perc",
+   "sound": "kit.house_perc",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "level": -5,
+   "play": [
+    {
+     "bars": 1,
+     "hits": [
+      [
+       1,
+       12.94,
+       0.781
+      ],
+      [
+       1,
+       13.87,
+       0.82
+      ],
+      [
+       1,
+       14.84,
+       0.86
+      ],
+      [
+       1,
+       15.85,
+       0.902
+      ]
+     ],
+     "from": 8,
+     "to": 9
+    },
+    {
+     "bars": 1,
+     "hits": [
+      [
+       1,
+       13.28,
+       0.641
+      ],
+      [
+       1,
+       14.21,
+       0.718
+      ]
+     ],
+     "from": 75,
+     "to": 76
+    }
+   ]
+  }
+ ],
+ "chops": {},
+ "fx": [
+  {
+   "kind": "riser",
+   "from": 76,
+   "to": 79.5,
+   "level": -1,
+   "why": "build@76 snare | noise_riser: noise and tone climbing in key, stops at the hole"
+  },
+  {
+   "kind": "crash",
+   "at": 80,
+   "level": -4,
+   "why": "build@76 snare | crash: lands the drop"
+  },
+  {
+   "kind": "reverse",
+   "at": 80,
+   "level": -4,
+   "why": "build@76 snare | reverse_hit: swells through the hole into the drop"
+  },
+  {
+   "kind": "silence",
+   "from": 79.5,
+   "to": 80,
+   "but": [
+    "voice"
+   ]
+  },
+  {
+   "kind": "riser",
+   "from": 126.75,
+   "to": 128.5,
+   "level": -1,
+   "why": "build@125 chord_pulse | beat: a quiet climb of noise"
+  },
+  {
+   "kind": "downlifter",
+   "from": 129,
+   "to": 131,
+   "level": -8,
+   "why": "build@125 chord_pulse | falling_sweep: falls away after the drop begins"
+  },
+  {
+   "kind": "reverse",
+   "at": 129,
+   "level": -4,
+   "why": "build@125 chord_pulse | reverse_hit: swells through the hole into the drop"
+  },
+  {
+   "kind": "silence",
+   "from": 128.5,
+   "to": 129,
+   "but": [
+    "voice"
+   ]
+  },
+  {
+   "kind": "downlifter",
+   "from": 17,
+   "to": 18,
+   "level": -10
+  },
+  {
+   "kind": "silence",
+   "from": 55.75,
+   "to": 56,
+   "but": [
+    "voice"
+   ]
+  },
+  {
+   "kind": "downlifter",
+   "from": 88,
+   "to": 89,
+   "level": -10
+  },
+  {
+   "kind": "reverse",
+   "at": 106,
+   "level": -8
+  },
+  {
+   "kind": "silence",
+   "from": 124.75,
+   "to": 125,
+   "but": [
+    "voice"
+   ]
+  },
+  {
+   "kind": "silence",
+   "from": 136.75,
+   "to": 137,
+   "but": [
+    "voice"
+   ]
+  },
+  {
+   "kind": "downlifter",
+   "from": 145,
+   "to": 146,
+   "level": -10
+  },
+  {
+   "kind": "silence",
+   "from": 152.75,
+   "to": 153,
+   "but": [
+    "voice"
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -9
+ }
+}
