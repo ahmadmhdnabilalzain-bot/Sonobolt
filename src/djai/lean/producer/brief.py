@@ -62,6 +62,13 @@ def optional(name: str):
         return None
 
 
+def _sounds() -> str:
+    """Every ready sound; the long run of recorded one-shots grouped, where their module can (``sound`` gives one whole)."""
+    hits = optional("sounds_hits")
+    listed = sound_registry.manual()
+    return hits.compact(listed) if hits else listed
+
+
 def _devices() -> str:
     """The devices, once a score can ask for one (its manual names them then): telling him of them before would only mislead."""
     if "devices" not in (score.__doc__ or ""):
@@ -99,7 +106,7 @@ def blocks(task: str, material, *, style: str = "any", protocol: str, heard: str
         effects = ("ON A TRACK of yours an effect is {\"fx\": [{\"kind\": ..., \"at\": remix bar, \"beats\": how long, settings}]}; \"mix bar\" below "
                    "means remix bar.\n" + effects)
     out = [("who you are", WHO), ("how to think", THINK), ("the answer", protocol), ("the score", (score.__doc__ or "").strip()),
-           ("the sounds", sound_registry.manual()), ("the effects", effects), ("the devices", _devices()), ("the styles", styles),
+           ("the sounds", _sounds()), ("the effects", effects), ("the devices", _devices()), ("the styles", styles),
            ("the song", "THE SONG\n" + material.text()), ("what was heard", heard), ("how the styles fit", fits),
            ("an example score", _example(ranked)),
            ("your task", f"YOUR TASK\n{task}" + (f"\nThe style is {style}." if style != "any" else ""))]

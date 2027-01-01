@@ -36,7 +36,7 @@ import numpy as np
 
 from .. import knowledge
 from ..loudness import rms_db
-from . import brief, score as remix_score
+from . import brief, score as remix_score, sound_registry
 
 log = logging.getLogger("djai.lean.producer")
 
@@ -217,7 +217,17 @@ def _sung(material, **span) -> str:
                                                     if bars.start <= w["from"] < bars.stop], ensure_ascii=False)
 
 
-TOOLS: dict[str, Callable] = {"tune": _tune, "chords": _chords, "song": _song, "words": _sung}       # tool(material, **args) -> text
+def _sound(material, name: str) -> str:
+    """name: one sound's whole line, with its range and settings; a "*" after a name in a grouped list is not part of it."""
+    if hits := brief.optional("sounds_hits"):
+        return hits.line(name)
+    wanted = f"- {name.rstrip('*')} ("
+    if line := next((x for x in sound_registry.manual().splitlines() if x.startswith(wanted)), None):
+        return line
+    raise ValueError(f"there is no sound {name!r}")
+
+
+TOOLS: dict[str, Callable] = {"tune": _tune, "chords": _chords, "song": _song, "words": _sung, "sound": _sound}     # tool(material, **args) -> text
 
 
 def _writing():

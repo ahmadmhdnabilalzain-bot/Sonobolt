@@ -24,27 +24,40 @@ One JSON object: `{"score", "decisions", "needs", "content"}`, or `{"rehearse": 
 being a whole score or only what differs; at most 32 bars), and/or `{"tools": [{"tool", "args"}]}`. Tools: `tune`, `chords`, `song`
 (level of each part per song bar), `words`, and everything in `pattern_tools.TOOLS`, whose manual is in the brief.
 
-## What the neighbours must give
+## What the neighbours give
 - `material.load`, `render.render(score, material, bars=(a, b))` (`b` not included), `checks.check(rendered, score, material)`.
-- Ears, for `--hear`: `hearing.hear(rendered, score, material, ask)` and `hearing.door(cap_usd=...)` returning that `ask`, with
-  `.spent = [{"usd": ...}]` for the count. `make` itself takes any ready `hear(rendered, score, material)`.
-- Used when there: `styles`, `devices.manual()`, `pattern_tools`. Knowledge entries and worked examples of stage `remix`.
+- Ears, for `--hear`: `hearing.from_environment(out, cap_usd)`, `hear`, `meet` (the original, once a run, kept in
+  `out/heard_original.txt`) and `compare` (each later way of a rehearsal against the first; `hear` is not run on a rehearsal).
+- Used when there: `styles`, `examples` (one finished score, in the fitting style where there is one), `devices.manual()` (only
+  once the score manual names devices), `pattern_tools`, knowledge entries and worked examples of stage `remix`.
+- The renderer's warnings reach him as `unsure`; each track's loudness, peak, bars and masking, and the master's, are shown too.
 
 ## The brief and its size
 Cached part (same at every turn): who he is and the owner's rules, how to think, the answer protocol, the score, sounds,
-effects, devices, styles; then the song, how the styles fit it, the task. Changing part (the question): knowledge (60 entries at
-the first turn, 12 while revising), his last score, what was found, rehearsals, allowances.
+effects, devices, styles; then the song, what was heard, how the styles fit, an example score, the task. Changing part (the
+question): knowledge (60 entries and the worked examples until the first score, 12 while revising; the two topics take turns),
+his last score, what was found, rehearsals, allowances.
 
-Measured on a made 96-bar song with material, voice, bass sounds, packs, the writing tools and four styles joined
-(characters / 3.5, **an estimate, not a tokenizer**): cached part 88,000 characters, about 25,000 tokens, of which the styles are
-16,000. Devices, made synths and drums, recorded instruments and the knowledge entries were not there yet, and a real song's text
-is longer.
+Measured on 1 January 2027 on a **made** 96-bar song with every pushed part joined locally (characters / 3.5, **an estimate,
+not a tokenizer**): cached part about 44,000 tokens (styles 21,000, sounds 6,600, example 4,500), a question before the first
+score 16,500 to 17,800, a revising question about 4,700, a hand-written 80-bar score about 1,200. The pool holds 201 `remix`
+entries, about 44,000 tokens in all. A real song's text is longer than the made one's.
 
 ## Cost of one remix (estimate)
-About $2.4 of thinking with the sizes above: 5 calls, 20,000 tokens written a call (assumed; thinking included), $4 / $20 a
-million tokens (the DJ's model's list price; set `DJAI_PRODUCER_USD_PER_M` for the pinned one), one-hour cache. The output
-assumption is the largest term and is unmeasured. The ears are not in it. `--cap-usd` (default 10) stops before a call that
-would pass it; the first call is judged from an estimate, so one call can overrun a very small cap.
+About $2.7 of thinking: 5 calls, 20,000 tokens written a call (assumed; thinking included), $4 / $20 a million tokens (the DJ's
+model's list price; set `DJAI_PRODUCER_USD_PER_M` for the pinned one), one-hour cache. The output assumption is the largest
+term and is unmeasured. The ears are not in it. `--cap-usd` (default 10) stops before a call that would pass it; the first call
+is judged from an estimate, so one call can overrun a very small cap.
+
+## One whole run, measured
+Real material, renderer and checks of the local join, a hand-written score in place of the model, the made song: rehearsal,
+tools and two scores ran through. On a 4-core container, 81 bars (2:32): a render 40 s cold and 15 to 17 s with kept tracks,
+the checks about 40 s on a whole remix and 5 s on 4 bars. This shows the parts fit; the song is synthetic, so what the checks
+said about it means nothing.
+
+What broke between the parts was sent to the lead: two sound names registered twice (synth, instruments); `score.check` calls
+`devices.problems`, which devices did not have; the renderer did not yet play the score's `hits`, `choke`, `groove`, `strip`
+and `buses`; `hearing` reads `rendered.at` as a number and the renderer gives a function.
 
 ## Choices made
 - Stateless, one question a call, like the DJ: the client door allows no more.
@@ -56,4 +69,4 @@ would pass it; the first call is judged from an estimate, so one call can overru
 ## Limits and what is missing
 - "Best" counts faults: a thin remix that trips no check ranks over a fuller one that trips one.
 - The client door gets no cache control of its own; what it costs is what the command reports.
-- Not run: a real model, real ears, a real song.
+- Not run: a real model, real ears, a real song. The ears were bound by their shape and tried with stand-ins only.
