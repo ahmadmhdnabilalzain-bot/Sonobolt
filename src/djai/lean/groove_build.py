@@ -2589,6 +2589,9 @@ def _deliver(state: dict, rep: dict, song: Song, best: dict, tried: list, song_p
         warnings += rep["internal_errors"]
     rep["checks"] = [asdict(c) for c in final]
     rep["checks_before_mp3"] = [asdict(c) for c in attempt["checks"]]
+    # bars off the grid, read on the finished file as the sheet will read it: ``map_retry`` builds another map on a fault
+    from .song_check.sheet import bars_off_check          # deferred: the sheet pulls the bar readers and the tracker
+    rep["checks"].append(bars_off_check(rep, None if beats is not None else _module("grid").estimate_beats))
     measured = chosen["grid"]
     if measured is not None:
         rep["grid"] = {k: measured.get(k) for k in ("median_offset_ms", "drift_ms", "switch_step_ms", "windows_judged",
