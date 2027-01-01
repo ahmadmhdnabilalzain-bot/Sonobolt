@@ -47,3 +47,24 @@
    pitch that keep the formants (check `voice.py`).
 4. To raise trust, open these hosts and read the pages: soundonsound.com, attackmagazine.com, musictech.com, djmag.com,
    musicradar.com, billboard.com, thefader.com, en.wikipedia.org, youtube.com.
+
+## The first remix made by hand (store song 66, club)
+Score `docs/research/producer/first-remix-66.json`, numbers and check lines in `first-remix-66-measured.json` beside it. Made on
+`claude/producer-join-20270101` at `ffe4d01d`, no paid model. **Nobody has heard it.** Audio is not in Git.
+
+| | Human remix (the lead's figures) | This one (measured here, by another method) |
+| --- | --- | --- |
+| Length | 120 bars | 120 bars, 225.0 s |
+| Loudness | -8.0 LUFS | -10.1 LUFS (the master stops there) |
+| Loudness range | 4.0 | 3.8 |
+| Low end in the drops | steady | -12.5 and -12.6 dB under 120 Hz |
+| Low end under the first singing | none | none (-58.6 dB) |
+
+Checks: 28 ok, 4 unsure, 0 fault, 3 not measured. The score asks -9.5 LUFS, not -8, because the studio cannot reach -8.
+The song's riff was read by hand (pitch tracking) and its notes are left out of the stored score, so that the stored score plays
+those two tracks silent. The drop tune is new.
+
+**What was missing or wrong, sent to each builder:** no tunes read from the song; claps loud 20 to 37 ms late; the master capped
+near -10; a false fault on the outro's kicks; a fault between two drop sections and on a build after an odd-length sung part;
+every run renders all tracks again (about 4.5 minutes a round with the checks); no command to play a hand-written score.
+
