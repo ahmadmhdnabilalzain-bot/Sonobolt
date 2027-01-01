@@ -1321,3 +1321,15 @@ def test_the_kick_chooser_is_given_the_whole_bass_track(monkeypatch):
     agent.look(Song(), [{"tool": "kick_choice", "args": {"line": {"name": "bass", "sound": "bass.sub"}}}, {"tool": "kick_choice"}])
     assert got == [{"name": "bass", "sound": "bass.sub"}, None]
 
+
+
+def test_the_styles_that_suit_the_song_are_a_tool_and_the_brief_says_another_needs_its_reason(monkeypatch):
+    suits = SimpleNamespace(names=lambda: ["a"], manual=lambda name, variant=None: "STYLE a: the a one\nWORDS", fits=lambda m: [("a", 0.9, "x")],
+                            tool=lambda m, mood="", hand_drums="": f"STYLES for this song ({mood}, {hand_drums})")
+    _stand_in(monkeypatch, styles=suits)
+    assert "(joyful, yes)" in agent.look(Song(), [{"tool": "suits", "args": {"mood": "joyful", "hand_drums": "yes"}}])
+    assert "- suits:" in agent.tools_manual()
+    said = brief.text(brief.blocks("t", Song(), protocol="p"))
+    assert '"suits" tool' in said and 'needs a top-level "why"' in said
+    del suits.tool
+    assert "- suits:" not in agent.tools_manual() and '"suits" tool' not in brief.text(brief.blocks("t", Song(), protocol="p"))

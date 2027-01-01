@@ -119,6 +119,9 @@ def _styles(material, style: str) -> tuple[str, str, list[str]]:
     if short := [name for name in wanted if name not in full]:
         manuals += ('\n\nTHE OTHER STYLES, in short (the "style" tool gives one in full; take one of them only when you have read it)\n'
                     + "\n".join(_in_short(styles.manual(name)) for name in short))
+    if hasattr(styles, "tool") and style == "any":
+        manuals += ('\n\nThe "suits" tool names the three styles that suit this song and one that does not; choosing another than the '
+                    'three needs a top-level "why" in the score.')
     fits = "\n".join(f"- {name}: {how:.2f} of 1: {why}" for name, how, why in found)
     return (manuals, "HOW THE STYLES FIT THIS SONG (a rule of thumb from tempo, feel and mode; not a probability, and you may differ)\n"
             + fits, [name for name, _, _ in found])

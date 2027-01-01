@@ -384,12 +384,24 @@ def _style(material, name: str, variant: str = "") -> str:
     return styles.manual(name, variant or None)
 
 
+def _suits(material, mood: str = "", hand_drums: str = "") -> str:
+    """mood (words for the song or the wish), hand_drums (yes, no): the three styles that suit this song, and one that does not."""
+    return brief.optional("styles").tool(material, mood, hand_drums)
+
+
+def _present(name: str) -> bool:
+    """Whether the neighbour a tool of ``TOOLS`` needs is in the studio: its module, or its module's function."""
+    module, _, function = NEEDS.get(name, "").partition(".")
+    found = brief.optional(module) if module else True
+    return bool(found) and (not function or hasattr(found, function))
+
+
 TOOLS: dict[str, Callable] = {"tune": _tune, "chords": _chords, "song": _song, "words": _sung, "sound": _sound,      # tool(material, **args) -> text
                               "drum": _drum, "how": _how, "step": _step, "engineer": _engineer, "bass_line": _bass_line,
                               "rhythm": _rhythm, "knowledge": _pool, "loops": _loops, "style": _style, "kick_choice": _kick_choice, "vocal_plan": _vocal_plan, "form": _form,
-                              "fit_instrument": _fit_instrument}
+                              "fit_instrument": _fit_instrument, "suits": _suits}
 NEEDS = {"loops": "voice_loops", "kick_choice": "kick_choice", "vocal_plan": "voice_plan", "form": "forms",
-         "fit_instrument": "instrument_fit"}                                                      # listed only with their module
+         "fit_instrument": "instrument_fit", "suits": "styles.tool"}                              # listed only with what they need
 IMPROVE = """- improve: (no arguments) the mix engineer works on your last played score - he measures, moves, renders, up to four rounds,
 which takes minutes - and gives what he changed and what is still off."""
 
@@ -406,7 +418,7 @@ def _short(name: str, fn: Callable) -> str:
 
 
 def tools_manual() -> str:
-    here = {name: fn for name, fn in TOOLS.items() if name not in NEEDS or brief.optional(NEEDS[name])}
+    here = {name: fn for name, fn in TOOLS.items() if _present(name)}
     looks = "THE STUDIO'S TOOLS, to look at the song\n" + "\n".join(f"- {name}: {' '.join((fn.__doc__ or '').split())}" for name, fn in here.items())
     if brief.optional("engineer"):
         looks += "\n" + IMPROVE
