@@ -41,7 +41,7 @@ import numpy as np
 
 from .. import knowledge
 from ..loudness import rms_db
-from . import brief, credits, score as remix_score, sound_registry, working_order
+from . import bass_line, brief, credits, score as remix_score, sound_registry, working_order
 
 log = logging.getLogger("djai.lean.producer")
 
@@ -260,7 +260,7 @@ def _drum(material, like: str = "", want: list | str = (), n: int = 5) -> str:
 
 
 TOOLS: dict[str, Callable] = {"tune": _tune, "chords": _chords, "song": _song, "words": _sung, "sound": _sound,      # tool(material, **args) -> text
-                              "drum": _drum, "how": _how, "step": _step}
+                              "drum": _drum, "how": _how, "step": _step, "bass_line": bass_line.tool}
 
 
 def _writing():
@@ -287,16 +287,21 @@ COMP = """IN A SCORE YOU WRITE, a play may also be {"comp": "..x...x...x...x.", 
 every x (sixteenths, over and over) and held to the next, voiced for you; also "style" close/open/drop2/spread, "low", "high",
 "velocity". Write this instead of chord notes."""
 COMP_SETTINGS = ("style", "low", "high", "velocity")
+BASS = """THE BASS: write "bass_line": true in the score and no bass track of your own. The studio writes the song's own bass, low,
+in two layers ducked by the kick, wherever there is a beat or the singer (a section whose "why" says "no bass" gets none)."""
 
 
 def protocol(order: bool = False) -> str:
     """``order``: the owner's working order is on (a plan first, the fifty steps)."""
     return "\n\n".join(x for x in (ANSWER, working_order.PLAN_FORM if order else "",
-                                    COMP if hasattr(_writing(), "chords_clip") else "", tools_manual()) if x)
+                                    COMP if hasattr(_writing(), "chords_clip") else "", BASS, tools_manual()) if x)
 
 
-def written_out(score: dict) -> dict:
-    """The score as the studio takes it: every "comp" play written out as notes. ``ValueError`` says what is wrong."""
+def written_out(score: dict, material=None) -> dict:
+    """The score as the studio takes it: every "comp" play written out as notes, and with the song's ``material`` the
+    "bass_line" as its two tracks. ``ValueError`` says what is wrong."""
+    if material is not None and "bass_line" in score:
+        score = bass_line.written_out(score, material)
     tracks = score.get("tracks")
     plays = [p for t in (tracks if isinstance(tracks, list) else []) if isinstance(t, dict) for p in t.get("play") or []]
     if not any(isinstance(p, dict) and "comp" in p for p in plays):
@@ -527,7 +532,8 @@ def _same_run(out: Path, now: dict, also: dict) -> None:
 
 def _keep_best(out: Path, turns: list[dict]) -> None:
     if best := _best(turns):
-        _write(out / "best_score.json", _json(written_out(best["score"])))
+        written = out / "turns" / f"{best.get('same_as') or best['no']:02d}" / "score.json"     # what was played, written out
+        _write(out / "best_score.json", written.read_text(encoding="utf-8") if written.is_file() else _json(written_out(best["score"])))
         mix = out / "turns" / f"{best.get('same_as') or best['no']:02d}" / "mix.flac"
         if (owed := mix.with_name("mix.credits.txt")).is_file():
             _write(out / "CREDITS.txt", owed.read_text(encoding="utf-8"))
@@ -558,9 +564,9 @@ class _Room:
     def play(self, s: dict, folder: Path, audio: str, bars=None) -> tuple[list[dict] | str, object]:
         """``(the lines of what was found, the render)``; in place of the lines, in words why it could not be played."""
         try:
-            s = written_out(s)
+            s = written_out(s, self.material)
         except Exception as exc:  # noqa: BLE001 - his rhythm and chords: whatever they break is said back
-            return f"- a \"comp\" play cannot be written out: {type(exc).__name__}: {exc}", None
+            return f"- a \"comp\" play or the \"bass_line\" cannot be written out: {type(exc).__name__}: {exc}", None
         try:
             wrong = remix_score.check(s, self.material.facts())
         except Exception as exc:  # noqa: BLE001 - his JSON can have any shape: one the check cannot walk is refused too
@@ -676,9 +682,9 @@ class _Room:
             if isinstance(got, str):
                 return {**turn, "kind": "refused", "said": got}
             turn.update(kind="score", lines=got, desk=desk(json.loads((folder / "mix.report.json").read_text(encoding="utf-8"))))
-        _write(folder / "score.json", _json(written_out(s)))         # playable as it stands
+        _write(folder / "score.json", _json(written_out(s, self.material)))         # playable as it stands
         if self.order:                               # measured anew each time: his account grows while a score may not
-            own = working_order.found(s, self.material, _steps_of([*turns, turn]))
+            own = working_order.found(written_out(s, self.material), self.material, _steps_of([*turns, turn]))
             turn["lines"] = [x for x in turn["lines"] if x["name"] not in ("steps", "lyrics_kept")] + own
         faults = _count(turn, "fault")
         turn["done"] = turn["content"] and not faults
@@ -695,7 +701,7 @@ def play_score(folder: str | Path, s: dict, out: str | Path, bars: tuple[int, in
     found, rendered = room.play(s, out, "mix", bars=bars)
     if isinstance(found, str):
         return False, f"the score cannot be played:\n{found}"
-    _write(out / "score.json", _json(written_out(s)))
+    _write(out / "score.json", _json(written_out(s, room.material)))
     return True, "\n\n".join(x for x in (findings(found), desk(getattr(rendered, "report", None)), f"Written to {out}.") if x)
 
 
