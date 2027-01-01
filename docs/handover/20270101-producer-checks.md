@@ -2,7 +2,7 @@
 
 `check(rendered, score, material, only=None) -> [Line(name, state, bar, text)]`. States: `ok`, `unsure`, `fault`, `not measured`. `bar` is
 a remix bar (or None), `text` is what the producer reads: the finding, the number, and how it was read. A line that cannot be read says so
-and never counts as passed. 35 lines, names in `checks.NAMES`.
+and never counts as passed. The names are in `checks.NAMES`.
 
 **Status:** implemented and measured. **Nothing here has been accepted by ear.** No line is a listening verdict.
 
@@ -43,6 +43,7 @@ Each is proven in `tests/test_lean_producer_checks.py` by a broken made-up remix
 | `kick_bass` L | bass louder than kick under 150 Hz in the kick's first 80 ms | over half of kicks: unsure only | set on real songs | an 808 that is meant to stand over |
 | `low_mono` | side against mid under 120 Hz | -11 / -7 dB | common mixing rule, loosened to what records reach | |
 | `width` | channel correlation and side level | under 0.3 or side under -30 dB / under 0 | chosen | |
+| `tone` L | third octaves and side per band of the drops, against the lead's measure of the owner's four human remixes | 3 dB outside their range: unsure only | four human remixes (numbers from the lead) | amapiano or reggaeton may rightly differ |
 | `sibilance` L | top 0.5 % of 5 to 9.5 kHz against the usual singing level, beside the song's own voice | +5 dB: unsure only | chosen | how harsh it sounds |
 | `loudness` | integrated against the score's `master.lufs` | 1 / 2 dB | about one loudness step | |
 | `true_peak` | 4 x oversampled | over -0.8 / over 0 dBTP | -1 dBTP: EBU R128, streaming services | |

@@ -323,7 +323,8 @@ def sound() -> dict[str, checks.Line]:
 
 
 def test_a_sound_remix_passes_every_line(sound):
-    wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name != "balance"]
+    # made-up instruments have neither a style's balance nor a record's tone
+    wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone")]
     assert not wrong, "\n".join(wrong)
 
 
@@ -606,8 +607,38 @@ def test_a_role_far_from_the_styles_balance(monkeypatch):
     fires(lines(_score(), ("balance",), edit=lambda t: t.update(snare=t["snare"] * 20))["balance"])
 
 
-def test_no_style_no_balance():
-    assert lines(_score(), ("balance",))["balance"].state == "not measured"
+def test_a_style_nobody_knows_gives_no_balance():
+    score = {**_score(), "style": "no such style"}
+    assert lines(score, ("balance",))["balance"].state == "not measured"
+
+
+# ---------------------------------------------------------------- the tone of the full passages
+
+def _shaped(boost_hz: float | None = None, side_db: tuple = (-20, -9, -5, -4, -3)) -> SimpleNamespace:
+    """Noise whose third octaves have the level of the middle of the four human remixes, its sides in their range."""
+    n = int(_bar_s(49) * RATE)
+    hz = np.fft.rfftfreq(n, 1 / RATE)
+    mid, side = (np.fft.rfft(_noise(n, seed)) for seed in (71, 72))
+    gain, wide = np.zeros(len(hz)), np.zeros(len(hz))
+    for centre, level in zip(checks.THIRDS, checks.TONE_MEDIAN):
+        band = (hz >= centre * 2 ** (-1 / 6)) & (hz < centre * 2 ** (1 / 6))
+        if band.any():
+            gain[band] = 10 ** ((level + (12 if boost_hz == centre else 0)) / 20) / np.sqrt(band.sum())
+    for (low, high), db in zip(((20, 120), (120, 500), (500, 2000), (2000, 8000), (8000, 16000)), side_db):
+        wide[(hz >= low) & (hz < high)] = 10 ** (db / 20)
+    m, s = np.fft.irfft(mid * gain, n), np.fft.irfft(side * gain * wide, n)
+    mix = np.stack((m + s, m - s), axis=1)
+    mix = (0.2 * mix / np.sqrt(np.mean(mix ** 2))).astype(np.float32)
+    return SimpleNamespace(rate=RATE, mix=mix, tracks={}, at=lambda bar: int(round(_bar_s(bar) * RATE)), report={})
+
+
+def test_the_tone_of_the_human_remixes_passes_and_a_bump_is_named():
+    good = checks.check(_shaped(), _score(), MATERIAL, only=("tone",))[0]
+    assert good.state == "ok", good
+    bump = checks.check(_shaped(252), _score(), MATERIAL, only=("tone",))[0]
+    assert bump.state == "unsure" and "252 Hz" in bump.text and bump.bar == 21, bump
+    mono = checks.check(_shaped(side_db=(-20, -40, -40, -4, -3)), _score(), MATERIAL, only=("tone",))[0]
+    assert mono.state == "unsure" and "side" in mono.text, mono
 
 
 # ---------------------------------------------------------------- form
