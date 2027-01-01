@@ -183,7 +183,7 @@ def clap(values: dict, rate: int, rng: np.random.Generator, recorded: Sequence[n
     x = _room(saturate(x, values["drive"]), rate, values["room"], rng)
     if air := values.get("air", 0.0):            # up with the top, down with the hard upper middle
         x = (x + _band(x, rate, low=7000, order=1) * (10 ** (7 * air / 20) - 1)
-             - _band(x, rate, 1900, 4200, order=1) * (1 - 10 ** (-7 * air / 20)))
+             - _band(x, rate, 2300, 5600, order=2) * (1 - 10 ** (-10 * air / 20)))
     return _finish(x, rate)
 
 
