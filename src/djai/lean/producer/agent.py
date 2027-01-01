@@ -73,11 +73,18 @@ class Studio(NamedTuple):
     check: Callable           # (rendered, score, material) -> [Line]
 
 
-def studio() -> Studio:
-    """The neighbours' parts by the contract, read when they are needed."""
-    from . import checks, material, render      # deferred: slow, and a stand-in needs none of them
+def load(folder):
+    """The song's ``Material``."""
+    from . import material      # deferred: slow, and a stand-in needs none of it
 
-    return Studio(material.load, render.render, checks.check)
+    return material.load(folder)
+
+
+def studio() -> Studio:
+    """The neighbours' parts by the contract, all read before anything is asked."""
+    from . import checks, render      # deferred, as above
+
+    return Studio(load, render.render, checks.check)
 
 
 def read(answer: str) -> dict:

@@ -125,8 +125,7 @@ def _outside_the_checkout(out: Path) -> None:
 
 
 def _plan(args, prices) -> int:
-    tools = agent.studio()
-    material = tools.load(args.folder)
+    material = agent.load(args.folder)
     found = brief.blocks(args.task, material, style=args.style, protocol=agent.protocol())
     body, question = brief.text(found), agent._question([], args.turns, args.style)
     args.out.mkdir(parents=True, exist_ok=True)

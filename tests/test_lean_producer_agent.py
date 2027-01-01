@@ -349,13 +349,15 @@ def command(monkeypatch):
     from djai.lean.producer import __main__ as cli
 
     studio = Studio()
+    monkeypatch.setattr(agent, "load", studio.load)
     monkeypatch.setattr(agent, "studio", lambda: agent.Studio(studio.load, studio.render, studio.check))
     for name in ("DJAI_PRODUCER_MODEL", "DJAI_PRODUCER_VIA", "DJAI_PRODUCER_USD_PER_M", "ANTHROPIC_API_KEY"):
         monkeypatch.delenv(name, raising=False)
     return cli
 
 
-def test_plan_writes_the_brief_and_asks_nobody(command, tmp_path, capsys):
+def test_plan_writes_the_brief_and_asks_nobody(command, tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr(agent, "studio", None)                   # reading the song is all it needs: no renderer, no checks
     assert command.main(["plan", str(tmp_path / "07"), "--out", str(tmp_path / "out")]) == 0
     said = capsys.readouterr().out
     assert "who you are" in said and "tokens" in said and "one remix" in said and "$" in said
