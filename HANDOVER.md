@@ -1,6 +1,6 @@
 # Sonobolt (code name DJAI): handover
 
-**29 December 2026, 11:00 UTC: start with the first section of `docs/handover/2026-12-29.md` on branch `claude/jolly-fermi-kcec0r` (PR #518, all repairs joined, not proven, not merged).**
+**1 January 2027: start with "Latest results" below, then `docs/PRODUCER-MISSING.md` (the board of the producer), `docs/SONG-CHECK.md` (the intros) and the builders' notes `docs/handover/20270101-*.md`. PR #518 of 29 December is settled: its repairs reached `main` with #521.**
 
 > **Latest: read [`docs/handover/2026-12-29.md`](docs/handover/2026-12-29.md) first: the owner moved to another account that day, and it holds the state, every song and the next commands. Then [`docs/handover/2026-12-28.md`](docs/handover/2026-12-28.md), [`docs/handover/2026-12-27.md`](docs/handover/2026-12-27.md), [`docs/handover/2026-12-22.md`](docs/handover/2026-12-22.md)**, **then the conversation in [`docs/handover/CHAT-20261221.md`](docs/handover/CHAT-20261221.md)**. Sections 3 to 6 and 9 below date from November; where they differ, the new file is right. Older: `docs/handover/2026-12-04-intros.md`, `2026-11-16.md`, `2026-11-10-evening.md`.
 
@@ -168,6 +168,14 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 - Nothing is backed up on the server side, because there is no server.
 
 ## Latest results
+
+**1 Jan 2027, 23:00 UTC.** Store numbers. `main` is `68a84110` (#525, notes only, on `444bceb1`).
+- **Intro engine:** `d699662c`'s whole run on `main` is green, the long suite included. The run of `68a84110`, which also holds the producer's first part, was still going when this was written: see Actions before calling that part finished.
+- **Open pull requests:** #526 (a test for leftover singing; the held-chord exception was taken out again because it cleared a sung bar), #527 (the final run: a build that crashed is "not built" and tried again, never packed), #528 (songs with several tempos and sliding grids; waits for the two-tempo repair and the sheets of 71, 103, 105, 120), #529 (the producer's second part), #530 (the DJ's plan, the remix map, this note).
+- **A sheet counts only when its build log ends with a status line.** `gate.py` used to say "done" for a build the system had killed for memory. Never run a test suite beside a build: one build takes about 7 GB.
+- **Order of work (DJAI-713):** the board first, joined, green, on `main`; then a run of 66 and 99 from nothing by the tools alone; only without an open fault the first real run of the producer; then the next remix for the owner.
+- **Measured on seven released remixes, `devices_room` (on the devices branch):** the 100 ms before a kick are as full as the drop itself (all bands -1.8 to +1.0 dB against the drop's average; 120 to 2000 Hz 0 to +2.8 over it; under 120 Hz +1.7 to -6.5). Our drops of 66 and 99 show 14 to 17 dB from the 10 ms before a kick to the kick, released ones 3 to 10. The cause is being looked for; nothing was listened to.
+- **The public repository stays as it is** until the owner brings it up (DJAI-717).
 
 **1 Jan 2027, 21:00 UTC.** Store numbers. On `main` (`444bceb1`): the intro engine (#521) and the first part of the producer, the agent that remixes a whole song (#524). Board of what is missing: `docs/PRODUCER-MISSING.md`.
 - **Intro engine, measured:** 123 and 69 come out byte for byte as the owner approved them, on `main`'s engine plus the held-chord rule (`claude/gate-b-20270101` @ e41e9d64, next pull request). Open: sliding and two-tempo songs, then all 99 from zero.
