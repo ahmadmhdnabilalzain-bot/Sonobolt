@@ -265,6 +265,21 @@ def findings(lines: list[dict]) -> str:
     return "\n".join([*out, f"{ok} other measurement(s) passed." if bad else f"All {ok} measurement(s) passed."])
 
 
+def desk(report) -> str:
+    """How each track stood in the mix and what the master did, from the renderer's report; "" when it says neither."""
+    if not isinstance(report, dict):
+        return ""
+    out = []
+    for name, t in (report.get("tracks") or {}).items():
+        said = "silent" if t.get("loudness") is None else f"{t['loudness']:g} LUFS, peak {t['peak_db']:g} dB, bars {t['plays']}"
+        out.append(f"- {name} ({t.get('role')}): {said}" + (f", level {t['level_db']:+g} dB of yours" if t.get("level_db") else "")
+                   + (f", masked in bars {t['masked_bars']}" if t.get("masked_bars") else ""))
+    if (m := report.get("master") or {}).get("lufs") is not None:
+        out.append(f"master: {m['lufs']:g} LUFS (asked {m.get('target', 0):g}), true peak {m.get('peak_dbtp', 0):g} dB, the limiter takes "
+                   f"{m.get('max_reduction_db', 0):g} dB at most")
+    return "\n".join(out)
+
+
 def _count(turn: dict, state: str) -> int:
     return sum(x["state"] == state for x in turn["lines"])
 
@@ -325,6 +340,8 @@ def _question(turns: list[dict], scores: int, style: str) -> str:
         if last.get("unknown"):
             out.append("The pool has no entry named: " + ", ".join(last["unknown"]))
         out.append(f"WHAT WAS FOUND IN TURN {last['no']} (measured; unsure and not measured are not passes)\n{findings(last['lines'])}")
+        if last.get("desk"):
+            out.append("THE TRACKS AS PLAYED (loudness of each while it plays, in the mix)\n" + last["desk"])
     out += [t["said"] for t in turns[(last["no"] if last else 0):] if t.get("said") and t["kind"] in ("rehearsal", "tools")]
     out += [last["looked"]] if last and last.get("looked") else []
     if turns and turns[-1]["kind"] in ("refused", "unreadable"):
@@ -486,12 +503,12 @@ class _Room:
         turn["unknown"] = knowledge.entries([i for d in said["decisions"] for i in d.get("entries") or []], limit=1000)[1]
         _write(folder / "score.json", _json(s))
         if same := next((t for t in turns if t["kind"] == "score" and t["score"] == s), None):       # played already
-            turn.update(kind="score", lines=same["lines"], same_as=same.get("same_as") or same["no"])
+            turn.update(kind="score", lines=same["lines"], desk=same.get("desk", ""), same_as=same.get("same_as") or same["no"])
         else:
             got = self.play(s, folder, "mix")
             if isinstance(got, str):
                 return {**turn, "kind": "refused", "said": got}
-            turn.update(kind="score", lines=got)
+            turn.update(kind="score", lines=got, desk=desk(json.loads((folder / "mix.report.json").read_text(encoding="utf-8"))))
         faults = _count(turn, "fault")
         turn["done"] = turn["content"] and not faults
         turn["stands"] = bool(turn["content"] and faults and "same_as" in turn)

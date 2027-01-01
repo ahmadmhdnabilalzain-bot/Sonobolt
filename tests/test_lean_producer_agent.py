@@ -506,3 +506,20 @@ def test_devices_are_listed_only_when_a_score_can_ask_for_them(monkeypatch):
     assert "THE DEVICES" not in brief.text(brief.blocks("t", Song(), protocol="p"))
     monkeypatch.setattr(brief.score, "__doc__", score.__doc__ + "\n``devices``: a chain of the studio's devices on a track.")
     assert "THE DEVICES" in brief.text(brief.blocks("t", Song(), protocol="p"))
+
+
+def test_he_sees_how_each_track_stood_in_the_mix(tmp_path):
+    class Desk(Studio):
+        def render(self, s, material, bars=None):
+            rendered = super().render(s, material, bars)
+            rendered.report = {"master": {"lufs": -8.4, "target": -8.0, "peak_dbtp": -1.0, "max_reduction_db": 7.5},
+                               "tracks": {"kick": {"role": "kick", "loudness": -14.2, "peak_db": -3.1, "plays": "1-16", "level_db": 0},
+                                          "pad": {"role": "chords", "loudness": None, "peak_db": None, "plays": ""}}}
+            return rendered
+
+    model = Model(hand_in(remix([(1, "x")])), hand_in(remix(name="two"), content=True))
+    run(tmp_path, model, Desk())
+    asked = model.asked[1][1]
+    assert "kick (kick): -14.2 LUFS, peak -3.1 dB, bars 1-16" in asked
+    assert "pad (chords): silent" in asked
+    assert "master: -8.4 LUFS (asked -8), true peak -1 dB, the limiter takes 7.5 dB at most" in asked
