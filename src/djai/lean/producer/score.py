@@ -61,6 +61,9 @@ puts them (0: on the grid). ``sends``: dB into "room", "hall" and "echo".
   song bar, 1, 2 (half time) or 0.5. ``pitch``: semitones, -5 to 5. ``gain``: dB. ``fade``: [in, out] in beats.
 
 **moves** go over remix bars, [bar, value, shape], the shape being how the way TO that point goes ("hold": stay, then jump): "level" (dB), "lowpass" and "highpass" (Hz), "pan", "room", "hall", "echo" (dB), "width" (0 to 1.5).
+And one of the sound's own tone values, as "values.brightness" in that value's range: brightness, bright, drive, width, movement, metal,
+resonance, breath, noise or vowel where a made pitched sound has it (not the brightness of bass.acid, bass.slap and bass.wobble).
+An opening filter on a made bass gets brighter and not louder, so a build also wants a "level" move.
 
 **fx** of the whole remix: "riser" and "snare_roll" (``from``, ``to``), "downlifter" (``from``, ``to``), "impact", "crash" and "reverse" (``at``: where it
 is heard), "silence" (``from``, ``to``: everything but the tracks in ``but``).
@@ -77,7 +80,7 @@ import math
 import re
 
 from ..booth import fx_registry
-from . import sound_registry
+from . import sound_registry, value_moves
 
 KINDS = ("intro", "verse", "pre", "chorus", "build", "drop", "break", "bridge", "outro")
 ROLES = ("kick", "snare", "hats", "percussion", "bass", "chords", "lead", "texture", "voice", "song", "fx")
@@ -236,13 +239,19 @@ def _play(play: dict, track: dict, sound, bars: int, song: dict | None) -> list[
     return out
 
 
-def _moves(moves: dict, bars: int) -> list[str]:
+def _moves(moves: dict, bars: int, sound=None) -> list[str]:
     out = []
+    if sum(what.startswith("values.") for what in moves) > 1:
+        out.append("one value of an instrument moves on a track")
     for what, points in moves.items():
-        if what not in MOVES:
-            out.append(f"moves are {', '.join(MOVES)}; not {what!r}")
+        name = what.removeprefix("values.")
+        if name != what and sound and value_moves.may_move(sound, name):
+            low, high = sound.params[name].low, sound.params[name].high
+        elif what in MOVES:
+            low, high = MOVES[what]
+        else:
+            out.append(f"moves are {', '.join(MOVES)} and values.<a tone value of the sound>; not {what!r}")
             continue
-        low, high = MOVES[what]
         bad = [p for p in points if not (isinstance(p, list) and len(p) in (2, 3) and _number(p[0], 1, bars + 1) and _number(p[1], low, high)
                                          and (len(p) == 2 or p[2] in SHAPES))]
         out += [f"{what} {p}: [bar 1 to {bars + 1}, {low} to {high}, {'/'.join(SHAPES)}]" for p in bad]
@@ -324,7 +333,7 @@ def _track(track: dict, names: list[str], score: dict, bars: int, song: dict | N
         out.append(f"sends {bad}: room, hall and echo, -60 to 6 dB")
     for play in track.get("play") or []:
         out += _play(play, track, sound, bars, song)
-    return out + _moves(track.get("moves") or {}, bars)
+    return out + _moves(track.get("moves") or {}, bars, sound)
 
 
 def _buses(buses: dict, names: list[str]) -> list[str]:

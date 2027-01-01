@@ -182,6 +182,7 @@ def _job(track: dict, score: dict, material, clock: Clock, total: int, style: st
         job.sound = _chop_sound(material, track["sound"][5:], chop) if chop else sound_registry.sounds()[track["sound"]]
         job.role = track.get("role") or job.sound.role
         job.values = track.get("values") or {}
+        job.moving = {k.removeprefix("values."): v for k, v in (track.get("moves") or {}).items() if k.startswith("values.") and v}
         job.cents = 0.0 if chop else float(score.get("cents", 0))
         job.notes = notes_of(track, job.sound, score, material, clock, tuned=not chop,
                              groove=_groove(material) if track.get("groove") else ())
@@ -209,7 +210,7 @@ def _identity(material) -> str:
 
 def _key(job: Job, score: dict, track: dict, material) -> str:
     """All that the made track depends on: not its level, pan, sends or duck, which the desk does."""
-    told = [job.clock.bpm, job.clock.rate, job.total, job.bars, job.role, job.strip, job.moves, job.fx, job.spans, job.chokes]
+    told = [job.clock.bpm, job.clock.rate, job.total, job.bars, job.role, job.strip, job.moves, job.fx, job.spans, job.chokes, job.moving]
     if job.sound is not None:
         told += [job.cents if job.sound.kind == "drum" else 0, job.sound.name, id(job.sound.make) if not track["sound"].startswith("chop.") else score["chops"][track["sound"][5:]],
                  job.sound.values(job.values), [(n.start, n.length, n.pitch, n.velocity, n.semis) for n in job.notes]]

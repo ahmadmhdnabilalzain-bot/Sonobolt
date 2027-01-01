@@ -14,7 +14,7 @@ import numpy as np
 from ..booth import fx_registry
 from ..daw.automation import Lane
 from ..daw.timeline import TempoMap
-from . import devices, sound_registry
+from . import devices, sound_registry, value_moves
 from .render_mix import MARGIN_S, band_energies, islands, loudness
 from .render_parts import Clock, Note, RenderError, envelope
 
@@ -42,6 +42,7 @@ class Job:
     spans: tuple = ()                              # frames of silence
     chokes: tuple = ()                             # frames at which its group cuts what rings
     cents: float = 0.0                             # the score's tuning, for a drum that has a pitch of its own
+    moving: dict = field(default_factory=dict)     # {value of the sound: its points}, at most one
 
 
 @dataclass
@@ -92,9 +93,15 @@ def _put(buf: np.ndarray, x: np.ndarray, at: int, until: int, edge: int) -> None
     buf[at:at + n] += piece
 
 
-def _make(job: Job, events: list, values: dict) -> np.ndarray:
+def _make(job: Job, events: list, values: dict, at: int = 0) -> np.ndarray:
+    """``at``: the frame of the remix at which ``events`` begin."""
     try:
-        x = np.asarray(job.sound.make(events, job.clock.rate, values), np.float32)
+        if job.moving:
+            ((value, points),) = job.moving.items()
+            x = value_moves.play(job.sound, events, job.clock.rate, values, value, lambda n: envelope(points, at, at + n, job.clock),
+                                 min(p[1] for p in points), max(p[1] for p in points))
+        else:
+            x = np.asarray(job.sound.make(events, job.clock.rate, values), np.float32)
     except Exception as exc:  # noqa: BLE001 - whatever an instrument raises, the track's name goes with it
         raise RenderError(f"track {job.name!r}: {job.sound.name} could not play: {type(exc).__name__} {exc}") from exc
     if x.ndim != 2 or x.shape[1] != 2 or not np.isfinite(x).all():
@@ -128,7 +135,7 @@ def _play_sound(job: Job, buf: np.ndarray) -> None:
             first, speed = some[0][1].start, 2 ** (semis / 12)
             events = [sound_registry.Event((n.start - first) * speed / rate, n.length, n.pitch, n.velocity, 0 if steady else k)
                       for k, n in some]
-            x = _make(job, events, values)
+            x = _make(job, events, values, first)
             if semis:
                 x = np.asarray(soxr.resample(x, rate * speed, rate), np.float32)
             _put(buf, x, first, c1, edge)
