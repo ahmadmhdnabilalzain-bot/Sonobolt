@@ -1,0 +1,150 @@
+"""What the producer reads (DJAI-683), in an order that suits prompt caching.
+
+``blocks(task, material, ...) -> [(name, text)]`` is the part that stays the same at every turn of a run: first what is the
+same for every song (who he is, how to think, what he may answer, the score, sounds, effects, devices, styles), then this
+song, what was heard in it, how the styles fit it, an example score in the fitting style, and the task. ``text`` joins them; one cache mark at its end covers all of it.
+
+``knowledge_text(...)`` is the part that changes: the pool's entries of stage ``remix``, chosen for the situation, many when
+he plans and few while he revises. It goes into the question, after everything that is cached.
+
+``sizes(blocks)`` states how large each block is. ``tokens`` is an estimate (characters / 3.5, every non-Latin character one
+token), not a tokenizer: the true count is what the model's door reports after a call.
+
+A neighbour's part that is not in the checkout is said to be missing in its block; it is never made up.
+"""
+from __future__ import annotations
+
+import importlib
+
+from .. import knowledge
+from ..booth import fx_registry
+from . import score, sound_registry
+
+PLANNING_ENTRIES, REVISING_ENTRIES = 60, 12
+MOST_TOKENS = 80_000                                # of the cached part: over this, ``plan`` says so
+POOL_STYLES = {"club": ("edm",), "afro_house": ("house",)}        # the pool's names for the studio's styles, where they differ
+
+WHO = """You are a senior music producer and remixer, the producer of this studio. You are given one song, already split into its parts,
+and you make a new record out of it: a total remix. You write it as a score; the studio plays your score exactly, measures
+the result, and may let a listening model hear it. You revise until you would put your name to it.
+
+THE OWNER'S RULES FOR A REMIX
+- The song must still be recognised at once.
+- The singer's voice stays, and whatever of the words suits your remix. You need not use all of them.
+- The song's tune may stay whole or in part, on any instrument.
+- The drums are all new: other kicks, snares, hats, everything. Never carry the old drums through.
+- Bass, chords, arrangement and effects are yours to decide.
+- More energy than the original.
+- The style is your choice, unless the task names one; say why you chose it.
+
+HOW YOUR WORK IS JUDGED
+Measurements say whether something is wrong, not whether it is good; "unsure" and "not measured" are not passes. Nobody has
+heard your score until the ears or a person do. Say what you are unsure of rather than claim it."""
+
+THINK = """HOW TO THINK, in this order
+1. Listen to the song's facts: tempo, key or maqam, tuning, where the voice is, which tune people would sing back, how dense the words are.
+2. Choose the ONE idea of this remix: what the listener will remember. One sentence.
+3. Then the style, the tempo (and how the song's tempo is taken: straight, half or double), and the form: sections with an energy each,
+   a DJ's intro and outro, a build that earns its drop.
+4. Then the sounds, then the parts: drums first, bass with the kick, harmony that fits the voice, the hook.
+5. Then the details: fills, transitions, chops, moves, automation. Something changes at least every 8 bars.
+6. The mix comes last: levels are balanced for you by role; change "level", "pan", sends and ducking only with a reason.
+The voice is the most fragile thing you have: stretch and shift it little, give it room, and never let the new harmony fight it."""
+
+
+def optional(name: str):
+    """A neighbour's module, or None while it is not in the checkout."""
+    try:
+        return importlib.import_module(f"{__package__}.{name}")
+    except ModuleNotFoundError as exc:
+        if exc.name != f"{__package__}.{name}":
+            raise
+        return None
+
+
+def _sounds() -> str:
+    """Every ready sound; the long run of recorded one-shots grouped, where their module can (``sound`` gives one whole)."""
+    hits = optional("sounds_hits")
+    listed = sound_registry.manual()
+    return hits.compact(listed) if hits else listed
+
+
+def _devices() -> str:
+    """The devices, once a score can ask for one (its manual names them then): telling him of them before would only mislead."""
+    if "devices" not in (score.__doc__ or ""):
+        return ""
+    devices = optional("devices")
+    manual = getattr(devices, "manual", None)
+    return manual() if manual else ""
+
+
+def _styles(material, style: str) -> tuple[str, str, list[str]]:
+    """``(the styles, how they fit this song, their names, best fit first)``."""
+    styles = optional("styles")
+    if not styles:
+        return "THE STYLES\nnone is in the studio yet: choose from your own knowledge", "", []
+    wanted = [style] if style != "any" else styles.names()
+    manuals = "\n\n".join(styles.manual(name) for name in wanted)
+    found = [(name, how, why) for name, how, why in styles.fits(material) if name in wanted]
+    fits = "\n".join(f"- {name}: {how:.2f} of 1: {why}" for name, how, why in found)
+    return (manuals, "HOW THE STYLES FIT THIS SONG (a rule of thumb from tempo, feel and mode; not a probability, and you may differ)\n"
+            + fits, [name for name, _, _ in found])
+
+
+def _example(wanted: list[str]) -> str:
+    """One finished score, to show the form: in the first of the ``wanted`` styles that has one, else in any."""
+    examples = optional("examples")
+    have = examples.names() if examples else []
+    return examples.text(next((n for n in wanted if n in have), have[0])) if have else ""
+
+
+def blocks(task: str, material, *, style: str = "any", protocol: str, heard: str = "") -> list[tuple[str, str]]:
+    """The cached part, block by block, in the order he reads it. ``heard``: what the ears said about the original."""
+    styles, fits, ranked = _styles(material, style)
+    effects = fx_registry.manual()
+    if effects:
+        effects = ("ON A TRACK of yours an effect is {\"fx\": [{\"kind\": ..., \"at\": remix bar, \"beats\": how long, settings}]}; \"mix bar\" below "
+                   "means remix bar.\n" + effects)
+    out = [("who you are", WHO), ("how to think", THINK), ("the answer", protocol), ("the score", (score.__doc__ or "").strip()),
+           ("the sounds", _sounds()), ("the effects", effects), ("the devices", _devices()), ("the styles", styles),
+           ("the song", "THE SONG\n" + material.text()), ("what was heard", heard), ("how the styles fit", fits),
+           ("an example score", _example(ranked)),
+           ("your task", f"YOUR TASK\n{task}" + (f"\nThe style is {style}." if style != "any" else ""))]
+    return [(name, body) for name, body in out if body]
+
+
+def text(found: list[tuple[str, str]]) -> str:
+    return "\n\n".join(body for _, body in found)
+
+
+def tokens(body: str) -> int:
+    """An estimate: see the module."""
+    other = sum(ord(c) > 0x24F for c in body)
+    return round((len(body) - other) / 3.5) + other
+
+
+def sizes(found: list[tuple[str, str]]) -> list[tuple[str, int, int]]:
+    """``(block, characters, estimated tokens)``."""
+    return [(name, len(body), tokens(body)) for name, body in found]
+
+
+def knowledge_text(*, symptoms=(), styles=(), revising: bool = False, named=()) -> str:
+    """The entries of stage ``remix`` for this turn: those he named before first, then those that share a symptom with what was
+    found; after that the topics take turns (the remixer's decisions, the studio's craft), each by how its entries are known.
+    An entry for one style is given only when no style is chosen yet or it is that one."""
+    mine = {s for style in styles for s in (style, *POOL_STYLES.get(style, ()))}
+    asked, kept = set(symptoms), set(named)
+    found = [e for e in knowledge.pool() if "remix" in e.stages and (not e.styles or not mine or mine & set(e.styles))]
+    found.sort(key=lambda e: (knowledge.BASES.index(e.basis), e.id))
+    turn, counted = {}, {}
+    for e in found:
+        turn[e.id] = counted[e.topic] = counted.get(e.topic, -1) + 1
+    found.sort(key=lambda e: (e.id not in kept, -len(asked & set(e.symptoms)), turn[e.id], e.topic))
+    found = found[:REVISING_ENTRIES if revising else PLANNING_ENTRIES]
+    if not found:
+        return "WHAT THE PROFESSION KNOWS\nThe pool holds no entry on remixing yet."
+    out = ["WHAT BEARS ON WHAT WAS FOUND" if revising else "WHAT THE PROFESSION KNOWS ABOUT REMIXING",
+           knowledge.brief(found).removeprefix(knowledge.FIRST_MIXES).lstrip()]
+    if not revising and "remix" in knowledge.STEPS:
+        out += ["WORKED EXAMPLES", knowledge.lessons(knowledge.all_examples("remix"))]
+    return "\n\n".join(out)

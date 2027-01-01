@@ -1,0 +1,187 @@
+# Worked examples of a remix's first decisions. Format: djai/lean/knowledge/__init__.py (Example). None was heard as an example.
+# Facts: bpm (the song's tempo), target (a style asked for, or "open"), feel (straight, maqsum, three-three-two, six-eight),
+# styles (what the song is known to be), quarter_tones, free_time_opening, voice_clean (the separated voice is usable bare),
+# hook_sure and chords_sure (the tune and chords were read with confidence).
+# The speed factor of a take is remix bpm / (song bpm x stretch).
+
+[[example]]
+id = "remix.slow-ballad"
+fits = { bpm = [55, 70] }
+situation = "A slow ballad is to become a remix with far more energy."
+options = ["half time: a club beat near twice the song's tempo, takes at stretch 2", "speed the voice up by a third or more to about 90 to 100", "keep the song's tempo and only make the drums heavier"]
+pick = "half time: a club beat near twice the song's tempo, takes at stretch 2"
+because = "At stretch 2 a song of 63 under a remix of 126 has a speed factor of 1.0: the singer is untouched and the beat brings all the energy."
+turns_on = "Twice the song's tempo falling inside a club style."
+changes_if = "twice the tempo is far from every style, for example 140 and above: then a mid-tempo style with the voice sped up a little."
+entries = ["remix.slow-song-half-time", "remix.half-or-double", "remix.stretch-comfort"]
+basis = "judgement"
+source = "docs/research/REMIX-CASES.md"
+
+[[example]]
+id = "remix.between-two-tempos"
+fits = { bpm = [86, 100], target = ["open"] }
+situation = "The song sits about halfway between a house tempo and its half."
+options = ["reggaeton or moombahton near the song's tempo, take stretch 1", "house near 124 with the voice sped up by about a third", "house near 124 with the voice at stretch 2, slowed by a third"]
+pick = "reggaeton or moombahton near the song's tempo, take stretch 1"
+because = "Both ways into house are the worst case of stretching; a style near the song's tempo keeps the singer natural and dembow still lifts the energy."
+turns_on = "No style being asked for."
+changes_if = "house is asked for: speed up rather than halve, check the longest-held line, and give what does not survive to instruments."
+entries = ["remix.halfway-tempo", "remix.style-near-the-song", "remix.faster-not-slower"]
+basis = "judgement"
+source = "docs/research/REMIX-CASES.md"
+
+[[example]]
+id = "remix.already-in-the-club"
+fits = { bpm = [116, 130] }
+situation = "The original already runs at a club tempo and feels flat rather than slow."
+options = ["keep the tempo, replace groove, bass and arrangement", "raise the tempo by ten or more for energy", "turn it into a half-time style"]
+pick = "keep the tempo, replace groove, bass and arrangement"
+because = "Famous remixes of songs already near 123 to 128 kept their tempo and changed everything under the voice."
+turns_on = "The tempo already suits the floor, so energy has to come from rhythm and contrast."
+changes_if = "a style at another tempo is asked for."
+entries = ["remix.already-club-tempo", "remix.energy-from-contrast", "remix.energy-from-drums"]
+basis = "practice"
+source = "https://djmag.com/features/how-everything-girls-missing-todd-terry-club-mix-became-ultimate-club-pop-crossover (search extract)"
+
+[[example]]
+id = "remix.fast-counted-song"
+fits = { bpm = [150, 190] }
+situation = "The song is counted fast, and a remix near its number would leave no room."
+options = ["a style near half the song's number, takes at stretch 0.5", "a house beat near 125 with takes at stretch 1, slowed by a quarter or more", "a festival beat at the song's own number"]
+pick = "a style near half the song's number, takes at stretch 0.5"
+because = "At 95 under a song of 170 with stretch 0.5 the factor is about 1.1: the voice is barely moved and the new beat has space."
+turns_on = "The song's beat being felt at half its counted tempo."
+changes_if = "the song is really felt at the fast number: then keep the lines that stay natural and replay the tune on an instrument."
+entries = ["remix.half-or-double", "remix.stretch-comfort", "remix.style-near-the-song"]
+basis = "judgement"
+source = "docs/research/REMIX-CASES.md"
+
+[[example]]
+id = "remix.quarter-tone-melody"
+fits = { quarter_tones = true }
+situation = "The singer's melody uses a maqam with quarter tones, and the drop wants harmony."
+options = ["a drone and tonic with fifth, the tune replayed with its measured cents", "a minor chord loop chosen from the nearest Western key", "tune the voice to twelve notes and write full chords"]
+pick = "a drone and tonic with fifth, the tune replayed with its measured cents"
+because = "Quarter-tone maqamat are rarely chorded; a drone and rhythm carry the drop without ever disagreeing with the neutral note."
+turns_on = "The neutral degrees being sung."
+changes_if = "the song itself already has Western chords under the voice, as much modern pop does: then follow its chords."
+entries = ["remix.maqam-decides-chords", "remix.no-third-over-a-neutral-note", "remix.measure-the-quarter-tone", "remix.never-correct-the-ornaments"]
+basis = "practice"
+source = "https://global.oup.com/academic/product/inside-arabic-music-9780190658366 (search extract)"
+
+[[example]]
+id = "remix.arabic-semitone-maqam"
+fits = { quarter_tones = false, styles = ["arabic"] }
+situation = "An Arabic song in Nahawand, Kurd, Hijaz or Ajam, sung without quarter tones, becomes a club remix."
+options = ["a short loop of the maqam's simple chords with a held bass note", "a festival progression with a new chord every beat", "no harmony at all, drums under the voice"]
+pick = "a short loop of the maqam's simple chords with a held bass note"
+because = "These maqamat take chords, and a short loop lifts the drop while the singer stays the centre."
+turns_on = "No quarter tone in the melody or ornaments."
+changes_if = "the chords were not read with confidence: then keep to a pedal note until they are checked against the voice."
+entries = ["remix.maqam-decides-chords", "remix.few-chords-pedal-bass", "remix.find-the-key-first"]
+basis = "judgement"
+source = "docs/research/REMIX-CASES.md"
+
+[[example]]
+id = "remix.gulf-three-three-two"
+fits = { styles = ["khaleeji"], feel = ["three-three-two"] }
+situation = "A Gulf song with its three-three-two lilt is to become a club record."
+options = ["keep the accents on claps and hand drums over a new reggaeton or Afro house beat", "a plain four-on-the-floor loop with a darbuka pattern in straight eighths", "no new percussion, only a kick"]
+pick = "keep the accents on claps and hand drums over a new reggaeton or Afro house beat"
+because = "The new style's syncopations fall where the song's accents are, so the drums change completely and the lilt stays."
+turns_on = "The three-three-two being what the listener moves to."
+changes_if = "house is asked for: four-on-the-floor kick with the accents kept on the percussion."
+entries = ["remix.khaleeji-accents", "remix.khaleeji-onto-dembow", "remix.own-new-drums"]
+basis = "judgement"
+source = "http://www.khafif.com/rhy/ (search extract)"
+
+[[example]]
+id = "remix.six-eight-song"
+fits = { feel = ["six-eight"] }
+situation = "The song is sung in 6/8 and the remix runs on four beats a bar."
+options = ["a pulse once per group of three with triplet patterns or the song's own hand drums over it", "straight sixteenth hats and a dembow under the voice", "cut the voice into pieces that fit straight sixteenths"]
+pick = "a pulse once per group of three with triplet patterns or the song's own hand drums over it"
+because = "The voice's phrasing is in threes; a straight grid would put its off-beats in the wrong place."
+turns_on = "The triplet feel being in the sung phrases, not only in the backing."
+changes_if = "only short words are used, as chops: then they can sit on a straight grid."
+entries = ["remix.six-eight-keeps-its-drums", "remix.keep-tarab-phrases-whole"]
+basis = "judgement"
+source = "docs/research/REMIX-CASES.md"
+
+[[example]]
+id = "remix.mawwal-first"
+fits = { free_time_opening = true }
+situation = "The song opens with a free mawwal that people love, and the remix must also open for a DJ."
+options = ["drum intro, first drop, then the mawwal as the break over a drone", "stretch the mawwal onto the grid as the intro under drums", "drop the mawwal"]
+pick = "drum intro, first drop, then the mawwal as the break over a drone"
+because = "Free time cannot be counted; as a break it is heard as it was sung, and the intro stays mixable."
+turns_on = "The opening having no beat to follow."
+changes_if = "it is very long: keep its best phrase only, whole."
+entries = ["remix.free-opening-becomes-break", "remix.dj-intro-outro", "remix.break-not-too-long"]
+basis = "judgement"
+source = "docs/research/REMIX-CASES.md"
+
+[[example]]
+id = "remix.unsure-tune"
+fits = { hook_sure = false, voice_clean = true }
+situation = "The drop should recall the song but its tune was not read with confidence."
+options = ["a hook of one or two vocal words, then the full sung line", "replay the uncertain tune on a lead anyway", "a new melody with no tie to the song"]
+pick = "a hook of one or two vocal words, then the full sung line"
+because = "The voice is certain where the reading is not, and one wrong replayed note breaks recognition."
+turns_on = "How sure the reading of the tune is."
+changes_if = "a few notes of the reading are sure: replay only those, as a short figure."
+entries = ["remix.chop-becomes-hook", "remix.tune-on-a-new-instrument", "remix.chops-from-few-sources"]
+basis = "judgement"
+source = "docs/research/REMIX-CASES.md"
+
+[[example]]
+id = "remix.voice-with-bleed"
+fits = { voice_clean = false, hook_sure = true }
+situation = "The separated voice carries traces of the old band, and the song's tune is well read."
+options = ["long sung passages over the full new beat, the tune replayed on a lead elsewhere", "long bare a cappella break", "no voice at all"]
+pick = "long sung passages over the full new beat, the tune replayed on a lead elsewhere"
+because = "A full new beat covers the traces that a bare break would show, the singer stays whole, and the replayed tune keeps recognition."
+turns_on = "The traces being audible when the voice is alone."
+changes_if = "the traces clash with the new chords even under the beat: filter them with a highpass and use fewer chords."
+entries = ["remix.tune-on-a-new-instrument", "remix.own-voice-and-tune", "remix.room-for-additions"]
+basis = "judgement"
+source = "docs/research/REMIX-CASES.md"
+
+[[example]]
+id = "remix.unsure-chords"
+fits = { chords_sure = false }
+situation = "The chords of the original could not be read with confidence and new harmony is wanted."
+options = ["one held bass note and fifths, checked against the sung notes", "a borrowed four-chord club progression", "the read chords as they are"]
+pick = "one held bass note and fifths, checked against the sung notes"
+because = "A single root checked by ear has far less to clash with than a guessed progression."
+turns_on = "How sure the chord reading is."
+changes_if = "the voice takes a long note that rubs against the root: move the root once for that phrase."
+entries = ["remix.few-chords-pedal-bass", "remix.find-the-key-first", "remix.chord-tones-on-strong-beats"]
+basis = "judgement"
+source = "docs/research/REMIX-CASES.md"
+
+[[example]]
+id = "remix.arabic-pop-at-club-tempo"
+fits = { bpm = [115, 130], styles = ["arabic"] }
+situation = "An Arabic pop song already near club tempo is to become a club remix with far more energy."
+options = ["nudge the tempo, sing the first part without low end, beat under the singer, build, riff drop", "raise the tempo by ten or more and keep the voice on top of a full beat from start to end", "keep the original's form and add a kick"]
+pick = "nudge the tempo, sing the first part without low end, beat under the singer, build, riff drop"
+because = "Finished remixes of Arabic pop did this: the energy came from what was missing before the drop and from the riff on top, with a tempo move of three BPM at most."
+turns_on = "The song already sitting near the floor's tempo."
+changes_if = "a short contrast form or a long DJ form is asked for: keep the same rules and change the lengths."
+entries = ["remix.measured-no-lows-under-first-verse", "remix.measured-riff-drop", "remix.measured-small-tempo-move"]
+basis = "measured"
+source = "docs/research/REMIX-CASES.md"
+
+[[example]]
+id = "remix.plan-from-the-song-bars"
+fits = { bpm = [115, 130], styles = ["arabic"], voice_clean = true }
+situation = "Planning from the song's bars: a sung Arabic pop song near club tempo with an opening line, verses and a chorus, and a clean voice part."
+options = ["one or two long passages in song order at their own pitch, new everything around them, a riff drop, one short line returning", "chop the chorus into a new pattern over a full beat", "keep the whole recording and put new drums under it"]
+pick = "one or two long passages in song order at their own pitch, new everything around them, a riff drop, one short line returning"
+because = "Finished remixes kept 15 to 49 bars of singing unbroken and replaced the band. One example of such a plan: a first passage of about 36 bars without low end and then over the beat, a drop, a second passage of about 20, and a 4 bar line back in the second half of the later drop."
+turns_on = "The song having one or two long stretches that work on their own."
+changes_if = "a short form is asked for: one passage of about 32 bars and a second drop without the singer. With a strong opening line, make both breaks from it."
+entries = ["remix.measured-plan-from-the-bars", "remix.measured-voice-whole", "remix.measured-new-around-the-voice", "remix.measured-one-line-returns"]
+basis = "measured"
+source = "docs/research/REMIX-CASES.md"
