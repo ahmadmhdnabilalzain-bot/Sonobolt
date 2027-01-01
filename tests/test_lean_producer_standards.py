@@ -136,6 +136,7 @@ def test_the_master_is_not_asked_louder_when_the_limiter_is_already_at_work():
     move = engineer._master_move(score, quiet, {"master": {"max_limiting_db": 1.0}})
     changed = engineer.apply(score, [(move[0], move[1], move[2], move[3])])
     assert changed["master"]["lufs"] > -8.5
+    assert engineer._master_move(score, quiet, {"master": {"max_limiting_db": 1.0, "reached": False}}) is None, "held back already"
     hard = engineer._master_move(score, [{"id": "limiting", "off": 2.0, "severity": 2.0}], {"master": {"max_limiting_db": 7.0}})
     assert engineer.apply(score, [hard])["master"]["lufs"] < -10
 

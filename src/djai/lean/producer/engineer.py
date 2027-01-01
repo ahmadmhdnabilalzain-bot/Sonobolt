@@ -104,8 +104,8 @@ def _master_move(score: dict, faults: list, got: dict) -> tuple | None:
         quiet = worst.get(("loudness", False), 0.0)
         # a dB more loudness costs the limiter more than a dB: the other moves of a round raise peaks too
         step = min(quiet + 0.2, (standards.standard("limiting")["high"] - 0.3 - limiting) / 1.5, 1.5) if quiet else 0.0
-        if step < 0.3:
-            return None                  # louder would only be limited harder: the mix has to be denser first
+        if step < 0.3 or got["master"].get("reached") is False:
+            return None                  # louder would only be limited harder, or the master is already holding it back
     new = round(max(min(now + step, -6.0), -14.0), 1)
     if new == now:
         return None
@@ -441,8 +441,14 @@ def mend(score: dict, material, *, rounds: int = MEND_ROUNDS, render_it=render) 
 
     got = improve(score, material, rounds=min(rounds, MEND_ROUNDS), render_it=watched)
     rows = table(first[0], summary(got["measured"]))
-    unmet = [f"not met: {r['mark']} is {r['after']} (asked {r['asked']}); the moves a score can make did not get there" for r in rows
-             if r["met"] is False]
+    held = got["measured"]["master"]
+    unmet = []
+    for r in rows:
+        if r["met"] is False:
+            why = "the moves a score can make did not get there"
+            if r["mark"].startswith("loudness") and held.get("reached") is False and held.get("said"):
+                why = f"the master holds it back: {held['said']}"
+            unmet.append(f"not met: {r['mark']} is {r['after']} (asked {r['asked']}); {why}")
     unmet += ["not measured: the score has no drop" for _ in [0] if all(r["met"] is None for r in rows)]
     return {"score": got["score"], "table": rows, "unmet": unmet, "notes": got["notes"], "report": got["report"]}
 
