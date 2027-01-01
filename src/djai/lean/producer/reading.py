@@ -29,6 +29,8 @@ import numpy as np
 from scipy.ndimage import uniform_filter1d
 from scipy.signal import butter, find_peaks, sosfiltfilt
 
+from .. import one_tempo
+from ..booth import kicks
 from ..booth.song import BEATS
 from . import tunes
 
@@ -46,6 +48,9 @@ BASS_LOW, BASS_HIGH = 29.0, 350.0
 BASS_GATE_DB = 24.0
 TWELVE = 0.75                # twelve steps a bar only when its onsets lie this much nearer than to sixteen
 DIP_DB, DIP_AROUND = 4.0, 8
+GRID_REACH_MS = 60.0         # a drum hit farther from a beat is no hit on that beat
+GRID_HITS, GRID_SPREAD_MS, GRID_DRIFT_MS = 16, 12.0, 10.0      # to move the grid: so many hits, this close, this steady
+GRID_MOVES_MS = (1.0, 40.0)  # smaller is no move, larger is another fault than a late or early grid
 PEAK_BARS = 4
 
 
@@ -151,6 +156,44 @@ def off_note(line: dict, bar: float, bars: float) -> str:
     if not here or off_ms(line, bar, bars):
         return ""
     return "unsure: only the " + " and the ".join(f"{part} ({ms:+.0f} ms)" for part, ms in sorted(here.items())) + " move here"
+
+
+# ------------------------------------------------------------------------------------------------- the grid itself
+def grid_fit(song) -> dict:
+    """Where the record's own kicks (else its other drum hits) lie against the grid's beats: ``{"shift_ms", "hits",
+    "spread_ms", "drift_ms", "by", "applied", "why"}``. ``shift_ms`` plus: the record is later than the grid. The kicks are
+    read by ``booth.kicks.times``, the rule that reads a rendered kick too, so what the rule adds cancels. Applied only
+    where the hits lie close together and do not drift."""
+    beat_ms = 60000.0 / song.bpm
+    first_ms = 1000.0 * song.beat0 / song.rate
+    found = {"shift_ms": 0.0, "hits": 0, "spread_ms": None, "drift_ms": None, "by": "none", "applied": False, "why": "no drum hits on the beats"}
+    if "drums" not in song.audio:
+        return found
+    drums = _mono(song, "drums")
+    need = kicks.least(kicks.low_loud(drums, song.rate), kicks.low_loud(_mono(song, "mix"), song.rate))
+    for by, hits in (("kicks", lambda: kicks.times(drums, song.rate, need)), ("drum hits", lambda: one_tempo.drum_hits(np.stack([drums, drums], 1), song.rate) * song.rate)):
+        if np.abs(drums).max(initial=0.0) < 1e-4:
+            break
+        at = np.sort(np.asarray(hits(), float)) * 1000.0 / song.rate - first_ms
+        off = at - np.round(at / beat_ms) * beat_ms
+        off = off[np.abs(off) <= GRID_REACH_MS]
+        if len(off) < GRID_HITS:
+            continue
+        quarter = len(off) // 4
+        shift = float(np.median(off))
+        spread = float(np.subtract(*np.percentile(off, [75, 25])))
+        drift = float(np.median(off[-quarter:]) - np.median(off[:quarter]))
+        found.update(shift_ms=round(shift, 1), hits=int(len(off)), spread_ms=round(spread, 1), drift_ms=round(drift, 1), by=by)
+        if abs(drift) > GRID_DRIFT_MS:
+            found["why"] = f"they drift {drift:+.0f} ms over the song: one number does not cure that"
+        elif spread > GRID_SPREAD_MS:
+            found["why"] = f"their spread is {spread:.0f} ms: not one place"
+        elif not GRID_MOVES_MS[0] <= abs(shift) <= GRID_MOVES_MS[1]:
+            found["why"] = "the grid lies on them" if abs(shift) < GRID_MOVES_MS[0] else "too far off to be a late or early grid"
+        else:
+            found.update(applied=True, why="the grid is moved onto them")
+        return found
+    return found
 
 
 # ------------------------------------------------------------------------------------------------- the bass line

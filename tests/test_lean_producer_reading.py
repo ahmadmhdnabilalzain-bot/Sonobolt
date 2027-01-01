@@ -148,3 +148,31 @@ def test_one_command_splits_only_where_no_parts_are_given(tmp_path, monkeypatch)
     assert (folder / "material.txt").read_text() == "what he reads"
     reading.from_recording(tmp_path / "a.mp3", tmp_path, "8", stems=tmp_path / "parts")
     assert len(split) == 1 and made_from[1] == tmp_path / "parts"
+
+
+def kicked(late_ms, scatter_ms=0.0, drift_ms=0.0, bars=16, beat0=4410):
+    """Four on the floor, each kick ``late_ms`` after the grid ``beat0`` says."""
+    t = np.arange(int(0.18 * RATE)) / RATE
+    kick = (0.7 * np.exp(-22 * t) * np.sin(2 * np.pi * (45 * t + 1.6 * (1 - np.exp(-40 * t))))).astype(np.float32)
+    drums = np.zeros(int(bars * BAR * RATE) + RATE, np.float32)
+    rng = np.random.default_rng(4)
+    for k in range(bars * 4):
+        ms = late_ms + drift_ms * k / (bars * 4) + (rng.uniform(-scatter_ms, scatter_ms) if scatter_ms else 0.0)
+        place(drums, kick, beat0 / RATE + k * 0.5 + ms / 1000)
+    return DeckSong("12", BPM, beat0, bars, {k: np.stack([drums, drums], 1) for k in ("drums", "mix")})
+
+
+def test_the_grid_is_put_where_the_records_kicks_are():
+    found = reading.grid_fit(kicked(7.0))
+    assert found["applied"] and found["by"] == "kicks" and found["hits"] >= 60
+    assert found["shift_ms"] == pytest.approx(7, abs=2) and found["spread_ms"] <= 4
+    assert reading.grid_fit(kicked(0.0))["shift_ms"] == pytest.approx(0, abs=2)
+
+
+def test_the_grid_is_left_where_the_kicks_scatter_or_drift_or_are_none():
+    for song, said in ((kicked(7.0, scatter_ms=30), "spread"), (kicked(0.0, drift_ms=30), "drift")):
+        found = reading.grid_fit(song)
+        assert not found["applied"] and said in found["why"]
+    silent = DeckSong("13", BPM, 0, 4, {k: np.zeros((RATE * 9, 2), np.float32) for k in ("drums", "mix")})
+    found = reading.grid_fit(silent)
+    assert not found["applied"] and found["by"] == "none" and found["hits"] == 0
