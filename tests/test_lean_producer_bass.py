@@ -2,14 +2,13 @@
 from __future__ import annotations
 
 import re
-import time
 
 import numpy as np
 import pytest
 from scipy.signal import butter, resample_poly, sosfiltfilt
 
 from djai.lean.loudness import k_weight
-from djai.lean.producer import score, sound_registry
+from djai.lean.producer import bass_dsp, score, sound_registry, sounds_bass
 from djai.lean.producer.sound_registry import Event
 
 RATE = 44100
@@ -181,25 +180,64 @@ def test_every_parameter_changes_the_sound():
             assert change > 0.003 * np.sum(a ** 2.0), (name, key)
 
 
-def test_a_long_part_renders_fast():
-    """A guard, not the measurement: fifteen seconds of sixteenths, no two notes alike in velocity."""
-    notes = [(i * 0.117, 0.1, 31 + (i % 7), 0.5 + (i % 50) / 100) for i in range(128)]
+def test_a_part_costs_its_own_length_and_a_repeated_figure_is_made_once(monkeypatch):
+    """The speed of a long part, without the clock (four minutes were timed by hand, see the handover page): count the frames
+    that go through the drive, which each voice of these two sounds passes once."""
+    frames, real = [], sounds_bass.drive
+
+    def counted(x, *a, **k):
+        frames.append(len(x))
+        return real(x, *a, **k)
+
+    monkeypatch.setattr(sounds_bass, "drive", counted)
     for name in ("festival", "acid"):
-        t0 = time.perf_counter()
-        play(name, notes)
-        assert time.perf_counter() - t0 < 4.0, name
+        play(name, [(0.0, 0.08, 31)])                    # the pitch's level is set now: what follows is voices only
+        for velocity, voices in ((lambda i: 0.8, 2 if name == "festival" else 1), (lambda i: 0.5 + i / 200, 64)):
+            frames.clear()
+            out = play(name, [(i * 0.1, 0.08, 31, velocity(i)) for i in range(64)])      # whole samples at 44.1 kHz
+            assert len(frames) == voices and sum(frames) <= len(out)        # festival's tail makes the last note differ
 
 
-def test_a_long_slid_line_takes_time_in_step_with_its_length():
-    """A whole part slid together is one voice: twice the notes in it may not cost four times as much."""
-    def seconds(count):
-        notes = [(i * 0.1, 0.11, 33 + i % 5) for i in range(count)]
-        t0 = time.perf_counter()
-        play("log", notes)
-        return time.perf_counter() - t0
+class Counted(np.ndarray):
+    """An array that adds up every frame written into it or computed from it."""
+    frames = 0
 
-    play("log", [(0.0, 0.2, p) for p in range(33, 38)])           # make the levels first
-    assert seconds(480) < 5 * seconds(120) and seconds(480) < 4.0
+    def __setitem__(self, key, value):
+        Counted.frames += np.asarray(self)[key].size
+        super().__setitem__(key, value)
+
+    def __array_ufunc__(self, ufunc, method, *inputs, out=None, **given):
+        if out is not None:
+            given["out"] = tuple(np.asarray(o) for o in out)
+        result = getattr(ufunc, method)(*[np.asarray(i) if isinstance(i, Counted) else i for i in inputs], **given)
+        Counted.frames += np.size(result)
+        return result.view(Counted) if isinstance(result, np.ndarray) else result
+
+
+class CountingNumpy:
+    def __getattr__(self, name):
+        real = getattr(np, name)
+        if name in ("arange", "empty", "full", "zeros"):
+            return lambda *a, **k: real(*a, **k).view(Counted)
+        return real
+
+
+def test_a_long_slid_line_costs_in_step_with_its_length(monkeypatch):
+    """A whole part slid together is one voice: the work for each frame of it may not grow with the number of its notes."""
+    monkeypatch.setattr(bass_dsp, "np", CountingNumpy())
+
+    def work_a_frame(count):
+        events = [Event(i * 0.1, 0.11, 33.0 + i % 5, 0.8, i) for i in range(count)]
+        (line,) = bass_dsp.lines(events, RATE, 0.1, True)
+        Counted.frames = 0
+        line.pitch(0.07)
+        line.level()
+        line.since_strike()
+        line.struck(lambda t: np.exp(-t))
+        return Counted.frames / line.n
+
+    few, many = work_a_frame(120), work_a_frame(480)
+    assert 1 < many < 1.3 * few, (few, many)
 
 
 @pytest.mark.parametrize("name", [n for n in NAMES if n != "acid"])
