@@ -391,6 +391,8 @@ this branch with and without the hits builder's commit acec47b7. Lead minus drum
 | 99 | recorded take | +0.9 / +0.3 -> +1.4 / +0.9 | +2.7 / +2.6 | +3.6 / +3.5 |
 | 100 | sung hook on zither.qanun | -0.6 / -1.2 -> -0.0 / -0.5 | +4.3 / +4.2 | none |
 
-The rule (3 to 7 dB over, above 150 Hz) fails in all six from 150 Hz. The kick is still 66 to 72 % of the drum power
-above 150 Hz. Whether the rule is read from 500 Hz is the lead's to decide; 500 Hz leaves out the kick's body.
-The figures say nothing about how it sounds.
+Read from 150 Hz, all six miss 3 dB; the kick is 66 to 72 % of the drum power there. **Since then** (the hits
+builder's report): the lead has taken the low-middle cut out (`dip_db` 0, d4a79653) and reads the rule from 500 Hz,
+at least 3 dB. The current kicks are therefore the "before" ones, whose from-500 figures are 66 +3.6 / +3.4,
+99 +2.6 / +2.6, 100 +4.3 / +4.2, and with the under instrument 66 +4.1 / +3.9, 99 +3.6 / +3.5. Measured without the
+later change of the kick's chord note. The figures say nothing about how it sounds.
