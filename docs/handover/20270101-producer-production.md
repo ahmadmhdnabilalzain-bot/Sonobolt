@@ -15,7 +15,7 @@ The producer reads with `knowledge.catalogue("remix")` and `knowledge.entries(id
 
 ## For the lead when joining
 
-1. This branch holds the lead's branch at `1282929d` and `claude/producer-craft-20270101` at `570b6a87`, both merged.
+1. This branch holds the lead's branch at `1282929d` and `claude/producer-craft-20270101` at `92753b38`, both merged.
 2. **`score.check` calls `devices.problems()`, which `claude/producer-devices-20270101` at `445338ea` does not have.** A score with a
    `strip` would crash once they are joined, until it is added.
 3. A written `strip` replaces the role's usual chain. `production.strip-replaces-the-usual-chain` says so and lists the chains as
@@ -29,7 +29,7 @@ The producer reads with `knowledge.catalogue("remix")` and `knowledge.entries(id
 
 ## How it was checked
 
-- `pytest tests/test_lean_knowledge*.py`: 668 passed, 2 skipped (above).
+- `pytest tests/test_lean_knowledge*.py`: 675 passed, 2 skipped (above).
 - The DJ's text: `whole_pool()` and `system()`, both with and without competition, have the same length and SHA-256 as on
   `origin/main` at `d66f072b` (353,896 and 430,178 characters without competition). The test holds the "with and without the new
   topics" half of that in CI.
