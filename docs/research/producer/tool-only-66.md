@@ -123,3 +123,23 @@ Seven faults, from eight. The master reached -9.5 against -8.5 asked, no fault.
 
 Also seen: `kick_choice` with `chords=` tunes to A for a home chord F, because the score writes chords only in the drops and
 the last one stands until the next drop (hits). Asked without them it gives Bb at 58 Hz, which was taken.
+
+## Train 2 at `824e9d2b`
+
+Code as at `3df6d01a` (only documents and a test differ), so the third round's table stands: seven faults. Besides it:
+
+| The owner's point | Line that shows it now | Reads |
+| --- | --- | --- |
+| the kick sounds off | `kick_sound` (checks); `kick` (gate) | fault: Bb is not in the chord at bar 80; gate passes: body 58 Hz, click -29 dB |
+| build short, dry, no effects | `builds` (checks branch `b0a41130`) | fault: dry at bars 68 and 113; short passes with the reason given (4 bars, as the form measured) |
+| the two builds alike | `builds`; `builds_differ` (gate, a remark) | differ; 8.2 dB |
+| no low end | `low_runs` (checks); `running_bass` (gate) | pass; -4 dB, 0 of 33 blocks thin |
+| not mixed or mastered | `third_octaves`, `peaks`, `loudness` (gate); `tone`, `lead_share` (checks) | `third_octaves` 39 dB outside, 35 allowed; peaks 9.5 and -9.5 LUFS pass; `tone` and `lead_share` faults |
+
+| Mark | Reads | |
+| --- | --- | --- |
+| bass out 5 dB or more before every drop | low end of the drop +8 and +9 dB over the bars before | passes |
+| drop 3 dB or more over its build | build 1 lies 2 dB under its drop, build 2 lies 3 dB under | build 1 short by 1 dB |
+| the two builds unlike | 8.2 dB a cell | passes |
+
+The gate has no `--ours` on train 2 yet; it was run from the checks branch. Who listens: nobody yet.
