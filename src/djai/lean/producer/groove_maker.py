@@ -27,6 +27,7 @@ from statistics import median
 
 import numpy as np
 
+from .drum_judge import LEVELS   # the kits' suggested levels
 from .score import hits as pattern_hits
 
 DATA = Path(__file__).with_name("groove_gmd.json")
@@ -143,7 +144,9 @@ def played(clip: str | dict, role: str, style: str, bpm: float, amount: float = 
 
 # line -> (roles taken from the donor bar, loudest written velocity, kit sound, extra track fields)
 LINES = {"hats": ("HD", 0.75, "hat", {"pan": 0.15, "choke": "groove hats"}), "open": ("O", 0.7, "openhat", {"pan": 0.15, "choke": "groove hats"}),
-         "perc": ("RT", 0.6, "perc", {"pan": -0.25}), "ghosts": ("S", 0.8, "perc", {"pan": -0.1, "level": -6})}
+         "perc": ("RT", 0.6, "perc", {"pan": -0.25}), "ghosts": ("S", 0.8, "perc", {"pan": -0.1})}
+UNDER = {"ghosts": 6}        # dB under the kit piece's suggested level
+
 
 
 def _places(bar: dict, line: str) -> list[tuple[float, float]]:
@@ -183,6 +186,7 @@ def fit(tracks: list[dict], melody: list | dict, voice: list | dict | None = Non
 def _tracks(lines: dict[str, list], style: str, bars: int, from_bar: float, to_bar: float, name: str) -> list[dict]:
     kit = KITS.get(style, style)
     return [{"name": f"{name} {line}", "sound": f"kit.{kit}_{LINES[line][2]}", "why": CREDIT, **LINES[line][3],
+             "level": LEVELS[LINES[line][2]] - UNDER.get(line, 0),
              "play": [{**_clip([[p, 0, v] for p, v in events], bars), "from": from_bar, "to": to_bar}]}
             for line, events in lines.items() if events]
 
@@ -239,7 +243,8 @@ def drum_fill(style: str, bar: float, beats: int = 1, energy: float = 0.7, seed:
         grow = 0.65 + 0.35 * min(max((place - start) / (4 * beats), 0), 1)
         lines["clap" if code == "S" else "perc" if code in "RT" else "hats"].append((max(place, start - 0.4), 0.95 * rel / loudest * grow))
     kit = KITS.get(style, style)
-    return [{"name": f"fill {bar:g} {line}", "sound": f"kit.{kit}_{'hat' if line == 'hats' else line}", "why": CREDIT,
+    pieces = {"clap": "clap", "perc": "perc", "hats": "hat"}
+    return [{"name": f"fill {bar:g} {line}", "sound": f"kit.{kit}_{pieces[line]}", "why": CREDIT, "level": LEVELS[pieces[line]],
              "play": [{**_clip([[p, 0, v] for p, v in events], 1), "from": bar, "to": bar + 1}]}
             for line, events in lines.items() if events]
 

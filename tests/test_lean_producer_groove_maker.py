@@ -136,3 +136,13 @@ def test_the_producer_can_ask_for_each_by_a_tool():
         said = agent.look(None, [{"tool": tool, "args": args}])
         assert f"TOOL {tool}" in said and "could not" not in said and "cut off" not in said, said[:200]
     assert all(name in pattern_tools.manual() for name in ("drum_groove", "drum_feel", "drum_fill", "cross_rhythm"))
+
+
+def test_the_lines_play_at_the_kits_suggested_levels():
+    from djai.lean.producer.drum_judge import LEVELS
+
+    tracks = gm.groove("club", 1, 9, busy=0.8, seed=2) + gm.drum_fill("club", 8, beats=2, energy=1.0, seed=3)
+    for track in tracks:
+        piece = track["sound"].rsplit("_", 1)[1]
+        wanted = LEVELS[piece] - (6 if track["name"].endswith("ghosts") else 0)
+        assert track["level"] == wanted, track["name"]
