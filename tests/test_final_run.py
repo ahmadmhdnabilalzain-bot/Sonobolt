@@ -6,6 +6,7 @@ import importlib.util
 import json
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -187,3 +188,132 @@ def test_the_store_reads_every_page_and_takes_only_whole_files(tmp_path):
     finally:
         F.time.sleep = keep
     assert not (tmp_path / "g").exists() and not (tmp_path / "g.part").exists()
+
+
+# ------------------------------------------------------------------ a long run on a machine of its own: what must not be lost
+def test_a_file_held_now_is_not_left_among_the_finished(tmp_path):
+    """A run stopped between the file and its record builds the song again; should it come out held, the file of the first try must go."""
+    out = tmp_path / "o"
+    _go(out, [5])
+    (out / "records/05.json").unlink()
+    _go(out, [5], kind={5: F.FAULTS})
+    assert (out / "held/05-intro.mp3").is_file() and not list((out / "finished").glob("05*"))
+    (out / "records/05.json").unlink()
+    _go(out, [5])
+    assert (out / "finished/05-intro.mp3").is_file() and not list((out / "held").glob("05*"))
+
+
+def _dies(on, error=SystemExit):
+    good = _judged()
+
+    def judged(number, *a):
+        if number == on:
+            raise error("the process is gone")
+        return good(number, *a)
+    return judged
+
+
+def _run(out, songs, judged):
+    store, lines = FakeStore(), []
+    out.mkdir(exist_ok=True)
+    F.go(songs, out, COMMIT, store, object(), lambda: 0.0, cap_usd=0.5, most_usd=100.0, least_free=6.0, approved={}, tools={}, room=lambda _: 50.0, judged=judged, say=lines.append)
+    return store, lines
+
+
+def test_a_song_the_run_dies_on_twice_cannot_stall_the_machine(tmp_path):
+    out = tmp_path / "o"
+    for _ in range(2):
+        with pytest.raises(SystemExit):
+            _run(out, [7, 8], _dies(7))
+    store, lines = _run(out, [7, 8], _dies(7))
+    assert store.asked == [8] and F.record_of(out, 7).outcome == F.ERROR and F.record_of(out, 7).why == F.DIED and F.record_of(out, 8).outcome == "approved"
+    assert F.DIED in lines[0] and _run(out, [7, 8], _dies(7))[0].asked == []
+    (out / "trying/07").unlink()                                          # taken away by hand: it is tried again
+    assert _run(out, [7], _judged())[0].asked == [7] and F.record_of(out, 7).outcome == "approved"
+
+
+def test_a_stop_by_hand_is_not_counted_against_the_song(tmp_path):
+    out = tmp_path / "o"
+    for _ in range(3):
+        with pytest.raises(KeyboardInterrupt):
+            _run(out, [7], _dies(7, KeyboardInterrupt))
+    assert _run(out, [7], _judged())[0].asked == [7] and not list((out / "trying").iterdir())
+
+
+def test_why_a_song_failed_is_kept_and_names_nobody(tmp_path):
+    class Store(FakeStore):
+        def fetch(self, number, work):
+            if number == 5:
+                raise F.Missing("its parts are not in the private releases")
+            return super().fetch(number, work)
+    out = tmp_path / "o"
+    _go(out, [5, 13], Store())
+    assert F.record_of(out, 5).why == "its parts are not in the private releases" and F.record_of(out, 13).why == "OSError"
+    assert "Private Title 13" in (out / "logs/13.txt").read_text() and "Traceback" in (out / "logs/13.txt").read_text()
+    assert "Private" not in "".join(p.read_text() for p in (out / "records").iterdir())
+
+
+def test_the_inputs_of_a_share_are_looked_for_before_the_run(tmp_path):
+    class Store:
+        def index(self, work):
+            return {n: {"asset": {"name": f"{n}-a.mp3"}, "filename": f"Private {n}.mp3"} for n in (1, 2, 3)}
+
+        def _of(self, release):
+            return {f"{n}-a.mp3": {} for n in (1, 2)} if release == F.SONGS else {f"batch__{n:02d}-song.zip": {} for n in (1, 3)}
+    found = F.inputs_missing([1, 2, 3, 4], Store(), tmp_path)
+    assert found == ["song 2: its parts are not in the private releases", "song 3: the recording is not in the private releases", "song 4: not in the list of recordings"]
+
+
+def test_a_machine_with_other_libraries_is_told(tmp_path):
+    pins = tmp_path / "c.txt"
+    pins.write_text("# pins\nnumpy==2.4.6\nsoxr==1.1.0   # note\nabsent-thing==1.0\nfree-one>=2\n")
+    found = F.other_versions(pins, {"numpy": "2.4.6", "soxr": "1.2.0"}.get, ("numpy", "soxr", "absent-thing"))
+    assert found == ["soxr is 1.2.0, the approved builds had 1.1.0", "absent-thing is not installed"]
+
+
+def test_the_table_says_what_is_still_open_and_sees_other_tools(tmp_path):
+    for name, n, outcome, tools in (("a", 1, "approved", {"ffmpeg": "6"}), ("b", 2, F.FAULTS, {"ffmpeg": "7"})):
+        (tmp_path / name).mkdir()
+        F.note(tmp_path / name, F.Record(n, outcome, COMMIT, "1" * 64, counts=outcome == "approved", tools=tools))
+    text, fits = F.table([tmp_path / "a", tmp_path / "b"], [1, 2, 3])
+    assert "finished 1 of 3 wanted" in text and "not finished: 2" in text and "not built yet: 3" in text
+    assert "NOT ONE TOOLSET" in text and not fits
+    args = F.parser().parse_args(["table", "x", "--songs", "1-3"])
+    assert args.songs == "1-3"
+
+
+def test_a_machine_packs_its_own_share(tmp_path, monkeypatch):
+    class Store(FakeStore):
+        def names_file(self, path):
+            path.write_text(json.dumps({"files": [{"order": n, "filename": f"Private Title {n}.mp3"} for n in (5, 101, 110, 130)]}))
+            return path
+    out = tmp_path / "o"
+    _go(out, [5, 110])
+    monkeypatch.setattr(intro_pack, "check_file", lambda *a: None)
+    said = F.pack_share(out, tmp_path / "share.zip", Store())
+    with zipfile.ZipFile(tmp_path / "share.zip") as z:
+        assert sorted(z.namelist()) == ["Private Title 110.mp3", "Private Title 130.mp3", "Private Title 5.mp3"]
+    assert "Private" not in said and "in 3" in said and not list(out.glob("*.json"))
+    with pytest.raises(F.Refused, match="inside the repository"):
+        F.pack_share(out, F.ROOT / "share.zip", Store())
+
+
+def test_a_song_starts_clean_of_what_a_stopped_try_left(tmp_path):
+    """A kept half build would be read back in place of being made (``remade``): the file could then be another than a fresh machine's."""
+    out = tmp_path / "o"
+    (out / "build/05/remade").mkdir(parents=True)
+    (out / "build/05/remade/song.json").write_text("left by a process that died")
+    seen, good = [], _judged()
+
+    def judged(number, recording, parts, folder, *a):
+        seen.append(sorted(p.name for p in folder.iterdir()))
+        return good(number, recording, parts, folder, *a)
+    _run(out, [5], judged)
+    assert seen == [[]]
+
+
+def test_a_mark_cut_short_by_the_stop_still_counts_once(tmp_path):
+    out = tmp_path / "o"
+    (out / "trying").mkdir(parents=True)
+    (out / "trying/05").write_text("")
+    assert _run(out, [5], _judged())[0].asked == [5]
