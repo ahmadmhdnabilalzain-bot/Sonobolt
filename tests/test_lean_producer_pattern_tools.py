@@ -12,7 +12,7 @@ for _name, _kind in (("stand.tone", "notes"), ("stand.drum", "drum")):
 
 
 def playable(play: dict, bars: int = 16) -> list[str]:
-    sound = "stand.drum" if "pattern" in play else "stand.tone"
+    sound = "stand.drum" if "pattern" in play or "hits" in play else "stand.tone"
     play = {"from": 1, "to": 1 + play.get("bars", 1), **play}
     return score.check({"bpm": 120, "bars": bars, "sections": [{"name": "a", "kind": "drop", "from": 1, "to": bars + 1, "energy": 1}],
                         "tracks": [{"name": "t", "sound": sound, "play": [play]}]})
@@ -168,7 +168,11 @@ def test_ghost_notes_go_where_nothing_plays():
 
 
 def test_ratchet_of_a_pattern_and_of_notes():
-    assert pt.ratchet("x.......x.......", at=[[1, 9]], repeats=3) == "x.......xgo....."
+    fast = pt.ratchet("x.......x.......", at=[[1, 9]], repeats=4)         # faster than a pattern holds: a clip of hits
+    assert places_of_hits(fast) == [(1, 1), (1, 9), (1, 9.25), (1, 9.5), (1, 9.75)] and not playable(fast)
+    assert fast["hits"][1][2] < fast["hits"][4][2] == 0.8
+    wide = pt.ratchet(fast, at=[[1, 1]], repeats=3, over=3, climb=12)
+    assert places_of_hits(wide)[:3] == [(1, 1), (1, 2), (1, 3)] and [h[3] for h in wide["hits"][1:3]] == [6, 12] and not playable(wide)
     clip = {"bars": 1, "notes": [[1, 1, 4, "C4", 0.8], [1, 9, 2, "E4", 0.8]]}
     got = pt.ratchet(clip, at=[[1, 9]], repeats=4)
     assert places(got) == [(1, 1), (1, 9), (1, 9.5), (1, 10), (1, 10.5)] and not playable(got)
@@ -199,8 +203,9 @@ def test_half_and_double_time():
     assert pt.double_time("x.......x.......") == "x...x...x...x..."
 
 
-def test_double_time_of_a_pattern_keeps_the_harder_hit():
-    assert pt.double_time("xX..............").startswith("X.......X")
+def test_double_time_of_a_pattern_goes_to_thirty_seconds_rather_than_lose_a_hit():
+    got = pt.double_time("xX..............")
+    assert len(got) == 32 and got[:2] == got[16:18] == "xX" and not playable({"pattern": got})
 
 
 # ---- scales --------------------------------------------------------------------------------------------------------------
@@ -337,3 +342,52 @@ def test_every_chord_has_room_in_the_default_range():
 def test_a_double_fill_also_thickens_a_line_of_eighths():
     got = pt.fill("x.x.x.x.x.x.x.x.", every=4, kind="double")
     assert got.split("|")[3] == "x.x.x.x.x.x.xoxo"
+
+
+# ---- triplets, thirty-seconds and clips of hits --------------------------------------------------------------------------
+
+ODD = "x..x..x..x..|X.......x.......X.......x......."          # a bar of triplets, a bar of thirty-seconds
+HITS_CLIP = {"bars": 2, "hits": [[1, 1, 1.0], [1, 9, 0.8, 3], [2, 4.5, 0.6]]}
+
+
+def places_of_hits(clip: dict) -> list[tuple[int, float]]:
+    return [(h[0], h[1]) for h in clip["hits"]]
+
+
+def test_pattern_tools_take_bars_of_12_24_and_32():
+    for got in (pt.fill(ODD, every=4, kind="roll"), pt.drop_hits(ODD, count=2), pt.ghost_notes(ODD), pt.half_time(ODD),
+                pt.double_time(ODD.split("|")[0]), pt.humanise(ODD, velocity=1.0)):
+        assert not playable({"pattern": got}), got
+    assert pt.fill(ODD, every=4, kind="roll").split("|")[3][-8:] == "ggooxxXX"
+    assert pt.drop_hits(ODD, at=[[2, 9]]).split("|")[1] == "X.......x...............x......."
+    with pytest.raises(ValueError, match="bar"):
+        pt.drop_hits("x..x..x..x..", at=[[1, 2]])
+    drum = pt.answer({"pattern": ODD, "from": 1, "to": 3}, [[1.5, 2]], gap=0)
+    assert drum["pattern"] == "x..x........|X.......x.......X.......x......." and not playable(drum)
+
+
+def test_a_fast_fill_is_thirty_seconds():
+    got = pt.fill("x...x...x...x...", every=4, kind="fast").split("|")
+    assert got[3] == "x.......x.......x......." + "ggooxxXX" and not playable({"pattern": "|".join(got)})
+
+
+def test_a_rhythm_may_be_any_bar_of_the_score():
+    got = pt.bass_follow([[1, "C"]], 1, 2, rhythm="x..x..x..x..")
+    assert [n[1] for n in got["notes"]] == [1, 5, 9, 13] and not playable(got)
+
+
+def test_clips_of_hits_keep_their_form():
+    for got in (pt.humanise(HITS_CLIP, seed=2), pt.half_time(HITS_CLIP), pt.double_time(HITS_CLIP),
+                pt.drop_hits(HITS_CLIP, at=[[1, 9]]), pt.answer({**HITS_CLIP, "from": 1, "to": 5}, [[2, 3]], gap=0)):
+        assert "hits" in got and "notes" not in got and not playable(got), got
+    assert places_of_hits(pt.half_time(HITS_CLIP)) == [(1, 1), (2, 1), (3, 8)]
+    assert pt.drop_hits(HITS_CLIP, at=[[1, 9]])["hits"] == [[1, 1, 1.0], [2, 4.5, 0.6]]
+    assert places_of_hits(pt.drop_hits(HITS_CLIP, count=9)) == [(1, 1)]
+    kept = places_of_hits(pt.answer({**HITS_CLIP, "from": 1, "to": 5}, [[2, 3]], gap=0))
+    assert (2, 4.5) not in kept and (4, 4.5) in kept and (3, 1) in kept
+
+
+def test_note_tools_say_they_need_notes():
+    for call in (lambda: pt.transpose(HITS_CLIP, semitones=1), lambda: pt.arpeggio(HITS_CLIP), lambda: pt.clashes(HITS_CLIP, [[1, "C"]])):
+        with pytest.raises(ValueError, match="notes"):
+            call()

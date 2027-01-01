@@ -13,21 +13,23 @@ is that check. Only behaviour was learnt. No code, preset, sample or wavetable w
 
 ## The ranked table
 Rank: how much it changes what a listener hears in a higher-energy remix that keeps the singer. My judgement, not a measurement.
-**Have** = in the repository; **Building** = a part of `docs/PRODUCER-AGENT.md` covers it; **MISSING** = nobody has it.
+**Have** = in the repository; **Building** = a part of `docs/PRODUCER-AGENT.md` covers it; **MISSING** = nobody has it;
+**In the score** = the lead added it to the notation after this table was first sent (commit 1282929), and the sound or the renderer
+still has to carry it out. "Ours" says which; the ranks are as first sent.
 
 ### Missing or half there (give these to the builders first)
 | # | What the three have | Ours | Who should take it | Why it matters in a remix |
 | - | ------------------- | ---- | ------------------ | ------------------------- |
-| 1 | Hits finer than a sixteenth and shaped one by one: ratchets, 32nd and triplet rolls, flams, per-hit pitch and nudge (FL graph editor and Rep, Ableton per-note chance and velocity, Logic step repeat 1 to 16) | **MISSING**: a pattern is 16 steps a bar, 4 loudnesses | Lead (score), renderer | Hat rolls in reggaeton and club, snare rolls into a drop; without it every build sounds alike. Stop-gap: fx `snare_roll`, `slice.stutter` |
-| 2 | A channel strip per track: EQ, compressor, saturation, transient (all three) | **Building** (`devices.strip`), but **the score has no field** to set it | Lead (score), devices, renderer | The producer cannot carve the voice's room or drive a dull bass; only level, pan, high and low pass |
-| 3 | Glide between notes: 808 slides, log drum bends (FL slide notes, Logic and Ableton mono glide) | **MISSING** in the notation | sounds_bass (a `glide` value; overlapping notes slide), lead to say so | The mark of amapiano log drum, reggaeton and trap 808 |
-| 4 | Choke groups: a closed hat cuts the open one, a chop cuts the last (Ableton 16 groups, FL cut groups) | **MISSING** | renderer or sounds_drums (a `choke` name on a track) | Open hats and vocal chops smear over each other |
-| 5 | Shaped ducking: curve, length, lows only (Kickstart, LFOTool, Gross Beat volume) | Half: score `duck` has depth and beats only | renderer | The pump is the energy of club and house; a wrong release kills the groove |
+| 1 | Hits finer than a sixteenth and shaped one by one: ratchets, 32nd and triplet rolls, flams, per-hit pitch and nudge (FL graph editor and Rep, Ableton per-note chance and velocity, Logic step repeat 1 to 16) | **In the score**: bars of 12, 24, 32 and `hits` with pitch | renderer | Hat rolls in reggaeton and club, snare rolls into a drop; without it every build sounds alike. Stop-gap: fx `snare_roll`, `slice.stutter` |
+| 2 | A channel strip per track: EQ, compressor, saturation, transient (all three) | **In the score** (`strip`); `devices.strip` **building** | devices, renderer | The producer cannot carve the voice's room or drive a dull bass; only level, pan, high and low pass |
+| 3 | Glide between notes: 808 slides, log drum bends (FL slide notes, Logic and Ableton mono glide) | **In the score**: overlapping notes slide where the sound says it does | sounds_bass | The mark of amapiano log drum, reggaeton and trap 808 |
+| 4 | Choke groups: a closed hat cuts the open one, a chop cuts the last (Ableton 16 groups, FL cut groups) | **In the score** (`choke`) | renderer | Open hats and vocal chops smear over each other |
+| 5 | Shaped ducking: curve, length, lows only (Kickstart, LFOTool, Gross Beat volume) | **In the score** (`curve`, `below`) | renderer | The pump is the energy of club and house; a wrong release kills the groove |
 | 6 | Pitch a voice and keep its formants (Ableton Complex Pro, FL Stretch Pro, Logic Flex Pitch) | **MISSING**: `stretch.py` has no formant setting | voice.py (Rubber Band and Signalsmith both have one to try, recall) | Any key move over about 2 semitones turns the singer small or large, and he must still be recognised |
 | 7 | Auto-slicing at hits and syllables (Slicex, Simpler, Quick Sampler) | Half: `chops` are cut where the score says; words have times, music has no hit list | material.py or voice.py (a list of onsets per part) | Chops that start on the attack, not mid-sound |
-| 8 | Groove taken from the record and laid on new parts (Ableton Extract Groove, Logic groove template) | Half: `beat_layer.song_pattern` reads swing and offset; `devices.grooves` **building**; the score has `swing` only | devices, material, lead (a `groove` field) | New drums that sit in the singer's pocket |
+| 8 | Groove taken from the record and laid on new parts (Ableton Extract Groove, Logic groove template) | Half: `beat_layer.song_pattern` reads swing and offset; **in the score** (`groove`); `devices.grooves` **building** | devices, material, renderer | New drums that sit in the singer's pocket |
 | 9 | Automating any instrument control: a synth filter opening through a build, macros (all three) | Half: track `lowpass`/`highpass`/`level` moves and fx moves; instrument `values` are fixed numbers | lead (score), renderer | Builds; the track filter covers most of it |
-| 10 | Buses and parallel paths: drum bus glue, parallel crush, returns (all three) | Half: sends `room`/`hall`/`echo`; `daw.mixer` has buses; bus strips **building**; the score cannot name a group | devices, renderer | Drum punch and glue |
+| 10 | Buses and parallel paths: drum bus glue, parallel crush, returns (all three) | Half: sends `room`/`hall`/`echo`; `daw.mixer` has buses; **in the score** (`buses`) | devices, renderer | Drum punch and glue |
 | 11 | Match a reference's tone and loudness (Logic Mastering Assistant, FL Cloud reference) | Half: `compose/balance.py` band targets and `tonal_eq`, `reference_match.py` | checks, renderer | A remix that is not dull or harsh beside released ones |
 | 12 | Retune single sung notes (Flex Pitch, NewTone, Pitcher) and add harmony voices or vocoder (Vocodex) | **MISSING**: whole takes move by -5 to 5 semitones | voice.py, later | Rarely needed, and it risks the recognition the owner asked for |
 | 13 | Granular or spectral pads from one syllable (Sample Alchemy, Harmor, Texture warp) | Half: `slice.retro` | voice.py or sounds_synth, later | A nice break colour, not core |
@@ -54,8 +56,7 @@ Rank: how much it changes what a listener hears in a higher-energy remix that ke
 | AI players | Session Players, Loop Starter, Gopher | Ours is the producer himself, with `generative/compose` as raw material |
 
 ## Warnings for the lead (found while reading our side)
-1. `score.check` does not check a track's `fx` chain: `"fx": [{"kind": "nonsense"}]` passes (tried). It also accepts unknown keys, so a
-   misspelt setting is silently ignored.
+1. Fixed in 1282929: `score.check` did not check a track's `fx` chain and accepted unknown keys.
 2. The score's `master.lufs` goes to -6 and its example asks -8.5, but `mastering.py` holds true peaks at **-6 dBTP** (the owner's rule for
    Mix). Both together cannot be met: that would leave 2.5 dB between peak and loudness. The renderer must say which ceiling a remix has.
 
@@ -117,7 +118,7 @@ Ranges are the makers' unless marked. URL keys: `A` = https://www.ableton.com/en
   (up, down, up/down, random, octaves, repeat, swing). → `arpeggio`.
 - Humanise: FL Randomize, Ableton Velocity Shaper and Humanize, Logic Transform "Humanize" (position, velocity, length apart). → `humanise`.
 - Scale lock and highlight, ghost notes from other parts (all three). → `snap`, `transpose`; `clashes` reads notes against the chords.
-- Slide and portamento notes, MPE bends: **not ours yet** (rank 3).
+- Slide and portamento notes, MPE bends: slides are in the score as overlapping notes (rank 3); bends are not ours.
 - Ornaments, chop and glue, quantize with strength, swing and range (Logic Q-Range fixes only the outliers), Euclidean, Seed, Shape and
   Rhythm generators, Riff Machine. → `ratchet`, `euclid`, `ghost_notes`, `fill`.
 - Sources: `A12`midi-tools/ , `F`pianoroll_menu.htm , `F`pianoroll.htm , `L`advanced-quantization-parameters-lgcp35029a2b/mac
