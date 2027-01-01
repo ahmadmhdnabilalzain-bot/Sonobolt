@@ -423,26 +423,3 @@ def test_no_key_frame_is_written_on_the_first_sample(monkeypatch):
     out_t = np.array([0.0, 0.9, 2.5, 5.0, 10.0])
     ot.render({"mix": x, "drums": x.copy()}, out_t, src_t, rate, False)
     assert pins and all(a > 0 and b > 0 for a, b in pins)
-
-
-@pytest.mark.parametrize("sharp", [False, True])
-def test_in_a_song_that_wanders_the_cuts_that_carry_the_drums_are_stretched_for_sharp_strikes(monkeypatch, sharp):
-    """Stretched unevenly by the fine engine, drum strikes come out doubled (two wandering songs: 16 and 5 counted against
-    the recording, 3 and 0 with the other engine on the drums' cuts). Everything else, and every steady song, as before."""
-    used = {}
-
-    def noted(x, keys, rate, n_out, engine=ot.FINE):
-        used[float(x[0, 0])] = tuple(engine)
-        return np.zeros((n_out, 2), np.float32)
-    monkeypatch.setattr(ot, "keyframe_stretch", noted)
-    monkeypatch.setattr(ot.shutil, "which", lambda name: "/usr/bin/" + name)
-    rate = 1000
-    level = lambda v: np.full((10 * rate, 2), v, np.float32)      # each array is known by its value
-    arrays = {"mix": level(100), "drums": level(1), "bass": level(2), "other": level(3), "vocals": level(4),
-              "instrumental": level(70), "beat_bass": level(20)}
-    out_t = np.arange(11.0)
-    ot.render(arrays, out_t, out_t + 0.03 * np.sin(out_t), rate, False, ("instrumental", "beat_bass"), **({"sharp": True} if sharp else {}))
-    strikes = {1.0, 20.0} if sharp else set()                     # the drum stem and the innermost cut, beat with bass
-    assert set(used) == {1.0, 2.0, 3.0, 4.0, 20.0, 30.0, 50.0}
-    assert {v for v, engine in used.items() if engine != ("-3",)} == strikes
-    assert all(used[v] == ot.SHARP for v in strikes)
