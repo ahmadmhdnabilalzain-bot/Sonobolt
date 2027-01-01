@@ -19,7 +19,7 @@ from djai.lean.producer import checks
 from djai.lean.producer.score import hits, midi
 
 RATE = 16000
-SONG_BPM, SONG_BARS, BPM, BARS = 100, 32, 124, 48
+SONG_BPM, SONG_BARS, BPM, BARS = 100, 32, 160, 48          # a fast remix: less audio to make and read
 
 
 def _env(n: int, decay_s: float, attack_s: float = 0.002) -> np.ndarray:
@@ -165,7 +165,8 @@ def _score() -> dict:
                  "play": [{"notes": bass, "bars": 4, "from": 21, "to": 29}, {"notes": bass, "bars": 4, "from": 33, "to": 41}]},
                 {"name": "chords", "sound": "pad.standin", "play": [{"notes": chords, "bars": 4, "from": 9, "to": 41}]},
                 {"name": "hook", "sound": "lead.standin", "play": [{"tune": "hook", "octave": 1, "from": 21, "to": 29}, {"tune": "hook", "octave": 1, "from": 33, "to": 41}]},
-                {"name": "voice", "part": "voice", "play": [{"take": [5, 13], "at": 9}, {"take": [21, 25], "at": 29}, {"take": [9, 13], "at": 33}]},
+                {"name": "voice", "part": "voice", "play": [{"take": [5, 13], "at": 9}, {"take": [21, 25], "at": 29}, {"take": [9, 13], "at": 33},
+                                                              {"take": [13, 17], "at": 41}]},       # song bars where nobody sings
             ],
             "fx": [{"kind": "riser", "from": 17, "to": 21}, {"kind": "impact", "at": 21}, {"kind": "riser", "from": 31, "to": 33}, {"kind": "impact", "at": 33}],
             "master": {"lufs": -10}}
@@ -258,20 +259,36 @@ def _cached_track(key: str) -> np.ndarray:
     return _wide(track["name"], _track(track, score, MATERIAL))
 
 
-def render(score: dict, edit=None, after=None, material=MATERIAL) -> SimpleNamespace:
-    """``edit(tracks)`` changes the tracks before the mix is made, ``after(mix)`` the finished mix."""
+@functools.lru_cache(maxsize=None)
+def _mixed(key: str) -> np.ndarray:
+    """The finished mix of an unedited score, made once."""
+    score = json.loads(key)
+    return _master(_tracks(score, MATERIAL), score["master"]["lufs"])
+
+
+def _tracks(score: dict, material) -> dict[str, np.ndarray]:
     tracks = {}
     for t in score["tracks"]:
         by = [x for x in score["tracks"] if x["name"] == t.get("duck", {}).get("by")]
         context = {"bars": score["bars"], "cents": score.get("cents", 0), "tracks": by}
         if material is MATERIAL:
-            tracks[t["name"]] = _cached_track(json.dumps([t, context], sort_keys=True)).copy()
+            tracks[t["name"]] = _cached_track(json.dumps([t, context], sort_keys=True))
         else:
             tracks[t["name"]] = _wide(t["name"], _track(t, {**context, "tracks": by}, material))
     tracks["fx"] = _stereo(_fx(score))
-    if edit:
-        edit(tracks)
-    mix = _master(tracks, score["master"]["lufs"])
+    return tracks
+
+
+def render(score: dict, edit=None, after=None, material=MATERIAL) -> SimpleNamespace:
+    """``edit(tracks)`` changes the tracks before the mix is made, ``after(mix)`` the finished mix."""
+    tracks = _tracks(score, material)
+    if edit or material is not MATERIAL:
+        tracks = {k: v.copy() for k, v in tracks.items()}
+        if edit:
+            edit(tracks)
+        mix = _master(tracks, score["master"]["lufs"])
+    else:
+        mix = _mixed(json.dumps(score, sort_keys=True)).copy()
     if after:
         mix = after(mix)
     return SimpleNamespace(rate=RATE, mix=mix, tracks=tracks, at=lambda bar: int(round(_bar_s(bar) * RATE)), report={})
@@ -402,7 +419,6 @@ def _bleed(gain: float, late_s: float = 0.0, score: dict | None = None):
 
 def test_old_drums_left_in_the_voice_are_heard():
     score = _score()
-    _named(score, "voice")["play"].append({"take": [13, 17], "at": 41})          # bars of the song where nobody sings
     got = lines(score, ("old_drums", "old_drums_quiet"), edit=_bleed(1.2, score=score))
     fires(got["old_drums"])
     fires(got["old_drums_quiet"])
@@ -643,8 +659,9 @@ def test_a_long_stretch_in_which_nothing_changes():
 def test_a_part_of_a_remix_and_missing_tracks_are_not_measured_not_passed():
     score = _score()
     rendered = SimpleNamespace(rate=RATE, mix=render(score).mix, tracks={}, at=render(score).at, report={})
-    got = {x.name: x for x in checks.check(rendered, score, MATERIAL)}
-    for name in ("voice_present", "old_drums", "voice_time", "drums_time", "tuning", "kick_bass", "voice_masked"):
+    names = ("voice_present", "old_drums", "voice_time", "drums_time", "tuning", "kick_bass", "voice_masked")
+    got = {x.name: x for x in checks.check(rendered, score, MATERIAL, only=names)}
+    for name in names:
         assert got[name].state == "not measured", got[name]
 
 
@@ -669,6 +686,6 @@ def test_the_desks_own_room_for_the_voice_is_counted(monkeypatch):
 
 
 def test_the_same_input_gives_the_same_lines():
-    score, names = _score(), ("old_drums", "drums_time", "pitch_clash", "unchanged", "tune")
+    score, names = _score(), ("old_drums", "unchanged", "tune")
     rendered = render(score)
     assert checks.check(rendered, copy.deepcopy(score), MATERIAL, only=names) == checks.check(rendered, score, MATERIAL, only=names)

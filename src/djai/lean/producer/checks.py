@@ -684,7 +684,7 @@ def _old_drums_line(r: _Remix, name: str, quiet: bool, fault: tuple[float, float
         if not r.takes:
             return Line(name, MISSING, None, "No take of the song was rendered.") if r.tracks(lambda t: "part" in t) else \
                 Line(name, OK, None, "Nothing of the song's own sound is used, so none of its drums.")
-        return Line(name, OK, None, "No take has 8 places where the song's drums strike" + (" while the take is quiet" if quiet else "") + f" ({how}).")
+        return Line(name, MISSING, None, "No take has 8 places where the song's drums strike" + (" while the take is quiet" if quiet else "") + f" ({how}).")
 
     def grade(x):
         return FAULT if x[0] > fault[0] and x[1] > fault[1] else UNSURE if x[0] > unsure[0] and x[1] > unsure[1] else OK
@@ -1265,7 +1265,7 @@ def _unchanged(r: _Remix) -> Line:
             longest, start = run, from_bar
     if start is None:
         return Line("unchanged", MISSING, None, "No whole bar was rendered.")
-    return Line("unchanged", _over(longest, 16, 16) if longest > 16 else OK, int(start), f"The longest stretch in which nothing changes is {longest} bars, from bar "
+    return Line("unchanged", FAULT if longest > 16 else OK, int(start), f"The longest stretch in which nothing changes is {longest} bars, from bar "
                 f"{start}; more than 16 is too long. A bar counts as unchanged when it matches the bar 1, 2 or 4 before it in 24 bands and 16 sixteenths within "
                 "2 dB where they differ most. A LEAD: a slow filter or a changing word may move less than that.")
 
