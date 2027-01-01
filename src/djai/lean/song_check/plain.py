@@ -345,12 +345,14 @@ def odd_bars(walk: list[Bar]) -> list[int]:
 
 
 def _attack(ours: np.ndarray, theirs: np.ndarray, place: float, hit: float) -> float:
-    """``place`` moved to where the file rises as the source does up to this hit. Only the rise is read, so a second hit after it moves nothing."""
+    """``place`` moved to where the file rises as the source does up to this hit. Only the rise is read, so a second hit after it moves nothing.
+    A fit that ends at the edge of its search has found no rise, only something before the hit that is not in the source, and is not believed: ``place`` stays."""
     span = np.arange(-0.06, 0.012, HOP_S)
     axis = np.arange(max(len(ours), len(theirs))) * HOP_S
     wanted = np.interp(hit + span, axis[:len(theirs)], theirs)
     shifts = np.arange(-0.03, 0.0301, 0.002)
-    return place + float(shifts[int(np.argmax([_like(wanted, np.interp(place + d + span, axis[:len(ours)], ours)) for d in shifts]))])
+    best = int(np.argmax([_like(wanted, np.interp(place + d + span, axis[:len(ours)], ours)) for d in shifts]))
+    return place if best in (0, len(shifts) - 1) else place + float(shifts[best])
 
 
 def _tail(ours: np.ndarray, theirs: np.ndarray, place: float, hit: float, gain: float) -> float:

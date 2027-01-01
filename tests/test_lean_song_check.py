@@ -171,6 +171,33 @@ def test_every_kick_is_compared_with_the_untouched_song(stretch):
     assert 14 in bad.gone + bad.blind and 19 in bad.weak and 22 in bad.extra and set(bad.gone + bad.weak + bad.extra + bad.blind) == {14, 19, 22}
 
 
+def _followed(louder=(), swell=()):
+    """``_played``, every kick with its own low note 150 ms after it, as a record has them. ``louder``: bars (from 0) whose first note is laid twice as loud,
+    a second hit the recording lacks. ``swell``: bars with a soft low tone rising over the 60 ms before their first kick, which is no hit."""
+    x = _played(bars=24).astype(np.float64)
+    t = np.arange(int(0.12 * RATE)) / RATE
+    note = 0.24 * np.sin(2 * np.pi * 60 * t) * np.exp(-t * 35)
+    for bar in range(24):
+        for place in (0.0, 1.5, 3.0)[:2 + (bar % 3 > 0)]:
+            at = int((bar + place / 4) * BAR * RATE) + int(0.15 * RATE)
+            x[at:at + len(note)] += note * (2.5 if bar in louder and place == 0.0 else 1.0)
+    for bar in swell:
+        at, n = int(bar * BAR * RATE), int(0.06 * RATE)
+        x[at - n:at] += 0.12 * np.linspace(0, 1, n) * np.sin(2 * np.pi * 60 * np.arange(n) / RATE)
+    return x.astype(np.float32)
+
+
+def test_a_fit_that_ran_to_the_edge_of_its_search_is_not_believed():
+    """The swell draws the place of the kick after it 30 ms early, the whole reach of the search, and the note that the recording has too then stands over it."""
+    source, how = _followed(), {"entry_s": 0.0, "bar_s": BAR, "their_bar_s": BAR, "about_s": 0.0, "intro_bars": 8}
+    place = plain._attack(plain.level(_followed(swell=(13,))), plain.level(source), 13 * BAR, 13 * BAR)
+    assert place == 13 * BAR                                                          # compared at the bar's own place
+    got = plain.compare_kicks(_followed(swell=(13,)), source, None, **how)
+    assert got.compared > 55 and not (got.extra or got.gone or got.weak)
+    twin = plain.compare_kicks(_followed(louder=(13,), swell=(13,)), source, None, **how)   # a real second hit there stays one
+    assert 22 in twin.extra and set(twin.extra) == {22} and not twin.gone
+
+
 def test_a_beat_that_was_skipped_is_named():
     walk = [(2.0 * k, 2.0 * k + (0.5 if k > 6 else 0.0), 2.0, 1.0) for k in range(12)]
     assert plain.odd_bars(walk) == [6] and plain.odd_bars([(a, 1.03 * b if k > 6 else b, n, like) for k, (a, b, n, like) in enumerate(walk[:6])]) == []
