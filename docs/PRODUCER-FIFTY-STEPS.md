@@ -99,7 +99,7 @@ named entry may not reach him. Nothing here has been judged by ear.
 |---|---|
 | `balance` | test_a_role_far_from_the_styles_balance |
 | `breaks_lower` | test_a_full_break_is_not_lower |
-| `builds` | test_a_build_whose_beat_stops_at_once_is_a_fault |
+| `builds` | test_a_build_under_8_bars_needs_a_reason |
 | `clicks` | test_a_click |
 | `clipping` | test_loudness_peak_and_clipping |
 | `drop_strongest` | test_a_weak_drop_is_not_the_strongest_place |

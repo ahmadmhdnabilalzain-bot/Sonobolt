@@ -1065,6 +1065,8 @@ def _built() -> dict:
     _named(score, "kick")["play"] = [_play(FOUR, 1, 21), _play(FOUR, 21, 29), _play(FOUR, 33, 49)]
     _named(score, "voice")["play"].insert(1, {"take": [17, 21], "at": 17})          # the singer goes on through the build
     _named(score, "hats")["play"].insert(0, _play("x.x.x.x.x.x.x.x.", 17, 21))
+    _named(score, "kick")["moves"] = {"highpass": [[13, 30], [21, 300]]}          # three things grow: this filter, the riser, the roll
+    _named(score, "snare")["sends"] = {"hall": -14}                                # and the roll is not dry
     score["fx"] = [{"kind": "riser", "from": 13, "to": 21}, {"kind": "snare_roll", "from": 17, "to": 21}, {"kind": "reverse", "at": 21},
                    {"kind": "silence", "from": 20.75, "to": 21}, {"kind": "impact", "at": 21}]
     return score
@@ -1084,32 +1086,33 @@ def test_a_build_that_keeps_the_beat_and_takes_its_lows_away_passes():
     assert got.state == "ok", got
 
 
-def test_a_build_whose_beat_stops_at_once_is_a_fault():
+def test_a_build_whose_beat_stops_at_once_is_worth_a_look():
     score = _built()
     _named(score, "kick")["play"] = [_play(FOUR, 1, 17), _play(FOUR, 21, 29), _play(FOUR, 33, 49)]
     got = lines(score, ("builds",))["builds"]
-    assert got.state == "fault" and got.bar == 17 and "at once" in got.text, got
+    assert got.state == "unsure" and got.bar == 17 and "at once" in got.text, got
 
 
-def test_a_build_that_never_loses_its_lows_is_a_fault():
+def test_a_build_that_never_loses_its_lows_is_worth_a_look():
     got = lines(_built(), ("builds",))["builds"]
-    assert got.state == "fault" and "never" in got.text, got
+    assert got.state == "unsure" and "never" in got.text, got
 
 
 def test_a_build_with_a_riser_and_nothing_else_is_a_fault():
     score = _built()
     score["fx"] = [{"kind": "riser", "from": 13, "to": 21}]
+    _named(score, "kick").pop("moves")                                           # two things grow: the riser and the roll
     got = lines(score, ("builds",), edit=_lows_leave())["builds"]
-    assert got.state == "fault" and "effect" in got.text, got
+    assert got.state == "fault" and "grow" in got.text, got
 
 
-def test_a_build_that_sags_is_a_fault():
+def test_a_build_that_sags_is_worth_a_look():
     def sag(tracks):
         _lows_leave()(tracks)
         for x in tracks.values():
             x[int(_bar_s(16) * RATE):int(_bar_s(20) * RATE)] *= 10 ** (-8 / 20)
     got = lines(_built(), ("builds",), edit=sag)["builds"]
-    assert got.state == "fault" and got.bar == 16 and "falls" in got.text, got
+    assert got.state == "unsure" and got.bar == 16 and "falls" in got.text, got
 
 
 def test_the_same_build_twice_is_a_fault():
@@ -1125,6 +1128,7 @@ def test_the_same_build_twice_is_a_fault():
         play = _named(score, name)["play"][0]
         _named(score, name)["play"] = [{**play, "from": a, "to": a + 8} for a in (13, 25)]
     _named(score, "voice")["play"] = [{"take": [5, 13], "at": 1}]
+    _named(score, "kick")["moves"] = {"highpass": [[13, 30], [21, 300], [25, 30], [33, 300]]}
 
     def both(tracks):
         _lows_leave()(tracks)
@@ -1331,3 +1335,24 @@ def test_a_part_clear_in_its_own_range_is_heard_under_a_loud_low_end():
         return (mix + (14.0 * np.sin(2 * np.pi * 40 * t))[:, None]).astype(np.float32)          # 30 dB over everything, all of it at 40 Hz
     got = lines(_score(), ("hook",), after=boom)["hook"]
     assert got.state == "ok", got
+
+
+def test_a_build_under_8_bars_needs_a_reason():
+    score = _built()
+    score["sections"][1:3] = [{"name": "verse", "kind": "verse", "from": 9, "to": 17, "energy": 0.5}, {"name": "build", "kind": "build", "from": 17, "to": 21, "energy": 0.65}]
+    score["fx"] = [{"kind": "riser", "from": 17, "to": 21}, {"kind": "snare_roll", "from": 19, "to": 21}]
+    _named(score, "kick")["moves"] = {"highpass": [[17, 30], [21, 300]]}
+    got = lines(score, ("builds",), edit=_lows_leave(first=17, cutoffs=(30, 45, 90, 250)))["builds"]
+    assert got.state == "fault" and "is 4 bars" in got.text, got
+    score["sections"][2]["why"] = "the singer's line is four bars long and the drop answers it"
+    assert "is 4 bars" not in lines(score, ("builds",), edit=_lows_leave(first=17, cutoffs=(30, 45, 90, 250)))["builds"].text
+
+
+def test_a_build_with_nothing_wet_on_it_is_dry():
+    score = _built()
+    _named(score, "snare").pop("sends")
+    got = lines(score, ("builds",), edit=_lows_leave())["builds"]
+    assert got.state == "fault" and "is dry" in got.text, got
+    wet = render(score, _lows_leave())                                             # the desk's own sends count: it says what it applied
+    wet.report = {"tracks": {"snare": {"sends": {"echo": -18}}}}
+    assert "is dry" not in checks.check(wet, score, MATERIAL, only=("builds",))[0].text

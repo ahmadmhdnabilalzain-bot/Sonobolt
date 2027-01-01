@@ -112,7 +112,7 @@ def _judged(**how) -> dict:
 def test_a_sound_remix_has_its_bass_kick_and_two_builds():
     assert gate.judge(remix(), bpm=BPM, drop=DROPS[0] * BAR)[1]["drops_s"] == [pytest.approx(d * BAR, abs=0.1) for d in DROPS]
     got = _judged()
-    wrong = [f"{n}: {got[n].value} ({got[n].note})" for n in ("running_bass", "drop_lows", "build", "builds_differ", "kick", "clipping") if got[n].verdict != gate.PASS]
+    wrong = [f"{n}: {got[n].value} ({got[n].note})" for n in ("running_bass", "drop_lows", "builds_differ", "kick", "clipping") if got[n].verdict != gate.PASS]
     assert not wrong, wrong
     assert got["lead_share"].verdict == gate.MISSING and "splitter" in got["lead_share"].note
 
@@ -127,9 +127,11 @@ def test_a_kick_with_no_click_or_far_too_low_is_named(how, said):
     assert got.verdict == gate.FAULT and said in got.note, got
 
 
-def test_a_short_dry_build_is_named():
-    got = _judged(builds="short")["build"]
-    assert got.verdict == gate.FAULT, got
+def test_the_build_is_described_and_never_faulted_from_audio():
+    """Released builds do everything the refused one did, bar by bar (17 places read): only the score can judge ours."""
+    for how in ("two", "short"):
+        got = _judged(builds=how)["build"]
+        assert got.verdict == gate.REMARK and "under the drop" in got.value and "-3 to -9" in got.allowed, got
 
 
 def test_the_same_build_twice_is_named():
@@ -139,7 +141,14 @@ def test_the_same_build_twice_is_named():
 def test_a_master_pressed_against_full_scale_clips_and_loses_its_peaks():
     rules, _ = gate.judge(np.clip(remix() * 8, -1, 1), bpm=BPM, drop=DROPS[0] * BAR)
     got = {r.name: r for r in rules}
-    assert got["clipping"].verdict == got["peaks"].verdict == gate.FAULT and got["true_peak"].verdict == gate.REMARK, got
+    assert got["clipping"].verdict == gate.FAULT and got["peaks"].verdict == got["true_peak"].verdict == gate.REMARK, got
+    mine = {r.name: r for r in gate.judge(np.clip(remix() * 8, -1, 1), bpm=BPM, drop=DROPS[0] * BAR, ours=True)[0]}
+    assert mine["peaks"].verdict == gate.FAULT, mine["peaks"]
+
+
+def test_drops_given_from_the_score_are_the_drops():
+    found = gate.judge(remix(), bpm=BPM, drop=[DROPS[0] * BAR, (DROPS[1] + 4) * BAR])[1]
+    assert found["drops_s"] == [pytest.approx(DROPS[0] * BAR, abs=0.1), pytest.approx((DROPS[1] + 4) * BAR, abs=0.1)], found
 
 
 def test_the_command_prints_every_rule_and_the_two_limits(tmp_path, capsys):
@@ -166,14 +175,10 @@ READ = {
 }
 
 
-@pytest.mark.parametrize("name", ["released A", "released B", "released C"])
-def test_a_released_build_passes_the_build_rule(name):
-    assert gate.build_faults(*READ[name]) == []
-
-
-def test_the_refused_build_sank_and_lost_its_lows_at_a_stroke():
-    said = " ".join(gate.build_faults(*READ["refused"]))
-    assert "sinks" in said and "lows" in said and "last bar" in said, said
+def test_the_build_reading_says_how_far_under_the_drop_and_how_long_without_lows():
+    level, low = READ["refused"]
+    got = gate.build_reading(level, low)
+    assert -7 <= got["under"] <= -4 and got["gone"] == 4 and got["fall"] < 1, got
 
 
 def test_on_other_peoples_recordings_loudness_and_true_peak_are_remarks():

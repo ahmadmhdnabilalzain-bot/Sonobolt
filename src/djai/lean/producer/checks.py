@@ -34,6 +34,7 @@ PITCHED = ("bass", "chords", "lead", "texture")
 PHRASE = 4                                   # bars: as ``song_check`` counts phrases
 SUNG_UNDER_DB, SUNG_BAR = 12.0, 0.35         # as ``song_check.sheet``: sung is within 12 dB of the usual singing; a third of a bar
 LOW_HZ, BRIGHT_HZ = 120.0, 4000.0
+BUILD_BARS, WET_DB = 8, -30.0                  # the owner's "very short, dry": 8 bars unless there is a reason; a send under -30 dB is none
 SINGER_MOST, LEAD_OVER_HZ = 2, 150.0           # semitones a take may move without a "why" (the lead's rule); who leads is read above this
 # The low end (DJAI-711): a released remix stands 9 to 10 dB under its whole at 35 to 62 Hz between the kicks, the refused trial 15 to 17.
 SUB_HZ, SUB_DB, SUNG_SUB_DB = (35.0, 62.0), -12.0, -20.0          # under the whole, with a beat; where the singer stands without one
@@ -2057,6 +2058,61 @@ def _build_shape(r: _Remix, s: dict) -> str:
     return repr(sorted(rows, key=repr))
 
 
+def _style_builds_long(r: _Remix) -> bool:
+    """Does the remix's style allow a build of ``BUILD_BARS`` at all? One that only writes short ones is its own reason."""
+    style = _style(str(r.score.get("style")), r.score.get("variant"))
+    sizes = (getattr(style, "rules", None) or {}).get("build_bars")             # no style of that name: the owner's rule stands
+    return not sizes or max(sizes) >= BUILD_BARS
+
+
+def _growing(r: _Remix, s: dict) -> dict[str, list[dict]]:
+    """``{what grows: the tracks that make it}`` inside a build: a roll, a rise of noise or pitch, a filter or room opening."""
+    a, b = s["from"], s["to"]
+    found: dict[str, list[dict]] = {}
+    for f in r.score.get("fx") or []:
+        if f["kind"] in ("snare_roll", "riser") and _over_build(f, a, b):
+            found.setdefault("roll" if f["kind"] == "snare_roll" else "noise rise", [])
+    quarter = (r.seconds(b) - r.seconds(a)) / 4
+    for t in r.score.get("tracks") or []:
+        for what, points in (t.get("moves") or {}).items():
+            inside = [v for bar, v, *_ in points if a <= bar <= b]
+            if len(inside) < 2 or inside[-1] == inside[0]:
+                continue
+            if what in ("highpass", "lowpass") or (what in ("values.bright", "values.cutoff") and inside[-1] > inside[0]):
+                found.setdefault("filter opening", []).append(t)
+            elif what in ("room", "hall", "echo") and inside[-1] > inside[0]:
+                found.setdefault("room opening", []).append(t)
+        if "sound" not in t:
+            continue
+        if str(t["sound"]).split(".")[0] in ("riser", "sweep") and any(a <= x < b for x in (r.bar_at(h) for h in r.drum_hits(t))):
+            found.setdefault("noise rise", []).append(t)
+        start, stop = r.seconds(1) + 0.0, r.seconds(b)
+        notes = [(start + n.start / r.rate, n.pitch + n.semis if n.pitch is not None else n.semis) for n in r.notes(t, every=True)]
+        notes = [(x, p) for x, p in notes if r.seconds(a) <= x < stop]
+        early, late = ([p for x, p in notes if lo <= x < lo + quarter] for lo in (r.seconds(a), stop - quarter))
+        if r.role(t) in ("kick", "snare", "percussion") and len(late) >= 4 and len(late) >= 2 * max(len(early), 1):
+            found.setdefault("roll", []).append(t)
+        climbs = r.role(t) in ("kick", "snare", "percussion") or str(t["sound"]).startswith("chop.")          # a chord change is no build
+        if climbs and early and late and np.mean(late) >= np.mean(early) + 2:
+            found.setdefault("pitch rise", []).append(t)
+    return found
+
+
+def _wet(r: _Remix, s: dict, growing: list[dict]) -> bool:
+    """Does a reverb or a delay reach the growing parts: a send the desk says it applied, a room move, or a device in the strip? Without a
+    growing track of the score's own (effects alone), any track that plays in the build."""
+    def plays(t):
+        return any(p.get("from", p.get("at", 1e9)) < s["to"] and p.get("to", p.get("at", -1e9) + 8) > s["from"] for p in t.get("play") or [])
+    for t in growing or [t for t in r.score.get("tracks") or [] if plays(t)]:
+        told = r.told.get(t["name"])
+        sends = (told.get("sends") if told is not None and "sends" in told else t.get("sends")) or {}
+        if any(float(db) >= WET_DB for db in sends.values()) or any(w in (t.get("moves") or {}) for w in ("room", "hall", "echo")):
+            return True
+        if any(d.get("kind") in ("reverb", "delay", "echo") for d in t.get("strip") or []):
+            return True
+    return False
+
+
 def _builds(r: _Remix) -> Line:
     builds = [s for s in r.sections if s["kind"] == "build" and s["to"] - s["from"] >= 2]
     if not builds:
@@ -2067,7 +2123,7 @@ def _builds(r: _Remix) -> Line:
     def loud(a: float, b: float) -> float:
         i, j = r.frame(a), min(r.frame(b), len(r.mix.mono))
         return _db((r.mix.k_power[j] - r.mix.k_power[i]) / max(j - i, 1)) - 0.691
-    problems, told, seen = [], [], {}
+    problems, doubts, told, seen = [], [], [], {}
     for s in builds:
         a, b = int(s["from"]), int(s["to"])
         before = next((x for x in every if x["to"] == s["from"]), None)
@@ -2087,17 +2143,23 @@ def _builds(r: _Remix) -> Line:
         full = float(np.median([lows[k] for x in every if x["kind"] == "drop" for k in range(int(x["from"]), int(x["to"])) if k in lows] or [start]))
         if start > full - 20:
             if lows[bars[-1]] > start - 6:
-                problems.append((a, f"the lows of the build at bar {a} never leave"))
+                doubts.append((a, f"the lows of the build at bar {a} never leave"))
             elif not any(start - 18 <= lows[k] <= start - 3 for k in bars):
                 gone = next(k for k in bars if lows[k] < start - 18)
-                problems.append((gone, f"the beat's lows stop at once in bar {gone} instead of leaving step by step"))
+                doubts.append((gone, f"the beat's lows stop at once in bar {gone} instead of leaving step by step"))
         ref = loud(a - 1, a) if runs_in else loud(a, a + 1)
         fallen = [(k, ref - loud(k, k + 1)) for k in bars if ref - loud(k, k + 1) > 3]
         if fallen:
-            problems.append((fallen[0][0], f"the level falls {max(d for _, d in fallen):.1f} dB from bar {fallen[0][0]}, before the hole"))
+            doubts.append((fallen[0][0], f"the level falls {max(d for _, d in fallen):.1f} dB from bar {fallen[0][0]}, before the hole"))
+        if b - a < BUILD_BARS and not s.get("why") and _style_builds_long(r):
+            problems.append((a, f"the build at bar {a} is {b - a} bars; at least {BUILD_BARS}, unless the style or the section's \"why\" gives a reason"))
+        grows = _growing(r, s)
+        if len(grows) < 3:
+            problems.append((a, f"only {len(grows)} thing(s) grow in the build at bar {a} ({', '.join(grows) or 'none'}): three are the least of a roll, a rise of "
+                                "noise or pitch, a filter or room opening"))
+        if not _wet(r, s, [t for tracks in grows.values() for t in tracks]):
+            problems.append((a, f"the build at bar {a} is dry: no reverb or delay reaches its growing parts"))
         effects = _effects(r, s, silent > 0)
-        if len(effects) < 3:
-            problems.append((a, f"the build at bar {a} has only {len(effects)} effect(s) ({', '.join(effects) or 'none'}); three are the least"))
         shape = _build_shape(r, s)
         if shape in seen:
             problems.append((a, f"the build at bar {a} is the same as the one at bar {seen[shape]}"))
@@ -2105,8 +2167,10 @@ def _builds(r: _Remix) -> Line:
         told.append(f"bar {a}: {b - a} bars, {', '.join(effects)}")
     marked = [m for m in buildups.builds_in(r.score) if r.first <= m["from"] < r.last]            # what the build maker says it wrote
     problems += [(int(two["from"]), said) for k, two in enumerate(marked) for one in marked[:k] if (said := buildups.need_different(one, two))]
-    return Line("builds", FAULT if problems else OK, problems[0][0] if problems else None, ("; ".join(t for _, t in problems) + "." if problems else
-                f"The builds keep their level, lose their lows step by step and differ ({'; '.join(told)}).") + " Measured: K-weighted level and the level under "
+    said = problems + doubts
+    return Line("builds", FAULT if problems else UNSURE if doubts else OK, said[0][0] if said else None, ("; ".join(t for _, t in said) + "." if said else
+                f"The builds are long enough, grow, are not dry and differ ({'; '.join(told)}).") + " Read from the score and the desk's report; level and low end, which released "
+                "builds also lose, are only worth a look. Measured: K-weighted level and the level under "
                 "120 Hz of each bar before the hole, the effects the score writes, and the score's own events of one build against another. It does not hear whether "
                 "a build pulls.")
 

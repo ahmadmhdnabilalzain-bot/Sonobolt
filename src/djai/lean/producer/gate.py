@@ -1,6 +1,6 @@
 """May a remix go out? The measured rules, read from the audio alone (DJAI-712).
 
-    python -m djai.lean.producer.gate REMIX --original SONG [--ours] [--bpm B] [--drop S] [--style club] [--stems DIR] [--json OUT]
+    python -m djai.lean.producer.gate REMIX --original SONG [--ours] [--bpm B] [--drop S ...] [--style club] [--stems DIR] [--json OUT]
 
 No score and no project files, so it runs on recordings that are not ours. Every rule is printed with what was measured,
 the range allowed and ``pass``, ``fault`` or ``not measured``. ``--bpm`` and ``--drop`` (seconds of the first drop) save
@@ -35,7 +35,7 @@ SUNG_BASS_DB = -20.0                        # where no beat plays, as the checks
 RETURN_DB = 3.0                             # the drop's low end over the bars before it
 SAME_BUILD_DB = 1.8                         # middle difference a cell: a released remix reads 2.0, identical builds of refused ones 1.4 to 2.2
 KICK_HZ = (36.0, 66.0)                      # released kicks read 38 to 60 Hz
-SINK_DB, LOWS_DB, FALL_DB, LOW_FALL_DB, OVER_BUILD_DB = 2.5, 15.0, 1.5, 5.0, 1.5          # the build: from three released readings
+OVER_BUILD_DB = 1.5                         # a drop stands this far over what leads to it
 # The mix rows, each limit drawn so that at most 5 % of 242 released recordings fail it (loud_figures on each, 1 January 2027). Of the
 # 242, 62 (26 %) fail at least one of these rows: that is the false alarm of the mix side. Low limit, high limit, the figure.
 CALIBRATED = {"tone_slope": ("slope_db_oct", -2.5, 0.45), "low_middle": ("low_mid_db", -10.7, -3.2), "sub": ("sub_db", None, -8.0),
@@ -46,7 +46,8 @@ ABOUT = {"tone_slope": "a straight line through the third octaves, 100 Hz to 4 k
          "peaks": "largest sample over the average level", "low_mono": "side against middle under 120 Hz", "mono_fold": "level lost folded to mono",
          "width": "left against right", "clipping": "share of samples at full scale"}
 FALSE_ALARM = ("Mix rows: each fails at most 5 % of 242 released recordings, and 26 % of them fail at least one. The rows of the remix's form "
-               "(running_bass, drop_lows, build, builds_differ, kick, attack) cannot be set that way: releases are not remixes.")
+               "(running_bass, drop_lows, builds_differ, kick, attack) cannot be set that way: releases are not remixes. On finished audio alone "
+               "one row, running_bass, has told a refused remix from seven released ones (n = 7 and 1); every other row only guards.")
 CLICK_DB = -36.0                            # 2 to 6 kHz at the blow against the hit: released remixes read -26 to -33, 3 dB of room
 LIMITS = ("The rules were written with the help of the recordings they are tried on (7 released remixes and 1 refused): passing them is not proof "
           "for a new song.",
@@ -166,7 +167,7 @@ class Song:
         return float(10 * np.log10(low / whole + 1e-20)) if whole > 0 else None
 
     # ------------------------------------------------------------- the drops and what leads to them
-    def drops(self, given: float | None) -> list[tuple[int, int]]:
+    def drops(self, given: float | list | None) -> list[tuple[int, int]]:
         """``(first bar, bar after)`` of every drop: eight bars or so with the beat, near the loudest, entered from something less."""
         louds = np.array([self.loud(k, k + 1) for k in range(self.bars)])
         top = float(np.percentile(louds, 92)) if self.bars else 0.0
@@ -181,8 +182,11 @@ class Song:
             rises = self.loud(k, k + 4) >= louds[k - 1] + OVER_BUILD_DB and self.level(self.low, k, k + 4) >= lows[k - 1] + 6.0
             if full[k] and entered and returns and rises and sum(full[k:k + 8]) >= 6 and (not starts or k - starts[-1] >= 12):
                 starts.append(k)
-        if given is not None:
-            k = int(round((given - self.t0) / self.bar))
+        if isinstance(given, list) and len(given) > 1:                          # from our own score: these and no others
+            starts = [int(round((t - self.t0) / self.bar)) for t in given]
+        elif given is not None:
+            first = given[0] if isinstance(given, list) else given
+            k = int(round((first - self.t0) / self.bar))
             starts = [k, *(s for s in starts if s - k >= 12)]               # it is the first: nothing before it is a drop
         out = []
         for k in starts:
@@ -276,42 +280,30 @@ def drop_lows(song: Song, drops: list) -> Rule:
     return Rule("drop_lows", ", ".join(f"{v:+.0f} dB" for v in got), allowed, FAULT if sum(v < RETURN_DB for v in got) * 2 > len(got) else PASS, "under 120 Hz")
 
 
-def build_faults(level: list, low: list) -> list[str]:
-    """What is wrong with a build, from the level (whole and under 120 Hz, dB) of each bar: up to 16 bars before the drop, then 4 of
-    the drop. Written from three released remixes: they hold their level until the last bar, the lows go only in the last one or two
-    bars, the last bar falls, and the drop stands over what leads to it."""
-    before, ahead, drop = level[:-4], low[:-4], level[-4:]
-    usual = float(np.median(before[:-8] or before[:-4]))                          # the song before the build
-    held = float(np.median(before[-5:-1]))                                        # the four bars before the last one
-    under = float(np.median(low[-4:]))                                            # the drop's low end
-    wrong = []
-    if usual - held > SINK_DB:
-        wrong.append(f"the level sinks {usual - held:.0f} dB before the last bar")
-    if min(ahead[-4:-2]) < under - LOWS_DB:
-        wrong.append(f"the lows are gone four bars before the drop ({under - min(ahead[-4:-2]):.0f} dB under the drop's)")
-    if not (before[-1] <= float(np.median(before[-4:-1])) - FALL_DB or ahead[-1] <= float(np.median(ahead[-4:-1])) - LOW_FALL_DB):
-        wrong.append("the last bar does not fall")
-    if float(np.median(drop)) - held < OVER_BUILD_DB:
-        wrong.append("the drop is no louder than what leads to it")
-    return wrong
+def build_reading(level: list, low: list) -> dict:
+    """What the bars before a drop do, from the level (whole and under 120 Hz, dB) of each bar: up to 16 bars before it, then 4 of the
+    drop. ``under``: the four bars before against the drop; ``gone``: bars right before it with the lows 15 dB or more under the
+    drop's; ``fall``: how far the last bar falls under the three before it."""
+    drop, deep = float(np.median(level[-4:])), float(np.median(low[-4:])) - 15
+    gone = 0
+    while gone < len(low) - 4 and low[-5 - gone] < deep:
+        gone += 1
+    return {"under": float(np.median(level[-8:-4])) - drop, "gone": gone, "fall": float(np.median(level[-8:-5])) - level[-5]}
 
 
 def build(song: Song, drops: list) -> Rule:
-    allowed = (f"level held within {SINK_DB:g} dB until the last bar, lows at most {LOWS_DB:g} dB under the drop's four bars before it, "
-               f"the last bar falling, the drop {OVER_BUILD_DB:g} dB over the build")
-    faults, told = [], []
+    allowed = ("released remixes (17 places): -3 to -9 dB under the drop, lows gone from none to four bars and more, the last bar falling "
+               "3 dB in some: never a fault")
+    told = []
     for i, (d, _) in enumerate(drops):
         a = max(d - 16, 0)
-        if d - a < 12:
+        if d - a < 8:
             continue
-        level = [song.loud(k, k + 1) for k in range(a, d + 4)]
-        low = [song.level(song.low, k, k + 1) for k in range(a, d + 4)]
-        wrong = build_faults(level, low)
-        told.append(f"drop {i + 1}: " + (", ".join(wrong) or "as released ones"))
-        faults += [f"drop {i + 1}"] if wrong else []
+        got = build_reading([song.loud(k, k + 1) for k in range(a, d + 4)], [song.level(song.low, k, k + 1) for k in range(a, d + 4)])
+        told.append(f"drop {i + 1}: {got['under']:+.0f} dB under the drop, lows gone {got['gone']} bars, last bar falls {got['fall']:.0f} dB")
     if not told:
-        return Rule("build", "-", allowed, MISSING, "no drop with 12 bars before it was found")
-    return Rule("build", "; ".join(told), allowed, FAULT if faults else PASS, "read bar by bar; it stands on three released readings")
+        return Rule("build", "-", allowed, MISSING, "no drop with 8 bars before it was found")
+    return Rule("build", "; ".join(told), allowed, REMARK, "bar levels cannot tell a good build from a bad one; ours is judged from its score (checks: builds)")
 
 
 def builds_differ(song: Song, drops: list) -> Rule:
@@ -395,10 +387,10 @@ def attack(song: Song, drops: list, style: str | None) -> Rule:
                 "what the chain took cannot be told from a finished file alone; this reads what is left")
 
 
-def judge(x: np.ndarray, *, bpm: float | None = None, drop: float | None = None, style: str | None = None, key: tuple[str, set[int]] | None = None,
+def judge(x: np.ndarray, *, bpm: float | None = None, drop: float | list | None = None, style: str | None = None, key: tuple[str, set[int]] | None = None,
           stems: Path | None = None, path: str | None = None, ours: bool = False) -> tuple[list[Rule], dict]:
     """Every rule on ``x``, and what was found (tempo, drops)."""
-    song = Song(x, bpm, drop, path)
+    song = Song(x, bpm, drop[0] if isinstance(drop, list) else drop, path)
     drops = song.drops(drop)
     mix = loud_figures(x)
     top, _ = render_loud.measure(x, RATE, song.bpm)
@@ -414,6 +406,10 @@ def judge(x: np.ndarray, *, bpm: float | None = None, drop: float | None = None,
                   "the style's wish" if ours else "a wish for our own files; on others only a remark"),
              Rule("true_peak", f"{peak:+.1f} dBTP", f"at most {ceiling:g}", PASS if peak <= ceiling + 0.05 else FAULT if ours else REMARK,
                   "the ceiling for what we make" if ours else "a rule for our own files; on others only a remark")]
+    if not ours:                                                       # two released remixes read 8.89 and 8.93 against 9
+        for r in rules:
+            if r.name == "peaks" and r.verdict == FAULT:
+                r.verdict, r.note = REMARK, "a rule for our own files; on others only a remark"
     found = {"bpm": round(song.bpm, 2), "bar_one_s": round(song.t0, 3), "drops_s": [round(song.t0 + d * song.bar, 1) for d, _ in drops]}
     return rules, found
 
@@ -444,7 +440,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("file")
     ap.add_argument("--original", help="the song it was made from: its key is read for the kick's note")
     ap.add_argument("--bpm", type=float)
-    ap.add_argument("--drop", type=float, help="seconds of the first drop")
+    ap.add_argument("--drop", type=float, nargs="+", help="seconds of the first drop, or of every drop (then no others are looked for)")
     ap.add_argument("--style")
     ap.add_argument("--ours", action="store_true", help="the file is one we made: loudness and true peak are rules for it, not remarks")
     ap.add_argument("--stems", type=Path)

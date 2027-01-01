@@ -70,7 +70,7 @@ Each is proven in `tests/test_lean_producer_checks.py` by a broken made-up remix
 | `phrases` | length of the sections in which the singer does not lead | not in fours: unsure only | the lead's measure of human remixes | |
 | `mix_ends` | first and last 8 bars: intro/outro section, a hit on 75 % of beats (an onset or the low end jumping), no singer | any: fault; both ends written under 8 bars (radio form): unsure | chosen | whether it is pleasant to mix |
 | `tension` L | before each drop (not a drop that goes on): highs rise, hits thicken, low end out, or the drop steps up | none: unsure only | chosen | tension of harmony |
-| `builds` | each section of kind build: K-weighted level of its bars before the hole; level under 120 Hz leaving; kinds of effect the score writes; the score's events of one build against another, and the build maker's own `need_different` on the builds it marked | falls over 3 dB; lows never leave or stop in one step; under 3 effects; two builds alike | DJAI-711, the board's row 4 | reads the score for effects, it does not hear whether a build pulls; not measured on records |
+| `builds` | each section of kind build, from the score and the desk's report: length; how many things grow (roll, rise of noise or pitch, filter or room opening); a reverb or delay send, room move or device on the growing parts; two builds alike (own events, and the build maker's `need_different`). Level and low end of its bars are only a look | under 8 bars with no reason, under 3 growing things, dry, alike: fault; level sinking 3 dB, lows never leaving or stopping at once: unsure | the owner's words (DJAI-711), the lead's reading of them | reads what the desk sent, not whether the reverb is heard; released builds also sink and drop their lows |
 | `second_drop` L | 16th-by-band pictures of drop 2 against drop 1 | under 3 / 1.5 dB | chosen | a changed idea with the same sound |
 | `unchanged` | bars that match the bar 1, 2 or 4 before them | more than 16 bars: fault | the brief's 16 | slow filters, changing words |
 
@@ -209,12 +209,17 @@ passages, measured as the standards' releases were; only numbers kept). **62 of 
 **Rows of the remix's form**: they cannot be set on releases, which are not remixes. **They rest on 7 released remixes and 1 refused.**
 
 - `running_bass`: the one row that separated the refused from all seven released (the lead's run of d714affa).
-- `build`: rewritten from three released readings (bar by bar): level held until the last bar, lows still there four bars before,
-  last bar falling, drop over the build. The refused build sank and lost its lows four bars ahead.
+- `build`: **a remark, never a fault.** Nine bars before every drop of the seven released (17 places, the lead's reading): level 3 to 9 dB
+  under the drop, sometimes wavering by 10; lows gone four or more bars in four places, only the last one or two in five; the last bar
+  falls 3 dB or more in three. The refused build lies inside all of that. Our own builds are judged from the score (`checks`: `builds`).
 - `kick`: body 36 to 66 Hz (released 38 to 60), click -36 dB or more (released -26 to -33); the key's note is a remark.
 - `builds_differ`: 1.8 dB (a released remix reads 2.0). Version 11 read 2.2: a guard, not proof.
 - `drop_lows`, `attack`, `lead_share` (needs `--stems`): guards; they did not separate.
+- `peaks` is a rule for our own files only (two released remixes read 8.89 and 8.93 against 9).
+
+**On finished audio alone, one row (running bass) has separated the refused remix from the released ones, n = 7 and 1; everything else
+guards.** With this the gate is finished; it is not to be tuned further on these recordings.
 
 Limits: the remix-form thresholds were set with these recordings in view, so passing them is not proof for a new song; n = 7 and 1.
-Builds and drops are found from the audio and can be wrong. Not yet run on the twelve with this version. Taste is not judged.
+Drops are found from the audio and can be wrong: for our own files give every drop (`--drop S S`). Taste is not judged.
 
