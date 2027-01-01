@@ -13,7 +13,8 @@ most-heard of its places is. Lines keep their own order within a section; only l
 
 **Where it goes.** The lines keep the song's order through the whole remix. A line of the song's chorus is sung on the
 first drop (or later in a section of its own kind "chorus"); the others make the verses. The later drops are another
-thing than the first: one sung bar, one free (``call and answer``), as released remixes do. Lines that follow each other
+thing than the first: one sung bar, one free (``call and answer``), as released remixes do, over 8 bars where a radio cut
+needs the room. Lines that follow each other
 in the song are one take, so no bars are lost to rounding. Where a radio cut cannot fit so, every drop sings.
 
 **Length.** Plan A has every line and is as long as the song asks. B and C are radio cuts: at most ``RADIO_S`` seconds;
@@ -241,9 +242,11 @@ def _lay(takes: list[dict], stretch: float, form) -> list[tuple[str, int, list[d
 
 
 def _singing_drops(rows: list, every: bool) -> list[int]:
-    """The sections of the form that takes may go into: a drop after the first only when ``every``."""
-    drops = [k for k, row in enumerate(rows) if row[0] == "drop"]
-    return [k for k, row in enumerate(rows) if row[0] not in ("intro", "outro") and (every or k not in drops[1:])]
+    """The sections of the form that takes may go into: a drop after the first, and the build into it, only when
+    ``every`` (so that nothing comes between a build and its drop)."""
+    later = [k for k, row in enumerate(rows) if row[0] == "drop"][1:]
+    shut = [] if every else [*later, *(k - 1 for k in later if k and rows[k - 1][0] == "build")]
+    return [k for k, row in enumerate(rows) if row[0] not in ("intro", "outro") and k not in shut]
 
 
 def _pour(takes: list[dict], stretch: float, form, step: int = 4, every: bool = False) -> list[tuple[str, int, list[dict]]]:
@@ -413,24 +416,29 @@ def plans(material, bpm: float, form=None) -> list[dict]:
 
     def cut(name: str, idea: str, reading: dict, least: float, short: bool = False) -> dict:
         """A radio cut: the most singing that fits ``RADIO_S``, down to ``least`` of it; ``short``: no more than ``least``."""
-        room = 0 if short else max(longest - sum(bars for kind, bars in radio if kind in ("intro", "outro")), 16)
-        while True:
-            chosen = choose(material, room, bpm, reading["stretch"])
-            kept = [line for line in first if line["no"] in chosen["lines"]]
-            left = []
-            for line in first:
-                if line["no"] not in chosen["lines"]:
-                    why = _weakness(line)
-                    if reading["speed"] > 1 + FAST:
-                        why.append(f"the words would run {reading['speed'] - 1:.0%} fast")
-                    left.append((line, ", ".join(why) or "to make room: the least for the bars it takes"))
-            made = _plan(name, idea, material, reading, kept, left + repeats, loops, radio, lay=_pour)
-            if made["bars"] > longest:                                        # no room for a drop without words: every drop sings
-                full = _plan(name, idea, material, reading, kept, left + repeats, loops, radio, lay=functools.partial(_pour, every=True))
-                made = full if full["bars"] < made["bars"] else made
-            if (made["bars"] <= longest and made["share"] >= least) or chosen["bars"] > room or room <= 8:
-                return made
-            room -= 4
+        most = 0 if short else max(longest - sum(bars for kind, bars in radio if kind in ("intro", "outro")), 16)
+        drops = [k for k, (kind, _) in enumerate(radio) if kind == "drop"][1:]
+        halved = [(kind, 8 if k in drops else bars) for k, (kind, bars) in enumerate(radio)]
+        # a second drop without words; where that is too long, one of 8 bars; only then does every drop sing
+        for lay, shape in ((_pour, radio), (_pour, halved), (functools.partial(_pour, every=True), radio)):
+            room = most
+            while True:
+                chosen = choose(material, room, bpm, reading["stretch"])
+                kept = [line for line in first if line["no"] in chosen["lines"]]
+                left = []
+                for line in first:
+                    if line["no"] not in chosen["lines"]:
+                        why = _weakness(line)
+                        if reading["speed"] > 1 + FAST:
+                            why.append(f"the words would run {reading['speed'] - 1:.0%} fast")
+                        left.append((line, ", ".join(why) or "to make room: the least for the bars it takes"))
+                made = _plan(name, idea, material, reading, kept, left + repeats, loops, shape, lay=lay)
+                if made["bars"] <= longest and made["share"] >= least:
+                    return made
+                if chosen["bars"] > room or room <= 8:
+                    break
+                room -= 4
+        return made
 
     out.append(cut("B", "radio, the usual choice: as much singing as fits", best, KEEP))
     other = next((w for w in ways[1:] if w["speed"] <= 1.3), None)
@@ -438,7 +446,7 @@ def plans(material, bpm: float, form=None) -> list[dict]:
     idea = (f"short radio, {'half' if reading['stretch'] == 2 else 'double' if reading['stretch'] == 0.5 else 'own'} reading, as few lines as "
             "the owner allows" if reading is not best else "short radio: the fewest lines allowed, most room for the new rhythm")
     third = cut("C", idea, reading, KEEP, short=True)
-    if third["left_out"] != out[1]["left_out"] or third["stretch"] != out[1]["stretch"]:
+    if third["bars"] < out[1]["bars"] or third["stretch"] != out[1]["stretch"]:              # a third plan only if it is another
         out.append(third)
     for plan in out[1:]:
         if plan["bars"] > longest:

@@ -54,6 +54,8 @@ def test_every_plan_keeps_enough_in_order_and_goes_into_a_score():
             loops = [s["loop"]["start"] for s in p["sections"] if s["kind"] == kind and s.get("loop")]
             assert len(loops) == len(set(loops))
         assert not any(s.get("loop") and s.get("lines") for s in p["sections"])
+        kinds = [s["kind"] for s in p["sections"]]
+        assert all(kinds[k - 1] == "build" for k, kind in enumerate(kinds) if kind == "drop")      # every drop has its build
         frag = voice_plan.fragments(m, p)
         whole = {"bpm": 124, "bars": p["sections"][-1]["to"] - 1, "sections": frag["sections"], "chops": frag["chops"], "tracks": frag["tracks"]}
         assert score.check(whole, {"bars": m.song.bars, "parts": ["voice"], "tunes": []}) == []
