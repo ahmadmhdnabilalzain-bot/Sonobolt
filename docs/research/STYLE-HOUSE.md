@@ -147,10 +147,10 @@ high-pass on the music rising through the build.
   effects (ours).
 
 ## How the file holds four variants
-The shared format has one tempo, swing, balance and master for a style. So a variant is told by its **name**: drum, bass,
-chord patterns and arrangements begin `piano:`, `tech:`, `slap:` or `deep:`, those without fit all, and the style's words
-give each variant's tempo, swing, loudness and changes to the balance. The loader's `patterns(role, energy)` mixes the
-variants; only whoever reads the names keeps them apart.
+Drum, bass and chord patterns and arrangements carry `variant = "piano" | "tech" | "slap" | "deep"` (and say so in their
+names); those without one serve all four. An arrangement takes the patterns of its variant and the shared ones, and the
+loader checks that they are enough. Tempo, swing, balance and loudness are one value a style in the shared format, so the
+style's words give each variant's own.
 
 ## Loudness
 | variant | target (LUFS) | what it rests on |

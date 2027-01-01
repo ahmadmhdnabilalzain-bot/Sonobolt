@@ -99,4 +99,11 @@ def test_the_loader_takes_it():
     if not hasattr(styles, "problems"):
         pytest.skip("styles.py, the club builder's loader, is not here yet: only the folder of style files")
     assert styles.problems("house") == []
+    house = styles.style("house")
     assert "piano: push" in styles.manual("house")
+    for x in (*house.drums, *house.bass["patterns"], *house.chords["patterns"], *house.arrangements):
+        assert x.variant == next((v for v in VARIANTS if x.name.startswith(v + ":")), ""), x.name
+    for a in house.arrangements:    # each variant stands on its own patterns and the shared ones
+        for section in a.sections:
+            for role in set(section.roles) & {"kick", "snare", "hats", "percussion", "bass", "chords"}:
+                assert house.patterns(role, section.energy, a.variant), (a.name, section.kind, role)
