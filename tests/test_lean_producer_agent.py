@@ -322,6 +322,7 @@ def test_knowledge_is_more_at_the_planning_turn_than_while_revising(monkeypatch)
                                closed=False, setting="", topic="remix") for k in range(100)]
     monkeypatch.setattr(brief.knowledge, "pool", lambda: tuple(entries))
     monkeypatch.setattr(brief.knowledge, "brief", lambda found: " ".join(f"[{e.id}]" for e in found))
+    monkeypatch.setattr(brief.knowledge, "STEPS", ())                       # the worked examples are counted apart
     planning, revising = brief.knowledge_text(), brief.knowledge_text(symptoms=("muddy",), revising=True)
     assert planning.count("[") == brief.PLANNING_ENTRIES and revising.count("[") == brief.REVISING_ENTRIES
     assert "[remix.e70]" in revising and revising.index("[remix.e70]") < revising.index("[remix.e0]")
@@ -597,3 +598,13 @@ def test_an_example_score_of_the_style_that_fits_best_is_shown(monkeypatch):
     text = brief.text(brief.blocks("t", Song(), protocol="p"))
     assert "EXAMPLE OF house" in text and "EXAMPLE OF club" not in text and text.index("SONG 07") < text.index("EXAMPLE OF")
     assert "EXAMPLE OF club" in brief.text(brief.blocks("t", Song(), style="club", protocol="p"))
+
+
+def test_the_worked_examples_of_a_remix_come_with_the_planning_turn_only(monkeypatch):
+    entry = SimpleNamespace(id="remix.a", stages=("remix",), symptoms=(), styles=(), basis="practice", topic="remix")
+    monkeypatch.setattr(brief.knowledge, "pool", lambda: (entry,))
+    monkeypatch.setattr(brief.knowledge, "brief", lambda found: "THE ENTRY")
+    monkeypatch.setattr(brief.knowledge, "STEPS", ("remix",))
+    monkeypatch.setattr(brief.knowledge, "all_examples", lambda step: ["x"])
+    monkeypatch.setattr(brief.knowledge, "lessons", lambda found: "A WORKED CASE")
+    assert "A WORKED CASE" in brief.knowledge_text() and "A WORKED CASE" not in brief.knowledge_text(revising=True)
