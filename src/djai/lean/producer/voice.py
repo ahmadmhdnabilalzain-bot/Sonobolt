@@ -42,6 +42,7 @@ PAD_S = 0.25            # heard beyond both ends, so that the stretcher has some
 EDGE_S = 0.005          # a take never starts or stops with a step
 MOST_CUT_S = 0.45       # no end of a take ever silences more of the voice than this
 FITS = ("auto", "whole", "phrases", "lines")
+PAUSE_DB = 24.0         # a pause to cut in: this far under the loud level, where a breath still lies
 PROCESSES = 4           # runs of the stretcher at once; the samples do not depend on it
 
 
@@ -207,12 +208,12 @@ def units(x: np.ndarray, sung: list[tuple[int, int]], said: list[tuple[int, int]
     return sorted(out)
 
 
-def hush(x: np.ndarray) -> np.ndarray:
-    """One mark per 10 ms: nothing is heard there (30 dB under the voice's loud level, or less)."""
+def hush(x: np.ndarray, under_db: float = 30.0) -> np.ndarray:
+    """One mark per 10 ms: nothing is heard there (``under_db`` under the voice's loud level, or less)."""
     level = _blocks(x.mean(axis=1), _s(0.01))
     if not (level > 1e-4).any():
         return np.ones(len(level), bool)
-    return level <= 10 ** (-30 / 20) * np.percentile(level[level > 1e-4], 95)
+    return level <= 10 ** (-under_db / 20) * np.percentile(level[level > 1e-4], 95)
 
 
 # ---------------------------------------------------------------- breaths and pops
@@ -475,12 +476,13 @@ def _edges(song, part: str, lo: int, hi: int) -> tuple[list[tuple[int, int]], li
 
 
 def cut_points(song, part: str = "voice", least: float = 0.5) -> list[float]:
-    """The song bars where the singer breathes and a take can begin or end: pauses of at least ``least`` beats (an eighth),
-    each at the bar line, beat, eighth or sixteenth inside it that lies nearest its middle, else at its middle."""
+    """The song bars where the singer breathes and a take can begin or end: at least ``least`` beats (an eighth) with
+    nothing sung (``PAUSE_DB`` under the loud level: a breath lies under that), each at the bar line, beat, eighth or
+    sixteenth inside it that lies nearest its middle, else at its middle."""
     x = _kept(song, part)[0]
     hop, beat = _s(0.01), 60.0 * RATE / song.bpm
     out = []
-    for a, b in _runs(hush(x)):
+    for a, b in _runs(hush(x, PAUSE_DB)):
         a, b = a * hop, b * hop
         if b - a < least * beat:
             continue
@@ -500,7 +502,7 @@ def snap(song, a: float, b: float, part: str = "voice", reach: float = 1.0) -> t
     """``(a, b)`` with every end that falls in singing moved to the nearest cut point within ``reach`` bars, so that no
     word is cut. ``ValueError`` when the singing runs through that far: the take is then refused, not bent."""
     x = _kept(song, part)[0]
-    quiet, hop, places = hush(x), _s(0.01), cut_points(song, part)
+    quiet, hop, places = hush(x, PAUSE_DB), _s(0.01), cut_points(song, part)
     out = []
     for bar in (a, b):
         frame = int(round(song.at(bar)))

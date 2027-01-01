@@ -26,7 +26,7 @@ def test_the_repeated_line_ranks_first_and_every_line_is_cut_in_a_breath():
     found = voice_loops.ranked(s, n=3)
     assert len(found) >= 3 and any(abs(found[0]["from"] - t) < 0.6 for t in (2, 8, 14))
     assert any("comes back 2 more times" in w for w in found[0]["why"])
-    quiet = voice.hush(voice._kept(s, "voice")[0])
+    quiet = voice.hush(voice._kept(s, "voice")[0], voice.PAUSE_DB)
     for f in found:
         for bar in (f["from"], f["to"]):
             at = int(s.at(bar) // 441)
