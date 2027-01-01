@@ -127,3 +127,76 @@ def test_sections_come_from_the_levels_where_no_words_name_them(song):
     assert all(s["sure"] == "unsure" for s in found)
     assert next(s for s in found if s["from"] <= 12 < s["to"])["kind"] == "break"
     assert next(s for s in found if s["from"] <= 20 < s["to"])["kind"] in ("verse", "chorus")
+
+
+def test_a_note_read_an_octave_off_goes_back_among_its_neighbours():
+    assert anchors.gathered([67, 55, 70, 67, 48, 74, 79, 67]) == [67, 67, 70, 67, 72, 74, 67, 67]
+
+
+def test_a_faint_phrase_never_leads_the_loops(song):
+    deck, sections = song
+    voice = deck.audio["vocals"].copy()
+    bar = int(BAR * RATE)
+    voice[10 * bar:16 * bar] = np.tile(voice[:2 * bar], (3, 1)) * 0.08        # the first lines again, 22 dB down, in the break
+    loops = anchors.loops(DeckSong("3", BPM, 0, BARS, {**deck.audio, "vocals": voice}), sections, [], [], None)
+    for length in (1, 2, 4):
+        first = next(x for x in loops if x["bars"] == length)
+        assert first["strength"] >= anchors.FAINT and not 11 <= first["bar"] < 16
+    assert all(x["state"] == "unsure" for x in loops if x["strength"] < anchors.FAINT)
+
+
+def test_the_hooks_note_starts_are_the_strokes_of_the_recording_swing_and_all():
+    deck, sections = made_song()
+    other = np.zeros_like(deck.audio["other"][:, 0])
+    for bar in (*range(8, 16, 2), *range(16, 24, 2)):
+        for step, midi in FIGURE:
+            place(other, pluck(midi, 0.22), bar * BAR + step * STEP + (0.025 if step % 2 else 0.0))
+    swung = DeckSong("3", BPM, 0, BARS, {**deck.audio, "other": np.stack([other, other], 1)})
+    found = anchors.figure(swung, sections, 0, [0, 300, 500, 700, 800, 1000])
+    late = {int((n[0] - 1) * 16 + n[1] - 1): ((n[0] - 1) * 16 + n[1] - 1) % 1 * STEP for n in found["notes"]}
+    assert all(abs(late[s] - 0.025) < 0.008 for s, _ in FIGURE if s % 2 and s in late), late
+    assert all(min(late[s], STEP - late[s]) < 0.008 for s, _ in FIGURE if not s % 2 and s in late), late
+    assert [s for s, _ in FIGURE if s % 2 and s in late] == [5, 21]                   # the figure has two off-beat notes
+
+
+def test_a_stroke_a_hair_before_the_bar_line_opens_the_next_bar():
+    assert anchors.placed(15.999) == (2, 1.0) and anchors.placed(15.5) == (1, 16.5) and anchors.placed(0.0) == (1, 1.0)
+
+
+def test_a_figure_that_stands_alone_beats_one_only_heard_under_the_singer():
+    deck, sections = made_song()
+    other = np.zeros_like(deck.audio["other"][:, 0])
+    covered = [(0, 62), (3, 65), (6, 69), (8, 65), (12, 62), (16, 60), (19, 65), (22, 69), (24, 65), (28, 60)]
+    for bar in range(8, 16, 2):                                                      # alone, four times
+        for step, midi in FIGURE:
+            place(other, pluck(midi, 0.22), bar * BAR + step * STEP)
+    for bar in (0, 2, 4, 6, 16, 18, 20, 22):                                         # under the singer, eight times
+        for step, midi in covered:
+            place(other, pluck(midi, 0.22), bar * BAR + step * STEP)
+    song = DeckSong("3", BPM, 0, BARS, {**deck.audio, "other": np.stack([other, other], 1)})
+    found = anchors.figure(song, sections, 0, [0, 200, 400, 500, 700, 900])
+    assert found["where"] == [9, 11, 13, 15] and found["take_voice"] == 0.0 and found["state"] == "sure"
+
+
+def test_a_player_who_is_never_quite_on_time_and_a_grid_on_the_edge_still_give_the_figure():
+    deck, sections = made_song()
+    other = np.zeros_like(deck.audio["other"][:, 0])
+    rng = np.random.default_rng(7)
+    for bar in (*range(8, 16, 2), *range(16, 24, 2)):
+        for step, midi in FIGURE:
+            place(other, pluck(midi, 0.22), bar * BAR + step * STEP + rng.uniform(-0.012, 0.012))
+    audio = {**deck.audio, "other": np.stack([other, other], 1)}
+    # the grid 31 ms late puts every stroke on the edge between two sixteenths
+    found = anchors.figure(DeckSong("3", BPM, int(0.031 * RATE), BARS, audio), sections, 0, [0, 200, 300, 500, 700, 800, 1000])
+    assert found["state"] == "sure" and found["bars"] == 2 and found["where"][:4] == [9, 11, 13, 15]
+
+
+def test_one_bin_phase_holds_most_of_a_stroke_wherever_the_grid_lies():
+    deck, _ = made_song()
+    for late_ms in (0, 16, 31, 47):
+        moved = DeckSong("3", BPM, int(late_ms / 1000 * RATE), BARS, deck.audio)
+        _, phases = anchors._spectra(moved, "other", 48, 4)
+        assert len(phases) == len(anchors.PHASES)
+        note = 8 * 16 + 5                                   # a lone note of the figure, its neighbours two sixteenths off
+        held = [(around := p.sum(axis=0)[note - 1:note + 2]).max() / (around.sum() + 1e-9) for p in phases]
+        assert max(held) >= 0.6, (late_ms, held)          # the analysis window is long: no bin holds a rise whole

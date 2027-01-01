@@ -24,14 +24,14 @@ env:
   TEST_FILES: tests tools/runpod/test_runpod.py
 
 jobs:
-  # The fast tier in five parts side by side (one job outgrew its 25 minutes, 27 Dec 2026; three parts did, 29 Dec 2026). The root conftest.py deals every
+  # The fast tier in eight parts side by side (one job outgrew its 25 minutes, 27 Dec 2026; three parts did, 29 Dec 2026; five, 1 Jan 2027). The root conftest.py deals every
   # test to exactly one part. Grown past 10 minutes again: add a part to the list and raise the number after the slash.
   shard:
     if: github.event_name == 'pull_request' || github.event_name == 'push'
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -66,7 +66,7 @@ jobs:
       - name: Run lean tests
         env:
           TMPDIR: ${{ runner.temp }}
-          DJAI_TEST_PART: ${{ matrix.part }}/5
+          DJAI_TEST_PART: ${{ matrix.part }}/8
         # Every file under tests/ runs, whatever its name; a new test file cannot be left out.
         run: python -m pytest -q -n auto -m "not slow" --durations=40 $TEST_FILES -p no:cacheprovider -o tmp_path_retention_policy=none --basetemp=${{ runner.temp }}/pytest
       - name: Disk left after tests

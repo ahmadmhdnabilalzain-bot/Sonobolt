@@ -66,9 +66,15 @@ def _kick(events: Sequence[Event], rate: int, values: dict, *, style: str) -> np
     spec, made = K.KICKS[style][2], {}
 
     def hit(e):
-        n = e.nth % VARIANTS
+        n = e.nth % (VARIANTS * len(K.ROUNDS) if style in K.VARIED else VARIANTS)
         if n not in made:
-            x = M.kick(values, rate, _seed(style, "kick", n), _take(spec, n, 1.0, rate, True))
+            own, gain = {**values, "knock_below": K.KNOCK_BELOW.get(style, 0.0)}, 1.0
+            if style in K.VARIED:                                  # a player's kick: no two alike, none far off
+                long_, click, quieter = K.ROUNDS[e.nth % len(K.ROUNDS)]
+                own["length"] *= long_
+                own["click"] = max(0.0, own["click"] + click)
+                gain = 10 ** (quieter / 20)
+            x = M.kick(own, rate, _seed(style, "kick", n), _take(spec, n, 1.0, rate, True)) * gain
             made[n] = np.repeat(x[:, None], 2, axis=1)
         return made[n]
 
@@ -95,7 +101,10 @@ def _top(events: Sequence[Event], rate: int, values: dict, *, piece: str, spec: 
 
     def hit(e):
         x = stroke(e, e.nth)
-        return M.widen(x, stroke(e, e.nth + 1), values["width"], rate) * LEVEL[piece]
+        y = M.widen(x, stroke(e, e.nth + 1), values["width"], rate)
+        if values.get("air", 0.0):                      # lifted tops stand as spikes: round their tips
+            y = M.saturate(y, 0.5 * values["air"])
+        return y * LEVEL[piece]
 
     return _place(events, rate, hit, choke=piece in CHOKED)
 
@@ -123,8 +132,8 @@ def _ready(specs: list) -> bool:
 
 def _add(style: str, piece: str, role: str, words: str, make, params: dict) -> None:
     specs = _recordings(style)[piece]
-    if K.LEVELS[piece]:
-        words += f"; write \"level\": {K.LEVELS[piece]} with it"
+    if level := K.levels(style)[piece]:
+        words += f"; write \"level\": {level} with it"
     register(Sound(f"kit.{style}_{piece}", "drum", role, words, make, "own synth with CC0 recordings", params=params,
                    ready=partial(_ready, specs)))
 
@@ -137,7 +146,11 @@ for _style, (_words, _v, _rec) in K.KICKS.items():
     _add(_style, "kick", "kick", _words, partial(_kick, style=_style), {
         "tune": _knob(30, 90, _v["tune"], "Hz of the fundamental: the key's root or fifth"),
         "length": _knob(0.12, 1.5, _v["length"], "seconds"),
-        "punch": _knob(0, 1, _v["punch"]), "click": _knob(0, 1, _v["click"]), "drive": _knob(0, 1, _v["drive"], "density")})
+        "punch": _knob(0, 1, _v["punch"]), "click": _knob(0, 1, _v["click"]), "drive": _knob(0, 1, _v["drive"], "density"),
+        "sustain": _knob(0, 1, 0, "the body held level before it falls"),
+        "harmonics": _knob(0, 1, _v["harmonics"], "body above the note, 100 to 300 Hz"),
+        "late_ms": _knob(0, 12, 0, "set late, to line up with the bass (kick_choice says)"),
+        "flip": _knob(0, 1, 0, "1 turns it over, to line up with the bass")})
 for _style, (_words, _v, _recs) in K.CLAPS.items():
     _add(_style, "clap", "snare", _words, partial(_clap, style=_style), {
         "tune": _knob(-12, 12, _v["tune"], "semitones"), "length": _knob(0.3, 2.5, _v["length"], "times its usual length"),
@@ -151,4 +164,5 @@ for _style, _tops in K.TOPS.items():
         _add(_style, _piece, _role, f"{_style} kit {_what}, recorded, take by take",
              partial(_top, piece=_piece, spec=_spec),
              {"tune": _knob(-12, 12, 0, "semitones"), "decay": _knob(0.05, 1, 1, "how much of its ring"),
-              "width": _knob(0, 1, 0.9, "the top differs from side to side")})
+              "width": _knob(0, 1, 0.9, "the top differs from side to side"),
+              "air": _knob(0, 1, K.HAT_AIR.get(_style, 0.0), "lift over 6 kHz")})

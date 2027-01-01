@@ -16,15 +16,19 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from scipy.signal import butter, sosfilt
+from scipy.signal import butter, sosfilt, sosfiltfilt
 
-from .drum_kits import LEVELS
+from .drum_kits import LEVELS, levels  # noqa: F401 - the groove maker reads LEVELS from here
 
 REFERENCE = Path(__file__).resolve().parents[4] / "docs/research/producer/remix-parts.json"
 CENTRES = [40, 50, 63, 79, 100, 126, 159, 200, 252, 317, 400, 504, 635, 800, 1008, 1270, 1600, 2016, 2540, 3200, 4032, 5080,
            6400, 8063, 10160, 12800]
 SIDES = {"under_120": (None, 120), "120_500": (120, 500), "500_2k": (500, 2000), "2k_8k": (2000, 8000), "over_8k": (8000, None)}
 BPM = 128
+# the club beat of drum_clips under store song 66 as it was when it passed the listening test (chosen 4 of 4 against two
+# released beats, 25252609): the numbers a change to the club kit is held against
+CLUB_YARDSTICK = ("peak over average: 12.1 dB; 125 to 315 Hz against the whole: -7.8 dB; backbeat against kick, 1 to 4 kHz: "
+                  "-10.6 dB; 315 to 630 Hz: -18.2 dB; 6.3 to 8 kHz: -28.8 dB")
 
 
 def _db(x: float) -> float:
@@ -47,6 +51,43 @@ def measure(part: np.ndarray, mix: np.ndarray, rate: int) -> dict:
     rms = float(np.sqrt(np.mean(np.square(part))))
     return {"level_db": _db(float(np.sum(np.mean(np.square(part), axis=1))) / whole), "thirds_db": thirds,
             "peak_over_rms_db": round(float(20 * np.log10(np.abs(part).max() / (rms + 1e-12))), 1), "side_db": sides}
+
+
+def bands_db(x: np.ndarray, rate: int, low: float, high: float) -> float:
+    """The third octaves from ``low`` to ``high`` Hz against the whole, dB."""
+    power = np.abs(np.fft.rfft(_mono(x))) ** 2
+    hz = np.fft.rfftfreq(len(x), 1 / rate)
+    return _db(float(power[(hz >= low * 2 ** (-1 / 6)) & (hz < high * 2 ** (1 / 6))].sum() / power.sum()))
+
+
+def body_db(x: np.ndarray, rate: int) -> float:
+    """125 to 315 Hz: the body of the kick and the bass's first overtones."""
+    return bands_db(x, rate, 125, 315)
+
+
+def backbeat(x: np.ndarray, rate: int, bpm: float) -> float:
+    """The highest sample of 1 to 4 kHz on beats two and four against the highest under 120 Hz on beats one and three,
+    dB (the first 100 ms of each beat; the clip begins on a one)."""
+    mono, beat, head = _mono(x), 60 / bpm * rate, int(0.1 * rate)
+    low = sosfiltfilt(butter(4, 120, "lowpass", fs=rate, output="sos"), mono)
+    mid = sosfiltfilt(butter(4, [1000, 4000], "bandpass", fs=rate, output="sos"), mono)
+    peaks = lambda y, odd: float(np.mean([np.abs(y[int(i * beat): int(i * beat) + head]).max()
+                                          for i in range(odd, int(len(mono) / beat), 2)]))
+    return round(float(20 * np.log10(peaks(mid, 1) / (peaks(low, 0) + 1e-12) + 1e-12)), 1)
+
+
+def numbers(x: np.ndarray, rate: int, bpm: float) -> str:
+    """The numbers a beat with its bass is held to."""
+    mono = _mono(x)
+    crest = 20 * np.log10(np.abs(x).max() / (np.sqrt(np.mean(mono ** 2)) + 1e-12))
+    return (f"peak over average: {crest:.1f} dB; 125 to 315 Hz against the whole: {body_db(x, rate):.1f} dB; "
+            f"backbeat against kick, 1 to 4 kHz: {backbeat(x, rate, bpm):.1f} dB; 315 to 630 Hz: "
+            f"{bands_db(x, rate, 315, 630):.1f} dB; 6.3 to 8 kHz: {bands_db(x, rate, 6300, 8000):.1f} dB")
+
+
+def _mono(x: np.ndarray) -> np.ndarray:
+    x = np.asarray(x, np.float64)
+    return x if x.ndim == 1 else x.mean(axis=1)
 
 
 def reference(passage: str = "drop") -> dict:
@@ -73,7 +114,7 @@ def beat(style: str, bars: int = 8, tune: str | None = None) -> dict:
     """The score of the test beat: kick on every beat, clap on two and four, closed hats with an open one off the beat, a
     shaker, and the song's tune above."""
     def track(name, piece, pattern, **more):
-        return {"name": name, "sound": f"kit.{style}_{piece}", "level": LEVELS[piece],
+        return {"name": name, "sound": f"kit.{style}_{piece}", "level": levels(style)[piece],
                 "play": [{"pattern": pattern, "from": 1, "to": bars + 1}], **more}
 
     tracks = [track("kick", "kick", "X...X...X...X..."), track("clap", "clap", "....X.......X..."),
@@ -107,6 +148,10 @@ def main(argv: list[str]) -> int:
     ours["thirds_db"] = [round(x + ours["level_db"], 1) for x in ours["thirds_db"]]
     sys.stdout.write(f"{args.style} kit, {'under the tune' if 'tune' in got.tracks else 'no tune was read'}\n")
     sys.stdout.write(report(ours, reference()) + "\n")
+    from . import drum_clips      # the beat as the listener gets it: drums and bass, no bus or master
+
+    clip, rate = drum_clips.played(args.style if args.style != "afro" else "afro_house", song)
+    sys.stdout.write("as the listener gets it (with bass, no bus or master): " + numbers(clip, rate, BPM) + "\n")
     if args.out:
         import soundfile as sf
 

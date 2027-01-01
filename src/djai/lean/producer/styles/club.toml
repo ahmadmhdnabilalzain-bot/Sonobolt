@@ -2,10 +2,10 @@ name = "club"
 title = "Club: a pop song as a main-stage club remix"
 words = """
 A pop song, often Arabic (Gulf), made to be danced to in a club: one steady four-on-the-floor kick at 126 to 130, a heavy low
-end, long drum-less passages where the singer carries it, one short build, a full drop, and drums to the last bar for the DJ.
+end, long drum-less passages where the singer carries it, a build, a full drop, and drums to the last bar for the DJ.
 The song stays recognisable: the voice is the lead, over the song's own instruments; in the drop the song's own hook answers.
 What leads a drop, in this order (the owner, after refusing a made synth tune: "adding an electro element where it's not
-fitting"): 1. the song's own recorded hook, lightly treated (high-pass 170 Hz, compression 2:1, 2 dB of ducking, no
+fitting"): 1. the song's own recorded hook, lightly treated (its strip {"kind": "eq", "highpass": 170} and {"kind": "compressor", "ratio": 2}, 2 dB of ducking, no
 saturation), with a fitting real instrument about 9 dB under it if anything; 2. a loop of the singer; 3. a recorded
 instrument of the song's family playing the song's tune. Look for the instrumental hook that returns before writing any
 tune. A stacked synth lead alone is refused where the song's hook is a played instrument.
@@ -13,10 +13,14 @@ Under the singer: the song's own instruments 8 to 10 dB below the voice (a take 
 under), no new chords or pads. New chords play only in the drops, and they are the chords read from the song. New bass is
 the song's own bass line, its rests too.
 Form: plan the whole song before the first edit; keep its order; keep at least 70 % of its distinct lyrics (lines may go for
-the new rhythm); one build of 4 bars that cuts the singer's best loop to a half, a quarter and an eighth and ends in one
-silent beat. Cut the singer only at a breath.
-What all of the owner's examples share (four remixes of three songs): no low end under the first sung part; one steady low
-level inside drops; the lows leave on the last bar of 8 or 16; a wider loudness range than the original. Do not squeeze
+the new rhythm); builds of 4, 8 or 16 bars that take the lows away step by step (8 serve better than 4), each ending in a
+hole of a beat to a bar, no two alike; where a build loops the singer's best line, cut it to a half, a quarter and an eighth.
+No section does an earlier one's job with nothing new. Cut the singer only at a breath.
+Loudness: -8.5 LUFS in the drop is a wish, not an order. Loudness gives way, never the hits: the drop keeps 9 dB or more of
+peak over average, and its attacks lose at most 1 dB to the master.
+What the owner's examples share: a lighter bass running under the singer, 3 to 6 dB under the drop's (measured on the released
+remix of store song 66: -15 to -16 dB under 120 Hz through the sung part and the build, -10 in the drop), gone only in the last
+one to four bars before a drop; one steady low level inside drops; the lows leave on the last bar of 8 or 16; a wider loudness range than the original. Do not squeeze
 the verses: they stand 2 to 3 dB under the drop with their own peaks.
 What the human remixers did with the song (measured against its split parts): the singer stays whole, one or two passages of 15
 to 49 bars of the song in its own order and pitch; every instrument and drum is new; only one short line (4 bars) or the
@@ -40,7 +44,7 @@ known_by = [
 ]
 kills = [
   "a kick and a sung downbeat that do not meet",
-  "a bass that plays through the breaks and the build, so the drop brings nothing new",
+  "no low end under the singer or through a build: the remix goes thin and the drop has nothing to lift from (the owner: almost no low bass)",
   "a lead that fights the singer in the same octave",
   "a made synth tune where the song's hook is a played instrument: it stops sounding like the song",
   "new or guessed chords under the singer: the remix leaves the song",
@@ -72,6 +76,8 @@ sources = [
   "All pages read on 1 January 2027. Guetta and MORTEN's interviews were read too and say nothing about how they build a drop.",
 ]
 
+forms = ["verses held back", "built drops", "long mix", "short and contrasted"]
+
 [tempo]
 low = 122          # S00 plays at 125; 118 to 122 is house.toml's (S000 plays at 118 and 120)
 high = 130         # S5
@@ -99,7 +105,8 @@ layer_under_db = 6          # what lies over the recorded hook is at least this 
 under_singer_db = [8, 10]   # the song's own instruments under the voice
 new_chords = ["drop"]
 bass_line_match = 0.5       # our judgement: the bass is read from a split part, half agreement is the song's line
-build_bars = 4
+bass_with_beat = true       # DJAI-711: almost no low bass was heard; S0 leaves it out only of the bare ways in and out
+build_bars = [4, 8, 16]
 lines_kept = 0.7
 light = {most_ratio = 2.5, most_duck_db = 3.0, never = ["saturation", "clip", "chorus", "doubler", "chain"]}
 
@@ -248,8 +255,8 @@ pattern = "ogoxogoxogoxogox"
 
 # ---- bass ----
 [bass]
-sound = "bass"
-words = "New bass is the song's own bass line, its rests too: take the bass part, play a tune read on the bass, or write the notes of the line (read from the song) on a low sound, ducked where it meets the kick. Mono, 40 to 110 Hz. Out in builds, back with the drop. The patterns below are only for a song with no bass part; S0 held one root, galloping, with the whole step below as a pickup."
+sound = "bass.festival"
+words = "New bass is the song's own bass line, its rests too: take the bass part, play a tune read on the bass, or write the notes of the line (read from the song) on a low sound, ducked where it meets the kick. Mono, 40 to 110 Hz. It runs under the singer too, 3 to 6 dB lighter than in the drop, and leaves only in the last bar or two of a build. Write \"bass_line\": true where the studio has it. The patterns below are only for a song with no bass part; S0 held one root, galloping, with the whole step below as a pickup."
 
 # S0, measured on the split parts of the first example: one note all the way, the whole step below as a short pickup.
 [[bass.patterns]]
@@ -290,7 +297,7 @@ notes = [[1, 3, 2, "1", 0.9], [1, 7, 2, "8", 0.7], [1, 11, 2, "1", 0.9], [1, 15,
 
 # ---- chords ----
 [chords]
-sound = "pad"
+sound = "pad.warm"
 words = "New chords and pads only in the drops, and only the chords read from the song: hand-made chords left it. Under the singer stand the song's own instruments. Wide saws or a pad, close voicing around MIDI 55 to 72, root left to the bass, short stabs."
 every_bars = [1, 2]
 maqam = "One held root is a proven choice (S0: the first example never changes it), better than invented chord changes. Do not spell thirds the singer bends: root and fifth (a drone), or no chords, and let the maqam's own notes sit on top."
@@ -315,7 +322,7 @@ bars = 1
 notes = [[1, 1, 3, 0.9], [1, 4, 3, 0.8], [1, 7, 2, 0.8], [1, 11, 2, 0.7], [1, 15, 2, 0.8]]
 
 [hook]
-sounds = ["zither", "strings", "wind", "reed", "lute", "fiddle"]     # recordings of real instruments, of the song's family
+sounds = ["zither.qanun", "zither.tranh", "strings.violin", "wind.flute", "reed.oboe"]     # recordings of real instruments
 octave = [0, 1]
 words = "First the song's own recording of its instrumental hook, taken where nobody sings, nearly untouched. Then a loop of the singer. Then a recorded instrument (qanun, violin, ney, oud) playing the song's tune at its own pitch, quarter tones kept; over the recording it lies 9 dB under. Read a hook's note starts from strokes agreed over its repeats, and give the new beat the song's swing."
 
@@ -323,16 +330,16 @@ words = "First the song's own recording of its instrumental hook, taken where no
 # The owner's examples, measured on the finished mixes bar by bar (S0, S00). Sung parts keep the song's own length.
 [[arrangements]]
 name = "the owner's example"
-words = "the shape measured on the example (S0): the beat with no bass part, the song's hook on top at bar 9, a long verse over the song's own instruments with no new low end, beat and bass back under the singer, one built-up drop, a break, the singer again and a second drop. Fit the sung lengths to the song in hand"
+words = "the shape measured on the example (S0): the beat with no bass part until the singer, the song's hook on top at bar 9, a long verse over the song's own instruments with a lighter bass, beat and bass back under the singer, one built-up drop, a break, the singer again and a second drop. Fit the sung lengths to the song in hand"
 sections = [
   {kind = "intro", bars = 8, energy = 0.7, roles = ["kick", "snare", "hats", "percussion"]},   # bar 1
   {kind = "intro", bars = 8, energy = 0.75, roles = ["kick", "snare", "hats", "percussion", "lead"]},   # 9: the hook on top
-  {kind = "verse", bars = 23, energy = 0.3, roles = ["voice", "song"]},   # 17
+  {kind = "verse", bars = 23, energy = 0.3, roles = ["bass", "voice", "song"]},   # 17
   {kind = "chorus", bars = 8, energy = 0.7, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song"]},   # 40
   {kind = "build", bars = 4, energy = 0.7, roles = ["snare", "voice", "fx"]},   # 48
   {kind = "drop", bars = 8, energy = 0.9, roles = ["kick", "snare", "hats", "percussion", "bass", "lead", "fx"]},   # 52
   {kind = "drop", bars = 8, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"]},   # 60: more top
-  {kind = "break", bars = 10, energy = 0.3, roles = ["voice", "song", "fx"]},   # 68
+  {kind = "break", bars = 10, energy = 0.3, roles = ["bass", "voice", "song", "fx"]},   # 68
   {kind = "chorus", bars = 11, energy = 0.75, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song"]},   # 78
   {kind = "drop", bars = 8, energy = 0.9, roles = ["kick", "snare", "hats", "percussion", "bass", "lead", "fx"]},   # 89
   {kind = "drop", bars = 8, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"]},   # 97
@@ -343,12 +350,12 @@ sections = [
 [[arrangements]]
 name = "the owner's second example, extended for DJs"
 extended = true
-words = "the shape of the second example (S00): 7:04, a long mix-in, the singer with no low end, the beat back under them, a drop that adds something every 8, the singer again, a second drop, a long mix-out"
+words = "the shape of the second example (S00): 7:04, a long mix-in, the singer over a lighter bass, the beat back under them, a drop that adds something every 8, the singer again, a second drop, a long mix-out"
 sections = [
   {kind = "intro", bars = 8, energy = 0.5, roles = ["kick", "bass"]},   # bar 1: kick and bass alone
   {kind = "intro", bars = 8, energy = 0.55, roles = ["kick", "hats", "bass"]},   # 9: hats join
   {kind = "intro", bars = 16, energy = 0.65, roles = ["kick", "hats", "percussion", "bass", "lead"]},   # 17: the hook, quietly
-  {kind = "verse", bars = 16, energy = 0.3, roles = ["voice", "song"]},   # 33: no low end at all
+  {kind = "verse", bars = 16, energy = 0.3, roles = ["bass", "voice", "song"]},   # 33: the bass lighter than in the drop
   {kind = "chorus", bars = 16, energy = 0.7, roles = ["kick", "hats", "percussion", "bass", "voice", "song"]},   # 49: beat under the singer
   {kind = "chorus", bars = 16, energy = 0.75, roles = ["kick", "hats", "percussion", "bass", "voice", "song"]},   # 65
   {kind = "break", bars = 15, energy = 0.25, roles = ["fx", "song", "percussion"]},   # 81: nearly empty
@@ -371,10 +378,10 @@ name = "two drops"
 words = "a festival shape for a song with a strong chorus: one build into the first drop, a sung break, a second, longer drop"
 sections = [
   {kind = "intro", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion"]},
-  {kind = "verse", bars = 20, energy = 0.5, roles = ["kick", "hats", "voice", "song"]},
+  {kind = "verse", bars = 20, energy = 0.5, roles = ["kick", "hats", "bass", "voice", "song"]},
   {kind = "build", bars = 4, energy = 0.7, roles = ["snare", "voice", "fx"]},
   {kind = "drop", bars = 16, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"]},
-  {kind = "break", bars = 24, energy = 0.3, roles = ["voice", "song"]},
+  {kind = "break", bars = 24, energy = 0.3, roles = ["bass", "voice", "song"]},
   {kind = "drop", bars = 24, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "fx"]},
   {kind = "outro", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion"]},
 ]
@@ -382,14 +389,14 @@ sections = [
 [[arrangements]]
 name = "radio, short and contrasted"
 form = "radio"
-words = "the shape of the third example's short remix (S000): quiet opening with no low end, the singer, one build, two drops, no mix-in or mix-out, 2:00"
+words = "the shape of the third example's short remix (S000): quiet opening, the singer over a lighter bass, one build, two drops, no mix-in or mix-out, 2:00"
 sections = [
   {kind = "intro", bars = 4, energy = 0.2, roles = ["song"]},
-  {kind = "verse", bars = 12, energy = 0.3, roles = ["voice", "song"]},
+  {kind = "verse", bars = 12, energy = 0.3, roles = ["bass", "voice", "song"]},
   {kind = "build", bars = 4, energy = 0.7, roles = ["snare", "voice", "fx"]},
   {kind = "drop", bars = 8, energy = 0.9, roles = ["kick", "snare", "hats", "percussion", "bass", "lead", "fx"]},
   {kind = "drop", bars = 8, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "lead"]},   # its last 2 bars thin out
-  {kind = "break", bars = 8, energy = 0.3, roles = ["voice", "song", "fx"]},   # no low end
+  {kind = "break", bars = 8, energy = 0.3, roles = ["bass", "voice", "song", "fx"]},   # the bass lighter than in the drop
   {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"]},
   {kind = "outro", bars = 4, energy = 0.3, roles = ["song", "fx"]},
 ]
@@ -399,7 +406,7 @@ name = "hook first"
 words = "short and direct: the chorus within the first half minute"
 sections = [
   {kind = "intro", bars = 8, energy = 0.6, roles = ["kick", "hats", "percussion"]},
-  {kind = "chorus", bars = 20, energy = 0.6, roles = ["kick", "snare", "hats", "voice", "song"]},
+  {kind = "chorus", bars = 20, energy = 0.6, roles = ["kick", "snare", "hats", "bass", "voice", "song"]},
   {kind = "build", bars = 4, energy = 0.7, roles = ["snare", "voice", "fx"]},
   {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"]},
   {kind = "verse", bars = 24, energy = 0.55, roles = ["kick", "hats", "percussion", "bass", "voice", "song"]},
@@ -411,13 +418,13 @@ sections = [
 into = "build"
 fx = ["riser"]
 bars = 4
-words = "one build of 4 bars on the singer's best loop, cut to a half, a quarter and an eighth (S15); a riser over it, the low end already gone (S8)"
+words = "a build of 4 to 16 bars: a riser over it, the low end going (S8); on the singer's best loop, cut to a half, a quarter and an eighth (S15)"
 
 [[transitions]]
 into = "drop"
 fx = ["snare_roll", "silence", "impact", "crash"]
 bars = 4
-words = "the roll doubles, then one silent beat (fx silence, the last quarter of the build; S15), then impact and crash on the one (S6, S8, S9). In a 16-bar drop let claps and percussion join or double in the second 8 (S6)"
+words = "the roll doubles, then a hole of a beat to a bar (fx silence at the end of the build; S15), then impact and crash on the one (S6, S8, S9). In a 16-bar drop let claps and percussion join or double in the second 8 (S6)"
 
 [[transitions]]
 into = "break"
@@ -498,4 +505,4 @@ voice = 0.7
 fx = 1.3
 
 [master]
-lufs = -8.5        # the loudest 8 bars (the drop); verses 2 to 3 dB under, not squeezed (S15: drops -8.5 to -8.8; S0 -8.0 over all)
+lufs = -8.5        # a wish: gives way to the hits (see words). The loudest 8 bars (the drop); verses 2 to 3 dB under, not squeezed (S15: drops -8.5 to -8.8; S0 -8.0 over all)

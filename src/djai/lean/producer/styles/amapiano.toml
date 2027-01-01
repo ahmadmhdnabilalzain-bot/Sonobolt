@@ -69,6 +69,14 @@ maqam = 0.6                  # our judgement: rich chords are the style, so a qu
 swung = 0.8                  # our judgement
 words_a_second = [0.3, 2.5]  # our judgement: room is part of the style, S1
 
+[rules]   # the styles builder's general rules (from the owner's words on club, DJAI-701 to 711), where they hold for amapiano
+drop_lead = ["recorded hook", "singer loop", "real instrument on the tune"]
+layer_under_db = 6
+light = {most_ratio = 2.5, most_duck_db = 3.0, never = ["saturation", "clip", "chorus", "doubler", "chain"]}
+bass_with_beat = true   # a verse that holds the log drum back says so: "why" on the section
+lines_kept = 0.7
+# no under_singer_db: it asks the song's own instruments under every sung part; here the backing is the log drum and keys
+
 # ---- drums. Rhythms are written by us from the habits in the sources named; velocities are our judgement ----
 # kick: quiet and soft (S1, S6); its loudness is set by [balance], the pattern only places it
 [[drums]]
@@ -483,19 +491,20 @@ cents (flute, lead, violin, oud), not on piano. The log drum may answer the tune
 
 # ---- arrangements (bars at 113 BPM: one bar is 2.12 s) ----
 # energy numbers, section lengths and roles: our judgement on the form of S1, S5 and S12
+# The log drum plays under every sung part, quietly where energy is low (DJAI-711, the lead: bass under the singer)
 [[arrangements]]
 name = "soulful slow build"
 variant = "soulful"
 words = "soulful kind: a ballad or a smooth song; the log drum waits for the first chorus, the drop is full but gentle"
 sections = [
   {kind = "intro", bars = 16, energy = 0.35, roles = ["kick", "hats", "percussion"]},
-  {kind = "verse", bars = 16, energy = 0.45, roles = ["kick", "hats", "percussion", "chords", "voice"]},
+  {kind = "verse", bars = 16, energy = 0.45, roles = ["kick", "hats", "percussion", "chords", "bass", "voice"]},
   {kind = "chorus", bars = 16, energy = 0.65, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice"]},
-  {kind = "break", bars = 8, energy = 0.3, roles = ["hats", "chords", "voice", "texture"]},
+  {kind = "break", bars = 8, energy = 0.3, roles = ["hats", "chords", "bass", "voice", "texture"]},
   {kind = "verse", bars = 8, energy = 0.55, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice"]},
-  {kind = "build", bars = 4, energy = 0.55, roles = ["hats", "percussion", "chords", "voice", "fx"]},
+  {kind = "build", bars = 4, energy = 0.55, roles = ["hats", "percussion", "chords", "bass", "voice", "fx"]},
   {kind = "drop", bars = 16, energy = 0.85, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "fx"]},
-  {kind = "break", bars = 4, energy = 0.35, roles = ["chords", "voice", "texture"]},
+  {kind = "break", bars = 4, energy = 0.35, roles = ["chords", "bass", "voice", "texture"]},
   {kind = "outro", bars = 16, energy = 0.4, roles = ["kick", "hats", "percussion", "chords"]},
 ]
 
@@ -505,11 +514,11 @@ variant = "club"
 words = "club kind: a strong, rhythmic chorus; full log drum within 35 seconds, the second drop the hardest"
 sections = [
   {kind = "intro", bars = 8, energy = 0.6, roles = ["kick", "hats", "percussion"]},
-  {kind = "build", bars = 8, energy = 0.6, roles = ["hats", "percussion", "chords", "voice", "fx"]},
+  {kind = "build", bars = 8, energy = 0.6, roles = ["hats", "percussion", "chords", "bass", "voice", "fx"]},
   {kind = "drop", bars = 16, energy = 0.9, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"]},
   {kind = "verse", bars = 16, energy = 0.7, roles = ["kick", "snare", "hats", "percussion", "bass", "voice"]},
-  {kind = "break", bars = 8, energy = 0.35, roles = ["hats", "chords", "voice", "texture"]},
-  {kind = "build", bars = 8, energy = 0.7, roles = ["snare", "hats", "percussion", "voice", "fx"]},
+  {kind = "break", bars = 8, energy = 0.35, roles = ["hats", "chords", "bass", "voice", "texture"]},
+  {kind = "build", bars = 8, energy = 0.7, roles = ["snare", "hats", "percussion", "bass", "voice", "fx"]},
   {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "fx"]},
   {kind = "outro", bars = 16, energy = 0.6, roles = ["kick", "hats", "percussion", "bass"]},
 ]
@@ -520,11 +529,11 @@ variant = "pop"
 words = "pop kind: keep verse, pre-chorus and chorus; the log drum is the chorus"  # S7: pop structure over amapiano drums
 sections = [
   {kind = "intro", bars = 8, energy = 0.4, roles = ["kick", "hats", "percussion", "chords"]},
-  {kind = "verse", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion", "chords", "voice"]},
-  {kind = "pre", bars = 8, energy = 0.55, roles = ["hats", "percussion", "snare", "chords", "voice", "fx"]},
+  {kind = "verse", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion", "chords", "bass", "voice"]},
+  {kind = "pre", bars = 8, energy = 0.55, roles = ["hats", "percussion", "snare", "chords", "bass", "voice", "fx"]},
   {kind = "chorus", bars = 16, energy = 0.8, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "lead"]},
   {kind = "verse", bars = 8, energy = 0.6, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice"]},
-  {kind = "bridge", bars = 8, energy = 0.35, roles = ["chords", "voice", "texture"]},
+  {kind = "bridge", bars = 8, energy = 0.35, roles = ["chords", "bass", "voice", "texture"]},
   {kind = "chorus", bars = 16, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "lead", "fx"]},
   {kind = "outro", bars = 8, energy = 0.5, roles = ["kick", "hats", "percussion"]},
 ]
@@ -636,16 +645,19 @@ lufs = -9.5        # our judgement inside S6 and S8 (-14 to -7 suggested); relea
 
 # ---- the three kinds. Tempos after S1 (private school slower, street quicker) and S9; levels our judgement ----
 [variants.soulful]
+bass = {sound = "bass.log_deep"}   # the afro builder's log drum: a round falling tone with a long tail; the choice is judgement, unheard
 tempo = {high = 113, usual = 111}  # S1: private school often 110 to 112
 balance = {bass = 3, chords = 1}   # our judgement: softer log drum, keys forward
 master = {lufs = -10.5}            # our judgement
 
 [variants.club]
+bass = {sound = "bass.log_dirt"}   # the afro builder's log drum: a growl that small speakers keep; the choice is judgement, unheard
 tempo = {usual = 114}              # S1: quicker than private school; the figure ours
 balance = {bass = 6, chords = -2}  # our judgement: the log drum is the record
 master = {lufs = -9.0}             # our judgement
 
 [variants.pop]
+bass = {sound = "bass.log_wood"}   # the afro builder's log drum: a hard knock, each hit heard; the choice is judgement, unheard
 tempo = {low = 112, usual = 115}   # S9: pop-crossover records run to 117
 balance = {voice = 6, bass = 4, chords = 1}   # our judgement: the song stays in front
 master = {lufs = -9.0}             # our judgement
