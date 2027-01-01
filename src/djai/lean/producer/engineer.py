@@ -21,7 +21,11 @@ from .render import _channel, render
 ROUNDS = 4
 BETTER = 0.2                # a round must take this much weight off to be kept
 SHARE = 0.05                 # a track holding this much of a third is moved with it
-CLIP_FIRST = -3.0                    # a drum's own peaks clipped this far under them, once: loudness gives way, not the hits
+CLIP_FIRST, CLIP_LAST = -3.0, -5.0   # a part's own peaks clipped this far under them, first and at most
+LOUD_SLACK_DB = 1.0                  # a drop this far under its loudness is worth making denser
+ROOM_DB = 1.5                        # only while the peaks stand this far over the least the hits need
+IDLE_DB = 1.5                        # the limiter taking less than this is not what flattens a mix
+CLIP_STEP_DB = 1.0                   # the master's clipper backs off this much a round when the peaks suffer
 LIMITER_PER_DB = 2.0        # what a dB of asked loudness costs the limiter, about: its peak figure moves more than the ask
 MARK = "engineer"
 
@@ -85,8 +89,9 @@ def _master_move(score: dict, faults: list, got: dict) -> tuple | None:
     for f in faults:
         worst[f["id"], f["off"] > 0] = max(worst.get((f["id"], f["off"] > 0), 0.0), abs(f["off"]))
     limiting = got["master"].get("max_limiting_db") or 0.0
+    if limiting <= IDLE_DB:              # an idle limiter squashes nothing: asking for less loudness would change nothing
+        worst.pop(("peak_over_average", False), None)
     down = max(worst.get(("limiting", True), -0.5) + 0.5, worst.get(("peak_over_average", False), 0.0) * 0.8,
-               worst.get(("attack_loss", True), 0.0),
                worst.get(("loudness", True), 0.0), 0.5 if ("true_peak", True) in worst else 0.0)
     if down:
         step = -min(down + 0.2, 2.5)
@@ -116,7 +121,7 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
         if key not in out:
             out[key] = (key, f["severity"], note, change)
 
-    if move := _master_move(score, [f for f in faults if f["id"] in ("loudness", "limiting", "peak_over_average", "true_peak", "attack_loss")], got):
+    if move := _master_move(score, [f for f in faults if f["id"] in ("loudness", "limiting", "peak_over_average", "true_peak")], got):
         out["master"] = move
     for f in faults:
         p, kind = passages.get(f["where"]), f["id"]
@@ -131,7 +136,17 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
             third = min(range(len(passage.CENTRES)), key=lambda i: abs(passage.CENTRES[i] - hz))
             power = {n: 10 ** (p["tracks"][n]["thirds"][third] / 10) for n in p["tracks"] if among is None or roles[n] in among}
             names = sorted((n for n in power if power[n] >= SHARE * sum(power.values())), key=lambda n: -power[n])
-            if names:
+            if region == "50 to 100 Hz":
+                low = [n for n in names if roles[n] in ("kick", "bass")] or names
+                step = round(max(min(db, 3.0), -3.0) * 0.7, 1)       # a level moves the whole part: less than a bell would
+
+                def levels(s, names=low, d=step):
+                    for n in names:
+                        _level(s, n, d)
+
+                add(("tone", region), f, f"{', '.join(low)}: {step:+.1f} dB (the low end of the balance was {f['off']:+g} dB "
+                    f"outside at {hz} Hz in {f['where']})", levels)
+            elif names:
                 def bells(s, names=names, h=hz, d=db):
                     for n in names:
                         _bell(s, n, roles[n], h, d)
@@ -194,6 +209,14 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
                 add(("room", name), f, f"{name}: -2 dB at 2500 Hz (room for the singer)",
                     lambda s, n=name: _bell(s, n, roles[n], 2500, -2.0))
     _density_move(score, faults, got, add)
+    # squashed peaks and a clipper at work: it backs off, and the loudness gives way. The attack figure drives nothing: it
+    # also counts buses and reverb returns, until the renderer gives the audio that goes into the master
+    clipped = float(got["master"].get("clip_db") or 0.0)
+    hurt = [f for f in faults if f["id"] == "peak_over_average" and f["off"] < 0]
+    if hurt and clipped > 0 and "clip" not in out:
+        less = round(max(clipped - CLIP_STEP_DB, 0.0), 1)
+        add("clip", hurt[0], f"master clip_db {clipped:g} -> {less:g}: the peaks were squashed, loudness gives way",
+            lambda s, d=less: s.setdefault("master", {}).update(clip_db=d))
     for over in (True, False):
         _verse_move(score, [f for f in faults if f["id"] == "verse_under_drop" and (f["off"] > 0) is over], passages, roles, add)
     return sorted(out.values(), key=lambda m: -m[1])
@@ -201,18 +224,25 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
 
 def _density_move(score: dict, faults: list, got: dict, add) -> None:
     """When the limiter has no room: clip the highest drum peaks a little, so that the same loudness needs less of it."""
-    tight = [f for f in faults if (f["id"] == "limiting" and f["off"] > 0) or (f["id"] == "peak_over_average" and f["off"] < 0)]
-    done = {t["name"] for t in score["tracks"] for d in t.get("strip") or [] if d.get("why") == MARK and d["kind"] == "clip"}
-    drums = [n for n, r in got["roles"].items() if r in standards.GROUPS["drums"] and n in got["peaks"] and n not in done]
-    names = sorted(drums, key=lambda n: -got["peaks"][n])[:2]
+    room = min((p["mix"]["peak_over_average_db"] for p in got["passages"] if p["kind"] == "drop"), default=0.0)
+    room -= standards.standard("peak_over_average")["low"]
+    tight = [f for f in faults if (f["id"] == "limiting" and f["off"] > 0)
+             or (f["id"] == "loudness" and f["off"] < -LOUD_SLACK_DB and room >= ROOM_DB)]
+    depth = {t["name"]: d["ceiling_db"] for t in score["tracks"] for d in t.get("strip") or []
+             if d.get("why") == MARK and d["kind"] == "clip"}
+    loud = [n for n, r in got["roles"].items() if r in (*standards.GROUPS["drums"], "voice", "bass") and n in got["peaks"]]
+    # the two highest peaks not yet clipped; when all are, the highest go deeper once
+    names, deep = sorted((n for n in loud if n not in depth), key=lambda n: -got["peaks"][n])[:2], CLIP_FIRST
+    if not names:
+        names, deep = sorted((n for n in loud if depth[n] > CLIP_LAST), key=lambda n: -got["peaks"][n])[:2], CLIP_LAST
     if not tight or not names:
         return
 
-    def change(s, names=names):
+    def change(s, names=names, deep=deep):
         for n in names:
-            _device(s, n, got["roles"][n], "clip").update(relative=True, ceiling_db=CLIP_FIRST, knee_db=3.0)
+            _device(s, n, got["roles"][n], "clip").update(relative=True, ceiling_db=deep, knee_db=3.0)
 
-    add("density", tight[0], f"{' and '.join(names)}: peaks clipped {-CLIP_FIRST:g} dB (the mix was too peaky for the limiter)",
+    add("density", tight[0], f"{' and '.join(names)}: peaks clipped {-deep:g} dB (the mix was too peaky for its loudness)",
         change)
 
 
@@ -290,8 +320,10 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
         moves = propose(score, faults, got)
         if not moves:
             break
-        # all at once; if that is no better, the heaviest alone; if that is no better either, stop
-        for trial in ([moves, moves[:1]] if len(moves) > 1 else [moves]):
+        # all at once; if that is no better, the tone and balance without the loudness moves (or the heaviest alone); then stop
+        quieter = [m for m in moves if m[0] not in ("master", "clip", "density")]
+        fallback = quieter if 0 < len(quieter) < len(moves) else moves[:1]
+        for trial in ([moves, fallback] if len(moves) > 1 else [moves]):
             if used >= rounds - 1:
                 break
             used += 1
