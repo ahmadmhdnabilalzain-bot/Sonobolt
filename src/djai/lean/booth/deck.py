@@ -186,7 +186,8 @@ def _warp(x: np.ndarray, source: list, target: list, n_out: int) -> np.ndarray:
     if max(speeds, default=0.0) <= VARISPEED_MAX:
         at = np.interp(np.arange(n_out), ends_t, ends_s, left=-SAMPLE_RATE, right=len(x) + SAMPLE_RATE)
         return read_at(x, at, SAMPLE_RATE)
-    frames = [(int(round(s)), int(round(max(t, 0)))) for s, t in zip(ends_s[1:-1], ends_t[1:-1])]
+    # never a pin on the first sample (or before it): Rubber Band then moves the whole piece
+    frames = [(int(round(s)), int(round(t))) for s, t in zip(ends_s[1:-1], ends_t[1:-1]) if round(s) > 0 and round(t) > 0]
     return keyframe_stretch(x, frames, SAMPLE_RATE, n_out)
 
 
