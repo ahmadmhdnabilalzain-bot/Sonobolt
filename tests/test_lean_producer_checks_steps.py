@@ -4,11 +4,13 @@ Same made-up song and renderer as ``test_lean_producer_checks``: they prove a li
 """
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import numpy as np
 from scipy.signal import butter, sosfilt
 
 from djai.lean.producer import checks, checks_steps
-from test_lean_producer_checks import LEVELS, RATE, _bar_s, _named, _score, _stereo, lines
+from test_lean_producer_checks import LEVELS, MATERIAL, RATE, _bar_s, _named, _score, _stereo, lines, render
 
 LEVELS.update({"chop": 0.25})
 
@@ -31,7 +33,7 @@ def _chopped(at: int) -> dict:
 
 
 def test_the_eight_are_among_the_lines_and_say_what_to_do():
-    assert set(checks_steps.LINES) == {"chops", "dubs", "vocal_space", "motif", "pads", "mangled", "glue", "throws"}
+    assert set(checks_steps.LINES) == {"source", "stems", "chops", "dubs", "vocal_space", "motif", "pads", "mangled", "glue", "throws", "versions"}
     assert set(checks_steps.LINES) <= set(checks.NAMES)
 
 
@@ -94,6 +96,18 @@ def test_a_dry_voice_is_a_fault_and_a_send_too_low_to_hear_is_told():
     assert one(score, "vocal_space").state == "unsure"
 
 
+def test_a_verse_in_which_the_singer_has_no_room_is_a_fault_even_when_the_drop_has_some():
+    score = _score()
+    _named(score, "voice")["moves"] = {"echo": [[1, -60], [32, -60], [33, -14, "hold"], [48, -14]]}          # dry in the verse (bars 9 to 16)
+    verse = one(score, "vocal_space")
+    assert verse.state == "fault" and verse.bar == 9 and "verse" in verse.text, verse
+    _named(score, "voice")["moves"] = {"echo": [[1, -18], [48, -18]]}
+    ok(one(score, "vocal_space"))
+    _named(score, "voice")["moves"] = {"echo": [[1, -60], [48, -60]]}
+    _named(score, "voice")["fx"] = [{"kind": "reverb.plate", "at": 12, "beats": 8}]
+    ok(one(score, "vocal_space"))
+
+
 # ---------------------------------------------------------------- 31: a lead that answers
 
 def test_a_motif_in_every_drop_that_leaves_the_singer_room_passes():
@@ -108,7 +122,7 @@ def test_drops_without_a_motif_and_a_lead_that_only_talks_over_the_singer_are_to
     score = _score()
     _named(score, "hook")["play"] = [{"tune": "hook", "octave": 1, "from": 33, "to": 41}]
     some = one(score, "motif")
-    assert some.state == "unsure" and some.bar == 21, some
+    assert some.state == "fault" and some.bar == 21, some                  # one drop left without is a step left out
     score = _score()
     score["sections"] = [s for s in score["sections"] if s["name"] != "drop 1"]
     _named(score, "hook")["play"] = [{"tune": "hook", "octave": 1, "from": 33, "to": 37}]      # only while the singer sings
@@ -206,3 +220,60 @@ def test_a_wash_that_never_moves_is_a_fault_and_sends_without_a_throw_are_told()
     assert one(score, "throws").state == "unsure"
     none = one(_score(), "throws")
     assert none.state == "unsure" and "throw" in none.text, none
+
+
+# ---------------------------------------------------------------- 4 and 5: what the remix is made from
+
+def _material(**change):
+    return SimpleNamespace(**{**vars(MATERIAL), **change})
+
+
+def _read(name: str, material) -> checks.Line:
+    score = _score()
+    return checks.check(render(score), score, material, only=(name,))[0]
+
+
+def _through(fn):
+    """The stand-in song's parts, each passed through ``fn(part, audio)``."""
+    return _material(take=lambda part, a, b, bpm, stretch=1, pitch=0: fn(part, MATERIAL.take(part, a, b, bpm, stretch, pitch)))
+
+
+def test_a_whole_source_passes_and_a_cut_off_or_clipped_one_is_told():
+    ok(_read("source", MATERIAL))
+    low = butter(8, 3000, "lowpass", fs=RATE, output="sos")
+    cut = _read("source", _through(lambda part, x: sosfilt(low, x, axis=0).astype(np.float32)))
+    assert cut.state == "unsure" and "kHz" in cut.text and "WAV" in cut.text, cut
+    clipped = _read("source", _through(lambda part, x: np.clip(x * 12, -1, 1)))
+    assert clipped.state == "unsure" and "clip" in clipped.text, clipped
+
+
+def test_the_four_stems_pass_one_missing_is_a_fault_and_a_silent_one_is_told():
+    ok(_read("stems", MATERIAL))
+    short = _read("stems", _material(parts=["voice", "drums", "music"]))
+    assert short.state == "fault" and "bass" in short.text, short
+    silent = _read("stems", _through(lambda part, x: x * 0 if part == "bass" else x))
+    assert silent.state == "unsure" and "bass" in silent.text, silent
+
+
+# ---------------------------------------------------------------- 49: the versions
+
+def _versions(**change) -> dict:
+    n = int(_bar_s(49) * RATE)
+    tone = _stereo(0.2 * np.sin(2 * np.pi * 220 * np.arange(n) / RATE))
+    return {"extended": tone, "radio": tone[: n // 2], "instrumental": tone, "a_cappella": tone, **change}
+
+
+def _told(versions) -> checks.Line:
+    score = _score()
+    rendered = render(score)
+    rendered.versions = versions
+    return checks.check(rendered, score, MATERIAL, only=("versions",))[0]
+
+
+def test_all_four_versions_pass_and_a_missing_silent_or_long_one_is_a_fault():
+    ok(_told(_versions()))
+    assert _told(None).state == "not measured"
+    for broken, word in ((_versions(a_cappella=None), "a_cappella"), (_versions(instrumental=_versions()["instrumental"] * 0), "silent"),
+                         (_versions(radio=_versions()["extended"]), "radio")):
+        got = _told({k: v for k, v in broken.items() if v is not None})
+        assert got.state == "fault" and word in got.text, got

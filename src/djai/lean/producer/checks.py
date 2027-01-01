@@ -234,6 +234,7 @@ class _Remix:
     def __init__(self, rendered, score: dict, material):
         self.score, self.material, self.rate = score, material, int(rendered.rate)
         self.raw = rendered.tracks or {}
+        self.versions = getattr(rendered, "versions", None)                # {"extended" | "radio" | "instrumental" | "a_cappella": audio}
         self.told = (getattr(rendered, "report", None) or {}).get("tracks") or {}
         self._audio: dict = {}
         self.mix = _Audio(rendered.mix, self.rate)

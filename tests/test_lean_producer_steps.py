@@ -17,7 +17,7 @@ PERSON, STATES = "a person's step", ("works", "partly", "built, not wired", "mis
 # step: the cells nobody has filled yet. Take a pair away when it is filled; never add one.
 GAPS = {"knowledge": {4, 5, 7, 14, 32, 33, 41},
         "tool": {49},
-        "check": {4, 5, 49}}
+        "check": set()}
 
 
 def _rows() -> list[dict]:

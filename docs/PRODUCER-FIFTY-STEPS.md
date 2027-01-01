@@ -15,8 +15,8 @@ named entry may not reach him. Nothing here has been judged by ear.
 | 1 | Confirm rights or scope | official remix stems, contest rules, or an unmonetized bootleg or DJ edit |  |  |  | a person's step: ask whose permission the remix rests on; the producer does not ask yet |
 | 2 | Pick the remix lane | subgenre (house, techno, garage, trance, drum and bass) and energy arc | remix.style-near-the-song, remix.ladder-of-energy | score `style`, `variant`, `sections[].energy`; `styles.fits` | `tempo` | partly: five styles (no techno, garage, trance, drum and bass); nothing makes the render follow the energy arc |
 | 3 | Audit the original | hook, vocal phrasing, chords, emotional peak | remix.measured-plan-from-the-bars, remix.emotional-phrases | `material.Material.text` (phrases, lines that come back, tunes, chords, sections); ears `hearing.meet` | `hook` | partly: nothing reads the emotional peak |
-| 4 | Source audio files | official stems, multitracks or a clean WAV reference |  | `material.load` (reads a prepared booth song folder) |  | partly: never asks or records whether the audio is official stems, multitracks or a clean WAV |
-| 5 | Split stems if needed | vocals, drums, bass and instruments, when official stems are not available |  | `splitter.mega` (outside the producer) |  | built, not wired: the producer only loads stems split before |
+| 4 | Source audio files | official stems, multitracks or a clean WAV reference |  | `material.load` (reads a prepared booth song folder) | `source` | partly: never asks or records whether the audio is official stems, multitracks or a clean WAV |
+| 5 | Split stems if needed | vocals, drums, bass and instruments, when official stems are not available |  | `splitter.mega` (outside the producer) | `stems` | built, not wired: the producer only loads stems split before |
 | 6 | Verify BPM and key | original tempo and key, and tempo drift | remix.find-the-key-first | `material.load` (tempo from the song folder, key and chords read, tuning in cents) | `tuning` | partly: tempo is taken as given and drift is never told to him |
 | 7 | Set up the project | club metering, buses, named tracks |  | score `tracks[].name`, `buses`; `render_mix.BUSES`; the desk text with LUFS and peak | `loudness`, `true_peak`, `clipping` | works |
 | 8 | Set club BPM | a dancefloor tempo (124 to 130 for house and tech, faster for trance, garage, drum and bass) | remix.style-near-the-song, remix.style-house | score `bpm`; `render_parts.Clock` | `tempo` | works |
@@ -90,7 +90,7 @@ named entry may not reach him. Nothing here has been judged by ear.
 | Step | What | The owner's words, shortened | Knowledge | Tool | Check and test | State |
 |---|---|---|---|---|---|---|
 | 48 | Master for headroom | gentle EQ, stereo control, limiting that keeps transients | production.club-loudness-range, production.loudness-floor-of-dynamics | `devices.master`, score `master.lufs` | `true_peak`, `loudness`, `clipping`, `energy_loud`, `tone` | works |
-| 49 | Export DJ and streaming versions | extended club mix, radio edit, instrumental and acapella | remix.two-lengths, remix.radio-cold-open |  |  | missing: only the full mix is written; no extended, radio, instrumental or a cappella export |
+| 49 | Export DJ and streaming versions | extended club mix, radio edit, instrumental and acapella | remix.two-lengths, remix.radio-cold-open |  | `versions` | missing: only the full mix is written; no extended, radio, instrumental or a cappella export |
 | 50 | Check on real systems | headphones, monitors, car, club-style setup | production.small-speaker-check, production.quiet-check | `listen_page.make` (a page to listen on, outside the producer) |  | a person's step: listening on headphones, monitors, car and club system; the producer does not ask yet |
 
 ## The test that proves each check
@@ -141,3 +141,6 @@ named entry may not reach him. Nothing here has been judged by ear.
 | `pads` | test_a_pad_that_never_changes_one_nobody_hears_and_none_at_all_are_told |
 | `throws` | test_a_wash_that_never_moves_is_a_fault_and_sends_without_a_throw_are_told |
 | `vocal_space` | test_a_dry_voice_is_a_fault_and_a_send_too_low_to_hear_is_told |
+| `source` | test_a_whole_source_passes_and_a_cut_off_or_clipped_one_is_told |
+| `stems` | test_the_four_stems_pass_one_missing_is_a_fault_and_a_silent_one_is_told |
+| `versions` | test_all_four_versions_pass_and_a_missing_silent_or_long_one_is_a_fault |

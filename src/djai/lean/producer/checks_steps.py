@@ -1,4 +1,4 @@
-"""The checks for steps 15, 16, 18, 31, 32, 33, 43 and 44 of the owner's fifty (docs/PRODUCER-FIFTY-STEPS.md, DJAI-699).
+"""The checks for steps 4, 5, 15, 16, 18, 31, 32, 33, 43, 44 and 49 of the owner's fifty (docs/PRODUCER-FIFTY-STEPS.md, DJAI-699).
 
 Same shape as ``checks``: one line per step, ``fault`` where something written does not work or the step is plainly broken, ``unsure`` where the step was left out
 or cannot be settled, and each text says what to change. ``checks`` takes ``LINES`` in.
@@ -22,6 +22,10 @@ GLUE_RATIO = 4.0                 # a bus compressor past this is no longer gentl
 WASH_DB, WASH_BARS = -9.0, 16    # a send this loud, unmoved for this long, is a wash
 THROW_DB, THROW_BARS = 6.0, 2.0  # a send raised this much within this many bars before a new section is a throw
 SENDS = ("room", "hall", "echo")
+CUT_AT, CUT_DB = 0.72, 60.0     # a source with nothing above this share of the highest frequency (about 16 kHz at 44.1), that far under its fullest band, was low-rate
+CLIPPED = 1e-4                  # share of samples at full scale in a part from which the source is clipped
+SILENT_DB = -60.0
+VERSIONS = ("extended", "radio", "instrumental", "a_cappella")
 COMPRESSORS = ("glue", "compressor", "multiband", "ott", "bus_compressor")
 MANGLERS = ("dist.lofi", "slice.", "pitch.", "mod.ring", "delay.reverse")
 
@@ -81,6 +85,69 @@ def _is_chop(t: dict) -> bool:
     return str(t.get("sound", "")).startswith("chop.")
 
 
+# ---------------------------------------------------------------- 4 and 5
+
+def _parts(r) -> dict[str, np.ndarray]:
+    have = [p for p in ("voice", "drums", "bass", "music", "melody") if p in r.material.parts]
+    return {p: r.take(p, 1, r.material.bars + 1, r.material.bpm) for p in have}
+
+
+def _source(r):
+    parts = _parts(r)
+    if not parts:
+        return _line("source", "not measured", None, "The song's parts are not at hand.")
+    full = [p for p, x in parts.items() if np.mean(np.abs(x) >= 0.999) > CLIPPED]
+    if full:
+        return _line("source", "unsure", None, f"The {', '.join(full)} of the song clips: the source was pushed into full scale. Ask for the official stems or a clean WAV "
+                     "(step 4). Measured on the split parts; our judgement.")
+    n = max(len(x) for x in parts.values())
+    mono = sum(np.pad(_mono(x), (0, n - len(x))) for x in parts.values())
+    size = 4096
+    frames = mono[:len(mono) // size * size].reshape(-1, size)
+    if not len(frames):
+        return _line("source", "not measured", None, "The song is too short to read its top end.")
+    power = (np.abs(np.fft.rfft(frames * np.hanning(size), axis=1)) ** 2).mean(axis=0)
+    bands = np.convolve(power, np.ones(16) / 16, mode="same")
+    top = np.flatnonzero(bands > bands.max() * 10 ** (-CUT_DB / 10))
+    reaches = top.max() / (len(bands) - 1) if len(top) else 0.0
+    khz = reaches * r.rate / 2000
+    if reaches < CUT_AT:
+        return _line("source", "unsure", None, f"The song has nothing above {khz:.1f} kHz: it looks like a low-rate file. Ask for the official stems or a clean WAV "
+                     f"(step 4). Measured on the split parts; our judgement: {CUT_DB:g} dB under the fullest band. Who owns them is not read.")
+    return _line("source", "ok", None, f"The song's parts reach {khz:.1f} kHz and do not clip. Whether they are official stems cannot be read from the sound.")
+
+
+def _stems(r):
+    have = set(r.material.parts)
+    missing = [p for p in ("voice", "drums", "bass") if p not in have] + ([] if have & {"music", "melody"} else ["instruments"])
+    if missing:
+        return _line("stems", "fault", None, f"The song has no {', '.join(missing)} apart: split it into voice, drums, bass and instruments first (step 5, "
+                     "splitter.mega). Read from the song folder.")
+    silent = [p for p, x in _parts(r).items() if 10 * np.log10(np.mean(np.square(x, dtype=np.float64)) + 1e-20) < SILENT_DB]
+    if silent:
+        return _line("stems", "unsure", None, f"The {', '.join(silent)} part is silent: the split may have failed, or the song has none. Listen before relying on it.")
+    return _line("stems", "ok", None, "Voice, drums, bass and instruments are apart and each has sound in it.")
+
+
+# ---------------------------------------------------------------- 49
+
+def _versions(r):
+    found = r.versions
+    if not found:
+        return _line("versions", "not measured", None, "No versions were written: extended, radio, instrumental and a cappella are step 49, which the delivery does "
+                     "not make yet.")
+    wrong = [f"no {name} version" for name in VERSIONS if name not in found]
+    levels = {name: 10 * np.log10(np.mean(np.square(x, dtype=np.float64)) + 1e-20) for name, x in found.items()}
+    wrong += [f"the {name} version is silent" for name, level in levels.items() if level < SILENT_DB]
+    if "radio" in found and "extended" in found and len(found["radio"]) >= len(found["extended"]):
+        wrong.append("the radio edit is no shorter than the extended mix")
+    wrong += [f"the {name} version is not as long as the extended mix" for name in ("instrumental", "a_cappella")
+              if name in found and "extended" in found and abs(len(found[name]) - len(found["extended"])) > r.rate]
+    if wrong:
+        return _line("versions", "fault", None, f"{'; '.join(wrong)}. Export all four and listen to each (step 49). Read from the exported audio.")
+    return _line("versions", "ok", None, "Extended, radio, instrumental and a cappella are written, each with sound, the radio edit shorter.")
+
+
 # ---------------------------------------------------------------- 15
 
 def _chops(r):
@@ -130,10 +197,42 @@ def _dubs(r):
 
 # ---------------------------------------------------------------- 18
 
+def _level_at(points: list, bar: float) -> float:
+    """A move's value at ``bar``: straight from point to point, or held until the next where that one says "hold"."""
+    before = points[0]
+    for point in points:
+        if point[0] > bar:
+            if len(point) > 2 and point[2] == "hold" or point[0] == before[0] or bar < points[0][0]:
+                return float(before[1])
+            return float(before[1] + (point[1] - before[1]) * (bar - before[0]) / (point[0] - before[0]))
+        before = point
+    return float(before[1])
+
+
+def _space_in(t: dict, a: float, b: float) -> float:
+    """The loudest send (dB) or effect the voice track has between remix bars ``a`` and ``b``; -200 for none."""
+    best = -200.0
+    for kind in SENDS:
+        points = (t.get("moves") or {}).get(kind)
+        if points:
+            best = max(best, *(_level_at(points, bar) for bar in np.arange(a, b, 0.25)))
+        else:
+            best = max(best, float((t.get("sends") or {}).get(kind, -200.0)))
+    if any(str(d.get("kind", "")) in ("delay", "reverb", "echo") for d in t.get("strip") or []) or any(
+            str(f.get("kind", "")).startswith(("delay.", "reverb.")) and float(f.get("at", -1e9)) < b and float(f.get("at", -1e9)) + float(f.get("beats", 4)) / 4 > a
+            for f in t.get("fx") or []):
+        best = max(best, 0.0)
+    return best
+
+
 def _vocal_space(r):
     voices = r.tracks(lambda t: t.get("part") in ("voice", "lead", "backing"))
     if not voices:
         return _line("vocal_space", "not measured", None, "The score plays no voice.")
+    for s in r.sections:
+        if s["kind"] == "verse" and r.voice is not None and _sung_share(r, s["from"], s["to"]) >= SINGS and max(_space_in(t, s["from"], s["to"]) for t in voices) < SEND_OFF_DB:
+            return _line("vocal_space", "fault", s["from"], f"The verse at bar {s['from']:g} gives the singer no room: put an echo or a hall on the voice there, for "
+                         "example \"sends\": {\"echo\": -18, \"hall\": -20} or a \"moves\" that keeps them up through the verse (step 18). Read from the score.")
     best = -200.0
     for t in voices:
         for kind in SENDS:
@@ -172,12 +271,10 @@ def _motif(r):
             without.append(s["from"])
         elif r.voice is not None and _sung_share(r, s["from"], s["to"]) >= SINGS and float(np.mean([_sung_at(r, h) for h in heard])) > TALK_OVER:
             over.append(s["from"])
-    if len(without) == len(drops):
-        return _line("motif", "fault", without[0], "No drop has a lead or riff of its own: add a motif that answers the singer, in their rests (pattern_tools.answer "
-                     "or pattern_tools.gaps; step 31). Measured: a lead heard within 18 dB of the mix at its notes.")
     if without:
-        return _line("motif", "unsure", without[0], f"The drop at bar {', '.join(format(b, 'g') for b in without)} has no lead or riff that can be heard: give it "
-                     "one, or make sure that is meant.")
+        return _line("motif", "fault", without[0], f"The drop at bar {', '.join(format(b, 'g') for b in without)} has no lead or riff that can be heard: add a motif "
+                     "that answers the singer, in their rests (pattern_tools.answer or pattern_tools.gaps; step 31). Measured: a lead heard within 18 dB of the mix "
+                     "at its notes.")
     if over:
         return _line("motif", "unsure", over[0], f"In the drop at bar {', '.join(format(b, 'g') for b in over)} nearly every note of the lead lands on top of the "
                      f"singer: move the motif into the rests so it answers. Our judgement: over {100 * TALK_OVER:.0f} % of its notes.")
@@ -360,4 +457,4 @@ def _throws(r):
     return _line("throws", "ok", int(min(thrown)), f"A send or an echo is thrown into a new section at bar {', '.join(format(float(b), 'g') for b in sorted(set(thrown))[:4])}.")
 
 
-LINES = {f.__name__[1:]: f for f in (_chops, _dubs, _vocal_space, _motif, _pads, _mangled, _glue, _throws)}
+LINES = {f.__name__[1:]: f for f in (_source, _stems, _versions, _chops, _dubs, _vocal_space, _motif, _pads, _mangled, _glue, _throws)}
