@@ -267,6 +267,12 @@ def _stroked(song, stem: str, low: int, octaves: int, takes: list[int], length: 
     return out
 
 
+def placed(sixteenth: float) -> tuple[int, float]:
+    """``(bar from 1, step 1 to 16.99)`` of a place counted in sixteenths; rounded first, so no step reads 17."""
+    bar, step = divmod(round(float(sixteenth), 2), STEPS)
+    return int(bar) + 1, round(step + 1, 2)
+
+
 def figure(song, sections: list[dict], cents: float, degrees: list[int]) -> dict | None:
     """The instrument figure the song is known by; None where nothing returns. See the module note."""
     voice = _voice_bars(song)
@@ -314,8 +320,8 @@ def figure(song, sections: list[dict], cents: float, degrees: list[int]) -> dict
     ) if failed]
     loud = max(n[4] for n in notes)
     own = gathered([n[2] - cents / 100 for n in notes])
-    made = [[int(k // STEPS) + 1, round(k % STEPS + 1, 2), round(held, 2), tunes.named(tunes.snapped(p, degrees)),
-             round(0.5 + 0.45 * f / loud, 2)] for (k, held, _, _, f), p in zip(notes, own)]
+    made = [[*placed(k), round(held, 2), tunes.named(tunes.snapped(p, degrees)), round(0.5 + 0.45 * f / loud, 2)]
+            for (k, held, _, _, f), p in zip(notes, own)]
     ordered = sorted(made, key=lambda n: midi_of(n[3]))
     return {"state": "sure" if sure else "unsure", "why": [] if sure else why, "part": best["part"], "bars": length, "where": [w + 1 for w in where],
             "alike": round(best["alike"], 2), "agree": round(best["agree"], 2), "notes": made,

@@ -157,3 +157,7 @@ def test_the_hooks_note_starts_are_the_strokes_of_the_recording_swing_and_all():
     assert all(abs(late[s] - 0.025) < 0.008 for s, _ in FIGURE if s % 2 and s in late), late
     assert all(min(late[s], STEP - late[s]) < 0.008 for s, _ in FIGURE if not s % 2 and s in late), late
     assert [s for s, _ in FIGURE if s % 2 and s in late] == [5, 21]                   # the figure has two off-beat notes
+
+
+def test_a_stroke_a_hair_before_the_bar_line_opens_the_next_bar():
+    assert anchors.placed(15.999) == (2, 1.0) and anchors.placed(15.5) == (1, 16.5) and anchors.placed(0.0) == (1, 1.0)

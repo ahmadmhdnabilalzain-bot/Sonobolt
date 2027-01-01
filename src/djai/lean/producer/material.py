@@ -41,7 +41,7 @@ from ..energy import to_rate
 from ..music import chords as ch
 from . import anchors, reading, score, tunes
 
-VERSION = 8                      # raise it when a reading changes: kept ones are made again
+VERSION = 9                      # raise it when a reading changes: kept ones are made again
 NAME = "producer.json"
 KINDS = {"intro": "intro", "verse": "verse", "prechorus": "pre", "chorus": "chorus", "bridge": "bridge",
          "instrumental": "break", "outro": "outro"}
@@ -155,6 +155,7 @@ class Material:
         slips = "; ".join(f"{x['part']} {'early' if x['ms'] < 0 else 'late'} by {abs(x['ms']):.0f} ms at bars {x['from']} to {x['to']}"
                           for x in line["slips"])
         swing = ", ".join(f'"{name}" {ms:+.0f} ms' for name, ms in line["swing"].items()) or "not read"
+        swing += " (the bass counts in threes: this may be a triplet feel, not swung sixteenths)" if self.bass["steps"] == 12 else ""
         sure = sum(b["sure"] == "sure" for b in self.bass["bars"])
         out = ["FACTS OF THE SONG",
                f"  beat line: {slips or 'no part slips 10 ms or more'}; off-beat sixteenths against the beat: {swing}",
