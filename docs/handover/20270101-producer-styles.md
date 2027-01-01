@@ -45,6 +45,9 @@
 - Measured on 1 January: all five passed with the four other style files copied in from their branches, and against the
   registered drum, bass and synth sounds of those branches (score check only: the files are valid). **Not rendered, not heard.**
 - `text(style)` is 15 to 29 thousand characters: the brief should show only the chosen style's.
+- `club.json` follows what the lead measured on the split parts of the first example: one held root with the whole step below
+  as a pickup (two new bass patterns in `club.toml`), no bass part in intro or outro, the song's riff at its own pitch, and a new
+  tune in the drops. The second and third examples' bass has not been measured; their arrangements are unchanged.
 
 ## For the join
 - `pyproject.toml` package data needs `lean/producer/styles/*.toml` and `lean/producer/examples/*.json`.
