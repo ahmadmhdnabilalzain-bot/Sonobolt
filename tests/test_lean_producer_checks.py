@@ -8,6 +8,8 @@ from __future__ import annotations
 import copy
 import functools
 import json
+import os
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -15,7 +17,8 @@ import pytest
 from scipy.signal import butter, sosfilt
 
 from djai.lean import limiter, loudness
-from djai.lean.producer import checks
+from djai.lean.producer import checks, sound_registry
+from djai.lean.producer import render as renderer
 from djai.lean.producer.score import hits, midi
 
 RATE = 16000
@@ -465,6 +468,56 @@ def test_swung_hats_are_on_their_swung_places():
     score = _score()
     _named(score, "hats")["swing"] = 0.4
     assert lines(score, ("drums_time",))["drums_time"].state == "ok"
+
+
+# ---------------------------------------------------------------- the real instruments through the real renderer
+
+EXAMPLES = Path(checks.__file__).with_name("examples")
+PLAYERS = SimpleNamespace(**{**vars(MATERIAL), "rate": 44100, "facts": lambda: {"bars": SONG_BARS, "parts": list(MATERIAL.parts), "tunes": ["hook"]}})
+DRUM_ROLES = ("kick", "snare", "hats", "percussion")
+
+
+def _real(score: dict) -> tuple[dict, object]:
+    rendered = renderer.render(score, PLAYERS)
+    return {x.name: x for x in checks.check(rendered, score, PLAYERS, only=("drums_time",))}["drums_time"], rendered
+
+
+def _first_drop(name: str) -> dict:
+    """The drum tracks of an example score over 4 bars from its first drop, no effects (4 bars: every hit is synthesised)."""
+    score = json.loads((EXAMPLES / f"{name}.json").read_text(encoding="utf-8"))
+    a = max(score["sections"], key=lambda s: (s["kind"] == "drop", s["energy"]))["from"]
+    tracks = []
+    for t in score["tracks"]:
+        sound = sound_registry.sounds().get(t.get("sound", ""))
+        if not sound or sound.role not in DRUM_ROLES or not sound.ready():
+            continue
+        plays = [{**p, "from": max(p["from"], a) - a + 1, "to": min(p["to"], a + 4) - a + 1} for p in t["play"] if p["from"] < a + 4 and p["to"] > a]
+        if plays:
+            tracks.append({**{k: v for k, v in t.items() if k in ("name", "sound", "swing", "values", "level", "pan", "strip", "choke")}, "play": plays})
+    return {"style": score["style"], "bpm": score["bpm"], "bars": 16, "tracks": tracks,
+            "sections": [{"name": "drop", "kind": "drop", "from": 1, "to": 17, "energy": 1.0}], "master": {"lufs": -10}}
+
+
+# all five take half a minute to synthesise; CI runs the one with the most hand drums, DJAI_ALL_EXAMPLES=1 runs every one
+@pytest.mark.parametrize("name", ["club", "house", "afro_house", "amapiano", "reggaeton"] if os.environ.get("DJAI_ALL_EXAMPLES") else ["afro_house"])
+def test_the_drums_of_every_example_score_are_on_time(name):
+    line, _ = _real(_first_drop(name))
+    assert line.state == "ok", line
+
+
+def test_a_kick_clap_shaker_or_darbuka_20_ms_late_is_a_fault():
+    patterns = {"kick": ("kick.punch", "X...x...x...x..."), "clap": ("clap.club", "....x.......x..."), "shaker": ("shaker.soft", "xoxoxoxoxoxoxoxo"),
+                "darbuka": ("perc.doum", "X..x..x.x...x...")}
+    score = {"style": "club", "bpm": 126, "bars": 16, "sections": [{"name": "drop", "kind": "drop", "from": 1, "to": 17, "energy": 1.0}],
+             "tracks": [{"name": k, "sound": sound, "play": [_play(p, 1, 5)]} for k, (sound, p) in patterns.items()], "master": {"lufs": -10}}
+    line, rendered = _real(score)
+    assert line.state == "ok", line
+    made = {k: rendered.tracks[k] for k in patterns}
+    for name in patterns:
+        moved = SimpleNamespace(rate=rendered.rate, mix=rendered.mix, at=rendered.at, report={},
+                                tracks={**made, name: np.roll(made[name], int(0.02 * rendered.rate), axis=0)})
+        got = checks.check(moved, score, PLAYERS, only=("drums_time",))[0]
+        assert got.state == "fault" and got.text.startswith(f"Drums beside the grid: {name} "), got
 
 
 # ---------------------------------------------------------------- pitch

@@ -16,12 +16,13 @@ from dataclasses import dataclass
 from functools import cached_property
 
 import numpy as np
+import soxr
 from scipy.ndimage import gaussian_filter1d, uniform_filter1d
 from scipy.signal import butter, find_peaks, freqz, resample_poly, sosfilt, sosfiltfilt, welch
 
 from .. import limiter, loudness
-from . import sound_registry
-from .score import hits, midi
+from . import render_parts, sound_registry
+from .score import midi
 
 OK, FAULT, UNSURE, MISSING = "ok", "fault", "unsure", "not measured"
 VOICE_PARTS = ("voice", "lead", "backing")
@@ -240,6 +241,8 @@ class _Remix:
         self._groups: dict = {}
         self._takes: dict = {}
         self._rooms: dict = {}
+        self._dry: dict = {}
+        self._late: dict = {}
 
     def take(self, part: str, a: float, b: float, bpm: float, stretch: float = 1, pitch: float = 0) -> np.ndarray:
         """``material.take``, asked once: stretching is the slowest thing here."""
@@ -326,17 +329,74 @@ class _Remix:
     def sections(self) -> list[dict]:
         return [s for s in self.score.get("sections") or [] if self.inside(s["from"], s["to"]) and s["to"] - s["from"] >= 1]
 
+    def notes(self, track: dict) -> list:
+        """The hits the score asks of a drum track, as the renderer counts them (swing included, no groove), in order."""
+        plays = [p for p in track.get("play") or [] if "pattern" in p or "hits" in p]
+        clock = render_parts.Clock(self.bpm, self.rate)
+        return render_parts.notes_of({**track, "play": plays, "groove": 0}, None, self.score, self.material, clock) if plays else []
+
     def drum_hits(self, track: dict) -> list[float]:
-        """Seconds at which the score asks this drum track for a hit, swing included."""
-        out, swing = [], float(track.get("swing", 0))
-        for play in track.get("play") or []:
-            if "pattern" not in play:
-                continue
-            length = play["pattern"].count("|") + 1
-            for start in np.arange(play["from"], play["to"], length):
-                out += [self.seconds(start + b) + (s + swing * (s % 2)) * self.bar_s / 16 for b, s, _ in hits(play["pattern"])
-                        if start + b + s / 16 < play["to"] - 1e-9]
-        return sorted(t for t in out if 0 <= t < len(self.mix.mono) / self.rate)
+        """Seconds of the mix at which the score asks this drum track for a hit."""
+        start = self.seconds(1)
+        times = (start + n.start / self.rate for n in self.notes(track))
+        return [t for t in times if 0 <= t < len(self.mix.mono) / self.rate]
+
+    def dry(self, track: dict) -> np.ndarray | None:
+        """The same hits played by the instrument alone, laid as the renderer lays them; None for a sound that is not in the
+        registry. This is how the track sounds when it is on time: a clap comes in several claps, a shaker swells."""
+        sound = sound_registry.sounds().get(track.get("sound", ""))
+        notes = self.notes(track)
+        if sound is None or not sound.ready() or not notes:
+            return None
+        if track["name"] not in self._dry:
+            values, rate = sound.values(track.get("values")), self.rate
+            steady = self.role(track) in ("kick", "bass")                 # as the renderer seeds them
+            events = [(n, sound_registry.Event(n.start / rate, n.length, n.pitch, n.velocity, 0 if steady else k)) for k, n in enumerate(notes)]
+            out = np.zeros(max(n.start for n in notes) + 4 * rate, np.float32)
+            x = _mono(sound.make([e for n, e in events if not n.semis] or [events[0][1]], rate, values))
+            if any(not n.semis for n in notes):
+                out[:min(len(x), len(out))] = x[:len(out)]
+            for n, e in events:
+                if n.semis:
+                    one = _mono(sound.make([sound_registry.Event(0.0, e.length, e.pitch, e.velocity, e.nth)], rate, values))
+                    one = soxr.resample(one, rate * 2 ** (n.semis / 12), rate)[:len(out) - n.start]
+                    out[n.start:n.start + len(one)] += one
+            shift = int(round(self.seconds(1) * rate))                    # bar 1 of the remix to frame 0 of the mix
+            dry = np.zeros(len(self.mix.mono), np.float32)
+            a, b = max(shift, 0), min(shift + len(out), len(dry))
+            if b > a:
+                dry[a:b] = out[a - shift:b - shift]
+            self._dry[track["name"]] = dry
+        return self._dry[track["name"]]
+
+    def lateness(self, track: dict) -> list[tuple[float, float]]:
+        """Per asked hit that sounds: ``(asked second, seconds its attack lies late)``. The rise of the track is laid over the
+        rise of the same hit played dry; without a dry one, over the asked instant itself."""
+        if track["name"] not in self._late:
+            x, times, out = self.audio(track["name"]), self.drum_hits(track), []
+            if x is not None and times:
+                rise = _rise_ms(_mono(x), self.rate)
+                dry = self.dry(track)
+                ideal = None if dry is None else _rise_ms(dry, self.rate)
+                usual = 0.1 * np.percentile(rise, 99.5) + 1e-9
+                for t in times:
+                    i = int(round(t * 1000))
+                    if i < 80 or i + 160 > len(rise) or rise[i - 60:i + 120].max() < usual:
+                        continue
+                    if ideal is None:
+                        want = np.zeros(100)
+                        want[20] = 1.0
+                    else:
+                        want = ideal[i - 20:i + 80]
+                    if want.max() <= 0:
+                        continue
+                    fit = np.correlate(rise[i - 80:i + 140], want, "valid")               # delays of -60 to 60 ms
+                    k = int(np.argmax(fit))
+                    bend = fit[k - 1] - 2 * fit[k] + fit[k + 1] if 0 < k < len(fit) - 1 else 0.0
+                    fine = 0.5 * (fit[k - 1] - fit[k + 1]) / bend if bend < 0 else 0.0
+                    out.append((t, (k - 60 + fine) / 1000))
+            self._late[track["name"]] = out
+        return self._late[track["name"]]
 
     @cached_property
     def takes(self) -> list[tuple[dict, dict]]:
@@ -713,7 +773,17 @@ def _old_drums_quiet(r: _Remix) -> Line:
 
 
 def _new_hits(r: _Remix) -> np.ndarray:
-    return np.sort(np.array([t for tr in r.tracks(lambda t: "sound" in t and r.role(t) in ("kick", "snare")) for t in r.drum_hits(tr)]))
+    """Seconds at which the new kicks and snares strike: the asked instant plus each instrument's own rise."""
+    out = []
+    for t in r.tracks(lambda t: "sound" in t and r.role(t) in ("kick", "snare")):
+        dry = r.dry(t)
+        own = 0.0
+        if dry is not None:
+            rise = _rise_ms(dry, r.rate)
+            at = [int(round(x * 1000)) for x in r.drum_hits(t)]
+            own = float(np.median([np.argmax(rise[max(i - 20, 0):i + 60]) - min(i, 20) for i in at if i + 60 < len(rise)] or [0])) / 1000
+        out += [x + own for x in r.drum_hits(t)]
+    return np.sort(np.array(out))
 
 
 def _flam(r: _Remix) -> Line:
@@ -791,49 +861,27 @@ def _voice_time(r: _Remix) -> Line:
                 f"as two). {how}.")
 
 
-def _rise(x: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
-    """``(level, how fast it rises)`` of a drum signal."""
+def _rise_ms(x: np.ndarray, rate: int) -> np.ndarray:
+    """How fast the level rises, 1000 values a second."""
     env = np.sqrt(np.maximum(uniform_filter1d(np.asarray(x, np.float64) ** 2, max(int(0.003 * rate), 1)), 0))
-    return env, np.maximum(env - np.roll(env, int(0.003 * rate)), 0)
-
-
-def _own_lateness(track: dict, rate: int) -> float:
-    """Seconds after its start at which this instrument's own hit rises fastest (a clap comes in several claps). 0 for a
-    sound that is not in the registry."""
-    sound = sound_registry.sounds().get(track.get("sound", ""))
-    if sound is None or not sound.ready():
-        return 0.0
-    lead = int(0.05 * rate)
-    x = _mono(sound.make([sound_registry.Event(lead / rate, 0.2, 0.0, 0.8)], rate, sound.values(track.get("values"))))
-    _, rise = _rise(x[:lead + int(0.08 * rate)], rate)
-    return (int(np.argmax(rise)) - lead) / rate
+    at = (np.arange(int(len(x) * 1000 / rate)) * rate / 1000).astype(int)
+    level = env[at]
+    return np.maximum(level - np.concatenate((np.zeros(3), level[:-3])), 0)
 
 
 def _drums_time(r: _Remix) -> Line:
-    how = ("the steepest rise of each drum track near each place the score asks for, swing included, less the lateness the instrument has when played "
-           "alone")
-    tracks = r.tracks(lambda t: "sound" in t and r.role(t) in ("kick", "snare", "hats"))
+    how = ("the rise of each drum track laid over the rise of the same hits played by the instrument alone, so a sound's own slow or double attack is not "
+           "read as lateness (a sound that is not in the registry is read at the instant itself)")
     told, states, worst_bar = [], [], None
-    for t in tracks:
-        x = r.audio(t["name"])
-        if x is None:
-            continue
-        env, rise = _rise(_mono(x), r.rate)
-        own = _own_lateness(t, r.rate)
-        w, usual = int(0.06 * r.rate), 0.15 * np.percentile(env, 99.5)
-        found = []
-        for at in r.drum_hits(t):
-            i = int((at + own) * r.rate)
-            part = rise[max(i - w, 0):i + w]
-            if len(part) and env[max(i - w, 0):i + w].max() > usual:
-                found.append((at, (max(i - w, 0) + int(np.argmax(part)) - i) / r.rate))
+    for t in r.tracks(lambda t: "sound" in t and r.role(t) in ("kick", "snare", "hats", "percussion")):
+        found = r.lateness(t)
         if len(found) < 4:
             continue
         at, away = np.array([f[0] for f in found]), np.array([f[1] for f in found])
         middle = float(np.median(away))
         drift = float(np.polyfit(at, away, 1)[0] * (at[-1] - at[0])) if at[-1] > at[0] else 0.0
         loose = float(np.mean(np.abs(away - middle) > 0.025))
-        state = FAULT if abs(middle) > 0.022 or abs(drift) > 0.025 else UNSURE if abs(middle) > 0.012 or loose > 0.2 else OK
+        state = FAULT if abs(middle) > 0.015 or abs(drift) > 0.025 else UNSURE if abs(middle) > 0.008 or loose > 0.2 else OK
         if t.get("groove") and state == FAULT:
             state = UNSURE                  # a groove template moves hits on purpose
         states.append(state)
@@ -845,7 +893,7 @@ def _drums_time(r: _Remix) -> Line:
         return Line("drums_time", MISSING, None, "No drum track could be read.")
     state = FAULT if FAULT in states else UNSURE if UNSURE in states else OK
     return Line("drums_time", state, worst_bar, (f"Drums beside the grid: {'; '.join(told)}" if told else f"The hits of {len(states)} drum tracks are on the grid, "
-                "each within 12 ms of its place on the whole") + f". Measured: {how}.")
+                "each within 8 ms of its place on the whole") + f". Measured: {how}.")
 
 
 # ---------------------------------------------------------------- pitch
