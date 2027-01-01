@@ -12,6 +12,7 @@ from typing import NamedTuple
 import numpy as np
 import pytest
 
+from djai.lean import knowledge
 from djai.lean.producer import agent, brief, score, sound_registry
 
 RATE = 44100
@@ -627,3 +628,13 @@ def test_some_example_score_is_shown_when_the_fitting_style_has_none(monkeypatch
     examples = SimpleNamespace(names=lambda: ["club"], text=lambda n: f"EXAMPLE OF {n}")
     monkeypatch.setattr(brief, "optional", {"styles": styles, "examples": examples}.get)
     assert "EXAMPLE OF club" in brief.text(brief.blocks("t", Song(), protocol="p"))
+
+
+def test_what_the_checks_and_ears_did_not_pass_picks_the_knowledge_for_it():
+    def line(name, state="fault"):
+        return {"name": name, "state": state, "bar": None, "text": ""}
+
+    assert agent._symptoms([line("drums_time"), line("pitch_clash"), line("ears_natural"), line("muddy"), line("tension", "unsure"),
+                            line("hook", "ok")]) == {"off_beat", "key_clash", "sounds_artificial", "muddy"}
+    assert agent._symptoms([line("tension", "unsure"), line("energy_sections", "unsure")]) == {"dull", "energy_drop"}
+    assert set(agent.SYMPTOM_OF.values()) <= set(knowledge.SYMPTOMS) | set(knowledge.CHECKS)
