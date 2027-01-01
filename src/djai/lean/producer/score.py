@@ -168,7 +168,8 @@ def _strip(item: dict, tracks: tuple = ()) -> list[str]:
     strip = item["strip"]
     if not isinstance(strip, list) or any(not isinstance(d, dict) or "kind" not in d for d in strip):
         return ["strip is a list of devices, each with its \"kind\""]
-    return [f"strip: {wrong}" for wrong in _strip_problems(strip, tracks)]
+    # the names go along only where a key asks for them
+    return [f"strip: {wrong}" for wrong in (_strip_problems(strip, tracks) if keys_of(strip) else _strip_problems(strip))]
 
 
 def _number(x, low: float = -math.inf, high: float = math.inf) -> bool:
