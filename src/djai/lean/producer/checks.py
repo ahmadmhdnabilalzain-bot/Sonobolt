@@ -2217,8 +2217,12 @@ def _builds(r: _Remix) -> Line:
         effects = _effects(r, s, silent > 0)
         shape = _build_shape(r, s)
         now = {"from": a, "bars": b - a, "made": set(effects) | kinds, "line": np.array(beats[:len(beats) - silent][-16:])}
+        twin = next((one["from"] for one in told_builds if one["made"] == now["made"] and one["bars"] == now["bars"]), None)
         if shape in seen:
             problems.append((a, f"the build at bar {a} is the same as the one at bar {seen[shape]}"))
+        elif twin is not None:                       # what the singer does under it does not make it another build
+            problems.append((a, f"the build at bar {a} is the same as the one at bar {twin}: {b - a} bars of {', '.join(sorted(now['made'])) or 'nothing'} in both; "
+                                "give one another kind, other effects or another length"))
         seen.setdefault(shape, a)
         apart += [_builds_apart(one, now) for one in told_builds]
         told_builds.append(now)

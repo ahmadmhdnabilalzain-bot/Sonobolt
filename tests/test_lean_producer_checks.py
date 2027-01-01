@@ -1470,3 +1470,21 @@ def test_two_builds_with_the_same_sounds_are_told_as_the_same():
     two = {"from": 85, "bars": 4, "made": {"riser"}, "line": np.array([-12.5, -11.5])}
     said = checks._builds_apart(one, two)
     assert "the same sounds and kind" in said and "nothing" not in said and "0.5 dB" in said, said
+
+
+def test_two_builds_made_of_the_same_sounds_are_the_same_build_whatever_the_singer_does():
+    """A house remix of ours: riser, roll, filter and hole twice, 0.0 dB apart, and only the singer's line under them differed."""
+    score = _built()
+    score["sections"][4] = {"name": "build 2", "kind": "build", "from": 25, "to": 33, "energy": 0.65}
+    score["sections"][3]["to"] = 25
+    _named(score, "kick")["play"] = [_play(FOUR, 1, 33), _play(FOUR, 33, 49)]
+    _named(score, "hats")["play"].insert(1, _play("x.x.x.x.x.x.x.x.", 29, 33))
+    _named(score, "kick")["moves"] = {"highpass": [[13, 30], [21, 300], [22, 30], [25, 30], [33, 300]]}
+    score["fx"] += [{"kind": "riser", "from": 25, "to": 33}, {"kind": "snare_roll", "from": 29, "to": 33}, {"kind": "reverse", "at": 33},
+                    {"kind": "silence", "from": 32.75, "to": 33}, {"kind": "impact", "at": 33}]
+
+    def both(tracks):
+        _lows_leave()(tracks)
+        _lows_leave(first=25)(tracks)
+    got = lines(score, ("builds",), edit=both)["builds"]
+    assert got.state == "fault" and "is the same as" in got.text and got.bar == 25, got
