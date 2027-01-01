@@ -485,3 +485,24 @@ def test_the_ears_are_not_called_once_the_cap_is_reached(tmp_path):
     model = Model(hand_in(remix(), content=True), usd=2.0)
     made = run(tmp_path, model, hear=hear, cap_usd=1.5 + 0.5)
     assert made["turns"][0]["lines"][-1] == {"name": "heard", "state": "not measured", "bar": None, "text": "the cap of $2.00 is reached"}
+
+
+def test_what_the_renderer_warns_of_reaches_him_as_not_passed(tmp_path):
+    class Warns(Studio):
+        def render(self, s, material, bars=None):
+            rendered = super().render(s, material, bars)
+            rendered.report = {"warnings": ["track 'kick' may be masked in bars 3-4"], "master": {"lufs": -9}}
+            return rendered
+
+    model = Model(hand_in(remix([(1, "x")])), hand_in(remix(name="two"), content=True))
+    made = run(tmp_path, model, Warns())
+    assert "UNSURE studio: track 'kick' may be masked in bars 3-4" in model.asked[1][1]
+    assert made["done"]                                                          # a warning does not stand in the way of signing
+
+
+def test_devices_are_listed_only_when_a_score_can_ask_for_them(monkeypatch):
+    devices = SimpleNamespace(manual=lambda: "THE DEVICES\n- compressor")
+    monkeypatch.setattr(brief, "optional", lambda name: devices if name == "devices" else None)
+    assert "THE DEVICES" not in brief.text(brief.blocks("t", Song(), protocol="p"))
+    monkeypatch.setattr(brief.score, "__doc__", score.__doc__ + "\n``devices``: a chain of the studio's devices on a track.")
+    assert "THE DEVICES" in brief.text(brief.blocks("t", Song(), protocol="p"))

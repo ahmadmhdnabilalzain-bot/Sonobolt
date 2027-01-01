@@ -63,6 +63,9 @@ def optional(name: str):
 
 
 def _devices() -> str:
+    """The devices, once a score can ask for one (its manual names them then): telling him of them before would only mislead."""
+    if "devices" not in (score.__doc__ or ""):
+        return ""
     devices = optional("devices")
     manual = getattr(devices, "manual", None)
     return manual() if manual else ""

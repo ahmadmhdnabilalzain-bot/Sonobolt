@@ -429,6 +429,9 @@ class _Room:
         _audio(folder / f"{audio}.flac", rendered)
         _write(folder / f"{audio}.report.json", _json(getattr(rendered, "report", None)))
         lines = [_line(x) for x in self.studio.check(rendered, s, self.material)]
+        report = getattr(rendered, "report", None)
+        warned = report.get("warnings", []) if isinstance(report, dict) else []
+        lines += [{"name": "studio", "state": "unsure", "bar": None, "text": str(w)} for w in warned]
         if self.hear and self.cap_usd is not None and spent(self.out) >= self.cap_usd:
             lines.append({"name": "heard", "state": "not measured", "bar": None, "text": f"the cap of ${self.cap_usd:.2f} is reached"})
         elif self.hear:
