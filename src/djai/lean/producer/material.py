@@ -5,8 +5,8 @@
 folder: one exact tempo, the parts, words and sections. Every bar here is a SONG bar counted from 1, and may be a fraction
 (17.25 is beat 2 of bar 17); ``to`` is never included.
 
-* ``tunes``: ``hook``, ``verse``, ``riff`` as ``Tune``s, each also ``_raw``. ``riff`` is the instrument's figure; when it
-  is sure it is the ``hook`` too and the sung hook is ``sung``.
+* ``tunes``: ``hook``, ``sung``, ``verse``, ``riff`` as ``Tune``s, each also ``_raw``. ``sung`` is the singer's hook,
+  ``riff`` the instrument's figure; the ``hook`` is the figure when that is sure, else the sung one.
 * ``figure``, ``loops``, ``lyrics``: what a remix keeps (``anchors``); ``kept(ranges)`` the share a plan keeps.
 * ``chords``: ``[[bar, name], ...]``, each where it begins (``music.chords`` on the melody and bass parts).
 * ``key``: "X major" or "X minor". For a song in a maqam with half-way notes (or hijaz) the tonic is ``booth.mode``'s,
@@ -41,7 +41,7 @@ from ..energy import to_rate
 from ..music import chords as ch
 from . import anchors, score, tunes
 
-VERSION = 4                      # raise it when a reading changes: kept ones are made again
+VERSION = 5                      # raise it when a reading changes: kept ones are made again
 NAME = "producer.json"
 KINDS = {"intro": "intro", "verse": "verse", "prechorus": "pre", "chorus": "chorus", "bridge": "bridge",
          "instrumental": "break", "outro": "outro"}
@@ -393,17 +393,17 @@ def _spans(folder: Path, song: deck_song.DeckSong, phrases: list) -> list:
 
 
 def _with_figure(read: dict, figure: dict | None) -> dict:
-    """The tunes as the producer names them. ``riff``: the instrument's figure; it is the ``hook`` too when it is sure, and
-    the sung hook is then ``sung``."""
+    """The tunes as the producer names them. ``sung``: the singer's hook, whenever there is one. ``riff``: the instrument's
+    figure; it is the ``hook`` too when it is sure, and until then the ``hook`` is the sung one."""
     out = dict(read)
+    if "hook" in out:
+        out["sung"], out["sung_raw"] = out["hook"], out["hook_raw"]
     if figure:
         basis = (f"the instrument's own figure: comes {len(figure['where'])} times, {figure['alike']:.0%} alike, "
                  f"{figure['agree']:.0%} of the passes agree on the notes")
         shape = {"bars": figure["bars"], "from": figure["take"][0], "where": figure["where"],
                  "sure": round(figure["alike"] * figure["agree"], 2), "basis": basis, "part": figure["part"]}
         names = ["riff"] + (["hook"] if figure["state"] == "sure" else [])
-        if "hook" in names and "hook" in out:
-            out["sung"], out["sung_raw"] = out.pop("hook"), out.pop("hook_raw")
         for name in names:
             out[name] = tunes.Tune({**shape, "notes": figure["notes"]})
             out[f"{name}_raw"] = tunes.Tune({**shape, "notes": figure["raw"]})
