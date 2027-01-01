@@ -144,6 +144,21 @@ def _example(wanted: list[str]) -> str:
     return said + (f"\nOf its sounds these are not on this machine, so take others from the list: {', '.join(away)}" if away else "")
 
 
+def _sung_hook(material) -> str:
+    """The recorded instruments that could carry the sung hook (``instrument_fit.sung``), where the song has no instrument
+    figure of its own; "" otherwise."""
+    fit = optional("instrument_fit")
+    if not (fit and hasattr(fit, "sung")) or fit.facts(material) is not None:
+        return ""
+    got = fit.sung(material)
+    rows = [f"- {c['sound']} (octave {c.get('octave', 0):+d}): {c.get('reason', '')}" for c in got.get("candidates", [])]
+    refused = "; ".join(f"{sound}: {why}" for sound, why in got.get("refused", []))
+    if not (rows or refused):
+        return ""
+    return "\n".join(["THE SUNG HOOK ON AN INSTRUMENT (the song has no instrument figure of its own), best first", *rows,
+                      *([f"Refused: {refused}"] if refused else [])])
+
+
 def blocks(task: str, material, *, style: str = "any", protocol: str, heard: str = "", order: bool = False) -> list[tuple[str, str]]:
     """The cached part, block by block, in the order he reads it. ``heard``: what the ears said about the original. ``order``:
     the owner's working order (the rules for the whole song, the fifty steps, the song's lines by number)."""
@@ -156,6 +171,7 @@ def blocks(task: str, material, *, style: str = "any", protocol: str, heard: str
     out = [("who you are", WHO), ("how to think", THINK), ("the whole song first", rules), ("the fifty steps", steps), ("the answer", protocol), ("the score", (score.__doc__ or "").strip()),
            ("the sounds", _sounds()), ("the effects", effects), ("the devices", _devices(ranked)), ("the styles", styles),
            ("the song", "THE SONG\n" + material.text()), ("the lines of the song", lines), ("what was heard", heard), ("how the styles fit", fits),
+           ("the sung hook", _sung_hook(material)),
            ("an example score", _example(ranked)),
            ("your task", f"YOUR TASK\n{task}" + (f"\nThe style is {style}." if style != "any" else ""))]
     return [(name, body) for name, body in out if body]

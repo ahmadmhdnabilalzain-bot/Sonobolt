@@ -1333,3 +1333,30 @@ def test_the_styles_that_suit_the_song_are_a_tool_and_the_brief_says_another_nee
     assert '"suits" tool' in said and 'needs a top-level "why"' in said
     del suits.tool
     assert "- suits:" not in agent.tools_manual() and '"suits" tool' not in brief.text(brief.blocks("t", Song(), protocol="p"))
+
+
+def test_the_kick_and_loops_tools_hand_on_everything_their_neighbours_take(monkeypatch):
+    got = {}
+    _stand_in(monkeypatch,
+              kick_choice=SimpleNamespace(tool=lambda m, key=None, style="club", bpm=None, bass="bass.sub", line=None, chords=None:
+                                          got.update(chords=chords) or "a kick"),
+              voice_loops=SimpleNamespace(tool=lambda m, line=0, shape="", drop=33, bars=8, variant=0:
+                                          got.update(bars=bars, variant=variant) or "loops"))
+    agent.look(Song(), [{"tool": "kick_choice", "args": {"chords": [[1, "Gm"]]}}, {"tool": "loops", "args": {"bars": 16, "variant": 1}}])
+    assert got == {"chords": [[1, "Gm"]], "bars": 16, "variant": 1}
+
+
+def test_the_brief_offers_instruments_for_the_sung_hook_only_where_the_song_has_no_figure_of_its_own(monkeypatch):
+    found = {"candidates": [{"sound": "reed.sax", "reason": "breathes like the singer", "octave": 1}],
+             "refused": [("zither.qanun", "cannot hold the long notes")]}
+    fit = SimpleNamespace(facts=lambda m: None, sung=lambda m, originals=(): found)
+    _stand_in(monkeypatch, instrument_fit=fit)
+    said = brief.text(brief.blocks("t", Song(), protocol="p"))
+    assert "THE SUNG HOOK ON AN INSTRUMENT" in said and "reed.sax (octave +1): breathes like the singer" in said
+    assert "zither.qanun: cannot hold the long notes" in said
+    fit.facts = lambda m: {"figure": "there is one"}
+    assert "THE SUNG HOOK ON AN INSTRUMENT" not in brief.text(brief.blocks("t", Song(), protocol="p"))
+    fit.facts, found["candidates"], found["refused"] = (lambda m: None), [], []
+    assert "THE SUNG HOOK ON AN INSTRUMENT" not in brief.text(brief.blocks("t", Song(), protocol="p"))
+    _stand_in(monkeypatch, instrument_fit=SimpleNamespace(facts=lambda m: None))            # before the part is pushed
+    assert "THE SUNG HOOK ON AN INSTRUMENT" not in brief.text(brief.blocks("t", Song(), protocol="p"))
