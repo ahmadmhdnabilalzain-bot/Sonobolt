@@ -438,3 +438,13 @@ def test_a_drum_with_a_pitch_of_its_own_is_tuned_with_the_rest(cache, monkeypatc
                                                                                   "to": 2}]}])
     x = render(s, SONG, cache=cache).tracks["tom"][:RATE // 4, 0]
     assert np.fft.rfftfreq(1 << 18, 1 / RATE)[np.argmax(np.abs(np.fft.rfft(x, 1 << 18)))] == pytest.approx(1029.3, abs=2)
+
+
+@pytest.mark.usefixtures("quick")
+def test_what_does_nothing_is_said(cache):
+    s = score(tracks=[tick(play=[{"pattern": "g...g...g...g...", "from": 1, "to": 2}]),
+                      {"name": "pad", "sound": "standin.pad", "duck": {"by": "tick", "depth_db": 9, "beats": 0.5},
+                       "play": [{"notes": [[1, 1, 16, "A3", 0.8]], "bars": 1, "from": 1, "to": 2}]}],
+              fx=[{"kind": "silence", "from": 8, "to": 11}, {"kind": "impact", "at": 9}])
+    said = " | ".join(render(s, SONG, cache=cache).report["warnings"])
+    assert "'pad': its duck does nothing" in said and "fx impact at bar 9 is not heard: a silence swallows it" in said
