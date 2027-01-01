@@ -701,6 +701,8 @@ def build_up(from_bar: float, bars: int = 8, style: str = "club", key: str = "A 
     first one's "ingredients". Start your drop at "drop_at", louder than the build."""
     from . import buildups      # deferred: it is written with the tools here
 
+    if bars < 8 and style == "club":
+        raise ValueError("a club build is 8 bars or more (the owner): ask for 8, and free the bars for it in your form")
     if bars < 8 and not (reason or "").strip():
         raise ValueError("a build under 8 bars needs a reason: give reason=\"why this one is short\", or ask for 8")
     if lows == "stays" and not (reason or "").strip():

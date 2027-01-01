@@ -361,7 +361,7 @@ def test_the_quiet_build_takes_the_shapes_too_and_has_three_effects():
 
 
 def test_a_build_under_eight_bars_needs_a_reason():
-    ask = {"from_bar": 9, "bars": 4, "kind": "toms"}
+    ask = {"from_bar": 9, "bars": 4, "kind": "toms", "style": "house"}
     said = agent.look(None, [{"tool": "build_up", "args": ask}])
     assert "could not" in said and "reason" in said
     said = agent.look(None, [{"tool": "build_up", "args": {**ask, "reason": "the second drop comes after a short break"}}])
@@ -389,3 +389,31 @@ def test_where_a_newer_sound_takes_the_pulse_s_place_it_is_played_and_its_bright
     assert pulse["sound"] == "bass.house" and "values.brightness" in pulse["moves"] and "values.bright" not in pulse["moves"]
     wide = next(t for t in made("widen_then_alone")["tracks"] if t["name"].endswith("wide"))
     assert wide["sound"] == "bass.house"
+
+
+def test_a_club_build_is_eight_bars_or_more():
+    said = agent.look(None, [{"tool": "build_up", "args": {"from_bar": 9, "bars": 4, "kind": "toms", "reason": "short song"}}])
+    assert "could not" in said and "8 bars" in said and "club" in said
+
+
+# ---- never dry, and three things that grow (the checks' "builds" line reads them) ----------------------------------
+
+def moves_of(built):
+    return [(t, what, points) for t in built["tracks"] for what, points in t.get("moves", {}).items()]
+
+
+@pytest.mark.parametrize("kind", sorted(set(bu.KINDS) - set(bu.QUIET)))
+def test_every_driving_build_is_wet_three_ways_of_growing_and_throws_the_last_word(kind):
+    built = made(kind, 8)
+    opening = [points for _, what, points in moves_of(built) if what == "hall" and points[-1][1] > points[0][1]]
+    assert opening                                                                          # a room that opens
+    assert any(what in ("highpass", "lowpass") and len({p[1] for p in points}) > 1 for _, what, points in moves_of(built))
+    assert any(f["kind"] == "riser" for f in built["fx"]) or kind in ("snare", "hand_drums", "toms")      # a rise, or a roll
+    throws = [t for t in built["tracks"] if any(f["kind"] == "delay.dub" for f in t.get("fx", []))]
+    assert len(throws) == 1 and throws[0]["sound"].startswith("chop.")
+    assert made(kind, 8, voice_bar=None, tune="hook") if kind not in ("loop", "held_word") else True
+
+
+def test_the_quiet_build_s_room_opens_too():
+    for built in (made("widen_then_alone"), made("widen_then_alone", music_bar=17)):
+        assert any(what == "hall" and points[-1][1] > points[0][1] for _, what, points in moves_of(built))

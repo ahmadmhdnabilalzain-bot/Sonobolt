@@ -155,8 +155,8 @@ class _Build:
         tags = " ".join([self.kind] + [e for e in ("growing_room", "roll_climb") if e in self.effects])
         more["level"] = more.get("level", 0) + BODY
         track = self.track(name, sound, tags, words, *plays, **more)
-        if "growing_room" in self.effects:
-            track.setdefault("moves", {})["hall"] = [[self.start, -30], [self.end, -6, "slow"]]
+        most = -6 if "growing_room" in self.effects else -12        # never dry: every build's room opens
+        track.setdefault("moves", {})["hall"] = [[self.start, -30], [self.end, most, "slow"]]
         self.bodies.append(track)
         return track
 
@@ -229,6 +229,10 @@ class _Build:
             self.track("beat bass", "bass.sub", "beat", "goes the kick's way",
                        *[{**p, "to": min(p["to"], run)} for p in self.roots() if p["from"] < run], level=-3,
                        **({"moves": self.thinned()} if self.thinned() else {}))
+
+        if "noise_riser" not in self.effects:      # something always rises (a roll is not in every kind)
+            self.effect("riser", "beat", "a quiet climb of noise", **{"from": self.start + (self.end - self.start) / 2,
+                                                                      "to": self.end}, level=-4)
 
     # ---- bodies -------------------------------------------------------------------------------------------------------
 
@@ -333,16 +337,17 @@ class _Build:
         thin = {"highpass": cut} if cut else {}
         words = f"lows_{self.shape}: opens wide, then closes"
         wide = {"kind": "widen", "side_db": -2, "above_hz": 300}      # a narrow part has no side for a width move to open
+        room = {"hall": [[b, -30], [last, -10, "slow"]]}
         if self.music_bar:
             self.own_music("music", f"{self.kind} lows_{self.shape}", words, strip=[_EVEN, wide], level=BED - 6,
-                           moves={"width": widening(1.45), **thin, "level": [[b, 0], [last, -2.5, "hold"]]})
+                           moves={"width": widening(1.45), **thin, **room, "level": [[b, 0], [last, -2.5, "hold"]]})
         else:
             clean = {"kind": "eq", "highpass": 150}
             self.track("pad", "pad.warm", self.kind, words, *self.held("spread"), level=-0.5, sends={"hall": -12},
-                       strip=[clean, wide], moves={"width": widening(1.45), **thin, "level": [[b, 0], [last, -7, "hold"]]})
+                       strip=[clean, wide], moves={"width": widening(1.45), **thin, **room, "level": [[b, 0], [last, -7, "hold"]]})
             self.track("wide", _newest("chords.supersaw"), self.kind, words, *self.held("open", low="C3"), level=-1.5,
                        sends={"hall": -8}, strip=[clean, wide],
-                       moves={"width": widening(1.45), **thin, "lowpass": [[b, 11000], [last, 18000]],
+                       moves={"width": widening(1.45), **thin, **room, "lowpass": [[b, 11000], [last, 18000]],
                               "level": [[b, -4], [last, 0], [last, -8, "hold"]]})
             if not self.bass_line:
                 self.track("low", "bass.sub", self.kind, "the low note", *self.roots(), level=-2.5,
@@ -351,6 +356,13 @@ class _Build:
         sound = self.chop("s", round(self.line[0], 3), min(4.0, self.line_beats()), self.kind)
         self.track("alone", sound, self.kind, "the sung line, alone in front",
                    {"hits": [[1, 1, 1.0]], "bars": 1, "from": last, "to": d}, role="voice", level=-14)
+
+    def throw(self, ingredient: str):
+        """The last word (a hit where there is none), left behind as an echo into the hole."""
+        sound = self.chop("t", self.voice_bar, 1, ingredient) if self.voice_bar else "clap.big"
+        self.track("throw", sound, ingredient, "the last word, left behind as an echo",
+                   {"pattern": "x...............", "from": self.end - 0.25, "to": self.drop}, level=-6,
+                   fx=[{"kind": "delay.dub", "at": self.end - 0.25, "beats": 8, "level": -12}], **({"role": "voice"} if self.voice_bar else {}))
 
     # ---- the shelf ----------------------------------------------------------------------------------------------------
 
@@ -378,10 +390,7 @@ class _Build:
                            {"pattern": "x...............", "from": e, "to": d}, role="voice", level=-3,
                            fx=[{"kind": "delay.reverse", "at": e, "beats": 4 * (d - e), "time": 0.5, "level": -5}])
             elif name == "echo_throw":
-                sound = self.chop("t", self.voice_bar, 1, name) if self.voice_bar else "clap.big"
-                self.track("throw", sound, name, "the last hit, left behind as an echo into the hole",
-                           {"pattern": "x...............", "from": e - 0.25, "to": d}, level=-6,
-                           fx=[{"kind": "delay.dub", "at": e - 0.25, "beats": 8, "level": -12}], **({"role": "voice"} if self.voice_bar else {}))
+                self.throw(name)
             elif name == "falling_sweep":
                 self.effect("downlifter", name, "falls away after the drop begins", **{"from": d, "to": d + 2}, level=-8)
             elif name == "sub_drop":
@@ -438,6 +447,8 @@ def build(kind: str | None, from_bar: float, bars: int = 8, style: str = "club",
     getattr(made, kind)()
     made.cut_body()
     made.shelf()
+    if kind not in QUIET and made.line and "echo_throw" not in effects:       # the throw on the last word: never left out
+        made.throw("beat")
     return {"kind": kind, "from": from_bar, "to": made.drop, "drop_at": made.drop, "tracks": made.tracks, "fx": made.fx,
             "chops": made.chops, "ingredients": [kind, *effects, f"lows_{shape}"]}
 
