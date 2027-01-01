@@ -16,7 +16,7 @@ from djai.lean import producer
 from djai.lean.producer import agent, credits, packs, score, sound_registry, sounds_instruments
 
 # the files that synthesise; a new one that says "own synth" fails by name until it is read and added here
-MADE_HERE = {"sounds_afro", "sounds_bass", "sounds_drums", "sounds_synth", "sounds_keys", "sounds_latin", "sounds_racks", "sounds_surge"}
+MADE_HERE = {"sounds_afro", "sounds_bass", "sounds_drums", "sounds_synth", "sounds_keys", "sounds_latin", "sounds_racks", "sounds_surge", "sounds_buildups"}
 
 
 def real_sounds() -> dict:
