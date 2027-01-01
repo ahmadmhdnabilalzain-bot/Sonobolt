@@ -563,6 +563,19 @@ def test_attack_lost_is_reported_and_warned_over_three_db_and_quiet_masters_are_
     assert low.report["lufs"] < -11 and "under -11 LUFS" in low.report["said"]
 
 
+def test_the_loss_reported_is_that_of_the_hits_named():
+    from djai.lean.producer.devices_master import attack_db
+    x = beat(0.06)
+    named = np.arange(1000, len(x) - RATE, RATE)                        # every other kick, as a caller would name them
+    plain, told = d.master("club", lufs=-9), d.master("club", lufs=-9, hits=named)
+    y, z = d.run(plain, x), d.run(told, x)
+    assert np.array_equal(y, z)                                         # naming them changes the report, not the sound
+    assert told.report["attack_lost_db"] == pytest.approx(attack_db(x, named, RATE) - attack_db(z, named, RATE), abs=0.02)
+    assert told.report["attack_lost_on"] == "the hits named" and plain.report["attack_lost_on"] == "the kicks"
+    with pytest.raises(ValueError):
+        d.master("club", hits=[-1])
+
+
 def test_a_limit_on_the_loss_still_holds_where_one_is_asked():
     x = beat(0.06)
     m = d.master("club", lufs=-6, keep_db=1, max_limit_db=18)
