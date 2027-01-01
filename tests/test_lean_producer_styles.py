@@ -94,10 +94,79 @@ def test_variants_keep_together():
 
 
 def test_exactly_the_most_stretch_is_not_too_much():
-    s = styles.style("club")
-    s = replace(s, tempo=replace(s.tempo, lift=None, low=110.0, usual=110.0, most_stretch=0.10))
-    how, why = styles._tempo_fit(s, 100.0)                                              # 110 / 100 - 1 is a hair over 0.1
+    tempo = replace(styles.style("club").tempo, lift=None, low=110.0, usual=110.0, most_stretch=0.10)
+    how, why = styles._tempo_fit(tempo, 100.0)                                              # 110 / 100 - 1 is a hair over 0.1
     assert how > 0.5 and "too much" not in why
+
+
+def with_variants() -> dict:
+    data = club()
+    kick = next(p for p in data["drums"] if p["role"] == "kick" and not p.get("fill"))
+    data["drums"] += [{**kick, "name": "slow kick", "variant": "slow"}, {**kick, "name": "fast kick", "variant": "fast"}]
+    data["variants"] = {"slow": {"tempo": {"low": 110, "high": 118, "usual": 114}, "master": {"lufs": -10}, "bass": {"sound": "bass.sub"},
+                                 "duck": {"bass": {"depth_db": 5, "beats": 0.4}}, "balance": {"chords": -6}},
+                        "fast": {"swing": {"usual": 0.05}}}
+    data["arrangements"] += [{**data["arrangements"][4], "name": "slow hook", "variant": "slow"}]
+    return data
+
+
+SLOW_KICK = """
+[[drums]]
+role = "kick"
+name = "{0} kick"
+variant = "{0}"
+sound = "kick.house"
+want = "round"
+energy = [0.4, 1.0]
+pattern = "X...X...X...X...X...X...X...X..."
+"""
+
+
+def test_a_variant_changes_what_it_may(monkeypatch, tmp_path):
+    assert styles.problems(with_variants()) == []
+    tables = '[variants.slow]\ntempo = {low = 110, high = 118, usual = 114}\nmaster = {lufs = -10}\nbass = {sound = "bass.sub"}\n'
+    written = (styles.FOLDER / "club.toml").read_text(encoding="utf-8") + SLOW_KICK.format("slow") + tables
+    (tmp_path / "club.toml").write_text(written, encoding="utf-8")
+    monkeypatch.setattr(styles, "FOLDER", tmp_path)
+    plain, slow = styles.style("club"), styles.style("club", "slow")
+    assert (plain.tempo.usual, slow.tempo.usual, slow.lufs, slow.bass["sound"]) == (128, 114, -10, "bass.sub")
+    assert plain.variants == ("slow",) and slow.variant == "slow"
+    assert "slow kick" in [p.name for p in slow.patterns("kick", 0.9)]
+    assert "slow kick" in [p.name for p in plain.patterns("kick", 0.9, variant="slow")]
+    assert "tempo 110 to 118" in styles.manual("club") and "variant slow" in styles.manual("club", "slow")
+    with pytest.raises(ValueError, match="no variant"):
+        styles.style("club", "dub")
+    assert "best variant" not in {n: w for n, _, w in styles.fits({"bpm": 126})}["club"]      # one variant: nothing to choose
+
+
+def test_fits_names_the_best_variant(monkeypatch, tmp_path):
+    data = (styles.FOLDER / "club.toml").read_text(encoding="utf-8")
+    tables = "[variants.slow]\ntempo = {low = 108, high = 116, usual = 112}\n[variants.fast]\ntempo = {usual = 128}\n"
+    (tmp_path / "club.toml").write_text(data + SLOW_KICK.format("slow") + SLOW_KICK.format("fast") + tables, encoding="utf-8")
+    monkeypatch.setattr(styles, "FOLDER", tmp_path)
+    assert "best variant: slow" in styles.fits({"bpm": 111})[0][2]
+    assert "best variant: fast" in styles.fits({"bpm": 126})[0][2]
+
+
+@pytest.mark.parametrize("change, said", [
+    (lambda d: d["variants"].update(ghost={}), "no pattern and no arrangement"),
+    (lambda d: d["variants"]["slow"].update(sends={"voice": {"hall": -9}}), "may change"),
+    (lambda d: d["variants"]["slow"]["tempo"].update(usual=150), "low <= usual"),
+    (lambda d: d["variants"]["slow"]["balance"].update(kick=-1), "kick = 0"),
+    (lambda d: d["variants"]["slow"]["master"].update(lufs=-30), "master.lufs"),
+    (lambda d: d["variants"]["slow"]["tempo"].update(low=60, usual=62), "not 150 to 240"),
+    (lambda d: d.update(variants=["slow"]), "variants"),
+])
+def test_a_wrong_variant_is_caught(change, said):
+    data = with_variants()
+    change(data)
+    assert any(said in wrong for wrong in styles.problems(data)), styles.problems(data)
+
+
+def test_the_score_s_other_bar_lengths_are_patterns():
+    data = club()
+    data["drums"][0]["pattern"] = "X..X..X..X..|X.....X.....X.....X.....|X...X...X...X...X...X...X...X..."
+    assert styles.problems(data) == []
 
 
 def test_a_file_that_is_no_toml():

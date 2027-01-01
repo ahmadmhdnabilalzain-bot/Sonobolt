@@ -1,7 +1,8 @@
 """What each style is, as data: ``styles/<name>.toml``, one file a style (DJAI-685). ``styles/club.toml`` is the pattern to copy.
 
 ``names()``, ``style(name) -> Style``, ``manual(name)`` (the text the producer reads), ``fits(material) -> [(name, how well
-0 to 1, why)]`` and ``problems(toml) -> [what is wrong]``. ``Style.patterns(role, energy, variant=None)``: what a section may take.
+0 to 1, why)]`` and ``problems(toml) -> [what is wrong]``. A style with variants: ``style(name, variant)`` is the style as that
+variant plays it, ``Style.patterns(role, energy, variant=None)`` what a section may take.
 
 A style file (every number with a comment: its source, a key of ``sources``, or "our judgement")::
 
@@ -33,7 +34,7 @@ A style file (every number with a comment: its source, a key of ``sources``, or 
     sound = "kick"                 # the sound family, or "family.name": kick, snare, clap, hat, perc ...
     want = "..."                   # what that sound should be like
     energy = [0.6, 1.0]            # section energies it is for
-    pattern = "X...x...x...x..."   # the score's notation: X x o g . , 16 a bar, bars apart by |
+    pattern = "X...x...x...x..."   # the score's notation: X x o g . , 16 a bar (or 12, 24, 32), bars apart by |
     fill = true                    # optional: only for the last bar of a phrase; a fill may be empty (the drum leaves)
     variant = "..."                # optional, also on bass and chord patterns and on arrangements: what belongs together.
                                    # A pattern without one serves all; an arrangement with one takes those of its own and those.
@@ -82,8 +83,16 @@ A style file (every number with a comment: its source, a key of ``sources``, or 
     [width]                        # per role 0 to 1.5
     [master]
     lufs = -8.0
+    [variants.piano]               # optional, one table a variant: what it changes of the above. Only these:
+    tempo = {usual = 124}          # keys of [tempo]
+    swing = {usual = 0.14}         # keys of [swing]
+    balance = {chords = -8}        # roles of [balance]
+    duck = {bass = {depth_db = 9, beats = 0.5}}       # roles of [duck.*], each written whole
+    master = {lufs = -9.0}
+    bass = {sound = "bass.pluck"}
 
-A role that an arrangement lets play must have a pattern for that section's energy (drums, bass, chords).
+A role that an arrangement lets play must have a pattern for that section's energy (drums, bass, chords). An arrangement's
+length is judged at its variant's usual tempo.
 """
 from __future__ import annotations
 
@@ -102,6 +111,8 @@ SECONDS = (150.0, 240.0)
 EXTENDED = 480.0                                          # the longest a DJ edit may be
 RADIO = 120.0                                             # the shortest a radio form may be
 FORMS = ("club", "radio")
+OVERRIDES = {"tempo": ("low", "high", "usual", "takes", "most_stretch", "lift", "words"), "swing": ("usual", "most", "words"),
+             "balance": score.ROLES, "duck": score.ROLES, "master": ("lufs",), "bass": ("sound",)}     # what a variant may change
 SEMITONE_MODES = ("major", "minor", "major or minor")
 MAQAMAT = ("maqam", "quarter", "hijaz", "bayati", "rast", "saba", "sikah", "huzam", "kurd", "nahawand", "ajam", "phrygian")
 _NUMERAL = re.compile(r"^[b#]?(?:VII|VI|V|IV|III|II|I|vii|vi|v|iv|iii|ii|i)(?:[a-z0-9+°ø/]*)$")
@@ -190,10 +201,13 @@ class Style:
     sends: dict                   # role -> {room, hall, echo}
     width: dict                   # role -> 0 to 1.5
     lufs: float
+    variants: tuple[str, ...] = ()      # the style's variants
+    variant: str = ""                   # the one this reading of the style is for, or none
 
     def patterns(self, role: str, energy: float, variant: str | None = None, fill: bool = False) -> list:
         """The drum patterns (or, for "bass" and "chords", the clips) of a role for a section of this energy. With a
-        ``variant``: its own and those of no variant; without: all."""
+        ``variant`` (or on a style read for one): its own and those of no variant; without: all."""
+        variant = variant or self.variant
         if role in DRUMS:
             found = [p for p in self.drums if p.role == role and p.fill == fill]
         else:
@@ -214,6 +228,25 @@ def _read(source: str | Path | dict) -> dict:
     if path.suffix != ".toml":
         path = FOLDER / f"{source}.toml"
     return tomllib.loads(path.read_text(encoding="utf-8"))
+
+
+def _tags(data: dict) -> set[str]:
+    """The variant names its patterns and arrangements carry."""
+    tagged = [*data["drums"], *(data["bass"].get("patterns") or []), *(data["chords"].get("patterns") or []), *data["arrangements"]]
+    return {p["variant"] for p in tagged if isinstance(p.get("variant"), str) and p["variant"]}
+
+
+def _variants(data: dict) -> list[str]:
+    return sorted(_tags(data) | set(data.get("variants") or {}))
+
+
+def _merged(data: dict, variant: str | None) -> dict:
+    """The style's table with what the variant changes laid over it."""
+    tables = data.get("variants")
+    over = tables.get(variant) if isinstance(tables, dict) else None
+    if not isinstance(over, dict):                          # nothing to lay over it, or a wrong shape that problems() names
+        return data
+    return {**data, **{key: {**data[key], **over[key]} for key in OVERRIDES if isinstance(over.get(key), dict)}}
 
 
 def _num(x, low: float, high: float) -> bool:
@@ -261,8 +294,8 @@ def _drums(data: dict) -> list[str]:
         if not _range(p.get("energy"), 0, 1):
             out.append(f"{said}: energy is [low, high] from 0 to 1")
         bars = str(p.get("pattern") or "").split("|")
-        if any(len(bar) != score.STEPS or set(bar) - set("Xxog.") for bar in bars):
-            out.append(f"{said}: a pattern is 16 characters of X x o g . a bar, bars apart by |")
+        if any(len(bar) not in score.BAR_OF or set(bar) - set("Xxog.") for bar in bars):
+            out.append(f"{said}: a pattern is 16 characters (or 12, 24, 32) of X x o g . a bar, bars apart by |")
         elif not score.hits(p["pattern"]) and not p.get("fill"):
             out.append(f"{said}: the pattern has no hit (only a fill may be empty: the drum leaves)")
     return out
@@ -300,7 +333,7 @@ def _clips(data: dict, what: str) -> list[str]:
 
 
 def _arrangements(data: dict) -> list[str]:
-    out, many, usual = [], data["arrangements"], data["tempo"].get("usual")
+    out, many = [], data["arrangements"]
     if sum(not a.get("extended") for a in many) < 3:
         out.append("arrangements: at least three of a song's length (not extended)")
     if len({a.get("name") for a in many}) != len(many):
@@ -323,6 +356,7 @@ def _arrangements(data: dict) -> list[str]:
             out += [f"{said}: section {s} needs a kind of the score, bars (without the song and outside a break: 1, 2 or fours), energy 0 to 1 and roles of the score" for s in bad]
             out += [] if parts and a.get("words") else [f"{said}: needs words and sections"]
             continue
+        usual = _merged(data, mine)["tempo"].get("usual")
         total, longest = sum(s["bars"] for s in parts), EXTENDED if a.get("extended") else SECONDS[1]
         shortest = RADIO if form == "radio" else SECONDS[0]
         if _num(usual, *score.BPM) and not shortest <= total * 240 / usual <= longest:
@@ -378,6 +412,24 @@ def _mix(data: dict) -> list[str]:
     return out
 
 
+def _variant_tables(data: dict) -> list[str]:
+    tables, out = data.get("variants", {}), []
+    if not isinstance(tables, dict) or not all(isinstance(t, dict) for t in tables.values()):
+        return ["variants: a table for each, [variants.<name>]"]
+    for name, over in tables.items():
+        said = f"variant {name!r}"
+        wrong = [] if name in _tags(data) else [f"{said}: no pattern and no arrangement carries it"]
+        wrong += [f"{said}: may change {', '.join(OVERRIDES)} (their own keys), not {key} = {change}" for key, change in over.items()
+                  if key not in OVERRIDES or not isinstance(change, dict) or set(change) - set(OVERRIDES[key])]
+        if not wrong:
+            merged = _merged(data, name)
+            if not _SOUND.match(str(merged["bass"].get("sound"))):
+                wrong.append(f"{said}: bass sound is a family or family.name")
+            wrong += [f"{said}: {w}" for w in _tempo(merged) + _mix(merged)]
+        out += wrong
+    return out
+
+
 def problems(toml: str | Path | dict) -> list[str]:
     """What is wrong with a style, in plain words; [] when nothing is. Takes a name, a path, the text of a file or the read table."""
     try:
@@ -389,7 +441,8 @@ def problems(toml: str | Path | dict) -> list[str]:
             out.append("words, known_by, kills and sources may not be empty")
         if isinstance(toml, str) and "\n" not in toml and Path(toml).stem != data["name"]:
             out.append(f"name is {data['name']!r}, the file {Path(toml).stem!r}")
-        return out + _tempo(data) + _drums(data) + _clips(data, "bass") + _clips(data, "chords") + _arrangements(data) + _mix(data)
+        out += _tempo(data) + _drums(data) + _clips(data, "bass") + _clips(data, "chords") + _arrangements(data) + _mix(data)
+        return out or _variant_tables(data)
     except (OSError, tomllib.TOMLDecodeError) as exc:
         return [f"cannot be read: {exc}"]
     except (AttributeError, KeyError, TypeError, ValueError) as exc:
@@ -400,17 +453,31 @@ def _clip(c: dict) -> Clip:
     return Clip(c["name"], tuple(c["energy"]), c["bars"], tuple(tuple(n) for n in c["notes"]), c.get("words", ""), c.get("variant", ""))
 
 
-def style(name: str) -> Style:
-    """The style of that name. ``ValueError`` when there is none or its file is wrong."""
+def _tempo_of(t: dict) -> Tempo:
+    return Tempo(t["low"], t["high"], t["usual"], tuple(t["takes"]), t["most_stretch"], t.get("words", ""), t.get("lift"))
+
+
+def style(name: str, variant: str | None = None) -> Style:
+    """The style of that name, as ``variant`` plays it: its tempo, swing, balance, ducking, loudness and bass sound, and the
+    patterns and arrangements of that variant and of none. ``ValueError`` when there is no such style or variant, or the
+    file is wrong."""
     if name not in names():
         raise ValueError(f"there is no style {name!r}: {', '.join(names())}")
     if wrong := problems(name):
         raise ValueError(f"style {name}: {'; '.join(wrong)}")
     d = _read(name)
-    t = d["tempo"]
+    variants = tuple(_variants(d))
+    if variant:
+        if variant not in variants:
+            raise ValueError(f"style {name} has no variant {variant!r}: {', '.join(variants) or 'none'}")
+        d = _merged(d, variant)
+        mine = {key: [x for x in rows if x.get("variant") in (None, variant)] for key, rows in
+                (("drums", d["drums"]), ("arrangements", d["arrangements"]), ("bass", d["bass"]["patterns"]), ("chords", d["chords"]["patterns"]))}
+        d = {**d, "drums": mine["drums"], "arrangements": mine["arrangements"], "bass": {**d["bass"], "patterns": mine["bass"]},
+             "chords": {**d["chords"], "patterns": mine["chords"]}}
     return Style(
         d["name"], d["title"], d["words"].strip(), tuple(d["known_by"]), tuple(d["kills"]), tuple(d["sources"]),
-        Tempo(t["low"], t["high"], t["usual"], tuple(t["takes"]), t["most_stretch"], t.get("words", ""), t.get("lift")),
+        _tempo_of(d["tempo"]),
         dict(d["swing"]), dict(d["fits"]),
         tuple(Pattern(p["role"], p["name"], p["sound"], p["want"], tuple(p["energy"]), p["pattern"], bool(p.get("fill")), p.get("variant", ""))
               for p in d["drums"]),
@@ -419,7 +486,7 @@ def style(name: str) -> Style:
         dict(d["hook"]),
         tuple(Arrangement(a["name"], a["words"], tuple(Section(s["kind"], s["bars"], s["energy"], tuple(s["roles"])) for s in a["sections"]),
                           bool(a.get("extended")), a.get("form", "club"), a.get("variant", "")) for a in d["arrangements"]),
-        tuple(dict(x) for x in d["transitions"]), dict(d["balance"]), dict(d["duck"]), dict(d["sends"]), dict(d["width"]), d["master"]["lufs"])
+        tuple(dict(x) for x in d["transitions"]), dict(d["balance"]), dict(d["duck"]), dict(d["sends"]), dict(d["width"]), d["master"]["lufs"], variants, variant or "")
 
 
 def _energy(x) -> str:
@@ -430,14 +497,29 @@ def _of_variant(p) -> str:
     return f" [{p.variant}]" if p.variant else ""
 
 
-def manual(name: str) -> str:
-    """One style as the producer reads it."""
-    s = style(name)
+def _changes(name: str, variant: str) -> str:
+    """What a variant changes, in words."""
+    base, s = style(name), style(name, variant)
+    out = [f"tempo {s.tempo.low:g} to {s.tempo.high:g}, usually {s.tempo.usual:g}"] if s.tempo != base.tempo else []
+    out += [f"swing {s.swing['usual']:g}"] if s.swing != base.swing else []
+    out += [f"bass sound {s.bass['sound']}"] if s.bass["sound"] != base.bass["sound"] else []
+    out += [f"master {s.lufs:g} LUFS"] if s.lufs != base.lufs else []
+    out += [f"{role} {s.balance[role]:g} dB" for role in s.balance if s.balance[role] != base.balance[role]]
+    out += [f"{role} ducked {d['depth_db']:g} dB" for role, d in s.duck.items() if d != base.duck.get(role)]
+    return ", ".join(out) or "patterns and arrangements only"
+
+
+def manual(name: str, variant: str | None = None) -> str:
+    """One style as the producer reads it; with a ``variant``, as that variant plays it."""
+    s = style(name, variant)
     t = s.tempo
-    out = [f"STYLE {s.name}: {s.title}", s.words, "Known by: " + "; ".join(s.known_by), "Kills it: " + "; ".join(s.kills),
+    head = [f"STYLE {s.name}" + (f", variant {s.variant}" if s.variant else "") + f": {s.title}"]
+    if s.variants and not s.variant:
+        head.append("VARIANTS (a score names one as \"variant\"): " + "; ".join(f"{v}: {_changes(name, v)}" for v in s.variants))
+    out = [*head, s.words, "Known by: " + "; ".join(s.known_by), "Kills it: " + "; ".join(s.kills),
            f"Tempo {t.low:g} to {t.high:g} BPM, usually {t.usual:g}. A source tempo is taken {' or '.join(t.takes)} and the song's own sound "
            f"stretched {t.most_stretch:.0%} at most. {t.words}",
-           f"Swing {s.swing['usual']:g} (at most {s.swing['most']:g}). {s.swing.get('words', '')}", "", "DRUMS (16 a bar, bars apart by |)"]
+           f"Swing {s.swing['usual']:g} (at most {s.swing['most']:g}). {s.swing.get('words', '')}", "", "DRUMS (16 characters a bar unless written otherwise, bars apart by |)"]
     out += [f"- {p.role} \"{p.name}\"{_of_variant(p)}{' (fill)' if p.fill else ''}, {_energy(p.energy)}, sound {p.sound} ({p.want}): {p.pattern}"
             for p in s.drums]
     out += ["", f"BASS, sound {s.bass['sound']}: {s.bass['words']}", "notes are [bar, step, length in sixteenths, chord degree, velocity]"]
@@ -482,24 +564,40 @@ def _facts(material) -> dict:
     return {"bpm": float(bpm), "mode": str(mode).lower(), "swing": _of(material, "swing"), "density": density}
 
 
-def _tempo_fit(s: Style, bpm: float) -> tuple[float, str]:
+def _tempo_fit(t: Tempo, bpm: float) -> tuple[float, str]:
     best = (0.0, "")
-    for way in s.tempo.takes:
+    for way in t.takes:
         taken = bpm * TAKES[way]
-        target = min(max(taken * (1 + (s.tempo.lift or 0)), s.tempo.low), s.tempo.high)        # the nearest the style plays
-        if s.tempo.lift is None and abs(target / taken - 1) < abs(s.tempo.usual / taken - 1) <= s.tempo.most_stretch / 2 + 1e-9:
-            target = s.tempo.usual                                   # the usual tempo is a small step away: take it
+        target = min(max(taken * (1 + (t.lift or 0)), t.low), t.high)        # the nearest the style plays
+        if t.lift is None and abs(target / taken - 1) < abs(t.usual / taken - 1) <= t.most_stretch / 2 + 1e-9:
+            target = t.usual                                   # the usual tempo is a small step away: take it
         need = target / taken - 1
-        within = abs(need) <= s.tempo.most_stretch + 1e-9           # exactly the most is still allowed: not a rounding's victim
+        within = abs(need) <= t.most_stretch + 1e-9           # exactly the most is still allowed: not a rounding's victim
         if within:
-            how = 1 - 0.4 * abs(need) / max(s.tempo.most_stretch, 1e-9)
+            how = 1 - 0.4 * abs(need) / max(t.most_stretch, 1e-9)
         else:
-            how = max(0.0, 0.3 - 2 * (abs(need) - s.tempo.most_stretch))
+            how = max(0.0, 0.3 - 2 * (abs(need) - t.most_stretch))
         how *= 1.0 if way == "straight" else 0.8
         if how > best[0] or not best[1]:
             as_ = "" if way == "straight" else f" taken in {way} time"
             best = (how, f"{bpm:g} BPM{as_} to {round(target, 1):g} is {need:+.1%}" + ("" if within else ", too much stretch"))
     return best
+
+
+def _best_variant(name: str, bpm: float) -> tuple[float, str]:
+    """``(tempo fit, why)`` of the style's best variant, named when the variants' tempos tell them apart."""
+    data = _read(name)
+    found = []
+    for variant in _variants(data) or [None]:
+        t = _tempo_of(_merged(data, variant)["tempo"])
+        how, why = _tempo_fit(t, bpm)
+        off = min(abs(t.usual / (bpm * TAKES[way]) - 1) for way in t.takes)        # how far its usual tempo is
+        found.append(((round(how, 3), -round(off, 3)), variant, why))
+    best, _, why = max(found, key=lambda x: x[0])
+    winners = [v for key, v, _ in found if key == best]
+    if len(winners) < len(found):
+        why += f"; best variant{'s' if len(winners) > 1 else ''}: {', '.join(winners)}"
+    return best[0], why
 
 
 def fits(material) -> list[tuple[str, float, str]]:
@@ -510,7 +608,7 @@ def fits(material) -> list[tuple[str, float, str]]:
         if problems(name):
             continue
         s = style(name)
-        how, why = _tempo_fit(s, facts["bpm"])
+        how, why = _best_variant(name, facts["bpm"])
         keep, reasons = 1.0, [why]
         if facts["mode"] and any(m in facts["mode"] for m in MAQAMAT) and facts["mode"] not in SEMITONE_MODES:
             keep -= 0.1 * (1 - s.likes["maqam"])

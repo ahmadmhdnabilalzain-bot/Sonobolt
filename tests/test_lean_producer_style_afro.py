@@ -11,7 +11,7 @@ from djai.lean.producer import score, styles
 
 RATE = drummachine.SAMPLE_RATE
 BPM, SWING = 122, 0.12
-SWUNG = ("shaker", "hat", "perc", "rim")     # sounds whose second sixteenth comes late; kick, clap, open hat stay straight
+SWUNG = ("shaker", "hat", "perc", "snare.rim")     # sounds whose second sixteenth comes late; kick, clap, open hat stay straight
 HAND = {"wood three three two", "wood three against four", "son clave", "tambourine on the kick", "sparse wood", "block answer"}
 
 

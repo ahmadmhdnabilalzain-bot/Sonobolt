@@ -1,0 +1,14 @@
+{
+ "pack": "inst_choir",
+ "title": "epic-choir by thepok: an SATB vowel choir made from the singers of VocalSet",
+ "page": "https://github.com/thepok/epic-choir",
+ "base": "https://github.com/thepok/epic-choir/releases/download/v1.0/",
+ "license": "CC-BY-4.0",
+ "license_url": "https://github.com/thepok/epic-choir/blob/38df98f5dbb170da6d8e3ea2d52c7170d2a2b8e3/LICENSE",
+ "evidence": "CC BY 4.0 — free for any use, also commercial, with credit.",
+ "credit": "Choir samples derived from VocalSet (Wilkins, Seetharaman, Wahl, Pardo 2018), CC BY 4.0, https://doi.org/10.5281/zenodo.1442513 — epic-choir by thepok",
+ "files": {
+  "ah_t/052_v1_r1.wav": {"from": "epic-choir-v1.0-T.zip!samples/T/T_ah_f_E3.wav", "sha256": "307efeb12d8eca1315a7447f4a471ac3098b0fad515d754cc802c80813f37e96", "bytes": 1380024},
+  "ah_t/056_v1_r1.wav": {"from": "epic-choir-v1.0-T.zip!samples/T/T_ah_p_Gs3.wav", "sha256": "6b735304868f4072463ce0f842ed173cbf4e0269bfb2ccefc28d40d63dc4ead5", "bytes": 1175344}
+ }
+}

@@ -49,8 +49,8 @@ def booth(tmp_path, monkeypatch):
 @pytest.mark.parametrize("competition", [False, True])
 def test_every_entry_and_example_of_the_pool_is_before_him_with_the_booths_manual(competition):
     text = dj.system(competition)
-    missing = [e.id for e in knowledge.pool() if f"[{e.id}]" not in text or e.do not in text]
-    missing += [x.id for step in knowledge.STEPS for x in knowledge.all_examples(step) if f"[{x.id}]" not in text]
+    missing = [e.id for e in knowledge.dj_pool() if f"[{e.id}]" not in text or e.do not in text]
+    missing += [x.id for step in knowledge.DJ_STEPS for x in knowledge.all_examples(step) if f"[{x.id}]" not in text]
     assert not missing
     assert knowledge.mentality() in text and '"spinback"' in text and '"cue_s"' in text
     assert (knowledge.FIRST_MIXES in text) is not competition
