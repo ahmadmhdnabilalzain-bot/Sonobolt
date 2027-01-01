@@ -520,6 +520,9 @@ def only_master(monkeypatch):
     """No strips or bus chains, the real master."""
     monkeypatch.setattr(desk, "BUS_STRIPS", {})
     monkeypatch.setattr(renderer, "chain_for", lambda role, style: [])
+    from djai.lean.producer import devices
+    usual = devices.master_for                   # the master's keeping of the hits is off: these measure the levels
+    monkeypatch.setattr(devices, "master_for", lambda style: {**usual(style), "keep_db": 18, "least_crest_db": 0, "least_attack_db": 0})
 
 
 def part(got, a, b):
@@ -611,24 +614,21 @@ def test_a_track_with_no_duck_of_its_own_gets_the_styles(quick, cache):
     assert "duck" not in usual.report["tracks"]["kick"] and "duck" not in render(score(), SONG, cache=cache).report["tracks"]["pad"]
 
 
-def test_loudness_gives_way_and_the_hits_do_not(only_master, cache):
-    """The drop keeps its hits: at most 1 dB less attack than before the master, and the clipper stays as it was set."""
-    own = render(all_drop(master={"lufs": -6}), SONG, cache=cache)       # the style's clipper bites past 1 dB by itself
-    assert own.report["master"]["clip_db"] == 2 and not own.report["master"]["reached"]
-    assert own.report["master"]["max_limiting_db"] < 0.6 and any("of its hits' attack" in w for w in own.report["warnings"])
-    loud = render(all_drop(master={"lufs": -6, "clip_db": 1}), SONG, cache=cache)
-    idle = render(all_drop(master={"lufs": -14, "clip_db": 0}), SONG, cache=cache)
-    assert loud.report["master"]["clip_db"] == 1 and not loud.report["master"]["reached"]
-
-    def attack(got):
-        beat = Clock(BPM, RATE).frame(2) // 4
-        x = got.mix[got.at(9):got.at(17)]
-        peaks = [np.abs(x[k * beat:k * beat + int(0.015 * RATE)]).max() for k in range(32)]
-        return float(np.median(20 * np.log10(peaks)) - 20 * np.log10(rms(x)))
-
-    assert attack(idle) - attack(loud) <= 1.2
+def test_loudness_gives_way_and_the_hits_do_not(only_master, cache, monkeypatch):
+    """A drop of the finished mix keeps its attack, as the gate reads it; what it lost on the way is warned of over 3 dB."""
+    from djai.lean.producer import render_loud
+    loud = render(all_drop(master={"lufs": -6}), SONG, cache=cache)
     drop = loud.report["master"]["sections"][0]
-    assert drop["attack_lost_db"] <= 1.1
+    assert drop["attack_db"] >= render_loud.LEAST_ATTACK_DB and drop["attack_lost_db"] > 3
+    assert any("'drop 1'" in w and "of its hits' attack" in w for w in loud.report["warnings"])
+    soft = render(all_drop(master={"lufs": -12}), SONG, cache=cache)
+    assert soft.report["master"]["reached"] and soft.report["master"]["sections"][0]["attack_lost_db"] < 3
+    assert not any("of its hits' attack" in w for w in soft.report["warnings"]) and soft.report["master"]["held_back"] is None
+    monkeypatch.setattr(render_loud, "LEAST_ATTACK_DB", drop["attack_db"] + 1.0)        # a floor these drums do reach
+    held = render(all_drop(master={"lufs": -6}), SONG, cache=cache)
+    m = held.report["master"]
+    assert m["sections"][0]["attack_db"] >= render_loud.LEAST_ATTACK_DB - 0.15 and m["lufs"] < loud.report["master"]["lufs"]
+    assert m["held_back"]["by"] == "the attack floor" and any("held back by the attack floor" in w for w in held.report["warnings"])
 
 
 def test_a_level_a_section_names_wins_over_the_table(only_master, cache):
@@ -668,7 +668,9 @@ def test_a_style_may_say_how_deep_its_clipper_cuts(only_master, cache, monkeypat
     assert styles.problems({**data, "master": {"lufs": -8, "clip_db": 5}}) == ["master.clip_db: 0 to 4"]
 
 
-def test_hits_the_clipper_takes_are_said_even_when_the_limiter_takes_nothing(only_master, cache):
+def test_hits_the_clipper_takes_are_said_even_when_the_limiter_takes_nothing(only_master, cache, monkeypatch):
+    from djai.lean.producer import render_loud
+    monkeypatch.setattr(render_loud, "MOST_ATTACK_LOST_DB", 1.0)        # the clipper takes under 3 dB of these drums
     got = render(all_drop(master={"lufs": -14, "clip_db": 4}), SONG, cache=cache)
     assert got.report["master"]["max_limiting_db"] <= 0.1 and got.report["master"]["sections"][0]["attack_lost_db"] > 1.1
     said = [w for w in got.report["warnings"] if "of its hits' attack" in w]

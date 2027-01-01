@@ -21,9 +21,7 @@ from .render import _channel, render
 ROUNDS = 4
 BETTER = 0.2                # a round must take this much weight off to be kept
 SHARE = 0.05                 # a track holding this much of a third is moved with it
-CLIP_FIRST, CLIP_LAST = -3.0, -5.0   # a part's own peaks clipped this far under them, first and at most
-LOUD_SLACK_DB = 1.0                  # a drop this far under its loudness is worth making denser
-ROOM_DB = 1.5                        # only while the peaks stand this far over the least the hits need
+CLIP_FIRST = -2.0                    # a part's own peaks clipped this far under them, once, when the limiter is over its cap
 IDLE_DB = 1.5                        # the limiter taking less than this is not what flattens a mix
 CLIP_STEP_DB = 1.0                   # the master's clipper backs off this much a round when the peaks suffer
 LIMITER_PER_DB = 2.0        # what a dB of asked loudness costs the limiter, about: its peak figure moves more than the ask
@@ -42,7 +40,8 @@ def _device(score: dict, name: str, role: str, kind: str) -> dict:
     if "strip" not in track:
         style = score.get("style")
         widths = {"kick": 0.0, "bass": 0.0, **(styles.style(style, score.get("variant")).width if style else {})}
-        chain = _channel(track, SimpleNamespace(role=role, part=track.get("part")), style, widths)
+        job = SimpleNamespace(role=role, part=track.get("part"), clock=SimpleNamespace(bpm=float(score.get("bpm") or 124.0)))
+        chain = _channel(track, job, style, widths)
         track["strip"] = [{"kind": k, **settings} for k, settings in chain]
     for step in track["strip"]:
         if step.get("why") == MARK and step["kind"] == kind:
@@ -223,27 +222,20 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
 
 
 def _density_move(score: dict, faults: list, got: dict, add) -> None:
-    """When the limiter has no room: clip the highest drum peaks a little, so that the same loudness needs less of it."""
-    room = min((p["mix"]["peak_over_average_db"] for p in got["passages"] if p["kind"] == "drop"), default=0.0)
-    room -= standards.standard("peak_over_average")["low"]
-    tight = [f for f in faults if (f["id"] == "limiting" and f["off"] > 0)
-             or (f["id"] == "loudness" and f["off"] < -LOUD_SLACK_DB and room >= ROOM_DB)]
-    depth = {t["name"]: d["ceiling_db"] for t in score["tracks"] for d in t.get("strip") or []
-             if d.get("why") == MARK and d["kind"] == "clip"}
+    """When the limiter is over its cap: clip the two highest peaks a little, so that it needs to take less."""
+    # never for loudness: clipping the hits for it costs their attack, and loudness gives way (measured by the devices part)
+    tight = [f for f in faults if f["id"] == "limiting" and f["off"] > 0]
+    done = {t["name"] for t in score["tracks"] for d in t.get("strip") or [] if d.get("why") == MARK and d["kind"] == "clip"}
     loud = [n for n, r in got["roles"].items() if r in (*standards.GROUPS["drums"], "voice", "bass") and n in got["peaks"]]
-    # the two highest peaks not yet clipped; when all are, the highest go deeper once
-    names, deep = sorted((n for n in loud if n not in depth), key=lambda n: -got["peaks"][n])[:2], CLIP_FIRST
-    if not names:
-        names, deep = sorted((n for n in loud if depth[n] > CLIP_LAST), key=lambda n: -got["peaks"][n])[:2], CLIP_LAST
+    names = sorted((n for n in loud if n not in done), key=lambda n: -got["peaks"][n])[:2]
     if not tight or not names:
         return
 
-    def change(s, names=names, deep=deep):
+    def change(s, names=tuple(names)):
         for n in names:
-            _device(s, n, got["roles"][n], "clip").update(relative=True, ceiling_db=deep, knee_db=3.0)
+            _device(s, n, got["roles"][n], "clip").update(relative=True, ceiling_db=CLIP_FIRST, knee_db=2.0)
 
-    add("density", tight[0], f"{' and '.join(names)}: peaks clipped {-deep:g} dB (the mix was too peaky for its loudness)",
-        change)
+    add("density", tight[0], f"{' and '.join(names)}: peaks clipped {-CLIP_FIRST:g} dB (the limiter was over its cap)", change)
 
 
 def _drop_level(score: dict, key: str, names: list, db: float, passages: dict, f: dict, what: str, add) -> None:
