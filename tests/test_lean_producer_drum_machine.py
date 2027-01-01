@@ -241,3 +241,27 @@ def test_a_score_with_kit_sounds_renders_to_the_end(made_packs):
     got = render.render(score, Song(), bars=(1, 3), cache=render_cache.Cache(folder=None), workers=1)
     assert all(np.abs(got.tracks[p]).max() > 1e-3 for p in pieces) and np.abs(got.mix).max() > 0.05
     assert got.report["credits"] == []
+
+
+def share(x, low, high):
+    return 10 * np.log10(energy(band(x, low, high)) / energy(x))
+
+
+def test_the_click_is_a_set_part_of_the_whole_whatever_the_body_does():
+    for sustain in (0.0, 1.0):
+        assert -28 < share(kick(click=0.6, sustain=sustain), 2000, 6000) < -21, sustain
+    assert share(kick(click=0.0, drive=0.0), 2000, 6000) < -36
+
+
+def test_sustain_holds_the_body():
+    def level(x, at):
+        return 20 * np.log10(np.abs(band(x, 30, 200))[int((at - 0.01) * RATE): int((at + 0.01) * RATE)].max())
+
+    held, plain = kick(sustain=1.0, length=0.45), kick(sustain=0.0, length=0.45)
+    assert level(held, 0.15) - level(held, 0.04) > -3 and level(plain, 0.15) - level(plain, 0.04) < -6
+
+
+def test_a_kick_can_be_set_late_and_turned_over():
+    plain, moved = kick(), kick(late_ms=5.0, flip=1.0)
+    n = int(round(0.005 * RATE))
+    assert np.allclose(moved[:n], 0) and np.allclose(moved[n: n + 4000], -plain[:4000])

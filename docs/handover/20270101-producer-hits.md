@@ -61,3 +61,19 @@ Measured: kit kicks and claps strike within 5 ms of the written time (the made c
 3 dB more at 120 to 500 Hz and less above 6 kHz (where the remix figure may hold its hats).
 
 Split agreed with the lead: sounds here; patterns, swing, velocity lines and timing are the daw-survey builder's.
+
+## The kick chooser (row 3 of `docs/PRODUCER-MISSING.md`, DJAI-711)
+
+`producer/kick_choice.py`, the agent's tool `kick_choice(style, bass)`. **Measured only; nobody has heard its kicks.**
+
+- Note: root, then fifth, then third of the chord that holds most bars (else the key's), between 50 and 65 Hz; when none
+  is there, 49 to 65.5 Hz. The kit kick of the style is tuned to it.
+- Refused in words: no audible click (2 to 6 kHz), no body 100 ms after the strike, still ringing at the next beat, a
+  note outside the chord. What it finds it first tries to mend with the sound's own values.
+- Lined up with the named bass's root note (delay 0 to 12 ms and polarity, most power at 40 to 90 Hz) and given the
+  track "level" that puts the kick's low peak 3 dB over the bass's after the renderer's balance (2.8 to 3.2 dB when
+  rendered with `bass.sub`).
+- New kick values: `sustain` (body held), `late_ms`, `flip`; `click` is now the share of the whole hit between 2 and
+  6 kHz (-38 dB at 0, -16 at 1), so every kit kick's click changed (club now -25 dB, as a released kick the owner likes).
+- Tested: 24 keys by six styles. Limits: one bass note is lined up, not every note of the line; 400 Hz to 2 kHz is still
+  about 3 dB under that released kick (-19 against -16).
