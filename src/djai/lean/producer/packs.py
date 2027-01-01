@@ -17,6 +17,9 @@ A pack is one manifest ``pack_<name>.json`` beside this module (found by its nam
      "credit": "",                                                            # required for CC-BY
      "files": {"kick/one.wav": {"from": "Bass/one.wav", "sha256": "...", "bytes": 1234}}}
 
+``from`` may name a file inside an archive, as ``vol-1/pack.zip!Kicks/Kick.wav``: the archive is fetched once and that
+member is taken out; the hash and size are the member's, so the archive may be repacked but its sounds may not change.
+
 A file may carry ``license``, ``license_url``, ``evidence`` and ``credit`` of its own where a pack mixes them (recordings
 of many people). Audio lives outside Git (DJAI-037) in the folder ``DJAI_PRODUCER_SOUNDS``, by default
 ``~/.cache/djai/producer_sounds``, as ``<folder>/<pack>/<file>``. Only ``fetch`` and ``pin`` open the network.
@@ -24,12 +27,15 @@ of many people). Audio lives outside Git (DJAI-037) in the folder ``DJAI_PRODUCE
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
+import threading
 import urllib.parse
 import urllib.request
+import zipfile
 from collections.abc import Callable, Iterable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -98,7 +104,7 @@ def read_pack(manifest: str | Path) -> Pack:
             raise ValueError(f"{said}: {lic} needs its credit line")
         if len(f.get("sha256", "")) != 64 or not f.get("bytes"):
             raise ValueError(f"{said}: not pinned (run: packs pin {Path(manifest).name})")
-        url = d["base"] + urllib.parse.quote(f["from"])
+        url = _url(d["base"], f["from"])
         if not url.startswith("https://"):
             raise ValueError(f"{said}: {url} is not https")
         files[_inside(file)] = File(file, url, f["sha256"], int(f["bytes"]), lic, get("license_url"), get("evidence"), get("credit"))
@@ -115,6 +121,38 @@ def packs() -> dict[str, Pack]:
             raise ValueError(f"the pack {pack.name} is declared twice")
         out[pack.name] = pack
     return out
+
+
+def _url(base: str, source: str) -> str:
+    """``base + source``, quoted; the member of an archive stays behind a ``!`` (``_take``)."""
+    archive, _, member = source.partition("!")
+    return base + urllib.parse.quote(archive) + (f"!{member}" if member else "")
+
+
+def _taker(download: Callable[[str], bytes]) -> Callable[[str], bytes]:
+    """``download`` that also takes one member out of a ZIP (``url!member``); an archive is downloaded once."""
+    archives: dict[str, Future] = {}
+    lock = threading.Lock()
+
+    def take(url: str) -> bytes:
+        archive, _, member = url.partition("!")
+        if not member:
+            return download(url)
+        with lock:
+            first = archive not in archives
+            got = archives.setdefault(archive, Future())
+        if first:
+            try:
+                got.set_result(download(archive))
+            except BaseException as exc:
+                got.set_exception(exc)
+        try:
+            with zipfile.ZipFile(io.BytesIO(got.result())) as z:
+                return z.read(member)
+        except (KeyError, zipfile.BadZipFile) as exc:
+            raise ValueError(f"{archive}: no member {member!r} could be read") from exc
+
+    return take
 
 
 def _named(names: Iterable[str] | None) -> list[Pack]:
@@ -166,9 +204,11 @@ def fetch(names: Iterable[str] | None = None, *, folder: str | Path | None = Non
             if not (path.is_file() and path.stat().st_size == f.bytes and sha256_file(path) == f.sha256):
                 todo.append((pack, f, path))
 
+    take = _taker(download)
+
     def one(item) -> None:
         pack, f, path = item
-        data = download(f.url)
+        data = take(f.url)
         if hashlib.sha256(data).hexdigest() != f.sha256:
             raise ValueError(f"{pack.name}, {f.name}: the downloaded file is not the one that was recorded")
         _write(path, data)
@@ -198,10 +238,11 @@ def pin(manifest: str | Path, *, jobs: int = 8, download: Callable[[str], bytes]
     path = Path(manifest)
     d = json.loads(path.read_text(encoding="utf-8"))
     todo = [(file, f) for file, f in d["files"].items() if not f.get("sha256")]
+    take = _taker(download)
 
     def one(item) -> None:
         file, f = item
-        data = download(d["base"] + urllib.parse.quote(f["from"]))
+        data = take(_url(d["base"], f["from"]))
         if data.startswith(b"version https://git-lfs"):
             raise ValueError(f"{f['from']}: a Git LFS pointer, not the file (use the media host in \"base\")")
         f["sha256"], f["bytes"] = hashlib.sha256(data).hexdigest(), len(data)

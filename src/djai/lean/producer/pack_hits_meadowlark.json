@@ -1,0 +1,15 @@
+{
+ "pack": "hits-meadowlark",
+ "title": "Meadowlark Factory Library (Kickmess kicks)",
+ "page": "https://github.com/BillyDM/meadowlark-factory-library",
+ "base": "https://raw.githubusercontent.com/BillyDM/meadowlark-factory-library/9e99c929508cd6c59bffd8cd953525b712bf9af1/",
+ "license": "CC0-1.0",
+ "license_url": "https://github.com/BillyDM/meadowlark-factory-library/blob/9e99c929508cd6c59bffd8cd953525b712bf9af1/README.md",
+ "evidence": "All samples and presets found in this repo are licensed under the Creative Commons Zero (CC0) license.",
+ "credit": "",
+ "files": {
+  "Drums - One Shot/Kicks/Deep/Kickmess Deep 1.wav": {"from": "Drums - One Shot/Kicks/Deep/Kickmess Deep 1.wav", "sha256": "b46b70b936d6828ba9898774926e0b0012f88721d792aea982866e0db030d544", "bytes": 63248},
+  "Drums - One Shot/Kicks/Distorted/Kickmess Distorted 1.wav": {"from": "Drums - One Shot/Kicks/Distorted/Kickmess Distorted 1.wav", "sha256": "c51c957d8b76eabdfb08fc1196618cd68c9cc4b446882d43429f86d1488a628a", "bytes": 125264},
+  "Drums - One Shot/Kicks/Snappy/Kickmess Snappy 1.wav": {"from": "Drums - One Shot/Kicks/Snappy/Kickmess Snappy 1.wav", "sha256": "3c6ff4c75dfaedcc73addae4d68e1479e62dd4f2b4b226ff9ac796a64287e079", "bytes": 47660}
+ }
+}
