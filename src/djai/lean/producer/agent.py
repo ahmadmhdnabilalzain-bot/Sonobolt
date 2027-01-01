@@ -259,8 +259,15 @@ def _drum(material, like: str = "", want: list | str = (), n: int = 5) -> str:
     return drum_map.tool(material, like, want, n)
 
 
+def _kick_choice(material, style: str = "club", bass: str = "bass.sub", key: str | None = None, bpm: float | None = None) -> str:
+    """style, bass: your bass sound: the kick to write, tuned to a note of the home chord, lined up and set against the bass."""
+    from . import kick_choice               # deferred: it plays the kicks it chooses among
+
+    return kick_choice.tool(material, key=key, style=style, bpm=bpm, bass=bass)
+
+
 TOOLS: dict[str, Callable] = {"tune": _tune, "chords": _chords, "song": _song, "words": _sung, "sound": _sound,      # tool(material, **args) -> text
-                              "drum": _drum, "how": _how, "step": _step}
+                              "drum": _drum, "kick_choice": _kick_choice, "how": _how, "step": _step}
 
 
 def _writing():
