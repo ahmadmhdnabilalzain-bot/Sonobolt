@@ -181,6 +181,14 @@ def spread(work: Callable, items) -> list:
         return list(pool.map(work, items))
 
 
+def peak_db(peaks: np.ndarray) -> float:
+    """The level of a signal's own peaks: the 99.9th percentile of its block peaks, dBFS, so that one stray spike does not
+    move it. Clipping and saturation are counted from here (the loud level of ``loud_db`` can lie 10 dB under the hits of a
+    drum part, measured on the drum parts of three songs)."""
+    heard = peaks[peaks > 1e-6]
+    return float(to_db(np.percentile(heard, 99.9))) if len(heard) else FLOOR_DB
+
+
 def oversampled(x: np.ndarray, change: Callable[[np.ndarray], np.ndarray], times: int = 4,
                 chunk: int = 1 << 13, over: float = 0.0, pad: int = 64) -> np.ndarray:
     """``change(u) - u`` worked out at ``times`` the rate and brought back down: what a curve adds to ``x``. Zero where

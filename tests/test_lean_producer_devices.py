@@ -335,6 +335,12 @@ def test_silence_and_a_few_frames_do_no_harm():
             assert x.any() or not y.any(), kind
 
 
+def test_the_meter_of_the_master_is_the_limiters():
+    from djai.lean.producer.devices_master import _true_peak
+    x = noise(2.0, 0.2) + sine(9000, 2.0, 0.5)
+    assert _true_peak(x, chunk=1000) == pytest.approx(true_peak_dbtp(x)[0], abs=1e-6)
+
+
 def test_master_without_a_target_only_holds_the_ceiling():
     quiet = sine(220, 2.0, 0.3)
     assert np.array_equal(d.run(d.strip("master"), quiet), quiet)
