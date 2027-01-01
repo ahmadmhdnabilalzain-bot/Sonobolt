@@ -173,29 +173,21 @@ def for_render(score: dict, rendered, material=None) -> list[dict]:
 
 
 def apply(score: dict, answer: dict) -> dict:
-    """A copy of ``score`` with the answer written in: bells on the track's strip (marked as the engineer's; the deeper of
-    two stays, so asking twice cuts no more), levels as a move held over this drop only."""
+    """A copy of ``score`` with the answer written in, as the engineer writes: bells on the track's strip (a recording's
+    strip gets nothing its style forbids; the deeper of two bells stays, so asking twice cuts no more), levels in the one
+    move by sections; a track that moves its level in its own way keeps that and gets the step on "level"."""
     out = copy.deepcopy(score)
-    first, end = answer["from"], answer["to"]
+    span = (answer["from"], answer["to"])
     for move in answer["moves"]:
-        track = next(t for t in out["tracks"] if t["name"] == move["track"])
+        name = move["track"]
+        track = next(t for t in out["tracks"] if t["name"] == name)
         if bell := move.get("bell"):
-            bands = engineer._device(out, track["name"], _role(track), "eq").setdefault("bands", [])
+            bands = engineer._device(out, name, _role(track), "eq").setdefault("bands", [])
             same = next((b for b in bands if b[0] == bell["hz"]), None)
             if same:
                 same[1] = min(same[1], bell["db"])
             elif len(bands) < 8:
                 bands.append([bell["hz"], bell["db"], bell["q"]])
-            continue
-        points = [list(p) for p in (track.get("moves") or {}).get("level") or [[1, 0.0]]]
-        if any(len(p) > 2 and p[2] != "hold" for p in points) or any(len(p) == 2 for p in points[1:]):
-            engineer._level(out, track["name"], move["level_db"])          # the producer's own ramps stay: all over
-            continue
-        value = {p[0]: float(p[1]) for p in points}
-        at = lambda bar: next((v for b, v in sorted(value.items(), reverse=True) if b <= bar), 0.0)
-        value.setdefault(first, at(first))
-        value.setdefault(end, at(end))
-        for bar in [b for b in value if first <= b < end]:
-            value[bar] = round(value[bar] + move["level_db"], 1)
-        track.setdefault("moves", {})["level"] = [[b, v, "hold"] if b > 1 else [b, v] for b, v in sorted(value.items())]
+        elif not engineer._section_level(out, name, [span], move["level_db"]):
+            engineer._level(out, name, move["level_db"])
     return out

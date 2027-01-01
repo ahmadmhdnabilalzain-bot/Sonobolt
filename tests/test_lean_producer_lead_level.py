@@ -100,3 +100,12 @@ def test_a_lead_track_that_is_silent_in_the_drop_is_not_touched():
     score["tracks"].append({"name": "tease", "sound": "x.lead", "role": "lead"})
     parts["tease"] = np.zeros_like(parts["hook"])
     assert [m["track"] for m in ll.lead_level(score, parts, R, DROP)["moves"]] == ["hook"]
+
+
+def test_a_track_that_moves_its_level_its_own_way_keeps_that_move():
+    score, parts = made(1.0, drums=noise(8000, 14000))
+    own = [[1, -3.0], [9, 0.0, "linear"]]
+    score["tracks"][0]["moves"] = {"level": own}
+    got = ll.lead_level(score, parts, R, DROP)
+    hook = ll.apply(score, got)["tracks"][0]
+    assert hook["moves"]["level"] == own and hook["level"] == got["moves"][0]["level_db"]
