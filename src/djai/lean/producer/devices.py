@@ -6,6 +6,8 @@
     y = run(d, x)                                               # (frames, 2) float32 at 44.1 kHz in, the same out
     y = run(preset("bass", "club"), x)                          # a starting chain for a role in a style
     problems([{"kind": "compressor", "ratio": 4}])              # what is wrong with a score's "strip"; [] here
+    y = run(chain_of([{"kind": "compressor", "ratio": 4}]), x)  # and the chain it means
+    grooved([(0, 1), (0, 3)], grooves()["swing.medium"], 0.5)   # a track's "groove": (bar, step) moved half the way
     y = run(strip("duck", hits=times, bpm=122, depth_db=9, beats=0.5), x)     # the score's "duck"
     y = run(strip("move", what="highpass", curve=hz_per_frame), x)           # the score's "moves", already drawn
     wet = run(returns("hall"), sent)                            # the score's "sends": room, hall, echo
@@ -30,7 +32,7 @@ import numpy as np
 
 from .devices_base import Choice, Data, Num, Strip, gain
 from .devices_dyn import Compressor, DeEsser, Duck, DynamicEQ, Glue, Transient
-from .devices_groove import Groove, grooves
+from .devices_groove import Groove, grooved, grooves
 from .devices_groove import manual as groove_manual
 from .devices_master import CEILING_DBTP, Master
 from .devices_moves import Move
@@ -141,6 +143,13 @@ def problems(chain) -> list[str]:
     return out
 
 
+def chain_of(steps) -> Chain:
+    """The ``Chain`` of a score's ``strip``; ``ValueError`` with the ``problems`` when it has any."""
+    if wrong := problems(steps):
+        raise ValueError("; ".join(wrong))
+    return Chain(steps=list(steps))
+
+
 def strip(kind: str, **settings) -> Strip:
     """One device of the desk, its settings checked: ``ValueError`` says what is wrong."""
     if kind not in KINDS:
@@ -192,13 +201,20 @@ def clear(name: str) -> dict:
 
 
 def manual() -> str:
-    """Every device a score's ``strip`` may hold with its settings, the others in a line each, and the grooves."""
-    rows = [f"- {kind}: {c.words}" + "".join(f"\n    {p.said(name)}" for name, p in c.PARAMS.items() if name != "key")
-            for kind, c in KINDS.items() if kind not in NOT_IN_A_STRIP]
-    rest = [f"- {kind} (not in a strip; {how}): {KINDS[kind].words}" for kind, how in NOT_IN_A_STRIP.items()]
-    return ("THE DEVICES (in a score: \"strip\": [{\"kind\": \"eq\", \"highpass\": 120}, ...]; a setting left out is "
-            "at its usual value)\n" + "\n".join(rows + rest) + "\n\n" + groove_manual())
+    """Every device a score's ``strip`` may hold, in the score's own notation, the others in a line each, and the grooves."""
+    rows = []
+    for kind, c in KINDS.items():
+        if kind in NOT_IN_A_STRIP:
+            continue
+        needs = ' Give "bpm" in a strip.' if kind == "echo" else ""
+        rows.append(f'- {{"kind": "{kind}"}}: {c.words}.{needs}')
+        rows += ["    " + ('"steps": [{"kind": ...}, ...]: devices, in order' if name == "steps" else p.said(f'"{name}"' if isinstance(p, Data) else f'"{name}":'))
+                 for name, p in c.PARAMS.items() if name != "key"]
+    rest = [f'- {kind} (not in a strip; {how}): {KINDS[kind].words}' for kind, how in NOT_IN_A_STRIP.items()]
+    example = '"strip": [{"kind": "eq", "highpass": 120, "bands": [[900, -3, 1.4]]}, {"kind": "compressor", "ratio": 4}]'
+    return (f"THE DEVICES. In a score: {example}. A setting left out is at its usual value; 'why' may stand beside any.\n"
+            + "\n".join(rows + rest) + "\n\n" + groove_manual())
 
 
-__all__ = ["problems", "strip", "chain", "run", "preset", "bus", "master", "returns", "clear", "manual", "grooves", "Groove", "Strip", "Chain",
+__all__ = ["problems", "chain_of", "grooved", "strip", "chain", "run", "preset", "bus", "master", "returns", "clear", "manual", "grooves", "Groove", "Strip", "Chain",
            "KINDS", "STYLES", "CEILING_DBTP", "Choice"]
