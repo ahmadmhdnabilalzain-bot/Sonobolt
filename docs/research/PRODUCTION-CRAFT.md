@@ -189,9 +189,8 @@ which shows that it runs and says nothing about how a remix sounds. The agent do
 
 ### What a professional desk has and the studio lacks
 
-- A noise gate or breath editor for the split parts.
-- A finder for narrow resonances.
-- Mid/side or band-wise width on the master, and clip and limit depth settable in the score.
+- A breath editor for the split voice (the devices part has since added a gate, a resonance tamer and a mid/side device).
+- A resonance or mid/side setting on the master that a score can reach, and the limiter's own depth.
 - A dynamic EQ keyed by another track.
 - A punch or depth measure (a phone-speaker line came with the checks part).
 - Export of versions (extended, radio, instrumental, acapella).

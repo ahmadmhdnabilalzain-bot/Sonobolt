@@ -1334,3 +1334,16 @@ listen_for = "Boom, boxiness or a thin top against finished records. In numbers:
 basis = "measured"
 source = "DJAI-691 and docs/research/PRODUCTION-CRAFT.md"
 own = "The releases are mostly pop, measured on their loud passages, compressed files; nothing was listened to."
+
+[[entry]]
+id = "production.export-the-versions"
+stages = ["remix"]
+symptoms = ["too_long"]
+when = "The remix is finished and has to be handed over."
+unless = "Only one version was asked for."
+do = "Write the extended club mix, a radio edit, the instrumental and the a cappella from the one score, then check each: the instrumental and the a cappella as long as the extended mix, none of them silent, each starting and ending clean."
+because = "A DJ needs the long one, a station the short one, and the other two let the record be played with and over."
+listen_for = "A version that is missing, silent or cut short. In numbers: the lengths of the instrumental and the a cappella against the extended mix."
+basis = "practice"
+source = "DJAI-699 and docs/PRODUCER-FIFTY-STEPS.md"
+own = "What to check in each; no source was read for it."
