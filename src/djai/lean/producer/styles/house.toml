@@ -11,6 +11,10 @@ slap: slap house, 124 BPM, straight, a short hard kick and a plucked syncopated 
 doubled an octave up, master -8 LUFS. For a minor-key chorus that can take speeding up.
 deep: deep house, 122 BPM, swing 0.16, soft kick, warm sevenths and ninths, round sub, the voice close and dry, master -10 LUFS.
 For an intimate, sung song.
+What the first render of a real song taught (piano, one song, measured, not heard): keep a sixteenth shaker running wherever the
+drums play, or there are fewer onsets than in the original; give the drops a conga; in a build keep the kick until the last two
+bars and take the roll into sixteenths; use a clap that hits on the beat (clap.snap: the bodies of clap.house, clap.club and
+clap.tight come 20 to 37 ms late); clip the drum bus (relative ceiling -5 dB), or the master stays about 2 LU under its target.
 Against the balance below: slap lifts the bass 2 dB and ducks it 9 dB, and drops the chords from the drop; tech drops the
 chords 3 dB; deep drops snare and hats 2 dB.
 """
@@ -137,7 +141,7 @@ fill = true
 role = "snare"
 name = "two and four"
 sound = "clap"
-want = "house clap; slap: a short dry snap"
+want = "a clap or snap whose body is on the beat, as clap.snap; slap: short and dry"
 energy = [0.3, 1.0]
 pattern = "....X.......X..."
 
@@ -348,6 +352,15 @@ pattern = "x..x..x...x.x..."
 
 [[drums]]
 role = "percussion"
+name = "piano: conga"
+variant = "piano"
+sound = "perc"
+want = "conga, quiet, off to one side (perc.conga_high)"
+energy = [0.8, 1.0]
+pattern = "...g..o....g..o.|...g..o..g.g..o."
+
+[[drums]]
+role = "percussion"
 name = "piano: tambourine"
 variant = "piano"
 sound = "perc"
@@ -530,6 +543,25 @@ sections = [
 ]
 
 [[arrangements]]
+name = "piano: the singer whole"
+variant = "piano"
+extended = true
+words = "the singer in two long passages in the song's order, at its own pitch, one short line coming back in the instrumental drop and the break; tried once on a 155-bar song: no faults measured, not heard"
+sections = [
+  {kind = "intro", bars = 16, energy = 0.55, roles = ["kick", "hats", "percussion", "chords"]},
+  {kind = "verse", bars = 20, energy = 0.5, roles = ["kick", "hats", "percussion", "voice", "chords"]},
+  {kind = "verse", bars = 8, energy = 0.6, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "chords"]},
+  {kind = "build", bars = 8, energy = 0.7, roles = ["kick", "snare", "percussion", "voice", "chords", "fx"]},
+  {kind = "drop", bars = 32, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "fx"]},
+  {kind = "break", bars = 12, energy = 0.35, roles = ["voice", "chords", "fx"]},
+  {kind = "verse", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion", "voice", "chords"]},
+  {kind = "verse", bars = 8, energy = 0.6, roles = ["kick", "hats", "percussion", "bass", "voice", "chords"]},
+  {kind = "build", bars = 8, energy = 0.75, roles = ["kick", "snare", "percussion", "voice", "chords", "fx"]},
+  {kind = "drop", bars = 24, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "fx"]},
+  {kind = "outro", bars = 16, energy = 0.5, roles = ["kick", "snare", "hats", "percussion"]},
+]
+
+[[arrangements]]
 name = "tech: hook loop"
 variant = "tech"
 words = "tech house: the vocal loop early, the groove changing every 8 bars, one short breakdown before the long drop"
@@ -583,7 +615,7 @@ words = "take the bass out and raise a high-pass on the song's music; a riser ov
 into = "drop"
 fx = ["snare_roll", "silence", "impact", "crash"]
 bars = 4
-words = "roll from eighths to thirty-seconds, one beat of silence with only the voice, impact and crash on the one; deep house keeps just the crash"
+words = "roll from eighths into sixteenths, the kick gone for the last two bars, one beat of silence with only the voice, impact and crash on the one; deep house keeps just the crash"
 
 [[transitions]]
 into = "chorus"

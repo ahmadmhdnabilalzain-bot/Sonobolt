@@ -27,3 +27,9 @@ One style file with four variants (`variant` = `piano`, `tech`, `slap`, `deep`, 
    are still one value a style. Per-variant values live only in words.
 2. `fits()` judges the whole 118 to 128 range, so it can call a song a good fit that suits only one variant.
 3. One bass sound a style; slap (plucked bass plus sine), tech and deep need different ones (said in each clip's words).
+
+## Tried on a real song
+`docs/proof/producer-house-s99/`: a hand-written piano-house score for store song 99 on the joined tree, four rounds, ending
+with 32 checks ok, 1 unsure, 0 faults, 2 not measured. Not heard. The style file was corrected from it: sixteenth shaker,
+conga in the drops, kick until the last two bars of a build, a clap that hits on the beat, a clip on the drum bus, and an
+extended arrangement `piano: the singer whole`.
