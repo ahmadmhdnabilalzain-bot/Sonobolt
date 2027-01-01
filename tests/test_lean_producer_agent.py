@@ -523,7 +523,7 @@ def test_he_sees_how_each_track_stood_in_the_mix(tmp_path):
     class Desk(Studio):
         def render(self, s, material, bars=None):
             rendered = super().render(s, material, bars)
-            rendered.report = {"master": {"lufs": -8.4, "target": -8.0, "peak_dbtp": -1.0, "max_reduction_db": 7.5},
+            rendered.report = {"master": {"lufs": -8.4, "asked_lufs": -8.0, "true_peak_dbtp": -1.0, "max_limiting_db": 8.0, "reached": True},
                                "tracks": {"kick": {"role": "kick", "loudness": -14.2, "peak_db": -3.1, "plays": "1-16", "level_db": 0},
                                           "pad": {"role": "chords", "loudness": None, "peak_db": None, "plays": ""}}}
             return rendered
@@ -533,7 +533,11 @@ def test_he_sees_how_each_track_stood_in_the_mix(tmp_path):
     asked = model.asked[1][1]
     assert "kick (kick): -14.2 LUFS, peak -3.1 dB, bars 1-16" in asked
     assert "pad (chords): silent" in asked
-    assert "master: -8.4 LUFS (asked -8), true peak -1 dB, the limiter takes 7.5 dB at most" in asked
+    assert "master: -8.4 LUFS (asked -8), true peak -1 dB\n" in asked
+
+
+def test_a_figure_the_master_report_does_not_give_is_left_out_not_shown_as_zero():
+    assert agent.desk({"master": {"lufs": -9.6}}) == "master: -9.6 LUFS"
 
 
 class Listener:

@@ -288,7 +288,8 @@ def findings(lines: list[dict]) -> str:
 
 
 def desk(report) -> str:
-    """How each track stood in the mix and what the master did, from the renderer's report; "" when it says neither."""
+    """How each track stood in the mix and how loud the master came out, from the renderer's report; "" when it says neither.
+    What the limiter had to do is among the renderer's warnings."""
     if not isinstance(report, dict):
         return ""
     out = []
@@ -296,9 +297,10 @@ def desk(report) -> str:
         said = "silent" if t.get("loudness") is None else f"{t['loudness']:g} LUFS, peak {t['peak_db']:g} dB, bars {t['plays']}"
         out.append(f"- {name} ({t.get('role')}): {said}" + (f", level {t['level_db']:+g} dB of yours" if t.get("level_db") else "")
                    + (f", masked in bars {t['masked_bars']}" if t.get("masked_bars") else ""))
-    if (m := report.get("master") or {}).get("lufs") is not None:
-        out.append(f"master: {m['lufs']:g} LUFS (asked {m.get('target', 0):g}), true peak {m.get('peak_dbtp', 0):g} dB, the limiter takes "
-                   f"{m.get('max_reduction_db', 0):g} dB at most")
+    m = report.get("master") or {}
+    figures = (("lufs", "master: {:g} LUFS"), ("asked_lufs", " (asked {:g})"), ("true_peak_dbtp", ", true peak {:g} dB"))
+    if m.get("lufs") is not None:
+        out.append("".join(said.format(m[key]) for key, said in figures if m.get(key) is not None))
     return "\n".join(out)
 
 
