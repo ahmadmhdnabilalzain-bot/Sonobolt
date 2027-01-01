@@ -42,6 +42,7 @@ WINDOW = (8, 16)                                 # bars of the chorus
 CLIP_DBFS, PEAK_DBFS, FADE_S = -18.0, -1.0, 0.005
 VOICE_PARTS = ("voice", "lead", "backing")
 DRUM_ROLES = ("kick", "snare", "hats", "percussion")
+SINGER_MOST = 2                                  # semitones the singer may be moved without a reason in the score
 MELODY = ("hook", "sung", "riff", "verse")          # which of the played tunes counts as "the melody"
 PARTS = {"voice": "The singer", "drums": "Drums", "bass": "Bass", "melody": "Melody instruments"}
 GM_DRUM = {"kick": 36, "snare": 38, "hats": 42, "percussion": 39}
@@ -58,6 +59,7 @@ class Studio:
         self.load, self.render = material.load, render.render
         self.notes_of, self.clock, self.signature = render_parts.notes_of, render_parts.Clock, render_parts.signature
         self.tune_rows, self.sounds, self.pitch_track = render_parts.tune_rows, sound_registry.sounds, tunes.pitch_track
+        self.transposition = render_parts.transposition
         self.tempo = measured_tempo
 
 
@@ -80,7 +82,8 @@ def _db(x: np.ndarray) -> float:
 
 # --------------------------------------------------------------------------- which places
 def _voice_takes(score: dict) -> list[dict]:
-    """``a, b`` song bars, ``at, end`` remix bars, ``s`` remix bars a song bar, for every take of the singer."""
+    """``a, b`` song bars, ``at, end`` remix bars, ``s`` remix bars a song bar, ``pitch`` semitones it is moved, ``why`` the
+    score gives (on the play or its track), for every take of the singer."""
     out = []
     for track in score.get("tracks") or []:
         if track.get("part") not in VOICE_PARTS:
@@ -88,7 +91,8 @@ def _voice_takes(score: dict) -> list[dict]:
         for play in track.get("play") or []:
             if "take" in play:
                 (a, b), s = play["take"], play.get("stretch", 1)
-                out.append({"a": a, "b": b, "at": play["at"], "s": s, "end": play["at"] + (b - a) * s})
+                out.append({"a": a, "b": b, "at": play["at"], "s": s, "end": play["at"] + (b - a) * s, "pitch": play.get("pitch", 0),
+                            "why": play.get("why") or track.get("why")})
     return out
 
 
@@ -180,7 +184,7 @@ def placing(rendered_voice: np.ndarray, window: dict, score: dict, material) -> 
     made whole, as the renderer makes it, and the window cut out of it."""
     rate, bpm = material.rate, float(score["bpm"])
     take = next(t for t in _voice_takes(score) if t["a"] - 1e-6 <= window["a"] and window["b"] <= t["b"] + 1e-6 and abs(t["at"] + (window["a"] - t["a"]) * t["s"] - window["from"]) < 1e-6)
-    whole = _mono(material.take("voice", take["a"], take["b"], bpm, stretch=take["s"]))
+    whole = _mono(material.take("voice", take["a"], take["b"], bpm, stretch=take["s"], **({"pitch": take["pitch"]} if take["pitch"] else {})))
     start = int(round((window["from"] - take["at"]) * 240.0 / bpm * rate))
     wanted = whole[start:start + len(rendered_voice)]
     n = min(len(wanted), len(rendered_voice))
@@ -434,6 +438,19 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
     check("notes", written and heard * 2 >= written and right >= NOTE_SHARE * heard,
           f"the new instrument ({new_track['sound']}): {right} of {heard} notes heard as written, {written} written alone")
 
+    # ---- the singer's key: a take is moved only by its own ``pitch``; the song's tune on a new instrument follows the score's key
+    takes = _voice_takes(score)
+    moves = sorted({t["pitch"] for t in takes}, key=abs)
+    far = [t["pitch"] for t in takes if abs(t["pitch"]) > SINGER_MOST and not t["why"]]
+    if takes:
+        check("singer moved", not far, f"the singer was moved by {', '.join(f'{p:+g}' for p in moves)} semitones" + (
+            f": more than {SINGER_MOST} and the score gives no reason" if far else ""))
+    shift = studio.transposition(material.key, score.get("key"))
+    tune_played = any("tune" in p for t in score.get("tracks") or [] if "sound" in t for p in t.get("play") or [])
+    if takes and tune_played:
+        apart = max(((shift - p + 6) % 12 - 6 for p in moves), key=abs)
+        check("singer's key", not apart, "the singer and the song's tune on the new instruments are in one key" if not apart else
+              f"the new instruments play the song's tune {abs(apart):g} semitones from where the singer sings it")
     original = _mono(material.song.read("mix", 0, len(material.song.audio["mix"])))
     remix, remix_rate = sf.read(run / "remix.flac", dtype="float32", always_2d=True)
     keys = {}
@@ -497,6 +514,9 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
     hook = material.tunes.get("hook")
     if hook is not None and unplayed(hook) and (hook.part not in VOICE_PARTS or tune.part in VOICE_PARTS):
         shown.append(f"No new instrument plays the {'sung ' if hook.part in VOICE_PARTS else 'song' + chr(39) + 's '}hook in this remix.")
+    shown.append("The singer was not moved." if not any(moves) else f"The singer was moved by {', '.join(f'{p:+g}' for p in moves)} semitones.")
+    if shift and tune_played:
+        shown.append(f"The new instruments play the song's tune moved by {shift:+d} semitones.")
     if all(t.part in VOICE_PARTS for t in material.tunes.values()):
         shown.append("No instrument figure that returns was read in this song.")
     (work / "5_key_and_tempo.txt").write_text("\n".join([*said, "Key and tempo were read from the two recordings themselves.", *shown, ""]), encoding="utf-8")
