@@ -106,8 +106,8 @@ START_LIMIT_BARS = 9  # beat 1 to the first sung phrase (DJAI-478): our 8 bars a
 WHISPER_MODEL = "large-v3-turbo"  # song_map's own default
 PICKUP_BREAK_DB = 20.0  # a voice this far under the pick-up's own level is a pause: what is sung before it is not the pick-up
 VOCAL_LIMIT_DB = -20.0  # leftover vocal per intro bar, dB under the groove (INTROS-V3 acceptance 5)
-# A vocal stem that moves no more than this from frame to frame is held like an instrument's chord. Measured on 11 songs:
-# the held chord of song 81 reads 1.5 to 4.0, its sung verse 5.1 at the 1st percentile and 7.5 at the middle.
+# A partial that moves no more than this from frame to frame, over a syllable, is held like an instrument's note. The
+# held chord of song 81 moves 1.5 to 4.0, its sung verse 5.1 at the 1st percentile and 7.5 at the middle.
 HELD_MAX_CENTS = 4.5
 NEEDS = ("none", "reinforce", "beat")        # beat_layer.needs()["action"]
 MAX_RELISTENS = 1  # one rebuild is heard again: each listen is paid for, so two ``verify`` calls a track at most
@@ -834,9 +834,10 @@ def _vocal_residues(song: Song, groove: Groove) -> list[float]:
 
 def held_chord_bars(song: Song, groove: Groove, residues: list[float]) -> set[int]:
     """The intro bars (0 = first) over ``VOCAL_LIMIT_DB`` whose "voice" is a held chord the splitter shares between the
-    vocal and the melody stem: an instrument cut in two, so not a voice. Looked at only for a bar that raised the alarm,
-    and only when every stretch of it over the limit is held (``HELD_MAX_CENTS``) and the melody stem explains the vocal
-    stem there (``groove_loop.SPLIT_STEM_DB``, at the middle of those stretches)."""
+    vocal and the melody stem: an instrument cut in two, so not a voice. Looked at only for a bar that raised the alarm.
+    In every stretch the alarm hears (read as it reads: ``groove_loop.voice_left``), what is left of the vocal stem without
+    its held partials (``stem_clean.unheld_part``) may not raise the alarm by itself, and the melody stem explains the
+    vocal stem there (``groove_loop.SPLIT_STEM_DB``, at the middle of those stretches)."""
     over = [i for i, value in enumerate(residues) if value > VOCAL_LIMIT_DB]
     if not over or "other" not in getattr(song, "stems", {}):
         return set()
@@ -844,19 +845,21 @@ def held_chord_bars(song: Song, groove: Groove, residues: list[float]) -> set[in
     gain = np.float32(groove.report.get("stem_gain", 1.0))
     vocals, melody = (loops.render_like(song.stems[k], song, groove) * gain for k in ("vocals", "other"))
     size, step = int(loops.VOICE_LEFT_S * song.rate), int(loops.VOICE_LEFT_STEP_S * song.rate)
+    pad = int(0.4 * song.rate)                  # a partial is followed over the bar's edges
     held = set()
     for i in over:
         a, b = int(round(i * song.bar)), int(round((i + 1) * song.bar))
         if i == groove.n_bars - 1:
             b -= _pickup_frames(song, groove)
+        lo, hi = max(a - pad, 0), min(b + pad, len(vocals))
+        rest = clean.unheld_part(vocals[lo:hi], song.rate, HELD_MAX_CENTS)
         last = max(b - a - size, 0)
         shared = []
         for s in (*range(0, last, step), last):
             w = slice(a + s, min(a + s + size, b))
-            if clean.residue_db(groove.audio[w], vocals[w], song.rate) <= VOCAL_LIMIT_DB:
+            if loops.voice_left(groove.audio[w], vocals[w], song.rate) <= VOCAL_LIMIT_DB:
                 continue
-            moved = clean.pitch_movement_cents(vocals[w], song.rate)
-            if moved is None or moved > HELD_MAX_CENTS:
+            if loops.voice_left(groove.audio[w], rest[w.start - lo: w.stop - lo], song.rate) > VOCAL_LIMIT_DB:
                 shared = []
                 break
             shared.append(clean.residue_db(vocals[w], melody[w], song.rate))

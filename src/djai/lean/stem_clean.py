@@ -21,8 +21,6 @@ Nothing here is listening-accepted.
 
 from __future__ import annotations
 
-from math import gcd
-
 import numpy as np
 from scipy.ndimage import (
     binary_dilation,
@@ -31,7 +29,7 @@ from scipy.ndimage import (
     uniform_filter,
     uniform_filter1d,
 )
-from scipy.signal import correlate, istft, resample_poly, stft
+from scipy.signal import correlate, istft, stft
 
 NFFT, HOP = (
     2048,
@@ -54,6 +52,7 @@ SMOOTH = (
     3,
     3,
 )  # gain smoothed over (bins, frames): lone open or shut bins are musical noise
+HELD_STRETCH_S = 0.2  # a partial is judged over this long: a syllable
 REPEAT_MIN_SIM = (
     0.80  # spectral cosine a bar needs to count as a repeat of the same music
 )
@@ -126,29 +125,53 @@ def residue_db(audio: np.ndarray, vocals: np.ndarray, rate: int) -> float:
     return max(_db(excess / total) if excess > 0 else -60.0, -60.0)
 
 
-def pitch_movement_cents(x: np.ndarray, rate: int) -> float | None:
-    """How far the loudest partials of ``x`` (``(frames, 2)``) move from one 12 ms frame to the next, in cents, weighted by
-    their level. A held chord of an instrument stays within a few cents; singing, with its vibrato, slides and syllables,
-    moves more. None: no partial to follow. Limit: a voice held perfectly still reads like an instrument."""
-    low, size, hop = 22050, 4096, 256
-    common = gcd(low, rate)
-    mono = resample_poly(x.mean(axis=1, dtype=np.float64), low // common, rate // common)
-    freqs, _, spec = stft(mono, fs=low, nperseg=size, noverlap=size - hop)
-    mag = np.abs(spec[freqs <= 4000.0])
-    frames = []
-    for column in mag.T:
-        peak = np.flatnonzero((column[1:-1] > column[:-2]) & (column[1:-1] >= column[2:])) + 1
-        peak = peak[(freqs[peak] > 100.0) & (column[peak] > column.max() * 0.18)]      # within 15 dB of the loudest
-        peak = peak[np.argsort(column[peak])[::-1][:8]]
-        a, b, c = (np.log(column[peak + k] + EPS) for k in (-1, 0, 1))
-        exact = (peak + 0.5 * (a - c) / (a - 2 * b + c - EPS)) * low / size            # the top of a parabola
-        frames.append((1200 * np.log2(exact), column[peak]))
-    moves = []
-    for (now, level), (after, _) in zip(frames, frames[1:]):
-        if len(now) and len(after):
-            far = np.minimum(np.abs(now[:, None] - after[None, :]).min(axis=1), 100.0)
-            moves.append(float(np.average(far, weights=level)))
-    return float(np.mean(moves)) if moves else None
+def unheld_part(x: np.ndarray, rate: int, max_cents: float) -> np.ndarray:
+    """``x`` (``(frames, 2)``, both channels together as the leftover-voice alarm hears them) less its held partials,
+    ``(frames, 2)``. A partial is held where, over ``HELD_STRETCH_S`` around it (a syllable), it moves no more than
+    ``max_cents`` from one frame to the next on average, and lasts at least that long. All else stays: partials that move
+    or are shorter, noise, consonants. Judged partial by partial, so a loud held chord cannot hide a voice that moves.
+    Limit: a voice held perfectly still reads like an instrument."""
+    mono = x.mean(axis=1, dtype=np.float64)
+    size = 2 ** int(round(np.log2(0.186 * rate)))
+    hop = size // 16
+    freqs, _, spec = stft(mono, fs=rate, nperseg=size, noverlap=size - hop)
+    mag = np.abs(spec)
+    top = int(np.searchsorted(freqs, 6000.0))
+    floor = mag[:top].max() * 10 ** (-50 / 20) if mag.size else 0.0
+    peaks = []
+    for column in mag[:top].T:
+        k = np.flatnonzero((column[1:-1] > column[:-2]) & (column[1:-1] >= column[2:])) + 1
+        k = k[(freqs[k] > 80.0) & (column[k] > floor)]
+        a, b, c = (np.log(column[k + d] + EPS) for d in (-1, 0, 1))
+        exact = (k + 0.5 * (a - c) / (a - 2 * b + c - EPS)) * rate / size            # the top of a parabola
+        peaks.append((k, 1200 * np.log2(exact)))
+    tracks, open_ = [], {}
+    for t, (k, cents) in enumerate(peaks):
+        now = {}
+        for i in np.argsort(mag[k, t])[::-1]:           # the strongest first: a faint peak beside it takes no track of its
+            near = [(abs(cents[i] - track[-1][2]), j) for j, track in open_.items()]
+            far, j = min(near, default=(np.inf, None))
+            if far <= 100.0:
+                track = open_.pop(j)
+            else:
+                track = []
+                tracks.append(track)
+            track.append((t, int(k[i]), float(cents[i])))
+            now[id(track)] = track
+        open_ = now
+    held = np.zeros(mag.shape, bool)
+    long = max(int(round(HELD_STRETCH_S * rate / hop)), 2)
+    for track in tracks:
+        if len(track) < long:
+            continue
+        moves = np.minimum(np.abs(np.diff([c for _, _, c in track])), 100.0)
+        local = uniform_filter1d(moves, long, mode="nearest")
+        for n, (t, k, _) in enumerate(track):
+            if local[min(n, len(local) - 1)] <= max_cents:
+                held[max(k - 3, 0): k + 4, t] = True
+    _, rest = istft(np.where(held, 0.0, spec), fs=rate, nperseg=size, noverlap=size - hop)
+    rest = np.pad(rest, (0, max(len(mono) - len(rest), 0)))[: len(mono)].astype(np.float32)
+    return np.stack([rest, rest], axis=1)
 
 
 def cancel_leak(audio: np.ndarray, vocals: np.ndarray) -> np.ndarray:

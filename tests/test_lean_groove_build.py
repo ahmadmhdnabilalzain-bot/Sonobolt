@@ -152,8 +152,8 @@ class Stubs:
 
     voice_left = residue_db
 
-    def pitch_movement_cents(self, x, rate):
-        return 100.0  # every vocal here moves: none is a held chord (``test_lean_held_chord``)
+    def unheld_part(self, x, rate, max_cents):
+        return x  # every vocal here moves: none is a held chord (``test_lean_held_chord``)
 
     def measure(self, audio, *, bpm, beat1_s, intro_bars, rate, drums=None):
         self.measured.append(audio if isinstance(audio, str) else "array")
@@ -191,7 +191,7 @@ def stubs(monkeypatch):
         "groove_finish": ("finish",),
         "file_check": ("check",),
         "grid_view": ("measure", "verdict", "picture"),
-        "stem_clean": ("clean_instrumental", "residue_db", "stem_gain", "pitch_movement_cents"),
+        "stem_clean": ("clean_instrumental", "residue_db", "stem_gain", "unheld_part"),
         "song_map": ("song_map",),
         "lyrics": ("transcribe",),
         "ear_audit": ("verify",),
