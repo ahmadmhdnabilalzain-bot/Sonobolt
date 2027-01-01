@@ -1,6 +1,6 @@
 # Producer, part "latin": played Latin percussion and figures (1 January 2027)
 
-Branch `claude/producer-style-reggaeton-20270101` (the join merged in at 3d3f0743). Status: **implemented**, unit-tested,
+Branch `claude/producer-style-reggaeton-20270101` (the join merged in at ca5d832d). Status: **implemented**, unit-tested,
 **measured** in one beat; nothing is **accepted by ear** (nobody has listened to any of it).
 
 ## What is there
@@ -29,11 +29,14 @@ Branch `claude/producer-style-reggaeton-20270101` (the join merged in at 3d3f074
 ## Measured (the hook beat)
 | | now | before the group work | remix |
 |---|---|---|---|
-| drums, peak over average | 12.4 dB | 20.1 dB | 12.5 dB |
-| third octaves from 63 Hz more than 5 dB off in shape | 2 (1270 and 4032 Hz, +6) | 16 | |
-| drums against the whole | -4.2 dB | -3.0 dB | -4.0 dB |
+| drums, peak over average | 11.8 dB | 20.1 dB | 12.5 dB |
+| third octaves from 63 Hz more than 5 dB off in shape | 0 (one at +5, 4032 Hz) | 16 | |
+| drums against the whole | -4.0 dB | -3.0 dB | -4.0 dB |
 | drum side 500-2000 Hz | -9.8 dB | -11.2 dB | -11.4 dB |
-| master loudness (-8.5 asked) | reached, limiter 6.5 dB | -10.0, limiter full at 8 | |
+| master loudness (-8.5 asked) | reached, limiter 6.0 dB | -10.0, limiter full at 8 | |
+
+The master now says attacks are not clean past 3 dB of limiting: at -8.5 LUFS this beat takes 6. The kick is clipped at
+-4 dB under its own peak before the group, which took about 0.8 dB off that.
 
 The montuno and the hook are no longer flagged as masked; the brass swell is still flagged in bar 5. Numbers of the "before"
 column counted the tres and brass into the drum part, a fault of the judge since corrected. The drums' width under 120 to
@@ -42,11 +45,10 @@ split from a finished record; its drum part is mostly kick, and matching its ton
 much quieter than they were. Whether that reads as fuller or as dull only an ear can say.
 
 ## For the lead (files that are not mine)
-1. `credits.py` knows only instruments and `hits.json`: `kit.*` and `latin.*` make `render` refuse the score, and
-   `test_every_registered_sound_has_a_known_licence...` fails. Fix: a sound whose licence starts "own synth" or "CC0" owes
-   nothing. The judge answers this itself for its own render until then.
-2. After the join: `python -m djai.lean.producer.yardstick write`, so that `latin.*` (and others) are in the table.
-3. `drum_judge.py --out` reads `got.mix.stereo`; `got.mix` is already the array.
+1. At ca5d832d `credits.py` calls `sounds_kits.files`, which a merge dropped from `sounds_kits.py`: **every score with a
+   `kit.*` sound fails to render**, and three tests of `test_lean_producer_credits.py` fail. The function is in 29a65c78.
+   My re-measurement stood the function in from a scratch script; nothing of it is committed.
+2. `python -m djai.lean.producer.yardstick write`: `latin.*` and `keys.*` are not in the table, so its test fails.
 
 ## Not done
 A recorded tres (ours is a stand-in), timbale roll recordings (rolls are single strokes), a recorded

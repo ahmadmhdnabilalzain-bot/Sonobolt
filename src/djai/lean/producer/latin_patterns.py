@@ -31,6 +31,7 @@ GROUP = (
     {"kind": "clip", "drive_db": 0, "ceiling_db": -5, "relative": True},
 )
 GROUP_DB = 3.0         # the group's level after its strip: what the compressor and clip took, given back
+KICK_CLIP = {"kind": "clip", "ceiling_db": -4, "relative": True}     # the kick's peak, before it meets the group
 ROOM_DB = -14          # the short room every drum but the kick is sent to
 
 # part -> rows of (stroke sound, pattern, extra track fields). One row is one track of the score.

@@ -52,7 +52,7 @@ def score(latin: bool = True, tune: str | None = None, chords: list[str] | None 
     def notes(name, sound, rows, first, to, bars, **more):
         return {"name": name, "sound": sound, "play": [{"notes": rows, "bars": bars, "from": first, "to": to}], **more}
 
-    drums = [track("kick", "kit.reggaeton_kick", "X...X...X...X...", level=4),
+    drums = [track("kick", "kit.reggaeton_kick", "X...X...X...X...", level=4, strip=[dict(latin_patterns.KICK_CLIP)]),
              track("hat", "kit.reggaeton_hat", "x.o.x.o.x.o.x.o.", level=-3, pan=0.1), *t("dembow_layers", 1, BARS + 1)]
     percussion = []
     if latin:
@@ -88,17 +88,9 @@ def score(latin: bool = True, tune: str | None = None, chords: list[str] | None 
 
 
 def render(material, latin: bool = True, tune: str | None = None, **heard):
-    from . import credits
     from . import render as desk      # deferred: slow
 
-    # credits.py does not yet know the kit.* and latin.* sounds and refuses the score. All are CC0 or made here and owe
-    # nothing; only for this test render are they answered so, until credits.py learns them.
-    real = credits.sources
-    credits.sources = lambda name: [] if name.startswith(("latin.", "kit.")) else real(name)
-    try:
-        return desk.render(score(latin, tune, **heard), material, bars=(1, BARS + 1))
-    finally:
-        credits.sources = real
+    return desk.render(score(latin, tune, **heard), material, bars=(1, BARS + 1))
 
 
 def grouped(x: np.ndarray, sent: np.ndarray, rate: int) -> np.ndarray:
