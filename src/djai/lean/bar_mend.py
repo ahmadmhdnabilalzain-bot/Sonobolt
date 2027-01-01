@@ -243,7 +243,7 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
         other = float(np.floor(native) if line.bpm > native else np.ceil(native))
         tempo = min((heard["bpm"] * f for f in (0.5, 1.0, 2.0)), key=lambda t: abs(t / tracked - 1))
         built["line_other"] = made(*lined(stems, rate, tempo, beats_s, downbeats_s), True, other)
-    name = _fewest(built, seen)
+    name = _fewest(built, seen, heard["steady"])
     if _drift(built[name]) > DRIFT_MS:     # a wandering player: from the straight line, which no other step bends
         if line is None and tracked:
             line = built["line"] = straight()
@@ -251,21 +251,21 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
             held = quantised(line, builders[id(line)], lambda done: checked(done, track))
             if held.report["quantised"]["rounds"]:
                 built["quantised"] = held
-    name = _fewest(built, seen)
+    name = _fewest(built, seen, heard["steady"])
     if line is not None and builds < MAX_BUILDS and any(seen(line)) and (_drift(built[name]) > DRIFT_MS or _speed(built[name]) > BENT_PCT):
         built.update(smoothed(line, builders[id(line)], lambda done: checked(done, track), MAX_BUILDS - builds))
-    name = _fewest(built, seen)
+    name = _fewest(built, seen, heard["steady"])
     if name == "line" and builds < MAX_BUILDS and seen(built[name])[1]:
         if eased := eased_start(line, builders[id(line)], lambda done: checked(done, track)):
             built["eased"] = eased
-            name = _fewest(built, seen)
+            name = _fewest(built, seen, heard["steady"])
     best = built[name]
     # built as that map was: the straight line's builder made the smooth, eased and stretch maps
     remade = builders.get(id(best)) or (builders.get(id(line)) if line is not None else None)
     if builds < MAX_BUILDS and remade and seen(best) and (best.report.get("drift_over") or {}).get("song_drift"):
         if bent := trimmed(best, remade, lambda done: checked(done, track)):
             built["trimmed"] = bent
-            name = _fewest(built, seen)
+            name = _fewest(built, seen, heard["steady"])
     counts = {n: seen(s) for n, s in built.items()}
     heard_first = dict(heard)
 
@@ -398,11 +398,15 @@ def eased_start(line: Song, build: Callable[[tuple[Nudge, ...]], Song], check: C
     return song
 
 
-def _fewest(built: dict[str, Song], counted: Callable[[Song], tuple[int, int]]) -> str:
+def _fewest(built: dict[str, Song], counted: Callable[[Song], tuple[int, int]], steady: bool = True) -> str:
     """The build to keep, of those within the speed limit where any is. ``counted`` is what a build breaks (0: nothing):
     of the builds that break nothing the earliest of ``ORDER``, the straight line first as it is what a DJ program draws;
-    where every build breaks something, the one that breaks least."""
+    where every build breaks something, the one that breaks least. Where the song holds no one pulse (``steady`` False),
+    a map other than the followed one is taken only where every drift reading of it could be: a straight line stretches
+    nothing and so damages no hit, which says nothing of a song that wanders."""
     fit = {n: s for n, s in built.items() if _speed(s) <= MAX_SPEED_PCT} or built
+    if not steady and "followed" in fit:
+        fit = {n: s for n, s in fit.items() if n == "followed" or not counted(s)[0]}
     if len(fit) == 1:
         return next(iter(fit))
     return min(sorted(fit, key=ORDER.index), key=lambda n: counted(fit[n]))
