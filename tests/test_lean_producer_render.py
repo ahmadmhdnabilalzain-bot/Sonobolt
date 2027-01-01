@@ -71,8 +71,6 @@ def stand_in_sounds(monkeypatch):
     reg.sounds()
     for s in SOUNDS:
         monkeypatch.setitem(reg._SOUNDS, s.name, s)
-    if not hasattr(devices, "problems"):       # the score's check of a "strip" asks the devices for it
-        monkeypatch.setattr(devices, "problems", lambda strip: [], raising=False)
 
 
 class Song:
@@ -434,7 +432,7 @@ def test_a_drum_with_a_pitch_of_its_own_is_tuned_with_the_rest(cache, monkeypatc
         return _tone(events, rate, values, decay=0.2, wave=lambda t, e: np.sin(2 * np.pi * values["tune"] * t))
 
     monkeypatch.setitem(reg._SOUNDS, "standin.tom",
-                        reg.Sound("standin.tom", "drum", "percussion", "stand-in", make, "test",
+                        reg.Sound("standin.tom", "drum", "percussion", "stand-in", make, "own synth",
                                   params={"tune": reg.Param(100, 2000, 1000, "Hz")}))
     s = score(cents=50, tracks=[{"name": "tom", "sound": "standin.tom", "play": [{"pattern": "x...............", "from": 1,
                                                                                   "to": 2}]}])
