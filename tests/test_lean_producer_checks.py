@@ -878,14 +878,6 @@ def test_a_drop_squashed_flat_has_lost_its_peaks():
     assert got.state == "fault" and got.bar == 21, got
 
 
-@pytest.mark.parametrize("master, state", [({}, "not measured"), ({"max_limiting_db": 2.0, "clip_db": 1.0}, "ok"),
-                                           ({"max_limiting_db": 7.0, "clip_db": 1.0}, "fault"), ({"max_limiting_db": 2.0, "clip_db": 4.0}, "fault")])
-def test_a_master_that_leans_on_its_limiter_or_clipper(master, state):
-    out = _shaped()
-    out.report = {"master": master}
-    assert checks.check(out, _score(), MATERIAL, only=("limiter",))[0].state == state
-
-
 def test_a_peak_over_the_standards_ceiling_is_a_fault():
     def to(db):
         return lambda m: m * 10 ** ((db - limiter.true_peak_db(m)) / 20)
@@ -1287,12 +1279,25 @@ def test_a_singer_moved_far_needs_a_reason():
     assert lines(score, ("singer_key",))["singer_key"].state == "ok"
 
 
-@pytest.mark.parametrize("lost, state", [(0.4, "ok"), (2.2, "fault")])
-def test_hits_squeezed_by_the_master_are_a_fault(lost, state):
-    out = _shaped()
-    out.report = {"master": {"max_limiting_db": 2.0, "clip_db": 1.0, "sections": [{"name": "drop 1", "kind": "drop", "from": 21, "to": 29, "attack_lost_db": lost}]}}
+def _mastered(score: dict, after=None, **master) -> SimpleNamespace:
+    out = render(score, after=after)
+    lost = master.pop("lost", 0.4)
+    out.report = {"master": {"max_limiting_db": 2.0, "clip_db": 1.0, **master,
+                             "sections": [{"name": "drop 1", "kind": "drop", "from": 21, "to": 29, "attack_lost_db": lost}]}}
+    return out
+
+
+@pytest.mark.parametrize("told, state", [({}, "ok"), ({"lost": 2.8}, "ok"), ({"lost": 3.5}, "unsure"), ({"max_limiting_db": 7.0}, "unsure"), ({"clip_db": 4.0}, "unsure")])
+def test_what_the_master_took_is_shown_and_is_no_fault_while_the_hits_stand(told, state):
+    """The finished file is judged (attack 5 dB, peak over average 9), not how much of it the master took."""
+    got = checks.check(_mastered(_score(), **dict(told)), _score(), MATERIAL, only=("limiter",))[0]
+    assert got.state == state and "rise" in got.text, got
+
+
+def test_hits_pressed_flat_are_a_fault_whatever_the_master_says():
+    out = _mastered(_score(), after=lambda m: np.clip(m * 30, -0.5, 0.5), lost=0.0)
     got = checks.check(out, _score(), MATERIAL, only=("limiter",))[0]
-    assert got.state == state and ("attack" in got.text or state == "ok"), got
+    assert got.state == "fault" and got.bar == 21, got
 
 
 def _lead_at(db_over_drums: float, voice: float = 0.0):

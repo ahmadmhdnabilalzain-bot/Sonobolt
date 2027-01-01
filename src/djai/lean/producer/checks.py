@@ -25,7 +25,7 @@ from scipy.ndimage import gaussian_filter1d, uniform_filter1d
 from scipy.signal import butter, find_peaks, freqz, resample_poly, sosfilt, sosfiltfilt
 
 from .. import limiter, loudness
-from . import buildups, checks_steps, kick_choice, passage, render_loud, render_parts, sound_registry, standards, trace
+from . import buildups, checks_steps, gate, kick_choice, passage, render_loud, render_parts, sound_registry, standards, trace
 from .score import midi
 
 OK, FAULT, UNSURE, MISSING = "ok", "fault", "unsure", "not measured"
@@ -37,6 +37,7 @@ SUNG_UNDER_DB, SUNG_BAR = 12.0, 0.35         # as ``song_check.sheet``: sung is 
 LOW_HZ, BRIGHT_HZ = 120.0, 4000.0
 AUDIO_BYTES = 1_500_000_000                    # of tracks kept at once
 BUILD_BARS, WET_DB = 8, -30.0                  # the owner's "very short, dry": 8 bars unless there is a reason; a send under -30 dB is none
+LOSS_WARN_DB = 3.0                             # of a hit's attack taken by the master: worth a look, no fault
 SINGER_MOST, LEAD_OVER_HZ = 2, 150.0           # semitones a take may move without a "why" (the lead's rule); who leads is read above this
 # The low end (DJAI-711): a released remix stands 9 to 10 dB under its whole at 35 to 62 Hz between the kicks, the refused trial 15 to 17.
 SUB_HZ, SUB_DB, SUNG_SUB_DB = (35.0, 62.0), -12.0, -20.0          # under the whole, with a beat; where the singer stands without one
@@ -1702,20 +1703,30 @@ def _peaks_kept(r: _Remix) -> Line:
 
 
 def _limiter(r: _Remix) -> Line:
-    if "max_limiting_db" not in r.mastered:
-        return Line("limiter", MISSING, None, "The render reports no master, so what its limiter took is not known.")
-    took, clipped = float(r.mastered["max_limiting_db"]), float(r.mastered.get("clip_db") or 0.0)
-    most, deep, note = standards.standard("limiting")["high"], standards.standard("clip")["high"], standards.standard("limiting")["note_over"]
-    hard = [(row, float(row["attack_lost_db"])) for row in r.mastered.get("sections") or [] if "attack_lost_db" in row]
-    squeezed = [(row, lost) for row, lost in hard if lost > standards.standard("attack_loss")["high"] + 0.1]
-    wrong = [f"the kick and snare of {row.get('name') or row['kind']} lose {lost:.1f} dB of attack in the master, {standards.standard('attack_loss')['high']:g} at "
-             "most" for row, lost in squeezed]
-    wrong += ([f"the limiter takes {took:.1f} dB, {most:g} at most"] if _beyond(r, "limiting", took) > 0 else []) + (
-        [f"the clipper before it is {clipped:.1f} dB deep, {deep:g} at most"] if _beyond(r, "clip", clipped) > 0 else [])
-    return Line("limiter", FAULT if wrong else OK, int(squeezed[0][0]["from"]) if squeezed else None, ("; ".join(wrong) + ": loudness gives way, not the hits" if wrong else
-                f"The limiter takes {took:.1f} dB at most and the clipper {clipped:.1f} dB" + (f"; over {note:g} dB attacks begin to suffer" if took > note else ""))
-                + ". Read from the renderer's report, against the standards table.")
-
+    """The two floors of a finished drop, its hits' rise and its peak over average; what the master took on the way is told."""
+    found = _figures(r)
+    if not found:
+        return Line("limiter", MISSING, None, "No drop was rendered.")
+    kicks, least = _kick_times(r), standards.standard("peak_over_average", r.score.get("style"))["low"]
+    wrong, told = [], []
+    for part, f in found:
+        rise = gate.hit_rise(r.mix.mono, kicks, (r.seconds(part["from"]), r.seconds(part["to"])), r.rate)
+        peaks = f["peak_over_average_db"]
+        told.append(f"{part['name']}: " + (f"hits rise {rise:.1f} dB, " if rise is not None else "no hits to read a rise from, ") + f"peak over average {peaks:.1f}")
+        if rise is not None and rise < gate.ATTACK_DB:
+            wrong.append((part, f"the hits of {part['name']} rise only {rise:.1f} dB in 10 ms, {gate.ATTACK_DB:g} at least"))
+        if peaks < least - 0.05:
+            wrong.append((part, f"{part['name']} is pressed to {peaks:.1f} dB of peak over average, {least:g} at least"))
+    took, clipped = r.mastered.get("max_limiting_db"), r.mastered.get("clip_db")
+    lost = [float(row["attack_lost_db"]) for row in r.mastered.get("sections") or [] if "attack_lost_db" in row]
+    doubts = ([f"the master takes {max(lost):.1f} dB of the hits' attack"] if lost and max(lost) > LOSS_WARN_DB else []) + (
+        [f"the limiter takes {float(took):.1f} dB"] if took is not None and _beyond(r, "limiting", float(took)) > 0 else []) + (
+        [f"the clipper is {float(clipped):.1f} dB deep"] if clipped is not None and _beyond(r, "clip", float(clipped)) > 0 else [])
+    said = "; ".join(told) + ("" if took is None else f"; the limiter takes {float(took):.1f} dB") + (f", the master takes {max(lost):.1f} dB of attack" if lost else "")
+    state = FAULT if wrong else UNSURE if doubts else OK
+    return Line("limiter", state, int(wrong[0][0]["from"]) if wrong else None, ("; ".join(x for _, x in wrong) + ": loudness gives way, not the hits. " if wrong else
+                (f"Worth a look: {'; '.join(doubts)}. " if doubts else "")) + f"{said}. The finished file is judged, not the loss on the way; that warns over "
+                f"{LOSS_WARN_DB:g} dB.")
 
 def _width(r: _Remix) -> Line:
     left, right = r.mix.stereo[:, 0].astype(np.float64), r.mix.stereo[:, 1].astype(np.float64)

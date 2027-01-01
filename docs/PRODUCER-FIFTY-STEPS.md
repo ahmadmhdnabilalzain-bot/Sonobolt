@@ -121,7 +121,7 @@ named entry may not reach him. Nothing here has been judged by ear.
 | `old_drums_quiet` | test_old_drums_left_in_the_voice_are_heard |
 | `lead_share` | test_who_leads_the_drop_is_the_loudest_part_over_150_hz |
 | `singer_key` | test_a_singer_in_another_key_than_the_new_tune_is_a_fault |
-| `limiter` | test_a_master_that_leans_on_its_limiter_or_clipper |
+| `limiter` | test_hits_pressed_flat_are_a_fault_whatever_the_master_says |
 | `peaks` | test_a_drop_squashed_flat_has_lost_its_peaks |
 | `phrases` | test_sections_off_the_phrases |
 | `pitch_clash` | test_chords_a_semitone_off_rub_against_the_voice |

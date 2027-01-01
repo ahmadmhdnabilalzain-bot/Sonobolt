@@ -35,6 +35,7 @@ SUNG_BASS_DB = -20.0                        # where no beat plays, as the checks
 RETURN_DB = 3.0                             # the drop's low end over the bars before it
 KICK_HZ = (36.0, 66.0)                      # released kicks read 38 to 60 Hz
 OVER_BUILD_DB = 1.5                         # a drop stands this far over what leads to it
+ATTACK_DB = 5.0                             # what a finished file of ours keeps of a hit's rise (the standards row "attack")
 # The mix rows, each limit drawn so that at most 5 % of 242 released recordings fail it (loud_figures on each, 1 January 2027). Of the
 # 242, 62 (26 %) fail at least one of these rows: that is the false alarm of the mix side. Low limit, high limit, the figure.
 CALIBRATED = {"tone_slope": ("slope_db_oct", -2.5, 0.45), "low_middle": ("low_mid_db", -10.7, -3.2), "sub": ("sub_db", None, -8.0),
@@ -363,26 +364,27 @@ def lead_share(drops: list, song: Song, stems: Path | None) -> Rule:
     return Rule("lead_share", "; ".join(got), allowed, FAULT if bad * 2 > len(drops) else PASS, "a leader under the drums, or not the loudest, is the fault")
 
 
+def hit_rise(mono: np.ndarray, times: list, span: tuple[float, float], rate: int = RATE) -> float | None:
+    """The middle rise of the hits of ``times`` (seconds) inside ``span``: the level of 10 ms from a hit over the 10 ms before it,
+    the best place within 20 ms; 30 Hz high-passed mono. None without hits."""
+    a, b = max(int((span[0] - 0.05) * rate), 0), min(int((span[1] + 0.05) * rate), len(mono))
+    part = sosfilt(butter(2, 30, "highpass", fs=rate, output="sos"), mono[a:b])
+    run = np.concatenate(([0.0], np.cumsum(np.square(part, dtype=np.float64))))
+    ten, rises = rate // 100, []
+    for t in (t for t in times if span[0] <= t < span[1]):
+        at = np.arange(int((t - 0.02) * rate) - a, int((t + 0.02) * rate) - a, max(rate // 1000, 1))
+        at = at[(at >= ten) & (at + ten < len(run))]
+        if len(at):
+            rises.append(max(_db((run[i + ten] - run[i]) / ten) - _db((run[i] - run[i - ten]) / ten) for i in at))
+    return float(np.median(rises)) if rises else None
+
+
 def attack(song: Song, drops: list, style: str | None) -> Rule:
-    """The level of 10 ms from a hit over the 10 ms before it, the best place within 20 ms of each kick."""
-    allowed = "the hits on the beats rise 3 dB or more in 10 ms (our floor, from few releases)"
-    mono = sosfilt(butter(2, 30, "highpass", fs=RATE, output="sos"), song.mono)
-    run = np.concatenate(([0.0], np.cumsum(np.square(mono, dtype=np.float64))))
-    ten = RATE // 100
-    got = []
-    for d, e in drops:
-        s = song.span(d, e)
-        rises = []
-        for t in song.kicks[(song.kicks >= s.start / RATE) & (song.kicks < s.stop / RATE)]:
-            at = np.arange(int((t - 0.02) * RATE), int((t + 0.02) * RATE), RATE // 1000)
-            at = at[(at >= ten) & (at + ten < len(run))]
-            if len(at):
-                rises.append(max(_db((run[i + ten] - run[i]) / ten) - _db((run[i] - run[i - ten]) / ten) for i in at))
-        if rises:
-            got.append(float(np.median(rises)))
+    allowed = f"the hits on the beats rise {ATTACK_DB:g} dB or more in 10 ms (released remixes 3.7 to 9.5, about 6 in the middle)"
+    got = [v for d, e in drops if (v := hit_rise(song.mono, list(song.kicks), (song.span(d, e).start / RATE, song.span(d, e).stop / RATE))) is not None]
     if not got:
         return Rule("attack", "-", allowed, MISSING, "no hits in a drop")
-    return Rule("attack", ", ".join(f"{v:.1f} dB" for v in got), allowed, FAULT if sum(v < 3 for v in got) * 2 > len(got) else PASS,
+    return Rule("attack", ", ".join(f"{v:.1f} dB" for v in got), allowed, FAULT if sum(v < ATTACK_DB for v in got) * 2 > len(got) else PASS,
                 "what the chain took cannot be told from a finished file alone; this reads what is left")
 
 
@@ -405,9 +407,9 @@ def judge(x: np.ndarray, *, bpm: float | None = None, drop: float | list | None 
                   "the style's wish" if ours else "a wish for our own files; on others only a remark"),
              Rule("true_peak", f"{peak:+.1f} dBTP", f"at most {ceiling:g}", PASS if peak <= ceiling + 0.05 else FAULT if ours else REMARK,
                   "the ceiling for what we make" if ours else "a rule for our own files; on others only a remark")]
-    if not ours:                                                       # two released remixes read 8.89 and 8.93 against 9
+    if not ours:                                                       # released remixes go under both: 8.89 against 9, 3.7 against 5
         for r in rules:
-            if r.name == "peaks" and r.verdict == FAULT:
+            if r.name in ("peaks", "attack") and r.verdict == FAULT:
                 r.verdict, r.note = REMARK, "a rule for our own files; on others only a remark"
     found = {"bpm": round(song.bpm, 2), "bar_one_s": round(song.t0, 3), "drops_s": [round(song.t0 + d * song.bar, 1) for d, _ in drops]}
     return rules, found
