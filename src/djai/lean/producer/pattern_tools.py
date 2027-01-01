@@ -683,8 +683,44 @@ def worked_buildup(style: str) -> dict:
     return buildups.example(style)
 
 
+def drum_groove(style: str, from_bar: float, to_bar: float, bars: int = 2, busy: float = 0.5, different: float = 0.3,
+                melody: list | dict | None = None, voice: list | dict | None = None, seed: int = 0) -> list:
+    """Hats, open hat and percussion as a real drummer played them, as score tracks ready for "tracks". busy 0 to 1 (how many
+    hits), different 0 to 1 (how unlike the style's usual). Give melody and voice ([[bar, step], ...] or the notes clip of a
+    tune) and it takes the groove that hits with the tune and leaves the singer room. Another seed, another of the family.
+    Kick and clap are yours, from the style."""
+    from . import groove_maker      # deferred: it builds on the tools here
+
+    return groove_maker.groove(style, from_bar, to_bar, bars, busy, different, melody, voice, seed)
+
+
+def drum_feel(clip: str | dict, role: str, style: str, bpm: float, amount: float = 1.0, seed: int = 0) -> dict:
+    """Your own pattern or clip of hits with a real drummer's timing and accents, as a clip of hits. role: kick, snare, clap,
+    hats, shaker, open or perc (the kick and clap move little). amount 0 to 1. Not for a figure already timed by hand."""
+    from . import groove_maker
+
+    return groove_maker.played(clip, role, style, bpm, amount, seed)
+
+
+def drum_fill(style: str, bar: float, beats: int = 1, energy: float = 0.7, seed: int = 0) -> list:
+    """The end of a fill a drummer played, as score tracks for the one bar ``bar``: its last ``beats`` beats, growing into the
+    next downbeat, to lead into a new section. energy 0 to 1: sparse to dense."""
+    from . import groove_maker
+
+    return groove_maker.drum_fill(style, bar, beats, energy, seed)
+
+
+def cross_rhythm(pulses: int, beats: float = 4, bars: int = 1) -> dict:
+    """A cross-rhythm as a clip of hits: pulses evenly over beats beats, round and round: (3) is three against four, (5) five
+    against four, (1, beats=0.75, bars=3) a hit every three sixteenths walking across the beat. For hats and percussion."""
+    from . import groove_maker
+
+    return groove_maker.poly(pulses, beats, bars)
+
+
 TOOLS = {f.__name__: f for f in (voice_chord, chords_clip, bass_follow, arpeggio, strum, humanise, fill, drop_hits, ghost_notes,
-                                 ratchet, roll, flam, open_hats, hat_tracks, euclid, half_time, double_time, transpose, snap, sung, gaps, answer, clashes, worked_buildup)}
+                                 ratchet, roll, flam, open_hats, hat_tracks, euclid, half_time, double_time, transpose, snap, sung, gaps, answer, clashes, worked_buildup, drum_groove, drum_feel,
+                                 drum_fill, cross_rhythm)}
 
 
 def manual() -> str:
