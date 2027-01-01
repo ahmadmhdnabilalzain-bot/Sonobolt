@@ -39,6 +39,7 @@ def test_patterns_play_in_a_score(name):
     (lambda d: d["bass"]["patterns"][0]["notes"][0].__setitem__(3, "9"), "not [bar"),
     (lambda d: d["chords"]["patterns"][0]["notes"][0].__setitem__(1, 17), "not [bar"),
     (lambda d: d["arrangements"].pop(), "at least three"),
+    (lambda d: d["arrangements"][1].pop("extended"), "not 150 to 240"),
     (lambda d: d["arrangements"][0]["sections"].pop(), "outro"),
     (lambda d: d["arrangements"][0]["sections"][0].update(bars=64), "not 150 to 240"),
     (lambda d: d["arrangements"][0]["sections"][0].update(bars=11), "fours"),
@@ -62,6 +63,13 @@ def test_a_sung_part_keeps_the_song_s_length_and_a_fill_may_be_empty():
     sung["bars"] = 21
     assert any(p.get("fill") and not score.hits(p["pattern"]) for p in data["drums"])
     assert styles.problems(data) == []
+
+
+def test_the_club_tempo_is_the_song_s_own_lifted_a_little():
+    why = {n: w for n, _, w in styles.fits({"bpm": 124})}["club"]
+    assert "to 126.2" in why
+    assert [a.extended for a in styles.style("club").arrangements].count(True) == 1
+    assert "EXTENDED" in styles.manual("club")
 
 
 def test_a_file_that_is_no_toml():

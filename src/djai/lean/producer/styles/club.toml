@@ -3,8 +3,11 @@ title = "Club: a pop song as a main-stage club remix"
 words = """
 A pop song, often Arabic (Gulf), made to be danced to in a club: one steady four-on-the-floor kick at 126 to 130, a heavy low
 end, long drum-less passages where the singer carries it, a short build, a full drop, and drums to the last bar for the DJ.
-The song stays recognisable: the voice is the lead; in the drop the singer stops and the riff or hook answers. The kick may come
-back quietly under a sung line before each build, and it drops out on the last bar of nearly every 8.
+The song stays recognisable: the voice is the lead; in the drop the singer stops and the riff or hook answers.
+What both of the owner's examples do: the tempo goes up by only 1 to 2.5 %; the first and last 8 to 16 bars are kick and bass
+(hats may join); the first sung part has no low end and comes before any drop, and then the beat comes back under the singer;
+kick and bass leave on the last bar of every 8 or 16; the low end stands at one level wherever the kick plays; breaks may
+have odd lengths (9, 10, 19, 23 bars) while beat sections are 8 or 16; the master is 1.6 to 1.9 LU louder than the original.
 """
 known_by = [
   "four-on-the-floor kick with a clap on beats 2 and 4",
@@ -16,12 +19,14 @@ kills = [
   "a kick and a sung downbeat that do not meet",
   "a bass that plays through the breaks and the build, so the drop brings nothing new",
   "a lead that fights the singer in the same octave",
-  "a drop that is only more bass: on the example the low end is no louder there, the build before it and what plays on top make it",
+  "a drop that is only more bass: on both examples the low end is no louder there, the build before it and what plays on top make it",
+  "a tempo jump: a singer pushed more than a few percent no longer sounds like themselves",
   "major or minor chords with thirds under a melody with quarter tones",
   "drums that stop at the end, leaving the DJ nothing to mix out of",
 ]
 sources = [
   "S0 the owner's example pair, measured and not listened to, parts not split: the finished mix bar by bar (sections, low, mid and top levels, 128.0 BPM), -8.0 LUFS, loudness range 4.0, low end against mids in 8-second windows",
+  "S00 the owner's second example pair, measured the same way: 124 to 125.0 BPM, 220 bars (7:04), -7.4 LUFS, range 6.4 (original -9.0 and 5.2)",
   "S1 https://sites.ualberta.ca/~michaelf/Theory/Durub%20chart%20rev%202009.pdf : maqsum is dum tek tek dum tek",
   "S2 https://babayagamusic.com/Music/oriental-dance-rhythm-diagrams-and-descriptions.htm : in sixteenths, maqsum D.T...T.D...T..., khaliji D..D..T. or D..D..TT or DD.DD.T. (3+3+2), malfuf D..T..T., adani D.....T.D.D.....; Gulf rhythms are layered over several drums",
   "S3 http://www.khafif.com/rhy/ : khaliji is the 3+3+2 family, played slower and less filled than Egyptian malfuf",
@@ -40,12 +45,13 @@ sources = [
 ]
 
 [tempo]
-low = 126          # S5, S6
+low = 124          # S00: plays at 125
 high = 130         # S5
-usual = 128        # S0: 128.0 from first to last bar
+usual = 128        # S0 (S00: 125; S6: future rave about 126)
+lift = 0.018       # S0, S00: the remix is 1 to 2.5 % faster than its original
 takes = ["straight", "half"]
 most_stretch = 0.08    # our judgement
-words = "A source near 125 is lifted to 128."     # S0
+words = "Lift the song's own tempo by 1 to 2.5 %: 125 became 128, 124 became 125."     # S0, S00
 
 [swing]
 usual = 0.0        # our judgement: straight
@@ -58,6 +64,7 @@ swung = 0.4                  # our judgement
 words_a_second = [0.5, 2.5]  # our judgement
 
 # ---- drums ----
+# S0, S00: kick and bass leave on the last bar of every 8 or 16: use the "gap" fill, and end the bass a bar early.
 # Club drums are our judgement; the hand percussion comes from S1 to S4, its soft strokes are ours.
 # X is the dum and x the tek: where one sound cannot give both, put them on a low and a high drum track.
 [[drums]]
@@ -252,7 +259,7 @@ octave = [0, 1]
 words = "The drop plays the song's own tune, best its instrumental riff (oud, qanun, violin, mizmar), simplified, on a wide saw lead or a pluck (S6, S12, S13). Keep its notes as read, quarter tones too. In breaks a pluck may play it softly. Where the singer sings, the lead answers or rests."
 
 # ---- arrangements ----
-# The owner's example, measured on the finished mix bar by bar (S0): 120 bars at 128, 3:45. Sung parts keep the song's own length.
+# The owner's examples, measured on the finished mixes bar by bar (S0, S00). Sung parts keep the song's own length.
 [[arrangements]]
 name = "the owner's example"
 words = "measured on the example (S0): riff up front, a long verse with no low end, beat back under the singer, two built-up drops without the singer. Fit the sung lengths to the song in hand"
@@ -271,6 +278,31 @@ sections = [
   {kind = "drop", bars = 8, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"]}, # 97
   {kind = "chorus", bars = 8, energy = 0.85, roles = ["kick", "snare", "hats", "percussion", "bass", "lead"]},    # 105: riff and beat
   {kind = "outro", bars = 8, energy = 0.6, roles = ["kick", "snare", "hats", "percussion", "bass"]},             # 113: to mix out
+]
+
+[[arrangements]]
+name = "the owner's second example, extended for DJs"
+extended = true
+words = "measured on the second example (S00): 7:04, a long mix-in, the singer with no low end, the beat back under them, a drop that adds something every 8, the singer again, a second drop, a long mix-out"
+sections = [
+  {kind = "intro", bars = 8, energy = 0.5, roles = ["kick", "bass"]},                                             # bar 1: kick and bass alone
+  {kind = "intro", bars = 8, energy = 0.55, roles = ["kick", "hats", "bass"]},                                    # 9: hats join
+  {kind = "intro", bars = 16, energy = 0.65, roles = ["kick", "hats", "percussion", "bass", "lead"]},             # 17: a quiet riff
+  {kind = "verse", bars = 16, energy = 0.3, roles = ["voice", "chords"]},                                         # 33: no low end at all
+  {kind = "chorus", bars = 16, energy = 0.7, roles = ["kick", "hats", "percussion", "bass", "voice"]},            # 49: beat under the singer
+  {kind = "chorus", bars = 16, energy = 0.75, roles = ["kick", "hats", "percussion", "bass", "chords", "voice"]}, # 65: fuller mids
+  {kind = "break", bars = 19, energy = 0.25, roles = ["fx", "chords", "percussion"]},                             # 81: nearly empty, hits from 90
+  {kind = "drop", bars = 8, energy = 0.85, roles = ["kick", "hats", "bass", "lead", "fx"]},                       # 100: a two-bar riff
+  {kind = "drop", bars = 8, energy = 0.9, roles = ["kick", "snare", "hats", "bass", "lead"]},                     # 108: each 8 adds something
+  {kind = "drop", bars = 8, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "lead"]},
+  {kind = "drop", bars = 8, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead"]},
+  {kind = "chorus", bars = 16, energy = 0.9, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice"]},   # 132: fullest mids
+  {kind = "chorus", bars = 16, energy = 0.9, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice"]},   # 148
+  {kind = "break", bars = 9, energy = 0.3, roles = ["fx", "chords"]},                                             # 164
+  {kind = "drop", bars = 8, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "lead", "fx"]},          # 173
+  {kind = "drop", bars = 8, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead"]},       # 181
+  {kind = "bridge", bars = 16, energy = 0.75, roles = ["kick", "snare", "hats", "percussion", "bass"]},           # 189: beat and percussion
+  {kind = "outro", bars = 16, energy = 0.55, roles = ["kick", "hats", "bass"]},                                   # 205: as the opening
 ]
 
 [[arrangements]]
@@ -390,4 +422,4 @@ voice = 0.7
 fx = 1.3
 
 [master]
-lufs = -8.0        # S0; S10 has drops near -6 short-term
+lufs = -8.0        # S0 -8.0, S00 -7.4 (1.6 to 1.9 LU over their originals); S10 has drops near -6 short-term

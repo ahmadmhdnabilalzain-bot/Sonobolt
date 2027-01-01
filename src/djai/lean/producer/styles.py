@@ -17,6 +17,7 @@ A style file (every number with a comment: its source, a key of ``sources``, or 
     takes = ["straight", "half", "double"]   # how a source tempo s may be taken: as s; as 2s (the song runs in half time,
                                              # score "stretch": 2); as s/2 (the song counts double, score "stretch": 0.5)
     most_stretch = 0.08            # most |bpm / (s taken that way) - 1| the song's own parts bear
+    lift = 0.02                    # optional: the style plays a song this much faster than it was (within low and high)
     words = "..."
     [swing]
     usual, most                    # a track's "swing" in the score (0 to 0.6)
@@ -60,7 +61,8 @@ A style file (every number with a comment: its source, a key of ``sources``, or 
     words = "..."
 
     [[arrangements]]               # three or more, each 2:30 to 4:00 at the usual tempo
-    name = "..."                   # sections without "voice" or "song" are 1, 2 or fours of bars; sung ones keep the song's length
+    name = "..."                   # sections without "voice" or "song" are 1, 2 or fours of bars; sung ones and breaks any length
+    extended = true                # optional: a long DJ edit, up to 8:00; it does not count among the three
     words = "when to take it"
     sections = [{kind = "intro", bars = 16, energy = 0.5, roles = ["kick", "hats"]}, ...]   # score's kinds and roles
 
@@ -94,6 +96,7 @@ TAKES = {"straight": 1.0, "half": 2.0, "double": 0.5}     # the score's "stretch
 DRUMS = ("kick", "snare", "hats", "percussion")
 DEGREES = ("1", "b2", "2", "b3", "3", "4", "b5", "5", "b6", "6", "b7", "7", "8")
 SECONDS = (150.0, 240.0)
+EXTENDED = 480.0                                          # the longest a DJ edit may be
 SEMITONE_MODES = ("major", "minor", "major or minor")
 MAQAMAT = ("maqam", "quarter", "hijaz", "bayati", "rast", "saba", "sikah", "huzam", "kurd", "nahawand", "ajam", "phrygian")
 _NUMERAL = re.compile(r"^[b#]?(?:VII|VI|V|IV|III|II|I|vii|vi|v|iv|iii|ii|i)(?:[a-z0-9+°ø/]*)$")
@@ -111,6 +114,7 @@ class Tempo:
     takes: tuple[str, ...]
     most_stretch: float
     words: str = ""
+    lift: float | None = None
 
 
 @dataclass(frozen=True)
@@ -148,6 +152,7 @@ class Arrangement:
     name: str
     words: str
     sections: tuple[Section, ...]
+    extended: bool = False
 
     @property
     def bars(self) -> int:
@@ -220,6 +225,8 @@ def _tempo(data: dict) -> list[str]:
         out.append(f"tempo.takes: some of {', '.join(TAKES)}")
     if not _num(t.get("most_stretch"), 0, 0.25):
         out.append("tempo.most_stretch: 0 to 0.25")
+    if not _num(t.get("lift", 0), -0.1, 0.1):
+        out.append("tempo.lift: -0.1 to 0.1")
     swing = data["swing"]
     if not (_num(swing.get("usual"), 0, 0.6) and _num(swing.get("most"), 0, 0.6) and swing["usual"] <= swing["most"]):
         out.append("swing: usual <= most, each 0 to 0.6")
@@ -283,22 +290,22 @@ def _clips(data: dict, what: str) -> list[str]:
 
 def _arrangements(data: dict) -> list[str]:
     out, many, usual = [], data["arrangements"], data["tempo"].get("usual")
-    if len(many) < 3:
-        out.append("arrangements: at least three")
+    if sum(not a.get("extended") for a in many) < 3:
+        out.append("arrangements: at least three of a song's length (not extended)")
     if len({a.get("name") for a in many}) != len(many):
         out.append("arrangements: each needs a name of its own")
     for a in many:
         said, parts = f"arrangement {a.get('name')!r}", a.get("sections") or []
         bad = [s for s in parts if not (s.get("kind") in score.KINDS and isinstance(s.get("roles"), list) and set(s["roles"]) <= set(score.ROLES)
                and _num(s.get("energy"), 0, 1) and isinstance(s.get("bars"), int) and 1 <= s["bars"] <= 64
-               and (set(s["roles"]) & {"voice", "song"} or s["bars"] in (1, 2) or s["bars"] % 4 == 0))]
+               and (set(s["roles"]) & {"voice", "song"} or s["kind"] == "break" or s["bars"] in (1, 2) or s["bars"] % 4 == 0))]
         if bad or not parts or not a.get("words"):
-            out += [f"{said}: section {s} needs a kind of the score, bars (without the song: 1, 2 or fours), energy 0 to 1 and roles of the score" for s in bad]
+            out += [f"{said}: section {s} needs a kind of the score, bars (without the song and outside a break: 1, 2 or fours), energy 0 to 1 and roles of the score" for s in bad]
             out += [] if parts and a.get("words") else [f"{said}: needs words and sections"]
             continue
-        total = sum(s["bars"] for s in parts)
-        if _num(usual, *score.BPM) and not SECONDS[0] <= total * 240 / usual <= SECONDS[1]:
-            out.append(f"{said}: {total} bars are {total * 240 / usual:.0f} s at {usual} BPM, not {SECONDS[0]:.0f} to {SECONDS[1]:.0f}")
+        total, longest = sum(s["bars"] for s in parts), EXTENDED if a.get("extended") else SECONDS[1]
+        if _num(usual, *score.BPM) and not SECONDS[0] <= total * 240 / usual <= longest:
+            out.append(f"{said}: {total} bars are {total * 240 / usual:.0f} s at {usual} BPM, not {SECONDS[0]:.0f} to {longest:.0f}")
         for end, s in (("intro", parts[0]), ("outro", parts[-1])):
             if s["kind"] != end or s["bars"] < 8 or not set(s["roles"]) & set(DRUMS):
                 out.append(f"{said}: a DJ needs an {end} of 8 bars or more with drums, {'first' if end == 'intro' else 'last'}")
@@ -380,14 +387,14 @@ def style(name: str) -> Style:
     t = d["tempo"]
     return Style(
         d["name"], d["title"], d["words"].strip(), tuple(d["known_by"]), tuple(d["kills"]), tuple(d["sources"]),
-        Tempo(t["low"], t["high"], t["usual"], tuple(t["takes"]), t["most_stretch"], t.get("words", "")),
+        Tempo(t["low"], t["high"], t["usual"], tuple(t["takes"]), t["most_stretch"], t.get("words", ""), t.get("lift")),
         dict(d["swing"]), dict(d["fits"]),
         tuple(Pattern(p["role"], p["name"], p["sound"], p["want"], tuple(p["energy"]), p["pattern"], bool(p.get("fill"))) for p in d["drums"]),
         {**d["bass"], "patterns": tuple(_clip(c) for c in d["bass"]["patterns"])},
         {**d["chords"], "patterns": tuple(_clip(c) for c in d["chords"]["patterns"])},
         dict(d["hook"]),
-        tuple(Arrangement(a["name"], a["words"], tuple(Section(s["kind"], s["bars"], s["energy"], tuple(s["roles"])) for s in a["sections"]))
-              for a in d["arrangements"]),
+        tuple(Arrangement(a["name"], a["words"], tuple(Section(s["kind"], s["bars"], s["energy"], tuple(s["roles"])) for s in a["sections"]),
+                          bool(a.get("extended"))) for a in d["arrangements"]),
         tuple(dict(x) for x in d["transitions"]), dict(d["balance"]), dict(d["duck"]), dict(d["sends"]), dict(d["width"]), d["master"]["lufs"])
 
 
@@ -412,7 +419,8 @@ def manual(name: str) -> str:
     out += [f"- \"{c.name}\", {_energy(c.energy)}, {c.bars} bar(s): {[list(n) for n in c.notes]} {c.words}".rstrip() for c in s.chords["patterns"]]
     out += ["", f"HOOK on {', '.join(s.hook['sounds'])}, octave {s.hook['octave']}: {s.hook['words']}", "", "ARRANGEMENTS (kind bars energy: roles)"]
     for a in s.arrangements:
-        out.append(f"- \"{a.name}\", {a.bars} bars = {a.bars * 240 / t.usual:.0f} s: {a.words}")
+        long = " (EXTENDED: only when a long DJ edit is asked for)" if a.extended else ""
+        out.append(f"- \"{a.name}\"{long}, {a.bars} bars = {a.bars * 240 / t.usual:.0f} s: {a.words}")
         at = 1
         for x in a.sections:
             out.append(f"    bar {at}-{at + x.bars}: {x.kind} {x.bars} {x.energy:g}: {', '.join(x.roles)}")
@@ -448,8 +456,8 @@ def _tempo_fit(s: Style, bpm: float) -> tuple[float, str]:
     best = (0.0, "")
     for way in s.tempo.takes:
         taken = bpm * TAKES[way]
-        target = min(max(taken, s.tempo.low), s.tempo.high)          # the nearest tempo of the style's range
-        if abs(target / taken - 1) < abs(s.tempo.usual / taken - 1) <= s.tempo.most_stretch / 2:
+        target = min(max(taken * (1 + (s.tempo.lift or 0)), s.tempo.low), s.tempo.high)        # the nearest the style plays
+        if s.tempo.lift is None and abs(target / taken - 1) < abs(s.tempo.usual / taken - 1) <= s.tempo.most_stretch / 2:
             target = s.tempo.usual                                   # the usual tempo is a small step away: take it
         need = target / taken - 1
         if abs(need) <= s.tempo.most_stretch:
@@ -459,7 +467,7 @@ def _tempo_fit(s: Style, bpm: float) -> tuple[float, str]:
         how *= 1.0 if way == "straight" else 0.8
         if how > best[0] or not best[1]:
             as_ = "" if way == "straight" else f" taken in {way} time"
-            best = (how, f"{bpm:g} BPM{as_} to {target:g} is {need:+.1%}" + ("" if abs(need) <= s.tempo.most_stretch else ", too much stretch"))
+            best = (how, f"{bpm:g} BPM{as_} to {round(target, 1):g} is {need:+.1%}" + ("" if abs(need) <= s.tempo.most_stretch else ", too much stretch"))
     return best
 
 
