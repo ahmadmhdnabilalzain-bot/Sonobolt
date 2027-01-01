@@ -22,7 +22,8 @@ SOUNDS = {n: s for n, s in sorted(sound_registry.sounds().items()) if s.make.__m
 NAMES = list(SOUNDS)
 ASKED = {"lead.supersaw", "chords.supersaw", "lead.rave", "pluck.festival", "pluck.deep", "keys.organ", "keys.piano", "keys.epiano", "bell.fm",
          "mallet.made_marimba", "mallet.made_kalimba", "pad.warm", "pad.moving", "pad.dark", "stab.brass", "stab.noise", "lead.flute", "lead.ney",
-         "string.oud", "string.qanun", "string.guitar", "lead.vocal"}
+         "string.oud", "string.qanun", "string.guitar", "lead.vocal",
+         "lead.pluck", "stab.saw", "buzuq.risha", "mizmar.reed"}
 STILL = {"movement": 0.0, "detune": 0.0, "glide": 0.0, "width": 0.0}          # one pitch, as narrow as the sound goes
 RATIOS = {"bell.fm": np.abs(1 + 3.5 * np.arange(-4, 6)), "mallet.made_marimba": np.array([1, 3.99, 9.9]),
           "mallet.made_kalimba": np.array([1, 2, 6.27, 17.55])}
@@ -211,6 +212,28 @@ def test_the_same_events_give_the_same_samples(name):
     a, b = play(name, notes), play(name, notes)
     assert a.dtype == np.float32 and a.ndim == 2 and a.shape[1] == 2 and np.array_equal(a, b) and np.isfinite(a).all()
     assert len(a) >= int(0.6 * RATE)
+
+
+@pytest.mark.parametrize("name", [n for n, s in SOUNDS.items() if "glide" in s.params])
+def test_a_slide_is_only_where_notes_overlap(name, no_noise, one_voice):
+    mid = round((SOUNDS[name].low + SOUNDS[name].high) / 2)
+    f0 = float(synth_dsp.hz(mid + 7))
+    for second, slides in ((0.35, False), (0.25, True)):          # the first note is held to 0.3 s
+        y = play(name, [(0.0, 0.3, mid, 0.9), (second, 0.4, mid + 7, 0.9)], glide=0.3, movement=0.0, width=0.0)[:, 0]
+        f, mag = spectrum(y[int((second + 0.01) * RATE):int((second + 0.07) * RATE)].astype(np.float64), pad=8)
+        near = (f > f0 * 0.6) & (f < f0 * 1.2)
+        off = 1200 * np.log2(f[near][np.argmax(mag[near])] / f0)
+        assert (off < -300) == slides, f"{name}: second note at {second} s begins {off:+.0f} cents from its pitch"
+
+
+@pytest.mark.parametrize("name", [n for n, s in SOUNDS.items() if "tremolo" in s.params])
+def test_tremolo_strikes_a_held_note_again_and_again(name, no_noise):
+    mid = round((SOUNDS[name].low + SOUNDS[name].high) / 2)
+    y = play(name, [(0.0, 1.0, mid, 0.9)], tremolo=10, decay=0.25)[:, 0].astype(np.float64)
+    block = int(0.02 * RATE)
+    loud = [np.sqrt(np.mean(y[int(i * 0.1 * RATE):int(i * 0.1 * RATE) + 2 * block] ** 2)) for i in range(10)]
+    late = [np.sqrt(np.mean(y[int((i * 0.1 + 0.07) * RATE):int((i * 0.1 + 0.07) * RATE) + block] ** 2)) for i in range(10)]
+    assert all(a > 1.4 * b for a, b in zip(loud[1:], late[1:])), f"{name}: {np.round(loud, 3)} {np.round(late, 3)}"
 
 
 def test_no_events_make_no_sound():

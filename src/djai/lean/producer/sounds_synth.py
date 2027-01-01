@@ -1,5 +1,5 @@
 """The producer's melody and chord sounds, made by our own synthesis (DJAI-683): leads, plucks, pads, keys, stabs, mallets,
-bells, strings, flutes and a voice-like lead. All "notes" sounds, any pitch between the semitones (quarter tones too). The
+bells, plucked strings (oud, qanun, buzuq and guitar likenesses), flute, nay, mizmar and a voice-like lead. All "notes" sounds, any pitch between the semitones (quarter tones too). The
 engine and why it cannot alias: ``synth_dsp``.
 
 What each is built of follows what sound designers and makers' manuals teach (the sources: the handover page
@@ -19,7 +19,7 @@ import numpy as np
 from scipy.special import jv
 
 from . import synth_dsp as dsp
-from .sound_registry import Param, Sound, register
+from .sound_registry import Event, Param, Sound, register
 from .synth_dsp import LEVEL_T, Bank, Note, Reader, cut_row, fall, harmonics, rise
 
 LEAD_DB, CHORD_DB, PAD_DB = -20.0, -23.0, -24.0          # K-weighted level of one note at velocity 1
@@ -47,7 +47,22 @@ def _width(default: float) -> Param:
 
 
 def _glide(default: float = 0.0) -> Param:
-    return Param(0.0, 0.4, default, "seconds to slide from the note before; above 0 one note at a time")
+    return Param(0.0, 0.4, default, "seconds to slide where notes overlap; above 0 one note at a time")
+
+
+def _tremolo(default: float = 0.0) -> Param:
+    return Param(0.0, 16.0, default, "plectrum strokes a second on held notes; 0 is one stroke")
+
+
+def _strokes(events, per_second: float) -> list:
+    """A held note as the plectrum plays it: stroke after stroke, down harder than up."""
+    out, step = [], 1.0 / per_second
+    for e in events:
+        count = max(1, int(round(e.length / step))) if e.length >= 1.5 * step else 1
+        for i in range(count):
+            length = step if i < count - 1 else e.length - i * step
+            out.append(Event(e.start + i * step, length, e.pitch, e.velocity * (1.0 if i % 2 == 0 else 0.8), e.nth * 512 + i))
+    return out
 
 
 def _decay(default: float, low: float = 0.08, high: float = 4.0) -> Param:
@@ -57,6 +72,8 @@ def _decay(default: float, low: float = 0.08, high: float = 4.0) -> Param:
 def _add(name: str, role: str, words: str, voice, params: dict, low: float, high: float) -> None:
     def make(events, rate, values):
         full = {k: float(values.get(k, p.default)) for k, p in params.items()}
+        if full.get("tremolo", 0.0) >= 1.0:
+            events = _strokes(events, full["tremolo"])
         return dsp.part(events, rate, full, voice, name)
 
     register(Sound(name=name, kind="notes", role=role, words=words, make=make, licence="own synth", low=low, high=high, params=params))
@@ -443,6 +460,29 @@ def _wind(partials: tuple, breath_tone: float, hiss: float, vib_hz: float, vib_c
     return voice
 
 
+@lru_cache(maxsize=160)
+def _reed_bank(k: int, f0: float, bright: float) -> Bank:
+    """A double reed: a narrow pulse (the two blades snapping shut) through the two fixed resonances of a short wide bore."""
+    n = _n(k)
+    f = n * f0
+    sizes = (0.08 + np.abs(np.sin(np.pi * n * 0.17))) * n ** -(0.95 - 0.6 * bright)
+    sizes *= 0.15 + 1.0 / np.sqrt(1 + ((f - 1300.0) / 350.0) ** 2) + 0.8 / np.sqrt(1 + ((f - 2900.0) / 600.0) ** 2)
+    return dsp.bank(sizes / (1 + (f / 7000.0) ** 4))
+
+
+def _reed(note: Note, v: dict):
+    voices = [(-4.0, -0.7 * v["width"], 0.7), (4.0, 0.7 * v["width"], 0.7)]
+    vib = note.vibrato(35.0 * v["movement"], 5.8, 0.15)
+    k = harmonics(note.top_hz(35.0 * v["movement"], 4.0), note.rate)
+    b = _reed_bank(k, round(note.f0, 3), round(v["bright"], 3))
+    phases = np.array([0.0, 0.04])
+    y = dsp.unison(Reader(b), note.cycles(vib), voices, phases)
+    y += dsp.noise(note, 1800, 7000) * np.float32(0.12 * v["breath"])
+    gain = dsp.table_gain(LEAD_DB, [(b, 0.0, 1.0)], note.f0, voices, phases)
+    y *= (rise(note.t, v["attack"]) * note.gate() * gain * note.loud()).astype(np.float32)[:, None]
+    return y
+
+
 VOWELS = ((300, 870, 2240), (450, 800, 2830), (730, 1090, 2440), (530, 1840, 2480), (280, 2290, 3010))          # oo oh ah eh ee
 
 
@@ -485,7 +525,7 @@ _add("lead.supersaw", "lead", "the big trance and festival hook: a wide supersaw
      _SAW_PARAMS, 48, 96)
 _add("chords.supersaw", "chords", "the drop's wall of chords: stacked supersaws; attack 8 ms, spectrum about 3.2 kHz, wide, holds", _supersaw(CHORD_DB, 1100.0),
      {**_SAW_PARAMS, "attack": _attack(0.01), "release": _release(0.3), "width": _width(1.0), "movement": _movement(0.0, "vibrato")}, 40, 88)
-_add("lead.rave", "lead", "metallic future-rave lead, FM and soft clipping, hard and nasal; attack 5 ms, spectrum about 3.1 kHz, wide, holds", _rave,
+_add("lead.rave", "lead", "metallic future-rave lead, FM and soft clipping, hard and nasal, slides where notes overlap; attack 5 ms, spectrum about 3.1 kHz, wide, holds", _rave,
      {"bright": _bright(), "attack": _attack(0.004), "release": _release(0.1), "width": _width(0.5),
       "movement": _movement(0.3, "wobble of the metal and vibrato"), "glide": _glide(0.05)}, 41, 84)
 _add("pluck.festival", "lead", "short festival pluck for hooks and arps; attack 2 ms, spectrum about 1.2 kHz, wide, gone in 0.27 s",
@@ -494,6 +534,12 @@ _add("pluck.festival", "lead", "short festival pluck for hooks and arps; attack 
 _add("pluck.deep", "chords", "soft round deep-house pluck for chords and gentle riffs; attack 3 ms, spectrum about 460 Hz, narrow, gone in 0.21 s",
      _pluck(CHORD_DB, _saw_square, THREE, 7.0, 2.2, 220.0, 1100.0, 2.2, 0.6),
      {"bright": _bright(), "attack": _attack(0.004), "release": _release(0.18), "decay": _decay(0.6), "width": _width(0.4)}, 40, 88)
+_add("lead.pluck", "lead", "plain clean pluck for tunes, riffs and plucked chords; attack 2 ms, spectrum about 690 Hz, narrow, gone in 0.21 s",
+     _pluck(PICK_DB - 1.0, _saw_square, THREE, 11.0, 1.3, 400.0, 2400.0, 2.4, 0.45, 0.8),
+     {"bright": _bright(), "attack": _attack(0.002), "release": _release(0.12), "decay": _decay(0.45), "width": _width(0.5)}, 40, 96)
+_add("stab.saw", "chords", "plain short saw chord stab; attack 3 ms, spectrum about 1.1 kHz, wide, gone in 0.17 s",
+     _pluck(CHORD_DB - 1.5, _saw, FIVE, 16.0, 1.0, 900.0, 3000.0, 2.0, 0.35, 1.0),
+     {"bright": _bright(), "attack": _attack(0.003), "release": _release(0.1), "decay": _decay(0.35), "width": _width(0.8)}, 40, 88)
 _add("stab.brass", "chords", "brass-like stab that opens and closes; attack 9 ms, spectrum about 1.1 kHz, wide, holds", _brass,
      {"bright": _bright(), "attack": _attack(0.015), "release": _release(0.1), "width": _width(0.5),
       "movement": _movement(0.2, "vibrato on long notes")}, 40, 84)
@@ -529,24 +575,34 @@ _add("mallet.made_kalimba", "lead", "kalimba-like thumb piano, a clear tone with
      {"bright": _bright(), "attack": _attack(0.002), "release": _release(0.3), "decay": _decay(1.4), "width": _width(0.3)}, 55, 96)
 
 _STRING_PARAMS = {"bright": _bright(), "attack": _attack(0.002), "release": _release(0.1), "width": _width(0.4)}
-_add("string.oud", "lead", "plucked oud-like string, woody, for riffs in any maqam; attack 3 ms, spectrum about 600 Hz, narrow, gone in 0.59 s",
+def _slid(glide: float) -> dict:
+    return {**_STRING_PARAMS, "glide": _glide(glide), "tremolo": _tremolo()}
+
+_add("string.oud", "lead", "oud-like: woody double strings, risha attack, fretless slides where notes overlap, tremolo; a synth likeness not judged by ear; attack 3 ms, spectrum about 600 Hz, narrow, gone in 0.59 s",
      _string(((-1.5, -0.5, 0.75), (1.5, 0.5, 0.75)), 0.14, 0.75, 1300.0, ((110.0, 40.0, 1.0), (220.0, 60.0, 0.9), (480.0, 180.0, 0.8)), 0.25, 1.8),
-     {**_STRING_PARAMS, "decay": _decay(1.8, 0.2, 6.0)}, 38, 81)
-_add("string.qanun", "lead", "plucked qanun-like zither, bright and ringing; attack 4 ms, spectrum about 2.6 kHz, narrow, gone in 0.9 s",
+     {**_slid(0.05), "decay": _decay(1.8, 0.2, 6.0)}, 38, 81)
+_add("string.qanun", "lead", "qanun-like: bright ringing triple strings, fast tremolo with tremolo 10 to 14; a synth likeness not judged by ear; attack 4 ms, spectrum about 2.6 kHz, narrow, gone in 0.9 s",
      _string(((-3.0, -1.0, 0.6), (0.0, 0.0, 0.7), (3.0, 1.0, 0.6)), 0.09, 0.6, 3800.0, ((550.0, 200.0, 0.5), (1500.0, 600.0, 0.8), (3000.0, 900.0, 0.7)),
              0.3, 2.6),
-     {**_STRING_PARAMS, "decay": _decay(2.6, 0.2, 6.0)}, 50, 96)
+     {**_STRING_PARAMS, "tremolo": _tremolo(), "decay": _decay(2.6, 0.2, 6.0)}, 50, 96)
 _add("string.guitar", "lead", "plucked nylon-guitar-like string for riffs; attack 4 ms, spectrum about 530 Hz, narrow, gone in 0.87 s",
      _string(((-1.2, -1.0, 0.75), (1.2, 1.0, 0.75)), 0.2, 1.0, 1700.0, ((105.0, 40.0, 1.2), (215.0, 70.0, 0.8), (420.0, 150.0, 0.6)), 0.12, 2.0),
      {**_STRING_PARAMS, "decay": _decay(2.0, 0.2, 6.0)}, 40, 88)
 
+_add("buzuq.risha", "lead", "buzuq-like: bright metal double strings, risha attack, slides and tremolo; a synth likeness not judged by ear; attack 4 ms, spectrum about 2.1 kHz, narrow, gone in 0.82 s",
+     _string(((-2.0, -0.6, 0.75), (2.0, 0.6, 0.75)), 0.08, 0.55, 3200.0, ((200.0, 60.0, 0.8), (850.0, 300.0, 0.7), (2200.0, 700.0, 0.6)), 0.3, 2.2),
+     {**_slid(0.04), "decay": _decay(2.2, 0.2, 6.0)}, 45, 91)
+_add("mizmar.reed", "lead", "mizmar-like: loud nasal double reed, slides where notes overlap; a synth likeness not judged by ear; attack 15 ms, spectrum about 3.1 kHz, narrow, holds", _reed,
+     {"bright": _bright(), "attack": _attack(0.02), "release": _release(0.08), "movement": _movement(0.5, "vibrato"),
+      "breath": Param(0.0, 1.0, 0.25, "clean to rough with air"), "width": _width(0.3), "glide": _glide(0.04)}, 55, 91)
+
 _add("lead.flute", "lead", "soft flute-like lead with breath; attack 28 ms, spectrum about 1.7 kHz, mono, holds", _wind((1.0, 0.22, 0.09, 0.035, 0.015), 0.22, 0.03, 5.2, 30.0),
      {"bright": _bright(), "attack": _attack(0.05), "release": _release(0.12), "movement": _movement(0.5, "vibrato"),
       "breath": Param(0.0, 1.0, 0.4, "pure tone to airy"), "glide": _glide()}, 60, 96)
-_add("lead.ney", "lead", "ney-like reed flute, airy, slides between notes, for maqam lines; attack 73 ms, spectrum about 3.3 kHz, narrow, holds",
+_add("lead.ney", "lead", "nay-like: airy breathy pipe, slides where notes overlap, for maqam lines; a synth likeness not judged by ear; attack 73 ms, spectrum about 3.3 kHz, narrow, holds",
      _wind((1.0, 0.7, 0.55, 0.3, 0.18, 0.1, 0.06), 0.45, 0.16, 4.6, 45.0),
      {"bright": _bright(), "attack": _attack(0.09), "release": _release(0.15), "movement": _movement(0.6, "vibrato"),
       "breath": Param(0.0, 1.0, 0.6, "pure tone to airy"), "glide": _glide(0.06)}, 55, 91)
-_add("lead.vocal", "lead", "voice-like formant lead, oo to ee, not a singer; attack 11 ms, spectrum about 3.2 kHz, narrow, holds", _vocal,
+_add("lead.vocal", "lead", "voice-like formant lead, oo to ee, not a singer, slides where notes overlap; attack 11 ms, spectrum about 3.2 kHz, narrow, holds", _vocal,
      {"bright": _bright(), "attack": _attack(0.02), "release": _release(0.12), "movement": _movement(0.4, "vibrato and vowel wobble"),
       "vowel": Param(0.0, 1.0, 0.5, "oo, oh, ah (middle), eh, ee"), "width": _width(0.4), "glide": _glide(0.07)}, 45, 84)
