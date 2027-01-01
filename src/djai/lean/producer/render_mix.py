@@ -41,6 +41,8 @@ DUCK_CURVES = {"pump": {"curve": "smooth", "attack_ms": 4.0}, "soft": {"curve": 
 GHOST = 0.4                                   # a hit softer than this moves nothing
 TAIL_S = 6.0                                  # how long a send's return may ring
 EDGE_S = 0.003
+MARGIN_S = 0.5                                # room around a sound for the filters that look both ways
+GAP_S = 2.0                                   # a rest longer than this is left out of a strip's or a bus's work
 CHUNK, REACH = 1 << 19, 1 << 14               # a long filtering goes in pieces side by side, each hearing this far around
 
 
@@ -61,6 +63,18 @@ def band_energies(mono: np.ndarray, rate: int) -> np.ndarray:
     power = np.abs(np.fft.rfft(mono)) ** 2
     hz = rate / len(mono)
     return np.array([2 * power[int(lo / hz):int(hi / hz) + 1].sum() / len(mono) ** 2 for _, lo, hi in BANDS], np.float32)
+
+
+def islands(x: np.ndarray, rate: int, ring_s: float = MARGIN_S) -> np.ndarray:
+    """The frames of ``x`` worth processing: where it sounds, with room around for filters before and rings after; rests
+    longer than ``GAP_S`` beyond that are left out."""
+    on = np.flatnonzero(np.maximum(np.abs(x[:, 0]), np.abs(x[:, 1])) > 1e-6)
+    if not len(on):
+        return on
+    before, after = int(MARGIN_S * rate), int(max(ring_s, MARGIN_S) * rate)
+    gaps = np.flatnonzero(np.diff(on) > before + after + int(GAP_S * rate))
+    starts, ends = np.concatenate((on[:1], on[gaps + 1])), np.concatenate((on[gaps], on[-1:]))
+    return np.concatenate([np.arange(max(a - before, 0), min(b + after + 1, len(x))) for a, b in zip(starts, ends)])
 
 
 def in_pieces(filtered, x: np.ndarray, wanted=lambda a, b: True) -> np.ndarray:

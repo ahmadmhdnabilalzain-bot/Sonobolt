@@ -15,14 +15,12 @@ from ..booth import fx_registry
 from ..daw.automation import Lane
 from ..daw.timeline import TempoMap
 from . import devices, sound_registry
-from .render_mix import band_energies, loudness
+from .render_mix import MARGIN_S, band_energies, islands, loudness
 from .render_parts import Clock, Note, RenderError, envelope
 
 EDGE_S = 0.003                  # every cut and every take comes and goes over this long
 FLOOR = 1e-6                    # -120 dBFS: below this a track is silent
-MARGIN_S = 0.5                  # room before the first sound for the zero-phase filters
 TAIL_S = 6.0                    # room after the last sound for a strip that rings
-GAP_S = 2.0                     # a rest longer than this is left out of the strip's and the filters' work
 
 
 @dataclass
@@ -43,6 +41,7 @@ class Job:
     fx: list = field(default_factory=list)
     spans: tuple = ()                              # frames of silence
     chokes: tuple = ()                             # frames at which its group cuts what rings
+    cents: float = 0.0                             # the score's tuning, for a drum that has a pitch of its own
 
 
 @dataclass
@@ -103,12 +102,21 @@ def _make(job: Job, events: list, values: dict) -> np.ndarray:
     return x
 
 
+def _tuned(job: Job) -> dict:
+    """The sound's values, a drum's own ``tune`` (Hz of a kick's fundamental, else semitones) moved by the score's cents."""
+    values, param = job.sound.values(job.values), job.sound.params.get("tune")
+    if job.sound.kind == "drum" and param is not None and job.cents:
+        new = values["tune"] * 2 ** (job.cents / 1200) if "Hz" in param.words else values["tune"] + job.cents / 100
+        values["tune"] = float(np.clip(new, param.low, param.high))
+    return values
+
+
 def _play_sound(job: Job, buf: np.ndarray) -> None:
     import soxr
 
     rate, edge = job.clock.rate, int(EDGE_S * job.clock.rate)
     steady = job.role in ("kick", "bass")       # every hit the same, so that kick and bass add the same way every time
-    values = job.sound.values(job.values)
+    values = _tuned(job)
     # A drum is made in one piece and shut by the gate below: making it anew between two hits of its group costs a synthesis
     # a hit. A drum that cuts its own ring does that inside the part. Notes are made anew after every cut.
     gated = job.sound.kind == "drum"
@@ -163,19 +171,6 @@ def _play_takes(job: Job, material, buf: np.ndarray) -> None:
         _edges(buf[b:b + edge], len(buf[b:b + edge]), 0)
 
 
-def _islands(x: np.ndarray, rate: int, ring_s: float) -> np.ndarray:
-    """The frames of ``x`` worth processing: where it sounds, with room around for filters before and rings after; rests
-    longer than ``GAP_S`` beyond that are left out."""
-    on = _loud_frames(x)
-    if not len(on):
-        return np.arange(0)
-    before, after = int(MARGIN_S * rate), int(max(ring_s, MARGIN_S) * rate)
-    gaps = np.flatnonzero(np.diff(on) > before + after + int(GAP_S * rate))
-    starts = np.concatenate((on[:1], on[gaps + 1]))
-    ends = np.concatenate((on[gaps], on[-1:]))
-    return np.concatenate([np.arange(max(a - before, 0), min(b + after + 1, len(x))) for a, b in zip(starts, ends)])
-
-
 def _moved(job: Job, x: np.ndarray, at: np.ndarray) -> np.ndarray:
     """``x``, whose frames are the remix's frames ``at``, through the filter moves."""
     for what in ("highpass", "lowpass"):
@@ -217,7 +212,7 @@ def build(job: Job, material) -> Built:
     lo = max(int(sounding[0]) - int(MARGIN_S * rate), 0)
     ring = TAIL_S if any(kind in ("reverb", "echo", "chain", "parallel") for kind, _ in job.strip) else MARGIN_S
     hi = total if job.fx else min(int(sounding[-1]) + int(ring * rate), total)
-    where = _islands(buf[lo:hi], rate, ring)
+    where = islands(buf[lo:hi], rate, ring)
     packed = _strip(job, np.array(buf[lo:hi][where], np.float64))
     del buf
     loud = loudness(packed, rate)
