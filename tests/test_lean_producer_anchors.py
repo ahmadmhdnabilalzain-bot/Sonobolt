@@ -127,3 +127,33 @@ def test_sections_come_from_the_levels_where_no_words_name_them(song):
     assert all(s["sure"] == "unsure" for s in found)
     assert next(s for s in found if s["from"] <= 12 < s["to"])["kind"] == "break"
     assert next(s for s in found if s["from"] <= 20 < s["to"])["kind"] in ("verse", "chorus")
+
+
+def test_a_note_read_an_octave_off_goes_back_among_its_neighbours():
+    assert anchors.gathered([67, 55, 70, 67, 48, 74, 79, 67]) == [67, 67, 70, 67, 72, 74, 67, 67]
+
+
+def test_a_faint_phrase_never_leads_the_loops(song):
+    deck, sections = song
+    voice = deck.audio["vocals"].copy()
+    bar = int(BAR * RATE)
+    voice[10 * bar:16 * bar] = np.tile(voice[:2 * bar], (3, 1)) * 0.08        # the first lines again, 22 dB down, in the break
+    loops = anchors.loops(DeckSong("3", BPM, 0, BARS, {**deck.audio, "vocals": voice}), sections, [], [], None)
+    for length in (1, 2, 4):
+        first = next(x for x in loops if x["bars"] == length)
+        assert first["strength"] >= anchors.FAINT and not 11 <= first["bar"] < 16
+    assert all(x["state"] == "unsure" for x in loops if x["strength"] < anchors.FAINT)
+
+
+def test_the_hooks_note_starts_are_the_strokes_of_the_recording_swing_and_all():
+    deck, sections = made_song()
+    other = np.zeros_like(deck.audio["other"][:, 0])
+    for bar in (*range(8, 16, 2), *range(16, 24, 2)):
+        for step, midi in FIGURE:
+            place(other, pluck(midi, 0.22), bar * BAR + step * STEP + (0.025 if step % 2 else 0.0))
+    swung = DeckSong("3", BPM, 0, BARS, {**deck.audio, "other": np.stack([other, other], 1)})
+    found = anchors.figure(swung, sections, 0, [0, 300, 500, 700, 800, 1000])
+    late = {int((n[0] - 1) * 16 + n[1] - 1): ((n[0] - 1) * 16 + n[1] - 1) % 1 * STEP for n in found["notes"]}
+    assert all(abs(late[s] - 0.025) < 0.008 for s, _ in FIGURE if s % 2 and s in late), late
+    assert all(min(late[s], STEP - late[s]) < 0.008 for s, _ in FIGURE if not s % 2 and s in late), late
+    assert [s for s, _ in FIGURE if s % 2 and s in late] == [5, 21]                   # the figure has two off-beat notes

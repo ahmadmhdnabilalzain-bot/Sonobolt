@@ -190,6 +190,8 @@ def _ask(ask: Ears | None, mono, rate: int, prompt: str, *keys) -> dict | None:
 
 def _yes(value) -> bool | None:
     word = str(value).strip().lower()
+    if value is None:                                     # no answer is not "no", though "none" begins like it
+        return None
     return True if word.startswith("yes") or value is True else False if word.startswith("no") or value is False else None
 
 

@@ -5,8 +5,8 @@
 folder: one exact tempo, the parts, words and sections. Every bar here is a SONG bar counted from 1, and may be a fraction
 (17.25 is beat 2 of bar 17); ``to`` is never included.
 
-* ``tunes``: ``hook``, ``verse``, ``riff`` as ``Tune``s, each also ``_raw``. ``riff`` is the instrument's figure; when it
-  is sure it is the ``hook`` too and the sung hook is ``sung``.
+* ``tunes``: ``hook``, ``sung``, ``verse``, ``riff`` as ``Tune``s, each also ``_raw``. ``sung`` is the singer's hook,
+  ``riff`` the instrument's figure; the ``hook`` is the figure when that is sure, else the sung one.
 * ``figure``, ``loops``, ``lyrics``: what a remix keeps (``anchors``); ``kept(ranges)`` the share a plan keeps.
 * ``chords``: ``[[bar, name], ...]``, each where it begins (``music.chords`` on the melody and bass parts).
 * ``key``: "X major" or "X minor". For a song in a maqam with half-way notes (or hijaz) the tonic is ``booth.mode``'s,
@@ -39,9 +39,9 @@ from ..booth import wordtimes
 from ..booth.song import BEATS
 from ..energy import to_rate
 from ..music import chords as ch
-from . import anchors, score, tunes
+from . import anchors, reading, score, tunes
 
-VERSION = 3                      # raise it when a reading changes: kept ones are made again
+VERSION = 6                      # raise it when a reading changes: kept ones are made again
 NAME = "producer.json"
 KINDS = {"intro": "intro", "verse": "verse", "prechorus": "pre", "chorus": "chorus", "bridge": "bridge",
          "instrumental": "break", "outro": "outro"}
@@ -85,11 +85,25 @@ class Material:
     loops: list = field(default_factory=list)
     lyrics: dict = field(default_factory=lambda: {"by": "sound", "lines": []})
     bar_groups: list = field(default_factory=list)
+    beat_line: dict = field(default_factory=lambda: {"slips": [], "swing_ms": None, "drift_ms": None, "offsets": {}})
+    bass: dict = field(default_factory=lambda: {"steps": 16, "bars": []})
+    peak: dict | None = None
+    dips: list = field(default_factory=list)
     clean: list[str] = field(default_factory=list)
     rate: int = 44100
 
     def facts(self) -> dict:
-        return {"bars": self.bars, "parts": list(self.parts), "tunes": list(self.tunes)}
+        """What ``score.check`` takes, and the song's own high and low places."""
+        return {"bars": self.bars, "parts": list(self.parts), "tunes": list(self.tunes), "peak": self.peak, "dips": list(self.dips)}
+
+    @property
+    def best_loop(self) -> dict | None:
+        return reading.best_loop(self.loops)
+
+    @property
+    def choice(self) -> dict:
+        """A first and a second thing to build the remix on, with why (``reading.hook_choice``)."""
+        return reading.hook_choice(self.figure, self.tunes.get("sung"), self.loops)
 
     def take(self, part: str, a: float, b: float, bpm: float, stretch: float = 1, pitch: float = 0, *, fit: str = "auto") -> np.ndarray:
         """Song bars ``a`` to ``b`` of a part at the remix's tempo: exactly ``(b - a) * stretch * 4 * 60 / bpm`` seconds.
@@ -120,7 +134,7 @@ class Material:
         """The song as the producer reads it."""
         out = [f"SONG {self.song.no} | {self.bpm:g} BPM | {self.bars} bars of {BEATS} beats | {self._key_words()}",
                f"tuning: {self.cents:+d} cents from A = 440 (give the score \"cents\": {self.cents} to sit with the singer)",
-               "", *self._figure_rows(), "", "SECTIONS (song bars, \"to\" not included): " + (", ".join(
+               "", *self._fact_rows(), "", *self._figure_rows(), "", "SECTIONS (song bars, \"to\" not included): " + (", ".join(
                    f"{s['name']}: {s['kind']} {_bar(s['from'])}-{_bar(s['to'])} ({s['sure']}, {s['db']:g} dB)"
                    for s in self.sections) or "not known"),
                "", "CHORDS by bar (read from bass and melody, an estimate)", *self._chord_rows(),
@@ -135,6 +149,24 @@ class Material:
         out += ["", *self._loop_rows(), "", *self._lyric_rows()]
         out += ["", "THE PARTS", *[f"  {line}" for line in self.clean]]
         return "\n".join(out)
+
+    def _fact_rows(self) -> list[str]:
+        line, choice = self.beat_line, self.choice
+        slips = "; ".join(f"{x['part']} {'early' if x['ms'] < 0 else 'late'} by {abs(x['ms']):.0f} ms at bars {x['from']} to {x['to']}"
+                          for x in line["slips"])
+        swing = "not read" if line["swing_ms"] is None else f"{line['swing_ms']:+.0f} ms on the strokes between the eighths"
+        sure = sum(b["sure"] == "sure" for b in self.bass["bars"])
+        out = ["FACTS OF THE SONG",
+               f"  beat line: {slips or 'no part slips 10 ms or more'}; swing {swing}",
+               "  emotional peak: " + (f"bars {self.peak['from']} to {self.peak['to']} ({self.peak['why']})" if self.peak else "nothing is sung"),
+               "  energy dips: " + (", ".join(f"bars {d['from']} to {d['to']} ({d['db']:g} dB)" for d in self.dips) or "none"),
+               f"  bass line: read at {self.bass['steps']} steps a bar, {sure} of {len(self.bass['bars'])} bars sure (never guess the others)",
+               f"  build on: first {choice['first']}, second {choice['second']}"
+               + (f" (bars {_bar(choice['loop'][0])} to {_bar(choice['loop'][1])})" if "loop" in choice else "") + f"; {choice['why']}"]
+        if loop := self.best_loop:
+            nudge = f", place it with nudge_ms {loop['nudge_ms']:+.0f}" if loop.get("nudge_ms") else ""
+            out.append(f"  best singer loop: bars {_bar(loop['bar'])} to {_bar(loop['bar'] + loop['bars'])}, {loop['state']} ({loop['why']}){nudge}")
+        return out
 
     def _figure_rows(self) -> list[str]:
         f = self.figure
@@ -160,8 +192,9 @@ class Material:
                     "start and end" if not (x["clean_start"] or x["clean_end"]) else "start" if not x["clean_start"] else "end")
                 fit = "" if x["chords_fit"] is None else f", chords {x['chords_fit']:.0%}"
                 said = self._sung(a, b)
-                out.append(f"    from {_bar(a)}: comes {len(x['where'])} times (bars {', '.join(map(str, x['where']))}), {edges}, "
-                           f"strength {x['strength']:g}{fit}, {x['state']}" + (f": {said}" if said else ""))
+                comes = f"comes {len(x['where'])} times (bars {', '.join(map(str, x['where']))})" if len(x["where"]) > 1 else "sung once"
+                strength = "faint (maybe a leftover of another part)" if x["strength"] < anchors.FAINT else f"strength {x['strength']:g}"
+                out.append(f"    from {_bar(a)}: {comes}, {edges}, {strength}{fit}, {x['state']}" + (f": {said}" if said else ""))
         return out
 
     def _lyric_rows(self) -> list[str]:
@@ -392,17 +425,17 @@ def _spans(folder: Path, song: deck_song.DeckSong, phrases: list) -> list:
 
 
 def _with_figure(read: dict, figure: dict | None) -> dict:
-    """The tunes as the producer names them. ``riff``: the instrument's figure; it is the ``hook`` too when it is sure, and
-    the sung hook is then ``sung``."""
+    """The tunes as the producer names them. ``sung``: the singer's hook, whenever there is one. ``riff``: the instrument's
+    figure; it is the ``hook`` too when it is sure, and until then the ``hook`` is the sung one."""
     out = dict(read)
+    if "hook" in out:
+        out["sung"], out["sung_raw"] = out["hook"], out["hook_raw"]
     if figure:
         basis = (f"the instrument's own figure: comes {len(figure['where'])} times, {figure['alike']:.0%} alike, "
                  f"{figure['agree']:.0%} of the passes agree on the notes")
         shape = {"bars": figure["bars"], "from": figure["take"][0], "where": figure["where"],
                  "sure": round(figure["alike"] * figure["agree"], 2), "basis": basis, "part": figure["part"]}
         names = ["riff"] + (["hook"] if figure["state"] == "sure" else [])
-        if "hook" in names and "hook" in out:
-            out["sung"], out["sung_raw"] = out.pop("hook"), out.pop("hook_raw")
         for name in names:
             out[name] = tunes.Tune({**shape, "notes": figure["notes"]})
             out[f"{name}_raw"] = tunes.Tune({**shape, "notes": figure["raw"]})
@@ -426,12 +459,17 @@ def _read(folder: Path, song: deck_song.DeckSong, sections: list, words: list) -
     read = tunes.read(song, sections, words, found.get("tuning_cents", 0))
     figure = anchors.figure(song, sections, read["cents"], read["degrees"])
     sung = np.array([np.nan if v is None else v for v in read["sung"]], float)
+    beat_line = reading.beat_line(song)
     loops = anchors.loops(song, sections, words, harmony, figure, sung, read["cents"])
+    for loop in loops:                       # a take from a place where the recording slips gets its own start correction
+        loop["off_ms"] = reading.off_ms(beat_line, loop["bar"], loop["bars"])
+        loop["nudge_ms"] = -loop["off_ms"] if loop["off_ms"] else 0.0
     cover = np.array([c == "x" for c in read["pitched"]]).reshape(song.bars, -1).mean(axis=1)
     sung_bars = [[k + 1, k + 2] for k in range(song.bars) if cover[k] >= 0.25]
     out = {"of": _stamp(folder), "mode": found, "chords": harmony, "key": _key_of_mode(found, key), "phrases": phrases,
            "clean": _clean(song, phrases), "cents": read["cents"], "tunes": _with_figure(read["tunes"], figure), "range": read["range"],
-           "pitched": read["pitched"], "figure": figure, "loops": loops,
+           "pitched": read["pitched"], "figure": figure, "loops": loops, "beat_line": beat_line,
+           "bass": reading.bass_line(song, read["cents"]), "peak": reading.peak(song, words, sections), "dips": reading.dips(song),
            "bar_groups": [[a, g] for (a, _), g in zip(sung_bars, anchors.sound_groups(song, sung_bars))],
            "line_groups": anchors.sound_groups(song, _spans(folder, song, phrases))}
     part = path.with_suffix(f".{os.getpid()}.part")
@@ -458,4 +496,4 @@ def load(folder: str | Path) -> Material:
                     read["key"], int(read["cents"]), sections, words, read["phrases"], read["mode"], _maqam(read["mode"]),
                     read["range"], read["pitched"], read["figure"], read["loops"],
                     anchors.lyric_map(words, _spans(folder, song, read["phrases"]), read["line_groups"]), read["bar_groups"],
-                    read["clean"], song.rate)
+                    read["beat_line"], read["bass"], read["peak"], read["dips"], read["clean"], song.rate)

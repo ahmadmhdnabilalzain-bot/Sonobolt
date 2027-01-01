@@ -47,6 +47,7 @@ class Job:
     nudge: int = 0                                 # frames the takes are laid late (notes carry it already)
     moving: dict = field(default_factory=dict)     # {value of the sound: its points}, at most one
     keys: dict = field(default_factory=dict)       # {track the strip listens to: (it as made, its level move or None)}
+    under: str = ""                                # the part of the song this track doubles (``doubling``)
 
 
 @dataclass
