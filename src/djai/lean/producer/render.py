@@ -18,15 +18,16 @@ import time
 import zlib
 from collections import OrderedDict
 from collections.abc import Callable, Mapping
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
 
 from .. import SAMPLE_RATE
 from ..daw.devices import Pan
-from . import devices, risers, sound_registry, styles, voice
+from . import credits, devices, risers, sound_registry, styles, voice
 from . import render_mix as desk
 from . import score as sc
 from .devices_presets import chain_for
@@ -37,16 +38,19 @@ __all__ = ["Cache", "RenderError", "Rendered", "render"]
 
 OFF_DB = -60.0                  # a level move this low is silence
 PARALLEL_FROM_S = 600.0         # tracks x seconds of remix from which forked workers pay for themselves
-MOST_WORKERS = 4                # each holds a whole part in memory
-FX_BARS = {"impact": 2.0, "crash": 2.0, "reverse": 1.0}
+MOST_WORKERS = 3                # each holds a whole part in memory
+FX_BARS = {"impact": 2.0, "crash": 2.0, "reverse": 2.0}
+CLEAN_LIMITING_DB = 3.0         # past this the limiter takes more than attacks survive cleanly: the report says so
+MOST_TAKE_LIFT_DB = 24.0        # a take that needs more is next to silence: it is not made to play as singing
 END_FADE_S = 0.02
+TAIL_POWER = 1e-2               # a bar 20 dB under a track's loudest holds its tail, not its playing
 VOICE_PARTS = ("voice", "lead", "backing")
 
 
 class Cache:
     """Made tracks by what went into them, the longest unused dropped first when they pass ``budget`` bytes."""
 
-    def __init__(self, budget: int = 1_500_000_000):
+    def __init__(self, budget: int = 1_200_000_000):
         self.budget, self.size, self.kept = budget, 0, OrderedDict()
 
     def get(self, key: str) -> Built | None:
@@ -75,7 +79,7 @@ class _Strip:
     clock: Clock
     gain_db: float
     level: list | None              # the "level" move
-    duck: np.ndarray | None         # over the whole remix
+    duck: np.ndarray | None         # over the frames the track has
     below: float                    # the duck only under this frequency (0: all of it)
     pan: float | list
     width: float | list
@@ -84,12 +88,13 @@ class _Strip:
     def placed(self) -> np.ndarray:
         """The track after fader, duck, width and pan, its frames [built.start, built.end)."""
         a, b = self.built.start, self.built.end
-        x = self.built.audio * np.float32(10 ** (self.gain_db / 20))
+        x = self.built.audio
+        x *= np.float32(10 ** (self.gain_db / 20))
         if self.level:
             db = envelope(self.level, a, b, self.clock)
             x *= np.where(db <= OFF_DB, 0.0, 10 ** (db / 20)).astype(np.float32)[:, None]
         if self.duck is not None and len(x):
-            desk.apply_duck(x, self.duck[a:b], self.below)
+            desk.apply_duck(x, self.duck, self.below)
         if isinstance(self.width, list) or self.width != 1.0:
             width = envelope(self.width, a, b, self.clock) if isinstance(self.width, list) else self.width
             mid, side = 0.5 * (x[:, 0] + x[:, 1]), 0.5 * (x[:, 0] - x[:, 1]) * np.asarray(width, np.float32)
@@ -180,6 +185,7 @@ def _job(track: dict, score: dict, material, clock: Clock, total: int, style: st
         job.sound = _chop_sound(material, track["sound"][5:], chop) if chop else sound_registry.sounds()[track["sound"]]
         job.role = track.get("role") or job.sound.role
         job.values = track.get("values") or {}
+        job.cents = 0.0 if chop else float(score.get("cents", 0))
         job.notes = notes_of(track, job.sound, score, material, clock, tuned=not chop,
                              groove=_groove(material) if track.get("groove") else ())
         if not job.notes:
@@ -189,12 +195,15 @@ def _job(track: dict, score: dict, material, clock: Clock, total: int, style: st
         job.role = track.get("role") or ("voice" if job.part in VOICE_PARTS else "song")
         if not job.takes:
             raise RenderError(f"track {name!r}: it has no take to play")
+        job.nudge = int(round(float(track.get("nudge_ms", 0)) * clock.rate / 1000))
     job.strip = _channel(track, job, style, widths)
     return job
 
 
 def _starts(job: Job) -> list[int]:
-    return [n.start for n in job.notes] if job.sound is not None else [job.clock.frame(float(p["at"])) for p in job.takes]
+    if job.sound is not None:
+        return [n.start for n in job.notes]
+    return [max(job.clock.frame(float(p["at"])) + job.nudge, 0) for p in job.takes]
 
 
 def _identity(material) -> str:
@@ -208,10 +217,12 @@ def _key(job: Job, score: dict, track: dict, material) -> str:
     """All that the made track depends on: not its level, pan, sends or duck, which the desk does."""
     told = [job.clock.bpm, job.clock.rate, job.total, job.bars, job.role, job.strip, job.moves, job.fx, job.spans, job.chokes]
     if job.sound is not None:
-        told += [job.sound.name, id(job.sound.make) if not track["sound"].startswith("chop.") else score["chops"][track["sound"][5:]],
-                 job.sound.values(job.values), [(n.start, n.length, n.pitch, n.velocity, n.semis) for n in job.notes]]
+        # a chop is what the score says it is; a registered sound is its ``make``
+        which = score["chops"][track["sound"][5:]] if track["sound"].startswith("chop.") else id(job.sound.make)
+        told += [job.sound.name, which, job.cents if job.sound.kind == "drum" else 0, job.sound.values(job.values),
+                 [(n.start, n.length, n.pitch, n.velocity, n.semis) for n in job.notes]]
     else:
-        told += [job.part, job.takes]
+        told += [job.part, job.takes, job.nudge]
     return hashlib.sha256(json.dumps([told, _identity(material)], sort_keys=True, default=repr).encode()).hexdigest()
 
 
@@ -240,7 +251,7 @@ def _build_all(jobs: list[Job], material, workers: int) -> list[Built]:
 def _onsets(built: Built, rate: int) -> list[tuple[int, float]]:
     """Where a take hits: a 5 ms block 6 dB over the 30 ms before it, within 24 dB of the loudest, 100 ms apart."""
     hop = int(0.005 * rate)
-    n = len(built.audio) // hop
+    n = built.length // hop
     if not n:
         return []
     level = np.sqrt(np.mean(np.square(built.audio[:n * hop]).reshape(n, 2 * hop), axis=1))
@@ -262,6 +273,14 @@ def _hits(job: Job, built: Built) -> list[tuple[int, float]]:
 
 
 # ---------------------------------------------------------------- the whole-remix effects
+@lru_cache(maxsize=64)
+def _transition(kind: str, seconds: float, bpm: float, rate: int, key: str | None, seed: int, cents: float) -> np.ndarray:
+    """``risers.make``, made once for the same asking."""
+    x = np.asarray(risers.make(kind, seconds, bpm, rate, key=key, seed=seed, cents=cents), np.float32)
+    x.flags.writeable = False
+    return x
+
+
 def _effect(item: dict, score: dict, clock: Clock) -> tuple[int, np.ndarray]:
     kind = item["kind"]
     where = float(item.get("at", item.get("from")))
@@ -271,8 +290,8 @@ def _effect(item: dict, score: dict, clock: Clock) -> tuple[int, np.ndarray]:
     else:
         seconds = FX_BARS[kind] * 240.0 / clock.bpm
     try:
-        x = np.asarray(risers.make(kind, seconds, clock.bpm, clock.rate, key=score.get("key"),
-                                   seed=zlib.crc32(f"{kind} {where:g}".encode()), cents=float(score.get("cents", 0))), np.float32)
+        x = _transition(kind, seconds, clock.bpm, clock.rate, score.get("key"), zlib.crc32(f"{kind} {where:g}".encode()),
+                        float(score.get("cents", 0)))
         peak = float(risers.peak_at(kind, seconds))
     except Exception as exc:  # noqa: BLE001
         raise RenderError(f"{said}: {type(exc).__name__} {exc}") from exc
@@ -283,6 +302,7 @@ def _effect(item: dict, score: dict, clock: Clock) -> tuple[int, np.ndarray]:
 
 def _cut_by_silence(x: np.ndarray, start: int, spans: tuple, rate: int) -> np.ndarray:
     edge = int(0.003 * rate)
+    x = np.array(x, np.float32)
     for a, b in spans:
         if start < a:                          # what rang before the silence does not come back after it
             x = np.array(x[:a - start])
@@ -315,9 +335,7 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
         raise RenderError(f"bars {bars} do not lie in 1 to {length + 1}")
     warnings: list[str] = []
     name = score.get("style")
-    style = styles.style(name) if name in styles.names() else None
-    if style is None and name:
-        warnings.append(f"style {name!r} is not known here: the usual balance is used")
+    style = styles.style(name, score.get("variant")) if name else None       # ``check`` has refused an unknown one
     table = {**desk.BALANCE, **(style.balance if style else {})}
     widths = {"kick": 0.0, "bass": 0.0, **(style.width if style else {})}
     lufs = float((score.get("master") or {}).get("lufs", style.lufs if style else desk.DEFAULT_LUFS))
@@ -353,11 +371,13 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
         duck, below = None, 0.0
         if spec := track.get("duck"):
             other = names[spec["by"]]
-            duck = desk.duck_curve(_hits(jobs[other], built[other]), spec["depth_db"], spec["beats"], clock, total,
-                                   spec.get("curve", "pump"))
+            hits = _hits(jobs[other], built[other])
+            if not any(velocity >= desk.GHOST for _, velocity in hits):
+                warnings.append(f"track {job.name!r}: its duck does nothing, {spec['by']!r} has no hit to follow")
+            duck = desk.duck_curve(hits, spec["depth_db"], spec["beats"], clock, total, spec.get("curve", "pump"))
             below = float(spec.get("below", 0.0))
             row["duck"] = f"{spec['depth_db']:g} dB under {spec['by']} for {spec['beats']:g} beats"
-        # a bass without a duck of its own under the kick gives up its lows on every hit
+        # a bass without a duck of its own gives up its lows on every kick
         elif job.role == "bass" and kick_hits:
             if low_room is None:
                 low_room = desk.duck_curve(kick_hits, desk.LOW_ROOM[1], desk.LOW_ROOM[2], clock, total)
@@ -368,68 +388,101 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
             warnings.append(f"track {job.name!r} is silent: its sound or take has nothing in it where it plays")
             row["loudness"] = None
         else:
-            balance = float(np.clip(desk.REFERENCE_LUFS + table[job.role] - made.loud, -60, 40))
-            if balance >= 40:
-                warnings.append(f"track {job.name!r}: its source is so quiet that the balance cannot bring it up")
+            most = MOST_TAKE_LIFT_DB if job.sound is None else 40.0
+            wanted = desk.REFERENCE_LUFS + table[job.role] - made.loud
+            balance = float(np.clip(wanted, -60, most))
+            if wanted > most:
+                warnings.append(f"track {job.name!r} is next to silent at {made.loud:.0f} LUFS: it is lifted {most:g} dB and "
+                                "no further" + (", look at the bars its takes are from" if job.part else ""))
             gain = balance + level
             row |= {"loudness": round(made.loud + gain, 2), "balance_db": round(balance, 2)}
+        if duck is not None:                   # only where the track is: a curve a track over the whole remix adds up
+            duck = np.array(duck[made.start:made.end])
         strips[job.name] = _Strip(made, clock, gain, moves.get("level"), duck, below,
                                   moves.get("pan") or float(track.get("pan", 0)), moves.get("width") or widths.get(job.role, 1.0),
                                   job.spans)
         told[job.name] = row
+        warnings += [f"track {job.name!r}, {note}" for note in made.said]
 
     # what the others give way to: the voice and the lead as they stand
-    rooms = []
+    rooms: dict[str, desk.Room] = {}              # by the roles that give way
+    listeners: dict[str, list[str]] = {}
     for role, setting, who in desk.ROOM:
-        listened = [s for job, s in zip(jobs, strips.values()) if job.role == role and len(s.built.audio)]
+        listened = [s for job, s in zip(jobs, strips.values()) if job.role == role and s.built.length]
         if not listened or not any(job.role in who for job in jobs):
             continue
         key = np.zeros((total, 2), np.float32)
         for strip in listened:
             key[strip.built.start:strip.built.end] += strip.placed()
-        rooms.append((role, who, desk.Room(key, setting)))
+        # chords under the voice and under the lead share one band, so their cuts are one filtering
+        room = rooms.setdefault(setting, desk.Room(None, setting))
+        room.listen(key)
+        for r in who:
+            listeners.setdefault(r, []).append(role)
         del key
 
     in_bus = {member: bus for bus, spec in (score.get("buses") or {}).items() for member in spec["tracks"]}
+    setting_of = {r: setting for _, setting, who in desk.ROOM for r in who}
     buses: dict[tuple, np.ndarray] = {}
     sends: dict = {}
     energy, roles = {}, {}
-    for track, job, made in zip(tracks, jobs, built):
-        row = told[job.name]
-        if not len(made.audio):
-            row |= {"peak_db": None, "plays": ""}
-            continue
+
+    def stand(k: int):
+        """A track as it goes on to its bus and sends, with what the report says of it."""
+        job, made = jobs[k], built[k]
+        if not made.length:
+            return None
         x = strips[job.name].placed()
-        start, end = made.start, made.end
-        gives = [(role, room) for role, who, room in rooms if job.role in who]
-        for _, room in gives:
-            room.give_way(x, start)
-        if gives:
-            desk.mute(x, start, job.spans, rate)
-        if gives:
-            row["room"] = "gives way to the " + " and the ".join(dict.fromkeys(role for role, _ in gives))
-        where = ("score", in_bus[job.name]) if job.name in in_bus else ("usual", desk.BUSES[job.role])
-        buses.setdefault(where, np.zeros((total, 2), np.float32))[start:end] += x
-        moves = track.get("moves") or {}
-        for kind in ("room", "hall", "echo"):
-            if moves.get(kind):
-                db = envelope(moves[kind], start, end, clock)
-                amount = np.where(db <= OFF_DB, 0.0, 10 ** (db / 20)).astype(np.float32)[:, None]
-            elif (track.get("sends") or {}).get(kind, OFF_DB) > OFF_DB:
-                amount = np.float32(10 ** (track["sends"][kind] / 20))
-            else:
-                continue
-            sends.setdefault((kind, job.spans), np.zeros((total, 2), np.float32))[start:end] += x * amount
-        row["peak_db"] = round(float(20 * np.log10(np.abs(x).max() + 1e-12)), 2)
+        if job.name in in_bus and job.role in listeners:       # a bus of the score's own: give way before it
+            rooms[setting_of[job.role]].give_way(x, made.start)
+            desk.mute(x, made.start, job.spans, rate)
+        sq = np.square(x[:, 0], dtype=np.float32) + np.square(x[:, 1], dtype=np.float32)
+        peak = float(max(x.max(initial=0.0), -x.min(initial=0.0)))
         # per bar: how loud it sits in the mix, for where it plays and what it hides
-        power = np.array([np.mean(np.square(x[max(i - start, 0):max(j - start, 0)])) if min(j, end) > max(i, start) else 0.0
-                          for i, j in ((clock.frame(n), clock.frame(n + 1)) for n in range(1, length + 1))])
-        row["plays"] = desk.bar_ranges((np.flatnonzero(power > FLOOR) + 1).tolist())
-        raw = made.bands.sum(axis=1)          # the bands as made, brought to the level the track has in the mix
-        energy[job.name] = made.bands * np.where(raw > 1e-12, power / np.maximum(raw, 1e-12), 0.0)[:, None]
-        roles[job.name] = job.role
-        del x
-    low_room = None
+        power = np.zeros(length)
+        for n in range(length):
+            i, j = clock.frame(n + 1), clock.frame(n + 2)
+            part = sq[max(i - made.start, 0):max(j - made.start, 0)]
+            power[n] = float(part.sum(dtype=np.float64)) / (2 * (j - i))
+        return x, peak, power
+
+    side = os.cpu_count() or 1
+    with ThreadPoolExecutor(side) as pool:
+        stood = (got for a in range(0, len(jobs), side) for got in pool.map(stand, range(a, min(a + side, len(jobs)))))
+        for track, job, made, got in zip(tracks, jobs, built, stood):
+            row = told[job.name]
+            if got is None:
+                row |= {"peak_db": None, "plays": ""}
+                continue
+            x, peak, power = got
+            start, end = made.start, made.end
+            gives = job.role in listeners
+            if gives:
+                row["room"] = "gives way to the " + " and the ".join(dict.fromkeys(listeners[job.role]))
+            if job.name in in_bus:
+                where = ("score", in_bus[job.name])
+            else:
+                where = ("usual", desk.BUSES[job.role], setting_of[job.role] if gives else "")
+            buses.setdefault(where, np.zeros((total, 2), np.float32))[start:end] += x
+            moves = track.get("moves") or {}
+            bus_db = float(score["buses"][in_bus[job.name]].get("level", 0)) if job.name in in_bus else 0.0
+            for kind in ("room", "hall", "echo"):
+                if moves.get(kind):
+                    db = envelope(moves[kind], start, end, clock)
+                    amount = np.where(db <= OFF_DB, 0.0, 10 ** (db / 20)).astype(np.float32)[:, None]
+                elif (track.get("sends") or {}).get(kind, OFF_DB) > OFF_DB:
+                    amount = np.float32(10 ** (track["sends"][kind] / 20))
+                else:
+                    continue
+                # sent after the fader, so a bus turned down takes its tracks' room, hall and echo with it
+                sends.setdefault((kind, job.spans), np.zeros((total, 2), np.float32))[start:end] += x * amount * np.float32(10 ** (bus_db / 20))
+            row["peak_db"] = round(float(20 * np.log10(peak + 1e-12)), 2)
+            sounding = (power > FLOOR ** 2) & (power > TAIL_POWER * power.max())     # a tail ringing on is not playing
+            row["plays"] = desk.bar_ranges((np.flatnonzero(sounding) + 1).tolist())
+            raw = made.bands.sum(axis=1)          # the bands as made, brought to the level the track has in the mix
+            energy[job.name] = made.bands * np.where(sounding & (raw > 1e-12), power / np.maximum(raw, 1e-12), 0.0)[:, None]
+            roles[job.name] = job.role
+            del x, got
 
     effects = []
     spans = silences(score, None, clock, total)
@@ -440,7 +493,7 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
         start, x = _effect(item, score, clock)
         where = float(item.get("at", item.get("from")))
         loud = desk.loudness(x, rate)
-        x = np.array(_cut_by_silence(x, start, spans, rate), np.float32)
+        x = _cut_by_silence(x, start, spans, rate)
         lo, hi = max(-start, 0), min(len(x), total - start)
         said = f"fx {item['kind']} at bar {where:g}"
         if loud is None or hi <= lo or np.abs(x[lo:hi]).max() <= FLOOR:
@@ -453,37 +506,61 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
 
     mix = desk.returns(sends, clock, total)
     sends.clear()
-    for whose, bus in sorted(buses):
-        x = buses.pop((whose, bus))
-        if whose == "score":
-            spec = score["buses"][bus]
-            for step in spec.get("strip") or []:
-                one = (step["kind"], {k: v for k, v in step.items() if k not in ("kind", "why")})
-                x = desk.run(f"bus {bus!r}", devices.chain(one), x)
-            mix += x * np.float32(10 ** (float(spec.get("level", 0)) / 20))
-        else:
-            for preset in desk.BUS_STRIPS.get(bus, ()):
-                x = desk.run(f"bus {bus!r}", devices.bus(preset), x)
-            mix += x
+
+    # the usual buses: those that give way do so together, then join their bus
+    for where in [k for k in buses if k[0] == "usual" and len(k) == 3 and k[2]]:
+        x = buses.pop(where)
+        rooms[where[2]].give_way(x, 0)
+        for job in jobs:
+            if job.role in listeners and desk.BUSES[job.role] == where[1] and setting_of[job.role] == where[2]:
+                desk.mute(x, 0, job.spans, rate)
+        buses.setdefault(("usual", where[1], ""), np.zeros((total, 2), np.float32))[:] += x
         del x
 
+    def bus(where: tuple) -> np.ndarray:
+        x = buses.pop(where)                   # one bus at a time: each is copied several times on its way
+        on = desk.islands(x, rate)
+        if not len(on):
+            return x
+        part = x[on]
+        level = 0.0
+        if where[0] == "score":
+            spec = score["buses"][where[1]]
+            level = float(spec.get("level", 0))
+            for step in spec.get("strip") or []:
+                one = (step["kind"], {k: v for k, v in step.items() if k not in ("kind", "why")})
+                part = desk.run(f"bus {where[1]!r}", devices.chain(one), part)
+        else:
+            for preset in desk.BUS_STRIPS.get(where[1], ()):
+                part = desk.run(f"bus {where[1]!r}", devices.bus(preset), part)
+        x[on] = part * np.float32(10 ** (level / 20))
+        return x
+
+    for where in sorted(buses):
+        mix += bus(where)
+
     chain = devices.master(name if name in devices.STYLES else "house", lufs=lufs)
-    premaster = np.maximum(np.abs(mix[:, 0]), np.abs(mix[:, 1]))
+    premaster = np.maximum.reduceat(np.maximum(np.abs(mix[:, 0]), np.abs(mix[:, 1])), np.arange(0, total, rate // 100))
     mix = desk.run("master", chain, mix)
     mastered = dict(chain.report)
-    if not any(f.get("but") for f in score.get("fx") or []):       # nothing is let through: the silence is whole
-        desk.mute(mix, 0, spans, rate)
+    # where nothing is let through, the silence is digital: the master's filters ring into none
+    whole = silences({"fx": [f for f in score.get("fx") or [] if not f.get("but")]}, None, clock, total)
+    desk.mute(mix, 0, whole, rate)
     edge = int(END_FADE_S * rate)
     mix[-edge:] *= np.linspace(1, 0, edge, dtype=np.float32)[:, None]
 
-    if mastered.get("max_limiting_db", 0) > 6:
-        # where the gain into the limiter would put the peaks more than 6 dB over the ceiling
-        over = 10 ** ((mastered["ceiling_dbtp"] + 6 - mastered["gain_db"]) / 20)
-        where = sorted({int(clock.bar_of(i)) for i in np.flatnonzero(premaster > over)[:: rate // 100]})
-        warnings.append(f"the limiter takes {mastered['max_limiting_db']:g} dB at most"
-                        + (f", in bars {desk.bar_ranges(where)}" if where else "") + ": peaks pile up")
-    if mastered.get("asked_lufs") and not mastered.get("reached"):
-        warnings.append(f"master: {mastered['said']}")
+    limiting = mastered.get("max_limiting_db", 0)
+    if mastered.get("asked_lufs") and (not mastered.get("reached") or limiting > CLEAN_LIMITING_DB):
+        said = f"master: {mastered['said']}"
+        if limiting > CLEAN_LIMITING_DB:
+            # where the gain into the limiter would put the peaks over the ceiling by more than attacks take cleanly
+            over = 10 ** ((mastered["ceiling_dbtp"] + CLEAN_LIMITING_DB - mastered["gain_db"]) / 20)
+            where = sorted({int(clock.bar_of(i * (rate // 100))) for i in np.flatnonzero(premaster > over)})
+            peakiest = sorted((t for t in told if told[t].get("peak_db") is not None), key=lambda t: -told[t]["peak_db"])[:3]
+            said += (f"; attacks are not clean past {CLEAN_LIMITING_DB:g} dB of limiting and this takes {limiting:g}"
+                     + (f", in bars {desk.bar_ranges(where)}" if where else "") + "; the highest peaks are of "
+                     + ", ".join(f"{t!r} ({told[t]['peak_db']:.0f} dBFS)" for t in peakiest))
+        warnings.append(said)
     if mastered.get("lufs") is None and "gain_db" not in mastered:
         warnings.append("the whole remix is silent")
     del premaster
@@ -493,6 +570,6 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
 
     fa, fb = clock.frame(a), clock.frame(b)
     report = {"bars": [a, b], "bpm": clock.bpm, "seconds": round((fb - fa) / rate, 3), "master": mastered, "tracks": told,
-              "fx": effects, "warnings": warnings, "made": len(todo), "kept": len(jobs) - len(todo),
+              "fx": effects, "warnings": warnings, "credits": credits.credits(score), "made": len(todo), "kept": len(jobs) - len(todo),
               "render_seconds": round(time.monotonic() - began, 2)}
     return Rendered(rate, np.array(mix[fa:fb], np.float32), Tracks(strips, fa, fb), lambda bar: clock.frame(bar) - fa, report)

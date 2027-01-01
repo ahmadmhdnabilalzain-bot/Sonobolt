@@ -30,3 +30,24 @@ Not accepted by ear: nobody has heard anything.
 - Loudness on real records was not measured by us (preview services refused by the network); the file's -9.5 LUFS is a
   judgement.
 - Maqam chord advice is untested on any song. No real song was rendered.
+
+## Proof on a real song (store song 100, 1 January 2027)
+The style's `fits` likes song 100 (117.98 BPM) best of 66, 99 and 100. A score was written by hand (no model), on the join
+branch with this branch and the newer synth and ears commits: singer whole and in order at their own pitch in passages of
+34, 30, 32 and 16 bars, one 4-bar line returning in the three drops, all drums, log drum, keys and pad new. 117 BPM (pop
+variant), 180 bars, 6:09, master asked -9.0 LUFS (the original measures -9.5).
+Files beside this page: `...-song100.score.json` (without key and chord names) and `...-song100.checks.json`.
+**Measured:** 30 ok, 0 fault, 3 unsure (drop 2 only 0.2 over the last chorus; `shaker` and `clap` read 12 to 20 ms late;
+keys rub 18 % of held notes, over 15 % is worth a look), 2 not measured (no tune was read). **Nobody has heard it.**
+
+Rounds: 1 had no fault; 2 moved the returning line and brought old drums with it (flam, fault); 3 is the kept one.
+
+Found on the way, for the builders:
+- `sounds_synth` and `sounds_instruments` both register `mallet.marimba` and `mallet.kalimba`: no sound loads on the join.
+  The trial renamed the synth two in a throwaway tree.
+- `voice.take` without word timings: a cut inside a phrase silences up to 40 % of the whole phrase (song bars 18 to 20:
+  -61 dB, sung). The desk then raised that near-silence by 38 dB and no check said so.
+- `render` and the balance check load the style without the score's `variant`.
+- No tune and no sections were read for this song (folder made with `--no-sections`, so nothing was looked up online).
+- The material handover page with the fetch steps is on no branch. Used: `gate.inputs`, then `booth.deck` (about 9 minutes).
+- One render with its checks takes about 7 to 8 minutes here (2 workers, `OMP_NUM_THREADS=2`).

@@ -17,6 +17,7 @@ All `notes`, role `bass`, our own synthesis: `bass.sub`, `house`, `pluck`, `roll
 - `wobble` takes `speed` in wobbles a second (bpm / 30 = eighth notes); it restarts with each struck note, so it sits on the grid when the notes do.
 - Level: a held note at velocity 0.8 is -18 dB K-weighted RMS before the automatic balance; the loudest peak seen at velocity 1.0 was -0.5 dBFS.
 - Mono below 200 Hz. Only reese and festival have stereo, and only above that.
+- A note cut by the next one fades in 4 ms; a note that ends by itself settles over 40 ms (changed after the yardstick found its tail).
 
 ## How it is built
 - Saws and squares: single cycles from an inverse FFT, harmonics only up to 18 kHz. The filter is the gain and phase of an analogue low-pass

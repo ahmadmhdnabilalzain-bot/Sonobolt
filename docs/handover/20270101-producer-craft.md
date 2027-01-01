@@ -47,3 +47,16 @@
    pitch that keep the formants (check `voice.py`).
 4. To raise trust, open these hosts and read the pages: soundonsound.com, attackmagazine.com, musictech.com, djmag.com,
    musicradar.com, billboard.com, thefader.com, en.wikipedia.org, youtube.com.
+
+## The first remix made by hand (store song 66, club), version 7
+Score `docs/research/producer/first-remix-66.json` (the song's riff and hook by tune name, none of its notes), numbers, passage
+measurements and check lines in `first-remix-66-measured.json`. Made on `claude/producer-join-20270101` at `a05edf97` with the
+material branch at `fd87c198` merged in, no paid model. **Nobody has heard it.** Audio is not in Git.
+
+Checks: 31 ok, 3 unsure, 0 fault, 1 not measured. 120 bars. Passages, K-weighted (ungated) dB, mine / human: singer without
+beat -10.8 / -9.9; singer on the beat -8.8 / -6.8; drop without singer -9.4 / -7.0; drop with singer -9.1 / -6.5; riff on the
+beat -9.7 / -7.2. Integrated -9.7 / -8.0 LUFS (the score asks -9.5), range 3.2 / 4.0.
+
+**Where it still differs from the human remix:** 1.4 to 2.6 dB quieter by passage; 6 dB more at 50 Hz and 4 dB less at 63 Hz in
+the drop; narrower from 2 to 8 kHz (side against mid -4.1 / -0.6 dB) and no width below 120 Hz. First version: 22 checks ok and
+6 faults; what it showed was missing went to each builder.

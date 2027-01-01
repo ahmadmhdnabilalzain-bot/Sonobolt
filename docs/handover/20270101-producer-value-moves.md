@@ -15,9 +15,10 @@ Only values that change the tone may move; time and pitch values (glide, detune,
 waves. The list is `value_moves.TONE`, with three exceptions in `NOT`.
 
 ## Measured
-Stand-in material, the branches of the renderer, basses and synths merged in a scratch tree (not pushed).
-- Half-and-half of two settings against the sound set halfway, 12 basses and 22 synths, worst of three places: every value in `TONE` under
-  -20 dB (most under -30) except the brightness of `bass.acid` (-4), `bass.slap` and `bass.wobble`. Glide, detune, speed, drop: -16 to +6.
+Stand-in material, the branches of the renderer (`966b0b2`), basses and synths (`f34f49d`) merged in a scratch tree (not pushed).
+- Half-and-half of two settings against the sound set halfway, 12 basses and 26 synths, worst of three places: all 90 pairs of sound and
+  value that may move differ by under -20 dB, 86 of them under -30. The brightness of `bass.acid` (-4), `bass.slap` and `bass.wobble`
+  does not, so it is shut out. Glide, detune, speed, drop: -16 to +6.
 - A whole sweep (brightness 0.1 to 0.9 over 8 bars) against the bass's own voice given a filter that really moves:
 
 | Settings played | 2 | 3 | 5 | 8 | 14 |
@@ -36,8 +37,9 @@ Stand-in material, the branches of the renderer, basses and synths merged in a s
 - The made basses set their loudness by setting, so an opening filter gets brighter and not louder (house: -14.3 to -14.5 dB by bar, reese:
   -15.7 to -16.1). A build also wants a `level` move.
 - The errors compare waves, not what an ear notices. Drums, chops and the recorded instruments were not measured.
-- A new sound is allowed to move by the NAME of its value. `tests/test_lean_producer_value_moves.py` re-measures every made bass; the
+- Only pitched sounds may move: drum values were not measured. A new sound is allowed to move by the NAME of its value. `tests/test_lean_producer_value_moves.py` re-measures every made bass; the
   synths need the same line when they are joined.
+- A hit moved in pitch (`semitones`) is drums and chops only, so the two never meet.
 - If nine renders are too dear on a long track, `MOST = 6` about halves it (-23 dB or better on the three basses above).
 
 ## The change to shared files (for the lead to apply)
@@ -45,59 +47,76 @@ Stand-in material, the branches of the renderer, basses and synths merged in a s
 
 ```diff
 diff --git a/src/djai/lean/producer/render.py b/src/djai/lean/producer/render.py
-index 7c548eb..d794d1f 100644
+index 675647e..049a879 100644
 --- a/src/djai/lean/producer/render.py
 +++ b/src/djai/lean/producer/render.py
-@@ -205,10 +205,11 @@ def _job(track: dict, score: dict, material, clock: Clock, total: int) -> tuple[
-             told["make"] = id(job.sound.make)
+@@ -180,6 +180,7 @@ def _job(track: dict, score: dict, material, clock: Clock, total: int, style: st
+         job.sound = _chop_sound(material, track["sound"][5:], chop) if chop else sound_registry.sounds()[track["sound"]]
          job.role = track.get("role") or job.sound.role
          job.values = track.get("values") or {}
 +        job.moving = {k.removeprefix("values."): v for k, v in moves.items() if k.startswith("values.") and v}
-         job.notes = notes_of(track, job.sound, score, material, clock, tuned=not chop)
+         job.notes = notes_of(track, job.sound, score, material, clock, tuned=not chop,
+                              groove=_groove(material) if track.get("groove") else ())
          if not job.notes:
-             raise RenderError(f"track {name!r}: nothing of it falls in the remix")
--        told |= {"sound": job.sound.name, "values": job.sound.values(job.values),
-+        told |= {"sound": job.sound.name, "values": job.sound.values(job.values), "moving": job.moving,
-                  "notes": [(n.start, n.length, n.pitch, n.velocity) for n in job.notes]}
-     else:
-         job.part, job.takes = track["part"], track.get("play") or []
+@@ -206,7 +207,7 @@ def _identity(material) -> str:
+ 
+ def _key(job: Job, score: dict, track: dict, material) -> str:
+     """All that the made track depends on: not its level, pan, sends or duck, which the desk does."""
+-    told = [job.clock.bpm, job.clock.rate, job.total, job.bars, job.role, job.strip, job.moves, job.fx, job.spans, job.chokes]
++    told = [job.clock.bpm, job.clock.rate, job.total, job.bars, job.role, job.strip, job.moves, job.fx, job.spans, job.chokes, job.moving]
+     if job.sound is not None:
+         told += [job.sound.name, id(job.sound.make) if not track["sound"].startswith("chop.") else score["chops"][track["sound"][5:]],
+                  job.sound.values(job.values), [(n.start, n.length, n.pitch, n.velocity, n.semis) for n in job.notes]]
 diff --git a/src/djai/lean/producer/render_track.py b/src/djai/lean/producer/render_track.py
-index f269107..77ad2bb 100644
+index cdc8330..ba3adaf 100644
 --- a/src/djai/lean/producer/render_track.py
 +++ b/src/djai/lean/producer/render_track.py
-@@ -15,7 +15,7 @@ from ..booth import fx_registry
+@@ -14,7 +14,7 @@ import numpy as np
+ from ..booth import fx_registry
  from ..daw.automation import Lane
- from ..daw.devices import Filter
  from ..daw.timeline import TempoMap
--from . import sound_registry
-+from . import sound_registry, value_moves
+-from . import devices, sound_registry
++from . import devices, sound_registry, value_moves
  from .render_mix import band_energies, loudness
  from .render_parts import Clock, Note, RenderError, envelope
  
-@@ -45,6 +45,7 @@ class Job:
-     moves: dict = field(default_factory=dict)      # "lowpass" and "highpass" only
+@@ -42,6 +42,7 @@ class Job:
      fx: list = field(default_factory=list)
      spans: tuple = ()                              # frames of silence
+     chokes: tuple = ()                             # frames at which its group cuts what rings
 +    moving: dict = field(default_factory=dict)     # {value of the sound: its points}, at most one
  
  
  @dataclass
-@@ -106,7 +107,12 @@ def _play_sound(job: Job, buf: np.ndarray) -> None:
-         first = here[0][1].start
-         events = [sound_registry.Event((n.start - first) / rate, n.length, n.pitch, n.velocity, 0 if steady else k) for k, n in here]
-         try:
--            x = np.asarray(job.sound.make(events, rate, values), np.float32)
-+            if job.moving:
-+                ((value, points),) = job.moving.items()
-+                x = value_moves.play(job.sound, events, rate, values, value, lambda n, at=first: envelope(points, at, at + n, job.clock),
-+                                     min(p[1] for p in points), max(p[1] for p in points))
-+            else:
-+                x = np.asarray(job.sound.make(events, rate, values), np.float32)
-         except Exception as exc:  # noqa: BLE001 - whatever an instrument raises, the track's name goes with it
-             raise RenderError(f"track {job.name!r}: {job.sound.name} could not play: {type(exc).__name__} {exc}") from exc
-         if x.ndim != 2 or x.shape[1] != 2 or not np.isfinite(x).all():
+@@ -92,9 +93,15 @@ def _put(buf: np.ndarray, x: np.ndarray, at: int, until: int, edge: int) -> None
+     buf[at:at + n] += piece
+ 
+ 
+-def _make(job: Job, events: list, values: dict) -> np.ndarray:
++def _make(job: Job, events: list, values: dict, at: int = 0) -> np.ndarray:
++    """``at``: the frame of the remix at which ``events`` begin."""
+     try:
+-        x = np.asarray(job.sound.make(events, job.clock.rate, values), np.float32)
++        if job.moving:
++            ((value, points),) = job.moving.items()
++            x = value_moves.play(job.sound, events, job.clock.rate, values, value, lambda n: envelope(points, at, at + n, job.clock),
++                                 min(p[1] for p in points), max(p[1] for p in points))
++        else:
++            x = np.asarray(job.sound.make(events, job.clock.rate, values), np.float32)
+     except Exception as exc:  # noqa: BLE001 - whatever an instrument raises, the track's name goes with it
+         raise RenderError(f"track {job.name!r}: {job.sound.name} could not play: {type(exc).__name__} {exc}") from exc
+     if x.ndim != 2 or x.shape[1] != 2 or not np.isfinite(x).all():
+@@ -115,7 +122,7 @@ def _play_sound(job: Job, buf: np.ndarray) -> None:
+             first = plain[0][1].start
+             events = [sound_registry.Event((n.start - first) / rate, n.length, n.pitch, n.velocity, 0 if steady else k)
+                       for k, n in plain]
+-            _put(buf, _make(job, events, values), first, c1, edge)
++            _put(buf, _make(job, events, values, first), first, c1, edge)
+         for k, n in here:               # a hit moved in pitch is made alone and played faster or slower
+             if n.semis:
+                 x = _make(job, [sound_registry.Event(0.0, n.length, n.pitch, n.velocity, 0 if steady else k)], values)
 diff --git a/src/djai/lean/producer/score.py b/src/djai/lean/producer/score.py
-index b8e1809..550df9f 100644
+index b8e1809..4b811ef 100644
 --- a/src/djai/lean/producer/score.py
 +++ b/src/djai/lean/producer/score.py
 @@ -61,6 +61,8 @@ puts them (0: on the grid). ``sends``: dB into "room", "hall" and "echo".
@@ -105,7 +124,7 @@ index b8e1809..550df9f 100644
  
  **moves** go over remix bars, [bar, value, shape], the shape being how the way TO that point goes ("hold": stay, then jump): "level" (dB), "lowpass" and "highpass" (Hz), "pan", "room", "hall", "echo" (dB), "width" (0 to 1.5).
 +And one of the sound's own tone values, as "values.brightness" in that value's range: brightness, bright, drive, width, movement, metal,
-+resonance, breath, noise or vowel where the sound has it (not the brightness of bass.acid, bass.slap and bass.wobble).
++resonance, breath, noise or vowel where a pitched sound has it (not the brightness of bass.acid, bass.slap and bass.wobble).
  
  **fx** of the whole remix: "riser" and "snare_roll" (``from``, ``to``), "downlifter" (``from``, ``to``), "impact", "crash" and "reverse" (``at``: where it
  is heard), "silence" (``from``, ``to``: everything but the tracks in ``but``).

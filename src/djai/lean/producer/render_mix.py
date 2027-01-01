@@ -6,21 +6,21 @@ over the whole of what it plays, after its strip and before its moves, effects, 
 ``level`` comes on top.
 
 **Room.** Chords, textures and the song's other parts give way around the middle while the voice sings, the lead a little
-where the voice is, chords while a lead plays; a bass with no ``duck`` of its own under the kick gives up its lows (only
-those) on every kick.
+where the voice is, chords while a lead plays; a bass with no ``duck`` of its own gives up its lows (only those) on every
+kick.
 
 Limits: measured for doing what is written; how it sounds is not judged. Loudness is not a masking model: ``masked`` only
 says where the other sounds are 12 dB louder in every band a part lives in.
 """
 from __future__ import annotations
 
-import warnings
 
 import numpy as np
 
-from ..loudness import _lufs
+from .. import SAMPLE_RATE
+from ..mastering import hop_energy, integrated_lufs
 from . import devices
-from .devices_base import block_peaks, gain, loud_db, low_band, per_frame
+from .devices_base import block_peaks, gain, loud_db, low_band, per_frame, spread
 from .devices_dyn import reduction
 from .render_parts import Clock
 
@@ -41,20 +41,21 @@ DUCK_CURVES = {"pump": {"curve": "smooth", "attack_ms": 4.0}, "soft": {"curve": 
 GHOST = 0.4                                   # a hit softer than this moves nothing
 TAIL_S = 6.0                                  # how long a send's return may ring
 EDGE_S = 0.003
+MARGIN_S = 0.5                                # room around a sound for the filters that look both ways
+GAP_S = 2.0                                   # a rest longer than this is left out of a strip's or a bus's work
+CHUNK, REACH = 1 << 19, 1 << 14               # a long filtering goes in pieces side by side, each hearing this far around
 
 
 def loudness(x: np.ndarray, rate: int) -> float | None:
     """Integrated loudness in LUFS of ``(frames, 2)``; None for silence. Quiet signals are measured as well as loud ones."""
-    peak = float(np.abs(x).max(initial=0.0))
+    peak = float(max(x.max(initial=0.0), -x.min(initial=0.0)))
     if peak <= 1e-6:
         return None
-    y = x / peak
+    y = np.asarray(x, np.float32) / np.float32(peak)
     if len(y) < int(0.5 * rate):
-        y = np.concatenate((y, np.zeros((int(0.5 * rate) - len(y), 2), y.dtype)))
-    with warnings.catch_warnings(), np.errstate(divide="ignore"):
-        warnings.simplefilter("ignore")
-        v = _lufs(y, rate)
-    return None if v is None else v + 20 * float(np.log10(peak))
+        y = np.concatenate((y, np.zeros((int(0.5 * rate) - len(y), 2), np.float32)))
+    v = integrated_lufs(hop_energy(y, rate))
+    return None if v is None else float(v) + 20 * float(np.log10(peak))
 
 
 def band_energies(mono: np.ndarray, rate: int) -> np.ndarray:
@@ -62,6 +63,32 @@ def band_energies(mono: np.ndarray, rate: int) -> np.ndarray:
     power = np.abs(np.fft.rfft(mono)) ** 2
     hz = rate / len(mono)
     return np.array([2 * power[int(lo / hz):int(hi / hz) + 1].sum() / len(mono) ** 2 for _, lo, hi in BANDS], np.float32)
+
+
+def islands(x: np.ndarray, rate: int, ring_s: float = MARGIN_S) -> np.ndarray:
+    """The frames of ``x`` worth processing: where it sounds, with room around for filters before and rings after; rests
+    longer than ``GAP_S`` beyond that are left out."""
+    on = np.flatnonzero(np.maximum(np.abs(x[:, 0]), np.abs(x[:, 1])) > 1e-6)
+    if not len(on):
+        return on
+    before, after = int(MARGIN_S * rate), int(max(ring_s, MARGIN_S) * rate)
+    gaps = np.flatnonzero(np.diff(on) > before + after + int(GAP_S * rate))
+    starts, ends = np.concatenate((on[:1], on[gaps + 1])), np.concatenate((on[gaps], on[-1:]))
+    return np.concatenate([np.arange(max(a - before, 0), min(b + after + 1, len(x))) for a, b in zip(starts, ends)])
+
+
+def in_pieces(filtered, x: np.ndarray, wanted=lambda a, b: True) -> np.ndarray:
+    """``filtered(x)`` (same length, float32) worked out piece by piece on every core; 0 where ``wanted(a, b)`` is not."""
+    out = np.zeros(x.shape, np.float32)
+
+    def one(a: int) -> None:
+        b = min(a + CHUNK, len(x))
+        if wanted(a, b):
+            lo = max(a - REACH, 0)
+            out[a:b] = filtered(x[lo:min(b + REACH, len(x))].astype(np.float64))[a - lo:b - lo]
+
+    spread(one, range(0, len(x), CHUNK))
+    return out
 
 
 def duck_curve(hits: list[tuple[int, float]], depth_db: float, beats: float, clock: Clock, total: int,
@@ -84,21 +111,33 @@ def apply_duck(x: np.ndarray, curve: np.ndarray, below: float = 0.0) -> None:
 
 
 class Room:
-    """One part giving way to another: the gain of the band, worked out once from what is listened to."""
+    """Parts giving way to others around one band: how much of the band is left, worked out once from what is listened to."""
 
-    def __init__(self, key: np.ndarray, setting: str):
-        how = devices.clear(setting)
-        self.device = devices.strip("dynamic_eq", **how)
-        peaks = block_peaks(self.device.band(key.astype(np.float64)))
+    def __init__(self, key: np.ndarray | None, setting: str):
+        """``key``: the remix's frames of what is listened to; more are added with ``listen``. ``checks`` uses it too."""
+        self.how = devices.clear(setting)
+        self.left: np.ndarray | None = None       # gain of the band over the remix
+        if key is not None:
+            self.listen(key)
+
+    def _band(self, x: np.ndarray) -> np.ndarray:
+        return devices.strip("dynamic_eq", **self.how).band(x)
+
+    def listen(self, key: np.ndarray) -> None:
+        how = self.how
+        peaks = block_peaks(in_pieces(self._band, key))
         db = reduction(peaks, how["threshold_db"] + loud_db(peaks), how["ratio"], 6.0, how["attack_ms"], how["release_ms"],
-                       self.device.rate)
-        self.cut = (gain(per_frame(np.maximum(db, -how["range_db"]), len(key))) - 1).astype(np.float32)
+                       SAMPLE_RATE)
+        left = gain(per_frame(np.maximum(db, -how["range_db"]), len(key))).astype(np.float32)
+        self.left = left if self.left is None else np.maximum(self.left * left, np.float32(gain(-how["range_db"])))
 
     def give_way(self, x: np.ndarray, start: int) -> None:
         """Over ``x``, which begins at frame ``start`` of the remix, in place."""
-        cut = self.cut[start:start + len(x)]
-        if np.any(cut < -0.01):
-            x[:len(cut)] += cut[:, None] * self.device.band(x.astype(np.float64))[:len(cut)].astype(np.float32)
+        if self.left is None:
+            return
+        cut = self.left[start:start + len(x)] - 1
+        band = in_pieces(self._band, x, lambda a, b: bool(np.any(cut[a:b] < -0.01)))
+        x[:len(cut)] += cut[:, None] * band[:len(cut)]
 
 
 def mute(x: np.ndarray, start: int, spans: tuple, rate: int) -> None:
@@ -134,21 +173,30 @@ def returns(sends: dict, clock: Clock, total: int) -> np.ndarray:
     from what is sent after it, and cut where the silence begins."""
     out = np.zeros((total, 2), np.float32)
     edge = int(EDGE_S * clock.rate)
+
+    def one(job: tuple):
+        kind, spans, buf, c0, c1 = job
+        on = np.flatnonzero(np.maximum(np.abs(buf[c0:c1, 0]), np.abs(buf[c0:c1, 1])) > 1e-6)
+        if not len(on):
+            return None
+        first = c0 + int(on[0])
+        tail = min(TAIL_S, max(c1 - c0 - int(on[-1]) - 1, 0) / clock.rate)
+        y = run(kind, devices.returns(kind, clock.bpm), buf[first:c0 + int(on[-1]) + 1], tail)[:c1 - first]
+        if first + len(y) >= c1 and len(y) > edge:
+            y[-edge:] *= np.linspace(1, 0, edge, dtype=np.float32)[:, None]
+        for a, b in spans:
+            y[max(a - first, 0):max(b - first, 0)] = 0
+        return first, y
+
+    jobs = []
     for (kind, spans), buf in sends.items():
         cuts = [0, *(a for a, _ in spans if 0 < a < total), total]
-        for c0, c1 in zip(cuts, cuts[1:]):
-            on = np.flatnonzero(np.maximum(np.abs(buf[c0:c1, 0]), np.abs(buf[c0:c1, 1])) > 1e-6)
-            if not len(on):
-                continue
-            first = c0 + int(on[0])
-            sent = buf[first:c0 + int(on[-1]) + 1]
-            y = run(kind, devices.returns(kind, clock.bpm), sent, min(TAIL_S, max(c1 - c0 - int(on[-1]) - 1, 0) / clock.rate))
-            y = y[:c1 - first]
-            if first + len(y) >= c1 and len(y) > edge:
-                y[-edge:] *= np.linspace(1, 0, edge, dtype=np.float32)[:, None]
-            for a, b in spans:
-                y[max(a - first, 0):max(b - first, 0)] = 0
-            out[first:first + len(y)] += y
+        jobs += [(kind, spans, buf, c0, c1) for c0, c1 in zip(cuts, cuts[1:])]
+    for a in range(0, len(jobs), 2):               # two at a time: each return is as long as what it hears
+        for got in spread(one, jobs[a:a + 2]):
+            if got:
+                first, y = got
+                out[first:first + len(y)] += y
     return out
 
 

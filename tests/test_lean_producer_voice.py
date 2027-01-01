@@ -136,3 +136,69 @@ def test_the_tricks_return_audio_of_their_lengths():
     assert voice.lead_in(x, 120, 2).shape == (2 * beat, 2)
     held = voice.pad(x, 120, 8)
     assert held.shape == (8 * beat, 2) and np.abs(held[3 * beat:4 * beat]).max() > 0.02 and abs(voice.note_of(held[2 * beat:4 * beat]) - 60) < 0.2
+
+
+@needs_rubberband
+def test_fades_are_beats_of_the_remix_and_missed_words_still_show_singing_at_an_edge(tmp_path):
+    (tmp_path / "words.json").write_text('[{"start": 0.0, "end": 0.4}]')          # the transcription missed the long note
+    s = song(bpm=120, bars=4, notes=[(1, 3, 8, 220)], folder=tmp_path)
+    y = voice.take(s, "voice", 2, 3, 120, fade=(2, 0))
+    assert np.abs(y[:R // 10]).max() < 0.1 * np.abs(y[R:]).max()
+    assert any("inside a held note" in line for line in voice.remarks(s, "voice", 2, 3, 120))
+
+
+def test_a_long_phrase_without_a_breath_is_still_split():
+    x = song(bpm=120, bars=8, notes=[(1, 1 + k, 1.0, 220 + 10 * k) for k in range(16)]).read("vocals", 0, 16 * R)
+    sung = voice.phrases(x)
+    assert len(sung) == 1
+    onsets = voice.syllables(x)
+    for said in ([], [(int(k * 0.5 * R), int((k + 1) * 0.5 * R)) for k in range(16)]):
+        parts = voice.units(x, sung, said, int(2.5 * R), onsets)
+        assert parts[0][0] == sung[0][0] and parts[-1][1] == sung[0][1] and all(b == c for (_, b), (c, _) in zip(parts, parts[1:]))
+        assert len(parts) >= 3 and max(b - a for a, b in parts) <= int(2.5 * R)
+        cuts = np.array([b for _, b in parts[:-1]]) / R
+        assert np.all(np.abs(cuts - np.round(cuts * 2) / 2) < 0.06)          # between notes, never inside one
+
+
+@needs_rubberband
+@pytest.mark.parametrize("speed", [0.7, 1.47])
+def test_pins_from_the_very_start_do_not_shift_a_piece(speed):
+    x = song(bpm=120, bars=2, notes=[(1, 1 + k, 0.5, 220) for k in range(4)]).read("vocals", 0, 2 * R)
+    pins = [(int(k * 0.5 * R), int(k * 0.5 * R / speed)) for k in range(4)]          # the first pin is (0, 0)
+    y = voice.warp(x, int(len(x) / speed), 0.0, pins)
+    assert np.allclose(onsets(y), [k * 0.5 / speed for k in range(4)], atol=0.015)
+
+
+@needs_rubberband
+@pytest.mark.parametrize("with_words", [False, True])
+def test_an_end_inside_a_long_phrase_silences_a_syllable_at_most(tmp_path, with_words):
+    if with_words:                                          # one word the transcription gave a very long span
+        (tmp_path / "words.json").write_text('[{"start": 0.0, "end": 12.0}]')
+    s = song(bpm=120, bars=8, notes=[(1, 1 + k, 1.0, 220 + 7 * k) for k in range(24)], folder=tmp_path)
+    for a, b in ((1.6, 3), (2, 4), (3, 5), (1.9, 2.9)):     # all inside the one 12 s phrase
+        y = voice.take(s, "voice", a, b, 120)
+        quiet = np.convolve((np.abs(y).max(axis=1) < 0.02).astype(float), np.ones(R // 2) / (R // 2), "valid")
+        assert quiet.max() < 0.95 and 10 * np.log10(np.mean(np.square(y))) > -30
+
+
+@needs_rubberband
+def test_fit_asks_for_the_way_a_voice_is_put_on_the_new_tempo():
+    s = song(bpm=120, bars=6, notes=[(1, 1, 1.2, 220), (2, 2.5, 1.2, 247)])
+    whole = voice.take(s, "voice", 1, 3, 130)
+    assert np.array_equal(whole, voice.take(s, "voice", 1, 3, 130, fit="whole"))        # 8 %: "auto" is "whole"
+    assert not np.array_equal(whole, voice.take(s, "voice", 1, 3, 130, fit="phrases"))
+    assert len(voice.take(s, "voice", 1, 3, 90, fit="lines")) == voice.frames_of(1, 3, 90)
+    with pytest.raises(ValueError):
+        voice.take(s, "voice", 1, 3, 130, fit="words")
+
+
+def test_a_lone_click_is_filled_in_and_nothing_else_is_touched():
+    x = song(bpm=120, bars=2, notes=[(1, 1, 3, 220), (2, 1, 2, 330)]).read("vocals", 0, 4 * R).copy()
+    noise = np.random.default_rng(2).normal(0, 0.03, (R // 20, 1)).astype(np.float32)        # a consonant: 50 ms of noise
+    x[3 * R:3 * R + len(noise)] += noise
+    dirty = x.copy()
+    dirty[R // 2:R // 2 + 3] += 0.5
+    fixed = voice.declick(dirty)
+    assert np.abs(fixed - x)[R // 2 - 100:R // 2 + 100].max() < 0.03
+    assert np.array_equal(np.delete(fixed, np.s_[R // 2 - 60:R // 2 + 60], axis=0), np.delete(dirty, np.s_[R // 2 - 60:R // 2 + 60], axis=0))
+    assert np.array_equal(voice.declick(x), x)

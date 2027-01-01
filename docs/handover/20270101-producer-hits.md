@@ -7,13 +7,13 @@ Branch `claude/producer-hits-20270101`. Status: **implemented**, unit-tested, fi
 - `producer/packs.py`: fetch, pin by SHA-256, verify, licence and credit record; folder `DJAI_PRODUCER_SOUNDS`, default
   `~/.cache/djai/producer_sounds`. `python -m djai.lean.producer.packs fetch|verify|list|pin`. A pack is a manifest
   `pack_<name>.json` beside the module (other builders add their own); a file may be a member of a ZIP (`x.zip!a.wav`).
-- `producer/sounds_hits.py` with `hits.json`: 106 "drum" sounds `hit.<name>` (velocity layers, takes in turn, `tune`,
+- `producer/sounds_hits.py` with `hits.json`: 105 "drum" sounds `hit.<name>` (velocity layers, takes in turn, `tune`,
   `decay`, deterministic). Sources, counts per role, how they were chosen and the gaps: `docs/SOUND-LIBRARY.md`, last section.
 
 ## For the lead
 - The machine that makes remixes must run `packs fetch` once (set-up script or image); until then these sounds are not
   ready and are left out of the manual.
-- The registry's manual spends about 18,200 characters on the 106 sounds. `sounds_hits.compact(sound_registry.manual())`
+- The registry's manual spends about 18,200 characters on the sounds. `sounds_hits.compact(sound_registry.manual())`
   puts one line a family in their place, with eleven told in full: about 4,000 characters (measured with all files
   present). `sounds_hits.line(name)` returns one sound's whole line. The brief has to call these; by itself nothing changes.
 - A score's `hits` semitones are applied by the renderer (the lead's word); these sounds ignore `Event.pitch`.
@@ -28,11 +28,36 @@ Branch `claude/producer-hits-20270101`. Status: **implemented**, unit-tested, fi
 - Every file is put at the same peak; an event's velocity sets loudness (velocity to the power 1.5) and picks the layer.
 - Kicks and snares are folded to the middle.
 
+## Fit for the grid and the mix (after the bass builder's yardstick)
+`sounds_hits._load` cuts rumble, folds the bass to the middle and shortens quiet lead-ins; see the last section of
+`docs/SOUND-LIBRARY.md`. Left on purpose: 22 sounds read late by a steepest-rise timer (claps, shakers, hand drums).
+
 ## How measured
-`tests/test_lean_producer_hits.py` (no network, synthetic files). A fresh `packs fetch` of all 406 files and `verify`;
+`tests/test_lean_producer_hits.py` (no network, synthetic files). A fresh `packs fetch` of all 404 files and `verify`;
 every sound rendered twice at four velocities and with `tune` and `decay` changed (same samples both times, finite, on
 time). The selection was a one-off script over `sounds_hits.measure`; `hits.json` is its result.
 
 ## Limits
 Words come from numbers, not ears. Release archives of one source could be withdrawn by their owner (the hashes stop
 change, not removal). Licence reading is not legal advice.
+
+## The drum machine (second job of 1 January 2027)
+
+Status: **implemented and measured; nobody has heard any of it.** The owner's verdict on the earlier sounds ("none of them
+actually sound pro": thin, computer-like, dry, wrong style) is not answered until he hears these.
+
+- `producer/drum_maker.py`: layered kick (made sub, punch and click; a recorded bass drum over 110 Hz, moved and flipped so
+  the low ends add), clap and snare (made strike plus recorded hands, small room), takes for hats and shakers.
+- `producer/drum_kits.py` (data) and `sounds_kits.py`: `kit.<style>_kick|clap|hat|openhat|shaker` for club, house, afro,
+  amapiano, reggaeton, khaleeji. No ride, percussion, trap or drill yet.
+- `producer/drum_map.py` with `drum_map.json`: 185 drum sounds by measured features; `find(like, want)` answers "the same
+  kick but shorter and harder" with the sound's own values and the nearest others. `drum_map.tool` has the shape of the
+  agent's `TOOLS`; **the agent builder still has to add it there**.
+- `producer/drum_judge.py`: an 8-bar beat of a kit through the renderer under a song's tune, beside the drums of a measured
+  human remix (`docs/research/producer/remix-parts.json`).
+
+Measured: kit kicks and claps strike within 5 ms of the written time (the made claps before were loudest 20 to 40 ms late).
+`kit.club_kick` falls 10, 20 and 30 dB in 29, 188 and 258 ms against 34, 210 and 250 ms for the remix's kick; it has about
+3 dB more at 120 to 500 Hz and less above 6 kHz (where the remix figure may hold its hats).
+
+Split agreed with the lead: sounds here; patterns, swing, velocity lines and timing are the daw-survey builder's.

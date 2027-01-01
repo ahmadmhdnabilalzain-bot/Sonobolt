@@ -4,6 +4,7 @@ import io
 import json
 import threading
 import wave
+from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from types import SimpleNamespace
 
@@ -90,9 +91,13 @@ def render(voice_amp=0.3, voice_hz=VOICE_HZ, drop_gain=1.6, gap_at=None):
 
 
 # ------------------------------------------------------------------ the stand-in listener
+@lru_cache(maxsize=64)
+def turning(n, hz, rate):
+    return np.exp(-2j * np.pi * hz * np.arange(n) / rate).astype(np.complex64)
+
+
 def level(x, hz, rate):
-    t = np.arange(len(x)) / rate
-    return 2 * abs(np.mean(x * np.exp(-2j * np.pi * hz * t))) if len(x) else 0.0
+    return 2 * abs(np.mean(x * turning(len(x), hz, rate))) if len(x) else 0.0
 
 
 def tune_of(x, rate):
@@ -399,7 +404,8 @@ def test_the_render_may_start_at_a_later_bar(switched_on):
     part = render()
     part.mix, part.tracks = part.mix[14 * BAR:], {k: v[14 * BAR:] for k, v in part.tracks.items()}
     part.at = lambda bar: int(round((bar - 15) * BAR))             # as the renderer gives it: the frame of a remix bar
-    assert [(c.name, c.a) for c in hearing.cuts(score(), part)] == [("voice entry", 15), ("break", 25)]
+    # the singer's entry (bar 9) is not in it: it is left out, not looked for somewhere else
+    assert [(c.name, c.a) for c in hearing.cuts(score(), part)] == [("drop", 15), ("break", 25)]
 
 
 def test_the_original_he_hears_is_the_recording_itself_where_there_is_one(switched_on):
@@ -434,3 +440,93 @@ def test_the_trial_refuses_a_broken_clip_that_is_not_broken(switched_on, tmp_pat
 def test_compare_says_when_only_the_start_was_heard(switched_on):
     long = render().mix
     assert "first 20 s" in hearing.compare(long, long * np.linspace(1, 0.1, len(long))[:, None], "better?", ears(), rate=RATE).text
+
+
+def test_a_heavy_low_end_is_not_measured_as_a_buried_singer(switched_on):
+    heavy = render()
+    low = stereo(tone(110.0, 0, len(heavy.mix), 0.8))               # far louder than the voice, and nowhere near the words
+    heavy.mix, heavy.tracks = heavy.mix + low, {**heavy.tracks, "bass": low}
+    lines = hearing.hear(heavy, score(), Material(), ears(Stand("grumbles")))      # it calls every singer buried
+    assert "fault" not in states(by_name(lines, "ears_voice_in_front"))
+
+
+class Opens(Material):
+    """The singer comes in alone: no drums and no backing until bar 13."""
+
+    def take(self, part, a, b, bpm, stretch=1, pitch=0):
+        x = super().take(part, a, b, bpm, stretch, pitch)
+        if part != "voice":
+            x[1 + (int(round((a - 1) * BAR)) + np.arange(len(x))) / BAR < 13] = 0
+        return x
+
+
+def test_trap_clips_are_cut_where_their_fault_can_be_heard(switched_on, tmp_path):
+    material = Opens()
+    for how in ("buried", "off_tune", "off_time"):
+        assert hearing._fault_bars(material)[how] + 4 >= 13      # at least half the passage has the band
+    lines = hearing.hear(render(), score(), material, ears())
+    assert "ok" in states(by_name(lines, "ears_in_time")) and "ok" in states(by_name(lines, "ears_in_tune"))
+    cases = hearing.trial([material], tmp_path, ears(), dry_run=True)["cases"]
+    assert not [c for c in cases if c["id"].startswith("s1-bar5-")]
+
+
+def test_the_trial_refuses_a_song_that_cannot_carry_a_fault(switched_on, tmp_path):
+    class NoDrums(Material):
+        def take(self, part, a, b, bpm, stretch=1, pitch=0):
+            x = super().take(part, a, b, bpm, stretch, pitch)
+            return x * 0.001 if part == "drums" else x
+
+    with pytest.raises(ValueError, match="off_time"):
+        hearing.trial([NoDrums()], tmp_path, ears(), dry_run=True)
+
+
+def test_a_voice_so_buried_that_the_listener_hears_none_is_still_a_fault(switched_on):
+    buried = by_name(hearing.hear(render(voice_amp=0.01), score(), Material(), ears()), "ears_voice_in_front")
+    assert "fault" in states(buried)
+    assert not [x for x in buried if x.bar == 25]                  # the score has no singer in the break: nothing to ask there
+
+
+# ------------------------------------------------------------------ with the real renderer (there after the join)
+class Sung:
+    """A song for the renderer: the voice sings another note in every bar, so a cut taken a bar off shows."""
+    rate, bpm, bars, key, cents = 44100, 120.0, 32, "A minor", 0
+    parts = ("voice",)
+    chords, sections, words, tunes = [], [], [], {}
+
+    def facts(self):
+        return {"bars": self.bars, "parts": list(self.parts), "tunes": []}
+
+    def take(self, part, a, b, bpm, stretch=1, pitch=0):
+        n = int(round((b - a) * stretch * 240 / bpm * self.rate))
+        bar = a + np.arange(n) / (240 / bpm * self.rate * stretch)
+        return stereo((0.3 * np.sin(2 * np.pi * np.cumsum(200 + 37 * np.floor(bar)) / self.rate)).astype(np.float32))
+
+
+def test_cuts_of_a_partial_render_are_the_same_bars_as_of_the_whole():
+    desk = pytest.importorskip("djai.lean.producer.render", reason="the renderer is another builder's: this runs after the join")
+    # the singer alone: a drum that repeats every bar would look the same a bar off
+    played = {**score(), "style": "none", "tracks": [{"name": "voice", "part": "voice", "play": [{"take": [5, 21], "at": 9}]}]}
+    whole, part = desk.render(played, Sung(), workers=1), desk.render(played, Sung(), bars=(13, 25), workers=1)
+    one, two = hearing._Render(whole, played), hearing._Render(part, played)
+    assert (one.first, one.end, two.first, two.end) == (1, 33, 13, 25)
+    for a, b in ((13, 21), (17, 25)):
+        x, y = one.bars(one.mix, a, b), two.bars(two.mix, a, b)
+        assert len(x) == len(y) and np.corrcoef(x, y)[0, 1] > 0.9
+        assert np.corrcoef(x, one.bars(one.mix, a + 1, b + 1))[0, 1] < 0.5      # a bar off would not pass
+    assert all(13 <= c.a and c.b <= 25 for c in hearing.cuts(played, part))
+
+
+def test_a_bus_level_counts_in_the_measured_balance(switched_on):
+    # the tracks come before the buses: a score that turns the singer's bus down and the band's up has buried the singer
+    turned = {**score(), "buses": {"lead": {"tracks": ["voice"], "level": -12}, "band": {"tracks": ["kick"], "level": 6}}}
+    lines = hearing.hear(render(), turned, Material(), ears(Stand("grumbles")))
+    assert "fault" in states(by_name(lines, "ears_voice_in_front"))
+
+
+def test_a_part_without_the_hook_is_not_called_unrecognised(switched_on):
+    part = render()                                                 # the hook plays in bars 17 to 25
+    part.mix, part.tracks = part.mix[24 * BAR:], {k: v[24 * BAR:] for k, v in part.tracks.items()}
+    part.at = lambda bar: int(round((bar - 25) * BAR))
+    lines = hearing.hear(part, score(), Material(), ears())
+    assert not by_name(lines, "ears_recognised") and not by_name(lines, "ears_drop_hits")
+    assert {x.bar for x in lines if x.bar is not None} == {25}

@@ -16,7 +16,15 @@ snapshot_download("mobiuslabsgmbh/faster-whisper-large-v3-turbo")
 File2Beats(checkpoint_path="final0", device="cpu")
 print("ready")
 P
-# The producer's recorded sounds (about 1.4 GB, free licences, pinned by hash, kept outside the checkout). A pack that does
-# not come leaves its sounds out and stops nothing here.
-PYTHONPATH=src /opt/djai/bin/python -m djai.lean.producer.packs fetch ||
-  echo "not every sound pack came; again: PYTHONPATH=src /opt/djai/bin/python -m djai.lean.producer.packs fetch"
+# The producer's recorded sounds (free licences, pinned by hash, kept outside the checkout), only when asked for, so that a
+# machine that never remixes loads none: DJAI_PRODUCER_PACKS=core (about 340 MB), all (about 1.2 GB), or pack names with commas.
+# A pack that does not come leaves its sounds out and stops nothing here.
+if [ -n "${DJAI_PRODUCER_PACKS:-}" ]; then
+  PYTHONPATH=src /opt/djai/bin/python -m djai.lean.producer.packs fetch ${DJAI_PRODUCER_PACKS//,/ } ||
+    echo "not every sound pack came; run the set-up again, or: PYTHONPATH=src /opt/djai/bin/python -m djai.lean.producer.packs fetch"
+fi
+# The free synthesizer Surge XT (GPL-3), only when asked for: DJAI_SURGE=1. About 10 minutes to build and 500 MB kept outside
+# the checkout. Without it the sounds that play on it are left out; nothing else stops.
+if [ -n "${DJAI_SURGE:-}" ]; then
+  bash tools/ops/setup_surge.sh || echo "Surge XT did not come; run again: bash tools/ops/setup_surge.sh"
+fi
