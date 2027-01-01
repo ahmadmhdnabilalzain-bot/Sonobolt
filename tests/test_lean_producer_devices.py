@@ -569,6 +569,27 @@ def test_many_quiet_hits_do_not_hide_what_the_loud_ones_lose():
     assert m.report["held_by_the_hits"] and float(np.median(before - after)) <= 1.3
 
 
+def test_every_device_says_in_one_sentence_what_it_did():
+    x = song(2.0)
+    idle = d.strip("eq")
+    d.run(idle, x)
+    assert idle.said().startswith("eq changed nothing")
+    squeeze = d.strip("compressor", ratio=4, threshold_db=-18)
+    d.run(squeeze, x)
+    assert "ratio 4" in squeeze.said() and "took up to" in squeeze.said() and "\n" not in squeeze.said()
+    row = d.chain_of([{"kind": "eq"}, {"kind": "compressor", "ratio": 4, "threshold_db": -18}])
+    d.run(row, x)
+    assert row.said() == row.set["steps"][1].said() and "object at" not in row.said()
+    master = d.master("club", lufs=-6)
+    d.run(master, x)
+    assert master.said() == "master: " + master.report["said"]
+    for kind in d.KINDS:
+        if kind not in ("move", "chain", "parallel"):
+            one = d.strip(kind)
+            d.run(one, x)
+            assert one.said().startswith(one.kind), kind
+
+
 def test_no_drum_chain_clips():
     from djai.lean.producer.devices_presets import chain_for
     for style in d.STYLES:

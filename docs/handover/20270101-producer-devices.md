@@ -1,7 +1,7 @@
 # Producer: the devices (1 January 2027)
 
 **State: implemented and measured; nothing has been heard.** `src/djai/lean/producer/devices*.py`, tests in
-`tests/test_lean_producer_devices.py` (79, about 8 s). The part is not "done" in the sense of DJAI-689: it is not on main.
+`tests/test_lean_producer_devices.py` (83, about 25 s). The part is not "done" in the sense of DJAI-689: it is not on main.
 
 ## What it does
 
@@ -31,7 +31,7 @@ Row 8 of the board (DJAI-713), each null when neutral and proved on a made fault
 | `dynamic_eq` shape `band`, `clear("voice_over_music")`, `"key": "<track>"` | a singer over music | 1 to 4 kHz down 2 to 3 dB only while singing |
 | `move` highpass on a bus | a beat through a build | each quarter loses 5 dB more of its lows; no step over the beat's own |
 | `parallel`, `bus("drums.parallel")` | drums all click | body up over 2 dB, peak up under 1 dB |
-| master `clip_db`, `max_limit_db` | a peaky mix | deeper clip, less crest; the limiter stops at its depth |
+| master `clip_db`, `max_limit_db` | a peaky mix | less crest; the limiter stops at its depth; both stop at the hits rule below |
 
 **Needs the neighbours:** a score's `"key"` works once `score.check` passes the track names to `problems()` and the renderer
 hands their signals to `chain_of()`.
@@ -103,35 +103,59 @@ So the finish cleans the low side and brings the tone a little closer. It does n
 on top and spikier than the human one, and wider above 2 kHz. The human numbers come from split parts (the splitter leaks),
 from one remix. Whether it sounds better is not known.
 
-## Loud like the real ones (full renders of the five example scores)
+## Loudness gives way, not the hits (DJAI-713): implemented and measured, nobody has heard it
 
-**Now** (join `dd23e9e6` with the renderer's levels stage `561eaf01`, store song 66, the song's own tunes; loudness is that of
-the loudest 8 bars, as the renderer now asks it). Nothing was heard.
+The lead's rule after a listening test found the drums squeezed. It is enforced in **one place, the master**
+(`devices_master.py`), whatever depth or gain it is asked for:
 
-| Style | Asked | Reached | Whole remix | Limiter at most | True peak |
-| --- | --- | --- | --- | --- | --- |
-| club | -8.5 | -8.5 | -10.4 | 0.2 dB | -1.04 dBTP |
-| house | -9.0 | -9.0 | -10.9 | 3.0 dB | -1.04 dBTP |
-| afro house | -8.5 | -8.5 | -10.7 | 0.3 dB | -1.05 dBTP |
-| amapiano | -9.5 | -9.8 | -11.1 | 1.6 dB | -1.02 dBTP |
-| reggaeton | -8.5 | -8.6 | -9.8 | 4.3 dB | -1.02 dBTP |
+- the clipper and limiter together take at most `keep_db` (1 dB) of the hits' attack (median over the onsets: first 10 ms
+  over the body from 20 to 120 ms);
+- the loudest stretches keep `least_crest_db` (9 dB) of peak over average;
+- both are counted against the mix as it came into the master. A mix that came in flatter is not asked to be peakier.
+- `keep_db=18, least_crest_db=0` switch it off.
 
-**Before** (chains as first pushed, loudness of the whole remix, the limiter at 8 dB in every one): -10.3, -10.9, -10.6,
--11.8, -9.9 LUFS against asks of -8.0 to -9.5.
+A louder ask, or a louder `fixed_gain_db`, stops there. The report says so (`said`, `held_by_the_hits`, `gain_held_db`,
+`attack_lost_db`, `peak_over_average_db`, `hits_judged`). The hits are judged on up to ten of the loudest 3 s stretches (a
+short or sparse part on all of them). A four-minute master takes 18 s (11 s when nothing is held).
 
-**Where the headroom was lost:** drum transients. A clap peaked 3 dB over the kick (21 dB crest), hand percussion next; the
-bass was quiet and well ducked, the voice already dense. **What was changed:** light clips on the drum, lead and bass chains,
-on the music bus and (1.5 dB) the drum bus; the master's clipper counts from the mix's own 99.9th percentile instead of its
-highest sample (one spike used to use it up).
+No drum chain, drum bus preset or drum finish of this part clips. Bass, lead and music keep light clips.
 
-**The price**, measured on the whole-remix runs before the renderer's new stage: on club, -9.0 LUFS cost 1.1 dB of kick
-attack against the unprocessed mix, -8.8 cost 1.7 dB, -8.1 cost 2.7 dB. The human remixes hold 9.2 dB of peak over RMS in
-their drops at -6.4 to -7.0; these renders did not reach that (about 8 dB at -7.4 to -8.6): they have less sustained middle
-than a human's mix. Loud targets past -8 are not recommended.
+**Which stage took the attack**, on the hits builder's club clip (`25252609`, 8 bars of store song 66; attack in dB of kick
+and clap, then peak over average):
+
+| Stage | Drum bus | Full mix |
+| --- | --- | --- |
+| sounds, no chains | 7.6 / 7.3, 13.7 | 7.2 / 7.0, 12.3 |
+| role chains (with the drum clips of `9908fbee`: 5.3 / 5.5) | 8.6 / 8.3, 14.9 | 7.8 / 7.6, 13.1 |
+| bus glue | 8.9 / 8.5, 15.0 | 8.1 / 7.8, 13.0 |
+| bus saturation | 8.4 / 8.1, 14.5 | 7.6 / 7.4, 12.6 |
+| the clip's own drum bus clip (-3) | 5.4 / 5.2, 11.0 | 6.3 / 6.3, 10.4 |
+| master, rule on, asked -8.5 | . | 5.7 / 5.5, 9.3 at -10.3 LUFS |
+| **the same without that bus clip** | 8.4 / 8.1, 14.5 | 7.0 / 6.7, 10.6 at -11.6 LUFS |
+| the old master, no rule, -8.5 | . | 4.6 / 4.4, 7.4 |
+
+So the loudness of the earlier tables was bought with the hits, and those tables are gone from this page.
+
+**Not mine, and needed** (each told to its owner):
+
+- the renderer's loudness stage should report what the master did (`clip_db`, `said`), and its stem path must pass
+  `keep_db=18, least_crest_db=0`, or each stem gets a gain of its own and stems stop matching the mix;
+- the bus clips written in the hits builder's beat and in the example scores;
+- `colour` and `widen` need a link in the producer's mix manual (`mix_steps.toml`).
+
+## On real renders (the club example on store songs 66 and 99): off by default
+
+- **`resonance`** found nothing on the drums, the bass or the whole mix. What it named in the music and voice tracks were
+  notes (G5, E5, A5, A6, D5 within a few cents): taming them turns the music down. It is for a recording with a ring one can
+  hear; read `resonances(x)` first.
+- **`dynamic_eq` with `clear("voice_over_music")`**: the voice over the music in 1 to 4 kHz while sung went from +10.9 to
+  +13.0 dB (66) and +12.7 to +14.7 dB (99); the music moved -0.35 and -0.19 dB while sung and 0.00 while silent. No
+  pumping, but the words were already well over the music there; take it where they are not.
 
 ## Limits and what is missing
 
-- Apart from the clips and the cut at 48 Hz (set on the renders above), **every number in the presets is our judgement.**
+- Apart from the clips and the cut at 48 Hz (set on earlier renders), **every number in the presets is our judgement.** The
+  1 dB and 9 dB of the hits rule are the lead's.
 - Measured on one song's voice in all five styles, with stand-in tunes. Another song may sit differently.
 - `knowledge/topics/production.toml` lists the usual chains; its entry on them is now behind (the production builder's).
 - Grooves: the swing percentages follow Roger Linn's published definition; the direction of `afro.lilt` was measured in
