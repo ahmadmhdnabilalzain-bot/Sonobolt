@@ -1,5 +1,6 @@
 """Build-ups: nine kinds that can be played, whose beat runs on while its lows leave, that end in a hole, and that a second
 build of the same remix does not repeat."""
+import dataclasses
 import inspect
 import json
 
@@ -433,7 +434,10 @@ def test_a_beat_with_no_drums_in_it_is_said():
         bu.build("toms", 9, 8, "club", "F# minor", beat=BEAT[-2:], **MATERIAL)
 
 
-def test_the_score_of_a_build_on_its_own_beat_can_be_played():
+def test_the_score_of_a_build_on_its_own_beat_can_be_played(monkeypatch):
+    # as on a machine that has its packs: what is asked here is whether the score's form is right, not what is fetched
+    here = {n: dataclasses.replace(s, ready=lambda: True) for n, s in sound_registry.sounds().items()}
+    monkeypatch.setattr(sound_registry, "sounds", lambda: here)
     built = bu.build("hand_drums", 9, 8, "club", "F# minor", beat=BEAT, **MATERIAL)
     assert score.check(as_score(built), SONG) == []
 
