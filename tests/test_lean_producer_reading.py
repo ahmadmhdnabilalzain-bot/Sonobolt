@@ -1,0 +1,150 @@
+"""Reading a song from zero (DJAI-713, row 11): beat line and swing, bass line, peak and dips, the second choice."""
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from djai.lean.booth.song import DeckSong
+from djai.lean.producer import reading
+
+RATE, BPM, BARS = 44100, 120.0, 16
+BAR, STEP = 2.0, 0.125
+
+
+def click(level=0.4, seed=0):
+    return (level * np.random.default_rng(seed).standard_normal(900) * np.exp(-np.arange(900) / 120)).astype(np.float32)
+
+
+def thump(level=0.6):
+    t = np.arange(int(0.12 * RATE)) / RATE
+    return (level * np.sin(2 * np.pi * 55 * t) * np.exp(-t * 30)).astype(np.float32)
+
+
+def bass_note(midi, seconds, level=0.3):
+    t = np.arange(int(seconds * RATE)) / RATE
+    hz = 440 * 2 ** ((midi - 69) / 12)
+    x = np.sin(2 * np.pi * hz * t) + 0.4 * np.sin(4 * np.pi * hz * t)
+    return (level * x * np.minimum(1, np.minimum(t / 0.008, t[::-1] / 0.015))).astype(np.float32)
+
+
+def place(out, x, at):
+    a = int(round(at * RATE))
+    out[a:a + len(x)] += x[:len(out) - a]
+
+
+# one bar of bass: (sixteenth, sixteenths, midi): root, fifth, root, a walk; nothing in the second half of bar 5
+BASS = [(0, 3, 31), (4, 2, 38), (6, 2, 31), (10, 2, 34), (12, 4, 36)]
+
+
+def made(early_from=8, early_ms=20.0, swing_ms=18.0):
+    n = int(BARS * BAR * RATE) + RATE // 5
+    drums, bass, other, voice = (np.zeros(n, np.float32) for _ in range(4))
+    for bar in range(BARS):
+        late = -early_ms / 1000 if bar >= early_from else 0.0
+        for beat in range(4):
+            place(drums, thump(), bar * BAR + beat * 0.5)                                     # the kick stays
+            for sixteenth in (0, 1, 2, 3):                                                    # hats move, off ones swing
+                swing = swing_ms / 1000 if sixteenth % 2 else 0.0
+                place(drums, click(0.25, bar + sixteenth), bar * BAR + beat * 0.5 + sixteenth * STEP + late + swing)
+        for at, long, midi in BASS:
+            if bar == 4 and at >= 8:
+                continue
+            place(bass, bass_note(midi, long * STEP * 0.9), bar * BAR + at * STEP)
+        if 10 <= bar < 12:                                                                    # the peak: loud and high
+            for k in range(8):
+                place(voice, bass_note(76 + k % 3, 0.22, 0.4), bar * BAR + k * 0.25)
+        elif 2 <= bar < 10:
+            for k in range(4):
+                place(voice, bass_note(62 + k, 0.4, 0.12), bar * BAR + k * 0.5)
+    quiet = slice(int(13 * BAR * RATE), int(14 * BAR * RATE))
+    for x in (drums, bass):
+        x[quiet] *= 0.1                                                                       # one bar of dip
+    audio = {k: np.stack([v, v], 1) for k, v in (("drums", drums), ("bass", bass), ("other", other), ("vocals", voice),
+                                                 ("mix", drums + bass + other + voice))}
+    return DeckSong("11", BPM, 0, BARS, audio)
+
+
+@pytest.fixture(scope="module")
+def song():
+    return made()
+
+
+def test_the_beat_line_says_where_the_hats_slip_and_by_how_much(song):
+    found = reading.beat_line(song)
+    slips = [x for x in found["slips"] if x["part"] == "hats"]
+    assert slips and slips[0]["from"] == 9 and slips[-1]["to"] == BARS + 1
+    assert all(x["ms"] == pytest.approx(-20, abs=5) for x in slips)
+    assert not [x for x in found["slips"] if x["part"] == "kick"]
+    assert found["swing"]["e"] == pytest.approx(18, abs=5) and found["swing"]["a"] == pytest.approx(18, abs=5)
+    assert abs(found["swing"]["and"]) <= 4
+    assert reading.off_ms(found, 12, 2) == 0                                        # one part alone moves no start
+    assert reading.off_note(found, 12, 2).startswith("unsure: only the hats")
+    two = {**found, "slips": [*slips, {**slips[0], "part": "melody", "ms": -17.0}]}
+    assert reading.off_ms(two, 12, 2) == pytest.approx(-18.5, abs=4) and reading.off_note(two, 12, 2) == ""
+    assert reading.off_ms(two, 2, 2) == 0 and reading.off_note(two, 2, 2) == ""
+
+
+def test_a_straight_song_has_no_slip_and_no_swing():
+    found = reading.beat_line(made(early_ms=0, swing_ms=0))
+    assert found["slips"] == [] and all(abs(v) <= 3 for v in found["swing"].values())
+
+
+def test_the_bass_line_is_read_step_by_step_and_a_rest_stays_a_rest(song):
+    found = reading.bass_line(song, 0)
+    assert found["steps"] == 16 and len(found["bars"]) == BARS
+    one = found["bars"][0]
+    assert one["sure"] == "sure"
+    assert one["cells"] == ["G1", "-", "-", ".", "D2", "-", "G1", "-", ".", ".", "Bb1", "-", "C2", "-", "-", "-"]
+    assert found["bars"][4]["cells"][8:] == ["."] * 8
+
+
+def test_the_peak_is_the_loud_high_passage_and_the_dip_is_said(song):
+    peak = reading.peak(song, [], [])
+    assert peak["from"] <= 11 < peak["to"] and peak["from"] >= 9 and "loud" in peak["why"]
+    assert reading.dips(song) == [{"from": 14, "to": 15, "db": pytest.approx(-18, abs=5)}]
+
+
+def test_an_unsure_hook_still_leaves_a_second_choice_with_its_reason():
+    sung = {"sure": 0.4, "from": 5}
+    unsure = reading.hook_choice({"state": "unsure", "why": ["every pass lies under singing"], "bars": 4}, sung, [])
+    assert unsure["first"] == "sung" and unsure["second"] == "riff" and "under singing" in unsure["why"]
+    sure = reading.hook_choice({"state": "sure", "why": [], "bars": 2}, sung, [])
+    assert sure["first"] == "riff" and sure["second"] == "sung"
+    loop = {"bar": 9, "bars": 2, "where": [9, 13], "clean_start": True, "clean_end": True, "strength": 0.6}
+    nothing = reading.hook_choice(None, None, [loop])
+    assert nothing["first"] == "loop" and "no instrument figure" in nothing["why"] and nothing["loop"] == [9, 11]
+
+
+def test_the_best_loop_is_two_bars_sung_again_with_clean_edges():
+    def loop(bar, bars, where, start, end, strength):
+        return {"bar": bar, "bars": bars, "where": where, "clean_start": start, "clean_end": end, "strength": strength}
+
+    loops = [loop(3, 1, [3, 7, 9, 11], True, True, 0.9), loop(5, 2, [5], True, True, 0.9), loop(9, 2, [9, 13], False, True, 0.8),
+             loop(17, 2, [17, 25], True, True, 0.5)]
+    best = reading.best_loop(loops)
+    assert best["bar"] == 17 and best["state"] == "sure"
+    assert reading.best_loop(loops[:3])["state"] == "unsure"
+
+
+def test_one_command_splits_only_where_no_parts_are_given(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from djai.lean import splitter
+    from djai.lean.booth import deck
+    from djai.lean.producer import material
+
+    split, made_from = [], []
+    monkeypatch.setattr(splitter, "mega", lambda source, stems, **kw: split.append(stems))
+    monkeypatch.setattr(material, "load", lambda folder: SimpleNamespace(text=lambda: "what he reads"))
+
+    def make(recording, stems, out, no, **kw):
+        made_from.append(stems)
+        (out / no).mkdir(parents=True, exist_ok=True)
+        return out / no
+
+    monkeypatch.setattr(deck, "make", make)
+    folder = reading.from_recording(tmp_path / "a.mp3", tmp_path, "7")
+    assert split == [tmp_path / "7-split"] and made_from[0] == tmp_path / "7-split" / splitter.FOLDER / "mega"
+    assert (folder / "material.txt").read_text() == "what he reads"
+    reading.from_recording(tmp_path / "a.mp3", tmp_path, "8", stems=tmp_path / "parts")
+    assert len(split) == 1 and made_from[1] == tmp_path / "parts"

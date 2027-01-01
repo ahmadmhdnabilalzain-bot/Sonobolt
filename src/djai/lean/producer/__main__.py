@@ -178,6 +178,9 @@ def _ears(out: Path, ears_cap: float):
     hear.spent, hear.allow = spent, allow
     hear.meet = lambda material: counted(lambda: hearing.meet(material, ears))
     hear.compare = lambda a, b: counted(lambda: hearing.compare(a, b, BETTER, ears).text)
+    if taste := brief.optional("taste"):
+        hear.know = lambda material: counted(lambda: taste.know(material, ears))
+        hear.gate = lambda run, folder, originals=(): counted(lambda: taste.gate(run, folder, ears, originals=tuple(originals)))
     return hear
 
 
@@ -240,6 +243,8 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--task", default=TASK, help="what he is asked to do")
         if name == "make":
             p.add_argument("--hear", action="store_true", help="the listening model hears every score (costs money)")
+            p.add_argument("--rights", default="", help="step 1: whose permission the remix rests on; not asked when given")
+            p.add_argument("--source", default="", help="step 4: where the source files come from; not asked when given")
             p.add_argument("--cap-usd", type=float, default=CAP_USD, help=f"the most the whole run may cost (default {CAP_USD:g})")
             p.add_argument("--ears-cap-usd", type=float, default=EARS_CAP_USD,
                            help=f"how much of it the ears may use (default {EARS_CAP_USD:g})")
@@ -265,7 +270,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         made = agent.make(args.task, args.folder, args.out, ask, hear, style=args.style, turns=args.turns, cap_usd=args.cap_usd,
-                          model=model, usd_per_m=prices)
+                          model=model, usd_per_m=prices, told={1: args.rights, 4: args.source})
     except Exception as exc:  # noqa: BLE001 - everything done is on disk; say why it stopped and how to go on
         print(f"producer: the run stopped: {type(exc).__name__}: {exc}\nEverything so far is in {args.out}; "
               "the same command goes on from there.", file=sys.stderr)
@@ -275,8 +280,10 @@ def main(argv: list[str] | None = None) -> int:
     if got := made.get("delivery"):
         print(f"delivery: {got.get('folder')}" if got.get("ok") else f"delivery not made: {'; '.join(map(str, got.get('why') or []))}")
     if made.get("ask"):
-        print("left to a person: " + "; ".join(f"step {n}: {words}" for n, words in made["ask"]))
-    return 0 if made["best"] else 1
+        print("left to a person:\n" + "\n".join(f"- step {n}: {words}" for n, words in made["ask"]))
+    if made.get("refusal"):
+        print(f"TO THE CUSTOMER: {made['refusal']}")                # the last word (DJAI-703)
+    return 0 if made["best"] and not made.get("refusal") else 1
 
 
 if __name__ == "__main__":
