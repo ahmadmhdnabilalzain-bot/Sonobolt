@@ -615,7 +615,7 @@ def test_loudness_gives_way_and_the_hits_do_not(only_master, cache):
     """The drop keeps its hits: at most 1 dB less attack than before the master, and the clipper stays as it was set."""
     own = render(all_drop(master={"lufs": -6}), SONG, cache=cache)       # the style's clipper bites past 1 dB by itself
     assert own.report["master"]["clip_db"] == 2 and not own.report["master"]["reached"]
-    assert own.report["master"]["max_limiting_db"] < 0.6 and any("without any limiting" in w for w in own.report["warnings"])
+    assert own.report["master"]["max_limiting_db"] < 0.6 and any("of its hits' attack" in w for w in own.report["warnings"])
     loud = render(all_drop(master={"lufs": -6, "clip_db": 1}), SONG, cache=cache)
     idle = render(all_drop(master={"lufs": -14, "clip_db": 0}), SONG, cache=cache)
     assert loud.report["master"]["clip_db"] == 1 and not loud.report["master"]["reached"]
@@ -666,3 +666,12 @@ def test_a_style_may_say_how_deep_its_clipper_cuts(only_master, cache, monkeypat
     assert got.report["master"]["clip_db"] == 1.0
     data = styles._read("club")
     assert styles.problems({**data, "master": {"lufs": -8, "clip_db": 5}}) == ["master.clip_db: 0 to 4"]
+
+
+def test_hits_the_clipper_takes_are_said_even_when_the_limiter_takes_nothing(only_master, cache):
+    got = render(all_drop(master={"lufs": -14, "clip_db": 4}), SONG, cache=cache)
+    assert got.report["master"]["max_limiting_db"] <= 0.1 and got.report["master"]["sections"][0]["attack_lost_db"] > 1.1
+    said = [w for w in got.report["warnings"] if "of its hits' attack" in w]
+    assert said and "'drop 1'" in said[0] and "clip_db" in said[0] and "4" in said[0]
+    gentle = render(all_drop(master={"lufs": -14, "clip_db": 0}), SONG, cache=cache)
+    assert not any("of its hits' attack" in w for w in gentle.report["warnings"])

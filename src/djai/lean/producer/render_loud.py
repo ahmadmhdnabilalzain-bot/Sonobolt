@@ -132,11 +132,11 @@ def _off(at: float, asked: float) -> float:
     return asked - at
 
 
-def master(mix: np.ndarray, clock: Clock, sections: list, asked: float, run: Callable, written: list,
-           hits: list) -> tuple[np.ndarray, dict, list, np.ndarray]:
+def master(mix: np.ndarray, clock: Clock, sections: list, asked: float, run: Callable, written: list, hits: list,
+           clip_db: float) -> tuple[np.ndarray, dict, list, np.ndarray]:
     """``(the mastered mix, its report, warnings, the mix as it went into the master)``. ``run(x, **settings)`` gives
     ``(mastered, the chain's report)``; ``asked``: LUFS of the loudest 8 bars; ``written``: dB the score's level moves write
-    in each section; ``hits``: the frames of the kick's and snare's hits."""
+    in each section; ``hits``: the frames of the kick's and snare's hits; ``clip_db``: the clipper's depth, for what is said."""
     rel = under(sections)
     target = [r if "level" in s else r + w for s, r, w in zip(sections, rel, written)]
     top, parts = measure(mix, clock.rate, clock.bpm, sections)
@@ -225,10 +225,18 @@ def master(mix: np.ndarray, clock: Clock, sections: list, asked: float, run: Cal
             warnings.append(f"{said} lies {off:.1f} dB under its level even lifted {MOST_LIFT_DB:g} dB: it is too thin")
         elif off < -NEAR_DB and g <= -MOST_CUT_DB + 1e-6:
             warnings.append(f"{said} lies {-off:.1f} dB over its level even cut {MOST_CUT_DB:g} dB")
+        # what the master took past the limits, whichever of its parts took it
+        taken = []
+        if row.get("attack_lost_db", 0.0) > MOST_ATTACK_LOST_DB + 0.1:
+            taken.append(f"loses {row['attack_lost_db']:.1f} dB of its hits' attack")
+        if s["kind"] == "drop" and had is not None and has is not None and has < min(DROP_PEAK_OVER_AVERAGE_DB, had - MOST_FLATTENED_DB) - 0.1:
+            taken.append(f"ends at {has:.1f} dB of peak over average (it had {had:.1f})")
+        if s["kind"] in QUIET and had is not None and has is not None and had - has > MOST_FLATTENED_DB + 0.1:
+            taken.append(f"loses {had - has:.1f} dB of peak over average")
+        if taken:
+            warnings.append(f"{said} {' and '.join(taken)} in the master, whose clipper is at {clip_db:g} dB and whose limiter "
+                            f"takes {float(told.get('max_limiting_db', 0.0)):.1f} dB: a shallower master.clip_db keeps the hits")
     limiting = float(told.get("max_limiting_db", 0.0))
-    if alone is not None and alone > 0.1:
-        warnings.append(f"master: without any limiting the clipper and glue already take {alone:.1f} dB more of a drop's attack "
-                        "or a section's peak over average than it may lose: a shallower master.clip_db keeps the hits")
     reached = abs(asked - got) <= REACHED_DB
     said = (f"{got:.1f} LUFS in the loudest {WINDOW_BARS} bars (asked {asked:g}), true peak "
             f"{told.get('true_peak_dbtp', float('nan')):.2f} dBTP, limiter {limiting:.1f} dB at most")

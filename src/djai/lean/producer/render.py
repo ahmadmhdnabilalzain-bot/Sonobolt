@@ -595,7 +595,8 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
     else:
         hits = [frame for job, made in zip(jobs, built) if job.role in ("kick", "snare")
                 for frame, velocity in _hits(job, made) if velocity >= desk.GHOST]
-        mix, mastered, said_of_sections, into = levels.master(mix, clock, rows, lufs, run, _written(rows, as_played, as_unmoved), hits)
+        mix, mastered, said_of_sections, into = levels.master(mix, clock, rows, lufs, run, _written(rows, as_played, as_unmoved),
+                                                              hits, clip_db)
     mastered["clip_db"] = 0.0 if stem else clip_db
     warnings += said_of_sections
     premaster = np.maximum.reduceat(np.maximum(np.abs(into[:, 0]), np.abs(into[:, 1])), np.arange(0, total, rate // 100))

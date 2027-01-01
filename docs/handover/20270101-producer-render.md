@@ -60,6 +60,7 @@ and `render_demo.py` (a plain hand-written remix of any song folder, for measuri
   power); a verse, pre, bridge or break loses over 1 dB of peak over average. Where the clipper and glue alone are past a
   limit, the limiter may add 0.25 dB and the report says so. The mix then stays under the asked loudness; the report says
   by how much and what would make it denser.
+- Whoever takes it, a drop or quiet section past a limit at the master is named in the warnings.
 - `report["master"]`: `lufs`, `asked_lufs`, `whole_lufs`, `max_limiting_db`, `clip_db`, `rounds`, `sections` (`asked_db`,
   `written_db`, `lufs`, `level_db`, `peak_over_average_db` [before, after], drops also `attack_lost_db`).
 - Changed tests of the hits builder's `test_lean_producer_promises.py`: the master one measures the loudest 8 bars (same
@@ -72,6 +73,21 @@ and `render_demo.py` (a plain hand-written remix of any song folder, for measuri
 - For the delivery (the ears builder): `render_versions.stem(score, material, "voice" | "instrumental", full=None)` gives a
   `Rendered` at the levels of the whole mix (same balance, ducks, section levels and gain; no glue or clipper of its own).
   `render_versions.extended(score)` and `radio(score)` are there to take or leave. The renderer writes no files itself.
+
+## Measured on store song 66 under these rules (`render_demo`'s score, 227 s, asked -8.5 LUFS, devices' row 8 presets)
+Clip and limit depth: **the devices' preset owns the clipper** (a style file or the score may name another); the renderer owns
+the gain and the 5 dB cap and never changes the clipper. Drop figures are the two drops.
+
+| Bus clips | Master clip | Loudest 8 bars | Limiter | Drop peak over average | Hits' attack lost |
+| --- | --- | --- | --- | --- | --- |
+| no | 0 | -10.8 LUFS | 4.2 dB | 11.2, 11.0 dB | 0.9, 1.0 dB |
+| no | 1.5 | -10.2 | 0.7 | 10.8, 10.4 | 1.5, 1.6 |
+| no | 3 (club preset) | -8.9 | 0.7 | 9.3, 9.0 | **2.9, 3.0** |
+| yes | 0 | -9.0 | 5.0 | 9.3, 9.4 | none |
+| yes | 1.5 | -8.6 | 0.2 | **8.6, 8.4** | 0.0, 0.1 |
+| yes | 3 (club preset) | -8.6 | 0.0 | **7.4, 7.1** | 0.7, **1.5** |
+
+Bold is past the rule (9 dB, 1 dB). The club preset's 3 dB is what passes it.
 
 ## Not done, on purpose
 - The yardstick's `onset_ms` (start a slow-to-strike sound early) is not applied: a hit stays on its sample. `nudge_ms` does it
