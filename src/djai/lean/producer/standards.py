@@ -132,7 +132,7 @@ def _tone(p: dict) -> list[dict]:
         offs = [(v - lo if v < lo else v - hi if v > hi else 0.0, c, v, lo, hi)
                 for c, v, lo, hi in zip(passage.CENTRES, p["mix"]["thirds_db"], low, high) if a <= c < b]
         off, centre, value, lo, hi = max(offs, key=lambda o: abs(o[0]))
-        if abs(off) >= 0.5:
+        if abs(off) >= 0.1:              # the range already holds the allowed 3 dB: any step beyond is a fault
             out.append({"id": "tone", "where": p["name"], "region": region, "hz": round(centre), "value": value, "low": round(lo, 1),
                         "high": round(hi, 1), "off": round(off, 1), "severity": round(abs(off) / 2 * WEIGHT[sure], 2), "unit": "dB",
                         "trouble": REGION_WORDS[region][off > 0], "sure": sure})
@@ -191,7 +191,8 @@ def judge(score: dict, got: dict) -> list[dict]:
     master = got["master"]
     hold("limiting", "the master", master.get("max_limiting_db"))
     hold("true_peak", "the master", master.get("true_peak_dbtp"))
-    hold("clip", "the master", devices.master_for(style or "house").get("clip_db", 0.0))
+    # the renderer says how deep it clipped; it may go past the style's own where the limiter would pass its cap
+    hold("clip", "the master", master.get("clip_db", devices.master_for(style or "house").get("clip_db", 0.0)))
     for where, delay, highpass in returns_settings(score):
         hold("reverb_predelay", where, delay)
         hold("reverb_highpass", where, highpass)

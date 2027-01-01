@@ -171,6 +171,26 @@ def test_a_peaky_mix_gets_its_drum_peaks_clipped():
     changed = engineer.apply(score, moves)
     clip = [d for d in changed["tracks"][0]["strip"] if d.get("why") == engineer.MARK]
     assert clip and clip[0]["kind"] == "clip" and "strip" not in changed["tracks"][1]
-    assert not [m for m in engineer.propose(changed, [{"id": "limiting", "where": "the master", "off": 1.0, "severity": 1.0}], got)
-                if m[0] == "density"], "clipped once"
+    again = [{"id": "limiting", "where": "the master", "off": 1.0, "severity": 1.0, "value": 6.0}]
+    deeper = engineer.apply(changed, [m for m in engineer.propose(changed, again, got) if m[0] == "density"])
+    assert [d["ceiling_db"] for d in deeper["tracks"][0]["strip"] if d.get("why") == engineer.MARK] == [engineer.CLIP_LAST]
+    assert not [m for m in engineer.propose(deeper, again, got) if m[0] == "density"], "no deeper than that"
     assert sc._strip(changed["tracks"][0]) == []
+
+
+def test_a_clipper_gone_too_deep_is_held():
+    got = {"roles": {}, "peaks": {}, "master": {"clip_db": 4.0, "max_limiting_db": 4.9}, "passages": []}
+    score = {"style": "house", "sections": [], "tracks": [], "master": {"lufs": -9.0}}
+    faults = standards.judge(score, got | {"masked_bars": 0})
+    assert [f["id"] for f in faults] == ["clip"]
+    assert engineer.apply(score, engineer.propose(score, faults, got))["master"] == {"lufs": -9.0, "clip_db": 3.0}
+    assert sc.CLIP_DB[0] <= 3.0 <= sc.CLIP_DB[1]
+
+
+def test_the_finish_line_of_the_board_is_said_line_by_line():
+    score, material = copy.deepcopy(SCORE), _material(harsh_db=12.0)
+    got = standards.measure(score, _desk(score, material))
+    told = engineer.summary(got)
+    assert len(told["finish_line"]) == 6 and told["thirds_beyond_the_range_db"] > 0
+    assert told["finish_line"]["third octaves within 3 dB of the releases' range"] is False
+    assert engineer.summary({"passages": []}) == {}
