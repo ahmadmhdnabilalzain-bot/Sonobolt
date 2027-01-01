@@ -6,7 +6,7 @@ turns it into the stroke tracks and their bus before the score is checked.
 
 What is read of the song: where its drum part strikes, low and middle, in 48 places a bar (so sixteenths and triplets both
 have places). A rhythm fits when its own strokes lie there (the correlation of the two) and no plain western beat explains
-the drums as well; when none does, or the drums play in under half the song, none is proposed. The words' script and the
+the drums as well; when none does, or the drums strike in under 32 bars (or half of a short part), none is proposed. The words' script and the
 maqam only order what fits. Every threshold and figure is judgement, set on made loops (DJAI-696). A script cannot tell a
 Gulf singer from an Egyptian one: pass ``origin`` when it is known. Nothing here has been heard by anybody.
 """
@@ -24,6 +24,7 @@ BANDS = (("lowpass", 150), ("bandpass", [700, 3500]))      # the drum's body; te
 LOW_VOICES, HIGH_VOICES = ("dum", "ghe", "dagga", "tabl"), ("tek", "na", "tilli")
 DUM_HIGH = 0.5                  # a dum's attack is heard in the middle band too
 MIN_FIT, OVER_WESTERN = 0.7, 0.05
+MIN_BARS = 32                   # bars with drums that are enough to read, however long the song; half the part if that is less
 # beats of western pop, (low, middle) places of 48: where one of them explains the drums, nothing regional does
 WESTERN = {"four on the floor": ((0, 12, 24, 36), (12, 36)), "a backbeat": ((0, 24), (12, 36)),
            "a pop beat": ((0, 24, 30), (12, 36)), "a half-time beat": ((0, 30), (24,))}
@@ -129,7 +130,7 @@ def fits(beat: Beat) -> tuple[dict[str, float], str, float]:
 
 def why_none(beat: Beat) -> str:
     """Why nothing is proposed for these drums, or "" when something is."""
-    if beat.bars < beat.of / 2 or not beat.bars:
+    if beat.bars < min(MIN_BARS, beat.of / 2) or not beat.bars:
         return f"the song's drums strike in only {beat.bars} of {beat.of} bars: too little to read a rhythm from"
     found, western, of_western = fits(beat)
     name = max(found, key=found.get)

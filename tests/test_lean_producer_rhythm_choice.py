@@ -151,3 +151,8 @@ def test_the_tool_says_what_to_write_why_and_what_is_missing():
 def test_the_tool_says_when_it_proposes_none_and_why():
     said = rc.tool(Song(WESTERN), style="club")
     assert "No rhythm proposed" in said and "western" in said and '"rhythm"' not in said
+
+
+def test_a_long_stretch_of_drums_is_enough_even_in_under_half_the_song():
+    long = np.concatenate([np.tile(MAQSUM, (5, 1)), np.zeros((len(MAQSUM) * 20, 2), np.float32)])      # 40 bars of 200
+    assert rc.propose(rc.read_beat(long, RATE, BPM), BPM)[0]["name"] == "maqsum"
