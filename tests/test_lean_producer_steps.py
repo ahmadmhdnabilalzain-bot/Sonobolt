@@ -53,13 +53,17 @@ def test_the_knowledge_named_is_in_the_pool():
 
 
 def test_the_checks_and_their_proofs_exist():
-    proofs = (ROOT / "tests" / "test_lean_producer_checks.py").read_text(encoding="utf-8")
+    """The check cells hold line names only (the producer reads them every time he plans); the proofs are one table below."""
+    page = (ROOT / "docs" / "PRODUCER-FIFTY-STEPS.md").read_text(encoding="utf-8")
+    proofs = dict(re.findall(r"^\| `(\w+)` \| (test_\w+) \|$", page, re.MULTILINE))
+    tests = (ROOT / "tests" / "test_lean_producer_checks.py").read_text(encoding="utf-8")
+    for line, test in proofs.items():
+        assert line in checks.NAMES, line
+        assert f"\ndef {test}(" in tests, test
     for r in _rows():
-        named = re.findall(r"`(\w+)` \((test_\w+)\)", r["check"])
-        assert len(named) == r["check"].count("`") // 2, (r["no"], "write each check as `name` (test_name)")
-        for line, test in named:
-            assert line in checks.NAMES, (r["no"], line)
-            assert f"\ndef {test}(" in proofs, (r["no"], test)
+        named = re.findall(r"`(\w+)`", r["check"])
+        assert r["check"] == ", ".join(f"`{n}`" for n in named), (r["no"], "write the checks as `name`, `name`")
+        assert not [n for n in named if n not in proofs], (r["no"], "every check needs its row in the proofs table")
 
 
 def test_the_functions_named_as_tools_exist():
