@@ -139,6 +139,8 @@ def test_without_surge_the_delivery_refuses_loudly_and_says_so_when_let_through(
             self.sounds = lambda: every() | {"lead.club": lacking}
 
     monkeypatch.delenv("DJAI_WITHOUT_SURGE")
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
     got = delivery.make(a_run(tmp_path / "a", song), studio=Lacking())
     assert not got["ok"] and any("SURGE XT IS NOT INSTALLED" in w for w in got["why"]), got["why"]
     monkeypatch.setenv("DJAI_WITHOUT_SURGE", "1")
