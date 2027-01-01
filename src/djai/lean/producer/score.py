@@ -43,7 +43,7 @@ puts them (0: on the grid). ``nudge_ms`` -30 to 30: the whole track this many mi
 whose front is slow or a part that should lay back. ``sends``: dB into "room", "hall" and "echo"; left out, the track gets the
 style's usual sends for its role, written, these instead ({} is none).
 
-* ``duck``: this track goes down under every hit of another (``by``) that is not a ghost (velocity 0.4 and up), by ``depth_db``,
+* ``duck``: left out, the track gets the style's usual duck of its role under the kick; ``{}`` is none. Written, this track goes down under every hit of another (``by``) that is not a ghost (velocity 0.4 and up), by ``depth_db``,
   and is back after ``beats``. ``curve``: "pump" (down at once,
   back in a swell; the usual one), "soft" (gentle both ways), "gate" (down, then back at once). ``below``: a frequency; only what lies under it ducks.
 * ``choke``: the name of a group. A hit cuts what still rings of the group's tracks: the closed hat the open one, a chop the chop before it.
