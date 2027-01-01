@@ -29,6 +29,8 @@ CLIP_FIRST = -2.0                    # a part's own peaks clipped this far under
 IDLE_DB = 1.5                        # the limiter taking less than this is not what flattens a mix
 USUAL_BUS = {"drums": ("drums", "drums.parallel"), "music": ("music",), "voice": ("voice",)}
 ROOM_DB = 1.5                        # peak over average to spare before a bus is clipped for loudness
+SOFTEN_STEP_DB, SOFTEN_MOST_DB = 4.0, 16.0   # a spiky drum track's peaks, softened a step a round
+SOFTEN_ATTACK_LOST_DB = 1.0          # its own hits may lose this much attack, no more
 CLIP_STEP_UP_DB = 1.5                # and goes this much deeper a round while a quiet drop has room
 CLIP_STEP_DB = 1.0                   # the master's clipper backs off this much a round when the peaks suffer
 LIMITER_PER_DB = 2.0        # what a dB of asked loudness costs the limiter, about: its peak figure moves more than the ask
@@ -122,6 +124,7 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
     """(key, weight, note, change) for the faults the score can answer, the heaviest first, one for a kind of fault."""
     roles, out = got["roles"], {}
     passages = {p["name"]: p for p in got["passages"]}
+    faults = [f for f in faults if f["severity"] > 0]                   # a remark close to its mark is not chased
 
     def add(key, f, note, change):
         if key not in out:
@@ -223,6 +226,7 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
                 add(("room", name), f, f"{name}: -2 dB at 2500 Hz (room for the singer)",
                     lambda s, n=name: _bell(s, n, roles[n], 2500, -2.0))
     _density_move(score, faults, got, add)
+    _soften_move(score, faults, got, add)
     _bus_move(score, faults, got, add)
     _clipper_move(faults, got, out, add)
     # squashed peaks or hits and a clipper at work: it backs off, and the loudness gives way
@@ -252,6 +256,41 @@ def _density_move(score: dict, faults: list, got: dict, add) -> None:
             _device(s, n, got["roles"][n], "clip").update(relative=True, ceiling_db=CLIP_FIRST, knee_db=2.0)
 
     add("density", tight[0], f"{' and '.join(names)}: peaks clipped {-CLIP_FIRST:g} dB (the limiter was over its cap)", change)
+
+
+def _softened(score: dict, name: str) -> float:
+    """How far under its own peaks the engineer's clip on this track cuts, in dB; 0 when it has none."""
+    return -next((float(d["ceiling_db"]) for d in _track(score, name).get("strip") or []
+                  if d.get("why") == MARK and d["kind"] == "clip"), 0.0)
+
+
+def _soften_move(score: dict, faults: list, got: dict, add) -> None:
+    """One drum track that makes the mix's peaks while it hardly sounds in it: its own peaks are softened a step, until
+    its share is normal. The loop takes the step back where the track's own attack suffers."""
+    worst: dict = {}
+    for f in faults:
+        if f["id"] == "one_track_peaks" and f["track"] not in got.get("soften_blocked", ()):
+            worst[f["track"]] = max(worst.get(f["track"], f), f, key=lambda g: g["value"])
+    for name, f in worst.items():
+        depth = _softened(score, name) + SOFTEN_STEP_DB
+        if depth > SOFTEN_MOST_DB:
+            continue
+
+        def change(s, n=name, d=depth):
+            _device(s, n, got["roles"][n], "clip").update(relative=True, ceiling_db=-d, knee_db=2.0)
+
+        add(("soften", name), f, f"{name}: its peaks softened to {depth:g} dB under its own (it made {f['value']:.0%} of the mix's "
+            f"highest peaks while {-f['level_db']:g} dB under the mix in {f['where']})", change)
+
+
+def _attack_of(got: dict) -> dict:
+    """The least attack of each drum track's own hits over the drops."""
+    out: dict = {}
+    for p in got["passages"]:
+        for name, d in (p.get("drum_peaks") or {}).items():
+            if d["attack"] is not None:
+                out[name] = min(out.get(name, d["attack"]), d["attack"])
+    return out
 
 
 def _clipper_move(faults: list, got: dict, out: dict, add) -> None:
@@ -389,8 +428,9 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
     got, faults, rendered = look(score)
     weights, told = [standards.penalty(faults)], []
     used = 0
+    first_attack, blocked = _attack_of(got), set()
     while used < rounds - 1:             # the last round is kept for the limiter's cap
-        moves = propose(score, faults, got)
+        moves = propose(score, faults, got | {"soften_blocked": blocked})
         if not moves:
             break
         # all at once; if that is no better, the tone and balance without the loudness moves (or the heaviest alone); then stop
@@ -402,6 +442,13 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
             used += 1
             changed = apply(score, trial)
             new_got, new_faults, new_rendered = look(changed)
+            now = _attack_of(new_got)
+            # a track whose hits cannot even be found any more has lost all its attack
+            hurt = {key[1] for key, *_ in trial if key[0] == "soften" and key[1] in first_attack
+                    and now.get(key[1], -99.0) < first_attack[key[1]] - SOFTEN_ATTACK_LOST_DB}
+            if hurt:                          # softening took its hits: not that track, and the round is proposed anew
+                blocked |= hurt
+                break
             weight = standards.penalty(new_faults)
             if weight <= weights[-1] - BETTER:
                 score, got, faults, rendered = changed, new_got, new_faults, new_rendered
@@ -409,6 +456,8 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
                 told += [f"round {len(weights) - 1}: {note}" for _, _, note, _ in trial]
                 break
         else:
+            break
+        if used >= rounds - 1:
             break
     cap = standards.standard("limiting")["high"]
     while used < rounds and (over := (got["master"].get("max_limiting_db") or 0.0) - cap) > 0:
@@ -446,13 +495,17 @@ def table(before: dict, after: dict) -> list[dict]:
     rows = []
     for name, key, asked, meets in MARKS:
         now = after.get(key)
-        rows.append({"mark": name, "before": before.get(key), "after": now, "asked": asked, "met": None if now is None else bool(meets(now))})
+        met = None if now is None else bool(meets(now))
+        if met is False and key == "quietest_lufs":      # an aim within the floors: under it is said, not failed
+            met = "remark"
+        rows.append({"mark": name, "before": before.get(key), "after": now, "asked": asked, "met": met})
     return rows
 
 
 def mend(score: dict, material, *, rounds: int = MEND_ROUNDS, render_it=render) -> dict:
-    """The loop as one call, for any score: ``{"score", "table", "unmet", "notes", "report"}``. ``table``: every mark before
-    and after; ``unmet``: one plain line for each mark it could not meet; ``score``: the mended one."""
+    """The loop as one call, for any score: ``{"score", "table", "unmet", "remarks", "notes", "report"}``. ``table``: every
+    mark before and after; ``unmet``: one plain line for each mark it could not meet; ``remarks``: what is only an aim and
+    was missed, with its cause; ``score``: the mended one."""
     first = []
 
     def watched(s, m):
@@ -464,15 +517,13 @@ def mend(score: dict, material, *, rounds: int = MEND_ROUNDS, render_it=render) 
     got = improve(score, material, rounds=min(rounds, MEND_ROUNDS), render_it=watched)
     rows = table(first[0], summary(got["measured"]))
     held = got["measured"]["master"]
-    unmet = []
-    for r in rows:
-        if r["met"] is False:
-            why = "the moves a score can make did not get there"
-            if r["mark"].startswith("loudness") and held.get("reached") is False and held.get("said"):
-                why = f"the master holds it back: {held['said']}"
-            unmet.append(f"not met: {r['mark']} is {r['after']} (asked {r['asked']}); {why}")
+    unmet = [f"not met: {r['mark']} is {r['after']} (asked {r['asked']}); the moves a score can make did not get there" for r in rows
+             if r["met"] is False]
+    cause = (f"the master holds it back: {held['said']}" if held.get("reached") is False and held.get("said")
+             else "no move a score can make brought it up within the floors")
+    remarks = [f"remark: {r['mark']} is {r['after']} (aimed {r['asked']}); {cause}" for r in rows if r["met"] == "remark"]
     unmet += ["not measured: the score has no drop" for _ in [0] if all(r["met"] is None for r in rows)]
-    return {"score": got["score"], "table": rows, "unmet": unmet, "notes": got["notes"], "report": got["report"]}
+    return {"score": got["score"], "table": rows, "unmet": unmet, "remarks": remarks, "notes": got["notes"], "report": got["report"]}
 
 
 def summary(got: dict) -> dict:

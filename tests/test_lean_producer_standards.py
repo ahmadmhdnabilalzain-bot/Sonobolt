@@ -11,7 +11,7 @@ from djai.lean.producer import engineer, mix, passage, score as sc, standards
 RATE = 44_100
 NEEDED = {"slope", "low_mid", "sub", "peak_over_average", "loudness", "limiting", "clip", "true_peak", "low_side", "correlation",
           "mono_loss", "verse_under_drop", "voice_over_music", "voice_masked", "kick_over_bass", "reverb_predelay", "reverb_highpass",
-          "attack", "lead_over_drums", "leader_loudest", "drop_over_build", "bass_out"}
+          "attack", "lead_over_drums", "leader_loudest", "drop_over_build", "bass_out", "one_track_peaks"}
 
 
 def test_every_standard_has_a_range_a_source_and_a_sureness():
@@ -299,3 +299,101 @@ def test_the_clipper_goes_deeper_only_when_the_limiter_is_the_stop_and_the_hits_
     for changed in ({"master": {"clip_db": 3.0, "max_limiting_db": 5.0}}, {"master": {"clip_db": 0.0, "max_limiting_db": 2.0, "reached": False}},
                     {"passages": [drop | {"attack": 5.5}]}, {"passages": [drop | {"mix": {"peak_over_average_db": 9.5}}]}):
         assert not [m for m in engineer.propose(score, quiet, got | changed) if m[0] == "clip"], changed
+
+
+def _beat(spiky: str):
+    """A made drop: a steady kick and a quiet clap; the one named ``spiky`` has a single millisecond far above the rest."""
+    n = 8 * RATE
+    t = np.arange(n) / RATE
+    rng = np.random.default_rng(0)
+    out = {}
+    for name, level, every, wave in (("kick", 0.3, 0.5, np.sin(2 * np.pi * 60 * t)), ("clap", 0.3, 1.0, rng.standard_normal(n) / 3)):
+        env = np.zeros(n)
+        for at in np.arange(0.25, 7.9, every):
+            here = (t >= at) & (t < at + 0.12)
+            env[here] = np.exp(-(t[here] - at) / 0.04)
+        x = (level * env * wave).astype(np.float32)
+        if name == spiky:
+            for at in np.arange(0.25, 7.9, every):
+                i = int(at * RATE) + 400
+                x[i:i + 2] = 0.65           # a tip of two samples over a body that holds the hit's energy
+        out[name] = np.stack((x, x), axis=1)
+    return out
+
+
+def _beat_desk(score, material):
+    """A stand-in renderer that plays the made beat and applies a track's relative clip."""
+    rows, tracks = {}, {}
+    for track in score["tracks"]:
+        x = material[track["name"]].copy()
+        for step in track.get("strip") or []:
+            if step["kind"] == "clip":
+                top = np.abs(x).max() * 10 ** (step["ceiling_db"] / 20)
+                x = np.clip(x, -top, top)
+        tracks[track["name"]], rows[track["name"]] = x, {"role": {"kick": "kick", "clap": "snare"}[track["name"]]}
+    return types.SimpleNamespace(rate=RATE, mix=sum(tracks.values()), tracks=tracks, at=lambda bar: int((bar - 1) * RATE * 8),
+                                 report={"tracks": rows, "master": {}})
+
+
+BEAT = {"style": "house", "sections": [{"name": "drop", "kind": "drop", "from": 1, "to": 2}],
+        "tracks": [{"name": "kick", "sound": "kick.punch"}, {"name": "clap", "sound": "clap.house"}]}
+
+
+def _only(monkeypatch, name):
+    """The loop with one standard only: the made beat has no tone to speak of."""
+    real = standards.judge
+    monkeypatch.setattr(standards, "judge", lambda s, g: [f for f in real(s, g) if f["id"] == name])
+
+
+def _clips(score, name):
+    track = next(t for t in score["tracks"] if t["name"] == name)
+    return [d["ceiling_db"] for d in track.get("strip") or [] if d["kind"] == "clip" and d.get("why") == engineer.MARK]
+
+
+def test_a_quiet_clap_that_makes_the_peaks_is_softened_and_named(monkeypatch):
+    material = _beat("clap")
+    got = standards.measure(BEAT, _beat_desk(BEAT, material))
+    spike = [f for f in standards.judge(BEAT, got) if f["id"] == "one_track_peaks"]
+    assert [f["track"] for f in spike] == ["clap"] and spike[0]["value"] > 0.33 and "made by clap" in standards.line(spike[0])
+    _only(monkeypatch, "one_track_peaks")
+    result = engineer.improve(copy.deepcopy(BEAT), material, rounds=6, render_it=_beat_desk)
+    assert any("clap: its peaks softened to" in n for n in result["notes"]), result["notes"]
+    assert _clips(result["score"], "clap") and not _clips(result["score"], "kick")
+    after = standards.measure(result["score"], _beat_desk(result["score"], material))
+    assert after["passages"][0]["drum_peaks"]["clap"]["share"] < spike[0]["value"]
+    assert engineer._attack_of(after)["clap"] >= engineer._attack_of(got)["clap"] - engineer.SOFTEN_ATTACK_LOST_DB
+
+
+def test_softening_that_takes_the_hits_attack_is_taken_back(monkeypatch):
+    material = _beat("clap")
+    _only(monkeypatch, "one_track_peaks")
+
+    def dulling(s, m):                          # a clip on this track that also takes its front away
+        out = _beat_desk(s, m)
+        if _clips(s, "clap"):
+            x = out.tracks["clap"] * np.float32(0.05) + np.float32(0.02) * np.random.default_rng(1).standard_normal((8 * RATE, 1)).astype(np.float32)
+            out.tracks["clap"] = x.astype(np.float32)
+            out.mix = sum(out.tracks.values())
+        return out
+
+    result = engineer.improve(copy.deepcopy(BEAT), material, rounds=6, render_it=dulling)
+    assert result["notes"] == [] and not _clips(result["score"], "clap")
+
+
+def test_peaks_that_the_kick_makes_are_left_alone():
+    material = _beat("kick")
+    got = standards.measure(BEAT, _beat_desk(BEAT, material))
+    assert got["passages"][0]["drum_peaks"]["kick"]["share"] > 0.33
+    assert not [f for f in standards.judge(BEAT, got) if f["id"] == "one_track_peaks"], "the kick is the mix, not a stray spike"
+    assert not [m for m in engineer.propose(BEAT, standards.judge(BEAT, got), got) if m[0][0] == "soften"]
+
+
+def test_loudness_under_its_aim_is_a_remark_and_a_hair_under_moves_nothing():
+    row = standards.standard("loudness")
+    near = standards._fault(row, "drop", -11.2)
+    far = standards._fault(row, "drop", -13.0)
+    assert near["remark"] and near["severity"] == 0 and far["remark"] and far["severity"] > 0
+    assert standards.line(near).startswith("remark: ")
+    assert engineer.propose({"style": "house", "tracks": [], "sections": []}, [near], {"roles": {}, "passages": [], "master": {}}) == []
+    rows = engineer.table({}, {"quietest_lufs": -11.2, "masked_bars": 0})
+    assert {r["met"] for r in rows if r["after"] is not None} == {"remark", True}

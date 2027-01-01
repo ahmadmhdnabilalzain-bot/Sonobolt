@@ -115,6 +115,17 @@ dBFS, 28 dB over its own average, 14 dB under the mix, 5 dB under the bass; 33 t
 Released drops: mix peak over average 8.3 and 9.1 dB, whole drum part 12.5 and 19.6 (two remixes). The cure is on the clap's
 own track; the loop does not yet act on a single track for peaks.
 
+### The lead's decisions after that table
+
+- Loudness is an aim within the floors: under -11 LUFS is a remark that names its cause (`mend` returns `remarks`), and
+  a hair under (0.5 dB) moves nothing.
+- `one_track_peaks`: a drum track 8 dB or more under the mix that makes more than a third of the top peaks has its own peaks
+  softened, 4 dB a round to at most 16, and the step is taken back if its hits lose more than 1 dB of attack. Tested on a made
+  beat with a spiky clap, its twin where the kick makes the peaks, and a clip that flattens the front.
+- `clap.house` (own synth): one hit already stands 18 to 19 dB over its first 100 ms, peak within the first millisecond.
+- The two released remixes' drum-part peaks (12.5 and 19.6 dB) are a remark only, no target.
+- Next: the pass on craft's tool-only scores of 66 and 99 once train 3 holds them.
+
 ## Missing
 
 - The definition of the 10 ms rise figure in `remix-parts.json`.
