@@ -495,7 +495,7 @@ def _plain_melody(recorded: bool, tune, track: dict, singers_too: bool) -> str:
         family, _, what = str(track.get("sound", "")).partition(".")
         by = f"a {what.replace('_', ' ')}" if family in REAL_FAMILIES and what else "a new instrument"
         said = f"The melody is {'the line the singer sings' if tune.part in VOICE_PARTS else 'the returning line of the song'}, played in the remix on {by}."
-    return said + (" The singer's melody comes as its own notes." if singers_too else "")
+    return said + (" The singer's melody is there as notes too." if singers_too else "")
 
 
 def _song_folder(run: Path, given) -> Path:

@@ -21,11 +21,34 @@ builder). In code: `delivery.make(run, song_folder) -> {"ok", "folder", "why", "
 | `5_key_and_tempo.txt` | key and tempo before and after, **read from the two recordings**, and which line "the melody" is |
 | `6_voice|drums|bass|melody_before|after.mp3` | every part at the same place of the song (an "after" is missing where the remix has nothing there) |
 | `7_extended|radio|instrumental|a_cappella.mp3` | the versions (board row 13), from `render_versions`; the radio edit is cut from the mix; no instrumental or a cappella without a singer |
-| `page.html` | the listening page with a before and after column, plain buttons, and the melody drawn |
+| `page.html` | **the one thing the owner opens** (`owner_page.py`): the whole remix, the singer over the new beat, the melody's MIDI, the melody before and after with its picture, key and tempo of both, the instrumental. Every sound is inside it; under 16 MB |
 | `delivery.json` | the checks and figures |
 
 Before and after clips are brought to one level. "Before" is the song's own stem, untouched. "After" is the new track as it
 goes into the mix, before the buses and the master.
+
+## Rehearsal of the whole delivery (store 66, the owner's song 21; 1 January)
+
+Train 2 at 824e9d2b with this branch, craft's newest tool-only score (`tool-only-66-train2.json`), all checks passed. Nobody
+has listened. Picture of the page (melody drawing left out, as this repository is public):
+`20270101-producer-delivery-page.png`.
+
+**Score to finished folder: 480 s** on this machine (CPU). The slowest step is the versions, 202 s (the whole mix again, the
+extended mix and two stems); the remix itself 90 s; chorus and melody renders with the checks about 130 s (by subtraction);
+MP3 29 s; tempo 12 s; page 11 s. The whole mix is rendered twice (once for the remix, once for the versions): handing the
+first render on would save about 90 s.
+
+**Sizes.** Page 15.2 MB (remix 192 kbps, instrumental 112 kbps inside it). Every player loaded in a browser at phone size;
+not tried on a telephone. In the folder: `1_remix.mp3` 11.4 MB at 320 kbps (4:44); `7_instrumental`, `7_a_cappella` 6.8 MB;
+`7_extended` 8.3 MB (5:46); `7_radio` 6.5 MB (4:29); `2_singer_over_new_beat`, `3_melody_before`, `3_melody_after`, eight
+`6_*` before/after parts, each under 0.4 MB; `4_melody.mid`, `4_singer_line.mid`, `4_new_parts.mid`;
+`5_key_and_tempo.txt`; `delivery.json`.
+
+**Proven on sound:** the singer-over-beat file holds 32 kicks in 32 beats, one every 0.480 s, 94 % within 15 ms of one grid.
+
+**The low thumps in the a cappella** (68 read this time, at 25 dB under the mix's kick; heuristic sorting): 32 are onsets of
+the singer's words, 35 the low end of the singer's own held notes, **1 is drum left in the vocal stem** (remix bar 18.9, song
+bar 7.9, 13.4 s into the song): handed to the voice builder.
 
 ## The checks (nothing is written unless all hold; `delivery_refused.json` says which did not)
 
