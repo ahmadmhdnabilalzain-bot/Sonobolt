@@ -99,7 +99,7 @@ class Song:
 
 SONG = Song()
 SCORE = {
-    "style": "none", "bpm": BPM, "bars": BARS, "key": "A minor",
+    "bpm": BPM, "bars": BARS, "key": "A minor",
     "sections": [{"name": "a", "kind": "drop", "from": 1, "to": 17, "energy": 0.9}],
     "tracks": [
         {"name": "kick", "sound": "standin.kick", "play": [{"pattern": "X...X...X...X...", "from": 1, "to": 17}]},
