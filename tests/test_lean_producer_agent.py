@@ -5,6 +5,7 @@ The model, the song, the renderer and the checks are stand-ins (the song is made
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from types import SimpleNamespace
 from typing import NamedTuple
@@ -55,11 +56,15 @@ def sounds(monkeypatch):
 
 
 def remix(faults=(), unsure=(), name="a", bars=16):
-    """A score that can be played. What the stand-in checks will find is written into its ``why``; ``variant`` names it."""
-    return {"style": "house", "bpm": 124, "bars": bars, "key": "A minor", "variant": name,
+    """A score that can be played. Its ``why`` names it and holds what the stand-in checks will find in it."""
+    return {"style": "house", "bpm": 124, "bars": bars, "key": "A minor",
             "sections": [{"name": "drop", "kind": "drop", "from": 1, "to": bars + 1, "energy": 0.9}],
             "tracks": [{"name": "kick", "sound": "test.kick", "play": [{"pattern": "X...X...X...X...", "from": 1, "to": bars + 1}]}],
-            "why": {"faults": [list(f) for f in faults], "unsure": [list(u) for u in unsure]}}
+            "why": {"name": name, "faults": [list(f) for f in faults], "unsure": [list(u) for u in unsure]}}
+
+
+def label(s) -> str | None:
+    return (s.get("why") or {}).get("name")
 
 
 def hand_in(s, content=False, **more):
@@ -76,13 +81,13 @@ class Studio:
         return self.song
 
     def render(self, s, material, bars=None):
-        self.rendered.append((s.get("variant"), bars))
-        if s.get("variant") == "broken":
+        self.rendered.append((label(s), bars))
+        if label(s) == "broken":
             raise ValueError("no room for that track")
-        return SimpleNamespace(rate=RATE, mix=np.zeros((RATE // 10, 2), np.float32), tracks={}, at=bars, report=["rendered " + str(s.get("variant"))])
+        return SimpleNamespace(rate=RATE, mix=np.zeros((RATE // 10, 2), np.float32), tracks={}, at=bars, report=["rendered " + str(label(s))])
 
     def check(self, rendered, s, material):
-        self.checked.append(s.get("variant"))
+        self.checked.append(label(s))
         found = s.get("why") or {}
         return ([Line("low end", "fault", bar, text) for bar, text in found.get("faults", [])]
                 + [Line("tune heard", "unsure", bar, text) for bar, text in found.get("unsure", [])] + [Line("length", "ok", None, "fine")])
@@ -114,7 +119,7 @@ def test_a_whole_run_goes_from_a_broken_answer_to_a_signed_remix(tmp_path):
     model = Model(
         "I would start with the drums.",
         hand_in(refused),
-        json.dumps({"rehearse": {"from": 5, "to": 9, "base": remix(name="base"), "ways": {"straight": {}, "other": {"variant": "other", "bpm": 126}}}}),
+        json.dumps({"rehearse": {"from": 5, "to": 9, "base": remix(name="base"), "ways": {"straight": {}, "other": {"why": {"name": "other"}, "bpm": 126}}}}),
         json.dumps({"tools": [{"tool": "tune", "args": {"name": "hook"}}]}),
         hand_in(remix([(9, "kick and bass pile up")], name="first")),
         hand_in(remix([(3, "harsh"), (9, "muddy"), (None, "too quiet")], name="worse")),
@@ -136,7 +141,7 @@ def test_a_whole_run_goes_from_a_broken_answer_to_a_signed_remix(tmp_path):
     assert len({before for before, _ in model.asked}) == 1                                     # the cached part never changes
     assert (tmp_path / "out" / "turns" / "05" / "score.json").is_file()
     assert (tmp_path / "out" / "turns" / "05" / "mix.flac").is_file()
-    assert json.loads((tmp_path / "out" / "best_score.json").read_text())["variant"] == "signed"
+    assert json.loads((tmp_path / "out" / "best_score.json").read_text())["why"]["name"] == "signed"
     assert (tmp_path / "out" / "remix.flac").is_file()
     assert json.loads((tmp_path / "out" / "result.json").read_text())["done"] is True
 
@@ -145,7 +150,7 @@ def test_a_worse_later_turn_does_not_take_the_place_of_the_best(tmp_path):
     model = Model(hand_in(remix([(2, "one")], name="good")), hand_in(remix([(2, "one"), (3, "two")], name="bad")))
     made = run(tmp_path, model, turns=2)
     assert made["done"] is False and made["best"] == 1
-    assert json.loads((tmp_path / "out" / "best_score.json").read_text())["variant"] == "good"
+    assert json.loads((tmp_path / "out" / "best_score.json").read_text())["why"]["name"] == "good"
     assert "last score" in model.asked[1][1]
 
 
@@ -178,7 +183,7 @@ def test_a_rehearsal_over_the_allowance_is_refused(tmp_path):
 
 
 def test_a_rehearsed_way_that_cannot_be_played_does_not_stop_the_others(tmp_path):
-    wish = {"rehearse": {"from": 1, "to": 3, "base": remix(), "ways": {"bad": {"bpm": 999}, "crash": {"variant": "broken"}, "good": {"variant": "good"}}}}
+    wish = {"rehearse": {"from": 1, "to": 3, "base": remix(), "ways": {"bad": {"bpm": 999}, "crash": {"why": {"name": "broken"}}, "good": {"why": {"name": "good"}}}}}
     model = Model(json.dumps(wish), hand_in(remix(), content=True))
     run(tmp_path, model)
     asked = model.asked[1][1]
@@ -260,8 +265,8 @@ def test_the_ears_are_used_only_when_given_and_their_faults_count(tmp_path):
     heard = []
 
     def hear(rendered, s, material):
-        heard.append(s["variant"])
-        return [Line("heard: the drop", "fault" if s["variant"] == "one" else "ok", 1, "the drop does not lift")]
+        heard.append(label(s))
+        return [Line("heard: the drop", "fault" if label(s) == "one" else "ok", 1, "the drop does not lift")]
 
     model = Model(hand_in(remix(name="one"), content=True), hand_in(remix(name="two"), content=True))
     made = run(tmp_path, model, hear=hear)
@@ -547,7 +552,7 @@ class Listener:
         self.spent, self.met, self.heard, self.compared = [], 0, [], []
 
     def __call__(self, rendered, s, material):
-        self.heard.append(s.get("variant"))
+        self.heard.append(label(s))
         return [Line("drop hits", "ok", 1, "it does")]
 
     def meet(self, material):
@@ -571,7 +576,7 @@ def test_the_ears_hear_the_original_once_and_he_reads_it_with_the_song(tmp_path)
 
 def test_the_ways_of_a_rehearsal_are_compared_by_ear_not_heard_one_by_one(tmp_path):
     ears = Listener()
-    wish = {"rehearse": {"from": 1, "to": 3, "base": remix(name="one"), "ways": {"plain": {}, "two": {"variant": "two"}, "three": {"variant": "three"}}}}
+    wish = {"rehearse": {"from": 1, "to": 3, "base": remix(name="one"), "ways": {"plain": {}, "two": {"why": {"name": "two"}}, "three": {"why": {"name": "three"}}}}}
     model = Model(json.dumps(wish), hand_in(remix(name="signed"), content=True))
     run(tmp_path, model, hear=ears)
     assert len(ears.compared) == 2 and ears.heard == ["signed"]
@@ -586,6 +591,7 @@ def test_the_command_binds_the_ears_and_counts_what_they_cost(command, tmp_path,
         ask.usd += 0.02
         return []
 
+    ears.cap_usd = 3.0
     module = SimpleNamespace(from_environment=lambda folder, cap_usd: ears, hear=hear, meet=lambda material, ask: "met",
                              compare=lambda a, b, question, ask: SimpleNamespace(text="no answer"))
     monkeypatch.setattr(brief, "optional", lambda name: module if name == "hearing" else None)
@@ -688,3 +694,100 @@ def test_every_sound_a_style_file_names_is_in_the_studio():
     missing = {f"{path.stem}: {name}" for path in files for name in named(tomllib.loads(path.read_text(encoding="utf-8")))
                if not (name in have if "." in name else name in families)}
     assert files and not missing, sorted(missing)
+
+
+# ------------------------------------------------------------------------------------------------- one total, the ears' cap inside it
+
+class Greedy(Client):
+    """An API that writes as much as it is allowed, and finds nothing cached: the dearest a call can be."""
+
+    def stream(self, **sent):
+        self.sent = sent
+        usage = SimpleNamespace(input_tokens=brief.tokens(sent["messages"][0]["content"]), output_tokens=sent["max_tokens"],
+                                cache_creation_input_tokens=brief.tokens(sent["system"][0]["text"]), cache_read_input_tokens=0)
+        score_ = remix([(1, "x")], name=str(sent["max_tokens"]) + str(usage.input_tokens))
+        said = SimpleNamespace(model=self.model, stop_reason="end_turn", usage=usage,
+                               content=[SimpleNamespace(type="text", text=hand_in(score_))])
+
+        class Stream:
+            def __enter__(self):
+                return SimpleNamespace(get_final_message=lambda: said)
+
+            def __exit__(self, *a):
+                return False
+
+        return Stream()
+
+
+def greedy_ears(monkeypatch, command):
+    """Ears over the real spending ledger that ask until it refuses, 25 cents a request."""
+    from djai.lean import listen_api, song_budget
+
+    def from_environment(folder, cap_usd):
+        return SimpleNamespace(cap_usd=cap_usd, usd=0.0, folder=folder, asked=0)
+
+    def hear(rendered, s, material, ask):
+        while True:
+            ask.asked += 1
+            try:
+                ledger = song_budget.Ledger(ask.folder / "ears_spend.json", f"clip{ask.asked}{id(s)}", ask.cap_usd, ask.cap_usd)
+                ledger.reserve(0.25)
+            except listen_api.ListenerOff:
+                return [Line("ears", "not measured", None, "the ears' cap is reached")]
+
+    module = SimpleNamespace(from_environment=from_environment, hear=hear, meet=lambda m, ask: "NOT HEARD", compare=None)
+    monkeypatch.setattr(brief, "optional", lambda name: module if name == "hearing" else None)
+    monkeypatch.setenv("DJAI_LISTENER", "qwen")
+
+
+@pytest.mark.parametrize("cap, ears_cap", [(5.0, 1.5), (2.0, 1.5), (1.0, 1.5), (3.0, 0.0), (0.4, 0.4)])
+def test_the_thinking_and_the_ears_together_never_pass_the_total(command, tmp_path, monkeypatch, cap, ears_cap):
+    greedy_ears(monkeypatch, command)
+    out = tmp_path / "out"
+    out.mkdir()
+    ask = command.ApiDoor("the-pinned-one", "key", (4.0, 20.0), make=Greedy())
+    made = agent.make("remix it", tmp_path / "07", out, ask, command._ears(out, ears_cap), cap_usd=cap, turns=9, studio=Studio())
+    ledger = out / "ears_spend.json"
+    listened = json.loads(ledger.read_text())["run_usd"] if ledger.is_file() else 0.0
+    assert made["usd"] <= cap + 1e-9 and listened <= ears_cap + 1e-9
+    assert made["usd"] >= listened and "cap" in made["stopped"]
+    if cap >= 2:
+        assert sum(t["kind"] == "score" for t in made["turns"]) >= 1          # the money is used, not only guarded
+
+
+def test_a_call_near_the_cap_is_let_write_only_as_much_as_is_left(command):
+    ask = command.ApiDoor("the-pinned-one", "key", (4.0, 20.0), make=Client())
+    before, question = "b" * 70_000, "q" * 35_000                              # 20,000 and 10,000 tokens
+    assert ask.afford(before, question, 10.0) and ask.max_tokens == command.MAX_TOKENS
+    worst_in = (20_000 * 2 + 10_000) * 3.5 / 3 * 4 / 1e6
+    assert ask.afford(before, question, worst_in + 0.30) and ask.max_tokens == pytest.approx(15_000, abs=2)
+    assert not ask.afford(before, question, worst_in + 0.20)                   # under the least a score takes
+
+
+def test_the_client_door_holds_its_output_to_the_same_limit(command, monkeypatch):
+    from djai.lean.booth import dj
+
+    seen = []
+
+    def closed_book(model, used=None):
+        def ask(before, question):
+            seen.append(os.environ.get("CLAUDE_CODE_MAX_OUTPUT_TOKENS"))
+            return "{}"
+        return ask
+
+    monkeypatch.setattr(dj, "closed_book", closed_book)
+    monkeypatch.delenv("CLAUDE_CODE_MAX_OUTPUT_TOKENS", raising=False)
+    ask = command.ClientDoor("the-pinned-one", (4.0, 20.0))
+    assert ask.afford("b" * 700, "q" * 700, 5.0)
+    ask("b", "q")
+    assert seen == [str(command.MAX_TOKENS)] and "CLAUDE_CODE_MAX_OUTPUT_TOKENS" not in os.environ
+
+
+def test_the_command_takes_one_total_of_5_and_150_of_it_for_the_ears(command, tmp_path, monkeypatch, capsys):
+    got = {}
+    monkeypatch.setenv("DJAI_PRODUCER_MODEL", "the-pinned-one")
+    monkeypatch.setattr(command, "door", lambda name, prices: "the door")
+    monkeypatch.setattr(command, "_ears", lambda out, cap: got.setdefault("ears", cap))
+    monkeypatch.setattr(agent, "make", lambda *a, **k: got.update(cap=k["cap_usd"]) or {"done": False, "stopped": "x", "turns": [], "usd": 0, "best": None})
+    command.main(["make", str(tmp_path / "07"), "--out", str(tmp_path / "out"), "--hear"])
+    assert got == {"ears": 1.5, "cap": 5.0}
