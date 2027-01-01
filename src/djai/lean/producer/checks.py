@@ -610,10 +610,12 @@ def _low_steady(r: _Remix) -> Line:
             continue
         usual = float(np.median([lows[b] for b in bars]))
         for b in bars:
+            if lows[b] < usual - 12:                                  # the low end taken out on purpose is no unsteadiness
+                continue
             if abs(lows[b] - usual) > worst[0]:
                 worst = (abs(lows[b] - usual), b, s["name"])
     return Line("low_steady", _over(worst[0], 3.0, 6.0), worst[1] if worst[0] > 3 else None, f"The low end of the drops keeps its level within {worst[0]:.1f} dB from "
-                "bar to bar" + (f", the farthest is bar {worst[1]} in {worst[2]}" if worst[0] > 3 else "") + " (every 8th bar left out for fills; the human remixes "
+                "bar to bar" + (f", the farthest is bar {worst[1]} in {worst[2]}" if worst[0] > 3 else "") + " (every 8th bar left out for fills, as are bars with the low end taken out altogether; the human remixes "
                 "keep within about 1 dB).")
 
 

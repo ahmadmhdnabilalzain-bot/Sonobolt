@@ -375,7 +375,7 @@ def test_a_low_end_that_comes_and_goes_in_the_drop():
     def pump(mix):
         out = mix.copy()
         for bar in (22, 24, 26):
-            out[int(_bar_s(bar) * RATE):int(_bar_s(bar + 1) * RATE)] *= 0.2
+            out[int(_bar_s(bar) * RATE):int(_bar_s(bar + 1) * RATE)] *= 0.35
         return out
     got = lines(_score(), ("low_steady",), after=pump)["low_steady"]
     assert got.state == "fault" and got.bar in (22, 24, 26), got
