@@ -28,12 +28,13 @@ from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
+import soxr
 from scipy.ndimage import uniform_filter1d
 
 from .. import audio_io
 from ..booth import kicks
 from ..setplan import estimate_key
-from . import listen_page
+from . import listen_page, owner_page
 
 BEAT_MS, BEAT_HITS = 5.0, 8
 NOTE_SEMITONES, NOTE_SHARE = 0.5, 0.85
@@ -43,6 +44,7 @@ CLIP_DBFS, PEAK_DBFS, FADE_S = -18.0, -1.0, 0.005
 VOICE_PARTS = ("voice", "lead", "backing")
 DRUM_ROLES = ("kick", "snare", "hats", "percussion")
 SINGER_MOST = 2                                  # semitones the singer may be moved without a reason in the score
+REAL_FAMILIES = ("zither", "strings", "mallet", "wind", "reed", "organ", "guitar", "piano", "lute", "fiddle", "brass", "epiano")
 LENGTH_S = 0.25                                  # how far a version's length may be from what its bars say
 NOTES_IN_KEY, TUNING_CENTS = 0.85, 25            # share of the new notes' time inside the singer's key; how far their tuning may be
 MELODY = ("hook", "sung", "riff", "verse")          # which of the played tunes counts as "the melody"
@@ -478,11 +480,22 @@ def _clip_of(x: np.ndarray, rate: int) -> np.ndarray:
     return x
 
 
-def _mp3(x: np.ndarray, rate: int, path: Path) -> None:
+def _mp3(x: np.ndarray, rate: int, path: Path, kbps: int = 192) -> None:
     wav = path.with_suffix(".wav")
     audio_io.save_wav(wav, np.repeat(x[:, None], 2, axis=1) if x.ndim == 1 else x, rate)
-    audio_io.encode_mp3(wav, path, "192k")
+    audio_io.encode_mp3(wav, path, f"{kbps}k")
     wav.unlink()
+
+
+def _plain_melody(recorded: bool, tune, track: dict, singers_too: bool) -> str:
+    """Which melody the page shows, in the owner's words."""
+    if recorded:
+        said = "The melody in the drop is the song's own recording."
+    else:
+        family, _, what = str(track.get("sound", "")).partition(".")
+        by = f"a {what.replace('_', ' ')}" if family in REAL_FAMILIES and what else "a new instrument"
+        said = f"The melody is {'the line the singer sings' if tune.part in VOICE_PARTS else 'the returning line of the song'}, played in the remix on {by}."
+    return said + (" The singer's melody comes as its own notes." if singers_too else "")
 
 
 def _song_folder(run: Path, given) -> Path:
@@ -495,8 +508,9 @@ def _song_folder(run: Path, given) -> Path:
     return Path(folder)
 
 
-def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Studio | None = None) -> dict:
-    """``{"ok", "folder", "why", "checks"}``; see the module. ``checks``: ``{"name", "ok", "text"}``."""
+def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Studio | None = None, number: int | None = None) -> dict:
+    """``{"ok", "folder", "why", "checks"}``; see the module. ``checks``: ``{"name", "ok", "text"}``. ``number``: the owner's
+    own number of the song, for the page's heading."""
     import soundfile as sf
 
     run = Path(run)
@@ -645,7 +659,7 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
     work.mkdir()
     files.update(versions_)
     for stem, x in files.items():
-        _mp3(x, remix_rate if stem == "1_remix" else rate, work / f"{stem}.mp3")
+        _mp3(x, remix_rate if stem == "1_remix" else rate, work / f"{stem}.mp3", 320 if stem == "1_remix" else 192)
     for name_, data in midis.items():
         (work / f"{name_}.mid").write_bytes(data)
     said = [f"{title}: key {keys[w]['key_heard']} (claimed {keys[w]['key_claimed']}{', unsure: the claimed key is the second reading' if keys[w].get('unsure') else ''}), "
@@ -688,10 +702,17 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
     panels = [("The singer in the chorus", *studio.pitch_track(before["voice"], rate)[0::2], [], window["b"] - window["a"]),
               ("Melody before: " + ("the singer" if part == "voice" else "the song's instrument"), *studio.pitch_track(tune_before, rate)[0::2], written, long),
               ("Melody after: " + ("the song's own recording" if recorded else "the new instrument"), *studio.pitch_track(tune_after, rate)[0::2], spans[0], long)]
-    pairs = [("Melody alone", "3_melody_before", "3_melody_after"), ("Singer over the new beat", None, "2_singer_over_new_beat"), *rows]
-    clips = [(label, (work / f"{a}.mp3").read_bytes() if a else None, (work / f"{b}.mp3").read_bytes() if b else None) for label, a, b in pairs]
-    listen_page.make(run, song_folder, work / "page.html", clips=clips, facts=[*said, *shown], picture=picture(panels))
-    (work / "delivery.json").write_text(json.dumps({"song": str(material.song.no), "melody": name, "chorus": window, "keys": keys, "checks": checks}, indent=1),
+    notes_files = {"Melody notes": midis["4_melody"]}
+    if (work / "4_singer_line.mid").is_file():
+        notes_files["The singer's melody notes"] = (work / "4_singer_line.mid").read_bytes()
+    page = owner_page.make(work / "page.html", number=number, rate=rate, midis=notes_files, picture=picture(panels),
+                           sounds={"remix": files["1_remix"] if remix_rate == rate else soxr.resample(files["1_remix"], remix_rate, rate),
+                                   "singer": files.get("2_singer_over_new_beat"), "before": files["3_melody_before"],
+                                   "after": files["3_melody_after"], "instrumental": files.get("7_instrumental")},
+                           keys={"original": (keys["original"]["key_claimed"], float(material.bpm), False),
+                                 "remix": (keys["remix"]["key_claimed"], bpm, bool(keys["remix"].get("unsure")))},
+                           melody=_plain_melody(recorded, tune, new_track, "The singer's melody notes" in notes_files))
+    (work / "delivery.json").write_text(json.dumps({"song": str(material.song.no), "melody": name, "chorus": window, "keys": keys, "checks": checks, "page": page}, indent=1),
                                         encoding="utf-8")
     shutil.rmtree(folder, ignore_errors=True)
     work.replace(folder)
@@ -703,8 +724,9 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m djai.lean.producer.delivery")
     ap.add_argument("run", help="a finished run of the producer")
     ap.add_argument("song", nargs="?", help="the song's booth folder, when the run does not say")
+    ap.add_argument("--number", type=int, help="the owner's number of the song, for the page's heading")
     args = ap.parse_args(argv)
-    got = make(args.run, args.song)
+    got = make(args.run, args.song, number=args.number)
     for c in got["checks"]:
         print(f"{'ok    ' if c['ok'] else 'FAILED'} {c['name']}: {c['text']}")
     print(f"written: {got['folder']}" if got["ok"] else "nothing written: " + "; ".join(got["why"]))

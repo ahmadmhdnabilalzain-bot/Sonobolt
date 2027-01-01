@@ -193,15 +193,23 @@ def test_the_midi_files_carry_key_tempo_and_the_notes(delivered):
     assert bpm == pytest.approx(120) and key == (0, 1) and drums == [36] * 64 and len({c for c, _ in notes if c != 9}) == 3
 
 
-def test_the_page_has_before_and_after_and_the_picture(delivered):
+def test_the_page_is_the_one_the_owner_opens(delivered):
     page = (delivered[1]["folder"] / "page.html").read_text(encoding="utf-8")
-    written = page.split("<script")[0]
-    for name in ("Melody alone", "The singer", "Drums", "Bass", "Melody instruments"):
-        assert f'aria-label="Play before: {name}"' in written and f'aria-label="Play after: {name}"' in written
-    assert 'aria-label="Play after: Singer over the new beat"' in written and "<polyline" in written and "<rect" in written
-    assert "The singer in the chorus" in written and written.count("<svg") == 3
-    assert "Melody shown: the line the singer sings" in written
-    assert "the singer" in written and " he " not in written and " she " not in written
+    assert page.count("<audio controls") == 5 and "The whole remix" in page and "Instrumental" in page
+    assert "<polyline" in page and "<rect" in page and page.count("<svg") == 3 and "The singer in the chorus" in page
+    assert "the line the singer sings" in page and " he " not in page and " she " not in page
+    assert (delivered[1]["folder"] / "page.html").stat().st_size < 16_000_000
+
+
+def test_the_remix_in_the_folder_is_at_a_high_rate(delivered):
+    path = delivered[1]["folder"] / "1_remix.mp3"
+    assert path.stat().st_size * 8 / sf.info(path).duration > 300_000
+
+
+def test_the_owner_s_own_number_heads_the_page(tmp_path, song):
+    got = delivery.make(a_run(tmp_path, song), studio=Stood(), number=21)
+    assert got["ok"], got["why"]
+    assert "<h1>Song 21: your remix</h1>" in (got["folder"] / "page.html").read_text(encoding="utf-8")
 
 
 def test_a_late_beat_line_is_found_and_nothing_is_delivered(tmp_path, song):
