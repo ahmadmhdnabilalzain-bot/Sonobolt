@@ -114,7 +114,8 @@ def _line(voice_line, voice_bar) -> tuple[float, float] | None:
 
 
 class _Build:
-    def __init__(self, kind, start, bars, style, key, effects, line, tune, chords, music_bar, shape):
+    def __init__(self, kind, start, bars, style, key, effects, line, tune, chords, music_bar, shape, bass_line):
+        self.bass_line = bass_line                                   # the studio writes the bass: the build writes none
         self.kind, self.start, self.style, self.key, self.music_bar, self.shape = kind, start, style, key, music_bar, shape
         self.drop = start + bars
         self.end = self.drop - (1 if bars > 4 or kind in QUIET else 0.5)          # the hole, or the bar of the voice alone
@@ -219,7 +220,7 @@ class _Build:
                                   "lowpass": [[self.start, 700], [self.drop, 5500, "slow"]], **self.thinned()})
         elif self.spans(self.start, self.drop):                      # the song's chords on a pad of ours; none read, none
             self.track("bed", "pad.warm", "beat", words, *self.held("close", low="C3"), moves=moves, level=BED)
-        if self.spans(self.start, run):
+        if self.spans(self.start, run) and not self.bass_line:
             self.track("beat bass", "bass.sub", "beat", "goes the kick's way",
                        *[{**p, "to": min(p["to"], run)} for p in self.roots() if p["from"] < run], level=-3,
                        **({"moves": self.thinned()} if self.thinned() else {}))
@@ -336,8 +337,9 @@ class _Build:
                        sends={"hall": -8}, strip=[clean, wide],
                        moves={"width": widening(1.45), **thin, "lowpass": [[b, 11000], [last, 18000]],
                               "level": [[b, -4], [last, 0], [last, -8, "hold"]]})
-            self.track("low", "bass.sub", self.kind, "the low note", *self.roots(), level=-2.5,
-                       **({"moves": thin} if thin else {}))
+            if not self.bass_line:
+                self.track("low", "bass.sub", self.kind, "the low note", *self.roots(), level=-2.5,
+                           **({"moves": thin} if thin else {}))
         self.effect("riser", f"{self.kind} lows_{self.shape}", "a soft noise rising from nothing", **{"from": b, "to": last}, level=-23)
         sound = self.chop("s", round(self.line[0], 3), min(4.0, self.line_beats()), self.kind)
         self.track("alone", sound, self.kind, "the sung line, alone in front",
@@ -378,7 +380,7 @@ class _Build:
             elif name == "sub_drop":
                 note = 33 + (_tonic(self.key)[0] - 33) % 12
                 self.track("sub drop", "bass.808", name, "one long falling sub on the drop's first beat",
-                           {"notes": [[1, 1, 14, note, 1.0]], "bars": 1, "from": d, "to": d + 1})
+                           {"notes": [[1, 1, 14, note, 1.0]], "bars": 1, "from": d, "to": d + 1}, role="fx")   # no bass line
             elif name == "crash":
                 self.effect("crash", name, "lands the drop", at=d, level=-4)
             elif name == "impact":
@@ -395,7 +397,7 @@ def _effects(kind: str, style: str, line, not_like: set, seed: int) -> list[str]
 def build(kind: str | None, from_bar: float, bars: int = 8, style: str = "club", key: str = "A minor", seed: int = 0,
           voice_bar: float | None = None, tune: str | None = None, chords: list | None = None,
           not_like: list | None = None, voice_line: list | dict | None = None, music_bar: float | None = None,
-          lows: str | None = None) -> dict:
+          lows: str | None = None, bass_line: bool = False) -> dict:
     """One build from ``from_bar`` to its drop ``bars`` later: ``{"kind", "from", "to", "drop_at", "tracks", "fx", "chops",
     "ingredients"}``. ``kind`` None: chosen, among those the material allows and unlike ``not_like`` (an earlier build's
     ingredients)."""
@@ -423,7 +425,7 @@ def build(kind: str | None, from_bar: float, bars: int = 8, style: str = "club",
     usual = ("late", "early") if bars < 8 or kind in QUIET else ("early", "late")      # the quiet form's own example is late
     shape = lows or next((x for x in usual if f"lows_{x}" not in seen), usual[0])
     effects = _effects(kind, style, line, seen, seed)
-    made = _Build(kind, from_bar, bars, style, key, effects, line, tune, chords, music_bar, shape)
+    made = _Build(kind, from_bar, bars, style, key, effects, line, tune, chords, music_bar, shape, bass_line)
     if kind not in QUIET:
         made.beat()
     getattr(made, kind)()

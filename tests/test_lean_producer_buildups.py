@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from djai.lean.producer import agent, buildups as bu, pattern_tools, score
+from djai.lean.producer import agent, buildups as bu, pattern_tools, score, sound_registry
 
 SONG = {"bars": 80, "parts": ["voice", "music", "melody"], "tunes": ["hook", "riff"]}
 MATERIAL = {"voice_bar": 17, "tune": "hook", "chords": [[9, "F#m"], [13, "D"]]}      # the song's own, in remix bars
@@ -366,3 +366,17 @@ def test_a_build_under_eight_bars_needs_a_reason():
     assert "could not" in said and "reason" in said
     said = agent.look(None, [{"tool": "build_up", "args": {**ask, "reason": "the second drop comes after a short break"}}])
     assert "could not" not in said and "the second drop comes after a short break" in said
+
+
+@pytest.mark.parametrize("kind", sorted(bu.KINDS))
+def test_beside_the_studio_s_bass_line_a_build_writes_no_bass_of_its_own(kind):
+    known = sound_registry.sounds()
+    for built in (made(kind, bass_line=True), made(kind, bass_line=True, music_bar=17)):
+        own = [t["name"] for t in built["tracks"] if (t.get("role") or (known[t["sound"]].role if t.get("sound") in known else None)) == "bass"]
+        assert own == [], kind
+
+
+def test_the_sub_drop_is_an_effect_and_no_bass_line():
+    built = made("toms")
+    assert "sub_drop" in built["ingredients"]
+    assert next(t for t in built["tracks"] if t["name"].endswith("sub drop"))["role"] == "fx"
