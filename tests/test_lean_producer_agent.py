@@ -458,3 +458,30 @@ def test_the_writing_tools_of_the_studio_are_called_by_name_and_are_in_the_proto
     assert "euclid(hits, steps=16)" in agent.protocol() and "- tune:" in agent.protocol()
     seen = agent.look(Song(), [{"tool": "euclid", "args": {"hits": 3, "steps": 8}}, {"tool": "euclid", "args": {"beats": 2}}])
     assert '"XXX....."' in seen and seen.count("could not") == 1
+
+
+@pytest.mark.parametrize("broken", [{"bars": 16, "sections": "drop"}, {"bars": 16, "tracks": [{"name": "k", "sound": "test.kick", "moves": 3}]},
+                                    {"bars": 16, "chops": [1, 2]}])
+def test_a_score_so_malformed_that_the_check_itself_fails_is_refused_not_a_crash(tmp_path, broken):
+    model = Model(hand_in(broken), hand_in(remix(), content=True))
+    made = run(tmp_path, model)
+    assert made["done"] and made["turns"][0]["kind"] == "refused"
+
+
+def test_braces_in_the_talk_around_the_answer_do_not_waste_it():
+    assert agent.read('I use {style} here. {"note": 1} {"score": {"bars": 8}}')["score"] == {"bars": 8}
+
+
+def test_decisions_out_of_form_do_not_stop_the_run(tmp_path):
+    said = json.dumps({"score": remix(), "decisions": [{"what": "x", "entries": 5}, "no", {"entries": "ab"}], "content": True})
+    made = run(tmp_path, Model(said))
+    assert made["done"] and made["turns"][0]["unknown"] == []
+
+
+def test_the_ears_are_not_called_once_the_cap_is_reached(tmp_path):
+    def hear(rendered, s, material):
+        raise AssertionError("asked over the cap")
+
+    model = Model(hand_in(remix(), content=True), usd=2.0)
+    made = run(tmp_path, model, hear=hear, cap_usd=1.5 + 0.5)
+    assert made["turns"][0]["lines"][-1] == {"name": "heard", "state": "not measured", "bar": None, "text": "the cap of $2.00 is reached"}

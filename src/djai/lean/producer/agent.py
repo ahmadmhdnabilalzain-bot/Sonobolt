@@ -24,6 +24,7 @@ import inspect
 import json
 import logging
 import math
+import re
 import traceback
 from collections.abc import Callable
 from pathlib import Path
@@ -87,15 +88,33 @@ def studio() -> Studio:
     return Studio(load, render.render, checks.check)
 
 
+def _object(answer: str) -> dict:
+    """The answer's own JSON object, whatever talk and other braces stand around it."""
+    decoder, first = json.JSONDecoder(), None
+    for at in (m.start() for m in re.finditer(r"\{", answer)):
+        try:
+            found = decoder.raw_decode(answer, at)[0]
+        except ValueError as exc:
+            first = first or exc
+            continue
+        if isinstance(found, dict) and set(found) & {"score", "rehearse", "tools"}:
+            return found
+    if "{" not in answer:
+        raise NoAnswer("there is no JSON object in the answer")
+    if first:
+        raise NoAnswer(f"the answer is not JSON: {first}")
+    raise NoAnswer('the answer holds no "score", no "rehearse" and no "tools"')
+
+
+def _decisions(given) -> list[dict]:
+    return [{"what": str(d.get("what", "")), "because": str(d.get("because", "")),
+             "entries": [str(e) for e in d["entries"]] if isinstance(d.get("entries"), list) else []}
+            for d in (given if isinstance(given, list) else []) if isinstance(d, dict)]
+
+
 def read(answer: str) -> dict:
     """``{"score" | "rehearse" | "tools", "decisions", "needs", "content"}``; ``NoAnswer`` says what is wrong in words."""
-    start, end = answer.find("{"), answer.rfind("}")
-    if start < 0 or end < start:
-        raise NoAnswer("there is no JSON object in the answer")
-    try:
-        said = json.loads(answer[start:end + 1])
-    except ValueError as exc:
-        raise NoAnswer(f"the answer is not JSON: {exc}") from exc
+    said = _object(answer)
     out = {}
     if "score" in said:
         if not isinstance(said["score"], dict):
@@ -111,9 +130,7 @@ def read(answer: str) -> dict:
         if not (isinstance(said["tools"], list) and said["tools"] and all(isinstance(t, dict) for t in said["tools"])):
             raise NoAnswer('"tools" is a list of {"tool": name, "args": {...}}')
         out["tools"] = said["tools"]
-    if not out:
-        raise NoAnswer('the answer holds no "score", no "rehearse" and no "tools"')
-    out["decisions"] = [d for d in said.get("decisions") or [] if isinstance(d, dict)] if isinstance(said.get("decisions"), list) else []
+    out["decisions"] = _decisions(said.get("decisions"))
     out["needs"] = [str(x) for x in said.get("needs") or []] if isinstance(said.get("needs"), list) else []
     out["content"] = said.get("content") is True
     return out
@@ -298,8 +315,8 @@ def _question(turns: list[dict], scores: int, style: str) -> str:
     if last:
         out.append("SO FAR: " + "; ".join(f"turn {t['no']}: {_count(t, 'fault')} fault(s), {_count(t, 'unsure')} unsure" for t in played))
         if best is not last:
-            out.append(f"Turn {best['no']} is still your best, turn {last['no']} came out worse: turn {best['no']} is still your best score, here "
-                       f"it is. Start from it.\n{json.dumps(best['score'], ensure_ascii=False)}\n\nYOUR LAST SCORE differed from it in this:\n"
+            out.append(f"Your last score (turn {last['no']}) came out worse: turn {best['no']} is still your best. Here it is; start from "
+                       f"it.\n{json.dumps(best['score'], ensure_ascii=False)}\n\nYOUR LAST SCORE differed from it in this:\n"
                        f"{json.dumps(difference(best['score'], last['score']), ensure_ascii=False)}")
         else:
             out.append(f"YOUR LAST SCORE\n{json.dumps(last['score'], ensure_ascii=False)}")
@@ -392,12 +409,16 @@ def _keep_best(out: Path, turns: list[dict]) -> None:
 class _Room:
     """What one turn works with."""
 
-    def __init__(self, material, tools: Studio, hear, out: Path):
-        self.material, self.studio, self.hear, self.out = material, tools, hear, out
+    def __init__(self, material, tools: Studio, hear, out: Path, cap_usd: float | None):
+        self.material, self.studio, self.hear, self.out, self.cap_usd = material, tools, hear, out, cap_usd
 
     def play(self, s: dict, folder: Path, audio: str, bars=None) -> list[dict] | str:
         """The lines of what was found, or in words why it could not be played."""
-        if wrong := remix_score.check(s, self.material.facts()):
+        try:
+            wrong = remix_score.check(s, self.material.facts())
+        except Exception as exc:  # noqa: BLE001 - his JSON can have any shape: one the check cannot walk is refused too
+            wrong = [f"the score is out of the manual's form ({type(exc).__name__}: {exc})"]
+        if wrong:
             return "\n".join(f"- {x}" for x in wrong)
         try:
             rendered = self.studio.render(s, self.material, bars=bars)
@@ -408,7 +429,9 @@ class _Room:
         _audio(folder / f"{audio}.flac", rendered)
         _write(folder / f"{audio}.report.json", _json(getattr(rendered, "report", None)))
         lines = [_line(x) for x in self.studio.check(rendered, s, self.material)]
-        if self.hear:
+        if self.hear and self.cap_usd is not None and spent(self.out) >= self.cap_usd:
+            lines.append({"name": "heard", "state": "not measured", "bar": None, "text": f"the cap of ${self.cap_usd:.2f} is reached"})
+        elif self.hear:
             try:
                 lines += [_line(x) for x in _billed(self.out, "ears", self.hear, lambda: self.hear(rendered, s, self.material))]
             except Exception as exc:  # noqa: BLE001 - the remix is measured without ears; it is not passed by them
@@ -482,7 +505,7 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
     material = tools.load(folder)
     before = brief.text(brief.blocks(task, material, style=style, protocol=protocol()))
     _write(out / "brief.txt", before)
-    room, done_turns = _Room(material, tools, hear, out), []
+    room, done_turns = _Room(material, tools, hear, out, cap_usd), []
     while (out / "turns" / f"{len(done_turns) + 1:02d}" / "turn.json").is_file():
         done_turns.append(json.loads((out / "turns" / f"{len(done_turns) + 1:02d}" / "turn.json").read_text(encoding="utf-8")))
 
