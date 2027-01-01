@@ -1,6 +1,6 @@
 """The DJ: writes a whole mix for the booth, hears what the checks found, and writes it again until he signs it (DJAI-556, 573).
 
-He gets, at every turn: how a senior DJ thinks, **every** entry and worked example of the knowledge pool (no look-up decides
+He gets, at every turn: how a senior DJ thinks, **every** entry and worked example of the knowledge pool that is for a mix (no look-up decides
 for him what he may read), the booth's manual, and all songs with their facts, sections, words, scratch sounds and cue points.
 He answers with the score, his decisions and the pool entries each rests on, and what he misses in the booth.
 
@@ -57,11 +57,11 @@ class NoAnswer(RuntimeError):
 def whole_pool(competition: bool = False) -> str:
     """Every entry and every worked example, as text, what is expected of him first. In a competition entry the note about
     customers' first mixes is left out."""
-    expected = [e for e in knowledge.pool() if e.topic == "expected"]
-    advice = knowledge.brief([e for e in knowledge.pool() if e.topic != "expected"])
+    expected = [e for e in knowledge.dj_pool() if e.topic == "expected"]
+    advice = knowledge.brief([e for e in knowledge.dj_pool() if e.topic != "expected"])
     if competition:
         advice = COMPETITION + "\n\n" + advice.removeprefix(knowledge.FIRST_MIXES).lstrip()
-    examples = "\n\n".join(knowledge.lessons(knowledge.all_examples(step)) for step in knowledge.STEPS)
+    examples = "\n\n".join(knowledge.lessons(knowledge.all_examples(step)) for step in knowledge.DJ_STEPS)
     return "\n\n".join(("WHAT IS EXPECTED OF YOU, read this first", knowledge.brief(expected), "WHAT THE PROFESSION KNOWS", advice,
                         "WORKED EXAMPLES", examples))
 
