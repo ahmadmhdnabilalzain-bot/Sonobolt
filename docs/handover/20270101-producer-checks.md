@@ -156,13 +156,16 @@ own judgement of masking, not a hearing model. The other lines of `checks.py` st
 Four trials rendered and checked: song 99 club, songs 99 and 66 future rave, song 66 club v12. Nobody listened to these lines against the audio; "true" below
 is read from the score and from measurements.
 
+The margins below are read with the master's gain and the section levels back on the tracks (see "Track levels"). The first run read the tracks without them,
+about 4 dB too quiet, so it also called two chops faint that are heard.
+
 | Line | First run | Finding | Now |
 | --- | --- | --- | --- |
 | `motif`, song 99 club | fault | wrong: the song's recorded hook plays in both drops, as a take | ok |
-| `motif`, v12 | fault at bars 45, 105 | wrong: a take of the song's melody, level +3, 3.9 dB under the mix in its range | unsure at bar 89: the only lead there (oud, 112 notes) lands on the singer 93 % of the time. True; may be intended in a sung chorus drop |
-| `pads`, rave 99 and 66 | fault "cannot be heard" | wrong: 24 dB under the whole mix, 7 dB under it in its own range | ok |
-| `chops`, rave 99 | fault "cannot be heard" | too strong: 12.7 dB under in its own range | unsure, barely heard |
-| `chops`, song 99 club and v12 | unsure "no chop" | wrong: the voice is stuttered as short takes | ok on 99; v12 unsure: the cuts from bar 119 are barely heard (13 dB) |
+| `motif`, v12 | fault at bars 45, 105 | wrong: a take of the song's melody marked `lead`, at the mix's own level in its range | unsure at bar 89: the only lead there (oud, 112 notes) lands on the singer 93 % of the time. True; may be intended in a sung chorus drop |
+| `pads`, rave 99 and 66 | fault "cannot be heard" | wrong: 20 dB under the whole mix, level with it in its own range | ok |
+| `chops`, rave 99 | fault "cannot be heard" | wrong: 8 dB under in its own range | ok |
+| `chops`, song 99 club and v12 | unsure "no chop" | wrong: the voice is stuttered as short takes (v12: 3.5 to 8 dB under in their range) | ok |
 | `glue`, song 99 club and v12 | unsure "no compressor" | wrong: a clipper on the drum bus is the glue | ok |
 | `dubs`, rave 99 | unsure for two drops | wrong: those drops follow a drop | ok |
 | `vocal_space`, rave 99 and 66, bar 17 | fault | true: no send, move or effect, and the voice alone falls 22 to 68 dB within 0.45 s of a phrase | unchanged |
