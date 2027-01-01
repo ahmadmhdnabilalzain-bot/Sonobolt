@@ -35,12 +35,14 @@ limiter stays out of the way. Half bar by half bar on the finished mix.
 | under 120 Hz against the whole, start to end, dB | -12 to -29 | -5 to -6 at the start, -27 to -31 at the end |
 | 500 Hz to 2 kHz, rise, dB | 3 to 5 | 3 to 8 |
 | tone centre, start to end, Hz | about 300 to 1600 | 490 to 740 at the start, 650 to 2500 at the end |
-| level, highest to lowest before the hole, dB | within 2 | 1.4 to 2.6 |
+| level, highest to lowest before the hole, dB | within 2 (the board asks 3) | 1.4 to 2.6 |
 | the hole against the bar before it, dB | -5 to -7 | -5.2 to -7.4 |
 | the drop against the build, dB | +3 to +7 | +4.6 to +5.0 |
 
-Also measured at 4 and 16 bars (asked -9 LUFS): level within 2.9 dB everywhere; 16 bar drops step up only 2.4 to 3.3 dB
-there, with the limiter working 8 dB.
+At 4 and 16 bars, asked the same way: level within 2.6 dB before the hole, the hole -4.2 to -7.3 dB, the drop up 5.2 to
+5.7 dB (4 bars) and 3.5 to 4.0 dB (16 bars), under 120 Hz -24 to -30 dB at the end.
+
+Asked for -9 LUFS instead, the limiter works its full 8 dB on this sparse test mix and flattens the step into the drop.
 
 Tone centre is my spectral centroid (power-weighted); how the released figure was taken I do not know.
 
@@ -51,3 +53,7 @@ Tone centre is my spectral centroid (power-weighted); how the released figure wa
 - The drop in the measurement is mine, not a remix's: the step into a real drop depends on that drop.
 - The balance was set by measuring on this one song. The Afro house and amapiano versions were rendered for two kinds and
   one kind.
+
+## Tests
+
+All producer tests on the newest join at the time: 1,660 passed, 39 skipped, none failed.
