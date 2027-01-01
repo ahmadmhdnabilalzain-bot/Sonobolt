@@ -257,3 +257,8 @@ The qanun's notes were measured against the raw recordings (song 66's figure): s
 strike they were 1.9 dB lower because the key-off fade damped them, now 1.2 dB with the longest ring (3 s). The two halves of
 the riff measure alike (decay within 0.4 dB, brightness 1991 and 1999 Hz), so the listener's "banjo" on the second half is
 not in the notes.
+
+In a full beat (kick, clap, hats, sub; house style) the usual strip of a lead (EQ, saturation) moves no band of the qanun by
+more than 2 dB, and the renderer finds it not masked (no range where the rest is 12 dB louder in every band it lives in). Nothing
+was changed there. The listener also calls the untouched recordings a "synthesizer" under a beat.
+
