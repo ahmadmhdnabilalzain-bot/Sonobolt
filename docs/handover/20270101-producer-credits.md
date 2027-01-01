@@ -68,5 +68,11 @@ message, backoff), `__main__.py` (one message), `tools/ops/setup_env.sh`. Two te
 stand-ins are now "own synth" (a sound of unknown licence no longer renders), and the basses' crossfade test looks at made
 basses only.
 
-`tests/test_lean_producer_checks.py::test_no_style_no_balance` failed before this work and still does: it expects that the
-"house" style has no balance, and the style file now gives one.
+The sound yardstick's list of allowed differences (`REPORTED`) has my instruments whose swell leads into the beat on purpose
+(the late-attack correction), and the choir's pitch reading.
+
+**Failing after this work, each failing before it in the joined branch too** (1 January, join at `bcc45db3`):
+- `test_lean_producer_checks.py::test_no_style_no_balance`: expects no balance for "house", whose style file now gives one.
+- `test_lean_producer_sound_yardstick.py`: `stab.saw` sounds 49 dB under its peak before its start; and the table lacks
+  `buzuq.risha`, `choir.ah`, `lead.pluck`, `mizmar.reed`, `stab.saw`: run `python -m djai.lean.producer.yardstick write`
+  with every pack fetched.
