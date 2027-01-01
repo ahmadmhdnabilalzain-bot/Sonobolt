@@ -410,3 +410,16 @@ def test_a_stretch_a_few_percent_off_the_songs_tempo_is_counted_though_its_beats
     k, t, _ = ot.number_beats(beats, 0.433, weight, wanders=True)
     assert len(t) == len(beats) and np.all(np.diff(k) == 1)
     assert len(ot.number_beats(beats, 0.433, weight)[1]) < len(beats)
+
+
+def test_no_key_frame_is_written_on_the_first_sample(monkeypatch):
+    """A pin on frame 0 makes Rubber Band move the whole piece (22 ms on a real drum stem), so a time that rounds there is left out."""
+    pins = []
+    monkeypatch.setattr(ot, "stretch_each", lambda cuts, keys, rate, n_out: pins.extend(keys) or {n: np.zeros((n_out, 2), np.float32) for n in cuts})
+    monkeypatch.setattr(ot.shutil, "which", lambda name: "/usr/bin/" + name)
+    rate = 1000
+    x = np.ones((10 * rate, 2), np.float32)
+    src_t = np.array([0.0, 0.0003, 2.0, 5.0, 10.0])
+    out_t = np.array([0.0, 0.9, 2.5, 5.0, 10.0])
+    ot.render({"mix": x, "drums": x.copy()}, out_t, src_t, rate, False)
+    assert pins and all(a > 0 and b > 0 for a, b in pins)

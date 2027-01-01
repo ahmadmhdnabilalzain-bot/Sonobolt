@@ -1256,10 +1256,11 @@ def render(
         info.update(method="one_ratio", ratio=round(ratio, 6))
         return {name: one_ratio(x, ratio, rate, n_out) for name, x in arrays.items()}, info
     if peak > VARISPEED_MAX and shutil.which("rubberband"):
+        # never a pin on the first sample, of either side: Rubber Band then moves the whole piece (22 ms on a real drum stem)
         keys = [
-            (int(round(s * rate)), int(round(o * rate)))
-            for o, s in zip(out_t, src_t)
-            if 0 < s * rate < n_src - 1 and 0 < o * rate < n_out - 1
+            (a, b)
+            for a, b, o, s in ((int(round(s * rate)), int(round(o * rate)), o, s) for o, s in zip(out_t, src_t))
+            if 0 < a and 0 < b and s * rate < n_src - 1 and o * rate < n_out - 1
         ]
         info["method"] = "rubberband_timemap"
         # separate runs do not keep each other's phase: the mix is rebuilt from the stretched stems, so both agree
