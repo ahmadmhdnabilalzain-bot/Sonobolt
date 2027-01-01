@@ -1,0 +1,179 @@
+"""Layered drums (DJAI-683): a kick and a clap or snare built from a made body, a made attack and a recording from our packs,
+put in step and shaped as one sound; and the small differences that keep a recorded hat from being the same hit twice.
+
+The habits are the usual ones of drum design (a swept sine for the sub, a short burst for the punch, noise for the click,
+a recording for the life of it; layers moved and flipped so that their low ends add). The numbers are our own. Nothing here
+says a drum sounds good: nobody has heard any of it.
+"""
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+import numpy as np
+from scipy.ndimage import uniform_filter1d
+from scipy.signal import butter, fftconvolve, firwin, hilbert, resample_poly, sosfilt, sosfiltfilt
+
+PEAK = 10 ** (-1.5 / 20)
+STRIKE_DB = -3.0                # a hit strikes where its level first comes this near its loudest
+_SHARP = firwin(513, 0.235, window=("kaiser", 8.6))      # for four times the rate: flat to 0.45 of the rate
+
+
+def _mono(x: np.ndarray) -> np.ndarray:
+    return x if x.ndim == 1 else x.mean(axis=1)
+
+
+def envelope(x: np.ndarray, rate: int) -> np.ndarray:
+    """The level over time, free of the ripple of each cycle (the analytic envelope, smoothed over 1 ms)."""
+    channels = x[:, None] if x.ndim == 1 else x
+    n = len(channels)
+    power = sum(np.abs(hilbert(channels[:, c], N=n + rate // 10)[:n]) ** 2 for c in range(channels.shape[1]))
+    return np.sqrt(np.maximum(uniform_filter1d(power / channels.shape[1], max(1, rate // 1000), mode="constant"), 0))
+
+
+def strike(x: np.ndarray, rate: int) -> float:
+    """Seconds from the first sample to where the hit is heard to strike."""
+    e = envelope(x, rate)
+    return float(np.argmax(e >= e.max() * 10 ** (STRIKE_DB / 20))) / rate
+
+
+def onto_beat(x: np.ndarray, rate: int, ahead: float = 0.0015) -> np.ndarray:
+    """The recording from just before it strikes: early hands, pre-strokes and lead-ins go, the rest stays."""
+    start = max(0, int((strike(x, rate) - ahead) * rate))
+    out = np.array(x[start:], dtype=np.float64)
+    n = min(len(out), max(2, int(0.0007 * rate)))
+    ramp = np.linspace(0.0, 1.0, n)
+    out[:n] *= ramp if out.ndim == 1 else ramp[:, None]
+    return out
+
+
+def _band(x, rate, low=None, high=None, order=2):
+    kind, hz = ("bandpass", [low, high]) if low and high else ("highpass", low) if low else ("lowpass", high)
+    return sosfilt(butter(order, hz, kind, fs=rate, output="sos"), x, axis=0)
+
+
+def align(layer: np.ndarray, ref: np.ndarray, rate: int, shift: float = 0.004, low: float = 40, high: float = 250) -> np.ndarray:
+    """``layer`` (mono) moved by up to ``shift`` seconds, and turned over if need be, so that it adds to ``ref`` between
+    ``low`` and ``high`` Hz over the first 60 ms."""
+    n, most = int(0.06 * rate), int(shift * rate)
+    sos = butter(2, [low, high], "bandpass", fs=rate, output="sos")
+
+    def head(x):
+        padded = np.zeros(max(len(x), n + most) + rate // 10)
+        padded[: len(x)] = x
+        return sosfiltfilt(sos, padded)
+
+    a, b = head(layer), head(ref)[:n]
+    lags = np.arange(-most, most + 1)
+    scores = np.array([np.dot(np.concatenate((np.zeros(max(0, -k)), a[max(0, k): n + k])), b) for k in lags])
+    best = int(np.argmax(np.abs(scores)))
+    k, sign = int(lags[best]), 1.0 if scores[best] >= 0 else -1.0
+    moved = layer[k:] if k >= 0 else np.concatenate((np.zeros(-k), layer))
+    return sign * np.array(moved, dtype=np.float64)
+
+
+def saturate(x: np.ndarray, amount: float) -> np.ndarray:
+    """Soft clipping at four times the rate; the peak of the whole stays where it was."""
+    peak = float(np.abs(x).max())
+    if amount <= 0 or peak <= 0:
+        return x
+    d = 5.0 * amount
+    up = resample_poly(x / peak, 4, 1, window=_SHARP, axis=0)
+    out = resample_poly(np.tanh(d * up), 1, 4, window=_SHARP, axis=0)
+    return out * (peak / max(float(np.abs(out).max()), 1e-9))
+
+
+def _finish(x: np.ndarray, rate: int, seconds: float = 0.01) -> np.ndarray:
+    x = x * (PEAK / max(float(np.abs(x).max()), 1e-9))
+    n = min(len(x), int(seconds * rate))
+    ramp = 0.5 + 0.5 * np.cos(np.linspace(0, np.pi, n))
+    x[-n:] *= ramp if x.ndim == 1 else ramp[:, None]
+    return x
+
+
+def kick(values: dict, rate: int, rng: np.random.Generator, recorded: np.ndarray | None) -> np.ndarray:
+    """One kick, mono. ``tune`` (Hz of the body), ``length`` (seconds), ``punch``, ``click``, ``drive`` (0 to 1).
+    ``recorded``: a recorded kick or bass drum, of which what lies over 110 Hz is laid in step with the body."""
+    tune, length, punch, click = values["tune"], values["length"], values["punch"], values["click"]
+    t = np.arange(int(max(length * 2.2, 0.05) * rate)) / rate            # to 45 dB under: nothing audible is cut
+    attack = np.minimum(1.0, t / 0.0008)
+    hz = tune * (1 + 1.6 * np.exp(-t / 0.011) + 1.5 * np.exp(-t / 0.0035))
+    # two falls, as in a measured remix kick: a quick one of some 10 dB, then the ring, 20 dB down near half the length
+    env = attack * (0.7 * np.exp(-t / 0.015) + 0.3 * np.exp(-t / (0.48 * length)))
+    env *= np.exp(-np.maximum(t - 0.5 * length, 0) / (0.12 * length))           # and shut, so the next beat is clear
+    d = 5.0 * values["drive"]
+    dense = (lambda wave: np.tanh(d * wave) / np.tanh(d)) if d > 0 else (lambda wave: wave)    # before the envelope: the fall stays
+    body = dense(np.sin(2 * np.pi * np.cumsum(hz) / rate)) * env
+    thud = 100 + 130 * np.exp(-t / 0.007)
+    body = body + 0.7 * punch * dense(np.sin(2 * np.pi * np.cumsum(thud) / rate)) * attack * np.exp(-t / 0.022)
+    top = _band(rng.standard_normal(len(t)), rate, 2800, 12000) * np.exp(-t / 0.0028) * np.minimum(1.0, t / 0.0003)
+    x = body + 0.45 * click * top
+    if recorded is not None:
+        layer = _band(onto_beat(_mono(recorded), rate, 0.002), rate, low=110)
+        layer = align(layer, body, rate, low=60, high=400)[: len(x)]
+        layer *= 0.3 * np.abs(body).max() / max(float(np.abs(layer).max()), 1e-9)
+        x[: len(layer)] += layer * np.exp(-t[: len(layer)] / (0.48 * length))
+    return _finish(saturate(x, 0.2 * values["drive"]), rate)
+
+
+def _room(x: np.ndarray, rate: int, level: float, rng: np.random.Generator) -> np.ndarray:
+    """A short small room, its own on each side, 7 ms after the hit so that it moves no strike."""
+    if level <= 0:
+        return x
+    t = np.arange(int(0.16 * rate)) / rate
+    mono = _mono(x)
+    out = np.concatenate((x, np.zeros((len(t) + int(0.007 * rate), 2))))
+    for side in range(2):
+        ir = _band(rng.standard_normal(len(t)), rate, 400, 7000) * np.exp(-t / 0.035)
+        ir *= level * 0.35 / max(float(np.sqrt(np.sum(ir ** 2))), 1e-9)
+        wet = fftconvolve(mono, ir)
+        at = int(0.007 * rate)
+        out[at:at + len(wet), side] += wet[: len(out) - at]
+    return out
+
+
+def clap(values: dict, rate: int, rng: np.random.Generator, recorded: Sequence[np.ndarray]) -> np.ndarray:
+    """One clap, ``(frames, 2)``: a made burst that strikes on the beat, two softer ones after it, a tail, and recordings
+    laid on the strike. ``tune`` (semitones), ``length`` (a factor), ``snap``, ``width``, ``room``, ``drive`` (0 to 1);
+    ``body`` (0 to 1) adds the shell tone of a snare."""
+    up, long = 2 ** (values["tune"] / 12), values["length"]
+    t = np.arange(int(0.35 * long * rate)) / rate
+    env = np.exp(-t / 0.004) * np.minimum(1.0, t / 0.0004)
+    for at, level in ((0.009, 0.55), (0.018, 0.45)):
+        env += level * np.where(t >= at, np.exp(-np.maximum(t - at, 0) / 0.004), 0)
+    env += 0.28 * np.where(t >= 0.018, np.exp(-np.maximum(t - 0.018, 0) / (0.06 * long)), 0)
+    mid = rng.standard_normal(len(t))
+    sides = rng.standard_normal((len(t), 2))
+    x = (mid[:, None] + values["width"] * sides) / np.sqrt(1 + values["width"] ** 2)
+    x = _band(x, rate, 850 * up, min(6500 * up, 0.45 * rate)) * env[:, None]
+    snap = _band(rng.standard_normal(len(t)), rate, 3500, 11000) * np.exp(-t / 0.0022) * np.minimum(1.0, t / 0.0002)
+    x += values["snap"] * snap[:, None]
+    if body := values.get("body", 0.0):
+        hz = 188 * up * (1 + 0.5 * np.exp(-t / 0.008))
+        tone = np.sin(2 * np.pi * np.cumsum(hz) / rate) * np.exp(-t / (0.035 * long)) * np.minimum(1.0, t / 0.0006)
+        x += body * 0.6 * float(np.abs(x).max()) * tone[:, None]
+    peak = float(np.abs(x).max())
+    for rec in recorded:
+        layer = onto_beat(rec, rate)
+        layer = np.repeat(layer[:, None], 2, axis=1) if layer.ndim == 1 else layer
+        layer = layer[: len(x)] * (0.8 * peak / max(float(np.abs(layer).max()), 1e-9))
+        x[: len(layer)] += layer
+    return _finish(_room(saturate(x, values["drive"]), rate, values["room"], rng), rate)
+
+
+def vary(recorded: np.ndarray, values: dict, rate: int, rng: np.random.Generator) -> np.ndarray:
+    """A recorded hat, ride or shaker stroke, each time a little its own: pitch within 12 cents, level within 0.7 dB,
+    the top within 1.5 dB. ``tune`` (semitones), ``decay`` (0 to 1: how much of its ring is left)."""
+    import soxr      # deferred: only resampling needs it
+
+    ratio = 2 ** ((values.get("tune", 0.0) + rng.uniform(-0.12, 0.12)) / 12)
+    x = soxr.resample(np.asarray(recorded, np.float64), rate * ratio, rate)
+    top = _band(x, rate, low=7000, order=1)
+    x = (x + top * (10 ** (rng.uniform(-1.5, 1.5) / 20) - 1)) * 10 ** (rng.uniform(-0.7, 0.7) / 20)
+    decay = values.get("decay", 1.0)
+    if decay < 1:
+        keep = max(int(len(x) * decay), min(len(x), rate // 50))
+        x = x[:keep].copy()
+        fall = max(2, int(keep * 0.5))
+        x[-fall:] *= (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, fall)))[:, None] if x.ndim == 2 else (
+            0.5 + 0.5 * np.cos(np.linspace(0, np.pi, fall)))
+    return x

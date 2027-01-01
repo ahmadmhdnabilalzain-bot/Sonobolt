@@ -1,0 +1,373 @@
+"""Everything the producer knows about the song he remixes, read from its booth song folder (DJAI-683).
+
+``load(folder) -> Material``: ``rate``, ``bpm``, ``bars``, ``parts``, ``tunes``, ``chords``, ``key``, ``cents``, ``sections``,
+``words``, ``take``, ``facts()`` (what ``score.check`` takes) and ``text()`` (what the producer reads). ``booth.deck`` made the
+folder: one exact tempo, the parts, words and sections. Every bar here is a SONG bar counted from 1, and may be a fraction
+(17.25 is beat 2 of bar 17); ``to`` is never included.
+
+* ``chords``: ``[[bar, name], ...]``, each where it begins (``music.chords`` on the melody and bass parts).
+* ``key``: "X major" or "X minor". For a song in a maqam with half-way notes (or hijaz) the tonic is ``booth.mode``'s and
+  minor or major says whether the third over it is low; ``mode`` and ``maqam`` say what the song really stands in.
+* ``cents``: where the song stands against A = 440. Tune pitches are written relative to it: an in-tune note reads "E4",
+  and the ``cents`` of a score (everything new) brings it to the singer.
+* ``sections``: ``{"name", "kind", "from", "to", "sure", "db"}``; ``words``: ``{"from", "to", "word"}``; ``phrases``:
+  ``[from, to]`` where the voice part sounds, cut at breaths into at most four bars where there are any; ``pitched``: one
+  mark a sixteenth, "x" where a sung pitch was read.
+
+The heavy reading is done once and kept in the folder's ``producer.json``; words stay in the folder, on this machine.
+Every number is a heuristic reading, not a probability; nothing here has been judged by ear.
+"""
+from __future__ import annotations
+
+import difflib
+import importlib.util
+import json
+import os
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+from ..booth import mode as song_mode
+from ..booth import sections as section_file
+from ..booth import song as deck_song
+from ..booth import wordtimes
+from ..booth.song import BEATS
+from ..energy import to_rate
+from ..music import chords as ch
+from . import score, tunes
+
+VERSION = 1                      # raise it when a reading changes: kept ones are made again
+NAME = "producer.json"
+KINDS = {"intro": "intro", "verse": "verse", "prechorus": "pre", "chorus": "chorus", "bridge": "bridge",
+         "instrumental": "break", "outro": "outro"}
+STEMS = {"melody": "other", "drums": "drums", "bass": "bass", "lead": "lead", "backing": "backing", "music": "music"}
+FRAME_S = 0.05                   # frame of the voice envelope
+VOICE_UNDER_DB, VOICE_FLOOR_DB = 24.0, -55.0   # a frame sings when it is at most this far under the loud ones
+PHRASE_MIN_S = 0.25              # a sound shorter than this is no phrase
+PHRASE_BARS = 4                  # a longer run of singing is cut at its widest breath
+BREATH_S = 0.1                   # a gap this long may be a breath
+NO_PITCH = 0.2                   # under this share of pitched sixteenths a phrase is spoken or shouted
+SAME_LINE = 0.75                 # two lines this alike (difflib) are the same words coming back
+LEFT_DB = -20.0                  # a leftover louder than this against its part is said
+# degrees in cents over the tonic; the name is the nearest by the notes in use, and only as sure as the tonic
+MAQAMS = {"ajam (major)": (0, 200, 400, 500, 700, 900, 1100), "nahawand (minor)": (0, 200, 300, 500, 700, 800, 1000),
+          "nahawand, raised seventh": (0, 200, 300, 500, 700, 800, 1100), "kurd": (0, 100, 300, 500, 700, 800, 1000),
+          "hijaz": (0, 100, 400, 500, 700, 800, 1000), "rast": (0, 200, 350, 500, 700, 900, 1050),
+          "rast, low seventh": (0, 200, 350, 500, 700, 900, 1000), "bayati": (0, 150, 300, 500, 700, 800, 1000),
+          "saba": (0, 150, 300, 400, 700, 800, 1000), "sikah": (0, 150, 350, 550, 700, 850, 1050),
+          "huzam": (0, 150, 350, 450, 750, 850, 1050)}
+
+
+@dataclass
+class Material:
+    folder: Path
+    song: deck_song.DeckSong
+    bpm: float
+    bars: int
+    parts: list[str]
+    tunes: dict
+    chords: list
+    key: str
+    cents: int
+    sections: list[dict]
+    words: list[dict]
+    phrases: list
+    mode: dict
+    maqam: dict | None
+    voice_range: list
+    pitched: str = ""
+    clean: list[str] = field(default_factory=list)
+    rate: int = 44100
+
+    def facts(self) -> dict:
+        return {"bars": self.bars, "parts": list(self.parts), "tunes": list(self.tunes)}
+
+    def take(self, part: str, a: float, b: float, bpm: float, stretch: float = 1, pitch: float = 0) -> np.ndarray:
+        """Song bars ``a`` to ``b`` of a part at the remix's tempo: exactly ``(b - a) * stretch * 4 * 60 / bpm`` seconds.
+
+        ``voice.py`` does it when it is there. Without it a stand-in: the audio is resampled to the length, so the pitch
+        follows the speed and ``pitch`` is ignored. Fit for timing only."""
+        if part not in self.parts:
+            raise ValueError(f"song {self.song.no} has no part {part!r}: {', '.join(self.parts)}")
+        if importlib.util.find_spec(f"{__package__}.voice") is not None:
+            from . import voice
+
+            return voice.take(self.song, part, a, b, bpm, stretch=stretch, pitch=pitch)
+        frames = int(round((b - a) * stretch * BEATS * 60.0 / bpm * self.rate))
+        stem = ("voice" if "instrumental" in self.song.audio else "vocals") if part == "voice" else STEMS[part]
+        x = self.song.read(stem, int(round(self.song.at(a))), int(round(self.song.at(b))))
+        at = np.linspace(0, len(x) - 1, frames)
+        return np.stack([np.interp(at, np.arange(len(x)), x[:, c]) for c in range(2)], 1).astype(np.float32)
+
+    def text(self) -> str:
+        """The song as the producer reads it."""
+        out = [f"SONG {self.song.no} | {self.bpm:g} BPM | {self.bars} bars of {BEATS} beats | {self._key_words()}",
+               f"tuning: {self.cents:+d} cents from A = 440 (give the score \"cents\": {self.cents} to sit with the singer)",
+               "", "SECTIONS (song bars, \"to\" not included): " + (", ".join(
+                   f"{s['name']}: {s['kind']} {_bar(s['from'])}-{_bar(s['to'])} ({s['sure']}, {s['db']:g} dB)"
+                   for s in self.sections) or "not known"),
+               "", "CHORDS by bar (read from bass and melody, an estimate)", *self._chord_rows(),
+               "", "THE VOICE, phrase by phrase (bar places: 17.25 is beat 2 of bar 17)", *self._voice_rows()]
+        again = self._come_back()
+        if again:
+            out += ["", "WORDS THAT COME BACK", *again]
+        out += ["", "TUNES read from the song (pitch@step/length in sixteenths; pitch with cents over the song's tuning)"]
+        out += tunes.said(self.tunes) or ["  none was read"]
+        if self.voice_range:
+            out.append(f"range of the voice: {self.voice_range[0]} to {self.voice_range[1]}")
+        out += ["", "THE PARTS", *[f"  {line}" for line in self.clean]]
+        return "\n".join(out)
+
+    def _key_words(self) -> str:
+        if self.maqam:
+            return (f"{self.maqam['kind']}, tonic {self.maqam['tonic']}{'' if self.maqam['tonic_sure'] else ' (not sure)'}, "
+                    f"nearest maqam by the notes: {self.maqam['name']} ({self.maqam['sure']}; next {self.maqam['next']}); "
+                    f"write new parts around {self.key}, and no third against the voice's half-way notes")
+        note = "" if self.mode.get("kind") == song_mode.MAJOR_MINOR else f" (mode: {self.mode.get('kind')})"
+        return f"key {self.key}{note}"
+
+    def _chord_rows(self) -> list[str]:
+        rows, cells, held = [], [], "-"
+        for k in range(self.bars):
+            here = [name for at, name in self.chords if 1 + k <= at < 2 + k]
+            if not any(at == 1 + k for at, _ in self.chords):        # the bar begins in the chord before it
+                here = [held, *here]
+            held = here[-1]
+            cells.append(" ".join(dict.fromkeys(here)))
+        for a in range(0, self.bars, 8):
+            rows.append(f"  {a + 1:>3}-{min(a + 8, self.bars):<3} | " + " | ".join(cells[a:a + 8]))
+        return rows
+
+    def _sung(self, a: float, b: float) -> str:
+        """The words of the phrase ``[a, b)``; a word the level gate left between two phrases goes with the next one."""
+        before = max((z for _, z in self.phrases if z <= a), default=0.0)
+        return " ".join(w["word"] for w in self.words if max(before, 1.0) - 0.125 <= w["from"] < b - 0.125)
+
+    def _voice_rows(self) -> list[str]:
+        rows, at = [], 1.0
+        for a, b in self.phrases:
+            if a - at >= 1:
+                rows.append(f"  rests bars {_bar(at)}-{_bar(a)}")
+            said = self._sung(a, b)
+            here = self.pitched[int((a - 1) * 16):int(np.ceil((b - 1) * 16))]
+            flat = " (no pitch: spoken, shouted or noise)" if here and here.count("x") < NO_PITCH * len(here) else ""
+            rows.append(f"  bars {a:.2f}-{b:.2f}{flat}" + (f": {said}" if said else ""))
+            at = b
+        if self.bars + 1 - at >= 1:
+            rows.append(f"  rests bars {_bar(at)}-{self.bars + 1}")
+        return rows
+
+    def _come_back(self) -> list[str]:
+        lines = [(a, self._sung(a, b)) for a, b in self.phrases]
+        groups: list[tuple[str, list[float]]] = []
+        for a, said in lines:
+            if not said:
+                continue
+            same = next((g for g in groups if difflib.SequenceMatcher(None, _plain(g[0]), _plain(said)).ratio() >= SAME_LINE), None)
+            if same:
+                same[1].append(a)
+            else:
+                groups.append((said, [a]))
+        return [f"  \"{said}\": at bars {', '.join(f'{a:.2f}' for a in at)}" for said, at in groups if len(at) > 1]
+
+
+def _plain(text: str) -> str:
+    return re.sub(r"[\W_]+", " ", text.lower()).strip()
+
+
+def _bar(x: float) -> str:
+    return f"{x:g}" if abs(x - round(x)) > 1e-6 else str(int(round(x)))
+
+
+def _place(song: deck_song.DeckSong, seconds: float) -> float:
+    return round(1 + (seconds * song.rate - song.beat0) / (BEATS * 60.0 * song.rate / song.bpm), 3)
+
+
+def _mono(song: deck_song.DeckSong, part: str, a: int, b: int) -> np.ndarray:
+    return song.read(part, a, b).mean(axis=1)
+
+
+# ------------------------------------------------------------------------------------------------- key, chords, maqam
+def _harmony(song: deck_song.DeckSong) -> tuple[list, str]:
+    """``(chords, key)`` on the song's own grid."""
+    beat = 60.0 / song.bpm
+    beats = song.beat0 / song.rate + np.arange(song.bars * BEATS) * beat
+    end = beats[-1] + beat
+    n = int(round(end * song.rate))
+    bass = to_rate(_mono(song, "bass", 0, n), song.rate)
+    harmonic = to_rate(_mono(song, "other", 0, n), song.rate) + bass
+    if not np.any(np.abs(harmonic) > 1e-5):
+        return [], "C major"
+    chroma = ch.beat_chroma(harmonic, bass, beats, end)
+    position = np.arange(len(beats))
+    states = ch.decode_chords(chroma, position % BEATS, BEATS)["states"]
+    key = ch.decode_key(chroma, states, position // BEATS)["key"]
+    out: list = []
+    for k, state in enumerate(states):
+        name = ch.chord_name(int(state))
+        if name != "N" and (not out or out[-1][1] != name):
+            out.append([round(1 + k / BEATS, 2), name])
+    return out, key
+
+
+def _maqam(found: dict) -> dict | None:
+    """The nearest maqam for a song that is not in major or minor: by how much of its pitch lies on each one's notes."""
+    if found.get("kind") not in (song_mode.QUARTER, song_mode.HIJAZ) or "circle" not in found:
+        return None
+    circle = np.asarray(found["circle"], float) / 1000.0                     # ten-cent bins of the octave
+    places = np.arange(len(circle)) * 10 + 5
+    home = found["tonic"]
+
+    def fit(degrees) -> float:
+        held = [circle[np.abs((places - home - d + 600) % 1200 - 600) <= 40].sum() for d in degrees]
+        return float(sum(held) - sum(max(0.0, 0.03 - h) for h in held))
+
+    (first, best), (second, other) = sorted(((name, fit(d)) for name, d in MAQAMS.items()), key=lambda x: -x[1])[:2]
+    sure = "fairly sure" if found["tonic_sure"] and best - other > 0.04 else "not sure"
+    return {"kind": found["kind"], "tonic": song_mode.note(home - found.get("tuning_cents", 0)),
+            "tonic_sure": found["tonic_sure"], "name": first, "next": second, "sure": sure}
+
+
+def _key_of_mode(found: dict, key: str) -> str:
+    """For a maqam, the key a score may be written in: the maqam's tonic, major or minor by its third."""
+    if found.get("kind") not in (song_mode.QUARTER, song_mode.HIJAZ) or "tonic" not in found:
+        return key
+    tonic = (found["tonic"] - found.get("tuning_cents", 0)) % 1200
+    degrees = [(n - found.get("tuning_cents", 0) - tonic) % 1200 for n in found.get("notes", [])]
+    low = sum(abs(d - 300) <= 25 for d in degrees) and not sum(abs(d - 400) <= 25 for d in degrees)
+    return f"{ch.ROOTS[int(round(tonic / 100)) % 12]} {'minor' if low else 'major'}"
+
+
+# ------------------------------------------------------------------------------------------------- the voice and the parts
+def _phrases(song: deck_song.DeckSong) -> list:
+    """Where the voice part sounds, as song bar places; gaps under a beat are a breath, not a rest."""
+    hop = int(FRAME_S * song.rate)
+    voice = _mono(song, "vocals", 0, len(song.audio["vocals"]))
+    if len(voice) < hop:
+        return []
+    db = 10 * np.log10((voice[:len(voice) // hop * hop].reshape(-1, hop) ** 2).mean(1) + 1e-12)
+    on = db > max(np.percentile(db, 95) - VOICE_UNDER_DB, VOICE_FLOOR_DB)
+    edges = np.flatnonzero(np.diff(np.concatenate([[0], on.astype(np.int8), [0]])))
+    runs: list[list[list[float]]] = []                    # phrases, each a list of the sounds between its breaths
+    for a, b in zip(edges[::2] * FRAME_S, edges[1::2] * FRAME_S):
+        gap = a - runs[-1][-1][1] if runs else np.inf
+        if gap >= 60.0 / song.bpm:
+            runs.append([[a, b]])
+        elif gap >= BREATH_S:
+            runs[-1].append([a, b])
+        else:
+            runs[-1][-1][1] = b
+    longest = PHRASE_BARS * BEATS * 60.0 / song.bpm
+
+    def cut(run: list) -> list:
+        if len(run) == 1 or run[-1][1] - run[0][0] <= longest:
+            return [(run[0][0], run[-1][1])]
+        middle = (run[0][0] + run[-1][1]) / 2
+        k = max(range(1, len(run)), key=lambda i: (round(run[i][0] - run[i - 1][1], 1), -abs(run[i][0] - middle)))
+        return cut(run[:k]) + cut(run[k:])
+
+    end = float(song.bars + 1)
+    out = [(max(1.0, _place(song, a)), min(end, _place(song, b))) for run in runs for a, b in cut(run) if b - a >= PHRASE_MIN_S]
+    return [[round(a, 2), round(b, 2)] for a, b in out if b > a]
+
+
+def _left(of: np.ndarray, inside: np.ndarray) -> float:
+    """dB of ``of`` that lies inside ``inside`` (least squares): what a separator left behind that moves with it."""
+    power = float(np.dot(of, of))
+    return float(20 * np.log10(abs(float(np.dot(of, inside))) / power + 1e-10)) if power > 1e-9 else -200.0
+
+
+def _clean(song: deck_song.DeckSong, phrases: list) -> list[str]:
+    n = len(song.audio["mix"])
+    voice, drums, melody, bass = (_mono(song, p, 0, n).astype(np.float64) for p in ("vocals", "drums", "other", "bass"))
+    sung = np.zeros(n, bool)
+    for a, b in phrases:
+        sung[max(0, int(song.at(a))):int(song.at(b))] = True
+    out = []
+    if sung.any() and (~sung).any():
+        rest = max(-60.0, 10 * np.log10(np.mean(voice[~sung] ** 2) / (np.mean(voice[sung] ** 2) + 1e-20) + 1e-20))
+        out.append(f"voice: between the phrases it is {rest:.0f} dB against the singing"
+                   + (" (carries leftovers there: cut it to the phrases)" if rest > LEFT_DB - 10 else " (clean there)"))
+    for name, x, others in (("melody", melody, (("drums", drums), ("voice", voice), ("bass", bass))),
+                            ("bass", bass, (("drums", drums),)), ("drums", drums, (("voice", voice),))):
+        left = [f"{other} {db:.0f} dB" for other, y in others if (db := _left(y, x)) > LEFT_DB]
+        out.append(f"{name}: " + (f"carries leftovers of {', '.join(left)}" if left else "no leftover that moves with another part"))
+    return [*out, "(leftovers are read as what moves with another part; what the separator changed or lost is not seen)"]
+
+
+# ------------------------------------------------------------------------------------------------- words and sections
+def _words(folder: Path, song: deck_song.DeckSong) -> list[dict]:
+    """Timed words: those of the matched lines where there are any, else what the transcription heard."""
+    data = section_file.read(folder)
+    found = [(w["w"], w["start_s"], w["end_s"]) for s in (data or {}).get("sections", []) for line in s["lines"]
+             for w in line.get("words") or []]
+    if not found:
+        found = [(w.get("word", ""), w["start"], w["end"]) for w in wordtimes.measured(folder) or []]
+    return sorted(({"from": _place(song, a), "to": _place(song, b), "word": str(word).strip()}
+                   for word, a, b in found if str(word).strip()), key=lambda w: w["from"])
+
+
+def _sections(folder: Path, song: deck_song.DeckSong) -> list[dict]:
+    listed = section_file.listed(folder) or json.loads((folder / "song.json").read_text(encoding="utf-8")).get("sections") or []
+    out, count = [], {}
+    for s in listed:
+        a, b = int(s["start_bar"]), min(int(s["end_bar"]), song.bars)
+        if b <= a:
+            continue
+        label = s.get("label", "other")
+        count[label] = count.get(label, 0) + 1
+        x = _mono(song, "mix", int(song.at(a + 1)), int(song.at(b + 1)))
+        out.append({"name": f"{label} {count[label]}", "kind": KINDS.get(label, "verse"), "from": a + 1, "to": b + 1,
+                    "sure": s.get("certainty", "unsure"), "db": round(float(10 * np.log10(np.mean(x ** 2) + 1e-12)), 1)})
+    return out
+
+
+# ------------------------------------------------------------------------------------------------- load
+def _stamp(folder: Path) -> list:
+    names = ("mix.npy", "vocals.npy", "other.npy", "bass.npy", "drums.npy", "song.json", section_file.NAME, "words.json")
+    return [VERSION, tunes.VERSION, *([n, p.stat().st_mtime_ns, p.stat().st_size] for n in names if (p := folder / n).is_file())]
+
+
+def _read(folder: Path, song: deck_song.DeckSong, sections: list, words: list) -> dict:
+    """The heavy readings, made once for this audio and kept."""
+    path = folder / NAME
+    stamp = _stamp(folder)
+    try:
+        kept = json.loads(path.read_text(encoding="utf-8"))
+        if kept["of"] == stamp:
+            kept["tunes"] = {k: tunes.Tune(v) for k, v in kept["tunes"].items()}
+            return kept
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    found = song_mode.kept(folder)
+    harmony, key = _harmony(song)
+    phrases = _phrases(song)
+    read = tunes.read(song, sections, words, found.get("tuning_cents", 0))
+    out = {"of": _stamp(folder), "mode": found, "chords": harmony, "key": _key_of_mode(found, key), "phrases": phrases,
+           "clean": _clean(song, phrases), "cents": read["cents"], "tunes": read["tunes"], "range": read["range"],
+           "pitched": read["pitched"]}
+    part = path.with_suffix(f".{os.getpid()}.part")
+    try:
+        part.write_text(json.dumps(out), encoding="utf-8")
+        part.replace(path)
+    except OSError:                              # a folder that cannot be written is read again next time
+        pass
+    return out
+
+
+def load(folder: str | Path) -> Material:
+    folder = Path(folder)
+    song = deck_song.load(folder)
+    for name in ("lead", "backing"):             # a voice split in two, where someone made one
+        if (folder / f"{name}.npy").is_file():
+            song.audio[name] = np.load(folder / f"{name}.npy", mmap_mode="r")
+    has = {"voice": True, "music": "instrumental" in song.audio and "beat_bass" in song.audio, "melody": True, "drums": True,
+           "bass": True, "lead": "lead" in song.audio, "backing": "backing" in song.audio}
+    sections = _sections(folder, song)
+    words = _words(folder, song)
+    read = _read(folder, song, sections, words)
+    return Material(folder, song, song.bpm, song.bars, [p for p in score.PARTS if has[p]], read["tunes"], read["chords"],
+                    read["key"], int(read["cents"]), sections, words, read["phrases"], read["mode"], _maqam(read["mode"]),
+                    read["range"], read["pitched"], read["clean"], song.rate)
