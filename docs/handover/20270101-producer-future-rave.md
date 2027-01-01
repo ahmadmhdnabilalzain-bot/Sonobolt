@@ -10,19 +10,22 @@ nothing is **accepted by ear** (nobody has listened to any of it).
 - `docs/research/future-rave-proof/s66-score.json`, `s99-score.json`: numbers only (bars, chords, tune names), made by a
   script outside the repository from each song's folder.
 
-## Measured
+## Measured (after the lead's second round)
 | | song 66 | song 99 |
 |---|---|---|
-| checker | 38 ok, 5 unsure, 0 fault, 1 not measured | 39 ok, 3 unsure, 0 fault, 2 not measured |
-| master, -8.5 LUFS asked | -9.2, limiter full at 8 dB | -9.3, limiter full at 8 dB |
+| checker | 35 ok, 8 unsure, 0 fault, 1 not measured | 37 ok, 5 unsure, 0 fault, 2 not measured |
+| master, -11 LUFS asked | -11.1, limiter 3.1 dB at most | -11.1, limiter 3.1 dB at most |
+| drop peak over average | 9.1 and 9.4 dB | 9.0 and 9.3 dB |
+| drop width above 500 Hz, side to mid (example -3 to -4) | -4.3, -4.4 dB | -3.8, -4.0 dB |
 
-Song 66's sections against the lead's figures for the owner's example (RMS dBFS): drops -9.2 to -9.6 (example -8.4), sung
-parts -10.4 (-10 to -12), builds -12 and -13.3 (-13 to -14.5). Drops are narrower above 500 Hz (-6.6 dB side to mid, example
--3 to -4). The second drop differs from the first by 2.8 dB at most: brighter and wider only a little.
+Song 66: drum attack in the drops 0.8 dB under the same mix unlimited (median of each beat's first 20 ms against the bar's
+average), before the DJ kick was raised. Drops -10.2 to -10.5 dBFS RMS (example -8.4: the price of the attack), builds -14.9
+and -15.9, the drop 5 dB over them (example 5 to 8). Width comes from the leads' own width and a short room, not from the
+master. The checker's "unsure" lines: the second build reads under the sung part (meant: builds stand quieter), and the
+build tool's climbing roll reads loose by 10 ms.
 
 ## Left over
 - Kick, bass rhythm and lead are to be revised when the lead has split the example's first drop.
-- `devices_presets.STYLES` and `voice_chain.STYLES` have no `future_rave`: its master and group chains are the house ones.
-- The limiter is at its limit: the drops are not as dense as the example's (peak over average 8.1 dB against 8.9 is already
-  below it, so the loudness short of -8.5 comes from the spectrum, not from the peaks).
+- Asked of their builders: a `future_rave` entry in `devices_presets.STYLES` and `voice_chain.STYLES` (house chains until then).
+- The second drop differs from the first by 2.9 dB at most: brighter and wider only a little.
 - No new synth sound was needed.

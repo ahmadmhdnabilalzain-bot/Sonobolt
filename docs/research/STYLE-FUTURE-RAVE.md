@@ -25,6 +25,14 @@ wider. Full figures: `docs/research/producer/drop-and-melody-lessons.md`. One re
 Drum and bass patterns, octave jumps in the lead, arrangements with DJ ends and longer drops (the owner asks for more
 energy than the example's 14 drop bars of 103), balance, ducking, sends, width, loudness.
 
+## Loudness and builds (the lead's rules of 1 January 2027)
+Loudness gives way, not the hits: drops keep 9 dB or more of peak over average and the drums' attack loses 1 dB at most
+against the unlimited mix. On song 66 that puts the master at -11 LUFS (-10 lost 2.1 dB of attack, -12 lost 1.0 dB with the
+first, thinner balance), with the bass and stabs up and the clap down. The worked example takes both builds from the
+studio's `build_up` tool, two kinds (the song's riff through an opening filter, then a doubling snare roll). The tool keeps
+the beat running while its lows leave, which the owner's example does not (near silence until a roll in the last bar): where
+an ear prefers the example's held build, take the style's "build: quiet" and "build: last bar roll" patterns instead.
+
 ## Not settled
 No source gave a bass figure, a lead rhythm or mixing levels of the style. The lead is splitting the example's first drop;
 kick, bass rhythm and lead are to be revised from it. No new synth sound was needed for this version: `lead.rave`,

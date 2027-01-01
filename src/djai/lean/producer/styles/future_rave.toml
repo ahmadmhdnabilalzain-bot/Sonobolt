@@ -265,7 +265,7 @@ sections = [
   {kind = "build", bars = 8, energy = 0.6, roles = ["snare", "voice", "chords", "fx"]},
   {kind = "drop", bars = 8, energy = 1.0, roles = ["kick", "snare", "hats", "bass", "lead", "chords", "fx"]},
   {kind = "verse", bars = 34, energy = 0.45, roles = ["voice", "bass", "chords", "texture"]},
-  {kind = "build", bars = 8, energy = 0.65, roles = ["snare", "voice", "chords", "fx"]},
+  {kind = "build", bars = 8, energy = 0.65, roles = ["kick", "snare", "hats", "percussion", "voice", "chords", "fx"]},
   {kind = "drop", bars = 8, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "lead", "chords", "fx"]},
   {kind = "outro", bars = 4, energy = 0.4, roles = ["bass", "chords", "fx"]},
 ]
@@ -276,10 +276,10 @@ words = "DJ ends and two drops of 16 and 24 bars: the higher-energy form to take
 sections = [
   {kind = "intro", bars = 16, energy = 0.75, roles = ["kick", "hats", "lead"]},
   {kind = "verse", bars = 16, energy = 0.45, roles = ["voice", "bass", "chords", "texture"]},
-  {kind = "build", bars = 8, energy = 0.6, roles = ["kick", "snare", "voice", "chords", "fx"]},
+  {kind = "build", bars = 8, energy = 0.6, roles = ["kick", "snare", "hats", "voice", "chords", "lead", "fx"]},
   {kind = "drop", bars = 16, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "lead", "chords", "fx"]},
   {kind = "verse", bars = 16, energy = 0.45, roles = ["voice", "bass", "chords", "texture"]},
-  {kind = "build", bars = 8, energy = 0.65, roles = ["snare", "voice", "chords", "fx"]},
+  {kind = "build", bars = 8, energy = 0.65, roles = ["kick", "snare", "hats", "percussion", "voice", "chords", "fx"]},
   {kind = "drop", bars = 24, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "lead", "chords", "voice", "fx"]},
   {kind = "outro", bars = 16, energy = 0.75, roles = ["kick", "hats"]},
 ]
@@ -291,7 +291,7 @@ sections = [
   {kind = "intro", bars = 8, energy = 0.75, roles = ["kick", "hats", "percussion"]},
   {kind = "drop", bars = 8, energy = 0.85, roles = ["kick", "snare", "hats", "bass", "lead", "fx"]},
   {kind = "verse", bars = 24, energy = 0.45, roles = ["voice", "bass", "chords", "texture"]},
-  {kind = "build", bars = 8, energy = 0.65, roles = ["snare", "voice", "chords", "fx"]},
+  {kind = "build", bars = 8, energy = 0.65, roles = ["kick", "snare", "hats", "percussion", "voice", "chords", "fx"]},
   {kind = "drop", bars = 16, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "lead", "chords", "fx"]},
   {kind = "verse", bars = 16, energy = 0.45, roles = ["voice", "bass", "chords", "texture"]},
   {kind = "build", bars = 8, energy = 0.7, roles = ["snare", "voice", "chords", "fx"]},
@@ -323,15 +323,16 @@ fx = ["crash"]
 bars = 1
 words = "clean drums or a held note for the end"
 
-# ---- balance, space and master: our judgement, to be set by S0's split when it is measured ----
+# ---- balance, space and master: our judgement, to be set by S0's split when it is measured. A dense bass and stabs under a
+# lower clap: measured, that keeps the drums' attack within 1 dB of the unlimited mix at -11 LUFS (song 66) ----
 [balance]
 kick = 0
-snare = -7
+snare = -9
 hats = -13
 percussion = -15
-bass = -3
-chords = -10
-lead = -5
+bass = 0
+chords = -8
+lead = -4
 texture = -16
 voice = -1
 song = -8
@@ -388,5 +389,5 @@ voice = 0.7
 fx = 1.4
 
 [master]
-lufs = -8.5        # our judgement from S0's levels (drop -8.4 dB in every bar, peak over average 8.9 dB), not a LUFS reading
-# a score needs clips to get there: the drum bus clipped about 4 dB under its peaks, claps, stabs, leads and bass too
+lufs = -11.0       # loudness gives way, not the hits (the board): at -11 the attack loses 1.0 dB on song 66; the drop keeps 9 dB of peak
+                   # over average (S0 has 8.9). Louder costs more attack: -10 lost 2.1 dB
