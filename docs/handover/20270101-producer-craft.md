@@ -1,9 +1,9 @@
 # Producer, part "craft": the remixer's knowledge (1 January 2027)
 
 ## What is there
-- `knowledge/topics/remix.toml`: 96 entries, stage `remix`. 3 are the owner's word (DJAI-683, 685), the rest craft: 65 `practice`,
-  21 `vendor`, 7 `judgement`.
-- `knowledge/examples/remix.toml`: 12 worked examples. Facts they ask for: `bpm` (the song's), `target` (a style asked for, or
+- `knowledge/topics/remix.toml`: 103 entries, stage `remix`. 3 are the owner's word (DJAI-683, 685), the rest craft: 7 `measured`
+  (the lead's figures from four finished remixes, ids `remix.measured-*`), 65 `practice`, 21 `vendor`, 7 `judgement`.
+- `knowledge/examples/remix.toml`: 13 worked examples. Facts they ask for: `bpm` (the song's), `target` (a style asked for, or
   `open`), `feel` (`six-eight`, `three-three-two`, ...), `styles`, `quarter_tones`, `free_time_opening`, `voice_clean`,
   `hook_sure`, `chords_sure`.
 - `knowledge/__init__.py`: `remix` added to `STAGES` and to `STEPS`.
@@ -17,9 +17,12 @@
 - `kn.all_examples("remix")`, or `kn.examples("remix", facts)`.
 
 ## How it was checked
-- `pytest tests/test_lean_knowledge*.py`: 557 passed. This checks the form (fields, ids, sources present, no house wording in craft,
+- `pytest tests/test_lean_knowledge*.py`: 564 passed. This checks the form (fields, ids, sources present, no house wording in craft,
   no booth control that does not exist). It does not check that a source says what an entry says.
-- Nothing was heard. No entry is measured or accepted by ear.
+- Nothing was heard, and no entry is accepted by ear. The `measured` entries rest on the lead's figures, which I did not
+  re-measure; they count what four remixes did, not that it sounds better.
+- Where those figures disagreed with web craft, the figures won: bass may stay in the DJ intro, sung parts may keep odd lengths,
+  the drop may be a riff without the singer.
 
 ## Limits
 - **No web page could be opened** (network settings), so every web source is a search extract: a search engine's summary. Numbers
@@ -28,11 +31,11 @@
   beyond the aim of one remix.
 - Arabic and Gulf cases, which matter most, give almost no technique. The harmony advice for quarter tones rests on one book read
   as an extract and on our own reading of the scales.
-- No source gives section order in bars for a case (one partly), nor a measured limit for stretching or pitching a voice.
+- Among public cases no source gives section order in bars (one partly), nor a measured limit for stretching or pitching a voice.
 
 ## For the lead
 1. **The DJ now reads the remix pool too.** `booth/dj.py: whole_pool()` takes every entry and the examples of every step. The remix
-   part is about 75,000 characters, which makes that text about a fifth longer on every DJ call. Suggested: leave out entries whose
+   part is about 81,000 characters, which makes that text about 23% longer on every DJ call. Suggested: leave out entries whose
    only stage is `remix`, and the `remix` step, there; `test_what_is_expected_is_read_first...` then needs the same filter. Not my
    file, so not changed.
 2. The case page and the source links name public songs and artists, as the case studies need. Check that none is one of the

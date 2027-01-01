@@ -11,11 +11,43 @@ its worked examples. Public, well-known releases only.
 - **Nothing was heard.** No audio was downloaded or analysed, and no video was watched. Nothing here is measured or accepted by ear.
 - Tempo and key marked *analyser* come from catalogue sites that read audio by machine. They often mix up relative keys and half or
   double tempo. Percentages are our arithmetic on those readings.
-- **No source gives the section order in bars for any case**, and most give nothing on the drop or the bass. Where a field says
+- **Among the public cases, almost none gives the section order in bars** (one partly), and most give nothing on the drop or the bass. Where a field says
   "not told", no source told it. Nothing was filled in.
 - The cases are mostly hits, so they show what was done, not what reliably works.
 
-## What the owner's two examples give
+## The example pairs: finished remixes, measured (these count most)
+
+Added 1 January 2027 from the lead's figures. The files are private; no title or artist is written down here. **Measured on the
+finished files by the lead session, not listened to, and not re-measured by the writer of this page.** How loudness range and bar
+counts were taken was not passed on. Parts were not yet split, so nothing here says what plays them.
+
+| | Original | Remix | Length | Loudness (LUFS) | Loudness range |
+| --- | --- | --- | --- | --- | --- |
+| Pair 1 (Arabic pop) | 125 BPM, -9.9 | 128.0 BPM | 120 bars, 3:45 | -8.0 | wider than the original |
+| Pair 2 (Arabic pop) | 124 BPM, -9.0 | 125.0 BPM | 220 bars, 7:04, for DJs | -7.4 | wider than the original |
+| Third song, remix A | 118.0 BPM, -9.5, range 2.5 | 120.0 BPM | 2:04 | -10.2 | 9.9 |
+| Third song, remix B | the same original | 118.0 BPM | 4:51 | -10.8 | 7.0 |
+
+**Shared by all four remixes**
+- No low end under the first sung part.
+- One steady level of lows wherever the drops play.
+- Lows out on the last bar of 8 or 16.
+- A wider loudness range than the original.
+
+**Pairs 1 and 2 only**
+- The first and last 8 to 16 bars are kick and bass alone.
+- The first sung part comes before any drop; then the beat returns under the singer; then a build or a long break (4 to 19 bars);
+  then the drop, where the singer stops and a riff plays.
+- The drop is made by what was missing before it and by what plays on top, not by more bass.
+- Sung parts keep odd lengths (23, 10, 19, 9 bars); beat parts are 8 or 16.
+- Louder than the original.
+
+**The third song: two remixers, two answers**
+- Remix A: 16 quiet bars, 16 of drop, 8 of break, 16 of drop.
+- Remix B: about 29 bars without low end, 32 drop, 8 softer, 8 drop, 16 break, 32 drop, 8 softer, 8 drop.
+- They chose different lengths and tempos, and both came out quieter on the meter than the original but with far more contrast.
+
+## The two remixers named in the request
 
 - **David Guetta, the filmed "future rave" edit of his own anthem with Sia.** The film exists and is described as built from
   scratch in Ableton with its stock plugins and Serum ([DJ Mag](https://djmag.com/news/david-guetta-create-future-rave-titanium-edit-scratch)).
@@ -243,7 +275,7 @@ describing how a voice is fitted.
 - Full song structure kept, a euphoric house bed under a sad voice, done in a day
   ([Wikipedia](https://en.wikipedia.org/wiki/Summertime_Sadness_(Cedric_Gervais_remix))). Drums, bass, bars: not told.
 
-## What no source tells
+## What no source tells about the public cases
 
 - Section order in bars, except D1 (and only partly there).
 - The drop's make-up for most cases; bass patterns for nearly all.

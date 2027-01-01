@@ -159,3 +159,16 @@ changes_if = "the voice takes a long note that rubs against the root: move the r
 entries = ["remix.few-chords-pedal-bass", "remix.find-the-key-first", "remix.chord-tones-on-strong-beats"]
 basis = "judgement"
 source = "docs/research/REMIX-CASES.md"
+
+[[example]]
+id = "remix.arabic-pop-at-club-tempo"
+fits = { bpm = [115, 130], styles = ["arabic"] }
+situation = "An Arabic pop song already near club tempo is to become a club remix with far more energy."
+options = ["nudge the tempo, sing the first part without low end, beat under the singer, build, riff drop", "raise the tempo by ten or more and keep the voice on top of a full beat from start to end", "keep the original's form and add a kick"]
+pick = "nudge the tempo, sing the first part without low end, beat under the singer, build, riff drop"
+because = "Finished remixes of Arabic pop did this: the energy came from what was missing before the drop and from the riff on top, with a tempo move of three BPM at most."
+turns_on = "The song already sitting near the floor's tempo."
+changes_if = "a short contrast form or a long DJ form is asked for: keep the same rules and change the lengths."
+entries = ["remix.measured-no-lows-under-first-verse", "remix.measured-riff-drop", "remix.measured-small-tempo-move"]
+basis = "measured"
+source = "docs/research/REMIX-CASES.md"

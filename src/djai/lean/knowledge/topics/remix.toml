@@ -1,6 +1,6 @@
 # The remixer's decisions: how one song becomes another record. Stage "remix". Format: djai/lean/knowledge/__init__.py
 # Cases and how far the sources were read: docs/research/REMIX-CASES.md. No page could be opened from the build machine,
-# so every web source is a search extract.
+# so every web source is a search extract. The measured-* entries are the exception: counted on finished remix files.
 
 
 # --- the house rules of this remix (the owner's word)
@@ -141,7 +141,7 @@ stages = ["remix"]
 symptoms = ["too_full", "too_long", "dull"]
 when = "A song with long verses becomes a club remix."
 unless = "A story song or a classic whose verses are what people sing along to: keep whole phrases then."
-do = "Choose on purpose between three shapes: the song's structure kept, one line that carries the message repeated, or short fragments. For a club drop take the chorus or its first line; let verses appear only where the beat is thin."
+do = "Choose on purpose between three shapes: the song's structure kept, one line that carries the message repeated, or short fragments. In a club drop either take one short line of the chorus or stop the singer and let a riff take over; let verses sit where the low end is out or thin."
 because = "A dense vocal over a full club beat leaves no room, and the one line people know does the recognising."
 listen_for = "Words fighting the drums for four or more bars in a drop."
 basis = "practice"
@@ -245,9 +245,9 @@ stages = ["remix"]
 symptoms = ["weak_opening", "dull"]
 when = "Deciding where the hook first sounds in a club remix."
 unless = "A short radio-style edit, which wants the hook within its first seconds."
-do = "Give the intro or first break a trace of the hook: a fragment, a filtered take or its tune on a soft sound. Hold the full line on its instruments or voice for the first drop."
-because = "A hint tells the room which song is coming; holding the full line back makes the drop a payoff."
-listen_for = "A first drop that only repeats what the intro already gave away."
+do = "Let the hook be heard before the first drop without the full weight under it, as a sung part with no kick and bass, a filtered take or its tune on a soft sound. Bring the full beat and the peak later."
+because = "A bare telling or a hint says which song is coming; the weight arriving afterwards makes the drop a payoff."
+listen_for = "A first drop that brings nothing that was not already there."
 basis = "vendor"
 source = "https://www.digitalrenaissance.education/magazine/hook-in-7-seconds-structuring-electronic-tracks-for-short-form-platforms-without-killing-club-energy (search extract) and https://musictech.com/guides/essential-guide/how-to-make-killer-edit/ (search extract)"
 
@@ -649,8 +649,8 @@ id = "remix.phrase-lengths"
 stages = ["remix"]
 symptoms = ["phrase_out_of_step"]
 when = "Laying out the sections."
-unless = "A deliberate one-beat or one-bar gap before a drop, counted inside its build."
-do = "Make every section 8, 16 or 32 bars, with builds of 8 or 16, drops of 16 or 32 and breaks of 16 or 32. Put a sung line's start on the first bar of a phrase, with its pickup before it."
+unless = "A sung part, which may keep its own odd length, and a deliberate one-beat or one-bar gap before a drop."
+do = "Make the beat sections 8, 16 or 32 bars, with builds of 8 or 16, drops of 16 or 32 and breaks of 16 or 32. Let a sung part be as long as the singing is, and put the next beat section's first bar right after it."
 because = "Dancers and DJs count in phrases; a section off the count feels wrong even to those who do not know why."
 listen_for = "A drop that arrives a bar early or late."
 basis = "vendor"
@@ -765,11 +765,12 @@ stages = ["remix"]
 symptoms = ["weak_opening", "weak_ending", "abrupt_change"]
 when = "The remix is a club version a DJ will mix."
 unless = "A radio or listening edit."
-do = "Open with 16 or 32 bars that begin with drums and gain layers every 8, and close with 16 or 32 bars that shed them the same way, with no bass or voice at the very ends of either."
-because = "DJs need bars of rhythm to mix in and out without two basses or two voices."
+do = "Open with 16 or 32 bars of rhythm that gain layers every 8, and close with 16 or 32 that shed them the same way, with no voice and no chords at the very ends; 8 to 16 bars of kick and bass alone at each end is enough."
+because = "DJs need bars of rhythm to mix in and out without two voices or two harmonies."
 listen_for = "An intro that cannot be laid over another record."
 basis = "practice"
 source = "https://online.berklee.edu/takenote/remix-song-structure/ (search extract) and https://www.soundonsound.com/techniques/remix-business-part-2 (search extract)"
+own = "Letting the bass stay at the ends follows two measured remixes, see remix.measured-no-lows-under-first-verse."
 
 [[entry]]
 id = "remix.intro-has-a-face"
@@ -1242,3 +1243,92 @@ listen_for = "A section that only fills time."
 basis = "judgement"
 source = "https://www.beatportal.com/articles/647491-step-by-step-guide-to-creating-an-afro-house-track-keinemusik-black-coffee-caiiro-alex-wann-style (search extract) and https://online.berklee.edu/takenote/remix-song-structure/ (search extract)"
 own = "Leaving the lengths to the song."
+
+# --- measured on finished club remixes (docs/research/REMIX-CASES.md, the example pairs)
+
+[[entry]]
+id = "remix.measured-no-lows-under-first-verse"
+stages = ["remix"]
+symptoms = ["dull", "set_flat", "voice_sudden", "energy_drop"]
+when = "Ordering the opening of a club remix of a sung pop song."
+unless = "A form that opens on the drop."
+do = "Give the first sung part no kick or bass and place it before any drop. Then bring the beat back under the singer, then a build or a break, then the drop."
+because = "Counted on four finished club remixes: all four keep the low end out under the first sung part, and in two of them, made from Arabic pop, the beat then returns under the singer before a break of 4 to 19 bars."
+listen_for = "A first drop that arrives with the low end already heard for a minute."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
+own = "Measured on the files, not listened to."
+
+[[entry]]
+id = "remix.measured-riff-drop"
+stages = ["remix"]
+symptoms = ["too_full", "dull", "energy_drop"]
+when = "Deciding what leads the drop."
+unless = "The chorus line itself is the only thing known, or no riff can be read or written."
+do = "Stop the singer at the drop and let a riff play: the song's hook or signature line on an instrument, or a new riff from its notes."
+because = "In two finished club remixes of Arabic pop the singer stops at the drop and a riff plays."
+listen_for = "A drop that no longer suggests the song."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
+own = "Where the riff comes from."
+
+[[entry]]
+id = "remix.measured-steady-low-end"
+stages = ["remix"]
+symptoms = ["bass_clash", "muddy", "uneven", "energy_drop"]
+when = "A drop needs to feel bigger than the beat sections before it."
+unless = "Amapiano and other styles whose bass comes and goes as the lead."
+do = "Keep kick and bass at one level wherever the kick plays. Make the drop by what was missing just before it and by what plays on top, not by turning up the bass."
+because = "All four remixes measured hold one steady low level inside their drops."
+listen_for = "A bass that jumps in level between sections."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
+
+[[entry]]
+id = "remix.measured-last-bar-out"
+stages = ["remix"]
+symptoms = ["dull", "loop_obvious", "abrupt_change"]
+when = "Laying out the drums and bass of the beat sections."
+unless = "A rolling section meant for mixing, such as the ends of a DJ version."
+do = "Take kick and bass out for the last bar of each 8 or 16, so the next phrase arrives with them; let a fill, a word or the riff cross that bar."
+because = "All four remixes measured drop the lows on the last bar of 8 or 16."
+listen_for = "A gap that sounds like a fault: let something cross it."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
+own = "What crosses the gap."
+
+[[entry]]
+id = "remix.measured-contrast-before-loudness"
+stages = ["remix"]
+symptoms = ["energy_drop", "set_flat", "uneven"]
+when = "Setting the loudness of the master and judging whether the remix has more energy."
+unless = "A brief that names a loudness."
+do = "Give the remix more difference between its quiet and loud parts than the original has. A loud DJ version may sit near -8 LUFS; a version built on contrast may come out quieter on the meter than the original."
+because = "All four remixes measured have a wider loudness range than their originals. Two came out louder (-8.0 and -7.4 LUFS against -9.9 and -9.0) and two quieter (-10.2 and -10.8 against -9.5, with ranges of 9.9 and 7.0 against 2.5)."
+listen_for = "A flat wall from the first bar, however loud."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
+
+[[entry]]
+id = "remix.measured-small-tempo-move"
+stages = ["remix"]
+symptoms = ["sounds_artificial", "tempo_gap"]
+when = "The original already sits between about 115 and 130 BPM and is to become a club remix."
+unless = "A style at a clearly different tempo is asked for."
+do = "Keep the tempo or nudge it by a few BPM at most."
+because = "The four remixes measured moved 125 to 128, 124 to 125, 118 to 120 and not at all."
+listen_for = "A voice that sounds hurried for no gain in energy."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
+
+[[entry]]
+id = "remix.measured-one-song-two-forms"
+stages = ["remix"]
+symptoms = ["too_long", "weak_opening", "set_sameness"]
+when = "Choosing the length and form of a remix."
+unless = "The order names a length."
+do = "Choose the form for its use instead of following one template: a short one of about two minutes (16 quiet bars, 16 drop, 8 break, 16 drop) or a long one of nearly five (about 29 bars without low end, then drops of 32 and 8 with softer 8s and a 16-bar break between)."
+because = "Two remixers of the same song at 118 BPM chose 120 BPM and 2:04, and 118 BPM and 4:51, with those forms."
+listen_for = "A long form that repeats without need, or a short one with no room to breathe."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
