@@ -198,17 +198,12 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
     """``one_tempo.remake`` with the per-bar check and repair; ``track`` as in ``checked``. Where the raw drums and
     bass hold one clear pulse and the tracker counted another, the pulse sets the tempo; where they count alike, a
     straight line at the pulse is built too and the one that reads better kept (``report["pulse"]["map"]``). The finished file must repeat at
-    its own tempo (``report["pulse"]``). A pulse grid is built as one straight line: no step bends it. A song that jumps
-    to a second tempo is built as two (``two_tempo``, only with its switch on), unless ``split`` is off: a part is never cut
+    its own tempo (``report["pulse"]``). A pulse grid is built as one straight line: no step bends it. A song that changes
+    its tempo and keeps each one is built part by part (``two_tempo``), unless ``split`` is off: a part is never cut
     again. ``keep_source``: leave ``report["source_s"]``. ``others``: a list that gets ``(name, make)`` for every other
     candidate map, best first; ``make()`` finishes that one without building it again (``map_retry``)."""
-    change = None
-    if two_tempo.switched_on() and split:
-        counted = two_tempo.confirmed(two_tempo.find(beats_s, downbeats_s), stems.get("drums"), rate, stems.get("bass"))
-        change = counted if counted and counted.sure else \
-            two_tempo.heard(stems["drums"], rate, stems.get("bass"), downbeats_s) or counted
-    if change:
-        return two_tempo.make(remake_mended, mix, stems, beats_s, downbeats_s, rate, change, extra=extra, track=track)
+    if two_tempo.switched_on() and split and (tempos := two_tempo.plan(stems.get("drums"), stems.get("bass"), rate, beats_s, downbeats_s)):
+        return two_tempo.make(remake_mended, mix, stems, beats_s, downbeats_s, rate, tempos, extra=extra, track=track)
     steady_beats, steady_downs, heard = steadied(stems, rate, beats_s, downbeats_s)
 
     builders: dict[int, Callable] = {}

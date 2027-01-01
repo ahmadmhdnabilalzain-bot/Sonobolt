@@ -4,7 +4,8 @@ A grid is a list of ``Anchor``: from this bar line, at this second, the song run
 time, ``time_of`` and ``bar_at`` go either way, ``parts`` cuts a file where the tempo changes, for readings that know one tempo only. Nobody computes a bar line from
 one BPM on their own: that is right up to the first change and wrong for every bar after it.
 
-``of_song`` reads the engine's ``report["tempo_after"]``: ``{"bar", "bpm", "at_s"}``, the first bar (from 1) of the second tempo and its second in the song.
+``of_song`` reads the engine's ``report["tempo_after"]``: ``{"bar", "bpm", "at_s"}``, the first bar (from 1) of the second tempo and its second in the song,
+with any further change in its ``"more"``.
 ``of_file`` gives the grid of the finished file: eight bars of intro at the first tempo, then the song from its entry bar.
 ``beat_data`` is what a player reads.
 
@@ -105,13 +106,31 @@ def from_dict(said: dict) -> TempoGrid:
     return TempoGrid(tuple(Anchor(int(a["bar"]) - 1, float(a["at_s"]), float(a["bpm"])) for a in said["anchors"]))
 
 
+def changes(report: dict | None) -> list[dict]:
+    """Every change of tempo a build's report names, ``{"bar", "bpm", "at_s"}``, in order."""
+    after = (report or {}).get("tempo_after")
+    return [{k: v for k, v in after.items() if k != "more"}, *(after.get("more") or [])] if after else []
+
+
+def as_after(found: list[dict]) -> dict:
+    """``changes`` as a report keeps them (``report["tempo_after"]``); ``found`` holds at least one."""
+    return {**found[0], **({"more": found[1:]} if len(found) > 1 else {})}
+
+
+def natives(report: dict, grid: TempoGrid) -> list[float]:
+    """The recording's own tempo in each stretch of ``grid``, as the parts were built; the grid's where a report does not say."""
+    parts = [report.get("second_part") or {}, *(report.get("more_parts") or [])]
+    later = (float((parts[k] if k < len(parts) else parts[0]).get("native_bpm") or a.bpm) for k, a in enumerate(grid.anchors[1:]))
+    return [float(report.get("native_bpm") or grid.anchors[0].bpm), *later]
+
+
 def of_song(bpm: float, beat0_s: float, report: dict | None) -> TempoGrid:
-    first, after = Anchor(0, float(beat0_s), float(bpm)), (report or {}).get("tempo_after")
-    if not after:
-        return TempoGrid((first,))
-    bar, at = int(after["bar"]) - 1, float(after["at_s"])
-    own = first.at_s + bar * first.bar_s
-    return TempoGrid((first, Anchor(bar, own if abs(at - own) <= SAME_S else at, float(after["bpm"]))))
+    out = [Anchor(0, float(beat0_s), float(bpm))]
+    for change in changes(report):
+        bar, at, had = int(change["bar"]) - 1, float(change["at_s"]), out[-1]
+        own = had.at_s + (bar - had.bar) * had.bar_s
+        out.append(Anchor(bar, own if abs(at - own) <= SAME_S else at, float(change["bpm"])))
+    return TempoGrid(tuple(out))
 
 
 def of_file(song: TempoGrid, entry_bar: int, beat1_s: float, intro_bars: int) -> TempoGrid:

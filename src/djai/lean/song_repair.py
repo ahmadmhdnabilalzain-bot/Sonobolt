@@ -21,7 +21,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from . import file_check, groove_loop
+from . import file_check, groove_loop, tempo_grid
 from .groove_types import BEATS, Groove, Song
 from .tempo_grid import TempoGrid
 
@@ -86,12 +86,14 @@ def of_the_song(action: str) -> bool:
 
 # --------------------------------------------------------------------------- the count
 def _change(song: Song, beat0: int, bpm: float, beats: float, factor: float = 1.0) -> dict:
-    """The song's tempo change told by a new count: ``beats`` later in both tempos, or ``factor`` times as fast. The bar cut short by it, if any, is the last one before."""
-    if not (after := song.report.get("tempo_after")):
-        return {}
-    at = float(after["at_s"]) + beats * 60.0 / float(after["bpm"])
-    bar = int(np.ceil((at - beat0 / song.rate) / (240.0 / bpm) - 0.25))
-    return {"tempo_after": {"bar": max(bar, 1) + 1, "bpm": float(after["bpm"]) * factor, "at_s": round(at, 6)}}
+    """The song's tempo changes told by a new count: ``beats`` later in every tempo, or ``factor`` times as fast. The bar cut short by one, if any, is the last one before."""
+    told, line, since, own = [], 0, beat0 / song.rate, bpm
+    for after in tempo_grid.changes(song.report):
+        at = float(after["at_s"]) + beats * 60.0 / float(after["bpm"])
+        line += max(int(np.ceil((at - since) / (240.0 / own) - 0.25)), 1)
+        since, own = at, float(after["bpm"]) * factor
+        told.append({"bar": line + 1, "bpm": own, "at_s": round(at, 6)})
+    return {"tempo_after": tempo_grid.as_after(told)} if told else {}
 
 
 def _counted(song: Song) -> Song:

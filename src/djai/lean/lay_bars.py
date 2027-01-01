@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from . import tempo_grid
 from .groove_types import BEATS, Edit, Song
 
 MOST_SPEED = 0.02
@@ -161,7 +162,7 @@ def lay(song: Song, mix: np.ndarray, stems: dict[str, np.ndarray], runs: list[tu
     drums = _mono(stems["drums"]) if "drums" in stems else None
     native = float(song.report.get("native_bpm") or song.bpm)
     grid = song.grid
-    natives = [native, *(float((song.report.get("second_part") or {}).get("native_bpm") or a.bpm) for a in grid.anchors[1:])]
+    natives = tempo_grid.natives(song.report, grid)
 
     at = song.source_at(song.beat0 / rate)
     later = [there for a in grid.anchors[1:] if (there := song.source_at(a.at_s)) is not None]
