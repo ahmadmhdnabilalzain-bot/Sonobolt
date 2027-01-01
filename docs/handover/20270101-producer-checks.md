@@ -145,8 +145,6 @@ is said without blocking `done`; `fault` is for something written that does not 
 | `glue` (43) | the voice shares a bus with drums | a bus without compressor or clipper, or past 4:1 | the score only (buses are not in the tracks) | what the bus does to the sound |
 | `throws` (44) | a send over -9 dB unmoved for 16 bars or more | no send moves up 6 dB within 2 bars before a new section | the score only | whether the throw lands on a word |
 
-Not done: none of the eight was run on a real song or a real render; a full check's time with them was not measured.
-
 **Track levels.** The renderer hands tracks over before the section levels and the master's gain; the checks put both back from its report before asking whether a part is heard. Until 1 January 2027 they did not, and read parts of real renders 4 to 5 dB too quiet, or more.
 
 **The standards lines on released records** (7 store originals as they are, their three loudest 16 s standing for drops): `true_peak` faults 6 (commercial masters often pass -1 dBTP), `tone` 3, `low_mono` 2, `peaks` 1. These are the targets for what we make, not a judgement of the records; with limits drawn at the releases' 10th and 90th percentile, some releases fall outside by construction.
@@ -160,13 +158,16 @@ own judgement of masking, not a hearing model. The other lines of `checks.py` st
 Four trials rendered and checked: song 99 club, songs 99 and 66 future rave, song 66 club v12. Nobody listened to these lines against the audio; "true" below
 is read from the score and from measurements.
 
+The margins below are read with the master's gain and the section levels back on the tracks (see "Track levels"). The first run read the tracks without them,
+about 4 dB too quiet, so it also called two chops faint that are heard.
+
 | Line | First run | Finding | Now |
 | --- | --- | --- | --- |
 | `motif`, song 99 club | fault | wrong: the song's recorded hook plays in both drops, as a take | ok |
-| `motif`, v12 | fault at bars 45, 105 | wrong: a take of the song's melody, level +3, 3.9 dB under the mix in its range | unsure at bar 89: the only lead there (oud, 112 notes) lands on the singer 93 % of the time. True; may be intended in a sung chorus drop |
-| `pads`, rave 99 and 66 | fault "cannot be heard" | wrong: 24 dB under the whole mix, 7 dB under it in its own range | ok |
-| `chops`, rave 99 | fault "cannot be heard" | too strong: 12.7 dB under in its own range | unsure, barely heard |
-| `chops`, song 99 club and v12 | unsure "no chop" | wrong: the voice is stuttered as short takes | ok on 99; v12 unsure: the cuts from bar 119 are barely heard (13 dB) |
+| `motif`, v12 | fault at bars 45, 105 | wrong: a take of the song's melody marked `lead`, at the mix's own level in its range | unsure at bar 89: the only lead there (oud, 112 notes) lands on the singer 93 % of the time. True; may be intended in a sung chorus drop |
+| `pads`, rave 99 and 66 | fault "cannot be heard" | wrong: 20 dB under the whole mix, level with it in its own range | ok |
+| `chops`, rave 99 | fault "cannot be heard" | wrong: 8 dB under in its own range | ok |
+| `chops`, song 99 club and v12 | unsure "no chop" | wrong: the voice is stuttered as short takes (v12: 3.5 to 8 dB under in their range) | ok |
 | `glue`, song 99 club and v12 | unsure "no compressor" | wrong: a clipper on the drum bus is the glue | ok |
 | `dubs`, rave 99 | unsure for two drops | wrong: those drops follow a drop | ok |
 | `vocal_space`, rave 99 and 66, bar 17 | fault | true: no send, move or effect, and the voice alone falls 22 to 68 dB within 0.45 s of a phrase | unchanged |
