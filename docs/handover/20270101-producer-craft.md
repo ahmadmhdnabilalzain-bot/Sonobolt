@@ -19,7 +19,7 @@
 - `kn.all_examples("remix")`, or `kn.examples("remix", facts)`.
 
 ## How it was checked
-- `pytest tests/test_lean_knowledge*.py`: 564 passed. This checks the form (fields, ids, sources present, no house wording in craft,
+- `pytest tests/test_lean_knowledge*.py`: 568 passed. This checks the form (fields, ids, sources present, no house wording in craft,
   no booth control that does not exist). It does not check that a source says what an entry says.
 - Nothing was heard, and no entry is accepted by ear. The `measured` entries rest on the lead's figures, which I did not
   re-measure; they count what four remixes did, not that it sounds better.
