@@ -72,6 +72,7 @@ HELPS = {
     "straight": {"intro_steady", "intro_gaps", "clicks", "true_peak"},
     "added_beat": {"intro_level", "intro_steady", "intro_gaps"},
     "unvoiced": {"intro_vocal"},
+    "clean_loop": {"intro_vocal"},  # an opening whose voice ``unvoiced`` left: bars nobody sings on (``best_edit`` asks)
     # a repeated opening that is uneven, thin or out of step; not intro_vocal: its own voice has the rung above
     "song_loop": {"intro_level", "intro_bass", "intro_steady", "intro_gaps", "intro_phrase", "intro_end"},
     "in_step": {"intro_phrase"},   # only a loop at least as good on every count: ``loops_no_worse``
@@ -1460,6 +1461,16 @@ def ladder(song: Song, groove: Groove, loop: Groove | None, trace: list, seed: i
                 ),
                 "auto",
             )
+        if len(loop.report.get("segments") or []) == 1 and not loop.report.get("chosen"):
+            yield (                           # the song's own whole opening, where its voice cannot be taken out
+                "clean_loop",
+                lambda: _with_beat(
+                    song, _cleaned(song, _module("groove_loop").build(
+                        song, n_bars=loop.n_bars, own_opening=False, clean=True, **_verse(song), **_scene(song)), trace),
+                    trace, seed, swap=False
+                ),
+                "auto",
+            )
         if len(loop.report.get("segments") or []) > 1 and not loop.report.get("chosen"):   # a short opening repeated
             yield (
                 "song_loop",
@@ -1561,6 +1572,17 @@ def voice_left_over(attempt: dict) -> bool:
     return any(c.name == "intro_vocal" for c in failures(attempt["checks"]))
 
 
+def _bar_new_faults(tried: list[dict], trace: list) -> None:
+    """The last attempt plays other bars than the song's opening: it is taken only when it has no fault the best attempt
+    before it lacks, however the two rank."""
+    new = ({c.name for c in failures(tried[-1]["checks"])}
+           - {c.name for c in failures(min(tried[:-1], key=order)["checks"])})
+    if new:
+        tried[-1]["barred"] = True
+        trace.append({"stage": f"attempt:{tried[-1]['label']}", "seconds": 0.0, "decision": "not taken",
+                      "reason": f"it brings a fault the intro did not have: {', '.join(sorted(new))}"})
+
+
 def best_edit(
     song: Song,
     trace: list,
@@ -1580,8 +1602,12 @@ def best_edit(
     ladder_added = False
     while steps:
         label, make, shape = steps.pop(0)
+        if label == "clean_loop" and not all(voice_left_over(t) for t in tried):
+            continue                          # only for a voice every attempt so far has left
         try:
             tried.append(_attempt(label, make, shape, song, trace, seed, debug, sung=sung))
+            if label == "clean_loop" and len(tried) > 1:
+                _bar_new_faults(tried, trace)
         except (
             Exception
         ) as exc:  # one rung that cannot be built is not the song's failure
@@ -1611,7 +1637,7 @@ def best_edit(
                 if t["decision"] in ("failed", "skipped") and t["reason"]
             )
         )
-    return min(tried, key=order), tried, loop                        # ties: the earlier rung
+    return min((t for t in tried if not t.get("barred")), key=order), tried, loop       # ties: the earlier rung
 
 
 def summarise(attempt: dict) -> dict:
