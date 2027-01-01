@@ -28,13 +28,13 @@ sound); the tables were added after the promises builder showed that the words a
 Left: a variant cannot change which roles play, so "slap leaves the chords out of its drops" stays words and arrangements.
 
 ## Tried on a real song
-`docs/proof/producer-house-s99/`: a hand-written score for store song 99 by the owner's rules of 1 January (DJAI-701 to
-705), on the join at `c7f551a7`: 36 checks ok, 6 unsure, 0 faults, 2 not measured; all 11 distinct sung lines; the drop is
-the song's own recorded hook. Set beside the human remix of the same song in the README there. Heard only by a listening
-model; no person has heard it.
+`docs/proof/producer-house-s99/`: a hand-written score for store song 99, drop on the song's recorded hook: 44 checks ok,
+10 unsure, 1 fault (the motif check does not see a recorded lead), 75 % of the distinct lines by `voice_plan.share` (an
+earlier count of mine, "all 11 lines", was wrong: that version kept 60 %). Width and 2-8 kHz are given before and after
+beside 243 releases there. A hit still loses 4.7 dB of attack in the master. No person has heard it.
 
-The style file took from it: the drop's tune is the song's recording (never the sung line on a piano or synth), the song's
-own instruments stay under the singer with the bass held back, and the arrangement `piano: the song's hook is the drop`.
+The style file took from it: the drop's tune is the song's recording, the song's own instruments stay under the singer, the
+bass runs through, and the arrangement `piano: the song's hook is the drop`.
 
 ## Later the same day
 - From one house remix of a sung disco song (read by the lead from its split parts; an example, not a standard): three drum
