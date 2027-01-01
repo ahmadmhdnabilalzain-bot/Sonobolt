@@ -1298,17 +1298,19 @@ def _mastered(score: dict, after=None, **master) -> SimpleNamespace:
     return out
 
 
-@pytest.mark.parametrize("told, state", [({}, "ok"), ({"lost": 2.8}, "ok"), ({"lost": 3.5}, "unsure"), ({"max_limiting_db": 7.0}, "unsure"), ({"clip_db": 4.0}, "unsure")])
+@pytest.mark.parametrize("told, state", [({}, "ok"), ({"lost": 2.0}, "ok"), ({"lost": 2.8}, "ok"), ({"lost": 3.5}, "unsure"), ({"max_limiting_db": 7.0}, "unsure"), ({"clip_db": 4.0}, "unsure")])
 def test_what_the_master_took_is_shown_and_is_no_fault_while_the_hits_stand(told, state):
     """The finished file is judged (attack 5 dB, peak over average 9), not how much of it the master took."""
     got = checks.check(_mastered(_score(), **dict(told)), _score(), MATERIAL, only=("limiter",))[0]
     assert got.state == state and "rise" in got.text, got
+    if told == {"lost": 3.5}:                                       # the remark names the stage and what stands in it
+        assert "in the master" in got.text and "limiter takes 2.0 dB" in got.text and "clipper 1.0 dB" in got.text, got
 
 
 def test_hits_pressed_flat_are_a_fault_whatever_the_master_says():
     out = _mastered(_score(), after=lambda m: np.clip(m * 30, -0.5, 0.5), lost=0.0)
     got = checks.check(out, _score(), MATERIAL, only=("limiter",))[0]
-    assert got.state == "fault" and got.bar == 21, got
+    assert got.state == "fault" and got.bar == 21 and "rise only" in got.text, got          # the attack itself catches it
 
 
 def _lead_at(db_over_drums: float, who: str = "hook", rival: float = 0.0):

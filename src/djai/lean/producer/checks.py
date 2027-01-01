@@ -1730,7 +1730,8 @@ def _limiter(r: _Remix) -> Line:
             wrong.append((part, f"{part['name']} is pressed to {peaks:.1f} dB of peak over average, {least:g} at least"))
     took, clipped = r.mastered.get("max_limiting_db"), r.mastered.get("clip_db")
     lost = [float(row["attack_lost_db"]) for row in r.mastered.get("sections") or [] if "attack_lost_db" in row]
-    doubts = ([f"the master takes {max(lost):.1f} dB of the hits' attack"] if lost and max(lost) > LOSS_WARN_DB else []) + (
+    stage = " and ".join(([f"limiter takes {float(took):.1f} dB"] if took is not None else []) + ([f"clipper {float(clipped):.1f} dB"] if clipped is not None else []))
+    doubts = ([f"{max(lost):.1f} dB of the hits' attack is lost in the master" + (f" ({stage})" if stage else "")] if lost and max(lost) > LOSS_WARN_DB else []) + (
         [f"the limiter takes {float(took):.1f} dB"] if took is not None and _beyond(r, "limiting", float(took)) > 0 else []) + (
         [f"the clipper is {float(clipped):.1f} dB deep"] if clipped is not None and _beyond(r, "clip", float(clipped)) > 0 else [])
     said = "; ".join(told) + ("" if took is None else f"; the limiter takes {float(took):.1f} dB") + (f", the master takes {max(lost):.1f} dB of attack" if lost else "")

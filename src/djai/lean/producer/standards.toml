@@ -361,12 +361,6 @@ why = "only whole mixes were measured on releases; split parts leak"
 what = "loudness of each style from a measurement"
 why = "none found published and the releases are not sorted by style"
 
-# ------------------------------------------------------------------------------------------------ withdrawn: the desk does not judge these
-[[withdrawn]]
-id = "attack_loss"
-high = 1.0
-why = "the lead's 1 dB rule, withdrawn on 1 January 2027 for the attack on the finished mix; kept unchanged for checks.py, whose owner drops it"
-
 # ------------------------------------------------------------------------------------------------ examples, no pass mark
 [[example]]
 what = "kick bodies of released remixes"

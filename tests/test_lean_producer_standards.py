@@ -301,3 +301,12 @@ def test_what_counts_as_lead_when_who_leads_is_read():
     assert lead({"sound": "pad.warm", "role": "lead", "play": [{"pattern": "x"}]}, "lead") != "lead"   # a pad is no lead
     assert lead({"sound": "bass.house", "play": [{"tune": "riff"}]}, "bass") == "bass"
     assert lead({"part": "melody", "role": "texture"}, "texture") == "texture"
+
+
+def test_the_engineer_reads_who_leads_as_the_checks_do():
+    """The louder of the lead tracks and the singer: a quiet lead under the singer is not the one to lift."""
+    roles = {"hook": "lead", "voice": "voice", "kick": "kick"}
+    sung = {"tracks": {"hook": {"over lead": 0.1}, "voice": {"over lead": 1.0}, "kick": {"over lead": 0.3}}}
+    played = {"tracks": {"hook": {"over lead": 1.0}, "voice": {"over lead": 0.1}}}
+    assert standards.leader(sung, roles) == "voice" and standards.leader(played, roles) == "lead"
+    assert standards.leader({"tracks": {"kick": {"over lead": 0.3}}}, roles) is None
