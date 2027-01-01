@@ -44,9 +44,9 @@ part of the drop of a human remix of store song 66.
 | organ_stab | -10.7 | 17.1 | -3.9 | -2.4 | -3.8 | 7.1 |
 
 All in dB; level is against the whole passage, side against the middle by band, the gap is between band shapes from 100 Hz to
-10 kHz. Before the shaping rounds the first four had gaps of 10.2, 9.4, 18.4 and 12.6.
+10 kHz. Measured after the touch fix (fixed gains and compressor threshold), on the joined tree.
 
-Still off: the pianos and electric pianos are over the remix's shape at 250 to 650 Hz and far under it above 4 kHz (felt by
+Still off: the pianos and electric pianos are over the remix's shape in the low middle and far under it above 4 kHz (felt by
 design). Part of that is not the sound: the reference holds every pitched instrument of the record (and what the splitter
 leaked of hats and bass), and the judge voices its chords from G3. The level is the style's balance for chords.
 
