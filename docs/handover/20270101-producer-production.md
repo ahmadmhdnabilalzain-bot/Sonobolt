@@ -100,8 +100,20 @@ wide bell, or by level where one track holds 60 % of the third. A dry run on son
 third octaves 1.0 -> 0.0 beyond, peak over average 14.7 -> 14.3, loudness -14.7 -> -14.4 LUFS, held by the renderer's 1 dB
 attack limit.
 
-**To do:** rerun `mend` on songs 66, 99 and 21 from the example scores as they were at `14176da8` once the devices mend (and
-the renderer's 1 dB limit) is in; send the same table as above.
+### Rerun on the devices mend (`31013ddb` on train 2; this is the table that counts)
+
+Start scores: the example scores as at `14176da8`; loop at `521c8eab`. Measured, not heard.
+
+| Song | LUFS, loudest 8 bars | Quietest drop | Peak over average | Attack | What stopped it | Marks |
+|---|---|---|---|---|---|---|
+| 99 (house) | -9.5 | -11.6 -> -11.2 | 11.6 -> 10.9 | 9.2 -> 7.1 | the renderer's quiet-section rule, 0.5 dB under the asked -9 | all but loudness (0.2 dB) |
+| 66 (club) | -9.0 | -9.5 -> -9.6 | 8.6 -> 9.4 | 13.0 -> 11.6 | the 9 dB peak-over-average floor | all met |
+| 21 (Afro house) | -10.4 | -11.1 -> -11.2 | 10.0 -> 10.5 | 5.8 -> 6.3 | no floor: the loop dropped a round that gained 0.1 dB | all but loudness (0.2 dB) |
+
+The threshold that dropped that round is lowered since; not re-run. On song 99 one track holds the peaks: the clap (peak -1.5
+dBFS, 28 dB over its own average, 14 dB under the mix, 5 dB under the bass; 33 to 47 % of the highest peaks, kick 28 to 37 %).
+Released drops: mix peak over average 8.3 and 9.1 dB, whole drum part 12.5 and 19.6 (two remixes). The cure is on the clap's
+own track; the loop does not yet act on a single track for peaks.
 
 ## Missing
 
