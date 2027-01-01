@@ -6,7 +6,8 @@
 88 to 112 BPM (usual 95), four variants told apart by name prefix (classic, pop, moombahton, perreo; no prefix serves all), 41 drum
 patterns (one an empty bar: the kick leaves), 6 bass and 5 chord rhythms, maqam rule, four arrangements, transitions, balance, duck, sends, width, -8.5 LUFS.
 Research and sources: `docs/research/STYLE-REGGAETON.md`. The branch stands on the club builder's commit (`c1249db8`);
-`styles.py` is unchanged; their later commit `c47f8d6e` is merged in.
+`styles.py` is unchanged; their later commits up to `2ae8dc32` are merged in. Ledger number of the style work: DJAI-685
+(my first two commit messages say 686, copied from the format's first version).
 
 ## How it was measured
 

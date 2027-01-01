@@ -328,7 +328,7 @@ name = "arabic: khaleeji dum"
 sound = "perc"
 want = "low frame drum or darbuka dum"
 energy = [0.2, 1.0]
-pattern = "X..x....X..x...."         # S10: dum on 1 and 4 of each half bar, on the kick and the first snare (other charts differ)
+pattern = "X..x....X..x...."         # S10: dum on 1 and 4 of each half bar, on the kick and the first snare (some charts add a second tek at the end)
 
 [[drums]]
 role = "percussion"

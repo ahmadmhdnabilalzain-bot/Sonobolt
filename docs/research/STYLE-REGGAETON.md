@@ -1,6 +1,6 @@
 # Reggaeton as a remix style for the producer
 
-Researched 1 January 2027 for `src/djai/lean/producer/styles/reggaeton.toml` (DJAI-686). The file is **implemented**; where its drum
+Researched 1 January 2027 for `src/djai/lean/producer/styles/reggaeton.toml` (DJAI-685). The file is **implemented**; where its drum
 hits land is **measured** (last section); **nobody has heard any of it**. "ours" below means our judgement, not a source.
 
 ## How far to trust the sources
@@ -90,8 +90,8 @@ baladi    D . D . . . T . D . . . T . . .     all but the second dum on 3
 
 What follows (ours):
 
-- **Khaleeji and malfuf songs** sit on the dembow with no change of feel; play the dum low and the tek with claps. Khaleeji charts
-  disagree: the one the club style uses puts dums on steps 1, 7 and 13, which also fall on a kick or a snare.
+- **Khaleeji and malfuf songs** sit on the dembow with no change of feel; play the dum low and the tek with claps. Another chart
+  ends the figure with two teks (steps 7 and 8); the second is off the dembow, so keep it soft (ours).
 - **Maqsum, saidi, baladi**: the stroke on 3 falls one sixteenth before the snare on 4 and can sound like a stumble. Keep it as a
   ghost, or drop it; never move the snare to meet it.
 - One Arabic line at a time, quieter than the dembow snare, panned a little off centre. The song's own percussion is a part of it:
