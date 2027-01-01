@@ -206,8 +206,8 @@ def _make(name: str, voice, tail: float, glides: bool, trim: float = 0.0):
             key = (line.notes, line.n, line.close)
             if key not in done:
                 mid, side = voice(line, values)
-                gain = line.slide([_level(name, voice, n[2], values, rate) for n in line.notes], _slide_of(values))
-                gain *= 10 ** (trim / 20)                              # after levelling, which would undo it inside the voice
+                off = 10 ** (trim / 20)                 # a very short sound stands under the others, or it passes full scale
+                gain = line.slide([_level(name, voice, n[2], values, rate) * off for n in line.notes], _slide_of(values))
                 fade = min(int(line.close * rate), line.n)             # to exactly 0: a cut note, or what the filters hold
                 gain[line.n - fade:] *= 0.5 + 0.5 * np.cos(np.pi * np.arange(1, fade + 1) / fade)
                 side = 0.0 if side is None else side
@@ -227,8 +227,7 @@ def _p(low, high, default, words):
 
 
 def _add(name: str, voice, words: str, low: float, high: float, tail: float, params: dict, trim: float = 0.0) -> None:
-    make = _make(name, voice, tail, "glide" in params or "slide" in params, trim)
-    register(Sound(f"bass.{name}", "notes", "bass", words, make, "own synth", low, high, params))
+    register(Sound(f"bass.{name}", "notes", "bass", words, _make(name, voice, tail, "glide" in params or "slide" in params, trim), "own synth", low, high, params))
 
 
 _add("sub", _sub, "Clean deep sub, a sine on the note (33 to 196 Hz): 90 to 93 % of the energy in the fundamental, 0 to 1 % above 200 Hz; steady while held; the floor under a busy drop or a second bass.",
@@ -271,5 +270,5 @@ for _f in bass_gen.FAMILIES:
     _add(_f.name, partial(bass_gen.voice, _f), _f.words, _f.low, _f.high, _f.release, {
         "weight": _p(0, 1, _f.weight, "how much clean sub against the rest"), "grit": _p(0, 1, _f.grit, "drive and upper harmonics, heard on a phone"),
         "punch": _p(0, 1, _f.punch, "pitch fall, snap and click at the start"), "length": _p(0.1, 8, _f.length, "seconds to fall 20 dB"),
-        "slide": _p(0, 0.5, _f.slide, "seconds into an overlapping note; one step at 128 bpm is 0.117"), "width": _p(0, 1, _f.width, "stereo above 200 Hz")},
-         trim=_f.trim)
+        "slide": _p(0, 0.5, _f.slide, "seconds into an overlapping note; one step at 128 bpm is 0.117"), "width": _p(0, 1, _f.width, "stereo above 200 Hz"),
+        "hollow": _p(0, 1, 0.0, "1: only octaves and fifths above the note, no third or seventh on a singer (the driven part)")}, _f.trim)
