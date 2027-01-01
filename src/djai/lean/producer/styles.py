@@ -872,8 +872,8 @@ def suits(material, mood: str = "", hand_drums: bool | None = None, plucked: boo
     best, worst = rated[:3], rated[-1]
     out = [{"name": x["name"], "variant": x["variant"], "bpm": x["bpm"], "stretch": x["stretch"], "score": round(min(max(x["raw"], 0.0), 1.0), 3),
             "reason": "; ".join([x["tempo"], *x["pros"][:2], *x["cons"][:1]])} for x in best]
-    against = worst["cons"][:2] or ["the others fit it better"]
-    return {"suits": out, "not": {"name": worst["name"], "reason": "; ".join(against if worst["within"] else [worst["tempo"], *against])},
+    against = worst["cons"][:2] or ["nothing speaks against it but that the others fit it better"]
+    return {"suits": out, "not": {"name": worst["name"], "reason": "; ".join([worst["tempo"], *against])},
             "note": NOTE}
 
 

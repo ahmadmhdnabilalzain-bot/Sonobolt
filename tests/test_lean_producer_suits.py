@@ -17,7 +17,7 @@ def test_three_styles_in_order_each_with_variant_tempo_and_reason_and_one_that_d
     for x in found["suits"]:
         style = styles.style(x["name"], x["variant"] or None)
         assert style.tempo.low <= x["bpm"] <= style.tempo.high and x["reason"] and "\n" not in x["reason"]
-    assert found["not"]["name"] not in names(found) and found["not"]["reason"]
+    assert found["not"]["name"] not in names(found) and "BPM" in found["not"]["reason"]
     assert "judgement" in found["note"]
 
 
