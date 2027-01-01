@@ -62,7 +62,7 @@ def test_the_dembow_never_moves():
     for p in snares:
         for bar in _bars(p.pattern):
             assert {3, 11} <= set(bar), p.name
-            assert p.name.startswith("clap on") or DEMBOW <= set(bar), p.name
+            assert p.name == "clap on 4 and 12" or DEMBOW <= set(bar), p.name
             assert not any(bar.get(s, 0) >= 0.55 for s in BACKBEAT), p.name        # nothing like a snare on 2 and 4
 
 
@@ -72,7 +72,7 @@ def test_enough_variants_of_every_layer():
     assert len([p for p in loops if p.role == "snare"]) >= 4
     assert len([p for p in loops if p.role == "hats"]) >= 4
     assert len([p for p in loops if p.name.startswith("shaker")]) >= 4
-    assert len([p for p in loops if p.sound == "perc" and "shaker" not in p.want and p.name != "moombahton: tambourine"]) >= 4
+    assert len([p for p in loops if p.sound == "perc" and "shaker" not in p.want and p.name != "tambourine"]) >= 4
     assert len([p for p in STYLE.drums if p.fill and "timbale" in p.name]) >= 4
 
 
@@ -80,6 +80,14 @@ def test_arrangements_end_higher_than_they_start_and_the_voice_has_room():
     for a in STYLE.arrangements:
         sung = [s for s in a.sections if "voice" in s.roles]
         assert sung and sung[-1].energy > a.sections[0].energy, a.name
+
+
+def test_a_variant_keeps_to_itself():
+    assert STYLE.variants == ("classic", "moombahton", "perreo", "pop")
+    for variant in STYLE.variants:
+        mine = styles.style("reggaeton", variant)
+        assert {p.variant for p in mine.drums} <= {"", variant} and [a.variant for a in mine.arrangements] == [variant]
+        assert mine.tempo.low <= mine.tempo.usual <= mine.tempo.high
 
 
 def test_tempo_decides_how_a_source_is_taken():
