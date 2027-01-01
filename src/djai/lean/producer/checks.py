@@ -11,12 +11,15 @@ Nothing here is a listening verdict. The lines marked LEAD in the handover page 
 """
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import cached_property
 
 import numpy as np
 import soxr
+from scipy.fft import rfft
 from scipy.ndimage import gaussian_filter1d, uniform_filter1d
 from scipy.signal import butter, find_peaks, freqz, resample_poly, sosfilt, sosfiltfilt, welch
 
@@ -57,7 +60,8 @@ def _db(power: float) -> float:
 
 
 def _mono(x: np.ndarray) -> np.ndarray:
-    return np.asarray(x, np.float32).mean(axis=1) if x.ndim == 2 else np.asarray(x, np.float32)
+    x = np.asarray(x, np.float32)
+    return (x[:, 0] + x[:, 1]) * np.float32(0.5) if x.ndim == 2 else x          # many times faster than a mean over the pair
 
 
 def _power(x: np.ndarray, size: int, hop: int) -> np.ndarray:
@@ -68,7 +72,7 @@ def _power(x: np.ndarray, size: int, hop: int) -> np.ndarray:
     out = np.empty((n, size // 2 + 1), np.float32)
     frames = np.lib.stride_tricks.sliding_window_view(padded, size)[::hop][:n]
     for a in range(0, n, 2048):
-        out[a:a + 2048] = np.abs(np.fft.rfft(frames[a:a + 2048] * window, axis=1)) ** 2
+        out[a:a + 2048] = np.abs(rfft(frames[a:a + 2048] * window, axis=1, workers=-1)) ** 2
     return out / size ** 2
 
 
@@ -252,6 +256,22 @@ class _Remix:
         if key not in self._takes:
             self._takes[key] = np.asarray(self.material.take(part, a, b, bpm, stretch, pitch), np.float32)
         return self._takes[key]
+
+    def fetch(self) -> None:
+        """Every stretch of the song that the lines will ask for, made side by side (each is a program of its own)."""
+        wanted = [(p, 1, self.material.bars + 1, self.material.bpm, 1, 0) for p in ("voice", "drums", "bass", "music", "melody") if p in self.material.parts]
+        for t, p in self.takes:
+            how = (*p["take"], self.bpm, p.get("stretch", 1), p.get("pitch", 0))
+            wanted += [(part, *how) for part, there in ((t["part"], t["part"] in VOICE_PARTS), ("drums", t["part"] != "drums"))
+                       if there and part in self.material.parts]
+
+        def one(key):
+            try:
+                self.take(*key)
+            except Exception:  # noqa: BLE001 - the line that needs it asks again and says what is wrong
+                pass
+        with ThreadPoolExecutor(os.cpu_count() or 1) as pool:
+            list(pool.map(one, dict.fromkeys(wanted)))
 
     # places
     def seconds(self, bar: float) -> float:
@@ -717,6 +737,20 @@ def _found(r: _Remix, part: str) -> list[trace.Run]:
     return r._takes["trace", part]
 
 
+def _would_see_drums(r: _Remix) -> bool:
+    """Would the trace find this song's drums in this remix? 16 bars of them are laid into the middle of a copy of the mix,
+    6 dB under what plays there, and looked for: on some songs it finds them all, on others none."""
+    bars = min(16, r.material.bars, int(r.last - r.first))
+    song_at, at = 1 + (r.material.bars - bars) // 2, r.first + int(r.last - r.first - bars) // 2
+    drums = _mono(r.take("drums", song_at, song_at + bars, r.bpm))
+    under = r.mix.mono[r.frame(at):r.frame(at) + len(drums)].copy()
+    n = len(under)
+    level = float(np.sqrt(np.mean(under ** 2) / (np.mean(drums[:n] ** 2) + 1e-12)))
+    probe = trace.Mix(under + drums[:n] * (0.5 * level), r.rate, r.bpm)
+    song = _mono(r.take("drums", 1, r.material.bars + 1, r.material.bpm))
+    return sum(run.bars for run in trace.straight(probe.places(song, r.rate, r.material.bpm))) >= 0.5 * bars
+
+
 def _bar_names(bars: list[int]) -> str:
     """``[3, 4, 5, 9]`` -> "3-5, 9"."""
     out: list[list[int]] = []
@@ -768,8 +802,11 @@ def _old_drums_trace(r: _Remix) -> Line:
     first = int(round(r.first))
     bars = sorted({first + run.first + k for run in _found(r, "drums") for k in range(run.bars)} - written)
     if not bars:
-        return Line("old_drums_trace", OK, None, "The song's drum part is found nowhere in the finished mix in straight lines of 4 bars or more. A LEAD: old drums under "
-                    "louder new ones, or single old hits, are not seen this way.")
+        if not _would_see_drums(r):
+            return Line("old_drums_trace", MISSING, None, "This way is blind here: 16 bars of the song's drums laid into a copy of this remix are not found either "
+                        "(they repeat too closely, or the new parts cover them). ``old_drums`` reads the takes.")
+        return Line("old_drums_trace", OK, None, "The song's drum part is found nowhere in the finished mix in straight lines of 4 bars or more, though 16 bars of it "
+                    "laid into a copy, 6 dB under the remix, are found. A LEAD: quieter old drums, or single old hits, are not seen this way.")
     voice = {first + run.first + k for run in (_found(r, "voice") if "voice" in r.material.parts else []) for k in range(run.bars)}
     alone = [b for b in bars if b not in voice]
     state = FAULT if len(alone) >= NEED_BARS else UNSURE
@@ -1135,7 +1172,8 @@ def _give_way(x: np.ndarray, voice: np.ndarray, role: str, made: dict) -> np.nda
     if setting is None:
         return x
     if setting not in made:
-        made[setting] = Room(voice, setting)
+        made[setting] = Room(setting)
+        made[setting].listen(voice)
     out = x.copy()
     made[setting].give_way(out, 0)
     return out
@@ -1526,6 +1564,8 @@ def check(rendered, score: dict, material, only: tuple[str, ...] | None = None) 
     """Every line about this remix, in the order of ``NAMES``; ``only``: some of them. A line that cannot be read says
     ``not measured`` and why, and never counts as passed."""
     remix = _Remix(rendered, score, material)
+    if only is None:
+        remix.fetch()
     out = []
     for name in only or NAMES:
         try:
