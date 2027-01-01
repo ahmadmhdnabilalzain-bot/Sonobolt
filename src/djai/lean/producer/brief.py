@@ -15,14 +15,16 @@ A neighbour's part that is not in the checkout is said to be missing in its bloc
 from __future__ import annotations
 
 import importlib
+import json
+import re
 
 from .. import knowledge
 from ..booth import fx_registry
-from . import score, sound_registry
+from . import score, sound_registry, working_order
 
 PLANNING_ENTRIES, REVISING_ENTRIES = 60, 12
 MOST_TOKENS = 80_000                                # of the cached part: over this, ``plan`` says so
-POOL_STYLES = {"club": ("edm",), "afro_house": ("house",)}        # the pool's names for the studio's styles, where they differ
+POOL_STYLES = {"club": ("edm",), "afro_house": ("house", "afro house"), "reggaeton": ("moombahton",)}   # the pool's names, where they differ
 
 WHO = """You are a senior music producer and remixer, the producer of this studio. You are given one song, already split into its parts,
 and you make a new record out of it: a total remix. You write it as a score; the studio plays your score exactly, measures
@@ -69,13 +71,32 @@ def _sounds() -> str:
     return hits.compact(listed) if hits else listed
 
 
-def _devices() -> str:
-    """The devices, once a score can ask for one (its manual names them then): telling him of them before would only mislead."""
-    if "devices" not in (score.__doc__ or ""):
+def _setting(name: str, p) -> str:
+    """A device's setting in a few characters: its range or choices, the usual value in brackets."""
+    if hasattr(p, "low"):
+        return f"{name} {p.low:g}..{p.high:g} ({p.default:g})"
+    if hasattr(p, "options"):
+        said = [o if isinstance(o, str) else json.dumps(o) for o in (*p.options, p.default)]
+        return f"{name} {'|'.join(said[:-1])} ({said[-1]})"
+    shape = re.search(r"\[.*\]", p.words)
+    return f"{name} {shape.group(0)}, ..." if shape and "..." not in shape.group(0) else f"{name} {shape.group(0) if shape else ''}".strip()
+
+
+def _devices(ranked: list[str]) -> str:
+    """One line a device a ``strip`` may hold, and the usual chain of each role. Only once a score can ask for one (its
+    manual names them then): telling him of them before would only mislead."""
+    devices = optional("devices") if "devices" in (score.__doc__ or "") else None
+    if not devices:
         return ""
-    devices = optional("devices")
-    manual = getattr(devices, "manual", None)
-    return manual() if manual else ""
+    rows = ['THE DEVICES (in a "strip": [{"kind": ..., setting: value}]; a setting left out is at its usual value, in brackets)']
+    rows += [f"- {kind} ({re.split(r'[:;.]', device.words)[0]}): "
+             + ", ".join(_setting(name, p) for name, p in device.PARAMS.items() if name != "key")
+             for kind, device in devices.KINDS.items() if kind not in devices.NOT_IN_A_STRIP]
+    style = next((s for s in (*ranked, "house") if s in devices.STYLES), devices.STYLES[0])
+    chains = {role: ">".join(d.kind for d in devices.preset(role, style).set["steps"]) for role in score.ROLES}
+    rows.append(f"The usual chain of each role in {style}, what a track without \"strip\" gets: "
+                + "; ".join(f"{role} {chain}" for role, chain in chains.items() if chain))
+    return "\n".join(rows)
 
 
 def _styles(material, style: str) -> tuple[str, str, list[str]]:
@@ -98,16 +119,18 @@ def _example(wanted: list[str]) -> str:
     return examples.text(next((n for n in wanted if n in have), have[0])) if have else ""
 
 
-def blocks(task: str, material, *, style: str = "any", protocol: str, heard: str = "") -> list[tuple[str, str]]:
-    """The cached part, block by block, in the order he reads it. ``heard``: what the ears said about the original."""
+def blocks(task: str, material, *, style: str = "any", protocol: str, heard: str = "", order: bool = False) -> list[tuple[str, str]]:
+    """The cached part, block by block, in the order he reads it. ``heard``: what the ears said about the original. ``order``:
+    the owner's working order (the rules for the whole song, the fifty steps, the song's lines by number)."""
     styles, fits, ranked = _styles(material, style)
     effects = fx_registry.manual()
     if effects:
         effects = ("ON A TRACK of yours an effect is {\"fx\": [{\"kind\": ..., \"at\": remix bar, \"beats\": how long, settings}]}; \"mix bar\" below "
                    "means remix bar.\n" + effects)
-    out = [("who you are", WHO), ("how to think", THINK), ("the answer", protocol), ("the score", (score.__doc__ or "").strip()),
-           ("the sounds", _sounds()), ("the effects", effects), ("the devices", _devices()), ("the styles", styles),
-           ("the song", "THE SONG\n" + material.text()), ("what was heard", heard), ("how the styles fit", fits),
+    rules, steps, lines = (working_order.RULES, working_order.block(), working_order.lines_block(material)) if order else ("", "", "")
+    out = [("who you are", WHO), ("how to think", THINK), ("the whole song first", rules), ("the fifty steps", steps), ("the answer", protocol), ("the score", (score.__doc__ or "").strip()),
+           ("the sounds", _sounds()), ("the effects", effects), ("the devices", _devices(ranked)), ("the styles", styles),
+           ("the song", "THE SONG\n" + material.text()), ("the lines of the song", lines), ("what was heard", heard), ("how the styles fit", fits),
            ("an example score", _example(ranked)),
            ("your task", f"YOUR TASK\n{task}" + (f"\nThe style is {style}." if style != "any" else ""))]
     return [(name, body) for name, body in out if body]

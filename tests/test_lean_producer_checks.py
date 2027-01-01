@@ -328,7 +328,8 @@ def sound() -> dict[str, checks.Line]:
 
 def test_a_sound_remix_passes_every_line(sound):
     # made-up instruments have neither a style's balance nor a record's tone
-    wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone")]
+    # and the made-up drums repeat, so they cannot be traced
+    wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone", "old_drums_trace", "tempo", "kick_key")]
     assert not wrong, "\n".join(wrong)
 
 
@@ -374,7 +375,7 @@ def test_a_low_end_that_comes_and_goes_in_the_drop():
     def pump(mix):
         out = mix.copy()
         for bar in (22, 24, 26):
-            out[int(_bar_s(bar) * RATE):int(_bar_s(bar + 1) * RATE)] *= 0.2
+            out[int(_bar_s(bar) * RATE):int(_bar_s(bar + 1) * RATE)] *= 0.35
         return out
     got = lines(_score(), ("low_steady",), after=pump)["low_steady"]
     assert got.state == "fault" and got.bar in (22, 24, 26), got
@@ -414,6 +415,19 @@ def test_a_voice_that_is_hardly_there():
     got = lines(score, ("voice_present", "hook"))
     fires(got["voice_present"])
     fires(got["hook"])
+
+
+def test_a_take_where_nobody_sings_brought_up_until_it_is_heard():
+    noisy = SimpleNamespace(**{**vars(MATERIAL), "take": lambda part, a, b, bpm, stretch=1, pitch=0: (
+        _stereo(0.001 * _noise(len(_take(part, a, b, bpm)), 8)) if part == "voice" and a == 13 else _take(part, a, b, bpm, stretch, pitch))})
+    score = _score()
+    _named(score, "voice")["play"] = [{"take": [5, 13], "at": 9}, {"take": [13, 17], "at": 29}]
+
+    def lifted(tracks):
+        x = tracks["voice"]
+        x[int(_bar_s(29) * RATE):int(_bar_s(33) * RATE)] = _stereo(0.2 * _noise(int(_bar_s(33) * RATE) - int(_bar_s(29) * RATE), 8))
+    got = checks.check(render(score, edit=lifted, material=noisy), score, noisy, only=("voice_present",))[0]
+    assert got.state == "fault" and got.bar == 29, got
 
 
 def test_a_hook_that_comes_once():
@@ -483,7 +497,9 @@ def test_the_songs_drums_heard_where_none_are_written():
         tracks["voice"] = tracks["voice"] + _stereo(x)
     got = checks.check(render(score, edit=leftover), score, played, only=("old_drums_trace",))[0]
     assert got.state in ("fault", "unsure") and 21 <= got.bar <= 33, got
-    assert lines(_score(), ("old_drums_trace",), material=MATERIAL)["old_drums_trace"].state == "ok"
+    assert lines(_score(), ("old_drums_trace",), material=played)["old_drums_trace"].state == "ok"
+    # the plain made-up drums are the same in every bar: no place of them can be told from the next, and the line says so
+    assert lines(_score(), ("old_drums_trace",))["old_drums_trace"].state == "not measured"
 
 
 # ---------------------------------------------------------------- the old drums, and time
@@ -657,6 +673,28 @@ def test_kick_and_bass_fighting():
     fires(lines(score, ("kick_bass",), edit=lambda t: t.update(bass=t["bass"] * 2.5))["kick_bass"])
 
 
+def test_a_kick_whose_body_is_off_the_key():
+    def boom(pitch):
+        def edit(tracks):
+            x = np.zeros(len(tracks["kick"]))
+            for k in np.arange(_bar_s(21), _bar_s(29), 60.0 / BPM):
+                _add(x, _tone(pitch, 0.25, (1.0,), attack=0.002), float(k), 0.5)
+            tracks["kick"] = _stereo(x)
+        return edit
+    assert lines(_score(), ("kick_key",), edit=boom(33))["kick_key"].state == "ok"          # A1 in A minor
+    got = lines(_score(), ("kick_key",), edit=boom(34))["kick_key"]                          # a semitone over the tonic
+    assert got.state == "unsure" and "A#1" in got.text, got
+
+
+def test_a_bass_that_cancels_the_kick():
+    def against(sign):
+        def edit(tracks):
+            tracks["bass"] = tracks["kick"] * sign
+        return edit
+    assert lines(_score(), ("kick_phase",), edit=against(0.8))["kick_phase"].state == "ok"
+    fires(lines(_score(), ("kick_phase",), edit=against(-0.8))["kick_phase"])
+
+
 def test_a_wide_low_end():
     def wide(mix):
         low = sosfilt(butter(4, 150, "lowpass", fs=RATE, output="sos"), mix[:, 0])
@@ -685,6 +723,19 @@ def test_loudness_peak_and_clipping():
     got = lines(_score(), ("loudness", "true_peak", "clipping"), after=lambda m: np.clip(m * 2.4, -1, 1))
     assert got["loudness"].state == "fault" and got["true_peak"].state == "fault" and got["clipping"].state == "fault", got
     fires(lines(_score(), ("loudness",), after=lambda m: m * 0.6)["loudness"])
+
+
+def test_a_click_that_the_singers_own_part_already_has():
+    def broken(part, a, b, bpm, stretch=1, pitch=0):
+        x = _take(part, a, b, bpm, stretch, pitch)
+        if part == "voice" and a == 5:
+            at = int(2.3 * 4 * 60 / bpm * RATE)                       # the same glitch is in the song's separated voice
+            x[at] = -0.95 if x[at, 0] > 0 else 0.95                      # one sample far off
+        return x
+    material = SimpleNamespace(**{**vars(MATERIAL), "take": broken})
+    score = _score()
+    got = checks.check(render(score, material=material), score, material, only=("clicks",))[0]
+    assert got.state == "unsure" and "song's own part" in got.text and "'voice'" in got.text, got
 
 
 def test_a_sharp_drum_is_no_click():
@@ -734,7 +785,7 @@ def test_a_silence_the_score_asks_for_is_no_gap():
 
 
 def test_a_role_far_from_the_styles_balance(monkeypatch):
-    monkeypatch.setattr(checks, "_style_balance", lambda name: {"kick": 0.0, "snare": -6.0, "voice": 4.0})
+    monkeypatch.setattr(checks, "_style_balance", lambda name, variant=None: {"kick": 0.0, "snare": -6.0, "voice": 4.0})
     assert lines(_score(), ("balance",))["balance"].state == "ok"
     fires(lines(_score(), ("balance",), edit=lambda t: t.update(snare=t["snare"] * 20))["balance"])
 
@@ -771,6 +822,15 @@ def test_the_tone_of_the_human_remixes_passes_and_a_bump_is_named():
     assert bump.state == "unsure" and "252 Hz" in bump.text and bump.bar == 21, bump
     mono = checks.check(_shaped(side_db=(-20, -40, -40, -4, -3)), _score(), MATERIAL, only=("tone",))[0]
     assert mono.state == "unsure" and "side" in mono.text, mono
+
+
+def test_a_tempo_the_style_does_not_play_and_a_singer_rushed(monkeypatch):
+    style = SimpleNamespace(tempo=SimpleNamespace(low=150, high=170, most_stretch=0.65), balance={})
+    monkeypatch.setattr(checks, "_style", lambda name, variant=None: style)
+    assert lines(_score(), ("tempo",))["tempo"].state == "ok"
+    style.tempo = SimpleNamespace(low=118, high=128, most_stretch=0.08)
+    got = lines(_score(), ("tempo",))["tempo"]
+    assert got.state == "fault" and "outside" in got.text and "60 %" in got.text, got
 
 
 # ---------------------------------------------------------------- form

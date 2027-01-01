@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -58,9 +58,9 @@ def swung(pos: float, swing: float, groove: tuple = ()) -> float:
     return pos + late / sc.STEPS
 
 
-def _clip(clock: Clock, rows: list, bars: int, first: float, until: float, swing: float, groove: tuple) -> list[Note]:
+def _clip(clock: Clock, rows: list, bars: int, first: float, until: float, swing: float, groove: tuple) -> list[tuple]:
     """``rows``: (bar, step, length in sixteenths, pitch, velocity, semitones) of a clip ``bars`` long, repeated from
-    ``first`` to ``until`` (bars from 0)."""
+    ``first`` to ``until`` (bars from 0): ``(note, written start, written end)``, the last two in bars."""
     out = []
     for r in range(int(math.ceil((until - first) / bars - 1e-9))):
         for bar, step, length, pitch, velocity, semis in rows:
@@ -70,7 +70,8 @@ def _clip(clock: Clock, rows: list, bars: int, first: float, until: float, swing
             held = min(length / sc.STEPS, until - pos)
             seconds = (clock.frame(pos + held + 1) - clock.frame(pos + 1)) / clock.rate
             # a drummer who is early on the first beat cannot be early on the remix's first sample
-            out.append(Note(max(clock.frame(swung(pos, swing, groove) + 1), 0), seconds, pitch, velocity, semis))
+            note = Note(max(clock.frame(swung(pos, swing, groove) + 1), 0), seconds, pitch, velocity, semis)
+            out.append((note, pos, pos + held))
     return out
 
 
@@ -127,7 +128,7 @@ def notes_of(track: dict, sound, score: dict, material, clock: Clock, *, tuned: 
     swing = float(track.get("swing", 0))
     groove = tuple(float(track.get("groove", 0)) * g for g in groove) if track.get("groove") else ()
     cents = float(score.get("cents", 0)) / 100 if tuned else 0.0
-    out: list[Note] = []
+    out: list[tuple] = []
     for play in track.get("play") or []:
         first, until = float(play["from"]) - 1, float(play["to"]) - 1
         if "pattern" in play:
@@ -153,7 +154,27 @@ def notes_of(track: dict, sound, score: dict, material, clock: Clock, *, tuned: 
             if sound is not None and sound.kind == "notes":
                 rows = [(*r[:3], _into(r[3], sound.low, sound.high), *r[4:]) for r in rows]
         out += _clip(clock, rows, length, first, until, swing, groove)
-    return sorted(out, key=lambda n: (n.start, n.pitch))
+    notes = _no_new_slides(out, clock) if sound is None or sound.kind == "notes" else [note for note, _, _ in out]
+    if late := int(round(float(track.get("nudge_ms", 0)) * clock.rate / 1000)):      # the whole track later, or earlier
+        notes = [replace(n, start=max(n.start + late, 0)) for n in notes]
+    return sorted(notes, key=lambda n: (n.start, n.pitch))
+
+
+def _no_new_slides(placed: list[tuple], clock: Clock) -> list[Note]:
+    """A bass slides where a note begins before the one before it has ended. Swing and groove move starts: a note that
+    was written to end by the next one's start still does."""
+    placed = sorted(placed, key=lambda p: (p[1], p[0].pitch))
+    out, k = [], 0
+    for i, (note, start, end) in enumerate(placed):
+        k = max(k, i + 1)
+        while k < len(placed) and placed[k][1] <= start + 1e-9:       # the next written start after this one's (not its chord)
+            k += 1
+        if k < len(placed) and end <= placed[k][1] + 1e-9:
+            room = (placed[k][0].start - note.start) / clock.rate
+            if 0 < room < note.length:
+                note = replace(note, length=room)
+        out.append(note)
+    return out
 
 
 def drummer(drums: np.ndarray, clock: Clock) -> tuple:

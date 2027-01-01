@@ -5,10 +5,17 @@ import pytest
 from djai.lean.producer import pattern_tools as pt
 from djai.lean.producer import score, sound_registry
 
-for _name, _kind in (("stand.tone", "notes"), ("stand.drum", "drum")):
-    if _name not in sound_registry.sounds():
-        sound_registry.register(sound_registry.Sound(_name, _kind, "lead" if _kind == "notes" else "kick", "stand-in",
-                                                     lambda events, rate, values: np.zeros((1, 2), np.float32), "own synth"))
+def _stand_in(name: str, kind: str, role: str) -> sound_registry.Sound:
+    return sound_registry.Sound(name, kind, role, "stand-in", lambda events, rate, values: np.zeros((1, 2), np.float32), "own synth")
+
+
+@pytest.fixture(autouse=True)
+def stand_ins(monkeypatch):
+    """In the registry for one test only: other tests read every sound there is."""
+    every = sound_registry.sounds()
+    for sound in (_stand_in("stand.tone", "notes", "lead"), _stand_in("stand.drum", "drum", "kick"),
+                  _stand_in("hat.closed", "drum", "hats"), _stand_in("hat.open", "drum", "hats")):
+        monkeypatch.setitem(every, sound.name, sound)
 
 
 def playable(play: dict, bars: int = 16) -> list[str]:
@@ -425,9 +432,6 @@ def test_a_triplet_fill_writes_a_bar_of_24():
 
 
 def test_open_and_closed_hats_share_a_choke_group():
-    for sound in ("hat.closed", "hat.open"):
-        if sound not in sound_registry.sounds():
-            sound_registry.register(sound_registry.Sound(sound, "drum", "hats", "stand-in", lambda e, r, v: np.zeros((1, 2), np.float32), "own synth"))
     closed, opened = pt.hat_tracks("xoxoxoxoxoxoxoxo", [3, 11], from_bar=1, to_bar=17)
     assert closed["choke"] == opened["choke"] == "hat" and (closed["sound"], opened["sound"]) == ("hat.closed", "hat.open")
     assert closed["play"][0]["pattern"] == "xo.oxoxoxo.oxoxo"

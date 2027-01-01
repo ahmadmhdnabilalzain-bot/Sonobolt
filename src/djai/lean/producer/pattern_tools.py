@@ -675,8 +675,16 @@ def clashes(play: dict, chords: list, held: float = 2) -> list[tuple[float, str]
     return sorted(out)
 
 
+def worked_buildup(style: str) -> dict:
+    """A worked 8-bar build-up and the 8 bars of its drop, for "club" or "afro_house": a whole score to read, each part saying in
+    "why" which tool made it. Read it for the form of a build; its chords and bars are not your song's."""
+    from . import buildups      # deferred: it is written with the tools here
+
+    return buildups.example(style)
+
+
 TOOLS = {f.__name__: f for f in (voice_chord, chords_clip, bass_follow, arpeggio, strum, humanise, fill, drop_hits, ghost_notes,
-                                 ratchet, roll, flam, open_hats, hat_tracks, euclid, half_time, double_time, transpose, snap, sung, gaps, answer, clashes)}
+                                 ratchet, roll, flam, open_hats, hat_tracks, euclid, half_time, double_time, transpose, snap, sung, gaps, answer, clashes, worked_buildup)}
 
 
 def manual() -> str:

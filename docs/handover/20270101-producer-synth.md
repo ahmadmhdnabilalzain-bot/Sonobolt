@@ -83,3 +83,18 @@ So these are pointers, not checked quotations, and every number in the code is o
   [pan pipes](https://www.soundonsound.com/techniques/synthesizing-pan-pipes); brass: [Sound on Sound](https://www.soundonsound.com/techniques/synthesizing-brass-instruments)
 - Mallets: [HyperPhysics, bar tuning](https://hyperphysics.gsu.edu/hbase/Music/xylo.html)
 - Nothing specific was found on how a ney, oud or qanun is best synthesised; those three are reasoned from the general models.
+
+## The synthesizer door (added later the same day)
+`producer/surge_door.py` plays the registry's events on the free synthesizer Surge XT (GPL-3); `tools/ops/setup_surge.sh`
+builds it outside the checkout (`DJAI_SURGE=1` with `setup_env.sh`), at one pinned commit, about 10 minutes and 500 MB.
+Measured on the built synthesizer: pitch within 0.2 cents, quarter tones too; a note starts within 1 ms of where it is asked.
+- Every render runs in a forked copy of the process, because parts of Surge keep random state between instances, and the
+  install step fixes three clock or hardware seeds. 300 patches spread over the library rendered the same twice in one run,
+  and 299 also in another run; the one (a noise snare) depends on where the program lies in memory. Check a chosen patch.
+- With a quarter tone in a part Surge runs per-note (MPE); of 80 patches one changed level by 2 dB in that mode.
+- `glide` plays one note at a time; a slide only into a note that overlaps the one before.
+- Licences: Surge is GPL-3. That is no matter for rendering on our own machines, but it is if the engine is ever handed to
+  someone else. Nothing of Surge is in this repository. The third-party patches carry no licence file that was found.
+- Added after the first push: `play(..., mods=[(source, parameter, depth)])` wires velocity, keytrack or an LFO to a
+  parameter (that is how a harder note gets brighter), and a per-note channel is bent anew once it is free, so a raw tune
+  with many different cents plays instead of being refused.
