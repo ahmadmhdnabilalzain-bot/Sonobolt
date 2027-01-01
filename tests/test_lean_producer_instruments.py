@@ -151,3 +151,27 @@ def test_every_instruments_range_is_covered_by_pinned_files_of_a_usable_licence(
             assert notes, one.name
         for pitch in range(int(one.low), int(one.high) + 1):
             assert any(min(abs(n - pitch) for n in si.zones(v)) <= 7 for v in one.voices), (one.name, pitch)
+
+
+def test_a_note_that_swells_is_started_early_so_that_it_is_there_on_the_beat(stand_in, tmp_path):
+    t = np.arange(int(1.2 * RATE)) / RATE
+    swell = (0.2 * np.sin(2 * np.pi * si.freq(53) * t) * np.minimum(t / 0.2, 1)).astype(np.float32)      # full after 200 ms
+    sf.write(tmp_path / "swell.wav", swell, RATE, subtype="FLOAT")
+    take = si.read_take(tmp_path / "swell.wav", 53, False, -34)
+    assert take.lead / RATE == pytest.approx(0.05, abs=0.01)                      # a quarter of full level: 12 dB under
+    early = (take.lead - int(si.EARLY * RATE)) / RATE
+    assert si.EARLY < early < si.MOST_EARLY
+
+    def there(y):
+        level = np.sqrt(np.convolve(y[:, 0].astype(float) ** 2, np.ones(441) / 441, "same"))
+        return np.argmax(level >= 0.25 * level[:int(1.2 * RATE)].max()) / RATE
+
+    voice = (("stand_in", "bow", 0, 128),)
+    y = si.render(si.Inst("test.bow", "lead", "", (voice,), 45, 62, onset=-34), [Event(0.5, 0.5, 53.0, 0.8)], RATE, {})
+    assert there(y) == pytest.approx(0.5, abs=0.012)
+
+
+def test_a_chorus_is_tuned_by_the_middle_of_its_voices():
+    t = np.arange(3 * RATE) / RATE
+    voices = sum(np.sin(2 * np.pi * k * si.freq(60 + cents / 100) * t) / k for cents in (4, 28) for k in (1, 2, 3))
+    assert si.ensemble_cents(voices, RATE, 60) == pytest.approx(16, abs=3)
