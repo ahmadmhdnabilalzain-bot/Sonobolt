@@ -42,7 +42,7 @@ WINDOW = (8, 16)                                 # bars of the chorus
 CLIP_DBFS, PEAK_DBFS, FADE_S = -18.0, -1.0, 0.005
 VOICE_PARTS = ("voice", "lead", "backing")
 DRUM_ROLES = ("kick", "snare", "hats", "percussion")
-LINES = {"hook": "the line the singer sings (hook)", "figure": "the instrument's line that is the song's hook", "riff": "the instrument's line that returns (riff)", "verse": "the verse's line"}
+MELODY = ("hook", "sung", "riff", "verse")          # which of the played tunes counts as "the melody"
 PARTS = {"voice": "The singer", "drums": "Drums", "bass": "Bass", "melody": "Melody instruments"}
 GM_DRUM = {"kick": 36, "snare": 38, "hats": 42, "percussion": 39}
 PITCH_NAMES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
@@ -136,7 +136,7 @@ def _melody(score: dict, material) -> tuple[str, object, dict, dict]:
               for play in track.get("play") or [] if (name := play.get("tune")) in tunes]
     if not played:
         raise Refused("no new instrument plays the song's melody in this score: the melody after would be missing")
-    name, track, play = min(played, key=lambda x: (x[0] != "hook", x[2]["from"]))
+    name, track, play = min(played, key=lambda x: (MELODY.index(x[0]) if x[0] in MELODY else len(MELODY), x[2]["from"]))
     return name, tunes[name], track, play
 
 
@@ -462,8 +462,15 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
         if there:
             files[f"6_{group}_after"] = _clip_of(after[group], rate)
         rows.append((label, f"6_{group}_before", f"6_{group}_after" if there else None))
-    found = [(stem, at) for stem, x in files.items() if (at := clicks(x, remix_rate if stem == "1_remix" else rate)) is not None]
-    check("clicks", not found, "no click in any file" if not found else "a click in " + ", ".join(f"{s} at {t:.2f} s" for s, t in found))
+    # judged at the level each has in the remix: turning a quiet part up alone makes a pluck's attack look like a click
+    made = {"1_remix": files["1_remix"], "3_melody_after": tune_after, **{f"6_{g}_after": x for g, x in after.items() if x is not None}}
+    if voice is not None and drums is not None:
+        made["2_singer_over_new_beat"] = voice + drums
+    theirs = {"3_melody_before": tune_before, **{f"6_{g}_before": x for g, x in before.items()}}
+    ours, own = ([f"{stem} at {at:.2f} s" for stem, x in group.items() if (at := clicks(x, remix_rate if stem == "1_remix" else rate)) is not None]
+                 for group in (made, theirs))
+    check("clicks", not ours, ("a click in " + ", ".join(ours) if ours else "no click in anything we made")
+          + (f"; the song's own sound has one in {', '.join(own)} (left as it is)" if own else ""))
 
     if bad := [f"{c['name']}: {c['text']}" for c in checks if not c["ok"]]:
         return stop(bad)
@@ -478,10 +485,12 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
     (work / "4_new_parts.mid").write_bytes(_new_parts_midi(score, material, studio))
     said = [f"{title}: key {keys[w]['key_heard']} (claimed {keys[w]['key_claimed']}), tempo {keys[w]['tempo_heard']:.1f} BPM (claimed {keys[w]['tempo_claimed']:g})"
             for w, title in (("original", "The song before"), ("remix", "The remix"))]
-    said_as = "figure" if name == "hook" and part != "voice" else name      # a sure instrument figure takes the name "hook"
-    shown = [f"Melody shown: {LINES.get(said_as, name)}, played in the remix by {new_track['sound'].split('.')[-1].replace('_', ' ')}."]
-    if name != "hook" and "hook" in material.tunes:
-        shown.append(f"No new instrument plays the {'sung ' if material.tunes['hook'].part == 'voice' else 'song' + chr(39) + 's '}hook in this remix.")
+    line = "the line the singer sings" if tune.part in VOICE_PARTS else "the instrument's own figure"
+    shown = [f"Melody shown: {line}, played in the remix by {new_track['sound'].split('.')[-1].replace('_', ' ')}."]
+    sung = next((material.tunes[k] for k in ("sung", "hook", "verse") if k in material.tunes and material.tunes[k].part in VOICE_PARTS), None)
+    if tune.part not in VOICE_PARTS and sung is not None:
+        (work / "4_singer_line.mid").write_bytes(_melody_midi(sung, material, studio))
+        shown.append("The line the singer sings is in 4_singer_line.mid; no new instrument plays it.")
     (work / "5_key_and_tempo.txt").write_text("\n".join([*said, "Key and tempo were read from the two recordings themselves.", *shown, ""]), encoding="utf-8")
 
     spans = [[((n.start - clock.frame(first)) / rate, (n.start - clock.frame(first)) / rate + n.length, n.pitch) for n in notes

@@ -83,11 +83,11 @@ def block() -> str:
         if s.section != section:
             section = s.section
             out.append(section)
-        out.append(f"{s.number}. {s.name} [tool: {s.tool or 'not mapped'}; check: {s.check or 'not mapped'}]")
+        out.append(f"{s.number}. {s.name} [{re.split(r'[;:(]', s.state)[0].strip() or 'not checked'}]")
     if not out:
         return ""
-    return ('THE FIFTY STEPS, your working order (the "step" tool gives one whole; "not mapped" means no tool or check has been '
-            "named for it yet, so look to it yourself)\n" + "\n".join(out))
+    return ('THE FIFTY STEPS, your working order. In brackets: how far our code does the step today; where it is not "works", look '
+            'to it yourself. Ask the "step" tool by number for the whole words, the tool and the check.\n' + "\n".join(out))
 
 
 def row(number: int) -> str:
