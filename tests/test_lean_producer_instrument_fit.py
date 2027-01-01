@@ -6,8 +6,10 @@ import numpy as np
 import pytest
 
 from djai.lean.booth.song import DeckSong
-from djai.lean.producer import instrument_fit as fit
+from djai.lean.producer import brief, instrument_fit as fit
+from djai.lean.producer import score as sc
 from djai.lean.producer import sound_registry
+from djai.lean.producer.render import render
 
 
 @pytest.fixture(autouse=True)
@@ -124,3 +126,45 @@ def test_in_the_gaps_no_note_stands_on_the_singer():
     assert (play["from"], play["to"], play["bars"]) == (17, 21, 4)
     assert [(r[0], r[1]) for r in play["notes"]] == [(b, s) for b in (1, 2, 3, 4) for s in (11, 15)]      # the sung step 1 is left
     assert fit.gaps(sung_song([(1, 1, 2, "E4", 0.9)]), {"octave": 0}, (3, 7), 17) is None
+
+
+def test_the_producer_is_told_of_the_hook_only_where_no_instrument_figure_is(all_here, slow_fiddle):
+    song = sung_song()
+    said = brief._hook_on_instrument(song)
+    assert "- strings.violin (" in said and '"hook": "gaps"' in said and "Never on top of the singer" in said
+    song.figure = {"part": "melody", "bars": 1, "raw": [[1, 1, 2, "E4", 0.9], [1, 5, 2, "F4", 0.8]], "take": [1, 2], "state": "sure"}
+    assert brief._hook_on_instrument(song) == ""
+    assert brief._hook_on_instrument(types.SimpleNamespace(bpm=BPM, tunes={}, figure=None)) == ""
+
+
+def test_the_hook_play_changes_the_rendered_remix_and_keeps_off_the_singer(monkeypatch, all_here):
+    def tone(events, rate, values):
+        out = np.zeros((int(max(e.start + e.length for e in events) * rate) + 64, 2), np.float32)
+        for e in events:
+            t = np.arange(int(e.length * rate)) / rate
+            at = int(round(e.start * rate))
+            out[at:at + len(t)] += (e.velocity * np.sin(2 * np.pi * 440 * 2 ** ((e.pitch - 69) / 12) * t))[:, None]
+        return out
+
+    every = dict(all_here) | {"standin.tone": sound_registry.Sound("standin.tone", "notes", "lead", "?", tone, "own synth")}
+    monkeypatch.setattr(sound_registry, "sounds", lambda: every)
+    song = sung_song([(1, 11, 2, "F4", 0.8)])
+    song.rate, song.bars, song.key, song.cents, song.parts = RATE, 8, "A minor", 0, ("voice",)
+    song.chords, song.sections, song.words = [], [], []
+    song.facts = lambda: {"bars": 8, "parts": song.parts, "tunes": list(song.tunes)}
+    song.take = lambda part, a, b, bpm, **how: song.song.read("vocals", int(round(song.song.at(a))), int(round(song.song.at(b))))
+    score = {"style": "house", "bpm": BPM, "bars": 16, "key": "A minor", "cents": 0,
+             "sections": [{"name": "a", "kind": "verse", "from": 1, "to": 17, "energy": 1}],
+             "tracks": [{"name": "voice", "part": "voice", "play": [{"take": [1, 5], "at": 1}]}], "master": {"lufs": -14}}
+    plain = render(score, song).mix
+    hooked = dict(score, tracks=score["tracks"] + [{"name": "hook", "sound": "standin.tone", "play": [
+        {"hook": "gaps", "song": [1, 5], "from": 1, "to": 5}, {"hook": "lead", "from": 9, "to": 11}]}])
+    assert sc.check(hooked, song.facts()) == []
+    made = render(hooked, song)
+    assert made.mix.shape == plain.shape and not np.allclose(made.mix, plain, atol=1e-4)
+    x = np.abs(made.tracks["hook"]).max(axis=1)
+    step = int(BAR / 16)
+    assert x[10 * step:12 * step].max() > 0.05 and x[:8 * step].max() < 1e-3             # in the silence, not on the singer
+    assert x[made.at(9):made.at(11)].max() > 0.05
+    wrong = dict(score, tracks=[{"name": "hook", "sound": "standin.tone", "play": [{"hook": "gaps", "song": [1, 4], "from": 1, "to": 5}]}])
+    assert any("hook gaps needs" in line for line in sc.check(wrong, song.facts()))

@@ -210,7 +210,7 @@ def test_a_hand_never_strikes_twice_alike_and_ornaments_only_a_melody():
     line = [Event(n * 0.6, 0.5, p, 0.8, n) for n, p in enumerate([62.0, 63.5, 65.0, 63.5, 62.0, 65.0, 67.0, 62.0])]
     plain, none = si._played(line, 0.0, "pluck")
     assert none == {} and len(plain) == len(line) and plain[0] == line[0]
-    assert all(0 <= a.start - b.start <= 0.013 and abs(a.pitch - b.pitch) <= 0.05 for a, b in zip(plain, line))
+    assert all(0 <= a.start - b.start <= 0.0101 and abs(a.pitch - b.pitch) <= 0.05 for a, b in zip(plain, line))
     assert len({round(a.velocity, 4) for a in plain}) > 5
     graced, _ = si._played([Event(0.0, 0.5, 62.0, 0.8, 0), Event(2.0, 0.5, 63.5, 0.8, 1), Event(3.0, 0.5, 65.0, 0.8, 2)], 1.0, "pluck")
     assert len(graced) >= 5 and graced[1].length == 0.05 and graced[1].pitch == 65.0 and graced[2].start > graced[1].start
@@ -235,3 +235,20 @@ def test_with_no_looseness_a_hand_strikes_exactly_where_the_tune_is():
     line = [Event(n * 0.4, 0.3, p, 0.8, n) for n, p in enumerate([62.0, 63.5, 65.0, 62.0])]
     exact, bends = si._played(line, 0.0, "pluck", 0.0)
     assert exact == line and not bends
+
+
+def test_a_repeated_note_is_not_the_same_recording_twice_running(stand_in, monkeypatch):
+    zmap = {60: [["a60"]], 61: [["a61"]], 59: [["a59"]]}
+    read, asked = si.read_take, []
+    monkeypatch.setattr(si, "zones", lambda voice: zmap)
+
+    def watch(path, note, *a, **k):
+        asked.append(path)
+        t = np.arange(4410) / 44100
+        return si.Take(np.repeat(np.sin(2 * np.pi * 262 * t)[:, None], 2, 1).astype(np.float32), 44100, float(note), 1.0, None, 0)
+
+    monkeypatch.setattr(si, "read_take", watch)
+    inst = si.Inst("t.t", "lead", "?", ((("p", "s", 0, 128),),), 50, 70)
+    si.render(inst, [Event(k * 0.3, 0.2, p, 0.8, k * 2) for k, p in enumerate([60, 60, 60, 62, 60])], 44100, {})
+    assert asked[0] == "a60" and all(x != y for x, y in zip(asked[:3], asked[1:3]))
+    assert read is not watch

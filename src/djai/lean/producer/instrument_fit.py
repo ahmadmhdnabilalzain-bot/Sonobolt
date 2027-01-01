@@ -144,7 +144,7 @@ GAP_STEPS = 4                   # a silence of the singer shorter than this many
 def hook_of(material) -> dict | None:
     """The sung hook as the material marks it (notes in the song's tuning, why, where); None where the hook is none or not sung."""
     hook = (getattr(material, "tunes", None) or {}).get("hook")
-    return hook if hook and hook.get("part") == "voice" and hook.get("notes") else None
+    return hook if isinstance(hook, dict) and hook.get("part") == "voice" and hook.get("notes") else None
 
 
 def recorded(inst) -> tuple[float, float]:
@@ -164,6 +164,12 @@ def attack_s(inst, midi: float) -> float:
     width = max(int(0.005 * take.rate), 1)
     level = np.sqrt(np.convolve(np.square(head, dtype=np.float64), np.ones(width) / width, "same"))
     return float(np.argmax(level >= ATTACK_AT * level.max()) / take.rate)
+
+
+def takes_of(inst) -> tuple[int, int, int]:
+    """``(notes recorded, most loudness layers of a note, most takes of a layer)``, of the first voice."""
+    zmap = sounds_instruments.zones(inst.voices[0])
+    return len(zmap), max(len(layers) for layers in zmap.values()), max(len(takes) for layers in zmap.values() for takes in layers)
 
 
 def _allows(inst) -> str:
@@ -206,13 +212,16 @@ def sung(material, originals: Sequence[str] = (), *, most: int = 6) -> dict:
             refused.append((fit.sound, f"speaks in {1000 * attack:.0f} ms, longer than its shorter notes ({1000 * short:.0f} ms)"))
             continue
         points = fit.oriental if oriental else fit.western
-        reasons = [fit.character, f"speaks in {1000 * attack:.0f} ms against notes of {1000 * short:.0f} ms and more"]
+        notes, layers, takes = takes_of(inst)
+        reasons = [fit.character, f"speaks in {1000 * attack:.0f} ms against notes of {1000 * short:.0f} ms and more",
+                   f"{notes} recorded notes, {layers} loudness layer{'s' if layers > 1 else ''}, "
+                   + (f"{takes} takes" if takes > 1 else "one take only: a repeated note borrows its neighbour's recording")]
         if fit.family in heard:
             points += 2.0
             reasons.append("the original plays an instrument of its family")
         found.append({"sound": fit.sound, "points": points, "reason": "; ".join(reasons), "octave": octave,
                       "range": [low + 12 * octave, high + 12 * octave], "recorded": [bottom, top], "attack_ms": round(1000 * attack, 1),
-                      "short_ms": round(1000 * short, 1), "ornaments": _allows(inst),
+                      "short_ms": round(1000 * short, 1), "ornaments": _allows(inst), "layers": layers, "takes": takes,
                       "values": {"ornament": 0.0} if "ornament" in sound.params else {}})
     found.sort(key=lambda f: -f["points"])
     return {"candidates": found[:most], "refused": refused}
@@ -258,7 +267,8 @@ def _written(material, octave: int, semitones: float = 0.0, graced: bool = True)
         if grace:
             from_ = min(pitches, key=lambda p: abs(p - came[k]))              # the tune's own degree where one is near
             rows.append([bar, step, grace, tunes.named((from_ if abs(from_ - came[k]) <= 0.7 else came[k]) + moved), round(0.7 * velocity, 2)])
-        rows.append([bar, step + grace, length - grace, tunes.named(pitch + moved), velocity])
+        accent = 0.06 if (step - 1) % 4 == 0 else -0.06 if (step - 1) % 2 else 0.0        # a hand leans on the beat
+        rows.append([bar, step + grace, length - grace, tunes.named(pitch + moved), round(float(np.clip(velocity + accent, 0.2, 1.0)), 2)])
     return rows
 
 
@@ -296,3 +306,19 @@ def gaps(material, candidate: dict, take: Sequence[float], at: float, *, semiton
                 rows.append([first + bar, step, length, pitch, velocity])
     return {"notes": rows, "bars": b - a, "from": at, "to": at + (b - a)} if rows else None
 
+
+def said(material) -> str:
+    """The block of the producer's brief: the sung hook's candidates, only where the song's instrument has no figure of its
+    own. Empty otherwise."""
+    if facts(material) is not None:
+        return ""
+    got = sung(material)
+    if not got["candidates"]:
+        return ""
+    rows = [f"- {c['sound']} (\"octave\": {c['octave']}{', values ' + str(c['values']) if c['values'] else ''}): {c['reason']}; "
+            f"allows {c['ornaments']}" for c in got["candidates"]]
+    return ("THE SUNG HOOK ON A REAL INSTRUMENT (the song's instrument has no figure of its own; you choose one, or none)\n"
+            "On a track with one of these sounds: {\"hook\": \"lead\", \"from\": x, \"to\": y, \"octave\": k} in bars where no voice "
+            "is taken, as a drop's lead; {\"hook\": \"gaps\", \"song\": [a, b], \"from\": x, \"to\": y, \"octave\": k} where the voice's "
+            "song bars a to b are taken at x: its notes only where the singer is silent. Never on top of the singer.\n"
+            + "\n".join(rows) + ("\nRefused: " + "; ".join(f"{s} ({why})" for s, why in got["refused"]) if got["refused"] else ""))

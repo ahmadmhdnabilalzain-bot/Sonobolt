@@ -296,7 +296,7 @@ def _played(events: list[Event], amount: float, hand: str, loose: float = 1.0) -
         if not e.nth:
             out.append(e)
             continue
-        start, velocity = e.start + 0.012 * late * loose, e.velocity * (1.0 + loose * (0.16 * strength - 0.08))
+        start, velocity = e.start + 0.010 * late * loose, e.velocity * (1.0 + loose * (0.16 * strength - 0.08))
         pitch = e.pitch + 0.08 * (cents - 0.5) * loose
         opens = not k or e.start - (order[k - 1].start + order[k - 1].length) > 0.2
         closes = k + 1 == len(order) or order[k + 1].start - (e.start + e.length) > 0.25
@@ -363,7 +363,8 @@ def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.n
     share = 1.0 / np.sqrt(len(maps))
     resampled: dict = {}
     notes = []
-    for i, e in enumerate(events):
+    struck: dict = {}                              # per voice: (pitch, recording) of the note before
+    for i, e in sorted(enumerate(events), key=lambda x: x[1].start):
         amp = share * (max(e.velocity, 0.0) / 0.8) ** 1.4
         if amp <= 0:
             continue
@@ -372,10 +373,14 @@ def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.n
         if i in cut:
             hold, fall = max(cut[i] - e.start, 0.02), CROSS
         skip = 0.12 if i in slurred else 0.0
-        for zmap in maps:
+        for part, zmap in enumerate(maps):
             nearest = min(zmap, key=lambda n: (abs(n - e.pitch), n))
             takes = _alternates(zmap, nearest, e.velocity, inst.borrow)
             path, note = takes[e.nth % len(takes)]
+            if struck.get(part) == (round(e.pitch), path):      # no two like notes in a row from one recording
+                other = [t for reach in (inst.borrow, 1, 2, 5) for t in _alternates(zmap, nearest, e.velocity, reach) if t[0] != path]
+                path, note = other[0] if other else (path, note)
+            struck[part] = (round(e.pitch), path)
             take = read_take(path, note, inst.loop, inst.onset, tune, inst.once)
             if inst.tuned_by:                                       # the same key, left to ring
                 pack, _, low, below = inst.voices[0][0]

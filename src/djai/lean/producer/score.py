@@ -69,6 +69,8 @@ style's usual sends for its role, written, these instead ({} is none).
 * ``under``: "melody", on a track with a sound: that instrument doubles the song's own instrumental part on its own strokes, read from
   "song": [song bar, song bar after the last], from remix bar ``from`` to ``to``; ``pitch`` (the same as the take's) and ``octave``. It is set
   6 to 9 dB under the take of that part. Play it together with such a take; never under the singer.
+* ``hook``: the song's SUNG hook on a track with a sound (only for a song whose instrument has no figure): "lead" in bars where no voice is
+  taken, or "gaps" with "song": [a, b] the voice's song bars taken there, for notes in the singer's silences only; ``octave``, ``pitch``.
 * ``take``: the song's own sound from song bar to song bar, put at remix bar ``at``, stretched to the remix's tempo. ``stretch``: remix bars per
   song bar, 1, 2 (half time) or 0.5. ``pitch``: semitones, -5 to 5. ``gain``: dB. ``fade``: [in, out] in beats. ``fit``: how a
   voice is put on the grid: "auto" (phrase by phrase only when its speed changes much), "whole" (stretched as one), "phrases",
@@ -117,9 +119,10 @@ KEYS = {"the score": "style variant bpm bars key cents sections chords chops tra
         "a duck": "by depth_db beats curve below", "an fx": "kind from to at but level",
         "a pattern": "pattern from to", "a clip of hits": "hits bars from to", "a clip of notes": "notes bars from to",
         "a tune": "tune octave simple from to", "a take": "take at stretch pitch gain fade fit",
-        "a doubling": "under song octave pitch from to"}
+        "a doubling": "under song octave pitch from to",
+        "the sung hook": "hook song octave pitch from to"}
 WAYS = {"pattern": "a pattern", "hits": "a clip of hits", "notes": "a clip of notes", "tune": "a tune", "take": "a take",
-        "under": "a doubling"}
+        "under": "a doubling", "hook": "the sung hook"}
 BPM, BARS, LUFS = (60, 180), (16, 400), (-14, -6)
 CLIP_DB = (0, 4)
 OFF_GRID_S = 0.015                          # a take further than this off a sixteenth is refused, as the check of the voice faults it
@@ -243,7 +246,7 @@ def _single_hits(play: dict) -> list[str]:
 def _play(play: dict, track: dict, sound, bars: int, song: dict | None) -> list[str]:
     ways = [k for k in WAYS if k in play]
     if len(ways) != 1:
-        return ["each play has exactly one of pattern, hits, notes, tune, take, under"]
+        return ["each play has exactly one of pattern, hits, notes, tune, take, under, hook"]
     way = ways[0]
     out = _unknown(WAYS[way], play)
     if (way == "take") != ("part" in track):
@@ -283,6 +286,17 @@ def _play(play: dict, track: dict, sound, bars: int, song: dict | None) -> list[
             out.append(f"under {play['under']!r}: an instrument lies only under the {', '.join(doubling.PARTS)}, never under the singer")
         if not (_number(a, 1) and _number(b) and a < b and (not song or b <= song["bars"] + 1)):
             out.append(f"under needs \"song\": [song bar, song bar after the last]; not {play.get('song')!r}")
+        if not _number(play.get("pitch", 0), -6, 6) or not _number(play.get("octave", 0), -2, 2):
+            out.append("pitch is -6 to 6 semitones, octave -2 to 2")
+    elif way == "hook":
+        a, b = (list(play.get("song") or []) + [None, None])[:2]
+        if play["hook"] not in ("lead", "gaps"):
+            out.append(f"hook {play['hook']!r}: lead or gaps")
+        elif play["hook"] == "gaps" and not (_number(a, 1) and _number(b) and _number(play.get("from"), 1) and _number(play.get("to"))
+                                             and b - a == play["to"] - play["from"] and (not song or b <= song["bars"] + 1)):
+            out.append("hook gaps needs \"song\": [a, b], the voice's song bars taken there, as long as from to to")
+        if song and "hook" not in song["tunes"]:
+            out.append("the song has no hook")
         if not _number(play.get("pitch", 0), -6, 6) or not _number(play.get("octave", 0), -2, 2):
             out.append("pitch is -6 to 6 semitones, octave -2 to 2")
     elif song and play["tune"] not in song["tunes"]:

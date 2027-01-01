@@ -313,3 +313,16 @@ Demo beat, drop without the singer, qanun leading with the hook, share of what l
 | 99 | -7.2 / -4.3 / -3.2 | -3.2 / -2.2 / -1.7 | 0 of 7 |
 | 100 | -7.6 / -4.6 / -3.4 | -3.2 / -2.3 / -1.8 | 0 of 44 |
 
+### Wired in, the lead against the drums, and how much was recorded (1 January 2027)
+
+- A score plays it as `{"hook": "lead", "from", "to", "octave"}` or `{"hook": "gaps", "song": [a, b], "from", "to", "octave"}`;
+  the producer's brief lists the candidates and refusals only when the song's instrument has no figure
+  (`instrument_fit.said`). `score.py`, `render_parts.py`, `checks.py` and `brief.py` were edited; `agent.py` was not.
+- Each candidate's line now says its recordings: qanun 36 notes, violin 15, accordion 17, bamboo 12, tranh 16, all with
+  **one loudness layer and one take**; only `strings.violin_short` has 2 layers and 2 takes. A repeated note takes another
+  take or the neighbouring note's recording, strikes are at most 10 ms late, and the hook's beat notes are leant on.
+- Lead against the drums above 150 Hz, demo beat, qanun at level +4: **-0.1 dB** on 99 and 100 (the rule asks 3 to 7 over).
+  The drums there are 70 % kick, and 68 % of their power lies at 150 to 500 Hz, where the lead hardly plays; 2 to 5 kHz holds
+  11 %, so cutting it changes nothing. Kick -6 dB at 150 to 500 Hz: +2.3 (99), +1.9 (100); -9 dB: +2.9, +2.6. Drum bus
+  -4 dB: +3.9, +3.5. The drums are production's and the hits builder's; nothing was changed.
+
