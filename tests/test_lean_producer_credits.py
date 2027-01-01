@@ -9,7 +9,7 @@ import pytest
 
 from djai.lean.producer import agent, credits, packs, score, sound_registry, sounds_instruments
 
-MADE_HERE = {"sounds_bass", "sounds_drums", "sounds_synth"}
+MADE_HERE = {"sounds_bass", "sounds_drums", "sounds_surge", "sounds_synth"}
 
 
 def real_sounds() -> dict:

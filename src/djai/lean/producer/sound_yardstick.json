@@ -249,5 +249,8 @@
   "wind.flute": {"level_db": -1.6, "onset_ms": 74.1, "slow": true},
   "wind.flute_short": {"level_db": -3.7, "onset_ms": 28.3, "slow": false},
   "zither.prime": {"level_db": -3.2, "onset_ms": 6.8, "slow": false},
-  "zither.tranh": {"level_db": -3.3, "onset_ms": 5.0, "slow": false}
+  "zither.tranh": {"level_db": -3.3, "onset_ms": 5.0, "slow": false},
+  "lead.club": {"level_db": 3.2, "onset_ms": -0.1, "slow": false},
+  "pluck.pop": {"level_db": 6.4, "onset_ms": 0.8, "slow": false},
+  "chords.wide": {"level_db": 3.1, "onset_ms": 10.6, "slow": false}
  }}

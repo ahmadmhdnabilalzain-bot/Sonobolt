@@ -98,3 +98,28 @@ Measured on the built synthesizer: pitch within 0.2 cents, quarter tones too; a 
 - Added after the first push: `play(..., mods=[(source, parameter, depth)])` wires velocity, keytrack or an LFO to a
   parameter (that is how a harder note gets brighter), and a per-note channel is bent anew once it is free, so a raw tune
   with many different cents plays instead of being refused.
+
+## Sounds on Surge XT, the first three: `lead.club`, `pluck.pop`, `chords.wide`
+`producer/sounds_surge.py` (layers of Surge's plain starting patch with our own values; velocity opens the filter; a slow
+LFO) and `producer/surge_fx.py` (our own saturation, shelves, side-only chorus and widening, noise-made room, attack
+burst). Left out where Surge is not installed. **Implemented and measured; nobody has heard them.**
+
+Measured through the renderer on store song 66's hook in its key (G minor, 125 bpm), 8 bars inside a club beat (chords: the
+song's chords), against the `other` part of the drop of one human remix in `remix-parts.json`:
+
+| | side against middle 120 Hz up | tone gap, third octaves, rms | peak over average |
+|---|---|---|---|
+| remix | -3 to 0 dB | | 15 dB |
+| `lead.club` | -0.7 to -0.4 | 3.7 dB (400 Hz up) | 18 |
+| `pluck.pop` | -0.4 to 0.2 | 4.3 dB (400 Hz up) | 22 |
+| `chords.wide` | -3.1 to 0.2 | 3.9 dB (200 Hz up) | 18 |
+| `rack.festival_lead`, for scale | -8 to -6 | about 6 dB (400 Hz up) | 17 |
+| `chords.supersaw`, for scale | -6 to -2 | 8.4 dB (200 Hz up) | 17 |
+
+On single notes: level even within 1 dB (pluck 1.5) over the range, velocity 0.4 to 1.0 is 5 to 6 dB, mono sum loses at
+most 3.2 dB, same events give the same samples, a 4-minute part takes about 20 s. Pitch within 2 cents with one voice a
+stack and effects off; a pluck reads up to 8 cents flat in the first 0.2 s while its filter sweeps shut. Under a MIDI 96
+note nothing folds back above -60 dB with the room off.
+
+What this cannot tell: whether any of it sounds good. The remix's `other` was split from a finished record and holds every
+synth layer at once, so one sound alone is not meant to match it; the tone gap depends on the tune's register.
