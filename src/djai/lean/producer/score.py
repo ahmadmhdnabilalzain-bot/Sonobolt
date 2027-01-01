@@ -256,7 +256,8 @@ MADE_INSTEAD = {"piano": "keys.piano", "epiano": "keys.epiano", "organ": "keys.o
                 "strings.stabs": "stab.saw", "strings.pizz": "pluck.deep", "strings": "lead.vocal", "guitar": "string.guitar",
                 "zither": "string.qanun", "wind": "lead.flute", "reed": "mizmar.reed", "fiddle": "lead.vocal", "brass": "stab.brass",
                 "choir": "pad.warm", "mallet.marimba": "mallet.made_marimba", "mallet.kalimba": "mallet.made_kalimba",
-                "mallet.vibes": "bell.fm", "bass": "bass.pluck"}
+                "mallet.vibes": "bell.fm", "mallet.balafon": "mallet.made_marimba",
+                "lute": "string.oud", "bass": "bass.pluck"}
 USUAL_DRUM = {"kick": "kick.house", "snare": "snare.house", "hats": "hat.closed", "percussion": "perc.tek", "fx": "ride.bright"}
 
 
