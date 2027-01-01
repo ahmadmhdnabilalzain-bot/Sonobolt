@@ -203,7 +203,7 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
     again. ``bpm``: build at this tempo whatever the song's own rounds to. ``keep_source``: leave ``report["source_s"]``. ``others``: a list that gets ``(name, make)`` for every other
     candidate map, best first; ``make()`` finishes that one without building it again (``map_retry``)."""
     if two_tempo.switched_on() and split and (tempos := two_tempo.plan(stems.get("drums"), stems.get("bass"), rate, beats_s, downbeats_s)):
-        return two_tempo.make(remake_mended, mix, stems, beats_s, downbeats_s, rate, tempos, extra=extra, track=track)
+        return two_tempo.make(remake_mended, mix, stems, beats_s, downbeats_s, rate, tempos, extra=extra, track=track, others=others)
     steady_beats, steady_downs, heard = steadied(stems, rate, beats_s, downbeats_s)
 
     builders: dict[int, Callable] = {}

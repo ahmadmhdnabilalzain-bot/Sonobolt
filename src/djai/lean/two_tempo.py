@@ -330,12 +330,14 @@ def _retimed(arrays: dict[str, np.ndarray], rate: int, beats_s: np.ndarray, peri
 
 
 def make(build: Callable[..., Song], mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbeats_s, rate: int,
-         found: Plan, *, extra: dict[str, np.ndarray] | None = None, **kwargs) -> Song:
+         found: Plan, *, extra: dict[str, np.ndarray] | None = None, others: list | None = None, **kwargs) -> Song:
     """Every part of ``found`` built by ``build`` (``bar_mend.remake_mended``, reporting ``source_s``) and joined on bar
-    lines. ``report["tempo_after"]`` names each change, ``report["tempo_joins"]`` what happened at it."""
+    lines. ``report["tempo_after"]`` names each change, ``report["tempo_joins"]`` what happened at it. ``others``: a list that
+    gets ``(name, make)`` for every other map of the first part, ``make()`` the whole song joined with it (``map_retry``)."""
     beats, downs = np.asarray(beats_s, float), np.asarray(downbeats_s, float)
     parts: list[Song] = []
     offsets: list[float] = []             # second of the recording at which each part's slice begins
+    first_maps: list = []                 # the first part's other candidates
     for k, run in enumerate(found.runs):
         lo = found.steps[k - 1].start_s if k else 0.0
         step = found.steps[k] if k < len(found.steps) else None
@@ -354,11 +356,21 @@ def make(build: Callable[..., Song], mix: np.ndarray, stems: dict[str, np.ndarra
         # a tempo the song comes back to is built at the number it was built at before
         again = next((part.bpm for part, before in zip(parts, found.runs) if pulse.same_tempo(before.bpm, run.bpm)), None)
         parts.append(build(mix[a:b], sliced(stems), part_beats - a / rate, part_downs - a / rate, rate,
-                           extra=sliced(extra) if extra else None, keep_source=True, split=False, **({"bpm": again} if again else {}), **kwargs))
+                           extra=sliced(extra) if extra else None, keep_source=True, split=False, **({"bpm": again} if again else {}),
+                           **({"others": first_maps} if others is not None and k == 0 else {}), **kwargs))
         offsets.append(a / rate)
 
+    def whole(built: list[Song]) -> Song:
+        return _joined(built, offsets, found, {"mix": mix, **stems, **(extra or {})}, rate, tuple(extra or ()))
+
+    if others is not None:
+        others.extend((name, lambda made=made: whole([made(), *parts[1:]])) for name, made in first_maps)
+    return whole(parts)
+
+
+def _joined(parts: list[Song], offsets: list[float], found: Plan, arrays: dict[str, np.ndarray], rate: int, apart: tuple[str, ...]) -> Song:
+    """The built parts as one song: each cut on its bar lines, the ramps re-timed, the report of every part in one."""
     names = list(parts[0].stems)
-    arrays = {"mix": mix, **stems, **(extra or {})}
     fade = int(JOIN_S * rate)
     pieces: list[tuple[dict, int, int]] = []      # (arrays, from frame, to frame)
     clock: list[list[float]] = []                 # [second of the song, second of the recording] of every bar line
@@ -406,7 +418,7 @@ def make(build: Callable[..., Song], mix: np.ndarray, stems: dict[str, np.ndarra
                 if side is not None and per == then and change is None:
                     change = bars_done, frames
                 if beats_n:
-                    made, at = _retimed(arrays, rate, side, per, tuple(extra or ()))
+                    made, at = _retimed(arrays, rate, side, per, apart)
                     pieces.append((made, at, at + int(round(beats_n * per * rate))))
                     clock += [[round(frames / rate + i * per, 4), round(float(side[i]), 4)] for i in range(0, beats_n, BEATS)]
                     frames += int(round(beats_n * per * rate))

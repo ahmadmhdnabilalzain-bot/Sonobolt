@@ -267,3 +267,28 @@ def test_a_tempo_that_comes_back_is_built_at_the_same_number_again():
     song = two_tempo.make(build, x, {"drums": x}, beats[:-1], downs[:-1], RATE, heard(beats, downs))
     assert asked == [None, None, 123.0, None]
     assert [c["bpm"] for c in tempo_grid.changes(song.report)] == [95, 123.0, 143]
+
+
+def test_the_other_maps_of_the_first_part_are_offered_as_whole_joined_songs():
+    """``map_retry`` builds a song again on another map where the file breaks a grid limit: a song of parts must offer that too."""
+    beats, downs = beat_times((48, 122.45), (24, 142.86))
+
+    def build(mix, stems, beats_s, downs_s, rate, **kwargs):
+        others = kwargs.pop("others", None)
+        song = straight(mix, stems, beats_s, downs_s, rate, **kwargs)
+        if others is not None:
+            def candidate():
+                again = straight(mix, stems, beats_s, downs_s, rate, **kwargs)
+                again.report["reasons"] = ["on the other map"]
+                return again
+            others.append(("smooth", candidate))
+        return song
+
+    x = stereo(played(beats))
+    offered = []
+    song = two_tempo.make(build, x, {"drums": x}, beats[:-1], downs[:-1], RATE, heard(beats, downs), others=offered)
+    ((name, candidate),) = offered
+    other = candidate()
+    assert name == "smooth" and "on the other map" in other.report["reasons"] and "on the other map" not in song.report["reasons"]
+    assert other.bars == song.bars and other.report["tempo_after"] == song.report["tempo_after"]
+    np.testing.assert_array_equal(other.mix, song.mix)
