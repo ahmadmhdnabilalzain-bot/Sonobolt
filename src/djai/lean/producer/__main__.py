@@ -104,7 +104,7 @@ def estimate(cached: int, knowledge: int, prices: tuple[float, float]) -> dict:
 
 def _ears(out: Path, cap_usd: float):
     """The ears ready to use, by the contract; ``ValueError`` when they are not in the studio yet."""
-    hearing = brief._optional("hearing")
+    hearing = brief.optional("hearing")
     if not hearing:
         raise ValueError("--hear: the ears (producer/hearing.py) are not in this checkout yet")
     return functools.partial(hearing.hear, ask=hearing.door(cap_usd=cap_usd))

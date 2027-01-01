@@ -444,3 +444,15 @@ def test_an_answer_by_another_model_or_cut_off_does_not_count_but_is_paid(comman
 def test_the_estimate_of_one_remix_follows_from_the_sizes(command):
     small, large = command.estimate(10_000, 2_000, (4.0, 20.0)), command.estimate(60_000, 20_000, (4.0, 20.0))
     assert 0 < small["usd"] < large["usd"] and small["calls"] == command.CALLS and "assum" in small["words"]
+
+
+def test_the_writing_tools_of_the_studio_are_called_by_name_and_are_in_the_protocol(monkeypatch):
+    def euclid(hits: int, steps: int = 16):
+        """Spreads hits over steps."""
+        return "X" * hits + "." * (steps - hits)
+
+    module = SimpleNamespace(TOOLS={"euclid": euclid}, manual=lambda: "THE WRITING TOOLS\n- euclid(hits, steps=16)")
+    monkeypatch.setattr(brief, "optional", lambda name: module if name == "pattern_tools" else None)
+    assert "euclid(hits, steps=16)" in agent.protocol() and "- tune:" in agent.protocol()
+    seen = agent.look(Song(), [{"tool": "euclid", "args": {"hits": 3, "steps": 8}}, {"tool": "euclid", "args": {"beats": 2}}])
+    assert '"XXX....."' in seen and seen.count("could not") == 1

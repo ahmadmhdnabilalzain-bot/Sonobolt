@@ -52,7 +52,7 @@ THINK = """HOW TO THINK, in this order
 The voice is the most fragile thing you have: stretch and shift it little, give it room, and never let the new harmony fight it."""
 
 
-def _optional(name: str):
+def optional(name: str):
     """A neighbour's module, or None while it is not in the checkout."""
     try:
         return importlib.import_module(f"{__package__}.{name}")
@@ -63,14 +63,14 @@ def _optional(name: str):
 
 
 def _devices() -> str:
-    devices = _optional("devices")
+    devices = optional("devices")
     manual = getattr(devices, "manual", None)
     return manual() if manual else ""
 
 
 def _styles(material, style: str) -> tuple[str, str]:
     """``(the styles, how they fit this song)``."""
-    styles = _optional("styles")
+    styles = optional("styles")
     if not styles:
         return "THE STYLES\nnone is in the studio yet: choose from your own knowledge", ""
     wanted = [style] if style != "any" else styles.names()

@@ -184,8 +184,15 @@ def _sung(material, **span) -> str:
 TOOLS: dict[str, Callable] = {"tune": _tune, "chords": _chords, "song": _song, "words": _sung}       # tool(material, **args) -> text
 
 
+def _writing():
+    """The studio's writing tools (``pattern_tools``: pure functions over the score's notation), or None."""
+    return brief.optional("pattern_tools")
+
+
 def tools_manual() -> str:
-    return "THE STUDIO'S TOOLS\n" + "\n".join(f"- {name}: {' '.join((fn.__doc__ or '').split())}" for name, fn in TOOLS.items())
+    looks = "THE STUDIO'S TOOLS, to look at the song\n" + "\n".join(f"- {name}: {' '.join((fn.__doc__ or '').split())}" for name, fn in TOOLS.items())
+    writing = _writing()
+    return f"{looks}\n\n{writing.manual()}" if writing else looks
 
 
 def protocol() -> str:
@@ -194,15 +201,21 @@ def protocol() -> str:
 
 def look(material, wishes: list) -> str:
     """The results of the tools he asked for, each under its call; one that fails says why and does not stop the others."""
+    writing = _writing()
+    written = writing.TOOLS if writing else {}
     out = []
     for wish in wishes:
         name, args = wish.get("tool"), wish.get("args") or {}
-        head = f"TOOL {name} {json.dumps(args, ensure_ascii=False)}"
+        head = f"TOOL {name} {json.dumps(args, ensure_ascii=False)[:200]}"
         try:
-            if name not in TOOLS:
-                raise ValueError(f"there is no tool {name!r}: {', '.join(TOOLS)}")
-            inspect.signature(TOOLS[name]).bind(material, **args)
-            said = str(TOOLS[name](material, **args))
+            if name in TOOLS:
+                inspect.signature(TOOLS[name]).bind(material, **args)
+                said = str(TOOLS[name](material, **args))
+            elif name in written:
+                inspect.signature(written[name]).bind(**args)
+                said = json.dumps(written[name](**args), ensure_ascii=False, default=str)
+            else:
+                raise ValueError(f"there is no tool {name!r}: {', '.join([*TOOLS, *written])}")
         except Exception as exc:  # noqa: BLE001 - his arguments are his: whatever they break is said back
             said = f"could not: {type(exc).__name__}: {exc}"
         out.append(f"{head}\n{said[:TOOL_CHARS]}" + ("\n(cut off: ask for less at once)" if len(said) > TOOL_CHARS else ""))
