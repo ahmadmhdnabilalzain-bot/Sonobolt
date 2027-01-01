@@ -1,24 +1,21 @@
-"""The song's tunes as notes, so that a synth can play them and the song is still known at once (DJAI-683).
+"""The singer's tunes as notes, so that a synth can play them and the song is still known at once (DJAI-683).
 
-``read(song, sections, words, coarse)`` gives up to three tunes, each also as ``<name>_raw``: ``hook`` (what returns most,
-sits in the chorus, is sung strongest), ``verse`` (the next line that is not the hook) and ``riff`` (the instrument's line that
-returns where the voice rests; it is also the hook when no sung line comes back and this one does).
+``read(song, sections, words, coarse)`` gives ``hook`` (what returns most, sits in the chorus, is sung strongest) and
+``verse`` (the next line that is not the hook), each also as ``<name>_raw``. The instrument's own hook is ``anchors.figure``.
 
 A ``Tune``: ``bars``, ``notes`` ``[bar, step, length, pitch, velocity]`` as a score writes a clip, ``from`` (the song bar it
 was read at), ``where`` (the song bars of all its returns), ``sure`` (0 to 1, a weighted count of the evidence in ``basis``,
 not a probability) and ``part``.
 
-**Method.** Voice: pYIN on the separated voice (20-cent states), each frame then refined on the YIN difference function.
-Instrument: the strongest line of the melody part (harmonic sum of a 36-per-octave constant-Q, steady pads taken down, a
-smooth path). Notes: runs of sound cut at dips of the level, then into stretches of one pitch; ornaments and wide vibrato
-under 90 ms go into the note beside them. Starts and ends move half-way to the nearest sixteenth, or triplet where that is
-clearly nearer.
-Pitches are written relative to the song's tuning and keep their cents; ``notes`` set each to the song's own scale as measured
-(never to semitones) where one of its notes is near, ``_raw`` leaves them as sung.
+**Method.** pYIN on the separated voice (20-cent states), each frame then refined on the YIN difference function. Notes:
+runs of sound cut at dips of the level, then into stretches of one pitch; ornaments and wide vibrato under 90 ms go into
+the note beside them. Starts and ends move half-way to the nearest sixteenth, or triplet where that is clearly nearer.
+Pitches are written relative to the song's tuning (read on the instruments) and keep their cents; ``notes`` set each to the
+song's own scale as measured (never to semitones) where one of its notes is near, ``_raw`` leaves them as sung.
 
 **Limits.** One line only: doubled or answering voices read as whichever is louder, and what the separator left of other
-instruments or of reverb can read as notes. Rap and speech give no tune worth the name. The instrument line under chords is a
-guess and may sit an octave off. A hook sung only once is not found as one. Nothing here was judged by ear.
+instruments or of reverb can read as notes. Rap and speech give no tune worth the name. A hook sung only once is not found
+as one. Nothing here was judged by ear.
 """
 from __future__ import annotations
 
@@ -30,14 +27,11 @@ from scipy.ndimage import gaussian_filter1d, median_filter
 
 from ..booth.song import BEATS
 
-VERSION = 1
+VERSION = 2
 SR, HOP, FRAME = 16000, 160, 1024          # voice: 10 ms a step
 FMIN, FMAX = 65.4, 1046.5                  # C2 to C6
 GATE_DB, FLOOR_DB = 30.0, -55.0            # sung only this far under the loud frames, and never under the floor
 REFINE_CENTS = 40.0                        # the refined pitch may not leave pYIN's by more
-LINE_SR, LINE_HOP, LINE_BINS, LINE_LOW, LINE_OCTAVES = 22050, 256, 36, 48, 4       # instrument line, from C3
-LINE_JUMP = 0.05                           # salience given up per step (a third of a semitone) the line jumps
-LINE_QUIET = 0.25                          # of the strong frames' salience: less is no line
 BRIDGE_S = 0.03                            # unsounding gap inside a note (a consonant)
 DIP_DB, DIP_REACH_S = 9.0, 0.15            # a level dip this deep starts the same pitch again
 SPLIT_COST = 3.0                           # squared semitones times 10 ms frames a new note must save
@@ -47,10 +41,10 @@ TRIPLET_MARGIN = 0.03                      # beats a triplet place must beat the
 QUANTISE = 0.5                             # how far a note's start and end move to that place: the singer's feel stays
 SCALE_SHARE = 0.025                        # a note of the song's scale holds this much of the sung time
 SNAP_CENTS = 50.0
+LINE_SR = 22050
 SAME_PITCH = 0.8                           # semitones: two steps of two passages carry the same note
 SAME_LINE = 0.5                            # share of sounding steps that must, for one passage to be a return of another
 COVER = 0.3                                # a passage with less singing than this is no sung tune
-RIFF_RETURNS = 3                           # an instrument line heard less often than this is a guess
 STEPS = BEATS * 4                          # sixteenths a bar
 NOTE_NAMES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
 NATURAL = {0, 2, 4, 5, 7, 9, 11}
@@ -138,48 +132,6 @@ def pitch_track(x: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray, float
     return midi, db, HOP / SR
 
 
-def line_track(x: np.ndarray, rate: int, beat_s: float) -> tuple[np.ndarray, np.ndarray, float]:
-    """The same for the line that stands out of several instruments."""
-    import librosa
-
-    x = np.asarray(x, np.float32)
-    x = librosa.resample(x.mean(1) if x.ndim == 2 else x, orig_sr=rate, target_sr=LINE_SR, res_type="soxr_hq")
-    step, db = LINE_HOP / LINE_SR, _frame_db(x, LINE_HOP, 1024)
-    on = _sounding(db)
-    if not on.any():
-        return np.full(len(db), np.nan), db, step
-    low = librosa.midi_to_hz(LINE_LOW)
-    cqt = np.abs(librosa.cqt(x, sr=LINE_SR, hop_length=LINE_HOP, fmin=low, n_bins=LINE_BINS * (LINE_OCTAVES + 2),
-                             bins_per_octave=LINE_BINS, tuning=0.0))
-    n = LINE_BINS * LINE_OCTAVES
-    salience = sum(0.7 ** (h - 1) * cqt[int(round(LINE_BINS * np.log2(h))):][:n] for h in (1, 2, 3, 4))
-    every = 4                                           # the pad under the line changes slowly: read it coarsely
-    held = median_filter(salience[:, ::every], size=(1, max(3, int(4 * beat_s / step / every)) | 1))
-    salience = np.maximum(salience - 0.8 * np.repeat(held, every, axis=1)[:, :salience.shape[1]], 0.0)
-    norm = salience / (salience.max(axis=0, keepdims=True) + 1e-9)
-    jump = LINE_JUMP * np.abs(np.arange(n)[:, None] - np.arange(n)[None, :])
-    total, back = norm[:, 0].copy(), np.zeros(norm.shape, np.int16)
-    for t in range(1, norm.shape[1]):
-        came = total[None, :] - jump
-        back[:, t] = came.argmax(axis=1)
-        total = came.max(axis=1) + norm[:, t]
-    path = np.zeros(norm.shape[1], int)
-    path[-1] = int(total.argmax())
-    for t in range(norm.shape[1] - 1, 0, -1):
-        path[t - 1] = back[path[t], t]
-    at = np.arange(len(path))
-    k = np.clip(path, 1, n - 2)
-    left, mid, right = (salience[k + d, at] for d in (-1, 0, 1))
-    off = np.clip(0.5 * (left - right) / (left - 2 * mid + right - 1e-9), -0.5, 0.5)
-    strength = salience[path, at]
-    midi = LINE_LOW + (k + off) * 12 / LINE_BINS
-    frames = min(len(midi), len(db))
-    here = on[:frames] & (strength[:frames] > LINE_QUIET * np.percentile(strength[:frames][on[:frames]], 95))
-    out = np.full(len(db), np.nan)
-    out[:frames][here] = midi[:frames][here]
-    return out, db, step
-
-
 # ------------------------------------------------------------------------------------------------- notes
 def _cut(pitch: np.ndarray, cost: float) -> list[tuple[int, int]]:
     """``[a, b)`` stretches of one pitch: the cut with the least squared error plus ``cost`` a note."""
@@ -264,15 +216,16 @@ def _joined(parts: list[tuple[int, int]], pitch: np.ndarray, step: float) -> lis
 
 
 # ------------------------------------------------------------------------------------------------- tuning, scale, grid
-def tuning_of(notes: Sequence[Note], coarse: float) -> int:
-    """Cents the song stands from A = 440. Read from the notes on a quarter-tone circle, so half-way notes do not bend
-    it; ``coarse`` (the whole song's reading) says which of the two semitone grids. Notes that scatter cancel out, so a
-    wavering singer beside steady instruments hardly moves it."""
-    if not notes:
+def tuning(x: np.ndarray, rate: int, coarse: float) -> int:
+    """Cents ``x`` stands from A = 440. Read on a quarter-tone circle, so half-way notes do not bend it; ``coarse`` (the
+    whole song's reading) says which of the two semitone grids."""
+    import librosa
+
+    x = np.asarray(x, np.float32)
+    x = librosa.resample(x.mean(1) if x.ndim == 2 else x, orig_sr=rate, target_sr=LINE_SR, res_type="soxr_hq")
+    if not np.any(np.abs(x) > 1e-3):
         return int(round(coarse))
-    weight = np.array([n.end - n.start for n in notes])
-    angle = np.angle(np.sum(weight * np.exp(2j * np.pi * np.array([n.pitch for n in notes]) * 100 / 50)))
-    fine = angle / (2 * np.pi) * 50
+    fine = librosa.estimate_tuning(y=x, sr=LINE_SR, bins_per_octave=24) * 50
     return int(round(min((fine + 50 * k for k in range(-2, 3)), key=lambda c: abs(c - coarse))))
 
 
@@ -439,29 +392,6 @@ def _best(passages: list[dict]) -> dict | None:
     return max(passages, key=lambda p: (round(p["value"] + (0.03 if p["bars"] == 4 else 0.0), 3), p["cover"], -p["start"]))
 
 
-def _riff(line: np.ndarray, voice: np.ndarray) -> dict | None:
-    """The instrument's passage that returns over the most bars where the voice rests, the shortest that does."""
-    bars = len(line) // STEPS
-    sung = np.isfinite(voice[:bars * STEPS]).reshape(bars, STEPS).mean(1)
-    best = None
-    for length in (1, 2, 4):
-        quiet = np.array([sung[j:j + length].mean() < 0.35 for j in range(bars - length + 1)])
-        for s in np.flatnonzero(quiet):
-            here = line[s * STEPS:(s + length) * STEPS]
-            here = here[np.isfinite(here)]
-            if len(here) < 0.4 * length * STEPS or len(set(np.round(here).astype(int))) < 3:
-                continue
-            where = _returns(line, int(s), length, quiet)
-            if len(where) < RIFF_RETURNS:
-                continue
-            key = (len(where) * length, -length, len(here))
-            if best is None or key > best["key"]:
-                alike = closeness(line, int(s), length, where)
-                best = {"key": key, "start": int(s), "bars": length, "where": where, "value": 0.3 + 0.5 * repeat_worth(alike),
-                        "basis": f"comes {len(where)} times where the voice rests, {np.mean(alike):.0%} alike"}
-    return best
-
-
 # ------------------------------------------------------------------------------------------------- the tune of a passage
 def _on_beats(notes: list[Note], beat0_s: float, beat_s: float) -> list[tuple[float, float, Note]]:
     """``(beat, beats long, note)`` on the beats of the song, quantised by ``QUANTISE``; no two at once."""
@@ -506,18 +436,20 @@ def _tune(found: dict, part: str, timed, cents: int, degrees: list[int], loud: f
 
 
 def read(song, sections: list[dict], words: list[dict], coarse: float) -> dict:
-    """``{"tunes", "cents", "range", "pitched"}`` of a booth song; bars of ``sections`` and ``words`` are counted from 1."""
+    """What the singer gives: ``{"tunes", "cents", "range", "pitched", "degrees", "sung"}`` of a booth song. The tunes are
+    ``hook`` and ``verse`` (each with ``_raw``); ``sung``: one pitch a sixteenth, None where none; bars count from 1."""
     beat_s = 60.0 / song.bpm
     beat0_s = song.beat0 / song.rate
     n = len(song.audio["vocals"])
     midi, db, step = pitch_track(song.read("vocals", 0, n), song.rate)
     voice = notes_of(midi, db, step)
-    line, line_db, line_step = line_track(song.read("other", 0, len(song.audio["other"])), song.rate, beat_s)
-    instrument = notes_of(line, line_db, line_step)
-    cents = tuning_of([*voice, *instrument], coarse)       # what is steadier weighs more: mostly the instruments
-    degrees = scale_of([*voice, *instrument], cents)
+    # the instruments hold the tuning far steadier than a singer: the voice is asked only where there are none
+    backing = song.read("other", 0, len(song.audio["other"]))
+    if "bass" in song.audio:
+        backing = backing + song.read("bass", 0, len(backing))
+    cents = tuning(backing if np.abs(backing).max(initial=0) > 1e-3 else song.read("vocals", 0, n), song.rate, coarse)
+    degrees = scale_of(voice, cents)
     sung = _steps(midi, step, beat0_s, beat_s, song.bars)
-    played = _steps(line, line_step, beat0_s, beat_s, song.bars)
 
     passages = _sung_passages(sung, voice, sections, words, beat0_s, beat_s)
     hook = _best(passages)
@@ -529,36 +461,28 @@ def read(song, sections: list[dict], words: list[dict], coarse: float) -> dict:
                   and _alike(mine[:p["bars"] * STEPS], sung[p["start"] * STEPS:][:min(len(mine), p["bars"] * STEPS)]) < SAME_LINE]
         inside = [p for p in others if _in_kind(p["start"], p["bars"], sections, "verse") >= 0.75]
         verse = _best(inside or [p for p in others if not p["chorus"]])
-    riff = _riff(played, sung)
-
-    found = {}
-    for name, passage, part, notes in (("hook", hook, "voice", voice), ("verse", verse, "voice", voice),
-                                       ("riff", riff, "melody", instrument)):
-        if passage:
-            found[name] = (_typical(sung if part == "voice" else played, passage), part, notes)
-    # what people hum is the instrument when its line comes back over and over and no sung one does to speak of
-    if riff and len(riff["where"]) >= 4 and (hook is None or (len(hook["where"]) < 3 and not hook["chorus"])):
-        tune = _typical(played, riff)
-        found["hook"] = ({**tune, "basis": f"{riff['basis']}; no sung line comes back"}, "melody", instrument)
 
     tunes = {}
-    for name, (passage, part, notes) in found.items():
-        loud = float(np.percentile([x.level for x in notes], 90)) if notes else 0.0
-        made = _tune(passage, part, _on_beats(notes, beat0_s, beat_s), cents, degrees, loud)
-        if made["snapped"]["notes"]:
-            tunes[name], tunes[f"{name}_raw"] = made["snapped"], made["raw"]
+    timed = _on_beats(voice, beat0_s, beat_s)
+    loud = float(np.percentile([x.level for x in voice], 90)) if voice else 0.0
+    for name, passage in (("hook", hook), ("verse", verse)):
+        if passage:
+            made = _tune(_typical(sung, passage), "voice", timed, cents, degrees, loud)
+            if made["snapped"]["notes"]:
+                tunes[name], tunes[f"{name}_raw"] = made["snapped"], made["raw"]
     spread = []
     if voice:
         pitches = np.repeat([x.pitch - cents / 100 for x in voice], [max(1, int((x.end - x.start) * 20)) for x in voice])
         spread = [named(round(float(p) * 2) / 2) for p in np.percentile(pitches, (2, 98))]
-    return {"tunes": tunes, "cents": cents, "range": spread, "pitched": "".join("x" if v else "." for v in np.isfinite(sung))}
+    return {"tunes": tunes, "cents": cents, "range": spread, "pitched": "".join("x" if v else "." for v in np.isfinite(sung)),
+            "degrees": degrees, "sung": [round(float(v), 2) if np.isfinite(v) else None for v in sung]}
 
 
 def said(tunes: dict) -> list[str]:
     """The tunes as the producer reads them."""
     out = []
     for name, t in tunes.items():
-        if name.endswith("_raw"):
+        if name.endswith("_raw") or (name == "sung" and t == tunes.get("hook")):      # one line is not told twice
             continue
         out.append(f"  {name} ({t['part']}, {t['bars']} bars, read at song bar {t['from']}; at bars "
                    f"{', '.join(map(str, t['where']))}; sure {t['sure']:g}: {t['basis']})")

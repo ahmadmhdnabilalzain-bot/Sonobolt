@@ -15,6 +15,7 @@ from djai.lean.producer import devices, styles
 from djai.lean.producer import score as sc
 from djai.lean.producer import sound_registry as reg
 from djai.lean.producer.render import Cache, render
+from djai.lean.producer.render_loud import measure
 from djai.lean.producer.render_mix import loudness
 
 RATE, BPM, BAR, STEP, BEAT = 44100, 150.0, 70560, 4410, 17640
@@ -619,8 +620,12 @@ def _song_of(style=None, **more):
 @pytest.mark.parametrize("style", ["house", "amapiano"])
 def test_the_master_reaches_the_loudness_of_the_style_or_of_the_score(play, style):
     own = styles.style(style).lufs
-    assert loudness(play(_song_of(style)).mix, RATE) == pytest.approx(own, abs=0.8)
-    assert loudness(play(_song_of(style, master={"lufs": -13})).mix, RATE) == pytest.approx(-13, abs=0.8)
+
+    def drop(score):          # the loudness asked is that of the loudest 8 bars, not of the whole
+        return measure(play(score).mix, RATE, BPM)[0]
+
+    assert drop(_song_of(style)) == pytest.approx(own, abs=0.8)
+    assert drop(_song_of(style, master={"lufs": -13})) == pytest.approx(-13, abs=0.8)
     assert abs(own + 13) > 2
 
 
@@ -644,11 +649,13 @@ def test_an_unknown_style_or_variant_is_refused_and_the_real_ones_are_named():
 
 
 # ---------------------------------------------------------------- sections and parts of the whole
-def test_sections_have_no_gap_and_no_overlap_and_make_no_sound(play):
+def test_sections_have_no_gap_and_no_overlap_and_only_their_kind_sets_a_level(play):
     one = sheet(hit("a", "perc.clave", "x...x...x...x...", 1, 5))
-    two = {**one, "sections": [{"name": "a", "kind": "intro", "from": 1, "to": 3, "energy": 0.1},
+    two = {**one, "sections": [{"name": "a", "kind": "drop", "from": 1, "to": 3, "energy": 0.1},
                                {"name": "b", "kind": "drop", "from": 3, "to": 5, "energy": 1.0}]}
     assert np.array_equal(play(one).mix, play(two).mix)
+    lower = {**two, "sections": [{**two["sections"][0], "kind": "intro"}, two["sections"][1]]}      # an intro stands under its drop
+    assert db(play(lower).mix[:bar(3)]) - db(play(lower).mix[bar(3):]) < db(play(one).mix[:bar(3)]) - db(play(one).mix[bar(3):]) - 2
     for bad in ([("intro", 1, 3), ("drop", 4, 5)], [("intro", 1, 4), ("drop", 3, 5)]):
         sections = [{"name": k, "kind": k, "from": a, "to": b, "energy": 0.5} for k, a, b in bad]
         assert sc.check({**one, "sections": sections})
