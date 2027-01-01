@@ -1,10 +1,16 @@
 """The producer from the command line (DJAI-683).
 
     python -m djai.lean.producer plan FOLDER --out OUT [--style any]          # writes what he would read; asks nobody
-    python -m djai.lean.producer make FOLDER --out OUT [--style any] [--turns 4] [--hear] [--cap-usd X]
+    python -m djai.lean.producer make FOLDER --out OUT [--style any] [--turns 4] [--hear] [--cap-usd 5] [--ears-cap-usd 1.5]
 
 ``FOLDER`` is the song's booth folder. ``OUT`` holds lyric text and audio, so it may not lie inside the checkout. Run the same
 ``make`` again to go on with a run that was stopped.
+
+**Money.** ``--cap-usd`` is one total for the run, thinking and listening together; ``--ears-cap-usd`` is the part of it the
+ears may use. Before each call its worst cost is set against what is left, and its output is limited to fit (the API door's
+``max_tokens``; the client door's ``CLAUDE_CODE_MAX_OUTPUT_TOKENS``, not yet tried with a paid call). The ears' own ledger
+reserves each request's worst before it is sent. It holds as long as the input is at most one token to 3 characters and
+the prices are the model's.
 
 The model is the one named in ``DJAI_PRODUCER_MODEL`` (no name is built in, and no other model may answer). The door is
 ``DJAI_PRODUCER_VIA``: ``client`` (default; the signed-in ``claude`` command, no tool, no file, no web) or ``api`` (the key in
@@ -14,6 +20,7 @@ api door's count and for estimates; without it the price of the DJ's model is as
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 from pathlib import Path
@@ -24,21 +31,35 @@ from . import agent, brief, packs
 MODEL, VIA, PRICES, KEY = "DJAI_PRODUCER_MODEL", "DJAI_PRODUCER_VIA", "DJAI_PRODUCER_USD_PER_M", "ANTHROPIC_API_KEY"
 TASK = "Make a total remix of this song with more energy than the original. It must be recognised at once."
 BETTER = "Both are a remix of the same bars. Which is the better record: the singer clearer, more drive, nothing clashing?"
-CAP_USD = 10.0                                     # unless --cap-usd says otherwise: no run spends without a limit
-MAX_TOKENS, TIMEOUT_S = 64_000, 1800
+CAP_USD, EARS_CAP_USD = 5.0, 1.50                  # a run's one total, and the part of it the ears may use
+MAX_TOKENS, MIN_TOKENS, TIMEOUT_S = 32_000, 12_000, 1800    # a call may write (a usual one: about 20,000); under the least, none is made
+SURPRISE = 3.5 / 3                                 # the input may hold this much more tokens than ``brief.tokens`` says
 CACHE_WRITE, CACHE_READ = 2.0, 0.1                 # of the input price: writing a one-hour cache, reading it
 CALL_COUNTS = (3, 5, 8)                            # calls one remix may take: few, as expected, many
 PLANNING_CALLS = 2                                 # of them before his first score is in: a rehearsal, then the score
-LEVELS = {"low": (4.0, 8_000), "usual": (3.5, 20_000), "high": (3.0, 40_000)}    # assumed: characters a token, tokens written a call
+LEVELS = {"low": (4.0, 8_000), "usual": (3.5, 20_000), "high": (3.0, MAX_TOKENS)}    # assumed: characters a token, tokens written a call
 SCORE_AND_FOUND = 6_000                            # tokens, assumed: his last score and what was found, in a revising question
 
 
-class ApiDoor:
+class _Door:
+    """What both doors share: each call's output is limited so that its worst cost fits what is left."""
+
+    def __init__(self, model: str, prices: tuple[float, float]):
+        self.model, self.spent, self.max_tokens, self._prices = model, [], MAX_TOKENS, prices
+
+    def afford(self, before: str, question: str, left: float) -> bool:
+        """Sets the output limit of the next call by what is left; False when that is too little to write a score."""
+        worst_in = (brief.tokens(before) * CACHE_WRITE + brief.tokens(question)) * SURPRISE * self._prices[0] / 1e6
+        self.max_tokens = min(MAX_TOKENS, int((left - worst_in) * 1e6 / self._prices[1]))
+        return self.max_tokens >= MIN_TOKENS
+
+
+class ApiDoor(_Door):
     """``ask(system, question)`` over the API; the system part is cached, the answer streamed (it is long)."""
 
     def __init__(self, model: str, key: str, prices: tuple[float, float], make=None):
-        self.model, self.spent = model, []
-        self._key, self._prices, self._make = key, prices, make
+        super().__init__(model, prices)
+        self._key, self._make = key, make
 
     def __call__(self, before: str, question: str) -> str:
         make = self._make
@@ -48,7 +69,7 @@ class ApiDoor:
             make = anthropic.Anthropic
         client = make(api_key=self._key, timeout=TIMEOUT_S)
         cached = [{"type": "text", "text": before, "cache_control": {"type": "ephemeral", "ttl": "1h"}}]
-        with client.messages.stream(model=self.model, max_tokens=MAX_TOKENS, system=cached, thinking={"type": "adaptive"},
+        with client.messages.stream(model=self.model, max_tokens=self.max_tokens, system=cached, thinking={"type": "adaptive"},
                                     output_config={"effort": "high"}, messages=[{"role": "user", "content": question}]) as stream:
             said = stream.get_final_message()
         u = said.usage
@@ -62,11 +83,8 @@ class ApiDoor:
         return "".join(block.text for block in said.content if block.type == "text")
 
 
-class ClientDoor:
+class ClientDoor(_Door):
     """``ask(system, question)`` over the signed-in command, the DJ's closed book."""
-
-    def __init__(self, model: str):
-        self.model, self.spent = model, []
 
     def __call__(self, before: str, question: str) -> str:
         from ..booth.dj import closed_book      # deferred: the booth is heavy
@@ -77,14 +95,23 @@ class ClientDoor:
                                                                         "cache_read_input_tokens")),
                                "tokens_out": u.get("output_tokens") or 0, "usd": said.get("total_cost_usd") or 0.0})
 
-        return closed_book(self.model, used=used)(before, question)
+        limit = "CLAUDE_CODE_MAX_OUTPUT_TOKENS"           # the command takes its output limit from here
+        had = os.environ.get(limit)
+        os.environ[limit] = str(self.max_tokens)
+        try:
+            return closed_book(self.model, used=used)(before, question)
+        finally:
+            if had is None:
+                del os.environ[limit]
+            else:
+                os.environ[limit] = had
 
 
 def door(model: str, prices: tuple[float, float]) -> ClientDoor | ApiDoor:
     """The way in the environment asks for; ``ValueError`` says why it cannot be used."""
     via = os.environ.get(VIA, "client").strip().lower()
     if via == "client":
-        return ClientDoor(model)
+        return ClientDoor(model, prices)
     if via != "api":
         raise ValueError(f"{VIA} is client or api, not {via!r}")
     if not (key := os.environ.get(KEY, "").strip()):
@@ -117,8 +144,8 @@ def money(rows: list[dict], prices: tuple[float, float]) -> str:
         "term and is not measured: a real remix will say."])
 
 
-def _ears(out: Path, cap_usd: float):
-    """The ears ready to use: ``hear(rendered, score, material)``, ``.meet``, ``.compare`` and ``.spent``."""
+def _ears(out: Path, ears_cap: float):
+    """The ears ready to use: ``hear(rendered, score, material)``, ``.meet``, ``.compare``, ``.spent`` and ``.allow(left)``."""
     from .. import listen_api      # deferred: only the ears need it
 
     if not os.environ.get(listen_api.NAME_ENV, "").strip():
@@ -126,21 +153,28 @@ def _ears(out: Path, cap_usd: float):
     hearing = brief.optional("hearing")
     if not hearing:
         raise ValueError("--hear: the ears (producer/hearing.py) are not in this checkout yet")
-    ears = hearing.from_environment(out, cap_usd)
+    ears = hearing.from_environment(out, ears_cap)
     spent: list = []
 
+    def booked() -> float:
+        book = out / agent.EARS_LEDGER
+        return float(json.loads(book.read_text(encoding="utf-8"))["run_usd"]) if book.is_file() else ears.usd
+
     def counted(call):
-        had = ears.usd
+        had = booked()
         try:
             return call()
         finally:
-            if ears.usd > had:
-                spent.append({"usd": round(ears.usd - had, 6)})
+            if booked() > had:
+                spent.append({"usd": round(booked() - had, 6)})
+
+    def allow(left: float) -> None:
+        ears.cap_usd = min(ears_cap, booked() + left)             # the ledger refuses what would pass this
 
     def hear(rendered, score, material):
         return counted(lambda: hearing.hear(rendered, score, material, ears))
 
-    hear.spent = spent
+    hear.spent, hear.allow = spent, allow
     hear.meet = lambda material: counted(lambda: hearing.meet(material, ears))
     hear.compare = lambda a, b: counted(lambda: hearing.compare(a, b, BETTER, ears).text)
     return hear
@@ -200,7 +234,9 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--task", default=TASK, help="what he is asked to do")
         if name == "make":
             p.add_argument("--hear", action="store_true", help="the listening model hears every score (costs money)")
-            p.add_argument("--cap-usd", type=float, default=CAP_USD, help=f"stop before spending more (default {CAP_USD:g})")
+            p.add_argument("--cap-usd", type=float, default=CAP_USD, help=f"the most the whole run may cost (default {CAP_USD:g})")
+            p.add_argument("--ears-cap-usd", type=float, default=EARS_CAP_USD,
+                           help=f"how much of it the ears may use (default {EARS_CAP_USD:g})")
     args = ap.parse_args(argv)
     try:
         _outside_the_checkout(args.out)
@@ -212,7 +248,7 @@ def main(argv: list[str] | None = None) -> int:
         if not (model := os.environ.get(MODEL, "").strip()):
             raise ValueError(f"name the producer's model in {MODEL}: no model is built in and none is taken in its place")
         ask = door(model, prices)
-        hear = _ears(args.out, args.cap_usd) if args.hear else None
+        hear = _ears(args.out, min(args.ears_cap_usd, args.cap_usd)) if args.hear else None
     except ValueError as exc:
         print(f"producer: {exc}", file=sys.stderr)
         return 2
