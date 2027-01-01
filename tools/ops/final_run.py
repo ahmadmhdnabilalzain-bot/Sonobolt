@@ -2,7 +2,9 @@
 
     python tools/ops/final_run.py run OUT --songs 1-99 --share 3/10 --commit <sha> [--approved 123=<sha256>] [--no-dj]
     python tools/ops/final_run.py list --songs 1-99 --share 3/10        which numbers that share holds; nothing is fetched
-    python tools/ops/final_run.py table OUT [OUT ...]                   what is finished, by number
+    python tools/ops/final_run.py table OUT [OUT ...] [--songs 1-99]    what is finished, by number, and of the wanted what is not
+    python tools/ops/final_run.py check OUT --songs 1-99 --share 3/10   before a run: is every recording and every part there, and is this machine like the others
+    python tools/ops/final_run.py pack OUT --out FILE.zip               this machine's finished songs under their own names (``intros pack``)
 
 One song at a time: its recording and its six parts are fetched from the private draft releases, checked against their
 digests, built (``song_check.engine``), read by the sheet for a file that is wanted as the same track with an intro
@@ -12,6 +14,10 @@ builds are deleted and the next song comes.
 
 **Who takes which.** ``--share i/n``: the numbers in order, every n-th from the i-th on. Ten machines with the same list
 and 1/10 to 10/10 cover it without overlap.
+
+**A machine that stops.** Start it again with the same command: a recorded song is skipped. A song the run died on ``DEATHS`` times (a crash or a full memory ends the
+whole process) is recorded as failed and passed over, so one song cannot stall a machine; ``OUT/trying/NN`` removed, it is tried again. A stop by hand does not count.
+Why a song failed is in ``OUT/logs/NN.txt`` (private: it may hold a name). A machine that is lost for good loses OUT: send each finished file on as it comes.
 
 **Where the files are.** ``OUT/finished``: ``NN-intro.mp3``, ``NN-qa.json`` and the record ``NN_checked.json`` of every song
 the DJ approved, as ``intros pack OUT/finished --approvals OUT/finished`` reads them. ``OUT/held``: the same of all others.
@@ -37,16 +43,19 @@ import hashlib
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import time
+import traceback
+import urllib.request
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-for _name, _value in (("OMP_NUM_THREADS", "2"), ("HF_HUB_OFFLINE", "1")):     # as the approved files were built
-    os.environ.setdefault(_name, _value)
+os.environ["OMP_NUM_THREADS"] = "2"                  # as the approved files were built, whatever the machine had set (``gate.py`` too)
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tools/stemtrain"), str(ROOT / "tools/stemtrain/jobs")]
 
 REPO = "ahmadmhdnabilalzain-bot/sonobolt"
@@ -57,11 +66,18 @@ HARMLESS = {"DJAI_DJ_MODEL", "DJAI_DJ_VIA", "DJAI_ALIGN_WEIGHTS", "DJAI_PANNS_DI
             "DJAI_LISTENER", "DJAI_EAR_AUDIT", "DJAI_QWEN_API_KEY", "DJAI_QWEN_ENDPOINT"}
 ERROR, FAULTS, APPROVED, OWNER = "error", "faults", "approved", "owner"
 SILENT = "the DJ gave no answer"
+DIED, DEATHS = "the run died on it twice", 2
+SAME = {130: 110}                    # one recording under two numbers: it is built once and packed under both names
+NEEDED_GB = 12.0                     # of memory: a build takes up to about 9
 REFUSED, NO_ROOM, STOPPED = 2, 3, 4
 
 
 class Refused(Exception):
     """Not to be started like this; the text holds no name."""
+
+
+class Missing(OSError):
+    """An input is not in the private releases. The text holds no name, so the record may say it."""
 
 
 class Stop(Exception):
@@ -220,10 +236,14 @@ class Store:
 
     def index(self, work: Path) -> dict[int, dict]:
         if self._index is None:
-            path = self._fetch(self._of(SONGS)[INDEX], work / INDEX)
+            path = self.names_file(work / INDEX)
             self._index = {int(e["order"]): e for e in json.loads(path.read_text(encoding="utf-8"))["files"]}
             path.unlink()
         return self._index
+
+    def names_file(self, path: Path) -> Path:
+        """The list of the recordings with their names, at ``path``: private."""
+        return self._fetch(self._of(SONGS)[INDEX], path)
 
     def original_name(self, number: int, work: Path) -> str:
         return self.index(work)[number]["filename"]
@@ -235,7 +255,7 @@ class Store:
         entry = self.index(work).get(number)
         parts = self._of(PARTS).get(f"batch__{number:02d}-song.zip")
         if entry is None or parts is None:
-            raise OSError("the recording or its parts are not in the private releases")
+            raise Missing("the recording or its parts are not in the private releases")
         (work / "recording").mkdir()
         recording = work / "recording" / Path(entry["filename"]).name
         self._fetch(self._of(SONGS)[entry["asset"]["name"]], recording)
@@ -299,6 +319,8 @@ def put_away(number: int, said: dict, original: str, out: Path, approved: str = 
     good = bool(said["verdict"]["counts"]) and here is not None and here.is_file() and approved in ("", sha256(here))
     folder, name = out / ("finished" if good else "held"), f"{number:02d}"
     folder.mkdir(exist_ok=True)
+    for old in (out / d / f"{name}{end}" for d in ("finished", "held") for end in ("-intro.mp3", "-qa.json", "_checked.json")):
+        old.unlink(missing_ok=True)                              # a first try that was stopped before its record: what it left counts no more
     file = Path(said["file"]) if said.get("file") else None
     report = {**said["report"], "song": original}
     digest = None
@@ -334,7 +356,8 @@ def one(number: int, out: Path, commit: str, store, ask, spent: Callable[[], flo
     work, folder = out / "work" / f"{number:02d}", out / "build" / f"{number:02d}"
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
-    folder.mkdir(parents=True, exist_ok=True)
+    shutil.rmtree(folder, ignore_errors=True)        # what a stopped try left would be read back, not made: every song starts as on a new machine
+    folder.mkdir(parents=True)
     try:
         recording, parts = store.fetch(number, work)
         said = judged(number, recording, parts, folder, ask, spent, cap_usd, approved.get(number, ""), ears(number) if ears is not None else None)
@@ -352,7 +375,10 @@ def one(number: int, out: Path, commit: str, store, ask, spent: Callable[[], flo
             shutil.copyfile(text, out / "sheets" / f"{number:02d}-{text.name}")
         shutil.rmtree(folder, ignore_errors=True)                # hundreds of MB, and the file is away
     except Exception as exc:  # noqa: BLE001 - the type only: a message may hold a name; the song is tried again when the run is started again
-        record = Record(number, ERROR, commit, why=SILENT if str(exc) == SILENT else type(exc).__name__, tools=tools)
+        why = str(exc) if str(exc) == SILENT or isinstance(exc, Missing) else type(exc).__name__
+        record = Record(number, ERROR, commit, why=why, tools=tools)
+        (out / "logs").mkdir(exist_ok=True)
+        (out / "logs" / f"{number:02d}.txt").write_text(traceback.format_exc(), encoding="utf-8")
         shutil.rmtree(folder, ignore_errors=True)
     finally:
         shutil.rmtree(work, ignore_errors=True)
@@ -371,6 +397,13 @@ def told(r: Record) -> str:
             + (f"  repairs: {', '.join(r.repairs)}" if r.repairs else "") + (f"  {r.why}" if r.why else ""))
 
 
+def stop_on_term() -> None:
+    """A shutdown or a command's time limit (SIGTERM) is a stop by hand: no song is blamed for it. A crash or a full memory cannot be caught, and is."""
+    def stop(*_):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, stop)
+
+
 def go(songs: list[int], out: Path, commit: str, store, ask, spent: Callable[[], float], *, cap_usd: float, most_usd: float, least_free: float, approved: dict[int, str],
        tools: dict[str, str], tests: tuple[int, ...] = (), ears: Callable[[int], object] | None = None, room: Callable[[Path], float] = free_gb, judged: Callable = judge, say: Callable[[str], None] = print) -> None:
     silent = 0
@@ -379,20 +412,115 @@ def go(songs: list[int], out: Path, commit: str, store, ask, spent: Callable[[],
         done = record_of(out, number)
         if done is not None and done.outcome != ERROR:
             continue
+        mark = out / "trying" / f"{number:02d}"                    # there until the song has its record: a process that dies leaves it
+        tried = int(mark.read_text() or 1) if mark.is_file() else 0
+        if tried >= DEATHS:
+            if done is None:                                      # said once; the song stays passed over until the mark is taken away
+                note(out, Record(number, ERROR, commit, why=DIED, tools=tools))
+                say(told(record_of(out, number)))
+            continue
         if room(out) < least_free:
             raise Stop(f"less than {least_free:g} GB free: stopped before song {number}", NO_ROOM)
         if ask is not None and before + spent() + cap_usd > most_usd:
             raise Stop(f"the next song could pass ${most_usd:g} on this machine: stopped before song {number}", STOPPED)
-        record = one(number, out, commit, store, ask, spent, cap_usd=cap_usd, tools=tools, approved=approved, judged=judged, test=number in tests, ears=ears)
+        mark.parent.mkdir(exist_ok=True)
+        mark.write_text(str(tried + 1))
+        try:
+            record = one(number, out, commit, store, ask, spent, cap_usd=cap_usd, tools=tools, approved=approved, judged=judged, test=number in tests, ears=ears)
+        except (Stop, KeyboardInterrupt):                         # the song did not bring the process down
+            mark.unlink(missing_ok=True)
+            raise
+        mark.unlink(missing_ok=True)
         say(told(record))
         silent = silent + 1 if record.why == SILENT else 0
         if silent == 2:
             raise Stop("the DJ gave no answer for two songs in a row", STOPPED)
 
 
+# ------------------------------------------------------------------ before a run
+def inputs_missing(songs: list[int], store, work: Path) -> list[str]:
+    """What the releases do not hold of these songs: a hole found now costs seconds, found by the run hours."""
+    entries, recordings, parts = store.index(work), store._of(SONGS), store._of(PARTS)
+    found = []
+    for n in songs:
+        if n not in entries:
+            found.append(f"song {n}: not in the list of recordings")
+            continue
+        if entries[n]["asset"]["name"] not in recordings:
+            found.append(f"song {n}: the recording is not in the private releases")
+        if f"batch__{n:02d}-song.zip" not in parts:
+            found.append(f"song {n}: its parts are not in the private releases")
+    return found
+
+
+def _installed(name: str) -> str | None:
+    from importlib import metadata
+    try:
+        return metadata.version(name).split("+")[0]
+    except metadata.PackageNotFoundError:
+        return None
+
+
+def other_versions(pins: Path, installed: Callable[[str], str | None] = _installed, names: tuple[str, ...] = ("numpy", "scipy", "librosa", "soxr", "soundfile", "pyloudnorm",
+                   "torch", "torchaudio", "beat-this", "faster-whisper", "ctranslate2")) -> list[str]:
+    """The libraries that make or read the sound and are not at the version the approved builds had (``constraints-lean.txt``)."""
+    wanted = dict(line.split("#")[0].strip().split("==") for line in pins.read_text(encoding="utf-8").splitlines() if "==" in line.split("#")[0])
+    found = []
+    for name in (n for n in names if n in wanted):
+        have = installed(name)
+        if have != wanted[name]:
+            found.append(f"{name} is {have}, the approved builds had {wanted[name]}" if have else f"{name} is not installed")
+    return found
+
+
+def machine_problems(out: Path) -> list[str]:
+    """Why this machine could build other bytes than the others, or stop: tools, models, the words' source, memory and disk."""
+    found = other_versions(ROOT / "constraints-lean.txt")
+    for name, have in tool_versions().items():
+        if have == "missing":
+            found.append(f"{name} is not installed")
+    try:
+        from huggingface_hub import try_to_load_from_cache
+        if not isinstance(try_to_load_from_cache("mobiuslabsgmbh/faster-whisper-large-v3-turbo", "model.bin"), str):
+            found.append("the speech model is not complete: a build then gives needs_words and other bytes")
+    except ImportError:
+        found.append("huggingface_hub is not installed")
+    if not (Path.home() / ".cache/torch/hub/checkpoints/beat_this-final0.ckpt").is_file():
+        found.append("the beat tracker's model final0 is not here")
+    try:
+        urllib.request.urlopen(urllib.request.Request("https://lrclib.net/api/search?q=a", headers={"User-Agent": "final-run"}), timeout=20).close()
+    except OSError:
+        found.append("lrclib.net cannot be reached: lyrics would be missing and sections could come out other")
+    memory = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 1e9
+    if memory < NEEDED_GB:
+        found.append(f"{memory:.0f} GB of memory: a build needs {NEEDED_GB:g}")
+    if free_gb(out) < FREE_GB:
+        found.append(f"less than {FREE_GB:g} GB of disk free")
+    return found
+
+
+def pack_share(out: Path, zipped: Path, store) -> str:
+    """This machine's finished songs under their own names, as ``intros pack`` checks them. Says numbers only."""
+    from djai.lean import intro_pack
+    if ROOT == zipped.resolve() or ROOT in zipped.resolve().parents:
+        raise Refused("the zip would lie inside the repository: it holds audio and names")
+    names = out / "work" / INDEX
+    names.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        store.names_file(names)
+        listed = {e.number for e in intro_pack.read_names(names)}
+        same = {n: m for n, m in SAME.items() if n in listed and m in listed}
+        result = intro_pack.pack(out / "finished", out / "finished", names, zipped, same=same)
+    finally:
+        names.unlink(missing_ok=True)
+    lines = intro_pack.report(result).splitlines()
+    return "\n".join(line for line in lines if not line.startswith("missing")) + "\nsongs in: " + ", ".join(map(str, result.packed))
+
+
 # ------------------------------------------------------------------ the command
-def table(folders: list[Path]) -> tuple[str, bool]:
-    """All records by number, and whether they fit together: one commit, no number finished in two folders."""
+def table(folders: list[Path], wanted: list[int] | None = None) -> tuple[str, bool]:
+    """All records by number, and whether they fit together: one commit, one set of tools, no number with other bytes in two folders. ``wanted``: the numbers of
+    the whole run, to say which are not finished and which nobody has built; ``SAME`` numbers are finished with their twin."""
     rows = [r for f in folders for p in sorted((f / "records").glob("*.json")) if (r := record_of(f, int(p.stem)))]
     lines = [told(r) for r in sorted(rows, key=lambda r: r.song)]
     commits, twice = {r.commit for r in rows}, sorted({r.song for r in rows if sum(x.song == r.song for x in rows) > 1})
@@ -403,19 +531,29 @@ def table(folders: list[Path]) -> tuple[str, bool]:
     if deaf := sorted({r.song for r in rows if r.by == "DJ" and not r.heard}):
         lines.append(f"judged by the DJ but NOT HEARD: {', '.join(map(str, deaf))}")
     lines.append(f"{len({r.song for r in rows})} songs: " + ", ".join(f"{n} {o}" for o, n in kinds.items()) + f"; ${sum(r.usd for r in rows):.2f} and ${sum(r.listen_usd for r in rows):.2f} for listening, {sum(r.minutes for r in rows) / 60:.1f} machine hours")
+    if wanted:
+        done, seen = {r.song for r in rows if r.counts}, {r.song for r in rows}
+        need = [n for n in wanted if n not in SAME or SAME[n] not in wanted]
+        lines.append(f"finished {len(done & set(need))} of {len(need)} wanted")
+        for what, found in (("not finished", sorted(set(need) & seen - done)), ("not built yet", sorted(set(need) - seen))):
+            if found:
+                lines.append(f"{what}: {', '.join(map(str, found))}")
+    unlike = sorted(k for k in {k for r in rows for k in r.tools} if len({r.tools[k] for r in rows if k in r.tools}) > 1)
+    if unlike:
+        lines.append(f"NOT ONE TOOLSET: {', '.join(unlike)} differ between the records")
     if len(commits) > 1:
         lines.append(f"NOT ONE ENGINE: {', '.join(c[:12] for c in sorted(commits))}")
     if differ:
         lines.append(f"other bytes on two machines: {', '.join(map(str, differ))}")
-    return "\n".join(lines), len(commits) <= 1 and not differ
+    return "\n".join(lines), len(commits) <= 1 and not differ and not unlike
 
 
 def parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="final_run", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="what", required=True)
-    for name in ("run", "list"):
+    for name in ("run", "list", "check"):
         p = sub.add_parser(name)
-        if name == "run":
+        if name != "list":
             p.add_argument("out", type=Path)
         p.add_argument("--songs", required=True, help="store numbers, as 1-40,57,60-99, or a file that holds them")
         p.add_argument("--share", default="1/1", help="i/n: this machine takes every n-th number from the i-th on")
@@ -431,6 +569,10 @@ def parser() -> argparse.ArgumentParser:
             p.add_argument("--no-dj", action="store_true", help="build and measure only: no question, no cost, nothing approved")
     p = sub.add_parser("table")
     p.add_argument("outs", nargs="+", type=Path)
+    p.add_argument("--songs", default="", help="the numbers of the whole run: says which are not finished and not built")
+    p = sub.add_parser("pack")
+    p.add_argument("out", type=Path)
+    p.add_argument("--out", dest="zipped", type=Path, required=True, help="the zip of this machine's finished songs; outside the repository")
     return ap
 
 
@@ -444,9 +586,16 @@ def main(argv: list[str] | None = None) -> int:
     ap = parser()
     args = ap.parse_args(argv)
     if args.what == "table":
-        text, fits = table(args.outs)
+        text, fits = table(args.outs, numbers(args.songs) if args.songs else None)
         print(text)
         return 0 if fits else 1
+    if args.what == "pack":
+        try:
+            print(pack_share(args.out, args.zipped, Store()))
+        except (Refused, OSError, ValueError) as exc:
+            print(f"refused: {exc}" if isinstance(exc, Refused) else f"not packed ({type(exc).__name__})")
+            return REFUSED
+        return 0
     try:
         songs = wanted(args)
         approved = approvals(args.approved) if args.what == "run" else {}
@@ -455,6 +604,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.what == "list":
         print(f"{len(songs)} songs: {', '.join(map(str, songs))}")
         return 0
+    if args.what == "check":
+        if ROOT == args.out.resolve() or ROOT in args.out.resolve().parents:
+            print("refused: OUT lies inside the repository")
+            return REFUSED
+        args.out.mkdir(parents=True, exist_ok=True)
+        found = machine_problems(args.out) + inputs_missing(songs, Store(), args.out)
+        print("\n".join(found) if found else f"ready: {len(songs)} songs, every input is there and the machine is like the approved one")
+        return 1 if found else 0
     try:
         commit = engine_commit(args.commit)
         begun(args.out, commit, not args.no_dj)
@@ -480,6 +637,7 @@ def main(argv: list[str] | None = None) -> int:
     except Refused as exc:
         print(f"refused: {exc}")
         return REFUSED
+    stop_on_term()
     try:
         go(songs, args.out, commit, Store(), ask, spent, cap_usd=args.cap_usd, most_usd=args.most_usd or 0.0, least_free=args.free_gb, approved=approved, tools=tool_versions(), tests=tuple(numbers(args.also)) if args.also else (), ears=ears)
     except Stop as exc:
