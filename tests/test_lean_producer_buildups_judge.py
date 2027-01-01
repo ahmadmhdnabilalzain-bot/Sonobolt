@@ -83,3 +83,10 @@ def test_the_bass_is_measured_against_the_drop_s():
     assert not any("bass" in line for line in judge.outside(got))
     assert any("bass" in line for line in judge.outside({**got, "bass_under_drop_db": 2.0}))
     assert not any("bass" in line for line in judge.outside({**got, "bass_under_drop_db": 2.0}, "toms", ["lows_stays"]))
+
+
+def test_the_style_may_be_left_to_the_chooser(monkeypatch):
+    from djai.lean.producer import styles
+
+    monkeypatch.setattr(styles, "fits", lambda material: [("reggaeton", 0.9, "tempo"), ("club", 0.5, "")])
+    assert judge.chosen_style(object(), "auto") == "reggaeton" and judge.chosen_style(object(), "house") == "house"
