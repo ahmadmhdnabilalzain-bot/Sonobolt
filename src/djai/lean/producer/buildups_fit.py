@@ -111,18 +111,15 @@ def _sketch(built: dict, material, music_bar: float, bpm: float, style: str, bea
     return {**score, "chops": built["chops"]} if built["chops"] else score
 
 
-def tool(material, first: float, music_bar: float, second: float = 0, bars: int = 8, voice_line: list | None = None,
-         tune: str = "hook", style: str = "club", bpm: float = 0, not_like: list | None = None, second_music_bar: float = 0,
-         second_voice_line: list | None = None, beat: list | None = None) -> str:
-    """first, second: remix bars where your builds begin; music_bar: the song bar under them; voice_line: [from, to] of the
-    loops tool; beat: your drum tracks, which the build carries on. Only builds that pass on THIS song are offered (rendered and checked, a minute or more), the second unlike the
-    first, each with its build_up call; those left out are named with why."""
+def offers(material, first: float, music_bar: float, second: float = 0, bars: int = 8, voice_line: list | None = None,
+           tune: str = "hook", style: str = "club", bpm: float = 0, not_like: list | None = None, second_music_bar: float = 0,
+           second_voice_line: list | None = None, beat: list | None = None) -> tuple[list, list, dict]:
+    """``(offered, left out, trial)`` for ``tool``: ``trial(one)`` is the short remix an offer was tried in, as a score."""
     from . import buildups_judge, checks, render      # deferred: slow
 
     bpm = float(bpm or round(material.bpm))
     style = style if brief.optional("styles") and style in brief.optional("styles").names() else "club"
     tune = tune if tune in material.tunes else None
-    short = bars < 8
     bars = max(bars, 8) if style == "club" else bars                    # a club build is 8 bars or more (the owner)
     where = {first: (music_bar, voice_line), second: (second_music_bar or music_bar, second_voice_line or voice_line)}
     given = {"music_bar": music_bar, "voice_line": voice_line, "tune": tune, "style": style, "key": material.key, "beat": beat}
@@ -135,9 +132,12 @@ def tool(material, first: float, music_bar: float, second: float = 0, bars: int 
                               music_bar=bar if "music" in material.parts else None, not_like=not_like,
                               beat=laid[from_bar if at is None else at])
 
-    def judge(built):
+    def trial(built):
         tried = build(built["kind"], TRIAL, not_like=built["not_like"] or None, at=built["from"])
-        score = _sketch(tried, material, where[built["from"]][0], bpm, style, laid[built["from"]])
+        return tried, _sketch(tried, material, where[built["from"]][0], bpm, style, laid[built["from"]])
+
+    def judge(built):
+        tried, score = trial(built)
         done = render.render(score, material, bars=(1, tried["drop_at"] + 4))
         line = checks.check(done, score, material, only=("builds",))[0]
         start = done.at(TRIAL)
@@ -158,8 +158,20 @@ def tool(material, first: float, music_bar: float, second: float = 0, bars: int 
     for one in offered:                                  # each build is asked with its own song bars
         bar, line = where[one["build"]["from"]]
         one["ask"] = {**{k: v for k, v in given.items() if k != "key"}, "music_bar": bar, "voice_line": line}
+    return offered, left, lambda one: trial({**one["build"], "not_like": one["not_like"]})[1]
+
+
+def tool(material, first: float, music_bar: float, second: float = 0, bars: int = 8, voice_line: list | None = None,
+         tune: str = "hook", style: str = "club", bpm: float = 0, not_like: list | None = None, second_music_bar: float = 0,
+         second_voice_line: list | None = None, beat: list | None = None) -> str:
+    """first, second: remix bars where your builds begin; music_bar: the song bar under them; voice_line: [from, to] of the
+    loops tool; beat: your drum tracks, which the build carries on. Only builds that pass on THIS song are offered (rendered
+    and checked, a minute or more), the second unlike the first, each with its build_up call; those left out are named with
+    why."""
+    offered, left, _ = offers(material, first, music_bar, second, bars, voice_line, tune, style, bpm, not_like,
+                              second_music_bar, second_voice_line, beat)
     text = said(offered, left)
-    if short and bars == 8:
+    if bars < 8 and (style == "club" or not brief.optional("styles") or style not in brief.optional("styles").names()):
         text += ("\nA club build is 8 bars or more: where your form has a shorter one, take its bars from the end of the section "
                  "before it (the singer carries on into the build).")
     return text
