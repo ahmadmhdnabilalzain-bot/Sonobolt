@@ -45,3 +45,12 @@ bass runs through, and the arrangement `piano: the song's hook is the drop`.
   and `lines_kept`; it refuses `new_chords` (house plays chords and pads under the singer), `bass_line_match` (house basses
   are their own figures on the chord roots) and `build_bars` (`deep: voice first` has no build on purpose). The `[rules]`
   block is **not yet in `house.toml`**: four tests of the club builder take house to have no rules and have to change with it.
+
+## Song 100 from the tools only
+`docs/proof/producer-house-s100/`: the same house form with no hand edit in the score, and the list of what the tools
+cannot do. 73 % of the lines; the gate's one fault is loudness (-11.6 LUFS); 6 check faults.
+
+## Width under the singer (song 99, not changed in the pushed score)
+Widening only the song's instruments and piano cannot give 0.80 with 1 dB or less lost in mono in every third octave:
+0.92 at -1.0 dB, 0.87 at -1.5, 0.82 at -2.5 (400 Hz). The score as pushed loses 2.8 dB at 12.8 kHz, from shaker and hat
+samples whose side is as loud as their middle up there.
