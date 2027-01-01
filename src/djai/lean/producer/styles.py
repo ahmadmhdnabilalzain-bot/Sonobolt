@@ -1,7 +1,7 @@
 """What each style is, as data: ``styles/<name>.toml``, one file a style (DJAI-685). ``styles/club.toml`` is the pattern to copy.
 
 ``names()``, ``style(name) -> Style``, ``manual(name)`` (the text the producer reads), ``fits(material) -> [(name, how well
-0 to 1, why)]`` and ``problems(toml) -> [what is wrong]``.
+0 to 1, why)]`` and ``problems(toml) -> [what is wrong]``. ``Style.patterns(role, energy, variant=None)``: what a section may take.
 
 A style file (every number with a comment: its source, a key of ``sources``, or "our judgement")::
 
@@ -35,6 +35,8 @@ A style file (every number with a comment: its source, a key of ``sources``, or 
     energy = [0.6, 1.0]            # section energies it is for
     pattern = "X...x...x...x..."   # the score's notation: X x o g . , 16 a bar, bars apart by |
     fill = true                    # optional: only for the last bar of a phrase; a fill may be empty (the drum leaves)
+    variant = "..."                # optional, also on bass and chord patterns and on arrangements: what belongs together.
+                                   # A pattern without one serves all; an arrangement with one takes those of its own and those.
 
     [bass]
     sound = "bass"
@@ -63,6 +65,7 @@ A style file (every number with a comment: its source, a key of ``sources``, or 
     [[arrangements]]               # three or more, each 2:30 to 4:00 at the usual tempo
     name = "..."                   # sections without "voice" or "song" are 1, 2 or fours of bars; sung ones and breaks any length
     extended = true                # optional: a long DJ edit, up to 8:00; it does not count among the three
+    form = "radio"                 # optional: no mix-in or mix-out for a DJ, from 2:00; without it the "club" form
     words = "when to take it"
     sections = [{kind = "intro", bars = 16, energy = 0.5, roles = ["kick", "hats"]}, ...]   # score's kinds and roles
 
@@ -97,6 +100,8 @@ DRUMS = ("kick", "snare", "hats", "percussion")
 DEGREES = ("1", "b2", "2", "b3", "3", "4", "b5", "5", "b6", "6", "b7", "7", "8")
 SECONDS = (150.0, 240.0)
 EXTENDED = 480.0                                          # the longest a DJ edit may be
+RADIO = 120.0                                             # the shortest a radio form may be
+FORMS = ("club", "radio")
 SEMITONE_MODES = ("major", "minor", "major or minor")
 MAQAMAT = ("maqam", "quarter", "hijaz", "bayati", "rast", "saba", "sikah", "huzam", "kurd", "nahawand", "ajam", "phrygian")
 _NUMERAL = re.compile(r"^[b#]?(?:VII|VI|V|IV|III|II|I|vii|vi|v|iv|iii|ii|i)(?:[a-z0-9+°ø/]*)$")
@@ -127,6 +132,7 @@ class Pattern:
     energy: tuple[float, float]
     pattern: str
     fill: bool = False
+    variant: str = ""
 
 
 @dataclass(frozen=True)
@@ -137,6 +143,7 @@ class Clip:
     bars: int
     notes: tuple[tuple, ...]
     words: str = ""
+    variant: str = ""
 
 
 @dataclass(frozen=True)
@@ -153,6 +160,8 @@ class Arrangement:
     words: str
     sections: tuple[Section, ...]
     extended: bool = False
+    form: str = "club"
+    variant: str = ""
 
     @property
     def bars(self) -> int:
@@ -182,12 +191,14 @@ class Style:
     width: dict                   # role -> 0 to 1.5
     lufs: float
 
-    def patterns(self, role: str, energy: float, fill: bool = False) -> list:
-        """The drum patterns (or, for "bass" and "chords", the clips) of a role for a section of this energy."""
+    def patterns(self, role: str, energy: float, variant: str | None = None, fill: bool = False) -> list:
+        """The drum patterns (or, for "bass" and "chords", the clips) of a role for a section of this energy. With a
+        ``variant``: its own and those of no variant; without: all."""
         if role in DRUMS:
-            return [p for p in self.drums if p.role == role and p.fill == fill and p.energy[0] <= energy <= p.energy[1]]
-        clips = {"bass": self.bass, "chords": self.chords}.get(role, {}).get("patterns", ())
-        return [c for c in clips if c.energy[0] <= energy <= c.energy[1]]
+            found = [p for p in self.drums if p.role == role and p.fill == fill]
+        else:
+            found = list({"bass": self.bass, "chords": self.chords}.get(role, {}).get("patterns", ()))
+        return [p for p in found if p.energy[0] <= energy <= p.energy[1] and (not variant or p.variant in ("", variant))]
 
 
 def names() -> list[str]:
@@ -294,8 +305,17 @@ def _arrangements(data: dict) -> list[str]:
         out.append("arrangements: at least three of a song's length (not extended)")
     if len({a.get("name") for a in many}) != len(many):
         out.append("arrangements: each needs a name of its own")
+    tagged = [*data["drums"], *(data["bass"].get("patterns") or []), *(data["chords"].get("patterns") or [])]
+    variants = {p.get("variant") for p in tagged}
+    if any(not isinstance(p.get("variant", "-"), str) or p.get("variant") == "" for p in [*tagged, *many]):
+        out.append("variant: a name, or leave it out")
     for a in many:
-        said, parts = f"arrangement {a.get('name')!r}", a.get("sections") or []
+        said, parts, mine = f"arrangement {a.get('name')!r}", a.get("sections") or [], a.get("variant")
+        fits_it = (None, mine) if mine else variants
+        if mine and mine not in variants:
+            out.append(f"{said}: no pattern is of the variant {mine!r}")
+        if (form := a.get("form", "club")) not in FORMS:
+            out.append(f"{said}: form is one of {', '.join(FORMS)}")
         bad = [s for s in parts if not (s.get("kind") in score.KINDS and isinstance(s.get("roles"), list) and set(s["roles"]) <= set(score.ROLES)
                and _num(s.get("energy"), 0, 1) and isinstance(s.get("bars"), int) and 1 <= s["bars"] <= 64
                and (set(s["roles"]) & {"voice", "song"} or s["kind"] == "break" or s["bars"] in (1, 2) or s["bars"] % 4 == 0))]
@@ -304,20 +324,23 @@ def _arrangements(data: dict) -> list[str]:
             out += [] if parts and a.get("words") else [f"{said}: needs words and sections"]
             continue
         total, longest = sum(s["bars"] for s in parts), EXTENDED if a.get("extended") else SECONDS[1]
-        if _num(usual, *score.BPM) and not SECONDS[0] <= total * 240 / usual <= longest:
-            out.append(f"{said}: {total} bars are {total * 240 / usual:.0f} s at {usual} BPM, not {SECONDS[0]:.0f} to {longest:.0f}")
+        shortest = RADIO if form == "radio" else SECONDS[0]
+        if _num(usual, *score.BPM) and not shortest <= total * 240 / usual <= longest:
+            out.append(f"{said}: {total} bars are {total * 240 / usual:.0f} s at {usual} BPM, not {shortest:.0f} to {longest:.0f}")
         for end, s in (("intro", parts[0]), ("outro", parts[-1])):
-            if s["kind"] != end or s["bars"] < 8 or not set(s["roles"]) & set(DRUMS):
+            if form == "radio" and s["kind"] != end:
+                out.append(f"{said}: begins with an intro and ends with an outro")
+            elif form != "radio" and (s["kind"] != end or s["bars"] < 8 or not set(s["roles"]) & set(DRUMS)):
                 out.append(f"{said}: a DJ needs an {end} of 8 bars or more with drums, {'first' if end == 'intro' else 'last'}")
         if not any(s["kind"] in ("drop", "chorus") for s in parts):
             out.append(f"{said}: has no drop and no chorus")
         for s in parts:
             for role in s["roles"]:
                 if role in DRUMS:
-                    fitting = [p for p in data["drums"] if p.get("role") == role and not p.get("fill") and _range(p.get("energy"), 0, 1)
-                               and p["energy"][0] <= s["energy"] <= p["energy"][1]]
+                    fitting = [p for p in data["drums"] if p.get("role") == role and not p.get("fill") and p.get("variant") in fits_it
+                               and _range(p.get("energy"), 0, 1) and p["energy"][0] <= s["energy"] <= p["energy"][1]]
                 elif role in ("bass", "chords"):
-                    fitting = [c for c in data[role].get("patterns") or [] if _range(c.get("energy"), 0, 1)
+                    fitting = [c for c in data[role].get("patterns") or [] if c.get("variant") in fits_it and _range(c.get("energy"), 0, 1)
                                and c["energy"][0] <= s["energy"] <= c["energy"][1]]
                 else:
                     continue
@@ -374,7 +397,7 @@ def problems(toml: str | Path | dict) -> list[str]:
 
 
 def _clip(c: dict) -> Clip:
-    return Clip(c["name"], tuple(c["energy"]), c["bars"], tuple(tuple(n) for n in c["notes"]), c.get("words", ""))
+    return Clip(c["name"], tuple(c["energy"]), c["bars"], tuple(tuple(n) for n in c["notes"]), c.get("words", ""), c.get("variant", ""))
 
 
 def style(name: str) -> Style:
@@ -389,17 +412,22 @@ def style(name: str) -> Style:
         d["name"], d["title"], d["words"].strip(), tuple(d["known_by"]), tuple(d["kills"]), tuple(d["sources"]),
         Tempo(t["low"], t["high"], t["usual"], tuple(t["takes"]), t["most_stretch"], t.get("words", ""), t.get("lift")),
         dict(d["swing"]), dict(d["fits"]),
-        tuple(Pattern(p["role"], p["name"], p["sound"], p["want"], tuple(p["energy"]), p["pattern"], bool(p.get("fill"))) for p in d["drums"]),
+        tuple(Pattern(p["role"], p["name"], p["sound"], p["want"], tuple(p["energy"]), p["pattern"], bool(p.get("fill")), p.get("variant", ""))
+              for p in d["drums"]),
         {**d["bass"], "patterns": tuple(_clip(c) for c in d["bass"]["patterns"])},
         {**d["chords"], "patterns": tuple(_clip(c) for c in d["chords"]["patterns"])},
         dict(d["hook"]),
         tuple(Arrangement(a["name"], a["words"], tuple(Section(s["kind"], s["bars"], s["energy"], tuple(s["roles"])) for s in a["sections"]),
-                          bool(a.get("extended"))) for a in d["arrangements"]),
+                          bool(a.get("extended")), a.get("form", "club"), a.get("variant", "")) for a in d["arrangements"]),
         tuple(dict(x) for x in d["transitions"]), dict(d["balance"]), dict(d["duck"]), dict(d["sends"]), dict(d["width"]), d["master"]["lufs"])
 
 
 def _energy(x) -> str:
     return f"energy {x[0]:g}-{x[1]:g}"
+
+
+def _of_variant(p) -> str:
+    return f" [{p.variant}]" if p.variant else ""
 
 
 def manual(name: str) -> str:
@@ -410,17 +438,19 @@ def manual(name: str) -> str:
            f"Tempo {t.low:g} to {t.high:g} BPM, usually {t.usual:g}. A source tempo is taken {' or '.join(t.takes)} and the song's own sound "
            f"stretched {t.most_stretch:.0%} at most. {t.words}",
            f"Swing {s.swing['usual']:g} (at most {s.swing['most']:g}). {s.swing.get('words', '')}", "", "DRUMS (16 a bar, bars apart by |)"]
-    out += [f"- {p.role} \"{p.name}\"{' (fill)' if p.fill else ''}, {_energy(p.energy)}, sound {p.sound} ({p.want}): {p.pattern}" for p in s.drums]
+    out += [f"- {p.role} \"{p.name}\"{_of_variant(p)}{' (fill)' if p.fill else ''}, {_energy(p.energy)}, sound {p.sound} ({p.want}): {p.pattern}"
+            for p in s.drums]
     out += ["", f"BASS, sound {s.bass['sound']}: {s.bass['words']}", "notes are [bar, step, length in sixteenths, chord degree, velocity]"]
-    out += [f"- \"{c.name}\", {_energy(c.energy)}, {c.bars} bar(s): {[list(n) for n in c.notes]} {c.words}".rstrip() for c in s.bass["patterns"]]
+    out += [f"- \"{c.name}\"{_of_variant(c)}, {_energy(c.energy)}, {c.bars} bar(s): {[list(n) for n in c.notes]} {c.words}".rstrip() for c in s.bass["patterns"]]
     out += ["", f"CHORDS, sound {s.chords['sound']}: {s.chords['words']}",
             f"A chord every {s.chords['every_bars'][0]:g} to {s.chords['every_bars'][1]:g} bars. Under a maqam: {s.chords['maqam']}",
             "Progressions: " + "; ".join("-".join(r) for r in s.chords.get("progressions", [])), "struck at [bar, step, length, velocity]"]
-    out += [f"- \"{c.name}\", {_energy(c.energy)}, {c.bars} bar(s): {[list(n) for n in c.notes]} {c.words}".rstrip() for c in s.chords["patterns"]]
+    out += [f"- \"{c.name}\"{_of_variant(c)}, {_energy(c.energy)}, {c.bars} bar(s): {[list(n) for n in c.notes]} {c.words}".rstrip() for c in s.chords["patterns"]]
     out += ["", f"HOOK on {', '.join(s.hook['sounds'])}, octave {s.hook['octave']}: {s.hook['words']}", "", "ARRANGEMENTS (kind bars energy: roles)"]
     for a in s.arrangements:
         long = " (EXTENDED: only when a long DJ edit is asked for)" if a.extended else ""
-        out.append(f"- \"{a.name}\"{long}, {a.bars} bars = {a.bars * 240 / t.usual:.0f} s: {a.words}")
+        long += " (radio form: no mix-in or mix-out)" if a.form == "radio" else ""
+        out.append(f"- \"{a.name}\"{_of_variant(a)}{long}, {a.bars} bars = {a.bars * 240 / t.usual:.0f} s: {a.words}")
         at = 1
         for x in a.sections:
             out.append(f"    bar {at}-{at + x.bars}: {x.kind} {x.bars} {x.energy:g}: {', '.join(x.roles)}")
@@ -457,17 +487,18 @@ def _tempo_fit(s: Style, bpm: float) -> tuple[float, str]:
     for way in s.tempo.takes:
         taken = bpm * TAKES[way]
         target = min(max(taken * (1 + (s.tempo.lift or 0)), s.tempo.low), s.tempo.high)        # the nearest the style plays
-        if s.tempo.lift is None and abs(target / taken - 1) < abs(s.tempo.usual / taken - 1) <= s.tempo.most_stretch / 2:
+        if s.tempo.lift is None and abs(target / taken - 1) < abs(s.tempo.usual / taken - 1) <= s.tempo.most_stretch / 2 + 1e-9:
             target = s.tempo.usual                                   # the usual tempo is a small step away: take it
         need = target / taken - 1
-        if abs(need) <= s.tempo.most_stretch:
+        within = abs(need) <= s.tempo.most_stretch + 1e-9           # exactly the most is still allowed: not a rounding's victim
+        if within:
             how = 1 - 0.4 * abs(need) / max(s.tempo.most_stretch, 1e-9)
         else:
             how = max(0.0, 0.3 - 2 * (abs(need) - s.tempo.most_stretch))
         how *= 1.0 if way == "straight" else 0.8
         if how > best[0] or not best[1]:
             as_ = "" if way == "straight" else f" taken in {way} time"
-            best = (how, f"{bpm:g} BPM{as_} to {round(target, 1):g} is {need:+.1%}" + ("" if abs(need) <= s.tempo.most_stretch else ", too much stretch"))
+            best = (how, f"{bpm:g} BPM{as_} to {round(target, 1):g} is {need:+.1%}" + ("" if within else ", too much stretch"))
     return best
 
 

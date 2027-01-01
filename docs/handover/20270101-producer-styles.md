@@ -3,14 +3,14 @@
 ## What is built (implemented; nothing heard)
 - `src/djai/lean/producer/styles.py`: `names()`, `style(name)`, `manual(name)`, `fits(material)`, `problems(toml)`. The file format
   is written out in its docstring; `styles/club.toml` is the pattern to copy.
-- `styles/club.toml`: drum patterns and fills, bass and chord clips, four arrangements (the two owner's examples, the second an
-  extended 7:04 edit, and two of a song's length), transitions, balance, ducking, sends, width, loudness.
+- `styles/club.toml`: drum patterns and fills, bass and chord clips, five arrangements (the first example; the second as an
+  extended 7:04 edit; a 2:00 radio form after the third; two more), transitions, balance, ducking, sends, width, loudness.
 - `tests/test_lean_producer_styles.py`: takes every file in `styles/`, so the other styles are checked by it as they arrive.
 
 ## What was measured, and how
 - Tests and ruff, on `club.toml` alone (the other four were not there yet).
 - Every club arrangement of the first version, written into a score, passed `score.check`.
-- The numbers of both example pairs are the lead's and the brief's: the finished mix bar by bar, not listened to, parts not split.
+- The numbers of the three examples (four remixes) are the lead's and the brief's: the finished mix bar by bar, not listened to, parts not split.
 
 ## What the sources can and cannot tell
 - The pages in `sources` were opened with a remote page reader (this machine's network refuses them). Many are belly-dance,
@@ -27,7 +27,11 @@
   were still being written. `bass`, `pad`, `lead`, `pluck` likewise.
 - `[balance]`: dB of a role against the kick while it plays, K-weighted. `[width]`: 1 is the sound as it comes.
 - A fill may be an empty bar (the drum leaves). Sung sections and breaks may have any number of bars; others are 1, 2 or fours.
-- `extended = true` marks a DJ edit of up to 8:00; `tempo.lift` is how much faster than its original the style plays a song.
+- `extended = true` marks a DJ edit of up to 8:00; `form = "radio"` one with no mix-in or mix-out (from 2:00);
+  `tempo.lift` is how much faster than its original the style plays a song.
+- `variant` (optional, on patterns and arrangements) says what belongs together: `patterns(role, energy, variant=None)` gives the
+  variant's and the untagged ones, or all of them. Older files need no change.
+- Club's tempo range is 122 to 130. 118 to 122, which two of the example remixes use, is `house.toml`'s (118 to 128).
 
 ## The example scores (`examples.py`, `examples/<style>.json`)
 - `example(style)` and `text(style)`: one finished score a style for a made-up song (80 bars; voice, music, melody; tunes "hook"

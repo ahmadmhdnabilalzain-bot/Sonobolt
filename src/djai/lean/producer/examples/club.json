@@ -26,7 +26,7 @@
  ],
  "chops": {"ah": {"part": "voice", "from": 24.75, "beats": 1, "root": "A3"}},
  "tracks": [
-  {"name": "kick", "sound": "kick.club", "play": [
+  {"name": "kick", "sound": "kick.punch", "play": [
    {"pattern": "X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|................", "from": 1, "to": 17},
    {"pattern": "X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|................", "from": 33, "to": 41},
    {"pattern": "X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|................", "from": 45, "to": 53},
@@ -35,7 +35,7 @@
    {"pattern": "X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|................", "from": 83, "to": 99},
    {"pattern": "X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X.x.", "from": 99, "to": 107},
    {"pattern": "X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|X...X...X...X...|................", "from": 107, "to": 115}]},
-  {"name": "clap", "sound": "clap.wide", "sends": {"room": -16, "hall": -24}, "play": [
+  {"name": "clap", "sound": "clap.club", "sends": {"room": -16, "hall": -24}, "play": [
    {"pattern": "....X.......X...|....X.......X...|....X.......X...|....X.......X...|....X.......X...|....X.......X...|....X.......X...|....X.......X.X.", "from": 9, "to": 17},
    {"pattern": "....X.......X...|....X.......X...|....X.......X...|....X.......X...|....X.......X...|....X.......X...|....X.......X...|....X.......X.X.", "from": 33, "to": 41},
    {"pattern": "....X.......X...|....X.......X...|....X.......X...|....X.......X...|....X.......X...|....X.......X...|....X.......X...|....X.......X.X.", "from": 45, "to": 61},
@@ -53,15 +53,23 @@
   {"name": "closed hat", "sound": "hat.closed", "pan": -0.15, "play": [
    {"pattern": "ggxgggxgggxgggxg|ggxgggxgggxgggxg|ggxgggxgggxgggxg|ggxgggxgggxgggxg|ggxgggxgggxgggxg|ggxgggxgggxgggxg|ggxgggxgggxgggxg|ggxgggxgxgxgxxxx", "from": 53, "to": 61},
    {"pattern": "ggxgggxgggxgggxg|ggxgggxgggxgggxg|ggxgggxgggxgggxg|ggxgggxgggxgggxg|ggxgggxgggxgggxg|ggxgggxgggxgggxg|ggxgggxgggxgggxg|ggxgggxgxgxgxxxx", "from": 91, "to": 99}]},
-  {"name": "darbuka", "sound": "perc.darbuka", "pan": -0.2, "swing": 0.05, "sends": {"room": -18}, "play": [
-   {"pattern": "X.x...x.X...x...|X.x...x.X...x...|X.x...x.X...x...|X.x...x.X...x...|X.x...x.X...x...|X.x...x.X...x...|X.x...x.X...x...|X.x...x.X.x.x.xx", "from": 9, "to": 17},
-   {"pattern": "X.x...x.X...x...|X.x...x.X...x...|X.x...x.X...x...|X.x...x.X...x...|X.x...x.X...x...|X.x...x.X...x...|X.x...x.X...x...|X.x...x.X.x.x.xx", "from": 33, "to": 41},
-   {"pattern": "X..X..x.X..X..xx|X..X..x.X..X..xx|X..X..x.X..X..xx|X..X..x.X..X.xxx", "from": 53, "to": 61},
-   {"pattern": "X.x...x.X...x...|X.x...x.X...x...|X.x...x.X...x...|X.x...x.X...x...|X.x...x.X...x...|X.x...x.X...x...|X.x...x.X...x...|X.x...x.X.x.x.xx", "from": 71, "to": 79},
-   {"pattern": "X..X..x.X..X..xx|X..X..x.X..X..xx|X..X..x.X..X..xx|X..X..x.X..X.xxx", "from": 83, "to": 91},
-   {"pattern": "XX.XX.x.XX.XX.x.|XX.XX.x.XX.XX.x.|XX.XX.x.XX.XX.x.|XX.XX.x.XXXXxxxx", "from": 91, "to": 99},
-   {"pattern": "X.x...x.X...x...|X.x...x.X...x...|X.x...x.X...x...|X.x...x.X...x...|X.x...x.X...x...|X.x...x.X...x...|X.x...x.X...x...|X.x...x.X.x.x.xx", "from": 99, "to": 107}]},
-  {"name": "hand claps", "sound": "clap.hands", "role": "percussion", "pan": 0.2, "play": [
+  {"name": "darbuka doum", "sound": "perc.doum", "pan": -0.2, "swing": 0.05, "sends": {"room": -18}, "play": [
+   {"pattern": "X.......X.......|X.......X.......|X.......X.......|X.......X.......|X.......X.......|X.......X.......|X.......X.......|X.......X.......", "from": 9, "to": 17},
+   {"pattern": "X.......X.......|X.......X.......|X.......X.......|X.......X.......|X.......X.......|X.......X.......|X.......X.......|X.......X.......", "from": 33, "to": 41},
+   {"pattern": "X..X....X..X....|X..X....X..X....|X..X....X..X....|X..X....X..X....", "from": 53, "to": 61},
+   {"pattern": "X.......X.......|X.......X.......|X.......X.......|X.......X.......|X.......X.......|X.......X.......|X.......X.......|X.......X.......", "from": 71, "to": 79},
+   {"pattern": "X..X....X..X....|X..X....X..X....|X..X....X..X....|X..X....X..X....", "from": 83, "to": 91},
+   {"pattern": "XX.XX...XX.XX...|XX.XX...XX.XX...|XX.XX...XX.XX...|XX.XX...XXXX....", "from": 91, "to": 99},
+   {"pattern": "X.......X.......|X.......X.......|X.......X.......|X.......X.......|X.......X.......|X.......X.......|X.......X.......|X.......X.......", "from": 99, "to": 107}]},
+  {"name": "darbuka tek", "sound": "perc.tek", "pan": -0.2, "swing": 0.05, "sends": {"room": -18}, "play": [
+   {"pattern": "..x...x.....x...|..x...x.....x...|..x...x.....x...|..x...x.....x...|..x...x.....x...|..x...x.....x...|..x...x.....x...|..x...x...x.x.xx", "from": 9, "to": 17},
+   {"pattern": "..x...x.....x...|..x...x.....x...|..x...x.....x...|..x...x.....x...|..x...x.....x...|..x...x.....x...|..x...x.....x...|..x...x...x.x.xx", "from": 33, "to": 41},
+   {"pattern": "......x.......xx|......x.......xx|......x.......xx|......x......xxx", "from": 53, "to": 61},
+   {"pattern": "..x...x.....x...|..x...x.....x...|..x...x.....x...|..x...x.....x...|..x...x.....x...|..x...x.....x...|..x...x.....x...|..x...x...x.x.xx", "from": 71, "to": 79},
+   {"pattern": "......x.......xx|......x.......xx|......x.......xx|......x......xxx", "from": 83, "to": 91},
+   {"pattern": "......x.......x.|......x.......x.|......x.......x.|......x.....xxxx", "from": 91, "to": 99},
+   {"pattern": "..x...x.....x...|..x...x.....x...|..x...x.....x...|..x...x.....x...|..x...x.....x...|..x...x.....x...|..x...x.....x...|..x...x...x.x.xx", "from": 99, "to": 107}]},
+  {"name": "hand claps", "sound": "clap.tight", "role": "percussion", "pan": 0.2, "play": [
    {"pattern": "X..x..x.X..x..x.", "from": 53, "to": 60},
    {"pattern": "X..x..x.X..x..x.", "from": 91, "to": 98}]},
   {"name": "bass", "sound": "bass.festival", "duck": {"by": "kick", "depth_db": 10, "beats": 0.6}, "play": [
