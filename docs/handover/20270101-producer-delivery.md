@@ -16,7 +16,7 @@ builder). In code: `delivery.make(run, song_folder) -> {"ok", "folder", "why", "
 | --- | --- |
 | `1_remix.mp3` | the remix |
 | `2_singer_over_new_beat.mp3` | the singer and the new drums, 8 to 16 bars of the chorus (the whole take when shorter) |
-| `3_melody_before.mp3`, `3_melody_after.mp3` | the melody alone: as the song has it, and on the new instrument |
+| `3_melody_before.mp3`, `3_melody_after.mp3` | the melody alone: as the song has it, and on the new instrument; where the drop is led by the song's own recording, that recording as the remix plays it (no new notes are then checked, and the text says so) |
 | `4_melody.mid`, `4_new_parts.mid` (`4_singer_line.mid`) | the melody shown; every new part; the singer's line when the melody shown is the instrument's. Tempo and key inside, quarter tones as pitch bend |
 | `5_key_and_tempo.txt` | key and tempo before and after, **read from the two recordings**, and which line "the melody" is |
 | `6_voice|drums|bass|melody_before|after.mp3` | every part at the same place of the song (an "after" is missing where the remix has nothing there) |
@@ -47,12 +47,20 @@ goes into the mix, before the buses and the master.
 * **midi:** both MIDI files are read back and hold the tempo and the number of notes written.
 * **versions:** each lasts what its bars say (within 0.25 s) and is not silent; they are checked for clicks with the rest.
   `5_key_and_tempo.txt` ends with every file, its length, key and tempo.
+* **singer over the beat:** the window shown is one where a drum track plays under the singer (at least half its bars),
+  the song's chorus first among those; a remix whose singer is never over its beat is refused.
 * **clicks:** no narrow jump of the wave (the rule of `checks`) in anything we make, judged at its level in the remix. A sharp
   spot in the song's own stems (the "before" files) is reported, not removed.
 * Also refused: no melody read from the song; no new instrument plays it; the singer is in no take; another song folder.
 
 ## Measured
 
+* **One real run, song 66 with the versions** (1 January, train 2 at b3d58c29 with the corrected beat grid; craft's
+  tool-only score, which still has faults of its own in the checks): every delivery check passed. Kicks -0.1 ms from the new
+  beat, the drop led by the recorded hook, 889 new notes in key, remix and original read G minor at 124.9 BPM. Versions:
+  extended 5:46, radio 4:29, instrumental and a cappella 4:44; instrumental and a cappella are the mix's length to the sample
+  with no offset (arrays and decoded MP3), the extended mix holds it at bar 17 with no offset; no drum track correlates with
+  the a cappella (0.001 at most). The run showed that the singer-over-beat window could fall where no drums play: fixed after.
 * **One real run, song 33** (this branch's merge f0673c7d, on the join as of 489f9106), the agent with a stub in place of the
   model (club example score with `zither.tranh` swapped for `string.qanun`, its recordings not being on this machine;
   `order=False`), nothing else stood in: delivered in 118 s. Kicks +4.5 ms from the new beat (135 hits), rendered singer

@@ -57,12 +57,6 @@ def test_without_ears_the_song_is_said_not_to_have_been_heard():
     assert taste.know(Material(), Silent())["text"].startswith("NOT HEARD")
 
 
-def test_the_gate_that_was_passes_and_refuses_nothing_and_asks_nothing(tmp_path):
-    ask = Hears()
-    got = taste.gate(tmp_path, tmp_path, ask, originals=("oud",))
-    assert got["verdict"] == "not listened" and not got["ok"] and got["text"] == "" and not ask.prompts
-
-
 # ------------------------------------------------------------------ the candidates
 def fits(monkeypatch, *sounds):
     """Stands in the instruments builder's choice: these sounds, under song bars 3 to 5."""

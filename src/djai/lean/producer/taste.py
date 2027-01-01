@@ -33,7 +33,6 @@ QUIET_DB = -50.0
 KNOW = (hearing.HEAD + '{"family": "the family of music, e.g. Arabic pop", "region": "the region or tradition", "carrier": "what carries the tune '
         'here: the singer, or which instrument", "own_hook": "yes or no: does an instrumental figure return here"}')
 KNOW_KEYS = ("family", "region", "carrier", "own_hook")
-NOT_JUDGED = "The remix was not judged by ear: the listening model cannot judge a whole remix."
 
 
 # -------------------------------------------------------------------------------------------- the song
@@ -174,14 +173,7 @@ def candidates(score: dict, material, originals: tuple[str, ...] = ()) -> list[t
     return [*out, ("as written", score)]
 
 
-# ----------------------------------------------------------------------------------- the gate that was
-def gate(out: str | Path, folder: str | Path, ask, **_ignored) -> dict:
-    """Says "not listened" and asks nothing, so that a run which still calls it is neither passed nor refused by ear. To go
-    when the producer stops calling it."""
-    return {"ok": False, "verdict": "not listened", "why": "the listening model does not judge a whole remix", "text": "", "chosen": None,
-            "rows": [], "requests": 0, "usd": 0.0}
-
-
+# -------------------------------------------------------------------------------------------------------- command line
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m djai.lean.producer.taste")
     ap.add_argument("what", choices=("know",))

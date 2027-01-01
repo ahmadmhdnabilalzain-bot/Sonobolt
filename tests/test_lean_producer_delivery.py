@@ -332,6 +332,34 @@ def test_new_notes_tuned_away_from_the_singer_are_refused(tmp_path, song):
     assert not got["ok"] and any(w.startswith("tuning") and "cents from where the song is" in w for w in got["why"]), got["why"]
 
 
+def test_a_drop_led_by_the_song_s_own_recording_is_delivered_and_said_so(tmp_path, song):
+    own = score()
+    own["tracks"][1] = {"name": "own hook", "part": "melody", "role": "lead", "play": [{"take": [3, 5], "at": at} for at in (3, 5, 7)]}
+    got = delivery.make(a_run(tmp_path, song, own), studio=Stood())
+    assert got["ok"], got["why"]
+    said = (got["folder"] / "5_key_and_tempo.txt").read_text()
+    assert "Melody shown: the song's own recording" in said and "No new instrument plays the song's hook" not in said, said
+    assert (got["folder"] / "3_melody_after.mp3").stat().st_size > 10_000 and (got["folder"] / "4_melody.mid").is_file()
+    assert "own recording" in next(c["text"] for c in got["checks"] if c["name"] == "notes")
+
+
+def test_the_singer_is_shown_over_the_beat_where_the_remix_has_one(tmp_path, song):
+    later = score()
+    later["tracks"][0]["play"] = [{"pattern": "X...x...x...x...", "from": 9, "to": 17}]          # no drums under the first take
+    later["tracks"][-1]["play"] = [{"take": [3, 9], "at": 3}, {"take": [3, 9], "at": 11}]
+    got = delivery.make(a_run(tmp_path, song, later), studio=Stood())
+    assert got["ok"], got["why"]
+    assert json.loads((got["folder"] / "delivery.json").read_text())["chorus"]["from"] >= 9
+    assert (got["folder"] / "6_drums_after.mp3").is_file()
+
+
+def test_a_remix_whose_singer_is_never_over_its_beat_is_refused(tmp_path, song):
+    apart = score()
+    apart["tracks"][0]["play"] = [{"pattern": "X...x...x...x...", "from": 11, "to": 17}]         # the take ends at bar 9
+    got = delivery.make(a_run(tmp_path, song, apart), studio=Stood())
+    assert not got["ok"] and any(w.startswith("singer over the beat") for w in got["why"]), got["why"]
+
+
 def test_a_click_in_any_file(tmp_path, song):
     def spiked(played, s):
         tracks = dict(played.tracks)

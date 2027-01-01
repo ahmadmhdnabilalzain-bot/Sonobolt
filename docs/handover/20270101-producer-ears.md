@@ -17,7 +17,6 @@ the same question on another passage.
 | `hearing.hear(...)` | nothing, `[]` | nothing |
 | `hearing.compare(...)` | "not asked" | nothing |
 | `taste.candidates(score, material)` | scores to try for a drop's lead, no listening: the song's own recorded hook, then each fitting recorded instrument under it (`instrument_fit`), then the score as written | nothing |
-| `taste.gate(...)` | "not listened"; goes when the producer stops calling it | nothing |
 
 **A listening comparison may only ever be reported with its known bad example, its count of which position was chosen, and a
 repeat on other bars.** No answer is never a pass.
