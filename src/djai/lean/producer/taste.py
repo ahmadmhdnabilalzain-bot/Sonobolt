@@ -39,7 +39,7 @@ GATING = ("same_song", "remixed", "same_family", "belongs", "not_generic", "hits
 MOST_S, LEAST_S = 15.0, 5.0        # one clip; two of them and the gap stay under the 40 s that has timed out
 QUIET_DB = -50.0
 UNDER_DB = -9.0                    # the instrument under the recorded hook (the lead's trial)
-INSTRUMENT, SYNTH = "string.qanun", "lead.pluck"
+INSTRUMENT, SYNTH = "zither.qanun", "lead.pluck"
 WRONG_LEAD = [[1, 1, 3, "F#4", 0.9], [1, 5, 3, "A#4", 0.9], [1, 9, 3, "C5", 0.9], [1, 13, 3, "G#4", 0.9], [2, 1, 6, "E5", 0.9], [2, 9, 6, "D5", 0.9]]
 REFUSAL = ("We could not make a remix of this song that passes our listening check, so nothing is delivered. "
            "You can try another song.")

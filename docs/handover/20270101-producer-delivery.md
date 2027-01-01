@@ -34,6 +34,11 @@ goes into the mix, before the buses and the master.
   readable and 85 % of those the written note (octaves aside).
 * **key** and **tempo** of both recordings (`setplan.estimate_key`; Beat This) are the ones claimed: the same notes (a
   relative key passes), tempo within 1 % (half and double pass). A maqam with half-way notes is not checked for key.
+* **singer moved:** a take of the singer is moved only by its own `pitch`; more than 2 semitones is refused unless the play
+  or its track carries a `why`. `5_key_and_tempo.txt` says how far the singer was moved.
+* **singer's key:** the song's tune on a new instrument follows the score's `key`. Where that lands it away from where the
+  singer sings it, the remix is refused. The stub run on song 33 (club example, A minor over a D minor song, singer not
+  moved) had this fault: the tune was 5 semitones away from the singer, and earlier versions delivered it.
 * **clicks:** no narrow jump of the wave (the rule of `checks`) in anything we make, judged at its level in the remix. A sharp
   spot in the song's own stems (the "before" files) is reported, not removed.
 * Also refused: no melody read from the song; no new instrument plays it; the singer is in no take; another song folder.
