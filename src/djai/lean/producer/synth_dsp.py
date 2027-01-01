@@ -9,8 +9,8 @@ Method. Nothing is made by a naive oscillator, so nothing can alias:
 * **Partials.** What is not periodic (bell, marimba) is a sum of sine waves, each left out when it would pass ``TOP_HZ``.
 * **Levels.** Each note's gain comes from its own spectrum, K-weighted (BS.1770), so that a sound is as loud at one end of its
   range as at the other. Noise layers are not counted.
-* **Part.** Notes are added up, the side signal is high-passed (``MONO_HZ``) so that the low end is mono, and a part that would
-  clip is turned down as a whole.
+* **Part.** Notes are added up, the side signal is high-passed (``MONO_HZ``, forwards only, so that nothing is heard before
+  its note) so that the low end is mono, and a part that would clip is turned down as a whole.
 
 Limits: a table's filter is a magnitude only (no phase), so it is not a model of an analogue filter; glides and vibrato move a
 table made for the highest pitch of the note, so the lowest part of a long glide is a little duller than it could be.
@@ -23,13 +23,13 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 import numpy as np
-from scipy.signal import butter, freqz, sosfilt, sosfiltfilt
+from scipy.signal import butter, freqz, sosfilt
 
 from ..loudness import k_filters
 
 N = 8192                      # samples of one period in a table
 TOP_HZ = 19800.0              # no harmonic or partial is made above this (under 0.45 of 44100)
-MONO_HZ = 200.0               # corner of the high-pass on the side signal; at 120 Hz the side is then about 35 dB down
+MONO_HZ = 200.0               # corner of the high-pass on the side signal; at 120 Hz the side is then about 27 dB down
 PEAK = 0.97                   # a part louder than this is turned down as a whole
 CUTS = np.geomspace(60.0, 22000.0, 35)          # the rows of a filtered bank: about a quarter octave apart
 _LOG_CUTS = np.log2(CUTS)
@@ -299,12 +299,10 @@ def finish(mix: np.ndarray, rate: int) -> np.ndarray:
     if len(mix) > 64:
         mid = (mix[:, 0] + mix[:, 1]) * 0.5
         side = (mix[:, 0] - mix[:, 1]) * 0.5
-        side = sosfiltfilt(butter(4, MONO_HZ, "high", fs=rate, output="sos"), side).astype(np.float32)
+        side = sosfilt(butter(6, MONO_HZ, "high", fs=rate, output="sos"), side).astype(np.float32)
         mix = np.stack([mid + side, mid - side], axis=1)
-        k = min(int(0.0015 * rate), len(mix) // 2)          # the two-way filter leaves a trace at the very ends
-        ends = rise(np.arange(k) / rate, 0.0015).astype(np.float32)[:, None]
-        mix[:k] *= ends
-        mix[-k:] *= ends[::-1]
+        k = min(int(0.0015 * rate), len(mix))          # the filter may still be ringing where the part is cut off
+        mix[-k:] *= rise(np.arange(k)[::-1] / rate, 0.0015).astype(np.float32)[:, None]
     peak = float(np.max(np.abs(mix))) if len(mix) else 0.0
     if peak > PEAK:
         mix = mix * np.float32(PEAK / peak)
