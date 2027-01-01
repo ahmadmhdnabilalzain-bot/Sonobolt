@@ -235,9 +235,32 @@ def test_a_score_names_its_files_and_a_server_fetches_only_those(monkeypatch):
     score_["tracks"][0]["values"] = {"tremolo_from": 0.5}
     assert "inst_violin_trem" in {pack for pack, _ in credits.needed(score_)}
     asked = []
-    monkeypatch.setattr(packs, "fetch", lambda names=None, **how: asked.append(how["only"]) or 0)
+    monkeypatch.setattr(packs, "fetch", lambda names=None, **how: asked.extend(how["only"]) or 0)
+    monkeypatch.setenv("DJAI_PRODUCER_FETCH", "all")
     assert credits.fetch_needed(score_) == 0 and not asked
     monkeypatch.setenv("DJAI_PRODUCER_FETCH", "need")
     credits.fetch_needed(score_)
-    assert asked == [credits.needed(score_)]
+    assert sorted(asked) == credits.needed(score_)
     assert sounds_instruments.ready(next(i for i in sounds_instruments.INSTRUMENTS if i.name == "strings.violin"))
+
+
+def test_the_set_up_can_turn_fetching_by_need_on(monkeypatch, tmp_path):
+    monkeypatch.setenv("DJAI_PRODUCER_SOUNDS", str(tmp_path))
+    monkeypatch.delenv("DJAI_PRODUCER_FETCH", raising=False)
+    assert not packs.on_demand()
+    (tmp_path / packs.BY_NEED).touch()
+    assert packs.on_demand()
+
+
+def test_a_pack_that_cannot_be_fetched_stops_the_part_with_its_name(monkeypatch, tmp_path):
+    def gone(names=None, **how):
+        raise packs.Offline("no network: nothing answers")
+
+    monkeypatch.setenv("DJAI_PRODUCER_SOUNDS", str(tmp_path))
+    monkeypatch.setenv("DJAI_PRODUCER_FETCH", "need")
+    monkeypatch.setattr(packs, "fetch", gone)
+    violin = next(i for i in sounds_instruments.INSTRUMENTS if i.name == "strings.violin")
+    with pytest.raises(packs.Offline, match="cannot fetch the sound pack inst_strings"):
+        sounds_instruments.render(violin, [sounds_instruments.Event(0.0, 1.0, 69.0, 0.8, 0)], 44100, {})
+    with pytest.raises(packs.Offline, match="sound pack inst_strings"):
+        credits.fetch_needed({"tracks": [{"name": "a", "sound": "strings.violin", "play": [{}]}]})

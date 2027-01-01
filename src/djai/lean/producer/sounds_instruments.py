@@ -253,6 +253,12 @@ def zones(voice: tuple) -> dict:
     return {note: [[p.path(f) for p, f in layers[k]] for k in sorted(layers)] for note, layers in sorted(found.items())}
 
 
+def files_of_inst(inst: Inst, tremolo: bool = False) -> list[tuple[str, str]]:
+    """``[(pack, file)]`` an instrument plays, with its tremolo set when that is asked for."""
+    parts = [(pack, part) for voice in inst.voices for pack, part, _, _ in voice] + ([inst.tremolo] if tremolo and inst.tremolo else [])
+    return [(pack, file) for pack, part in parts for file in packs.packs()[pack].files if file.startswith(part + "/")]
+
+
 def ready(inst: Inst) -> bool:
     try:
         wanted = [(packs.packs()[pack], part) for voice in inst.voices for pack, part, _, _ in voice]
@@ -358,6 +364,8 @@ def _legato(events: list[Event], on: bool) -> tuple[dict, dict]:
 def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.ndarray:
     """The whole part at once; the same events, rate and values give the same samples."""
     events = list(events)
+    if packs.on_demand():       # whoever plays it (a render, a choice of kick or bass, a measurement) gets it first
+        packs.need(files_of_inst(inst, any(0 < values.get("tremolo_from", 0.0) <= e.length for e in events)))
     bends: dict = {}
     if inst.roll and values.get("tremolo", 0.0) > 0:
         events = _rolled(events, values["tremolo"])

@@ -349,12 +349,16 @@ what follows. Measured by rendering every recorded note for 3 s at two velocitie
 pitch within 0.3 cent; median level difference +1.0 to +1.4 dB (violin) and -0.3 to +1.1 dB (tranh), single notes
 -6 to +7 dB (violin) and -3 to +3 dB (tranh). The measurement does not say whether it sounds like good playing.
 
-**Fetch by need (implemented, tested with a stand-in download; not run on a fresh server).** With
-`DJAI_PRODUCER_FETCH=need`, a render first downloads only the recordings of the sounds its score names (a tremolo set
-only when a track asks for it), each checked by its SHA-256. The instruments are then listed as ready although their
-files are not there yet. Without the variable nothing changes. It covers readiness for `sounds_instruments` only: drums
-and other recorded sounds still need their packs in advance (`packs fetch` of the hits packs), and the setup script
-(`tools/ops/setup_env.sh`, not mine) must then leave `CORE_PACKS` out of `DJAI_PRODUCER_PACKS`.
+**Fetch by need (implemented, tested).** `tools/ops/setup_env.sh` turns it on by default: it writes the file
+`fetch-by-need` in the sounds folder, and no longer fetches the instrument packs (`CORE_PACKS`). An instrument is
+fetched when something first plays it: a render fetches everything its score names before it starts (a tremolo set
+only when a track asks for it), and a choice or measurement that plays one instrument fetches that one. Every file is
+checked by its SHA-256. A pack that cannot be fetched stops the render with the pack's name; no made sound takes its
+place. `DJAI_PRODUCER_FETCH=all` (or any value but `need`) turns it off, `need` turns it on without the file.
+`DJAI_PRODUCER_PACKS=core` now means the drum hits only: drums and the other builders' recorded sounds are still
+fetched in advance, as by need covers the instruments of `sounds_instruments` alone. Checked once for real here: an
+empty folder, a score naming wind.bamboo and organ.accordion, 29 files and 6.4 MB in about 1 s, nothing on the second
+call. Not run as a whole set-up on a fresh server.
 
 MB downloaded per instrument (from the manifests; muted or slide versions share files with their parent):
 
@@ -374,4 +378,4 @@ MB downloaded per instrument (from the manifests; muted or slide versions share 
 | organ.accordion | 4 | wind.bamboo | 3 | choir.ah | 3 |
 | epiano.wurli | 2 | lute.sitar_slide | 2 | all of them together | 1164 |
 
-The usual fetch (`CORE_PACKS`) is still 498 MB and holds no tremolo.
+`packs fetch` with no names still takes the whole of `CORE_PACKS` (498 MB, no tremolo), for a machine that wants it all at once.

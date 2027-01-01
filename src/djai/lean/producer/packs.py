@@ -287,9 +287,30 @@ def credits(names: Iterable[str] | None = None) -> str:
     return "\n".join(out) + "\n"
 
 
+BY_NEED = "fetch-by-need"           # a file of this name in the sounds folder: the set-up's standing choice
+
+
 def on_demand() -> bool:
-    """``DJAI_PRODUCER_FETCH=need``: nothing is fetched in advance; a render fetches what its score names."""
-    return os.environ.get("DJAI_PRODUCER_FETCH", "").strip() == "need"
+    """Instruments are not fetched in advance; whoever plays one fetches it. ``DJAI_PRODUCER_FETCH=need`` (any other value:
+    no), and where it is not set, what the set-up wrote in the sounds folder."""
+    if said := os.environ.get("DJAI_PRODUCER_FETCH", "").strip():
+        return said == "need"
+    return (root() / BY_NEED).is_file()
+
+
+def need(files: Iterable[tuple[str, str]]) -> int:
+    """Fetches those of ``(pack, file)`` that are not there. A failure names the pack; nothing else is played instead."""
+    missing: dict[str, list] = {}
+    for pack, file in files:
+        if not packs()[pack].path(file).is_file():
+            missing.setdefault(pack, []).append((pack, file))
+    came = 0
+    for name, wanted in sorted(missing.items()):
+        try:
+            came += fetch(only=wanted)
+        except (ValueError, OSError) as exc:
+            raise (Offline if isinstance(exc, Offline) else ValueError)(f"cannot fetch the sound pack {name}: {exc}") from exc
+    return came
 
 
 def fetch(names: Iterable[str] | None = None, *, folder: str | Path | None = None, jobs: int = 8,

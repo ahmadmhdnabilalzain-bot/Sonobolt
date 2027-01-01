@@ -161,7 +161,7 @@ def attack_s(inst, midi: float) -> float:
     path = layers[min(int(0.8 * len(layers)), len(layers) - 1)][0]
     if packs.on_demand() and not path.is_file():                          # this one recording is all that is measured
         pack = inst.voices[0][0][0]
-        packs.fetch(only=[(pack, name) for name in packs.packs()[pack].files if packs.packs()[pack].path(name) == path])
+        packs.need([(pack, name) for name in packs.packs()[pack].files if packs.packs()[pack].path(name) == path])
     take = sounds_instruments.read_take(path, note, inst.loop, inst.onset,
                                         "chorus" if inst.chorus else "bars" if inst.bars else "", inst.once)
     head = np.abs(take.audio[:take.rate // 2]).max(axis=1)

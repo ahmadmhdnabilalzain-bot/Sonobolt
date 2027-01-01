@@ -82,7 +82,7 @@ def needed(score: dict) -> list[tuple[str, str]]:
 
 def fetch_needed(score: dict) -> int:
     """Where recordings are fetched as they are needed (``packs.on_demand``), those of this score; else nothing."""
-    return packs.fetch(only=needed(score)) if packs.on_demand() else 0
+    return packs.need(needed(score)) if packs.on_demand() else 0
 
 
 def used(score: dict) -> list[str]:

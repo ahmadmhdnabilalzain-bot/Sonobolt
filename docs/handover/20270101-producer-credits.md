@@ -82,3 +82,6 @@ are no longer needed. `DJAI_PRODUCER_PACKS` in `setup_env.sh` is here too; the l
 (`rack.*`, which owe what their layers owe). A new sound file needs no edit here: give it
 `files_of(name) -> [(pack, file)]`, or None for a name it has no recordings for. A new recorded sound of notes also needs
 its made stand-in in `score.MADE_INSTEAD`; the credits tests name any that is missing.
+
+**Since then (train 3):** `setup_env.sh` turns fetching by need on and no longer fetches the instrument packs;
+`DJAI_PRODUCER_PACKS=core` means the drum hits. See "Fetch by need" in the instruments page.
