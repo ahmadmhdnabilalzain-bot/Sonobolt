@@ -13,7 +13,7 @@ Three kinds live in this one file; take one and keep to it:
   Take the "pop" bass patterns and "pop crossover".
 For a remix that must beat the original in energy: do not raise the tempo past the style. Add parts, bring the log drum in
 late and hard, open the hats, make the second drop busier than the first, and drop to silence before it.
-"""  # S1 S2 S7 S11 S15; kinds and what to take: S1, S11; the level offsets are our judgement
+"""  # S1 S2 S7 S10 S13; kinds and what to take: S1, S10; the level offsets are our judgement
 known_by = [
   "the log drum: pitched, knocking, sliding bass phrases with gaps, not a steady bass line",  # S1 S2
   "a shaker on every sixteenth from the first bar, strong on the beat, nearly silent right after it",  # S1
@@ -25,12 +25,12 @@ known_by = [
 kills = [
   "no log drum, or a plain held sub in its place: then it is slow deep house",  # S2 S4
   "a loud, clicky club or EDM kick that covers the log drum",  # S1 S6
-  "a log drum on every beat, or one with so long a tail that the low end becomes a carpet",  # S6 S14
+  "a log drum on every beat, or one with so long a tail that the low end becomes a carpet",  # S6 S12
   "a shaker with equal hits: the accents are the groove",  # S1
   "two basses at once under the log drum",  # S5
-  "a 909-style snare roll and a big festival riser into a festival drop",  # S14 S5; 'festival' is our judgement
-  "speeding it up to raise the energy: above about 118 it turns into something else",  # S5 S15
-  "major or minor chords with thirds under a melody with quarter tones",  # S13, our judgement on amapiano
+  "a 909-style snare roll and a big festival riser into a festival drop",  # S12 S5; 'festival' is our judgement
+  "speeding it up to raise the energy: above about 118 it turns into something else",  # S5 S13
+  "major or minor chords with thirds under a melody with quarter tones",  # S11, our judgement on amapiano
   "a log drum note under a held, low sung phrase, or keys that play while the singer runs an ornament",  # our judgement
 ]
 sources = [
@@ -43,10 +43,10 @@ sources = [
   "S7 https://okayafrica.com/tyla-water-producer-sammy-soso : a pop-amapiano producer on R&B chords over amapiano drums and log drum",
   "S8 https://onloopin.com/blog/how-to-master-amapiano , https://mixmasterai.co/mastering/amapiano , https://genesismixlab.com/genres/amapiano , https://saucemastering.com/blog/how-to-master-amapiano : suggested loudness, -14 to -8 LUFS",
   "S9 https://www.mixgraph.io : catalogue pages of 24 released amapiano records (tempo, loudness figure), read 1 January 2027; median tempo 113",
-  "S11 https://en.wikipedia.org/wiki/Amapiano : private school, popiano, bique, bacardi-influenced kinds",
-  "S13 https://maqamworld.com/maqamat.html and https://theghostproduction.com/arabic-maqam-workflows-playbook : maqam intervals; drones, fifths and pedal tones rather than triads",
-  "S14 https://sonaa.ca/en/styles/house/amapiano : fills are percussion rolls, long intro without log drum",
-  "S15 https://upcomingsounds.com/blog/en-za/amapiano-producing-the-sound-south-africa-gave-the-world-johannesburg : push percussion, swing and log drum, not tempo",
+  "S10 https://en.wikipedia.org/wiki/Amapiano : private school, popiano, bique, bacardi-influenced kinds",
+  "S11 https://maqamworld.com/maqamat.html and https://theghostproduction.com/arabic-maqam-workflows-playbook : maqam intervals; drones, fifths and pedal tones rather than triads",
+  "S12 https://sonaa.ca/en/styles/house/amapiano : fills are percussion rolls, long intro without log drum",
+  "S13 https://upcomingsounds.com/blog/en-za/amapiano-producing-the-sound-south-africa-gave-the-world-johannesburg : push percussion, swing and log drum, not tempo",
 ]
 
 [tempo]
@@ -109,7 +109,7 @@ name = "club three three two"
 sound = "kick"
 want = "a little more body, still no click"
 energy = [0.75, 1.0]
-pattern = "x...x...x..o..x.|x...x...x...x..."   # our judgement, after the bacardi-influenced kind, S11
+pattern = "x...x...x..o..x.|x...x...x...x..."   # our judgement, after the bacardi-influenced kind, S10
 
 [[drums]]
 role = "kick"
@@ -167,7 +167,7 @@ name = "roll, loose"
 sound = "rim"
 want = "rim or small percussion, rising"
 energy = [0.4, 1.0]
-pattern = "....x..x..x.xoxx"   # S14: percussion rolls, figure ours
+pattern = "....x..x..x.xoxx"   # S12: percussion rolls, figure ours
 fill = true
 
 [[drums]]
@@ -243,7 +243,7 @@ name = "open off-beat with pickup"
 sound = "hat.open"
 want = "the same"
 energy = [0.5, 1.0]
-pattern = "..o...o...o...o.|..o...o...o...oo"   # S4 figure, ours
+pattern = "..o...o...o...o.|..o...o...o.x.o."   # our judgement: a pickup before the last off-beat
 
 [[drums]]
 role = "hats"
@@ -316,7 +316,7 @@ name = "conga roll"
 sound = "perc"
 want = "conga roll into the next phrase"
 energy = [0.3, 1.0]
-pattern = "....o.o.x.oxxxXX"   # S14, figure ours
+pattern = "....o.o.x.oxxxXX"   # S12, figure ours
 fill = true
 
 # ---- log drum ----
@@ -419,10 +419,10 @@ the "and" of each beat (root, or two octaves) is the style's second timekeeper (
 every_bars = [1, 4]    # S5 one a bar; longer our judgement
 maqam = """Quarter tones (bayati, rast, saba, sikah): no third, sixth or seventh on a degree the singer bends, and no chord tone a \
 semitone or less from that note. Use a drone on root and fifth, or open fourths and sus chords built on the notes that are the \
-same on a piano (bayati on D: Dm7 without E, Gm, Bb; rast on C: C5, F, Gsus4, no E or B in the chord); the log drum plays root \
-and fifth, or the quarter tone itself with its cents (E2-50) where the tonic is one (sikah). Saba: D drone with F and A, no G \
+same on a piano (bayati on D: Dm7, Gm, Bb, no E or Eb in a chord; rast on C: C5, F, Dm, Gsus4, no E or B in a chord); the log drum plays root \
+and fifth, or the quarter tone itself with its cents (E1-50) where the tonic is one (sikah). Saba: D drone with F and A, no G \
 chord. Hijaz and kurd are piano notes: ordinary chords on I, bII, iv, bvii are fine. Set "cents" so the chords sit with the \
-singer (S13; the chord choices are our judgement, not heard)."""
+singer (S11; the chord choices are our judgement, not heard)."""
 progressions = [["im9", "iv9"], ["im9", "VImaj9", "iv9", "v7"], ["ii9", "V9", "Imaj9", "vi9"], ["VImaj9", "v7", "im9", "im9"], ["im7", "VII", "VImaj7", "VII"], ["IVmaj9", "iii7", "ii9", "Imaj9"]]  # S5 for ii-V-I-vi; others our judgement; minor favoured, S1
 
 [[chords.patterns]]
@@ -464,7 +464,7 @@ only the first motif, or a chop of the voice repeated on the off-beats. A tune w
 cents (flute, lead, violin, oud), not on piano. The log drum may answer the tune's rhythm but does not double it."""  # our judgement
 
 # ---- arrangements (bars at 113 BPM: one bar is 2.12 s) ----
-# energy numbers, section lengths and roles: our judgement on the form of S1, S5 and S14
+# energy numbers, section lengths and roles: our judgement on the form of S1, S5 and S12
 [[arrangements]]
 name = "soulful slow build"
 words = "soulful kind: a ballad or a smooth song; the log drum waits for the first chorus, the drop is full but gentle"
