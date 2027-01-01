@@ -1,5 +1,6 @@
 """The producer's renderer on stand-in sounds and a stand-in song: everything here is measured on numbers, nothing is heard."""
 import copy
+import dataclasses
 import importlib
 import types
 
@@ -9,6 +10,8 @@ import pytest
 from djai.lean.booth.song import DeckSong
 from djai.lean.producer import devices
 from djai.lean.producer import render_mix as desk
+from djai.lean.producer import score as sc
+from djai.lean.producer import styles
 from djai.lean.producer import sound_registry as reg
 from djai.lean.producer.render import Cache, RenderError, render
 from djai.lean.producer.render_parts import Clock, envelope, notes_of, signature, transposition
@@ -495,3 +498,234 @@ def test_the_demo_score_is_playable_for_any_song():
         assert made["bars"] == 120 and made["cents"] == 12
         voice = next(t for t in made["tracks"] if t["name"] == "voice")
         assert all(1 <= p["take"][0] < p["take"][1] <= material.bars + 1 for p in voice["play"])
+
+
+# ---------------------------------------------------------------- loudness by section, the clipper, the style's sends
+def sections(*rows):
+    return [{"name": f"{kind} {a}", "kind": kind, "from": a, "to": b, "energy": 0.5} for kind, a, b in rows]
+
+
+def three_parts(**changes):
+    """8 bars of verse, 8 of drop, 8 of break with the same band throughout: only their kinds tell them apart."""
+    tracks = [{"name": "kick", "sound": "standin.kick", "play": [{"pattern": "X...X...X...X...", "from": 1, "to": 25}]},
+              {"name": "hats", "sound": "standin.hat", "play": [{"pattern": "..x...x...x...x.", "from": 1, "to": 25}]},
+              {"name": "pad", "sound": "standin.pad", "level": 6,
+               "play": [{"notes": [[1, 1, 16, "A3", 0.8]], "bars": 1, "from": 1, "to": 25}]}]
+    return {"bpm": BPM, "bars": 24, "key": "A minor", "sections": sections(("verse", 1, 9), ("drop", 9, 17), ("break", 17, 25)),
+            "tracks": tracks, **changes}
+
+
+@pytest.fixture
+def only_master(monkeypatch):
+    """No strips or bus chains, the real master."""
+    monkeypatch.setattr(desk, "BUS_STRIPS", {})
+    monkeypatch.setattr(renderer, "chain_for", lambda role, style: [])
+
+
+def part(got, a, b):
+    return desk.loudness(got.mix[got.at(a):got.at(b)], RATE)
+
+
+def test_the_loudness_asked_is_of_the_loudest_eight_bars_and_the_sections_are_set_under_it(only_master, cache):
+    got = render(three_parts(master={"lufs": -12}), SONG, cache=cache)
+    drop = part(got, 9, 17)
+    assert drop == pytest.approx(-12, abs=0.5)
+    assert part(got, 1, 9) - drop == pytest.approx(-2.5, abs=0.6)
+    assert part(got, 17, 25) - drop == pytest.approx(-4, abs=0.6)
+    master = got.report["master"]
+    assert master["lufs"] == pytest.approx(-12, abs=0.5) and master["reached"]
+    assert [s["asked_db"] for s in master["sections"]] == [-2.5, 0.0, -4.0]
+    assert [s["lufs"] for s in master["sections"]] == pytest.approx([-14.5, -12, -16], abs=0.6)
+
+
+def test_a_section_too_thin_for_its_level_is_lifted_no_further_and_said(only_master, cache):
+    thin = three_parts(master={"lufs": -12})
+    for name in ("kick", "pad"):
+        track(thin, name)["play"] = [{**track(thin, name)["play"][0], "from": 9, "to": 25}]
+    got = render(thin, SONG, cache=cache)
+    assert got.report["master"]["sections"][0]["level_db"] == pytest.approx(6, abs=0.01)
+    assert any("verse 1" in w and "under its level" in w for w in got.report["warnings"])
+
+
+def all_drop(**changes):
+    """``three_parts`` with no quiet section: nothing to keep from flattening."""
+    return three_parts(sections=sections(("drop", 1, 25)), **changes)
+
+
+def test_the_limiter_takes_five_db_at_most_and_says_when_that_is_too_little(only_master, cache):
+    peaky = all_drop(master={"lufs": -6})
+    peaky["tracks"] = peaky["tracks"][:2]
+    got = render(peaky, SONG, cache=cache)
+    assert got.report["master"]["max_limiting_db"] <= 5.05 and not got.report["master"]["reached"]
+    assert any(w.startswith("master: asked -6.0 LUFS") and "dB under" in w and "denser" in w for w in got.report["warnings"])
+
+
+def test_the_clipper_of_the_master_is_the_scores_to_set(only_master, cache):
+    assert sc.check(three_parts(master={"lufs": -12, "clip_db": 4}), SONG.facts()) == []
+    assert any("clip_db" in w for w in sc.check(three_parts(master={"clip_db": 4.5}), SONG.facts()))
+    hard = render(three_parts(master={"lufs": -10, "clip_db": 4}), SONG, cache=cache)
+    soft = render(three_parts(master={"lufs": -10, "clip_db": 0}), SONG, cache=cache)
+    assert (hard.report["master"]["clip_db"], soft.report["master"]["clip_db"]) == (4, 0)
+    assert not np.array_equal(hard.mix, soft.mix)
+    own = render(three_parts(master={"lufs": -12}, style="club"), SONG, cache=cache)
+    assert own.report["master"]["clip_db"] == 3.0
+
+
+def test_a_track_with_no_sends_of_its_own_gets_the_styles(quick, cache):
+    def played(**sends):
+        s = score(style="club")
+        track(s, "voice").update(sends)
+        return render(s, SONG, cache=cache)
+
+    usual, none, own = played(), played(sends={}), played(sends={"room": -12})
+    assert usual.report["tracks"]["voice"]["sends"] == {"hall": -20, "echo": -18}
+    assert none.report["tracks"]["voice"]["sends"] == {} and own.report["tracks"]["voice"]["sends"] == {"room": -12}
+    assert not np.array_equal(usual.mix, none.mix)
+    assert render(score(), SONG, cache=cache).report["tracks"]["voice"]["sends"] == {}      # no style, no usual sends
+
+
+def test_the_verses_keep_their_peak_over_average_through_the_master(only_master, cache):
+    got = render(three_parts(master={"lufs": -9}), SONG, cache=cache)
+    for row in got.report["master"]["sections"]:
+        before, after = row["peak_over_average_db"]
+        if row["kind"] == "verse":
+            assert after == pytest.approx(before, abs=1.0)
+        bars = [got.mix[got.at(n):got.at(n + 1)] for n in range(row["from"], row["to"])]          # the middle bar speaks
+        assert after == pytest.approx(np.median([20 * np.log10(np.abs(x).max() / rms(x)) for x in bars]), abs=0.1)
+
+
+def test_a_track_with_no_duck_of_its_own_gets_the_styles(quick, cache):
+    def played(name="pad", **duck):
+        s = score(style="club")
+        track(s, name).update(duck)
+        return render(s, SONG, cache=cache)
+
+    usual, none, own = played(), played(duck={}), played(duck={"by": "kick", "depth_db": 2, "beats": 0.5})
+    assert usual.report["tracks"]["pad"]["duck"] == "7 dB under the kick for 0.6 beats (the style's)"
+    assert "duck" not in none.report["tracks"]["pad"] and own.report["tracks"]["pad"]["duck"] == "2 dB under kick for 0.5 beats"
+    beat = Clock(BPM, RATE).frame(2)
+    on = slice(beat + 200, beat + 2000)
+    assert 20 * np.log10(rms(usual.tracks["pad"][on]) / rms(none.tracks["pad"][on])) == pytest.approx(-7, abs=0.7)
+    assert usual.report["tracks"]["bass"]["duck"].startswith("10 dB under the kick")         # in place of the low room
+    assert "room" in played("bass", duck={}).report["tracks"]["pad"] or "duck" not in played("bass", duck={}).report["tracks"]["bass"]
+    assert "duck" not in usual.report["tracks"]["kick"] and "duck" not in render(score(), SONG, cache=cache).report["tracks"]["pad"]
+
+
+def test_loudness_gives_way_and_the_hits_do_not(only_master, cache):
+    """The drop keeps its hits: at most 1 dB less attack than before the master, and the clipper stays as it was set."""
+    own = render(all_drop(master={"lufs": -6}), SONG, cache=cache)       # the style's clipper bites past 1 dB by itself
+    assert own.report["master"]["clip_db"] == 2 and not own.report["master"]["reached"]
+    assert own.report["master"]["max_limiting_db"] < 0.6 and any("of its hits' attack" in w for w in own.report["warnings"])
+    loud = render(all_drop(master={"lufs": -6, "clip_db": 1}), SONG, cache=cache)
+    idle = render(all_drop(master={"lufs": -14, "clip_db": 0}), SONG, cache=cache)
+    assert loud.report["master"]["clip_db"] == 1 and not loud.report["master"]["reached"]
+
+    def attack(got):
+        beat = Clock(BPM, RATE).frame(2) // 4
+        x = got.mix[got.at(9):got.at(17)]
+        peaks = [np.abs(x[k * beat:k * beat + int(0.015 * RATE)]).max() for k in range(32)]
+        return float(np.median(20 * np.log10(peaks)) - 20 * np.log10(rms(x)))
+
+    assert attack(idle) - attack(loud) <= 1.2
+    drop = loud.report["master"]["sections"][0]
+    assert drop["attack_lost_db"] <= 1.1
+
+
+def test_a_level_a_section_names_wins_over_the_table(only_master, cache):
+    named = three_parts(master={"lufs": -12})
+    named["sections"][2]["level"] = -8
+    got = render(named, SONG, cache=cache)
+    assert part(got, 17, 25) - part(got, 9, 17) == pytest.approx(-8, abs=0.6)
+    assert [row["asked_db"] for row in got.report["master"]["sections"]] == [-2.5, 0.0, -8.0]
+
+
+def test_a_level_a_track_moves_to_is_heard_as_written(only_master, cache):
+    moved = three_parts(master={"lufs": -12})
+    for t in moved["tracks"]:
+        t["moves"] = {"level": [[1, 0], [17, 0, "hold"], [17.01, -6], [25, -6]]}
+    got = render(moved, SONG, cache=cache)
+    assert part(got, 17, 25) - part(got, 9, 17) == pytest.approx(-4 - 6, abs=0.8)
+    assert got.report["master"]["sections"][2]["written_db"] == pytest.approx(-6, abs=0.3)
+
+
+def test_a_sung_chorus_stays_under_the_drop_unless_the_score_says_why(only_master, cache):
+    chorus = three_parts(master={"lufs": -12}, sections=sections(("chorus", 1, 9), ("drop", 9, 17), ("break", 17, 25)))
+    assert render(chorus, SONG, cache=cache).report["master"]["sections"][0]["asked_db"] == -2.0
+    close = copy.deepcopy(chorus)
+    close["sections"][0]["level"] = -1.0
+    assert any("why" in w for w in sc.check(close, SONG.facts()))
+    close["sections"][0]["why"] = "the song's peak is its chorus"
+    assert sc.check(close, SONG.facts()) == []
+
+
+def test_a_style_may_say_how_deep_its_clipper_cuts(only_master, cache, monkeypatch):
+    usual = styles.style("club")
+    assert usual.clip_db is None
+    monkeypatch.setattr(styles, "style", lambda name, variant=None: dataclasses.replace(usual, clip_db=1.0))
+    got = render(all_drop(master={"lufs": -12}, style="club"), SONG, cache=cache)
+    assert got.report["master"]["clip_db"] == 1.0
+    data = styles._read("club")
+    assert styles.problems({**data, "master": {"lufs": -8, "clip_db": 5}}) == ["master.clip_db: 0 to 4"]
+
+
+def test_hits_the_clipper_takes_are_said_even_when_the_limiter_takes_nothing(only_master, cache):
+    got = render(all_drop(master={"lufs": -14, "clip_db": 4}), SONG, cache=cache)
+    assert got.report["master"]["max_limiting_db"] <= 0.1 and got.report["master"]["sections"][0]["attack_lost_db"] > 1.1
+    said = [w for w in got.report["warnings"] if "of its hits' attack" in w]
+    assert said and "'drop 1'" in said[0] and "clip_db" in said[0] and "4" in said[0]
+    gentle = render(all_drop(master={"lufs": -14, "clip_db": 0}), SONG, cache=cache)
+    assert not any("of its hits' attack" in w for w in gentle.report["warnings"])
+
+
+# ---------------------------------------------------------------- a device that listens to another track
+def make_room(key="voice"):
+    how = devices.clear("voice_over_music")
+    return [{"kind": "dynamic_eq", **how, "key": key}]
+
+
+def listening(strip=(), **changes):
+    """A high pad (1760 Hz) through all 16 bars; the singer only in bars 5 to 9."""
+    tracks = [{"name": "bed", "sound": "standin.pad", "strip": list(strip),
+               "play": [{"notes": [[1, 1, 16, "A6", 0.8]], "bars": 1, "from": 1, "to": 17}]},
+              {"name": "voice", "part": "voice", "play": [{"take": [1, 5], "at": 5}]}]
+    return {"bpm": BPM, "bars": BARS, "key": "A minor", "sections": sections(("drop", 1, 17)), "tracks": tracks, **changes}
+
+
+def bed_db(x, at, a, b):
+    y = x[at(a) + 2000:at(b) - 2000, 0]
+    w = np.hanning(len(y))
+    return 20 * np.log10(2 * abs(np.sum(y * w * np.exp(-2j * np.pi * 1760 * np.arange(len(y)) / RATE))) / w.sum() + 1e-12)
+
+
+def test_a_strip_may_name_another_track_as_its_key(monkeypatch):
+    assert sc.check(listening(make_room()), SONG.facts()) == []
+    for bad in ("nobody", "bed"):
+        assert any("key" in w for w in sc.check(listening(make_room(bad)), SONG.facts()))
+    chain = listening(make_room())
+    chain["tracks"][1]["strip"] = make_room("bed")                      # two that listen to each other
+    assert any("key" in w for w in sc.check(chain, SONG.facts()))
+    assert sc.check(listening(buses={"b": {"tracks": ["bed"], "strip": make_room()}}), SONG.facts()) == []
+
+
+def test_the_music_dips_while_the_singer_sings_and_not_otherwise(quick, cache):
+    plain, keyed = render(listening(), SONG, cache=cache), render(listening(make_room()), SONG, cache=cache)
+    dips = [bed_db(keyed.tracks["bed"], keyed.at, a, b) - bed_db(plain.tracks["bed"], plain.at, a, b) for a, b in ((1, 4), (5, 6), (13, 17))]
+    assert dips[0] == pytest.approx(0, abs=0.1) and dips[2] == pytest.approx(0, abs=0.1)
+    assert dips[1] < -1.2
+
+
+def test_a_bus_may_listen_to_a_track_too(quick, cache):
+    bus = {"b": {"tracks": ["bed"], "strip": make_room()}}
+    plain, keyed = render(listening(), SONG, cache=cache), render(listening(buses=bus), SONG, cache=cache)
+    assert bed_db(keyed.mix, keyed.at, 1, 4) - bed_db(plain.mix, plain.at, 1, 4) == pytest.approx(0, abs=0.1)
+    assert bed_db(keyed.mix, keyed.at, 5, 6) - bed_db(plain.mix, plain.at, 5, 6) < -1.2
+
+
+def test_a_track_is_made_again_when_what_it_listens_to_changes(quick):
+    kept = Cache()
+    render(listening(make_room()), SONG, cache=kept)
+    later = listening(make_room())
+    later["tracks"][1]["play"][0]["at"] = 9
+    got = render(later, SONG, cache=kept)
+    assert got.report["made"] == 2
+    assert bed_db(got.tracks["bed"], got.at, 9, 10) < bed_db(got.tracks["bed"], got.at, 5, 6) - 1.2
