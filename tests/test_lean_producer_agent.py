@@ -468,9 +468,9 @@ def test_the_writing_tools_of_the_studio_are_called_by_name_and_are_in_the_proto
         """Spreads hits over steps."""
         return "X" * hits + "." * (steps - hits)
 
-    module = SimpleNamespace(TOOLS={"euclid": euclid}, manual=lambda: "THE WRITING TOOLS\n- euclid(hits, steps=16)")
+    module = SimpleNamespace(TOOLS={"euclid": euclid}, SCALES={})
     monkeypatch.setattr(brief, "optional", lambda name: module if name == "pattern_tools" else None)
-    assert "euclid(hits, steps=16)" in agent.protocol() and "- tune:" in agent.protocol()
+    assert "euclid(hits, steps?)" in agent.protocol() and "- tune:" in agent.protocol()
     seen = agent.look(Song(), [{"tool": "euclid", "args": {"hits": 3, "steps": 8}}, {"tool": "euclid", "args": {"beats": 2}}])
     assert '"XXX....."' in seen and seen.count("could not") == 1
 
@@ -515,13 +515,26 @@ def test_what_the_renderer_warns_of_reaches_him_as_not_passed(tmp_path):
     assert made["done"]                                                          # a warning does not stand in the way of signing
 
 
-def test_devices_are_listed_only_when_a_score_can_ask_for_them(monkeypatch):
-    devices = SimpleNamespace(manual=lambda: "THE DEVICES\n- compressor")
-    monkeypatch.setattr(brief, "optional", lambda name: devices if name == "devices" else None)
+def _desk():
+    num = SimpleNamespace(low=0, high=2000, default=0, words="cut below this")
+    choice = SimpleNamespace(options=(12, 24), default=12, words="dB an octave")
+    data = SimpleNamespace(words="bell bands [[hz, db, q], ...]")
+    return SimpleNamespace(
+        KINDS={"eq": SimpleNamespace(words="parametric EQ: low cut and bells.", PARAMS={"highpass": num, "slope": choice, "bands": data, "key": data}),
+               "duck": SimpleNamespace(words="under hits", PARAMS={})},
+        NOT_IN_A_STRIP={"duck": "write the track's duck"}, STYLES=("house",),
+        preset=lambda role, style: SimpleNamespace(set={"steps": [SimpleNamespace(kind="eq")] if role == "kick" else []}))
+
+
+def test_devices_are_listed_one_line_each_with_the_usual_chain_when_a_score_can_ask_for_them(monkeypatch):
+    monkeypatch.setattr(brief, "optional", lambda name: _desk() if name == "devices" else None)
     monkeypatch.setattr(brief.score, "__doc__", "a score with no way to ask for one")
     assert "THE DEVICES" not in brief.text(brief.blocks("t", Song(), protocol="p"))
     monkeypatch.setattr(brief.score, "__doc__", "``strip``: devices in order, see the devices")
-    assert "THE DEVICES" in brief.text(brief.blocks("t", Song(), protocol="p"))
+    said = brief.text(brief.blocks("t", Song(), protocol="p"))
+    assert "- eq (parametric EQ): highpass 0..2000 (0), slope 12|24 (12), bands [[hz, db, q], ...]" in said
+    assert "- duck" not in said and "key" not in said.split("THE DEVICES")[1].split("\n")[1]
+    assert "usual chain" in said and "kick eq" in said
 
 
 def test_he_sees_how_each_track_stood_in_the_mix(tmp_path):
@@ -791,3 +804,85 @@ def test_the_command_takes_one_total_of_5_and_150_of_it_for_the_ears(command, tm
     monkeypatch.setattr(agent, "make", lambda *a, **k: got.update(cap=k["cap_usd"]) or {"done": False, "stopped": "x", "turns": [], "usd": 0, "best": None})
     command.main(["make", str(tmp_path / "07"), "--out", str(tmp_path / "out"), "--hear"])
     assert got == {"ears": 1.5, "cap": 5.0}
+
+
+def test_the_writing_tools_are_listed_short_and_one_is_given_in_full_when_asked(monkeypatch):
+    def euclid(hits: int, steps: int = 16):
+        """Spreads hits over steps. A long second sentence about how."""
+        return "x"
+
+    module = SimpleNamespace(TOOLS={"euclid": euclid}, SCALES={"minor": ()}, manual=lambda: "THE LONG MANUAL")
+    monkeypatch.setattr(brief, "optional", lambda name: module if name == "pattern_tools" else None)
+    said = agent.tools_manual()
+    assert "- euclid(hits, steps?): Spreads hits over steps." in said and "second sentence" not in said and "LONG" not in said
+    assert "minor" in said
+    seen = agent.look(Song(), [{"tool": "how", "args": {"name": "euclid"}}])
+    assert "second sentence" in seen and "16" in seen
+
+
+def keys_part(chords=((1, "Am"), (3, "F")), **play):
+    s = remix()
+    s["chords"] = [list(c) for c in chords]
+    s["tracks"].append({"name": "keys", "sound": "test.keys", "play": [{"comp": "..x...x.", "from": 1, "to": 5, "low": "C3", **play}]})
+    return s
+
+
+@pytest.fixture
+def keys(monkeypatch):
+    monkeypatch.setitem(sound_registry._SOUNDS, "test.keys", sound_registry.Sound(
+        "test.keys", "notes", "chords", "a stand-in piano", lambda *a: None, "own synth"))
+
+
+def test_chords_on_a_rhythm_are_one_play_written_out_for_the_studio_and_kept_short_for_him(tmp_path, keys):
+    class Reads(Studio):
+        def render(self, s, material, bars=None):
+            self.played = s
+            return super().render(s, material, bars)
+
+    studio, model = Reads(), Model(hand_in(keys_part()), hand_in(remix(), content=True))
+    run(tmp_path, model, studio, turns=1)
+    play = studio.played["tracks"][1]["play"][0]
+    assert "comp" not in play and len(play["notes"]) > 20 and play["from"] == 1
+    assert '"comp": "..x...x."' not in (tmp_path / "out" / "best_score.json").read_text()
+    assert json.loads((tmp_path / "out" / "turns" / "01" / "turn.json").read_text())["score"]["tracks"][1]["play"][0]["comp"] == "..x...x."
+    assert "comp" in agent.protocol()
+
+
+@pytest.mark.parametrize("wrong", [{"chords": ()}, {"rhythm": "x"}, {"comp": "..q."}])
+def test_a_rhythm_that_cannot_be_written_out_is_said_back(tmp_path, keys, wrong):
+    play = {k: v for k, v in wrong.items() if k != "chords"}
+    model = Model(hand_in(keys_part(**({"chords": ()} if "chords" in wrong else {}), **play)), hand_in(remix(), content=True))
+    made = run(tmp_path, model)
+    assert made["turns"][0]["kind"] == "refused" and "comp" in made["turns"][0]["said"]
+
+
+# ------------------------------------------------------------------------------------------------- a score somebody wrote
+
+def test_play_renders_and_checks_a_hand_written_score_and_asks_nobody(command, tmp_path, capsys, keys):
+    score_file = tmp_path / "score.json"
+    score_file.write_text(json.dumps(keys_part()))
+    assert command.main(["play", str(tmp_path / "07"), str(score_file), "--out", str(tmp_path / "out")]) == 0
+    said = capsys.readouterr().out
+    assert "All 1 measurement(s) passed" in said
+    assert (tmp_path / "out" / "mix.flac").is_file() and "notes" in (tmp_path / "out" / "score.json").read_text()
+
+
+def test_play_says_why_a_score_cannot_be_played(command, tmp_path, capsys):
+    broken = remix()
+    del broken["sections"]
+    score_file = tmp_path / "score.json"
+    score_file.write_text(json.dumps(broken))
+    assert command.main(["play", str(tmp_path / "07"), str(score_file), "--out", str(tmp_path / "out")]) == 1
+    assert "the sections end at bar 1" in capsys.readouterr().out
+
+
+def test_the_pools_own_spelling_of_a_style_is_not_lost(monkeypatch):
+    def entry(name, style):
+        return SimpleNamespace(id=f"production.{name}", topic="production", stages=("remix",), symptoms=(), styles=(style,), basis="practice")
+
+    monkeypatch.setattr(brief.knowledge, "pool", lambda: (entry("a", "afro house"), entry("m", "moombahton"), entry("t", "techno")))
+    monkeypatch.setattr(brief.knowledge, "brief", lambda found: " ".join(f"[{e.id}]" for e in found))
+    monkeypatch.setattr(brief.knowledge, "STEPS", ())
+    assert "[production.a]" in brief.knowledge_text(styles=("afro_house",))
+    assert "[production.m]" in brief.knowledge_text(styles=("reggaeton",))
+    assert "[production.t]" not in brief.knowledge_text(styles=("afro_house",))

@@ -1,6 +1,7 @@
 """The producer from the command line (DJAI-683).
 
     python -m djai.lean.producer plan FOLDER --out OUT [--style any]          # writes what he would read; asks nobody
+    python -m djai.lean.producer play FOLDER SCORE.json --out OUT [--bars A B]   # a score somebody wrote: rendered and measured
     python -m djai.lean.producer make FOLDER --out OUT [--style any] [--turns 4] [--hear] [--cap-usd 5] [--ears-cap-usd 1.5]
 
 ``FOLDER`` is the song's booth folder. ``OUT`` holds lyric text and audio, so it may not lie inside the checkout. Run the same
@@ -225,6 +226,11 @@ def _say_what_is_missing() -> None:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m djai.lean.producer", description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="what", required=True)
+    p = sub.add_parser("play")
+    p.add_argument("folder", type=Path, help="the song's booth folder")
+    p.add_argument("score", type=Path, help="the score, JSON")
+    p.add_argument("--out", type=Path, required=True, help="outside the checkout")
+    p.add_argument("--bars", type=int, nargs=2, metavar=("A", "B"), help="only remix bars A up to B")
     for name in ("make", "plan"):
         p = sub.add_parser(name)
         p.add_argument("folder", type=Path, help="the song's booth folder")
@@ -240,8 +246,13 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     try:
         _outside_the_checkout(args.out)
-        prices = _prices()
         _say_what_is_missing()
+        if args.what == "play":
+            played, said = agent.play_score(args.folder, json.loads(args.score.read_text(encoding="utf-8")), args.out,
+                                            tuple(args.bars) if args.bars else None)
+            print(said)
+            return 0 if played else 1
+        prices = _prices()
         if args.what == "plan":
             print(_plan(args, prices))
             return 0

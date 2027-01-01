@@ -82,7 +82,7 @@ words_a_second = [0.3, 2.2]   # our judgement: the percussion needs gaps around 
 role = "kick"
 name = "four"
 sound = "kick"
-want = "round, short kick with a sharp front, mostly gone by the first offbeat (S2); of the made ones kick.house reads on time, kick.afro peaks 34 ms late through its usual chain (S26)"
+want = "round, short kick with a sharp front, mostly gone by the first offbeat (S2); of the made ones kick.house speaks at once, the front of kick.afro rises about 34 ms after its start through its usual chain (S26)"
 energy = [0.3, 1.0]
 pattern = "X...X...X...X..."    # S2, S3
 
@@ -151,7 +151,7 @@ role = "snare"
 name = "clap backbeat"
 variant = "vocal"
 sound = "clap"
-want = "short wide clap with a sharp front (clap.tight); the made afro and club claps peak 28 ms late (S26); for the drop of the vocal kind"
+want = "short wide clap with a sharp front (clap.tight); the front of the made afro and club claps rises about 28 ms after their start (S26); for the drop of the vocal kind"
 energy = [0.7, 1.0]
 pattern = "....X.......X..."    # S2
 
