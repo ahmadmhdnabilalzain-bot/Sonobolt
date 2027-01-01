@@ -388,3 +388,11 @@ def test_a_beat_the_drums_pulse_on_is_left_as_tracked(per_bar):
     one = _bars_of([(0, "kick", 1.0), *[(i, "snare", 0.8) for i in range(1, per_bar)]], beat, 1)
     x = np.concatenate([one[: int(round(per_bar * beat * RATE))]] * 24)     # ``per_bar`` beats to the bar
     assert ot.dotted_count(x, RATE, beat) is None
+
+
+def test_a_beat_two_steady_runs_share_is_counted_once():
+    """A slower or faster stretch beside a stretch at the song's usual beat: both are counted runs and meet on one beat."""
+    beats = np.concatenate(([0.0], np.cumsum([0.40] * 80 + [0.433] * 100)))
+    k, t, _ = ot.number_beats(beats, 0.433, lambda ts: np.ones(len(ts)))
+    assert len(np.unique(t)) == len(t) == len(beats)
+    assert np.all(np.diff(k) == 1)

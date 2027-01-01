@@ -268,7 +268,7 @@ def number_beats(beats: np.ndarray, period: float, strength) -> tuple[np.ndarray
                 info["offbeat_runs"] += 1
             else:
                 info["uncounted_gaps"] += 1
-        step = max(1, int(round(n)))
+        step = max(1, int(round(n))) if gap > 1e-6 else 0       # two runs that meet on one beat: it is that beat, not the next
         pieces[i][0] = k + (near[0][-1] + step if i > main else near[0][0] - step - k[-1])
     k = np.concatenate([p[0] for p in pieces])
     t = np.concatenate([p[1] for p in pieces])
