@@ -308,24 +308,38 @@ def _place(bars: list[str], at: list) -> tuple[int, int]:
         i = round((step - 1) * places / STEPS)
         if 0 <= i < places and abs(i * STEPS / places - (step - 1)) < 0.05:
             return int(bar) - 1, i
-    raise ValueError(f"no bar {bar}, step {step} in a pattern of {len(bars)} bars")
+    raise ValueError(f"no bar {bar}, step {step}: the pattern has {len(bars)} bars"
+                     + (f", and a bar of {len(bars[int(bar) - 1])} places has none at that step" if 1 <= bar <= len(bars) else ""))
+
+
+def _triplets(bar: str, beats: int) -> str:
+    """The bar in 24 places; what lies before the fill keeps its hits where they are."""
+    out = ["."] * 24
+    for i, c in enumerate(bar[:len(bar) - beats * len(bar) // 4]):
+        if c != ".":
+            if i * 24 % len(bar):
+                raise ValueError(f"bar {bar!r} has hits a triplet bar cannot hold: put the roll on a track of its own (roll)")
+            out[i * 24 // len(bar)] = c
+    return "".join(out)
 
 
 def fill(pattern: str, every: int = 4, beats: int = 1, kind: str = "roll", seed: int = 0) -> str:
     """A drum pattern with a fill at the end of every ``every`` bars (4, 8, 16), the other bars as they were. The fill takes
     the last ``beats`` beats. kind: "roll" (from ghost to hard on the bar's own places), "fast" (the same in thirty-seconds),
-    "double" (eighths added, or soft sixteenths to a line of eighths), "stop" (silence, so the next downbeat lands),
-    "random" (by seed, ending hard)."""
-    if not (1 <= beats <= 4 and every >= 1) or kind not in ("roll", "fast", "double", "stop", "random"):
-        raise ValueError("every is 1 or more, beats 1 to 4, kind roll, fast, double, stop or random")
+    "triplet" (the same in sixteenth triplets; what comes before must lie on eighths), "double" (eighths added, or soft
+    sixteenths to a line of eighths), "stop" (silence, so the next downbeat lands), "random" (by seed, ending hard)."""
+    if not (1 <= beats <= 4 and every >= 1) or kind not in ("roll", "fast", "triplet", "double", "stop", "random"):
+        raise ValueError("every is 1 or more, beats 1 to 4, kind roll, fast, triplet, double, stop or random")
     bars = _bars(pattern)
     total, rng = math.lcm(len(bars), every), _rng(seed, "fill")
     out = bars * (total // len(bars))
     for i in range(every - 1, total, every):
         bar = _finer(out[i], 32) if kind == "fast" and len(out[i]) == STEPS else out[i]
+        if kind == "triplet":
+            bar = _triplets(bar, beats)
         n = beats * len(bar) // 4
         head, tail = bar[:-n], bar[-n:]
-        if kind in ("roll", "fast"):
+        if kind in ("roll", "fast", "triplet"):
             tail = "".join("goxX"[j * 4 // n] for j in range(n))
         elif kind == "double":
             more = "x." if "." in tail[::2] else ".o"        # eighths, or sixteenths when the eighths are already there
@@ -403,6 +417,61 @@ def euclid(hits: int, steps: int = 16, rotate: int = 0, level: str = "x") -> str
     turn = rotate % steps
     cycle = cycle[steps - turn:] + cycle[:steps - turn]
     return _joined(cycle * (math.lcm(steps, STEPS) // steps))
+
+
+def roll(beats: int = 4, per_beat: int | list = 4, bars: int = 1, climb: float = 0, level: tuple = (0.4, 1.0)) -> dict:
+    """A drum roll over the last ``beats`` beats of a clip of ``bars`` bars, as a clip of hits. ``per_beat``: hits in a beat
+    (2 eighths, 4 sixteenths, 6 triplets, 8 thirty-seconds), or a list with one number a beat to speed up ([4, 4, 6, 8]).
+    ``climb``: semitones the last hit lies over the first. ``level``: velocity of the first and the last."""
+    speeds = [per_beat] * beats if isinstance(per_beat, int) else list(per_beat)
+    if not (1 <= beats <= bars * 4 and len(speeds) == beats and all(1 <= n <= 16 for n in speeds)):
+        raise ValueError("beats fit in the bars, per_beat is 1 to 16, one number or one a beat")
+    start = bars * STEPS - beats * 4
+    places = [start + b * 4 + k * 4 / n for b, n in enumerate(speeds) for k in range(n)]
+    last = max(len(places) - 1, 1)
+    events = [[at, 0, climb * k / last, level[0] + (level[1] - level[0]) * k / last] for k, at in enumerate(places)]
+    return _write({"hits": []}, events, bars)
+
+
+def flam(clip: dict | str, at: list, gap: float = 0.3, softer: float = 0.5) -> dict:
+    """A grace hit ``gap`` sixteenths before each chosen hit, ``softer`` times as loud: a flam, or with a gap of 1 a pick-up.
+    ``at``: [[bar, step], ...], both from 1. A clip of hits comes back (a pattern too); before the very first step it wraps
+    to the end of the clip, which repeats."""
+    if isinstance(clip, str):
+        clip = {"bars": len(_bars(clip)), "hits": [[b + 1, s + 1, v] for b, s, v in pattern_hits(clip)]}
+    events = _read(clip, hits_too=True)
+    for a in at:
+        there = [e for e in events if abs(e[0] - ((a[0] - 1) * STEPS + a[1] - 1)) < 0.05]
+        if not there:
+            raise ValueError(f"nothing at bar {a[0]}, step {a[1]}")
+        events += [[(e[0] - gap) % (clip["bars"] * STEPS), 0, e[2], e[3] * softer] for e in there]
+    return _write(clip, events, clip["bars"])
+
+
+def open_hats(pattern: str, open_at: list) -> str:
+    """A hat line for the sound "hat.groove" (one track): the sixteenths ``open_at`` (1 to 16, in every bar) become the open
+    hat (X), every other hit stays closed, and each stroke shuts the one before."""
+    bars = [list(b) for b in _bars(pattern)]
+    for bar in bars:
+        bar[:] = [c.replace("X", "x") for c in bar]
+    for b in range(len(bars)):
+        for step in open_at:
+            bars[b][_place(pattern.split("|"), [b + 1, step])[1]] = "X"
+    return "|".join("".join(bar) for bar in bars)
+
+
+def hat_tracks(pattern: str, open_at: list, from_bar: float, to_bar: float, closed: str = "hat.closed", opened: str = "hat.open") -> list[dict]:
+    """A hat line as two tracks in one choke group, ready for the score's "tracks": the open hat takes the sixteenths
+    ``open_at`` (1 to 16, in every bar) and the next closed hit cuts it, as on a real hi-hat. Use it when the two should be
+    different sounds or have their own level; else open_hats."""
+    shut = [list(b) for b in _bars(pattern)]
+    ring = [["."] * len(b) for b in shut]
+    for b in range(len(shut)):
+        for step in open_at:
+            i = _place(pattern.split("|"), [b + 1, step])[1]
+            ring[b][i], shut[b][i] = shut[b][i] if shut[b][i] != "." else "x", "."
+    return [{"name": name, "sound": sound, "choke": "hat", "play": [{"pattern": "|".join("".join(b) for b in bars), "from": from_bar, "to": to_bar}]}
+            for name, sound, bars in (("hat closed", closed, shut), ("hat open", opened, ring))]
 
 
 def half_time(clip: dict | str) -> dict | str:
@@ -607,7 +676,7 @@ def clashes(play: dict, chords: list, held: float = 2) -> list[tuple[float, str]
 
 
 TOOLS = {f.__name__: f for f in (voice_chord, chords_clip, bass_follow, arpeggio, strum, humanise, fill, drop_hits, ghost_notes,
-                                 ratchet, euclid, half_time, double_time, transpose, snap, sung, gaps, answer, clashes)}
+                                 ratchet, roll, flam, open_hats, hat_tracks, euclid, half_time, double_time, transpose, snap, sung, gaps, answer, clashes)}
 
 
 def manual() -> str:

@@ -391,3 +391,48 @@ def test_note_tools_say_they_need_notes():
     for call in (lambda: pt.transpose(HITS_CLIP, semitones=1), lambda: pt.arpeggio(HITS_CLIP), lambda: pt.clashes(HITS_CLIP, [[1, "C"]])):
         with pytest.raises(ValueError, match="notes"):
             call()
+
+
+# ---- rolls, flams, open and closed hats ----------------------------------------------------------------------------------
+
+def test_a_roll_climbs_grows_and_speeds_up():
+    got = pt.roll(beats=2, per_beat=[4, 8], climb=12)
+    assert got["bars"] == 1 and places_of_hits(got)[:5] == [(1, 9), (1, 10), (1, 11), (1, 12), (1, 13)]
+    assert places_of_hits(got)[5] == (1, 13.5) and len(got["hits"]) == 12 and not playable(got)
+    loud = [h[2] for h in got["hits"]]
+    assert loud == sorted(loud) and loud[0] == 0.4 and loud[-1] == 1.0
+    assert len(got["hits"][0]) == 3 and got["hits"][-1][3] == 12
+    triplets = pt.roll(beats=1, per_beat=6, bars=2)
+    assert places_of_hits(triplets)[0] == (2, 13) and len(triplets["hits"]) == 6 and not playable(triplets)
+    with pytest.raises(ValueError):
+        pt.roll(beats=2, per_beat=[4])
+
+
+def test_a_flam_puts_a_softer_hit_just_before():
+    got = pt.flam("....X.......X...", at=[[1, 5]], gap=0.25, softer=0.5)
+    assert got["hits"] == [[1, 4.75, 0.5], [1, 5, 1.0], [1, 13, 1.0]] and not playable(got)
+    first = pt.flam(HITS_CLIP, at=[[1, 1]], gap=0.5)               # before the one: at the end of the clip, which repeats
+    assert places_of_hits(first)[-1] == (2, 16.5) and not playable(first)
+    with pytest.raises(ValueError, match="bar"):
+        pt.flam("....X...........", at=[[1, 1]])
+
+
+def test_a_triplet_fill_writes_a_bar_of_24():
+    got = pt.fill("x.x.x.x.x.x.x.x.", every=4, kind="triplet").split("|")
+    assert got[3] == "x..x..x..x..x..x..ggoxxX" and len(got[0]) == 16 and not playable({"pattern": "|".join(got)})
+    with pytest.raises(ValueError, match="triplet"):
+        pt.fill(".x..x...x...x...", every=1, kind="triplet")
+
+
+def test_open_and_closed_hats_share_a_choke_group():
+    for sound in ("hat.closed", "hat.open"):
+        if sound not in sound_registry.sounds():
+            sound_registry.register(sound_registry.Sound(sound, "drum", "hats", "stand-in", lambda e, r, v: np.zeros((1, 2), np.float32), "own synth"))
+    closed, opened = pt.hat_tracks("xoxoxoxoxoxoxoxo", [3, 11], from_bar=1, to_bar=17)
+    assert closed["choke"] == opened["choke"] == "hat" and (closed["sound"], opened["sound"]) == ("hat.closed", "hat.open")
+    assert closed["play"][0]["pattern"] == "xo.oxoxoxo.oxoxo"
+    assert opened["play"][0]["pattern"] == "..x.......x....."
+    assert not score.check({"bpm": 120, "bars": 16, "sections": [{"name": "a", "kind": "drop", "from": 1, "to": 17, "energy": 1}],
+                            "tracks": [closed, opened]})
+    assert pt.open_hats("xoXoxoxoxoxoxoxo", [3, 7]) == "xoXoxoXoxoxoxoxo"
+    assert pt.open_hats("X...x...........", [5]) == "x...X..........."
