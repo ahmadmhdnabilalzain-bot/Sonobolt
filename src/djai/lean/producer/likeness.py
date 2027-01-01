@@ -12,7 +12,7 @@ played by the made sound, by **recordings** of the family and by recordings of o
 the same notes, brought to the same level and given the same faint noise floor: the tagger learned from sound tracks, and
 digital silence between notes is so strange to it that a plain snare scores nothing (``NOISE_DB``; ``--floor`` changes it). The family score of a clip is the highest score among the family's classes.
 ``heard``: the made sound reaches half of what the recordings reach and three times the best control. ``partly``: it is
-over three times the control but under half the recordings. ``no``: neither. ``cannot tell``: the recordings themselves
+at least ``FLOOR`` and three times the control, but under half the recordings. ``no``: neither. ``cannot tell``: the recordings themselves
 do not reach ``FLOOR`` or three times the controls, so the tagger cannot judge this family. ``near`` is a second number:
 the likeness (cosine) of the tagger's inner description to the recordings' minus that to the nearest control.
 
@@ -196,7 +196,7 @@ def verdict(made: float, recorded: float | None, control: float) -> str:
         return "cannot tell"
     if made >= max(SHARE * recorded, OVER * control):
         return "heard"
-    return "partly" if made >= OVER * control else "no"
+    return "partly" if made >= max(FLOOR, OVER * control) else "no"
 
 
 def _cos(a: np.ndarray, b: np.ndarray) -> float:
