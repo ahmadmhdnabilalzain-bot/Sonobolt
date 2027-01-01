@@ -147,8 +147,7 @@ for (_check, _why), _names in REPORTED.items():
 
 @pytest.fixture(scope="module")
 def measured():
-    names = sorted(n for n, s in sound_registry.sounds().items() if s.ready())
-    return yardstick.measure_all(names)
+    return yardstick.measure_all(yardstick.registered())
 
 
 def test_every_registered_sound_passes(measured):
