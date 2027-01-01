@@ -298,7 +298,9 @@ def fragments(material, plan: dict) -> dict:
             takes.append({**take, **({"stretch": stretch} if stretch != 1 else {})})
             at += bars
         if loop := row.get("loop"):
-            made = voice_loops.shapes(song, loop, drop=row["to"] if row["kind"] == "build" else row["from"])
+            made = voice_loops.shapes(song, loop, drop=row["to"] if row["kind"] == "build" else row["from"], material=material,
+                                      bars=max((b for b in voice_loops.BUILDS if b <= row["to"] - row["from"]), default=4),
+                                      variant=(count[row["kind"]] - 1) % 2)
             part = made.get("build" if row["kind"] == "build" else "whole then halved")
             if not part:
                 continue
