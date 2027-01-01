@@ -47,3 +47,16 @@
    pitch that keep the formants (check `voice.py`).
 4. To raise trust, open these hosts and read the pages: soundonsound.com, attackmagazine.com, musictech.com, djmag.com,
    musicradar.com, billboard.com, thefader.com, en.wikipedia.org, youtube.com.
+
+## The first remix made by hand (store song 66, club), version 10
+Score `docs/research/producer/first-remix-66.json` (the song's riff and hook by tune name, none of its notes), numbers and check
+lines in `first-remix-66-measured.json`, the owner's fifty steps in `first-remix-66-steps.md`. Made on the join at `2f8c324b`,
+no paid model. **Nobody has heard it.** Audio is not in Git.
+
+Checks: 35 ok, 5 unsure, 0 fault. Passages, K-weighted (ungated) dB, mine / human: singer without beat -10.1 / -9.9; singer on
+the beat -8.3 / -6.8; drop without singer -8.6 / -7.0; drop with singer -8.6 / -6.5; riff on the beat -8.9 / -7.2. Integrated
+-9.0 / -8.0 LUFS, range 2.8 / 4.0.
+
+**Still different:** drops 1.6 to 2.1 dB quieter; 4 to 7 dB short from 126 to 200 Hz and about 10 dB at 31 to 40 Hz; no width
+below 120 Hz. **Open gaps met here:** the drum machine's kits have no licence entry and stop a render (the run script skipped
+that lookup); the clicks check faults a clap's snap and an oud's pick; no export of radio or instrumental versions.

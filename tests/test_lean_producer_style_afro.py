@@ -1,0 +1,127 @@
+"""The Afro house style file (DJAI-685): what the brief asks it to hold, and that its patterns put the hits where they say when
+the repository's two drum renderers play them. The second half measures positions only; nobody has heard any of it."""
+import numpy as np
+import pytest
+
+from djai.lean.booth import drummachine
+from djai.lean.generative.compose import synth
+from djai.lean.generative.compose.events import Arrangement, Note
+from djai.lean.generative.compose.render import render
+from djai.lean.producer import score, styles
+
+RATE = drummachine.SAMPLE_RATE
+BPM, SWING = 122, 0.12
+SWUNG = ("shaker", "hat", "perc", "snare.rim")     # sounds whose second sixteenth comes late; kick, clap, open hat stay straight
+HAND = {"wood three three two", "wood three against four", "son clave", "tambourine on the kick", "sparse wood", "block answer"}
+
+
+@pytest.fixture(scope="module")
+def afro():
+    return styles.style("afro_house")
+
+
+def group(p) -> str:
+    if p.role == "hats":
+        return "shaker" if p.sound == "shaker" else "hats"
+    if p.role == "percussion":
+        return "hand" if p.name in HAND else "hand drums"
+    return {"kick": "kick", "snare": "clap and rim"}[p.role]
+
+
+def test_at_least_four_variants_of_each_kind_of_drum_and_fills(afro):
+    plain = [p for p in afro.drums if not p.fill]
+    for kind in ("kick", "clap and rim", "hats", "shaker", "hand drums", "hand"):
+        assert len({p.pattern for p in plain if group(p) == kind}) >= 4, kind
+    assert {p.role for p in afro.drums if p.fill} == set(styles.DRUMS)
+    assert {a.name.split(":")[0] for a in afro.arrangements} == {"vocal", "melodic", "tribal"} and len(afro.arrangements) >= 3
+    assert all(a.variant == a.name.split(":")[0] for a in afro.arrangements)
+    for kind in ("vocal", "melodic", "tribal"):     # each kind keeps a choice: its own patterns and the shared ones
+        for role in styles.DRUMS:
+            assert len(afro.patterns(role, 0.9 if kind != "melodic" else 0.5, kind)) >= 2, (kind, role)
+
+
+def test_the_layers_leave_each_other_room(afro):
+    by = {p.name: p for p in afro.drums}
+
+    def steps(name, bar=0):
+        bars = by[name].pattern.split("|")
+        return {s for s, c in enumerate(bars[bar % len(bars)]) if c != "."}
+
+    for call, answer in (("conga low call", "conga high answer"), ("conga low call", "bongo reply"), ("conga low call", "darbuka answer")):
+        for bar in (0, 1):
+            assert not steps(call, bar) & steps(answer, bar), (call, answer)
+    for name in ("conga low call", "conga high answer", "low tom second bar"):     # S2: low drums keep off the kick
+        for bar in (0, 1):
+            assert not steps(name, bar) & steps("four", bar), name
+
+
+def test_the_cycle_of_three_comes_back_on_the_one(afro):
+    at = [16 * b + s for b, s, _ in score.hits(next(p for p in afro.drums if p.name == "wood three against four").pattern)]
+    assert at == list(range(0, 48, 3))
+
+
+def expected(pattern: str, swing: float) -> list[float]:
+    """Seconds of every hit at BPM."""
+    step = 60 / BPM / 4
+    return [(16 * bar + s + swing * (s % 2)) * step for bar, s, _ in score.hits(pattern)]
+
+
+def found_in(audio: np.ndarray, hit: np.ndarray, most: int) -> list[float]:
+    """Where copies of ``hit`` lie in ``audio``: the best match is taken out again until nothing is left."""
+    left, out, size = audio.copy(), [], len(audio) + len(hit)
+    for _ in range(most):
+        match = np.fft.irfft(np.fft.rfft(left, size) * np.conj(np.fft.rfft(hit, size)), size)[:len(left)]
+        at = int(np.argmax(match))
+        n = min(len(hit), len(left) - at)
+        gain = match[at] / np.dot(hit[:n], hit[:n])
+        if gain * np.abs(hit).max() < 0.05:
+            break
+        left[at:at + n] -= gain * hit[:n]
+        out.append(at / RATE)
+    return sorted(out)
+
+
+def test_the_drum_machine_puts_every_pattern_where_it_is_written(afro):
+    lane = {"kick": "kick", "snare": "clap", "hats": "hat", "percussion": "tek"}
+    worst = 0.0
+    for p in afro.drums:
+        swing = SWING if p.sound in SWUNG else 0.0
+        name = lane[p.role]
+        rows = ["".join("x" if c != "." else "." for c in bar) for bar in p.pattern.split("|")]     # it has no o and g
+        audio = np.concatenate([drummachine.render({name: row}, BPM, 1, 0.5 + swing / 2) for row in rows])[:, 0]
+        want = expected(p.pattern, swing)
+        got = found_in(audio, drummachine.hit(name), len(want))
+        # a hit swung past the end of a one-bar render is cut short, not moved
+        assert len(got) == len(want), (p.name, got, want)
+        worst = max(worst, max(abs(a - b) for a, b in zip(got, want)))
+    assert worst < 0.001, worst
+
+
+def onsets(x: np.ndarray, near: list[float]) -> np.ndarray:
+    """The steepest rise of the level (2 ms windows) within 25 ms of each place."""
+    power = np.convolve(x ** 2, np.ones(88) / 88)[:len(x)]
+    rise = np.diff(np.sqrt(np.maximum(power, 0.0)), prepend=0.0)
+    found = []
+    for t in near:
+        a = max(0, int((t - 0.025) * RATE))
+        found.append((a + int(np.argmax(rise[a:int((t + 0.025) * RATE)]))) / RATE)
+    return np.array(found)
+
+
+def test_the_composer_plays_a_groove_of_the_style_in_time(afro):
+    """The composer's renderer has its own voices, a room, and moves hits by up to 1.5 ms on purpose."""
+    groove = {"kick": "four", "rim": "rim backbeat", "shaker": "shaker rolling", "perc_hi": "conga high answer", "perc_lo": "conga low call"}
+    by, report = {p.name: p for p in afro.drums}, {}
+    for voice, name in groove.items():
+        swing = 0.0 if voice == "kick" else SWING
+        pattern = "|".join([by[name].pattern] * 4)
+        notes = [Note("drums", 16 * bar + s, 1, 36, v, voice) for bar, s, v in score.hits(pattern)]
+        out = render(Arrangement(64, BPM, style="afro_house", swing=swing, notes=notes), mix_balance=False, seed=1)
+        want = expected(pattern, swing)
+        one = synth.drum_hit("afro_house", voice, 0, RATE)
+        one = one if one.ndim == 1 else one.mean(axis=1)
+        late = onsets(np.concatenate([np.zeros(RATE), one]), [1.0])[0] - 1.0        # the voice's own slow start
+        error = onsets(out.mix.mean(axis=1).astype(float), [t + late for t in want]) - late - np.array(want)
+        report[voice] = float(np.median(np.abs(error)) * 1000)
+        assert np.percentile(np.abs(error), 90) < 0.006, (voice, np.round(error * 1000, 1))
+    assert max(report.values()) < 4.0, report

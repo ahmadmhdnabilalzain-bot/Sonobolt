@@ -1,0 +1,788 @@
+"""The producer's loop: he writes a remix score, the studio plays it, checks and ears answer, he writes it again (DJAI-683).
+
+``make(task, folder, out, ask, hear=None) -> {"done", "turns", "best", "stopped", "usd", "ask", "delivery"}``
+
+* ``ask(system, question)`` is the model behind him, one question and one answer; ``ask.spent`` (``[{"usd": ...}]``) when it costs.
+* ``hear(rendered, score, material) -> [Line]`` is the ears, ready to use; None when they are off. ``hear.spent`` as above.
+  When it has ``hear.meet(material) -> text`` the original is heard once before he plans, and when it has
+  ``hear.compare(a, b) -> text`` the ways of a rehearsal are compared with the first of them.
+* Every answer is one turn with a folder of its own in ``out/turns/``: the answer as it came, then ``turn.json``, the audio, the
+  renderer's report. Run again with the same ``out`` it goes on where it stood: a finished turn is neither asked nor played
+  again, and an answer that was paid for and not yet played is played. Every dollar a call reported is in ``out/spent.jsonl``.
+* ``out/best_score.json`` and ``out/remix.flac`` are the best score so far: fewest faults, then the one he signed, then fewest
+  unsure, then the latest. A later, worse one never takes its place.
+* It ends when he signs a score the checks find no fault in (``done``), when he hands the same faulty score in again and stands
+  by it, when no score is left, when too many answers could not be used, or when ``cap_usd`` (one total, thinking and
+  listening together) no longer covers another call.
+
+* With the working order on (the default), his first answer is a plan of the whole song (``working_order.check_plan``), every
+  score is also measured for the lyric lines it keeps and for all fifty steps being accounted for, ``out/steps.md`` holds the
+  account and ``ask`` what he left to a person. At the end the run makes the delivery (``_delivery``).
+
+The protocol between him and this loop is all here: ``ANSWER`` (what he may answer), ``read``, ``varied`` (a rehearsed way),
+``TOOLS`` (what he may ask the studio to show him).
+
+Limits: "done" means he signed it and nothing measured or heard was a fault; it does not mean a listener likes it. Which score is
+"best" is counted in faults, so a thin remix that trips no check can rank over a fuller one that trips one.
+"""
+from __future__ import annotations
+
+import inspect
+import json
+import logging
+import math
+import re
+import traceback
+from collections.abc import Callable
+from pathlib import Path
+from typing import NamedTuple
+
+import numpy as np
+
+from .. import knowledge
+from ..loudness import rms_db
+from . import brief, credits, score as remix_score, sound_registry, working_order
+
+log = logging.getLogger("djai.lean.producer")
+
+Ask = Callable[[str, str], str]
+TURNS, REHEARSALS, LOOKS, MENDS = 4, 3, 4, 4      # scores handed in, rehearsals, turns of only looking, answers that cannot be used
+PLANS = 2                                          # plans of the whole song a run takes: the first and one change of mind
+WAYS, REHEARSED_BARS, LOOKED_BARS = 4, 32, 64
+# a line of the checks or the ears -> the pool's symptom for it, so that the entries on that are the ones he reads next
+SYMPTOM_OF = {
+    "energy_loud": "energy_drop", "energy_low": "too_empty", "energy_hits": "dull", "energy_bright": "dull", "energy_pulse": "off_beat",
+    "energy_sections": "energy_drop", "energy_curve": "energy_drop", "drop_strongest": "energy_drop", "breaks_lower": "dull",
+    "tension": "dull", "second_drop": "loop_obvious", "unchanged": "loop_obvious", "hook": "dull", "tune": "dull",
+    "lyrics_kept": "cut_phrase", "voice_masked": "too_full", "voice_time": "off_beat", "drums_time": "off_beat", "flam": "off_beat", "tuning": "key_clash",
+    "pitch_clash": "key_clash", "kick_bass": "bass_clash", "low_mono": "mono_bass", "sibilance": "harsh", "clipping": "harsh",
+    "balance": "uneven", "gaps": "too_empty", "width": "too_full", "phrases": "phrase_out_of_step", "mix_ends": "weak_ending",
+    "ears_voice_in_front": "too_full", "ears_in_tune": "key_clash", "ears_in_time": "off_beat", "ears_natural": "sounds_artificial",
+    "ears_problem": "stray_sound", "ears_drop_hits": "energy_drop", "ears_recognised": "dull"}
+TOOL_CHARS = 6000                                  # what one tool may put before him
+EARS_LEDGER = "ears_spend.json"                    # the file of ``hearing``'s own ledger, in the run's folder
+OUTPUT_GUESS = 20000                               # tokens he is taken to write before a first call is known, thinking included
+USD_PER_M = (4.0, 20.0)                            # dollars a million tokens in and out, for the estimate before the first call
+
+ANSWER = f"""Answer with ONE JSON object and nothing else, in one of three forms.
+
+1. HAND IN THE REMIX. It is played, measured (and heard when the ears are on) and you get what was found, by remix bar.
+   {{"score": {{...the whole score, as the manual says...}},
+    "decisions": [{{"what": "...", "because": "...", "entries": ["topic.name"]}}],   # the choices that make this remix; [] where the pool has nothing
+    "needs": ["..."],          # what you miss in the studio or in what you were told; [] if nothing
+    "content": false}}          # true only when you would hand this to the owner as it is
+2. REHEARSE before you decide: the same bars in 1 to {WAYS} ways, played and measured side by side. It costs no score.
+   {{"rehearse": {{"from": 33, "to": 41,          # remix bars, "to" not included, at most {REHEARSED_BARS}
+                  "ways": {{"dry": {{...}}, "wide": {{...}}}},
+                  "base": {{...}}}}}}                   # a whole score; left out, your last score
+   A way is a whole score, or only what differs from the base: a top-level key replaces the base's; in "tracks" a track
+   replaces the one of its name, {{"name": "x", "remove": true}} takes it out, a new name is added.
+3. ASK THE STUDIO. {{"tools": [{{"tool": "name", "args": {{...}}}}]}}. The results come with your next turn. "tools" may also
+   stand beside a score or a rehearsal.
+
+A score that cannot be played is said back to you in words and costs no score, but only a few such answers are borne."""
+
+
+class NoAnswer(ValueError):
+    """The answer holds nothing that can be used."""
+
+
+class Studio(NamedTuple):
+    load: Callable            # folder -> Material
+    render: Callable          # (score, material, bars=None) -> Rendered
+    check: Callable           # (rendered, score, material) -> [Line]
+
+
+def load(folder):
+    """The song's ``Material``."""
+    from . import material      # deferred: slow, and a stand-in needs none of it
+
+    return material.load(folder)
+
+
+def studio() -> Studio:
+    """The neighbours' parts by the contract, all read before anything is asked."""
+    from . import checks, render      # deferred, as above
+
+    return Studio(load, render.render, checks.check)
+
+
+def _object(answer: str) -> dict:
+    """The answer's own JSON object, whatever talk and other braces stand around it."""
+    decoder, first = json.JSONDecoder(), None
+    for at in (m.start() for m in re.finditer(r"\{", answer)):
+        try:
+            found = decoder.raw_decode(answer, at)[0]
+        except ValueError as exc:
+            first = first or exc
+            continue
+        if isinstance(found, dict) and set(found) & {"score", "rehearse", "tools", "plan"}:
+            return found
+    if "{" not in answer:
+        raise NoAnswer("there is no JSON object in the answer")
+    if first:
+        raise NoAnswer(f"the answer is not JSON: {first}")
+    raise NoAnswer('the answer holds no "score", no "rehearse" and no "tools"')
+
+
+def _decisions(given) -> list[dict]:
+    return [{"what": str(d.get("what", "")), "because": str(d.get("because", "")),
+             "entries": [str(e) for e in d["entries"]] if isinstance(d.get("entries"), list) else []}
+            for d in (given if isinstance(given, list) else []) if isinstance(d, dict)]
+
+
+def read(answer: str) -> dict:
+    """``{"score" | "rehearse" | "tools" | "plan", "decisions", "needs", "content", "steps"}``; ``NoAnswer`` says what is wrong in
+    words."""
+    said = _object(answer)
+    out = {}
+    if "score" in said:
+        if not isinstance(said["score"], dict):
+            raise NoAnswer('"score" is not an object')
+        out["score"] = said["score"]
+    elif "rehearse" in said:
+        wish = said["rehearse"]
+        if not (isinstance(wish, dict) and isinstance(wish.get("ways"), dict) and wish["ways"]
+                and all(isinstance(w, dict) for w in wish["ways"].values())):
+            raise NoAnswer('"rehearse" needs "from", "to" and "ways", each way an object with a name')
+        out["rehearse"] = wish
+    if "tools" in said:
+        if not (isinstance(said["tools"], list) and said["tools"] and all(isinstance(t, dict) for t in said["tools"])):
+            raise NoAnswer('"tools" is a list of {"tool": name, "args": {...}}')
+        out["tools"] = said["tools"]
+    if "plan" in said:
+        out["plan"] = said["plan"]
+    out["steps"] = said.get("steps") if isinstance(said.get("steps"), list) else []
+    out["decisions"] = _decisions(said.get("decisions"))
+    out["needs"] = [str(x) for x in said.get("needs") or []] if isinstance(said.get("needs"), list) else []
+    out["content"] = said.get("content") is True
+    return out
+
+
+def _named(tracks) -> dict:
+    return {t.get("name"): t for t in tracks or [] if isinstance(t, dict)}
+
+
+def varied(base: dict, change: dict) -> dict:
+    """The base score with what a way changes: top-level keys replaced, tracks merged by name."""
+    out = {**base, **{k: v for k, v in change.items() if k != "tracks"}}
+    if isinstance(change.get("tracks"), list):
+        tracks = _named(base.get("tracks"))
+        for t in change["tracks"]:
+            if isinstance(t, dict):
+                if t.get("remove"):
+                    tracks.pop(t.get("name"), None)
+                else:
+                    tracks[t.get("name")] = t
+        out["tracks"] = list(tracks.values())
+    return out
+
+
+def difference(base: dict, other: dict) -> dict:
+    """What ``varied(base, it)`` needs to give ``other``: the short way to show him what a later score changed."""
+    out = {k: other.get(k) for k in {*base, *other} - {"tracks"} if base.get(k) != other.get(k)}
+    a, b = _named(base.get("tracks")), _named(other.get("tracks"))
+    tracks = [t for name, t in b.items() if a.get(name) != t] + [{"name": name, "remove": True} for name in a if name not in b]
+    return {**out, "tracks": tracks} if tracks else out
+
+
+# ------------------------------------------------------------------------------------------------------------- what he may ask to see
+
+def _bars(a, b, last: int) -> range:
+    a, b = int(a), math.ceil(float(b))
+    if not (1 <= a < b <= last + 1 and b - a <= LOOKED_BARS):
+        raise ValueError(f"from {a} to {b} is not 1 to {LOOKED_BARS} bars inside 1 to {last + 1}")
+    return range(a, b)
+
+
+def _tune(material, name: str) -> str:
+    """name: a tune of the song whole, note by note."""
+    if name not in material.tunes:
+        raise ValueError(f"no tune {name!r}: {', '.join(material.tunes) or 'none was read'}")
+    t = material.tunes[name]
+    return (f"tune {name}: {t.bars} bar(s), read at song bar {getattr(t, 'from', getattr(t, 'start', '?'))}, returns at "
+            f"{list(t.where)}, how sure the reading is {t.sure}\nnotes [bar, step, length, pitch, velocity]: "
+            + json.dumps([list(n) for n in t.notes]))
+
+
+def _chords(material, **span) -> str:
+    """from, to: the song's chords over those song bars."""
+    bars = _bars(span["from"], span["to"], material.bars)
+    now = [c for c in material.chords if c[0] <= bars.start][-1:]
+    return "chords [song bar, name]: " + json.dumps(now + [c for c in material.chords if bars.start < c[0] < bars.stop])
+
+
+def _song(material, **span) -> str:
+    """from, to: how loud each part of the song is in each of those song bars (dB of full scale, RMS): who plays where."""
+    rows = []
+    for bar in _bars(span["from"], span["to"], material.bars):
+        levels = [f"{part} {rms_db(material.take(part, bar, bar + 1, material.bpm)):.0f}" for part in material.parts]
+        rows.append(f"bar {bar}: " + ", ".join(levels))
+    return "\n".join(rows)
+
+
+def _sung(material, **span) -> str:
+    """from, to: the words sung from those song bars on, each with where it begins and ends."""
+    bars = _bars(span["from"], span["to"], material.bars)
+    return "words [from, to, word]: " + json.dumps([[w["from"], w["to"], w["word"]] for w in material.words
+                                                    if bars.start <= w["from"] < bars.stop], ensure_ascii=False)
+
+
+def _sound(material, name: str) -> str:
+    """name: one sound's whole line, with its range and settings; a "*" after a name in a grouped list is not part of it."""
+    if hits := brief.optional("sounds_hits"):
+        return hits.line(name)
+    wanted = f"- {name.rstrip('*')} ("
+    if line := next((x for x in sound_registry.manual().splitlines() if x.startswith(wanted)), None):
+        return line
+    raise ValueError(f"there is no sound {name!r}")
+
+
+def _how(material, name: str) -> str:
+    """name: one writing tool in full, with the usual value of each argument."""
+    writing = _writing()
+    if not (writing and name in writing.TOOLS):
+        raise ValueError(f"there is no writing tool {name!r}")
+    fn = writing.TOOLS[name]
+    return f"{name}{inspect.signature(fn)}: {' '.join((fn.__doc__ or '').split())}"
+
+
+def _step(material, number: int) -> str:
+    """number: one of the fifty steps whole, with what it asks and what is mapped to it."""
+    return working_order.row(int(number))
+
+
+TOOLS: dict[str, Callable] = {"tune": _tune, "chords": _chords, "song": _song, "words": _sung, "sound": _sound,      # tool(material, **args) -> text
+                              "how": _how, "step": _step}
+
+
+def _writing():
+    """The studio's writing tools (``pattern_tools``: pure functions over the score's notation), or None."""
+    return brief.optional("pattern_tools")
+
+
+def _short(name: str, fn: Callable) -> str:
+    """A writing tool in one line: its arguments (``?``: may be left out) and the first sentence of what it does."""
+    args = ", ".join(p.name + ("" if p.default is p.empty else "?") for p in inspect.signature(fn).parameters.values())
+    return f"- {name}({args}): {re.split(r'(?<=[.!]) ', ' '.join((fn.__doc__ or '').split()))[0]}"
+
+
+def tools_manual() -> str:
+    looks = "THE STUDIO'S TOOLS, to look at the song\n" + "\n".join(f"- {name}: {' '.join((fn.__doc__ or '').split())}" for name, fn in TOOLS.items())
+    if not (writing := _writing()):
+        return looks
+    head = ("THE WRITING TOOLS (called the same way; \"how\" gives one in full, with each usual value)\nA clip is a play of notes or of hits, "
+            f"a pattern a drum's string, chords the score's list. Scales for \"key\": a tonic and one of {', '.join(writing.SCALES)}.")
+    return "\n".join([looks, "", head, *(_short(name, fn) for name, fn in writing.TOOLS.items())])
+
+
+COMP = """IN A SCORE YOU WRITE, a play may also be {"comp": "..x...x...x...x.", "from": 9, "to": 17}: the score's "chords" struck on
+every x (sixteenths, over and over) and held to the next, voiced for you; also "style" close/open/drop2/spread, "low", "high",
+"velocity". Write this instead of chord notes."""
+COMP_SETTINGS = ("style", "low", "high", "velocity")
+
+
+def protocol(order: bool = False) -> str:
+    """``order``: the owner's working order is on (a plan first, the fifty steps)."""
+    return "\n\n".join(x for x in (ANSWER, working_order.PLAN_FORM if order else "",
+                                    COMP if hasattr(_writing(), "chords_clip") else "", tools_manual()) if x)
+
+
+def written_out(score: dict) -> dict:
+    """The score as the studio takes it: every "comp" play written out as notes. ``ValueError`` says what is wrong."""
+    tracks = score.get("tracks")
+    plays = [p for t in (tracks if isinstance(tracks, list) else []) if isinstance(t, dict) for p in t.get("play") or []]
+    if not any(isinstance(p, dict) and "comp" in p for p in plays):
+        return score
+
+    def out(p):
+        if not (isinstance(p, dict) and "comp" in p):
+            return p
+        if unknown := set(p) - {"comp", "from", "to", "why", *COMP_SETTINGS}:
+            raise ValueError(f"it has no {', '.join(map(repr, sorted(unknown)))}")
+        if not (_writing() and score.get("chords")):
+            raise ValueError("it needs the score's \"chords\"")
+        play = _writing().chords_clip(score["chords"], p["from"], p["to"], rhythm=p["comp"], **{k: p[k] for k in COMP_SETTINGS if k in p})
+        if not play["notes"]:
+            raise ValueError(f"{p['comp']!r} from {p['from']} to {p['to']} strikes no chord")
+        return play
+
+    return {**score, "tracks": [{**t, "play": [out(p) for p in t["play"]]} if isinstance(t, dict) and "play" in t else t for t in tracks]}
+
+
+def look(material, wishes: list) -> str:
+    """The results of the tools he asked for, each under its call; one that fails says why and does not stop the others."""
+    writing = _writing()
+    written = writing.TOOLS if writing else {}
+    out = []
+    for wish in wishes:
+        name, args = wish.get("tool"), wish.get("args") or {}
+        head = f"TOOL {name} {json.dumps(args, ensure_ascii=False)[:200]}"
+        try:
+            if name in TOOLS:
+                inspect.signature(TOOLS[name]).bind(material, **args)
+                said = str(TOOLS[name](material, **args))
+            elif name in written:
+                inspect.signature(written[name]).bind(**args)
+                said = json.dumps(written[name](**args), ensure_ascii=False, default=str)
+            else:
+                raise ValueError(f"there is no tool {name!r}: {', '.join([*TOOLS, *written])}")
+        except Exception as exc:  # noqa: BLE001 - his arguments are his: whatever they break is said back
+            said = f"could not: {type(exc).__name__}: {exc}"
+        out.append(f"{head}\n{said[:TOOL_CHARS]}" + ("\n(cut off: ask for less at once)" if len(said) > TOOL_CHARS else ""))
+    return "\n\n".join(out)
+
+
+# --------------------------------------------------------------------------------------------------------------------- what was found
+
+def _line(x) -> dict:
+    return dict(x) if isinstance(x, dict) else {"name": x.name, "state": x.state, "bar": x.bar, "text": x.text}
+
+
+def findings(lines: list[dict]) -> str:
+    """What was not passed, the whole remix first, then bar by bar."""
+    bad = sorted((x for x in lines if x["state"] != "ok"), key=lambda x: (x["bar"] is not None, x["bar"] or 0))
+    out, at = [], object()
+    for x in bad:
+        if x["bar"] != at:
+            at = x["bar"]
+            out.append("Of the whole remix:" if at is None else f"bar {at:g}:")
+        out.append(f"- {x['state'].upper()} {x['name']}: {x['text']}")
+    ok = sum(x["state"] == "ok" for x in lines)
+    return "\n".join([*out, f"{ok} other measurement(s) passed." if bad else f"All {ok} measurement(s) passed."])
+
+
+def desk(report) -> str:
+    """How each track stood in the mix and how loud the master came out, from the renderer's report; "" when it says neither.
+    What the limiter had to do is among the renderer's warnings."""
+    if not isinstance(report, dict):
+        return ""
+    out = []
+    for name, t in (report.get("tracks") or {}).items():
+        said = "silent" if t.get("loudness") is None else f"{t['loudness']:g} LUFS, peak {t['peak_db']:g} dB, bars {t['plays']}"
+        out.append(f"- {name} ({t.get('role')}): {said}" + (f", level {t['level_db']:+g} dB of yours" if t.get("level_db") else "")
+                   + (f", masked in bars {t['masked_bars']}" if t.get("masked_bars") else ""))
+    m = report.get("master") or {}
+    figures = (("lufs", "master: {:g} LUFS"), ("asked_lufs", " (asked {:g})"), ("true_peak_dbtp", ", true peak {:g} dB"))
+    if m.get("lufs") is not None:
+        out.append("".join(said.format(m[key]) for key, said in figures if m.get(key) is not None))
+    return "\n".join(out)
+
+
+def _count(turn: dict, state: str) -> int:
+    return sum(x["state"] == state for x in turn["lines"])
+
+
+def _best(turns: list[dict]) -> dict | None:
+    scores = [t for t in turns if t["kind"] == "score"]
+    return min(scores, key=lambda t: (_count(t, "fault"), not t["content"], _count(t, "unsure") + _count(t, "not measured"), -t["no"]),
+               default=None)
+
+
+def _used(turns: list[dict], *kinds: str) -> int:
+    return sum(t["kind"] in kinds for t in turns)
+
+
+def _over(turns: list[dict], scores: int) -> str:
+    """Why nothing more is asked; "" while he has something left."""
+    if turns and turns[-1].get("done"):
+        return "signed: he is content and nothing measured or heard is a fault"
+    if turns and turns[-1].get("stands"):
+        return "he stands by it with faults left"
+    if _used(turns, "score") >= scores:
+        return "no score is left"
+    if _used(turns, "refused", "unreadable") >= MENDS:
+        return "too many answers could not be used"
+    return ""
+
+
+def _symptoms(lines: list[dict]) -> set[str]:
+    """The knowledge pool's words for what was not passed: for the faults, or without any for what is unsure."""
+    bad = [x["name"] for x in lines if x["state"] == "fault"] or [x["name"] for x in lines if x["state"] == "unsure"]
+    known = set(knowledge.SYMPTOMS) | set(knowledge.CHECKS)
+    return {SYMPTOM_OF.get(name, name) for name in bad} & known
+
+
+def _plan_of(turns: list[dict]) -> dict | None:
+    """The plan that holds: the latest one accepted."""
+    return next((t["plan"] for t in reversed(turns) if t.get("plan")), None)
+
+
+def _steps_of(turns: list[dict]) -> dict:
+    """His account of the fifty steps so far: a later line takes the place of an earlier one."""
+    said: dict = {}
+    for t in turns:
+        said.update(working_order.account(t.get("steps")))
+    return said
+
+
+def _question(turns: list[dict], scores: int, style: str, order: bool = False) -> str:
+    """What he is asked now: it follows from the turns so far alone, so that a run that was stopped asks the same again."""
+    played = [t for t in turns if t["kind"] == "score"]
+    last, best = (played[-1] if played else None), _best(turns)
+    styles = (style,) if style != "any" else ((last["score"].get("style"),) if last else ())
+    out = [brief.knowledge_text(symptoms=_symptoms(last["lines"]) if last else (), styles=tuple(s for s in styles if isinstance(s, str)),
+                                revising=last is not None, named=[i for d in (last or {}).get("decisions", []) for i in d.get("entries") or []])]
+    plan = _plan_of(turns) if order else None
+    if plan:
+        out.append("YOUR PLAN\n" + json.dumps(plan, ensure_ascii=False))
+    if last:
+        out.append("SO FAR: " + "; ".join(f"turn {t['no']}: {_count(t, 'fault')} fault(s), {_count(t, 'unsure')} unsure" for t in played))
+        if best is not last:
+            out.append(f"Your last score (turn {last['no']}) came out worse: turn {best['no']} is still your best. Here it is; start from "
+                       f"it.\n{json.dumps(best['score'], ensure_ascii=False)}\n\nYOUR LAST SCORE differed from it in this:\n"
+                       f"{json.dumps(difference(best['score'], last['score']), ensure_ascii=False)}")
+        else:
+            out.append(f"YOUR LAST SCORE\n{json.dumps(last['score'], ensure_ascii=False)}")
+        if last["decisions"]:
+            out.append("WHAT YOU DECIDED IN IT\n" + "\n".join(f"- {d.get('what')}: {d.get('because')}" for d in last["decisions"]))
+        if last.get("unknown"):
+            out.append("The pool has no entry named: " + ", ".join(last["unknown"]))
+        out.append(f"WHAT WAS FOUND IN TURN {last['no']} (measured; unsure and not measured are not passes)\n{findings(last['lines'])}")
+        if last.get("desk"):
+            out.append("THE TRACKS AS PLAYED (loudness of each while it plays, in the mix)\n" + last["desk"])
+    out += [t["said"] for t in turns[(last["no"] if last else 0):] if t.get("said") and t["kind"] in ("rehearsal", "tools", "plan")]
+    out += [last["looked"]] if last and last.get("looked") else []
+    if turns and turns[-1]["kind"] in ("refused", "unreadable"):
+        t = turns[-1]
+        out.append(f"YOUR LAST ANSWER COULD NOT BE USED:\n{t['said']}")
+        if t.get("score"):
+            out.append(f"THE SCORE THAT COULD NOT BE PLAYED\n{json.dumps(t['score'], ensure_ascii=False)}")
+    left = scores - len(played)
+    out.append(f"LEFT: {left} score(s) to hand in, {max(REHEARSALS - _used(turns, 'rehearsal'), 0)} rehearsal(s), "
+               f"{max(LOOKS - _used(turns, 'tools'), 0)} turn(s) of only looking, {MENDS - _used(turns, 'refused', 'unreadable')} unusable answer(s)."
+               + (" This is your last score: hand in the best you can." if left == 1 else "")
+               + (' Write the whole score again, better, or the same one with "content": true.' if last else
+                  " Your first answer is the PLAN of the whole song." if order and not plan else " Begin."))
+    return "\n\n".join(x for x in out if x)
+
+
+# ------------------------------------------------------------------------------------------------------------------------- on disk
+
+def _write(path: Path, text: str) -> None:
+    new = path.with_name(path.name + ".new")
+    new.write_text(text, encoding="utf-8")
+    new.replace(path)
+
+
+def _json(value) -> str:
+    return json.dumps(value, indent=1, ensure_ascii=False, default=str)
+
+
+def _audio(path: Path, rendered) -> None:
+    import soundfile as sf      # deferred: only a real write needs it
+
+    new = path.with_name(path.name + ".new")
+    sf.write(str(new), np.asarray(rendered.mix, np.float32), rendered.rate, format="FLAC", subtype="PCM_24")
+    new.replace(path)
+
+
+def _ledger(out: Path) -> list[dict]:
+    file = out / "spent.jsonl"
+    return [json.loads(row) for row in file.read_text(encoding="utf-8").splitlines()] if file.is_file() else []
+
+
+def spent(out: Path) -> float:
+    """Dollars of this run, thinking and listening: what every call reported. The ears keep a ledger of their own, which also
+    holds what a request that was cut short had set aside: where it says more, it counts."""
+    rows = _ledger(out)
+    heard = sum(float(r.get("usd") or 0) for r in rows if r.get("who") == "ears")
+    book = out / EARS_LEDGER
+    booked = float(json.loads(book.read_text(encoding="utf-8")).get("run_usd") or 0) if book.is_file() else 0.0
+    return round(sum(float(r.get("usd") or 0) for r in rows if r.get("who") != "ears") + max(heard, booked), 4)
+
+
+def _billed(out: Path, who: str, door, call: Callable):
+    """``call()``, with what ``door`` says it cost written down, also when the call fails."""
+    had = len(getattr(door, "spent", None) or [])
+    try:
+        return call()
+    finally:
+        if new := (getattr(door, "spent", None) or [])[had:]:
+            with (out / "spent.jsonl").open("a", encoding="utf-8") as ledger:
+                ledger.writelines(json.dumps({"who": who, **row}) + "\n" for row in new)
+
+
+def _dearest(out: Path) -> float | None:
+    return max((float(r.get("usd") or 0) for r in _ledger(out) if r.get("who") == "producer"), default=None)
+
+
+def _same_run(out: Path, now: dict, also: dict) -> None:
+    """``now`` must be what the run in ``out`` began with; ``also`` is only written down."""
+    file = out / "run.json"
+    if file.is_file():
+        then = json.loads(file.read_text(encoding="utf-8"))
+        if differs := [k for k in now if then.get(k) != now[k]]:
+            raise ValueError(f"{out} holds a run with another {', '.join(differs)}: give it another --out, or the same as before")
+    else:
+        _write(file, _json({**now, **also}))
+
+
+def _keep_best(out: Path, turns: list[dict]) -> None:
+    if best := _best(turns):
+        _write(out / "best_score.json", _json(written_out(best["score"])))
+        mix = out / "turns" / f"{best.get('same_as') or best['no']:02d}" / "mix.flac"
+        if (owed := mix.with_name("mix.credits.txt")).is_file():
+            _write(out / "CREDITS.txt", owed.read_text(encoding="utf-8"))
+        if mix.is_file():
+            new = out / "remix.flac.new"
+            new.write_bytes(mix.read_bytes())
+            new.replace(out / "remix.flac")
+
+
+# ------------------------------------------------------------------------------------------------------------------------ the turns
+
+class _Room:
+    """What one turn works with."""
+
+    def __init__(self, material, tools: Studio, hear, out: Path, cap_usd: float | None, order: bool = False):
+        self.material, self.studio, self.hear, self.out, self.cap_usd = material, tools, hear, out, cap_usd
+        self.order = order                           # the owner's working order: a plan first, the fifty steps accounted for
+
+    def affordable(self) -> bool:
+        return self.cap_usd is None or spent(self.out) < self.cap_usd
+
+    def ears(self, call: Callable):
+        """``call()`` on the ears, its cost written down; they are first told what the run has left."""
+        if self.cap_usd is not None and (allow := getattr(self.hear, "allow", None)):
+            allow(max(self.cap_usd - spent(self.out), 0.0))
+        return _billed(self.out, "ears", self.hear, call)
+
+    def play(self, s: dict, folder: Path, audio: str, bars=None) -> tuple[list[dict] | str, object]:
+        """``(the lines of what was found, the render)``; in place of the lines, in words why it could not be played."""
+        try:
+            s = written_out(s)
+        except Exception as exc:  # noqa: BLE001 - his rhythm and chords: whatever they break is said back
+            return f"- a \"comp\" play cannot be written out: {type(exc).__name__}: {exc}", None
+        try:
+            wrong = remix_score.check(s, self.material.facts())
+        except Exception as exc:  # noqa: BLE001 - his JSON can have any shape: one the check cannot walk is refused too
+            wrong = [f"the score is out of the manual's form ({type(exc).__name__}: {exc})"]
+        if wrong:
+            return "\n".join(f"- {x}" for x in wrong), None
+        try:
+            rendered = self.studio.render(s, self.material, bars=bars)
+        except Exception as exc:  # noqa: BLE001 - a score the renderer cannot play is said back to him, the trace is kept
+            _write(folder / "error.txt", traceback.format_exc())
+            log.warning("the studio could not play it (%s)", type(exc).__name__)
+            return f"- the studio could not play it: {type(exc).__name__}: {exc}", None
+        _audio(folder / f"{audio}.flac", rendered)
+        _write(folder / f"{audio}.report.json", _json(getattr(rendered, "report", None)))
+        if "credits" in (getattr(rendered, "report", None) or {}):
+            _write(folder / f"{audio}.credits.txt", credits.text(rendered.report["credits"]))
+        lines = [_line(x) for x in self.studio.check(rendered, s, self.material)]
+        report = getattr(rendered, "report", None)
+        warned = report.get("warnings", []) if isinstance(report, dict) else []
+        lines += [{"name": "studio", "state": "unsure", "bar": None, "text": str(w)} for w in warned]
+        if self.hear and not bars:                   # a rehearsal's ways are compared with each other instead
+            if not self.affordable():
+                lines.append({"name": "heard", "state": "not measured", "bar": None, "text": f"the cap of ${self.cap_usd:.2f} is reached"})
+            else:
+                try:
+                    lines += [_line(x) for x in self.ears(lambda: self.hear(rendered, s, self.material))]
+                except Exception as exc:  # noqa: BLE001 - the remix is measured without ears; it is not passed by them
+                    lines.append({"name": "heard", "state": "not measured", "bar": None,
+                                  "text": f"the ears failed: {type(exc).__name__}: {exc}"})
+        if bars:
+            x = np.asarray(rendered.mix, np.float32)
+            lines.append({"name": "level of these bars", "state": "ok", "bar": None, "text":
+                          f"RMS {rms_db(x):.1f} dBFS, sample peak {20 * math.log10(float(np.abs(x).max(initial=0)) + 1e-9):.1f} dBFS"})
+        return lines, rendered
+
+    def compare(self, played: list[tuple[str, object]]) -> list[str]:
+        """Every later way against the first one, by ear."""
+        if not (getattr(self.hear, "compare", None) and len(played) > 1):
+            return []
+        (first, one), out = played[0], []
+        for name, other in played[1:]:
+            try:
+                said = (self.ears(lambda b=other: self.hear.compare(one, b)) if self.affordable()
+                        else f"not asked: the cap of ${self.cap_usd:.2f} is reached")
+            except Exception as exc:  # noqa: BLE001 - measured all the same
+                said = f"the ears failed: {type(exc).__name__}: {exc}"
+            out.append(f'BY EAR "{first}" (a) against "{name}" (b): {said}')
+        return out
+
+    def rehearse(self, wish: dict, base: dict | None, folder: Path) -> str:
+        a, b = wish.get("from"), wish.get("to")
+        if not (isinstance(a, int) and isinstance(b, int) and a >= 1 and 1 <= b - a <= REHEARSED_BARS):
+            return f'REHEARSAL: "from" and "to" are whole remix bars, 1 to {REHEARSED_BARS} apart, "to" not included'
+        base = wish["base"] if isinstance(wish.get("base"), dict) else base
+        out = [f"REHEARSAL, remix bars {a} to {b - 1} (what is said of the whole remix was judged on these bars alone and may mislead)"]
+        played = []
+        for k, (name, change) in enumerate(list(wish["ways"].items())[:WAYS], 1):
+            got, rendered = self.play(varied(base, change) if base else change, folder, f"way{k}", bars=(a, b))
+            if isinstance(got, str):
+                out.append(f'WAY "{name}" could not be played:\n{got}')
+                continue
+            said = "\n".join(f"- {x['name']}: {x['text']}" for x in got if x["state"] == "ok" and x["name"] == "level of these bars")
+            out.append(f'WAY "{name}"\n{findings([x for x in got if x["name"] != "level of these bars"])}\n{said}')
+            played.append((name, rendered))
+        out += self.compare(played)
+        if len(wish["ways"]) > WAYS:
+            out.append(f"Only the first {WAYS} ways were played.")
+        return "\n\n".join(out)
+
+    def turn(self, answer: str, turns: list[dict], no: int, folder: Path) -> dict:
+        """One answer acted on: the record of the turn."""
+        turn = {"no": no, "lines": [], "decisions": [], "needs": [], "content": False}
+        try:
+            said = read(answer)
+            if "rehearse" in said and _used(turns, "rehearsal") >= REHEARSALS:
+                raise NoAnswer("no rehearsal is left: hand in the remix")
+            if "tools" in said and not {"score", "rehearse", "plan"} & set(said) and _used(turns, "tools") >= LOOKS:
+                raise NoAnswer("no turn of only looking is left: hand in the remix")
+        except NoAnswer as exc:
+            return {**turn, "kind": "unreadable", "said": f"{exc}. Answer again, in the form asked for."}
+        turn.update(decisions=said["decisions"], needs=said["needs"], content=said["content"], steps=said["steps"])
+        looked = look(self.material, said["tools"]) if "tools" in said else ""
+        if self.order and ("plan" in said or {"score", "rehearse"} & set(said)):
+            planned = _plan_of(turns)
+            if "plan" in said:
+                if wrong := working_order.check_plan(said["plan"], self.material):
+                    return {**turn, "kind": "refused", "said": "The plan does not hold:\n" + "\n".join(f"- {x}" for x in wrong)}
+                turn["plan"] = said["plan"]
+            if not planned:                          # the plan comes before any sound: what stands beside it is not played
+                if "plan" not in said:
+                    return {**turn, "kind": "refused", "said": "- plan first: your first answer is the PLAN of the whole song"}
+                beside = " What stood beside it was not played: hand it in now." if {"score", "rehearse"} & set(said) else ""
+                return {**turn, "kind": "plan", "said": "Your plan holds." + beside + (f"\n\n{looked}" if looked else "")}
+            if "plan" in said and not {"score", "rehearse"} & set(said):
+                if _used(turns, "plan") >= PLANS:
+                    return {**turn, "plan": None, "kind": "unreadable", "said": "the plan stands: hand in the remix"}
+                return {**turn, "kind": "plan", "said": "Your new plan holds." + (f"\n\n{looked}" if looked else "")}
+        if "rehearse" in said:
+            played = [t for t in turns if t["kind"] == "score"]
+            got = self.rehearse(said["rehearse"], played[-1]["score"] if played else None, folder)
+            return {**turn, "kind": "rehearsal", "said": "\n\n".join(x for x in (got, looked) if x)}
+        if "score" not in said:
+            if "tools" not in said:
+                return {**turn, "kind": "unreadable", "said": "a plan is not asked for here: hand in a score, rehearse or look"}
+            return {**turn, "kind": "tools", "said": looked}
+        s = turn["score"] = said["score"]
+        turn["looked"] = looked
+        turn["unknown"] = knowledge.entries([i for d in said["decisions"] for i in d.get("entries") or []], limit=1000)[1]
+        if same := next((t for t in turns if t["kind"] == "score" and t["score"] == s), None):       # played already
+            turn.update(kind="score", lines=same["lines"], desk=same.get("desk", ""), same_as=same.get("same_as") or same["no"])
+        else:
+            got, _ = self.play(s, folder, "mix")
+            if isinstance(got, str):
+                return {**turn, "kind": "refused", "said": got}
+            turn.update(kind="score", lines=got, desk=desk(json.loads((folder / "mix.report.json").read_text(encoding="utf-8"))))
+        _write(folder / "score.json", _json(written_out(s)))         # playable as it stands
+        if self.order:                               # measured anew each time: his account grows while a score may not
+            own = working_order.found(s, self.material, _steps_of([*turns, turn]))
+            turn["lines"] = [x for x in turn["lines"] if x["name"] not in ("steps", "lyrics_kept")] + own
+        faults = _count(turn, "fault")
+        turn["done"] = turn["content"] and not faults
+        turn["stands"] = bool(turn["content"] and faults and "same_as" in turn)
+        return turn
+
+
+def play_score(folder: str | Path, s: dict, out: str | Path, bars: tuple[int, int] | None = None) -> tuple[bool, str]:
+    """A score somebody wrote, rendered and measured into ``out``; nobody is asked. ``(it was played, what to say)``."""
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    tools = studio()
+    room = _Room(tools.load(folder), tools, None, out, None)
+    found, rendered = room.play(s, out, "mix", bars=bars)
+    if isinstance(found, str):
+        return False, f"the score cannot be played:\n{found}"
+    _write(out / "score.json", _json(written_out(s)))
+    return True, "\n\n".join(x for x in (findings(found), desk(getattr(rendered, "report", None)), f"Written to {out}.") if x)
+
+
+def _original(room: _Room) -> str:
+    """What the ears say about the original, asked once a run and kept; "" when there is nobody to ask."""
+    kept = room.out / "heard_original.txt"
+    if kept.is_file():
+        return kept.read_text(encoding="utf-8")
+    if not (getattr(room.hear, "meet", None) and room.affordable()):
+        return ""
+    try:
+        said = room.ears(lambda: room.hear.meet(room.material))
+    except Exception as exc:  # noqa: BLE001 - he can plan without having heard it
+        log.warning("the ears did not hear the original (%s)", type(exc).__name__)
+        return ""
+    if not said.startswith("NOT HEARD"):
+        _write(kept, said)
+    return said
+
+
+def _affordable(ask: Ask, out: Path, before: str, question: str, left: float, usd_per_m: tuple[float, float]) -> bool:
+    """Whether another call fits what is left. A door with ``afford`` answers for itself, by the worst the call can cost, and
+    holds its output to that; one without is judged by the dearest call so far."""
+    if afford := getattr(ask, "afford", None):
+        return afford(before, question, left)
+    guess = _dearest(out)
+    if guess is None:
+        guess = (brief.tokens(before + question) * usd_per_m[0] + OUTPUT_GUESS * usd_per_m[1]) / 1e6
+    return guess <= left
+
+
+def _delivery(out: Path, folder: str | Path, best: int | None, before: dict) -> dict:
+    """What every remix is shown with (DJAI-700), made by ``delivery`` from the run's folder; not made again for the same
+    best score. It is the run that makes it, not something the model has to remember."""
+    if not best:
+        return {"ok": False, "why": ["no score was played"]}
+    if before.get("best") == best and (before.get("delivery") or {}).get("ok"):
+        return before["delivery"]
+    if not (delivery := brief.optional("delivery")):
+        return {"ok": False, "why": ["the delivery (producer/delivery.py) is not in this studio"]}
+    try:
+        return delivery.make(out, Path(folder))
+    except Exception as exc:  # noqa: BLE001 - the run and its remix are on disk whatever the delivery does
+        _write(out / "delivery_error.txt", traceback.format_exc())
+        return {"ok": False, "why": [f"{type(exc).__name__}: {exc}"]}
+
+
+def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callable | None = None, *, style: str = "any", turns: int = TURNS,
+         cap_usd: float | None = None, model: str = "", usd_per_m: tuple[float, float] = USD_PER_M, studio: Studio | None = None,
+         order: bool = True) -> dict:
+    """See the module. ``model`` is only written down, so that a run is never carried on by another one. ``order``: the owner's
+    working order (a plan of the whole song first, the fifty steps accounted for)."""
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    _same_run(out, {"task": task, "song": Path(folder).name, "style": style, "model": model}, {"folder": str(Path(folder).resolve())})
+    tools = studio or globals()["studio"]()
+    material = tools.load(folder)
+    room, done_turns = _Room(material, tools, hear, out, cap_usd, order), []
+    before = brief.text(brief.blocks(task, material, style=style, protocol=protocol(order), heard=_original(room), order=order))
+    _write(out / "brief.txt", before)
+    while (out / "turns" / f"{len(done_turns) + 1:02d}" / "turn.json").is_file():
+        done_turns.append(json.loads((out / "turns" / f"{len(done_turns) + 1:02d}" / "turn.json").read_text(encoding="utf-8")))
+
+    stopped = _over(done_turns, turns)
+    while not stopped:
+        no = len(done_turns) + 1
+        here = out / "turns" / f"{no:02d}"
+        here.mkdir(parents=True, exist_ok=True)
+        if (here / "answer.txt").is_file():                 # paid for before the run stopped
+            answer = (here / "answer.txt").read_text(encoding="utf-8")
+        else:
+            question = _question(done_turns, turns, style, order)
+            if cap_usd is not None and not _affordable(ask, out, before, question, cap_usd - spent(out), usd_per_m):
+                stopped = f"${max(cap_usd - spent(out), 0):.2f} of the cap of ${cap_usd:.2f} is left: not enough for another call"
+                break
+            _write(here / "question.txt", question)
+            answer = _billed(out, "producer", ask, lambda q=question: ask(before, q))
+            _write(here / "answer.txt", answer)
+        turn = room.turn(answer, done_turns, no, here)
+        _write(here / "turn.json", _json(turn))
+        done_turns.append(json.loads(_json(turn)))          # exactly what a later run would read
+        _keep_best(out, done_turns)
+        stopped = _over(done_turns, turns)
+
+    best = _best(done_turns)
+    _keep_best(out, done_turns)
+    result = {"done": bool(done_turns and done_turns[-1].get("done")), "best": best and best["no"], "stopped": stopped, "usd": spent(out)}
+    if order:
+        account = _steps_of([t for t in done_turns if best and t["no"] <= best["no"]])
+        _write(out / "steps.md", working_order.page(account))
+        result["ask"] = [[n, words] for n, (how, words) in sorted(account.items()) if how == "ask"]
+    file = out / "result.json"
+    before_now = json.loads(file.read_text(encoding="utf-8")) if file.is_file() else {}
+    _write(file, _json(result))                      # the delivery reads it
+    result["delivery"] = _delivery(out, folder, result["best"], before_now)
+    _write(file, _json(result))
+    return {**result, "turns": done_turns}
