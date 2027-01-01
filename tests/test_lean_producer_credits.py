@@ -2,18 +2,21 @@
 No network, no real audio."""
 import dataclasses
 import hashlib
+import zipfile
+import io
 import json
 import pkgutil
 import sys
 import urllib.error
 
+import numpy as np
 import pytest
 
 from djai.lean import producer
 from djai.lean.producer import agent, credits, packs, score, sound_registry, sounds_instruments
 
 # the files that synthesise; a new one that says "own synth" fails by name until it is read and added here
-MADE_HERE = {"sounds_bass", "sounds_drums", "sounds_synth", "sounds_keys", "sounds_latin", "sounds_racks"}
+MADE_HERE = {"sounds_afro", "sounds_bass", "sounds_drums", "sounds_synth", "sounds_keys", "sounds_latin", "sounds_racks"}
 
 
 def real_sounds() -> dict:
@@ -189,6 +192,37 @@ def test_the_usual_fetch_is_the_core_and_all_is_asked_for(monkeypatch):
     assert asked == [list(packs.CORE_PACKS), list(packs.CORE_PACKS), None, ["inst_choir", "inst_wurli"]]
     assert set(packs.CORE_PACKS) <= set(packs.packs()) and all(p.startswith("inst_") for p in packs.CORE_PACKS)
     core = sum(f.bytes for p in packs.CORE_PACKS for f in packs.packs()[p].files.values())
-    assert 250e6 < core < 360e6
+    assert 350e6 < core < 480e6
     assert {"piano.house", "strings.section", "strings.violin", "wind.flute", "zither.tranh"} <= {
         i.name for i in sounds_instruments.INSTRUMENTS if {p for v in i.voices for p, _, _, _ in v} <= set(packs.CORE_PACKS)}
+
+
+def test_a_big_archive_is_read_by_ranges_and_only_as_far_as_asked(monkeypatch):
+    rng = np.random.default_rng(0)
+    members = {f"{n}.bin": rng.integers(0, 256, 300_000, dtype=np.uint8).tobytes() for n in range(20)}
+    held = io.BytesIO()
+    with zipfile.ZipFile(held, "w") as z:
+        for name, data in members.items():
+            z.writestr(name, data)
+    blob, sent = held.getvalue(), []
+
+    class Answer(io.BytesIO):
+        status = 206
+
+        def __init__(self, first, last):
+            super().__init__(blob[first:last + 1])
+            self.headers = {"Content-Range": f"bytes {first}-{last}/{len(blob)}"}
+
+    def urlopen(request, timeout):
+        first, last = map(int, request.get_header("Range").removeprefix("bytes=").split("-"))
+        sent.append(last - first + 1)
+        return Answer(first, last)
+
+    monkeypatch.setattr(packs.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(packs, "BIG", 1_000_000)
+    monkeypatch.setattr(packs, "AHEAD", 100_000)
+    take = packs._taker(packs._download)
+    assert take("https://x/a.zip!7.bin") == members["7.bin"] and take("https://x/a.zip!12.bin") == members["12.bin"]
+    assert sum(sent) < len(blob) / 4
+    with pytest.raises(ValueError, match="no member"):
+        take("https://x/a.zip!none.bin")
