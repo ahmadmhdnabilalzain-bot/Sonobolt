@@ -73,8 +73,35 @@ are mine. The device check proves that names and ranges exist, not that a settin
 - `producer/reference.py` is now "examples, no pass mark".
 - The loop moves only what a score can say: track strips (bells, shelf, highpass, width, clip), track levels (all over or by
   section), `master.lufs` and `master.clip_db`. It does not move reverb returns, bus settings or the limiter.
-- Attack loss is measured against the sum of the tracks: a clip on a track is invisible to it.
+- The desk judges the attack of kick and snare on the finished mix (at least 5 dB). The lead's rule of 1 dB lost is withdrawn;
+  its row stays by name only because `checks.py` reads it.
 - The agent does not call the loop yet (the agent part wires it).
+
+### Three songs, example scores, before and after the loop (1 January 2027; measured, nobody has heard them)
+
+Range: third octaves within 3 dB of the releases' 10th to 90th percentile (the figure is how far beyond), peak over average 9
+or more, limiter 5 or less, true peak -1 or less, side under 120 Hz -12 or less, no masked bar, attack 5 or more, loudness -11
+to -5.9 (aim -9). The lead asked to judge everything but loudness until the devices part mends the master.
+
+| Song (style) | Beyond range, dB | Peak over average | Limiter | True peak | Attack | LUFS of the drops | Row 6 |
+|---|---|---|---|---|---|---|---|
+| 66 (club) | 1.5 -> 0.0 | 9.3 -> 9.9 | 2.4 -> 3.1 | -1.04 -> -1.05 | 12.8..19.4 -> 10.0..11.8 | -10.0..-9.2 -> -8.9..-8.7 | met |
+| 99 (house) | 0.9 -> 0.0 | 13.0 -> 13.3 | 0.7 -> 0.0 | -1.06 -> -1.41 | 9.8..10.3 -> 8.2..9.3 | -13.0..-12.7 -> -14.4..-13.1 (out) | met |
+| 21 (Afro house) | 4.2 -> 0.5 | 11.5 -> 11.6 | 3.3 -> 0.6 | -1.04 -> -1.04 | 4.8..6.1 -> 6.6..6.8 | -11.9..-11.7 -> -11.6..-10.8 | **third octaves out by 0.5 dB** |
+
+The scores were made by the loop while it still backed the clipper off for the withdrawn attack rule: that cost song 99 about
+1 dB. The table measures those scores with the desk as it stands now; the loop as it stands now has not been run again.
+
+## The one call (the lead: the agent runs it after every score)
+
+`engineer.mend(score, material)` -> `{"score", "table", "unmet", "notes", "report"}`, at most six rounds. The bus that holds
+the highest peaks is clipped 2 dB when a drop is under its loudness and has peak over average to spare; tone is cured by a
+wide bell, or by level where one track holds 60 % of the third. A dry run on song 99 (render 858d97a3 + devices 6804f5f8, 330 s):
+third octaves 1.0 -> 0.0 beyond, peak over average 14.7 -> 14.3, loudness -14.7 -> -14.4 LUFS, held by the renderer's 1 dB
+attack limit.
+
+**To do:** rerun `mend` on songs 66, 99 and 21 from the example scores as they were at `14176da8` once the devices mend (and
+the renderer's 1 dB limit) is in; send the same table as above.
 
 ## Missing
 
