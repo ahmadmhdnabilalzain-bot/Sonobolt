@@ -20,10 +20,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from scipy.signal import butter, sosfilt
 
 from .bass_dsp import Line, high_pass, hz, osc, sine
 
 TOP_HZ = 6000.0                 # no harmonic of the driven part above this
+DONK_TOP_HZ = 350.0
 CYCLE = 4096
 _TABLES: dict[tuple, np.ndarray] = {}
 
@@ -53,7 +55,7 @@ FAMILIES = (
     Family("808_long", "Long 808: a tuned booming sine that falls into the note and rings, warm tape grit; trap, reggaeton and drops that need weight.",
            "drive", "tape", 12, 0.03, 0.05, False, 24, 55, grit=0.3, punch=0.5, length=2.5, slide=0.1),
     Family("808_punch", "Short punchy 808: a hard fall and a click into a short note, tube warmth; bouncing lines that must leave room between hits.",
-           "drive", "tube", 24, 0.016, 0.04, False, 24, 55, grit=0.4, punch=0.8, length=0.45, slide=0.05),
+           "drive", "tube", 24, 0.016, 0.04, False, 24, 55, grit=0.4, punch=0.8, length=0.45, slide=0.05, trim=-1.5),
     Family("808_drill", "Distorted 808 for trap and drill: clipped hard so the line is heard on a phone, long slides between notes.",
            "drive", "clip", 12, 0.025, 0.04, False, 24, 55, weight=0.82, grit=0.75, punch=0.45, length=1.6, slide=0.16),
     Family("sub_club", "Club sub: a steady deep sine with a soft fall and a little tape colour, held while the key is; house and club floors.",
@@ -61,11 +63,11 @@ FAMILIES = (
     Family("reese_wide", "Wide reese: two saws moving against each other high above a clean steady sub; long dark lines and breaks.",
            "reese", "tape", 4, 0.02, 0.05, False, 28, 55, weight=0.55, grit=0.5, punch=0.2, length=8.0, width=0.6),
     Family("donk", "FM donk: a short hollow knock that drops into the note and stops; bouncing off-beat house and hard house lines.",
-           "donk", "tape", 14, 0.022, 0.03, True, 28, 60, weight=0.5, grit=0.55, punch=0.7, length=0.22, slide=0.03, trim=-4),
+           "donk", "tape", 14, 0.022, 0.03, True, 28, 60, weight=0.5, grit=0.55, punch=0.7, length=0.22, slide=0.03, trim=-9),
     Family("log_drum", "Amapiano log drum: a wooden knock falling onto a deep sine that rings; overlapping notes knock again and slide.",
            "log", "tape", 11, 0.014, 0.08, True, 28, 55, grit=0.45, punch=0.6, length=0.9, slide=0.07),
     Family("latin_pluck", "Plucked Latin bass: a round finger pluck whose top closes fast over a short sine; tumbao and dembow lines.",
-           "pluck", "tape", 3, 0.012, 0.04, True, 28, 60, grit=0.5, punch=0.4, length=0.35, slide=0.02),
+           "pluck", "tape", 3, 0.012, 0.04, True, 28, 60, grit=0.5, punch=0.4, length=0.35, slide=0.02, trim=-1),
     Family("khaleeji", "Khaleeji bass line: a round sliding bass with a nasal middle, quarter tones in tune; Gulf pop and shaabi-like grooves.",
            "drive", "tube", 5, 0.02, 0.05, False, 28, 57, weight=0.65, grit=0.45, punch=0.35, length=1.2, slide=0.09),
 )
@@ -103,7 +105,8 @@ def harmonics(shape: str, amount: float, top: int, nasal: bool = False) -> np.nd
         pitch = TOP_HZ / max(top, 1)                                   # about the highest note these harmonics serve
         spec *= 1.0 / np.sqrt(1.0 + (k * pitch / (900.0 + 1800.0 * amount)) ** 4)
         if nasal:
-            spec *= 1.0 + 1.5 * np.exp(-np.log2(np.maximum(k * pitch, 1) / 750.0) ** 2 / 0.35)
+            spec *= 1.0 + 0.6 * np.exp(-np.log2(np.maximum(k * pitch, 1) / 300.0) ** 2 / 0.35)
+            spec *= 1.0 / np.sqrt(1.0 + (k * pitch / 500.0) ** 4)      # warm: 400 to 900 Hz stays down, or it is boxy
         cycle = np.fft.irfft(spec, CYCLE) * (CYCLE / 2) / max(float(np.abs(spec[2])), 1e-9) if top >= 2 else np.zeros(CYCLE)
         _TABLES[key] = np.append(cycle, cycle[0])
     return _TABLES[key]
@@ -170,12 +173,15 @@ def voice(family: Family, line: Line, v: dict):
         sharp, slow, floor = (3.2, 0.05, 1.1) if family.upper == "donk" else (2.6, 0.03, 1.2)       # enough to keep a fifth harmonic
         index = floor + sharp * (0.3 + 0.7 * grit) * burst(slow)
         knock = np.sin(2 * np.pi * (q % 1.0) + index * sine(2 * q)) - sine(q)
-        return (0.25 + 0.9 * grit) * high_pass(knock, 110, rate, 4) + 0.55 * level * locked(p)
+        knock = high_pass(knock, 110, rate, 4)
+        if family.upper == "donk":
+            knock = sosfilt(butter(2, DONK_TOP_HZ, "lowpass", fs=rate, output="sos"), knock)      # hollow, not boxy
+        return (0.25 + 0.9 * grit) * knock + 0.55 * level * locked(p)
 
     top_part = upper(phase)
     body = ((0.2 + 1.05 * weight) * sine(phase) + top_part) * env + 0.22 * punch * click(since) * line.gate(0.0005, family.release)
     side = None
     if v["width"] > 0:
         side = high_pass(v["width"] * 0.6 * (upper(phase + 0.13, 1.004) - top_part) * env, 200, rate, 8)
-    level_now = line.level() * 10 ** (family.trim / 20)
+    level_now = line.level()
     return body * level_now, None if side is None else side * level_now
