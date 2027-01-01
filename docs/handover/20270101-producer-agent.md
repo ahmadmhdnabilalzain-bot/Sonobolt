@@ -6,6 +6,11 @@ has been heard by anybody.
 
 ## What it does
 - `make(task, folder, out, ask, hear=None, *, style, turns, cap_usd, model) -> {done, turns, best, stopped, usd}`.
+- `python -m djai.lean.producer plan|play|make`. `play FOLDER SCORE.json --out OUT [--bars A B]` renders and measures a score
+  somebody wrote; no model, no money.
+- A score he writes may hold a `{"comp": "..x...x.", "from", "to"}` play: the score's chords struck in that rhythm. The loop
+  writes it out as notes before the studio sees it (`agent.written_out`); `score.py` does not know the form.
+- The design for working with the DJ: `docs/research/producer/TEAM.md` (not built).
 - One answer is one turn with its own folder `out/turns/NN/`: `question.txt`, `answer.txt` (written before anything is done with
   it), `score.json`, `mix.flac`, `mix.report.json`, `turn.json`. `out/` also holds `run.json`, `spent.jsonl`, `brief.txt`,
   `best_score.json`, `remix.flac`, `result.json`.
@@ -52,23 +57,24 @@ Measured on 1 January 2027 on **store song 66** (129 bars) with the lead's join 
 | first question | 58,200 | 16,600 |
 | **the whole first call** | **237,300** | **68,400** |
 
+Since then the devices block went from 2,530 to 890 tokens and the writing tools from 2,540 to 1,380 (one line each; `how`
+gives a tool in full): on the made song the cached part is now 47,700 tokens and the whole first call 64,300.
+
 With every sound pack fetched the sound list is 46,300 characters (recorded hits grouped; 60,400 ungrouped), so the cached
 part is about 57,400 tokens. A revising question is about 27,000 characters (knowledge 11,000, his last score 14,000).
 
-## Money for one remix (estimate, nothing spent)
-Thinking only, every pack fetched, $4 / $20 a million tokens (the DJ's model's list price; set `DJAI_PRODUCER_USD_PER_M` for
-the pinned one), a one-hour cache (writing twice the input price, reading a tenth):
+## Money
+**One total a run:** `--cap-usd` (default 5) covers thinking and listening; `--ears-cap-usd` (default 1.50) is the part of it
+the ears may use. Before each call its worst cost is set against what is left and its output limit is shrunk to fit (32,000
+tokens at most, none under 12,000): the API door's `max_tokens`, the client door's `CLAUDE_CODE_MAX_OUTPUT_TOKENS` (not yet
+tried with a paid call). The ears' ledger reserves each request's worst before sending, and its cap is set to what is left
+before each listen. Tested with both spending their worst. It holds while the input is at most one token to 3 characters and
+the configured prices are the model's.
 
-| calls | low | usual | high | caching saves (usual) |
-| --- | --- | --- | --- | --- |
-| 3 | $1.08 | $1.88 | $3.19 | $0.18 |
-| 5 | $1.51 | $2.81 | $4.95 | $0.60 |
-| 8 | $2.16 | $4.21 | $7.58 | $1.22 |
-
-Low, usual, high: 4, 3.5, 3 characters a token and 8,000, 20,000, 40,000 tokens written a call. **What is written, thinking
-included, is the largest term and has never been measured.** The ears are not in it. `plan` prints this table for the song
-and machine in hand. `--cap-usd` (default 10) stops before a call that would pass it; the first call is judged from an
-estimate, so one call can overrun a very small cap.
+Estimate of the thinking, nothing spent ($4 / $20 a million, one-hour cache; low, usual, high = 4, 3.5, 3 characters a token
+and 8,000, 20,000, 32,000 tokens written a call), on the made song with this machine's sounds: 3 calls $0.99 / 1.79 / 2.61;
+5 calls $1.41 / 2.70 / 4.01; 8 calls $2.03 / 4.06 / 6.12. With every sound pack fetched add a few cents. **What is written,
+thinking included, is the largest term and has never been measured.** `plan` prints the table for the song in hand.
 
 ## One whole run on a real song, measured
 Store song 66, real material, renderer and checks; a score made by rules from the song and the style stood in for the model
