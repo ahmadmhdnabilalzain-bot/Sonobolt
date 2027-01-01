@@ -3,7 +3,7 @@
 ## Short answer
 - Of the **52 songs with a recorded tempo, one fits no style** (song 51, 78.85 BPM; it needs 11.6 % and reggaeton allows 10 %).
 - The real gap is **choice**: 11 more songs (85 to 96 BPM) fit **reggaeton only**. Afro house and club leave out 23 of the 52.
-- **This is 52 of 243 songs**, the first 52 store numbers, not a random sample. The other 191 have no recorded tempo.
+- **This is 52 of 243 songs**, the first 52 store numbers, not a random sample. I found no recorded tempo for the other 191.
 
 ## Per style
 "Band" is the source tempo that goes straight in: `low / (1 + most_stretch)` to `high / (1 - most_stretch)`.
