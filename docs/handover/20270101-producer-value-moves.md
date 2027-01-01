@@ -18,7 +18,7 @@ release) would blend two different waves. In the renderer: `render.py` (the job 
 
 ## Measured
 - **A score without `values.` moves is unchanged:** the five example scores on a stand-in song, 80 tracks and 5 mixes, identical sample
-  hashes with and without the change. Chops were a fixed stand-in in both runs, and afro_house's marimba (a recording not on this
+  hashes with and without the change (against the join's head `c6d63d1`). Chops were a fixed stand-in in both runs, and afro_house's marimba (a recording not on this
   machine) was the made marimba in both.
 - Half-and-half of two settings a fifth of the range apart against the sound set halfway, 12 basses and 26 synths, worst of five places:
   87 of 90 pairs of sound and value are under -20 dB, 77 under -30. Three are not, and are **kept**, as a sweep only passes that place:
@@ -41,7 +41,7 @@ release) would blend two different waves. In the renderer: `render.py` (the job 
 `producer/buildups.py`: 8 bars that build and the 8 of the drop, club and Afro house, each track saying in `why` which writing tool made
 it. The producer asks with the tool `worked_buildup(style)`; each fits one tool answer (under 6,000 characters).
 
-Rendered on a stand-in song (three beats of an A tone a bar as the voice) and read bar by bar:
+Rendered on a stand-in song (a made voice that sings another note of A minor on every beat) and read bar by bar:
 
 | | club | Afro house |
 | --- | --- | --- |
@@ -50,8 +50,8 @@ Rendered on a stand-in song (three beats of an A tone a bar as the voice) and re
 | Highs (over 4 kHz), bar 1 / bar 7 | -25 / -21 dB | -31 / -27 dB |
 | Last beat of bar 8 | silent | silent |
 | Loudness asked and reached | -9.5 LUFS | -10 LUFS |
-| Studio checks: ok / unsure / fault / not measured | 28 / 2 / 1 / 7 | 28 / 2 / 1 / 7 |
+| Studio checks: ok / unsure / fault / not measured | 27 / 4 / 1 / 8 | 29 / 2 / 1 / 8 |
 
 The one fault in both is `mix_ends`: sixteen bars have no intro or outro for a DJ. The unsure lines are the singer's short stretch without
-low end and the spectrum beside four remixes. At -8 LUFS, which the full examples ask, the limiter would have had to take over 8 dB.
+low end, the spectrum beside four remixes, and in club the beat's steadiness and the stabs rubbing the made voice. At -8 LUFS, which the full examples ask, the limiter would have had to take over 8 dB.
 They show the form of a build; whether they sound good nobody knows.
