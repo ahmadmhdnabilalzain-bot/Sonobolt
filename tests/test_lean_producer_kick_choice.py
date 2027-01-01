@@ -12,12 +12,42 @@ STYLES = ("club", "house", "afro_house", "amapiano", "reggaeton")
 KEYS = [f"{tonic} {mode}" for tonic in ("C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B") for mode in ("minor", "major")]
 
 
-def test_the_note_is_in_the_chord_and_low_enough_to_be_a_kick():
-    assert C.note_for("G minor")[1] == "Bb" and C.note_for("G minor")[0] == pytest.approx(58.27, abs=0.01)
-    assert C.note_for("A minor")[1] == "A" and C.note_for("A minor")[0] == pytest.approx(55.0, abs=0.01)
+@pytest.mark.parametrize("style", [*STYLES, "khaleeji"])
+def test_the_note_lies_in_the_styles_range_and_in_the_chord_when_one_of_it_does(style):
+    """Released remixes have kick bodies at 38 to 60 Hz and one outside its key: a note of the chord is preferred, not forced
+    where that takes the kick out of its style's range."""
+    low, high = C.kick_range(style)
+    assert 38 <= low < high <= 66
     for key in KEYS:
-        hz, name = C.note_for(key)
-        assert 48.9 <= hz <= 65.5 and C.pitch_class(name) in C.triad(key), key
+        hz, name = C.note_for(key, style=style)
+        assert low <= hz <= high, (key, hz)
+        inside = [pc for pc in C.triad(key) if any(low <= 440 * 2 ** ((m - 69) / 12) <= high for m in range(27, 37) if m % 12 == pc)]
+        if inside:
+            assert C.pitch_class(name) in C.triad(key), (key, name)
+
+
+def test_afro_sits_low_and_club_in_the_middle():
+    assert C.note_for("A minor", style="club") == (pytest.approx(55.0, abs=0.05), "A")
+    assert C.note_for("A minor", style="afro_house")[0] == pytest.approx(41.2, abs=0.05)            # the fifth, E1
+    assert C.note_for("G minor", style="club") == (pytest.approx(49.0, abs=0.05), "G")
+
+
+def test_the_third_is_taken_only_where_every_loud_chord_holds_it():
+    """The checks' rule, in the same function: C minor's third Eb is no note of G major in a drop."""
+    assert C.note_for("C minor", style="amapiano")[1] in ("C", "Eb", "G")
+    with_third = C.note_for("B minor", style="afro_house", loud=["Bm", "G"])
+    without = C.note_for("B minor", style="afro_house", loud=["Bm", "E"])
+    assert without[1] != "D" and with_third[0] <= 52 and without[0] <= 52
+
+
+def test_judging_a_note_one_rule_for_tool_check_and_gate():
+    assert C.judge_note(55.0, "A minor", style="club") == (None, None)
+    wrong, _ = C.judge_note(33.0, "A minor", style="club")
+    assert "38" in wrong
+    wrong, doubt = C.judge_note(49.0, "A minor", style="club")
+    assert wrong is None and "not a note of A minor" in doubt
+    wrong, doubt = C.judge_note(64.0, "C major", style="afro_house")
+    assert wrong is None and "38 to 52" in doubt
 
 
 def test_chords_of_the_score_say_which_chord_is_home():
@@ -30,7 +60,7 @@ def test_every_key_gets_a_kick_with_nothing_wrong(style, made_packs):  # noqa: F
     wrong = []
     for key in KEYS:
         got = C.choose(key, bpm=124, style=style, bass=None)
-        if got["faults"] or got["values"]["tune"] != pytest.approx(C.note_for(key)[0], abs=0.01):
+        if got["faults"] or got["values"]["tune"] != pytest.approx(C.note_for(key, style=style)[0], abs=0.01):
             wrong.append((key, got["faults"]))
     assert not wrong, wrong
 
@@ -40,10 +70,10 @@ def _render(values, style="club"):
     return sound.make([R.Event(0.0, 0.3, 0.0, 1.0, 0)], RATE, sound.values(values))[:, 0].astype(float)
 
 
-def test_a_kick_off_the_chord_is_refused_in_words(made_packs):  # noqa: F811
-    said = C.faults(_render({"tune": 49.0}), RATE, key="A minor", bpm=124, style="club")
-    assert any("not in the chord" in x for x in said), said
-    assert not [x for x in C.faults(_render({"tune": 55.0}), RATE, key="A minor", bpm=124, style="club") if "chord" in x]
+def test_a_kick_too_low_is_refused_and_one_off_the_chord_is_not(made_packs):  # noqa: F811
+    said = C.faults(_render({"tune": 32.0}), RATE, key="A minor", bpm=124, style="club")
+    assert any("38" in x for x in said), said
+    assert not [x for x in C.faults(_render({"tune": 49.0}), RATE, key="A minor", bpm=124, style="club") if "Hz" in x]
 
 
 def test_a_kick_without_a_click_is_refused_in_words(made_packs):  # noqa: F811
@@ -81,7 +111,7 @@ def test_the_level_puts_the_kicks_low_peak_over_the_basss_as_they_stand_after_th
 def test_the_agents_tool_answers_with_what_to_write(made_packs):  # noqa: F811
     material = type("M", (), {"key": "G minor", "bpm": 125.0, "chords": [[1, "Gm"], [2, "Gm"], [3, "Eb"]]})()
     said = C.tool(material, style="club", bass="bass.sub")
-    assert '"sound": "kit.club_kick"' in said and '"tune": 58.27' in said and '"level"' in said and "Bb" in said
+    assert '"sound": "kit.club_kick"' in said and '"tune": 49' in said and '"level"' in said and "G at" in said
 
 
 def test_the_agent_can_ask_for_it_by_name(made_packs):  # noqa: F811
@@ -148,7 +178,7 @@ def test_the_kick_stays_the_zero_of_the_balance_and_the_bass_is_given_the_level(
 
 def test_the_chords_the_remix_writes_are_the_ones_it_is_tuned_to(made_packs):  # noqa: F811
     material = type("M", (), {"key": "G minor", "bpm": 125.0, "chords": [[1, "Gm"]]})()
-    assert '"tune": 58.27' in C.tool(material)
+    assert '"tune": 49' in C.tool(material)
     told = C.tool(material, chords=[[1, "F"], [5, "F"]])
     assert '"tune": 55' in told and "chord F" in told
 

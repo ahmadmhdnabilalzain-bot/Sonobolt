@@ -144,3 +144,22 @@ Hz -14.9 to -10.8, 6.3 to 8 kHz -22.4 to -9.0 (the lead's figures for the remix 
 
 Club is no longer frozen and got the same top lift as the others. House and Afro house are back on the reese (the rounder
 bass had emptied 315 to 630 Hz). 315 to 630 Hz is still under the released passages' lowest, most in club.
+
+### The kick note, one rule (`kick_choice.note_for`, `judge_note`, `kick_range`)
+
+38 to 66 Hz, each style its own range inside it (Afro house 38 to 52, club 45 to 62); a note of the home chord is preferred,
+its third only where every loud chord holds it; a kick off the chord is said, not refused. For the checks and the gate to
+call, so tool, check and gate agree. Under song 66 (G minor) the club kick is now the root G at 49 Hz, with a click and a
+held body, where it was Bb at 58.
+
+No clip or limiter is written into a beat score any more (the devices builder measured the 3 dB drum bus clip taking 3 dB
+of attack). Figures of the clips (no chain), after, beside the released drums-with-bass passages (`remix-parts.json`):
+
+| | 125-315 | 315-630 | 6.3-8k | peak/avg |
+| --- | --- | --- | --- | --- |
+| released, four passages | -6.9 to -3.3 | -14.9 to -10.8 | -22.4 to -9.0 | |
+| club before -> after | -8.2 | -19.7 -> -19.8 | -28.3 -> -24.0 | 12.6 |
+| house, rounder bass -> now | -7.9 -> -7.5 | -23.6 -> -17.2 | -23.2 -> -22.1 | 14.3 |
+| Afro house, rounder bass -> now | -7.5 -> -7.5 | -22.9 -> -16.6 | -23.1 -> -21.3 | 13.2 |
+
+315 to 630 Hz is still below the released passages in all three (most in club), and 125 to 315 a little.
