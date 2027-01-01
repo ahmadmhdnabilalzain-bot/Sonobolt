@@ -302,23 +302,23 @@ source = "the lead's rule of 1 January 2027: loudness gives way, not the hits"
 
 [[standard]]
 id = "lead_over_drums"
-what = "the one who leads the drop over the drums, above 150 Hz"
+what = "the one who leads the drop over the drums, above 500 Hz"
 unit = "dB"
 scope = "drop"
 low = 3.0
-high = 7.0
+high = 10.0
 sure = "low"
 scale = 1.5
 low_trouble = "small"
 high_trouble = "the drop is weaker than the break"
 recordings = 0
-how = "leader's tracks against the drum tracks, power above 150 Hz, before buses; the leader is the score's lead tracks, else the singer"
+how = "leader's tracks against the drum tracks, power above 500 Hz, before buses; the leader is the lead tracks (the song's own tune among them, never a pad or chord sound), else the singer"
 ours = "the leader read from the score this way; few released drops behind the range, one each, split by our splitter"
-source = "the instruments builder's split of released drops (1 January 2027): tune leads: music -1.6 to -4.0 dB of what is over 150 Hz, drums -6.8 to -10.3; singer leads (one Afro house): voice -2.7, drums -8.4"
+source = "the lead's rule of 1 January 2027: read above 500 Hz, at least 3 dB, over 10 dB only a remark. Before it, the instruments builder's split of released drops (1 January 2027): tune leads: music -1.6 to -4.0 dB of what is over 150 Hz, drums -6.8 to -10.3; singer leads (one Afro house): voice -2.7, drums -8.4"
 
 [[standard]]
 id = "leader_loudest"
-what = "the leader against the next loudest part, above 150 Hz"
+what = "the leader against the next loudest part, above 500 Hz"
 unit = "dB"
 scope = "drop"
 low = 0.0

@@ -16,7 +16,7 @@ from djai.lean import producer
 from djai.lean.producer import agent, credits, packs, score, sound_registry, sounds_instruments
 
 # the files that synthesise; a new one that says "own synth" fails by name until it is read and added here
-MADE_HERE = {"sounds_afro", "sounds_bass", "sounds_drums", "sounds_synth", "sounds_keys", "sounds_latin", "sounds_racks", "sounds_surge"}
+MADE_HERE = {"sounds_afro", "sounds_bass", "sounds_drums", "sounds_synth", "sounds_keys", "sounds_latin", "sounds_racks", "sounds_surge", "sounds_buildups"}
 
 
 def real_sounds() -> dict:
@@ -192,7 +192,7 @@ def test_the_usual_fetch_is_the_core_and_all_is_asked_for(monkeypatch):
     assert asked == [list(packs.CORE_PACKS), list(packs.CORE_PACKS), None, ["inst_choir", "inst_wurli"]]
     assert set(packs.CORE_PACKS) <= set(packs.packs()) and all(p.startswith("inst_") for p in packs.CORE_PACKS)
     core = sum(f.bytes for p in packs.CORE_PACKS for f in packs.packs()[p].files.values())
-    assert 350e6 < core < 480e6
+    assert 350e6 < core < 550e6
     assert {"piano.house", "strings.section", "strings.violin", "wind.flute", "zither.tranh"} <= {
         i.name for i in sounds_instruments.INSTRUMENTS if {p for v in i.voices for p, _, _, _ in v} <= set(packs.CORE_PACKS)}
 
@@ -226,3 +226,42 @@ def test_a_big_archive_is_read_by_ranges_and_only_as_far_as_asked(monkeypatch):
     assert sum(sent) < len(blob) / 4
     with pytest.raises(ValueError, match="no member"):
         take("https://x/a.zip!none.bin")
+
+
+def test_a_score_names_its_files_and_a_server_fetches_only_those(monkeypatch, tmp_path):
+    monkeypatch.setenv("DJAI_PRODUCER_SOUNDS", str(tmp_path))            # an empty machine: every file is still to come
+    score_ = {"tracks": [{"name": "a", "sound": "strings.violin", "play": [{}]}, {"name": "b", "sound": "bass.sub", "play": [{}]}]}
+    files = credits.needed(score_)
+    assert {pack for pack, _ in files} == {"inst_strings"} and all(file.startswith("violin/") for _, file in files)
+    score_["tracks"][0]["values"] = {"tremolo_from": 0.5}
+    assert "inst_violin_trem" in {pack for pack, _ in credits.needed(score_)}
+    asked = []
+    monkeypatch.setattr(packs, "fetch", lambda names=None, **how: asked.extend(how["only"]) or 0)
+    monkeypatch.setenv("DJAI_PRODUCER_FETCH", "all")
+    assert credits.fetch_needed(score_) == 0 and not asked
+    monkeypatch.setenv("DJAI_PRODUCER_FETCH", "need")
+    credits.fetch_needed(score_)
+    assert sorted(asked) == credits.needed(score_)
+    assert sounds_instruments.ready(next(i for i in sounds_instruments.INSTRUMENTS if i.name == "strings.violin"))
+
+
+def test_the_set_up_can_turn_fetching_by_need_on(monkeypatch, tmp_path):
+    monkeypatch.setenv("DJAI_PRODUCER_SOUNDS", str(tmp_path))
+    monkeypatch.delenv("DJAI_PRODUCER_FETCH", raising=False)
+    assert not packs.on_demand()
+    (tmp_path / packs.BY_NEED).touch()
+    assert packs.on_demand()
+
+
+def test_a_pack_that_cannot_be_fetched_stops_the_part_with_its_name(monkeypatch, tmp_path):
+    def gone(names=None, **how):
+        raise packs.Offline("no network: nothing answers")
+
+    monkeypatch.setenv("DJAI_PRODUCER_SOUNDS", str(tmp_path))
+    monkeypatch.setenv("DJAI_PRODUCER_FETCH", "need")
+    monkeypatch.setattr(packs, "fetch", gone)
+    violin = next(i for i in sounds_instruments.INSTRUMENTS if i.name == "strings.violin")
+    with pytest.raises(packs.Offline, match="cannot fetch the sound pack inst_strings"):
+        sounds_instruments.render(violin, [sounds_instruments.Event(0.0, 1.0, 69.0, 0.8, 0)], 44100, {})
+    with pytest.raises(packs.Offline, match="sound pack inst_strings"):
+        credits.fetch_needed({"tracks": [{"name": "a", "sound": "strings.violin", "play": [{}]}]})
