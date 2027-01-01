@@ -4,7 +4,7 @@ Branch `claude/producer-ears-20270101`. Code `src/djai/lean/producer/hearing.py`
 `tests/test_lean_producer_ears.py` and `tests/test_lean_producer_taste.py`.
 
 **The result first: the listening model does not judge, neither a remix nor a single element. Do not build a listening gate
-again.** It was examined four times on the real service and failed each time. It only DESCRIBES, before the build
+again.** It was examined five times on the real service and failed each time. It only DESCRIBES, before the build
 (instruments, the hook, words, sections), and even there an answer is used only where it agrees with a measurement or with
 the same question on another passage.
 
@@ -74,6 +74,11 @@ New kits, the first (known bad) kits and three released beats.
   the known bad kits won 5 of 18 against released (limit fixed before: 25 %), the new kits 4 of 18, new against bad 2 of 6.
   The clear picture of the earlier test (old kits 0 of 6, club kit 4 of 4) **did not repeat on other bars of the same kits.**
 
+## Exam 5: builds on store 66 (92 answers, US$0.41, run by the lead)
+
+Ten kinds of build, three released passages and the refused build, both orders: the second clip was chosen 73 times, no kind
+beat the refused one in both orders. **Void.** That was the last exam.
+
 ## What it was right about, and what it was not
 
 * Right: the family of music of store 66 (Arabic pop, 16 of 16 passages).
@@ -83,7 +88,7 @@ New kits, the first (known bad) kits and three released beats.
 ## Money
 
 Prices as `listen_api` has them. One request of a few seconds: US$0.0007; of two 15 s clips: about US$0.003. This session
-spent US$0.26; the lead's four exams US$2.94. Token counts at the adapter's prices, not a bill.
+spent US$0.26; the lead's five exams US$3.35. Token counts at the adapter's prices, not a bill.
 
 ## Measured and limits
 

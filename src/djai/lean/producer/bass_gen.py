@@ -46,7 +46,7 @@ class Family:
     length: float = 2.0
     slide: float = 0.08
     width: float = 0.2
-    trim: float = 0.0           # dB off the common level, for a sound so short that level would take it far over full scale
+    trim: float = 0.0           # dB off the common level (applied after levelling), for a sound so short that level would take it over full scale
 
 
 FAMILIES = (
@@ -61,7 +61,7 @@ FAMILIES = (
     Family("reese_wide", "Wide reese: two saws moving against each other high above a clean steady sub; long dark lines and breaks.",
            "reese", "tape", 4, 0.02, 0.05, False, 28, 55, weight=0.55, grit=0.5, punch=0.2, length=8.0, width=0.6),
     Family("donk", "FM donk: a short hollow knock that drops into the note and stops; bouncing off-beat house and hard house lines.",
-           "donk", "tape", 14, 0.022, 0.03, True, 28, 60, weight=0.5, grit=0.55, punch=0.7, length=0.22, slide=0.03, trim=-4),
+           "donk", "tape", 14, 0.022, 0.03, True, 28, 60, weight=0.5, grit=0.55, punch=0.7, length=0.22, slide=0.03, trim=-7),
     Family("log_drum", "Amapiano log drum: a wooden knock falling onto a deep sine that rings; overlapping notes knock again and slide.",
            "log", "tape", 11, 0.014, 0.08, True, 28, 55, grit=0.45, punch=0.6, length=0.9, slide=0.07),
     Family("latin_pluck", "Plucked Latin bass: a round finger pluck whose top closes fast over a short sine; tumbao and dembow lines.",
@@ -177,5 +177,5 @@ def voice(family: Family, line: Line, v: dict):
     side = None
     if v["width"] > 0:
         side = high_pass(v["width"] * 0.6 * (upper(phase + 0.13, 1.004) - top_part) * env, 200, rate, 8)
-    level_now = line.level() * 10 ** (family.trim / 20)
+    level_now = line.level()
     return body * level_now, None if side is None else side * level_now

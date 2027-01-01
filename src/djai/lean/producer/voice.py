@@ -414,8 +414,27 @@ def _kept(song, part: str) -> tuple[np.ndarray, list, np.ndarray]:
 
 
 # ---------------------------------------------------------------- the edges of a take
-def _edges(song, part: str, lo: int, hi: int) -> tuple[list[tuple[int, int]], list[str]]:
-    """What to silence at the ends of frames [lo, hi) so that no word is left in half, and what the producer should know."""
+def _lost(song, part: str, lo: int, hi: int, silent: list[tuple[int, int]]) -> bool:
+    """Would the cleaned take of frames [lo, hi), cut as ``silent`` says, lose the singer: 20 dB or more under the stem it
+    is cut from, where that stem holds something (above 35 dB under the voice's loud level)?"""
+    x = _kept(song, part)[0]
+    if "_producer_loud" not in song.__dict__:
+        level = _blocks(x.mean(axis=1), _s(0.01))
+        song.__dict__["_producer_loud"] = float(np.percentile(level[level > 1e-4], 95)) if (level > 1e-4).any() else 1.0
+    source = read_part(song, part, lo, hi)
+    if not np.any(source):
+        return False
+    loudest = float(np.percentile(_blocks(source.mean(axis=1), min(_s(0.01), len(source))), 95))
+    stem = float(np.sqrt(np.mean(np.square(source, dtype=np.float64))))
+    cut = _slice(x, lo, hi)
+    for s, e in silent:
+        cut[max(s - lo, 0):max(e - lo, 0)] = 0
+    return loudest > song.__dict__["_producer_loud"] * 10 ** (-35 / 20) and float(np.sqrt(np.mean(np.square(cut, dtype=np.float64)))) < stem / 10
+
+
+def _edges(song, part: str, lo: int, hi: int) -> tuple[list[tuple[int, int]], list[str], bool]:
+    """``(what to silence at the ends of frames [lo, hi) so that no word is left in half, what the producer should know,
+    whether the span must play as the splitter gave it because cleaning or cutting would lose the singer)``."""
     x, sung, onsets = _kept(song, part)
     said = words(song)
     silent, notes = [], []
@@ -431,10 +450,10 @@ def _edges(song, part: str, lo: int, hi: int) -> tuple[list[tuple[int, int]], li
         return bool(quiet[max(frame - _s(0.03), 0) // hop:(frame + _s(0.03)) // hop + 1].all())
 
     def free(frame: int) -> float | None:
-        """The nearest other place within a bar where nothing is heard."""
+        """The nearest other place where nothing is heard, however far."""
         gaps = [(a * hop, b * hop) for a, b in _runs(quiet) if (b - a) * hop >= _s(0.08)] + [(len(x), len(x) + 2 * int(bar))]
         near = [min(max(frame, a + _s(0.04)), b - _s(0.04)) for a, b in gaps]
-        near = [g for g in near if abs(g - frame) <= bar and place(g) != place(frame)]
+        near = [g for g in near if place(g) != place(frame)]
         return place(min(near, key=lambda g: abs(g - frame))) if near else None
 
     def piece(edge: int, side: str, a: int, b: int) -> tuple[int, int] | None:
@@ -455,7 +474,7 @@ def _edges(song, part: str, lo: int, hi: int) -> tuple[list[tuple[int, int]], li
         if word is None and phrase is None or silent_at(edge):
             continue
         other = free(edge)
-        where = f"; nothing is sung at bar {other}" if other is not None else ""
+        where = f"; the nearest pause is at bar {other}" if other is not None else ""
         if word is not None:
             a, b = word
             inside = b - edge if side == "starts" else edge - a
@@ -464,7 +483,7 @@ def _edges(song, part: str, lo: int, hi: int) -> tuple[list[tuple[int, int]], li
         else:               # no words there: the folder has none, or the transcription missed this singing
             missed = not any(a - _s(0.5) < edge < b + _s(0.5) for a, b in said)
             cut = piece(edge, side, *phrase) if missed else None
-            name = "singing"
+            name = "a phrase"
         if cut is not None:
             silent.append(cut)
             notes.append(f"the take {side} at bar {place(edge)} inside {name}: {(cut[1] - cut[0]) / RATE:.2f} s of it is silenced{where}")
@@ -472,7 +491,10 @@ def _edges(song, part: str, lo: int, hi: int) -> tuple[list[tuple[int, int]], li
             if not np.any(np.abs(onsets - edge) < _s(0.08)):
                 name = "a held note"
             notes.append(f"the take {side} at bar {place(edge)} inside {name}{where}")
-    return silent, notes
+    if as_split := _lost(song, part, lo, hi, silent):           # a silent singer is worse than a cut word
+        silent = []
+        notes.append("cleaned and cut, this span would be nearly silent: it plays as the splitter gave it")
+    return silent, notes, as_split
 
 
 def cut_points(song, part: str = "voice", least: float = 0.5) -> list[float]:
@@ -618,7 +640,12 @@ def take(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, 
             from . import voice_tune
 
             x = voice_tune.retune(x, voice_tune._found(song, part))
-        silent, _ = _edges(song, part, int(round(lo)), int(round(hi)))
+        silent, _, as_split = _edges(song, part, int(round(lo)), int(round(hi)))
+        if as_split:                  # stretched whole: phrase by phrase would drop what no phrase finder counts
+            placed = False
+            x = x.copy()
+            a_, b_ = max(first, 0), min(last, len(x))
+            x[a_:b_] = read_part(song, part, a_, b_)
         if silent:
             x = x.copy()
             for s, e in silent:                          # nothing from s to e; the ways down and up lie outside
