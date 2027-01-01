@@ -66,7 +66,7 @@ A style file (every number with a comment: its source, a key of ``sources``, or 
     [[arrangements]]               # three or more, each 2:30 to 4:00 at the usual tempo
     name = "..."                   # sections without "voice" or "song" are 1, 2 or fours of bars; sung ones and breaks any length
     extended = true                # optional: a long DJ edit, up to 8:00; it does not count among the three
-    form = "radio"                 # optional: no mix-in or mix-out for a DJ, from 2:00; without it the "club" form
+    form = "radio"                 # optional: no mix-in or mix-out for a DJ (intro and outro under 8 bars), from 2:00
     words = "when to take it"
     sections = [{kind = "intro", bars = 16, energy = 0.5, roles = ["kick", "hats"]}, ...]   # score's kinds and roles
 
@@ -363,8 +363,8 @@ def _arrangements(data: dict) -> list[str]:
         if _num(usual, *score.BPM) and not shortest <= total * 240 / usual <= longest:
             out.append(f"{said}: {total} bars are {total * 240 / usual:.0f} s at {usual} BPM, not {shortest:.0f} to {longest:.0f}")
         for end, s in (("intro", parts[0]), ("outro", parts[-1])):
-            if form == "radio" and s["kind"] != end:
-                out.append(f"{said}: begins with an intro and ends with an outro")
+            if form == "radio" and (s["kind"] != end or s["bars"] >= 8):           # longer ends are read as a DJ's by the checks
+                out.append(f"{said}: a radio form begins with an intro and ends with an outro, each under 8 bars")
             elif form != "radio" and (s["kind"] != end or s["bars"] < 8 or not set(s["roles"]) & set(DRUMS)):
                 out.append(f"{said}: a DJ needs an {end} of 8 bars or more with drums, {'first' if end == 'intro' else 'last'}")
         if not any(s["kind"] in ("drop", "chorus") for s in parts):
