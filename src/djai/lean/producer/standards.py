@@ -39,8 +39,8 @@ def releases() -> dict:
 
 
 def standard(name: str, style: str | None = None) -> dict:
-    """One row of the table with ``low`` and ``high`` for ``style``."""
-    row = next(s for s in table()["standard"] if s["id"] == name)
+    """One row of the table with ``low`` and ``high`` for ``style``; a withdrawn row is still found by name, for a reader outside the desk."""
+    row = next(s for s in (*table()["standard"], *table().get("withdrawn", [])) if s["id"] == name)
     if style in row.get("by_style", {}):
         row = row | dict(zip(("low", "high"), row["by_style"][style]))
     return row
