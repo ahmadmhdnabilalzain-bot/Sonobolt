@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 
 from djai.lean import knowledge
-from djai.lean.producer import agent, brief, score, sound_registry, working_order
+from djai.lean.producer import mix, style_rules, agent, brief, score, sound_registry, working_order
 
 RATE = 44100
 
@@ -903,7 +903,9 @@ def all_steps(first=1, last=50, how="did"):
 
 def planned(**change):
     plan = {"known_by": "the hook", "idea": "the hook on a flute", "tune": [41, 45], "loop": [2, 4],
-            "lines": [[1, 9], [2, 17], [3, 25]], "lead": ["test.keys", "test.lead", "test.bell"],
+            "form": "the club arrangement with a longer break", "builds": ["a roll that doubles", "a filtered loop of the singer"],
+            "bass": "the song's own bass line under every drop and verse",
+            "lines": [[1, 9], [2, 17], [3, 25]], "lead": ["own", "test.lead", "test.bell"],
             "lead_why": "the song's own family", **change}
     return json.dumps({"plan": plan})
 
@@ -942,8 +944,13 @@ def test_the_plan_of_the_whole_song_comes_before_any_sound(tmp_path, keys):
     ({"lines": [[1, 9], [2, 17]]}, "line 3"),
     ({"loop": [2, 5]}, "two bars"),
     ({"loop": [30, 32]}, "nobody sings"),
-    ({"lead": ["test.keys", "test.lead"]}, "three"),
-    ({"lead": ["test.keys", "test.lead", "no.such"]}, "no.such"),
+    ({"lead": ["own", "test.lead"]}, "three"),
+    ({"lead": ["own", "test.lead", "no.such"]}, "no.such"),
+    ({"lead": ["test.keys", "test.lead", "test.bell"]}, "its own recording"),
+    ({"form": ""}, "form"),
+    ({"bass": ""}, "bass"),
+    ({"builds": ["one"]}, "two"),
+    ({"builds": ["a clap roll", "A clap roll."]}, "differ"),
     ({"known_by": ""}, "known_by")])
 def test_a_plan_that_breaks_the_hard_rules_is_said_back(tmp_path, keys, change, said):
     made, model, _ = ordered(tmp_path, planned(**change), planned(), hand_in(remix_sung(), content=True, steps=all_steps()))
@@ -961,7 +968,7 @@ def test_every_step_is_accounted_for_and_only_changes_are_said_again(tmp_path, k
                              hand_in(remix_sung(name="b"), content=True,
                                      steps=[[1, "ask", "who may release it?"], *all_steps(11, 50, "out")]))
     assert "steps 11, 12" in model.asked[2][1] and made["done"]
-    assert made["ask"] == [[1, "who may release it?"]]
+    assert [n for n, _ in made["ask"]] == [1, 4, 50]
     page = (tmp_path / "out" / "steps.md").read_text()
     assert "who may release it?" in page and page.count("\n| ") >= 50
 
@@ -1012,3 +1019,225 @@ def test_a_delivery_that_fails_or_is_absent_is_said_and_the_run_is_not_lost(tmp_
     assert made["done"] and made["delivery"] == {"ok": False, "why": ["OSError: no room on the disk"]}
     monkeypatch.setattr(brief, "optional", lambda name: None if name == "delivery" else real(name))
     assert "not in this studio" in run(tmp_path, Model())["delivery"]["why"][0]
+
+
+def test_a_song_with_no_tune_of_its_own_takes_three_instruments(tmp_path, keys):
+    made, _, _ = ordered(tmp_path, planned(tune=None, lead=["test.keys", "test.lead", "test.bell"]),
+                         hand_in(remix_sung(), content=True, steps=all_steps()))
+    assert made["turns"][0]["kind"] == "plan" and made["done"]
+
+
+def test_the_engineer_is_asked_by_trouble_word_or_stage():
+    said = agent.look(Song(), [{"tool": "engineer", "args": {"trouble": "muddy"}}, {"tool": "engineer", "args": {"stage": "lowtime"}},
+                               {"tool": "engineer"}])
+    assert "muddy: causes" in said and "steps 20, 27" in said and "gain: Gain staging" in said and "harsh" in said
+
+
+def test_the_songs_bass_line_is_given_as_notes_of_a_clip(monkeypatch):
+    _stand_in(monkeypatch, bass_line=None)                     # where the bass part's own reader is not in the studio
+    line = np.full(64 * 16, np.nan)
+    line[:4] = 45.0
+    read = []
+    monkeypatch.setattr(style_rules, "bass_line", lambda m: read.append(1) or line)
+    song = Song()
+    said = agent.look(song, [{"tool": "bass_line", "args": {"from": 1, "to": 3}}, {"tool": "bass_line", "args": {"from": 3, "to": 5}}])
+    assert '"A2"' in said and len(read) == 1                  # read from the audio once a run
+    monkeypatch.setattr(style_rules, "bass_line", lambda m: None)
+    assert "no bass" in agent.look(Song(), [{"tool": "bass_line", "args": {"from": 1, "to": 3}}])
+
+
+def test_a_played_rhythm_is_written_out_as_tracks_and_without_a_name_they_are_listed(monkeypatch):
+    _stand_in(monkeypatch, rhythm_choice=None)
+    said = agent.look(Song(), [{"tool": "rhythm", "args": {"name": "maqsum", "at": 9, "bars": 4, "bpm": 124}}])
+    assert '"hits"' in said and '"from": 9' in said and "darbuka" in said
+    assert "PLAYED RHYTHMS" in agent.look(Song(), [{"tool": "rhythm"}])
+
+
+def test_the_whole_pool_can_be_searched_by_words_by_step_and_by_name():
+    every = knowledge.pool()
+    last = [e for e in every if "remix" in e.stages][-1]
+    said = agent.look(Song(), [{"tool": "knowledge", "args": {"id": last.id}}])
+    assert last.id in said and last.do[:40] in said
+    assert "production.kick-tune-to-the-key" in agent.look(Song(), [{"tool": "knowledge", "args": {"step": 20}}])
+    said = agent.look(Song(), [{"tool": "knowledge", "args": {"words": "sidechain kick duck"}}])
+    assert "duck" in said and said.count("\n") > 3
+    assert "no entry" in agent.look(Song(), [{"tool": "knowledge", "args": {"words": "zzqqxx"}}])
+
+
+def test_a_score_that_breaks_a_rule_of_the_style_comes_back_with_the_sentence_and_is_not_rendered(tmp_path, monkeypatch):
+    monkeypatch.setattr(style_rules, "faults", lambda s, m, line=None: ["the drop's lead is not the song's hook"] if label(s) == "bad" else [])
+    studio = Studio()
+    model = Model(hand_in(remix(name="bad")), hand_in(remix(name="good"), content=True))
+    made = run(tmp_path, model, studio)
+    assert [t["kind"] for t in made["turns"]] == ["refused", "score"] and made["done"]
+    assert "the drop's lead is not the song's hook" in model.asked[1][1] and [n for n, _ in studio.rendered] == ["good"]
+
+
+def test_the_rules_have_an_allowance_of_their_own_and_the_run_ends_honestly_when_it_is_used_up(tmp_path, monkeypatch):
+    monkeypatch.setattr(style_rules, "faults", lambda s, m, line=None: ["not kept"] if label(s).startswith("bad") else [])
+    broken = ["no object here", "still none", "nor here"]                 # three unusable answers of the four borne
+    studio = Studio()
+    made = run(tmp_path, Model(*broken, *[hand_in(remix(name=f"bad{k}")) for k in range(3)], hand_in(remix(), content=True)), studio)
+    assert made["done"] and len(studio.rendered) == 1                     # three rule refusals did not use up the other allowance
+    studio = Studio()
+    made = run(tmp_path / "again", Model(*[hand_in(remix(name=f"bad{k}")) for k in range(agent.RULE_REFUSALS)]), studio)
+    assert not made["done"] and not studio.rendered and "rules" in made["stopped"] and made["best"] is None
+
+
+def test_the_reference_desk_is_read_after_a_remix_is_played(tmp_path, monkeypatch):
+    real = brief.optional
+    desk = SimpleNamespace(report=lambda s, rendered: "reference: 1 passage; the bass is 4 dB under theirs")
+    monkeypatch.setattr(brief, "optional", lambda name: desk if name == "reference" else real(name))
+    model = Model(hand_in(remix(name="a")), hand_in(remix(name="b"), content=True))
+    run(tmp_path, model)
+    assert "the bass is 4 dB under theirs" in model.asked[1][1]
+
+
+def test_the_engineers_entries_for_what_was_found_come_with_the_next_turn(tmp_path):
+    model = Model(hand_in(remix(name="a")), hand_in(remix(name="b"), content=True))
+    studio = Studio()
+    studio.check = lambda rendered, s, m: [Line("kick_bass", "fault", 9, "they pile up")] if label(s) == "a" else [Line("kick_bass", "ok", None, "")]
+    run(tmp_path, model, studio)
+    linked = [e for e, link in mix.manual()["links"].items() if "kick_bass" in link["checks"]]
+    assert any(e in model.asked[1][1] for e in linked)
+
+
+def test_the_person_is_asked_three_things_once_in_plain_words_and_the_run_goes_on(tmp_path, keys):
+    made, model, _ = ordered(tmp_path, planned(), hand_in(remix_sung(), content=True, steps=all_steps()))
+    assert made["done"] and [n for n, _ in made["ask"]] == [1, 4, 50]
+    page = (tmp_path / "out" / "questions.md").read_text()
+    assert "Whose permission" in page and "goes on" in page and page.count("\n- ") == 3
+    assert "ask the person" not in model.asked[0][0].lower()          # the run asks, not the model
+
+
+def test_what_the_person_has_already_said_is_not_asked_again_and_reaches_him(tmp_path, keys):
+    made, model, _ = ordered(tmp_path, planned(), hand_in(remix_sung(), content=True, steps=all_steps()),
+                             told={1: "my own song", 4: "official stems"})
+    assert [n for n, _ in made["ask"]] == [50]
+    assert "my own song" in model.asked[0][0] and "official stems" in model.asked[0][0]
+
+
+def _stand_in(monkeypatch, **modules):
+    real = brief.optional
+    monkeypatch.setattr(brief, "optional", lambda name: modules[name] if name in modules else real(name))
+
+
+def test_the_songs_loops_are_a_tool_when_the_voice_part_has_them(monkeypatch):
+    def tool(material, line: int = 0, shape: str = "", drop: float = 33):
+        return f"LINES FOR A DROP: line {line} {shape} at {drop}"
+
+    _stand_in(monkeypatch, voice_loops=SimpleNamespace(tool=tool))
+    assert "line 2 held word at 41" in agent.look(Song(), [{"tool": "loops", "args": {"line": 2, "shape": "held word", "drop": 41}}])
+    assert "- loops:" in agent.tools_manual()
+    _stand_in(monkeypatch, voice_loops=None)
+    assert "- loops:" not in agent.tools_manual()
+    assert "could not" in agent.look(Song(), [{"tool": "loops"}])
+
+
+def test_without_a_name_the_rhythm_tool_chooses_for_the_song(monkeypatch):
+    _stand_in(monkeypatch, rhythm_choice=SimpleNamespace(tool=lambda m, style="", origin="": f"RHYTHMS for this song ({style}, {origin})",
+                                                         written_out=lambda s: s))
+    assert "(club, egyptian)" in agent.look(Song(), [{"tool": "rhythm", "args": {"style": "club", "origin": "egyptian"}}])
+
+
+def test_a_rhythm_track_of_a_score_is_written_out_before_it_is_checked(tmp_path, monkeypatch):
+    def written_out(s):
+        dum = {"name": "gulf dum", "sound": "test.kick", "play": [{"pattern": "X.......X.......", "from": 5, "to": 9}]}
+        tracks = [dum if "rhythm" in t else t for t in s["tracks"]]
+        return {**s, "tracks": tracks}
+
+    _stand_in(monkeypatch, rhythm_choice=SimpleNamespace(written_out=written_out, tool=None))
+    s = remix()
+    s["tracks"].append({"name": "gulf", "rhythm": "khaliji", "play": [{"from": 5, "to": 9}]})
+    run(tmp_path, Model(hand_in(s, content=True)))
+    kept = json.loads((tmp_path / "out" / "turns" / "01" / "score.json").read_text())
+    assert [t["name"] for t in kept["tracks"]][-1] == "gulf dum"
+
+
+def test_only_the_two_styles_that_fit_best_are_given_in_full_and_another_is_asked_for(monkeypatch):
+    def manual(name, variant=None):
+        return f"STYLE {name}: the {name} one\nWORDS of {name}\nFULL DETAIL {name}"
+
+    fake = SimpleNamespace(names=lambda: ["a", "b", "c"], manual=manual, fits=lambda m: [("c", 0.9, "x"), ("a", 0.5, "y"), ("b", 0.1, "z")])
+    _stand_in(monkeypatch, styles=fake)
+    said = brief.text(brief.blocks("t", Song(), protocol="p"))
+    assert "FULL DETAIL c" in said and "FULL DETAIL a" in said and "FULL DETAIL b" not in said
+    assert "STYLE b: the b one" in said and "WORDS of b" in said and '"style" tool' in said
+    assert "FULL DETAIL b" in agent.look(Song(), [{"tool": "style", "args": {"name": "b"}}])
+    assert "FULL DETAIL b" in brief.text(brief.blocks("t", Song(), protocol="p", style="b"))
+    assert "could not" in agent.look(Song(), [{"tool": "style", "args": {"name": "zz"}}])
+
+
+def test_a_style_asked_for_comes_whole_not_cut_off(monkeypatch):
+    long = "STYLE a: long\n" + "x" * 15000 + " THE END"
+    _stand_in(monkeypatch, styles=SimpleNamespace(names=lambda: ["a"], manual=lambda name, variant=None: long))
+    said = agent.look(Song(), [{"tool": "style", "args": {"name": "a"}}])
+    assert "THE END" in said and "cut off" not in said
+
+
+def test_the_kick_is_chosen_by_a_tool_when_the_hits_part_has_one(monkeypatch):
+    def tool(material, key=None, style="club", bpm=None, bass="bass.sub"):
+        return f"KICK for {style} against {bass} in {key}"
+
+    _stand_in(monkeypatch, kick_choice=SimpleNamespace(tool=tool))
+    said = agent.look(Song(), [{"tool": "kick_choice", "args": {"style": "house", "bass": "bass.house"}}])
+    assert "KICK for house against bass.house" in said and "- kick_choice:" in agent.tools_manual()
+    _stand_in(monkeypatch, kick_choice=None)
+    assert "- kick_choice:" not in agent.tools_manual()
+
+
+def test_the_brief_says_the_hook_is_carried_the_hits_are_kept_and_in_what_order_to_work(keys):
+    said = brief.text(brief.blocks("t", Song(), protocol="p", order=True))
+    assert "an instrument carries" in said and "give up loudness, not the hits" in said
+    assert "choose the kick and the bass together" in said
+
+
+def test_the_studio_writes_the_bass_line_where_the_bass_part_has_one(monkeypatch):
+    def written_out(s, material):
+        return {**{k: v for k, v in s.items() if k != "bass_line"}, "tracks": [*s["tracks"], {"name": "low bass"}]}
+
+    _stand_in(monkeypatch, bass_line=SimpleNamespace(written_out=written_out, tool=lambda m, **span: f"marks {span['from']} {span['to']}"))
+    out = agent.written_out({"bass_line": True, "tracks": []}, Song())
+    assert [t["name"] for t in out["tracks"]] == ["low bass"] and "bass_line" not in out
+    assert '"bass_line": true' in agent.protocol() and "marks 1 3" in agent.look(Song(), [{"tool": "bass_line", "args": {"from": 1, "to": 3}}])
+    _stand_in(monkeypatch, bass_line=None)
+    assert '"bass_line": true' not in agent.protocol()
+
+
+def test_the_vocal_plan_is_a_tool_when_the_voice_part_has_it(monkeypatch):
+    _stand_in(monkeypatch, voice_plan=SimpleNamespace(tool=lambda m, bpm=0, plan="": f"PLAN {plan} at {bpm}"))
+    assert "PLAN B at 126" in agent.look(Song(), [{"tool": "vocal_plan", "args": {"bpm": 126, "plan": "B"}}])
+    _stand_in(monkeypatch, voice_plan=None)
+    assert "- vocal_plan:" not in agent.tools_manual()
+
+
+def test_the_desk_of_standards_speaks_in_place_of_the_examples_when_it_is_there(tmp_path, monkeypatch):
+    _stand_in(monkeypatch, standards=SimpleNamespace(report=lambda s, r: "standards: the low end is over"),
+              reference=SimpleNamespace(report=lambda s, r: "reference: examples only"))
+    model = Model(hand_in(remix(name="a")), hand_in(remix(name="b"), content=True))
+    run(tmp_path, model)
+    assert "standards: the low end is over" in model.asked[1][1] and "examples only" not in model.asked[1][1]
+
+
+def test_the_engineer_can_be_asked_to_improve_the_last_score(tmp_path, monkeypatch):
+    def improve(score, material):
+        return {"score": {**score, "bpm": 126}, "notes": ["the tempo was raised"], "faults": ["loudness"], "weights": {}, "report": {},
+                "rendered": object()}
+
+    _stand_in(monkeypatch, engineer=SimpleNamespace(improve=improve))
+    assert "- improve:" in agent.tools_manual()
+    model = Model(hand_in(remix()), json.dumps({"tools": [{"tool": "improve"}]}), hand_in(remix(name="b"), content=True))
+    run(tmp_path, model)
+    said = model.asked[2][1]
+    assert "the tempo was raised" in said and '"bpm": 126' in said and "loudness" in said
+    first = Model(json.dumps({"tools": [{"tool": "improve"}]}), hand_in(remix(), content=True))
+    run(tmp_path / "early", first)
+    assert "no score has been played" in first.asked[1][1]
+
+
+def test_an_example_that_names_a_sound_not_on_this_machine_says_so(monkeypatch):
+    fake = SimpleNamespace(names=lambda: ["club"], text=lambda name: "AN EXAMPLE of a score",
+                           example=lambda name: {"tracks": [{"sound": "zither.nowhere"}, {"sound": "test.kick"}]})
+    _stand_in(monkeypatch, examples=fake)
+    said = brief.text(brief.blocks("t", Song(), protocol="p"))
+    assert "not on this machine" in said and "zither.nowhere" in said and "do not use: test.kick" not in said
