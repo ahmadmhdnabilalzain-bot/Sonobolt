@@ -1,0 +1,168 @@
+"""One yardstick for every registered sound (DJAI-683): ``producer/yardstick.py`` measures them all the same way.
+
+Two halves. Stand-in sounds with a known fault prove that the yardstick sees it. Then every registered sound that is ready
+(the recorded ones need their packs: ``python -m djai.lean.producer.packs fetch``) is measured and held to it; what is
+allowed to differ stands in ``ALLOWED``, each with its reason. After a sound is changed or added:
+``python -m djai.lean.producer.yardstick write``.
+"""
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from djai.lean.producer import sound_registry, yardstick
+from djai.lean.producer.sound_registry import Sound
+
+RATE = yardstick.RATE
+
+
+def tone(kind="notes", role="lead", *, delay=0.0, octaves=0, cents=0.0, deaf=False, dc=0.0, wide=False, chopped=False, early=0.0,
+         quarters=True):
+    """A stand-in: a decaying sine for each event, with whatever is wrong with it."""
+    def make(events, rate, values):
+        out = np.zeros((int((max(e.start + e.length for e in events) + 1.0) * rate), 2), np.float32)
+        for e in events:
+            pitch = (e.pitch if quarters else np.round(e.pitch)) if kind == "notes" else 45.0
+            f = 440 * 2 ** ((pitch - 69) / 12 + octaves + cents / 1200)
+            seconds = (e.length if kind == "notes" else 0.3) + 0.4
+            t = np.arange(int(seconds * rate)) / rate
+            env = np.exp(-t / 0.25) * np.clip(t / 0.002, 0, 1) * np.clip((seconds - t) / 0.02, 0, 1)
+            if chopped:
+                env = np.exp(-t / 2.0) * np.clip(t / 0.002, 0, 1)
+            y = 0.2 * env * np.sin(2 * np.pi * f * t) * (1.0 if deaf else e.velocity) + dc * env
+            at = max(0, int((e.start + delay - early) * rate))
+            n = min(len(y), len(out) - at)
+            out[at:at + n, 0] += y[:n]
+            out[at:at + n, 1] += -y[:n] if wide else y[:n]
+        return out[:int((max(e.start for e in events) + 0.6) * rate)] if chopped else out
+
+    return Sound(f"test.{kind}", kind, role if kind == "notes" else "percussion", "a stand-in", make, "own synth", 36, 84)
+
+
+def faults(sound):
+    return yardstick.faults(sound, yardstick.measure(sound))
+
+
+def test_a_sound_with_nothing_wrong_has_no_faults():
+    assert faults(tone()) == {}
+    assert faults(tone("drum")) == {}
+
+
+@pytest.mark.parametrize("wrong, seen", [
+    ({"delay": 0.035}, "late"), ({"early": 0.02}, "early"), ({"octaves": 1}, "octave"), ({"octaves": -1}, "octave"), ({"cents": 30.0}, "pitch"),
+    ({"quarters": False}, "pitch"), ({"deaf": True}, "velocity"), ({"dc": 0.02}, "dc"), ({"wide": True}, "stereo_low"), ({"chopped": True}, "cut")])
+def test_the_yardstick_sees_the_fault(wrong, seen):
+    assert seen in faults(tone(**wrong)), wrong
+
+
+def test_silence_and_a_sound_that_changes_between_renders_are_faults():
+    rng = np.random.default_rng()
+    noisy = Sound("test.noisy", "drum", "hats", "a stand-in", lambda e, rate, v: rng.normal(0, 0.05, (rate, 2)).astype(np.float32), "own synth")
+    silent = Sound("test.silent", "drum", "hats", "a stand-in", lambda e, rate, v: np.zeros((rate, 2), np.float32), "own synth")
+    assert "same" in faults(noisy) and "silent" in faults(silent)
+
+
+def _stand_in(name, role, wave, seconds=1.6, kind="drum"):
+    def make(events, rate, values):
+        out = np.zeros((int((max(e.start for e in events) + seconds + 0.5) * rate), 2), np.float32)
+        for e in events:
+            t = np.arange(int(seconds * rate)) / rate
+            y = (e.velocity * wave(t, 440 * 2 ** ((e.pitch - 69) / 12)) * np.clip((seconds - t) / 0.03, 0, 1)).astype(np.float32)
+            at = int(e.start * rate)
+            out[at:at + len(y)] += y[:, None]
+        return out
+
+    return Sound(f"test.{name}", kind, role, "a stand-in", make, "own synth", 36, 84)
+
+
+def test_a_quick_attack_that_swells_later_is_not_late():
+    def swelling(t, f):
+        return 0.2 * (0.6 * np.clip(t / 0.008, 0, 1) + 0.4 * np.clip((t - 0.1) / 0.001, 0, 1)) * np.sin(2 * np.pi * f * t)
+
+    assert "late" not in faults(_stand_in("swell", "lead", swelling, kind="notes"))
+
+
+def test_a_clap_whose_body_comes_after_a_quiet_burst_is_late():
+    noise = np.random.default_rng(1).standard_normal(RATE)
+
+    def clap(t, f):
+        env = 0.25 * np.exp(-t / 0.006) + np.where(t > 0.035, np.exp(-(t - 0.035) / 0.05), 0.0)
+        return 0.2 * env * noise[:len(t)]
+
+    m = yardstick.measure(_stand_in("clap", "snare", clap, 0.6))
+    assert 32 < m["onset_ms"] < 40 and "late" in yardstick.faults(_stand_in("clap", "snare", clap, 0.6), m)
+
+
+def test_a_drum_is_timed_as_the_checks_time_it():
+    """Loud early bursts do not hide a body that strikes 35 ms late: drums are read at their steepest rise, as ``checks`` does."""
+    noise = np.random.default_rng(2).standard_normal(RATE)
+
+    def clap(t, f):
+        env = 0.9 * np.exp(-t / 0.004) + np.where(t > 0.035, np.exp(-(t - 0.035) / 0.05), 0.0) * np.clip((t - 0.035) / 0.001, 0, 1)
+        return 0.2 * env * noise[:len(t)]
+
+    sound = _stand_in("bursts", "snare", clap, 0.6)
+    m = yardstick.measure(sound)
+    assert 33 < m["onset_ms"] < 40 and "late" in yardstick.faults(sound, m)
+
+
+def test_a_weak_fundamental_beside_noise_is_still_in_tune():
+    """A muted string: the note is in its upper partials, and a thud stands next to the fundamental."""
+    def muted(t, f):
+        partials = sum(np.sin(2 * np.pi * k * f * t) for k in (2, 3, 4, 5)) + 0.08 * np.sin(2 * np.pi * f * t)
+        return 0.05 * np.clip(t / 0.002, 0, 1) * np.exp(-t / 0.3) * (partials + 0.2 * np.sin(2 * np.pi * f * 0.962 * t))
+
+    assert "pitch" not in faults(_stand_in("muted", "chords", muted, kind="notes"))
+
+
+# ---- every registered sound -------------------------------------------------------------------------------------------
+
+# What may differ, and why. Found on 1 January 2027 and reported to the sound's builder; take a line out when it is fixed.
+# A late strike does no harm once the renderer shifts the sound by the table's ``onset_ms``.
+REPORTED = {
+    # drums (sounds_drums)
+    ("late", "claps built from several bursts: the loud one comes 27 to 39 ms after the first"): "clap.afro clap.big clap.club clap.house",
+    ("cut", "still rings 36 dB under its peak where the audio ends"): "hat.open",
+    # recorded one-shots (sounds_hits)
+    ("late", "the recording's own lead-in: pre-strokes, shaker swings, slow claps and congas"):
+        "hit.clap_bright hit.clap_group hit.clap_house hit.clap_tight hit.clap_wide hit.conga_high hit.conga_low hit.conga_slap hit.darbuka2_5 "
+        "hit.finger_cymbal hit.kick_haus hit.maracas hit.shaker_down hit.shaker_fast hit.shaker_slow hit.shaker_soft hit.stomp",
+    ("dc", "offset or rumble under 10 Hz in the recording; a high-pass at 20 Hz would take it out"):
+        "hit.finger_cymbal hit.frame_hand hit.kick_808 hit.shaker_down hit.shaker_up hit.tabla_ghe hit.tabla_ke",
+    ("stereo_low", "room sound below 120 Hz differs between the sides"): "hit.darbuka2_5 hit.frame_hand hit.frame_small hit.guiro hit.stomp",
+    # recorded instruments (sounds_instruments)
+    ("late", "bowed, blown and plucked recordings whose attack takes 17 to 66 ms"):
+        "brass.stabs fiddle.erhu_short guitar.muted organ.accordion reed.chanter reed.oboe strings.pizz strings.section strings.stabs "
+        "strings.violin strings.violin_short wind.flute wind.flute_short",
+    ("peak", "levelled by loudness, a very short strike passes 0 dBFS by 3 to 10 dB"): "brass.stabs guitar.muted guitar.steel piano.house strings.pizz",
+    # synthesised melody sounds (sounds_synth)
+    ("late", "a blown attack that reaches half its height after 32 to 58 ms"): "lead.flute lead.ney",
+    ("early", "48 dB under its peak before the written start"): "stab.noise",
+}
+ALLOWED: dict[str, dict[str, str]] = {}
+for (_check, _why), _names in REPORTED.items():
+    for _name in _names.split():
+        ALLOWED.setdefault(_name, {})[_check] = _why
+
+
+@pytest.fixture(scope="module")
+def measured():
+    return yardstick.measure_all(yardstick.registered())
+
+
+def test_every_registered_sound_passes(measured):
+    wrong = []
+    for name, m in measured.items():
+        found = yardstick.faults(sound_registry.sounds()[name], m)
+        wrong += [f"{name}: {check}: {text}" for check, text in found.items() if check not in ALLOWED.get(name, {})]
+    assert not wrong, f"{len(wrong)} faults in {len(measured)} sounds:\n" + "\n".join(wrong)
+
+
+def test_the_table_covers_every_sound_and_brings_each_role_to_one_level(measured):
+    table = yardstick.table()
+    missing = [n for n in measured if n not in table["sounds"]]
+    assert not missing, f"not in the table, run `python -m djai.lean.producer.yardstick write`: {missing}"
+    off = {n: round(m["level"] + table["sounds"][n]["level_db"] - table["roles"][m["role"]], 1) for n, m in measured.items()
+           if m["level"] is not None}
+    off = {n: v for n, v in off.items() if abs(v) > 2.0}
+    assert not off, f"level moved since the table was written (dB), run `python -m djai.lean.producer.yardstick write`: {off}"

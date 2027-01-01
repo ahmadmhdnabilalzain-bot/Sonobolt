@@ -1,0 +1,609 @@
+"""The song's own sound inside a remix (DJAI-683), above all the singer.
+
+``take``     a span of one part at the remix's tempo, exactly as long as asked; ``remarks`` says what is wrong with that span
+``chop``     a short cut of the song as a ``sound_registry.Sound``: a drum, or an instrument over pitches
+``clean``    what a separated voice needs before it stands in a dense mix
+``stutter``, ``throw``, ``double``, ``octave_layer``, ``lead_in``, ``pad``: a remixer's tricks, audio in and audio out
+
+``song``: the booth's song folder as ``booth.song.load`` reads it (one exact tempo, parts as arrays). Places are song bars
+from 1, audio is ``(frames, 2)`` float32 at 44.1 kHz. The same input gives the same samples.
+
+**Time.** A voice whose speed would change by at most ``WHOLE`` (15 %; from 10 % ``remarks`` warns) is stretched as a
+whole. Past that it keeps nearly its own speed: every phrase starts at the same place of its bar as before, the gaps take up the difference, and the syllables inside
+it are moved towards the remix's sixteenths (``_plan``). A phrase over 1.25 bars is split first, where the voice dips,
+else between words, else before a syllable (``units``). Where a phrase would not fit before the next it is sped up as far
+as it must be, never further than the whole span. Every other part is stretched as a whole.
+
+Limits: words come from the folder's ``words.json`` when it is there (a transcription, its times rough), else the voice's
+own phrases stand for them; syllables are found where the sound's spectrum rises, so a soft legato one is missed. What was
+measured: docs/handover/20270101-producer-voice.md. Nobody has listened yet.
+"""
+from __future__ import annotations
+
+import subprocess
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+
+import numpy as np
+import soundfile as sf
+from scipy.ndimage import maximum_filter1d, median_filter
+from scipy.signal import butter, sosfiltfilt
+
+from ..booth.sections import words_of
+from . import score
+from .sound_registry import Param, Sound
+
+RATE = 44100
+PITCH = 5.0             # semitones either way
+VOICES = ("voice", "lead", "backing")
+WHOLE = 0.15            # a voice this much off its own speed is still stretched as a whole, every syllable on its beat
+NEAR = 0.10             # past that its phrases run at most this much off their own speed (more only where they must fit)
+PAD_S = 0.25            # heard beyond both ends, so that the stretcher has something to lean on
+EDGE_S = 0.005          # a take never starts or stops with a step
+PROCESSES = 4           # runs of the stretcher at once; the samples do not depend on it
+
+
+def frames_of(a: float, b: float, bpm: float, stretch: float = 1.0, rate: int = RATE) -> int:
+    """The length of a take: song bars ``a`` to ``b``, ``stretch`` remix bars per song bar, at ``bpm``."""
+    return int(round((b - a) * stretch * 4 * 60.0 * rate / bpm))
+
+
+def _s(seconds: float) -> int:
+    return int(round(seconds * RATE))
+
+
+def _slice(x: np.ndarray, a: int, b: int) -> np.ndarray:
+    """``x[a:b]`` with silence outside ``x``."""
+    out = np.zeros((b - a, 2), np.float32)
+    lo, hi = max(a, 0), min(b, len(x))
+    if hi > lo:
+        out[lo - a:hi - a] = x[lo:hi]
+    return out
+
+
+def read_part(song, part: str, a: int, b: int) -> np.ndarray:
+    """Frames [a, b) of one part of the song, as it came out of the splitter."""
+    played = all(name in song.audio for name in ("mix", "instrumental", "beat_bass"))
+    name = {"voice": "voice" if played else "vocals", "music": "music" if played else "other", "melody": "other"}.get(part, part)
+    if name not in ("voice", "music") and name not in song.audio:
+        raise ValueError(f"song {song.no} has no part {part!r}")
+    return np.asarray(song.read(name, a, b), np.float32)
+
+
+def fade_edges(x: np.ndarray, into: int, out_of: int) -> np.ndarray:
+    """``x`` with a raised-cosine fade of ``into`` frames at the start and ``out_of`` at the end, in place."""
+    for n, view in ((min(into, len(x)), x), (min(out_of, len(x)), x[::-1])):
+        if n > 0:
+            view[:n] *= (0.5 - 0.5 * np.cos(np.pi * (np.arange(n) + 0.5) / n)).astype(np.float32)[:, None]
+    return x
+
+
+def warp(x: np.ndarray, n_out: int, pitch: float = 0.0, keys: list[tuple[int, int]] | None = None, formant: bool = True) -> np.ndarray:
+    """``x`` made ``n_out`` frames long by Rubber Band's finer engine, moved ``pitch`` semitones with the formants kept.
+    ``keys``: ``(source frame, target frame)`` pins in between. One pass.
+
+    A pin at frame 0 is left out: the command line tool (3.3) then puts the whole piece 35 to 70 ms off (measured)."""
+    out = np.zeros((max(n_out, 0), 2), np.float32)
+    peak = float(np.abs(x).max(initial=0.0))
+    if peak <= 1e-6 or n_out <= 0:
+        return out
+    keys = [(a, b) for a, b in keys or [] if 0 < a < len(x) and 0 < b < n_out]
+    if len(x) == n_out and not pitch and not keys:
+        return x.astype(np.float32, copy=True)
+    gain = np.float32(0.9 / peak)        # the engine loses the pitch of a quiet input (``stretch.rubberband_r3``)
+    with tempfile.TemporaryDirectory() as folder:
+        source, made = f"{folder}/in.wav", f"{folder}/out.wav"
+        sf.write(source, x * gain, RATE, subtype="FLOAT")
+        command = ["rubberband", "-3", "-q", "--ignore-clipping", "--centre-focus", "-t", f"{n_out / len(x):.12f}", "-p", f"{pitch:.4f}"]
+        if formant and pitch:
+            command.append("-F")
+        if keys:
+            with open(f"{folder}/map.txt", "w", encoding="ascii") as f:
+                f.writelines(f"{s} {t}\n" for s, t in keys)
+            command += ["-M", f"{folder}/map.txt"]
+        subprocess.run([*command, source, made], capture_output=True, check=True)
+        y = sf.read(made, dtype="float32", always_2d=True)[0]
+    out[:min(n_out, len(y))] = y[:n_out] / gain
+    return out
+
+
+# ---------------------------------------------------------------- what is sung where
+def _blocks(x: np.ndarray, size: int) -> np.ndarray:
+    """The rms of every ``size`` frames of a mono signal."""
+    n = len(x) // size
+    return np.sqrt(np.mean(np.square(x[:n * size].reshape(n, size), dtype=np.float64), axis=1))
+
+
+def _runs(mask: np.ndarray) -> list[tuple[int, int]]:
+    edges = np.flatnonzero(np.diff(np.concatenate(([0], mask.view(np.int8), [0]))))
+    return list(zip(edges[::2].tolist(), edges[1::2].tolist()))
+
+
+def phrases(x: np.ndarray, gap_s: float = 0.25) -> list[tuple[int, int]]:
+    """``(first frame, frame after)`` of every stretch of singing: 30 dB under the voice's loud level opens one, it lasts
+    down to 40 dB under, and pauses shorter than ``gap_s`` do not end it."""
+    mono = sosfiltfilt(butter(2, 120, "highpass", fs=RATE, output="sos"), x.mean(axis=1))
+    hop = _s(0.01)
+    db = 20 * np.log10(_blocks(mono, hop) + 1e-9)
+    if not len(db) or db.max() < -70:
+        return []
+    loud = np.percentile(db[db > -80], 95)
+    out: list[list[int]] = []
+    for a, b in _runs(db > max(loud - 40, -66)):
+        if db[a:b].max() <= max(loud - 30, -60):
+            continue
+        if out and (a - out[-1][1]) * hop < _s(gap_s):
+            out[-1][1] = b
+        else:
+            out.append([a, b])
+    return [(a * hop, b * hop) for a, b in out if (b - a) * hop >= _s(0.08) or db[a:b].max() > loud - 15]
+
+
+def syllables(x: np.ndarray) -> np.ndarray:
+    """The frames where a syllable begins: where the spectrum between 120 Hz and 6 kHz, in 32 bands, rises."""
+    hop, size = 256, 1024
+    mono = np.concatenate((np.zeros(size // 2, np.float32), x.mean(axis=1), np.zeros(size, np.float32)))
+    n = (len(mono) - size) // hop
+    peak = float(np.abs(mono).max())
+    if n < 8 or peak <= 1e-5:
+        return np.zeros(0, int)
+    window = np.hanning(size).astype(np.float32)
+    edges = np.unique(np.round(np.geomspace(120, 6000, 33) * size / RATE).astype(int))
+    bands, level = np.zeros((n, len(edges) - 1), np.float32), np.zeros(n)
+    for first in range(0, n, 2048):
+        frames = np.lib.stride_tricks.sliding_window_view(mono, size)[first * hop:min(n, first + 2048) * hop:hop]
+        power = np.square(np.abs(np.fft.rfft(frames * window, axis=1)))[:, :edges[-1]]
+        bands[first:first + len(frames)] = np.add.reduceat(power, edges[:-1], axis=1)
+        level[first:first + len(frames)] = np.sqrt(np.mean(np.square(frames), axis=1))
+    db = 10 * np.log10(bands + 1e-4 * np.percentile(bands.max(axis=1), 98) + 1e-12)     # 40 dB of range
+    flux = np.maximum(db - np.concatenate((db[:1], db[:1], db[:-2])), 0).mean(axis=1)
+    wide = int(0.15 * RATE / hop)
+    rise = flux - median_filter(flux, 2 * wide + 1)
+    top = rise == maximum_filter1d(rise, int(0.1 * RATE / hop) | 1)
+    sung = maximum_filter1d(level, 9) > 0.03 * np.percentile(level[level > 1e-5], 95) if (level > 1e-5).any() else level > 1
+    found = np.flatnonzero(top & sung & (rise > max(0.25 * float(np.percentile(rise, 99)), 1.0)))
+    return found * hop - hop // 2        # the rise shows once the window's middle is half a step past the onset
+
+
+def words(song) -> list[tuple[int, int]]:
+    """The words of the folder as frames of the song; [] where it has none."""
+    found = words_of(song.folder) if song.folder else None
+    return [(_s(w["start"]), _s(w["end"])) for w in found or [] if w.get("end", 0) > w.get("start", 0)]
+
+
+def units(x: np.ndarray, sung: list[tuple[int, int]], said: list[tuple[int, int]], longest: int,
+          onsets: np.ndarray = ()) -> list[tuple[int, int]]:
+    """``sung`` with every phrase longer than ``longest`` frames split, so that each part can be put back on its own place of
+    the bar: where the voice dips 8 dB under the phrase's usual level outside every word; where there is no such dip, between
+    two words; where the words give nothing either (legato, or no transcription), just before a syllable."""
+    hop = _s(0.01)
+    db = 20 * np.log10(_blocks(x.mean(axis=1), hop) + 1e-9)
+    db = np.convolve(db, np.ones(5) / 5, "same") if len(db) >= 5 else db
+    free = np.ones(len(db), bool)
+    for a, b in said:
+        free[a // hop + 2:max(b // hop - 2, 0)] = False
+    out, todo = [], list(sung)
+    while todo:
+        a, b = todo.pop()
+        i, j = (a + _s(0.4)) // hop, min((b - _s(0.4)) // hop, len(db))
+        if b - a <= longest or j <= i:
+            out.append((a, b))
+            continue
+        middle = np.abs(np.arange(i, j) - (a + b) / 2 / hop) / ((b - a) / hop)
+        score_ = db[i:j] + 24 * middle                                          # deep, and near the middle
+        dip = free[i:j] & (db[i:j] < np.percentile(db[a // hop:b // hop], 60) - 8)
+        before = np.zeros(j - i, bool)
+        before[[k for k in (np.asarray(onsets, int) - _s(0.02)) // hop - i if 0 <= k < j - i]] = True
+        for where in (dip, free[i:j] if said else dip, before):
+            if where.any():
+                cut = (i + int(np.argmin(np.where(where, score_, np.inf)))) * hop
+                todo += [(a, cut), (cut, b)]
+                break
+        else:
+            out.append((a, b))
+    return sorted(out)
+
+
+# ---------------------------------------------------------------- cleaning
+def gate(n: int, sung: list[tuple[int, int]], said: list[tuple[int, int]] = (), floor_db: float = -45.0) -> np.ndarray:
+    """The gain over ``n`` frames that leaves the singing and turns the rest down by ``floor_db``: open 0.06 s before a
+    phrase (faded in over 0.12 s before that, where a breath lies) to 0.15 s after it (faded out over 0.25 s), and over
+    every word with the same margins, so that no word ending is lost where the phrase finder was too early."""
+    open_ = np.zeros(n, np.float32)
+    into, out_of = _s(0.12), _s(0.25)
+    up = (0.5 - 0.5 * np.cos(np.pi * np.arange(into) / into)).astype(np.float32)
+    down = (0.5 + 0.5 * np.cos(np.pi * np.arange(out_of) / out_of)).astype(np.float32)
+    for a, b in [*sung, *said]:
+        a, b = a - _s(0.06), b + _s(0.15)
+        for first, ramp in ((a - into, up), (b, down)):
+            lo, hi = max(first, 0), min(first + len(ramp), n)
+            if hi > lo:
+                np.maximum(open_[lo:hi], ramp[lo - first:hi - first], out=open_[lo:hi])
+        open_[max(a, 0):max(min(b, n), 0)] = 1
+    floor = 10 ** (floor_db / 20)
+    return floor + (1 - floor) * open_
+
+
+def de_ess(x: np.ndarray, sung: list[tuple[int, int]], most_db: float = 8.0) -> np.ndarray:
+    """Sharp s-sounds turned down: above 5 kHz, whatever is louder than that band usually is while singing (its 85th
+    percentile) comes down 3 to 1, by ``most_db`` at most. Below 5 kHz nothing is touched."""
+    high = sosfiltfilt(butter(4, 5000, "highpass", fs=RATE, output="sos"), x, axis=0)
+    hop = _s(0.005)
+    level = _blocks(high.mean(axis=1), hop)
+    inside = np.zeros(len(level), bool)
+    for a, b in sung:
+        inside[a // hop:b // hop] = True
+    if not inside.any():
+        return x
+    limit = max(float(np.percentile(level[inside], 85)), 1e-6)
+    gain = np.clip((limit / np.maximum(level, limit)) ** (2 / 3), 10 ** (-most_db / 20), 1)
+    gain = np.convolve(np.pad(gain, 1, "edge"), np.ones(3) / 3, "valid")
+    gain = np.interp(np.arange(len(x)), (np.arange(len(gain)) + 0.5) * hop, gain)
+    return (x - high * (1 - gain)[:, None]).astype(np.float32)
+
+
+def evenness(x: np.ndarray, sung: list[tuple[int, int]], share: float = 0.6, most_db: float = 5.0) -> np.ndarray:
+    """The gain that brings every phrase ``share`` of the way to the usual phrase, by ``most_db`` at most; it moves
+    between phrases, not inside them."""
+    mono = x.mean(axis=1)
+    level = np.array([10 * np.log10(np.mean(np.square(mono[a:b], dtype=np.float64)) + 1e-12) for a, b in sung])
+    if len(level) < 2:
+        return np.ones(len(x), np.float32)
+    usual = float(np.median(np.repeat(level, [max((b - a) // _s(0.1), 1) for a, b in sung])))
+    db = np.clip((usual - level) * share, -most_db, most_db)
+    at = np.array([p for a, b in sung for p in (a, b)])
+    return (10 ** (np.interp(np.arange(len(x)), at, np.repeat(db, 2)) / 20)).astype(np.float32)
+
+
+def clean(x: np.ndarray, said: list[tuple[int, int]] = (), width: float = 0.35) -> np.ndarray:
+    """A separated voice made ready for a dense mix: rumble under 75 Hz out, what is left of drums and music between the
+    phrases gated, s-sounds tamed, phrases evened, the sides narrowed to ``width`` so that the singer stands in the
+    middle, dry. ``said``: the words as frames, which the gate never closes on."""
+    x = sosfiltfilt(butter(4, 75, "highpass", fs=RATE, output="sos"), x, axis=0).astype(np.float32)
+    sung = phrases(x)
+    x = x * gate(len(x), sung, said)[:, None]
+    x = de_ess(x, sung)
+    x = x * evenness(x, sung)[:, None]
+    mid, side = x.mean(axis=1), (x[:, 0] - x[:, 1]) * 0.5 * width
+    return np.stack((mid + side, mid - side), axis=1).astype(np.float32)
+
+
+def _kept(song, part: str) -> tuple[np.ndarray, list, np.ndarray]:
+    """One voice of the song cleaned, with its phrases and syllables: made once, then the same for every take."""
+    cache = song.__dict__.setdefault("_producer_voice", {})
+    if part not in cache:
+        x = clean(read_part(song, part, 0, len(song.audio["mix"])), words(song))
+        cache[part] = x, phrases(x), syllables(x)
+    return cache[part]
+
+
+# ---------------------------------------------------------------- the edges of a take
+def _edges(song, part: str, lo: int, hi: int) -> tuple[list[tuple[int, int]], list[str]]:
+    """What to silence at the ends of frames [lo, hi) so that no word is left in half, and what the producer should know."""
+    x, sung, onsets = _kept(song, part)
+    known = words(song) or sung
+    silent, notes = [], []
+    bar = 4 * 60.0 * RATE / song.bpm
+
+    def place(frame: float) -> float:
+        return round((frame - song.beat0) / bar + 1, 2)
+
+    def free(frame: int) -> float | None:
+        """The nearest place within a bar where nothing is sung."""
+        gaps = [(b, c) for (_, b), (c, _) in zip([(0, 0), *sung], [*sung, (len(x) + int(bar), 0)]) if c - b >= _s(0.1)]
+        near = [min(max(frame, b + _s(0.04)), c - _s(0.04)) for b, c in gaps]
+        near = [g for g in near if abs(g - frame) <= bar]
+        return place(min(near, key=lambda g: abs(g - frame))) if near else None
+
+    for edge, side in ((lo, "starts"), (hi, "ends")):
+        cut = next(((a, b) for a, b in known if a + _s(0.04) < edge < b - _s(0.04)), None)
+        if cut is None:            # singing the transcription missed still counts
+            if any(a + _s(0.08) < edge < b - _s(0.08) for a, b in sung):
+                other = free(edge)
+                notes.append(f"the take {side} at bar {place(edge)} inside singing" + (f"; nothing is sung at bar {other}" if other is not None else ""))
+            continue
+        a, b = cut
+        inside = b - edge if side == "starts" else edge - a
+        other = free(edge)
+        where = f"; nothing is sung at bar {other}" if other is not None else ""
+        if inside < max(0.4 * (b - a), _s(0.12)):
+            silent.append((edge, b) if side == "starts" else (a, edge))
+            notes.append(f"the take {side} at bar {place(edge)} inside a word: that piece of it is silenced{where}")
+        else:
+            held = not np.any(np.abs(onsets - edge) < _s(0.08))
+            notes.append(f"the take {side} at bar {place(edge)} inside {'a held note' if held else 'a word'}{where}")
+    return silent, notes
+
+
+def _how(song, part: str, a: float, b: float, bpm: float, stretch: float) -> tuple[int, float, bool]:
+    """The length of the take, its speed against the song (2 is twice as fast) and whether phrases are re-placed."""
+    n = frames_of(a, b, bpm, stretch)
+    speed = (song.at(b) - song.at(a)) / max(n, 1)
+    return n, speed, part in VOICES and abs(speed - 1) > WHOLE + 1e-6
+
+
+def remarks(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, pitch: float = 0.0) -> list[str]:
+    """What the producer should know about ``take`` with the same arguments, in plain words; [] when nothing."""
+    _, speed, placed = _how(song, part, a, b, bpm, stretch)
+    out = []
+    if part in VOICES:
+        if placed:
+            best = min((0.5, 1, 2), key=lambda s: abs(np.log(bpm / song.bpm / s)))
+            other = f"; stretch {best} would need {abs(bpm / song.bpm / best - 1):.0%}" if best != stretch else ""
+            out.append(f"the words would be {abs(speed - 1):.0%} {'faster' if speed > 1 else 'slower'}: phrases are re-placed at nearly "
+                       f"their own speed instead, and a phrase that does not fit is sped up{other}")
+        elif abs(speed - 1) > NEAR + 0.005:
+            out.append(f"the voice is stretched by {abs(speed - 1):.0%}: at the edge of what stays natural")
+        out += _edges(song, part, int(round(song.at(a))), int(round(song.at(b))))[1]
+    if abs(pitch) > 3:
+        out.append(f"{pitch:+g} semitones is far: measured damage grows with every step, use it for a short effect or try less")
+    return out
+
+
+# ---------------------------------------------------------------- take
+def _plan(sung: list, onsets: np.ndarray, lo: float, n: int, speed: float, bpm: float) -> list[tuple]:
+    """Where each phrase of the song from frame ``lo`` goes in ``n`` frames of remix (``speed``: song frames per remix
+    frame): ``(first source frame, last, output frame of first, output length, [(source, output) pins])``."""
+    hi, sixteenth = lo + n * speed, 15.0 * RATE / bpm
+    starts = [(max(a, int(round(lo))), min(b, int(round(hi)))) for a, b in sung if b > lo + _s(0.05) and a < hi - _s(0.05)]
+    out = []
+    for k, (s, e) in enumerate(starts):
+        here = (s - lo) / speed
+        after = (starts[k + 1][0] - lo) / speed if k + 1 < len(starts) else n
+        own = float(np.clip(speed, 1 - NEAR, 1 + NEAR))
+        own = min(max(own, (e - s) / max(after - here - _s(0.03), 1)), max(speed, own))       # faster only to fit
+        first = max((starts[k - 1][1] + s) // 2, s - _s(0.3)) if k else s - _s(0.3)
+        last = min((e + starts[k + 1][0]) // 2, e + _s(0.6)) if k + 1 < len(starts) else min(e + _s(0.6), int(round(hi)))
+        at = here - (s - first) / own
+        pins = [(float(s), here)]
+        for o in onsets[(onsets > s + _s(0.08)) & (onsets < e - _s(0.06))]:
+            gone = o - pins[-1][0]
+            if gone < _s(0.09):
+                continue
+            wanted = round((here + (o - s) / own) / sixteenth) * sixteenth
+            to = float(np.clip(wanted, pins[-1][1] + gone / (own * 1.15), pins[-1][1] + gone / (own * 0.87)))
+            if to + (e - o) / own <= max(after, here + (e - s) / own):      # never into the next phrase
+                pins.append((float(o), to))
+        length = int(round(pins[-1][1] - at + max(last - pins[-1][0], 0) / own))
+        out.append((first, last, int(round(at)), length, pins))
+    return out
+
+
+def _place(x: np.ndarray, plan: list[tuple], n: int, pitch: float) -> np.ndarray:
+    """The phrases of the voice ``x`` put where ``_plan`` says."""
+    def made(job):
+        first, last, at, length, pins = job
+        return warp(_slice(x, first, last), length, pitch, [(int(o - first), int(round(t - at))) for o, t in pins])
+
+    with ThreadPoolExecutor(PROCESSES) as pool:
+        pieces = list(pool.map(made, plan))
+    out = np.zeros((n, 2), np.float32)
+    for k, ((_, _, at, length, _), y) in enumerate(zip(plan, pieces)):
+        if k + 1 < len(plan):                                   # a tail gives way to the next phrase's first word
+            length = min(length, int(plan[k + 1][4][0][1]) - at)
+        y = fade_edges(y[:max(length, 0)], _s(0.02), _s(0.03))
+        a, b = max(at, 0), min(at + len(y), n)
+        if b > a:
+            out[a:b] += y[a - at:b - at]
+    return out
+
+
+def take(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, pitch: float = 0.0, *, fade: tuple = (0.0, 0.0),
+         raw: bool = False) -> np.ndarray:
+    """Song bars ``a`` to ``b`` of one part at the remix's tempo: exactly ``frames_of(a, b, bpm, stretch)`` frames.
+    A voice comes cleaned and with no word left in half at the ends (``remarks`` says where an end falls badly).
+    ``fade``: beats of the remix to come in and to go out over, as the score gives them. ``raw``: as the splitter gave it,
+    stretched whole."""
+    if not b > a or not bpm > 0 or stretch not in (0.5, 1, 2):
+        raise ValueError(f"take needs a < b, a tempo and a stretch of 0.5, 1 or 2, not {a}, {b}, {bpm}, {stretch}")
+    if not -PITCH <= pitch <= PITCH:
+        raise ValueError(f"pitch is -{PITCH:g} to {PITCH:g} semitones, not {pitch}")
+    n, speed, placed = _how(song, part, a, b, bpm, stretch)
+    lo, hi = song.at(a), song.at(b)
+    pad = int(_s(PAD_S) * speed)
+    first, last = int(round(lo)) - pad, int(round(hi)) + pad
+    voiced = part in VOICES and not raw
+    if voiced:
+        read_part(song, part, 0, 0)                       # say at once that there is no such part
+        x, sung, onsets = _kept(song, part)
+        silent, _ = _edges(song, part, int(round(lo)), int(round(hi)))
+        if silent:
+            x = x.copy()
+            for s, e in silent:                          # nothing from s to e; the ways down and up lie outside
+                ramp = np.linspace(1, 0, _s(0.01), dtype=np.float32)
+                for at, way in ((s - len(ramp), ramp), (e, ramp[::-1])):
+                    lo_, hi_ = max(at, 0), min(at + len(way), len(x))
+                    if hi_ > lo_:
+                        x[lo_:hi_] *= way[lo_ - at:hi_ - at, None]
+                x[max(s, 0):max(min(e, len(x)), 0)] = 0
+    if voiced and placed:
+        sung = [(s, e) for s, e in sung if not any(c <= s + _s(0.02) and e - _s(0.02) <= d for c, d in silent)]
+        sung = units(x, sung, words(song), int(1.25 * 4 * 60.0 * RATE / song.bpm), onsets)
+        out = _place(x, _plan(sung, onsets, lo, n, speed, bpm), n, pitch)
+    else:
+        source = _slice(x, first, last) if voiced else read_part(song, part, first, last)
+        whole = int(round(len(source) / speed))
+        made = warp(source, whole, pitch, formant=part in VOICES)
+        start = int(round((lo - first) / speed))
+        out = _slice(made, start, start + n)
+    return fade_edges(out, *(max(_s(EDGE_S), int(round(beats * 60.0 * RATE / bpm))) for beats in fade))
+
+
+# ---------------------------------------------------------------- the cut that plays
+def note_of(x: np.ndarray) -> float:
+    """The MIDI number (fractions kept) the cut is sung on, by the autocorrelation of its loud windows; 0 when it has none."""
+    mono, size = x.mean(axis=1).astype(np.float64), 2048
+    found = []
+    for a in range(0, max(len(mono) - size, 1), size // 4):
+        w = mono[a:a + size]
+        if len(w) < size or np.sqrt(np.mean(w * w)) < 0.25 * np.sqrt(np.mean(mono * mono)):
+            continue
+        spec = np.fft.rfft(w - w.mean(), 2 * size)
+        ac = np.fft.irfft(spec * np.conj(spec))[:size]
+        ac /= ac[0] + 1e-12
+        ac *= size / (size - np.arange(size))
+        low, high = RATE // 900, RATE // 70
+        peaks = [i for i in range(low, min(high, size - 1)) if ac[i] >= ac[i - 1] and ac[i] >= ac[i + 1] and ac[i] > 0.5]
+        if peaks:
+            i = next(p for p in peaks if ac[p] > 0.9 * max(ac[q] for q in peaks))
+            shift = 0.5 * (ac[i - 1] - ac[i + 1]) / (ac[i - 1] - 2 * ac[i] + ac[i + 1] - 1e-12)
+            found.append(69 + 12 * np.log2(RATE / (i + shift) / 440))
+    return float(np.median(found)) if found else 0.0
+
+
+def chop(song, chop: dict, name: str = "cut") -> Sound:
+    """The score's chop ``{"part", "from" (song bar), "beats", "root"}`` as a sound. A pattern (pitch 0) plays it as it
+    is; a note plays it moved from ``root`` to the note's pitch (read off the cut when no root is given), for as long as
+    the key is held."""
+    part, beats = chop["part"], float(chop["beats"])
+    x = _kept(song, part)[0] if part in VOICES else None
+    start = int(round(song.at(float(chop["from"]))))
+    if x is not None:
+        near = _kept(song, part)[2]
+        near = near[np.abs(near - start) <= _s(0.06)]
+        if len(near):        # from where the syllable begins
+            start = int(near[np.argmin(np.abs(near - start))]) - _s(0.005)
+    length = int(round(beats * 60.0 * RATE / song.bpm))
+    cut = _slice(x, start, start + length) if x is not None else read_part(song, part, start, start + length)
+    cut = fade_edges(cut, _s(0.003), _s(0.015))
+    root = score.midi(chop["root"]) if chop.get("root") is not None else note_of(cut) or 60.0
+    moved: dict[tuple, np.ndarray] = {}
+
+    def make(events, rate, values):
+        if rate != RATE:
+            raise ValueError("a chop plays at 44.1 kHz")
+        formant, back = values.get("formant", 1) >= 0.5, values.get("reverse", 0) >= 0.5
+        notes = []
+        for e in events:
+            step = round(e.pitch - root, 2) if e.pitch > 0 else 0.0
+            if (step, formant) not in moved:
+                moved[step, formant] = warp(cut, len(cut), step, formant=formant) if step else cut
+            y = moved[step, formant][::-1] if back else moved[step, formant]
+            if e.pitch > 0:
+                y = y[:max(int(e.length * rate), _s(0.03))]
+            y = fade_edges(y.copy(), _s(values.get("attack", 0.002)), _s(values.get("release", 0.02)))
+            differ = np.random.default_rng(e.nth).uniform(-0.6, 0.0)
+            notes.append((int(round(e.start * rate)), y * np.float32(e.velocity * 10 ** (differ / 20))))
+        out = np.zeros((max((at + len(y) for at, y in notes), default=0), 2), np.float32)
+        for at, y in notes:
+            out[at:at + len(y)] += y
+        return out
+
+    return Sound(f"chop.{name}", "notes", "lead", f"a cut of the song's {part}, {beats:g} beats, sung on MIDI {root:.1f}", make, "the song's own sound",
+                 low=root - 12, high=root + 12,
+                 params={"formant": Param(0, 1, 1, "0: like a sampler's keys, the throat moves too"), "reverse": Param(0, 1, 0),
+                         "attack": Param(0.001, 0.5, 0.002, "seconds"), "release": Param(0.005, 1.0, 0.02, "seconds")})
+
+
+# ---------------------------------------------------------------- tricks
+def _beat(bpm: float) -> float:
+    return 60.0 * RATE / bpm
+
+
+def _onset_near(x: np.ndarray, frame: int, reach: int) -> int:
+    found = syllables(x)
+    found = found[np.abs(found - frame) <= reach]
+    return int(max(found[np.argmin(np.abs(found - frame))], 0)) if len(found) else frame
+
+
+def stutter(x: np.ndarray, bpm: float, at: float, every: float = 0.25, times: int = 4) -> np.ndarray:
+    """``x`` with the syllable at beat ``at`` said ``times`` times, once every ``every`` beats, louder each time."""
+    out, step = x.astype(np.float32, copy=True), every * _beat(bpm)
+    first = int(round(at * _beat(bpm)))
+    source = _slice(x, _onset_near(x, first, int(step / 2)), _onset_near(x, first, int(step / 2)) + int(round(step)))
+    source = fade_edges(source, _s(0.002), _s(0.008))
+    for k in range(times):
+        a, b = first + int(round(k * step)), first + int(round((k + 1) * step))
+        if a < len(out):
+            out[a:b] = 0
+            n = min(b, len(out)) - a
+            out[a:a + n] = _slice(source, 0, n) * np.float32(10 ** (-6 * (1 - (k + 1) / times) / 20))
+    return out
+
+
+def throw(x: np.ndarray, bpm: float, every: float = 0.75, repeats: int = 4, fall_db: float = 5.0, beats: float = 1.0) -> np.ndarray:
+    """The last word of ``x`` thrown on: ``x`` followed by room for ``repeats`` echoes of it, one every ``every`` beats, each
+    ``fall_db`` quieter and thinner. The word is the last syllable, ``beats`` long at most. Longer than ``x``."""
+    gap, sung = every * _beat(bpm), phrases(x)
+    out = _slice(x, 0, len(x) + int(round(gap * repeats)))
+    if not sung:
+        return out
+    end = min(sung[-1][1] + _s(0.05), len(x))
+    found = syllables(x)
+    found = found[(found < end - _s(0.15)) & (found >= end - int(beats * _beat(bpm)))]
+    start = int(found[-1]) if len(found) else max(end - int(beats * _beat(bpm)), sung[-1][0])
+    word = fade_edges(_slice(x, start, end), _s(0.005), _s(0.03))
+    word = sosfiltfilt(butter(2, [350, 4500], "bandpass", fs=RATE, output="sos"), word, axis=0).astype(np.float32)
+    for k in range(1, repeats + 1):
+        at = start + int(round(k * gap))
+        n = min(len(word), len(out) - at)
+        if n > 0:
+            out[at:at + n] += word[:n] * np.float32(10 ** (-fall_db * k / 20))
+    return out
+
+
+def double(x: np.ndarray, semitones: float = -12.0, formant: bool = True) -> np.ndarray:
+    """The same words moved ``semitones``, as long as ``x`` and in step with it, to lay under or over it."""
+    return warp(x, len(x), semitones, formant=formant)
+
+
+def octave_layer(x: np.ndarray, up: bool = True) -> np.ndarray:
+    """An octave over (thin, above 300 Hz) or under (warm, under 3 kHz) the singer, spread wide: a layer, not a second voice."""
+    y = double(x, 12.0 if up else -12.0)
+    y = sosfiltfilt(butter(2, 300 if up else 3000, "highpass" if up else "lowpass", fs=RATE, output="sos"), y, axis=0).astype(np.float32)
+    late = _s(0.012)
+    y[:, 1] = np.concatenate((np.zeros(late, np.float32), y[:-late, 1]))[:len(y)]
+    return y
+
+
+def lead_in(x: np.ndarray, bpm: float, beats: float = 2.0) -> np.ndarray:
+    """The first word of ``x`` backwards with a tail, ``beats`` long, to end where that word begins: ``(lead, frames)``."""
+    n, sung = int(round(beats * _beat(bpm))), phrases(x)
+    if not sung:
+        return np.zeros((n, 2), np.float32)
+    word = fade_edges(_slice(x, sung[0][0], min(sung[0][0] + int(_beat(bpm)), sung[0][1])), _s(0.005), _s(0.05))
+    wet = _slice(word, 0, n)
+    for k, gap in enumerate((0.031, 0.047, 0.071, 0.113, 0.173, 0.263, 0.389, 0.557, 0.787)):
+        at = _s(gap)
+        if at < n:
+            wet[at:] += 0.8 ** (k + 1) * _slice(word, 0, n - at)[:, ::(-1) ** k]
+    wet *= np.linspace(1, 0.05, n, dtype=np.float32)[:, None]
+    wet *= min(1.0, float(np.abs(word).max()) / (float(np.abs(wet).max()) + 1e-9))
+    return fade_edges(wet[::-1].copy(), _s(0.05), _s(0.005))
+
+
+def pad(x: np.ndarray, bpm: float, beats: float = 8.0, seed: int = 0) -> np.ndarray:
+    """A held vowel of ``x`` drawn out into a pad ``beats`` long: overlapping grains of the steadiest 0.35 s of its longest
+    phrase."""
+    n, win, hop = int(round(beats * _beat(bpm))), _s(0.35), _s(0.01)
+    mono = x.mean(axis=1)
+    level, found = _blocks(mono, hop), syllables(x)
+    span = win // hop
+    if len(level) <= span or not level.max() > 0:
+        return np.zeros((n, 2), np.float32)
+    window = np.lib.stride_tricks.sliding_window_view(level, span)
+    steady = window.mean(axis=1) / (1 + 3 * window.std(axis=1) / (window.mean(axis=1) + 1e-9))
+    for o in found:                                   # a syllable that begins inside is no held vowel
+        steady[max(o // hop - span + 5, 0):max(o // hop - 5, 0)] *= 0.3
+    sung = phrases(x)
+    if sung:
+        a, b = max(sung, key=lambda p: p[1] - p[0])
+        inside = np.full_like(steady, 0.0)
+        inside[a // hop:max(b // hop - span + 1, a // hop + 1)] = 1
+        steady = steady * inside
+    start = int(np.argmax(steady)) * hop
+    grain = _s(0.18)
+    shape = np.hanning(grain).astype(np.float32)[:, None]
+    out, total = np.zeros((n + grain, 2), np.float32), np.zeros((n + grain, 1), np.float32)
+    rng = np.random.default_rng(seed)
+    usual = float(np.sqrt(np.mean(np.square(_slice(x, start, start + win)))))
+    period = int(round(RATE / (440 * 2 ** ((note_of(_slice(x, start, start + win)) - 69) / 12)))) or 1
+    for at in range(0, n, grain // 4):
+        where = int(rng.integers(0, max(win - grain, 1)))
+        where = start + where // period * period + at % period          # grains stay in step with the note, so it does not flutter
+        piece = _slice(x, where, where + grain)
+        piece *= np.float32(np.clip(usual / (np.sqrt(np.mean(np.square(piece))) + 1e-9), 0.5, 2.0))     # the grains evened
+        out[at:at + grain] += piece * shape
+        total[at:at + grain] += shape
+    out = out[:n] / np.maximum(total[:n], 0.5)
+    return fade_edges(out.astype(np.float32), min(_s(0.4), n // 3), min(_s(0.6), n // 3))
