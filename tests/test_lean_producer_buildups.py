@@ -232,3 +232,23 @@ def test_it_is_the_second_build_beside_a_driving_one():
     with pytest.raises(ValueError, match="voice_line"):
         bu.build(QUIET, 9, 8)
     assert [b["kind"] for b in bu.builds_in(as_score(made(QUIET)))] == [QUIET]
+
+
+@pytest.mark.parametrize("kind", ("toms", "hand_drums", "snare", "tease", "loop", "held_word"))
+def test_the_song_s_own_music_runs_under_the_build_where_there_is_some(kind):
+    built = made(kind, 8, music_bar=17)
+    bed = next(t for t in built["tracks"] if t["name"].endswith(" bed"))
+    assert bed["part"] == "music" and bed["play"] == [{"take": [17, 25], "at": 9}]
+    assert bed["moves"]["level"][-1][2] == "hold" and "lowpass" in bed["moves"]
+    sounds = [t.get("sound", "") for t in built["tracks"]]
+    assert not any(s.startswith(("pad.", "chords.", "strings", "choir")) for s in sounds)      # no new chords in a build
+    assert score.check(as_score(built), SONG) == []
+
+
+def test_the_quiet_build_s_music_has_width_of_its_own():
+    for built in (made("widen_then_alone"), made("widen_then_alone", music_bar=17)):
+        music = [t for t in built["tracks"] if "width" in t.get("moves", {})]
+        assert music and all(any(d["kind"] == "widen" for d in t["strip"]) for t in music)
+        assert score.check(as_score(built), SONG) == []
+    own = made("widen_then_alone", music_bar=17)["tracks"]
+    assert any(t.get("part") == "music" for t in own) and not any(t.get("sound", "").startswith(("pad.", "chords.")) for t in own)

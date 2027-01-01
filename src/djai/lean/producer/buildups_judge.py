@@ -177,7 +177,8 @@ def main(argv: list[str] | None = None) -> int:
         if (buildups.NEEDS.get(kind) == "tune" and not tune) or (buildups.NEEDS.get(kind) == "voice" and not line):
             rows[kind] = {"left out": f"the song gives no {buildups.NEEDS[kind]}"}
             continue
-        built = buildups.build(kind, a, got.bars, got.style, score["key"], voice_line=line, tune=tune)
+        built = buildups.build(kind, a, got.bars, got.style, score["key"], voice_line=line, tune=tune,
+                               music_bar=int(line[0]) if line and "music" in material.parts else None)
         whole = {**into(score, built), "master": {"lufs": -14}}
         done = render.render(whole, material, bars=(a - AROUND, drop + AROUND))
         found = figures(done.mix[done.at(a):], done.rate, whole["bpm"], got.bars, 0.5 if got.bars == 4 else 1)

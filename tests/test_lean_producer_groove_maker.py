@@ -146,3 +146,12 @@ def test_the_lines_play_at_the_kits_suggested_levels():
         piece = track["sound"].rsplit("_", 1)[1]
         wanted = LEVELS[piece] - (6 if track["name"].endswith("ghosts") else 0)
         assert track["level"] == wanted, track["name"]
+
+
+@pytest.mark.parametrize("style", ("club", "house", "afro_house"))
+def test_each_style_s_lines_play_at_its_own_kit_s_levels(style):
+    from djai.lean.producer.drum_kits import levels
+
+    for track in gm.groove(style, 1, 9, busy=0.8, seed=2):
+        piece = track["sound"].rsplit("_", 1)[1]
+        assert track["level"] == levels(style)[piece] - (6 if track["name"].endswith("ghosts") else 0), track["name"]
