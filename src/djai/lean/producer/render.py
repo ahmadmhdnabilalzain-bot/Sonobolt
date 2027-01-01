@@ -41,7 +41,7 @@ PARALLEL_FROM_S = 600.0         # tracks x seconds of remix from which forked wo
 MOST_WORKERS = 3                # each holds a whole part in memory
 FX_BARS = {"impact": 2.0, "crash": 2.0, "reverse": 1.0}
 END_FADE_S = 0.02
-TAIL_POWER = 1e-4               # a bar 40 dB under a track's loudest holds its tail, not its playing
+TAIL_POWER = 1e-2               # a bar 20 dB under a track's loudest holds its tail, not its playing
 VOICE_PARTS = ("voice", "lead", "backing")
 
 
@@ -86,7 +86,8 @@ class _Strip:
     def placed(self) -> np.ndarray:
         """The track after fader, duck, width and pan, its frames [built.start, built.end)."""
         a, b = self.built.start, self.built.end
-        x = self.built.audio * np.float32(10 ** (self.gain_db / 20))
+        x = self.built.audio
+        x *= np.float32(10 ** (self.gain_db / 20))
         if self.level:
             db = envelope(self.level, a, b, self.clock)
             x *= np.where(db <= OFF_DB, 0.0, 10 ** (db / 20)).astype(np.float32)[:, None]
@@ -243,7 +244,7 @@ def _build_all(jobs: list[Job], material, workers: int) -> list[Built]:
 def _onsets(built: Built, rate: int) -> list[tuple[int, float]]:
     """Where a take hits: a 5 ms block 6 dB over the 30 ms before it, within 24 dB of the loudest, 100 ms apart."""
     hop = int(0.005 * rate)
-    n = len(built.audio) // hop
+    n = built.length // hop
     if not n:
         return []
     level = np.sqrt(np.mean(np.square(built.audio[:n * hop]).reshape(n, 2 * hop), axis=1))
@@ -396,7 +397,7 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
     rooms: dict[str, desk.Room] = {}              # by the roles that give way
     listeners: dict[str, list[str]] = {}
     for role, setting, who in desk.ROOM:
-        listened = [s for job, s in zip(jobs, strips.values()) if job.role == role and len(s.built.audio)]
+        listened = [s for job, s in zip(jobs, strips.values()) if job.role == role and s.built.length]
         if not listened or not any(job.role in who for job in jobs):
             continue
         key = np.zeros((total, 2), np.float32)
@@ -418,7 +419,7 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
     def stand(k: int):
         """A track as it goes on to its bus and sends, with what the report says of it."""
         job, made = jobs[k], built[k]
-        if not len(made.audio):
+        if not made.length:
             return None
         x = strips[job.name].placed()
         if job.name in in_bus and job.role in listeners:       # a bus of the score's own: give way before it
