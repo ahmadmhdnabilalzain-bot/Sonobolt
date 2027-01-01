@@ -484,7 +484,8 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
     buses: dict[tuple, np.ndarray] = {}
     members: dict[tuple, set] = {}              # the tracks in each bus, for whose hits go through it
     struck = {job.name: [frame for frame, velocity in _hits(job, made) if velocity >= desk.GHOST]
-              for job, made in zip(jobs, built) if job.role in ("kick", "snare")}
+              for job, made in zip(jobs, built)       # the rule's hits are kick, snare and clap, whatever role the score gives them
+              if job.role in ("kick", "snare") or (job.sound is not None and job.sound.name.startswith(("kick.", "snare.", "clap.")))}
     through: dict[str, dict] = {}               # what each bus takes from the attack of the kick and snare in it
     sends: dict = {}
     energy, roles = {}, {}
@@ -651,14 +652,18 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
     warnings += said_of_sections
     if as_made is not None and not stem:        # from the tracks to the mix: what the whole chain takes of kick and snare
         went, came_out = levels.crests(into, rate, hits), levels.crests(mix, rate, hits)
-        lost = levels.attack_lost(as_made, came_out)
+        lost, inside = levels.attack_lost(as_made, came_out), levels.attack_lost(went, came_out)
         mastered["attack"] = {"hits": len(hits), "lost_db": round(lost, 2),
-                              "before_master_db": round(levels.attack_lost(as_made, went), 2),
-                              "in_master_db": round(levels.attack_lost(went, came_out), 2),
-                              "limit_db": levels.MOST_ATTACK_LOST_DB, "over_limit": lost > levels.MOST_ATTACK_LOST_DB + 0.05}
+                              "before_master_db": round(levels.attack_lost(as_made, went), 2), "in_master_db": round(inside, 2),
+                              "limit_db": levels.MOST_ATTACK_LOST_DB,
+                              "over_limit": max(lost, inside) > levels.MOST_ATTACK_LOST_DB + 0.05}
+        # the master judges every drum-like onset, where hats can outvote kick, snare and clap: the worse reading counts
+        if (all_hits := mastered.get("attack_lost_db")) is not None:
+            mastered["attack_lost_all_hits_db"] = all_hits
+            mastered["attack_lost_db"] = max(all_hits, mastered["attack"]["in_master_db"])
         if mastered["attack"]["over_limit"]:
             named = ", ".join(f"{bus!r} {row['attack_lost_db']:.1f} dB" for bus, row in sorted(through.items()))
-            warnings.append(f"master: kick and snare lose {lost:.1f} dB of attack from the tracks to the mix, over "
+            warnings.append(f"master: kick and snare lose {max(lost, inside):.1f} dB of attack, over "
                             f"{levels.MOST_ATTACK_LOST_DB:g} dB: {mastered['attack']['before_master_db']:.1f} before the master "
                             f"(buses: {named}), {mastered['attack']['in_master_db']:.1f} in it")
     premaster = np.maximum.reduceat(np.maximum(np.abs(into[:, 0]), np.abs(into[:, 1])), np.arange(0, total, rate // 100))

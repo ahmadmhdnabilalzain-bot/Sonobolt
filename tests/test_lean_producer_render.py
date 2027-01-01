@@ -520,9 +520,6 @@ def held_master(monkeypatch):
     """No strips or bus chains, the real master with its rule for the hits."""
     monkeypatch.setattr(desk, "BUS_STRIPS", {})
     monkeypatch.setattr(renderer, "chain_for", lambda role, style: [])
-    from djai.lean.producer import devices
-    usual = devices.master_for                   # the master's keeping of the hits is off: these measure the levels
-    monkeypatch.setattr(devices, "master_for", lambda style: {**usual(style), "keep_db": 18, "least_crest_db": 0})
 
 
 @pytest.fixture
@@ -625,10 +622,24 @@ def test_loudness_gives_way_and_the_hits_do_not(held_master, cache):
     """The master holds the hits (the devices' rule); the renderer asks no more of it, and says how far under it stays."""
     got = render(all_drop(master={"lufs": -6}), SONG, cache=cache)
     m = got.report["master"]
-    assert not m["reached"] and m["held_by_the_hits"] and m["attack_lost_db"] <= 1.05
+    assert not m["reached"] and m["held_by_the_hits"] and m["attack_lost_all_hits_db"] <= 1.05
+    # the master does not yet judge kick, snare and clap by themselves: where they lose more, it is reported and warned of
+    assert m["attack"]["over_limit"] == (m["attack_lost_db"] > 1.05)
+    assert not m["attack"]["over_limit"] or any(w.startswith("master: kick and snare lose") for w in got.report["warnings"])
     said = [w for w in got.report["warnings"] if w.startswith("master: asked -6.0 LUFS")]
     assert said and "dB under" in said[0] and "Loudness gives way, not the hits" in said[0] and "denser" in said[0]
     assert m["rounds"] <= 3                                             # asking for more gets no more
+    assert m["held_back"]["by"] == "the hits" and m["held_back"]["db"] == pytest.approx(-6 - m["lufs"], abs=0.02)
+
+
+def test_the_attack_reported_is_the_worse_of_all_hits_and_kick_snare_and_clap(only_master, cache):
+    claps = all_drop(master={"lufs": -14, "clip_db": 4})
+    claps["tracks"][0] = {**claps["tracks"][0], "sound": "clap.tight", "role": "percussion"}      # a clap is a clap
+    got = render(claps, SONG, cache=cache)
+    m = got.report["master"]
+    assert m["attack"]["hits"] == 96
+    assert m["attack_lost_db"] == pytest.approx(max(m["attack"]["in_master_db"], m["attack_lost_all_hits_db"]), abs=0.005)
+    assert m["attack"]["over_limit"] == (max(m["attack"]["in_master_db"], m["attack"]["lost_db"]) > 1.05)
 
 
 def test_a_level_a_section_names_wins_over_the_table(only_master, cache):

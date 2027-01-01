@@ -61,10 +61,12 @@ and `render_demo.py` (a plain hand-written remix of any song folder, for measuri
 - `report["master"]["attack"]`: what kick and snare lose from the tracks to the mix (`before_master_db`, `in_master_db`,
   `lost_db`, `over_limit`), measured as the master measures; `report["buses"]`: the same per bus. Over 1 dB is a warning
   that names the buses. `Rendered.into` carries the audio as it went into the master (for the production builder's desk).
-- **Open:** the master judges the median of every drum-like onset, so hats outvote kick and clap: on a made club beat it read
-  0.99 dB of loss where kick and clap lose 3.2 dB. Asked of the devices builder: take the kick and snare frames.
-- **Open:** the promise test "the master reaches the style's loudness" fails on the devices branch alone and here (house
-  -10.35 against -9, amapiano -13.1 against -9.5): the master holds the hits of that sparse material. The lead's call.
+- **The promise, changed on the lead's word (1 January):** the mix reaches the asked loudness within 1 dB, or the report
+  names what held it back and by how much (`master.held_back = {"by", "db"}`), and kick and clap lose at most 1 dB. Why:
+  loudness gives way, not the hits; the master holds sparse, peaky material under its style's figure.
+- `master.attack_lost_db` is the **worse** of the master's reading (every drum-like onset) and the renderer's on kick, snare
+  and clap (`attack_lost_all_hits_db` keeps the first). Hats can outvote the kick: the renderer warns over 1 dB but does not
+  yet hold it. **Open with devices:** the master is to take the hit times and judge there, one function for both sides.
 - The desk's own stages on drums in no bus of the score: `drums` (glue 2:1, saturation 2 dB half in) and `drums.parallel`
   (compression 8:1 mixed in at -10 dB). On the made beat they take no attack (+0.7 dB).
 - `report["master"]`: `lufs`, `asked_lufs`, `whole_lufs`, `max_limiting_db`, `clip_db`, `rounds`, `sections` (`asked_db`,

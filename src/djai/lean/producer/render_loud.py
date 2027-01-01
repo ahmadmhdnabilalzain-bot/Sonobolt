@@ -229,13 +229,17 @@ def master(mix: np.ndarray, clock: Clock, sections: list, asked: float, run: Cal
     reached = abs(asked - got) <= REACHED_DB
     said = (f"{got:.1f} LUFS in the loudest {WINDOW_BARS} bars (asked {asked:g}), true peak "
             f"{told.get('true_peak_dbtp', float('nan')):.2f} dBTP, limiter {limiting:.1f} dB at most")
+    held_back = None
     if not reached and got < asked:
-        why = (told["said"] if told.get("held_by_the_hits") else "the limiter is at its 5 dB" if limiting >= MOST_LIMITING_DB - 0.2
-               else "more would flatten a quiet section" if broke is not None else told.get("said", "the master gave no more"))
-        said = (f"asked {asked:.1f} LUFS for the loudest {WINDOW_BARS} bars, reached {got:.1f}, {asked - got:.1f} dB under: {why}. "
-                "To make it denser: compression or gentle clipping on the bass and music buses, less peaky drums")
+        by, why = (("the hits", told["said"]) if told.get("held_by_the_hits")
+                   else ("the limiter's 5 dB", "it takes no more") if limiting >= MOST_LIMITING_DB - 0.2
+                   else ("a quiet section", "more would flatten it") if broke is not None
+                   else ("the master", told.get("said", "it gave no more")))
+        held_back = {"by": by, "db": round(float(asked - got), 2)}
+        said = (f"asked {asked:.1f} LUFS for the loudest {WINDOW_BARS} bars, reached {got:.1f}, {asked - got:.1f} dB under, held "
+                f"back by {by}: {why}. To make it denser: compression or gentle clipping on the bass and music buses, less peaky drums")
     report = {**told, "lufs": round(float(got), 2), "asked_lufs": asked, "whole_lufs": told.get("lufs"), "reached": bool(reached),
-              "sections": rows, "rounds": round_, "said": said}
+              "held_back": held_back, "sections": rows, "rounds": round_, "said": said}
     return out, report, warnings, y
 
 
