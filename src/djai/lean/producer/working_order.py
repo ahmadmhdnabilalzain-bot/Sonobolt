@@ -36,7 +36,9 @@ RULES = """THE WHOLE SONG FIRST. These hold before any sound is chosen.
   least 6 dB under it; a loop of the singer; a new instrument alone only when it is plainly preferred. Never the whole sung line
   copied onto a synth.
 - Build into the drop from loops of the best part of the singing: the loop whole, then half, quarter, eighth, then one silent
-  beat. The two builds differ, and so do the two drops.
+  beat.
+- Each build-up is 8 bars or more and never dry: effects that grow toward the drop. The two builds differ, and so do the two
+  drops.
 - Every section with a beat or the singer has bass.
 - A new instrument belongs to the song's family and region. Rehearse at least three candidates in the full mix (as ways) and
   choose by your own reasons and the measured checks. When none clearly fits, stay with the song's own recording and the

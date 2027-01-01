@@ -1363,3 +1363,8 @@ def test_the_brief_offers_instruments_for_the_sung_hook_once_and_only_where_the_
     for module in (SimpleNamespace(facts=lambda m: None), None):                           # not on the train yet; absent
         _stand_in(monkeypatch, instrument_fit=module)
         assert "the hook on an instrument" not in dict(brief.blocks("t", Song(), protocol="p"))
+
+
+def test_the_brief_says_a_build_up_is_long_and_not_dry(keys):
+    said = brief.text(brief.blocks("t", Song(), protocol="p", order=True))
+    assert "Each build-up is 8 bars or more and never dry" in said
