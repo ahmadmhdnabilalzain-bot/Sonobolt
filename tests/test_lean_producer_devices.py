@@ -590,6 +590,31 @@ def test_every_device_says_in_one_sentence_what_it_did():
             assert one.said().startswith(one.kind), kind
 
 
+def test_a_clip_goes_no_deeper_than_its_hits_bear():
+    x = noise(12.0, 0.003, 3) + sine(55, 12.0, 0.01)
+    loud = []
+    for k in range(48):                                                 # a hit each quarter second: a spike on a body
+        a = k * RATE // 4 + 2000
+        t = np.arange(RATE // 10) / RATE
+        v = 0.15 * np.sin(2 * np.pi * 180 * t)
+        v[:132] += 0.8 * np.sin(2 * np.pi * 900 * t[:132])
+        x[a:a + len(t)] += v[:, None]
+        loud.append(a // round(RATE / 1000))
+    from djai.lean.mastering import _env_1ms, attack_crest_db
+    attack = lambda v: float(np.median(attack_crest_db(_env_1ms(v.astype(np.float32), RATE), np.array(loud))))
+    wish = {"relative": True, "ceiling_db": -8, "knee_db": 4}           # what the club example wishes of its drum bus
+    ruled, forced = d.strip("clip", **wish), d.strip("clip", keep_db=18, **wish)
+    y, z = d.run(ruled, x), d.run(forced, x)
+    assert attack(x) - attack(z) > 4 and 0.3 < attack(x) - attack(y) <= 1.1          # cut, but no deeper than borne
+    assert -8 < ruled.report["ceiling_db"] < 1 and "not the -8.0 asked" in ruled.said()
+    held = sine(220, 4.0, 0.5)                                          # no hits to speak of: cut as written
+    assert np.array_equal(d.run(d.strip("clip", **wish), held), d.run(d.strip("clip", keep_db=18, **wish), held))
+
+
+def test_no_master_preset_carries_a_clip_depth():
+    assert all(d.master(style).set["clip_db"] == 0 and d.master(style).set["keep_db"] == 1 for style in d.STYLES)
+
+
 def test_no_drum_chain_clips():
     from djai.lean.producer.devices_presets import chain_for
     for style in d.STYLES:
@@ -658,7 +683,7 @@ def test_one_stray_spike_does_not_use_up_the_master():
     x = song(8.0) * 0.5
     spiky = x.copy()
     spiky[RATE:RATE + 3] = 0.99                                     # three samples, far over everything else
-    plain, with_spike = d.master("house", lufs=-9, **NO_RULE), d.master("house", lufs=-9, **NO_RULE)
+    plain, with_spike = (d.master("house", lufs=-9, clip_db=2, **NO_RULE) for _ in range(2))      # a score may wish a depth
     d.run(plain, x)
     y = d.run(with_spike, spiky)
     assert with_spike.report["reached"] and plain.report["reached"]

@@ -22,7 +22,8 @@ def _eq(highpass=0.0, slope=12, bands=(), **more):
 
 def _shave(db: float):
     """A light soft clip of a part's or a bus's own peaks: ``db`` under its 99.9th percentile."""
-    return ("clip", {"relative": True, "ceiling_db": -db, "knee_db": 3.0})
+    # bass and melody only, where it leaves kick and clap alone: cut as written
+    return ("clip", {"relative": True, "ceiling_db": -db, "knee_db": 3.0, "keep_db": 18})
 
 
 def _wide(db: float):
@@ -103,13 +104,13 @@ _BUSES = {
 # ``clip_db`` here (or a score's) is a request: the master grants only as much as keeps the hits (``keep_db``,
 # ``least_crest_db`` of ``devices_master``), and reports what it took. Loudness gives way, not the hits.
 _MASTERS = {
-    "club": {"glue_ratio": 1.6, "clip_db": 3.0, "mono_below": 120.0, "tilt_db": 0.5},
-    "house": {"glue_ratio": 1.5, "clip_db": 2.0, "mono_below": 110.0},
-    "afro_house": {"glue_ratio": 1.3, "clip_db": 2.5, "mono_below": 110.0},
-    "amapiano": {"glue_ratio": 1.3, "clip_db": 2.0, "mono_below": 100.0},
-    "reggaeton": {"glue_ratio": 1.6, "clip_db": 3.0, "mono_below": 110.0},
+    "club": {"glue_ratio": 1.6, "mono_below": 120.0, "tilt_db": 0.5},
+    "house": {"glue_ratio": 1.5, "mono_below": 110.0},
+    "afro_house": {"glue_ratio": 1.3, "mono_below": 110.0},
+    "amapiano": {"glue_ratio": 1.3, "mono_below": 100.0},
+    "reggaeton": {"glue_ratio": 1.6, "mono_below": 110.0},
     # asked by its style's builder: the loudness gives way to the hits (the style asks -11 LUFS), no chains of its own
-    "future_rave": {"glue_ratio": 1.4, "clip_db": 1.5, "mono_below": 120.0, "tilt_db": 0.0},
+    "future_rave": {"glue_ratio": 1.4, "mono_below": 120.0, "tilt_db": 0.0},
 }
 
 # Keeping one part clear of another: the settings of a ``dynamic_eq`` on the part that gives way; the key is the other one.

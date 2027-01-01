@@ -14,6 +14,7 @@ from scipy.signal import butter, sosfilt
 from ..daw.devices import rbj
 from ..generative.compose.polish import saturate
 from .devices_base import Choice, Data, Num, Strip, block_peaks, gain, low_band, oversampled, peak_db
+from .devices_hits import Hits
 
 
 def _bands(name: str, value) -> list:
@@ -107,21 +108,57 @@ class Saturation(Strip):
 
 class Clip(Strip):
     kind = "clip"
-    words = "soft clipper: shaves the highest peaks off drums or a mix so that it can be louder"
+    words = ("soft clipper: shaves the highest peaks so that a part can be louder, and no deeper than its hits bear: the ceiling "
+             "asked for is raised until they lose at most keep_db of attack")
     PARAMS = {
         "drive_db": Num(0, 18, 0, "gain into the clipper"),
         "ceiling_db": Num(-36, 6, 0, "the level nothing goes past, dBFS (6 with drive 0: off)"),
         "knee_db": Num(0, 12, 3, "how far under the ceiling the bending starts"),
         "relative": Choice((True, False), False, "ceiling counted from the part's own peaks, not from full scale"),
+        "keep_db": Num(0, 18, 1.0, "the most attack the part's hits may lose, dB; 18: cut exactly as asked"),
     }
 
     def apply(self, x):
         s = self.set
         y = x * float(gain(s["drive_db"])) if s["drive_db"] != 0 else x
-        top = float(gain(s["ceiling_db"] + (peak_db(block_peaks(y)) if s["relative"] else 0.0)))
-        knee = top * float(gain(-s["knee_db"]))
-        peak = float(np.abs(y).max())
+        peaks = block_peaks(y)
+        own = peak_db(peaks) if s["relative"] else 0.0
+        top, peak = float(gain(s["ceiling_db"] + own)), float(np.abs(y).max())
         self.report = {"peak_in_db": round(20 * np.log10(peak + 1e-12), 2)}
+        if peak <= top * float(gain(-s["knee_db"])) * 0.98:
+            return y
+        if s["keep_db"] < 18:
+            top = self._borne(y, top, peak)
+        return self._cut(y, top, peak)
+
+    def _borne(self, y: np.ndarray, top: float, peak: float) -> float:
+        """The ceiling asked for, or the lowest one above it at which the hits keep their attack."""
+        keep = self.set["keep_db"]
+        hits = Hits(y / peak, keep, 0.0, self.rate)
+        if len(hits.onsets) < 8:                                    # no hits to speak of: a held part, a voice line
+            return top
+        part = y[hits.samples]
+
+        def lost(ceiling: float) -> float:
+            return hits.cost(self._cut(part, ceiling, peak) / peak)[0]
+
+        cost = lost(top)
+        if cost <= keep + 0.02:
+            return top
+        low, high = 20 * np.log10(top), 20 * np.log10(peak) + self.set["knee_db"]      # at ``high`` nothing is bent
+        for _ in range(7):
+            middle = (low + high) / 2
+            low, high = (low, middle) if lost(float(gain(middle))) <= keep + 0.02 else (middle, high)
+        asked = 20 * np.log10(top) - (peak_db(block_peaks(y)) if self.set["relative"] else 0.0)
+        cut = asked + high - 20 * np.log10(top)
+        self.report.update(asked_ceiling_db=round(float(asked), 2), ceiling_db=round(float(cut), 2),
+                           said=f"cut at {cut:.1f} dB, not the {asked:.1f} asked: deeper would take more than {keep:g} dB of the "
+                                "hits' attack")
+        return float(gain(high))
+
+    def _cut(self, y: np.ndarray, top: float, peak: float) -> np.ndarray:
+        """``y`` with nothing past ``top``, bending from ``knee_db`` under it."""
+        knee = top * float(gain(-self.set["knee_db"]))
         if peak <= knee * 0.98:
             return y
 
