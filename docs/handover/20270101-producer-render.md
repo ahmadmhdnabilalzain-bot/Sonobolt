@@ -53,18 +53,27 @@ and `render_demo.py` (a plain hand-written remix of any song folder, for measuri
   chorus -2, pre, build and verse -2.5, bridge -3, intro, outro and break -4 dB. **This table is our judgement**, started from
   one human remix; `producer/standards.toml` (production builder) is to replace it. A track's `level` moves are heard as
   written on top of the table. A chorus named nearer than 1.5 dB needs `why`. Cut 9 dB or lifted 6 at most.
-- The clipper's depth is the score's `master.clip_db`, else the style file's `[master] clip_db` (new, optional), else the
-  desk's preset. The renderer never deepens it.
-- The gain into the limiter stops before: the limiter takes over 5 dB; a drop falls under 9 dB peak over average (or 1 dB
-  under what it had) or its kick and snare hits lose over 1 dB of attack (highest sample of 15 ms over the section's mean
-  power); a verse, pre, bridge or break loses over 1 dB of peak over average. Where the clipper and glue alone are past a
-  limit, the limiter may add 0.25 dB and the report says so. The mix then stays under the asked loudness; the report says
-  by how much and what would make it denser.
-- Whoever takes it, a drop or quiet section past a limit at the master is named in the warnings.
+- **One owner of clip and limit depth: the devices' master.** The renderer asks for a gain and reports what the master did.
+- **Two floors hold loudness, both on the finished drop** (the lead, 1 January, devices' `31013ddb`): 9 dB peak over average
+  and 5 dB of attack as the gate reads it. The "1 dB of attack lost" rule is **withdrawn**. `render_loud.py` there is the
+  devices builder's change of mine; it also keeps the limiter's 5 dB and a quiet section's 1 dB.
+- `report["master"]["attack"]` and `report["buses"]` are report lines only: kick, snare and clap at the score's own times on
+  the gate's reading (`devices_master.attack_db`), from the tracks to the mix, before the master and in it; each bus's peak
+  over average. Over 3 dB lost is a warning; under -11 LUFS (short of the ask) the warning names the peakiest bus.
+- `Rendered.into` carries the audio as it went into the master.
+- The desk's own stages on drums in no bus of the score: `drums` (glue 2:1, saturation 2 dB half in) and `drums.parallel`
+  (compression 8:1 mixed in at -10 dB). On the made beat they take no attack (+0.7 dB).
 - `report["master"]`: `lufs`, `asked_lufs`, `whole_lufs`, `max_limiting_db`, `clip_db`, `rounds`, `sections` (`asked_db`,
   `written_db`, `lufs`, `level_db`, `peak_over_average_db` [before, after], drops also `attack_lost_db`).
 - Changed tests of the hits builder's `test_lean_producer_promises.py`: the master one measures the loudest 8 bars (same
   tolerance); "sections make no sound" is now "sections of one kind make none; an intro is set under its drop".
+
+## The singer's key, refused before rendering
+`score.singer_key(score, song_key)` is the one reading for both `score.check` and the finished check's `singer_key` line
+(checks builder's, which now calls it): a tune of the song on a new instrument must be in the key the takes are sung in,
+and a take moved more than 2 semitones needs a `why`. `Material.facts()` now carries `key` (one line in the material
+builder's file); without it `check` judges only what a take says by itself. `delivery.py` keeps its own copy of the
+2-semitone rule (ears builder's).
 
 ## A device that listens to another track (devices' row 8)
 A `strip` device may say `"key": "<track>"` (`dynamic_eq` making the music give way to the singer, a side-chain
