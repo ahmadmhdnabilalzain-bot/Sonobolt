@@ -169,6 +169,13 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 
 ## Latest results
 
+**1 Jan 2027, 21:00 UTC.** Store numbers. On `main` (`444bceb1`): the intro engine (#521) and the first part of the producer, the agent that remixes a whole song (#524). Board of what is missing: `docs/PRODUCER-MISSING.md`.
+- **Intro engine, measured:** 123 and 69 come out byte for byte as the owner approved them, on `main`'s engine plus the held-chord rule (`claude/gate-b-20270101` @ e41e9d64, next pull request). Open: sliding and two-tempo songs, then all 99 from zero.
+- **Producer, implemented:** score, renderer, sounds, styles, checks, agent, delivery. No remix made by it has been accepted by the owner; his five points on the hand-made one of 66 are the board.
+- **The listening model is no judge (five tests, rules written before each run).** Absolute questions: 0 of 7 released remixes passed. Whole drops in pairs: the owner's refused versions beat released ones 11 of 14 each. Drum kits: the second clip chosen 86 of 96; in the other format our first bad kits did as well as the new ones. Builds: second clip 73 of 92. It now only describes a song before the build, and an answer counts when a measurement or a second passage agrees.
+- **So:** measured rules (ranges from 243 released recordings) and the owner's own rules decide whether a remix may go out. **Nothing we have judges taste**; every delivery says "taste: not judged". That is the largest open point for customers without a person in between.
+- **Next:** part two of the producer (`claude/producer-train2-20270101`), a remix of 66 by the tools alone without a fault, then the first real run and the next remix for the owner.
+
 **29 Dec 2026, 07:10 UTC.** Song numbers here are store numbers. The owner's order now: LIWA 1 intros only (DJAI-669, 672); no mix, key, lyric or chorus line holds an intro back (`--intro-only`).
 - **Listening accepted by the owner (VirtualDJ, 29 Dec):** 123 (sha256 867a439f..) and 69 (3f30cf75..), DJAI-673, 675. Both must come out byte for byte the same after every change; both do on this code.
 - **Also approved by the DJ with 0 faults, not yet heard by the owner:** 97, 111.
