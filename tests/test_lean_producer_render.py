@@ -545,8 +545,13 @@ def test_a_section_too_thin_for_its_level_is_lifted_no_further_and_said(only_mas
     assert any("verse 1" in w and "under its level" in w for w in got.report["warnings"])
 
 
+def all_drop(**changes):
+    """``three_parts`` with no quiet section: nothing to keep from flattening."""
+    return three_parts(sections=sections(("drop", 1, 25)), **changes)
+
+
 def test_the_limiter_takes_five_db_at_most_and_says_when_that_is_too_little(only_master, cache):
-    peaky = three_parts(master={"lufs": -6})
+    peaky = all_drop(master={"lufs": -6})
     peaky["tracks"] = peaky["tracks"][:2]
     got = render(peaky, SONG, cache=cache)
     assert got.report["master"]["max_limiting_db"] <= 5.05 and not got.report["master"]["reached"]
@@ -578,10 +583,42 @@ def test_a_track_with_no_sends_of_its_own_gets_the_styles(quick, cache):
 
 
 def test_the_clipper_goes_deeper_rather_than_the_limiter_past_five_unless_the_score_set_it(only_master, cache):
-    peaky = three_parts(master={"lufs": -6})
+    peaky = all_drop(master={"lufs": -6})
     peaky["tracks"] = peaky["tracks"][:2]
     got = render(peaky, SONG, cache=cache)
     assert got.report["master"]["clip_db"] == 4 and got.report["master"]["max_limiting_db"] <= 5.05
     assert any("the clipper went from 2 to 4 dB" in w for w in got.report["warnings"])
     held = render({**peaky, "master": {"lufs": -6, "clip_db": 2}}, SONG, cache=cache)
     assert held.report["master"]["clip_db"] == 2 and not any("the clipper went" in w for w in held.report["warnings"])
+
+
+def test_the_verses_keep_their_peak_over_average_through_the_master(only_master, cache):
+    got = render(three_parts(master={"lufs": -9}), SONG, cache=cache)
+    assert not got.report["master"]["reached"]                          # loudness gives way to the verses, and it is said
+    assert any(w.startswith("master: asked -9.0 LUFS") for w in got.report["warnings"])
+    hard = render(three_parts(master={"lufs": -9, "clip_db": 4}), SONG, cache=cache)     # a clipper that bites the verse too
+    before, after = hard.report["master"]["sections"][0]["peak_over_average_db"]
+    assert after == pytest.approx(before, abs=1.0) and any("more would flatten" in w for w in hard.report["warnings"])
+    for row in got.report["master"]["sections"]:
+        before, after = row["peak_over_average_db"]
+        if row["kind"] == "verse":
+            assert after == pytest.approx(before, abs=1.0)
+        bars = [got.mix[got.at(n):got.at(n + 1)] for n in range(row["from"], row["to"])]          # the middle bar speaks
+        assert after == pytest.approx(np.median([20 * np.log10(np.abs(x).max() / rms(x)) for x in bars]), abs=0.1)
+
+
+def test_a_track_with_no_duck_of_its_own_gets_the_styles(quick, cache):
+    def played(name="pad", **duck):
+        s = score(style="club")
+        track(s, name).update(duck)
+        return render(s, SONG, cache=cache)
+
+    usual, none, own = played(), played(duck={}), played(duck={"by": "kick", "depth_db": 2, "beats": 0.5})
+    assert usual.report["tracks"]["pad"]["duck"] == "7 dB under the kick for 0.6 beats (the style's)"
+    assert "duck" not in none.report["tracks"]["pad"] and own.report["tracks"]["pad"]["duck"] == "2 dB under kick for 0.5 beats"
+    beat = Clock(BPM, RATE).frame(2)
+    on = slice(beat + 200, beat + 2000)
+    assert 20 * np.log10(rms(usual.tracks["pad"][on]) / rms(none.tracks["pad"][on])) == pytest.approx(-7, abs=0.7)
+    assert usual.report["tracks"]["bass"]["duck"].startswith("10 dB under the kick")         # in place of the low room
+    assert "room" in played("bass", duck={}).report["tracks"]["pad"] or "duck" not in played("bass", duck={}).report["tracks"]["bass"]
+    assert "duck" not in usual.report["tracks"]["kick"] and "duck" not in render(score(), SONG, cache=cache).report["tracks"]["pad"]
