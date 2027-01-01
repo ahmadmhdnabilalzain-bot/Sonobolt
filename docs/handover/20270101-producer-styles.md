@@ -3,14 +3,14 @@
 ## What is built (implemented; nothing heard)
 - `src/djai/lean/producer/styles.py`: `names()`, `style(name)`, `manual(name)`, `fits(material)`, `problems(toml)`. The file format
   is written out in its docstring; `styles/club.toml` is the pattern to copy.
-- `styles/club.toml`: eleven drum patterns and three fills, four bass clips, three chord clips, three arrangements (the first is the
-  owner's example), transitions, balance, ducking, sends, width, loudness.
+- `styles/club.toml`: drum patterns and fills, bass and chord clips, five arrangements (the first example; the second as an
+  extended 7:04 edit; a 2:00 radio form after the third; two more), transitions, balance, ducking, sends, width, loudness.
 - `tests/test_lean_producer_styles.py`: takes every file in `styles/`, so the other styles are checked by it as they arrive.
 
 ## What was measured, and how
 - Tests and ruff, on `club.toml` alone (the other four were not there yet).
-- The three club arrangements written into a score (first fitting pattern per role, stand-in sounds) pass `score.check`.
-- The numbers of the example pair are the lead's and the brief's: the finished mix bar by bar, not listened to, parts not split.
+- Every club arrangement of the first version, written into a score, passed `score.check`.
+- The numbers of the three examples (four remixes) are the lead's and the brief's: the finished mix bar by bar, not listened to, parts not split.
 
 ## What the sources can and cannot tell
 - The pages in `sources` were opened with a remote page reader (this machine's network refuses them). Many are belly-dance,
@@ -26,14 +26,28 @@
 - Drum patterns name sound **families** (`kick`, `clap`, `snare`, `hat`, `hat.open`, `perc`), not sounds: the instrument parts
   were still being written. `bass`, `pad`, `lead`, `pluck` likewise.
 - `[balance]`: dB of a role against the kick while it plays, K-weighted. `[width]`: 1 is the sound as it comes.
-- A fill may be an empty bar (the drum leaves). A section with the song in it may have any number of bars; others are 1, 2 or fours.
+- A fill may be an empty bar (the drum leaves). Sung sections and breaks may have any number of bars; others are 1, 2 or fours.
+- `extended = true` marks a DJ edit of up to 8:00; `form = "radio"` one with no mix-in or mix-out (from 2:00);
+  `tempo.lift` is how much faster than its original the style plays a song.
+- `variant` (optional, on patterns and arrangements) says what belongs together: `patterns(role, energy, variant=None)` gives the
+  variant's and the untagged ones, or all of them. Older files need no change.
+- Club's tempo range is 122 to 130. 118 to 122, which two of the example remixes use, is `house.toml`'s (118 to 128).
+
+## The example scores (`examples.py`, `examples/<style>.json`)
+- `example(style)` and `text(style)`: one finished score a style for a made-up song (80 bars; voice, music, melody; tunes "hook"
+  and "riff"). `club.json`: 114 bars at 128, two drops that differ, both owner's habits (kick-and-bass opening, sung part with no
+  low end, gap on the last bar of eights).
+- `tests/test_lean_producer_examples.py` checks each against `score.check` with stand-in sounds, against the roles its style's
+  arrangements use, and that every bass note is a tone of the chord in force. **Not rendered, not heard.**
+- Drum and synth sound names are guesses until those parts are pushed (`kick.club`, `clap.wide`, `snare.tight`, `hat.closed`,
+  `hat.open`, `perc.darbuka`, `clap.hands`, `pad.warm`, `stab.saw`, `lead.supersaw`, `lead.pluck`); `bass.festival` is registered.
 
 ## For the join
-- `pyproject.toml` package data needs `lean/producer/styles/*.toml`.
+- `pyproject.toml` package data needs `lean/producer/styles/*.toml` and `lean/producer/examples/*.json`.
 - `fits` reads `bpm`, `mode` (the booth's mode record) or `key`, `swing`, and `words` with `bars`. `Material` in the contract has
   no `mode`: without it a maqam song is not seen as one. It counts one entry of `words` as one word.
 - `fits` is a hand-set heuristic, not a probability: tempo decides most, the rest moves it by at most 30%.
 
 ## Missing
-- The example's split parts (which sung lines stay, its drum pattern, whether the riff is the original's tune) were not in yet.
+- The examples' split parts (which sung lines stay, their drum patterns, whether the riff is the original's tune) were not in yet.
 - No listening, no render: whether the patterns and the balance sound like the style is not known.
