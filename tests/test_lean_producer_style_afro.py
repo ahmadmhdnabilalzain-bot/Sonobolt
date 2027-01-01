@@ -77,6 +77,31 @@ def test_the_kind_is_chosen_from_the_song(facts, first):
     assert found[0][0] == first and found[0][1] and len(found) == 2, found
 
 
+# what the studio read from store songs 66, 99 and 100 (1 January 2027): numbers only; none reads as a maqam
+@pytest.mark.parametrize("facts, second", [
+    ({"bpm": 125, "maqam": False, "sung_share": 0.76, "energy": 0.87}, "club"),     # store song 66
+    ({"bpm": 124, "maqam": False, "sung_share": 0.81, "energy": 0.38}, "club"),     # store song 99
+    ({"bpm": 118, "maqam": False, "sung_share": 0.77, "energy": 0.22}, "arabic"),   # store song 100: second on tempo and singing alone
+])
+def test_the_kind_of_the_three_reference_songs(facts, second):
+    found = styles.propose_variant("afro_house", styles.song_facts(facts))
+    assert [v for v, _ in found] == ["vocal", second], found
+
+
+def test_the_arabic_kind_is_worth_choosing():
+    """Recorded hand drums, a bass that runs under the singer 4 to 6 dB under the drop's, the song's own instruments forward."""
+    arabic, usual = styles.style("afro_house", "arabic"), styles.style("afro_house")
+    hands = [p for p in arabic.drums if p.variant == "arabic" and p.role == "percussion"]
+    assert len(hands) >= 4 and all(p.sound.startswith(("hit.darbuka", "hit.frame")) for p in hands), [p.sound for p in hands]
+    bass = {c.name: c for c in arabic.bass["patterns"]}
+    running, drop = bass["running under"], bass["three and a rest"]
+    assert running.energy[1] < 0.8 <= drop.energy[0]
+    assert {n[1] for n in running.notes} >= {1, 3, 5, 7, 9, 11, 13, 15}
+    under = 30 * np.log10(max(n[4] for n in running.notes) / max(n[4] for n in drop.notes))     # level goes with velocity ** 1.5
+    assert -6 <= under <= -4, under
+    assert arabic.balance["song"] > usual.balance["song"]
+
+
 def test_the_layers_leave_each_other_room(afro):
     by = {p.name: p for p in afro.drums}
 

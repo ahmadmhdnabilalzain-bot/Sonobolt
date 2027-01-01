@@ -277,3 +277,72 @@ def test_all_four_versions_pass_and_a_missing_silent_or_long_one_is_a_fault():
                          (_versions(radio=_versions()["extended"]), "radio")):
         got = _told({k: v for k, v in broken.items() if v is not None})
         assert got.state == "fault" and word in got.text, got
+
+
+# ------------------------------------------------------------------ corrected on real renders (song 99 club and future rave, song 66 future rave and club v12)
+
+def test_short_cuts_of_the_voice_played_again_are_chops():
+    """A stutter is written as takes of a beat or less, not as a "chop." sound, and is a chop all the same."""
+    score = _score()
+    _named(score, "voice")["play"] += [{"take": [9.25, 9.5], "at": at} for at in (23, 23.25, 23.5, 23.75)]
+    ok(one(score, "chops"))
+
+
+def _melody() -> SimpleNamespace:
+    return _material(parts=["voice", "drums", "bass", "music", "melody"],
+                                                              take=lambda part, a, b, bpm, stretch=1, pitch=0: MATERIAL.take("music" if part == "melody" else part, a, b, bpm, stretch, pitch))
+
+
+def test_the_songs_own_recorded_hook_in_a_drop_is_its_motif():
+    score = _score()
+    score["tracks"].remove(_named(score, "hook"))
+    score["tracks"].append({"name": "drop hook", "part": "melody", "play": [{"take": [1, 9], "at": 21}, {"take": [1, 9], "at": 33}]})
+    got = checks.check(render(score, material=_melody()), score, _melody(), only=("motif",))[0]
+    assert got.state != "fault", got
+
+
+def test_a_drop_that_goes_on_from_a_drop_needs_no_new_lead_in():
+    score = _led_in()
+    sections = [s for s in score["sections"] if s["name"] != "drop 1"]
+    score["sections"] = sorted([*sections, {"name": "drop 1a", "kind": "drop", "from": 21, "to": 25, "energy": 1.0},
+                                {"name": "drop 1b", "kind": "drop", "from": 25, "to": 29, "energy": 1.0}], key=lambda s: s["from"])
+    ok(one(score, "dubs"))
+
+
+def _tone_track(hz: float, under_db: float):
+    """The pad replaced by a plain tone ``under_db`` under the whole mix."""
+    def edit(tracks):
+        x = tracks["chords"]
+        n = len(x)
+        tone = np.sin(2 * np.pi * hz * np.arange(n) / RATE).astype(np.float32)
+        mix = sum(v for k, v in tracks.items() if k != "chords")
+        gain = np.sqrt(np.mean(mix ** 2)) * 10 ** (-under_db / 20) * np.sqrt(2)
+        on = np.abs(x).max(axis=1) > 0
+        tracks["chords"] = _stereo(tone * gain * on)
+    return edit
+
+
+def _under_a_drone(edit, hz: float):
+    """A loud steady tone in the bass's track at the same pitch, and the pad 24 dB under it."""
+    def both(tracks):
+        edit(tracks)
+        n = len(tracks["bass"])
+        drone = _stereo((0.3 * np.sin(2 * np.pi * hz * np.arange(n) / RATE)).astype(np.float32))
+        on = np.abs(tracks["chords"]).max(axis=1, keepdims=True) > 0
+        tracks["chords"] = drone * on * 10 ** (-24 / 20)
+        tracks["bass"] = tracks["bass"] + drone
+    return both
+
+
+def test_a_quiet_pad_alone_in_its_range_is_heard_and_one_under_what_plays_there_is_not():
+    """The whole level is ruled by the loudest range: a sound is heard where it comes near the rest in a third octave of its own."""
+    high = one(_score(), "pads", edit=_tone_track(3300, 24))
+    assert high.state != "fault", high
+    buried = one(_score(), "pads", edit=_under_a_drone(_tone_track(250, 24), 250))
+    assert buried.state == "fault", buried
+
+
+def test_a_clipped_drum_bus_holds_together_as_a_glued_one():
+    score = _score()
+    score["buses"] = {"drums": {"tracks": ["kick", "snare", "hats"], "strip": [{"kind": "eq", "highpass": 30}, {"kind": "clip", "ceiling_db": -12}]}}
+    ok(one(score, "glue"))
