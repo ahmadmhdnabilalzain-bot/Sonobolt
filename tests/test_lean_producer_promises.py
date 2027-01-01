@@ -621,11 +621,17 @@ def _song_of(style=None, **more):
 def test_the_master_reaches_the_loudness_of_the_style_or_of_the_score(play, style):
     own = styles.style(style).lufs
 
-    def drop(score):          # the loudness asked is that of the loudest 8 bars, not of the whole
-        return measure(play(score).mix, RATE, BPM)[0]
+    def drop(score, asked):   # the loudness asked is that of the loudest 8 bars, not of the whole
+        got = play(score)
+        heard = measure(got.mix, RATE, BPM)[0]
+        if heard < asked - 0.8:          # loudness gives way, not the hits (DJAI-713): short of what was asked only when said
+            assert not got.report["master"]["reached"]
+            assert any(w.startswith(f"master: asked {asked:.1f} LUFS") for w in got.report["warnings"]), got.report["warnings"]
+        assert heard < asked + 0.8
+        return heard
 
-    assert drop(_song_of(style)) == pytest.approx(own, abs=0.8)
-    assert drop(_song_of(style, master={"lufs": -13})) == pytest.approx(-13, abs=0.8)
+    drop(_song_of(style), own)
+    assert drop(_song_of(style, master={"lufs": -13}), -13) == pytest.approx(-13, abs=0.8)
     assert abs(own + 13) > 2
 
 
