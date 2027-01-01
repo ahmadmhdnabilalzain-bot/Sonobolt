@@ -43,6 +43,16 @@ log = logging.getLogger("djai.lean.producer")
 Ask = Callable[[str, str], str]
 TURNS, REHEARSALS, LOOKS, MENDS = 4, 3, 4, 4      # scores handed in, rehearsals, turns of only looking, answers that cannot be used
 WAYS, REHEARSED_BARS, LOOKED_BARS = 4, 32, 64
+# a line of the checks or the ears -> the pool's symptom for it, so that the entries on that are the ones he reads next
+SYMPTOM_OF = {
+    "energy_loud": "energy_drop", "energy_low": "too_empty", "energy_hits": "dull", "energy_bright": "dull", "energy_pulse": "off_beat",
+    "energy_sections": "energy_drop", "energy_curve": "energy_drop", "drop_strongest": "energy_drop", "breaks_lower": "dull",
+    "tension": "dull", "second_drop": "loop_obvious", "unchanged": "loop_obvious", "hook": "dull", "tune": "dull",
+    "voice_masked": "too_full", "voice_time": "off_beat", "drums_time": "off_beat", "flam": "off_beat", "tuning": "key_clash",
+    "pitch_clash": "key_clash", "kick_bass": "bass_clash", "low_mono": "mono_bass", "sibilance": "harsh", "clipping": "harsh",
+    "balance": "uneven", "gaps": "too_empty", "width": "too_full", "phrases": "phrase_out_of_step", "mix_ends": "weak_ending",
+    "ears_voice_in_front": "too_full", "ears_in_tune": "key_clash", "ears_in_time": "off_beat", "ears_natural": "sounds_artificial",
+    "ears_problem": "stray_sound", "ears_drop_hits": "energy_drop", "ears_recognised": "dull"}
 TOOL_CHARS = 6000                                  # what one tool may put before him
 OUTPUT_GUESS = 20000                               # tokens he is taken to write before a first call is known, thinking included
 USD_PER_M = (4.0, 20.0)                            # dollars a million tokens in and out, for the estimate before the first call
@@ -310,16 +320,10 @@ def _over(turns: list[dict], scores: int) -> str:
 
 
 def _symptoms(lines: list[dict]) -> set[str]:
-    """The knowledge pool's words for what was not passed."""
-    words = {"mud": "muddy", "harsh": "harsh", "bass": "bass_clash", "key": "key_clash", "tune": "dull", "energy": "energy_drop",
-             "level": "uneven", "loud": "uneven", "room": "too_full", "thin": "too_empty"}
-    known, out = set(knowledge.SYMPTOMS) | set(knowledge.CHECKS), set()
-    for x in lines:
-        if x["state"] == "fault":
-            said = f"{x['name']} {x['text']}".lower()
-            out |= {x["name"]} & known
-            out |= {symptom for word, symptom in words.items() if word in said}
-    return out
+    """The knowledge pool's words for what was not passed: for the faults, or without any for what is unsure."""
+    bad = [x["name"] for x in lines if x["state"] == "fault"] or [x["name"] for x in lines if x["state"] == "unsure"]
+    known = set(knowledge.SYMPTOMS) | set(knowledge.CHECKS)
+    return {SYMPTOM_OF.get(name, name) for name in bad} & known
 
 
 def _question(turns: list[dict], scores: int, style: str) -> str:
