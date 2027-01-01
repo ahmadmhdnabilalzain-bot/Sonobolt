@@ -482,7 +482,7 @@ def said(tunes: dict) -> list[str]:
     """The tunes as the producer reads them."""
     out = []
     for name, t in tunes.items():
-        if name.endswith("_raw"):
+        if name.endswith("_raw") or (name == "sung" and t == tunes.get("hook")):      # one line is not told twice
             continue
         out.append(f"  {name} ({t['part']}, {t['bars']} bars, read at song bar {t['from']}; at bars "
                    f"{', '.join(map(str, t['where']))}; sure {t['sure']:g}: {t['basis']})")

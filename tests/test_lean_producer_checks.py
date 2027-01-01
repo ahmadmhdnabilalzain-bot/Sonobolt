@@ -20,6 +20,7 @@ from scipy.signal import butter, sosfilt
 from djai.lean import limiter, loudness
 from djai.lean.producer import checks, sound_registry
 from djai.lean.producer import render as renderer
+from djai.lean.producer import render_loud
 from djai.lean.producer.score import hits, midi
 
 RATE = 16000
@@ -241,10 +242,10 @@ def _fx(score: dict) -> np.ndarray:
 
 def _master(tracks: dict[str, np.ndarray], lufs: float) -> np.ndarray:
     mix = sum(tracks.values()).astype(np.float64)
-    mix = mix * 10 ** ((lufs - loudness._lufs(mix, RATE)) / 20)
+    mix = mix * 10 ** ((lufs - render_loud.measure(mix, RATE, BPM)[0]) / 20)          # as the renderer: the loudest 8 bars
     ceiling = 10 ** (-2.6 / 20)
     mix = mix * limiter.smooth_gain(np.abs(mix).max(axis=1).astype(np.float32), ceiling, RATE)[:, None]
-    mix = mix * 10 ** ((lufs - loudness._lufs(mix, RATE)) / 20)
+    mix = mix * 10 ** ((lufs - render_loud.measure(mix, RATE, BPM)[0]) / 20)
     mix = mix * limiter.smooth_gain(limiter.peak_envelope(mix), 10 ** (-1.2 / 20), RATE)[:, None]          # the true peak
     return mix.astype(np.float32)
 
@@ -329,7 +330,9 @@ def sound() -> dict[str, checks.Line]:
 def test_a_sound_remix_passes_every_line(sound):
     # made-up instruments have neither a style's balance nor a record's tone
     # and the made-up drums repeat, so they cannot be traced
-    wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone", "old_drums_trace", "tempo", "kick_key", "phone", *checks.checks_steps.LINES)]      # steps: their own tests
+    wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone", "old_drums_trace", "tempo", "kick_key", "phone")
+             # the made-up remix leaves its sung parts without bass, its kick has no click and its build just stops: each of the three has its own sound case below
+             and x.name not in ("low_runs", "kick_sound", "builds", *checks.checks_steps.LINES)]      # the steps: their own tests
     assert not wrong, "\n".join(wrong)
 
 
@@ -981,3 +984,233 @@ def test_the_same_input_gives_the_same_lines():
     score, names = _score(), ("old_drums", "unchanged", "tune")
     rendered = render(score)
     assert checks.check(rendered, copy.deepcopy(score), MATERIAL, only=names) == checks.check(rendered, score, MATERIAL, only=names)
+
+
+# ---------------------------------------------------------------- the faults of the first full-length remix (DJAI-711)
+
+def _low_bass(octave: int = 0, without: tuple[int, ...] = ()) -> dict:
+    """The remix with bass under every sung part, its notes from 44 to 65 Hz (``octave`` up), none in the sections ``without``."""
+    score = _score()
+    notes = [[1 + k, step, 2, int(midi(ROOTS[k])) + 12 * octave, 0.9] for k in range(4) for step in (3, 7, 11, 15)]
+    notes = [[*n[:3], f"{('C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B')[n[3] % 12]}{n[3] // 12 - 1}", n[4]] for n in notes]
+    _named(score, "bass")["play"] = [{"notes": notes, "bars": 4, "from": a, "to": b} for a, b in ((9, 17), (21, 29), (29, 33), (33, 41), (41, 49)) if a not in without]
+    return score
+
+
+def test_the_low_end_runs_through_every_sung_or_beaten_section():
+    got = lines(_low_bass(), ("low_runs",))["low_runs"]
+    assert got.state == "ok", got
+
+
+def test_a_bass_line_an_octave_too_high_is_named_as_that():
+    got = lines(_low_bass(octave=1), ("low_runs",))["low_runs"]
+    assert got.state == "fault" and "octave too high" in got.text, got
+
+
+def test_a_sung_section_with_no_bass_at_all_is_a_fault():
+    got = lines(_low_bass(without=(29,)), ("low_runs",))["low_runs"]
+    assert got.state == "fault" and got.bar == 29, got
+
+
+def _other_kick(monkeypatch, hz: float = 55.0, tail_s: float = 0.12, click: float = 0.5):
+    """An ``edit`` that gives the kick track another instrument: a body at ``hz`` that dies by ``tail_s``, ``click`` of noise on top."""
+    def make():
+        n = int(0.3 * RATE)
+        t = np.arange(n) / RATE
+        body = np.sin(2 * np.pi * (hz * t + hz * 0.02 * (1 - np.exp(-t / 0.02)))) * _env(n, tail_s)
+        body[-int(0.02 * RATE):] *= np.linspace(1, 0, int(0.02 * RATE))
+        top = sosfilt(butter(4, 2500, "highpass", fs=RATE, output="sos"), _noise(n, 5)) * _env(n, 0.006, 0.0005)
+        return body + click * top
+
+    def edit(tracks):
+        monkeypatch.setitem(DRUMS, "kick", (make, 0.9))
+        score = _score()
+        tracks["kick"] = _wide("kick", _track(_named(score, "kick"), score, MATERIAL))
+    return edit
+
+
+def test_a_kick_with_a_click_a_body_and_a_note_of_the_key_passes(monkeypatch):
+    got = lines(_score(), ("kick_sound",), edit=_other_kick(monkeypatch))["kick_sound"]
+    assert got.state == "ok", got
+
+
+@pytest.mark.parametrize("broken, said", [({"click": 0.0}, "click"), ({"hz": 49.0}, "Hz"), ({"tail_s": 0.025}, "body")])
+def test_a_kick_without_click_or_body_or_off_the_chord_is_a_fault(monkeypatch, broken, said):
+    got = lines(_score(), ("kick_sound",), edit=_other_kick(monkeypatch, **broken))["kick_sound"]
+    assert got.state == "fault" and said in got.text, got
+
+
+def _built() -> dict:
+    """The remix with an 8-bar build that keeps its beat and takes the lows away (``_lows_leave``)."""
+    score = _score()
+    score["sections"][1:3] = [{"name": "verse", "kind": "verse", "from": 9, "to": 13, "energy": 0.5}, {"name": "build", "kind": "build", "from": 13, "to": 21, "energy": 0.65}]
+    _named(score, "kick")["play"] = [_play(FOUR, 1, 21), _play(FOUR, 21, 29), _play(FOUR, 33, 49)]
+    _named(score, "voice")["play"].insert(1, {"take": [17, 21], "at": 17})          # the singer goes on through the build
+    _named(score, "hats")["play"].insert(0, _play("x.x.x.x.x.x.x.x.", 17, 21))
+    score["fx"] = [{"kind": "riser", "from": 13, "to": 21}, {"kind": "snare_roll", "from": 17, "to": 21}, {"kind": "reverse", "at": 21},
+                   {"kind": "silence", "from": 20.75, "to": 21}, {"kind": "impact", "at": 21}]
+    return score
+
+
+def _lows_leave(cutoffs=(30, 45, 60, 80, 110, 150, 210, 300), first: int = 13):
+    def edit(tracks):
+        x = tracks["kick"]
+        for k, hz in enumerate(cutoffs):
+            a, b = (int(_bar_s(first + k + n) * RATE) for n in (0, 1))
+            x[a:b] = sosfilt(butter(4, hz, "highpass", fs=RATE, output="sos"), x[a:b], axis=0)
+    return edit
+
+
+def test_a_build_that_keeps_the_beat_and_takes_its_lows_away_passes():
+    got = lines(_built(), ("builds",), edit=_lows_leave())["builds"]
+    assert got.state == "ok", got
+
+
+def test_a_build_whose_beat_stops_at_once_is_a_fault():
+    score = _built()
+    _named(score, "kick")["play"] = [_play(FOUR, 1, 17), _play(FOUR, 21, 29), _play(FOUR, 33, 49)]
+    got = lines(score, ("builds",))["builds"]
+    assert got.state == "fault" and got.bar == 17 and "at once" in got.text, got
+
+
+def test_a_build_that_never_loses_its_lows_is_a_fault():
+    got = lines(_built(), ("builds",))["builds"]
+    assert got.state == "fault" and "never" in got.text, got
+
+
+def test_a_build_with_a_riser_and_nothing_else_is_a_fault():
+    score = _built()
+    score["fx"] = [{"kind": "riser", "from": 13, "to": 21}]
+    got = lines(score, ("builds",), edit=_lows_leave())["builds"]
+    assert got.state == "fault" and "effect" in got.text, got
+
+
+def test_a_build_that_sags_is_a_fault():
+    def sag(tracks):
+        _lows_leave()(tracks)
+        for x in tracks.values():
+            x[int(_bar_s(16) * RATE):int(_bar_s(20) * RATE)] *= 10 ** (-8 / 20)
+    got = lines(_built(), ("builds",), edit=sag)["builds"]
+    assert got.state == "fault" and got.bar == 16 and "falls" in got.text, got
+
+
+def test_the_same_build_twice_is_a_fault():
+    score = _built()
+    score["sections"][4] = {"name": "build 2", "kind": "build", "from": 25, "to": 33, "energy": 0.65}
+    score["sections"][3]["to"] = 25
+    again = [dict(f, **{k: f[k] + 12 for k in ("from", "to", "at") if k in f}) for f in score["fx"]]
+    score["fx"] += again
+    _named(score, "kick")["play"] = [_play(FOUR, 1, 33), _play(FOUR, 33, 49)]
+    for name in ("snare", "bass", "hook"):
+        _named(score, name)["play"] = [p for p in _named(score, name)["play"] if p["from"] >= 33]
+    for name in ("hats", "chords"):                                                   # the same in both builds
+        play = _named(score, name)["play"][0]
+        _named(score, name)["play"] = [{**play, "from": a, "to": a + 8} for a in (13, 25)]
+    _named(score, "voice")["play"] = [{"take": [5, 13], "at": 1}]
+
+    def both(tracks):
+        _lows_leave()(tracks)
+        _lows_leave(first=25)(tracks)
+    got = lines(score, ("builds",), edit=both)["builds"]
+    assert got.state == "fault" and "build at bar 25 is the same as the one at bar 13" in got.text, got
+
+
+# ---------------------------------------------------------------- two false alarms (craft's version 11 on a store song)
+
+def _early(late_ms: float) -> SimpleNamespace:
+    """The made-up song whose recording runs ``late_ms`` beside its own grid (negative: early), drums and singer alike."""
+    def take(part, a, b, bpm, stretch=1, pitch=0):
+        return np.roll(_take(part, a, b, bpm, stretch, pitch), int(round(late_ms / 1000 * RATE * SONG_BPM / (bpm / stretch))), axis=0)
+    return SimpleNamespace(**{**vars(MATERIAL), "take": take})
+
+
+def test_a_take_moved_to_make_up_for_the_recording_running_early_is_in_time():
+    score = _score()
+    for p in _named(score, "voice")["play"]:
+        p["at"] += 0.019 / (4 * 60 / BPM)                                           # 19 ms late by the score's own numbers
+    assert lines(score, ("voice_time",), material=_early(-19 * BPM / SONG_BPM))["voice_time"].state == "ok"
+    fires(lines(score, ("voice_time",))["voice_time"])                             # the same on a song that keeps its grid
+
+
+def test_the_recorded_figure_is_the_songs_hook_too():
+    figure = SimpleNamespace(bars=4, notes=[list(n) for n in HOOK], where=[1], part="music", sure=0.5, **{"from": 1})
+    material = SimpleNamespace(**{**vars(MATERIAL), "tunes": {**MATERIAL.tunes, "riff": figure}})
+    score = _score()
+    _named(score, "voice")["play"] = [{"take": [5, 9], "at": 9}]                   # no sung hook anywhere
+    _named(score, "hook")["play"] = []
+    score["tracks"].append({"name": "riff", "part": "music", "play": [{"take": [1, 5], "at": 9}, {"take": [1, 5], "at": 33}]})
+    got = lines(score, ("hook",), material=material)["hook"]
+    assert got.state == "ok" and got.bar == 9, got
+
+
+def test_the_songs_own_drums_are_a_beat_in_every_section_they_run_through():
+    score = _low_bass(without=(33,))
+    score["tracks"] = [t for t in score["tracks"] if t["name"] not in ("kick", "snare", "hats", "voice")]
+    for t in score["tracks"]:
+        t.pop("duck", None)
+    score["tracks"].append({"name": "their drums", "part": "drums", "play": [{"take": [1, 25], "at": 25}]})          # from the drop to the end
+    got = lines(score, ("low_runs",))["low_runs"]
+    assert got.state == "fault" and got.bar == 33, got                                  # drop 2: their drums, no singer, no bass, and no take starts in it
+
+
+def test_a_take_a_little_off_by_its_numbers_is_worth_a_look_and_far_off_is_a_fault():
+    for ms, state in ((19, "unsure"), (45, "fault")):
+        score = _score()
+        for p in _named(score, "voice")["play"]:
+            p["at"] += ms / 1000 / (4 * 60 / BPM)
+        got = lines(score, ("voice_time",))["voice_time"]
+        assert got.state == state, (ms, got)
+
+
+def _long_quiet_verse(mix: np.ndarray) -> np.ndarray:
+    """The first 20 bars 8 dB down: the whole file is then well under its loudest 8 bars."""
+    out = mix.copy()
+    out[:int(_bar_s(21) * RATE)] *= 10 ** (-8 / 20)
+    return out
+
+
+def test_the_asked_loudness_is_that_of_the_loudest_8_bars_and_the_sections_are_told():
+    score = _score()
+    want = score["master"]["lufs"]
+
+    def by_loudest(mix):
+        y = _long_quiet_verse(mix)
+        return y * 10 ** ((want - render_loud.measure(y, RATE, BPM)[0]) / 20)
+
+    def by_the_whole_file(mix):
+        y = _long_quiet_verse(mix)
+        return y * 10 ** ((want - loudness._lufs(y, RATE)) / 20)
+    got = lines(score, ("loudness",), after=by_loudest)["loudness"]
+    assert got.state == "ok" and "verse" in got.text and "drop 1" in got.text, got
+    fires(lines(score, ("loudness",), after=by_the_whole_file)["loudness"])
+
+
+def test_two_builds_the_maker_marked_as_alike_are_a_fault():
+    score = _built()
+    score["sections"][4] = {"name": "build 2", "kind": "build", "from": 25, "to": 33, "energy": 0.65}
+    score["sections"][3]["to"] = 25
+    _named(score, "kick")["play"] = [_play(FOUR, 1, 33), _play(FOUR, 33, 49)]
+    mark = "build@{} riser | riser noise: made for the test"                          # the build maker's own mark on what it writes
+    score["fx"] = [{**f, "why": mark.format(13)} for f in score["fx"]] + [
+        {"kind": "riser", "from": 25, "to": 33, "why": mark.format(25)}, {"kind": "downlifter", "from": 25, "to": 29, "why": mark.format(25)},
+        {"kind": "silence", "from": 32.5, "to": 33, "why": mark.format(25)}]
+    got = lines(score, ("builds",), edit=_lows_leave())["builds"]
+    assert got.state == "fault" and "both the riser kind" in got.text, got
+
+
+def _g_minor(*chords) -> dict:
+    return {**_score(), "key": "G minor", "chords": [list(c) for c in chords]}
+
+
+def test_a_kick_on_the_third_passes_only_when_every_loud_chord_holds_it(monkeypatch):
+    kick = _other_kick(monkeypatch, hz=58.3)                                           # Bb: the third of G minor, whose root is under 50 Hz
+    everywhere = lines(_g_minor([1, "Gm"]), ("kick_sound", "kick_key"), edit=kick)
+    assert everywhere["kick_sound"].state == "ok" and "third" in everywhere["kick_sound"].text, everywhere["kick_sound"]
+    assert everywhere["kick_key"].state == "ok" and "third" in everywhere["kick_key"].text, everywhere["kick_key"]
+    not_in_a_drop = lines(_g_minor([1, "Gm"], [33, "F"]), ("kick_sound", "kick_key"), edit=kick)
+    assert not_in_a_drop["kick_sound"].state == "fault" and "bar 33" in not_in_a_drop["kick_sound"].text, not_in_a_drop["kick_sound"]
+    assert not_in_a_drop["kick_key"].state == "unsure", not_in_a_drop["kick_key"]
+
+
+def test_the_low_end_line_says_it_judges_the_remix_and_not_the_song():
+    assert "not a judgement of the original song" in lines(_low_bass(), ("low_runs",))["low_runs"].text
