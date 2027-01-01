@@ -153,18 +153,18 @@ def _score() -> dict:
                 ("break", "break", 29, 33, 0.3), ("drop 2", "drop", 33, 41, 0.98), ("outro", "outro", 41, 49, 0.45)]
     chords = [[1 + k, 1, 16, p, 0.8] for k in range(4) for p in CHORDS[k]]
     bass = [[1 + k, step, 2, ROOTS[k].replace("1", "2") if "1" in ROOTS[k] else ROOTS[k], 0.9] for k in range(4) for step in (3, 7, 11, 15)]
-    return {"style": "house", "bpm": BPM, "bars": BARS, "key": "A minor",
+    return {"style": "standin", "bpm": BPM, "bars": BARS, "key": "A minor",
             "sections": [{"name": n, "kind": k, "from": a, "to": b, "energy": e} for n, k, a, b, e in sections],
             "tracks": [
-                {"name": "kick", "sound": "kick.punch", "play": [_play(FOUR, 1, 19), _play(FOUR, 21, 29), _play(FOUR, 33, 49)]},
-                {"name": "snare", "sound": "snare.tight", "play": [_play("....x.......x...", 9, 17), _play("....x.......x...", 21, 29),
+                {"name": "kick", "sound": "kick.standin", "play": [_play(FOUR, 1, 19), _play(FOUR, 21, 29), _play(FOUR, 33, 49)]},
+                {"name": "snare", "sound": "snare.standin", "play": [_play("....x.......x...", 9, 17), _play("....x.......x...", 21, 29),
                                                                     _play("....x.......x...", 33, 41), _play("x...x...x...x...|x.x.x.x.xxxxxxxx", 19, 21)]},
-                {"name": "hats", "sound": "hat.closed", "play": [_play("..x...x...x...x.", 1, 17), _play("x.x.x.x.x.x.x.x.", 21, 29),
+                {"name": "hats", "sound": "hat.standin", "play": [_play("..x...x...x...x.", 1, 17), _play("x.x.x.x.x.x.x.x.", 21, 29),
                                                                   _play("x.xxx.xxx.xxx.xx", 33, 41), _play("..x...x...x...x.", 41, 49)]},
-                {"name": "bass", "sound": "bass.sub", "duck": {"by": "kick", "depth_db": 12, "beats": 0.75},
+                {"name": "bass", "sound": "bass.standin", "duck": {"by": "kick", "depth_db": 12, "beats": 0.75},
                  "play": [{"notes": bass, "bars": 4, "from": 21, "to": 29}, {"notes": bass, "bars": 4, "from": 33, "to": 41}]},
-                {"name": "chords", "sound": "pad.soft", "play": [{"notes": chords, "bars": 4, "from": 9, "to": 41}]},
-                {"name": "hook", "sound": "lead.pluck", "play": [{"tune": "hook", "octave": 1, "from": 21, "to": 29}, {"tune": "hook", "octave": 1, "from": 33, "to": 41}]},
+                {"name": "chords", "sound": "pad.standin", "play": [{"notes": chords, "bars": 4, "from": 9, "to": 41}]},
+                {"name": "hook", "sound": "lead.standin", "play": [{"tune": "hook", "octave": 1, "from": 21, "to": 29}, {"tune": "hook", "octave": 1, "from": 33, "to": 41}]},
                 {"name": "voice", "part": "voice", "play": [{"take": [5, 13], "at": 9}, {"take": [21, 25], "at": 29}, {"take": [9, 13], "at": 33}]},
             ],
             "fx": [{"kind": "riser", "from": 17, "to": 21}, {"kind": "impact", "at": 21}, {"kind": "riser", "from": 31, "to": 33}, {"kind": "impact", "at": 33}],
@@ -658,16 +658,13 @@ def test_a_part_rendered_from_the_middle_is_read_at_its_own_bars():
     assert got["mix_ends"].state == "not measured" and got["drop_strongest"].state == "ok", got
 
 
-def test_the_desks_own_room_is_counted():
+def test_the_desks_own_room_for_the_voice_is_counted(monkeypatch):
     score = _score()
-    for play in _named(score, "bass")["play"]:
-        play["notes"] = [[k, step, 2, ROOTS[k - 1], 1.0] for k in range(1, 5) for step in (1, 5, 9, 13)]
-    _named(score, "bass").pop("duck")
-    rendered = render(score, edit=lambda t: t.update(bass=t["bass"] * 2.5))
-    rendered.report = {"tracks": {"bass": {"room": "lows under 140 Hz give way to the kick by 8 dB"}}}
-    with_room = checks.check(rendered, score, MATERIAL, only=("kick_bass",))[0]
-    rendered.report = {}
-    without = checks.check(rendered, score, MATERIAL, only=("kick_bass",))[0]
+    rendered = render(score, edit=lambda t: t.update(chords=t["chords"] * 30))
+    monkeypatch.setattr(checks, "_give_way", lambda x, voice, role, made: x * 0.05)
+    without = checks.check(rendered, score, MATERIAL, only=("voice_masked",))[0]
+    rendered.report = {"tracks": {"chords": {"room": "gives way to the voice"}}}
+    with_room = checks.check(rendered, score, MATERIAL, only=("voice_masked",))[0]
     assert with_room.state == "ok" and without.state != "ok", (with_room, without)
 
 
