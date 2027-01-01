@@ -5,8 +5,9 @@ so a chain means the same on a quiet part and a hot one; the level of a part in 
 
 Sources. The habits are common mixing practice (high-pass what does not need lows, a mono low end under about 120 Hz, a
 2:1 bus compressor with a slow attack after the SSL G-series habit, a fast low-ratio compressor and de-esser on a voice).
-**The particular numbers are our judgement**; the light clips on parts, buses and master and the cut at 48 Hz were set by
-measurement on full renders of the five example scores (1 January 2027). Nothing has been listened to.
+**The particular numbers are our judgement**; the light clips on parts, buses and master were set by
+measurement on full renders of the five example scores (1 January 2027). The voice's de-esser depth (10 dB) is what the
+craft builder found right on one song. Nothing has been listened to.
 """
 from __future__ import annotations
 
@@ -24,62 +25,61 @@ def _shave(db: float):
     return ("clip", {"relative": True, "ceiling_db": -db, "knee_db": 3.0})
 
 
-def _sub(db: float):
-    """Less at 48 Hz: measured on the five example remixes, every style had 2 to 6 dB more there than the human remixes'
-    tone, mostly kick and bass, which costs peak room and adds next to no loudness."""
-    return [48, -db, 1.6]
+# Kick and bass are cut under this (24 dB an octave, -1 dB at 41 Hz, the lowest note the bass line writes). The production
+# builder measured up to a sixth of the power under 45 Hz on the example remixes and none there on the releases.
+_LOW_CUT = 35
 
 
 _BASE = {
-    "kick": [_eq(28, 24, [_sub(4), [300, -2.0, 1.0]]), ("transient", {"attack_db": 2.0}), _shave(3.5)],
+    "kick": [_eq(_LOW_CUT, 24), ("transient", {"attack_db": 2.0}), _shave(3.5)],
     "snare": [_eq(110, 12, [[200, 1.5, 1.2], [5000, 2.0, 0.8]]), ("transient", {"attack_db": 2.0}),
               ("saturation", {"drive_db": 3.0}), _shave(4)],
     "hats": [_eq(300, 24, high_shelf_hz=9000, high_shelf_db=1.0), _shave(5), ("width", {"width": 1.3})],
     "percussion": [_eq(150, 12), ("transient", {"attack_db": 1.0}), _shave(6), ("width", {"width": 1.3, "mono_below": 200})],
-    "bass": [_eq(28, 24, [_sub(4), [250, -2.0, 1.0]]), ("saturation", {"drive_db": 4.0, "bias": 0.1}),
+    "bass": [_eq(_LOW_CUT, 24), ("saturation", {"drive_db": 4.0, "bias": 0.1}),
              ("compressor", {"ratio": 3.0, "threshold_db": -6.0, "attack_ms": 15, "release_ms": 100}), _shave(2),
              ("width", {"mono_below": 120})],
-    "chords": [_eq(180, 12, [[350, -2.0, 1.0]]), ("chorus", {"mix": 0.25}), ("width", {"width": 1.3, "mono_below": 200})],
+    "chords": [_eq(180, 12), ("chorus", {"mix": 0.25}), ("width", {"width": 1.3, "mono_below": 200})],
     "lead": [_eq(200, 12, [[3000, 1.5, 1.0]]), ("saturation", {"drive_db": 2.0}), _shave(4)],
     "texture": [_eq(300, 12, lowpass=12000), ("width", {"width": 1.5, "mono_below": 300})],
-    "voice": [_eq(90, 24, [[300, -2.0, 1.2], [3500, 2.0, 0.8]], high_shelf_hz=10000, high_shelf_db=1.5),
+    "voice": [_eq(90, 24, [[3500, 2.0, 0.8]], high_shelf_hz=10000, high_shelf_db=1.5),
               ("compressor", {"ratio": 3.0, "threshold_db": -10.0, "attack_ms": 5, "release_ms": 90}),
-              ("deesser", {"range_db": 6.0})],
+              ("deesser", {"range_db": 10.0})],
     "song": [_eq(30, 12)],
     "fx": [_eq(150, 12), ("width", {"width": 1.2, "mono_below": 150})],
 }
 
 _BY_STYLE = {
     "club": {
-        "kick": [_eq(28, 24, [_sub(4), [60, 1.5, 1.0], [300, -3.0, 1.0]]), ("transient", {"attack_db": 3.0}), _shave(5)],
+        "kick": [_eq(_LOW_CUT, 24, [[60, 1.5, 1.0]]), ("transient", {"attack_db": 3.0}), _shave(5)],
         "snare": [_eq(110, 12, [[200, 1.5, 1.2], [5000, 2.0, 0.8]]), ("transient", {"attack_db": 2.0}),
                   ("saturation", {"drive_db": 3.0}), _shave(6)],
-        "bass": [_eq(28, 24, [_sub(4), [250, -2.0, 1.0]]), ("saturation", {"drive_db": 7.0, "bias": 0.15}),
+        "bass": [_eq(_LOW_CUT, 24), ("saturation", {"drive_db": 7.0, "bias": 0.15}),
                  ("compressor", {"ratio": 4.0, "threshold_db": -6.0, "attack_ms": 10, "release_ms": 80}), _shave(2),
                  ("width", {"mono_below": 130})],
     },
     "afro_house": {
-        "kick": [_eq(28, 24, [_sub(4), [320, -2.0, 1.0]]), ("transient", {"attack_db": 1.0}), _shave(3)],
+        "kick": [_eq(_LOW_CUT, 24), ("transient", {"attack_db": 1.0}), _shave(3)],
         "snare": [_eq(110, 12, [[200, 1.5, 1.2], [5000, 2.0, 0.8]]), ("transient", {"attack_db": 2.0}),
                   ("saturation", {"drive_db": 3.0}), _shave(6)],
         "percussion": [_eq(120, 12), ("transient", {"attack_db": 1.5}), _shave(6),
                        ("width", {"width": 1.5, "mono_below": 200})],
-        "bass": [_eq(28, 24, [_sub(4)]), ("saturation", {"drive_db": 3.0}),
+        "bass": [_eq(_LOW_CUT, 24), ("saturation", {"drive_db": 3.0}),
                  ("compressor", {"ratio": 2.5, "threshold_db": -6.0, "attack_ms": 20, "release_ms": 120}), _shave(2),
                  ("width", {"mono_below": 120})],
     },
     "amapiano": {
-        "kick": [_eq(30, 24, [_sub(2), [300, -2.0, 1.0]]), ("transient", {"attack_db": 0.0, "sustain_db": -2.0}), _shave(3)],
+        "kick": [_eq(_LOW_CUT, 24), ("transient", {"attack_db": 0.0, "sustain_db": -2.0}), _shave(3)],
         # the log drum carries the tune: keep its attack and its growl
-        "bass": [_eq(28, 24, [_sub(2)]), ("transient", {"attack_db": 2.0}), ("saturation", {"drive_db": 6.0, "bias": 0.2}),
+        "bass": [_eq(_LOW_CUT, 24), ("transient", {"attack_db": 2.0}), ("saturation", {"drive_db": 6.0, "bias": 0.2}),
                  _shave(2), ("width", {"mono_below": 110})],
     },
     "reggaeton": {
-        "kick": [_eq(30, 24, [_sub(3), [300, -2.5, 1.0]]), ("transient", {"attack_db": 2.0}), _shave(4.5)],
+        "kick": [_eq(30, 24), ("transient", {"attack_db": 2.0}), _shave(4.5)],
         # the dembow is what the style is known by: its attack is given up last
         "snare": [_eq(130, 12, [[220, 2.0, 1.2], [4500, 2.5, 0.8]]), ("transient", {"attack_db": 3.0}),
                   ("saturation", {"drive_db": 4.0}), _shave(4)],
-        "bass": [_eq(28, 24, [_sub(3), [250, -2.0, 1.0]]), ("saturation", {"drive_db": 4.0, "bias": 0.1}),
+        "bass": [_eq(_LOW_CUT, 24), ("saturation", {"drive_db": 4.0, "bias": 0.1}),
                  ("compressor", {"ratio": 3.0, "threshold_db": -6.0, "attack_ms": 15, "release_ms": 100}), _shave(2),
                  ("width", {"mono_below": 120})],
     },
@@ -100,7 +100,7 @@ _BUSES = {
 # ``clip_db`` is the knee of "loudness reached against its price" (docs/handover/20270101-producer-devices.md): past it,
 # a dB of clipping buys about 0.2 LU and costs about 0.5 dB of the kick's attack.
 _MASTERS = {
-    "club": {"glue_ratio": 1.6, "clip_db": 3.5, "mono_below": 120.0, "tilt_db": 0.5},
+    "club": {"glue_ratio": 1.6, "clip_db": 3.0, "mono_below": 120.0, "tilt_db": 0.5},
     "house": {"glue_ratio": 1.5, "clip_db": 2.0, "mono_below": 110.0},
     "afro_house": {"glue_ratio": 1.3, "clip_db": 2.5, "mono_below": 110.0},
     "amapiano": {"glue_ratio": 1.3, "clip_db": 2.0, "mono_below": 100.0},
@@ -113,6 +113,9 @@ _CLEAR = {
                         "attack_ms": 10, "release_ms": 180},
     "voice_over_chords": {"shape": "bell", "hz": 1500, "q": 0.7, "range_db": 3.0, "ratio": 2.5, "threshold_db": -18.0,
                           "attack_ms": 15, "release_ms": 220},
+    # the singer makes room in the music only while singing: 1 to 4 kHz down by up to 2.5 dB
+    "voice_over_music": {"shape": "band", "hz": 1000, "top_hz": 4000, "range_db": 2.5, "ratio": 6.0, "threshold_db": -18.0,
+                         "attack_ms": 10, "release_ms": 200},
     "kick_over_bass": {"shape": "low", "hz": 110, "range_db": 7.0, "ratio": 6.0, "threshold_db": -15.0,
                        "attack_ms": 1, "release_ms": 90},
 }

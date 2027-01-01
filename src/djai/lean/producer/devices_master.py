@@ -19,9 +19,9 @@ import numpy as np
 
 from ..limiter import PEAK_TAPS, peak_envelope, smooth_gain
 from ..mastering import HOP_S, hop_energy, integrated_lufs
-from .devices_base import Num, Strip, gain, spread
+from .devices_base import Data, Num, Strip, gain, spread
 from .devices_dyn import Glue
-from .devices_tone import Clip, Tilt, Width
+from .devices_tone import Clip, MidSide, Tilt, Width, _bands
 
 CEILING_DBTP = -1.0
 MARGIN_DB = 0.05
@@ -30,7 +30,7 @@ NEAR_LU = 0.3
 
 class Master(Strip):
     kind = "master"
-    words = "the last chain: tilt, glue, clip and limit to a loudness target, never over the true-peak ceiling"
+    words = "the last chain: tilt, mid/side and width by band, glue, clip and limit to a loudness, never over the true-peak ceiling"
     PARAMS = {
         "lufs": Num(-30, 0, 0, "integrated loudness to reach; 0: leave the loudness as it is, only hold the ceiling"),
         "ceiling_db": Num(-9, -0.1, CEILING_DBTP, "true peak never over this, dBTP"),
@@ -38,6 +38,11 @@ class Master(Strip):
         "glue_ratio": Num(1, 4, 1, "1 is off"),
         "glue_threshold_db": Num(-24, 0, -5, "from the mix's own loud level"),
         "mono_below": Num(0, 250, 0, "the low end to the middle, Hz"),
+        "width_low": Num(0, 2, 1, "side level under 250 Hz"),
+        "width_mid": Num(0, 2, 1, "side level from 250 Hz to 4 kHz"),
+        "width_high": Num(0, 2, 1, "side level over 4 kHz"),
+        "mid_bands": Data((), "bells on the middle [[hz, db, q], ...]", _bands),
+        "side_bands": Data((), "bells on the sides [[hz, db, q], ...]", _bands),
         "clip_db": Num(0, 9, 0, "how far under the mix's own peaks (99.9th percentile) the soft clipper cuts"),
         "max_limit_db": Num(0, 18, 8, "the most the limiter takes off"),
         "fixed_gain_db": Num(-40, 60, -40, "use this gain into the limiter instead of searching (-40: search)"),
@@ -46,7 +51,8 @@ class Master(Strip):
     def apply(self, x):
         s, rate = self.set, self.rate
         y = x
-        for stage in (Tilt(db=s["tilt_db"]), Width(mono_below=s["mono_below"]),
+        sides = {k: s[k] for k in ("width_low", "width_mid", "width_high", "mid_bands", "side_bands")}
+        for stage in (Tilt(db=s["tilt_db"]), MidSide(**sides), Width(mono_below=s["mono_below"]),
                       Glue(ratio=s["glue_ratio"], threshold_db=s["glue_threshold_db"])):
             y = stage.apply(y)
         ceiling = s["ceiling_db"]
