@@ -210,7 +210,7 @@ def judge(score: dict, got: dict) -> list[dict]:
             hold("kick_over_bass", where, passage.db(drums) - passage.db(bass))
         # the renderer measures it on the audio that goes into its master; only without that, from the tracks summed
         if (lost := p.get("attack_lost_db")) is not None:
-            hold("attack_loss", where, lost)
+            hold("attack_loss", where, lost, measured_in="renderer")
         elif (a := p.get("attack")) and a["before"] is not None and a["after"] is not None:
             hold("attack_loss", where, a["before"] - a["after"])
         if who := leader(p, roles):

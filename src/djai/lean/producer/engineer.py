@@ -137,7 +137,7 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
             names = sorted((n for n in power if power[n] >= SHARE * sum(power.values())), key=lambda n: -power[n])
             if region == "50 to 100 Hz":
                 low = [n for n in names if roles[n] in ("kick", "bass")] or names
-                step = round(max(min(db, 3.0), -3.0) * 0.7, 1)       # a level moves the whole part: less than a bell would
+                step = round(max(min(db, 3.0), -3.0) * 0.85, 1)      # a level moves the whole part: a little less than a bell
 
                 def levels(s, names=low, d=step):
                     for n in names:
@@ -181,6 +181,10 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
                 what = f"voice {db:+.1f} dB in the drops (it stood over the tune that leads)"
             elif kind == "leader_loudest" and f["rival"] == "bass":
                 continue                  # the bass wants harmonics there, not level: the bass tool's
+            elif kind == "leader_loudest" and f["rival"] == "rest" and f["off"] < -2.0:
+                names = [n for n in p["tracks"] if roles[n] in ("chords", "texture", "song", "fx")]
+                db = -min(-f["off"] * 0.5, 3.0)
+                what = f"{', '.join(names)}: {db:+.1f} dB in the drops (they stood over what leads them)"
             else:
                 db = min(abs(f["off"]) + 0.5, 4.0) * (1 if f["off"] < 0 else -1)
                 what = f"{', '.join(names)}: {db:+.1f} dB in the drops ({'the singer' if who == 'voice' else 'the tune'} leads them)"
@@ -208,13 +212,14 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
                 add(("room", name), f, f"{name}: -2 dB at 2500 Hz (room for the singer)",
                     lambda s, n=name: _bell(s, n, roles[n], 2500, -2.0))
     _density_move(score, faults, got, add)
-    # squashed peaks and a clipper at work: it backs off, and the loudness gives way. The attack figure drives nothing: it
-    # also counts buses and reverb returns, until the renderer gives the audio that goes into the master
+    # squashed peaks or hits and a clipper at work: it backs off, and the loudness gives way. Only the renderer's attack
+    # figure drives this: the one from the summed tracks also counts buses and reverb returns
     clipped = float(got["master"].get("clip_db") or 0.0)
-    hurt = [f for f in faults if f["id"] == "peak_over_average" and f["off"] < 0]
+    hurt = [f for f in faults if (f["id"] == "peak_over_average" and f["off"] < 0)
+            or (f["id"] == "attack_loss" and f["off"] > 0 and f.get("measured_in") == "renderer")]
     if hurt and clipped > 0 and "clip" not in out:
         less = round(max(clipped - CLIP_STEP_DB, 0.0), 1)
-        add("clip", hurt[0], f"master clip_db {clipped:g} -> {less:g}: the peaks were squashed, loudness gives way",
+        add("clip", hurt[0], f"master clip_db {clipped:g} -> {less:g}: the peaks or the hits were squashed, loudness gives way",
             lambda s, d=less: s.setdefault("master", {}).update(clip_db=d))
     for over in (True, False):
         _verse_move(score, [f for f in faults if f["id"] == "verse_under_drop" and (f["off"] > 0) is over], passages, roles, add)

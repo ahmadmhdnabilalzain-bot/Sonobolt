@@ -253,3 +253,12 @@ def test_a_squashed_mix_with_an_idle_limiter_gets_less_clipping_not_less_loudnes
     assert engineer.propose(score, faults[:1], got) == [], "the attack figure drives nothing by itself"
     at_work = got | {"master": {"clip_db": 0.0, "max_limiting_db": 4.0}}
     assert [m[0] for m in engineer.propose(score, faults, at_work)] == ["master"]
+
+
+def test_the_renderers_squeezed_hits_take_the_clipper_back():
+    got = {"roles": {}, "peaks": {}, "master": {"clip_db": 2.5, "max_limiting_db": 0.7}, "passages": []}
+    lost = {"id": "attack_loss", "where": "drop", "off": 1.6, "severity": 0.4, "value": 2.6}
+    score = {"style": "club", "tracks": [], "master": {"lufs": -8.5}}
+    assert engineer.propose(score, [lost], got) == [], "the figure from summed tracks moves nothing"
+    moves = engineer.propose(score, [lost | {"measured_in": "renderer"}], got)
+    assert engineer.apply(score, moves)["master"] == {"lufs": -8.5, "clip_db": 1.5}
