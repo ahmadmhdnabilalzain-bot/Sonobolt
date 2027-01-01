@@ -12,7 +12,7 @@ import soundfile as sf
 
 pytest.importorskip("djai.lean.producer.render", reason="the delivery stands on the material reader and the renderer")
 
-from djai.lean.producer import delivery, render, sound_registry
+from djai.lean.producer import delivery, render
 
 RATE, BPM, BARS, BEAT0 = 44100, 100.0, 10, 13230
 
@@ -54,8 +54,9 @@ def made_song(folder, figure=True):
     (folder / "song.json").write_text(json.dumps({"no": "7", "bpm": BPM, "beat0": BEAT0, "bars": BARS, "scale": 1 / 32767}))
 
 
-def pick(kind, role, low=0, high=127):
-    return next(n for n, s in sorted(sound_registry.sounds().items()) if s.kind == kind and s.role == role and s.ready() and s.low <= low and s.high >= high)
+# Synthesised sounds, named: what is "first by name" changes with the recorded packs installed, and a recorded brass stab's
+# overtones read as another key.
+KICK, LEAD, BASS, PAD = "kick.afro", "bell.fm", "bass.808", "chords.supersaw"
 
 
 def score(**changes):
@@ -63,11 +64,11 @@ def score(**changes):
     out = {"bpm": 120, "bars": 16, "key": "A minor",
            "sections": [{"name": "i", "kind": "intro", "from": 1, "to": 3, "energy": 0.3}, {"name": "c", "kind": "chorus", "from": 3, "to": 9, "energy": 0.9},
                         {"name": "o", "kind": "outro", "from": 9, "to": 17, "energy": 0.3}],
-           "tracks": [{"name": "kick", "sound": pick("drum", "kick"), "play": [{"pattern": "X...x...x...x...", "from": 1, "to": 17}]},
-                      {"name": "lead", "sound": pick("notes", "lead", 60, 84), "play": [{"tune": NAME["sung"], "from": 3, "to": 9}]},      # the line the singer sings
-                      {"name": "bass", "sound": pick("notes", "bass", 40, 45),
+           "tracks": [{"name": "kick", "sound": KICK, "play": [{"pattern": "X...x...x...x...", "from": 1, "to": 17}]},
+                      {"name": "lead", "sound": LEAD, "play": [{"tune": NAME["sung"], "from": 3, "to": 9}]},      # the line the singer sings
+                      {"name": "bass", "sound": BASS,
                        "play": [{"notes": [[1, 1, 7, "A2", 0.9], [1, 9, 7, "E2", 0.9]], "bars": 1, "from": 1, "to": 17}]},
-                      {"name": "pad", "sound": pick("notes", "chords", 57, 64), "play": [{"notes": held("A3", "C4", "E4"), "bars": 1, "from": 1, "to": 17}]},
+                      {"name": "pad", "sound": PAD, "play": [{"notes": held("A3", "C4", "E4"), "bars": 1, "from": 1, "to": 17}]},
                       {"name": "voice", "part": "voice", "play": [{"take": [3, 9], "at": 3}]}]}
     return {**copy.deepcopy(out), **changes}
 
