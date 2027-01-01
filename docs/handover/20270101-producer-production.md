@@ -2,7 +2,7 @@
 
 ## What it is
 
-- `src/djai/lean/knowledge/topics/production.toml`: 99 entries, stage `remix`, `do` written in the score's words.
+- `src/djai/lean/knowledge/topics/production.toml`: 100 entries, stage `remix`, `do` written in the score's words.
 - `docs/research/PRODUCTION-CRAFT.md`: sources, numbers, disagreements, gaps.
 - The joint (asked by the lead):
   - `knowledge/__init__.py`: styles `club` and `afro house` (`afro house` counts as `house`), `PRODUCER`, `DJ_STAGES`, `DJ_STEPS`,
@@ -41,7 +41,16 @@ The producer reads with `knowledge.catalogue("remix")` and `knowledge.entries(id
 Implemented; nothing measured on songs by me, nothing accepted by ear. No source page could be opened. Most figures in `listen_for`
 are mine. The device check proves that names and ranges exist, not that a setting sounds right.
 
+## Calibration against the four remixes (asked by the lead)
+
+- Result and proposed values: `docs/research/PRODUCTION-CRAFT.md`, "The four remixes as a reference".
+- `tools/analysis/producer_reference.py MIX.wav FROM_S TO_S` measures any passage the same way; tested in
+  `tests/test_lean_producer_production.py`.
+- How: each style's example score on a real song (booth folder built with `mend=False`, `sections=False`), its drops measured; a
+  least-squares fit of role levels, master tilt and one kick cut on the tracks' band shares; then full re-renders. The fit and
+  render scripts were throwaway and are not in Git.
+
 ## Missing
 
 - Section loudness of the four example remixes, for `production.contrast-in-db`.
-- The renderer as pushed (`3d044f69`) does not apply `strip` or the usual chains yet; the entries assume the score's contract.
+- A re-check once the devices and style builders have taken values, with `tunes.py` joined.
