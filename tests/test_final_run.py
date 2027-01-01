@@ -38,6 +38,11 @@ def test_ten_machines_cover_the_list_once():
     assert F.wanted(args) == [12, 123, 2]
 
 
+def test_the_slow_songs_of_this_machine_are_built_first_after_the_machine_test():
+    args = F.parser().parse_args(["list", "--songs", "1-9", "--also", "123", "--first", "7,3,200"])
+    assert F.wanted(args) == [123, 3, 7, 1, 2, 4, 5, 6, 8, 9]              # 200 is not one of this machine's songs
+
+
 def test_it_starts_only_on_the_untouched_engine():
     def git(head=COMMIT, dirty=""):
         return lambda *a: head if a[0] == "rev-parse" else dirty

@@ -634,6 +634,7 @@ def parser() -> argparse.ArgumentParser:
         p.add_argument("--songs", required=True, help="store numbers, as 1-40,57,60-99, or a file that holds them")
         p.add_argument("--share", default="1/1", help="i/n: this machine takes every n-th number from the i-th on")
         p.add_argument("--also", default="", help="numbers this machine builds first, whatever its share: an approved song, as a test of the machine")
+        p.add_argument("--first", default="", help="of this machine's songs, build these first (after --also): the ones that need several grids")
         if name == "run":
             p.add_argument("--commit", required=True, help="the engine commit of the run")
             p.add_argument("--contains", action="append", default=[], metavar="SHA", help="a commit the engine must hold, beside the ones the tool names itself")
@@ -660,7 +661,9 @@ def parser() -> argparse.ArgumentParser:
 def wanted(args) -> list[int]:
     text = Path(args.songs).read_text(encoding="utf-8").replace("\n", ",") if Path(args.songs).is_file() else args.songs
     first = numbers(args.also) if args.also else []
-    return [*first, *(n for n in share(numbers(text), args.share) if n not in first)]
+    mine = share(numbers(text), args.share)
+    slow = set(numbers(args.first)) if args.first else set()
+    return [*first, *(n for n in sorted(mine, key=lambda n: n not in slow) if n not in first)]
 
 
 def main(argv: list[str] | None = None) -> int:
