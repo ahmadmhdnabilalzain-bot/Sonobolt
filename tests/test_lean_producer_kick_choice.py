@@ -26,13 +26,12 @@ def test_the_note_lies_in_the_styles_range_and_in_the_chord_when_one_of_it_does(
             assert C.pitch_class(name) in C.triad(key), (key, name)
 
 
-def test_club_and_house_take_the_chord_note_nearest_54_hz_and_afro_the_one_nearest_40():
-    """Released remixes' kick bodies lie at 60, 54, 48, 54 and 47 Hz; the one Afro house example is strongest at 40."""
-    for style in ("club", "house", "amapiano"):
+def test_every_style_takes_the_chord_note_nearest_54_hz():
+    """Released remixes' kick bodies lie at 60, 54, 48, 54 and 47 Hz. Afro house too, until a second source says otherwise."""
+    for style in ("club", "house", "afro_house", "amapiano"):
         assert C.note_for("G minor", style=style) == (pytest.approx(58.27, abs=0.05), "Bb"), style
     assert C.note_for("A minor", style="club") == (pytest.approx(55.0, abs=0.05), "A")
-    assert C.note_for("G minor", style="afro_house") == (pytest.approx(49.0, abs=0.05), "G")        # the D below 38 Hz is none
-    assert C.note_for("A minor", style="afro_house")[0] == pytest.approx(41.2, abs=0.05)            # the fifth, E1
+    assert C.note_for("A minor", style="afro_house") == (pytest.approx(55.0, abs=0.05), "A")
 
 
 def test_a_third_no_loud_chord_holds_is_still_taken_and_is_said():
@@ -48,7 +47,7 @@ def test_judging_a_note_one_rule_for_tool_check_and_gate():
     wrong, doubt = C.judge_note(49.0, "A minor", style="club")
     assert wrong is None and "not a note of A minor" in doubt
     wrong, doubt = C.judge_note(64.0, "C major", style="afro_house")
-    assert wrong is None and "38 to 52" in doubt
+    assert wrong is None and "38 to 62" in doubt
 
 
 def test_chords_of_the_score_say_which_chord_is_home():

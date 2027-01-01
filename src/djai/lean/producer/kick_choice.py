@@ -3,7 +3,7 @@
     python -m djai.lean.producer.kick_choice "G minor" [--bpm 125] [--style club] [--bass bass.sub]
 
 From the key, the chords, the tempo and the style: the style's kick, tuned to the note of the home chord nearest 54 Hz
-(40 in Afro house) within 38 to 66 Hz (``note_for`` and ``judge_note`` are the one rule for notes), its click, body and length checked
+within 38 to 66 Hz (``note_for`` and ``judge_note`` are the one rule for notes), its click, body and length checked
 on the hit itself, lined up in phase with the bass note under it and set in level against that bass. A kick without an
 audible click, without a body, ringing over the next beat or outside 38 to 66 Hz is refused in words; one off the chord
 is said, not refused.
@@ -33,11 +33,11 @@ MIN_CLICK_DB = {"club": -33.0, "house": -33.0, "afro": -37.0, "amapiano": -40.0,
 # Hz. The outer limits and the clicks (-23 to -33 dB) are as read from seven released remixes (bodies at 38 to 60 Hz, one
 # of them no note of its key); each style's own range is our choice inside them and only says what is worth a look.
 LIMITS_HZ = (38.0, 66.0)
-RANGES = {"club": (45.0, 62.0), "house": (43.0, 62.0), "afro": (38.0, 52.0), "amapiano": (38.0, 62.0), "reggaeton": (45.0, 66.0),
+RANGES = {"club": (45.0, 62.0), "house": (43.0, 62.0), "afro": (38.0, 62.0), "amapiano": (38.0, 62.0), "reggaeton": (45.0, 66.0),
           "khaleeji": (45.0, 62.0)}
-# where released kicks gather: five released bodies at 47, 48, 54, 54 and 60 Hz; the one Afro house example is strongest at 40
-CENTRE_HZ = {"afro": 40.0}
-CENTRE_ELSE = 54.0
+# where released kicks gather: five released bodies at 47, 48, 54, 54 and 60 Hz. The one Afro house example is steady at
+# 39 Hz, but in its bass part: the kick's tail or a held bass note, not known. So Afro house has no centre of its own.
+CENTRE_HZ = 54.0
 SUSTAIN = {"club": 0.7, "house": 0.5, "afro": 0.65, "amapiano": 0.0, "reggaeton": 0.4, "khaleeji": 0.5}
 CLICK = {"club": 0.35, "house": 0.35, "afro": 0.25, "amapiano": 0.12, "reggaeton": 0.35, "khaleeji": 0.35}
 BODY_DB = -20.0         # the low band's level 100 ms after the strike, against its loudest
@@ -89,10 +89,9 @@ def _within(pc: int, low: float, high: float) -> float | None:
 
 def note_for(key: str, chords: Sequence = (), style: str = "club") -> tuple[float, str]:
     """``(Hz, name)`` of the kick: the note of the home chord (root, third or fifth) within 38 to 66 Hz that lies nearest
-    the style's centre, 54 Hz and in Afro house 40. A third a loud chord does not hold is taken too; ``judge_note`` says it."""
-    centre = CENTRE_HZ.get(KIT.get(style, style), CENTRE_ELSE)
+    54 Hz. One rule for every ``style``. A third a loud chord does not hold is taken too; ``judge_note`` says it, by the style's range."""
     notes = [(hz, NAMES[pc]) for pc in _chord(home(chords) or key) if (hz := _within(pc, *LIMITS_HZ))]
-    return min(notes, key=lambda note: abs(np.log2(note[0] / centre)))
+    return min(notes, key=lambda note: abs(np.log2(note[0] / CENTRE_HZ)))
 
 
 def judge_note(hz: float, key: str, chords: Sequence = (), style: str = "club", loud: Sequence[str] = ()) -> tuple[str | None, str | None]:
@@ -349,7 +348,7 @@ def choose(key: str, chords: Sequence = (), bpm: float = 124, style: str = "club
 def said(got: dict, key: str, bass: str | None, written: bool = False) -> str:
     values = ", ".join(f'"{k}": {v:g}' for k, v in got["values"].items())
     out = [f"kick for {key}: {got['note']} at {got['hz']:.2f} Hz (the note of the home chord {got['chord']} nearest where "
-           "released kicks of this style gather). Your score writes other chords? Ask again with them.",
+           "released kicks gather). Your score writes other chords? Ask again with them.",
            f'Write on the kick track: "sound": "{got["sound"]}", "values": {{{values}}}, "level": {got["level"]:g}']
     if got.get("stand_in"):
         out.append(f"{got['stand_in']} is not ready here, its recordings are not fetched (python -m djai.lean.producer.packs fetch): "

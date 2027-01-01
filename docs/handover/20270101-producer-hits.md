@@ -147,10 +147,11 @@ bass had emptied 315 to 630 Hz). 315 to 630 Hz is still under the released passa
 
 ### The kick note, one rule (`kick_choice.note_for`, `judge_note`, `kick_range`)
 
-38 to 66 Hz. The kick takes the note of the home chord (root, third or fifth) nearest 54 Hz, and in Afro house nearest
-40 (the lead's ruling: five released kick bodies at 47 to 60, and the one Afro house example strongest at 40). Each style's
+38 to 66 Hz. The kick takes the note of the home chord (root, third or fifth) nearest 54 Hz, in every style (the lead's
+ruling: five released kick bodies at 47 to 60). The one Afro house example is steady at 38 to 39 Hz, but in its bass part:
+the kick's tail or a held bass note, not known, so it moves nothing until a second source says so. Each style's
 range only says what is worth a look, as does a third a loud chord does not hold. Under song 66 (G minor) the club kick is
-Bb at 58 again, not G at 49, with the click and the held body; Afro house keeps G. `checks.kick_sound` still refuses that
+Bb at 58 again, not G at 49, with the click and the held body, in Afro house too. `checks.kick_sound` still refuses that
 Bb (its own rule, and bar 80's chord lacks the third).
 
 For a score with `"bass_line": true` the chooser now says that those tracks set their own level and ducking, instead of
@@ -181,13 +182,11 @@ cause. Measured on each kick's first 120 ms, as energy under the weight:
 | our kit kicks before (G minor, 128) | -7.2 to -9.3 | -4.5 to -7.0 |
 | our kit kicks now | -10.2 to -10.7 | -7.1 to -8.0 |
 
-- `dip_db` on the kit kicks: a bell at 260 Hz (q 0.8), by style: club 2.5, house 2, afro 1.5,
-  amapiano 6, reggaeton 4.5, khaleeji 3. It comes before the click is added. 0 turns it off.
-- In an 8-bar beat under song 66 the drums above 150 Hz fall only 0.6 dB (club), 0.4 (house) and
-  1.9 (amapiano); the kick's 40-120 Hz rises 0.2 to 1.1 dB, because the renderer balances by
-  loudness. A 9 dB cut would take only 1.6 to 1.8 dB, so the sound alone does not free 3 dB for a
-  lead: the rest is the level of the drum bus.
-- At 315 to 630 Hz, where the beats are already thin, the cut costs 0.3 to 0.9 dB in the 8-bar beats.
-- By the one released kick ours were heavier, by 1 to 3.5 dB, so the cut stays. One kick makes no range: six other released
-  kick bodies are listed in `standards.toml`, none with this share. To undo: set `DIP_DB` in `drum_kits.py` to 0.
+- `dip_db` on the kit kicks: a switch, a bell at 260 Hz (q 0.8) put in before the click. **It stands at 0 in every style
+  (the lead's ruling): released range not known, n=1.** "Our kit kicks now" above is with club 2.5, house 2, afro 1.5,
+  amapiano 6, reggaeton 4.5, khaleeji 3, as measured; as shipped they are the "before" row.
+- With those values, in an 8-bar beat under song 66, the drums above 150 Hz fell only 0.6 dB (club), 0.4 (house) and 1.9
+  (amapiano), and 315 to 630 Hz, where the beats are already thin, lost 0.3 to 0.9 dB.
+- In other released remixes the splitter puts the kick's lows into the bass part, so no range can be read there (lead).
+  The rule is now: a lead at least 3 dB over the drums from 500 Hz up.
 - Not measured: lead against drums on songs 99 and 100. Nobody has heard these kicks.
