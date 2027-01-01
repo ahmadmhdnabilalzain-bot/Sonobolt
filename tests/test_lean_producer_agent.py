@@ -262,25 +262,24 @@ def test_a_call_that_fails_after_it_was_paid_is_counted(tmp_path):
     assert run(tmp_path, Model(hand_in(remix(), content=True)))["usd"] == 3.0
 
 
-def test_the_ears_are_used_only_when_given_and_their_faults_count(tmp_path):
-    heard = []
-
-    def hear(rendered, s, material):
-        heard.append(label(s))
-        return [Line("heard: the drop", "fault" if label(s) == "one" else "ok", 1, "the drop does not lift")]
-
-    model = Model(hand_in(remix(name="one"), content=True), hand_in(remix(name="two"), content=True))
-    made = run(tmp_path, model, hear=hear)
-    assert made["done"] and heard == ["one", "two"] and "does not lift" in model.asked[1][1]
+def test_no_listener_judges_a_remix(tmp_path):
+    ears = Judge()
+    model = Model(hand_in(remix(name="one")), hand_in(remix(name="two"), content=True))
+    made = run(tmp_path, model, hear=ears)
+    assert made["done"] and ears.heard == [] and ears.gated == []             # not a score, not the run
+    assert made["taste"]["verdict"] == "not judged" and json.loads((tmp_path / "out" / "result.json").read_text())["taste"] == made["taste"]
+    assert not any(x["name"] == "heard" for t in made["turns"] for x in t["lines"])
 
 
-def test_ears_that_fail_are_not_measured_not_passed(tmp_path):
-    def hear(rendered, s, material):
-        raise RuntimeError("the listener did not answer")
+def test_ears_that_fail_before_the_build_do_not_stop_the_run(tmp_path):
+    class Deaf(Judge):
+        def meet(self, material):
+            raise RuntimeError("the listener did not answer")
 
-    model = Model(hand_in(remix(), content=True))
-    made = run(tmp_path, model, hear=hear, turns=1)
-    assert made["turns"][0]["lines"][-1]["state"] == "not measured" and "did not answer" in made["turns"][0]["lines"][-1]["text"]
+        know = meet
+
+    made = run(tmp_path, Model(hand_in(remix(), content=True)), hear=Deaf())
+    assert made["done"] and not (tmp_path / "out" / "know.json").is_file()
 
 
 @pytest.mark.parametrize("answer", ['```json\n{"score": {"bars": 1}}\n```', 'Here it is: {"score": {"bars": 1}} - done.'])
@@ -499,12 +498,11 @@ def test_decisions_out_of_form_do_not_stop_the_run(tmp_path):
 
 
 def test_the_ears_are_not_called_once_the_cap_is_reached(tmp_path):
-    def hear(rendered, s, material):
-        raise AssertionError("asked over the cap")
-
-    model = Model(hand_in(remix(), content=True), usd=2.0)
-    made = run(tmp_path, model, hear=hear, cap_usd=1.5 + 0.5)
-    assert made["turns"][0]["lines"][-1] == {"name": "heard", "state": "not measured", "bar": None, "text": "the cap of $2.00 is reached"}
+    ears = Judge()
+    (tmp_path / "out").mkdir()
+    (tmp_path / "out" / "spent.jsonl").write_text('{"who": "producer", "usd": 2.0}\n')
+    run(tmp_path, Model(), hear=ears, cap_usd=2.0)
+    assert ears.met == 0 and ears.knew == 0
 
 
 def test_what_the_renderer_warns_of_reaches_him_as_not_passed(tmp_path):
@@ -592,31 +590,28 @@ def test_the_ears_hear_the_original_once_and_he_reads_it_with_the_song(tmp_path)
     assert ears.met == 1 and "a sung hook" in model.asked[0][0] and made["usd"] == 0.01
 
 
-def test_the_ways_of_a_rehearsal_are_compared_by_ear_not_heard_one_by_one(tmp_path):
+def test_the_ways_of_a_rehearsal_are_not_ranked_by_the_listener(tmp_path):
     ears = Listener()
-    wish = {"rehearse": {"from": 1, "to": 3, "base": remix(name="one"), "ways": {"plain": {}, "two": {"why": {"name": "two"}}, "three": {"why": {"name": "three"}}}}}
+    wish = {"rehearse": {"from": 1, "to": 3, "base": remix(name="one"), "ways": {"plain": {}, "two": {"why": {"name": "two"}}}}}
     model = Model(json.dumps(wish), hand_in(remix(name="signed"), content=True))
     run(tmp_path, model, hear=ears)
-    assert len(ears.compared) == 2 and ears.heard == ["signed"]
-    asked = model.asked[1][1]
-    assert 'BY EAR "plain" (a) against "two" (b): b in both orders' in asked and '(b)' in asked and '"three"' in asked
+    assert ears.compared == [] and ears.heard == [] and "BY EAR" not in model.asked[1][1] and 'WAY "two"' in model.asked[1][1]
 
 
-def test_the_command_binds_the_ears_and_counts_what_they_cost(command, tmp_path, monkeypatch):
-    ears = SimpleNamespace(usd=0.0)
+def test_the_command_binds_the_ears_for_what_is_asked_before_the_build_and_counts_the_cost(command, tmp_path, monkeypatch):
+    ears = SimpleNamespace(usd=0.0, cap_usd=3.0)
 
-    def hear(rendered, s, material, ask):
+    def meet(material, ask):
         ask.usd += 0.02
-        return []
+        return "met"
 
-    ears.cap_usd = 3.0
-    module = SimpleNamespace(from_environment=lambda folder, cap_usd: ears, hear=hear, meet=lambda material, ask: "met",
-                             compare=lambda a, b, question, ask: SimpleNamespace(text="no answer"))
-    monkeypatch.setattr(brief, "optional", lambda name: module if name == "hearing" else None)
+    module = SimpleNamespace(from_environment=lambda folder, cap_usd: ears, meet=meet)
+    taste = SimpleNamespace(know=lambda material, ask: {"text": "known"})
+    monkeypatch.setattr(brief, "optional", lambda name: module if name == "hearing" else taste if name == "taste" else None)
     monkeypatch.setenv("DJAI_LISTENER", "qwen")
     bound = command._ears(tmp_path, 3.0)
-    assert bound(None, {}, None) == [] and bound.spent == [{"usd": 0.02}]
-    assert bound.meet(None) == "met" and bound.compare(None, None) == "no answer"
+    assert bound.meet(None) == "met" and bound.spent == [{"usd": 0.02}] and bound.know(None) == {"text": "known"}
+    assert not hasattr(bound, "gate") and not hasattr(bound, "compare")
 
 
 def test_hearing_asked_for_without_a_listener_is_said_not_ignored(command, tmp_path, capsys, monkeypatch):
@@ -669,8 +664,8 @@ def test_what_the_checks_and_ears_did_not_pass_picks_the_knowledge_for_it():
     def line(name, state="fault"):
         return {"name": name, "state": state, "bar": None, "text": ""}
 
-    assert agent._symptoms([line("drums_time"), line("pitch_clash"), line("ears_natural"), line("muddy"), line("tension", "unsure"),
-                            line("hook", "ok")]) == {"off_beat", "key_clash", "sounds_artificial", "muddy"}
+    assert agent._symptoms([line("drums_time"), line("pitch_clash"), line("sibilance"), line("muddy"), line("tension", "unsure"),
+                            line("hook", "ok")]) == {"off_beat", "key_clash", "harsh", "muddy"}
     assert agent._symptoms([line("tension", "unsure"), line("energy_sections", "unsure")]) == {"dull", "energy_drop"}
     assert set(agent.SYMPTOM_OF.values()) <= set(knowledge.SYMPTOMS) | set(knowledge.CHECKS)
 
@@ -744,16 +739,16 @@ def greedy_ears(monkeypatch, command):
     def from_environment(folder, cap_usd):
         return SimpleNamespace(cap_usd=cap_usd, usd=0.0, folder=folder, asked=0)
 
-    def hear(rendered, s, material, ask):
+    def meet(material, ask):
         while True:
             ask.asked += 1
             try:
-                ledger = song_budget.Ledger(ask.folder / "ears_spend.json", f"clip{ask.asked}{id(s)}", ask.cap_usd, ask.cap_usd)
+                ledger = song_budget.Ledger(ask.folder / "ears_spend.json", f"clip{ask.asked}", ask.cap_usd, ask.cap_usd)
                 ledger.reserve(0.25)
             except listen_api.ListenerOff:
-                return [Line("ears", "not measured", None, "the ears' cap is reached")]
+                return "NOT HEARD: the ears' cap is reached"
 
-    module = SimpleNamespace(from_environment=from_environment, hear=hear, meet=lambda m, ask: "NOT HEARD", compare=None)
+    module = SimpleNamespace(from_environment=from_environment, meet=meet)
     monkeypatch.setattr(brief, "optional", lambda name: module if name == "hearing" else None)
     monkeypatch.setenv("DJAI_LISTENER", "qwen")
 
@@ -769,7 +764,7 @@ def test_the_thinking_and_the_ears_together_never_pass_the_total(command, tmp_pa
     listened = json.loads(ledger.read_text())["run_usd"] if ledger.is_file() else 0.0
     assert made["usd"] <= cap + 1e-9 and listened <= ears_cap + 1e-9
     assert made["usd"] >= listened and "cap" in made["stopped"]
-    if cap >= 2:
+    if cap - ears_cap >= 2:                      # the ears are asked first now: what is theirs is gone before he thinks
         assert sum(t["kind"] == "score" for t in made["turns"]) >= 1          # the money is used, not only guarded
 
 
@@ -1087,7 +1082,7 @@ def test_the_rules_have_an_allowance_of_their_own_and_the_run_ends_honestly_when
 def test_the_reference_desk_is_read_after_a_remix_is_played(tmp_path, monkeypatch):
     real = brief.optional
     desk = SimpleNamespace(report=lambda s, rendered: "reference: 1 passage; the bass is 4 dB under theirs")
-    monkeypatch.setattr(brief, "optional", lambda name: desk if name == "reference" else real(name))
+    monkeypatch.setattr(brief, "optional", lambda name: desk if name == "reference" else None if name == "standards" else real(name))
     model = Model(hand_in(remix(name="a")), hand_in(remix(name="b"), content=True))
     run(tmp_path, model)
     assert "the bass is 4 dB under theirs" in model.asked[1][1]
@@ -1216,7 +1211,7 @@ def test_the_desk_of_standards_speaks_in_place_of_the_examples_when_it_is_there(
               reference=SimpleNamespace(report=lambda s, r: "reference: examples only"))
     model = Model(hand_in(remix(name="a")), hand_in(remix(name="b"), content=True))
     run(tmp_path, model)
-    assert "standards: the low end is over" in model.asked[1][1] and "examples only" not in model.asked[1][1]
+    assert "standards: the low end is over" in model.asked[1][1] and "reference: examples only" not in model.asked[1][1]
 
 
 def test_the_engineer_can_be_asked_to_improve_the_last_score(tmp_path, monkeypatch):
@@ -1256,11 +1251,11 @@ def test_forms_and_the_instruments_that_fit_are_tools_when_their_parts_are_there
 
 
 class Judge(Listener):
-    """Ears that also know the song before the plan and judge the run after it."""
+    """Ears that also know the song before the plan; ``gate`` is what the run must no longer call."""
 
-    def __init__(self, verdict="passed", text=""):
+    def __init__(self):
         super().__init__()
-        self.verdict, self.text, self.gated, self.knew = verdict, text, [], 0
+        self.gated, self.knew = [], 0
 
     def know(self, material):
         self.knew += 1
@@ -1268,76 +1263,73 @@ class Judge(Listener):
         return {"text": "THE ORIGINAL, HEARD PASSAGE BY PASSAGE: family khaleeji", "passages": [{"carrier": "oud"}]}
 
     def gate(self, out, folder, originals=()):
-        self.gated.append((Path(out).name, Path(folder).name, list(originals)))
-        self.spent.append({"usd": 0.02})
-        winner = {"winner": True}
-        (Path(out) / "best_score.json").write_text(json.dumps(winner))
-        return {"ok": self.verdict == "passed", "verdict": self.verdict, "why": "a reason", "text": self.text, "chosen": "own hook"}
+        self.gated.append(Path(out).name)
+        return {"verdict": "passed"}
 
 
 def _delivering(monkeypatch):
     called = []
-    _stand_in(monkeypatch, delivery=SimpleNamespace(make=lambda out, folder: called.append(1) or {"ok": True, "folder": "d"}))
+
+    def make(out, folder):
+        called.append(1)
+        (Path(out) / "delivery").mkdir(exist_ok=True)
+        return {"ok": True, "folder": str(Path(out) / "delivery")}
+
+    _stand_in(monkeypatch, delivery=SimpleNamespace(make=make))
     return called
 
 
-def test_the_song_is_known_by_ear_before_the_plan_and_the_gate_hears_the_run_after_the_checks(tmp_path, monkeypatch):
-    called = _delivering(monkeypatch)
+def test_the_song_is_heard_before_the_plan_and_neither_is_paid_twice(tmp_path):
     ears, model = Judge(), Model(hand_in(remix(), content=True))
     made = run(tmp_path, model, hear=ears)
-    assert "HEARD PASSAGE BY PASSAGE" in model.asked[0][0] and ears.knew == 1
-    assert ears.gated == [("out", "07", ["oud"])] and made["taste"]["verdict"] == "passed" and called and made["usd"] == 0.04
-    again = run(tmp_path, Model(), hear=ears)
-    assert ears.knew == 1 and len(ears.gated) == 1 and again["taste"]["verdict"] == "passed"    # neither is paid twice
-    assert json.loads((tmp_path / "out" / "best_score.json").read_text()) == {"winner": True}   # and the gate's choice stays
+    assert "HEARD PASSAGE BY PASSAGE" in model.asked[0][0] and "a sung hook" in model.asked[0][0]
+    assert (ears.met, ears.knew) == (1, 1) and made["usd"] == 0.02
+    run(tmp_path, Model(), hear=ears)
+    assert (ears.met, ears.knew) == (1, 1)
 
 
-@pytest.mark.parametrize("verdict", ["refused", "not judged"])
-def test_a_remix_the_gate_does_not_pass_is_not_delivered_and_the_customer_is_told(tmp_path, monkeypatch, verdict):
-    called = _delivering(monkeypatch)
-    made = run(tmp_path, Model(hand_in(remix(), content=True)), hear=Judge(verdict, "We could not make this one well enough."))
-    assert not called and not made["done"] and made["refusal"] == "We could not make this one well enough."
-    assert made["delivery"]["ok"] is False and "a reason" in made["delivery"]["why"][0]
-    assert json.loads((tmp_path / "out" / "result.json").read_text())["refusal"] == made["refusal"]
-
-
-def test_without_ears_the_gate_is_said_not_to_have_listened_and_a_gate_that_fails_is_no_pass(tmp_path, monkeypatch):
+def test_the_delivery_says_the_taste_was_not_judged(tmp_path, monkeypatch):
     called = _delivering(monkeypatch)
     made = run(tmp_path, Model(hand_in(remix(), content=True)))
-    assert made["taste"]["verdict"] == "not listened" and called and "refusal" not in made
-
-    class Broken(Judge):
-        def gate(self, out, folder, originals=()):
-            raise OSError("the line dropped")
-
-    called.clear()
-    made = run(tmp_path / "other", Model(hand_in(remix(), content=True)), hear=Broken())
-    assert made["taste"]["verdict"] == "not judged" and "the line dropped" in made["taste"]["why"] and not called and made["refusal"]
+    assert called and made["delivery"]["ok"] and "refusal" not in made
+    assert (tmp_path / "out" / "delivery" / "TASTE.txt").read_text().startswith("taste: not judged")
 
 
-def test_the_command_binds_the_gate_and_says_the_refusal_last(command, tmp_path, monkeypatch, capsys):
-    ears = SimpleNamespace(usd=0.0, cap_usd=3.0)
-    asked = []
+def test_what_he_reads_claims_no_listeners_approval(keys):
+    said = brief.text(brief.blocks("t", Song(), protocol=agent.protocol(order=True), order=True))
+    for claim in ("listening model hear", "heard when the ears", "the ears or a person", "listen, revise", "BY EAR"):
+        assert claim not in said
+    assert "No listener judges" in said and "your own reasons and the measured checks" in said
 
-    def gate(out, folder, ask, originals=()):
-        ask.usd += 0.03
-        asked.append(originals)
-        return {"verdict": "refused"}
 
-    module = SimpleNamespace(from_environment=lambda folder, cap_usd: ears, hear=None, meet=None, compare=None)
-    taste = SimpleNamespace(know=lambda material, ask: {"text": "known"}, gate=gate)
-    monkeypatch.setattr(brief, "optional", lambda name: module if name == "hearing" else taste if name == "taste" else None)
-    monkeypatch.setenv("DJAI_LISTENER", "qwen")
-    bound = command._ears(tmp_path, 3.0)
-    assert bound.know(None) == {"text": "known"} and bound.gate("out", "07", ["oud"]) == {"verdict": "refused"}
-    assert asked == [("oud",)] and bound.spent == [{"usd": 0.03}]
-
+def test_the_command_says_that_the_taste_was_not_judged(command, tmp_path, monkeypatch, capsys):
     def make(*a, **k):
-        return {"done": False, "turns": [], "best": 1, "stopped": "signed", "usd": 0.1, "ask": [],
-                "delivery": {"ok": False, "why": ["not passed"]}, "refusal": "We could not make this one."}
+        return {"done": True, "turns": [], "best": 1, "stopped": "signed", "usd": 0.1, "ask": [],
+                "delivery": {"ok": True, "folder": "d"}, "taste": {"verdict": "not judged", "why": "no listener is trusted"}}
 
     monkeypatch.setattr(agent, "make", make)
     monkeypatch.setenv("DJAI_PRODUCER_MODEL", "the-pinned-one")
     monkeypatch.setattr(command, "door", lambda name, prices: Model())
-    assert command.main(["make", str(tmp_path / "07"), "--out", str(tmp_path / "o")]) == 1
-    assert capsys.readouterr().out.rstrip().endswith("TO THE CUSTOMER: We could not make this one.")
+    assert command.main(["make", str(tmp_path / "07"), "--out", str(tmp_path / "o")]) == 0
+    assert "taste: not judged (no listener is trusted)" in capsys.readouterr().out
+
+
+def test_the_kick_chooser_is_given_the_whole_bass_track(monkeypatch):
+    got = []
+    _stand_in(monkeypatch, kick_choice=SimpleNamespace(tool=lambda m, key=None, style="club", bpm=None, bass="bass.sub", line=None:
+                                                       got.append(line) or "a kick"))
+    agent.look(Song(), [{"tool": "kick_choice", "args": {"line": {"name": "bass", "sound": "bass.sub"}}}, {"tool": "kick_choice"}])
+    assert got == [{"name": "bass", "sound": "bass.sub"}, None]
+
+
+
+def test_the_styles_that_suit_the_song_are_a_tool_and_the_brief_says_another_needs_its_reason(monkeypatch):
+    suits = SimpleNamespace(names=lambda: ["a"], manual=lambda name, variant=None: "STYLE a: the a one\nWORDS", fits=lambda m: [("a", 0.9, "x")],
+                            tool=lambda m, mood="", hand_drums="": f"STYLES for this song ({mood}, {hand_drums})")
+    _stand_in(monkeypatch, styles=suits)
+    assert "(joyful, yes)" in agent.look(Song(), [{"tool": "suits", "args": {"mood": "joyful", "hand_drums": "yes"}}])
+    assert "- suits:" in agent.tools_manual()
+    said = brief.text(brief.blocks("t", Song(), protocol="p"))
+    assert '"suits" tool' in said and 'needs a top-level "why"' in said
+    del suits.tool
+    assert "- suits:" not in agent.tools_manual() and '"suits" tool' not in brief.text(brief.blocks("t", Song(), protocol="p"))
