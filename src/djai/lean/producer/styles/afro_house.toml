@@ -638,16 +638,16 @@ notes = [[1, 3, 1, 0.8], [1, 7, 1, 0.7], [1, 11, 1, 0.8], [1, 15, 1, 0.7]]    # 
 
 # ---- hook ----
 [hook]
-sounds = ["pluck", "string.oud", "string.qanun", "strings.violin", "mallet.marimba", "mallet.made_marimba", "mallet.kalimba", "mallet.made_kalimba", "wind.flute", "lead.flute", "lead"]    # S3, S5, S6
+sounds = ["pluck", "synth.pluck_wood", "zither.qanun", "strings.violin", "mallet.marimba", "mallet.made_marimba", "mallet.kalimba", "mallet.made_kalimba", "wind.flute", "lead.flute", "lead"]    # S3, S5, S6
 octave = [0, 1]
-words = """The song's own tune, cut down to its long and strong notes ("simple"), on a wooden or plucked sound or a flute (an
-oud or ney for an Arabic song if the studio has one), with a dotted-eighth echo (S3). When no tune was read from the song, write a
+words = """The song's own tune, cut down to its long and strong notes ("simple"), on a wooden or plucked sound or a flute (for
+an Arabic song the recorded zither.qanun), with a dotted-eighth echo (S3). When no tune was read from the song, write a
 short figure of your own on the chord's tones (3-3-2 against the kick) and let the singer be what is recognised (S26). Where the singer sings, it rests or
 answers in the gap; it carries the tune alone in the melodic kind's breaks. The other hook is the voice itself: chops of half a
 beat to two beats of one word or syllable as "chop." sounds, placed off the beat as a percussion layer and a call-and-response
 chant (S9, S10); keep the full line for the verse and the break (S12). Quarter tones: write them as notes with -50, never round
 them to a semitone (S14).
-For an Arabic song the drop is the singer stopping and an ornamented string line (oud or violin) taking over; the drop need
+For an Arabic song the drop is the singer stopping and an ornamented string line (zither.qanun or strings.violin) taking over; the drop need
 not be louder than the singing (S27)."""
 
 # ---- arrangements (2:30 to 4:00 at 122; club versions are longer, S3) ----
