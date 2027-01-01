@@ -172,37 +172,64 @@ with word timings, only those from bar 31 lose more than 8 dB (15 to 16), being 
 bars. The report probably came from an older join.
 
 ## Loops and chops (board row 10)
-`voice_loops`: lines run from pause to pause (0.5 to 4.25 bars), so a take of one cuts no word. They are ranked only by
-what can be read, in this order of weight: sung again elsewhere, in a chorus or on the hook, little music leaking round
-it, a steady pitch where it would be chopped, sits in 1, 2 or 4 bars, starts on a beat or its "and", sung strongly. Each
-comes with its timed words, and the producer chooses among the best five:
+`voice_loops`: lines run from pause to pause (0.5 to 4.25 bars), so a take of one cuts no word. Where a singer hardly stops
+(a long stretch with no usual pause), shorter breaths are used too, never inside a timed word; such a line says so.
+Ranked only by what can be read: sung again elsewhere, in a chorus or on the hook, little music leaking round it, a steady
+pitch where it would be chopped, sits in 1, 2 or 4 bars, starts on a beat or its "and", sung strongly. Among lines within
+0.5 of the best left, the hook goes first, then what returns most. Each says how often it returns and, with words, whether
+it is whole sentences or a piece of one. Missing words lower no line.
 
-    python -m djai.lean.producer.voice_loops SONG_FOLDER
+    python -m djai.lean.producer.voice_loops SONG_FOLDER [--no-words]
 
-No listening model orders or judges anything (it failed as a judge); `heard` only counts how many of a line's words it made
-out. Shapes: whole then halved (halved only at a pause or between words), call and answer (the song's own melody, else a
-recorded instrument; never a synth), chopped syllables, held word, and a build of 4, 8 or 16 bars in two variants. `lower`
-adds a copy 3 to 5 semitones under. Which line is the better one is a reading, not a taste.
+No listening model orders or judges anything (it failed as a judge); `heard` only counts how many words it made out.
+**Shapes:** whole then halved (halved only at a pause), straight (sings on 16 bars), call and answer (one sung bar, one
+free, A A B C), every 8 bars, turn (bar 8 of an instrumental drop), pickup (the bar before it), answered by the hook (the
+song's own melody, else a recorded instrument; never a synth), chopped syllables, held word, build (4, 8 or 16 bars, two
+variants). `lower` adds a copy 3 to 5 semitones under. The one-bar shapes follow released remixes
+(`docs/research/producer/BUILDS-AND-DROPS.md` on the production branch).
+
+**First line on the hook or chorus**, six songs (41, 57, 66, 69, 99, 100): 6 of 6 now; 3 of 6 with the first ranking,
+4 of 6 before the shorter breaths. Song 57 (hardly stops) had no line at all before them; 69 offers three, not five.
+The folders have no words, so "chorus" is read from loudness alone.
+
+**Against released remixes** (the lead matched which of the singer's bars each one used):
+
+| song | what the remix used | in our best five |
+| --- | --- | --- |
+| 66 | one bar at 28; single bars at 75, 77, 78.6 (lead's numbering) | 28 yes; the other three no |
+| 99 | seconds 23.5 to 54 (build), 56 to 113 (first drop), later 172.6 to 266 | 5 of 5 lie in them, but they cover much of the song |
+| 100 | 38 to 68 s (first drop); the piece at 1.3 to 3.3 s, alone, four times | 1 of 5 in the drop; the piece is silent in our voice stem |
+
+The remixers often take single bars; the best five favour lines of two to four bars. The one-bar shapes pick their own pieces
+(`pieces`), which on these three songs are not the remixers' bars either (66: 90, 83, 91). Three songs do not make a rule.
 
 ## Vocal plans (DJAI-716)
 `voice_plan` reads every line between two pauses (a long stretch with no usual pause is also cut at short breaths, never
 inside a timed word), marks the weak, buried, unpitched and repeated ones, and proposes plans: **A** every line once,
 **B** a radio cut (at most 4:00) with as much singing as fits, **C** the shortest radio cut that still holds 70 %. Lines
-keep the song's order. Chorus lines are sung on the drops; a section that sings loops nothing; the loops of the drops
-and builds differ. Where 70 % cannot fit 4:00 the plan says so with its bars. **The share** is sung time heard against
+keep the song's order. Chorus lines are sung on the first drop; the later drops are another thing (one sung bar, one
+free), unless a radio cut cannot fit so; a section that sings loops nothing; the loops of the drops and builds differ. B is
+the usual choice, C the short one. Where 70 % cannot fit 4:00 the plan says so with its bars. **The share** is sung time heard against
 sung time of the song, a line that comes back counted once (`share`; the checks should read this one, not a count of
 lyric lines). The reading (half, own, double) is the one nearest the singer's own speed, faster counting double.
 
-| at 125 BPM | song 66 | song 99 |
-| --- | --- | --- |
-| lines, repeats | 47, 1 | 43, 14 |
-| plan A share, bars | 100 %, 200 (6:24) | 100 %, 200 |
-| plan B | 82 %, 124 (3:58) | 84 %, 124 |
-| plan C | 70 %, 112 | 70 %, 108 |
+| at 125 BPM | song 66 | song 99 | song 100 |
+| --- | --- | --- | --- |
+| lines, repeats | 47, 1 | 43, 14 | 34, 7 |
+| plan A share, bars | 100 %, 216 (6:55) | 100 %, 216 | 100 %, 176 |
+| plan B | 74 %, 124 (3:58) | 76 %, 124 | 95 %, 124 |
+| plan C | 70 %, 120 | none (would not be shorter than B) | 72 %, 108 |
 
-All pass `score.check` and render (voice only), 35 to 118 s each. These folders have no words and their section labels
-come from loudness alone, so a folder with words will split and place the lines differently. A repeat is found by its
-pitches, so a rapped or changed repeat is missed and then counts twice (1 repeat of 47 lines on 66 is probably low).
+All pass `score.check` and render (voice only) with no remark from the renderer. With both drops singing, B on 66 holds
+82 %; the differing second drop costs that. A second drop of 8 bars is used where 16 do not fit.
+
+**The two build-ups differ** (the gate's `builds_differ` measure, the four bars into each drop, 2.5 dB needed): with the
+same plain kick, hat and clap under both, 5.1 and 5.2 dB on 66 (plans A, B), 5.6 and 5.9 on 99. Voice alone 6.7 to 12.2.
+This is not a full remix; the producer's drums and effects are not in it.
+
+These folders have no words and their section labels come from loudness alone, so a folder with words will split and
+place the lines differently. A repeat is found by its pitches, so a rapped or changed repeat is missed and then counts
+twice (1 repeat of 47 lines on 66 is probably low).
 
 **Lines outside this part's files:** `agent.py` (the agent builder's wrappers on train 2) calls `voice_plan.tool` and
 `voice_loops.tool`; `render.py` passes the remix's
