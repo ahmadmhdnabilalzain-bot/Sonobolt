@@ -1,5 +1,7 @@
 """The Afro house style file (DJAI-685): what the brief asks it to hold, and that its patterns put the hits where they say when
 the repository's two drum renderers play them. The second half measures positions only; nobody has heard any of it."""
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
@@ -7,7 +9,7 @@ from djai.lean.booth import drummachine
 from djai.lean.generative.compose import synth
 from djai.lean.generative.compose.events import Arrangement, Note
 from djai.lean.generative.compose.render import render
-from djai.lean.producer import score, styles
+from djai.lean.producer import examples, score, style_rules, styles
 
 RATE = drummachine.SAMPLE_RATE
 BPM, SWING = 122, 0.12
@@ -53,6 +55,26 @@ def test_the_arabic_drop_leaves_the_fourth_and_twelfth_sixteenth_empty(afro):
         assert not {s for _, s, _ in score.hits(p.pattern)} & {3, 11}, p.name
     bass = next(c for c in styles.style("afro_house", "arabic").bass["patterns"] if c.name == "three and a rest")
     assert sorted(n[1] for n in bass.notes) == [1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15]
+
+
+def test_the_afro_example_keeps_the_rules_of_its_style():
+    """On a song whose riff is played on the melody part at song bars 41 and 57, as the club example's song."""
+    the = examples.example("afro_house")
+    figure = SimpleNamespace(part="melody", bars=4, where=[41, 57], from_=41)
+    song = SimpleNamespace(bars=80, bpm=118.0, parts=examples.SONG["parts"], tunes={"riff": figure, "hook": figure},
+                           kept=lambda ranges: {"lines": 0.9})
+    assert style_rules.faults(the, song) == []
+
+
+@pytest.mark.parametrize("facts, first", [
+    ({"bpm": 108, "maqam": True, "sung_share": 0.6}, "arabic"),
+    ({"bpm": 128, "maqam": True, "sung_share": 0.2}, "club"),              # fast and little sung: not the long sung form
+    ({"bpm": 110, "maqam": False, "sung_share": 0.6}, "vocal"),
+    ({"bpm": 112, "maqam": True, "sung_share": 0.2, "hand_drums": True}, "tribal"),
+])
+def test_the_kind_is_chosen_from_the_song(facts, first):
+    found = styles.propose_variant("afro_house", styles.song_facts(facts))
+    assert found[0][0] == first and found[0][1] and len(found) == 2, found
 
 
 def test_the_layers_leave_each_other_room(afro):
