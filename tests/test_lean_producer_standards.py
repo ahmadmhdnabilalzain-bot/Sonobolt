@@ -11,7 +11,7 @@ from djai.lean.producer import engineer, mix, passage, score as sc, standards
 RATE = 44_100
 NEEDED = {"slope", "low_mid", "sub", "peak_over_average", "loudness", "limiting", "clip", "true_peak", "low_side", "correlation",
           "mono_loss", "verse_under_drop", "voice_over_music", "voice_masked", "kick_over_bass", "reverb_predelay", "reverb_highpass",
-          "attack_loss", "lead_over_drums", "leader_loudest", "drop_over_build"}
+          "attack", "lead_over_drums", "leader_loudest", "drop_over_build", "bass_out"}
 
 
 def test_every_standard_has_a_range_a_source_and_a_sureness():
@@ -20,12 +20,12 @@ def test_every_standard_has_a_range_a_source_and_a_sureness():
     for r in rows:
         assert ("low" in r or "high" in r) and r["source"] and r["sure"] in standards.WEIGHT and r["scale"] > 0, r["id"]
         assert r["how"] and r["ours"] and r["recordings"] >= 0 and "unit" in r, r["id"]
-        assert r["recordings"] in (0, 3, standards.releases()["recordings"]), "the releases, three read remixes, or none"
+        assert r["recordings"] in (0, 7, standards.releases()["recordings"]), "the releases, the seven read remixes, or none"
         for word in (r.get("low_trouble"), r.get("high_trouble")):
             assert word is None or word in mix.words(), f"{r['id']}: no trouble word {word}"
         for low, high in r.get("by_style", {}).values():
             assert low < high
-    assert standards.standard("loudness", "afro_house")["high"] < standards.standard("loudness", "club")["high"]
+    assert standards.standard("loudness", "club")["aim"] == -9.0
 
 
 def test_the_range_of_the_tone_comes_from_many_releases_not_from_one_remix():
@@ -136,6 +136,7 @@ def test_the_master_is_not_asked_louder_when_the_limiter_is_already_at_work():
     move = engineer._master_move(score, quiet, {"master": {"max_limiting_db": 1.0}})
     changed = engineer.apply(score, [(move[0], move[1], move[2], move[3])])
     assert changed["master"]["lufs"] > -8.5
+    assert engineer._master_move(score, quiet, {"master": {"max_limiting_db": 1.0, "reached": False}}) is None, "held back already"
     hard = engineer._master_move(score, [{"id": "limiting", "off": 2.0, "severity": 2.0}], {"master": {"max_limiting_db": 7.0}})
     assert engineer.apply(score, [hard])["master"]["lufs"] < -10
 
@@ -149,7 +150,7 @@ def test_the_strip_the_engineer_writes_is_one_the_score_takes(kind):
     if kind == "eq":
         engineer._bell(score, "bed", "chords", 2540, -3.0)
         engineer._bell(score, "bed", "chords", 2540, -3.0)
-        assert step["bands"] == [[2540, -6.0, 1.0]]
+        assert step["bands"] == [[2540, -6.0, 0.7]], "one wide bell, added up"
     assert sc._strip(score["tracks"][0]) == []
 
 
@@ -182,15 +183,15 @@ def test_peaks_are_clipped_only_when_the_limiter_is_over_its_cap():
     assert "density" not in {m[0] for m in engineer.propose(score, quiet, got)}, "never for loudness: loudness gives way"
 
 
-def test_the_renderers_attack_figure_is_the_one_judged_and_a_build_too_close_is_named():
+def test_soft_hits_and_a_build_that_keeps_its_bass_are_named():
     got = {"roles": {}, "peaks": {}, "master": {}, "masked_bars": 0, "passages": [
         {"kind": "build", "name": "build", "lufs": -10.0, "mix": {}, "tracks": {}},
-        {"kind": "drop", "name": "drop", "lufs": -9.0, "tracks": {}, "attack_lost_db": 2.5, "attack": {"before": 20.0, "after": 20.0},
+        {"kind": "drop", "name": "drop", "lufs": -9.0, "tracks": {}, "attack": 2.5, "bass_out_db": 1.0,
          "mix": {"thirds_db": MIDDLE, "slope_db_oct": -0.8, "low_mid_db": -6.0, "sub_db": -20.0, "peak_over_average_db": 11.0,
                  "low_side_db": -20.0, "correlation": 0.8, "mono_loss_db": -0.5}}]}
     faults = {f["id"]: f for f in standards.judge({"style": "club", "tracks": []}, got)}
-    assert faults["attack_loss"]["value"] == 2.5 and faults["drop_over_build"]["value"] == 1.0
-    assert faults["drop_over_build"]["trouble"] == "the drop is weaker than the break"
+    assert faults["attack"]["value"] == 2.5 and faults["drop_over_build"]["value"] == 1.0 and faults["bass_out"]["value"] == 1.0
+    assert faults["bass_out"]["trouble"] == "the drop is weaker than the break"
 
 
 def test_the_attack_of_a_hit_is_measured_as_the_standard_says():
@@ -255,6 +256,40 @@ def test_a_squashed_mix_with_an_idle_limiter_gets_less_clipping_not_less_loudnes
     assert [m[0] for m in engineer.propose(score, faults, at_work)] == ["master"]
 
 
+def test_soft_hits_take_the_clipper_back():
+    got = {"roles": {}, "peaks": {}, "master": {"clip_db": 2.5, "max_limiting_db": 0.7}, "passages": []}
+    soft = {"id": "attack", "where": "drop", "off": -2.0, "severity": 2.0, "value": 3.0}
+    score = {"style": "club", "tracks": [], "master": {"lufs": -8.5}}
+    assert engineer.apply(score, engineer.propose(score, [soft], got))["master"] == {"lufs": -8.5, "clip_db": 1.5}
+
+
+def test_one_call_mends_a_score_and_says_what_it_could_not():
+    score, material = copy.deepcopy(SCORE), _material(harsh_db=12.0)
+    got = engineer.mend(score, material, render_it=_desk)
+    assert got["score"] != score and got["notes"] and "standards:" in got["report"]
+    assert [r["mark"] for r in got["table"]] == [m[0] for m in engineer.MARKS]
+    assert all(r["before"] is not None and r["after"] is not None for r in got["table"] if r["mark"] != "attack of the hits on the finished mix")
+    assert len(got["unmet"]) == sum(r["met"] is False for r in got["table"]) and all(line.startswith("not met: ") for line in got["unmet"])
+    empty = engineer.mend({"tracks": score["tracks"], "sections": []}, material, render_it=_desk)
+    assert empty["unmet"] == ["not measured: the score has no drop"]
+
+
+def test_a_quiet_drop_with_room_gets_its_peakiest_bus_clipped_and_keeps_the_usual_processing():
+    drop = {"kind": "drop", "name": "drop", "mix": {"peak_over_average_db": 13.0}, "tracks": {}, "bus_peaks": {"drums": 0.7, "bass": 0.2}}
+    got = {"roles": {"kick": "kick", "clap": "snare", "bass": "bass"}, "peaks": {}, "master": {"max_limiting_db": 5.0}, "passages": [drop]}
+    score = {"style": "house", "sections": [], "tracks": [{"name": n, "sound": "kick.punch"} for n in ("kick", "clap", "bass")]}
+    quiet = [{"id": "loudness", "where": "drop", "off": -2.0, "severity": 2.0, "value": -13.0}]
+    moves = engineer.propose(score, quiet, got)
+    changed = engineer.apply(score, moves)
+    bus = changed["buses"]["engineer drums"]
+    assert bus["tracks"] == ["kick", "clap"] and [d["kind"] for d in bus["strip"]] == ["glue", "saturation", "parallel", "clip"]
+    assert bus["strip"][-1]["ceiling_db"] == engineer.BUS_CLIP_DB and sc._strip(bus) == []
+    again = engineer.propose(changed, quiet, got)
+    assert [m[0] for m in again if m[0][0] == "bus"] == [("bus", "bass")], "once a bus, then the next that holds peaks"
+    flat = got | {"passages": [drop | {"mix": {"peak_over_average_db": 9.5}}]}
+    assert not [m for m in engineer.propose(score, quiet, flat) if m[0][0] == "bus"], "no room, no clip"
+
+
 def test_what_counts_as_lead_when_who_leads_is_read():
     lead = standards.lead_role
     assert standards.LEAD_OVER_HZ == 500.0
@@ -266,3 +301,12 @@ def test_what_counts_as_lead_when_who_leads_is_read():
     assert lead({"sound": "pad.warm", "role": "lead", "play": [{"pattern": "x"}]}, "lead") != "lead"   # a pad is no lead
     assert lead({"sound": "bass.house", "play": [{"tune": "riff"}]}, "bass") == "bass"
     assert lead({"part": "melody", "role": "texture"}, "texture") == "texture"
+
+
+def test_the_engineer_reads_who_leads_as_the_checks_do():
+    """The louder of the lead tracks and the singer: a quiet lead under the singer is not the one to lift."""
+    roles = {"hook": "lead", "voice": "voice", "kick": "kick"}
+    sung = {"tracks": {"hook": {"over lead": 0.1}, "voice": {"over lead": 1.0}, "kick": {"over lead": 0.3}}}
+    played = {"tracks": {"hook": {"over lead": 1.0}, "voice": {"over lead": 0.1}}}
+    assert standards.leader(sung, roles) == "voice" and standards.leader(played, roles) == "lead"
+    assert standards.leader({"tracks": {"kick": {"over lead": 0.3}}}, roles) is None

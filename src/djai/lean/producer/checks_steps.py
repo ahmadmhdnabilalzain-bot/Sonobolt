@@ -342,6 +342,9 @@ def _motif(r):
     for s in drops:
         a, b = r.seconds(s["from"]), r.seconds(s["to"])
         heard, how, recorded = [], set(), False
+        for c, d, name in r.sung_hook():                              # the sung hook, leading the drop, is the motif too
+            if c < s["to"] and d > s["from"] and (x := r.audio(name)) is not None:
+                how.add(_over(r, x, [(max(c, s["from"]), min(d, s["to"]))]))
         for t, times in leads:
             x = r.audio(t["name"])
             if x is None:
@@ -361,7 +364,7 @@ def _motif(r):
             over.append(s["from"])
     if without:
         return _line("motif", "fault", without[0], f"The drop at bar {', '.join(format(b, 'g') for b in without)} has no lead or riff that can be heard: add a motif "
-                     "that answers the singer, in their rests (pattern_tools.answer or pattern_tools.gaps; step 31). Measured: a lead or the song's recorded hook, "
+                     "that answers the singer, in their rests (pattern_tools.answer or pattern_tools.gaps; step 31). Measured: a lead, the song's recorded hook or the sung hook, "
                      f"within {LOST_DB:g} dB of the mix in a third octave of its own (our judgement).")
     if faint:
         return _line("motif", "unsure", faint[0], f"In the drop at bar {', '.join(format(b, 'g') for b in faint)} the lead is barely heard: raise it or take out what "
