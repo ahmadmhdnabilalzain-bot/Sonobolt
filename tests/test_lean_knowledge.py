@@ -204,6 +204,7 @@ def test_the_latest_word_leads_where_rules_changed():
 # --- how he thinks, and worked examples
 SHOW_FACTS = {"minutes", "genres", "same_word", "lone_notes", "same_key", "two_copies", "voice_clean", "peaked_early", "clean", "flat_out", "gap_bpm"}
 INTRO_FACTS = {"own_drums", "kick_heard", "opening_bars", "styles"}
+REMIX_FACTS = {"bpm", "target", "feel", "styles", "quarter_tones", "free_time_opening", "voice_clean", "hook_sure", "chords_sure"}
 JOIN = dict(a="a", b="b", gap_pct=1.0, gap_bpm=1.0, relation="direct", same_meter=True, exit_line_clean=True, b_has_line=True, pickup_s=0.0,
             entry_db=0.0, entry_peak_db=0.0, hook_at_entry=False, a_has_kick=True, hold="vocal", stems_drop_db=12.0, a_bars=32,
             b_bars=32, tempo_trusted=True)
@@ -219,7 +220,7 @@ def _one_case(fits):
 def test_every_worked_example_rests_on_entries_and_is_found_by_its_facts(step):
     ids = {e.id for e in kn.pool()}
     allowed = {"mix": set(rules.JoinFacts.__dataclass_fields__), "set": {*kn.SYMPTOMS, "songs", "styles"},
-               "intro": {*kn.SYMPTOMS, *kn.CHECKS, *INTRO_FACTS}, "showcase": SHOW_FACTS}[step]
+               "intro": {*kn.SYMPTOMS, *kn.CHECKS, *INTRO_FACTS}, "showcase": SHOW_FACTS, "remix": REMIX_FACTS}[step]
     found = kn._examples(step)
     assert len(found) >= 8 and len({x.id for x in found}) == len(found)
     for x in found:

@@ -1,0 +1,142 @@
+"""The master chain (DJAI-683): tilt, mono low end, glue, clipper, true-peak limiter, to a loudness the score names.
+
+The limiter is the repository's (``limiter.smooth_gain`` over ``limiter.peak_envelope``), loudness is ``mastering``'s
+BS.1770 integrated measure. The ceiling is the one every finished song of the repository has, -1 dBTP (DJAI-446, DJAI-496,
+``booth.engine``). ``mastering.py``'s -6 dBTP belongs to the owner's Mix delivery, whose loudness is a result; a remix has a
+loudness to reach, which -6 dBTP would not let it.
+
+Method: everything before the gain is done once; the gain into the limiter is then found by secant steps on the predicted
+loudness (energy per 100 ms times the mean square of the limiter's gain there) and the result is measured again. The limiter
+takes at most ``max_limit_db`` off the highest peak: a louder ask is not forced, and ``report`` says so.
+
+Limits: the transients lost to a loud target are not judged here; listen. Loudness is integrated over the whole part given,
+so master the whole remix, not a few bars (for a few bars, give the whole mix's ``report["gain_db"]`` as ``fixed_gain_db``; the clipper still
+takes its level from the bars it is given).
+"""
+from __future__ import annotations
+
+import numpy as np
+
+from ..limiter import peak_envelope, smooth_gain, true_peak_dbtp
+from ..mastering import HOP_S, hop_energy, integrated_lufs
+from .devices_base import Num, Strip, gain, spread
+from .devices_dyn import Glue
+from .devices_tone import Clip, Tilt, Width
+
+CEILING_DBTP = -1.0
+MARGIN_DB = 0.05
+NEAR_LU = 0.3
+
+
+class Master(Strip):
+    kind = "master"
+    words = "the last chain: tilt, glue, clip and limit to a loudness target, never over the true-peak ceiling"
+    PARAMS = {
+        "lufs": Num(-30, 0, 0, "integrated loudness to reach; 0: leave the loudness as it is, only hold the ceiling"),
+        "ceiling_db": Num(-9, -0.1, CEILING_DBTP, "true peak never over this, dBTP"),
+        "tilt_db": Num(-4, 4, 0, "brighter when positive"),
+        "glue_ratio": Num(1, 4, 1, "1 is off"),
+        "glue_threshold_db": Num(-24, 0, -5, "from the mix's own loud level"),
+        "mono_below": Num(0, 250, 0, "the low end to the middle, Hz"),
+        "clip_db": Num(0, 9, 0, "how far under the highest peak the soft clipper cuts"),
+        "max_limit_db": Num(0, 18, 8, "the most the limiter takes off"),
+        "fixed_gain_db": Num(-40, 60, -40, "use this gain into the limiter instead of searching (-40: search)"),
+    }
+
+    def apply(self, x):
+        s, rate = self.set, self.rate
+        y = x
+        for stage in (Tilt(db=s["tilt_db"]), Width(mono_below=s["mono_below"]),
+                      Glue(ratio=s["glue_ratio"], threshold_db=s["glue_threshold_db"])):
+            y = stage.apply(y)
+        ceiling = s["ceiling_db"]
+        top = float(np.abs(y).max())
+        if top <= 1e-6:
+            self.report = {"reached": False, "said": "silent: nothing to master"}
+            return y
+        if s["lufs"] == 0 and s["clip_db"] == 0 and s["fixed_gain_db"] == -40:
+            env = _envelope(y)
+            if 20 * np.log10(env.max() + 1e-12) <= ceiling - MARGIN_DB:
+                self.report = {"true_peak_dbtp": round(float(20 * np.log10(env.max() + 1e-12)), 2),
+                               "max_limiting_db": 0.0, "said": "under the ceiling as it is"}
+                return y
+        y = y / top                                             # from here the highest sample is 0 dBFS
+        if s["clip_db"] > 0:
+            y = Clip(ceiling_db=-s["clip_db"], knee_db=min(3.0, s["clip_db"])).apply(y)
+        env = _envelope(y)
+        energy = hop_energy(y.astype(np.float32), rate)
+        loud = integrated_lufs(energy)
+        env_top = float(20 * np.log10(env.max() + 1e-12))
+        hop = int(round(HOP_S * rate))
+        asked, own = s["lufs"], 20 * np.log10(top)              # own: the gain that gives the part its level back
+        search = s["fixed_gain_db"] == -40 and asked != 0 and loud is not None
+        work_db, correction = ceiling - MARGIN_DB, 0.0
+        db, before = None, None
+        for _ in range(3):                  # predict, write, measure; the measure corrects the next prediction
+            work = float(gain(work_db))
+            most = work_db + s["max_limit_db"] - env_top        # gain at which the limiter is at its cap
+
+            def at(gain_db: float):
+                curve = smooth_gain(env * np.float32(gain(gain_db)), work, rate)
+                if not len(energy):
+                    return curve, None
+                kept = np.square(curve[:len(energy) * hop], dtype=np.float64).reshape(-1, hop).mean(axis=1)
+                return curve, integrated_lufs(energy * kept * gain(gain_db) ** 2)
+
+            curve = None
+            if search:
+                want = asked + correction
+                db = min(want - loud if db is None else db, most)
+                for _ in range(8):
+                    curve, now = at(db)
+                    if now is None or abs(now - want) < 0.05 or (db >= most and now < want):
+                        break
+                    slope = 1.0 if before is None or abs(db - before[0]) < 1e-3 else (now - before[1]) / (db - before[0])
+                    before = (db, now)
+                    db = min(db + (want - now) / float(np.clip(slope, 0.15, 1.0)), most)
+                    curve = None
+            else:
+                db = s["fixed_gain_db"] + own if s["fixed_gain_db"] != -40 else min(own, most)
+            if curve is None:
+                curve, _ = at(db)
+            out = (y * (gain(db) * curve)[:, None]).astype(np.float32)
+            peak = _true_peak(out)                              # the more careful meter has the last word
+            got = integrated_lufs(hop_energy(out, rate))
+            over = peak - (ceiling - 0.02)
+            short = 0.0 if not search or got is None else asked - got
+            if over <= 0 and (abs(short) <= 0.1 or (db >= most and short > 0)):
+                break
+            work_db -= max(over, 0.0) + (0.02 if over > 0 else 0.0)
+            correction += short
+        if over > 0:
+            out *= np.float32(gain(-over))
+            peak -= over
+            got = integrated_lufs(hop_energy(out, rate))
+        limiting = max(0.0, env_top + db - work_db)
+        reached = asked == 0 or (got is not None and abs(got - asked) <= NEAR_LU)
+        if got is None:
+            said = "too short or too quiet to measure loudness"
+        elif reached:
+            said = f"{got:.1f} LUFS, true peak {peak:.2f} dBTP, limiter {limiting:.1f} dB at most"
+        elif limiting >= s["max_limit_db"] - 0.1:
+            said = (f"asked {asked:.1f} LUFS, reached {got:.1f}: the limiter is at its {s['max_limit_db']:g} dB. Make the mix "
+                    "denser (clip_db, bus compression, less peaky drums) or ask for less")
+        else:
+            said = f"asked {asked:.1f} LUFS, reached {got:.1f}"
+        self.report = {"lufs": None if got is None else round(float(got), 2), "asked_lufs": asked or None, "reached": bool(reached),
+                       "true_peak_dbtp": round(float(peak), 2), "ceiling_dbtp": ceiling,
+                       "max_limiting_db": round(float(limiting), 2), "gain_db": round(float(db - own), 3), "said": said}
+        return out.astype(np.float64)
+
+
+def _envelope(x: np.ndarray, chunk: int = 1 << 18, pad: int = 64) -> np.ndarray:
+    """``limiter.peak_envelope`` on every core."""
+    def one(a: int) -> np.ndarray:
+        lo = max(0, a - pad)
+        return peak_envelope(x[lo:min(len(x), a + chunk + pad)])[a - lo:a - lo + min(chunk, len(x) - a)]
+    return np.concatenate(spread(one, range(0, len(x), chunk)))
+
+
+def _true_peak(x: np.ndarray, chunk: int = 1 << 18, pad: int = 32) -> float:
+    """``limiter.true_peak_dbtp`` on every core."""
+    return max(spread(lambda a: true_peak_dbtp(x[max(0, a - pad):a + chunk + pad])[0], range(0, len(x), chunk)))

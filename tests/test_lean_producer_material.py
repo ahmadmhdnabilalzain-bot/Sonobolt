@@ -1,0 +1,121 @@
+"""The producer's song material (DJAI-683): what he knows about the song, on a made song folder with known notes."""
+from __future__ import annotations
+
+import json
+
+import numpy as np
+import pytest
+
+from djai.lean.producer import material, score
+
+RATE, BPM, BARS, BEAT0 = 44100, 120.0, 8, 2205
+BEAT = int(RATE * 60 / BPM)
+
+
+def tone(midi: float, seconds: float, level: float = 0.3, harmonics=(1.0, 0.5, 0.25)) -> np.ndarray:
+    t = np.arange(int(round(seconds * RATE))) / RATE
+    hz = 440.0 * 2 ** ((midi - 69) / 12)
+    x = sum(a * np.sin(2 * np.pi * hz * (k + 1) * t) for k, a in enumerate(harmonics))
+    edge = np.minimum(1.0, np.minimum(t, t[::-1]) / 0.01)
+    return (level * x * edge).astype(np.float32)
+
+
+def track(notes, bars: int = BARS) -> np.ndarray:
+    """``notes``: (beat from 0, beats, midi[, level])."""
+    out = np.zeros(BEAT0 + bars * 4 * BEAT + RATE // 2, np.float32)
+    for at, beats, midi, *level in notes:
+        x = tone(midi, beats * 60 / BPM * 0.96, *level)
+        a = BEAT0 + int(round(at * BEAT))
+        out[a:a + len(x)] += x[:len(out) - a]
+    return out
+
+
+def write_folder(folder, voice, melody, bass, drums, sections=None, words=None, no: str = "7"):
+    folder.mkdir(parents=True, exist_ok=True)
+    stereo = {k: np.stack([v, v], 1) for k, v in (("voice", voice), ("melody", melody), ("bass", bass), ("drums", drums))}
+    parts = {"drums": stereo["drums"], "bass": stereo["bass"], "vocals": stereo["voice"], "other": stereo["melody"],
+             "beat_bass": stereo["drums"] + stereo["bass"]}
+    parts["instrumental"] = parts["beat_bass"] + stereo["melody"]
+    parts["mix"] = parts["instrumental"] + stereo["voice"]
+    for name, x in parts.items():
+        np.save(folder / f"{name}.npy", np.clip(np.rint(x / (1.5 / 32767)), -32767, 32767).astype(np.int16))
+    (folder / "song.json").write_text(json.dumps({"no": no, "bpm": BPM, "beat0": BEAT0, "bars": BARS, "scale": 1.5 / 32767,
+                                                  "sections": sections or []}))
+    if words is not None:
+        (folder / "words.json").write_text(json.dumps(words))
+    return folder
+
+
+def clicks(bars: int = BARS) -> np.ndarray:
+    out = np.zeros(BEAT0 + bars * 4 * BEAT + RATE // 2, np.float32)
+    rng = np.random.default_rng(1)
+    hit = (rng.standard_normal(600) * np.exp(-np.arange(600) / 100) * 0.2).astype(np.float32)
+    for k in range(bars * 4):
+        out[BEAT0 + k * BEAT:BEAT0 + k * BEAT + 600] += hit
+    return out
+
+
+@pytest.fixture(scope="module")
+def song_folder(tmp_path_factory):
+    # two bars of C, two of A minor, twice; the voice sings in bars 1-2 and 5-6 and rests in between
+    chord = {0: (48, 52, 55), 1: (45, 48, 52)}
+    melody = [(bar * 4, 8, n + 12, 0.08) for bar, which in ((0, 0), (2, 1), (4, 0), (6, 1)) for n in chord[which]]
+    bass = [(bar * 4 + k, 1, chord[which][0] - 12, 0.25) for bar, which in ((0, 0), (2, 1), (4, 0), (6, 1)) for k in range(8)]
+    line = [(0, 1, 67), (1, 1, 69), (2, 2, 72), (4, 1, 71), (5, 1, 69), (6, 2, 67)]
+    voice = [(b + at, n, m) for b in (0, 16) for at, n, m in line]
+    words = [{"start": (BEAT0 + b * BEAT) / RATE + 0.01, "end": (BEAT0 + b * BEAT) / RATE + 0.3, "word": w}
+             for b, w in ((0, "one"), (1, "two"), (2, "three"), (16, "one"), (17, "two"), (18, "three"))]
+    return write_folder(tmp_path_factory.mktemp("store") / "7", track(voice), track(melody), track(bass), clicks(),
+                        sections=[{"label": "verse", "start_bar": 0, "end_bar": 4}, {"label": "chorus", "start_bar": 4, "end_bar": 8}],
+                        words=words)
+
+
+@pytest.fixture(scope="module")
+def loaded(song_folder):
+    return material.load(song_folder)
+
+
+def test_facts_are_what_the_score_check_takes(loaded):
+    facts = loaded.facts()
+    assert facts["bars"] == BARS
+    assert list(facts["parts"]) == ["voice", "music", "melody", "drums", "bass"]
+    made = {"bpm": 124, "bars": 16, "sections": [{"name": "a", "kind": "drop", "from": 1, "to": 17, "energy": 1}],
+            "tracks": [{"name": "v", "part": "voice", "play": [{"take": [1, 9], "at": 1}]}]}
+    assert score.check(made, facts) == []
+
+
+@pytest.mark.parametrize("stretch", [0.5, 1, 2])
+def test_a_take_lasts_exactly_its_bars_at_the_remix_tempo(loaded, stretch):
+    x = loaded.take("voice", 1, 3, 128.0, stretch=stretch)
+    assert x.shape == (int(round(2 * stretch * 4 * 60 / 128 * RATE)), 2) and x.dtype == np.float32
+
+
+def test_a_take_of_the_voice_is_the_voice(loaded):
+    x = loaded.take("voice", 1, 2, BPM)                      # at the song's own tempo nothing is moved
+    said = np.stack([track([(0, 1, 67), (1, 1, 69), (2, 2, 72)])] * 2, 1)[BEAT0:BEAT0 + len(x)]
+    assert np.abs(x - said).mean() < 0.005
+
+
+def test_a_part_the_song_has_not_is_refused(loaded):
+    with pytest.raises(ValueError, match="lead"):
+        loaded.take("lead", 1, 2, BPM)
+
+
+def test_key_and_chords_are_read_from_the_parts(loaded):
+    assert loaded.key in ("C major", "A minor")
+    at = {bar: name for bar, name in loaded.chords}
+    assert at[1] == "C" and at[3] == "Am"
+
+
+def test_sections_and_words_stand_on_song_bars(loaded):
+    assert [(s["kind"], s["from"], s["to"]) for s in loaded.sections] == [("verse", 1, 5), ("chorus", 5, 9)]
+    assert loaded.words[0]["word"] == "one" and 1 <= loaded.words[0]["from"] < 1.1
+    assert loaded.words[3]["from"] == pytest.approx(5.0, abs=0.1)
+
+
+def test_text_tells_him_the_song_without_a_title(loaded, song_folder):
+    (song_folder / "notes.json").write_text(json.dumps({"title": "SECRET TITLE", "artist": "SECRET ARTIST"}))
+    said = material.load(song_folder).text()
+    assert "SECRET" not in said
+    for part in ("120 BPM", "8 bars", "chorus 5-9", "THE VOICE", "bars 1.00-3.00", "bars 5.00-7.00", "rests", "one two three"):
+        assert part in said, part
