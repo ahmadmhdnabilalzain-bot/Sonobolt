@@ -351,8 +351,10 @@ def make(build: Callable[..., Song], mix: np.ndarray, stems: dict[str, np.ndarra
         else:
             part_beats, part_downs = grid[grid >= lo - 0.02], bars[bars >= lo - 0.02]
         sliced = lambda arrays: {name: x[a:b] for name, x in arrays.items()}      # noqa: E731, B023
+        # a tempo the song comes back to is built at the number it was built at before
+        again = next((part.bpm for part, before in zip(parts, found.runs) if pulse.same_tempo(before.bpm, run.bpm)), None)
         parts.append(build(mix[a:b], sliced(stems), part_beats - a / rate, part_downs - a / rate, rate,
-                           extra=sliced(extra) if extra else None, keep_source=True, split=False, **kwargs))
+                           extra=sliced(extra) if extra else None, keep_source=True, split=False, **({"bpm": again} if again else {}), **kwargs))
         offsets.append(a / rate)
 
     names = list(parts[0].stems)

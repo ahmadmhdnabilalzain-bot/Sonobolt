@@ -194,13 +194,13 @@ def mend(build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], lis
 
 def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbeats_s, rate: int, *,
                   extra: dict[str, np.ndarray] | None = None, track: Callable[[str], tuple] | None = None,
-                  keep_source: bool = False, split: bool = True, others: list | None = None) -> Song:
+                  keep_source: bool = False, split: bool = True, others: list | None = None, bpm: float | None = None) -> Song:
     """``one_tempo.remake`` with the per-bar check and repair; ``track`` as in ``checked``. Where the raw drums and
     bass hold one clear pulse and the tracker counted another, the pulse sets the tempo; where they count alike, a
     straight line at the pulse is built too and the one that reads better kept (``report["pulse"]["map"]``). The finished file must repeat at
     its own tempo (``report["pulse"]``). A pulse grid is built as one straight line: no step bends it. A song that changes
     its tempo and keeps each one is built part by part (``two_tempo``), unless ``split`` is off: a part is never cut
-    again. ``keep_source``: leave ``report["source_s"]``. ``others``: a list that gets ``(name, make)`` for every other
+    again. ``bpm``: build at this tempo whatever the song's own rounds to. ``keep_source``: leave ``report["source_s"]``. ``others``: a list that gets ``(name, make)`` for every other
     candidate map, best first; ``make()`` finishes that one without building it again (``map_retry``)."""
     if two_tempo.switched_on() and split and (tempos := two_tempo.plan(stems.get("drums"), stems.get("bass"), rate, beats_s, downbeats_s)):
         return two_tempo.make(remake_mended, mix, stems, beats_s, downbeats_s, rate, tempos, extra=extra, track=track)
@@ -209,11 +209,11 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
     builders: dict[int, Callable] = {}
     builds = 0
 
-    def made(beats: np.ndarray, downs: np.ndarray, line: bool, bpm: float | None = None) -> Song:
+    def made(beats: np.ndarray, downs: np.ndarray, line: bool, other: float | None = None) -> Song:
         def build(nudges: tuple[Nudge, ...]) -> Song:
             nonlocal builds
             builds += 1
-            forced = {"bpm": bpm} if bpm else {}
+            forced = {"bpm": other or bpm} if other or bpm else {}
             song = remake(mix, stems, beats, downs, rate, extra=extra, nudges=nudges, clock=True, **forced,
                           guard=None if line else keep_where_played, one_line=line, wanders=not heard["steady"])
             song.report["nudges"] = nudges           # what this build was bent by, for one more correction on top
@@ -230,8 +230,8 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
     tracked = heard["tracked_bpm"]
 
     def straight() -> Song:
-        bpm = min((heard["bpm"] * f for f in (0.5, 1.0, 2.0)), key=lambda t: abs(t / tracked - 1))
-        return made(*lined(stems, rate, bpm, beats_s, downbeats_s), True)
+        pulsed = min((heard["bpm"] * f for f in (0.5, 1.0, 2.0)), key=lambda t: abs(t / tracked - 1))
+        return made(*lined(stems, rate, pulsed, beats_s, downbeats_s), True)
 
     def seen(song: Song) -> tuple[int, int]:
         return damage(song, mix, stems["drums"])
@@ -239,7 +239,7 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
     if line is None and heard["steady"] and heard["score"] >= pulse.CLEAR and tracked:
         line = built["line"] = straight()
     native = line.report.get("native_bpm") if line is not None else None
-    if native and abs(native % 1.0 - 0.5) <= HALF_NEAR and builds < MAX_BUILDS:     # half way between two tempos: both
+    if native and not bpm and abs(native % 1.0 - 0.5) <= HALF_NEAR and builds < MAX_BUILDS:     # half way between two tempos: both
         other = float(np.floor(native) if line.bpm > native else np.ceil(native))
         tempo = min((heard["bpm"] * f for f in (0.5, 1.0, 2.0)), key=lambda t: abs(t / tracked - 1))
         built["line_other"] = made(*lined(stems, rate, tempo, beats_s, downbeats_s), True, other)

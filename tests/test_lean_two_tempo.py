@@ -250,3 +250,20 @@ def test_a_count_moved_by_a_beat_moves_every_change_by_a_beat_of_its_own_tempo()
     assert [a.bpm for a in moved.grid.anchors] == [120.0, 100.0, 150.0]
     half = song_repair.recount(song, 0.5)
     assert [c["bpm"] for c in tempo_grid.changes(half.report)] == [50.0, 75.0]
+
+
+def test_a_tempo_that_comes_back_is_built_at_the_same_number_again():
+    """Half way between two whole tempos a song is built at whichever reads better: the next part of that tempo must not choose again."""
+    beats, downs = beat_times(*FOUR)
+    asked = []
+
+    def build(mix, stems, beats_s, downs_s, rate, **kwargs):
+        song = straight(mix, stems, beats_s, downs_s, rate, **{k: v for k, v in kwargs.items() if k != "bpm"})
+        asked.append(kwargs.get("bpm"))
+        song.bpm = kwargs.get("bpm") or (123.0 if abs(song.bpm - 122.45) < 0.5 else round(song.bpm))
+        return song
+
+    x = stereo(played(beats))
+    song = two_tempo.make(build, x, {"drums": x}, beats[:-1], downs[:-1], RATE, heard(beats, downs))
+    assert asked == [None, None, 123.0, None]
+    assert [c["bpm"] for c in tempo_grid.changes(song.report)] == [95, 123.0, 143]
