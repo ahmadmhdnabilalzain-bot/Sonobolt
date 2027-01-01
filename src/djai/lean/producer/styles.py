@@ -83,6 +83,7 @@ A style file (every number with a comment: its source, a key of ``sources``, or 
     [width]                        # per role 0 to 1.5
     [master]
     lufs = -8.0
+    clip_db = 3                    # optional: only a style that lives on clipping; left out, the desk's own for the style
     [variants.piano]               # optional, one table a variant: what it changes of the above. Only these:
     tempo = {usual = 124}          # keys of [tempo]
     swing = {usual = 0.14}         # keys of [swing]
@@ -96,6 +97,7 @@ length is judged at its variant's usual tempo.
 """
 from __future__ import annotations
 
+import importlib.util
 import re
 import tomllib
 from dataclasses import dataclass, field
@@ -113,7 +115,7 @@ RADIO = 120.0                                             # the shortest a radio
 TIE = 0.10                                                # variants this close in tempo fit are named together
 FORMS = ("club", "radio")
 OVERRIDES = {"tempo": ("low", "high", "usual", "takes", "most_stretch", "lift", "words"), "swing": ("usual", "most", "words"),
-             "balance": score.ROLES, "duck": score.ROLES, "master": ("lufs",), "bass": ("sound",)}     # what a variant may change
+             "balance": score.ROLES, "duck": score.ROLES, "master": ("lufs", "clip_db"), "bass": ("sound",)}     # what a variant may change
 SEMITONE_MODES = ("major", "minor", "major or minor")
 MAQAMAT = ("maqam", "quarter", "hijaz", "bayati", "rast", "saba", "sikah", "huzam", "kurd", "nahawand", "ajam", "phrygian")
 _NUMERAL = re.compile(r"^[b#]?(?:VII|VI|V|IV|III|II|I|vii|vi|v|iv|iii|ii|i)(?:[a-z0-9+°ø/]*)$")
@@ -206,6 +208,7 @@ class Style:
     variant: str = ""                   # the one this reading of the style is for, or none
     rules: dict = field(default_factory=dict)     # what a score of it must keep (``style_rules``), or nothing
     forms: tuple[str, ...] = ()                   # the whole-song forms it likes (``forms``), best first
+    clip_db: float | None = None        # the master's clipper where the style names it, else the desk's own for the style
 
     def patterns(self, role: str, energy: float, variant: str | None = None, fill: bool = False) -> list:
         """The drum patterns (or, for "bass" and "chords", the clips) of a role for a section of this energy. With a
@@ -407,6 +410,8 @@ def _mix(data: dict) -> list[str]:
         out.append(f"width {bad}: per role, 0 to 1.5")
     if not _num(data["master"].get("lufs"), *score.LUFS):
         out.append(f"master.lufs: {score.LUFS[0]} to {score.LUFS[1]}")
+    if not _num(data["master"].get("clip_db", 0), *score.CLIP_DB):
+        out.append(f"master.clip_db: {score.CLIP_DB[0]} to {score.CLIP_DB[1]}")
     hook = data["hook"]
     octave = hook.get("octave")
     if not (_texts(hook.get("sounds")) and all(_SOUND.match(s) for s in hook["sounds"]) and hook.get("words")
@@ -545,7 +550,8 @@ def style(name: str, variant: str | None = None) -> Style:
         dict(d["hook"]),
         tuple(Arrangement(a["name"], a["words"], tuple(Section(s["kind"], s["bars"], s["energy"], tuple(s["roles"])) for s in a["sections"]),
                           bool(a.get("extended")), a.get("form", "club"), a.get("variant", "")) for a in d["arrangements"]),
-        tuple(dict(x) for x in d["transitions"]), dict(d["balance"]), dict(d["duck"]), dict(d["sends"]), dict(d["width"]), d["master"]["lufs"], variants, variant or "", dict(d.get("rules") or {}), tuple(d.get("forms", [])))
+        tuple(dict(x) for x in d["transitions"]), dict(d["balance"]), dict(d["duck"]), dict(d["sends"]), dict(d["width"]), d["master"]["lufs"], variants, variant or "", dict(d.get("rules") or {}), tuple(d.get("forms", [])),
+        d["master"].get("clip_db"))
 
 
 def _energy(x) -> str:
@@ -604,6 +610,9 @@ def manual(name: str, variant: str | None = None) -> str:
            f"Swing {s.swing['usual']:g} (at most {s.swing['most']:g}). {s.swing.get('words', '')}", "", "DRUMS (16 characters a bar unless written otherwise, bars apart by |)"]
     out += [f"- {p.role} \"{p.name}\"{_of_variant(p)}{' (fill)' if p.fill else ''}, {_energy(p.energy)}, sound {p.sound} ({p.want}): {p.pattern}"
             for p in s.drums]
+    out += ["", "THE LOW END runs through: the bass is there under the singer too, lighter than in the drop, and leaves only in the last "
+            "bars before a drop." + (' Write "bass_line": true and the studio writes the song\'s own bass; the patterns below are for '
+                                     "when you write it yourself." if importlib.util.find_spec(f"{__package__}.bass_line") else "")]
     out += ["", f"BASS, sound {s.bass['sound']}: {s.bass['words']}", "notes are [bar, step, length in sixteenths, chord degree, velocity]"]
     out += [f"- \"{c.name}\"{_of_variant(c)}, {_energy(c.energy)}, {c.bars} bar(s): {[list(n) for n in c.notes]} {c.words}".rstrip() for c in s.bass["patterns"]]
     out += ["", f"CHORDS, sound {s.chords['sound']}: {s.chords['words']}",
@@ -910,3 +919,39 @@ def tool(material, mood: str = "", hand_drums: str = "") -> str:
             for k, x in enumerate(found["suits"], 1)]
     return "\n".join([f"STYLES for this song. {found['note']}", *rows, f"Does not suit: {found['not']['name']}: {found['not']['reason']}.",
                       "Choose another only with a reason, written in the score's \"why\"."])
+
+
+# ---------------------------------------------------------------- the finish a sound brings along
+FINISHES = Path(__file__).parent / "finishes.toml"
+_ORIENTAL = ("zither.", "string.qanun", "string.oud", "synth.pluck_wood", "synth.pluck_bright", "wind.", "reed.", "lute.", "fiddle.", "mizmar",
+             "strings.violin", "buzuq.")
+_KEYS = ("keys.", "piano.", "epiano.", "organ.")
+
+
+def element_of(track: dict, role: str) -> str | None:
+    """Which of the desk's finishes a track is. None for the song's own parts (the recordings are left as they are), but for
+    the voice."""
+    if "part" in track:
+        return "voice" if role == "voice" else None
+    sound = track["sound"]
+    if role == "bass":
+        return "808" if sound.startswith("bass.808") else "bass"
+    if role in ("chords", "texture"):
+        return "pad" if role == "texture" or sound.startswith("pad.") else "keys" if sound.startswith(_KEYS) else "chords"
+    if role == "lead":
+        return "oriental_lead" if sound.startswith(_ORIENTAL) else "pluck" if "pluck" in sound else "lead"
+    return {"kick": "kick", "snare": "clap", "hats": "hats", "percussion": "hand_percussion", "voice": "voice"}.get(role)
+
+
+def finish_for(style_name: str | None, track: dict, role: str, bpm: float) -> list[dict] | None:
+    """The finishing chain a style lays on this track when the score writes no strip; None where it lays none."""
+    if not style_name or not FINISHES.is_file():
+        return None
+    row = tomllib.loads(FINISHES.read_text(encoding="utf-8")).get(style_name, {})
+    element = element_of(track, role)
+    if element not in row.get("elements", []):
+        return None
+    from . import devices       # deferred: the desk is not needed to read a style
+
+    offset = row.get("side_db", {}).get(element, 0)
+    return [{**d, "side_db": max(d["side_db"] + offset, -60)} if d["kind"] == "widen" and offset else d for d in devices.finish(element, bpm)]

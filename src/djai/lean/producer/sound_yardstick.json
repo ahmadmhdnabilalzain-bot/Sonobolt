@@ -18,7 +18,7 @@
   "bass.upright": {"level_db": 0.3, "onset_ms": 6.3, "slow": false},
   "bass.wobble": {"level_db": 0.1, "onset_ms": 2.4, "slow": false},
   "bell.fm": {"level_db": 3.3, "onset_ms": 0.6, "slow": false},
-  "brass.stabs": {"level_db": -1.4, "onset_ms": 5.9, "slow": false},
+  "brass.stabs": {"level_db": 4.6, "onset_ms": 5.9, "slow": false},
   "buzuq.risha": {"level_db": 5.5, "onset_ms": 0.8, "slow": false},
   "choir.ah": {"level_db": -7.1, "onset_ms": 6.1, "slow": false},
   "chords.supersaw": {"level_db": 6.6, "onset_ms": 8.7, "slow": false},

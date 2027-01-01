@@ -59,7 +59,9 @@ Each is proven in `tests/test_lean_producer_checks.py` by a broken made-up remix
 | `loudness` | the loudest 8 bars, as the renderer measures them (`render_loud.measure`), against the score's `master.lufs`; each section's level is told | 1 / 2 dB | a step that is heard | sections are reported, not judged |
 | `true_peak` | 4 times oversampled | over -1 dBTP | `standards.toml` (EBU R128, the repository's ceiling) | |
 | `peaks` | each drop: largest sample over the RMS of both channels | under 9 dB fault, over 15 unsure | `standards.toml` (releases p10 10.4, p90 14.8) | |
-| `limiter` | the render report's deepest limiting and clipper depth | 5 dB, 3 dB | `standards.toml` (published 2 to 4) | not measured without a master report |
+| `limiter` | the render report: the kick and snare attack the master took in each drop, its deepest limiting and clipper depth | 1 dB, 5 dB, 3 dB | `standards.toml` (attack_loss the lead's; published limiting 2 to 4) | not measured without a master report; drop peak over average is `peaks` |
+| `lead_share` | each drop, above 150 Hz on the tracks: the lead (lead tracks, takes of the song's melody) or else the singer, against the drums and the other parts | under the drums or not the loudest: fault; outside 3 to 7 dB over the drums: unsure | `standards.toml`; four released drops | few records, split by a splitter |
+| `singer_key` | the score: a tune on a new instrument against the singer's takes; a take moved more than 2 semitones without `why` | any semitone apart: fault | the ears builder's case (store 33), the lead's rule | maqam songs not treated apart; not refused before rendering (`score.check` is the renderer's) |
 | `clipping` | runs of 3 full-scale samples | 1 / 10 | chosen | |
 | `clicks` | a jump 10 x its surroundings, over a quarter of full scale, at most 10 samples; says which track has it; the attack of a written note or hit of a new instrument is left out; one already in the song's part is only `unsure` | 1 / 3 places | set on real songs | a click under such an attack |
 | `gaps` | under -55 dBFS for 0.4 s between first and last sound, silences of the score left out | any | chosen | shorter stutters |
@@ -148,6 +150,7 @@ Not done: none of the eight was run on a real song or a real render; a full chec
 **Track levels.** The renderer hands tracks over before the section levels and the master's gain; the checks put both back from its report before asking whether a part is heard. Until 1 January 2027 they did not, and read parts of real renders 4 to 5 dB too quiet, or more.
 
 **The standards lines on released records** (7 store originals as they are, their three loudest 16 s standing for drops): `true_peak` faults 6 (commercial masters often pass -1 dBTP), `tone` 3, `low_mono` 2, `peaks` 1. These are the targets for what we make, not a judgement of the records; with limits drawn at the releases' 10th and 90th percentile, some releases fall outside by construction.
+
 ### Heard, band by band
 `chops`, `dubs`, `motif` and `pads` judge "heard" by third octaves (31 Hz to 16 kHz): per frame, how far the sound's own strongest bands lie under the mix in
 the same band; the median over the frames where it sounds. Up to 12 dB: heard. 12 to 18: barely (`unsure`). Past 18: not heard (`fault`). Both numbers are our
@@ -171,3 +174,28 @@ is read from the score and from measurements.
 | `source` on 66; `stems`; `versions`; `mangled`; `throws`; v12 `throws` | ok, unsure, not measured | agree with the scores | unchanged |
 
 A full check of one render takes 62 to 119 s on this 4-core machine (all lines, not only these).
+
+## The checks against the owner's words (store song 66, version 11)
+
+The owner refused the first full-length remix (DJAI-711). On version 11, nearly the same build, the checks name these without being told:
+
+| What the owner said | Line | What it read |
+|---|---|---|
+| the kick sounds a bit off | `kick_sound` fault | no click (2 to 6 kHz -43 dB of its power), 55 Hz is not in the chord |
+| no low-end bass running | `low_runs` fault | 4 of 8 sections without it; the bass an octave high (98 Hz) |
+| the second build is like the first | `builds` fault | the build at bar 85 is the same as the one at bar 45 |
+
+## The gate: audio only (`producer/gate.py`)
+
+`python -m djai.lean.producer.gate REMIX --original SONG [--bpm B] [--drop S] [--style S] [--stems DIR] [--json OUT]`
+
+Rules: running_bass, drop_lows, build, builds_differ, kick, lead_share (needs `--stems`; no splitter on the build machine), peaks,
+attack, tone_slope, low_middle, sub, third_octaves, low_mono, mono_fold, width, loudness, true_peak, clipping. Ranges: `standards.toml`
+and the releases' percentiles; the limits of build, builds_differ, attack, clipping and kick click are ours.
+
+On versions 11 and 12 of song 66 (rendered here, 1 January 2027), with `--bpm 128` and `--drop`: both fail running_bass, build,
+builds_differ, kick, peaks and low_middle (12 also third_octaves): the owner's five points by name.
+
+Limits: the thresholds that are ours were set on these refused remixes, so that they fail is not proof; no released **remix** has been run
+by this session (the lead has them). A pop original fails build and running_bass, which do not apply to it, and often true_peak, width
+and mono_fold. Builds and drops are found from the audio and can be wrong. Taste is not judged.

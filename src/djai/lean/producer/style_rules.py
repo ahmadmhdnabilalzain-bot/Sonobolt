@@ -22,6 +22,8 @@ REAL = ("strings.", "zither.", "wind.", "reed.", "lute.", "fiddle.", "guitar.", 
         "keys.", "epiano.", "rack.")
 NEVER_DB = 0.5                                # how far a level may miss its mark before it is said
 LOOP_BARS = 4                                 # a take this long is the song being sung, a shorter one a loop
+BARE_BARS = 4                                 # the most a build may go without bass before its drop
+WRITTEN = ("bass line", "bass line top")      # the tracks the studio writes for "bass_line": the song's own by making
 BASS_SR, FMIN, FMAX, QUIET_DB = 4000, 30.0, 250.0, 20.0
 
 
@@ -153,9 +155,9 @@ def _light(track: dict, score: dict, rules: dict) -> list[str]:
     chain = written if written is not None else [{"kind": kind, **settings} for kind, settings in chain_for(_role(track, score), score["style"])]
     colour = [d["kind"] for d in chain if d["kind"] in light["never"]]
     if colour and written is None:
-        out.append(f"{said}: the usual chain of its role adds {colour[0]}; write its strip, a high-pass near 170 Hz and at most 2:1 compression")
+        out.append(f"{said}: the usual chain of its role adds {colour[0]}; write its strip: [{{\"kind\": \"eq\", \"highpass\": 170}}, {{\"kind\": \"compressor\", \"ratio\": 2}}]")
     elif colour:
-        out.append(f"{said}: no {colour[0]} on the recording, it turns it into a synth; a high-pass and light compression")
+        out.append(f"{said}: no {colour[0]} on the recording, it turns it into a synth; an \"eq\" with \"highpass\" and light compression")
     for name, bus in (score.get("buses") or {}).items():
         if track["name"] in bus["tracks"] and (there := [d["kind"] for d in bus.get("strip") or [] if d["kind"] in light["never"]]):
             out.append(f"{said}: its bus {name!r} puts {there[0]} on the recording; keep the recording out of that bus")
@@ -268,7 +270,7 @@ def _bass(score: dict, material, rules: dict, line: np.ndarray | None) -> list[s
     out = []
     shifts = {0.0} | {float(p.get("pitch", 0)) for t in score["tracks"] if _part(t, score) in VOICE_PARTS for p in t["play"] if "take" in p}
     for t in score["tracks"]:
-        if "sound" not in t or _part(t, score) is not None or _role(t, score) != "bass":
+        if "sound" not in t or _part(t, score) is not None or _role(t, score) != "bass" or t["name"] in WRITTEN:
             continue
         for p in t["play"]:
             where = f"track {t['name']!r} ({_bars(*_span(p))})"
@@ -283,17 +285,31 @@ def _bass(score: dict, material, rules: dict, line: np.ndarray | None) -> list[s
 
 
 def _bass_with_beat(score: dict) -> list[str]:
-    """Sections where a kick plays and no bass does. Builds, and a mix-in or mix-out without the singer, are left out, as the
-    check on the sound leaves them; a section's "why" excuses it."""
+    """The low end runs under a beat and under the singer (DJAI-711; the released remix of store 66 holds it through the sung
+    part and the build and takes it away only in the last bar). A mix-in or mix-out without the singer is left out, as the
+    check on the sound leaves it; a build may lose it for its last bars; a section's "why" naming it ("no bass") excuses it.
+    A score with ``"bass_line": true`` has it written for it."""
+    if score.get("bass_line"):
+        return []
     out = []
+
+    def bass(a: float, b: float) -> bool:
+        return any((_role(t, score) == "bass" or t.get("part") == "bass") and _plays(t, a, b) for t in score["tracks"])
+
     for s in score["sections"]:
-        a, b = s["from"], s["to"]
-        if s.get("why") or s["kind"] == "build" or (s["kind"] in ("intro", "outro") and not _sung(score, s)):
+        a, b, why = s["from"], s["to"], str(s.get("why", "")).lower()
+        sung = bool(_sung(score, s))
+        if "no bass" in why or "no low end" in why or (s["kind"] in ("intro", "outro") and not sung):
             continue
-        here = [t for t in score["tracks"] if _plays(t, a, b)]
-        if any(_role(t, score) == "kick" for t in here) and not any(_role(t, score) == "bass" or t.get("part") == "bass" for t in here):
-            out.append(f"{s['name']!r} ({_bars(a, b)}) has a beat and no bass: the low end runs through; write the bass, or \"why\" on "
-                       "the section")
+        here = f"{s['name']!r} ({_bars(a, b)})"
+        if s["kind"] == "build":
+            if b - a > BARE_BARS and not bass(a, b - BARE_BARS):
+                out.append(f"{here}: a build of more than {BARE_BARS} bars keeps its bass until the last {BARE_BARS}")
+            continue
+        beat = any(_role(t, score) == "kick" and _plays(t, a, b) for t in score["tracks"])
+        if (beat or sung) and not bass(a, b):
+            out.append(f"{here} has {'a beat' if beat else 'the singer'} and no bass: the low end runs through, lighter under the singer "
+                       "(write \"bass_line\": true, or say \"no bass\" and why in the section's \"why\")")
     return out
 
 

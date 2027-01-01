@@ -29,6 +29,8 @@ import numpy as np
 from scipy.ndimage import uniform_filter1d
 from scipy.signal import butter, find_peaks, sosfiltfilt
 
+from .. import one_tempo
+from ..booth import kicks
 from ..booth.song import BEATS
 from . import tunes
 
@@ -46,7 +48,12 @@ BASS_LOW, BASS_HIGH = 29.0, 350.0
 BASS_GATE_DB = 24.0
 TWELVE = 0.75                # twelve steps a bar only when its onsets lie this much nearer than to sixteen
 DIP_DB, DIP_AROUND = 4.0, 8
+GRID_REACH_MS = 60.0         # a drum hit farther from a beat is no hit on that beat
+GRID_HITS, GRID_SPREAD_MS, GRID_DRIFT_MS = 16, 12.0, 10.0      # to move the grid: so many hits, this close, this steady
+GRID_MOVES_MS = (1.0, 40.0)  # smaller is no move, larger is another fault than a late or early grid
 PEAK_BARS = 4
+RECORD_VOICE, PART_VOICE = 0.15, 0.5   # share of the take's time with voice: under it the bars pass as the instruments' own
+PART_AGREE = 0.85
 
 
 def _mono(song, part: str) -> np.ndarray:
@@ -151,6 +158,44 @@ def off_note(line: dict, bar: float, bars: float) -> str:
     if not here or off_ms(line, bar, bars):
         return ""
     return "unsure: only the " + " and the ".join(f"{part} ({ms:+.0f} ms)" for part, ms in sorted(here.items())) + " move here"
+
+
+# ------------------------------------------------------------------------------------------------- the grid itself
+def grid_fit(song) -> dict:
+    """Where the record's own kicks (else its other drum hits) lie against the grid's beats: ``{"shift_ms", "hits",
+    "spread_ms", "drift_ms", "by", "applied", "why"}``. ``shift_ms`` plus: the record is later than the grid. The kicks are
+    read by ``booth.kicks.times``, the rule that reads a rendered kick too, so what the rule adds cancels. Applied only
+    where the hits lie close together and do not drift."""
+    beat_ms = 60000.0 / song.bpm
+    first_ms = 1000.0 * song.beat0 / song.rate
+    found = {"shift_ms": 0.0, "hits": 0, "spread_ms": None, "drift_ms": None, "by": "none", "applied": False, "why": "no drum hits on the beats"}
+    if "drums" not in song.audio:
+        return found
+    drums = _mono(song, "drums")
+    need = kicks.least(kicks.low_loud(drums, song.rate), kicks.low_loud(_mono(song, "mix"), song.rate))
+    for by, hits in (("kicks", lambda: kicks.times(drums, song.rate, need)), ("drum hits", lambda: one_tempo.drum_hits(np.stack([drums, drums], 1), song.rate) * song.rate)):
+        if np.abs(drums).max(initial=0.0) < 1e-4:
+            break
+        at = np.sort(np.asarray(hits(), float)) * 1000.0 / song.rate - first_ms
+        off = at - np.round(at / beat_ms) * beat_ms
+        off = off[np.abs(off) <= GRID_REACH_MS]
+        if len(off) < GRID_HITS:
+            continue
+        quarter = len(off) // 4
+        shift = float(np.median(off))
+        spread = float(np.subtract(*np.percentile(off, [75, 25])))
+        drift = float(np.median(off[-quarter:]) - np.median(off[:quarter]))
+        found.update(shift_ms=round(shift, 1), hits=int(len(off)), spread_ms=round(spread, 1), drift_ms=round(drift, 1), by=by)
+        if abs(drift) > GRID_DRIFT_MS:
+            found["why"] = f"they drift {drift:+.0f} ms over the song: one number does not cure that"
+        elif spread > GRID_SPREAD_MS:
+            found["why"] = f"their spread is {spread:.0f} ms: not one place"
+        elif not GRID_MOVES_MS[0] <= abs(shift) <= GRID_MOVES_MS[1]:
+            found["why"] = "the grid lies on them" if abs(shift) < GRID_MOVES_MS[0] else "too far off to be a late or early grid"
+        else:
+            found.update(applied=True, why="the grid is moved onto them")
+        return found
+    return found
 
 
 # ------------------------------------------------------------------------------------------------- the bass line
@@ -304,24 +349,42 @@ def best_loop(loops: list[dict]) -> dict | None:
     return None
 
 
+def _sure_part(figure: dict) -> dict | None:
+    """One bar of an unsure figure whose own notes the passes agree on: three notes and two pitches at least."""
+    for bar in range(1, figure["bars"] + 1):
+        mine = [(n, p[4]) for n, p in zip(figure["notes"], figure["pitches"]) if n[0] == bar]
+        if len(mine) >= 3 and len({n[3] for n, _ in mine}) >= 2 and float(np.mean([a for _, a in mine])) >= PART_AGREE:
+            return {"what": "part", "of_figure": bar, "bars": [figure["take"][0] + bar - 1, figure["take"][0] + bar],
+                    "notes": [[1, *n[1:]] for n, _ in mine],
+                    "why": f"bar {bar} of the figure alone: its notes are agreed by {np.mean([a for _, a in mine]):.0%} of the passes"}
+    return None
+
+
 def hook_choice(figure: dict | None, sung: dict | None, loops: list[dict]) -> dict:
-    """``{"first", "second", "why"}`` out of "riff" (the instrument's figure), "sung", "loop" and "peak": an unsure song
-    still leaves the producer something to build on, and the reason."""
-    loop = best_loop(loops)
-    rest = "loop" if loop else "peak"
-    if figure and figure["state"] == "sure":
-        out = {"first": "riff", "second": "sung" if sung else rest, "why": "the instrument's own figure is sure"}
+    """``{"first", "second", "why", "order"}``: everything the producer may build on, in a fixed order, the sure first. An
+    unsure song still ends in something good and never in a made-up tune: the record's own bars as audio with no notes read,
+    then the singer's line, then a shorter part of the figure that is sure, then his best loop, then the song's peak."""
+    sure = bool(figure) and figure["state"] == "sure"
+    alone = bool(figure) and figure["take_voice"] <= PART_VOICE                  # some pass without the singer over it
+    order: list[dict] = []
+    if sure:
+        order.append({"what": "riff", "bars": figure["take"], "why": "the instrument's own figure is sure"})
+    elif figure and figure["take_voice"] < RECORD_VOICE:
+        order.append({"what": "recording", "bars": figure["take"],
+                      "why": "the record's own bars as audio, no notes read: they are free of the singer"})
+    if sung:
+        order.append({"what": "sung", "bars": [sung["from"], sung["from"] + sung["bars"]], "why": "the singer's own line that returns most"})
+    if not sure and alone and (part := _sure_part(figure)):
+        order.append(part)
+    if loop := best_loop(loops):
+        order.append({"what": "loop", "bars": [loop["bar"], loop["bar"] + loop["bars"]], "why": f"the singer's best loop: {loop['why']}"})
+    order.append({"what": "peak", "why": "the song's loudest and highest sung passage, as recorded"})
+    if sure:
+        why = "the instrument's own figure is sure"
     else:
-        unsure = "; ".join(figure.get("why") or ["its passes agree too little"]) if figure else "no instrument figure returns three times"
-        if sung:
-            out = {"first": "sung", "second": "riff" if figure else rest, "why": f"the instrument figure is not sure: {unsure}"}
-        elif figure:
-            out = {"first": "riff", "second": rest, "why": f"no sung tune was read; the instrument figure is not sure: {unsure}"}
-        else:
-            out = {"first": rest, "second": "peak", "why": f"no tune was read and {unsure}"}
-    if loop and "loop" in (out["first"], out["second"]):
-        out["loop"] = [loop["bar"], loop["bar"] + loop["bars"]]
-    return out
+        why = "the instrument figure is not sure: " + "; ".join(figure.get("why") or ["its passes agree too little"]) if figure \
+            else "no instrument figure returns three times"
+    return {"first": order[0]["what"], "second": order[1]["what"] if len(order) > 1 else "peak", "why": why, "order": order}
 
 
 # ------------------------------------------------------------------------------------------------- one command
