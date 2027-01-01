@@ -171,8 +171,29 @@ def test_every_section_with_a_beat_has_bass_unless_it_says_why():
     assert "'verse' (bars 9 to 25) has a beat and no bass" in got and "'intro'" not in got and "'outro'" not in got      # a DJ's ends
     assert "'build'" not in got
     score = score_(tracks={"bass": None})
-    score["sections"][1]["why"] = "the singer stands on the drums alone"
+    score["sections"][1]["why"] = "no bass: the singer stands on the drums alone"
     assert "'verse'" not in faults(score)
+
+
+def test_bass_runs_under_the_singer_too_and_leaves_only_just_before_a_drop():
+    """DJAI-711 and the released remix of store 66: a lighter bass under the singer, none only in the last bars before a drop."""
+    got = faults(score_(tracks={"bass": None, "kick": None}))
+    assert "'verse' (bars 9 to 25) has the singer and no bass" in got
+    score = score_(tracks={"bass": None, "kick": None})
+    score["sections"][1]["why"] = "the singer alone for a moment"                     # a reason that does not speak of the bass
+    assert "'verse'" in faults(score)
+    long = _drums_only_build(8)
+    assert "'first build' (bars 1 to 9): a build of more than 4 bars keeps its bass until the last 4" in faults(long)
+    kept = _drums_only_build(8)
+    kept["tracks"].append({"name": "build bass", "sound": "bass.festival", "play": [{"notes": BASS, "bars": 1, "from": 1, "to": 5}]})
+    assert "keeps its bass" not in faults(kept)
+    assert "keeps its bass" not in faults(score_())                                   # four bars may go without
+
+
+def test_the_studio_s_own_bass_line_is_taken_as_the_song_s():
+    written = {"name": "bass line", "sound": "bass.sub", "play": [{"notes": [[1, 3, 2, "F#1"], [1, 11, 2, "F#1"]], "bars": 1, "from": 9, "to": 25}]}
+    assert "not the song's bass line" not in faults(score_(tracks={"bass": written}))
+    assert "has the singer and no bass" not in faults({**score_(tracks={"bass": None}), "bass_line": True})
 
 
 def test_a_style_may_take_only_some_of_the_rules(monkeypatch, tmp_path):
@@ -193,7 +214,7 @@ def _drums_only_build(bars=8):
 
 
 def test_builds_are_of_four_eight_or_sixteen_bars():
-    assert "build" not in faults(_drums_only_build(8))                                # two builds may stand
+    assert "4, 8 or 16 bars" not in faults(_drums_only_build(8))                      # two builds may stand
     assert "4, 8 or 16 bars" in faults(_drums_only_build(6))
     sections = score_()["sections"]
     sections[2]["kind"] = "break"
