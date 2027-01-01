@@ -53,6 +53,7 @@ The voice's busy steps are used in the choice but were tested only in unit tests
 
 ## Open
 
-- The join's `credits.py` calls `sounds_kits.files`, which the join no longer has (it is on the instruments branch): any
-  render with a recorded kit fails there. Reported to the lead; one test here fails until it is back.
+- On join `dffb923d` all producer tests: 11 failed and 3 errors, the same names with and without this work (delivery 8 and
+  the 3 errors, agent 1, ears 1, yardstick 1); 1,494 passed, 39 skipped.
 - `credits.py` gained the feel's credit line (`_played_feel`).
+- Next: the other styles measured under a song as club was; the bass line in the choice of groove; the owner's ear.
