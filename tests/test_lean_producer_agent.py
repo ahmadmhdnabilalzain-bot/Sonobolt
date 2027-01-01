@@ -1346,11 +1346,20 @@ def test_the_kick_and_loops_tools_hand_on_everything_their_neighbours_take(monke
     assert got == {"chords": [[1, "Gm"]], "bars": 16, "variant": 1}
 
 
-def test_the_brief_carries_the_instruments_parts_own_words_on_the_sung_hook_once(monkeypatch):
-    said = "THE SUNG HOOK ON A REAL INSTRUMENT\n- stand.in: breathes like the singer"
-    _stand_in(monkeypatch, instrument_fit=SimpleNamespace(said=lambda m: said))
-    names = [name for name, body in brief.blocks("t", Song(), protocol="p") if "stand.in:" in body]
-    assert names == ["the hook on an instrument"]
-    for module in (SimpleNamespace(said=lambda m: ""), SimpleNamespace(), None):       # nothing to say; not pushed yet; absent
+def test_the_brief_offers_instruments_for_the_sung_hook_once_and_only_where_the_song_has_no_figure(monkeypatch):
+    found = {"candidates": [{"sound": "stand.in", "reason": "breathes like the singer", "octave": 1, "values": {"vibrato": 0.4},
+                             "ornaments": "slides"}], "refused": [("stand.out", "cannot hold the long notes")]}
+    fit = SimpleNamespace(facts=lambda m: None, sung=lambda m, originals=(): found)
+    _stand_in(monkeypatch, instrument_fit=fit)
+    blocks = brief.blocks("t", Song(), protocol="p")
+    assert [name for name, body in blocks if "stand.in (" in body] == ["the hook on an instrument"]
+    said = dict(blocks)["the hook on an instrument"]
+    assert 'stand.in ("octave": 1, values {"vibrato": 0.4}): breathes like the singer; allows slides' in said
+    assert "stand.out (cannot hold the long notes)" in said
+    fit.facts = lambda m: {"figure": "there is one"}
+    assert "the hook on an instrument" not in dict(brief.blocks("t", Song(), protocol="p"))
+    fit.facts, found["candidates"] = (lambda m: None), []                                  # nothing fits: nothing is offered
+    assert "the hook on an instrument" not in dict(brief.blocks("t", Song(), protocol="p"))
+    for module in (SimpleNamespace(facts=lambda m: None), None):                           # not on the train yet; absent
         _stand_in(monkeypatch, instrument_fit=module)
         assert "the hook on an instrument" not in dict(brief.blocks("t", Song(), protocol="p"))

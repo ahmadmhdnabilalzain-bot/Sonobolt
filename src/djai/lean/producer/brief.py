@@ -75,8 +75,19 @@ def _sounds() -> str:
 
 
 def _hook_on_instrument(material) -> str:
+    """The recorded instruments that could carry the sung hook (``instrument_fit.sung``), where the song's instrument has no
+    figure of its own; "" otherwise. How the play is written is in the score's manual."""
     fit = optional("instrument_fit")
-    return fit.said(material) if hasattr(fit, "said") else ""
+    if not hasattr(fit, "sung") or fit.facts(material) is not None:
+        return ""
+    got = fit.sung(material)
+    rows = [f"- {c['sound']} (\"octave\": {c['octave']}{', values ' + json.dumps(c['values']) if c.get('values') else ''}): "
+            f"{c['reason']}; allows {c['ornaments']}" for c in got["candidates"]]
+    if not rows:
+        return ""
+    refused = "; ".join(f"{sound} ({why})" for sound, why in got["refused"])
+    return "\n".join(["THE SUNG HOOK ON A REAL INSTRUMENT (the song's instrument has no figure of its own; you choose one, or "
+                      "none)", *rows, *([f"Refused: {refused}"] if refused else [])])
 
 
 def _setting(name: str, p) -> str:
