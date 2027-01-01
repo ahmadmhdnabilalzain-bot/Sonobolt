@@ -1,7 +1,7 @@
 """Judge a build where it will stand: swapped into a whole remix of a song, with the bars before it and the drop after it, and
 measured half bar by half bar the way the released remixes were (DJAI-683).
 
-    python -m djai.lean.producer.buildups_judge SONG_FOLDER OUT_FOLDER [--kinds toms,loop] [--style club] [--bars 8]
+    python -m djai.lean.producer.buildups_judge SONG_FOLDER OUT_FOLDER [--kinds toms,loop] [--style club|auto] [--bars 8]
 
 The remix is ``render_demo.score_for`` (a plain hand-written one for any song); its first build is replaced. One wav a kind
 (8 bars before, the build, 8 after) and ``figures.json`` (with what the checks' ``builds`` line says) go to OUT_FOLDER; keep it
@@ -30,7 +30,7 @@ AROUND = 8                       # bars of the remix heard before the build and 
 RANGES = {                       # what released builds did, with a little room
     "bass under the drop's at the build's end, dB": ("bass_under_drop_db", None, 5, 40),       # standards: bass_out
     "500 Hz to 2 kHz rise, dB": ("mid_rise_db", None, 2, 6), "tone centre at the start, Hz": ("centroid_hz", 0, 150, 450),
-    "tone centre at the end, Hz": ("centroid_hz", 1, 1100, 2100), "level swing before the hole, dB": ("level_span_db", None, 0, 3),
+    "level swing before the hole, dB": ("level_span_db", None, 0, 3),       # no bound on the tone at the end: 6 of 18 drops rise
     "hole against the bar before, dB": ("hole_db", None, -8, -4), "drop against the build, dB": ("drop_jump_db", None, 3, 17),      # standards: drop_over_build
 }
 _GONE = ("riser", "snare_roll", "silence", "downlifter")
@@ -117,6 +117,15 @@ def _sung_line(material) -> list[float] | None:
     return next(([a, b] for a, b in material.phrases if 1.5 <= b - a <= 4 and a >= 2), None)
 
 
+def chosen_style(material, asked: str) -> str:
+    """``asked``, or for "auto" the style the chooser puts first for this song."""
+    if asked != "auto":
+        return asked
+    from . import styles
+
+    return styles.fits(material)[0][0]
+
+
 def main(argv: list[str] | None = None) -> int:
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ask.add_argument("song")
@@ -130,6 +139,8 @@ def main(argv: list[str] | None = None) -> int:
     from . import checks, material as reader, render, render_demo      # deferred: slow
 
     material = reader.load(got.song)
+    got.style = chosen_style(material, got.style)
+    print("style", got.style, flush=True)
     score = render_demo.score_for(material, got.style)
     first = next(s for s in score["sections"] if s["kind"] == "build")
     drop, line = first["to"], _sung_line(material)

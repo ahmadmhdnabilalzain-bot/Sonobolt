@@ -240,7 +240,7 @@ def _sound(material, name: str) -> str:
     if hits := brief.optional("sounds_hits"):
         return hits.line(name)
     wanted = f"- {name.rstrip('*')} ("
-    if line := next((x for x in sound_registry.manual().splitlines() if x.startswith(wanted)), None):
+    if line := next((x for x in sound_registry.manual(everything=True).splitlines() if x.startswith(wanted)), None):
         return line
     raise ValueError(f"there is no sound {name!r}")
 
@@ -400,12 +400,23 @@ def _present(name: str) -> bool:
     return bool(found) and (not function or hasattr(found, function))
 
 
+def _builds(material, first: float, music_bar: float, second: float = 0, bars: int = 8, voice_line: list | None = None,
+            tune: str = "hook", style: str = "club", bpm: float = 0, not_like: list | None = None, second_music_bar: float = 0,
+            second_voice_line: list | None = None, bass_line: bool = False) -> str:
+    """first, second: remix bars where your builds begin; music_bar: the song bar under them; voice_line: [from, to] of the
+    loops tool; bpm: yours. Offers only a build that passes on THIS song (rendered and checked, a minute or more), the second
+    unlike the first, each with its build_up call; those left out are named with why."""
+    return brief.optional("buildups_fit").tool(material, first, music_bar, second, bars, voice_line, tune, style, bpm, not_like,
+                                               second_music_bar, second_voice_line, bass_line)
+
+
 TOOLS: dict[str, Callable] = {"tune": _tune, "chords": _chords, "song": _song, "words": _sung, "sound": _sound,      # tool(material, **args) -> text
                               "drum": _drum, "how": _how, "step": _step, "engineer": _engineer, "bass_line": _bass_line,
                               "rhythm": _rhythm, "knowledge": _pool, "loops": _loops, "style": _style, "kick_choice": _kick_choice, "vocal_plan": _vocal_plan, "form": _form,
-                              "fit_instrument": _fit_instrument, "suits": _suits}
+                              "fit_instrument": _fit_instrument, "suits": _suits, "builds": _builds}
 NEEDS = {"loops": "voice_loops", "kick_choice": "kick_choice", "vocal_plan": "voice_plan", "form": "forms",
-         "fit_instrument": "instrument_fit", "suits": "styles.tool"}                              # listed only with what they need
+         "fit_instrument": "instrument_fit", "suits": "styles.tool",
+         "builds": "buildups_fit"}                              # listed only with what they need
 IMPROVE = """- improve: (no arguments) the mix engineer works on your last played score - he measures, moves, renders, up to four rounds,
 which takes minutes - and gives what he changed and what is still off."""
 

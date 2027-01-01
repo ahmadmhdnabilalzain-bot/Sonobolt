@@ -175,7 +175,7 @@ REPORTED = {
     # racks (sounds_racks)
     ("octave", "by design: a layer doubles the note an octave below"): "rack.festival_lead rack.violin_shine",
     # synthesised melody sounds (sounds_synth)
-    ("late", "a blown attack that reaches half its height after 32 to 58 ms"): "lead.ney",
+    ("late", "a blown attack that reaches half its height after 32 to 58 ms"): "synth.pipe_airy",
 }
 ALLOWED: dict[str, dict[str, str]] = {}
 for (_check, _why), _names in REPORTED.items():

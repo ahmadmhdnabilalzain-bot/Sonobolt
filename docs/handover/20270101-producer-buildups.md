@@ -31,29 +31,41 @@ with two equal builds is not refused yet.
 
 ## Measured
 
-Each driving kind, 8 bars, swapped into a whole remix (`render_demo`) of store songs 99 and 100, so that it lands in a real
-drop; master asked for -14 LUFS. `buildups_judge` does it. Figures over both songs:
+Each kind, 8 bars, swapped into a whole remix (`render_demo`) of store songs **99 / 66**, so that it lands in a real drop,
+over the song's own music and with its own chords; master asked for -14 LUFS. `buildups_judge` does it.
 
-| | released remixes (the lead's figures) | these builds |
-|---|---|---|
-| under 120 Hz against the whole, start to end, dB | -12 to -29 | -7 to -9 at the start, -23 to -30 at the end |
-| the same in the drop | | -1.3 to -1.7 |
-| 500 Hz to 2 kHz, rise, dB | 3 to 5 | 3.4 to 6.9 |
-| tone centre, start to end, Hz | about 300 to 1600 | 400 to 570 at the start, 1000 to 3000 at the end |
-| level, highest to lowest before the hole, dB | within 2 (the board asks 3) | 1.0 to 3.6 |
-| the hole against the bar before it, dB | -5 to -7 | -4.2 to -6.8 |
-| the drop against the build, dB | +3 to +7 | +5.8 to +6.4 |
+| kind | bass under the drop's, dB | 500 Hz–2 kHz rise, dB | tone centre, start→end, Hz | level swing, dB | hole, dB | drop over build, dB | checks `builds` |
+|---|---|---|---|---|---|---|---|
+| **released remixes** | 7 to 33 | 3 to 5 | about 300→1600 | 2 (board: 3) | a choice | 3 to 17, mostly 4 to 7 | |
+| `snare` | 21.3 / 20.9 | -0.3 / 4.6 | 719→3387 / 844→4268 | 2.7 / 3.5 | -4.9 / -2.6 | 4.7 / 5.9 | ok / ok |
+| `hand_drums` | 19.8 / 20.0 | 2.5 / 5.7 | 499→870 / 505→943 | 3.8 / 4.3 | -3.7 / -2.4 | 4.1 / 5.0 | ok / ok |
+| `toms` | 18.5 / 18.2 | 0.0 / 5.2 | 405→2150 / 368→2748 | 2.6 / 3.0 | -6.0 / -3.5 | 4.3 / 5.3 | fault / ok |
+| `chord_pulse` | 20.1 / 19.7 | 1.4 / 5.7 | 448→853 / 418→999 | 2.8 / 2.3 | -3.8 / -1.4 | 4.2 / 5.5 | ok / ok |
+| `swell` | 19.5 / 19.5 | 0.8 / 6.1 | 444→636 / 410→809 | 2.4 / 2.6 | -4.3 / -1.4 | 4.1 / 5.3 | ok / ok |
+| `riff` | 21.2 / 21.0 | 0.0 / 6.5 | 435→2137 / 394→2317 | 3.3 / 4.4 | -4.0 / -2.5 | 4.7 / 5.5 | ok / ok |
+| `loop` | 21.7 / 22.2 | 0.1 / 1.3 | 452→1929 / 489→1889 | 4.2 / 4.4 | -2.1 / -1.2 | 4.4 / 4.7 | ok / ok |
+| `held_word` | 21.1 / 20.1 | 1.0 / 3.4 | 437→731 / 371→611 | 4.4 / 4.6 | -1.5 / -0.5 | 4.2 / 4.6 | ok / ok |
+| `tease` | 18.3 / 18.6 | -1.5 / 4.1 | 439→611 / 436→640 | 4.6 / 5.2 | -4.8 / -3.7 | 4.0 / 4.5 | ok / ok |
+| `widen_then_alone` | 12.3 / 16.8 | -2.6 / 1.8 | 629→1067 / 581→737 | 4.5 / 1.7 | 0.4 / 3.0 | 8.1 / 10.1 | fault / ok |
 
-Figures outside the ranges in `buildups_judge.RANGES`, both songs together (of 16 each): `chord_pulse` 1, `held_word` 1,
-`toms` 2, `riff` 2, `swell` 3, `loop` 3, `tease` 3, `snare` 4, `hand_drums` 6. Mostly the tone centre (starts a little high,
-`snare` ends bright, `swell` and `tease` end dark), and level swing of 3.3 to 3.6 dB in `hand_drums`, `loop`, `tease` on 99.
+The checks' two faults (both on 99): the level falls 4.9 dB (`toms`) and 3.5 dB (`widen_then_alone`) before the hole.
+`need_different` passes the pair `chord_pulse` + `widen_then_alone`.
+
+In range everywhere: the bass out before the drop, and the step into the drop. Out of range, and left so:
+
+- **Level swing** over 3 dB in `hand_drums`, `loop`, `held_word`, `tease`, `riff` (and `snare` on 66). It comes with the
+  song's own music and sung phrases under the build; harder compression would flatten them.
+- **Tone**: several builds end darker than 1600 Hz and `snare` far brighter; the start is high where the bass is out from
+  the first bar. The 300→1600 reading was taken before it was known that released builds have no bass.
+- **500 Hz–2 kHz** does not rise on 99 in most kinds: the song's music there does not, and the build adds little in that band.
+- **The hole** is shallow where the bass is already out. A last-bar fall is a choice, not a rule.
 
 Tone centre is my spectral centroid (power-weighted).
 
 ## The quiet kind
 
-`widen_then_alone`, after the owner's sixth example as the lead measured it: no beat; the chord opens wide under a soft rising
-noise; in the last bar it narrows, loses its lows, and the sung line stands alone. It needs the sung line. Chosen for a second
+`widen_then_alone`, after the owner's sixth example as the lead measured it: no beat; the song's music (or its chords) opens
+wide under a soft rising noise; in the last bar it narrows, loses its lows, and the sung line stands alone. It needs the sung line. Chosen for a second
 build when `not_like` is a driving one. On songs 99 and 100: level holds within 1.2 dB, the drop is 8.0 to 8.1 dB louder; on
 99, side against middle goes -11.8 to -7.6 dB then -17, lows thin 1 dB and then 8 more, the top rises 9 dB. **Far narrower
 than the example** (-2 to +1 dB) and its top rises more than the example's 3 dB.
@@ -93,12 +105,29 @@ drop (the turn, where the voice builder's "turn" line goes), with the `bass_high
 
 `style_rules` still asks for an fx "silence" at a build's end and allows new chords only in drops, until its owner changes it.
 
+## The proposer, and craft's score of song 66
+
+The agent's tool `builds` renders candidates over the song's own bars and offers only those that pass: no fault in the checks'
+`builds` line, no fall over 3 dB inside the build, 3 dB or more under its drop; a pair, the second unlike the first.
+
+Proof on craft's tool-only score (`637e0ef1`), checks of `70144b9d`:
+
+| | build 1 | build 2 | `builds` |
+|---|---|---|---|
+| before | 4 bars (68–72), dry, 1.7 dB under its drop | 4 bars (113–117), dry, 2.6 dB under | fault |
+| after | 8 bars (64–72) `hand_drums`, 3.1 dB under | 8 bars (109–117) `widen_then_alone`, 2.6 dB under | no fault; worth a look: level falls 7.9 dB in bar 71, the hole |
+
+The four bars each build gained are the last of the sung chorus before it (64–68, 109–113); the singer carries on into the
+build. Build 2 stays 0.4 dB short of 3: its level is the singer's (the build's own parts 6 dB lower change nothing), so it
+needs a drop a little louder or the voice a little lower there.
+
 ## Where it misses
 
 - Nobody has heard any of it.
-- The balance was set on three kinds on song 99 and then measured on 99 and 100.
+- The balance was set on song 99 and measured on 99 and 66.
 - The Afro house and amapiano versions were not measured after the last changes.
 
 ## Tests
 
-All producer tests on the join of about 20:00 UTC, 1 January: 1,703 passed, 39 skipped, none failed.
+Whole producer suite on join/train 2 (about 21:20 UTC): 2,095 passed, 39 skipped, 8 failed, the same 8 as without this
+work. After it, the build, turn and writing-tool tests: 232 passed.
