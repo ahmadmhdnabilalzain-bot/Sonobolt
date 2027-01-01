@@ -77,6 +77,8 @@ def test_only_tone_values_may_move():
     assert vm.may_move(SOUND, "brightness")
     slow = Sound("stand.slow", "notes", "bass", "x", _saw, "own synth", params={"glide": Param(0, 1, 0), "detune": Param(0, 40, 8)})
     assert not vm.may_move(slow, "glide") and not vm.may_move(slow, "detune") and not vm.may_move(SOUND, "cutoff")
+    drum = Sound("stand.thud", "drum", "kick", "x", _saw, "own synth", params={"drive": Param(0, 1, 0.3)})
+    assert not vm.may_move(drum, "drive")                          # drums were not measured
     with pytest.raises(ValueError, match="cannot move"):
         vm.play(slow, NOTES, RATE, {}, "detune", ramp(1, 2), 1, 2)
 
