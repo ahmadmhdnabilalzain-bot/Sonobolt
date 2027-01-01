@@ -175,6 +175,8 @@ REPORTED = {
         "strings.violin_short wind.flute_short",
     ("peak", "levelled by loudness, a very short strike passes 0 dBFS by 3 to 13 dB"): "guitar.muted guitar.steel piano.house",
     ("pitch", "its top note sustains 25 cents flat"): "strings.violin",
+    # racks (sounds_racks)
+    ("octave", "by design: a layer doubles the note an octave below"): "rack.festival_lead rack.violin_shine",
     # synthesised melody sounds (sounds_synth)
     ("late", "a blown attack that reaches half its height after 32 to 58 ms"): "lead.flute lead.ney",
 }
