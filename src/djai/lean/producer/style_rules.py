@@ -187,8 +187,10 @@ def _drops(score: dict, material, rules: dict, balance: dict) -> list[str]:
                 said += f". A synth lead ({', '.join(synths)}) alone is refused for a song whose hook is a played instrument"
             out.append(said + ".")
         for recording, play in records:
-            out += _light(recording, score, rules)
             x, y = _span(play)
+            if _role(recording, score) == "song" and sum(_over(x, y, u, v) for u, v, _ in _sung(score, s)) >= (y - x) / 2:
+                continue                                            # under the singer it is what he stands on, not the lead
+            out += _light(recording, score, rules)
             for t in here:
                 if "sound" not in t or not _plays(t, x, y) or _part(t, score) is not None:
                     continue

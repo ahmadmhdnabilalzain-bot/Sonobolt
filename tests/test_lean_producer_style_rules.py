@@ -110,6 +110,17 @@ def test_the_recording_s_bus_may_not_saturate_it():
     assert "saturation" in faults(score_(buses=buses))
 
 
+def test_the_song_s_melody_under_a_singing_drop_is_backing_not_the_lead():
+    """A drop with the singer: a take of the hook's bars under them (role "song") is what the singer stands on, so nothing is
+    "over the recording"; the same take as "lead" is the drop's lead and keeps the rule."""
+    chords = {"name": "plucked chords", "sound": "zither.qanun", "level": -6, "play": [{"notes": [[1, 3, 2, "A3"]], "bars": 1, "from": 29, "to": 37}]}
+    sings = {"name": "answer", "part": "voice", "play": [take(9, 17, 29)]}
+    under = {"name": "under them", "part": "melody", "level": -6, "play": [take(41, 45, 29), take(41, 45, 33)]}
+    got = faults(score_(tracks={"recording": under, "qanun": chords, "answer": sings}))
+    assert "over the recording" not in got and "the recording comes first" not in got, got
+    assert "over the recording" in faults(score_(tracks={"recording": {**under, "role": "lead", "strip": []}, "qanun": chords, "answer": sings}))
+
+
 # ---- under the singer ----
 def test_new_chords_play_only_in_the_drops():
     pad = {"name": "pad", "sound": "pad.warm", "play": [{"notes": [[1, 1, 16, "A3"]], "bars": 1, "from": 9, "to": 25}]}
