@@ -396,3 +396,15 @@ builder's report): the lead has taken the low-middle cut out (`dip_db` 0, d4a796
 at least 3 dB. The current kicks are therefore the "before" ones, whose from-500 figures are 66 +3.6 / +3.4,
 99 +2.6 / +2.6, 100 +4.3 / +4.2, and with the under instrument 66 +4.1 / +3.9, 99 +3.6 / +3.5. Measured without the
 later change of the kick's chord note. The figures say nothing about how it sounds.
+
+## The lead share as ruled (1 January 2027; implemented and tested; nobody has listened)
+
+Read above 500 Hz: at least 3 dB over the drums, else a fault; over 10 dB only a remark, and the engineer's loop moves
+nothing for it; no part louder than the leader. One number, `standards.LEAD_OVER_HZ`, used by the standards, the checks
+and the gate. What counts as the lead (`standards.lead_role`): a track with role lead; a take of the song's melody or
+music with no role; an instrument that plays the song's own tune (`under`, `hook` or `tune`), whatever its sound's
+role; a pad or chord sound in no other way, bass and drums never. The gate reads split stems and cannot tell an
+instrument from a pad inside "melody". By this reading the table above says: 66 and 100 pass, 99 passes with its
+under instrument counted. Lead levels stay at +4. The reading leaves out the kick's body, and the 3 and 10 dB are the
+lead's ruling, not measurements of releases.
+
