@@ -67,9 +67,13 @@ def test_a_voice_close_under_the_intro_is_a_fault(monkeypatch, voice):
     assert not check.passed and check.bar == 2, check.why
 
 
-def test_content_at_the_sides_does_not_hide_it(monkeypatch):
-    """The alarm reads both channels together (mono): anti-phase content in the vocal stem changes nothing."""
+@pytest.mark.parametrize("from_s", [0.0, 1.2])
+def test_content_at_the_sides_changes_nothing(monkeypatch, from_s):
+    """The alarm reads both channels together (mono): anti-phase content in the vocal stem leaves the value as it is,
+    over the whole bar and over its sung end only."""
     wide = np.random.default_rng(0).standard_normal(BAR).astype(np.float32) * 40.0
-    side = np.stack([wide, -wide], axis=1) * (np.arange(BAR) >= int(1.2 * RATE))[:, None]
+    side = np.stack([wide, -wide], axis=1) * (np.arange(BAR) >= int(from_s * RATE))[:, None]
     heard = np.concatenate((CHORD[: int(1.2 * RATE)], SUNG[int(1.2 * RATE) :]))
-    assert not groove_build.vocal_check(*_intro(monkeypatch, (heard + side).astype(np.float32), heard, 4.4)).passed
+    plain = groove_build.vocal_check(*_intro(monkeypatch, heard, heard, 4.4))
+    check = groove_build.vocal_check(*_intro(monkeypatch, (heard + side).astype(np.float32), heard, 4.4))
+    assert not check.passed and abs(check.value - plain.value) <= 0.1, (check.value, plain.value)
