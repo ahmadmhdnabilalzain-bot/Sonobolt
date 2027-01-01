@@ -1,6 +1,7 @@
 """The played khaleeji, Arabic and desi rhythms (DJAI-696): what is written, where the hits lie, what the score takes."""
 from __future__ import annotations
 
+import dataclasses
 import pytest
 
 from djai.lean.producer import rhythms, score, sound_registry
@@ -93,7 +94,10 @@ def test_a_fill_comes_at_the_end_of_the_phrase():
 
 
 @pytest.mark.parametrize("name", sorted(NAMED))
-def test_the_score_takes_every_rhythm(name):
+def test_the_score_takes_every_rhythm(name, monkeypatch):
+    # as on a machine that has its packs: what is asked here is whether the names and ranges are right, not what is fetched
+    here = {n: dataclasses.replace(s, ready=lambda: True) for n, s in sound_registry.sounds().items()}
+    monkeypatch.setattr(sound_registry, "sounds", lambda: here)
     missing = {rhythms.VOICES[v].sound for bar in rhythms.RHYTHMS[name].bars.values() for v in bar} - set(sound_registry.sounds())
     if missing:
         pytest.skip(f"sounds not in this tree: {sorted(missing)}")

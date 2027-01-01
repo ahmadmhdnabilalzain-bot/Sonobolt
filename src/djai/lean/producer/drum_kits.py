@@ -53,5 +53,5 @@ TOPS = {
 }
 
 # the track "level" to write with each piece, on top of the automatic balance by role (which a sound cannot set itself):
-# with these the beat's upper bands came nearer a measured remix's drums (drum_judge); nobody has heard it
-LEVELS = {"kick": 0, "clap": -5, "hat": -3, "openhat": -3, "shaker": -7, "ride": -4, "perc": -4}
+# set until the beat's 2.5 to 5 kHz came to about 3 to 4 dB over a measured remix's drums, from 6 (drum_judge); nobody has heard it
+LEVELS = {"kick": 0, "clap": -8, "hat": -5, "openhat": -5, "shaker": -9, "ride": -6, "perc": -5}

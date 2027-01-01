@@ -24,7 +24,7 @@ from scipy.ndimage import gaussian_filter1d, uniform_filter1d
 from scipy.signal import butter, find_peaks, freqz, resample_poly, sosfilt, sosfiltfilt, welch
 
 from .. import limiter, loudness
-from . import kick_choice, render_parts, sound_registry, trace
+from . import checks_steps, kick_choice, render_parts, sound_registry, trace
 from .score import midi
 
 OK, FAULT, UNSURE, MISSING = "ok", "fault", "unsure", "not measured"
@@ -238,6 +238,7 @@ class _Remix:
     def __init__(self, rendered, score: dict, material):
         self.score, self.material, self.rate = score, material, int(rendered.rate)
         self.raw = rendered.tracks or {}
+        self.versions = getattr(rendered, "versions", None)                # {"extended" | "radio" | "instrumental" | "a_cappella": audio}
         self.told = (getattr(rendered, "report", None) or {}).get("tracks") or {}
         self._audio: dict = {}
         self.mix = _Audio(rendered.mix, self.rate)
@@ -358,7 +359,7 @@ class _Remix:
     def notes(self, track: dict, every: bool = False) -> list:
         """The hits the score asks of a drum track, as the renderer counts them (swing included, no groove), in order.
         ``every``: the notes of a pitched track as well."""
-        plays = [p for p in track.get("play") or [] if "pattern" in p or "hits" in p or (every and ("notes" in p or p.get("tune") in self.material.tunes))]
+        plays = [p for p in track.get("play") or [] if "pattern" in p or "hits" in p or (every and ("notes" in p or "under" in p or p.get("tune") in self.material.tunes))]
         clock = render_parts.Clock(self.bpm, self.rate)
         return render_parts.notes_of({**track, "play": plays, "groove": 0}, None, self.score, self.material, clock) if plays else []
 
@@ -2021,6 +2022,7 @@ _LINES: dict[str, Callable[[_Remix], Line]] = {f.__name__[1:]: f for f in (
     _voice_bare, _low_steady, _low_runs, _singer, _old_drums_trace, _voice_present, _hook, _tune, _old_drums, _old_drums_quiet, _flam, _voice_time, _drums_time, _tuning, _pitch_clash,
     _voice_masked, _kick_bass, _kick_key, _kick_sound, _kick_phase, _phone, _low_mono, _width, _tone, _sibilance, _loudness, _true_peak, _clipping, _clicks, _gaps, _balance,
     _tempo, _phrases, _mix_ends, _tension, _builds, _second_drop, _unchanged)}
+_LINES.update(checks_steps.LINES)            # steps 15, 16, 18, 31, 32, 33, 43 and 44
 NAMES = tuple(_LINES)
 
 

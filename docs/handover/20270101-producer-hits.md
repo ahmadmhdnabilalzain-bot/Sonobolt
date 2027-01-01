@@ -77,3 +77,14 @@ Split agreed with the lead: sounds here; patterns, swing, velocity lines and tim
   6 kHz (-38 dB at 0, -16 at 1), so every kit kick's click changed (club now -25 dB, as a released kick the owner likes).
 - Tested: 24 keys by six styles. Limits: one bass note is lined up, not every note of the line; 400 Hz to 2 kHz is still
   about 3 dB under that released kick (-19 against -16).
+
+### Second round (the lead's three points)
+
+- **2 to 5 kHz of the test beat.** The clap carried 44 to 73 % of 3 to 5 kHz, then the open hat and the kick's click. Cured
+  in the kit: `LEVELS` now clap -8, hats -5, shaker -9, and a second-order dip in the clap's tone (the level did most: the
+  renderer's loudness balance turns a thinner clap back up). Against remix 66's drums the club beat went from +5.9 to about
+  +3.5 dB at 2.5 to 5 kHz, and from 7 to 1 third-octave bands more than 5 dB off above 100 Hz. **Not yet compared with the
+  range of many releases** (asked of the production builder). 12.8 kHz is still about +4 dB.
+- **The whole bass line.** `kick_choice(..., line=<the score's bass track>)` plays it against the kick as the studio does
+  and wants the bass 10 dB under the kick's body; where it is not, one sentence with a `duck` that was tried. Checked with
+  all the bass builder's basses (held notes are mostly 5 to 9 dB under: told; off-beat notes: clear).

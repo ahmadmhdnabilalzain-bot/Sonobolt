@@ -90,3 +90,40 @@ def test_the_agent_can_ask_for_it_by_name(made_packs):  # noqa: F811
     material = type("M", (), {"key": "A minor", "bpm": 124.0, "chords": []})()
     assert '"tune": 55' in agent.TOOLS["kick_choice"](material, style="house")
     assert "kick_choice" in agent.tools_manual()
+
+
+def line(duck_db, notes=None, sound="bass.sub"):
+    """A bass track as a score writes it: long notes under every beat."""
+    notes = notes or [[1, 1, 16, "A1", 0.9], [2, 1, 16, "E1", 0.9]]
+    return {"name": "bass", "sound": sound, "duck": {"by": "kick", "depth_db": duck_db, "beats": 0.9},
+            "play": [{"notes": notes, "bars": 2, "from": 1, "to": 9}]}
+
+
+def test_a_bass_that_holds_on_under_the_kick_is_told_what_to_change(made_packs):  # noqa: F811
+    from test_lean_producer_promises import Song
+
+    got = C.choose("A minor", bpm=124, style="club", line=line(0), material=Song())
+    said = got["line"]
+    assert len(said) == 1 and "dB" in said[0] and '"duck"' in said[0] and said[0].count(".") <= 2, said
+    assert C.choose("A minor", bpm=124, style="club", line=line(36), material=Song())["line"] == []
+
+
+def test_every_note_of_the_line_is_looked_at_not_the_first_only(made_packs):  # noqa: F811
+    """The first bar's notes are short and clear of the kick; the second bar's one note holds on under all four."""
+    from test_lean_producer_promises import Song
+
+    short = [[1, s, 1, "A1", 0.9] for s in (3, 7, 11, 15)]
+    assert C.choose("A minor", bpm=124, style="club", line=line(0, short), material=Song())["line"] == []
+    said = C.choose("A minor", bpm=124, style="club", line=line(0, [*short, [2, 1, 16, "E1", 0.9]]), material=Song())["line"]
+    assert said and "E1" in said[0] and "A1" not in said[0], said
+
+
+def test_the_agents_tool_takes_the_bass_line(made_packs):  # noqa: F811
+    from test_lean_producer_promises import Song
+
+    from djai.lean.producer import agent
+
+    song = Song()
+    song.key = "A minor"
+    told = agent.TOOLS["kick_choice"](song, style="club", line=line(0))
+    assert "bass line" in told and '"duck"' in told

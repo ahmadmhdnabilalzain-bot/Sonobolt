@@ -17,8 +17,9 @@ from djai.lean.producer import delivery, render, sound_registry
 RATE, BPM, BARS, BEAT0 = 44100, 100.0, 10, 13230
 
 
-def made_song(folder):
-    """A booth folder: a sung two-bar phrase three times over from bar 3, a kick on every beat, an A minor bass and pad."""
+def made_song(folder, figure=True):
+    """A booth folder: a sung two-bar phrase three times over from bar 3, a kick on every beat, an A minor bass and pad;
+    with ``figure``, a short instrument figure that returns every two bars (without it the other stem only holds its chord)."""
     folder.mkdir(parents=True)
     frames, beat = BEAT0 + int((BARS * 240 / BPM + 0.5) * RATE), 60 / BPM * RATE
 
@@ -44,6 +45,9 @@ def made_song(folder):
         tone(bass, at(bar), at(bar, 16), 45, 0.15)
         for midi in (57, 60, 64):
             tone(other, at(bar), at(bar, 16), midi, 0.05, (1.0, 0.3))
+    for first in range(1, BARS, 2) if figure else ():
+        for bar, step, midi in ((0, 1, 81), (0, 5, 84), (0, 9, 88), (0, 13, 84), (1, 1, 86), (1, 7, 84), (1, 11, 81)):
+            tone(other, at(first + bar, step), at(first + bar, step + 2), midi, 0.2, (1.0, 0.4))
     mix = drums + bass + voice + other
     for name, x in {"drums": drums, "bass": bass, "vocals": voice, "other": other, "mix": mix, "instrumental": mix - voice, "beat_bass": drums + bass}.items():
         np.save(folder / f"{name}.npy", np.rint(np.clip(np.stack([x, x], 1), -1, 1) * 32767).astype(np.int16))
@@ -56,11 +60,11 @@ def pick(kind, role, low=0, high=127):
 
 def score(**changes):
     held = lambda *pitches: [[1, 1, 15, p, 0.7] for p in pitches]        # noqa: E731 - one bar of held notes
-    out = {"style": "club", "bpm": 120, "bars": 16, "key": "A minor",
+    out = {"bpm": 120, "bars": 16, "key": "A minor",
            "sections": [{"name": "i", "kind": "intro", "from": 1, "to": 3, "energy": 0.3}, {"name": "c", "kind": "chorus", "from": 3, "to": 9, "energy": 0.9},
                         {"name": "o", "kind": "outro", "from": 9, "to": 17, "energy": 0.3}],
            "tracks": [{"name": "kick", "sound": pick("drum", "kick"), "play": [{"pattern": "X...x...x...x...", "from": 1, "to": 17}]},
-                      {"name": "lead", "sound": pick("notes", "lead", 60, 84), "play": [{"tune": "sung", "from": 3, "to": 9}]},      # the line the singer sings
+                      {"name": "lead", "sound": pick("notes", "lead", 60, 84), "play": [{"tune": NAME["sung"], "from": 3, "to": 9}]},      # the line the singer sings
                       {"name": "bass", "sound": pick("notes", "bass", 40, 45),
                        "play": [{"notes": [[1, 1, 7, "A2", 0.9], [1, 9, 7, "E2", 0.9]], "bars": 1, "from": 1, "to": 17}]},
                       {"name": "pad", "sound": pick("notes", "chords", 57, 64), "play": [{"notes": held("A3", "C4", "E4"), "bars": 1, "from": 1, "to": 17}]},
@@ -74,6 +78,7 @@ def tempo_by_length(x, rate):
 
 WHOLE: dict = {}                        # score -> its whole render, made once
 READ: dict = {}                         # song folder -> what the material reader read
+NAME = {"sung": "sung"}                 # what the material reader calls the line the singer sings: "sung", or "hook" in the older reader
 
 
 def whole(the_score, material):
@@ -107,6 +112,7 @@ class Stood(delivery.Studio):
 def song(tmp_path_factory):
     folder = tmp_path_factory.mktemp("delivery") / "7"
     made_song(folder)
+    NAME["sung"] = "sung" if "sung" in Stood().load(folder).tunes else "hook"
     return folder
 
 
@@ -280,7 +286,22 @@ def test_when_only_the_instrument_s_figure_is_played_it_says_so_and_still_gives_
     got = delivery.make(a_run(tmp_path, song, riffed), studio=Stood())
     said = (got["folder"] / "5_key_and_tempo.txt").read_text() if got["ok"] else str(got["why"])
     assert "Melody shown: the instrument's own figure" in said and "no new instrument plays it" in said, said
+    assert "hook in this remix" not in said, "the riff's notes are the hook's: it was played under its other name"
     assert [p for _, p in read_midi((got["folder"] / "4_singer_line.mid").read_bytes())[2]] == [69, 72, 76, 74, 72]
+
+
+def test_a_figure_that_is_the_song_s_hook_and_that_nobody_plays_is_said(delivered):
+    said = (delivered[1]["folder"] / "5_key_and_tempo.txt").read_text()
+    assert "No new instrument plays the song's hook in this remix." in said and "No instrument figure" not in said, said
+
+
+def test_a_song_with_only_a_held_chord_is_delivered_and_says_it_has_no_figure(tmp_path):
+    folder = tmp_path / "7"
+    made_song(folder, figure=False)
+    got = delivery.make(a_run(tmp_path, folder), studio=Stood())
+    said = (got["folder"] / "5_key_and_tempo.txt").read_text() if got["ok"] else str(got["why"])
+    assert got["ok"] and "No instrument figure that returns was read in this song." in said, said
+    assert "No new instrument plays" not in said, "the lead plays the sung line, whatever other name it also has"
 
 
 def test_a_sharp_spot_in_the_song_s_own_sound_is_said_and_does_not_hold_the_delivery(tmp_path, song):

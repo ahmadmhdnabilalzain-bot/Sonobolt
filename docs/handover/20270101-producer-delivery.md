@@ -40,13 +40,17 @@ goes into the mix, before the buses and the master.
 
 ## Measured
 
-* **One real run, song 33** (code with the lead's join at ca5d832d), the agent with a stub in place of the model (club example
-  score, `order=False`), nothing else stood in: delivered in 151 s. Kicks +4.0 ms from the new beat (134 hits), rendered singer
+* **One real run, song 33** (this branch's merge f0673c7d, on the join as of 489f9106), the agent with a stub in place of the
+  model (club example score with `zither.tranh` swapped for `string.qanun`, its recordings not being on this machine;
+  `order=False`), nothing else stood in: delivered in 118 s. Kicks +4.5 ms from the new beat (135 hits), rendered singer
   0.0 ms from its take, 7 of 7 notes (qanun), original D minor at 110.0 BPM, remix A minor at 128.0 BPM, no click in what we
-  made; one sharp spot in the song's own voice stem is reported. 16-bar chorus. Plain files about 11 MB, the page 22.4 MB.
+  made; one sharp spot in the song's own voice stem is reported. 14-bar chorus (song bars 41 to 55, remix bars 69 to 83).
+  The page is 21 MB, the whole folder 32 MB.
+* Earlier runs on two earlier joins also delivered (kicks +4.0 ms). The window and the notes shown depend on the song reader.
+* **Both readers:** the delivery tests pass with the reader the join held at 04fcf5a4 for a while and with the newer one.
 * Made song in the tests: kicks -0.2 ms; with the drums put 41 ms late the delivery is refused with "+40.8 ms".
 * Each of the four checks was switched off on purpose once: its own test then failed.
-* The tests render for real and take about 95 s (the beat tracker alone is stood in for).
+* The tests render for real and take about 100 s (the beat tracker alone is stood in for).
 
 ## Found on the way, and who needs to know
 
@@ -59,7 +63,7 @@ goes into the mix, before the buses and the master.
 
 ## Limits
 
-* The 4 ms on song 33 is close to the 5 ms limit; the kick reader is good to about that.
+* The 4 to 4.5 ms on song 33 is close to the 5 ms limit; the kick reader is good to about that.
 * Key readers are estimates (a whole song is read right about nine times in ten): a right remix can be refused.
 * The tempo reader needs the Beat This weights (downloaded once).
 * The note check covers single-line notes only, and one instrument: the one that plays the melody.

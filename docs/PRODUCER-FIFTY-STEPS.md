@@ -15,8 +15,8 @@ named entry may not reach him. Nothing here has been judged by ear.
 | 1 | Confirm rights or scope | official remix stems, contest rules, or an unmonetized bootleg or DJ edit |  |  |  | a person's step: ask whose permission the remix rests on; the producer does not ask yet |
 | 2 | Pick the remix lane | subgenre (house, techno, garage, trance, drum and bass) and energy arc | remix.style-near-the-song, remix.ladder-of-energy | score `style`, `variant`, `sections[].energy`; `styles.fits` | `tempo` | partly: five styles (no techno, garage, trance, drum and bass); nothing makes the render follow the energy arc |
 | 3 | Audit the original | hook, vocal phrasing, chords, emotional peak | remix.measured-plan-from-the-bars, remix.emotional-phrases | `material.Material.text` (phrases, lines that come back, tunes, chords, sections); ears `hearing.meet` | `hook` | partly: nothing reads the emotional peak |
-| 4 | Source audio files | official stems, multitracks or a clean WAV reference |  | `material.load` (reads a prepared booth song folder) |  | partly: never asks or records whether the audio is official stems, multitracks or a clean WAV |
-| 5 | Split stems if needed | vocals, drums, bass and instruments, when official stems are not available |  | `splitter.mega` (outside the producer) |  | built, not wired: the producer only loads stems split before |
+| 4 | Source audio files | official stems, multitracks or a clean WAV reference |  | `material.load` (reads a prepared booth song folder) | `source` | partly: never asks or records whether the audio is official stems, multitracks or a clean WAV |
+| 5 | Split stems if needed | vocals, drums, bass and instruments, when official stems are not available |  | `splitter.mega` (outside the producer) | `stems` | built, not wired: the producer only loads stems split before |
 | 6 | Verify BPM and key | original tempo and key, and tempo drift | remix.find-the-key-first | `material.load` (tempo from the song folder, key and chords read, tuning in cents) | `tuning` | partly: tempo is taken as given and drift is never told to him |
 | 7 | Set up the project | club metering, buses, named tracks |  | score `tracks[].name`, `buses`; `render_mix.BUSES`; the desk text with LUFS and peak | `loudness`, `true_peak`, `clipping` | works |
 | 8 | Set club BPM | a dancefloor tempo (124 to 130 for house and tech, faster for trance, garage, drum and bass) | remix.style-near-the-song, remix.style-house | score `bpm`; `render_parts.Clock` | `tempo` | works |
@@ -31,10 +31,10 @@ named entry may not reach him. Nothing here has been judged by ear.
 | 12 | Comp and clean edits | breaths, pops, clicks and bleed out of the isolated vocal | production.split-voice-leftovers | `voice.clean` (declick, 75 Hz high-pass, gate, evenness) | `clicks`, `gaps`, `old_drums_quiet` | partly: no breath or pop removal, no comping; bleed is gated only between phrases |
 | 13 | De-ess and tame harshness | before club processing | production.voice-sibilance | `voice.de_ess` inside `voice.clean`; strip `deesser`, `dynamic_eq` | `sibilance` | partly: no test shows de-essing in a render |
 | 14 | Pitch and timing correction | tighten stray notes, or formant-shift for character |  | `voice.take` (syllable timing on large tempo changes), take `pitch` with formants, track `nudge_ms` | `voice_time`, `tuning` | partly: no correction of stray notes |
-| 15 | Chop hooks | rhythmic stabs or call and response | production.chops-from-vowels, production.chops-make-a-hook | score `chops` and the `chop.` sounds (`voice.chop`) |  | works |
-| 16 | Vocal dub and ad-lib layer | key syllables for risers, fills and pre-drops | remix.voice-leads-the-build, remix.stutter-at-the-end | score `chops` hits with semitones; track `fx` slice and delay |  | works |
+| 15 | Chop hooks | rhythmic stabs or call and response | production.chops-from-vowels, production.chops-make-a-hook | score `chops` and the `chop.` sounds (`voice.chop`) | `chops` | works |
+| 16 | Vocal dub and ad-lib layer | key syllables for risers, fills and pre-drops | remix.voice-leads-the-build, remix.stutter-at-the-end | score `chops` hits with semitones; track `fx` slice and delay | `dubs` | works |
 | 17 | Sidechain and ducking | room for the kick, vocals that pump naturally | production.duck-not-everything, production.duck-depth-by-intent | score `tracks[].duck`; `render_mix.duck_curve`, `render_mix.Room` | `voice_masked`, `kick_bass` | works |
-| 18 | Design vocal space | tempo-synced delays, plate and hall, stereo throws | production.throw-the-last-word, production.tails-out-of-the-voices-way | score `sends`, send `moves`, track `fx` reverb and delay |  | works |
+| 18 | Design vocal space | tempo-synced delays, plate and hall, stereo throws | production.throw-the-last-word, production.tails-out-of-the-voices-way | score `sends`, send `moves`, track `fx` reverb and delay | `vocal_space` | works |
 
 ## 3. Low end and drum architecture
 
@@ -57,9 +57,9 @@ named entry may not reach him. Nothing here has been judged by ear.
 | 28 | Strip old chords | mute original pads and guitars that clash | remix.room-for-additions, remix.measured-new-around-the-voice | score `tracks` (a part of the song plays only when written), strip `eq` | `pitch_clash` | works; old chords that bled into the voice stay while it sings |
 | 29 | Reharmonize | minor, modal or tension chords for a fresh mood | remix.relative-minor-under, remix.chord-tones-on-strong-beats | score `chords` and `comp`; `pattern_tools.chords_clip` | `pitch_clash` | works |
 | 30 | Layer stabs and chords | piano house chords, FM plucks, detuned saws | production.supersaw-stack, production.stabs-keep-the-middle | `keys.`, `stab.`, `pluck.` sounds with `notes` or `comp` | `pitch_clash`, `balance` | works |
-| 31 | Drop lead or motif | a counter-melody or riff that answers the vocal | remix.call-and-answer, remix.new-wordless-hook | `lead.` sounds; `pattern_tools.answer`, `pattern_tools.gaps`, `pattern_tools.sung` |  | works; no test shows a lead answering the voice in a render |
-| 32 | Atmospheric pads | evolving textures, filter sweeps |  | `pad.` sounds, `moves` lowpass and highpass |  | works |
-| 33 | Mangle select stems | a small piece of the original through granular, formant or bitcrusher |  | track `fx` bitcrush, grain and pitch; chop `formant`; strip saturation |  | works |
+| 31 | Drop lead or motif | a counter-melody or riff that answers the vocal | remix.call-and-answer, remix.new-wordless-hook | `lead.` sounds; `pattern_tools.answer`, `pattern_tools.gaps`, `pattern_tools.sung` | `motif` | works; no test shows a lead answering the voice in a render |
+| 32 | Atmospheric pads | evolving textures, filter sweeps |  | `pad.` sounds, `moves` lowpass and highpass | `pads` | works |
+| 33 | Mangle select stems | a small piece of the original through granular, formant or bitcrusher |  | track `fx` bitcrush, grain and pitch; chop `formant`; strip saturation | `mangled` | works |
 
 ## 5. Arrangement and DJ utility
 
@@ -79,8 +79,8 @@ named entry may not reach him. Nothing here has been judged by ear.
 |---|---|---|---|---|---|---|
 | 41 | Gain-stage tracks | raw levels balanced, no bus clipping before processing |  | `render_mix.BALANCE`, the style's balance, track `level` | `clipping`, `balance` | works |
 | 42 | Subtractive EQ | high-pass what is not bass, notch boxy resonances | production.one-main-low-source, production.low-mid-pile-up | `devices_presets.chain_for` (role high-pass and cuts), strip `eq` | `tone`, `low_mono` | works; resonances get fixed cuts, none are detected |
-| 43 | Bus compression and glue | drums, synths and vocals on their own buses | production.bus-compression-light | `render_mix.BUS_STRIPS`, score `buses[].strip` |  | works; no test asserts the usual glue in a render |
-| 44 | Automate effect sends | throws into transitions, not static washes | production.throw-the-last-word, production.big-space-in-the-break-only | score `moves` room, hall, echo |  | works |
+| 43 | Bus compression and glue | drums, synths and vocals on their own buses | production.bus-compression-light | `render_mix.BUS_STRIPS`, score `buses[].strip` | `glue` | works; no test asserts the usual glue in a render |
+| 44 | Automate effect sends | throws into transitions, not static washes | production.throw-the-last-word, production.big-space-in-the-break-only | score `moves` room, hall, echo | `throws` | works |
 | 45 | Mono-check the low end | sub centred | production.low-end-mono, production.mono-fold-check | `devices_presets` mono_below on bass and master; kick and bass width 0 | `low_mono` | partly: forced mono, no render test shows it |
 | 46 | Widen selectively | percussion, effects and doubles wide, leads focused | production.width-above-the-lows, production.voice-width-double | style widths, `moves` width and pan, strip `doubler` | `width`, `tone` | works |
 | 47 | A/B with references | loudness, tonal balance and drop punch against current club releases | production.compare-with-a-reference, production.judge-at-equal-loudness | `drum_judge.reference` (drums only), `hearing.compare` (his own ways only) | `tone`, `loudness` | partly: the drops' tone is held against four human remixes; no A/B against current releases |
@@ -90,7 +90,7 @@ named entry may not reach him. Nothing here has been judged by ear.
 | Step | What | The owner's words, shortened | Knowledge | Tool | Check and test | State |
 |---|---|---|---|---|---|---|
 | 48 | Master for headroom | gentle EQ, stereo control, limiting that keeps transients | production.club-loudness-range, production.loudness-floor-of-dynamics | `devices.master`, score `master.lufs` | `true_peak`, `loudness`, `clipping`, `energy_loud`, `tone` | works |
-| 49 | Export DJ and streaming versions | extended club mix, radio edit, instrumental and acapella | remix.two-lengths, remix.radio-cold-open |  |  | missing: only the full mix is written; no extended, radio, instrumental or a cappella export |
+| 49 | Export DJ and streaming versions | extended club mix, radio edit, instrumental and acapella | remix.two-lengths, remix.radio-cold-open |  | `versions` | missing: only the full mix is written; no extended, radio, instrumental or a cappella export |
 | 50 | Check on real systems | headphones, monitors, car, club-style setup | production.small-speaker-check, production.quiet-check | `listen_page.make` (a page to listen on, outside the producer) |  | a person's step: listening on headphones, monitors, car and club system; the producer does not ask yet |
 
 ## The test that proves each check
@@ -136,3 +136,14 @@ named entry may not reach him. Nothing here has been judged by ear.
 | `voice_present` | test_a_voice_that_is_hardly_there |
 | `voice_time` | test_a_voice_that_is_late_and_one_that_drifts |
 | `width` | test_channels_against_each_other |
+| `chops` | test_no_chop_a_chop_not_heard_and_a_chop_on_top_of_the_singer_are_told |
+| `dubs` | test_a_drop_without_any_of_the_singer_before_it_is_told |
+| `glue` | test_drums_without_glue_squashed_drums_and_a_voice_on_the_drum_bus_are_told |
+| `mangled` | test_an_effect_that_does_not_reach_the_sound_is_a_fault_and_none_is_told |
+| `motif` | test_drops_without_a_motif_and_a_lead_that_only_talks_over_the_singer_are_told |
+| `pads` | test_a_pad_that_never_changes_one_nobody_hears_and_none_at_all_are_told |
+| `throws` | test_a_wash_that_never_moves_is_a_fault_and_sends_without_a_throw_are_told |
+| `vocal_space` | test_a_dry_voice_is_a_fault_and_a_send_too_low_to_hear_is_told |
+| `source` | test_a_whole_source_passes_and_a_cut_off_or_clipped_one_is_told |
+| `stems` | test_the_four_stems_pass_one_missing_is_a_fault_and_a_silent_one_is_told |
+| `versions` | test_all_four_versions_pass_and_a_missing_silent_or_long_one_is_a_fault |
