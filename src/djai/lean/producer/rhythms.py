@@ -40,6 +40,7 @@ class Rhythm:
     bars: dict[str, dict[str, str]]
     words: str
     source: str
+    level: float = 0.0           # dB for all its voices: a rhythm of many is turned down as a whole
 
 
 VOICES = {
@@ -51,8 +52,8 @@ VOICES = {
     "daff_muted": Voice("hit.frame_muted", -6, -0.2, "large frame drum, muted, for the daff"),
     "tabl": Voice("hit.frame_open", -2, 0.0, "large frame drum for the tabl"),
     "mirwas": Voice("hit.darbuka2_5", -7, 0.22, "second darbuka's stroke for the mirwas"),
-    "clap_a": Voice("hit.clap_group", -6, -0.35),
-    "clap_b": Voice("hit.clap_body", -9, 0.35),
+    "clap_a": Voice("hit.clap_body", -6, -0.35),
+    "clap_b": Voice("hit.clap_solo", -9, 0.35),
     "na": Voice("hit.tabla_na", -4, 0.1),
     "tun": Voice("hit.tabla_tun", -5, 0.1),
     "te": Voice("hit.tabla_te", -8, 0.1),
@@ -88,7 +89,7 @@ RHYTHMS = {
               "clap_a": "x..x..x.x..x..x.", "clap_b": "..x...x...x...x."},
         "F": {"dum": "X..x....X..x....", "tek": "......x.....F.xx", "tabl": "X.......X...X...", "clap_a": "....X.......XxXx",
               "clap_b": "..x...x...x.x.x."},
-    }, "the Gulf's three-plus-three-plus-two, claps interlocking", _DUM_TEK_CHART + "; claps, mirwas, tabl: our judgement"),
+    }, "the Gulf's three-plus-three-plus-two, claps interlocking", _DUM_TEK_CHART + "; claps, mirwas, tabl: our judgement", level=-3),
     "adani": Rhythm("khaleeji", 16, {
         "A": {"dum": "X.......x.x.....", "tek": "......x.........", "daff": "....x.......x...", "mirwas": "..oo.......oo.o.",
               "clap_a": "x...x...x...x..."},
@@ -165,7 +166,7 @@ def tracks(name: str, start: int, bars: int, bpm: float, *, seed: int = 0, phras
     for voice, row in hits.items():
         v = VOICES[voice]
         out.append({"name": f"{groove_name or name} {voice}", "sound": v.sound, "role": "percussion",
-                    "level": v.level + level, "pan": v.pan,
+                    "level": v.level + r.level + level, "pan": v.pan,
                     "play": [{"hits": sorted(row), "bars": bars, "from": start, "to": start + bars}]})
     return out
 
