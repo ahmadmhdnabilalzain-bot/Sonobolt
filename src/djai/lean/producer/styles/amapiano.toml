@@ -141,7 +141,7 @@ pattern = "....x.......x...|....x.......x..o"   # S4
 [[drums]]
 role = "snare"
 name = "rim three a bar"
-sound = "rim"
+sound = "snare.rim"
 want = "dry rim shot, woody and short"
 energy = [0.2, 1.0]
 pattern = "...x..x.......x."   # S1: about three a bar, off the kick
@@ -158,7 +158,7 @@ pattern = "...x......x...g.|...x..x...x..g.g"   # S1: ghosts toward the end of t
 role = "snare"
 name = "soulful late rim"
 variant = "soulful"
-sound = "rim"
+sound = "snare.rim"
 want = "soft cross stick with a little room"
 energy = [0.0, 0.6]
 pattern = "......x.....x...|......x.....x..o"   # our judgement
@@ -166,7 +166,7 @@ pattern = "......x.....x...|......x.....x..o"   # our judgement
 [[drums]]
 role = "snare"
 name = "roll, loose"
-sound = "rim"
+sound = "snare.rim"
 want = "rim or small percussion, rising"
 energy = [0.4, 1.0]
 pattern = "....x..x..x.xoxx"   # S12: percussion rolls, figure ours
@@ -474,7 +474,7 @@ bars = 2
 notes = [[1, 1, 2, 0.85], [1, 4, 1, 0.6], [1, 12, 2, 0.75], [2, 7, 2, 0.7], [2, 12, 2, 0.75]]   # our judgement
 
 [hook]
-sounds = ["keys", "flute", "sax", "pluck", "lead"]   # S5 sax and piano solos; the rest our judgement
+sounds = ["keys", "wind.flute", "lead.flute", "reed.sax", "pluck", "lead"]   # S5 sax and piano solos; the rest our judgement
 octave = [0, 1]
 words = """The singer stays the hook. The song's tune on an instrument goes where the singer is silent: intro (soft keys), the gaps \
 between lines, and the drop. Soulful: keys, flute, sax or guitar, free around the tune. Club: a short pluck or a dry lead playing \
