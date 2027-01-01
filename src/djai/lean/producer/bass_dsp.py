@@ -24,6 +24,7 @@ TOP_HZ = 18000.0
 SIZE = 4096                          # samples of one stored cycle
 LOWEST, STEPS, ROWS = 0.5, 12, 133   # cutoff positions: harmonic 0.5 to 1024
 CUT_S = 0.004                        # a note is faded out over this before the next one starts
+CLOSE_S = 0.04                       # a note that ends by itself settles to exactly 0 over this, what the filters hold and all
 
 _AA = firwin(193, 20500, fs=4 * 44100, window=("kaiser", 9.0))      # the way up and down round the drive
 _CYCLES: dict[tuple, tuple[np.ndarray, np.ndarray]] = {}
@@ -134,6 +135,7 @@ class Line:
     at: int                                       # first frame in the part
     n: int                                        # frames, release tail included
     notes: tuple                                  # (start, key up, pitch, velocity), frames from ``at``
+    close: float = CUT_S                          # seconds of the fade that ends it
 
     def __post_init__(self):
         self.t = np.arange(self.n) / self.rate
@@ -230,7 +232,8 @@ def lines(events, rate: int, tail: float, glides: bool) -> list[Line]:
         group, at = groups[i], starts[i]
         if i + 1 < len(groups) and starts[i + 1] > at:
             after = starts[i + 1]
-        end = max(n[1] for n in group) + int(round((tail + CUT_S) * rate))
-        n = max((end if after is None else min(after, end)) - at, 1)       # never past the next note's start
-        out.append(Line(rate, at, n, tuple((s - at, e - at, p, v) for s, e, p, v in group)))
+        end = max(n[1] for n in group) + int(round((tail + CLOSE_S) * rate))
+        cut = after is not None and after < end                            # never past the next note's start
+        n = max((after if cut else end) - at, 1)
+        out.append(Line(rate, at, n, tuple((s - at, e - at, p, v) for s, e, p, v in group), CUT_S if cut else CLOSE_S))
     return out[::-1]
