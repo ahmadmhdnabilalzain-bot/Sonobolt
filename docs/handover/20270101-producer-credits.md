@@ -12,7 +12,7 @@ Implemented and tested without a network. Nothing here is legal advice.
 - Test over the whole registry: every sound is either made by one of our three synth files, or has its files listed with an
   allowed licence, and every CC-BY file its credit.
 - Owed today by four packs: `inst_salamander` (CC BY 3.0, `piano.grand`), `inst_wurli` (CC BY 3.0, `epiano.wurli`),
-  `inst_rhodes` (CC BY 4.0, `epiano.rhodes`), `inst_choir` (CC BY 4.0, `choir.ah`). None of them is in `CORE_PACKS`.
+  `inst_rhodes` (CC BY 4.0, `epiano.rhodes`), `inst_choir` (CC BY 4.0, `choir.ah`, two files). None of them is in `CORE_PACKS`.
 
 **Not done:** whoever hands the remix to a customer (site, download) must carry `CREDITS.txt` with it; nothing outside the
 producer reads it yet.
@@ -50,7 +50,7 @@ decide:
 
 ## Fetch and set-up
     python -m djai.lean.producer.packs fetch          # CORE_PACKS, about 340 MB
-    python -m djai.lean.producer.packs fetch all      # every pack, about 1.2 GB (the choir downloads about 350 MB to keep 53)
+    python -m djai.lean.producer.packs fetch all      # every pack, about 1.2 GB (the choir downloads about 175 MB to keep 3)
     python -m djai.lean.producer.packs fetch NAME ... # those
 
 - Pinned by SHA-256 as before. A broken fetch goes on: what is here and right is not asked for again; a ZIP is downloaded again
@@ -68,8 +68,9 @@ message, backoff), `__main__.py` (one message), `tools/ops/setup_env.sh`. Two te
 stand-ins are now "own synth" (a sound of unknown licence no longer renders), and the basses' crossfade test looks at made
 basses only.
 
-The sound yardstick's list of allowed differences (`REPORTED`) has my instruments whose swell leads into the beat on purpose
-(the late-attack correction), and the choir's pitch reading.
+The sound yardstick's list of allowed differences gained one name (`strings.pizz`, peak). The yardstick's "early" and the
+choir's pitch are settled in the sound, not allowed (`20270101-producer-instruments.md`); its "late" lines for my instruments
+are no longer needed. `DJAI_PRODUCER_PACKS` in `setup_env.sh` is here too; the lead has given that to the join's session.
 
 **Failing after this work, each failing before it in the joined branch too** (1 January, join at `bcc45db3`):
 - `test_lean_producer_checks.py::test_no_style_no_balance`: expects no balance for "house", whose style file now gives one.

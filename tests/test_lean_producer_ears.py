@@ -404,7 +404,8 @@ def test_the_render_may_start_at_a_later_bar(switched_on):
     part = render()
     part.mix, part.tracks = part.mix[14 * BAR:], {k: v[14 * BAR:] for k, v in part.tracks.items()}
     part.at = lambda bar: int(round((bar - 15) * BAR))             # as the renderer gives it: the frame of a remix bar
-    assert [(c.name, c.a) for c in hearing.cuts(score(), part)] == [("voice entry", 15), ("break", 25)]
+    # the singer's entry (bar 9) is not in it: it is left out, not looked for somewhere else
+    assert [(c.name, c.a) for c in hearing.cuts(score(), part)] == [("drop", 15), ("break", 25)]
 
 
 def test_the_original_he_hears_is_the_recording_itself_where_there_is_one(switched_on):
@@ -520,3 +521,12 @@ def test_a_bus_level_counts_in_the_measured_balance(switched_on):
     turned = {**score(), "buses": {"lead": {"tracks": ["voice"], "level": -12}, "band": {"tracks": ["kick"], "level": 6}}}
     lines = hearing.hear(render(), turned, Material(), ears(Stand("grumbles")))
     assert "fault" in states(by_name(lines, "ears_voice_in_front"))
+
+
+def test_a_part_without_the_hook_is_not_called_unrecognised(switched_on):
+    part = render()                                                 # the hook plays in bars 17 to 25
+    part.mix, part.tracks = part.mix[24 * BAR:], {k: v[24 * BAR:] for k, v in part.tracks.items()}
+    part.at = lambda bar: int(round((bar - 25) * BAR))
+    lines = hearing.hear(part, score(), Material(), ears())
+    assert not by_name(lines, "ears_recognised") and not by_name(lines, "ears_drop_hits")
+    assert {x.bar for x in lines if x.bar is not None} == {25}

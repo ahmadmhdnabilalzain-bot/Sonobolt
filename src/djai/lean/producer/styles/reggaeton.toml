@@ -292,6 +292,14 @@ pattern = "gggxggxggggxggxg"         # our judgement: accents where the snare is
 
 [[drums]]
 role = "percussion"
+name = "shaker: straight sixteenths"
+sound = "shaker.bright"
+want = "bright shaker, low in the mix: it keeps a full section from sounding sparser than a busy pop original"
+energy = [0.5, 1.0]
+pattern = "xxxxxxxxxxxxxxxx"         # S2: a sixteenth shaker; even strokes after a measurement on one song (6.5 against 5.4 onsets a second)
+
+[[drums]]
+role = "percussion"
 name = "shaker: soft eighths"
 sound = "perc"
 want = "soft shaker or guiro"
