@@ -123,3 +123,18 @@ note nothing folds back above -60 dB with the room off.
 
 What this cannot tell: whether any of it sounds good. The remix's `other` was split from a finished record and holds every
 synth layer at once, so one sound alone is not meant to match it; the tone gap depends on the tune's register.
+
+## Five more on Surge: `lead.khaleeji`, `strings.khaleeji`, `bell.dark`, `pad.atmos`, `pluck.koto`
+Same method and same limits as the first three; **nobody has heard them**. Through the renderer on song 66 (strings and
+pad play its chords, the others its hook), against the same `other` passage of one remix, which is the only yardstick at
+hand: there is no measured Gulf keyboard, bell or koto to compare with.
+
+| | side against middle 120 Hz up | tone gap rms | even over the range | 4-minute part |
+|---|---|---|---|---|
+| `lead.khaleeji` | -0.6 to -0.4 dB | 4.4 dB (400 Hz up) | 1.2 dB | 12-29 s |
+| `strings.khaleeji` | -3.1 to -0.1 | 4.0 (200 Hz up) | 1.6 | 12 s |
+| `pad.atmos` | -3.0 to 1.6 | 5.1 (200 Hz up) | 1.5 | 30 s |
+| `pluck.koto` | -3.2 to -2.7 | 5.5 (400 Hz up) | 1.3 | 21 s |
+| `bell.dark` | -10 to -6 | not compared: dark on purpose | 2.3 | 24 s |
+
+Mono sum loses at most 2.7 dB. Pitch with one voice a stack within 2 cents. Render times move with the machine's load.

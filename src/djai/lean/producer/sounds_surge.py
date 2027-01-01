@@ -18,7 +18,9 @@ from . import surge_fx as fx
 from .sound_registry import Event, Param, Sound, register
 
 PEAK = 0.97
-TYPE_LP24 = 2.0          # Surge's filter type numbers
+TYPE_LP12, TYPE_LP24 = 1.0, 2.0          # Surge's filter type numbers
+OSC_SINE, OSC_STRING = 1.0, 9.0          # Surge's oscillator type numbers
+BEND_OF_PITCH = 14.0     # semitones "A Pitch" spans, so a modulation depth of x / BEND_OF_PITCH is x semitones
 VCA_DB = 96.0            # the range of "A VCA Gain", so a modulation depth of x / VCA_DB is x dB (an octave, for keytrack)
 SEMITONE_0 = 440.0       # Surge counts a cutoff in semitones from A4
 
@@ -68,6 +70,16 @@ def _layer(*parts: dict, touch: tuple[dict, tuple] = ({}, ()), lfo: float = 0.0,
     if level:          # dB an octave added above middle C, to keep low and high notes equally loud
         mods += (("keytrack", "A VCA Gain", level / VCA_DB),)
     return Layer(values, mods, octave, gain)
+
+
+def _vibrato(semitones: float, hz: float = 5.6, delay: float = 0.3, grow: float = 0.5) -> tuple[dict, tuple]:
+    """A player's vibrato: comes in ``delay`` seconds after the strike and grows over ``grow``."""
+    return ({"A LFO 1 Rate": float(np.log2(hz)), "A LFO 1 Delay": float(np.log2(delay)), "A LFO 1 Attack": float(np.log2(grow))},
+            (("lfo1", "A Pitch", semitones / BEND_OF_PITCH),))
+
+
+def _with(layer: Layer, extra: tuple[dict, tuple]) -> Layer:
+    return replace(layer, values=layer.values | extra[0], mods=layer.mods + extra[1])
 
 
 def _play(layers: Sequence[Layer], events: Sequence[Event], rate: int, brightness: float, release: float,
@@ -179,6 +191,106 @@ def _wide_chords(events, rate, v):
     return fx.reverb(y, rate, 2.0, -15)
 
 
+def _khaleeji_lead(events, rate, v):
+    move = _touch(0.12)
+    nasal = {"A Osc 2 Width 1": 0.24}
+    sing = _vibrato(0.28, 5.8, 0.25, 0.4)
+    y = _play([
+        _with(_layer(_saw(1, 2, 0.08), _saw(2, 2, 0.06, 0.7), nasal, _filter(30, 16, 0.25), _envelope("Amp", -7, -1, 0.9, -3),
+                     _envelope("Filter", -6, -1.5, 0.6, -3), touch=move, level=-1.6), sing),
+        _with(_layer(_saw(1, 2, 0.1), _filter(44, 8), _envelope("Amp", -6, -1, 0.9, -3), _envelope("Filter", -6, -1.5, 0.6, -3),
+                     touch=move, octave=1, gain=0.22, level=-1.6), sing),
+    ], events, rate, v["brightness"], v["release"], v["glide"])
+    y = y + fx.bursts(events, rate, len(y), 1500, 6000, 25, 0.05 * float(np.abs(y).max()))
+    y = fx.saturate(y, 4.0)
+    y = fx.highpass(y, rate, 180)
+    y = fx.bell(y, rate, 1800, 3.0, 1.1)
+    y = fx.shelf(y, rate, 4500, 3.0)
+    y = fx.chorus(y, rate, 0.25 * v["width"], hz=0.9)
+    y = fx.narrow(y, 0.6 + 0.35 * v["width"])
+    return fx.reverb(y, rate, 1.8, -14, predelay_ms=30)
+
+
+def _khaleeji_strings(events, rate, v):
+    move = _touch(0.07)
+    bow = _vibrato(0.14, 5.4, 0.35, 0.8)
+    y = _play([
+        _with(_layer(_saw(1, 8, 0.2), _saw(2, 4, 0.16, 0.45, octave=1), _filter(46, 10, 0.05), _envelope("Amp", -3.2, -1, 1.0, -1.6),
+                     _envelope("Filter", -2, -1, 0.8, -1.5), touch=move, level=-2.0), bow),
+        _layer(_saw(1, 3, 0.12), _filter(12, 4), _envelope("Amp", -3, -1, 1.0, -1.8), _envelope("Filter", -2, -1, 0.8, -1.5),
+               touch=move, gain=0.4, level=-2.0),
+    ], events, rate, v["brightness"], v["release"], 0.0)
+    y = y + fx.bursts(events, rate, len(y), 1500, 6000, 90, 0.025 * float(np.abs(y).max()))
+    y = fx.highpass(y, rate, 160)
+    y = fx.bell(y, rate, 400, -2.5, 0.8)
+    y = fx.bell(y, rate, 3000, 2.5, 0.8)
+    y = fx.shelf(y, rate, 5500, 6.0)
+    y = fx.chorus(y, rate, 0.4 * v["width"], hz=0.7)
+    y = fx.chorus(y, rate, 0.25 * v["width"], hz=1.3, ms=17.0, sweep_ms=3.0)
+    return fx.reverb(y, rate, 2.4, -12, predelay_ms=25)
+
+
+def _sine(which: int, volume: float = 1.0, octave: int = 0, pitch: float = 0.0, mute: bool = False) -> dict:
+    o = f"A Osc {which} "
+    return {o + "Type": OSC_SINE, o + "Mute": float(mute), o + "Volume": volume, o + "Octave": float(octave), o + "Pitch": pitch}
+
+
+def _dark_bell(events, rate, v):
+    # the bending eases off up the keyboard, or its partials would pass half the rate and fold back
+    struck = ({"A FM Routing": 1.0, "A FM Depth": -19.0}, (("velocity", "A FM Depth", 0.14), ("keytrack", "A FM Depth", -3.0 / 72)))
+    y = _play([
+        # a sine bent by another 3.7 times its pitch: the partials of metal, not of a string
+        _with(_layer(_sine(1), _sine(2, octave=2, pitch=-1.35, mute=True), _filter(34, 12, 0.0), _envelope("Amp", -8, 1.1, 0.0, -0.4),
+                     _envelope("Filter", -8, -0.6, 0.15, 0), touch=_touch(0.06), level=0.5), struck),
+        _layer(_sine(1), _envelope("Amp", -8, 0.4, 0.0, -0.5), {"A Osc 1 Pitch": 0.018}, touch=_touch(0.0), octave=1,
+               gain=0.22, level=0.5),
+    ], events, rate, v["brightness"], v["release"], 0.0)
+    y = y + fx.bursts(events, rate, len(y), 900, 4000, 8, 0.12 * float(np.abs(y).max()))
+    y = fx.highpass(y, rate, 150)          # no saturation here: it made a low tone under high notes
+    y = fx.shelf(y, rate, 5000, 2.0)
+    y = fx.chorus(y, rate, 0.15 * v["width"], hz=0.35, ms=14.0, sweep_ms=4.0)
+    y = fx.widen(y, rate, 0.35 * v["width"])
+    return fx.reverb(y, rate, 3.0, -12, predelay_ms=35, low_hz=250.0, high_hz=6000.0)
+
+
+def _atmos_pad(events, rate, v):
+    move = _touch(0.05, 6.0)
+    y = _play([
+        _layer(_saw(1, 5, 0.3), _filter(26, 8, 0.2), _envelope("Amp", -0.8, -1, 1.0, 0.2), _envelope("Filter", 0.5, 0, 0.7, 0),
+               touch=move, lfo=0.1, rate=-3.6, level=-2.0),
+        _layer(_saw(1, 3, 0.12), _filter(44, 6, 0.15), _envelope("Amp", 0.0, -1, 1.0, 0.3), _envelope("Filter", 0.5, 0, 0.7, 0),
+               touch=move, lfo=0.14, rate=-2.7, octave=1, gain=0.25, level=-2.0),
+        # breath: noise through a low-pass that follows the note
+        _layer({"A Osc 1 Mute": 1.0, "A Noise Mute": 0.0, "A Noise Volume": 0.6}, _filter(24, 0, 0.55),
+               {"A Filter 1 Keytrack": 1.0}, _envelope("Amp", 0.3, -1, 1.0, 0.3), touch=move, lfo=0.12, rate=-3.0, gain=0.18),
+    ], events, rate, v["brightness"], v["release"], 0.0)
+    y = fx.highpass(y, rate, 100)
+    y = fx.bell(y, rate, 350, -3.0, 0.8)
+    y = fx.shelf(y, rate, 4500, 6.0)
+    y = fx.chorus(y, rate, 0.4 * v["width"], hz=0.25, ms=16.0, sweep_ms=5.0)
+    y = fx.widen(y, rate, 0.3 * v["width"])
+    return fx.reverb(y, rate, 4.5, -10, predelay_ms=40)
+
+
+def _koto(events, rate, v):
+    string = {"A Osc 1 Type": OSC_STRING, "A Osc 1 Exciter": 4.0, "A Osc 1 String 1 Decay": 0.93, "A Osc 1 String 2 Decay": 0.9,
+              "A Osc 1 String 2 Detune": 0.03}
+    pick = ({"A Velocity > VCA Gain": -10.0}, (("velocity", "A Filter 1 Cutoff", 0.16),))
+    y = _play([
+        _layer(string, _filter(38, 14, 0.1), _envelope("Amp", -8, 1, 1.0, -2), _envelope("Filter", -8, -2, 0.4, -2), touch=pick,
+               level=1.6),
+    ], events, rate, v["brightness"], v["release"], 0.0)
+    y = y + fx.bursts(events, rate, len(y), 2500, 10000, 6, 0.16 * float(np.abs(y).max()))
+    y = fx.saturate(y, 2.0)
+    y = fx.highpass(y, rate, 60)
+    y = fx.shelf(y, rate, 260, 2.0, high=False)
+    y = fx.bell(y, rate, 2600, 3.0, 1.0)
+    y = fx.shelf(y, rate, 5000, 7.0)
+    y = fx.chorus(y, rate, 0.45 * v["width"])
+    y = fx.widen(y, rate, 0.75 * v["width"])
+    return fx.reverb(y, rate, 2.2, -14, predelay_ms=25)
+
+
 _add("lead.club", "lead", "festival lead: two saw stacks an octave apart, a click at the front and a room; harder is brighter. "
      "Measured wide (side as strong as middle), even within 1 dB from MIDI 57 to 99; nobody has heard it", _club_lead,
      _params(glide=True), 55, 100)
@@ -187,3 +299,15 @@ _add("pluck.pop", "lead", "bright pop pluck: a short filter snap over a low-filt
 _add("chords.wide", "chords", "wide chord stack of detuned saws for future bass and house, opening a little after each strike. Measured "
      "closest in tone to one remix's synth layers of the three, mono sum 3 dB down at worst; nobody has heard it", _wide_chords,
      _params(), 48, 88)
+_add("lead.khaleeji", "lead", "Gulf keyboard reed lead with a late vibrato and a slide: two saws and a narrow pulse, nasal at 1.8 kHz. "
+     "Takes quarter tones. Measured wide and even within 1 dB from MIDI 57 to 93; nobody has heard it", _khaleeji_lead,
+     _params(glide=True), 55, 96)
+_add("strings.khaleeji", "chords", "keyboard string section in the Gulf pop manner: slow-bowed saw stacks, two choruses, a long room. Takes "
+     "quarter tones. Measured bright to 12 kHz, even within 2 dB from MIDI 50 to 92; nobody has heard it", _khaleeji_strings,
+     _params(), 48, 96)
+_add("bell.dark", "lead", "dark bell: a sine bent by another at 3.7 times its pitch, a soft strike and a long dim room. Measured "
+     "little above 5 kHz, even within 2.5 dB from MIDI 54 to 90; nobody has heard it", _dark_bell, _params(), 52, 96)
+_add("pad.atmos", "texture", "slow moving atmosphere: saw stacks whose filters drift over seconds, a breath of noise and a very long "
+     "room; takes a second to arrive. Measured wide, mono sum 2.5 dB down at worst; nobody has heard it", _atmos_pad, _params(), 40, 84)
+_add("pluck.koto", "lead", "sharp plucked string in the koto manner: a string model struck hard, a pick click and a room. Takes quarter "
+     "tones. Measured even within 1.5 dB from MIDI 50 to 92; nobody has heard it", _koto, _params(), 48, 96)

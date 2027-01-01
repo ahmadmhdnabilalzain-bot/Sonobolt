@@ -14,7 +14,7 @@ from djai.lean.producer import surge_fx as fx
 from djai.lean.producer.sound_registry import Event
 
 RATE = 44100
-NAMES = ("lead.club", "pluck.pop", "chords.wide")
+NAMES = ("lead.club", "pluck.pop", "chords.wide", "lead.khaleeji", "strings.khaleeji", "bell.dark", "pad.atmos", "pluck.koto")
 NEEDS = pytest.mark.skipif(not door.ready(), reason="Surge XT is not installed: tools/ops/setup_surge.sh")
 
 
@@ -79,6 +79,9 @@ def test_in_tune_with_one_voice_a_stack(name, monkeypatch):
 @pytest.mark.parametrize("name", NAMES)
 def test_nothing_folds_back_under_a_high_note(name, monkeypatch):
     monkeypatch.setattr(fx, "reverb", lambda x, *a, **k: x)          # its noise answers the attack at every frequency
+    played = door.play          # the pad's breath is noise on purpose, under the note as anywhere
+    monkeypatch.setattr(door, "play", lambda ev, rate, patch, values=None, **k: played(
+        ev, rate, patch, values | {"A Noise Mute": 1.0} if "A Noise Mute" in (values or {}) else values, **k))
     sound = sound_registry.sounds()[name]
     p = min(96.0, sound.high)
     y = play(name, [Event(0.0, 1.0, p, 1.0, 0)])[int(0.2 * RATE):int(0.9 * RATE)].mean(axis=1)

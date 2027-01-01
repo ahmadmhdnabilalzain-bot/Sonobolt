@@ -84,6 +84,12 @@ def widen(x: np.ndarray, rate: int, amount: float, above: float = 350.0) -> np.n
     return np.stack([mid + side, mid - side], axis=1)
 
 
+def narrow(x: np.ndarray, keep: float) -> np.ndarray:
+    """``keep`` of the side signal: a stack of voices panned too far apart, drawn in."""
+    mid, side = (x[:, 0] + x[:, 1]) / 2, np.float32(keep) * (x[:, 0] - x[:, 1]) / 2
+    return np.stack([mid + side, mid - side], axis=1)
+
+
 def chorus(x: np.ndarray, rate: int, amount: float, hz: float = 0.6, ms: float = 11.0, sweep_ms: float = 2.5,
            above: float = 350.0) -> np.ndarray:
     """A slowly moving late copy of the middle in the side: movement and width that a mono sum does not hear."""
