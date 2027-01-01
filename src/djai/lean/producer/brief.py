@@ -24,6 +24,7 @@ from . import score, sound_registry, working_order
 
 PLANNING_ENTRIES, REVISING_ENTRIES = 60, 12
 MOST_TOKENS = 80_000                                # of the cached part: over this, ``plan`` says so
+FULL_STYLES, SHORT_STYLE = 2, 220                  # of the styles that fit the song best, whole; of each other, this much
 POOL_STYLES = {"club": ("edm",), "afro_house": ("house", "afro house"), "reggaeton": ("moombahton",)}   # the pool's names, where they differ
 
 WHO = """You are a senior music producer and remixer, the producer of this studio. You are given one song, already split into its parts,
@@ -99,14 +100,24 @@ def _devices(ranked: list[str]) -> str:
     return "\n".join(rows)
 
 
+def _in_short(manual: str) -> str:
+    """A style's manual in one line: its title, and how it begins to describe itself."""
+    head = [x for x in manual.splitlines() if x and not x.startswith("VARIANTS")]
+    return f"- {head[0]} - {head[1][:SHORT_STYLE] if len(head) > 1 else ''}"
+
+
 def _styles(material, style: str) -> tuple[str, str, list[str]]:
     """``(the styles, how they fit this song, their names, best fit first)``."""
     styles = optional("styles")
     if not styles:
         return "THE STYLES\nnone is in the studio yet: choose from your own knowledge", "", []
     wanted = [style] if style != "any" else styles.names()
-    manuals = "\n\n".join(styles.manual(name) for name in wanted)
     found = [(name, how, why) for name, how, why in styles.fits(material) if name in wanted]
+    full = [name for name, _, _ in found][:FULL_STYLES] or wanted
+    manuals = "\n\n".join(styles.manual(name) for name in full)
+    if short := [name for name in wanted if name not in full]:
+        manuals += ('\n\nTHE OTHER STYLES, in short (the "style" tool gives one in full; take one of them only when you have read it)\n'
+                    + "\n".join(_in_short(styles.manual(name)) for name in short))
     fits = "\n".join(f"- {name}: {how:.2f} of 1: {why}" for name, how, why in found)
     return (manuals, "HOW THE STYLES FIT THIS SONG (a rule of thumb from tempo, feel and mode; not a probability, and you may differ)\n"
             + fits, [name for name, _, _ in found])
