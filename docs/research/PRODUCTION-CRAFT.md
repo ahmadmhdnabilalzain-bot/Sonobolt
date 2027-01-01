@@ -128,6 +128,38 @@ spectrum within 0.2 dB), and `tunes.py` was not joined, so the hook is a stand-i
 pack was not fetched). Nothing here was heard: clipping this hard may be audible. No remix is known to be reggaeton or amapiano,
 so do not push those two far toward the figures. The chord lift sits at the fit's limit of 6 dB in club: watch the singer.
 
+## The mix and master engineer
+
+Where it is: `src/djai/lean/producer/mix_steps.toml` (18 stages in order, each naming its steps of the owner's fifty; 8 trouble
+words with causes, how to measure and the move; for every mixing entry of the pool the tool that carries it out and the check
+that proves it), `producer/mix.py` reads it, `producer/reference.py` is the reference desk. A test fails for a mixing entry that
+leads nowhere, and for a device or check no entry names.
+
+The reference desk sets a render beside the two remixes of `producer/remix-parts.json`, per drop and per sung passage with drums,
+for the mix, vocals, drums, bass and the rest:
+
+- level against the passage (the mix's against the first drop), third octaves against the passage's power (judged in seven
+  regions), side against middle in five bands, peak over RMS, and drums against bass in 40 to 126 Hz;
+- a difference counts when it lies outside both remixes by more than 2 dB (level), 3 dB (region, side) or 1.5 dB (peak);
+- nothing under 200 Hz is asked of "the rest", because the splitter puts the kick's low end there; side figures are not asked of
+  vocals and bass; a remix with next to nothing of a part in a passage is left out for that part.
+
+Limits. These definitions are mine; they agree with the file's mix figures (the third octaves add up to about the passage's
+power) but I do not have the script that made it, so treat a difference under 3 dB as noise. The file's 10 ms rise figure is not
+used: its definition is not written down. Our parts are taken before buses and master, theirs are split from a finished master.
+Two remixes only. Depth (front, middle, back) has no figure. It was run on an example score with a synthetic stand-in song,
+which shows that it runs and says nothing about how a remix sounds. The agent does not call it yet.
+
+### What a professional desk has and the studio lacks
+
+- A noise gate or breath editor for the split parts.
+- A finder for narrow resonances.
+- Mid/side or band-wise width on the master, and clip and limit depth settable in the score.
+- A dynamic EQ keyed by another track.
+- A phone-speaker check, and a punch or depth measure.
+- Export of versions (extended, radio, instrumental, acapella).
+- Listening on real systems: the owner's.
+
 ## Not found, so not claimed
 
 - How many dB the drop should stand over the break or the build. The figures in `production.contrast-in-db` are mine.

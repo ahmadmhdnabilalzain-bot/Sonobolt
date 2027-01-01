@@ -10,7 +10,7 @@ from djai.lean.producer import checks, devices, mix, reference, score, sound_reg
 
 RATE = 44_100
 MIXING = {"muddy", "harsh", "bass_clash", "mono_bass", "loudness", "true_peak", "effect_too_loud"}
-MEASURES = {"thirds", "parts", "width", "peaks", "loudness", "under_45", "voice_level", "singer_level"}
+MEASURES = {"thirds", "parts", "width", "peaks", "under_45", "voice_level", "singer_level"}      # what reference.py tells apart
 
 
 def _mixing_entries():

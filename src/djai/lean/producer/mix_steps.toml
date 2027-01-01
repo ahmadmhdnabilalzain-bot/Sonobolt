@@ -117,7 +117,7 @@ do = "Hear it against the original, report what was measured and what was heard,
 [[trouble]]
 word = "muddy"
 causes = [
-  { cause = "Two low sources on the same steps", measure = "ref:thirds 50 to 126 Hz; kick_bass", move = "One owner of the low band; duck below 150 Hz; shorter notes or kick", entries = ["production.low-end-one-owner", "production.duck-bass-under-kick"] },
+  { cause = "Two low sources on the same steps", measure = "ref:thirds 50 to 126 Hz; kick_bass; kick_phase", move = "One owner of the low band; duck below 150 Hz; shorter notes or kick", entries = ["production.low-end-one-owner", "production.duck-bass-under-kick"] },
   { cause = "Pads, chords, the song's own music and reverbs piling at 200 to 500 Hz", measure = "ref:thirds 200 to 500 Hz against production.reference-third-octaves", move = "Highpass them on a bus, shorten the reverb, cut on a bus only if the band is over the reference", entries = ["production.low-mid-pile-up", "production.filter-the-reverb"] },
   { cause = "Too much under 45 Hz", measure = "ref:under_45", move = "Highpass kick and bass higher, shorter sub tails", entries = ["production.cut-sub-for-headroom"] },
 ]
@@ -151,7 +151,7 @@ word = "small"
 causes = [
   { cause = "Narrow above the lows", measure = "ref:width 2 to 8 kHz; width", move = "Widen percussion, pads and doubles; stabs keep their middle", entries = ["production.width-above-the-lows", "production.narrow-then-wide"] },
   { cause = "Many small parts instead of few big ones", measure = "balance; voice_masked", move = "Remove a layer; layer the hook by octaves", entries = ["production.fewer-parts-bigger", "production.big-by-octaves-and-timbre"] },
-  { cause = "Quieter than the reference", measure = "ref:loudness; loudness", move = "Less sub and sharper peaks first, then the master", entries = ["production.club-loudness-range", "production.cut-sub-for-headroom"] },
+  { cause = "Quieter than the reference", measure = "loudness", move = "Less sub and sharper peaks first, then the master", entries = ["production.club-loudness-range", "production.cut-sub-for-headroom"] },
 ]
 
 [[trouble]]
@@ -181,9 +181,9 @@ causes = [
 # ------------------------------------------------------------------------------------------------ what carries out and proves each entry
 [links]
 "production.kick-layers-by-job" = { stage = "lowtime", tools = ["sound:kick", "device:eq", "score:buses"], checks = ["kick_bass", "ref:thirds"] }
-"production.kick-layers-must-add" = { stage = "lowtime", tools = ["score:nudge_ms", "sound:kick"], checks = ["ref:thirds", "not measured"] }
-"production.kick-pick-do-not-rescue" = { stage = "balance", tools = ["sound:kick"], checks = ["energy_hits", "ref:loudness"] }
-"production.kick-tune-to-the-key" = { stage = "lowtime", tools = ["sound:kick", "score:values"], checks = ["ref:thirds", "kick_bass"] }
+"production.kick-layers-must-add" = { stage = "lowtime", tools = ["score:nudge_ms", "sound:kick"], checks = ["kick_phase", "ref:thirds", "not measured"] }
+"production.kick-pick-do-not-rescue" = { stage = "balance", tools = ["sound:kick"], checks = ["energy_hits"] }
+"production.kick-tune-to-the-key" = { stage = "lowtime", tools = ["sound:kick", "score:values"], checks = ["kick_key", "ref:thirds", "kick_bass"] }
 "production.kick-long-tail-in-tune" = { stage = "lowtime", tools = ["score:choke", "score:values"], checks = ["kick_bass", "tuning"] }
 "production.kick-length-by-tempo" = { stage = "lowtime", tools = ["sound:kick", "score:values"], checks = ["kick_bass", "ref:thirds"] }
 "production.kick-short-under-heavy-bass" = { stage = "lowtime", tools = ["device:transient", "score:values"], checks = ["kick_bass"] }
@@ -194,12 +194,12 @@ causes = [
 "production.bass-heard-on-small-speakers" = { stage = "colour", tools = ["device:saturation"], checks = ["not measured"] }
 "production.low-end-mono" = { stage = "width", tools = ["device:width", "score:pan"], checks = ["low_mono", "ref:width"] }
 "production.cut-sub-for-headroom" = { stage = "eq", tools = ["device:eq"], checks = ["ref:under_45", "loudness"] }
-"production.duck-bass-under-kick" = { stage = "lowtime", tools = ["score:duck", "device:duck"], checks = ["kick_bass"] }
+"production.duck-bass-under-kick" = { stage = "lowtime", tools = ["score:duck", "device:duck"], checks = ["kick_phase", "kick_bass"] }
 "production.duck-depth-by-intent" = { stage = "automation", tools = ["score:duck"], checks = ["energy_pulse", "ref:peaks"] }
 "production.duck-release-to-the-beat" = { stage = "automation", tools = ["score:duck", "device:duck"], checks = ["energy_pulse"] }
 "production.duck-not-everything" = { stage = "automation", tools = ["score:duck"], checks = ["voice_present", "voice_masked"] }
 "production.duck-from-a-silent-kick" = { stage = "automation", tools = ["score:duck", "score:level"], checks = ["energy_pulse"] }
-"production.low-end-shorten-before-duck" = { stage = "lowtime", tools = ["score:choke", "score:duck"], checks = ["kick_bass"] }
+"production.low-end-shorten-before-duck" = { stage = "lowtime", tools = ["score:choke", "score:duck"], checks = ["kick_phase", "kick_bass"] }
 "production.clap-layers" = { stage = "eq", tools = ["device:eq", "score:buses"], checks = ["ref:thirds", "balance"] }
 "production.clap-spread-a-few-ms" = { stage = "lowtime", tools = ["score:nudge_ms", "score:hits"], checks = ["flam", "drums_time"] }
 "production.hats-velocity-and-accent" = { stage = "balance", tools = ["score:pattern", "score:groove"], checks = ["ref:thirds", "unchanged"] }
@@ -269,10 +269,10 @@ causes = [
 "production.clip-the-drum-peaks" = { stage = "colour", tools = ["device:clip", "score:buses"], checks = ["true_peak", "ref:peaks", "clipping"] }
 "production.saturate-for-loudness" = { stage = "colour", tools = ["device:saturation"], checks = ["ref:peaks", "loudness"] }
 "production.bus-compression-light" = { stage = "groups", tools = ["device:glue", "device:compressor", "device:parallel"], checks = ["ref:peaks"] }
-"production.club-loudness-range" = { stage = "loudness", tools = ["score:master", "device:master"], checks = ["loudness", "true_peak", "ref:loudness"] }
+"production.club-loudness-range" = { stage = "loudness", tools = ["score:master", "device:master"], checks = ["loudness", "true_peak"] }
 "production.loudness-floor-of-dynamics" = { stage = "loudness", tools = ["score:master"], checks = ["ref:peaks", "clipping"] }
 "production.loudness-slower-styles" = { stage = "loudness", tools = ["score:master"], checks = ["loudness"] }
-"production.judge-at-equal-loudness" = { stage = "reference", tools = ["reference"], checks = ["ref:loudness"] }
+"production.judge-at-equal-loudness" = { stage = "reference", tools = ["reference"], checks = ["loudness"] }
 "production.choose-drums-by-the-gap" = { stage = "balance", tools = ["sound:clap", "sound:hat"], checks = ["balance", "ref:thirds"] }
 "production.voice-even-level" = { stage = "dynamics", tools = ["device:compressor", "score:take", "desk:voice"], checks = ["voice_present", "ref:voice_level"] }
 "production.voice-lands-on-the-bar" = { stage = "cleanup", tools = ["score:take"], checks = ["voice_time", "phrases"] }
@@ -285,7 +285,7 @@ causes = [
 "remix.room-for-additions" = { stage = "balance", tools = ["score:level"], checks = ["voice_masked", "balance"] }
 "remix.fail-low-end-and-drums" = { stage = "lowtime", tools = ["sound:kick", "score:duck"], checks = ["kick_bass", "low_steady"] }
 "remix.thin-drums-under-busy-plucks" = { stage = "balance", tools = ["score:pattern", "score:level"], checks = ["balance", "energy_hits"] }
-"remix.style-house" = { stage = "balance", tools = ["score:pattern"], checks = ["energy_pulse"] }
+"remix.style-house" = { stage = "balance", tools = ["score:pattern"], checks = ["tempo", "energy_pulse"] }
 "remix.style-amapiano" = { stage = "balance", tools = ["score:pattern", "score:swing"], checks = ["energy_pulse"] }
 "remix.strip-back-when-overcooked" = { stage = "balance", tools = ["score:level"], checks = ["voice_masked", "balance"] }
 "remix.measured-steady-low-end" = { stage = "automation", tools = ["score:pattern", "score:level"], checks = ["low_steady", "energy_curve"] }
