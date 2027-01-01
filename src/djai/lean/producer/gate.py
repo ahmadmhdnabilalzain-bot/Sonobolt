@@ -37,8 +37,6 @@ KICK_HZ = kick_choice.LIMITS_HZ             # where released kicks lie (the one 
 OVER_BUILD_DB = 1.5                         # a drop stands this far over what leads to it
 BUILD_UNDER_DB = 3.0                        # ours: the four bars before a drop lie this far under it (released 3 to 17, mostly 4 to 7)
 BUILDS_APART_DB = 2.5                       # ours: the middle difference of a cell of the bars into two drops (version 11 reads 2.2 to 2.4)
-# who leads a drop: read from this frequency up; ours stands at least the first figure over the drums, over the second is worth a look
-LEAD_HZ, LEAD_DB = 500.0, (3.0, 10.0)
 ATTACK_DB = 5.0                             # what a finished file of ours keeps of a hit's rise (the standards row "attack")
 # The mix rows, each limit drawn so that at most 5 % of 242 released recordings fail it (loud_figures on each, 1 January 2027). Of the
 # 242, 62 (26 %) fail at least one of these rows: that is the false alarm of the mix side. Low limit, high limit, the figure.
@@ -372,14 +370,15 @@ def kick(song: Song, drops: list, key: tuple[str, set[int]] | None) -> Rule:
 
 
 def lead_share(drops: list, song: Song, stems: Path | None) -> Rule:
-    allowed = (f"ours: in each drop the leader (the melody or the singer, the louder of the two) {LEAD_DB[0]:g} dB or more over the drums from {LEAD_HZ:g} Hz "
-               f"up; over {LEAD_DB[1]:g} is worth a look")
+    row = standards.standard("lead_over_drums")
+    allowed = (f"ours: in each drop the leader (the melody or the singer, the louder of the two) {row['low']:g} dB or more over the drums from "
+               f"{standards.LEAD_OVER_HZ:.0f} Hz up, and no part louder; over {row['high']:g} is worth a look")
     if stems is None or not drops:
         return Rule("lead_share", "-", allowed, MISSING, "it needs the parts apart (--stems DIR); no splitter is on this machine")
     files = {p: next(iter(sorted(stems.glob(f"{p}.*"))), None) for p in ("drums", "bass", "vocals", "melody")}
     if not all(files.values()):
         return Rule("lead_share", "-", allowed, MISSING, "the folder needs drums, bass, vocals and melody")
-    sos = butter(4, LEAD_HZ, "highpass", fs=RATE, output="sos")
+    sos = butter(4, standards.LEAD_OVER_HZ, "highpass", fs=RATE, output="sos")
     parts = {p: sosfilt(sos, read(f).mean(axis=1)) for p, f in files.items()}
     got, under, much = [], 0, 0
     for d, e in drops:
@@ -387,8 +386,8 @@ def lead_share(drops: list, song: Song, stems: Path | None) -> Rule:
         leader = max(("vocals", "melody"), key=level.get)
         over = _db(level[leader]) - _db(level["drums"])
         got.append(f"{leader} {over:+.0f} dB over the drums")
-        under += over < LEAD_DB[0] - 0.05
-        much += over > LEAD_DB[1] + 0.05
+        under += over < row["low"] - 0.05 or level[leader] < max(level.values())
+        much += over > row["high"] + 0.05
     return Rule("lead_share", "; ".join(got), allowed, FAULT if under else REMARK if much else PASS,
                 "from four releases split by a separator: a floor, not a target")
 

@@ -1311,7 +1311,7 @@ def test_hits_pressed_flat_are_a_fault_whatever_the_master_says():
     assert got.state == "fault" and got.bar == 21, got
 
 
-def _lead_at(db_over_drums: float, who: str = "hook"):
+def _lead_at(db_over_drums: float, who: str = "hook", rival: float = 0.0):
     """An ``edit`` that sets ``who`` (the lead or the voice) ``db_over_drums`` against the drums above 500 Hz in the first drop."""
     def edit(tracks):
         a, b = int(_bar_s(21) * RATE), int(_bar_s(29) * RATE)
@@ -1326,6 +1326,8 @@ def _lead_at(db_over_drums: float, who: str = "hook"):
         tracks[who] = tracks[who] * float(np.sqrt(drums / power(tracks[who]) * 10 ** (db_over_drums / 10)))
         for other in ("chords", "bass", *(("voice",) if who == "hook" else ())):
             tracks[other] = tracks[other] * 0.05
+        if rival:                                                   # the chords at ``rival`` times the leader
+            tracks["chords"] = tracks[who] * rival
     return edit
 
 
@@ -1344,6 +1346,14 @@ def test_a_drop_the_singer_leads_counts_the_singer():
     score["fx"] = []
     got = lines(score, ("lead_share",), edit=_lead_at(5, "voice"))["lead_share"]
     assert got.state == "ok" and "singer" in got.text, got
+
+
+def test_no_part_is_louder_than_the_one_who_leads():
+    score = _score()
+    score["sections"][5] = {"name": "drop 2", "kind": "break", "from": 33, "to": 41, "energy": 0.5}
+    score["fx"] = []
+    got = lines(score, ("lead_share",), edit=_lead_at(5, rival=2.0))["lead_share"]
+    assert got.state == "fault" and "louder" in got.text, got
 
 
 def test_a_part_clear_in_its_own_range_is_heard_under_a_loud_low_end():

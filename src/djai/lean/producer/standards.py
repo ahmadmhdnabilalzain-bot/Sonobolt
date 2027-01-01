@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import devices, devices_space, passage
+from . import devices, devices_space, passage, sound_registry
 from .render_mix import BUSES, loudness
 
 FILE = Path(__file__).with_name("standards.toml")
@@ -26,6 +26,7 @@ REGIONS = {"50 to 100 Hz": (45, 112), "126 to 317 Hz": (112, 355), "400 to 1600 
 REGION_WORDS = {"50 to 100 Hz": ("thin", "boomy"), "126 to 317 Hz": ("thin", "muddy"), "400 to 1600 Hz": ("thin", "muddy"),
                 "2 to 5 kHz": ("the voice is buried", "harsh"), "6 to 13 kHz": ("small", "harsh")}
 WEIGHT = {"high": 1.0, "medium": 1.0, "low": 0.5}
+LEAD_OVER_HZ = 500.0        # who leads a drop is read above this (the lead's rule of 1 January 2027)
 
 
 @cache
@@ -53,6 +54,20 @@ def third_range() -> tuple[list[float], list[float]]:
 
 
 # ------------------------------------------------------------------------------------------------ measuring a render
+def lead_role(track: dict, role: str) -> str:
+    """The role ``track`` counts under when who leads a drop is read: "lead" for a take of the song's melody or music and
+    for an instrument that plays the song's own tune; a pad or chord sound is a lead in no other way, whatever the score
+    calls it. ``role``: the score's role, else the sound's."""
+    if role in ("bass", *GROUPS["drums"], "voice"):
+        return role
+    if any(way in play for play in track.get("play") or [] for way in ("under", "hook", "tune")):
+        return "lead"
+    if track.get("part") in ("melody", "music") and "role" not in track:
+        return "lead"
+    sound = sound_registry.sounds().get(track.get("sound", "")) if role == "lead" else None
+    return sound.role if sound and sound.role in ("chords", "texture") else role
+
+
 def sections(score: dict, rendered) -> list[tuple[str, str, int, int]]:
     """(``drop``, ``verse`` or ``build``, its name, first frame, frame after)."""
     out = []
@@ -93,7 +108,7 @@ def _track_bands(x: np.ndarray, rate: int) -> dict:
     side = passage.spectrum((x[:, 0] - x[:, 1]) / 2, rate)[1]
     return {"thirds": passage.thirds(hz, power, 1.0), **{name: passage.band(hz, power, a, b) for name, (a, b) in REGIONS.items()},
             "sub": passage.band(hz, power, 10, 45), "low": passage.band(hz, power, 40, 140),
-            "voice band": passage.band(hz, power, 1000, 4000), "over 150": passage.band(hz, power, 150, 20000), "air": passage.band(hz, power, 5700, 20000),
+            "voice band": passage.band(hz, power, 1000, 4000), "over lead": passage.band(hz, power, LEAD_OVER_HZ, 20000), "air": passage.band(hz, power, 5700, 20000),
             "low side": passage.band(hz, side, 20, passage.LOW_HZ), "side": float(side.sum()), "square": _square(x)}
 
 
@@ -108,7 +123,8 @@ def measure(score: dict, rendered) -> dict:
         if figures:
             passages.append({"kind": kind, "name": name, "frames": (a, b), "mix": figures,
                              "lufs": loudness(rendered.mix[a:b], rendered.rate), "tracks": {}})
-    roles = {name: row["role"] for name, row in rows.items()}
+    written = {t["name"]: t for t in score.get("tracks") or []}
+    roles = {name: lead_role(written.get(name, {}), row["role"]) for name, row in rows.items()}
     # every track is asked for once (the renderer makes it anew each time); per drop the kick's and snare's are summed too,
     # to find where the hits start
     sums = {i: np.zeros((b - a, 2), np.float32)
@@ -155,11 +171,11 @@ def leader(p: dict, roles: dict) -> str | None:
     return "voice" if any(roles[n] == "voice" for n in p["tracks"]) else None
 
 
-def over_150(p: dict, roles: dict) -> dict:
-    """Power above 150 Hz of the lead, the singer, the drums, the bass and the rest."""
+def over_lead(p: dict, roles: dict) -> dict:
+    """Power above ``LEAD_OVER_HZ`` of the lead, the singer, the drums, the bass and the rest."""
     of = {"lead": ("lead",), "voice": ("voice",), "drums": GROUPS["drums"], "bass": ("bass",),
           "rest": ("chords", "texture", "song", "fx")}
-    return {part: sum(b["over 150"] for n, b in p["tracks"].items() if roles[n] in who) for part, who in of.items()}
+    return {part: sum(b["over lead"] for n, b in p["tracks"].items() if roles[n] in who) for part, who in of.items()}
 
 
 def _group(p: dict, roles: dict, group: str, key: str) -> float:
@@ -233,7 +249,7 @@ def judge(score: dict, got: dict) -> list[dict]:
             hold("kick_over_bass", where, passage.db(drums) - passage.db(bass))
         hold("attack", where, p.get("attack"))
         if who := leader(p, roles):
-            parts = over_150(p, roles)
+            parts = over_lead(p, roles)
             if parts["drums"] > 0 and parts[who] > 0:
                 hold("lead_over_drums", where, passage.db(parts[who]) - passage.db(parts["drums"]), leader=who)
                 other = max(v for part, v in parts.items() if part != who)
