@@ -7,8 +7,9 @@ nothing is **accepted by ear** (nobody has listened to any of it).
 - `producer/styles/future_rave.toml`, research in `docs/research/STYLE-FUTURE-RAVE.md`.
 - `producer/examples/future_rave.json`: a worked example on the made song. `tests/test_lean_producer_examples.py` changed in
   two lines to know it (the set of examples, the range of `bass.reese`).
-- `docs/research/future-rave-proof/s66-score.json`, `s99-score.json`: numbers only (bars, chords, tune names), made by a
-  script outside the repository from each song's folder.
+- `docs/research/future-rave-proof/s66-score.json`, `s99-score.json`: bars, chords, tune names and the sub's notes, made by a
+  script outside the repository from each song's folder; the lead tracks' written notes are left out, their count in
+  their place (`notes_left_out`), so these files do not play as they stand.
 
 ## Measured (after the split reading of the example's first drop)
 | | song 66 | song 99 | example |
