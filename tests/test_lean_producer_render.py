@@ -793,3 +793,11 @@ def test_a_take_moved_far_with_a_reason_is_let_through():
     on_the_track = sung(tune=False, pitch=-4)
     on_the_track["tracks"][0]["why"] = "an octave double would not sit"
     assert sc.check(on_the_track, FACTS) == []
+
+
+def test_a_quiet_lower_copy_beneath_the_singer_is_a_harmony_not_a_move():
+    both = sung()
+    both["tracks"].append({"name": "voice_low", "part": "voice", "level": -10, "play": [{"take": [1, 5], "at": 5, "pitch": -4}]})
+    assert sc.check(both, FACTS) == []
+    alone = {**both, "tracks": both["tracks"][1:]}                      # nothing above it: then it is the singer, moved
+    assert any("-4 semitones" in w for w in sc.check(alone, FACTS))

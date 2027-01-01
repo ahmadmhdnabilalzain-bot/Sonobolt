@@ -127,6 +127,7 @@ OFF_GRID_S = 0.015                          # a take further than this off a six
 CHORUS_UNDER = -1.5
 VOICE_PARTS = ("voice", "lead", "backing")
 SINGER_MOST = 2                             # semitones a take of the singer may be moved without a "why"
+HARMONY_UNDER_DB = 6                        # a moved copy this far under the same take is a harmony
 _PITCH = re.compile(r"^([A-G])([#b]?)(-?\d)([+-]\d+(?:\.\d+)?)?$")
 _PC = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 
@@ -507,6 +508,14 @@ def singer_key(score: dict, song_key: str | None) -> tuple[list[str], int | None
     tracks = [t for t in score.get("tracks") or [] if isinstance(t, dict)]
     takes = [(t, p) for t in tracks if t.get("part") in VOICE_PARTS for p in t.get("play") or []
              if isinstance(p, dict) and "take" in p and _number(p.get("pitch", 0))]
+
+    def level(track: dict) -> float:
+        return track["level"] if _number(track.get("level", 0)) and "level" in track else 0.0
+
+    # a moved copy well under the same take at the same place is a harmony beneath the singer, not the singer moved
+    takes = [(t, p) for t, p in takes
+             if not any(q["take"] == p["take"] and q.get("at") == p.get("at") and q.get("pitch", 0) != p.get("pitch", 0)
+                        and level(u) >= level(t) + HARMONY_UNDER_DB for u, q in takes)]
     if not takes:
         return [], None
     moves = sorted({p.get("pitch", 0) for _, p in takes}, key=abs)
