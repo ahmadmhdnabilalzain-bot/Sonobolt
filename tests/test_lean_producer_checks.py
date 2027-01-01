@@ -331,7 +331,7 @@ def test_a_sound_remix_passes_every_line(sound):
     # and the made-up drums repeat, so they cannot be traced
     wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone", "old_drums_trace", "tempo", "kick_key", "phone")
              # the made-up remix leaves its sung parts without bass, its kick has no click and its build just stops: each of the three has its own sound case below
-             and x.name not in ("low_runs", "kick_sound", "builds")]
+             and x.name not in ("low_runs", "kick_sound", "builds", *checks.checks_steps.LINES)]      # the steps: their own tests
     assert not wrong, "\n".join(wrong)
 
 
