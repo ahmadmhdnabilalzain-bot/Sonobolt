@@ -40,13 +40,18 @@ goes into the mix, before the buses and the master.
 
 ## Measured
 
-* **One real run, song 33** (code with the lead's join at ca5d832d), the agent with a stub in place of the model (club example
-  score, `order=False`), nothing else stood in: delivered in 151 s. Kicks +4.0 ms from the new beat (134 hits), rendered singer
-  0.0 ms from its take, 7 of 7 notes (qanun), original D minor at 110.0 BPM, remix A minor at 128.0 BPM, no click in what we
-  made; one sharp spot in the song's own voice stem is reported. 16-bar chorus. Plain files about 11 MB, the page 22.4 MB.
+* **One real run, song 33** (this branch's merge 0eef585d, with the join holding the song reader at 04fcf5a4), the agent with a
+  stub in place of the model (club example score, `order=False`), nothing else stood in: delivered in 133 s. Kicks +4.0 ms
+  from the new beat (134 hits), rendered singer 0.0 ms from its take, 20 of 20 notes (qanun), original D minor at 110.0 BPM,
+  remix A minor at 128.0 BPM, no click in what we made. 8-bar chorus (song bars 25 to 33, remix bars 33 to 41). Plain files
+  about 9 MB, the page 17.9 MB.
+* The run on the earlier join (ca5d832d, the newer reader) also delivered: a 16-bar chorus, 7 of 7 notes, and one sharp spot
+  in the song's own voice stem, reported. The window and the notes shown depend on the reader, which is not settled.
+* **Both readers:** the 15 delivery tests pass with the held reader and with it restored (5e083b10 reverted), so restoring it
+  does not turn these tests red.
 * Made song in the tests: kicks -0.2 ms; with the drums put 41 ms late the delivery is refused with "+40.8 ms".
 * Each of the four checks was switched off on purpose once: its own test then failed.
-* The tests render for real and take about 95 s (the beat tracker alone is stood in for).
+* The tests render for real and take about 100 s (the beat tracker alone is stood in for).
 
 ## Found on the way, and who needs to know
 
