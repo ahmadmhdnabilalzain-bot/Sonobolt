@@ -7,6 +7,7 @@ fetch``). A file of a set is ``<set>/<midi>_v<layer>_r<take>``: the note the mak
   the pitch asked for, quarter tones too.
 * **Loudness.** Every recording is brought to one K-weighted level; ``velocity`` then sets the level and picks the layer.
 * **Length.** Bowed and blown sounds loop (a seam found by likeness, cross-faded); struck and plucked ones die by themselves.
+* **On time.** A recording that swells begins that much early (``Take.lead``), so that it is heard on the beat.
 * **Legato.** On the one-voice instruments a note that follows straight on takes over without a new attack.
 """
 from __future__ import annotations
@@ -31,6 +32,7 @@ _FILE = re.compile(r"^(?P<set>[^/]+)/(?P<midi>\d{3})_v(?P<layer>\d+)_r(?P<take>\
 LEGATO_GAP, LEGATO_LAP, CROSS = 0.03, 0.09, 0.06      # seconds
 LONGEST = 14.0                                        # seconds kept of a recording
 HARMONICS = range(1, 9)                               # the overtones the tuner looks at
+HEARD_DB, EARLY, MOST_EARLY = -12.0, 0.008, 0.15      # a note is "there" at this level under its peak; seconds before and at most
 
 
 @dataclass(frozen=True)
@@ -46,6 +48,7 @@ class Inst:
     release: float = 0.3
     bright: float = 0.0           # dB above 3 kHz
     onset: float = -34.0          # where the note begins, dB under its peak: later for slow bows, so they are not late
+    chorus: bool = False          # many voices in each recording: tuned by ``ensemble_cents``
 
 
 @dataclass(frozen=True)
@@ -57,6 +60,7 @@ class Take:
     gain: float
     loop: np.ndarray | None       # the seamless stretch that repeats after ``start`` frames
     start: int
+    lead: int                     # frames from the beginning until the note is there (``HEARD_DB``)
 
     def frames(self, n: int) -> np.ndarray:
         """The first ``n`` frames, looped as often as needed; a sound that does not loop just ends."""
@@ -100,6 +104,24 @@ def cents_off(mono: np.ndarray, rate: int, midi: float, span: float = 150.0) -> 
     return float(strong[int(np.searchsorted(total, total[-1] / 2))][0])
 
 
+def ensemble_cents(mono: np.ndarray, rate: int, midi: float) -> float:
+    """The same for many voices at once, which have no one pitch: the power-weighted mean of where the energy lies within
+    0.7 semitones of each of the first four overtones, over 3 s."""
+    seg = mono[int(0.05 * rate):int(3.05 * rate)]
+    power = np.abs(np.fft.rfft(seg * np.hanning(len(seg)), 1 << 19)) ** 2
+    hz = np.arange(len(power)) * rate / (1 << 19)
+    got, weight = [], []
+    for k in (1, 2, 3, 4):
+        at = 0.0
+        for _ in range(4):                                                 # the band follows the mean it finds
+            mid = k * freq(midi) * 2.0 ** (at / 1200)
+            band = (hz > mid * 2 ** (-0.7 / 12)) & (hz < mid * 2 ** (0.7 / 12))
+            at = float(np.average(1200 * np.log2(hz[band] / (k * freq(midi))), weights=power[band] + 1e-20))
+        got.append(at)
+        weight.append(float(np.sqrt(power[band].sum())))
+    return float(np.average(got, weights=weight))
+
+
 def _envelope(x: np.ndarray, rate: int, win: float) -> np.ndarray:
     n = max(int(win * rate), 1)
     run = np.concatenate([[0.0], np.cumsum(np.square(x, dtype=np.float64))])
@@ -139,7 +161,7 @@ def _fft_valid(x: np.ndarray, h: np.ndarray) -> np.ndarray:
 
 
 @lru_cache(maxsize=192)
-def read_take(path: Path, midi: int, loop: bool, onset: float) -> Take:
+def read_take(path: Path, midi: int, loop: bool, onset: float, chorus: bool = False) -> Take:
     audio, rate = sf.read(path, dtype="float32", always_2d=True)
     audio = np.repeat(audio, 2, 1) if audio.shape[1] == 1 else audio[:, :2].copy()
     env = _envelope(audio.mean(1), rate, 0.005)
@@ -148,7 +170,9 @@ def read_take(path: Path, midi: int, loop: bool, onset: float) -> Take:
     fade = min(int((0.012 if onset > -30 else 0.002) * rate), len(audio))
     audio[:fade] *= np.linspace(0.0, 1.0, fade, dtype=np.float32)[:, None]
     mono = audio.mean(1).astype(np.float64)
-    power = np.sum(np.square(k_weight(audio[:4 * rate], rate)), axis=1)
+    env = _envelope(mono[:int(0.6 * rate)], rate, 0.01)
+    lead = int(np.argmax(env >= env.max() * 10 ** (HEARD_DB / 20)))
+    power = np.sum(np.square(k_weight(audio[:lead + int(0.5 * rate)], rate)), axis=1)   # levelled by how the note begins
     win = min(int(0.4 * rate), len(power))
     run = np.concatenate([[0.0], np.cumsum(power)])
     loudest = float(np.max(run[win:] - run[:-win])) / win
@@ -157,7 +181,8 @@ def read_take(path: Path, midi: int, loop: bool, onset: float) -> Take:
     if body is None:                                                      # the file may be cut off while still sounding
         tail = min(int(0.02 * rate), len(audio))
         audio[len(audio) - tail:] *= np.linspace(1.0, 0.0, tail, dtype=np.float32)[:, None]
-    return Take(audio, rate, midi + cents_off(mono, rate, midi) / 100, float(gain), body, start)
+    off = (ensemble_cents if chorus else cents_off)(mono, rate, midi)
+    return Take(audio, rate, midi + off / 100, float(gain), body, start, lead)
 
 
 def zones(voice: tuple) -> dict:
@@ -217,18 +242,19 @@ def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.n
             note = min(zmap, key=lambda n: (abs(n - e.pitch), n))
             layers = zmap[note]
             takes = layers[min(int(max(e.velocity, 0.0) * len(layers)), len(layers) - 1)]
-            take = read_take(takes[e.nth % len(takes)], note, inst.loop, inst.onset)
+            take = read_take(takes[e.nth % len(takes)], note, inst.loop, inst.onset, inst.chorus)
             ratio = 2.0 ** ((e.pitch - take.root) / 12) * take.rate / rate
             frac = Fraction(1 / ratio).limit_denominator(4000)
-            lead = int(skip * rate)
-            want = lead + int((hold + fall) * rate)
+            skipped = int(skip * rate)
+            early = 0 if i in slurred else max(int(min(take.lead / ratio, MOST_EARLY * rate)) - int(EARLY * rate), 0)
+            want = skipped + early + int((hold + fall) * rate)
             key = (takes[e.nth % len(takes)], frac)
             shifted, whole = resampled.get(key, (None, False))
             if shifted is None or (len(shifted) < want and not whole):
                 source = take.frames(int((want + rate // 2) * ratio) + 64)
                 shifted = resample_poly(source, frac.numerator, frac.denominator, axis=0).astype(np.float32)
                 resampled[key] = (shifted, take.loop is None and len(source) == len(take.audio))
-            y = resampled[key][0][lead:want] * np.float32(take.gain * amp)
+            y = resampled[key][0][skipped:want] * np.float32(take.gain * amp)
             if len(y) == 0:
                 continue
             rise = int(max(CROSS if i in slurred else attack, 0.0) * rate)
@@ -236,13 +262,17 @@ def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.n
                 n = min(rise, len(y))
                 y[:n] *= np.sin(np.linspace(0, np.pi / 2, rise, dtype=np.float32)[:n])[:, None] if i in slurred else \
                     np.linspace(0, 1, rise, dtype=np.float32)[:n, None]
-            off = int(hold * rate)
+            off = early + int(hold * rate)
             if off < len(y):
                 n = max(int(fall * rate), 1)
                 t = np.arange(len(y) - off, dtype=np.float32) / n
                 shape = np.cos(np.clip(t, 0, 1) * np.pi / 2) if i in cut else np.square(np.clip(1 - t, 0, 1))
                 y[off:] *= shape[:, None]
-            notes.append((int(round(e.start * rate)), y))
+            at = int(round(e.start * rate)) - early
+            if at < 0:                                      # nothing comes before time 0: the swell is cut short there
+                y, at = y[-at:], 0
+                y[:int(0.003 * rate)] *= np.linspace(0, 1, len(y[:int(0.003 * rate)]), dtype=np.float32)[:, None]
+            notes.append((at, y))
     end = max((at + len(y) for at, y in notes), default=0)
     out = np.zeros((end, 2), np.float32)
     for at, y in notes:
@@ -262,29 +292,32 @@ def _v(*sources: tuple) -> tuple:
     return (sources,)
 
 
-V, S = "inst_vcsl", "inst_vsco"
+# what a machine needs at least for an Arabic pop remix: piano, strings and violin, flute and oboe, zither, nylon guitar, bass (340 MB)
+CORE_PACKS = ("inst_upright", "inst_strings", "inst_winds", "inst_tranh", "inst_classical", "inst_meatbass")
+STRINGS, SHORT, WINDS, BRASS = "inst_strings", "inst_strings_short", "inst_winds", "inst_brass"
+MALLETS, KEYS = "inst_mallets", "inst_vcsl_keys"
 INSTRUMENTS = [
-    Inst("piano.house", "chords", "bright upright piano: house stabs and piano riffs", _v(_one(V, "upright")), 33, 96,
+    Inst("piano.house", "chords", "bright upright piano: house stabs and piano riffs", _v(_one("inst_upright", "upright")), 33, 96,
          release=0.18, bright=4.0),
     Inst("piano.grand", "chords", "clear bright grand: pop chords, arpeggios, ballad breaks", _v(_one("inst_salamander", "grand")), 24, 103,
          release=0.25, bright=2.0),
     Inst("epiano.rhodes", "chords", "warm Rhodes with bell and bark: deep house, amapiano chords", _v(_one("inst_rhodes", "rhodes")), 31, 94,
          release=0.25),
     Inst("epiano.wurli", "chords", "reedy Wurlitzer with bite: funky off-beat chords", _v(_one("inst_wurli", "wurli")), 36, 90, release=0.2),
-    Inst("epiano.fm", "chords", "glassy FM piano of the late eighties: thin bright house chords", _v(_one(V, "fmpiano")), 31, 91, release=0.2),
-    Inst("organ.pipe", "chords", "full pipe organ, held: big wide chords under a break", _v(_one(V, "organ")), 36, 84, loop=True, release=0.15,
+    Inst("epiano.fm", "chords", "glassy FM piano of the late eighties: thin bright house chords", _v(_one(KEYS, "fmpiano")), 31, 91, release=0.2),
+    Inst("organ.pipe", "chords", "full pipe organ, held: big wide chords under a break", _v(_one(KEYS, "organ")), 36, 84, loop=True, release=0.15,
          onset=-20),
     Inst("organ.accordion", "lead", "button accordion, held: folk and shaabi-like hooks", _v(_one("inst_accordion", "accordion")), 47, 82,
          loop=True, release=0.08, onset=-20),
     Inst("strings.section", "texture", "string section, bowed and held: pads and swells under the voice",
-         _v(_one(S, "cellos", 0, 55), _one(S, "violas", 55, 64), _one(S, "violins", 64, 128)), 36, 86, loop=True, release=0.35, onset=-16),
+         _v(_one(STRINGS, "cellos", 0, 55), _one(STRINGS, "violas", 55, 64), _one(STRINGS, "violins", 64, 128)), 36, 86, loop=True, release=0.35, onset=-16),
     Inst("strings.stabs", "chords", "string section, short bow: driving ostinatos and hits",
-         _v(_one(S, "cellos_spic", 0, 55), _one(S, "violas_spic", 55, 62), _one(S, "violins_spic", 62, 128)), 36, 86, release=0.2),
+         _v(_one(SHORT, "cellos_spic", 0, 55), _one(SHORT, "violas_spic", 55, 62), _one(SHORT, "violins_spic", 62, 128)), 36, 86, release=0.2),
     Inst("strings.pizz", "chords", "plucked string section: light bouncing chords and figures",
-         _v(_one(S, "cellos_pizz", 0, 55), _one(S, "violins_pizz", 55, 128)), 36, 84, release=0.25),
-    Inst("strings.violin", "lead", "solo violin with vibrato, legato: singing lead lines, Arabic hooks", _v(_one(S, "violin")), 55, 93,
+         _v(_one(SHORT, "cellos_pizz", 0, 55), _one(SHORT, "violins_pizz", 55, 128)), 36, 84, release=0.25),
+    Inst("strings.violin", "lead", "solo violin with vibrato, legato: singing lead lines, Arabic hooks", _v(_one(STRINGS, "violin")), 55, 93,
          loop=True, legato=True, release=0.15, onset=-16),
-    Inst("strings.violin_short", "lead", "solo violin, short bow: quick oriental and dance riffs", _v(_one(S, "violin_spic")), 55, 93,
+    Inst("strings.violin_short", "lead", "solo violin, short bow: quick oriental and dance riffs", _v(_one(SHORT, "violin_spic")), 55, 93,
          release=0.15),
     Inst("guitar.nylon", "chords", "nylon classical guitar: picked figures, Latin and oriental plucking", _v(_one("inst_classical", "nylon")),
          40, 84, release=0.15),
@@ -293,26 +326,28 @@ INSTRUMENTS = [
     Inst("guitar.electric", "lead", "clean electric guitar: riffs and chops", _v(_one("inst_blackgreen", "clean")), 40, 86, release=0.1),
     Inst("guitar.muted", "chords", "short muted electric guitar: funk and afro chops, plucked sixteenths", _v(_one("inst_blackgreen", "muted")),
          40, 86, release=0.06),
-    Inst("zither.tranh", "lead", "plucked zither (Vietnamese dan tranh), the nearest recording to a qanun", _v(_one(V, "dantranh")), 45, 84,
+    Inst("zither.tranh", "lead", "plucked zither (Vietnamese dan tranh), the nearest recording to a qanun", _v(_one("inst_tranh", "dantranh")), 45, 84,
          release=0.5),
     Inst("zither.prime", "lead", "bright small zither, a thin high qanun-like pluck", _v(_one("inst_zither", "zither")), 67, 96, release=0.4),
-    Inst("wind.flute", "lead", "flute, legato: airy hooks; low and soft it stands in for a ney", _v(_one(S, "flute")), 60, 93,
+    Inst("wind.flute", "lead", "flute, legato: airy hooks; low and soft it stands in for a ney", _v(_one(WINDS, "flute")), 60, 93,
          loop=True, legato=True, release=0.12, onset=-18),
-    Inst("wind.flute_short", "lead", "flute, short tongued notes: bouncing riffs", _v(_one(S, "flute_stac")), 67, 96, release=0.1),
-    Inst("reed.oboe", "lead", "oboe, legato: nasal reedy lead", _v(_one(S, "oboe")), 58, 86, loop=True, legato=True, release=0.1, onset=-18),
+    Inst("wind.flute_short", "lead", "flute, short tongued notes: bouncing riffs", _v(_one(WINDS, "flute_stac")), 67, 96, release=0.1),
+    Inst("reed.oboe", "lead", "oboe, legato: nasal reedy lead", _v(_one(WINDS, "oboe")), 58, 86, loop=True, legato=True, release=0.1, onset=-18),
     Inst("reed.chanter", "lead", "bagpipe chanter, a loud raw double reed: the nearest recording to a mizmar", _v(_one("inst_bagpipe", "chanter")),
          65, 81, loop=True, legato=True, release=0.06, onset=-20),
-    Inst("reed.sax", "lead", "saxello (a straight soprano sax), legato: snake-charming leads", _v(_one(V, "saxello")), 55, 86,
+    Inst("reed.sax", "lead", "saxello (a straight soprano sax), legato: snake-charming leads", _v(_one(KEYS, "saxello")), 55, 86,
          loop=True, legato=True, release=0.1, onset=-18),
     Inst("fiddle.erhu", "lead", "two-string bowed fiddle (erhu), near a rababa: sliding-voiced lead", _v(_one("inst_erhu", "erhu")), 62, 84,
          loop=True, legato=True, release=0.12, onset=-18),
     Inst("fiddle.erhu_short", "lead", "erhu, short bow strokes: nimble folk riffs", _v(_one("inst_erhu", "erhu_stac")), 62, 84,
          release=0.1),
     Inst("brass.stabs", "chords", "trumpet and trombone short together: brass hits",
-         ((_one(S, "trumpet_stac"),), (_one(S, "trombone_stac"),)), 46, 74, release=0.12),
-    Inst("mallet.marimba", "lead", "marimba: woody plucks for afro house and amapiano hooks", _v(_one(V, "marimba")), 41, 96, release=0.4),
-    Inst("mallet.kalimba", "lead", "kalimba (thumb piano): small glinting figures", _v(_one(V, "kalimba")), 57, 83, release=0.5),
-    Inst("mallet.vibes", "chords", "vibraphone, hard mallets: ringing chords and bells", _v(_one(V, "vibes")), 53, 89, release=0.35),
+         ((_one(BRASS, "trumpet_stac"),), (_one(BRASS, "trombone_stac"),)), 46, 74, release=0.12),
+    Inst("choir.ah", "texture", "choir singing ah, tenors and sopranos: held chords, lifts and drops",
+         _v(_one("inst_choir", "ah_t", 0, 62), _one("inst_choir", "ah_s", 62, 128)), 47, 80, loop=True, release=0.45, onset=-16, chorus=True),
+    Inst("mallet.marimba", "lead", "marimba: woody plucks for afro house and amapiano hooks", _v(_one(MALLETS, "marimba")), 41, 96, release=0.4),
+    Inst("mallet.kalimba", "lead", "kalimba (thumb piano): small glinting figures", _v(_one(MALLETS, "kalimba")), 57, 83, release=0.5),
+    Inst("mallet.vibes", "chords", "vibraphone, hard mallets: ringing chords and bells", _v(_one(MALLETS, "vibes")), 53, 89, release=0.35),
     Inst("bass.upright", "bass", "double bass, plucked: warm acoustic bass lines", _v(_one("inst_meatbass", "upright_bass")), 26, 60,
          release=0.12),
     Inst("bass.finger", "bass", "electric bass guitar, plucked: round funk and disco lines", _v(_one("inst_bbbass", "finger_bass")), 28, 67,
