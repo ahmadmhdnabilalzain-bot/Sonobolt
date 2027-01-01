@@ -186,6 +186,26 @@ The owner refused the first full-length remix (DJAI-711). On version 11, nearly 
 | no low-end bass running | `low_runs` fault | 4 of 8 sections without it; the bass an octave high (98 Hz) |
 | the second build is like the first | `builds` fault | the build at bar 85 is the same as the one at bar 45 |
 
+## What the finished file alone still shows (1 January 2027, three renders)
+
+`gate --ours` on the rendered file, with the original song for its key, no score: no tempo, no drop times. Measured on the branch
+at c3e01c93 (the gate has not changed since). "yes": a fault row names it. Nobody listened.
+
+| The owner's point | Version 11 (refused by the owner) | House remix of song 99 | Rave remix of song 99 |
+|---|---|---|---|
+| kick sounds off | **not measured** (no drop found) | passes (56 Hz, click -25) | passes (55 Hz, click -20) |
+| build weak (drop under 3 dB over it) | **not measured** | passes: drop 6 dB over | yes: drop 2 dB over |
+| the two builds alike | **not measured** | yes: 0.1 dB apart | not measured (one drop found) |
+| no running bass | yes: 11 of 27 blocks thin | passes | passes |
+| not mixed | yes: 126 to 317 Hz is -11.9 dB | no mix row fails (loudness -13.0 is a remark) | no mix row fails |
+
+No row of the audio gate hears that a build is **short** or **dry**: it reads only how far the drop stands over it. Those two are the
+score check's (`checks`: `builds`).
+
+With the score's tempo and drop times (`--bpm`, `--drop`), version 11 fails all five: `kick`, `build`, `builds_differ`,
+`running_bass`, `low_middle`. Without them three of the five are lost, because version 11's drop stands only 2 to 3 dB over its build
+and the drop finder finds none (it also read 130.4 BPM for 128). So for our own files always give the drops.
+
 ## The gate: audio only (`producer/gate.py`)
 
 `python -m djai.lean.producer.gate REMIX --original SONG [--ours] [--bpm B] [--drop S] [--style S] [--stems DIR] [--json OUT]`
