@@ -1,6 +1,7 @@
 """The taste gate against a stand-in listener: no test reaches a real one. The stand-in reads the synthetic audio it is sent, so a
 wrong tune or a foreign sound is really in the clip it judges; other stand-ins are the ways a real listener fails."""
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -223,9 +224,40 @@ def test_a_clip_of_the_wrong_length_is_not_sent():
 
 
 # ------------------------------------------------------------------ the candidates
-def test_the_candidates_are_the_song_s_own_hook_first_then_what_was_written():
-    names = [n for n, _ in taste.candidates(score(), Material())]
-    assert names == ["the song's own hook", "the song's own hook with an instrument under it", "as written"]
+def fits(monkeypatch, *sounds):
+    """Stands in the instruments builder's choice: these sounds, under song bars 3 to 5."""
+    offered = [{"sound": s, "values": {"ornament": 0.0}, "play": {"under": "melody", "song": [3, 5], "octave": 0}} for s in sounds]
+    asked = []
+    monkeypatch.setattr(taste, "instrument_fit", SimpleNamespace(best=lambda material, originals=(): asked.append(list(originals)) or offered))
+    return asked
+
+
+def with_figure():
+    m = Material()
+    m.figure = {"part": "melody", "take": [3, 5], "bars": 2}
+    return m
+
+
+def test_the_candidates_are_the_song_s_own_hook_first_then_instruments_that_fit_then_what_was_written(monkeypatch):
+    asked = fits(monkeypatch, "zither.qanun", "strings.violin")
+    got = taste.candidates(score(), with_figure(), ("oud",))
+    assert [n for n, _ in got] == ["the song's own hook", "the song's own hook with zither.qanun under it",
+                                   "the song's own hook with strings.violin under it", "as written"]
+    assert asked == [["oud"]]
+    under = next(t for t in got[1][1]["tracks"] if t.get("sound") == "zither.qanun")
+    assert under["play"] == [{"under": "melody", "song": [3, 5], "octave": 0, "from": 17, "to": 25}] and under["values"] == {"ornament": 0.0}
+
+
+def test_where_no_instrument_fits_the_recorded_hook_stands_alone(monkeypatch):
+    fits(monkeypatch)
+    assert [n for n, _ in taste.candidates(score(), with_figure())] == ["the song's own hook", "as written"]
+
+
+def test_the_recorded_hook_is_taken_from_the_bars_of_the_song_s_figure(monkeypatch):
+    fits(monkeypatch)
+    own = dict(taste.candidates(score(), with_figure()))["the song's own hook"]
+    takes = next(t for t in own["tracks"] if t.get("part") == "melody")["play"]
+    assert [p["take"] for p in takes] == [[3, 5]] * 4 and [p["at"] for p in takes] == [17, 19, 21, 23]
 
 
 def test_the_song_s_own_hook_takes_the_drop_and_the_written_lead_leaves_it():

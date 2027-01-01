@@ -33,13 +33,17 @@ import soundfile as sf
 import soxr
 
 from ..loudness import rms_db
-from . import hearing, sound_registry
+from . import hearing
+
+try:
+    from . import instrument_fit                  # the instruments builder's choice of recorded instruments for the song's tune
+except ImportError:
+    instrument_fit = None
 
 GATING = ("same_song", "remixed", "same_family", "belongs", "not_generic", "hits")
 MOST_S, LEAST_S = 15.0, 5.0        # one clip; two of them and the gap stay under the 40 s that has timed out
 QUIET_DB = -50.0
-UNDER_DB = -9.0                    # the instrument under the recorded hook (the lead's trial)
-INSTRUMENT, SYNTH = "zither.qanun", "lead.pluck"
+SYNTH = "lead.pluck"
 WRONG_LEAD = [[1, 1, 3, "F#4", 0.9], [1, 5, 3, "A#4", 0.9], [1, 9, 3, "C5", 0.9], [1, 13, 3, "G#4", 0.9], [2, 1, 6, "E5", 0.9], [2, 9, 6, "D5", 0.9]]
 REFUSAL = ("We could not make a remix of this song that passes our listening check, so nothing is delivered. "
            "You can try another song.")
@@ -212,16 +216,25 @@ def _voice_in(score: dict, drops: list) -> bool:
                for t in score["tracks"] for p in t["play"])
 
 
+def _figure(material) -> tuple[float, float] | None:
+    """``(song bar, bars)`` of the song's instrumental figure; None where the material holds none."""
+    figure = getattr(material, "figure", None)
+    if figure and figure.get("part") == "melody" and figure.get("take"):
+        return figure["take"][0], figure["take"][1] - figure["take"][0]
+    tune = _tune(material, "riff", "hook")
+    return None if tune is None else (tune[1]["from"], tune[1]["bars"])
+
+
 def own_hook(score: dict, material) -> dict | None:
     """The score with the drops led by the song's own recording: its instrument where there is one, a loop of the singer where
     the written score has none there."""
     drops = _drops(score)
     out = _without_lead(score, drops)
-    instrument = _tune(material, "riff", "hook") if "melody" in material.parts else None
+    figure = _figure(material) if "melody" in material.parts else None
     sung = _tune(material, "sung", "hook", "verse")
     added = []
-    if instrument:
-        added.append({"name": "own_hook", "part": "melody", "role": "lead", "play": _takes(instrument[1]["from"], instrument[1]["bars"], drops)})
+    if figure:
+        added.append({"name": "own_hook", "part": "melody", "role": "lead", "play": _takes(*figure, drops)})
     if "voice" in material.parts and sung and not _voice_in(out, drops):
         added.append({"name": "own_voice_loop", "part": "voice", "play": _takes(sung[1]["from"], sung[1]["bars"], drops)})
     if not added:
@@ -230,18 +243,19 @@ def own_hook(score: dict, material) -> dict | None:
     return out
 
 
-def candidates(score: dict, material) -> list[tuple[str, dict]]:
-    """``(name, score)`` in the order of preference."""
+def candidates(score: dict, material, originals: tuple[str, ...] = ()) -> list[tuple[str, dict]]:
+    """``(name, score)`` in the order of preference: the recorded hook alone, then with each recorded instrument that fits it
+    laid under, then the score as written. ``originals``: the instruments heard in the song."""
     out = []
     own = own_hook(score, material)
     if own:
         out.append(("the song's own hook", own))
-        tune = _tune(material, "riff", "hook")
-        if tune and INSTRUMENT in sound_registry.sounds():
+        fits = instrument_fit.best(material, originals) if instrument_fit else []
+        for fit in fits:
             under = copy.deepcopy(own)
-            under["tracks"].append({"name": "under_hook", "sound": INSTRUMENT, "level": UNDER_DB,
-                                    "play": [{"tune": tune[0], "from": a, "to": b} for a, b in _drops(score)]})
-            out.append(("the song's own hook with an instrument under it", under))
+            under["tracks"].append({"name": "under_hook", "sound": fit["sound"], "values": fit["values"],
+                                    "play": [{**fit["play"], "from": a, "to": b} for a, b in _drops(score)]})
+            out.append((f"the song's own hook with {fit['sound']} under it", under))
     return [*out, ("as written", score)]
 
 
@@ -267,11 +281,13 @@ class Studio:
         return render.render(score, material, bars=bars)
 
 
-def gate(out: str | Path, folder: str | Path, ask, *, studio=None, extra: tuple = (), questions: tuple[str, ...] = GATING) -> dict:
+def gate(out: str | Path, folder: str | Path, ask, *, studio=None, extra: tuple = (), originals: tuple[str, ...] = (),
+         questions: tuple[str, ...] = GATING) -> dict:
     """The run in ``out`` heard and decided: ``{"ok", "verdict": "passed" | "refused" | "not judged" | "not listened", "chosen",
     "why", "text" (for the customer), "rows", "requests", "usd"}``, also written to ``out/taste.json``. When another candidate
     than the written score passes, it is rendered whole into ``best_score.json`` and ``remix.flac``; the former are kept as
-    ``*.before_gate.*``. ``extra``: more ``(name, score)`` candidates, tried after the song's own hook."""
+    ``*.before_gate.*``. ``extra``: more ``(name, score)`` candidates, tried after the song's own hook. ``originals``: the
+    instruments heard in the song (``know``'s carriers), for the choice of one to lay under the hook."""
     out, studio = Path(out), studio or Studio()
     had = (getattr(ask, "requests", 0), getattr(ask, "usd", 0.0))
 
@@ -311,7 +327,7 @@ def gate(out: str | Path, folder: str | Path, ask, *, studio=None, extra: tuple 
         return done("not judged", "the run is void: the listener took a planted wrong one for the song", rows=rows)
     if False in good.values():
         return done("not judged", "the run is void: the listener turned the planted original away", rows=rows)
-    tried = candidates(score, material)
+    tried = candidates(score, material, originals)
     tried = [*tried[:-1], *extra, tried[-1]]
     said = [heard(name, lambda s=s: played(s), questions) for name, s in tried]
     chosen = next(((name, s) for (name, s), got in zip(tried, said) if passes(got, questions)), None)
