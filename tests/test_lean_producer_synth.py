@@ -85,7 +85,7 @@ def test_moving_notes_do_not_alias(name, no_noise):
     """Glide, vibrato and swinging filters: the same notes made at four times the rate and brought down with a brick wall
     are the same sound, if nothing folded."""
     top = SOUNDS[name].high
-    notes = [(0.0, 0.2, top - 12.5, 1.0), (0.2, 0.4, top, 1.0)]
+    notes = [(0.0, 0.25, top - 12.5, 1.0), (0.2, 0.4, top, 1.0)]          # they overlap, so a sound that slides does
     values = {"glide": 0.12, "movement": 1.0, "width": 0.0, "detune": 0.0, "bright": 1.0}          # each takes those it has
     low, high = play(name, notes, **values)[:, 0], play(name, notes, rate=4 * RATE, **values)[:, 0]
     n = max(len(low), len(high) // 4 + 1)
@@ -149,7 +149,7 @@ def test_every_parameter_at_its_ends_gives_a_sound_that_starts_and_ends_quietly(
 def test_every_parameter_changes_the_sound(name):
     s = SOUNDS[name]
     mid = round((s.low + s.high) / 2)
-    notes = [(0.0, 0.12, mid, 0.9), (0.1, 0.8, mid + 5, 0.9)]          # a short one, for release; a long one, overlapping
+    notes = [(0.0, 0.12, mid, 0.9), (0.1, 0.4, mid + 5, 0.9)]          # a short one, for release; a long one, overlapping
     for k, p in s.params.items():
         a, b = play(name, notes, **{k: p.low}), play(name, notes, **{k: p.high})
         n = max(len(a), len(b))
