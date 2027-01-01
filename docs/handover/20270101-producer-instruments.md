@@ -152,3 +152,33 @@ The sampler reads one file per note; the qanun file needs a start and end per no
 - Legato has no portamento: the new note takes over by a 60 ms cross-fade.
 - `piano.house` is a Yamaha upright, brightened; there is no M1-style house piano among free recordings.
 - The FM piano and the saxello are CC0 recordings of a hardware synth and an unusual sax; they are what their names say.
+
+## Real oriental and African recordings (first batch, 1 January 2027)
+
+Implemented and measured; **nobody has heard them**. Recordings are fetched, never in Git.
+
+| Sound | Recording | Licence and where its words were read (1 January 2027) | Notes in the set | Open points |
+|---|---|---|---|---|
+| `zither.qanun` | Barış Bozkurt's qanun, cut by FUNtasia Audio ([release](https://github.com/funtasiaaudio/Luciela-Qanun/releases/tag/v1.0.0)) | CC0 1.0: the release's `CREDITS.txt`; the [recording's own page](https://freesound.org/people/barisbozkurt/sounds/211133/) linked CC0 1.0 | 36, every semitone 53–88, one strength | roll is computer-timed real plucks; 401 MB download for 26 MB used; 5 takes trimmed where they sound twice |
+| `lute.sitar`, `lute.sitar_slide` | [Discord SFZ GM Bank](https://github.com/sfzinstruments/Discord-SFZ-GM-Bank) @7a9c478, sitar | its `readme.md`: "Sitar samples and SFZ contributed by Dr. Narayan Bhagawan Raikar with CC0 license." | 26 plain (36–79), 19 slides (48–79) | **origin doubtful**: most notes sit within 1 c of equal temperament, and nobody says how they were recorded. Owner's ear decides |
+| `wind.bamboo` | [NeoSoundFonts SP-Bamboo-Flute](https://github.com/NeoSoundFonts/SP-Bamboo-Flute) @bffe30a | `LICENSE`: CC0 1.0 Universal; README: "recorded by Simone Piervergili" | 12 (72–90), one strength | higher than a bansuri; README says some notes are distorted; its two trills are not used yet |
+| `mallet.balafon` | [VCSL](https://github.com/sgossner/VCSL) @7f9e4b5, balafon | `LICENSE`: CC0 1.0 Universal | 6 pitches, 3 strengths, 2 mallets (true pitch one octave over the file names) | peaks reach +3.5 dBFS before the mix |
+
+Measured by the written 8-bar phrase (rast, two quarter tones, low/middle/high, two velocities): pitch worst 5 c or less by
+overtones (balafon by fundamental), loudness sd 0.4 dB or less, strike 3 ms or less after the written start, no clicks. That
+says nothing about how real or good they sound.
+
+What the sampler gained for them: a repeated note goes round its neighbours' recordings (`borrow`), soft notes are duller
+where there is one strength only (`touch`), `tremolo` strikes a long note again and again (qanun, sitar), a take that sounds
+twice is cut (`once`), bars are tuned by their fundamental (`bars`). `packs.py` can take one recording out of a Fantasia
+instrument file (`zip!file.fmsi!name.wav`). The new packs are **not** in `CORE_PACKS`: `packs fetch all` or by name.
+
+Refused: OUD LAB (GeorgeNaser/OUD-LAB): "Extract the samples for redistribution or use in another sampler or instrument" is
+forbidden. Not used: SP-Kora (CC0, but 7 files of 1 s or less).
+
+No free recording found yet: oud, ney, mizmar/zurna, buzuq, mirwas/tabl, talking drum, tres, salsa piano.
+
+On hosts our network refuses (licences there not read by us): `remix.berklee.edu` (riq, frame drum, doholla, davul one-shots,
+Persian tar, said to be CC BY), `zenodo.org` (tabla strokes, record 7110248 and the Deolekar set, said to be CC BY),
+`freesound.org` with `cdn.freesound.org` (harmonium 330410, zurna 18661, bouzouki, baglama, santoor, bansuri, three oud
+notes, dhol and dholak hits), `hugokant.com` (a second balafon, said to be CC BY 3.0).

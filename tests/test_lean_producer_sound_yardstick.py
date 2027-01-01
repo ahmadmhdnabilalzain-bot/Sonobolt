@@ -173,8 +173,10 @@ REPORTED = {
     ("late", "bowed and blown recordings that reach half their peak 16 to 40 ms after the written start, lead-in and all"):
         "brass.stabs fiddle.erhu_short organ.accordion reed.chanter strings.section strings.stabs strings.violin "
         "strings.violin_short wind.flute_short",
-    ("peak", "levelled by loudness, a very short strike passes 0 dBFS by 3 to 13 dB"): "guitar.muted guitar.steel piano.house",
+    ("peak", "levelled by loudness, a very short strike passes 0 dBFS by 3 to 13 dB"): "guitar.muted guitar.steel mallet.balafon piano.house",
     ("pitch", "its top note sustains 25 cents flat"): "strings.violin",
+    ("pitch", "a struck bar's upper partials are no harmonics and pull this reading; the fundamental is within 1 c (phrase test)"):
+        "mallet.balafon",
     # racks (sounds_racks)
     ("octave", "by design: a layer doubles the note an octave below"): "rack.festival_lead rack.violin_shine",
     # synthesised melody sounds (sounds_synth)

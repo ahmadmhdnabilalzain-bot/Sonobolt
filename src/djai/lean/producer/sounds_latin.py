@@ -10,7 +10,12 @@ first ridges are very quiet, starts 12 ms before its steepest rise, so that it i
 modal synthesis (damped partials and a click, a published method; the partials are our judgement, measured against nothing).
 
 Hits that only one recording exists of (the low bell) differ a little in level and pitch. ``tune`` in semitones, ``decay``
-shortens the ring. ``length`` and ``pitch`` of an event are ignored. Nobody has listened to any of it.
+shortens the ring. ``length`` and ``pitch`` of an event are ignored.
+
+Brass, as "notes" sounds (``pack_latin_brass.json``, VSCO 2 CE, CC0): ``latin.brass_fall`` is a recorded trombone fall with a
+trumpet an octave over it whose fall we make (a sustained note glided down); ``latin.brass_swell`` is trumpet and trombone
+sustains that grow louder and brighter over the written length. Short hits are ``brass.stabs`` (``sounds_instruments``).
+``latin.tres`` is a stand-in made from the recorded steel guitar. Nobody has listened to any of it.
 """
 from __future__ import annotations
 
@@ -21,8 +26,9 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+from scipy.signal import butter, sosfilt
 
-from . import packs, sound_registry, sounds_hits
+from . import packs, sound_registry, sounds_hits, sounds_instruments
 from .sound_registry import Event, Param, Sound
 
 PEAK = 10 ** (-1 / 20)
@@ -156,10 +162,143 @@ def make(events: Sequence[Event], rate: int, values: dict, *, name: str, folder:
         else:
             x, level = _recording(name, ev.velocity, ev.nth, rate, cents, folder)
         parts.append((max(0, int(round(ev.start * rate))), _decayed(x, values.get("decay", 1.0), rate), gain * level))
+    return _sum(parts)
+
+
+# ---- brass -------------------------------------------------------------------------------------------------------------
+
+_NOTE = re.compile(r"^(?P<set>[a-z_]+)/(?P<midi>\d{3})_v(?P<layer>\d+)_r(?P<take>\d+)\.wav$")
+BRASS_PACK = "latin-brass"
+FALL_LEFT_OUT = ("fall/050_v1_r2.wav", "fall/051_v1_r2.wav", "fall/052_v1_r2.wav")    # start off their named note
+
+
+def _notes_of(part: str) -> dict[int, dict[int, list[str]]]:
+    """``{note: {layer: [files]}}`` of one brass set."""
+    found: dict[int, dict[int, list[str]]] = {}
+    for file in sorted(packs.packs()[BRASS_PACK].files):
+        if (m := _NOTE.match(file)) and m["set"] == part and file not in FALL_LEFT_OUT:
+            found.setdefault(int(m["midi"]), {}).setdefault(int(m["layer"]), []).append(file)
+    return found
+
+
+@lru_cache(maxsize=96)
+def _brass(path: str, midi: int) -> tuple[np.ndarray, int, float]:
+    """A brass recording cut of its leading silence and levelled to -1 dBFS, its rate and the MIDI number it sounds
+    (measured on its first quarter second, before a fall has begun)."""
+    x, sr = sf.read(path, dtype="float64", always_2d=True)
+    x = np.repeat(x, 2, axis=1) if x.shape[1] == 1 else x[:, :2]
+    level = np.abs(x).max(axis=1)
+    x = x[max(int(np.argmax(level > level.max() * 0.05)) - sr // 500, 0):]
+    x = x[sounds_instruments.strike(x, sr):].copy()             # on the beat, as the instruments are cut
+    into = min(len(x), sr // 500)
+    x[:into] *= np.linspace(0.0, 1.0, into)[:, None]
+    x *= PEAK / np.abs(x).max()
+    off = sounds_instruments.cents_off(x[:int(0.28 * sr)].mean(axis=1), sr, midi)
+    return x.astype(np.float32), sr, midi + off / 100
+
+
+def _voice(part: str, pitch: float, velocity: float, nth: int, rate: int, n: int, glide: np.ndarray | None, folder) -> np.ndarray:
+    """``n`` frames of the nearest recording of ``part`` brought to ``pitch``; ``glide`` (semitones a frame) bends it."""
+    notes = _notes_of(part)
+    midi = min(notes, key=lambda m: (abs(m - pitch), m))
+    layers = [notes[midi][k] for k in sorted(notes[midi])]
+    takes = layers[min(int(max(velocity, 0.0) * len(layers)), len(layers) - 1)]
+    x, sr, root = _brass(str(packs.packs()[BRASS_PACK].path(takes[nth % len(takes)], folder)), midi)
+    step = np.full(n, (sr / rate) * 2 ** ((pitch - root) / 12))
+    if glide is not None:
+        step *= 2 ** (glide[:n] / 12)
+    at = np.concatenate(([0.0], np.cumsum(step)[:-1]))
+    out = np.zeros((n, 2), np.float32)
+    inside = at < len(x) - 1
+    for c in range(2):
+        out[inside, c] = np.interp(at[inside], np.arange(len(x)), x[:, c])
+    return out
+
+
+def _trombone(pitch: float) -> float:
+    """The trombone's note: with the trumpet up to C5, an octave under above that."""
+    return pitch if pitch <= 72 else pitch - 12
+
+
+def _low_level(pitch: float) -> float:
+    return 0.6 if _trombone(pitch) == pitch else 0.3      # an octave under, quieter: the note stays the written one
+
+
+def fall(events: Sequence[Event], rate: int, values: dict, *, folder: str | Path | None = None) -> np.ndarray:
+    """Each note struck and let fall where the written length ends: the trombone holds and then plays its recorded fall,
+    the trumpet is glided ``depth`` semitones down."""
+    depth = values.get("depth", 5.0)
+    parts = []
+    for ev in events:
+        hold = min(max(ev.length, 0.08), 1.2)
+        n = int((hold + 0.45) * rate)
+        t = np.arange(n) / rate
+        bend = np.clip((t - hold) / 0.4, 0, 1)
+        high = _voice("trumpet_sus", ev.pitch, ev.velocity, ev.nth, rate, n, -depth * bend ** 1.5, folder)
+        high *= (1 - bend).astype(np.float32)[:, None] ** 1.2
+        # the recorded fall starts to drop about a quarter second in, so it is laid that far before the written end
+        start = int(max(hold - 0.25, 0.0) * rate)
+        low = _voice("fall", _trombone(ev.pitch), ev.velocity, ev.nth, rate, n - start, None, folder)
+        if start:
+            cross = min(int(0.05 * rate), n - start)
+            held = _voice("trombone_sus", _trombone(ev.pitch), ev.velocity, ev.nth, rate, start + cross, None, folder)
+            ramp = np.linspace(0, 1, cross, dtype=np.float32)[:, None]
+            low[:cross] *= ramp
+            held[start:] *= 1 - ramp
+            low = np.concatenate((held[:start], low), axis=0)
+            low[start:start + cross] += held[start:]
+        x = 0.4 * high + np.float32(0.65 * _low_level(ev.pitch)) * low
+        edge = int(0.01 * rate)
+        x[-edge:] *= np.linspace(1, 0, edge, dtype=np.float32)[:, None]
+        parts.append((max(0, int(round(ev.start * rate))), x, max(ev.velocity, 0.0) ** 1.4))
+    return _sum(parts)
+
+
+def swell(events: Sequence[Event], rate: int, values: dict, *, folder: str | Path | None = None) -> np.ndarray:
+    """Each note from ``from_db`` under to full over its length, the highs opening with it, then cut off short."""
+    low_db = values.get("from_db", -18.0)
+    parts = []
+    for ev in events:
+        hold = min(max(ev.length, 0.25), 8.0)
+        n = int((hold + 0.22) * rate)
+        x = (0.5 * _voice("trumpet_sus", ev.pitch, ev.velocity, ev.nth, rate, n, None, folder)
+             + np.float32(_low_level(ev.pitch))
+             * _voice("trombone_sus", _trombone(ev.pitch), ev.velocity, ev.nth, rate, n, None, folder))
+        rise = np.clip(np.arange(n) / (hold * rate), 0, 1).astype(np.float32)
+        dark = sosfilt(butter(2, 900, "lowpass", fs=rate, output="sos"), x, axis=0).astype(np.float32)
+        x = dark + (x - dark) * (rise ** 2)[:, None]
+        x *= (10 ** (low_db * (1 - rise) / 20))[:, None]
+        into, out = int(0.015 * rate), int(0.21 * rate)
+        x[:into] *= np.linspace(0, 1, into, dtype=np.float32)[:, None]
+        x[-out:] *= (10 ** (-3 * np.linspace(0, 1, out)) * np.linspace(1, 0, out) ** 0.3).astype(np.float32)[:, None]
+        parts.append((max(0, int(round(ev.start * rate))), x, max(ev.velocity, 0.0) ** 1.4))
+    return _sum(parts)
+
+
+def tres(events: Sequence[Event], rate: int, values: dict) -> np.ndarray:
+    """A Cuban tres, as three double courses: each note is two strings of the recorded steel guitar, the second 8 ms later and
+    a few cents off, or an octave up under middle C. A stand-in: we found no free recording of a tres."""
+    inst = next(i for i in sounds_instruments.INSTRUMENTS if i.name == "guitar.steel")
+    strings = []
+    for ev in events:
+        partner = ev.pitch + (12 if ev.pitch < 60 else 0.05)
+        strings.append(Event(ev.start, ev.length, ev.pitch, ev.velocity * 0.9, ev.nth * 2))
+        strings.append(Event(ev.start + 0.008, ev.length, partner, ev.velocity * 0.75, ev.nth * 2 + 1))
+    out = sounds_instruments.render(inst, strings, rate, {"release": 0.08, "bright": values.get("bright", 3.0)})
+    return out * np.float32(0.55)                          # two strings a note, brightened: back to a single one's level
+
+
+def _sum(parts: list[tuple[int, np.ndarray, float]]) -> np.ndarray:
     out = np.zeros((max((at + len(x) for at, x, _ in parts), default=0), 2), np.float32)
     for at, x, gain in parts:
         out[at:at + len(x)] += x * np.float32(gain)
     return out
+
+
+def _brass_here(*sets: str) -> bool:
+    pack = packs.packs().get(BRASS_PACK)
+    return pack is not None and all(pack.here(f) for part in sets for layers in _notes_of(part).values()
+                                    for files in layers.values() for f in files)
 
 
 def _here(name: str) -> bool:
@@ -180,6 +319,23 @@ def _register() -> None:
         licence = "own synth" if name == "latin.timbale_shell" else "own synth with CC0-1.0 (latin-virtuosity)"
         sound_registry.register(Sound(name=name, kind="drum", role="percussion", words=words, make=partial(make, name=name),
                                       licence=licence, params=PARAMS, ready=partial(_here, name)))
+    steel = next(i for i in sounds_instruments.INSTRUMENTS if i.name == "guitar.steel")
+    sound_registry.register(Sound(name="latin.tres", kind="notes", role="chords", low=50, high=79,
+                                  words="tres for montunos: double strings, bright, short; made from the recorded steel guitar",
+                                  licence="CC0-1.0 (inst_shiny)", make=tres,
+                                  params={"bright": Param(0, 9, 3, "dB above 3 kHz")},
+                                  ready=partial(sounds_instruments.ready, steel)))
+    brass = "CC0-1.0 (latin-brass)"
+    sound_registry.register(Sound(name="latin.brass_fall", kind="notes", role="chords", low=53, high=76, licence=brass,
+                                  words="brass section hit that falls away at the end of the note: recorded trombone fall, "
+                                        "trumpet over it",
+                                  make=fall, params={"depth": Param(2, 12, 5, "semitones the trumpet falls")},
+                                  ready=partial(_brass_here, "fall", "trumpet_sus", "trombone_sus")))
+    sound_registry.register(Sound(name="latin.brass_swell", kind="notes", role="chords", low=53, high=76, licence=brass,
+                                  words="trumpet and trombone growing louder and brighter over the written length, for a "
+                                        "lift into a drop",
+                                  make=swell, params={"from_db": Param(-36, -6, -18, "level it starts at")},
+                                  ready=partial(_brass_here, "trumpet_sus", "trombone_sus")))
 
 
 _register()
