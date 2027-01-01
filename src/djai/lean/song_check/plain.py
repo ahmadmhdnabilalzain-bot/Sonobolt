@@ -46,6 +46,7 @@ WEAK_DB, GONE_DB = -4.0, -12.0
 SECOND, TAIL_SLACK_S = 0.2, 0.012              # a second hit right after a kick: this share of the kick over what the source has,
 #                                                in the low end and in the stroke. The low end alone also changes when kick and bass are stretched apart
 GHOST, NEAR_S, EDGE_S = 0.15, 0.025, 0.04    # a hit is extra when the source has not even a faint one this near
+MOVED_S = 0.030                    # a source's hit this near, which the file has nowhere else, is that hit moved, not a new one: the reach of ``_attack``
 FRAME_S = 0.01
 ODD = 0.05                         # no player changes his tempo so much for one bar: a choice, not a measurement
 PLACED = 1 / 16                       # bars either way that the build's own word for the song's place is refined within
@@ -250,7 +251,8 @@ def compare_kicks(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None
     A kick is looked for where the file rises as the source does (``_attack``). Anything before the kick that the source has not, a soft hit or a tail of the
     laid beat, can draw that fit up to 30 ms early, and the kick's own body or the source's next note then reads as a second hit. With ``clock`` (the build's
     ``source_map``; [] where there is none) every kick is read at the fitted place AND at the place the map gives (``map_place``), which needs no fit, and a
-    loss or a second hit counts only when it shows at both. None reads at the fit alone, as the build's own callers do."""
+    loss or a second hit counts only when it shows at both. A rise of the file is then also not new when it is a source's hit moved (``MOVED_S``). None reads
+    at the fit alone, as the build's own callers do."""
     ours, theirs = level(file), level(source)
     kicks, _ = low_hits(source if drums is None else drums)
     faint, _ = rises(theirs, GHOST)
@@ -258,6 +260,7 @@ def compare_kicks(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None
     click_ours, click_theirs = (level(x, CLICK_HZ, 0.01) for x in (file, source))
     struck, _ = rises(click_ours, GHOST)
     faint_strokes, _ = rises(click_theirs, GHOST)
+    risen = rises(ours, GHOST)[0] if clock is not None else None
     rows, extra, blind = [], [], []
     walk = follow(picture(file), picture(source), entry_s, bar_s, their_bar_s, about_s, placed)
     for k, (here, there, long, like) in enumerate(walk):
@@ -273,7 +276,8 @@ def compare_kicks(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None
         for hit in heard[(heard >= here - EDGE_S) & (heard < here + bar_s - EDGE_S)]:
             stroke = struck[np.abs(struck - hit) <= NEAR_S]                          # without one the low end only moved
             if _none_near(faint, there + (hit - here) / stretch) and any(_none_near(faint_strokes, there + (at - here) / stretch) for at in stroke):
-                extra.append(number)
+                if risen is None or not _moved(faint, there + (risen - here) / stretch, there + (hit - here) / stretch):
+                    extra.append(number)
     gain = float(np.median([g / max(w, 1e-9) for _, g, w, *_ in rows])) if rows else 1.0
     lost = [(number, 20 * np.log10(max(*(_peak(ours, p) for p in places), 1e-9) / max(want * gain, 1e-9))) for number, _, want, places, _ in rows]
     strokes = [(_peak(click_ours, places[0]), _peak(click_theirs, hit)) for *_, places, hit in rows]
@@ -379,6 +383,11 @@ def _tail(ours: np.ndarray, theirs: np.ndarray, place: float, hit: float, gain: 
         return 0.0
     cover = np.lib.stride_tricks.sliding_window_view(theirs[j + begin - slack:j + end + slack], 2 * slack + 1).max(axis=1)
     return float((ours[i + begin:i + end] / max(gain, 1e-9) - cover).max())
+
+
+def _moved(theirs: np.ndarray, ours: np.ndarray, at_s: float) -> bool:
+    """Is the rise at ``at_s`` (all in the source's seconds) a hit of the source that moved: one within ``MOVED_S`` of it which no rise of the file is near?"""
+    return any(_none_near(ours, hit) for hit in theirs[np.abs(theirs - at_s) <= MOVED_S])
 
 
 def _none_near(times: np.ndarray, at_s: float) -> bool:

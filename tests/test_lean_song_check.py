@@ -225,6 +225,32 @@ def test_with_the_map_a_kick_left_out_or_softened_is_still_told(stretch):
     assert 14 in bad.gone + bad.blind and 19 in bad.weak and 22 in bad.extra and set(bad.gone + bad.weak + bad.extra + bad.blind) == {14, 19, 22}
 
 
+def _laid(x, at_s: float, size: float = 1.0):
+    """One more of ``_played``'s kicks at ``at_s``."""
+    t = np.arange(int(0.12 * RATE)) / RATE
+    y, at = x.astype(np.float64), int(at_s * RATE)
+    y[at:at + len(t)] += 0.4 * size * np.sin(2 * np.pi * 60 * t) * np.exp(-t * 35)
+    return y.astype(np.float32)
+
+
+def test_a_hit_the_record_has_that_only_moved_is_not_new():
+    """A stretcher can move a hit by more than the 25 ms a new one is allowed: the record's hit is then nowhere else in the file, so this is that hit."""
+    source, at = _played(bars=24), (13 + 1.5 / 4) * BAR                                 # bar 22's second kick, moved 29 ms late
+    file = _laid(_laid(source, at, -1.0), at + 0.029)
+    assert 22 in plain.compare_kicks(file, source, None, **AS_PLAYED).extra          # as the build's own reading has it, unchanged
+    for clock in (_own_map(), []):
+        got = plain.compare_kicks(file, source, None, clock=clock, **AS_PLAYED)
+        assert not (got.extra or got.gone), clock[:2]
+
+
+@pytest.mark.parametrize("variant", list(SWELLS))
+@pytest.mark.parametrize("ms", [30, 35, 45])
+def test_a_real_second_hit_close_after_the_kick_stays_one(ms, variant):
+    source = _followed()
+    got = plain.compare_kicks(_laid(_followed(**SWELLS[variant]), 13 * BAR + ms / 1000), source, None, clock=_own_map(), **AS_PLAYED)
+    assert 22 in got.extra and set(got.extra) == {22}, (ms, variant)
+
+
 def test_a_beat_that_was_skipped_is_named():
     walk = [(2.0 * k, 2.0 * k + (0.5 if k > 6 else 0.0), 2.0, 1.0) for k in range(12)]
     assert plain.odd_bars(walk) == [6] and plain.odd_bars([(a, 1.03 * b if k > 6 else b, n, like) for k, (a, b, n, like) in enumerate(walk[:6])]) == []
