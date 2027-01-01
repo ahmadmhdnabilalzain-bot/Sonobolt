@@ -5,13 +5,19 @@ import importlib
 import pkgutil
 import sys
 import tomllib
+import types
 from pathlib import Path
 
+import numpy as np
 import pytest
+import soundfile as sf
+import test_lean_producer_render as rendered
 
 from djai.lean import producer
 from djai.lean.producer import __main__ as command
-from djai.lean.producer import examples, packs, score, sound_registry
+from djai.lean.producer import agent, checks, examples, material, packs, score, sound_registry, sounds_keys, voice
+from djai.lean.producer import render as renderer
+from djai.lean.producer.render import Cache
 
 HERE = Path(producer.__file__).parent
 ROOT = HERE.parents[3]
@@ -82,3 +88,87 @@ def test_every_data_file_of_the_producer_goes_into_the_package():
     shipped = {path for pattern in patterns for path in (ROOT / "src" / "djai").glob(pattern)}
     data = {p for p in HERE.rglob("*") if p.is_file() and p.suffix != ".py" and "__pycache__" not in p.parts}
     assert data and not data - shipped, sorted(str(p.relative_to(HERE)) for p in data - shipped)
+
+
+# ---- what one builder's part hands to another's -----------------------------------------------------------------------
+@pytest.fixture
+def studio(monkeypatch):
+    """The renderer's stand-in sounds and no usual strips or master, so that only what is asked for is looked at."""
+    sound_registry.sounds()
+    for sound in rendered.SOUNDS:
+        monkeypatch.setitem(sound_registry._SOUNDS, sound.name, sound)
+    rendered.bare(monkeypatch)
+
+
+class Singer(rendered.Song):
+    song, parts = object(), ("voice", "melody", "music", "drums")
+
+    def __init__(self):
+        self.asked = []
+
+    def take(self, part, a, b, bpm, stretch=1, pitch=0, **how):
+        self.asked.append((part, how))
+        return super().take(part, a, b, bpm, stretch, pitch)
+
+
+def test_a_take_says_how_its_phrases_are_fitted_to_the_material_and_to_the_remarks(studio, monkeypatch):
+    told = []
+    monkeypatch.setattr(voice, "remarks", lambda song, part, a, b, bpm, stretch=1, pitch=0, **how: told.append(how) or [])
+    the = rendered.score()
+    rendered.track(the, "voice")["play"] = [{"take": [1, 3], "at": 5, "fit": "lines"}, {"take": [3, 5], "at": 9}]
+    singer = Singer()
+    renderer.render(the, singer, cache=Cache())
+    assert [how for _, how in singer.asked] == [{"fit": "lines"}, {}] == told
+    rendered.track(the, "voice")["play"][0]["fit"] = "tight"
+    assert any("fit is auto, whole, phrases or lines" in line for line in score.check(the, singer.facts()))
+
+
+def test_material_hands_the_fit_to_the_voice(monkeypatch):
+    asked = []
+    monkeypatch.setattr(voice, "take", lambda song, part, a, b, bpm, **how: asked.append(how))
+    song = types.SimpleNamespace(parts=["voice"], song=types.SimpleNamespace(no="1"))
+    material.Material.take(song, "voice", 1, 3, 124.0, fit="phrases")
+    material.Material.take(song, "voice", 1, 3, 124.0)
+    assert [how["fit"] for how in asked] == ["phrases", "auto"]
+
+
+def test_a_take_of_the_songs_own_instrument_can_lead_a_drop(studio):
+    the = rendered.score()
+    the["tracks"].append({"name": "lead", "part": "melody", "role": "lead", "strip": [{"kind": "eq"}],
+                          "duck": {"by": "kick", "depth_db": 6, "beats": 0.5}, "play": [{"take": [1, 5], "at": 9}]})
+    singer = Singer()
+    assert score.check(the, singer.facts()) == []
+    made = renderer.render(the, singer, cache=Cache())
+    assert ("melody", {}) in singer.asked and np.abs(made.tracks["lead"]).max() > 0.01
+
+
+def test_the_producer_can_ask_for_a_drum_by_what_it_must_do():
+    assert "drum" in agent.TOOLS
+    said = agent.TOOLS["drum"](None, like="hit.kick_house", n=2)
+    assert "no sound" not in said and "hit." in said
+    assert "- drum:" in agent.tools_manual()
+
+
+@pytest.mark.parametrize("hook_part, counted", [("voice", {"singer", "band", "tune"}), ("melody", {"band", "tune"})])
+def test_the_hook_check_counts_takes_of_the_line_the_hook_is(hook_part, counted):
+    """The hook is the sung line, or the instrument's figure when that is sure: a take counts only of the one it is."""
+    hook = types.SimpleNamespace(bars=2, where=[9], from_=9, part=hook_part)
+    take = {"take": [9, 11], "at": 17}
+    the = {"tracks": [{"name": "singer", "part": "voice", "play": [take]}, {"name": "band", "part": "melody", "play": [take]},
+                      {"name": "tune", "sound": "x", "play": [{"tune": "hook", "from": 33, "to": 41}]}]}
+    remix = types.SimpleNamespace(material=types.SimpleNamespace(tunes={"hook": hook}), score=the)
+    assert {name for _, _, name in checks._hook_places(remix)} == counted
+
+
+def test_a_sound_read_from_one_folder_is_not_served_for_another(monkeypatch, tmp_path):
+    """The piano's release and pedal noises are kept after reading: by the file, not by its name alone."""
+    pack = next(p for p in packs.packs().values() if "pedal/down.flac" in p.files)
+    for folder, level in (("one", 0.5), ("two", 0.125)):
+        path = tmp_path / folder / pack.name / "pedal" / "down.flac"
+        path.parent.mkdir(parents=True)
+        sf.write(path, np.full((64, 2), level, np.float32), 44100)
+    heard = []
+    for folder in ("one", "two"):
+        monkeypatch.setenv(packs.ENV, str(tmp_path / folder))
+        heard.append(float(sounds_keys._noise(pack.name, "pedal/down.flac")[0].max()))
+    assert heard == pytest.approx([0.5, 0.125], abs=1e-3)

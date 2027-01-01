@@ -17,7 +17,7 @@ builder). In code: `delivery.make(run, song_folder) -> {"ok", "folder", "why", "
 | `1_remix.mp3` | the remix |
 | `2_singer_over_new_beat.mp3` | the singer and the new drums, 8 to 16 bars of the chorus (the whole take when shorter) |
 | `3_melody_before.mp3`, `3_melody_after.mp3` | the melody alone: as the song has it, and on the new instrument |
-| `4_melody.mid`, `4_new_parts.mid` | the song's melody; every new part. Tempo and key inside, quarter tones as pitch bend |
+| `4_melody.mid`, `4_new_parts.mid` (`4_singer_line.mid`) | the melody shown; every new part; the singer's line when the melody shown is the instrument's. Tempo and key inside, quarter tones as pitch bend |
 | `5_key_and_tempo.txt` | key and tempo before and after, **read from the two recordings**, and which line "the melody" is |
 | `6_voice|drums|bass|melody_before|after.mp3` | every part at the same place of the song (an "after" is missing where the remix has nothing there) |
 | `page.html` | the listening page with a before and after column, plain buttons, and the melody drawn |
@@ -34,29 +34,36 @@ goes into the mix, before the buses and the master.
   readable and 85 % of those the written note (octaves aside).
 * **key** and **tempo** of both recordings (`setplan.estimate_key`; Beat This) are the ones claimed: the same notes (a
   relative key passes), tempo within 1 % (half and double pass). A maqam with half-way notes is not checked for key.
-* **clicks:** no narrow jump of the wave in any file (the rule of `checks`).
+* **clicks:** no narrow jump of the wave (the rule of `checks`) in anything we make, judged at its level in the remix. A sharp
+  spot in the song's own stems (the "before" files) is reported, not removed.
 * Also refused: no melody read from the song; no new instrument plays it; the singer is in no take; another song folder.
 
 ## Measured
 
-* **One real run, song 33**, the agent with a stub in place of the model (club example score), nothing else stood in:
-  delivered in 136 to 144 s. Kicks +4.0 ms from the new beat (134 hits), rendered singer 0.0 ms from its take, 20 of 20 notes
-  (qanun), original D minor at 110.0 BPM, remix A minor at 128.2 BPM, no click. Files about 9 MB, the page 17.9 MB.
+* **One real run, song 33** (this branch's merge f0673c7d, on the join as of 489f9106), the agent with a stub in place of the
+  model (club example score with `zither.tranh` swapped for `string.qanun`, its recordings not being on this machine;
+  `order=False`), nothing else stood in: delivered in 118 s. Kicks +4.5 ms from the new beat (135 hits), rendered singer
+  0.0 ms from its take, 7 of 7 notes (qanun), original D minor at 110.0 BPM, remix A minor at 128.0 BPM, no click in what we
+  made; one sharp spot in the song's own voice stem is reported. 14-bar chorus (song bars 41 to 55, remix bars 69 to 83).
+  The page is 21 MB, the whole folder 32 MB.
+* Earlier runs on two earlier joins also delivered (kicks +4.0 ms). The window and the notes shown depend on the song reader.
+* **Both readers:** the delivery tests pass with the reader the join held at 04fcf5a4 for a while and with the newer one.
 * Made song in the tests: kicks -0.2 ms; with the drums put 41 ms late the delivery is refused with "+40.8 ms".
 * Each of the four checks was switched off on purpose once: its own test then failed.
-* The tests render for real and take about 70 s (the beat tracker alone is stood in for).
+* The tests render for real and take about 100 s (the beat tracker alone is stood in for).
 
 ## Found on the way, and who needs to know
 
 * `material.take("voice")` on a span cut out of a long phrase can come back **nearly silent** (-65 dB for 8 bars of song 33):
   `voice.py` mutes words the ends would cut. The delivery takes "before" from the stem and compares the render with the
   whole take; the ears' trap clips now read the stems too. Anyone else who calls `take` for a short span should know.
-* The club example gives the sung hook to no new instrument; only its qanun plays the instrumental riff. The delivery shows
-  the riff and says so. For the owner's "where is the melody", the producer should put the hook on an instrument somewhere.
+* The club example gives the sung line to no new instrument; only its qanun plays the instrument's figure. The delivery shows
+  that, says so, and writes the singer's line as MIDI besides. For the owner's "where is the melody", the producer should give
+  the sung line to an instrument somewhere.
 
 ## Limits
 
-* The 4 ms on song 33 is close to the 5 ms limit; the kick reader is good to about that.
+* The 4 to 4.5 ms on song 33 is close to the 5 ms limit; the kick reader is good to about that.
 * Key readers are estimates (a whole song is read right about nine times in ten): a right remix can be refused.
 * The tempo reader needs the Beat This weights (downloaded once).
 * The note check covers single-line notes only, and one instrument: the one that plays the melody.

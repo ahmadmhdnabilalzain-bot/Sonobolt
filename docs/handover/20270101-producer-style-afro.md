@@ -42,6 +42,23 @@ Store song 100, by hand: `docs/proof/PRODUCER-AFRO-SONG100-20270101.md` (score b
 3 unsure, 1 check crashes); the remix carries the song's own hook; not heard. The style file was corrected by it: sharp-fronted
 kick and clap, darbuka for djembe and talking drum, roles for shaker and rim, master -9.0.
 
+## Beside a released Afro house remix (example set 5, board row 18)
+The lead measured an Arabic song's released remix (106 BPM remixed at 118). The style keeps its own default; the `arabic`
+variant carries the remix's tempo, balance, form and drop groove (steps 4 and 12 empty, bass three sixteenths and a rest), and
+the example score is in that variant and form. `club` is the harder setting. Loudness stays at the studio's -10 in `arabic` (one
+record is not a pass mark). The example, as of 6abbff2c, rendered on store song 66 with no fault; not heard.
+
+Measured on a short test in the reference's shape on store song 66 (16 bars sung, 16 bars drop), third octaves of the drop:
+
+| | Default style | `arabic` balance, kick 35 Hz, -12 LUFS | same balance, kick 55 Hz, -10 LUFS |
+|---|---|---|---|
+| rms gap to the released drop | 6.3 dB | 3.2 dB | 5.3 dB |
+| drop / sung, LUFS (released -11.8 / -11.4) | -11.2 / -10.8 | -11.9 / -12.1 | -10.3 / -9.8 |
+| drop peak over average (released 13 to 14) | 10.2 dB | 11.8 dB | 10.4 dB |
+
+Still outside the reference: 31 to 40 Hz with the kick at 50 to 65 Hz (in G minor no bass root falls there), 2 to 3 kHz by 6
+to 8 dB, stereo width from 120 Hz to 2 kHz. The drop groove has not been measured against the record.
+
 ## Missing
 Listening. A check with the producer's own renderer when it exists. Measured stem balances and loudness of real records (the
 balance is our judgement, the loudness is quoted).

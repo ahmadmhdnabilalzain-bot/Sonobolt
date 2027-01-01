@@ -46,6 +46,7 @@ class Job:
     cents: float = 0.0                             # the score's tuning, for a drum that has a pitch of its own
     nudge: int = 0                                 # frames the takes are laid late (notes carry it already)
     moving: dict = field(default_factory=dict)     # {value of the sound: its points}, at most one
+    under: str = ""                                # the part of the song this track doubles (``doubling``)
 
 
 @dataclass
@@ -198,8 +199,9 @@ def _play_takes(job: Job, material, buf: np.ndarray) -> tuple[float, tuple]:
         stretch, at, pitch = float(play.get("stretch", 1)), float(play["at"]), float(play.get("pitch", 0))
         start = max(clock.frame(at) + job.nudge, 0)
         frames = clock.frame(at + (b - a) * stretch) - clock.frame(at)
+        how = {"fit": play["fit"]} if "fit" in play else {}       # how its phrases are put on the grid
         try:
-            x = np.array(material.take(job.part, a, b, clock.bpm, stretch=stretch, pitch=pitch), np.float32)
+            x = np.array(material.take(job.part, a, b, clock.bpm, stretch=stretch, pitch=pitch, **how), np.float32)
         except Exception as exc:  # noqa: BLE001
             raise RenderError(f"track {job.name!r}: take {play['take']} of {job.part!r} failed: {type(exc).__name__} {exc}") from exc
         if x.ndim != 2 or x.shape[1] != 2 or abs(len(x) - frames) > 0.005 * clock.rate:
@@ -214,7 +216,7 @@ def _play_takes(job: Job, material, buf: np.ndarray) -> tuple[float, tuple]:
         _put(buf, x * np.float32(10 ** (float(play.get("gain", 0)) / 20)), start, until, edge)
         if getattr(material, "song", None) is not None:
             try:
-                notes = voice.remarks(material.song, job.part, a, b, clock.bpm, stretch, pitch)
+                notes = voice.remarks(material.song, job.part, a, b, clock.bpm, stretch, pitch, **how)
             except Exception as exc:  # noqa: BLE001 - the take is there; only its remarks are not
                 notes = [f"nothing could be read about it ({type(exc).__name__}: {exc})"]
             said += [f"take [{a:g}, {b:g}] at bar {at:g}: {note}" for note in notes]

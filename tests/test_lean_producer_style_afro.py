@@ -33,11 +33,26 @@ def test_at_least_four_variants_of_each_kind_of_drum_and_fills(afro):
     for kind in ("kick", "clap and rim", "hats", "shaker", "hand drums", "hand"):
         assert len({p.pattern for p in plain if group(p) == kind}) >= 4, kind
     assert {p.role for p in afro.drums if p.fill} == set(styles.DRUMS)
-    assert {a.name.split(":")[0] for a in afro.arrangements} == {"vocal", "melodic", "tribal"} and len(afro.arrangements) >= 3
+    assert {a.name.split(":")[0] for a in afro.arrangements} == {"vocal", "melodic", "tribal", "arabic", "club"}
     assert all(a.variant == a.name.split(":")[0] for a in afro.arrangements)
-    for kind in ("vocal", "melodic", "tribal"):     # each kind keeps a choice: its own patterns and the shared ones
+    for kind in ("vocal", "melodic", "tribal", "arabic", "club"):     # each kind keeps a choice: its own patterns and the shared ones
         for role in styles.DRUMS:
             assert len(afro.patterns(role, 0.9 if kind != "melodic" else 0.5, kind)) >= 2, (kind, role)
+
+
+def test_the_default_stands_and_the_arabic_kind_is_chosen_apart(afro):
+    arabic, club = styles.style("afro_house", "arabic"), styles.style("afro_house", "club")
+    assert afro.tempo.usual == 122 and arabic.tempo.usual == 118 < club.tempo.usual
+    assert arabic.lufs < afro.lufs and arabic.balance["lead"] > afro.balance["lead"]
+
+
+def test_the_arabic_drop_leaves_the_fourth_and_twelfth_sixteenth_empty(afro):
+    drop = [p for p in afro.drums if p.variant == "arabic" and p.energy[0] >= 0.8]
+    assert {p.role for p in drop} == {"hats", "percussion"} and len(drop) >= 3
+    for p in drop:
+        assert not {s for _, s, _ in score.hits(p.pattern)} & {3, 11}, p.name
+    bass = next(c for c in styles.style("afro_house", "arabic").bass["patterns"] if c.name == "three and a rest")
+    assert sorted(n[1] for n in bass.notes) == [1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15]
 
 
 def test_the_layers_leave_each_other_room(afro):

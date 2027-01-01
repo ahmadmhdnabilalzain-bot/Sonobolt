@@ -26,10 +26,11 @@ import numpy as np
 
 from .. import SAMPLE_RATE
 from ..daw.devices import Pan
-from . import credits, devices, risers, sound_registry, styles, voice
+from . import credits, devices, doubling, risers, sound_registry, styles, voice
+from . import render_loud as levels
 from . import render_mix as desk
 from . import score as sc
-from .devices_presets import chain_for
+from .devices_presets import chain_for, master_for
 from .render_cache import Cache, fingerprint, folder
 from .render_parts import Clock, RenderError, drummer, envelope, notes_of, silences
 from .render_track import FLOOR, Built, Job, build
@@ -133,9 +134,9 @@ def _groove(material) -> tuple:
     return _GROOVES[who]
 
 
-def _chop_sound(material, name: str, chop: dict) -> sound_registry.Sound:
+def _chop_sound(material, name: str, chop: dict, bpm: float) -> sound_registry.Sound:
     try:
-        return voice.chop(material.song, chop, name)
+        return voice.chop(material.song, chop, name, bpm)
     except Exception as exc:  # noqa: BLE001
         raise RenderError(f"chop {name!r}: {type(exc).__name__} {exc}") from exc
 
@@ -161,9 +162,11 @@ def _job(track: dict, score: dict, material, clock: Clock, total: int, style: st
               moves={k: moves[k] for k in ("lowpass", "highpass") if moves.get(k)}, spans=silences(score, name, clock, total))
     if "sound" in track:
         chop = (score.get("chops") or {}).get(track["sound"][5:]) if track["sound"].startswith("chop.") else None
-        job.sound = _chop_sound(material, track["sound"][5:], chop) if chop else sound_registry.sounds()[track["sound"]]
+        job.sound = _chop_sound(material, track["sound"][5:], chop, clock.bpm) if chop else sound_registry.sounds()[track["sound"]]
         job.role = track.get("role") or job.sound.role
         job.values = track.get("values") or {}
+        if track.get("play") and all("under" in p for p in track["play"]):
+            job.under = track["play"][0]["under"]
         job.moving = {k.removeprefix("values."): v for k, v in (track.get("moves") or {}).items() if k.startswith("values.") and v}
         job.cents = 0.0 if chop else float(score.get("cents", 0))
         job.notes = notes_of(track, job.sound, score, material, clock, tuned=not chop,
@@ -383,6 +386,12 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
         else:
             most = MOST_TAKE_LIFT_DB if job.sound is None else 40.0
             wanted = desk.REFERENCE_LUFS + table[job.role] - made.loud
+            if job.under:                  # a doubling stands a set distance under the take of the part it lies on
+                partner = next((j for j in jobs if j.part == job.under), None)
+                if partner is None:
+                    warnings.append(f"track {job.name!r} lies under the {job.under}, and no track plays a take of it")
+                raised = next((float(t.get("level", 0)) for t in score["tracks"] if partner and t["name"] == partner.name), 0.0)
+                wanted = desk.REFERENCE_LUFS + table[partner.role if partner else "song"] + raised - doubling.UNDER_DB - made.loud
             balance = float(np.clip(wanted, -60, most))
             if wanted > most:
                 warnings.append(f"track {job.name!r} is next to silent at {made.loud:.0f} LUFS: it is lifted {most:g} dB and "
@@ -459,12 +468,15 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
             buses.setdefault(where, np.zeros((total, 2), np.float32))[start:end] += x
             moves = track.get("moves") or {}
             bus_db = float(score["buses"][in_bus[job.name]].get("level", 0)) if job.name in in_bus else 0.0
+            # like the strip: left out, the style's for the role; written, these and no others
+            own = track["sends"] if "sends" in track else (style.sends.get(job.role, {}) if style else {})
+            row["sends"] = dict(own)
             for kind in ("room", "hall", "echo"):
                 if moves.get(kind):
                     db = envelope(moves[kind], start, end, clock)
                     amount = np.where(db <= OFF_DB, 0.0, 10 ** (db / 20)).astype(np.float32)[:, None]
-                elif (track.get("sends") or {}).get(kind, OFF_DB) > OFF_DB:
-                    amount = np.float32(10 ** (track["sends"][kind] / 20))
+                elif own.get(kind, OFF_DB) > OFF_DB:
+                    amount = np.float32(10 ** (own[kind] / 20))
                 else:
                     continue
                 # sent after the fader, so a bus turned down takes its tracks' room, hall and echo with it
@@ -532,10 +544,19 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
     for where in sorted(buses):
         mix += bus(where)
 
-    chain = devices.master(name if name in devices.STYLES else "house", lufs=lufs)
-    premaster = np.maximum.reduceat(np.maximum(np.abs(mix[:, 0]), np.abs(mix[:, 1])), np.arange(0, total, rate // 100))
-    mix = desk.run("master", chain, mix)
-    mastered = dict(chain.report)
+    kind = name if name in devices.STYLES else "house"
+    asked_clip = (score.get("master") or {}).get("clip_db")
+    clip_db = float(master_for(kind).get("clip_db", 0.0) if asked_clip is None else asked_clip)
+
+    def run(x: np.ndarray, **settings) -> tuple[np.ndarray, dict]:
+        chain = devices.master(kind, lufs=lufs, max_limit_db=levels.MOST_LIMITING_DB, **settings)
+        return desk.run("master", chain, x), dict(chain.report)
+
+    mix, mastered, said_of_sections, into = levels.master(mix, clock, score.get("sections") or [], lufs, run, clip_db,
+                                                          asked_clip is not None)
+    warnings += said_of_sections
+    premaster = np.maximum.reduceat(np.maximum(np.abs(into[:, 0]), np.abs(into[:, 1])), np.arange(0, total, rate // 100))
+    del into
     # where nothing is let through, the silence is digital: the master's filters ring into none
     whole = silences({"fx": [f for f in score.get("fx") or [] if not f.get("but")]}, None, clock, total)
     desk.mute(mix, 0, whole, rate)

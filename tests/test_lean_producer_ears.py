@@ -505,7 +505,7 @@ class Sung:
 def test_cuts_of_a_partial_render_are_the_same_bars_as_of_the_whole():
     desk = pytest.importorskip("djai.lean.producer.render", reason="the renderer is another builder's: this runs after the join")
     # the singer alone: a drum that repeats every bar would look the same a bar off
-    played = {**score(), "style": "none", "tracks": [{"name": "voice", "part": "voice", "play": [{"take": [5, 21], "at": 9}]}]}
+    played = {**score(), "tracks": [{"name": "voice", "part": "voice", "play": [{"take": [5, 21], "at": 9}]}]}
     whole, part = desk.render(played, Sung(), workers=1), desk.render(played, Sung(), bars=(13, 25), workers=1)
     one, two = hearing._Render(whole, played), hearing._Render(part, played)
     assert (one.first, one.end, two.first, two.end) == (1, 33, 13, 25)
@@ -549,3 +549,12 @@ def test_the_traps_hold_the_voice_even_where_a_take_would_mute_it(switched_on):
 
     voice = hearing.original(Mutes(), 13, 21, ("voice",))
     assert np.sqrt(np.mean(voice ** 2)) > 0.1
+
+
+def test_a_question_that_got_no_answer_is_not_read_as_no(switched_on):
+    class TimesOut(Stand):
+        def hear(self, mono, rate, prompt):
+            raise listen_api.ListenerFailed("timed out", 1)
+
+    clip = render().mix[:8 * BAR].mean(axis=1)
+    assert hearing._same(ears(TimesOut()), clip, clip, RATE) == [None, None]
