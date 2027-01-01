@@ -6,8 +6,8 @@ over the whole of what it plays, after its strip and before its moves, effects, 
 ``level`` comes on top.
 
 **Room.** Chords, textures and the song's other parts give way around the middle while the voice sings, the lead a little
-where the voice is, chords while a lead plays; a bass with no ``duck`` of its own under the kick gives up its lows (only
-those) on every kick.
+where the voice is, chords while a lead plays; a bass with no ``duck`` of its own gives up its lows (only those) on every
+kick.
 
 Limits: measured for doing what is written; how it sounds is not judged. Loudness is not a masking model: ``masked`` only
 says where the other sounds are 12 dB louder in every band a part lives in.
