@@ -6,7 +6,8 @@ turns it into the stroke tracks and their bus before the score is checked.
 
 What is read of the song: where its drum part strikes, low and middle, in 48 places a bar (so sixteenths and triplets both
 have places). A rhythm fits when its own strokes lie there (the correlation of the two) and no plain western beat explains
-the drums as well; when none does, or the drums strike in under 32 bars (or half of a short part), none is proposed. The words' script and the
+the drums as well; when none does, the drums strike in under 32 bars (or half of a short part), or the two halves of the
+song read differently, none is proposed. The words' script and the
 maqam only order what fits. Every threshold and figure is judgement, set on made loops (DJAI-696). A script cannot tell a
 Gulf singer from an Egyptian one: pass ``origin`` when it is known. Nothing here has been heard by anybody.
 """
@@ -50,9 +51,10 @@ class Beat:
     triplet: float               # 0: strikes lie on sixteenths, 1: on triplets
     bars: int                    # bars in which the drums strike
     of: int                      # bars of the drum part
+    halves: tuple = ()           # the same read of the first and of the second half
 
 
-def read_beat(drums: np.ndarray, rate: int, bpm: float) -> Beat:
+def read_beat(drums: np.ndarray, rate: int, bpm: float, halved: bool = True) -> Beat:
     """Where ``drums`` (from its bar 1, at ``bpm``) strikes, over all its bars that have drums."""
     mono = np.asarray(drums, np.float64)
     mono = mono.mean(axis=1) if mono.ndim == 2 else mono
@@ -78,8 +80,10 @@ def read_beat(drums: np.ndarray, rate: int, bpm: float) -> Beat:
     threes = sum(both[i] for i in range(PLACES) if i % 4 == 0 and i % 12)
     sixteenths = sum(both[i] for i in range(PLACES) if i % 6 == 3)
     bars = int((per_bar > 0.1 * per_bar.max()).sum()) if per_bar.max() > 0 else 0
+    cut = int(round(whole // 2 * bar))
+    halves = tuple(read_beat(part, rate, bpm, False) for part in (mono[:cut], mono[cut:])) if halved and whole >= 2 else ()
     return Beat(low / max(low.sum(), 1e-12), high / max(high.sum(), 1e-12),
-                float(threes / (threes + sixteenths)) if threes + sixteenths > 1e-9 else 0.0, bars, whole)
+                float(threes / (threes + sixteenths)) if threes + sixteenths > 1e-9 else 0.0, bars, whole, halves)
 
 
 def origin_of(words, maqam=None) -> str:
@@ -128,9 +132,13 @@ def fits(beat: Beat) -> tuple[dict[str, float], str, float]:
     return {name: of(*_shape(r)) for name, r in rhythms.RHYTHMS.items()}, best, western[best]
 
 
-def why_none(beat: Beat) -> str:
-    """Why nothing is proposed for these drums, or "" when something is."""
-    if beat.bars < min(MIN_BARS, beat.of / 2) or not beat.bars:
+def _enough(beat: Beat) -> bool:
+    return bool(beat.bars) and beat.bars >= min(MIN_BARS, beat.of / 2)
+
+
+def _unfit(beat: Beat) -> str:
+    """Why these drums, read as a whole, carry no rhythm, or ""."""
+    if not _enough(beat):
         return f"the song's drums strike in only {beat.bars} of {beat.of} bars: too little to read a rhythm from"
     found, western, of_western = fits(beat)
     name = max(found, key=found.get)
@@ -140,8 +148,26 @@ def why_none(beat: Beat) -> str:
         return said
     if found[name] < MIN_FIT:
         return f"no rhythm's strokes lie where the drums strike (best: {name}, fit {found[name]:.2f}; {MIN_FIT} is needed)"
-    if as_well:
+    return said if as_well else ""
+
+
+def reading(beat: Beat) -> str:
+    """The one rhythm these drums carry, or "none"."""
+    if _unfit(beat):
+        return "none"
+    found = fits(beat)[0]
+    return max(found, key=found.get)
+
+
+def why_none(beat: Beat) -> str:
+    """Why nothing is proposed for these drums, or "" when something is. A song read twice, from its first and from its
+    second half, has to come out the same; where both halves can be read and do not, nothing is trusted."""
+    if said := _unfit(beat):
         return said
+    if beat.halves and all(_enough(h) for h in beat.halves):
+        first, second = (reading(h) for h in beat.halves)
+        if first != second:
+            return f"the two halves of the song read differently ({first}, then {second}): nothing to trust"
     return ""
 
 

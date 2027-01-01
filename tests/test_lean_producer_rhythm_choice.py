@@ -156,3 +156,13 @@ def test_the_tool_says_when_it_proposes_none_and_why():
 def test_a_long_stretch_of_drums_is_enough_even_in_under_half_the_song():
     long = np.concatenate([np.tile(MAQSUM, (5, 1)), np.zeros((len(MAQSUM) * 20, 2), np.float32)])      # 40 bars of 200
     assert rc.propose(rc.read_beat(long, RATE, BPM), BPM)[0]["name"] == "maqsum"
+
+
+def test_a_song_whose_two_halves_read_differently_gets_none():
+    long = lambda part: np.tile(part, (5, 1))                                                 # 40 bars
+    same = rc.read_beat(np.concatenate([long(MAQSUM), long(MAQSUM)]), RATE, BPM)
+    torn = rc.read_beat(np.concatenate([long(MAQSUM), long(SAIDI)]), RATE, BPM)
+    half = rc.read_beat(np.concatenate([long(MAQSUM), long(WESTERN)]), RATE, BPM)
+    assert [h.bars for h in same.halves] == [40, 40] and rc.propose(same, BPM)[0]["name"] == "maqsum"
+    assert rc.propose(torn, BPM) == [] and "halves" in rc.why_none(torn) and "saidi" in rc.why_none(torn)
+    assert rc.propose(half, BPM) == [] and "halves" in rc.why_none(half) or "western" in rc.why_none(half)
