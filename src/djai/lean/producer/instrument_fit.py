@@ -311,20 +311,3 @@ def gaps(material, candidate: dict, take: Sequence[float], at: float, *, semiton
             if first + bar <= b - a and lo >= 0 and hi <= len(free) and free[lo:hi].all():      # the render may move a phrase
                 rows.append([first + bar, step, length, pitch, velocity])
     return {"notes": rows, "bars": b - a, "from": at, "to": at + (b - a)} if rows else None
-
-
-def said(material) -> str:
-    """The block of the producer's brief: the sung hook's candidates, only where the song's instrument has no figure of its
-    own. Empty otherwise."""
-    if facts(material) is not None:
-        return ""
-    got = sung(material)
-    if not got["candidates"]:
-        return ""
-    rows = [f"- {c['sound']} (\"octave\": {c['octave']}{', values ' + str(c['values']) if c['values'] else ''}): {c['reason']}; "
-            f"allows {c['ornaments']}" for c in got["candidates"]]
-    return ("THE SUNG HOOK ON A REAL INSTRUMENT (the song's instrument has no figure of its own; you choose one, or none)\n"
-            "On a track with one of these sounds: {\"hook\": \"lead\", \"from\": x, \"to\": y, \"octave\": k} in bars where no voice "
-            "is taken, as a drop's lead; {\"hook\": \"gaps\", \"song\": [a, b], \"from\": x, \"to\": y, \"octave\": k} where the voice's "
-            "song bars a to b are taken at x: its notes only where the singer is silent. Never on top of the singer.\n"
-            + "\n".join(rows) + ("\nRefused: " + "; ".join(f"{s} ({why})" for s, why in got["refused"]) if got["refused"] else ""))

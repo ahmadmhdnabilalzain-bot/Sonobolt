@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from djai.lean.booth.song import DeckSong
-from djai.lean.producer import brief, instrument_fit as fit
+from djai.lean.producer import instrument_fit as fit
 from djai.lean.producer import score as sc
 from djai.lean.producer import sound_registry
 from djai.lean.producer.render import render
@@ -126,15 +126,6 @@ def test_in_the_gaps_no_note_stands_on_the_singer():
     assert (play["from"], play["to"], play["bars"]) == (17, 21, 4)
     assert [(r[0], r[1]) for r in play["notes"]] == [(b, s) for b in (1, 2, 3, 4) for s in (11, 15)]      # the sung step 1 is left
     assert fit.gaps(sung_song([(1, 1, 2, "E4", 0.9)]), {"octave": 0}, (3, 7), 17) is None
-
-
-def test_the_producer_is_told_of_the_hook_only_where_no_instrument_figure_is(all_here, slow_fiddle):
-    song = sung_song()
-    said = brief._hook_on_instrument(song)
-    assert "- strings.violin (" in said and '"hook": "gaps"' in said and "Never on top of the singer" in said
-    song.figure = {"part": "melody", "bars": 1, "raw": [[1, 1, 2, "E4", 0.9], [1, 5, 2, "F4", 0.8]], "take": [1, 2], "state": "sure"}
-    assert brief._hook_on_instrument(song) == ""
-    assert brief._hook_on_instrument(types.SimpleNamespace(bpm=BPM, tunes={}, figure=None)) == ""
 
 
 def test_the_hook_play_changes_the_rendered_remix_and_keeps_off_the_singer(monkeypatch, all_here):

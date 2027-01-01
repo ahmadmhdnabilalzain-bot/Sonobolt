@@ -71,6 +71,7 @@ style's usual sends for its role, written, these instead ({} is none).
   6 to 9 dB under the take of that part. Play it together with such a take; never under the singer.
 * ``hook``: the song's SUNG hook on a track with a sound (only for a song whose instrument has no figure): "lead" in bars where no voice is
   taken, or "gaps" with "song": [a, b] the voice's song bars taken there, for notes in the singer's silences only; ``octave``, ``pitch``.
+  As {"hook": "lead", "from": 49, "to": 57, "octave": 1} or {"hook": "gaps", "song": [9, 17], "from": 17, "to": 25}. Never on the singer.
 * ``take``: the song's own sound from song bar to song bar, put at remix bar ``at``, stretched to the remix's tempo. ``stretch``: remix bars per
   song bar, 1, 2 (half time) or 0.5. ``pitch``: semitones, -5 to 5. ``gain``: dB. ``fade``: [in, out] in beats. ``fit``: how a
   voice is put on the grid: "auto" (phrase by phrase only when its speed changes much), "whole" (stretched as one), "phrases",

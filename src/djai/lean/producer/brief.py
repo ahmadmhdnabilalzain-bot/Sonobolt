@@ -74,11 +74,6 @@ def _sounds() -> str:
     return (hits.compact(listed) if hits else listed) + ("\n\n" + instruments.GUIDE if instruments else "")
 
 
-def _hook_on_instrument(material) -> str:
-    fit = optional("instrument_fit")
-    return fit.said(material) if fit else ""
-
-
 def _setting(name: str, p) -> str:
     """A device's setting in a few characters: its range or choices, the usual value in brackets."""
     if hasattr(p, "low"):
@@ -160,7 +155,7 @@ def blocks(task: str, material, *, style: str = "any", protocol: str, heard: str
     rules, steps, lines = (working_order.RULES, working_order.block(), working_order.lines_block(material)) if order else ("", "", "")
     out = [("who you are", WHO), ("how to think", THINK), ("the whole song first", rules), ("the fifty steps", steps), ("the answer", protocol), ("the score", (score.__doc__ or "").strip()),
            ("the sounds", _sounds()), ("the effects", effects), ("the devices", _devices(ranked)), ("the styles", styles),
-           ("the song", "THE SONG\n" + material.text()), ("the lines of the song", lines), ("the hook on an instrument", _hook_on_instrument(material)), ("what was heard", heard), ("how the styles fit", fits),
+           ("the song", "THE SONG\n" + material.text()), ("the lines of the song", lines), ("what was heard", heard), ("how the styles fit", fits),
            ("an example score", _example(ranked)),
            ("your task", f"YOUR TASK\n{task}" + (f"\nThe style is {style}." if style != "any" else ""))]
     return [(name, body) for name, body in out if body]
