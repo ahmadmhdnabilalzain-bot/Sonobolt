@@ -41,7 +41,7 @@ from ..energy import to_rate
 from ..music import chords as ch
 from . import anchors, score, tunes
 
-VERSION = 3                      # raise it when a reading changes: kept ones are made again
+VERSION = 4                      # raise it when a reading changes: kept ones are made again
 NAME = "producer.json"
 KINDS = {"intro": "intro", "verse": "verse", "prechorus": "pre", "chorus": "chorus", "bridge": "bridge",
          "instrumental": "break", "outro": "outro"}
@@ -160,8 +160,9 @@ class Material:
                     "start and end" if not (x["clean_start"] or x["clean_end"]) else "start" if not x["clean_start"] else "end")
                 fit = "" if x["chords_fit"] is None else f", chords {x['chords_fit']:.0%}"
                 said = self._sung(a, b)
-                out.append(f"    from {_bar(a)}: comes {len(x['where'])} times (bars {', '.join(map(str, x['where']))}), {edges}, "
-                           f"strength {x['strength']:g}{fit}, {x['state']}" + (f": {said}" if said else ""))
+                comes = f"comes {len(x['where'])} times (bars {', '.join(map(str, x['where']))})" if len(x["where"]) > 1 else "sung once"
+                strength = "faint (maybe a leftover of another part)" if x["strength"] < anchors.FAINT else f"strength {x['strength']:g}"
+                out.append(f"    from {_bar(a)}: {comes}, {edges}, {strength}{fit}, {x['state']}" + (f": {said}" if said else ""))
         return out
 
     def _lyric_rows(self) -> list[str]:

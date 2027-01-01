@@ -5,7 +5,8 @@
   so a fill or a leftover of the voice in one pass does not count. With it: rhythm, range, how far the passes agree, and
   the bars where the recording itself is cleanest to take.
 * ``loops``: every 1, 2 and 4 bar sung phrase ranked as a loop: how often it returns (by sound), clean start and end (a
-  start may lie up to a beat before the bar line), strength, its words, how much of it sits on the chords of the hook.
+  start may lie up to a beat before the bar line), strength, how much of it sits on the chords of the hook. Faint sound in
+  the voice part (maybe a leftover of another part) ranks last and is never "sure".
 * ``lyric_map`` and ``kept``: the distinct lines with their places, so a plan can count what share it keeps. By the words;
   by sound where none are known, and it says which.
 * ``block_sections``: sections from the levels, where no words name any.
@@ -43,6 +44,7 @@ ONSET_SHARE = 0.25          # of the strong starts: a weaker one is no note
 NOTE_AGREE = 0.4            # a note fewer passes agree on is left out
 SAME_SOUND = 0.65           # of the voice's spectrum step by step: on a real song 99 of 100 unrelated bar pairs lie under 0.6
 LOOP_COVER = 0.35
+FAINT = 0.05                # strength of a phrase 5 dB and more under the usual singing: maybe a leftover of another part
 VOICE_UNDER_DB, VOICE_FLOOR_DB = 24.0, -55.0
 BREATH_S = 0.3
 KEPT_COVER = 0.8
@@ -178,6 +180,12 @@ def _pitch_of(starts: np.ndarray, low: int) -> float | None:
     return low + (k + off) * 12 / PER_OCTAVE
 
 
+def gathered(pitches: list[float]) -> list[float]:
+    """Each note in the octave nearest the middle one when it lies more than a fifth off: overtones make octaves unsure."""
+    middle = float(np.median(pitches))
+    return [p - 12 * np.round((p - middle) / 12) if abs(p - middle) > 7 else p for p in pitches]
+
+
 def _consensus(level: np.ndarray, starts: np.ndarray, takes: list[int], length: int, low: int) -> list[list]:
     """``[step from 0, sixteenths long, MIDI, share of passes that agree, level]`` of the middle of the passes."""
     size = length * STEPS
@@ -240,7 +248,7 @@ def figure(song, sections: list[dict], cents: float, degrees: list[int]) -> dict
     sure = (best["part"] == "melody" and len(where) >= SURE_RETURNS and len(clear) >= 2 and best["alike"] >= SURE_ALIKE
             and best["agree"] >= SURE_AGREE and best["different"] >= 3)
     loud = max(n[4] for n in notes)
-    own = [n[2] - cents / 100 for n in notes]
+    own = gathered([n[2] - cents / 100 for n in notes])
     made = [[k // STEPS + 1, k % STEPS + 1, held, tunes.named(tunes.snapped(p, degrees)), round(0.5 + 0.45 * f / loud, 2)]
             for (k, held, _, _, f), p in zip(notes, own)]
     ordered = sorted(made, key=lambda n: midi_of(n[3]))
@@ -356,10 +364,10 @@ def loops(song, sections: list[dict], words: list[dict], chords: list, hook: dic
                 fit = round(float(np.mean([min(abs((v - cents / 100 - t + 6) % 12 - 6) for t in tones) <= 0.5 for v in p])), 2) if len(p) else None
             chorus = _in_chorus(s, sections)
             value = (0.35 * tunes.repeat_worth(alike) + 0.25 * (head + tail) / 2 + 0.15 * strength + 0.1 * chorus
-                     + 0.1 * min(len(alike), 3) / 3 + 0.05 * (fit or 0.0))
+                     + 0.1 * min(len(alike), 3) / 3 + 0.05 * (fit or 0.0)) - (0.5 if strength < FAINT else 0.0)
             best.append({"bar": round(1 + a / STEPS, 3), "bars": length, "where": [w + 1 for w in where], "clean_start": head,
                          "clean_end": tail, "strength": round(strength, 2), "chords_fit": fit, "chorus": chorus,
-                         "score": round(float(value), 3), "state": "sure" if len(where) >= 3 and head and tail else "unsure"})
+                         "score": round(float(value), 3), "state": "sure" if len(where) >= 3 and head and tail and strength >= FAINT else "unsure"})
         taken: list[dict] = []
         for c in sorted(best, key=lambda c: (-c["score"], c["bar"])):
             mine = set(range(int(round(c["bar"])), int(round(c["bar"])) + length))
