@@ -60,7 +60,7 @@ def _desk(score, material):
     seconds = 16.0
     rows, tracks = {}, {}
     for t in score["tracks"]:
-        role = {"kick": "kick", "bass": "bass", "bed": "chords", "voice": "voice"}[t["name"]]
+        role = {"kick": "kick", "bass": "bass", "bed": "chords", "voice": "voice", "hook": "lead"}[t["name"]]
         x = material[t["name"]].copy()
         for step in t.get("strip") or []:
             if step["kind"] == "eq":
@@ -69,7 +69,10 @@ def _desk(score, material):
                 for centre, db, _ in step.get("bands", []):
                     spec *= (10 ** (db * np.exp(-0.5 * (np.log2(hz / centre) / 0.6) ** 2) / 20))[:, None]
                 x = np.fft.irfft(spec, len(x), axis=0).astype(np.float32)
-        x *= 10 ** (float(t.get("level", 0)) / 20)
+        gain = np.full((len(x), 1), 10 ** (float(t.get("level", 0)) / 20), np.float32)
+        for bar, db, *_ in (t.get("moves") or {}).get("level") or []:           # each point holds from its bar on
+            gain[int((bar - 1) * RATE * seconds / 8):] = 10 ** ((float(t.get("level", 0)) + db) / 20)
+        x *= gain
         tracks[t["name"]], rows[t["name"]] = x, {"role": role}
     mixed = sum(tracks.values())
     return types.SimpleNamespace(rate=RATE, mix=mixed, tracks=tracks, at=lambda bar: int((bar - 1) * RATE * seconds / 8),
@@ -223,6 +226,25 @@ def test_the_one_who_leads_the_drop_stands_over_the_drums():
     raised = engineer.apply(score, [m for m in moves if m[0] == ("leader", "drops")])
     voice = next(t for t in raised["tracks"] if t["name"] == "voice")
     assert voice["moves"]["level"][1][1] > 0 and voice["moves"]["level"][2] == [5, 0.0, "hold"], "in the drops only"
+
+
+def test_a_tune_that_leads_under_the_drums_is_lifted_as_lead_level_answers():
+    score = {"style": "club", "sections": [{"name": "drop 1", "kind": "drop", "from": 1, "to": 5}], "master": {"lufs": -8.5},
+             "tracks": [{"name": "kick", "sound": "kick.punch"}, {"name": "hook", "sound": "lead.supersaw", "role": "lead"}]}
+    drums = _noise_of([v if 1000 <= c <= 4000 else -80 for c, v in zip(passage.CENTRES, MIDDLE)], 3, 16)
+    tune = _noise_of([v if 1250 <= c <= 2500 else -80 for c, v in zip(passage.CENTRES, MIDDLE)], 4, 16)
+    material = {"kick": drums, "hook": tune * 10 ** (1 / 20)}                   # the tune stands 1 dB over the drums
+    got = standards.measure(score, _desk(score, material))
+    got["lead_answers"] = engineer._lead_answers(score, _desk(score, material), material)
+    faults = [f for f in standards.judge(score, got) if f["id"] in ("lead_over_drums", "leader_loudest")]
+    assert faults, "the tune is under the mark"
+    moves = engineer.propose(score, faults, got)
+    assert [m[0] for m in moves] == [("lead", "drop 1")] and "the lead stands +1.0 dB over the drums" in moves[0][2]
+    lifted = engineer.apply(score, moves)
+    after = standards.measure(lifted, _desk(lifted, material))
+    assert not [f for f in standards.judge(lifted, after) if f["id"] == "lead_over_drums"]
+    told = engineer.improve(score, material, rounds=2, render_it=_desk)
+    assert "answer" not in told and told["measured"]["lead_answers"]["drop 1"]["leader"] == "lead"
 
 
 def test_a_clipper_gone_too_deep_is_held():
