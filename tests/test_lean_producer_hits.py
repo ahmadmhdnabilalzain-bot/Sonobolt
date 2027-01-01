@@ -1,8 +1,10 @@
 """The producer's recorded sounds: the packs (fetch, pins, licences) and the one-shot drums. No network, no real audio."""
+import dataclasses
 import functools
 import hashlib
 import io
 import json
+import re
 import zipfile
 
 import numpy as np
@@ -181,3 +183,25 @@ def test_a_sound_without_its_files_is_not_ready(tmp_path, monkeypatch):
     monkeypatch.setenv(packs.ENV, str(tmp_path))
     packs.packs.cache_clear()
     assert not R.sounds()["hit.kick_tech"].ready()
+
+
+def test_the_grouped_manual_names_every_ready_sound_at_a_third_of_the_size(monkeypatch):
+    monkeypatch.setattr(H, "_here", lambda entry: True)
+    for name in H.table():
+        monkeypatch.setitem(R.sounds(), name, dataclasses.replace(R.sounds()[name], ready=lambda: True))
+    full = R.manual()
+    long_ = sum(len(x) + 1 for x in full.splitlines() if x.startswith("- hit."))
+    short = H.grouped()
+    assert len(short) < 0.4 * long_ and set(H.KEY) <= set(H.table())
+    assert all(re.search(re.escape(name) + r"[*:]? ", short) for name in H.table())
+    assert all(H.table()[name]["words"] in short for name in H.KEY)
+    assert "- hit." in full and H.compact(full).endswith(short) and "- hit." not in H.compact(full)[: -len(short)]
+    assert H.line("hit.conga*") == H.line("hit.conga") and H.table()["hit.conga"]["words"] in H.line("hit.conga")
+    with pytest.raises(ValueError):
+        H.line("hit.nothing")
+
+
+def test_without_files_nothing_is_listed(tmp_path, monkeypatch):
+    monkeypatch.setenv(packs.ENV, str(tmp_path))
+    packs.packs.cache_clear()
+    assert H.grouped() == "" and H.compact("THE SOUNDS\n- lead.x (notes, lead): a") == "THE SOUNDS\n- lead.x (notes, lead): a"

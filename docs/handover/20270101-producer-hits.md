@@ -13,7 +13,10 @@ Branch `claude/producer-hits-20270101`. Status: **implemented**, unit-tested, fi
 ## For the lead
 - The machine that makes remixes must run `packs fetch` once (set-up script or image); until then these sounds are not
   ready and are left out of the manual.
-- The 106 lines take about 18,000 characters of the producer's manual. If that is too long, group or trim in the brief.
+- The registry's manual spends about 18,200 characters on the 106 sounds. `sounds_hits.compact(sound_registry.manual())`
+  puts one line a family in their place, with eleven told in full: about 4,000 characters (measured with all files
+  present). `sounds_hits.line(name)` returns one sound's whole line. The brief has to call these; by itself nothing changes.
+- A score's `hits` semitones are applied by the renderer (the lead's word); these sounds ignore `Event.pitch`.
 - Gaps in Arabic and Gulf percussion: ask the owner's environment to open `freesound.org` and `cdn.freesound.org`.
   The ids to take are listed in `docs/SOUND-LIBRARY.md`. Previews are lossy OGG; originals need a login.
 - `packs` opens the network only in `fetch` and `pin`; it reads the proxy settings of the environment.

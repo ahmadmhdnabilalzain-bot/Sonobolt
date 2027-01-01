@@ -3,6 +3,9 @@
     python -m djai.lean.producer.packs fetch           # the files (nothing is in Git)
     python -m djai.lean.producer.sounds_hits           # every sound: ready or not, its words
 
+For the producer's brief, ``compact(sound_registry.manual())`` puts one line a family where the ``hit.`` lines stood, and
+``line(name)`` gives the whole line of one sound when he asks.
+
 Which files make which sound is the table ``hits.json`` beside this module: for each sound its role, its layers from soft to
 hard (each a list of takes), and one line of words made from measurements (``measure`` and ``describe``). Licences and
 credits are the packs' (``packs``). Most of the electronic drums were synthesised by their maker, not recorded: the words say
@@ -15,6 +18,7 @@ level and pitch from the one before. Every file is put at the same peak, so ``ve
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Sequence
 from functools import lru_cache, partial
 from pathlib import Path
@@ -183,6 +187,62 @@ def _register() -> None:
 
 
 _register()
+
+
+# ---- what the producer reads -------------------------------------------------------------------------------------------------
+
+FAMILIES = (      # heading, the first word of the names in it
+    ("kicks (note, length)", ("kick",)), ("claps, snares, rim, snaps", ("clap", "snare", "rim", "snap")),
+    ("hats", ("hat", "ohat")), ("rides, crashes", ("ride", "crash", "china")),
+    ("shakers, tambourines", ("shaker", "cabasa", "maracas", "tambourine")),
+    ("Arabic: darbuka, frame drum, finger cymbal", ("darbuka", "darbuka2", "frame", "finger")),
+    ("hand drums", ("djembe", "conga", "bongo", "cajon", "stomp")), ("tabla (Indian)", ("tabla",)),
+    ("bells, wood", ("cowbell", "agogo", "claves", "woodblock", "triangle", "guiro", "castanets", "slit")),
+    ("electronic toms and percussion", ("tom", "perc")),
+)
+KEY = ("hit.kick_house", "hit.kick_tech", "hit.kick_festival", "hit.kick_dembow", "hit.clap_tight", "hit.hat_tight",
+       "hit.ohat_club", "hit.darbuka_dum", "hit.darbuka_tek", "hit.conga", "hit.crash_club")      # told in full
+
+
+def family(name: str) -> int:
+    first = name.split(".", 1)[1].split("_")[0]
+    return next(i for i, (_, firsts) in enumerate(FAMILIES) if first in firsts)
+
+
+def _tag(entry: dict) -> str:
+    """A word or two of a sound's line: its note where it has one, and how long it rings."""
+    note = re.search(r", (\d+) Hz,", entry["words"])
+    rings = float(re.search(r"rings ([\d.]+) s", entry["words"])[1])
+    return (f"{note[1]}Hz " if note else "") + f"{rings:g}s"
+
+
+def grouped() -> str:
+    """The ready sounds of this module: one line a family, the ``KEY`` ones in their full words below."""
+    ready = {n: e for n, e in table().items() if _here(e)}
+    if not ready:
+        return ""
+    rows = ["SAMPLED ONE-SHOTS (drums; each takes values \"tune\" -12 to 12 semitones and \"decay\" 0.05 to 1). After a name: "
+            "note and seconds it rings. * = a real instrument recorded, the others electronic."]
+    for i, (heading, _) in enumerate(FAMILIES):
+        names = [f"{n}{'*' if e['how'] == 'recorded' else ''} {_tag(e)}" for n, e in ready.items() if family(n) == i]
+        if names:
+            rows.append(f"- {heading}: " + ", ".join(names))
+    rows += [f"- {n}: {ready[n]['words']}" for n in KEY if n in ready]
+    return "\n".join(rows)
+
+
+def compact(manual: str) -> str:
+    """``sound_registry.manual()`` with the long ``hit.`` lines replaced by ``grouped``; the ``*`` is not part of a name."""
+    rest = [x for x in manual.splitlines() if not x.startswith("- hit.")]
+    return "\n".join(rest + [g for g in [grouped()] if g])
+
+
+def line(name: str) -> str:
+    """The registry's whole line of one ready sound, of any family; ``ValueError`` when there is none."""
+    sound = sound_registry.sounds().get(name.rstrip("*"))
+    if sound is None or not sound.ready():
+        raise ValueError(f"there is no sound {name!r}")
+    return next(x for x in sound_registry.manual().splitlines() if x.startswith(f"- {sound.name} ("))
 
 
 def main() -> None:
