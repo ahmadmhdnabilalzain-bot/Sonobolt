@@ -3,7 +3,8 @@ sweep, swelling strings, a pulsing chord whose filter opens, a sub drop. Left ou
 
 A note's LENGTH is the length of the gesture, and its pitch is the note of the key: a riser ends ON it, a sweep and a drop
 start on it. So each note (or chord: notes that start and end together) is rendered by itself, its pitch and filter moving
-over just that time. **Nobody has heard any of these sounds.**
+over just that time. The room, the width and the movement of a build-up grow until its last beat, and then all of it stops,
+room included: what follows a build is the drop, and nothing of the build lies over it. **Nobody has heard these sounds.**
 """
 from __future__ import annotations
 
@@ -93,7 +94,7 @@ def _riser(gesture, rate, v):
     y[:len(tone)] += tone
     y[:len(air)] += np.float32(v["noise"]) * air
     y *= _decibels([(0.0, -24.0), (length * 0.5, -12.0), (length, 0.0)], n, rate)
-    return _stop(y, rate, length, 0.03)
+    return y
 
 
 def _sweep(gesture, rate, v):
@@ -107,7 +108,7 @@ def _sweep(gesture, rate, v):
     y[:len(tone)] += np.float32(1.0 - 0.5 * v["noise"]) * tone
     y[:len(air)] += np.float32(v["noise"]) * air
     y *= _decibels([(0.0, 0.0), (length * 0.6, -9.0), (length, -30.0)], n, rate)
-    return _stop(y, rate, length, 0.2)
+    return y
 
 
 def _swell(gesture, rate, v):
@@ -115,8 +116,7 @@ def _swell(gesture, rate, v):
     opening = [(0.0, 14.0 + 24 * (v["brightness"] - 0.5)), (length, 48.0 + 24 * (v["brightness"] - 0.5))]
     bow = _envelope("Amp", -3, -1, 1.0, -2)
     y = _render(gesture, rate, _saw(1, 8, 0.2) | _saw(2, 4, 0.16, 0.45, octave=1) | _filter(0, 0, 0.05) | bow, {CUTOFF: opening})
-    y = y * _decibels([(0.0, -26.0), (length * 0.6, -11.0), (length, 0.0)], len(y), rate)
-    return _stop(y, rate, length, 0.12)
+    return y * _decibels([(0.0, -26.0), (length * 0.6, -11.0), (length, 0.0)], len(y), rate)
 
 
 def _pulse(gesture, rate, v):
@@ -128,37 +128,68 @@ def _pulse(gesture, rate, v):
     t = np.arange(len(y)) / rate
     phase = np.mod(t, period)
     on = np.clip(phase / 0.003, 0, 1) * np.clip((period * 0.55 - phase) / 0.012 + 1, 0, 1)
-    y = y * on.astype(np.float32)[:, None] * _decibels([(0.0, -6.0), (length, 0.0)], len(y), rate)
-    return _stop(y, rate, length, 0.03)
+    return y * on.astype(np.float32)[:, None] * _decibels([(0.0, -6.0), (length, 0.0)], len(y), rate)
 
 
 def _drop(gesture, rate, v):
     length = gesture[0].length
     fall = _moving(length, lambda x: -v["span"] * x ** 0.7, at_end=False)
     y = _render(gesture[:1], rate, _sine(1) | HELD, {"Bend": fall})
-    y = y * _decibels([(0.0, 0.0), (length * 0.7, -4.0), (length, -18.0)], len(y), rate)
-    return _stop(y, rate, length, 0.06)
+    return y * _decibels([(0.0, 0.0), (length * 0.7, -4.0), (length, -18.0)], len(y), rate)
 
 
-def _finished(name: str, y: np.ndarray, rate: int, v: dict) -> np.ndarray:
+def _flutter(y: np.ndarray, rate: int, length: float, slow: float, fast: float, depth: float) -> np.ndarray:
+    """A tremolo that quickens from ``slow`` to ``fast`` a second and deepens from nothing to ``depth`` by the last beat."""
+    x = np.clip(np.arange(len(y)) / rate / length, 0.0, 1.0)
+    turns = np.cumsum(slow * (fast / slow) ** x) / rate
+    return y * (1.0 - depth * x * (0.5 - 0.5 * np.cos(2 * np.pi * turns))).astype(np.float32)[:, None]
+
+
+def _grow(y: np.ndarray, rate: int, length: float, seconds: float, first_db: float, last_db: float) -> np.ndarray:
+    """``y`` in a room that opens from ``first_db`` to ``last_db`` over the gesture."""
+    wet = np.array(fx.reverb(y, rate, seconds, 0.0))          # a copy: the dry sound is taken out of it
+    wet[:len(y)] -= y
+    wet *= _decibels([(0.0, first_db), (length, last_db)], len(wet), rate)
+    wet[:len(y)] += y
+    return wet
+
+
+def _widen(y: np.ndarray, rate: int, length: float, first: float, last: float) -> np.ndarray:
+    """The sides from ``first`` to ``last`` of their full width over the gesture."""
+    wide = fx.widen(fx.chorus(y, rate, 0.5), rate, 0.35)
+    mid, side = wide.mean(axis=1), (wide[:, 0] - wide[:, 1]) / 2
+    side = side * np.interp(np.arange(len(y)) / rate, [0.0, length], [first, last]).astype(np.float32)
+    return np.stack([mid + side, mid - side], axis=1).astype(np.float32)
+
+
+# name: the tremolo (slowest, fastest, deepest) or None; the room (seconds, dB at the start, dB at the end); the fade out
+SPACE = {"riser.pitched": ((2.0, 14.0, 0.5), (2.2, -24.0, -7.0), 0.03), "swell.strings": ((3.0, 8.0, 0.3), (2.8, -20.0, -8.0), 0.05),
+         "pulse.opening": (None, (1.8, -24.0, -9.0), 0.03), "sweep.down": ((10.0, 3.0, 0.3), (2.0, -18.0, -8.0), 0.25)}
+
+
+def _finished(name: str, y: np.ndarray, rate: int, length: float, v: dict) -> np.ndarray:
+    """One gesture's effects, and its stop."""
     if name == "drop.sub":
         mono = fx.saturate(y, 5.0).mean(axis=1, keepdims=True)
-        return np.repeat(mono, 2, axis=1).astype(np.float32)
+        return _stop(np.repeat(mono, 2, axis=1).astype(np.float32), rate, length, 0.06)
+    flutter, (seconds, first_db, last_db), fade = SPACE[name]
     y = fx.highpass(y, rate, 160)
     y = fx.shelf(y, rate, 4000, 3.0)
-    y = fx.chorus(y, rate, 0.4 * v["width"])
-    y = fx.widen(y, rate, 0.25 * v["width"])
-    seconds, wet = (2.4, -12) if name == "swell.strings" else (1.2, -16)
-    return fx.reverb(y, rate, seconds, wet)
+    if flutter:
+        y = _flutter(y, rate, length, *flutter)
+    y = _widen(y, rate, length, 0.3 * v["width"], 1.4 * v["width"])
+    y = _grow(y, rate, length, seconds, first_db, last_db)
+    return _stop(y, rate, length - fade, fade)
 
 
 def _add(name: str, words: str, one, params: dict, low: float, high: float) -> None:
     def make(events, rate, values):
         full = {k: float(values.get(k, p.default)) for k, p in params.items()}
-        parts = [(g[0].start, one(g, rate, full) * np.float32(_loud(max(e.velocity for e in g)))) for g in _gestures(events)]
+        parts = [(g[0].start, _finished(name, one(g, rate, full), rate, g[0].length, full)
+                  * np.float32(_loud(max(e.velocity for e in g)))) for g in _gestures(events)]
         if not parts:
             return np.zeros((0, 2), np.float32)
-        return _finish(_finished(name, _place(parts, rate), rate, full), rate)
+        return _finish(_place(parts, rate), rate)
 
     register(Sound(name=name, kind="notes", role="fx", words=words, make=make, licence="own synth", low=low, high=high,
                    params=params, ready=door.ready, needs="surge"))

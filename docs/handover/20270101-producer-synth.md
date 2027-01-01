@@ -147,6 +147,8 @@ eight: the bell first failed both. Surge takes an amp attack at its lowest value
 gesture and its pitch is in the key: a riser sits on the note for its last 8 %, a sweep and a drop for their first 8 %.
 A chord is one gesture. Numbers (tests): the riser and the swell grow by more than 8 dB over the note, the sweep and the
 drop fall by more than 4, nothing before the start, no click, no clipping, the same twice; under 1 s to render each.
+Riser, swell and pulse open a room and their sides towards the last beat (riser and swell also a quickening tremolo) and
+then stop dead, room included; the sweep stops the same way over 0.25 s.
 `pulse.opening` takes `pulses` a second (bpm/30 for eighths): a sound is not told the tempo.
 The door gained `ramps={parameter or "Bend": [(seconds, value)]}`. A moving bend goes note by note (MPE), because Surge
 smooths its ordinary bend wheel by about 0.1 s and a riser landed 60 cents under its note. The build-ups' own code

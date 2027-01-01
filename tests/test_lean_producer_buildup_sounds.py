@@ -41,8 +41,7 @@ def test_the_length_of_the_note_is_the_length_of_the_gesture(name, grows):
         first, last = (db(y[int((0.5 + length * a) * RATE):int((0.5 + length * (a + 0.2)) * RATE)]) for a in (0.05, 0.75))
         assert (last > first + 8) if grows else (first > last + 4), (length, first, last)
         assert np.abs(y[:int(0.49 * RATE)]).max() < 1e-3 and delivery.clicks(y, RATE) is None and np.abs(y).max() <= 0.97
-        after = y[int((0.5 + length + 0.4) * RATE):]          # it stops with its note: only a room rings on
-        assert not len(after) or db(after) < db(y[int((0.5 + length * 0.8) * RATE):int((0.5 + length) * RATE)]) - 10
+        assert len(y) <= int((0.5 + length + 0.1) * RATE)          # a clean stop: nothing of it lies over what follows
         assert np.array_equal(y, play(name, [Event(0.5, length, 45 if name == "drop.sub" else 60, 0.8, 0)]))
 
 
@@ -77,3 +76,40 @@ def test_a_pulse_pulses_and_a_chord_is_one_gesture():
     assert play("swell.strings", []).shape == (0, 2)
     two = play("swell.strings", [Event(0.0, 1.0, 60, 0.8, 0), Event(2.0, 1.0, 64, 0.8, 1)])
     assert db(two[int(0.7 * RATE):int(0.9 * RATE)]) > db(two[int(1.7 * RATE):int(1.95 * RATE)]) + 8
+
+
+@NEEDS
+@pytest.mark.parametrize("name", ["riser.pitched", "swell.strings", "pulse.opening"])
+def test_the_room_and_the_width_grow_to_the_last_beat(name, monkeypatch):
+    y = play(name, [Event(0.0, 4.0, 60, 0.8, 0)], pulses=4.0)
+
+    def width(a, b):
+        cut = y[int(a * RATE):int(b * RATE)]
+        return db((cut[:, 0] - cut[:, 1]) / 2) - db(cut.mean(axis=1))
+
+    assert width(3.0, 3.9) > width(0.4, 1.3) + 2
+
+    def room(a, b):          # what the room adds: this render against the same one without it
+        return db((y - dry)[int(a * RATE):int(b * RATE)]) - db(dry[int(a * RATE):int(b * RATE)])
+
+    monkeypatch.setattr(B, "_grow", lambda y, *a: y)
+    dry = play(name, [Event(0.0, 4.0, 60, 0.8, 0)], pulses=4.0)
+    y = y[:len(dry)]
+    dry = dry[:len(y)]
+    assert room(3.0, 3.9) > room(0.4, 1.3) + 3
+
+
+@NEEDS
+def test_a_riser_moves_faster_and_deeper_towards_its_end(monkeypatch):
+    """What the flutter does to the level: this render against the same one without it, in steps of 10 ms."""
+    events = [Event(0.0, 8.0, 60, 0.8, 0)]
+    y = play("riser.pitched", events).mean(axis=1)
+    monkeypatch.setattr(B, "_flutter", lambda y, *a: y)
+    still = play("riser.pitched", events).mean(axis=1)
+    step = int(0.01 * RATE)
+
+    def ripple(a, b):
+        cuts = range(int(a * RATE), int(b * RATE) - step, step)
+        return float(np.std([db(y[i:i + step]) - db(still[i:i + step]) for i in cuts]))
+
+    assert ripple(6.5, 7.9) > ripple(0.5, 1.9) + 0.5, (ripple(0.5, 1.9), ripple(6.5, 7.9))
