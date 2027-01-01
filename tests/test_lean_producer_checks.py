@@ -1214,3 +1214,27 @@ def test_a_kick_on_the_third_passes_only_when_every_loud_chord_holds_it(monkeypa
 
 def test_the_low_end_line_says_it_judges_the_remix_and_not_the_song():
     assert "not a judgement of the original song" in lines(_low_bass(), ("low_runs",))["low_runs"].text
+
+
+def test_a_returning_figure_of_the_song_is_not_called_missing_where_the_reading_is_unsure():
+    score = _score()
+    _named(score, "voice")["play"] = [{"take": [5, 9], "at": 9}]                   # no sung hook anywhere
+    _named(score, "hook")["play"] = []
+    score["tracks"].append({"name": "riff", "part": "music", "play": [{"take": [17, 21], "at": 9}, {"take": [17, 21], "at": 33}]})
+    unsure = SimpleNamespace(**{**vars(MATERIAL), "figure": {"state": "unsure"}})
+    got = lines(score, ("hook",), material=unsure)["hook"]
+    assert got.state == "unsure" and got.bar == 9 and "not sure" in got.text, got
+    assert lines(score, ("hook",), material=SimpleNamespace(**{**vars(MATERIAL), "figure": {"state": "sure"}}))["hook"].state == "fault"
+    score["tracks"][-1]["play"] = score["tracks"][-1]["play"][:1]                  # played once: nothing returns
+    assert lines(score, ("hook",), material=unsure)["hook"].state == "fault"
+
+
+def test_a_track_is_heard_at_the_level_it_has_in_the_mix():
+    """The renderer hands tracks over before the section levels and the master's gain, and says both in its report."""
+    score = _score()
+    out = render(score)
+    handed = SimpleNamespace(**{**vars(out), "tracks": {k: v * 0.05 for k, v in out.tracks.items()}})          # 26 dB under the mix
+    assert checks.check(handed, score, MATERIAL, only=("hook",))[0].state == "fault"
+    handed.report = {"master": {"gain_db": 20.0, "sections": [{"from": 1, "to": BARS + 1, "level_db": 6.0}]}}
+    got = checks.check(handed, score, MATERIAL, only=("hook",))[0]
+    assert got.state == "ok", got

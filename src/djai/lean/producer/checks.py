@@ -240,6 +240,7 @@ class _Remix:
         self.raw = rendered.tracks or {}
         self.versions = getattr(rendered, "versions", None)                # {"extended" | "radio" | "instrumental" | "a_cappella": audio}
         self.told = (getattr(rendered, "report", None) or {}).get("tracks") or {}
+        self.mastered = (getattr(rendered, "report", None) or {}).get("master") or {}
         self._audio: dict = {}
         self.mix = _Audio(rendered.mix, self.rate)
         self.bpm, self.bars = float(score["bpm"]), int(score["bars"])
@@ -321,8 +322,16 @@ class _Remix:
         x = x if x.ndim == 2 else np.stack([x, x], axis=1)
         out = np.zeros_like(self.mix.stereo)
         n = min(len(x), len(out))
-        out[:n] = x[:n]
+        out[:n] = x[:n] * self._in_the_mix[:n, None]
         return out
+
+    @cached_property
+    def _in_the_mix(self) -> np.ndarray:
+        """Per frame, what the desk still does to a track after handing it over: its section's level and the master's gain."""
+        db = np.full(len(self.mix.stereo), float(self.mastered.get("gain_db") or 0.0), np.float32)
+        for row in self.mastered.get("sections") or []:
+            db[self.frame(row["from"]):self.frame(row["to"])] += float(row.get("level_db") or 0.0)
+        return np.power(10.0, db / 20, dtype=np.float32)
 
     def group(self, key: str, wanted: Callable[[dict], bool]) -> _Audio | None:
         """The tracks that ``wanted`` picks, summed; None when none of them has audio."""
@@ -798,6 +807,22 @@ def _hook_places(r: _Remix) -> list[tuple[float, float, str]]:
     return sorted(out)
 
 
+def _returning_figure(r: _Remix) -> list[float]:
+    """Where the remix plays one and the same stretch of the song's instruments again and again, the first within a minute, while the
+    reading of the song's own figure is not sure: ``[remix bars]``, empty when there is none."""
+    figure = getattr(r.material, "figure", None)
+    if not figure or figure.get("state") == "sure":
+        return []
+    plays = [(p["at"], p["take"][0], p["take"][1], t["name"]) for t, p in r.takes
+             if t["part"] in ("melody", "music") and p["take"][1] - p["take"][0] >= 2 and p.get("stretch", 1) == 1]
+    for at, a, b, name in sorted(plays):
+        same = sorted(x for x, c, d, _ in plays if min(b, d) - max(a, c) >= 2)
+        x = r.audio(name)
+        if len(same) >= 2 and (same[0] - 1) * r.bar_s <= 65 and x is not None and r.audible(_mono(x), at, at + (b - a)):
+            return same
+    return []
+
+
 def _hook(r: _Remix) -> Line:
     if "hook" not in r.material.tunes:
         return Line("hook", MISSING, None, "No hook was read from the song.")
@@ -811,10 +836,16 @@ def _hook(r: _Remix) -> Line:
         else:
             heard.append([a, b])
     how = "places where the score plays the hook (its tune, or a take of the song bars where it, or the instrument's recorded figure, was read) and that track is audible there"
-    if not heard:
+    returns = _returning_figure(r)
+    if not heard and not returns:
         return Line("hook", FAULT, None, f"The hook is nowhere heard. Counted: {how}.")
-    first_s = (heard[0][0] - 1) * r.bar_s
+    first_s = (heard[0][0] - 1) * r.bar_s if heard else np.inf
     state = FAULT if first_s > 95 else UNSURE if first_s > 65 or len(heard) < 2 else OK
+    if state == FAULT and returns:
+        when = f"first at bar {heard[0][0]:g}" if heard else "nowhere"
+        return Line("hook", UNSURE, int(returns[0]), f"The hook as it was read is heard {when}, but the remix brings a recorded figure of the song from bar {returns[0]:g} "
+                    f"and again at {', '.join(f'{x:g}' for x in returns[1:4])}, and the reading is not sure which figure the song's is. Listen: is this the "
+                    f"hook? Counted: {how}.")
     return Line("hook", state, int(heard[0][0]), f"The hook is first heard at bar {heard[0][0]:g} ({first_s:.0f} s in) and comes {len(heard)} time(s): bars "
                 f"{', '.join(f'{a:g}' for a, _ in heard)}. Wanted within a minute and at least twice (a choice). Counted: {how}.")
 
