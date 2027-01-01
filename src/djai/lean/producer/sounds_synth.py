@@ -347,7 +347,8 @@ def _partials(note: Note, ratios, amps, level_amps, level_db, width: float) -> n
         left, right = dsp.pan_gains(pan)
         turns = cycles * ratios[i]
         turns -= np.floor(turns)          # then single precision is exact enough, and several times as fast
-        wave = np.sin(np.float32(2 * np.pi) * turns.astype(np.float32)) * a[:, i].astype(np.float32)
+        wave = np.sin(np.float32(2 * np.pi) * turns.astype(np.float32))
+        wave *= a[:, i].astype(np.float32, copy=False)
         y[:, 0] += np.float32(left) * wave
         y[:, 1] += np.float32(right) * wave
     gain = dsp.partial_gain(level_db, np.abs(ratios[keep]) * note.f0, level_amps[:, keep])
@@ -361,14 +362,21 @@ _BELL_KNOTS = np.concatenate([[0.0], np.geomspace(0.01, 12.0, 60)])
 
 def _bell(note: Note, v: dict):
     index = 0.25 + (0.8 + 2.4 * v["bright"]) * note.velocity * np.exp(-_BELL_KNOTS / (0.18 * v["decay"]))
-    table = jv(BELL_N[None, :], index[:, None])
+    table = jv(BELL_N[None, :], index[:, None]).astype(np.float32)
 
-    def amps(t, decay=v["decay"]):
-        a = np.stack([np.interp(t, _BELL_KNOTS, table[:, i]) for i in range(len(BELL_N))], axis=1)
-        return a * fall(t, decay)[:, None]
+    def amps(t, decay=v["decay"]):          # all partials between two knots at once
+        place = np.interp(t, _BELL_KNOTS, np.arange(len(_BELL_KNOTS)))
+        j = np.minimum(place.astype(np.int64), len(_BELL_KNOTS) - 2)
+        a = table.take(j + 1, axis=0) - table.take(j, axis=0)
+        a *= (place - j).astype(np.float32)[:, None]
+        a += table.take(j, axis=0)
+        a *= fall(t, decay).astype(np.float32)[:, None]
+        return a
 
     def struck(t):
-        return amps(t) * (rise(t, v["attack"]) * note.gate())[:, None]
+        a = amps(t)
+        a *= (rise(t, v["attack"]) * note.gate()).astype(np.float32)[:, None]
+        return a
 
     return _partials(note, 1.0 + 3.5 * BELL_N, struck, amps(LEVEL_T, 2.5), LEAD_DB, v["width"])
 
@@ -532,7 +540,7 @@ _add("lead.rave", "lead", "metallic future-rave lead, FM and soft clipping, hard
      {"bright": _bright(), "attack": _attack(0.004), "release": _release(0.1), "width": _width(0.5),
       "movement": _movement(0.3, "wobble of the metal and vibrato"), "glide": _glide(0.05)}, 41, 84)
 _add("pluck.festival", "lead", "short festival pluck for hooks and arps; attack 2 ms, spectrum about 1.2 kHz, wide, gone in 0.27 s",
-     _pluck(PICK_DB, _saw_oct, FIVE, 15.0, 1.6, 500.0, 3500.0, 2.5, 0.5, 0.85),
+     _pluck(PICK_DB - 0.8, _saw_oct, FIVE, 15.0, 1.6, 500.0, 3500.0, 2.5, 0.5, 0.85),
      {"bright": _bright(), "attack": _attack(0.002), "release": _release(0.12), "decay": _decay(0.5), "width": _width(0.7)}, 48, 96)
 _add("pluck.deep", "chords", "soft round deep-house pluck for chords and gentle riffs; attack 3 ms, spectrum about 460 Hz, narrow, gone in 0.21 s",
      _pluck(CHORD_DB, _saw_square, THREE, 7.0, 2.2, 220.0, 1100.0, 2.2, 0.6),
@@ -599,12 +607,12 @@ _add("mizmar.reed", "lead", "mizmar-like: loud nasal double reed, slides where n
      {"bright": _bright(), "attack": _attack(0.02), "release": _release(0.08), "movement": _movement(0.5, "vibrato"),
       "breath": Param(0.0, 1.0, 0.25, "clean to rough with air"), "width": _width(0.3), "glide": _glide(0.04)}, 55, 91)
 
-_add("lead.flute", "lead", "soft flute-like synth lead with breath; it does not pass for a real flute (use wind.flute for that); attack 28 ms, spectrum about 860 Hz, mono, holds", _wind((1.0, 0.15, 0.12, 0.07, 0.05, 0.03, 0.022, 0.016, 0.012, 0.008, 0.006), 0.08, 0.006, 5.2, 10.0),
-     {"bright": _bright(), "attack": _attack(0.05), "release": _release(0.12), "movement": _movement(0.5, "vibrato"),
+_add("lead.flute", "lead", "soft flute-like synth lead with breath; it does not pass for a real flute (use wind.flute for that); attack 16 ms, spectrum about 860 Hz, mono, holds", _wind((1.0, 0.15, 0.12, 0.07, 0.05, 0.03, 0.022, 0.016, 0.012, 0.008, 0.006), 0.08, 0.006, 5.2, 10.0),
+     {"bright": _bright(), "attack": _attack(0.025), "release": _release(0.12), "movement": _movement(0.5, "vibrato"),
       "breath": Param(0.0, 1.0, 0.4, "pure tone to airy"), "glide": _glide()}, 60, 96)
-_add("lead.ney", "lead", "nay-like synth lead: airy pipe, slides where notes overlap, for maqam lines; a likeness not judged by ear; attack 69 ms, spectrum about 1.5 kHz, mono, holds",
+_add("lead.ney", "lead", "nay-like synth lead: airy pipe, slides where notes overlap, for maqam lines; a likeness not judged by ear; attack 23 ms, spectrum about 1.5 kHz, mono, holds",
      _wind((1.0, 0.6, 0.45, 0.25, 0.15, 0.09, 0.06, 0.04), 0.2, 0.025, 4.6, 25.0),
-     {"bright": _bright(), "attack": _attack(0.09), "release": _release(0.15), "movement": _movement(0.6, "vibrato"),
+     {"bright": _bright(), "attack": _attack(0.035), "release": _release(0.15), "movement": _movement(0.6, "vibrato"),
       "breath": Param(0.0, 1.0, 0.6, "pure tone to airy"), "glide": _glide(0.06)}, 55, 91)
 _add("lead.vocal", "lead", "voice-like formant lead, oo to ee, not a singer, slides where notes overlap; attack 11 ms, spectrum about 3.2 kHz, narrow, holds", _vocal,
      {"bright": _bright(), "attack": _attack(0.02), "release": _release(0.12), "movement": _movement(0.4, "vibrato and vowel wobble"),
