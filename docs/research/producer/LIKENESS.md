@@ -83,6 +83,20 @@ Worth the drum builder's attention: the two rides, and the hats.
 
 ## Whole remixes
 `remix MIX.wav --score score.json --against ORIGINAL` prints the tags `Dance music`, `Electronic music`, `Electronic dance
-music`, `House music`, `Techno`, `Trance music`, `Hip hop music`, `Pop music`, `Middle Eastern music` and `Singing`, and the
-top six classes, for the whole remix, each section of its score (heard in windows of 10 s) and the original. The same floor
-and level apply. No render of ours has been measured this way yet.
+music`, `House music`, `Techno`, `Trance music`, `Hip hop music`, `Pop music`, `Middle Eastern music` and `Singing` and the
+top six classes, for the whole remix, each section of its score (windows of 10 s) and the original. Same floor and level.
+
+**One song (store number 123), two renders, as a check that the numbers move the expected way, nothing more.** The renders
+are the `club` and `house` example scores, which were not written for this song; no tune was read for it, so the tracks that
+play one were left out; the song folder was made without sections or grid mending. Nobody listened.
+
+| Whole track | Dance music | Electronic music | Electronic dance music | House music | Singing | Middle Eastern |
+| --- | --- | --- | --- | --- | --- | --- |
+| original | 0.01 | 0.02 | 0.00 | 0.00 | 0.13 | 0.10 |
+| `club` render | 0.04 | 0.13 | 0.05 | 0.07 | 0.07 | 0.02 |
+| `house` render | 0.05 | 0.09 | 0.03 | 0.06 | 0.06 | 0.02 |
+
+By section, the drops read as more electronic and house than the breaks and builds (`club` drops: Electronic 0.12 to 0.17;
+its break 0.00). The fall in `Singing` and `Middle Eastern music` is worth watching on other songs: it may mean the singer
+sits further back, or only that the tagger now attends to the drums. All these values are small; compare renders of one song
+with each other and with its original, not across songs.
