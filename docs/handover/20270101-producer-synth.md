@@ -3,17 +3,17 @@
 **State: implemented and measured on test notes. Nobody has heard any of it, and it has not been used in a remix.**
 
 ## What is there
-`src/djai/lean/producer/sounds_synth.py` registers 22 "notes" sounds; `synth_dsp.py` is the engine under them. The tests are
+`src/djai/lean/producer/sounds_synth.py` registers 26 "notes" sounds; `synth_dsp.py` is the engine under them. The tests are
 `tests/test_lean_producer_synth.py`. No sample, wavetable or preset of anyone's is used, and no new dependency.
 
 | Family | Sounds |
 | --- | --- |
-| Leads | `lead.supersaw`, `lead.rave` (metallic FM), `lead.flute`, `lead.ney`, `lead.vocal` (formants) |
-| Plucks, stabs | `pluck.festival`, `pluck.deep`, `stab.brass`, `stab.noise`, `chords.supersaw` |
+| Leads | `lead.supersaw`, `lead.pluck`, `lead.rave` (metallic FM), `lead.flute`, `lead.ney` (the nay), `lead.vocal` (formants), `mizmar.reed` |
+| Plucks, stabs | `pluck.festival`, `pluck.deep`, `stab.brass`, `stab.noise`, `stab.saw`, `chords.supersaw` |
 | Pads | `pad.warm`, `pad.moving`, `pad.dark` |
 | Keys | `keys.organ`, `keys.piano`, `keys.epiano` (FM) |
 | Bell, mallets | `bell.fm`, `mallet.made_marimba`, `mallet.made_kalimba` |
-| Strings | `string.oud`, `string.qanun`, `string.guitar` |
+| Strings | `string.oud`, `string.qanun`, `string.guitar`, `buzuq.risha` |
 
 Each has a line of words in the manual (`score.manual()`), ending in figures measured on one note; a test holds the words to
 the sound.
@@ -42,8 +42,10 @@ All on single notes, pairs and six-note chords made by the code itself, at 44.1 
 By hand: `PYTHONPATH=src /opt/djai/bin/python tests/test_lean_producer_synth.py words` (or `time`), with sound names after it.
 
 ## For whoever joins the parts
-- A sound with `glide` above 0 plays one note at a time (notes that start together are still a chord). `lead.rave`,
-  `lead.ney` and `lead.vocal` have a glide by default.
+- A sound with `glide` above 0 plays one note at a time (notes that start together are still a chord) and slides only
+  where a note begins before the one before it has ended. `lead.rave`, `lead.ney`, `lead.vocal`, `string.oud`, `buzuq.risha`
+  and `mizmar.reed` have a glide by default.
+- `tremolo` (oud, qanun, buzuq): strokes a second on held notes, each stroke struck anew; off by default.
 - Loudness between sounds is not equal by design: leads sit near -22 dB, chord sounds near -25, pads near -26 (K-weighted, one
   note at velocity 0.9). The automatic balance of the renderer is expected to place them.
 - Velocity is loudness (9 dB between 0.5 and 1) and, on most sounds, brightness.
@@ -52,7 +54,9 @@ By hand: `PYTHONPATH=src /opt/djai/bin/python tests/test_lean_producer_synth.py 
   `lowpass` / `highpass` move, not a parameter here.
 
 ## Choices made without asking
-- Own names for the families the brief did not name (`chords.supersaw`, `stab.*`, `string.*`).
+- Own names for the families the brief did not name (`chords.supersaw`, `stab.*`, `string.*`). The oud and qanun stayed
+  `string.oud` and `string.qanun` (styles already name them); the nay is `lead.ney`.
+- The buzuq really has frets; here it slides like the oud when `glide` is above 0, so the producer should use that sparingly.
 - Plucked strings are a sum of harmonics with their own decays, not a delay line: exact in tune and fast, without string
   stiffness or sympathetic strings.
 - The piano is a made one and says so in its words; a sampled piano belongs to `sounds_instruments.py`.

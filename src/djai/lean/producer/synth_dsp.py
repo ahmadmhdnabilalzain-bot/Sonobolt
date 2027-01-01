@@ -263,7 +263,8 @@ def table_gain(target_db: float, banks: list, f0: float, voices: list, phases: n
 
 def part(events, rate: int, values: dict, voice: Callable, name: str) -> np.ndarray:
     """A whole part: ``voice(note, values) -> (note.n, 2)`` for every event. With a ``glide`` above 0 the sound is played as
-    one voice: a note slides from the one before it and cuts it off (notes that start together are a chord and do not)."""
+    one voice: a note that begins before the one before it has ended slides from its pitch (the score's rule), and a new note
+    cuts the one before (notes that start together are a chord and do neither)."""
     glide = float(values.get("glide", 0.0))
     release = max(float(values.get("release", 0.1)), 0.008)
     events = sorted(events, key=lambda e: (e.start, e.pitch, e.nth))
@@ -271,7 +272,7 @@ def part(events, rate: int, values: dict, voice: Callable, name: str) -> np.ndar
     for i, e in enumerate(events):
         hold, out, slide_from = max(e.length, 0.01), release, e.pitch
         if glide > 0:
-            if before is not None and e.start - before.start > 0.03 and before.start + before.length > e.start - 0.12:
+            if before is not None and e.start - before.start > 0.03 and before.start + before.length > e.start + 1e-4:
                 slide_from = before.pitch
             after = next((x for x in events[i + 1:] if x.start - e.start > 0.03), None)
             if after is not None and after.start < e.start + hold + 0.02:
