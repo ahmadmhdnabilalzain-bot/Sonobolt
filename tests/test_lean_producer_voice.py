@@ -63,3 +63,76 @@ def test_a_take_refuses_what_it_cannot_make():
         voice.take(s, "voice", 1, 2, 120, pitch=7)
     with pytest.raises(ValueError):
         voice.take(s, "lead", 1, 2, 120)
+
+
+def test_cleaning_gates_what_lies_between_the_phrases_and_keeps_the_word_endings():
+    x = song(bpm=120, bars=4, notes=[(1, 1, 2, 220), (3, 1, 2, 262)]).read("vocals", 0, 8 * R)
+    leak = np.repeat(np.random.default_rng(1).normal(0, 0.001, (len(x), 1)), 2, axis=1).astype(np.float32)   # 45 dB under the voice
+    y = voice.clean(x + leak)
+    def db(a, sec_from, sec_to):
+        return 10 * np.log10(np.mean(np.square(a[int(sec_from * R):int(sec_to * R)])) + 1e-12)
+    assert db(y, 2.0, 3.5) < db(x + leak, 2.0, 3.5) - 25              # a gap
+    assert db(y, 0.85, 0.99) > db(x, 0.85, 0.99) - 1.5                # the last 150 ms of the first note (it ends at 1.0 s)
+    assert np.allclose(y[:, 0], y[:, 1], atol=1e-4)
+
+
+def test_the_gate_stays_open_over_a_word_the_phrase_finder_would_close_on():
+    g = voice.gate(R, [(0, R // 4)], [(R // 2, R // 2 + R // 10)])
+    assert g[R // 2 + R // 10 + R // 10] > 0.99 and g[-1] < 0.01
+
+
+@needs_rubberband
+def test_a_big_tempo_change_replaces_phrases_on_their_place_of_the_bar():
+    s = song(bpm=90, bars=6, notes=[(1, 1, 1.2, 220), (2, 2.5, 1.2, 247), (4, 1, 1.2, 262)])
+    bpm = 122.0
+    y = voice.take(s, "voice", 1, 5, bpm)
+    assert len(y) == voice.frames_of(1, 5, bpm)
+    beat = 60.0 / bpm
+    assert np.allclose(onsets(y), [0, 5.5 * beat, 12 * beat], atol=0.03)
+    sung = np.flatnonzero(np.abs(y[:int(4 * beat * R)]).max(axis=1) > 0.04)
+    assert 0.66 < (sung[-1] - sung[0]) / R < 0.82        # 0.8 s in the song: nearly its own speed, not the 0.59 of the full change
+    assert "re-placed" in voice.remarks(s, "voice", 1, 5, bpm)[0]
+
+
+@needs_rubberband
+def test_no_word_is_left_in_half_at_the_ends_and_a_held_note_is_said(tmp_path):
+    import json
+
+    words = [{"start": 1.7, "end": 2.15}, {"start": 3.0, "end": 5.5}]
+    (tmp_path / "words.json").write_text(json.dumps(words))
+    s = song(bpm=120, bars=4, notes=[(1, 4.4, 1.0, 220), (2, 3, 5, 262)], folder=tmp_path)
+    y = voice.take(s, "voice", 2, 3, 120)                    # song 2 s to 4 s: the first word ends 0.2 s in, the second goes on
+    assert np.abs(y[:int(0.15 * R)]).max() < 0.005           # the piece of the first word is gone
+    assert np.abs(y[int(1.2 * R):int(1.9 * R)]).max() > 0.05
+    said = voice.remarks(s, "voice", 2, 3, 120)
+    assert any("starts" in line and "silenced" in line for line in said)
+    assert any("ends" in line and "held note" in line and "nothing is sung at bar" in line for line in said)
+
+
+@needs_rubberband
+def test_a_chop_plays_as_a_drum_and_over_pitches():
+    from djai.lean.producer.sound_registry import Event
+
+    s = song(bpm=120, bars=2, notes=[(1, 1, 2, 220)])
+    sound = voice.chop(s, {"part": "voice", "from": 1, "beats": 1})
+    assert sound.kind == "notes" and abs(sound.low + 12 - 57) < 0.1          # 220 Hz is read off the cut
+    hit = sound.make([Event(0.5, 0.0, 0.0, 1.0, 0)], R, sound.values())
+    assert len(hit) == R and np.abs(hit[:R // 2]).max() == 0 and np.abs(hit).max() > 0.05
+    up = sound.make([Event(0.0, 0.3, 64.0, 1.0, 0)], R, sound.values())
+    assert abs(voice.note_of(up) - 64) < 0.2 and len(up) == int(0.3 * R)
+    assert np.array_equal(up, sound.make([Event(0.0, 0.3, 64.0, 1.0, 0)], R, sound.values()))
+
+
+@needs_rubberband
+def test_the_tricks_return_audio_of_their_lengths():
+    x = voice.take(song(bpm=120, bars=2, notes=[(1, 1, 1, 220), (1, 3, 2, 262)]), "voice", 1, 3, 120)
+    beat = R // 2
+    said = voice.stutter(x, 120, 2.0, 0.25, 4)
+    assert said.shape == x.shape and np.array_equal(said[:beat], x[:beat]) and not np.allclose(said[2 * beat:3 * beat], x[2 * beat:3 * beat])
+    thrown = voice.throw(x, 120, 0.75, 4)
+    after = slice(int(4.3 * beat), int(5.5 * beat))        # the last note ends at beat 4
+    assert len(thrown) == len(x) + 3 * beat and np.abs(thrown[after]).max() > 0.01 > np.abs(x[after]).max()
+    assert voice.double(x, -12).shape == x.shape and voice.octave_layer(x).shape == x.shape
+    assert voice.lead_in(x, 120, 2).shape == (2 * beat, 2)
+    held = voice.pad(x, 120, 8)
+    assert held.shape == (8 * beat, 2) and np.abs(held[3 * beat:4 * beat]).max() > 0.02 and abs(voice.note_of(held[2 * beat:4 * beat]) - 60) < 0.2
