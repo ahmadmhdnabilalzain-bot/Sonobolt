@@ -1506,3 +1506,21 @@ def _bass_at(under_db: float):
 def test_a_bass_that_is_there_but_too_quiet_beside_the_kick(under, told):
     got = lines(_low_bass(), ("low_runs",), edit=_bass_at(under))["low_runs"]
     assert ("beside the kick" in got.text and got.state == "fault") is told, got
+
+
+def _bar_down(bar: int, by: float = 0.6):
+    """The lows leave step by step, and one bar of everything is turned down: a hole with tails in it, or a sag."""
+    def edit(tracks):
+        _lows_leave()(tracks)
+        for x in tracks.values():
+            x[int(_bar_s(bar) * RATE):int(_bar_s(bar + 1) * RATE)] *= by
+    return edit
+
+
+def test_the_hole_in_the_last_bar_before_a_drop_is_no_fall():
+    score = _built()
+    score["fx"] = [f for f in score["fx"] if f["kind"] != "silence"]          # a hole with tails, which the score does not call a silence
+    got = lines(score, ("builds",), edit=_bar_down(20))["builds"]
+    assert "level falls" not in got.text and "stop at once" not in got.text, got
+    earlier = lines(score, ("builds",), edit=_bar_down(18))["builds"]
+    assert "level falls" in earlier.text and "bar 18" in earlier.text, earlier

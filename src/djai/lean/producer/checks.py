@@ -2217,15 +2217,17 @@ def _builds(r: _Remix) -> Line:
         start = max(lows[bars[0]], lows[a - 1]) if runs_in else lows[bars[0]]
         kinds = {w for m in buildups.builds_in(r.score) if a <= m["from"] < b for w in m["ingredients"]}
         keeps = bool(kinds & {"lows_stays", "widen_then_alone"})                   # written to keep its lows, or to lose them at the end
+        # the last bar before a drop may be a hole (released remixes do it), tails and all: it is no fall and no sudden stop
+        into_drop = any(x["kind"] == "drop" and x["from"] == s["to"] for x in every)
+        read = [k for k in bars if not (into_drop and k == b - 1)]
         full = float(np.median([lows[k] for x in every if x["kind"] == "drop" for k in range(int(x["from"]), int(x["to"])) if k in lows] or [start]))
         if start > full - 20 and not keeps:
             if lows[bars[-1]] > start - 6:
                 doubts.append((a, f"the lows of the build at bar {a} never leave"))
-            elif not any(start - 18 <= lows[k] <= start - 3 for k in bars):
-                gone = next(k for k in bars if lows[k] < start - 18)
+            elif not any(start - 18 <= lows[k] <= start - 3 for k in bars) and (gone := next((k for k in read if lows[k] < start - 18), None)) is not None:
                 doubts.append((gone, f"the beat's lows stop at once in bar {gone} instead of leaving step by step"))
         ref = loud(a - 1, a) if runs_in else loud(a, a + 1)
-        fallen = [(k, ref - loud(k, k + 1)) for k in bars if ref - loud(k, k + 1) > 3 and not (keeps and k >= b - 1)]
+        fallen = [(k, ref - loud(k, k + 1)) for k in read if ref - loud(k, k + 1) > 3 and not (keeps and k >= b - 1)]
         if fallen:
             doubts.append((fallen[0][0], f"the level falls {max(d for _, d in fallen):.1f} dB from bar {fallen[0][0]}, before the hole"))
         if b - a < BUILD_BARS and not ABOUT_LENGTH.search(str(s.get("why") or "")) and _style_builds_long(r):
