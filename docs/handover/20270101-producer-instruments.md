@@ -379,3 +379,32 @@ MB downloaded per instrument (from the manifests; muted or slide versions share 
 | epiano.wurli | 2 | lute.sitar_slide | 2 | all of them together | 1164 |
 
 `packs fetch` with no names still takes the whole of `CORE_PACKS` (498 MB, no tremolo), for a machine that wants it all at once.
+
+## Lead against drums with the hits builder's new kicks (1 January 2027; measured, nobody has heard it)
+
+First drop of the demo builder's beat with the kit kick the chooser picks (house and club), lead at track level +4,
+this branch with and without the hits builder's commit acec47b7. Lead minus drums, dB, house / club kick:
+
+| Song | Lead | Over 150 Hz, before -> after | Over 500 Hz, after | Over 500 Hz with the under instrument |
+|---|---|---|---|---|
+| 66 | recorded take | +0.6 / +0.0 -> +1.2 / +0.7 | +3.6 / +3.5 | +4.1 / +3.9 |
+| 99 | recorded take | +0.9 / +0.3 -> +1.4 / +0.9 | +2.7 / +2.6 | +3.6 / +3.5 |
+| 100 | sung hook on zither.qanun | -0.6 / -1.2 -> -0.0 / -0.5 | +4.3 / +4.2 | none |
+
+Read from 150 Hz, all six miss 3 dB; the kick is 66 to 72 % of the drum power there. **Since then** (the hits
+builder's report): the lead has taken the low-middle cut out (`dip_db` 0, d4a79653) and reads the rule from 500 Hz,
+at least 3 dB. The current kicks are therefore the "before" ones, whose from-500 figures are 66 +3.6 / +3.4,
+99 +2.6 / +2.6, 100 +4.3 / +4.2, and with the under instrument 66 +4.1 / +3.9, 99 +3.6 / +3.5. Measured without the
+later change of the kick's chord note. The figures say nothing about how it sounds.
+
+## The lead share as ruled (1 January 2027; implemented and tested; nobody has listened)
+
+Read above 500 Hz: at least 3 dB over the drums, else a fault; over 10 dB only a remark, and the engineer's loop moves
+nothing for it; no part louder than the leader. One number, `standards.LEAD_OVER_HZ`, used by the standards, the checks
+and the gate. What counts as the lead (`standards.lead_role`): a track with role lead; a take of the song's melody or
+music with no role; an instrument that plays the song's own tune (`under`, `hook` or `tune`), whatever its sound's
+role; a pad or chord sound in no other way, bass and drums never. The gate reads split stems and cannot tell an
+instrument from a pad inside "melody". By this reading the table above says: 66 and 100 pass, 99 passes with its
+under instrument counted. Lead levels stay at +4. The reading leaves out the kick's body, and the 3 and 10 dB are the
+lead's ruling, not measurements of releases.
+

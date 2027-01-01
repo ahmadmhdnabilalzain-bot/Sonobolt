@@ -323,13 +323,14 @@ def kick(song: Song, drops: list, key: tuple[str, set[int]] | None) -> Rule:
 
 
 def lead_share(drops: list, song: Song, stems: Path | None) -> Rule:
-    allowed = "in each drop the leader is 3 to 7 dB over the drums above 150 Hz, and no part is louder than it"
+    row = standards.standard("lead_over_drums")
+    allowed = f"in each drop the leader is at least {row['low']:g} dB over the drums above {standards.LEAD_OVER_HZ:.0f} Hz, and no part is louder than it"
     if stems is None or not drops:
         return Rule("lead_share", "-", allowed, MISSING, "it needs the parts apart (--stems DIR); no splitter is on this machine")
     files = {p: next(iter(sorted(stems.glob(f"{p}.*"))), None) for p in ("drums", "bass", "vocals", "melody")}
     if not all(files.values()):
         return Rule("lead_share", "-", allowed, MISSING, "the folder needs drums, bass, vocals and melody")
-    sos = butter(4, 150.0, "highpass", fs=RATE, output="sos")
+    sos = butter(4, standards.LEAD_OVER_HZ, "highpass", fs=RATE, output="sos")
     parts = {p: sosfilt(sos, read(f).mean(axis=1)) for p, f in files.items()}
     got, bad = [], 0
     for d, e in drops:
@@ -337,8 +338,11 @@ def lead_share(drops: list, song: Song, stems: Path | None) -> Rule:
         leader = max(("vocals", "melody"), key=level.get)
         over = _db(level[leader]) - _db(level["drums"])
         got.append(f"{leader} {over:+.0f} dB over the drums")
-        bad += over < 0 or level[leader] < max(level.values())
-    return Rule("lead_share", "; ".join(got), allowed, FAULT if bad * 2 > len(drops) else PASS, "a leader under the drums, or not the loudest, is the fault")
+        bad += over < row["low"] or level[leader] < max(level.values())
+        if over > row["high"]:
+            got[-1] += " (a remark: very far over)"
+    return Rule("lead_share", "; ".join(got), allowed, FAULT if bad * 2 > len(drops) else PASS,
+                "a leader less than that over the drums, or not the loudest, is the fault")
 
 
 def attack(song: Song, drops: list, style: str | None) -> Rule:

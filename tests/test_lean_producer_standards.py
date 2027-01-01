@@ -253,3 +253,16 @@ def test_a_squashed_mix_with_an_idle_limiter_gets_less_clipping_not_less_loudnes
     assert engineer.propose(score, faults[:1], got) == [], "the attack figure drives nothing by itself"
     at_work = got | {"master": {"clip_db": 0.0, "max_limiting_db": 4.0}}
     assert [m[0] for m in engineer.propose(score, faults, at_work)] == ["master"]
+
+
+def test_what_counts_as_lead_when_who_leads_is_read():
+    lead = standards.lead_role
+    assert standards.LEAD_OVER_HZ == 500.0
+    assert lead({"sound": "lead.supersaw"}, "lead") == "lead"
+    assert lead({"part": "melody"}, "song") == "lead" and lead({"part": "music"}, "song") == "lead"
+    for way in ({"under": "melody"}, {"hook": "lead"}, {"tune": "hook"}):             # it plays the song's own tune
+        assert lead({"sound": "guitar.nylon", "play": [way]}, "chords") == "lead"
+    assert lead({"sound": "pad.warm"}, "texture") == "texture"
+    assert lead({"sound": "pad.warm", "role": "lead", "play": [{"pattern": "x"}]}, "lead") != "lead"   # a pad is no lead
+    assert lead({"sound": "bass.house", "play": [{"tune": "riff"}]}, "bass") == "bass"
+    assert lead({"part": "melody", "role": "texture"}, "texture") == "texture"
