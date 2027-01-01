@@ -39,7 +39,8 @@ in words he can act on.
 every role (``ROLES``) where the style wants it: 0 is right until something says otherwise. ``role``: optional, when the sound is used
 for something else than it is made for. ``values``: the sound's own parameters. ``pan`` -1 to 1. ``swing`` 0 to 0.6: how far the
 second of two sixteenths comes late, in sixteenths. ``groove`` 0 to 1: how far the hits move to where the song's own drummer
-puts them (0: on the grid). ``sends``: dB into "room", "hall" and "echo".
+puts them (0: on the grid). ``nudge_ms`` -30 to 30: the whole track this many milliseconds later (minus: earlier), for a sound
+whose front is slow or a part that should lay back. ``sends``: dB into "room", "hall" and "echo".
 
 * ``duck``: this track goes down under every hit of another (``by``) that is not a ghost (velocity 0.4 and up), by ``depth_db``,
   and is back after ``beats``. ``curve``: "pump" (down at once,
@@ -95,7 +96,7 @@ STEPS, BAR_OF = 16, (16, 12, 24, 32)        # characters a pattern bar may have
 CURVES, BELOW = ("pump", "soft", "gate"), (40, 500)
 KEYS = {"the score": "style variant bpm bars key cents sections chords chops tracks buses fx master",
         "a section": "name kind from to energy", "a chop": "part from beats root", "the master": "lufs", "a bus": "tracks strip level",
-        "a track": "name sound part role level pan swing groove values sends duck choke strip fx moves play",
+        "a track": "name sound part role level pan swing groove nudge_ms values sends duck choke strip fx moves play",
         "a duck": "by depth_db beats curve below", "an fx": "kind from to at but level",
         "a pattern": "pattern from to", "a clip of hits": "hits bars from to", "a clip of notes": "notes bars from to",
         "a tune": "tune octave simple from to", "a take": "take at stretch pitch gain fade"}
@@ -307,7 +308,7 @@ def _track(track: dict, names: list[str], score: dict, bars: int, song: dict | N
                     if k not in sound.params or not _number(v, sound.params[k].low, sound.params[k].high)]
     if "role" in track and track["role"] not in ROLES:
         out.append(f"role is one of {', '.join(ROLES)}")
-    for key, low, high in (("level", -40, 12), ("pan", -1, 1), ("swing", 0, 0.6), ("groove", 0, 1)):
+    for key, low, high in (("level", -40, 12), ("pan", -1, 1), ("swing", 0, 0.6), ("groove", 0, 1), ("nudge_ms", -30, 30)):
         if not _number(track.get(key, 0), low, high):
             out.append(f"{key} is {low} to {high}")
     if "choke" in track and not (isinstance(track["choke"], str) and track["choke"]):
