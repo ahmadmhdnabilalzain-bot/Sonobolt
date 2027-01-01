@@ -48,15 +48,24 @@
 4. To raise trust, open these hosts and read the pages: soundonsound.com, attackmagazine.com, musictech.com, djmag.com,
    musicradar.com, billboard.com, thefader.com, en.wikipedia.org, youtube.com.
 
-## The first remix made by hand (store song 66, club), version 7
-Score `docs/research/producer/first-remix-66.json` (the song's riff and hook by tune name, none of its notes), numbers, passage
-measurements and check lines in `first-remix-66-measured.json`. Made on `claude/producer-join-20270101` at `a05edf97` with the
-material branch at `fd87c198` merged in, no paid model. **Nobody has heard it.** Audio is not in Git.
+## The first remix made by hand (store song 66, club), version 10
+Score `docs/research/producer/first-remix-66.json` (the song's riff and hook by tune name, none of its notes), numbers and check
+lines in `first-remix-66-measured.json`, the owner's fifty steps in `first-remix-66-steps.md`. Made on the join at `2f8c324b`,
+no paid model. **Nobody has heard it.** Audio is not in Git.
 
-Checks: 31 ok, 3 unsure, 0 fault, 1 not measured. 120 bars. Passages, K-weighted (ungated) dB, mine / human: singer without
-beat -10.8 / -9.9; singer on the beat -8.8 / -6.8; drop without singer -9.4 / -7.0; drop with singer -9.1 / -6.5; riff on the
-beat -9.7 / -7.2. Integrated -9.7 / -8.0 LUFS (the score asks -9.5), range 3.2 / 4.0.
+Checks: 35 ok, 5 unsure, 0 fault. Passages, K-weighted (ungated) dB, mine / human: singer without beat -10.1 / -9.9; singer on
+the beat -8.3 / -6.8; drop without singer -8.6 / -7.0; drop with singer -8.6 / -6.5; riff on the beat -8.9 / -7.2. Integrated
+-9.0 / -8.0 LUFS, range 2.8 / 4.0.
 
-**Where it still differs from the human remix:** 1.4 to 2.6 dB quieter by passage; 6 dB more at 50 Hz and 4 dB less at 63 Hz in
-the drop; narrower from 2 to 8 kHz (side against mid -4.1 / -0.6 dB) and no width below 120 Hz. First version: 22 checks ok and
-6 faults; what it showed was missing went to each builder.
+**Still different:** drops 1.6 to 2.1 dB quieter; 4 to 7 dB short from 126 to 200 Hz and about 10 dB at 31 to 40 Hz; no width
+below 120 Hz. **Open gaps met here:** the drum machine's kits have no licence entry and stop a render (the run script skipped
+that lookup); the clicks check faults a clap's snap and an oud's pick; no export of radio or instrumental versions.
+
+## Version 11 (DJAI-701 to 705): three drop variants
+`docs/research/producer/first-remix-66-v11A.json`, `-v11B.json`, `-v11C.json`, check lines and lyric share in
+`-v11-checks.json`. Only the drop's lead differs. The drop and the intro and outro play the song's own recording; the builds cut the
+singer's line at song bar 112 to halves, quarters and eighths, then a silent beat; takes from song bar 74 on start 19 ms later; the
+new hats and bass follow the song's drummer (`groove` 1). By the lyric map (told apart by sound) 29 of 41 lines are kept (70.7 %).
+Each: 30 checks ok, 2 fault. Both faults are known: `voice_time` reads the asked 19 ms correction as late, `hook` does not count the
+recorded figure. `voice_masked` does not run on this join (`Room.__init__` TypeError). Nobody has heard any of them.
+

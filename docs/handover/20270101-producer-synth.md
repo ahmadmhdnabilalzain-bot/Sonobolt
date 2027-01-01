@@ -95,3 +95,6 @@ Measured on the built synthesizer: pitch within 0.2 cents, quarter tones too; a 
 - `glide` plays one note at a time; a slide only into a note that overlaps the one before.
 - Licences: Surge is GPL-3. That is no matter for rendering on our own machines, but it is if the engine is ever handed to
   someone else. Nothing of Surge is in this repository. The third-party patches carry no licence file that was found.
+- Added after the first push: `play(..., mods=[(source, parameter, depth)])` wires velocity, keytrack or an LFO to a
+  parameter (that is how a harder note gets brighter), and a per-note channel is bent anew once it is free, so a raw tune
+  with many different cents plays instead of being refused.

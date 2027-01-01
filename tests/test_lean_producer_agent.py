@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 
 from djai.lean import knowledge
-from djai.lean.producer import agent, brief, score, sound_registry
+from djai.lean.producer import agent, brief, score, sound_registry, working_order
 
 RATE = 44100
 
@@ -109,6 +109,7 @@ class Model:
 
 
 def run(tmp_path, ask, studio=None, **kw):
+    kw.setdefault("order", False)             # the owner's working order (plan first, fifty steps) has tests of its own
     return agent.make("remix it", tmp_path / "07", tmp_path / "out", ask, studio=studio or Studio(), **kw)
 
 
@@ -391,12 +392,16 @@ def test_the_output_may_not_lie_in_the_public_checkout(command, capsys):
     assert "checkout" in capsys.readouterr().err and not inside.exists()
 
 
-def test_make_runs_the_turns_through_the_door_of_the_environment(command, tmp_path, monkeypatch, capsys):
-    model = Model(hand_in(remix(), content=True))
+def test_make_runs_the_turns_through_the_door_of_the_environment(command, tmp_path, monkeypatch, capsys, keys):
+    monkeypatch.setattr(agent, "load", lambda folder: SungSong())
+    studio = Studio(SungSong())
+    monkeypatch.setattr(agent, "studio", lambda: agent.Studio(studio.load, studio.render, studio.check))
+    model = Model(planned(), hand_in(remix_sung(), content=True, steps=all_steps()))
     monkeypatch.setenv("DJAI_PRODUCER_MODEL", "the-pinned-one")
     monkeypatch.setattr(command, "door", lambda name, prices: model)
     assert command.main(["make", str(tmp_path / "07"), "--out", str(tmp_path / "out"), "--turns", "2"]) == 0
-    assert "signed" in capsys.readouterr().out
+    said = capsys.readouterr().out
+    assert "signed" in said and "delivery" in said
     assert json.loads((tmp_path / "out" / "run.json").read_text())["model"] == "the-pinned-one"
 
 
@@ -759,7 +764,7 @@ def test_the_thinking_and_the_ears_together_never_pass_the_total(command, tmp_pa
     out = tmp_path / "out"
     out.mkdir()
     ask = command.ApiDoor("the-pinned-one", "key", (4.0, 20.0), make=Greedy())
-    made = agent.make("remix it", tmp_path / "07", out, ask, command._ears(out, ears_cap), cap_usd=cap, turns=9, studio=Studio())
+    made = agent.make("remix it", tmp_path / "07", out, ask, command._ears(out, ears_cap), cap_usd=cap, turns=9, studio=Studio(), order=False)
     ledger = out / "ears_spend.json"
     listened = json.loads(ledger.read_text())["run_usd"] if ledger.is_file() else 0.0
     assert made["usd"] <= cap + 1e-9 and listened <= ears_cap + 1e-9
@@ -827,12 +832,6 @@ def keys_part(chords=((1, "Am"), (3, "F")), **play):
     return s
 
 
-@pytest.fixture
-def keys(monkeypatch):
-    monkeypatch.setitem(sound_registry._SOUNDS, "test.keys", sound_registry.Sound(
-        "test.keys", "notes", "chords", "a stand-in piano", lambda *a: None, "own synth"))
-
-
 def test_chords_on_a_rhythm_are_one_play_written_out_for_the_studio_and_kept_short_for_him(tmp_path, keys):
     class Reads(Studio):
         def render(self, s, material, bars=None):
@@ -886,3 +885,139 @@ def test_the_pools_own_spelling_of_a_style_is_not_lost(monkeypatch):
     assert "[production.a]" in brief.knowledge_text(styles=("afro_house",))
     assert "[production.m]" in brief.knowledge_text(styles=("reggaeton",))
     assert "[production.t]" not in brief.knowledge_text(styles=("afro_house",))
+
+
+# ------------------------------------------------------------------------------------------- the owner's working order
+
+class SungSong(Song):
+    """The made-up song with four sung phrases: three distinct lines, the first sung twice."""
+    phrases = [[2.0, 3.0], [6.0, 7.0], [10.0, 11.0], [14.0, 15.0]]
+    words = [{"from": a + 0.1 * k, "to": a + 0.1 * k + 0.05, "word": w}
+             for a, said in zip((2.0, 6.0, 10.0, 14.0), ("love me now", "love me now", "take the night", "dance till morning"))
+             for k, w in enumerate(said.split())]
+
+
+def all_steps(first=1, last=50, how="did"):
+    return [[n, how, f"step {n}"] for n in range(first, last + 1)]
+
+
+def planned(**change):
+    plan = {"known_by": "the hook", "idea": "the hook on a flute", "tune": [41, 45], "loop": [2, 4],
+            "lines": [[1, 9], [2, 17], [3, 25]], "lead": ["test.keys", "test.lead", "test.bell"],
+            "lead_why": "the song's own family", **change}
+    return json.dumps({"plan": plan})
+
+
+def remix_sung(take=(1, 17), **more):
+    s = remix(**more)
+    s["bars"] = 16
+    s["tracks"].append({"name": "voice", "part": "voice", "play": [{"take": list(take), "at": 1}]})
+    return s
+
+
+@pytest.fixture
+def keys(monkeypatch):
+    for name in ("test.keys", "test.lead", "test.bell"):
+        monkeypatch.setitem(sound_registry._SOUNDS, name, sound_registry.Sound(
+            name, "notes", "chords", "a stand-in instrument", lambda *a: None, "own synth"))
+
+
+def ordered(tmp_path, *answers, **kw):
+    studio, model = Studio(SungSong()), Model(*answers)
+    return run(tmp_path, model, studio, order=True, **kw), model, studio
+
+
+def test_the_plan_of_the_whole_song_comes_before_any_sound(tmp_path, keys):
+    made, model, studio = ordered(tmp_path, hand_in(remix_sung(), content=True), planned(),
+                                  hand_in(remix_sung(), content=True, steps=all_steps()))
+    assert [t["kind"] for t in made["turns"]] == ["refused", "plan", "score"] and made["done"]
+    assert "plan first" in model.asked[1][1] and len(studio.rendered) == 1
+    assert "YOUR PLAN" in model.asked[2][1] and "the hook on a flute" in model.asked[2][1]
+    before = model.asked[0][0]
+    assert "THE WHOLE SONG FIRST" in before and "70 %" in before and "1. \"love me now\"" in before and "3. \"dance till morning\"" in before
+
+
+@pytest.mark.parametrize("change, said", [
+    ({"lines": [[1, 9], [2, "out: x"], [3, "out: y"]]}, "70 %"),
+    ({"lines": [[1, 9], [2, 17]]}, "line 3"),
+    ({"loop": [2, 5]}, "two bars"),
+    ({"loop": [30, 32]}, "nobody sings"),
+    ({"lead": ["test.keys", "test.lead"]}, "three"),
+    ({"lead": ["test.keys", "test.lead", "no.such"]}, "no.such"),
+    ({"known_by": ""}, "known_by")])
+def test_a_plan_that_breaks_the_hard_rules_is_said_back(tmp_path, keys, change, said):
+    made, model, _ = ordered(tmp_path, planned(**change), planned(), hand_in(remix_sung(), content=True, steps=all_steps()))
+    assert made["turns"][0]["kind"] == "refused" and said in model.asked[1][1]
+
+
+def test_less_than_seventy_percent_of_the_lines_in_the_score_itself_is_a_fault(tmp_path, keys):
+    made, model, _ = ordered(tmp_path, planned(), hand_in(remix_sung(take=(1, 5), name="short"), content=True, steps=all_steps()),
+                             hand_in(remix_sung(name="whole"), content=True, steps=all_steps()))
+    assert made["done"] and "lyrics_kept" in model.asked[2][1] and "1 of 3" in model.asked[2][1]
+
+
+def test_every_step_is_accounted_for_and_only_changes_are_said_again(tmp_path, keys):
+    made, model, _ = ordered(tmp_path, planned(), hand_in(remix_sung(name="a"), content=True, steps=all_steps(1, 10)),
+                             hand_in(remix_sung(name="b"), content=True,
+                                     steps=[[1, "ask", "who may release it?"], *all_steps(11, 50, "out")]))
+    assert "steps 11, 12" in model.asked[2][1] and made["done"]
+    assert made["ask"] == [[1, "who may release it?"]]
+    page = (tmp_path / "out" / "steps.md").read_text()
+    assert "who may release it?" in page and page.count("\n| ") >= 50
+
+
+def test_the_fifty_steps_are_fifty_short_lines_and_one_is_given_in_full_when_asked():
+    said = brief.text(brief.blocks("t", Song(), protocol="p", order=True))
+    block = said[said.index("THE FIFTY STEPS"):].split("\n\n")[0]
+    assert "1. Confirm rights or scope" in block and "50. Check on real systems" in block and len(block) < 4500
+    assert "official remix stems" not in block
+    assert "official remix stems" in agent.look(Song(), [{"tool": "step", "args": {"number": 1}}])
+    assert "THE FIFTY STEPS" not in brief.text(brief.blocks("t", Song(), protocol="p"))
+
+
+def test_what_the_table_has_mapped_shows_on_the_steps_line(tmp_path, monkeypatch):
+    page = tmp_path / "steps.md"
+    page.write_text("## 1. Prep\n| Step | What | Words | Knowledge | Tool | Check and test | State |\n|---|---|---|---|---|---|---|\n"
+                    "| 6 | Verify BPM and key | original tempo | songs.key | material | tuning | built |\n| 7 | Set up | buses |  |  |  |  |\n")
+    monkeypatch.setattr(working_order, "TABLE", page)
+    said = working_order.block()
+    assert "6. Verify BPM and key [tool: material; check: tuning]" in said and "7. Set up [tool: not mapped; check: not mapped]" in said
+
+
+def test_a_steps_line_carries_the_names_only_and_the_whole_cells_are_asked_for(tmp_path, monkeypatch):
+    page = tmp_path / "steps.md"
+    page.write_text("## 1. Prep\n| Step | What | Words | Knowledge | Tool | Check and test | State |\n|---|---|---|---|---|---|---|\n"
+                    "| 9 | Warp | grid | remix.x | score `take` with `stretch`; `voice.take`, `voice.warp` | `voice_time` (test_a_late_voice), `drift` (test_d) | works |\n"
+                    "| 1 | Confirm rights | stems | | | | a person's step: ask whose permission |\n")
+    monkeypatch.setattr(working_order, "TABLE", page)
+    said = working_order.block()
+    assert "9. Warp [tool: take, stretch; check: voice_time, drift]" in said and "test_a_late_voice" not in said
+    assert "1. Confirm rights [a person's step]" in said
+    assert "voice.warp" in working_order.row(9) and "test_a_late_voice" in working_order.row(9)
+
+
+def test_the_delivery_is_made_at_the_end_of_a_run_by_the_run(tmp_path, monkeypatch):
+    called = []
+
+    def make(out, folder):
+        called.append((Path(out).name, Path(folder).name))
+        return {"ok": True, "folder": str(Path(out) / "delivery"), "checks": []}
+
+    real = brief.optional
+    monkeypatch.setattr(brief, "optional", lambda name: SimpleNamespace(make=make) if name == "delivery" else real(name))
+    made = run(tmp_path, Model(hand_in(remix(), content=True)))
+    assert called == [("out", "07")] and made["delivery"]["ok"]
+    assert json.loads((tmp_path / "out" / "run.json").read_text())["folder"] == str(tmp_path / "07")
+    assert run(tmp_path, Model())["delivery"]["ok"] and len(called) == 1                  # not made again for the same best
+
+
+def test_a_delivery_that_fails_or_is_absent_is_said_and_the_run_is_not_lost(tmp_path, monkeypatch):
+    def make(out, folder):
+        raise OSError("no room on the disk")
+
+    real = brief.optional
+    monkeypatch.setattr(brief, "optional", lambda name: SimpleNamespace(make=make) if name == "delivery" else real(name))
+    made = run(tmp_path, Model(hand_in(remix(), content=True)))
+    assert made["done"] and made["delivery"] == {"ok": False, "why": ["OSError: no room on the disk"]}
+    monkeypatch.setattr(brief, "optional", lambda name: None if name == "delivery" else real(name))
+    assert "not in this studio" in run(tmp_path, Model())["delivery"]["why"][0]

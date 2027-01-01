@@ -25,35 +25,46 @@ def test_without_surge_it_says_so(monkeypatch, tmp_path):
 
 
 def test_keys_go_down_and_up_on_the_grid_and_quarter_tones_get_channels_of_their_own():
-    actions, bends = door.schedule([ev(0.0, 0.5, 60, 1.0), ev(0.25, 0.5, 63.5), ev(0.5, 0.25, 66.5, 0.0), ev(0.5, 0.25, 64.25)], RATE, 32)
+    actions = door.schedule([ev(0.0, 0.5, 60, 1.0), ev(0.25, 0.5, 63.5), ev(0.5, 0.25, 66.5, 0.0), ev(0.5, 0.25, 64.25)], RATE, 32)
     step = door.BEND_RANGE / 8192
-    for when, strike, channel, key, velocity, slides in actions:
+    for when, strike, channel, key, velocity, slides, bend in actions:
         assert not slides and 1 <= channel <= 15
         if strike:
             assert velocity >= 1
-    struck = {key + bends[c] * step: when * 32 / RATE for when, strike, c, key, _, _ in actions if strike}
+    struck = {key + bend * step: when * 32 / RATE for when, strike, c, key, _, _, bend in actions if strike}
     for pitch, start in ((60, 0.0), (63.5, 0.25), (66.5, 0.5), (64.25, 0.5)):
         (got, at), = [(p, t) for p, t in struck.items() if abs(p - pitch) < 0.006]
         assert at == pytest.approx(start, abs=0.0008)
-    assert len(bends) == 3          # whole, the half below (63.5 and 66.5 share it) and the quarter above
-    whole, _ = door.schedule([ev(0, 1, 60), ev(1, 1, 62)], RATE, 32)
-    assert {a[2] for a in whole} == {0}
-    with pytest.raises(ValueError):
+    assert len({a[2] for a in actions}) == 3          # whole, the half below (63.5 and 66.5 share it) and the quarter above
+    assert {a[2] for a in door.schedule([ev(0, 1, 60), ev(1, 1, 62)], RATE, 32)} == {0}
+
+
+def test_more_fractions_than_channels_take_a_channel_that_is_free_again():
+    one_after_another = door.schedule([ev(i * 0.2, 0.15, 60 + i / 40) for i in range(40)], RATE, 32)
+    assert {a[2] for a in one_after_another} == set(range(1, 16))
+    ringing = {}          # no channel is bent anew while a note on it is held
+    for when, strike, channel, key, _, _, bend in one_after_another:
+        if strike:
+            assert all(b == bend for b in ringing.get(channel, []))
+            ringing.setdefault(channel, []).append(bend)
+        else:
+            ringing[channel].remove(bend)
+    with pytest.raises(ValueError, match="at once"):
         door.schedule([ev(0, 1, 60 + i / 40) for i in range(17)], RATE, 32)
 
 
 def test_the_same_key_is_let_go_before_it_is_struck_again():
-    actions, _ = door.schedule([ev(0.0, 1.0, 60), ev(0.5, 1.0, 60)], RATE, 32)
+    actions = door.schedule([ev(0.0, 1.0, 60), ev(0.5, 1.0, 60)], RATE, 32)
     assert [a[1] for a in actions] == [1, 0, 1, 0] and actions[1][0] < actions[2][0]
 
 
 def test_only_a_note_that_overlaps_the_one_before_slides():
     for second, slides in ((0.35, True), (0.4, False), (0.6, False)):          # the first is held to 0.4
-        actions, _ = door.schedule([ev(0.0, 0.4, 57), ev(second, 0.4, 69)], RATE, 32, glide=0.2)
+        actions = door.schedule([ev(0.0, 0.4, 57), ev(second, 0.4, 69)], RATE, 32, glide=0.2)
         assert [a[5] for a in actions if a[1]] == [False, slides], second
         release, strike = [a[0] for a in actions if not a[1]][0], [a[0] for a in actions if a[1]][1]
         assert (release > strike) == slides
-    chord, _ = door.schedule([ev(0, 1, 60), ev(0, 1, 64)], RATE, 32, glide=0.2)
+    chord = door.schedule([ev(0, 1, 60), ev(0, 1, 64)], RATE, 32, glide=0.2)
     assert not any(a[5] for a in chord)
 
 
@@ -108,6 +119,31 @@ def test_values_change_the_sound_and_wrong_names_are_said():
         door.play(notes, RATE, "patches_factory/not there.fxp")
     with pytest.raises(ValueError, match="no patch"):
         door.play(notes, RATE, "../../etc/passwd")
+
+
+@NEEDS
+def test_many_different_fractions_one_after_another_are_all_in_tune():
+    notes = [ev(i * 0.25, 0.2, 69 + (i % 20) / 40) for i in range(20)]
+    y = door.play(notes, RATE, None)
+    for e in notes:
+        assert pitch_of(y, e.start + 0.02, 0.17) == pytest.approx(e.pitch, abs=0.02)
+
+
+@NEEDS
+def test_a_modulation_makes_harder_notes_brighter():
+    tone = {"A Filter 1 Type": 1, "A Filter 1 Cutoff": -10.0}
+    wired = [("velocity", "A Filter 1 Cutoff", 0.4)]
+
+    def brightness(velocity, mods):
+        y = door.play([ev(0, 0.5, 45, velocity)], RATE, None, tone, mods=mods)[:, 0]
+        cut = y[:int(0.4 * RATE)]
+        power = np.abs(np.fft.rfft(cut * np.hanning(len(cut)))) ** 2  # windowed: a cut-off sawtooth would leak upwards
+        return float(np.sum(power * np.arange(len(power))) / np.sum(power))
+
+    assert brightness(1.0, wired) > 1.3 * brightness(0.3, wired)
+    assert brightness(1.0, ()) == pytest.approx(brightness(0.3, ()), rel=0.05)
+    with pytest.raises(ValueError, match="no modulation"):
+        door.play([ev(0, 0.2, 45)], RATE, None, mods=[("nonsense", "A Filter 1 Cutoff", 0.1)])
 
 
 @NEEDS

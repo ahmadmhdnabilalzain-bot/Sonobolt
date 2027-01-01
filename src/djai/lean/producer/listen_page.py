@@ -101,8 +101,30 @@ def _inside_git(path: Path) -> bool:
     return any((p / ".git").exists() for p in path.resolve().parents)
 
 
-def make(run: str | Path, song_folder: str | Path, out: str | Path | None = None, kbps: int = 192) -> dict:
-    """Write the page; ``{"page", "bytes", "remix_bytes", "original_bytes"}``, the last two as MP3 before they are put inside."""
+def _before_and_after(clips: list, facts: list, picture: str) -> tuple[str, str]:
+    """The card of pieces to play before and after, and their audio. ``clips``: ``(label, before MP3 or None, after MP3 or None)``."""
+    if not (clips or facts or picture):
+        return "", ""
+    rows, audio = [], []
+    for k, (label, before, after) in enumerate(clips):
+        cells = []
+        for side, data in (("before", before), ("after", after)):
+            name = f"{side}: {label}"
+            if data is None:
+                cells.append("<span></span>")
+                continue
+            cells.append(f'<button type="button" data-clip="c{k}{side}" aria-label="Play {html.escape(name, quote=True)}" disabled>'
+                         f'&#9654; {side.capitalize()}</button>')
+            audio.append(f'<script id="c{k}{side}" type="application/octet-stream">{base64.b64encode(data).decode()}</script>')
+        rows.append(f'<div class="pair"><span>{html.escape(label)}</span>{"".join(cells)}</div>')
+    said = "".join(f"<div>{html.escape(line)}</div>" for line in facts)
+    return f'<div class="card"><b>Before and after</b>{said}{"".join(rows)}{picture}</div>', "\n".join(audio)
+
+
+def make(run: str | Path, song_folder: str | Path, out: str | Path | None = None, kbps: int = 192, *, clips: list = (), facts: list = (),
+         picture: str = "") -> dict:
+    """Write the page; ``{"page", "bytes", "remix_bytes", "original_bytes"}``, the last two as MP3 before they are put inside.
+    ``clips``, ``facts``, ``picture`` (SVG): the card of before and after (``delivery``)."""
     run = Path(run)
     out = Path(out) if out else run / "listen.html"
     if _inside_git(out):
@@ -124,8 +146,10 @@ def make(run: str | Path, song_folder: str | Path, out: str | Path | None = None
     data["gain"] = {name: round(10 ** ((quieter - value) / 20), 4) for name, value in loud.items()}
     data["id"] = hashlib.sha256(audio["remix"]).hexdigest()[:12]                 # notes of another remix are another's
     data["sizes"] = f"remix {len(audio['remix']) / 1e6:.1f} MB, original {len(audio['original']) / 1e6:.1f} MB, MP3 {kbps} kbps"
+    card, pieces = _before_and_after(list(clips), list(facts), picture)
     title = f"Song {data['song']}".strip()
     page = (PAGE.replace("@@TITLE@@", html.escape(title)).replace("@@CLOCK@@", clock_js())
+            .replace("@@CARD@@", card).replace("@@PIECES@@", pieces)
             .replace("@@DATA@@", json.dumps(data, separators=(",", ":")).replace("</", "<\\/"))
             .replace("@@REMIX@@", base64.b64encode(audio["remix"]).decode()).replace("@@ORIGINAL@@", base64.b64encode(audio["original"]).decode()))
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -151,6 +175,7 @@ button:hover{border-color:var(--mut)}button:focus-visible,textarea:focus-visible
 #marks{position:relative;height:46px}#marks button{position:absolute;top:2px;width:28px;min-width:28px;padding:0;border-radius:14px;font-weight:700}
 .fault{background:var(--acc);border-color:var(--acc);color:#fff}.unsure{background:#e8b04a;border-color:#e8b04a;color:#1a1a20}
 #chips{display:flex;gap:6px;flex-wrap:wrap}
+.pair{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;margin:8px 0}
 #found{list-style:none;padding:0;margin:8px 0}#found li{margin:8px 0}#found button{display:block;width:100%;text-align:left}
 .badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:700;margin-right:6px}
 textarea{width:100%;min-height:110px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit}
@@ -168,6 +193,7 @@ textarea{width:100%;min-height:110px;background:var(--bg);color:var(--fg);border
 <div class="row"><button type="button" id="fault" disabled>I hear a fault here</button></div>
 <div id="chips"></div>
 </div>
+@@CARD@@
 <div class="card"><label for="notes"><b>Your notes</b> <span class="mut">(copy them and send them; this browser keeps them until you clear them)</span></label>
 <textarea id="notes" placeholder="Each press of the button adds a line. Write your own words after it."></textarea>
 <div class="row"><button type="button" id="copy">Copy notes</button><button type="button" id="clear">Clear</button></div></div>
@@ -175,6 +201,7 @@ textarea{width:100%;min-height:110px;background:var(--bg);color:var(--fg);border
 <div class="mut" id="foot"></div>
 </main>
 <script id="data" type="application/json">@@DATA@@</script>
+@@PIECES@@
 <script id="remix" type="application/octet-stream">@@REMIX@@</script>
 <script id="original" type="application/octet-stream">@@ORIGINAL@@</script>
 <script>
@@ -240,7 +267,7 @@ textarea{width:100%;min-height:110px;background:var(--bg);color:var(--fg);border
     node.env.gain.setValueAtTime(1, when); node.env.gain.linearRampToValueAtTime(0, when + 0.004);
     node.src.stop(when + 0.005); node = null;
   }
-  function play() { if (playing || !ready()) return; ctx.resume(); playing = true; begin(which, paused, ctx.currentTime + 0.03); draw(); }
+  function play() { if (playing || !ready()) return; hush(); ctx.resume(); playing = true; begin(which, paused, ctx.currentTime + 0.03); draw(); }
   function pause() { if (!playing) return; paused = place(); end(ctx.currentTime); playing = false; draw(); }
   function choose(w) {
     if (w === which || !ready()) return;
@@ -330,6 +357,25 @@ textarea{width:100%;min-height:110px;background:var(--bg);color:var(--fg);border
   $('sub').textContent = [D.style, D.bpm + ' BPM', clock(D.bars * D.bar_s)].filter(Boolean).join(' \\u00b7 ');
   $('foot').textContent = 'Both at the same loudness (the louder one turned down). The original is the recording as the studio holds it, at one steady tempo. ' +
     'Audio inside this file: ' + D.sizes + '. Nothing is sent anywhere. Keys: space play, S switch, arrows one bar, F fault.';
+
+  // ---------------------------------------------------------------- pieces before and after: one thing sounds at a time
+  var piece = null;
+  function label(b, doing) { b.setAttribute('aria-label', b.getAttribute('aria-label').replace(/^(Play|Stop)/, doing));
+    b.textContent = (doing === 'Play' ? '\\u25b6 ' : '\\u25a0 ') + (b.dataset.clip.indexOf('before') > 0 ? 'Before' : 'After'); }
+  function hush() { if (!piece) return; var was = piece; piece = null; if (was.src.buffer) was.src.stop(); label(was.button, 'Play'); }
+  document.querySelectorAll('[data-clip]').forEach(function (b) {
+    b.onclick = function () {
+      var again = piece && piece.button === b;
+      hush(); if (again) return;
+      pause(); ctx.resume(); label(b, 'Stop');
+      var mine = piece = { button: b, src: ctx.createBufferSource() };
+      new Promise(function (ok, no) { ctx.decodeAudioData(bytes(b.dataset.clip), ok, no); }).then(function (buffer) {
+        if (piece !== mine) return;
+        mine.src.buffer = buffer; mine.src.connect(ctx.destination); mine.src.onended = function () { if (piece === mine) { piece = null; label(b, 'Play'); } };
+        mine.src.start();
+      }, function () { label(b, 'Play'); piece = null; $('status').textContent = 'This browser could not read that piece.'; });
+    };
+  });
 
   // ---------------------------------------------------------------- notes: kept in this browser, sent nowhere
   var KEY = 'djai-listen:' + D.song + ':' + D.id;

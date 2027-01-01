@@ -77,14 +77,13 @@ and 8,000, 20,000, 32,000 tokens written a call), on the made song with this mac
 thinking included, is the largest term and has never been measured.** `plan` prints the table for the song in hand.
 
 ## One whole run on a real song, measured
-Store song 66, real material, renderer and checks; a score made by rules from the song and the style stood in for the model
-(it is not a remix anyone should judge): a rehearsal, the studio's tools and two scores, signed with no fault and 6 lines
-unsure. 162 s of studio time on a 4-core container: a render of 112 bars about 10 s with kept tracks (33 s cold, for 4 bars
-rehearsed), the checks about 40 s. Making the song folder with words takes about 20 minutes on CPU, once a song. The tunes
-were empty (their reader is not written), so "the song's tune is heard" was not measured.
-
-Found between the parts and told to the lead: the `afro_house` and `amapiano` styles name sounds there are no families for
-(`flute`, `kalimba`, `marimba`, `rim`, `sax`), so a score that follows them is refused.
+Store song 66, real material, renderer and checks, the join of 1 January (8abfb05a); a score made by rules from the song and
+the style stood in for the model (it is not a remix anyone should judge). `play` rendered and checked it; then a whole run: a
+rehearsal, the studio's tools and two scores, signed with no fault and 20 lines unsure (most are the renderer saying that
+the rule-made takes cut words and held notes). 161 s of studio time on a 4-core container: a render of 112 bars about 9 s with
+kept tracks, the checks about 45 s. Written with chords on a rhythm the score is 8,800 characters, written out 20,700. Making
+the song folder with words takes about 20 minutes on CPU, once a song. The tunes were empty in it, so "the song's tune is
+heard" was not measured.
 
 ## Choices made
 - Stateless, one question a call, like the DJ: the client door allows no more.

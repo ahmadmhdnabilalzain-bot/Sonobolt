@@ -42,6 +42,7 @@ def test_patterns_play_in_a_score(name):
     (lambda d: d["arrangements"].__delitem__(slice(2, None)), "at least three"),
     (lambda d: d["arrangements"][3].pop("form"), "a DJ needs"),
     (lambda d: d["arrangements"][0].update(form="vinyl"), "form is one of"),
+    (lambda d: d["arrangements"][3]["sections"][0].update(bars=8), "under 8 bars"),
     (lambda d: d["arrangements"][0].update(variant="perreo"), "no pattern is of the variant"),
     (lambda d: d["drums"][0].update(variant=""), "variant: a name"),
     (lambda d: d["arrangements"][1].pop("extended"), "not 150 to 240"),

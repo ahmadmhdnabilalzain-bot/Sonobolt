@@ -505,7 +505,7 @@ class Sung:
 def test_cuts_of_a_partial_render_are_the_same_bars_as_of_the_whole():
     desk = pytest.importorskip("djai.lean.producer.render", reason="the renderer is another builder's: this runs after the join")
     # the singer alone: a drum that repeats every bar would look the same a bar off
-    played = {**score(), "style": "none", "tracks": [{"name": "voice", "part": "voice", "play": [{"take": [5, 21], "at": 9}]}]}
+    played = {**score(), "tracks": [{"name": "voice", "part": "voice", "play": [{"take": [5, 21], "at": 9}]}]}
     whole, part = desk.render(played, Sung(), workers=1), desk.render(played, Sung(), bars=(13, 25), workers=1)
     one, two = hearing._Render(whole, played), hearing._Render(part, played)
     assert (one.first, one.end, two.first, two.end) == (1, 33, 13, 25)
@@ -530,3 +530,22 @@ def test_a_part_without_the_hook_is_not_called_unrecognised(switched_on):
     lines = hearing.hear(part, score(), Material(), ears())
     assert not by_name(lines, "ears_recognised") and not by_name(lines, "ears_drop_hits")
     assert {x.bar for x in lines if x.bar is not None} == {25}
+
+
+def test_the_traps_hold_the_voice_even_where_a_take_would_mute_it(switched_on):
+    class Song:
+        def at(self, bar):
+            return (bar - 1) * BAR
+
+        def read(self, part, a, b):
+            return Material().take(part if part != "vocals" else "voice", 1 + a / BAR, 1 + b / BAR, BPM)
+
+    class Mutes(Material):
+        song = Song()
+
+        def take(self, part, a, b, bpm, stretch=1, pitch=0):       # cut out of a phrase, the take comes back silent
+            x = super().take(part, a, b, bpm, stretch, pitch)
+            return x * 0 if part == "voice" else x
+
+    voice = hearing.original(Mutes(), 13, 21, ("voice",))
+    assert np.sqrt(np.mean(voice ** 2)) > 0.1
