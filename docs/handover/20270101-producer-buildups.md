@@ -9,15 +9,19 @@ tune, chords, not_like, seed)`. It returns the tracks, effects and chops of one 
 worked examples (`worked_buildup`) are gone: they stopped the beat and cut to silence.
 
 - **Nine driving kinds:** `snare`, `hand_drums`, `toms`, `chord_pulse`, `swell`, `riff`, `loop`, `held_word`, `tease`.\n- **One quiet kind:** `widen_then_alone` (below).
-- **In every one:** kick, clap and hat run on, quieter than in a drop, and the kick's high-pass climbs 30, 60, 110, 180,
-  300 Hz; a chord bed opens under it and stays, 6 dB lower, through the hole; the body stops at the hole (half a bar in a 4 bar
-  build, else one bar).
+- **In every driving one:** kick, clap and hat run on, quieter than in a drop; the kick's high-pass climbs 30, 60, 110,
+  180, 300 Hz; the song's own "music" runs underneath (`music_bar`), compressed, high-passed with the kick and lower in the
+  hole; the body stops at the hole (half a bar in a 4 bar build, else one bar).
 - **Off the shelf, three or four a build:** noise riser, pitched riser, reverse hit, reversed voice, falling sweep, echo
   throw, growing room, climbing roll, sub drop, crash, impact.
 - **Afro house and amapiano:** no snare roll and no impact unless asked; three effects.
 
-The producer has to end his own kick, clap, hats and bass where a build begins. The build brings a bass only when `chords`
-are given.
+The producer has to end his own kick, clap, hats and bass where a build begins.
+
+**Only the song's own chords** (the lead's decision): `chords` are those the song has at those bars, moved to remix bars
+(`chords_under`). Without them a build writes no chord and no bass, `chord_pulse` and `swell` are not to be had, and without
+`music_bar` either there is no bed and no quiet kind. Where chords change often a build is more than the agent shows of one
+tool, so `build_up` hands it over in pieces (`piece=2`), which lose nothing.
 
 ## For the checks builder
 
@@ -77,8 +81,11 @@ do not spend on one again. What decides: the released ranges, then the owner's e
 
 ## Decided by the lead
 
-A build may have a hole of up to one bar before a drop; where a style rule says otherwise, the rule yields. `style_rules`
-still asks for true silence (an fx "silence") in every build, so `check_style` flags these builds until its owner changes it.
+- A build ends with its lows under 120 Hz gone and the whole 3 to 5 dB down in the last bar. True silence is a choice, for a
+  beat and at most a bar, never demanded: where a written rule says otherwise, the measured releases win.
+- Chords in a build are the song's own there; new harmony is for the drop.
+
+`style_rules` still asks for an fx "silence" at a build's end and allows new chords only in drops, until its owner changes it.
 
 ## Where it misses
 

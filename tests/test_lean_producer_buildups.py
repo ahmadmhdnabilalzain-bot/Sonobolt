@@ -7,7 +7,7 @@ import pytest
 from djai.lean.producer import agent, buildups as bu, pattern_tools, score
 
 SONG = {"bars": 80, "parts": ["voice", "music", "melody"], "tunes": ["hook", "riff"]}
-MATERIAL = {"voice_bar": 17, "tune": "hook"}
+MATERIAL = {"voice_bar": 17, "tune": "hook", "chords": [[9, "F#m"], [13, "D"]]}      # the song's own, in remix bars
 STYLES = ("club", "afro_house", "amapiano")
 
 
@@ -120,7 +120,7 @@ def test_a_kind_that_needs_the_song_says_what_it_needs():
 def test_the_producer_gets_a_whole_build_from_one_tool():
     assert "worked_buildup" not in pattern_tools.TOOLS
     for kind in bu.KINDS:
-        said = agent.look(None, [{"tool": "build_up", "args": {"from_bar": 9, "bars": 16, "kind": kind, "voice_bar": 17, "tune": "hook"}}])
+        said = agent.look(None, [{"tool": "build_up", "args": {"from_bar": 9, "bars": 16, "kind": kind, "voice_bar": 17, "tune": "hook", "chords": [[9, "Am"], [17, "F"]]}}])
         assert "TOOL build_up" in said and "cut off" not in said, (kind, len(said))
         got = json.loads(said.split("\n", 1)[1])
         assert got["kind"] == kind and got["tracks"] and got["fx"] is not None
@@ -252,3 +252,66 @@ def test_the_quiet_build_s_music_has_width_of_its_own():
         assert score.check(as_score(built), SONG) == []
     own = made("widen_then_alone", music_bar=17)["tracks"]
     assert any(t.get("part") == "music" for t in own) and not any(t.get("sound", "").startswith(("pad.", "chords.")) for t in own)
+
+
+# ---- only the song's own chords -----------------------------------------------------------------------------------
+
+def pitches(track):
+    return {n[3] for play in track["play"] for n in play.get("notes", [])}
+
+
+@pytest.mark.parametrize("kind", ("chord_pulse", "swell"))
+def test_a_build_s_chords_are_the_song_s_own_and_change_where_the_song_s_do(kind):
+    from djai.lean.producer import pattern_tools as pt
+
+    built = bu.build(kind, 9, 8, key="F# minor", chords=[[9, "F#m"], [13, "D"]], music_bar=21)
+    body = next(t for t in built["tracks"] if t["name"].split()[-1] in ("pulse", "swell"))
+    for play in body["play"]:
+        name = "F#m" if play["from"] < 13 else "D"
+        assert not (play["from"] < 13 < play["to"])                          # no stretch runs over a chord change
+        assert {p[:-1] for p in (n[3] for n in play["notes"])} == {p[:-1] for p in pt.voice_chord(name, "open")}, play
+    assert min(p["from"] for p in body["play"]) == 9 and max(p["to"] for p in body["play"]) == 16
+
+
+def test_without_the_song_s_chords_a_build_writes_none():
+    for seed in range(14):
+        built = bu.build(None, 9, 8, seed=seed, tune="hook", voice_bar=17)
+        assert built["kind"] not in ("chord_pulse", "swell", "widen_then_alone")
+        assert not any(t.get("sound", "").startswith(("pad.", "chords.", "strings", "choir", "bass.sub")) for t in built["tracks"])
+    for kind in ("chord_pulse", "swell"):
+        with pytest.raises(ValueError, match="chords"):
+            bu.build(kind, 9, 8)
+    with pytest.raises(ValueError, match="chords"):
+        bu.build("widen_then_alone", 9, 8, voice_bar=17)
+    assert bu.build("widen_then_alone", 9, 8, voice_bar=17, music_bar=17)["kind"] == "widen_then_alone"
+
+
+def test_the_song_s_chords_are_moved_to_the_build_s_bars():
+    song = [[1, "Am"], [20, "F"], [23, "G"], [40, "C"]]
+    assert bu.chords_under(song, 21, 9, 8) == [[9, "F"], [11, "G"]]
+    assert bu.chords_under([], 21, 9, 8) is None and bu.chords_under([[1, "N"]], 21, 9, 8) is None
+
+
+@pytest.mark.parametrize("bars", (8, 16))
+def test_a_build_too_long_to_be_shown_comes_in_pieces_that_lose_nothing(bars):
+    every_bar = [[9 + k, c] for k, c in enumerate(["Am", "F", "C", "G"] * 4)]
+    ask = {"from_bar": 9, "bars": bars, "kind": "chord_pulse", "chords": every_bar}
+
+    def shown(**more):
+        said = agent.look(None, [{"tool": "build_up", "args": {**ask, **more}}])
+        assert "cut off" not in said and "could not" not in said, said[-200:]
+        return json.loads(said.split("\n", 1)[1])
+
+    first = shown()
+    assert first["of"] >= 2 and first["piece"] == 1 and first["fx"] is not None
+    tracks = {t["name"]: t for t in first["tracks"]}
+    for n in range(2, first["of"] + 1):
+        for track in shown(piece=n)["tracks"]:
+            if track["name"] in tracks:                        # its plays go on in the track already given
+                assert set(track) == {"name", "play"}
+                tracks[track["name"]]["play"] += track["play"]
+            else:
+                tracks[track["name"]] = track
+    assert list(tracks.values()) == bu.build("chord_pulse", 9, bars, chords=every_bar)["tracks"]
+    with pytest.raises(ValueError, match="piece"):
+        pattern_tools.build_up(**ask, piece=first["of"] + 1)

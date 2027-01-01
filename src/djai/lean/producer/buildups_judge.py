@@ -4,7 +4,8 @@ measured half bar by half bar the way the released remixes were (DJAI-683).
     python -m djai.lean.producer.buildups_judge SONG_FOLDER OUT_FOLDER [--kinds toms,loop] [--style club] [--bars 8]
 
 The remix is ``render_demo.score_for`` (a plain hand-written one for any song); its first build is replaced. One wav a kind
-(8 bars before, the build, 8 after) and ``figures.json`` go to OUT_FOLDER; keep it outside the checkout.
+(8 bars before, the build, 8 after) and ``figures.json`` (with what the checks' ``builds`` line says) go to OUT_FOLDER; keep it
+outside the checkout.
 The sung line is the first of the voice loops tool's where that is here, else the first sung phrase of about two bars.
 
 **Figures only.** An AI listener was tried on these builds (1 January 2027) and is not a judge: its answers followed the
@@ -122,7 +123,7 @@ def main(argv: list[str] | None = None) -> int:
     got = ask.parse_args(argv)
     import soundfile as sf
 
-    from . import material as reader, render, render_demo      # deferred: slow
+    from . import checks, material as reader, render, render_demo      # deferred: slow
 
     material = reader.load(got.song)
     score = render_demo.score_for(material, got.style)
@@ -133,15 +134,21 @@ def main(argv: list[str] | None = None) -> int:
     got.out.mkdir(parents=True, exist_ok=True)
     rows = {}
     for kind in got.kinds.split(","):
-        if (buildups.NEEDS.get(kind) == "tune" and not tune) or (buildups.NEEDS.get(kind) == "voice" and not line):
+        have = {"tune": tune, "voice": line, "chords": material.chords}
+        if kind in buildups.NEEDS and not have[buildups.NEEDS[kind]]:
             rows[kind] = {"left out": f"the song gives no {buildups.NEEDS[kind]}"}
             continue
+        bar = int(line[0]) if line else None
         built = buildups.build(kind, a, got.bars, got.style, score["key"], voice_line=line, tune=tune,
-                               music_bar=int(line[0]) if line and "music" in material.parts else None)
+                               chords=buildups.chords_under(material.chords, bar, a, got.bars) if bar else None,
+                               music_bar=bar if "music" in material.parts else None)
         whole = {**into(score, built), "master": {"lufs": -14}}
         done = render.render(whole, material, bars=(a - AROUND, drop + AROUND))
         found = figures(done.mix[done.at(a):], done.rate, whole["bpm"], got.bars, 0.5 if got.bars == 4 else 1)
-        rows[kind] = {**found, "outside": outside(found, kind), "ingredients": built["ingredients"]}
+        only = [x if x["kind"] != "build" or x["from"] == a else {**x, "kind": "break"} for x in whole["sections"]]
+        said = checks.check(done, {**whole, "sections": only}, material, only=("builds",))[0]     # the remix's other build is not ours
+        rows[kind] = {**found, "outside": outside(found, kind), "ingredients": built["ingredients"],
+                      "check builds": f"{said.state}: {said.text}"}
         sf.write(got.out / f"{kind}.wav", done.mix, done.rate, subtype="PCM_24")
         print(kind, json.dumps(rows[kind]), flush=True)
     (got.out / "figures.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")

@@ -12,6 +12,7 @@ Limits: these follow music rules and have not been judged by ear.
 from __future__ import annotations
 
 import inspect
+import json
 import math
 import re
 import zlib
@@ -678,9 +679,12 @@ def clashes(play: dict, chords: list, held: float = 2) -> list[tuple[float, str]
     return sorted(out)
 
 
+SHOWN_CHARS = 5750          # under what the agent shows of one tool (agent.TOOL_CHARS), its heading counted
+
+
 def build_up(from_bar: float, bars: int = 8, style: str = "club", key: str = "A minor", kind: str | None = None,
              voice_bar: float | None = None, tune: str | None = None, chords: list | None = None, not_like: list | None = None,
-             seed: int = 0, voice_line: list | None = None, music_bar: float | None = None) -> dict:
+             seed: int = 0, voice_line: list | None = None, music_bar: float | None = None, piece: int = 1) -> dict:
     """A whole build-up of 4, 8 or 16 bars into a drop at from_bar + bars, to add to your score (its tracks, fx and chops).
     End your own kick, clap, hats and bass at from_bar: the build plays them, their lows leaving step by step, then a hole.
     kind: snare, hand_drums, toms, chord_pulse, swell, riff (needs tune "hook" or "riff"), tease, and loop or held_word,
@@ -688,11 +692,41 @@ def build_up(from_bar: float, bars: int = 8, style: str = "club", key: str = "A 
     comes back every 2 bars, then 1, a half, a quarter, opening and wetter toward the hole. widen_then_alone (needs the line too)
     has no beat: the music widens, then closes for a last bar where the line stands alone; chosen for a second build when
     not_like is a driving one. music_bar: the song bar from which its own "music" part runs under the build (give it where the
-    song has one: builds take no new chords); without it a soft chord of ours does. Left out, a kind is chosen. For the second build of a remix give not_like, the
+    song has one). A long build comes in pieces: where the answer says "of": 2, ask again with piece=2, and add the plays of a
+    track named as one you already have to that track. chords: the SONG's own chords at those bars, [[remix bar, name]] from the chords tool, never new ones; without
+    them and without music_bar a build writes no chord, and chord_pulse and swell are not to be had. Left out, a kind is chosen. For the second build of a remix give not_like, the
     first one's "ingredients". Start your drop at "drop_at", louder than the build."""
     from . import buildups      # deferred: it is written with the tools here
 
-    return buildups.build(kind, from_bar, bars, style, key, seed, voice_bar, tune, chords, not_like, voice_line, music_bar)
+    made = buildups.build(kind, from_bar, bars, style, key, seed, voice_bar, tune, chords, not_like, voice_line, music_bar)
+    pieces = _pieces(made)
+    if not 1 <= piece <= len(pieces):
+        raise ValueError(f"this build comes in {len(pieces)} piece(s): piece is 1 to {len(pieces)}")
+    if len(pieces) == 1:
+        return made
+    head = {k: v for k, v in made.items() if k != "tracks"} if piece == 1 else {}
+    return {"piece": piece, "of": len(pieces), **head, "tracks": pieces[piece - 1]}
+
+
+def _pieces(made: dict) -> list[list[dict]]:
+    """A build's tracks cut to what the agent shows of one answer. A track carried over comes as its name and more plays."""
+    size = lambda x: len(json.dumps(x, ensure_ascii=False)) + 2
+    pieces, room = [[]], SHOWN_CHARS - size({k: v for k, v in made.items() if k != "tracks"}) - 40
+    for track in made["tracks"]:
+        bare, chunk = {k: v for k, v in track.items() if k != "play"}, None
+        for play in track["play"]:
+            cost = size(play) + (size({**bare, "play": []}) if chunk is None else 0)
+            if cost > room and pieces[-1]:
+                chunk = None if chunk is None else {"name": track["name"], "play": []}
+                pieces.append([] if chunk is None else [chunk])
+                room = SHOWN_CHARS - 80
+                cost = size(play) + (size({**bare, "play": []}) if chunk is None else size(chunk))
+            if chunk is None:
+                chunk = {**bare, "play": []}
+                pieces[-1].append(chunk)
+            chunk["play"].append(play)
+            room -= cost
+    return pieces
 
 
 def section_turns(sections: list, sung: list | None = None, style: str = "club", seed: int = 0,
