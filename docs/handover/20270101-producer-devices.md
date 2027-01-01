@@ -1,7 +1,7 @@
 # Producer: the devices (1 January 2027)
 
 **State: implemented and measured; nothing has been heard.** `src/djai/lean/producer/devices*.py`, tests in
-`tests/test_lean_producer_devices.py` (83, about 25 s). The part is not "done" in the sense of DJAI-689: it is not on main.
+`tests/test_lean_producer_devices.py` (114, about 45 s). The part is not "done" in the sense of DJAI-689: it is not on main.
 
 ## What it does
 
@@ -120,6 +120,10 @@ short or sparse part on all of them). A four-minute master takes 18 s (11 s when
 
 No drum chain, drum bus preset or drum finish of this part clips. Bass, lead and music keep light clips.
 
+**Clip depth has one owner (the lead's decision): this part.** No master preset carries a depth. A `clip` written in a score
+is a wish: the device raises the ceiling until its own input's hits lose at most `keep_db` (1 dB), and says what it cut.
+`keep_db: 18` cuts as written (this part's bass and melody clips do). A part with fewer than 8 hits is cut as written.
+
 **Which stage took the attack**, on the hits builder's club clip (`25252609`, 8 bars of store song 66; attack in dB of kick
 and clap, then peak over average):
 
@@ -138,9 +142,9 @@ So the loudness of the earlier tables was bought with the hits, and those tables
 
 **Not mine, and needed** (each told to its owner):
 
-- the renderer's loudness stage should report what the master did (`clip_db`, `said`), and its stem path must pass
+- the renderer's loudness stage should report what the master did (`clip_db`, `said`), stop deepening the clipper, and
+  its stem path must pass
   `keep_db=18, least_crest_db=0`, or each stem gets a gain of its own and stems stop matching the mix;
-- the bus clips written in the hits builder's beat and in the example scores;
 - `colour` and `widen` need a link in the producer's mix manual (`mix_steps.toml`).
 
 ## On real renders (the club example on store songs 66 and 99): off by default
