@@ -40,6 +40,12 @@ RULES = """THE WHOLE SONG FIRST. These hold before any sound is chosen.
 - Every section with a beat or the singer has bass.
 - A new instrument belongs to the song's family and region. Have at least three candidates heard in the full mix beside the
   original (rehearse them as ways). When none clearly fits, stay with the song's own recording and the voice loop.
+- Somewhere an instrument carries the song's own hook or the sung line; the drop's tune is still never the whole sung line
+  copied onto a synth.
+- When loudness and the hits disagree, give up loudness, not the hits.
+- Work in this order: read the song, hear it, choose the style and the rhythms, plan the voice,
+  choose the kick and the bass together, then the tune, the builds, the borders between the sections, the mix, the checks,
+  listen, revise.
 - Nothing that sounds stuck on. You have to make it work with nobody there to judge: when in doubt, stay with the song."""
 
 PLAN_FORM = """THE PLAN (your first answer; it costs no score), also in place of what follows when you change your mind:
