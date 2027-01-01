@@ -759,3 +759,37 @@ def test_a_track_is_made_again_when_what_it_listens_to_changes(quick):
     got = render(later, SONG, cache=kept)
     assert got.report["made"] == 2
     assert bed_db(got.tracks["bed"], got.at, 9, 10) < bed_db(got.tracks["bed"], got.at, 5, 6) - 1.2
+
+
+# ---------------------------------------------------------------- the singer's key, refused before anything is made
+def sung(key="A minor", tune=True, **take):
+    tracks = [{"name": "voice", "part": "voice", "play": [{"take": [1, 5], "at": 5, **take}]}]
+    if tune:
+        tracks.append({"name": "hook", "sound": "standin.pad", "play": [{"tune": "hook", "from": 9, "to": 13}]})
+    return {"bpm": BPM, "bars": BARS, "key": key, "sections": sections(("drop", 1, 17)), "tracks": tracks}
+
+
+FACTS = {**SONG.facts(), "key": "A minor"}
+
+
+def test_a_tune_in_another_key_than_the_singers_takes_is_refused():
+    assert sc.check(sung(), FACTS) == []
+    wrong = sc.check(sung("D minor"), FACTS)
+    assert len(wrong) == 1 and "5 semitones" in wrong[0] and "D minor" in wrong[0] and "A minor" in wrong[0]
+    assert sc.check(sung("B minor", pitch=2), FACTS) == []              # the singer goes with the tune
+    assert sc.check(sung("D minor", tune=False), FACTS) == []           # no tune of the song played anew: nothing to clash
+    with pytest.raises(RenderError, match="5 semitones"):
+        render(sung("D minor"), SONG)
+
+
+def test_a_take_moved_more_than_two_semitones_needs_a_reason():
+    wrong = sc.check(sung(tune=False, pitch=3), FACTS)
+    assert len(wrong) == 1 and "+3 semitones" in wrong[0] and "why" in wrong[0]
+    assert sc.check(sung(tune=False, pitch=2), FACTS) == []
+
+
+def test_a_take_moved_far_with_a_reason_is_let_through():
+    assert sc.check(sung(tune=False, pitch=3, why="the singer asked for it"), FACTS) == []
+    on_the_track = sung(tune=False, pitch=-4)
+    on_the_track["tracks"][0]["why"] = "an octave double would not sit"
+    assert sc.check(on_the_track, FACTS) == []

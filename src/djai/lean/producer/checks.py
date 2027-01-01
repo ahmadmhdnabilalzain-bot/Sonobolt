@@ -25,7 +25,7 @@ from scipy.signal import butter, find_peaks, freqz, resample_poly, sosfilt, sosf
 
 from .. import limiter, loudness
 from . import buildups, checks_steps, kick_choice, passage, render_loud, render_parts, sound_registry, standards, trace
-from .score import midi
+from .score import midi, singer_key
 
 OK, FAULT, UNSURE, MISSING = "ok", "fault", "unsure", "not measured"
 NEED_BARS = trace.NEED
@@ -35,7 +35,7 @@ PHRASE = 4                                   # bars: as ``song_check`` counts ph
 AUDIBLE_DB = 18.0                            # a part this far under the mix is not heard as itself (chosen)
 SUNG_UNDER_DB, SUNG_BAR = 12.0, 0.35         # as ``song_check.sheet``: sung is within 12 dB of the usual singing; a third of a bar
 LOW_HZ, BRIGHT_HZ = 120.0, 4000.0
-SINGER_MOST, LEAD_OVER_HZ = 2, 150.0           # semitones a take may move without a "why" (the lead's rule); who leads is read above this
+LEAD_OVER_HZ = 150.0                            # who leads is read above this
 # The low end (DJAI-711): a released remix stands 9 to 10 dB under its whole at 35 to 62 Hz between the kicks, the refused trial 15 to 17.
 SUB_HZ, SUB_DB, SUNG_SUB_DB = (35.0, 62.0), -12.0, -20.0          # under the whole, with a beat; where the singer stands without one
 BASS_TOP_HZ = 80.0                                                 # a bass whose lowest partial lies above this is an octave up
@@ -1584,22 +1584,11 @@ def _phone(r: _Remix) -> Line:
 
 
 def _singer_key(r: _Remix) -> Line:
-    """Read from the score alone: the singer is moved only by their own take's "pitch", a tune on a new instrument by the score's key."""
-    takes = [(t, p) for t in r.tracks(lambda t: t.get("part") in VOICE_PARTS) for p in t.get("play") or [] if "take" in p]
-    if not takes:
+    """``score.singer_key``, the same reading ``score.check`` refuses a score with before anything is made."""
+    if not any("take" in p for t in r.tracks(lambda t: t.get("part") in VOICE_PARTS) for p in t.get("play") or []):
         return Line("singer_key", MISSING, None, "The score writes no take of the singer.")
-    moves = sorted({p.get("pitch", 0) for _, p in takes}, key=abs)
-    far = [(t, p) for t, p in takes if abs(p.get("pitch", 0)) > SINGER_MOST and not (p.get("why") or t.get("why"))]
-    tuned = any("tune" in p for t in r.tracks(lambda t: "sound" in t) for p in t.get("play") or [])
-    shift = render_parts.transposition(r.material.key, r.score.get("key"))
-    apart = max(((shift - m + 6) % 12 - 6 for m in moves), key=abs) if tuned else 0
-    wrong = []
-    if apart:
-        wrong.append(f"the new instruments play the song's tune {abs(apart):g} semitones from where the singer sings it (the score's key {r.score.get('key')}, the "
-                     f"song's {r.material.key}): give every singer take the same \"pitch\" move, or keep the song's key")
-    if far:
-        wrong.append(f"the singer is moved {far[0][1]['pitch']:+g} semitones, more than {SINGER_MOST}, and neither the take nor the track says \"why\"")
-    return Line("singer_key", FAULT if wrong else OK, int(far[0][1]["at"]) if far else int(takes[0][1]["at"]) if wrong else None,
+    wrong, bar = singer_key(r.score, r.material.key)
+    return Line("singer_key", FAULT if wrong else OK, bar,
                 ("; ".join(wrong) if wrong else "The singer and the new instruments are in one key") + ". Read from the score; maqam songs are not treated apart.")
 
 

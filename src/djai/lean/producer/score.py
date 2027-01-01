@@ -70,7 +70,8 @@ style's usual sends for its role, written, these instead ({} is none).
   "song": [song bar, song bar after the last], from remix bar ``from`` to ``to``; ``pitch`` (the same as the take's) and ``octave``. It is set
   6 to 9 dB under the take of that part. Play it together with such a take; never under the singer.
 * ``take``: the song's own sound from song bar to song bar, put at remix bar ``at``, stretched to the remix's tempo. ``stretch``: remix bars per
-  song bar, 1, 2 (half time) or 0.5. ``pitch``: semitones, -5 to 5. ``gain``: dB. ``fade``: [in, out] in beats. ``fit``: how a
+  song bar, 1, 2 (half time) or 0.5. ``pitch``: semitones, -5 to 5 (more than 2 either way needs a "why"; where a new instrument
+  plays the song's tune, every take of the singer moves as far as the key does). ``gain``: dB. ``fade``: [in, out] in beats. ``fit``: how a
   voice is put on the grid: "auto" (phrase by phrase only when its speed changes much), "whole" (stretched as one), "phrases",
   "lines" (also split within a sung line). A take of a "melody" or "music" part, as ``role`` "lead" with its own strip and duck,
   is how the song's own instrument leads a drop. ``at`` keeps the take's place in the bar, to a sixteenth: song bar 26.1 goes to a remix bar .1.
@@ -124,6 +125,8 @@ BPM, BARS, LUFS = (60, 180), (16, 400), (-14, -6)
 CLIP_DB = (0, 4)
 OFF_GRID_S = 0.015                          # a take further than this off a sixteenth is refused, as the check of the voice faults it
 CHORUS_UNDER = -1.5
+VOICE_PARTS = ("voice", "lead", "backing")
+SINGER_MOST = 2                             # semitones a take of the singer may be moved without a "why"
 _PITCH = re.compile(r"^([A-G])([#b]?)(-?\d)([+-]\d+(?:\.\d+)?)?$")
 _PC = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 
@@ -480,9 +483,40 @@ def check(score: dict, song: dict | None = None) -> list[str]:
         deaf = tuple(n for n in names if n != t["name"] and n not in listening)
         out += [f"track {t['name']!r}: {wrong}" for wrong in _track(t, names, score, bars, song, deaf)]
     out += _buses(score.get("buses") or {}, names)
+    if song is not None and "key" in song:
+        out += singer_key(score, song["key"])[0]
+    else:               # the song's key is not given: only what a take says by itself can be judged
+        out += singer_key({**score, "tracks": [t for t in tracks if "sound" not in t]}, None)[0]
     if _number(score.get("bpm"), *BPM):
         out += _off_grid(score)
     return out + [wrong for item in score.get("fx") or [] for wrong in _fx(item, names, bars)]
+
+
+def singer_key(score: dict, song_key: str | None) -> tuple[list[str], int | None]:
+    """What is wrong between the singer's key and the remix's, read from the score alone, and the remix bar it is at: a take
+    of the singer is moved only by its own "pitch", a tune of the song on a new instrument by the score's key. ``check``
+    refuses with it and the finished check (``checks``, line ``singer_key``) faults with it, so the two cannot disagree.
+    Limit: maqam songs are not treated apart."""
+    from .render_parts import transposition         # read here: ``render_parts`` itself reads this module
+
+    tracks = [t for t in score.get("tracks") or [] if isinstance(t, dict)]
+    takes = [(t, p) for t in tracks if t.get("part") in VOICE_PARTS for p in t.get("play") or []
+             if isinstance(p, dict) and "take" in p and _number(p.get("pitch", 0))]
+    if not takes:
+        return [], None
+    moves = sorted({p.get("pitch", 0) for _, p in takes}, key=abs)
+    far = [(t, p) for t, p in takes if abs(p.get("pitch", 0)) > SINGER_MOST and not (p.get("why") or t.get("why"))]
+    tuned = any("tune" in p for t in tracks if "sound" in t for p in t.get("play") or [] if isinstance(p, dict))
+    shift = transposition(song_key, score.get("key"))
+    apart = max(((shift - m + 6) % 12 - 6 for m in moves), key=abs) if tuned else 0
+    wrong = []
+    if apart:
+        wrong.append(f"the new instruments play the song's tune {abs(apart):g} semitones from where the singer sings it (the score's key "
+                     f"{score.get('key')}, the song's {song_key}): give every singer take the same \"pitch\" move, or keep the song's key")
+    if far:
+        wrong.append(f"the singer is moved {far[0][1]['pitch']:+g} semitones, more than {SINGER_MOST}, and neither the take nor the track says \"why\"")
+    at = far[0][1].get("at") if far else takes[0][1].get("at") if wrong else None
+    return wrong, int(at) if _number(at) else None
 
 
 def manual() -> str:

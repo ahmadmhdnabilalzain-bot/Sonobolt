@@ -74,6 +74,13 @@ and `render_demo.py` (a plain hand-written remix of any song folder, for measuri
 - Changed tests of the hits builder's `test_lean_producer_promises.py`: the master one measures the loudest 8 bars (same
   tolerance); "sections make no sound" is now "sections of one kind make none; an intro is set under its drop".
 
+## The singer's key, refused before rendering
+`score.singer_key(score, song_key)` is the one reading for both `score.check` and the finished check's `singer_key` line
+(checks builder's, which now calls it): a tune of the song on a new instrument must be in the key the takes are sung in,
+and a take moved more than 2 semitones needs a `why`. `Material.facts()` now carries `key` (one line in the material
+builder's file); without it `check` judges only what a take says by itself. `delivery.py` keeps its own copy of the
+2-semitone rule (ears builder's).
+
 ## A device that listens to another track (devices' row 8)
 A `strip` device may say `"key": "<track>"` (`dynamic_eq` making the music give way to the singer, a side-chain
 compressor), on a track or a bus. A track that is listened to names no key itself, so tracks are made in two rounds. On a

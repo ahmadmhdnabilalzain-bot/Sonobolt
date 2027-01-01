@@ -352,7 +352,7 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
     small job). ``stem``: only part of it, at the whole mix's levels (``render_versions.stem``): every track still ducks and
     makes room as it did."""
     began = time.monotonic()
-    if wrong := sc.check(score, material.facts()):
+    if wrong := sc.check(score, {"key": getattr(material, "key", None), **material.facts()}):
         raise RenderError("; ".join(wrong))
     cache = CACHE if cache is None else cache
     rate = int(material.rate)
