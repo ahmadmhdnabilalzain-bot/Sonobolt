@@ -148,3 +148,29 @@ Not done: none of the eight was run on a real song or a real render; a full chec
 **Track levels.** The renderer hands tracks over before the section levels and the master's gain; the checks put both back from its report before asking whether a part is heard. Until 1 January 2027 they did not, and read parts of real renders 4 to 5 dB too quiet, or more.
 
 **The standards lines on released records** (7 store originals as they are, their three loudest 16 s standing for drops): `true_peak` faults 6 (commercial masters often pass -1 dBTP), `tone` 3, `low_mono` 2, `peaks` 1. These are the targets for what we make, not a judgement of the records; with limits drawn at the releases' 10th and 90th percentile, some releases fall outside by construction.
+
+## The checks against the owner's words (store song 66, version 11)
+
+The owner refused the first full-length remix (DJAI-711). On version 11, nearly the same build, the checks name these without being told:
+
+| What the owner said | Line | What it read |
+|---|---|---|
+| the kick sounds a bit off | `kick_sound` fault | no click (2 to 6 kHz -43 dB of its power), 55 Hz is not in the chord |
+| no low-end bass running | `low_runs` fault | 4 of 8 sections without it; the bass an octave high (98 Hz) |
+| the second build is like the first | `builds` fault | the build at bar 85 is the same as the one at bar 45 |
+
+## The gate: audio only (`producer/gate.py`)
+
+`python -m djai.lean.producer.gate REMIX --original SONG [--bpm B] [--drop S] [--style S] [--stems DIR] [--json OUT]`
+
+Rules: running_bass, drop_lows, build, builds_differ, kick, lead_share (needs `--stems`; no splitter on the build machine), peaks,
+attack, tone_slope, low_middle, sub, third_octaves, low_mono, mono_fold, width, loudness, true_peak, clipping. Ranges: `standards.toml`
+and the releases' percentiles; the limits of build, builds_differ, attack, clipping and kick click are ours.
+
+On versions 11 and 12 of song 66 (rendered here, 1 January 2027), with `--bpm 128` and `--drop`: both fail running_bass, build,
+builds_differ, kick, peaks and low_middle (12 also third_octaves): the owner's five points by name.
+
+Limits: the thresholds that are ours were set on these refused remixes, so that they fail is not proof; no released **remix** has been run
+by this session (the lead has them). A pop original fails build and running_bass, which do not apply to it, and often true_peak, width
+and mono_fold. Builds and drops are found from the audio and can be wrong. Taste is not judged.
+
