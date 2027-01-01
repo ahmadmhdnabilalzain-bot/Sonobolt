@@ -239,7 +239,7 @@ class _Build:
                   moves={"lowpass": [[self.start, 400], [self.end, 14000, "slow"]], "level": [[self.start, -10], [self.end, 1]]})
 
     def riff(self):
-        self.body("riff", "lead.pluck", KINDS["riff"], {"tune": self.tune, "from": self.start, "to": self.end},
+        self.body("riff", sound_registry.current("lead.pluck"), KINDS["riff"], {"tune": self.tune, "from": self.start, "to": self.end},
                   moves={"lowpass": [[self.start, 350], [self.end, 14000, "slow"]], "level": [[self.start, -6], [self.end, 1]]})
 
     def line_beats(self) -> float:
@@ -311,7 +311,7 @@ class _Build:
                 notes = [[k // 2 + 1, 8 * (k % 2) + 1, 8, 48 + pc + 12 * (k // len(steps)) + steps[k % len(steps)], 0.7]
                          for k in range(int(round((e - b) * 2)))]
                 notes = [[*n[:3], min(n[3], 88), n[4]] for n in notes]
-                self.track("riser tone", "lead.pluck", name, "up the scale, a step each half bar",
+                self.track("riser tone", sound_registry.current("lead.pluck"), name, "up the scale, a step each half bar",
                            {"notes": notes, "bars": _clip_bars(b, e), "from": b, "to": e},
                            moves={"level": [[b, -14], [e, -4]]})
             elif name == "reverse_hit":
