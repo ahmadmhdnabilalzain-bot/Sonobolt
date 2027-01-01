@@ -41,6 +41,6 @@ remix and the standard disagree, the standard wins. Forms may be taken from a re
 | 17 | **Gulf, Egyptian and Indian rhythms** chosen by song and style, not only present in a module | style-amapiano | three songs, each with a reason |
 | 18 | **Afro house** set by example set 5 | style-afro | form, tone and low end inside the example's range |
 | 19 | **Keys and brass** that answer velocity and do not overload | style-house | yardstick green |
-| 20 | **Instruments**: softer default tone, ornaments; oud, ney, zurna, riq recordings still to come | instruments | yardstick green; missing ones named, never faked |
+| 20 | **Instruments**: softer default tone, ornaments; oud, ney, zurna, riq only from sources we can fetch ourselves (DJAI-715) | instruments | yardstick green; missing ones named, never faked |
 | 21 | **Synth sounds** by the same yardstick, one octave rule (a sound sounds the note it is given) | synth | every sound's pitch tested |
 | 22 | **One build** of all of it, green, merged to `main` | join | full suite 0 red, CI green on `main` |
