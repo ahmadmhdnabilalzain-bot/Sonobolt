@@ -12,7 +12,7 @@
 | Plucks, stabs | `pluck.festival`, `pluck.deep`, `stab.brass`, `stab.noise`, `chords.supersaw` |
 | Pads | `pad.warm`, `pad.moving`, `pad.dark` |
 | Keys | `keys.organ`, `keys.piano`, `keys.epiano` (FM) |
-| Bell, mallets | `bell.fm`, `mallet.marimba`, `mallet.kalimba` |
+| Bell, mallets | `bell.fm`, `mallet.made_marimba`, `mallet.made_kalimba` |
 | Strings | `string.oud`, `string.qanun`, `string.guitar` |
 
 Each has a line of words in the manual (`score.manual()`), ending in figures measured on one note; a test holds the words to
