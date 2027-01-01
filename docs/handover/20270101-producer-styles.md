@@ -1,0 +1,56 @@
+# Producer, part "styles": the format, the loader and the club style (1 January 2027, DJAI-685)
+
+## What is built (implemented; nothing heard)
+- `src/djai/lean/producer/styles.py`: `names()`, `style(name)`, `manual(name)`, `fits(material)`, `problems(toml)`. The file format
+  is written out in its docstring; `styles/club.toml` is the pattern to copy.
+- `styles/club.toml`: drum patterns and fills, bass and chord clips, five arrangements (the first example; the second as an
+  extended 7:04 edit; a 2:00 radio form after the third; two more), transitions, balance, ducking, sends, width, loudness.
+- `tests/test_lean_producer_styles.py`: takes every file in `styles/`, so the other styles are checked by it as they arrive.
+
+## What was measured, and how
+- Tests and ruff, on `club.toml` alone (the other four were not there yet).
+- Every club arrangement of the first version, written into a score, passed `score.check`.
+- The numbers of the three examples (four remixes) are the lead's and the brief's: the finished mix bar by bar, not listened to, parts not split.
+
+## What the sources can and cannot tell
+- The pages in `sources` were opened with a remote page reader (this machine's network refuses them). Many are belly-dance,
+  genre-database, sample-shop or producer-blog pages; the rhythm charts disagree in detail. One chart page answered 403 and was dropped.
+- Opening the pages corrected three things first taken from search excerpts: the khaliji pattern, 126 to 130 (festival EDM, not
+  future rave, which is about 126), and -6 LUFS (short-term in a drop, not integrated).
+- Every number marked "our judgement" has no source: balance, ducking, sends, width, most of the stretch and swing limits.
+- No remixer's account of building a Gulf club remix bar by bar was found: the shape rests on the one example. Guetta and
+  MORTEN's interviews say nothing about how they build a drop. No khobayti notation was found, so there is no khobayti pattern.
+
+## Choices made where the contract said nothing
+- `takes`: `straight`, `half` (the song's bar lasts two of the remix's, score `stretch` 2), `double` (`stretch` 0.5).
+- Drum patterns name sound **families** (`kick`, `clap`, `snare`, `hat`, `hat.open`, `perc`), not sounds: the instrument parts
+  were still being written. `bass`, `pad`, `lead`, `pluck` likewise.
+- `[balance]`: dB of a role against the kick while it plays, K-weighted. `[width]`: 1 is the sound as it comes.
+- A fill may be an empty bar (the drum leaves). Sung sections and breaks may have any number of bars; others are 1, 2 or fours.
+- `extended = true` marks a DJ edit of up to 8:00; `form = "radio"` one with no mix-in or mix-out (from 2:00);
+  `tempo.lift` is how much faster than its original the style plays a song.
+- `variant` (optional, on patterns and arrangements) says what belongs together: `patterns(role, energy, variant=None)` gives the
+  variant's and the untagged ones, or all of them. Older files need no change.
+- Club's tempo range is 122 to 130. 118 to 122, which two of the example remixes use, is `house.toml`'s (118 to 128).
+
+## The example scores (`examples.py`, `examples/<style>.json`)
+- `example(style)` and `text(style)`: one finished score a style (club, house, afro_house, amapiano, reggaeton) for a made-up song
+  (80 bars; voice, music, melody; tunes "hook" and "riff"). Each keeps one variant and one arrangement of its style, takes the
+  style file's own drum patterns, bass and chord clips, and changes them by section, with fills, chops, moves and transitions.
+- `tests/test_lean_producer_examples.py` checks each against `score.check` with stand-in sounds, against the roles its style's
+  arrangements use (skipped where the style file is not joined), the bass against the chords, and that the last drop differs.
+- Measured on 1 January: all five passed with the four other style files copied in from their branches, and their drum and bass
+  tracks passed `score.check` against the registered sounds of the drums and bass branches. **Not rendered, not heard.**
+- Synth names are guesses until that part is pushed: `pad.warm`, `stab.saw`, `keys.piano`, `keys.rhodes`, `lead.pluck`,
+  `lead.supersaw`.
+- `text(style)` is 15 to 29 thousand characters: the brief should show only the chosen style's.
+
+## For the join
+- `pyproject.toml` package data needs `lean/producer/styles/*.toml` and `lean/producer/examples/*.json`.
+- `fits` reads `bpm`, `mode` (the booth's mode record) or `key`, `swing`, and `words` with `bars`. `Material` in the contract has
+  no `mode`: without it a maqam song is not seen as one. It counts one entry of `words` as one word.
+- `fits` is a hand-set heuristic, not a probability: tempo decides most, the rest moves it by at most 30%.
+
+## Missing
+- The examples' split parts (which sung lines stay, their drum patterns, whether the riff is the original's tune) were not in yet.
+- No listening, no render: whether the patterns and the balance sound like the style is not known.
