@@ -21,11 +21,11 @@ RATE = 44100
 SOUNDS = {n: s for n, s in sorted(sound_registry.sounds().items()) if s.make.__module__.endswith("sounds_synth")}
 NAMES = list(SOUNDS)
 ASKED = {"lead.supersaw", "chords.supersaw", "lead.rave", "pluck.festival", "pluck.deep", "keys.organ", "keys.piano", "keys.epiano", "bell.fm",
-         "mallet.marimba", "mallet.kalimba", "pad.warm", "pad.moving", "pad.dark", "stab.brass", "stab.noise", "lead.flute", "lead.ney",
+         "mallet.made_marimba", "mallet.made_kalimba", "pad.warm", "pad.moving", "pad.dark", "stab.brass", "stab.noise", "lead.flute", "lead.ney",
          "string.oud", "string.qanun", "string.guitar", "lead.vocal"}
 STILL = {"movement": 0.0, "detune": 0.0, "glide": 0.0, "width": 0.0}          # one pitch, as narrow as the sound goes
-RATIOS = {"bell.fm": np.abs(1 + 3.5 * np.arange(-4, 6)), "mallet.marimba": np.array([1, 3.99, 9.9]),
-          "mallet.kalimba": np.array([1, 2, 6.27, 17.55])}
+RATIOS = {"bell.fm": np.abs(1 + 3.5 * np.arange(-4, 6)), "mallet.made_marimba": np.array([1, 3.99, 9.9]),
+          "mallet.made_kalimba": np.array([1, 2, 6.27, 17.55])}
 
 
 def play(name: str, notes, rate: int = RATE, **values) -> np.ndarray:
