@@ -25,7 +25,7 @@ from scipy.signal import butter, find_peaks, freqz, resample_poly, sosfilt, sosf
 
 from .. import limiter, loudness
 from . import buildups, checks_steps, kick_choice, passage, render_loud, render_parts, sound_registry, standards, trace
-from .score import midi
+from .score import midi, singer_key
 
 OK, FAULT, UNSURE, MISSING = "ok", "fault", "unsure", "not measured"
 NEED_BARS = trace.NEED
@@ -35,7 +35,7 @@ PHRASE = 4                                   # bars: as ``song_check`` counts ph
 AUDIBLE_DB = 18.0                            # a part this far under the mix is not heard as itself (chosen)
 SUNG_UNDER_DB, SUNG_BAR = 12.0, 0.35         # as ``song_check.sheet``: sung is within 12 dB of the usual singing; a third of a bar
 LOW_HZ, BRIGHT_HZ = 120.0, 4000.0
-SINGER_MOST, LEAD_OVER_HZ = 2, 150.0           # semitones a take may move without a "why" (the lead's rule); who leads is read above this
+SINGER_MOST, LEAD_OVER_HZ = 2, standards.LEAD_OVER_HZ           # semitones a take may move without a "why" (the lead's rule); who leads is read above this
 # The low end (DJAI-711): a released remix stands 9 to 10 dB under its whole at 35 to 62 Hz between the kicks, the refused trial 15 to 17.
 SUB_HZ, SUB_DB, SUNG_SUB_DB = (35.0, 62.0), -12.0, -20.0          # under the whole, with a beat; where the singer stands without one
 BASS_TOP_HZ = 80.0                                                 # a bass whose lowest partial lies above this is an octave up
@@ -360,7 +360,7 @@ class _Remix:
     def notes(self, track: dict, every: bool = False) -> list:
         """The hits the score asks of a drum track, as the renderer counts them (swing included, no groove), in order.
         ``every``: the notes of a pitched track as well."""
-        plays = [p for p in track.get("play") or [] if "pattern" in p or "hits" in p or (every and ("notes" in p or "under" in p or p.get("tune") in self.material.tunes))]
+        plays = [p for p in track.get("play") or [] if "pattern" in p or "hits" in p or (every and ("notes" in p or "under" in p or "hook" in p or p.get("tune") in self.material.tunes))]
         clock = render_parts.Clock(self.bpm, self.rate)
         return render_parts.notes_of({**track, "play": plays, "groove": 0}, None, self.score, self.material, clock) if plays else []
 
@@ -1584,22 +1584,11 @@ def _phone(r: _Remix) -> Line:
 
 
 def _singer_key(r: _Remix) -> Line:
-    """Read from the score alone: the singer is moved only by their own take's "pitch", a tune on a new instrument by the score's key."""
-    takes = [(t, p) for t in r.tracks(lambda t: t.get("part") in VOICE_PARTS) for p in t.get("play") or [] if "take" in p]
-    if not takes:
+    """``score.singer_key``, the same reading ``score.check`` refuses a score with before anything is made."""
+    if not any("take" in p for t in r.tracks(lambda t: t.get("part") in VOICE_PARTS) for p in t.get("play") or []):
         return Line("singer_key", MISSING, None, "The score writes no take of the singer.")
-    moves = sorted({p.get("pitch", 0) for _, p in takes}, key=abs)
-    far = [(t, p) for t, p in takes if abs(p.get("pitch", 0)) > SINGER_MOST and not (p.get("why") or t.get("why"))]
-    tuned = any("tune" in p for t in r.tracks(lambda t: "sound" in t) for p in t.get("play") or [])
-    shift = render_parts.transposition(r.material.key, r.score.get("key"))
-    apart = max(((shift - m + 6) % 12 - 6 for m in moves), key=abs) if tuned else 0
-    wrong = []
-    if apart:
-        wrong.append(f"the new instruments play the song's tune {abs(apart):g} semitones from where the singer sings it (the score's key {r.score.get('key')}, the "
-                     f"song's {r.material.key}): give every singer take the same \"pitch\" move, or keep the song's key")
-    if far:
-        wrong.append(f"the singer is moved {far[0][1]['pitch']:+g} semitones, more than {SINGER_MOST}, and neither the take nor the track says \"why\"")
-    return Line("singer_key", FAULT if wrong else OK, int(far[0][1]["at"]) if far else int(takes[0][1]["at"]) if wrong else None,
+    wrong, bar = singer_key(r.score, r.material.key)
+    return Line("singer_key", FAULT if wrong else OK, bar,
                 ("; ".join(wrong) if wrong else "The singer and the new instruments are in one key") + ". Read from the score; maqam songs are not treated apart.")
 
 
@@ -1612,8 +1601,8 @@ def _lead_share(r: _Remix) -> Line:
     def group(t: dict) -> str:
         if t.get("part") in VOICE_PARTS:
             return "voice"
-        role = r.role(t)
-        if role == "lead" or (t.get("part") in ("melody", "music") and "role" not in t):
+        role = standards.lead_role(t, r.role(t))
+        if role == "lead":
             return "lead"
         return "drums" if role in ("kick", "snare", "hats", "percussion") or t.get("part") == "drums" else "bass" if role == "bass" or t.get("part") == "bass" else "rest"
     sos = butter(4, LEAD_OVER_HZ, "highpass", fs=r.rate, output="sos")
@@ -1635,16 +1624,16 @@ def _lead_share(r: _Remix) -> Line:
         over = _db(power[who]) - _db(power.get("drums", 0))
         rival = max((k for k in power if k != who), key=power.get, default=None)
         told.append(f"{x['name']}: {whose} {over:+.0f} dB over the drums, {share:.1f} dB of all")
-        if power.get("drums", 0) > 1e-9 and over < 0:
-            wrong.append((x, f"{x['name']}: {whose} lies {-over:.0f} dB under the drums"))
+        if power.get("drums", 0) > 1e-9 and over < told_row["low"]:
+            wrong.append((x, f"{x['name']}: {whose} stands {over:+.1f} dB over the drums, under the {told_row['low']:g} dB it needs"))
         elif rival and power[rival] > power[who]:
             wrong.append((x, f"{x['name']}: the {'singer' if rival == 'voice' else rival} is louder than {whose}, who leads it"))
-        elif power.get("drums", 0) > 1e-9 and not told_row["low"] <= over <= told_row["high"]:
-            doubt.append((x, f"{x['name']}: {whose} stands {over:+.0f} dB over the drums, released drops {told_row['low']:g} to {told_row['high']:g}"))
+        elif power.get("drums", 0) > 1e-9 and over > told_row["high"]:
+            doubt.append((x, f"{x['name']}: {whose} stands {over:+.0f} dB over the drums; above {told_row['high']:g} dB is only a remark"))
     said = wrong or doubt
     return Line("lead_share", FAULT if wrong else UNSURE if doubt else OK, int(said[0][0]["from"]) if said else None,
                 ("; ".join(words for _, words in said) if said else "Who leads each drop is its loudest part (" + "; ".join(told) + ")") + ". Measured on the tracks "
-                f"above {LEAD_OVER_HZ:.0f} Hz, before the buses. The range rests on four released drops split by a splitter: outside it is a thing to listen to.")
+                f"above {LEAD_OVER_HZ:.0f} Hz, before the buses. The figure is the lead's rule, read without the kick's body: nobody has checked it by ear.")
 
 
 def _figures(r: _Remix) -> list[tuple[dict, dict]]:

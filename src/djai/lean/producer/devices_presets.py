@@ -88,6 +88,10 @@ _BY_STYLE = {
                  ("compressor", {"ratio": 3.0, "threshold_db": -6.0, "attack_ms": 15, "release_ms": 100}), _shave(2),
                  ("width", {"mono_below": 120})],
     },
+    # from its style's builder, not heard: the lead sits under the kick and the low end, so it is cut at 2.6 kHz and up
+    "future_rave": {
+        "lead": [_eq(200, 24, [[2600, -7.0, 0.7]], high_shelf_hz=6000, high_shelf_db=-3.0), _shave(4)],
+    },
 }
 
 _BUSES = {
