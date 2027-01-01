@@ -54,12 +54,24 @@
   `faults(score, material)` says in words what breaks it, `bass_line(material)` reads the song's bass a sixteenth at a time,
   `bass_clip(line, a, b)` writes song bars of it as a clip. Club arrangements, the club example and the master (-8.5 LUFS, the
   loudest 8 bars) follow the rules; `styles.problems` checks the arrangements against them.
-- **Nothing calls `faults` yet.** The agent should say them back with `score.check`'s: `wrong = remix_score.check(s, facts) or
-  style_rules.faults(s, material)` (`agent.py`, the lead's file).
+- The agent builder's branch already reports `faults` as lines named "style_rules" (`agent.py`).
 - Limits: levels are read from the score and the style's balance, not measured; the bass reading is one pitch a sixteenth from
   the separated bass, so half agreement passes a clip (a threshold by judgement, tried on one song); "a real instrument" is a
   recorded sound of a named family, not a judgement of whether it fits the song.
 - Applied by hand to store 99: `20270101-producer-trial-99/`. Measured, not heard.
+
+## Forms (DJAI-683, 712; row 5 of the producer's board)
+- `producer/forms.toml`: five whole-song forms, read from measured or released remixes (the released remix of store song 66 first).
+  Each section: job, bars, energy, what plays and leaves, which singing, how a build works, and what a repeated job brings.
+- `producer/forms.py`: `names`, `form`, `problems`, `adapt` (radio, full, extended), `plan(name, material, length, bpm)` (the
+  singer's takes in the song's order, instrumentals and lines sung again left out, verses made longer until 70 % stay, the hook
+  from its recording when played and from the singer when sung), `tool` for the agent, `faults(score)`.
+- `faults`: a section doing an earlier one's job with nothing new; said by `style_rules.faults` for any style.
+- A style names the forms it likes (`forms = [...]`); only `club.toml` does so far.
+- Club builds changed after the owner's verdict on the full-length remix (DJAI-711, board row 4): 4, 8 or 16 bars, each ending
+  in a hole of a beat to a bar, the singer cut to halves only where the build loops them (was: one build of 4 bars).
+- Tried on store 99 only (all five forms, three lengths): 68 % to 100 % of lines depending on form and cut; "verses held back" in
+  full is 124 bars. A plan is not a score: nothing of it was rendered or heard.
 
 ## For the join
 - `pyproject.toml` package data needs `lean/producer/styles/*.toml` and `lean/producer/examples/*.json`.

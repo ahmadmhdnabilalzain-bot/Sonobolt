@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from . import sound_registry, styles
+from . import forms, sound_registry, styles
 
 VOICE_PARTS = ("voice", "lead", "backing")
 OWN = ("music", "melody")                     # the song's own instruments
@@ -290,19 +290,26 @@ def _form(score: dict, material, rules: dict) -> list[str]:
         if after[0] < before[0]:
             out.append(f"remix bar {at:g} goes back to song bar {after[0]:g} after bar {before[0]:g}: keep the song's order")
     builds = [s for s in score["sections"] if s["kind"] == "build"]
-    size = rules["build_bars"]
-    if [s["to"] - s["from"] for s in builds] != [size]:
-        out.append(f"there is one build of {size} bars: this score has {len(builds)} "
-                   f"({', '.join(_bars(s['from'], s['to']) for s in builds) or 'none'})")
-    else:
-        a, b = builds[0]["from"], builds[0]["to"]
-        cuts = {round((p["take"][1] - p["take"][0]) * 4 * p.get("stretch", 1), 3) for _, p, _ in voice if _over(*_span(p), a, b) > 1e-9}
-        if voice and not any({round(x / 2, 3), round(x / 4, 3)} <= cuts for x in cuts):
-            out.append(f"the build ({_bars(a, b)}): cut the singer's best loop to a half, a quarter and an eighth "
-                       f"(takes of 2, 1 and 0.5 beats, say); it has takes of {', '.join(f'{c:g}' for c in sorted(cuts)) or 'none'} beats")
-        if not any(f["kind"] == "silence" and not f.get("but") and abs(f["to"] - b) < 0.01 and 0.2 <= f["to"] - f["from"] <= 0.5
-                   for f in score.get("fx") or []):
-            out.append(f"the build ({_bars(a, b)}): end it in a silent beat, an fx \"silence\" from {b - 0.25:g} to {b:g}")
+    sizes = rules["build_bars"]
+    allowed = f"{', '.join(map(str, sizes[:-1]))} or {sizes[-1]}" if len(sizes) > 1 else str(sizes[0])
+    if not builds:
+        out.append(f"the score has no build: a drop comes out of one, of {allowed} bars")
+    for s in builds:
+        a, b = s["from"], s["to"]
+        here = f"the build ({_bars(a, b)})"
+        if b - a not in sizes:
+            out.append(f"{here}: a build is of {allowed} bars")
+        takes = [p for _, p, _ in voice if _over(*_span(p), a, b) > 1e-9]
+        starts = [p["take"][0] for p in takes]
+        if len(starts) != len(set(starts)):                          # the singer is looped: then cut shorter and shorter
+            cuts = {round((p["take"][1] - p["take"][0]) * 4 * p.get("stretch", 1), 3) for p in takes}
+            if not any({round(x / 2, 3), round(x / 4, 3)} <= cuts for x in cuts):
+                out.append(f"{here}: cut the singer's loop to a half, a quarter and an eighth (takes of 2, 1 and 0.5 beats, say); "
+                           f"it has takes of {', '.join(f'{c:g}' for c in sorted(cuts))} beats")
+        singer = {t["name"] for t in score["tracks"] if _part(t, score) in VOICE_PARTS}
+        if not any(f["kind"] == "silence" and set(f.get("but") or []) <= singer and abs(f["to"] - b) < 0.01
+                   and 0.25 - 0.05 <= f["to"] - f["from"] <= 1 for f in score.get("fx") or []):
+            out.append(f"{here}: end it in a hole of a beat to a bar, an fx \"silence\" from {b - 0.5:g} to {b:g}")
     if kept := getattr(material, "kept", None):
         share = kept([p["take"] for _, p, _ in voice])["lines"]
         if share < rules["lines_kept"]:
@@ -311,15 +318,17 @@ def _form(score: dict, material, rules: dict) -> list[str]:
 
 
 def faults(score: dict, material, line: np.ndarray | None = None) -> list[str]:
-    """What breaks the rules of the score's style, in words; each said once. ``line``: the bass line when it is read already."""
+    """What breaks the rules of the score's style, and a section with nothing of its own (``forms.faults``, any style), in
+    words; each said once. ``line``: the bass line when it is read already."""
+    out = forms.faults(score)
     if not score.get("style"):
-        return []
+        return out
     style = styles.style(score["style"], score.get("variant"))
     rules = style.rules
     if not rules:
-        return []
+        return out
     if line is None:
         line = bass_line(material)
-    out = (_drops(score, material, rules, style.balance) + _under(score, material, rules, style.balance)
-           + _bass(score, material, rules, line) + _form(score, material, rules))
+    out += (_drops(score, material, rules, style.balance) + _under(score, material, rules, style.balance)
+            + _bass(score, material, rules, line) + _form(score, material, rules))
     return list(dict.fromkeys(out))
