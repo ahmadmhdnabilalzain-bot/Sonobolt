@@ -1286,6 +1286,57 @@ def _kick_bass(r: _Remix) -> Line:
                 "fault: on records too a long 808 often stands over the kick on purpose.")
 
 
+NOTE_NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
+
+
+def _kick_key(r: _Remix) -> Line:
+    kick = r.group("kick", lambda t: "sound" in t and r.role(t) == "kick")
+    times = [t for tr in r.tracks(lambda t: "sound" in t and r.role(t) == "kick") for t in r.drum_hits(tr)]
+    try:
+        tonic = midi(str(r.score.get("key") or "").split()[0] + "1")
+    except (ValueError, IndexError):
+        return Line("kick_key", MISSING, None, "The score names no key to hold the kick against.")
+    if kick is None or not times:
+        return Line("kick_key", MISSING, None, "No kick was rendered.")
+    low, down = _low_end(kick.mono, 200.0, r.rate)
+    rate = r.rate / down
+    size = int(0.2 * rate)                                   # the body: after the click and the fall of pitch, 40 to 240 ms
+    parts = [low[int((t + 0.04) * rate):int((t + 0.04) * rate) + size] for t in times[:64]]
+    power = sum(np.abs(np.fft.rfft(x * np.hanning(size), 8192)) ** 2 for x in parts if len(x) == size)
+    if np.ndim(power) == 0 or power.max() <= 0:
+        return Line("kick_key", MISSING, None, "The kick has no body to read a pitch from.")
+    found, strength = _peaks(power, rate / 8192, 30, 130, 10)
+    if not len(found) or power.sum() <= 0:
+        return Line("kick_key", MISSING, None, "The kick has no body to read a pitch from.")
+    body = float(found[int(np.argmax(strength))])
+    off = min(float(_apart(body, np.array([x]))[0]) for x in (tonic, tonic + 7))
+    name = f"{NOTE_NAMES[int(round(body)) % 12]}{int(round(body)) // 12 - 1}"
+    return Line("kick_key", OK if off <= 0.6 else UNSURE, None, f"The body of the kick sounds at {name} ({440 * 2 ** ((body - 69) / 12):.0f} Hz), {off:.1f} semitones "
+                f"from the root or fifth of {r.score['key']}. A LEAD, never a fault: a kick may also sit clear of the key, and short kicks have little pitch.")
+
+
+def _kick_phase(r: _Remix) -> Line:
+    kick = r.group("kick", lambda t: "sound" in t and r.role(t) == "kick")
+    bass = r.group("bass", lambda t: r.role(t) == "bass" or t.get("part") == "bass")
+    if kick is None or bass is None:
+        return Line("kick_phase", MISSING, None, "It needs a kick and a bass among the rendered tracks.")
+    (k, down), (b, _) = _low_end(kick.mono, 150, r.rate), _low_end(bass.mono, 150, r.rate)
+    rate = r.rate / down
+    rows = []
+    for t in (t for tr in r.tracks(lambda t: "sound" in t and r.role(t) == "kick") for t in r.drum_hits(tr)):
+        x, y = k[int(t * rate):int((t + 0.1) * rate)], b[int(t * rate):int((t + 0.1) * rate)]
+        apart = float(np.sum(x ** 2) + np.sum(y ** 2))
+        if len(x) and np.sum(y ** 2) > 0.1 * np.sum(x ** 2):                      # only where both sound
+            rows.append((r.bar_at(t), 10 * np.log10((np.sum((x + y) ** 2) + 1e-12) / (apart + 1e-12))))
+    if not rows:
+        return Line("kick_phase", OK, None, "Bass and kick hardly sound at the same moment, so neither can cancel the other.")
+    lost = [bar for bar, d in rows if d < -3]
+    share = len(lost) / len(rows)
+    return Line("kick_phase", UNSURE if share > 0.3 else OK, lost[0] if lost else None, f"Where bass and kick sound together under 150 Hz, their sum loses 3 dB "
+                f"or more against the two apart in {100 * share:.0f} % of {len(rows)} kicks" + (f", first in bar {lost[0]}" if lost else "")
+                + ". A LEAD: turning the bass over or moving it a few ms gets the weight back.")
+
+
 def _low_mono(r: _Remix) -> Line:
     low, _ = _low_end(r.mix.stereo, LOW_HZ, r.rate)
     mid, side = (low[:, 0] + low[:, 1]) / 2, (low[:, 0] - low[:, 1]) / 2
@@ -1662,7 +1713,7 @@ def _unchanged(r: _Remix) -> Line:
 _LINES: dict[str, Callable[[_Remix], Line]] = {f.__name__[1:]: f for f in (
     _energy_loud, _energy_low, _energy_hits, _energy_bright, _energy_pulse, _energy_sections, _drop_strongest, _breaks_lower, _energy_curve,
     _voice_bare, _low_steady, _singer, _old_drums_trace, _voice_present, _hook, _tune, _old_drums, _old_drums_quiet, _flam, _voice_time, _drums_time, _tuning, _pitch_clash,
-    _voice_masked, _kick_bass, _low_mono, _width, _tone, _sibilance, _loudness, _true_peak, _clipping, _clicks, _gaps, _balance,
+    _voice_masked, _kick_bass, _kick_key, _kick_phase, _low_mono, _width, _tone, _sibilance, _loudness, _true_peak, _clipping, _clicks, _gaps, _balance,
     _tempo, _phrases, _mix_ends, _tension, _second_drop, _unchanged)}
 NAMES = tuple(_LINES)
 

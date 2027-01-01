@@ -329,7 +329,7 @@ def sound() -> dict[str, checks.Line]:
 def test_a_sound_remix_passes_every_line(sound):
     # made-up instruments have neither a style's balance nor a record's tone
     # and the made-up drums repeat, so they cannot be traced
-    wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone", "old_drums_trace", "tempo")]
+    wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone", "old_drums_trace", "tempo", "kick_key")]
     assert not wrong, "\n".join(wrong)
 
 
@@ -671,6 +671,28 @@ def test_kick_and_bass_fighting():
     for play in _named(score, "bass")["play"]:
         play["notes"] = [[k, step, 2, ROOTS[k - 1], 1.0] for k in range(1, 5) for step in (1, 5, 9, 13)]
     fires(lines(score, ("kick_bass",), edit=lambda t: t.update(bass=t["bass"] * 2.5))["kick_bass"])
+
+
+def test_a_kick_whose_body_is_off_the_key():
+    def boom(pitch):
+        def edit(tracks):
+            x = np.zeros(len(tracks["kick"]))
+            for k in np.arange(_bar_s(21), _bar_s(29), 60.0 / BPM):
+                _add(x, _tone(pitch, 0.25, (1.0,), attack=0.002), float(k), 0.5)
+            tracks["kick"] = _stereo(x)
+        return edit
+    assert lines(_score(), ("kick_key",), edit=boom(33))["kick_key"].state == "ok"          # A1 in A minor
+    got = lines(_score(), ("kick_key",), edit=boom(34))["kick_key"]                          # a semitone over the tonic
+    assert got.state == "unsure" and "A#1" in got.text, got
+
+
+def test_a_bass_that_cancels_the_kick():
+    def against(sign):
+        def edit(tracks):
+            tracks["bass"] = tracks["kick"] * sign
+        return edit
+    assert lines(_score(), ("kick_phase",), edit=against(0.8))["kick_phase"].state == "ok"
+    fires(lines(_score(), ("kick_phase",), edit=against(-0.8))["kick_phase"])
 
 
 def test_a_wide_low_end():
