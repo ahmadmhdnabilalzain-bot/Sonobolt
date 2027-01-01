@@ -20,11 +20,11 @@ call was made, no call to the ears, nothing was spent, nothing has been accepted
   rehearsed way is ranked, `taste.gate` is not called. Candidates are chosen by the producer's reasons and the measured checks;
   `result.json` says `taste: not judged` and the delivery gets `TASTE.txt` saying so. Single elements asked in both orders with
   a known bad example are allowed by that order; nothing here does that yet.
-- **The engineer mends every played score** (`engineer.mend`, where it is on the train): his version is rendered, measured
-  and kept in place of the producer's unless it changes nothing, fails or breaks the form or a style rule; the producer reads
-  the marks before and after, what was not met and what was changed, and builds on the mended score. The same score is not
-  mended twice. **It is slow**: up to seven renders a score (about 8 minutes on song 66) besides our own. Tried with a
-  stand-in only: `mend` was not on the train when this was written.
+- **The engineer mends** (`engineer.mend`, where it is on the train). A draft is mended lightly (`rounds=2`, at most three
+  renders), and only when it passes what needs no render (the form, the style's rules, the share of lyric lines). The **kept**
+  score gets his full loop once, into `out/final/`; it is taken only when it has no more faults than before, and then
+  `remix.flac` and `best_score.json` are its. Checks are always read on the mended file. His version is dropped when it breaks
+  the form or a rule or cannot be measured.
 - Words that were not read are said so (`material.words_between`), and `sung`, `gaps` and `answer` then refuse.
 - After a run the **delivery** is made by `delivery.make` (DJAI-700); it refuses with its reasons in `delivery_refused.json`.
 

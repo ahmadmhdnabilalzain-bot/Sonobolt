@@ -1525,39 +1525,66 @@ def _engineer(monkeypatch, mend):
     _stand_in(monkeypatch, engineer=SimpleNamespace(mend=mend, improve=lambda s, m: None))
 
 
-def _mended(s, material):
-    return {"score": {**s, "why": {"name": "mended"}}, "table": [{"mark": "limiter at most 5 dB", "before": "7", "after": "4", "asked": "5", "met": True}],
+def _mended(s, material, rounds=None):
+    """``engineer.mend`` as a stand-in: a light one (drafts) and the full one (the kept score) each leave their name."""
+    return {"score": {**s, "why": {"name": "finished" if rounds is None else "mended"}},
+            "table": [{"mark": "limiter at most 5 dB", "before": "7", "after": "4", "asked": "5", "met": True}],
             "unmet": ["not met: loudness is -12 (asked -9); the moves a score can make did not get there"], "notes": ["the kick bus was clipped"],
             "report": "standards: after the engineer"}
 
 
-def test_the_engineer_mends_every_score_and_the_mended_one_is_what_is_kept(tmp_path, monkeypatch):
+def _kept(out) -> str:
+    return label(json.loads((out / "best_score.json").read_text()))
+
+
+def test_drafts_are_mended_lightly_and_only_the_kept_score_fully(tmp_path, monkeypatch):
     calls = []
-    _engineer(monkeypatch, lambda s, m: calls.append(label(s)) or _mended(s, m))
+    _engineer(monkeypatch, lambda s, m, rounds=None: calls.append((label(s), rounds)) or _mended(s, m, rounds))
     assert "- improve:" not in agent.tools_manual()
     studio, model = Studio(), Model(hand_in(remix(name="his")), hand_in(remix(name="his"), content=True))
     made = run(tmp_path, model, studio)
-    assert calls == ["his"] and [n for n, _ in studio.rendered] == ["his", "mended"]       # the same score is not mended twice
+    assert calls == [("his", 2), ("mended", None)]              # at most three renders on a draft; the same score not twice
+    assert [n for n, _ in studio.rendered] == ["mended", "finished"]         # the checks are read on the mended file only
     said = model.asked[1][1]
     assert "the kick bus was clipped" in said and "limiter at most 5 dB" in said and "not met: loudness is -12" in said
     assert "standards: after the engineer" in said and '"name": "mended"' in said
-    assert label(json.loads((tmp_path / "out" / "best_score.json").read_text())) == "mended" and made["done"]
+    out = tmp_path / "out"
+    assert _kept(out) == "finished" and made["done"] and json.loads((out / "final" / "turn.json").read_text())["kept"] is True
+    again = run(tmp_path, Model(), studio)
+    assert calls[2:] == [] and again["done"] and _kept(out) == "finished"    # a second start mends nothing again
+
+
+def test_a_draft_that_fails_a_check_needing_no_render_is_not_mended_until_it_is_the_one_kept(tmp_path, monkeypatch, keys):
+    calls = []
+    _engineer(monkeypatch, lambda s, m, rounds=None: calls.append(rounds) or _mended(s, m, rounds))
+    made, _, _ = ordered(tmp_path, planned(), hand_in(remix_sung(take=(1, 5), name="short"), steps=all_steps()),
+                         hand_in(remix_sung(name="whole"), content=True, steps=all_steps()))
+    assert calls == [2, None]                                   # the draft that keeps too few lines got no light mend
+
+
+def test_a_full_mend_that_makes_the_kept_score_worse_is_not_taken(tmp_path, monkeypatch):
+    _engineer(monkeypatch, _mended)
+    studio = Studio()
+    studio.check = lambda r, s, m: [Line("loud", "fault" if label(s) == "finished" else "ok", None, "")]
+    made = run(tmp_path, Model(hand_in(remix(name="his"), content=True)), studio)
+    assert made["done"] and _kept(tmp_path / "out") == "mended"
+    assert json.loads((tmp_path / "out" / "final" / "turn.json").read_text())["kept"] is False
 
 
 def test_a_mend_that_breaks_or_breaks_a_rule_leaves_his_score_as_it_was(tmp_path, monkeypatch):
-    def broken(s, m):
+    def broken(s, m, rounds=None):
         raise RuntimeError("no drop to work on")
 
     _engineer(monkeypatch, broken)
     made = run(tmp_path, Model(hand_in(remix(name="his"), content=True)))
-    assert made["done"] and label(json.loads((tmp_path / "out" / "best_score.json").read_text())) == "his"
+    assert made["done"] and _kept(tmp_path / "out") == "his"
     assert "no drop to work on" in made["turns"][0]["engineer"]
     _engineer(monkeypatch, _mended)
-    monkeypatch.setattr(style_rules, "faults", lambda s, m, line=None: ["a rule"] if label(s) == "mended" else [])
+    monkeypatch.setattr(style_rules, "faults", lambda s, m, line=None: ["a rule"] if label(s) in ("mended", "finished") else [])
     studio = Studio()
     made = run(tmp_path / "rule", Model(hand_in(remix(name="his"), content=True)), studio)
     assert [n for n, _ in studio.rendered] == ["his"] and "a rule" in made["turns"][0]["engineer"]
-    assert label(json.loads((tmp_path / "rule" / "out" / "best_score.json").read_text())) == "his"
+    assert _kept(tmp_path / "rule" / "out") == "his"
 
 
 def test_words_that_were_not_read_are_said_so_and_nothing_is_written_round_them(monkeypatch):
@@ -1579,29 +1606,28 @@ def test_the_turns_audio_is_always_the_score_that_is_kept_also_when_the_engineer
     _engineer(monkeypatch, _mended)
     studio = Studio()
     rendered, checked = studio.render, studio.check
+    loud = {"mended": 0.5, "finished": 0.75}
 
     def render(s, material, bars=None):
         got = rendered(s, material, bars=bars)
-        got.mix = np.full((64, 2), 0.5 if label(s) == "mended" else 0.25, np.float32)
+        got.mix = np.full((64, 2), loud.get(label(s), 0.25), np.float32)
         return got
 
     def check(r, s, material):
-        if label(s) == "mended":
+        if label(s) in loud:
             raise RuntimeError("the checks fell over")
         return checked(r, s, material)
 
     studio.render, studio.check = render, check
     made = run(tmp_path, Model(hand_in(remix(name="his"), content=True)), studio)
     assert made["done"] and "the checks fell over" in made["turns"][0]["engineer"]
-    turn = tmp_path / "out" / "turns" / "01"
-    for audio in (turn / "mix.flac", tmp_path / "out" / "remix.flac"):
+    for audio in (tmp_path / "out" / "turns" / "01" / "mix.flac", tmp_path / "out" / "remix.flac"):
         assert abs(float(sf.read(audio)[0].max()) - 0.25) < 0.01               # his, as the score that was kept
-    assert not (turn / "engineer.flac").is_file()
-    studio.check = checked                                                      # and when his version holds, it is the audio
+    studio.check = checked                                                      # and when his versions hold, they are the audio
     run(tmp_path / "holds", Model(hand_in(remix(name="his"), content=True)), studio)
-    assert abs(float(sf.read(tmp_path / "holds" / "out" / "remix.flac")[0].max()) - 0.5) < 0.01
-    assert label(json.loads((tmp_path / "holds" / "out" / "turns" / "01" / "score.json").read_text())) == "mended"
-
+    out = tmp_path / "holds" / "out"
+    assert abs(float(sf.read(out / "turns" / "01" / "mix.flac")[0].max()) - 0.5) < 0.01
+    assert abs(float(sf.read(out / "remix.flac")[0].max()) - 0.75) < 0.01 and _kept(out) == "finished"
 
 def test_plan_prints_the_total_and_where_the_two_prices_come_from(command, tmp_path, capsys, monkeypatch):
     assert command.main(["plan", str(tmp_path / "07"), "--out", str(tmp_path / "out")]) == 0

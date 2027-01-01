@@ -89,6 +89,7 @@ A score that cannot be played is said back to you in words and costs no score, b
 
 
 RULES_SAID = "The style's rules are not kept:\n"
+DRAFT_ROUNDS = 2                                    # ``engineer.mend`` on a draft: at most three renders; the kept score gets all
 WITHOUT_SURGE = "DJAI_WITHOUT_SURGE"                # "1": run with the older sounds where Surge XT is not installed
 NEED_THE_SINGER = ("sung", "gaps", "answer")        # writing tools that place notes round the singer
 
@@ -723,30 +724,27 @@ def _same_run(out: Path, now: dict, also: dict) -> None:
         _write(file, _json({**now, **also}))
 
 
+def _keep(out: Path, score: Path, mix: Path) -> None:
+    """``score`` and ``mix`` become the run's: ``best_score.json``, ``remix.flac`` and the credits owed for it."""
+    _write(out / "best_score.json", score.read_text(encoding="utf-8"))
+    if (owed := mix.with_name("mix.credits.txt")).is_file():
+        _write(out / "CREDITS.txt", owed.read_text(encoding="utf-8"))
+    if mix.is_file():
+        new = out / "remix.flac.new"
+        new.write_bytes(mix.read_bytes())
+        new.replace(out / "remix.flac")
+
+
 def _keep_best(out: Path, turns: list[dict]) -> None:
     if best := _best(turns):
-        played = out / "turns" / f"{best.get('same_as') or best['no']:02d}" / "score.json"      # as played, written out
-        _write(out / "best_score.json", played.read_text(encoding="utf-8") if played.is_file() else _json(written_out(best["score"])))
-        mix = out / "turns" / f"{best.get('same_as') or best['no']:02d}" / "mix.flac"
-        if (owed := mix.with_name("mix.credits.txt")).is_file():
-            _write(out / "CREDITS.txt", owed.read_text(encoding="utf-8"))
-        if mix.is_file():
-            new = out / "remix.flac.new"
-            new.write_bytes(mix.read_bytes())
-            new.replace(out / "remix.flac")
+        folder = out / "turns" / f"{best.get('same_as') or best['no']:02d}"
+        if (played := folder / "score.json").is_file():                                  # as played, written out
+            _keep(out, played, folder / "mix.flac")
+        else:
+            _write(out / "best_score.json", _json(written_out(best["score"])))
 
 
 # ------------------------------------------------------------------------------------------------------------------------ the turns
-
-def _take_audio(folder: Path, name: str, as_name: str) -> None:
-    """The render called ``name`` (audio, report, credits) becomes the one called ``as_name``, all of it or nothing of the old."""
-    for end in (".flac", ".report.json", ".credits.txt"):
-        new, old = folder / f"{name}{end}", folder / f"{as_name}{end}"
-        if new.is_file():
-            new.replace(old)
-        else:
-            old.unlink(missing_ok=True)
-
 
 class _Room:
     """What one turn works with."""
@@ -784,21 +782,28 @@ class _Room:
             log.warning("the desk could not compare (%s)", type(exc).__name__)
             return ""
 
-    def play(self, s: dict, folder: Path, audio: str, bars=None, strict: bool = False) -> tuple[list[dict] | str, object]:
-        """``(the lines of what was found, the render)``; in place of the lines, in words why it could not be played."""
+    def playable(self, s: dict, bars=None, strict: bool = False) -> tuple[str, dict, list]:
+        """What can be told without a render: ``(why not, the score written out, the style's rules it breaks)``."""
         try:
             s = written_out(s, self.material)
         except Exception as exc:  # noqa: BLE001 - his rhythm and chords: whatever they break is said back
-            return f"- a \"comp\" play, a \"rhythm\" track or the \"bass_line\" cannot be written out: {type(exc).__name__}: {exc}", None
+            return f"- a \"comp\" play, a \"rhythm\" track or the \"bass_line\" cannot be written out: {type(exc).__name__}: {exc}", s, []
         try:
             wrong = remix_score.check(s, self.material.facts())
         except Exception as exc:  # noqa: BLE001 - his JSON can have any shape: one the check cannot walk is refused too
             wrong = [f"the score is out of the manual's form ({type(exc).__name__}: {exc})"]
         if wrong:
-            return "\n".join(f"- {x}" for x in wrong), None
+            return "\n".join(f"- {x}" for x in wrong), s, []
         broken = [] if bars else self.rules(s)       # a stretch cannot keep the rules of a whole form
         if broken and strict:
-            return RULES_SAID + "\n".join(f"- {x}" for x in broken), None
+            return RULES_SAID + "\n".join(f"- {x}" for x in broken), s, broken
+        return "", s, broken
+
+    def play(self, s: dict, folder: Path, audio: str, bars=None, strict: bool = False) -> tuple[list[dict] | str, object]:
+        """``(the lines of what was found, the render)``; in place of the lines, in words why it could not be played."""
+        why, s, broken = self.playable(s, bars, strict)
+        if why:
+            return why, None
         try:
             rendered = self.studio.render(s, self.material, bars=bars)
         except Exception as exc:  # noqa: BLE001 - a score the renderer cannot play is said back to him, the trace is kept
@@ -820,36 +825,73 @@ class _Room:
                           f"RMS {rms_db(x):.1f} dBFS, sample peak {20 * math.log10(float(np.abs(x).max(initial=0)) + 1e-9):.1f} dBFS"})
         return lines, rendered
 
-    def mend(self, s: dict, folder: Path) -> dict:
-        """The mix engineer's loop on a played score (``engineer.mend``): what the turn keeps in place of his, and what is said.
-        His score stays where the engineer changes nothing, fails, or hands back one that breaks the form or a rule."""
+    def mend(self, s: dict, rounds: int | None = None) -> dict:
+        """The mix engineer's loop on a score (``engineer.mend``; ``rounds``: how many moves he may try, None: his full loop):
+        ``{"engineer": what is said, "report", "score": his version}``, without "score" where he changes nothing, fails, or
+        hands back one that breaks the form or a rule."""
         engineer = brief.optional("engineer")
         if not (engineer and hasattr(engineer, "mend")):
             return {}
         try:
             before = written_out(s, self.material)
-            got = engineer.mend(before, self.material)
+            got = engineer.mend(before, self.material, **({"rounds": rounds} if rounds else {}))
             mended = got["score"]
             rows = [f"- {r['mark']}: {r['before']} -> {r['after']} (asked {r['asked']}"
                     + ("" if r["met"] is None else ", met" if r["met"] else ", NOT met") + ")" for r in got.get("table", [])]
             said = "\n".join(["What he changed: " + ("; ".join(map(str, got.get("notes") or [])) or "nothing"), *rows,
                               *map(str, got.get("unmet") or [])])
             if mended == before:
-                return {"engineer": said, "reference": got.get("report", "")}
+                return {"engineer": said, "report": got.get("report", "")}
             if wrong := remix_score.check(mended, self.material.facts()) or self.rules(mended):
                 return {"engineer": said + "\nHis version is not kept, it breaks: " + "; ".join(wrong)}
-            found, _ = self.play(mended, folder, "engineer")       # under its own name until it is known to hold
-            if isinstance(found, str):
-                return {"engineer": said + "\nHis version could not be played, so yours is kept: " + found}
-            _take_audio(folder, "engineer", "mix")
         except Exception as exc:  # noqa: BLE001 - the score as written is played and measured all the same
             log.warning("the engineer could not mend the score (%s)", type(exc).__name__)
             return {"engineer": f"the engineer could not mend it: {type(exc).__name__}: {exc}"}
-        finally:
-            for left in folder.glob("engineer.*"):
-                left.unlink()
-        report = json.loads((folder / "mix.report.json").read_text(encoding="utf-8"))
-        return {"score": mended, "his": s, "lines": found, "desk": desk(report), "engineer": said, "reference": got.get("report", "")}
+        return {"score": mended, "engineer": said, "report": got.get("report", "")}
+
+    def try_play(self, s: dict, folder: Path) -> tuple[list[dict] | None, object, str]:
+        """The engineer's version played and measured, or ``(None, None, why not)``: it never stops the run."""
+        try:
+            got, rendered = self.play(s, folder, "mix")
+        except Exception as exc:  # noqa: BLE001 - his own is played instead
+            return None, None, f"His version could not be measured ({type(exc).__name__}: {exc}), so yours is kept."
+        if isinstance(got, str):
+            return None, None, f"His version could not be played, so yours is kept: {got}"
+        return got, rendered, ""
+
+    def lines_heard(self, s: dict) -> bool:
+        """Whether a score keeps enough of the song's lines: a check that needs no render."""
+        if not self.order:
+            return True
+        missing, many = working_order.lines_kept(written_out(s, self.material), self.material)
+        return not many or many - len(missing) >= working_order.KEEP * many
+
+    def finish(self, best: dict, steps: dict) -> dict | None:
+        """The full loop of the engineer on the kept score, once: his version in ``out/final`` and whether it is taken."""
+        if not hasattr(brief.optional("engineer"), "mend"):
+            return None
+        folder = self.out / "final"
+        file = folder / "turn.json"
+        if file.is_file() and (done := json.loads(file.read_text(encoding="utf-8")))["of"] == best["no"]:
+            return done
+        folder.mkdir(exist_ok=True)
+        fix = self.mend(best["score"])
+        record = {"of": best["no"], "kept": False, "engineer": fix.get("engineer", ""), "score": best["score"], "lines": []}
+        if "score" in fix:
+            got, _, why = self.try_play(fix["score"], folder)
+            if got is None:
+                record["engineer"] += "\n" + why
+            else:
+                written = written_out(fix["score"], self.material)
+                if self.order:
+                    own = working_order.found(written, self.material, steps)
+                    got = [x for x in got if x["name"] not in ("steps", "lyrics_kept")] + own
+                record["lines"] = got
+                if sum(x["state"] == "fault" for x in got) <= _count(best, "fault"):      # never a worse one
+                    record.update(kept=True, score=fix["score"])
+                    _write(folder / "score.json", _json(written))
+        _write(file, _json(record))
+        return record
 
     def improve(self, turns: list[dict]) -> str:
         """The mix engineer on the last played score: what he changed, as a difference from it."""
@@ -932,12 +974,23 @@ class _Room:
             turn.update(kind="score", score=same["score"], lines=same["lines"], desk=same.get("desk", ""),
                         reference=same.get("reference", ""), engineer=same.get("engineer", ""), same_as=same.get("same_as") or same["no"])
         else:
-            got, rendered = self.play(s, folder, "mix", strict=True)
-            if isinstance(got, str):
-                return {**turn, "kind": "refused", "said": got, "rules": got.startswith(RULES_SAID)}
+            refused = self.playable(s, strict=True)[0]
+            fix = self.mend(s, DRAFT_ROUNDS) if not refused and self.lines_heard(s) else {}
+            got = rendered = None
+            if "score" in fix:                               # the checks are read on the mended file, never the one before
+                got, rendered, why = self.try_play(fix["score"], folder)
+                if got is None:
+                    fix["engineer"] += "\n" + why
+                else:
+                    turn.update(score=fix["score"], his=s)
+            mended = got is not None
+            if not mended:
+                got, rendered = self.play(s, folder, "mix", strict=True)
+                if isinstance(got, str):
+                    return {**turn, "kind": "refused", "said": got, "rules": got.startswith(RULES_SAID)}
             turn.update(kind="score", lines=got, desk=desk(json.loads((folder / "mix.report.json").read_text(encoding="utf-8"))),
-                        reference=self.reference(s, rendered))
-            turn.update({k: v for k, v in self.mend(s, folder).items() if v or k != "reference"})
+                        engineer=fix.get("engineer", ""),
+                        reference=(mended and fix.get("report")) or self.reference(turn["score"], rendered))
         s = turn["score"]                            # what is kept: the engineer's where he mended it
         _write(folder / "score.json", _json(written_out(s, self.material)))         # playable as it stands
         if self.order:                               # measured anew each time: his account grows while a score may not
@@ -1072,9 +1125,15 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
 
     best = _best(done_turns)
     _keep_best(out, done_turns)
+    final = room.finish(best, _steps_of([t for t in done_turns if t["no"] <= best["no"]])) if best else None
+    if final and final["kept"]:
+        _keep(out, out / "final" / "score.json", out / "final" / "mix.flac")
     file = out / "result.json"
     before_now = json.loads(file.read_text(encoding="utf-8")) if file.is_file() else {}
-    result = {"done": bool(done_turns and done_turns[-1].get("done")), "best": best and best["no"], "stopped": stopped, "usd": spent(out)}
+    done = bool(done_turns and done_turns[-1].get("done"))
+    if final and final["kept"]:                          # what is handed over is what is judged
+        done = bool(done_turns[-1].get("content") or best.get("content")) and not any(x["state"] == "fault" for x in final["lines"])
+    result = {"done": done, "best": best and best["no"], "stopped": stopped, "usd": spent(out)}
     if best:
         result["taste"] = dict(TASTE)
     if order:
