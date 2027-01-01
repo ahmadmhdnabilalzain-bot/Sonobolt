@@ -6,7 +6,8 @@ BS.1770 integrated measure. The ceiling is the one every finished song of the re
 loudness to reach, which -6 dBTP would not let it.
 
 **Loudness gives way, not the hits** (DJAI-713). The clipper and the limiter together may take at most ``keep_db`` of the
-hits' attack (the median over the drum-like onsets of the loudest stretches: a hit's first 10 ms over the body after it,
+hits' attack (the median over the drum-like onsets of the loudest stretches, and the median over the loudest of those
+onsets; attack is a hit's first 10 ms over the body after it,
 ``mastering``'s measure) and leave the loudest stretches ``least_crest_db`` of peak over average, both against the mix as it
 came in. This is the one place where that is decided: whatever clip or limit depth is passed in, a louder ask stops there and
 the report says so. ``keep_db`` 18 and ``least_crest_db`` 0 switch the rule off.
@@ -33,6 +34,7 @@ CEILING_DBTP = -1.0
 MARGIN_DB = 0.05
 NEAR_LU = 0.3
 MOST_WINDOWS = 10                   # of 3 s, that the hits are judged on
+STRONG_PCT = 70                     # hits this loud or louder among all hits are also judged by themselves
 
 
 class Master(Strip):
@@ -210,6 +212,9 @@ class _Hits:
         self.windows = [(int(np.searchsorted(bins, a)), int(np.searchsorted(bins, a)) + b - a) for a, b in windows]
         self.onsets = np.searchsorted(bins, inside)
         env, power = env[bins], power[bins]
+        # the loud hits (kick, snare, clap) are judged by themselves too: a limiter cuts them, and many quiet ones would hide it
+        peaks = np.array([env[k:k + 11].max() for k in self.onsets])
+        self.strong = peaks >= np.percentile(peaks, STRONG_PCT) if len(peaks) else np.empty(0, bool)
         self.before = attack_crest_db(env, self.onsets) if len(self.onsets) else np.empty(0)
         came = self._crest(env, power)
         # a mix that came in flatter than the floor is not asked to be peakier than it was
@@ -234,7 +239,10 @@ class _Hits:
         """``(attack lost by the median hit, peak over average of the loudest stretches)``; ``x`` and ``curve`` are the
         judged ``samples`` only."""
         env, power = self._bins(x, curve)
-        lost = float(np.median(self.before - attack_crest_db(env, self.onsets))) if len(self.onsets) else 0.0
+        if not len(self.onsets):
+            return 0.0, self._crest(env, power)
+        change = self.before - attack_crest_db(env, self.onsets)
+        lost = float(max(np.median(change), np.median(change[self.strong])))
         return lost, self._crest(env, power)
 
     def kept(self, x: np.ndarray, curve: np.ndarray | None = None) -> bool:

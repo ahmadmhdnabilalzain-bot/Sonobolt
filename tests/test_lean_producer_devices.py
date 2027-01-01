@@ -548,6 +548,27 @@ def test_a_long_part_is_judged_on_its_loud_stretches_and_holds_there():
     assert before[0] - after[0] <= 1.2 and after[1] >= 8.9
 
 
+def test_many_quiet_hits_do_not_hide_what_the_loud_ones_lose():
+    def drum(amp, body):                                                # a 3 ms spike on a body: what a limiter cuts
+        t = np.arange(RATE // 10) / RATE
+        v = body * np.sin(2 * np.pi * 180 * t)
+        v[:132] += amp * np.sin(2 * np.pi * 900 * t[:132])
+        return np.repeat(v[:, None], 2, axis=1).astype(np.float32)
+
+    x = noise(12.0, 0.003, 3) + sine(55, 12.0, 0.01)
+    loud = []
+    for k in range(94):                                                 # a hit each eighth; one in four is a kick's size
+        a = k * RATE // 8 + 2000
+        x[a:a + RATE // 10] += drum(0.9, 0.15) if k % 4 == 0 else drum(0.12, 0.02)
+        if k % 4 == 0:
+            loud.append(a // round(RATE / 1000))                       # its 1 ms bin, as the meter counts them
+    m = d.master("club", lufs=-6, max_limit_db=18, least_crest_db=0)
+    y = d.run(m, x)
+    from djai.lean.mastering import _env_1ms, attack_crest_db
+    before, after = (attack_crest_db(_env_1ms((v / np.abs(x).max()).astype(np.float32), RATE), np.array(loud)) for v in (x, y))
+    assert m.report["held_by_the_hits"] and float(np.median(before - after)) <= 1.3
+
+
 def test_no_drum_chain_clips():
     from djai.lean.producer.devices_presets import chain_for
     for style in d.STYLES:
