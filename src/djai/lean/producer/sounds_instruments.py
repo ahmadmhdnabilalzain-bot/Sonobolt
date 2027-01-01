@@ -34,6 +34,7 @@ LEGATO_GAP, LEGATO_LAP, CROSS = 0.03, 0.09, 0.06      # seconds
 LONGEST = 14.0                                        # seconds kept of a recording
 HARMONICS = range(1, 9)                               # the overtones the tuner looks at
 BEFORE = 0.006                                        # seconds kept before a recording is half way up
+SOFT_S = 0.02                                         # the swell of the lightest note where only one strength is recorded
 
 
 @dataclass(frozen=True)
@@ -406,7 +407,9 @@ def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.n
                 y = (y - (1.0 - 10 ** (-cut_db / 20)) * high).astype(np.float32)
             if i in bends:
                 y = _bent(y, rate, *bends[i], hold)
-            rise = int(max(CROSS if i in slurred else attack, 0.0) * rate)
+            # one strength recorded: a light note is duller (above) and speaks a little later, as a light hand does
+            soft = SOFT_S * (1.0 - min(max(e.velocity, 0.0), 1.0)) if inst.touch else 0.0
+            rise = int(max(CROSS if i in slurred else max(attack, soft), 0.0) * rate)
             if rise:
                 n = min(rise, len(y))
                 y[:n] *= np.sin(np.linspace(0, np.pi / 2, rise, dtype=np.float32)[:n])[:, None] if i in slurred else \
@@ -453,7 +456,7 @@ INSTRUMENTS = [
     Inst("organ.pipe", "chords", "full pipe organ, held: big wide chords under a break", _v(_one(KEYS, "organ")), 36, 84, loop=True, release=0.15,
          onset=-20),
     Inst("organ.accordion", "lead", "button accordion, held: folk and shaabi-like hooks", _v(_one("inst_accordion", "accordion")), 47, 82,
-         loop=True, release=0.08, onset=-20),
+         loop=True, release=0.08, onset=-20, touch=5.0),
     Inst("strings.section", "texture", "string section, bowed and held: pads and swells under the voice",
          _v(_one(STRINGS, "cellos", 0, 55), _one(STRINGS, "violas", 55, 64), _one(STRINGS, "violins", 64, 128)), 36, 86, loop=True, release=0.35, onset=-16),
     Inst("strings.stabs", "chords", "string section, short bow: driving ostinatos and hits",
@@ -478,7 +481,7 @@ INSTRUMENTS = [
     Inst("lute.sitar_slide", "lead", "sitar sliding into each note: ornament for the ends of phrases", _v(_one("inst_sitar", "sitar_slide")),
          48, 81, release=0.35, borrow=2, touch=7.0, bright=-4.0, hand="pluck"),
     Inst("wind.bamboo", "lead", "bamboo flute, high and breathy; not a ney or a bansuri", _v(_one("inst_bamboo", "bamboo")), 70, 92, loop=True,
-         legato=True, release=0.14, onset=-18, bright=-3.0, hand="wind", ornament=0.7),
+         legato=True, release=0.14, onset=-18, bright=-3.0, hand="wind", ornament=0.7, touch=5.0),
     Inst("mallet.balafon", "lead", "West African balafon, dry wooden keys with a buzz: afro hooks", _v(_one("inst_balafon", "balafon")),
          55, 96, release=0.3, bars=True, bright=-3.0, hand="bar", ornament=0.3),
     Inst("mallet.balafon_muted", "lead", "balafon with the keys damped: short knocks for busy figures", _v(_one("inst_balafon", "balafon_muted")),

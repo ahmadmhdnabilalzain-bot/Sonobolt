@@ -326,3 +326,14 @@ Demo beat, drop without the singer, qanun leading with the hook, share of what l
   11 %, so cutting it changes nothing. Kick -6 dB at 150 to 500 Hz: +2.3 (99), +1.9 (100); -9 dB: +2.9, +2.6. Drum bus
   -4 dB: +3.9, +3.5. The drums are production's and the hits builder's; nothing was changed.
 
+### Second strengths and takes (looked once, 1 January 2027)
+
+| Instrument | Recorded now | Found | Made where not recorded |
+|---|---|---|---|
+| `strings.violin` | 15 notes, **2 strengths** (soft and loud added), 1 take | VSCO 2 CE, CC0, same commit; it also has a real tremolo set, not used yet | a repeated note from the neighbour's recording |
+| `zither.tranh` | 16 notes, **3 strengths** (f and ff added), 1 take | VCSL, CC0, same commit; tremolo, vibrato and glissando sets not used yet | as above |
+| `zither.qanun`, `lute.sitar` | 1 strength, 1 take | nothing further in the sources we may use | softer notes duller and up to 20 ms slower to speak, neighbour's recording on a repeat, timing within 10 ms, pitch within 4 cents |
+| `organ.accordion`, `wind.bamboo` | 1 strength, 1 take | nothing further (the accordion has release noises; the flute two trills) | as above, without the pitch and timing differences on the accordion |
+
+The usual fetch is now about 500 MB. Nothing of it has been heard.
+

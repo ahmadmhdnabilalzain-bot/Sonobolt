@@ -192,7 +192,7 @@ def test_the_usual_fetch_is_the_core_and_all_is_asked_for(monkeypatch):
     assert asked == [list(packs.CORE_PACKS), list(packs.CORE_PACKS), None, ["inst_choir", "inst_wurli"]]
     assert set(packs.CORE_PACKS) <= set(packs.packs()) and all(p.startswith("inst_") for p in packs.CORE_PACKS)
     core = sum(f.bytes for p in packs.CORE_PACKS for f in packs.packs()[p].files.values())
-    assert 350e6 < core < 480e6
+    assert 350e6 < core < 550e6
     assert {"piano.house", "strings.section", "strings.violin", "wind.flute", "zither.tranh"} <= {
         i.name for i in sounds_instruments.INSTRUMENTS if {p for v in i.voices for p, _, _, _ in v} <= set(packs.CORE_PACKS)}
 

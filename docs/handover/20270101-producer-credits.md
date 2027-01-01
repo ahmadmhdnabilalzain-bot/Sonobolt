@@ -47,7 +47,7 @@ decide (the other, VocalSet, was read at its source once zenodo.org was allowed)
    (`docs/SOUND-SOURCES-20261228.md`). Taking the five `tabla_*` sounds out is a change to `hits.json` and its pack list.
 
 ## Fetch and set-up
-    python -m djai.lean.producer.packs fetch          # CORE_PACKS, about 440 MB
+    python -m djai.lean.producer.packs fetch          # CORE_PACKS, about 500 MB
     python -m djai.lean.producer.packs fetch all      # every pack, about 1.2 GB (the choir downloads about 175 MB to keep 3)
     python -m djai.lean.producer.packs fetch NAME ... # those
 

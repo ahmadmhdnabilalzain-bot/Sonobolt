@@ -214,8 +214,10 @@ def sung(material, originals: Sequence[str] = (), *, most: int = 6) -> dict:
         points = fit.oriental if oriental else fit.western
         notes, layers, takes = takes_of(inst)
         reasons = [fit.character, f"speaks in {1000 * attack:.0f} ms against notes of {1000 * short:.0f} ms and more",
-                   f"{notes} recorded notes, {layers} loudness layer{'s' if layers > 1 else ''}, "
-                   + (f"{takes} takes" if takes > 1 else "one take only: a repeated note borrows its neighbour's recording")]
+                   f"recorded: {notes} notes at {layers} strength{'s' if layers > 1 else ''}, {takes} take{'s' if takes > 1 else ''}; made: "
+                   + ", ".join((["softer notes duller and slower to speak"] if layers == 1 and inst.touch else [])
+                               + (["a repeated note from the neighbour's recording"] if takes == 1 else [])
+                               + ["small differences of timing and pitch" if inst.hand else "nothing else"])]
         if fit.family in heard:
             points += 2.0
             reasons.append("the original plays an instrument of its family")
