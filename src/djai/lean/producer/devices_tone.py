@@ -160,3 +160,37 @@ class Width(Strip):
             new += (s["high_width"] - 1) * (new - low_band(new, s["high_hz"], self.rate))
         move = new - side
         return x + np.stack((move, -move), axis=1)
+
+
+class MidSide(Strip):
+    kind = "midside"
+    words = "the middle and the sides apart: an EQ for each, and the width of lows, middle and highs each on its own"
+    PARAMS = {
+        "mid_bands": Data((), "bells on the middle [[hz, db, q], ...]", _bands),
+        "side_bands": Data((), "bells on the sides [[hz, db, q], ...]", _bands),
+        "low_hz": Num(60, 1000, 250, "where the low band of the width ends"),
+        "high_hz": Num(1000, 12000, 4000, "where the high band begins"),
+        "width_low": Num(0, 2, 1, "0 mono, 1 as it is"),
+        "width_mid": Num(0, 2, 1),
+        "width_high": Num(0, 2, 1),
+    }
+
+    def apply(self, x):
+        s = self.set
+        mid, side = (x[:, 0] + x[:, 1]) / 2, (x[:, 0] - x[:, 1]) / 2
+        new_mid, new_side = mid, side
+        for bands, which in ((s["mid_bands"], "mid"), (s["side_bands"], "side")):
+            rows = [rbj("bell", hz, q, db, self.rate) for hz, db, q in bands if db != 0]
+            if rows and which == "mid":
+                new_mid = sosfilt(np.stack(rows), mid)
+            elif rows:
+                new_side = sosfilt(np.stack(rows), side)
+        widths = (s["width_low"], s["width_mid"], s["width_high"])
+        if widths != (1, 1, 1) and np.any(new_side):
+            low = low_band(new_side, s["low_hz"], self.rate)
+            high = new_side - low_band(new_side, s["high_hz"], self.rate)
+            new_side = new_side + (widths[0] - 1) * low + (widths[1] - 1) * (new_side - low - high) + (widths[2] - 1) * high
+        if new_mid is mid and new_side is side:
+            return x
+        dm, ds = new_mid - mid, new_side - side
+        return x + np.stack((dm + ds, dm - ds), axis=1)

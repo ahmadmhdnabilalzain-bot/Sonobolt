@@ -105,6 +105,11 @@ def test_the_recording_is_treated_lightly(change, said):
     assert said in faults(score_(tracks={"recording": recording}))
 
 
+def test_the_recording_s_bus_may_not_saturate_it():
+    buses = {"music": {"tracks": ["recorded hook"], "strip": [{"kind": "saturation", "drive_db": 3}]}}
+    assert "saturation" in faults(score_(buses=buses))
+
+
 # ---- under the singer ----
 def test_new_chords_play_only_in_the_drops():
     pad = {"name": "pad", "sound": "pad.warm", "play": [{"notes": [[1, 1, 16, "A3"]], "bars": 1, "from": 9, "to": 25}]}
@@ -133,21 +138,47 @@ def test_new_bass_is_the_song_s_own_line():
     assert "not the song's bass line" not in faults(score_(tracks={"bass": as_tune}), on_the_bass)
 
 
+def test_a_passage_of_the_song_s_bass_may_be_looped():
+    line = LINE.copy()
+    four = np.random.default_rng(1).integers(28, 40, 4 * 16).astype(float)      # four bars that come only once
+    line[:len(four)] = four
+    notes = [[bar, step, length, pitch, 0.9] for turn in range(4) for bar_, step, length, pitch, _ in style_rules.bass_clip(line, 1, 5)
+             for bar in [bar_ + 4 * turn]]
+    loop = {"name": "bass", "sound": "bass.festival", "play": [{"notes": notes, "bars": 16, "from": 9, "to": 25}]}
+    assert "bass line" not in "\n".join(style_rules.faults(score_(tracks={"bass": loop}), song(), line=line))
+
+
 def test_the_line_s_own_clip_is_the_song_s_line():
     assert style_rules.bass_clip(LINE, 9, 10) == BASS
 
 
 # ---- the form ----
-def test_there_is_one_build_of_four_bars():
-    score = score_()
-    score["sections"][0]["kind"] = "build"
-    assert "one build of 4 bars" in faults(score)
+def _drums_only_build(bars=8):
+    sections = score_()["sections"]
+    sections[0] = {"name": "first build", "kind": "build", "from": 1, "to": 1 + bars, "energy": 0.6}
+    sections[1:1] = [] if bars == 8 else [{"name": "gap", "kind": "break", "from": 1 + bars, "to": 9, "energy": 0.4}]
+    return score_(sections=sections, fx=[{"kind": "silence", "from": bars + 0.5, "to": bars + 1}, {"kind": "silence", "from": 28.75, "to": 29}])
 
 
-def test_the_build_cuts_the_singer_in_halves_and_ends_in_a_silent_beat():
-    whole = {"name": "voice", "part": "voice", "play": [take(9, 25, 9), take(17, 21, 25)]}
-    assert "a half, a quarter and an eighth" in faults(score_(tracks={"voice": whole}))
-    assert "a silent beat" in faults(score_(fx=[]))
+def test_builds_are_of_four_eight_or_sixteen_bars():
+    assert "build" not in faults(_drums_only_build(8))                                # two builds may stand
+    assert "4, 8 or 16 bars" in faults(_drums_only_build(6))
+    sections = score_()["sections"]
+    sections[2]["kind"] = "break"
+    assert "has no build" in faults(score_(sections=sections))
+
+
+def test_a_build_that_loops_the_singer_cuts_it_in_halves():
+    again = {"name": "voice", "part": "voice", "play": [take(9, 25, 9), *[take(17, 18, 25 + k) for k in range(4)]]}
+    assert "a half, a quarter and an eighth" in faults(score_(tracks={"voice": again}))
+    on = {"name": "voice", "part": "voice", "play": [take(9, 25, 9), take(25, 29, 25)]}           # they sing on through it
+    assert "a half, a quarter" not in faults(score_(tracks={"voice": on}))
+
+
+def test_a_build_ends_in_a_hole():
+    assert "end it in a hole" in faults(score_(fx=[]))
+    assert "end it in a hole" in faults(score_(fx=[{"kind": "silence", "from": 25, "to": 29}]))
+    assert "hole" not in faults(score_(fx=[{"kind": "silence", "from": 28.5, "to": 29, "but": ["voice"]}]))
 
 
 def test_the_song_keeps_its_order():
