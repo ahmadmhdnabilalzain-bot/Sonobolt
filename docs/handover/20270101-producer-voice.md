@@ -161,11 +161,20 @@ Songs 66 (at 128) and 99 (at 125); nothing heard.
   96.85 the voice is 15 and 21 dB under loud, so no pause is found there.
 - **Stray notes:** none found on 66 (39 held notes) or 99 (93). The correction has run on made signals only.
 
+## A take never loses the singer
+An end of a take trims at most the one word or bit of a syllable it cuts (0.45 s at most); a span inside a long phrase
+plays and `remarks` says it starts or ends inside a phrase, with the nearest pause. If cleaning and cutting would still
+leave a span 20 dB or more under its stem (where the stem is audible), it plays as the splitter gave it, stretched whole.
+The test for this found a real hole: at a big tempo change, singing too quiet to count as a phrase was dropped. Song 33
+(the ears builder's report of a nearly silent take) was not reproduced on the current code: of all 2, 4 and 8 bar spans
+with word timings, only those from bar 31 lose more than 8 dB (15 to 16), being one cut word's tail before six silent
+bars. The report probably came from an older join.
+
 ## Loops and chops (board row 10)
 `voice_loops`: lines run from pause to pause (0.5 to 4.25 bars), ranked by: comes back, on the hook or chorus, strong,
-clearly pitched, no music leaking round it, short, starts on or just before a beat. Shapes: whole then halved, call and
-answer (the song's `hook` on `lead.pluck`), chopped syllables, held word, and an 8-bar build of 1, 1/2, 1/4, 1/8 bar
-loops. The halved line and the chops cut inside a line, at a syllable. `lower` adds a copy 3 to 5 semitones under.
+clearly pitched, no music leaking round it, 1.5 to 2.5 bars, starts on or just before a beat. Shapes: whole then halved,
+call and answer (the song's own melody at its hook, else the hook on a recorded instrument; never a synth), chopped
+syllables, held word, and a build of 4, 8 or 16 bars in two variants. Names end in the drop's bar. The halved line and the chops cut inside a line, at a syllable. `lower` adds a copy 3 to 5 semitones under.
 
 On songs 66, 99 and 100: four candidates each (of 110, 46 and 19 lines), none cut in singing at either end, on the cleaned
 voice or the untouched split; every shape of the best line passes `score.check` and renders (the answer track was left

@@ -44,6 +44,7 @@ VOICE_PARTS = ("voice", "lead", "backing")
 DRUM_ROLES = ("kick", "snare", "hats", "percussion")
 SINGER_MOST = 2                                  # semitones the singer may be moved without a reason in the score
 LENGTH_S = 0.25                                  # how far a version's length may be from what its bars say
+NOTES_IN_KEY, TUNING_CENTS = 0.85, 25            # share of the new notes' time inside the singer's key; how far their tuning may be
 MELODY = ("hook", "sung", "riff", "verse")          # which of the played tunes counts as "the melody"
 PARTS = {"voice": "The singer", "drums": "Drums", "bass": "Bass", "melody": "Melody instruments"}
 GM_DRUM = {"kick": 36, "snare": 38, "hats": 42, "percussion": 39}
@@ -259,6 +260,32 @@ def same_key(found: dict, claimed: str, signature) -> bool:
     heard = [found.get("key")] + ([(found.get("runner_up") or {}).get("key") if isinstance(found.get("runner_up"), dict) else found.get("runner_up")]
                                   if found.get("confidence", 1.0) < 0.15 else [])
     return any(k and signature(k) is not None and signature(k) == signature(claimed) for k in heard)
+
+
+def fifth_off(found: dict, claimed: str | None, signature) -> bool:
+    """The reader heard a key a fifth away from the claimed one, with the claimed one as its second reading: what a sound with
+    strong overtones does to it."""
+    runner = found.get("runner_up")
+    a, b = signature(found.get("key")), signature(claimed)
+    return a is not None and b is not None and (a - b) % 12 in (5, 7) and signature(runner.get("key") if isinstance(runner, dict) else runner) == b
+
+
+def notes_in_key(score: dict, material, studio, move: float) -> tuple[float, int] | None:
+    """``(share, notes)``: of the time the new pitched notes sound, how much lies in the song's key moved by ``move`` semitones
+    as the singer is (a minor key takes its raised seventh too); None where the song's key is not read."""
+    sig = studio.signature(material.key)
+    if sig is None:
+        return None
+    scale = {(sig + move + step) % 12 for step in (0, 2, 4, 5, 7, 9, 11, *([8] if "min" in material.key.lower() else []))}
+    clock, inside, total, count = studio.clock(float(score["bpm"]), material.rate), 0.0, 0.0, 0
+    for track in score["tracks"]:
+        sound = studio.sounds().get(track.get("sound"))
+        if sound is None or sound.kind == "drum":
+            continue
+        for n in studio.notes_of(track, sound, score, material, clock, tuned=False):
+            total, count = total + n.length, count + 1
+            inside += n.length * (abs(n.pitch - round(n.pitch)) < 0.25 and round(n.pitch) % 12 in scale)
+    return (inside / total if total else 1.0), count
 
 
 def clicks(x: np.ndarray, rate: int) -> float | None:
@@ -510,10 +537,18 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
         apart = max(((shift - p + 6) % 12 - 6 for p in moves), key=abs)
         check("singer's key", not apart, "the singer and the song's tune on the new instruments are in one key" if not apart else
               f"the new instruments play the song's tune {abs(apart):g} semitones from where the singer sings it")
+    maqam = getattr(material, "maqam", None)
+    written_key = None if maqam else notes_in_key(score, material, studio, moves[0] if moves else 0)
+    if written_key:
+        share, count = written_key
+        check("notes in key", share >= NOTES_IN_KEY, f"{share:.0%} of the time of the {count} new notes lies in the song's key" + (
+            f" moved {moves[0]:+g} with the singer" if moves and moves[0] else "") + f" (at least {NOTES_IN_KEY:.0%})")
+    if any("take" in p for t in score.get("tracks") or [] for p in t.get("play") or []):
+        off_by = float(score.get("cents", 0)) - float(getattr(material, "cents", 0))
+        check("tuning", abs(off_by) <= TUNING_CENTS, f"the new notes are tuned {off_by:+.0f} cents from where the song is (at most {TUNING_CENTS})")
     original = _mono(material.song.read("mix", 0, len(material.song.audio["mix"])))
     remix, remix_rate = sf.read(run / "remix.flac", dtype="float32", always_2d=True)
     keys = {}
-    maqam = getattr(material, "maqam", None)
     for which, x, x_rate, claimed_key, claimed_bpm in (("original", original, rate, material.key, float(material.bpm)),
                                                        ("remix", _mono(remix), remix_rate, score.get("key"), bpm)):
         found, tempo = estimate_key(x, x_rate), studio.tempo(x, x_rate)
@@ -521,8 +556,13 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
         if maqam:
             check(f"key of the {which}", True, f"the song is in a maqam ({maqam['name']}): its key is not checked in twelve notes")
         else:
-            check(f"key of the {which}", claimed_key and same_key(found, claimed_key, studio.signature),
-                  f"heard {found.get('key')}, claimed {claimed_key}")
+            same = bool(claimed_key) and same_key(found, claimed_key, studio.signature)
+            # the reader alone against the notes: a fifth heard where overtones are strong is not a moved remix
+            unsure = (not same and which == "remix" and fifth_off(found, claimed_key, studio.signature)
+                      and all(c["ok"] for c in checks if c["name"] in ("notes in key", "tuning", "singer's key")))
+            keys[which]["unsure"] = unsure
+            check(f"key of the {which}", same or unsure, ("unsure: " if unsure else "") + f"heard {found.get('key')}, claimed {claimed_key}" + (
+                ", its second reading; the notes we wrote are in the key" if unsure else ""))
         check(f"tempo of the {which}", same_tempo(tempo, claimed_bpm), f"heard {tempo:.1f} BPM, claimed {claimed_bpm:g}")
 
     if any(not c["ok"] for c in checks):                     # the versions take several renders: not for a remix already refused
@@ -573,7 +613,8 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
         _mp3(x, remix_rate if stem == "1_remix" else rate, work / f"{stem}.mp3")
     for name_, data in midis.items():
         (work / f"{name_}.mid").write_bytes(data)
-    said = [f"{title}: key {keys[w]['key_heard']} (claimed {keys[w]['key_claimed']}), tempo {keys[w]['tempo_heard']:.1f} BPM (claimed {keys[w]['tempo_claimed']:g})"
+    said = [f"{title}: key {keys[w]['key_heard']} (claimed {keys[w]['key_claimed']}{', unsure: the claimed key is the second reading' if keys[w].get('unsure') else ''}), "
+            f"tempo {keys[w]['tempo_heard']:.1f} BPM (claimed {keys[w]['tempo_claimed']:g})"
             for w, title in (("original", "The song before"), ("remix", "The remix"))]
     line = "the line the singer sings" if tune.part in VOICE_PARTS else "the instrument's own figure"
     shown = [f"Melody shown: {line}, played in the remix by {new_track['sound'].split('.')[-1].replace('_', ' ')}."]
