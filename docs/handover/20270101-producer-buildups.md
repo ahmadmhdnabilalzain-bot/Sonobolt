@@ -9,15 +9,19 @@ tune, chords, not_like, seed)`. It returns the tracks, effects and chops of one 
 worked examples (`worked_buildup`) are gone: they stopped the beat and cut to silence.
 
 - **Nine driving kinds:** `snare`, `hand_drums`, `toms`, `chord_pulse`, `swell`, `riff`, `loop`, `held_word`, `tease`.\n- **One quiet kind:** `widen_then_alone` (below).
-- **In every one:** kick, clap and hat run on, quieter than in a drop, and the kick's high-pass climbs 30, 60, 110, 180,
-  300 Hz; a chord bed opens under it and stays, 6 dB lower, through the hole; the body stops at the hole (half a bar in a 4 bar
-  build, else one bar).
+- **In every driving one:** kick, clap and hat run on, quieter than in a drop; the kick's high-pass climbs 30, 60, 110,
+  180, 300 Hz; the song's own "music" runs underneath (`music_bar`), compressed, high-passed with the kick and lower in the
+  hole; the body stops at the hole (half a bar in a 4 bar build, else one bar).
 - **Off the shelf, three or four a build:** noise riser, pitched riser, reverse hit, reversed voice, falling sweep, echo
   throw, growing room, climbing roll, sub drop, crash, impact.
 - **Afro house and amapiano:** no snare roll and no impact unless asked; three effects.
 
-The producer has to end his own kick, clap, hats and bass where a build begins. The build brings a bass only when `chords`
-are given.
+The producer has to end his own kick, clap, hats and bass where a build begins.
+
+**Only the song's own chords** (the lead's decision): `chords` are those the song has at those bars, moved to remix bars
+(`chords_under`). Without them a build writes no chord and no bass, `chord_pulse` and `swell` are not to be had, and without
+`music_bar` either there is no bed and no quiet kind. Where chords change often a build is more than the agent shows of one
+tool, so `build_up` hands it over in pieces (`piece=2`), which lose nothing.
 
 ## For the checks builder
 
@@ -65,13 +69,29 @@ bring it back every 2 bars, then 1, a half, a quarter, opening and with more ech
 reverse hit, an echo on the last word or one empty beat, never the same twice in a row and never over a sung word.
 `turns.bare_borders(score)` names the borders with nothing; nothing calls it yet.
 
-## To listen
+## The listening test: void, and the last of its kind
 
-    python -m djai.lean.producer.buildups_judge SONG_FOLDER OUT --reference RELEASED.wav [--reference ...] [--kinds a,b]
+The lead asked an AI listener about ten kinds on song 66 beside three released passages and the build the owner refused
+(last 4 bars of each build and first 4 of the drop; 92 answers). By rules fixed before, the set is **void**: the second clip
+was chosen 73 of 92 times (79 %, limit 65) and no kind beat the refused build both ways round (7 needed). It is no evidence
+for or against any kind. The listener also times out over about 40 s of sound. The listening path is out of `buildups_judge`;
+do not spend on one again. What decides: the released ranges, then the owner's ear.
 
-Each build with 8 bars before and 8 after at -14 LUFS, and `clips.json` with every pair in both orders. It hears nothing. The
-lead's pass rule: at least three kinds win a third or more of their answers against released passages and are no longer called
-dry, thin or artificial; kinds that fail stay out of the default choice.
+    python -m djai.lean.producer.buildups_judge SONG_FOLDER OUT [--kinds a,b]      # figures and one wav a kind
+
+## Decided by the lead
+
+The lead read all seven released remixes bar by bar (18 drops): **the bass is out before every one**, 2 to 30 bars (median
+8), 7 to 33 dB under the drop; the whole build lies 3 to 9 dB under the drop; treble over 5 kHz rises in six of the 18 and
+is level in the rest. So `build_up`'s `lows` is **`early`** (out for the whole build, the default), **`late`** (the last two
+bars: a short or second build, and the quiet kind) or **`stays`** (only with a reason). A last-bar fall and true silence
+(for a beat, at most a bar) are choices. The owner's rules: not under 8 bars without a reason, not dry, things that grow,
+the first build unlike the second. Chords in a build are the song's own there.
+
+`section_turns` also gives `bass_out`: one bar without bass every 32 bars of long singing, and at the 8th bar of a long
+drop (the turn, where the voice builder's "turn" line goes), with the `bass_highpass` moves that do it.
+
+`style_rules` still asks for an fx "silence" at a build's end and allows new chords only in drops, until its owner changes it.
 
 ## Where it misses
 
