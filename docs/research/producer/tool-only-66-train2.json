@@ -198,7 +198,7 @@
     "bass line",
     "bass line top"
    ],
-   "level": 0,
+   "level": 3.3,
    "strip": [
     {
      "kind": "glue"
@@ -2263,8 +2263,7 @@
     "by": "kick",
     "depth_db": 2,
     "beats": 0.4
-   },
-   "level": 3
+   }
   },
   {
    "name": "voice",
@@ -3566,6 +3565,6 @@
   }
  ],
  "master": {
-  "lufs": -9.5
+  "lufs": -8.5
  }
 }

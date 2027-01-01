@@ -101,3 +101,25 @@ New gaps seen in this round:
 - N4. The form's takes under the singer are the "melody" part, which carries the old drums; "music" did no better.
 - N5. The kit kick it names peaks so high that the master stops at -13.5 LUFS until the drum bus is clipped as the style
   manual advises; nothing does that for him.
+
+## Third round: on train 2 at `3df6d01a`
+
+The same file, `tool-only-66-train2.json`, now holds this round. Master back to the style's -8.5, the hook not raised, the
+takes under the singer as the form names them. The join's full suites were still running on this head. Not in it: the
+build-up fix for bass tracks (`b8f99d8a`), the voice plans (`adbfe752`). "Before" is the second round.
+
+| Fault | Tool that made it | Before | After | Who owns it |
+| --- | --- | --- | --- | --- |
+| `limiter` | drum peaks in the master | 1.4 to 1.5 dB of attack lost | gone | devices |
+| `kick_sound` | the check | Bb not held at bar 80 | the same; asked to be a remark only | hits |
+| `flam` | old drums in the takes | 91 hits | 91 hits, typical 29 ms | style-club, material |
+| `old_drums` | takes under the singer | 7 % at bar 68 | the same | style-club, material |
+| `old_drums_quiet` | takes under the singer | 44 % at bar 88 | the same | style-club, material |
+| `pitch_clash` | `bass_line` top layer | 40 % | 40 %, with `3746f3f8` in | bass |
+| `lead_share` | level of the recorded hook | 4 dB under the drums, hook raised 3 | 7 dB under, hook not raised | hits, instruments |
+| `tone` | kick and bass in the drops | 63 Hz at -3 dB | -3 to -4 dB | bass, hits |
+
+Seven faults, from eight. The master reached -9.5 against -8.5 asked, no fault.
+
+Also seen: `kick_choice` with `chords=` tunes to A for a home chord F, because the score writes chords only in the drops and
+the last one stands until the next drop (hits). Asked without them it gives Bb at 58 Hz, which was taken.
