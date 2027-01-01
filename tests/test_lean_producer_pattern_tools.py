@@ -299,3 +299,41 @@ def test_manual_names_every_tool():
     text = pt.manual()
     assert all(name in text for name in pt.TOOLS) and len(pt.TOOLS) >= 15
     assert all(f.__doc__ for f in pt.TOOLS.values())
+
+
+# ---- what is asked wrongly is said in words ------------------------------------------------------------------------------
+
+def test_a_place_that_is_not_there_is_said():
+    for call in (lambda: pt.drop_hits("x...............", at=[[2, 1]]), lambda: pt.drop_hits("x...............", at=[[1, 17]]),
+                 lambda: pt.ratchet("x...............", at=[[1, 5]]), lambda: pt.ratchet("x...............", at=[[3, 1]])):
+        with pytest.raises(ValueError, match="bar"):
+            call()
+
+
+def test_a_play_without_notes_is_said():
+    with pytest.raises(ValueError, match="notes"):
+        pt.strum({"tune": "hook", "from": 1, "to": 5})
+
+
+def test_the_leading_note_of_a_bass_stays_over_its_floor():
+    play = pt.bass_follow([[1, "Am"], [2, "E"]], 1, 3, rhythm="x...x...x...x...", degrees=["8"], approach=True)
+    assert min(midis(play["notes"])) >= 28
+    low = pt.bass_follow([[1, "C"], [2, "E"]], 1, 3, rhythm="x...x...x...x...", approach=True)
+    assert midis(low["notes"])[3] >= 28
+
+
+def test_sus_alone_is_sus4():
+    assert pt.voice_chord("Gsus") == pt.voice_chord("Gsus4")
+
+
+def test_every_chord_has_room_in_the_default_range():
+    for root in pt.NAMES:
+        for kind in pt.CHORD_KINDS:
+            for over in ("", "/E", "/B"):
+                for style in pt.VOICINGS:
+                    assert pt.voice_chord(root + kind + over, style)
+
+
+def test_a_double_fill_also_thickens_a_line_of_eighths():
+    got = pt.fill("x.x.x.x.x.x.x.x.", every=4, kind="double")
+    assert got.split("|")[3] == "x.x.x.x.x.x.xoxo"

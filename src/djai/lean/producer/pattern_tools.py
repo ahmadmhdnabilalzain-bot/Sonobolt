@@ -28,8 +28,9 @@ CHORD_KINDS = {**QUALITY_INTERVALS, "6": (0, 4, 7, 9), "m6": (0, 3, 7, 9), "9": 
                "maj9": (0, 4, 7, 11, 14), "add9": (0, 4, 7, 14), "madd9": (0, 3, 7, 14), "m7b5": (0, 3, 6, 10),
                "dim7": (0, 3, 6, 9), "7sus4": (0, 5, 7, 10), "11": (0, 7, 10, 14, 17), "m11": (0, 3, 7, 10, 14, 17),
                "13": (0, 4, 10, 14, 21)}
-_ALIASES = {"min": "m", "-": "m", "maj": "", "M7": "maj7", "min7": "m7"}
+_ALIASES = {"min": "m", "-": "m", "maj": "", "M7": "maj7", "min7": "m7", "sus": "sus4"}
 VOICINGS = ("close", "open", "drop2", "spread")
+RANGE, WIDE_RANGE = ("C3", "E5"), ("C2", "A5")      # where a chord may lie when not told: "spread" needs the wide one
 MAJOR, MINOR = (0, 200, 400, 500, 700, 900, 1100), (0, 200, 300, 500, 700, 800, 1000)
 PHRYGIAN = (0, 100, 300, 500, 700, 800, 1000)
 SCALES = {"major": MAJOR, "minor": MINOR, "harmonic minor": (0, 200, 300, 500, 700, 800, 1100),
@@ -55,6 +56,8 @@ def name(pitch: float) -> str:
 # Inside, a note is [sixteenths from the clip's start, length, MIDI number, velocity].
 
 def _read(clip: dict) -> list[list[float]]:
+    if "notes" not in clip or "bars" not in clip:
+        raise ValueError("this needs a clip with \"notes\" and \"bars\" (a pattern, take or tune play is not one)")
     return [[(n[0] - 1) * STEPS + n[1] - 1, n[2], midi(n[3]), n[4] if len(n) > 4 else 0.8] for n in clip["notes"]]
 
 
@@ -125,20 +128,24 @@ def _shapes(intervals: tuple, style: str) -> list[list[int]]:
     return out
 
 
-def _voice(chord: str, style: str, low: float, high: float, prev: list | None) -> list[int]:
+def _voice(chord: str, style: str, low: str | None, high: str | None, prev: list | None) -> list[int]:
     if style not in VOICINGS:
         raise ValueError(f"style is one of {', '.join(VOICINGS)}")
+    usual = WIDE_RANGE if style == "spread" else RANGE
+    floor, high = midi(low or usual[0]), midi(high or usual[1])
+    under = floor if low else midi("C2")            # with no limit given, an added slash bass may lie under the usual floor
     root, intervals, bass = _chord(chord)
     found = []
     for shape in _shapes(intervals, style):
         for octave in range(11):
             notes = [12 * octave + root + i for i in shape]
-            if bass is not None and notes[0] % 12 != bass:
+            added = bass is not None and notes[0] % 12 != bass
+            if added:
                 notes = [notes[0] - (notes[0] - bass) % 12] + notes
-            if low <= notes[0] and max(notes) <= high:
+            if under <= notes[0] and floor <= notes[added] and max(notes) <= high:
                 found.append(notes)
     if not found:
-        raise ValueError(f"no room for {chord} ({style}) between {name(low)} and {name(high)}")
+        raise ValueError(f"no room for {chord} ({style}) between {name(floor)} and {name(high)}")
 
     def moved(notes):
         if not prev:
@@ -148,15 +155,16 @@ def _voice(chord: str, style: str, low: float, high: float, prev: list | None) -
             return sum(abs(x - y) for x, y in zip(a, b))
         return (sum(min(abs(x - y) for y in b) for x in a) + sum(min(abs(x - y) for x in a) for y in b)) / 2
 
-    return min(found, key=lambda n: (moved(n), abs(sum(n) / len(n) - (low + high) / 2)))
+    return min(found, key=lambda n: (moved(n), abs(sum(n) / len(n) - (floor + high) / 2)))
 
 
-def voice_chord(chord: str, style: str = "close", low: str = "C3", high: str = "C5", prev: list | None = None) -> list[str]:
+def voice_chord(chord: str, style: str = "close", low: str | None = None, high: str | None = None, prev: list | None = None) -> list[str]:
     """A chord name as pitches, lowest first. style: "close" (within an octave), "open" (the second voice an octave up),
     "drop2" (the second voice from the top an octave down), "spread" (root, fifth, the rest an octave higher: wide, for pads).
     Give ``prev``, the pitches of the chord before, and it takes the inversion that moves the voices least. Nothing goes
-    under ``low`` or over ``high``. A slash chord ("C/E") keeps its bass at the bottom."""
-    return [name(p) for p in _voice(chord, style, midi(low), midi(high), [midi(p) for p in prev] if prev else None)]
+    under ``low`` or over ``high`` (usually C3 to E5; C2 to A5 for "spread"). A slash chord ("C/E") keeps its bass at the bottom,
+    which may go down to C2 when no ``low`` is given."""
+    return [name(p) for p in _voice(chord, style, low, high, [midi(p) for p in prev] if prev else None)]
 
 
 def _spans(chords: list, start: float, stop: float) -> list[tuple[float, float, str]]:
@@ -167,7 +175,7 @@ def _spans(chords: list, start: float, stop: float) -> list[tuple[float, float, 
             for (a, c), b in zip(rows, ends) if max(a, start) < min(b, stop)]
 
 
-def chords_clip(chords: list, from_bar: float, to_bar: float, style: str = "close", low: str = "C3", high: str = "C5",
+def chords_clip(chords: list, from_bar: float, to_bar: float, style: str = "close", low: str | None = None, high: str | None = None,
                 rhythm: str | None = None, velocity: float = 0.8) -> dict:
     """A play of notes that follows the score's chords from ``from_bar`` to ``to_bar``, voiced with the least movement from
     chord to chord (see voice_chord). Without ``rhythm`` each chord is held until the next; with one ("..x...x." and the
@@ -178,7 +186,7 @@ def chords_clip(chords: list, from_bar: float, to_bar: float, style: str = "clos
     for a, b, chord in spans:
         if chord == "N":
             continue
-        prev = _voice(chord, style, midi(low), midi(high), prev)
+        prev = _voice(chord, style, low, high, prev)
         inside = [(at, f) for at, f in hits if a <= at < b]
         for i, (at, factor) in enumerate(inside):
             end = inside[i + 1][0] if i + 1 < len(inside) else b
@@ -267,13 +275,17 @@ def _harder(a: str, b: str) -> str:
     return max(a, b, key=ACCENTS.index)
 
 
-def _step(at: list) -> int:
-    return (at[0] - 1) * STEPS + int(at[1]) - 1
+def _step(at: list, flat: list) -> int:
+    """The place in a pattern of [bar, step], both from 1."""
+    bar, step = at
+    if not (1 <= bar <= len(flat) // STEPS and 1 <= step <= STEPS):
+        raise ValueError(f"no bar {bar}, step {step} in a pattern of {len(flat) // STEPS} bars")
+    return (int(bar) - 1) * STEPS + int(step) - 1
 
 
 def fill(pattern: str, every: int = 4, beats: int = 1, kind: str = "roll", seed: int = 0) -> str:
     """A drum pattern with a fill at the end of every ``every`` bars (4, 8, 16), the other bars as they were. The fill takes
-    the last ``beats`` beats. kind: "roll" (sixteenths from ghost to hard), "double" (eighths added), "stop" (silence, so
+    the last ``beats`` beats. kind: "roll" (sixteenths from ghost to hard), "double" (eighths added, or soft sixteenths to a line of eighths), "stop" (silence, so
     the next downbeat lands), "random" (by seed, ending hard)."""
     if not (1 <= beats <= 4 and every >= 1) or kind not in ("roll", "double", "stop", "random"):
         raise ValueError("every is 1 or more, beats 1 to 4, kind roll, double, stop or random")
@@ -285,7 +297,8 @@ def fill(pattern: str, every: int = 4, beats: int = 1, kind: str = "roll", seed:
         if kind == "roll":
             tail = "".join("goxX"[j * 4 // n] for j in range(n))
         elif kind == "double":
-            tail = "".join(_harder(c, "x" if j % 2 == 0 else ".") for j, c in enumerate(tail))
+            more = "x." if "." in tail[::2] else ".o"        # eighths, or sixteenths when the eighths are already there
+            tail = "".join(_harder(c, more[j % 2]) for j, c in enumerate(tail))
         elif kind == "stop":
             tail = "." * n
         else:
@@ -302,7 +315,7 @@ def drop_hits(pattern: str, count: int = 1, seed: int = 0, at: list | None = Non
         there = [i for i, c in enumerate(flat) if c != "." and i]
         gone = _rng(seed, "drop").permutation(there)[:count] if there else []
     else:
-        gone = [_step(a) for a in at]
+        gone = [_step(a, flat) for a in at]
     for i in gone:
         flat[i] = "."
     return _joined(flat)
@@ -328,7 +341,9 @@ def ratchet(clip: dict | str, at: list, repeats: int = 3) -> dict | str:
     if isinstance(clip, str):
         flat = list("".join(_bars(clip)))
         for a in at:
-            first = _step(a)
+            first = _step(a, flat)
+            if flat[first] == ".":
+                raise ValueError(f"no hit at bar {a[0]}, step {a[1]}")
             for k in range(1, repeats):
                 i = first + k
                 if i < len(flat) and i // STEPS == first // STEPS and flat[i] == ".":
