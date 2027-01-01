@@ -1,0 +1,247 @@
+"""Which kick, and how it is set (DJAI-711, row 3 of docs/PRODUCER-MISSING.md).
+
+    python -m djai.lean.producer.kick_choice "G minor" [--bpm 125] [--style club] [--bass bass.sub]
+
+From the key, the chords, the tempo and the style: the style's kick, tuned to the root, fifth or third of the home chord
+that lies between 50 and 65 Hz (49 to 65.5 when none does), its click, body and length checked on the hit itself, lined
+up in phase with the bass note under it and set in level against that bass. A kick without an audible click, without a
+body, ringing over the next beat or on a note outside the chord is refused in words.
+
+The click target is the one measured on a released kick the owner likes (2 to 6 kHz holding about -25 dB of the hit);
+the other limits are our own. **Measured only: none of it says the kick sounds right.**
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from collections.abc import Sequence
+
+import numpy as np
+from scipy.signal import butter, sosfiltfilt
+
+from . import drum_maker, sound_registry
+
+NAMES = ("C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
+_PC = {**{n: i for i, n in enumerate(NAMES)}, "C#": 1, "D#": 3, "Gb": 6, "G#": 8, "A#": 10, "Cb": 11, "B#": 0, "E#": 5, "Fb": 4}
+RATE = 44100
+KIT = {"club": "club", "house": "house", "afro_house": "afro", "amapiano": "amapiano", "reggaeton": "reggaeton", "khaleeji": "khaleeji"}
+MADE = {"club": "punch", "house": "house", "afro": "afro", "amapiano": "amapiano", "reggaeton": "reggaeton", "khaleeji": "punch"}
+MIN_CLICK_DB = {"club": -31.0, "house": -31.0, "afro": -37.0, "amapiano": -40.0, "reggaeton": -31.0, "khaleeji": -31.0}
+SUSTAIN = {"club": 0.7, "house": 0.6, "afro": 0.35, "amapiano": 0.0, "reggaeton": 0.4, "khaleeji": 0.5}
+CLICK = {"club": 0.6, "house": 0.55, "afro": 0.3, "amapiano": 0.15, "reggaeton": 0.6, "khaleeji": 0.55}
+BODY_DB = -20.0         # the low band's level 100 ms after the strike, against its loudest
+NEXT_DB = -18.0         # and just before the next beat
+OVER_DB = 3.0           # the kick's low peak over the bass's
+# rendered through the studio, kick and sub bass landed 1.6 to 1.9 dB short of the estimate: its loudness counts a low bass
+# as quieter than plain RMS does
+RENDERER_DB = 1.7
+
+
+def pitch_class(name: str) -> int:
+    return _PC[name]
+
+
+def _chord(name: str) -> tuple[int, int, int]:
+    """Root, third, fifth (pitch classes) of "G minor", "Bbm7", "F#dim", "Eb"."""
+    m = re.match(r"\s*([A-G](?:#|b)?)\s*(.*)", name)
+    if not m or m[1] not in _PC:
+        raise ValueError(f"no key or chord is called {name!r}")
+    root, rest = _PC[m[1]], m[2].lower()
+    third = 3 if rest.startswith(("min", "dim")) or (rest.startswith("m") and not rest.startswith("maj")) else 4
+    fifth = 6 if rest.startswith("dim") else 7
+    return root, (root + third) % 12, (root + fifth) % 12
+
+
+def triad(key: str) -> set[int]:
+    return set(_chord(key))
+
+
+def home(chords: Sequence) -> str | None:
+    """The chord that holds the most bars of ``[[bar, name], ...]``."""
+    held: dict[str, float] = {}
+    rows = sorted(chords, key=lambda c: c[0])
+    for i, (bar, name) in enumerate(rows):
+        held[name] = held.get(name, 0.0) + max((rows[i + 1][0] - bar) if i + 1 < len(rows) else 1.0, 0.0)
+    return max(held, key=held.get) if held else None
+
+
+def note_for(key: str, chords: Sequence = ()) -> tuple[float, str]:
+    """``(Hz, name)`` of the kick: root, then fifth, then third of the home chord, between 50 and 65 Hz if one is."""
+    root, third, fifth = _chord(home(chords) or key)
+    hz = {m % 12: 440 * 2 ** ((m - 69) / 12) for m in range(31, 37)}           # G1 49.0 to C2 65.4: any triad has a note here
+    order = [pc for pc in (root, fifth, third) if pc in hz]
+    best = next((pc for pc in order if 50 <= hz[pc] <= 65), order[0])
+    return hz[best], NAMES[best]
+
+
+def _mono(x: np.ndarray) -> np.ndarray:
+    return np.asarray(x, np.float64) if x.ndim == 1 else np.asarray(x, np.float64).mean(axis=1)
+
+
+def _band(x, rate, low, high):
+    return sosfiltfilt(butter(4, [low, high], "bandpass", fs=rate, output="sos"), np.concatenate((x, np.zeros(rate // 5))))
+
+
+def measure(x: np.ndarray, rate: int, bpm: float) -> dict:
+    """``hz`` (the strongest low partial of the body), ``click_db`` (2 to 6 kHz of the whole hit), ``body_db`` (100 ms
+    after the strike) and ``next_db`` (just before the next beat), both against the body's loudest."""
+    x = _mono(x)
+    at = int(drum_maker.strike(x, rate) * rate)
+    body = x[at + rate // 25: at + rate // 4]
+    spec = np.abs(np.fft.rfft(body * np.hanning(len(body)), 1 << 18)) if len(body) > 64 else np.zeros(2)
+    hz = np.fft.rfftfreq(1 << 18, 1 / rate)
+    low = np.flatnonzero((hz >= 30) & (hz < 120))
+    power = np.abs(np.fft.rfft(x, max(len(x), 1 << 16))) ** 2
+    f = np.fft.rfftfreq(max(len(x), 1 << 16), 1 / rate)
+    env = drum_maker.envelope(_band(x, rate, 30, 200), rate)
+    level = lambda frame: float(20 * np.log10(env[frame: frame + rate // 100].max(initial=0.0) / env.max() + 1e-9))
+    return {"hz": float(hz[low[np.argmax(spec[low])]]) if len(body) > 64 else 0.0,
+            "click_db": float(10 * np.log10(power[(f >= 2000) & (f < 6000)].sum() / power.sum() + 1e-12)),
+            "body_db": level(at + rate // 10), "next_db": level(at + int((60 / bpm - 0.02) * rate))}
+
+
+def faults(x: np.ndarray, rate: int, *, key: str, bpm: float, style: str, chords: Sequence = ()) -> list[str]:
+    """What is wrong with one kick hit for this song, in words; [] when nothing measured is."""
+    kit = KIT.get(style, style)
+    chord = home(chords) or key
+    got, out = measure(x, rate, bpm), []
+    if got["hz"] > 0:
+        pc = int(round(12 * np.log2(got["hz"] / 440) + 69)) % 12
+        if pc not in triad(chord):
+            out.append(f"the kick sits at {got['hz']:.0f} Hz ({NAMES[pc]}), which is not in the chord {chord}")
+    if got["click_db"] < MIN_CLICK_DB.get(kit, -31.0):
+        out.append(f"no audible click: 2 to 6 kHz holds {got['click_db']:.0f} dB of the hit, {MIN_CLICK_DB.get(kit, -31.0):g} is the least")
+    if got["body_db"] < BODY_DB:
+        out.append(f"no body: 100 ms after the strike it is {-got['body_db']:.0f} dB down")
+    if got["next_db"] > NEXT_DB:
+        out.append(f"still ringing at the next beat: only {-got['next_db']:.0f} dB down, so the beats run together")
+    return out
+
+
+def line_up(kick: np.ndarray, bass: np.ndarray, rate: int) -> tuple[float, int]:
+    """``(late_ms, flip)``: the delay from 0 to 12 ms and the polarity of the kick under which kick plus bass keeps the
+    most power between 40 and 90 Hz over the first 150 ms."""
+    n = int(0.15 * rate)
+    k, b = (_band(_mono(x), rate, 40, 90) for x in (kick, bass))
+    b = np.pad(b[:n], (0, max(0, n - len(b))))
+    best = (-np.inf, 0.0, 0)
+    for ms in np.arange(0, 12.01, 0.25):
+        shift = int(round(ms * rate / 1000))
+        moved = np.pad(k, (shift, 0))[:n]
+        moved = np.pad(moved, (0, n - len(moved)))
+        for flip in (0, 1):
+            score = float(np.sum((b + (-moved if flip else moved)) ** 2))
+            if score > best[0] * (1 + 1e-6):
+                best = (score, float(ms), flip)
+    return best[1], best[2]
+
+
+def _low_over_loud(x: np.ndarray, rate: int) -> float:
+    """dB: the loudest 30 ms under 120 Hz against the sound's own level while it plays."""
+    mono = _mono(x)
+    low = _band(mono, rate, 30, 120)
+    n = int(0.03 * rate)
+    peak = max(float(np.sqrt(np.mean(low[i:i + n] ** 2))) for i in range(0, max(1, len(low) - n), n // 2))
+    playing = mono[np.abs(mono) > 0.01 * np.abs(mono).max()]
+    return float(20 * np.log10(peak / (np.sqrt(np.mean(playing ** 2)) + 1e-12) + 1e-12))
+
+
+def level_over(kick: np.ndarray, bass: np.ndarray | None, rate: int, balance_db: float = 0.0, over: float = 3.0) -> float:
+    """The track "level" for the kick that puts its low peak ``over`` dB above the bass's, as both stand after the
+    renderer's balance by loudness; ``balance_db``: where the style puts the bass against the kick. An estimate: one note
+    of the bass, plain RMS for loudness."""
+    if bass is None:
+        return 0.0
+    want = over + balance_db + _low_over_loud(bass, rate) - _low_over_loud(kick, rate)
+    return round(float(np.clip(want, -6, 9)), 1)
+
+
+def _balance(style: str) -> float:
+    from . import styles
+
+    try:
+        table = styles.style(style).balance
+        return float(table.get("bass", 0) - table.get("kick", 0))
+    except ValueError:
+        return 0.0
+
+
+def choose(key: str, chords: Sequence = (), bpm: float = 124, style: str = "club", bass: str | None = "bass.sub") -> dict:
+    """``{"sound", "values", "level", "note", "hz", "faults"}``: what to write on the kick track."""
+    kit = KIT.get(style, "club")
+    hz, note = note_for(key, chords)
+    sounds = sound_registry.sounds()
+    name = f"kit.{kit}_kick"
+    if name not in sounds or not sounds[name].ready():
+        name = f"kick.{MADE[kit]}"
+    sound = sounds[name]
+    beat = 60 / bpm
+    values = {"tune": round(hz, 2), "length": round(float(np.clip((0.7 if kit == "amapiano" else 0.88) * beat, 0.28, 0.55)), 2),
+              "click": CLICK[kit], "sustain": SUSTAIN[kit]}
+    values = {k: v for k, v in values.items() if k in sound.params}
+
+    def hit():
+        return sound.make([sound_registry.Event(0.0, beat, 0.0, 1.0, 0)], RATE, sound.values(values))
+
+    x = hit()
+    for _ in range(4):                                  # what is found is mended with the sound's own values
+        found = faults(x, RATE, key=key, bpm=bpm, style=style, chords=chords)
+        if not found:
+            break
+        text = " ".join(found)
+        if "click" in text and "click" in values:
+            values["click"] = round(min(1.0, values["click"] + 0.15), 2)
+        if "next beat" in text:
+            values["length"] = round(values["length"] * 0.85, 2)
+        if "no body" in text:
+            values["length"] = round(min(1.5, values["length"] * 1.15), 2)
+        x = hit()
+    under = None
+    if bass and bass in sounds and sounds[bass].ready():
+        root = _chord(home(chords) or key)[0]
+        midi = next(m for m in range(28, 40) if m % 12 == root)              # the bass's own root, 41 to 78 Hz
+        under = sounds[bass].make([sound_registry.Event(0.0, beat, float(midi), 0.9, 0)], RATE, sounds[bass].values())
+        if "late_ms" in sound.params:
+            late, flip = line_up(x, under, RATE)
+            values.update({k: v for k, v in (("late_ms", late), ("flip", float(flip))) if v})
+    return {"sound": name, "values": values, "level": level_over(x, under, RATE, _balance(style), OVER_DB + RENDERER_DB), "note": note, "hz": hz,
+            "faults": faults(x, RATE, key=key, bpm=bpm, style=style, chords=chords)}
+
+
+def said(got: dict, key: str, bass: str | None) -> str:
+    values = ", ".join(f'"{k}": {v:g}' for k, v in got["values"].items())
+    out = [f"kick for {key}: {got['note']} at {got['hz']:.2f} Hz (a note of the home chord, low enough to be a kick).",
+           f'Write: "sound": "{got["sound"]}", "values": {{{values}}}, "level": {got["level"]:g}']
+    if bass:
+        out.append(f"lined up with {bass} on the chord's root, and set in level against it. With another bass, ask again.")
+    out += [f"STILL WRONG: {x}" for x in got["faults"]] or ["Nothing measured is wrong with it; nobody has heard it."]
+    return "\n".join(out)
+
+
+def tool(material, key: str | None = None, style: str = "club", bpm: float | None = None, bass: str | None = "bass.sub", **_) -> str:
+    """The shape the agent's ``TOOLS`` asks: ``(material, **args) -> text``."""
+    key = key or getattr(material, "key", None)
+    if not key:
+        return "name the key, as \"G minor\": the song's was not read"
+    chords = [] if key != getattr(material, "key", None) else getattr(material, "chords", None) or []
+    try:
+        got = choose(key, chords, float(bpm or getattr(material, "bpm", 124)), style, bass)
+    except ValueError as exc:
+        return str(exc)
+    return said(got, key, bass)
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("key")
+    ap.add_argument("--bpm", type=float, default=124)
+    ap.add_argument("--style", default="club")
+    ap.add_argument("--bass", default="bass.sub")
+    args = ap.parse_args(argv)
+    sys.stdout.write(said(choose(args.key, (), args.bpm, args.style, args.bass), args.key, args.bass) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
