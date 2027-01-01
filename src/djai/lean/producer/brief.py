@@ -2,7 +2,7 @@
 
 ``blocks(task, material, ...) -> [(name, text)]`` is the part that stays the same at every turn of a run: first what is the
 same for every song (who he is, how to think, what he may answer, the score, sounds, effects, devices, styles), then this
-song, how the styles fit it, and the task. ``text`` joins them; one cache mark at its end covers all of it.
+song, what was heard in it, how the styles fit it, an example score in the fitting style, and the task. ``text`` joins them; one cache mark at its end covers all of it.
 
 ``knowledge_text(...)`` is the part that changes: the pool's entries of stage ``remix``, chosen for the situation, many when
 he plans and few while he revises. It goes into the question, after everything that is cached.
@@ -71,27 +71,36 @@ def _devices() -> str:
     return manual() if manual else ""
 
 
-def _styles(material, style: str) -> tuple[str, str]:
-    """``(the styles, how they fit this song)``."""
+def _styles(material, style: str) -> tuple[str, str, str]:
+    """``(the styles, how they fit this song, the one that fits best or was asked for)``."""
     styles = optional("styles")
     if not styles:
-        return "THE STYLES\nnone is in the studio yet: choose from your own knowledge", ""
+        return "THE STYLES\nnone is in the studio yet: choose from your own knowledge", "", ""
     wanted = [style] if style != "any" else styles.names()
     manuals = "\n\n".join(styles.manual(name) for name in wanted)
-    fits = "\n".join(f"- {name}: {how:.2f} of 1: {why}" for name, how, why in styles.fits(material) if name in wanted)
-    return manuals, ("HOW THE STYLES FIT THIS SONG (a rule of thumb from tempo, feel and mode; not a probability, and you may differ)\n" + fits)
+    found = [(name, how, why) for name, how, why in styles.fits(material) if name in wanted]
+    fits = "\n".join(f"- {name}: {how:.2f} of 1: {why}" for name, how, why in found)
+    return (manuals, "HOW THE STYLES FIT THIS SONG (a rule of thumb from tempo, feel and mode; not a probability, and you may differ)\n"
+            + fits, found[0][0] if found else "")
 
 
-def blocks(task: str, material, *, style: str = "any", protocol: str) -> list[tuple[str, str]]:
-    """The cached part, block by block, in the order he reads it."""
-    styles, fits = _styles(material, style)
+def _example(style: str) -> str:
+    """A finished score in that style, where the studio has one."""
+    examples = optional("examples")
+    return examples.text(style) if examples and style in examples.names() else ""
+
+
+def blocks(task: str, material, *, style: str = "any", protocol: str, heard: str = "") -> list[tuple[str, str]]:
+    """The cached part, block by block, in the order he reads it. ``heard``: what the ears said about the original."""
+    styles, fits, best = _styles(material, style)
     effects = fx_registry.manual()
     if effects:
         effects = ("ON A TRACK of yours an effect is {\"fx\": [{\"kind\": ..., \"at\": remix bar, \"beats\": how long, settings}]}; \"mix bar\" below "
                    "means remix bar.\n" + effects)
     out = [("who you are", WHO), ("how to think", THINK), ("the answer", protocol), ("the score", (score.__doc__ or "").strip()),
            ("the sounds", sound_registry.manual()), ("the effects", effects), ("the devices", _devices()), ("the styles", styles),
-           ("the song", "THE SONG\n" + material.text()), ("how the styles fit", fits),
+           ("the song", "THE SONG\n" + material.text()), ("what was heard", heard), ("how the styles fit", fits),
+           ("an example score", _example(best)),
            ("your task", f"YOUR TASK\n{task}" + (f"\nThe style is {style}." if style != "any" else ""))]
     return [(name, body) for name, body in out if body]
 

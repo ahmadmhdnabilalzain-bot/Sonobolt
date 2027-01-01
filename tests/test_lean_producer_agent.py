@@ -523,3 +523,75 @@ def test_he_sees_how_each_track_stood_in_the_mix(tmp_path):
     assert "kick (kick): -14.2 LUFS, peak -3.1 dB, bars 1-16" in asked
     assert "pad (chords): silent" in asked
     assert "master: -8.4 LUFS (asked -8), true peak -1 dB, the limiter takes 7.5 dB at most" in asked
+
+
+class Listener:
+    """Ears in the shape the command binds them: ``hear``, ``meet``, ``compare`` and what they cost."""
+
+    def __init__(self):
+        self.spent, self.met, self.heard, self.compared = [], 0, [], []
+
+    def __call__(self, rendered, s, material):
+        self.heard.append(s.get("name"))
+        return [Line("drop hits", "ok", 1, "it does")]
+
+    def meet(self, material):
+        self.met += 1
+        self.spent.append({"usd": 0.01})
+        return "WHAT THE EARS SAY ABOUT THE ORIGINAL: a sung hook"
+
+    def compare(self, a, b):
+        self.compared.append((a.report, b.report))
+        return "b in both orders (a lead from a listening model)"
+
+
+def test_the_ears_hear_the_original_once_and_he_reads_it_with_the_song(tmp_path):
+    ears = Listener()
+    with pytest.raises(ConnectionError):
+        run(tmp_path, Model(ConnectionError("down")), hear=ears)
+    model = Model(hand_in(remix(), content=True))
+    made = run(tmp_path, model, hear=ears)
+    assert ears.met == 1 and "a sung hook" in model.asked[0][0] and made["usd"] == 0.01
+
+
+def test_the_ways_of_a_rehearsal_are_compared_by_ear_not_heard_one_by_one(tmp_path):
+    ears = Listener()
+    wish = {"rehearse": {"from": 1, "to": 3, "base": remix(name="one"), "ways": {"plain": {}, "two": {"name": "two"}, "three": {"name": "three"}}}}
+    model = Model(json.dumps(wish), hand_in(remix(name="signed"), content=True))
+    run(tmp_path, model, hear=ears)
+    assert len(ears.compared) == 2 and ears.heard == ["signed"]
+    asked = model.asked[1][1]
+    assert 'BY EAR "plain" (a) against "two" (b): b in both orders' in asked and '(b)' in asked and '"three"' in asked
+
+
+def test_the_command_binds_the_ears_and_counts_what_they_cost(command, tmp_path, monkeypatch):
+    ears = SimpleNamespace(usd=0.0)
+
+    def hear(rendered, s, material, ask):
+        ask.usd += 0.02
+        return []
+
+    module = SimpleNamespace(from_environment=lambda folder, cap_usd: ears, hear=hear, meet=lambda material, ask: "met",
+                             compare=lambda a, b, question, ask: SimpleNamespace(text="no answer"))
+    monkeypatch.setattr(brief, "optional", lambda name: module if name == "hearing" else None)
+    monkeypatch.setenv("DJAI_LISTENER", "qwen")
+    bound = command._ears(tmp_path, 3.0)
+    assert bound(None, {}, None) == [] and bound.spent == [{"usd": 0.02}]
+    assert bound.meet(None) == "met" and bound.compare(None, None) == "no answer"
+
+
+def test_hearing_asked_for_without_a_listener_is_said_not_ignored(command, tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("DJAI_PRODUCER_MODEL", "the-pinned-one")
+    monkeypatch.delenv("DJAI_LISTENER", raising=False)
+    monkeypatch.setattr(command, "door", lambda name, prices: Model())
+    assert command.main(["make", str(tmp_path / "07"), "--out", str(tmp_path / "out"), "--hear"]) == 2
+    assert "DJAI_LISTENER" in capsys.readouterr().err
+
+
+def test_an_example_score_of_the_style_that_fits_best_is_shown(monkeypatch):
+    styles = SimpleNamespace(names=lambda: ["club", "house"], manual=lambda n: f"STYLE {n}", fits=lambda m: [("house", 0.9, "why"), ("club", 0.5, "why")])
+    examples = SimpleNamespace(names=lambda: ["club", "house"], text=lambda n: f"EXAMPLE OF {n}")
+    monkeypatch.setattr(brief, "optional", {"styles": styles, "examples": examples}.get)
+    text = brief.text(brief.blocks("t", Song(), protocol="p"))
+    assert "EXAMPLE OF house" in text and "EXAMPLE OF club" not in text and text.index("SONG 07") < text.index("EXAMPLE OF")
+    assert "EXAMPLE OF club" in brief.text(brief.blocks("t", Song(), style="club", protocol="p"))

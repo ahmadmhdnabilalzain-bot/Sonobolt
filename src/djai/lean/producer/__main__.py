@@ -14,7 +14,6 @@ api door's count and for estimates; without it the price of the DJ's model is as
 from __future__ import annotations
 
 import argparse
-import functools
 import os
 import sys
 from pathlib import Path
@@ -24,6 +23,7 @@ from . import agent, brief
 
 MODEL, VIA, PRICES, KEY = "DJAI_PRODUCER_MODEL", "DJAI_PRODUCER_VIA", "DJAI_PRODUCER_USD_PER_M", "ANTHROPIC_API_KEY"
 TASK = "Make a total remix of this song with more energy than the original. It must be recognised at once."
+BETTER = "Both are a remix of the same bars. Which is the better record: the singer clearer, more drive, nothing clashing?"
 CAP_USD = 10.0                                     # unless --cap-usd says otherwise: no run spends without a limit
 MAX_TOKENS, TIMEOUT_S = 64_000, 1800
 CACHE_WRITE, CACHE_READ = 2.0, 0.1                 # of the input price: writing a one-hour cache, reading it
@@ -103,11 +103,32 @@ def estimate(cached: int, knowledge: int, prices: tuple[float, float]) -> dict:
 
 
 def _ears(out: Path, cap_usd: float):
-    """The ears ready to use, by the contract; ``ValueError`` when they are not in the studio yet."""
+    """The ears ready to use: ``hear(rendered, score, material)``, ``.meet``, ``.compare`` and ``.spent``."""
+    from .. import listen_api      # deferred: only the ears need it
+
+    if not os.environ.get(listen_api.NAME_ENV, "").strip():
+        raise ValueError(f"--hear: set {listen_api.NAME_ENV} to the listening adapter; without it nothing is sent to be heard")
     hearing = brief.optional("hearing")
     if not hearing:
         raise ValueError("--hear: the ears (producer/hearing.py) are not in this checkout yet")
-    return functools.partial(hearing.hear, ask=hearing.door(cap_usd=cap_usd))
+    ears = hearing.from_environment(out, cap_usd)
+    spent: list = []
+
+    def counted(call):
+        had = ears.usd
+        try:
+            return call()
+        finally:
+            if ears.usd > had:
+                spent.append({"usd": round(ears.usd - had, 6)})
+
+    def hear(rendered, score, material):
+        return counted(lambda: hearing.hear(rendered, score, material, ears))
+
+    hear.spent = spent
+    hear.meet = lambda material: counted(lambda: hearing.meet(material, ears))
+    hear.compare = lambda a, b: counted(lambda: hearing.compare(a, b, BETTER, ears).text)
+    return hear
 
 
 def _prices() -> tuple[float, float]:

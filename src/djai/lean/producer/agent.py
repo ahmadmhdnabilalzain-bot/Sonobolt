@@ -4,6 +4,8 @@
 
 * ``ask(system, question)`` is the model behind him, one question and one answer; ``ask.spent`` (``[{"usd": ...}]``) when it costs.
 * ``hear(rendered, score, material) -> [Line]`` is the ears, ready to use; None when they are off. ``hear.spent`` as above.
+  When it has ``hear.meet(material) -> text`` the original is heard once before he plans, and when it has
+  ``hear.compare(a, b) -> text`` the ways of a rehearsal are compared with the first of them.
 * Every answer is one turn with a folder of its own in ``out/turns/``: the answer as it came, then ``turn.json``, the audio, the
   renderer's report. Run again with the same ``out`` it goes on where it stood: a finished turn is neither asked nor played
   again, and an answer that was paid for and not yet played is played. Every dollar a call reported is in ``out/spent.jsonl``.
@@ -429,38 +431,61 @@ class _Room:
     def __init__(self, material, tools: Studio, hear, out: Path, cap_usd: float | None):
         self.material, self.studio, self.hear, self.out, self.cap_usd = material, tools, hear, out, cap_usd
 
-    def play(self, s: dict, folder: Path, audio: str, bars=None) -> list[dict] | str:
-        """The lines of what was found, or in words why it could not be played."""
+    def affordable(self) -> bool:
+        return self.cap_usd is None or spent(self.out) < self.cap_usd
+
+    def ears(self, call: Callable):
+        """``call()`` on the ears, its cost written down."""
+        return _billed(self.out, "ears", self.hear, call)
+
+    def play(self, s: dict, folder: Path, audio: str, bars=None) -> tuple[list[dict] | str, object]:
+        """``(the lines of what was found, the render)``; in place of the lines, in words why it could not be played."""
         try:
             wrong = remix_score.check(s, self.material.facts())
         except Exception as exc:  # noqa: BLE001 - his JSON can have any shape: one the check cannot walk is refused too
             wrong = [f"the score is out of the manual's form ({type(exc).__name__}: {exc})"]
         if wrong:
-            return "\n".join(f"- {x}" for x in wrong)
+            return "\n".join(f"- {x}" for x in wrong), None
         try:
             rendered = self.studio.render(s, self.material, bars=bars)
         except Exception as exc:  # noqa: BLE001 - a score the renderer cannot play is said back to him, the trace is kept
             _write(folder / "error.txt", traceback.format_exc())
             log.warning("the studio could not play it (%s)", type(exc).__name__)
-            return f"- the studio could not play it: {type(exc).__name__}: {exc}"
+            return f"- the studio could not play it: {type(exc).__name__}: {exc}", None
         _audio(folder / f"{audio}.flac", rendered)
         _write(folder / f"{audio}.report.json", _json(getattr(rendered, "report", None)))
         lines = [_line(x) for x in self.studio.check(rendered, s, self.material)]
         report = getattr(rendered, "report", None)
         warned = report.get("warnings", []) if isinstance(report, dict) else []
         lines += [{"name": "studio", "state": "unsure", "bar": None, "text": str(w)} for w in warned]
-        if self.hear and self.cap_usd is not None and spent(self.out) >= self.cap_usd:
-            lines.append({"name": "heard", "state": "not measured", "bar": None, "text": f"the cap of ${self.cap_usd:.2f} is reached"})
-        elif self.hear:
-            try:
-                lines += [_line(x) for x in _billed(self.out, "ears", self.hear, lambda: self.hear(rendered, s, self.material))]
-            except Exception as exc:  # noqa: BLE001 - the remix is measured without ears; it is not passed by them
-                lines.append({"name": "heard", "state": "not measured", "bar": None, "text": f"the ears failed: {type(exc).__name__}: {exc}"})
+        if self.hear and not bars:                   # a rehearsal's ways are compared with each other instead
+            if not self.affordable():
+                lines.append({"name": "heard", "state": "not measured", "bar": None, "text": f"the cap of ${self.cap_usd:.2f} is reached"})
+            else:
+                try:
+                    lines += [_line(x) for x in self.ears(lambda: self.hear(rendered, s, self.material))]
+                except Exception as exc:  # noqa: BLE001 - the remix is measured without ears; it is not passed by them
+                    lines.append({"name": "heard", "state": "not measured", "bar": None,
+                                  "text": f"the ears failed: {type(exc).__name__}: {exc}"})
         if bars:
             x = np.asarray(rendered.mix, np.float32)
             lines.append({"name": "level of these bars", "state": "ok", "bar": None, "text":
                           f"RMS {rms_db(x):.1f} dBFS, sample peak {20 * math.log10(float(np.abs(x).max(initial=0)) + 1e-9):.1f} dBFS"})
-        return lines
+        return lines, rendered
+
+    def compare(self, played: list[tuple[str, object]]) -> list[str]:
+        """Every later way against the first one, by ear."""
+        if not (getattr(self.hear, "compare", None) and len(played) > 1):
+            return []
+        (first, one), out = played[0], []
+        for name, other in played[1:]:
+            try:
+                said = (self.ears(lambda b=other: self.hear.compare(one, b)) if self.affordable()
+                        else f"not asked: the cap of ${self.cap_usd:.2f} is reached")
+            except Exception as exc:  # noqa: BLE001 - measured all the same
+                said = f"the ears failed: {type(exc).__name__}: {exc}"
+            out.append(f'BY EAR "{first}" (a) against "{name}" (b): {said}')
+        return out
 
     def rehearse(self, wish: dict, base: dict | None, folder: Path) -> str:
         a, b = wish.get("from"), wish.get("to")
@@ -468,13 +493,16 @@ class _Room:
             return f'REHEARSAL: "from" and "to" are whole remix bars, 1 to {REHEARSED_BARS} apart, "to" not included'
         base = wish["base"] if isinstance(wish.get("base"), dict) else base
         out = [f"REHEARSAL, remix bars {a} to {b - 1} (what is said of the whole remix was judged on these bars alone and may mislead)"]
+        played = []
         for k, (name, change) in enumerate(list(wish["ways"].items())[:WAYS], 1):
-            got = self.play(varied(base, change) if base else change, folder, f"way{k}", bars=(a, b))
+            got, rendered = self.play(varied(base, change) if base else change, folder, f"way{k}", bars=(a, b))
             if isinstance(got, str):
                 out.append(f'WAY "{name}" could not be played:\n{got}')
                 continue
             said = "\n".join(f"- {x['name']}: {x['text']}" for x in got if x["state"] == "ok" and x["name"] == "level of these bars")
             out.append(f'WAY "{name}"\n{findings([x for x in got if x["name"] != "level of these bars"])}\n{said}')
+            played.append((name, rendered))
+        out += self.compare(played)
         if len(wish["ways"]) > WAYS:
             out.append(f"Only the first {WAYS} ways were played.")
         return "\n\n".join(out)
@@ -505,7 +533,7 @@ class _Room:
         if same := next((t for t in turns if t["kind"] == "score" and t["score"] == s), None):       # played already
             turn.update(kind="score", lines=same["lines"], desk=same.get("desk", ""), same_as=same.get("same_as") or same["no"])
         else:
-            got = self.play(s, folder, "mix")
+            got, _ = self.play(s, folder, "mix")
             if isinstance(got, str):
                 return {**turn, "kind": "refused", "said": got}
             turn.update(kind="score", lines=got, desk=desk(json.loads((folder / "mix.report.json").read_text(encoding="utf-8"))))
@@ -513,6 +541,23 @@ class _Room:
         turn["done"] = turn["content"] and not faults
         turn["stands"] = bool(turn["content"] and faults and "same_as" in turn)
         return turn
+
+
+def _original(room: _Room) -> str:
+    """What the ears say about the original, asked once a run and kept; "" when there is nobody to ask."""
+    kept = room.out / "heard_original.txt"
+    if kept.is_file():
+        return kept.read_text(encoding="utf-8")
+    if not (getattr(room.hear, "meet", None) and room.affordable()):
+        return ""
+    try:
+        said = room.ears(lambda: room.hear.meet(room.material))
+    except Exception as exc:  # noqa: BLE001 - he can plan without having heard it
+        log.warning("the ears did not hear the original (%s)", type(exc).__name__)
+        return ""
+    if not said.startswith("NOT HEARD"):
+        _write(kept, said)
+    return said
 
 
 def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callable | None = None, *, style: str = "any", turns: int = TURNS,
@@ -523,9 +568,9 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
     _same_run(out, {"task": task, "song": Path(folder).name, "style": style, "model": model})
     tools = studio or globals()["studio"]()
     material = tools.load(folder)
-    before = brief.text(brief.blocks(task, material, style=style, protocol=protocol()))
-    _write(out / "brief.txt", before)
     room, done_turns = _Room(material, tools, hear, out, cap_usd), []
+    before = brief.text(brief.blocks(task, material, style=style, protocol=protocol(), heard=_original(room)))
+    _write(out / "brief.txt", before)
     while (out / "turns" / f"{len(done_turns) + 1:02d}" / "turn.json").is_file():
         done_turns.append(json.loads((out / "turns" / f"{len(done_turns) + 1:02d}" / "turn.json").read_text(encoding="utf-8")))
 
