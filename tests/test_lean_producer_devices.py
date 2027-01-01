@@ -528,9 +528,24 @@ def test_loudness_gives_way_not_the_hits(asked, clip):
     unheld = attack_and_crest(z, x)                                                     # and what the rule kept back
     assert loud.report["lufs"] > m.report["lufs"] + 1.0 and before[0] - unheld[0] > 1.05 and unheld[1] < 9.0
     assert m.report["hits_judged"] >= 8                                  # a short part is judged on all its hits
+    forced = d.master("club", lufs=asked, fixed_gain_db=30, max_limit_db=18)            # a gain set from outside, too
+    v = d.run(forced, x)
+    assert forced.report["held_by_the_hits"] and forced.report["gain_held_db"] > 10
+    assert "under what was set" in forced.report["said"] and before[0] - attack_and_crest(v, x)[0] <= 1.15
     easy = d.master("club", lufs=-20)                                                   # nothing to hold back
     d.run(easy, x)
     assert easy.report["reached"] and not easy.report["held_by_the_hits"]
+
+
+def test_a_long_part_is_judged_on_its_loud_stretches_and_holds_there():
+    x = np.tile(song(12.0), (5, 1)) * 0.25
+    x[len(x) // 2:] *= 2                                                # the loud half is where it is judged
+    m = d.master("club", lufs=-6, max_limit_db=18)
+    y = d.run(m, x)
+    half = slice(len(x) // 2, None)
+    before, after = attack_and_crest(x[half], x[half]), attack_and_crest(y[half], x[half])
+    assert m.report["held_by_the_hits"] and 8 <= m.report["hits_judged"] < 80
+    assert before[0] - after[0] <= 1.2 and after[1] >= 8.9
 
 
 def test_no_drum_chain_clips():
