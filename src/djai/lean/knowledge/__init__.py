@@ -46,7 +46,7 @@ FOLDER = Path(__file__).parent / "topics"
 EXAMPLES = Path(__file__).parent / "examples"
 MENTALITY = Path(__file__).parent / "mentality.md"
 WAYS = Path(__file__).parent / "ways.md"
-STAGES = ("set", "intro", "mix", "effects", "scratch", "mastering", "analysis", "genre")
+STAGES = ("set", "intro", "mix", "effects", "scratch", "mastering", "analysis", "genre", "remix")
 OPTIONAL = {"styles", "cases", "limit", "setting", "own"}
 KINDS = ("craft", "house")
 OWN_PAGE = "docs/KNOWLEDGE-SENIOR-20261227.md"       # where reasoning of our own is listed: no witness
@@ -234,7 +234,7 @@ def review_brief(entries: list[Entry]) -> str:
 
 
 # --------------------------------------------------------------------------- how he thinks, and worked examples
-STEPS = ("set", "mix", "intro", "showcase")     # showcase: a routine for judges or a stage, closed for our mixes
+STEPS = ("set", "mix", "intro", "showcase", "remix")     # showcase: closed for our mixes; remix: the producer's
 
 
 @dataclass(frozen=True)
