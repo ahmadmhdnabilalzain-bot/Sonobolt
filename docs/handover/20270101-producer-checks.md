@@ -213,9 +213,13 @@ passages, measured as the standards' releases were; only numbers kept). **62 of 
   under the drop, sometimes wavering by 10; lows gone four or more bars in four places, only the last one or two in five; the last bar
   falls 3 dB or more in three. The refused build lies inside all of that. Our own builds are judged from the score (`checks`: `builds`).
 - `kick`: body 36 to 66 Hz (released 38 to 60), click -36 dB or more (released -26 to -33); the key's note is a remark.
-- `builds_differ`: 1.8 dB (a released remix reads 2.0). Version 11 read 2.2: a guard, not proof.
+- `builds_differ`: **a remark, never a fault** (released remixes read from 0.7 dB up). Ours is judged from its score.
 - `drop_lows`, `attack`, `lead_share` (needs `--stems`): guards; they did not separate.
 - `peaks` is a rule for our own files only (two released remixes read 8.89 and 8.93 against 9).
+
+**The lead's run on twelve (f9620fea, 73 s for the lot).** Seven released remixes: 2 faults in 126 rows (`builds_differ` on one, 0.7
+against 1.8, now a remark; `sub` on one, -6.3 against -8, limit left: one file of seven). Version 11: `running_bass` and `true_peak`
+fail, nothing else. So the gate leaves released work in peace and says little about ours beyond the bass.
 
 **On finished audio alone, one row (running bass) has separated the refused remix from the released ones, n = 7 and 1; everything else
 guards.** With this the gate is finished; it is not to be tuned further on these recordings.

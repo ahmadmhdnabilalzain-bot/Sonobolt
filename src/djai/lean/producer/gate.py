@@ -33,7 +33,6 @@ SUB_HZ = (35.0, 62.0)
 BASS_DB, BASS_SHARE = -12.0, 0.25           # under the whole between the kicks (releases 9 to 10 dB); blocks allowed far under it
 SUNG_BASS_DB = -20.0                        # where no beat plays, as the checks: a released singer part holds -14 to -19
 RETURN_DB = 3.0                             # the drop's low end over the bars before it
-SAME_BUILD_DB = 1.8                         # middle difference a cell: a released remix reads 2.0, identical builds of refused ones 1.4 to 2.2
 KICK_HZ = (36.0, 66.0)                      # released kicks read 38 to 60 Hz
 OVER_BUILD_DB = 1.5                         # a drop stands this far over what leads to it
 # The mix rows, each limit drawn so that at most 5 % of 242 released recordings fail it (loud_figures on each, 1 January 2027). Of the
@@ -46,7 +45,7 @@ ABOUT = {"tone_slope": "a straight line through the third octaves, 100 Hz to 4 k
          "peaks": "largest sample over the average level", "low_mono": "side against middle under 120 Hz", "mono_fold": "level lost folded to mono",
          "width": "left against right", "clipping": "share of samples at full scale"}
 FALSE_ALARM = ("Mix rows: each fails at most 5 % of 242 released recordings, and 26 % of them fail at least one. The rows of the remix's form "
-               "(running_bass, drop_lows, builds_differ, kick, attack) cannot be set that way: releases are not remixes. On finished audio alone "
+               "(running_bass, drop_lows, kick, attack) cannot be set that way: releases are not remixes. On finished audio alone "
                "one row, running_bass, has told a refused remix from seven released ones (n = 7 and 1); every other row only guards.")
 CLICK_DB = -36.0                            # 2 to 6 kHz at the blow against the hit: released remixes read -26 to -33, 3 dB of room
 LIMITS = ("The rules were written with the help of the recordings they are tried on (7 released remixes and 1 refused): passing them is not proof "
@@ -307,7 +306,7 @@ def build(song: Song, drops: list) -> Rule:
 
 
 def builds_differ(song: Song, drops: list) -> Rule:
-    allowed = f"the four bars before two drops differ by {SAME_BUILD_DB:g} dB or more (the middle difference of a cell)"
+    allowed = "released remixes read from 0.7 dB upwards (the middle difference of a cell of the four bars before two drops): never a fault"
     got = [d for d, _ in drops if d >= 4]
     if len(got) < 2:
         return Rule("builds_differ", "-", allowed, MISSING, "fewer than two drops with a build were found")
@@ -315,8 +314,8 @@ def builds_differ(song: Song, drops: list) -> Rule:
     for i, d1 in enumerate(got):
         for d2 in got[i + 1:]:
             apart.append(float(np.median(np.abs(song.picture(d1 - 4, d1) - song.picture(d2 - 4, d2)))))      # the four bars into each
-    return Rule("builds_differ", ", ".join(f"{v:.1f} dB" for v in apart), allowed, FAULT if min(apart) < SAME_BUILD_DB else PASS,
-                "levels of 8 bands in every sixteenth; ours, set on the refused remixes")
+    return Rule("builds_differ", ", ".join(f"{v:.1f} dB" for v in apart), allowed, REMARK,
+                "audio alone cannot tell two builds from one; ours is judged from its score (checks: builds)")
 
 
 def kick(song: Song, drops: list, key: tuple[str, set[int]] | None) -> Rule:

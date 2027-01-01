@@ -112,7 +112,7 @@ def _judged(**how) -> dict:
 def test_a_sound_remix_has_its_bass_kick_and_two_builds():
     assert gate.judge(remix(), bpm=BPM, drop=DROPS[0] * BAR)[1]["drops_s"] == [pytest.approx(d * BAR, abs=0.1) for d in DROPS]
     got = _judged()
-    wrong = [f"{n}: {got[n].value} ({got[n].note})" for n in ("running_bass", "drop_lows", "builds_differ", "kick", "clipping") if got[n].verdict != gate.PASS]
+    wrong = [f"{n}: {got[n].value} ({got[n].note})" for n in ("running_bass", "drop_lows", "kick", "clipping") if got[n].verdict != gate.PASS]
     assert not wrong, wrong
     assert got["lead_share"].verdict == gate.MISSING and "splitter" in got["lead_share"].note
 
@@ -134,8 +134,11 @@ def test_the_build_is_described_and_never_faulted_from_audio():
         assert got.verdict == gate.REMARK and "under the drop" in got.value and "-3 to -9" in got.allowed, got
 
 
-def test_the_same_build_twice_is_named():
-    assert _judged(builds="same")["builds_differ"].verdict == gate.FAULT
+def test_the_same_build_twice_is_told_and_never_faulted_from_audio():
+    """The same kind of reading as the build: released remixes come close too, so only the score judges ours."""
+    for ours in (False, True):
+        got = {r.name: r for r in gate.judge(remix(builds="same"), bpm=BPM, drop=DROPS[0] * BAR, ours=ours)[0]}["builds_differ"]
+        assert got.verdict == gate.REMARK and got.value.startswith("0.") and "score" in got.note, got
 
 
 def test_a_master_pressed_against_full_scale_clips_and_loses_its_peaks():
