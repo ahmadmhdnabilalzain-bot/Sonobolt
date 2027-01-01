@@ -293,17 +293,35 @@ def evenness(x: np.ndarray, sung: list[tuple[int, int]], share: float = 0.6, mos
     return (10 ** (np.interp(np.arange(len(x)), at, np.repeat(db, 2)) / 20)).astype(np.float32)
 
 
-def clean(x: np.ndarray, said: list[tuple[int, int]] = (), width: float = 0.35) -> np.ndarray:
-    """A separated voice made ready for a dense mix: lone clicks filled in, rumble under 75 Hz out, what is left of drums and music between the
-    phrases gated, s-sounds tamed, phrases evened, the sides narrowed to ``width`` so that the singer stands in the
-    middle, dry. ``said``: the words as frames, which the gate never closes on."""
+def centre(x: np.ndarray, sung: list[tuple[int, int]], most_db: float = -6.0) -> np.ndarray:
+    """The voice drawn to the middle: under 2 kHz and over it, sides that are louder than ``most_db`` against the middle
+    while singing are turned down to that (a remixer's voice measured about -6 dB in both bands, its original -4 and 0).
+    A voice that is narrower already is left alone."""
+    mid, side = x.mean(axis=1, dtype=np.float64), (x[:, 0] - x[:, 1]) * 0.5
+    inside = np.zeros(len(x), bool)
+    for a, b in sung:
+        inside[a:b] = True
+    if not inside.any() or not np.any(side):
+        return x
+    low = butter(2, 2000, "lowpass", fs=RATE, output="sos")
+    mid_low, side_low = sosfiltfilt(low, mid), sosfiltfilt(low, side.astype(np.float64))
+    new = np.zeros(len(x))
+    for m, s_ in ((mid_low, side_low), (mid - mid_low, side - side_low)):
+        wide = np.sum(np.square(s_[inside])) / (np.sum(np.square(m[inside])) + 1e-20)
+        new += s_ * min(1.0, float(np.sqrt(10 ** (most_db / 10) / (wide + 1e-20))))
+    return np.stack((mid + new, mid - new), axis=1).astype(np.float32)
+
+
+def clean(x: np.ndarray, said: list[tuple[int, int]] = ()) -> np.ndarray:
+    """A separated voice made ready for a dense mix: lone clicks filled in, rumble under 75 Hz out, what is left of drums
+    and music between the phrases gated, s-sounds tamed, phrases evened, wide sides capped (``centre``) so that the singer
+    stands in the middle, dry. ``said``: the words as frames, which the gate never closes on."""
     x = sosfiltfilt(butter(4, 75, "highpass", fs=RATE, output="sos"), declick(x), axis=0).astype(np.float32)
     sung = phrases(x)
     x = x * gate(len(x), sung, said)[:, None]
     x = de_ess(x, sung)
-    x = x * evenness(x, sung)[:, None]
-    mid, side = x.mean(axis=1), (x[:, 0] - x[:, 1]) * 0.5 * width
-    return np.stack((mid + side, mid - side), axis=1).astype(np.float32)
+    x = (x * evenness(x, sung)[:, None]).astype(np.float32)
+    return centre(x, sung)
 
 
 def _kept(song, part: str) -> tuple[np.ndarray, list, np.ndarray]:
