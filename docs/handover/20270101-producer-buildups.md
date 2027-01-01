@@ -81,9 +81,12 @@ do not spend on one again. What decides: the released ranges, then the owner's e
 
 ## Decided by the lead
 
-- A build ends with its lows under 120 Hz gone and the whole 3 to 5 dB down in the last bar. True silence is a choice, for a
-  beat and at most a bar, never demanded: where a written rule says otherwise, the measured releases win.
-- Chords in a build are the song's own there; new harmony is for the drop.
+The lead read nine bars before 17 drops of seven released remixes: the whole build lies 3 to 9 dB under the drop, and the
+low end goes one of three ways, none of them a rule. `build_up` takes `lows`: **`late`** (out in the last two bars, the
+default), **`early`** (gone from half way) or **`stays`** (the beat runs into the drop with its bass). The second build of a
+remix takes another shape (`need_different` says so). A last-bar fall and true silence (for a beat, at most a bar) are
+choices. The owner's rules: not under 8 bars without a reason (the tool asks for `reason`), not dry, things that grow, the
+first build unlike the second. Chords in a build are the song's own there.
 
 `style_rules` still asks for an fx "silence" at a build's end and allows new chords only in drops, until its owner changes it.
 

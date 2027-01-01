@@ -684,7 +684,7 @@ SHOWN_CHARS = 5750          # under what the agent shows of one tool (agent.TOOL
 
 def build_up(from_bar: float, bars: int = 8, style: str = "club", key: str = "A minor", kind: str | None = None,
              voice_bar: float | None = None, tune: str | None = None, chords: list | None = None, not_like: list | None = None,
-             seed: int = 0, voice_line: list | None = None, music_bar: float | None = None, piece: int = 1) -> dict:
+             seed: int = 0, voice_line: list | None = None, music_bar: float | None = None, piece: int = 1, lows: str | None = None, reason: str | None = None) -> dict:
     """A whole build-up of 4, 8 or 16 bars into a drop at from_bar + bars, to add to your score (its tracks, fx and chops).
     End your own kick, clap, hats and bass at from_bar: the build plays them, their lows leaving step by step, then a hole.
     kind: snare, hand_drums, toms, chord_pulse, swell, riff (needs tune "hook" or "riff"), tease, and loop or held_word,
@@ -692,13 +692,19 @@ def build_up(from_bar: float, bars: int = 8, style: str = "club", key: str = "A 
     comes back every 2 bars, then 1, a half, a quarter, opening and wetter toward the hole. widen_then_alone (needs the line too)
     has no beat: the music widens, then closes for a last bar where the line stands alone; chosen for a second build when
     not_like is a driving one. music_bar: the song bar from which its own "music" part runs under the build (give it where the
-    song has one). A long build comes in pieces: where the answer says "of": 2, ask again with piece=2, and add the plays of a
+    song has one). lows: how the low end goes, "late" (out in the last two bars, the usual), "early" (gone from half way) or
+    "stays"; a second build takes another. reason: your reason for the shape, and it is needed for a build under 8 bars (4 is
+    allowed only with one). A long build comes in pieces: where the answer says "of": 2, ask again with piece=2, and add the plays of a
     track named as one you already have to that track. chords: the SONG's own chords at those bars, [[remix bar, name]] from the chords tool, never new ones; without
     them and without music_bar a build writes no chord, and chord_pulse and swell are not to be had. Left out, a kind is chosen. For the second build of a remix give not_like, the
     first one's "ingredients". Start your drop at "drop_at", louder than the build."""
     from . import buildups      # deferred: it is written with the tools here
 
-    made = buildups.build(kind, from_bar, bars, style, key, seed, voice_bar, tune, chords, not_like, voice_line, music_bar)
+    if bars < 8 and not (reason or "").strip():
+        raise ValueError("a build under 8 bars needs a reason: give reason=\"why this one is short\", or ask for 8")
+    made = buildups.build(kind, from_bar, bars, style, key, seed, voice_bar, tune, chords, not_like, voice_line, music_bar, lows)
+    if reason:
+        made["why"] = reason.strip()[:200]
     pieces = _pieces(made)
     if not 1 <= piece <= len(pieces):
         raise ValueError(f"this build comes in {len(pieces)} piece(s): piece is 1 to {len(pieces)}")

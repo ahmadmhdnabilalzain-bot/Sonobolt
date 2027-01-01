@@ -31,7 +31,7 @@ RANGES = {                       # what released builds did, with a little room
     "under 120 Hz at the start, dB": ("lows_db", 0, -18, -8), "under 120 Hz at the end, dB": ("lows_db", 1, -40, -24),
     "500 Hz to 2 kHz rise, dB": ("mid_rise_db", None, 2, 6), "tone centre at the start, Hz": ("centroid_hz", 0, 150, 450),
     "tone centre at the end, Hz": ("centroid_hz", 1, 1100, 2100), "level swing before the hole, dB": ("level_span_db", None, 0, 3),
-    "hole against the bar before, dB": ("hole_db", None, -8, -4), "drop against the build, dB": ("drop_jump_db", None, 3, 7),
+    "hole against the bar before, dB": ("hole_db", None, -8, -4), "drop against the build, dB": ("drop_jump_db", None, 3, 9),
 }
 _GONE = ("riser", "snare_roll", "silence", "downlifter")
 
@@ -94,12 +94,15 @@ def figures(mix: np.ndarray, rate: int, bpm: float, bars: int, hole: float, afte
             "drop_jump_db": one(drop[:, 0].mean() - body[:, 0].mean())}
 
 
-def outside(found: dict, kind: str = "") -> list[str]:
-    """The figures that leave the released range, in words. A quiet build has no range here: it follows another example."""
+def outside(found: dict, kind: str = "", ingredients: list | tuple = ()) -> list[str]:
+    """The figures that leave the released range, in words. A quiet build has no range here: it follows another example. Where
+    the bass stays (a shape released remixes have too), the low end is not asked to leave."""
     if kind in buildups.QUIET:
         return []
     out = []
     for what, (key, at, low, high) in RANGES.items():
+        if key == "lows_db" and "lows_stays" in ingredients:
+            continue
         value = found[key] if at is None else found[key][at]
         if not low <= value <= high:
             out.append(f"{what}: {value:g} (range {low:g} to {high:g})")
@@ -147,7 +150,7 @@ def main(argv: list[str] | None = None) -> int:
         found = figures(done.mix[done.at(a):], done.rate, whole["bpm"], got.bars, 0.5 if got.bars == 4 else 1)
         only = [x if x["kind"] != "build" or x["from"] == a else {**x, "kind": "break"} for x in whole["sections"]]
         said = checks.check(done, {**whole, "sections": only}, material, only=("builds",))[0]     # the remix's other build is not ours
-        rows[kind] = {**found, "outside": outside(found, kind), "ingredients": built["ingredients"],
+        rows[kind] = {**found, "outside": outside(found, kind, built["ingredients"]), "ingredients": built["ingredients"],
                       "check builds": f"{said.state}: {said.text}"}
         sf.write(got.out / f"{kind}.wav", done.mix, done.rate, subtype="PCM_24")
         print(kind, json.dumps(rows[kind]), flush=True)

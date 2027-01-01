@@ -66,3 +66,9 @@ def test_the_quiet_build_is_not_held_against_the_driving_builds_ranges():
     found = {"lows_db": [-3, -4], "mid_rise_db": 1, "centroid_hz": [300, 400], "level_span_db": 1, "hole_db": 1, "drop_jump_db": 8}
     assert judge.outside(found) and judge.outside(found, "widen_then_alone") == []
     assert judge.outside(found, "toms") == judge.outside(found)
+
+
+def test_a_build_whose_bass_stays_is_not_asked_to_lose_it():
+    found = {"lows_db": [-3, -4], "mid_rise_db": 4, "centroid_hz": [300, 1600], "level_span_db": 1, "hole_db": -6, "drop_jump_db": 8.5}
+    assert judge.outside(found)
+    assert judge.outside(found, "toms", ["toms", "lows_stays"]) == []

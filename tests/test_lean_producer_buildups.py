@@ -48,7 +48,7 @@ def test_every_kind_can_be_played(kind, bars, style):
 
 @pytest.mark.parametrize("bars,hole", ((4, 0.5), (8, 1), (16, 1)))
 def test_the_beat_runs_on_and_its_lows_leave_step_by_step_until_a_hole(bars, hole):
-    built = made("toms", bars)
+    built = made("toms", bars, lows="early")
     beat, drop = beat_of(built), 9 + bars
     kick = beat["kick"]
     assert min(p["from"] for p in kick["play"]) == 9 and max(p["to"] for p in kick["play"]) == drop - hole
@@ -315,3 +315,46 @@ def test_a_build_too_long_to_be_shown_comes_in_pieces_that_lose_nothing(bars):
     assert list(tracks.values()) == bu.build("chord_pulse", 9, bars, chords=every_bar)["tracks"]
     with pytest.raises(ValueError, match="piece"):
         pattern_tools.build_up(**ask, piece=first["of"] + 1)
+
+
+# ---- three shapes of the low end, measured on released remixes: out early, out in the last bar or two, or it stays ----
+
+def highpass(built):
+    return beat_of(built)["kick"].get("moves", {}).get("highpass")
+
+
+def test_the_low_end_may_leave_early_or_late_or_stay():
+    early, late, stays = (made("toms", 8, lows=shape) for shape in ("early", "late", "stays"))
+    assert [p[1] for p in highpass(early)][-1] >= 250 and highpass(early)[-1][0] <= 9 + 3.5            # gone for half the build
+    assert highpass(late)[1][0] >= 9 + 8 - 2 and highpass(late)[-1][1] >= 250                          # the last two bars
+    assert highpass(stays) is None and max(p["to"] for p in beat_of(stays)["kick"]["play"]) == 17      # the beat runs into the drop
+    for built, shape in ((early, "early"), (late, "late"), (stays, "stays")):
+        assert f"lows_{shape}" in built["ingredients"] and score.check(as_score(built), SONG) == []
+        assert bu.builds_in(as_score(built))[0]["ingredients"] == sorted(built["ingredients"])
+    with pytest.raises(ValueError, match="early, late"):
+        made("toms", lows="gone")
+
+
+def test_the_second_build_takes_another_shape_of_the_low_end():
+    first = made("toms")
+    assert "lows_late" in first["ingredients"]                                     # the commonest of the two that leave
+    for seed in range(4):
+        second = bu.build(None, 41, 8, key="F# minor", not_like=first["ingredients"], seed=seed, **MATERIAL)
+        assert "lows_late" not in second["ingredients"] and bu.need_different(first, second) is None
+    other = {**made("riff"), "from": 41}
+    assert "low end" in bu.need_different(first, other)
+
+
+def test_the_quiet_build_takes_the_shapes_too_and_has_three_effects():
+    thin, whole = made("widen_then_alone"), made("widen_then_alone", lows="stays")
+    assert any("highpass" in t.get("moves", {}) for t in thin["tracks"])
+    assert not any("highpass" in t.get("moves", {}) for t in whole["tracks"])
+    assert {"reverse", "riser"} <= {f["kind"] for f in thin["fx"]}
+
+
+def test_a_build_under_eight_bars_needs_a_reason():
+    ask = {"from_bar": 9, "bars": 4, "kind": "toms"}
+    said = agent.look(None, [{"tool": "build_up", "args": ask}])
+    assert "could not" in said and "reason" in said
+    said = agent.look(None, [{"tool": "build_up", "args": {**ask, "reason": "the second drop comes after a short break"}}])
+    assert "could not" not in said and "the second drop comes after a short break" in said
