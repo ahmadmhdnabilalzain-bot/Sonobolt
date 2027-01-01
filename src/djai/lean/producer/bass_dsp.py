@@ -134,7 +134,6 @@ class Line:
     at: int                                       # first frame in the part
     n: int                                        # frames, release tail included
     notes: tuple                                  # (start, key up, pitch, velocity), frames from ``at``
-    cut: bool                                     # faded out at its end because the next note starts there
 
     def __post_init__(self):
         self.t = np.arange(self.n) / self.rate
@@ -232,7 +231,6 @@ def lines(events, rate: int, tail: float, glides: bool) -> list[Line]:
         if i + 1 < len(groups) and starts[i + 1] > at:
             after = starts[i + 1]
         end = max(n[1] for n in group) + int(round((tail + CUT_S) * rate))
-        cut = after is not None and after < end
-        n = max((after if cut else end) - at, 1)
-        out.append(Line(rate, at, n, tuple((s - at, e - at, p, v) for s, e, p, v in group), cut))
+        n = max((end if after is None else min(after, end)) - at, 1)       # never past the next note's start
+        out.append(Line(rate, at, n, tuple((s - at, e - at, p, v) for s, e, p, v in group)))
     return out[::-1]

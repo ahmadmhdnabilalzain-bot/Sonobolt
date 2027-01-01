@@ -3,6 +3,9 @@
 How each is built follows what sound designers and manuals say in public about these basses; the pages are listed in
 docs/handover/20270101-producer-bass.md. Their numbers are starting points, and nobody has heard these sounds yet.
 
+Where a sine and a filtered wave are layered, the wave comes without its fundamental ("saw-"): the sine alone is the note,
+so the filter's phase can never cancel it and it starts alike on every note.
+
 Every sound is one voice (a ``voice(line, values) -> (mid, side or None)``): overlapping notes glide where the sound has
 ``glide``, otherwise a new note cuts the one before. The fundamental starts at phase 0 on every struck note. Stereo is
 only ever added above ``SIDE_HZ``. Loudness is set note by note: a reference note at that pitch is made first and scaled
@@ -17,7 +20,7 @@ from .bass_dsp import CUT_S, Line, drive, high_pass, hz, lines, osc, sine
 from .sound_registry import Param, Sound, register
 
 SIDE_HZ = 200.0
-LEVEL_DB = -16.0                 # K-weighted level of a held note at velocity 0.8
+LEVEL_DB = -18.0                 # K-weighted level of a held note at velocity 0.8
 REFERENCE_S = 0.4
 _LEVELS: dict[tuple, float] = {}
 
@@ -52,7 +55,7 @@ def _house(line, v):
     freq = _freq(line, v)
     phase = line.phase(freq)
     cut = _tracked((140 + 700 * v["brightness"] ** 2) * (1 + 3 * np.exp(-line.t / 0.07)), freq)
-    body = 0.75 * sine(phase) + 0.6 * osc(phase, cut, "saw", freq.max(), line.rate, q=0.9)
+    body = sine(phase) + 0.7 * osc(phase, cut, "saw-", freq.max(), line.rate, q=0.9)
     y = body * _fall(line, v["decay"], 0.45) * line.gate(0.004, 0.04)
     return drive(y, 0.5 * v["drive"], line.rate, bias=0.15) * line.level(), None
 
@@ -61,8 +64,8 @@ def _pluck(line, v):
     freq = _freq(line, v)
     phase = line.phase(freq)
     cut = _tracked(110 + (300 + 4500 * v["brightness"] ** 2) * np.exp(-line.t / (0.35 * v["decay"])), freq)
-    body = (0.55 * sine(phase) + 0.45 * osc(phase, cut, "saw", freq.max(), line.rate, q=1.6)
-            + 0.25 * osc(phase, cut, "square", freq.max(), line.rate, q=1.6))
+    body = (sine(phase) + 0.65 * osc(phase, cut, "saw-", freq.max(), line.rate, q=1.6)
+            + 0.35 * osc(phase, cut, "square-", freq.max(), line.rate, q=1.6))
     y = body * _fall(line, v["decay"]) * line.gate(0.003, 0.02)
     return drive(y, 0.5 * v["drive"], line.rate) * line.level(), None
 
@@ -72,18 +75,18 @@ def _rolling(line, v):
     phase = line.phase(freq)
     b = v["brightness"]
     cut = _tracked(150 + 350 * b + (200 + 2200 * b ** 2) * np.exp(-line.t / 0.045), freq)
-    body = 0.6 * sine(phase) + 0.7 * osc(phase, cut, "saw", freq.max(), line.rate, q=1.4)
+    body = sine(phase) + 0.9 * osc(phase, cut, "saw-", freq.max(), line.rate, q=1.4)
     y = body * _fall(line, v["decay"], 0.2) * line.gate(0.003, 0.012)
     return drive(y, 0.7 * v["drive"], line.rate, bias=0.1) * line.level(), None
 
 
 def _slap(line, v):
     freq = _freq(line, v)
-    phase = line.phase(freq)
     b = v["brightness"]
-    blip = line.phase(freq * 2.0 ** (9 / 12 * np.exp(-line.t / 0.012)))          # the slap: the sine falls into the note
+    falling = freq * 2.0 ** (9 / 12 * np.exp(-line.t / 0.012))                   # the slap: both layers fall into the note
+    phase = line.phase(falling)
     cut = _tracked(200 + 900 * b + (900 + 6000 * b ** 2) * np.exp(-line.t / 0.022), freq)
-    body = 0.7 * sine(blip) + 0.6 * osc(phase, cut, "saw", freq.max(), line.rate, q=2.2)
+    body = 0.8 * sine(phase) + 1.1 * osc(phase, cut, "saw-", falling.max(), line.rate, q=2.2)
     y = body * _fall(line, v["decay"], 0.3) * line.gate(0.002, 0.025)
     return drive(y, v["drive"], line.rate, bias=0.2, push=5.0) * line.level(), None
 
@@ -95,7 +98,8 @@ def _fm(line, v):
     metal = v["metal"]
     mod = index * ((1 - metal) * sine(phase) + 0.8 * metal * sine(3.5 * phase))
     y = 0.55 * sine(phase) + 0.6 * np.sin(2 * np.pi * (phase % 1.0) + mod)
-    return y * _fall(line, v["decay"], 0.4) * line.gate(0.004, 0.03) * line.level(), None
+    y = y * _fall(line, v["decay"], 0.4) * line.gate(0.004, 0.03)
+    return drive(y, 0.6 * v["drive"], line.rate, bias=0.15, push=5.0) * line.level(), None
 
 
 def _reese(line, v):
@@ -139,7 +143,7 @@ def _acid(line, v):
     sweep = (1 - np.exp(-line.t / 0.035)) * np.exp(-line.t / 0.12) * (2.0 if accent else 0.0)      # the accent's "wow"
     cut = (90 + 700 * v["brightness"] ** 2) * 2.0 ** (v["envmod"] * (4 * env + sweep))
     y = osc(phase, np.minimum(cut, 12000) / freq, "saw", freq.max(), line.rate, poles=3, q=0.8 + 9 * v["resonance"] ** 1.5)
-    y = (0.8 * y / (1 + 1.2 * v["resonance"]) + 0.3 * sine(phase)) * np.exp(-line.t / 1.2) * line.gate(0.003, 0.012)
+    y = y / (1 + 1.2 * v["resonance"]) * np.exp(-line.t / 1.2) * line.gate(0.003, 0.012)
     return drive(y, v["drive"], line.rate, bias=0.1, push=5.0) * line.level(v["glide"]), None
 
 
@@ -176,10 +180,11 @@ def _wobble(line, v):
 
 def _level(name: str, voice, pitch: float, values: dict, rate: int) -> float:
     """The gain that brings a held note of this pitch and these settings to ``LEVEL_DB``."""
-    key = (name, round(pitch, 3), tuple(sorted(values.items())), rate)
+    pitch = round(pitch, 3)
+    key = (name, pitch, tuple(sorted(values.items())), rate)
     if key not in _LEVELS:
         n = int(REFERENCE_S * rate)
-        mid, _ = voice(Line(rate, 0, n + int(0.1 * rate), ((0, n, pitch, 0.8),), False), values)
+        mid, _ = voice(Line(rate, 0, n + int(0.1 * rate), ((0, n, pitch, 0.8),)), values)
         power = float(np.mean(k_weight(mid[:n], rate) ** 2))
         _LEVELS[key] = 10 ** (LEVEL_DB / 20) / np.sqrt(power + 1e-20)
     return _LEVELS[key]
@@ -191,11 +196,11 @@ def _make(name: str, voice, tail: float, glides: bool):
         out = np.zeros((max((p.at + p.n for p in parts), default=0), 2), np.float32)
         done: dict[tuple, np.ndarray] = {}                     # a bass part repeats itself: each figure is made once
         for line in parts:
-            key = (line.notes, line.n, line.cut)
+            key = (line.notes, line.n)
             if key not in done:
                 mid, side = voice(line, values)
                 gain = line.slide([_level(name, voice, n[2], values, rate) for n in line.notes], values.get("glide", 0.0))
-                fade = min(int(CUT_S * rate), line.n)                  # to exactly 0: a cut note, or what the filters still hold
+                fade = min(int(CUT_S * rate), line.n)                  # to exactly 0: a cut note, or what the filters hold
                 gain[line.n - fade:] *= 0.5 + 0.5 * np.cos(np.pi * np.arange(1, fade + 1) / fade)
                 side = 0.0 if side is None else side
                 done[key] = np.stack([(mid + side) * gain, (mid - side) * gain], axis=1).astype(np.float32)
@@ -217,35 +222,35 @@ def _add(name: str, voice, words: str, low: float, high: float, tail: float, par
     register(Sound(f"bass.{name}", "notes", "bass", words, _make(name, voice, tail, "glide" in params), "own synth", low, high, params))
 
 
-_add("sub", _sub, "Clean deep sub: almost a pure sine on the note (33 to 196 Hz), steady while held; the floor under a busy drop or a second bass.",
+_add("sub", _sub, "Clean deep sub, a sine on the note (33 to 196 Hz): 90 to 93 % of the energy in the fundamental, 0 to 1 % above 200 Hz; steady while held; the floor under a busy drop or a second bass.",
      24, 55, 0.03, {"drive": _p(0, 1, 0.25, DRIVE), "glide": _p(0, 0.3, 0.06, GLIDE)})
-_add("house", _house, "Round house bass: fundamental first, soft saw above it that closes in 0.1 s, settles to about half; warm held or bouncing lines.",
+_add("house", _house, "Round house bass, warm, soft top that closes in 0.1 s (41 to 262 Hz): 86 to 88 % of the energy in the fundamental, 1 to 3 % above 200 Hz; held at about half its start; bouncing or held lines.",
      28, 60, 0.04, {"brightness": _p(0, 1, 0.35, BRIGHT), "drive": _p(0, 1, 0.2, DRIVE), "decay": _p(0.05, 1.5, 0.35, "seconds of the fall to its held level")})
-_add("pluck", _pluck, "Plucked off-beat bass: a short bright snap over the sub that dies in under half a second; for the 'and' of each beat.",
+_add("pluck", _pluck, "Plucked off-beat bass, a bright snap over the note (41 to 262 Hz): 66 to 76 % of the energy in the fundamental, 5 to 12 % above 200 Hz; 20 dB down in 0.4 s; for the 'and' of each beat.",
      28, 60, 0.02, {"brightness": _p(0, 1, 0.5, BRIGHT), "decay": _p(0.05, 0.6, 0.16, "seconds to die away"), "drive": _p(0, 1, 0.15, DRIVE)})
-_add("rolling", _rolling, "Rolling tech house bass: tight sixteenths with a quick filter tick and a firm low end that stops the moment the key is up.",
+_add("rolling", _rolling, "Rolling tech house bass, quick filter tick, firm low end (41 to 196 Hz): 77 to 83 % of the energy in the fundamental, 2 to 5 % above 200 Hz; stops the moment the key is up; tight sixteenths.",
      28, 55, 0.012, {"brightness": _p(0, 1, 0.35, BRIGHT), "decay": _p(0.03, 0.4, 0.11, "seconds of the fall inside a note"), "drive": _p(0, 1, 0.35, DRIVE)})
-_add("slap", _slap, "Slap house bass: the sine drops into the note with a clack on top, hard driven, loud mids; short bouncy hooks.",
+_add("slap", _slap, "Slap house bass, falls into the note with a clack, hard driven (41 to 196 Hz): 76 to 78 % of the energy in the fundamental, 6 to 11 % above 200 Hz; upper partials to 2.5 kHz; short bouncy hooks.",
      28, 55, 0.025, {"brightness": _p(0, 1, 0.5, BRIGHT), "drive": _p(0, 1, 0.6, DRIVE), "decay": _p(0.05, 0.6, 0.18, "seconds of the fall inside a note")})
-_add("fm", _fm, "FM bass: hollow to metallic growl from two sines modulating a third, brightest at the start; bass house stabs and answers.",
+_add("fm", _fm, "FM bass, hollow to metallic growl, brightest at the start (41 to 262 Hz): 69 to 73 % of the energy in the fundamental, 3 to 13 % above 200 Hz; settles and holds; bass house stabs and answers.",
      28, 60, 0.03, {"brightness": _p(0, 1, 0.45, "how much modulation"), "metal": _p(0, 1, 0.3, "clanging upper partials"),
-                    "decay": _p(0.05, 1.2, 0.3, "seconds for the edge to settle")})
-_add("reese", _reese, "Reese: two detuned saws beating slowly over a clean sub, wide above 200 Hz; long dark notes under a build, break or drum and bass turn.",
+                    "decay": _p(0.05, 1.2, 0.3, "seconds for the edge to settle"), "drive": _p(0, 1, 0.3, DRIVE)})
+_add("reese", _reese, "Reese, two detuned saws beating slowly over a clean sub, wide above 200 Hz (41 to 196 Hz): 58 to 61 % of the energy in the fundamental, 7 to 26 % above 200 Hz; level while held; long dark notes under a build or break.",
      28, 55, 0.04, {"detune": _p(4, 40, 18, "cents between the saws: how fast it moves"), "brightness": _p(0, 1, 0.4, BRIGHT), "drive": _p(0, 1, 0.35, DRIVE),
                     "width": _p(0, 1, 0.5, "stereo spread of the upper part"), "glide": _p(0, 0.3, 0.08, GLIDE)})
-_add("festival", _festival, "Festival bass in three layers: clean sub, driven saw mid and a wide bright top; the loud, full bass of a main drop.",
+_add("festival", _festival, "Festival bass, clean sub, driven saw mid and wide bright top (41 to 165 Hz): 37 to 38 % of the energy in the fundamental, 13 to 28 % above 200 Hz; partials to 4 kHz, level while held; the full bass of a main drop.",
      28, 52, 0.06, {"drive": _p(0, 1, 0.6, DRIVE), "brightness": _p(0, 1, 0.55, BRIGHT), "width": _p(0, 1, 0.7, "stereo spread of the top"),
                     "glide": _p(0, 0.3, 0.05, GLIDE)})
-_add("acid", _acid, "Acid bass: one saw through a squelching resonant filter; overlapping notes slide without a new attack, velocity 0.9 up is an accent.",
-     28, 64, 0.012, {"brightness": _p(0, 1, 0.35, "where the filter rests"), "resonance": _p(0, 1, 0.65, "how it squeals"),
+_add("acid", _acid, "Acid bass, one saw through a squelching resonant filter, slides without a new attack, velocity 0.9 up accents (41 to 330 Hz): 49 to 58 % of the energy in the fundamental, 17 to 39 % above 200 Hz; dies away over about 3 s.",
+     28, 64, 0.012, {"brightness": _p(0, 1, 0.45, "where the filter rests"), "resonance": _p(0, 1, 0.65, "how it squeals"),
                      "envmod": _p(0, 1, 0.55, "how far each note throws the filter open"), "decay": _p(0.2, 2.0, 0.4, "seconds the filter takes to close"),
                      "drive": _p(0, 1, 0.3, DRIVE), "glide": _p(0.02, 0.3, 0.06, GLIDE)})
-_add("808", _808, "808: a long booming sine that falls onto the note, with some grit; overlapping notes slide while it keeps ringing (trap, reggaeton).",
+_add("808", _808, "808, a long booming sine that falls onto the note, overlapping notes slide while it rings (33 to 196 Hz): 70 to 76 % of the energy in the fundamental, 0 to 3 % above 200 Hz; 20 dB down in 2.4 s; trap and reggaeton.",
      24, 55, 0.06, {"drive": _p(0, 1, 0.35, DRIVE), "decay": _p(0.3, 6, 2.0, "seconds to fall 20 dB"), "drop": _p(0, 36, 14, "semitones it falls from at the start"),
                     "glide": _p(0, 0.4, 0.1, GLIDE)})
-_add("log", _log, "Amapiano log drum: a hollow wooden knock that falls onto a deep note and rings; overlapping notes strike again and slide there.",
+_add("log", _log, "Amapiano log drum, a hollow wooden knock that falls onto a deep note; overlapping notes strike again and slide (41 to 262 Hz): 83 to 84 % of the energy in the fundamental, 3 to 10 % above 200 Hz; 20 dB down in 1.1 s.",
      28, 60, 0.09, {"knock": _p(0, 1, 0.6, "how hard and woody the strike is"), "decay": _p(0.15, 2.5, 0.8, "seconds to fall 20 dB"),
                     "drive": _p(0, 1, 0.5, DRIVE), "glide": _p(0, 0.3, 0.07, GLIDE)})
-_add("wobble", _wobble, "Wobble: a resonant filter opening and closing on a driven bass over a clean sub, begun afresh on each note; half-time drops.",
+_add("wobble", _wobble, "Wobble, a resonant filter opening and closing on a driven bass over a clean sub, begun afresh each note (41 to 196 Hz): 47 to 50 % of the energy in the fundamental, 12 to 33 % above 200 Hz; level while held; half-time drops.",
      28, 55, 0.03, {"speed": _p(0.5, 16, 4.2, "wobbles a second: eighth notes are bpm/30, quarters bpm/60"), "depth": _p(0, 1, 0.85, "how far it closes"),
                     "brightness": _p(0, 1, 0.55, BRIGHT), "drive": _p(0, 1, 0.45, DRIVE), "glide": _p(0, 0.3, 0.08, GLIDE)})

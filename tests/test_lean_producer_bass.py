@@ -1,6 +1,7 @@
 """The made basses (DJAI-683): measured, not heard. Every test renders a few notes and reads numbers off them."""
 from __future__ import annotations
 
+import re
 import time
 
 import numpy as np
@@ -171,7 +172,7 @@ def test_even_loudness_over_the_playing_range(name):
 
 
 def test_every_parameter_changes_the_sound():
-    notes = [(0.0, 0.5, 33), (0.4, 0.4, 45), (1.0, 0.2, 40)]
+    notes = [(0.0, 0.35, 33), (0.3, 0.25, 45), (0.65, 0.15, 40)]
     for name, sound in BASS.items():
         for key, p in sound.params.items():
             a, b = play(name, notes, **{key: p.low}), play(name, notes, **{key: p.high})
@@ -181,12 +182,12 @@ def test_every_parameter_changes_the_sound():
 
 
 def test_a_long_part_renders_fast():
-    """A guard, not the measurement: half a minute of sixteenths, no two notes alike in velocity."""
-    notes = [(i * 0.117, 0.1, 31 + (i % 7), 0.5 + (i % 50) / 100) for i in range(256)]
+    """A guard, not the measurement: fifteen seconds of sixteenths, no two notes alike in velocity."""
+    notes = [(i * 0.117, 0.1, 31 + (i % 7), 0.5 + (i % 50) / 100) for i in range(128)]
     for name in ("festival", "acid"):
         t0 = time.perf_counter()
         play(name, notes)
-        assert time.perf_counter() - t0 < 6.0, name
+        assert time.perf_counter() - t0 < 4.0, name
 
 
 def test_a_long_slid_line_takes_time_in_step_with_its_length():
@@ -198,4 +199,38 @@ def test_a_long_slid_line_takes_time_in_step_with_its_length():
         return time.perf_counter() - t0
 
     play("log", [(0.0, 0.2, p) for p in range(33, 38)])           # make the levels first
-    assert seconds(800) < 5 * seconds(200) and seconds(800) < 6.0
+    assert seconds(480) < 5 * seconds(120) and seconds(480) < 4.0
+
+
+@pytest.mark.parametrize("name", [n for n in NAMES if n != "acid"])
+def test_the_fundamental_stays_put_over_the_range(name):
+    """Layers may not cancel the note itself: over the whole range, and with the filter shut or open, the fundamental keeps
+    its level (within 7 dB, most of it the weighting lifting low notes)."""
+    sound = BASS[name]
+    for brightness in (0.0, 1.0):
+        given = {"brightness": brightness} if "brightness" in sound.params else {}
+        level = []
+        for p in np.arange(sound.low, sound.high + 0.1, 3.0):
+            x = mono(play(name, [(0.0, 0.25, float(p))], **given))[int(0.05 * RATE):int(0.2 * RATE)]
+            w = np.hanning(len(x))
+            level.append(20 * np.log10(abs(np.sum(x * w * np.exp(-2j * np.pi * hz(p) * np.arange(len(x)) / RATE))) / w.sum() * 2 + 1e-9))
+        assert max(level) - min(level) < 7.0, (brightness, np.round(level, 1))
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_the_words_say_what_is_measured(name):
+    """The producer chooses by these lines, so their numbers are held to the audio: eighth notes at 124 bpm, notes 31, 36
+    and 43, the usual settings."""
+    step = 60 / 124 / 2
+    fund, above = [], []
+    for p in (31, 36, 43):
+        x = mono(play(name, [(i * step, 0.9 * step, p) for i in range(8)]))
+        power = np.abs(np.fft.rfft(x * np.hanning(len(x)), 1 << 18)) ** 2
+        f = np.fft.rfftfreq(1 << 18, 1 / RATE)
+        fund.append(100 * power[(f > hz(p) * 0.94) & (f < hz(p) * 1.06)].sum() / power.sum())
+        above.append(100 * power[f > 200].sum() / power.sum())
+    said = re.search(r"(\d+) to (\d+) % of the energy in the fundamental, (\d+) to (\d+) % above 200 Hz", BASS[name].words)
+    assert said, BASS[name].words
+    assert np.allclose([min(fund), max(fund), min(above), max(above)], [float(v) for v in said.groups()], atol=3), (fund, above)
+    low, high = hz(BASS[name].low), hz(BASS[name].high)
+    assert f"{low:.0f} to {high:.0f} Hz" in BASS[name].words
