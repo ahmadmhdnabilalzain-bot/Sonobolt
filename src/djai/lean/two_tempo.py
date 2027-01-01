@@ -338,7 +338,9 @@ def make(build: Callable[..., Song], mix: np.ndarray, stems: dict[str, np.ndarra
     parts: list[Song] = []
     offsets: list[float] = []             # second of the recording at which each part's slice begins
     first_maps: list = []                 # the first part's other candidates
-    for k, run in enumerate(found.runs):
+
+    def part(k: int, bpm: float | None, **more) -> Song:
+        run = found.runs[k]
         lo = found.steps[k - 1].start_s if k else 0.0
         step = found.steps[k] if k < len(found.steps) else None
         a = max(int((lo - 0.05) * rate), 0) if k else 0
@@ -352,19 +354,29 @@ def make(build: Callable[..., Song], mix: np.ndarray, stems: dict[str, np.ndarra
             part_downs = np.concatenate((downs[downs < upto], bars[bars >= upto]))
         else:
             part_beats, part_downs = grid[grid >= lo - 0.02], bars[bars >= lo - 0.02]
-        sliced = lambda arrays: {name: x[a:b] for name, x in arrays.items()}      # noqa: E731, B023
+        sliced = lambda arrays: {name: x[a:b] for name, x in arrays.items()}      # noqa: E731
+        return build(mix[a:b], sliced(stems), part_beats - a / rate, part_downs - a / rate, rate, extra=sliced(extra) if extra else None,
+                     keep_source=True, split=False, **({"bpm": bpm} if bpm else {}), **more, **kwargs)
+
+    def returns(k: int, earlier: int) -> bool:
+        return pulse.same_tempo(found.runs[earlier].bpm, found.runs[k].bpm)
+
+    for k, run in enumerate(found.runs):
         # a tempo the song comes back to is built at the number it was built at before
-        again = next((part.bpm for part, before in zip(parts, found.runs) if pulse.same_tempo(before.bpm, run.bpm)), None)
-        parts.append(build(mix[a:b], sliced(stems), part_beats - a / rate, part_downs - a / rate, rate,
-                           extra=sliced(extra) if extra else None, keep_source=True, split=False, **({"bpm": again} if again else {}),
-                           **({"others": first_maps} if others is not None and k == 0 else {}), **kwargs))
-        offsets.append(a / rate)
+        again = next((parts[j].bpm for j in range(k) if returns(k, j)), None)
+        parts.append(part(k, again, **({"others": first_maps} if others is not None and k == 0 else {})))
+        offsets.append(max(int((found.steps[k - 1].start_s - 0.05) * rate), 0) / rate if k else 0.0)
 
     def whole(built: list[Song]) -> Song:
         return _joined(built, offsets, found, {"mix": mix, **stems, **(extra or {})}, rate, tuple(extra or ()))
 
+    def other(make_first: Callable[[], Song]) -> Song:
+        first = make_first()              # it may read another number: the parts that return to its tempo take that one
+        return whole([first, *(part(k, first.bpm) if returns(k, 0) and parts[k].bpm != first.bpm else parts[k]
+                               for k in range(1, len(parts)))])
+
     if others is not None:
-        others.extend((name, lambda made=made: whole([made(), *parts[1:]])) for name, made in first_maps)
+        others.extend((name, lambda made=made: other(made)) for name, made in first_maps)
     return whole(parts)
 
 

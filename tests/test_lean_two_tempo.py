@@ -292,3 +292,27 @@ def test_the_other_maps_of_the_first_part_are_offered_as_whole_joined_songs():
     assert name == "smooth" and "on the other map" in other.report["reasons"] and "on the other map" not in song.report["reasons"]
     assert other.bars == song.bars and other.report["tempo_after"] == song.report["tempo_after"]
     np.testing.assert_array_equal(other.mix, song.mix)
+
+
+def test_another_map_of_the_first_part_takes_its_number_to_where_the_tempo_comes_back():
+    """The other map may read 122 where the chosen one read 123: the part that returns to that tempo is built again at it."""
+    beats, downs = beat_times(*FOUR)
+
+    def build(mix, stems, beats_s, downs_s, rate, **kwargs):
+        others = kwargs.pop("others", None)
+        song = straight(mix, stems, beats_s, downs_s, rate, **{k: v for k, v in kwargs.items() if k != "bpm"})
+        song.bpm = kwargs.get("bpm") or (123.0 if abs(song.bpm - 122.45) < 0.5 else round(song.bpm))
+        if others is not None:
+            def candidate():
+                again = straight(mix, stems, beats_s, downs_s, rate, **{k: v for k, v in kwargs.items() if k != "bpm"})
+                again.bpm = 122.0
+                return again
+            others.append(("smooth", candidate))
+        return song
+
+    x = stereo(played(beats))
+    offered = []
+    two_tempo.make(build, x, {"drums": x}, beats[:-1], downs[:-1], RATE, heard(beats, downs), others=offered)
+    other = offered[0][1]()
+    assert other.bpm == 122.0
+    assert [c["bpm"] for c in tempo_grid.changes(other.report)] == [95, 122.0, 143]
