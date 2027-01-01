@@ -100,8 +100,8 @@ _BUSES = {
 }
 
 # The loudness is the score's (``master.lufs``); these are the rest of the master chain.
-# ``clip_db`` here (or a score's) is a request: the master grants only as much as keeps the hits (``keep_db``,
-# ``least_crest_db`` of ``devices_master``), and reports what it took. Loudness gives way, not the hits.
+# ``clip_db`` here (or a score's) is a request: the master grants at most 2 dB of it, and only as much as keeps the hits
+# (``least_attack_db``, ``least_crest_db`` of ``devices_master``), and reports what it took.
 _MASTERS = {
     "club": {"glue_ratio": 1.6, "clip_db": 3.0, "mono_below": 120.0, "tilt_db": 0.5},
     "house": {"glue_ratio": 1.5, "clip_db": 2.0, "mono_below": 110.0},
