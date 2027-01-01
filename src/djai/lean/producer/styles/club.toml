@@ -1,0 +1,312 @@
+name = "club"
+title = "Club: a pop song as a main-stage club remix"
+words = """
+A pop song, often Arabic (Gulf), made to be danced to in a club: one steady four-on-the-floor kick at 126 to 130, a heavy low
+end, long drum-less passages where the singer carries it, a short build, a full drop, and drums to the last bar for the DJ.
+The song stays recognisable: the voice is the lead, the drop answers with its hook.
+"""
+known_by = [
+  "four-on-the-floor kick with a clap on beats 2 and 4",
+  "much more low end than the original (on the example pair: 8 to 10 dB more under 120 Hz against the mids)",
+  "the voice alone over chords, then a build, then everything back at once",
+  "hand percussion of the region over the club drums",
+]
+kills = [
+  "a kick and a sung downbeat that do not meet",
+  "a bass that plays through the breaks and the build, so the drop brings nothing new",
+  "a lead that fights the singer in the same octave",
+  "major or minor chords with thirds under a melody with quarter tones",
+  "drums that stop at the end, leaving the DJ nothing to mix out of",
+]
+sources = [
+  "S0 the example pair, measured in 8-second windows and not listened to: section lengths, tempo, -8.0 LUFS, loudness range 4.0, low end against mids",
+]
+
+[tempo]
+low = 126          # our judgement
+high = 130         # our judgement, around S0
+usual = 128        # S0: 128 to 129
+takes = ["straight", "half"]
+most_stretch = 0.08    # our judgement
+words = "A source near 125 is lifted to 128."     # S0
+
+[swing]
+usual = 0.0        # our judgement: straight
+most = 0.08        # our judgement
+words = "Only hand percussion may swing, and little."
+
+[fits]
+maqam = 0.8                  # our judgement
+swung = 0.4                  # our judgement
+words_a_second = [0.5, 2.5]  # our judgement
+
+# ---- drums (all patterns: our judgement unless a source is named) ----
+[[drums]]
+role = "kick"
+name = "four"
+sound = "kick"
+want = "punchy club kick, short tail, weight at 45 to 60 Hz"
+energy = [0.4, 1.0]
+pattern = "X...X...X...X..."
+
+[[drums]]
+role = "kick"
+name = "turnaround"
+sound = "kick"
+want = "the same kick"
+energy = [0.4, 1.0]
+pattern = "X...X...X...X.x."
+fill = true
+
+[[drums]]
+role = "snare"
+name = "clap on 2 and 4"
+sound = "clap"
+want = "wide, bright clap"
+energy = [0.4, 1.0]
+pattern = "....X.......X..."
+
+[[drums]]
+role = "snare"
+name = "build in eighths"
+sound = "snare"
+want = "tight snare; the score's snare_roll fx takes over in the last bars"
+energy = [0.6, 0.85]
+pattern = "x.x.x.x.x.x.x.x."
+
+[[drums]]
+role = "snare"
+name = "fill"
+sound = "snare"
+want = "tight snare"
+energy = [0.5, 1.0]
+pattern = "....X.......X.xx"
+fill = true
+
+[[drums]]
+role = "hats"
+name = "offbeat open"
+sound = "hat.open"
+want = "short open hat, the lift between the kicks"
+energy = [0.5, 1.0]
+pattern = "..x...x...x...x."
+
+[[drums]]
+role = "hats"
+name = "sixteenths"
+sound = "hat"
+want = "thin closed hat"
+energy = [0.8, 1.0]
+pattern = "xgXgxgXgxgXgxgXg"
+
+[[drums]]
+role = "hats"
+name = "light eighths"
+sound = "hat"
+want = "soft closed hat"
+energy = [0.0, 0.6]
+pattern = "o.g.o.g.o.g.o.g."
+
+[[drums]]
+role = "percussion"
+name = "maqsum"
+sound = "perc"
+want = "darbuka: low stroke on X, rim on x"
+energy = [0.0, 1.0]
+pattern = "X.x...x.X...x..."
+
+[[drums]]
+role = "percussion"
+name = "three three two"
+sound = "perc"
+want = "hand drum or claps"
+energy = [0.4, 1.0]
+pattern = "X..x..x.X..x..x."
+
+# ---- bass ----
+[bass]
+sound = "bass"
+words = "Root of each chord, between the kicks. Out in breaks and builds, back with the drop. Mono, 40 to 110 Hz."
+
+[[bass.patterns]]
+name = "offbeat"
+energy = [0.5, 1.0]
+bars = 1
+notes = [[1, 3, 2, "1", 0.9], [1, 7, 2, "1", 0.9], [1, 11, 2, "1", 0.9], [1, 15, 2, "1", 0.9]]
+
+[[bass.patterns]]
+name = "rolling"
+energy = [0.8, 1.0]
+bars = 1
+notes = [[1, 2, 1, "1", 0.6], [1, 3, 1, "1", 0.9], [1, 4, 1, "1", 0.7], [1, 6, 1, "1", 0.6], [1, 7, 1, "1", 0.9], [1, 8, 1, "1", 0.7], [1, 10, 1, "1", 0.6], [1, 11, 1, "1", 0.9], [1, 12, 1, "1", 0.7], [1, 14, 1, "1", 0.6], [1, 15, 1, "1", 0.9], [1, 16, 1, "8", 0.7]]
+
+[[bass.patterns]]
+name = "held sub"
+energy = [0.0, 0.6]
+bars = 1
+notes = [[1, 1, 16, "1", 0.6]]
+
+# ---- chords ----
+[chords]
+sound = "pad"
+words = "Wide saw chords or a pad, close voicing around MIDI 55 to 72, root left to the bass. Held in breaks, short stabs in the drop."
+every_bars = [1, 2]
+maqam = "Do not spell thirds the singer bends: hold root and fifth (a drone), or no chords, and let the maqam's own notes sit on top."
+progressions = [["i", "VI", "III", "VII"], ["i", "i", "VI", "VII"], ["i", "iv", "VII", "III"]]
+
+[[chords.patterns]]
+name = "held"
+energy = [0.0, 0.75]
+bars = 1
+notes = [[1, 1, 16, 0.6]]
+
+[[chords.patterns]]
+name = "offbeat stabs"
+energy = [0.7, 1.0]
+bars = 1
+notes = [[1, 3, 2, 0.8], [1, 7, 2, 0.8], [1, 11, 2, 0.8], [1, 15, 2, 0.8]]
+
+[[chords.patterns]]
+name = "pushed stabs"
+energy = [0.7, 1.0]
+bars = 1
+notes = [[1, 1, 3, 0.9], [1, 4, 3, 0.8], [1, 7, 2, 0.8], [1, 11, 2, 0.7], [1, 15, 2, 0.8]]
+
+[hook]
+sounds = ["lead", "pluck"]
+octave = [0, 1]
+words = "The song's own tune, simplified, on a big lead or a pluck in the drop. Where the singer sings, the lead answers or rests."
+
+# ---- arrangements ----
+[[arrangements]]
+name = "open full, long voice"
+words = "the shape of the example pair (S0): opens with everything, a long drum-less passage, one full drop"
+sections = [
+  {kind = "intro", bars = 16, energy = 0.8, roles = ["kick", "snare", "hats", "percussion", "bass"]},
+  {kind = "break", bars = 20, energy = 0.3, roles = ["voice", "chords", "texture"]},
+  {kind = "chorus", bars = 8, energy = 0.7, roles = ["kick", "snare", "hats", "bass", "voice"]},
+  {kind = "build", bars = 4, energy = 0.7, roles = ["snare", "voice", "chords", "fx"]},
+  {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"]},
+  {kind = "break", bars = 8, energy = 0.35, roles = ["voice", "chords", "fx"]},
+  {kind = "chorus", bars = 24, energy = 0.9, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice"]},
+  {kind = "outro", bars = 16, energy = 0.6, roles = ["kick", "snare", "hats", "percussion"]},
+]
+
+[[arrangements]]
+name = "two drops"
+words = "a festival shape for a song with a strong chorus: build and drop twice, the second longer"
+sections = [
+  {kind = "intro", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion"]},
+  {kind = "verse", bars = 16, energy = 0.5, roles = ["kick", "hats", "voice", "chords"]},
+  {kind = "build", bars = 8, energy = 0.7, roles = ["snare", "voice", "chords", "fx"]},
+  {kind = "drop", bars = 16, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"]},
+  {kind = "break", bars = 16, energy = 0.3, roles = ["voice", "chords", "texture"]},
+  {kind = "build", bars = 8, energy = 0.75, roles = ["snare", "voice", "chords", "fx"]},
+  {kind = "drop", bars = 24, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "fx"]},
+  {kind = "outro", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion"]},
+]
+
+[[arrangements]]
+name = "hook first"
+words = "short and direct: the chorus within the first half minute"
+sections = [
+  {kind = "intro", bars = 8, energy = 0.6, roles = ["kick", "hats", "percussion"]},
+  {kind = "chorus", bars = 16, energy = 0.6, roles = ["kick", "snare", "hats", "voice", "chords"]},
+  {kind = "build", bars = 8, energy = 0.7, roles = ["snare", "voice", "fx"]},
+  {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"]},
+  {kind = "verse", bars = 16, energy = 0.55, roles = ["kick", "hats", "percussion", "bass", "voice"]},
+  {kind = "build", bars = 8, energy = 0.75, roles = ["snare", "voice", "chords", "fx"]},
+  {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "fx"]},
+  {kind = "outro", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion"]},
+]
+
+[[transitions]]
+into = "build"
+fx = ["riser"]
+bars = 8
+words = "a riser over the whole build; the low end is already gone"
+
+[[transitions]]
+into = "drop"
+fx = ["snare_roll", "silence", "impact", "crash"]
+bars = 4
+words = "the roll tightens, a beat of silence but the voice, then impact and crash on the one"
+
+[[transitions]]
+into = "break"
+fx = ["downlifter", "crash"]
+bars = 1
+words = "the drums stop on the one with a crash that rings into the voice"
+
+[[transitions]]
+into = "outro"
+fx = ["crash"]
+bars = 1
+words = "no effects after it: clean drums for the DJ"
+
+# ---- balance and master: our judgement, not yet heard ----
+[balance]
+kick = 0
+snare = -5
+hats = -13
+percussion = -10
+bass = -3
+chords = -10
+lead = -5
+texture = -18
+voice = -1
+song = -8
+fx = -10
+
+[duck.bass]
+depth_db = 10
+beats = 0.6
+
+[duck.chords]
+depth_db = 7
+beats = 0.6
+
+[duck.texture]
+depth_db = 7
+beats = 0.6
+
+[duck.song]
+depth_db = 5
+beats = 0.5
+
+[duck.lead]
+depth_db = 3
+beats = 0.4
+
+[sends.voice]
+hall = -20
+echo = -18
+
+[sends.lead]
+hall = -16
+echo = -20
+
+[sends.snare]
+room = -16
+hall = -24
+
+[sends.percussion]
+room = -18
+
+[sends.chords]
+hall = -18
+
+[width]
+kick = 0.0
+bass = 0.0
+snare = 0.6
+hats = 1.2
+percussion = 1.0
+chords = 1.3
+lead = 1.1
+texture = 1.4
+voice = 0.7
+fx = 1.3
+
+[master]
+lufs = -8.0        # S0
