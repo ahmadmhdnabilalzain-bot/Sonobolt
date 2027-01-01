@@ -73,7 +73,7 @@ scope = "drop"
 low = -10.0
 high = -7.5
 by_style = { club = [-9.5, -7.5], house = [-10.0, -8.0], afro_house = [-11.0, -9.0], amapiano = [-10.5, -8.5], reggaeton = [-9.5, -7.5] }
-sure = "low"
+sure = "medium"
 scale = 1.0
 low_trouble = "small"
 high_trouble = "squashed"
@@ -271,17 +271,33 @@ ours = "nothing: p90"
 source = "releases sub_db p90 -10.6"
 
 [[standard]]
+id = "drop_over_build"
+what = "the drop over the build before it"
+unit = "dB"
+scope = "song"
+low = 3.0
+high = 8.0
+sure = "low"
+scale = 2.0
+low_trouble = "the drop is weaker than the break"
+high_trouble = "small"
+recordings = 3
+how = "loudness of the drop less loudness of the whole build section before it"
+ours = "measured over the whole build; the lead read the last bar apart"
+source = "three released remixes, read by the lead on 1 January 2027: the drop 3 to 8 dB over the build, builds level until the last bar, lows out in the last one or two bars, the last bar 3 to 5 dB down"
+
+[[standard]]
 id = "attack_loss"
 what = "attack a hit loses between the tracks and the finished mix"
 unit = "dB"
 scope = "drop"
 high = 1.0
-sure = "medium"
-scale = 0.5
+sure = "low"
+scale = 2.0
 high_trouble = "squashed"
 recordings = 0
-how = "per kick and snare hit: level of the 10 ms from its start less the 10 ms before, 30 Hz high-passed mono, middle value; mix against the sum of the tracks"
-ours = "the sum of the tracks stands for 'before the master'; bus processing counts in, a clip on a track does not"
+how = "the renderer's attack_lost_db per drop (audio into its master against the master); without it, the 10 ms rise per kick and snare hit, mix against the summed tracks"
+ours = "the fallback from summed tracks also counts buses and reverb returns; a clip on a track is in neither"
 source = "the lead's rule of 1 January 2027: loudness gives way, not the hits"
 
 [[standard]]
@@ -330,3 +346,11 @@ why = "only whole mixes were measured on releases; split parts leak"
 [[not_known]]
 what = "loudness of each style from a measurement"
 why = "none found published and the releases are not sorted by style"
+
+# ------------------------------------------------------------------------------------------------ examples, no pass mark
+[[example]]
+what = "kick bodies of released remixes"
+values = "60, 48, 48, 54, 38, 47 Hz; clicks -23 to -33 dB"
+recordings = 6
+how = "read by the lead from seven released remixes, six listed; the method was not given"
+measured_by = "the checks part's kick_sound line, not this desk"

@@ -449,19 +449,37 @@ fill = true
 
 [[drums]]
 role = "percussion"
-name = "maqsum under the singer"
+name = "maqsum dum"
 variant = "arabic"
-sound = "perc"
-want = "a low and a dry hand drum keeping an Arabic feel; light, never over the words"
+sound = "hit.darbuka_dum"
+want = "the darbuka's low stroke, light under the singer, never over the words"
 energy = [0.3, 0.7]
-pattern = "x..x....x...x..."    # our judgement: the maqsum shape
+pattern = "x.......x......."    # the maqsum's two dums, our judgement
+
+[[drums]]
+role = "percussion"
+name = "maqsum tek"
+variant = "arabic"
+sound = "hit.darbuka_tek"
+want = "the darbuka's edge stroke answering the dum"
+energy = [0.3, 0.7]
+pattern = "..x...x.....x..."    # the maqsum's three teks, our judgement
+
+[[drums]]
+role = "percussion"
+name = "frame under"
+variant = "arabic"
+sound = "hit.frame_open"
+want = "one open frame drum stroke every two bars, low in level: the floor of the sung part"
+energy = [0.3, 0.75]
+pattern = "x...............|................"    # our judgement
 
 [[drums]]
 role = "percussion"
 name = "drop low hand"
 variant = "arabic"
-sound = "perc"
-want = "low hand drum, 150 to 450 Hz; set the track's nudge_ms to 12 so that it sits behind the beat; steps 4 and 12 stay empty"
+sound = "hit.darbuka_dum"
+want = "the darbuka dum, 150 to 450 Hz; set the track's nudge_ms to 12 so that it sits behind the beat; steps 4 and 12 stay empty"
 energy = [0.8, 1.0]
 pattern = "..X...x.....X.Xx"    # S29
 
@@ -469,8 +487,8 @@ pattern = "..X...x.....X.Xx"    # S29
 role = "percussion"
 name = "drop bright hand"
 variant = "arabic"
-sound = "perc"
-want = "bright hand drum or wood, 2 to 5 kHz; nudge_ms 12 as the low one; steps 4 and 12 stay empty"
+sound = "hit.darbuka_tek"
+want = "the darbuka tek, 2 to 5 kHz; nudge_ms 12 as the low one; steps 4 and 12 stay empty"
 energy = [0.8, 1.0]
 pattern = "..X..X.o.o..X..X"    # S29
 
@@ -518,7 +536,7 @@ words = """Deep, round, mono: a sine or filtered saw with a short decay, roots b
 between the kicks, one figure repeated for many bars; it takes the chord's root when the chord changes and moves at most at the
 end of the figure (S3, S4). A log drum may play the same figure as a colour, not as the song (S11). Under a maqam melody use only
 the degrees 1, 5 and -5. Move it off any step the low conga holds (S2). Out in builds and breaks.
-Under a sung Arabic song: long low notes, the lowest the key allows (about 40 Hz is where the released remix was strongest),
+Under a sung Arabic song: under the singer the bass runs in eighths 4 to 6 dB under the drop's (the pattern running under), or long low notes, the lowest the key allows (about 40 Hz is where the released remix was strongest),
 and no bass at all in the intro (S27). After the intro the bass and the kick's low body run under the whole sung part and the
 drop; they thin a little from six or eight bars before a drop and are gone only in its last four (S27)."""
 
@@ -529,6 +547,13 @@ energy = [0.3, 1.0]
 bars = 1
 notes = [[1, 1, 10, "1", 0.85], [1, 11, 6, "1", 0.7]]    # S27 (long low notes under the singer), our steps
 words = "Write the root as low as the key allows (bass.sub goes to E1)."
+
+[[bass.patterns]]
+name = "running under"
+variant = "arabic"
+energy = [0.3, 0.75]
+bars = 1
+notes = [[1, 1, 1.8, "1", 0.58], [1, 3, 1.8, "1", 0.55], [1, 5, 1.8, "1", 0.58], [1, 7, 1.8, "1", 0.55], [1, 9, 1.8, "1", 0.58], [1, 11, 1.8, "1", 0.55], [1, 13, 1.8, "1", 0.58], [1, 15, 1.8, "5", 0.55]]    # S27: under the singer, about 5 dB under the drop's
 
 [[bass.patterns]]
 name = "three and a rest"
@@ -830,7 +855,7 @@ lufs = -9.0        # S17: reference median -9.2. S26: on a real song the desk re
 
 [variants.arabic]  # an Arabic song carried as its released Afro house remix does it (S27); one record, so not the default
 tempo = {usual = 118}
-balance = {hats = -7, percussion = -8, chords = -8, lead = -1, voice = 1}    # S27: fitted on store song 66; with the kit's hats add no level
+balance = {hats = -7, percussion = -8, chords = -8, lead = -1, voice = 1, song = -7}    # song: the original's own instruments forward, 8 under the singer; S27: fitted on store song 66; with the kit's hats add no level
 master = {lufs = -10.0}    # S27 measures the drop at -11.8 LUFS, no louder than the singing: a score may ask -12
 
 # which kind a song gets (styles.propose_variant): each key that holds counts for the kind, each that does not against it.

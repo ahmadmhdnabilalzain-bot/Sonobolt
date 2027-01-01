@@ -314,12 +314,15 @@ def _rhythm(material, name: str = "", at: int = 1, bars: int = 4, bpm: float = 0
     return rhythms.manual()
 
 
-def _loops(material, line: int = 0, shape: str = "", drop: float = 33) -> str:
+def _loops(material, line: int = 0, shape: str = "", drop: float = 33, bars: int | None = None,
+           variant: int | None = None) -> str:
     """The song's best sung lines to loop in a drop (no arguments), or one of them (line 1, 2...) in one shape ("whole then
-    halved", "call and answer", "chopped syllables", "held word", "build") as tracks and chops, the drop at remix bar drop."""
+    halved", "call and answer", "chopped syllables", "held word", "build") as tracks and chops, the drop at remix bar drop; bars: how long a build is (4, 8 or 16); variant: 0 or 1,
+    two ways of the same shape."""
     if not (loops := brief.optional("voice_loops")):
         raise ValueError("the loops (producer/voice_loops.py) are not in this studio yet")
-    return loops.tool(material, line=int(line), shape=shape, drop=drop)
+    more = {k: int(v) for k, v in (("bars", bars), ("variant", variant)) if v is not None}
+    return loops.tool(material, line=int(line), shape=shape, drop=drop, **more)
 
 
 def _pool(material, words: str = "", step: int = 0, id: str = "") -> str:  # noqa: A002 - the pool's own word for it
@@ -344,12 +347,13 @@ def _pool(material, words: str = "", step: int = 0, id: str = "") -> str:  # noq
 
 
 def _kick_choice(material, style: str = "club", bass: str = "bass.sub", key: str | None = None, bpm: float | None = None,
-                 line: dict | None = None) -> str:
-    """style, bass: your bass sound, line: your whole bass track as the score writes it: the kick to write, tuned to a note of the
-    home chord, lined up and set against the bass, and what to change where the line crowds it."""
+                 line: dict | None = None, chords: list | None = None) -> str:
+    """style, bass: your bass sound, chords: your score's, line: your whole bass track as the score writes it: the kick to write,
+    tuned to a note of the home chord, lined up and set against the bass, and what to change where the line crowds it."""
     if not (kicks := brief.optional("kick_choice")):
         raise ValueError("the kick chooser (producer/kick_choice.py) is not in this studio yet")
-    return kicks.tool(material, key=key, style=style, bpm=bpm, bass=bass, **({"line": line} if line else {}))
+    more = {k: v for k, v in (("line", line), ("chords", chords)) if v is not None}
+    return kicks.tool(material, key=key, style=style, bpm=bpm, bass=bass, **more)
 
 
 def _vocal_plan(material, bpm: float = 0, plan: str = "") -> str:
