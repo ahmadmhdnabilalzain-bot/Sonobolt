@@ -15,6 +15,10 @@ What the first render of a real song taught (piano, one song, measured, not hear
 drums play, or there are fewer onsets than in the original; give the drops a conga; in a build keep the kick until the last two
 bars and take the roll into sixteenths; use a clap that hits on the beat (clap.snap: the bodies of clap.house, clap.club and
 clap.tight come 20 to 37 ms late); clip the drum bus (relative ceiling -5 dB), or the master stays about 2 LU under its target.
+What the second taught (same song, the owner's rules of 1 January, measured, not heard): make the drop of the song's own
+instrumental hook and not of chopped singing (a listening model named the song in the hook drop and not in the chopped one); keep
+the song's own instruments under the singer; hold the bass about 8 dB back there (the human remix of that song has it 10 dB under
+the drop's); give the new hats, shaker and percussion the song's own swing.
 Each variant's tempo, swing, master, bass sound and changes of balance and duck are its table below; slap also leaves the
 chords out of its drops.
 """
@@ -475,7 +479,7 @@ words = "one long sub under moving chords"
 sound = "keys"
 words = "Minor and major sevenths and ninths (minor ninth: 1 b3 5 b7 9, S10), right hand between C3 and C5, root left to the bass, voices moving as little as they can. piano: bright piano or organ, inversions, short stabs (S11). tech: at most a two-note stab. slap: a filtered pad or pluck in verse and break, none in the drop. deep: Rhodes or warm pad, third inversions, ninths."
 every_bars = [1, 2]
-maqam = "No third, seventh or ninth that fights the melody: hold root and fifth, or root, fourth and fifth, and keep every chord tone at least a semitone and a half from a neutral (quarter-tone) degree. Keep the stab rhythm, thin the notes; give the tune to an instrument that takes cents, never to a piano; the bass stays on the tonic and moves to the fourth or fifth only with the melody."
+maqam = "No third, seventh or ninth that fights the melody: hold root and fifth, or root, fourth and fifth, and keep every chord tone at least a semitone and a half from a neutral (quarter-tone) degree. Keep the stab rhythm, thin the notes; the tune stays on its own recording, never on a piano; the bass stays on the tonic and moves to the fourth or fifth only with the melody."
 progressions = [["i7", "iv7", "VII7", "IIImaj7"], ["i9", "VImaj7", "IIImaj7", "VII"], ["i7", "i7", "iv9", "v7"], ["ii7", "V7", "Imaj7", "vi7"], ["vi", "IV", "I", "V"]]
 
 [[chords.patterns]]
@@ -524,7 +528,7 @@ words = "Rhodes, answering the voice"
 [hook]
 sounds = ["keys", "pluck", "lead"]
 octave = [0, 1]
-words = "The voice is the hook first; cut one or two beats of it into a second one. Then: piano: the tune on piano or organ. tech: the vocal loop and a short stab, the tune itself rarely. slap: the tune on a pluck an octave up, or in the rhythm of the slap bass. deep: the voice, answered softly by keys or a pluck."
+words = "The drop's tune is the song's own: its recorded instrumental hook, or where it has none a loop of its singer. The sung line is never replayed on a piano or synth. piano: the piano plays chords and answers. tech: the vocal loop and a short stab. slap: the vocal loop over the slap bass. deep: the voice, answered softly by keys or a pluck."
 
 # ---- arrangements (all our own; the 16-bar DJ blocks: S14) ----
 [[arrangements]]
@@ -559,6 +563,24 @@ sections = [
   {kind = "build", bars = 8, energy = 0.75, roles = ["kick", "snare", "percussion", "voice", "chords", "fx"]},
   {kind = "drop", bars = 24, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "fx"]},
   {kind = "outro", bars = 16, energy = 0.5, roles = ["kick", "snare", "hats", "percussion"]},
+]
+
+[[arrangements]]
+name = "piano: the song's hook is the drop"
+variant = "piano"
+extended = true
+words = "the drops are the song's recorded instrumental hook, the piano chords and answer; verses keep the song's own instruments; tried once on a 155-bar song: no faults measured, not heard by a person"
+sections = [
+  {kind = "intro", bars = 16, energy = 0.55, roles = ["kick", "snare", "hats", "percussion", "chords", "song"]},
+  {kind = "verse", bars = 32, energy = 0.55, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song", "chords"]},
+  {kind = "build", bars = 8, energy = 0.75, roles = ["kick", "snare", "percussion", "voice", "chords", "fx"]},
+  {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"]},
+  {kind = "break", bars = 8, energy = 0.4, roles = ["hats", "percussion", "voice", "song", "chords"]},
+  {kind = "verse", bars = 24, energy = 0.55, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song", "chords"]},
+  {kind = "chorus", bars = 16, energy = 0.85, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song", "chords"]},
+  {kind = "build", bars = 8, energy = 0.75, roles = ["kick", "snare", "percussion", "voice", "chords", "fx"]},
+  {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "fx"]},
+  {kind = "outro", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion", "chords"]},
 ]
 
 [[arrangements]]

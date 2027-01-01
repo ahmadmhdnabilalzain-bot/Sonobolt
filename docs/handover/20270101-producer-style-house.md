@@ -28,7 +28,10 @@ sound); the tables were added after the promises builder showed that the words a
 Left: a variant cannot change which roles play, so "slap leaves the chords out of its drops" stays words and arrangements.
 
 ## Tried on a real song
-`docs/proof/producer-house-s99/`: a hand-written piano-house score for store song 99 on the joined tree, four rounds, ending
-with 32 checks ok, 1 unsure, 0 faults, 2 not measured. Not heard. The style file was corrected from it: sixteenth shaker,
-conga in the drops, kick until the last two bars of a build, a clap that hits on the beat, a clip on the drum bus, and an
-extended arrangement `piano: the singer whole`.
+`docs/proof/producer-house-s99/`: a hand-written score for store song 99 by the owner's rules of 1 January (DJAI-701 to
+705), on the join at `c7f551a7`: 36 checks ok, 6 unsure, 0 faults, 2 not measured; all 11 distinct sung lines; the drop is
+the song's own recorded hook. Set beside the human remix of the same song in the README there. Heard only by a listening
+model; no person has heard it.
+
+The style file took from it: the drop's tune is the song's recording (never the sung line on a piano or synth), the song's
+own instruments stay under the singer with the bass held back, and the arrangement `piano: the song's hook is the drop`.
