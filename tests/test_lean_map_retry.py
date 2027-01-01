@@ -230,3 +230,17 @@ def test_a_stop_while_the_winner_is_moved_into_place_leaves_no_report_to_be_take
     with pytest.raises(KeyboardInterrupt):
         keeping(GRID, [])("a.wav", "stems", tmp_path / "out", remade=tmp_path / "remade")
     assert not (tmp_path / "out/a_qa.json").exists() and not (tmp_path / "remade/song.json").exists()
+
+
+def test_a_map_that_cannot_be_read_never_beats_one_that_reads_a_little_over(tmp_path):
+    """On a real song the retry kept a map whose drums could not be timed at all: its missing value added no excess."""
+    def build(make, folder):
+        name = "chosen" if make is None else make()
+        (folder / "song.mp3").write_text(name)
+        drift = {"chosen": 14.2, "fitted": 5.16, "trimmed": None}[name]
+        checks = [{"name": "grid_drift", "passed": False, "judged": False, "value": None, "limit": 12},
+                  {"name": "song_drift", "passed": False, "judged": drift is not None, "value": drift, "limit": 4.5}]
+        return {"checks": checks, "output": {"path": str(folder / "song.mp3")}}
+
+    map_retry.best(build, [("fitted", lambda: "fitted"), ("trimmed", lambda: "trimmed")], tmp_path)
+    assert (tmp_path / "song.mp3").read_text() == "fitted"

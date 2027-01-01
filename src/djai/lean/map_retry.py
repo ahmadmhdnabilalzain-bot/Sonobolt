@@ -36,10 +36,13 @@ def faults(rep: dict) -> list[dict]:
     return out
 
 
-def _how_bad(found: list[dict]) -> tuple[int, float]:
+def _how_bad(found: list[dict]) -> tuple[int, int, float]:
+    """Lower is better: readings that could not be taken, then faults, then how far past the limits. Not known has no size,
+    so it is counted first: a file that could not be read never beats one that was."""
+    unread = sum(not isinstance(f["value"], (int, float)) for f in found)
     over = sum(abs(f["value"]) - f["limit"] for f in found
                if isinstance(f["value"], (int, float)) and isinstance(f["limit"], (int, float)))
-    return len(found), float(over)
+    return unread, len(found), float(over)
 
 
 def best(build: Callable[[Callable | None, Path], dict], others: list, out_dir: Path, *, again: Callable[[], None] = lambda: None,
@@ -80,7 +83,7 @@ def best(build: Callable[[Callable | None, Path], dict], others: list, out_dir: 
             kept = _moved(kept, str(kept_dir), str(out_dir))
         won(kept_dir)
     kept["maps_tried"] = [{"map": name, "faults": read} for name, read in tried]
-    if kept_bad[0]:
+    if kept_bad[1]:
         kept.setdefault("warnings", []).append(f"no map breaks no grid limit: {len(tried)} were built, the least broken is kept")
     return kept
 
