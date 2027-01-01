@@ -37,19 +37,17 @@ history.
 | sfzinstruments/GregSullivan.E-Pianos | `inst_wurli` | CC BY 3.0 |
 | thepok/epic-choir | `inst_choir` | CC BY 4.0 |
 
-No NC, ND, SA or "no redistribution" was found. Nothing was taken out. Two things are weaker than the rest, for the lead to
-decide:
+No NC, ND, SA or "no redistribution" was found. Nothing was taken out. One thing is weaker than the rest, for the lead to
+decide (the other, VocalSet, was read at its source once zenodo.org was allowed):
 
-1. **VocalSet (the choir's recordings): not read at its source.** zenodo.org cannot be reached from this machine or by its web
-   fetch. That the recordings are CC BY 4.0 rests on: epic-choir's `LICENSE` and `ATTRIBUTION.txt`; the provenance file of the
-   Hugging Face copy `ltuncay/earful-vocalset` ("CC-BY-4.0 Public download; retain attribution", Zenodo record 1203819); and a
-   web search's reading of Zenodo record 1492453 (cc-by-4.0). To close it: open zenodo.org/records/1442513 in a browser.
+1. **VocalSet (the choir's recordings): settled.** [Zenodo record 1442513](https://zenodo.org/records/1442513), the one the
+   choir's credit line names, gives its licence as `cc-by-4.0`, access open (read through Zenodo's API, 1 January 2027).
 2. **Sonic Pi's tabla** (`hit.tabla_*`): CC0 by Sonic Pi's word; its links to the original Freesound pages (user `dio_333`) are
    marked deprecated, so the maker's own statement cannot be read. The DJ's drum box left Sonic Pi out for the like reason
    (`docs/SOUND-SOURCES-20261228.md`). Taking the five `tabla_*` sounds out is a change to `hits.json` and its pack list.
 
 ## Fetch and set-up
-    python -m djai.lean.producer.packs fetch          # CORE_PACKS, about 340 MB
+    python -m djai.lean.producer.packs fetch          # CORE_PACKS, about 440 MB
     python -m djai.lean.producer.packs fetch all      # every pack, about 1.2 GB (the choir downloads about 175 MB to keep 3)
     python -m djai.lean.producer.packs fetch NAME ... # those
 
