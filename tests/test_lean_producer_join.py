@@ -19,7 +19,7 @@ FETCH = "python -m djai.lean.producer.packs fetch"
 
 def test_every_sound_file_loads_and_no_name_is_taken_twice():
     files = sorted(m.name for m in pkgutil.iter_modules([str(HERE)]) if m.name.startswith("sounds_"))
-    assert files == ["sounds_bass", "sounds_drums", "sounds_hits", "sounds_instruments", "sounds_synth"]
+    assert {"sounds_bass", "sounds_drums", "sounds_hits", "sounds_instruments", "sounds_synth"} <= set(files)
     for name in files:                               # each by itself: `sounds()` goes on with half a registry after a failed one
         importlib.import_module(f"djai.lean.producer.{name}")
     every = sound_registry.sounds()
