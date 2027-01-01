@@ -5,9 +5,11 @@ at a few settings along the move ("stops") and crossfaded by the curve: no instr
 Only values of pitched sounds that change the tone may move. Values that change time or pitch (glide, detune, speed, drop, attack, release)
 give two different waves, and a blend of them is not the sound in between.
 
-Measured on the 12 made basses and 22 made synth sounds (1 January 2027): a half-and-half of two settings an eighth of the
-range apart, against the sound set halfway, differs by under -20 dB for every value in ``TONE`` on every sound but the
-three in ``NOT``. That compares waves; nobody has heard a move. The cost is one render of the track a stop, 2 to 9.
+Measured on 12 made basses and 26 made synth sounds (1 January 2027): a half-and-half of two settings a fifth of the range
+apart, against the sound set halfway, differs by under -20 dB for 87 of the 90 values that may move; the brightness of
+bass.reese (-16) and bass.festival and the vowel of lead.vocal (-19) are kept, as a sweep only passes that place. Drums and
+recorded instruments were not measured and do not move. That compares waves; nobody has heard a move. The cost is one render
+of the track a setting, 2 to 6.
 """
 from __future__ import annotations
 
@@ -20,11 +22,11 @@ from .sound_registry import Event, Sound
 
 TONE = ("brightness", "bright", "drive", "width", "movement", "metal", "resonance", "breath", "noise", "vowel")
 NOT = {("bass.acid", "brightness"), ("bass.slap", "brightness"), ("bass.wobble", "brightness")}   # measured: -4 to -20 dB
-MOST = 9                                                                                          # stops over a whole range
+MOST = 6                                                                                          # stops over a whole range
 
 
 def may_move(sound: Sound, name: str) -> bool:
-    return sound.kind == "notes" and name in sound.params and name in TONE and (sound.name, name) not in NOT
+    return sound.kind == "notes" and sound.licence == "own synth" and name in sound.params and name in TONE and (sound.name, name) not in NOT
 
 
 def stops(low: float, high: float, span: float, most: int = MOST) -> np.ndarray:
@@ -41,7 +43,7 @@ def play(sound: Sound, events: Sequence[Event], rate: int, values: dict, name: s
         raise ValueError(f"{sound.name}: {name!r} cannot move; what can: {can}")
     at = stops(low, high, sound.params[name].high - sound.params[name].low)
     out = np.zeros((0, 2), np.float32)
-    for value, alone in zip(at, np.eye(len(at))):      # one at a time: a long track at 9 stops is not held 9 times
+    for value, alone in zip(at, np.eye(len(at))):      # one at a time: a long track at 6 stops is not held 6 times
         x = np.asarray(sound.make(events, rate, {**values, name: float(value)}), np.float32)
         if len(at) > 1:
             x = x * np.interp(curve(len(x)), at, alone).astype(np.float32)[:, None]

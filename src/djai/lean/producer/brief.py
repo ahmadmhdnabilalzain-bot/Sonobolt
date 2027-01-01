@@ -20,7 +20,7 @@ import re
 
 from .. import knowledge
 from ..booth import fx_registry
-from . import score, sound_registry
+from . import score, sound_registry, working_order
 
 PLANNING_ENTRIES, REVISING_ENTRIES = 60, 12
 MOST_TOKENS = 80_000                                # of the cached part: over this, ``plan`` says so
@@ -119,16 +119,18 @@ def _example(wanted: list[str]) -> str:
     return examples.text(next((n for n in wanted if n in have), have[0])) if have else ""
 
 
-def blocks(task: str, material, *, style: str = "any", protocol: str, heard: str = "") -> list[tuple[str, str]]:
-    """The cached part, block by block, in the order he reads it. ``heard``: what the ears said about the original."""
+def blocks(task: str, material, *, style: str = "any", protocol: str, heard: str = "", order: bool = False) -> list[tuple[str, str]]:
+    """The cached part, block by block, in the order he reads it. ``heard``: what the ears said about the original. ``order``:
+    the owner's working order (the rules for the whole song, the fifty steps, the song's lines by number)."""
     styles, fits, ranked = _styles(material, style)
     effects = fx_registry.manual()
     if effects:
         effects = ("ON A TRACK of yours an effect is {\"fx\": [{\"kind\": ..., \"at\": remix bar, \"beats\": how long, settings}]}; \"mix bar\" below "
                    "means remix bar.\n" + effects)
-    out = [("who you are", WHO), ("how to think", THINK), ("the answer", protocol), ("the score", (score.__doc__ or "").strip()),
+    rules, steps, lines = (working_order.RULES, working_order.block(), working_order.lines_block(material)) if order else ("", "", "")
+    out = [("who you are", WHO), ("how to think", THINK), ("the whole song first", rules), ("the fifty steps", steps), ("the answer", protocol), ("the score", (score.__doc__ or "").strip()),
            ("the sounds", _sounds()), ("the effects", effects), ("the devices", _devices(ranked)), ("the styles", styles),
-           ("the song", "THE SONG\n" + material.text()), ("what was heard", heard), ("how the styles fit", fits),
+           ("the song", "THE SONG\n" + material.text()), ("the lines of the song", lines), ("what was heard", heard), ("how the styles fit", fits),
            ("an example score", _example(ranked)),
            ("your task", f"YOUR TASK\n{task}" + (f"\nThe style is {style}." if style != "any" else ""))]
     return [(name, body) for name, body in out if body]
