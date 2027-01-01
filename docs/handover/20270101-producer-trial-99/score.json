@@ -3,7 +3,7 @@
  "bpm": 125,
  "bars": 128,
  "key": "D minor",
- "cents": 2,
+ "cents": 4,
  "sections": [
   {"name": "intro beat", "kind": "intro", "from": 1, "to": 9, "energy": 0.55},
   {"name": "intro riff", "kind": "intro", "from": 9, "to": 17, "energy": 0.65},
@@ -176,7 +176,7 @@
   {"name": "pad", "sound": "pad.warm", "duck": {"by": "kick", "depth_db": 6, "beats": 0.6}, "sends": {"hall": -11}, "level": -2, "moves": {
     "lowpass": [[17, 2000], [33, 3000], [49, 1500], [57, 500], [65, 9000, "slow"], [65, 2500], [105, 800], [113, 9000, "slow"]],
     "width": [[1, 1.5]],
-    "level": [[17, -3], [33, 0, "hold"], [49, -4], [65, 0, "hold"], [105, -4], [113, 0, "hold"]]
+    "level": [[17, -6], [33, 0, "hold"], [49, -7], [65, 0, "hold"], [105, -7], [113, 0, "hold"]]
    }, "play": [
    {"from": 17, "to": 33, "bars": 16, "notes": [
      [1, 1, 16, "A3", 0.55], [1, 1, 16, "C4", 0.55], [1, 1, 16, "E4", 0.55], [2, 1, 16, "A3", 0.55], [2, 1, 16, "C4", 0.55], [2, 1, 16, "E4", 0.55], [3, 1, 16, "A#3", 0.55], [3, 1, 16, "D4", 0.55],
@@ -246,7 +246,7 @@
    {"bars": 2, "from": 73, "to": 81, "notes": [
      [1, 1, 2, "D5", 0.9], [1, 4, 2, "D5", 0.8], [1, 7, 2, "F5", 0.85], [1, 11, 2, "D5", 0.8], [1, 13, 3, "C5", 0.85], [2, 1, 2, "A5", 0.95], [2, 4, 2, "G5", 0.85], [2, 7, 2, "F5", 0.85], [2, 11, 5, "D5", 0.9]]},
    {"tune": "hook", "octave": 1, "from": 113, "to": 121}]},
-  {"name": "oud", "sound": "string.oud", "role": "lead", "level": -5, "pan": -0.15, "sends": {"hall": -16, "echo": -18}, "play": [
+  {"name": "oud", "sound": "string.oud", "role": "lead", "pan": -0.15, "sends": {"hall": -16, "echo": -18}, "play": [
    {"tune": "hook", "from": 9, "to": 17},
    {"tune": "hook", "from": 121, "to": 125}]},
   {"name": "high pluck", "sound": "pluck.festival", "duck": {"by": "kick", "depth_db": 3, "beats": 0.4}, "pan": 0.1, "sends": {"echo": -18}, "play": [

@@ -37,6 +37,14 @@ after the map of the second human remix of it (the singer whole, drops without t
   covered in 0 of 71 sung bars; new instruments +1 cent from the singer; loudness contrast 4.9 LU (the original 4.7, every human
   remix measured was wider than its original).
 
+## Later the same day (the newest join)
+The reader now reads the song's instrumental riff as its "hook" and the sung one as "sung"; the riff is what the intro, the outro
+and drop 2 play. The production builder's balance for club was tried (chords at -8) with deeper pad dips in the breaks: **36 ok,
+3 unsure (tune, loudness, balance), 1 not measured (the drum-trace way is blind on this song), 0 faults**; tone now within the
+human remixes, loudness contrast 4.5 LU, loudness still -9.1 of -7.4. `score.json` and `checks.json` here are this version; the
+table above and the attached audio of the session are the one before. `checks.py` calls `render_mix.Room(setting)` while the
+renderer's `Room` takes `(key, setting)`: patched in the measuring script only.
+
 ## Hard, wrong or missing (and who was told)
 - Master cannot reach a real remix's loudness: drops sit at -8 LUFS with every bus clipped (renderer).
 - `mix_ends` faults any radio-form remix, as the score carries no form; the balance check ignores `variant`; plucked attacks of

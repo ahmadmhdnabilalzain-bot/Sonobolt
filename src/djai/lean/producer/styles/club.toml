@@ -13,7 +13,8 @@ Learned on a first render of a real song (measured, not heard): clip the drum bu
 and the bass, music and voice buses, or the master stays far from its target; keep riq, shaker, hand claps and sixteenth hats
 for the drops (a sung section with the whole kit measures as strong as a drop); run a sixteenth shaker or hats through every
 beat section, or the remix has fewer onsets than the original; leave the bass out of the outro so the last bars stay clear
-for a DJ; plucked oud or qanun riffs 5 dB down (their attacks read as clicks); write "clap.tight" (clap.club lands late).
+for a DJ; tune the kick to about 56 Hz ("values": {"tune": 56}; the sound's 52 leaves 63 Hz short); write "clap.tight" (clap.club
+lands late).
 Choices, not rules: the tempo stays or goes up by 2.5 % at most; a DJ form that begins and ends on the beat and its low
 end (two examples) or a radio form with no mix-in or mix-out (the other two); the singer out of the drop or in it; breaks of odd
 lengths (9, 10, 19, 23 bars) between beat sections of 8 or 16; a loud master (-8 to -7.4 LUFS, DJ form) or a quieter,
@@ -405,14 +406,16 @@ bars = 1
 words = "no effects and no harmony after it: clean drums for the DJ (S7)"
 
 # ---- balance and master: our judgement, not yet heard ----
+# snare, hats, percussion, bass, lead: fitted by the production builder to the drop third octaves of four human remixes
+# (docs/research/PRODUCTION-CRAFT.md); chords at half their fit, then tried on one real song. Measured, not heard.
 [balance]
 kick = 0
-snare = -5
-hats = -13
-percussion = -10
-bass = -3
-chords = -10
-lead = -5
+snare = -6
+hats = -16
+percussion = -11
+bass = -7
+chords = -8
+lead = -7
 texture = -18
 voice = -1
 song = -8
