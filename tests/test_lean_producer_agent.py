@@ -1045,7 +1045,8 @@ def test_the_songs_bass_line_is_given_as_notes_of_a_clip(monkeypatch):
     assert "no bass" in agent.look(Song(), [{"tool": "bass_line", "args": {"from": 1, "to": 3}}])
 
 
-def test_a_played_rhythm_is_written_out_as_tracks_and_without_a_name_they_are_listed():
+def test_a_played_rhythm_is_written_out_as_tracks_and_without_a_name_they_are_listed(monkeypatch):
+    _stand_in(monkeypatch, rhythm_choice=None)
     said = agent.look(Song(), [{"tool": "rhythm", "args": {"name": "maqsum", "at": 9, "bars": 4, "bpm": 124}}])
     assert '"hits"' in said and '"from": 9' in said and "darbuka" in said
     assert "PLAYED RHYTHMS" in agent.look(Song(), [{"tool": "rhythm"}])
