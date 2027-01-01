@@ -100,7 +100,7 @@ def test_a_loop_keeps_the_remix_grid_and_the_tool_speaks():
         sections: list = []
 
     said = voice_loops.tool(Material())
-    assert said.startswith("LINES FOR A DROP") and said.count("song bars") >= 3 and len(said) < 2500
+    assert said.startswith("Song bars count from 1") and "LINES FOR A DROP" in said and said.count("song bars") >= 3 and len(said) < 2600
     part = json.loads(voice_loops.tool(Material(), line=1, shape="build", drop=17))
     assert part["chops"]["loop_17"]["beats"] == 4
     with pytest.raises(ValueError):
