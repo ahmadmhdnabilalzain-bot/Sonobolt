@@ -592,13 +592,14 @@ def _place(x: np.ndarray, plan: list[tuple], n: int, pitch: float) -> np.ndarray
 
 
 def take(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, pitch: float = 0.0, *, fit: str = "auto",
-         fade: tuple = (0.0, 0.0), raw: bool = False) -> np.ndarray:
+         fade: tuple = (0.0, 0.0), raw: bool = False, tune: bool = False) -> np.ndarray:
     """Song bars ``a`` to ``b`` of one part at the remix's tempo: exactly ``frames_of(a, b, bpm, stretch)`` frames.
     A voice comes cleaned and with no word left in half at the ends (``remarks`` says where an end falls badly).
     ``fit``: "whole" stretches it as one, "phrases" puts phrase by phrase back on the grid, "lines" does the same but splits
     only where there is a breath or dip (a line stays whole and may wander further), "auto" takes "whole" within ``WHOLE``
     of the voice's own speed and "phrases" past it. ``fade``: beats of the remix to come in and to go out over, as the
-    score gives them. ``raw``: as the splitter gave it, stretched whole."""
+    score gives them. ``raw``: as the splitter gave it, stretched whole. ``tune``: notes clearly out are corrected
+    (``voice_tune``; left alone when unsure)."""
     if not b > a or not bpm > 0 or stretch not in (0.5, 1, 2):
         raise ValueError(f"take needs a < b, a tempo and a stretch of 0.5, 1 or 2, not {a}, {b}, {bpm}, {stretch}")
     if not -PITCH <= pitch <= PITCH:
@@ -611,6 +612,10 @@ def take(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, 
     if voiced:
         read_part(song, part, 0, 0)                       # say at once that there is no such part
         x, sung, onsets = _kept(song, part)
+        if tune:
+            from . import voice_tune
+
+            x = voice_tune.retune(x, voice_tune._found(song, part))
         silent, _ = _edges(song, part, int(round(lo)), int(round(hi)))
         if silent:
             x = x.copy()
