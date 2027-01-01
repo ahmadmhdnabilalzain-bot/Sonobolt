@@ -37,6 +37,8 @@ right or a **measurement agrees**. Everything else is `unsure`, or `not measured
   from build to drop, whole or under 150 Hz (hits from +1.5 dB, not at 0 or less); a quarter second of near silence the
   score did not ask for. These thresholds are rules of thumb of mine, not tested by ear. A measurement that says the
   opposite makes the line `unsure`.
+* The singer questions are asked wherever the **score** has a voice take, also when the listener says nobody sings: a voice
+  buried badly enough not to be noticed must not skip its own question.
 * Style is an open question compared with the score's. No trap can certify a genre name: a match is `ok`, a difference is
   only `unsure`, never a fault. Its tempo guess is checked in the same answer.
 
