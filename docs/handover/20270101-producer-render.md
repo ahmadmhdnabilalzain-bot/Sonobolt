@@ -66,6 +66,13 @@ and `render_demo.py` (a plain hand-written remix of any song folder, for measuri
 - Changed tests of the hits builder's `test_lean_producer_promises.py`: the master one measures the loudest 8 bars (same
   tolerance); "sections make no sound" is now "sections of one kind make none; an intro is set under its drop".
 
+## A device that listens to another track (devices' row 8)
+A `strip` device may say `"key": "<track>"` (`dynamic_eq` making the music give way to the singer, a side-chain
+compressor), on a track or a bus. A track that is listened to names no key itself, so tracks are made in two rounds. On a
+track the key is the other one as made, under its level move, before fader and duck; on a bus, as it stands in the mix. The
+keyed track's balance is read without the keyed device, or giving way would lift the whole track. Tested on stand-ins: a
+1.76 kHz pad dips over 1.2 dB while the take sounds and under 0.1 dB otherwise. Not yet measured on a real song.
+
 ## Sends, ducks and stems
 - A track with no `sends` key gets the style's `[sends]` of its role; `{}` is none; written ones replace them.
 - A track with no `duck` key gets the style's `[duck]` of its role under the kick; `{}` is none. A bass the style says

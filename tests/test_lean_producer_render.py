@@ -675,3 +675,57 @@ def test_hits_the_clipper_takes_are_said_even_when_the_limiter_takes_nothing(onl
     assert said and "'drop 1'" in said[0] and "clip_db" in said[0] and "4" in said[0]
     gentle = render(all_drop(master={"lufs": -14, "clip_db": 0}), SONG, cache=cache)
     assert not any("of its hits' attack" in w for w in gentle.report["warnings"])
+
+
+# ---------------------------------------------------------------- a device that listens to another track
+def make_room(key="voice"):
+    how = devices.clear("voice_over_music")
+    return [{"kind": "dynamic_eq", **how, "key": key}]
+
+
+def listening(strip=(), **changes):
+    """A high pad (1760 Hz) through all 16 bars; the singer only in bars 5 to 9."""
+    tracks = [{"name": "bed", "sound": "standin.pad", "strip": list(strip),
+               "play": [{"notes": [[1, 1, 16, "A6", 0.8]], "bars": 1, "from": 1, "to": 17}]},
+              {"name": "voice", "part": "voice", "play": [{"take": [1, 5], "at": 5}]}]
+    return {"bpm": BPM, "bars": BARS, "key": "A minor", "sections": sections(("drop", 1, 17)), "tracks": tracks, **changes}
+
+
+def bed_db(x, at, a, b):
+    y = x[at(a) + 2000:at(b) - 2000, 0]
+    w = np.hanning(len(y))
+    return 20 * np.log10(2 * abs(np.sum(y * w * np.exp(-2j * np.pi * 1760 * np.arange(len(y)) / RATE))) / w.sum() + 1e-12)
+
+
+def test_a_strip_may_name_another_track_as_its_key(monkeypatch):
+    assert sc.check(listening(make_room()), SONG.facts()) == []
+    for bad in ("nobody", "bed"):
+        assert any("key" in w for w in sc.check(listening(make_room(bad)), SONG.facts()))
+    chain = listening(make_room())
+    chain["tracks"][1]["strip"] = make_room("bed")                      # two that listen to each other
+    assert any("key" in w for w in sc.check(chain, SONG.facts()))
+    assert sc.check(listening(buses={"b": {"tracks": ["bed"], "strip": make_room()}}), SONG.facts()) == []
+
+
+def test_the_music_dips_while_the_singer_sings_and_not_otherwise(quick, cache):
+    plain, keyed = render(listening(), SONG, cache=cache), render(listening(make_room()), SONG, cache=cache)
+    dips = [bed_db(keyed.tracks["bed"], keyed.at, a, b) - bed_db(plain.tracks["bed"], plain.at, a, b) for a, b in ((1, 4), (5, 6), (13, 17))]
+    assert dips[0] == pytest.approx(0, abs=0.1) and dips[2] == pytest.approx(0, abs=0.1)
+    assert dips[1] < -1.2
+
+
+def test_a_bus_may_listen_to_a_track_too(quick, cache):
+    bus = {"b": {"tracks": ["bed"], "strip": make_room()}}
+    plain, keyed = render(listening(), SONG, cache=cache), render(listening(buses=bus), SONG, cache=cache)
+    assert bed_db(keyed.mix, keyed.at, 1, 4) - bed_db(plain.mix, plain.at, 1, 4) == pytest.approx(0, abs=0.1)
+    assert bed_db(keyed.mix, keyed.at, 5, 6) - bed_db(plain.mix, plain.at, 5, 6) < -1.2
+
+
+def test_a_track_is_made_again_when_what_it_listens_to_changes(quick):
+    kept = Cache()
+    render(listening(make_room()), SONG, cache=kept)
+    later = listening(make_room())
+    later["tracks"][1]["play"][0]["at"] = 9
+    got = render(later, SONG, cache=kept)
+    assert got.report["made"] == 2
+    assert bed_db(got.tracks["bed"], got.at, 9, 10) < bed_db(got.tracks["bed"], got.at, 5, 6) - 1.2

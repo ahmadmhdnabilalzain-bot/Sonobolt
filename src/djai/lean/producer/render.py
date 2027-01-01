@@ -225,7 +225,7 @@ def _identity(material) -> str:
     return f"object {id(material)}"
 
 
-def _key(job: Job, score: dict, track: dict, material) -> tuple[str, bool]:
+def _key(job: Job, score: dict, track: dict, material, heard: tuple = ()) -> tuple[str, bool]:
     """All that the made track depends on (not its level, pan, sends or duck, which the desk does), and whether that can be
     told again in another process."""
     told = [job.clock.bpm, job.clock.rate, job.total, job.bars, job.role, job.strip, job.moves, job.fx, job.spans, job.chokes, job.moving]
@@ -244,6 +244,8 @@ def _key(job: Job, score: dict, track: dict, material) -> tuple[str, bool]:
                  [(n.start, n.length, n.pitch, n.velocity, n.semis) for n in job.notes]]
     else:
         told += [job.part, job.takes, job.nudge]
+    if heard:
+        told.append(heard)
     said = json.dumps([told, who, fingerprint()], sort_keys=True, default=repr)
     return hashlib.sha256(said.encode()).hexdigest(), lasting
 
@@ -372,15 +374,28 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
     for track, job in zip(tracks, jobs):
         if "choke" in track:
             job.chokes = tuple(sorted(set(groups[track["choke"]])))
-    keys = [_key(job, score, track, material) for job, track in zip(jobs, tracks)]
-    built: list[Built | None] = [cache.get(k, lasting) for k, lasting in keys]
-    todo = [i for i, x in enumerate(built) if x is None]
-    if workers is None:
-        workers = (os.cpu_count() or 1) if len(todo) * total / rate >= PARALLEL_FROM_S else 1
-    for i, made in zip(todo, _build_all([jobs[i] for i in todo], material, min(workers, MOST_WORKERS))):
-        built[i] = made
-        cache.put(keys[i][0], made, material, keys[i][1])
     names = {job.name: i for i, job in enumerate(jobs)}
+    listens = [sorted(sc.keys_of(track.get("strip"))) for track in tracks]
+    keys: list = [None] * len(jobs)
+    built: list[Built | None] = [None] * len(jobs)
+    made_anew = 0
+    # the tracks that listen to another one come second: what they listen to has to be there
+    for turn in (False, True):
+        here = [i for i in range(len(jobs)) if bool(listens[i]) == turn]
+        for i in here:
+            told_by = tuple((keys[names[n]], (tracks[names[n]].get("moves") or {}).get("level")) for n in listens[i])
+            keys[i] = _key(jobs[i], score, tracks[i], material, tuple((k[0], level) for k, level in told_by))
+            if told_by and not all(k[1] for k, _ in told_by):
+                keys[i] = keys[i][0], False
+            built[i] = cache.get(*keys[i])
+        todo = [i for i in here if built[i] is None]
+        for i in todo:
+            jobs[i].keys = {n: (built[names[n]], (tracks[names[n]].get("moves") or {}).get("level")) for n in listens[i]}
+        side = workers if workers is not None else (os.cpu_count() or 1) if len(todo) * total / rate >= PARALLEL_FROM_S else 1
+        for i, made in zip(todo, _build_all([jobs[i] for i in todo], material, min(side, MOST_WORKERS))):
+            built[i] = made
+            cache.put(keys[i][0], made, material, keys[i][1])
+        made_anew += len(todo)
 
     strips: dict[str, _Strip] = {}
     told: dict[str, dict] = {}
@@ -569,9 +584,15 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
         if where[0] == "score":
             spec = score["buses"][where[1]]
             level = float(spec.get("level", 0))
+            heard = {}
+            for n in sorted(sc.keys_of(spec.get("strip"))):       # the key as it stands in the mix, frame for frame
+                strip, full = strips[n], np.zeros((total, 2), np.float32)
+                if strip.built.length:
+                    full[strip.built.start:strip.built.end] = strip.placed()
+                heard[n] = full[on]
             for step in spec.get("strip") or []:
                 one = (step["kind"], {k: v for k, v in step.items() if k not in ("kind", "why")})
-                part = desk.run(f"bus {where[1]!r}", devices.chain(one), part)
+                part = desk.run(f"bus {where[1]!r}", devices.chain(*devices.keyed([one], heard)), part)
         else:
             for preset in desk.BUS_STRIPS.get(where[1], ()):
                 part = desk.run(f"bus {where[1]!r}", devices.bus(preset), part)
@@ -628,6 +649,6 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
 
     fa, fb = clock.frame(a), clock.frame(b)
     report = {"bars": [a, b], "bpm": clock.bpm, "seconds": round((fb - fa) / rate, 3), "master": mastered, "tracks": told,
-              "fx": effects, "warnings": warnings, "credits": credits.credits(score), "made": len(todo), "kept": len(jobs) - len(todo),
+              "fx": effects, "warnings": warnings, "credits": credits.credits(score), "made": made_anew, "kept": len(jobs) - made_anew,
               "render_seconds": round(time.monotonic() - began, 2)}
     return Rendered(rate, np.array(mix[fa:fb], np.float32), Tracks({n: s for n, s in strips.items() if not stem or n in stem.heard}, fa, fb), lambda bar: clock.frame(bar) - fa, report)

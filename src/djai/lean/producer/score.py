@@ -48,7 +48,9 @@ style's usual sends for its role, written, these instead ({} is none).
   back in a swell; the usual one), "soft" (gentle both ways), "gate" (down, then back at once). ``below``: a frequency; only what lies under it ducks.
 * ``choke``: the name of a group. A hit cuts what still rings of the group's tracks: the closed hat the open one, a chop the chop before it.
 * ``strip``: devices in order, [{"kind": "compressor", "ratio": 4}, ...], see the devices. Left out, the track gets the usual chain of its role in
-  this style; written, it gets this one instead ([] is none).
+  this style; written, it gets this one instead ([] is none). A device that listens (dynamic_eq, compressor) may name another track as its "key": it then works while that
+  track sounds, as the music making room for the singer: {"kind": "dynamic_eq", "shape": "band", "hz": 1000, "top_hz": 4000,
+  "range_db": 2.5, "ratio": 6, "threshold_db": -18, "key": "voice"}. A track that is listened to names no key itself.
 * ``fx``: the booth's effects, [{"kind", "at": remix bar, "beats", ...}].
 * A bass or lead slides where a note begins before the one before it has ended, if its sound says that it slides.
 
@@ -141,21 +143,32 @@ def _unknown(what: str, item: dict) -> list[str]:
     return [f"{what} has no {k!r}: {', '.join(known)}" for k in item if k not in known and k != "why"]
 
 
-def _strip_problems(strip: list[dict]) -> list[str]:
+def keys_of(strip) -> set[str]:
+    """The tracks a strip's devices listen to (their "key")."""
+    out: set[str] = set()
+    for device in strip if isinstance(strip, list) else []:
+        if isinstance(device, dict):
+            if isinstance(device.get("key"), str):
+                out.add(device["key"])
+            out |= keys_of(device.get("steps"))
+    return out
+
+
+def _strip_problems(strip: list[dict], tracks: tuple = ()) -> list[str]:
     try:
         from . import devices
     except ImportError:
         return ["there are no devices yet"]
-    return devices.problems(strip)
+    return devices.problems(strip, tracks)
 
 
-def _strip(item: dict) -> list[str]:
+def _strip(item: dict, tracks: tuple = ()) -> list[str]:
     if "strip" not in item:
         return []
     strip = item["strip"]
     if not isinstance(strip, list) or any(not isinstance(d, dict) or "kind" not in d for d in strip):
         return ["strip is a list of devices, each with its \"kind\""]
-    return [f"strip: {wrong}" for wrong in _strip_problems(strip)]
+    return [f"strip: {wrong}" for wrong in _strip_problems(strip, tracks)]
 
 
 def _number(x, low: float = -math.inf, high: float = math.inf) -> bool:
@@ -326,7 +339,7 @@ def _away(sound) -> str:
             + "".join(f" {p}" for p in wanted) + (f" (or use {near!r}, the nearest made sound)" if near else ""))
 
 
-def _track(track: dict, names: list[str], score: dict, bars: int, song: dict | None) -> list[str]:
+def _track(track: dict, names: list[str], score: dict, bars: int, song: dict | None, deaf: tuple = ()) -> list[str]:
     known, chops, out, sound = sound_registry.sounds(), score.get("chops") or {}, _unknown("a track", track), None
     if ("sound" in track) == ("part" in track):
         return out + ["a track has either a \"sound\" or a \"part\" of the song"]
@@ -348,7 +361,7 @@ def _track(track: dict, names: list[str], score: dict, bars: int, song: dict | N
             out.append(f"{key} is {low} to {high}")
     if "choke" in track and not (isinstance(track["choke"], str) and track["choke"]):
         out.append("choke is the name of a group")
-    out += _strip(track)
+    out += _strip(track, deaf)
     if track.get("fx"):
         out += fx_registry.check(track["fx"], 1, bars + 1)
     if duck := track.get("duck"):
@@ -372,7 +385,7 @@ def _buses(buses: dict, names: list[str]) -> list[str]:
     out, taken = [], {}
     for name, bus in buses.items():
         said = f"bus {name!r}"
-        out += [f"{said}: {wrong}" for wrong in _unknown("a bus", bus) + _strip(bus)]
+        out += [f"{said}: {wrong}" for wrong in _unknown("a bus", bus) + _strip(bus, tuple(names))]
         if not _number(bus.get("level", 0), -40, 12):
             out.append(f"{said}: level is -40 to 12")
         for track in bus.get("tracks") or [None]:
@@ -428,8 +441,10 @@ def check(score: dict, song: dict | None = None) -> list[str]:
     names = [t.get("name") for t in tracks]
     if not tracks or not all(isinstance(n, str) and n for n in names) or len(set(names)) != len(names):
         return out + ["tracks is a list, each with a name of its own"]
-    for t in tracks:
-        out += [f"track {t['name']!r}: {wrong}" for wrong in _track(t, names, score, bars, song)]
+    listening = {t["name"] for t in tracks if keys_of(t.get("strip"))}
+    for t in tracks:            # a key is a track that listens to nothing itself: then all can be made in two rounds
+        deaf = tuple(n for n in names if n != t["name"] and n not in listening)
+        out += [f"track {t['name']!r}: {wrong}" for wrong in _track(t, names, score, bars, song, deaf)]
     out += _buses(score.get("buses") or {}, names)
     return out + [wrong for item in score.get("fx") or [] for wrong in _fx(item, names, bars)]
 
