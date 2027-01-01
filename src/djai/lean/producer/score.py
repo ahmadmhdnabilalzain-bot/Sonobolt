@@ -40,7 +40,8 @@ every role (``ROLES``) where the style wants it: 0 is right until something says
 for something else than it is made for. ``values``: the sound's own parameters. ``pan`` -1 to 1. ``swing`` 0 to 0.6: how far the
 second of two sixteenths comes late, in sixteenths. ``groove`` 0 to 1: how far the hits move to where the song's own drummer
 puts them (0: on the grid). ``nudge_ms`` -30 to 30: the whole track this many milliseconds later (minus: earlier), for a sound
-whose front is slow or a part that should lay back. ``sends``: dB into "room", "hall" and "echo".
+whose front is slow or a part that should lay back. ``sends``: dB into "room", "hall" and "echo"; left out, the track gets the
+style's usual sends for its role, written, these instead ({} is none).
 
 * ``duck``: this track goes down under every hit of another (``by``) that is not a ghost (velocity 0.4 and up), by ``depth_db``,
   and is back after ``beats``. ``curve``: "pump" (down at once,
@@ -74,7 +75,10 @@ An opening filter on a made bass gets brighter and not louder, so a build also w
 **fx** of the whole remix: "riser" and "snare_roll" (``from``, ``to``), "downlifter" (``from``, ``to``), "impact", "crash" and "reverse" (``at``: where it
 is heard), "silence" (``from``, ``to``: everything but the tracks in ``but``).
 
-**master**: ``lufs`` (integrated loudness, -14 to -6). The ceiling is the engine's.
+**master**: ``lufs`` (-14 to -6) is the loudness of the loudest 8 bars, the drop, not of the whole. The other sections are set
+under it by their ``kind``: a verse about 2.5 dB, a break 4, so name the kinds rightly. ``clip_db`` (0 to 4, the style's
+when left out, and then it goes deeper, to 4 at most, where the limiter would have to take more than 5): how far under the
+highest peak the clipper cuts before the limiter; more is louder and blunter. The ceiling is the engine's.
 
 Anything may carry ``why``, your reason in words; it is not played. Any other key that is not named here is refused.
 
@@ -98,13 +102,14 @@ HITS = {"X": 1.0, "x": 0.8, "o": 0.55, "g": 0.3}
 STEPS, BAR_OF = 16, (16, 12, 24, 32)        # characters a pattern bar may have
 CURVES, BELOW = ("pump", "soft", "gate"), (40, 500)
 KEYS = {"the score": "style variant bpm bars key cents sections chords chops tracks buses fx master",
-        "a section": "name kind from to energy", "a chop": "part from beats root", "the master": "lufs", "a bus": "tracks strip level",
+        "a section": "name kind from to energy", "a chop": "part from beats root", "the master": "lufs clip_db", "a bus": "tracks strip level",
         "a track": "name sound part role level pan swing groove nudge_ms values sends duck choke strip fx moves play",
         "a duck": "by depth_db beats curve below", "an fx": "kind from to at but level",
         "a pattern": "pattern from to", "a clip of hits": "hits bars from to", "a clip of notes": "notes bars from to",
         "a tune": "tune octave simple from to", "a take": "take at stretch pitch gain fade"}
 WAYS = {"pattern": "a pattern", "hits": "a clip of hits", "notes": "a clip of notes", "tune": "a tune", "take": "a take"}
 BPM, BARS, LUFS = (60, 180), (16, 400), (-14, -6)
+CLIP_DB = (0, 4)
 _PITCH = re.compile(r"^([A-G])([#b]?)(-?\d)([+-]\d+(?:\.\d+)?)?$")
 _PC = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 
@@ -400,6 +405,8 @@ def check(score: dict, song: dict | None = None) -> list[str]:
     out += _unknown("the score", score) + _unknown("the master", master)
     if not _number(master.get("lufs", LUFS[0]), *LUFS):
         out.append(f"master lufs is {LUFS[0]} to {LUFS[1]}")
+    if not _number(master.get("clip_db", 0), *CLIP_DB):
+        out.append(f"master clip_db is {CLIP_DB[0]} to {CLIP_DB[1]}")
     out += _style(score) + _sections(score, bars)
     for name, chop in (score.get("chops") or {}).items():
         out += [f"chop {name!r}: {wrong}" for wrong in _unknown("a chop", chop)]
