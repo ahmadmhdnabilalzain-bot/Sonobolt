@@ -73,7 +73,7 @@ scope = "drop"
 low = -10.0
 high = -7.5
 by_style = { club = [-9.5, -7.5], house = [-10.0, -8.0], afro_house = [-11.0, -9.0], amapiano = [-10.5, -8.5], reggaeton = [-9.5, -7.5] }
-sure = "low"
+sure = "medium"
 scale = 1.0
 low_trouble = "small"
 high_trouble = "squashed"
@@ -276,12 +276,12 @@ what = "attack a hit loses between the tracks and the finished mix"
 unit = "dB"
 scope = "drop"
 high = 1.0
-sure = "medium"
-scale = 0.5
+sure = "low"
+scale = 2.0
 high_trouble = "squashed"
 recordings = 0
 how = "per kick and snare hit: level of the 10 ms from its start less the 10 ms before, 30 Hz high-passed mono, middle value; mix against the sum of the tracks"
-ours = "the sum of the tracks stands for 'before the master'; bus processing counts in, a clip on a track does not"
+ours = "the sum of the tracks stands for 'before the master' until the renderer gives that audio: buses and reverb returns count in, a clip on a track does not"
 source = "the lead's rule of 1 January 2027: loudness gives way, not the hits"
 
 [[standard]]

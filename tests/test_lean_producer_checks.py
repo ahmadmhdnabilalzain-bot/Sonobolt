@@ -332,7 +332,7 @@ def test_a_sound_remix_passes_every_line(sound):
     # and the made-up drums repeat, so they cannot be traced
     wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone", "old_drums_trace", "tempo", "kick_key", "phone")
              # the made-up remix leaves its sung parts without bass, its kick has no click and its build just stops: each of the three has its own sound case below
-             and x.name not in ("low_runs", "kick_sound", "builds", "limiter", *checks.checks_steps.LINES)]      # the steps: their own tests; no master report
+             and x.name not in ("low_runs", "kick_sound", "builds", "limiter", "lead_share", *checks.checks_steps.LINES)]   # own tests; no master report
     assert not wrong, "\n".join(wrong)
 
 
@@ -1256,3 +1256,69 @@ def test_a_track_is_heard_at_the_level_it_has_in_the_mix():
     handed.report = {"master": {"gain_db": 20.0, "sections": [{"from": 1, "to": BARS + 1, "level_db": 6.0}]}}
     got = checks.check(handed, score, MATERIAL, only=("hook",))[0]
     assert got.state == "ok", got
+
+
+def test_the_kicks_chord_is_read_from_the_song_not_from_a_chord_left_standing(monkeypatch):
+    kick = _other_kick(monkeypatch, hz=58.3)                                        # Bb over G minor
+    song = SimpleNamespace(**{**vars(MATERIAL), "key": "G minor", "chords": [[1, "Gm"]]})
+    score = {**_score(), "key": "G minor", "chords": [[1, "Gm"], [4, "F"]]}          # F written once and never taken back
+    got = lines(score, ("kick_sound",), edit=kick, material=song)["kick_sound"]
+    assert got.state == "ok", got
+
+
+def test_a_singer_in_another_key_than_the_new_tune_is_a_fault():
+    assert lines(_score(), ("singer_key",))["singer_key"].state == "ok"
+    apart = lines({**_score(), "key": "D minor"}, ("singer_key",))["singer_key"]      # the tune moves 5 semitones, the takes do not
+    assert apart.state == "fault" and "5 semitones" in apart.text, apart
+
+
+def test_a_singer_moved_far_needs_a_reason():
+    score = _score()
+    for p in _named(score, "voice")["play"]:
+        p["pitch"] = 3
+    _named(score, "hook")["play"] = []
+    got = lines(score, ("singer_key",))["singer_key"]
+    assert got.state == "fault" and "why" in got.text, got
+    _named(score, "voice")["why"] = "the singer asked for it"
+    assert lines(score, ("singer_key",))["singer_key"].state == "ok"
+
+
+@pytest.mark.parametrize("lost, state", [(0.4, "ok"), (2.2, "fault")])
+def test_hits_squeezed_by_the_master_are_a_fault(lost, state):
+    out = _shaped()
+    out.report = {"master": {"max_limiting_db": 2.0, "clip_db": 1.0, "sections": [{"name": "drop 1", "kind": "drop", "from": 21, "to": 29, "attack_lost_db": lost}]}}
+    got = checks.check(out, _score(), MATERIAL, only=("limiter",))[0]
+    assert got.state == state and ("attack" in got.text or state == "ok"), got
+
+
+def _lead_at(db_over_drums: float, voice: float = 0.0):
+    """An ``edit`` that sets the lead ``db_over_drums`` against the drums above 150 Hz in the first drop, and the voice at ``voice`` times the lead."""
+    def edit(tracks):
+        a, b = int(_bar_s(21) * RATE), int(_bar_s(29) * RATE)
+        sos = butter(4, 150, "highpass", fs=RATE, output="sos")
+
+        def power(x):
+            return float(np.mean(sosfilt(sos, x[a:b].mean(axis=1)) ** 2))
+        drums = power(tracks["kick"] + tracks["snare"] + tracks["hats"])
+        tracks["hook"] = tracks["hook"] * float(np.sqrt(drums / power(tracks["hook"]) * 10 ** (db_over_drums / 10)))
+        tracks["chords"] = tracks["chords"] * 0.05
+        tracks["bass"] = tracks["bass"] * 0.05
+        tracks["voice"] = tracks["voice"] * 0.0
+        if voice:
+            tracks["voice"][a:b] = tracks["hook"][a:b] * voice
+    return edit
+
+
+def test_who_leads_the_drop_is_the_loudest_part_over_150_hz():
+    def read(**how):
+        score = _score()
+        score["sections"] = [x for x in score["sections"]]
+        score["sections"][5] = {"name": "drop 2", "kind": "break", "from": 33, "to": 41, "energy": 0.5}          # one drop to judge
+        score["fx"] = []
+        return lines(score, ("lead_share",), edit=_lead_at(**how))["lead_share"]
+    assert read(db_over_drums=5).state == "ok", read(db_over_drums=5)
+    buried = read(db_over_drums=-6)
+    assert buried.state == "fault" and "under the drums" in buried.text and buried.bar == 21, buried
+    assert read(db_over_drums=11).state == "unsure"
+    drowned = read(db_over_drums=5, voice=2.0)
+    assert drowned.state == "fault" and "louder" in drowned.text, drowned
