@@ -56,3 +56,11 @@ leaked of hats and bass), and the judge voices its chords from G3. The level is 
 - The clavinet and organs are plain first models: no body, no pickup response, one drawbar setting each.
 - `credits.py` (the instruments builder's) does not know `keys.*` yet, so a score naming one stops at the credits step.
   `sounds_keys.files_of(name)` is there for it; asked for.
+
+## The board's row 19 (later the same day)
+- Keys answer velocity (8 to 16 dB from 0.3 to 1.0 on the join at `c7f551a7`); the yardstick test's old exception for four of
+  them is taken out.
+- `brass.stabs` peaked at +5.6 dBFS: trimmed 6 dB at its source (now -0.4), its table row moved to match, and the
+  `rack.brass_stab` layer raised 6 dB so the rack sounds as before. The renderer levels each track by its measured loudness,
+  so a mix is not changed by this where no device works at a fixed threshold.
+- `latin.timbale_shell` is in the level table on the join; nothing to repair.
