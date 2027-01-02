@@ -419,16 +419,17 @@ def _balance_levels(said: _Said, material, score: dict) -> None:
 
 def _first_mix(said: _Said, material, score: dict) -> None:
     """The draft is rendered once and the level tool's answer for every drop is written into it, so that whoever mixes
-    next starts with each lead over its drums."""
+    next starts with each lead over its drums. Nothing is rendered again to check the limiter: the engineer's pass does that,
+    on the tracks this render leaves in the cache."""
     try:
         full = agent.written_out(score, material)
-        _, _, answers = lead_level.settle(full, render.render(full, material), material)
+        answers = lead_level.for_render(full, render.render(full, material), material)
     except Exception as exc:  # noqa: BLE001 - no render, no levels from it
         said.gap("first mix", "lead_level", exc)
         return
     names = {t["name"] for t in said.tracks}
     for answer in answers:
-        if not answer.get("kept"):
+        if not answer["moves"]:
             if answer.get("fault"):
                 said.gap(f"lead at bar {answer['from']:g}", "lead_level", answer["say"])
             continue

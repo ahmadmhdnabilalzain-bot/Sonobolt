@@ -465,20 +465,23 @@ def test_the_first_mix_takes_the_level_each_balance_line_names(monkeypatch):
 
 
 def _settled(monkeypatch, moves):
-    answer = {"kept": True, "fault": False, "say": "the drums were down 2 dB", "moves": moves, "from": 59, "to": 67}
+    answer = {"fault": False, "say": "the drums were down 2 dB", "moves": moves, "from": 59, "to": 67}
     monkeypatch.setattr(draft.agent, "written_out", lambda score, material: score)
-    monkeypatch.setattr(draft.render, "render", lambda score, material: SimpleNamespace(tracks={}))
-    monkeypatch.setattr(draft.lead_level, "settle", lambda score, rendered, material, **more: (score, rendered, [answer]))
+    made = []
+    monkeypatch.setattr(draft.render, "render", lambda score, material: made.append(1) or SimpleNamespace(tracks={}))
+    monkeypatch.setattr(draft.lead_level, "for_render", lambda score, rendered, material=None, **more: [answer])
+    return made
 
 
 def test_the_first_mix_writes_the_level_tool_s_answer_into_the_draft(monkeypatch):
-    _settled(monkeypatch, [{"track": "kick", "level_db": -2.0, "step": "level"},
+    renders = _settled(monkeypatch, [{"track": "kick", "level_db": -2.0, "step": "level"},
                            {"track": "no such track", "level_db": -2.0, "step": "level"}])
     said, material = draft._Said(), song()
     score = drafted()["score"]
     said.tracks = score["tracks"]
     monkeypatch.setattr(draft.agent, "written_out", lambda score, material: score)
     draft._first_mix(said, material, score)
+    assert renders == [1]                          # the engineer's pass renders again; the first mix only reads
     assert track(score, "kick")["moves"]["level"] != [] and score["bass_line"] is True
     assert [x["tool"] for x in said.choices] == ["lead_level"]
     assert any("no such track" in x["why"] for x in said.not_known)
