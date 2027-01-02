@@ -176,8 +176,8 @@ class _Build:
     def __init__(self, kind, start, bars, style, key, effects, line, tune, chords, music_bar, shape, beat, later=False):
         self.later = later                                          # a remix's third build or a further one
         self.own = _own_beat(beat, start) if beat else None
-        if self.own:        # the score's clap is never louder here than the kit's own: a drop's layered claps held a build up to its drop
-            most = levels(style)["clap"]
+        if self.own and sum(piece == "clap" for piece, _, _ in self.own) > 1:
+            most = levels(style)["clap"]            # claps layered for a drop held a build up to it: here at the kit's own level
             self.own = [(piece, {**one, "level": min(one.get("level", 0), most)} if piece == "clap" else one, clip)
                         for piece, one, clip in self.own]
         self.kind, self.start, self.style, self.key, self.music_bar, self.shape = kind, start, style, key, music_bar, shape

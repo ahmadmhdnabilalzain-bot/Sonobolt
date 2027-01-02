@@ -413,8 +413,8 @@ def test_a_drop_s_loud_layered_claps_play_in_the_build_at_the_build_s_own_level(
     assert (drums["beat clap"]["level"], drums["beat clap2"]["level"], drums["beat kick"]["level"]) == (-15, -15, -10)
     roll = next(t for t in built["tracks"] if t["name"].endswith("roll"))
     assert roll["level"] == -15 + bu.BODY
-    soft = [{**t, "level": -20} if t["name"] == "clap" else t for t in BEAT]
-    assert drums_of(bu.build("snare", 9, 8, "club", "F# minor", beat=soft, **MATERIAL))["beat clap"]["level"] == -20
+    alone = [{**t, "level": 0} if t["name"] == "clap" else t for t in BEAT]        # one clap: as the score has it
+    assert drums_of(bu.build("snare", 9, 8, "club", "F# minor", beat=alone, **MATERIAL))["beat clap"]["level"] == 0
 
 
 def test_the_build_carries_on_the_score_s_own_kit_and_beat():
