@@ -497,15 +497,29 @@ def _edges(song, part: str, lo: int, hi: int) -> tuple[list[tuple[int, int]], li
     return silent, notes, as_split
 
 
+def _breaths(song, part: str) -> list[tuple[int, int, int, int]]:
+    """``(inner start, inner end, start, end)`` frames of every breath, read once; the inner ones 20 ms inside."""
+    taken = song.__dict__.setdefault("_producer_breaths", {})
+    if part not in taken:
+        taken[part] = [(s + _s(0.02), e - _s(0.02), s, e) for s, e in breaths(_kept(song, part)[0])]
+    return taken[part]
+
+
+def breath_free(song, bar: float, part: str = "voice") -> float:
+    """Song bar ``bar``; where it falls inside a breath, the bar where that breath starts, so that it stays whole and goes
+    with what it leads into."""
+    at = song.at(bar)
+    row = next((row for row in _breaths(song, part) if row[0] < at < row[1]), None)
+    return bar if row is None else (row[2] - song.beat0) / (4 * 60.0 * RATE / song.bpm) + 1
+
+
 def cut_points(song, part: str = "voice", least: float = 0.5) -> list[float]:
     """The song bars where the singer breathes and a take can begin or end: at least ``least`` beats (an eighth) with
     nothing sung (``PAUSE_DB`` under the loud level: a breath lies under that), each at the bar line, beat, eighth or
     sixteenth inside it that lies nearest its middle, else at its middle; never inside a breath, which stays whole."""
     x = _kept(song, part)[0]
-    taken = song.__dict__.setdefault("_producer_breaths", {})
-    if part not in taken:
-        taken[part] = [(s + _s(0.02), e - _s(0.02), s, e) for s, e in breaths(x)]
-    in_breath = lambda at: next((row for row in taken[part] if row[0] < at < row[1]), None)
+    taken = _breaths(song, part)
+    in_breath = lambda at: next((row for row in taken if row[0] < at < row[1]), None)
     hop, beat = _s(0.01), 60.0 * RATE / song.bpm
     out = []
     for a, b in _runs(hush(x, PAUSE_DB)):
