@@ -248,3 +248,15 @@ def test_a_file_in_which_no_drop_is_found_is_never_called_well(tmp_path, capsys,
     assert code == 2 and "drops not found: three points not read (the kick, the build-up, the two build-ups alike)" in told, (code, told)
     one = gate.said(rules, {**found, "drops_s": [30.0]}, "x")
     assert "drops not found" not in one and "one drop found: the two build-ups are not compared" in one, one
+
+
+def test_an_empty_place_before_the_kicks_of_a_drop_is_a_fault_of_ours_and_a_remark_of_others():
+    """Released drops are never more than 6.5 dB under their own level in the 100 ms before a kick, under 120 Hz."""
+    x = remix().copy()
+    for k in range(4 * BARS):                                      # the last 140 ms of every beat emptied under 120 Hz
+        a, b = int(((k + 1) * BEAT - 0.14) * RATE), int((k + 1) * BEAT * RATE)
+        x[a:b] = sosfilt(butter(4, 120, "highpass", fs=RATE, output="sos"), x[a:b], axis=0)
+    ours = {r.name: r for r in gate.judge(x, bpm=BPM, drop=DROPS[0] * BAR, ours=True)[0]}["room_before_kick"]
+    theirs = {r.name: r for r in gate.judge(x, bpm=BPM, drop=DROPS[0] * BAR)[0]}["room_before_kick"]
+    good = {r.name: r for r in gate.judge(remix(), bpm=BPM, drop=DROPS[0] * BAR, ours=True)[0]}["room_before_kick"]
+    assert ours.verdict == gate.FAULT and theirs.verdict == gate.REMARK and good.verdict == gate.PASS, (ours, theirs, good)

@@ -5,6 +5,7 @@
 ``choose``      for a form that asks a length: which lines go so that the singing fits the bars it has
 ``plans``       two or three vocal plans: lines by section, lines left out and why, the loops of the builds and drops
 ``check``       what is wrong with a plan; under ``KEEP`` of the singing it is refused
+``faults``      the plan's voice rendered with the singer's chain: clicks at the cuts, cut breaths, timing, level jumps
 ``tool``        the agent's one tool: the reading and the plans, or one plan as score fragments
 
 **The share** is sung time heard in the remix against sung time of the song, a line that comes back counted once: the
@@ -35,7 +36,7 @@ import math
 
 import numpy as np
 
-from . import voice, voice_loops, voice_tune
+from . import voice, voice_chain, voice_loops, voice_tune
 
 KEEP = 0.7                       # of the sung time, at the least (the owner: 70 to 80 %)
 LINE_BARS = (1.0, 4.0)           # a line is put together of pauses' pieces until it is this long
@@ -270,6 +271,9 @@ def _pour(takes: list[dict], stretch: float, form, step: int = 4, every: bool = 
             used = sum(_slot(t, stretch)[1] for t in row[2])
             if used + bars <= room(row) or (not row[2] and row[0] != "build"):
                 break
+            k = places[at]
+            if row[0] == "build" and k + 1 < len(rows) and rows[k + 1][0] == "drop" and (at + 1 == len(places) or places[at + 1] != k + 1):
+                break                                  # nothing comes between a build and its drop: the build takes it and grows
             if at + 1 == len(places):                                                       # one more before the outro
                 here = places[at] + 1
                 rows.insert(here, ["chorus" if take["hook"] else "verse", 0, []])
@@ -460,8 +464,9 @@ def _clock(seconds: float) -> str:
     return f"{int(seconds) // 60}:{int(seconds) % 60:02d}"
 
 
-def fragments(material, plan: dict) -> dict:
-    """The plan as ``{"sections", "chops", "tracks"}`` that go into a score (the song's own sound only)."""
+def fragments(material, plan: dict, style: str = "house") -> dict:
+    """The plan as ``{"sections", "chops", "tracks"}`` that go into a score (the song's own sound only), the voice track with
+    the singer's chain of ``style``."""
     song = material.song
     lines = {line["no"]: line for line in song_lines(song)}
     stretch = plan["stretch"]
@@ -494,8 +499,85 @@ def fragments(material, plan: dict) -> dict:
                 else:
                     tracks.append({**track, "name": names[track["sound"][5:]], "sound": f"chop.{names[track['sound'][5:]]}"})
     if takes:
-        tracks.insert(0, {"name": "voice", "part": "voice", "play": sorted(takes, key=lambda p: p["at"])})
+        chain = voice_chain.singer(style)
+        tracks.insert(0, {"name": "voice", "part": "voice", "strip": chain["strip"], "sends": chain["sends"],
+                          "play": sorted(takes, key=lambda p: p["at"])})
     return {"sections": sections, "chops": chops, "tracks": tracks}
+
+
+def faults(material, plan: dict, bpm: float, style: str = "house") -> dict:
+    """The plan's voice as the desk renders it at ``bpm`` with the singer's chain, and what is measured wrong in it:
+
+    ``takes``        takes of the singer; ``clicks``: cuts with a click the remix's own check would refuse, ``worst_click`` its
+                     spike (the limit is 28)
+    ``breaths_cut``  ends of takes inside a breath; ``words_cut``: ends where the singer sings
+    ``placed_ms``    median distance of a take's first syllable from where the plan puts it (within 50 ms, else the finder
+                     heard another syllable)
+    ``grid_ms``      median distance of that syllable from the nearest eighth: in the remix, and in the song itself
+    ``jump_db``      level change between lines that follow within a bar: median, largest, how many are over 3 dB, of how many
+    ``added_db``     how much of that the remix added: the same lines' change in the song taken off; median and largest
+
+    The syllable finder and the breath finder miss soft ones; none of this says how it sounds."""
+    from .. import file_check
+    from . import render
+
+    song, rate = material.song, voice.RATE
+    made = fragments(material, plan, style)
+    out = render.render({"bpm": bpm, "bars": plan["bars"], **made}, material)
+    takes = sorted((p for t in made["tracks"] if t.get("part") == "voice" for p in t["play"]), key=lambda p: p["at"])
+    sung = out.tracks["voice"]
+    x, _, onsets = voice._kept(song, "voice")
+    breaths, quiet, hop = voice.breaths(x), voice.hush(x, voice.PAUSE_DB), voice._s(0.01)
+    beat, new_beat = 60.0 * rate / song.bpm, 60.0 * rate / bpm
+    spans, cuts, placed, here, there, inside, cut_words = [], set(), [], [], [], 0, 0
+    for p in takes:
+        a, b = p["take"]
+        stretch = p.get("stretch", 1)
+        start, end = out.at(p["at"]), out.at(p["at"] + (b - a) * stretch)
+        spans.append((start, end))
+        cuts |= {start, end}
+        for edge in (int(round(song.at(a))), int(round(song.at(b)))):
+            inside += any(s + voice._s(0.02) < edge < e - voice._s(0.02) for s, e in breaths)
+            around = quiet[max(edge - voice._s(0.03), 0) // hop:(edge + voice._s(0.03)) // hop + 1]
+            cut_words += bool(len(around)) and not around.any()
+        first = next((o for o in onsets if song.at(a) <= o < song.at(b)), None)
+        if first is None:
+            continue
+        want = start + (first - song.at(a)) * stretch * song.bpm / bpm
+        lo = max(int(want) - voice._s(0.5), start)
+        found = [lo + o for o in voice.syllables(sung[lo:min(int(want) + voice._s(0.5), end)])]
+        if found:
+            got = min(found, key=lambda o: abs(o - want))
+            if abs(got - want) < voice._s(0.05):                                  # else the finder heard another syllable
+                placed.append(abs(got - want))
+                here.append(abs((got - out.at(1)) / (new_beat / 2) - round((got - out.at(1)) / (new_beat / 2))) * new_beat / 2)
+                there.append(abs((first - song.beat0) / (beat / 2) - round((first - song.beat0) / (beat / 2))) * beat / 2)
+    clicks, worst, reach = 0, 0.0, voice._s(0.01)
+    for cut in sorted(cuts):
+        lo = max(cut - rate, 0)
+        near = out.mix[lo:cut + rate]
+        if len(near) <= 1 << 15:
+            continue
+        score_ = np.max([file_check.spike_scores(near[:, c].astype(np.float64), rate) for c in (0, 1)], axis=0)
+        piece = score_[max(cut - reach - lo, 0):cut + reach - lo]
+        peak = float(piece.max()) if len(piece) else 0.0
+        clicks, worst = clicks + (peak > file_check.CLICK_LIMIT), max(worst, peak)
+
+    def level(audio: np.ndarray, a: int, b: int) -> float:
+        blocks = voice._blocks(audio[a:b].mean(axis=1), hop)
+        heard = blocks[~voice.hush(audio[a:b], voice.PAUSE_DB)[:len(blocks)]]
+        return 20 * math.log10(float(np.sqrt(np.mean(np.square(heard)))) + 1e-9) if len(heard) else -90.0
+
+    new = [level(sung, *span) for span in spans]
+    old = [level(x, int(round(song.at(p["take"][0]))), int(round(song.at(p["take"][1])))) for p in takes]
+    near = [k for k in range(len(spans) - 1) if spans[k + 1][0] - spans[k][1] <= 4 * new_beat]
+    jumps = [abs(new[k + 1] - new[k]) for k in near]
+    added = [abs((new[k + 1] - new[k]) - (old[k + 1] - old[k])) for k in near]
+    ms = lambda values: round(1000 * float(np.median(values)) / rate, 1) if values else None
+    return {"takes": len(takes), "clicks": int(clicks), "worst_click": round(worst, 1), "breaths_cut": int(inside),
+            "words_cut": int(cut_words), "placed_ms": ms(placed), "grid_ms": (ms(here), ms(there)),
+            "jump_db": (round(float(np.median(jumps)), 1), round(max(jumps), 1), sum(j > 3 for j in jumps), len(jumps)) if jumps else None,
+            "added_db": (round(float(np.median(added)), 1), round(max(added), 1)) if added else None}
 
 
 def tool(material, bpm: float = 0, plan: str = "") -> str:
@@ -512,7 +594,7 @@ def tool(material, bpm: float = 0, plan: str = "") -> str:
     lines = song_lines(material.song)
     rows = [f"{r['no']}:{r['start']:g}+{r['sung'][-1][1] - r['start']:.1f}" + (f"={r['same_as']}" if r["same_as"] else "")
             + ("".join(f" {w.split(':')[0]}" for w in _weakness(r))) + (f' "{r["said"][:30]}"' if r["said"] else "") for r in lines]
-    out = [f"THE SINGING: {len(lines)} lines (number:song bar+bars, =n repeats line n). The share is sung time heard, a repeat once.",
+    out = [voice_loops.numbering(material.song), f"THE SINGING: {len(lines)} lines (number:song bar+bars, =n repeats line n). The share is sung time heard, a repeat once.",
            "; ".join(rows), "READINGS: " + "; ".join(f"stretch {r['stretch']} (speed {r['speed']}): {r['words']}" for r in readings(material.song, bpm))]
     for p in made:
         where = " | ".join(f"{s['kind']} {s['from']}-{s['to']}"

@@ -159,3 +159,8 @@ def test_the_hook_play_changes_the_rendered_remix_and_keeps_off_the_singer(monke
     assert x[made.at(9):made.at(11)].max() > 0.05
     wrong = dict(score, tracks=[{"name": "hook", "sound": "standin.tone", "play": [{"hook": "gaps", "song": [1, 4], "from": 1, "to": 5}]}])
     assert any("hook gaps needs" in line for line in sc.check(wrong, song.facts()))
+
+
+def test_arabic_words_make_the_song_ask_for_its_own_family_of_instruments():
+    assert not fit.arabic(types.SimpleNamespace(words=[{"word": "hello"}])) and not fit.arabic(types.SimpleNamespace())
+    assert fit.arabic(types.SimpleNamespace(words=[{"word": "\u064a\u0627"}]))

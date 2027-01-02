@@ -66,6 +66,11 @@ HEARD = {"qanun": "zither", "kanun": "zither", "zither": "zither", "dulcimer": "
          "piano": "piano", "keyboard": "piano", "marimba": "mallet", "balafon": "mallet", "xylophone": "mallet"}
 
 
+def arabic(material) -> bool:
+    """Whether the words read of the singer are in Arabic letters; False where no words were read."""
+    return any("\u0600" <= c <= "\u06ff" for w in (getattr(material, "words", None) or [])[:50] for c in str(w.get("word", "")))
+
+
 def facts(material) -> dict | None:
     """What is read of the song's instrumental tune; None where it has none (no figure on an instrument returns)."""
     figure = getattr(material, "figure", None)
@@ -78,7 +83,7 @@ def facts(material) -> dict | None:
     gaps = np.diff([*at, at[0] + loop])
     quarter = any(0.3 <= abs(p - round(p)) for p in pitches)
     return {"low": min(pitches), "high": max(pitches), "gap_s": float(np.median(gaps)), "quarter_tones": quarter,
-            "oriental": quarter or bool(getattr(material, "maqam", None)), "take": list(figure["take"]), "sure": figure.get("state") == "sure"}
+            "oriental": quarter or bool(getattr(material, "maqam", None)) or arabic(material), "take": list(figure["take"]), "sure": figure.get("state") == "sure"}
 
 
 def octave_for(low: float, high: float, floor: float, ceiling: float) -> int | None:
@@ -193,7 +198,7 @@ def sung(material, originals: Sequence[str] = (), *, most: int = 6) -> dict:
     pitches = [sc.midi(n[3]) for n in hook["notes"]]
     low, high = min(pitches), max(pitches)
     short = float(np.percentile([n[2] * 15.0 / material.bpm for n in hook["notes"]], 100 * SHORT_SHARE))
-    oriental = bool(getattr(material, "maqam", None)) or any(0.3 <= abs(p - round(p)) for p in pitches)
+    oriental = bool(getattr(material, "maqam", None)) or arabic(material) or any(0.3 <= abs(p - round(p)) for p in pitches)
     quarter = any(0.3 <= abs(p - round(p)) for p in pitches)
     heard = {HEARD[w] for name in originals for w in str(name).lower().replace("-", " ").split() if w in HEARD}
     known = sound_registry.sounds()
