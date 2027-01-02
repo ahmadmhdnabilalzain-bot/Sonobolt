@@ -105,6 +105,7 @@ def test_a_drop_with_nothing_of_the_recording_gets_a_filling_pad_and_a_narrower_
         most = tone_sets.LEAD_WIDTH.get(style, tone_sets.LEAD_WIDTH_USUAL)
         assert got["pad_alone"] in tone_sets.FILLING_PADS and 0 < got["lead_width"] <= most
     assert tone_sets.choose("house", card(3))["chords_db_alone"] > tone_sets.choose("club", card(3))["chords_db_alone"]
+    assert tone_sets.choose("future_rave", card(3))["chords_db_alone"] == 10  # its loud lead leaves a hole in the middle at less
     said = draft._Said()
     said.add({"name": "chords", "sound": "keys.organ", "role": "chords", "play": []})
     score = {"tracks": said.tracks, "chords": [[1, "Am"], [11, "F"]]}
@@ -165,3 +166,31 @@ def test_the_lead_plays_the_tune_its_play_names_inside_its_own_range():
     draft._lead_by_hand(said, material, {"style": "club", "tracks": said.tracks}, tone_sets.choose("club", card(2)), 0)
     sound = SOUNDS["zither.qanun"]
     assert all(sound.low <= n[3] <= sound.high for n in said.tracks[0]["play"][0]["notes"])
+
+
+def test_the_pad_s_chord_is_folded_into_what_the_pad_can_play():
+    from djai.lean.producer import draft, score as scores
+
+    said = draft._Said()
+    said.add({"name": "chords", "sound": "keys.organ", "role": "chords", "play": []})
+    score = {"tracks": said.tracks, "chords": [[1, "G#m"], [2, "E"]]}
+    plan = {"sections": [{"name": "a", "kind": "drop", "from": 1, "to": 3, "takes": [], "plays": ["chords"]}]}
+    draft._chords_alone(score, plan, 4.0, "pad.moving", said)
+    sound = SOUNDS["pad.moving"]
+    notes = [scores.midi(n[3]) for t in score["tracks"] if t["sound"] == "pad.moving" for p in t["play"] for n in p["notes"]]
+    assert notes and all(sound.low <= n <= sound.high for n in notes)
+
+
+def test_under_the_singer_the_lead_keeps_its_usual_level_and_gives_way():
+    from djai.lean.producer import draft, hook_part
+
+    voice = {"name": "voice", "part": "voice", "role": "voice", "play": [{"take": [1, 9], "at": 9}]}
+    lead = {"name": hook_part.ON_INSTRUMENT, "sound": "zither.qanun", "role": "lead", "strip": [], "play": [{"tune": "riff", "from": 9, "to": 25}]}
+    score = {"tracks": [voice, lead]}
+    said = draft._lead_level(score, lead, 5.0)
+    assert "under the singer" in said and lead.get("level", 0) == 0
+    assert lead["strip"][-1]["kind"] == "dynamic_eq" and lead["strip"][-1]["key"] == "voice" and lead["strip"][-1]["range_db"] == 3
+    held = lead["moves"]["level"]
+    assert [p[1] for p in held if p[0] == 17] == [5.0] and all(p[1] == 0 for p in held if p[0] == 9)
+    alone = {"name": hook_part.ON_INSTRUMENT, "strip": [], "play": [{"from": 9, "to": 25}]}
+    assert draft._lead_level({"tracks": [alone]}, alone, 5.0) == "5 dB" and alone["level"] == 5.0 and alone["strip"] == []
