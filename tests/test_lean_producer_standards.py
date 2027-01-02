@@ -578,11 +578,40 @@ def test_what_a_style_forbids_stays_off_a_recording():
 def test_a_build_too_close_under_its_drop_is_lowered_as_a_whole_and_the_drop_never_raised():
     got = _got([{"kind": "build", "name": "build", "lufs": -11.0, "mix": {}, "tracks": {}}, _drop("drop 1", -9.0)])
     changed, told = engineer.build_step(SECTIONED, got)
-    levels = {t["name"]: t["moves"]["level"] for t in changed["tracks"]}
-    assert set(levels) == {"kick", "bass", "pad", "voice"}, "the whole build, the singer with it and never alone"
-    assert levels["pad"] == [[1, 0.0], [1, 0.0, "hold"], [2, -1.0], [9, -1.0], [9, 0.0, "hold"]]
-    assert len(told) == 1 and "1 dB down" in told[0] and "moves" not in SECTIONED["tracks"][0]
-    assert sc.CLIP_DB and all(point[1] <= 0 for moves in levels.values() for point in moves), "nothing goes up"
+    assert changed["sections"][0]["level"] == -3.0, "it stood 2 dB under and takes 1 more, by its section's own level"
+    assert changed["tracks"] == SECTIONED["tracks"] and "level" not in SECTIONED["sections"][0] and "level" not in changed["sections"][1]
+    assert len(told) == 1 and "1 dB down" in told[0]
     deep, said = engineer.build_step(SECTIONED, _got([got["passages"][0] | {"lufs": -9.2}, _drop("drop 1", -9.0)]))
-    assert deep["tracks"][0]["moves"]["level"][2][1] == -engineer.BUILD_MOST_DB and said[1].startswith("remark, the arrangement")
+    assert deep["sections"][0]["level"] == -0.2 - engineer.BUILD_MOST_DB and said[1].startswith("remark, the arrangement")
+    held = _got([got["passages"][0], got["passages"][1]], lufs=-9.0, sections=[{"name": "build", "lufs": -11.4}])
+    assert engineer.build_step(SECTIONED, held)[0]["sections"][0]["level"] == -3.4, "from where the desk put it, as measured"
     assert engineer.build_step(SECTIONED, _got([got["passages"][0] | {"lufs": -13.0}, _drop("drop 1", -9.0)]))[1] == []
+
+
+@pytest.mark.parametrize("build_level", [-2.0, None])
+def test_the_build_step_holds_on_a_rendered_mix(monkeypatch, build_level):
+    """The desk levels every section, so a build lowered by its tracks comes back up: only the section's own level holds."""
+    import test_lean_producer_render as made
+    from djai.lean.producer import render as renderer
+    from djai.lean.producer import sound_registry as reg
+
+    reg.sounds()
+    for s in made.SOUNDS:
+        monkeypatch.setitem(reg._SOUNDS, s.name, s)
+    made.bare(monkeypatch)
+    score = made.score(sections=[{"name": "up", "kind": "build", "from": 1, "to": 9, "energy": 0.7},
+                                 {"name": "down", "kind": "drop", "from": 9, "to": 17, "energy": 0.9}])
+    if build_level is not None:
+        score["sections"][0]["level"] = build_level
+
+    def step(s):
+        got = standards.measure(s, renderer.render(s, made.SONG))
+        loud = {p["name"]: p["lufs"] for p in got["passages"]}
+        return loud["down"] - loud["up"], got
+
+    before, got = step(score)
+    assert 0.5 < 3.0 - before <= 1.5, f"the made score must stand a little under the mark, not {before:.2f} dB"
+    lowered, said = engineer.build_step(score, got)
+    after, _ = step(lowered)
+    assert said and after == pytest.approx(3.0, abs=0.25), (before, after, said)
+    assert lowered["sections"][0]["level"] < (build_level or 0.0) and "level" not in lowered["sections"][1]

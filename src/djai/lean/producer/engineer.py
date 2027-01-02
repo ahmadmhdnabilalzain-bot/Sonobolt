@@ -607,13 +607,17 @@ def apply(score: dict, moves: list) -> dict:
 # ------------------------------------------------------------------------------------------------ last, the build's step
 def build_step(score: dict, got: dict) -> tuple[dict, list[str]]:
     """After bass and levels are set: a drop that stands under ``drop_over_build``'s mark over the build before it has that
-    whole build lowered by what is missing, ``BUILD_MOST_DB`` at most, easing down from its first bar. The drop is never
-    raised and the singer never moved alone. ``(score, what was done and what the arrangement still lacks)``."""
+    whole build lowered by what is missing, ``BUILD_MOST_DB`` at most, by the section's own "level": the desk levels every
+    section, so a build lowered by its tracks comes back up (it eases in over the desk's own ramp). The drop is never raised
+    and the singer never moved alone. ``(score, what was done and what the arrangement still lacks)``."""
     want = standards.standard("drop_over_build")["low"]
     sections = score.get("sections") or []
     loud = {p["name"]: p["lufs"] for p in got["passages"]}
+    master = got.get("master") or {}
+    stands = {r.get("name"): r["lufs"] - master["lufs"] for r in master.get("sections") or []     # dB under the loudest 8 bars
+              if r.get("lufs") is not None and master.get("lufs") is not None}
     out, told = copy.deepcopy(score), []
-    for build, drop in zip(sections, sections[1:]):
+    for i, (build, drop) in enumerate(zip(sections, sections[1:])):
         names = [s.get("name") or s["kind"] for s in (build, drop)]
         if build["kind"] != "build" or drop["kind"] != "drop" or not all(n in loud for n in names):
             continue
@@ -621,19 +625,11 @@ def build_step(score: dict, got: dict) -> tuple[dict, list[str]]:
         if missing < 0.1:
             continue
         lower = round(min(missing, BUILD_MOST_DB), 1)
-        a, b = build["from"], build["to"]
-        there = [t["name"] for t in out["tracks"] if _sections_of((t.get("moves") or {}).get("level") or [], 0.0) == {}]
-        taken = [t["name"] for t in out["tracks"] if t["name"] not in there]
-        for name in there:
-            _track(out, name).setdefault("moves", {})["level"] = [[1, 0.0], [a, 0.0, "hold"], [min(a + 1, b), -lower], [b, -lower],
-                                                                  [b, 0.0, "hold"]]
-        for name in taken:                              # it moves its level already: a point-for-point lowering over the build
-            points = _track(out, name)["moves"]["level"]
-            for point in points:
-                if a <= point[0] < b:
-                    point[1] = round(point[1] - lower, 1)
-        told.append(f"{names[0]}: the whole build {lower:g} dB down, easing from bar {a:g} ({names[1]} stood "
-                    f"{loud[names[1]] - loud[names[0]]:.1f} dB over it, {want:g} wanted)")
+        top = max(loud.values())
+        now = stands.get(build.get("name"), build.get("level", loud[names[0]] - top))
+        out["sections"][i]["level"] = round(min(max(min(now, 0.0) - lower, -24.0), 0.0), 1)
+        told.append(f"{names[0]}: the whole build {lower:g} dB down by its section level, to {out['sections'][i]['level']:g} "
+                    f"({names[1]} stood {loud[names[1]] - loud[names[0]]:.1f} dB over it, {want:g} wanted)")
         if missing > BUILD_MOST_DB + 0.05:
             told.append(f"remark, the arrangement: {names[1]} is {missing:.1f} dB short of {want:g} dB over {names[0]}; a level "
                         f"can give {BUILD_MOST_DB:g} of it, the rest is the parts'")
