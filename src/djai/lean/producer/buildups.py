@@ -38,6 +38,7 @@ KINDS = {
                   "the kick steps back, and one silent beat",
 }
 LONG = ("climb_shaker", "climb_hats")        # made for 16 bars (the amapiano builder's two shapes)
+NO_BASS = "no bass: released remixes take it out before the drop"      # what a build section's "why" says
 QUIET = ("widen_then_alone",)                # no running beat: one of a remix's two builds, beside one that drives
 NEEDS = {"riff": "tune", "loop": "voice", "held_word": "voice", "widen_then_alone": "voice", "chord_pulse": "chords", "swell": "chords"}
 LOOP_SPANS = {12: (4, 4, 2, 2), 8: (2, 2, 1.5, 1.5), 16: (6, 4, 3, 2)}      # bars looped every 2, 1, 1/2, 1/4 bar
@@ -562,7 +563,7 @@ def build(kind: str | None, from_bar: float, bars: int = 8, style: str = "club",
         made.effect("silence", "beat", "the last beat silent, as the style asks", **{"from": made.drop - 0.25, "to": made.drop})
     return {"kind": kind, "from": from_bar, "to": made.drop, "drop_at": made.drop, "tracks": made.tracks, "fx": made.fx,
             "chops": made.chops, "ingredients": [kind, *effects, f"lows_{shape}", *(["later"] if later else [])],
-            "section_why": "no bass: released remixes take it out before the drop"}
+            "section_why": NO_BASS}
 
 
 def builds_in(score: dict) -> list[dict]:

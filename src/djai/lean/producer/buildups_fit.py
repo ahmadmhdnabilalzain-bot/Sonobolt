@@ -303,6 +303,11 @@ def offers(material, first: float, music_bar: float, second: float = 0, bars: in
         except ValueError:              # a kind made of the chords, or a quiet build, has nothing else to play
             return None
 
+    ready = None
+    if remix is not None:       # written out once: writing the bass line renders the whole remix to set its level
+        quiet = [{**s, "why": buildups.NO_BASS} if s["kind"] == "build" else s for s in remix["sections"]]
+        ready = agent.written_out({**remix, "sections": quiet}, material)
+
     def trial(built):
         """``(the build, the score it is tried in, the bar it begins on there, the bars rendered)``."""
         if remix is None:
@@ -310,9 +315,9 @@ def offers(material, first: float, music_bar: float, second: float = 0, bars: in
                           bars_=built["bars"], seed=built["seed"], later=built["later"])
             score = written(_sketch(tried, material, built["music"], bpm, style, laid[built["drop_at"]]), tried)
             return tried, score, TRIAL, (1, tried["drop_at"] + 4)
-        score = written(spliced(remix, built), built)
+        score = written(spliced(ready, built), built)
         a, b = built["from"], built["to"]
-        return built, agent.written_out(score, material), a, (max(a - 8, 1), min(b + 8, score["bars"] + 1))
+        return built, score, a, (max(a - 8, 1), min(b + 8, score["bars"] + 1))
 
     bass = style_rules.bass_line(material)
 

@@ -379,3 +379,17 @@ def test_every_build_of_the_remix_gets_one_at_its_own_length_and_no_two_of_a_kin
     assert len({o["build"]["kind"] for o in offered}) == 3 and not any("fault" in o for o in offered)
     assert [o["ask"].get("music_bar") for o in offered][1:] == [21, 61]          # the song under each, read from the remix
     assert [o["ask"]["voice_line"] for o in offered][1] == [55, 57]              # the singer's words just before it
+
+
+def test_the_remix_is_written_out_once_not_once_a_trial(monkeypatch):
+    written = []
+
+    def written_out(score, material=None):
+        written.append(score)
+        return {k: v for k, v in score.items() if k != "bass_line"}
+
+    studio(monkeypatch)
+    monkeypatch.setattr(agent, "written_out", written_out)
+    offered, _, _ = fit.offers(a_song(), 13, 5, style="house", remix={**long_remix(), "bass_line": True}, voice_line=[9, 11])
+    assert len(offered) == 3 and len(written) == 1
+    assert all(s["why"].startswith("no bass") for s in written[0]["sections"] if s["kind"] == "build")
