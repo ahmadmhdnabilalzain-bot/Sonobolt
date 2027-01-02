@@ -54,20 +54,22 @@ def faults(rep: dict) -> list[dict]:
 
 
 def better(a: list[dict], b: list[dict]) -> bool:
-    """Whether the file with the open lines ``a`` (``faults``) is to be kept instead of the one with ``b``, which is kept now.
+    """Whether the file with the open lines ``a`` (``faults``) is to be kept instead of the one with ``b``. Never both ways.
 
     A line that could not be read is not known: it is neither good nor bad, so the two are first compared only on the lines
-    BOTH could read (a line that is no fault was read and counts 0): by how many limits each is out, summed. The lower one
-    wins, but not while it leaves more lines open than the other: what it does not say may be worse. Where they are level
-    there, or share no such line, fewer open lines win, then fewer unread ones. In every other case the one kept stays."""
+    BOTH could read (a line that is no fault was read and counts 0): by how many limits each is out, summed, ``d`` apart.
+    ``o`` is how many more lines ``a`` leaves open. Where the lower one also leaves no more open, it wins. Where the two
+    disagree they are weighed, an open line counting as one line exactly at its limit: ``a`` wins where ``d + o < 0``.
+    Level on the shared lines, or none shared: fewer open lines win, then fewer unread ones."""
     def unread(found: list[dict]) -> set[str]:
         return {f["name"] for f in found if not isinstance(f["value"], (int, float))}
 
     shared = {f["name"] for f in a + b} - unread(a) - unread(b)
     past_a, past_b = (sum(abs(f["value"]) / (f["limit"] or 1) for f in found if f["name"] in shared) for found in (a, b))
-    if shared and abs(past_a - past_b) > 1e-9:
-        return past_a < past_b and len(a) <= len(b)
-    return (len(a), len(unread(a))) < (len(b), len(unread(b)))
+    d, o = past_a - past_b, len(a) - len(b)
+    if abs(d) <= 1e-9:
+        return (len(a), len(unread(a))) < (len(b), len(unread(b)))
+    return d + (max(o, 0) if d < 0 else o) < 0
 
 
 def best(build: Callable[[Callable | None, Path], dict], others: list, out_dir: Path, *, again: Callable[[], None] = lambda: None,

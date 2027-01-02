@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import random
 import shutil
 from pathlib import Path
 
@@ -325,7 +326,26 @@ def test_maps_level_on_what_both_could_read_are_told_apart_by_open_lines_then_by
     assert not map_retry.better(nothing, small) and not map_retry.better(small, nothing)
 
 
-def test_the_map_already_kept_is_not_given_up_on_a_doubt():
+def test_in_a_doubt_the_two_are_weighed_an_open_line_as_one_at_its_limit():
+    three = read(one_tempo=None, switch_timing=None, grid_drift=None)
+    for value, fault_wins in ((26, True), (169, False)):                 # of 25: 1.04 and 6.76 limits against two more open lines
+        one = read(plain_grid=value)
+        assert map_retry.better(one, three) is fault_wins and map_retry.better(three, one) is not fault_wins
     kept, doubtful = read(song_drift=9), read(song_drift=5, grid_drift=None, switch_timing=None)
-    assert not map_retry.better(doubtful, kept)                           # reads better, but leaves more lines open
-    assert not map_retry.better(kept, doubtful)
+    assert map_retry.better(kept, doubtful) and not map_retry.better(doubtful, kept)
+
+
+def test_a_map_that_was_read_beats_one_unread_on_all_five():
+    faulted, blind = read(song_drift=9, grid_drift=13), read(**dict.fromkeys(("one_tempo", "switch_timing", "grid_drift", "song_drift", "plain_grid")))
+    assert map_retry.better(faulted, blind) and not map_retry.better(blind, faulted)
+
+
+def test_two_maps_are_never_each_better_than_the_other():
+    chance = random.Random(1)
+
+    def made():
+        return read(**{name: chance.choice((None, limit * 1.04, limit * 2, limit * 7, 3.0))
+                       for name, limit in LIMIT.items() if chance.random() < 0.5})
+    for _ in range(3000):
+        a, b = made(), made()
+        assert not (map_retry.better(a, b) and map_retry.better(b, a))
