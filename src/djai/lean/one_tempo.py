@@ -69,6 +69,7 @@ STEADY_BASE = 0.6  # this share: the line is the base of the map, bent only wher
 STEADY_HEARD = 0.6  # of all windows with drum attacks, this many must show a clear pattern to judge at all
 CLEAR = 0.25  # window weight (correlation squared x fill) above which its lag is evidence
 RESIDUAL_MIN_DB = -60.0  # mix minus stems below this is rounding: not worth a stretch of its own
+NUDGE_SPEED = 0.12     # a nudge asks no beat to run further from its pace than this (``bar_mend.MAX_SPEED_PCT``): more is spread over the beats before
 VARISPEED_MAX = 0.012  # largest local |speed-1| resampled; 1.2 % is 21 cents, above it keep the pitch
 OVERSAMPLE = 4  # cubic reading of a 4x signal is below -90 dB error
 # where only a place of a song lies over VARISPEED_MAX, only that place is stretched; chosen, not measured:
@@ -1237,6 +1238,28 @@ def stretch_each(cuts: dict[str, np.ndarray], frames: list[tuple[int, int]], rat
     return {name: made[:, end - x.shape[1] : end].copy() for (name, x), end in zip(cuts.items(), ends)}
 
 
+def spread_steps(beat_t: np.ndarray, before: np.ndarray, out_beat: float, limit: float, bar_phase: int | None) -> np.ndarray:
+    """``beat_t`` (the map after its nudges) with every beat that a nudge made run over ``limit`` fast or slow handed back to the beats before it, as
+    many as it takes; the map after that beat stays where it was. ``before``: the map without the nudges: a beat already over the limit there is the
+    recording's own and stays. A step is left as it is where it would move a bar line (every fourth beat from ``bar_phase``; None: any beat) more than
+    a quarter of a beat, or where the song begins before it is used up."""
+    t = beat_t.copy()
+    low, high = out_beat * (1 - limit), out_beat * (1 + limit)
+    for i in range(len(t) - 1):
+        now, was = t[i + 1] - t[i], before[i + 1] - before[i]
+        if low - 1e-9 <= now <= high + 1e-9 or not low - 1e-9 <= was <= high + 1e-9:
+            continue
+        new, k = t.copy(), i
+        new[i] = t[i + 1] - np.clip(now, low, high)
+        while k > 0 and not low - 1e-9 <= new[k] - new[k - 1] <= high + 1e-9:
+            new[k - 1] = new[k] - np.clip(new[k] - new[k - 1], low, high)
+            k -= 1
+        lines = slice(None) if bar_phase is None else slice(bar_phase % 4, None, 4)
+        if k > 0 and np.abs(new - t)[lines].max(initial=0.0) <= 0.25 * out_beat + 1e-9:
+            t = new
+    return t
+
+
 def stretched_spans(out_t: np.ndarray, src_t: np.ndarray, n_src: int, rate: int, mix: np.ndarray) -> list[tuple[float, float]]:
     """``(from, to)`` in output seconds of every piece that has to keep its pitch: where the map is over ``VARISPEED_MAX``, with a beat on either
     side, each end moved within its beat to where the song is quietest, so that the join lies beside no hit."""
@@ -2023,6 +2046,7 @@ def remake(
         beat_t, kept = guard({**stems, **(extra or {})}, rate, tracked, followed, beat_t, out_beat)
         straight = straight and not kept
     base_t = beat_t.copy() if splice and nudges and straight and not drift_info["applied"] else None
+    unbent = beat_t.copy()
     for at_s, beats_late in nudges:  # beat j plays what the file before played ``beats_late`` beats after it
         j = np.arange(len(out_t))
         moved_j = j + np.interp(beat_t, at_s, beats_late, left=0.0, right=0.0)
@@ -2031,6 +2055,9 @@ def remake(
         wide_t = np.concatenate([[beat_t[0] - 8 * first], beat_t, [beat_t[-1] + 8 * last]])
         beat_t = np.maximum.accumulate(np.interp(moved_j, wide_j, wide_t) + j * 1e-9)
         straight = False
+    if nudges and base_t is None:      # (a splice of the recording is cut, not stretched: nothing runs fast for it)
+        ones = np.round(np.interp(downbeats, unbent, np.arange(len(unbent)))).astype(int) % 4
+        beat_t = spread_steps(beat_t, unbent, out_beat, NUDGE_SPEED, int(np.bincount(ones, minlength=4).argmax()) if len(ones) else None)
     arrays = {"mix": mix, **{name: stems[name] for name in STEMS}, **(extra or {})}
     before = stem_residual_db(mix, {n: stems[n] for n in STEMS})
     if base_t is None:
