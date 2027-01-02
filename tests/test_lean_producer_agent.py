@@ -2353,7 +2353,7 @@ def test_a_person_is_asked_to_listen_only_where_there_is_something_to_deliver(tm
 
 @pytest.mark.parametrize("style, wrote, kept", [("house", None, "the run's --style"), ("any", "me", None), ("club", "me", None)])
 def test_a_style_the_run_asked_for_is_said_in_the_score_and_only_the_run_can_say_it(tmp_path, monkeypatch, style, wrote, kept):
-    monkeypatch.setitem(score.KEYS, "the score", score.KEYS["the score"].split(" asked")[0] + " asked")
+    monkeypatch.setitem(score.KEYS, "the score", " ".join(dict.fromkeys([*score.KEYS["the score"].split(), "asked"])))
     his = {**remix(name="his"), **({"asked": wrote} if wrote else {})}          # the stand-in's scores are in "house"
     made = run(tmp_path, Model(hand_in(his, content=True), hand_in(his, content=True)), style=style)
     assert made["turns"][0]["score"].get("asked") == kept
