@@ -31,6 +31,12 @@ def song(chords=True):
         figure=None, maqam_cents=None, clean_take=lambda part, a, b, highpass=None: (a, b))
 
 
+@pytest.fixture(autouse=True)
+def no_first_mix_render(monkeypatch):
+    """The first mix renders the draft; only the tests of it ask for that."""
+    monkeypatch.setattr(draft, "MIX", lambda said, material, score: None, raising=False)
+
+
 def kick(key, chords, bpm, style, bass, line, material):
     return {"sound": "kick.house", "values": {"tune": 58.27}, "level": 0, "bass_level": 3.0, "note": "Bb", "faults": []}
 
@@ -76,10 +82,13 @@ def test_every_track_and_the_master_name_the_tool_that_made_them():
 
 
 def test_it_adds_no_level_swing_or_chain_of_its_own():
-    score = drafted()["score"]
+    got = drafted()
+    score = got["score"]
+    asked = {n for c in got["choices"] if c["what"] == "levels of the balance" for n in c["tracks"]}     # the style's lines
     for name in ("voice", "song under him", "hook", "chords"):
         made = track(score, name)
         allowed = {"sends"} if name == "voice" else set()          # the style's own, written out for the check
+        allowed |= {"level"} if name in asked else set()
         assert made is None or not ({"level", "swing", "pan", "sends", "duck"} - allowed) & set(made), name
     assert track(score, "hook")["strip"] == style_rules.LIGHT_STRIP
     assert track(score, "kick")["sound"] == "kick.house" and track(score, "kick")["values"] == {"tune": 58.27}
@@ -419,3 +428,53 @@ def test_every_drop_of_every_form_and_style_has_something_that_leads(monkeypatch
             if s["kind"] == "drop" and not leading(got["score"], s, plan[s["name"]].get("voice"))]
     assert bare == []
     assert playable(got["score"], material()) == []
+
+
+def test_the_first_mix_takes_the_level_each_balance_line_names(monkeypatch):
+    real = style_rules.faults
+
+    def faults(score, material, **more):
+        hook = track(score, "hook")
+        if hook and hook.get("level") != -4:
+            return ["track 'hook' lies 6 dB under the singer; the song's own instruments lie 8 to 10 dB under (write \"level\": -4)"]
+        return real(score, material, **more)
+
+    monkeypatch.setattr(draft.style_rules, "faults", faults)
+    got = drafted()
+    assert track(got["score"], "hook")["level"] == -4
+    line = next(x for x in got["choices"] if x["what"] == "levels of the balance")
+    assert line["tool"] == "style_rules" and "hook -4" in line["answer"]
+
+
+def _settled(monkeypatch, moves):
+    answer = {"kept": True, "fault": False, "say": "the drums were down 2 dB", "moves": moves, "from": 59, "to": 67}
+    monkeypatch.setattr(draft.agent, "written_out", lambda score, material: score)
+    monkeypatch.setattr(draft.render, "render", lambda score, material: SimpleNamespace(tracks={}))
+    monkeypatch.setattr(draft.lead_level, "settle", lambda score, rendered, material, **more: (score, rendered, [answer]))
+
+
+def test_the_first_mix_writes_the_level_tool_s_answer_into_the_draft(monkeypatch):
+    _settled(monkeypatch, [{"track": "kick", "level_db": -2.0, "step": "level"},
+                           {"track": "no such track", "level_db": -2.0, "step": "level"}])
+    said, material = draft._Said(), song()
+    score = drafted()["score"]
+    said.tracks = score["tracks"]
+    monkeypatch.setattr(draft.agent, "written_out", lambda score, material: score)
+    draft._first_mix(said, material, score)
+    assert track(score, "kick")["moves"]["level"] != [] and score["bass_line"] is True
+    assert [x["tool"] for x in said.choices] == ["lead_level"]
+    assert any("no such track" in x["why"] for x in said.not_known)
+
+
+def test_a_first_mix_that_cannot_be_rendered_is_said(monkeypatch):
+    def broken(score, material):
+        raise RuntimeError("no audio here")
+
+    monkeypatch.setattr(draft.agent, "written_out", lambda score, material: score)
+    monkeypatch.setattr(draft.render, "render", broken)
+    score = drafted()["score"]
+    said, score = draft._Said(), score
+    said.tracks = score["tracks"]
+    before = json.dumps(score)
+    draft._first_mix(said, song(), score)
+    assert json.dumps(score) == before and "no audio here" in said.not_known[0]["why"]

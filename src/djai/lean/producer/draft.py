@@ -20,10 +20,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
-from . import agent, buildups_fit, drum_sets, forms, hook_part, kick_choice, pattern_tools, rhythm_choice, score as scores, sound_registry, style_rules, styles
+from . import agent, buildups_fit, drum_sets, forms, hook_part, kick_choice, lead_level, pattern_tools, render, rhythm_choice, score as scores, sound_registry, style_rules, styles
 
 KICK = kick_choice.choose
 OFFERS = buildups_fit.offers
@@ -377,6 +378,60 @@ def _held(chords: list, a: float, b: float) -> list[dict]:
     return out
 
 
+LEVEL_LINE = re.compile(r"track '([^']+)' .*\(write \"level\": (-?\d+(?:\.\d+)?)\)")
+
+
+def _balance_levels(said: _Said, material, score: dict) -> None:
+    """The style's balance lines that name a level are taken as they say (``style_rules``)."""
+    taken = {}
+    for _ in range(3):                                          # one level moved can change what another line asks
+        try:
+            wrong = style_rules.faults(score, material)
+        except Exception as exc:  # noqa: BLE001 - the rules cannot be read on this song, and that is said
+            said.gap("levels of the balance", "style_rules", exc)
+            return
+        wanted = {m[1]: float(m[2]) for m in map(LEVEL_LINE.search, wrong) if m}
+        moved = [t for t in said.tracks if t["name"] in wanted and float(t.get("level", 0)) != wanted[t["name"]]]
+        if not moved:
+            break
+        for t in moved:
+            t["level"] = taken[t["name"]] = wanted[t["name"]]
+    if taken:
+        said.chose("levels of the balance", "style_rules", ", ".join(f"{n} {v:g}" for n, v in taken.items()), list(taken))
+
+
+def _first_mix(said: _Said, material, score: dict) -> None:
+    """The draft is rendered once and the level tool's answer for every drop is written into it, so that whoever mixes
+    next starts with each lead over its drums."""
+    try:
+        full = agent.written_out(score, material)
+        _, _, answers = lead_level.settle(full, render.render(full, material), material)
+    except Exception as exc:  # noqa: BLE001 - no render, no levels from it
+        said.gap("first mix", "lead_level", exc)
+        return
+    names = {t["name"] for t in said.tracks}
+    for answer in answers:
+        if not answer.get("kept"):
+            if answer.get("fault"):
+                said.gap(f"lead at bar {answer['from']:g}", "lead_level", answer["say"])
+            continue
+        moves = []
+        for move in answer["moves"]:
+            name = move["add"]["name"] if "add" in move else move["track"]
+            if "add" in move or name in names:
+                moves.append(move)
+                names.add(name)
+            else:
+                said.gap("first mix", "lead_level", f"{name!r} is written only when the studio plays: its move is not in the draft")
+        new = lead_level.apply(score, {**answer, "moves": moves})
+        said.tracks[:] = new.pop("tracks")
+        score.update(new, tracks=said.tracks)
+        said.chose(f"lead at bar {answer['from']:g}", "lead_level", answer["say"])
+
+
+MIX = _first_mix
+
+
 def _playable(said: _Said) -> None:
     """A track whose sound's recordings are not on this machine gets the nearest made sound, and that is said: the tools
     (groove, turns, builds) write the style's recorded kit whether it is here or not."""
@@ -391,9 +446,9 @@ def _playable(said: _Said) -> None:
 
 
 def draft(material, style: str, form: str | None = None, variant: str | None = None, bpm: float | None = None, seed: int = 0,
-          kick=None, offers=None, groove=None) -> dict:
-    """``{"score", "choices", "not_known"}``; ``kick``, ``offers`` and ``groove`` stand for those tools (the defaults: the
-    studio's own). ``ValueError`` when there is no such style or form."""
+          kick=None, offers=None, groove=None, mix=None) -> dict:
+    """``{"score", "choices", "not_known"}``; ``kick``, ``offers``, ``groove`` and ``mix`` stand for those tools (the
+    defaults: the studio's own). ``ValueError`` when there is no such style or form."""
     table, said = styles.style(style, variant), _Said()
     if bpm is None:
         _, bpm, _, way = styles._taken(table.tempo, material.bpm)
@@ -431,7 +486,8 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
              "master": {"lufs": table.lufs, **({"clip_db": table.clip_db} if table.clip_db is not None else {})}}
     said.chose("master", "style", f"{table.lufs:g} LUFS")
     said.chose("bass", "bass_line", "the song's own, written when the studio plays" + (f"; out for {gap} bars before a drop" if gap else ""))
-    said.chose("levels", "style", "none written: the renderer puts every role where the style wants it")
+    said.chose("levels", "style", "the renderer puts every role where the style wants it; written after: only what the "
+               "balance lines and lead_level ask")
 
     hook_takes, voice = _takes(said, plan)
     score["chords"] = _chords(said, material, plan)
@@ -483,6 +539,8 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     _playable(said)
     for name in ("hook doubling", "pad under him", "riff on an instrument", "hook on an instrument", "sung hook again"):
         _refused(said, material, score, name)
+    _balance_levels(said, material, score)
+    (mix or MIX)(said, material, score)
     return {"score": score, "choices": said.choices, "not_known": said.not_known}
 
 
