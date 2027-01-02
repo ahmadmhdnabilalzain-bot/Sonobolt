@@ -17,7 +17,8 @@ if not hasattr(styles, "style"):     # styles.py is another builder's; without i
 
 RATE, BPM, SWING = 44100, 113.0, 0.1
 STEP = 60.0 / BPM / 4
-VOICES = {"kick": "kick", "clap": "clap", "snare.rim": "rim", "perc": "perc_hi", "shaker": "shaker", "hat.open": "ohat", "hat": "hat"}
+VOICES = {"kit.amapiano_kick": "kick", "kit.amapiano_clap": "clap", "snare.rim": "rim", "kit.amapiano_perc": "perc_hi",
+          "kit.amapiano_shaker": "shaker", "hat.open": "ohat", "kit.amapiano_hat": "hat"}
 ROOT = 33      # A1, the chord root the log drum phrases are tried on
 DEGREE = {d: s for d, s in zip(styles.DEGREES, (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12))}
 
@@ -87,7 +88,7 @@ def test_it_holds_what_was_asked_for():
     for role in styles.DRUMS:
         assert len([p for p in s.drums if p.role == role and not p.fill]) >= 4, role
         assert any(p.fill for p in s.drums if p.role == role), role
-    assert len([p for p in s.drums if p.sound == "shaker" and not p.fill]) >= 4
+    assert len([p for p in s.drums if p.sound == "kit.amapiano_shaker" and not p.fill]) >= 4
     assert len(s.bass["patterns"]) >= 8 and all(2 <= c.bars <= 4 for c in s.bass["patterns"])
     assert len(s.arrangements) >= 3
     for c in s.bass["patterns"]:                          # a phrase leaves room: fewer than half of its sixteenths start a note
