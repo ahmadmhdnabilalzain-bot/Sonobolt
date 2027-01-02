@@ -5,21 +5,28 @@
 ## What there is
 
 `src/djai/lean/producer/buildups.py`, and one tool for the agent, `build_up(from_bar, bars, style, key, kind, voice_bar,
-tune, chords, not_like, seed)`. It returns the tracks, effects and chops of one build of 4, 8 or 16 bars. The two old
+tune, chords, not_like, seed, ..., beat)`. It returns the tracks, effects and chops of one build of 4, 8 or 16 bars. The two old
 worked examples (`worked_buildup`) are gone: they stopped the beat and cut to silence.
 
 - **Nine driving kinds:** `snare`, `hand_drums`, `toms`, `chord_pulse`, `swell`, `riff`, `loop`, `held_word`, `tease`.\n- **One quiet kind:** `widen_then_alone` (below).
-- **In every driving one:** kick, clap and hat run on, quieter than in a drop; the kick's high-pass climbs 30, 60, 110,
-  180, 300 Hz; the song's own "music" runs underneath (`music_bar`), compressed, high-passed with the kick and lower in the
+- **The beat is the score's own** (`beat`: its drum tracks with their sound, level, values, swing and pattern; hits too).
+  The kick sits 9 dB and the hats and percussion 6 dB under the score's level, the clap at it; of a section's patterns the
+  last one of 2 bars or more is carried on, so a one-bar fill is not; the snare roll and the thrown hit play the score's
+  clap. Without `beat`, the style's kit plays a plain pattern. Only the pieces the score plays are played.
+- **No bass** (style-house's remix of 100 showed its bass refused beside "bass_line"): the build writes none, and answers with `section_why`, "no bass: ...", for
+  the section's `why`, which is what the club rules ask of a build without one. Where a score says `"bass_line": true`, the
+  studio writes the song's line unless that `why` says "no bass".
+- **In every driving one:** kick, clap and hat run on, quieter than in a drop; the kick's high-pass climbs 120 to 180 Hz;
+  the song's own "music" runs underneath (`music_bar`), compressed, high-passed with the kick and lower in the
   hole; the body stops at the hole (half a bar in a 4 bar build, else one bar).
 - **Off the shelf, three or four a build:** noise riser, pitched riser, reverse hit, reversed voice, falling sweep, echo
   throw, growing room, climbing roll, sub drop, crash, impact.
 - **Afro house and amapiano:** no snare roll and no impact unless asked; three effects.
 
-The producer has to end his own kick, clap, hats and bass where a build begins.
+The producer ends its own drum tracks and bass where a build begins.
 
 **Only the song's own chords** (the lead's decision): `chords` are those the song has at those bars, moved to remix bars
-(`chords_under`). Without them a build writes no chord and no bass, `chord_pulse` and `swell` are not to be had, and without
+(`chords_under`). Without them a build writes no chord, `chord_pulse` and `swell` are not to be had, and without
 `music_bar` either there is no bed and no quiet kind. Where chords change often a build is more than the agent shows of one
 tool, so `build_up` hands it over in pieces (`piece=2`), which lose nothing.
 
@@ -61,6 +68,27 @@ In range everywhere: the bass out before the drop, and the step into the drop. O
 - **The hole** is shallow where the bass is already out. A last-bar fall is a choice, not a rule.
 
 Tone centre is my spectral centroid (power-weighted).
+
+### Songs 95 and 123 (the same measure, the chooser's style: reggaeton for both), 2 January
+
+Taken at 17a2ee0a: no bass of the build's own, the style's kit (no score beat was given). Each cell is **95 / 123**.
+
+| kind | bass under the drop's, dB | 500 Hz–2 kHz rise, dB | tone centre, start→end, Hz | level swing, dB | hole, dB | drop over build, dB | checks `builds` |
+|---|---|---|---|---|---|---|---|
+| `snare` | 23.4 / 24.3 | 4.3 / 2.6 | 525→2189 / 743→2220 | 3.6 / 4.2 | -3.9 / -3.5 | 5.5 / 6.1 | ok / ok |
+| `hand_drums` | 23.5 / 24.2 | 4.8 / 2.8 | 391→1036 / 548→1093 | 3.4 / 4.2 | -4.2 / -3.9 | 5.7 / 6.2 | fault / ok |
+| `toms` | 19.5 / 20.3 | 4.2 / 2.9 | 308→1323 / 430→1407 | 3.5 / 3.8 | -4.5 / -4.1 | 5.2 / 5.6 | ok / ok |
+| `chord_pulse` | 23.4 / 24.2 | 5.3 / 2.9 | 334→1039 / 486→1133 | 3.2 / 4.0 | -3.4 / -3.0 | 6.0 / 6.5 | fault / ok |
+| `swell` | 21.9 / 22.8 | 5.1 / 2.9 | 328→956 / 485→1046 | 3.4 / 4.2 | -3.5 / -3.1 | 5.2 / 5.8 | ok / ok |
+| `riff` | 23.2 / 24.1 | 5.1 / 2.7 | 328→1435 / 484→1625 | 3.4 / 4.3 | -3.9 / -3.3 | 5.3 / 5.8 | ok / ok |
+| `loop` | 24.7 / 25.8 | 2.6 / 1.3 | 374→1744 / 513→1383 | 4.8 / 3.9 | -2.1 / -2.7 | 6.0 / 5.8 | fault / ok |
+| `held_word` | 23.9 / 25.1 | 2.3 / 1.7 | 374→1353 / 518→1179 | 4.5 / 4.2 | -1.3 / -1.6 | 5.4 / 5.3 | ok / ok |
+| `tease` | 20.3 / 20.8 | 3.7 / 2.4 | 334→951 / 484→917 | 4.4 / 5.5 | -5.1 / -5.1 | 5.1 / 5.4 | ok / ok |
+| `widen_then_alone` | 14.4 / 14.8 | -2.8 / 2.7 | 508→445 / 1116→928 | 2.9 / 2.6 | -0.3 / 0.8 | 8.3 / 7.8 | fault / ok |
+
+The four faults on 95 are the level falling 3.0 to 4.1 dB (limit 3), which the newer checks (`b5ef665f`) hold as worth a look.
+In range on both: the bass out before the drop and the step into the drop. Level swing is over 3 dB in nine of ten kinds,
+more than on 99 and 66.
 
 ## The quiet kind
 

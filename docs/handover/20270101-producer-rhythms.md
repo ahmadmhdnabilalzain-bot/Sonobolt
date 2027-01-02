@@ -17,7 +17,7 @@ bus dips 4 dB at 2.8 kHz. Tests: `tests/test_lean_producer_rhythm_choice.py`.
 
 It reads where the drum part strikes (under 150 Hz, and 700 to 3500 Hz) in 48 places a bar and correlates that with each
 rhythm's dum and tek places. A rhythm is proposed when the fit is 0.7 or more and beats four plain western beats by over 0.05,
-and the drums strike in 32 bars or more (half of a short part). Words' script, maqam, style and a passed `origin` only order
+and the drums strike in 32 bars or more (half of a short part), and the two halves do not read differently. Words' script, maqam, style and a passed `origin` only order
 what fits; a desi rhythm needs a desi origin. **All figures are judgement, set on the loops below.**
 
 Asked against chosen, 8-bar loops made with the producer's own sounds (fit in brackets):
@@ -40,8 +40,8 @@ Asked against chosen, 8-bar loops made with the producer's own sounds (fit in br
 The rhythm loops are made from the chooser's own patterns, and four of the western loops are close to its western beats, so
 this shows it tells them apart, not that it reads records well. No builder had split drums of a western pop record for it.
 
-The three songs (style club; words **not read**: the speech model's weights come from a host this environment blocks,
-`cas-server.xethub.hf.co`):
+The three songs (style club; words not read in this run: the speech model's weights come from a blocked host; at run time the song folder
+has its words already, and only their script is used, `origin_of`):
 
 | song | drum bars | best western beat | chosen |
 |---|---|---|---|
@@ -49,10 +49,26 @@ The three songs (style club; words **not read**: the speech model's weights come
 | 99 | 56 of 155 | a backbeat, 0.40 | saidi 0.87, maqsum 0.79 |
 | 100 | 8 of 133 | - | none (drums barely strike; best fit 0.09) |
 
-## Not done: the listening test
-Asked for (style beat alone, with the chosen rhythm, with a wrong one; 66 and 99; both orders, equal loudness). **Not run:
-the session's auto mode refused the call** (reason given: "Destructive or Unwanted Actions"). So no rhythm is proved to make
-a part better. The three renders of 66 were made; nothing was sent to the listener.
+## Read twice on the stored songs
+All 127 stored songs: the split drums, on a grid from Beat This downbeats of the instrumental (each bar stretched to the
+median tempo; not the booth's own grid), read from the first and from the second half. 11 were set aside for an untrustworthy
+grid (tempo outside 60 to 200 or under 24 bars tracked). Of the other 116:
+
+| outcome | songs |
+|---|---|
+| none in both halves | 76 |
+| the same rhythm in both halves | 5 (saidi 2, maqsum 2, malfuf 1) |
+| a rhythm in one half, none in the other | 2 |
+| two different rhythms | 1 |
+| not read twice (a half has too few drum bars) | 32 |
+
+So 81 of the 84 read twice agree, but that is mostly "none". **Where either half found a rhythm, the other found the same one
+in 5 songs of 8.** The 3 that contradict now get none (the halves rule). The chooser proposes on 8 of 116 songs: maqsum 4,
+saidi 3, malfuf 1; 3 of those 8 rest on one half only. No labels: this says the reading repeats, not that it is right, and how
+many songs with a regional beat are missed is not known.
+
+## The listening test
+Withdrawn by the lead (the listening model failed as a judge). Proof for a rhythm is measurement and the owner's ear.
 
 Room for clap and hats, measured on 66's chorus: whole mix 1.6 to 4 kHz over the human remix's drop: beat alone -0.9 dB,
 maqsum -0.3 as written and -0.6 with the room made, khaliji -0.2 and -0.6.
