@@ -526,12 +526,11 @@ words = "one long sub under moving chords"
 # ---- chords ----
 [chords]
 sound = "keys.house_piano"
-words = "Minor and major sevenths and ninths (minor ninth: 1 b3 5 b7 9, S10), right hand between C3 and C5, root left to the bass, voices moving as little as they can. piano: bright piano or organ, inversions, short stabs (S11). tech: at most a two-note stab. slap: a filtered pad or pluck in verse and break, none in a drop the bass leads. deep: Rhodes or warm pad, third inversions, ninths."
+words = "Minor and major sevenths and ninths (minor ninth: 1 b3 5 b7 9, S10), right hand between C3 and C5, root left to the bass, voices moving as little as they can. piano: bright piano or organ, inversions, short stabs (S11). tech: at most a two-note stab. slap: a filtered pad or pluck in verse and break, none in a drop the bass leads. deep: Rhodes or warm pad, third inversions, ninths. A drop the voice or its chops lead ALWAYS has the song's own chords, \"off-beat stabs\" with their body at 300 to 1000 Hz, lower while a line is sung."
 every_bars = [1, 2]
-# a drop the voice or its chops lead is never without chords: the song's own, struck off the beat with their body at 300 to
-# 1000 Hz on a piano or organ, ducked by the kick, lower while a line is sung and full where none is. Without them such drops
-# measured holes at 400 to 1000 Hz on two songs (41 and 66; measured, not heard).
-body = "off-beat stabs"
+# a drop the voice or its chops lead is never without chords: the pattern "off-beat stabs" below, on the song's own chords,
+# with its body at 300 to 1000 Hz on a piano or organ, ducked by the kick, lower while a line is sung and full where none is.
+# Without them such drops measured holes at 400 to 1000 Hz on two songs (41 and 66; measured, not heard).
 maqam = "No third, seventh or ninth that fights the melody: hold root and fifth, or root, fourth and fifth, and keep every chord tone at least a semitone and a half from a neutral (quarter-tone) degree. Keep the stab rhythm, thin the notes; the tune stays on its own recording, never on a piano; the bass stays on the tonic and moves to the fourth or fifth only with the melody."
 progressions = [["i7", "iv7", "VII7", "IIImaj7"], ["i9", "VImaj7", "IIImaj7", "VII"], ["i7", "i7", "iv9", "v7"], ["ii7", "V7", "Imaj7", "vi7"], ["vi", "IV", "I", "V"]]
 
