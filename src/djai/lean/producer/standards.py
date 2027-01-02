@@ -173,11 +173,11 @@ def measure(score: dict, rendered) -> dict:
                 masked.update(range(int(a), int(b or a) + 1))
     peaks = {name: row["peak_db"] for name, row in rows.items() if row.get("peak_db") is not None}
     bar = 240.0 / float(score.get("bpm") or 124.0)
-    for build, drop in zip(passages, passages[1:]):
-        if build["kind"] == "build" and drop["kind"] == "drop":
-            end, n = build["frames"][1], int(bar * rendered.rate)
-            before = rendered.mix[max(end - n, build["frames"][0]):end]
-            drop["bass_out_db"] = _low_db(rendered.mix[slice(*drop["frames"])], rendered.rate) - _low_db(before, rendered.rate)
+    for drop in passages:                               # the bar before every drop, whatever the section there is called
+        start, n = drop["frames"][0], int(bar * rendered.rate)
+        if drop["kind"] == "drop" and start >= n:
+            drop["bass_out_db"] = (_low_db(rendered.mix[slice(*drop["frames"])], rendered.rate)
+                                   - _low_db(rendered.mix[start - n:start], rendered.rate))
     return {"passages": passages, "master": rendered.report.get("master") or {}, "roles": roles, "peaks": peaks,
             "masked_bars": len(masked)}
 
@@ -290,7 +290,19 @@ def judge(score: dict, got: dict) -> list[dict]:
     for build, drop in zip(got["passages"], got["passages"][1:]):
         if build["kind"] == "build" and drop["kind"] == "drop":
             hold("drop_over_build", drop["name"], drop["lufs"] - build["lufs"])
-            hold("bass_out", drop["name"], drop.get("bass_out_db"))
+    for p in drops:
+        hold("bass_out", p["name"], p.get("bass_out_db"))
+    for p in drops[1:]:
+        hold("later_drop", p["name"], p["lufs"] - drops[0]["lufs"])
+    # loudness is an aim: under it with nothing else wrong is still worth another dB, as far as the floors let it
+    aim = standard("loudness", style).get("aim")
+    if aim is not None and drops:
+        top = max(drops, key=lambda p: p["lufs"])
+        if standard("loudness", style)["low"] <= top["lufs"] < aim - REMARK_SLACK:
+            off = top["lufs"] - aim
+            out.append({"id": "loudness", "where": top["name"], "value": round(float(top["lufs"]), 2), "low": aim, "high": None,
+                        "off": round(float(off), 2), "severity": round(-off * 0.25, 2), "unit": "LUFS", "trouble": "small",
+                        "sure": standard("loudness")["sure"], "remark": True, "aim": True})
     if drops and verses:
         drop = float(np.median([p["lufs"] for p in drops]))
         for p in verses:
