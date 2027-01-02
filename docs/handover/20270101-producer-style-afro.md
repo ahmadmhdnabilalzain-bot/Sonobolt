@@ -141,10 +141,12 @@ Then with hits' cure (631b5a06, `groove_maker`), the two drop blocks; onsets at 
 |---|---|---|
 | as made | 0.32 | 1, .34, .55, .43 |
 | with the cure | 0.90 | 1, .26, .76, .26 |
+| with the later cure (f00cea17, every sixteenth, hats 4 dB up) | 0.88 to 0.92 | 1, .42, .55, .34 |
 | released Afro house remix (the lead's reading) | 0.67 | 1, .74, 1.00, .74 |
 
 The fault is cleared, but the cured beat reads above all seven releases and its in-between hats are far quieter than the
 release's. One song; the released figure is one release.
+With f00cea17 the e is up to .42, the and is down to .55 and the a is still under .37 in both blocks (.36 and .31).
 
 ## Loudness, and the beds that were tried (2 January 2027)
 
