@@ -190,11 +190,13 @@ def _shifts(verdicts: list[dict], beat_s: float, struck: np.ndarray | None = Non
 def _leave_offbeat_weight(verdicts: list[dict], off: list[bool], late: np.ndarray) -> list[int]:
     """Take back a correction of more than ``WRONG_BEATS`` that no change of line stands behind. Where the bars before and after a run lie on one
     line, the recording went on as it was and what was read between is weight off the beat. A single bar is moved only where both sides can be read
-    and lie on different lines. A side's line is read from a bar that is right, or from two or more bars moved together. Returns the numbers of the
+    and lie on different lines. A side's line is read from two or more bars that are right in a row, or from two or more moved together. Returns the numbers of the
     single bars left because a side's line is not known."""
     marked = np.flatnonzero(off)
     runs = np.split(marked, np.flatnonzero(np.diff(marked) > 1) + 1) if len(marked) else []
-    line = {i: 0.0 for i, v in enumerate(verdicts) if v["state"] == "ok"} | {int(i): float(late[i]) for run in runs if len(run) > 1 for i in run}
+    right = [v["state"] == "ok" for v in verdicts]
+    line = {i: 0.0 for i in range(len(right)) if right[i] and (i and right[i - 1] or i + 1 < len(right) and right[i + 1])}     # one alone may be
+    line |= {int(i): float(late[i]) for run in runs if len(run) > 1 for i in run}                                             # a slide crossing
     unknown: list[int] = []
     for run in runs:
         if np.max(np.abs(late[run])) <= WRONG_BEATS:

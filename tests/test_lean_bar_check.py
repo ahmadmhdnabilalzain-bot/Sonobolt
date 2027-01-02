@@ -375,7 +375,7 @@ def test_a_lone_bar_far_off_is_moved_only_between_two_different_lines():
               verdict(5, -264.0), verdict(6, state="disputed"), verdict(7, -149.0), verdict(8, state="disputed")]
     late = bar_mend.bar_shifts(zigzag, beat)                                 # lone readings that no side confirms
     assert np.flatnonzero(late).tolist() == [6]                              # bar 7 is under a quarter beat: moved as before
-    returns = [verdict(1), verdict(2, -300.0), verdict(3, -300.0), verdict(4, -300.0), verdict(5)]
+    returns = [verdict(1), verdict(2), verdict(3, -300.0), verdict(4, -300.0), verdict(5, -300.0), verdict(6), verdict(7)]
     assert not bar_mend.bar_shifts(returns, beat).any()                      # the same line before and after
     step = [verdict(1), verdict(2), verdict(3, -300.0), verdict(4, -300.0), verdict(5, -300.0)]
     assert np.allclose(bar_mend.bar_shifts(step, beat) * beat * 1000, [0, 0, -300, -300, -300])
@@ -433,6 +433,14 @@ def test_a_slide_does_not_begin_before_the_recording_does():
     late = bar_mend.bar_shifts(tracker_seen(truth), 0.5, struck_of(truth, first=4), floor=-0.8)   # bar 1 would lie 1.0 before
     assert np.allclose(late[:5], truth[4], atol=1e-6)                                          # held from the first struck bar
     assert np.allclose(late[4:10], truth[4:], atol=1e-6)
+
+
+def test_one_right_bar_where_a_slide_crosses_the_beat_is_no_line():
+    beat = 0.638
+    crossing = [heard_only(1, 200.0), verdict(2), heard_only(3, -250.0)]                     # one bar reads right between two that do not
+    run = [verdict(4, -305.0), verdict(5, -250.0), verdict(6, -200.0), verdict(7, -140.0)]
+    seen = [*crossing, *run, verdict(8), verdict(9), verdict(10)]
+    assert np.allclose(bar_mend.bar_shifts(seen, beat)[3:7] * beat * 1000, [-305, -250, -200, -140])
 
 
 def heard_late(path):
