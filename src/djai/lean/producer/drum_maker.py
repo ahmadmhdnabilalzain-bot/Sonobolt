@@ -14,6 +14,8 @@ from scipy.fft import next_fast_len
 from scipy.ndimage import uniform_filter1d
 from scipy.signal import butter, fftconvolve, firwin, hilbert, resample_poly, sosfilt, sosfiltfilt
 
+from ..loudness import k_weight
+
 PEAK = 10 ** (-1.5 / 20)
 STRIKE_DB = -3.0                # a hit strikes where its level first comes this near its loudest
 _SHARP = firwin(513, 0.235, window=("kaiser", 8.6))      # for four times the rate: flat to 0.45 of the rate
@@ -308,6 +310,25 @@ def tame(x: np.ndarray, rate: int) -> np.ndarray:
         return x
     y *= np.sqrt(float(np.sum(np.square(np.asarray(x, np.float64)))) / float(np.sum(y ** 2)))    # the level is kept
     return y.astype(np.asarray(x).dtype)
+
+
+CLAP_LUFS = -12.0       # every clap over its first 100 ms at full velocity, so that one can be swapped for another
+
+
+def loud_100(x: np.ndarray, rate: int) -> float:
+    """K-weighted loudness (BS.1770's filters, no gate) of the first 100 ms of a hit, LUFS."""
+    y = np.asarray(x, np.float64)
+    y = y if y.ndim == 2 else np.repeat(y[:, None], 2, axis=1)
+    size = np.abs(y).max(axis=1)
+    first = int(np.argmax(size > 0.01 * size.max())) if size.size else 0
+    head = k_weight(y, rate)[first: first + rate // 10]
+    return float(-0.691 + 10 * np.log10(np.mean(np.square(head), axis=0).sum() + 1e-20))
+
+
+def set_loud(x: np.ndarray, rate: int, lufs: float = CLAP_LUFS) -> np.ndarray:
+    """``x`` at ``lufs`` over its first 100 ms; silence comes back as it is."""
+    now = loud_100(x, rate)
+    return x if now < -100 else (np.asarray(x) * np.float32(10 ** ((lufs - now) / 20))).astype(np.asarray(x).dtype)
 
 
 def widen(one: np.ndarray, other: np.ndarray, width: float, rate: int) -> np.ndarray:

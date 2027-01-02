@@ -40,11 +40,14 @@ def test_every_family_is_there():
         assert DRUMS[name].kind == "drum" and DRUMS[name].licence == "own synth"
 
 
-def test_every_drum_peaks_at_minus_three_ends_at_zero_and_is_the_same_twice():
+def test_every_drum_but_a_clap_peaks_at_minus_three_ends_at_zero_and_is_the_same_twice():
     for name in DRUMS:
         y = play(name, (0.0, 1.0))
         assert y.dtype == np.float32 and y.ndim == 2 and y.shape[1] == 2, name
-        assert db(np.abs(y).max()) == pytest.approx(-3.0, abs=0.1), name
+        if name.startswith("clap."):        # claps are set by loudness, so that one can be swapped for another
+            assert db(np.abs(y).max()) < 0.0, name
+        else:
+            assert db(np.abs(y).max()) == pytest.approx(-3.0, abs=0.1), name
         assert np.abs(y[-1]).max() < 1e-6 and np.abs(y[-20:]).max() < 0.02, name          # no click at the end
         assert np.abs(y[0]).max() < 0.35, name
     for name in ("kick.house", "clap.club", "shaker.soft"):
