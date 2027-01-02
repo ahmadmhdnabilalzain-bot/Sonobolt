@@ -638,7 +638,7 @@ def test_every_form_grows_its_sung_sections_after_the_first_drop_until_the_lines
         if plan["length"] != "radio" and any(s["voice"] in ("verses", "more") for s in plan["sections"][first:]):
             assert plan["kept"] >= 0.7, (name, plan["kept"], plan["notes"])
         else:
-            assert plan["kept"] >= 0.7 or any("cannot hold this song" in n for n in plan["notes"]), (name, plan["kept"], plan["notes"])
+            assert plan["kept"] >= 0.7 or any("cannot hold this song" in n or "never the remix" in n for n in plan["notes"]), (name, plan["notes"])
 
 
 # ---------------------------------------------------------------- a style's own arrangement, asked for by name
@@ -679,3 +679,37 @@ def test_the_tool_offers_the_style_s_own_arrangements_first():
     first = text.index('"house: piano: sing it through"')
     assert first < text.index('"' + HELD + '"') and "first choice" in text[:first]
     assert "drop" in forms.tool(song(), name="house: piano: sing it through", style="house")
+
+
+# ---------------------------------------------------------------- the radio cut keeps the words
+SUNG = ("verses", "more")
+
+
+def drop_runs(sections):
+    return sum(1 for k, s in enumerate(sections) if forms.JOBS[s.job] == "drop" and (not k or forms.JOBS[sections[k - 1].job] != "drop"))
+
+
+def test_the_radio_cut_loses_the_dj_ends_and_the_drop_s_repeats_not_the_verses():
+    for name in forms.names():
+        made = forms.form(name)
+        if made.length == "radio":
+            continue
+        cut = forms.adapt(made, "radio")
+        sung = lambda parts: sum(s.bars for s in parts if s.voice in SUNG and forms.JOBS[s.job] not in ("drop", "build"))
+        assert sung(cut) == sung(made.sections), name
+        assert not any(s.job in ("mix-in", "mix-out") for s in cut), name
+        assert sum(forms.JOBS[s.job] == "drop" for s in cut) == drop_runs(cut) == drop_runs(made.sections), name
+
+
+def test_a_radio_cut_of_a_song_it_can_hold_keeps_its_words_within_three_and_a_half_minutes():
+    plan = forms.plan("built drops", song(), "radio")
+    assert plan["kept"] >= 0.7 and plan["seconds"] <= 215, (plan["kept"], plan["seconds"])
+
+
+def test_a_plan_that_cannot_keep_the_words_is_an_extra_version_and_never_the_remix():
+    plan = forms.plan("short and contrasted", song(lines=34, bars=140))
+    assert plan["kept"] < 0.7 and any("an extra version beside the full one" in n and "never the remix" in n for n in plan["notes"])
+    text = forms.tool(song(lines=34, bars=140), name="short and contrasted")
+    assert "never the remix" in text
+    named = styles._form_for(styles.style("club"), song(lines=34, bars=140), 126.0, ["radio"])
+    assert forms.plan(named, song(lines=34, bars=140), measure=False)["kept"] >= 0.7

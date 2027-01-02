@@ -29,6 +29,7 @@ VOICES = ("none", "verses", "more", "hook-lines", "hook-bar", "every-second", "c
 LENGTHS = ("radio", "full", "extended")
 PLAYS = (*score_rules.ROLES, "chops")
 LINES_KEPT, LONGER_BY, LONGEST_MORE = 0.7, 4, 64     # the share a plan must keep; bars a step, and the most a form grows
+RADIO_S = 210.0                             # a radio cut grows to keep the words no further than this
 FIRST_DROP = (8, 44)                        # bars from the end of the DJ intro (the mix-in) to the first drop
 FIRST_DROP_S = 93.0                         # ... and the latest it comes in time
 NEAREST = (16, 23)                          # the owner's release (DJAI-712): its DJ intro, and its first drop that many bars on
@@ -219,6 +220,29 @@ def form(name: str) -> Form:
     return Form(found["name"], found["length"], found["bpm"], found["source"], found["words"], sections)
 
 
+def _short(parts: list[Section]) -> list[Section]:
+    """The radio cut of a longer form: it gets short without losing words. The DJ's way in and out become 4 bars, a build is
+    of the least a build may be, of a run of drops one stays (the one that is sung, if one is) at 8 bars at most, and what
+    has no singing and is no drop goes. The sung parts stay whole."""
+    out: list[Section] = []
+    for k, s in enumerate(parts):
+        if s.job in ("mix-in", "mix-out"):
+            job = "intro" if s.job == "mix-in" else "outro"
+            if not any(x.job == job for x in out):
+                out.append(replace(s, job=job, bars=4, voice="none"))
+        elif JOBS[s.job] == "drop":
+            if out and JOBS[out[-1].job] == "drop":
+                continue
+            run = parts[k:next((j for j in range(k, len(parts)) if JOBS[parts[j].job] != "drop"), len(parts))]
+            one = next((x for x in run if x.voice == "hook-lines"), run[0])
+            out.append(replace(one, bars=min(one.bars, 8)))
+        elif s.job == "build":
+            out.append(replace(s, bars=BUILD_LEAST))
+        elif s.voice in ("verses", "more") or s.job in ("intro", "outro"):
+            out.append(s)
+    return out
+
+
 def adapt(made: Form, length: str | None = None) -> list[Section]:
     """The form's sections as a radio, full or extended cut; None or its own length: as it is written."""
     length = length or made.length
@@ -227,9 +251,8 @@ def adapt(made: Form, length: str | None = None) -> list[Section]:
     parts = list(made.sections)
     if length == made.length:
         return parts
-    ends = {"mix-in": ("intro", 4), "mix-out": ("outro", 4)}
     if length == "radio":
-        return [replace(s, job=ends[s.job][0], bars=ends[s.job][1]) if s.job in ends else s for s in parts if s.radio and s.full]
+        return _short(parts)
     if made.length == "radio":
         back = {"intro": "mix-in", "outro": "mix-out"}
         beat = ("kick", "snare", "hats", "percussion")
@@ -686,6 +709,8 @@ def plan(name: str, material, length: str | None = None, bpm: float | None = Non
         verses = [k for k, s in enumerate(sections) if s.voice in ("verses", "more") and (
             s.job in ("verse", "ride") and _in_time([*sections[:k], replace(s, bars=s.bars + LONGER_BY), *sections[k + 1:]], bpm)
             or k > first and (s.job == "break" or s.job == "build" and s.bars + LONGER_BY <= 16))]
+        if (length or made.length) == "radio" and (sum(s.bars for s in sections) + LONGER_BY) * 240 / bpm > RADIO_S:
+            break
         if not verses:
             break
         k = verses[(longer // LONGER_BY) % len(verses)]
@@ -698,8 +723,12 @@ def plan(name: str, material, length: str | None = None, bpm: float | None = Non
     if longer:
         notes.append(f"the sung sections are {longer} bars longer than the form's, to keep {LINES_KEPT:.0%} of the singing")
     if share is not None and share < LINES_KEPT:
-        notes.append(f"only {share:.0%} of the song's singing stays: this form cannot hold this song (a style that asks "
-                     f"{LINES_KEPT:.0%} refuses it); take another form, or lengthen a sung section yourself")
+        if (length or made.length) == "radio":
+            notes.append(f"an extra version beside the full one, never the remix: it keeps {share:.0%} of the song's singing (the "
+                         f"remix keeps {LINES_KEPT:.0%} or more); say on its page how much of the words it has")
+        else:
+            notes.append(f"only {share:.0%} of the song's singing stays: this form cannot hold this song (a style that asks "
+                         f"{LINES_KEPT:.0%} refuses it); take another form, or lengthen a sung section yourself")
     notes += dict.fromkeys(song.cut_anyway)
     instead: list[list[str]] = [[] for _ in sections]
     tally: Counter = Counter()
