@@ -432,11 +432,10 @@ def lead_share(drops: list, song: Song, stems: Path | None) -> Rule:
     files = {p: next(iter(sorted(stems.glob(f"{p}.*"))), None) for p in ("drums", "bass", "vocals", "melody")}
     if not all(files.values()):
         return Rule("lead_share", "-", allowed, MISSING, "the folder needs drums, bass, vocals and melody")
-    sos = butter(4, standards.LEAD_OVER_HZ, "highpass", fs=RATE, output="sos")
-    parts = {p: sosfilt(sos, read(f).mean(axis=1)) for p, f in files.items()}
+    parts = {p: read(f) for p, f in files.items()}
     got, under, much = [], 0, 0
     for d, e in drops:
-        level = {p: _power(v[song.span(d, e)]) for p, v in parts.items()}
+        level = {p: standards.part_power(v[song.span(d, e)], RATE) for p, v in parts.items()}      # both channels
         leader = max(("vocals", "melody"), key=level.get)
         over = _db(level[leader]) - _db(level["drums"])
         got.append(f"{leader} {over:+.0f} dB over the drums")

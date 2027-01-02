@@ -63,11 +63,45 @@ def share_after(score, parts, answer, partner=None):
 
 
 def test_a_lead_that_stands_high_enough_is_not_moved():
-    for share in (3.5, 8.0, 14.0):
+    for share in (3.5, 8.0, 10.0):
         score, parts = made(share)
         got = ll.lead_level(score, parts, R, DROP)
         assert got["moves"] == [] and not got["fault"] and got["share_db"] == pytest.approx(share, abs=0.1)
-    assert "only a remark" in got["say"]
+
+
+def test_a_lead_far_over_the_drums_is_brought_down_unless_the_style_lets_it_stand_alone(monkeypatch):
+    for share, down in ((14.0, 10.5), (19.0, 12.0)):
+        score, parts = made(share)
+        got = ll.lead_level(score, parts, R, DROP)
+        assert got["moves"] == [{"step": "level", "track": "hook", "level_db": -down}] and not got["fault"]
+        assert share_after(score, parts, got) == pytest.approx(share - down, abs=0.1) and got["after_db"] <= 10.0
+    monkeypatch.setattr(ll, "_stands_alone", lambda score: True)
+    got = ll.lead_level(*made(14.0), R, DROP)
+    assert got["moves"] == [] and "stand alone" in got["say"]
+
+
+def test_parts_are_read_on_both_channels_not_as_their_sum():
+    score, parts = made(4.0)
+    parts["hook"] = parts["hook"] * np.array([1.0, -1.0])                  # wide: its mono sum is nothing
+    got = ll.lead_level(score, parts, R, DROP)
+    assert got["share_db"] == pytest.approx(4.0, abs=0.1) and got["moves"] == []
+
+
+def test_a_lead_with_notes_that_stays_short_takes_the_next_card_that_would_reach(monkeypatch):
+    def tone(loud):
+        return lambda events, rate, values: np.repeat(loud * np.sin(2 * np.pi * 2000 * np.arange(rate) / rate)[:, None], 2, 1)
+
+    sounds = {name: ll.sound_registry.Sound(name, "notes", "lead", "a stand-in", tone(loud), "own synth")
+              for name, loud in (("lead.now", 0.1), ("lead.dull", 0.12), ("synth.bright", 0.5))}
+    monkeypatch.setattr(ll.sound_registry, "sounds", lambda: sounds)
+    score, parts = made(-5.0, drums=noise(8000, 14000))
+    score |= {"bpm": 124, "style": "club"}
+    score["tracks"][0] |= {"sound": "lead.now", "play": [{"notes": [[1, 1, 4, "C4", 0.8]], "bars": 1, "from": 5, "to": 9}]}
+    got = ll.lead_level(score, parts, R, DROP, types.SimpleNamespace(figure=None, tunes={}))
+    assert got["cards"][0]["sound"] == "synth.bright" and got["cards"][0]["share_db"] > 3.5 and not got["fault"]
+    assert "lead.dull" not in [c["sound"] for c in got["cards"]] and got["double"] is None
+    hook = ll.apply(score, got)["tracks"][0]
+    assert hook["sound"] == "synth.bright" and hook["play"] == score["tracks"][0]["play"]
 
 
 def test_first_the_covering_drums_give_way_then_the_lead_comes_up_to_3_5_db():

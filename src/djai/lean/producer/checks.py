@@ -1694,7 +1694,6 @@ def _lead_share(r: _Remix) -> Line:
         if role == "lead":
             return "lead"
         return "drums" if role in ("kick", "snare", "hats", "percussion") or t.get("part") == "drums" else "bass" if role == "bass" or t.get("part") == "bass" else "rest"
-    sos = butter(4, LEAD_OVER_HZ, "highpass", fs=r.rate, output="sos")
     row = standards.standard("lead_over_drums")
     wrong, doubt, told = [], [], []
     for x in drops:
@@ -1702,8 +1701,8 @@ def _lead_share(r: _Remix) -> Line:
         sums: dict = {}
         for t in r.score.get("tracks") or []:
             if (audio := r.audio(t["name"])) is not None:
-                sums[group(t)] = sums.get(group(t), 0) + _mono(audio[a:b])
-        power = {k: float(np.mean(sosfilt(sos, v) ** 2)) for k, v in sums.items()}
+                sums[group(t)] = sums.get(group(t), 0) + np.asarray(audio[a:b], np.float64)
+        power = {k: standards.part_power(v, r.rate) for k, v in sums.items()}
         marked = [k for k in ("lead", "voice") if power.get(k, 0) > 1e-9]                # never a pad or a chord sound
         if not marked:
             wrong.append((x, f"{x['name']}: nothing leads it, neither a lead nor the singer"))
