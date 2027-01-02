@@ -2130,3 +2130,9 @@ def test_a_mend_that_crashes_apart_leaves_its_trace(monkeypatch, caplog):
     monkeypatch.setattr(agent, "load", lambda folder: Song())
     got = agent._work({"stage": "mend", "folder": "07", "score": remix()})
     assert "operands" in got["error"] and "Traceback" in caplog.text
+
+
+def test_the_build_lengths_offered_are_the_voice_loops_own(monkeypatch):
+    _stand_in(monkeypatch, voice_loops=SimpleNamespace(BUILDS=(8, 16), tool=lambda *a, **k: ""))
+    (line,) = [x for x in agent.protocol().split("\n") if x.startswith("- loops:")]
+    assert "8 or 16" in line and "4, 8" not in line and "{" not in line

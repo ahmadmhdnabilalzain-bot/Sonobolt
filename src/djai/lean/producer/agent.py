@@ -340,7 +340,7 @@ def _rhythm(material, name: str = "", at: int = 1, bars: int = 4, bpm: float = 0
 def _loops(material, line: int = 0, shape: str = "", drop: float = 33, bars: int | None = None,
            variant: int | None = None) -> str:
     """The song's best sung lines to loop in a drop (no arguments), or one of them (line 1, 2...) in one shape ("whole then
-    halved", "call and answer", "chopped syllables", "held word", "build") as tracks and chops, the drop at remix bar drop; bars: how long a build is (4, 8 or 16); variant: 0 or 1,
+    halved", "call and answer", "chopped syllables", "held word", "build") as tracks and chops, the drop at remix bar drop; bars: how long a build is ({builds}); variant: 0 or 1,
     two ways of the same shape."""
     if not (loops := brief.optional("voice_loops")):
         raise ValueError("the loops (producer/voice_loops.py) are not in this studio yet")
@@ -475,7 +475,9 @@ def _short(name: str, fn: Callable) -> str:
 
 def tools_manual() -> str:
     here = {name: fn for name, fn in TOOLS.items() if _present(name)}
-    looks = "THE STUDIO'S TOOLS, to look at the song\n" + "\n".join(f"- {name}: {' '.join((fn.__doc__ or '').split())}" for name, fn in here.items())
+    builds = " or ".join(map(str, getattr(brief.optional("voice_loops"), "BUILDS", (8, 16))))      # their own, said once
+    looks = "THE STUDIO'S TOOLS, to look at the song\n" + "\n".join(
+        f"- {name}: {' '.join((fn.__doc__ or '').replace('{builds}', builds + ' bars').split())}" for name, fn in here.items())
     if (engineer := brief.optional("engineer")) and not hasattr(engineer, "mend"):      # mend runs by itself after a score
         looks += "\n" + IMPROVE
     if not (writing := _writing()):
