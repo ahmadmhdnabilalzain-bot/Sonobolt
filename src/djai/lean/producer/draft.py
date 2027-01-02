@@ -30,8 +30,7 @@ from pathlib import Path
 
 from . import agent, bass_line, buildups_fit, chord_body, devices_presets, drum_sets, engineer, forms, hook_part, kick_choice, lead_level, pattern_tools, render, rhythm_choice, score as scores, short_score, sound_registry, style_rules, styles, tone_sets
 
-BOUND_S = 600.0                   # a draft that has used this long starts no more of what renders
-LATE = "the draft had used 10 minutes: this is left to the style and the engineer's pass"
+BOUND_S = 600.0                   # the time a draft may take; over it is a named fault, never a different score
 PHRASED = "bass.log"              # a style whose bass is a log drum plays its own phrases, not the song's bass line
 LOWEST = 28                       # E1: the lowest note of a phrased bass
 LONG_MIX_IN, MIX_BARS = 16, 8     # a mix-in this long has the low end from its ninth bar (the lead's rule on the owner's wish)
@@ -56,8 +55,10 @@ class _Said:
         self.bass = False               # the song's bass as the style rules read it: not yet read
         self.until = time.monotonic() + BOUND_S
 
-    def late(self) -> bool:
-        return time.monotonic() >= self.until
+    def timed(self) -> None:
+        """Every step does a fixed amount of work, so a busy machine drafts the same score; only the time is said."""
+        if time.monotonic() >= self.until:
+            self.gap("time", "draft", f"the draft ran over its {BOUND_S / 60:g} minutes; nothing was left out for it")
 
     def add(self, track: dict) -> str:
         name, k = track["name"], 2
@@ -494,11 +495,6 @@ def _builds(said: _Said, material, plan: dict, score: dict, beat: list, offers, 
     builds = [s for s in plan["sections"] if s["kind"] == "build"]
     if not builds:
         return
-    if said.late():
-        said.gap("builds", "buildups_fit", LATE)
-        for s in builds:
-            _carry(said, s)
-        return
     under = _under(plan)
     first, second = builds[0], builds[1] if len(builds) > 1 else None
     bars = first["to"] - first["from"]
@@ -802,9 +798,6 @@ def _first_mix(said: _Said, material, score: dict) -> None:
         return
     like = None                                                                # one chord sound for the remix
     for drop in [s for s in full["sections"] if s["kind"] == "drop"]:
-        if said.late():
-            said.gap("first mix", "lead_level", f"from bar {drop['from']:g} on: {LATE}")
-            return
         like = _drop_mix(said, material, score, full, drop, like)
 
 
@@ -838,9 +831,6 @@ def _drop_mix(said: _Said, material, score: dict, full: dict, drop: dict, like: 
         _written_in(said, score, lead_level.apply(score, {**there, "moves": [m for _, m in moves]}))
         short = lead_level.apply(short, {**answer, "moves": [m for m, _ in moves]})
         said.chose(f"lead at bar {there['from']:g}", "lead_level", answer["say"])
-    if said.late():
-        said.gap(f"chord part at bar {a:g}", "chord_body", LATE)
-        return like
     try:
         bodies = chord_body.for_render(short, made, material, like=like)
     except Exception as exc:  # noqa: BLE001 - the lead's levels stand without it
@@ -1094,6 +1084,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
         LEVEL(said, material, score, own)
     _as_one(said, material, score)
     (mix or MIX)(said, material, score)
+    said.timed()
     return {"score": score, "choices": said.choices, "not_known": said.not_known}
 
 

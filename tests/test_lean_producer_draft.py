@@ -802,16 +802,26 @@ def test_the_chord_sound_of_the_first_drop_is_the_one_the_later_drops_try(monkey
     assert asked[0] is None and set(asked[1:]) == {("pad.1", ("C3", "C5"))}
 
 
-def test_a_draft_that_has_used_its_time_leaves_the_rest_to_the_style_and_says_so(monkeypatch):
-    renders, asked = _settled(monkeypatch, []), []
-    monkeypatch.setattr(draft, "MIX", draft._first_mix, raising=False)
-    monkeypatch.setattr(draft, "BOUND_S", 0.0)
-    got = drafted(offers=proposer(asked))
-    assert renders == [] and asked == []                          # nothing that renders is started
-    late = {x["what"] for x in got["not_known"] if "10 minutes" in x["why"]}
-    assert late == {"builds", "first mix"}
-    monkeypatch.undo()
-    assert playable(got["score"], song()) == []
+def test_a_slow_machine_gets_the_same_score_and_the_time_is_named(monkeypatch):
+    def run(step: float):
+        renders, asked = _settled(monkeypatch, [{"track": "kick", "level_db": -2.0, "step": "level"}]), []
+        monkeypatch.setattr(draft, "MIX", draft._first_mix, raising=False)
+        clock = [0.0]
+
+        def monotonic():
+            clock[0] += step
+            return clock[0]
+
+        monkeypatch.setattr(draft, "time", SimpleNamespace(monotonic=monotonic))
+        got = drafted(offers=proposer(asked))
+        monkeypatch.undo()
+        return got, len(renders), len(asked)
+
+    quick, slow = run(0.001), run(1000.0)
+    assert json.dumps(slow[0]["score"]) == json.dumps(quick[0]["score"]) and slow[1:] == quick[1:] and slow[1] > 0
+    late = [x for x in slow[0]["not_known"] if x["what"] == "time"]
+    assert len(late) == 1 and "over its 10 minutes" in late[0]["why"]
+    assert not [x for x in quick[0]["not_known"] if x["what"] == "time"]
 
 
 @pytest.mark.parametrize("k", [0.5, 2])
