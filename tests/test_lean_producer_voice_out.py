@@ -47,15 +47,28 @@ def test_a_voice_that_starts_or_stops_dead_is_found():
 
 def test_the_worst_places_come_first_and_name_whose_hand_mends_them():
     def row(bar, **more):
-        return {"remix": [bar, bar + 2], "song": [bar, bar + 2], "clear": 0.7, "was": 0.72, "s_rise": 0.0, "echo": -30.0, "breath": 0,
-                "edge": 0, "phrase": None, **more}
+        return {"remix": [bar, bar + 2], "song": [bar, bar + 2], "clear": 0.7, "was": 0.72, "s_rise": 0.0, "s_over": -3.0, "echo": -30.0,
+                "breath": 0, "edge": 0, "phrase": None, "section": "verse 1", "chopped": False, "seconds": 3.0, **more}
 
-    rows = [row(1), row(3, clear=0.2), row(5, s_rise=4.0), row(7, echo=-6.0), row(9, phrase=False), row(11, breath=2)]
+    rows = [row(1), row(3, clear=0.2, section="chorus 1"), row(4, clear=0.3, section="chorus 1"), row(5, s_rise=6.0), row(7, echo=-6.0),
+            row(9, phrase=False), row(11, breath=1), row(13, clear=0.1, chopped=True, section="drop 1"),
+            row(15, clear=0.1, seconds=0.3, section="drop 1"), row(17, clear=0.47, section="verse 2")]
     found = voice_out.worst(rows)
-    assert [w["what"] for w in found] == ["clear", "breath", "echo"] and found[0]["hand"].startswith("mix")
-    assert voice_out.faults_of(row(1)) == []
+    assert [w["what"] for w in found] == ["clear", "echo", "breath"] and found[0]["hand"].startswith("mix") and found[0]["fault"]
+    assert voice_out.faults_of(row(1)) == [] and voice_out.faults_of(row(1, s_rise=4.5)) == []
+    assert voice_out.faults_of(row(1, s_rise=8.0))[0][0] >= 1 > voice_out.faults_of(row(1, s_rise=6.0))[0][0]
+    assert voice_out.faults_of(row(1, s_over=2.0))[0][1] == "s_over"
+    assert [(w[1], w[0] >= 1) for w in voice_out.unclear(rows)] == [("clear", True), ("clear", False)]     # a chop and a short place say nothing
     said = voice_out.table(rows)
-    assert said.startswith("6 lines.") and "1. remix bar 3" in said and "clear 1" in said
+    assert said.startswith("10 lines.") and "1. FAULT, remix bar 3" in said and "clear 1+1" in said
+
+
+def test_a_long_line_of_a_finished_voice_is_cut_at_pauses_and_after_eight_bars():
+    t = np.arange(40 * R) / R
+    x = 0.2 * np.sin(2 * np.pi * 220 * t)
+    x[int(10 * R):int(10.4 * R)] = 0
+    got = voice_out.lines_of(_stereo(x), bpm=120)                                       # 8 bars are 16 s
+    assert got[0] == (0, pytest.approx(10 * R, abs=2000)) and all(b - a <= 16.05 * R for a, b in got) and len(got) == 4
 
 
 @needs_rubberband
@@ -88,6 +101,7 @@ def test_a_score_is_measured_line_by_line_and_a_loud_beat_is_named():
     first, second = rows[0], rows[-1]
     assert second["clear"] < first["clear"] and second["phrase"] is True and first["phrase"] is None
     assert voice_out.table(rows).startswith(f"{len(rows)} lines.")
+    assert all(r["section"] in ("v", "d") and r["chopped"] is False and r["seconds"] > 0 for r in rows)
 
 
 def test_one_command_reads_a_finished_file_with_its_parts(tmp_path, capsys):
@@ -110,6 +124,6 @@ def test_one_command_reads_a_finished_file_with_its_parts(tmp_path, capsys):
     rows = json.loads((tmp_path / "rows.json").read_text())
     assert len(rows) == 2 and rows[1]["clear"] < rows[0]["clear"] - 0.1 and rows[1]["was"] > rows[1]["clear"] + 0.1
     said = capsys.readouterr().out
-    assert said.startswith("2 lines.") and "second 2" in said and "not read without a score" in said
+    assert said.startswith("2 lines.") and "Faults+remarks: clear" in said and "not read without a score" in said
     assert voice_out.main([]) == 2
 

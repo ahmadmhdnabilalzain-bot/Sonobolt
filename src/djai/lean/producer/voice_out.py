@@ -10,12 +10,17 @@ the singer sings in it:
 ``clear``     how well the words stand over the rest, 0 to 1, in the manner of the speech intelligibility index (ANSI
               S3.5): the voice over the rest in six octave bands from 250 Hz to 8 kHz, each band's -15 to +15 dB taken as
               0 to 1, weighted by how much that band tells of speech; the middle over the moments the voice sounds.
-              ``was``: the same for the split voice over the split music in the song
-``s_rise``    how much louder the s sounds are against the vowels than in the song, dB
+              Judged over a verse or chorus, not a line: its middle under 0.43 is a fault, under 0.50 a remark. A short
+              place, or one where a chop plays, is no line of words. ``was``: the split voice over the split music in the song
+``s_rise``    how much louder the s sounds are against the vowels than in the song, dB: over 5 a remark, over 7 a fault
+``s_over``    the s sounds against the vowels as they are: over +1.5 dB a fault
 ``echo``      the echo of earlier words under the line's first word, dB against that word
 ``breath``    a take that begins or ends inside a breath, and a breath of the song heard twice close together
 ``edge``      the voice starts or stops within 5 ms from or to silence: a cut word or breath
 ``phrase``    in a drop: does the take begin and end where the singer pauses
+
+The limits of ``clear`` and of the s sounds are what five released remixes measured (their stretches' middle 0.43 to 0.63,
+s sounds up to 7 dB over the song's and to +1.1 against the vowels), split by one splitter: limits, not laws.
 
 ``worst`` picks the three worst places and says whose hand mends each. A finished file with its split parts (a released
 remix) has no score: ``clear``, ``s_rise`` and ``edge`` are read, echo, breaths and phrases are not. ``finished`` takes
@@ -27,6 +32,7 @@ remix) has no score: ``clear``, ``s_rise`` and ``edge`` are read, echo, breaths 
     --original-rest P ...   the song's other parts┘ against nothing
     --places P.json         [[remix from s, to s, song from s, to s], ...]: which line of the song each line is; without
                             it every line is set against the middle line of the song
+    --bpm B                 the file's tempo, for the 8 bars a line runs at most (left out: 125)
 
 Limits: the index here has no masking spread and no hearing threshold, and a value says nothing by itself: read it
 against ``was``. The split parts of a song bleed into each other, which makes ``was`` a little worse than the record. Taps,
@@ -51,11 +57,16 @@ BANDS = (250, 500, 1000, 2000, 4000, 8000)
 WEIGHT = (0.0617, 0.1671, 0.2373, 0.2648, 0.2142, 0.0549)          # ANSI S3.5, the octave-band method
 SPAN_DB = 15.0                  # of voice over the rest, either way, from nothing heard to all heard
 HOP = 441                       # 10 ms
-UNCLEAR, WORSE = 0.45, 0.15     # under this, or this much under the song: the words are at risk
-S_RISE = 3.0                    # dB
+UNCLEAR, DOUBTFUL = 0.43, 0.50  # the middle of a verse or chorus under these: a fault, a remark
+S_RISE, S_RISE_NOTE = 7.0, 5.0  # dB the s sounds may rise over the song's
+S_OVER = 1.5                    # dB of the s sounds over the vowels
+PAUSE_S, MOST_BARS = 0.25, 8    # a line ends at such a pause, and at the latest after so many bars
+SHORT_S = 1.0                   # shorter than this says nothing of the words
+STRETCH_BARS = 16               # a file without a score: clarity is judged over this much singing at a time
 ECHO_DB = -12.0                 # an echo nearer than this under a first word blurs it
 FIRST_S = 0.25                  # a first word, for the echo
 HAND = {"clear": "mix: the beat and music under the singer (duck, room, a thinner part)", "s_rise": "voice chain (de-esser, air)",
+        "s_over": "voice chain (de-esser, air)",
         "echo": "the score's echo send (producer)", "breath": "the take's ends (voice part, or who wrote the take)",
         "edge": "the take's ends (voice part, or who wrote the take)", "phrase": "who picked the take in the drop (producer)"}
 
@@ -117,9 +128,27 @@ def hard_edges(singer: np.ndarray) -> list[int]:
     return [int(k * step) for k in range(1, len(level)) if (on[k] and off[k - 1]) or (off[k] and on[k - 1])]
 
 
-def lines_of(singer: np.ndarray) -> list[tuple[int, int]]:
-    """The lines of a finished voice: its phrases, as frames."""
-    return voice.phrases(singer)
+def lines_of(singer: np.ndarray, bpm: float = 125.0) -> list[tuple[int, int]]:
+    """The lines of a finished voice, as frames: parted at its pauses over ``PAUSE_S``, none longer than ``MOST_BARS``
+    (a longer one is cut at its quietest moment in the last third of those bars)."""
+    level = voice._blocks(singer.mean(axis=1), HOP)
+    there = _sounding(singer)
+    gap, most = int(PAUSE_S * RATE / HOP), int(MOST_BARS * 4 * 60.0 / bpm * RATE / HOP)
+    runs: list[list[int]] = []
+    for a, b in voice._runs(there):
+        if runs and a - runs[-1][1] < gap:
+            runs[-1][1] = b
+        else:
+            runs.append([a, b])
+    out = []
+    for a, b in runs:
+        while b - a > most:
+            low = a + most * 2 // 3
+            cut = low + int(np.argmin(level[low:a + most]))
+            out.append((a, cut))
+            a = cut
+        out.append((a, b))
+    return [(a * HOP, min(b * HOP, len(singer))) for a, b in out if (b - a) * HOP > voice._s(0.15)]
 
 
 def read(singer: np.ndarray, rest: np.ndarray, spans: list[tuple[int, int]]) -> list[dict]:
@@ -130,21 +159,21 @@ def read(singer: np.ndarray, rest: np.ndarray, spans: list[tuple[int, int]]) -> 
     out = []
     for a, b in spans:
         out.append({"from_s": round(a / RATE, 2), "to_s": round(b / RATE, 2), "clear": clarity(singer[a:b], rest[a:b], loud),
-                    "s_over": sibilance(singer[a:b], loud),
+                    "s_over": None if (over := sibilance(singer[a:b], loud)) is None else round(over, 1),
                     "edge": sum(a - voice._s(0.05) <= e <= b + voice._s(0.05) for e in edges)})
     return out
 
 
 def finished(mix: np.ndarray, singer: np.ndarray, rest: np.ndarray | None = None, old_voice: np.ndarray | None = None,
-             old_rest: np.ndarray | None = None, places: list | None = None) -> list[dict]:
+             old_rest: np.ndarray | None = None, places: list | None = None, bpm: float = 125.0) -> list[dict]:
     """The rows of a finished file that has no score (see the module's words). ``places``: seconds, as ``--places``."""
     n = min(len(mix), len(singer))
     singer = singer[:n]
     rest = mix[:n] - singer if rest is None else rest[:n]
-    rows = read(singer, rest, lines_of(singer))
+    rows = read(singer, rest, lines_of(singer, bpm))
     old = []
     if old_voice is not None and old_rest is not None:
-        old = read(old_voice[:len(old_rest)], old_rest[:len(old_voice)], lines_of(old_voice[:len(old_rest)]))
+        old = read(old_voice[:len(old_rest)], old_rest[:len(old_voice)], lines_of(old_voice[:len(old_rest)], bpm))
     middle = {key: float(np.median([r[key] for r in old if r[key] is not None])) if any(r[key] is not None for r in old) else None
               for key in ("clear", "s_over")}
     for row in rows:
@@ -159,6 +188,12 @@ def finished(mix: np.ndarray, singer: np.ndarray, rest: np.ndarray | None = None
         row |= {"clear": None if row["clear"] is None else round(row["clear"], 2), "was": None if was is None else round(was, 2),
                 "s_rise": None if row["s_over"] is None or over is None else round(row["s_over"] - over, 1),
                 "remix": [row["from_s"], row["to_s"]], "song": None, "echo": None, "breath": None, "phrase": None}
+    stretch, sung = 0, 0.0
+    for row in rows:                                                    # a stretch of singing stands for a verse or chorus
+        if sung > STRETCH_BARS * 4 * 60.0 / bpm:
+            stretch, sung = stretch + 1, 0.0
+        sung += row["to_s"] - row["from_s"]
+        row |= {"section": f"stretch {stretch + 1}", "chopped": False, "seconds": row["to_s"] - row["from_s"]}
     return rows
 
 
@@ -170,11 +205,11 @@ def _takes(score: dict) -> list[tuple[dict, dict]]:
     return sorted(found, key=lambda pair: pair[1]["at"])
 
 
-def _lines(song, takes: list) -> list[dict]:
+def _lines(song, takes: list, phrases: list) -> list[dict]:
     """The sung lines inside every take: remix bars, song bars and the take they are of."""
     x = voice._kept(song, "voice")[0]
     bar = 4 * 60.0 * RATE / song.bpm
-    sung = voice._kept(song, "voice")[1]
+    sung = [(int(round(song.at(a))), int(round(song.at(b)))) for a, b in phrases] if phrases else voice._kept(song, "voice")[1]
     out = []
     for track, play in takes:
         a, b = (float(v) for v in play["take"])
@@ -211,7 +246,7 @@ def measure(score: dict, material) -> list[dict]:
     singer_mix = np.asarray(render_versions.stem(score, material, "voice", full).mix, np.float32)
     rest_mix = np.asarray(render_versions.stem(score, material, "instrumental", full).mix, np.float32)
     song, bpm = material.song, float(score["bpm"])
-    rows = _lines(song, _takes(score))
+    rows = _lines(song, _takes(score), [tuple(p)[:2] for p in getattr(material, "phrases", None) or []])
     if not rows:
         return []
     echo = _echo(full, score, render_versions.voices(score), bpm)
@@ -223,14 +258,21 @@ def measure(score: dict, material) -> list[dict]:
     edges = hard_edges(singer_mix)
     x = voice._kept(song, "voice")[0]
     breaths, quiet = voice.breaths(x), voice.hush(x, voice.PAUSE_DB)
-    drops = [(s["from"], s["to"]) for s in score.get("sections") or [] if s.get("kind") == "drop"]
+    sections = score.get("sections") or []
+    drops = [(s["from"], s["to"]) for s in sections if s.get("kind") == "drop"]
+    chops = [t for t in score["tracks"] if t["name"] in render_versions.voices(score) and str(t.get("sound", "")).startswith("chop.")]
     heard_breaths: list[tuple[int, float]] = []                          # (which breath of the song, remix bar)
     for row in rows:
         a, b = (full.at(v) for v in row["remix"])
         s, e = (int(round(song.at(v))) for v in row["song"])
         row["clear"] = clarity(singer_mix[a:b], rest_mix[a:b], loud)
+        over = sibilance(singer_mix[a:b], loud)
+        row["s_over"] = None if over is None else round(over, 1)
+        row["seconds"] = round((b - a) / RATE, 2)
+        row["section"] = next((s["name"] for s in sections if s["from"] <= row["remix"][0] < s["to"]), "?")
+        row["chopped"] = any(p.get("from", 0) < row["remix"][1] and p.get("to", 0) > row["remix"][0] for t in chops for p in t.get("play") or [])
         row["was"] = clarity(old[s:e], music[s:e])
-        now, then = sibilance(singer_mix[a:b], loud), sibilance(old[s:e])
+        now, then = over, sibilance(old[s:e])
         row["s_rise"] = None if now is None or then is None else round(now - then, 1)
         first = slice(a, min(a + voice._s(FIRST_S), b))
         words, back = (float(np.sqrt(np.mean(np.square(y[first])))) for y in (dry, echo)) if first.stop > first.start else (0.0, 0.0)
@@ -255,15 +297,13 @@ def measure(score: dict, material) -> list[dict]:
 
 
 def faults_of(row: dict) -> list[tuple[float, str, str]]:
-    """``(how bad, what, in words)`` of one line's row; 1 is clearly a fault."""
+    """``(how bad, what, in words)`` of one line's row; 1 or more is a fault, under 1 a remark."""
     out = []
-    clear, was = row.get("clear"), row.get("was")
-    if clear is not None:
-        lost = max(UNCLEAR - clear, (was - clear - WORSE) if was is not None else 0.0)
-        if lost > 0:
-            out.append((1 + lost / 0.1, "clear", f"words {clear:.2f} over the rest" + ("" if was is None else f", {was:.2f} in the song")))
-    if row.get("s_rise") is not None and row["s_rise"] > S_RISE:
-        out.append((row["s_rise"] / S_RISE, "s_rise", f"s sounds up {row['s_rise']:+.1f} dB against the song"))
+    rise, over = row.get("s_rise"), row.get("s_over")
+    if rise is not None and rise > S_RISE_NOTE:
+        out.append((1 + (rise - S_RISE) / 3 if rise > S_RISE else 0.5, "s_rise", f"s sounds up {rise:+.1f} dB against the song"))
+    if over is not None and over > S_OVER:
+        out.append((1 + (over - S_OVER) / 3, "s_over", f"s sounds {over:+.1f} dB over the vowels"))
     if row.get("echo") is not None and row["echo"] > ECHO_DB:
         out.append((1 + (row["echo"] - ECHO_DB) / 6, "echo", f"echo {row['echo']:+.0f} dB under the first word"))
     if row.get("breath"):
@@ -275,15 +315,34 @@ def faults_of(row: dict) -> list[tuple[float, str, str]]:
     return out
 
 
+def unclear(rows: list[dict]) -> list[tuple[float, str, str, dict]]:
+    """``(how bad, "clear", in words, the section's weakest line)`` of every section whose words sit too low."""
+    out = []
+    for name in dict.fromkeys(r.get("section") for r in rows):
+        mine = [r for r in rows if r.get("section") == name and r.get("clear") is not None and not r.get("chopped")
+                and r.get("seconds", SHORT_S) >= SHORT_S]
+        if not mine:
+            continue
+        middle = float(np.median([r["clear"] for r in mine]))
+        if middle < DOUBTFUL:
+            bad = 1 + (UNCLEAR - middle) / 0.1 if middle < UNCLEAR else 0.5
+            weakest = min(mine, key=lambda r: r["clear"])
+            out.append((bad, "clear", f"words of {name} {middle:.2f} over the rest in the middle (weakest line {weakest['clear']:.2f})", weakest))
+    return out
+
+
+def _found(rows: list[dict]) -> list[tuple[float, str, str, dict]]:
+    return sorted([(bad, what, said, row) for row in rows for bad, what, said in faults_of(row)] + unclear(rows), key=lambda f: -f[0])
+
+
 def worst(rows: list[dict], n: int = 3) -> list[dict]:
-    """The ``n`` worst places: ``{"remix", "song", "what", "said", "hand"}``, one place for one kind of fault."""
-    found = sorted(((bad, what, said, row) for row in rows for bad, what, said in faults_of(row)), key=lambda f: -f[0])
+    """The ``n`` worst places: ``{"remix", "song", "what", "said", "hand", "fault"}``, one place for one kind."""
     out, seen = [], set()
-    for _bad, what, said, row in found:
+    for bad, what, said, row in _found(rows):
         if (what, round(row["remix"][0])) in seen:
             continue
         seen.add((what, round(row["remix"][0])))
-        out.append({"remix": row["remix"], "song": row.get("song"), "what": what, "said": said, "hand": HAND[what]})
+        out.append({"remix": row["remix"], "song": row.get("song"), "what": what, "said": said, "hand": HAND[what], "fault": bad >= 1})
         if len(out) == n:
             break
     return out
@@ -299,16 +358,17 @@ def table(rows: list[dict], seconds: bool = False) -> str:
         values = [r[key] for r in rows if r.get(key) is not None]
         return f"{float(np.median(values)):.2f}" if values else "-"
 
-    count = {what: sum(any(f[1] == what for f in faults_of(r)) for r in rows) for what in HAND}
-    if seconds:
-        count = {what: count[what] for what in ("clear", "s_rise", "edge")}
+    found = _found(rows)
+    kinds = [what for what in HAND if not seconds or what in ("clear", "s_rise", "s_over", "edge")]
+    count = ", ".join(f"{what} {sum(f[1] == what and f[0] >= 1 for f in found)}+{sum(f[1] == what and f[0] < 1 for f in found)}"
+                      for what in kinds)
     out = [f"{len(rows)} lines. Words over the rest (0 to 1), middle: {middle('clear')} (the song {middle('was')}). s sounds against "
-           f"the song, middle: {middle('s_rise')} dB.", "Lines with a fault: " + ", ".join(f"{what} {n}" for what, n in count.items()) + "."
+           f"the song, middle: {middle('s_rise')} dB.", f"Faults+remarks: {count}."
            + (" Echo, breaths and loops are not read without a score." if seconds else "")]
     for k, w in enumerate(worst(rows), 1):
         where = f"second {w['remix'][0]:g} to {w['remix'][1]:g}" if seconds else \
             f"remix bar {w['remix'][0]:g} to {w['remix'][1]:g} (song bar {w['song'][0]:g})"
-        out.append(f"{k}. {where}: {w['said']}. Mends: {w['hand']}.")
+        out.append(f"{k}. {'FAULT' if w['fault'] else 'remark'}, {where}: {w['said']}. Mends: {w['hand']}.")
     return "\n".join(out)
 
 
@@ -344,7 +404,8 @@ def main(argv: list[str]) -> int:
         old = given.get("original-voice")
         rows = finished(_audio(given["finished"]), _audio(given["voice"]), _audio(given["rest"]) if given.get("rest") else None,
                         _audio(old) if old else None, _audio(given["original-rest"]) if given.get("original-rest") else None,
-                        json.loads(Path(given["places"][0]).read_text(encoding="utf-8")) if given.get("places") else None)
+                        json.loads(Path(given["places"][0]).read_text(encoding="utf-8")) if given.get("places") else None,
+                        float((given.get("bpm") or [125])[0]))
         seconds = True
     elif len(given[""]) == 2:
         from . import material
