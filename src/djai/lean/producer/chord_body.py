@@ -203,12 +203,13 @@ def _play(score: dict, track: dict, companions: list, material, drop: dict) -> n
     return got.tracks[track["name"]][got.at(drop["from"]):got.at(drop["to"])]
 
 
-def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, mix=None, play=None) -> dict:
+def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, mix=None, play=None, like: tuple | None = None) -> dict:
     """The answer for one drop: ``{"drop", "from", "to", "leader", "hole_db", "hole_after_db", "tone", "tone_after",
     "sound", "register", "voicing", "level", "add": track or None, "move": {"track", "level_db"} or None, "key", "say"}``.
     ``parts``: ``{track name: its audio in this drop, before the buses}``. ``mix``: the finished remix over the drop; with it
     the hole is read there, as the gate reads it (the master moves it by several dB), and a part is laid over it at the gain
-    the parts were given. ``play(track, companions)``: the part's audio in the drop (rendered when not given)."""
+    the parts were given. ``play(track, companions)``: the part's audio in the drop (rendered when not given). ``like``:
+    ``(sound, register)`` the remix already has in another drop, tried first and kept where it does as well."""
     name = str(drop.get("name") or drop.get("kind"))
     answer = {"drop": name, "from": drop["from"], "to": drop["to"], "leader": None, "hole_db": None, "hole_after_db": None,
               "tone": None, "tone_after": None, "sound": None, "register": None, "voicing": None, "level": None,
@@ -298,14 +299,24 @@ def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, 
         return {"excess": got[0], "gain": got[1], "hole": got[2], "tone": got[3], "share": share, "track": track,
                 "sound": sound_name, "register": register}
 
-    found = []
-    for sound_name in _candidates(score, material, number):
-        one = trial(sound_name, REGISTERS[0])
-        if one is None or one["excess"] > 0 or one["share"] < MOSTLY:            # try it higher before judging it
-            other = trial(sound_name, REGISTERS[1])
+    found, order = [], _candidates(score, material, number)
+    if like:                                            # one remix, one chord sound: the other drop's first
+        order = [like[0], *(n for n in order if n != like[0])]
+    for sound_name in order:
+        first, then = REGISTERS if not like or sound_name != like[0] else sorted(REGISTERS, key=lambda r: r != like[1])
+        one = trial(sound_name, first)
+        if one is None or one["excess"] > 0 or one["share"] < MOSTLY:            # try the other register before judging it
+            other = trial(sound_name, then)
             one = min((o for o in (one, other) if o), key=lambda o: (o["excess"], -o["share"]), default=None)
-        if one:
-            found.append(one)
+        if not one:
+            continue
+        found.append(one)
+        if like and sound_name == like[0] and one["excess"] <= NEAR_DB:
+            found = [one]
+            break
+        # the list is in the song's order, so the first recording that does the whole job is the song's pick
+        if one["excess"] <= 0 and one["share"] >= MOSTLY and known[sound_name].licence != "own synth":
+            break
     if not found:
         return answer | {"say": f"{told}: no chord sound is ready that can play it."}
     least = min(o["excess"] for o in found)
@@ -339,13 +350,15 @@ def _giving_way(score: dict, track: dict, voice: str) -> dict:
 # ------------------------------------------------------------------------------------------------ over a remix
 def for_render(score: dict, rendered, material=None, *, play=None) -> list[dict]:
     """One answer per drop of a finished render."""
-    out = []
+    out, like = [], None
     for kind, name, a, b in standards.sections(score, rendered):
         if kind != "drop":
             continue
         drop = next(s for s in score["sections"] if s["kind"] == "drop" and (s.get("name") or s["kind"]) == name)
         parts = {n: x[a:b] for n, x in rendered.tracks.items()}
-        out.append(choose(score, material, drop, parts, rendered.rate, mix=rendered.mix[a:b], play=play))
+        out.append(choose(score, material, drop, parts, rendered.rate, mix=rendered.mix[a:b], play=play, like=like))
+        if like is None and out[-1]["add"]:
+            like = (out[-1]["sound"], out[-1]["register"])
     return out
 
 
