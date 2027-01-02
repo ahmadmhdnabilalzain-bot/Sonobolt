@@ -64,6 +64,19 @@ swung = 0.5                  # our judgement
 words_a_second = [0.8, 4.0]  # our judgement: sung or rapped, both sit
 
 # ---- kick (X = 1.0, x = 0.8, o = 0.55, g = 0.3) ----
+# ---- the general rules the other styles' builder asked to take where they hold (DJAI-701, 702, 706, 711), and what was refused ----
+# Taken: the song leads a drop; the singer stands on the song's own instruments; the low end runs under beat and singer; seven
+# in ten of the lines stay. Not taken: new_chords = ["drop"] (reggaeton's plucks, guitar and pad under the singer are its
+# sound, S1), build_bars (reggaeton often goes into the chorus with a short pre and no build), bass_line_match (its bass is
+# written on the dembow, not the song's own line).
+[rules]
+drop_lead = ["recorded hook", "singer loop", "real instrument on the tune"]
+layer_under_db = 6
+light = {most_ratio = 2.5, most_duck_db = 3.0, never = ["saturation", "clip", "chorus", "doubler", "chain"]}
+under_singer_db = [8, 10]
+bass_with_beat = true
+lines_kept = 0.7
+
 [[drums]]
 role = "kick"
 name = "four, 1 and 3 leaning"
@@ -520,32 +533,32 @@ words = "The song's own tune, cut to phrases of one or two bars with holes betwe
 [[arrangements]]
 name = "song form"
 variant = "pop"
-words = "the song keeps its verses and choruses: a light verse, drums thinned before each chorus, a bare bridge (S3), the hook on an instrument in the last chorus"
+words = "the song keeps its verses and choruses: a light verse, drums thinned before each chorus, a bare bridge (S3; drums out, the bass held and light), the hook on an instrument in the last chorus"
 sections = [
   {kind = "intro", bars = 8, energy = 0.45, roles = ["kick", "hats", "percussion", "chords", "lead"]},
-  {kind = "verse", bars = 16, energy = 0.5, roles = ["kick", "snare", "hats", "bass", "voice"]},
-  {kind = "pre", bars = 4, energy = 0.55, roles = ["percussion", "chords", "voice", "fx"]},
-  {kind = "chorus", bars = 16, energy = 0.8, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice"]},
-  {kind = "verse", bars = 8, energy = 0.6, roles = ["kick", "snare", "hats", "percussion", "bass", "voice"]},
-  {kind = "pre", bars = 4, energy = 0.6, roles = ["percussion", "chords", "voice", "fx"]},
-  {kind = "chorus", bars = 16, energy = 0.9, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice"]},
-  {kind = "bridge", bars = 4, energy = 0.25, roles = ["voice", "chords", "texture"]},
-  {kind = "chorus", bars = 8, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "fx"]},
+  {kind = "verse", bars = 16, energy = 0.5, roles = ["kick", "snare", "hats", "bass", "voice", "song"]},
+  {kind = "pre", bars = 4, energy = 0.55, roles = ["percussion", "bass", "chords", "voice", "song", "fx"]},
+  {kind = "chorus", bars = 16, energy = 0.8, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "song"]},
+  {kind = "verse", bars = 8, energy = 0.6, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song"]},
+  {kind = "pre", bars = 4, energy = 0.6, roles = ["percussion", "bass", "chords", "voice", "song", "fx"]},
+  {kind = "chorus", bars = 16, energy = 0.9, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "song"]},
+  {kind = "bridge", bars = 4, energy = 0.25, roles = ["bass", "voice", "song", "chords", "texture"]},
+  {kind = "chorus", bars = 8, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "song", "fx"]},
   {kind = "outro", bars = 8, energy = 0.5, roles = ["kick", "snare", "hats", "percussion"]},
 ]
 
 [[arrangements]]
 name = "switching loops"
 variant = "classic"
-words = "eight-bar blocks that swap snare sound and percussion, the chorus first (S1, S4)"
+words = "eight-bar blocks that swap snare sound and percussion, the chorus first (S1, S4); in the break the drums stop and the bass is held and light"
 sections = [
   {kind = "intro", bars = 8, energy = 0.4, roles = ["kick", "percussion", "chords", "lead"]},
-  {kind = "chorus", bars = 16, energy = 0.8, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice"]},
-  {kind = "verse", bars = 16, energy = 0.65, roles = ["kick", "snare", "hats", "percussion", "bass", "voice"]},
-  {kind = "chorus", bars = 16, energy = 0.85, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "lead"]},
-  {kind = "verse", bars = 8, energy = 0.7, roles = ["kick", "snare", "hats", "percussion", "bass", "voice"]},
-  {kind = "break", bars = 4, energy = 0.3, roles = ["voice", "chords", "fx"]},
-  {kind = "chorus", bars = 16, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "fx"]},
+  {kind = "chorus", bars = 16, energy = 0.8, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "song"]},
+  {kind = "verse", bars = 16, energy = 0.65, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song"]},
+  {kind = "chorus", bars = 16, energy = 0.85, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "song", "lead"]},
+  {kind = "verse", bars = 8, energy = 0.7, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song"]},
+  {kind = "break", bars = 4, energy = 0.3, roles = ["bass", "voice", "song", "chords", "fx"]},
+  {kind = "chorus", bars = 16, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "song", "fx"]},
   {kind = "outro", bars = 8, energy = 0.55, roles = ["kick", "snare", "hats", "percussion"]},
 ]
 
@@ -555,10 +568,10 @@ variant = "perreo"
 words = "for a dance floor: two drops, stops of a beat, sixteen bars of drums at the end for the DJ (S13)"
 sections = [
   {kind = "intro", bars = 8, energy = 0.55, roles = ["kick", "snare", "hats", "percussion"]},
-  {kind = "chorus", bars = 8, energy = 0.6, roles = ["kick", "snare", "voice", "chords"]},
+  {kind = "chorus", bars = 8, energy = 0.6, roles = ["kick", "snare", "bass", "voice", "song", "chords"]},
   {kind = "build", bars = 4, energy = 0.7, roles = ["snare", "voice", "fx"]},
   {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "fx"]},
-  {kind = "verse", bars = 16, energy = 0.65, roles = ["kick", "snare", "hats", "bass", "voice"]},
+  {kind = "verse", bars = 16, energy = 0.65, roles = ["kick", "snare", "hats", "bass", "voice", "song"]},
   {kind = "build", bars = 4, energy = 0.75, roles = ["snare", "percussion", "voice", "fx"]},
   {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "fx"]},
   {kind = "outro", bars = 16, energy = 0.6, roles = ["kick", "snare", "hats", "percussion"]},
@@ -567,15 +580,15 @@ sections = [
 [[arrangements]]
 name = "two drops"
 variant = "moombahton"
-words = "at 106 to 112: build, drop on the hook, a breakdown with the voice alone, a second drop (S7, S8)"
+words = "at 106 to 112: build, drop on the hook, a breakdown with the voice over a light held bass, a second drop (S7, S8)"
 sections = [
   {kind = "intro", bars = 8, energy = 0.5, roles = ["kick", "hats", "percussion"]},
-  {kind = "verse", bars = 8, energy = 0.6, roles = ["kick", "snare", "hats", "percussion", "voice", "chords"]},
-  {kind = "build", bars = 8, energy = 0.7, roles = ["snare", "voice", "chords", "fx"]},
+  {kind = "verse", bars = 8, energy = 0.6, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song", "chords"]},
+  {kind = "build", bars = 8, energy = 0.7, roles = ["snare", "bass", "voice", "chords", "fx"]},
   {kind = "drop", bars = 16, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"]},
-  {kind = "break", bars = 8, energy = 0.3, roles = ["voice", "chords", "texture"]},
-  {kind = "verse", bars = 8, energy = 0.6, roles = ["kick", "snare", "hats", "bass", "voice"]},
-  {kind = "build", bars = 8, energy = 0.75, roles = ["snare", "voice", "chords", "fx"]},
+  {kind = "break", bars = 8, energy = 0.3, roles = ["bass", "voice", "song", "chords", "texture"]},
+  {kind = "verse", bars = 8, energy = 0.6, roles = ["kick", "snare", "hats", "bass", "voice", "song"]},
+  {kind = "build", bars = 8, energy = 0.75, roles = ["snare", "bass", "voice", "chords", "fx"]},
   {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "fx"]},
   {kind = "outro", bars = 8, energy = 0.5, roles = ["kick", "hats", "percussion"]},
 ]
@@ -603,7 +616,7 @@ words = "everything but the voice stops on the last beat, or all but the bass fo
 into = "build"
 fx = ["riser"]
 bars = 4
-words = "a short rise; the sub is already out"
+words = "a short rise; the sub is out for the last four bars at most"
 
 [[transitions]]
 into = "drop"
@@ -615,7 +628,7 @@ words = "roll or timbales for two bars, a beat of nothing but the voice, then ev
 into = "bridge"
 fx = ["downlifter"]
 bars = 1
-words = "drums and bass stop; the voice and the hook with more hall and a low-pass, then dry again at once (S3)"
+words = "the drums stop, the bass holds; the voice and the hook with more hall and a low-pass, then dry again at once (S3)"
 
 [[transitions]]
 into = "break"

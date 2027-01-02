@@ -689,7 +689,8 @@ def build_up(from_bar: float, bars: int = 8, style: str = "club", key: str = "A 
     End your own kick, clap, hats and bass at from_bar. beat: those drum tracks as your score has them (sound, level, values,
     swing, pattern or play): the build carries them on, the kick's lows leaving step by step, then a hole, and rolls on your
     clap; without it the style's kit plays a plain beat. It writes no bass (released remixes take it out before the drop):
-    write the answer's "section_why" into the build section's "why".
+    write the answer's "section_why" into the build section's "why". A club build writes its last beat silent (fx "silence"):
+    name your voice track in that silence's "but" if the singer carries into the drop.
     kind: snare, hand_drums, toms, chord_pulse, swell, riff (needs tune "hook" or "riff"), tease, and loop or held_word,
     which need the singer's line: voice_line [from, to] in song bars (take one the loops tool offers), or voice_bar. The line
     comes back every 2 bars, then 1, a half, a quarter, opening and wetter toward the hole. widen_then_alone (needs the line too)

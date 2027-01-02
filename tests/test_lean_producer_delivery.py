@@ -206,8 +206,11 @@ def read_midi(data):
 def test_the_delivery_holds_all_the_owner_asked_for(delivered):
     run, got = delivered
     assert got["ok"], got["why"]
-    assert {c["name"] for c in got["checks"]} == {"beat", "notes", "key of the original", "tempo of the original", "key of the remix",
-                                                  "tempo of the remix", "clicks", "singer moved", "singer's key", "notes in key", "tuning", "midi", "versions"} and all(c["ok"] for c in got["checks"])
+    # a machine without Surge XT has one check more: "synthesizer", let through here (see the module's fixture)
+    wanted = {"beat", "notes", "key of the original", "tempo of the original", "key of the remix", "tempo of the remix", "clicks",
+              "singer moved", "singer's key", "notes in key", "tuning", "midi", "versions"}
+    wanted |= {"synthesizer"} if sound_registry.without_surge() else set()
+    assert {c["name"] for c in got["checks"]} == wanted and all(c["ok"] for c in got["checks"])
     names = {p.name for p in got["folder"].iterdir()}
     assert names >= {"1_remix.mp3", "2_singer_over_new_beat.mp3", "3_melody_before.mp3", "3_melody_after.mp3", "4_melody.mid", "4_new_parts.mid",
                      "5_key_and_tempo.txt", "page.html", "delivery.json", *[f"6_{p}_{w}.mp3" for p in delivery.PARTS for w in ("before", "after")]}
