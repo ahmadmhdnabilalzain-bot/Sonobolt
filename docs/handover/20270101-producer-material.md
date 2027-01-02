@@ -66,6 +66,12 @@ its beginning, highest note and end: first one telling's surely read notes (`who
 - **Measured on the six songs:** open only on 41 (majority, 16 notes, 93 %). 95, 99, 100, 123 reach 82 to 90 %, 66 is sung once.
 - No instrument of any of these recordings doubles the singer (best match about what shuffled lines reach), so that test says nothing.
 
+## What "the hook" means
+
+`material.hooks` shows both: by the words (the line sung most) and by the melody (the passage the tune reading picks). They differ on songs 41,
+99 and 100, agree on 123 and 66; on 95 no line repeats. `material.hook_places("chop" | "instrument")` is the one list everything reads: what is
+chopped or looped comes from the most sung line (the melody where none repeats), what an instrument plays from the melody (the lead's rule).
+
 ## Decisions taken
 - Voice pitch: pYIN at 20-cent states (its default 10 cents needs about 28 s a minute of audio), then each frame refined on the YIN difference function.
 - Quantising is half-way to the sixteenth or triplet place ("lightly"). Ornaments under 90 ms go into the note beside them.
