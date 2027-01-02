@@ -26,6 +26,8 @@ from pathlib import Path
 
 from . import agent, buildups_fit, drum_sets, forms, hook_part, kick_choice, lead_level, pattern_tools, render, rhythm_choice, score as scores, sound_registry, style_rules, styles
 
+PHRASED = "bass.log"              # a style whose bass is a log drum plays its own phrases, not the song's bass line
+LOWEST = 28                       # E1: the lowest note of a phrased bass
 KICK = kick_choice.choose
 OFFERS = buildups_fit.offers
 DRUM_NAMES = {"kick": "kick", "snare": "clap"}
@@ -130,6 +132,53 @@ def _chords(said: _Said, material, plan: dict) -> list:
             out.append([int(bar) if bar == int(bar) else bar, last])
     said.chose("chords", "material", "the song's own chords where its takes lie")
     return out
+
+
+def _degree(chord: str, degree: str) -> int:
+    """The note of a phrase's chord degree over a chord: the root between E1 and Eb2, a minor third or flat seventh only where
+    the chord has one, and no step down under E1."""
+    named = chord[:2] if chord[1:2] in ("#", "b") else chord[:1]
+    rest = chord[len(named):]
+    minor = rest.startswith("m") and not rest.startswith("maj")
+    root = LOWEST + (scores.midi(f"{named}2") - LOWEST) % 12
+    step = degree.removeprefix("-")
+    step = "3" if step == "b3" and not minor else "7" if step == "b7" and "maj7" in rest else step
+    note = root + styles.DEGREES.index(step)
+    return note - 12 if degree.startswith("-") and note - 12 >= LOWEST else note
+
+
+def _phrased_bass(said: _Said, table, material, plan: dict, chords: list) -> str:
+    """The bass of a style that writes it from its own phrases (amapiano's log drum): one track, in every section with a bass
+    a phrase of its energy over the score's chords, none in a build, the bars before a drop left empty. Which phrase comes
+    where is the song's own number, so that two songs do not knock alike; the last drop takes the "last drop" phrase. The
+    track's name."""
+    number, gap = styles._number(material), int(table.bass.get("out_before_drop", 0))
+    played = [s for s in plan["sections"] if "bass" in s["plays"] and s["kind"] != "build"]
+    last = next((s for s in reversed(played) if s["kind"] == "drop"), None)
+    heard = [(at, name) for at, name in chords if name != "N"] or [(1, "C")]
+    plays, used = [], []
+    for k, s in enumerate(played):
+        found = table.patterns("bass", s["energy"]) or table.patterns("bass", 0.6)
+        solo = [c for c in found if s is last and c.name.startswith("last drop")]
+        rest = [c for c in found if not c.name.startswith("last drop")] or found
+        clip = solo[0] if solo else rest[(number + k) % len(rest)]
+        bars = s["to"] - s["from"]
+        before_drop = s["kind"] != "drop" and any(n["from"] == s["to"] and n["kind"] == "drop" for n in plan["sections"])
+        end = bars - (gap if before_drop else 0)
+        notes = []
+        for bar in range(end):
+            for b, step, length, degree, velocity in clip.notes:
+                if (b - 1) % clip.bars == bar % clip.bars:
+                    at = s["from"] + bar + (step - 1) / 16
+                    chord = next((name for where, name in reversed(heard) if where <= at + 1e-6), heard[0][1])
+                    notes.append([bar + 1, step, min(length, (end - bar) * 16 - step + 1), _degree(chord, degree), velocity])
+        if notes:
+            plays.append({"notes": notes, "bars": bars, "from": s["from"], "to": s["to"]})
+            used.append(f"{s['name']}: {clip.name}")
+    sound = _sound(said, table.bass["sound"], "bass sound", scores.USUAL_NOTES["bass"])
+    name = said.add({"name": "log drum" if sound.startswith(PHRASED) else "bass", "sound": sound, "role": "bass", "play": plays})
+    said.chose("bass", "style", "; ".join(used), [name])
+    return name
 
 
 def _sound(said: _Said, name: str, what: str, usual: str) -> str:
@@ -478,12 +527,17 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
              "buses": {}, "chops": {}, "fx": [],
              "master": {"lufs": table.lufs, **({"clip_db": table.clip_db} if table.clip_db is not None else {})}}
     said.chose("master", "style", f"{table.lufs:g} LUFS")
-    said.chose("bass", "bass_line", "the song's own, written when the studio plays" + (f"; out for {gap} bars before a drop" if gap else ""))
     said.chose("levels", "style", "the renderer puts every role where the style wants it; written after: only what the "
                "balance lines and lead_level ask")
 
     hook_takes, voice = _takes(said, plan)
     score["chords"] = _chords(said, material, plan)
+    own = None
+    if table.bass["sound"].startswith(PHRASED) and score["chords"]:     # the style's bass is its own instrument and phrases
+        del score["bass_line"]
+        own = _phrased_bass(said, table, material, plan, score["chords"])
+    else:
+        said.chose("bass", "bass_line", "the song's own, written when the studio plays" + (f"; out for {gap} bars before a drop" if gap else ""))
     words = [[w["from"], w["to"]] for w in material.words] or [p for line in material.lyrics["lines"] for p in line["places"]]
     heard = pattern_tools.sung({"play": voice}, words)
 
@@ -504,13 +558,15 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
 
     beat = [s for s in plan["sections"] if "kick" in s["plays"] and s["kind"] != "build"]
     played = _beat(said, table, plan, beat, heard, chosen and chosen["sound"], groove or pattern_tools.drum_groove, drums)
+    if chosen and own and chosen.get("bass_level") is not None:
+        next(t for t in said.tracks if t["name"] == own)["level"] = chosen["bass_level"]
     if chosen:
         drum = next((t for t in said.tracks if t["name"] == "kick"), None)
         if drum is not None:
             drum.update({"values": chosen["values"], "level": chosen["level"]})
         answer = f"{chosen['sound']} on {chosen.get('note')}" + "".join(f"; {f}" for f in chosen.get("faults") or [])
         if chosen.get("bass_level") is not None:
-            answer += f"; bass level {chosen['bass_level']:g} not written: bass_line sets its own"
+            answer += f"; bass level {chosen['bass_level']:g}" + ("" if own else " not written: bass_line sets its own")
         said.chose("kick", "kick_choice", answer, ["kick"] if drum is not None else [])
     _rhythm(said, material, style, bpm, sections)
     _comps(said, table, plan, score["chords"])
