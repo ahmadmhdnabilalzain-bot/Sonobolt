@@ -964,3 +964,42 @@ def test_the_draft_writes_no_bass_no_longer_than_that():
     score = drafted()["score"]
     parts = [{**s, "bass": "no bass" not in s.get("why", ""), "build": s["kind"] == "build"} for s in score["sections"]]
     assert max(without_bass(parts)) <= bass_line.EDGE_BARS
+
+
+# ---- the kicks of our own remix come from its score ------------------------------------------------------------------
+
+def test_fewer_than_one_kick_a_bar_is_read_as_none():
+    t = np.arange(8 * RATE) / RATE                                        # 16 beats at 120
+    x = (0.3 * np.sin(2 * np.pi * 1000 * t) + 0.1 * np.sin(2 * np.pi * 50 * t) * np.where(t < 6, 1.0, 0.05)).astype(np.float64)
+    two_beats = bass_line.gap_db(x, RATE, 0.5, [], 0.0, 8.0)
+    assert bass_line.gap_db(x, RATE, 0.5, [6.0], 0.0, 8.0) == two_beats           # one stray blow picks no window
+    assert bass_line.gap_db(x, RATE, 0.5, [6.0, 6.5, 7.0], 0.0, 8.0) == two_beats
+    assert bass_line.gap_db(x, RATE, 0.5, [6.0, 6.5, 7.0, 7.5], 0.0, 8.0) < two_beats - 10
+
+
+def test_the_scores_kick_tracks_say_where_the_kicks_are():
+    score = {"bpm": BPM, "bars": 8, "tracks": [
+        {"name": "kick", "sound": "kick.punch", "play": [{"pattern": "X.......X.......", "from": 1, "to": 3}]},
+        {"name": "groove kick", "sound": "kick.punch", "play": [{"hits": [[1, 1, 0.9], [1, 5, 0.9], [2, 3, 0.0]], "bars": 2,
+                                                              "from": 3, "to": 7}]},
+        {"name": "clap", "sound": "clap.tight", "play": [{"pattern": "....X.......X...", "from": 1, "to": 9}]}]}
+    assert bass_line.kick_seconds(score) == pytest.approx([0.0, 1.0, 2.0, 3.0, 4.0, 4.5, 8.0, 8.5])
+    assert bass_line.kick_seconds({**score, "tracks": score["tracks"][2:]}) is None         # no kick track: the audio's blows
+
+
+def test_the_gate_takes_our_remixs_kicks_from_its_score(tmp_path, capsys, monkeypatch):
+    import soundfile as sf
+
+    from djai.lean.producer import gate
+
+    given = gate.Song(long_made().mix, bpm=BPM, scored=True, kicks=[0.0, 0.5])
+    assert list(given.kicks) == [0.0, 0.5]
+    seen = []
+    monkeypatch.setattr(gate, "judge", lambda x, **kw: seen.append(kw.get("kicks")) or ([], {"drops_s": [1.0], "bpm": BPM, "bar_one_s": 0}))
+    monkeypatch.setattr(gate, "said", lambda *a: "")
+    score = {"bpm": BPM, "bars": 24, "sections": [{"name": "a", "kind": "drop", "from": 1, "to": 25}],
+             "tracks": [{"name": "kick", "sound": "kick.punch", "play": [{"pattern": "X...X...X...X...", "from": 1, "to": 2}]}]}
+    (tmp_path / "s.json").write_text(__import__("json").dumps(score))
+    sf.write(tmp_path / "x.wav", long_made().mix[:RATE], RATE)
+    gate.main([str(tmp_path / "x.wav"), "--score", str(tmp_path / "s.json"), "--ours"])
+    assert list(seen[0]) == pytest.approx([0.0, 0.5, 1.0, 1.5])

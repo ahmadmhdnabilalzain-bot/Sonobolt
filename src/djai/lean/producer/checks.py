@@ -3190,7 +3190,10 @@ def report(score: dict, material, file=None, rendered=None) -> tuple[list[Line],
     if sound is None:
         sound = _as_rate(rendered.mix, rate, gate.RATE)
     drops = gate.drops_of(score)
-    rules, _ = gate.judge(sound, bpm=score["bpm"], drop=drops, style=score.get("style"), ours=True, scored=True)
+    from . import bass_line          # deferred, as the gate reads it
+
+    rules, _ = gate.judge(sound, bpm=score["bpm"], drop=drops, style=score.get("style"), ours=True, scored=True,
+                          kicks=bass_line.kick_seconds(score))
     lines += [Line("gate " + x.name, _OF_GATE[x.verdict], None, f"{x.value} [allowed: {x.allowed}]" + (f" {x.note}" if x.note else "")) for x in rules]
     lines.append(_drops_confirmed(sound, score["bpm"], drops))
     lines.sort(key=lambda x: _ORDER.index(x.state))
