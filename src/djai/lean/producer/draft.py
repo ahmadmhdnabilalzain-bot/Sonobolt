@@ -918,7 +918,7 @@ def _playable(said: _Said) -> None:
 
 
 def draft(material, style: str, form: str | None = None, variant: str | None = None, bpm: float | None = None, seed: int = 0,
-          kick=None, offers=None, groove=None, mix=None, without=()) -> dict:
+          kick=None, offers=None, groove=None, mix=None, without=(), asked: str = "") -> dict:
     """``{"score", "choices", "not_known"}``; ``kick``, ``offers``, ``groove`` and ``mix`` stand for those tools (the
     defaults: the studio's own); ``without``: claps not to take (the engineer names one it cannot hold). ``ValueError`` when
     there is no such style or form."""
@@ -971,6 +971,10 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
              "buses": {}, "chops": {}, "fx": [],
              "master": {"lufs": table.lufs, **({"clip_db": table.clip_db} if table.clip_db is not None else {})}}
     said.chose("master", "style", f"{table.lufs:g} LUFS")
+    if asked:                                           # the style was not our pick: the check takes it and says so
+        score["asked"] = asked
+        for line in style_rules.remarks(score, material):
+            said.chose("style", "asked", line)
     said.chose("levels", "style", "the renderer puts every role where the style wants it; written after: only what the "
                "balance lines and lead_level ask")
 
@@ -1072,7 +1076,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", required=True, type=Path)
     a = ap.parse_args(sys.argv[1:] if argv is None else argv)
     try:
-        got = draft(_load(a.folder), a.style, a.form, a.variant, a.bpm, a.seed, without=[x for x in a.without.split(",") if x])
+        got = draft(_load(a.folder), a.style, a.form, a.variant, a.bpm, a.seed, without=[x for x in a.without.split(",") if x],
+                    asked="the run's --style")
     except ValueError as exc:
         print(exc)
         return 1
