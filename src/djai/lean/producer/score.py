@@ -546,7 +546,12 @@ def check(score: dict, song: dict | None = None) -> list[str]:
         out += singer_key({**score, "tracks": [t for t in tracks if "sound" not in t]}, None)[0]
     if _number(score.get("bpm"), *BPM):
         out += _off_grid(score)
-    return out + [wrong for item in score.get("fx") or [] for wrong in _fx(item, names, bars)]
+    out += [wrong for item in score.get("fx") or [] for wrong in _fx(item, names, bars)]
+    if out:
+        return out
+    from . import drop_leads        # read here: ``drop_leads`` reads modules that read this one
+
+    return drop_leads.faults(score)
 
 
 def singer_key(score: dict, song_key: str | None) -> tuple[list[str], int | None]:
