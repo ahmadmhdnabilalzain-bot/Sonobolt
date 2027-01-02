@@ -174,9 +174,9 @@ def test_the_second_reading_hears_the_same_pitch_quarter_tones_included():
     assert np.allclose(got, [m for _, _, m in QUARTER_LINE], atol=0.25)
 
 
-def flags(x, notes, returns=(), loud=None):
+def flags(x, notes):
     midi, _, step = tunes.pitch_track(x, RATE)
-    return tunes.sure_notes(x, RATE, midi, step, notes, loud if loud is not None else max(n.level for n in notes), list(returns))
+    return tunes.sure_notes(x, RATE, midi, step, notes, max(n.level for n in notes))
 
 
 def test_a_note_the_second_reading_does_not_hear_or_a_short_or_faint_one_is_not_sure():
@@ -188,39 +188,56 @@ def test_a_note_the_second_reading_does_not_hear_or_a_short_or_faint_one_is_not_
     assert flags(x, notes) == [True, False, False, True, False, True, True, True]
 
 
-def test_a_note_half_heard_is_sure_where_every_return_sings_it_too():
-    twice = [(0.0, 0.6, 62), (0.6, 0.4, 67), (2.0, 0.6, 62), (2.6, 0.4, 67)]
-    x = sing(twice, 3.5, vibrato=0, glide_s=0.0)
-    both = tunes.Note(0.02, 0.98, 62.0, -20.0)                                  # six tenths of it is this pitch
-    assert flags(x, [both]) == [False] and flags(x, [both], returns=[2.0]) == [True]     # the return's middle is 62 too
-    assert flags(x, [both], returns=[2.0, 9.0]) == [False]                      # one return that does not: not sure
+# a hook of ten notes (beat, beats, pitch), and the third time round with grace notes and one note taken elsewhere
+BASE = [(float(b), 0.75, p) for b, p in zip((0, 1, 2, 3, 4, 6, 8, 9, 10, 12), (62, 64, 65, 67, 69, 67, 65, 64, 65, 62))]
+ORNAMENTED = sorted([(0.6, 0.2, 66.0), (3.6, 0.2, 71.0)] + [(b, d, 70 if b == 6 else p) for b, d, p in BASE])
 
 
-def test_the_line_keeps_only_sure_notes_and_is_none_without_its_beginning_top_or_end():
-    notes = [[1, 1, 4, "D4", 0.8], [1, 5, 4, "E4", 0.8], [1, 9, 4, "A4", 0.8], [2, 1, 4, "D4", 0.8]]
-    tune = tunes.Tune({"bars": 2, "from": 5, "notes": notes, "sure_notes": [True, False, True, True], "part": "voice"})
+def notes(line):
+    return [(b, p) for b, _, p in line]
+
+
+def test_the_line_most_returns_sing_leaves_out_one_returns_ornaments():
+    told = [BASE, BASE, ORNAMENTED]
+    assert notes(tunes.majority(told)) == notes(BASE)
+    assert tunes.left_out(tunes.majority, told) == pytest.approx(27 / 28)       # the line from two, against the third
+    alone = tunes.share_back(ORNAMENTED, [BASE, BASE])                           # the ornamented telling read as it is
+    assert alone < tunes.OFFER_SHARE
+
+
+def test_the_skeleton_keeps_what_every_return_keeps_and_holds_it_to_the_next():
+    wild = [(b, d, p + 3 if b in (1, 8) else p) for b, d, p in BASE]
+    wilder = [(b, d, p + 4 if b in (2, 9) else p) for b, d, p in BASE]
+    told = [BASE, wild, wilder]
+    bare = tunes.skeleton(told)
+    assert notes(bare) == [(b, p) for b, _, p in BASE if b not in (1, 2, 8, 9)]
+    assert all(b + d == pytest.approx(after) for (b, d, _), (after, _, _) in zip(bare, bare[1:]))
+    four = [BASE, BASE, BASE, wild]                                              # of four and more, all but one will do
+    assert notes(tunes.skeleton(four)) == notes(BASE)
+
+
+def test_the_line_offered_is_the_first_of_whole_majority_and_skeleton_that_holds():
+    kind = lambda told, sure: (tunes.offer(told, sure, 0) or {}).get("kind")
+    assert kind([BASE, BASE, BASE], [BASE, BASE, BASE]) == "whole"
+    assert kind([ORNAMENTED, BASE, BASE], [ORNAMENTED, [], []]) == "majority"
+    split = lambda at, up: [(b, d, p + up if b in at else p) for b, d, p in BASE]
+    told = [BASE, BASE, split((1, 2, 3), 3), split((1, 2, 3), 3)]               # two ways of singing three of its notes
+    got = tunes.offer(told, [[], [], [], []], 0)
+    assert got["kind"] == "skeleton" and got["share"] >= tunes.OFFER_SHARE and len(got["line"]) >= tunes.LEAST_NOTES
+    assert kind([BASE, split((1, 2, 3, 4, 6, 8, 9), 2), split((1, 2, 3, 4, 6, 8, 9), 5)], [BASE, [], []]) is None
+    assert kind([BASE], [BASE]) is None                                          # sung once: nothing to hold it against
+
+
+def test_the_playable_line_is_the_one_offered_and_says_its_kind():
+    offered = {"kind": "majority", "share": 0.94, "from": 9, "notes": [[1, 1, 4, "D4", 0.8]]}
+    tune = tunes.Tune({"bars": 2, "from": 5, "notes": [[1, 1, 4, "E4", 0.8]], "offered": offered, "part": "voice"})
     line = tunes.sure_line(tune)
-    assert line.notes == [notes[0], notes[2], notes[3]] and (line.bars, line.from_) == (2, 5)
-    for lost in (0, 2, 3):
-        assert tunes.sure_line(tunes.Tune({**tune, "sure_notes": [k != lost for k in range(4)]})) is None
-    assert tunes.sure_line(tunes.Tune({k: v for k, v in tune.items() if k != "sure_notes"})) is None
+    assert (line.notes, line.kind, line.share, line.from_, line.bars) == (offered["notes"], "majority", 0.94, 9, 2)
+    assert tunes.sure_line(tunes.Tune({**tune, "offered": None})) is None
+    assert tunes.sure_line(tunes.Tune({k: v for k, v in tune.items() if k != "offered"})) is None
 
 
-def test_a_read_tune_says_which_of_its_notes_are_sure(read):
+def test_a_read_hook_carries_the_line_that_may_be_played(read):
     hook = read["tunes"]["hook"]
-    assert len(hook.sure_notes) == len(hook.notes) and all(hook.sure_notes) and tunes.sure_line(hook).notes == hook.notes
-
-
-def test_where_the_usual_telling_has_no_sure_line_a_return_that_has_one_is_read(monkeypatch):
-    song, sections = whole_song()                                            # the hook is sung at bars 5 and 13
-    usual = tunes.read(song, sections, [], 0)["tunes"]["hook"].from_
-    real = tunes.sure_notes
-
-    def lost(x, rate, midi, step, notes, loud, returns):                     # the usual telling loses its first note
-        flags = real(x, rate, midi, step, notes, loud, returns)
-        return [False, *flags[1:]] if abs(notes[0].start - (usual - 1) * 2.0) < 1 else flags
-
-    monkeypatch.setattr(tunes, "sure_notes", lost)
-    hook = tunes.read(song, sections, [], 0)["tunes"]["hook"]
-    assert hook.from_ != usual and hook.from_ in (5, 13) and tunes.sure_line(hook) is not None
-    assert f"read at its return at bar {hook.from_}" in hook.basis
+    line = tunes.sure_line(hook)
+    assert line.kind == "whole" and line.share >= tunes.OFFER_SHARE and line.notes == hook.notes
