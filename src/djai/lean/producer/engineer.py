@@ -209,7 +209,8 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
                 whose = f"at {hz} Hz: kick {share['kick']:.0%}, bass {share['bass']:.0%}".replace("%", " %")
                 if db < 0 and _low_room(score, f, low, roles, got, add):
                     continue                     # kick and bass give way to each other in time before either is cut
-                one = max(low, key=lambda n: power[n], default=None)
+                # the part that holds most; one already refused (its cut cost something) leaves the next one
+                one = next((n for n in sorted(low, key=lambda n: -power[n]) if ("tone", region, n) not in got.get("refused", ())), None)
                 step = round(max(min(db, 3.0), -3.0) * 0.85, 1)      # a level moves the whole part: a little less than a bell
                 if one and step < 0:
                     taken = got.get("start_levels", {}).get(one, 0.0) - float(_track(score, one).get("level", 0.0))
@@ -219,7 +220,7 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
                     def levels(s, n=one, d=step):
                         _level(s, n, d)
 
-                    add(("tone", region), f, f"{one}: {step:+.1f} dB (the low end of the balance was {f['off']:+g} dB "
+                    add(("tone", region, one), f, f"{one}: {step:+.1f} dB (the low end of the balance was {f['off']:+g} dB "
                         f"outside in {f['where']}; {whose}; one part, {LOW_CUT_MOST_DB:g} dB off it at most)", levels)
             elif names and power[names[0]] >= HOLDS * sum(power.values()):
                 _drop_level(score, ("tone", region), names[:1], max(min(db, 3.0), -3.0), passages, f,

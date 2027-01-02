@@ -1275,7 +1275,7 @@ def test_kick_and_bass_give_way_to_each_other_in_time_then_one_of_them_by_3_db_a
 def test_a_refused_duck_leaves_the_one_cut():
     got, faults = _low_end(-10.0, -10.5)
     moves = engineer.propose(SECTIONED, faults, got | {"start_levels": {}, "refused": {("tone", "low room")}})
-    assert [m[0] for m in moves] == [("tone", "50 to 100 Hz")]
+    assert [m[0][:2] for m in moves] == [("tone", "50 to 100 Hz")]
 
 
 @pytest.mark.parametrize("clear, kept", [(0.5, True), (0.4, False)])
@@ -1546,3 +1546,13 @@ def test_a_mend_that_was_killed_goes_on_from_what_it_had_read(tmp_path):
     seen.clear()
     assert engineer.mend(copy.deepcopy(SCORE), material, render_it=counted, kept=tmp_path)["score"] == first["score"]
     assert 0 < len(seen) <= renders
+
+
+def test_where_the_cut_on_one_low_part_is_refused_the_other_low_part_is_offered():
+    got, faults = _low_end(-10.0, -10.5)
+    duck = {("tone", "low room")}
+    first = engineer.propose(SECTIONED, faults, got | {"start_levels": {}, "refused": duck})
+    assert "kick" in first[0][2]
+    second = engineer.propose(SECTIONED, faults, got | {"start_levels": {}, "refused": duck | {first[0][0]}})
+    assert second and second[0][0] != first[0][0]
+    assert engineer.apply(SECTIONED, second)["tracks"][1]["level"] < 0, "the bass, once the kick was refused"
