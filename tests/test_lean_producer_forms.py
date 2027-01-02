@@ -1372,6 +1372,43 @@ def test_one_drop_is_marked_the_main_one_for_the_instrument_to_play_the_hook_in(
         assert len(main) == 1 and main[0]["energy"] == max(s["energy"] for s in drops), (name, [s.get("main") for s in drops])
 
 
+def test_a_drop_walks_voice_s_ranked_list_of_the_hook_to_the_first_piece_that_serves(monkeypatch):
+    """The lead: try every place of the hook in a ranked order, never only the first; the piece comes with its fade."""
+    from djai.lean.producer import voice_loops
+
+    def row(a, b, start="silent", on=True, drums="ok", fade=0.0):
+        return {"from": a, "to": b, "whole": True, "on_beat": on, "start": start, "end": "gap", "fade": [fade, 0.0], "drums": drums}
+
+    material = verse_loop(monkeypatch)
+    material.song.audio["mix"] = None
+    material.hook_places = lambda use: [(27, 28), (57, 58), (75, 76), (79, 80)]
+    ranked = [row(57, 58, on=False), row(75, 76, start="through"), row(27, 28, drums="fault"), row(79, 80, "faded", fade=0.1)]
+    monkeypatch.setattr(voice_loops, "hook_order", lambda m, places=None: ranked)
+    plan = forms.plan(HELD, material, measure=False)
+    chops = next(s for s in plan["sections"] if s["job"] == "drop-chops")
+    mine = [(tuple(t["take"]), t.get("fade")) for t in chops["takes"] if t["part"] == "voice"]
+    assert mine and set((a, tuple(f or ())) for a, f in mine) == {((79, 80), (0.1, 0.0))}, mine
+    sung = [t for s in plan["sections"] if s["kind"] != "drop" for t in s["takes"] if t["part"] == "voice"]
+    assert not any("fade" in t for t in sung)                                 # the fade is the chop's, not a line's
+
+
+def test_the_ranked_list_is_read_off_the_song_itself_at_half_or_double_time(monkeypatch):
+    """Song 95 at half time: the re-counted copy holds no audio to read the list from."""
+    from djai.lean.producer import voice_loops
+
+    material = verse_loop(monkeypatch)
+    material.song.audio["mix"] = None
+    material.bpm = 64.0
+    material.hook_places = lambda use: [(27, 28)]
+    asked = []
+    monkeypatch.setattr(voice_loops, "hook_order", lambda m, places=None: (asked.append(m), [
+        {"from": 27, "to": 28, "whole": True, "on_beat": True, "start": "silent", "end": "gap", "fade": [0.0, 0.0], "drums": "ok"}])[1])
+    plan = forms.plan(HELD, material, bpm=128, measure=False)
+    assert asked and all(m is material for m in asked)
+    cut = [t for s in plan["sections"] if s["job"] == "drop-chops" for t in s["takes"] if t["part"] == "voice"]
+    assert cut and all(t["stretch"] == 2 and 27 <= t["take"][0] < t["take"][1] <= 28 for t in cut), cut
+
+
 def test_the_form_that_opens_on_the_hook_marks_that_section():
     """The score keeps a section's name: the check reads from it that this hook may come from anywhere in the song."""
     plan = forms.plan(HOOK_FIRST, song(), measure=False)

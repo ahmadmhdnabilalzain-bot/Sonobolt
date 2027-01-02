@@ -437,7 +437,7 @@ class _Song:
                     wider += [(w, w + tune.bars) for w in (tune.where or [tune.from_])]
             line = self.material.hook_places("chop") if hasattr(self.material, "hook_places") else []
             for tier, spans in (("line", [(a, b) for a, b in line]), ("wider", wider), ("none", [])):
-                for read in ("_hook_pieces", "_drop_loop", "_shorts"):
+                for read in ("_hook_pieces", "_drop_loop", "_shorts", "_ranked"):
                     self.__dict__.pop(read, None)
                 self.__dict__["_spans"], self.__dict__["_tier"] = spans, tier       # set first: what follows reads them
                 if tier == "none" or self.drop_loop() or self.shorts():
@@ -462,8 +462,9 @@ class _Song:
         may chop or loop (the owner: the best part that makes sense in a drop)."""
         kept = self.__dict__.setdefault("_hook_pieces", {})
         if length not in kept:
-            kept[length] = [x for x in self.hook_starts() if self.in_hook(x, x + length) and self.from_start(x)
-                            and self.clean_piece(x, x + length)]
+            first = [p["from"] for p in self.ranked() if abs(p["to"] - p["from"] - length) < 0.02]
+            kept[length] = list(dict.fromkeys([*first, *(x for x in self.hook_starts() if self.in_hook(x, x + length)
+                                                         and self.from_start(x) and self.clean_piece(x, x + length))]))
         return kept[length]
 
     def hook_starts(self) -> list[float]:
@@ -471,11 +472,27 @@ class _Song:
         beats = [k / 4 for a, b in self.hook_spans() for k in range(math.floor(a * 4), int(b * 4) + 1) if k >= 4]
         return list(dict.fromkeys([*self.places, *beats]))
 
+    def ranked(self) -> list[dict]:
+        """The pieces of the hook's line that serve a drop, in voice's order (``voice_loops.hook_order``: the cleanest first):
+        two bars at most, starting on a beat, not inside a word, ending where nothing cuts through singing, no old drums."""
+        if "_ranked" not in self.__dict__:
+            got = []
+            if self.heard and "mix" in self.material.song.audio and hasattr(self.material, "hook_places"):   # a loaded song
+                got = [p for p in _hook_order(self.material) if p["on_beat"] and p["start"] != "through" and p["end"] != "through"
+                       and p["drums"] != "fault" and p["to"] - p["from"] <= 2.02 and self.in_hook(p["from"], p["to"])]
+            self.__dict__["_ranked"] = got
+        return self.__dict__["_ranked"]
+
     def drop_loop(self) -> tuple[float, int, float] | None:
         """``(song bar, bars of the figure, bars of it that sound)`` of what a drop of chops repeats: one clean bar of the
         hook line, of whole words or ending in a vowel's fall; else, where it has no two short pieces either, two bars."""
         if "_drop_loop" not in self.__dict__:
-            got = next(((x, 1, 1.0) for x in self.hook_pieces()), None)
+            got = None
+            if self.__dict__.get("_tier") == "line" and self.ranked():
+                best = self.ranked()[0]
+                long = round(best["to"] - best["from"], 3)
+                got = (best["from"], 1 if long <= 1.02 else 2, long if long <= 1.02 else min(long, 2.0))
+            got = got or next(((x, 1, 1.0) for x in self.hook_pieces()), None)
             for ends in (lambda x: self._short(x, 1.0, True), lambda x: self._at_word(x, 1.0)):
                 if got is None and self.heard:
                     got = next(((x, 1, held) for x in self.hook_starts() if self.in_hook(x, x + 1) and self.from_start(x)
@@ -781,6 +798,18 @@ def _rhythm(a: tuple, b: tuple) -> list[tuple[float, tuple]]:
     if a[1] <= 0.25:
         return [(0.0, a), (0.375, b)]
     return [(0.0, a), (0.5, b), (0.75, b)] if b[1] <= 0.25 else [(0.0, a), (0.5, b)]
+
+
+def _hook_order(material) -> list[dict]:
+    """``voice_loops.hook_order`` of the song, made once a run; a re-counted copy answers with the song's own, in its bars."""
+    if hasattr(material, "hook_order"):
+        return material.hook_order()
+    done = run_cache(material)
+    if "hook order" not in done:
+        from . import voice_loops
+
+        done["hook order"] = voice_loops.hook_order(material)
+    return done["hook order"]
 
 
 def _chop_of(song: _Song, s: Section, voice: str) -> tuple[tuple[float, int, float] | None, list]:
@@ -1320,6 +1349,7 @@ def _recounted(material, k: float):
 
         view.voice_take = voice_take
     view.old_hits = lambda a, b: [on(h) for h in _old_hits(material, back(a), back(b))]
+    view.hook_order = lambda: [{**p, "from": on(p["from"]), "to": on(p["to"])} for p in _hook_order(material)]
     held[k] = view
     return view
 
@@ -1381,6 +1411,7 @@ def _planned(name: str, made: Form, material, length: str, bpm: float, measure: 
         # the main drop, for the instrument to play the hook in, the chops answering in its gaps (the draft writes that)
         max(reversed(drops), key=lambda s: s["energy"])["main"] = True
     share = _share(song, [s["takes"] for s in out])         # counted on what the plan plays, after every swap
+    _fade_chops(song, out)
     return {"form": name, "length": length, "bpm": bpm, "bars": at - 1, "seconds": round((at - 1) * 240 / bpm),
             "kept": share, "stretches": dict(tally), "notes": notes, "sections": out}
 
@@ -1564,6 +1595,16 @@ def _other_cut(song: _Song, s: dict, theirs: set, led: bool) -> list[dict]:
     if two := [x for x in song.hook_pieces(2) if x not in theirs]:
         return [_take("voice", two[0], two[0] + 2, at) for at in (bars[::2] if led else bars[::2][:1])]
     return []
+
+
+def _fade_chops(song: _Song, sections: list[dict]) -> None:
+    """A chop cut inside sound carries the fade voice gives that piece (the take's ``fade``, beats in and out)."""
+    fades = {(round(p["from"], 2), round(p["to"], 2)): p["fade"] for p in song.ranked() if any(p["fade"])}
+    for s in sections if fades else []:
+        if s["kind"] == "drop":
+            for t in s["takes"]:
+                if t["part"] == "voice" and (fade := fades.get((round(t["take"][0], 2), round(t["take"][1], 2)))):
+                    t["fade"] = list(fade)
 
 
 def _why_chopped(song: _Song, s: dict) -> None:
