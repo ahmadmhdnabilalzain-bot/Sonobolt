@@ -192,6 +192,10 @@ loses 0.1 dB, not 2.1). An effect item has no width setting; that is the rendere
   what; a batch that costs is halved. The one exception: curing a broken hit, limiter or true-peak floor may cost loudness.
 - **Low end**: the bass gives way under each kick (`dynamic_eq`, 4 dB under 110 Hz) before anything is cut; then one part,
   3 dB at most in all. A third octave is cut on the one part that holds most of it.
+- **Mono in one third**: one track is narrowed in that third, in the failing section alone (its plays there go to a twin
+  track), the singer first where he holds 60 % of that third's side. Where a play runs over the section's border nothing is
+  cut and the track is narrowed all through, and the note says so. Unit-tested, not yet run on a song.
+- **Singer's s hold** (voice's `voice_chain.held_s`) is one step of the loop under the five figures.
 - **Not done**: narrowing a return or a bus for a mono loss (no stems of returns, no width on effect items).
 - **Recorded kits: measured in craft's run, not here** (their recordings are in repositories this session may not read).
 
