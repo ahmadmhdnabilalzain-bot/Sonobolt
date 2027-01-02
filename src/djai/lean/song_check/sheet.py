@@ -832,6 +832,8 @@ def _slip(mono: np.ndarray, rate: int, grid: tempo_grid.TempoGrid, count: int) -
     if found["verdict"] != "ok":
         return Line("every bar", "slip", UNSURE, "a slip inside the song: not known, its drum pattern or its length cannot tell one", how)
     says, untold = f"no slip by {named(found['told'])}", found["untold"]
+    if 4 in found["told"]:
+        says += " (a whole beat is often not tellable)"
     if untold:
         says += f"; by {named(untold)}: not known, this drum pattern {'repeats on the beat' if untold == [4] else 'cannot tell it'}"
     return Line("every bar", "slip", OK, says, how)

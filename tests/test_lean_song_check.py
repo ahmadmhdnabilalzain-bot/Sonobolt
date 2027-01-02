@@ -934,7 +934,7 @@ def test_an_older_build_has_no_half_beat_line(tmp_path):
 
 @pytest.mark.parametrize("found, state, words", [
     ({"verdict": "slip", "bar": 9, "sixteenths": -2, "told": [1, 2, 4], "untold": []}, "fault", "from bar 9 the sound comes half a beat earlier"),
-    ({"verdict": "ok", "bar": None, "sixteenths": None, "told": [1, 2, 4], "untold": []}, "ok", "no slip by a sixteenth, half a beat or a beat"),
+    ({"verdict": "ok", "bar": None, "sixteenths": None, "told": [1, 2, 4], "untold": []}, "ok", "no slip by a sixteenth, half a beat or a beat (a whole beat is often not tellable)"),
     ({"verdict": "ok", "bar": None, "sixteenths": None, "told": [1, 2], "untold": [4]}, "ok", "by a beat: not known, this drum pattern repeats on the beat"),
     ({"verdict": "not known", "bar": None, "sixteenths": None, "told": [], "untold": [1, 2, 4]}, "unsure", "not known"),
 ])
