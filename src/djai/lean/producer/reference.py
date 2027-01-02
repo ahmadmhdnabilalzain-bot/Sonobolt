@@ -1,5 +1,5 @@
-"""The reference desk: our render beside two human remixes, per passage (drop, and the beat under the singer) and per
-part, at equal loudness, said in words with the move that closes the difference.
+"""Examples beside our render, never a pass mark (DJAI-712: the marks are in ``standards``): two human remixes, per passage
+(drop, and the beat under the singer) and per part, at equal loudness, said in words with the move that closes the difference.
 
 The human figures are ``docs/research/producer/remix-parts.json``: two remixes split by our splitter. Ours come from the
 render's own tracks, which have no leakage and stand before the buses and the master; the whole mix comes from the
@@ -12,6 +12,9 @@ from functools import cache
 from pathlib import Path
 
 import numpy as np
+
+from . import passage
+from .passage import db
 
 FILE = Path(__file__).resolve().parents[4] / "docs" / "research" / "producer" / "remix-parts.json"
 DROP, SINGER = "drop", "beat under the singer"
@@ -35,51 +38,31 @@ def human() -> dict:
     told = json.loads(FILE.read_text(encoding="utf-8"))
     out: dict = {DROP: {}, SINGER: {}}
     for remix in told["remixes"].values():
-        for passage, parts in remix.items():
+        for title, parts in remix.items():
             for kind in out:
-                if passage.startswith(kind):
+                if title.startswith(kind):
                     for part, figures in parts.items():
                         out[kind].setdefault(part, []).append(figures)
     return {"centres": told["centres_hz"], **out}
 
 
-def _spectrum(x: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
-    """Frequencies and the power in each bin of one channel, averaged over windows."""
-    size = 16384
-    if len(x) < size:
-        x = np.concatenate((x, np.zeros(size - len(x), np.float32)))
-    window = np.hanning(size).astype(np.float32)
-    power = np.zeros(size // 2 + 1)
-    starts = range(0, len(x) - size + 1, size // 2)
-    for a in starts:
-        power += np.abs(np.fft.rfft(x[a:a + size] * window)) ** 2
-    return np.fft.rfftfreq(size, 1 / rate), power * 2 / (len(starts) * size * float((window ** 2).sum()))
-
-
-def _db(power: float) -> float:
-    return float(10 * np.log10(power + 1e-12))
-
-
 def figures(x: np.ndarray, whole: float, rate: int) -> dict:
     """The figures of ``(frames, 2)`` against ``whole``, the mean square of the passage it stands in."""
-    hz, left = _spectrum(x[:, 0], rate)
-    _, right = _spectrum(x[:, 1], rate)
-    power = (left + right) / 2
-    mid = _spectrum((x[:, 0] + x[:, 1]) / 2, rate)[1]
-    side = _spectrum((x[:, 0] - x[:, 1]) / 2, rate)[1]
-
-    def band(values: np.ndarray, low: float, high: float) -> float:
-        return float(values[(hz >= low) & (hz < high)].sum())
-
+    hz, left = passage.spectrum(x[:, 0], rate)
+    power = (left + passage.spectrum(x[:, 1], rate)[1]) / 2
+    mid = passage.spectrum((x[:, 0] + x[:, 1]) / 2, rate)[1]
+    side = passage.spectrum((x[:, 0] - x[:, 1]) / 2, rate)[1]
     square = float(np.mean(np.square(x, dtype=np.float64)))
-    return {"level_db": round(_db(square / whole), 1),
-            "thirds_db": [round(_db(band(power, c * 2 ** (-1 / 6), c * 2 ** (1 / 6)) / whole), 1) for c in human()["centres"]],
-            "peak_over_rms_db": round(20 * float(np.log10(np.abs(x).max() + 1e-12)) - _db(square), 1),
-            "side_db": {k: round(_db(band(side, a, b)) - _db(band(mid, a, b)), 1) for k, (a, b) in SIDES.items()}}
+    return {"level_db": round(db(square / whole), 1),
+            "thirds_db": [round(db(passage.band(hz, power, c * 2 ** (-1 / 6), c * 2 ** (1 / 6)) / whole), 1)
+                          for c in human()["centres"]],
+            "peak_over_rms_db": round(20 * float(np.log10(np.abs(x).max() + 1e-12)) - db(square), 1),
+            "side_db": {k: round(db(passage.band(hz, side, lo, hi)) - db(passage.band(hz, mid, lo, hi)), 1)
+                        for k, (lo, hi) in SIDES.items()}}
 
 
 def region(thirds: list, centres: list, low: float, high: float) -> float:
-    return _db(sum(10 ** (v / 10) for c, v in zip(centres, thirds) if low <= c <= high))
+    return db(sum(10 ** (v / 10) for c, v in zip(centres, thirds) if low <= c <= high))
 
 
 def _grouped(rendered, spans: list) -> list[dict]:
@@ -117,7 +100,7 @@ def measure(score: dict, rendered) -> list[dict]:
         there = {p: x for p, x in parts.items() if float(np.mean(np.square(x, dtype=np.float64))) > whole * 1e-5}
         kind = DROP
         if section["kind"] != DROP:
-            share = {p: _db(float(np.mean(np.square(x, dtype=np.float64))) / whole) for p, x in there.items()}
+            share = {p: db(float(np.mean(np.square(x, dtype=np.float64))) / whole) for p, x in there.items()}
             if any(share.get(part, -99) < floor for part, floor in PRESENT_DB.items()):
                 continue
             kind = SINGER
@@ -128,7 +111,7 @@ def measure(score: dict, rendered) -> list[dict]:
         out.append({"kind": kind, "section": section.get("name") or section["kind"], "square": square, "parts": told})
     for p in out:                                    # the mix's level is its level against the first drop
         square = p.pop("square")
-        p["parts"]["mix"]["level_db"] = None if drop_square is None else round(_db(square / drop_square), 1)
+        p["parts"]["mix"]["level_db"] = None if drop_square is None else round(db(square / drop_square), 1)
     return out
 
 
@@ -230,6 +213,6 @@ def report(score: dict, rendered) -> str:
     got = compare(score, rendered)
     if not got["passages"]:
         return "reference: no drop and no sung passage with drums in this score; nothing to compare"
-    head = (f"reference: {len(got['passages'])} passage(s) beside two human remixes, {len(got['said'])} difference(s). "
+    head = (f"examples (no pass mark): {len(got['passages'])} passage(s) beside two human remixes, {len(got['said'])} difference(s). "
             "Measured, not heard; parts are taken before buses and master; depth is not measured.")
     return "\n".join([head, *got["said"]])

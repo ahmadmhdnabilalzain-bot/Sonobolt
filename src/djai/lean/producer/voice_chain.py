@@ -29,7 +29,9 @@ STYLES = {"club": {"air": 0.5, "echo": -11.0, "room": -13.0, "duck": 2.0},
           "house": {"air": 0.0, "echo": -10.0, "room": -12.0, "duck": 1.5},
           "afro_house": {"air": -0.5, "echo": -8.0, "room": -9.0, "duck": 1.0},
           "amapiano": {"air": -1.0, "echo": -9.0, "room": -8.0, "duck": 0.0},
-          "reggaeton": {"air": 0.5, "echo": -13.0, "room": -14.0, "duck": 0.0}}
+          "reggaeton": {"air": 0.5, "echo": -13.0, "room": -14.0, "duck": 0.0},
+          # long sung parts with no drums over held low notes (the style's builder asked): more space, no kick to duck to
+          "future_rave": {"air": 0.5, "echo": -12.0, "room": -12.0, "duck": 0.0}}
 
 
 def singer(style: str = "house") -> dict:
