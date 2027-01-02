@@ -167,7 +167,7 @@ smooths its ordinary bend wheel by about 0.1 s and a riser landed 60 cents under
 Two ways, both in `doubling.py`; `lead_level.py` (instruments builder) decides which and how loud.
 
 - **Notes not sure** (a recorded hook): `"double": "band"` on the take, or `doubling.band`: the recording's own upper
-  band as a second layer, saturated and wide, and a pad on the chords. Measured with the checks of 382374ec: drop 1 of
+  band as a second layer, lightly compressed and wide, and a pad on the chords. Measured with the checks of 382374ec: drop 1 of
   store song 66 from +1.2 to +4 dB over the drums above 500 Hz, store song 99 from -1.1 to +3 dB.
 - **Notes sure**: `doubling.made(style, notes)` names the made sounds to try and the octave, `doubling.raised` writes the
   octave into a play. Plucked hook `synth.pluck_bright`, held hook `synth.reed_loud`, `future_rave` `lead.rave` first;
@@ -175,3 +175,16 @@ Two ways, both in `doubling.py`; `lead_level.py` (instruments builder) decides w
   of each sound's power, mono loses under 1 dB in any third octave. Not yet called by `lead_level.py` on this branch.
 
 Nobody has heard either.
+
+## A flute-like lead above the singer's loop: measured, NOT offered (2 January 2027)
+
+Asked for train 6: double a one-bar loop of the sung hook on an instrument, losing at most 0.03 singer clarity while
+standing no more than 6 dB under the voice. The closest recipe: `lead.flute` an octave up, strip = the style's lead
+chain, width 0.6, dynamic EQ 1 to 4 kHz keyed by the voice (range 8 dB, ratio 4, threshold -24), low-pass 1200 Hz,
+5.8 dB under the voice above 500 Hz. Clarity .643 to .603 (club), .645 to .611 (house); mono .59 and .32. `lead.vocal`
+the same way lost .05 and .045. Measured on store song 66, bar 25 (notes sure), looped 16 bars; bars 113 to 115 are
+not sure, so nothing may double them. Nobody has heard it.
+
+It is **not** in the agent's options and must not be added by us: the owner refused a sung line copied onto an
+instrument (DJAI-702, and `doubling.py`'s own rule "never under the singer"). Only the owner may open it again, after
+hearing it.
