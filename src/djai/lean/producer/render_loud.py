@@ -28,6 +28,7 @@ import numpy as np
 
 from ..mastering import HOP_S, hop_energy, integrated_lufs
 from . import limits
+from .devices_base import spread
 from .devices_master import attack_db, kicks_of
 from .render_parts import Clock
 
@@ -107,27 +108,52 @@ def _least_attack(had: float) -> float:
     return LEAST_ATTACK_DB if had >= LEAST_ATTACK_DB else had - 0.5
 
 
-def _spare(x: np.ndarray, out: np.ndarray, clock: Clock, sections: list) -> dict:
+class _Before:
+    """What the sections of the part going into the master are: read once for each part, however often the loop asks."""
+
+    def __init__(self):
+        self.part, self.got = None, {}
+
+    def now(self, x: np.ndarray) -> None:
+        """``x`` is the part going in from here on; what was read of another one is dropped."""
+        if x is not self.part:
+            self.part, self.got = x, {}
+
+    def of(self, read: Callable, x: np.ndarray, clock: Clock, section: dict):
+        key = (read, float(section["from"]), float(section["to"]))
+        if key not in self.got:
+            self.got[key] = read(x, clock, section)
+        return self.got[key]
+
+
+def _spare(x: np.ndarray, out: np.ndarray, clock: Clock, sections: list, before_: _Before | None = None) -> dict:
     """dB each limit of the sections still has to spare between ``x`` and ``out``, the tightest section's; under 0: past it."""
-    spare = {"peak over average": 99.0, "the attack floor": 99.0, "a quiet section": 99.0}
-    for s in sections:
+    known = before_ or _Before()
+    known.now(x)                                        # before the sections go side by side
+
+    def one(s: dict) -> list[tuple[str, float]]:
         if s["kind"] not in QUIET and s["kind"] != "drop":
-            continue
-        before, after = _peak_over_average(x, clock, s), _peak_over_average(out, clock, s)
+            return []
+        before, after = known.of(_peak_over_average, x, clock, s), _peak_over_average(out, clock, s)
         if before is None or after is None:
-            continue
+            return []
         if s["kind"] in QUIET:
-            spare["a quiet section"] = min(spare["a quiet section"], MOST_FLATTENED_DB - (before - after))
-            continue
-        spare["peak over average"] = min(spare["peak over average"], after - min(DROP_PEAK_OVER_AVERAGE_DB, before - MOST_FLATTENED_DB))
-        if (had := _attack(x, clock, s)) is not None and (has := _attack(out, clock, s)) is not None:
-            spare["the attack floor"] = min(spare["the attack floor"], has - _least_attack(had))
+            return [("a quiet section", MOST_FLATTENED_DB - (before - after))]
+        got = [("peak over average", after - min(DROP_PEAK_OVER_AVERAGE_DB, before - MOST_FLATTENED_DB))]
+        if (had := known.of(_attack, x, clock, s)) is not None and (has := _attack(out, clock, s)) is not None:
+            got.append(("the attack floor", has - _least_attack(had)))
+        return got
+
+    spare = {"peak over average": 99.0, "the attack floor": 99.0, "a quiet section": 99.0}
+    for found in spread(one, sections):
+        for name, db in found:
+            spare[name] = min(spare[name], db)
     return spare
 
 
-def _taken(x: np.ndarray, out: np.ndarray, clock: Clock, sections: list) -> float:
+def _taken(x: np.ndarray, out: np.ndarray, clock: Clock, sections: list, before_: _Before | None = None) -> float:
     """dB by which the worst section has lost more than it may between ``x`` and ``out`` (under 0: that much is to spare)."""
-    return -min(_spare(x, out, clock, sections).values())
+    return -min(_spare(x, out, clock, sections, before_).values())
 
 
 def under(sections: list) -> list[float]:
@@ -160,14 +186,15 @@ def master(mix: np.ndarray, clock: Clock, sections: list, asked: float, run: Cal
     y = _levelled(mix, clock, sections, gains)
     gain = asked - (top if y is mix else measure(y, clock.rate, clock.bpm)[0])
     alone = None                # what the master takes without its limiter: the clipper and the glue
+    known = _Before()           # the sections of ``y`` as it went in
     held = False                # by the sections, not by the limiter's cap
 
     def over(y: np.ndarray, out: np.ndarray, limiting: float) -> float:
         nonlocal alone
-        if limiting <= IDLE_DB or (worst := _taken(y, out, clock, sections)) <= 0:
+        if limiting <= IDLE_DB or (worst := _taken(y, out, clock, sections, known)) <= 0:
             return -1.0
         if alone is None:
-            alone = max(_taken(y, run(y, fixed_gain_db=-30.0)[0], clock, sections), 0.0)
+            alone = max(_taken(y, run(y, fixed_gain_db=-30.0)[0], clock, sections, known), 0.0)
         return worst - alone - (SPARE_DB if alone > 0.1 else 0.0)
 
     bore, broke, before, lost_before = None, None, None, None

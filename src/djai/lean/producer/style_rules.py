@@ -32,6 +32,16 @@ BASS_SR, FMIN, FMAX, QUIET_DB = 4000, 30.0, 250.0, 20.0
 
 
 def bass_line(material) -> np.ndarray | None:
+    """``_bass_read`` of the song, made once a run for its files (the pitch of a whole bass takes seconds); a copy each
+    time."""
+    held = forms.run_cache(material)
+    if "bass line" not in held:
+        held["bass line"] = _bass_read(material)
+    got = held["bass line"]
+    return None if got is None else got.copy()
+
+
+def _bass_read(material) -> np.ndarray | None:
     """MIDI pitch of the song's bass, one a sixteenth from song bar 1, against the song's tuning; NaN where it rests.
     None where the song has no bass part to read."""
     song = getattr(material, "song", None)
@@ -106,6 +116,8 @@ def _part(track: dict, score: dict) -> str | None:
 def _role(track: dict, score: dict) -> str:
     if "role" in track:
         return track["role"]
+    if "rhythm" in track:                   # a hand-drum layer, written out when the studio plays
+        return "percussion"
     part = _part(track, score)
     if part is not None:
         return "voice" if part in VOICE_PARTS else "song"
@@ -172,6 +184,53 @@ def _light(track: dict, score: dict, rules: dict) -> list[str]:
         out.append(f"{said}: compress the recording 2:1 at most")
     if (deep := (track.get("duck") or {}).get("depth_db", 0)) > light["most_duck_db"]:
         out.append(f"{said}: ducked {deep:g} dB; the recording bears 2 or 3 dB")
+    return out
+
+
+LEAD_GAP_BARS = 1.0         # no longer than this goes by in a drop with nothing leading, the drop's last bar excepted
+ONE_BARS = 0.25             # the lead is there on the drop's first beat (or from before it)
+
+
+def _led(score: dict, material) -> list[tuple[float, float]]:
+    """Where something leads: the singer singing (the song's phrases under his takes), a chop, a recording or an instrument that
+    leads or plays the song's tune."""
+    phrases = sorted(getattr(material, "phrases", None) or [])
+    out = []
+    for t in score["tracks"]:
+        sings, lead = _sings(t, score), _role(t, score) == "lead"
+        for p in t.get("play") or []:
+            if "take" in p:
+                if not (sings or lead):
+                    continue
+                a, b = p["take"]
+                heard = [(max(a, x), min(b, y)) for x, y in phrases if min(b, y) > max(a, x)] if sings and phrases else [(a, b)]
+                out += [(p["at"] + (x - a) * p.get("stretch", 1), p["at"] + (y - a) * p.get("stretch", 1)) for x, y in heard]
+            elif lead or str(t.get("sound", "")).startswith("chop.") or "tune" in p or "hook" in p:
+                out.append((p["from"], p["to"]))
+    return sorted(out)
+
+
+def _lead_gaps(score: dict, material) -> list[str]:
+    """A drop (the sections of kind "drop" in a row) starts with a lead and never goes more than a bar without one."""
+    runs, before = [], None
+    for s in score["sections"]:
+        if s["kind"] == "drop":
+            if before == "drop":
+                runs[-1][1] = s["to"]
+            else:
+                runs.append([s["from"], s["to"], s["name"]])
+        before = s["kind"]
+    led, out = _led(score, material), []
+    for a, b, name in runs:
+        if not any(x <= a + ONE_BARS and y > a + 1e-6 for x, y in led):
+            out.append(f"drop {name!r}: nothing leads on its first beat (bar {a:g}); the line, the chop or the riff starts there")
+        at = a
+        for x, y in led + [(b, b)]:
+            end = min(x, b - 1)
+            if end - at > LEAD_GAP_BARS + 1e-6:
+                out.append(f"drop {name!r}: nothing leads from bar {at:g} to {end:g}, more than a bar; the singer, a chop or an "
+                           "instrument answering him goes there")
+            at = max(at, y)
     return out
 
 
@@ -283,6 +342,26 @@ def _on_song_chords(track: dict, score: dict, material, a: float, b: float, root
                 long += length
                 good += length * (int(round(midi(pitch))) % 12 in ({chord[0]} if root else chord[1]))
     return bool(long) and good >= TONES_SHARE * long
+
+
+def _build_layers(score: dict, most: int) -> list[str]:
+    """A build holds at most ``most`` tonal layers of ours at a time: chords, a pad, the riff. The song's own takes and a
+    doubling under one are not counted."""
+    ours = [t for t in score["tracks"] if "sound" in t and _part(t, score) is None and _role(t, score) in ("chords", "texture", "lead")]
+    out = []
+    for s in score["sections"]:
+        if s["kind"] != "build":
+            continue
+        spans = [(t["name"], max(x, s["from"]), min(y, s["to"])) for t in ours for p in _plays(t, s["from"], s["to"])
+                 if ("notes" in p or "tune" in p) and "under" not in p for x, y in [_span(p)]]
+        points = sorted({v for _, x, y in spans for v in (x, y)})
+        for a, b in zip(points, points[1:]):
+            together = sorted({name for name, x, y in spans if x <= a + 1e-9 and y >= b - 1e-9})
+            if len(together) > most:
+                out.append(f"{' and '.join(repr(n) for n in together)} play together in {s['name']!r} ({_bars(a, b)}): one tonal layer "
+                           "in a build (chords, a pad or the riff), never two at once")
+                break
+    return out
 
 
 def _under(score: dict, material, rules: dict, balance: dict) -> list[str]:
@@ -532,7 +611,10 @@ def faults(score: dict, material, line: np.ndarray | None = None) -> list[str]:
         return out
     if "drop_lead" in rules:
         out += _drops(score, material, rules, style.balance)
+        out += _lead_gaps(score, material)
     out += _under(score, material, rules, style.balance)
+    if "build_tonal_layers" in rules:
+        out += _build_layers(score, rules["build_tonal_layers"])
     if "bass_line_match" in rules:
         out += _bass(score, material, rules, bass_line(material) if line is None else line)
     if rules.get("bass_with_beat"):
