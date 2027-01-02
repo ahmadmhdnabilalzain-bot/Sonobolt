@@ -17,7 +17,8 @@ if not hasattr(styles, "style"):     # styles.py is another builder's; without i
 
 RATE, BPM, SWING = 44100, 113.0, 0.1
 STEP = 60.0 / BPM / 4
-VOICES = {"kick": "kick", "clap": "clap", "snare.rim": "rim", "perc": "perc_hi", "shaker": "shaker", "hat.open": "ohat", "hat": "hat"}
+VOICES = {"kit.amapiano_kick": "kick", "kit.amapiano_clap": "clap", "snare.rim": "rim", "kit.amapiano_perc": "perc_hi",
+          "kit.amapiano_shaker": "shaker", "hat.open": "ohat", "kit.amapiano_hat": "hat"}
 ROOT = 33      # A1, the chord root the log drum phrases are tried on
 DEGREE = {d: s for d, s in zip(styles.DEGREES, (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12))}
 
@@ -87,7 +88,7 @@ def test_it_holds_what_was_asked_for():
     for role in styles.DRUMS:
         assert len([p for p in s.drums if p.role == role and not p.fill]) >= 4, role
         assert any(p.fill for p in s.drums if p.role == role), role
-    assert len([p for p in s.drums if p.sound == "shaker" and not p.fill]) >= 4
+    assert len([p for p in s.drums if p.sound == "kit.amapiano_shaker" and not p.fill]) >= 4
     assert len(s.bass["patterns"]) >= 8 and all(2 <= c.bars <= 4 for c in s.bass["patterns"])
     assert len(s.arrangements) >= 3
     for c in s.bass["patterns"]:                          # a phrase leaves room: fewer than half of its sixteenths start a note
@@ -189,3 +190,98 @@ def test_the_drum_bus_is_set_in_the_table_and_no_clipper_takes_over_two_db():
     assert len(clips) == 1 and clips[0]["relative"] and -2 <= clips[0]["ceiling_db"] < 0
     assert any(d["kind"] == "compressor" and d["ratio"] >= 3 for d in strip)
     assert styles.problems("amapiano") == []
+
+
+def test_the_drum_bus_gives_back_its_level():
+    import tomllib
+
+    bus = tomllib.loads((styles.FOLDER / "amapiano.toml").read_text(encoding="utf-8"))["drum_bus"]
+    assert next(d for d in bus["strip"] if d["kind"] == "compressor")["makeup_db"] >= 5        # the strip takes about 7 dB
+
+
+def test_it_names_the_forms_the_draft_chooses_among_and_reads_whole():
+    assert styles.style("amapiano").forms[0] == "verses held back" and len(styles.style("amapiano").forms) >= 3
+    assert styles.problems("amapiano") == []
+
+# ------------------------------------------------------------------------------- the draft plays the log drum, not the song's bass
+def _log(**more):
+    from test_lean_producer_draft import drafted
+
+    got = drafted("amapiano", **more)
+    return got["score"], [t for t in got["score"]["tracks"] if str(t.get("sound")).startswith("bass.log")]
+
+
+def test_the_draft_writes_the_log_drum_from_the_style_phrases_and_no_other_bass():
+    score, log = _log(mix=lambda *a: None)
+    assert len(log) == 1 and log[0]["role"] == "bass" and "bass_line" not in score
+    assert not [t for t in score["tracks"] if t.get("role") == "bass" and t is not log[0]]
+    pitches = [n[3] for p in log[0]["play"] for n in p["notes"]]
+    assert pitches and min(pitches) >= 28 and max(pitches) <= 52                 # the log drum's own range
+    assert log[0]["level"] == 3.0                                                # the kick tool's answer for the bass
+
+
+def test_the_log_drum_plays_every_section_that_has_a_bass_and_leaves_before_a_drop():
+    score, log = _log(mix=lambda *a: None)
+    plays = log[0]["play"]
+    for s in score["sections"]:
+        here = [p for p in plays if p["from"] == s["from"]]
+        silent = s["kind"] == "build" or "no bass" in s.get("why", "")
+        assert bool(here) != silent, s["name"]
+    for s, after in zip(score["sections"], score["sections"][1:]):
+        for p in plays:
+            if p["from"] == s["from"] and after["kind"] == "drop" and s["kind"] != "drop":   # a drop runs into the next
+                last = max((n[0] - 1) + (n[1] - 1) / 16 for n in p["notes"])
+                assert last < p["bars"] - 1                                       # the bar before the drop is empty (gap = 1)
+
+
+def test_another_song_gets_other_log_drum_phrases(monkeypatch):
+    from djai.lean.producer import styles as loaded
+
+    def rhythms(number):
+        monkeypatch.setattr(loaded, "_number", lambda material: number)
+        _, log = _log(mix=lambda *a: None)
+        return [[(n[0], n[1]) for n in p["notes"]] for p in log[0]["play"]]
+
+    assert rhythms(0) != rhythms(1)
+
+
+def test_under_the_singer_the_log_drum_keeps_a_verse_phrase_not_the_tease(monkeypatch):
+    from djai.lean.producer import draft, forms
+
+    real = forms.plan
+
+    def quiet(*a, **k):
+        made = real(*a, **k)
+        for s in made["sections"]:
+            s["energy"] = 0.2                                      # a break as the forms write it: very quiet, still sung
+        return made
+
+    monkeypatch.setattr(draft.forms, "plan", quiet)
+    from test_lean_producer_draft import drafted
+
+    got = drafted("amapiano", mix=lambda *a: None)
+    assert "tease" not in next(c["answer"] for c in got["choices"] if c["what"] == "bass")
+
+
+def test_the_draft_levels_the_log_drum_from_the_low_end(monkeypatch):
+    from djai.lean.producer import bass_line, draft
+
+    asked = []
+
+    def measured(score, material, render=None, names=bass_line.OWN):
+        asked.append(names)
+        tracks = [{**t, "moves": {"level": [[1, 2.0]]}, "why": "set from the low end"} if t["name"] in names else t
+                  for t in score["tracks"]]
+        return {**score, "tracks": tracks}, ["verse: +2 dB"]
+
+    monkeypatch.setattr(draft.bass_line, "levelled", measured)
+    score, log = _log(mix=lambda *a: None)
+    assert asked == [(log[0]["name"],)] and log[0]["moves"] == {"level": [[1, 2.0]]}
+
+
+def test_the_bass_tool_levels_a_track_of_another_name():
+    from djai.lean.producer import bass_line
+
+    score = {"tracks": [{"name": "log drum", "play": [{"from": 1}]}], "sections": []}
+    assert bass_line.levelled(score, None, names=("log drum",), render=lambda *a: (_ for _ in ()).throw(RuntimeError("no audio")))[1] \
+        == ["bass not levelled: RuntimeError: no audio"]

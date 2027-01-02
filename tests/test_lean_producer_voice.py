@@ -302,3 +302,61 @@ def test_a_cut_point_never_falls_inside_a_breath():
     s.__dict__["_producer_breaths"] = {"voice": [(a + 882, b - 882, a, b)]}
     assert len(x) and not any(1.8 < bar < 2.35 for bar in voice.cut_points(s)) and voice.cut_points(s)
 
+
+
+def test_the_quiet_marks_and_cut_points_of_a_voice_are_read_once_a_song(monkeypatch, tmp_path):
+    """Every take edge a form tries asks them: read anew from the whole voice each time, one plan of song 99 took 68 s."""
+    made = song(notes=((1, 1, 2, 220), (2, 1, 2, 247), (3, 1, 2, 262), (5, 1, 2, 220)), folder=tmp_path)
+    plain = (voice.cut_points(made), voice.snap(made, 1.25, 4.5), voice._edges(made, "voice", R, 3 * R))
+    read, real = [], voice.hush
+    monkeypatch.setattr(voice, "hush", lambda x, under_db=30.0: (read.append(len(x)), real(x, under_db))[1])
+    again = (voice.cut_points(made), voice.snap(made, 1.25, 4.5), voice._edges(made, "voice", R, 3 * R))
+    assert again == plain and len(made.audio["mix"]) not in read
+    again[0].clear()                                                # what is handed out is the caller's own
+    assert voice.cut_points(made) == plain[0]
+
+
+def test_no_silent_frame_is_transformed_in_the_search_for_breaths(monkeypatch):
+    """A frame 45 dB under the voice can neither be a breath nor the singing after one; the separated voice of a song is
+    silent for much of it, and reading every frame made one form plan of song 99 six seconds longer."""
+    s, _, _ = breathy()
+    x = s.audio["vocals"]
+    padded = np.concatenate((x, np.zeros_like(x), np.zeros_like(x), np.zeros_like(x)))
+    plain = voice.breaths(x)
+    rows, real = [], voice.fft.rfft
+    monkeypatch.setattr(voice.fft, "rfft", lambda a, *more, **named: (rows.append((len(a), named.get("workers"))), real(a, *more, **named))[1])
+    assert voice.breaths(padded) == plain and plain
+    assert sum(n for n, _ in rows) <= len(x) // (R // 100) + 1 and {w for _, w in rows} == {-1}      # on every core
+
+
+def test_the_two_channels_are_averaged_to_the_same_bits_without_the_slow_way():
+    x = np.random.default_rng(0).normal(0, 0.3, (5000, 2)).astype(np.float32)
+    assert np.array_equal(voice._mono(x), x.mean(axis=1)) and voice._mono(x).dtype == np.float32
+    assert np.array_equal(voice._mono(x[:, :1]), x[:, 0])
+
+
+def test_every_take_of_a_voice_fades_in_and_out_and_a_piece_is_cut_at_word_edges():
+    s = song(bpm=120, bars=6, notes=[(2, 1, 2.0, 262), (3, 1, 3.0, 294)])
+    out = voice.take(s, "voice", 2.0, 3.0, 120)                               # cut on the note's first sample
+    assert abs(out[0]).max() < 0.01 * np.abs(out).max() and np.abs(out[-44:]).max() < 0.01 * np.abs(out).max()
+    played = voice.take(s, "voice", 1.75, 2.75, 120)
+    ends = (4410, 4410 + len(played))
+    assert not [e for e in voice.hard_edges(np.pad(played, ((4410, 4410), (0, 0)))) if min(abs(e - x) for x in ends) < 2205]
+    assert voice.cut_clean(s, 1.75, 2.75) and not voice.cut_clean(s, 2.25, 2.75) and not voice.cut_clean(s, 1.75, 3.25)
+
+
+def test_a_consonant_at_the_very_start_of_a_take_keeps_its_attack_and_its_place():
+    s = song(bpm=120, bars=6, notes=[(2, 1, 2.0, 262)])
+    at = int(s.at(2.0))
+    burst = (0.25 * np.random.default_rng(1).standard_normal(int(0.03 * R))).astype(np.float32)
+    s.audio["vocals"][at - 0:at + len(burst)] += burst[:, None]
+    x = voice._kept(s, "voice")[0]
+    got, lead = voice.laid(s, "voice", 2.0, 3.0, 120)
+    assert abs(lead - 0.015 * R) < 2
+    level = lambda y: 20 * np.log10(np.sqrt(np.mean(np.square(y))) + 1e-12)
+    assert abs(level(got[lead:lead + 441]) - level(x[at:at + 441])) < 1.0
+    assert np.abs(got[lead:lead + 4410] - x[at:at + 4410]).max() < 0.02          # in its place to the sample
+    s.audio["vocals"][at - int(0.5 * R):at] += tone(0.5, 330)[:int(0.5 * R)]        # another word before it: nothing read there
+    s.__dict__.pop("_producer_voice"), s.__dict__.pop("_producer_fine")
+    assert voice.laid(s, "voice", 2.0, 3.0, 120)[1] == 0
+

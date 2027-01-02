@@ -63,26 +63,66 @@ def share_after(score, parts, answer, partner=None):
 
 
 def test_a_lead_that_stands_high_enough_is_not_moved():
-    for share in (3.5, 8.0, 14.0):
+    for share in (3.5, 8.0, 10.0):
         score, parts = made(share)
         got = ll.lead_level(score, parts, R, DROP)
         assert got["moves"] == [] and not got["fault"] and got["share_db"] == pytest.approx(share, abs=0.1)
-    assert "only a remark" in got["say"]
 
 
-def test_first_the_covering_drums_give_way_then_the_lead_comes_up_to_3_5_db():
+def test_a_lead_far_over_the_drums_is_brought_down_unless_the_style_lets_it_stand_alone(monkeypatch):
+    for share, down in ((14.0, 4.2), (19.0, 9.2)):
+        score, parts = made(share)
+        got = ll.lead_level(score, parts, R, DROP)
+        assert got["moves"] == [{"step": "level", "track": "hook", "level_db": -down}] and not got["fault"]
+        assert share_after(score, parts, got) == pytest.approx(share - down, abs=0.1) and got["after_db"] <= 10.0
+    monkeypatch.setattr(ll, "_stands_alone", lambda score: True)
+    got = ll.lead_level(*made(14.0), R, DROP)
+    assert got["moves"] == [] and "stand alone" in got["say"]
+
+
+def test_parts_are_read_on_both_channels_not_as_their_sum():
+    score, parts = made(4.0)
+    parts["hook"] = parts["hook"] * np.array([1.0, -1.0])                  # wide: its mono sum is nothing
+    got = ll.lead_level(score, parts, R, DROP)
+    assert got["share_db"] == pytest.approx(4.0, abs=0.1) and got["moves"] == []
+
+
+def test_a_lead_with_notes_that_stays_short_takes_the_next_card_that_would_reach(monkeypatch):
+    def tone(low, high):                              # the renderer evens loudness: what differs is where it lies
+        def make(events, rate, values):
+            t = np.arange(rate) / rate
+            return np.repeat((low * np.sin(2 * np.pi * 200 * t) + high * np.sin(2 * np.pi * 2000 * t))[:, None], 2, 1)
+        return make
+
+    sounds = {name: ll.sound_registry.Sound(name, "notes", "lead", "a stand-in", tone(*parts_), "own synth")
+              for name, parts_ in (("lead.now", (0.5, 0.05)), ("lead.dull", (0.5, 0.06)), ("synth.bright", (0.0, 0.5)))}
+    sounds["zither.qanun"] = ll.sound_registry.Sound("zither.qanun", "notes", "lead", "a recording", tone(0.0, 0.7), "CC0")
+    monkeypatch.setattr(ll.sound_registry, "sounds", lambda: sounds)
+    monkeypatch.setattr(ll.instrument_fit, "best", lambda material, *a, **k: [])
+    score, parts = made(-5.0, drums=noise(8000, 14000))
+    score |= {"bpm": 124, "style": "club"}
+    score["tracks"][0] |= {"sound": "lead.now", "play": [{"notes": [[1, 1, 4, "C4", 0.8]], "bars": 1, "from": 5, "to": 9}]}
+    got = ll.lead_level(score, parts, R, DROP, types.SimpleNamespace(figure=None, tunes={}))
+    assert [c["sound"] for c in got["cards"]] == ["synth.bright", "zither.qanun"]      # a made lead: made first
+    assert got["cards"][0]["share_db"] > 3.5 and not got["fault"]
+    assert "lead.dull" not in [c["sound"] for c in got["cards"]] and got["double"] is None
+    hook = ll.apply(score, got)["tracks"][0]
+    assert hook["sound"] == "synth.bright" and hook["play"] == score["tracks"][0]["play"]
+
+
+def test_first_the_covering_drums_give_way_then_the_lead_comes_up_to_3_db():
     score, parts = made(1.0)
     got = ll.lead_level(score, parts, R, DROP)
     bell, level = got["moves"]
     assert bell["track"] == "clap" and bell["bell"] == {"hz": 2000.0, "db": -2.0, "q": 1.0}
     assert level["track"] == "hook" and 0 < level["level_db"] < 2.5 and not got["thin"]
-    assert got["after_db"] == pytest.approx(3.5, abs=0.15) and share_after(score, parts, got) == pytest.approx(3.5, abs=0.15)
+    assert got["after_db"] == pytest.approx(3.2, abs=0.15) and share_after(score, parts, got) == pytest.approx(3.2, abs=0.15)
 
 
 def test_the_raise_is_up_to_4_db_on_top_of_what_the_score_has():
     score, parts = made(0.0, drums=noise(8000, 14000), level=3.0)
     got = ll.lead_level(score, parts, R, DROP)
-    assert got["moves"] == [{"step": "level", "track": "hook", "level_db": 3.5}] and not got["fault"]
+    assert got["moves"] == [{"step": "level", "track": "hook", "level_db": 3.2}] and not got["fault"]
     score["tracks"][0]["moves"] = {"level": [[1, 0.0], [5, 3.0, "hold"], [9, 0.0, "hold"]]}       # 3 dB of the 4 are used
     got = ll.lead_level(score, parts, R, DROP)
     assert got["moves"] == [{"step": "level", "track": "hook", "level_db": 1.0}] and got["fault"]
@@ -252,3 +292,33 @@ def test_a_made_lead_with_notes_gets_the_synth_builder_s_double(monkeypatch):
     found = ll._partners(score, score["tracks"][:1], DROP, types.SimpleNamespace(figure=None, tunes={}))
     assert [t["sound"] for t in found] == ["synth.pluck_bright", "synth.reed_loud"]          # plucked: the pluck first
     assert [n[3] for n in found[0]["play"][0]["notes"]] == [72, 76] and found[0]["name"] == "lead double drop 1"   # an octave up
+
+
+def test_the_band_stops_at_the_aim_unless_the_tone_still_falls_clearly():
+    share = lambda g: 5.5 + g                                       # each dB of the band is a dB of the share
+    gain, why = ll._band_gain(share, lambda g: 30.0)                # the tone does not care
+    assert gain == pytest.approx(-2.3, abs=0.11) and why == "stopped at the aim"
+    gain, why = ll._band_gain(share, lambda g: 30.0 - 2 * g)       # a louder band mends it: 2 dB a step
+    assert gain == 0.0 and "still fell" in why
+    gain, why = ll._band_gain(share, lambda g: 30.0 - 0.5 * g)     # too little to pay for it
+    assert gain == pytest.approx(-2.3, abs=0.11)
+    assert ll._band_gain(lambda g: 2.0 + g, lambda g: 30.0) == (0.0, "at the synth builder's level")
+
+
+def test_a_drop_without_a_lead_says_so_and_moves_nothing():
+    score, parts = made(1.0)
+    score["tracks"][0] |= {"role": "chords", "play": [{"pattern": "x", "from": 5, "to": 9}]}
+    got = ll.lead_level(score, parts, R, DROP)
+    assert got["moves"] == [] and "no lead in this drop" in got["say"] and not got["fault"]
+
+
+def test_the_made_lead_this_song_gets_is_tried_first(monkeypatch):
+    monkeypatch.setattr(ll.instrument_fit, "best", lambda material, *a, **k: [])
+    monkeypatch.setattr(ll.tone_sets, "card", lambda material: ll.tone_sets.Card(7, low=60, high=64))
+    monkeypatch.setattr(ll.tone_sets, "choose", lambda style, card: {"lead": "synth.reed_loud", "pad": "pad.atmos"})
+    score, _ = made(0.0)
+    score |= {"bpm": 124, "style": "club"}
+    score["tracks"][0] |= {"sound": "lead.supersaw", "play": [{"notes": [[1, 1, 2, "C4", 0.8], [1, 5, 2, "E4", 0.8]], "bars": 1,
+                                                               "from": 5, "to": 9}]}
+    found = ll._partners(score, score["tracks"][:1], DROP, types.SimpleNamespace(figure=None, tunes={}))
+    assert [t["sound"] for t in found][:2] == ["synth.reed_loud", "synth.pluck_bright"]

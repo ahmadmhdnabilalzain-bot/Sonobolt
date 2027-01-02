@@ -229,11 +229,26 @@ def ranked(song, material=None, n: int = 3) -> list[dict]:
     return out
 
 
+ON_BEAT = 0.12                     # beats: a chop's first syllable this near a beat is on it
+
+
+def on_beat(song, a: float, b: float) -> bool:
+    """Does the voice between song bars ``a`` and ``b`` start on a beat (its first syllable within ``ON_BEAT``)? A short
+    piece that is played again and again starts on the beat or stays out, else it drags against the kick."""
+    lo, hi = song.at(a), song.at(b)
+    first = next((o for o in voice._kept(song, "voice")[2] if lo <= o < hi), None)
+    if first is None:
+        return False
+    off = ((first - song.beat0) / (60.0 * voice.RATE / song.bpm)) % 1
+    return bool(min(off, 1 - off) <= ON_BEAT)
+
+
 def pieces(song, line: dict, n: int = 3, material=None) -> list[dict]:
     """Up to ``n`` one-bar pieces: first the best inside ``line``, then the best elsewhere that do not overlap it; two-bar
-    ones where the singer never stops within a bar."""
+    ones where the singer never stops within a bar. Only pieces that start on a beat (``on_beat``) and are cut at word edges
+    (``voice.cut_clean``)."""
     ranked(song, material, n=1)                                                       # reads the lines once
-    every = song.__dict__["_producer_lines"]
+    every = [p for p in song.__dict__["_producer_lines"] if on_beat(song, p["from"], p["to"]) and voice.cut_clean(song, p["from"], p["to"])]
     longest = next((most for most in PIECE if any(p["to"] - p["from"] <= most for p in every)), 0)
     short = sorted((p for p in every if p["to"] - p["from"] <= longest),
                    key=lambda p: (not p["from"] >= line["from"] - 0.05 or not p["to"] <= line["to"] + 0.05, -p["score"], p["from"]))

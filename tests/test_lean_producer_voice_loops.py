@@ -16,10 +16,10 @@ HOOK = ((1, 1, 0.9, 262), (1, 2, 0.9, 294), (1, 3, 0.9, 330), (1, 4, 1.4, 392)) 
 OTHER = ((0, 1, 0.9, 220), (0, 2.5, 2.2, 233))
 
 
-def sung_song():
+def sung_song(more: tuple = ()):
     notes = [(bar + start - 1, beat, beats, hz) for start in (2, 8, 14) for bar, beat, beats, hz in HOOK]
     notes += [(5 + bar, beat, beats, hz) for bar, beat, beats, hz in OTHER] + [(11, 2, 1.1, 247), (11, 3.5, 1.0, 208)]
-    return song(bpm=120, bars=18, notes=notes)
+    return song(bpm=120, bars=18, notes=notes + list(more))
 
 
 def test_the_repeated_line_ranks_first_and_every_line_is_cut_in_a_breath():
@@ -46,7 +46,7 @@ class Known:
 
 @needs_rubberband
 def test_every_shape_goes_into_a_score_as_it_is():
-    s = sung_song()
+    s = sung_song(more=((17, 1, 2.5, 349),))                                   # a short line that starts on a beat
     line = voice_loops.ranked(s)[0]
     made = voice_loops.shapes(s, line, drop=17, material=Known())
     assert set(voice_loops.SHAPES) == set(made)
@@ -161,3 +161,10 @@ def test_near_equal_scores_give_way_to_the_hook_then_to_what_returns_most():
     assert voice_loops.ranked(s, n=2)[0]["from"] == 1
     assert voice_loops._sentence([(1.0, 3.0)], 1.0, 3.0) == "a whole sentence" and "piece" in voice_loops._sentence([(1.0, 3.0)], 2.0, 3.0)
     assert "la la" not in voice_loops.table([dict(line(1, 5.0), words="la la")], words=False)
+
+
+def test_a_short_piece_starts_on_the_beat_or_stays_out():
+    s = song(bpm=120, bars=8, notes=[(2, 1, 1.5, 262), (4, 2.5, 1.5, 294)])          # on beat 1; on the "and" of beat 2
+    assert voice_loops.on_beat(s, 1.75, 2.75) and not voice_loops.on_beat(s, 4.0, 5.0) and not voice_loops.on_beat(s, 6, 7)
+    assert all(voice_loops.on_beat(s, p["from"], p["to"]) and p["from"] < 3 for p in voice_loops.pieces(s, {"from": 4.0, "to": 5.0}))
+
