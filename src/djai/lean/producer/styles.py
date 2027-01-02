@@ -457,7 +457,7 @@ RULES = {"drop_lead": _texts, "layer_under_db": lambda x: _num(x, 0, 30), "light
          and _num(x.get("most_ratio"), 1, 20) and _num(x.get("most_duck_db"), 0, 40), "under_singer_db": lambda x: _range(x, 0, 30),
          "new_chords": lambda x: _texts(x) and set(x) <= set(score.KINDS), "bass_line_match": lambda x: _num(x, 0, 1),
          "bass_with_beat": lambda x: isinstance(x, bool), "build_least_bars": lambda x: _num(x, 1, 64), "build_growing": lambda x: _num(x, 0, 6),
-         "lines_kept": lambda x: _num(x, 0, 1), "first_drop_latest": lambda x: _num(x, 8, 128)}
+         "lines_kept": lambda x: _num(x, 0, 1), "first_drop_latest": lambda x: _num(x, 8, 128), "lead_alone": lambda x: isinstance(x, bool)}
 
 
 def _rules(data: dict) -> list[str]:
