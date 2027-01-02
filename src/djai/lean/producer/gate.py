@@ -545,6 +545,15 @@ def said(rules: list[Rule], found: dict, name: str) -> str:
     return "\n".join(out + [f"  false alarm: {FALSE_ALARM}"] + [f"  limit: {x}" for x in LIMITS])
 
 
+def drops_of(score: dict) -> list[float]:
+    """Seconds of the drops a score holds: the first section of each run of "drop", and where a build leads to some runs, only
+    those (a turn or a sung drop goes on a drop; it is not a new one)."""
+    sections = score["sections"]
+    runs = [i for i, s in enumerate(sections) if s["kind"] == "drop" and (i == 0 or sections[i - 1]["kind"] != "drop")]
+    built = [i for i in runs if i and sections[i - 1]["kind"] == "build"]
+    return [round((sections[i]["from"] - 1) * 240 / score["bpm"], 2) for i in built or runs]
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("file")
@@ -552,10 +561,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--bpm", type=float)
     ap.add_argument("--drop", type=float, nargs="+", help="seconds of the first drop, or of every drop (then no others are looked for)")
     ap.add_argument("--style")
+    ap.add_argument("--score", type=Path, help="the score it was rendered from: gives --bpm, --drop and --style where left out")
     ap.add_argument("--ours", action="store_true", help="the file is one we made: loudness and true peak are rules for it, not remarks")
     ap.add_argument("--stems", type=Path)
     ap.add_argument("--json", type=Path)
     a = ap.parse_args(argv)
+    if a.score:
+        score = json.loads(a.score.read_text(encoding="utf-8"))
+        a.bpm, a.drop, a.style = a.bpm or score["bpm"], a.drop or drops_of(score), a.style or score.get("style")
     key = key_of(a.original) if a.original else None
     rules, found = judge(read(a.file), bpm=a.bpm, drop=a.drop, style=a.style, key=key, stems=a.stems, path=a.file, ours=a.ours)
     sys.stdout.write(said(rules, found, Path(a.file).name) + "\n")

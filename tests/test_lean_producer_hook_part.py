@@ -105,6 +105,7 @@ def test_the_style_s_list_picks_among_what_fits_the_song(monkeypatch):
     fits(monkeypatch, ("strings.violin", 1), ("zither.qanun", 1))
     assert written({"sounds": ["zither.qanun"], "octave": [0, 1]}) == ("zither.qanun", 1, {"loose": 0.1})
     assert written(None)[0] == "strings.violin"
+    assert written({"sounds": ["zither.qanun", "strings.violin"], "octave": [0, 1]})[0] == "zither.qanun"    # the list's order
 
 
 def test_the_style_s_first_ready_sound_where_the_fit_names_none_of_them(monkeypatch):

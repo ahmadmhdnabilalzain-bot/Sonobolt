@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from djai.lean.producer import agent, draft, forms, hook_part, instrument_fit, score as scores, sound_registry, style_rules, styles
+from djai.lean.producer import agent, draft, engineer, material as material_module, forms, gate, hook_part, instrument_fit, score as scores, sound_registry, style_rules, styles
 
 FORM = "built drops"
 
@@ -493,3 +493,73 @@ def test_a_first_mix_that_cannot_be_rendered_is_said(monkeypatch):
     before = json.dumps(score)
     draft._first_mix(said, song(), score)
     assert json.dumps(score) == before and "no audio here" in said.not_known[0]["why"]
+
+
+def test_the_engineer_command_takes_the_score_as_the_draft_saves_it(tmp_path, monkeypatch):
+    saved, seen, real = tmp_path / "score.json", [], agent.written_out
+    saved.write_text(json.dumps(drafted("house")["score"]))
+
+    def written(score, material=None):                      # the bass line needs audio: only that it was asked for is kept
+        out = real({k: v for k, v in score.items() if k != "bass_line"})
+        return {**out, "with_the_material": material is not None}
+
+    monkeypatch.setattr(agent, "written_out", written)
+    monkeypatch.setattr(material_module, "load", lambda folder: song())
+    monkeypatch.setattr(engineer, "render", lambda score, material: seen.append(score))
+    monkeypatch.setattr(engineer.standards, "measure", lambda score, rendered: {})
+    monkeypatch.setattr(engineer, "summary", lambda got: {})
+    monkeypatch.setattr(engineer, "improve", lambda score, material, **more: {
+        "score": score, "measured": {}, "weights": [], "notes": [], "faults": [], "report": "done"})
+    assert engineer.main(["folder", str(saved), str(tmp_path / "out")]) == 0
+    assert seen[0]["with_the_material"] is True
+    assert not [p for t in seen[0]["tracks"] for p in t.get("play", []) if "comp" in p]
+
+
+def test_the_gate_reads_tempo_drops_and_style_from_the_score(tmp_path, monkeypatch, capsys):
+    kinds = [("build", 1), ("drop", 9), ("drop", 17), ("break", 25), ("build", 33), ("drop", 41), ("break", 49), ("drop", 57)]
+    saved = tmp_path / "score.json"
+    saved.write_text(json.dumps({"bpm": 120, "style": "house", "sections": [{"kind": k, "from": a, "to": a + 8} for k, a in kinds]}))
+    asked = []
+    monkeypatch.setattr(gate, "read", lambda path: None)
+    monkeypatch.setattr(gate, "judge", lambda audio, **more: asked.append(more) or ([], {"drops_s": [1]}))
+    monkeypatch.setattr(gate, "said", lambda *a: "")
+    gate.main(["mix.flac", "--score", str(saved)])
+    assert (asked[0]["bpm"], asked[0]["drop"], asked[0]["style"]) == (120, [16.0, 80.0], "house")   # the drops a build leads to
+    gate.main(["mix.flac", "--score", str(saved), "--bpm", "121", "--style", "club"])
+    assert (asked[1]["bpm"], asked[1]["style"]) == (121.0, "club")
+
+
+def test_a_take_the_form_starts_before_bar_one_starts_at_bar_one(monkeypatch):
+    real = draft.forms.plan
+
+    def plan(name, material, length=None, bpm=None, **more):
+        made = real(name, material, length, bpm, **more)
+        first = next(s for s in made["sections"] if s["takes"])
+        first["takes"].insert(0, {"part": "voice", "take": [0.125, 1.356], "at": first["from"]})
+        first["takes"].insert(1, {"part": "voice", "take": [0.125, 0.9], "at": first["from"]})
+        return made
+
+    monkeypatch.setattr(draft.forms, "plan", plan)
+    got = drafted()
+    assert playable(got["score"], song()) == []
+    takes = [p for t in got["score"]["tracks"] for p in t["play"] if "take" in p and p["take"][0] <= 1]
+    at = next(s for s in real(FORM, song(), "full", 124)["sections"] if s["takes"])["from"]
+    assert [(p["take"], p["at"]) for p in takes if p["take"] == [1, 1.356]] == [([1, 1.356], at + 0.875)]
+    assert all(p["take"][0] >= 1 for p in takes)
+
+
+def test_a_variant_nobody_named_is_the_style_tool_s_pick(monkeypatch):
+    asked = []
+    name = next(iter(styles._variants(styles._read("house"))))
+
+    def propose(style, material):
+        asked.append(style)
+        return [(name, "its words ask for it")]
+
+    monkeypatch.setattr(draft.styles, "propose_variant", propose)
+    got = drafted("house")
+    assert got["score"]["variant"] == name and asked[0] == "house"             # the style rules ask too, later
+    line = next(x for x in got["choices"] if x["what"] == "variant")
+    assert line["tool"] == "styles" and "its words ask for it" in line["answer"]
+    given = drafted("house", variant=name)
+    assert given["score"]["variant"] == name and not [x for x in given["choices"] if x["what"] == "variant"]

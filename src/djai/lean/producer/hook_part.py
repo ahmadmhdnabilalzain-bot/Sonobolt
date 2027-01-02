@@ -72,16 +72,16 @@ def _wants_the_hook(section: dict) -> bool:
 
 def _instrument(material, score: dict, wanted: dict | None = None) -> tuple[str, dict, int]:
     """``(sound, the track's values, octave)``. ``instrument_fit``'s first; where the style's own list is given (``wanted``:
-    ``sounds``, ``octave`` the register it allows), the fit's first that is on it, else its first ready sound, and the
-    octave held inside the register. Where neither answers: the first ready sound the style file lists."""
+    ``sounds`` in its order, ``octave`` the register it allows), the first on it that the fit names, else the first that is
+    ready, and the octave held inside the register. Where neither answers: the first ready sound the style file lists."""
     known = sound_registry.sounds()
     found = instrument_fit.best(material, most=len(known)) if wanted else instrument_fit.best(material)
     low, high = (wanted or {}).get("octave") or (-2, 2)
     held = lambda octave: min(max(octave, low), high)
     if wanted:
-        for row in found:
-            if row["sound"] in wanted["sounds"]:
-                return row["sound"], row["values"], held(row["octave"])
+        fitting = {row["sound"]: row for row in found}
+        if name := next((n for n in wanted["sounds"] if n in fitting), None):
+            return name, fitting[name]["values"], held(fitting[name]["octave"])
         if name := next((n for n in wanted["sounds"] if n in known and known[n].ready()), None):
             return name, {}, held(0)
     if found:

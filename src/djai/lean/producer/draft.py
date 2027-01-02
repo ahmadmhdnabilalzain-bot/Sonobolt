@@ -64,6 +64,11 @@ def _takes(said: _Said, plan: dict) -> tuple[list, list]:
     rows, hook_takes = {}, []
     for s in plan["sections"]:
         for t in s["takes"]:
+            if t["take"][0] < 1:            # a pickup from before the song's first bar: the take begins at bar 1, in its place
+                a, b = t["take"]
+                if b <= 1:
+                    continue
+                t = {**t, "take": [1, b], "at": round(t["at"] + (1 - a) * t.get("stretch", 1), 3)}
             clip = {k: v for k, v in t.items() if k not in ("part", "highpass")}
             cut = t.get("highpass")
             if t["part"] == "voice":
@@ -428,7 +433,16 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
           kick=None, offers=None, groove=None, mix=None) -> dict:
     """``{"score", "choices", "not_known"}``; ``kick``, ``offers``, ``groove`` and ``mix`` stand for those tools (the
     defaults: the studio's own). ``ValueError`` when there is no such style or form."""
-    table, said = styles.style(style, variant), _Said()
+    said = _Said()
+    if variant is None:                                 # the style tool's pick of its own kinds, where it has any
+        try:
+            variant, why = styles.propose_variant(style, material)[0]
+            if variant:
+                said.chose("variant", "styles", f"{variant}: {why}")
+        except Exception as exc:  # noqa: BLE001 - it cannot say: the style as it is, and that is said
+            said.gap("variant", "styles", exc)
+    variant = variant or None
+    table = styles.style(style, variant)
     if bpm is None:
         _, bpm, _, way = styles._taken(table.tempo, material.bpm)
         bpm = round(bpm, 2)
