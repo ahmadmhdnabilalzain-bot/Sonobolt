@@ -74,6 +74,15 @@ def test_the_hole_is_read_on_the_third_octaves_from_400_to_1000():
     assert cb._figures(full, RATE, cb._windows(full, RATE))[0] == 0
 
 
+def test_in_house_a_sung_drop_has_the_part_even_without_a_hole(stub):
+    play, _ = stub
+    full = shaped(median())
+    got = cb.choose(score(), Song(), DROP, {"voice": full}, play=play)
+    added = body(0.7) * 10 ** (got["level"] / 20)
+    assert got["add"] and 10 * np.log10(np.mean(added ** 2) / np.mean(full ** 2)) >= -cb.PRESENT_UNDER_DB - 0.01
+    assert "no hole" in cb.choose(score(style="club"), Song(), DROP, {"voice": full}, play=play)["say"]
+
+
 def test_a_drop_without_a_hole_is_left_alone(stub):
     play, heard = stub
     got = cb.choose(score(), Song(), DROP, {"kick": shaped(median())}, play=play)
@@ -159,8 +168,8 @@ def test_every_named_body_is_a_sound_of_the_registry():
 def test_the_hole_is_read_on_the_finished_mix_when_given(stub):
     play, _ = stub
     full = shaped(median())
-    assert "no hole" in cb.choose(score(), Song(), DROP, {"voice": holed()}, mix=full, play=play)["say"]
-    got = cb.choose(score(), Song(), DROP, {"voice": full * 0.5}, mix=holed(), play=play)
+    assert "no hole" in cb.choose(score(style="club"), Song(), DROP, {"voice": holed()}, mix=full, play=play)["say"]
+    got = cb.choose(score(style="club"), Song(), DROP, {"voice": full * 0.5}, mix=holed(), play=play)
     assert got["add"] and got["hole_db"] > cb.HOLE_LEAST_DB and got["hole_after_db"] < got["hole_db"]
 
 

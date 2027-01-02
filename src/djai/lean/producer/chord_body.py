@@ -9,7 +9,8 @@ file: how far the third octaves 400 to 1000 Hz lie under the released recordings
   equally well the song picks, so two songs do not get the same one;
 * with quarter tones in the song's tune only root, fifth and octave are struck;
 * the level comes from the hole: the least that closes it and brings ``third_octaves`` to 35 or under, and never so much
-  that the part is as loud as what leads.
+  that the part is as loud as what leads. In house a drop the singer leads has the part even without a hole, then no more
+  than ``PRESENT_UNDER_DB`` under the singer.
 
 Where a rhythmic chord part already plays and the hole is still there, its level is raised (at most ``RAISE_MOST_DB``);
 a second part is added only where that does not close it.
@@ -35,6 +36,8 @@ TONE_MOST_DB = 35.0                # the gate's third_octaves row
 UNDER_LEAD_DB = 1.0                # the part stays this far under what leads, by mean square
 BODY_HZ = (300.0, 1000.0)
 MOSTLY = 0.5                       # a sound with this share of its power in BODY_HZ is a body
+ALWAYS = ("house",)                # a drop the singer leads has the part, hole or not: the house file's rule
+PRESENT_UNDER_DB = 10.0            # and there it is no more than this under the singer
 NEAR_DB = 1.5                      # candidates this close to the best are as good: the song picks
 GAINS = tuple(np.arange(-18.0, 12.1, 1.5).round(1).tolist())
 RAISE_MOST_DB = 4.0
@@ -229,9 +232,6 @@ def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, 
     hole, tone = _figures(base, rate, windows)
     answer |= {"hole_db": round(hole, 1), "hole_after_db": round(hole, 1), "tone": round(tone, 1), "tone_after": round(tone, 1)}
     told = f"{name}: {HOLE_BANDS[0]:g} to {HOLE_BANDS[1]:g} Hz lies {hole:.1f} dB under the releases (third_octaves {tone:.1f})"
-    if hole < HOLE_LEAST_DB:
-        return answer | {"say": f"{told}: no hole: no part added."}
-
     def square(group: str) -> float:
         found = groups.get(group)
         return float(np.mean(sum(audio[n] for n in found) ** 2)) if found else 0.0
@@ -242,6 +242,9 @@ def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, 
     ceiling = (square(leader) or float(np.mean(summed ** 2))) * 10 ** (-UNDER_LEAD_DB / 10) * gained ** 2      # in mix terms
 
     struck = [n for n in groups.get("chords", []) if "sound" in tracks[n] and not tracks[n]["sound"].startswith("pad.")]
+    present = score.get("style") in ALWAYS and leader == "voice" and not struck
+    if hole < HOLE_LEAST_DB and not present:
+        return answer | {"say": f"{told}: no hole: no part added."}
     tried = ""
     if struck:                                          # first its level: a second part only where that is not enough
         main = max(struck, key=lambda n: float(np.mean(audio[n] ** 2)))
@@ -284,7 +287,11 @@ def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, 
         total = lead_level._band_power(x, rate, 0.0, rate)
         if total <= 0:
             return None
-        got = _fill(base, x, rate, windows, ceiling)
+        gains = GAINS
+        if present:
+            floor = 10 * np.log10(square("voice") * gained ** 2 / float(np.mean(x ** 2))) - PRESENT_UNDER_DB
+            gains = tuple(g for g in GAINS if g >= floor) or GAINS[-1:]
+        got = _fill(base, x, rate, windows, ceiling, gains)
         if got is None:
             return None
         share = lead_level._band_power(x, rate, *BODY_HZ) / total
