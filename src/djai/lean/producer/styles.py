@@ -97,8 +97,9 @@ length is judged at its variant's usual tempo.
 """
 from __future__ import annotations
 
-import json
+import copy
 import hashlib
+import json
 import importlib.util
 import re
 import tomllib
@@ -878,14 +879,15 @@ def _topped(material) -> bool | None:
     song = getattr(material, "song", None)
     if song is None or "mix" not in getattr(song, "audio", {}):
         return None
-    if (kept := material.__dict__.get("_topped")) is None:
+    held = forms.run_cache(material)
+    if (kept := held.get("topped")) is None:
         x = np.asarray(song.read("mix", 0, len(song.audio["mix"])), np.float32).mean(axis=1)
         size = 8192
         power = sum(np.abs(np.fft.rfft(x[a:a + size] * np.hanning(size))) ** 2 for a in range(0, len(x) - size + 1, size))
         hz = np.fft.rfftfreq(size, 1 / song.rate)
         whole = float(np.sum(power * (hz >= 40)))
         kept = float(np.sum(power * ((hz >= BRIGHT_HZ[0]) & (hz < BRIGHT_HZ[1])))) / max(whole, 1e-12)
-        object.__setattr__(material, "_topped", kept)                  # read once a song
+        held["topped"] = kept                                           # read once a song
     return kept > BRIGHT_SHARE
 
 
@@ -927,7 +929,10 @@ def song_facts(material, mood: str = "", hand_drums: bool | None = None, plucked
     if heard and not isinstance(material, dict) and getattr(material, "song", None) is not None:
         kept = getattr(material, "_heard_drums", None)
         if kept is None:
-            kept = _heard_drums(material)
+            held, key = forms.run_cache(material), ("drums", float(material.bpm))
+            if key not in held:
+                held[key] = _heard_drums(material)
+            kept = held[key]
             object.__setattr__(material, "_heard_drums", kept)          # read once a song
         energy, hands, rhythm = (kept[0] if energy is None else energy), (kept[1] if hands is None else hands), rhythm or kept[2]
     bright = said.get("bright")
@@ -1165,6 +1170,18 @@ TIE = 0.02          # scores this near the first of their place share it: the ru
 
 
 def suits(material, mood: str = "", hand_drums: bool | None = None, plucked: bool | None = None) -> dict:
+    """The answer of ``_suits``, worked out once a run for the same files, wish and card, and handed out as a copy."""
+    if isinstance(material, dict):
+        return _suits(material, mood, hand_drums, plucked)
+    held = forms.run_cache(material)
+    card = (song_facts(material, mood, hand_drums, plucked, heard=False), drop_ideas(material), _number(material))
+    key = ("suits", str(FOLDER), hand_drums, plucked, json.dumps(card, sort_keys=True, default=str))
+    if key not in held:
+        held[key] = _suits(material, mood, hand_drums, plucked)
+    return copy.deepcopy(held[key])
+
+
+def _suits(material, mood: str, hand_drums: bool | None, plucked: bool | None) -> dict:
     """``{"suits": [three of {"name", "variant", "bpm", "stretch", "score", "place", "form", "reason"}], "not": {"name", "reason"},
     "note"}``: the styles for this song, best first, ties sharing a ``place``, and one that does not suit it. A judgement by
     rules, not a probability."""

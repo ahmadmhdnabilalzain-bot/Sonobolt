@@ -414,6 +414,25 @@ class _Song:
         """The first place whose ``length`` bars are a clean piece, or None."""
         return next((x for x in self.places if self.clean_piece(x, x + length)), None)
 
+    def shorts(self) -> list[tuple[float, float]]:
+        """``[(song bar, bars), ...]``: two pieces under a bar that pass the two tests and do not overlap, from the hook's line
+        first, half a bar before one beat; [] where two do not exist, or the voice is not read."""
+        if not self.heard:
+            return []
+        if "_shorts" not in self.__dict__:
+            tune = _sung_hook(self)
+            hook = [*((w, w + tune.bars) for w in (tune.where or [tune.from_]) if tune is not None), *self.chorus] if tune else [*self.chorus]
+            grid = sorted({k / 16 for a, b in [*self.phrases, *hook] for k in range(int(a * 16) - 2, int(b * 16) + 1) if k >= 16})
+            mine = [x for x in grid if any(a - 0.25 <= x < b for a, b in hook)]
+            got: list[tuple[float, float]] = []
+            for places in (mine, [x for x in grid if x not in set(mine)]):
+                for x in places:
+                    for n in (0.5, 0.25):
+                        if len(got) < 2 and all(x + n <= y or x >= y + m for y, m in got) and self.clean_piece(x, x + n):
+                            got.append((x, n))
+            self.__dict__["_shorts"] = got if len(got) == 2 else []
+        return self.__dict__["_shorts"]
+
     def on_beat(self, a: float, b: float | None = None) -> bool:
         """Does the singer start on a beat from song bar ``a``? Where the voice is not read, nothing is known against
         it. A piece that starts off it drags against the kick each time it comes back."""
@@ -630,6 +649,16 @@ def _on(out: list[dict], song: _Song, part: str, free: float, to: float) -> None
         out.append(_take(part, b, b + size, free))
 
 
+def _rhythm(a: tuple, b: tuple) -> list[tuple[float, tuple]]:
+    """``[(bar fraction, piece)]`` of one bar of chops from two short pieces, none cut short: three hits on 3-3-2 where
+    both are a beat, else two."""
+    if a[1] <= 0.25 and b[1] <= 0.25:
+        return [(0.0, a), (0.375, a), (0.75, b)]
+    if a[1] <= 0.25:
+        return [(0.0, a), (0.375, b)]
+    return [(0.0, a), (0.5, b), (0.75, b)] if b[1] <= 0.25 else [(0.0, a), (0.5, b)]
+
+
 def _sing(song: _Song, sections: list[Section]) -> tuple[list[list[dict]], bool]:
     """The takes of every section (the singer's and, where the hook is played, its recording), and whether words are left over."""
     queue = _words(song)
@@ -645,7 +674,8 @@ def _sing(song: _Song, sections: list[Section]) -> tuple[list[list[dict]], bool]
             for at in range(first, last, song.hook.bars):
                 takes.append(_take(part, a, a + min(song.hook.bars, last - at), at))
         voice = s.voice if not (hooked and song.hook is None and s.voice == "none") else "chops"
-        if voice in ("chops", "loop", "hook-bar") and song.loop is None:      # no clean chop: his hook line, sung whole
+        short = song.shorts() if voice == "chops" and JOBS[s.job] == "drop" else []
+        if voice in ("chops", "loop", "hook-bar") and song.loop is None and not short:      # no clean chop: his hook line
             voice, song.unchopped = "hook-lines" if s.bars >= 4 else "none", True    # a bar or two of it would be a chop
         if voice in ("verses", "more"):
             if not queue and s.job != "build":
@@ -670,6 +700,8 @@ def _sing(song: _Song, sections: list[Section]) -> tuple[list[list[dict]], bool]
             song.unchopped |= not mine
             takes += [_take("voice", x, x + 1, first + 1 + 2 * k + _frac(x)) for k in range(s.bars // 2) if mine
                       for x in [mine[k % len(mine)]]]
+        elif short:                                                 # two short pieces, repeated into a rhythm of our own
+            takes += [_take("voice", a, a + n, bar + at) for bar in range(first, last) for at, (a, n) in _rhythm(*short)]
         elif voice in ("chops", "loop"):
             a, n = song.loop, song.span
             if voice == "chops":
@@ -785,6 +817,22 @@ def _put(out: list[dict], part: str, a: float, b: float, at: float, cut: int | N
     out.append({**_take(part, a, b, at), **extra})
 
 
+_RUN: dict = {}                 # (folder, its files) -> what has been read of that song in this run
+
+
+def run_cache(material) -> dict:
+    """What has been read of this song in this run, shared by every loading of the same files: a caller that loads the song
+    again reads nothing again (a draft ran 40 minutes on readings made once a call). The folder's own record of readings
+    (``producer.json``) is not one of the song's files. A song with no folder keeps its own with the object."""
+    folder = getattr(material, "folder", None)
+    if folder is None:
+        return material.__dict__.setdefault("_run_cache", {}) if hasattr(material, "__dict__") else {}
+    folder = Path(folder)
+    files = tuple((p.name, was.st_mtime_ns, was.st_size) for p in sorted(folder.iterdir())
+                  if p.is_file() and p.name != "producer.json" for was in [p.stat()])
+    return _RUN.setdefault((str(folder.resolve()), files), {})
+
+
 def kept_share(material, ranges: list) -> float | None:
     """The one count of the kept lyrics, for the forms and the style's check alike: ``voice_plan.share``, the singer's sung
     seconds that the takes of song bars ``ranges`` play, a line that comes back counted once. Where the voice itself cannot be
@@ -793,7 +841,10 @@ def kept_share(material, ranges: list) -> float | None:
     if getattr(song, "audio", None) is not None:
         from . import voice_plan
 
-        return voice_plan.share(song, ranges)
+        held, key = run_cache(material), ("share", float(getattr(material, "bpm", 0)), tuple((float(a), float(b)) for a, b in ranges))
+        if key not in held:
+            held[key] = voice_plan.share(song, ranges)
+        return held[key]
     kept = getattr(material, "kept", None)
     return kept(ranges)["lines"] if kept else None
 
@@ -806,7 +857,7 @@ def _laid(made: Form, material, length: str, bpm: float) -> tuple:
     """``(sections, what was read of the song, the takes of each section, the share of the singing kept, notes)``: the form's
     sections filled with the song. It takes 20 s on a real song and depends on nothing but these four, so it is made once a
     song: the chooser's look at a form and the draft's plan of it are one laying."""
-    held = _once(material).setdefault("_forms_laid", {})
+    held = run_cache(material).setdefault("_forms_laid", {})
     key = repr(made), length, bpm
     if key not in held:
         held[key] = _lay(made, material, length, bpm)
@@ -928,7 +979,7 @@ def _led(song: _Song, s: Section, takes: list[dict], first: int, last: int, loop
             a, size = song.hook_at, song.hook.bars
             takes = voice + [_take(part, a, a + min(size, last - at), at) for at in range(first, last, size)]
             s = lead(s)
-        elif pieces and all(t["take"][1] - t["take"][0] <= length for t in voice):
+        elif pieces and all(0.5 < t["take"][1] - t["take"][0] <= length for t in voice):       # short chops stay
             a = pieces[looped % len(pieces)]
             looped += 1
             takes = [t for t in takes if t["part"] not in VOICE_PARTS]
@@ -980,7 +1031,7 @@ def _way(song_bpm: float, bpm: float) -> float:
 def _recounted(material, k: float):
     """The same song counted in remix bars, ``k`` of them a song bar: all that a form reads of it, on that grid. The audio
     is the same; what the voice reading keeps in bars is read anew, what it keeps in frames is shared."""
-    held = _once(material).setdefault("_forms_views", {})
+    held = run_cache(material).setdefault("_forms_views", {})
     if k in held:
         return held[k]
     on = lambda x: _tidy((x - 1) * k + 1)
@@ -1044,7 +1095,7 @@ def plan(name: str, material, length: str | None = None, bpm: float | None = Non
     length, bpm = length or made.length, bpm or made.bpm
     if (k := _way(material.bpm, bpm)) != 1.0:
         return _in_song_bars(plan(name, _recounted(material, k), length, bpm, measure), k)
-    held = _once(material).setdefault("_forms_plans", {})
+    held = run_cache(material).setdefault("_forms_plans", {})
     if (key := (name, repr(made), length, bpm, measure)) not in held:
         held[key] = _planned(name, made, material, length, bpm, measure)
     return copy.deepcopy(held[key])
@@ -1063,7 +1114,8 @@ def _planned(name: str, made: Form, material, length: str, bpm: float, measure: 
     out, at, counts = [], 1, {}
     for s, mine, changed in zip(sections, takes, instead):
         counts[s.job] = counts.get(s.job, 0) + 1
-        if s.voice in ("chops", "loop", "hook-bar") and song.loop is None:      # what stands there instead of the chop
+        short = s.voice == "chops" and JOBS[s.job] == "drop" and song.shorts()
+        if s.voice in ("chops", "loop", "hook-bar") and song.loop is None and not short:     # what stands there instead
             s = replace(s, voice="hook-lines" if s.bars >= 4 else "none")
         out.append({"name": f"{s.job} {counts[s.job]}", "job": s.job, "kind": JOBS[s.job], "from": at, "to": at + s.bars,
                     "energy": s.energy, "plays": list(s.plays), "leaves": list(s.leaves), "voice": s.voice, "new": s.new,
