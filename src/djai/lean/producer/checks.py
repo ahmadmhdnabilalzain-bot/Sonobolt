@@ -1544,6 +1544,31 @@ def _heard_takes(r: _Remix) -> list[tuple[int, dict, tuple, dict]]:
     return out
 
 
+OTHERS = 8          # places a line names beside its worst, so that one round can mend all (a producer's round is a whole score)
+
+
+def _also(places: list[str]) -> str:
+    """The other places of a line, named: " Others: a; b; and 3 more.", "" without any."""
+    if not places:
+        return ""
+    return " Others: " + "; ".join(places[:OTHERS]) + (f"; and {len(places) - OTHERS} more" if len(places) > OTHERS else "") + "."
+
+
+def _other_takes(r: _Remix, rows: list, worst: tuple) -> str:
+    """Every take beside the ``worst`` that old drums are heard in or near: one entry for a piece, with every bar it plays at."""
+    pieces: dict = {}
+    for bar, t, (a, b), got in sorted(rows, key=lambda x: (x[3]["state"] != FAULT, -x[3]["over"], -(x[3]["worst_db"] or -99), x[0])):
+        if got["state"] in (FAULT, UNSURE) and (bar, t["name"], a, b) != (worst[0], worst[1]["name"], *worst[2]):
+            pieces.setdefault((t["name"], a, b, got["state"]), []).append((bar, got))
+    out = []
+    for (name, a, b, state), found in pieces.items():
+        bars, got = sorted({x for x, _ in found}), found[0][1]
+        hits = f"{got['over']} old hits" if state == FAULT or got["over"] > 1 else "an old hit"
+        out.append(f"the take at bar{'s' if len(bars) > 1 else ''} {', '.join(map(str, bars))} (track {name!r}, song bars {a:g} to {b:g}): {hits} from bar "
+                   f"{r.bar_at(got['from_s'] + got['first_s'])}, {'refused too' if state == FAULT else 'near it'}")
+    return _also(out)
+
+
 def _old_drums_takes(r: _Remix) -> Line:
     """Refused where old hits can be heard: the owner asked for totally new drums."""
     name = "old_drums"
@@ -1557,8 +1582,9 @@ def _old_drums_takes(r: _Remix) -> Line:
     rows = [x for x in _heard_takes(r) if x[3]["state"] != "not read"]
     if not rows:
         return Line(name, MISSING, None, f"No take has 4 places where the song's drums strike. Measured: {how}.")
-    bar, t, (a, b), got = max(rows, key=lambda x: ((OK, UNSURE, FAULT).index(x[3]["state"]), x[3]["over"],
-                                   -math.inf if x[3]["worst_db"] is None else x[3]["worst_db"]))                 # None: no hit there
+    worst = max(rows, key=lambda x: ((OK, UNSURE, FAULT).index(x[3]["state"]), x[3]["over"],
+                                     -math.inf if x[3]["worst_db"] is None else x[3]["worst_db"]))               # None: no hit there
+    bar, t, (a, b), got = worst
     if got["state"] == OK:
         return Line(name, OK, None, f"No old hit in any take comes within {-HEARD_REMARK_DB:g} dB of what else plays there. Measured: {how}.")
     where = r.bar_at(got["from_s"] + got["first_s"])
@@ -1567,9 +1593,9 @@ def _old_drums_takes(r: _Remix) -> Line:
     if got["state"] == FAULT:
         return Line(name, FAULT, where, f"Old drums can be heard from bar {where}: in {place} {got['over']} old hits stand no further than "
                     f"{-HEARD_REFUSE_DB:g} dB under everything else, the loudest {loud}. Take another place that holds the same, high-pass it, or set new "
-                    f"hits on the old ones. Measured: {how}.")
+                    f"hits on the old ones.{_other_takes(r, rows, worst)} Measured: {how}.")
     return Line(name, UNSURE, where, f"An old hit may be heard in bar {where}: in {place} the loudest is {loud}; {got['over'] or 'no'} old hit(s) stand within "
-                f"{-HEARD_REFUSE_DB:g} dB of the rest, too few to refuse. Measured: {how}.")
+                f"{-HEARD_REFUSE_DB:g} dB of the rest, too few to refuse.{_other_takes(r, rows, worst)} Measured: {how}.")
 
 
 def _old_drums_quiet_takes(r: _Remix) -> Line:

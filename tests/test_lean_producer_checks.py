@@ -2404,3 +2404,30 @@ def test_the_score_alone_says_it_too_past_the_mix_ins_first_8_bars():
     assert _from(_long_mix_in(without=()))["low_runs"].state == "ok"
     got = _from(_long_mix_in(without=(9,)))["low_runs"]
     assert got.state == "fault" and got.bar == 9 and "mix-in" in got.text, got
+
+
+# ---------------------------------------------------------------- one round must be able to mend everything: every place is named
+
+
+def test_old_drums_names_every_take_that_is_refused_or_near_it_not_only_the_worst(monkeypatch):
+    """The producer's paid run on store song 66: one new place each round, a whole score and ten minutes for each."""
+    told = {9.0: ("ok", 0, -40.0), 29.0: ("fault", 5, -2.0), 33.0: ("unsure", 0, -9.0), 41.0: ("fault", 3, -4.0), 45.0: ("unsure", 0, -9.0)}
+    score = _score()
+    _named(score, "voice")["play"].append({"take": [9, 13], "at": 45})                # the take at bar 33, a second time
+    at = iter(p["at"] for t in score["tracks"] for p in t.get("play") or [] if "take" in p)
+
+    def heard(*args, **kw):
+        state, over, worst = told[float(next(at))]
+        return {"state": state, "read": 30, "over": over, "worst_db": worst, "first_s": None if state == "ok" else 0.1, "at": []}
+    monkeypatch.setattr(checks, "old_heard", heard)
+    got = lines(score, ("old_drums",))["old_drums"]
+    assert got.state == "fault" and got.bar == 29, got
+    assert "Others: the take at bar 41 (track 'voice', song bars 13 to 17): 3 old hits from bar 41, refused too; " in got.text, got.text
+    assert "the take at bars 33, 45 (track 'voice', song bars 9 to 13): an old hit from bar 33, near it." in got.text, got.text
+    assert "song bars 5 to 13" not in got.text, got.text
+
+
+def test_a_long_list_of_places_is_cut_at_8_and_says_how_many_more():
+    said = checks._also([f"bar {k}" for k in range(1, 12)])
+    assert said == " Others: " + "; ".join(f"bar {k}" for k in range(1, 9)) + "; and 3 more.", said
+    assert checks._also([]) == "" and checks._also(["bar 3"]) == " Others: bar 3."
