@@ -710,25 +710,30 @@ def _engineers(lines: list[dict]) -> list[str]:
     return [entry for entry, link in mix.manual()["links"].items() if set(bad) & set(link.get("checks", []))][:ENGINEER_ENTRIES]
 
 
+def _compact(value) -> str:
+    """A score as he is shown it: no space he would pay to read."""
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
 def _question(turns: list[dict], scores: int, style: str, order: bool = False) -> str:
     """What he is asked now: it follows from the turns so far alone, so that a run that was stopped asks the same again."""
     played = [t for t in turns if t["kind"] == "score"]
     last, best = (played[-1] if played else None), _best(turns)
     styles = (style,) if style != "any" else ((last["score"].get("style"),) if last else ())
     named = [i for d in (last or {}).get("decisions", []) for i in d.get("entries") or []]
-    out = [brief.knowledge_text(symptoms=_symptoms(last["lines"]) if last else (), styles=tuple(s for s in styles if isinstance(s, str)),
-                                revising=last is not None, named=[*_engineers(last["lines"] if last else []), *named])]
+    out = [brief.knowledge_text(symptoms=_symptoms(last["lines"]), styles=tuple(s for s in styles if isinstance(s, str)),
+                                revising=True, named=[*_engineers(last["lines"]), *named], given=brief.planned(style))] if last else []
     plan = _plan_of(turns) if order else None
     if plan:
-        out.append("YOUR PLAN\n" + json.dumps(plan, ensure_ascii=False))
+        out.append("YOUR PLAN\n" + _compact(plan))
     if last:
         out.append("SO FAR: " + "; ".join(f"turn {t['no']}: {_count(t, 'fault')} fault(s), {_count(t, 'unsure')} unsure" for t in played))
         if best is not last:
             out.append(f"Your last score (turn {last['no']}) came out worse: turn {best['no']} is still your best. Here it is; start from "
-                       f"it.\n{json.dumps(best['score'], ensure_ascii=False)}\n\nYOUR LAST SCORE differed from it in this:\n"
-                       f"{json.dumps(difference(best['score'], last['score']), ensure_ascii=False)}")
+                       f"it.\n{_compact(best['score'])}\n\nYOUR LAST SCORE differed from it in this:\n"
+                       f"{_compact(difference(best['score'], last['score']))}")
         else:
-            out.append(f"YOUR LAST SCORE\n{json.dumps(last['score'], ensure_ascii=False)}")
+            out.append(f"YOUR LAST SCORE\n{_compact(last['score'])}")
         if last["decisions"]:
             out.append("WHAT YOU DECIDED IN IT\n" + "\n".join(f"- {d.get('what')}: {d.get('because')}" for d in last["decisions"]))
         if last.get("unknown"):
@@ -749,7 +754,7 @@ def _question(turns: list[dict], scores: int, style: str, order: bool = False) -
         t = turns[-1]
         out.append(f"YOUR LAST ANSWER COULD NOT BE USED:\n{t['said']}")
         if t.get("score"):
-            out.append(f"THE SCORE THAT COULD NOT BE PLAYED\n{json.dumps(t['score'], ensure_ascii=False)}")
+            out.append(f"THE SCORE THAT COULD NOT BE PLAYED\n{_compact(t['score'])}")
     left = _scores(turns, scores) - len(played)
     out.append(f"LEFT: {left} score(s) to hand in, {max(REHEARSALS - _used(turns, 'rehearsal'), 0)} rehearsal(s), "
                f"{max(LOOKS - _used(turns, 'tools'), 0)} turn(s) of only looking, {MENDS - _mends(turns)} unusable answer(s)."

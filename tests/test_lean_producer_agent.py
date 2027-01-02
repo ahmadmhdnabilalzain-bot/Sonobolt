@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 from types import SimpleNamespace
 from typing import NamedTuple
@@ -1558,7 +1559,7 @@ def test_drafts_are_mended_lightly_and_only_the_kept_score_fully(tmp_path, monke
     assert [n for n, _ in studio.rendered] == ["mended", "finished"]         # the checks are read on the mended file only
     said = model.asked[1][1]
     assert "the kick bus was clipped" in said and "limiter at most 5 dB" in said and "not met: loudness is -12" in said
-    assert "standards: after the engineer" in said and '"name": "mended"' in said
+    assert "standards: after the engineer" in said and '"name":"mended"' in said
     out = tmp_path / "out"
     assert _kept(out) == "finished" and made["done"] and json.loads((out / "final" / "turn.json").read_text())["kept"] is True
     again = run(tmp_path, Model(), studio)
@@ -2456,3 +2457,16 @@ def test_a_refusal_with_a_paid_answer_after_it_is_left_as_it_was(tmp_path, monke
     (tmp_path / "out" / "turns" / "02" / "answer.txt").write_text(hand_in(remix(name="second"), content=True), encoding="utf-8")
     made = agent.make("remix it", tmp_path / "07", tmp_path / "out", Model(), order=False, apart=True)
     assert [t["kind"] for t in made["turns"]] == ["refused", "score"] and made["done"]
+
+
+# ---- what is the same at every turn is cached, not sent again with each question (the lead, 2 January) -----------------------
+
+def test_the_planning_knowledge_is_cached_with_the_brief_and_a_question_adds_only_what_bears_on_its_findings(tmp_path, monkeypatch):
+    studio = Studio()
+    model = Model(hand_in(remix([(9, "muddy")], name="first")), hand_in(remix(name="signed"), content=True))
+    run(tmp_path, model, studio)
+    (before, first), (_, second) = model.asked
+    assert "WHAT THE PROFESSION KNOWS ABOUT REMIXING" in before and "WHAT THE PROFESSION KNOWS" not in first + second
+    given = {e for e in re.findall(r"^\[([a-z_]+\.[a-z0-9_.-]+)\]", before, re.M)}
+    again = {e for e in re.findall(r"^\[([a-z_]+\.[a-z0-9_.-]+)\]", second, re.M)}
+    assert given and not given & again

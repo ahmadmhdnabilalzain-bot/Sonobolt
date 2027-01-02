@@ -4,8 +4,8 @@
 same for every song (who he is, how to think, what he may answer, the score, sounds, effects, devices, styles), then this
 song, what was heard in it, how the styles fit it, an example score in the fitting style, and the task. ``text`` joins them; one cache mark at its end covers all of it.
 
-``knowledge_text(...)`` is the part that changes: the pool's entries of stage ``remix``, chosen for the situation, many when
-he plans and few while he revises. It goes into the question, after everything that is cached.
+``knowledge_text(...)`` gives the pool's entries of stage ``remix``: the many for planning are a block of the brief, cached
+with it; a question adds only what bears on the findings of the last score and was not among them.
 
 ``sizes(blocks)`` states how large each block is. ``tokens`` is an estimate (characters / 3.5, every non-Latin character one
 token), not a tokenizer: the true count is what the model's door reports after a call.
@@ -180,6 +180,7 @@ def blocks(task: str, material, *, style: str = "any", protocol: str, heard: str
     finished = working_order.FINISHED if order else ""
     out = [("who you are", WHO), ("how to think", THINK), ("the whole song first", rules), ("the finished record", finished), ("the fifty steps", steps), ("the answer", protocol), ("the score", _score_manual()),
            ("the sounds", _sounds()), ("the effects", effects), ("the devices", _devices(ranked)), ("the styles", styles),
+           ("what the profession knows", knowledge_text(styles=() if style == "any" else (style,))),
            ("the song", "THE SONG\n" + material.text()), ("the lines of the song", lines), ("the hook on an instrument", _hook_on_instrument(material)), ("what was heard", heard), ("how the styles fit", fits),
            ("an example score", _example(ranked)),
            ("your task", f"YOUR TASK\n{task}" + (f"\nThe style is {style}." if style != "any" else ""))]
@@ -201,10 +202,10 @@ def sizes(found: list[tuple[str, str]]) -> list[tuple[str, int, int]]:
     return [(name, len(body), tokens(body)) for name, body in found]
 
 
-def knowledge_text(*, symptoms=(), styles=(), revising: bool = False, named=()) -> str:
-    """The entries of stage ``remix`` for this turn: those he named before first, then those that share a symptom with what was
-    found; after that the topics take turns (the remixer's decisions, the studio's craft), each by how its entries are known.
-    An entry for one style is given only when no style is chosen yet or it is that one."""
+def _entries(symptoms, styles, named) -> list:
+    """The pool's entries of stage ``remix`` in the order they are given: those he named before first, then those that share
+    a symptom with what was found; after that the topics take turns (the remixer's decisions, the studio's craft), each by how
+    its entries are known. An entry for one style is there only when no style is chosen yet or it is that one."""
     mine = {s for style in styles for s in (style, *POOL_STYLES.get(style, ()))}
     asked, kept = set(symptoms), set(named)
     found = [e for e in knowledge.pool() if "remix" in e.stages and (not e.styles or not mine or mine & set(e.styles))]
@@ -213,6 +214,26 @@ def knowledge_text(*, symptoms=(), styles=(), revising: bool = False, named=()) 
     for e in found:
         turn[e.id] = counted[e.topic] = counted.get(e.topic, -1) + 1
     found.sort(key=lambda e: (e.id not in kept, -len(asked & set(e.symptoms)), turn[e.id], e.topic))
+    return found
+
+
+def planned(style: str = "any") -> frozenset:
+    """The ids of the entries the brief of a run in this style holds."""
+    return frozenset(e.id for e in _entries((), () if style == "any" else (style,), ())[:PLANNING_ENTRIES])
+
+
+def knowledge_text(*, symptoms=(), styles=(), revising: bool = False, named=(), given=frozenset()) -> str:
+    """The entries of stage ``remix`` for this turn (see ``_entries``). ``given``: what he already holds from the brief; then
+    only what bears on the findings is said, by its id where he has it, in full where he does not; "" when nothing does."""
+    found = _entries(symptoms, styles, named)
+    if given:
+        asked, kept = set(symptoms), set(named)
+        bearing = [e for e in found if asked & set(e.symptoms) or e.id in kept]
+        had = [f"[{e.id}]" for e in bearing if e.id in given][:REVISING_ENTRIES]
+        new = [e for e in bearing if e.id not in given][:REVISING_ENTRIES]
+        out = ([f"Of the entries the brief gave you, these bear on it: {', '.join(had)}"] if had else []) + (
+            [knowledge.brief(new).removeprefix(knowledge.FIRST_MIXES).lstrip()] if new else [])
+        return "\n\n".join(["WHAT BEARS ON WHAT WAS FOUND", *out]) if out else ""
     found = found[:REVISING_ENTRIES if revising else PLANNING_ENTRIES]
     if not found:
         return "WHAT THE PROFESSION KNOWS\nThe pool holds no entry on remixing yet."
