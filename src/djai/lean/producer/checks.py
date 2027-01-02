@@ -2022,6 +2022,7 @@ def _kick_sound(r: _Remix) -> Line:
     hits = [(a, b) for a, b in zip(times, ends) if b - a >= 0.2]                       # a hit the next one does not cut short
     slices = [kick.mono[max(int((a - 0.005) * r.rate), 0):int((min(b, a + r.beat_s) - 0.005) * r.rate)] for a, b in hits[:: max(len(hits) // 12, 1)]]
     got = [kick_choice.measure(x, r.rate, r.bpm) for x in slices]
+    curves = [kick_choice.body_curve(x, r.rate) for x in slices]                              # one reading: the chooser's
     if not got:
         return Line("kick_sound", MISSING, None, "No kick hit stands alone long enough to be measured.")
     m = {k: float(np.median([g[k] for g in got])) for k in got[0]}
@@ -2035,6 +2036,10 @@ def _kick_sound(r: _Remix) -> Line:
         clash, with_bass = _half_tone(r, times, m["hz"])
         if clash:
             doubts.append(f"the bass sounds half a tone from it under {clash} of the {with_bass} kicks with a bass note")
+    body = {ms: float(np.median(v)) if (v := [c[ms] for c in curves if c.get(ms) is not None]) else None for ms in (curves[0] if curves else ())}
+    _, thin = kick_choice.judge_body(body, str(r.score.get("style")))                          # there is no fault in it
+    doubts += [thin] if thin else []
+    later = ", ".join(f"{-v:.0f} dB at {ms} ms" for ms, v in body.items() if v is not None)
     least = kick_choice.MIN_CLICK_DB.get(style, -31.0)
     if m["click_db"] < least - 3:
         wrong.append(f"it has no click to be heard: 2 to 6 kHz is {m['click_db']:.0f} dB of its power, {least:.0f} is the least")
@@ -2048,7 +2053,8 @@ def _kick_sound(r: _Remix) -> Line:
     return Line("kick_sound", state, r.bar_at(times[0]) if state != OK else None, (f"The kick: {'; '.join(wrong + doubts)}" if wrong or doubts else
                 f"The kick has a click, a body and a note of {chord} (body at {m['hz']:.0f} Hz, click {m['click_db']:.0f} dB, {-m['body_db']:.0f} dB down after "
                 f"100 ms)") + ". Measured on the kick tracks alone, as the kick chooser does: the strongest low partial, 2 to 6 kHz against the whole hit, the level "
-                "under 200 Hz 100 ms in and before the next beat. Only the click limit comes from a released kick; the rest are our own.")
+                "under 200 Hz 100 ms in and before the next beat. Only the click limit comes from a released kick; the rest are our own."
+                + (f" Its low end under its loudest: {later} (two released club kicks read 2 to 4 dB down at 100 ms)." if later else ""))
 
 
 def _kick_key(r: _Remix) -> Line:
