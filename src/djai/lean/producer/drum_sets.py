@@ -47,7 +47,7 @@ _KITS = {
              ("tight", "clap.tight", "hat.closed", "hat.open", "perc.jingles"),
              ("deep", "clap.club", "hat.soft", "kit.club_openhat", "perc.frame_doum")),
     "future_rave": (("big", "clap.big", "hat.closed", "hat.open", "perc.tom_high"),
-                    ("tight", "snare.tight", "hat.tight", "hat.open", "perc.woodblock"),
+                    ("tight", "clap.tight", "hat.tight", "hat.open", "perc.woodblock"),
                     ("club", "kit.club_clap", "kit.club_hat", "kit.club_openhat", "perc.tom_mid")),
     "reggaeton": (("dembow", "kit.reggaeton_clap", "kit.reggaeton_hat", "kit.reggaeton_openhat", "kit.reggaeton_perc"),
                   ("classic", "clap.tight", "hat.tight", "hat.open", "perc.bongo"),
@@ -56,6 +56,12 @@ _KITS = {
 
 
 _SHAKERS = {"amapiano": ("kit.amapiano_shaker", "shaker.bright", "shaker.soft", "shaker.soft")}     # kit for kit
+
+
+# a style whose backbeat is a clap and a snare together, and no hats in the draft: the released future rave drops' drums
+# stand at about -22 dB from 500 Hz to 4 kHz against the whole, which the two reach alone, each at LAYER_DB
+_LAYERS = {"future_rave": ("snare.tight", "snare.big", "snare.tight")}                                           # kit for kit
+LAYER_DB = -2.5
 
 
 @dataclass(frozen=True)
@@ -74,9 +80,9 @@ class Card:
 def kits(style: str) -> list[dict]:
     """``[{"name", "sounds": {"clap", "hat", "openhat", "perc"[, "shaker"]}}]``: the style's own first, then a crisp and a
     warm one."""
-    shakers = _SHAKERS.get(style)
+    shakers, layers = _SHAKERS.get(style), _LAYERS.get(style)
     return [{"name": name, "sounds": {"clap": clap, "hat": hat, "openhat": openhat, "perc": perc,
-                                      **({"shaker": shakers[i]} if shakers else {})}}
+                                      **({"shaker": shakers[i]} if shakers else {}), **({"layer": layers[i]} if layers else {})}}
             for i, (name, clap, hat, openhat, perc) in enumerate(_KITS[style])]
 
 

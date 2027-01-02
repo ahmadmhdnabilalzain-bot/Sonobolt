@@ -156,6 +156,11 @@ def _beat(said: _Said, table, plan: dict, beat: list, heard: list, kick_sound: s
         sound = own or _sound(said, family, f"sound {family}", scores.USUAL_DRUM[role])
         name = said.add({"name": DRUM_NAMES[role], "sound": sound, "play": [p for plays in mine.values() for p in plays]})
         said.chose(f"{DRUM_NAMES[role]} pattern", "style", ", ".join(sorted({key[2] for key in mine})), [name])
+        if role == "snare" and (layer := _ready(drums["sounds"].get("layer", ""))):     # a clap and a snare as one backbeat
+            under = next(t for t in said.tracks if t["name"] == name)
+            under["level"] = drum_sets.LAYER_DB
+            said.chose("backbeat layer", "drum_sets", f"{layer} under the clap, no hats: the two carry the drop's drums",
+                       [said.add({**under, "name": "snare layer", "sound": layer})])
     shake = _ready(drums["sounds"]["shaker"]) if "shaker" in drums["sounds"] else None
     rows = []
     for s in beat if shake else []:         # a style whose shaker is its signature: its own row, on the set's shaker
@@ -168,7 +173,7 @@ def _beat(said: _Said, table, plan: dict, beat: list, heard: list, kick_sound: s
         said.chose("shaker", "drum_sets", f"{shake} on the style's shaker rows", [name])
     names = []
     for i, s in enumerate(beat, 1):
-        if not {"hats", "percussion"} & set(s["plays"]):
+        if "layer" in drums["sounds"] or not {"hats", "percussion"} & set(s["plays"]):
             continue
         sung = [[int(a), round((a % 1) * 16) + 1] for a, _ in heard if s["from"] <= a < s["to"]]
         try:
@@ -180,7 +185,7 @@ def _beat(said: _Said, table, plan: dict, beat: list, heard: list, kick_sound: s
         names += [said.add(_of_the_set({**t, "name": f"{t['name']} {i}"}, drums)) for t in made]
     if names:
         said.chose("hats and percussion", "drum_groove", f"{len(names)} tracks, section by section", names)
-    return [t for t in said.tracks if t["name"] in {*DRUM_NAMES.values(), "shaker", *names}]
+    return [t for t in said.tracks if t["name"] in {*DRUM_NAMES.values(), "shaker", "snare layer", *names}]
 
 
 def _ready(name: str) -> str | None:

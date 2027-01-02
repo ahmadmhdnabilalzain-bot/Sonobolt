@@ -43,7 +43,8 @@ def test_every_style_offers_three_kits_of_sounds_that_are_there_and_strike_on_ti
     assert len(kits) >= 3 and len({tuple(sorted(k["sounds"].items())) for k in kits}) == len(kits)
     table = yardstick.table()["sounds"]
     for kit in kits:
-        assert set(kit["sounds"]) == {"clap", "hat", "openhat", "perc"} | ({"shaker"} if style == "amapiano" else set()), kit["name"]
+        own = {"amapiano": {"shaker"}, "future_rave": {"layer"}}.get(style, set())
+        assert set(kit["sounds"]) == {"clap", "hat", "openhat", "perc"} | own, kit["name"]
         for piece, name in kit["sounds"].items():
             assert name in R.sounds(), (kit["name"], name)
             assert abs(table[name]["onset_ms"]) <= 5, f"{name} strikes {table[name]['onset_ms']} ms off: it would flam"
