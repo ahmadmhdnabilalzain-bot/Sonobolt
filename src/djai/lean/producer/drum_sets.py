@@ -19,6 +19,7 @@ import argparse
 import hashlib
 import json
 import sys
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -88,8 +89,9 @@ def pick(options: list, card: Card, what: str, seed: int = 0):
     return options[int.from_bytes(hashlib.sha256(told).digest()[:6], "big") % len(options)]
 
 
-def choose(style: str, card: Card, seed: int = 0) -> dict:
-    """``{"kit", "sounds", "busy", "different", "groove_seed", "fill_seed", "swing", "why"}``; another ``seed``, another set."""
+def choose(style: str, card: Card, seed: int = 0, without: Sequence[str] = ()) -> dict:
+    """``{"kit", "sounds", "busy", "different", "groove_seed", "fill_seed", "swing", "why"}``; another ``seed``, another set.
+    ``without``: claps that may not be taken (one whose tips the mix cannot hold): the next kit's stands in, the rest stays."""
     mine, options, why = int.from_bytes(hashlib.sha256(f"{number(card)}:{seed}".encode()).digest()[:6], "big"), kits(style), []
     if card.top is not None and card.top >= BRIGHT:
         kit = options[2]
@@ -112,7 +114,11 @@ def choose(style: str, card: Card, seed: int = 0) -> dict:
     if card.swing_ms >= SWUNG_MS:
         swing = round(min(card.swing_ms / (60000.0 / card.bpm / 4), swing_most(style)), 2)
         why.append(f"its drums swing {card.swing_ms:.0f} ms: so do the hats and percussion")
-    return {"kit": kit["name"], "sounds": {**kit["sounds"], "perc": percussion[(mine >> 8) % len(percussion)]}, "busy": busy,
+    claps = [k["sounds"]["clap"] for k in options]
+    clap = next((c for c in claps[options.index(kit):] + claps[: options.index(kit)] if c not in without), None)
+    if clap is None:
+        raise ValueError(f"every clap of {style} is ruled out: {', '.join(claps)}")
+    return {"kit": kit["name"], "sounds": {**kit["sounds"], "clap": clap, "perc": percussion[(mine >> 8) % len(percussion)]}, "busy": busy,
             "different": (0.2, 0.3, 0.45)[(mine >> 4) % 3], "groove_seed": mine % 9973, "fill_seed": (mine >> 12) % 9973,
             "swing": swing, "why": "; ".join(why)}
 
@@ -155,12 +161,13 @@ def main(argv: list[str]) -> int:
     ap.add_argument("folder")
     ap.add_argument("--style", choices=styles.names())
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--without", default="", help="claps not to take, comma between")
     args = ap.parse_args(argv)
     got = card(material.load(args.folder))
     sys.stdout.write(f"{got.bpm:g} BPM, {got.key}, swing {got.swing_ms:+.0f} ms, over 4 kHz {got.top or 0:.1f} %, "
                      f"{got.density or 0:.1f} onsets a beat\n")
     for style in [args.style] if args.style else styles.names():
-        s = choose(style, got, args.seed)
+        s = choose(style, got, args.seed, [x for x in args.without.split(",") if x])
         sys.stdout.write(f"{style:12} {s['kit']:7} clap {s['sounds']['clap']:20} hat {s['sounds']['hat']:18} percussion "
                          f"{s['sounds']['perc']:18} groove {s['groove_seed']:5} busy {s['busy']:g} fills {s['fill_seed']:5}\n")
     return 0

@@ -293,9 +293,10 @@ def _refused(said: _Said, material, score: dict, name: str) -> None:
 
 
 def draft(material, style: str, form: str | None = None, variant: str | None = None, bpm: float | None = None, seed: int = 0,
-          kick=None, offers=None, groove=None) -> dict:
+          kick=None, offers=None, groove=None, without=()) -> dict:
     """``{"score", "choices", "not_known"}``; ``kick``, ``offers`` and ``groove`` stand for those tools (the defaults: the
-    studio's own). ``ValueError`` when there is no such style or form."""
+    studio's own); ``without``: claps not to take (the engineer names one it cannot hold). ``ValueError`` when there is no
+    such style or form."""
     table, said = styles.style(style, variant), _Said()
     form = form or (table.forms[0] if table.forms else None)
     if form not in forms.names():
@@ -306,7 +307,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
         said.chose("tempo", "style", f"{bpm:g} BPM, the song taken {way}")
     else:
         said.chose("tempo", "asked", f"{bpm:g} BPM")
-    drums = drum_sets.choose(style, drum_sets.card(material), seed)
+    drums = drum_sets.choose(style, drum_sets.card(material), seed, without)
     said.chose("drum set", "drum_sets", f"{drums['kit']}: clap {drums['sounds']['clap']}, hats {drums['sounds']['hat']}, "
                f"percussion {drums['sounds']['perc']}; {drums['why']}")
     plan = forms.plan(form, material, "full", bpm)
@@ -387,10 +388,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--variant")
     ap.add_argument("--bpm", type=float)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--without", default="", help="claps not to take, comma between")
     ap.add_argument("--out", required=True, type=Path)
     a = ap.parse_args(sys.argv[1:] if argv is None else argv)
     try:
-        got = draft(_load(a.folder), a.style, a.form, a.variant, a.bpm, a.seed)
+        got = draft(_load(a.folder), a.style, a.form, a.variant, a.bpm, a.seed, without=[x for x in a.without.split(",") if x])
     except ValueError as exc:
         print(exc)
         return 1

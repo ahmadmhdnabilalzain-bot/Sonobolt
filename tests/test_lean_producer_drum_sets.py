@@ -116,3 +116,14 @@ def test_future_rave_has_rows_of_its_own_straight_and_sparse_and_borrows_no_drum
     assert played and {t["sound"] for t in played} <= {"kit.club_hat", "kit.club_openhat", "kit.club_perc"}
     assert len({str(G.groove("future_rave", 9, 17, seed=seed)) for seed in range(8)}) >= 3
     assert G.drum_fill("future_rave", 16, beats=2, seed=1)
+
+
+@pytest.mark.parametrize("style", STYLES)
+def test_a_clap_the_mix_cannot_hold_is_swapped_for_another_of_the_style(style):
+    got = D.choose(style, card())
+    again = D.choose(style, card(), without=[got["sounds"]["clap"]])
+    assert again["sounds"]["clap"] != got["sounds"]["clap"]
+    assert again["sounds"]["clap"] in {k["sounds"]["clap"] for k in D.kits(style)}
+    assert {**again, "sounds": {**again["sounds"], "clap": got["sounds"]["clap"]}} == got          # nothing else changes
+    with pytest.raises(ValueError):
+        D.choose(style, card(), without=[k["sounds"]["clap"] for k in D.kits(style)])
