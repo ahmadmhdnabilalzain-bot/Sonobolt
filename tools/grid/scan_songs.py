@@ -6,12 +6,12 @@ NUMBERS like ``18,53-150``, read in the order given. WORK lies outside the repos
 ``WORK/logs`` may hold file names and stays private. A stopped run, started again with the same command, goes on with the
 songs that have no good line. Set up the machine with ``bash tools/ops/setup_env.sh`` first; it needs the private releases.
 
-The engine is the joined tree 4c9aba62 (made in ``WORK/tree``), two tempos off. Each song: the count and the map choice as
-the build makes them, the parts laid on each candidate map by plain resampling (their times, not their sound), then the
-readings that need no render: one_tempo and plain_grid on the remade song, song_drift, the bars off, lines_on_beat, the
-count's place, gate B's slip check, the entry bar, the silent bars before it, and the tempo the drums and bass hold by
-window (``tempo``, ``loose``). Where one_tempo, plain_grid, song_drift or a bar off fails, the other maps are read in the
-order and with the choice of ``map_retry`` (``maps_tried``, ``first``: what the first map read). NOT read: grid_drift,
+The engine is the final head, made in ``WORK/tree`` (``src/`` is 16815e2a98d8), two tempos off. Each song: the count and
+the map choice as the build makes them, the parts laid on each candidate map by plain resampling (their times, not their
+sound), then the readings that need no render: one_tempo and plain_grid on the remade song, song_drift, the bars off,
+lines_on_beat, the count's place, gate B's slip check, the entry bar, the silent bars before it, and the tempo the drums
+and bass hold by window (``tempo``, ``loose``). Where one_tempo, plain_grid, song_drift or a bar off fails, the other maps are read in the
+order of ``map_retry`` and chosen by its ``better`` (``maps_tried``, ``first``: what the first map read). NOT read: grid_drift,
 tempo_tag, switch_timing (they need the finished file), and the DJ's repairs. Parts the run fetched are removed after the
 song. About 8 min and 6 GB a song of 100 bars, more where other maps are read; two run side by side on 15 GB.
 """
@@ -30,10 +30,12 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE, MERGED = "c6b19c0e", "4cb93f29"
-TREE = "4c9aba6216e4b8ac8ac6ccefd0849bd6a620f136"
+BASE, MERGED = "c6b19c0e", ("4cb93f29", "adb6a621", "4de0a993", "89a3ca5a", "735fb391")
+ENGINE = "16815e2a98d8"                    # how ``git write-tree --prefix=src/`` starts on the final head
+EDITS = (("ours is not None and hits:         #", "ours is not None and struck:       #"), ("for hit in hits)", "for hit in struck)"))
 SLIP = "2a207f5a:src/djai/lean/slip_profile.py"
-BRANCHES = ("claude/two-tempo-20270101", "claude/stretch-start-20270102", "claude/gate-b-20270101")
+BRANCHES = ("main", "claude/two-tempo-20270101", "claude/stretch-start-20270102", "claude/spread-choice-20270102", "claude/intro-maker-20270102",
+            "claude/gate-b-20270101")
 START_FREE_MB, STOP_FREE_MB = 7500, 700
 ALIKE, SAME = (1.0, 2 / 3, 3 / 4, 4 / 3, 3 / 2), 0.015
 HALF_WINDOW_S, SHORT_BARS = 5, 16
@@ -112,7 +114,7 @@ def _row(work: Path, number: int) -> dict | None:
 
 def to_do(work: Path, wanted: list[int]) -> list[int]:
     return [n for n in wanted if (row := _row(work, n)) is None or "error" in row
-            or ("maps_tried" not in row and retries(faults_of(row)))]
+            or (row.get("engine") != ENGINE and retries(faults_of(row)))]
 
 
 def gather(work: Path) -> None:
@@ -209,17 +211,17 @@ def read_song(work: Path, number: int) -> dict:
     found, tried = faults_of(kept), []
     if retries(found) and others:
         out["first"] = {k: kept[k] for k in ("map", "bars_off", *GRID_READINGS)}
-        bad, tried = map_retry._how_bad(found), [["chosen", [f["name"] for f in found]]]
+        held, tried = found, [["chosen", [f["name"] for f in found]]]
         for name, make in others:
             other = readings(counted(make()))
             found = faults_of(other)
             tried.append([name, [f["name"] for f in found]])
-            if map_retry._how_bad(found) < bad:
-                kept, bad = other, map_retry._how_bad(found)
+            if map_retry.better(found, held):
+                kept, held = other, found
             if not found:
                 break
         lap("other_maps")
-    out.update(kept, maps_tried=tried, seconds=clock)
+    out.update(kept, maps_tried=tried, engine=ENGINE, seconds=clock)
     return out
 
 
@@ -241,19 +243,32 @@ def _git(*args: str, where: Path = ROOT) -> str:
     return subprocess.run(["git", "-C", str(where), *args], capture_output=True, text=True, check=True).stdout.strip()
 
 
+def _engine(tree: Path) -> str:
+    return _git("write-tree", "--prefix=src/", where=tree) if tree.is_dir() else ""
+
+
 def prepare(work: Path) -> Path:
-    """The joined tree and gate B's check, made once in ``work``."""
+    """The final head and gate B's check, made once in ``work``."""
     for name in ("rows", "logs", "deps", "fetched", "tmp"):
         (work / name).mkdir(parents=True, exist_ok=True)
     tree = work / "tree"
-    if not tree.is_dir() or _git("rev-parse", "HEAD^{tree}", where=tree) != TREE:
+    if not _engine(tree).startswith(ENGINE):
         _git("fetch", "-q", "origin", *BRANCHES)
         if tree.is_dir():
             _git("worktree", "remove", "--force", str(tree))
         _git("worktree", "add", "-q", "--detach", str(tree), BASE)
-        _git("-c", "user.name=scan", "-c", "user.email=scan@localhost", "merge", "-q", "--no-ff", "--no-edit", MERGED, where=tree)
-        if _git("rev-parse", "HEAD^{tree}", where=tree) != TREE:
-            raise SystemExit("the joined tree did not come out as 4c9aba62")
+        for commit in MERGED:
+            _git("-c", "user.name=scan", "-c", "user.email=scan@localhost", "merge", "-q", "--no-ff", "--no-edit", commit, where=tree)
+        layer = tree / "src/djai/lean/beat_layer.py"
+        code = layer.read_text()
+        for old, new in EDITS:
+            if code.count(old) != 1:
+                raise SystemExit("beat_layer.py is not as the final head's two words expect")
+            code = code.replace(old, new)
+        layer.write_text(code)
+        _git("add", "src/djai/lean/beat_layer.py", where=tree)
+        if not _engine(tree).startswith(ENGINE):
+            raise SystemExit(f"the engine did not come out as {ENGINE}")
     (work / "deps/slip_profile.py").write_text(_git("show", SLIP) + "\n")
     return tree
 

@@ -106,9 +106,10 @@ def test_a_plain_grid_over_its_limit_is_a_fault():
     assert got == [{"name": "plain_grid", "value": 31.1, "limit": 25.0}]
 
 
-def test_a_faulty_line_read_on_the_first_map_only_is_read_again(tmp_path):
+def test_a_faulty_line_of_another_engine_is_read_again_and_a_clean_one_stands(tmp_path):
     (tmp_path / "rows").mkdir()
     bad = reading(one_tempo={"state": "fault", "value": 16.3, "limit": 15.0})
-    for n, row in ((5, bad), (6, {**bad, "maps_tried": []}), (7, reading())):
+    rows = ((5, bad), (6, {**bad, "engine": scan.ENGINE}), (7, reading()), (8, {**bad, "engine": "4c9aba62", "maps_tried": []}))
+    for n, row in rows:
         (tmp_path / f"rows/{n}.jsonl").write_text(json.dumps({"n": n, **row}) + "\n")
-    assert scan.to_do(tmp_path, [5, 6, 7]) == [5]
+    assert scan.to_do(tmp_path, [5, 6, 7, 8]) == [5, 8]
