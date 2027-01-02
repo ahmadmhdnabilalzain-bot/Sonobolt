@@ -53,13 +53,21 @@ def faults(rep: dict) -> list[dict]:
     return out
 
 
-def _how_bad(found: list[dict]) -> tuple[int, int, float]:
-    """Lower is better: readings that could not be taken, then faults, then how far past the limits. Not known has no size,
-    so it is counted first: a file that could not be read never beats one that was."""
-    unread = sum(not isinstance(f["value"], (int, float)) for f in found)
-    over = sum(abs(f["value"]) - f["limit"] for f in found
-               if isinstance(f["value"], (int, float)) and isinstance(f["limit"], (int, float)))
-    return unread, len(found), float(over)
+def better(a: list[dict], b: list[dict]) -> bool:
+    """Whether the file with the open lines ``a`` (``faults``) is to be kept instead of the one with ``b``, which is kept now.
+
+    A line that could not be read is not known: it is neither good nor bad, so the two are first compared only on the lines
+    BOTH could read (a line that is no fault was read and counts 0): by how many limits each is out, summed. The lower one
+    wins, but not while it leaves more lines open than the other: what it does not say may be worse. Where they are level
+    there, or share no such line, fewer open lines win, then fewer unread ones. In every other case the one kept stays."""
+    def unread(found: list[dict]) -> set[str]:
+        return {f["name"] for f in found if not isinstance(f["value"], (int, float))}
+
+    shared = {f["name"] for f in a + b} - unread(a) - unread(b)
+    past_a, past_b = (sum(abs(f["value"]) / (f["limit"] or 1) for f in found if f["name"] in shared) for found in (a, b))
+    if shared and abs(past_a - past_b) > 1e-9:
+        return past_a < past_b and len(a) <= len(b)
+    return (len(a), len(unread(a))) < (len(b), len(unread(b)))
 
 
 def best(build: Callable[[Callable | None, Path], dict], others: list, out_dir: Path, *, again: Callable[[], None] = lambda: None,
@@ -80,7 +88,7 @@ def best(build: Callable[[Callable | None, Path], dict], others: list, out_dir: 
         scratch.mkdir(parents=True, exist_ok=True)
     tried = [("chosen", found)]
     with tempfile.TemporaryDirectory(dir=scratch) as tmp:
-        kept, kept_bad, kept_dir = first, _how_bad(found), None
+        kept, kept_found, kept_dir = first, found, None
         for name, make in list(others):
             folder = Path(tmp) / name
             folder.mkdir()
@@ -88,8 +96,8 @@ def best(build: Callable[[Callable | None, Path], dict], others: list, out_dir: 
             found = faults(rep)
             tried.append((name, found))
             out = folder
-            if rep.get("output", {}).get("path") and _how_bad(found) < kept_bad:
-                kept, kept_bad, kept_dir, out = rep, _how_bad(found), folder, kept_dir
+            if rep.get("output", {}).get("path") and better(found, kept_found):
+                kept, kept_found, kept_dir, out = rep, found, folder, kept_dir
             if out is not None:                          # this one, or the one it beats: its files go before the next is built
                 lost(out)
                 shutil.rmtree(out, ignore_errors=True)
@@ -100,7 +108,7 @@ def best(build: Callable[[Callable | None, Path], dict], others: list, out_dir: 
             kept = _moved(kept, str(kept_dir), str(out_dir))
         won(kept_dir)
     kept["maps_tried"] = [{"map": name, "faults": read} for name, read in tried]
-    if kept_bad[1]:
+    if kept_found:
         kept.setdefault("warnings", []).append(f"no map breaks no grid limit: {len(tried)} were built, the least broken is kept")
     return kept
 

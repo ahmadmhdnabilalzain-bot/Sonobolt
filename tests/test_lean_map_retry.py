@@ -1,6 +1,7 @@
 """The next map is built where the finished file breaks a grid limit (DJAI-538, 662)."""
 from __future__ import annotations
 
+import itertools
 import json
 import shutil
 from pathlib import Path
@@ -277,3 +278,54 @@ def test_a_sure_fault_of_the_straight_grid_ranks_behind_an_unsure_line_but_not_b
 
     map_retry.best(build, [("trimmed", lambda: "trimmed")], tmp_path)
     assert (tmp_path / "song.mp3").read_text() == kept
+
+
+# --------------------------------------------------------------------------- which of two maps is the better one (``better``), on stored trials
+LIMIT = {"one_tempo": 15, "switch_timing": 5, "grid_drift": 12, "song_drift": 4.5, "bars_off": 0, "plain_grid": 25}
+
+
+def read(one_tempo_limit=15, **values):
+    """The open lines of one file, as ``faults`` gives them: a value for a fault, None for a line that could not be read."""
+    limit = {**LIMIT, "one_tempo": one_tempo_limit}
+    return [{"name": k, "value": v, "limit": limit[k]} for k, v in values.items()]
+
+
+STORED = {
+    "145": [read(song_drift=6.0, switch_timing=None, grid_drift=None),
+            read(one_tempo=28.9, grid_drift=16, song_drift=4.8, plain_grid=38.9, switch_timing=None)],
+    "71, one tempo": [read(song_drift=11.6, plain_grid=27, one_tempo=None, switch_timing=None, grid_drift=None),
+                      read(one_tempo=160.6, song_drift=14, plain_grid=169.1, switch_timing=None, grid_drift=None)],
+    "71": [read(grid_drift=33, song_drift=28.08),
+           read(one_tempo=16.14, grid_drift=None, song_drift=50),
+           read(20, one_tempo=82.54, grid_drift=None, song_drift=29, bars_off=5),
+           read(20, one_tempo=85.53, grid_drift=31.5, song_drift=33.15, bars_off=2),
+           read(one_tempo=None, switch_timing=None, grid_drift=None, song_drift=None, bars_off=2)],
+    "103": [read(plain_grid=30.5, one_tempo=None, switch_timing=None, grid_drift=None, song_drift=None),
+            read(one_tempo=None, switch_timing=None, grid_drift=None, song_drift=None, plain_grid=None)],
+}
+
+
+@pytest.mark.parametrize("song", STORED)
+def test_the_stored_trials_keep_the_same_map_in_any_order(song):
+    want = STORED[song][0]
+    for order in itertools.permutations(STORED[song]):
+        kept = order[0]
+        for found in order[1:]:
+            kept = found if map_retry.better(found, kept) else kept
+        assert kept is want
+
+
+def test_maps_level_on_what_both_could_read_are_told_apart_by_open_lines_then_by_unread_ones():
+    same = read(song_drift=9)
+    more = read(song_drift=9, grid_drift=None)
+    assert map_retry.better(same, more) and not map_retry.better(more, same)
+    unread, faulted = read(song_drift=9, switch_timing=None), read(song_drift=9, grid_drift=13)
+    assert map_retry.better(unread, faulted) and not map_retry.better(faulted, unread)      # grid_drift was read by both: 0 against 13 of 12
+    nothing, small = read(song_drift=None), read(grid_drift=None)         # no line both could read
+    assert not map_retry.better(nothing, small) and not map_retry.better(small, nothing)
+
+
+def test_the_map_already_kept_is_not_given_up_on_a_doubt():
+    kept, doubtful = read(song_drift=9), read(song_drift=5, grid_drift=None, switch_timing=None)
+    assert not map_retry.better(doubtful, kept)                           # reads better, but leaves more lines open
+    assert not map_retry.better(kept, doubtful)
