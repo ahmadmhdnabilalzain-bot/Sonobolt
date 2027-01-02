@@ -11,6 +11,9 @@ engine's vocal/instrument split stays consistent. Not used on the master.
 """
 from __future__ import annotations
 
+import os
+from concurrent.futures import ThreadPoolExecutor
+
 import numpy as np
 from scipy.ndimage import maximum_filter1d, uniform_filter1d
 from scipy.signal import resample_poly
@@ -38,20 +41,37 @@ def gain_curve(pcm: np.ndarray, ceiling: float, rate: int, *, lookahead_ms: floa
     env = maximum_filter1d(blk, size=2 * la + 1, mode="nearest")
     target = np.minimum(1.0, ceiling / np.maximum(env, 1e-9))
     rel = np.exp(-BLOCK / (release_ms * rate / 1000))
-    g = np.empty(nb, np.float32)
-    cur = 1.0
-    for k in range(nb):                       # attack instant, release exponential
-        t = target[k]
-        cur = t if t < cur else t + (cur - t) * rel
-        g[k] = cur
+    g = _released(target, rel)
     gf, at = np.empty(n, np.float32), np.arange(nb)
-    for a in range(0, n, 1 << 20):          # a piece at a time: the places asked for are not held for a whole song in double
+
+    def fill(a: int) -> None:                 # a piece at a time: the places asked for are not held for a whole song in double
         b = min(a + (1 << 20), n)
-        gf[a:b] = np.interp((np.arange(a, b) + 0.5) / BLOCK - 0.5, at, g)
-    # interpolation can overshoot between blocks: enforce the ceiling exactly
-    over = peak * gf > ceiling
-    gf[over] = ceiling / peak[over]
+        part = np.interp((np.arange(a, b) + 0.5) / BLOCK - 0.5, at, g).astype(np.float32)
+        # interpolation can overshoot between blocks: enforce the ceiling exactly
+        over = peak[a:b] * part > ceiling
+        part[over] = ceiling / peak[a:b][over]
+        gf[a:b] = part
+
+    with ThreadPoolExecutor(os.cpu_count() or 1) as pool:
+        list(pool.map(fill, range(0, n, 1 << 20)))
     return gf
+
+
+def _released(target: np.ndarray, rel: float) -> np.ndarray:
+    """The block gains: down at once, back exponentially. In plain numbers, which is several times as fast as in numpy's
+    scalars, and to the same bits: the one difference taken between two single-precision numbers is rounded as there."""
+    g = np.empty(len(target), np.float32)
+    rel, cur, single, plain = float(rel), 1.0, False, target.dtype == np.float32
+    for k, t in enumerate(target.tolist()):       # attack instant, release exponential
+        if t < cur:
+            cur, single = t, plain
+        else:
+            d = cur - t
+            if single:
+                d, single = float(np.float32(d)), False
+            cur = t + d * rel
+        g[k] = cur
+    return g
 
 
 def peak_envelope(x: np.ndarray, block: int = 1 << 18, pad: int = 64) -> np.ndarray:

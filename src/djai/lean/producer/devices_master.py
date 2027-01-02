@@ -218,10 +218,12 @@ class Master(Strip):
             got = integrated_lufs(hop_energy(out, rate))
         limiting = max(0.0, env_top + db - work_db)
         reached = asked == 0 or (got is not None and abs(got - asked) <= NEAR_LU)
-        attack, crest = hits.cost(y[judged], curve[judged])
+        with ThreadPoolExecutor(1) as beside:                   # the named hits' reading beside the judged stretches
+            going = beside.submit(attack_db, out, s["hits"], rate) if len(s["hits"]) else None
+            attack, crest = hits.cost(y[judged], curve[judged])
         lost = None if attack is None else hits.before - attack
-        if len(s["hits"]):                                      # the hits the caller names, over the whole part
-            came_in, came_out = _KEPT["came_in"], attack_db(out, s["hits"], rate)
+        if going:                                               # the hits the caller names, over the whole part
+            came_in, came_out = _KEPT["came_in"], going.result()
             lost = None if came_in is None else came_in - came_out
         held = held and (not search or not reached)             # a gain that was set counts as held whatever it reached
         floor_held = None
