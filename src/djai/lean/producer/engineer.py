@@ -401,6 +401,7 @@ def _soften_move(score: dict, faults: list, got: dict, add) -> None:
 FLOORS = ("attack", "peak_over_average", "limiting", "true_peak")       # no gain elsewhere buys one of these
 CALMER = (("lead", "leader", "under"), ("tone",))                               # what is left out after a broken floor, and next
 PEAKS = ("soften", "density", "bus")                                    # the moves on the drums' peaks: before the lead
+LOUD = ("master", "clip", "density")                                    # the loudness moves: the first to give way
 
 
 def _floors_broken(before: list, after: list) -> list:
@@ -633,6 +634,7 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
     used = 0
     first_attack, blocked = _attack_of(got), set()
     calm = 0                                 # rounds that broke a floor: first no lift of the lead after that, then no tone move
+    quiet = False                            # a floor broke with a loudness move in the round: loudness gives way first
     trials = rounds - 1 - (1 if rounds >= 5 else 0)   # the last rounds are kept for the limiter's cap and the build's step
     lead = []
     # where a tune lies under the drums, the lead's order: the drum peaks first, the tune second (``lead_level``), loudness last
@@ -660,20 +662,29 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
                 again = render_it(new, material)
             new_got = standards.measure(new, again)
             new_faults = standards.judge(new, new_got)
+            said = [a["say"] for a in lead if a.get("kept")]
             if broken := _floors_broken(faults, new_faults):
                 told.append(f"not kept: lead_level's lift would have broken a floor ({', '.join(sorted({f['id'] for f in broken}))})")
-            else:
+                new = score                           # a second voice is what dulls hits: the levels alone
+                for answer in lead:
+                    new = lead_level.apply(new, answer, steps=("level",))
+                if new != score and used < trials:
+                    used += 1
+                    new_got, new_faults, again = look(new)
+                    broken = _floors_broken(faults, new_faults)
+                    said = [f"lead_level's levels alone, without a second voice ({a['say']})" for a in lead if a.get("kept")]
+            if not broken and new != score:
                 score, got, faults, rendered = new, new_got, new_faults, again
                 weights.append(standards.penalty(faults))
-                told += [f"round {len(weights) - 1}: {a['say']}" for a in lead if a.get("kept")]
+                told += [f"round {len(weights) - 1}: {line}" for line in said]
     while used < trials:
         moves = propose(score, faults, got | {"soften_blocked": blocked})
-        left_out = [kind for kinds in CALMER[:calm] for kind in kinds]
+        left_out = [kind for kinds in CALMER[:calm] for kind in kinds] + list(LOUD if quiet else ())
         moves = [m for m in moves if _kind(m[0]) not in left_out]
         if not moves:
             break
         # all at once; if that is no better, the tone and balance without the loudness moves (or the heaviest alone); then stop
-        quieter = [m for m in moves if m[0] not in ("master", "clip", "density")]
+        quieter = [m for m in moves if _kind(m[0]) not in LOUD]
         fallback = quieter if 0 < len(quieter) < len(moves) else moves[:1]
         for trial in ([moves, fallback] if len(moves) > 1 else [moves]):
             if used >= trials:
@@ -686,6 +697,10 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
                 break
             broken = _floors_broken(faults, new_faults)
             if broken:
+                if not quiet and any(_kind(m[0]) in LOUD for m in trial):
+                    quiet = True
+                    told += [f"not kept: louder would have broken a floor ({', '.join(sorted({f['id'] for f in broken}))})"]
+                    break
                 if calm < len(CALMER):        # proposed anew, without what lifts, then without what colours
                     calm += 1
                     told += [f"not kept: a round that would have broken a floor ({', '.join(sorted({f['id'] for f in broken}))})"]

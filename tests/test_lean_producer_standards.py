@@ -768,3 +768,51 @@ def test_a_part_silent_in_a_build_is_never_moved_and_no_level_leaves_the_scores_
     assert changed["tracks"][3]["moves"]["level"][1][1] == floor and changed["tracks"][3]["level"] == sc.TRACK_LEVEL[0]
     assert not [line for line in sc.check(changed) if "level" in line]
     assert not engineer._section_level(score, "pad", [(5, 13)], -1.0), "half over the silent bars: left as it is"
+
+
+def test_a_louder_master_that_dulls_the_hits_is_dropped_and_the_other_moves_are_kept(monkeypatch):
+    """On song 100 every round carried the master's step, which broke the attack floor: nothing else was ever kept."""
+    def judge(score, got):
+        marks = score.get("marks", [])
+        out = [{"id": "third_mono_loss", "where": "drop", "severity": 0.0 if "narrow" in marks else 6.0},
+               {"id": "loudness", "where": "drop", "severity": 1.0 if "loud" in marks else 9.0}]
+        if "loud" in marks:
+            out.append({"id": "attack", "where": "drop", "severity": 1.0, "off": -0.3})
+        return out
+
+    def move(key, mark):
+        return (key, 1.0, mark, lambda s: s.setdefault("marks", []).append(mark))
+
+    monkeypatch.setattr(standards, "measure", lambda s, rendered: {"passages": [], "master": {}})
+    monkeypatch.setattr(standards, "judge", judge)
+    monkeypatch.setattr(standards, "line", lambda f: f["id"])
+    monkeypatch.setattr(standards, "notes", lambda got: [])
+    monkeypatch.setattr(engineer, "propose", lambda s, f, g: [m for m in [move("master", "loud"), move(("mono third", "hat", 8063), "narrow")]
+                                                              if m[2] not in s.get("marks", [])])
+    got = engineer.improve({"tracks": [], "sections": []}, None, rounds=4, render_it=lambda s, m: None)
+    assert got["score"]["marks"] == ["narrow"], got["report"]
+
+
+def test_a_lift_that_dulls_the_hits_is_tried_again_with_the_levels_alone(monkeypatch):
+    from djai.lean.producer import lead_level
+
+    def judge(score, got):
+        marks = score.get("marks", [])
+        out = [] if "level" in marks else [{"id": "lead_over_drums", "where": "drop", "severity": 2.0, "off": -2.0, "leader": "lead"}]
+        if "partner" in marks:
+            out.append({"id": "attack", "where": "drop", "severity": 2.0, "off": -1.0})
+        return out
+
+    def apply(score, answer, steps=("level", "band", "partner")):
+        return score | {"marks": score.get("marks", []) + [s for s in ("level", "partner") if s in steps]}
+
+    monkeypatch.setattr(standards, "measure", lambda s, rendered: {"passages": [], "master": {}})
+    monkeypatch.setattr(standards, "judge", judge)
+    monkeypatch.setattr(standards, "line", lambda f: f["id"])
+    monkeypatch.setattr(standards, "notes", lambda got: [])
+    monkeypatch.setattr(engineer, "propose", lambda *a: [])
+    monkeypatch.setattr(lead_level, "apply", apply)
+    monkeypatch.setattr(lead_level, "settle", lambda score, *a, **k: (apply(score, {}), None,
+                                                                    [{"drop": "drop", "kept": True, "fault": False, "moves": [1], "say": "lifted"}]))
+    got = engineer.improve({"tracks": [], "sections": []}, None, rounds=6, render_it=lambda s, m: None)
+    assert got["score"]["marks"] == ["level"] and "levels alone" in " ".join(got["notes"]), got["report"]
