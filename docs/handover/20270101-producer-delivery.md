@@ -117,9 +117,15 @@ render of its own (every track made again, its master searched anew). Shorter on
 ## The page goes first (the lead's word, 2 January)
 
 The folder and the page are written and handed over (`make(..., ready=...)`; the command line prints "page ready to hand over")
-before the extended mix is made. The extended mix follows in a process of its own. The page's card for it says **being
-made**, then **Extended mix** (a third page, `page_extended.html`), or plainly that it could not be made; `delivery.json`
-says the same (`"extended"`). The remix stays delivered either way (tested for a crash, a silent and a short mix).
+before the extended mix is made. The extended mix follows in a process of its own, onto a page of its own
+(`song21-long-version.html`, or `long-version.html` without a number). `delivery.json` says how it went (`"extended"`:
+"being made", "ready" or "failed: why"); the remix stays delivered either way (tested for a crash, a silent and a short mix).
+
+* **The page as a file** (the default): no button and no state. One sentence, "The long version for DJs comes as its own file
+  a few minutes after this one.", and that file's name. The page is never rewritten. If the extended mix fails, whoever
+  hands over must say so: `delivery.json` has it, and the sentence on the page is then not true.
+* **The page served by the app** (`served=True`, `--served`): the button, "being made" and then "Extended mix", or the
+  sentence that it could not be made. The page in the folder is rewritten; an open page shows it when loaded again.
 
 **Measured on song 66** (craft's draft `07e06ea7`): **186 s from the finished render to the page in hand** (excerpt render 40 s,
 instrumental and a cappella 57 s, checks with the tempo reader about 50 s, MP3 and pages about 30 s). The extended mix was
