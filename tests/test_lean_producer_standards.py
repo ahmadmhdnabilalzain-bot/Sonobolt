@@ -5,13 +5,16 @@ import types
 
 import numpy as np
 import pytest
+from scipy.signal import sosfilt
+
+from djai.lean.daw.devices import rbj
 
 from djai.lean.producer import engineer, mix, passage, score as sc, standards
 
 RATE = 44_100
 NEEDED = {"slope", "low_mid", "sub", "peak_over_average", "loudness", "limiting", "clip", "true_peak", "low_side", "correlation",
           "mono_loss", "verse_under_drop", "voice_over_music", "voice_masked", "kick_over_bass", "reverb_predelay", "reverb_highpass",
-          "attack", "lead_over_drums", "leader_loudest", "drop_over_build", "bass_out", "one_track_peaks", "later_drop"}
+          "attack", "lead_over_drums", "leader_loudest", "drop_over_build", "bass_out", "one_track_peaks", "later_drop", "third_mono_loss"}
 
 
 def test_every_standard_has_a_range_a_source_and_a_sureness():
@@ -73,6 +76,12 @@ def _desk(score, material):
         for bar, db, *_ in (t.get("moves") or {}).get("level") or []:           # each point holds from its bar on
             gain[int((bar - 1) * RATE * seconds / 8):] = 10 ** ((float(t.get("level", 0)) + db) / 20)
         x *= gain
+        for step in t.get("strip") or []:
+            if step["kind"] == "midside":                                       # the engineer's bells on the sides
+                mid, side = (x[:, 0] + x[:, 1]) / 2, (x[:, 0] - x[:, 1]) / 2
+                for hz, db, q in step.get("side_bands", []):
+                    side = sosfilt(rbj("bell", hz, q, db, RATE)[None], side)
+                x = np.stack((mid + side, mid - side), axis=1).astype(np.float32)
         tracks[t["name"]], rows[t["name"]] = x, {"role": role}
     mixed = sum(tracks.values())
     return types.SimpleNamespace(rate=RATE, mix=mixed, tracks=tracks, at=lambda bar: int((bar - 1) * RATE * seconds / 8),
@@ -245,6 +254,55 @@ def test_a_tune_that_leads_under_the_drums_is_lifted_as_lead_level_answers():
     assert not [f for f in standards.judge(lifted, after) if f["id"] == "lead_over_drums"]
     told = engineer.improve(score, material, rounds=2, render_it=_desk)
     assert "answer" not in told and told["measured"]["lead_answers"]["drop 1"]["leader"] == "lead"
+
+
+WIDE_HZ = passage.CENTRES[22]                                                   # the 8 kHz third
+
+
+def _wide_third(seed):
+    """Noise in the 8 kHz third only whose side is as loud as its middle and half again."""
+    only = [0 if c == WIDE_HZ else -80 for c in passage.CENTRES]
+    mid, side = _noise_of(only, seed, 16)[:, 0] * 0.3, _noise_of(only, seed + 1, 16)[:, 0] * 0.45
+    return np.stack((mid + side, mid - side), axis=1).astype(np.float32)
+
+
+def test_each_third_octave_has_its_loss_in_mono_and_a_silent_one_has_none():
+    wide = passage.figures(_noise_of(MIDDLE, 7, 4) + _wide_third(8)[:4 * RATE], RATE)["mono_thirds_db"]
+    assert wide[22] < -1.0 and all(v > -0.1 for k, v in enumerate(wide) if k < 19 and v is not None)
+    alone = passage.figures(_wide_third(8), RATE)["mono_thirds_db"]
+    assert alone[22] == pytest.approx(-5.1, abs=0.6) and alone[3] is None
+
+
+def test_the_track_that_loses_a_third_in_mono_is_named_and_narrowed_there_until_it_holds():
+    score = {"style": "club", "sections": [{"name": "build", "kind": "build", "from": 1, "to": 5}], "master": {"lufs": -8.5},
+             "tracks": [{"name": "kick", "sound": "kick.punch"}, {"name": "bed", "sound": "pad.warm"}]}
+    material = {"kick": _noise_of(MIDDLE, 3, 16), "bed": _wide_third(11)}
+    got = standards.measure(score, _desk(score, material))
+    faults = [f for f in standards.judge(score, got) if f["id"] == "third_mono_loss"]
+    assert [f["where"] for f in faults] == ["build"] and faults[0]["hz"] == 8063 and faults[0]["value"] < -1.0
+    assert "8063 Hz" in standards.line(faults[0])
+    moves = engineer.propose(score, faults, got)
+    assert [m[0] for m in moves] == [("mono third", "bed", 8063)] and "bed" in moves[0][2] and "8063 Hz" in moves[0][2]
+    narrowed = engineer.apply(score, moves)
+    step = next(d for d in narrowed["tracks"][1]["strip"] if d["kind"] == "midside")
+    assert step["side_bands"] == [[8063.0, -6.0, 4.32]] and "width" not in step
+    held = engineer.improve(score, material, rounds=5, render_it=_desk)
+    assert not [f for f in held["faults"] if f["id"] == "third_mono_loss"], held["report"]
+
+
+def test_a_loss_that_no_track_holds_is_said_and_nothing_is_moved():
+    score = {"style": "club", "sections": [{"name": "drop 1", "kind": "drop", "from": 1, "to": 5}], "master": {"lufs": -8.5},
+             "tracks": [{"name": "kick", "sound": "kick.punch"}]}
+    material = {"kick": _noise_of(MIDDLE, 3, 16)}
+
+    def returns(s, m):
+        out = _desk(s, m)
+        out.mix = out.mix + _wide_third(11)                                     # a return: in the mix, in no track
+        return out
+
+    got = standards.measure(score, returns(score, material))
+    faults = [f for f in standards.judge(score, got) if f["id"] == "third_mono_loss"]
+    assert faults and engineer.propose(score, faults, got) == []
 
 
 def test_a_clipper_gone_too_deep_is_held():
@@ -527,11 +585,85 @@ def test_what_a_style_forbids_stays_off_a_recording():
 def test_a_build_too_close_under_its_drop_is_lowered_as_a_whole_and_the_drop_never_raised():
     got = _got([{"kind": "build", "name": "build", "lufs": -11.0, "mix": {}, "tracks": {}}, _drop("drop 1", -9.0)])
     changed, told = engineer.build_step(SECTIONED, got)
-    levels = {t["name"]: t["moves"]["level"] for t in changed["tracks"]}
-    assert set(levels) == {"kick", "bass", "pad", "voice"}, "the whole build, the singer with it and never alone"
-    assert levels["pad"] == [[1, 0.0], [1, 0.0, "hold"], [2, -1.0], [9, -1.0], [9, 0.0, "hold"]]
-    assert len(told) == 1 and "1 dB down" in told[0] and "moves" not in SECTIONED["tracks"][0]
-    assert sc.CLIP_DB and all(point[1] <= 0 for moves in levels.values() for point in moves), "nothing goes up"
+    assert changed["sections"][0]["level"] == -3.0, "it stood 2 dB under and takes 1 more, by its section's own level"
+    assert changed["tracks"] == SECTIONED["tracks"] and "level" not in SECTIONED["sections"][0] and "level" not in changed["sections"][1]
+    assert len(told) == 1 and "1 dB down" in told[0]
     deep, said = engineer.build_step(SECTIONED, _got([got["passages"][0] | {"lufs": -9.2}, _drop("drop 1", -9.0)]))
-    assert deep["tracks"][0]["moves"]["level"][2][1] == -engineer.BUILD_MOST_DB and said[1].startswith("remark, the arrangement")
+    assert deep["sections"][0]["level"] == -0.2 - engineer.BUILD_MOST_DB and said[1].startswith("remark, the arrangement")
+    held = _got([got["passages"][0], got["passages"][1]], lufs=-9.0, sections=[{"name": "build", "lufs": -11.4}])
+    assert engineer.build_step(SECTIONED, held)[0]["sections"][0]["level"] == -3.4, "from where the desk put it, as measured"
     assert engineer.build_step(SECTIONED, _got([got["passages"][0] | {"lufs": -13.0}, _drop("drop 1", -9.0)]))[1] == []
+
+
+@pytest.mark.parametrize("build_level", [-2.0, None])
+def test_the_build_step_holds_on_a_rendered_mix(monkeypatch, build_level):
+    """The desk levels every section, so a build lowered by its tracks comes back up: only the section's own level holds."""
+    import test_lean_producer_render as made
+    from djai.lean.producer import render as renderer
+    from djai.lean.producer import sound_registry as reg
+
+    reg.sounds()
+    for s in made.SOUNDS:
+        monkeypatch.setitem(reg._SOUNDS, s.name, s)
+    made.bare(monkeypatch)
+    score = made.score(sections=[{"name": "up", "kind": "build", "from": 1, "to": 9, "energy": 0.7},
+                                 {"name": "down", "kind": "drop", "from": 9, "to": 17, "energy": 0.9}])
+    if build_level is not None:
+        score["sections"][0]["level"] = build_level
+
+    def step(s):
+        got = standards.measure(s, renderer.render(s, made.SONG))
+        loud = {p["name"]: p["lufs"] for p in got["passages"]}
+        return loud["down"] - loud["up"], got
+
+    before, got = step(score)
+    assert 0.5 < 3.0 - before <= 1.5, f"the made score must stand a little under the mark, not {before:.2f} dB"
+    lowered, said = engineer.build_step(score, got)
+    after, _ = step(lowered)
+    assert said and after == pytest.approx(3.0, abs=0.25), (before, after, said)
+    assert lowered["sections"][0]["level"] < (build_level or 0.0) and "level" not in lowered["sections"][1]
+
+
+def test_a_round_that_breaks_a_floor_is_not_kept_however_much_else_it_gains(monkeypatch):
+    """A lift that cures the tone and dulls the hits under their floor: the floor wins, the other moves are still tried."""
+    def judge(score, got):
+        marks = score.get("marks", [])
+        out = [{"id": "tone", "where": "drop", "severity": 1.0 if "lift" in marks else 9.0},
+               {"id": "slope", "where": "drop", "severity": 0.0 if "shelf" in marks else 1.0}]
+        if "lift" in marks:
+            out.append({"id": "attack", "where": "drop", "severity": 2.0, "off": -1.7})
+        return out
+
+    def move(key, mark):
+        return (key, 1.0, mark, lambda s: s.setdefault("marks", []).append(mark))
+
+    monkeypatch.setattr(standards, "measure", lambda s, rendered: {"passages": [], "master": {}})
+    monkeypatch.setattr(standards, "judge", judge)
+    monkeypatch.setattr(standards, "line", lambda f: f["id"])
+    monkeypatch.setattr(standards, "notes", lambda got: [])
+    monkeypatch.setattr(engineer, "_lead_answers", lambda *a: {})
+    monkeypatch.setattr(engineer, "propose", lambda s, faults, got: [move(("lead", "drop"), "lift"), move(("slope", "hat"), "shelf"),
+                                                        move((("tone", "400 to 1600 Hz"), "drops"), "lift"), move(("leader", "drops"), "lift")]
+                        if "shelf" not in s.get("marks", []) else [])
+    got = engineer.improve({"tracks": [], "sections": []}, None, rounds=6, render_it=lambda s, m: None)
+    assert got["score"]["marks"] == ["shelf"], got["report"]
+
+
+def test_a_loss_the_tracks_do_not_hold_is_called_so_and_no_track_is_narrowed_for_it():
+    """On song 99 the build's loss was the score's noise riser, an effect item: the hats' own sides were 30 dB under the mix's."""
+    score = {"style": "club", "sections": [{"name": "build", "kind": "build", "from": 1, "to": 5}], "master": {"lufs": -8.5},
+             "tracks": [{"name": "bed", "sound": "pad.warm"}]}
+    only = [0 if c == WIDE_HZ else -80 for c in passage.CENTRES]
+    narrow = _noise_of(only, 11, 16) * 0.3
+    narrow[:, 1] *= 0.97                                                        # a hair of side: nothing to narrow
+    material = {"bed": narrow}
+
+    def riser(s, m):
+        out = _desk(s, m)
+        out.mix = out.mix + _wide_third(13)
+        return out
+
+    got = standards.measure(score, riser(score, material))
+    faults = [f for f in standards.judge(score, got) if f["id"] == "third_mono_loss"]
+    assert faults and engineer.propose(score, faults, got) == []
+    assert "not from a track" in standards.line(faults[0])
