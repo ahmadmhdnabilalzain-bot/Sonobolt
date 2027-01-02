@@ -180,8 +180,39 @@ Commit `d05727eb` (on train 3 `cafc30dc`: `score.py`, `render.py`, `styles.py`, 
   preset on that bus. Amapiano's `[drum_bus]` is used from this commit on. A track the score puts in its own bus is not
   touched by a table.
 - Measured on stand-in parts: a sweep 20 to 3000 Hz takes the bus's lows down 20 dB a bar before its end and 45 dB in its
-  last bar, and they are back on the bar after; where it snaps open the largest step is 1.6 times the signal's own. No move
-  and no table: the same samples.
+  last bar, and they are back on the bar after; where it snaps open there is no step over the signal's own (commit
+  `21b5c25c`, below). No move and no table: the same samples.
+
+**The build writes one line** (build of bars A to B, drop at B):
+`"buses": {"music": {"tracks": [<music tracks, no kick, no bass>], "moves": {"highpass": [[A, 20], [B, 900, "slow"], [B, 20, "hold"]]}}}`
+
+**The return on the beat** (`21b5c25c`). The fixed filters run over the whole part, so their state is never restarted; the
+way out to the untouched signal is a 25 ms raised-cosine fade that ends where it ended before (5 ms after the beat).
+Without it a held 55 Hz note came back in under 1 ms: a step 2.9 to 3.9 times the note's own, and a burst under 35 Hz of
+0.1 to 0.4 of the note (the note alone: 0.026). With it: no step, exactly the dry signal from 5 ms after the beat.
+
+**On a real song** (store song 66, the craft builder's draft, club; music bus = hook, the song under him, chords, bed,
+hook doubling; the line above over bars 63 to 71):
+
+| Bar | 63 to 67 | 68 | 69 | 70 | 71 on (drop) |
+| --- | --- | --- | --- | --- | --- |
+| bus under 150 Hz, swept against not | 0.0 to -0.2 dB | -3.5 | -14.4 | -24.7 | 0.0 |
+
+| The drop's first beat | With the fade | Without it |
+| --- | --- | --- |
+| against the unswept bus from 5 ms after the beat | same samples | same samples |
+| under 150 Hz, first 5 ms | -2.5 dB | +14.2 dB |
+| largest step round the beat, of the unswept | 0.94 | 1.04 |
+| peak under 35 Hz round the beat (unswept 0.346) | 0.240 | 0.818 |
+
+Cost: 3.5 s for the move over a 254 s bus; a render of bars 61 to 75 went from 148 to 153 s.
+**What this song does not show:** in the whole mix the lows moved only in bar 70 (-1.0 dB), so most of its low end is
+outside the music bus; and the music bus has very little under 150 Hz in the drop (-65 dBFS, -44 in the build), so the
+return is barely tried by this drop's lows. Nobody has heard it.
+
+**Style settings nobody reads** (`3bd2d721`): `styles.HOLDS` says what each table may hold; anything else is refused by its
+name. A new setting goes into `HOLDS` together with its reader (`tests/test_lean_producer_style_keys.py` fails otherwise).
+On 2 January all 33 style files on the builders' branches passed.
 
 ## On real renders (the club example on store songs 66 and 99): off by default
 
