@@ -42,6 +42,7 @@ LEAD_LOST_DB = 1.0                   # more than this lost against the drums in 
 UNCOVER_DB, UNCOVER_THIRDS, COVERS_DB = 3.0, 3, 10.0     # the cut, in the tune's strongest thirds, of what is within 10 dB of it
 SIDE_STEP_DB, SIDE_MOST_DB, SIDE_Q = 6.0, -24.0, 4.32     # a third octave's sides: a step, the most, its width as a bell
 VOICE_MOST_DB = 6.0                    # the most the singer comes up in one step where he leads under the drums
+VOICE_PASSES = 2                       # a level move eases in, so one step can fall short of the near edge: one more
 LOW_ROOM_HZ, LOW_ROOM_DB, LOW_CUT_MOST_DB = 110.0, 4.0, 3.0   # the bass under the kick; the most off one low part
 BASS_REST_HZ, BASS_OUT_HZ = 10.0, 180.0     # the high-pass move: at rest, and over the bar before a drop
 SOFTEN_STEP_DB, SOFTEN_MOST_DB = 3.0, 6.0    # a spiky drum track's peaks, a step a round; more than this is another sound's job
@@ -1052,17 +1053,21 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, fi
     trials = rounds - 1 - (1 if rounds >= 5 else 0)   # the last rounds are kept for the limiter's cap and the build's step
     lead = []
     # where a tune lies under the drums, the lead's order: the drum peaks first, the tune second (``lead_level``), loudness last
-    if used < trials and (lift := voice_first(score, faults, got)):        # the singer who leads, before everything else
+    for _ in range(VOICE_PASSES):                        # the singer who leads, before everything else
+        if used >= trials or not (lift := voice_first(score, faults, got)):
+            break
         used += 1
         changed = apply(score, lift)
         new_got, new_faults, new_rendered = look(changed)
         if why := cost(new_got, new_faults) or ", ".join(sorted({f["id"] for f in _floors_broken(faults, new_faults)})):
             told.append(f"not kept: the singer's lift would have cost {why}")
-        elif standards.penalty(new_faults) <= weights[-1] - BETTER:
-            score, got, faults, rendered = changed, new_got, new_faults, new_rendered
-            weights.append(standards.penalty(faults))
-            history.append(score)
-            told += [f"round {len(weights) - 1}: {note}" for _, _, note, _ in lift]
+            break
+        if standards.penalty(new_faults) > weights[-1] - BETTER:
+            break
+        score, got, faults, rendered = changed, new_got, new_faults, new_rendered
+        weights.append(standards.penalty(faults))
+        history.append(score)
+        told += [f"round {len(weights) - 1}: {note}" for _, _, note, _ in lift]
     if under(faults) and used < trials and (peaks := [m for m in propose(score, faults, got) if _kind(m[0]) in PEAKS]
                                             + uncover(score, faults, got)):
         used += 1

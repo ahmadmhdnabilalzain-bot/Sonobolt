@@ -1381,3 +1381,20 @@ def test_curing_a_floor_may_cost_loudness_and_nothing_else():
     after = {"five": {"loudest 8 bars": -10.0, "singer clarity": 0.6, "drop over build": 3.0}}
     assert engineer.worse(before, after, free=("loudest 8 bars",)) == "singer clarity 0.10"
     assert engineer.worse(before, after) == "loudest 8 bars 1.0 dB, singer clarity 0.10"
+
+
+def test_the_singer_still_short_of_the_drums_after_one_lift_gets_a_second(monkeypatch):
+    calls: list = []
+
+    def lift(score, faults, got):
+        calls.append(len(calls))
+        return [(("voice", "drop 1"), 2.0, f"lift {len(calls)}", lambda s: s.setdefault("marks", []).append("lift"))]
+
+    monkeypatch.setattr(engineer, "voice_first", lift)
+    monkeypatch.setattr(engineer, "propose", lambda score, faults, got: [])
+    monkeypatch.setattr(standards, "judge", lambda s, got: [{"id": "tone", "where": "drop 1", "severity": 9.0 - len(s.get("marks", []))}])
+    monkeypatch.setattr(standards, "penalty", lambda faults: sum(f["severity"] for f in faults))
+    monkeypatch.setattr(standards, "line", lambda f: "")
+    monkeypatch.setattr(engineer, "figures", lambda s, got, rendered: {})
+    got = engineer.improve(copy.deepcopy(SCORE), _material(harsh_db=12.0), rounds=8, render_it=lambda s, m: _desk(copy.deepcopy(SCORE), m))
+    assert got["score"]["marks"] == ["lift", "lift"] and len(calls) == 2, "twice at most"
