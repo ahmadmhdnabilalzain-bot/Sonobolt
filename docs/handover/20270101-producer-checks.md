@@ -193,10 +193,15 @@ The level rules of a build stand in `gate.py` only (`build_sag`, `build_faults`,
 
 | Part | gate before | `checks` before | build tool before | now, everywhere | released pass |
 |---|---|---|---|---|---|
-| drop over the build | 3 dB, ours a fault | not read | 3 dB (`fit`), 3 to 17 (`judge`) | 3 dB (`drop_over_build`) | 18 of 18 (3 to 17 dB) |
+| drop over the build (gate: the four bars before the drop) | 3 dB, ours a fault | not read | 3 dB (`fit`), 3 to 17 (`judge`) | 3 dB (`drop_over_build`) | 18 of 18 (3 to 17 dB) |
 | level fall inside | not read | over 3 dB: unsure | over 3 dB: refused | over 10 dB: fault | **not counted per drop yet**; the lead's reading of 17 places: waver up to 10 |
 | lows out | counted, never a fault | never leaving or at once: unsure | `judge`: bass 5 dB under at the end | unchanged | 18 of 18 hold 5 dB or more under |
 | climb (things that grow) | not read | 3 of 4, from the score | not read | unchanged, in `checks` only | not readable from finished audio |
+
+On renders (2 January 2027): version 11 still fails (`builds`: 4 bars, dry, the same twice; gate: drop only 2 and 3 dB over, builds
+2.3 dB apart). Amapiano's two 16-bar builds, rendered here on store song 99 without that builder's `--cure` file and with `keys.epiano`
+for a missing sound: `builds` no fault (a remark that the lows stop at once); gate `build` **fails** them, the drop 1 and 3 dB over
+the four bars before it. The builder reads 4.6 and 6.2 LU on its own mix, so this render is not that mix: not settled.
 
 The 10 dB is a rough figure. The released files are not in this session; `gate FILE --drop S S` now prints "falls N dB inside" for
 every drop, and the limit should become the worst of the releases' figures.
