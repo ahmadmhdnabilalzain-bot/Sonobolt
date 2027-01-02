@@ -173,3 +173,13 @@ def test_a_song_whose_two_halves_read_differently_gets_none():
     assert [h.bars for h in same.halves] == [40, 40] and rc.propose(same, BPM)[0]["name"] == "maqsum"
     assert rc.propose(torn, BPM) == [] and "halves" in rc.why_none(torn) and "saidi" in rc.why_none(torn)
     assert rc.propose(half, BPM) == [] and "halves" in rc.why_none(half) or "western" in rc.why_none(half)
+
+
+def test_a_reading_from_one_half_only_is_called_a_suggestion_and_never_forces_the_drums():
+    one = np.concatenate([np.tile(MAQSUM, (5, 1)), np.zeros((len(MAQSUM) * 5, 2), np.float32)])     # second half silent
+    found = rc.propose(rc.read_beat(one, RATE, BPM), BPM)
+    assert found and "seen in one half only" in found[0]["reason"]
+    said = rc.tool(Song(one))
+    assert "seen in one half only" in said and "you decide" in said
+    both = rc.tool(Song(np.tile(MAQSUM, (10, 1))))
+    assert "one half only" not in both and "you decide" in both

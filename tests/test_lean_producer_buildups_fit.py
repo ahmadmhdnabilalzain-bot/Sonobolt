@@ -53,15 +53,16 @@ def test_the_agent_can_call_it():
 
 
 def test_of_what_the_checks_say_only_the_faults_are_kept_not_what_is_worth_a_look():
-    text = ("the build at bar 5 is dry: no reverb or delay reaches its growing parts; the level falls 4.6 dB from bar 5, before "
-            "the hole; the beat's lows stop at once in bar 11 instead of leaving step by step.")
-    assert fit.faults(text) == ["the build at bar 5 is dry: no reverb or delay reaches its growing parts"]
+    text = ("the build at bar 5 is dry: no reverb or delay reaches its growing parts; the level falls 12 dB inside the build at bar 5; "
+            "the beat's lows stop at once in bar 11 instead of leaving step by step.")
+    assert fit.faults(text) == ["the build at bar 5 is dry: no reverb or delay reaches its growing parts", "the level falls 12 dB inside the build at bar 5"]
 
 
 def test_a_build_is_refused_for_falling_inside_itself_or_standing_too_near_its_drop():
     assert fit.shape_faults([-20, -20, -21, -22, -21, -20, -19, -27], jump=4.0) == []          # the last bar is the hole
-    said = fit.shape_faults([-20, -20, -24, -21, -21, -20, -19, -27], jump=2.0)
-    assert any("falls 4" in x for x in said) and any("2 dB under its drop" in x for x in said)
+    assert fit.shape_faults([-20, -20, -27, -21, -21, -20, -19, -27], jump=4.0) == []          # 7 dB: releases waver so
+    said = fit.shape_faults([-20, -20, -32, -21, -21, -20, -19, -27], jump=2.0)
+    assert any("falls 12" in x for x in said) and any("2 dB under its drop" in x for x in said)
 
 
 def test_leaving_kinds_out_does_not_make_the_first_build_the_quiet_one():
@@ -106,3 +107,51 @@ def test_the_offered_call_says_to_give_the_same_beat_again():
     offered, left = fit.pick(build, refuses(), ["toms", "riff"], from_bars=(33,))
     text = fit.said(offered, left, ask={"beat": BEAT, "music_bar": 17})
     assert "beat=<your drum tracks, as here>" in text and "kick.house" not in text
+
+
+# ---------------------------------------------------------------- old drums under the build
+
+
+def bleeds(built):
+    return (True, "level swing 2.4 dB") if built.get("bare") else (False, "old_drums: Old drums are left in the takes")
+
+
+def again(built, why):
+    return {**built, "bare": True} if why.startswith("old_drums") and not built.get("bare") else None
+
+
+def test_a_kind_whose_music_brings_old_drums_is_tried_again_without_the_music():
+    offered, left = fit.pick(build, bleeds, ["toms", "riff"], from_bars=(33,), again=again)
+    assert [(o["build"]["kind"], o["build"]["bare"]) for o in offered] == [("toms", True)] and left == []
+
+
+def test_a_kind_that_fails_for_another_reason_is_not_tried_again():
+    offered, left = fit.pick(build, refuses("toms"), ["toms"], from_bars=(33,), again=again)
+    assert offered == [] and [kind for kind, _ in left] == ["toms"]
+
+
+def test_of_the_lines_on_old_drums_only_a_fault_in_the_build_s_bars_counts():
+    line = lambda name, state, bar, text: SimpleNamespace(name=name, state=state, bar=bar, text=text)
+    lines = [line("old_drums", "fault", 5, "Old drums are left: track 'b5 bed'. Measured: x"), line("flam", "unsure", 6, "a flam"),
+             line("old_drums_trace", "fault", 1, "found in bars 1-4")]
+    assert fit.brought(lines, 5, 13) == ["old_drums: Old drums are left: track 'b5 bed'."]
+
+
+def test_the_offered_call_gives_the_key_and_the_chords_the_build_was_made_with():
+    material = SimpleNamespace(key="G minor", chords=[[17, "Gm"], [21, "Eb"]], parts=["voice", "music"])
+    ask = fit.asked({"style": "club", "tune": "hook"}, material, 17, [17, 19], 33, 8, bare=False)
+    assert ask["key"] == "G minor" and ask["chords"] == [[33, "Gm"], [37, "Eb"]] and ask["music_bar"] == 17
+    assert "music_bar" not in fit.asked({"style": "club"}, material, 17, [17, 19], 33, 8, bare=True)
+    text = fit.said([{"build": build("toms", 33), "said": "x", "not_like": [], "ask": ask}], [])
+    assert 'key="G minor"' in text and 'chords=[[33, "Gm"], [37, "Eb"]]' in text
+
+
+def test_the_trial_remix_has_a_drop_long_enough_to_be_the_loudest_eight_bars():
+    material = SimpleNamespace(bars=80, parts=["voice", "music"], key="A minor", cents=0.0)
+    built = bu.build("toms", fit.TRIAL, 8, key="A minor", **HAVE)
+    score = fit._sketch(built, material, 17, 124.0, "club")
+    drop = next(s for s in score["sections"] if s["kind"] == "drop")
+    assert (drop["from"], drop["to"]) == (13, 21)
+    kick = next(t for t in score["tracks"] if t["name"] == "sketch kick")
+    assert kick["play"][-1]["to"] == 21
+    assert next(t for t in score["tracks"] if t["name"] == "sketch music")["play"][-1] == {"take": [25, 33], "at": 13}

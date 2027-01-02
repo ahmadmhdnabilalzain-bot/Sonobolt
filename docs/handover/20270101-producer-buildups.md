@@ -69,6 +69,27 @@ In range everywhere: the bass out before the drop, and the step into the drop. O
 
 Tone centre is my spectral centroid (power-weighted).
 
+### Songs 95 and 123 (the same measure, the chooser's style: reggaeton for both), 2 January
+
+Taken at 17a2ee0a: no bass of the build's own, the style's kit (no score beat was given). Each cell is **95 / 123**.
+
+| kind | bass under the drop's, dB | 500 Hz–2 kHz rise, dB | tone centre, start→end, Hz | level swing, dB | hole, dB | drop over build, dB | checks `builds` |
+|---|---|---|---|---|---|---|---|
+| `snare` | 23.4 / 24.3 | 4.3 / 2.6 | 525→2189 / 743→2220 | 3.6 / 4.2 | -3.9 / -3.5 | 5.5 / 6.1 | ok / ok |
+| `hand_drums` | 23.5 / 24.2 | 4.8 / 2.8 | 391→1036 / 548→1093 | 3.4 / 4.2 | -4.2 / -3.9 | 5.7 / 6.2 | fault / ok |
+| `toms` | 19.5 / 20.3 | 4.2 / 2.9 | 308→1323 / 430→1407 | 3.5 / 3.8 | -4.5 / -4.1 | 5.2 / 5.6 | ok / ok |
+| `chord_pulse` | 23.4 / 24.2 | 5.3 / 2.9 | 334→1039 / 486→1133 | 3.2 / 4.0 | -3.4 / -3.0 | 6.0 / 6.5 | fault / ok |
+| `swell` | 21.9 / 22.8 | 5.1 / 2.9 | 328→956 / 485→1046 | 3.4 / 4.2 | -3.5 / -3.1 | 5.2 / 5.8 | ok / ok |
+| `riff` | 23.2 / 24.1 | 5.1 / 2.7 | 328→1435 / 484→1625 | 3.4 / 4.3 | -3.9 / -3.3 | 5.3 / 5.8 | ok / ok |
+| `loop` | 24.7 / 25.8 | 2.6 / 1.3 | 374→1744 / 513→1383 | 4.8 / 3.9 | -2.1 / -2.7 | 6.0 / 5.8 | fault / ok |
+| `held_word` | 23.9 / 25.1 | 2.3 / 1.7 | 374→1353 / 518→1179 | 4.5 / 4.2 | -1.3 / -1.6 | 5.4 / 5.3 | ok / ok |
+| `tease` | 20.3 / 20.8 | 3.7 / 2.4 | 334→951 / 484→917 | 4.4 / 5.5 | -5.1 / -5.1 | 5.1 / 5.4 | ok / ok |
+| `widen_then_alone` | 14.4 / 14.8 | -2.8 / 2.7 | 508→445 / 1116→928 | 2.9 / 2.6 | -0.3 / 0.8 | 8.3 / 7.8 | fault / ok |
+
+The four faults on 95 are the level falling 3.0 to 4.1 dB (limit 3), which the newer checks (`b5ef665f`) hold as worth a look.
+In range on both: the bass out before the drop and the step into the drop. Level swing is over 3 dB in nine of ten kinds,
+more than on 99 and 66.
+
 ## The quiet kind
 
 `widen_then_alone`, after the owner's sixth example as the lead measured it: no beat; the song's music (or its chords) opens

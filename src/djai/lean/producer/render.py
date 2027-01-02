@@ -41,6 +41,7 @@ __all__ = ["Cache", "RenderError", "Rendered", "render"]
 OFF_DB = -60.0                  # a level move this low is silence
 PARALLEL_FROM_S = 600.0         # tracks x seconds of remix from which forked workers pay for themselves
 MOST_WORKERS = 3                # each holds a whole part in memory
+WORKER_FRAMES = 36_000_000      # processes x frames of remix that fit under 5 GB: two for a remix over 4.5 minutes
 FX_BARS = {"impact": 2.0, "crash": 2.0, "reverse": 2.0}
 CLEAN_LIMITING_DB = 3.0         # past this the limiter takes more than attacks survive cleanly: the report says so
 MOST_TAKE_LIFT_DB = 24.0        # a take that needs more is next to silence: it is not made to play as singing
@@ -193,6 +194,23 @@ def _channel(track: dict, job: Job, style: str | None, widths: dict) -> list:
     return steps
 
 
+def _bus_gain(moves: dict, a: int, b: int, clock: Clock) -> np.ndarray:
+    """What a bus's level move does over the frames [a, b), as a factor."""
+    db = envelope(moves["level"], a, b, clock)
+    return np.where(db <= OFF_DB, 0.0, 10 ** (db / 20)).astype(np.float32)
+
+
+def _bus_moved(moves: dict, part: np.ndarray, at: np.ndarray, clock: Clock) -> np.ndarray:
+    """``part`` (a score's bus after its strip; its frames are the remix's frames ``at``) under the bus's moves."""
+    for what in ("highpass", "lowpass", "width"):
+        if moves.get(what) and len(at):
+            curve = envelope(moves[what], int(at[0]), int(at[-1]) + 1, clock, hz=what != "width")[at - at[0]]
+            part = devices.strip("move", what=what, curve=curve).process(part, 0)
+    if moves.get("level") and len(at):
+        part = part * _bus_gain(moves, int(at[0]), int(at[-1]) + 1, clock)[at - at[0]][:, None]
+    return part
+
+
 def _job(track: dict, score: dict, material, clock: Clock, total: int, style: str | None, widths: dict) -> Job:
     name, bars = track["name"], score["bars"]
     moves = track.get("moves") or {}
@@ -282,6 +300,15 @@ def _build_all(jobs: list[Job], material, workers: int) -> list[Built]:
         return [made[k] for k in range(len(jobs))]
     finally:
         _SHARED = ()
+
+
+def _side(todo: int, total: int, rate: int, asked: int | None, cores: int) -> int:
+    """Processes that make ``todo`` tracks of a remix ``total`` frames long; ``asked``: the caller's own number."""
+    if asked is not None:
+        return min(asked, MOST_WORKERS)
+    if todo * total / rate < PARALLEL_FROM_S:
+        return 1
+    return min(cores, MOST_WORKERS, max(2, WORKER_FRAMES // total))
 
 
 def _onsets(built: Built, rate: int) -> list[tuple[int, float]]:
@@ -404,8 +431,8 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
         todo = [i for i in here if built[i] is None]
         for i in todo:
             jobs[i].keys = {n: (built[names[n]], (tracks[names[n]].get("moves") or {}).get("level")) for n in listens[i]}
-        side = workers if workers is not None else (os.cpu_count() or 1) if len(todo) * total / rate >= PARALLEL_FROM_S else 1
-        for i, made in zip(todo, _build_all([jobs[i] for i in todo], material, min(side, MOST_WORKERS))):
+        side = _side(len(todo), total, rate, workers, os.cpu_count() or 1)
+        for i, made in zip(todo, _build_all([jobs[i] for i in todo], material, side)):
             built[i] = made
             cache.put(keys[i][0], made, material, keys[i][1])
         made_anew += len(todo)
@@ -498,6 +525,7 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
     energy, roles = {}, {}
 
     moves_of = [bool((t.get("moves") or {}).get("level")) for t in tracks]
+    bus_moves = {bus: spec.get("moves") or {} for bus, spec in (score.get("buses") or {}).items()}
     as_played, as_unmoved = np.zeros(length), np.zeros(length)
 
     def stand(k: int):
@@ -518,6 +546,10 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
             z = strips[job.name].placed(moved=False)
             sq = np.square(z[:, 0], dtype=np.float32) + np.square(z[:, 1], dtype=np.float32)
             plain = _per_bar(sq, made.start, clock, length)
+        if (moves := bus_moves.get(in_bus.get(job.name), {})).get("level"):       # the bus's level move is written too
+            g = _bus_gain(moves, made.start, made.end, clock)
+            z = x * g[:, None]
+            power = _per_bar(np.square(z[:, 0], dtype=np.float32) + np.square(z[:, 1], dtype=np.float32), made.start, clock, length)
         return x, peak, power, plain
 
     side = os.cpu_count() or 1
@@ -554,7 +586,9 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
                     amount = np.float32(10 ** (own[kind] / 20))
                 else:
                     continue
-                # sent after the fader, so a bus turned down takes its tracks' room, hall and echo with it
+                # sent after the fader, so a bus turned down (or moved down) takes its tracks' room, hall and echo with it
+                if bus_moves.get(in_bus.get(job.name), {}).get("level"):
+                    amount = amount * _bus_gain(bus_moves[in_bus[job.name]], start, end, clock)[:, None]
                 sends.setdefault((kind, job.spans), np.zeros((total, 2), np.float32))[start:end] += x * amount * np.float32(10 ** (bus_db / 20))
             row["peak_db"] = round(float(20 * np.log10(peak + 1e-12)), 2)
             sounding = (power > FLOOR ** 2) & (power > TAIL_POWER * power.max())     # a tail ringing on is not playing
@@ -587,7 +621,6 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
                         "to_bar": round(clock.bar_of(start + hi), 3), "loudness": round(loud + gain, 2)})
 
     mix = desk.returns(sends, clock, total)
-    sends.clear()
 
     # the usual buses: those that give way do so together, then join their bus
     for where in [k for k in buses if k[0] == "usual" and len(k) == 3 and k[2]]:
@@ -621,6 +654,9 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
             for step in spec.get("strip") or []:
                 one = (step["kind"], {k: v for k, v in step.items() if k not in ("kind", "why")})
                 part = desk.run(f"bus {where[1]!r}", devices.chain(*devices.keyed([one], heard)), part)
+            part = _bus_moved(bus_moves[where[1]], part, on, clock)
+        elif style and style.buses.get(where[1]):              # the style's own table for this bus, in place of the desk's
+            part = desk.run(f"bus {where[1]!r}", devices.chain_of(style.buses[where[1]]), part)
         else:
             for preset in desk.BUS_STRIPS.get(where[1], ()):
                 part = desk.run(f"bus {where[1]!r}", devices.bus(preset), part)
@@ -650,7 +686,8 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
     clip_db = float(master_for(kind).get("clip_db", 0.0) if clip_db is None else clip_db)
 
     def run(x: np.ndarray, **settings) -> tuple[np.ndarray, dict]:
-        chain = devices.master(kind, lufs=lufs, max_limit_db=levels.MOST_LIMITING_DB, **{"clip_db": clip_db, **settings})
+        # the master reports what these lose (kick, snare, clap at the score's own times); naming them changes no sample
+        chain = devices.master(kind, lufs=lufs, max_limit_db=levels.MOST_LIMITING_DB, **{"clip_db": clip_db, "hits": hits, **settings})
         return desk.run("master", chain, x), dict(chain.report)
 
     rows = score.get("sections") or []

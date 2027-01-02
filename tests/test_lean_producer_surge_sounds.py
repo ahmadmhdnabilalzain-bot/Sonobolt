@@ -56,16 +56,20 @@ def test_even_across_the_range_and_mono_safe(name):
 
 
 @NEEDS
-@pytest.mark.parametrize("name", ["lead.club", "pluck.pop", "lead.khaleeji", "pluck.sharp_string"])
-def test_a_lead_that_carries_the_tune_keeps_to_the_middle(name):
-    """The side signal at least 3 dB under the middle, and about 1.5 dB at most lost in mono."""
+@pytest.mark.parametrize("name", ["lead.club", "pluck.pop", "lead.khaleeji", "pluck.sharp_string", "bell.dark"])
+def test_a_lead_loses_at_most_1_db_in_mono_in_any_third_octave(name):
     sound = sound_registry.sounds()[name]
-    y = play(sound.name, [Event(i * 0.4, 0.35, p, 0.8, i) for i, p in enumerate((60, 63, 65, 67, 65, 63, 62, 60))])
-    mid, side = y.mean(axis=1), (y[:, 0] - y[:, 1]) / 2
-    assert 10 * np.log10(np.sum(side ** 2) / np.sum(mid ** 2)) <= -3.0
-    for p in range(int(sound.low) + 2, int(sound.high), 9):
-        one = play(sound.name, [Event(0.0, 0.6, p, 0.8, 0)])
-        assert 10 * np.log10(np.mean(one.mean(axis=1) ** 2) / np.mean(one ** 2)) > -1.7, p
+    phrase = [Event(i * 0.4, 0.35, p, 0.8, i) for i, p in enumerate((60, 63, 65, 67, 65, 63, 62, 60))]
+    notes = [[Event(0.0, 0.6, p, 0.8, 0)] for p in range(int(sound.low) + 2, int(sound.high), 7)]
+    for events in [phrase, *notes]:
+        y = play(name, events).astype(np.float64)
+        left, right = np.fft.rfft(y[:, 0]), np.fft.rfft(y[:, 1])
+        whole, middle = (np.abs(left) ** 2 + np.abs(right) ** 2) / 2, np.abs((left + right) / 2) ** 2
+        f = np.fft.rfftfreq(len(y), 1 / RATE)
+        for centre in 50.0 * 2 ** (np.arange(25) / 3):
+            at = (f >= centre * 2 ** (-1 / 6)) & (f < centre * 2 ** (1 / 6))
+            if whole[at].sum() > 1e-6 * whole.sum():
+                assert 10 * np.log10(middle[at].sum() / whole[at].sum()) > -1.0, (round(centre), events[0].pitch)
 
 
 @NEEDS
