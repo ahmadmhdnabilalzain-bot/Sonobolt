@@ -870,5 +870,5 @@ def test_the_blocks_command_prints_each_file_and_its_sixteen_beats(tmp_path, cap
     sf.write(path, long_made().mix, RATE, subtype="FLOAT")
     assert bass_line.main(["blocks", "--bpm", "120", str(path), str(path)]) == 0
     out = capsys.readouterr().out
-    assert out.count("== one.wav: 120.0 BPM") == 2 and "running_bass" in out and "blocks thin (" in out
-    assert "blows a bar found 4.0" in out and out.count(": beat ") >= 4 and "blows a bar" in out.split("\n")[1]
+    assert out.count("== one.wav: 120.0 BPM") == 2 and "running_bass" in out and "thin share 0%" in out
+    assert "blows a bar found 4." in out and out.count(": beat ") == 4 and "4.0 blows a bar" in out.split("\n")[1]

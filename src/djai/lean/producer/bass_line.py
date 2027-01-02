@@ -974,8 +974,8 @@ def blocks(path: str, bpm: float | None = None) -> str:
         rows.append((a, beaten, v, blows, thin))
     rule = gate.running_bass(song)
     count = sum(row[4] for row in rows)
-    head = (f"== {Path(path).name}: {song.bpm:.1f} BPM, running_bass {rule.value} ({rule.verdict}), {count} of {len(rows)} blocks thin "
-            f"({count / max(len(rows), 1):.0%}), blows a bar found {len(song.kicks) / max(song.bars, 1):.1f}")
+    head = (f"== {Path(path).name}: {song.bpm:.1f} BPM, running_bass {rule.value} ({rule.verdict}), thin share "
+            f"{count / max(len(rows), 1):.0%}, blows a bar found {len(song.kicks) / max(song.bars, 1):.1f} over the file")
     return "\n".join([head, *[f"   bars {a + 1}-{a + BLOCK_BARS}: {'beat' if beaten else 'no beat'} {v:.1f} dB, {blows:.1f} blows a bar"
                                f"{'  thin' if thin else ''}" for a, beaten, v, blows, thin in rows]])
 
