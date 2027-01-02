@@ -121,7 +121,7 @@ RADIO = 120.0                                             # the shortest a radio
 TIE = 0.10                                                # variants this close in tempo fit are named together
 FORMS = ("club", "radio")
 OVERRIDES = {"tempo": ("low", "high", "usual", "takes", "most_stretch", "lift", "words"), "swing": ("usual", "most", "words"),
-             "balance": score.ROLES, "duck": score.ROLES, "master": ("lufs", "clip_db"), "bass": ("sound",)}     # what a variant may change
+             "balance": score.ROLES, "duck": score.ROLES, "master": ("lufs", "clip_db"), "bass": ("sound",), "chords": ("first",)}     # what a variant may change
 SEMITONE_MODES = ("major", "minor", "major or minor")
 MAQAMAT = ("maqam", "quarter", "hijaz", "bayati", "rast", "saba", "sikah", "huzam", "kurd", "nahawand", "ajam", "phrygian")
 _NUMERAL = re.compile(r"^[b#]?(?:VII|VI|V|IV|III|II|I|vii|vi|v|iv|iii|ii|i)(?:[a-z0-9+°ø/]*)$")
@@ -459,6 +459,9 @@ def _variant_tables(data: dict) -> list[str]:
             merged = _merged(data, name)
             if not _SOUND.match(str(merged["bass"].get("sound"))):
                 wrong.append(f"{said}: bass sound is a family or family.name")
+            first = merged["chords"].get("first", [])
+            if not (isinstance(first, list) and all(isinstance(s, str) and _SOUND.match(s) for s in first)):
+                wrong.append(f"{said}: chords first is a list of sounds, family or family.name")
             wrong += [f"{said}: {w}" for w in _tempo(merged) + _mix(merged)]
         out += wrong
     return out
@@ -541,7 +544,7 @@ HOLDS = {
     "drums": ("role", "name", "sound", "want", "energy", "pattern", "fill", "variant", "level"),
     "bass": ("sound", "words", "patterns", "out_before_drop"),
     "bass.patterns": _PATTERN_CLIP,
-    "chords": ("sound", "words", "every_bars", "maqam", "progressions", "patterns", "under_singer", "body"),
+    "chords": ("sound", "words", "every_bars", "maqam", "progressions", "patterns", "under_singer", "body", "first"),
     "chords.patterns": _PATTERN_CLIP,
     "hook": ("sounds", "octave", "words", "recorded", "arabic"),
     "arrangements": ("name", "words", "sections", "extended", "form", "variant"),
@@ -663,6 +666,7 @@ def _changes(name: str, variant: str) -> str:
     out = [f"tempo {s.tempo.low:g} to {s.tempo.high:g}, usually {s.tempo.usual:g}"] if s.tempo != base.tempo else []
     out += [f"swing {s.swing['usual']:g}"] if s.swing != base.swing else []
     out += [f"bass sound {s.bass['sound']}"] if s.bass["sound"] != base.bass["sound"] else []
+    out += [f"a drop's chords first on {' or '.join(s.chords['first'])}"] if s.chords.get("first") != base.chords.get("first") else []
     out += [f"master {s.lufs:g} LUFS"] if s.lufs != base.lufs else []
     out += [f"{role} {s.balance[role]:g} dB" for role in s.balance if s.balance[role] != base.balance[role]]
     out += [f"{role} ducked {d['depth_db']:g} dB" for role, d in s.duck.items() if d != base.duck.get(role)]
