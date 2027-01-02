@@ -106,6 +106,11 @@ _BUSES = {
 # The loudness is the score's (``master.lufs``); these are the rest of the master chain.
 # ``clip_db`` here (or a score's) is a request: the master grants at most 2 dB of it, and only as much as keeps the hits
 # (``least_attack_db``, ``least_crest_db`` of ``devices_master``), and reports what it took.
+# A style whose kick is soft under a loud low line (amapiano): the kick's own track is soft-clipped this far under its own
+# peak before it meets the others. One kick of 18 dB of peak over average made half the drops' highest peaks on song 99 and
+# held the finished file at -12.5 LUFS; with this it reached -10.9 at the same asked loudness (the style builder's figures).
+SOFT_KICK_CLIP = {"kind": "clip", "relative": True, "ceiling_db": -4.0, "knee_db": 3.0}      # a strip's step, as a score writes it
+
 _MASTERS = {
     "club": {"glue_ratio": 1.6, "clip_db": 3.0, "mono_below": 120.0, "tilt_db": 0.5},
     "house": {"glue_ratio": 1.5, "clip_db": 2.0, "mono_below": 110.0},
