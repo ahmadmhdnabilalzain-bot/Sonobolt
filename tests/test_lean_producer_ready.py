@@ -1,5 +1,8 @@
 """The check before a paid run: every need is said in one line, and one missing thing stops the run. Made folders; no network."""
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -239,3 +242,15 @@ def test_the_memory_line_names_the_song_and_commit_the_figure_was_measured_on(tm
     line = next(x for x in checked(tmp_path, machine=Machine(free_gb=5.0)) if x.name == "memory")
     gb, song_no, commit = ready.MEASURED_PEAK
     assert f"{gb:g} GB" in line.text and f"song {song_no}" in line.text and commit in line.text and ready.NEED_GB >= gb
+
+
+def test_the_weights_are_looked_for_where_torch_keeps_them_without_loading_torch(tmp_path):
+    # the check runs in the run's parent, which lives as long as the run does: torch alone is 0.46 GB of it
+    code = "import sys; from djai.lean.producer import ready; print(ready.Machine().weights_missing()); print('torch' in sys.modules)"
+    env = {**os.environ, "TORCH_HOME": str(tmp_path), "PYTHONPATH": str(Path(ready.__file__).parents[3])}
+    asked = lambda: subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, check=True).stdout.splitlines()
+    missing, loaded = asked()
+    assert str(tmp_path / "hub" / "checkpoints" / ready.WEIGHTS) in missing and loaded == "False"
+    (tmp_path / "hub" / "checkpoints").mkdir(parents=True)
+    (tmp_path / "hub" / "checkpoints" / ready.WEIGHTS).touch()
+    assert asked() == ["", "False"]

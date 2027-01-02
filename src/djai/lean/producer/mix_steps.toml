@@ -194,7 +194,7 @@ causes = [
 "production.bass-heard-on-small-speakers" = { stage = "colour", tools = ["device:saturation"], checks = ["phone"] }
 "production.low-end-mono" = { stage = "width", tools = ["device:width", "score:pan"], checks = ["std:low_side", "low_mono", "ref:width"] }
 "production.cut-sub-for-headroom" = { stage = "eq", tools = ["device:eq"], checks = ["std:sub", "ref:under_45", "loudness"] }
-"production.duck-bass-under-kick" = { stage = "lowtime", tools = ["score:duck", "device:duck"], checks = ["std:kick_over_bass", "kick_phase", "kick_bass"] }
+"production.duck-bass-under-kick" = { stage = "lowtime", tools = ["score:duck", "device:duck"], checks = ["std:kick_over_bass", "kick_phase", "kick_bass", "std:between_kicks"] }
 "production.duck-depth-by-intent" = { stage = "automation", tools = ["score:duck"], checks = ["energy_pulse", "ref:peaks"] }
 "production.duck-release-to-the-beat" = { stage = "automation", tools = ["score:duck", "device:duck"], checks = ["energy_pulse"] }
 "production.duck-not-everything" = { stage = "automation", tools = ["score:duck"], checks = ["voice_present", "voice_masked"] }
@@ -224,7 +224,7 @@ causes = [
 "production.width-above-the-lows" = { stage = "width", tools = ["device:widen", "device:midside", "device:width", "score:moves"], checks = ["width", "ref:width"] }
 "production.stabs-keep-the-middle" = { stage = "width", tools = ["device:width"], checks = ["width", "ref:width"] }
 "production.fewer-parts-bigger" = { stage = "balance", tools = ["score:level"], checks = ["voice_masked", "balance"] }
-"production.new-music-at-the-singers-pitch" = { stage = "lowtime", tools = ["score:values"], checks = ["singer_key", "tuning", "pitch_clash"] }
+"production.new-music-at-the-singers-pitch" = { stage = "lowtime", tools = ["score:values"], checks = ["singer_key", "tuning", "pitch_clash", "notes_in_key"] }
 "production.room-short-low-end-dry" = { stage = "space", tools = ["score:sends", "device:reverb"], checks = ["not measured"] }
 "production.filter-the-reverb" = { stage = "space", tools = ["device:reverb"], checks = ["std:reverb_highpass", "ref:thirds", "not measured"] }
 "production.predelay-from-the-tempo" = { stage = "space", tools = ["device:reverb"], checks = ["std:reverb_predelay", "not measured"] }

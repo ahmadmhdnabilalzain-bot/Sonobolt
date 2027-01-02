@@ -194,3 +194,14 @@ def test_under_the_singer_the_lead_keeps_its_usual_level_and_gives_way():
     assert [p[1] for p in held if p[0] == 17] == [5.0] and all(p[1] == 0 for p in held if p[0] == 9)
     alone = {"name": hook_part.ON_INSTRUMENT, "strip": [], "play": [{"from": 9, "to": 25}]}
     assert draft._lead_level({"tracks": [alone]}, alone, 5.0) == "5 dB" and alone["level"] == 5.0 and alone["strip"] == []
+
+
+def test_a_style_with_a_very_loud_lead_steps_it_back_under_the_singer_too():
+    from djai.lean.producer import draft, hook_part
+
+    voice = {"name": "voice", "part": "voice", "role": "voice", "play": [{"take": [1, 9], "at": 9}]}
+    lead = {"name": hook_part.ON_INSTRUMENT, "sound": "lead.rave", "role": "lead", "strip": [], "play": [{"tune": "riff", "from": 9, "to": 25}]}
+    said = draft._lead_level({"style": "future_rave", "tracks": [voice, lead]}, lead, 5.0)
+    assert "-10 dB" in said and lead.get("level", 0) == 0
+    assert lead["moves"]["level"] == [[1, 0.0], [9, -10.0, "hold"], [17, 0.0, "hold"],      # the sung bars
+                                      [17, 5.0, "hold"], [25, 0.0, "hold"]]                # the bars it leads
