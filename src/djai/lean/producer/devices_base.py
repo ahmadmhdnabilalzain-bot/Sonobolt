@@ -84,11 +84,16 @@ def signal(name: str, value) -> np.ndarray:
     return x
 
 
+DID = {"max_gain_reduction_db": "took up to {:g} dB off", "mean_gain_reduction_db": "{:g} dB on average",
+       "threshold_dbfs": "above {:g} dBFS", "peak_in_db": "on peaks that came in at {:g} dBFS"}
+
+
 class Strip(Device):
     """One device of the desk. A family sets ``kind``, ``words`` and ``PARAMS`` and writes ``apply(x) -> y`` on float64."""
     kind = ""
     words = ""
     PARAMS: dict = {}
+    pieces = False          # ``apply`` takes the part as it is and works through it piece by piece, never holding a second copy
 
     def __init__(self, **given):
         if unknown := set(given) - set(self.PARAMS):
@@ -99,6 +104,7 @@ class Strip(Device):
         self.tempo, self.rate = None, SAMPLE_RATE
         self.tail_s = 0.0           # seconds the device rings after its input ends: pad the input by this much
         self.report: dict = {}      # what the last call did, in measured numbers
+        self.changed = False        # whether the last call touched the sound
 
     def bind(self, tempo=None, rate: int = SAMPLE_RATE):
         if rate != SAMPLE_RATE:
@@ -114,9 +120,23 @@ class Strip(Device):
             raise ValueError(f"{self.kind} takes (frames, 2), not {x.shape}")
         if not len(x):
             return x
-        given = x.astype(np.float64) if x.dtype != np.float64 else x
+        given = x if self.pieces or x.dtype == np.float64 else x.astype(np.float64)
         y = self.apply(given)
+        self.changed = y is not given
         return x if y is given else np.asarray(y, x.dtype if x.dtype.kind == "f" else np.float64)
+
+    def said(self) -> str:
+        """One sentence on the last call: what the device did (its settings and what it measured) and what it is for."""
+        if told := self.report.get("said"):
+            return f"{self.kind}: {told}"
+        if not self.changed:
+            return f"{self.kind} changed nothing: there was nothing for it to do at these settings"
+        asked = ", ".join(f"{name} {value:g}" if isinstance(value, float) else f"{name} {value}" for name, value in self.set.items()
+                          if name != "key" and isinstance(value, (bool, int, float, str, list)) and value != self.PARAMS[name].default)
+        did = [text.format(self.report[name]) for name, text in DID.items() if name in self.report]
+        if bands := self.report.get("bands"):
+            did.append("turned down " + " and ".join(f"{b['hz']:.0f} Hz" for b in bands))
+        return f"{self.kind}{f' ({asked})' if asked else ''}{': ' + ', '.join(did) if did else ''}; it is for this: {self.words}"
 
     def apply(self, x: np.ndarray) -> np.ndarray:
         """``x`` itself when there is nothing to do; never written into."""
@@ -143,7 +163,9 @@ def low_band(x: np.ndarray, hz: float, rate: int = SAMPLE_RATE, order: int = 2) 
 
 def block_peaks(x: np.ndarray, block: int = BLOCK) -> np.ndarray:
     """The largest sample of either channel in every ``block`` frames."""
-    peak = np.abs(x) if x.ndim == 1 else np.abs(x).max(axis=1)
+    peak = np.abs(x)
+    if x.ndim == 2:             # the larger of two columns is many times faster than a maximum along the short axis
+        peak = np.maximum(peak[:, 0], peak[:, 1]) if x.shape[1] == 2 else peak.max(axis=1)
     pad = np.zeros(-(-len(peak) // block) * block)
     pad[:len(peak)] = peak
     return pad.reshape(-1, block).max(axis=1)
@@ -174,6 +196,21 @@ def loud_db(peaks: np.ndarray) -> float:
     if top <= 1e-6:
         return FLOOR_DB
     return float(to_db(np.percentile(wide[wide > top * 10 ** (-50 / 20)], 95)))
+
+
+PIECE = 1 << 19                 # frames worked at a time by the devices that go through a part piece by piece
+RING_S = 2.0                    # a filter or a room has rung far under -100 dB this long after what went into it
+
+
+def sounding(x: np.ndarray) -> tuple[int, int] | None:
+    """``(the first frame that holds anything, the frame after the last)``; None where the whole part is silent."""
+    first = last = None
+    for a in range(0, len(x), PIECE):
+        at = np.flatnonzero(np.any(x[a:a + PIECE] != 0, axis=1))
+        if len(at):
+            first = a + int(at[0]) if first is None else first
+            last = a + int(at[-1]) + 1
+    return None if first is None else (first, last)
 
 
 def spread(work: Callable, items) -> list:

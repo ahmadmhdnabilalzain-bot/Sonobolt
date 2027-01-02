@@ -32,9 +32,8 @@ Limits are in the research page.
 3. No triplets and no per-hit lateness in the 16-step notation.
 4. `transitions.fx` cannot name a filter sweep or an echo throw (the score's `moves`); they are words only.
 5. One balance per role: shaker and hats, congas and wood cannot differ.
-6. Drum patterns name sound families as the other styles do (`kick`, `clap`, `rim`, `hat`, `hat.open`, `shaker`, `perc`); which
-   instrument a `perc` or `kick` pattern wants (conga low or high, djembe, talking drum, tom, wood, clave, tambourine) is only in
-   `want`. The drum sounds were not published when this was written, so nothing is matched to the registry.
+6. Every pattern, the bass, the chords and the hook name a sound of the registry (2 January 2027); `want` still says what kind
+   of sound was meant.
 7. Tempo coverage of the library by every style: `docs/research/STYLE-COVERAGE.md`.
 
 ## Tried on a real song
@@ -58,6 +57,85 @@ Measured on a short test in the reference's shape on store song 66 (16 bars sung
 
 Still outside the reference: 31 to 40 Hz with the kick at 50 to 65 Hz (in G minor no bass root falls there), 2 to 3 kHz by 6
 to 8 dB, stereo width from 120 Hz to 2 kHz. The drop groove has not been measured against the record.
+
+## Whole songs 99 and 100 through the tools (2 January 2027)
+Rendered and measured, not heard. Builds, takes and levels as follows: builds from the build proposer (daw-survey, 8 bars from
+style-club's forms) with the score's own drums; takes from the material tool's `clean_take`, read through each track's
+high-pass (170 Hz under the singer, 250 Hz on the hook); where it offers no recording of the riff, the recorded qanun plays the
+read riff; where none under the singer, a pad on the song's chords. Before = the first whole-song render of the day.
+
+| | 99 before | 99 after | 100 before | 100 after |
+|---|---|---|---|---|
+| gate faults | 0 | 0 | lead share | 0 |
+| gate: lead over drums | +1 dB (pass) | +8, +7 dB | -1 dB (fault) | +6, +5 dB |
+| gate: peak over average | 8.39 (remark) | 12.16 | 9.36 | 10.83 |
+| gate: attack / loudest 8 bars | 7.1 dB / -10.0 | 6.8, 7.0 / -10.8 | 5.1 dB / -10.5 | 6.0 / -9.2 |
+| check faults | flam, tone, peaks, motif | none | old drums, pitch clash, tone | flam | beat steadiness; ghost hits loose |
+| standards out | peaks, attack lost, lead, verse | verse 4.39 (1 to 4); drops -11.34 LUFS (warning) | attack lost, lead, verse, 63 Hz | drop over build 1.93 (3); voice under music -0.04 dB; 63 Hz +0.02 dB | build 2 in mono, later drop |
+| room before the kick, all / 120-2000 / under 120 | -1.24 / +0.40 / -2.92 | -1.54 / -0.16 / -4.21 | -0.28 / +0.82 / -1.69 | -0.52 / +0.33 / -3.40 |
+| the riff | | its own recording (bars 46-50) in every drop | | the qanun, 90 % of its notes in place |
+| hook check | | ok, 7 times | | ok, 8 times |
+
+Left out as unclean: 99 song bars 2-7.5 only; 100 bars 34-48 and 78-82.
+
+Open: drop 2 has no build section in "verses held back" (style-club); 100's flam is the voice chop at song bars 121.9-122.9
+(material, forms); 100's drop over build (daw-survey).
+
+Done in the score writer by hand, and a tool should: calling the proposer for a form's build; swapping each take for its
+`clean_take` and setting the high-pass; choosing recording or instrument for a drop's lead; the pad where no take is clean; the
+bass thinned from eight bars and out in the last four before a drop, and the kick's low body gone before drop 2; each song's
+levels.
+
+## Songs from the shared draft alone (2 January 2027)
+
+The draft (`draft.draft`, `afro_house`) and `engineer.mend`, no hand-set value. Run on this branch at b1ad0e8e merged with
+the other builders' heads of about 01:50 UTC. Nothing was listened to.
+
+| | 99 | 100 | 66 |
+|---|---|---|---|
+| loudest 8 bars, LUFS | -8.9 | -10.1 | -10.1 |
+| peak over average, dB | 10.3 | 10.4 | 11.0 |
+| attack, dB | 7.4 / 7.2 | 4.6 / 4.8 (fault) | 5.5 / 7.8 |
+| before each kick: all, 120-2000, under 120 Hz | -1.35, 0.12, -2.93 | 0.31, 0.82, -0.35 | -0.63, 0.13, -2.99 |
+| gate | 0 faults | 1 fault (attack) | 0 faults |
+| checks: ok, unsure, not measured, fault | 43, 14, 3, 2 | 44, 12, 3, 3 | 46, 11, 3, 2 |
+| check faults | singer +2.4 dB over drums in drop 2; old drums in one take | flam at bar 9; tone; old drums in one take | beat steadiness; ghost hits loose |
+| standards out | drop over build, later drop, lead over drums | lead over drums, drop over build, loudness (warning), tone, later drop | build 2 in mono, later drop |
+| largest loudness step between bars in a drop, dB | 2.3 | 3.9 | 3.8 |
+| tune check | 68% of 397 notes (unsure) | 84% of 288 notes | 83% of 501 notes |
+| hook heard | 11 times | 10 times | 13 times |
+
+- 99's "old drums" is a false alarm (material: the drum stem is silent there). 66 was run after 99 and 100 on the same code.
+- 100's bar steps: drums and bass run through; the voice chop comes every other bar and the mend had raised it 7.6 dB.
+  Production changed its lead level for this (a1a7270a); not run again here.
+- In all three, the qanun plays a figure under `riff` that is not the sung tune; the lead has since ordered one fallback
+  (`hook_part`), which is not in this run.
+- The gate's own finder sees no drop in 100: give it the drops from the score. On 99 `gate.loud_figures` fails on a `None`
+  inside `mono_thirds_db`; the run worked round it.
+- A whole song needs the stages run one by one: `checks.check` passes 10 GB unless run name by name (its `group` holds
+  every track at once), and `styles.suits` must be cached or the draft takes hours.
+
+## Two more forms (2 January 2027)
+
+The style now lists style-club's "opens on the hook" and "sung drop, then played drop" beside its two forms. Planned only,
+at 123 BPM, nothing rendered: kept lyrics 70 to 76% on 66, 99 and 100; first drop 16 bars (47 s) and 28 bars (86 s) after
+the DJ intro; builds of 8 to 12 bars, at least two kinds. 41, 95 and 123 not tried.
+
+## Beat steadiness (2 January 2027)
+
+The lead measured seven released remixes: `pulse` of the loud 16-bar blocks 0.61 to 0.88, the released Afro house one
+0.69. Song 66 from the draft reads 0.25 to 0.39. Drums only, its three drop blocks, median:
+
+| drums | pulse |
+|---|---|
+| as made | 0.32 |
+| hats as one repeating bar (first bar of each clip) | 0.41 |
+| the same, hand drums 6 dB lower, or left out | 0.40 |
+| kick and clap alone | 0.67 |
+| kick, clap, hats as made | 0.32 |
+
+So the hats cost it, not the hand percussion. A drummer's own bar repeated is not enough: the bar differs beat to beat.
+Open, with hits (the drum maker), who is building the cure. One song; the released figure is one release.
 
 ## Missing
 Listening. A check with the producer's own renderer when it exists. Measured stem balances and loudness of real records (the

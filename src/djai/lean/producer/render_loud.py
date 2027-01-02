@@ -12,9 +12,9 @@ judgement, started from measures of one human remix; the figures of many release
 
 The gain into the limiter stops, and the mix stays under the asked loudness, before the limiter takes more than
 ``MOST_LIMITING_DB``, before a drop falls under ``DROP_PEAK_OVER_AVERAGE_DB`` (or 1 dB under what it had) or under
-``LEAST_ATTACK_DB`` of attack (or 0.5 dB under what it had), and before a quiet section loses more than
-``MOST_FLATTENED_DB`` of peak over average. What a drop's attack loses is reported, and warned of over
-``MOST_ATTACK_LOST_DB``. The clipper's depth is the score's or the style's and is never changed here; what it takes by itself is
+``LEAST_ATTACK_DB`` of attack (or under what it had, where that is less), and before a quiet section has both lost more than
+``MOST_FLATTENED_DB`` of peak over average and fallen under ``QUIET_LEAST_DB`` of it. What a drop's attack loses is reported,
+and warned of over ``MOST_ATTACK_LOST_DB``. The clipper's depth is the score's or the style's and is never changed here; what it takes by itself is
 said, not made up for.
 
 Limits: one level a section; a section cut by a ``silence`` is measured over what sounds; attack is the gate's reading, the
@@ -27,7 +27,9 @@ from collections.abc import Callable
 import numpy as np
 
 from ..mastering import HOP_S, hop_energy, integrated_lufs
-from .devices_master import attack_db, kicks_of
+from . import limits
+from .devices_base import spread
+from .devices_master import attack_db, forget, kicks_of
 from .render_parts import Clock
 
 SECTION_DB = {"drop": 0.0, "chorus": -2.0, "pre": -2.5, "build": -2.5, "verse": -2.5, "bridge": -3.0, "intro": -4.0, "outro": -4.0,
@@ -40,10 +42,12 @@ IDLE_DB = 0.1                   # a limiter taking less than this is not what ta
 ROUNDS = 6
 NEAR_DB = 0.4                   # the rounds stop here
 QUIET = ("verse", "pre", "bridge", "break")
-MOST_FLATTENED_DB = 1.0         # of peak over average a quiet section may lose
-DROP_PEAK_OVER_AVERAGE_DB = 9.0
+MOST_FLATTENED_DB = 1.0         # of peak over average a quiet section may lose, whatever it keeps
+QUIET_LEAST_DB = 11.0           # a quiet section keeping this much may lose more: the lead's judgement from seven releases' quiet
+                                # blocks, which he read as peak less loudness; this module reads peak over mean power
+DROP_PEAK_OVER_AVERAGE_DB = limits.of("peak_over_average", "low")
 MOST_ATTACK_LOST_DB = 3.0       # warned of, no longer a limit
-LEAST_ATTACK_DB = 5.0           # of a drop in the finished mix, as the gate reads it
+LEAST_ATTACK_DB = limits.of("attack", "low")           # of a drop in the finished mix, as the gate reads it
 SPARE_DB = 0.25                 # what the limiter may still add where the clipper and glue alone are past a limit
 REACHED_DB = 0.5
 RAMP_S = 0.02                   # a level changes over this long before the section's first beat
@@ -103,30 +107,60 @@ def _attack(x: np.ndarray, clock: Clock, section: dict) -> float | None:
 
 def _least_attack(had: float) -> float:
     """The floor for a drop that went into the master with ``had`` dB of attack."""
-    return LEAST_ATTACK_DB if had >= LEAST_ATTACK_DB else had - 0.5
+    return min(LEAST_ATTACK_DB, had)            # what came in under the floor loses nothing more
 
 
-def _spare(x: np.ndarray, out: np.ndarray, clock: Clock, sections: list) -> dict:
+def _quiet_spare(before: float, after: float) -> float:
+    """dB a quiet section may still lose, having gone into the master with ``before`` dB of peak over average."""
+    return max(MOST_FLATTENED_DB - (before - after), after - QUIET_LEAST_DB)
+
+
+class _Before:
+    """What the sections of the part going into the master are: read once for each part, however often the loop asks."""
+
+    def __init__(self):
+        self.part, self.got = None, {}
+
+    def now(self, x: np.ndarray) -> None:
+        """``x`` is the part going in from here on; what was read of another one is dropped."""
+        if x is not self.part:
+            self.part, self.got = x, {}
+
+    def of(self, read: Callable, x: np.ndarray, clock: Clock, section: dict):
+        key = (read, float(section["from"]), float(section["to"]))
+        if key not in self.got:
+            self.got[key] = read(x, clock, section)
+        return self.got[key]
+
+
+def _spare(x: np.ndarray, out: np.ndarray, clock: Clock, sections: list, before_: _Before | None = None) -> dict:
     """dB each limit of the sections still has to spare between ``x`` and ``out``, the tightest section's; under 0: past it."""
-    spare = {"peak over average": 99.0, "the attack floor": 99.0, "a quiet section": 99.0}
-    for s in sections:
+    known = before_ or _Before()
+    known.now(x)                                        # before the sections go side by side
+
+    def one(s: dict) -> list[tuple[str, float]]:
         if s["kind"] not in QUIET and s["kind"] != "drop":
-            continue
-        before, after = _peak_over_average(x, clock, s), _peak_over_average(out, clock, s)
+            return []
+        before, after = known.of(_peak_over_average, x, clock, s), _peak_over_average(out, clock, s)
         if before is None or after is None:
-            continue
+            return []
         if s["kind"] in QUIET:
-            spare["a quiet section"] = min(spare["a quiet section"], MOST_FLATTENED_DB - (before - after))
-            continue
-        spare["peak over average"] = min(spare["peak over average"], after - min(DROP_PEAK_OVER_AVERAGE_DB, before - MOST_FLATTENED_DB))
-        if (had := _attack(x, clock, s)) is not None and (has := _attack(out, clock, s)) is not None:
-            spare["the attack floor"] = min(spare["the attack floor"], has - _least_attack(had))
+            return [("a quiet section", _quiet_spare(before, after))]
+        got = [("peak over average", after - min(DROP_PEAK_OVER_AVERAGE_DB, before - MOST_FLATTENED_DB))]
+        if (had := known.of(_attack, x, clock, s)) is not None and (has := _attack(out, clock, s)) is not None:
+            got.append(("the attack floor", has - _least_attack(had)))
+        return got
+
+    spare = {"peak over average": 99.0, "the attack floor": 99.0, "a quiet section": 99.0}
+    for found in spread(one, sections):
+        for name, db in found:
+            spare[name] = min(spare[name], db)
     return spare
 
 
-def _taken(x: np.ndarray, out: np.ndarray, clock: Clock, sections: list) -> float:
+def _taken(x: np.ndarray, out: np.ndarray, clock: Clock, sections: list, before_: _Before | None = None) -> float:
     """dB by which the worst section has lost more than it may between ``x`` and ``out`` (under 0: that much is to spare)."""
-    return -min(_spare(x, out, clock, sections).values())
+    return -min(_spare(x, out, clock, sections, before_).values())
 
 
 def under(sections: list) -> list[float]:
@@ -142,7 +176,7 @@ def _off(at: float, asked: float) -> float:
     return asked - at
 
 
-def master(mix: np.ndarray, clock: Clock, sections: list, asked: float, run: Callable, written: list, hits: list,
+def _master(mix: np.ndarray, clock: Clock, sections: list, asked: float, run: Callable, written: list, hits: list,
            clip_db: float) -> tuple[np.ndarray, dict, list, np.ndarray]:
     """``(the mastered mix, its report, warnings, the mix as it went into the master)``. ``run(x, **settings)`` gives
     ``(mastered, the chain's report)``; ``asked``: LUFS of the loudest 8 bars; ``written``: dB the score's level moves write
@@ -159,14 +193,15 @@ def master(mix: np.ndarray, clock: Clock, sections: list, asked: float, run: Cal
     y = _levelled(mix, clock, sections, gains)
     gain = asked - (top if y is mix else measure(y, clock.rate, clock.bpm)[0])
     alone = None                # what the master takes without its limiter: the clipper and the glue
+    known = _Before()           # the sections of ``y`` as it went in
     held = False                # by the sections, not by the limiter's cap
 
     def over(y: np.ndarray, out: np.ndarray, limiting: float) -> float:
         nonlocal alone
-        if limiting <= IDLE_DB or (worst := _taken(y, out, clock, sections)) <= 0:
+        if limiting <= IDLE_DB or (worst := _taken(y, out, clock, sections, known)) <= 0:
             return -1.0
         if alone is None:
-            alone = max(_taken(y, run(y, fixed_gain_db=-30.0)[0], clock, sections), 0.0)
+            alone = max(_taken(y, run(y, fixed_gain_db=-30.0)[0], clock, sections, known), 0.0)
         return worst - alone - (SPARE_DB if alone > 0.1 else 0.0)
 
     bore, broke, before, lost_before = None, None, None, None
@@ -244,7 +279,7 @@ def master(mix: np.ndarray, clock: Clock, sections: list, asked: float, run: Cal
             taken.append(f"loses {row['attack_lost_db']:.1f} dB of its hits' attack")
         if s["kind"] == "drop" and had is not None and has is not None and has < min(DROP_PEAK_OVER_AVERAGE_DB, had - MOST_FLATTENED_DB) - 0.1:
             taken.append(f"ends at {has:.1f} dB of peak over average (it had {had:.1f})")
-        if s["kind"] in QUIET and had is not None and has is not None and had - has > MOST_FLATTENED_DB + 0.1:
+        if s["kind"] in QUIET and had is not None and has is not None and _quiet_spare(had, has) < -0.1:
             taken.append(f"loses {had - has:.1f} dB of peak over average")
         if taken:
             warnings.append(f"{said} {' and '.join(taken)} in the master, whose clipper is at {clip_db:g} dB and whose limiter "
@@ -268,6 +303,16 @@ def master(mix: np.ndarray, clock: Clock, sections: list, asked: float, run: Cal
     report = {**told, "lufs": round(float(got), 2), "asked_lufs": asked, "whole_lufs": told.get("lufs"), "reached": bool(reached),
               "held_back": held_back, "sections": rows, "rounds": round_, "said": said}
     return out, report, warnings, y
+
+
+def master(mix: np.ndarray, clock: Clock, sections: list, asked: float, run: Callable, written: list, hits: list,
+           clip_db: float) -> tuple[np.ndarray, dict, list, np.ndarray]:
+    """``(the mastered mix, its report, warnings, the mix as it went into the master)``: see ``_master``. What the master
+    keeps between the loop's rounds is let go when the loop ends, so that it is not held while the next render mixes."""
+    try:
+        return _master(mix, clock, sections, asked, run, written, hits, clip_db)
+    finally:
+        forget()
 
 
 def at_levels(mix: np.ndarray, clock: Clock, sections: list, whole: dict, run: Callable) -> tuple[np.ndarray, dict, list, np.ndarray]:

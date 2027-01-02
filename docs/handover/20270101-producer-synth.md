@@ -8,12 +8,12 @@
 
 | Family | Sounds |
 | --- | --- |
-| Leads | `lead.supersaw`, `lead.pluck`, `lead.rave` (metallic FM), `lead.flute`, `lead.ney` (the nay), `lead.vocal` (formants), `mizmar.reed` |
+| Leads | `lead.supersaw`, `lead.pluck`, `lead.rave` (metallic FM), `lead.flute`, `synth.pipe_airy` (the nay), `lead.vocal` (formants), `synth.reed_loud` |
 | Plucks, stabs | `pluck.festival`, `pluck.deep`, `stab.brass`, `stab.noise`, `stab.saw`, `chords.supersaw` |
 | Pads | `pad.warm`, `pad.moving`, `pad.dark` |
 | Keys | `keys.organ`, `keys.piano`, `keys.epiano` (FM) |
 | Bell, mallets | `bell.fm`, `mallet.made_marimba`, `mallet.made_kalimba` |
-| Strings | `string.oud`, `string.qanun`, `string.guitar`, `buzuq.risha` |
+| Strings | `synth.pluck_wood`, `synth.pluck_bright`, `string.guitar`, `synth.pluck_metal` |
 
 Each has a line of words in the manual (`score.manual()`), ending in figures measured on one note; a test holds the words to
 the sound.
@@ -43,8 +43,8 @@ By hand: `PYTHONPATH=src /opt/djai/bin/python tests/test_lean_producer_synth.py 
 
 ## For whoever joins the parts
 - A sound with `glide` above 0 plays one note at a time (notes that start together are still a chord) and slides only
-  where a note begins before the one before it has ended. `lead.rave`, `lead.ney`, `lead.vocal`, `string.oud`, `buzuq.risha`
-  and `mizmar.reed` have a glide by default.
+  where a note begins before the one before it has ended. `lead.rave`, `synth.pipe_airy`, `lead.vocal`, `synth.pluck_wood`, `synth.pluck_metal`
+  and `synth.reed_loud` have a glide by default.
 - `tremolo` (oud, qanun, buzuq): strokes a second on held notes, each stroke struck anew; off by default.
 - Loudness between sounds is not equal by design: leads sit near -22 dB, chord sounds near -25, pads near -26 (K-weighted, one
   note at velocity 0.9). The automatic balance of the renderer is expected to place them.
@@ -55,7 +55,7 @@ By hand: `PYTHONPATH=src /opt/djai/bin/python tests/test_lean_producer_synth.py 
 
 ## Choices made without asking
 - Own names for the families the brief did not name (`chords.supersaw`, `stab.*`, `string.*`). The oud and qanun stayed
-  `string.oud` and `string.qanun` (styles already name them); the nay is `lead.ney`.
+  `synth.pluck_wood` and `synth.pluck_bright` (styles already name them); the nay is `synth.pipe_airy`.
 - The buzuq really has frets; here it slides like the oud when `glide` is above 0, so the producer should use that sparingly.
 - Plucked strings are a sum of harmonics with their own decays, not a delay line: exact in tune and fast, without string
   stiffness or sympathetic strings.
@@ -98,3 +98,93 @@ Measured on the built synthesizer: pitch within 0.2 cents, quarter tones too; a 
 - Added after the first push: `play(..., mods=[(source, parameter, depth)])` wires velocity, keytrack or an LFO to a
   parameter (that is how a harder note gets brighter), and a per-note channel is bent anew once it is free, so a raw tune
   with many different cents plays instead of being refused.
+
+## Sounds on Surge XT, the first three: `lead.club`, `pluck.pop`, `chords.wide`
+`producer/sounds_surge.py` (layers of Surge's plain starting patch with our own values; velocity opens the filter; a slow
+LFO) and `producer/surge_fx.py` (our own saturation, shelves, side-only chorus and widening, noise-made room, attack
+burst). Left out where Surge is not installed. **Implemented and measured; nobody has heard them.**
+
+Measured through the renderer on store song 66's hook in its key (G minor, 125 bpm), 8 bars inside a club beat (chords: the
+song's chords), against the `other` part of the drop of one human remix in `remix-parts.json`:
+
+| | side against middle 120 Hz up | tone gap, third octaves, rms | peak over average |
+|---|---|---|---|
+| remix | -3 to 0 dB | | 15 dB |
+| `lead.club` | -0.7 to -0.4 | 3.7 dB (400 Hz up) | 18 |
+| `pluck.pop` | -0.4 to 0.2 | 4.3 dB (400 Hz up) | 22 |
+| `chords.wide` | -3.1 to 0.2 | 3.9 dB (200 Hz up) | 18 |
+| `rack.festival_lead`, for scale | -8 to -6 | about 6 dB (400 Hz up) | 17 |
+| `chords.supersaw`, for scale | -6 to -2 | 8.4 dB (200 Hz up) | 17 |
+
+On single notes: level even within 1 dB (pluck 1.5) over the range, velocity 0.4 to 1.0 is 5 to 6 dB, mono sum loses at
+most 3.2 dB, same events give the same samples, a 4-minute part takes about 20 s. Pitch within 2 cents with one voice a
+stack and effects off; a pluck reads up to 8 cents flat in the first 0.2 s while its filter sweeps shut. Under a MIDI 96
+note nothing folds back above -60 dB with the room off.
+
+What this cannot tell: whether any of it sounds good. The remix's `other` was split from a finished record and holds every
+synth layer at once, so one sound alone is not meant to match it; the tone gap depends on the tune's register.
+
+## Five more on Surge: `lead.khaleeji`, `strings.khaleeji`, `bell.dark`, `pad.atmos`, `pluck.sharp_string`
+Same method and same limits as the first three; **nobody has heard them**. Through the renderer on song 66 (strings and
+pad play its chords, the others its hook), against the same `other` passage of one remix, which is the only yardstick at
+hand: there is no measured Gulf keyboard, bell or koto to compare with.
+
+| | side against middle 120 Hz up | tone gap rms | even over the range | 4-minute part |
+|---|---|---|---|---|
+| `lead.khaleeji` | -0.6 to -0.4 dB | 4.4 dB (400 Hz up) | 1.2 dB | 12-29 s |
+| `strings.khaleeji` | -3.1 to -0.1 | 4.0 (200 Hz up) | 1.6 | 12 s |
+| `pad.atmos` | -3.0 to 1.6 | 5.1 (200 Hz up) | 1.5 | 30 s |
+| `pluck.sharp_string` | -3.2 to -2.7 | 5.5 (400 Hz up) | 1.3 | 21 s |
+| `bell.dark` | -10 to -6 | not compared: dark on purpose | 2.7 | 30 s |
+
+Mono sum loses at most 2.7 dB. Pitch with one voice a stack within 2 cents. Render times move with the machine's load.
+
+The delivery check (the new instrument heard as written by the pitch tracker, no click in any file) is now a test of all
+eight: the bell first failed both. Surge takes an amp attack at its lowest value as no attack at all, which clicked.
+
+## Build-up sounds: `riser.pitched`, `sweep.down`, `swell.strings`, `pulse.opening`, `drop.sub`
+`producer/sounds_buildups.py`, on Surge; **measured, nobody has heard them**. The note's length is the length of the
+gesture and its pitch is in the key: a riser sits on the note for its last 8 %, a sweep and a drop for their first 8 %.
+A chord is one gesture. Numbers (tests): the riser and the swell grow by more than 8 dB over the note, the sweep and the
+drop fall by more than 4, nothing before the start, no click, no clipping, the same twice; under 1 s to render each.
+Riser, swell and pulse open a room and their sides towards the last beat (riser and swell also a quickening tremolo) and
+then stop dead, room included; the sweep stops the same way over 0.25 s.
+`pulse.opening` takes `pulses` a second (bpm/30 for eighths): a sound is not told the tempo.
+The door gained `ramps={parameter or "Bend": [(seconds, value)]}`. A moving bend goes note by note (MPE), because Surge
+smooths its ordinary bend wheel by about 0.1 s and a riser landed 60 cents under its note. The build-ups' own code
+(`buildups.py`) does not use these sounds yet.
+
+## Later the same day: tune leads narrower, racks on the newer sounds
+- `lead.club`, `pluck.pop`, `lead.khaleeji`, `pluck.sharp_string` are drawn towards the middle: side at least 3 dB under
+  the middle on a phrase (was about 0), mono sum loses at most about 1.5 dB (was 3). The tables above are from before.
+- Racks, where Surge plays (song 66, through the renderer; tone gap rms 200 Hz up / side 500 Hz to 2 kHz, old -> new):
+  festival_lead 7.3 -> 5.9 / -4.6 -> -3.4; wide_pluck 10.6 -> 10.9 / -4.3 -> -3.9; pluck_wood_soft 14.3 -> 12.5 / -4.0 -> -3.9;
+  deep_chord 33 -> 25 / -3.6 -> -3.6 (above 2 kHz -0.9 -> +1.8); supersaw_wall 8.7 -> 4.0 / -1.9 -> +0.2.
+- The saved-track key now holds which synthesizer is installed: before, a machine kept playing tracks made without Surge.
+
+## Doubling a lead that stands under the drums (2 January 2027)
+
+Two ways, both in `doubling.py`; `lead_level.py` (instruments builder) decides which and how loud.
+
+- **Notes not sure** (a recorded hook): `"double": "band"` on the take, or `doubling.band`: the recording's own upper
+  band as a second layer, lightly compressed and wide, and a pad on the chords. Measured with the checks of 382374ec: drop 1 of
+  store song 66 from +1.2 to +4 dB over the drums above 500 Hz, store song 99 from -1.1 to +3 dB.
+- **Notes sure**: `doubling.made(style, notes)` names the made sounds to try and the octave, `doubling.raised` writes the
+  octave into a play. Plucked hook `synth.pluck_bright`, held hook `synth.reed_loud`, `future_rave` `lead.rave` first;
+  an octave up where the middle note is under MIDI 67. Measured on a made-up hook only: 1 to 4 kHz holds -1 to -4.5 dB
+  of each sound's power, mono loses under 1 dB in any third octave. Not yet called by `lead_level.py` on this branch.
+
+Nobody has heard either.
+
+## A flute-like lead above the singer's loop: measured, NOT offered (2 January 2027)
+
+Asked for train 6: double a one-bar loop of the sung hook on an instrument, losing at most 0.03 singer clarity while
+standing no more than 6 dB under the voice. The closest recipe: `lead.flute` an octave up, strip = the style's lead
+chain, width 0.6, dynamic EQ 1 to 4 kHz keyed by the voice (range 8 dB, ratio 4, threshold -24), low-pass 1200 Hz,
+5.8 dB under the voice above 500 Hz. Clarity .643 to .603 (club), .645 to .611 (house); mono .59 and .32. `lead.vocal`
+the same way lost .05 and .045. Measured on store song 66, bar 25 (notes sure), looped 16 bars; bars 113 to 115 are
+not sure, so nothing may double them. Nobody has heard it.
+
+It is **not** in the agent's options and must not be added by us: the owner refused a sung line copied onto an
+instrument (DJAI-702, and `doubling.py`'s own rule "never under the singer"). Only the owner may open it again, after
+hearing it.

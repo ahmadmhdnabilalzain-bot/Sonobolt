@@ -13,7 +13,8 @@ from djai.lean.producer import examples, score, style_rules, styles
 
 RATE = drummachine.SAMPLE_RATE
 BPM, SWING = 122, 0.12
-SWUNG = ("shaker", "hat", "perc", "snare.rim")     # sounds whose second sixteenth comes late; kick, clap, open hat stay straight
+SWUNG = ("kit.afro_shaker", "kit.afro_hat", "snare.rim")     # these and the hand percussion come late on the second sixteenth; kick, clap, open hat stay straight
+SWUNG_DRUMS = {"darbuka three three two", "darbuka answer", "drum reply at the turn"}     # hand drum patterns that swing with them
 HAND = {"wood three three two", "wood three against four", "son clave", "tambourine on the kick", "sparse wood", "block answer"}
 
 
@@ -24,7 +25,7 @@ def afro():
 
 def group(p) -> str:
     if p.role == "hats":
-        return "shaker" if p.sound == "shaker" else "hats"
+        return "shaker" if p.sound == "kit.afro_shaker" else "hats"
     if p.role == "percussion":
         return "hand" if p.name in HAND else "hand drums"
     return {"kick": "kick", "snare": "clap and rim"}[p.role]
@@ -147,7 +148,7 @@ def test_the_drum_machine_puts_every_pattern_where_it_is_written(afro):
     lane = {"kick": "kick", "snare": "clap", "hats": "hat", "percussion": "tek"}
     worst = 0.0
     for p in afro.drums:
-        swing = SWING if p.sound in SWUNG else 0.0
+        swing = SWING if p.sound in SWUNG or p.sound.startswith("perc.") or p.name in SWUNG_DRUMS else 0.0
         name = lane[p.role]
         rows = ["".join("x" if c != "." else "." for c in bar) for bar in p.pattern.split("|")]     # it has no o and g
         audio = np.concatenate([drummachine.render({name: row}, BPM, 1, 0.5 + swing / 2) for row in rows])[:, 0]
@@ -187,3 +188,17 @@ def test_the_composer_plays_a_groove_of_the_style_in_time(afro):
         report[voice] = float(np.median(np.abs(error)) * 1000)
         assert np.percentile(np.abs(error), 90) < 0.006, (voice, np.round(error * 1000, 1))
     assert max(report.values()) < 4.0, report
+
+
+def test_afro_house_offers_as_many_drop_ideas_as_the_other_dance_styles():
+    """A form that opens on the hook and one whose first drop is sung and second played, beside the two it had."""
+    names = styles.style("afro_house").forms
+    assert {"opens on the hook", "sung drop, then played drop"} <= set(names)
+    assert len({styles.forms.form(n).drop for n in names}) >= 3
+    for name in names:
+        sections = styles.forms.form(name).sections
+        builds = [s for s in sections if s.job == "build"]
+        assert builds and all(s.bars >= 8 for s in builds), name
+        assert len({s.build_kind for s in builds}) >= 2, name
+        drops = [k for k, s in enumerate(sections) if s.job.startswith("drop") and not sections[k - 1].job.startswith(("drop", "turn"))]
+        assert all(sections[k - 1].job == "build" for k in drops), name

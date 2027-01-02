@@ -28,13 +28,13 @@ sound); the tables were added after the promises builder showed that the words a
 Left: a variant cannot change which roles play, so "slap leaves the chords out of its drops" stays words and arrangements.
 
 ## Tried on a real song
-`docs/proof/producer-house-s99/`: a hand-written score for store song 99 by the owner's rules of 1 January (DJAI-701 to
-705), on the join at `c7f551a7`: 36 checks ok, 6 unsure, 0 faults, 2 not measured; all 11 distinct sung lines; the drop is
-the song's own recorded hook. Set beside the human remix of the same song in the README there. Heard only by a listening
-model; no person has heard it.
+`docs/proof/producer-house-s99/`: a hand-written score for store song 99, drop on the song's recorded hook: 44 checks ok,
+10 unsure, 1 fault (the motif check does not see a recorded lead), 75 % of the distinct lines by `voice_plan.share` (an
+earlier count of mine, "all 11 lines", was wrong: that version kept 60 %). Width and 2-8 kHz are given before and after
+beside 243 releases there. A hit still loses 4.7 dB of attack in the master. No person has heard it.
 
-The style file took from it: the drop's tune is the song's recording (never the sung line on a piano or synth), the song's
-own instruments stay under the singer with the bass held back, and the arrangement `piano: the song's hook is the drop`.
+The style file took from it: the drop's tune is the song's recording, the song's own instruments stay under the singer, the
+bass runs through, and the arrangement `piano: the song's hook is the drop`.
 
 ## Later the same day
 - From one house remix of a sung disco song (read by the lead from its split parts; an example, not a standard): three drum
@@ -45,3 +45,40 @@ own instruments stay under the singer with the bass held back, and the arrangeme
   and `lines_kept`; it refuses `new_chords` (house plays chords and pads under the singer), `bass_line_match` (house basses
   are their own figures on the chord roots) and `build_bars` (`deep: voice first` has no build on purpose). The `[rules]`
   block is **not yet in `house.toml`**: four tests of the club builder take house to have no rules and have to change with it.
+
+## Song 100 from the draft tool
+`docs/proof/producer-house-s100/`: the draft tool and the mix engineer; one hand step (the build proposer's song bar). Gate 1
+fault, 5 check faults, each named with its owner there; 60 % of the lines.
+
+## Builds and width on song 99 (later)
+Two different builds from the build tool (bass out for all of the first, kept to the last two bars in the second; 6 and 4
+dB under their drops; 4.2 dB apart). Width held to the lead's mono rule (no third octave loses much over 1 dB; one build
+loses 1.8 dB at 8 kHz): the sung chorus is 0.94 left-right. Shaker and hats are narrowed in the score; their samples are as
+wide as they are loud at 12.8 kHz (`kit.house_shaker`, `kit.house_openhat`, `kit.house_hat`: for the hits builder).
+
+## Sound names and rules
+House names real sounds and carries the general `[rules]`; `tests/test_lean_producer_style_sounds.py` holds every style and
+example to existing sounds and lists the bare family names afro house, amapiano and reggaeton still use.
+
+## Train 6 on songs 41 and 100 (2 January 2027)
+Four commands per song, no hand step between them (booth folders built earlier), train 6 at `8c885a3e`; 9 of 40 sound packs on
+the machine. Measured; nobody has heard any of it. Gate and checks are that tree's; "newer" is `d90f1dfa`'s tone and score-only
+checks read on the same mixes, nothing rendered.
+
+| | 41 piano | 100 deep | 100 piano (forced) |
+|---|---|---|---|
+| gate faults | 0 | 0 | 1: `running_bass` (bars 9-16, 41-48, 97-104, 121-128) |
+| check faults | `tone`, `lead_share` | `tone` | `tone` |
+| newer checks | `lead_share`, `notes_in_key` (bars 66, 68, 70) | `tone` (4032, 5080 Hz), `notes_in_key` (bars 12, 16) | `tone` (400, 5080 Hz) |
+| distinct lines kept | 88.5 % | 73.6 % | 71.5 % |
+| first drop, bar | 25 | 25 | 49 |
+| loudest 8 bars, LUFS (asked) | -10.7 (-9) | -10.2 (-10) | -9.8 (-9) |
+| beat steadiness | 0.77 | 0.81 | 0.79 |
+
+- 41, third hook drop: the singer stands 2.7 dB over the drums (3 needed; 4.3 under in an older score). His clarity per line
+  reads 0.63 (median, bars 113-121; the same lines in the song 0.70-0.71; 0.27 in the older score).
+- 63 Hz in 41's drops is the kick (86 %; bass line 14 %).
+- Seconds and GB (draft, engineer, play, gate): 41 516/3.9, 1187/6.0, 480/7.6, 11/1.2; 100 deep 581/4.1, 1174/6.0, 443/8.4,
+  12/1.3; 100 piano 342/3.8, 813/4.7, 370/6.8, 10/1.2.
+- Not solved by the style file: a clap or a piano doubling cannot fill 41's thin third octave at 3200 Hz without costing the
+  singer or the lead (tried on the older score, so neither is in `house.toml`).

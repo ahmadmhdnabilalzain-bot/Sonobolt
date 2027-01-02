@@ -85,6 +85,7 @@ def test_a_tool_takes_all_its_neighbour_takes(name):
 def test_bass_line_true_is_played_and_kept_in_the_best_score(folder, tmp_path):
     """The run plays it, and best_score.json (which the delivery renders as it stands) holds the written tracks."""
     wish = score(bass_line=True)
+    wish["tracks"].append({"name": "voice", "part": "voice", "play": [{"take": [1, 11], "at": 1}, {"take": [1, 7], "at": 11}]})   # the song sings
     answer = json.dumps({"score": wish, "decisions": [{"what": "four on the floor", "because": "energy", "entries": []}],
                          "needs": [], "content": True})
     said = []
@@ -96,7 +97,7 @@ def test_bass_line_true_is_played_and_kept_in_the_best_score(folder, tmp_path):
 
     agent.make("remix it", folder, tmp_path / "out", model, order=False)
     best = json.loads((tmp_path / "out" / "best_score.json").read_text(encoding="utf-8"))
-    added = {t["name"] for t in best["tracks"]} - {"kick", "pad"}
+    added = {t["name"] for t in best["tracks"]} - {"kick", "pad", "voice"}
     assert added and "bass_line" not in best, said[-1][-1500:]
     mat = material.load(folder)
     heard = render.render(best, mat)
@@ -120,7 +121,7 @@ def test_the_kick_the_tool_picks_is_the_kick_that_sounds(song):
 
 
 def test_a_build_up_rises_in_the_render(song):
-    built = agent._writing().TOOLS["build_up"](from_bar=5, bars=4, key="A minor")
+    built = agent._writing().TOOLS["build_up"](from_bar=5, bars=8, key="A minor")     # a club build is 8 bars or more
     plain = score(bpm=125)
     with_it = {**plain, "tracks": [*plain["tracks"], *built["tracks"]], "fx": built["fx"], "chops": built["chops"]}
     assert not score_rules.check(with_it, song.facts())
@@ -129,7 +130,7 @@ def test_a_build_up_rises_in_the_render(song):
     def air(r, bar):
         return power(r.mix[r.at(bar):r.at(bar + 1)], r.rate, 2000, 12000)
 
-    assert air(heard, 7) > 2 * air(heard, 5) and air(heard, 7) > 2 * air(bare, 7)
+    assert air(heard, 11) > 2 * air(heard, 5) and air(heard, 11) > 2 * air(bare, 11)
 
 
 def test_a_vocal_plan_puts_the_singer_where_it_says(song):

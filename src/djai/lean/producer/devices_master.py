@@ -7,7 +7,7 @@ loudness to reach, which -6 dBTP would not let it.
 
 **The hits** (DJAI-713). The finished part keeps ``least_crest_db`` (9 dB) of peak over average in its loudest stretches
 and ``least_attack_db`` (5 dB) of attack, read as the gate reads it: the level of 10 ms from a kick over the 10 ms before
-it. A part that came in under either is held near what it had. Within those two the master goes for the loudness asked, and a
+it. A part that came in under the crest is held within 1 dB of it, one under the attack keeps all it had. Within those two the master goes for the loudness asked, and a
 louder ask stops there. What the hits lost from before to after is reported, and said as a warning over 3 dB; ``keep_db``
 under 18 makes it a limit too. The clipper takes at most 2 dB while the rule is on. ``least_attack_db`` 0 with
 ``least_crest_db`` 0 and ``keep_db`` 18 switch it off. Released remixes, read by the lead with the gate, hold 8.9 to 12.6 dB
@@ -23,22 +23,32 @@ takes its level from the bars it is given).
 """
 from __future__ import annotations
 
+import hashlib
+from concurrent.futures import ThreadPoolExecutor
+
 import numpy as np
 from scipy.signal import butter, sosfilt
 
 from ..limiter import PEAK_TAPS, peak_envelope, smooth_gain
 from ..mastering import HOP_S, _env_1ms, hop_energy, integrated_lufs
-from .devices_base import Data, Num, Strip, gain, spread
+from . import limits
+from .devices_base import PIECE, Data, Num, Strip, gain, spread
 from .devices_dyn import Glue
 from .devices_tone import Clip, MidSide, Tilt, Width, _bands
 
-CEILING_DBTP = -1.0
+CEILING_DBTP = limits.of("true_peak", "high")
 MARGIN_DB = 0.05
 NEAR_LU = 0.3
 MOST_WINDOWS = 10                   # of 3 s, that the hits are judged on
 MOST_STAGE_DB = 2.0                 # no one clipper takes more
-WARN_LOST_DB = 3.0                  # attack lost from before to after that is said as a warning
 QUIET_LUFS = -11.0                  # under this the report says so
+
+
+def _frames(name: str, value) -> np.ndarray:
+    frames = np.asarray(value, np.int64)
+    if frames.ndim != 1 or (frames < 0).any():
+        raise ValueError(f"{name}: a list of frames, none under 0")
+    return frames
 
 
 class Master(Strip):
@@ -61,29 +71,40 @@ class Master(Strip):
         "keep_db": Num(0, 18, 18, "the most attack the hits may lose, dB; 18: no limit, the loss is only reported"),
         "least_attack_db": Num(0, 18, 5.0, "attack the finished hits never fall under, as the gate reads it; 0: no floor"),
         "least_crest_db": Num(0, 18, 9.0, "peak over average of the loudest stretches never under this; 0: no floor"),
+        "hits": Data((), "frames of the kick's, snare's and clap's hits in the part given: the loss reported is theirs; "
+                         "the floor stays on the kicks the gate finds", _frames),
         "fixed_gain_db": Num(-40, 60, -40, "use this gain into the limiter instead of searching (-40: search)"),
     }
 
-    def apply(self, x):
-        s, rate = self.set, self.rate
-        y = x
+    pieces = True               # the part stays as it came; its one copy in double precision lives only before the gain
+
+    def _chain(self, x: np.ndarray) -> np.ndarray:
+        s = self.set
         sides = {k: s[k] for k in ("width_low", "width_mid", "width_high", "mid_bands", "side_bands")}
+        y = x
         for stage in (Tilt(db=s["tilt_db"]), MidSide(**sides), Width(mono_below=s["mono_below"]),
                       Glue(ratio=s["glue_ratio"], threshold_db=s["glue_threshold_db"])):
             y = stage.apply(y)
-        ceiling = s["ceiling_db"]
-        top = float(np.abs(y).max())
-        if top <= 1e-6:
-            self.report = {"reached": False, "said": "silent: nothing to master"}
-            return y
-        if s["lufs"] == 0 and s["clip_db"] == 0 and s["fixed_gain_db"] == -40:
-            env = _envelope(y)
-            if 20 * np.log10(env.max() + 1e-12) <= ceiling - MARGIN_DB:
-                self.report = {"true_peak_dbtp": round(float(20 * np.log10(env.max() + 1e-12)), 2),
-                               "max_limiting_db": 0.0, "said": "under the ceiling as it is"}
-                return y
-        y = y / top                                             # from here the highest sample is 0 dBFS
-        hits = _Hits(x / float(np.abs(x).max()), s["keep_db"], s["least_crest_db"], s["least_attack_db"], rate)   # as it came in
+        return y
+
+    def _before_gain(self, x: np.ndarray) -> dict:
+        """All that the gain into the limiter does not touch: the chain, the clipper, the envelope, what the hits were."""
+        s, rate = self.set, self.rate
+        x = np.asarray(x, np.float64)
+        came_in = attack_db(x, s["hits"], rate) if len(s["hits"]) else None          # of the hits named, as they came in
+        with ThreadPoolExecutor(1) as beside:                   # what the hits were is read while the chain runs
+            reading = beside.submit(lambda part=x: _Hits(part / float(np.abs(part).max()), s["keep_db"], s["least_crest_db"],
+                                                         s["least_attack_db"], rate) if np.abs(part).max() > 0 else None)
+            y = self._chain(x)
+            top = float(np.abs(y).max())
+            if top <= 1e-6:
+                return {"y": y, "top": top}
+            hits = reading.result()                              # as it came in
+        if y is x:
+            y = y / top                                         # from here the highest sample is 0 dBFS
+        else:
+            y /= top
+        del x
         clip_db = min(s["clip_db"], MOST_STAGE_DB) if hits.ruled else s["clip_db"]
         while clip_db > 0:          # counted from the mix's own peaks: one stray spike must not use up the clipper
             shaved = Clip(relative=True, ceiling_db=-clip_db, knee_db=min(3.0, clip_db)).apply(y)
@@ -91,9 +112,34 @@ class Master(Strip):
                 y = shaved
                 break
             clip_db = clip_db / 2 if clip_db > 0.4 else 0.0         # the clipper alone took too much: less of it
-        env = _envelope(y)
-        energy = hop_energy(y.astype(np.float32), rate)
-        loud = integrated_lufs(energy)
+        with ThreadPoolExecutor(1) as beside:
+            loudness = beside.submit(lambda: hop_energy(y.astype(np.float32), rate))
+            env = _envelope(y)
+            energy = loudness.result()
+        return {"y": y, "top": top, "hits": hits, "clip_db": clip_db, "env": env, "energy": energy,
+                "loud": integrated_lufs(energy), "came_in": came_in}
+
+    def apply(self, x):
+        s, rate = self.set, self.rate
+        ceiling = s["ceiling_db"]
+        if s["lufs"] == 0 and s["clip_db"] == 0 and s["fixed_gain_db"] == -40:     # only holding the ceiling
+            y = self._chain(np.asarray(x, np.float64))
+            if np.abs(y).max() > 1e-6:
+                env = _envelope(y)
+                if 20 * np.log10(env.max() + 1e-12) <= ceiling - MARGIN_DB:
+                    self.report = {"true_peak_dbtp": round(float(20 * np.log10(env.max() + 1e-12)), 2),
+                                   "max_limiting_db": 0.0, "said": "under the ceiling as it is"}
+                    return y
+        key = _part_key(x, rate, {**{k: v for k, v in s.items() if k not in ("fixed_gain_db", "lufs", "hits", "ceiling_db", "max_limit_db")},
+                                  "hits": np.asarray(s["hits"], np.int64).tobytes()})
+        if _KEPT.get("key") != key:                             # another part, or other settings before the gain
+            _KEPT.clear()
+            _KEPT.update(self._before_gain(x), key=key)
+        top = _KEPT["top"]
+        if top <= 1e-6:
+            self.report = {"reached": False, "said": "silent: nothing to master"}
+            return _KEPT["y"]
+        y, hits, clip_db, env, energy, loud = (_KEPT[k] for k in ("y", "hits", "clip_db", "env", "energy", "loud"))
         env_top = float(20 * np.log10(env.max() + 1e-12))
         hop = int(round(HOP_S * rate))
         asked, own = s["lufs"], 20 * np.log10(top)              # own: the gain that gives the part its level back
@@ -153,9 +199,13 @@ class Master(Strip):
                 db = first
             if curve is None:
                 curve, _ = at(db)
-            out = (y * (gain(db) * curve)[:, None]).astype(np.float32)
-            peak = _true_peak(out)                              # the more careful meter has the last word
-            got = integrated_lufs(hop_energy(out, rate))
+            out = np.empty(y.shape, np.float32)                 # a piece at a time: the product is not held in double as well
+            for a in range(0, len(y), PIECE):
+                out[a:a + PIECE] = y[a:a + PIECE] * (gain(db) * curve[a:a + PIECE])[:, None]
+            with ThreadPoolExecutor(1) as beside:
+                loudness = beside.submit(lambda: integrated_lufs(hop_energy(out, rate)))
+                peak = _true_peak(out)                          # the more careful meter has the last word
+                got = loudness.result()
             over = peak - (ceiling - 0.02)
             short = 0.0 if not search or got is None else asked - got
             if over <= 0 and (abs(short) <= 0.1 or (short > 0 and (db >= most or held))):
@@ -168,8 +218,13 @@ class Master(Strip):
             got = integrated_lufs(hop_energy(out, rate))
         limiting = max(0.0, env_top + db - work_db)
         reached = asked == 0 or (got is not None and abs(got - asked) <= NEAR_LU)
-        attack, crest = hits.cost(y[judged], curve[judged])
+        with ThreadPoolExecutor(1) as beside:                   # the named hits' reading beside the judged stretches
+            going = beside.submit(attack_db, out, s["hits"], rate) if len(s["hits"]) else None
+            attack, crest = hits.cost(y[judged], curve[judged])
         lost = None if attack is None else hits.before - attack
+        if going:                                               # the hits the caller names, over the whole part
+            came_in, came_out = _KEPT["came_in"], going.result()
+            lost = None if came_in is None else came_in - came_out
         held = held and (not search or not reached)             # a gain that was set counts as held whatever it reached
         floor_held = None
         if held:
@@ -189,7 +244,7 @@ class Master(Strip):
                     "denser (clip_db, bus compression, less peaky drums) or ask for less")
         else:
             said = f"asked {asked:.1f} LUFS, reached {got:.1f}"
-        if lost is not None and lost > WARN_LOST_DB:
+        if lost is not None and lost > warn_lost_db():
             said += f". Warning: the hits lost {lost:.1f} dB of attack in the master"
         if got is not None and asked != 0 and got < min(asked, QUIET_LUFS):
             said += f". Warning: under {QUIET_LUFS:g} LUFS; the bus with the highest peaks needs taming"
@@ -201,9 +256,24 @@ class Master(Strip):
                        "true_peak_dbtp": round(float(peak), 2), "ceiling_dbtp": ceiling,
                        "max_limiting_db": round(float(limiting), 2), "gain_db": round(float(db - own), 3), "said": said,
                        "attack_db": told(attack), "attack_before_db": told(hits.before), "attack_lost_db": told(lost),
+                       "attack_lost_on": "the hits named" if len(s["hits"]) else "the kicks",
                        "hits_judged": int(len(hits.kicks)), "peak_over_average_db": round(float(crest), 2),
                        "clip_db": round(float(clip_db), 2), "held_by_the_hits": bool(held), "floor_that_held": floor_held, "gain_held_db": round(float(held_db), 2)}
-        return out.astype(np.float64)
+        return out if x.dtype == np.float32 else out.astype(np.float64)
+
+
+_KEPT: dict = {}                    # the last part's work before the gain: the level loop asks for the same part again
+
+
+def _part_key(x: np.ndarray, rate: int, settings: dict) -> str:
+    said = hashlib.blake2b(np.ascontiguousarray(x), digest_size=20)
+    said.update(f"{x.shape} {x.dtype} {rate} {sorted(settings.items())!r}".encode())
+    return said.hexdigest()
+
+
+def forget() -> None:
+    """Let go of the last part's work before the gain: the level loop that asked for it has ended."""
+    _KEPT.clear()
 
 
 def kicks_of(x: np.ndarray, rate: int) -> np.ndarray:
@@ -211,6 +281,13 @@ def kicks_of(x: np.ndarray, rate: int) -> np.ndarray:
     from .gate import _rises                        # the gate reads the renderer, which makes these devices
 
     return (_rises(np.asarray(x, np.float32).mean(axis=1), 120.0) * rate).astype(int) if len(x) >= rate // 2 else np.empty(0, int)
+
+
+def warn_lost_db() -> float:
+    """The attack the master may take before it is said: ``render_loud`` holds what the master may take (it reads this module)."""
+    from .render_loud import MOST_ATTACK_LOST_DB
+
+    return MOST_ATTACK_LOST_DB
 
 
 def attack_db(x: np.ndarray, kicks: np.ndarray, rate: int) -> float | None:
@@ -259,21 +336,28 @@ class _Hits:
         self.kicks = np.searchsorted(self.samples, inside)
         self.before = attack_db(x[self.samples], self.kicks, rate)
         came = self._crest(env[bins], power[bins])
-        # a part that came in under a floor is held near what it had, not asked to be peakier or sharper than it was
+        # a part that came in under a floor is not asked to be peakier or sharper than it was
         self.floor = least_crest_db if came >= least_crest_db else came - 1.0
         if self.before is None or least_attack_db == 0:
             self.attack_floor = 0.0
         else:
-            self.attack_floor = least_attack_db if self.before >= least_attack_db else self.before - 0.5
+            self.attack_floor = min(least_attack_db, self.before)        # what came in under it loses nothing more
 
     def _bins(self, x: np.ndarray, curve: np.ndarray | None) -> tuple[np.ndarray, np.ndarray]:
         """Peak and mean square of every millisecond, after the limiter's gain ``curve``."""
         n = len(x) // self.bin * self.bin
         env = _env_1ms(x[:n].astype(np.float32), self.rate).astype(np.float64)
-        power = np.square(x[:n], dtype=np.float64).mean(axis=1).reshape(-1, self.bin).mean(axis=1)
+        power, low, mean = np.empty(n // self.bin), np.empty(n // self.bin), np.empty(n // self.bin)
+        step = max(1, (1 << 19) // self.bin) * self.bin             # whole bins, a piece at a time
+        for a in range(0, n, step):
+            b = min(a + step, n)
+            here = slice(a // self.bin, b // self.bin)
+            power[here] = np.square(x[a:b], dtype=np.float64).mean(axis=1).reshape(-1, self.bin).mean(axis=1)
+            if curve is not None:
+                g = curve[a:b].astype(np.float64).reshape(-1, self.bin)
+                low[here], mean[here] = g.min(axis=1), (g * g).mean(axis=1)
         if curve is not None:
-            g = curve[:n].astype(np.float64).reshape(-1, self.bin)
-            env, power = env * g.min(axis=1), power * (g * g).mean(axis=1)
+            env, power = env * low, power * mean
         return env, power
 
     def _crest(self, env: np.ndarray, power: np.ndarray) -> float:
@@ -310,10 +394,12 @@ def _true_peak(x: np.ndarray, chunk: int = 1 << 18) -> float:
     taps = np.arange(-PEAK_TAPS, PEAK_TAPS + 1)
     window = np.kaiser(len(taps) + 2, 6.0)[1:-1]
     kernels = [(np.sinc(taps - offset) * window)[::-1] for offset in (0.0, 0.25, 0.5, 0.75)]
-    padded = np.pad(np.asarray(x, np.float64), ((PEAK_TAPS, PEAK_TAPS), (0, 0)))
-
     def one(a: int) -> float:
-        part = padded[a:a + chunk + 2 * PEAK_TAPS]
+        # the stretch with its neighbours, silence beyond the ends: made for each, the whole part is never held in double
+        part = np.asarray(x[max(a - PEAK_TAPS, 0):a + chunk + PEAK_TAPS], np.float64)
+        short = max(PEAK_TAPS - a, 0), max(a + chunk + PEAK_TAPS - len(x), 0)
+        if any(short):
+            part = np.pad(part, (short, (0, 0)))
         return max(float(np.abs(np.convolve(part[:, c], k, "valid")).max()) for c in range(part.shape[1]) for k in kernels)
 
     return float(20 * np.log10(max(spread(one, range(0, len(x), chunk))) + 1e-12))

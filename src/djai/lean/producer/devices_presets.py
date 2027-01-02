@@ -88,6 +88,10 @@ _BY_STYLE = {
                  ("compressor", {"ratio": 3.0, "threshold_db": -6.0, "attack_ms": 15, "release_ms": 100}), _shave(2),
                  ("width", {"mono_below": 120})],
     },
+    # from its style's builder, not heard: the lead sits under the kick and the low end, so it is cut at 2.6 kHz and up
+    "future_rave": {
+        "lead": [_eq(200, 24, [[2600, -7.0, 0.7]], high_shelf_hz=6000, high_shelf_db=-3.0), _shave(4)],
+    },
 }
 
 _BUSES = {
@@ -102,6 +106,11 @@ _BUSES = {
 # The loudness is the score's (``master.lufs``); these are the rest of the master chain.
 # ``clip_db`` here (or a score's) is a request: the master grants at most 2 dB of it, and only as much as keeps the hits
 # (``least_attack_db``, ``least_crest_db`` of ``devices_master``), and reports what it took.
+# A style whose kick is soft under a loud low line (amapiano): the kick's own track is soft-clipped this far under its own
+# peak before it meets the others. One kick of 18 dB of peak over average made half the drops' highest peaks on song 99 and
+# held the finished file at -12.5 LUFS; with this it reached -10.9 at the same asked loudness (the style builder's figures).
+SOFT_KICK_CLIP = {"kind": "clip", "relative": True, "ceiling_db": -4.0, "knee_db": 3.0}      # a strip's step, as a score writes it
+
 _MASTERS = {
     "club": {"glue_ratio": 1.6, "clip_db": 3.0, "mono_below": 120.0, "tilt_db": 0.5},
     "house": {"glue_ratio": 1.5, "clip_db": 2.0, "mono_below": 110.0},
@@ -120,7 +129,7 @@ _CLEAR = {
                           "attack_ms": 15, "release_ms": 220},
     # the singer makes room in the music only while singing: 1 to 4 kHz down by up to 2.5 dB
     "voice_over_music": {"shape": "band", "hz": 1000, "top_hz": 4000, "range_db": 2.5, "ratio": 6.0, "threshold_db": -18.0,
-                         "attack_ms": 10, "release_ms": 200},
+                         "attack_ms": 10, "release_ms": 180},
     "kick_over_bass": {"shape": "low", "hz": 110, "range_db": 7.0, "ratio": 6.0, "threshold_db": -15.0,
                        "attack_ms": 1, "release_ms": 90},
 }

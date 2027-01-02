@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import io
 import json
+import math
 import re
 import zipfile
 from functools import lru_cache
@@ -27,7 +28,7 @@ from statistics import median
 
 import numpy as np
 
-from .drum_judge import LEVELS   # the kits' suggested levels
+from .drum_kits import levels      # the level to write with each style's kit
 from .score import hits as pattern_hits
 
 DATA = Path(__file__).with_name("groove_gmd.json")
@@ -35,7 +36,44 @@ CREDIT = "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC
 # our style -> the drummers' styles that stand for it (our judgement; the dataset has no club, house, amapiano or Gulf)
 FAMILIES = {"club": ("dance", "pop", "funk"), "house": ("dance", "funk", "soul"), "afro_house": ("afrobeat", "highlife", "afrocuban"),
             "amapiano": ("hiphop", "afrobeat"), "reggaeton": ("latin", "reggae"), "khaleeji": ("afrocuban", "latin")}
-KITS = {"afro_house": "afro"}                   # a style whose kit goes by another name
+
+
+def _bar(**lines) -> dict:
+    """A written bar: ``hh``, ``oh``, ``perc``, ``tom``, ``snare`` as ``{sixteenth: loudness % of that line's usual}``."""
+    codes = {"hh": "H", "oh": "O", "perc": "R", "tom": "T", "snare": "S"}
+    return {"b": 126, "h": sorted([[codes[k], p, v] for k, places in lines.items() for p, v in places.items()], key=lambda h: (h[1], h[0]))}
+
+
+def _at_(places, loud=100) -> dict:
+    return dict.fromkeys(places, loud)
+
+
+# A style no drummer in the library played has rows of its own, written here, straight and sparse. Future rave: the released
+# example's drop carries kick and backbeat, the kick's own top, and no running hats (the lead's reading, S5 of the style);
+# its second drop is brighter (S0); a published breakdown adds drums in a drop's second half (S3). Our own writing from those.
+_QUARTERS, _OFF = (0, 4, 8, 12), (2, 6, 10, 14)
+OWN = {"future_rave": {
+    "beats": [
+        _bar(hh=_at_(_QUARTERS, 70)),
+        _bar(hh=_at_(_QUARTERS, 60), oh=_at_(_OFF)),
+        _bar(hh={p: 100 if p % 4 == 0 else 60 for p in range(0, 16, 2)}),
+        _bar(hh=_at_(_OFF, 85)),
+        _bar(hh={**_at_(_QUARTERS, 80), 14: 55, 15: 70}),
+        _bar(hh={p: 90 if p % 4 == 0 else 55 for p in range(0, 16, 2)}, oh={14: 90}),
+        _bar(hh=_at_(_OFF, 80), perc={3: 70, 15: 60}),
+        _bar(hh=_at_(_QUARTERS, 65), oh=_at_(_OFF, 85), perc={3: 70, 9: 55, 15: 65}),
+        _bar(hh={**_at_(_QUARTERS, 85), **_at_(_OFF, 60), 7: 45, 15: 55}, perc={9: 60}),
+    ],
+    "fills": [
+        _bar(tom={12: 70, 13: 80, 14: 90, 15: 100}),
+        _bar(snare={p: 40 + 5 * (p - 8) for p in range(8, 16)}),
+        _bar(snare={12: 60, 13: 70, 14: 85, 15: 100}),
+        _bar(tom={10: 70, 12: 85, 14: 100}, snare={15: 90}),
+        _bar(oh={14: 100}, tom={12: 80}, snare={15: 70}),
+        _bar(snare={8: 60, 10: 70, 12: 80, 14: 90, 15: 100}),
+    ],
+}}
+KITS = {"afro_house": "afro", "future_rave": "club"}     # a style whose kit goes by another name, or that has none of its own
 # the dataset's notes (a Roland TD-11) -> K kick, S snare, R rim, H closed hat, P pedal, O open hat, D ride, C crash, T tom
 PITCHES = {36: "K", 38: "S", 40: "S", 37: "R", 42: "H", 22: "H", 44: "P", 46: "O", 26: "O", 51: "D", 53: "D", 59: "D",
            49: "C", 52: "C", 55: "C", 57: "C", 43: "T", 45: "T", 47: "T", 48: "T", 50: "T", 58: "T"}
@@ -55,12 +93,15 @@ def _data() -> dict:
 
 def _style(style: str) -> tuple:
     if style not in FAMILIES:
-        raise ValueError(f"style is one of {', '.join(FAMILIES)}, not {style!r}")
+        raise ValueError(f"style is one of {', '.join([*FAMILIES, *OWN])}, not {style!r}")
     return FAMILIES[style]
 
 
 def bars_of(style: str, fills: bool = False) -> list[dict]:
-    """The played bars behind a style: ``{"b": the drummer's tempo, "h": [[role, place from 0, loudness %], ...]}``."""
+    """The played bars behind a style: ``{"b": the drummer's tempo, "h": [[role, place from 0, loudness %], ...]}``; a
+    style in ``OWN`` has written ones."""
+    if style in OWN:
+        return OWN[style]["fills" if fills else "beats"]
     kind = _data()["fills" if fills else "beats"]
     return [bar for family in _style(style) for bar in kind.get(family, [])]
 
@@ -183,21 +224,90 @@ def fit(tracks: list[dict], melody: list | dict, voice: list | dict | None = Non
     return round(float(_score(hits, _weights(melody), _weights(voice))), 4)
 
 
+# What a released remix's hats do, read on split drum stems (the lead's reading, 2 January 2027): club the same beat on
+# every beat (after a beat .93), Afro house the same bar every bar (after a bar .80, after a beat .13), practically on the
+# grid (0.6 to 4 ms), the "and" of the beat as strong as the beat, the sixteenths beside it weaker.
+PHRASE = 4                                      # bars of a clip: its end is the drummer's own
+OWN_CELLS = ("amapiano", "reggaeton")           # the log drum's and the dembow's bar: left as drummed
+BAR_CELL = ("afro_house",)                      # all sixteenths spoken: the cell is a bar, not a beat
+OFF_MOST = 0.03                                 # sixteenths off the grid, about 3.5 ms at 124 BPM
+AND_AT = 0.7                                    # the open hat on every "and": the line's loudest
+BESIDE_AT = {"beat": 0.3, "bar": 0.45}          # the most an "e" or an "a" is written at
+OPEN_UNDER = 3                                  # dB under the kit's open hat: at its own level the "and" read over the beat
+
+
+def _tight(place: float) -> float:
+    k = math.floor(place + 0.5)
+    return k + min(max(place - k, -OFF_MOST), OFF_MOST)
+
+
+def _cell(events: list[tuple[float, float]], beats: int) -> list[tuple[float, float]]:
+    """A drummer's line made one beat, ``(place in the beat in sixteenths, strength)``: the sixteenths that at least half
+    of its ``beats`` play (none does: the one played in most), each at its middle place off the grid and middle strength."""
+    at: dict[int, dict[int, tuple[float, float]]] = {}
+    for place, velocity in events:
+        k = math.floor(place + 0.5)
+        at.setdefault(k % 4, {})[k // 4 % beats] = (place - k, velocity)
+    keep = {q: x for q, x in at.items() if 2 * len(x) >= beats} or dict(sorted(at.items(), key=lambda x: -len(x[1]))[:1])
+    return [(q + median(d for d, _ in x.values()), median(v for _, v in x.values())) for q, x in sorted(keep.items())]
+
+
+def _hats(events: list[tuple[float, float]], bars: int, bar_cell: bool) -> list[tuple[float, float]]:
+    """A drummer's ``bars`` of hats as a phrase of ``PHRASE`` bars: the same beat throughout (``bar_cell``: his first bar,
+    every bar), nothing on the "and" (the open hat's), the "e" and "a" weaker, his own last beat at the end."""
+    most = BESIDE_AT["bar" if bar_cell else "beat"]
+    events = [(_tight(p), v) for p, v in events]
+    own = [(p - (bars - 1) * STEPS, v) for p, v in events if 0 <= p - (bars * STEPS - 4.5) < 4]
+    cell = _cell(events, 4 * bars)
+    beside = [v for p, v in cell if math.floor(p + 0.5) % 2]
+    cell = [(p, median(beside) if math.floor(p + 0.5) % 2 else v) for p, v in cell]        # "e" and "a" alike
+    if bar_cell:            # every sixteenth is spoken: an "e" or "a" he played too seldom stands where it belongs
+        there = {math.floor(p + 0.5) for p, _ in cell}
+        cell = sorted(cell + [(float(q), median(beside) if beside else most) for q in (1, 3) if q not in there])
+    his = {math.floor(p + 0.5): v for p, v in events if -0.5 <= p < STEPS - 0.5} if bar_cell else {}
+    bar = []    # the beat's places on every beat; in a bar cell the weaker hits lean half way to what he played there
+    for k in range(4):
+        for p, v in cell:
+            at = 4 * k + math.floor(p + 0.5)
+            bar.append((4 * k + p, (v + his.get(at, v)) / 2 if at % 2 else v))
+    out = [(b * STEPS + p, v) for b in range(PHRASE) for p, v in bar]
+    last = PHRASE * STEPS - 4.5
+    out = [x for x in out if x[0] < last] + [((PHRASE - 1) * STEPS + p, v) for p, v in own]
+    return [(p % (PHRASE * STEPS), min(v, most) if math.floor(p + 0.5) % 2 else v)
+            for p, v in out if math.floor(p + 0.5) % 4 != 2]
+
+
+def _phrase(lines: dict[str, list], style: str, bars: int) -> tuple[dict[str, list], int]:
+    """The drummer's ``bars`` as the lines of a groove and the bars they run: hats one cell, an open hat on every "and",
+    percussion and ghosts his own bars over again, a quieter layer; all practically on the grid."""
+    if style in OWN_CELLS:
+        return lines, bars
+    length = max(PHRASE, bars)
+    out = {line: [((r * bars * STEPS + _tight(p)) % (length * STEPS), v) for r in range(-(-length // bars)) for p, v in events
+                  if r * bars * STEPS + p < length * STEPS - 0.5] for line, events in lines.items() if line in ("perc", "ghosts")}
+    if lines.get("hats"):
+        out["hats"] = _hats(lines["hats"], bars, style in BAR_CELL)
+    out["open"] = [(k + 2.0, AND_AT) for k in range(0, PHRASE * STEPS, 4)]
+    return out, PHRASE
+
+
 def _tracks(lines: dict[str, list], style: str, bars: int, from_bar: float, to_bar: float, name: str) -> list[dict]:
     kit = KITS.get(style, style)
     return [{"name": f"{name} {line}", "sound": f"kit.{kit}_{LINES[line][2]}", "why": CREDIT, **LINES[line][3],
-             "level": LEVELS[LINES[line][2]] - UNDER.get(line, 0),
+             "level": levels(kit)[LINES[line][2]] - UNDER.get(line, 0),
              "play": [{**_clip([[p, 0, v] for p, v in events], bars), "from": from_bar, "to": to_bar}]}
             for line, events in lines.items() if events]
 
 
 def groove(style: str, from_bar: float, to_bar: float, bars: int = 2, busy: float = 0.5, different: float = 0.3,
            melody: list | dict | None = None, voice: list | dict | None = None, seed: int = 0) -> list[dict]:
-    """Hats, open hat and percussion of a style as a drummer played them, as score tracks from from_bar to to_bar, repeating
-    every ``bars`` bars. busy 0 to 1: about 4 to 16 hat hits a bar, and percussion from 0.3 up. different 0 to 1: how unlike
-    the style's usual hat steps. melody, voice ([[bar, step], ...] or a clip of notes): the groove that hits with the tune
-    and leaves the singer room is taken. Another seed, another of the family. Kick and clap are not in it: those are the
-    style's own (give them played())."""
+    """Hats, open hat and percussion of a style from bars a drummer played, as score tracks from from_bar to to_bar. Club,
+    house and future rave: one beat of hats on every beat; Afro house: one bar of hats in every bar; both with an open hat on
+    every "and", practically on the grid, percussion over them in his own bars, the drummer's own end every 4 bars. Amapiano
+    and reggaeton: his bars as played, repeating every ``bars`` bars. busy 0 to 1: more sixteenths, and percussion from 0.3
+    up. different 0 to 1: how unlike the style's usual hat steps. melody, voice ([[bar, step], ...] or a clip of notes):
+    the groove that hits with the tune and leaves the singer room is taken. Another seed, another of the family. Kick and
+    clap are not in it: those are the style's own (give them played())."""
     if not (0 <= busy <= 1 and 0 <= different <= 1 and 1 <= bars <= 8):
         raise ValueError("busy and different are 0 to 1, bars 1 to 8")
     usual = {k for k, (_, _, share) in enumerate(_typical(style, "HD")) if share > 0.5}
@@ -218,7 +328,12 @@ def groove(style: str, from_bar: float, to_bar: float, bars: int = 2, busy: floa
     names = ["hats", "open"] + (["perc", "ghosts"] if busy >= 0.3 else [])
     lines = {line: [((b * STEPS + p) % (bars * STEPS), v) for b in range(bars) for p, v in _places(chosen[b % len(chosen)], line)]
              for line in names}
-    return _tracks(lines, style, bars, from_bar, to_bar, "groove")
+    lines, length = _phrase({line: events for line, events in lines.items() if events}, style, bars)
+    tracks = _tracks({line: lines[line] for line in ("hats", "open", "perc", "ghosts") if lines.get(line)}, style, length,
+                     from_bar, to_bar, "groove")
+    if style not in OWN_CELLS:
+        tracks = [{**x, "level": x["level"] - OPEN_UNDER} if x["name"].endswith(" open") else x for x in tracks]
+    return tracks
 
 
 def drum_fill(style: str, bar: float, beats: int = 1, energy: float = 0.7, seed: int = 0) -> list[dict]:
@@ -244,7 +359,7 @@ def drum_fill(style: str, bar: float, beats: int = 1, energy: float = 0.7, seed:
         lines["clap" if code == "S" else "perc" if code in "RT" else "hats"].append((max(place, start - 0.4), 0.95 * rel / loudest * grow))
     kit = KITS.get(style, style)
     pieces = {"clap": "clap", "perc": "perc", "hats": "hat"}
-    return [{"name": f"fill {bar:g} {line}", "sound": f"kit.{kit}_{pieces[line]}", "why": CREDIT, "level": LEVELS[pieces[line]],
+    return [{"name": f"fill {bar:g} {line}", "sound": f"kit.{kit}_{pieces[line]}", "why": CREDIT, "level": levels(kit)[pieces[line]],
              "play": [{**_clip([[p, 0, v] for p, v in events], 1), "from": bar, "to": bar + 1}]}
             for line, events in lines.items() if events]
 

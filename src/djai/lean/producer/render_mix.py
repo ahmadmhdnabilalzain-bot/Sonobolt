@@ -20,7 +20,7 @@ import numpy as np
 from .. import SAMPLE_RATE
 from ..mastering import hop_energy, integrated_lufs
 from . import devices
-from .devices_base import block_peaks, gain, loud_db, low_band, per_frame, spread
+from .devices_base import BLOCK, block_peaks, follow, gain, loud_db, low_band, per_frame, spread
 from .devices_dyn import reduction
 from .render_parts import Clock
 
@@ -40,6 +40,7 @@ DUCK_CURVES = {"pump": {"curve": "smooth", "attack_ms": 4.0}, "soft": {"curve": 
                "gate": {"curve": "fast", "attack_ms": 4.0}}
 GHOST = 0.4                                   # a hit softer than this moves nothing
 TAIL_S = 6.0                                  # how long a send's return may ring
+SUNG_DUCK_DB = 6.0                            # the singer's own reverb goes down this much while he sings, as his echo does
 EDGE_S = 0.003
 MARGIN_S = 0.5                                # room around a sound for the filters that look both ways
 GAP_S = 2.0                                   # a rest longer than this is left out of a strip's or a bus's work
@@ -168,35 +169,53 @@ def run(name: str, steps, x: np.ndarray, tail_s: float = 0.0) -> np.ndarray:
         raise ValueError(f"{name}: {exc}") from exc
 
 
-def returns(sends: dict, clock: Clock, total: int) -> np.ndarray:
-    """``sends``: {(kind, spans of silence): (total, 2) of what is sent}. What was sent before a silence is rung out apart
-    from what is sent after it, and cut where the silence begins."""
+def _under_him(sent: np.ndarray, frames: int, rate: int) -> np.ndarray:
+    """The gain of a return of the singer's over ``frames``: down while what he sends is there, back when it is not."""
+    peaks = np.zeros(-(-frames // BLOCK))
+    heard = block_peaks(sent)[:len(peaks)]
+    peaks[:len(heard)] = heard
+    busy = np.clip((20 * np.log10(peaks + 1e-9) - (loud_db(heard) - 24)) / 12, 0, 1)    # full from -12 under loud
+    return gain(per_frame(-SUNG_DUCK_DB * follow(busy, 10, 180, rate), frames)).astype(np.float32)
+
+
+def returns(sends: dict, clock: Clock, total: int, kept: dict | None = None) -> np.ndarray:
+    """``sends``: {(kind, spans of silence): (total, 2) of what is sent}, taken out as they are played. What was sent before a
+    silence is rung out apart from what is sent after it, and cut where the silence begins. A key with a third part holds the
+    singer's sends: their reverb gives way to him (the echo does so by itself). (kind, spans, "sung" or "", width): the return's
+    side against its middle. ``kept``: gets each kind's return over the whole remix, the singer's apart."""
     out = np.zeros((total, 2), np.float32)
     edge = int(EDGE_S * clock.rate)
 
     def one(job: tuple):
-        kind, spans, buf, c0, c1 = job
+        kind, spans, buf, sung, width, c0, c1 = job
         on = np.flatnonzero(np.maximum(np.abs(buf[c0:c1, 0]), np.abs(buf[c0:c1, 1])) > 1e-6)
         if not len(on):
             return None
         first = c0 + int(on[0])
         tail = min(TAIL_S, max(c1 - c0 - int(on[-1]) - 1, 0) / clock.rate)
-        y = run(kind, devices.returns(kind, clock.bpm), buf[first:c0 + int(on[-1]) + 1], tail)[:c1 - first]
+        sent = buf[first:c0 + int(on[-1]) + 1]
+        y = run(kind, devices.returns(kind, clock.bpm), sent, tail)[:c1 - first]
+        if sung and kind != "echo":
+            y *= _under_him(sent, len(y), clock.rate)[:, None]
+        if width != 1.0:
+            mid, side = 0.5 * (y[:, 0] + y[:, 1]), 0.5 * (y[:, 0] - y[:, 1]) * np.float32(width)
+            y = np.stack((mid + side, mid - side), axis=1)
         if first + len(y) >= c1 and len(y) > edge:
             y[-edge:] *= np.linspace(1, 0, edge, dtype=np.float32)[:, None]
         for a, b in spans:
             y[max(a - first, 0):max(b - first, 0)] = 0
         return first, y
 
-    jobs = []
-    for (kind, spans), buf in sends.items():
+    for key in list(sends):                     # one at a time, and what was sent is let go: a return holds several copies of it
+        (kind, spans), buf = key[:2], sends.pop(key)
         cuts = [0, *(a for a, _ in spans if 0 < a < total), total]
-        jobs += [(kind, spans, buf, c0, c1) for c0, c1 in zip(cuts, cuts[1:])]
-    for a in range(0, len(jobs), 2):               # two at a time: each return is as long as what it hears
-        for got in spread(one, jobs[a:a + 2]):
-            if got:
+        for c0, c1 in zip(cuts, cuts[1:]):
+            sung, width = key[2:3] == ("sung",), key[3] if len(key) > 3 else 1.0
+            if got := one((kind, spans, buf, sung, width, c0, c1)):
                 first, y = got
                 out[first:first + len(y)] += y
+                if kept is not None:
+                    kept.setdefault(f"{kind} (singer)" if sung else kind, np.zeros_like(out))[first:first + len(y)] += y
     return out
 
 

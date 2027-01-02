@@ -3,6 +3,7 @@ is stood in for (the beat tracker takes half a minute a file; it was tried on su
 refused cut their spans from one whole render instead of rendering each."""
 import copy
 import json
+import shutil
 import struct
 from types import SimpleNamespace
 
@@ -12,7 +13,8 @@ import soundfile as sf
 
 pytest.importorskip("djai.lean.producer.render", reason="the delivery stands on the material reader and the renderer")
 
-from djai.lean.producer import delivery, render
+from djai.lean.producer import delivery, render, render_versions, sound_registry, voice_plan
+from djai.lean.producer import score as score_of_remix
 
 RATE, BPM, BARS, BEAT0 = 44100, 100.0, 10, 13230
 
@@ -85,11 +87,13 @@ NAME = {"sung": "sung"}                 # what the material reader calls the lin
 def whole(the_score, material):
     key = json.dumps(the_score, sort_keys=True)
     if key not in WHOLE:
-        WHOLE[key] = render.render(the_score, material)
+        with pytest.MonkeyPatch.context() as patch:          # ``score.check`` refuses a wrong key before any render: these
+            patch.setattr(score_of_remix, "singer_key", lambda *a: ([], None))      # tests look at the delivery's own refusal
+            WHOLE[key] = render.render(the_score, material)
     return WHOLE[key]
 
 
-def cut_of(the_score, material, bars=None):
+def cut_of(the_score, material, bars=None, **_):
     """What the renderer gives for ``bars``, cut from the whole render."""
     full = whole(the_score, material)
     a, b = bars or (1, the_score["bars"] + 1)
@@ -98,13 +102,18 @@ def cut_of(the_score, material, bars=None):
                            at=lambda bar: full.at(bar) - lo, report=full.report)
 
 
-def stood_versions(the_score, material):
+def stood_longer(the_score, material):
+    """The extended mix of the one whole render: its length as the real one's."""
+    full = whole(the_score, material)
+    bars = the_score["bars"]
+    return np.concatenate([full.mix, full.mix[:full.at(33) - full.at(1)] if bars >= 32 else np.tile(full.mix, (3, 1))[:full.at(bars + 1) * 2]])
+
+
+def stood_versions(the_score, material, **handed):
     """Versions made from the one whole render: lengths as the real ones, without rendering each."""
     full = whole(the_score, material)
     bars = the_score["bars"]
-    longer = SimpleNamespace(rate=full.rate, mix=np.concatenate([full.mix, full.mix[:full.at(33) - full.at(1)] if bars >= 32 else
-                                                                 np.tile(full.mix, (3, 1))[:full.at(bars + 1) * 2]]))
-    return {"full": full, "extended": longer, "extra_bars": 32 if bars >= 32 else bars * 2, "radio": (1.0, bars + 1.0),
+    return {"full": full, "radio": (1.0, bars + 1.0),
             "instrumental": SimpleNamespace(rate=full.rate, mix=full.mix), "a_cappella": SimpleNamespace(rate=full.rate, mix=full.tracks["voice"])}
 
 
@@ -114,10 +123,40 @@ class Stood(delivery.Studio):
     def __init__(self, material=lambda m: m, played=lambda r, s: r, render_spans=cut_of, versions=None):
         super().__init__()
         self.versions = versions or stood_versions
+        self.longer = stood_longer
         load = self.load
         self.load = lambda folder: material(READ.setdefault(str(folder), load(folder)))
-        self.render = lambda s, m, bars=None: played(render_spans(s, m, bars=bars), s)
+        self.render = lambda s, m, bars=None, **more: played(render_spans(s, m, bars=bars, **more), s)
         self.tempo = tempo_by_length
+
+
+@pytest.fixture(scope="module", autouse=True)
+def with_or_without_surge():
+    """These tests are about the delivery, not about which synthesizer a machine has; one of them is about that."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("DJAI_WITHOUT_SURGE", "1")
+        yield
+
+
+def test_without_surge_the_delivery_refuses_loudly_and_says_so_when_let_through(tmp_path, song, monkeypatch):
+    lacking = sound_registry.Sound("lead.club", "notes", "lead", "a stand-in", lambda e, r, v: None, "own synth",
+                                   ready=lambda: False, needs="surge")
+
+    class Lacking(Stood):
+        def __init__(self, **more):
+            super().__init__(**more)
+            every = self.sounds
+            self.sounds = lambda: every() | {"lead.club": lacking}
+
+    monkeypatch.delenv("DJAI_WITHOUT_SURGE")
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    got = delivery.make(a_run(tmp_path / "a", song), studio=Lacking())
+    assert not got["ok"] and any("SURGE XT IS NOT INSTALLED" in w for w in got["why"]), got["why"]
+    monkeypatch.setenv("DJAI_WITHOUT_SURGE", "1")
+    got = delivery.make(a_run(tmp_path / "b", song), studio=Lacking())
+    assert got["ok"], got["why"]
+    assert "WARNING: SURGE XT IS NOT INSTALLED" in (got["folder"] / "5_key_and_tempo.txt").read_text()
 
 
 @pytest.fixture(scope="module")
@@ -143,7 +182,7 @@ def a_run(tmp_path, song, the_score=None, record=None, material=lambda m: m):
 def delivered(tmp_path_factory, song):
     run = a_run(tmp_path_factory.mktemp("good"), song)
     studio = Stood(render_spans=render.render)
-    studio.versions = delivery.Studio().versions                                     # the real versions, rendered
+    studio.versions, studio.longer = delivery.Studio().versions, delivery.Studio().longer     # the real versions, rendered
     return run, delivery.make(run, studio=studio)                                   # the run says where its song folder is
 
 
@@ -174,11 +213,11 @@ def read_midi(data):
 def test_the_delivery_holds_all_the_owner_asked_for(delivered):
     run, got = delivered
     assert got["ok"], got["why"]
-    assert {c["name"] for c in got["checks"]} == {"beat", "notes", "key of the original", "tempo of the original", "key of the remix",
+    assert {c["name"] for c in got["checks"]} - {"synthesizer"} == {"beat", "notes", "key of the original", "tempo of the original", "key of the remix",
                                                   "tempo of the remix", "clicks", "singer moved", "singer's key", "notes in key", "tuning", "midi", "versions"} and all(c["ok"] for c in got["checks"])
     names = {p.name for p in got["folder"].iterdir()}
     assert names >= {"1_remix.mp3", "2_singer_over_new_beat.mp3", "3_melody_before.mp3", "3_melody_after.mp3", "4_melody.mid", "4_new_parts.mid",
-                     "5_key_and_tempo.txt", "page.html", "delivery.json", *[f"6_{p}_{w}.mp3" for p in delivery.PARTS for w in ("before", "after")]}
+                     "5_key_and_tempo.txt", "page.html", "page_instrumental.html", "delivery.json", "4_melody_remix.mid", *[f"6_{p}_{w}.mp3" for p in delivery.PARTS for w in ("before", "after")]}
     said = (got["folder"] / "5_key_and_tempo.txt").read_text()
     assert "The song before: key A minor" in said and "tempo 100.0 BPM" in said and "The remix: key A minor" in said and "tempo 120.0 BPM" in said
     assert not (run / "delivery.new").exists() and not (run / "delivery_refused.json").exists()
@@ -193,15 +232,149 @@ def test_the_midi_files_carry_key_tempo_and_the_notes(delivered):
     assert bpm == pytest.approx(120) and key == (0, 1) and drums == [36] * 64 and len({c for c, _ in notes if c != 9}) == 3
 
 
-def test_the_page_has_before_and_after_and_the_picture(delivered):
+def test_the_extended_mix_made_apart_is_the_same_mix_and_says_when_it_fails(song):
+    the_score = score()
+    material = Stood().load(song)
+    got = delivery.longer_mix(the_score, material)
+    assert np.array_equal(got, render.render(render_versions.extended(the_score), material).mix)
+    broken = score()
+    broken["tracks"][2]["sound"] = "no.such_sound"
+    with pytest.raises(RuntimeError, match="no.such_sound"):
+        delivery.longer_mix(broken, material)
+
+
+def state_of(folder):
+    return json.loads((folder / "delivery.json").read_text())["extended"]
+
+
+def test_a_page_the_app_serves_is_handed_over_before_the_extended_mix_and_turns_to_ready(tmp_path, song):
+    order, studio = [], Stood()
+
+    def ready(folder):
+        order.append("page")
+        page = (folder / "page.html").read_text(encoding="utf-8")
+        assert "Extended mix: being made</button>" in page and "disabled" in page and state_of(folder) == "being made"
+        assert (folder / "page_instrumental.html").is_file() and (folder / "1_remix.mp3").is_file()
+        assert not (folder / "7_extended.mp3").exists()
+
+    studio.longer = lambda s, m: (order.append("extended"), stood_longer(s, m))[1]
+    got = delivery.make(a_run(tmp_path, song), studio=studio, ready=ready, served=True, number=21)
+    folder = got["folder"]
+    assert got["ok"] and order == ["page", "extended"] and got["extended"] == "ready" == state_of(folder), got
+    page = (folder / "page.html").read_text(encoding="utf-8")
+    assert 'href="song21-long-version.html"' in page and "being made" not in page
+    assert (folder / "7_extended.mp3").is_file() and "the extended mix" in (folder / "song21-long-version.html").read_text(encoding="utf-8")
+    assert "7_extended.mp3" in (folder / "5_key_and_tempo.txt").read_text()
+
+
+def test_a_page_that_is_a_file_is_never_rewritten_and_the_long_version_comes_after(tmp_path, song):
+    seen = []
+    got = delivery.make(a_run(tmp_path, song), studio=Stood(), ready=lambda f: seen.append((f / "page.html").read_bytes()), number=21)
+    folder = got["folder"]
+    assert got["ok"] and got["extended"] == "ready" and (folder / "page.html").read_bytes() == seen[0]
+    page = seen[0].decode()
+    assert "a few minutes after this one" in page and "song21-long-version.html" in page and "being made" not in page
+    assert (folder / "song21-long-version.html").is_file()
+
+
+@pytest.mark.parametrize("longer, why", [("raises", "no memory"), ("silent", "silent"), ("short", "long")])
+def test_an_extended_mix_that_fails_leaves_the_delivery_standing(tmp_path, song, longer, why):
+    def made(s, m):
+        if longer == "raises":
+            raise RuntimeError("no memory")
+        return stood_longer(s, m) * 0 if longer == "silent" else stood_longer(s, m)[:RATE]
+
+    studio = Stood()
+    studio.longer = made
+    got = delivery.make(a_run(tmp_path, song), studio=studio, served=True)
+    folder = got["folder"]
+    assert got["ok"] and got["extended"].startswith("failed") and why in got["extended"] == state_of(folder), got["extended"]
+    assert "The extended mix could not be made." in (folder / "page.html").read_text(encoding="utf-8")
+    assert (folder / "1_remix.mp3").is_file() and not (folder / "7_extended.mp3").exists() and not (folder / "long-version.html").exists()
+
+
+def test_a_refused_delivery_makes_no_extended_mix(tmp_path, song):
+    asked, studio = [], Stood()
+    studio.longer = lambda s, m: asked.append(True)
+    got = delivery.make(a_run(tmp_path, song, score(cents=45)), studio=studio)
+    assert not got["ok"] and not asked
+
+
+def test_the_page_is_the_one_the_owner_opens(delivered):
     page = (delivered[1]["folder"] / "page.html").read_text(encoding="utf-8")
-    written = page.split("<script")[0]
-    for name in ("Melody alone", "The singer", "Drums", "Bass", "Melody instruments"):
-        assert f'aria-label="Play before: {name}"' in written and f'aria-label="Play after: {name}"' in written
-    assert 'aria-label="Play after: Singer over the new beat"' in written and "<polyline" in written and "<rect" in written
-    assert "The singer in the chorus" in written and written.count("<svg") == 3
-    assert "Melody shown: the line the singer sings" in written
-    assert "the singer" in written and " he " not in written and " she " not in written
+    assert page.count("<audio controls") == 4 and "The whole remix" in page and "second file with this one" in page
+    second = (delivered[1]["folder"] / "page_instrumental.html").read_text(encoding="utf-8")
+    assert second.count("<audio controls") == 1 and "without the singer" in second
+    assert page.count("<svg") == 2 and 'class="note"' in page and "<polyline" not in page
+    assert "the line the singer sings" in page and " he " not in page and " she " not in page
+    assert (delivered[1]["folder"] / "page.html").stat().st_size < 16_000_000
+
+
+def test_the_page_says_how_many_of_the_singer_s_words_are_kept(delivered, song):
+    page = (delivered[1]["folder"] / "page.html").read_text(encoding="utf-8")
+    kept = voice_plan.share(Stood().load(song).song, [(3.0, 9.0)])            # the voice's one count, of the score's one take
+    assert 0 < kept <= 1 and f'words kept</th><td colspan="2">{round(100 * kept)} %</td>' in page
+
+
+def test_the_melody_before_and_after_are_the_same_bars_and_equally_loud(delivered):
+    folder = delivered[1]["folder"]
+    before, after = (sf.read(folder / f"3_melody_{side}.mp3")[0] for side in ("before", "after"))
+    assert len(before) / len(after) == pytest.approx(120 / 100, rel=0.02)          # the same bars: slower in the song than in the remix
+    assert 10 < len(after) / 44100 <= 16.1
+    level = [20 * np.log10(np.sqrt(np.mean(x ** 2)) + 1e-9) for x in (before, after)]
+    assert abs(level[0] - level[1]) < 0.7, level
+
+
+def test_the_page_can_be_tapped_to_its_places_and_says_what_each_piece_plays(delivered):
+    page = (delivered[1]["folder"] / "page.html").read_text(encoding="utf-8")
+    assert "Mix-out 0:16" in page and "First" not in page                      # the test score has no build or drop: none is made up
+    assert "as in the original." in page and "playing the sung line." in page
+
+
+def test_a_finished_remix_handed_on_gives_the_same_versions_byte_for_byte(tmp_path, song):
+    the_score = score()
+    run = a_run(tmp_path, song, the_score)
+    turn = run / "turns" / "01"
+    turn.mkdir(parents=True)
+    played = render.render(the_score, Stood().load(song))
+    sf.write(turn / "mix.flac", played.mix, played.rate, format="FLAC", subtype="PCM_24")          # as a run keeps a turn
+    (turn / "mix.report.json").write_text(json.dumps(played.report, default=str))
+    (turn / "score.json").write_text(json.dumps(the_score))
+    (run / "remix.flac").write_bytes((turn / "mix.flac").read_bytes())
+    studio = Stood(render_spans=render.render)
+    studio.versions, studio.longer = delivery.Studio().versions, delivery.Studio().longer
+    got = delivery.make(run, studio=studio)
+    assert got["ok"] and json.loads((got["folder"] / "delivery.json").read_text())["render_handed_on"], got["why"]
+    names = sorted(p.stem for p in got["folder"].glob("*.mp3"))          # the versions and every excerpt
+    assert {"2_singer_over_new_beat", "3_melody_after", "6_drums_after", "7_extended"} <= set(names)
+    handed = {name: (got["folder"] / f"{name}.mp3").read_bytes() for name in names}
+    shutil.rmtree(run / "turns")                                        # the same run with nothing kept: rendered again
+    got = delivery.make(run, studio=studio)
+    assert got["ok"] and not json.loads((got["folder"] / "delivery.json").read_text())["render_handed_on"], got["why"]
+    for name in names:
+        assert (got["folder"] / f"{name}.mp3").read_bytes() == handed[name], name
+
+
+def test_every_stretch_shown_is_cut_from_one_render_of_the_remix(tmp_path, song):
+    asked = []
+
+    def counted(s, m, bars=None, **more):
+        asked.append((bars, "stem" in more))
+        return cut_of(s, m, bars=bars)
+
+    got = delivery.make(a_run(tmp_path, song), studio=Stood(render_spans=counted))
+    assert got["ok"] and asked == [(None, False)], (got["why"], asked)   # one whole render, not one per excerpt
+
+
+def test_the_remix_in_the_folder_is_at_a_high_rate(delivered):
+    path = delivered[1]["folder"] / "1_remix.mp3"
+    assert path.stat().st_size * 8 / sf.info(path).duration > 300_000
+
+
+def test_the_owner_s_own_number_heads_the_page(tmp_path, song):
+    got = delivery.make(a_run(tmp_path, song), studio=Stood(), number=21)
+    assert got["ok"], got["why"]
+    assert "<h1>Song 21: your remix</h1>" in (got["folder"] / "page.html").read_text(encoding="utf-8")
 
 
 def test_a_late_beat_line_is_found_and_nothing_is_delivered(tmp_path, song):
@@ -280,8 +453,8 @@ def test_every_version_is_written_at_its_length_and_listed_with_key_and_tempo(de
 
 
 def test_a_silent_version_is_refused(tmp_path, song):
-    def hushed(the_score, material):
-        out = stood_versions(the_score, material)
+    def hushed(the_score, material, **handed):
+        out = stood_versions(the_score, material, **handed)
         out["instrumental"] = SimpleNamespace(rate=out["full"].rate, mix=out["full"].mix * 0)
         return out
 
@@ -296,10 +469,10 @@ def test_midi_that_does_not_read_back_as_written_is_refused(tmp_path, song, monk
     assert not got["ok"] and any(w.startswith("midi") for w in got["why"]), got["why"]
 
 
-def reader_says(monkeypatch, first, second):
-    """The key reader hears the remix (32 s) as ``first`` with ``second`` behind it, and is sure of itself."""
+def reader_says(monkeypatch, first, second, sure=0.6):
+    """The key reader hears the remix (32 s) as ``first`` with ``second`` behind it, and is ``sure`` of itself."""
     real = delivery.estimate_key
-    monkeypatch.setattr(delivery, "estimate_key", lambda x, rate: {"key": first, "runner_up": {"key": second}, "confidence": 0.6}
+    monkeypatch.setattr(delivery, "estimate_key", lambda x, rate: {"key": first, "runner_up": {"key": second}, "confidence": sure}
                         if len(x) / rate > 28 else real(x, rate))
 
 
@@ -310,6 +483,20 @@ def test_a_fifth_heard_by_the_reader_alone_is_said_to_be_unsure_and_delivered(tm
     assert next(c["text"] for c in got["checks"] if c["name"] == "key of the remix").startswith("unsure")
     said = (got["folder"] / "5_key_and_tempo.txt").read_text()
     assert "unsure" in said.splitlines()[1], said
+
+
+@pytest.mark.parametrize("first, sure, doubted", [("E minor", 0.1, True),      # passes on the reader's second choice
+                                                  ("E minor", 0.6, True),      # passes as a fifth the reader alone hears
+                                                  ("C major", 0.6, False)])    # the relative key: the same notes
+def test_the_page_says_so_when_the_reader_s_first_choice_is_another_key(tmp_path, song, monkeypatch, first, sure, doubted):
+    reader_says(monkeypatch, first, "A minor", sure)
+    got = delivery.make(a_run(tmp_path, song), studio=Stood())
+    assert got["ok"], got["why"]
+    page = (got["folder"] / "page.html").read_text(encoding="utf-8")
+    said = (got["folder"] / "5_key_and_tempo.txt").read_text()
+    sentence = f"Our key reading is not sure: {first} or A minor."
+    assert (sentence in page) is doubted and (sentence in said) is doubted and ("reading is not sure" in page) is doubted
+    assert ("the key and tempo are the ones shown below" in page) is not doubted          # never claimed as measured then
 
 
 @pytest.mark.parametrize("first, second", [("E minor", "D minor"), ("C# major", "A minor")])
@@ -327,16 +514,98 @@ def test_notes_that_leave_the_song_s_key_are_refused_whatever_the_reader_hears(t
     assert not got["ok"] and any(w.startswith("notes in key") for w in got["why"]), got["why"]
 
 
+def dropped(**changes):
+    """The test score with its bars 3 to 11 as a drop, the lead going through it."""
+    out = score(sections=[{"name": "a", "kind": "verse", "from": 1, "to": 3, "energy": 0.3},
+                           {"name": "d", "kind": "drop", "from": 3, "to": 11, "energy": 0.9},
+                           {"name": "b", "kind": "outro", "from": 11, "to": 17, "energy": 0.3}], **changes)
+    out["tracks"][1]["play"][0]["to"] = 11
+    return out
+
+
+def test_a_remix_whose_drops_have_no_tune_is_refused_by_name(tmp_path, song):
+    bare = dropped()
+    bare["tracks"][1]["play"][0].update({"from": 11, "to": 17})                   # the lead comes in after the drop
+    bare["tracks"][4]["play"] = [{"take": [9, 10], "at": 3}]                       # and he sings other words, not the hook
+    got = delivery.make(a_run(tmp_path, song, bare), studio=Stood())
+    assert not got["ok"] and any(w.startswith("tune in the drops") and "No melody in drop 1" in w for w in got["why"]), got["why"]
+
+
+def test_the_page_compares_the_hook_with_what_leads_the_strongest_drop(tmp_path, song):
+    got = delivery.make(a_run(tmp_path, song, dropped()), studio=Stood())
+    assert got["ok"], got["why"]
+    folder, page = got["folder"], (got["folder"] / "page.html").read_text(encoding="utf-8")
+    assert "Drop 1: a new instrument plays the tune." in page and "In drop 1" in page
+    assert seconds(folder / "3_melody_before.mp3") > 6 and seconds(folder / "3_melody_after.mp3") > 6        # never a snippet
+    assert page.count('class="note"') > 4 and read_midi((folder / "4_melody_remix.mid").read_bytes())[1]
+    assert "4_melody_remix.mid  A minor  120 BPM" in (folder / "5_key_and_tempo.txt").read_text()    # every file is listed
+
+
+def test_the_singer_s_own_hook_alone_is_delivered_and_said_so(tmp_path, song):
+    sung = dropped()
+    sung["tracks"] = [t for t in sung["tracks"] if t["name"] not in ("lead", "voice")] + [
+        {"name": "voice", "part": "voice", "play": [{"take": [1, 5], "at": at} for at in (3, 7)]}]
+    got = delivery.make(a_run(tmp_path, song, sung), studio=Stood())
+    assert got["ok"], got["why"]
+    page = (got["folder"] / "page.html").read_text(encoding="utf-8")
+    assert "Drop 1: the singer&#x27;s own hook carries the tune. No instrument plays the tune anywhere." in page
+    assert seconds(got["folder"] / "3_melody_after.mp3") > 6
+
+
+def test_one_bar_out_of_key_is_refused_by_its_bars_though_most_of_the_remix_is_in(tmp_path, song, monkeypatch):
+    reader_says(monkeypatch, "E minor", "A minor")
+    wrong = score()
+    held = lambda *pitches: [[1, 1, 15, p, 0.7] for p in pitches]        # noqa: E731
+    wrong["tracks"][3]["play"] = [{"notes": held("A3", "C4", "E4"), "bars": 1, "from": 1, "to": 7},
+                                  {"notes": held("Eb4", "F#4", "Bb4"), "bars": 1, "from": 7, "to": 8},
+                                  {"notes": held("A3", "C4", "E4"), "bars": 1, "from": 8, "to": 17}]
+    got = delivery.make(a_run(tmp_path, song, wrong), studio=Stood())
+    why = next((w for w in got["why"] if w.startswith("notes in key")), "")
+    assert not got["ok"] and "bars 7-7 (pad" in why, got["why"]
+
+
 def test_new_notes_tuned_away_from_the_singer_are_refused(tmp_path, song):
     got = delivery.make(a_run(tmp_path, song, score(cents=45)), studio=Stood())
     assert not got["ok"] and any(w.startswith("tuning") and "cents from where the song is" in w for w in got["why"]), got["why"]
 
 
+def test_a_drop_led_by_the_song_s_own_recording_is_delivered_and_said_so(tmp_path, song):
+    own = score()
+    own["tracks"][1] = {"name": "own hook", "part": "melody", "role": "lead", "play": [{"take": [3, 5], "at": at} for at in (3, 5, 7)]}
+    got = delivery.make(a_run(tmp_path, song, own), studio=Stood())
+    assert got["ok"], got["why"]
+    said = (got["folder"] / "5_key_and_tempo.txt").read_text()
+    assert "Melody shown: the song's own recording" in said and "No new instrument plays the song's hook" not in said, said
+    assert (got["folder"] / "3_melody_after.mp3").stat().st_size > 10_000 and (got["folder"] / "4_melody.mid").is_file()
+    assert "own recording" in next(c["text"] for c in got["checks"] if c["name"] == "notes")
+    page = (got["folder"] / "page.html").read_text(encoding="utf-8")           # one recording: the same notes above and below
+    above, below = page.split("<figcaption>Original</figcaption>")[1].split("<figcaption>Remix</figcaption>")
+    assert above.split("</svg>")[0].count('class="note"') == below.split("</svg>")[0].count('class="note"') > 0
+
+
+def test_the_singer_is_shown_over_the_beat_where_the_remix_has_one(tmp_path, song):
+    later = score()
+    later["tracks"][0]["play"] = [{"pattern": "X...x...x...x...", "from": 9, "to": 17}]          # no drums under the first take
+    later["tracks"][-1]["play"] = [{"take": [3, 9], "at": 3}, {"take": [3, 9], "at": 11}]
+    got = delivery.make(a_run(tmp_path, song, later), studio=Stood())
+    assert got["ok"], got["why"]
+    assert json.loads((got["folder"] / "delivery.json").read_text())["chorus"]["from"] >= 9
+    assert (got["folder"] / "6_drums_after.mp3").is_file()
+
+
+def test_a_remix_whose_singer_is_never_over_its_beat_is_refused(tmp_path, song):
+    apart = score()
+    apart["tracks"][0]["play"] = [{"pattern": "X...x...x...x...", "from": 11, "to": 17}]         # the take ends at bar 9
+    got = delivery.make(a_run(tmp_path, song, apart), studio=Stood())
+    assert not got["ok"] and any(w.startswith("singer over the beat") for w in got["why"]), got["why"]
+
+
 def test_a_click_in_any_file(tmp_path, song):
     def spiked(played, s):
         tracks = dict(played.tracks)
-        x = tracks["voice"].copy()
-        x[len(x) // 2:len(x) // 2 + 2] = [[0.9, 0.9], [-0.9, -0.9]]
+        x = np.array(tracks["voice"])
+        for at in range(RATE // 2, len(x) - 1, RATE):                  # one a second: whatever stretch is cut holds some
+            x[at:at + 2] = [[0.9, 0.9], [-0.9, -0.9]]
         tracks["voice"] = x
         played.tracks = tracks
         return played
@@ -416,10 +685,8 @@ def test_a_sharp_spot_in_the_song_s_own_sound_is_said_and_does_not_hold_the_deli
             self.material, real = material, material.song
 
             class Song:
-                audio, no = real.audio, real.no
-
-                def at(self, bar):
-                    return real.at(bar)
+                def __getattr__(self, name):                 # all else as the real song has it
+                    return getattr(real, name)
 
                 def read(self, part, a, b):
                     x = np.array(real.read(part, a, b), np.float32)

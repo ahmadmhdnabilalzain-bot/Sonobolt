@@ -170,6 +170,11 @@ def _candidates(chroma: np.ndarray, quiet: np.ndarray, chorus: np.ndarray, secti
     return out
 
 
+def carries(different: int, alike: float) -> bool:
+    """A tune has three notes, or else its passes match closely: two notes that barely match are no figure."""
+    return different >= 3 or alike >= 0.7
+
+
 def _pitch_of(starts: np.ndarray, low: int) -> float | None:
     """The MIDI pitch that starts most strongly in one sixteenth (its overtones counted for it)."""
     n = len(starts)
@@ -303,7 +308,7 @@ def figure(song, sections: list[dict], cents: float, degrees: list[int]) -> dict
             clear = [w for w in where if quiet[w:w + length].all()]
             notes = _consensus(level, starts, clear if len(clear) >= SURE_RETURNS else where, length, low)
             different = len({int(round(n[2])) % 12 for n in notes})
-            if len(notes) < 2 or different < 2:
+            if len(notes) < 2 or different < 2 or not carries(different, found["alike"]):
                 continue
             agree = float(np.mean([n[3] for n in notes]))
             # a line is richer than a pulse on one or two notes; passes under the singer may be his leftover

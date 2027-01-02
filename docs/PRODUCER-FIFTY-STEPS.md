@@ -99,7 +99,7 @@ named entry may not reach him. Nothing here has been judged by ear.
 |---|---|
 | `balance` | test_a_role_far_from_the_styles_balance |
 | `breaks_lower` | test_a_full_break_is_not_lower |
-| `builds` | test_a_build_whose_beat_stops_at_once_is_a_fault |
+| `builds` | test_a_build_under_8_bars_needs_a_reason |
 | `clicks` | test_a_click |
 | `clipping` | test_loudness_peak_and_clipping |
 | `drop_strongest` | test_a_weak_drop_is_not_the_strongest_place |
@@ -110,7 +110,7 @@ named entry may not reach him. Nothing here has been judged by ear.
 | `gaps` | test_a_dead_gap |
 | `hook` | test_a_hook_that_comes_once |
 | `kick_bass` | test_kick_and_bass_fighting |
-| `kick_sound` | test_a_kick_without_click_or_body_or_off_the_chord_is_a_fault |
+| `kick_sound` | test_a_kick_without_click_or_off_the_released_notes_is_a_fault_and_one_without_body_is_warned |
 | `kick_key` | test_a_kick_whose_body_is_off_the_key |
 | `kick_phase` | test_a_bass_that_cancels_the_kick |
 | `loudness` | test_loudness_peak_and_clipping |
@@ -119,9 +119,9 @@ named entry may not reach him. Nothing here has been judged by ear.
 | `low_steady` | test_a_low_end_that_comes_and_goes_in_the_drop |
 | `mix_ends` | test_an_intro_a_dj_cannot_mix |
 | `old_drums_quiet` | test_old_drums_left_in_the_voice_are_heard |
-| `lead_share` | test_who_leads_the_drop_is_the_loudest_part_over_150_hz |
+| `lead_share` | test_the_lead_of_a_drop_stands_3_db_over_the_drums_from_500_hz |
 | `singer_key` | test_a_singer_in_another_key_than_the_new_tune_is_a_fault |
-| `limiter` | test_a_master_that_leans_on_its_limiter_or_clipper |
+| `limiter` | test_hits_pressed_flat_are_a_fault_whatever_the_master_says |
 | `peaks` | test_a_drop_squashed_flat_has_lost_its_peaks |
 | `phrases` | test_sections_off_the_phrases |
 | `pitch_clash` | test_chords_a_semitone_off_rub_against_the_voice |

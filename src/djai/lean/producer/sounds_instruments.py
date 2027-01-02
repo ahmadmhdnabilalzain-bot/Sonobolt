@@ -22,6 +22,7 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+from scipy.ndimage import minimum_filter1d, uniform_filter1d
 from scipy.signal import butter, resample_poly, sosfilt
 
 from ..loudness import k_weight
@@ -34,6 +35,10 @@ LEGATO_GAP, LEGATO_LAP, CROSS = 0.03, 0.09, 0.06      # seconds
 LONGEST = 14.0                                        # seconds kept of a recording
 HARMONICS = range(1, 9)                               # the overtones the tuner looks at
 BEFORE = 0.006                                        # seconds kept before a recording is half way up
+ACCENT_S = 0.5                    # the bow accent that opens a recorded tremolo
+PEAK_OVER_DB = 12.0               # no sample of a chord's strike further than this over its own loudest 10 ms
+STRIKE_S = 0.03                   # notes that begin within this are one strike: a chord, a strum, the two strings of a course
+SOFT_S = 0.02                                         # the swell of the lightest note where only one strength is recorded
 
 
 @dataclass(frozen=True)
@@ -57,6 +62,7 @@ class Inst:
     touch: float = 0.0            # dB taken off above 2.5 kHz at velocity 0, for sets recorded at one strength only
     roll: bool = False            # a plucked sound that can be rolled: ``tremolo`` strikes it again and again
     once: bool = False            # a take that sounds a second time (the next pluck, a knock) is cut off there
+    tremolo: tuple = ()           # (pack, set) of recorded tremolo, which long notes may play
     tuned_by: str = ""            # a set too damped to read takes the tuning of the same note in this set of its pack
     trim: float = 0.0             # dB on the whole sound: a very short strike levelled by loudness would pass 0 dBFS
 
@@ -208,21 +214,23 @@ def _fft_valid(x: np.ndarray, h: np.ndarray) -> np.ndarray:
 
 
 @lru_cache(maxsize=192)
-def read_take(path: Path, midi: int, loop: bool, onset: float, tune: str = "", once: bool = False) -> Take:
+def read_take(path: Path, midi: int, loop: bool, onset: float, tune: str = "", once: bool = False,
+              held: bool = False) -> Take:
+    """``held``: a recorded tremolo. Its bow accent at the start is left out and it is levelled by the part that follows."""
     audio, rate = sf.read(path, dtype="float32", always_2d=True)
     audio = np.repeat(audio, 2, 1) if audio.shape[1] == 1 else audio[:, :2].copy()
     env = _envelope(audio.mean(1), rate, 0.005)
     begin = int(np.argmax(env >= env.max() * 10 ** (onset / 20)))
     audio = audio[max(begin - int(0.004 * rate), 0):]
-    audio = audio[strike(audio, rate):][:int(LONGEST * rate)]
+    audio = audio[int(ACCENT_S * rate):][:int(LONGEST * rate)] if held else audio[strike(audio, rate):][:int(LONGEST * rate)]
     audio = audio[:again(audio, rate) if once else None].copy()
-    fade = min(int((0.006 if onset > -30 else 0.002) * rate), len(audio))
+    fade = min(int((0.03 if held else 0.006 if onset > -30 else 0.002) * rate), len(audio))
     audio[:fade] *= np.linspace(0.0, 1.0, fade, dtype=np.float32)[:, None]
     mono = audio.mean(1).astype(np.float64)
-    power = np.sum(np.square(k_weight(audio[:int(0.5 * rate)], rate)), axis=1)     # levelled by how the note begins
+    power = np.sum(np.square(k_weight(audio[:int((2.0 if held else 0.5) * rate)], rate)), axis=1)   # by how it begins
     win = min(int(0.4 * rate), len(power))
     run = np.concatenate([[0.0], np.cumsum(power)])
-    loudest = float(np.max(run[win:] - run[:-win])) / win
+    loudest = float((np.median if held else np.max)(run[win:] - run[:-win])) / win       # a tremolo swells: its middle
     gain = 10 ** (LEVEL_DB / 20) / max(np.sqrt(loudest / 2), 1e-6)
     if tune:                                                   # a hall, or two microphones: the low end differs, keep it in the middle
         side = sosfilt(butter(4, 180, "highpass", fs=rate, output="sos"), (audio[:, 0] - audio[:, 1]) / 2).astype(np.float32)
@@ -248,11 +256,19 @@ def zones(voice: tuple) -> dict:
     return {note: [[p.path(f) for p, f in layers[k]] for k in sorted(layers)] for note, layers in sorted(found.items())}
 
 
+def files_of_inst(inst: Inst, tremolo: bool = False) -> list[tuple[str, str]]:
+    """``[(pack, file)]`` an instrument plays, with its tremolo set when that is asked for."""
+    parts = [(pack, part) for voice in inst.voices for pack, part, _, _ in voice] + ([inst.tremolo] if tremolo and inst.tremolo else [])
+    return [(pack, file) for pack, part in parts for file in packs.packs()[pack].files if file.startswith(part + "/")]
+
+
 def ready(inst: Inst) -> bool:
     try:
         wanted = [(packs.packs()[pack], part) for voice in inst.voices for pack, part, _, _ in voice]
     except (KeyError, ValueError):
         return False
+    if packs.on_demand():                   # it can be had: the render fetches what a score names
+        return True
     return all(pack.here(f) for pack, part in wanted for f in pack.files if f.startswith(part + "/"))
 
 
@@ -296,7 +312,7 @@ def _played(events: list[Event], amount: float, hand: str, loose: float = 1.0) -
         if not e.nth:
             out.append(e)
             continue
-        start, velocity = e.start + 0.012 * late * loose, e.velocity * (1.0 + loose * (0.16 * strength - 0.08))
+        start, velocity = e.start + 0.010 * late * loose, e.velocity * (1.0 + loose * (0.16 * strength - 0.08))
         pitch = e.pitch + 0.08 * (cents - 0.5) * loose
         opens = not k or e.start - (order[k - 1].start + order[k - 1].length) > 0.2
         closes = k + 1 == len(order) or order[k + 1].start - (e.start + e.length) > 0.25
@@ -348,9 +364,27 @@ def _legato(events: list[Event], on: bool) -> tuple[dict, dict]:
     return cut, slurred
 
 
+def _no_spike(x: np.ndarray, rate: int) -> np.ndarray:
+    """``x`` with no sample more than ``PEAK_OVER_DB`` over its own loudest 10 ms: turned down for a millisecond or two round
+    such a peak, and ``x`` itself where there is none."""
+    size, half = max(rate // 100, 1), max(rate // 1000, 1)
+    for _ in range(6):                       # the peak is part of the 10 ms it is measured against: measure again
+        run = np.concatenate([[0.0], np.cumsum(np.mean(np.square(x, dtype=np.float64), axis=1))])
+        loudest = float((run[size:] - run[:-size]).max()) / size if len(x) > size else float(run[-1]) / max(len(x), 1)
+        top = np.abs(x).max(axis=1)
+        if not loudest or top.max() <= np.sqrt(loudest) * 10 ** (PEAK_OVER_DB / 20):
+            break
+        most = np.sqrt(loudest) * 10 ** ((PEAK_OVER_DB - 0.5) / 20)
+        gain = uniform_filter1d(minimum_filter1d(np.minimum(1.0, most / np.maximum(top, 1e-12)), 2 * half + 1), 2 * half + 1)
+        x = (x * gain[:, None]).astype(np.float32)
+    return x
+
+
 def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.ndarray:
     """The whole part at once; the same events, rate and values give the same samples."""
     events = list(events)
+    if packs.on_demand():       # whoever plays it (a render, a choice of kick or bass, a measurement) gets it first
+        packs.need(files_of_inst(inst, any(0 < values.get("tremolo_from", 0.0) <= e.length for e in events)))
     bends: dict = {}
     if inst.roll and values.get("tremolo", 0.0) > 0:
         events = _rolled(events, values["tremolo"])
@@ -363,7 +397,9 @@ def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.n
     share = 1.0 / np.sqrt(len(maps))
     resampled: dict = {}
     notes = []
-    for i, e in enumerate(events):
+    struck: dict = {}                              # per voice: (pitch, recording) of the note before
+    shaking = None                                 # the recorded tremolo's notes, read when first asked for
+    for i, e in sorted(enumerate(events), key=lambda x: x[1].start):
         amp = share * (max(e.velocity, 0.0) / 0.8) ** 1.4
         if amp <= 0:
             continue
@@ -372,11 +408,21 @@ def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.n
         if i in cut:
             hold, fall = max(cut[i] - e.start, 0.02), CROSS
         skip = 0.12 if i in slurred else 0.0
-        for zmap in maps:
+        rolled = inst.tremolo and 0 < values.get("tremolo_from", 0.0) <= e.length
+        if rolled and shaking is None:
+            shaking = zones((_one(*inst.tremolo),))
+            if not all(path.is_file() for layers in shaking.values() for takes in layers for path in takes):
+                raise ValueError(f"the recorded tremolo of {inst.name} is not here: packs fetch {inst.tremolo[0]}")
+        for part, zmap in enumerate([shaking] if rolled else maps):
             nearest = min(zmap, key=lambda n: (abs(n - e.pitch), n))
             takes = _alternates(zmap, nearest, e.velocity, inst.borrow)
             path, note = takes[e.nth % len(takes)]
-            take = read_take(path, note, inst.loop, inst.onset, tune, inst.once)
+            if struck.get(part) == (round(e.pitch), path):      # no two like notes in a row from one recording
+                other = [t for reach in (inst.borrow, 1, 2, 5) for t in _alternates(zmap, nearest, e.velocity, reach) if t[0] != path]
+                path, note = other[0] if other else (path, note)
+            struck[part] = (round(e.pitch), path)
+            take = read_take(path, note, True, inst.onset, tune, held=True) if rolled else \
+                read_take(path, note, inst.loop, inst.onset, tune, inst.once)
             if inst.tuned_by:                                       # the same key, left to ring
                 pack, _, low, below = inst.voices[0][0]
                 ring = zones((_one(pack, inst.tuned_by, low, below),))[note]
@@ -401,7 +447,9 @@ def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.n
                 y = (y - (1.0 - 10 ** (-cut_db / 20)) * high).astype(np.float32)
             if i in bends:
                 y = _bent(y, rate, *bends[i], hold)
-            rise = int(max(CROSS if i in slurred else attack, 0.0) * rate)
+            # one strength recorded: a light note is duller (above) and speaks a little later, as a light hand does
+            soft = SOFT_S * (1.0 - min(max(e.velocity, 0.0), 1.0)) if inst.touch else 0.0
+            rise = int(max(CROSS if i in slurred else max(attack, soft), 0.0) * rate)
             if rise:
                 n = min(rise, len(y))
                 y[:n] *= np.sin(np.linspace(0, np.pi / 2, rise, dtype=np.float32)[:n])[:, None] if i in slurred else \
@@ -418,9 +466,24 @@ def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.n
     for at, y in notes:
         out[at:at + len(y)] += y
     bright = values.get("bright", inst.bright)
+    lift = (lambda x: (x + (10 ** (bright / 20) - 1) * sosfilt(butter(1, 3000, "highpass", fs=rate, output="sos"), x, axis=0))
+            .astype(np.float32)) if bright else (lambda x: x)
     if bright and end:
-        high = sosfilt(butter(1, 3000, "highpass", fs=rate, output="sos"), out, axis=0)
-        out = (out + (10 ** (bright / 20) - 1) * high).astype(np.float32)
+        out = lift(out)
+    if inst.role == "chords":                                   # the notes of a chord add their picks into one spike
+        strikes: list = []                                      # [first frame, [(frame, audio) of one strike]]
+        for at, y in sorted(notes, key=lambda n: n[0]):
+            if not strikes or at - strikes[-1][0] > int(STRIKE_S * rate):
+                strikes.append([at, []])
+            strikes[-1][1].append((at, y))
+        for at, found in strikes:
+            struck_at_once = np.zeros((max(begin - at + len(y) for begin, y in found), 2), np.float32)
+            for begin, y in found:
+                struck_at_once[begin - at:begin - at + len(y)] += y
+            heard = lift(struck_at_once)
+            held = _no_spike(heard, rate)
+            if held is not heard:
+                out[at:at + len(heard)] += held - heard
     if inst.trim:
         out *= np.float32(10 ** (inst.trim / 20))
     return out
@@ -448,7 +511,7 @@ INSTRUMENTS = [
     Inst("organ.pipe", "chords", "full pipe organ, held: big wide chords under a break", _v(_one(KEYS, "organ")), 36, 84, loop=True, release=0.15,
          onset=-20),
     Inst("organ.accordion", "lead", "button accordion, held: folk and shaabi-like hooks", _v(_one("inst_accordion", "accordion")), 47, 82,
-         loop=True, release=0.08, onset=-20),
+         loop=True, release=0.08, onset=-20, touch=5.0),
     Inst("strings.section", "texture", "string section, bowed and held: pads and swells under the voice",
          _v(_one(STRINGS, "cellos", 0, 55), _one(STRINGS, "violas", 55, 64), _one(STRINGS, "violins", 64, 128)), 36, 86, loop=True, release=0.35, onset=-16),
     Inst("strings.stabs", "chords", "string section, short bow: driving ostinatos and hits",
@@ -456,7 +519,7 @@ INSTRUMENTS = [
     Inst("strings.pizz", "chords", "plucked string section: light bouncing chords and figures",
          _v(_one(SHORT, "cellos_pizz", 0, 55), _one(SHORT, "violins_pizz", 55, 128)), 36, 84, release=0.25),
     Inst("strings.violin", "lead", "solo violin with vibrato, legato: singing lead lines, Arabic hooks", _v(_one(STRINGS, "violin")), 55, 93,
-         loop=True, legato=True, release=0.15, onset=-16),
+         loop=True, legato=True, release=0.15, onset=-16, tremolo=("inst_violin_trem", "violin_trem")),
     Inst("strings.violin_short", "lead", "solo violin, short bow: quick oriental and dance riffs", _v(_one(SHORT, "violin_spic")), 55, 93,
          release=0.15),
     Inst("guitar.nylon", "chords", "nylon classical guitar: picked figures, Latin and oriental plucking", _v(_one("inst_classical", "nylon")),
@@ -473,13 +536,13 @@ INSTRUMENTS = [
     Inst("lute.sitar_slide", "lead", "sitar sliding into each note: ornament for the ends of phrases", _v(_one("inst_sitar", "sitar_slide")),
          48, 81, release=0.35, borrow=2, touch=7.0, bright=-4.0, hand="pluck"),
     Inst("wind.bamboo", "lead", "bamboo flute, high and breathy; not a ney or a bansuri", _v(_one("inst_bamboo", "bamboo")), 70, 92, loop=True,
-         legato=True, release=0.14, onset=-18, bright=-3.0, hand="wind", ornament=0.7),
+         legato=True, release=0.14, onset=-18, bright=-3.0, hand="wind", ornament=0.7, touch=5.0),
     Inst("mallet.balafon", "lead", "West African balafon, dry wooden keys with a buzz: afro hooks", _v(_one("inst_balafon", "balafon")),
          55, 96, release=0.3, bars=True, bright=-3.0, hand="bar", ornament=0.3),
     Inst("mallet.balafon_muted", "lead", "balafon with the keys damped: short knocks for busy figures", _v(_one("inst_balafon", "balafon_muted")),
          55, 96, release=0.1, bars=True, tuned_by="balafon", bright=-3.0, hand="bar"),
     Inst("zither.tranh", "lead", "plucked zither (Vietnamese dan tranh): bright Asian plucks; not a qanun", _v(_one("inst_tranh", "dantranh")), 45, 84,
-         release=0.5),
+         release=0.5, tremolo=("inst_tranh_trem", "dantranh_trem")),
     Inst("zither.prime", "lead", "bright small Hungarian zither: thin high plucks; not a santur or a qanun", _v(_one("inst_zither", "zither")), 67, 96, release=0.4),
     Inst("wind.flute", "lead", "flute, legato: airy hooks, soft and breathy down low; not a ney", _v(_one(WINDS, "flute")), 60, 93,
          loop=True, legato=True, release=0.12, onset=-18),
@@ -518,6 +581,8 @@ Fit by song, as a player would choose; your ears and the song come first:
 - West African, afro house, amapiano: mallet.balafon, mallet.kalimba, mallet.marimba.
 - Latin: piano.house, guitar.nylon, brass.stabs.
 - East Asian colour: fiddle.erhu, zither.tranh.
+Long notes (a beat or more) in a break or the last bars of a build: strings.violin and zither.tranh have a recorded
+tremolo, asked with the track value "tremolo_from" (seconds).
 Oriental instruments, each either a real recording or MISSING. Never offer a missing one: no other sound is it.
 - qanun: zither.qanun. sitar: lute.sitar (the recording's origin is unproven). balafon: mallet.balafon.
 - darbuka: hit.darbuka_dum, hit.darbuka_tek, hit.darbuka_pa. frame drum: hit.frame_open, hit.frame_muted (not recorded as a daff).
@@ -529,13 +594,15 @@ Oriental instruments, each either a real recording or MISSING. Never offer a mis
 
 
 def sound(inst: Inst) -> Sound:
-    sources = sorted({pack for voice in inst.voices for pack, _, _, _ in voice})
+    sources = sorted({pack for voice in inst.voices for pack, _, _, _ in voice} | set(inst.tremolo[:1]))
     licence = ", ".join(f"{p} {packs.read_pack(packs.MANIFESTS / f'pack_{p}.json').license}" for p in sources)
     return Sound(inst.name, "notes", inst.role, inst.words, partial(render, inst), licence, inst.low, inst.high,
                  {"release": Param(0.02, 3.0, inst.release, "seconds after the key is let go"),
                   "attack": Param(0.0, 2.0, 0.0, "extra swell at the start, seconds"),
                   "bright": Param(-12.0, 12.0, inst.bright, "dB above 3 kHz"),
                   **({"tremolo": Param(0.0, 16.0, 0.0, "strikes a second on every note; 0 plucks it once")} if inst.roll else {}),
+                  **({"tremolo_from": Param(0.0, 4.0, 0.0, "seconds: a note this long or longer plays the recorded tremolo "
+                                            "(a beat is 60 / BPM); 0 never")} if inst.tremolo else {}),
                   **({"ornament": Param(0.0, 1.0, inst.ornament, "share of the places that get a grace note, roll, scoop or fall"),
                       "loose": Param(0.0, 1.0, 1.0, "unevenness of the strikes; 0 where it must sit exactly on another")}
                      if inst.hand else {})},

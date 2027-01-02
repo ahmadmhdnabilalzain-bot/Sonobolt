@@ -1,6 +1,8 @@
 """Melody to notes (DJAI-683), on made melodies whose notes are known, quarter tones included."""
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
@@ -164,3 +166,115 @@ def test_steady_instruments_decide_the_tuning_not_a_wavering_singer():
     audio = {k: np.stack([v, v], 1) for k, v in (("vocals", sing(wavering, 4.0)), ("other", sing([(0, 4.0, 60)], 4.0, vibrato=0, seed=5)))}
     audio["mix"] = audio["vocals"] + audio["other"]
     assert tunes.read(DeckSong("4", 120.0, 0, 2, audio), [], [], 0)["cents"] == pytest.approx(0, abs=6)
+
+
+def test_the_second_reading_hears_the_same_pitch_quarter_tones_included():
+    x = sing(QUARTER_LINE, 4.0, vibrato=0)
+    got = tunes.second_reading(x, RATE, [s + n / 2 for s, n, _ in QUARTER_LINE])
+    assert np.allclose(got, [m for _, _, m in QUARTER_LINE], atol=0.25)
+
+
+def flags(x, notes):
+    midi, _, step = tunes.pitch_track(x, RATE)
+    return tunes.sure_notes(x, RATE, midi, step, notes, max(n.level for n in notes))
+
+
+def test_a_note_the_second_reading_does_not_hear_or_a_short_or_faint_one_is_not_sure():
+    x = sing(QUARTER_LINE, 4.0)
+    notes = heard(x)
+    notes[1] = replace(notes[1], pitch=notes[1].pitch + 3)                      # read wrong
+    notes[2] = replace(notes[2], end=notes[2].start + 0.08)                     # too short to be told
+    notes[4] = replace(notes[4], level=notes[4].level - 12)                     # far under the loud ones: a leftover, often
+    assert flags(x, notes) == [True, False, False, True, False, True, True, True]
+
+
+# a hook of ten notes (beat, beats, pitch), and the third time round with grace notes and one note taken elsewhere
+BASE = [(float(b), 0.75, p) for b, p in zip((0, 1, 2, 3, 4, 6, 8, 9, 10, 12), (62, 64, 65, 67, 69, 67, 65, 64, 65, 62))]
+ORNAMENTED = sorted([(0.6, 0.2, 66.0), (3.6, 0.2, 71.0)] + [(b, d, 70 if b == 6 else p) for b, d, p in BASE])
+
+
+def notes(line):
+    return [(b, p) for b, _, p in line]
+
+
+def test_the_line_most_returns_sing_leaves_out_one_returns_ornaments():
+    told = [BASE, BASE, ORNAMENTED]
+    assert notes(tunes.majority(told)) == notes(BASE)
+    assert tunes.left_out(tunes.majority, told) == pytest.approx(27 / 28)       # the line from two, against the third
+    alone = tunes.share_back(ORNAMENTED, [BASE, BASE])                           # the ornamented telling read as it is
+    assert alone < tunes.OFFER_SHARE
+
+
+def test_the_skeleton_keeps_what_every_return_keeps_and_holds_it_to_the_next():
+    wild = [(b, d, p + 3 if b in (1, 8) else p) for b, d, p in BASE]
+    wilder = [(b, d, p + 4 if b in (2, 9) else p) for b, d, p in BASE]
+    told = [BASE, wild, wilder]
+    bare = tunes.skeleton(told)
+    assert notes(bare) == [(b, p) for b, _, p in BASE if b not in (1, 2, 8, 9)]
+    assert all(b + d == pytest.approx(after) for (b, d, _), (after, _, _) in zip(bare, bare[1:]))
+    four = [BASE, BASE, BASE, wild]                                              # of four and more, all but one will do
+    assert notes(tunes.skeleton(four)) == notes(BASE)
+
+
+def test_the_line_offered_is_the_first_of_whole_majority_and_skeleton_that_holds():
+    kind = lambda told, sure: (tunes.offer(told, sure, 0) or {}).get("kind")
+    assert kind([BASE, BASE, BASE], [BASE, BASE, BASE]) == "whole"
+    assert kind([ORNAMENTED, BASE, BASE], [ORNAMENTED, [], []]) == "majority"
+    split = lambda at, up: [(b, d, p + up if b in at else p) for b, d, p in BASE]
+    told = [BASE, BASE, split((1, 2, 3), 3), split((1, 2, 3), 3)]               # two ways of singing three of its notes
+    got = tunes.offer(told, [[], [], [], []], 0)
+    assert got["kind"] == "skeleton" and got["share"] >= tunes.OFFER_SHARE and len(got["line"]) >= tunes.LEAST_NOTES
+    assert kind([BASE, split((1, 2, 3, 4, 6, 8, 9), 2), split((1, 2, 3, 4, 6, 8, 9), 5)], [BASE, [], []]) is None
+    assert kind([BASE], [BASE]) is None                                          # sung once: nothing to hold it against
+
+
+def test_the_playable_line_is_the_one_offered_and_says_its_kind():
+    offered = {"kind": "majority", "share": 0.94, "from": 9, "notes": [[1, 1, 4, "D4", 0.8]]}
+    tune = tunes.Tune({"bars": 2, "from": 5, "notes": [[1, 1, 4, "E4", 0.8]], "offered": offered, "part": "voice"})
+    line = tunes.sure_line(tune)
+    assert (line.notes, line.kind, line.share, line.from_, line.bars) == (offered["notes"], "majority", 0.94, 9, 2)
+    assert tunes.sure_line(tunes.Tune({**tune, "offered": None})) is None
+    assert tunes.sure_line(tunes.Tune({k: v for k, v in tune.items() if k != "offered"})) is None
+
+
+def test_a_read_hook_carries_the_line_that_may_be_played(read):
+    hook = read["tunes"]["hook"]
+    line = tunes.sure_line(hook)
+    assert line.kind == "whole" and line.share >= tunes.OFFER_SHARE and line.notes == hook.notes
+
+
+def test_a_note_comes_back_where_a_return_sings_it_at_all_however_short_or_faint():
+    faint = [BASE[:6], BASE[:6], BASE[:6]]                                   # the lines are made from the firm notes
+    every = [BASE, BASE, BASE]                                               # what each return sings
+    assert tunes.offer([BASE, BASE, BASE], [BASE, [], []], 0, [0], heard=every)["share"] == 1
+    assert tunes.offer(faint, [BASE, [], []], 0, [0], heard=every)["share"] == 1        # held against all that was sung
+    assert tunes.left_out(tunes.majority, [BASE, BASE, faint[0]], every) == 1
+
+
+C_MAJOR = [0, 200, 400, 500, 700, 900, 1100]
+LOOP = [(0.0, 0.45, 64), (0.5, 0.45, 67), (1.0, 0.45, 69), (1.5, 0.45, 67)]          # one bar at 120 BPM
+
+
+def loop(x, degrees=C_MAJOR):
+    return tunes.loop_notes(x, RATE, 0.0, 2.0, 0.5, degrees, 0)
+
+
+def test_a_clean_loop_gives_its_notes_on_the_grid_and_says_sure():
+    got = loop(sing(LOOP, 2.5))
+    assert got["state"] == "sure" and got["share"] >= tunes.LOOP_SURE and got["read"] == 4
+    assert [n[:4] for n in got["notes"]] == [[1, 1, 4, "E4"], [1, 5, 4, "G4"], [1, 9, 4, "A4"], [1, 13, 4, "G4"]]
+
+
+def test_slides_and_notes_off_the_scale_are_not_trusted_and_silence_is_never_an_empty_list():
+    slid = sing([(0.0, 0.95, 60), (1.0, 0.95, 67)], 2.5, vibrato=0, glide_s=0.9)          # the second syllable is all slide
+    assert loop(slid)["state"] == "not sure" and loop(slid)["notes"] == "not sure"
+    off = loop(sing([(s, n, m + 0.9) for s, n, m in LOOP], 2.5), degrees=[0, 400, 700])
+    assert off["state"] == "not sure"
+    quiet = loop(np.zeros(int(2.5 * RATE), np.float32))
+    assert (quiet["state"], quiet["read"], quiet["notes"], quiet["share"]) == ("not sure", 0, "not sure", 0.0)
+
+
+def test_a_piece_cut_inside_a_held_note_still_has_that_note():
+    x = sing([(0.0, 2.4, 64)], 2.6)
+    got = tunes.loop_notes(x, RATE, 1.0, 1.5, 0.5, C_MAJOR, 0)                 # a chop from the middle of it
+    assert got["read"] == 1 and got["state"] == "sure" and [n[:4] for n in got["notes"]] == [[1, 1, 4, "E4"]]

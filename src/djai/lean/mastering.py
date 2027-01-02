@@ -37,6 +37,8 @@ validated by listening.
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+
 import numpy as np
 from scipy.ndimage import maximum_filter1d, minimum_filter1d, uniform_filter1d
 from scipy.signal import lfilter
@@ -137,18 +139,22 @@ def hop_energy(pcm: np.ndarray, rate: int) -> np.ndarray:
     ch = pcm.shape[1] if pcm.ndim == 2 else 1
     zi = [[np.zeros(max(len(a), len(b)) - 1) for _ in range(ch)] for b, a, _ in stages]
     step = (CHUNK // hop) * hop
-    for a0 in range(0, nh * hop, step):
-        a1 = min(nh * hop, a0 + step)
-        seg = np.asarray(pcm[a0:a1], np.float64).reshape(a1 - a0, ch)
-        y = np.empty_like(seg)
-        for c in range(ch):
-            x = seg[:, c]
-            for k, (b, a, g) in enumerate(stages):
-                x, zi[k][c] = lfilter(b, a, x, zi=zi[k][c])
-                x = x * g
-            y[:, c] = x
-        e = (y ** 2).sum(axis=1)
-        out[a0 // hop:a1 // hop] = e.reshape(-1, hop).mean(axis=1)
+    with ThreadPoolExecutor(ch) as pool:        # a channel has its own filters, and they let go of the interpreter lock
+        for a0 in range(0, nh * hop, step):
+            a1 = min(nh * hop, a0 + step)
+            seg = pcm[a0:a1].reshape(a1 - a0, ch)
+            y = np.empty((a1 - a0, ch))
+
+            def one(c: int) -> None:
+                x = np.asarray(seg[:, c], np.float64)
+                for k, (b, a, g) in enumerate(stages):
+                    x, zi[k][c] = lfilter(b, a, x, zi=zi[k][c])
+                    x = x * g
+                np.square(x, out=y[:, c])
+
+            list(pool.map(one, range(ch)))
+            e = y.sum(axis=1)
+            out[a0 // hop:a1 // hop] = e.reshape(-1, hop).mean(axis=1)
     return out
 
 
@@ -320,7 +326,9 @@ def _env_1ms(out: np.ndarray, rate: int) -> np.ndarray:
     step = (CHUNK // w) * w
     for a in range(0, nb * w, step):
         b = min(nb * w, a + step)
-        env[a // w:b // w] = np.abs(np.asarray(out[a:b])).max(axis=1).reshape(-1, w).max(axis=1)
+        part = np.abs(np.asarray(out[a:b]))       # the larger of two columns: the same as a maximum along them, far faster
+        part = np.maximum(part[:, 0], part[:, 1]) if part.shape[1] == 2 else part.max(axis=1)
+        env[a // w:b // w] = part.reshape(-1, w).max(axis=1)
     return env
 
 

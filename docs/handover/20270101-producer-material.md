@@ -35,6 +35,59 @@ is fetched by `tools/ops/setup_env.sh` (it needs `HF_HUB_DISABLE_XET=1`). Store 
 - `key` of a song in a maqam with half-way notes is its tonic, minor when a note stands a minor third over it.
 - The heavy readings are kept in the folder's `producer.json` (no words in it).
 
+**What was not read.** `material.not_read` is `{"words": why, "sung": why}` for what is unknown; `material.words_between(a, b)` answers a
+question about the words and never with an empty list. `material.words` itself stays a list: whoever reads it (the agent's `words` tool, anything
+that keeps a part to the holes in the singing) must look at `not_read` first, or an unread song looks like one where nobody sings.
+
+## Old drums in a take
+
+The separator leaves some of the song's drums in the parts, mostly in the instrument parts. `take_clean.judge(material, part, start, end,
+filters, played, bpm)` is the one verdict: the take at the song's own tempo, through its track's `eq`/`tilt`, refused by what can be heard
+(`checks.old_heard`), with flams counted against the new hits named in `played`. A take with under 8 drum hits is judged by its share
+instead: under 7 hits the reading's phase test cannot be passed, and laying copies of a take end to end to get there faked significance.
+`take_drums` is `judge` with only a high-pass. `clean_take` names a clean place whole bars away with the same notes (chroma 0.7), or None.
+`voice_take` is the singer's order: as recorded, else high-passed (120/180 Hz), else another return, else left out. Readings are kept in the
+song folder (`takes.json`), keyed by the part files, grid, tempo and the reader's source.
+
+- **Stricter than a remix.** A take is read alone: nothing else hides anything. It can refuse a plain vocal take that in a remix only draws a remark.
+- A stretched take reads clean by the waveform method with the drums still in it (17.6 % at 124 BPM, 0.0 % at 128): read at the song's tempo.
+- A drum hit the separator took wholly out of the drum part cannot be found. On song 99 bar 20 a "55 %" of the old share reading was an artefact
+  of a near-silent drum stem: the stems showed sung syllables only.
+
+## The sung line an instrument may play
+
+`material.tunes["sung"].sure` scores WHICH passage is the hook, not its notes. `tunes.sure_line(tune)` gives the line that may be played, or None
+(then loop the singer). It holds only where 90 % of its notes come back (50 cents, within an eighth) in returns it was not made from, and it has
+its beginning, highest note and end: first one telling's surely read notes (`whole`), else the pitch most returns sing at each place
+(`majority`), else the notes every return keeps, held to the next (`skeleton`, 6+ notes).
+
+- A note is surely read where a second, harmonic-sum reading hears the same pitch in 80 % of its frames, it lasts 0.12 s and is not over 6 dB
+  under the loud notes. On made singing with known notes: about 80 % of notes kept, 97 % of them right. Made singing is not a singer.
+- **Measured on the six songs:** open only on 41 (majority, 16 notes, 93 %). 95, 99, 100, 123 reach 82 to 90 %, 66 is sung once.
+- No instrument of any of these recordings doubles the singer (best match about what shuffled lines reach), so that test says nothing.
+
+## What "the hook" means
+
+`material.hooks` shows both: by the words (the line sung most) and by the melody (the passage the tune reading picks). They differ on songs 41,
+99 and 100, agree on 123 and 66; on 95 no line repeats. `material.hook_places("chop" | "instrument")` is the one list everything reads: what is
+chopped or looped comes from the most sung line (the melody where none repeats), what an instrument plays from the melody (the lead's rule).
+
+One case goes another way (`hooks["sound"]`): where a most sung line was read, a two-bar passage sung at least four times, and more often than
+that line, whose own words were mostly not read, or which comes at least three times as often as the line. At least four of its returns must also be witnessed as sung (the lead's rule, against a leak
+of another instrument into the voice stem): 60 % of the passage voiced, its level within 12 dB of the song's middle sung level. That is then what is chopped, and what an instrument plays where the melody is sung only once. Passages are compared by their
+pitches a sixteenth, half of the sung sixteenths alike. Measured: 66 gives bars 83, 91, 99, 106, 113, 115, 117, 119 (the lead's ears named 83, 91
+and 99). The count is loose (without words, 41, 95, 99, 100 and 123 each show a passage returning 10 to 14 times), which is why it needs a
+read line to beat. With words: 100 passes (14 returns against 2, all 14 witnessed, words read in 13), 99 stays on its line (10 against 8).
+A leak as loud as the singing and as clearly pitched would still pass.
+
+## Where a recording can lead
+
+`material.hook_places("record")` gives `(from, to, part)`: the places of the instruments' own figure, and every stretch of four bars or more
+with no singing (no phrase, the voice stem 30 dB or more under the middle sung level) where the melody or music part is within 4 dB of its
+own loudest four bars. The first and last four bars count only when nothing else is there. The style rules, the delivery and the checks
+count a lead take from these places as the recorded hook; `material.text()` names them. It is a level reading: it cannot tell whether the
+passage is catchy.
+
 ## Decisions taken
 - Voice pitch: pYIN at 20-cent states (its default 10 cents needs about 28 s a minute of audio), then each frame refined on the YIN difference function.
 - Quantising is half-way to the sixteenth or triplet place ("lightly"). Ornaments under 90 ms go into the note beside them.
@@ -104,28 +157,53 @@ Songs 66, 99 and 100 are originals of which the owner sent human remixes; the le
 - **Time:** 26 to 54 s to read a song the first time (two at once, 2 threads each); after that it is read from `producer.json`.
 - Not measured: whether the passage called the hook is the one a listener would hum; chords, sections, words and maqam name against a truth.
 
+## The grid
+`material.song_of(folder)` (and `Material.song`) give the booth's song with `beat0` moved onto the record's own kicks, read by
+`booth.kicks.times`, the rule that reads a rendered kick too. Moved only with 16 hits or more, half of them within 12 ms, drift under 10 ms,
+and a move of 1 to 40 ms; else it stays and `grid` says why. **Everything that counts bars must use it**, never `deck_song.load` or the
+folder's `beat0`.
+
+| song | kicks (or drum hits) | off by | spread / drift (ms) | moved |
+|---|---|---|---|---|
+| 44 | 88 | -1.7 | 0.4 / 0.6 | yes |
+| 66 | 175 | +8.1 | 7.6 / 5.2 | yes (reads 0.0 after) |
+| 99 | 236 | +2.1 | 10.3 / 2.5 | yes |
+| 95 | 508 | -10.3 | 15.1 / -4.3 | no: spread |
+| 100 | 183 drum hits | -22.7 | 30.0 / -12.3 | no: drift |
+| 41 | 283 | +13.3 | 29.3 / +30.5 | no: drift (folder made with `mend=False`) |
+| 123 | 54 | +10.6 | 46.5 / -3.1 | no: spread |
+
+Over the seven songs held: 3 moved (the largest by 8.1 ms), 4 left alone (2 for spread, 2 for drift), no correction over 15 ms made. Song 100's
+-22.7 ms was not made and is the one to look at by hand. `text()` says "grid not corrected" with the reason, and asks for a look over 15 ms.
+
+The 66 timing riddle: the reading rule is not it (the ears builder's rendered kick reads -1.0 ms by it) and our kick is not it: the booth's
+grid was 8 ms early. The singer on the corrected grid reads +6 ms median on the beats with half between -14 and +22 ms: phrasing, not an
+offset to remove.
+
+## Seven songs: what to build on
+
+| song | instrument figure | first, second | why not sure |
+|---|---|---|---|
+| 41 | sure, melody, 34 passes | riff, sung | |
+| 95 | sure, melody, bars without the singer | riff, sung | |
+| 123 | sure, melody, 4 passes, no voice over any | riff, sung | |
+| 44 | unsure, bass | recording (bars 61-65), sung | only the bass repeats one |
+| 66 | unsure, melody, 3 passes (bars 1, 3, 49) | recording (bars 3-5), sung | comes back only 3 times |
+| 99 | unsure, melody, 3 passes | sung, best loop | 3 returns, under singing |
+| 100 | unsure, melody, every pass under singing | sung, best loop | under singing |
+
+The order is fixed: sure figure; the record's own bars as audio with no notes read; the singer's line; a bar of the figure that is sure; the
+best loop; the peak. Nothing is ever made up.
+
+**Song 66 is not robust.** Its passes are 0.55 to 0.65 alike, at the 0.55 cut. On the uncorrected grid of one folder (the lead's beat line)
+the figure was sure at bars 42 to 48; a shift of 8 ms changes which passes match (bars 1-3 and 49, or 42-48, or 43-47). The notes are the
+same figure each time (G, B-flat, C, D). It is therefore reported unsure; the fallback takes the record's own bars.
+
 ## The song read from zero (row 11) and the lead's lessons from song 66
-
-| song | beat line | swing e / and / a (ms) | bass (steps, sure bars) | first / second to build on | best singer loop (bars) |
-|---|---|---|---|---|---|
-| 66 | kick slips at 79-85 and 113-127, melody at 71-75, 89-97, 103-107; no two agree | -2 / -28 / -9 | 12, 116 of 129 | riff / sung | 95 and 111, sure |
-| 99 | no slip | +4 / 0 / +4 | 16, 146 of 155 | sung / riff (figure: 3 returns, under singing) | 6 and 10, sure |
-| 100 | hats early 17 ms at 107-111 | +4 / -2 / +6 | 16, 131 of 133 | sung / riff (every pass under singing) | 46, 62, 118, unsure (no clean edges) |
-| 41 | no slip | +18 / +11 / +17 | 16, 108 of 113 | riff / sung | 13 and 61, sure |
-| 95 | no slip | -3 / -1 / +5 | 16, 92 of 241 | sung / riff (figure under singing) | 34, 52, 100, 184, unsure |
-| 123 | no slip | -20 / -54 / -16 | 12, 99 of 101 | riff / sung | 71 and 74, unsure |
-
-Songs 66 and 123 count in threes (bass at 12 steps): their off-beat numbers may be a triplet feel, not swung sixteenths. The text says so.
-
-Held against what the lead measured by hand on song 66, without tuning to it:
-- **Agrees:** 12 steps a bar for the bass, and the rest in the second half of bar 45 stays a rest; the figure at 41-56.
-- **Differs:** the lead found hats and melody 19 ms early from about bar 74 with a steady kick. Here only the melody reads early (11 ms,
-  bars 71-75), the hats do not, and the kick reads late in two places. No start is moved on this evidence.
-- **Differs:** the lead found in-between strokes 11 to 20 ms late. Here the "and" comes 28 ms early and the "a" 9 ms early against the beat
-  strokes, the same in verse, hook and last chorus: these strokes do not lie evenly. Which reading the new beat should follow is for ears.
-- **Differs:** the lead's best singer loop is bars 112-113; this ranking takes bar 95 (sung again at 111).
-
-All six have something to build on. 99, 100 and 95 have **no sure instrument figure**: they get the sung hook first and say why.
+Readings besides the above (beat line and swing per sixteenth, bass line, peak, dips, best loop) on 66: 12 steps a bar for the bass and the
+rest in the second half of bar 45 stays a rest, as the lead read; the "and" comes about 28 ms early against the beats, where the lead read
+in-between strokes late; only the melody reads early at bars 71-75, not the hats; the best loop is bars 95 and 111, not 112-113. None of
+this was tuned to the lead's readings. Songs 66, 123 and 44 count in threes (bass at 12 steps): their off-beat figures may be a triplet feel.
 
 ## What goes wrong
 - The singer does not repeat himself exactly: at the other returns a clip fits much less well than at its own place.
