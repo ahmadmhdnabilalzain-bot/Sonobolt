@@ -28,14 +28,14 @@ manifest). The recordings come from `python -m djai.lean.producer.packs fetch`.
 | Sound | Family | Verdict | Made | Recorded | Best control |
 | --- | --- | --- | --- | --- | --- |
 | `string.guitar` | plucked | heard * | 0.30 | 0.52 | 0.02 |
-| `string.oud` | plucked | partly | 0.20 | 0.52 | 0.02 |
-| `buzuq.risha` | plucked | no | 0.02 | 0.52 | 0.02 |
-| `string.qanun` | zither | partly * | 0.06 | 0.16 | 0.02 |
-| `mizmar.reed` | reed | partly * | 0.23 | 0.52 | 0.00 |
+| `synth.pluck_wood` | plucked | partly | 0.20 | 0.52 | 0.02 |
+| `synth.pluck_metal` | plucked | no | 0.02 | 0.52 | 0.02 |
+| `synth.pluck_bright` | zither | partly * | 0.06 | 0.16 | 0.02 |
+| `synth.reed_loud` | reed | partly * | 0.23 | 0.52 | 0.00 |
 | `mallet.made_marimba` | marimba | partly | 0.22 | 0.63 | 0.00 |
 | `mallet.made_kalimba` | kalimba | cannot tell | 0.13 | 0.02 | 0.00 |
 | `lead.flute` | flute | no | 0.00 | 0.45 | 0.02 |
-| `lead.ney` | flute | no | 0.00 | 0.45 | 0.02 |
+| `synth.pipe_airy` | flute | no | 0.00 | 0.45 | 0.02 |
 | `lead.vocal` | voice | no | 0.00 | 0.18 | 0.02 |
 | `keys.epiano` | electric piano | heard * | 0.57 | 0.66 | 0.18 |
 | `keys.piano` | piano | no | 0.30 | 0.72 | 0.18 |
@@ -53,13 +53,13 @@ The tagger pointed at the gap; each change also has its own physical reason, and
 
 | Sound | Fault found in spectrograms and measurements | Change | Made score (same method) |
 | --- | --- | --- | --- |
-| `string.oud` | its two strings were equally loud and 3 cents apart, so every overtone cancelled at once twice a second | course 2 cents apart, second string quieter; pick point and brightness | 0.03 → 0.20 |
+| `synth.pluck_wood` | its two strings were equally loud and 3 cents apart, so every overtone cancelled at once twice a second | course 2 cents apart, second string quieter; pick point and brightness | 0.03 → 0.20 |
 | `string.guitar` | the same | the same | 0.04 → 0.30 |
-| `string.qanun` | the same, three strings 6 cents wide | 1 cent wide, outer strings quieter | 0.005 → 0.06 |
-| `buzuq.risha` | the same | the same | 0.01 → 0.02 (not closed) |
-| `mizmar.reed` | two equal reeds beating, and steady hiss far above a recorded reed's | one reed leads, hiss almost gone, a little brighter | 0.003 → 0.23 |
+| `synth.pluck_bright` | the same, three strings 6 cents wide | 1 cent wide, outer strings quieter | 0.005 → 0.06 |
+| `synth.pluck_metal` | the same | the same | 0.01 → 0.02 (not closed) |
+| `synth.reed_loud` | two equal reeds beating, and steady hiss far above a recorded reed's | one reed leads, hiss almost gone, a little brighter | 0.003 → 0.23 |
 | `mallet.made_marimba` | its strongest overtone about 10 dB weaker than a recorded bar's | stronger and longer, softer knock | 0.09 → 0.22 |
-| `lead.flute`, `lead.ney` | noise about 16 dB over a recorded flute's, a burst at each note, theremin-like pitch vibrato | far less noise, vibrato mostly of breath | 0.001 → 0.004 (not closed) |
+| `lead.flute`, `synth.pipe_airy` | noise about 16 dB over a recorded flute's, a burst at each note, theremin-like pitch vibrato | far less noise, vibrato mostly of breath | 0.001 → 0.004 (not closed) |
 
 **Not closed:** flute, nay, buzuq, vocal, bell, brass stab, and the piano only partly. Where a real one is wanted the producer
 should take the recording (`wind.flute`, `zither.tranh`, `piano.house`, `brass.stabs`, `mallet.vibes`, `choir.ah`). There is

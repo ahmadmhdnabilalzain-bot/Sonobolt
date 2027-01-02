@@ -12,7 +12,8 @@ import soundfile as sf
 
 pytest.importorskip("djai.lean.producer.render", reason="the delivery stands on the material reader and the renderer")
 
-from djai.lean.producer import delivery, render
+from djai.lean.producer import delivery, render, sound_registry
+from djai.lean.producer import score as score_of_remix
 
 RATE, BPM, BARS, BEAT0 = 44100, 100.0, 10, 13230
 
@@ -85,7 +86,9 @@ NAME = {"sung": "sung"}                 # what the material reader calls the lin
 def whole(the_score, material):
     key = json.dumps(the_score, sort_keys=True)
     if key not in WHOLE:
-        WHOLE[key] = render.render(the_score, material)
+        with pytest.MonkeyPatch.context() as patch:          # ``score.check`` refuses a wrong key before any render: these
+            patch.setattr(score_of_remix, "singer_key", lambda *a: ([], None))      # tests look at the delivery's own refusal
+            WHOLE[key] = render.render(the_score, material)
     return WHOLE[key]
 
 
@@ -118,6 +121,35 @@ class Stood(delivery.Studio):
         self.load = lambda folder: material(READ.setdefault(str(folder), load(folder)))
         self.render = lambda s, m, bars=None: played(render_spans(s, m, bars=bars), s)
         self.tempo = tempo_by_length
+
+
+@pytest.fixture(scope="module", autouse=True)
+def with_or_without_surge():
+    """These tests are about the delivery, not about which synthesizer a machine has; one of them is about that."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("DJAI_WITHOUT_SURGE", "1")
+        yield
+
+
+def test_without_surge_the_delivery_refuses_loudly_and_says_so_when_let_through(tmp_path, song, monkeypatch):
+    lacking = sound_registry.Sound("lead.club", "notes", "lead", "a stand-in", lambda e, r, v: None, "own synth",
+                                   ready=lambda: False, needs="surge")
+
+    class Lacking(Stood):
+        def __init__(self, **more):
+            super().__init__(**more)
+            every = self.sounds
+            self.sounds = lambda: every() | {"lead.club": lacking}
+
+    monkeypatch.delenv("DJAI_WITHOUT_SURGE")
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    got = delivery.make(a_run(tmp_path / "a", song), studio=Lacking())
+    assert not got["ok"] and any("SURGE XT IS NOT INSTALLED" in w for w in got["why"]), got["why"]
+    monkeypatch.setenv("DJAI_WITHOUT_SURGE", "1")
+    got = delivery.make(a_run(tmp_path / "b", song), studio=Lacking())
+    assert got["ok"], got["why"]
+    assert "WARNING: SURGE XT IS NOT INSTALLED" in (got["folder"] / "5_key_and_tempo.txt").read_text()
 
 
 @pytest.fixture(scope="module")

@@ -273,25 +273,27 @@ def test_harmonics_give_the_kick_body_above_its_note():
     assert share(full, 100, 315) > share(plain, 100, 315) + 4 and note(full) == pytest.approx(note(plain), abs=1.0)
 
 
-def test_club_is_frozen_as_it_passed():
-    """The club beat was chosen 4 of 4 against two released beats (the lead's listening test at 25252609). Changing any of
-    these asks for that test again."""
-    from djai.lean.producer import drum_clips, drum_kits as K, kick_choice
+def test_club_has_air_now_and_the_one_before_is_kept_beside_it():
+    """The listening test that once froze club was withdrawn (it could not tell the kits apart); by measurement club lacked
+    air against released beats, so it is lifted as house and Afro house were, and the old beat can still be made."""
+    from djai.lean.producer import drum_clips, drum_kits as K
 
-    assert K.KICKS["club"][1] == {"tune": 50, "length": 0.43, "punch": 0.45, "click": 0.35, "drive": 0.55, "harmonics": 0.7}
-    assert K.KICKS["club"][2] == K.DEEP and K.CLAPS["club"][2] == ("hit.clap_group", "hit.clap_tight")
-    assert {k: v for k, v in K.CLAPS["club"][1].items()} == {"tune": 0.0, "length": 1.0, "snap": 0.6, "width": 1.0, "room": 0.35,
-                                                             "drive": 0.45, "body": 0.0, "air": 0.8}
-    assert K.levels("club") == {"kick": 0, "clap": -15, "hat": -5, "openhat": -5, "shaker": -9, "ride": -6, "perc": -5}
-    assert (kick_choice.CLICK["club"], kick_choice.SUSTAIN["club"], drum_clips.bass_of("club")) == (0.35, 0.7, "bass.reese")
-    assert "club" not in K.KNOCK_BELOW and "club" not in K.HAT_AIR and "club" not in K.VARIED
+    assert K.HAT_AIR["club"] > 0 and K.levels("club")["hat"] > K.LEVELS["hat"]
+
+    class Song:
+        key, chords = "A minor", []
+
+    new, old = (drum_clips._score(name, "A minor", []) for name in ("club", "club_before"))
+    hat = lambda score: next(t for t in score["tracks"] if t["name"] == "hat")
+    assert hat(old)["level"] == K.LEVELS["hat"] and hat(old)["values"]["air"] == 0.0 and hat(new)["level"] > hat(old)["level"]
+    assert [t["sound"] for t in old["tracks"]] == [t["sound"] for t in new["tracks"]]
 
 
 def test_house_and_afro_have_more_hat_and_air(made_packs):
     from djai.lean.producer import drum_kits as K, sound_registry as R
 
     for style in ("house", "afro"):
-        assert K.levels(style)["hat"] > K.levels("club")["hat"] and K.levels(style)["kick"] == 0
+        assert K.levels(style)["hat"] > K.LEVELS["hat"] and K.levels(style)["kick"] == 0
     hat = R.sounds()["kit.house_hat"]
     plain, airy = (hat.make([R.Event(0, 0.1, 0, 1.0, 0)], RATE, hat.values({"air": a, "width": 0}))[:, 0] for a in (0.0, 1.0))
     top = lambda x: energy(band(x, 6000)) / energy(band(x, 1000, 3000))
@@ -320,3 +322,20 @@ def test_the_afro_kick_is_not_the_same_hit_twice(made_packs):
         return abs(falls(a) - falls(b)) / falls(a), abs(20 * np.log10(np.abs(a).max() / np.abs(b).max()))
 
     assert two("afro")[0] > 0.02 and two("afro")[1] > 0.2 and two("club")[1] < 0.05
+
+
+def test_no_kit_kick_is_cut_in_the_low_middle_unless_it_is_asked():
+    """One released kick is split out: no released range is known, so the cut is a switch that stands at 0."""
+    from djai.lean.producer import sound_registry as R
+
+    for style in ("club", "house", "afro", "amapiano", "reggaeton", "khaleeji"):
+        assert R.sounds()[f"kit.{style}_kick"].params["dip_db"].default == 0, style
+
+
+def test_a_dip_takes_the_kicks_low_middle_and_leaves_its_weight_and_click():
+    def ratio(x, a, b, c, d):
+        return 10 * np.log10(energy(band(x, a, b)) / energy(band(x, c, d)))
+
+    plain, dipped = kick(harmonics=0.7, sustain=0.7, dip_db=0.0), kick(harmonics=0.7, sustain=0.7, dip_db=4.0)
+    assert ratio(plain, 150, 500, 40, 100) - ratio(dipped, 150, 500, 40, 100) > 2.5
+    assert abs(ratio(plain, 2000, 6000, 40, 100) - ratio(dipped, 2000, 6000, 40, 100)) < 1.2
