@@ -215,3 +215,11 @@ def test_the_notes_of_the_song_are_laid_on_the_same_bars_as_the_piece_he_hears()
     rows = [(1, 1, 4, 60.0, 0.8), (3, 9, 2, 64.0, 0.8)]                  # bar, step of 16, length in steps, pitch
     assert delivery.song_notes(rows, tune, [(101, 105), (101, 103)]) == [(0.0, 0.25, 60.0), (2.5, 0.125, 64.0), (4.0, 0.25, 60.0)]
     assert delivery.song_notes(rows, tune, [(103, 105)]) == [(0.5, 0.125, 64.0)]
+
+
+def test_a_snippet_in_a_drop_is_not_the_drop_s_melody():
+    lead = {"name": "hook", "part": "melody", "role": "lead", "play": [{"take": [93, 93.75], "at": 9}]}
+    score = {"bpm": 120, "sections": [section("drop", 9, 25)], "tracks": [lead]}
+    assert delivery.drop_melody(score) == "No melody in drop 1."
+    lead["play"] = [{"take": [93, 95], "at": 9}, {"take": [93, 95], "at": 13}]           # four bars of it, in two places
+    assert delivery.drop_melody(score) == "Drop 1: the song's own recording."
