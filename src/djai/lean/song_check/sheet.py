@@ -842,26 +842,32 @@ def _slip(mono: np.ndarray, rate: int, grid: tempo_grid.TempoGrid, count: int) -
 
 
 def _uneven(report: dict, mono: np.ndarray, rate: int, grid: tempo_grid.TempoGrid, count: int) -> Line:
-    """Whether the build made the song's own drums less even than they were played (``uneven.read``), from bar 9 on."""
+    """Whether the build made the song's own drums less even than they were played (``uneven.read``): every bar of the song part, and every intro bar whose song bar the build noted."""
     head, how = "every bar", (f"{ON_FILE}: the recording's own drum hits in the recording and in the finished file, each off its own straight line over {' and '.join(map(str, uneven.WINDOWS))} bars; "
                                "the build's map of bar lines says where to look")
     origin, clock = report.get("origin") or {}, (report.get("one_tempo") or {}).get("source_map") or []
     if not (origin.get("source") and origin.get("drums") and len(clock) > 1):
         return Line(head, "uneven_by_us", MISSING, "the recording, its drums part or the build's time map was not at hand", "not read")
+    intro = [row[0] for row in (report.get("intro_from") or [])][:INTRO_BARS]      # song bar from 0, None: a made beat only
+    laid = {bar for run in ((report.get("groove") or {}).get("beat_under") or {}).get("runs") or [] if run.get("bars")
+            for bar in range(min(run["bars"]), max(run["bars"]) + 1) if bar not in (run.get("own_drums_bars") or ())}      # the song's bars where what is heard is not its own drums
     places = []
-    for bar in range(INTRO_BARS, count):
-        of_song = bar - INTRO_BARS + int(report["entry_bar"])
-        if of_song + 1 >= len(clock):
-            break
+    for bar in range(count):
+        of_song = bar - INTRO_BARS + int(report["entry_bar"]) if bar >= INTRO_BARS else intro[bar] if bar < len(intro) else None
+        if of_song is None or of_song in laid or not 0 <= of_song < len(clock) - 1:
+            continue
+        of_song = int(of_song)
         (a, _), (b, _) = clock[of_song], clock[of_song + 1]
         rec = [tempo_grid.source_at(clock, a + j * (b - a) / BEATS) for j in range(BEATS)]
         places.append((bar + 1, of_song, np.array(rec), np.array([grid.time_of(bar + j / BEATS) for j in range(BEATS)])))
     source, drums = (audio_io.load(origin[k]).mean(axis=1) for k in ("source", "drums"))
     found = uneven.read(source, drums, mono, rate, places)
     judged, read = found["judged"], len(places)
+    unread = count - read
     rest = [f"{words} {bar_mend.bar_names(bars)}" for words, bars in (
         ("the recording itself is not even in", found["uneven"]), (f"under {uneven.STRUCK} struck beats in", [u["bar"] for u in found["unknown"]])) if bars]
     told = (f"{judged} of {read} bars judged, the most {found['worst_ms']:.0f} ms" + (f"; not known: {'; '.join(rest)}" if rest else "")
+            + (f"; {unread} bars not read (a beat of ours lies there, or no song bar is noted for them)" if unread else "")
             + f"; moves smaller than about {1000 * uneven.EVEN_S:.0f} ms are not seen where the playing itself is loose")
     if found["verdict"] == "fault":
         says = "; ".join(f"bar {r['bar']} (song bar {r['song_bar']}) by {r['ms']:.0f} ms" + (f", around it {bar_mend.bar_names(r['around'])}" if r["around"] else "") for r in found["off"])

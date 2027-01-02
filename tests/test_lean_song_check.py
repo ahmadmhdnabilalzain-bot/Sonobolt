@@ -987,3 +987,23 @@ def test_unevenness_we_made_is_its_own_line(tmp_path, monkeypatch, found, state,
 
 def test_without_the_recording_unevenness_is_not_measured(tmp_path):
     assert _named(sheets.of_build(_file(tmp_path)).lines)["uneven_by_us"].state == sheets.MISSING
+
+
+def test_the_intro_is_read_from_the_bars_it_was_made_of(tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setattr(sheets.uneven, "read", lambda source, drums, file, rate, places: seen.extend(places) or _uneven_found())
+    report = _with_the_recording(tmp_path)
+    report["intro_from"] = [[None, ["beat"]]] + [[k, ["mix"]] for k in range(1, 8)]      # the first intro bar is a made beat only
+    sheets.of_build(report)
+    number, song_bar, rec, out = seen[0]
+    assert (number, song_bar, list(rec), list(out)) == (2, 1, [2.0, 2.5, 3.0, 3.5], [2.0, 2.5, 3.0, 3.5]) and len(seen) == 15
+
+
+def test_bars_under_a_beat_of_ours_are_not_read_unless_the_songs_own_drums_play_there(tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setattr(sheets.uneven, "read", lambda source, drums, file, rate, places: seen.extend(places) or _uneven_found())
+    report = _with_the_recording(tmp_path)
+    report["intro_from"] = [[k, ["mix", "beat"]] for k in range(8)]
+    report["groove"] = {"beat_under": {"runs": [{"bars": [0, 9], "source": "made", "own_drums_bars": [8, 9]}]}}
+    line = _named(sheets.of_build(report).lines)["uneven_by_us"]
+    assert [number for number, *_ in seen] == list(range(9, 17)) and "8 bars not read (a beat of ours lies there" in line.says, line

@@ -93,3 +93,14 @@ def test_a_hit_a_sixteenth_beside_a_beat_is_not_that_beat_struck():
         file[bar, beat] -= BEAT / 4
     found = read(rec, file)
     assert (found["verdict"], found["off"]) == ("ok", []), found
+
+
+def test_a_looped_intro_is_read_run_by_run_and_a_move_after_it_is_still_found():
+    order = [2, 3, 4, 5, 2, 3, 4, 5, 6, 7, 8, 9]                    # four bars twice, then on: where each bar of the file comes from
+    rec = BASE[order]
+    places = [(k + 1, source, rec[k], GRID[k]) for k, source in enumerate(order)]
+    heard = audio(BASE)
+    even = uneven.read(heard, heard, audio(GRID), RATE, places)
+    assert (even["verdict"], even["uneven"], even["judged"]) == ("ok", [], 12), even
+    found = uneven.read(heard, heard, audio(moved(GRID, 2, (1, 2), 0.05)), RATE, places)
+    assert [(row["bar"], row["song_bar"]) for row in found["off"]] == [(3, 5)], found

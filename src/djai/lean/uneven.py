@@ -8,7 +8,8 @@ Rule, written before the real songs were read with it:
 * A struck beat: the drums part of the recording has a hit within ``NEAR`` of a beat of where the build's map puts that
   beat. The hit is then looked for in the finished file, up to ``SEARCH_S`` from where an unbent map would leave it, by
   how its rise matches the recording's. (The stored map has bar lines only: what was bent inside a bar shows there.)
-* Windows of ``WINDOWS`` bars that have ``STRUCK`` struck beats each, sliding bar by bar. In each, one straight line
+* Windows of ``WINDOWS`` bars that have ``STRUCK`` struck beats each, sliding bar by bar, never across a jump in the
+  song's bars (a looped intro). In each, one straight line
   through the recording's hits and one through the same hits in the file: the same yardstick on both sides.
 * Only where the recording is even there (its worst hit within ``EVEN_S`` of its line) is anything said. A fault: the
   file's worst hit lies more than ``OVER`` of a beat further from its line than the recording's does.
@@ -55,8 +56,8 @@ def _found(ours: tuple, theirs: tuple, hit: float, expect: float) -> float | Non
 
 
 def read(source: np.ndarray, drums: np.ndarray, file: np.ndarray, rate: int, places: list) -> dict:
-    """``source``, ``drums`` (the recording's drums part) and ``file``: mono at ``rate``. ``places``: consecutive bars of
-    the song as ``(bar of the file from 1, bar of the song from 0, recording seconds of its four beats, file seconds)``.
+    """``source``, ``drums`` (the recording's drums part) and ``file``: mono at ``rate``. ``places``: bars of the file in
+    order as ``(bar of the file from 1, bar of the song it plays from 0, recording seconds of its four beats, file seconds)``.
 
     ``{"verdict": "fault" | "ok" | "not known", "off": [{"bar", "song_bar", "ms", "around"}], "unknown": [{"bar",
     "song_bar", "hits"}], "uneven": [bars where the recording itself is not even], "worst_ms", "judged"}``."""
@@ -82,9 +83,15 @@ def read(source: np.ndarray, drums: np.ndarray, file: np.ndarray, rate: int, pla
         bars.append(here)
     struck = [k for k, here in enumerate(bars) if len(here) >= STRUCK]
     differs, judged, worst = {}, set(), 0.0          # ``differs``: per bar, the most its hits lie further off in the file
+    jumps = {k for k in range(1, len(places)) if places[k][1] != places[k - 1][1] + 1}
+    runs: list[list[int]] = []                       # struck bars between two jumps of the song's bars
+    for k in struck:
+        if runs and not any(j in jumps for j in range(runs[-1][-1] + 1, k + 1)):
+            runs[-1].append(k)
+        else:
+            runs.append([k])
     for length in WINDOWS:
-        for first in range(len(struck) - length + 1):
-            window = struck[first:first + length]
+        for window in (run[first:first + length] for run in runs for first in range(len(run) - length + 1)):
             n, rec, at = (np.array([row[i] for k in window for row in bars[k]]) for i in (0, 1, 2))
             played, made = np.polyfit(n, rec, 1), np.polyfit(n, at, 1)
             was = np.abs(rec - np.polyval(played, n))
@@ -111,6 +118,7 @@ def read(source: np.ndarray, drums: np.ndarray, file: np.ndarray, rate: int, pla
             groups.append([k])
     pace = float(np.median([np.ptp(out) / np.ptp(rec) for _, _, rec, out in places])) if places else 1.0          # the map's own
     change = np.r_[np.nan, np.diff([float(np.mean([at - pace * hit for _, hit, at, _ in here])) if here else np.nan for here in bars])]
+    change[list(jumps)] = np.nan
     off = []
     for group in groups:
         near = [k for k in range(max(group[0] - 1, 0), min(group[-1] + 2, len(bars))) if np.isfinite(change[k])]
