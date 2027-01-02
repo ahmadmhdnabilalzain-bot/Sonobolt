@@ -538,8 +538,9 @@ def test_the_verses_take_the_lines_the_count_counts(monkeypatch):
 
 def test_no_take_is_laid_from_the_song_s_silent_start(monkeypatch):
     """Store song 99 begins with silence: a take from there left 720 ms of nothing in the middle of a remix."""
-    from djai.lean.producer import voice, voice_plan
+    from djai.lean.producer import voice, voice_loops, voice_plan
 
+    monkeypatch.setattr(voice_loops, "on_beat", lambda *a: True)           # the stand-in has no voice to read
     monkeypatch.setattr(forms, "_first_heard", lambda song_: 7.5)
     monkeypatch.setattr(forms, "_pauses", lambda song_: [])
     monkeypatch.setattr(voice, "cut_points", lambda song_: [])
@@ -846,6 +847,45 @@ def test_a_stutter_of_the_singer_that_holds_old_drums_is_high_passed_clean_or_le
     got, said = looped(ok_at=0)                                 # no high-pass reads clean
     assert [t["take"] for t in got] == [[129, 130]]                           # the bar of his singing stays, and is reported
     assert sum("left out" in x for x in said) == 2 and sum("the singer's own take holds old drums" in x for x in said) == 1
+
+
+def early(material):
+    """The same song with a first line that begins before its bar 1 (a pickup: song 41 starts at bar 0.125)."""
+    material.phrases = [(0.125, 3.0), *material.phrases]
+    material.lyrics["lines"] = [{"places": [[0.125, 3.0]], "text": ""}, *material.lyrics["lines"]]
+    return material
+
+
+@pytest.mark.parametrize("name", forms.names())
+def test_no_take_begins_before_the_song_s_first_bar_so_the_count_is_what_a_score_can_hold(name):
+    takes = [(x["part"], x["take"], x["at"]) for s in forms.plan(name, early(song()), "full")["sections"] for x in s["takes"]]
+    assert takes and min(a for _, (a, _), _ in takes) >= 1
+
+
+def beats(monkeypatch, on):
+    """A read song whose singer starts on a beat only in the bars ``on``."""
+    from djai.lean.producer import voice, voice_loops, voice_plan
+
+    monkeypatch.setattr(voice, "cut_points", lambda song_: [])
+    monkeypatch.setattr(forms, "_pauses", lambda song_: [])
+    monkeypatch.setattr(forms, "_first_heard", lambda song_: 1.0)
+    monkeypatch.setattr(voice_plan, "song_lines", lambda song_: [{"no": 1, "same_as": None, "from": 9.0, "to": 11.0}])
+    monkeypatch.setattr(voice_loops, "on_beat", lambda song_, a, b: int(a) in on)
+    material = song()
+    material.song = SimpleNamespace(audio={"vocals": None})
+    material.loops = [{"bar": bar, "bars": 1, "strength": strength, "state": "sure", "where": [bar]}
+                      for bar, strength in ((25, 0.9), (41, 0.5), (57, 0.4))]
+    return forms._Song(material)
+
+
+def test_a_chop_starts_on_a_beat_or_stays_out(monkeypatch):
+    """The best loop of song 100 starts 0.44 of a beat off: played again and again it dragged against the kick."""
+    made = beats(monkeypatch, {41, 57, 73})
+    assert made.loop == 41 and made.pieces and set(made.pieces) <= {41, 57, 73}
+    takes, _ = forms._sing(made, [forms.Section("drop-hook", 8, 1.0, (), "every-second")])
+    starts = {int(x["take"][0]) for x in takes[0] if x["part"] == "voice"}
+    assert starts <= {41, 57, 73}                                 # the chorus's off-beat bars are not cut
+    assert beats(monkeypatch, set()).loop is None                 # none starts on a beat: no chop at all
 
 
 def test_no_singing_a_plan_may_take_runs_past_the_end_of_the_song(monkeypatch):
