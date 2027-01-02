@@ -445,3 +445,15 @@ def test_a_recording_where_the_songs_instruments_stand_alone_leads_a_drop():
     assert "no saturation on the recording" in faults(score_(tracks={**only, "recording": dirty}), material)   # the light strip
     under = {**recorded, "role": "song"}
     assert "nothing of the song leads it" in faults(score_(tracks={**only, "recording": under, "voice": None}), material)
+
+
+def test_a_singer_with_none_of_the_song_s_instruments_under_him_is_told_the_very_take_to_add():
+    """The agent: a refusal costs a paid turn, so where there is one cure the line writes it in the score's own words."""
+    voice = {"name": "voice", "part": "voice", "sends": {"hall": -18}, "play": [take(9, 21, 9), *LOOP, take(50, 54, 37)]}
+    material = song()
+    material.clean_take = lambda part, a, b, highpass=None: (a, b)
+    said = faults(score_(tracks={"voice": voice}), material)
+    assert 'add {"name": "song under him", "part": "music", "play": [{"take": [50, 54], "at": 37}]}' in said, said
+    material.clean_take = lambda part, a, b, highpass=None: None                 # none is clean: the pad, as before
+    said = faults(score_(tracks={"voice": voice}), material)
+    assert "pad on the song's chords" in said and '"take": [50, 54]' not in said

@@ -336,7 +336,8 @@ def test_the_released_shapes_are_forms_that_say_how_many_showed_them():
     for name in (SUNG_FIRST, HOOK_BAR):
         made = forms.form(name)
         assert "seven released remixes" in made.source and " of " in made.words, name
-        assert made.sections[0].bars >= 16 and made.sections[-1].bars >= 16          # a long way in and out
+        for job in ("mix-in", "mix-out"):                                           # a long way in and out
+            assert sum(s.bars for s in made.sections if s.job == job) >= 16, (name, job)
         assert all("no bass" in s.why for s in made.sections if s.job == "build"), name
 
 
@@ -1641,3 +1642,72 @@ def test_a_style_may_like_one_of_its_own_arrangements_and_it_is_checked(monkeypa
     (tmp_path / "club.toml").write_text(written.replace('forms = ["verses held back"', 'forms = ["club: no such", "verses held back"'),
                                         encoding="utf-8")
     assert any("no such" in p for p in styles.problems("club"))
+
+
+def under(fault, hits=()):
+    """A stand-in whose music holds old drums: ``fault(a, b, highpass)``; the check hears hits at ``hits`` (song bars)."""
+    return SimpleNamespace(take_drums=lambda part, a, b, highpass=None: {"state": "fault" if fault(a, b, highpass or 0) else "ok"},
+                           old_hits=lambda a, b, part="voice": [h for h in hits if a <= h < b])
+
+
+def test_a_take_under_the_singer_is_read_as_it_is_laid_and_filtered_higher_or_left_out_for_those_bars():
+    """Amapiano 41, club 66: takes under him read clean in four-bar pieces and failed the check as one take."""
+    take = {"part": "music", "take": [25, 33], "at": 41}
+    assert forms.clear_under(under(lambda a, b, hz: False), take) == [take]
+    assert forms.clear_under(under(lambda a, b, hz: hz < 180), take) == [{**take, "highpass": 180}]
+    got = forms.clear_under(under(lambda a, b, hz: a < 28 < b, hits=(27.5,)), take)       # no filter helps: bar 27 goes
+    assert got == [{"part": "music", "take": [25, 27], "at": 41}, {"part": "music", "take": [28, 33], "at": 44}], got
+    assert forms.clear_under(under(lambda a, b, hz: True), take) == []                    # nothing of it can be played
+    voice = {"part": "voice", "take": [25, 33], "at": 41}
+    assert forms.clear_under(under(lambda a, b, hz: True), voice) == [voice]              # the singer has his own rule
+    half = {"part": "music", "take": [25, 33], "at": 41, "stretch": 2}
+    assert [x["at"] for x in forms.clear_under(under(lambda a, b, hz: a < 28 < b, hits=(27.5,)), half)] == [41, 47]
+
+
+def test_no_dj_way_in_or_out_is_without_bass_for_more_than_eight_bars():
+    """Songs 95 and 100: a 16-bar mix-in and mix-out with no bass failed the gate's bass row (running_bass)."""
+    for name in forms.names():
+        for job in ("mix-in", "mix-out"):
+            bare = sum(s.bars for s in forms.form(name).sections if s.job == job and "bass" not in s.plays)
+            assert bare <= 8, (name, job, bare)
+
+
+def test_a_dj_way_in_or_out_is_without_bass_for_eight_bars_at_most_in_every_plan():
+    """The lead, from seven releases: bass from bar 9 of a way in at the latest, and until 8 bars before the end."""
+    for name in every_form():
+        plan = forms.plan(name, song(lines=34, bars=140), measure=False)
+        for s in plan["sections"]:
+            if "bass" not in s["plays"] and s["kind"] == "intro":
+                assert s["to"] <= 1 + forms.DJ_BARE, (name, s["name"], s["from"], s["to"])
+            if "bass" not in s["plays"] and s["kind"] == "outro":
+                assert s["from"] >= plan["bars"] + 1 - forms.DJ_BARE, (name, s["name"], s["from"], s["to"])
+
+
+def test_the_check_refuses_a_score_whose_way_in_or_out_goes_without_bass_too_long():
+    def score(intro_to, outro_from):
+        rows = [("mix-in", "intro", 1, intro_to, "no bass: the form leaves it out"), ("drop", "drop", intro_to, outro_from, ""),
+                ("mix-out", "outro", outro_from, 65, "no bass: the form leaves it out")]
+        return {"bars": 64, "tracks": [], "sections": [{"name": n, "kind": k, "from": a, "to": b, "energy": 0.5, "why": why}
+                                                       for n, k, a, b, why in rows]}
+
+    assert not [x for x in forms.faults(score(9, 57)) if "no bass" in x]
+    said = [x for x in forms.faults(score(17, 49)) if "no bass" in x]
+    assert len(said) == 2 and "'mix-in'" in said[0] and "'mix-out'" in said[1], said
+
+
+def test_from_bar_9_and_until_8_before_the_end_the_bass_plays_whatever_the_section_is_called():
+    """Bass: "verses held back" and "built drops" kept a hook with no bass in bars 9-16, and the gate counts it thin."""
+    for name in every_form():
+        plan = forms.plan(name, song(lines=34, bars=140), measure=False)
+        for run, past in ((plan["sections"], lambda s: s["to"] > 9), (plan["sections"][::-1], lambda s: s["from"] < plan["bars"] - 7)):
+            for s in run:
+                if "bass" in s["plays"]:
+                    break
+                assert s["kind"] == "build" or not past(s), (name, s["name"], s["from"], s["to"])
+                assert "bass" in s["plays"] or "no bass" not in s["why"].lower() or s["kind"] == "build" or not past(s)
+    rows = [("mix-in", "intro", 1, 9), ("hook", "chorus", 9, 17), ("drop", "drop", 17, 65)]
+    score = {"bars": 64, "tracks": [], "sections": [{"name": n, "kind": k, "from": a, "to": b, "energy": 0.5,
+                                                     "why": "" if k == "drop" else "no bass: the form leaves it out"}
+                                                    for n, k, a, b in rows]}
+    said = [x for x in forms.faults(score) if "no bass" in x]
+    assert len(said) == 1 and "'hook'" in said[0], said
