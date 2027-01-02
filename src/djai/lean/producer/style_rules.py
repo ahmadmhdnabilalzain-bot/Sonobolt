@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from . import forms, sound_registry, styles
+from . import doubling, forms, sound_registry, styles
 
 VOICE_PARTS = ("voice", "lead", "backing")
 OWN = ("music", "melody")                     # the song's own instruments
@@ -199,7 +199,10 @@ def _drops(score: dict, material, rules: dict, balance: dict) -> list[str]:
                     continue
                 if _role(t, score) != "lead" and not any("tune" in p for p in t["play"]):
                     continue
-                under = _level(recording, score, balance, x, y) - _level(t, score, balance, x, y)
+                if all("under" in p for p in _plays(t, x, y)):  # a doubling: the renderer sets it under its take itself
+                    under = doubling.UNDER_DB - float(t.get("level", 0))
+                else:
+                    under = _level(recording, score, balance, x, y) - _level(t, score, balance, x, y)
                 if under < rules["layer_under_db"] - NEVER_DB:
                     out.append(f"track {t['name']!r} is only {under:g} dB under the recorded hook in {_bars(x, y)}: an instrument over "
                                f"the recording lies about 9 dB under it (write \"level\": {float(t.get('level', 0)) - (9 - under):g})")
