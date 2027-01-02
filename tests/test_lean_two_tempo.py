@@ -188,11 +188,28 @@ def test_the_switch_turns_the_parts_off(monkeypatch):
     asked = []
     monkeypatch.setattr(two_tempo, "make", lambda *a, **k: asked.append(1) or "parts")
     monkeypatch.setattr(bar_mend, "steadied", lambda *a: (_ for _ in ()).throw(RuntimeError("one tempo, as before")))
-    monkeypatch.delenv(two_tempo.SWITCH, raising=False)
+    monkeypatch.setenv(two_tempo.SWITCH, "1")
     assert bar_mend.remake_mended(x, {"drums": x}, beats, downs, RATE) == "parts" and asked == [1]
     monkeypatch.setenv(two_tempo.SWITCH, "0")
     with pytest.raises(RuntimeError, match="as before"):
         bar_mend.remake_mended(x, {"drums": x}, beats, downs, RATE)
+
+
+def test_unset_builds_a_song_of_four_tempos_as_off_does(monkeypatch):
+    """The parts wait to be switched on: with nothing set, a song like 71 goes the one-tempo way with the very same things as with "0"."""
+    from djai.lean import bar_mend
+    beats, downs = beat_times(*FOUR)
+    x = played(beats)
+    assert two_tempo.plan(x, None, RATE, beats[:-1], downs[:-1])                      # it is a song the parts would take
+    asked, given = [], []
+    monkeypatch.setattr(two_tempo, "make", lambda *a, **k: asked.append(1) or "parts")
+    monkeypatch.setattr(bar_mend, "steadied", lambda *a: given.append(a) or (_ for _ in ()).throw(RuntimeError("one tempo, as before")))
+    for value in (None, "0"):
+        monkeypatch.delenv(two_tempo.SWITCH, raising=False) if value is None else monkeypatch.setenv(two_tempo.SWITCH, value)
+        with pytest.raises(RuntimeError, match="as before"):
+            bar_mend.remake_mended(x, {"drums": x}, beats, downs, RATE)
+    assert not asked and len(given) == 2
+    assert all(a is b or np.array_equal(a, b) for a, b in zip(given[0][2:], given[1][2:])) and given[0][0].keys() == given[1][0].keys()
 
 
 def hits(*parts, rate=8000):

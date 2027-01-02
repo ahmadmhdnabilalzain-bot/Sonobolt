@@ -16,6 +16,11 @@ What lies between two parts:
 The file keeps the first tempo as its tempo; the report names every bar at which another begins (``tempo_grid``). A slow
 slide or a wander is not a change and is left to the one-tempo maps. A DJ program shows such a file right only where it
 follows tempo changes (dynamic or variable analysis), which is not tested here.
+
+It is off unless ``DJAI_TWO_TEMPOS=1`` (2 January 2027). Of the songs in the parts release two change tempo. One (71, four
+tempos) still breaks a grid limit built in parts: one part's drums lie on their lines while the rest of the record lies
+about 20 ms after them, and no place for the line is right for both. The other (73) is not yet proven. Until both are
+clean every song is built at one tempo.
 """
 from __future__ import annotations
 
@@ -29,7 +34,7 @@ import soxr
 from . import pulse, tempo_grid
 from .one_tempo import Song, attacks, render
 
-SWITCH = "DJAI_TWO_TEMPOS"   # "0": every song is built at one tempo, whatever it plays
+SWITCH = "DJAI_TWO_TEMPOS"   # "1": a song that changes its tempo is built in parts; else every song is built at one tempo
 BEATS = 4
 JUMP = 0.06                  # tempos further apart than this are two tempos, not a drift
 WIN_S, HOP_S = 10.0, 1.0     # the windows the hits are read over
@@ -54,8 +59,8 @@ SEAM_BARS, SIDE_BARS, SEAM_GAIN = 2, 8, 1.02   # an ordered bar is looked around
 
 
 def switched_on() -> bool:
-    """``DJAI_TWO_TEMPOS=0`` builds every song at one tempo."""
-    return os.environ.get(SWITCH, "1").strip() != "0"
+    """Only ``DJAI_TWO_TEMPOS=1`` builds a song that changes its tempo in parts."""
+    return os.environ.get(SWITCH, "").strip() == "1"
 
 
 @dataclass(frozen=True)
