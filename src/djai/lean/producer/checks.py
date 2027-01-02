@@ -1608,6 +1608,7 @@ def _singer_clear(r: _Remix) -> Line:
 # ---------------------------------------------------------------- the new notes against the song's key
 
 KEY_WINDOW_BARS, SOUNDED_SR = 4, 22050
+HUSHED_DB, THERE_SHARE = 10.0, 1 / 40           # of a song's own chord, ``_the_songs_own``; ours, from store songs 66 and 99
 MAJOR_STEPS = (0, 2, 4, 5, 7, 9, 11)
 
 
@@ -1626,11 +1627,16 @@ def _song_place(score: dict, bar: float) -> tuple[float, int] | None:
     return at, int(round(play.get("pitch", 0)))
 
 
+def _song_audio(material, parts: tuple, a: int, b: int) -> np.ndarray:
+    """The song's ``parts`` summed, song bars ``a`` up to ``b``, mono at the song's own tempo."""
+    got = [np.asarray(material.take(p, a, b, material.bpm), np.float32).mean(axis=1) for p in parts if p in material.parts]
+    return sum(got) if got else np.zeros(0, np.float32)
+
+
 def _sounded(material, song_bar: int, cache: dict) -> np.ndarray:
     """Twelve strengths, C first: how much of each pitch the song's own singer and instruments sound in ``song_bar``."""
     if song_bar not in cache:
-        x = sum(np.asarray(material.take(p, song_bar, song_bar + 1, material.bpm), np.float32).mean(axis=1)
-                for p in ("voice", "melody", "bass") if p in material.parts)
+        x = _song_audio(material, ("voice", "melody", "bass"), song_bar, song_bar + 1)
         x = resample_poly(x, SOUNDED_SR, int(material.rate)) if int(material.rate) != SOUNDED_SR else x
         spec = np.abs(rfft(x * np.hanning(len(x)), n=1 << 16))
         hz = np.arange(len(spec)) * SOUNDED_SR / (1 << 16)
@@ -1640,18 +1646,30 @@ def _sounded(material, song_bar: int, cache: dict) -> np.ndarray:
     return cache[song_bar]
 
 
+def _instruments_play(material, song_bar: int, cache: dict) -> bool:
+    """Whether the song's instruments (melody and bass) are there in ``song_bar``: within ``HUSHED_DB`` of their usual bar. A
+    chord read from less names anything."""
+    if "usual" not in cache:
+        x = _song_audio(material, ("melody", "bass"), 1, material.bars + 1)
+        n = len(x) / material.bars if len(x) else 0
+        db = np.array([_db(float(np.mean(np.square(x[int(k * n):int((k + 1) * n)], dtype=np.float64)))) for k in range(material.bars)] if n else [])
+        cache["bar db"], cache["usual"] = db, float(np.median(db[db > -60.0])) if (db > -60.0).any() else None
+    return cache["usual"] is not None and bool(cache["bar db"][song_bar - 1] >= cache["usual"] - HUSHED_DB)
+
+
 def _the_songs_own(score: dict, material, bar: float, pc: int, cache: dict) -> bool:
     """Whether a note of pitch class ``pc`` at remix ``bar`` is the song's own there: the chord read at the song bar under it
-    holds it, and the song's singer and instruments sound it more than the semitone on either side (a chord reading of
-    near-silent bars names anything)."""
+    holds it, the song's instruments play in that bar, and the note is there in what the song sounds."""
     if (chord := style_rules._song_chord(score, material, bar)) is None or pc not in chord[1]:
         return False
     if (place := _song_place(score, bar)) is None or not 1 <= place[0] < material.bars + 1:
         return False
     at, moved = place
-    heard = _sounded(material, int(at + 1e-6), cache)
-    pc = (pc - moved) % 12
-    return bool(heard[pc] > max(heard[(pc - 1) % 12], heard[(pc + 1) % 12]))
+    number = int(at + 1e-6)
+    if not _instruments_play(material, number, cache):
+        return False
+    heard = _sounded(material, number, cache)
+    return bool(heard[(pc - moved) % 12] >= THERE_SHARE * heard.sum() > 0)
 
 
 def key_reading(score: dict, material, studio=None, move: float | None = None) -> dict | None:

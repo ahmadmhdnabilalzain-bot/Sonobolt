@@ -2227,15 +2227,19 @@ KEY_RATE = 22050
 AM, EBM = ("A3", "C4", "E4"), ("Eb4", "F#4", "Bb4")          # E flat minor: not one note of it in A minor
 
 
-def _keyed(sung: dict | None = None, chords=(), maqam=None) -> SimpleNamespace:
-    """A song in A minor whose harmonic parts sound ``sung[bar]`` (MIDI pitches) in the song bars named, A minor elsewhere."""
+def _keyed(sung: dict | None = None, chords=(), maqam=None, hushed=(), loud: dict | None = None) -> SimpleNamespace:
+    """A song in A minor whose parts sound ``sung[bar]`` (MIDI pitches) in the song bars named, A minor elsewhere; in the song
+    bars ``hushed`` its instruments are all but silent and only the singer goes on; ``loud[bar]``: pitches three times as loud."""
     def take(part, a, b, bpm, stretch=1, pitch=0):
         bar = int(round(240.0 / bpm * stretch * KEY_RATE))
         out = np.zeros(int(round((b - a) * bar)))
         t = np.arange(bar) / KEY_RATE
         for k in range(math.ceil(b - a - 1e-9)):
-            notes = (sung or {}).get(int(a) + k, (57, 60, 64))
-            wave = sum(np.sin(2 * np.pi * 440.0 * 2 ** ((p - 69) / 12) * t) for p in notes) / 8
+            number = int(a) + k
+            wave = sum(np.sin(2 * np.pi * 440.0 * 2 ** ((p - 69) / 12) * t) for p in (sung or {}).get(number, (57, 60, 64))) / 8
+            wave = wave + sum(3 * np.sin(2 * np.pi * 440.0 * 2 ** ((p - 69) / 12) * t) for p in (loud or {}).get(number, ())) / 8
+            if part != "voice" and number in hushed:
+                wave = wave * 0.01
             out[k * bar:(k + 1) * bar] = wave[:len(out[k * bar:(k + 1) * bar])]
         return np.stack([out, out], axis=1).astype(np.float32)
 
@@ -2282,6 +2286,20 @@ def test_a_chord_only_the_reading_has_is_a_fault():
     song = _keyed(chords=[[1, "Am"], [5, "Ebm"], [13, "Am"]])                 # the song sounds A minor there
     got = checks.key_reading(_keyed_score(_chord_clip(AM, 1, 9), _chord_clip(EBM, 9, 17), _chord_clip(AM, 17, 33), take=(5, 13, 9)), song)
     assert not got["ok"] and got["bad"] == [(9, 16, ["organ"])], got
+
+
+def test_a_chord_read_where_the_instruments_are_silent_is_not_the_songs():
+    """Store song 66: a chord read from bars with no bass and the instruments 13 dB down was looped under 16 bars."""
+    song = _keyed({k: (63, 66, 70) for k in range(5, 13)}, chords=[[1, "Am"], [5, "Ebm"], [13, "Am"]], hushed=range(5, 13))
+    got = checks.key_reading(_keyed_score(_chord_clip(AM, 1, 9), _chord_clip(EBM, 9, 17), _chord_clip(AM, 17, 33), take=(5, 13, 9)), song)
+    assert not got["ok"] and got["bad"] == [(9, 16, ["organ"])], got
+
+
+def test_the_songs_own_chord_stays_its_own_where_a_melody_note_beside_it_is_louder():
+    """Store song 99: its Bb7, heard through a sung A, is still its chord."""
+    song = _keyed({k: (63, 66, 70) for k in range(5, 13)}, chords=[[1, "Am"], [5, "Ebm"], [13, "Am"]], loud={k: (64,) for k in range(5, 13)})
+    got = checks.key_reading(_keyed_score(_chord_clip(AM, 1, 9), _chord_clip(EBM, 9, 17), _chord_clip(AM, 17, 33), take=(5, 13, 9)), song)
+    assert got["ok"] and got["share"] == 1.0, got
 
 
 def test_the_key_is_not_read_for_a_maqam():
