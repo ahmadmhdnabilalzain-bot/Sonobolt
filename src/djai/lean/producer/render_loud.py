@@ -12,9 +12,9 @@ judgement, started from measures of one human remix; the figures of many release
 
 The gain into the limiter stops, and the mix stays under the asked loudness, before the limiter takes more than
 ``MOST_LIMITING_DB``, before a drop falls under ``DROP_PEAK_OVER_AVERAGE_DB`` (or 1 dB under what it had) or under
-``LEAST_ATTACK_DB`` of attack (or under what it had, where that is less), and before a quiet section loses more than
-``MOST_FLATTENED_DB`` of peak over average. What a drop's attack loses is reported, and warned of over
-``MOST_ATTACK_LOST_DB``. The clipper's depth is the score's or the style's and is never changed here; what it takes by itself is
+``LEAST_ATTACK_DB`` of attack (or under what it had, where that is less), and before a quiet section has both lost more than
+``MOST_FLATTENED_DB`` of peak over average and fallen under ``QUIET_LEAST_DB`` of it. What a drop's attack loses is reported,
+and warned of over ``MOST_ATTACK_LOST_DB``. The clipper's depth is the score's or the style's and is never changed here; what it takes by itself is
 said, not made up for.
 
 Limits: one level a section; a section cut by a ``silence`` is measured over what sounds; attack is the gate's reading, the
@@ -42,7 +42,9 @@ IDLE_DB = 0.1                   # a limiter taking less than this is not what ta
 ROUNDS = 6
 NEAR_DB = 0.4                   # the rounds stop here
 QUIET = ("verse", "pre", "bridge", "break")
-MOST_FLATTENED_DB = 1.0         # of peak over average a quiet section may lose
+MOST_FLATTENED_DB = 1.0         # of peak over average a quiet section may lose, whatever it keeps
+QUIET_LEAST_DB = 11.0           # a quiet section keeping this much may lose more: the lead's judgement from seven releases' quiet
+                                # blocks, which he read as peak less loudness; this module reads peak over mean power
 DROP_PEAK_OVER_AVERAGE_DB = limits.of("peak_over_average", "low")
 MOST_ATTACK_LOST_DB = 3.0       # warned of, no longer a limit
 LEAST_ATTACK_DB = limits.of("attack", "low")           # of a drop in the finished mix, as the gate reads it
@@ -108,6 +110,11 @@ def _least_attack(had: float) -> float:
     return min(LEAST_ATTACK_DB, had)            # what came in under the floor loses nothing more
 
 
+def _quiet_spare(before: float, after: float) -> float:
+    """dB a quiet section may still lose, having gone into the master with ``before`` dB of peak over average."""
+    return max(MOST_FLATTENED_DB - (before - after), after - QUIET_LEAST_DB)
+
+
 class _Before:
     """What the sections of the part going into the master are: read once for each part, however often the loop asks."""
 
@@ -138,7 +145,7 @@ def _spare(x: np.ndarray, out: np.ndarray, clock: Clock, sections: list, before_
         if before is None or after is None:
             return []
         if s["kind"] in QUIET:
-            return [("a quiet section", MOST_FLATTENED_DB - (before - after))]
+            return [("a quiet section", _quiet_spare(before, after))]
         got = [("peak over average", after - min(DROP_PEAK_OVER_AVERAGE_DB, before - MOST_FLATTENED_DB))]
         if (had := known.of(_attack, x, clock, s)) is not None and (has := _attack(out, clock, s)) is not None:
             got.append(("the attack floor", has - _least_attack(had)))
@@ -272,7 +279,7 @@ def _master(mix: np.ndarray, clock: Clock, sections: list, asked: float, run: Ca
             taken.append(f"loses {row['attack_lost_db']:.1f} dB of its hits' attack")
         if s["kind"] == "drop" and had is not None and has is not None and has < min(DROP_PEAK_OVER_AVERAGE_DB, had - MOST_FLATTENED_DB) - 0.1:
             taken.append(f"ends at {has:.1f} dB of peak over average (it had {had:.1f})")
-        if s["kind"] in QUIET and had is not None and has is not None and had - has > MOST_FLATTENED_DB + 0.1:
+        if s["kind"] in QUIET and had is not None and has is not None and _quiet_spare(had, has) < -0.1:
             taken.append(f"loses {had - has:.1f} dB of peak over average")
         if taken:
             warnings.append(f"{said} {' and '.join(taken)} in the master, whose clipper is at {clip_db:g} dB and whose limiter "
