@@ -186,16 +186,6 @@ def test_the_same_line_one_note_late_does_not_pass_and_the_line_itself_does(soun
     assert not passes(audio, late, sound)
 
 
-def test_the_page_does_not_place_the_melody_in_a_drop_where_it_is_not():
-    score = {"sections": [section("chorus", 1, 9), section("drop", 9, 17)]}
-    lead = {"name": "hook", "part": "melody", "play": [{"take": [3, 7], "at": 1}]}
-    assert delivery._plain_melody(True, None, lead, False, delivery.in_a_drop(score, lead)) == (
-        "The melody is the song's own recording. It is not played in the drops.")
-    lead["play"].append({"take": [3, 7], "at": 9})
-    assert delivery._plain_melody(True, None, lead, False, delivery.in_a_drop(score, lead)) == (
-        "The melody in the drop is the song's own recording.")
-
-
 def test_an_instrument_that_doubles_the_recording_is_heard_and_named_with_it():
     lead = {"name": "hook", "part": "melody", "play": [{"take": [3, 7], "at": 9}]}
     score = {"tracks": [lead, {"name": "double", "sound": "zither.qanun", "play": [{"under": "melody", "song": [3, 7], "from": 9, "to": 13}]},
@@ -207,9 +197,21 @@ def test_an_instrument_that_doubles_the_recording_is_heard_and_named_with_it():
     assert delivery._sides(True, "melody", lead, [])[1] == "The same recording, as the remix plays it."
 
 
-def test_a_drawing_the_pitch_reader_could_hardly_fill_is_left_out():
-    read, unread = np.where(np.arange(100) < 60, 60.0, np.nan), np.where(np.arange(100) < 5, 60.0, np.nan)
-    drawn = delivery.picture([("The singer", read, 0.01, [], 4), ("The melody", unread, 0.01, [], 4)])
-    assert drawn.count("<svg") == 1 and "The singer" in drawn and "The melody" not in drawn
-    assert delivery.picture([("The melody", unread, 0.01, [], 4)]) == ""
-    assert "The melody" in delivery.picture([("The melody", unread, 0.01, [(0.0, 0.5, 60)], 4)])      # written notes are shown
+def test_each_drop_says_what_plays_its_melody_and_names_a_drop_without_one():
+    score = {"bpm": 120, "sections": [section("build", 1, 5), section("drop", 5, 9), section("drop", 9, 13), section("break", 13, 17),
+                                      section("drop", 17, 25), section("build", 25, 29), section("drop", 29, 37)],
+             "tracks": [{"name": "hook", "part": "melody", "role": "lead", "play": [{"take": [3, 7], "at": 9}]},
+                        {"name": "double", "sound": "zither.qanun", "role": "lead", "play": [{"under": "melody", "from": 9, "to": 13}]},
+                        {"name": "under him", "part": "melody", "role": "song", "play": [{"take": [3, 11], "at": 17}]},
+                        {"name": "sung hook again", "part": "voice", "role": "voice", "play": [{"take": [3, 11], "at": 17}]},
+                        {"name": "chords", "sound": "pad.warm", "role": "chords", "play": [{"notes": [], "from": 29, "to": 37}]}]}
+    assert delivery.drop_melody(score) == ("Drop 1: the song's own recording and a qanun. Drop 2: the singer singing the hook. "
+                                           "Drop 3: no melody in drop 3.")
+    assert delivery.drop_melody({"bpm": 120, "sections": [section("verse", 1, 9)], "tracks": []}) == ""
+
+
+def test_the_notes_of_the_song_are_laid_on_the_same_bars_as_the_piece_he_hears():
+    tune = SimpleNamespace(from_=101, bars=4)
+    rows = [(1, 1, 4, 60.0, 0.8), (3, 9, 2, 64.0, 0.8)]                  # bar, step of 16, length in steps, pitch
+    assert delivery.song_notes(rows, tune, [(101, 105), (101, 103)]) == [(0.0, 0.25, 60.0), (2.5, 0.125, 64.0), (4.0, 0.25, 60.0)]
+    assert delivery.song_notes(rows, tune, [(103, 105)]) == [(0.5, 0.125, 64.0)]
