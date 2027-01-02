@@ -854,3 +854,28 @@ def test_what_covers_the_tune_is_cut_in_the_tunes_own_thirds_before_anything_is_
     assert "strip" not in cut["tracks"][0], "nor the kick"
     assert engineer.uncover(cut, faults, standards.measure(cut, _desk(cut, material))) == [], "3 dB at most, once"
     assert engineer.uncover(score, [], got) == []
+
+
+def test_an_asked_loudness_that_was_not_reached_is_not_left_to_come_through_at_the_hits_cost(monkeypatch):
+    """Song 100 asks -6 LUFS and stands at -10: a louder verse freed the master, and every round broke the attack floor."""
+    def freed(score):
+        return "verse" in score.get("marks", []) and score["master"]["lufs"] > -9.5
+
+    def measure(score, rendered):
+        return {"passages": [], "master": {"reached": False, "lufs": -10.0}, "score": score}
+
+    def judge(score, got):
+        out = [{"id": "verse_under_drop", "where": "verse", "severity": 0.0 if "verse" in score.get("marks", []) else 3.0}]
+        if freed(score):
+            out.append({"id": "attack", "where": "drop", "severity": 2.0, "off": -0.3})
+        return out
+
+    move = ("verses", 3.0, "verse up", lambda s: s.setdefault("marks", []).append("verse"))
+    monkeypatch.setattr(standards, "measure", measure)
+    monkeypatch.setattr(standards, "judge", judge)
+    monkeypatch.setattr(standards, "line", lambda f: f["id"])
+    monkeypatch.setattr(standards, "notes", lambda got: [])
+    monkeypatch.setattr(engineer, "propose", lambda s, f, g: [] if "verse" in s.get("marks", []) else [move])
+    got = engineer.improve({"tracks": [], "sections": [], "master": {"lufs": -6.0}}, None, rounds=4, render_it=lambda s, m: None)
+    assert got["score"]["marks"] == ["verse"] and got["score"]["master"]["lufs"] == -10.0, got["report"]
+    assert "-6" in " ".join(got["notes"])

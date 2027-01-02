@@ -34,6 +34,7 @@ USUAL_BUS = {"drums": ("drums", "drums.parallel"), "music": ("music",), "voice":
 ROOM_DB = 1.5                        # peak over average to spare before a bus is clipped for loudness
 BUILD_MOST_DB = 1.5                  # the most a build is lowered for the step into its drop
 GIVEN_BACK_MOST_DB = 6.0
+ATTACK_ROOM_DB = 1.0
 UNCOVER_DB, UNCOVER_THIRDS, COVERS_DB = 3.0, 3, 10.0     # the cut, in the tune's strongest thirds, of what is within 10 dB of it
 SIDE_STEP_DB, SIDE_MOST_DB, SIDE_Q = 6.0, -24.0, 4.32     # a third octave's sides: a step, the most, its width as a bell
 BASS_REST_HZ, BASS_OUT_HZ = 10.0, 180.0     # the high-pass move: at rest, and over the bar before a drop
@@ -659,6 +660,21 @@ def build_step(score: dict, got: dict) -> tuple[dict, list[str]]:
 
 
 # ------------------------------------------------------------------------------------------------ the loop
+def _hold_the_ask(score: dict, got: dict) -> str | None:
+    """A loudness the score asks and the desk did not reach comes through as soon as anything frees the master, at the hits'
+    cost. So the ask is brought to where it stands, or to the aim where the attack has room. Nothing sounds different."""
+    master = got.get("master") or {}
+    if master.get("reached") is not False or master.get("lufs") is None:
+        return None
+    attacks = [p["attack"] for p in got["passages"] if p.get("attack") is not None]
+    room = bool(attacks) and min(attacks) >= standards.standard("attack")["low"] + ATTACK_ROOM_DB
+    ask = round(max(master["lufs"], standards.standard("loudness")["aim"]) if room else master["lufs"], 1)
+    if (now := _lufs(score)) <= ask + 0.5:
+        return None
+    score.setdefault("master", {})["lufs"] = ask
+    return f"master lufs {now:g} -> {ask:g}: {now:g} was not reached, and what frees the master would have cost the hits"
+
+
 def _hurt(moves: list, first_attack: dict, got: dict) -> set:
     """The softened tracks whose own hits lost their attack; one whose hits cannot even be found any more has lost all."""
     now = _attack_of(got)
@@ -679,6 +695,8 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
     cleaned = recorded.clean_takes(score)            # a style's do-not is law, whatever the weights say
     got, faults, rendered = look(score)
     weights, told = [standards.penalty(faults)], list(cleaned)
+    if held := _hold_the_ask(score, got):
+        told.append(held)
     used = 0
     first_attack, blocked = _attack_of(got), set()
     calm = 0                                 # rounds that broke a floor: first no lift of the lead after that, then no tone move
