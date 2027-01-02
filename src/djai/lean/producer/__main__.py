@@ -59,6 +59,8 @@ class _Door:
 class ApiDoor(_Door):
     """``ask(system, question)`` over the API; the system part is cached, the answer streamed (it is long)."""
 
+    NOTE = f"door to the model: the API door: the key in {KEY}, and nothing of anybody's account goes with the song"
+
     def __init__(self, model: str, key: str, prices: tuple[float, float], make=None):
         super().__init__(model, prices)
         self._key, self._make = key, make
@@ -87,6 +89,9 @@ class ApiDoor(_Door):
 
 class ClientDoor(_Door):
     """``ask(system, question)`` over the signed-in command, the DJ's closed book."""
+
+    NOTE = (f"door to the model: the client door: for our own runs only (the signed-in command sends its account's own lines with "
+            f"every call); a customer's song goes through the API door, {VIA}=api")
 
     def __call__(self, before: str, question: str) -> str:
         from ..booth.dj import closed_book      # deferred: the booth is heavy
@@ -345,6 +350,8 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as exc:
         print(f"producer: {exc}", file=sys.stderr)
         return 2
+    if note := getattr(ask, "NOTE", ""):
+        print(note, flush=True)
     try:
         made = agent.make(args.task, args.folder, args.out, ask, hear, style=args.style, turns=args.turns, cap_usd=args.cap_usd,
                           model=model, usd_per_m=prices, told={1: args.rights, 4: args.source})

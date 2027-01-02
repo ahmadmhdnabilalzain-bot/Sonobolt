@@ -23,7 +23,10 @@ call was made, no call to the ears, nothing was spent, nothing has been accepted
 - **The engineer mends** (`engineer.mend`, where it is on the train). A draft is mended lightly (`rounds=2`, at most three
   renders), and only when it passes what needs no render (the form, the style's rules, the share of lyric lines). The **kept**
   score gets his full loop once, into `out/final/`; it is taken only when it has no more faults than before and none of a
-  new kind, and then `remix.flac` and `best_score.json` are its. Checks are always read on the mended file. His version is dropped when it breaks
+  new kind, and then `remix.flac` and `best_score.json` are its.
+* **Neither version clean** (the light-mended score and the full mend both fault): once a run he is sent back with both
+  faults and what each mend did, with one score more than `--turns`. **Nothing with a fault is delivered**: where no version
+  is clean in the end there is no `delivery/`, the result says which faults, and the work so far stays in `remix.flac`. Checks are always read on the mended file. His version is dropped when it breaks
   the form or a rule or cannot be measured.
 - Words that were not read are said so (`material.words_between`), and `sung`, `gaps` and `answer` then refuse.
 - After a run the **delivery** is made by `delivery.make` (DJAI-700); it refuses with its reasons in `delivery_refused.json`.
@@ -127,6 +130,11 @@ A question of a few words, answer "ready", through `ClientDoor` and `make` with 
   goes first and is the same bytes from call to call, so it is read from the cache. The question is followed by the machine's
   description (a new folder name each time), so **every question is written to the cache at twice the input price and never
   read**: counted in the estimate above (about $0.10 a call over the API door).
+
+### Which door for whom (the lead's decision, 2 January 2027)
+**The client door is for our own runs only.** A customer's song goes through the API door (`DJAI_PRODUCER_VIA=api`) with the
+service's own key in `ANTHROPIC_API_KEY`, so that no account line of anybody travels with it. `make` says at its start which
+door it uses. The client is not built around to save its extra cache write (about $0.10 a call).
 
 ## A real run on song 66 (for the lead; not done here)
 1. Code: `main` once the second train is on it. Where the join stops on `agent.py` (the hits, voice and bass parts edited it

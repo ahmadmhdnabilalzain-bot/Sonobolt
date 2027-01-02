@@ -601,17 +601,36 @@ def _mends(turns: list[dict]) -> int:
 
 def _over(turns: list[dict], scores: int) -> str:
     """Why nothing more is asked; "" while he has something left."""
-    if turns and turns[-1].get("done"):
-        return "signed: he is content and nothing measured or heard is a fault"
-    if turns and turns[-1].get("stands"):
-        return "he stands by it with faults left"
-    if _used(turns, "score") >= scores:
+    if not (turns and turns[-1].get("sent_back")):          # sent back: what ended it no longer does
+        if turns and turns[-1].get("done"):
+            return "signed: he is content and nothing measured or heard is a fault"
+        if turns and turns[-1].get("stands"):
+            return "he stands by it with faults left"
+    if _used(turns, "score") >= _scores(turns, scores):
         return "no score is left"
     if _mends(turns) >= MENDS:
         return "too many answers could not be used"
     if sum(bool(t.get("rules")) for t in turns) >= RULE_REFUSALS:
         return "the style's rules were not kept: nothing is handed over that breaks them"
     return ""
+
+
+def _scores(turns: list[dict], scores: int) -> int:
+    """Being sent back is worth one score more, so that it can be answered when none was left."""
+    return scores + any(t.get("sent_back") for t in turns)
+
+
+def _faults(lines: list[dict]) -> list[dict]:
+    return [x for x in lines if x["state"] == "fault"]
+
+
+def _send_back(best: dict, full: dict) -> str:
+    """Neither version is clean: both faults and what each mend did, for him to change the score."""
+    tried = findings(_faults(full["lines"])) if full["lines"] else "it made no version that could be played"
+    return (f"NEITHER VERSION IS CLEAN, so nothing is delivered: change the score so that both faults go.\n"
+            f"YOUR VERSION WITH THE LIGHT MEND (turn {best['no']}) still has:\n{findings(_faults(best['lines']))}\n"
+            f"What the light mend did:\n{best.get('engineer', '')[:TOOL_CHARS] or 'nothing'}\n"
+            f"THE FULL MEND OF IT has:\n{tried}\nWhat the full mend did:\n{full.get('engineer', '')[:TOOL_CHARS] or 'nothing'}")
 
 
 def _symptoms(lines: list[dict]) -> set[str]:
@@ -672,6 +691,9 @@ def _question(turns: list[dict], scores: int, style: str, order: bool = False) -
             out.append("THE ENGINEER, after your score (your last score below is what he left: build on it)\n" + last["engineer"][:TOOL_CHARS])
         if last.get("reference"):
             out.append("THE REFERENCE DESK (your remix beside released ones)\n" + last["reference"][:TOOL_CHARS])
+    if back := next((t for t in reversed(turns) if t.get("sent_back")), None):
+        if not any(t["no"] > back["no"] for t in played):
+            out.append(back["sent_back"])
     out += [t["said"] for t in turns[(last["no"] if last else 0):] if t.get("said") and t["kind"] in ("rehearsal", "tools", "plan")]
     out += [last["looked"]] if last and last.get("looked") else []
     if turns and turns[-1]["kind"] in ("refused", "unreadable"):
@@ -679,7 +701,7 @@ def _question(turns: list[dict], scores: int, style: str, order: bool = False) -
         out.append(f"YOUR LAST ANSWER COULD NOT BE USED:\n{t['said']}")
         if t.get("score"):
             out.append(f"THE SCORE THAT COULD NOT BE PLAYED\n{json.dumps(t['score'], ensure_ascii=False)}")
-    left = scores - len(played)
+    left = _scores(turns, scores) - len(played)
     out.append(f"LEFT: {left} score(s) to hand in, {max(REHEARSALS - _used(turns, 'rehearsal'), 0)} rehearsal(s), "
                f"{max(LOOKS - _used(turns, 'tools'), 0)} turn(s) of only looking, {MENDS - _mends(turns)} unusable answer(s)."
                + (" This is your last score: hand in the best you can." if left == 1 else "")
@@ -1131,30 +1153,38 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
     while (out / "turns" / f"{len(done_turns) + 1:02d}" / "turn.json").is_file():
         done_turns.append(json.loads((out / "turns" / f"{len(done_turns) + 1:02d}" / "turn.json").read_text(encoding="utf-8")))
 
-    stopped = _over(done_turns, turns)
-    while not stopped:
-        no = len(done_turns) + 1
-        here = out / "turns" / f"{no:02d}"
-        here.mkdir(parents=True, exist_ok=True)
-        if (here / "answer.txt").is_file():                 # paid for before the run stopped
-            answer = (here / "answer.txt").read_text(encoding="utf-8")
-        else:
-            question = _question(done_turns, turns, style, order)
-            if cap_usd is not None and not _affordable(ask, out, before, question, cap_usd - spent(out), usd_per_m):
-                stopped = f"${max(cap_usd - spent(out), 0):.2f} of the cap of ${cap_usd:.2f} is left: not enough for another call"
-                break
-            _write(here / "question.txt", question)
-            answer = _billed(out, "producer", ask, lambda q=question: ask(before, q))
-            _write(here / "answer.txt", answer)
-        turn = room.turn(answer, done_turns, no, here)
-        _write(here / "turn.json", _json(turn))
-        done_turns.append(json.loads(_json(turn)))          # exactly what a later run would read
-        _keep_best(out, done_turns)
+    while True:
         stopped = _over(done_turns, turns)
+        while not stopped:
+            no = len(done_turns) + 1
+            here = out / "turns" / f"{no:02d}"
+            here.mkdir(parents=True, exist_ok=True)
+            if (here / "answer.txt").is_file():                 # paid for before the run stopped
+                answer = (here / "answer.txt").read_text(encoding="utf-8")
+            else:
+                question = _question(done_turns, turns, style, order)
+                if cap_usd is not None and not _affordable(ask, out, before, question, cap_usd - spent(out), usd_per_m):
+                    stopped = f"${max(cap_usd - spent(out), 0):.2f} of the cap of ${cap_usd:.2f} is left: not enough for another call"
+                    break
+                _write(here / "question.txt", question)
+                answer = _billed(out, "producer", ask, lambda q=question: ask(before, q))
+                _write(here / "answer.txt", answer)
+            turn = room.turn(answer, done_turns, no, here)
+            _write(here / "turn.json", _json(turn))
+            done_turns.append(json.loads(_json(turn)))          # exactly what a later run would read
+            _keep_best(out, done_turns)
+            stopped = _over(done_turns, turns)
 
-    best = _best(done_turns)
-    _keep_best(out, done_turns)
-    final = room.finish(best, _steps_of([t for t in done_turns if t["no"] <= best["no"]])) if best else None
+        best = _best(done_turns)
+        _keep_best(out, done_turns)
+        final = room.finish(best, _steps_of([t for t in done_turns if t["no"] <= best["no"]])) if best else None
+        chosen = final["lines"] if final and final["kept"] else best["lines"] if best else []
+        faults = [x["name"] for x in _faults(chosen)]
+        if not (faults and final) or any(t.get("sent_back") for t in done_turns):     # once a run he is sent back
+            break
+        last = done_turns[-1]
+        last["sent_back"] = _send_back(best, final)
+        _write(out / "turns" / f"{last['no']:02d}" / "turn.json", _json(last))
     if final and final["kept"]:
         _keep(out, out / "final" / "score.json", out / "final" / "mix.flac")
     file = out / "result.json"
@@ -1172,7 +1202,12 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
         asked.update({n: question for n, (question, _) in working_order.QUESTIONS.items() if n not in told})
         result["ask"] = [list(x) for x in sorted(asked.items())]
     _write(file, _json(result))                      # the delivery reads it
-    result["delivery"] = _delivery(out, folder, result["best"], before_now)
+    if faults:                                       # nothing with a fault is delivered
+        result["faults"] = faults
+        result["delivery"] = {"ok": False, "why": [f"no version is clean ({', '.join(faults)}): nothing is delivered; the work "
+                                                    f"so far is {out / 'remix.flac'}"]}
+    else:
+        result["delivery"] = _delivery(out, folder, result["best"], before_now)
     if best and result["delivery"].get("ok") and (out / "delivery").is_dir():       # whoever opens it reads that too
         _write(out / "delivery" / "TASTE.txt", f"taste: {TASTE['verdict']}\n{TASTE['why']}. Only the measured checks speak for "
                                                "this remix; a person has still to listen.\n")
