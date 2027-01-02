@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from . import forms, sound_registry, styles
+from . import doubling, forms, sound_registry, styles
 
 VOICE_PARTS = ("voice", "lead", "backing")
 OWN = ("music", "melody")                     # the song's own instruments
@@ -22,6 +22,7 @@ REAL = ("strings.", "zither.", "wind.", "reed.", "lute.", "fiddle.", "guitar.", 
         "keys.", "epiano.", "rack.")
 NEVER_DB = 0.5                                # how far a level may miss its mark before it is said
 LOOP_BARS = 4                                 # a take this long is the song being sung, a shorter one a loop
+LATER_THAN_ANY = 16                           # bars beyond the latest release's first drop before it is a fault
 HOLE_MOST = 1.0                               # bars of silence before a drop at most; none is asked
 TONES_SHARE = 0.75                            # of a pad's note time on the song's own chord for it to be the song's harmony
 WRITTEN = ("bass line", "bass line top")      # the tracks the studio writes for "bass_line": the song's own by making
@@ -179,7 +180,7 @@ def _drops(score: dict, material, rules: dict, balance: dict) -> list[str]:
         a, b = s["from"], s["to"]
         here = [t for t in score["tracks"] if _plays(t, a, b)]
         records = [(t, p) for t in here for p in _plays(t, a, b) if _of_hook(t, p, figure)]
-        singer = any(_part(t, score) in VOICE_PARTS for t in here)
+        singer = any(_sings(t, score) for t in here)
         real = any(_real(t) and any("tune" in p for p in _plays(t, a, b)) for t in here)
         synths = [t["name"] for t in here if "sound" in t and _part(t, score) is None and _role(t, score) == "lead" and not _real(t)]
         taken = taken or bool(records)
@@ -199,7 +200,10 @@ def _drops(score: dict, material, rules: dict, balance: dict) -> list[str]:
                     continue
                 if _role(t, score) != "lead" and not any("tune" in p for p in t["play"]):
                     continue
-                under = _level(recording, score, balance, x, y) - _level(t, score, balance, x, y)
+                if all("under" in p for p in _plays(t, x, y)):  # a doubling: the renderer sets it under its take itself
+                    under = doubling.UNDER_DB - float(t.get("level", 0))
+                else:
+                    under = _level(recording, score, balance, x, y) - _level(t, score, balance, x, y)
                 if under < rules["layer_under_db"] - NEVER_DB:
                     out.append(f"track {t['name']!r} is only {under:g} dB under the recorded hook in {_bars(x, y)}: an instrument over "
                                f"the recording lies about 9 dB under it (write \"level\": {float(t.get('level', 0)) - (9 - under):g})")
@@ -211,10 +215,22 @@ def _drops(score: dict, material, rules: dict, balance: dict) -> list[str]:
 
 
 # ---------------------------------------------------------------- under the singer
+def _cut(track: dict) -> float:
+    """The highest high-pass its strip's equaliser lays on a track, Hz."""
+    return max((float(d.get("highpass", 0)) for d in track.get("strip") or [] if d.get("kind") == "eq"), default=0.0)
+
+
+def _sings(track: dict, score: dict) -> bool:
+    """Whether a track is the singer: a take of the voice, or a chop of two bars of their line or more. A shorter chop is an
+    instrument made of the voice, and so is one played as colour ("texture", "fx")."""
+    if _part(track, score) not in VOICE_PARTS or _role(track, score) in ("texture", "fx"):
+        return False
+    return "part" in track or (score.get("chops") or {}).get(track.get("sound", "")[5:], {}).get("beats", 8) >= 8
+
+
 def _sung(score: dict, s: dict) -> list[tuple[float, float, dict]]:
-    """``(from, to, voice track)`` of the singing in a section; a chop played as colour ("texture", "fx") is nobody singing."""
-    return [(max(x, s["from"]), min(y, s["to"]), t) for t in score["tracks"]
-            if _part(t, score) in VOICE_PARTS and _role(t, score) not in ("texture", "fx") for p in t["play"] for x, y in [_span(p)] if _over(x, y, s["from"], s["to"]) > 1e-9]
+    """``(from, to, voice track)`` of the singing in a section (``_sings``)."""
+    return [(max(x, s["from"]), min(y, s["to"]), t) for t in score["tracks"] if _sings(t, score) for p in t["play"] for x, y in [_span(p)] if _over(x, y, s["from"], s["to"]) > 1e-9]
 
 
 def _song_chord(score: dict, material, bar: float) -> tuple[int, set[int]] | None:
@@ -275,7 +291,8 @@ def _under(score: dict, material, rules: dict, balance: dict) -> list[str]:
                 a, b = s["from"], s["to"]
                 if not _plays(t, a, b):
                     continue
-                bare = s["kind"] == "build" or not any(_plays(o, a, b) for o in own)
+                bare = s["kind"] == "build" or not any(_plays(o, a, b) for o in own) or any(
+                    _cut(o) >= forms.CARRIED_FROM and _plays(o, a, b) for o in own)            # a pad carries what was cut
                 if not (bare and _on_song_chords(t, score, material, a, b)):
                     out.append(f"track {t['name']!r} plays in {s['name']!r} ({_bars(a, b)}): new harmony only in the drops. A build, or a "
                                "section where no take of the song is clean, may hold the chords the song itself has at that place")
@@ -443,6 +460,16 @@ def _form(score: dict, material, rules: dict, sends: dict) -> list[str]:
         if after[0] < before[0]:
             out.append(f"remix bar {at:g} goes back to song bar {after[0]:g} after bar {before[0]:g}: keep the song's order")
     least = rules.get("build_least_bars")
+    drop = next((s["from"] for s in score["sections"] if s["kind"] == "drop"), None)
+    if (latest := rules.get("first_drop_latest")) and drop is not None:
+        intro = 0
+        for s in score["sections"]:
+            if s["kind"] != "intro":
+                break
+            intro += s["to"] - s["from"]
+        if (after := drop - 1 - intro) > latest + LATER_THAN_ANY:
+            out.append(f"the first drop comes {after:g} bars after the intro; in seven released remixes it comes 8 to {latest:g} after theirs, "
+                       f"and more than {latest + LATER_THAN_ANY:g} is refused")
     builds = [s for s in score["sections"] if s["kind"] == "build"]
     if least and not builds:
         out.append(f"the score has no build: a drop comes out of one, of {least:g} bars or more")
@@ -462,10 +489,10 @@ def _form(score: dict, material, rules: dict, sends: dict) -> list[str]:
         if any(f["kind"] == "silence" and f["from"] < b and f["to"] > a and f["to"] - f["from"] > HOLE_MOST + 1e-6
                for f in score.get("fx") or []):
             out.append(f"{here}: a hole before a drop is a bar at most")
-    if (kept := getattr(material, "kept", None)) and "lines_kept" in rules:
-        share = kept([p["take"] for _, p, _ in voice])["lines"]
+    if "lines_kept" in rules and (share := forms.kept_share(material, [p["take"] for _, p, _ in voice])) is not None:
         if share < rules["lines_kept"]:
-            out.append(f"the remix keeps {share:.0%} of the song's distinct lines; at least {rules['lines_kept']:.0%}")
+            out.append(f"the remix keeps {share:.0%} of the song's singing (sung seconds, a line that comes back once); at least "
+                       f"{rules['lines_kept']:.0%}")
     return out
 
 

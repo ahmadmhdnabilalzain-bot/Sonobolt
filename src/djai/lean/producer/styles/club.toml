@@ -113,6 +113,7 @@ bass_with_beat = true       # DJAI-711: almost no low bass was heard; S0 leaves 
 build_least_bars = 8        # the owner: a build is of 8 bars or more
 build_growing = 3           # the owner: not dry, and growing
 lines_kept = 0.7
+first_drop_latest = 44      # bars after the DJ intro: the latest of seven released remixes (forms.FIRST_DROP_READ)
 light = {most_ratio = 2.5, most_duck_db = 3.0, never = ["saturation", "clip", "chorus", "doubler", "chain"]}
 
 # ---- drums ----
@@ -335,7 +336,7 @@ words = "First the song's own recording of its instrumental hook, taken where no
 # The owner's examples, measured on the finished mixes bar by bar (S0, S00). Sung parts keep the song's own length.
 [[arrangements]]
 name = "the owner's example"
-words = "the shape measured on the example (S0): the beat with no bass part until the singer, the song's hook on top at bar 9, a long verse over the song's own instruments with a lighter bass, beat and bass back under the singer, one built-up drop, a break, the singer again and a second drop. Fit the sung lengths to the song in hand"
+words = "the shape measured on the example (S0): the beat with no bass part until the singer, the song's hook on top at bar 9, a long verse over the song's own instruments with a lighter bass, beat and bass back under the singer, a built-up drop, a break, a second build and drop. Fit the sung lengths to the song in hand"
 sections = [
   {kind = "intro", bars = 8, energy = 0.7, roles = ["kick", "snare", "hats", "percussion"]},   # bar 1
   {kind = "intro", bars = 8, energy = 0.75, roles = ["kick", "snare", "hats", "percussion", "lead"]},   # 9: the hook on top
@@ -344,8 +345,8 @@ sections = [
   {kind = "build", bars = 8, energy = 0.7, roles = ["snare", "voice", "fx"]},   # 44
   {kind = "drop", bars = 8, energy = 0.9, roles = ["kick", "snare", "hats", "percussion", "bass", "lead", "fx"]},   # 52
   {kind = "drop", bars = 8, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"]},   # 60: more top
-  {kind = "break", bars = 10, energy = 0.3, roles = ["bass", "voice", "song", "fx"]},   # 68
-  {kind = "chorus", bars = 11, energy = 0.75, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song"]},   # 78
+  {kind = "break", bars = 13, energy = 0.3, roles = ["bass", "voice", "song", "fx"]},   # 68
+  {kind = "build", bars = 8, energy = 0.75, roles = ["snare", "voice", "fx"]},   # 81: the second drop's own (the owner's rule; S0 has none)
   {kind = "drop", bars = 8, energy = 0.9, roles = ["kick", "snare", "hats", "percussion", "bass", "lead", "fx"]},   # 89
   {kind = "drop", bars = 8, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"]},   # 97
   {kind = "chorus", bars = 8, energy = 0.85, roles = ["kick", "snare", "hats", "percussion", "lead"]},   # 105: hook and beat
@@ -371,7 +372,7 @@ sections = [
   {kind = "drop", bars = 8, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead"]},
   {kind = "chorus", bars = 16, energy = 0.9, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song"]},   # 132
   {kind = "chorus", bars = 16, energy = 0.9, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song"]},   # 148
-  {kind = "break", bars = 9, energy = 0.3, roles = ["fx", "song"]},   # 164
+  {kind = "build", bars = 8, energy = 0.6, roles = ["fx", "song", "snare"]},   # 164: the second drop's own (S00 has a bare break of 9)
   {kind = "drop", bars = 8, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "lead", "fx"]},   # 173
   {kind = "drop", bars = 8, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead"]},   # 181
   {kind = "bridge", bars = 16, energy = 0.75, roles = ["kick", "snare", "hats", "percussion", "bass"]},   # 189: beat and percussion
@@ -380,13 +381,14 @@ sections = [
 
 [[arrangements]]
 name = "two drops"
-words = "a festival shape for a song with a strong chorus: one build into the first drop, a sung break, a second, longer drop"
+words = "a festival shape for a song with a strong chorus: a build into the drop, a sung break, a second build unlike the first, a longer drop"
 sections = [
   {kind = "intro", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion"]},
   {kind = "verse", bars = 16, energy = 0.5, roles = ["kick", "hats", "bass", "voice", "song"]},
   {kind = "build", bars = 8, energy = 0.7, roles = ["snare", "voice", "fx"]},
   {kind = "drop", bars = 16, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"]},
-  {kind = "break", bars = 24, energy = 0.3, roles = ["bass", "voice", "song"]},
+  {kind = "break", bars = 16, energy = 0.3, roles = ["bass", "voice", "song"]},
+  {kind = "build", bars = 8, energy = 0.75, roles = ["snare", "voice", "fx"]},
   {kind = "drop", bars = 24, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "fx"]},
   {kind = "outro", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion"]},
 ]
@@ -394,14 +396,14 @@ sections = [
 [[arrangements]]
 name = "radio, short and contrasted"
 form = "radio"
-words = "the shape of the third example's short remix (S000): quiet opening, the singer over a lighter bass, one build, two drops, no mix-in or mix-out, 2:00"
+words = "the shape of the third example's short remix (S000): quiet opening, the singer over a lighter bass, a build before each drop, no mix-in or mix-out, 2:00"
 sections = [
   {kind = "intro", bars = 4, energy = 0.2, roles = ["song"]},
   {kind = "verse", bars = 8, energy = 0.3, roles = ["bass", "voice", "song"]},
   {kind = "build", bars = 8, energy = 0.7, roles = ["snare", "voice", "fx"]},
   {kind = "drop", bars = 8, energy = 0.9, roles = ["kick", "snare", "hats", "percussion", "bass", "lead", "fx"]},
   {kind = "drop", bars = 8, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "lead"]},   # its last 2 bars thin out
-  {kind = "break", bars = 8, energy = 0.3, roles = ["bass", "voice", "song", "fx"]},   # the bass lighter than in the drop
+  {kind = "build", bars = 8, energy = 0.6, roles = ["snare", "voice", "fx"]},   # the second drop's own: the singer goes on
   {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"]},
   {kind = "outro", bars = 4, energy = 0.3, roles = ["song", "fx"]},
 ]
@@ -414,7 +416,8 @@ sections = [
   {kind = "chorus", bars = 16, energy = 0.6, roles = ["kick", "snare", "hats", "bass", "voice", "song"]},
   {kind = "build", bars = 8, energy = 0.7, roles = ["snare", "voice", "fx"]},
   {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"]},
-  {kind = "verse", bars = 24, energy = 0.55, roles = ["kick", "hats", "percussion", "bass", "voice", "song"]},
+  {kind = "verse", bars = 16, energy = 0.55, roles = ["kick", "hats", "percussion", "bass", "voice", "song"]},
+  {kind = "build", bars = 8, energy = 0.75, roles = ["snare", "voice", "fx"]},
   {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "fx"]},
   {kind = "outro", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion"]},
 ]

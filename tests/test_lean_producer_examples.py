@@ -193,3 +193,11 @@ def test_the_club_example_keeps_the_rules_of_its_style():
         at = (bar - 1) * 16 + step - 1
         line[at:at + length] = score.midi(pitch)
     assert style_rules.faults(the, song, line=line) == []
+
+
+def test_the_club_example_has_a_build_of_its_own_before_every_drop():
+    parts = examples.example("club")["sections"]
+    assert [s for s in parts if s["kind"] == "drop"]
+    for k, s in enumerate(parts):
+        if s["kind"] == "drop" and parts[k - 1]["kind"] != "drop":
+            assert parts[k - 1]["kind"] == "build" and parts[k - 1]["to"] - parts[k - 1]["from"] >= 8, (s["name"], parts[k - 1]["name"])
