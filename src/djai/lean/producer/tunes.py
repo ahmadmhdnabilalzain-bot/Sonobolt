@@ -523,6 +523,27 @@ def closeness(line: np.ndarray, start: int, length: int, where: list[int]) -> li
     return [_alike(mine, line[w * STEPS:(w + length) * STEPS]) for w in where if w != start]
 
 
+def most_sung(sung: list, length: int = 2) -> dict | None:
+    """``{"bars": length, "where": [...]}``: the passage of ``length`` bars that is sung most often, by its pitches alone
+    (``sung``: one a sixteenth, None where nobody sings; bars from 1). None where nothing is sung twice."""
+    line = np.array([np.nan if v is None else v for v in sung], float)
+    bars, best = len(line) // STEPS, None
+    for a in range(bars - length + 1):
+        seg = line[a * STEPS:(a + length) * STEPS]
+        if np.isfinite(seg).mean() < 0.4:
+            continue
+        score = [_alike(seg, line[b * STEPS:(b + length) * STEPS]) for b in range(bars - length + 1)]
+        where, after = [], 0
+        for b, s in enumerate(score):
+            # a start a bar early still matches by half: the later bar is the start where it matches better
+            if b >= after and (b == a or abs(b - a) >= length) and s >= SAME_LINE and s >= max(score[b + 1:b + 2], default=0.0):
+                where.append(b + 1)
+                after = b + length
+        if len(where) > 1 and (best is None or len(where) > len(best)):
+            best = where
+    return {"bars": length, "where": best} if best else None
+
+
 def repeat_worth(alike: list[float]) -> float:
     """0 to 1: three returns that match well. One that barely passes for the same line counts a third of one."""
     return min(sum(float(np.clip((a - 0.4) / 0.3, 0, 1)) for a in alike), 3.0) / 3

@@ -276,7 +276,7 @@ def test_the_two_hooks_are_shown_side_by_side_and_said_to_differ(loaded):
     near = replace(song, tunes={"sung": tunes.Tune({**melody, "where": [1, 7]})})
     assert near.hooks["same"] is True and "the same places" in near.text()
     sung_once = replace(song, lyrics={"by": "words", "lines": [{"text": "a", "places": [[3, 4]]}]}, tunes={})
-    assert sung_once.hooks == {"words": None, "melody": None, "same": None} and "two hooks" not in sung_once.text()
+    assert sung_once.hooks == {"words": None, "melody": None, "same": None, "sound": None} and "two hooks" not in sung_once.text()
 
 
 def test_hook_means_one_thing_for_what_is_chopped_and_one_for_what_an_instrument_plays(loaded):
@@ -326,3 +326,24 @@ def test_the_notes_of_a_looped_piece_are_read_from_the_voice_on_the_takes_grid(l
     assert got["take"] == [1, 2] and got["state"] == "sure"
     assert [n[:4] for n in got["notes"]] == [[1, 1, 4, "G4"], [1, 5, 4, "A4"], [1, 9, 8, "C5"]]
     assert loaded.loop_notes({"take": [3, 4], "at": 9})["notes"] == "not sure"                  # nobody sings there
+
+
+def test_a_hook_the_words_cannot_see_is_found_by_its_sound(loaded):
+    lyrics = {"by": "words", "lines": [{"text": "b", "places": [[1, 2], [3, 4]]}]}
+    melody = tunes.Tune({"bars": 2, "from": 1, "where": [1], "notes": [], "sure": 0.5, "basis": "", "part": "voice"})
+    base = replace(loaded, lyrics=lyrics, tunes={"sung": melody}, pitched="x" * 128, words=[{"from": 1.0, "to": 1.2, "word": "b"}],
+                   returning={"bars": 2, "where": [3, 5, 7, 9]})
+    assert base.hooks["sound"] == {"bars": 2, "where": [3, 5, 7, 9]}
+    assert base.hook_places("chop") == [(3, 5), (5, 7), (7, 9), (9, 11)] == base.hook_places("instrument")   # the melody is sung once
+    assert "its words were not read" in base.text()
+    heard = replace(base, words=[{"from": w + k / 4, "to": w + k / 4 + 0.1, "word": "b"} for w in (3, 5, 7, 9) for k in range(4)])
+    assert heard.hooks["sound"] is None and heard.hook_places("chop") == [(1, 2), (3, 4)]        # words read: the most sung line
+    assert replace(base, returning={"bars": 2, "where": [3, 5]}).hooks["sound"] is None           # it does not return enough
+
+
+def test_the_passage_that_returns_most_is_counted_by_its_pitches():
+    one = [60.0, None, 62.0, 64.0] * 4
+    other = [float(67 + (k % 5)) for k in range(16)]
+    sung = one * 2 + other * 2 + one * 2 + [None] * 32 + one * 2                   # bars 1, 2, 5, 6, 9, 10 sing the same
+    assert tunes.most_sung(sung) == {"bars": 2, "where": [1, 5, 9]}
+    assert tunes.most_sung([None] * 64) is None
