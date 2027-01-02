@@ -233,8 +233,22 @@ def test_a_faint_tail_is_no_sung_bar():
     assert len(singer.bars) == 1
 
 
-def test_the_finished_singer_is_read_when_his_stem_is_given(stub, monkeypatch):
+def test_in_the_finished_mix_the_part_is_turned_down_until_the_singer_holds_or_taken_out(stub, monkeypatch):
     play, _ = stub
     monkeypatch.setattr(cb._Singer, "allows", ALLOWS)
-    clear = lambda **more: cb.choose(score(), Song(), DROP, {"kick": holed(), "voice": sung()}, mix=holed() + sung(), play=play, **more)
-    assert clear(singer_heard=sung(0.5))["clear"][0] < clear()["clear"][0]      # a quieter singer than his tracks say
+    got = cb.choose(score(), Song(), DROP, {"voice": sung()}, mix=holed() + sung(), play=play)
+    assert got["add"]
+    loud = [2.0]                                                  # the finished mix has the part this much louder
+
+    def stems(names):
+        if names == {"voice"}:
+            return sung()
+        heard = body(0.7) * 10 ** (got["level"] / 20) * loud[0]
+        return heard if names == {got["add"]["name"]} else holed()
+
+    held = cb._held(score(), got, stems, RATE)
+    assert held["add"]["level"] < got["level"] and held["level"] == held["add"]["level"]
+    assert held["clear"][1] >= held["clear"][0] - cb.CLEAR_LOSS and "finished balance" in held["say"]
+    loud[0] = 100.0
+    gone = cb._held(score(), got, stems, RATE)
+    assert gone["add"] is None and "taken out" in gone["say"]
