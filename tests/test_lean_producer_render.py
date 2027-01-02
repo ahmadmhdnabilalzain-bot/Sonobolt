@@ -1124,3 +1124,16 @@ def test_a_drafts_last_act_keeps_its_final_scores_tracks_for_who_comes_next(tmp_
     assert made == [({"read from": "score.json"}, SONG, {"tracks_only": True})]
     monkeypatch.setattr(renderer, "render", lambda *a, **k: (_ for _ in ()).throw(RenderError("track 'x': no such sound")))
     assert drafting.main(["song", "--style", "club", "--out", str(out)]) == 0          # the draft is written either way
+
+
+def test_what_the_studio_writes_into_a_songs_folder_does_not_make_it_another_song(tmp_path):
+    """The takes' readings are written during a run: with them in the song's name, every kept track was lost mid-run."""
+    (tmp_path / "song.json").write_text("{}")
+    (tmp_path / "vocals.npy").write_bytes(b"x" * 10)
+    material = types.SimpleNamespace(folder=tmp_path, bpm=120.0)
+    before = renderer._identity(material)
+    (tmp_path / "takes.json").write_text('{"read": {}}')
+    (tmp_path / "producer.json").write_text("{}")
+    assert renderer._identity(material) == before
+    (tmp_path / "words.json").write_text("[]")                          # a file of the song's own does
+    assert renderer._identity(material) != before
