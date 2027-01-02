@@ -21,7 +21,8 @@ builder). In code: `delivery.make(run, song_folder) -> {"ok", "folder", "why", "
 | `5_key_and_tempo.txt` | key and tempo before and after, **read from the two recordings**, and which line "the melody" is |
 | `6_voice|drums|bass|melody_before|after.mp3` | every part at the same place of the song (an "after" is missing where the remix has nothing there) |
 | `7_extended|radio|instrumental|a_cappella.mp3` | the versions (board row 13), from `render_versions`; the radio edit is cut from the mix; no instrumental or a cappella without a singer |
-| `page.html` | **the one thing the owner opens** (`owner_page.py`): the whole remix with buttons that jump to the builds, drops, break and mix-out, the singer over the new beat, the melody's MIDI, the same 8 bars of the melody before and after (equally loud, with words saying what plays) and their picture, key and tempo of both, the instrumental. Every sound is inside it; under 16 MB (the instrumental is the piece that gives way) |
+| `page.html` | **the one thing the owner opens** (`owner_page.py`): the whole remix (256 kbps for songs up to about 5.5 minutes) with buttons to the builds, drops, break and mix-out; the singer over the new beat; the melody as notes (piano roll) with a play button and its MIDI, the original above the remix; what plays the melody in each drop (a drop without one is named); key, tempo and the singer's words kept. Under 16 MB |
+| `page_instrumental.html` | the instrumental as a second small page, sent with the first |
 | `delivery.json` | the checks and figures |
 
 Before and after clips are brought to one level. "Before" is the song's own stem, untouched. "After" is the new track as it
@@ -99,6 +100,19 @@ pitch reader could hardly fill (three dashes) was drawn anyway.
 **extended mix 252 s** (all 68 tracks are made again: it is longer, so each lies elsewhere, and its master is searched anew),
 instrumental 36 s, a cappella 21 s, radio nothing (a cut of the mix). Instrumental, a cappella and radio already share all
 they can. Sharing with the extended mix would give different samples, so it was left.
+
+## The page and the time (2 January, later)
+
+**Time, song 66 (craft's draft `07e06ea7`, this machine, 4 cores):** delivery was 572 s, of it the extended mix 366 s, the
+instrumental and a cappella 56 s, the excerpt render 40 s, MP3 34 s, checks with the tempo reader about 55 s, pages 12 s.
+The extended mix is now rendered in a second process beside everything else (the same samples, tested; not where under 8 GB
+is free), the MP3s are encoded side by side, and the tempo reader keeps to one core meanwhile: **416 s**. The remix itself
+took 335 s with nothing kept. **Delivery is still about 80 s longer than the remix**, because the extended mix is a whole
+render of its own (every track made again, its master searched anew). Shorter only by changing it: at the remix's levels
+(no search), or made after the page has gone out.
+
+**Page, read at a phone's size (390 px, touch) in a browser, not on a telephone:** no sideways scroll; both piano rolls drawn;
+14.3 MB at 256 kbps; the instrumental page 12.6 MB.
 
 ## The checks (nothing is written unless all hold; `delivery_refused.json` says which did not)
 
