@@ -1,15 +1,16 @@
 """Judge a build where it will stand: swapped into a whole remix of a song, with the bars before it and the drop after it, and
 measured half bar by half bar the way the released remixes were (DJAI-683).
 
-    python -m djai.lean.producer.buildups_judge SONG_FOLDER OUT_FOLDER [--reference RELEASED.wav ...] [--bad BAD.wav]
-        [--kinds toms,loop] [--style club] [--bars 8]
+    python -m djai.lean.producer.buildups_judge SONG_FOLDER OUT_FOLDER [--kinds toms,loop] [--style club|auto] [--bars 8]
+    python -m djai.lean.producer.buildups_judge SONG_FOLDER OUT_FOLDER --offers     # every check over every offered build
 
 The remix is ``render_demo.score_for`` (a plain hand-written one for any song); its first build is replaced. One wav a kind
-(8 bars before, the build, 8 after), ``figures.json`` and, for a listener, ``clips.json``: every build against every
-``--reference`` and every ``--bad``, and every ``--bad`` against every ``--reference``, each pair both ways round (a listener
-leans to whichever comes second), all at one loudness, with what to ask. Cut a reference the same way (some bars before its build,
-the build, some of its drop). **It hears nothing and calls nothing.** Keep OUT_FOLDER outside the checkout.
+(8 bars before, the build, 8 after) and ``figures.json`` (with what the checks' ``builds`` line says) go to OUT_FOLDER; keep it
+outside the checkout.
 The sung line is the first of the voice loops tool's where that is here, else the first sung phrase of about two bars.
+
+**Figures only.** An AI listener was tried on these builds (1 January 2027) and is not a judge: its answers followed the
+order of the clips. Do not spend on it again. What decides is the released ranges, then the owner's ear.
 
 Limits: tone centre is a power-weighted spectral centroid; the released figures are one person's readings of a few remixes.
 A figure inside its range does not make a build good.
@@ -24,19 +25,14 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import butter, sosfilt
 
-from ..loudness import _lufs
 from . import brief, buildups
 
 AROUND = 8                       # bars of the remix heard before the build and after it
-LUFS = -14.0                     # every clip of the listening set
-ASK = ("Two passages one after the other, each a build and the drop it leads into. For each: does the build pull you towards "
-       "the drop, and does the drop land? Is anything thin or artificial, and at which second? Which of the two does it better? "
-       "In your own words; no marks or scores.")
 RANGES = {                       # what released builds did, with a little room
-    "under 120 Hz at the start, dB": ("lows_db", 0, -18, -8), "under 120 Hz at the end, dB": ("lows_db", 1, -40, -24),
+    "bass under the drop's at the build's end, dB": ("bass_under_drop_db", None, 5, 40),       # standards: bass_out
     "500 Hz to 2 kHz rise, dB": ("mid_rise_db", None, 2, 6), "tone centre at the start, Hz": ("centroid_hz", 0, 150, 450),
-    "tone centre at the end, Hz": ("centroid_hz", 1, 1100, 2100), "level swing before the hole, dB": ("level_span_db", None, 0, 3),
-    "hole against the bar before, dB": ("hole_db", None, -8, -4), "drop against the build, dB": ("drop_jump_db", None, 3, 7),
+    "level swing before the hole, dB": ("level_span_db", None, 0, 3),       # no bound on the tone at the end: 6 of 18 drops rise
+    "hole against the bar before, dB": ("hole_db", None, -8, -4), "drop against the build, dB": ("drop_jump_db", None, 3, 17),      # standards: drop_over_build
 }
 _GONE = ("riser", "snare_roll", "silence", "downlifter")
 
@@ -95,53 +91,24 @@ def figures(mix: np.ndarray, rate: int, bpm: float, bars: int, hole: float, afte
     return {"lows_db": [one(body[:2, 1].mean()), one(body[-2:, 1].mean())], "mid_rise_db": one(body[-2:, 2].mean() - body[:2, 2].mean()),
             "centroid_hz": [int(body[:2, 3].mean()), int(body[-2:, 3].mean())],
             "lows_drop_db": one(drop[:, 1].mean()), "level_span_db": one(body[:, 0].max() - body[:, 0].min()),
+            "bass_under_drop_db": one((drop[:, 0] + drop[:, 1]).mean() - (body[-2:, 0] + body[-2:, 1]).mean()),
             "hole_db": one(gap[:, 0].mean() - body[-2:, 0].mean()),
             "drop_jump_db": one(drop[:, 0].mean() - body[:, 0].mean())}
 
 
-def outside(found: dict, kind: str = "") -> list[str]:
-    """The figures that leave the released range, in words. A quiet build has no range here: it follows another example."""
+def outside(found: dict, kind: str = "", ingredients: list | tuple = ()) -> list[str]:
+    """The figures that leave the released range, in words. A quiet build has no range here: it follows another example. Where
+    the bass stays (a shape released remixes have too), the low end is not asked to leave."""
     if kind in buildups.QUIET:
         return []
     out = []
     for what, (key, at, low, high) in RANGES.items():
+        if key == "bass_under_drop_db" and "lows_stays" in ingredients:
+            continue
         value = found[key] if at is None else found[key][at]
         if not low <= value <= high:
             out.append(f"{what}: {value:g} (range {low:g} to {high:g})")
     return out
-
-
-def _at_loudness(x: np.ndarray, rate: int) -> np.ndarray:
-    now = _lufs(np.asarray(x, np.float32), rate)
-    if now is None:
-        raise ValueError("a clip is silent or too short to be measured")
-    y = x * 10 ** ((LUFS - now) / 20)
-    return (y / max(1.0, float(np.abs(y).max()) / 0.98)).astype(np.float32)
-
-
-def listening_set(out: Path, names: list[str], references: list, bad: list | tuple = ()) -> dict:
-    """Bring ``out``'s wavs, the released passages and the known bad ones to one loudness and write ``clips.json``. Asked each
-    way round: every build against every released one and every bad one, and every bad one against every released one (a set
-    whose listener likes the bad one is void). Each pair says what it is "against"."""
-    import soundfile as sf
-
-    def brought(path, name: str) -> str:
-        audio, rate = sf.read(path, dtype="float32", always_2d=True)
-        sf.write(out / name, _at_loudness(audio, rate), rate, subtype="PCM_24")
-        return name
-
-    files = [brought(out / f"{name}.wav", f"{name}.wav") for name in names]
-    against = [brought(path, f"reference_{k}.wav") for k, path in enumerate(references, 1)]
-    worse = [brought(path, f"bad_{k}.wav") for k, path in enumerate(bad, 1)]
-    pairs = [{"first": x, "second": y, "against": role}
-             for role, ones, others in (("released", files, against), ("bad", files, worse),
-                                        ("bad_against_released", worse, against))
-             for one in ones for other in others for x, y in ((one, other), (other, one))]
-    listed = {"ask": ASK, "loudness_lufs": LUFS, "builds": files, "references": against, "bad": worse, "pairs": pairs}
-    if not against:
-        listed["missing"] = "no released build: run again with --reference and a passage with its build and drop"
-    (out / "clips.json").write_text(json.dumps(listed, indent=1), encoding="utf-8")
-    return listed
 
 
 def _sung_line(material) -> list[float] | None:
@@ -151,21 +118,100 @@ def _sung_line(material) -> list[float] | None:
     return next(([a, b] for a, b in material.phrases if 1.5 <= b - a <= 4 and a >= 2), None)
 
 
+def chosen_style(material, asked: str) -> str:
+    """``asked``, or for "auto" the style the chooser puts first for this song."""
+    if asked != "auto":
+        return asked
+    from . import styles
+
+    return styles.fits(material)[0][0]
+
+
+def style_beat(style: str) -> list[dict]:
+    """A drum section as a score of this style writes it: the style's kit playing its first pattern of each family."""
+    from . import styles
+
+    written, kit, out = styles.style(style), {"afro_house": "afro"}.get(style, style), []
+    made = dict(zip(("kick", "clap", "hat"), buildups._MADE.get(style, buildups._MADE["club"])))
+    for role, piece in (("kick", "kick"), ("snare", "clap"), ("hats", "hat"), ("percussion", "perc")):
+        if usual := written.patterns(role, 1.0):
+            sound = buildups._first(f"kit.{kit}_{piece}", made.get(piece, made["hat"]))
+            out.append({"name": piece, "sound": sound, "level": buildups.levels(kit)[piece], "play": [{"pattern": usual[0].pattern}]})
+    return out
+
+
+def plain(trial: dict, start: int) -> dict:
+    """The trial remix with its build taken out: the beat and the music of the drop run from ``start`` instead."""
+    score = copy.deepcopy(trial)
+    mark = f"build@{start:g} "
+    drop = next(s for s in score["sections"] if s["kind"] == "drop")["from"]
+    score["tracks"] = [t for t in score["tracks"] if not str(t.get("why", "")).startswith(mark)]
+    score["fx"] = [f for f in score.get("fx") or [] if not str(f.get("why", "")).startswith(mark)]
+    score.pop("chops", None)
+    for track in score["tracks"]:
+        clips = [p for p in track["play"] if p.get("from") == drop]
+        track["play"] = [*({**p, "from": start, "to": drop} for p in clips), *track["play"]]
+        takes = [p for p in track["play"] if p.get("at") == drop]
+        track["play"] = [*({"take": [p["take"][0] - (drop - start), p["take"][0]], "at": start} for p in takes
+                           if p["take"][0] - (drop - start) >= 1), *track["play"]]
+    return score
+
+
+def refused(lines: list, before: list, start: int, drop: int) -> list[str]:
+    """The faults a build brought: a line that faults with it and not without, or that names the build's bars or tracks."""
+    was = {x.name: x.state for x in before}
+    return [f"{x.name} (bar {x.bar}): {x.text.split(' Measured')[0]}" for x in lines if x.state == "fault"
+            and (was.get(x.name) != "fault" or f"b{start:g} " in x.text or (x.bar is not None and start <= x.bar < drop))]
+
+
+def check_offers(material, out: Path, names: list[str]) -> dict:
+    """Every build the proposer offers for this song in each style, run through every check line and the score's checks."""
+    from . import buildups_fit as fit, checks, render, score as scores, style_rules      # deferred: slow
+
+    line = _sung_line(material)
+    bar, rows = int(line[0]) if line else 1, {}
+    for style in names:
+        beat = style_beat(style)
+        offered, left, trial = fit.offers(material, 33, bar, 73, 8, list(line) if line else None, "hook", style, beat=beat)
+        rows[style] = {"left out": dict(left), "offered": []}
+        for one in offered:
+            tried = trial(one)
+            bare = plain(tried, fit.TRIAL)
+            drop = one["build"]["drop_at"] - one["build"]["from"] + fit.TRIAL
+            whole = [checks.check(render.render(s, material), s, material) for s in (tried, bare)]
+            said = refused(whole[0], whole[1], fit.TRIAL, drop)
+            written = scores.check(tried)
+            rules = [x for x in style_rules.faults({**tried, "sections": [
+                {**s, "why": one["build"]["section_why"]} if s["kind"] == "build" else s for s in tried["sections"]]}, material)
+                if "build" in x]
+            rows[style]["offered"].append({"kind": one["build"]["kind"], "said": one["said"], "checks": said, "score": written, "rules": rules})
+            print(style, one["build"]["kind"], json.dumps(rows[style]["offered"][-1]), flush=True)
+        (out / "offers.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
+    return rows
+
+
 def main(argv: list[str] | None = None) -> int:
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ask.add_argument("song")
     ask.add_argument("out", type=Path)
     ask.add_argument("--kinds", default=",".join(buildups.KINDS))
-    ask.add_argument("--reference", type=Path, action="append", default=[])
-    ask.add_argument("--bad", type=Path, action="append", default=[], help="a passage known to be bad, to test the listener")
     ask.add_argument("--style", default="club")
     ask.add_argument("--bars", type=int, default=8, choices=buildups.LENGTHS)
+    ask.add_argument("--offers", action="store_true", help="run every check over every build the proposer offers, in each style")
     got = ask.parse_args(argv)
     import soundfile as sf
 
-    from . import material as reader, render, render_demo      # deferred: slow
+    from . import checks, material as reader, render, render_demo      # deferred: slow
 
     material = reader.load(got.song)
+    if got.offers:
+        from . import styles
+
+        got.out.mkdir(parents=True, exist_ok=True)
+        check_offers(material, got.out, list(styles.names()) if got.style == "club" else got.style.split(","))
+        return 0
+    got.style = chosen_style(material, got.style)
+    print("style", got.style, flush=True)
     score = render_demo.score_for(material, got.style)
     first = next(s for s in score["sections"] if s["kind"] == "build")
     drop, line = first["to"], _sung_line(material)
@@ -174,19 +220,24 @@ def main(argv: list[str] | None = None) -> int:
     got.out.mkdir(parents=True, exist_ok=True)
     rows = {}
     for kind in got.kinds.split(","):
-        if (buildups.NEEDS.get(kind) == "tune" and not tune) or (buildups.NEEDS.get(kind) == "voice" and not line):
+        have = {"tune": tune, "voice": line, "chords": material.chords}
+        if kind in buildups.NEEDS and not have[buildups.NEEDS[kind]]:
             rows[kind] = {"left out": f"the song gives no {buildups.NEEDS[kind]}"}
             continue
-        built = buildups.build(kind, a, got.bars, got.style, score["key"], voice_line=line, tune=tune)
+        bar = int(line[0]) if line else None
+        built = buildups.build(kind, a, got.bars, got.style, score["key"], voice_line=line, tune=tune,
+                               chords=buildups.chords_under(material.chords, bar, a, got.bars) if bar else None,
+                               music_bar=bar if "music" in material.parts else None)
         whole = {**into(score, built), "master": {"lufs": -14}}
         done = render.render(whole, material, bars=(a - AROUND, drop + AROUND))
         found = figures(done.mix[done.at(a):], done.rate, whole["bpm"], got.bars, 0.5 if got.bars == 4 else 1)
-        rows[kind] = {**found, "outside": outside(found, kind), "ingredients": built["ingredients"]}
+        only = [x if x["kind"] != "build" or x["from"] == a else {**x, "kind": "break"} for x in whole["sections"]]
+        said = checks.check(done, {**whole, "sections": only}, material, only=("builds",))[0]     # the remix's other build is not ours
+        rows[kind] = {**found, "outside": outside(found, kind, built["ingredients"]), "ingredients": built["ingredients"],
+                      "check builds": f"{said.state}: {said.text}"}
         sf.write(got.out / f"{kind}.wav", done.mix, done.rate, subtype="PCM_24")
         print(kind, json.dumps(rows[kind]), flush=True)
     (got.out / "figures.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
-    made = [kind for kind, row in rows.items() if "left out" not in row]
-    print(len(listening_set(got.out, made, got.reference, got.bad)["pairs"]), "pairs to hear")
     return 0
 
 
