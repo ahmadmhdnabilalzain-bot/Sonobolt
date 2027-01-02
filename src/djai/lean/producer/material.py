@@ -143,6 +143,33 @@ class Material:
         """The singer's take as it may be played (``take_clean.voice_take``): cleaned, moved to a return, or None."""
         return take_clean.voice_take(self, a, b)
 
+    @property
+    def hooks(self) -> dict:
+        """The two things "the hook" can mean, and whether they are the same places: ``words``, the line sung most (twice or
+        more); ``melody``, the sung passage ``tunes`` picks (what returns, in a chorus, sung strongly). The producer chooses."""
+        words, melody = None, None
+        lines = self.lyrics["lines"] if self.lyrics["by"] == "words" else []
+        if lines:
+            k = max(range(len(lines)), key=lambda i: len(lines[i]["places"]))
+            if len(lines[k]["places"]) > 1:
+                words = {"line": k + 1, "times": len(lines[k]["places"]), "places": lines[k]["places"]}
+        if tune := self.tunes.get("sung"):
+            melody = {"bars": tune["bars"], "where": tune.get("where") or [tune["from"]]}
+        same = None
+        if words and melody:                          # half of the line, somewhere, inside one telling of the melody
+            same = any(min(b, w + melody["bars"]) - max(a, w) >= (b - a) / 2 for a, b in words["places"] for w in melody["where"])
+        return {"words": words, "melody": melody, "same": same}
+
+    def _hook_rows(self) -> list[str]:
+        got = self.hooks
+        words, melody = got["words"], got["melody"]
+        if not (words and melody):
+            return []
+        places = ", ".join(f"{_bar(round(a, 2))}-{_bar(round(b, 2))}" for a, b in words["places"])
+        return [f"  two hooks, choose: by the words L{words['line']} (sung {words['times']} times) at bars {places}; by the melody "
+                f"bars {', '.join(map(str, melody['where']))} ({melody['bars']} bars long): "
+                + ("the same places" if got["same"] else "DIFFERENT places")]
+
     def _drums_said(self, part: str, a: float, b: float) -> str:
         got = self.take_drums(part, a, b)
         if got["state"] in ("ok", "not read"):
@@ -222,6 +249,7 @@ class Material:
                  + (f" ({g['hits']} {g['by']}, middle {g['shift_ms']:+.0f} ms)" if g.get("hits") else ""))
         moved += f"; more than {LOOK_MS} ms: check it by hand" if abs(g.get("shift_ms") or 0) > LOOK_MS else ""
         out = ["FACTS OF THE SONG",
+               *self._hook_rows(),
                f"  grid: {moved}",
                f"  beat line: {slips or 'no part slips 10 ms or more'}; off-beat sixteenths against the beat: {swing}",
                "  emotional peak: " + (f"bars {self.peak['from']} to {self.peak['to']} ({self.peak['why']})" if self.peak else "nothing is sung"),
