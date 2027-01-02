@@ -517,3 +517,26 @@ def test_a_splice_of_a_steady_recording_is_cut_out_again_and_nothing_is_stretche
     plain = ot.remake(mix, stems, beats, beats[::4], RATE, bpm=120, one_line=True)
     before = int(25 * RATE)                                                 # well before the splice: the same samples
     assert np.array_equal(made.stems["drums"][:before], plain.stems["drums"][:before])
+
+
+@pytest.mark.skipif(shutil.which("rubberband") is None, reason="rubberband command line not installed")
+def test_a_map_that_starts_before_the_recording_keeps_every_click_in_its_place():
+    """A song that runs in at another pace needs a grid that begins before the file does: the start is silence, and what is stretched there
+    still lands where the map says."""
+    rate, secs = 22050, 30
+    x = np.zeros(secs * rate)
+    clicks = np.arange(0.75, secs - 1, 0.5)
+    for a in clicks:
+        n = int(0.004 * rate)
+        x[int(a * rate) : int(a * rate) + n] += 0.6 * np.sin(2 * np.pi * 5000 * np.arange(n) / rate) * np.hanning(n)
+    mix = np.stack((x, x), axis=1).astype(np.float32)
+    out_t = np.arange(-2.0, secs + 1.0, 0.5)
+    src_t = out_t - np.interp(out_t, [0.0, 16.0], [0.9, 0.0])        # source second 0 plays 0.84 s in, and the pace differs up to second 16
+    done, info = ot.render({"mix": mix, "drums": mix}, out_t, src_t, rate, False)
+    assert info["method"] == "rubberband_timemap"
+    loud = np.abs(done["mix"][:, 0])
+    for a in clicks[:20]:
+        at = int(float(np.interp(a, src_t, out_t)) * rate)
+        near = loud[at - int(0.04 * rate) : at + int(0.04 * rate)]
+        assert near.max() > 0.15, f"no click at {at / rate:.2f} s"
+        assert abs(int(np.argmax(near > 0.15)) / rate - 0.04) < 0.012, f"the click at {at / rate:.2f} s is out of place"
