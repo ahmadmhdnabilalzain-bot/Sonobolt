@@ -60,7 +60,8 @@ def test_only_the_bars_the_recording_does_not_reach_are_filled():
 
 def test_nothing_is_added_where_the_recording_or_the_singer_leads_or_the_section_wants_no_lead():
     made = score(take("hook", "melody", "lead", 9, 17, 17), take("voice", "voice", "voice", 5, 13, 25))
-    assert hook_part.write(song(), plan(("drop", 17, 25, "none"), ("drop", 25, 33, "verses"), ("break", 33, 41, "none")), made) == []
+    unsure = song(figure={**FIGURE, "state": "unsure", "agree": 0.4}, tunes={})                  # nothing surely read
+    assert hook_part.write(unsure, plan(("drop", 17, 25, "none"), ("drop", 25, 33, "verses"), ("break", 33, 41, "none")), made) == []
     assert len(made["tracks"]) == 2
 
 
@@ -194,14 +195,33 @@ def test_the_biggest_drop_takes_the_played_melody_though_it_is_not_the_last(monk
     assert plays(made, 17, 25) == {hook_part.ON_INSTRUMENT: {"hook"}}
 
 
-def test_where_the_singer_leads_every_drop_the_instrument_answers_in_the_last(monkeypatch):
+def test_the_main_drop_plays_the_surely_read_hook_though_the_singer_leads_it(monkeypatch):
     sure(monkeypatch)
     made = score(take("voice", "voice", "voice", 5, 13, 17), take("voice 2", "voice", "voice", 5, 13, 33))
     said = hook_part.write(song(figure=None, tunes={"sung": SUNG}),
                            plan(("drop", 17, 25, "hook-lines"), ("break", 25, 33, "none"), ("drop", 33, 41, "hook-lines")), made)
     assert plays(made, 17, 25) == {"voice": {"take"}}
-    assert plays(made, 33, 41) == {"voice 2": {"take"}, hook_part.ANSWERS: {"gaps"}}
-    assert "gaps" in said[0][1]
+    assert plays(made, 33, 41) == {hook_part.ON_INSTRUMENT: {"hook"}}
+    assert next(t for t in made["tracks"] if t["name"] == "voice 2")["play"] == []
+    assert "main drop" in said[0][1] and "1 take of the singer left out" in said[0][1]
+
+
+def test_a_made_synth_does_not_take_the_singer_s_place(monkeypatch):
+    sure(monkeypatch)
+    monkeypatch.setattr(instrument_fit, "best", lambda material, **more: [{"sound": "synth.pluck_bright", "values": {}, "octave": 0,
+                                                                          "reason": "plucked"}])
+    made = score(take("voice", "voice", "voice", 5, 13, 17))
+    hook_part.write(song(figure=None, tunes={"sung": SUNG}), plan(("drop", 17, 25, "none")), made)
+    assert made["tracks"][0]["play"] == [{"take": [5, 13], "at": 17}]
+
+
+def test_in_the_main_drop_a_chop_stays_only_where_the_hook_rests():
+    chops = {"name": "voice chops", "part": "voice", "role": "voice",
+             "play": [{"take": [5, 5.25], "at": 33.25}, {"take": [5, 5.25], "at": 33}, {"take": [5, 5.25], "at": 34.75}]}
+    made = score(chops)
+    hook_part.write(song(), plan(("drop", 33, 41, "chops")), made)
+    assert made["tracks"][-1]["play"] == [{"tune": "riff", "octave": 1, "from": 33, "to": 41}]
+    assert [p["at"] for p in chops["play"]] == [33.25, 34.75]
 
 
 def test_the_renderer_plays_the_sung_hook_s_surely_read_notes_beside_a_figure_too(monkeypatch):

@@ -87,6 +87,12 @@ def test_a_synth_lead_alone_is_refused_for_a_played_hook():
     assert "drop 'drop' (bars 29 to 37)" in got and "synth" in got
 
 
+def test_a_surely_read_sung_hook_on_a_recorded_instrument_leads_a_drop():
+    played = {"name": "hook on an instrument", "sound": "zither.tranh", "role": "lead", "play": [{"hook": "lead", "from": 29, "to": 37}]}
+    got = faults(score_(tracks={"recording": None, "qanun": played, "voice": None}), song(hook_part="voice", sure=False))
+    assert "nothing of the song leads it" not in got
+
+
 def test_a_synth_over_the_recording_lies_well_under_it():
     assert "saw" not in faults(score_(tracks={"saw": {**SAW, "level": -10}}))
     assert "'saw' is only" in faults(score_(tracks={"saw": SAW}))
