@@ -2431,3 +2431,133 @@ def test_a_long_list_of_places_is_cut_at_8_and_says_how_many_more():
     said = checks._also([f"bar {k}" for k in range(1, 12)])
     assert said == " Others: " + "; ".join(f"bar {k}" for k in range(1, 9)) + "; and 3 more.", said
     assert checks._also([]) == "" and checks._also(["bar 3"]) == " Others: bar 3."
+
+
+def test_two_dead_gaps_two_clipped_places_two_clicks_and_two_takes_off_the_grid_are_all_named():
+    def gaps(mix):
+        out = mix.copy()
+        for bar in (12.5, 14.5):
+            out[int(_bar_s(bar) * RATE):int(_bar_s(bar + 0.5) * RATE)] = 0
+        return out
+    got = lines(_score(), ("gaps",), after=gaps)["gaps"]
+    assert "bar 14 (" in got.text, got
+
+    def clipped(mix):
+        out = mix.copy()
+        for bar in (12, 31):
+            at = int(_bar_s(bar) * RATE)
+            out[at:at + 400] = 1.0
+        return out
+    got = lines(_score(), ("clipping",), after=clipped)["clipping"]
+    assert "All: bars 12, 31." in got.text, got
+
+    def clicks(mix):
+        out = mix.copy()
+        for bar in (31.3, 43.3):
+            at = int(_bar_s(bar) * RATE)
+            out[at:at + 40] += np.where(np.arange(40) < 20, 0.7, -0.7)[:, None].astype(np.float32)
+        return np.clip(out, -0.9, 0.9)
+    got = lines(_score(), ("clicks",), after=clicks)["clicks"]
+    assert "All: bars 31, 43." in got.text, got
+
+    score = _score()
+    _named(score, "voice")["play"][0]["at"] = 9.03
+    _named(score, "voice")["play"][2]["at"] = 33.03
+    got = lines(score, ("voice_time",))["voice_time"]
+    assert got.state == "fault" and "bar 33 " in got.text, got
+
+
+def test_every_unsteady_bar_every_weak_drop_and_every_full_break_is_named():
+    def pump(mix):
+        out = mix.copy()
+        for bar in (22, 35):
+            out[int(_bar_s(bar) * RATE):int(_bar_s(bar + 1) * RATE)] *= 0.35
+        return out
+    got = lines(_score(), ("low_steady",), after=pump)["low_steady"]
+    assert "All: bars 22, 35." in got.text, got
+
+    score = _score()
+    for name in ("kick", "snare", "hats", "bass"):
+        t = _named(score, name)
+        t["play"] = [p for p in t["play"] if p.get("from") not in (21, 33)]
+    got = lines(score, ("drop_strongest",))["drop_strongest"]
+    assert "drop 1" in got.text and "drop 2" in got.text, got
+
+    score = _score()
+    score["sections"][6]["kind"], score["sections"][6]["name"] = "break", "break 2"
+    for name in ("kick", "snare", "hats", "bass"):
+        t = _named(score, name)
+        full = t["play"][-1 if name != "snare" else 1]
+        t["play"] += [{**full, "from": 29, "to": 33}, {**full, "from": 41, "to": 49}]
+    got = lines(score, ("breaks_lower",))["breaks_lower"]
+    assert "break (bar 29)" in got.text and "break 2, bar 41" in got.text, got
+
+
+def test_every_long_stretch_without_change_and_every_rushed_take_is_named(monkeypatch):
+    score = _score()
+    score["tracks"] = [t for t in score["tracks"] if t["name"] in ("kick", "hats")]
+    score["fx"] = []
+    _named(score, "kick")["play"] = [_play(FOUR, 1, 23), _play("x...............", 23, 49)]
+    _named(score, "hats")["play"] = [_play("..x...x...x...x.", 1, 23), _play("x.x.x.x.x.x.x.x.", 23, 49)]
+    got = lines(score, ("unchanged",))["unchanged"]
+    assert "from bar 23" in got.text and "22 bars from bar 1." in got.text, got
+
+    style = SimpleNamespace(tempo=SimpleNamespace(low=118, high=128, most_stretch=0.08), balance={})
+    monkeypatch.setattr(checks, "_style", lambda name, variant=None: style)
+    got = lines(_score(), ("tempo",))["tempo"]
+    assert "All: bars 9, 29, 33, 41." in got.text, got
+
+
+def test_the_score_alone_names_every_piece_that_may_carry_old_drums_and_every_lead_off_the_tune(monkeypatch):
+    from djai.lean.producer import take_clean
+
+    monkeypatch.setattr(take_clean, "judge", lambda material, part, start, end, **kw: {
+        "state": "fault" if (start, end) in ((9, 13), (21, 25)) else "ok", "share": 0.18, "quiet_share": 0.31 if (start, end) in ((9, 13), (21, 25)) else 0.0,
+        "under_db": -12.0, "hits_per_bar": 2.0, "flams": 0})
+    got = _from(_score())["old_drums"]
+    assert "song bars 9 to 13" in got.text and "song bars 21 to 25" in got.text, got
+    got = lines(_score(), ("old_drums_quiet",))["old_drums_quiet"]
+    assert "song bars 9 to 13" in got.text and "song bars 21 to 25" in got.text, got
+
+    monkeypatch.setitem(LEVELS, "riff", 0.05)
+    score = _score()
+    wrong = [[bar, step, length, pitch.replace("A", "A#").replace("C", "C#").replace("E", "F").replace("D", "D#").replace("G", "G#"), v]
+             for bar, step, length, pitch, v in HOOK]
+    for name, a in (("riff", 21), ("stabs", 33)):
+        score["tracks"].append({"name": name, "sound": "lead.standin", "why": "carries the song's hook",
+                                "play": [{"notes": wrong, "bars": 4, "from": a, "to": a + 8}]})
+    monkeypatch.setitem(LEVELS, "stabs", 0.05)
+    got = lines(score, ("melody_notes",))["melody_notes"]
+    assert "'riff'" in got.text and "'stabs'" in got.text, got
+
+
+def test_the_bars_where_voice_kick_and_bass_are_covered_are_all_named():
+    score = _score()
+    _named(score, "bass").pop("duck")
+    for play in _named(score, "bass")["play"]:
+        play["notes"] = [[k, step, 2, ROOTS[k - 1], 1.0] for k in range(1, 5) for step in (1, 5, 9, 13)]
+    got = lines(score, ("kick_bass",), edit=lambda t: t.update(bass=t["bass"] * 2.5))["kick_bass"]
+    assert "All: bars 21-28, 33-40." in got.text, got
+    got = lines(_score(), ("voice_masked",), edit=lambda t: t.update(chords=t["chords"] * 30))["voice_masked"]
+    assert "All: bars " in got.text, got
+
+    def against(tracks):
+        tracks["bass"] = tracks["kick"] * -0.8
+    got = lines(_score(), ("kick_phase",), edit=against)["kick_phase"]
+    assert "All: bars " in got.text, got
+    got = lines(_score(), ("flam",), edit=_bleed(1.2, late_s=0.028))["flam"]
+    assert "All: bars " in got.text, got
+
+
+def test_every_take_of_noise_brought_up_is_named():
+    noisy = SimpleNamespace(**{**vars(MATERIAL), "take": lambda part, a, b, bpm, stretch=1, pitch=0: (
+        _stereo(0.001 * _noise(len(_take(part, a, b, bpm)), 8)) if part == "voice" and a in (13, 21) else _take(part, a, b, bpm, stretch, pitch))})
+    score = _score()
+    _named(score, "voice")["play"] = [{"take": [5, 13], "at": 9}, {"take": [13, 17], "at": 29}, {"take": [21, 25], "at": 37}]
+
+    def lifted(tracks):
+        x = tracks["voice"]
+        for bar in (29, 37):
+            x[int(_bar_s(bar) * RATE):int(_bar_s(bar + 4) * RATE)] = _stereo(0.2 * _noise(int(_bar_s(bar + 4) * RATE) - int(_bar_s(bar) * RATE), 8))
+    got = checks.check(render(score, edit=lifted, material=noisy), score, noisy, only=("voice_present",))[0]
+    assert got.bar == 29 and "bar 37 (song bars 21 to 25)" in got.text, got
