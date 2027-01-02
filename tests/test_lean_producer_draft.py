@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from djai.lean.producer import agent, draft, score as scores, sound_registry, style_rules, styles
+from djai.lean.producer import agent, draft, forms, hook_part, instrument_fit, score as scores, sound_registry, style_rules, styles
 
 FORM = "built drops"
 
@@ -27,7 +27,8 @@ def song(chords=True):
         bpm=124.0, bars=120, key="G minor", cents=0, maqam=None, parts=parts, words=[], tunes={"hook": hook, "riff": hook},
         chords=[[b, ("Gm", "Cm", "Eb", "F")[b % 4]] for b in range(1, 121)] if chords else [], sections=sections, phrases=phrases,
         lyrics={"lines": places}, loops=[], kept=kept, song=None,
-        facts=lambda: {"bars": 120, "parts": parts, "tunes": ["hook", "riff"], "key": "G minor"})
+        facts=lambda: {"bars": 120, "parts": parts, "tunes": ["hook", "riff"], "key": "G minor"},
+        figure=None, maqam_cents=None, clean_take=lambda part, a, b, highpass=None: (a, b))
 
 
 def kick(key, chords, bpm, style, bass, line, material):
@@ -279,3 +280,47 @@ def test_a_stand_in_sound_does_not_take_over_the_old_sound_s_settings(monkeypatc
     made = track(got["score"], "kick")
     assert made["sound"] == "kick.punch" and "values" not in made
     assert any("kit.club_kick" in x["what"] and "settings" in x["why"] for x in got["not_known"])
+
+
+def read_figure():
+    """The stand-in song with its instrument figure surely read."""
+    material = song()
+    material.figure = {"part": "melody", "state": "sure", "agree": 1.0}
+    return material
+
+
+def sung_only():
+    """No figure read, but a clean loop of the singer."""
+    material = song()
+    material.loops = [{"bar": 9, "bars": 4, "strength": 1.0}]
+    return material
+
+
+def leading(score, section, voice):
+    """The tracks that lead the drop: the recorded hook, a lead instrument's riff, or the singer's hook."""
+    a, b, known, out = section["from"], section["to"], sound_registry.sounds(), []
+    for t in score["tracks"]:
+        for p in t.get("play") or []:
+            if "take" in p:
+                lo, hi = p["at"], p["at"] + (p["take"][1] - p["take"][0]) * p.get("stretch", 1)
+                leads = t.get("role") == "lead" or t["name"].startswith(hook_part.SUNG) or (voice == "hook-lines" and t.get("part") == "voice")
+            else:
+                lo, hi = p["from"], p["to"]
+                sound = t.get("sound", "")
+                leads = not sound.startswith("chop.") and (t.get("role") or getattr(known.get(sound), "role", None)) == "lead"
+            if leads and lo < b and hi > a:
+                out.append(t["name"])
+    return out
+
+
+@pytest.mark.parametrize("material", [read_figure, sung_only])
+@pytest.mark.parametrize("style", styles.names())
+@pytest.mark.parametrize("form", forms.names())
+def test_every_drop_of_every_form_and_style_has_something_that_leads(monkeypatch, form, style, material):
+    monkeypatch.setattr(instrument_fit, "best", lambda *a, **k: [])
+    got = draft.draft(material(), style, form, kick=kick, offers=proposer([]))
+    plan = {s["name"]: s for s in forms.plan(form, material(), "full", got["score"]["bpm"])["sections"]}
+    bare = [(s["name"], s["from"]) for s in got["score"]["sections"]
+            if s["kind"] == "drop" and not leading(got["score"], s, plan[s["name"]].get("voice"))]
+    assert bare == []
+    assert playable(got["score"], material()) == []

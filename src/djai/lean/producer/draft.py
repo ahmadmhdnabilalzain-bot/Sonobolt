@@ -22,7 +22,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import agent, buildups_fit, forms, kick_choice, pattern_tools, rhythm_choice, score as scores, sound_registry, style_rules, styles
+from . import agent, buildups_fit, forms, hook_part, kick_choice, pattern_tools, rhythm_choice, score as scores, sound_registry, style_rules, styles
 
 KICK = kick_choice.choose
 OFFERS = buildups_fit.offers
@@ -251,6 +251,22 @@ def _doubling(said: _Said, table, hook_takes: list) -> None:
     said.chose("hook doubling", "style", f"{sound}: the first the style lists; nothing chooses among them", [name])
 
 
+def _something_leads(said: _Said, material, plan: dict, score: dict) -> None:
+    """``hook_part`` fills every drop and hook section that has no hook. The song under the singer is not a hook, and a
+    verse sung over a drop does not lead it, so neither is shown to it as one."""
+    sections = [{k: v for k, v in s.items() if not (k == "voice" and s["kind"] == "drop" and v in ("verses", "more"))}
+                for s in plan["sections"]]
+    view = {**score, "tracks": [t for t in said.tracks if t.get("role") != "song"]}
+    had = len(view["tracks"])
+    lines = hook_part.write(material, {**plan, "sections": sections}, view)
+    said.tracks += view["tracks"][had:]
+    for what, why, names in lines:
+        if names:
+            said.chose(what, "hook_part", why, names)
+        else:
+            said.gap(what, "hook_part", why)
+
+
 def _voice_sends(said: _Said, table) -> None:
     """The style's sends for the singer, written out: the renderer gives them anyway, but the check reads the score."""
     names = [t["name"] for t in said.tracks if t.get("part") == "voice"]
@@ -369,6 +385,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
             t["fx"] = turns["voice_fx"]
     said.chose("borders", "section_turns", ", ".join(f"bar {x['at']:g} {x.get('way') or x.get('means')}" for x in turns["turns"]), names)
     _doubling(said, table, hook_takes)
+    _something_leads(said, material, plan, score)
     _voice_sends(said, table)
     _playable(said)
     _refused(said, material, score, "hook doubling")
