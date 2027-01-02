@@ -153,12 +153,20 @@ def _bars(a: float, b: float) -> str:
     return f"bars {a:g} to {b:g}"
 
 
-def _of_hook(track: dict, play: dict, figure) -> bool:
-    """A take whose song bars are, for half of it or more, bars where the figure plays."""
-    if figure is None or "take" not in play or track.get("part") in (*VOICE_PARTS, "drums", None):
+def _of_hook(track: dict, score: dict, material, play: dict, figure) -> bool:
+    """A take whose song bars are, for half of it or more, bars where the figure plays or, on a lead track, bars where a
+    recording can lead (``material.hook_places("record")``: the song's instruments alone)."""
+    if "take" not in play or track.get("part") in (*VOICE_PARTS, "drums", None):
         return False
     a, b = play["take"]
-    return sum(_over(a, b, w, w + figure.bars) for w in figure.where) >= (b - a) / 2
+    spans = [] if figure is None else [(w, w + figure.bars) for w in figure.where]
+    places = getattr(material, "hook_places", None)
+    if places is not None and _role(track, score) == "lead":
+        spans += [(x, y) for x, y, *_ in places("record")]
+    covered, end = 0.0, a
+    for x, y in sorted(spans):
+        covered, end = covered + max(0.0, min(y, b) - max(x, end)), max(end, min(y, b))
+    return b > a and covered >= (b - a) / 2
 
 
 # ---------------------------------------------------------------- what leads a drop
@@ -242,7 +250,7 @@ def _drops(score: dict, material, rules: dict, balance: dict) -> list[str]:
     for s in drops:
         a, b = s["from"], s["to"]
         here = [t for t in score["tracks"] if _plays(t, a, b)]
-        records = [(t, p) for t in here for p in _plays(t, a, b) if _of_hook(t, p, figure)]
+        records = [(t, p) for t in here for p in _plays(t, a, b) if _of_hook(t, score, material, p, figure)]
         singer = any(_sings(t, score) for t in here)
         real = any(_real(t) and any("tune" in p or p.get("hook") == "lead" for p in _plays(t, a, b)) for t in here)
         synths = [t["name"] for t in here if "sound" in t and _part(t, score) is None and _role(t, score) == "lead" and not _real(t)]

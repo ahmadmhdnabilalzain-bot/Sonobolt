@@ -362,3 +362,27 @@ def test_a_return_is_witnessed_as_sung_where_it_is_voiced_and_about_as_loud_as_t
     level = [-20.0] * 64 + [-33.0] * 32 + [-31.0] * 32 + [-20.0] * 96                             # bar 5 is 13 dB under the middle, bar 7 11
     assert tunes.witnessed({"bars": 2, "where": [1, 3, 5, 7]}, sung, level) == [1, 7]
     assert tunes.witnessed({"bars": 2, "where": [1]}, [None] * 32, [-90.0] * 32) == []
+
+
+def test_where_the_songs_instruments_stand_alone_is_read_from_the_levels():
+    bars = 64
+    sung = [not (k < 4 or 44 <= k < 52 or 20 <= k < 26) for k in range(bars)]
+    voice = [-20.0 if s else -117.0 for s in sung]
+    melody = [-30.0 if 20 <= k < 26 else -18.0 if 44 <= k < 52 else -20.0 for k in range(bars)]   # 21-27 is a quiet gap
+    music = [-15.0 if 8 <= k < 12 else -40.0 for k in range(bars)]
+    got = material.alone_stretches(sung, voice, {"melody": melody, "music": music})
+    assert got == [[45, 53, "melody"]]                                          # not the quiet gap, not the intro
+    end = [k < 60 for k in range(bars)]                                         # nothing else but the last four bars: they count
+    assert material.alone_stretches(end, [-20.0 if s else -117.0 for s in end], {"melody": [-20.0] * bars}) == [[61, 65, "melody"]]
+    assert material.alone_stretches(sung, [-45.0] * 40 + [-45.0] * 24, {"melody": melody}) == []   # his voice is there: no stretch
+
+
+def test_the_places_a_recording_can_lead_are_the_figures_and_the_instrumental_passages(loaded):
+    figure = tunes.Tune({"bars": 2, "from": 1, "where": [1, 9], "notes": [], "sure": 0.9, "basis": "", "part": "melody"})
+    m = replace(loaded, tunes={"riff": figure}, alone=[[45, 53, "melody"]])
+    assert m.hook_places("record") == [(1, 3, "melody"), (9, 11, "melody"), (45, 53, "melody")]
+    assert "the song's instruments alone: bars 45-53, melody part" in m.text()
+    sung = tunes.Tune({**figure, "part": "voice"})
+    assert replace(m, tunes={"riff": sung}, alone=[]).hook_places("record") == [] and isinstance(loaded.alone, list)
+    low = tunes.Tune({**figure, "part": "bass"})                      # a bass line is no place for a recording to lead
+    assert replace(m, tunes={"riff": low}, alone=[]).hook_places("record") == []
