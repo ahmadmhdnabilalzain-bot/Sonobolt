@@ -51,6 +51,18 @@ def _moved(points: list, a: float, b: float) -> list:
     return ([[1, *before[-1][1:]]] if before else []) + inside
 
 
+def _hearing(item: dict, names: set) -> dict:
+    """``item`` without the strip devices that listen to a track the window left out: they would have nothing to hear."""
+    if not isinstance(item.get("strip"), list):
+        return item
+
+    def kept(devices: list) -> list:
+        return [{**d, "steps": kept(d["steps"])} if isinstance(d.get("steps"), list) else d
+                for d in devices if not (isinstance(d.get("key"), str) and d["key"] not in names)]
+
+    return {**item, "strip": kept(item["strip"])}
+
+
 def window(score: dict, a: float, b: float) -> dict:
     """Remix bars a up to b of ``score`` as a score of its own."""
     tracks = []
@@ -61,7 +73,7 @@ def window(score: dict, a: float, b: float) -> dict:
         moves = {k: m for k, points in (t.get("moves") or {}).items() if (m := _moved(points, a, b))}
         tracks.append({**{k: v for k, v in t.items() if k != "moves"}, "play": plays, **({"moves": moves} if moves else {})})
     names = {t["name"] for t in tracks}
-    tracks = [{k: v for k, v in t.items() if not (k == "duck" and v.get("by") not in names)} for t in tracks]
+    tracks = [_hearing({k: v for k, v in t.items() if not (k == "duck" and v.get("by") not in names)}, names) for t in tracks]
     chords = score.get("chords") or []
     now = [c for c in chords if c[0] <= a]
     fx = []
@@ -73,7 +85,9 @@ def window(score: dict, a: float, b: float) -> dict:
             fx.append({**x, "from": _bar(max(x["from"], a) - a + 1), "to": _bar(min(x["to"], b) - a + 1)})
     sections = [{**s, "from": _bar(max(s["from"], a) - a + 1), "to": _bar(min(s["to"], b) - a + 1)}
                 for s in score.get("sections") or [] if min(s["to"], b) - max(s["from"], a) > 1e-6]
-    buses = {k: {**v, "tracks": [n for n in v["tracks"] if n in names]} for k, v in (score.get("buses") or {}).items()}
+    fx = [{**x, "but": [n for n in x["but"] if n in names]} if x.get("but") else x for x in fx]      # a track left out
+    buses = {k: _hearing({**v, "tracks": [n for n in v["tracks"] if n in names]}, names)
+             for k, v in (score.get("buses") or {}).items()}
     long = int(round(b - a))
     if long < sc.BARS[0]:                                  # the renderer plays no less: what follows the window is silent
         sections.append({"name": "past the window", "kind": "outro", "from": long + 1, "to": sc.BARS[0] + 1, "energy": 0.0})
