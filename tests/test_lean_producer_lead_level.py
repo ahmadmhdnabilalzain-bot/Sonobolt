@@ -70,7 +70,7 @@ def test_a_lead_that_stands_high_enough_is_not_moved():
 
 
 def test_a_lead_far_over_the_drums_is_brought_down_unless_the_style_lets_it_stand_alone(monkeypatch):
-    for share, down in ((14.0, 10.5), (19.0, 12.0)):
+    for share, down in ((14.0, 4.2), (19.0, 9.2)):
         score, parts = made(share)
         got = ll.lead_level(score, parts, R, DROP)
         assert got["moves"] == [{"step": "level", "track": "hook", "level_db": -down}] and not got["fault"]
@@ -110,19 +110,19 @@ def test_a_lead_with_notes_that_stays_short_takes_the_next_card_that_would_reach
     assert hook["sound"] == "synth.bright" and hook["play"] == score["tracks"][0]["play"]
 
 
-def test_first_the_covering_drums_give_way_then_the_lead_comes_up_to_3_5_db():
+def test_first_the_covering_drums_give_way_then_the_lead_comes_up_to_3_db():
     score, parts = made(1.0)
     got = ll.lead_level(score, parts, R, DROP)
     bell, level = got["moves"]
     assert bell["track"] == "clap" and bell["bell"] == {"hz": 2000.0, "db": -2.0, "q": 1.0}
     assert level["track"] == "hook" and 0 < level["level_db"] < 2.5 and not got["thin"]
-    assert got["after_db"] == pytest.approx(3.5, abs=0.15) and share_after(score, parts, got) == pytest.approx(3.5, abs=0.15)
+    assert got["after_db"] == pytest.approx(3.2, abs=0.15) and share_after(score, parts, got) == pytest.approx(3.2, abs=0.15)
 
 
 def test_the_raise_is_up_to_4_db_on_top_of_what_the_score_has():
     score, parts = made(0.0, drums=noise(8000, 14000), level=3.0)
     got = ll.lead_level(score, parts, R, DROP)
-    assert got["moves"] == [{"step": "level", "track": "hook", "level_db": 3.5}] and not got["fault"]
+    assert got["moves"] == [{"step": "level", "track": "hook", "level_db": 3.2}] and not got["fault"]
     score["tracks"][0]["moves"] = {"level": [[1, 0.0], [5, 3.0, "hold"], [9, 0.0, "hold"]]}       # 3 dB of the 4 are used
     got = ll.lead_level(score, parts, R, DROP)
     assert got["moves"] == [{"step": "level", "track": "hook", "level_db": 1.0}] and got["fault"]
@@ -297,11 +297,11 @@ def test_a_made_lead_with_notes_gets_the_synth_builder_s_double(monkeypatch):
 def test_the_band_stops_at_the_aim_unless_the_tone_still_falls_clearly():
     share = lambda g: 5.5 + g                                       # each dB of the band is a dB of the share
     gain, why = ll._band_gain(share, lambda g: 30.0)                # the tone does not care
-    assert gain == pytest.approx(-2.0, abs=0.11) and why == "stopped at the aim"
+    assert gain == pytest.approx(-2.3, abs=0.11) and why == "stopped at the aim"
     gain, why = ll._band_gain(share, lambda g: 30.0 - 2 * g)       # a louder band mends it: 2 dB a step
     assert gain == 0.0 and "still fell" in why
     gain, why = ll._band_gain(share, lambda g: 30.0 - 0.5 * g)     # too little to pay for it
-    assert gain == pytest.approx(-2.0, abs=0.11)
+    assert gain == pytest.approx(-2.3, abs=0.11)
     assert ll._band_gain(lambda g: 2.0 + g, lambda g: 30.0) == (0.0, "at the synth builder's level")
 
 

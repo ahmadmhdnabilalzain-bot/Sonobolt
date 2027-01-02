@@ -1,6 +1,7 @@
-"""What to do so that a drop's lead stands over the drums (the lead's rules of 1 January 2027): read above 500 Hz, as the
-checks read it (``standards.lead_role``, the louder of the lead tracks and the singer). At least 3 dB over, aim 3.5 so that
-the rendered file lands over 3, over 10 only a remark. Under 3:
+"""What to do so that a drop's lead stands over the drums (the lead's rules of 1 and 2 January 2027): read above 500 Hz on
+both channels, as the checks read it (``standards.lead_role``, the louder of the lead tracks and the singer). At least 3 dB
+over, and no more than 10. Only what is wrong is taken away: a short lead is raised to the near edge, 3, and a loud one is
+lowered to the near edge, 10, each with ``MARGIN_DB`` for the error of the estimate. Under 3:
 
 1. level: up to 2 dB out of the drums and chords where they cover the lead at its strongest band between 1 and 4 kHz,
    then the lead up, at most 4 dB on top of the level the score has;
@@ -16,7 +17,7 @@ raised or added where the singer sings. A drop the singer leads is left alone. S
 fault.
 
 A lead with notes that stays short takes another sound instead: the lead sounds that would reach 3 on these notes are
-named (``cards``) and the first is taken. A lead more than 10 dB over the drums is brought down to the aim, at most 12 dB
+named (``cards``) and the first is taken. A lead more than 10 dB over the drums is brought down to 10, at most 12 dB
 (the drums are the energy), unless the style's rules say ``lead_alone``. Loudness of parts is read on both channels
 (``standards.part_power``).
 
@@ -40,7 +41,8 @@ from . import doubling, engineer, gate, instrument_fit, sound_registry, standard
 from .render_mix import loudness
 
 RATE = 44_100
-WANT_DB = 3.5                          # the floor is the standard's 3 dB
+MARGIN_DB = 0.2                        # past the near edge, for the estimate's error against the render
+WANT_DB = 3.0 + MARGIN_DB              # the floor is the standard's 3 dB
 CUT_STEPS_DB = (0.5, 1.0, 1.5, 2.0)
 RAISE_MOST_DB, LOWER_MOST_DB = 4.0, 12.0        # on top of the level the score has, in this drop
 CARD_ROOM_DB = 0.5                     # another sound is named only where it would stand this much over the floor
@@ -344,7 +346,7 @@ def lead_level(score: dict, parts: dict, rate: int, drop: dict, material=None, *
         return answer | {"say": f"{name}: the singer leads: left alone."}
     low, high = standards.standard("lead_over_drums")["low"], standards.standard("lead_over_drums")["high"]
     if share > high + 0.05 and not _stands_alone(score):           # the drums are the energy: the lead comes down
-        down = round(min(share - WANT_DB, LOWER_MOST_DB), 1)
+        down = round(min(share - (high - MARGIN_DB), LOWER_MOST_DB), 1)
         answer["moves"] = [{"step": "level", "track": n, "level_db": -down} for n in groups["lead"]]
         answer["after_db"] = round(share - down, 1)
         answer["steps"] = [{"step": "level", "share_db": answer["after_db"]}]
