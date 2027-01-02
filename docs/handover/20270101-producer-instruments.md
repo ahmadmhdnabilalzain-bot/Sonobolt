@@ -519,3 +519,18 @@ standards fitted on whole mixes already read both channels.
 reach 3 on its notes named, and takes the first; since the renderer evens each track's loudness, sounds are compared at
 equal loudness. Reggaeton 44: no sound reaches 3 on that melody (the nearest, lead.flute, about -1.8 dB), so the made
 partner is added: -5.3 -> +2.1 dB, still an open fault. Its drums stand heavy over any single sound on those notes.
+
+### The same drafts again under these rules (2 January 2027; real renders, nobody has listened)
+
+| Draft | Lead over drums, both channels | What `lead_level` did | third_octaves (limit 35) | limiter, dB |
+|---|---|---|---|---|
+| house 99 | +7.8 | nothing | 3.8 | 2.4 |
+| house 100 | +4.8 / +4.9 | nothing (read on mono it stood at +2.8) | 8.3 | 3.8 |
+| Afro house 66 / 100 | singer leads | left alone | 6.8 / 33.8 | 5.0 / 1.5 |
+| amapiano 100 | singer leads | left alone | 31.1 | 0.5 |
+| future rave 66 | +18 to +21 | lead down 12 dB: +6 to +9 | 15.8 -> 26.2 | 0.0 |
+| future rave 99 | +18 to +21 | lead down 12 dB: +6 to +9 | 12.8 -> 31.1 | 0.0 |
+| reggaeton 44 | -5.3 | cuts, lead +4, synth.pluck_bright beside it: +2.1, open fault | 26.6 -> 19.4 | 0.0 |
+
+Bringing the future rave lead down costs tone: the drops lie further from the releases afterwards, still inside the
+limit. The 12 dB is the most one answer takes.
