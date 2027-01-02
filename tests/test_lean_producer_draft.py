@@ -889,6 +889,16 @@ def test_an_offer_with_a_fault_is_written_and_the_fault_said():
     assert len(said.tracks) == 3 and [x["why"].endswith("falls 27 dB") for x in said.not_known] == [True] * 3
 
 
+def test_only_pieces_of_a_bar_or_less_are_called_chops():
+    said = draft._Said()
+    drop = {"name": "drop", "kind": "drop", "from": 17, "to": 25, "plays": [], "takes": [
+        {"part": "voice", "take": [9, 15], "at": 17}, {"part": "voice", "take": [9, 10], "at": 23},
+        {"part": "voice", "take": [9, 9.5], "at": 24}]}
+    draft._takes(said, {"sections": [drop]})
+    got = {t["name"]: [p["at"] for p in t["play"]] for t in said.tracks}
+    assert got == {"voice in drops": [17], "voice chops": [23, 24]}
+
+
 def test_the_style_s_rules_read_a_score_that_holds_a_rhythm_track():
     score = drafted("afro_house")["score"]
     score["tracks"].append({"name": "saidi layer", "rhythm": "saidi", "play": [{"from": 9, "to": 17}]})

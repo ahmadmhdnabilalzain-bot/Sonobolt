@@ -141,7 +141,7 @@ def _on_the_grid(rows: list, singer: bool) -> list:
 
 
 def _takes(said: _Said, plan: dict) -> tuple[list, list]:
-    """The form's takes as tracks: the singer (chops in a drop), the song's tune where it leads, the song under the singer."""
+    """The form's takes as tracks: the singer (his lines and his chops in a drop), the song's tune where it leads, the song under the singer."""
     rows, hook_takes = {}, []
     for s in plan["sections"]:
         for t in s["takes"]:
@@ -153,7 +153,8 @@ def _takes(said: _Said, plan: dict) -> tuple[list, list]:
             clip = {k: v for k, v in t.items() if k not in ("part", "highpass")}
             cut = t.get("highpass")
             if t["part"] == "voice":
-                key = ("voice chops" if s["kind"] == "drop" else "voice", t["part"], "voice")
+                chop = (t["take"][1] - t["take"][0]) * t.get("stretch", 1) <= 1 + 1e-6
+                key = (("voice chops" if chop else "voice in drops") if s["kind"] == "drop" else "voice", t["part"], "voice")
             elif "lead" in s["plays"]:
                 key = ("hook", t["part"], "lead")
                 hook_takes.append(clip)
