@@ -248,6 +248,31 @@ release range at 63 Hz is -12 to -3.9):
   a clap and a snare at full -19.6, both at -2.5 dB -21.6, which is what is laid.
 - Nobody has heard any of it.
 
+## Steadiness of the beat (2 January 2027)
+
+checks' `pulse` (onsets one beat later look alike) on the drums alone, 16 bars, the set the draft picks for songs 66 (at
+125), 41 (130) and 99 (124), before → after the groove change. Released remixes' drums read 0.67 to 0.95; under 0.50 is a
+fault, under 0.60 a remark (the lead's rule for club, house, Afro house, future rave).
+
+| style | 66 | 41 | 99 |
+| --- | --- | --- | --- |
+| club | 0.61 → 0.63 | 0.47 → 0.80 | 0.29 → 0.60 |
+| house | 0.54 → 0.78 | 0.63 → 0.81 | 0.34 → 0.74 |
+| Afro house | 0.18 → 0.79 | 0.42 → 0.83 | 0.42 → 0.85 |
+| future rave (no groove drums) | 0.87 | 0.87 | 0.86 |
+
+- **Cause** (club at 128, one change at a time): the drummer's hat line, different on every beat, and his timing, different
+  on every beat; then the clap on 2 and 4 (kick and clap alone read 0.47 to 0.69: the figure averages linear frequency
+  bins, so the kick counts little). Humanised strength and the rotation of takes were not the cause (0.03 at most).
+- **Change** (`groove_maker.groove`): the one beat his bars most often play, on every beat of a 4-bar phrase, his own last
+  beat at its end. Plainer than a drummer; nobody has heard it.
+- A clap 3 dB lower would add 0.02 to 0.07 in club. Not done: a balance change.
+- Released figures are from split drum stems of finished masters, ours from rendered drum tracks: not the same thing.
+
+**The body check.** `kick_choice.body_at_200` / `judge_body`: 200 ms after the strike, fault under -10 dB, remark under
+-7, for club, house and future rave (a released kick reads about -1, n=1). The chooser's house kick was a fault by it
+(-10.9 dB at A); it now rings a little longer.
+
 ## Which drums a song gets (2 January 2027)
 
 Two customers must not get the same drums (the lead's rule). `drum_sets.choose(style, drum_sets.card(material))`; the draft
