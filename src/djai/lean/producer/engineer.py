@@ -45,6 +45,7 @@ SIDE_STEP_DB, SIDE_MOST_DB, SIDE_Q = 6.0, -24.0, 4.32     # a third octave's sid
 FLOOR_SPARE_DB, FLOOR_MOST_DB = 0.2, 2.0      # the master down for a floor: what is missing and this, this at most
 FLOOR_CLIP_DB = 3.0                          # or the drum bus clipped this much less, which is where the peaks go
 SUSTAIN_UP_DB, SUSTAIN_DUCK_DB = 1.5, 5.0    # what sustains, up where too little stands between the kicks, ducked this deep
+CLEAR_LEAST = 0.50                     # a singer brought down from far over the drums stays at least this clear (the lead)
 VOICE_MOST_DB = 6.0                    # the most the singer comes up in one step where he leads under the drums
 VOICE_PASSES = 2                       # a level move eases in, so one step can fall short of the near edge: one more
 LOW_ROOM_HZ, LOW_ROOM_DB, LOW_CUT_MOST_DB = 110.0, 4.0, 3.0   # the bass under the kick; the most off one low part
@@ -1138,8 +1139,8 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, fi
     first_attack, blocked = _attack_of(got), set()
     refused, start_levels = set(), {t["name"]: float(t.get("level", 0.0)) for t in score.get("tracks") or []}
 
-    def cost(new_got, new_faults):               # read against the start, so that small losses do not add up over the steps
-        return worse(start_got, new_got, free=("loudest 8 bars",) if _cures_a_floor(faults, new_faults) else ())
+    def cost(new_got, new_faults, free=()):      # read against the start, so that small losses do not add up over the steps
+        return worse(start_got, new_got, free=(*free, *(("loudest 8 bars",) if _cures_a_floor(faults, new_faults) else ())))
     trials = rounds - 1 - (1 if rounds >= 5 else 0)   # the last rounds are kept for the limiter's cap and the build's step
     lead = []
     # where a tune lies under the drums, the lead's order: the drum peaks first, the tune second (``lead_level``), loudness last
@@ -1310,7 +1311,8 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, fi
     again, said = cap_the_lead(score, got)
     if said:
         new_got, new_faults, new_rendered = look(again)
-        if why := cost(new_got, new_faults):
+        clear = new_got["five"].get("singer clarity")            # a singer far over the drums may give up some clarity
+        if why := cost(new_got, new_faults, free=("singer clarity",) if clear is not None and clear >= CLEAR_LEAST else ()):
             told.append(f"remark: {said[0]} was not kept, it would have cost {why}")
         elif not _floors_broken(faults, new_faults):
             score, got, faults, rendered = again, new_got, new_faults, new_rendered

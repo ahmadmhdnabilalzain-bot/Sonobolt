@@ -1517,3 +1517,11 @@ def test_what_sustains_comes_up_ducked_under_the_kick_before_anything_else_is_ra
 def test_afro_house_is_accepted_quieter_without_a_remark(style, lufs, said):
     found = [f for f in standards.judge({"style": style}, _got([_drop("drop 1", lufs)])) if f["id"] == "loudness"]
     assert ["remark" if f.get("remark") else "fault" for f in found] == said
+
+
+@pytest.mark.parametrize("clear, kept", [(0.62, True), (0.45, False)])
+def test_a_singer_far_over_the_drums_is_brought_down_while_his_words_stay_clear(monkeypatch, clear, kept):
+    monkeypatch.setattr(engineer, "cap_the_lead", lambda score, got: ({**score, "capped": True}, ["drop 1: voice -3 dB"]) if not score.get("capped") else (score, []))
+    monkeypatch.setattr(engineer, "figures", lambda score, got, rendered: {"singer clarity": clear if score.get("capped") else 0.8})
+    got = engineer.improve(copy.deepcopy(SCORE), _material(harsh_db=12.0), render_it=_desk)
+    assert got["score"].get("capped", False) is kept, got["notes"]
