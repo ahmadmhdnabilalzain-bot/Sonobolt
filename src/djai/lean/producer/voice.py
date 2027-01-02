@@ -705,7 +705,7 @@ def _place(x: np.ndarray, plan: list[tuple], n: int, pitch: float) -> np.ndarray
 
 
 def take(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, pitch: float = 0.0, *, fit: str = "auto",
-         fade: tuple = (0.0, 0.0), raw: bool = False, tune: bool = False) -> np.ndarray:
+         fade: tuple = (0.0, 0.0), raw: bool = False, tune: bool = False, margins: tuple = (0, 0)) -> np.ndarray:
     """Song bars ``a`` to ``b`` of one part at the remix's tempo: exactly ``frames_of(a, b, bpm, stretch)`` frames.
     A voice comes cleaned and with no word left in half at the ends (``remarks`` says where an end falls badly).
     ``fit``: "whole" stretches it as one, "phrases" puts phrase by phrase back on the grid, "lines" does the same but splits
@@ -713,12 +713,15 @@ def take(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, 
     of the voice's own speed and "phrases" past it. ``fade``: beats of the remix to come in and to go out over, as the
     score gives them. ``raw``: as the splitter gave it, stretched whole. ``tune``: notes clearly out are corrected
     (``voice_tune``; left alone when unsure). Where a voice is stretched whole and the engine moves the first syllable by
-    6 ms or more (60 at most), the take is cut that much over, so that the syllable lands on its place."""
+    6 ms or more (60 at most), the take is cut that much over, so that the syllable lands on its place. ``margins``:
+    frames of the remix to give as well before ``a`` and after ``b``, cut from the same stretched audio (``laid``), so
+    that what lies between is the same to the sample; not given where phrases are re-placed."""
     if not b > a or not bpm > 0 or stretch not in (0.5, 1, 2):
         raise ValueError(f"take needs a < b, a tempo and a stretch of 0.5, 1 or 2, not {a}, {b}, {bpm}, {stretch}")
     if not -PITCH <= pitch <= PITCH:
         raise ValueError(f"pitch is -{PITCH:g} to {PITCH:g} semitones, not {pitch}")
     n, speed, placed = _how(song, part, a, b, bpm, stretch, fit)
+    before, after = (0, 0) if placed else margins
     lo, hi = song.at(a), song.at(b)
     pad = int(_s(PAD_S) * speed)
     first, last = int(round(lo)) - pad, int(round(hi)) + pad
@@ -760,8 +763,9 @@ def take(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, 
                 moved = shift(x[int(round(lo)):int(round(hi))], _slice(made, start, start + n), onset - lo, 1 / speed)
                 if moved is not None and _s(0.006) <= abs(moved) <= min(_s(0.06), start):
                     start += int(moved)
-        out = _slice(made, start, start + n)
-    least = (EDGE_S, EDGE_S) if not voiced else (FADE_IN_S if _quiet(song, lo, lo + _s(FADE_IN_S)) else TIGHT_S, FADE_OUT_S)
+        out = _slice(made, start - before, start + n + after)
+    least = (EDGE_S, EDGE_S) if not voiced else (FADE_IN_S if before >= _s(FADE_IN_S) or _quiet(song, lo, lo + _s(FADE_IN_S)) else TIGHT_S,
+                                                 FADE_OUT_S)
     return fade_edges(out, *(max(_s(own), int(round(beats * 60.0 * RATE / bpm))) for own, beats in zip(least, fade)))
 
 
@@ -796,18 +800,32 @@ def _quiet(song, a: float, b: float) -> bool:
 
 
 def laid(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, pitch: float = 0.0, play=None, **how) -> tuple[np.ndarray, int]:
-    """A take as the desk lays it: ``(audio, frames it begins before its place)``. Where nothing else sounds there, the song
-    is read ``LEAD_S`` before ``a`` and ``FADE_OUT_S`` past ``b``, so that the fades lie outside the words; ``a`` and ``b``
-    themselves stay where they were, to the sample. ``play``: what reads a take (``material.take``; else ``take``)."""
-    bar = 4 * 60.0 * RATE / song.bpm
-    lo, hi = song.at(a), song.at(b)
-    pre = LEAD_S * RATE / bar
-    pre = pre if part in VOICES and a - pre >= 1 and _quiet(song, lo - _s(LEAD_S), lo) else 0.0
-    post = FADE_OUT_S * RATE / bar
-    post = post if part in VOICES and b + post <= song.bars + 1 and _quiet(song, hi, hi + _s(FADE_OUT_S)) else 0.0
-    read = play or (lambda *args, **kwargs: take(song, *args, **kwargs))
-    x = read(part, a - pre, b + post, bpm, stretch=stretch, pitch=pitch, **how)
-    return x, int(round(pre * 4 * 60.0 * RATE / bpm * stretch))
+    """A take as the desk lays it: ``(audio, frames it begins before its place)``. Where nothing else sounds there, it is
+    given ``LEAD_S`` before ``a`` and ``FADE_OUT_S`` past ``b``, so that the fades lie outside the words. The stretch, and
+    where it puts the words, is decided by ``a`` and ``b`` alone: between them it is ``take`` to the sample. ``play``:
+    what reads a take (``material.take``). Where it is not this module's reading of this song (a stand-in), or the song
+    cannot be read so, its plain take comes back with nothing before it."""
+    plain = None if play is None else play(part, a, b, bpm, stretch=stretch, pitch=pitch, **how)
+    try:
+        n, speed, placed = _how(song, part, a, b, bpm, stretch, how.get("fit", "auto"))
+        lo, hi = song.at(a), song.at(b)
+        bar = 4 * 60.0 * RATE / song.bpm
+        before = int(round(LEAD_S * RATE / speed)) if part in VOICES and not placed and a - LEAD_S * RATE / bar >= 1 \
+            and _quiet(song, lo - _s(LEAD_S), lo) else 0
+        after = int(round(FADE_OUT_S * RATE / speed)) if part in VOICES and not placed and b + FADE_OUT_S * RATE / bar <= song.bars + 1 \
+            and _quiet(song, hi, hi + _s(FADE_OUT_S)) else 0
+        if not before and not after and plain is not None:
+            return plain, 0
+        wide = take(song, part, a, b, bpm, stretch, pitch, margins=(before, after), **how)
+    except (AttributeError, KeyError, TypeError):                       # a song that is only a stand-in
+        if plain is None:
+            raise
+        return plain, 0
+    if plain is not None:
+        inside = slice(_s(FADE_IN_S), max(len(plain) - _s(FADE_OUT_S), _s(FADE_IN_S)))
+        if len(wide) != len(plain) + before + after or not np.allclose(wide[before:before + len(plain)][inside], plain[inside], atol=1e-4):
+            return plain, 0                                             # what reads the take is something else
+    return wide, before
 
 
 def cut_clean(song, a: float, b: float) -> bool:
