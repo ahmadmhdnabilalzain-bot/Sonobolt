@@ -29,6 +29,9 @@ from . import agent, bass_line, buildups_fit, chord_body, drum_sets, engineer, f
 
 PHRASED = "bass.log"              # a style whose bass is a log drum plays its own phrases, not the song's bass line
 LOWEST = 28                       # E1: the lowest note of a phrased bass
+KICK_CLIP = {"kind": "clip", "relative": True, "ceiling_db": -4, "knee_db": 3}  # the soft kick under a log drum: its own peaks
+LONG_MIX_IN, MIX_BARS = 16, 8     # a mix-in this long has the low end from its ninth bar (the lead's rule on the owner's wish)
+MIX_IN_SOFT = 0.85                # how hard the log drum knocks there against its usual (our judgement)
 SUNG_ENERGY = 0.4                 # the quietest phrase a section with a bass takes (our judgement)
 KICK = kick_choice.choose
 OFFERS = buildups_fit.offers
@@ -213,35 +216,55 @@ def _degree(chord: str, degree: str) -> int:
     return note - 12 if degree.startswith("-") and note - 12 >= LOWEST else note
 
 
-def _phrased_bass(said: _Said, table, material, plan: dict, chords: list) -> str:
+def _enters(plan: dict) -> float | None:
+    """The bar at which the low end comes into a mix-in of ``LONG_MIX_IN`` bars or more (the owner wants it running through
+    the song; a DJ mixes over the first eight), else None."""
+    first = []
+    for s in plan["sections"]:
+        if s.get("job") != "mix-in":
+            break
+        first.append(s)
+    return first[0]["from"] + MIX_BARS if first and first[-1]["to"] - first[0]["from"] >= LONG_MIX_IN else None
+
+
+def _phrased_bass(said: _Said, table, material, plan: dict, chords: list, rows: list) -> str:
     """The bass of a style that writes it from its own phrases (amapiano's log drum): one track, in every section with a bass
     a phrase of its energy over the score's chords, none in a build, the bars before a drop left empty. Which phrase comes
-    where is the song's own number, so that two songs do not knock alike; the last drop takes the "last drop" phrase. The
-    track's name."""
+    where is the song's own number, so that two songs do not knock alike; the last drop takes the "last drop" phrase. In a long
+    mix-in it enters at the ninth bar with its thinnest phrase, soft, and that section's row in ``rows`` says so. The track's
+    name."""
     number, gap = styles._number(material), int(table.bass.get("out_before_drop", 0))
     played = [s for s in plan["sections"] if "bass" in s["plays"] and s["kind"] != "build"]
     last = next((s for s in reversed(played) if s["kind"] == "drop"), None)
     heard = [(at, name) for at, name in chords if name != "N"] or [(1, "C")]
     plays, used = [], []
-    for k, s in enumerate(played):
+    enter = _enters(plan)
+    thinnest = min((c for c in table.patterns("bass", SUNG_ENERGY) if c.name != "tease"),
+                   key=lambda c: len(c.notes) / c.bars, default=None)
+    low = [s for s in plan["sections"] if enter and thinnest and s.get("job") == "mix-in" and "bass" not in s["plays"] and s["to"] > enter]
+    for s in sorted(low + played, key=lambda s: s["from"]):
+        k = next((i for i, x in enumerate(played) if x is s), 0)
+        soft, a = (MIX_IN_SOFT, max(s["from"], enter)) if any(x is s for x in low) else (1.0, s["from"])
         energy = max(s["energy"], SUNG_ENERGY)          # a quiet break still has the singer over it: a verse phrase, no tease
         found = table.patterns("bass", energy) or table.patterns("bass", 0.6)
         solo = [c for c in found if s is last and c.name.startswith("last drop")]
         rest = [c for c in found if not c.name.startswith("last drop")] or found
-        clip = solo[0] if solo else rest[(number + k) % len(rest)]
-        bars = s["to"] - s["from"]
+        clip = thinnest if soft < 1 else solo[0] if solo else rest[(number + k) % len(rest)]
+        bars = s["to"] - a
         before_drop = s["kind"] != "drop" and any(n["from"] == s["to"] and n["kind"] == "drop" for n in plan["sections"])
         end = bars - (gap if before_drop else 0)
         notes = []
         for bar in range(end):
             for b, step, length, degree, velocity in clip.notes:
                 if (b - 1) % clip.bars == bar % clip.bars:
-                    at = s["from"] + bar + (step - 1) / 16
+                    at = a + bar + (step - 1) / 16
                     chord = next((name for where, name in reversed(heard) if where <= at + 1e-6), heard[0][1])
-                    notes.append([bar + 1, step, min(length, (end - bar) * 16 - step + 1), _degree(chord, degree), velocity])
+                    notes.append([bar + 1, step, min(length, (end - bar) * 16 - step + 1), _degree(chord, degree), round(velocity * soft, 2)])
         if notes:
-            plays.append({"notes": notes, "bars": bars, "from": s["from"], "to": s["to"]})
-            used.append(f"{s['name']}: {clip.name}")
+            plays.append({"notes": notes, "bars": bars, "from": a, "to": s["to"]})
+            used.append(f"{s['name']}: {clip.name}" + (f" from bar {a:g}, soft" if soft < 1 else ""))
+            if soft < 1:
+                next(r for r in rows if r["from"] == s["from"])["why"] = f"the low end comes in at bar {a:g} (bar 9 of the mix-in), thin"
     sound = _sound(said, table.bass["sound"], "bass sound", scores.USUAL_NOTES["bass"])
     name = said.add({"name": "log drum" if sound.startswith(PHRASED) else "bass", "sound": sound, "role": "bass", "play": plays})
     said.chose("bass", "style", "; ".join(used), [name])
@@ -782,7 +805,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     own = None
     if table.bass["sound"].startswith(PHRASED) and score["chords"]:     # the style's bass is its own instrument and phrases
         del score["bass_line"]
-        own = _phrased_bass(said, table, material, plan, score["chords"])
+        own = _phrased_bass(said, table, material, plan, score["chords"], score["sections"])
     else:
         said.chose("bass", "bass_line", "the song's own, written when the studio plays" + (f"; out for {gap} bars before a drop" if gap else ""))
     words = [[w["from"], w["to"]] for w in material.words] or [p for line in material.lyrics["lines"] for p in line["places"]]
@@ -806,6 +829,9 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
         drum = next((t for t in said.tracks if t["name"] == "kick"), None)
         if drum is not None:
             drum.update({"values": chosen["values"], "level": chosen["level"]})
+            if own:             # the kick is soft under a log drum, and on song 99 it held half of the drop's highest peaks
+                drum["strip"] = [dict(KICK_CLIP)]
+                said.chose("kick peaks", "style", f"clipped {-KICK_CLIP['ceiling_db']} dB under its own on its track", ["kick"])
         answer = f"{chosen['sound']} on {chosen.get('note')}" + "".join(f"; {f}" for f in chosen.get("faults") or [])
         if chosen.get("bass_level") is not None:
             answer += f"; bass level {chosen['bass_level']:g}" + ("" if own else " not written: bass_line sets its own")
