@@ -1462,3 +1462,23 @@ def test_a_round_with_one_move_that_breaks_a_floor_keeps_the_other_three(monkeyp
     got = engineer.improve(copy.deepcopy(SCORE), _material(harsh_db=12.0), rounds=6, render_it=lambda s, m: _desk(copy.deepcopy(SCORE), m))
     assert sorted(got["score"]["marks"]) == ["lift", "shelf", "trim"], got["notes"]
     assert any(n.startswith("not kept: bad would have broken a floor (attack)") for n in got["notes"]), got["notes"]
+
+
+def test_the_level_between_the_kicks_against_on_them_over_the_loudest_8_bars():
+    bpm, bars = 120, 16
+    t = np.arange(int(bars * 240 / bpm * RATE)) / RATE
+    beat = t % (60 / bpm)
+    kick = np.sin(2 * np.pi * 60 * t) * np.exp(-beat / 0.04) * (beat < 0.12)
+    bed = 0.1 * np.sin(2 * np.pi * 330 * t)
+    quiet_half = np.where(t < bars * 240 / bpm / 2, 0.2, 1.0)                  # the loudest 8 bars are the last
+    dry = (kick * quiet_half).astype(np.float32)
+    full = ((kick + bed) * quiet_half).astype(np.float32)
+    mono = lambda x: np.repeat(x[:, None], 2, 1)
+    assert standards.between_kicks(mono(dry), RATE, bpm) < -30
+    assert standards.between_kicks(mono(full), RATE, bpm) == pytest.approx(standards.between_kicks(mono(full[len(t) // 2:]), RATE, bpm), abs=0.5)
+    assert -20 < standards.between_kicks(mono(full), RATE, bpm) < -8
+    assert standards.between_kicks(mono(bed.astype(np.float32)), RATE, bpm) is None, "no kick, nothing to read"
+    got = standards.measure({"bpm": bpm, "sections": [], "tracks": [{"name": "kick", "sound": "kick.punch"}]},
+                            types.SimpleNamespace(rate=RATE, mix=mono(full), tracks={"kick": mono(full)}, at=lambda b: int((b - 1) * 2 * RATE),
+                                                  report={"tracks": {"kick": {"role": "kick"}}}))
+    assert any("between the kicks" in n for n in standards.notes(got))
