@@ -209,6 +209,8 @@ def make(events: Sequence[Event], rate: int, values: dict, *, entry: dict, folde
         x = _load(str(every[pack].path(file, folder)), rate, cents, entry["role"] in CENTRED)
         if entry["role"] == "snare":                     # claps too: no tips far over the hit (a stray one in a recording)
             x = drum_maker.tame(x, rate)
+        if entry.get("clap"):                            # every clap at one loudness, so that one stands in for another
+            x = drum_maker.set_loud(x, rate)
         parts.append((max(0, int(round(ev.start * rate))), _decayed(x, values.get("decay", 1.0), rate), gain))
     out = np.zeros((max((at + len(x) for at, x, _ in parts), default=0), 2), np.float32)
     starts = sorted({at for at, _, _ in parts})
@@ -240,7 +242,7 @@ def _register() -> None:
     for name, e in table().items():
         licences = sorted({every[p].files[f].license for p, f in files_of(e)})
         sound_registry.register(Sound(
-            name=name, kind="drum", role=e["role"], words=e["words"], make=partial(make, entry=e),
+            name=name, kind="drum", role=e["role"], words=e["words"], make=partial(make, entry={**e, "clap": "clap" in name}),
             licence=f"{', '.join(licences)} ({', '.join(sorted({p for p, _ in files_of(e)}))})", params=PARAMS,
             ready=partial(_here, e)))
 
