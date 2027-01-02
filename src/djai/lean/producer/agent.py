@@ -178,6 +178,7 @@ def read(answer: str) -> dict:
     out["decisions"] = _decisions(said.get("decisions"))
     out["needs"] = [str(x) for x in said.get("needs") or []] if isinstance(said.get("needs"), list) else []
     out["content"] = said.get("content") is True
+    out["on_base"] = said.get("on_base") is True
     return out
 
 
@@ -381,12 +382,12 @@ def _vocal_plan(material, bpm: float = 0, plan: str = "") -> str:
     return voice.tool(material, bpm=bpm, plan=plan)
 
 
-def _form(material, name: str = "", length: str = "", bpm: float = 0) -> str:
-    """name, length (radio, full, extended), bpm: the whole-song forms, or with a name one fitted to this song: sections, jobs,
-    the singer's takes."""
+def _form(material, name: str = "", length: str = "", bpm: float = 0, style: str = "") -> str:
+    """name, length (radio, full, extended), bpm, style: the whole-song forms (with a style, its own arrangements first), or with
+    a name one fitted to this song: sections, jobs, the singer's takes."""
     if not (forms := brief.optional("forms")):
         raise ValueError("the forms (producer/forms.py) are not in this studio yet")
-    return forms.tool(material, name, length, bpm)
+    return forms.tool(material, name, length, bpm, **({"style": style} if style else {}))
 
 
 def _fit_instrument(material, originals: list | tuple = ()) -> str:
@@ -436,14 +437,31 @@ def _draft(material, style: str, form: str | None = None, variant: str | None = 
     return f"DRAFT SCORE: {json.dumps(got['score'], ensure_ascii=False)}\nWHO CHOSE WHAT\n{drafts.told(got)}"
 
 
+def _drafted(material, bpm: float = 0, variant: str = "") -> tuple[str, dict]:
+    """The reggaeton draft: what he is shown of it, and the score itself (too long to show)."""
+    score = brief.optional("reggaeton_draft").draft(material, bpm=bpm or None, variant=variant or None)
+    sections = ", ".join(f"{x['name']} {x['from']:g}-{x['to']:g}" for x in score.get("sections") or [])
+    said = [f"bpm {score.get('bpm')}" + (f", variant {v}" if (v := score.get("variant") or variant) else "") + f", {score.get('bars')} bars",
+            f"sections (from, to): {sections}", f"tracks: {', '.join(t['name'] for t in score.get('tracks') or [])}",
+            f"master: {json.dumps(score.get('master'), ensure_ascii=False)}",
+            'It is kept as your BASE SCORE: hand it in as {"score": {only what you change}, "on_base": true}.']
+    return "\n".join(said), score
+
+
+def _reggaeton_draft(material, bpm: float = 0, variant: str = "") -> str:
+    """bpm, variant: a first whole reggaeton score of this song, to change rather than write from nothing; it is kept as your
+    base score."""
+    return _drafted(material, bpm, variant)[0]
+
+
 TOOLS: dict[str, Callable] = {"tune": _tune, "chords": _chords, "song": _song, "words": _sung, "sound": _sound,      # tool(material, **args) -> text
                               "drum": _drum, "how": _how, "step": _step, "engineer": _engineer, "bass_line": _bass_line,
                               "rhythm": _rhythm, "knowledge": _pool, "loops": _loops, "style": _style, "kick_choice": _kick_choice, "vocal_plan": _vocal_plan, "form": _form,
                               "fit_instrument": _fit_instrument, "suits": _suits,
-                              "builds": _builds, "draft": _draft}
+                              "builds": _builds, "draft": _draft, "reggaeton_draft": _reggaeton_draft}
 NEEDS = {"loops": "voice_loops", "kick_choice": "kick_choice", "vocal_plan": "voice_plan", "form": "forms",
          "fit_instrument": "instrument_fit", "suits": "styles.tool", "builds": "buildups_fit",
-         "draft": "draft"}                                                                         # listed only with what they need
+         "draft": "draft", "reggaeton_draft": "reggaeton_draft"}                                   # listed only with what they need
 IMPROVE = """- improve: (no arguments) the mix engineer works on your last played score - he measures, moves, renders, up to four rounds,
 which takes minutes - and gives what he changed and what is still off."""
 
@@ -482,11 +500,17 @@ own bass, low, in two layers ducked by the kick, wherever there is a beat or the
 gets none)."""
 
 
+BASE_SCORE = """A BASE SCORE: a tool that drafts a whole score for you (reggaeton_draft) keeps it in the studio. Hand it in changed with
+{"score": {only what differs}, "on_base": true}: a top-level key replaces the base's and "tracks" merge by name, as in a
+rehearsal; {"score": {}, "on_base": true} plays it as it is. A rehearsal before your first score starts from it too."""
+
+
 def protocol(order: bool = False) -> str:
     """``order``: the owner's working order is on (a plan first, the fifty steps)."""
     return "\n\n".join(x for x in (ANSWER, working_order.PLAN_FORM if order else "",
                                     COMP if hasattr(_writing(), "chords_clip") else "",
-                                    BASS if brief.optional("bass_line") else "", tools_manual()) if x)
+                                    BASS if brief.optional("bass_line") else "",
+                                    BASE_SCORE if _present("reggaeton_draft") else "", tools_manual()) if x)
 
 
 def written_out(score: dict, material=None) -> dict:
@@ -517,6 +541,11 @@ def written_out(score: dict, material=None) -> dict:
         return play
 
     return {**score, "tracks": [{**t, "play": [out(p) for p in t["play"]]} if isinstance(t, dict) and "play" in t else t for t in tracks]}
+
+
+def read_score(path: str | Path, material) -> dict:
+    """A score file as every command takes it: written out on reading, so that the short form a draft saves needs no step."""
+    return written_out(json.loads(Path(path).read_text(encoding="utf-8")), material)
 
 
 def look(material, wishes: list) -> str:
@@ -896,7 +925,9 @@ class _Room:
             mended = got["score"]
             rows = [f"- {r['mark']}: {r['before']} -> {r['after']} (asked {r['asked']}"
                     + ("" if r["met"] is None else ", met" if r["met"] else ", NOT met") + ")" for r in got.get("table", [])]
-            said = "\n".join(["What he changed: " + ("; ".join(map(str, got.get("notes") or [])) or "nothing"), *rows,
+            hands = [f"- {n['hand']}{', bars {:g} to {:g}'.format(*n['bars']) if n.get('bars') else ''}: {n['why']}"
+                     for n in got.get("next") or []]                   # first, so that it is never cut off
+            said = "\n".join([*(["WHAT ONLY YOU CAN CHANGE, the heaviest first:", *hands] if hands else []), "What he changed: " + ("; ".join(map(str, got.get("notes") or [])) or "nothing"), *rows,
                               *map(str, got.get("unmet") or [])])
             if mended == before:
                 return {"engineer": said, "report": got.get("report", "")}
@@ -919,10 +950,7 @@ class _Room:
 
     def lines_heard(self, s: dict) -> bool:
         """Whether a score keeps enough of the song's lines: a check that needs no render."""
-        if not self.order:
-            return True
-        missing, many = working_order.lines_kept(written_out(s, self.material), self.material)
-        return not many or many - len(missing) >= working_order.KEEP * many
+        return not self.order or working_order.kept_enough(written_out(s, self.material), self.material)
 
     def finish(self, best: dict, steps: dict) -> dict | None:
         """The full loop of the engineer on the kept score, once: his version in ``out/final`` and whether it is taken."""
@@ -930,11 +958,12 @@ class _Room:
             return None
         folder = self.out / "final"
         file = folder / "turn.json"
-        if file.is_file() and (done := json.loads(file.read_text(encoding="utf-8")))["of"] == best["no"]:
+        of = best.get("same_as") or best["no"]            # the same score handed in again is not mended again
+        if file.is_file() and (done := json.loads(file.read_text(encoding="utf-8")))["of"] == of:
             return done
         folder.mkdir(exist_ok=True)
         fix = self.mend(best["score"])
-        record = {"of": best["no"], "kept": False, "engineer": fix.get("engineer", ""), "score": best["score"], "lines": []}
+        record = {"of": of, "kept": False, "engineer": fix.get("engineer", ""), "score": best["score"], "lines": []}
         if "score" in fix:
             got, _, why = self.try_play(fix["score"], folder)
             if got is None:
@@ -982,6 +1011,22 @@ class _Room:
             record["said"] = f"taking away failed: {type(exc).__name__}: {exc}"
         _write(file, _json(record))
         return record
+
+    def base(self) -> dict | None:
+        """The drafted score he may change instead of writing one whole."""
+        file = self.out / "base.json"
+        return json.loads(file.read_text(encoding="utf-8")) if file.is_file() else None
+
+    def draft_base(self, wish: dict) -> str:
+        head = f"TOOL reggaeton_draft {json.dumps(wish.get('args') or {}, ensure_ascii=False)}\n"
+        if not _present("reggaeton_draft"):
+            return head + "could not: this draft is not in the studio yet"
+        try:
+            said, score = _drafted(self.material, **(wish.get("args") or {}))
+        except Exception as exc:  # noqa: BLE001 - it says in words where it cannot, and the run goes on
+            return head + f"could not: {exc}"
+        _write(self.out / "base.json", _json(score))
+        return head + said
 
     def improve(self, turns: list[dict]) -> str:
         """The mix engineer on the last played score: what he changed, as a difference from it."""
@@ -1031,9 +1076,11 @@ class _Room:
             return {**turn, "kind": "unreadable", "said": f"{exc}. Answer again, in the form asked for."}
         turn.update(decisions=said["decisions"], needs=said["needs"], content=said["content"], steps=said["steps"])
         wishes = said.get("tools") or []
-        rest = [w for w in wishes if w.get("tool") != "improve"]
+        drafted = "\n\n".join(self.draft_base(w) for w in wishes if w.get("tool") == "reggaeton_draft")
+        rest = [w for w in wishes if w.get("tool") not in ("improve", "reggaeton_draft")]
         looked = "\n\n".join(x for x in (look(self.material, rest) if rest else "",
-                                           self.improve(turns) if len(rest) < len(wishes) else "") if x)
+                                           self.improve(turns) if any(w.get("tool") == "improve" for w in wishes) else "",
+                                           drafted) if x)
         if self.order and ("plan" in said or {"score", "rehearse"} & set(said)):
             planned = _plan_of(turns)
             if "plan" in said:
@@ -1051,13 +1098,19 @@ class _Room:
                 return {**turn, "kind": "plan", "said": "Your new plan holds." + (f"\n\n{looked}" if looked else "")}
         if "rehearse" in said:
             played = [t for t in turns if t["kind"] == "score"]
-            got = self.rehearse(said["rehearse"], played[-1]["score"] if played else None, folder)
+            got = self.rehearse(said["rehearse"], played[-1]["score"] if played else self.base(), folder)
             return {**turn, "kind": "rehearsal", "said": "\n\n".join(x for x in (got, looked) if x)}
         if "score" not in said:
             if "tools" not in said:
                 return {**turn, "kind": "unreadable", "said": "a plan is not asked for here: hand in a score, rehearse or look"}
             return {**turn, "kind": "tools", "said": looked}
-        s = turn["score"] = said["score"]
+        s = said["score"]
+        if said["on_base"]:
+            if not (base := self.base()):
+                return {**turn, "kind": "unreadable", "said": "there is no base score: ask the studio for a draft, or write the "
+                                                              "score whole." + (f"\n\n{looked}" if looked else "")}
+            s = varied(base, s)
+        turn["score"] = s
         turn["looked"] = looked
         turn["unknown"] = knowledge.entries([i for d in said["decisions"] for i in d.get("entries") or []], limit=1000)[1]
         if same := next((t for t in turns if t["kind"] == "score" and s in (t["score"], t.get("his"))), None):      # played already
@@ -1235,7 +1288,7 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
         _keep(out, out / "final" / "score.json", out / "final" / "mix.flac")
     taken = None
     if faults:                                  # the last step before giving up costs no thinking
-        taken = room.take_away(best["no"], final["score"] if final and final["kept"] else best["score"], _faults(chosen),
+        taken = room.take_away(best.get("same_as") or best["no"], final["score"] if final and final["kept"] else best["score"], _faults(chosen),
                                _steps_of([t for t in done_turns if t["no"] <= best["no"]]))
         if taken and taken["kept"]:
             _keep(out, out / "taken" / "score.json", out / "taken" / "mix.flac")

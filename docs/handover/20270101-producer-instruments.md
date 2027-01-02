@@ -477,3 +477,22 @@ reading; none of the three songs' drops had one measured here), and the synth bu
 Arabic. The chooser then puts zither.qanun first for 66 and 99, and offers nothing for 100, whose figure is in the bass.
 Without words 66 was given guitar.nylon. A run should say "no words read: language not known" when there are none; that
 is the start check's, not built here.
+
+## `lead_level` on the other styles' drafts (2 January 2027; real renders, nobody has listened)
+
+Newest full version of each builder's draft (the public copies with notes counted instead of written were replaced by
+the version before, from the history, for measuring only), song folders with words heard.
+
+| Draft | What `lead_level` did | third_octaves (limit 35) |
+|---|---|---|
+| house 99 | lead already +7.4 dB: nothing | 3.8 |
+| house 100 | cuts on clap and piano, +2.8 -> +3.2 dB (predicted); kept | 8.3 -> 8.4 |
+| Afro house 66 | singer leads: left alone | 6.8 |
+| Afro house 100 | singer leads: left alone | 33.8 |
+| amapiano 100 | singer leads: left alone | 42.2 (fault; not the lead's) |
+| future rave 66 | lead +17 to +19 dB over the drums: a remark only | 15.8 |
+| future rave 99 | lead +17 to +19 dB over the drums: a remark only | 12.8 |
+| reggaeton 44 | -6.2 dB; cuts, lead +4, made partner synth.pluck_bright: +1.2 dB, open fault; kept | 26.6 -> 19.4 |
+
+Drop edges on 66: the band double enters at full level on the first beat and ends with the drop; the pad's slow start
+was the synth builder's and is mended there (attack 0.05 s).

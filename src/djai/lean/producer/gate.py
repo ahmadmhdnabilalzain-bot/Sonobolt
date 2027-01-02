@@ -24,7 +24,7 @@ import soxr
 from scipy.signal import butter, find_peaks, sosfilt, sosfiltfilt
 
 from .. import limiter, loudness
-from . import devices_room, kick_choice, passage, render_loud, standards
+from . import devices_room, kick_choice, passage, render_loud, standards, style_rules
 
 RATE = 44100
 PASS, FAULT, MISSING, REMARK = "pass", "fault", "not measured", "remark"
@@ -41,6 +41,7 @@ OVER_BUILD_DB = 1.5                         # a drop stands this far over what l
 BUILD_UNDER_DB = standards.standard("drop_over_build")["low"]     # what the tools aim at: the drop this far over its build
 DROP_FAULT_DB = 1.0        # ours, refused: a drop that stands less than this over its build (between the two, a remark)
 BUILD_SAG_DB, BUILD_SAG_REMARK_DB = 10.0, 4.5         # a fall of level inside a build: refused past the first, a remark past the second
+HOLE_BARS = int(style_rules.HOLE_MOST)          # the bar or so before a drop that may be a hole: no fall, no sudden stop
 LOWS_OUT_DB = standards.standard("bass_out")["low"]   # the bass is out where a bar holds this much less under 120 Hz than the drop
 BUILDS_APART_DB = 2.5                       # ours: the middle difference of a cell of the bars into two drops (version 11 reads 2.2 to 2.4)
 # The 100 ms before a kick under 120 Hz against the drops' own average (``devices_room``): the seven released remixes read 6.5 under at
@@ -51,7 +52,7 @@ ATTACK_DB = render_loud.LEAST_ATTACK_DB      # what a finished file of ours keep
 # The mix rows, each limit drawn so that at most 5 % of 242 released recordings fail it (loud_figures on each, 1 January 2027). Of the
 # 242, 62 (26 %) fail at least one of these rows: that is the false alarm of the mix side. Low limit, high limit, the figure.
 CALIBRATED = {"tone_slope": ("slope_db_oct", -2.5, 0.45), "low_middle": ("low_mid_db", -10.7, -3.2), "sub": ("sub_db", None, -8.0),
-              "third_octaves": ("thirds_out", None, 35.0), "peaks": ("peak_over_average_db", 9.0, 16.5), "low_mono": ("low_side_db", None, -5.5),
+              "third_octaves": ("thirds_out", None, 35.0), "peaks": ("peak_over_average_db", standards.standard("peak_over_average")["low"], 16.5), "low_mono": ("low_side_db", None, -5.5),
               "mono_fold": ("mono_loss_db", -1.5, None), "width": ("correlation", 0.45, None), "clipping": ("clipped", None, 0.001)}
 ABOUT = {"tone_slope": "a straight line through the third octaves, 100 Hz to 4 kHz, dB an octave", "low_middle": "126 to 317 Hz against the whole",
          "sub": "under 45 Hz against the whole", "third_octaves": "dB outside the releases' 10th to 90th percentile, all 25 bands added",
@@ -60,6 +61,7 @@ ABOUT = {"tone_slope": "a straight line through the third octaves, 100 Hz to 4 k
 FALSE_ALARM = ("Mix rows: each fails at most 5 % of 242 released recordings, and 26 % of them fail at least one. The rows of the remix's form "
                "(running_bass, drop_lows, kick, attack) cannot be set that way: releases are not remixes. On finished audio alone "
                "one row, running_bass, has told a refused remix from seven released ones (n = 7 and 1); every other row only guards.")
+# Read from the mix, where the bass and the claps sit in it: not the -33 ``kick_choice`` asks of the kick alone.
 CLICK_DB = -36.0                            # 2 to 6 kHz at the blow against the hit: released remixes read -26 to -33, 3 dB of room
 LIMITS = ("The rules were written with the help of the recordings they are tried on (7 released remixes and 1 refused): passing them is not proof "
           "for a new song.",
@@ -358,7 +360,7 @@ def build(song: Song, drops: list, ours: bool = False) -> Rule:
             continue
         got = build_reading([song.loud(k, k + 1) for k in range(a, d + 4)], [song.level(song.low, k, k + 1) for k in range(a, d + 4)])
         under.append(got["under"])
-        sags.append(build_sag([song.loud(k, k + 1) for k in range(max(d - 8, 0), d - 1)])[0])
+        sags.append(build_sag([song.loud(k, k + 1) for k in range(max(d - 8, 0), d - HOLE_BARS)])[0])
         told.append(f"drop {i + 1}: {got['under']:+.0f} dB under the drop, lows gone {got['gone']} bars, last bar falls {got['fall']:.0f} dB, falls {sags[-1]:.0f} dB inside")
     if not told:
         return Rule("build", "-", allowed, MISSING, "no drop with 8 bars before it was found")
@@ -432,11 +434,10 @@ def lead_share(drops: list, song: Song, stems: Path | None) -> Rule:
     files = {p: next(iter(sorted(stems.glob(f"{p}.*"))), None) for p in ("drums", "bass", "vocals", "melody")}
     if not all(files.values()):
         return Rule("lead_share", "-", allowed, MISSING, "the folder needs drums, bass, vocals and melody")
-    sos = butter(4, standards.LEAD_OVER_HZ, "highpass", fs=RATE, output="sos")
-    parts = {p: sosfilt(sos, read(f).mean(axis=1)) for p, f in files.items()}
+    parts = {p: read(f) for p, f in files.items()}
     got, under, much = [], 0, 0
     for d, e in drops:
-        level = {p: _power(v[song.span(d, e)]) for p, v in parts.items()}
+        level = {p: standards.part_power(v[song.span(d, e)], RATE) for p, v in parts.items()}      # both channels
         leader = max(("vocals", "melody"), key=level.get)
         over = _db(level[leader]) - _db(level["drums"])
         got.append(f"{leader} {over:+.0f} dB over the drums")
@@ -544,6 +545,15 @@ def said(rules: list[Rule], found: dict, name: str) -> str:
     return "\n".join(out + [f"  false alarm: {FALSE_ALARM}"] + [f"  limit: {x}" for x in LIMITS])
 
 
+def drops_of(score: dict) -> list[float]:
+    """Seconds of the drops a score holds: the first section of each run of "drop", and where a build leads to some runs, only
+    those (a turn or a sung drop goes on a drop; it is not a new one)."""
+    sections = score["sections"]
+    runs = [i for i, s in enumerate(sections) if s["kind"] == "drop" and (i == 0 or sections[i - 1]["kind"] != "drop")]
+    built = [i for i in runs if i and sections[i - 1]["kind"] == "build"]
+    return [round((sections[i]["from"] - 1) * 240 / score["bpm"], 2) for i in built or runs]
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("file")
@@ -551,10 +561,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--bpm", type=float)
     ap.add_argument("--drop", type=float, nargs="+", help="seconds of the first drop, or of every drop (then no others are looked for)")
     ap.add_argument("--style")
+    ap.add_argument("--score", type=Path, help="the score it was rendered from: gives --bpm, --drop and --style where left out")
     ap.add_argument("--ours", action="store_true", help="the file is one we made: loudness and true peak are rules for it, not remarks")
     ap.add_argument("--stems", type=Path)
     ap.add_argument("--json", type=Path)
     a = ap.parse_args(argv)
+    if a.score:
+        score = json.loads(a.score.read_text(encoding="utf-8"))
+        a.bpm, a.drop, a.style = a.bpm or score["bpm"], a.drop or drops_of(score), a.style or score.get("style")
     key = key_of(a.original) if a.original else None
     rules, found = judge(read(a.file), bpm=a.bpm, drop=a.drop, style=a.style, key=key, stems=a.stems, path=a.file, ours=a.ours)
     sys.stdout.write(said(rules, found, Path(a.file).name) + "\n")
