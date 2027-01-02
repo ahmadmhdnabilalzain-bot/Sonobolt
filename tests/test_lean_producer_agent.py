@@ -1928,37 +1928,29 @@ def test_the_form_tool_passes_the_style_through_and_works_without_it(monkeypatch
     assert "style" in agent._form.__doc__
 
 
-# --------------------------------------------------------------------------- a drafted score is kept as his base, shown in short
+# --------------------------------------------------------------------------- the drafted score is kept as his base
 
 def _drafts(monkeypatch, result=None):
-    asked = []
-
-    def draft(material, bpm=None, variant=None):
-        asked.append((bpm, variant))
+    def draft(material, style, **kw):
         if result:
             raise result
         base = remix(name="base")
         base["tracks"] = [*base["tracks"], {"name": "drafted tumbao", "sound": "test.kick", "role": "percussion",
                                             "play": [{"pattern": "x..x..x." * 2, "from": 1, "to": 9}]}]
-        return {**base, "bpm": 95, "master": {"lufs": -9}}
+        return {"score": base}
 
-    _stand_in(monkeypatch, reggaeton_draft=SimpleNamespace(draft=draft))
-    return asked
+    _stand_in(monkeypatch, draft=SimpleNamespace(draft=draft, told=lambda got: "tempo: the style's"))
 
 
 def _tools(*names, **more):
-    return json.dumps({"tools": [{"tool": n, "args": {}} for n in names], **more})
+    return json.dumps({"tools": [{"tool": n, "args": {"style": "house"}} for n in names], **more})
 
 
-def test_the_reggaeton_draft_is_shown_in_short_kept_as_the_base_and_handed_in_changed(tmp_path, monkeypatch):
-    asked = _drafts(monkeypatch)
-    changed = {"why": {"name": "mine"}}
-    model = Model(_tools("reggaeton_draft"), json.dumps({"score": changed, "on_base": True, "content": True}))
-    studio = Studio()
-    made = run(tmp_path, model, studio)
-    shown = model.asked[1][1]
-    assert "drafted tumbao" in shown and "95" in shown and "x..x..x." not in shown and asked == [(None, None)]
-    assert "reggaeton_draft" in model.asked[0][0] and "on_base" in model.asked[0][0]
+def test_a_drafted_score_is_kept_as_the_base_and_handed_in_changed(tmp_path, monkeypatch):
+    _drafts(monkeypatch)
+    model = Model(_tools("draft"), json.dumps({"score": {"why": {"name": "mine"}}, "on_base": True, "content": True}))
+    made = run(tmp_path, model)
+    assert "DRAFT SCORE" in model.asked[1][1] and "on_base" in model.asked[1][1] and "on_base" in model.asked[0][0]
     played = json.loads((tmp_path / "out" / "best_score.json").read_text())
     assert made["done"] and label(played) == "mine" and "drafted tumbao" in [t["name"] for t in played["tracks"]]
 
@@ -1967,13 +1959,13 @@ def test_a_rehearsal_with_no_score_yet_starts_from_the_drafted_base(tmp_path, mo
     _drafts(monkeypatch)
     wish = json.dumps({"rehearse": {"from": 1, "to": 9, "ways": {"one": {"why": {"name": "way"}}}}})
     studio = Studio()
-    run(tmp_path, Model(_tools("reggaeton_draft"), wish, hand_in(remix(), content=True)), studio)
+    run(tmp_path, Model(_tools("draft"), wish, hand_in(remix(), content=True)), studio)
     assert ("way", (1, 9)) in studio.rendered
 
 
 def test_a_change_with_no_base_is_said_back_and_a_draft_that_cannot_be_made_says_why(tmp_path, monkeypatch):
-    _drafts(monkeypatch, ValueError("this song has no singing to lay a reggaeton under"))
-    model = Model(_tools("reggaeton_draft"), json.dumps({"score": {}, "on_base": True}), hand_in(remix(), content=True))
+    _drafts(monkeypatch, ValueError("this song has no singing to lay a house under"))
+    model = Model(_tools("draft"), json.dumps({"score": {}, "on_base": True}), hand_in(remix(), content=True))
     run(tmp_path, model)
     assert "could not: this song has no singing" in model.asked[1][1] and "no base score" in model.asked[2][1]
 

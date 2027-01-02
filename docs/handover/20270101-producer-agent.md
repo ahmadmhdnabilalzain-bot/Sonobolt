@@ -213,9 +213,9 @@ the kept render). Both mends changed the score and met every one of their own ma
 full mend traded a brightness fault for `voice_masked` (the engineer's own measure said the singer was not masked): under the
 rule above it would now not be taken. `limiter` still faulted the withdrawn 1 dB of attack.
 
-**The base score (reggaeton draft, 2 January):** `reggaeton_draft(bpm?, variant?)` is listed when
-`producer/reggaeton_draft.py` is there. Its score is kept in `out/base.json`; he is shown bpm, variant, bars, sections, track
-names and master, and hands it in changed with `"on_base": true` (merged as a rehearsal's way is). Tried with a stand-in.
+**The base score (2 January):** the `draft` tool's score is also kept in `out/base.json`; he may hand it in changed with
+`"on_base": true` (merged as a rehearsal's way is) instead of writing it whole, and a rehearsal before his first score starts
+from it. Tried with a stand-in. `reggaeton_draft` is not a second tool (its builder's word, until the two are compared).
 
 ## Choices made
 - Stateless, one question a call, like the DJ: the client door allows no more.

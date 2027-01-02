@@ -432,36 +432,27 @@ def _builds(material, first: float, music_bar: float, second: float = 0, bars: i
 def _draft(material, style: str, form: str | None = None, variant: str | None = None, bpm: float | None = None, seed: int = 0) -> str:
     """style, and if you like form, variant, bpm, seed: a whole first score made by the studio's tools, with what each chose and
     what none could know. A start to change, not a finished remix."""
+    return _drafted(material, style, form, variant, bpm, seed)[0]
+
+
+def _drafted(material, style: str, form: str | None = None, variant: str | None = None, bpm: float | None = None,
+             seed: int = 0) -> tuple[str, dict]:
+    """What he is shown of a draft, and the score itself, which the studio keeps as his base."""
     drafts = brief.optional("draft")
     got = drafts.draft(material, style, form=form, variant=variant, bpm=bpm, seed=int(seed))
-    return f"DRAFT SCORE: {json.dumps(got['score'], ensure_ascii=False)}\nWHO CHOSE WHAT\n{drafts.told(got)}"
-
-
-def _drafted(material, bpm: float = 0, variant: str = "") -> tuple[str, dict]:
-    """The reggaeton draft: what he is shown of it, and the score itself (too long to show)."""
-    score = brief.optional("reggaeton_draft").draft(material, bpm=bpm or None, variant=variant or None)
-    sections = ", ".join(f"{x['name']} {x['from']:g}-{x['to']:g}" for x in score.get("sections") or [])
-    said = [f"bpm {score.get('bpm')}" + (f", variant {v}" if (v := score.get("variant") or variant) else "") + f", {score.get('bars')} bars",
-            f"sections (from, to): {sections}", f"tracks: {', '.join(t['name'] for t in score.get('tracks') or [])}",
-            f"master: {json.dumps(score.get('master'), ensure_ascii=False)}",
-            'It is kept as your BASE SCORE: hand it in as {"score": {only what you change}, "on_base": true}.']
-    return "\n".join(said), score
-
-
-def _reggaeton_draft(material, bpm: float = 0, variant: str = "") -> str:
-    """bpm, variant: a first whole reggaeton score of this song, to change rather than write from nothing; it is kept as your
-    base score."""
-    return _drafted(material, bpm, variant)[0]
+    said = (f"DRAFT SCORE: {json.dumps(got['score'], ensure_ascii=False)}\nWHO CHOSE WHAT\n{drafts.told(got)}\n"
+            'It is kept as your BASE SCORE: to use it, hand in {"score": {only what you change}, "on_base": true}.')
+    return said, got["score"]
 
 
 TOOLS: dict[str, Callable] = {"tune": _tune, "chords": _chords, "song": _song, "words": _sung, "sound": _sound,      # tool(material, **args) -> text
                               "drum": _drum, "how": _how, "step": _step, "engineer": _engineer, "bass_line": _bass_line,
                               "rhythm": _rhythm, "knowledge": _pool, "loops": _loops, "style": _style, "kick_choice": _kick_choice, "vocal_plan": _vocal_plan, "form": _form,
                               "fit_instrument": _fit_instrument, "suits": _suits,
-                              "builds": _builds, "draft": _draft, "reggaeton_draft": _reggaeton_draft}
+                              "builds": _builds, "draft": _draft}
 NEEDS = {"loops": "voice_loops", "kick_choice": "kick_choice", "vocal_plan": "voice_plan", "form": "forms",
          "fit_instrument": "instrument_fit", "suits": "styles.tool", "builds": "buildups_fit",
-         "draft": "draft", "reggaeton_draft": "reggaeton_draft"}                                   # listed only with what they need
+         "draft": "draft"}                                                                         # listed only with what they need
 IMPROVE = """- improve: (no arguments) the mix engineer works on your last played score - he measures, moves, renders, up to four rounds,
 which takes minutes - and gives what he changed and what is still off."""
 
@@ -500,7 +491,7 @@ own bass, low, in two layers ducked by the kick, wherever there is a beat or the
 gets none)."""
 
 
-BASE_SCORE = """A BASE SCORE: a tool that drafts a whole score for you (reggaeton_draft) keeps it in the studio. Hand it in changed with
+BASE_SCORE = """A BASE SCORE: the "draft" tool's score is kept in the studio. Hand it in changed with
 {"score": {only what differs}, "on_base": true}: a top-level key replaces the base's and "tracks" merge by name, as in a
 rehearsal; {"score": {}, "on_base": true} plays it as it is. A rehearsal before your first score starts from it too."""
 
@@ -510,7 +501,7 @@ def protocol(order: bool = False) -> str:
     return "\n\n".join(x for x in (ANSWER, working_order.PLAN_FORM if order else "",
                                     COMP if hasattr(_writing(), "chords_clip") else "",
                                     BASS if brief.optional("bass_line") else "",
-                                    BASE_SCORE if _present("reggaeton_draft") else "", tools_manual()) if x)
+                                    BASE_SCORE if _present("draft") else "", tools_manual()) if x)
 
 
 def written_out(score: dict, material=None) -> dict:
@@ -1013,15 +1004,15 @@ class _Room:
         return json.loads(file.read_text(encoding="utf-8")) if file.is_file() else None
 
     def draft_base(self, wish: dict) -> str:
-        head = f"TOOL reggaeton_draft {json.dumps(wish.get('args') or {}, ensure_ascii=False)}\n"
-        if not _present("reggaeton_draft"):
-            return head + "could not: this draft is not in the studio yet"
+        head = f"TOOL draft {json.dumps(wish.get('args') or {}, ensure_ascii=False)}\n"
+        if not _present("draft"):
+            return head + "could not: the draft is not in the studio yet"
         try:
             said, score = _drafted(self.material, **(wish.get("args") or {}))
         except Exception as exc:  # noqa: BLE001 - it says in words where it cannot, and the run goes on
             return head + f"could not: {exc}"
         _write(self.out / "base.json", _json(score))
-        return head + said
+        return (head + said)[:LONG_TOOLS["draft"]]
 
     def improve(self, turns: list[dict]) -> str:
         """The mix engineer on the last played score: what he changed, as a difference from it."""
@@ -1071,8 +1062,8 @@ class _Room:
             return {**turn, "kind": "unreadable", "said": f"{exc}. Answer again, in the form asked for."}
         turn.update(decisions=said["decisions"], needs=said["needs"], content=said["content"], steps=said["steps"])
         wishes = said.get("tools") or []
-        drafted = "\n\n".join(self.draft_base(w) for w in wishes if w.get("tool") == "reggaeton_draft")
-        rest = [w for w in wishes if w.get("tool") not in ("improve", "reggaeton_draft")]
+        drafted = "\n\n".join(self.draft_base(w) for w in wishes if w.get("tool") == "draft")
+        rest = [w for w in wishes if w.get("tool") not in ("improve", "draft")]
         looked = "\n\n".join(x for x in (look(self.material, rest) if rest else "",
                                            self.improve(turns) if any(w.get("tool") == "improve" for w in wishes) else "",
                                            drafted) if x)
