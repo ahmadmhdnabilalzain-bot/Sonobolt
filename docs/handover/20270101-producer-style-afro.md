@@ -135,7 +135,16 @@ The lead measured seven released remixes: `pulse` of the loud 16-bar blocks 0.61
 | kick, clap, hats as made | 0.32 |
 
 So the hats cost it, not the hand percussion. A drummer's own bar repeated is not enough: the bar differs beat to beat.
-Open, with hits (the drum maker), who is building the cure. One song; the released figure is one release.
+Then with hits' cure (631b5a06, `groove_maker`), the two drop blocks; onsets at beat, e, and, a (beat = 1):
+
+| drums | pulse | onsets |
+|---|---|---|
+| as made | 0.32 | 1, .34, .55, .43 |
+| with the cure | 0.90 | 1, .26, .76, .26 |
+| released Afro house remix (the lead's reading) | 0.67 | 1, .74, 1.00, .74 |
+
+The fault is cleared, but the cured beat reads above all seven releases and its in-between hats are far quieter than the
+release's. One song; the released figure is one release.
 
 ## Missing
 Listening. A check with the producer's own renderer when it exists. Measured stem balances and loudness of real records (the
