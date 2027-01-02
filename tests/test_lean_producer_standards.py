@@ -1010,3 +1010,44 @@ def test_no_score_asks_the_master_for_more_than_the_aim():
     quiet = [{"id": "loudness", "off": -2.0, "severity": 2.0}]
     move = engineer._master_move({"style": "club", "master": {"lufs": -9.0}}, quiet, {"master": {"max_limiting_db": 1.0}})
     assert move is None, "at the aim already: never past it"
+
+
+def test_tone_is_cured_by_taking_away_never_by_adding():
+    bands = {"thirds": [-20.0] * len(passage.CENTRES), "air": 1.0, "voice band": 1.0}
+    drop = _drop("drop 1", -9.0) | {"tracks": {"pad": bands, "kick": bands}}
+    got = _got([drop])
+    base = {"where": "drop 1", "severity": 2.0, "sure": "medium", "unit": "dB", "trouble": None, "low": -20.0, "high": -6.0, "value": -4.0}
+    thin = base | {"id": "tone", "off": -3.0, "hz": 635, "region": "400 to 1600 Hz"}
+    low = base | {"id": "low_mid", "off": -2.0}
+    dark = base | {"id": "slope", "off": -1.0}
+    assert engineer.propose(SECTIONED, [thin, low, dark], got) == [], "nothing is boosted"
+    for fault in (base | {"id": "tone", "off": 3.0, "hz": 635, "region": "400 to 1600 Hz"}, base | {"id": "slope", "off": 1.0}):
+        (_, _, note, change), *_ = engineer.propose(SECTIONED, [fault], got)
+        score = copy.deepcopy(SECTIONED)
+        change(score)
+        assert "+" not in note.split("(")[0], note
+
+
+def test_when_the_hits_are_tight_the_sustained_layers_give_way_at_2_to_5_khz_while_the_kick_hits():
+    bands = {"thirds": [-20.0] * len(passage.CENTRES), "air": 1.0, "voice band": 1.0}
+    drop = _drop("drop 1", -11.0, hits=5.3) | {"tracks": {n: bands for n in ("kick", "bass", "pad", "voice")}}
+    got = _got([drop], max_limiting_db=1.0)
+    quiet = [{"id": "loudness", "where": "drop 1", "off": -2.0, "severity": 2.0, "value": -11.0}]
+    moves = {m[0] if isinstance(m[0], str) else m[0][0]: m for m in engineer.propose(SECTIONED, quiet, got)}
+    assert "duck hits" in moves and "pad" in moves["duck hits"][2]
+    score = engineer.apply(SECTIONED, [moves["duck hits"]])
+    steps = {t["name"]: [d for d in t.get("strip") or [] if d["kind"] == "dynamic_eq"] for t in score["tracks"]}
+    assert steps["pad"] and all(d["key"] == "kick" and (d["hz"], d["top_hz"]) == (2000.0, 5000.0) and d["range_db"] == 3.0
+                                for d in steps["pad"])
+    assert not steps["kick"] and not steps["bass"] and not steps["voice"]
+    assert "duck hits" not in {m[0] if isinstance(m[0], str) else m[0][0] for m in engineer.propose(score, quiet, got)}, "once"
+    roomy = _got([_drop("drop 1", -11.0, hits=9.0) | {"tracks": drop["tracks"]}], max_limiting_db=1.0)
+    assert "duck hits" not in {m[0] if isinstance(m[0], str) else m[0][0] for m in engineer.propose(SECTIONED, quiet, roomy)}
+
+
+def test_softening_stops_at_6_db_and_then_asks_for_another_clap():
+    assert engineer.SOFTEN_MOST_DB == 6.0
+    fault = {"id": "one_track_peaks", "where": "drop 1", "severity": 2.0, "off": 0.1, "value": 0.45, "track": "kick", "level_db": -14.0,
+             "low": None, "high": 0.33, "sure": "medium", "unit": "of 1", "trouble": None}
+    (hand,) = engineer.next_hand(SECTIONED, [fault])
+    assert hand["hand"] == "drums" and "take another" in hand["why"]

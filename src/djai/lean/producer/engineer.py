@@ -36,11 +36,12 @@ BUILD_MOST_DB = 1.5                  # the most a build is lowered for the step 
 GIVEN_BACK_MOST_DB = 6.0
 ATTACK_ROOM_DB = 1.0
 HAIR_DB = 0.3                        # a floor missed by no more than this is given back at the master
+SUSTAINED, DUCK_HITS_DB = ("chords", "texture", "lead", "song"), 3.0
 LEAD_LOST_DB = 1.0                   # more than this lost against the drums in a pass is given back
 UNCOVER_DB, UNCOVER_THIRDS, COVERS_DB = 3.0, 3, 10.0     # the cut, in the tune's strongest thirds, of what is within 10 dB of it
 SIDE_STEP_DB, SIDE_MOST_DB, SIDE_Q = 6.0, -24.0, 4.32     # a third octave's sides: a step, the most, its width as a bell
 BASS_REST_HZ, BASS_OUT_HZ = 10.0, 180.0     # the high-pass move: at rest, and over the bar before a drop
-SOFTEN_STEP_DB, SOFTEN_MOST_DB = 4.0, 16.0   # a spiky drum track's peaks, softened a step a round
+SOFTEN_STEP_DB, SOFTEN_MOST_DB = 3.0, 6.0    # a spiky drum track's peaks, a step a round; more than this is another sound's job
 SOFTEN_ATTACK_LOST_DB = 1.0          # its own hits may lose this much attack, no more
 CLIP_STEP_UP_DB = 1.5                # and goes this much deeper a round while a quiet drop has room
 CLIP_STEP_DB = 1.0                   # the master's clipper backs off this much a round when the peaks suffer
@@ -180,7 +181,9 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
             region = f["region"] if kind == "tone" else "126 to 317 Hz"
             hz = f["hz"] if kind == "tone" else 200
             # twice the excess on a cut: a lighter part is clipped and limited less, which gives part of the cut back
-            db = -min(2 * f["off"] + 0.5, 4.0) if f["off"] > 0 else min(1.5 * -f["off"] + 0.5, 4.0)
+            if f["off"] <= 0:
+                continue                  # a thin third is cured by what is over, never by adding: the hits pay for boosts
+            db = -min(2 * f["off"] + 0.5, 4.0)
             among = ("kick", "bass") if region == "50 to 100 Hz" and db > 0 else None
             # every track that holds a real share of the faulty third: the bell then moves the sum by about its own gain,
             # which a bell on one track among many does not
@@ -217,8 +220,8 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
             for name in _top(p, "sub", roles, n=2):
                 add(("sub", name), f, f"{name}: high-pass 40 Hz (too much under 45 Hz in {f['where']})",
                     lambda s, n=name: _device(s, n, roles[n], "eq").update(highpass=40.0, highpass_slope=24))
-        elif kind == "slope":
-            db = 2.0 if f["off"] < 0 else -2.0
+        elif kind == "slope" and f["off"] > 0:
+            db = -2.0
             for name in _top(p, "air", roles, n=2):
                 add(("slope", name), f, f"{name}: high shelf {db:+g} dB (tone slope was {f['value']:g} dB/oct in {f['where']})",
                     lambda s, n=name, d=db: _device(s, n, roles[n], "eq").update(high_shelf_hz=5000.0, high_shelf_db=d))
@@ -276,6 +279,7 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
             for name in _top(worst, "voice band", roles, standards.GROUPS["other"]):
                 add(("room", name), f, f"{name}: -2 dB at 2500 Hz (room for the singer)",
                     lambda s, n=name: _bell(s, n, roles[n], 2500, -2.0))
+    _duck_hits_move(score, faults, got, add)
     _mono_move(score, faults, got, add)
     _density_move(score, faults, got, add)
     _soften_move(score, faults, got, add)
@@ -327,6 +331,28 @@ def _density_move(score: dict, faults: list, got: dict, add) -> None:
             _device(s, n, got["roles"][n], "clip").update(relative=True, ceiling_db=CLIP_FIRST, knee_db=2.0)
 
     add("density", tight[0], f"{' and '.join(names)}: peaks clipped {-CLIP_FIRST:g} dB (the limiter was over its cap)", change)
+
+
+def _duck_hits_move(score: dict, faults: list, got: dict, add) -> None:
+    """Hits that are tight are won at the source: what sustains gives way at 2 to 5 kHz while the kick hits, not the limiter."""
+    drops = [p for p in got["passages"] if p["kind"] == "drop"]
+    attacks = [p["attack"] for p in drops if p.get("attack") is not None]
+    kick = next((n for n, r in got["roles"].items() if r == "kick"), None)
+    if not faults or not attacks or not kick or min(attacks) >= standards.standard("attack")["low"] + ATTACK_ROOM_DB:
+        return
+    sounding = {n for p in drops for n, t in p["tracks"].items() if t.get("voice band", 0) > 0 and got["roles"][n] in SUSTAINED}
+    names = sorted(n for n in sounding if not any(d.get("why") == MARK and d["kind"] == "dynamic_eq"
+                                                  for d in _track(score, n).get("strip") or []))
+    if not names:
+        return
+
+    def change(s, names=tuple(names), key=kick):
+        for n in names:
+            _device(s, n, got["roles"][n], "dynamic_eq").update(shape="band", hz=2000.0, top_hz=5000.0, range_db=DUCK_HITS_DB,
+                                                                ratio=6.0, threshold_db=-18.0, attack_ms=1.0, release_ms=80.0, key=key)
+
+    add("duck hits", max(faults, key=lambda f: f["severity"]), f"{', '.join(names)}: 2 to 5 kHz give way {DUCK_HITS_DB:g} dB while "
+        f"{kick} hits (the attack stands {min(attacks):g} dB)", change)
 
 
 def _mono_move(score: dict, faults: list, got: dict, add) -> None:
@@ -954,7 +980,9 @@ def next_hand(score: dict, faults: list) -> list[dict]:
         hand = "effect" if f.get("elsewhere") else HANDS[f["id"]]
         bars = spans.get(f["where"])
         if not any(n["hand"] == hand and n["bars"] == bars for n in out):
-            out.append({"hand": hand, "bars": bars, "why": standards.line(f)})
+            more = (f"; over {SOFTEN_MOST_DB:g} dB of softening is another sound's job: take another {f.get('track', 'clap')}"
+                    if f["id"] == "one_track_peaks" else "")
+            out.append({"hand": hand, "bars": bars, "why": standards.line(f) + more})
     return out
 
 
