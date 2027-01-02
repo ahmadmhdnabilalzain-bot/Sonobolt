@@ -28,6 +28,8 @@ Limits: "done" means he signed it and nothing measured was a fault; it does not 
 """
 from __future__ import annotations
 
+import copy
+import functools
 import hashlib
 import inspect
 import json
@@ -47,7 +49,7 @@ import numpy as np
 
 from .. import knowledge
 from ..loudness import rms_db
-from . import brief, credits, score as remix_score, sound_registry, working_order
+from . import answer_form, brief, credits, score as remix_score, sound_registry, working_order
 
 log = logging.getLogger("djai.lean.producer")
 
@@ -84,6 +86,10 @@ ANSWER = f"""Answer with ONE JSON object and nothing else, in one of three forms
     "decisions": [{{"what": "...", "because": "...", "entries": ["topic.name"]}}],   # the choices that make this remix; [] where the pool has nothing
     "needs": ["..."],          # what you miss in the studio or in what you were told; [] if nothing
     "content": false}}          # true only when you would hand this to the owner as it is
+   PREFERRED once a score has been shown to you: send only what changes, with "on_last": true beside "score". It is laid over
+   the last score you sent that could not be played, else over the one you are told to start from: a top-level key replaces
+   that one ("sections" whole), in "tracks" a track replaces the one of its name, {{"name": "x", "remove": true}} takes it
+   out. To sign that score as it is: {{"score": {{}}, "on_last": true, "content": true}}. What you send is what costs most.
 2. REHEARSE before you decide: the same bars in 1 to {WAYS} ways, played and measured side by side. It costs no score.
    {{"rehearse": {{"from": 33, "to": 41,          # remix bars, "to" not included, at most {REHEARSED_BARS}
                   "ways": {{"dry": {{...}}, "wide": {{...}}}},
@@ -98,6 +104,7 @@ A score that cannot be played is said back to you in words and costs no score, b
 
 RULES_SAID = "The style's rules are not kept:\n"
 DRAFT_ROUNDS = 2                                    # ``engineer.mend`` on a draft: at most three renders; the kept score gets all
+NOT_SAID = "ask: the producer did not say why"
 NOT_MADE = "We could not make a remix of this song that passes our quality checks, so nothing has been delivered."
 READ_BACKS = 2                                      # scores said back for what they alone show, before any render
 WITHOUT_SURGE = "DJAI_WITHOUT_SURGE"                # "1": run with the older sounds where Surge XT is not installed
@@ -140,14 +147,16 @@ def studio() -> Studio:
 def _object(answer: str) -> dict:
     """The answer's own JSON object, whatever talk and other braces stand around it."""
     decoder, first = json.JSONDecoder(), None
-    for at in (m.start() for m in re.finditer(r"\{", answer)):
-        try:
-            found = decoder.raw_decode(answer, at)[0]
-        except ValueError as exc:
-            first = first or exc
-            continue
-        if isinstance(found, dict) and set(found) & {"score", "rehearse", "tools", "plan"}:
-            return found
+    for text in (answer, answer_form.loose(answer)):
+        for at in (m.start() for m in re.finditer(r"\{", text)):
+            try:
+                found = decoder.raw_decode(text, at)[0]
+            except ValueError as exc:
+                first = first or exc
+                continue
+            if isinstance(found, dict) and (set(found) & {"score", "rehearse", "tools", "plan"}
+                                            or "tracks" in found and {"bars", "sections"} & set(found)):      # a bare score
+                return found
     if "{" not in answer:
         raise NoAnswer("there is no JSON object in the answer")
     if first:
@@ -164,18 +173,19 @@ def _decisions(given) -> list[dict]:
 def read(answer: str) -> dict:
     """``{"score" | "rehearse" | "tools" | "plan", "decisions", "needs", "content", "steps"}``; ``NoAnswer`` says what is wrong in
     words."""
-    said = _object(answer)
+    said = answer_form.answer(_object(answer))
     out = {}
     if "score" in said:
         if not isinstance(said["score"], dict):
             raise NoAnswer('"score" is not an object')
-        out["score"] = said["score"]
+        out["score"] = answer_form.score(said["score"])
     elif "rehearse" in said:
         wish = said["rehearse"]
         if not (isinstance(wish, dict) and isinstance(wish.get("ways"), dict) and wish["ways"]
                 and all(isinstance(w, dict) for w in wish["ways"].values())):
             raise NoAnswer('"rehearse" needs "from", "to" and "ways", each way an object with a name')
-        out["rehearse"] = wish
+        out["rehearse"] = {**wish, "ways": {name: answer_form.score(way) for name, way in wish["ways"].items()},
+                           **({"base": answer_form.score(wish["base"])} if isinstance(wish.get("base"), dict) else {})}
     if "tools" in said:
         if not (isinstance(said["tools"], list) and said["tools"] and all(isinstance(t, dict) for t in said["tools"])):
             raise NoAnswer('"tools" is a list of {"tool": name, "args": {...}}')
@@ -187,6 +197,7 @@ def read(answer: str) -> dict:
     out["needs"] = [str(x) for x in said.get("needs") or []] if isinstance(said.get("needs"), list) else []
     out["content"] = said.get("content") is True
     out["on_base"] = said.get("on_base") is True
+    out["on_last"] = said.get("on_last") is True
     return out
 
 
@@ -702,25 +713,30 @@ def _engineers(lines: list[dict]) -> list[str]:
     return [entry for entry, link in mix.manual()["links"].items() if set(bad) & set(link.get("checks", []))][:ENGINEER_ENTRIES]
 
 
+def _compact(value) -> str:
+    """A score as he is shown it: no space he would pay to read."""
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
 def _question(turns: list[dict], scores: int, style: str, order: bool = False) -> str:
     """What he is asked now: it follows from the turns so far alone, so that a run that was stopped asks the same again."""
     played = [t for t in turns if t["kind"] == "score"]
     last, best = (played[-1] if played else None), _best(turns)
     styles = (style,) if style != "any" else ((last["score"].get("style"),) if last else ())
     named = [i for d in (last or {}).get("decisions", []) for i in d.get("entries") or []]
-    out = [brief.knowledge_text(symptoms=_symptoms(last["lines"]) if last else (), styles=tuple(s for s in styles if isinstance(s, str)),
-                                revising=last is not None, named=[*_engineers(last["lines"] if last else []), *named])]
+    out = [brief.knowledge_text(symptoms=_symptoms(last["lines"]), styles=tuple(s for s in styles if isinstance(s, str)),
+                                revising=True, named=[*_engineers(last["lines"]), *named], given=brief.planned(style))] if last else []
     plan = _plan_of(turns) if order else None
     if plan:
-        out.append("YOUR PLAN\n" + json.dumps(plan, ensure_ascii=False))
+        out.append("YOUR PLAN\n" + _compact(plan))
     if last:
         out.append("SO FAR: " + "; ".join(f"turn {t['no']}: {_count(t, 'fault')} fault(s), {_count(t, 'unsure')} unsure" for t in played))
         if best is not last:
             out.append(f"Your last score (turn {last['no']}) came out worse: turn {best['no']} is still your best. Here it is; start from "
-                       f"it.\n{json.dumps(best['score'], ensure_ascii=False)}\n\nYOUR LAST SCORE differed from it in this:\n"
-                       f"{json.dumps(difference(best['score'], last['score']), ensure_ascii=False)}")
+                       f"it.\n{_compact(best['score'])}\n\nYOUR LAST SCORE differed from it in this:\n"
+                       f"{_compact(difference(best['score'], last['score']))}")
         else:
-            out.append(f"YOUR LAST SCORE\n{json.dumps(last['score'], ensure_ascii=False)}")
+            out.append(f"YOUR LAST SCORE\n{_compact(last['score'])}")
         if last["decisions"]:
             out.append("WHAT YOU DECIDED IN IT\n" + "\n".join(f"- {d.get('what')}: {d.get('because')}" for d in last["decisions"]))
         if last.get("unknown"):
@@ -741,12 +757,13 @@ def _question(turns: list[dict], scores: int, style: str, order: bool = False) -
         t = turns[-1]
         out.append(f"YOUR LAST ANSWER COULD NOT BE USED:\n{t['said']}")
         if t.get("score"):
-            out.append(f"THE SCORE THAT COULD NOT BE PLAYED\n{json.dumps(t['score'], ensure_ascii=False)}")
+            out.append(f"THE SCORE THAT COULD NOT BE PLAYED\n{_compact(t['score'])}")
     left = _scores(turns, scores) - len(played)
     out.append(f"LEFT: {left} score(s) to hand in, {max(REHEARSALS - _used(turns, 'rehearsal'), 0)} rehearsal(s), "
                f"{max(LOOKS - _used(turns, 'tools'), 0)} turn(s) of only looking, {MENDS - _mends(turns)} unusable answer(s)."
                + (" This is your last score: hand in the best you can." if left == 1 else "")
-               + (' Write the whole score again, better, or the same one with "content": true.' if last else
+               + (' Answer with what changes and "on_last": true (or the whole score); {"score": {}, "on_last": true, "content": '
+                  'true} signs it as it is.' if last else
                   " Your first answer is the PLAN of the whole song." if order and not plan else " Begin."))
     return "\n\n".join(x for x in out if x)
 
@@ -940,6 +957,52 @@ def _beside(material, s: dict, rendered) -> str:
         return ""
 
 
+def _shown(turns: list[dict]) -> dict | None:
+    """The score a patch ("on_last") is laid over: the last one he sent that was not played, else the one he is told to start
+    from."""
+    played = [t for t in turns if t["kind"] == "score"]
+    since = turns[turns.index(played[-1]) + 1:] if played else turns
+    if refused := next((t for t in reversed(since) if t["kind"] == "refused" and t.get("score")), None):
+        return refused["score"]
+    if not played:
+        return None
+    best = _best(turns)
+    return (best if best is not played[-1] else played[-1])["score"]
+
+
+def _without_unknown(s: dict, material) -> tuple[dict, list[str]]:
+    """The score without the top-level keys of his own that the studio does not read, and what is said of each."""
+    try:
+        written = written_out({k: v for k, v in s.items() if k != "bass_line"}, material)
+    except Exception:  # noqa: BLE001 - his JSON can have any shape: the check says so when it is played
+        return s, []
+    extra = [k for k in s if k in written and k != "why" and k not in remix_score.KEYS["the score"].split()]
+    return {k: v for k, v in s.items() if k not in extra}, [f"the score's {k!r} is not read" for k in extra]
+
+
+def _with_whys(s: dict, material) -> tuple[dict, list[str]]:
+    """A "why" the form asks for and the score lacks is filled in, so that a formal field costs no turn: ``(the score, what
+    lacked one)``. The score as it was where that is not what is wrong with it."""
+    def wrong(score: dict) -> list[str]:
+        return remix_score.check(written_out({k: v for k, v in score.items() if k != "bass_line"}, material), material.facts())
+
+    try:
+        if not (before := wrong(s)):
+            return s, []
+        filled, said = copy.deepcopy(s), " ".join(before)
+        for section in filled.get("sections") or []:
+            if repr(section.get("name")) in said and not section.get("why"):
+                section["why"] = NOT_SAID
+        for track in filled.get("tracks") or []:
+            for play in track.get("play") or [] if repr(track.get("name")) in said else []:
+                if "take" in play and not play.get("why"):
+                    play["why"] = NOT_SAID
+        lacked = [x for x in before if x not in wrong(filled)]
+    except Exception:  # noqa: BLE001 - his JSON can have any shape: the check says so when it is played
+        return s, []
+    return (filled, lacked) if lacked else (s, [])
+
+
 def _as_asked(s: dict, style: str) -> dict:
     """The score with "asked" saying that its style is the run's own (``--style``), so that the rules do not hold it against
     him; only the run can say so. A score form without the key is left as it is."""
@@ -947,6 +1010,18 @@ def _as_asked(s: dict, style: str) -> dict:
         return s
     s = {key: value for key, value in s.items() if key != "asked"}
     return {**s, "asked": "the run's --style"} if style != "any" and s.get("style") == style else s
+
+
+@functools.cache
+def _code() -> str:
+    """The producer's code and tables, and the version of the song's readings: what a kept result was made by."""
+    from .material import VERSION      # deferred: slow
+
+    found = hashlib.sha256(str(VERSION).encode())
+    for file in sorted(p for p in Path(__file__).parent.rglob("*") if p.suffix in (".py", ".toml", ".json")):
+        found.update(file.name.encode())
+        found.update(file.read_bytes())
+    return found.hexdigest()
 
 
 def _rule_faults(s: dict, material) -> list[str]:
@@ -1102,9 +1177,10 @@ class _Room:
         return "", s, broken
 
     def once(self, file: Path, request: dict, make: Callable, there: Path | None = None) -> dict:
-        """``make()``, kept in ``file`` under the hash of what went in, so that a run that was killed does not do a finished
-        stage again; ``there``: a file the stage must also have left. A failure is not kept."""
-        key = hashlib.sha256(_json(request).encode("utf-8")).hexdigest()
+        """``make()``, kept in ``file`` under the hash of what went in and of the code that ran it (``_code``), so that a run
+        that was killed does not do a finished stage again, and one carried on by mended code does not read an old verdict;
+        ``there``: a file the stage must also have left. A failure is not kept."""
+        key = hashlib.sha256((_json(request) + _code()).encode("utf-8")).hexdigest()
         if file.is_file() and (there is None or there.is_file()):
             done = json.loads(file.read_text(encoding="utf-8"))
             if done["of"] == key:
@@ -1364,6 +1440,8 @@ class _Room:
         if self.order and ("plan" in said or {"score", "rehearse"} & set(said)):
             planned = _plan_of(turns)
             if "plan" in said:
+                if isinstance(said["plan"], dict):
+                    said["plan"] = answer_form.plan(said["plan"], working_order.OWN_LEAD)
                 if wrong := working_order.check_plan(said["plan"], self.material):
                     return {**turn, "kind": "refused", "said": "The plan does not hold:\n" + "\n".join(f"- {x}" for x in wrong)}
                 turn["plan"] = said["plan"]
@@ -1385,12 +1463,24 @@ class _Room:
                 return {**turn, "kind": "unreadable", "said": "a plan is not asked for here: hand in a score, rehearse or look"}
             return {**turn, "kind": "tools", "said": looked}
         s = said["score"]
-        if said["on_base"]:
-            if not (base := self.base()):
+        if said["on_last"]:
+            if (shown := _shown(turns)) is None and {"tracks", "sections"} <= set(s):    # whole after all: only the flag is wrong
+                shown = {}
+            if shown is None:
+                return {**turn, "kind": "unreadable", "said": "there is no score to change yet: write the score whole." + (
+                    f"\n\n{looked}" if looked else "")}
+            s = varied(shown, s)
+        elif said["on_base"]:
+            base = self.base()
+            if base is None and {"tracks", "sections"} <= set(s):         # whole after all: only the flag is wrong
+                base = {}
+            if base is None:
                 return {**turn, "kind": "unreadable", "said": "there is no base score: ask the studio for a draft, or write the "
                                                               "score whole." + (f"\n\n{looked}" if looked else "")}
             s = varied(base, s)
-        s = _as_asked(s, self.style)
+        s, unread = _without_unknown(_as_asked(s, self.style), self.material)
+        s, lacked = _with_whys(s, self.material)
+        lacked = [*unread, *lacked]
         turn["score"] = s
         turn["looked"] = looked
         turn["unknown"] = knowledge.entries([i for d in said["decisions"] for i in d.get("entries") or []], limit=1000)[1]
@@ -1419,6 +1509,10 @@ class _Room:
                         engineer=fix.get("engineer", ""),
                         reference=(mended and fix.get("report")) or reference)
         s = turn["score"]                            # what is kept: the engineer's where he mended it
+        if lacked:
+            turn["lines"] = [*[x for x in turn["lines"] if x["name"] != "formal"],
+                             {"name": "formal", "state": "unsure", "bar": None,
+                              "text": "repaired by the studio; say it again with your next answer if it matters: " + "; ".join(lacked)}]
         written = self.write(s)
         _write(folder / "score.json", _json(written))                           # playable as it stands
         if self.order:                               # measured anew each time: his account grows while a score may not
@@ -1543,6 +1637,22 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
     while (out / "turns" / f"{len(done_turns) + 1:02d}" / "turn.json").is_file():
         done_turns.append(json.loads((out / "turns" / f"{len(done_turns) + 1:02d}" / "turn.json").read_text(encoding="utf-8")))
 
+    def acted(answer: str, no: int, here: Path) -> None:
+        turn = room.turn(answer, done_turns, no, here)
+        if turn["kind"] == "refused":
+            turn["code"] = _code()                   # by what it was refused
+        _write(here / "turn.json", _json(turn))
+        done_turns.append(json.loads(_json(turn)))          # exactly what a later run would read
+        _keep_best(out, done_turns)
+
+    # a refusal by older code is judged again, which is free, before he is told to mend what may no longer be wrong
+    if done_turns and done_turns[-1]["kind"] == "refused" and done_turns[-1].get("code") != _code():
+        no = len(done_turns)
+        here, after = out / "turns" / f"{no:02d}", out / "turns" / f"{no + 1:02d}"
+        if (here / "answer.txt").is_file() and not any((after / name).is_file() for name in ("answer.txt", "paid.json")):
+            done_turns.pop()
+            acted((here / "answer.txt").read_text(encoding="utf-8"), no, here)
+
     while True:
         stopped = _over(done_turns, turns)
         while not stopped:
@@ -1565,10 +1675,7 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
                 answer = _billed(out, "producer", ask, lambda q=question: ask(before, q),
                                  lambda got, rows, at=here: _write(at / "paid.json", _json({"answer": got, "rows": rows})), turn=no)
                 _write(here / "answer.txt", answer)
-            turn = room.turn(answer, done_turns, no, here)
-            _write(here / "turn.json", _json(turn))
-            done_turns.append(json.loads(_json(turn)))          # exactly what a later run would read
-            _keep_best(out, done_turns)
+            acted(answer, no, here)
             stopped = _over(done_turns, turns)
 
         best = _best(done_turns)
@@ -1609,7 +1716,7 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
         _write(out / "steps.md", working_order.page(account))
         asked = {n: words for n, (how, words) in account.items() if how == "ask" and n not in working_order.QUESTIONS}
         asked.update({n: question for n, (question, _) in working_order.QUESTIONS.items()
-                      if n not in told and not (n == 50 and faults)})          # nothing to listen to where nothing is delivered
+                      if n not in told and not (n == 50 and (faults or not best))})     # nothing delivered, nothing to hear
         result["ask"] = [list(x) for x in sorted(asked.items())]
     if taken and taken["kept"]:
         result["left_out"] = taken["out"]

@@ -133,8 +133,10 @@ def _rises(x: np.ndarray, high: float, beats: tuple[float, float] | None = None)
 class Song:
     """A finished mix on a bar grid, and what is read of it bar by bar."""
 
-    def __init__(self, x: np.ndarray, bpm: float | None = None, drop: float | None = None, path: str | None = None, scored: bool = False):
-        """``scored``: ``x`` is our own remix with its score's tempo, so its bar 1 is where it starts and the drops given are all."""
+    def __init__(self, x: np.ndarray, bpm: float | None = None, drop: float | None = None, path: str | None = None, scored: bool = False,
+                 kicks: list | None = None):
+        """``scored``: ``x`` is our own remix with its score's tempo, so its bar 1 is where it starts and the drops given are all.
+        ``kicks``: seconds of the kicks as our own score strikes them (``bass_line.kick_seconds``); None: found in the audio."""
         self.scored = scored
         self.x = x
         self.mono = x.mean(axis=1)
@@ -149,7 +151,8 @@ class Song:
         self.low = sosfiltfilt(butter(4, 120.0, "lowpass", fs=RATE, output="sos"), self.mono)
         self.high = sosfiltfilt(butter(4, 2000.0, "highpass", fs=RATE, output="sos"), self.mono)
         self.side = (x[:, 0] - x[:, 1]) / 2
-        self.kicks = _rises(self.mono, 120.0, (self.t0, self.beat))       # a kick: a low blow within 70 ms of a beat
+        self.kicks = (_rises(self.mono, 120.0, (self.t0, self.beat)) if kicks is None          # a low blow within 70 ms of a beat
+                      else np.asarray([k for k in kicks if k < len(x) / RATE], float))
 
     def _grid(self, bpm: float | None, drop: float | None, path: str | None) -> tuple[float, float]:
         """``(bpm, seconds of some bar line)``."""
@@ -520,10 +523,11 @@ def attack(song: Song, drops: list, style: str | None) -> Rule:
 
 
 def judge(x: np.ndarray, *, bpm: float | None = None, drop: float | list | None = None, style: str | None = None, key: tuple[str, set[int]] | None = None,
-          stems: Path | None = None, path: str | None = None, ours: bool = False, scored: bool = False) -> tuple[list[Rule], dict]:
+          stems: Path | None = None, path: str | None = None, ours: bool = False, scored: bool = False,
+          kicks: list | None = None) -> tuple[list[Rule], dict]:
     """Every rule on ``x``, and what was found (tempo, drops)."""
     drop = drop or None
-    song = Song(x, bpm, drop[0] if isinstance(drop, list) else drop, path, scored)
+    song = Song(x, bpm, drop[0] if isinstance(drop, list) else drop, path, scored, kicks)
     drops = song.drops(drop)
     mix = loud_figures(x)
     top, _ = render_loud.measure(x, RATE, song.bpm)
@@ -610,11 +614,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--stems", type=Path)
     ap.add_argument("--json", type=Path)
     a = ap.parse_args(argv)
+    kicks = None
     if a.score:
+        from . import bass_line          # deferred: it reads this module
+
         score = json.loads(a.score.read_text(encoding="utf-8"))
         a.bpm, a.drop, a.style = a.bpm or score["bpm"], a.drop or drops_of(score), a.style or score.get("style")
+        kicks = bass_line.kick_seconds(score)
     key = key_of(a.original) if a.original else None
-    rules, found = judge(read(a.file), bpm=a.bpm, drop=a.drop, style=a.style, key=key, stems=a.stems, path=a.file, ours=a.ours, scored=bool(a.score))
+    rules, found = judge(read(a.file), bpm=a.bpm, drop=a.drop, style=a.style, key=key, stems=a.stems, path=a.file, ours=a.ours, scored=bool(a.score),
+                          kicks=kicks)
     sys.stdout.write(said(rules, found, Path(a.file).name) + "\n")
     if a.json:
         a.json.write_text(json.dumps({**found, "rules": [asdict(r) for r in rules], "false_alarm": FALSE_ALARM, "limits": LIMITS, "taste": "not judged"}, indent=1))

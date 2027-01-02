@@ -282,8 +282,9 @@ def found(score: dict, material, said: dict) -> list[dict]:
         return {"name": name, "state": "ok" if ok else "fault", "bar": None, "text": text}
 
     owed = [s.number for s in steps() if s.number not in said]
-    out = [line("steps", not owed, f"steps {', '.join(map(str, owed))} are not accounted for: say did, out or ask for each" if owed
-                else "every step is accounted for")]
+    out = [{"name": "steps", "state": "unsure" if owed else "ok", "bar": None,     # a formal field costs no turn of its own
+            "text": f"steps {', '.join(map(str, owed))} are not accounted for: say did, out or ask for each with your next answer"
+            if owed else "every step is accounted for"}]
     missing, many = lines_kept(score, material)
     if many:
         share = share_kept(material, _voice_takes(score))

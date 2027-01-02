@@ -810,6 +810,7 @@ tempo = {low = 120, high = 127, usual = 124}     # S1
 swing = {usual = 0.14}                           # S1
 master = {lufs = -9.0}                           # S13: house
 bass = {sound = "bass.house"}
+chords = {first = ["keys.house_piano", "piano.house"]}   # piano house has a piano in its drops: chord_body tries these before any other
 
 [variants.tech]
 tempo = {low = 124, high = 128, usual = 126}     # S2

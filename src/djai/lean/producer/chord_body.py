@@ -67,6 +67,7 @@ SINGING = {"kind": "dynamic_eq", "shape": "band", "hz": 100, "top_hz": 8000, "ra
            "threshold_db": -30.0, "attack_ms": 5, "release_ms": 120}
 LOW_PASS_HZ = 1500
 CLEAR_LOSS, CLEAR_LEAST = 0.03, 0.50      # ``voice_out.clarity`` with the part against without it
+CLEAR_MARGIN = 0.01                        # held back for the estimate: the finished mix lost a little more than it said
 UNDER_SINGER_DB, SINGER_HZ = 4.0, (300.0, 4000.0)  # and in every sung bar the part lies this far under him there
 SUNG_DB = 15.0                     # a bar is sung where he sounds within this of his loudest bar
 
@@ -146,7 +147,7 @@ class _Singer:
         self.without = voice_out.clarity(singer, rest)
         self.least = None
         if self.without is not None:                    # never more than the loss, and not from over the least to under it
-            self.least = self.without - CLEAR_LOSS
+            self.least = self.without - (CLEAR_LOSS - CLEAR_MARGIN)
             self.least = max(self.least, CLEAR_LEAST) if self.without >= CLEAR_LEAST else self.least
 
     def clarity(self, added) -> float | None:
@@ -236,6 +237,14 @@ def _turn(number: int, sound: str) -> str:
     return hashlib.sha256(f"{number}:{sound}".encode()).hexdigest()
 
 
+def _named(score: dict) -> list[str]:
+    """The sounds the style, as this score's variant plays it, wants on a drop's chords before any other (``chords.first``)."""
+    try:
+        return list(styles.style(score.get("style"), score.get("variant")).chords.get("first") or [])
+    except (KeyError, ValueError):
+        return []
+
+
 def _candidates(score: dict, material, number: int) -> list[str]:
     recorded, made = BODIES.get(score.get("style"), BODIES["club"])
     known = sound_registry.sounds()
@@ -249,9 +258,10 @@ def _candidates(score: dict, material, number: int) -> list[str]:
     def usable(names):
         return [n for n in names if n in known and known[n].kind == "notes" and known[n].ready()]
 
-    real = sorted(usable(recorded), key=lambda n: _turn(number, n))
-    ours = sorted(usable(made), key=lambda n: (n != pick, _turn(number, n)))
-    return real[:RECORDED_TRIED] + ours[:MADE_TRIED]
+    named = sorted(usable(_named(score)), key=lambda n: _turn(number, n))
+    real = sorted(usable(n for n in recorded if n not in named), key=lambda n: _turn(number, n))
+    ours = sorted(usable(n for n in made if n not in named), key=lambda n: (n != pick, _turn(number, n)))
+    return named + real[:max(RECORDED_TRIED - len(named), 0)] + ours[:MADE_TRIED]
 
 
 def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, mix=None, play=None, like: tuple | None = None) -> dict:
@@ -298,7 +308,7 @@ def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, 
     voice = max(groups.get("voice", []), key=lambda n: float(np.mean(audio[n] ** 2)), default=None)
     singer = None
     if voice:                                           # the singer as the finished mix has him
-        sung = sum(audio[n] for n in groups["voice"]) * gained
+        sung = sum(audio[n] for n in groups["voice"]) * gained      # before the master; ``for_render`` checks after it
         singer = _Singer(sung, base - sung, float(score.get("bpm") or 124.0), rate)
         singer = singer if singer.without is not None else None
 
@@ -380,8 +390,10 @@ def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, 
                 "sound": sound_name, "register": register}
 
     found, order = [], _candidates(score, material, number)
-    if like:                                            # one remix, one chord sound: the other drop's first
-        order = [like[0], *(n for n in order if n != like[0])]
+    named = _named(score)
+    if like:                                            # one remix, one chord sound: the other drop's first, after the variant's own
+        ahead = [n for n in order if n in named and like[0] not in named]
+        order = [*ahead, like[0], *(n for n in order if n != like[0] and n not in ahead)]
     for at, sound_name in enumerate(order):
         if (sound_name, REGISTERS[0]) not in made and (sound_name, REGISTERS[1]) not in made:
             listen([sound_name] if like and at == 0 else order[at:])
@@ -393,6 +405,9 @@ def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, 
         if not one:
             continue
         found.append(one)
+        if sound_name in named and one["excess"] <= CLOSE_ENOUGH_DB:   # the variant's own sound does the job: the others are not asked
+            found = [one]
+            break
         if like and sound_name == like[0] and one["excess"] <= NEAR_DB:
             found = [one]
             break
@@ -404,6 +419,7 @@ def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, 
         return answer | {"say": f"{told}: {why}: no part added."}
     least = min(o["excess"] for o in found)
     good = [o for o in found if o["excess"] <= least + NEAR_DB]
+    good = [o for o in good if o["sound"] in named] or good      # the variant's own, where it does as well as the best
     good = [o for o in good if o["share"] >= MOSTLY] or good
     good = [o for o in good if known[o["sound"]].licence != "own synth"] or good
     best = min(good, key=lambda o: _turn(number, o["sound"]))
@@ -438,17 +454,64 @@ def _giving_way(score: dict, track: dict, voice: str) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------ over a remix
+def _stems_of(score: dict, material, drop: dict):
+    """``stems(names)``: those tracks alone over the drop at the levels of the whole, as the finished mix of ``score`` has
+    them."""
+    from .render import Stem, render     # the renderer imports much
+
+    span = (drop["from"], drop["to"])
+    master = render(score, material, span).report["master"]
+    return lambda names: render(score, material, span, stem=Stem(frozenset(names), master, False)).mix
+
+
+def _held(score: dict, answer: dict, stems, rate: int) -> dict:
+    """``answer`` tried in the finished balance: the level of the part (or of the raise) is taken down until the singer keeps
+    his clarity and stays over it in every sung bar; no part where no level does that. ``stems``: ``_stems_of`` the score
+    with the answer written in. The figures ``choose`` went by were read before the master, and came out up to 0.04 kind."""
+    part = (answer["add"] or {}).get("name") or answer["move"]["track"]
+    new = apply(score, answer)
+    voices = {t["name"] for t in new["tracks"] if lead_level._group(t) == "voice"}
+    if not voices:
+        return answer
+    singer, mine = lead_level._both(stems(voices)), lead_level._both(stems({part}))
+    rest = lead_level._both(stems({t["name"] for t in new["tracks"]} - voices - {part}))
+    old = mine * 10 ** (-answer["level"] / 20) if answer["move"] else 0 * mine        # what was there before the answer
+    heard = _Singer(singer, rest + old, float(score.get("bpm") or 124.0), rate)
+    if heard.without is None:
+        return answer
+    least = -answer["level"] if answer["move"] else -18.0
+    steps = [round(float(d), 1) for d in np.arange(0.0, least - 1e-9, -1.5)]
+    for less in steps:
+        now = mine * 10 ** (less / 20)
+        if heard.allows(now, now - old):
+            break
+    else:
+        return answer | {"add": None, "move": None, "level": None, "clear": (round(heard.without, 2), round(heard.without, 2)),
+                         "say": answer["say"] + " In the finished balance no level leaves the singer clear enough: taken out."}
+    level = round(answer["level"] + less, 1)
+    clear = (round(heard.without, 2), round(heard.clarity(now - old), 2))
+    said = f" In the finished balance: {level:+g} dB, his clarity {clear[0]:.2f} without it, {clear[1]:.2f} with it."
+    out = answer | {"level": level, "clear": clear, "say": answer["say"] + said}
+    if answer["add"]:
+        return out | {"add": answer["add"] | {"level": level}}
+    return out | {"move": answer["move"] | {"level_db": level}}
+
+
 def for_render(score: dict, rendered, material=None, *, play=None, like: tuple | None = None) -> list[dict]:
-    """One answer per drop of a finished render. ``like``: ``(sound, register)`` of a drop read before, by itself."""
+    """One answer per drop of a finished render. Where somebody sings, the part is then heard once in the finished remix and
+    held there to the singer's bounds (``_held``). ``like``: ``(sound, register)`` of a drop read before, by itself."""
     out = []
     for kind, name, a, b in standards.sections(score, rendered):
         if kind != "drop":
             continue
         drop = next(s for s in score["sections"] if s["kind"] == "drop" and (s.get("name") or s["kind"]) == name)
         parts = {n: x[a:b] for n, x in rendered.tracks.items()}
-        out.append(choose(score, material, drop, parts, rendered.rate, mix=rendered.mix[a:b], play=play, like=like))
-        if like is None and out[-1]["add"]:
-            like = (out[-1]["sound"], out[-1]["register"])
+        answer = choose(score, material, drop, parts, rendered.rate, mix=rendered.mix[a:b], play=play, like=like)
+        if like is None and answer["add"]:
+            like = (answer["sound"], answer["register"])
+        if material is not None and play is None and (answer["add"] and answer["key"] or answer["move"]):
+            answer = _held(score, answer, _stems_of(apply(score, answer), material, drop), rendered.rate)
+        out.append(answer)
     return out
 
 

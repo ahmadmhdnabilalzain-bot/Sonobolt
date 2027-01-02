@@ -234,8 +234,6 @@ OFF_MOST = 0.03                                 # sixteenths off the grid, about
 AND_AT = 0.7                                    # the open hat on every "and": the line's loudest
 BESIDE_AT = {"beat": 0.3, "bar": 0.45}          # the most an "e" or an "a" is written at
 OPEN_UNDER = 3                                  # dB under the kit's open hat: at its own level the "and" read over the beat
-BAR_HATS_UP = 4                                 # dB over the kit's hat for a bar cell: its "e" and "a" read a third of the
-                                                # beat at the kit's level, a release's three quarters
 
 
 def _tight(place: float) -> float:
@@ -334,9 +332,7 @@ def groove(style: str, from_bar: float, to_bar: float, bars: int = 2, busy: floa
     tracks = _tracks({line: lines[line] for line in ("hats", "open", "perc", "ghosts") if lines.get(line)}, style, length,
                      from_bar, to_bar, "groove")
     if style not in OWN_CELLS:
-        up = BAR_HATS_UP if style in BAR_CELL else 0
-        by = {"open": -OPEN_UNDER, "hats": up}
-        tracks = [{**x, "level": x["level"] + by.get(x["name"].rsplit(" ", 1)[-1], 0)} for x in tracks]
+        tracks = [{**x, "level": x["level"] - OPEN_UNDER} if x["name"].endswith(" open") else x for x in tracks]
     return tracks
 
 

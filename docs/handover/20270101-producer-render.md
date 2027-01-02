@@ -178,6 +178,22 @@ each stage in a process of its own, summed PSS of its tree sampled, 4 cores, 15 
 - **render**: 521 s at 4.18 GB with three track builders, on the same 99-track score, cold.
 - `checks.check`, engineer, delivery: their owners' work; not measured again here.
 
+## Cold render, master and the chain after a draft (2 January)
+Same method (one run each, 4 cores); songs 66 and 99.
+- **cold render**: song 66 200 to 145 s (about 3.5 GB), song 99 416 to 312 s (4.8 GB): longest builds first (takes, then the
+  kit's long-tailed parts), kit hits computed side by side, one BLAS thread in each builder. Mix and every track bit for bit.
+- **master**: song 66 26.5 to 22.2 s, song 99 55.5 to 49.5 s; output bit for bit (`tests/test_lean_master_same.py`).
+- **warm render**, song 66: 45 s.
+- **draft's last act, tried and taken out** (lead's decision): a draft that built its final score's tracks ahead only moved
+  about 120 s from the engineer's first render into the draft command (song 66), nothing saved in sum.
+- **cache key**: what the studio writes into a song's folder during a run (`producer.json`, `takes.json`) is not part of the
+  song's identity; `takes.json` had made every kept track miss.
+- **attack floor** (lead's decision): the master keeps at least 5 dB of a hit's attack, or all that went in when less came in.
+- **quiet sections** (lead's decision): one may lose more than 1 dB of peak over average to the master while it keeps 11 dB
+  (`QUIET_LEAST_DB`, on this module's scale: largest sample over mean power). The lead's 11 was set from releases read as peak
+  less loudness, which is not the same number: on noise the two differ by -2.9 dB (bass-heavy) to +6.1 dB (white). To be
+  settled by reading those releases on this module's scale. Not measured on a song.
+
 ## Not done, on purpose
 - The yardstick's `onset_ms` (start a slow-to-strike sound early) is not applied: a hit stays on its sample. `nudge_ms` does it
   by hand.

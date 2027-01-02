@@ -37,11 +37,11 @@ MODEL, VIA, PRICES, KEY = "DJAI_PRODUCER_MODEL", "DJAI_PRODUCER_VIA", "DJAI_PROD
 TASK = "Make a total remix of this song with more energy than the original. It must be recognised at once."
 CAP_USD, EARS_CAP_USD = 5.0, 1.50                  # a run's one total, and the part of it the ears may use
 MAX_TOKENS, MIN_TOKENS, TIMEOUT_S = 32_000, 12_000, 1800    # a call may write (a usual one: about 20,000); under the least, none is made
-SURPRISE = 3.5 / 3                                 # the input may hold this much more tokens than ``brief.tokens`` says
+SURPRISE = brief.CHARS_A_TOKEN / 1.7               # the input may hold this much more tokens than ``brief.tokens`` says
 CACHE_WRITE, CACHE_READ = 2.0, 0.1                 # of the input price: writing a one-hour cache, reading it
 CALL_COUNTS = (3, 5, 8)                            # calls one remix may take: few, as expected, many
 PLANNING_CALLS = 2                                 # of them before his first score is in: the plan of the song, then the score
-LEVELS = {"low": (4.0, 8_000), "usual": (3.5, 20_000), "high": (3.0, MAX_TOKENS)}    # assumed: characters a token, tokens written a call
+LEVELS = {"low": (2.2, 8_000), "usual": (2.0, 20_000), "high": (1.8, MAX_TOKENS)}    # assumed: characters a token, tokens written a call
 SCORE_AND_FOUND = 6_000                            # tokens, assumed: his last score and what was found, in a revising question
 
 
@@ -130,8 +130,8 @@ def door(model: str, prices: tuple[float, float]) -> ClientDoor | ApiDoor:
 
 
 def estimate(cached: int, planning: int, revising: int, prices: tuple[float, float], asked: float = 1.0) -> list[dict]:
-    """The thinking of one remix in dollars for ``CALL_COUNTS`` calls, ``LEVELS`` apiece, from sizes in tokens at 3.5
-    characters each: the cached part, a question before the first score, a later one. ``saved``: what the cache saves.
+    """The thinking of one remix in dollars for ``CALL_COUNTS`` calls, ``LEVELS`` apiece, from sizes in tokens at
+    ``brief.CHARS_A_TOKEN`` characters each: the cached part, a question before the first score, a later one. ``saved``: what the cache saves.
     ``asked``: what a token of a question costs, of the input price (the client door writes each one to its cache)."""
     rows = []
     for calls in CALL_COUNTS:
@@ -139,7 +139,7 @@ def estimate(cached: int, planning: int, revising: int, prices: tuple[float, flo
         cache = CACHE_WRITE + CACHE_READ * (calls - 1)        # the cached part: written once, then read
         row = {"calls": calls, "saved": round(cached * (calls - cache) * prices[0] / 1e6, 2)}
         for level, (per_token, written) in LEVELS.items():
-            sent = (cached * cache + asked * (planning * first + revising * (calls - first))) * 3.5 / per_token
+            sent = (cached * cache + asked * (planning * first + revising * (calls - first))) * brief.CHARS_A_TOKEN / per_token
             row[level] = round((sent * prices[0] + calls * written * prices[1]) / 1e6, 2)
         rows.append(row)
     return rows
