@@ -120,6 +120,30 @@ one build or none.
 **What the proposer does now.** It refuses what the `builds` line, the old-drum lines or the style rules refuse in the
 build's bars. Old drums: the same kind is tried on the chords alone; new chords refused: with no bed at all.
 
+## What the proposer does since 2 January (the lead's and the style builders' requests)
+
+- **Never under 8 bars**: `build_up` and `builds` make 8, 12 or 16 (the owner's rule). The voice builder's loops tool
+  (`voice_loops.py`) still offers 4.
+- **Never fewer builds than asked**: every kind at the asked length, then the three nearest with 16 bars (where there is
+  room) and with other effects; if none passes, the nearest is offered with `fault` naming what is wrong.
+- **Two more kinds, 16 bars** (the amapiano builder's shapes, without their log drum): `climb_shaker` and `climb_hats`.
+- **Given `remix=`** (the producer's own score, no builds in it): one build for every build section, each at its own length,
+  the song and sung bars under it read from the takes, judged inside that remix around the build (old drums, the `builds`
+  line, level and step, the style rules). A third build may share a low-end shape, never a kind.
+- **Given `builds=[(from_bar, bars, song_bar, voice_line), ...]`** (what craft's draft passes): the same short trial remix,
+  one build for every entry, as long as its section (8, 12 or 16; a shorter section gets 8 into the same drop), each held
+  2.5 dB unlike the one before it by the gate's sound picture of the four bars into a drop, `fault` where it cannot be had;
+  at most 6 trials a place, and after 45 s of a call no new trial but a place's first. Nothing is judged inside the draft's mix.
+- **One tonal layer** where the style says `build_tonal_layers = 1` (club, from train 5): of the bed's pad, the kind's chords
+  or riff and the pitched riser's tone, one stays; the song's own takes are not counted.
+- A late song bar is held inside the song; a kind that cannot be tried is left out alone.
+- **Mono**: riser, downlifter, impact, crash and reverse (`risers.py`) lost up to 11 dB of a third octave in mono; each
+  side is now one shared sound plus a small part of its own, under 1 dB in every third octave
+  (`test_lean_producer_risers_mono.py`). The pitched riser tone and the swell are narrowed (`width`): 1.2 and 2.2 dB
+  before, 0.9 and 0.8 after, measured on song 99.
+- **Not taken: bus filter moves** for the lows leaving. The build's beat and bed are its own tracks, so a filter on each
+  does what one on a bus of them would; a bus would have to be merged by every caller.
+
 ## The quiet kind
 
 `widen_then_alone`, after the owner's sixth example as the lead measured it: no beat; the song's music (or its chords) opens

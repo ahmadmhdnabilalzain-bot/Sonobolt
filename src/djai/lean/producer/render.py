@@ -41,7 +41,7 @@ __all__ = ["Cache", "RenderError", "Rendered", "render"]
 OFF_DB = -60.0                  # a level move this low is silence
 PARALLEL_FROM_S = 600.0         # tracks x seconds of remix from which forked workers pay for themselves
 MOST_WORKERS = 3                # each holds a whole part in memory
-WORKER_FRAMES = 24_000_000      # processes x frames of remix that fit under 5 GB: a track takes some 200 bytes a frame
+WORKER_FRAMES = 48_000_000      # processes x frames of remix that fit under 5 GB: a track takes up to 90 bytes a frame
 FX_BARS = {"impact": 2.0, "crash": 2.0, "reverse": 2.0}
 CLEAN_LIMITING_DB = 3.0         # past this the limiter takes more than attacks survive cleanly: the report says so
 MOST_TAKE_LIFT_DB = 24.0        # a take that needs more is next to silence: it is not made to play as singing
@@ -124,7 +124,7 @@ class Stem:
 @dataclass
 class Rendered:
     rate: int
-    mix: np.ndarray                             # (frames, 2) float32
+    mix: np.ndarray                             # (frames, 2) float32; None with ``tracks_only``
     tracks: Mapping                             # {name: (frames, 2)}
     at: Callable[[float], int]                  # the frame in ``mix`` of a remix bar
     report: dict
@@ -387,12 +387,16 @@ def _cut_by_silence(x: np.ndarray, start: int, spans: tuple, rate: int) -> np.nd
 
 # ---------------------------------------------------------------- the desk
 def render(score: dict, material, bars: tuple[float, float] | None = None, *, cache: Cache | None = None,
-           workers: int | None = None, stem: Stem | None = None, parts: bool = False) -> Rendered:
+           workers: int | None = None, stem: Stem | None = None, parts: bool = False,
+           finished: tuple[np.ndarray, dict] | None = None, tracks_only: bool = False) -> Rendered:
     """Play ``score`` with the song ``material``. ``bars=(a, b)``: only remix bars a up to b. ``cache``: where made tracks are
     kept (the module's own when None). ``workers``: processes that make tracks side by side (None: as many as fit in memory
     and cores; none forked for a small job). ``stem``: only part of it, at the whole mix's levels (``render_versions.stem``):
     every track still ducks and makes room as it did. ``parts``: also give the sends' returns and the buses, each by itself, as
-    they go into the mix (before the section levels and the master): together they are the mix that goes in."""
+    they go into the mix (before the section levels and the master): together they are the mix that goes in. ``finished``:
+    ``(mix, report)`` of an earlier render of this same score, the whole remix: only the tracks are made anew (from what is
+    kept), no bus, return or master is run, and that mix and report come back with them. ``tracks_only``: the same without
+    either, for who auditions a part: ``mix`` is None and the report says of each track what the desk set for it."""
     began = time.monotonic()
     credits.fetch_needed(score)                 # only where a server fetches as it goes
     if wrong := sc.check(score, {"key": getattr(material, "key", None), **material.facts()}):
@@ -504,6 +508,20 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
                                   job.spans)
         told[job.name] = row
         warnings += [f"track {job.name!r}, {note}" for note in made.said]
+
+    if finished is not None or tracks_only:     # the caller has the mix, or wants none: the tracks are all it lacks
+        fa, fb = clock.frame(a), clock.frame(b)
+        heard = {n: s for n, s in strips.items() if not stem or n in stem.heard}
+        mix = report = None
+        if finished is not None:
+            mix, report = finished
+            if mix.shape != (total, 2):
+                raise RenderError(f"the finished mix is {len(mix)} frames, this score's remix {total}")
+            mix = np.array(mix[fa:fb], np.float32)
+        else:
+            report = {"bars": [a, b], "bpm": clock.bpm, "seconds": round((fb - fa) / rate, 3), "tracks": told, "warnings": warnings,
+                      "made": made_anew, "kept": len(jobs) - made_anew}
+        return Rendered(rate, mix, Tracks(heard, fa, fb), lambda bar: clock.frame(bar) - fa, report)
 
     # what the others give way to: the voice and the lead as they stand
     rooms: dict[str, desk.Room] = {}              # by the roles that give way

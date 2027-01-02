@@ -178,3 +178,28 @@ def test_no_build_under_eight_bars_is_offered():
     build = voice_loops.shapes(s, line, drop=17)["build"]["tracks"][0]["play"][0]
     assert build["to"] - build["from"] >= 8 and build["bars"] >= 8
 
+
+
+def test_every_place_of_the_hook_is_ranked_cleanest_first_with_its_fade(monkeypatch):
+    from types import SimpleNamespace
+
+    from djai.lean.producer import take_clean
+
+    s = song(bpm=120, bars=16, notes=[(2, 4, 2.0, 262), (3, 3, 0.8, 294), (4, 1, 0.8, 262),            # sung across bar 3
+                                      (7, 1, 0.8, 262), (7, 3, 0.8, 294), (8, 1, 0.8, 262),            # silent round its cuts
+                                      (10, 4, 1.06, 220), (11, 1.06, 0.8, 330), (12, 1, 0.8, 262)])    # the vowel before runs 30 ms on
+    drums = {}
+    monkeypatch.setattr(take_clean, "take_drums",
+                        lambda m, part, a, b, hz=None: {"state": drums.get(a, "ok"), "share": 0.0, "quiet_share": 0.0})
+    material = SimpleNamespace(song=s, hook_places=lambda use: [(3.0, 5.0), (7.0, 9.0), (11.0, 13.0)])
+    got = voice_loops.hook_order(material)
+    assert {(p["from"], p["to"]) for p in got} >= {(7.0, 9.0), (7.0, 8.0), (8.0, 9.0), (3.0, 5.0), (3.0, 4.0), (11.0, 12.0)}
+    whole = {p["from"]: p for p in got if p["whole"]}
+    order = [p["from"] for p in got if p["whole"]]
+    assert order == [7.0, 11.0, 3.0]
+    assert whole[7.0]["start"] == "silent" and whole[7.0]["end"] == "gap" and whole[7.0]["fade"] == [0.0, 0.0]
+    assert whole[11.0]["start"] == "faded" and 0.02 < whole[11.0]["fade"][0] <= voice_loops.ON_BEAT
+    assert whole[3.0]["start"] == "through"
+    drums[7.0] = drums[8.0] = "fault"                                  # old drums go last, however clean its cuts
+    again = voice_loops.hook_order(material)
+    assert [p["from"] for p in again if p["whole"]] == [11.0, 3.0, 7.0] and again[-1]["drums"] == "fault"

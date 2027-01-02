@@ -183,3 +183,42 @@ Draft: `draft-66-1eb49141.json` (not kept in the tree: no full score of a store 
 | First drop | bar 75; builds `toms`, then `chord_pulse` |
 | Drop lead | the singer (chops, then sung lines) over the song's chords; no recorded hook |
 | Engineer | ran; not kept: it left the song 15 dB under the singer, the style wants 8 to 10 |
+
+## Four commands in a row, craft `1da9e8bd` (draft, engineer, play, gate; nothing by hand)
+
+Style club, form "verses held back" (the draft's own), 156 bars at 126.5 BPM. Measured only; nobody has heard it. The head
+is older than train 4's: its club master line asks -8.5 where the newer one asks -9.
+
+| Step | Seconds | Peak memory |
+| --- | --- | --- |
+| draft | 2544 | 6.8 GB |
+| engineer | 762 | 5.4 GB |
+| play (render and checks) | 1475 | 11.4 GB |
+| gate | 10 | 1.2 GB |
+
+| | |
+| --- | --- |
+| Gate (`--ours`) | 0 faults, 1 not measured (`lead_share`: no stems splitter) |
+| Check faults | `low_runs`, `tone` |
+| Engineer's finish line | -9.5 LUFS against -8.5 asked, held by the attack floor; 10 measurements left off |
+| Loudest 8 bars | -9.5 LUFS, peak over average 11.04 dB |
+| Lines kept | 71.8 % of the singing (by sound; no transcription) |
+| First drop | bar 47 (87.3 s); builds `riff`, then `tease` |
+| Drop lead | chop drops: the singer's chops and his sung hook looped; sung drops: his hook lines |
+| Tracks | 81 (the head joins only part; later heads join more) |
+
+Open faults, cause and whose tool (none mended by hand):
+- `low_runs`, chop drops -16 and -12 dB: the engineer high-passes kick and bass at 180 Hz for bars 52 and 129, "before a
+  drop". Those are the last bars of the chop drops; the sung drop after them continues the same drop. Engineer. Its "later
+  drop weaker than the first" lines read the sung drops as later drops too.
+- `tone`, sung drops 63 Hz at -5 dB (allowed to -6): from the score, the kick (58 Hz) and the bass line's C2 notes (65 Hz:
+  a quarter of the sung drops' notes, none in the first chop drop) share that third octave. Not read on the parts apart.
+  Bass line and kick choice.
+
+| Point | Line | Reads |
+| --- | --- | --- |
+| kick | `kick_sound`; gate `kick` | check unsure (half a tone from the bass under 9 of 182 kicks); gate passes: 58 Hz, click -23 dB |
+| build | `builds`; gate `build` | check unsure (level falls 5 dB inside each); gate remark, drops stand 4 and 6 dB over |
+| builds alike | gate `builds_differ` | pass: 7.9 dB apart |
+| low end | `low_runs`; `running_bass` | check faults the chop drops; gate passes, 1 of 35 blocks thin |
+| mix and master | `third_octaves` (gate); `tone`, `lead_share` | 3.85 dB of 35; `tone` faults at 63 Hz; `lead_share` unsure (chop drops' singer +12 and +10 dB) |

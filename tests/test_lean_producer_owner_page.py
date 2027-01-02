@@ -76,6 +76,38 @@ def test_the_instrumental_comes_as_a_second_page_and_the_remix_keeps_its_rate(tm
     assert (tmp_path / "second.html").read_text(encoding="utf-8").count("<audio controls") == 1
 
 
+def card_of(page):
+    return page.split('id="long"')[1].split("</section>")[0]
+
+
+def test_a_page_that_is_a_file_says_only_what_stays_true_and_shows_no_button(tmp_path):
+    page, _ = built(tmp_path)                                     # a file in his hand: the default
+    card = card_of(page)
+    assert "<button" not in card and "href" not in card and " disabled>" not in page
+    assert words("<p" + card.split("<p", 1)[1]) == ("The long version for DJs comes as its own file a few minutes after this one. "
+                                                   "It is called song21-long-version.html")
+    for word in ("being made", "ready", "could not be made", "follows"):
+        assert word not in words(page).lower(), word
+    assert owner_page.long_name(21) == "song21-long-version.html" and owner_page.long_name(None) == "long-version.html"
+
+
+def test_a_page_the_app_serves_has_the_button_and_turns_to_ready(tmp_path):
+    built(tmp_path, served=True)
+    page = tmp_path / "page.html"
+    being = card_of(page.read_text(encoding="utf-8"))
+    assert "Extended mix: being made</button>" in being and "disabled" in being and "href" not in being
+    owner_page.set_extended(page, "ready", 21)
+    ready = card_of(page.read_text(encoding="utf-8"))
+    assert 'href="song21-long-version.html"' in ready and "<button" not in ready and "being made" not in ready
+    owner_page.set_extended(page, "failed", 21)
+    failed = card_of(page.read_text(encoding="utf-8"))
+    assert "The extended mix could not be made. The remix above is complete." in words("<p" + failed.split("<p", 1)[1])
+    assert "href" not in failed and "<button" not in failed
+    second = owner_page.make_extended(tmp_path / "longer.html", number=21, sound=noise(20), rate=RATE)
+    text = words((tmp_path / "longer.html").read_text(encoding="utf-8"))
+    assert "Song 21: the extended mix" in text and second["kbps"] == 256
+
+
 def test_no_notes_are_said_to_be_none_and_not_drawn(tmp_path):
     page, _ = built(tmp_path, rolls={"before": [], "after": [(0.0, 1.0, 60)]})
     assert page.count("<svg") == 1 and "No notes were read here." in words(page)
@@ -131,7 +163,12 @@ const { chromium, devices } = require('playwright');
   await page.tap('button[data-t="5.0"]');
   await page.waitForTimeout(600);
   const jumped = await page.$eval('#remix', a => [a.currentTime, a.paused]);
-  console.log(JSON.stringify({ lengths, played, wide, errors, jumped, drawn }));
+  const narrow = await (await browser.newContext({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true })).newPage();
+  await narrow.goto('file://' + process.argv[2]);
+  const split = await narrow.$$eval('table th, table td', all => all.filter(c => c.textContent.split(' ').length === 1).filter(c => {
+    const r = document.createRange(); r.selectNodeContents(c); return r.getClientRects().length > 1; }).map(c => c.textContent));
+  const over = await narrow.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  console.log(JSON.stringify({ lengths, played, wide, errors, jumped, drawn, split, over }));
   await browser.close();
 })();
 """
@@ -141,13 +178,14 @@ def test_every_sound_loads_and_plays_at_phone_size(tmp_path):
     node = shutil.which("node")
     if not node or subprocess.run([node, "-e", "require('playwright').chromium.executablePath()"], capture_output=True).returncode:
         pytest.skip("no node with playwright here")
-    built(tmp_path)
+    built(tmp_path, keys={"original": ("G minor", 125.0, False), "remix": ("G minor", 126.5, False)})
     script = tmp_path / "drive.js"
     script.write_text(DRIVE, encoding="utf-8")
     done = subprocess.run([node, str(script), str(tmp_path / "page.html")], capture_output=True, text=True, timeout=120)
     assert done.returncode == 0, done.stderr
     got = json.loads(done.stdout.strip().splitlines()[-1])
     assert not got["errors"] and got["wide"] <= 0, got
+    assert got["split"] == [] and got["over"] <= 0, got                           # on the smallest screen no word is broken
     assert [round(x) for x in got["lengths"]] == [8, 4, 2, 2] and got["played"] > 0.1, got
     assert len(got["drawn"]) == 2 and all(w > 250 and h >= 60 for w, h in got["drawn"]), got           # the notes can be seen
     assert 5.0 < got["jumped"][0] < 7.0 and got["jumped"][1] is False, got

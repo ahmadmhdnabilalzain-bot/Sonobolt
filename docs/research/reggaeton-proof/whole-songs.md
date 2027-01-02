@@ -138,3 +138,30 @@ Unsure check lines (songs out of three): balance 3, mix_ends 3, low_steady 2, so
 
 Left: `running_bass` on 99 (6 of 22 blocks thin, 25 % allowed). The song is in D minor; the bass tool's only D is 73 Hz, above
 the 35 to 62 Hz the gate reads. Nobody has heard any of it.
+
+## Fourth round (2 January): the engineer's pass, two songs not tuned on, the song's own choices
+
+The draft now takes its drum set from `drum_sets`, its rows, chords' rhythm, bass shape and lead from the number made from
+the song and its hook, and the first form that keeps 70 % of the singing, tried in an order the song sets (the form it
+always took keeps 29 % of song 66 since train 3). Then `engineer.improve` on the finished score, and checks and gate.
+
+The engineer's own figures, before -> after (loudest drop LUFS, peak over average, attack, limiting), songs 66 and 99:
+
+| | LUFS | peak/avg, dB | attack, dB | limiting, dB | checks ok/unsure/fault | gate pass/fault/remark |
+|---|---|---|---|---|---|---|
+| future rave 66 | -9.0 -> -9.7 | 10.3 -> 10.9 | 8.0 -> 8.8 | 3.2 -> 1.4 | 53/6/0 | 18/0/1 |
+| future rave 99 | -9.0 -> -9.1 | 10.2 -> 10.3 | 6.5 -> 5.8 | 2.7 -> 2.9 | 52/7/0 | 18/0/1 |
+| reggaeton 66 | -9.4 -> -9.3 | 10.1 -> 10.1 | 9.6 -> 9.5 | 1.1 -> 1.1 | 47/13/0 | 17/0/2 |
+| reggaeton 99 | -10.6 -> -8.7 | 10.4 -> 9.3 | 13.0 -> 7.3 | 1.1 -> 0.8 | 46/14/0 | 15/2/2 |
+
+The two songs not tuned on (24: the lowest voice of 14 screened; 47: almost no drums in the original), reggaeton:
+
+| | LUFS (loudest 8 bars) | checks ok/unsure/fault | gate pass/fault/remark | gate faults |
+|---|---|---|---|---|
+| song 24 (95 BPM) | -9.3 | 42/17/1 (`low_runs`) | 15/2/2 | `running_bass`, `room_before_kick` |
+| song 47 (112 BPM) | -9.7 | 48/12/0 | 18/0/1 | none |
+
+Open: the runs on 66, 24 and 47 were made before the draft stopped laying its pluck over the recorded hook (the style rule
+said 9.5 or 7.5 dB under, 9 asked). `running_bass` is thin on 24 and 99 (9 of 25 to 31 blocks). On 99 the style rules want
+the song's own instruments 2 dB louder under the singer. The unsure lines were not gone through. Future rave on 24 and 47
+is not done: the shared `draft.py` had not finished a score after 40 minutes. Nobody has heard any of it.
