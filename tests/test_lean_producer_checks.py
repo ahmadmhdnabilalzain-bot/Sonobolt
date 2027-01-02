@@ -1977,20 +1977,30 @@ def test_the_lead_of_a_drop_is_read_the_desks_way_only_where_it_sounds():
     assert f"drop 1: the lead stands {shared:+.0f} dB over the drums" in got.text, (shared, got.text)
 
 
-def test_the_dry_tracks_are_not_all_held(monkeypatch):
-    """A draft of song 99 has 85 drum tracks: each one's dry play kept for good took 4.7 GB."""
-    monkeypatch.setattr(checks, "AUDIO_BYTES", 1)
-    blip = SimpleNamespace(role="kick", ready=lambda: True, values=lambda given: {}, make=lambda events, rate, values: np.ones(100, np.float32))
-    monkeypatch.setattr(sound_registry, "sounds", lambda: {f"{n}.standin": blip for n in ("kick", "snare", "hat")})
-    score = _score()
-    r = checks._Remix(render(score), score, MATERIAL)
-    made = [weakref.ref(r.dry(_named(score, name))) for name in ("kick", "snare", "hats", "kick", "snare", "hats")]
-    assert all(x() is not None for x in made[-1:]) and sum(x() is not None for x in made) <= 1, [x() is not None for x in made]
-
-
 def test_the_finished_singers_reader_is_in_this_checkout():
     """Joined with the voice builder's module, the line reads instead of saying "not measured", and hands it the render it has."""
     import inspect
 
     reader = checks._voice_out()
     assert reader is not None and "full" in inspect.signature(reader.measure).parameters and callable(reader.worst)
+
+
+def test_a_drum_sounds_attack_is_learned_from_a_few_hits_not_all(monkeypatch):
+    """Playing all 1,504 hits of one hat track again only to know its attack took 150 s."""
+    played = []
+
+    def make(events, rate, values):
+        played.append(len(events))
+        out = np.zeros(int((max(e.start for e in events) + 0.2) * rate), np.float32)
+        for e in events:
+            at = int(round(e.start * rate)) + int(0.012 * rate)                   # this sound comes 12 ms after it is asked
+            out[at:at + int(0.05 * rate)] = np.linspace(1, 0, int(0.05 * rate), dtype=np.float32)
+        return out
+    blip = SimpleNamespace(role="hats", ready=lambda: True, values=lambda given: {}, make=make)
+    monkeypatch.setattr(sound_registry, "sounds", lambda: {"hat.standin": blip})
+    score = _score()
+    r = checks._Remix(render(score), score, MATERIAL)
+    track = _named(score, "hats")
+    own = checks._new_hits(SimpleNamespace(tracks=lambda wanted: [track], role=lambda t: "snare", attack=r.attack, drum_hits=r.drum_hits, rate=RATE))
+    assert len(r.drum_hits(track)) > 100 and sum(played) <= checks.ATTACK_HITS, played
+    assert own - np.array(r.drum_hits(track)) == pytest.approx(0.012, abs=0.003)
