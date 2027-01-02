@@ -19,6 +19,7 @@ from collections import Counter
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -372,12 +373,15 @@ class _Song:
         loops = sorted((x for x in getattr(material, "loops", []) if x["bars"] == 1),
                        key=lambda x: (x.get("strength", 0) <= 0, not x.get("clean_start"), not x.get("clean_end"), -x.get("strength", 0)))
         self.heard = getattr(getattr(material, "song", None), "audio", None) is not None          # the voice itself can be read
-        # one-bar pieces of the singer, the best first: what is chopped and looped, and what a repeated section may answer with.
-        # A piece that is played again and again starts on a beat or stays out
-        self.pieces = [b for b in dict.fromkeys([*(x["bar"] for x in loops),
-                                                 *(math.floor(a) + k for a, z in self.chorus for k in range(max(1, int(z - a)))),
-                                                 *(math.floor(a) for a, _ in self.phrases)]) if 1 <= b <= self.bars and self.on_beat(b)]
-        self.loop = self.pieces[0] if self.pieces else None
+        # the pieces of the singer that can be played alone and again (``clean_piece``), the best first: what is chopped and
+        # looped, and what a repeated section may answer with. One bar of the loops, the chorus, the lines, else of any beat
+        # in them; where no one-bar piece is clean, a two-bar one is chopped; where none is, nothing is
+        bars = [*(x["bar"] for x in loops), *(math.floor(a) + k for a, z in self.chorus for k in range(max(1, int(z - a)))),
+                *(math.floor(a) for a, _ in self.phrases)]
+        self.places = list(dict.fromkeys([*bars, *(x + k / 4 for x in bars for k in (1, 2, 3))]))
+        self.pieces = [x for x in self.places if self.clean_piece(x, x + 1)]
+        self.loop, self.span = (self.pieces[0], 1) if self.pieces else (self.piece(2), 2)
+        self.unchopped = False                  # a section wanted a chop and no piece is clean
         self.breaths: list[float] = []
         self.pauses: list[float] = []           # every place where nothing is heard: where a take may begin or end
         self.cut_anyway: list[str] = []
@@ -395,14 +399,48 @@ class _Song:
                 read["_forms_pauses"] = sorted({*read["_forms_breaths"], *(_pauses(material.song) if self.heard else [])})
             self.breaths, self.pauses = list(read["_forms_breaths"]), list(read["_forms_pauses"])
 
-    def on_beat(self, bar: float) -> bool:
-        """Does the singer start on a beat in the bar from song ``bar``? Where the voice is not read, nothing is known against
+    def clean_piece(self, a: float, b: float) -> bool:
+        """Can song bars ``a`` to ``b`` of the singer be chopped or looped? They must pass voice's two tests: quiet where they
+        begin and end (``voice.cut_clean``), and starting on a beat (``voice_loops.on_beat``)."""
+        if not (1 <= a and b <= self.bars + 1):
+            return False
+        if not self.heard:
+            return True
+        from . import voice
+
+        return self.on_beat(a, b) and voice.cut_clean(self.material.song, a, b)
+
+    def piece(self, length: float) -> float | None:
+        """The first place whose ``length`` bars are a clean piece, or None."""
+        return next((x for x in self.places if self.clean_piece(x, x + length)), None)
+
+    def shorts(self) -> list[tuple[float, float]]:
+        """``[(song bar, bars), ...]``: two pieces under a bar that pass the two tests and do not overlap, from the hook's line
+        first, half a bar before one beat; [] where two do not exist, or the voice is not read."""
+        if not self.heard:
+            return []
+        if "_shorts" not in self.__dict__:
+            tune = _sung_hook(self)
+            hook = [*((w, w + tune.bars) for w in (tune.where or [tune.from_]) if tune is not None), *self.chorus] if tune else [*self.chorus]
+            grid = sorted({k / 16 for a, b in [*self.phrases, *hook] for k in range(int(a * 16) - 2, int(b * 16) + 1) if k >= 16})
+            mine = [x for x in grid if any(a - 0.25 <= x < b for a, b in hook)]
+            got: list[tuple[float, float]] = []
+            for places in (mine, [x for x in grid if x not in set(mine)]):
+                for x in places:
+                    for n in (0.5, 0.25):
+                        if len(got) < 2 and all(x + n <= y or x >= y + m for y, m in got) and self.clean_piece(x, x + n):
+                            got.append((x, n))
+            self.__dict__["_shorts"] = got if len(got) == 2 else []
+        return self.__dict__["_shorts"]
+
+    def on_beat(self, a: float, b: float | None = None) -> bool:
+        """Does the singer start on a beat from song bar ``a``? Where the voice is not read, nothing is known against
         it. A piece that starts off it drags against the kick each time it comes back."""
         if not self.heard:
             return True
         from . import voice_loops
 
-        return voice_loops.on_beat(self.material.song, bar, bar + 1)
+        return voice_loops.on_beat(self.material.song, a, a + 1 if b is None else b)
 
     def clean(self, bar: float, side: str) -> bool:
         """Does a take that ``side`` ("starts" or "ends") at song ``bar`` cut no singing? The studio's own reading of it."""
@@ -611,6 +649,16 @@ def _on(out: list[dict], song: _Song, part: str, free: float, to: float) -> None
         out.append(_take(part, b, b + size, free))
 
 
+def _rhythm(a: tuple, b: tuple) -> list[tuple[float, tuple]]:
+    """``[(bar fraction, piece)]`` of one bar of chops from two short pieces, none cut short: three hits on 3-3-2 where
+    both are a beat, else two."""
+    if a[1] <= 0.25 and b[1] <= 0.25:
+        return [(0.0, a), (0.375, a), (0.75, b)]
+    if a[1] <= 0.25:
+        return [(0.0, a), (0.375, b)]
+    return [(0.0, a), (0.5, b), (0.75, b)] if b[1] <= 0.25 else [(0.0, a), (0.5, b)]
+
+
 def _sing(song: _Song, sections: list[Section]) -> tuple[list[list[dict]], bool]:
     """The takes of every section (the singer's and, where the hook is played, its recording), and whether words are left over."""
     queue = _words(song)
@@ -626,6 +674,9 @@ def _sing(song: _Song, sections: list[Section]) -> tuple[list[list[dict]], bool]
             for at in range(first, last, song.hook.bars):
                 takes.append(_take(part, a, a + min(song.hook.bars, last - at), at))
         voice = s.voice if not (hooked and song.hook is None and s.voice == "none") else "chops"
+        short = song.shorts() if voice == "chops" and JOBS[s.job] == "drop" else []
+        if voice in ("chops", "loop", "hook-bar") and song.loop is None and not short:      # no clean chop: his hook line
+            voice, song.unchopped = "hook-lines" if s.bars >= 4 else "none", True    # a bar or two of it would be a chop
         if voice in ("verses", "more"):
             if not queue and s.job != "build":
                 sung = [t["take"][1] for section in out for t in section if t["part"] == "voice"]
@@ -637,21 +688,26 @@ def _sing(song: _Song, sections: list[Section]) -> tuple[list[list[dict]], bool]
             b = min(a + s.bars - _frac(a), z)
             a, b, at = song.edges(a, b, first + _frac(a), first, last)
             takes.append(_take("voice", a, b, at))
-        elif voice == "hook-bar" and song.loop is not None:         # one bar of the hook at each seventh bar, as a turn
-            a = song.loop
-            takes += [_take("voice", a, a + 1, at + _frac(a)) for at in ([first] if s.bars == 1 else range(first + 6, last, 8))]
+        elif voice == "hook-bar":                                   # one bar of the hook at each seventh bar, as a turn
+            a, n = song.loop, song.span
+            takes += [_take("voice", a, a + n, at + _frac(a)) for at in ([first] if s.bars == 1 else range(first + 6, last, 8))
+                      if at + n <= last]
         elif voice == "every-second" and song.chorus:               # the chorus's bars one at a time, on every second bar
             a, z = song.chorus[chorus_at % len(song.chorus)]
             chorus_at += 1
             size = max(1, int(z - math.floor(a)))
-            takes += [_take("voice", bar, bar + 1, first + 1 + 2 * k) for k in range(s.bars // 2)
-                      if song.on_beat(bar := math.floor(a) + k % size)]
-        elif voice in ("chops", "loop") and song.loop is not None:
-            a = song.loop
+            mine = [x for k in range(size) if song.clean_piece(x := math.floor(a) + k, x + 1)] or song.pieces
+            song.unchopped |= not mine
+            takes += [_take("voice", x, x + 1, first + 1 + 2 * k + _frac(x)) for k in range(s.bars // 2) if mine
+                      for x in [mine[k % len(mine)]]]
+        elif short:                                                 # two short pieces, repeated into a rhythm of our own
+            takes += [_take("voice", a, a + n, bar + at) for bar in range(first, last) for at, (a, n) in _rhythm(*short)]
+        elif voice in ("chops", "loop"):
+            a, n = song.loop, song.span
             if voice == "chops":
-                takes += [_take("voice", a, a + 1, at + _frac(a)) for at in range(first, last - 1, 2)]
+                takes += [_take("voice", a, a + n, at + _frac(a)) for at in range(first, last - 1, 2)]
             else:                       # the last three bars halve: 2 beats, 1 beat, half a beat, then the hole
-                takes += [_take("voice", a, a + 1, at) for at in range(first, last - 3)]
+                takes += [_take("voice", a, a + n, at) for at in range(first, last - 2 - n, n)]
                 takes += [_take("voice", a, a + length, last - 3 + offset) for offset, length in
                           ((0, 0.5), (0.5, 0.5), (1, 0.25), (1.25, 0.25), (1.5, 0.25), (1.75, 0.25),
                            *((2 + k / 8, 0.125) for k in range(6)))]
@@ -668,8 +724,14 @@ def _inside(takes: list[dict], bars: int) -> list[dict]:
     for t in takes:
         (a, b), at = t["take"], t["at"]
         x, y = max(a, 1), min(b, bars + 1)
-        if y - x > 1e-6:
-            out.append(t if (x, y) == (a, b) else _take(t["part"], x, y, at + x - a))
+        if y - x < 1 / 16 - 1e-9:      # under a sixteenth: no score holds it; the song's music runs on through it instead
+            if out and t["part"] not in VOICE_PARTS and (p := out[-1])["part"] == t["part"] and abs(
+                    p["at"] + p["take"][1] - p["take"][0] - at) < 1e-3 and p["take"][1] + y - x <= bars + 1 + 1e-9:
+                out[-1] = {**p, "take": [p["take"][0], _tidy(p["take"][1] + y - x)]}
+        elif (x, y) == (a, b):
+            out.append(t)
+        elif y - x >= 0.5:                      # less than half a bar left of a cut take is a sliver of nothing sung
+            out.append(_take(t["part"], x, y, at + x - a))
     return out
 
 
@@ -755,6 +817,22 @@ def _put(out: list[dict], part: str, a: float, b: float, at: float, cut: int | N
     out.append({**_take(part, a, b, at), **extra})
 
 
+_RUN: dict = {}                 # (folder, its files) -> what has been read of that song in this run
+
+
+def run_cache(material) -> dict:
+    """What has been read of this song in this run, shared by every loading of the same files: a caller that loads the song
+    again reads nothing again (a draft ran 40 minutes on readings made once a call). The folder's own record of readings
+    (``producer.json``) is not one of the song's files. A song with no folder keeps its own with the object."""
+    folder = getattr(material, "folder", None)
+    if folder is None:
+        return material.__dict__.setdefault("_run_cache", {}) if hasattr(material, "__dict__") else {}
+    folder = Path(folder)
+    files = tuple((p.name, was.st_mtime_ns, was.st_size) for p in sorted(folder.iterdir())
+                  if p.is_file() and p.name != "producer.json" for was in [p.stat()])
+    return _RUN.setdefault((str(folder.resolve()), files), {})
+
+
 def kept_share(material, ranges: list) -> float | None:
     """The one count of the kept lyrics, for the forms and the style's check alike: ``voice_plan.share``, the singer's sung
     seconds that the takes of song bars ``ranges`` play, a line that comes back counted once. Where the voice itself cannot be
@@ -763,7 +841,10 @@ def kept_share(material, ranges: list) -> float | None:
     if getattr(song, "audio", None) is not None:
         from . import voice_plan
 
-        return voice_plan.share(song, ranges)
+        held, key = run_cache(material), ("share", float(getattr(material, "bpm", 0)), tuple((float(a), float(b)) for a, b in ranges))
+        if key not in held:
+            held[key] = voice_plan.share(song, ranges)
+        return held[key]
     kept = getattr(material, "kept", None)
     return kept(ranges)["lines"] if kept else None
 
@@ -776,7 +857,7 @@ def _laid(made: Form, material, length: str, bpm: float) -> tuple:
     """``(sections, what was read of the song, the takes of each section, the share of the singing kept, notes)``: the form's
     sections filled with the song. It takes 20 s on a real song and depends on nothing but these four, so it is made once a
     song: the chooser's look at a form and the draft's plan of it are one laying."""
-    held = _once(material).setdefault("_forms_laid", {})
+    held = run_cache(material).setdefault("_forms_laid", {})
     key = repr(made), length, bpm
     if key not in held:
         held[key] = _lay(made, material, length, bpm)
@@ -810,6 +891,9 @@ def _lay(made: Form, material, length: str, bpm: float) -> tuple:
         longer += LONGER_BY
         song.cut_anyway.clear()
         takes, over = _sing(song, sections)
+    if song.unchopped:
+        notes.append("no clean chop of the singer (none passes voice's cut and beat tests): the hook line sung whole, or the "
+                     "hook's recording, stands where a chop was")
     if song.hook is None:
         notes.append("a sung hook (no played figure was read): the hook sections take the singer's best line")
     if spared:
@@ -866,7 +950,7 @@ def _pieces(song: _Song) -> tuple[int, list[float]]:
         return 0, []
     length = max(1, math.ceil(min(2.0, tune.bars / 2)))
     return length, [w + off for off in range(0, max(int(tune.bars) - length, 0) + 1, length)
-                    for w in (tune.where or [tune.from_]) if 1 <= w + off <= song.bars and song.on_beat(w + off)]
+                    for w in (tune.where or [tune.from_]) if song.clean_piece(w + off, w + off + length)]
 
 
 def _holes(takes: list[dict], plays, first: int, last: int) -> list[tuple[float, float]]:
@@ -895,7 +979,7 @@ def _led(song: _Song, s: Section, takes: list[dict], first: int, last: int, loop
             a, size = song.hook_at, song.hook.bars
             takes = voice + [_take(part, a, a + min(size, last - at), at) for at in range(first, last, size)]
             s = lead(s)
-        elif pieces and all(t["take"][1] - t["take"][0] <= length for t in voice):
+        elif pieces and all(0.5 < t["take"][1] - t["take"][0] <= length for t in voice):       # short chops stay
             a = pieces[looped % len(pieces)]
             looped += 1
             takes = [t for t in takes if t["part"] not in VOICE_PARTS]
@@ -918,7 +1002,11 @@ def _led(song: _Song, s: Section, takes: list[dict], first: int, last: int, loop
             looped += 1
             while y - at > 1e-6:
                 n = min(length, y - at)
-                takes = [*takes, _take("voice", a, a + n, at)]
+                x = a if n == length else song.piece(max(round(n * 4) / 4, 0.25))       # a short hole: a clean short piece
+                if x is None:
+                    s = lead(s)
+                    break
+                takes = [*takes, _take("voice", x, x + n, at)]
                 at += n
     elif holes:
         s = lead(s)
@@ -931,13 +1019,83 @@ def _led(song: _Song, s: Section, takes: list[dict], first: int, last: int, loop
     return _inside(takes, song.material.bars), s, looped
 
 
+WAYS = (1.0, 0.5, 2.0)          # remix bars a song bar, the score's "stretch": as it is, in double time, in half time
+OTHER_WAY = 0.1                 # what half or double time must be better by, in the log of the speed (our judgement)
+
+
+def _way(song_bpm: float, bpm: float) -> float:
+    """How a song of ``song_bpm`` is laid at ``bpm``: the ``WAYS`` that changes the singer's speed least."""
+    return min(WAYS, key=lambda k: abs(math.log(bpm / (song_bpm * k))) + (0.0 if k == 1.0 else OTHER_WAY))
+
+
+def _recounted(material, k: float):
+    """The same song counted in remix bars, ``k`` of them a song bar: all that a form reads of it, on that grid. The audio
+    is the same; what the voice reading keeps in bars is read anew, what it keeps in frames is shared."""
+    held = run_cache(material).setdefault("_forms_views", {})
+    if k in held:
+        return held[k]
+    on = lambda x: _tidy((x - 1) * k + 1)
+    back = lambda x: _tidy((x - 1) / k + 1)
+    bars = int(material.bars * k + 1e-9)
+    song = getattr(material, "song", None)
+    if hasattr(song, "__dict__"):
+        for key in ("_producer_voice", "_producer_breaths", "_producer_quiet"):
+            song.__dict__.setdefault(key, {})
+        song = copy.copy(song)
+        for key in [x for x in song.__dict__ if x.startswith("_forms_") or x in ("_producer_cuts", "_producer_plan_lines")]:
+            del song.__dict__[key]
+        if hasattr(song, "bpm"):
+            object.__setattr__(song, "bpm", song.bpm * k)            # the engine's song is frozen; this is a copy of it
+            object.__setattr__(song, "bars", bars)
+    tunes: dict = {}
+    recounted = {}
+    for name, t in material.tunes.items():                    # one tune under two names stays one
+        if id(t) not in recounted:
+            fields = {x: getattr(t, x) for x in ("part",) if hasattr(t, x)}
+            recounted[id(t)] = SimpleNamespace(**fields, bars=max(1, int(round(t.bars * k))), where=[on(w) for w in t.where or []],
+                                               from_=on(t.from_))
+        tunes[name] = recounted[id(t)]
+    lyrics = material.lyrics
+    if lyrics is not None:
+        lyrics = {**lyrics, "lines": [{**x, "places": [[on(a), on(b)] for a, b in x["places"]]} for x in lyrics["lines"]]}
+    loops = [{**x, "bar": on(x["bar"]), "bars": x["bars"] * k, "where": [on(w) for w in x.get("where") or []]}
+             for x in getattr(material, "loops", None) or []]
+    view = SimpleNamespace(
+        bpm=material.bpm * k, bars=bars, parts=material.parts, tunes=tunes, lyrics=lyrics, loops=loops, song=song,
+        sections=[{**x, "from": on(x["from"]), "to": on(x["to"])} for x in material.sections],
+        phrases=[(on(a), on(b)) for a, b in material.phrases],
+        kept=lambda ranges: material.kept([(back(a), back(b)) for a, b in ranges]))
+    if hasattr(material, "take_drums"):
+        view.take_drums = lambda part, a, b, highpass=None: material.take_drums(part, back(a), back(b), highpass)
+    if hasattr(material, "clean_take"):
+        def clean_take(part, a, b, highpass=None):
+            found = material.clean_take(part, back(a), back(b), highpass)
+            return None if not found else (on(found[0]), on(found[1]))
+
+        view.clean_take = clean_take
+    held[k] = view
+    return view
+
+
+def _in_song_bars(made: dict, k: float) -> dict:
+    """A plan laid on the recounted song, its takes back in the song's own bars with their ``stretch``."""
+    back = lambda x: _tidy((x - 1) / k + 1)
+    for s in made["sections"]:
+        s["takes"] = [{**t, "take": [back(t["take"][0]), back(t["take"][1])], "stretch": k} for t in s["takes"]]
+    made["notes"] = [f"the song is taken in {'double' if k < 1 else 'half'} time: {k:g} remix bars a song bar (\"stretch\"); song "
+                     f"bars named in the notes below count the song that way", *made["notes"]]
+    return made
+
+
 def plan(name: str, material, length: str | None = None, bpm: float | None = None, measure: bool = True) -> dict:
     """The form laid on the song: ``{"form", "length", "bpm", "bars", "seconds", "kept", "notes", "sections"}``. ``measure``:
     each take is read for the song's old drums and replaced where the check would refuse it; False when only the lengths
     and the lines kept are wanted. The same plan of the same song is made once; each caller gets its own copy."""
     made = form(name)
     length, bpm = length or made.length, bpm or made.bpm
-    held = _once(material).setdefault("_forms_plans", {})
+    if (k := _way(material.bpm, bpm)) != 1.0:
+        return _in_song_bars(plan(name, _recounted(material, k), length, bpm, measure), k)
+    held = run_cache(material).setdefault("_forms_plans", {})
     if (key := (name, repr(made), length, bpm, measure)) not in held:
         held[key] = _planned(name, made, material, length, bpm, measure)
     return copy.deepcopy(held[key])
@@ -956,6 +1114,9 @@ def _planned(name: str, made: Form, material, length: str, bpm: float, measure: 
     out, at, counts = [], 1, {}
     for s, mine, changed in zip(sections, takes, instead):
         counts[s.job] = counts.get(s.job, 0) + 1
+        short = s.voice == "chops" and JOBS[s.job] == "drop" and song.shorts()
+        if s.voice in ("chops", "loop", "hook-bar") and song.loop is None and not short:     # what stands there instead
+            s = replace(s, voice="hook-lines" if s.bars >= 4 else "none")
         out.append({"name": f"{s.job} {counts[s.job]}", "job": s.job, "kind": JOBS[s.job], "from": at, "to": at + s.bars,
                     "energy": s.energy, "plays": list(s.plays), "leaves": list(s.leaves), "voice": s.voice, "new": s.new,
                     "build": s.build, "build_kind": s.build_kind, "why": s.why, "takes": mine, "instead": changed})

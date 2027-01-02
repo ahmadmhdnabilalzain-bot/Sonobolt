@@ -289,3 +289,40 @@ def test_a_style_and_form_file_is_parsed_once_while_it_says_the_same(monkeypatch
     one["forms"].clear()                                            # what is handed out is the caller's own
     styles.suits({"bpm": 126})
     assert forms.names() and not parsed
+
+
+def heard_song(x, key):
+    """A read song of one part, ``mix``."""
+    song = SimpleNamespace(audio={"mix": x}, rate=44100, read=lambda part, a, b: x[a:b])
+    return SimpleNamespace(bpm=124.0, bars=100, key=key, mode={"kind": "major or minor"}, words=[], phrases=[], song=song,
+                           parts=["voice"])
+
+
+def test_bright_is_a_major_key_or_enough_top_in_the_original():
+    """House's ask, to tell a sung song's piano from its deep kind: major, or 2 to 6 kHz over 5.7 % of the power from 40 Hz."""
+    t = np.arange(44100 * 4) / 44100
+    low = np.stack([np.sin(2 * np.pi * 200 * t)] * 2, 1).astype(np.float32)
+    topped = (low + 0.4 * np.stack([np.sin(2 * np.pi * 3000 * t)] * 2, 1)).astype(np.float32)        # 14 % of the power
+    faint = (low + 0.1 * np.stack([np.sin(2 * np.pi * 3000 * t)] * 2, 1)).astype(np.float32)         # 1 %
+    assert styles.song_facts(heard_song(faint, "C major"))["bright"] is True
+    assert styles.song_facts(heard_song(topped, "A minor"))["bright"] is True
+    assert styles.song_facts(heard_song(faint, "A minor"))["bright"] is False
+    assert styles.song_facts(heard_song(faint, "A minor"), heard=False)["bright"] is None          # the audio is not read
+    assert styles.song_facts(heard_song(faint, "C major"), heard=False)["bright"] is True
+    assert styles.song_facts({"bpm": 120})["bright"] is None and styles.song_facts({"bpm": 120, "bright": True})["bright"] is True
+    assert styles._when_problems("v", {"bright": False}) == [] and styles._when_problems("v", {"bright": "yes"})
+
+
+def test_a_dark_calm_song_s_variant_says_so_on_the_card(monkeypatch):
+    """The lead's rule for house's deep kind: dark and soft, and the card reads "dark, calm"."""
+    data = styles._read("house")
+    data["variants"]["deep"]["when"] = {"sung_share": [0.45, 1.0], "bright": False, "energy": [0.0, 0.36]}
+    for name, over in data["variants"].items():
+        if name != "deep":
+            over["when"] = {"sung_share": [0.45, 1.0], "tempo": [20, 400]}    # as house writes piano: two that hold
+    monkeypatch.setattr(styles, "_read", lambda name: data)
+    facts = styles.song_facts({"bpm": 122, "sung_share": 0.7, "energy": 0.2, "bright": False, "words": []})
+    assert styles.propose_variant("house", facts)[0] == ("deep", "dark, calm")
+    loud = styles.song_facts({"bpm": 122, "sung_share": 0.7, "energy": 0.8, "bright": False, "words": []})
+    assert styles.propose_variant("house", loud)[0][0] != "deep"
+    assert styles._when_problems("v", {"energy": [0.0, 0.36], "bright": False}) == [] and styles._when_problems("v", {"energy": True})

@@ -154,6 +154,18 @@ def test_a_build_may_carry_the_chords_the_song_has_at_that_place():
     assert "new harmony only in the drops" in faults(score_(tracks={"pad": pad(21, 29, "F#3", "A#3")}))
 
 
+def test_a_build_holds_one_tonal_layer_of_ours_never_two():
+    """The lead's reading of five released remixes (2 January 2027): their builds hold tonal music as loud as the drop's, one
+    thing at a time. Chords, a pad or the riff, on the song's own chords."""
+    chords, riff = ("A3", "C4", "E4"), {"name": "riff", "sound": "lead.supersaw", "play": [{"notes": [[1, 1, 4, "A4"]], "bars": 1,
+                                                                                        "from": 25, "to": 29}]}
+    assert styles.style("club").rules["build_tonal_layers"] == 1
+    assert faults(score_(tracks={"pad": pad(21, 29, *chords, level=-6)})) == ""
+    assert faults(score_(tracks={"pad": pad(21, 25, *chords, level=-6), "riff": riff})) == ""          # one after the other
+    assert "one tonal layer in a build" in faults(score_(tracks={"pad": pad(21, 29, *chords, level=-6), "riff": riff}))
+    assert "one tonal layer in a build" in styles.manual("club")
+
+
 def test_a_chop_of_the_singer_is_not_the_singer():
     """A chop played as colour (role "texture") has nobody singing: nothing of the song has to stand under it."""
     stab = {"name": "stab", "sound": "chop.ah", "role": "texture", "play": [{"notes": [[1, 15, 2, "A3", 0.7]], "bars": 1, "from": 2, "to": 5}]}
@@ -351,3 +363,12 @@ def test_a_first_drop_far_later_than_any_release_s_is_a_fault():
     said = lambda bars: [f for f in style_rules.faults(late(bars), song()) if "first drop" in f]
     assert said(40) == [] and said(44) == []
     assert len(said(64)) == 1 and "64 bars" in said(64)[0]
+
+
+def test_an_arrangement_s_build_may_hold_one_of_chords_or_texture_and_not_both():
+    data = styles.forms.parsed((styles.FOLDER / "club.toml").read_text(encoding="utf-8"))
+    build = next(s for a in data["arrangements"] for s in a["sections"] if s["kind"] == "build")
+    build["roles"] = [r for r in build["roles"] if r not in ("chords", "texture")] + ["chords"]
+    assert not [w for w in styles.problems(data) if "build" in w]
+    build["roles"].append("texture")
+    assert any("one tonal layer in a build" in w for w in styles.problems(data))
