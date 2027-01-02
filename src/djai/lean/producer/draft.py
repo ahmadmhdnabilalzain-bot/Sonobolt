@@ -25,7 +25,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import agent, buildups_fit, drum_sets, forms, hook_part, kick_choice, lead_level, pattern_tools, render, rhythm_choice, score as scores, sound_registry, style_rules, styles, tone_sets
+from . import agent, buildups_fit, chord_body, drum_sets, forms, hook_part, kick_choice, lead_level, pattern_tools, render, rhythm_choice, score as scores, sound_registry, style_rules, styles, tone_sets
 
 KICK = kick_choice.choose
 OFFERS = buildups_fit.offers
@@ -431,12 +431,14 @@ def _balance_levels(said: _Said, material, score: dict) -> None:
 
 
 def _first_mix(said: _Said, material, score: dict) -> None:
-    """The draft is rendered once and the level tool's answer for every drop is written into it, so that whoever mixes
-    next starts with each lead over its drums. Nothing is rendered again to check the limiter: the engineer's pass does that,
-    on the tracks this render leaves in the cache."""
+    """The draft is rendered once; the level tool's answer for every drop is written into it, so that whoever mixes next
+    starts with each lead over its drums, and then the chord part where a drop has a hole in the middle (``chord_body``).
+    Nothing is rendered again to check the limiter: the engineer's pass does that, on the tracks this render leaves in the
+    cache."""
     try:
         full = agent.written_out(score, material)
-        answers = lead_level.for_render(full, render.render(full, material), material)
+        made = render.render(full, material)
+        answers = lead_level.for_render(full, made, material)
     except Exception as exc:  # noqa: BLE001 - no render, no levels from it
         said.gap("first mix", "lead_level", exc)
         return
@@ -454,10 +456,24 @@ def _first_mix(said: _Said, material, score: dict) -> None:
                 names.add(name)
             else:
                 said.gap("first mix", "lead_level", f"{name!r} is written only when the studio plays: its move is not in the draft")
-        new = lead_level.apply(score, {**answer, "moves": moves})
-        said.tracks[:] = new.pop("tracks")
-        score.update(new, tracks=said.tracks)
+        _written_in(said, score, lead_level.apply(score, {**answer, "moves": moves}))
+        full = lead_level.apply(full, {**answer, "moves": moves})
         said.chose(f"lead at bar {answer['from']:g}", "lead_level", answer["say"])
+    try:
+        bodies = chord_body.for_render(full, made, material)
+    except Exception as exc:  # noqa: BLE001 - the lead's levels stand without it
+        said.gap("chord part of the drops", "chord_body", exc)
+        return
+    for answer in bodies:
+        if answer.get("add") or (answer.get("move") and answer["move"]["track"] in {t["name"] for t in said.tracks}):
+            _written_in(said, score, chord_body.apply(score, answer))
+            said.chose(f"chord part at bar {answer['from']:g}", "chord_body", answer["say"])
+
+
+def _written_in(said: _Said, score: dict, new: dict) -> None:
+    """A tool's copy of the score becomes the draft's, its tracks kept in the one list."""
+    said.tracks[:] = new.pop("tracks")
+    score.update(new, tracks=said.tracks)
 
 
 MIX = _first_mix

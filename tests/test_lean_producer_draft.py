@@ -716,3 +716,22 @@ def test_a_build_s_bed_plays_the_chords_the_song_has_there():
     assert not [x for x in style_rules.faults({**got["score"], "why": "asked"}, material) if "new harmony" in x]
     bed = next(t for t in got["score"]["tracks"] if t["name"].endswith("bed"))
     assert {n[3] for p in bed["play"] for n in p["notes"]} - {"C#3", "F#3"}
+
+
+def test_the_first_mix_gives_a_drop_with_a_hole_the_chord_part_on_the_same_render(monkeypatch):
+    renders = _settled(monkeypatch, [])
+    added = {"name": "chord body", "sound": "pad.warm", "role": "chords",
+             "play": [{"notes": [[1, 1, 16, "D4"]], "bars": 1, "from": 59, "to": 67}]}
+    seen = []
+
+    def for_render(score, rendered, material=None, **more):
+        seen.append(score)
+        return [{"add": added, "move": None, "from": 59, "to": 67, "say": "a hole at 400 to 1000 Hz: pad.warm"}]
+
+    monkeypatch.setattr(draft.chord_body, "for_render", for_render)
+    score = drafted()["score"]
+    said = draft._Said()
+    said.tracks = score["tracks"]
+    draft._first_mix(said, song(), score)
+    assert renders == [1] and track(score, "chord body")["play"] == added["play"] and seen
+    assert [x["tool"] for x in said.choices] == ["chord_body"]
