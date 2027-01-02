@@ -138,3 +138,20 @@ def test_where_there_is_no_kick_the_passing_line_stays_as_it_was():
     song = _song(_drums(kick_beats=(), voice=False, seed=1))
     check = groove_build.song_drift(song)
     assert check.passed and "kick" not in check.why
+
+
+def test_a_kick_whose_hits_are_scattered_overrules_nothing_and_the_line_says_why():
+    """Hits 6 to 14 ms apart inside one stretch cannot judge 4.5 ms: the drum part's own attacks are asked instead."""
+    rng = np.random.default_rng(5)
+    times, strengths = _attacks(lambda bar: 10.0 if bar >= 24 else 0.0)
+    scattered = times + rng.normal(0, 0.014, len(times))                   # half of them over 9 ms from their middle
+    found = drift_witness.weigh(_windows([-4.0, 5.0, 0.0, 0.0]), 4.5, [("kick", scattered, strengths), ("drums", *_attacks())], BPM, BEAT1)
+    assert found.passed and "not read" in found.why and "scattered" in found.why
+
+
+def test_a_tight_kick_is_still_judged_at_its_own_spread():
+    rng = np.random.default_rng(5)
+    times, strengths = _attacks(lambda bar: 20.0 if bar >= 24 else 0.0)
+    tight = times + rng.normal(0, 0.005, len(times))                       # half of them within 3.4 ms of their middle
+    found = drift_witness.weigh(_windows([-4.0, 5.0, 0.0, 0.0]), 4.5, [("kick", tight, strengths), ("drums", *_attacks())], BPM, BEAT1)
+    assert not found.passed and "kick moves" in found.why
