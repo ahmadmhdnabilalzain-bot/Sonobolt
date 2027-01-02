@@ -7,6 +7,7 @@ nobody has heard it. Run as a script for the figures: ``python tests/test_lean_p
 import numpy as np
 import pytest
 
+from test_lean_producer_draft import recorded  # noqa: F401 (fixture)
 from djai.lean.generative.compose.events import Arrangement, Note
 from djai.lean.generative.compose.render import _Clock, _render_track
 from djai.lean.producer import score, sound_registry
@@ -335,7 +336,7 @@ def test_in_a_mix_in_of_16_bars_or_more_the_low_end_enters_at_its_ninth_bar(monk
     assert 1 <= per_bar <= 2                                          # the thinnest pattern: enough to be a low end
 
 
-def test_the_shaker_takes_the_level_its_sound_asks_for():
+def test_the_shaker_takes_the_level_its_sound_asks_for(recorded):   # the shaker is a recording
     from test_lean_producer_draft import drafted
 
     got = drafted("amapiano", mix=lambda *a: None)
