@@ -905,3 +905,21 @@ def test_sixteen_beats_under_a_bare_voice_are_brought_down_to_fourteen_under():
     got = {a: heard.between(a, a + 4) for a, _ in bass_line.heard_blocks(heard)}
     assert got and all(bass_line.SINGER_DB - 0.7 <= v <= bass_line.SINGER_TOP_DB for v in got.values())
     assert db[12] < db[0] - 6
+
+
+def test_a_bare_voice_is_read_two_beats_at_a_time_though_one_stray_blow_is_heard(monkeypatch):
+    from djai.lean.producer import gate
+
+    monkeypatch.setattr(gate, "_rises", lambda x, high, beats=None: np.array([24.0]))       # one blow, at bar 13
+    song, score = long_score()
+    score["sections"] = [{"name": "v", "kind": "verse", "from": 1, "to": 25, "energy": 0.5}]
+    score["tracks"] = [{"name": "voice", "part": "voice", "play": [{"take": [1, 25], "at": 1}]}]
+    t = np.arange(24 * 2 * RATE) / RATE
+    low = 0.045 * np.sin(2 * np.pi * 50 * t) * np.where((t > 24.2) & (t < 25.3), 0.3, 1.0)     # a breath of the bass there
+    other = 0.2 * np.sin(2 * np.pi * 1000 * t)
+    stereo = lambda x: np.stack([x, x], 1).astype(np.float32)
+    played = Played(stereo(low + other))
+    played.tracks = {"bass line": stereo(low), "bass line top": stereo(0 * low)}
+    out, said = level_of(score, song, played)
+    db = per_bar(out)
+    assert max(db) == min(db) and not any("bars 13 to 16" in x for x in said)
