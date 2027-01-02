@@ -8,11 +8,12 @@ songs that have no good line. Set up the machine with ``bash tools/ops/setup_env
 
 The engine is the joined tree 4c9aba62 (made in ``WORK/tree``), two tempos off. Each song: the count and the map choice as
 the build makes them, the parts laid on each candidate map by plain resampling (their times, not their sound), then the
-readings that need no render: one_tempo and plain_grid on the remade song, song_drift, lines_on_beat, the count's place,
-gate B's slip check, the entry bar, the silent bars before it, and the tempo the drums and bass hold by window
-(``tempo``, ``loose``). Only the FIRST map is read: a fault shown here may still be cured when the build tries other maps,
-and the DJ's repairs are not in it. Parts the run fetched are removed after the song. About 8 min and 6 GB a song of 100
-bars; two run side by side on a 15 GB machine.
+readings that need no render: one_tempo and plain_grid on the remade song, song_drift, the bars off, lines_on_beat, the
+count's place, gate B's slip check, the entry bar, the silent bars before it, and the tempo the drums and bass hold by
+window (``tempo``, ``loose``). Where one_tempo, plain_grid, song_drift or a bar off fails, the other maps are read in the
+order and with the choice of ``map_retry`` (``maps_tried``, ``first``: what the first map read). NOT read: grid_drift,
+tempo_tag, switch_timing (they need the finished file), and the DJ's repairs. Parts the run fetched are removed after the
+song. About 8 min and 6 GB a song of 100 bars, more where other maps are read; two run side by side on 15 GB.
 """
 from __future__ import annotations
 
@@ -36,6 +37,8 @@ BRANCHES = ("claude/two-tempo-20270101", "claude/stretch-start-20270102", "claud
 START_FREE_MB, STOP_FREE_MB = 7500, 700
 ALIKE, SAME = (1.0, 2 / 3, 3 / 4, 4 / 3, 3 / 2), 0.015
 HALF_WINDOW_S, SHORT_BARS = 5, 16
+PLAIN_LIMIT_MS = 25.0
+GRID_READINGS = ("one_tempo", "plain_grid", "song_drift")
 
 
 # ------------------------------------------------------------------ what is read off the parts, plain numbers
@@ -73,6 +76,24 @@ def loose_end(tempo: dict) -> dict:
     return out
 
 
+def faults_of(row: dict) -> list[dict]:
+    """The grid limits a finished build would break, as ``map_retry.faults`` counts them: not known is never clean."""
+    out = []
+    for name in GRID_READINGS:
+        read = row.get(name) or {}
+        if read.get("state") in ("fault", "not known"):
+            out.append({"name": name, "value": read.get("value") if read["state"] == "fault" else None,
+                        "limit": read.get("limit", PLAIN_LIMIT_MS)})
+    if row.get("bars_off"):
+        out.append({"name": "bars_off", "value": row["bars_off"], "limit": 0})
+    return out
+
+
+def retries(found: list[dict]) -> bool:
+    """Whether the build would go on to another map: something failed that was measured."""
+    return any(f["value"] is not None for f in found)
+
+
 # ------------------------------------------------------------------ the run that may be stopped
 def numbers(text: str) -> list[int]:
     out: list[int] = []
@@ -90,7 +111,8 @@ def _row(work: Path, number: int) -> dict | None:
 
 
 def to_do(work: Path, wanted: list[int]) -> list[int]:
-    return [n for n in wanted if (row := _row(work, n)) is None or "error" in row]
+    return [n for n in wanted if (row := _row(work, n)) is None or "error" in row
+            or ("maps_tried" not in row and retries(faults_of(row)))]
 
 
 def gather(work: Path) -> None:
@@ -112,7 +134,7 @@ def read_song(work: Path, number: int) -> dict:
     import slip_profile
     from scipy.signal import resample_poly
 
-    from djai.lean import SAMPLE_RATE, bar_mend, file_check, grid, groove_build as g, groove_loop, one_tempo, played_cuts, pulse, song_repair, two_tempo
+    from djai.lean import SAMPLE_RATE, bar_mend, file_check, grid, groove_build as g, groove_loop, map_retry, one_tempo, played_cuts, pulse, song_repair, two_tempo
     from djai.lean.groove_types import BEATS
     from djai.lean.song_check import plain, sheet
 
@@ -141,38 +163,63 @@ def read_song(work: Path, number: int) -> dict:
     out["loose"] = loose_end(out["tempo"])
     lap("tempo")
     cuts = played_cuts.read(stems_dir, mix, stems["vocals"])
-    song = bar_mend.remake_mended(mix, stems, times, downs, SAMPLE_RATE, extra=cuts, track=grid.estimate_beats, others=[])
-    witnesses = {"stems": {name: song.stems.pop(name) for name in cuts or () if name in song.stems}}
-    song = g._count_chosen(song, witnesses)
+
+    def counted(made):
+        witnesses = {"stems": {name: made.stems.pop(name) for name in cuts or () if name in made.stems}}
+        return g._count_chosen(made, witnesses)
+
+    def readings(song) -> dict:
+        got: dict = {}
+        rate, bpm, beat = song.rate, float(song.bpm), 60.0 / float(song.bpm)
+        report = song.report
+        got.update(bpm=round(bpm, 2), bars=int(song.bars), map=(report.get("pulse") or {}).get("map"),
+                   count_moved=(report.get("count_chosen") or {}).get("sixteenths"), runs=report.get("runs"),
+                   tempo_range=report.get("local_bpm_range"), max_speed_pct=report.get("max_speed_change_pct"),
+                   bars_off=len((report.get("bar_check") or {}).get("off") or []))
+        whole = np.asarray(song.mix, float).mean(axis=1)
+        mono = resample_poly(whole, 1, rate // 22050)
+        got["one_tempo"] = _told(file_check.check_tempo(mono, bpm)[0])
+        drawn = plain.read_grid(resample_poly(whole, plain.RATE, rate), bpm)
+        got["plain_grid"] = ({"state": "not known"} if drawn is None or not drawn.judged else
+                             {"state": "fault" if drawn.off else "ok", "value": round(float(drawn.worst_ms), 1), "bars_off": len(drawn.off)})
+        got["song_drift"] = _told(g.song_drift(song, record=stems["drums"]))
+        voice = song_repair.sung(song.stems["vocals"], rate)
+        rest = int(sheet.REST_BEATS * 100 * beat)
+        starts = [int(k) + 1 for k in np.flatnonzero(voice[1:] & ~voice[:-1]) if k > rest and not voice[k + 1 - rest:k + 1].any()]
+        got["lines_on_beat"] = {"state": "not known", "places": len(starts)}
+        if len(starts) >= sheet.MIN_LINES:
+            line = sheet._on_beats([(k / 100 - song.beat0 / rate) / beat for k in starts], "starts", "")
+            got["lines_on_beat"] = {"state": {sheet.OK: "ok", sheet.FAULT: "fault"}.get(line.state, "unsure"), "value": line.value, "places": len(starts)}
+        place = report.get("count_place") or {}
+        got["count_place"] = {"state": place.get("state"), "sixteenths": place.get("sixteenths")}
+        edges = song.beat0 + np.arange(song.bars + 1) * BEATS * beat * rate
+        slip = slip_profile.read(mono, 22050, edges / rate)
+        got["slip"] = {k: slip.get(k) for k in ("verdict", "bar", "sixteenths")}
+        matched = groove_loop.match_stems(song)[0]
+        got["entry_bar"] = int(groove_loop._entry(matched, groove_loop.features(matched), None)["entry_bar"])
+        got["opening"] = opening(whole, edges, got["entry_bar"])
+        return got
+
+    others: list = []
+    song = counted(bar_mend.remake_mended(mix, stems, times, downs, SAMPLE_RATE, extra=cuts, track=grid.estimate_beats, others=others))
     lap("count_map")
-    rate, bpm, beat = song.rate, float(song.bpm), 60.0 / float(song.bpm)
-    report = song.report
-    out.update(bpm=round(bpm, 2), bars=int(song.bars), map=(report.get("pulse") or {}).get("map"), count_moved=(report.get("count_chosen") or {}).get("sixteenths"),
-               runs=report.get("runs"), tempo_range=report.get("local_bpm_range"), max_speed_pct=report.get("max_speed_change_pct"))
-    whole = np.asarray(song.mix, float).mean(axis=1)
-    mono = resample_poly(whole, 1, rate // 22050)
-    out["one_tempo"] = _told(file_check.check_tempo(mono, bpm)[0])
-    drawn = plain.read_grid(resample_poly(whole, plain.RATE, rate), bpm)
-    out["plain_grid"] = ({"state": "not known"} if drawn is None or not drawn.judged else
-                         {"state": "fault" if drawn.off else "ok", "value": round(float(drawn.worst_ms), 1), "bars_off": len(drawn.off)})
-    out["song_drift"] = _told(g.song_drift(song, record=stems["drums"]))
-    voice = song_repair.sung(song.stems["vocals"], rate)
-    rest = int(sheet.REST_BEATS * 100 * beat)
-    starts = [int(k) + 1 for k in np.flatnonzero(voice[1:] & ~voice[:-1]) if k > rest and not voice[k + 1 - rest:k + 1].any()]
-    out["lines_on_beat"] = {"state": "not known", "places": len(starts)}
-    if len(starts) >= sheet.MIN_LINES:
-        line = sheet._on_beats([(k / 100 - song.beat0 / rate) / beat for k in starts], "starts", "")
-        out["lines_on_beat"] = {"state": {sheet.OK: "ok", sheet.FAULT: "fault"}.get(line.state, "unsure"), "value": line.value, "places": len(starts)}
-    place = report.get("count_place") or {}
-    out["count_place"] = {"state": place.get("state"), "sixteenths": place.get("sixteenths")}
-    edges = song.beat0 + np.arange(song.bars + 1) * BEATS * beat * rate
-    slip = slip_profile.read(mono, 22050, edges / rate)
-    out["slip"] = {k: slip.get(k) for k in ("verdict", "bar", "sixteenths")}
-    matched = groove_loop.match_stems(song)[0]
-    out["entry_bar"] = int(groove_loop._entry(matched, groove_loop.features(matched), None)["entry_bar"])
-    out["opening"] = opening(whole, edges, out["entry_bar"])
+    kept = readings(song)
+    del song
     lap("readings")
-    out["seconds"] = clock
+    found, tried = faults_of(kept), []
+    if retries(found) and others:
+        out["first"] = {k: kept[k] for k in ("map", "bars_off", *GRID_READINGS)}
+        bad, tried = map_retry._how_bad(found), [["chosen", [f["name"] for f in found]]]
+        for name, make in others:
+            other = readings(counted(make()))
+            found = faults_of(other)
+            tried.append([name, [f["name"] for f in found]])
+            if map_retry._how_bad(found) < bad:
+                kept, bad = other, map_retry._how_bad(found)
+            if not found:
+                break
+        lap("other_maps")
+    out.update(kept, maps_tried=tried, seconds=clock)
     return out
 
 

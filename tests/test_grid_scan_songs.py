@@ -81,3 +81,34 @@ def test_the_lines_are_gathered_one_per_song_in_number_order(tmp_path):
         (tmp_path / f"rows/{n}.jsonl").write_text(json.dumps({"n": n}) + "\n")
     scan.gather(tmp_path)
     assert [json.loads(x)["n"] for x in (tmp_path / "scan.jsonl").read_text().splitlines()] == [9, 10]
+
+
+OK = {"state": "ok", "value": 1.0, "limit": 15.0}
+
+
+def reading(**said):
+    return {"one_tempo": OK, "plain_grid": {"state": "ok", "value": 8.0, "bars_off": 0}, "song_drift": OK, "bars_off": 0, **said}
+
+
+def test_the_retry_would_walk_the_maps_for_a_measured_fault():
+    got = scan.faults_of(reading(song_drift={"state": "fault", "value": 9.5, "limit": 4.5}))
+    assert got == [{"name": "song_drift", "value": 9.5, "limit": 4.5}] and scan.retries(got)
+
+
+def test_not_known_alone_sends_nobody_to_another_map_but_counts_beside_a_fault():
+    unread = {"state": "not known", "value": None, "limit": 4.5}
+    assert not scan.retries(scan.faults_of(reading(song_drift=unread)))
+    assert len(scan.faults_of(reading(song_drift=unread, bars_off=2))) == 2
+
+
+def test_a_plain_grid_over_its_limit_is_a_fault():
+    got = scan.faults_of(reading(plain_grid={"state": "fault", "value": 31.1, "bars_off": 1}))
+    assert got == [{"name": "plain_grid", "value": 31.1, "limit": 25.0}]
+
+
+def test_a_faulty_line_read_on_the_first_map_only_is_read_again(tmp_path):
+    (tmp_path / "rows").mkdir()
+    bad = reading(one_tempo={"state": "fault", "value": 16.3, "limit": 15.0})
+    for n, row in ((5, bad), (6, {**bad, "maps_tried": []}), (7, reading())):
+        (tmp_path / f"rows/{n}.jsonl").write_text(json.dumps({"n": n, **row}) + "\n")
+    assert scan.to_do(tmp_path, [5, 6, 7]) == [5]
