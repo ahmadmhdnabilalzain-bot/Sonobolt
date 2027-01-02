@@ -244,3 +244,17 @@ def test_a_map_that_cannot_be_read_never_beats_one_that_reads_a_little_over(tmp_
 
     map_retry.best(build, [("fitted", lambda: "fitted"), ("trimmed", lambda: "trimmed")], tmp_path)
     assert (tmp_path / "song.mp3").read_text() == "fitted"
+
+
+@pytest.mark.parametrize("state, value, told", [("fault", 26.4, 26.4), ("ok", 23.8, None), ("not measured", None, "unread")])
+def test_a_tried_map_is_measured_by_the_sheets_own_plain_grid(tmp_path, monkeypatch, state, value, told):
+    """The sheet refuses a file a straight grid does not fit (114: 26.4 ms of 25): the retry must see the same."""
+    from djai.lean.song_check import sheet as sheets
+
+    path = tmp_path / "x.mp3"
+    path.write_bytes(b"")
+    monkeypatch.setattr(sheets, "_elsewhere", lambda report, p, until_s=None: [sheets.Line("as drawn", "plain_grid", state, "", "", value, 25.0)])
+    rep = {"output": {"path": str(path)}, "bpm": 148.0, "beat1_s": 0.0, "checks": []}
+    found = [f for f in map_retry.faults(rep) if f["name"] == "plain_grid"]
+    assert [f["value"] for f in found] == ([] if told is None else [None] if told == "unread" else [told])
+    assert all(f["limit"] == 25.0 for f in found)
