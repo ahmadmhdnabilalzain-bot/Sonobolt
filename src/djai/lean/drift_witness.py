@@ -396,11 +396,21 @@ def _in_both(ours: list[float | None], record: list[float | None]) -> list[tuple
 
 def decide(read: dict[str, tuple[list[float | None], list[float | None]]], asked: str) -> Second:
     """``against_record`` on the reading that counts. ``read``: name to ``(file, recording)`` of every reading taken on
-    both; ``asked``: the one that failed the file. Of the readings, the one timed on both sides in the most stretches
-    decides, the failing one where two are alike; the others are written beside it. A kick that failed decides itself:
-    one our render bends under steady hats is heard, however many stretches the hats are timed in."""
+    both; ``asked``: the one that failed the file; the others are written beside the one that decides.
+
+    The line asks whether **our beat** moves. So a kick that failed answers for itself: one our render bends under steady
+    hats is heard. Then the drums, by whichever drum reading (the stretches, the drum hits) is timed on both sides in the
+    most stretches, ``COMMON_MIN`` at least; the failing one where the two are alike. Only without such a drum reading
+    the bass, and then the melody: they can be timed in more places, but a map that follows the drums moves them off the
+    straight line the recording is read on, and they are not the beat."""
     common = {name: len(_in_both(*pair)) for name, pair in read.items()}
-    name = asked if asked == "kick" else max(common, key=lambda n: (common[n], n == asked))
+    drums = [n for n in ("stretches", "drums") if common.get(n, 0) >= COMMON_MIN]
+    if asked == "kick":
+        name = asked
+    elif drums:
+        name = max(drums, key=lambda n: (common[n], n == asked))
+    else:
+        name = next((n for n in ("bass", "other") if common.get(n, 0) >= COMMON_MIN), asked)
     limit = KICK_LIMIT_MS if name == "kick" else grid_view.DRUMS_DRIFT_LIMIT_MS
     said = against_record(*read[name], limit)
     beside = []
