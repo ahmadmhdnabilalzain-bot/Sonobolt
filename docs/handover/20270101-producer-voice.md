@@ -333,6 +333,11 @@ song 0.75), s sounds -1.9 dB against the song's, no fault or remark. The one wea
 0.63 (the song 0.68), lowest line 0.57; the drop's piano chord body, written 9 dB up, is 71 to 75 % of what covers him
 (800 Hz to 2 kHz). The laid words sit where `take` puts them: 10 takes, 0.00 ms, no sample differs.
 
+**Song 99's phrase and breath faults** (afro house run, 8c885a3e; 2 January, not heard): 35 + 4 as that version read
+them; 2 + 0 after the fixes. The rest were the reading (every line of a take for one end; a build loop's own breath) and
+`take`'s 3 ms fade where a loop starts in the vowel before (it now fades in up to its syllable, 60 ms at most). The two
+left are takes that end mid-singing, picked by the draft.
+
 ## What phrase fitting can and cannot do
 Song 100 (dense singing, no word timings), the plan over the whole song at each speed (speed = (remix bpm / song bpm) /
 stretch); no audio was judged.
