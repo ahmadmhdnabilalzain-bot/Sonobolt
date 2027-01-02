@@ -13,6 +13,8 @@ checks' line says ok, not that it sounds good. Nothing here has been heard.
 from __future__ import annotations
 
 import copy
+import time
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -20,18 +22,21 @@ from . import brief, buildups, gate, sound_registry
 
 TRIAL = 5                        # the remix bar the build begins on in the sketch it is tried in
 DROP = 8                         # its drop: long enough to be the loudest 8 bars, as the master reads a remix
+MOST_TRIALS = 6                  # for a "builds" list: trials of one place before the nearest is taken,
+MOST_SECONDS = 90                # and of the whole call (the draft that asks has 420 s for everything)
 _TAKES = ("old_drums", "old_drums_trace", "flam")      # what the song's own music can bring under a build
 _PLAIN = {"kick": "X...X...X...X...", "clap": "....X.......X...", "hat": "x.o.x.o.x.o.x.o."}
 
 
 def pick(build, judge, kinds: list, from_bars: tuple, not_like: list | None = None, again=None, wider=None,
-         long: tuple = (), sixteen: tuple | None = None) -> tuple[list, list]:
+         long: tuple = (), sixteen: tuple | None = None, most: int | None = None, until: float | None = None) -> tuple[list, list]:
     """``(offered, left out)``: a build for each bar of ``from_bars``, never none where one can be written. The first kind that
     ``judge`` passes and that differs from those before. ``build(kind, from_bar, not_like, **more)`` makes one;
     ``judge(built)`` gives ``(passes, what to say)``; ``again(built, said)`` may give another form of a refused one, judged
     in turn until it gives none. A kind refused under one drop is tried under the next only when nothing else passes there.
     ``sixteen``: the ``from_bars`` whose build is 16 bars (None: any), where alone the ``long`` kinds are made; a third build
-    and further ones are asked ``later=True``.
+    and further ones are asked ``later=True``. ``most`` trials of one place, and none after ``until`` (``time.monotonic``)
+    where that place has had one: then the nearest is taken.
     ``wider(from_bar)`` gives other ``(from_bar, more)`` to try the nearest kinds with, after the ``long`` kinds where
     ``more`` asks for 16 bars. Where none passes, the one with the
     fewest faults is offered, its ``"fault"`` named."""
@@ -43,16 +48,28 @@ def pick(build, judge, kinds: list, from_bars: tuple, not_like: list | None = No
         order = [x for x in order if x not in before and (x not in long or sixteen is None or from_bar in sixteen)]
         late = {"later": True} if k >= 2 else {}
         tried: list[tuple] = []                                   # (how many faults, when, kind, built, said)
+        calls = [0]
+        near_ = offered[-1]["build"] if offered else None          # what the next one is held unlike
+
+        def spent() -> bool:
+            return bool(tried) and (most is not None and calls[0] >= most or until is not None and time.monotonic() > until)
+
+        def ask(built):
+            calls[0] += 1
+            return judge({**built, "not_like": list(before), "neighbour": near_})
 
         def attempt(kind, at, more):
+            if spent():
+                return None
             try:
                 built = build(kind, at, not_like=before or None, **late, **more)
                 if any(buildups.need_different(one["build"], built) for one in offered):
                     return None
-                passes, said_ = judge({**built, "not_like": list(before)})
-                while not passes and again and (other := again({**built, "not_like": list(before)}, said_)):
+                passes, said_ = ask(built)
+                while (not passes and again and (most is None or calls[0] < most)
+                       and (other := again({**built, "not_like": list(before)}, said_))):
                     built = other
-                    passes, said_ = judge({**built, "not_like": list(before)})
+                    passes, said_ = ask(built)
             except Exception as exc:  # noqa: BLE001 - one that cannot be tried must not lose the others; it is said
                 left.append((kind, f"could not be tried: {type(exc).__name__}: {exc}"))
                 return None
@@ -142,6 +159,12 @@ def near(score: dict, a: float, b: float) -> dict:
         out["buses"] = {k: {**v, "tracks": [n for n in v["tracks"] if n in names]} for k, v in score["buses"].items()
                         if any(n in names for n in v["tracks"])}
     return out
+
+
+def picture(mono, rate: int, bpm: float) -> np.ndarray:
+    """The gate's sound picture of four bars (``gate.Song.picture``): what two builds of a remix are told apart by."""
+    bar = 240 / bpm * rate
+    return gate.Song.picture(SimpleNamespace(mono=mono, span=lambda a, b: slice(int(a * bar), int(b * bar))), 0, 4)
 
 
 def prepared(remix: dict, material) -> dict:
@@ -274,11 +297,14 @@ def _sketch(built: dict, material, music_bar: float, bpm: float, style: str, bea
 def offers(material, first: float, music_bar: float, second: float = 0, bars: int = 8, voice_line: list | None = None,
            tune: str = "hook", style: str = "club", bpm: float = 0, not_like: list | None = None, second_music_bar: float = 0,
            second_voice_line: list | None = None, beat: list | None = None, remix: dict | None = None,
-           room: int = 0) -> tuple[list, list, dict]:
+           room: int = 0, builds: list | None = None) -> tuple[list, list, dict]:
     """``(offered, left out, trial)`` for ``tool``: ``trial(one)`` is the remix an offer was tried in, as a score. A build is
     offered for ``first`` (and ``second``), with its ``"fault"`` named where none passes. ``remix``: the producer's own score:
     each build is then tried inside it, over the bars it will stand in; without it in a short trial remix. ``room``: how
-    many bars before a drop a build may take (16 is tried when 8 do not pass; read from ``remix`` where it is given)."""
+    many bars before a drop a build may take (16 is tried when 8 do not pass; read from ``remix`` where it is given).
+    ``builds``: ``[(from_bar, bars, song_bar, voice_line), ...]``, every build section of a form, in the short trial remix:
+    one build for EVERY entry, as long as its section (8, 12 or 16 bars; a shorter section gets 8, into the same drop),
+    each unlike the one before it by the gate's 2.5 dB, and a "fault" where that cannot be had within the call's trials."""
     from . import buildups_judge, checks, render, style_rules      # deferred: slow
 
     bpm = float((remix or {}).get("bpm") or bpm or round(material.bpm))
@@ -293,6 +319,11 @@ def offers(material, first: float, music_bar: float, second: float = 0, bars: in
         start = row["to"] - long
         under, sung = _under(remix, start), _under(remix, start, voice=True)
         slots[row["to"]] = (long, held(int(under) if under else music_bar, long), [sung, sung + 2] if sung else voice_line)
+    listed = bool(builds) and remix is None
+    if listed:
+        for from_bar, asked_bars, song_bar, line in builds:
+            long = _length(asked_bars)
+            slots[from_bar + asked_bars] = (long, held(int(song_bar or music_bar or 1), long), line or voice_line)
     if not slots:
         slots = {first + bars: (bars, held(music_bar, bars), voice_line)}
         if second:
@@ -352,6 +383,9 @@ def offers(material, first: float, music_bar: float, second: float = 0, bars: in
 
     bass = style_rules.bass_line(material)
 
+    pictures: dict = {}
+    sort_of = lambda b: (b["kind"], b["drop_at"], b.get("seed", 0), b.get("bare", 0))
+
     def judge(built):
         tried, score, a, window = trial(built)
         long, drop = tried["bars"], a + tried["bars"]
@@ -364,6 +398,13 @@ def offers(material, first: float, music_bar: float, second: float = 0, bars: in
         wrong = (faults(line.text) if line.state != "ok" else []) + shape_faults(levels, found["drop_jump_db"])
         wrong += brought(checks.check(done, score, material, only=_TAKES), a, drop)
         wrong += ruled(style_rules.faults(score, material, line=bass), a, drop)
+        if listed:                     # neighbours clearly unlike: the gate's reading of the four bars into each drop
+            four = done.mix[start + (long - 4) * bar:start + long * bar]
+            pictures[sort_of(built)] = here = picture(four.mean(axis=1), done.rate, bpm)
+            neighbour = built.get("neighbour")
+            if neighbour and (other_ := pictures.get(sort_of(neighbour))) is not None:
+                if (apart := float(np.median(np.abs(here - other_)))) < gate.BUILDS_APART_DB:
+                    wrong.append(f"only {apart:.1f} dB unlike the build before it ({gate.BUILDS_APART_DB:g} asked)")
         if wrong:
             return False, "; ".join(wrong)
         return True, (f"level fall {found['level_fall_db']} dB, bass {found['bass_under_drop_db']} dB under the drop's, step into "
@@ -372,7 +413,7 @@ def offers(material, first: float, music_bar: float, second: float = 0, bars: in
     def wider(from_bar):
         drop = starts[from_bar]
         free = _room(remix, drop) if remix is not None else room
-        longer = [(drop - 16, {"bars": 16})] if slots[drop][0] < 16 and free >= 16 and drop > 16 else []
+        longer = [(drop - 16, {"bars": 16})] if not listed and slots[drop][0] < 16 and free >= 16 and drop > 16 else []
         return longer + [(from_bar, {"seed": 1}), (from_bar, {"seed": 2})]
 
     lead, (long, under, line) = min(starts), slots[starts[min(starts)]]
@@ -381,7 +422,14 @@ def offers(material, first: float, music_bar: float, second: float = 0, bars: in
     turn = int(music_bar) % len(able)                # where the trying starts differs from song to song, the same each time
     able = able[turn:] + able[:turn]
     offered, left = pick(new, judge, able, tuple(sorted(starts)), not_like, again, wider, buildups.LONG,
-                         tuple(at for at, drop in starts.items() if slots[drop][0] == 16))
+                         tuple(at for at, drop in starts.items() if slots[drop][0] == 16),
+                         MOST_TRIALS if listed else None, time.monotonic() + MOST_SECONDS if listed else None)
+    if listed:                                  # every entry has its build, whatever could be tried
+        filled = {one["build"]["drop_at"] for one in offered}
+        for drop in sorted(set(slots) - filled):
+            why = "; ".join(f"{kind}: {said_}" for kind, said_ in left[-2:]) or "nothing could be tried"
+            offered.append({"build": new("toms", drop - slots[drop][0]), "said": f"NOT TRIED: {why}", "not_like": [], "fault": why})
+        offered.sort(key=lambda one: one["build"]["from"])
     for one in offered:                                  # each build is asked with its own song bars and chords
         built = one["build"]
         line = slots[built["drop_at"]][2]
