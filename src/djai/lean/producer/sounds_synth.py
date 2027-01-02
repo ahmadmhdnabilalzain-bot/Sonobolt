@@ -69,14 +69,9 @@ def _decay(default: float, low: float = 0.08, high: float = 4.0) -> Param:
     return Param(low, high, default, "seconds to die 40 dB")
 
 
-PLAYED = {"synth.pluck_wood", "synth.pluck_bright", "lead.rave"}          # their strength is a player's, not the written one flat
-
-
 def _add(name: str, role: str, words: str, voice, params: dict, low: float, high: float) -> None:
     def make(events, rate, values):
         full = {k: float(values.get(k, p.default)) for k, p in params.items()}
-        if name in PLAYED:
-            events = dsp.played(events)
         if full.get("tremolo", 0.0) >= 1.0:
             events = _strokes(events, full["tremolo"])
         return dsp.part(events, rate, full, voice, name)
@@ -605,10 +600,10 @@ def _slid(glide: float) -> dict:
     return {**_STRING_PARAMS, "glide": _glide(glide), "tremolo": _tremolo()}
 
 _add("synth.pluck_wood", "lead", "synthesizer pluck, woody double strings with a hard pick attack, fretless slides where notes overlap, tremolo; in the direction of an oud, not one and not judged by ear; attack 3 ms, spectrum about 670 Hz, narrow, gone in 0.74 s; soft up high (about 1 % of its power over 2.5 kHz), not a drop's lead on its own",
-     _string(((-1.0, -0.4, 0.9), (1.0, 0.6, 0.4)), 0.18, 1.0, 1500.0, ((110.0, 40.0, 1.0), (220.0, 60.0, 0.9), (480.0, 180.0, 0.8)), 0.25, 1.8),
+     _string(((-1.0, -0.4, 0.9), (1.0, 0.6, 0.4)), 0.18, 1.0, 2200.0, ((110.0, 40.0, 1.0), (220.0, 60.0, 0.9), (480.0, 180.0, 0.8)), 0.25, 1.8),
      {**_slid(0.05), "decay": _decay(1.8, 0.2, 6.0)}, 38, 81)
 _add("synth.pluck_bright", "lead", "synthesizer pluck, bright ringing triple strings, fast tremolo with tremolo 10 to 14; in the direction of a qanun and not judged by ear (zither.qanun is the recording); attack 4 ms, spectrum about 1.6 kHz, narrow, gone in 0.87 s",
-     _string(((-0.5, -1.0, 0.35), (0.0, 0.0, 0.9), (0.5, 1.0, 0.35)), 0.09, 0.6, 2600.0, ((550.0, 200.0, 0.5), (1500.0, 600.0, 0.8), (3000.0, 900.0, 0.7)),
+     _string(((-0.5, -1.0, 0.35), (0.0, 0.0, 0.9), (0.5, 1.0, 0.35)), 0.09, 0.6, 3800.0, ((550.0, 200.0, 0.5), (1500.0, 600.0, 0.8), (3000.0, 900.0, 0.7)),
              0.3, 2.6),
      {**_STRING_PARAMS, "tremolo": _tremolo(), "decay": _decay(2.6, 0.2, 6.0)}, 50, 96)
 _add("string.guitar", "lead", "plucked nylon-guitar-like string for riffs; attack 4 ms, spectrum about 560 Hz, narrow, gone in 0.84 s",
