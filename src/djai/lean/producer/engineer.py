@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 
 from . import devices_presets, passage, recorded, standards, styles
+from .take_away import take_away  # noqa: F401  (the agent's loop calls it as engineer.take_away)
 from . import score as sc
 from .render import render
 from .render_mix import BUSES
