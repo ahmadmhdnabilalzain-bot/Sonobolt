@@ -782,4 +782,5 @@ Includes track analysis.
 - [ ] DJAI-716 The DJ takes over the producer's tools: plan in `docs/DJ-FROM-PRODUCER.md`; build after the producer is on main and LIWA 1 is delivered.
 - [ ] DJAI-717 Privacy of the public repository: parked by the owner, everything stays as it is until the owner brings it up.
 - [x] DJAI-718 Work through the night without a stop, `HANDOVER.md` brought up to date every hour until the owner is awake (he wrote again 2 Jan 09:58 UTC; the hourly task is deleted).
+- [ ] DJAI-719 Lyrics service: the owner opens a free Musixmatch account; its plan page decides whether it is used (full text, part labels, commercial use, price). Lyrics work starts after LIWA 1.
 - [ ] DJAI-674 Next version of our splitter: as clean as VirtualDJ's by the owner's ear, and faster; not now, maybe next month, when he says so.
