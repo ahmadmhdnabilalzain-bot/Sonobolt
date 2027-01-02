@@ -2109,14 +2109,12 @@ def test_a_steady_kick_and_hat_loop_reads_over_09_and_hits_that_differ_beat_by_b
         assert low < got < high, (jitter, got)
 
 
-@pytest.mark.parametrize("decay_s, style, state, said", [(0.05, "house", "fault", "200 ms"), (0.4, "house", None, None),
-                                                         (0.05, "reggaeton", None, "200 ms after")])
-def test_a_kick_whose_body_is_gone_by_200_ms_is_said_by_the_choosers_own_rule(decay_s, style, state, said):
-    """``kick_choice.body_at_200`` and ``judge_body``: one reading and one pair of numbers, the chooser's; a broken-beat style is
-    only told the figure."""
+@pytest.mark.parametrize("style", ["house", "club", "reggaeton"])
+def test_a_kick_that_stops_early_is_never_refused_for_it(style):
+    """Released club kicks are full for 100 to 150 ms and then stop (the lead's reading): a rule at 200 ms would have failed them."""
     n = int(0.33 * RATE)
     t = np.arange(n) / RATE
-    one = np.sin(2 * np.pi * 55 * t) * np.exp(-t / decay_s)
+    one = np.sin(2 * np.pi * 55 * t) * np.exp(-t / 0.05)
     one[:64] += 0.5 * _noise(64, 4)                                    # its click
 
     def kicks(tracks):
@@ -2126,8 +2124,4 @@ def test_a_kick_whose_body_is_gone_by_200_ms_is_said_by_the_choosers_own_rule(de
         tracks["kick"] = _stereo(x)
     score = {**_score(), "style": style}
     got = lines(score, ("kick_sound",), edit=kicks)["kick_sound"]
-    if state:
-        assert got.state == state and said in got.text, got
-    else:
-        assert got.state != "fault" and "its body is gone early" not in got.text, got
-        assert said is None or said in got.text, got
+    assert got.state != "fault" and "its body is gone early" not in got.text, got

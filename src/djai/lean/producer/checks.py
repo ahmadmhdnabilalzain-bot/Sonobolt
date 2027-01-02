@@ -2022,7 +2022,6 @@ def _kick_sound(r: _Remix) -> Line:
     hits = [(a, b) for a, b in zip(times, ends) if b - a >= 0.2]                       # a hit the next one does not cut short
     slices = [kick.mono[max(int((a - 0.005) * r.rate), 0):int((min(b, a + r.beat_s) - 0.005) * r.rate)] for a, b in hits[:: max(len(hits) // 12, 1)]]
     got = [kick_choice.measure(x, r.rate, r.bpm) for x in slices]
-    at_200 = [v for x in slices if (v := kick_choice.body_at_200(x, r.rate)) is not None]      # one reading: the chooser's
     if not got:
         return Line("kick_sound", MISSING, None, "No kick hit stands alone long enough to be measured.")
     m = {k: float(np.median([g[k] for g in got])) for k in got[0]}
@@ -2045,19 +2044,11 @@ def _kick_sound(r: _Remix) -> Line:
         doubts.append(f"it has no body: {-m['body_db']:.0f} dB down 100 ms after the strike")
     if m["next_db"] > kick_choice.NEXT_DB:
         doubts.append(f"it still rings at the next beat ({-m['next_db']:.0f} dB down), so the beats run together")
-    later = ""
-    if at_200:
-        body = float(np.median(at_200))
-        off, look = kick_choice.judge_body(body, str(r.score.get("style")))
-        wrong += [off] if off else []
-        doubts += [look] if look else []
-        later = f" Its body reads {-body:.0f} dB down 200 ms after the strike."
     state = FAULT if wrong else UNSURE if doubts else OK
     return Line("kick_sound", state, r.bar_at(times[0]) if state != OK else None, (f"The kick: {'; '.join(wrong + doubts)}" if wrong or doubts else
                 f"The kick has a click, a body and a note of {chord} (body at {m['hz']:.0f} Hz, click {m['click_db']:.0f} dB, {-m['body_db']:.0f} dB down after "
                 f"100 ms)") + ". Measured on the kick tracks alone, as the kick chooser does: the strongest low partial, 2 to 6 kHz against the whole hit, the level "
-                "under 200 Hz 100 ms in and before the next beat, and 200 ms after it. Only the click limit comes from a released kick; the rest are our own "
-                "(the body at 200 ms: one released kick read about 1 dB down)." + later)
+                "under 200 Hz 100 ms in and before the next beat. Only the click limit comes from a released kick; the rest are our own.")
 
 
 def _kick_key(r: _Remix) -> Line:
@@ -2871,7 +2862,7 @@ SOURCES: dict[str, tuple[str, str]] = {
     "voice_masked": (GUESS, "lead and chords over the words"),
     "kick_bass": (GUESS, "a look only"),
     "kick_key": (GUESS, "a look only"),
-    "kick_sound": (RELEASES, "no click, a body outside 38 to 66 Hz, or, four-on-the-floor, a body gone 200 ms in (the chooser's rule)"),
+    "kick_sound": (RELEASES, "no click, or a body outside 38 to 66 Hz (no body warns)"),
     "kick_phase": (GUESS, "a look only"),
     "phone": (GUESS, "a look only"),
     "low_mono": (RELEASES, "the low end wide or lost in mono"),
