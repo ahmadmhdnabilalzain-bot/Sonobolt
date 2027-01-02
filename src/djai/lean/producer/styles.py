@@ -103,10 +103,11 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import forms, score, sound_registry
+from . import devices, forms, score, sound_registry
 
 FOLDER = Path(__file__).parent / "styles"
 TAKES = {"straight": 1.0, "half": 2.0, "double": 0.5}     # the score's "stretch": remix bars a song bar
+BUS_TABLES = {"drum_bus": "drums", "bass_bus": "bass", "music_bus": "music", "voice_bus": "voice"}   # table -> the studio's bus
 DRUMS = ("kick", "snare", "hats", "percussion")
 DEGREES = ("1", "b2", "2", "b3", "3", "4", "b5", "5", "b6", "6", "b7", "7", "8")
 SECONDS = (150.0, 240.0)
@@ -209,6 +210,7 @@ class Style:
     rules: dict = field(default_factory=dict)     # what a score of it must keep (``style_rules``), or nothing
     clip_db: float | None = None        # the master's clipper where the style names it, else the desk's own for the style
     forms: tuple[str, ...] = ()                   # the whole-song forms it likes (``forms``), best first
+    buses: dict = field(default_factory=dict)     # the studio's bus -> the strip the style puts on it in place of the desk's own
 
     def patterns(self, role: str, energy: float, variant: str | None = None, fill: bool = False) -> list:
         """The drum patterns (or, for "bass" and "chords", the clips) of a role for a section of this energy. With a
@@ -455,7 +457,7 @@ RULES = {"drop_lead": _texts, "layer_under_db": lambda x: _num(x, 0, 30), "light
          and _num(x.get("most_ratio"), 1, 20) and _num(x.get("most_duck_db"), 0, 40), "under_singer_db": lambda x: _range(x, 0, 30),
          "new_chords": lambda x: _texts(x) and set(x) <= set(score.KINDS), "bass_line_match": lambda x: _num(x, 0, 1),
          "bass_with_beat": lambda x: isinstance(x, bool), "build_least_bars": lambda x: _num(x, 1, 64), "build_growing": lambda x: _num(x, 0, 6),
-         "lines_kept": lambda x: _num(x, 0, 1)}
+         "lines_kept": lambda x: _num(x, 0, 1), "lead_alone": lambda x: isinstance(x, bool)}
 
 
 def _rules(data: dict) -> list[str]:
@@ -474,8 +476,11 @@ def _rules(data: dict) -> list[str]:
     for a in data["arrangements"]:
         said, parts = f"arrangement {a.get('name')!r}", a.get("sections") or []
         builds = [s["bars"] for s in parts if s["kind"] == "build"]
-        if "build_least_bars" in rules and (not builds or min(builds) < rules["build_least_bars"]):
-            out.append(f"{said}: a build of {rules['build_least_bars']:g} bars or more")
+        if "build_least_bars" in rules:
+            if not builds or min(builds) < rules["build_least_bars"]:
+                out.append(f"{said}: a build of {rules['build_least_bars']:g} bars or more")
+            if any(s["kind"] == "drop" and parts[k - 1]["kind"] not in ("build", "drop") for k, s in enumerate(parts) if k):
+                out.append(f"{said}: every drop has a build of its own right before it")
         for s in parts:
             if "new_chords" in rules and s["kind"] not in rules["new_chords"] and set(s["roles"]) & {"chords", "texture"}:
                 out.append(f"{said}: new harmony only in the drops, not in a {s['kind']}")
@@ -491,6 +496,20 @@ def _forms(data: dict) -> list[str]:
     return [f"forms: there is no form {name!r}: {', '.join(forms.names())}" for name in liked if name not in forms.names()]
 
 
+def _bus_tables(data: dict) -> list[str]:
+    """``[drum_bus]`` and its like: a ``strip`` in a score's notation, which the studio puts on that bus."""
+    out = [f"{key}: there is no such bus table, only {', '.join(BUS_TABLES)}" for key in data if key.endswith("_bus") and key not in BUS_TABLES]
+    for key in BUS_TABLES:
+        if key not in data:
+            continue
+        table = data[key]
+        if not (isinstance(table, dict) and set(table) == {"strip"} and isinstance(table["strip"], list) and table["strip"]):
+            out.append(f"{key}: strip = [{{kind = ...}}, ...], and nothing else")
+            continue
+        out += [f"{key}: {wrong}" for wrong in devices.problems(table["strip"])]
+    return out
+
+
 def problems(toml: str | Path | dict) -> list[str]:
     """What is wrong with a style, in plain words; [] when nothing is. Takes a name, a path, the text of a file or the read table."""
     try:
@@ -503,7 +522,7 @@ def problems(toml: str | Path | dict) -> list[str]:
         if isinstance(toml, str) and "\n" not in toml and Path(toml).stem != data["name"]:
             out.append(f"name is {data['name']!r}, the file {Path(toml).stem!r}")
         out += _tempo(data) + _drums(data) + _clips(data, "bass") + _clips(data, "chords") + _arrangements(data) + _mix(data)
-        return out or _rules(data) + _forms(data) + _variant_tables(data)
+        return out or _rules(data) + _forms(data) + _variant_tables(data) + _bus_tables(data)
     except (OSError, tomllib.TOMLDecodeError) as exc:
         return [f"cannot be read: {exc}"]
     except (AttributeError, KeyError, TypeError, ValueError) as exc:
@@ -548,7 +567,8 @@ def style(name: str, variant: str | None = None) -> Style:
         tuple(Arrangement(a["name"], a["words"], tuple(Section(s["kind"], s["bars"], s["energy"], tuple(s["roles"])) for s in a["sections"]),
                           bool(a.get("extended")), a.get("form", "club"), a.get("variant", "")) for a in d["arrangements"]),
         tuple(dict(x) for x in d["transitions"]), dict(d["balance"]), dict(d["duck"]), dict(d["sends"]), dict(d["width"]), d["master"]["lufs"], variants, variant or "", dict(d.get("rules") or {}),
-        clip_db=d["master"].get("clip_db"), forms=tuple(d.get("forms", [])))
+        clip_db=d["master"].get("clip_db"), forms=tuple(d.get("forms", [])),
+        buses={bus: [dict(x) for x in d[key]["strip"]] for key, bus in BUS_TABLES.items() if key in d})
 
 
 def _energy(x) -> str:
@@ -592,7 +612,7 @@ def _said(r: dict) -> list[str]:
                    "growing things or more; the bass leaves early, late or stays; no silence is asked, a hole is a bar at most; the "
                    "second build unlike the first")
     if "lines_kept" in r:
-        out.append(f"the song's order; {r['lines_kept']:.0%} of the distinct lines or more")
+        out.append(f"the song's order; {r['lines_kept']:.0%} of its singing or more (sung seconds, a line that comes back once)")
     return out + ["no section doing an earlier one's job with nothing new"]
 
 

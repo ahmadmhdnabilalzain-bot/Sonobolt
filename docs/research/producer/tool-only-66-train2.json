@@ -1,0 +1,3570 @@
+{
+ "style": "club",
+ "bpm": 125,
+ "bars": 148,
+ "key": "G minor",
+ "sections": [
+  {
+   "name": "mix-in 1",
+   "kind": "intro",
+   "from": 1,
+   "to": 9,
+   "energy": 0.7,
+   "why": "no bass: the form leaves it out here"
+  },
+  {
+   "name": "hook 1",
+   "kind": "chorus",
+   "from": 9,
+   "to": 17,
+   "energy": 0.75,
+   "why": "no bass: the form leaves it out here"
+  },
+  {
+   "name": "verse 1",
+   "kind": "verse",
+   "from": 17,
+   "to": 52,
+   "energy": 0.3
+  },
+  {
+   "name": "ride 1",
+   "kind": "chorus",
+   "from": 52,
+   "to": 68,
+   "energy": 0.7
+  },
+  {
+   "name": "build 1",
+   "kind": "build",
+   "from": 68,
+   "to": 72,
+   "energy": 0.7,
+   "why": "no bass: the form leaves it out here"
+  },
+  {
+   "name": "drop-hook 1",
+   "kind": "drop",
+   "from": 72,
+   "to": 80,
+   "energy": 0.9
+  },
+  {
+   "name": "drop-hook 2",
+   "kind": "drop",
+   "from": 80,
+   "to": 88,
+   "energy": 1.0
+  },
+  {
+   "name": "break 1",
+   "kind": "break",
+   "from": 88,
+   "to": 98,
+   "energy": 0.3
+  },
+  {
+   "name": "ride 2",
+   "kind": "chorus",
+   "from": 98,
+   "to": 113,
+   "energy": 0.75
+  },
+  {
+   "name": "build 2",
+   "kind": "build",
+   "from": 113,
+   "to": 117,
+   "energy": 0.75,
+   "why": "no bass: the form leaves it out here"
+  },
+  {
+   "name": "drop-hook 3",
+   "kind": "drop",
+   "from": 117,
+   "to": 125,
+   "energy": 0.9
+  },
+  {
+   "name": "drop-hook 4",
+   "kind": "drop",
+   "from": 125,
+   "to": 133,
+   "energy": 1.0
+  },
+  {
+   "name": "hook 2",
+   "kind": "chorus",
+   "from": 133,
+   "to": 141,
+   "energy": 0.85,
+   "why": "no bass: the form leaves it out here"
+  },
+  {
+   "name": "mix-out 1",
+   "kind": "outro",
+   "from": 141,
+   "to": 149,
+   "energy": 0.6,
+   "why": "no bass: the form leaves it out here"
+  }
+ ],
+ "chords": [
+  [
+   80,
+   "Gm"
+  ],
+  [
+   81,
+   "Cm"
+  ],
+  [
+   82,
+   "Gm"
+  ],
+  [
+   83,
+   "Eb"
+  ],
+  [
+   83.5,
+   "F"
+  ],
+  [
+   84,
+   "Gm"
+  ],
+  [
+   85,
+   "Cm"
+  ],
+  [
+   86,
+   "Gm"
+  ],
+  [
+   87,
+   "Eb"
+  ],
+  [
+   87.5,
+   "F"
+  ],
+  [
+   125,
+   "Gm"
+  ],
+  [
+   126,
+   "Cm"
+  ],
+  [
+   127,
+   "Gm"
+  ],
+  [
+   128,
+   "Eb"
+  ],
+  [
+   128.5,
+   "F"
+  ],
+  [
+   129,
+   "Gm"
+  ],
+  [
+   130,
+   "Cm"
+  ],
+  [
+   131,
+   "Gm"
+  ],
+  [
+   132,
+   "Eb"
+  ],
+  [
+   132.5,
+   "F"
+  ]
+ ],
+ "bass_line": true,
+ "buses": {
+  "bass": {
+   "tracks": [
+    "bass line",
+    "bass line top"
+   ],
+   "level": 3.3,
+   "strip": [
+    {
+     "kind": "glue"
+    },
+    {
+     "kind": "clip",
+     "relative": true,
+     "ceiling_db": -8,
+     "knee_db": 4
+    }
+   ]
+  },
+  "drums": {
+   "tracks": [
+    "kick",
+    "clap",
+    "groove hats 1",
+    "groove open 1",
+    "groove ghosts 1",
+    "groove hats 2",
+    "groove open 2",
+    "groove ghosts 2",
+    "groove hats 3",
+    "groove open 3",
+    "groove perc 3",
+    "groove hats 4",
+    "groove open 4",
+    "groove hats 5",
+    "groove perc 5",
+    "groove hats 6",
+    "groove open 6",
+    "groove perc 6",
+    "groove ghosts 6",
+    "groove hats 7",
+    "groove open 7",
+    "groove perc 7",
+    "groove ghosts 7",
+    "groove hats 8",
+    "groove open 8",
+    "groove perc 8",
+    "groove ghosts 8",
+    "groove hats 9",
+    "groove open 9",
+    "groove hats 10",
+    "groove perc 10",
+    "groove ghosts 10"
+   ],
+   "strip": [
+    {
+     "kind": "clip",
+     "relative": true,
+     "ceiling_db": -8,
+     "knee_db": 4
+    }
+   ]
+  },
+  "music": {
+   "tracks": [
+    "song under him"
+   ],
+   "strip": [
+    {
+     "kind": "clip",
+     "relative": true,
+     "ceiling_db": -8,
+     "knee_db": 4
+    }
+   ]
+  },
+  "singer": {
+   "tracks": [
+    "voice",
+    "voice chops"
+   ],
+   "strip": [
+    {
+     "kind": "clip",
+     "relative": true,
+     "ceiling_db": -8,
+     "knee_db": 4
+    }
+   ]
+  }
+ },
+ "tracks": [
+  {
+   "name": "kick",
+   "sound": "kit.club_kick",
+   "level": 0,
+   "values": {
+    "tune": 58.27,
+    "length": 0.42,
+    "click": 0.35,
+    "sustain": 0.7,
+    "flip": 1
+   },
+   "play": [
+    {
+     "pattern": "X...X...X...X...",
+     "from": 1,
+     "to": 9
+    },
+    {
+     "pattern": "X...X...X...X...",
+     "from": 9,
+     "to": 17
+    },
+    {
+     "pattern": "X...X...X...X...",
+     "from": 52,
+     "to": 68
+    },
+    {
+     "pattern": "X...X...X...X...",
+     "from": 72,
+     "to": 80
+    },
+    {
+     "pattern": "X...X...X...X...",
+     "from": 80,
+     "to": 88
+    },
+    {
+     "pattern": "X...X...X...X...",
+     "from": 98,
+     "to": 113
+    },
+    {
+     "pattern": "X...X...X...X...",
+     "from": 117,
+     "to": 125
+    },
+    {
+     "pattern": "X...X...X...X...",
+     "from": 125,
+     "to": 133
+    },
+    {
+     "pattern": "X...X...X...X...",
+     "from": 133,
+     "to": 141
+    },
+    {
+     "pattern": "X...X...X...X...",
+     "from": 141,
+     "to": 149
+    }
+   ]
+  },
+  {
+   "name": "clap",
+   "sound": "clap.tight",
+   "play": [
+    {
+     "pattern": "....X.......X...",
+     "from": 1,
+     "to": 9
+    },
+    {
+     "pattern": "....X.......X...",
+     "from": 9,
+     "to": 17
+    },
+    {
+     "pattern": "....X.......X...",
+     "from": 52,
+     "to": 68
+    },
+    {
+     "pattern": "....X.......X...",
+     "from": 72,
+     "to": 80
+    },
+    {
+     "pattern": "....X.......X...",
+     "from": 80,
+     "to": 88
+    },
+    {
+     "pattern": "....X.......X...",
+     "from": 98,
+     "to": 113
+    },
+    {
+     "pattern": "....X.......X...",
+     "from": 117,
+     "to": 125
+    },
+    {
+     "pattern": "....X.......X...",
+     "from": 125,
+     "to": 133
+    },
+    {
+     "pattern": "....X.......X...",
+     "from": 133,
+     "to": 141
+    },
+    {
+     "pattern": "....X.......X...",
+     "from": 141,
+     "to": 149
+    }
+   ]
+  },
+  {
+   "name": "groove hats 1",
+   "sound": "kit.club_hat",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": 0.15,
+   "choke": "groove hats",
+   "level": -5,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       1,
+       2.92,
+       0.363
+      ],
+      [
+       1,
+       4.14,
+       0.121
+      ],
+      [
+       1,
+       4.93,
+       0.75
+      ],
+      [
+       1,
+       6.85,
+       0.49
+      ],
+      [
+       1,
+       8.85,
+       0.283
+      ],
+      [
+       1,
+       10.85,
+       0.75
+      ],
+      [
+       1,
+       14.79,
+       0.75
+      ],
+      [
+       1,
+       16.69,
+       0.75
+      ],
+      [
+       2,
+       2.73,
+       0.75
+      ],
+      [
+       2,
+       3.69,
+       0.3
+      ],
+      [
+       2,
+       4.81,
+       0.75
+      ],
+      [
+       2,
+       6.9,
+       0.75
+      ],
+      [
+       2,
+       7.76,
+       0.185
+      ],
+      [
+       2,
+       8.97,
+       0.75
+      ],
+      [
+       2,
+       10.9,
+       0.75
+      ],
+      [
+       2,
+       11.92,
+       0.288
+      ],
+      [
+       2,
+       16.96,
+       0.75
+      ]
+     ],
+     "from": 1,
+     "to": 9
+    }
+   ]
+  },
+  {
+   "name": "groove open 1",
+   "sound": "kit.club_openhat",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": 0.15,
+   "choke": "groove hats",
+   "level": -5,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       1,
+       12.83,
+       0.145
+      ],
+      [
+       2,
+       12.96,
+       0.538
+      ],
+      [
+       2,
+       14.99,
+       0.538
+      ]
+     ],
+     "from": 1,
+     "to": 9
+    }
+   ]
+  },
+  {
+   "name": "groove ghosts 1",
+   "sound": "kit.club_perc",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": -0.1,
+   "level": -11,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       1,
+       10.11,
+       0.222
+      ],
+      [
+       2,
+       16.87,
+       0.08
+      ]
+     ],
+     "from": 1,
+     "to": 9
+    }
+   ]
+  },
+  {
+   "name": "groove hats 2",
+   "sound": "kit.club_hat",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": 0.15,
+   "choke": "groove hats",
+   "level": -5,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       1,
+       2.92,
+       0.363
+      ],
+      [
+       1,
+       4.14,
+       0.121
+      ],
+      [
+       1,
+       4.93,
+       0.75
+      ],
+      [
+       1,
+       6.85,
+       0.49
+      ],
+      [
+       1,
+       8.85,
+       0.283
+      ],
+      [
+       1,
+       10.85,
+       0.75
+      ],
+      [
+       1,
+       14.79,
+       0.75
+      ],
+      [
+       2,
+       1.04,
+       0.75
+      ],
+      [
+       2,
+       1.82,
+       0.26
+      ],
+      [
+       2,
+       2.92,
+       0.288
+      ],
+      [
+       2,
+       3.98,
+       0.75
+      ],
+      [
+       2,
+       5.03,
+       0.156
+      ],
+      [
+       2,
+       6.05,
+       0.363
+      ],
+      [
+       2,
+       6.91,
+       0.531
+      ],
+      [
+       2,
+       11.18,
+       0.75
+      ],
+      [
+       2,
+       15.03,
+       0.75
+      ],
+      [
+       2,
+       16.96,
+       0.75
+      ]
+     ],
+     "from": 9,
+     "to": 17
+    }
+   ]
+  },
+  {
+   "name": "groove open 2",
+   "sound": "kit.club_openhat",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": 0.15,
+   "choke": "groove hats",
+   "level": -5,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       1,
+       12.83,
+       0.145
+      ]
+     ],
+     "from": 9,
+     "to": 17
+    }
+   ]
+  },
+  {
+   "name": "groove ghosts 2",
+   "sound": "kit.club_perc",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": -0.1,
+   "level": -11,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       1,
+       10.11,
+       0.222
+      ],
+      [
+       2,
+       16.87,
+       0.08
+      ]
+     ],
+     "from": 9,
+     "to": 17
+    }
+   ]
+  },
+  {
+   "name": "groove hats 3",
+   "sound": "kit.club_hat",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": 0.15,
+   "choke": "groove hats",
+   "level": -5,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       1,
+       1.2,
+       0.75
+      ],
+      [
+       1,
+       3.13,
+       0.542
+      ],
+      [
+       1,
+       4.15,
+       0.352
+      ],
+      [
+       1,
+       5.02,
+       0.75
+      ],
+      [
+       1,
+       7.1,
+       0.658
+      ],
+      [
+       1,
+       8.04,
+       0.421
+      ],
+      [
+       1,
+       9.07,
+       0.75
+      ],
+      [
+       1,
+       11.01,
+       0.629
+      ],
+      [
+       1,
+       11.91,
+       0.41
+      ],
+      [
+       2,
+       1.01,
+       0.687
+      ],
+      [
+       2,
+       1.93,
+       0.104
+      ],
+      [
+       2,
+       2.94,
+       0.75
+      ],
+      [
+       2,
+       4.95,
+       0.75
+      ],
+      [
+       2,
+       6.93,
+       0.635
+      ],
+      [
+       2,
+       7.98,
+       0.213
+      ],
+      [
+       2,
+       8.93,
+       0.733
+      ],
+      [
+       2,
+       9.98,
+       0.167
+      ],
+      [
+       2,
+       10.94,
+       0.652
+      ],
+      [
+       2,
+       11.98,
+       0.179
+      ],
+      [
+       2,
+       12.92,
+       0.75
+      ],
+      [
+       2,
+       13.93,
+       0.3
+      ]
+     ],
+     "from": 52,
+     "to": 68
+    }
+   ]
+  },
+  {
+   "name": "groove open 3",
+   "sound": "kit.club_openhat",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": 0.15,
+   "choke": "groove hats",
+   "level": -5,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       1,
+       13.04,
+       0.7
+      ],
+      [
+       1,
+       15.01,
+       0.468
+      ],
+      [
+       2,
+       14.96,
+       0.538
+      ]
+     ],
+     "from": 52,
+     "to": 68
+    }
+   ]
+  },
+  {
+   "name": "groove perc 3",
+   "sound": "kit.club_perc",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": -0.25,
+   "level": -5,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       1,
+       13.07,
+       0.512
+      ]
+     ],
+     "from": 52,
+     "to": 68
+    }
+   ]
+  },
+  {
+   "name": "groove hats 4",
+   "sound": "kit.club_hat",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": 0.15,
+   "choke": "groove hats",
+   "level": -5,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       1,
+       2.73,
+       0.75
+      ],
+      [
+       1,
+       3.69,
+       0.3
+      ],
+      [
+       1,
+       4.81,
+       0.75
+      ],
+      [
+       1,
+       6.9,
+       0.75
+      ],
+      [
+       1,
+       7.76,
+       0.185
+      ],
+      [
+       1,
+       8.97,
+       0.75
+      ],
+      [
+       1,
+       10.9,
+       0.75
+      ],
+      [
+       1,
+       11.92,
+       0.288
+      ],
+      [
+       2,
+       1.07,
+       0.75
+      ],
+      [
+       2,
+       2.01,
+       0.744
+      ],
+      [
+       2,
+       3.92,
+       0.565
+      ],
+      [
+       2,
+       5.83,
+       0.612
+      ],
+      [
+       2,
+       6.88,
+       0.75
+      ],
+      [
+       2,
+       7.92,
+       0.75
+      ],
+      [
+       2,
+       9.93,
+       0.421
+      ],
+      [
+       2,
+       10.89,
+       0.75
+      ],
+      [
+       2,
+       11.86,
+       0.75
+      ],
+      [
+       2,
+       12.87,
+       0.64
+      ],
+      [
+       2,
+       13.93,
+       0.715
+      ],
+      [
+       2,
+       14.9,
+       0.75
+      ],
+      [
+       2,
+       16.69,
+       0.75
+      ]
+     ],
+     "from": 72,
+     "to": 80
+    }
+   ]
+  },
+  {
+   "name": "groove open 4",
+   "sound": "kit.club_openhat",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": 0.15,
+   "choke": "groove hats",
+   "level": -5,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       1,
+       12.96,
+       0.538
+      ],
+      [
+       1,
+       14.99,
+       0.538
+      ],
+      [
+       2,
+       2.94,
+       0.522
+      ],
+      [
+       2,
+       4.92,
+       0.56
+      ],
+      [
+       2,
+       8.89,
+       0.555
+      ]
+     ],
+     "from": 72,
+     "to": 80
+    }
+   ]
+  },
+  {
+   "name": "groove hats 5",
+   "sound": "kit.club_hat",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": 0.15,
+   "choke": "groove hats",
+   "level": -5,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       1,
+       1.85,
+       0.485
+      ],
+      [
+       1,
+       2.95,
+       0.542
+      ],
+      [
+       1,
+       6.17,
+       0.554
+      ],
+      [
+       1,
+       7.11,
+       0.508
+      ],
+      [
+       1,
+       8.04,
+       0.473
+      ],
+      [
+       1,
+       9.12,
+       0.612
+      ],
+      [
+       1,
+       12.15,
+       0.45
+      ],
+      [
+       1,
+       13.16,
+       0.75
+      ],
+      [
+       1,
+       14.15,
+       0.681
+      ],
+      [
+       1,
+       15.15,
+       0.375
+      ],
+      [
+       1,
+       16.15,
+       0.462
+      ],
+      [
+       2,
+       1.28,
+       0.242
+      ],
+      [
+       2,
+       2.05,
+       0.415
+      ],
+      [
+       2,
+       3.08,
+       0.75
+      ],
+      [
+       2,
+       4.24,
+       0.248
+      ],
+      [
+       2,
+       5.17,
+       0.381
+      ],
+      [
+       2,
+       6.12,
+       0.75
+      ],
+      [
+       2,
+       7.18,
+       0.381
+      ],
+      [
+       2,
+       8.12,
+       0.75
+      ],
+      [
+       2,
+       10.88,
+       0.75
+      ],
+      [
+       2,
+       12.87,
+       0.75
+      ]
+     ],
+     "from": 80,
+     "to": 88
+    }
+   ]
+  },
+  {
+   "name": "groove perc 5",
+   "sound": "kit.club_perc",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": -0.25,
+   "level": -5,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       2,
+       14.86,
+       0.462
+      ],
+      [
+       2,
+       15.74,
+       0.462
+      ]
+     ],
+     "from": 80,
+     "to": 88
+    }
+   ]
+  },
+  {
+   "name": "groove hats 6",
+   "sound": "kit.club_hat",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": 0.15,
+   "choke": "groove hats",
+   "level": -5,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       1,
+       1.26,
+       0.612
+      ],
+      [
+       1,
+       3.21,
+       0.75
+      ],
+      [
+       1,
+       5.26,
+       0.75
+      ],
+      [
+       1,
+       7.18,
+       0.387
+      ],
+      [
+       1,
+       8.22,
+       0.623
+      ],
+      [
+       1,
+       9.28,
+       0.462
+      ],
+      [
+       1,
+       11.13,
+       0.75
+      ],
+      [
+       1,
+       12.08,
+       0.715
+      ],
+      [
+       1,
+       13.23,
+       0.75
+      ],
+      [
+       1,
+       15.05,
+       0.75
+      ],
+      [
+       2,
+       1.09,
+       0.502
+      ],
+      [
+       2,
+       3.03,
+       0.75
+      ],
+      [
+       2,
+       5.19,
+       0.473
+      ],
+      [
+       2,
+       6.17,
+       0.317
+      ],
+      [
+       2,
+       7.11,
+       0.663
+      ],
+      [
+       2,
+       9.1,
+       0.433
+      ],
+      [
+       2,
+       13.15,
+       0.6
+      ],
+      [
+       2,
+       15.07,
+       0.669
+      ]
+     ],
+     "from": 98,
+     "to": 113
+    }
+   ]
+  },
+  {
+   "name": "groove open 6",
+   "sound": "kit.club_openhat",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": 0.15,
+   "choke": "groove hats",
+   "level": -5,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       1,
+       4.19,
+       0.506
+      ],
+      [
+       2,
+       10.98,
+       0.657
+      ]
+     ],
+     "from": 98,
+     "to": 113
+    }
+   ]
+  },
+  {
+   "name": "groove perc 6",
+   "sound": "kit.club_perc",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": -0.25,
+   "level": -5,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       2,
+       13.03,
+       0.443
+      ]
+     ],
+     "from": 98,
+     "to": 113
+    }
+   ]
+  },
+  {
+   "name": "groove ghosts 6",
+   "sound": "kit.club_perc",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": -0.1,
+   "level": -11,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       2,
+       2.2,
+       0.166
+      ]
+     ],
+     "from": 98,
+     "to": 113
+    }
+   ]
+  },
+  {
+   "name": "groove hats 7",
+   "sound": "kit.club_hat",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": 0.15,
+   "choke": "groove hats",
+   "level": -5,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       1,
+       1.92,
+       0.635
+      ],
+      [
+       1,
+       2.92,
+       0.635
+      ],
+      [
+       1,
+       3.92,
+       0.617
+      ],
+      [
+       1,
+       4.89,
+       0.75
+      ],
+      [
+       1,
+       6.95,
+       0.744
+      ],
+      [
+       1,
+       7.92,
+       0.75
+      ],
+      [
+       1,
+       8.91,
+       0.617
+      ],
+      [
+       1,
+       9.89,
+       0.565
+      ],
+      [
+       1,
+       10.89,
+       0.617
+      ],
+      [
+       1,
+       11.87,
+       0.45
+      ],
+      [
+       1,
+       12.88,
+       0.744
+      ],
+      [
+       1,
+       14.91,
+       0.646
+      ],
+      [
+       1,
+       15.89,
+       0.75
+      ],
+      [
+       2,
+       1.28,
+       0.242
+      ],
+      [
+       2,
+       2.05,
+       0.415
+      ],
+      [
+       2,
+       3.08,
+       0.75
+      ],
+      [
+       2,
+       4.24,
+       0.248
+      ],
+      [
+       2,
+       5.17,
+       0.381
+      ],
+      [
+       2,
+       6.12,
+       0.75
+      ],
+      [
+       2,
+       7.18,
+       0.381
+      ],
+      [
+       2,
+       8.12,
+       0.75
+      ],
+      [
+       2,
+       10.88,
+       0.75
+      ],
+      [
+       2,
+       12.87,
+       0.75
+      ],
+      [
+       2,
+       16.99,
+       0.692
+      ]
+     ],
+     "from": 117,
+     "to": 125
+    }
+   ]
+  },
+  {
+   "name": "groove open 7",
+   "sound": "kit.club_openhat",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": 0.15,
+   "choke": "groove hats",
+   "level": -5,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       1,
+       5.94,
+       0.485
+      ],
+      [
+       1,
+       13.9,
+       0.603
+      ]
+     ],
+     "from": 117,
+     "to": 125
+    }
+   ]
+  },
+  {
+   "name": "groove perc 7",
+   "sound": "kit.club_perc",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": -0.25,
+   "level": -5,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       2,
+       14.86,
+       0.462
+      ],
+      [
+       2,
+       15.74,
+       0.462
+      ]
+     ],
+     "from": 117,
+     "to": 125
+    }
+   ]
+  },
+  {
+   "name": "groove ghosts 7",
+   "sound": "kit.club_perc",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": -0.1,
+   "level": -11,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       1,
+       3.74,
+       0.166
+      ]
+     ],
+     "from": 117,
+     "to": 125
+    }
+   ]
+  },
+  {
+   "name": "groove hats 8",
+   "sound": "kit.club_hat",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": 0.15,
+   "choke": "groove hats",
+   "level": -5,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       1,
+       1.61,
+       0.427
+      ],
+      [
+       1,
+       2.58,
+       0.75
+      ],
+      [
+       1,
+       4.79,
+       0.3
+      ],
+      [
+       1,
+       5.72,
+       0.675
+      ],
+      [
+       1,
+       6.88,
+       0.421
+      ],
+      [
+       1,
+       11.04,
+       0.715
+      ],
+      [
+       1,
+       11.99,
+       0.594
+      ],
+      [
+       1,
+       13.07,
+       0.3
+      ],
+      [
+       1,
+       14.88,
+       0.242
+      ],
+      [
+       1,
+       15.87,
+       0.283
+      ],
+      [
+       1,
+       16.99,
+       0.692
+      ],
+      [
+       2,
+       1.92,
+       0.635
+      ],
+      [
+       2,
+       2.92,
+       0.635
+      ],
+      [
+       2,
+       3.92,
+       0.617
+      ],
+      [
+       2,
+       4.89,
+       0.75
+      ],
+      [
+       2,
+       6.95,
+       0.744
+      ],
+      [
+       2,
+       7.92,
+       0.75
+      ],
+      [
+       2,
+       8.91,
+       0.617
+      ],
+      [
+       2,
+       9.89,
+       0.565
+      ],
+      [
+       2,
+       10.89,
+       0.617
+      ],
+      [
+       2,
+       11.87,
+       0.45
+      ],
+      [
+       2,
+       12.88,
+       0.744
+      ],
+      [
+       2,
+       14.91,
+       0.646
+      ],
+      [
+       2,
+       15.89,
+       0.75
+      ],
+      [
+       2,
+       16.57,
+       0.427
+      ]
+     ],
+     "from": 125,
+     "to": 133
+    }
+   ]
+  },
+  {
+   "name": "groove open 8",
+   "sound": "kit.club_openhat",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": 0.15,
+   "choke": "groove hats",
+   "level": -5,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       2,
+       5.94,
+       0.485
+      ],
+      [
+       2,
+       13.9,
+       0.603
+      ]
+     ],
+     "from": 125,
+     "to": 133
+    }
+   ]
+  },
+  {
+   "name": "groove perc 8",
+   "sound": "kit.club_perc",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": -0.25,
+   "level": -5,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       1,
+       14.91,
+       0.05
+      ]
+     ],
+     "from": 125,
+     "to": 133
+    }
+   ]
+  },
+  {
+   "name": "groove ghosts 8",
+   "sound": "kit.club_perc",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": -0.1,
+   "level": -11,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       2,
+       3.74,
+       0.166
+      ]
+     ],
+     "from": 125,
+     "to": 133
+    }
+   ]
+  },
+  {
+   "name": "groove hats 9",
+   "sound": "kit.club_hat",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": 0.15,
+   "choke": "groove hats",
+   "level": -5,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       1,
+       1.07,
+       0.75
+      ],
+      [
+       1,
+       2.01,
+       0.744
+      ],
+      [
+       1,
+       3.92,
+       0.565
+      ],
+      [
+       1,
+       5.83,
+       0.612
+      ],
+      [
+       1,
+       6.88,
+       0.75
+      ],
+      [
+       1,
+       7.92,
+       0.75
+      ],
+      [
+       1,
+       9.93,
+       0.421
+      ],
+      [
+       1,
+       10.89,
+       0.75
+      ],
+      [
+       1,
+       11.86,
+       0.75
+      ],
+      [
+       1,
+       12.87,
+       0.64
+      ],
+      [
+       1,
+       13.93,
+       0.715
+      ],
+      [
+       1,
+       14.9,
+       0.75
+      ],
+      [
+       2,
+       1.21,
+       0.75
+      ],
+      [
+       2,
+       2.09,
+       0.75
+      ],
+      [
+       2,
+       3.14,
+       0.75
+      ],
+      [
+       2,
+       7.03,
+       0.681
+      ],
+      [
+       2,
+       9.08,
+       0.75
+      ],
+      [
+       2,
+       10.12,
+       0.577
+      ],
+      [
+       2,
+       10.93,
+       0.75
+      ],
+      [
+       2,
+       13.91,
+       0.6
+      ],
+      [
+       2,
+       14.89,
+       0.75
+      ]
+     ],
+     "from": 133,
+     "to": 141
+    }
+   ]
+  },
+  {
+   "name": "groove open 9",
+   "sound": "kit.club_openhat",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": 0.15,
+   "choke": "groove hats",
+   "level": -5,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       1,
+       2.94,
+       0.522
+      ],
+      [
+       1,
+       4.92,
+       0.56
+      ],
+      [
+       1,
+       8.89,
+       0.555
+      ],
+      [
+       2,
+       4.12,
+       0.608
+      ],
+      [
+       2,
+       6.09,
+       0.42
+      ],
+      [
+       2,
+       7.97,
+       0.608
+      ],
+      [
+       2,
+       11.98,
+       0.495
+      ],
+      [
+       2,
+       16.01,
+       0.431
+      ]
+     ],
+     "from": 133,
+     "to": 141
+    }
+   ]
+  },
+  {
+   "name": "groove hats 10",
+   "sound": "kit.club_hat",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": 0.15,
+   "choke": "groove hats",
+   "level": -5,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       1,
+       1.01,
+       0.479
+      ],
+      [
+       1,
+       4.88,
+       0.75
+      ],
+      [
+       1,
+       6.84,
+       0.577
+      ],
+      [
+       1,
+       8.08,
+       0.75
+      ],
+      [
+       1,
+       8.84,
+       0.721
+      ],
+      [
+       1,
+       12.82,
+       0.548
+      ],
+      [
+       1,
+       14.92,
+       0.64
+      ],
+      [
+       1,
+       15.98,
+       0.312
+      ],
+      [
+       1,
+       16.79,
+       0.75
+      ],
+      [
+       2,
+       3.3,
+       0.404
+      ],
+      [
+       2,
+       4.73,
+       0.75
+      ],
+      [
+       2,
+       7.32,
+       0.254
+      ],
+      [
+       2,
+       8.92,
+       0.75
+      ],
+      [
+       2,
+       11.52,
+       0.34
+      ],
+      [
+       2,
+       12.92,
+       0.75
+      ],
+      [
+       2,
+       15.48,
+       0.387
+      ]
+     ],
+     "from": 141,
+     "to": 149
+    }
+   ]
+  },
+  {
+   "name": "groove perc 10",
+   "sound": "kit.club_perc",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": -0.25,
+   "level": -5,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       1,
+       2.08,
+       0.452
+      ],
+      [
+       1,
+       2.89,
+       0.462
+      ]
+     ],
+     "from": 141,
+     "to": 149
+    }
+   ]
+  },
+  {
+   "name": "groove ghosts 10",
+   "sound": "kit.club_perc",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "pan": -0.1,
+   "level": -11,
+   "play": [
+    {
+     "bars": 2,
+     "hits": [
+      [
+       1,
+       4.51,
+       0.166
+      ],
+      [
+       1,
+       14.64,
+       0.246
+      ],
+      [
+       1,
+       14.91,
+       0.215
+      ],
+      [
+       2,
+       15.44,
+       0.271
+      ]
+     ],
+     "from": 141,
+     "to": 149
+    }
+   ]
+  },
+  {
+   "name": "adani layer",
+   "rhythm": "adani",
+   "play": [
+    {
+     "from": 72,
+     "to": 80
+    },
+    {
+     "from": 80,
+     "to": 88
+    },
+    {
+     "from": 117,
+     "to": 125
+    },
+    {
+     "from": 125,
+     "to": 133
+    }
+   ]
+  },
+  {
+   "name": "hook",
+   "part": "melody",
+   "role": "lead",
+   "play": [
+    {
+     "take": [
+      101,
+      105
+     ],
+     "at": 9
+    },
+    {
+     "take": [
+      101,
+      105
+     ],
+     "at": 13
+    },
+    {
+     "take": [
+      101,
+      105
+     ],
+     "at": 72
+    },
+    {
+     "take": [
+      101,
+      105
+     ],
+     "at": 76
+    },
+    {
+     "take": [
+      101,
+      105
+     ],
+     "at": 80
+    },
+    {
+     "take": [
+      101,
+      105
+     ],
+     "at": 84
+    },
+    {
+     "take": [
+      101,
+      105
+     ],
+     "at": 117
+    },
+    {
+     "take": [
+      101,
+      105
+     ],
+     "at": 121
+    },
+    {
+     "take": [
+      101,
+      105
+     ],
+     "at": 125
+    },
+    {
+     "take": [
+      101,
+      105
+     ],
+     "at": 129
+    },
+    {
+     "take": [
+      101,
+      105
+     ],
+     "at": 133
+    },
+    {
+     "take": [
+      101,
+      105
+     ],
+     "at": 137
+    }
+   ],
+   "strip": [
+    {
+     "kind": "eq",
+     "highpass": 170
+    },
+    {
+     "kind": "compressor",
+     "ratio": 2
+    }
+   ],
+   "duck": {
+    "by": "kick",
+    "depth_db": 2,
+    "beats": 0.4
+   }
+  },
+  {
+   "name": "voice",
+   "part": "voice",
+   "play": [
+    {
+     "take": [
+      6.1,
+      39.875
+     ],
+     "at": 17.1,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      39.875,
+      42.3
+     ],
+     "at": 52.875,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      53.75,
+      64.44
+     ],
+     "at": 56.75,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      91,
+      92
+     ],
+     "at": 68,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      91,
+      91.5
+     ],
+     "at": 69,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      91,
+      91.5
+     ],
+     "at": 69.5,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      91,
+      91.25
+     ],
+     "at": 70,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      91,
+      91.25
+     ],
+     "at": 70.25,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      91,
+      91.25
+     ],
+     "at": 70.5,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      91,
+      91.25
+     ],
+     "at": 70.75,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      91,
+      91.125
+     ],
+     "at": 71,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      91,
+      91.125
+     ],
+     "at": 71.125,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      91,
+      91.125
+     ],
+     "at": 71.25,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      91,
+      91.125
+     ],
+     "at": 71.375,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      91,
+      91.125
+     ],
+     "at": 71.5,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      91,
+      91.125
+     ],
+     "at": 71.625,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      64.57,
+      71.21
+     ],
+     "at": 88.57,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      71.26,
+      86
+     ],
+     "at": 98.26,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      86,
+      90
+     ],
+     "at": 113,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    }
+   ],
+   "sends": {
+    "echo": -18,
+    "hall": -20
+   }
+  },
+  {
+   "name": "voice chops",
+   "part": "voice",
+   "role": "voice",
+   "play": [
+    {
+     "take": [
+      91,
+      92
+     ],
+     "at": 117,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      91,
+      92
+     ],
+     "at": 119,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      91,
+      92
+     ],
+     "at": 121,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      91,
+      92
+     ],
+     "at": 123,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      91,
+      92
+     ],
+     "at": 125,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      91,
+      92
+     ],
+     "at": 127,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      91,
+      92
+     ],
+     "at": 129,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    },
+    {
+     "take": [
+      91,
+      92
+     ],
+     "at": 131,
+     "fade": [
+      0.05,
+      0.25
+     ]
+    }
+   ]
+  },
+  {
+   "name": "song under him",
+   "part": "music",
+   "role": "song",
+   "play": [
+    {
+     "take": [
+      6.1,
+      39.875
+     ],
+     "at": 17.1
+    },
+    {
+     "take": [
+      39.875,
+      42.3
+     ],
+     "at": 52.875
+    },
+    {
+     "take": [
+      53.75,
+      64.44
+     ],
+     "at": 56.75
+    },
+    {
+     "take": [
+      101,
+      105
+     ],
+     "at": 68
+    },
+    {
+     "take": [
+      64.57,
+      71.21
+     ],
+     "at": 88.57
+    },
+    {
+     "take": [
+      71.26,
+      86
+     ],
+     "at": 98.26
+    }
+   ]
+  },
+  {
+   "name": "stabs",
+   "sound": "pad.warm",
+   "role": "chords",
+   "play": [
+    {
+     "comp": "..x...x...x...x.",
+     "from": 80,
+     "to": 88
+    },
+    {
+     "comp": "..x...x...x...x.",
+     "from": 125,
+     "to": 133
+    }
+   ]
+  },
+  {
+   "name": "b68 beat kick",
+   "sound": "kit.club_kick",
+   "why": "build@68 snare | beat: the running beat",
+   "level": -16,
+   "moves": {
+    "highpass": [
+     [
+      68.0,
+      30
+     ],
+     [
+      68.7,
+      60,
+      "hold"
+     ],
+     [
+      69.4,
+      110,
+      "hold"
+     ],
+     [
+      70.1,
+      180,
+      "hold"
+     ],
+     [
+      70.8,
+      300,
+      "hold"
+     ]
+    ]
+   },
+   "play": [
+    {
+     "pattern": "X...X...X...X...",
+     "from": 68,
+     "to": 71.5
+    }
+   ]
+  },
+  {
+   "name": "b68 beat clap",
+   "sound": "kit.club_clap",
+   "why": "build@68 snare | beat: the running beat",
+   "level": -23,
+   "play": [
+    {
+     "pattern": "....X.......X...",
+     "from": 68,
+     "to": 71.5
+    }
+   ]
+  },
+  {
+   "name": "b68 beat hat",
+   "sound": "kit.club_hat",
+   "why": "build@68 snare | beat: the running beat",
+   "level": -13,
+   "moves": {
+    "level": [
+     [
+      68,
+      -12
+     ],
+     [
+      71.5,
+      4
+     ]
+    ]
+   },
+   "play": [
+    {
+     "pattern": "x.o.x.o.x.o.x.o.",
+     "from": 68,
+     "to": 70.5
+    },
+    {
+     "pattern": "xxxxxxxxxxxxxxxx",
+     "from": 70.5,
+     "to": 71.5
+    }
+   ]
+  },
+  {
+   "name": "b68 roll",
+   "sound": "snare.tight",
+   "why": "build@68 snare | snare roll_climb: a snare or clap roll that doubles, quarters to thirty-seconds",
+   "moves": {
+    "level": [
+     [
+      68,
+      -5
+     ],
+     [
+      71.49,
+      0
+     ],
+     [
+      71.5,
+      -60,
+      "hold"
+     ]
+    ]
+   },
+   "role": "percussion",
+   "level": -1,
+   "play": [
+    {
+     "pattern": "x...x...x...x...",
+     "from": 68,
+     "to": 69.5
+    },
+    {
+     "pattern": "x.x.x.x.x.x.x.x.",
+     "from": 69.5,
+     "to": 70.5
+    },
+    {
+     "hits": [
+      [
+       1,
+       1.0,
+       0.6,
+       0.0
+      ],
+      [
+       1,
+       2.0,
+       0.62,
+       0.4
+      ],
+      [
+       1,
+       3.0,
+       0.65,
+       0.9
+      ],
+      [
+       1,
+       4.0,
+       0.68,
+       1.3
+      ],
+      [
+       1,
+       5.0,
+       0.7,
+       1.8
+      ],
+      [
+       1,
+       6.0,
+       0.72,
+       2.2
+      ],
+      [
+       1,
+       7.0,
+       0.75,
+       2.6
+      ],
+      [
+       1,
+       8.0,
+       0.78,
+       3.1
+      ]
+     ],
+     "bars": 1,
+     "from": 70.5,
+     "to": 71.0
+    },
+    {
+     "hits": [
+      [
+       1,
+       1.0,
+       0.8,
+       3.5
+      ],
+      [
+       1,
+       1.5,
+       0.81,
+       3.7
+      ],
+      [
+       1,
+       2.0,
+       0.82,
+       3.9
+      ],
+      [
+       1,
+       2.5,
+       0.84,
+       4.2
+      ],
+      [
+       1,
+       3.0,
+       0.85,
+       4.4
+      ],
+      [
+       1,
+       3.5,
+       0.86,
+       4.6
+      ],
+      [
+       1,
+       4.0,
+       0.88,
+       4.8
+      ],
+      [
+       1,
+       4.5,
+       0.89,
+       5.0
+      ],
+      [
+       1,
+       5.0,
+       0.9,
+       5.2
+      ],
+      [
+       1,
+       5.5,
+       0.91,
+       5.5
+      ],
+      [
+       1,
+       6.0,
+       0.93,
+       5.7
+      ],
+      [
+       1,
+       6.5,
+       0.94,
+       5.9
+      ],
+      [
+       1,
+       7.0,
+       0.95,
+       6.1
+      ],
+      [
+       1,
+       7.5,
+       0.96,
+       6.3
+      ],
+      [
+       1,
+       8.0,
+       0.97,
+       6.6
+      ],
+      [
+       1,
+       8.5,
+       0.99,
+       6.8
+      ]
+     ],
+     "bars": 1,
+     "from": 71.0,
+     "to": 71.5
+    }
+   ]
+  },
+  {
+   "name": "b113 beat kick",
+   "sound": "kit.club_kick",
+   "why": "build@113 hand_drums | beat: the running beat",
+   "level": -16,
+   "moves": {
+    "highpass": [
+     [
+      113.0,
+      30
+     ],
+     [
+      113.7,
+      60,
+      "hold"
+     ],
+     [
+      114.4,
+      110,
+      "hold"
+     ],
+     [
+      115.1,
+      180,
+      "hold"
+     ],
+     [
+      115.8,
+      300,
+      "hold"
+     ]
+    ]
+   },
+   "play": [
+    {
+     "pattern": "X...X...X...X...",
+     "from": 113,
+     "to": 116.5
+    }
+   ]
+  },
+  {
+   "name": "b113 beat clap",
+   "sound": "kit.club_clap",
+   "why": "build@113 hand_drums | beat: the running beat",
+   "level": -23,
+   "play": [
+    {
+     "pattern": "....X.......X...",
+     "from": 113,
+     "to": 116.5
+    }
+   ]
+  },
+  {
+   "name": "b113 beat hat",
+   "sound": "kit.club_hat",
+   "why": "build@113 hand_drums | beat: the running beat",
+   "level": -13,
+   "moves": {
+    "level": [
+     [
+      113,
+      -12
+     ],
+     [
+      116.5,
+      4
+     ]
+    ]
+   },
+   "play": [
+    {
+     "pattern": "x.o.x.o.x.o.x.o.",
+     "from": 113,
+     "to": 115.5
+    },
+    {
+     "pattern": "xxxxxxxxxxxxxxxx",
+     "from": 115.5,
+     "to": 116.5
+    }
+   ]
+  },
+  {
+   "name": "b113 roll",
+   "sound": "hit.darbuka_tek",
+   "why": "build@113 hand_drums | hand_drums roll_climb: a darbuka or frame drum roll that doubles",
+   "moves": {
+    "level": [
+     [
+      113,
+      -5
+     ],
+     [
+      116.49,
+      0
+     ],
+     [
+      116.5,
+      -60,
+      "hold"
+     ]
+    ]
+   },
+   "level": -1,
+   "play": [
+    {
+     "pattern": "x...x...x...x...",
+     "from": 113,
+     "to": 114.5
+    },
+    {
+     "pattern": "x.x.x.x.x.x.x.x.",
+     "from": 114.5,
+     "to": 115.5
+    },
+    {
+     "hits": [
+      [
+       1,
+       1.0,
+       0.6,
+       0.0
+      ],
+      [
+       1,
+       2.0,
+       0.62,
+       0.4
+      ],
+      [
+       1,
+       3.0,
+       0.65,
+       0.9
+      ],
+      [
+       1,
+       4.0,
+       0.68,
+       1.3
+      ],
+      [
+       1,
+       5.0,
+       0.7,
+       1.8
+      ],
+      [
+       1,
+       6.0,
+       0.72,
+       2.2
+      ],
+      [
+       1,
+       7.0,
+       0.75,
+       2.6
+      ],
+      [
+       1,
+       8.0,
+       0.78,
+       3.1
+      ]
+     ],
+     "bars": 1,
+     "from": 115.5,
+     "to": 116.0
+    },
+    {
+     "hits": [
+      [
+       1,
+       1.0,
+       0.8,
+       3.5
+      ],
+      [
+       1,
+       1.5,
+       0.81,
+       3.7
+      ],
+      [
+       1,
+       2.0,
+       0.82,
+       3.9
+      ],
+      [
+       1,
+       2.5,
+       0.84,
+       4.2
+      ],
+      [
+       1,
+       3.0,
+       0.85,
+       4.4
+      ],
+      [
+       1,
+       3.5,
+       0.86,
+       4.6
+      ],
+      [
+       1,
+       4.0,
+       0.88,
+       4.8
+      ],
+      [
+       1,
+       4.5,
+       0.89,
+       5.0
+      ],
+      [
+       1,
+       5.0,
+       0.9,
+       5.2
+      ],
+      [
+       1,
+       5.5,
+       0.91,
+       5.5
+      ],
+      [
+       1,
+       6.0,
+       0.93,
+       5.7
+      ],
+      [
+       1,
+       6.5,
+       0.94,
+       5.9
+      ],
+      [
+       1,
+       7.0,
+       0.95,
+       6.1
+      ],
+      [
+       1,
+       7.5,
+       0.96,
+       6.3
+      ],
+      [
+       1,
+       8.0,
+       0.97,
+       6.6
+      ],
+      [
+       1,
+       8.5,
+       0.99,
+       6.8
+      ]
+     ],
+     "bars": 1,
+     "from": 116.0,
+     "to": 116.5
+    }
+   ]
+  },
+  {
+   "name": "b113 dum",
+   "sound": "hit.darbuka_dum",
+   "why": "build@113 hand_drums | hand_drums roll_climb: marks each bar",
+   "level": -3,
+   "moves": {
+    "highpass": [
+     [
+      113.0,
+      30
+     ],
+     [
+      113.7,
+      60,
+      "hold"
+     ],
+     [
+      114.4,
+      110,
+      "hold"
+     ],
+     [
+      115.1,
+      180,
+      "hold"
+     ],
+     [
+      115.8,
+      300,
+      "hold"
+     ]
+    ],
+    "level": [
+     [
+      113,
+      0
+     ],
+     [
+      116.5,
+      -60,
+      "hold"
+     ]
+    ]
+   },
+   "play": [
+    {
+     "pattern": "X.......x.......",
+     "from": 113,
+     "to": 116.5
+    }
+   ]
+  },
+  {
+   "name": "b113 riser tone",
+   "sound": "lead.pluck",
+   "why": "build@113 hand_drums | pitched_riser: up the scale, a step each half bar",
+   "moves": {
+    "level": [
+     [
+      113,
+      -14
+     ],
+     [
+      116.5,
+      -4
+     ]
+    ]
+   },
+   "play": [
+    {
+     "notes": [
+      [
+       1,
+       1,
+       8,
+       55.0,
+       0.7
+      ],
+      [
+       1,
+       9,
+       8,
+       57.0,
+       0.7
+      ],
+      [
+       2,
+       1,
+       8,
+       58.0,
+       0.7
+      ],
+      [
+       2,
+       9,
+       8,
+       60.0,
+       0.7
+      ],
+      [
+       3,
+       1,
+       8,
+       62.0,
+       0.7
+      ],
+      [
+       3,
+       9,
+       8,
+       63.0,
+       0.7
+      ],
+      [
+       4,
+       1,
+       8,
+       65.0,
+       0.7
+      ]
+     ],
+     "bars": 4,
+     "from": 113,
+     "to": 116.5
+    }
+   ]
+  },
+  {
+   "name": "b113 throw",
+   "sound": "clap.big",
+   "why": "build@113 hand_drums | echo_throw: the last hit, left behind as an echo into the hole",
+   "level": -6,
+   "fx": [
+    {
+     "kind": "delay.dub",
+     "at": 116.25,
+     "beats": 8,
+     "level": -12
+    }
+   ],
+   "play": [
+    {
+     "pattern": "x...............",
+     "from": 116.25,
+     "to": 117
+    }
+   ]
+  },
+  {
+   "name": "turn clap",
+   "sound": "kit.club_clap",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "level": -15,
+   "play": [
+    {
+     "bars": 1,
+     "hits": [
+      [
+       1,
+       8.83,
+       0.58
+      ],
+      [
+       1,
+       9.17,
+       0.625
+      ],
+      [
+       1,
+       10.07,
+       0.662
+      ],
+      [
+       1,
+       11,
+       0.701
+      ],
+      [
+       1,
+       11.94,
+       0.74
+      ]
+     ],
+     "from": 8,
+     "to": 9
+    }
+   ]
+  },
+  {
+   "name": "turn perc",
+   "sound": "kit.club_perc",
+   "why": "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), cut into bars and reduced to numbers",
+   "level": -5,
+   "play": [
+    {
+     "bars": 1,
+     "hits": [
+      [
+       1,
+       12.94,
+       0.781
+      ],
+      [
+       1,
+       13.87,
+       0.82
+      ],
+      [
+       1,
+       14.84,
+       0.86
+      ],
+      [
+       1,
+       15.85,
+       0.902
+      ]
+     ],
+     "from": 8,
+     "to": 9
+    },
+    {
+     "bars": 1,
+     "hits": [
+      [
+       1,
+       14.38,
+       0.732
+      ],
+      [
+       1,
+       15.6,
+       0.794
+      ]
+     ],
+     "from": 67,
+     "to": 68
+    },
+    {
+     "bars": 1,
+     "hits": [
+      [
+       1,
+       14.13,
+       0.68
+      ],
+      [
+       1,
+       15.39,
+       0.816
+      ]
+     ],
+     "from": 87,
+     "to": 88
+    }
+   ]
+  }
+ ],
+ "chops": {},
+ "fx": [
+  {
+   "kind": "silence",
+   "from": 71.5,
+   "to": 72,
+   "but": [
+    "voice"
+   ]
+  },
+  {
+   "kind": "riser",
+   "from": 68,
+   "to": 71.5,
+   "level": -1,
+   "why": "build@68 snare | noise_riser: noise and tone climbing in key, stops at the hole"
+  },
+  {
+   "kind": "crash",
+   "at": 72,
+   "level": -4,
+   "why": "build@68 snare | crash: lands the drop"
+  },
+  {
+   "kind": "reverse",
+   "at": 72,
+   "level": -4,
+   "why": "build@68 snare | reverse_hit: swells through the hole into the drop"
+  },
+  {
+   "kind": "silence",
+   "from": 116.5,
+   "to": 117,
+   "but": [
+    "voice"
+   ]
+  },
+  {
+   "kind": "riser",
+   "from": 114.75,
+   "to": 116.5,
+   "level": -1,
+   "why": "build@113 hand_drums | beat: a quiet climb of noise"
+  },
+  {
+   "kind": "downlifter",
+   "from": 117,
+   "to": 119,
+   "level": -8,
+   "why": "build@113 hand_drums | falling_sweep: falls away after the drop begins"
+  },
+  {
+   "kind": "silence",
+   "from": 16.75,
+   "to": 17,
+   "but": [
+    "voice"
+   ]
+  },
+  {
+   "kind": "reverse",
+   "at": 52,
+   "level": -8
+  },
+  {
+   "kind": "downlifter",
+   "from": 80,
+   "to": 81,
+   "level": -10
+  },
+  {
+   "kind": "reverse",
+   "at": 98,
+   "level": -8
+  },
+  {
+   "kind": "silence",
+   "from": 112.75,
+   "to": 113,
+   "but": [
+    "voice"
+   ]
+  },
+  {
+   "kind": "silence",
+   "from": 124.75,
+   "to": 125,
+   "but": [
+    "voice"
+   ]
+  },
+  {
+   "kind": "downlifter",
+   "from": 133,
+   "to": 134,
+   "level": -10
+  },
+  {
+   "kind": "silence",
+   "from": 140.75,
+   "to": 141,
+   "but": [
+    "voice"
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -8.5
+ }
+}

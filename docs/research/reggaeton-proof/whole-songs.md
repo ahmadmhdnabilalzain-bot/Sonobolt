@@ -98,3 +98,43 @@ Before: 39 ok, 11 unsure, 8 fault, 4 not measured. After: 49 ok, 8 unsure, 2 fau
   worth a look; the check in `checks.py` still uses 50 to 65 Hz and calls it a fault. The checks' owner's to settle.
 - `tone` (100): 635 Hz is 1 dB under the releases' band in the first drop.
 - The radio form has 4-bar ends and a 6-bar first drop (`mix_ends`, `phrases`: unsure).
+
+## Third round (2 January): one draft for every song, the gate's new rules
+
+`python -m djai.lean.producer.reggaeton_draft SONG_FOLDER OUT.json` now writes the score itself, with what was done by hand
+above built in, and the same code ran all three songs with no edit per song. It asks -9 LUFS, clips the drum bus by 2 dB at
+most and takes each build from the build proposer. Judged by the checks and by `gate --ours` on the finished file.
+
+| | song 66 | song 99 | song 100 |
+| --- | --- | --- | --- |
+| checks: ok / unsure / fault / not measured | 52 / 7 / 0 / 3 | 53 / 6 / 0 / 3 | 54 / 5 / 0 / 3 |
+| gate: pass / fault / remark / not measured | 17 / 0 / 1 / 1 | 16 / 1 / 1 / 1 | 17 / 0 / 1 / 1 |
+
+The gate's rows:
+
+| row | song 66 | song 99 | song 100 | allowed |
+| --- | --- | --- | --- | --- |
+| running_bass | -6 dB, 2 of 21 blocks thin | fault: -7 dB, 6 of 22 blocks thin | -7 dB, 2 of 21 blocks thin | -12 dB or more in the middle of the beat, and at most 25% of all blocks 3 dB under -12 (-2 |
+| drop_lows | +24 dB | +23 dB | +25 dB | the drop's low end 3 dB or more over the bars before it |
+| build | remark: drop 1: -4 dB under the drop, lows gone 8 bars, last bar falls 3 dB | remark: drop 1: -5 dB under the drop, lows gone 8 bars, last bar falls 4 dB | remark: drop 1: -3 dB under the drop, lows gone 8 bars, last bar falls 6 dB | ours: the drop 3 dB or more over the four bars before it |
+| builds_differ | not measured: - | not measured: - | not measured: - | ours: the four bars into one drop 2.5 dB or more from those into another (the middle diffe |
+| kick | body 58 Hz, click -26 dB | body 55 Hz, click -22 dB | body 58 Hz, click -21 dB | body 38 to 66 Hz, and a click: 2 to 6 kHz at the blow holds -36 dB or more of the hit |
+| lead_share | melody +4 dB over the drums | melody +4 dB over the drums | melody +4 dB over the drums | ours: in each drop the leader (the melody or the singer, the louder of the two) 3 dB or mo |
+| attack | 8.3 dB | 7.4 dB | 7.1 dB | the hits on the beats rise 5 dB or more in 10 ms (released remixes 3.7 to 9.5, about 6 in  |
+| room_before_kick | -1.4 dB | -2.0 dB | -0.8 dB | in the drops the 100 ms before a kick, under 120 Hz, at most 6.5 dB under the drops' own a |
+| tone_slope | -1.48 | -1.12 | -1.37 | -2.5 to 0.45 |
+| low_middle | -5.60 | -5.90 | -5.35 | -10.7 to -3.2 |
+| sub | -14.75 | -26.30 | -23.10 | at most -8 |
+| third_octaves | 3.50 | 1.22 | 3.95 | at most 35 |
+| peaks | 11.09 | 10.96 | 10.95 | 9 to 16.5 |
+| low_mono | -45.35 | -45.40 | -45.60 | at most -5.5 |
+| mono_fold | -0.29 | -0.33 | -0.29 | at least -1.5 |
+| width | 0.87 | 0.85 | 0.87 | at least 0.45 |
+| clipping | 0.0000 | 0.0000 | 0.0000 | at most 0.001 |
+| loudness | -9.0 LUFS | -9.1 LUFS | -9.2 LUFS | -11 to -5.9 (the loudest 8 bars) |
+| true_peak | -1.0 dBTP | -1.1 dBTP | -1.0 dBTP | at most -1 |
+
+Unsure check lines (songs out of three): balance 3, mix_ends 3, low_steady 2, source 2, sibilance 1, tempo 1, chops 1, motif 1, kick_sound 1, phrases 1, voice_bare 1, stems 1.
+
+Left: `running_bass` on 99 (6 of 22 blocks thin, 25 % allowed). The song is in D minor; the bass tool's only D is 73 Hz, above
+the 35 to 62 Hz the gate reads. Nobody has heard any of it.

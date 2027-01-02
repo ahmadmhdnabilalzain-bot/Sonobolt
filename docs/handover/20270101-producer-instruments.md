@@ -477,3 +477,45 @@ reading; none of the three songs' drops had one measured here), and the synth bu
 Arabic. The chooser then puts zither.qanun first for 66 and 99, and offers nothing for 100, whose figure is in the bass.
 Without words 66 was given guitar.nylon. A run should say "no words read: language not known" when there are none; that
 is the start check's, not built here.
+
+## `lead_level` on the other styles' drafts (2 January 2027; real renders, nobody has listened)
+
+Newest full version of each builder's draft (the public copies with notes counted instead of written were replaced by
+the version before, from the history, for measuring only), song folders with words heard.
+
+| Draft | What `lead_level` did | third_octaves (limit 35) |
+|---|---|---|
+| house 99 | lead already +7.4 dB: nothing | 3.8 |
+| house 100 | cuts on clap and piano, +2.8 -> +3.2 dB (predicted); kept | 8.3 -> 8.4 |
+| Afro house 66 | singer leads: left alone | 6.8 |
+| Afro house 100 | singer leads: left alone | 33.8 |
+| amapiano 100 | singer leads: left alone | 42.2 (fault; not the lead's) |
+| future rave 66 | lead +17 to +19 dB over the drums: a remark only | 15.8 |
+| future rave 99 | lead +17 to +19 dB over the drums: a remark only | 12.8 |
+| reggaeton 44 | -6.2 dB; cuts, lead +4, made partner synth.pluck_bright: +1.2 dB, open fault; kept | 26.6 -> 19.4 |
+
+Drop edges on 66: the band double enters at full level on the first beat and ends with the drop; the pad's slow start
+was the synth builder's and is mended there (attack 0.05 s).
+
+## The lead's decisions of 2 January: both channels, loud leads down, another sound (nobody has listened)
+
+**One reading.** `standards.part_power(x, rate)`: the power of a part over 500 Hz on both channels, (L² + R²) / 2,
+never the mono sum. The checks' lead share, the gate's and `lead_level` call it; the desk's own figures are the
+production builder's to switch. Read both ways, lead (or singer) over drums, dB:
+
+| Passage | Both channels | Mono sum |
+|---|---|---|
+| released remix 1, drop: tune / voice (split parts on file) | +9.9 / +3.1 | +8.9 / +4.6 |
+| released remix 2, drop: tune | +5.6 | +5.7 |
+| our 66, drops the take leads / the singer leads | -0.2 / +3.6 | -3.8 / +3.9 |
+| our 99, drops the take leads / the singer leads | -1.6 / +3.2 | -2.7 / +3.4 |
+
+No limit was fitted from these (3 and 10 dB are the lead's rule), so none moves; readings move by up to 1.5 dB on the
+released parts and 3.6 dB on a wide lead of ours. Of the seven released remixes only two have split parts on file; the
+standards fitted on whole mixes already read both channels.
+
+**A lead far over the drums** (above 10 dB) is brought down to 3.5, at most 12 dB, unless the style's rules say
+`lead_alone = true` (added to `styles.RULES`). **A lead with notes that stays short** gets the lead sounds that would
+reach 3 on its notes named, and takes the first; since the renderer evens each track's loudness, sounds are compared at
+equal loudness. Reggaeton 44: no sound reaches 3 on that melody (the nearest, lead.flute, about -1.8 dB), so the made
+partner is added: -5.3 -> +2.1 dB, still an open fault. Its drums stand heavy over any single sound on those notes.

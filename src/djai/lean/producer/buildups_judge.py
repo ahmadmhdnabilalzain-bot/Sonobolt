@@ -20,19 +20,20 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
 from scipy.signal import butter, sosfilt
 
-from . import brief, buildups
+from . import brief, buildups, gate
 
 AROUND = 8                       # bars of the remix heard before the build and after it
 RANGES = {                       # what released builds did, with a little room
     "bass under the drop's at the build's end, dB": ("bass_under_drop_db", None, 5, 40),       # standards: bass_out
     "500 Hz to 2 kHz rise, dB": ("mid_rise_db", None, 2, 6), "tone centre at the start, Hz": ("centroid_hz", 0, 150, 450),
-    "level swing before the hole, dB": ("level_span_db", None, 0, 3),       # no bound on the tone at the end: 6 of 18 drops rise
-    "hole against the bar before, dB": ("hole_db", None, -8, -4), "drop against the build, dB": ("drop_jump_db", None, 3, 17),      # standards: drop_over_build
+    "level fall before the hole, dB": ("level_fall_db", None, 0, gate.BUILD_SAG_DB),  # no bound on the tone at the end: 6 of 18 drops rise
+    "hole against the bar before, dB": ("hole_db", None, -8, -4), "drop against the build, dB": ("drop_jump_db", None, gate.BUILD_UNDER_DB, 17),
 }
 _GONE = ("riser", "snare_roll", "silence", "downlifter")
 
@@ -90,7 +91,7 @@ def figures(mix: np.ndarray, rate: int, bpm: float, bars: int, hole: float, afte
     one = lambda v: round(float(v), 1)
     return {"lows_db": [one(body[:2, 1].mean()), one(body[-2:, 1].mean())], "mid_rise_db": one(body[-2:, 2].mean() - body[:2, 2].mean()),
             "centroid_hz": [int(body[:2, 3].mean()), int(body[-2:, 3].mean())],
-            "lows_drop_db": one(drop[:, 1].mean()), "level_span_db": one(body[:, 0].max() - body[:, 0].min()),
+            "lows_drop_db": one(drop[:, 1].mean()), "level_fall_db": one(gate.build_sag(list(body[:, 0]))[0]),
             "bass_under_drop_db": one((drop[:, 0] + drop[:, 1]).mean() - (body[-2:, 0] + body[-2:, 1]).mean()),
             "hole_db": one(gap[:, 0].mean() - body[-2:, 0].mean()),
             "drop_jump_db": one(drop[:, 0].mean() - body[:, 0].mean())}
@@ -185,7 +186,8 @@ def check_offers(material, out: Path, names: list[str]) -> dict:
                 {**s, "why": one["build"]["section_why"]} if s["kind"] == "build" else s for s in tried["sections"]]}, material)
                 if "build" in x]
             rows[style]["offered"].append({"kind": one["build"]["kind"], "said": one["said"], "checks": said, "score": written, "rules": rules})
-            print(style, one["build"]["kind"], json.dumps(rows[style]["offered"][-1]), flush=True)
+            sys.stdout.write(f'{style} {one["build"]["kind"]} {json.dumps(rows[style]["offered"][-1])}\n')
+            sys.stdout.flush()
         (out / "offers.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
     return rows
 

@@ -78,6 +78,11 @@
 - `faults`: a section doing an earlier one's job with nothing new; said by `style_rules.faults` for any style.
 - A style names the forms it likes (`forms = [...]`); only `club.toml` does so far.
 - Every build in the forms, the club arrangements and the club example is of 8 bars or more (the owner's least).
+- Two more forms from the lead's reading of seven released remixes (`producer/BUILDS-AND-DROPS.md` on the production branch):
+  a sung first drop then a played one (4 of 7), and one hook bar at bar 7 of a drop with a sung bar on every second bar after
+  (11 of 18 drops; one release). Forms to choose from, not rules.
+- Takes: a sung take begins and ends where nobody sings, else the plan says so; the song runs on between the singer's lines.
+  With the material builder's `take_drums` / `clean_take`, every instrument take is read for old drums, 4 bars at a time.
 - Tried on store 99 only (all five forms, three lengths): 68 % to 100 % of lines depending on form and cut; "verses held back" in
   full is 124 bars. A plan is not a score: nothing of it was rendered or heard.
 

@@ -54,7 +54,10 @@ style's usual sends for its role, written, these instead ({} is none).
 * ``fx``: the booth's effects, [{"kind", "at": remix bar, "beats", ...}].
 * A bass or lead slides where a note begins before the one before it has ended, if its sound says that it slides.
 
-**buses**: tracks that go through one ``strip`` together and take one ``level``. A track is in one bus at most.
+**buses**: tracks that go through one ``strip`` together and take one ``level``. A track is in one bus at most. A bus may hold
+``moves`` like a track, applied to what went through its strip: "level" (dB, with its tracks' sends), "highpass" and "lowpass"
+(Hz) and "width". The filter sweep over everything but the drums is this: put the music in a bus and, through the build,
+"moves": {"highpass": [[41, 20], [45, 700, "slow"], [45, 20, "hold"]]}. Pan and the sends stay a track's to move.
 
 **play**, one of five:
 
@@ -112,12 +115,13 @@ PARTS = ("voice", "lead", "backing", "music", "melody", "drums", "bass")
 MOVES = {"level": (-60, 12), "lowpass": (40, 20000), "highpass": (10, 12000), "pan": (-1, 1), "room": (-60, 6), "hall": (-60, 6), "echo": (-60, 6), "width": (0, 1.5)}
 TRACK_LEVEL, SECTION_LEVEL = (-40, 12), (-24, 0)        # a track's or bus's "level", and a section's own
 SHAPES = ("linear", "scurve", "slow", "fast", "hold")
+BUS_MOVES = ("level", "highpass", "lowpass", "width")          # what can move on a whole bus
 FX_SPAN, FX_AT = ("riser", "snare_roll", "downlifter", "silence"), ("impact", "crash", "reverse")
 HITS = {"X": 1.0, "x": 0.8, "o": 0.55, "g": 0.3}
 STEPS, BAR_OF = 16, (16, 12, 24, 32)        # characters a pattern bar may have
 CURVES, BELOW = ("pump", "soft", "gate"), (40, 500)
 KEYS = {"the score": "style variant bpm bars key cents sections chords chops tracks buses fx master",
-        "a section": "name kind from to energy level", "a chop": "part from beats root", "the master": "lufs clip_db", "a bus": "tracks strip level",
+        "a section": "name kind from to energy level", "a chop": "part from beats root", "the master": "lufs clip_db", "a bus": "tracks strip level moves",
         "a track": "name sound part role level pan swing groove nudge_ms values sends duck choke strip fx moves play",
         "a duck": "by depth_db beats curve below", "an fx": "kind from to at but level",
         "a pattern": "pattern from to", "a clip of hits": "hits bars from to", "a clip of notes": "notes bars from to",
@@ -440,11 +444,19 @@ def _track(track: dict, names: list[str], score: dict, bars: int, song: dict | N
     return out + _moves(track.get("moves") or {}, bars, sound)
 
 
-def _buses(buses: dict, names: list[str]) -> list[str]:
+def _bus_moves(moves, bars: int) -> list[str]:
+    if not isinstance(moves, dict):
+        return ["moves are {what: [[bar, value, shape], ...]}"]
+    out = [f"a bus moves {', '.join(BUS_MOVES)}; not {what!r}: that is a track's to move, or nothing's"
+           for what in moves if what not in BUS_MOVES]
+    return out + _moves({what: points for what, points in moves.items() if what in BUS_MOVES}, bars)
+
+
+def _buses(buses: dict, names: list[str], bars: int) -> list[str]:
     out, taken = [], {}
     for name, bus in buses.items():
         said = f"bus {name!r}"
-        out += [f"{said}: {wrong}" for wrong in _unknown("a bus", bus) + _strip(bus, tuple(names))]
+        out += [f"{said}: {wrong}" for wrong in _unknown("a bus", bus) + _strip(bus, tuple(names)) + _bus_moves(bus.get("moves", {}), bars)]
         if not _number(bus.get("level", 0), *TRACK_LEVEL):
             out.append(f"{said}: level is -40 to 12")
         for track in bus.get("tracks") or [None]:
@@ -528,7 +540,7 @@ def check(score: dict, song: dict | None = None) -> list[str]:
     for t in tracks:            # a key is a track that listens to nothing itself: then all can be made in two rounds
         deaf = tuple(n for n in names if n != t["name"] and n not in listening)
         out += [f"track {t['name']!r}: {wrong}" for wrong in _track(t, names, score, bars, song, deaf)]
-    out += _buses(score.get("buses") or {}, names)
+    out += _buses(score.get("buses") or {}, names, bars)
     if song is not None and "key" in song:
         out += singer_key(score, song["key"])[0]
     else:               # the song's key is not given: only what a take says by itself can be judged

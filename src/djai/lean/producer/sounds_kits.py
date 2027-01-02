@@ -88,7 +88,8 @@ def _clap(events: Sequence[Event], rate: int, values: dict, *, style: str) -> np
         n = e.nth % VARIANTS
         if n not in made:
             recorded = [_take(s, n, 0.99, rate, False) for s in specs]
-            made[n] = M.tame(M.mono_safe(M.clap(values, rate, _seed(style, "clap", n), recorded), rate), rate)
+            x = M.tame(M.mono_safe(M.clap(values, rate, _seed(style, "clap", n), recorded), rate), rate)
+            made[n] = M.set_loud(x, rate)
         return made[n]
 
     return _place(events, rate, hit, choke=False)

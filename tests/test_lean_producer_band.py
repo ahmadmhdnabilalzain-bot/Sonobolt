@@ -1,6 +1,7 @@
 """A recorded hook under the drums is doubled by its own upper band: ordinary tracks written into the score."""
 from __future__ import annotations
 
+import numpy as np
 import pytest
 
 from djai.lean.producer import doubling, score
@@ -40,3 +41,18 @@ def test_the_singer_and_an_unknown_preset_are_refused():
         doubling.expand(singer)
     with pytest.raises(ValueError, match="band"):
         doubling.expand(plan(double="octave"))
+
+
+def test_the_pad_is_there_on_the_drops_first_beat_and_gone_soon_after_it():
+    from djai.lean.producer import sound_registry
+
+    sound, beat = sound_registry.sounds()[doubling.PAD], 60 / 125
+    events = [sound_registry.Event(0.0, 16 * beat, p, 0.7, i) for i, p in enumerate((55, 58, 62))]
+    y = sound.make(events, 44100, sound.values(doubling.PAD_VALUES)).mean(axis=1)
+
+    def level(a, b):
+        part = y[int(a * beat * 44100):int(b * beat * 44100)]
+        return 10 * np.log10(np.mean(part ** 2) + 1e-15) if len(part) else -150.0
+
+    assert level(0, 1) > level(1, 16) - 3.5             # its own attack left the first beat 9 dB under
+    assert level(17, 18) < level(1, 16) - 40            # its own release rang two beats on
