@@ -26,8 +26,6 @@ import sys
 import time
 from pathlib import Path
 
-import numpy as np
-
 from . import agent, bass_line, buildups_fit, chord_body, devices_presets, drum_sets, engineer, forms, hook_part, kick_choice, lead_level, pattern_tools, render, rhythm_choice, score as scores, short_score, sound_registry, style_rules, styles, tone_sets
 
 BOUND_S = 600.0                   # a draft that has used this long starts no more of what renders
