@@ -1340,3 +1340,44 @@ def test_a_render_already_measured_is_not_made_again():
     seen.clear()
     engineer.mend(copy.deepcopy(SCORE) | {"bpm": 125}, material, render_it=counted, first=first)
     assert len(seen) == renders, "another score: rendered afresh"
+
+
+def test_a_batch_that_costs_is_tried_again_by_kind_the_safe_kinds_first(monkeypatch):
+    move = lambda key, mark: (key, 1.0, mark, lambda s, m=mark: s.setdefault("marks", []).append(m))
+    batch = [move(("bus", "drums"), "clip"), move(("leader", "drops"), "lift"), move(("mono third", "pad", 400), "narrow"),
+             move(("soften", "clap"), "soften")]
+    monkeypatch.setattr(engineer, "propose", lambda score, faults, got: [m for m in batch if m[2] not in score.get("marks", [])])
+    monkeypatch.setattr(standards, "judge", lambda s, got: [{"id": "tone", "where": "drop 1", "severity": 9.0 - len(s.get("marks", []))}])
+    monkeypatch.setattr(engineer, "figures", lambda s, got, rendered: {"attack": 5.0 if {"clip", "soften"} & set(s.get("marks", [])) else 7.0})
+    monkeypatch.setattr(standards, "penalty", lambda faults: sum(f["severity"] for f in faults))
+    monkeypatch.setattr(standards, "line", lambda f: "")
+    tried: list = []
+    monkeypatch.setattr(engineer.style_rules, "faults", lambda *a, **k: [], raising=False)
+
+    def render(s, m):
+        tried.append(tuple(s.get("marks", [])))
+        return _desk(copy.deepcopy(SCORE), m)
+
+    got = engineer.improve(copy.deepcopy(SCORE), _material(harsh_db=12.0), rounds=8, render_it=render)
+    assert got["score"]["marks"] == ["narrow", "lift"], "the safe kinds are kept, the two that cost the hits are not"
+    assert len(tried[1]) == 4 and tried[2] == ("narrow",) and tried[3] == ("narrow", "lift")
+
+
+def test_a_singer_who_leads_a_drop_under_the_drums_is_lifted_first_and_on_its_own():
+    got = _got([_drop("drop 1", -9.0, lead_top=-0.4), _drop("drop 2", -9.0, lead_top=9.0)])
+    for p in got["passages"]:
+        p["tracks"] = {"kick": {}, "voice": {}, "pad": {}}
+    under = lambda where, value: {"id": "lead_over_drums", "where": where, "leader": "voice", "value": value, "off": value - 3.0, "severity": 2.0}
+    moves = engineer.voice_first(SECTIONED, [under("drop 1", -1.3), under("drop 2", 2.0)], got)
+    changed = engineer.apply(SECTIONED, moves)
+    level = {t["name"]: (t.get("moves") or {}).get("level") for t in changed["tracks"]}
+    assert level["voice"] == [[1, 0.0], [9, 4.6, "hold"], [17, 0.0, "hold"], [25, 1.0, "hold"], [33, 0.0, "hold"]]
+    assert level["pad"] is None and level["kick"] is None, "nothing else is touched"
+    assert engineer.voice_first(SECTIONED, [under("drop 1", -1.3) | {"leader": "lead"}], got) == []
+
+
+def test_curing_a_floor_may_cost_loudness_and_nothing_else():
+    before = {"five": {"loudest 8 bars": -9.0, "singer clarity": 0.7, "drop over build": 3.0}}
+    after = {"five": {"loudest 8 bars": -10.0, "singer clarity": 0.6, "drop over build": 3.0}}
+    assert engineer.worse(before, after, free=("loudest 8 bars",)) == "singer clarity 0.10"
+    assert engineer.worse(before, after) == "loudest 8 bars 1.0 dB, singer clarity 0.10"
