@@ -4,58 +4,63 @@ Files: `src/djai/lean/producer/bass_line.py`, `tests/test_lean_producer_bass_lin
 Implemented and measured; **nothing has been heard**.
 
 ## How the others use it
-- In a score: `"bass_line": true`, and no bass track of its own (refused). Options:
-  `{"shape": {section name: shape}, "loop": [song bar, song bar after]}`.
-- `bass_line.written_out(score, material)` returns the score with two tracks, **bass line** (`bass.sub`, +1 dB) and
-  **bass line top** (`bass.sub_club` without its sub, from 110 Hz), role bass, ducked 9 dB by the kick and back after 0.3
-  of a beat. The top is cut off at 450 Hz (house 400; afro_house 300 and 6 dB under: the deep kind).
-  The agent does this itself before it plays, checks or saves a score; what he hands in stays short, and no note list of a
-  song goes into the repository.
+- In a score: `"bass_line": true`, and no bass track of its own (refused). Options: `{"shape": {section name: shape},
+  "loop": [song bar, song bar after], "gap": bars, "level": false}`.
+- `bass_line.written_out(score, material)` returns the score with two tracks: **bass line** (`bass.sub`, +1 dB) and
+  **bass line top** (`bass.sub_club` without its sub, from 110 Hz, octaves and fifths only), role bass, ducked 9 dB by the
+  kick and back after 0.3 of a beat. The top is cut off at 450 Hz (house 400; afro_house 300 and 6 dB under).
+  No note list of a song goes into the repository: the score holds only `"bass_line"`.
+- **The level is the tool's own.** One measuring render a score (about as long as playing it), then a level move per
+  section on both tracks; their `"why"` says what was set and from which reading. Where the bass is most of a sparse mix,
+  the level is solved from the rendered parts, not assumed to move with the reading.
+- The last bar before a drop has no bass (`"gap"`, 0 to 4). A section with a kick, drums or the singer gets a bass; one
+  whose `"why"` says `no bass` gets none, and a check should accept that and nothing else.
 - The agent's tool `bass_line` (`from`, `to`) shows the line read from those song bars.
-- A section with a kick, drums or the singer gets a bass. A section whose `"why"` says `no bass` gets none: a check of
-  "low end runs through" (row 2) should accept that and nothing else.
-- `python -m djai.lean.producer.bass_line measure BOOTH_FOLDER SCORE.json` renders a score with its bass line and prints
-  each section's low end between the kicks; exit status 1 when one lies more than 12 dB under.
+- `python -m djai.lean.producer.bass_line measure BOOTH_FOLDER SCORE.json` prints each section's low end and what was set.
 
-## The measurement, and what it means
-35 to 62 Hz in the gaps from half a beat after each kick to the next, against the whole section. The board's method was
-not written down; this reading was chosen because without any bass it reads as the trial did (14 dB under or more; a
-reading from a third of a beat, against the gaps alone, passed with no bass at all, on the kick's tail).
+## The one measurement
+`bass_line.between_kicks(score, rendered)`: 35 to 62 Hz of the mastered mix in the gaps from **half a beat** after each
+kick to the next, each gap read on its own (Hann window), against the mean power of the whole section, kicks and all.
+A section without a kick is read whole, two beats at a time. Released remixes, read the same way: 9 to 10 dB under in
+drops. `checks._between_kicks` still starts a third of a beat after the kick: it should call this function instead.
 
-| Section (song 66, first remix score) | no bass | with the line |
-|---|---|---|
-| intro / beat under | -30 / -32 | -9.6 / -12.0 |
-| drop 1 / beat under 2 | -19 / not read | -10.9 / -9.7 |
-| drop 2 / outro | -20 / -30 | -10.0 / -10.0 |
+| Where | aim |
+|---|---|
+| section with a kick | -9.5 |
+| other drums, no kick | -10 |
+| the singer alone | -15 |
 
-| Section (song 99, trial score) | no bass | with the line |
-|---|---|---|
-| intro beat / intro riff / beat back | -16 / -17 / -17 | -5.2 / -5.4 / -7.4 |
-| drop 1 / second pass / second pass full | -16 / -17 / not read | -5.9 / -5.5 / -7.7 |
-| drop 2 / outro | -15 / -18 | -5.9 / -5.9 |
+## Measured on three songs, whole, with the kick chooser's kick in the beat
+Read on train 3 (`61b4c3f9`). Scores: 66 the first remix score, 99 the trial score, 100 the amapiano score with its log drum
+replaced by the line. For this reading only, four sounds whose recordings are gone were swapped for their named stand-ins
+(nay rack, violin rack, riq, oud).
 
-"no bass" columns were read with a throwaway script of the same method before the module was changed to it. A released
-remix read 9 to 10 dB under: song 99 comes out heavier than that, which is for the mix (row 6) to set. "beat under" of
-song 66 stands right at the limit.
+| | 66 | 99 | 100 |
+|---|---|---|---|
+| sections with a kick, dB under between the kicks | 9.5 to 9.7 | 8.9 to 9.4 | 9.6 to 10.3 |
+| sections without bass | none | none | none |
+| 100 ms before a drop kick, under the drop's average (at most 6.5) | 5.4 dB | 4.7 dB | 0.7 dB |
+| bass at the kick in a drop, under its level between | 24 dB | 23 dB | 6 to 7 dB |
+| bass back after (aim: half a beat, an eighth note) | 0.28 beat | 0.29 beat | 0.2 beat |
+| kick + bass against kick alone, mono 40 to 120 Hz, worst kick | -0.5 dB | -0.2 dB | 0.0 dB |
+| low end 40 to 120 Hz in a drop, on the beat / between | -10 / -18 dBFS | -8 / -17 dBFS | -19 / -23 dBFS |
+| voice rubbed by new instruments (fault over 35 %) | 11 % | 10 % | 17 % |
+| checks `low_runs`, `kick_bass`, `kick_phase` | ok | ok | ok |
+
+The 23 dB in 66 and 99 is the duck and the drop's rhythm together: it leaves the first sixteenth of a beat empty.
+The only stretch without bass in all three is the last bar before each drop. Before the level step, sections with a kick
+read 9.0 to 11.3 (66), 5.7 to 8.4 (99) and 3.7 to 6.5 (100) dB under (read on train 2). The intro and outro of 100 end at
+10.3, 0.3 past the aim of 2 dB inside the limit of 12.
 
 ## The bass's overtones, beside the released drop bass (`remix-parts.json`, set 1)
-Shares of the bass part's own power, third octaves as `drum_judge.measure` reads them, in the drop as rendered.
+Shares of the bass part's own power, third octaves as `drum_judge.measure` reads them. Released: 40-63 Hz -3.1,
+125-315 Hz -5.7, 400-630 Hz -14.9. The line's drop reads -2.4, -6.0 and -21.3 on song 66 and -2.1, -5.9 and -22.3 on
+song 99: the body matches; above 400 Hz it is 6 to 7 dB quieter than the released one, the price of leaving out the fifth
+and seventh harmonics.
 
-| | 40-63 Hz | 125-315 Hz | 400-630 Hz |
-|---|---|---|---|
-| released drop bass | -3.1 | -5.7 | -14.9 |
-| the line, song 66 / song 99 | -2.3 / -2.2 | -6.2 / -6.0 | -15.9 / -15.3 |
-| the line before (top 9 dB under), made G minor drop | -1.5 | -13.4 | -22.3 |
-
-The nine generator families alone (`bass_judge.judge`), against 125-315 within 3 dB and 400-630 not more than 3 dB over:
-
-| family | 125-315 | 400-630 | |
-|---|---|---|---|
-| 808_long, 808_punch, 808_drill | -4.3, -3.9, -3.1 | -17.0, -13.5, -13.6 | pass |
-| sub_club, reese_wide, log_drum, latin_pluck | -6.4, -5.6, -6.1, -5.4 | -21.1, -15.1, -17.5, -18.4 | pass |
-| donk, khaleeji | -4.0, -4.3 | -10.0, -10.2 | 5 dB too much at 400-630 |
-
-A pure sub (`bass.sub`, `bass.house`) reads about -15 at 125-315: never alone under a loud beat.
+The nine generator families alone, against 125-315 within 3 dB and 400-630 not more than 3 dB over: all nine pass
+(donk -3.8 and -12.0, khaleeji -2.9 and -20.8 after their cure). A pure sub reads about -15 at 125-315: never alone under
+a loud beat.
 
 ## The reading of the song's bass
 | Song | agrees with a second reader (pYIN), sixteenths both read | note is the chord's root | time |
@@ -71,3 +76,6 @@ Most differences are a semitone at the start of a note (slides). The second read
   it has a bass.
 - A quarter tone between Eb and E is placed at 80 Hz, just over the range.
 - A remix bar with no take loops the song's chorus (`"loop"` chooses other bars).
+- The level step's render is one more full render per new score.
+- A sung verse without drums may stop at the largest turn down (12 dB) short of its aim; it stays well inside the floor.
+- The amapiano log drum is that style's own bass; replacing it with the line was done for this report only.

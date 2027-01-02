@@ -26,14 +26,14 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import butter, sosfilt
 
-from . import brief, buildups
+from . import brief, buildups, gate
 
 AROUND = 8                       # bars of the remix heard before the build and after it
 RANGES = {                       # what released builds did, with a little room
     "bass under the drop's at the build's end, dB": ("bass_under_drop_db", None, 5, 40),       # standards: bass_out
     "500 Hz to 2 kHz rise, dB": ("mid_rise_db", None, 2, 6), "tone centre at the start, Hz": ("centroid_hz", 0, 150, 450),
-    "level swing before the hole, dB": ("level_span_db", None, 0, 3),       # no bound on the tone at the end: 6 of 18 drops rise
-    "hole against the bar before, dB": ("hole_db", None, -8, -4), "drop against the build, dB": ("drop_jump_db", None, 3, 17),      # standards: drop_over_build
+    "level fall before the hole, dB": ("level_fall_db", None, 0, gate.BUILD_SAG_DB),  # no bound on the tone at the end: 6 of 18 drops rise
+    "hole against the bar before, dB": ("hole_db", None, -8, -4), "drop against the build, dB": ("drop_jump_db", None, gate.BUILD_UNDER_DB, 17),
 }
 _GONE = ("riser", "snare_roll", "silence", "downlifter")
 
@@ -91,7 +91,7 @@ def figures(mix: np.ndarray, rate: int, bpm: float, bars: int, hole: float, afte
     one = lambda v: round(float(v), 1)
     return {"lows_db": [one(body[:2, 1].mean()), one(body[-2:, 1].mean())], "mid_rise_db": one(body[-2:, 2].mean() - body[:2, 2].mean()),
             "centroid_hz": [int(body[:2, 3].mean()), int(body[-2:, 3].mean())],
-            "lows_drop_db": one(drop[:, 1].mean()), "level_span_db": one(body[:, 0].max() - body[:, 0].min()),
+            "lows_drop_db": one(drop[:, 1].mean()), "level_fall_db": one(gate.build_sag(list(body[:, 0]))[0]),
             "bass_under_drop_db": one((drop[:, 0] + drop[:, 1]).mean() - (body[-2:, 0] + body[-2:, 1]).mean()),
             "hole_db": one(gap[:, 0].mean() - body[-2:, 0].mean()),
             "drop_jump_db": one(drop[:, 0].mean() - body[:, 0].mean())}
@@ -182,9 +182,7 @@ def check_offers(material, out: Path, names: list[str]) -> dict:
             whole = [checks.check(render.render(s, material), s, material) for s in (tried, bare)]
             said = refused(whole[0], whole[1], fit.TRIAL, drop)
             written = scores.check(tried)
-            rules = [x for x in style_rules.faults({**tried, "sections": [
-                {**s, "why": one["build"]["section_why"]} if s["kind"] == "build" else s for s in tried["sections"]]}, material)
-                if "build" in x]
+            rules = fit.ruled(style_rules.faults(fit.written(tried, one["build"]), material), fit.TRIAL, drop)
             rows[style]["offered"].append({"kind": one["build"]["kind"], "said": one["said"], "checks": said, "score": written, "rules": rules})
             sys.stdout.write(f'{style} {one["build"]["kind"]} {json.dumps(rows[style]["offered"][-1])}\n')
             sys.stdout.flush()
@@ -197,7 +195,7 @@ def main(argv: list[str] | None = None) -> int:
     ask.add_argument("song")
     ask.add_argument("out", type=Path)
     ask.add_argument("--kinds", default=",".join(buildups.KINDS))
-    ask.add_argument("--style", default="club")
+    ask.add_argument("--style", help="club where left out; with --offers, every style")
     ask.add_argument("--bars", type=int, default=8, choices=buildups.LENGTHS)
     ask.add_argument("--offers", action="store_true", help="run every check over every build the proposer offers, in each style")
     got = ask.parse_args(argv)
@@ -210,9 +208,9 @@ def main(argv: list[str] | None = None) -> int:
         from . import styles
 
         got.out.mkdir(parents=True, exist_ok=True)
-        check_offers(material, got.out, list(styles.names()) if got.style == "club" else got.style.split(","))
+        check_offers(material, got.out, got.style.split(",") if got.style else list(styles.names()))
         return 0
-    got.style = chosen_style(material, got.style)
+    got.style = chosen_style(material, got.style or "club")
     print("style", got.style, flush=True)
     score = render_demo.score_for(material, got.style)
     first = next(s for s in score["sections"] if s["kind"] == "build")

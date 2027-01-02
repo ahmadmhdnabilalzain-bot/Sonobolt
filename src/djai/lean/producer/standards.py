@@ -12,6 +12,7 @@ from functools import cache
 from pathlib import Path
 
 import numpy as np
+from scipy.signal import butter, sosfilt
 
 from . import devices, devices_space, passage, sound_registry
 from .render_mix import BUSES, loudness
@@ -28,6 +29,14 @@ REGION_WORDS = {"50 to 100 Hz": ("thin", "boomy"), "126 to 317 Hz": ("thin", "mu
 WEIGHT = {"high": 1.0, "medium": 1.0, "low": 0.5}
 REMARK_SLACK = 0.5          # a remark this close to its mark weighs nothing: no move is made for it
 LEAD_OVER_HZ = 500.0        # who leads a drop is read above this (the lead's rule of 1 January 2027)
+
+
+def part_power(x: np.ndarray, rate: int, over_hz: float = LEAD_OVER_HZ) -> float:
+    """The power of a part above ``over_hz`` on both channels, (L² + R²) / 2, never the mono sum (the lead's rule of 2
+    January 2027): every comparison of how loud parts are reads it this way; the mono sum is for questions about mono."""
+    x = np.asarray(x, np.float64)
+    y = sosfilt(butter(4, over_hz, "highpass", fs=rate, output="sos"), x, axis=0)
+    return float(np.mean(np.square(y))) if len(y) else 0.0
 
 
 @cache
@@ -123,7 +132,8 @@ def _track_bands(x: np.ndarray, rate: int) -> dict:
     return {"thirds": passage.thirds(hz, power, 1.0), **{name: passage.band(hz, power, a, b) for name, (a, b) in REGIONS.items()},
             "sub": passage.band(hz, power, 10, 45), "low": passage.band(hz, power, 40, 140),
             "voice band": passage.band(hz, power, 1000, 4000), "over lead": passage.band(hz, power, LEAD_OVER_HZ, 20000), "air": passage.band(hz, power, 5700, 20000),
-            "low side": passage.band(hz, side, 20, passage.LOW_HZ), "side": float(side.sum()), "square": _square(x)}
+            "low side": passage.band(hz, side, 20, passage.LOW_HZ), "side": float(side.sum()), "square": _square(x),
+            "side thirds": [passage.band(hz, side, c * 2 ** (-1 / 6), c * 2 ** (1 / 6)) for c in passage.CENTRES]}
 
 
 def measure(score: dict, rendered) -> dict:
@@ -145,6 +155,7 @@ def measure(score: dict, rendered) -> dict:
             for i, (a, b) in enumerate(p["frames"] for p in passages) if passages[i]["kind"] == "drop"}
     buses: dict = {i: {} for i in sums}                 # per drop, each usual bus's tracks summed (before its processing)
     drums: dict = {i: {} for i in sums}                 # per drop, each drum track's own stretch
+    whole = [np.zeros((p["frames"][1] - p["frames"][0], 2), np.float32) for p in passages]      # the tracks alone, summed
     for track in rendered.tracks:
         x = rendered.tracks[track]
         for i, p in enumerate(passages):
@@ -156,8 +167,12 @@ def measure(score: dict, rendered) -> dict:
                     drums[i][track] = np.array(x[a:b])
                 if bus := BUSES.get(roles[track]):
                     buses[i].setdefault(bus, np.zeros((b - a, 2), np.float32))[:] += x[a:b]
+            whole[i] += x[a:b]
             if _square(x[a:b]) > 1e-9:
                 p["tracks"][track] = _track_bands(x[a:b], rendered.rate)
+    for p, x in zip(passages, whole):
+        if p["kind"] in ("drop", "build") and _square(x) > 1e-9:
+            p["tracks_lost_db"] = passage.figures(x, rendered.rate)["mono_thirds_db"]
     for i, struck in sums.items():
         a, b = passages[i]["frames"]
         at = passage.hits(struck, rendered.rate) if _square(struck) > 1e-9 else []
@@ -287,6 +302,16 @@ def judge(score: dict, got: dict) -> list[dict]:
                 if other > 0:
                     hold("leader_loudest", where, passage.db(parts[who]) - passage.db(other), leader=who,
                          rival=max((part for part in parts if part != who), key=lambda part: parts[part]))
+    for p in got["passages"]:
+        if p["kind"] in ("drop", "build"):
+            lost = [(v, c) for c, v in zip(passage.CENTRES, p["mix"].get("mono_thirds_db") or []) if v is not None]
+            if lost:
+                worst, centre = min(lost)
+                low = standard("third_mono_loss")["low"]
+                # the tracks alone say whether a track can cure it: an effect item, a return or a bus may make it instead
+                theirs = p.get("tracks_lost_db")
+                ours = [(c, v) for v, c in lost if v < low and (theirs is None or (theirs[passage.CENTRES.index(c)] or 0.0) < low / 2)]
+                hold("third_mono_loss", p["name"], worst, hz=round(centre), lost=ours, elsewhere=not ours)
     for build, drop in zip(got["passages"], got["passages"][1:]):
         if build["kind"] == "build" and drop["kind"] == "drop":
             hold("drop_over_build", drop["name"], drop["lufs"] - build["lufs"])
@@ -331,13 +356,16 @@ def penalty(faults: list[dict]) -> float:
 
 def line(f: dict) -> str:
     what = f"{f['region']} at {f['hz']} Hz" if f["id"] == "tone" else standard(f["id"])["what"]
+    if f["id"] == "third_mono_loss":
+        what += f" ({f['hz']} Hz)"
     allowed = " to ".join(f"{v:g}" for v in (f["low"], f["high"]) if v is not None)
     if f["low"] is None:
         allowed = f"at most {f['high']:g}"
     elif f["high"] is None:
         allowed = f"at least {f['low']:g}"
     said = (f"{f['where']}: {what} is {f['value']:g} {f['unit']} (allowed {allowed}; sure: {f['sure']})"
-            + (f", made by {f['track']}" if f.get("track") else ""))
+            + (f", made by {f['track']}" if f.get("track") else "")
+            + (", not from a track: an effect item, a return or a bus makes it" if f.get("elsewhere") else ""))
     if f.get("remark"):
         return f"remark: {said}"
     return said + (f" -> {f['trouble']}" if f["trouble"] else "")

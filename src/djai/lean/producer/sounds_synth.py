@@ -178,13 +178,15 @@ def _rave(note: Note, v: dict):
     b = _rave_bank(min(k, _RAVE.shape[1]))
     base = 0.8 + 2.6 * v["bright"]
 
+    hand = note.rng.uniform(-1.0, 1.0, 2)          # a little of each note's own: its edge and how loud
+
     def index(t, swing=0.0):
-        return (base + 2.2 * fall(t, 0.3) + swing) * 2.0 ** (0.5 * (note.velocity - 0.8))
+        return (base + 2.2 * fall(t, 0.3) + swing + 0.3 * hand[0]) * 2.0 ** (1.5 * (note.velocity - 0.8))
 
     swing = 1.2 * v["movement"] * np.sin(2 * np.pi * 4.2 * (note.start + note.t))
     phases = note.rng.random(len(voices))
     y = dsp.unison(Reader(b, np.clip(index(note.t, swing), 0, 6) * 2.0), note.cycles(vib), voices, phases)
-    gain = dsp.table_gain(LEAD_DB, [(b, np.clip(index(LEVEL_T), 0, 6) * 2.0, 1.0)], note.f0, voices, phases)
+    gain = dsp.table_gain(LEAD_DB, [(b, np.clip(index(LEVEL_T), 0, 6) * 2.0, 1.0)], note.f0, voices, phases) * 10 ** (0.6 * hand[1] / 20)
     y *= (rise(note.t, v["attack"]) * note.gate() * gain * note.loud()).astype(np.float32)[:, None]
     return y
 
@@ -425,20 +427,28 @@ def _string_row(t):
     return np.interp(t, STRING_T, np.arange(len(STRING_T)))
 
 
+STRUCK_OCT = 2.0          # octaves the top of a struck string moves for one whole step of velocity
+STRUCK_SLOPE = 0.4        # and how much less steeply its harmonics fall off
+
+
 def _string(strings: tuple, pick, slope, damp_hz, body, click: float, default_decay: float):
     def voice(note: Note, v: dict):
         voices = [(cents, pan * v["width"], gain) for cents, pan, gain in strings]
         detune = max(abs(c) for c, _, _ in voices)
         k = min(harmonics(note.top_hz(0.0, detune), note.rate), 160)
-        damp = damp_hz * 2.0 ** (2.0 * (v["bright"] - 0.5) + 0.6 * (note.velocity - 0.8))
+        hand = note.rng.uniform(-1.0, 1.0, 3)          # no two strokes alike: how loud, how sharp, where on the string
+        damp = damp_hz * 2.0 ** (2.0 * (v["bright"] - 0.5) + STRUCK_OCT * (note.velocity - 0.8) + 0.25 * hand[1])
         damp = float(round(damp / 50.0) * 50.0)          # steps of 50 Hz: a humanised line reuses its tables
-        b = _string_bank(k, round(note.f0, 3), pick, slope, damp, body, round(v["decay"], 3))
+        where = round(pick + 0.02 * float(hand[2]), 2)
+        steep = round(slope - STRUCK_SLOPE * (note.velocity - 0.8), 2)          # a hard stroke lifts the high harmonics
+        b = _string_bank(k, round(note.f0, 3), where, steep, damp, body, round(v["decay"], 3))
         phases = note.rng.random() + np.linspace(0.0, 0.015, len(voices))          # a chord's notes do not start in step
         y = dsp.unison(Reader(b, _string_row(note.t)), note.cycles(), voices, phases)
         tail = fall(note.t, 2.0, after=4.5)
-        y += dsp.noise(note, 1500, 7000) * (click * fall(note.t, 0.014)).astype(np.float32)[:, None]          # the plectrum
-        level = _string_bank(k, round(note.f0, 3), pick, slope, damp, body, default_decay)
-        gain = dsp.table_gain(PICK_DB, [(level, _string_row(LEVEL_T), 1.0)], note.f0, voices, phases)
+        snap = click * (note.velocity / 0.8) ** 2          # the plectrum, harder on a hard stroke
+        y += dsp.noise(note, 1500, 7000) * (snap * fall(note.t, 0.014)).astype(np.float32)[:, None]
+        level = _string_bank(k, round(note.f0, 3), where, steep, damp, body, default_decay)
+        gain = dsp.table_gain(PICK_DB, [(level, _string_row(LEVEL_T), 1.0)], note.f0, voices, phases) * 10 ** (0.7 * hand[0] / 20)
         y *= (rise(note.t, v["attack"]) * note.gate() * tail * gain * note.loud()).astype(np.float32)[:, None]
         return y
     return voice
@@ -589,7 +599,7 @@ _STRING_PARAMS = {"bright": _bright(), "attack": _attack(0.002), "release": _rel
 def _slid(glide: float) -> dict:
     return {**_STRING_PARAMS, "glide": _glide(glide), "tremolo": _tremolo()}
 
-_add("synth.pluck_wood", "lead", "synthesizer pluck, woody double strings with a hard pick attack, fretless slides where notes overlap, tremolo; in the direction of an oud, not one and not judged by ear; attack 3 ms, spectrum about 670 Hz, narrow, gone in 0.74 s",
+_add("synth.pluck_wood", "lead", "synthesizer pluck, woody double strings with a hard pick attack, fretless slides where notes overlap, tremolo; in the direction of an oud, not one and not judged by ear; attack 3 ms, spectrum about 670 Hz, narrow, gone in 0.74 s; soft up high (about 1 % of its power over 2.5 kHz), not a drop's lead on its own",
      _string(((-1.0, -0.4, 0.9), (1.0, 0.6, 0.4)), 0.18, 1.0, 2200.0, ((110.0, 40.0, 1.0), (220.0, 60.0, 0.9), (480.0, 180.0, 0.8)), 0.25, 1.8),
      {**_slid(0.05), "decay": _decay(1.8, 0.2, 6.0)}, 38, 81)
 _add("synth.pluck_bright", "lead", "synthesizer pluck, bright ringing triple strings, fast tremolo with tremolo 10 to 14; in the direction of a qanun and not judged by ear (zither.qanun is the recording); attack 4 ms, spectrum about 1.6 kHz, narrow, gone in 0.87 s",
