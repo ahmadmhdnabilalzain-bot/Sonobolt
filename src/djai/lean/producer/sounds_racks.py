@@ -10,11 +10,13 @@ from __future__ import annotations
 
 from functools import partial
 
-from . import racks, sound_registry
+import numpy as np
+
+from . import drum_maker, racks, sound_registry
 from . import sounds_bass, sounds_drums, sounds_hits, sounds_instruments, sounds_surge, sounds_synth, surge_door  # noqa: F401 - layers first
 from .racks import Layer as L
 from .racks import Rack
-from .sound_registry import Param, Sound, register
+from .sound_registry import Event, Param, Sound, register
 
 PLATE = (("reverb", {"space": "plate", "decay_s": 1.4, "mix": 0.16}),)
 ROOM = (("reverb", {"space": "room", "mix": 0.12}),)
@@ -109,9 +111,21 @@ _rack("clap_stack", "drum", "snare", "Stacked clap: a club clap for the body, a 
       (L("clap.club"), L("clap.snap", db=-7), L("hit.clap_group", db=-9, pan=0.15)), chain=ROOM)
 
 
+def _held(rack: Rack, out, events, rate: int, values: dict):
+    """A snare or clap rack's sum held as the other drums are: no hit's tips far over it, and a clap at a clap's loudness."""
+    starts = sorted({max(0, int(round((e.start - 0.02) * rate))) for e in events if e.velocity > 0})   # a layer may lead in
+    for at, after in zip(starts, [*starts[1:], len(out)]):
+        out[at:after] = drum_maker.tame(out[at:after], rate)
+    if "clap" in rack.name and starts:                 # one gain for the whole part, read on a full hit: velocity stays
+        one = drum_maker.tame(racks.play(rack, [Event(0.05, 0.25, 0.0, 1.0, 0)], rate, values), rate)
+        out *= np.float32(10 ** ((drum_maker.CLAP_LUFS - drum_maker.loud_100(one, rate)) / 20))
+    return out
+
+
 def _make(rack: Rack):
     def make(events, rate, values):
-        return racks.play(rack, events, rate, values)
+        out = racks.play(rack, events, rate, values)
+        return _held(rack, out, events, rate, values) if rack.role == "snare" else out
     return make
 
 
