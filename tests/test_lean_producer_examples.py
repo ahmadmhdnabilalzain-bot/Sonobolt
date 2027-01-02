@@ -9,7 +9,7 @@ from djai.lean.producer import examples, score, sound_registry, style_rules, sty
 
 ROLE_OF = {"kick": "kick", "snare": "snare", "clap": "snare", "hat": "hats", "ride": "hats", "perc": "percussion", "shaker": "percussion",
            "bass": "bass", "pad": "chords", "stab": "chords", "chords": "chords", "keys": "chords", "lead": "lead", "pluck": "lead",
-           "string": "lead", "mallet": "lead", "zither": "lead"}
+           "string": "lead", "mallet": "lead", "zither": "lead", "synth": "lead"}
 PITCHED = {"bass", "chords", "lead"}
 RULED = {*styles.DRUMS, "bass", "chords", "lead"}      # the roles a style's arrangements say something about
 BASS_RANGES = {"bass.sub": (24, 55), "bass.house": (28, 60), "bass.log": (28, 60), "bass.festival": (28, 52), "bass.808": (24, 55), "bass.reese": (28, 55)}   # as registered

@@ -82,3 +82,11 @@ def test_the_printed_numbers_name_all_three():
     said = J.numbers(beat_of(), RATE, 128)
     assert "peak over average" in said and "125 to 315 Hz" in said and "backbeat against kick" in said and ref["level_db"] == -4.0
     assert "315 to 630 Hz" in said and "6.3 to 8 kHz" in said
+
+
+def test_the_beats_score_clips_and_limits_nothing_of_its_own():
+    """The devices builder measured the drum bus clip of 3 dB taking 3 dB of attack from kick and clap: depth is set by
+    the mix's own rules, not written into a beat."""
+    said = J.beat("club")
+    devices = [d for bus in said["buses"].values() for d in bus["strip"]] + [d for t in said["tracks"] for d in t.get("strip") or []]
+    assert not [d for d in devices if d["kind"] in ("clip", "limiter", "limit")]

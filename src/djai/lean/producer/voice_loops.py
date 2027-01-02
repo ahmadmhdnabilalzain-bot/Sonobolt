@@ -1,7 +1,7 @@
 """Loops and chops of the singer for drops and builds (DJAI-713, row 10): which line carries a drop, and in what shape.
 
 ``lines``    every stretch between two breaths that is short enough to loop, with what speaks for it
-``ranked``   the best of them that do not overlap, best first, each with its reasons in words
+``ranked``   the best of them that do not overlap, best first, each with its reasons and its words
 ``shapes``   a line as score fragments (``tracks``, ``chops``): for a drop and for the build into it
 ``tool``     the agent's one tool: the lines with their reasons, or one line in one shape as JSON he can copy
 
@@ -11,24 +11,40 @@ The key is the song's own; a lower copy is only ever an effect under the real vo
 
 Places are song bars for what is taken and remix bars for where it goes; ``drop`` is the remix bar the drop begins on.
 
-Limits: "clear", "strong" and the rest are readings of a separated voice, not a listener's taste; a hook sung once and
-plainly can rank under a lesser line that repeats. Nothing here has been heard.
+The ranking is by what can be read, in this order of weight: no word cut at an end (a line that cuts one is not offered),
+sung again elsewhere in the song, in a chorus or on the hook, little music leaking round it, a steady pitch where it would
+be chopped, a length that sits in 1, 2 or 4 bars, a start on a beat or its "and". No listening model orders anything:
+it failed as a judge (1 January 2027); the producer chooses among the best five, whose words he can read.
+
+    python -m djai.lean.producer.voice_loops SONG_FOLDER        # the best five of a song folder (--no-words for a log)
+
+Limits: readings of a separated voice, not taste; a hook sung once and plainly can rank under a lesser line that repeats.
+Nothing here has been heard.
 """
 from __future__ import annotations
 
+import difflib
 import json
 import math
+import re
+import sys
 
 import numpy as np
 
+from ..booth import sections as section_file
 from . import sound_registry, voice, voice_tune
 
 SHORTEST, LONGEST = 0.5, 4.25            # a line in song bars
-WEIGHTS = {"comes back": 1.5, "hook": 1.5, "strong": 1.0, "clear": 1.0, "clean": 1.0, "short": 1.0, "on the beat": 1.5}
+# the weights fall in the order the lead gave (1 January 2027); the beat and the strength of the voice settle near ties
+TIE = 0.5                          # scores this near are no difference: the hook goes first, then what returns most
+WEIGHTS = {"comes back": 3.0, "hook": 2.5, "clean": 2.0, "steady": 1.5, "fits": 1.25, "on the beat": 1.0, "strong": 0.5}
 # recorded instruments that may answer the singer, the first one there is; never a synth lead
 ANSWERS = ("piano.house", "keys.house_piano", "piano.grand", "guitar.electric", "wind.flute", "mallet.marimba", "brass.stabs")
 BUILDS = (4, 8, 16)             # bars
-SHAPES = ("whole then halved", "call and answer", "chopped syllables", "held word", "build")
+SHAPES = ("whole then halved", "straight", "call and answer", "every 8 bars", "turn", "pickup", "answered by the hook",
+          "chopped syllables", "held word", "build")
+PIECE = (1.3, 2.25)                # bars: the longest "one bar" piece of the released shapes; 2 where no shorter one exists
+STRAIGHT = 16                      # bars the singer sings on in "straight"
 
 
 def _bar(song, frame: float) -> float:
@@ -76,8 +92,11 @@ def lines(song, material=None) -> list[dict]:
     level = voice._blocks(x.mean(axis=1), hop)
     left = voice._blocks(raw.mean(axis=1), hop)
     loud = float(np.percentile(level[level > 1e-4], 90)) if (level > 1e-4).any() else 1.0
-    cuts = [int(round(song.beat0 + (bar - 1) * 4 * beat)) for bar in voice.cut_points(song)]
-    hooks, out, back = _hooks(material), [], {}
+    usual, marks_ = set(voice.cut_points(song)), voice.breaks(song, LONGEST)                      # every end is in a pause
+    cuts = [int(round(song.beat0 + (bar - 1) * 4 * beat)) for bar in marks_]
+    short = {cut for cut, bar in zip(cuts, marks_) if bar not in usual}
+    hooks, out, back, spoken = _hooks(material), [], {}, sentences(song)
+    notes = [(p, q, m) for p, q, m in voice_tune.held(x)]
     for i, a in enumerate(cuts):
         for b in cuts[i + 1:]:
             if (b - a) / (4 * beat) > LONGEST:
@@ -91,65 +110,137 @@ def lines(song, material=None) -> list[dict]:
             why, marks = [], {}
             loudness = 20 * math.log10(float(np.percentile(level[i0:i1][there], 75)) / loud + 1e-9) if there.any() else -60
             marks["strong"] = float(np.clip((loudness + 9) / 8, 0, 1))
-            marks["clear"] = float(np.clip((np.mean(~np.isnan(tune[i0:i1][there])) - 0.25) / 0.5, 0, 1)) if there.any() else 0.0
+            clear = float(np.mean(~np.isnan(tune[i0:i1][there]))) if there.any() else 0.0
+            steady = sum(max(0, min(q, e) - max(p, s)) for p, q, _ in notes) / max(float(there.sum() * hop), 1.0)
+            marks["steady"] = float(np.clip(steady / 0.5, 0, 1))                 # what a chop or a held word is cut from
             around = slice(max((a - int(4 * beat)) // hop, 0), (b + int(4 * beat)) // hop)
             gaps = left[around][quiet[around]]
-            leak = 20 * math.log10(float(np.median(gaps)) / loud + 1e-9) if len(gaps) else 0.0
+            leak = 20 * math.log10(float(np.median(gaps)) / loud + 1e-9) if len(gaps) else -90.0
             marks["clean"] = float(np.clip((-30 - leak) / 20, 0, 1))
             bars = (e - s) / (4 * beat)
-            marks["short"] = 1.0 if 1.5 <= bars <= 2.5 else 0.6 if 0.9 <= bars < 1.5 else 0.5 if bars <= 4 else 0.0
+            fits = next((n for n in (1, 2, 4) if 0.7 * n <= bars <= (1 + voice.WHOLE) * n), None)
+            marks["fits"] = 1.0 if fits else 0.0
             here = onsets[(onsets >= s - voice._s(0.08)) & (onsets < s + voice._s(0.3))]
             start = float(here[0]) if len(here) else float(s)
             off = ((start - song.beat0) / beat) % 1
-            marks["on the beat"] = 1.0 if off < 0.15 or off > 0.65 else 0.0
+            away = min(off, 1 - off)                                   # beats from the nearest beat; 0.5 is its "and"
+            marks["on the beat"] = 1.0 if away < 0.15 else 0.5 if away > 0.35 else 0.0
             # the same search for lines that begin together and are about as long
             key = (i0 // 25, (i1 - i0) // 50)
             if key not in back:
-                back[key] = _returns(tune, i0, i1 - i0, beat / hop) if marks["clear"] > 0 else []
+                back[key] = _returns(tune, i0, i1 - i0, beat / hop) if clear > 0.25 else []
             marks["comes back"] = min(len(back[key]) / 2, 1.0) * min(bars / 1.5, 1.0)        # a short scrap comes back by luck
             one, two = _bar(song, a), _bar(song, b)
             marks["hook"] = float(any(min(two, h1) - max(one, h0) > 0.5 * (two - one) for h0, h1 in hooks))
-            if back[key]:
-                why.append(f"comes back {len(back[key])} more times (bar {', '.join(f'{_bar(song, k * hop):.0f}' for k in back[key][:4])})")
+            why.append(f"returns {len(back[key])} more times (bar {', '.join(f'{_bar(song, k * hop):.0f}' for k in back[key][:4])})"
+                       if back[key] else "sung once")
             if marks["hook"]:
-                why.append("on the hook or chorus")
-            why += [said for mark, least, said in (("strong", 0.7, "sung strongly"), ("clear", 0.6, "clearly pitched"),
-                                                   ("clean", 0.6, "no music leaking round it")) if marks[mark] >= least]
-            why.append(f"{bars:.1f} bars")
-            why.append("starts on or just before a beat" if marks["on the beat"] == 1 else "starts between beats")
-            out.append({"from": round(one, 3), "to": round(two, 3), "start": round(_bar(song, start), 3),
+                why.append("in a chorus or on the hook")
+            if piece := _sentence(spoken, one, two):
+                why.append(piece)
+            why += [said for mark, least, said in (("clean", 0.6, "no music leaking round it"), ("steady", 0.6, "steady notes to chop"),
+                                                   ("strong", 0.7, "sung strongly")) if marks[mark] >= least]
+            why.append(f"{bars:.1f} bars" + (f", sits in {fits}" if fits else ""))
+            if a in short or b in short:
+                why.append("an end is at a short breath of a singer who hardly stops: hear that no word is cut")
+            why.append({1.0: "starts on the beat", 0.5: "starts on the \"and\" of a beat", 0.0: "starts off the eighths"}[marks["on the beat"]])
+            out.append({"from": round(one, 3), "to": round(two, 3), "start": round(_bar(song, start), 3), "words": words_in(song, one, two),
+                        "hook": bool(marks["hook"]), "returns": len(back[key]),
                         "score": round(sum(WEIGHTS[k] * v for k, v in marks.items()), 2), "why": why})
     return out
 
 
-HEARD = "loops_heard.json"     # in the song folder: what a listener made of the candidates
+HEARD = "loops_heard.json"     # in the song folder: how many of a line's timed words a listener made out
 
 
-def _ears(song) -> list[dict]:
+def sentences(song) -> list[tuple[float, float]]:
+    """Where each sentence of the text stands, in song bars: the lyric lines of ``structure.json``; without them the words
+    parted at a full stop, a question or exclamation mark, or half a second of quiet; [] where the folder has no words."""
+    data = section_file.read(song.folder) if song.folder else None
+    found = [(line["start_s"], line["end_s"]) for s in (data or {}).get("sections", []) for line in s["lines"]]
+    if not found:
+        open_ = False
+        for w in voice.words_of(song.folder) or [] if song.folder else []:
+            if open_ and w["start"] - found[-1][1] < 0.5:
+                found[-1] = (found[-1][0], w["end"])
+            else:
+                found.append((w["start"], w["end"]))
+            open_ = not w.get("word", "").strip().endswith((".", "?", "!"))
+    return [(_bar(song, voice._s(a)), _bar(song, voice._s(b))) for a, b in sorted(found)]
+
+
+def _sentence(spoken: list, a: float, b: float) -> str:
+    """Whether song bars ``a`` to ``b`` hold whole sentences; "" where none is known there."""
+    inside = [(x, y) for x, y in spoken if min(y, b) - max(x, a) > 0.1]
+    if not inside:
+        return ""
+    return "a piece of a sentence" if any(x < a - 0.1 or y > b + 0.1 for x, y in inside) else "whole sentences" if len(inside) > 1 else "a whole sentence"
+
+
+def words_in(song, a: float, b: float) -> str:
+    """The timed words sung between song bars ``a`` and ``b``; "" where the folder has none."""
+    found = voice.words_of(song.folder) if song.folder else None
+    return " ".join(w["word"].strip() for w in found or []
+                    if a <= _bar(song, voice._s((w["start"] + w["end"]) / 2)) < b and w.get("word", "").strip())
+
+
+def _plain(text: str) -> list[str]:
+    return re.sub(r"[\W_]+", " ", text.lower()).split()
+
+
+def heard(song, said: list[dict]) -> list[dict]:
+    """What a listener made out in ``ranked``'s lines, ``[{"from", "to", "words"}]``: counted against the timed words and kept.
+    It only says whether a line is intelligible; it orders nothing."""
+    out = []
+    for row in said:
+        want, got = _plain(words_in(song, row["from"], row["to"])), _plain(row["words"])
+        same = sum(m.size for m in difflib.SequenceMatcher(None, want, got, autojunk=False).get_matching_blocks())
+        out.append({"from": float(row["from"]), "to": float(row["to"]), "of": len(want), "made_out": same})
+    (song.folder / HEARD).write_text(json.dumps(out), encoding="utf-8")
+    return out
+
+
+def _intelligible(song, line: dict) -> str | None:
     path = song.folder / HEARD if song.folder else None
-    return json.loads(path.read_text(encoding="utf-8")) if path and path.is_file() else []
-
-
-def _said(line: dict, ears: list[dict]) -> float:
-    return next((e["score"] for e in ears if abs(e["from"] - line["from"]) < 0.1 and abs(e["to"] - line["to"]) < 0.1), 0.0)
-
-
-def heard(song, scores: list[dict]) -> None:
-    """Keep what a listener made of ``ranked``'s lines: ``[{"from", "to", "score"}]``, higher is better, 0 as if unheard.
-    From then on ``ranked`` offers them in that order, its own score settling ties."""
-    (song.folder / HEARD).write_text(json.dumps([{k: float(s[k]) for k in ("from", "to", "score")} for s in scores]), encoding="utf-8")
+    for row in json.loads(path.read_text(encoding="utf-8")) if path and path.is_file() else []:
+        if abs(row["from"] - line["from"]) < 0.1 and abs(row["to"] - line["to"]) < 0.1 and row["of"]:
+            return f"a listener made out {row['made_out']} of its {row['of']} words"
+    return None
 
 
 def ranked(song, material=None, n: int = 3) -> list[dict]:
-    """The ``n`` best lines that share no more than a quarter with a better one, best first: by what a listener made of them
-    (``heard``), then by their own score."""
+    """The ``n`` best lines that share no more than a quarter with a better one, best first. Among lines within ``TIE`` of
+    the best left, one of the hook or chorus goes first, then the one that returns most often."""
     if "_producer_lines" not in song.__dict__:
         song.__dict__["_producer_lines"] = lines(song, material)
-    ears = _ears(song)
+    left = sorted(song.__dict__["_producer_lines"], key=lambda found: (-found["score"], found["from"]))
     out: list[dict] = []
-    for line in sorted(song.__dict__["_producer_lines"], key=lambda found: (-_said(found, ears), -found["score"], found["from"])):
+    while left and len(out) < n:
+        near = [line for line in left if line["score"] >= left[0]["score"] - TIE]
+        line = max(near, key=lambda found: (found["hook"], found["returns"], found["score"], -found["from"]))
+        higher = left[0]["score"] - line["score"]
+        left.remove(line)
         if all(min(line["to"], o["to"]) - max(line["from"], o["from"]) < 0.25 * (line["to"] - line["from"]) for o in out):
-            out.append(line)
+            notes = [_intelligible(song, line)]
+            if higher > 0:
+                notes.append(f"goes before a line scored {higher:.2f} higher: near enough, and this one "
+                             + ("is in the hook or chorus" if line["hook"] else "returns more often"))
+            out.append({**line, "why": [*line["why"], *filter(None, notes)]})
+    return out
+
+
+def pieces(song, line: dict, n: int = 3, material=None) -> list[dict]:
+    """Up to ``n`` one-bar pieces: first the best inside ``line``, then the best elsewhere that do not overlap it; two-bar
+    ones where the singer never stops within a bar."""
+    ranked(song, material, n=1)                                                       # reads the lines once
+    every = song.__dict__["_producer_lines"]
+    longest = next((most for most in PIECE if any(p["to"] - p["from"] <= most for p in every)), 0)
+    short = sorted((p for p in every if p["to"] - p["from"] <= longest),
+                   key=lambda p: (not p["from"] >= line["from"] - 0.05 or not p["to"] <= line["to"] + 0.05, -p["score"], p["from"]))
+    out: list[dict] = []
+    for p in short:
+        if all(min(p["to"], o["to"]) - max(p["from"], o["from"]) < 0.25 for o in out):
+            out.append(p)
         if len(out) == n:
             break
     return out
@@ -163,7 +254,7 @@ def _chop(song, bar: float, beats: float) -> dict:
 
 
 def _answer(material, drop: float, length: int) -> dict | None:
-    """What answers the singer in "call and answer": the song's own hook as it was recorded, else the hook on a recorded
+    """What answers the singer in "answered by the hook": the song's own hook as it was recorded, else the hook on a recorded
     instrument; None when there is neither (a synth lead does not answer)."""
     tune = (getattr(material, "tunes", None) or {}).get("hook")
     spots = [drop + (2 * k + 1) * length for k in (0, 1)]
@@ -208,19 +299,40 @@ def shapes(song, line: dict, drop: float = 33, material=None, bars: int = 8, var
     def takes(at: float, one: float, two: float) -> dict:
         return {"take": [round(one, 3), round(two, 3)], "at": round(max(at + lead, 1), 3), "fade": [0.05, 0.25]}
 
-    begins = [_bar(song, o) for o in onsets if song.at(a) < o < song.at(b)]
-    inner = [m for m in voice.cut_points(song) if a + 0.4 < m < b - 0.4] or [m for m in begins if a + 0.4 < m < b - 0.4]
+    said = voice.words(song)
+    between = [_bar(song, (end + next_) / 2) for (_, end), (next_, _) in zip(said, said[1:]) if next_ > end]
+    inner = [m for m in voice.cut_points(song) + between if a + 0.4 < m < b - 0.4]            # a half ends in a pause, or it is not made
     out: dict = {}
 
-    halves = [takes(drop, a, b), takes(drop + length, a, b)]
+    halves = [takes(drop, a, b), takes(drop + length, a, b)]                   # whole, whole; then the first half twice
     if inner:
         middle = min(inner, key=lambda m: abs(m - (a + b) / 2))
         half = max(math.ceil(middle - down - 0.25), 1)
         halves += [takes(drop + 2 * length + k * half, a, middle) for k in (0, 1)]
     out["whole then halved"] = {"tracks": [{**track, "play": halves}], "chops": {}}
 
+    def sung(plays: list) -> dict:
+        return {"tracks": [{**track, "play": plays}], "chops": {}}
+
+    marks = voice.breaks(song, LONGEST)
+    on = max((m for m in marks if b - 0.05 <= m <= a + STRAIGHT), default=b)          # the singer sings on, in order
+    out["straight"] = sung([takes(drop, a, on)])
+    if one := pieces(song, line, material=material):
+
+        def piece(at: float, p: dict) -> dict:
+            own = math.floor(p["start"] + 0.25)
+            return {"take": [p["from"], p["to"]], "at": round(max(at + p["from"] - own, 1), 3), "fade": [0.05, 0.25]}
+
+        every = 2 * max(1, round(one[0]["to"] - one[0]["from"]))                       # one sung, one free: A A B C
+        call = [one[0], one[0], one[min(1, len(one) - 1)], one[-1]]
+        out["call and answer"] = sung([piece(drop + every * k, p) for k, p in enumerate(call[:8 // every])])
+        out["every 8 bars"] = sung([piece(drop + 8 * k, one[0]) for k in (0, 1)])
+        out["turn"] = sung([piece(drop + 7, one[0])])                                  # the only voice of an instrumental drop
+        if drop >= 2:
+            out["pickup"] = sung([piece(drop - 1, one[0])])
+
     if answer := _answer(material, drop, length):
-        out["call and answer"] = {"tracks": [{**track, "play": [takes(drop + 2 * k * length, a, b) for k in (0, 1)]}, answer], "chops": {}}
+        out["answered by the hook"] = {"tracks": [{**track, "play": [takes(drop + 2 * k * length, a, b) for k in (0, 1)]}, answer], "chops": {}}
 
     beat = 60.0 * voice.RATE / song.bpm
     strong = sorted((o for o in onsets if song.at(a) <= o < song.at(b) - beat / 2),
@@ -267,15 +379,14 @@ def lower(track: dict, semitones: int = -4, level: float = -10.0) -> dict:
 
 def tool(material, line: int = 0, shape: str = "", drop: float = 33, bars: int = 8, variant: int = 0) -> str:
     """The song's best lines for a drop, with reasons (no arguments); with line (1, 2, 3...) and shape ("whole then halved",
-    "call and answer", "chopped syllables", "held word", "build"): the tracks and chops to put into the score, drop at remix
+    "straight", "call and answer", "every 8 bars", "turn", "pickup", "answered by the hook", "chopped syllables", "held
+    word", "build"): the tracks and chops to put into the score, drop at remix
     bar drop; a build is bars (4, 8, 16) long and comes in variant 0 or 1 (give the second build the other one)."""
-    found = ranked(material.song, material, n=max(int(line), 4))
+    found = ranked(material.song, material, n=max(int(line), 5))
     if not found:
         return "no line of this song can be looped: nobody breathes inside a singable length"
     if not line:
-        rows = [f"{k}. song bars {f['from']:g} to {f['to']:g} (score {f['score']:g}): {'; '.join(f['why'])}" for k, f in enumerate(found, 1)]
-        return "LINES FOR A DROP, best first (a take of these cuts no word)\n" + "\n".join(rows) + \
-            "\nAsk again with line, shape (" + ", ".join(SHAPES) + ") and drop."
+        return numbering(material.song) + "\n" + table(found) + "\nAsk again with line, shape (" + ", ".join(SHAPES) + ") and drop."
     if not 1 <= int(line) <= len(found):
         raise ValueError(f"line is 1 to {len(found)}")
     made = shapes(material.song, found[int(line) - 1], float(drop), material, int(bars), int(variant))
@@ -284,8 +395,19 @@ def tool(material, line: int = 0, shape: str = "", drop: float = 33, bars: int =
     return json.dumps(made[shape], separators=(",", ":"))
 
 
-QUESTIONS = {"complete": "Does this loop feel complete, or cut off?", "word": "Is any word broken?",
-             "drop": "Which of these would you put in the drop?", "voice": "Is the voice clearer in one of these, or damaged?"}
+QUESTION = "Which words do you hear in this clip? Write only the words."
+
+
+def numbering(song) -> str:
+    """How this part counts song bars, in one line: others count from 0."""
+    return f"Song bars count from 1: bar 1 starts {song.beat0 / voice.RATE:.3f} s into the song's file."
+
+
+def table(found: list[dict], words: bool = True) -> str:
+    """Lines as the producer reads them, the words first; ``words`` False: without them, for a log that others see."""
+    return "LINES FOR A DROP, best first (a take of these cuts no word); choose by the words\n" + "\n".join(
+        f"{k}. " + (f"\"{f.get('words') or '(no timed words)'}\" " if words else "") + f"song bars {f['from']:g} to {f['to']:g} (score {f['score']:g}): {'; '.join(f['why'])}"
+        for k, f in enumerate(found, 1))
 
 
 def _on_a_beat(material, bpm: float, part: dict, bars: int):
@@ -302,14 +424,15 @@ def _on_a_beat(material, bpm: float, part: dict, bars: int):
 
 
 def listening(material, bpm: float, n: int = 4) -> dict:
-    """What a listener needs to order the lines and judge the cleaning, made here from the song: ``{"lines": [{"line", "from",
-    "to", "drop", "build"}], "voice": [(untouched, cleaned)], "questions", "rate"}``. Each clip is 8 bars on a plain beat
-    at ``bpm``; each voice pair is 8 bars at the song's own tempo at one loudness (ask in both orders)."""
+    """Clips for an ear, made here from the song: ``{"lines": [{"line", "from", "to", "words", "drop", "build"}], "voice":
+    [(untouched, cleaned)], "question", "rate"}``. Each line clip is 8 bars on a plain beat at ``bpm``; each voice pair is 8
+    bars at the song's own tempo at one loudness. ``question`` is the only one a listening model may be asked (what words it
+    hears; ``heard`` counts them); preference is the owner's."""
     song = material.song
     lines = []
     for k, line in enumerate(ranked(song, material, n=n), 1):
         made = shapes(song, line, drop=9, material=material)
-        row = {"line": k, "from": line["from"], "to": line["to"]}
+        row = {"line": k, "from": line["from"], "to": line["to"], "words": line.get("words", "")}
         for kind, shape, start in (("drop", "whole then halved", 9), ("build", "build", 1)):
             part = made.get(shape)
             if not part:
@@ -327,4 +450,21 @@ def listening(material, bpm: float, n: int = 4) -> dict:
         raw, new = (voice.take(song, "voice", a, a + 8, song.bpm, raw=flag) for flag in (True, False))
         level = np.sqrt(np.mean(np.square(raw))) / (np.sqrt(np.mean(np.square(new))) + 1e-12)
         pairs.append((raw, (new * level).astype(np.float32)))
-    return {"lines": lines, "voice": pairs, "questions": dict(QUESTIONS), "rate": voice.RATE}
+    return {"lines": lines, "voice": pairs, "question": QUESTION, "rate": voice.RATE}
+
+
+def main(argv: list[str]) -> int:
+    words = "--no-words" not in argv
+    argv = [a for a in argv if a != "--no-words"]
+    if len(argv) != 1:
+        print("python -m djai.lean.producer.voice_loops SONG_FOLDER [--no-words]")
+        return 2
+    from . import material
+
+    m = material.load(argv[0])
+    print(numbering(m.song) + "\n" + table(ranked(m.song, m, n=5), words))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

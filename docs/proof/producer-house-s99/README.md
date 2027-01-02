@@ -1,100 +1,117 @@
-# Vocal house on store song 99, by the owner's rules of 1 January 2027 (DJAI-701 to 705)
+# Vocal house on store song 99 (1 January 2027; DJAI-701 to 705, 711)
 
-A score written by hand in house's piano variant (no paid model planned it), rendered and checked on the joined producer
-tree (`claude/producer-join-20270101` at `c7f551a7`). **Measured. Heard only by a listening model. No person has heard it.**
-The audio is not in Git; `score.json` renders it again. The first version of 1 January (168 bars, sung line only, piano
-stabs) is in this folder's history and is replaced.
+A score written by hand in house's piano variant, no paid model. **Measured. No person has heard it.** The audio is not in
+Git; `score.json` renders it again. `checks.json` holds the check lines of this render.
 
-- `score.json`: numbers, chord names, sound names and times of takes. No note of the song's melody.
-- `checks.json`: the check lines of this render, as `checks.check` wrote them.
+Rendered on the join at `c7f551a7` with the devices (`9908fbee`, the widener), standards (`46e9260b`) and voice (`07508f5e`)
+commits laid on top. **The score needs the widener**: it will not render on a tree without the devices commit.
+`score.json`: numbers, chord names, sound names and times of takes; no note of the song's melody.
 
-## The plan of the whole song (made before the score)
+## The plan of the whole song
 Song 99: 124 BPM, D minor; sung almost throughout, with one instrumental break of 14 bars (song bars 76.5 to 90.3) whose
-figure comes back after 6 bars. Remix: 125 BPM (the human remix's tempo), 160 bars (5:07), the singer at his own pitch.
+figure comes back after 6 bars. Remix: 125 BPM, 176 bars (5:38), the singer at his own pitch, the song's order kept.
 
 | Remix bars | Section | What plays |
 |---|---|---|
 | 1-16 | intro | kit; from bar 9 the song's own opening instruments, filtered, and held piano chords |
-| 17-48 | verse | the singer (song 12.5-44.5) over the song's own instruments, held piano; bass from bar 33 |
-| 49-56 | build | the most repeated sung line whole, then a bar, half a bar, a beat; clap roll; one silent beat |
-| 57-72 | drop 1 | **the song's recorded instrumental hook** (song 77-89, 77-81), new kit, bass, piano chords |
-| 73-80 | break | the singer comes back (song 90.25 on) with the song's instruments, no kick |
-| 81-104 | verse | the singer (to song 121.75) over a soft kick; bass from bar 89 |
-| 105-120 | chorus | the singer (song 121.75-136.5), piano answering at the end of each bar |
-| 121-128 | build | as the first |
-| 129-144 | drop 2 | the recorded hook again; in bars 137-144 short chops of the singer answer it |
-| 145-160 | outro | drums only at the end, for the DJ |
+| 17-48 | verse | the singer (song 12.5-44.5) over the song's own instruments, held piano, a light bass |
+| 49-56 | build | the most repeated sung line whole, then cut shorter and shorter; clap roll; the lows leave step by step |
+| 57-72 | drop 1 | **the song's recorded instrumental hook** (song 77-89, 77-81), kit, bass, piano chords |
+| 73-88 | chorus | the second half of the first chorus (song 60.5-76.4), piano answering |
+| 89-96 | break | the singer comes back (song 90.35 on), no kick, the bass stays |
+| 97-120 | verse | the singer (to song 121.75) over a soft kick and bass |
+| 121-136 | chorus | the singer (song 121.75-136.5), piano answering |
+| 137-144 | build | as the first |
+| 145-160 | drop 2 | the recorded hook again; in bars 153-160 short chops of the singer answer it |
+| 161-176 | outro | drums for the DJ |
 
-Rules and how they are met:
-- **The drop's tune** is the song's own recording (its instrumental stem over the break). No synth or piano plays a tune.
-- **Piano** (`keys.house_piano`): chords and answers only.
-- **Swing:** the song's drum part has its off sixteenths 6 to 11 ms late (median; 0.8 and 0.3 ms on the beats and halves);
-  hat, shaker, percussion, ride and piano take swing 0.08.
-- **Drums:** `kit.house_*` of the hits builder.
-- **Lyrics:** all 11 distinct sung lines (below).
+- **The drop's tune** is the song's own recording; no synth or piano plays a tune. **Piano** plays chords and answers only.
+- **On the recording**: EQ and the widener only.
+- **Swing**: the song's off sixteenths lie 6 to 11 ms late (median); hat, shaker, percussion, ride and piano take 0.08.
 
-## The distinct lines, by bar (no text)
-Lines were grouped by hand from the word transcriber's phrases; a credit line it invented at song bar 90 is left out.
+## The lines kept: 75 % (`voice_plan.share`, the voice builder's one count)
+**The earlier version of this page said "all 11 distinct lines". That was my own grouping by eye and it was wrong: by the
+agreed measure that version kept 60 %, under the owner's 70 %.** The chorus in bars 73-88 was added for this.
+`share` finds 25 distinct lines and weighs each by its length. No text here.
 
-| Line | First sung (song bar) | First heard (remix bar) |
-|---|---|---|
-| 1 | 12.6 | 16.6 |
-| 2 | 14.6 | 18.6 |
-| 3 | 17.6 | 21.6 |
-| 4 | 20.6 | 24.6 |
-| 5 | 22.6 | 26.6 |
-| 6 (most repeated) | 25.6 | 29.6 |
-| 7 | 90.4 | 72.4 |
-| 8 | 95.5 | 77.5 |
-| 9 | 98.5 | 80.5 |
-| 10 | 106.6 | 88.6 |
-| 11 | 116.6 | 98.6 |
+| Line | First sung (song bar) | Bars | Times sung | Kept | Heard from (remix bar) |
+|--:|--:|--:|--:|--:|--|
+| 1 | 3.0 | 1.1 | 1 | 0 % | - |
+| 2 | 4.6 | 2.3 | 2 | 0 % | - |
+| 3 | 7.6 | 1.6 | 1 | 0 % | - |
+| 4 | 11.4 | 2.7 | 2 | 100 % | 32.6 |
+| 5 | 14.2 | 3.0 | 3 | 100 % | 18.2 |
+| 6 | 17.5 | 2.8 | 4 | 100 % | 21.5 |
+| 7 | 20.6 | 1.7 | 1 | 100 % | 24.6 |
+| 8 | 36.6 | 4.9 | 1 | 100 % | 40.6 |
+| 9 | 44.6 | 1.8 | 1 | 0 % | - |
+| 10 | 46.6 | 3.9 | 3 | 100 % | 124.5 |
+| 11 | 50.5 | 2.0 | 2 | 96 % | 49 (the build's line) |
+| 12 | 60.5 | 4.9 | 1 | 100 % | 73.0 |
+| 13 | 65.6 | 7.9 | 1 | 100 % | 78.1 |
+| 14 | 73.6 | 3.1 | 1 | 95 % | 86.1 |
+| 15 | 90.3 | 5.2 | 1 | 100 % | 88.3 |
+| 16 | 95.5 | 11.0 | 2 | 100 % | 93.5 |
+| 17 | 106.5 | 2.0 | 1 | 100 % | 104.5 |
+| 18 | 108.5 | 3.0 | 1 | 100 % | 106.5 |
+| 19 | 111.7 | 2.8 | 1 | 100 % | 109.7 |
+| 20 | 114.5 | 2.0 | 1 | 100 % | 112.5 |
+| 21 | 116.5 | 3.0 | 1 | 100 % | 114.5 |
+| 22 | 121.8 | 2.4 | 1 | 100 % | 121.8 |
+| 23 | 128.6 | 7.9 | 1 | 100 % | 128.6 |
+| 24 | 136.5 | 6.9 | 1 | 0 % | - |
+| 25 | 143.6 | 11.3 | 1 | 0 % | - |
 
-Counted by single words instead, the takes hold 68 of 102 distinct transcribed words (67 %) with exact spelling and 86 %
-when near spellings of the same word count (the transcriber writes a repeated line differently each time). Both are
-counts of a speech model's output, not of the lyric sheet.
+## Width and the 2 to 8 kHz band, before and after
+"Before" is the score pushed earlier the same day (`01d9b549`), "after" this one, both rendered on the same tree and
+measured by the same code the 243 released recordings were measured with (`passage.figures`; their loud passages, mostly
+pop, not sorted by style). What changed: the devices' finishes on piano, hats, shaker, ride and clap; the widener and a
+high shelf on the two takes of the song's instruments; the hook lifted 6.5 dB (the lead's rule); a little more room and
+echo on the voice; and the structure above.
 
-## Checks
-36 ok, 6 unsure, **0 faults**, 2 not measured (`tune`: no instrument plays a tune, on purpose; `old_drums_trace`: blind on
-this song, `old_drums` on the takes found none). Master -10.1 LUFS (the score asks -9), true peak -1.1 dBTP. The singer is
-found in 96 % of the 77 bars that should have him, within 4 ms of place; drums within 8 ms of the grid; the new instruments
-+4 cents (as the singer); no lead or chord covers the voice in 80 sung bars; drop 1 is +2.7 in strength over the chorus
-with the singer left out.
+**Left against right** (1 is mono). Releases, 10th / 50th / 90th percentile: 0.53 / 0.74 / 0.95.
 
-The six unsure: `energy_sections` (drops -1.0 against the original's strongest 8 bars), `energy_curve` (build 1 measures
-under verse 2), `kick_key` (kick at 50 Hz, 1.6 semitones off), `tone` (200 Hz in the drops 3 dB leaner than the leanest of
-four human remixes), `loudness`, `second_drop` (differs by 2.4 dB).
+| | Drop 1 | Drop 2 | Under the singer (chorus) | Verse 1 |
+|---|--:|--:|--:|--:|
+| Before | 0.88 | 0.89 | 0.92 | 0.94 |
+| After | 0.72 | 0.72 | 0.89 | 0.92 |
 
-## Beside the human remix of song 99
-Whole mix of 8 bars, measured by `drum_judge.measure` as `docs/research/producer/remix-parts.json` measured the human one
-(drop: its bars 103-110; under the singer: its bars 140-147). Parts are not set side by side: theirs went through our
-splitter, which moves the kick's low end into another part, and ours are the rendered tracks.
+The drops now sit at the releases' middle. **Under the singer it hardly moved**: inside their range, still narrow. The
+releases are measured on loud passages, not on sung passages, and none was measured for width band by band.
 
-| | Drop, ours | Drop, human | Under singer, ours | Under singer, human |
-|---|---|---|---|---|
-| Peak over RMS, dB | 9.0 | 8.3 | 10.1 | 8.5 |
-| Side against middle, under 120 Hz | -44 | -12 | -38 | -20 |
-| 120-500 Hz | -11 | -5 | -10 | -6 |
-| 500 Hz-2 kHz | -5 | -3 | -12 | -4 |
-| 2-8 kHz | -4 | -2 | -13 | -5 |
-| over 8 kHz | -1 | -1 | -2 | -1 |
-| Third octaves 40 Hz-12.8 kHz, mean difference | 2.7 | | 2.4 | |
+**Third octaves, 2 to 8 kHz**, dB against the passage's whole power:
 
-Where it differs most: ours is 4 to 5 dB leaner at 200-400 Hz and 3 to 6 dB at 2-8 kHz in the drop, 4 dB heavier at 50 Hz,
-and clearly narrower, above all under the singer. These are differences from one remix, not faults by themselves.
+| kHz | 2.0 | 2.5 | 3.2 | 4.0 | 5.1 | 6.4 | 8.1 |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| releases p10 | -20.1 | -20.9 | -21.8 | -23.0 | -25.4 | -25.4 | -26.6 |
+| releases p50 | -17.2 | -17.5 | -17.8 | -19.5 | -21.9 | -21.9 | -22.6 |
+| releases p90 | -14.7 | -14.7 | -14.4 | -16.2 | -18.4 | -18.4 | -19.0 |
+| drop 1 before | **-21.6** | -20.3 | **-22.3** | **-24.3** | -24.3 | -24.1 | -25.2 |
+| drop 1 after | -19.3 | -17.1 | -18.2 | -20.5 | -22.1 | -22.7 | -24.0 |
+| chorus before | -17.6 | -19.4 | -17.8 | -21.2 | -23.2 | -24.6 | -24.9 |
+| chorus after | -16.3 | -18.3 | -16.5 | -20.1 | -22.6 | -24.4 | -24.5 |
 
-## What was asked of a listening model, and why none of it is proof
-The `qwen` listener (16 kHz mono clips, every comparison in both orders, about US$0.32 by token counts, not a bill) failed the
-lead's exam on 1 January on whole remixes and on drums. Its answers are kept here as a record of what was asked. **None of
-them shows that the remix is any good or that the song is recognised.**
-- The original, before the score: named the instruments and the break's "hook"; got the tempo wrong once and could not tell
-  chorus from verse.
-- The drop: the recorded hook and a chopped-singer candidate, each beside the original's break ("same song?"). The recorded
-  hook was chosen; the owner's rule asks for it anyway (DJAI-702).
-- The finished remix: "same song?" at drop 1, verse, chorus and drop 2; "is the singer in front?"; "does the drop hit?";
-  "is the song recognised in the hook?" (this one turned with the order of the question); style; sudden cuts.
+Bold: under the releases' 10th percentile. After, every band is inside p10-p90; most are still under the middle.
+
+## Checks and the standards
+**44 ok, 10 unsure, 1 fault, 3 not measured** (before, on the same tree: 42, 9, 4, 3). Master -9.8 LUFS.
+- **The one fault, `motif`**, says the drops have no lead or riff. The check counts only a lead played by a sound; the drop's
+  lead here is a take of the song's recording, which it does not look at. To the checks' owner.
+- Fixed since before: `low_runs` (bass under the singer and in the break), `kick_sound` (kick tuned to 55 Hz), `builds`
+  (the lows leave step by step).
+- Unsure: `energy_sections`, `voice_time` (the added chorus starts two beats off the song's bar lines), `tone` (504 Hz in
+  the drops 4 dB over the fullest of four human remixes), `balance` (piano lower than the style in the drops, singer
+  higher), `second_drop`, `source` (nothing above 15.8 kHz in the recording), and `pads`, `mangled`, `glue`, `throws`
+  (steps this score does not take).
+- The standards (`standards.judge`) still report: **a hit loses 4.7 dB of attack between the tracks and the mix (1 allowed;
+  it was 7.6)**, the quiet chop answers in drop 2 count as a hidden voice (6 bars), and drop 2 is 0.06 LU under the range's
+  floor. The first is the largest thing left: the master is still squashing the hits.
+
+## What was asked of a listening model
+On the earlier version only, and not on this one. The `qwen` listener failed the lead's exam on 1 January on whole remixes
+and on drums, so its answers prove nothing and none is quoted here. About US$0.32 by token counts was spent, not a bill.
 
 ## What is left
-- A person's ears.
-- Width and the 200-400 Hz and 2-8 kHz leanness against the human remix.
-- The chords are an estimate from the material; `pitch_clash` found little (5 %), which is not the same as their being right.
+- A person's ears. None of the above says it sounds good.
+- The attack the master takes from the hits; width under the singer.
+- The chords are an estimate from the material; `pitch_clash` found little, which is not the same as their being right.

@@ -1,0 +1,28 @@
+{
+ "pack": "inst_tranh_trem",
+ "title": "VCSL dan tranh, tremolo",
+ "page": "https://github.com/sgossner/VCSL",
+ "base": "https://raw.githubusercontent.com/sgossner/VCSL/7f9e4b50cf48d03092cbcb8091c77bc67cd81409/",
+ "license": "CC0-1.0",
+ "license_url": "https://github.com/sgossner/VCSL/blob/7f9e4b50cf48d03092cbcb8091c77bc67cd81409/LICENSE",
+ "evidence": "This collection is under a Creative Commons 0 license.",
+ "credit": "",
+ "files": {
+  "dantranh_trem/047_v1_r1.wav": {"from": "Chordophones/Zithers/Dan Tranh/Tremolo/B1_Trem_1.wav", "sha256": "9bcff61cedfe09ad34c5a4c5e924524124cd336fde13ecbb841de21f6b75284f", "bytes": 1777607},
+  "dantranh_trem/059_v1_r1.wav": {"from": "Chordophones/Zithers/Dan Tranh/Tremolo/B2_Trem_1.wav", "sha256": "7a0437a1911cebdc212500da927c1bdd0674e31439704ba6c928d93b27e47ce7", "bytes": 1749689},
+  "dantranh_trem/071_v1_r1.wav": {"from": "Chordophones/Zithers/Dan Tranh/Tremolo/B3_Trem_1.wav", "sha256": "2e154748d02a8fd2787d47444d2d85a3f7be55a6ae9ed0ff19bf9e1bc211fd8c", "bytes": 1823528},
+  "dantranh_trem/083_v1_r1.wav": {"from": "Chordophones/Zithers/Dan Tranh/Tremolo/B4_Trem_1.wav", "sha256": "c612667f61131be6642c514b47082703275647c713f467f94c86f617bf8935c0", "bytes": 1430399},
+  "dantranh_trem/049_v1_r1.wav": {"from": "Chordophones/Zithers/Dan Tranh/Tremolo/C#2_Trem_1.wav", "sha256": "2a20dc02da1402ff921f98617c1a7d168343baa6e2c7aa1fe6317b941f365f04", "bytes": 1822730},
+  "dantranh_trem/061_v1_r1.wav": {"from": "Chordophones/Zithers/Dan Tranh/Tremolo/C#3_Trem_1.wav", "sha256": "f75d55024a01ec639da4b4538094cef36779fe66403f34f19ec2880578b9e0b5", "bytes": 1624274},
+  "dantranh_trem/073_v1_r1.wav": {"from": "Chordophones/Zithers/Dan Tranh/Tremolo/C#4_Trem_1.wav", "sha256": "232d1f8693c13993733effa7dd250b23a0b8f9aa8eaf809f69ed3036182b71a7", "bytes": 1327742},
+  "dantranh_trem/051_v1_r1.wav": {"from": "Chordophones/Zithers/Dan Tranh/Tremolo/D#2_Trem_1.wav", "sha256": "e523068811faecb5ecb74e9ab01357664461d97e51a372ba0fe8e75ef67bcd7f", "bytes": 1682456},
+  "dantranh_trem/063_v1_r1.wav": {"from": "Chordophones/Zithers/Dan Tranh/Tremolo/D#3_Trem_1.wav", "sha256": "28c558c543099992388ea0addb4334157f49eefeabd9741624527ab875ddef6e", "bytes": 1685417},
+  "dantranh_trem/075_v1_r1.wav": {"from": "Chordophones/Zithers/Dan Tranh/Tremolo/D#4_Trem_1.wav", "sha256": "d2e51cae62fd131044339d3eca8e49f2eb451c0bf5b53459a7b30ab714d30f0d", "bytes": 1725296},
+  "dantranh_trem/054_v1_r1.wav": {"from": "Chordophones/Zithers/Dan Tranh/Tremolo/F#2_Trem_1.wav", "sha256": "348c9d0bcb874cb93b641f9632d0f363f381b1f64f8ab0b758c38c6bbd2ef9f2", "bytes": 1468031},
+  "dantranh_trem/066_v1_r1.wav": {"from": "Chordophones/Zithers/Dan Tranh/Tremolo/F#3_Trem_1.wav", "sha256": "01708c7a67ab05d4d5dfff15b59957678314312c70ee0354cf0aab380a501a95", "bytes": 1446056},
+  "dantranh_trem/078_v1_r1.wav": {"from": "Chordophones/Zithers/Dan Tranh/Tremolo/F#4_Trem_1.wav", "sha256": "e2a6c0d2c6c792a4626462f273d53b0b471245133a1b3586ea5e4cce131f31a8", "bytes": 1337576},
+  "dantranh_trem/056_v1_r1.wav": {"from": "Chordophones/Zithers/Dan Tranh/Tremolo/G#2_Trem_1.wav", "sha256": "834e188b9e35ecd93177b86b96f01faecdf0f9b6c69c29626acb660be6a6ff32", "bytes": 1680518},
+  "dantranh_trem/068_v1_r1.wav": {"from": "Chordophones/Zithers/Dan Tranh/Tremolo/G#3_Trem_1.wav", "sha256": "160acebee162b9197cb1c6249f06c03dae27a48829a765a8209f0010e41865d7", "bytes": 1488797},
+  "dantranh_trem/080_v1_r1.wav": {"from": "Chordophones/Zithers/Dan Tranh/Tremolo/G#4_Trem_1.wav", "sha256": "8f62fa7c2528faef765095ed783d6d0b82ee73a6369652164b720acf2f6bd8f9", "bytes": 1428269}
+ }
+}

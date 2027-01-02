@@ -51,6 +51,15 @@ def _band(x, rate, low=None, high=None, order=2):
     return sosfilt(butter(order, hz, kind, fs=rate, output="sos"), x, axis=0)
 
 
+def _bell(x: np.ndarray, rate: int, hz: float, gain_db: float, q: float) -> np.ndarray:
+    """A peaking filter (the usual biquad of the audio EQ cookbook), minimum phase."""
+    a, w = 10 ** (gain_db / 40), 2 * np.pi * hz / rate
+    alpha = np.sin(w) / (2 * q)
+    b = np.array([1 + alpha * a, -2 * np.cos(w), 1 - alpha * a])
+    den = np.array([1 + alpha / a, -2 * np.cos(w), 1 - alpha / a])
+    return sosfilt([[*(b / den[0]), *(den / den[0])]], x, axis=0)
+
+
 def align(layer: np.ndarray, ref: np.ndarray, rate: int, shift: float = 0.004, low: float = 40, high: float = 250) -> np.ndarray:
     """``layer`` (mono) moved by up to ``shift`` seconds, and turned over if need be, so that it adds to ``ref`` between
     ``low`` and ``high`` Hz over the first 60 ms."""
@@ -92,7 +101,7 @@ def _finish(x: np.ndarray, rate: int, seconds: float = 0.01) -> np.ndarray:
 
 def kick(values: dict, rate: int, rng: np.random.Generator, recorded: np.ndarray | None) -> np.ndarray:
     """One kick, mono. ``tune`` (Hz of the body), ``length`` (seconds), ``punch``, ``click``, ``drive`` (0 to 1);
-    ``harmonics`` (0 to 1) adds the note's second and third; ``sustain`` (0 to 1) holds the body level before it falls; ``late_ms`` and ``flip`` move and turn the whole hit, to
+    ``dip_db`` (0 to 9) takes from 150 to 500 Hz; ``harmonics`` (0 to 1) adds the note's second and third; ``sustain`` (0 to 1) holds the body level before it falls; ``late_ms`` and ``flip`` move and turn the whole hit, to
     line it up with a bass. ``recorded``: a recorded kick or bass drum, of which what lies over 110 Hz is laid in step with the body."""
     tune, length, punch, click = values["tune"], values["length"], values["punch"], values["click"]
     t = np.arange(int(max(length * 2.2, 0.05) * rate)) / rate            # to 45 dB under: nothing audible is cut
@@ -122,6 +131,8 @@ def kick(values: dict, rate: int, rng: np.random.Generator, recorded: np.ndarray
         x = x.copy()
         x[: len(layer)] += layer * np.exp(-t[: len(layer)] / (0.48 * length))
     x = saturate(x, 0.2 * values["drive"])
+    if dip := values.get("dip_db", 0.0):     # the low middle (150 to 500 Hz), where a kick crowds the tune; weight and click stay
+        x = _bell(x, rate, 260.0, -dip, 0.8)
     if click > 0:
         x = x + _click(x, t, click, rate, rng)
     x = _finish(x, rate)

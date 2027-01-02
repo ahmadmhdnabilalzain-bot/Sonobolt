@@ -154,7 +154,7 @@ tracks = [
      "play": over(tek, "intro", "beat back", "beat back 2", "outro") + over(ktek, "drop 1", "drop 2")},
     {"name": "hand claps", "sound": "clap.tight", "role": "percussion", "pan": 0.25, "level": -2,
      "play": [{"pattern": eight("percussion", "malfuf claps"), "from": a + 8, "to": b} for a, b in (d1, d2)]},
-    {"name": "riq", "sound": "perc.riq_jingle", "pan": 0.35, "level": -3, "play": over(eight("percussion", "riq"), "beat back 2", "drop 1", "drop 2")},
+    {"name": "jingles", "sound": "perc.jingles", "pan": 0.35, "level": -3, "play": over(eight("percussion", "riq"), "beat back 2", "drop 1", "drop 2")},
     {"name": "shaker", "sound": "shaker.bright", "role": "percussion", "pan": -0.3, "level": -3, "swing": 0.05,
      "play": over(eight("hats", "sixteenths"), *BEAT, "outro") + over(eight("hats", "light eighths"), "verse, no low end", "sung break")},
     {"name": "bass", "sound": "bass.festival", "duck": duck(10),
@@ -178,7 +178,7 @@ score = {
            {"kind": "crash", "at": d1[0] + 8}, {"kind": "downlifter", "from": SPAN["sung break"][0], "to": SPAN["sung break"][0] + 2},
            {"kind": "crash", "at": SPAN["sung break"][0]}, {"kind": "riser", "from": d2[0] - 4, "to": d2[0]},
            {"kind": "impact", "at": d2[0]}, {"kind": "crash", "at": d2[0]}, {"kind": "crash", "at": SPAN["outro"][0], "level": -4}],
-    "buses": {"drums": {"tracks": ["kick", "clap", "roll", "open hat", "closed hat", "darbuka doum", "darbuka tek", "hand claps", "riq", "shaker"],
+    "buses": {"drums": {"tracks": ["kick", "clap", "roll", "open hat", "closed hat", "darbuka doum", "darbuka tek", "hand claps", "jingles", "shaker"],
                         "strip": [{"kind": "clip", "relative": True, "ceiling_db": -12, "knee_db": 4}]},
               "low": {"tracks": ["bass"], "strip": [{"kind": "saturation", "drive_db": 5}, {"kind": "clip", "relative": True, "ceiling_db": -6, "knee_db": 3}]},
               "voice": {"tracks": ["voice"], "strip": [{"kind": "compressor", "ratio": 2.5, "threshold_db": -14, "attack_ms": 5},
@@ -190,7 +190,7 @@ score = {
 DOWN = [p for n in ("beat back", "beat back 2") for p in ([SPAN[n][0], -2, "hold"], [SPAN[n][1], -2], [SPAN[n][1], 0, "hold"])]
 DOWN += [[SPAN["outro"][0], -3, "hold"]]
 for t in tracks:
-    if t["name"] in ("kick", "clap", "open hat", "darbuka doum", "darbuka tek", "riq", "shaker", "bass"):
+    if t["name"] in ("kick", "clap", "open hat", "darbuka doum", "darbuka tek", "jingles", "shaker", "bass"):
         t["moves"] = {**t.get("moves", {}), "level": [[1, 0], *DOWN]}
 last = None
 for bar in range(1, TOTAL + 1):

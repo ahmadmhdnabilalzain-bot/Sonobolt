@@ -103,7 +103,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import forms, score
+from . import forms, score, sound_registry
 
 FOLDER = Path(__file__).parent / "styles"
 TAKES = {"straight": 1.0, "half": 2.0, "double": 0.5}     # the score's "stretch": remix bars a song bar
@@ -618,7 +618,7 @@ def manual(name: str, variant: str | None = None) -> str:
             f"A chord every {s.chords['every_bars'][0]:g} to {s.chords['every_bars'][1]:g} bars. Under a maqam: {s.chords['maqam']}",
             "Progressions: " + "; ".join("-".join(r) for r in s.chords.get("progressions", [])), "struck at [bar, step, length, velocity]"]
     out += [f"- \"{c.name}\"{_of_variant(c)}, {_energy(c.energy)}, {c.bars} bar(s): {[list(n) for n in c.notes]} {c.words}".rstrip() for c in s.chords["patterns"]]
-    out += ["", f"HOOK on {', '.join(s.hook['sounds'])}, octave {s.hook['octave']}: {s.hook['words']}", "", "ARRANGEMENTS (kind bars energy: roles)"]
+    out += ["", f"HOOK on {', '.join(dict.fromkeys(sound_registry.current(x) for x in s.hook['sounds']))}, octave {s.hook['octave']}: {s.hook['words']}", "", "ARRANGEMENTS (kind bars energy: roles)"]
     for a in s.arrangements:
         long = " (EXTENDED: only when a long DJ edit is asked for)" if a.extended else ""
         long += " (radio form: no mix-in or mix-out)" if a.form == "radio" else ""
@@ -968,8 +968,8 @@ def tool(material, mood: str = "", hand_drums: str = "") -> str:
 
 # ---------------------------------------------------------------- the finish a sound brings along
 FINISHES = Path(__file__).parent / "finishes.toml"
-_ORIENTAL = ("zither.", "string.qanun", "string.oud", "synth.pluck_wood", "synth.pluck_bright", "wind.", "reed.", "lute.", "fiddle.", "mizmar",
-             "strings.violin", "buzuq.")
+_ORIENTAL = ("zither.", "synth.pluck_wood", "synth.pluck_bright", "wind.", "reed.", "lute.", "fiddle.", "synth.reed_loud",
+             "strings.violin", "synth.pluck_metal")
 _KEYS = ("keys.", "piano.", "epiano.", "organ.")
 
 

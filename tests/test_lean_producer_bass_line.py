@@ -289,7 +289,7 @@ def bass_bands(style):
     song, _ = minor_song(7)
     song.facts = lambda: {"bars": song.bars, "parts": song.parts, "tunes": []}
     song.tunes, song.words, song.groove = {}, [], (0.0,) * 16
-    score = {**remix(song, kind="drop", bars=4, energy=1.0), "style": style, "bass_line": True}
+    score = {**remix(song, kind="drop", bars=4, energy=1.0), "style": style, "bass_line": {"level": False}}
     score["tracks"] = score["tracks"][:1]
     got = render.render(bass_line.written_out(score, song), song, bars=(1, 5))
     x = (got.tracks["bass line"] + got.tracks["bass line top"]).mean(axis=1)
@@ -304,3 +304,112 @@ def test_a_drop_has_overtones_in_the_bass_and_the_deep_style_fewer():
     assert -8.5 < club[0] < -3 and club[1] < -12
     assert -8.5 < house[0] < -3 and house[1] < club[1]           # rounder: less above the body
     assert afro[0] < club[0] - 3 and afro[1] < house[1]          # the deep kind
+
+
+@pytest.mark.parametrize("note", (28, 31, 36))
+def test_the_overtones_lay_no_third_or_seventh_on_the_singer(note):
+    song, _ = minor_song(note % 12)
+    top = bass_line.line(remix(song, bars=4), song)[0][1]
+    sound = sound_registry.sounds()[top["sound"]]
+    values = {**{k: p.default for k, p in sound.params.items()}, **top["values"]}
+    y = sound.make([sound_registry.Event(0, 2.0, note, 0.85, 0)], RATE, values)[int(0.3 * RATE):int(1.8 * RATE)].mean(1)
+    power = np.abs(np.fft.rfft(y * np.hanning(len(y)))) ** 2
+    f = np.fft.rfftfreq(len(y), 1 / RATE)
+    f0 = 440 * 2 ** ((note - 69) / 12)
+    at = {k: power[np.abs(f - k * f0) < 4].sum() for k in (2, 3, 4, 5, 7)}
+    assert at[3] > 0.05 * at[2]                              # still a bass with overtones
+    assert max(at[5], at[7]) < 1e-3 * at[2]
+
+
+# ---- the level step: the tool sets the bass's level from its own measure ----------------------------------------------
+
+def levels(score):
+    """``{remix bar: dB}`` the written level move of the bass tracks takes from that bar on."""
+    low, top = (t for t in score["tracks"] if t["name"].startswith("bass line"))
+    assert low["moves"] == top["moves"] and all(p[2:] in ([], ["hold"]) for p in low["moves"]["level"])
+    return {int(p[0]): p[1] for p in low["moves"]["level"]}
+
+
+def measured(monkeypatch, **got):
+    calls = []
+    monkeypatch.setattr(bass_line, "between_kicks", lambda score, rendered: got)
+    return calls, lambda score, material: calls.append(score)
+
+
+def two_sections():
+    song, _ = minor_song(0)
+    score = remix(song, bars=4, bass_line=True)
+    score["sections"] = [{"name": "a", "kind": "verse", "from": 1, "to": 3, "energy": 0.5},
+                         {"name": "b", "kind": "verse", "from": 3, "to": 5, "energy": 0.5},
+                         {"name": "rest", "kind": "outro", "from": 5, "to": 17, "energy": 0.2}]
+    return song, score
+
+
+@pytest.mark.parametrize("read_db, wanted", ((-12.9, 4.0), (-5.25, -5.0), (-9.5, 0.0), (-30.0, 6.0)))
+def test_each_section_is_turned_toward_the_released_range(monkeypatch, read_db, wanted):
+    song, score = two_sections()
+    calls, render = measured(monkeypatch, a=read_db, b=-9.5)
+    out, said = bass_line.levelled(bass_line.written_out({**score, "bass_line": {"level": False}}, song), song, render)
+    got = levels(out)
+    assert len(calls) == 1 and got[1] == pytest.approx(wanted, abs=0.05) and got[3] == pytest.approx(0.0, abs=0.05)
+    assert any(s.startswith("a:") and f"{wanted:+.1f} dB" in s for s in said)
+    assert sc.check(out, {"bars": song.bars, "parts": song.parts, "tunes": []}) == []
+
+
+def test_a_section_without_a_kick_is_read_whole_and_aimed_by_what_sounds_there(monkeypatch):
+    song, score = two_sections()
+    score["tracks"][0]["play"] = [{"pattern": "X...X...X...X...", "from": 1, "to": 3}]            # the kick leaves with section a
+    _, render = measured(monkeypatch, a=-9.5)
+    flat = bass_line.written_out({**score, "bass_line": {"level": False}}, song)
+    monkeypatch.setattr(bass_line, "_whole_section", lambda score, rendered, a, b: -18.4)
+    out, said = bass_line.levelled(flat, song, render)
+    assert levels(out)[3] == pytest.approx(-18.4 * 0 + (-15.0 + 18.4) / 0.85, abs=0.05)          # the singer alone: lighter
+    assert any(s.startswith("b:") and "singer alone" in s for s in said)
+    flat["tracks"].append({"name": "clap", "sound": "clap.tight", "play": [{"pattern": "....X.......X...", "from": 3, "to": 5}]})
+    out, said = bass_line.levelled(flat, song, render)
+    assert levels(out)[3] == pytest.approx(6.0)                                                  # a beat without a kick: -10
+    assert any(s.startswith("b:") and "drums without a kick" in s for s in said)
+
+
+def test_the_low_end_of_a_section_without_a_kick_is_read_whole():
+    t = np.arange(4 * 2 * RATE) / RATE
+    mix = (np.sin(2 * np.pi * 1000 * t) + 0.5 * np.sin(2 * np.pi * 49 * t)).astype(np.float32)
+    score = {"bpm": BPM, "bars": 4}
+    got = bass_line._whole_section(score, Played(np.stack([mix, mix], 1)), 1, 5)
+    assert got == pytest.approx(-7.0, abs=0.5)                                                   # 0.125 of 0.625
+
+
+def test_written_out_measures_once_for_a_score(monkeypatch):
+    song, score = two_sections()
+    calls, render = measured(monkeypatch, a=-12.9, b=-9.5)
+    monkeypatch.setattr(bass_line, "_render", render)
+    assert levels(bass_line.written_out(score, song))[1] > 3 and bass_line.written_out(score, song) and len(calls) == 1
+    flat = bass_line.written_out({**score, "bass_line": {"level": False}}, song)
+    assert len(calls) == 1 and all("moves" not in t for t in flat["tracks"])
+
+
+def test_a_score_that_cannot_be_played_keeps_its_bass_unlevelled(monkeypatch):
+    song, score = two_sections()
+
+    def broken(score, material):
+        raise RuntimeError("no audio")
+
+    out, said = bass_line.levelled(bass_line.written_out({**score, "bass_line": {"level": False}}, song), song, broken)
+    assert all("moves" not in t for t in out["tracks"]) and any("not levelled" in s for s in said)
+
+
+def test_the_last_bar_before_a_drop_is_left_without_bass():
+    song, _ = minor_song(0)
+    score = remix(song, bars=8)
+    score["sections"] = [{"name": "sung", "kind": "verse", "from": 1, "to": 5, "energy": 0.5},
+                         {"name": "drop", "kind": "drop", "from": 5, "to": 9, "energy": 1.0}]
+    score["bars"] = 16
+    song.figure = song.figure * 2
+    song.bars = 8
+    tracks, said = bass_line.line(score, song)
+    grid = sounding(tracks[0], 8)
+    assert grid[3 * 16:4 * 16] == [None] * 16 and grid[2 * 16] is not None and grid[4 * 16 + 2] is not None
+    assert any("before the drop" in s for s in said)
+    assert sounding(bass_line.line(score, song, {"gap": 0})[0][0], 8)[3 * 16] is not None
+    with pytest.raises(ValueError, match="gap"):
+        bass_line.line(score, song, {"gap": 9})

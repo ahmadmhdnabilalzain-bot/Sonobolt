@@ -12,7 +12,7 @@ build from. **State: a plan. Nothing here is built into the DJ, and no gain is m
 | 5 | Kick and bass made to fit each other (`kick_choice`, low checks) | the bass swap between the two songs | no two basses or kicks fighting in an overlap |
 | 6 | Mix and master: loudness by section, standards of many releases | limiter and even loudness (`mastering.py`, `levels.py`) | a mix that keeps its lifts |
 | 7 | Versions: DJ, radio, instrumental, voice only (`render_versions.py`) | one intro edit a song | the DJ orders the version he needs from the producer |
-| 8 | Comparing blind, in both orders, with the listening model | the DJ hears each song he judges | he hears two ways of a change and keeps the better one |
+| 8 | The listening model as a describer, not as a judge (it failed five tests as a judge on 1 January 2027, see HANDOVER) | the DJ hears each song he judges | he asks what is there, and uses an answer only when a measurement or a second passage agrees; he never picks one of two ways by it |
 
 ## Rules
 - LIWA 1 comes first and does not change: its engine stays as it is until the 99 songs are delivered.

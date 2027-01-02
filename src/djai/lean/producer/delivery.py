@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import struct
 from functools import lru_cache
@@ -565,6 +566,15 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
                 ", its second reading; the notes we wrote are in the key" if unsure else ""))
         check(f"tempo of the {which}", same_tempo(tempo, claimed_bpm), f"heard {tempo:.1f} BPM, claimed {claimed_bpm:g}")
 
+    # a machine without Surge XT makes the remix with the older sounds: never in silence
+    missing = sorted(s.name for s in studio.sounds().values() if getattr(s, "needs", "") == "surge" and not s.ready())
+    cheaper = ("SURGE XT IS NOT INSTALLED on the machine that made this remix: the newer leads, plucks, chords, strings, bell and "
+               "pad could not be used, so it sounds cheaper than it should.") if missing else ""
+    if missing:
+        allowed = os.environ.get("DJAI_WITHOUT_SURGE") == "1"
+        check("synthesizer", allowed, cheaper + (" Let through by DJAI_WITHOUT_SURGE=1." if allowed else
+              " Install it (bash tools/ops/setup_surge.sh) and make the remix again, or set DJAI_WITHOUT_SURGE=1 to deliver it as it is."))
+
     if any(not c["ok"] for c in checks):                     # the versions take several renders: not for a remix already refused
         return stop([f"{c['name']}: {c['text']}" for c in checks if not c["ok"]])
     midis = {"4_melody": _melody_midi(tune, material, studio), "4_new_parts": _new_parts_midi(score, material, studio)}
@@ -635,6 +645,8 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
         shown.append("No instrument figure that returns was read in this song.")
     if "7_a_cappella" not in versions_:
         shown.append("No track of the remix is the singer's: there is no instrumental or a cappella.")
+    if cheaper:
+        shown.append("WARNING: " + cheaper)
     before_is, after_is = f"{material.key}  {float(material.bpm):g} BPM", f"{score.get('key')}  {bpm:g} BPM"
     listed = [f"{stem}.mp3  {_clock(len(x) / (remix_rate if stem == '1_remix' else rate))}  {before_is if stem.endswith('_before') else after_is}"
               for stem, x in sorted(files.items())]

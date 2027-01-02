@@ -252,9 +252,9 @@ pattern = "ggxgggxgggxgggxg"
 
 [[drums]]
 role = "percussion"
-name = "riq"               # S4, sixteenths ours
-sound = "perc.riq_jingle"
-want = "riq or shaker running under everything"
+name = "jingles"           # S4, sixteenths ours
+sound = "perc.jingles"
+want = "frame-drum jingles or shaker running under everything"
 energy = [0.6, 1.0]
 pattern = "ogoxogoxogoxogox"
 
