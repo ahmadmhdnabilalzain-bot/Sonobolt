@@ -18,7 +18,7 @@ from . import pattern_tools as pt, sound_registry
 from .drum_kits import levels
 from .score import midi
 
-LENGTHS = (4, 8, 16)
+LENGTHS = (8, 16)                           # never under 8 (the owner): a shorter lift is a fill or a transition, not a build
 GENTLE = ("afro_house", "amapiano")          # no snare roll and no impact unless asked
 KINDS = {
     "snare": "a snare or clap roll that doubles, quarters to thirty-seconds",
@@ -35,7 +35,7 @@ KINDS = {
 }
 QUIET = ("widen_then_alone",)                # no running beat: one of a remix's two builds, beside one that drives
 NEEDS = {"riff": "tune", "loop": "voice", "held_word": "voice", "widen_then_alone": "voice", "chord_pulse": "chords", "swell": "chords"}
-LOOP_SPANS = {4: (2, 0.75, 0.5, 0.25), 8: (2, 2, 1.5, 1.5), 16: (6, 4, 3, 2)}      # bars looped every 2, 1, 1/2, 1/4 bar
+LOOP_SPANS = {8: (2, 2, 1.5, 1.5), 16: (6, 4, 3, 2)}      # bars looped every 2, 1, 1/2, 1/4 bar
 EFFECTS = {                                  # each body takes the first that it can of its own list
     "snare": ("noise_riser", "roll_climb", "crash", "reverse_hit", "impact", "sub_drop", "falling_sweep"),
     "hand_drums": ("roll_climb", "reverse_hit", "pitched_riser", "echo_throw", "crash", "falling_sweep"),
@@ -171,7 +171,7 @@ class _Build:
         self.drop = start + bars
         from . import styles                                          # a style that has build rules asks a silent end
         self.silent = style in styles.names() and bool(styles.style(style).rules.get("build_bars"))
-        self.end = self.drop - (1 if bars > 4 or kind in QUIET else 0.5)          # the hole, or the bar of the voice alone
+        self.end = self.drop - 1                                          # the hole, or the bar of the voice alone
         self.bars, self.effects, self.line, self.tune, self.chords = bars, effects, line, tune, chords
         self.voice_bar = line[0] if line else None
         self.tracks, self.fx, self.chops, self.bodies = [], [], {}, []
@@ -466,13 +466,19 @@ def _effects(kind: str, style: str, line, not_like: set, seed: int) -> list[str]
 def build(kind: str | None, from_bar: float, bars: int = 8, style: str = "club", key: str = "A minor", seed: int = 0,
           voice_bar: float | None = None, tune: str | None = None, chords: list | None = None,
           not_like: list | None = None, voice_line: list | dict | None = None, music_bar: float | None = None,
-          lows: str | None = None, beat: list | None = None) -> dict:
+          lows: str | None = None, beat: list | None = None, song_bars: int | None = None) -> dict:
     """One build from ``from_bar`` to its drop ``bars`` later: ``{"kind", "from", "to", "drop_at", "tracks", "fx", "chops",
     "ingredients", "section_why"}``. ``kind`` None: chosen, among those the material allows and unlike ``not_like`` (an
-    earlier build's ingredients). ``beat``: the score's drum tracks, which the build carries on. It writes no bass."""
+    earlier build's ingredients). ``beat``: the score's drum tracks, which the build carries on. It writes no bass.
+    ``song_bars``: how many bars the song has: ``music_bar`` and the sung line are then held inside it."""
     if bars not in LENGTHS:
-        raise ValueError(f"a build is 4, 8 or 16 bars, not {bars}")
+        raise ValueError(f"a build is 8 or 16 bars, not {bars}: a shorter lift is a fill or a transition (section_turns)")
     line = _line(voice_line, voice_bar)
+    if song_bars:
+        music_bar = max(1, min(music_bar, song_bars + 1 - bars)) if music_bar else music_bar
+        if line:
+            start = min(line[0], song_bars)
+            line = (start, min(max(line[1], start + 1), song_bars + 1))
     have, seen = {"tune": tune, "voice": line, "chords": chords}, set(not_like or [])
     if kind is None and seen and not seen & set(QUIET) and line and (music_bar or chords):
         kind = QUIET[0]                                          # the second build of a remix: unlike a driving one
@@ -491,7 +497,7 @@ def build(kind: str | None, from_bar: float, bars: int = 8, style: str = "club",
         raise ValueError(f"the {kind} build needs music_bar (the song's own music) or chords{_HOW['chords']}")
     if lows is not None and lows not in SHAPES:
         raise ValueError(f"lows is how the low end goes, one of {', '.join(sorted(SHAPES))}, not {lows!r}")
-    usual = ("late", "early") if bars < 8 or kind in QUIET else ("early", "late")      # the quiet form's own example is late
+    usual = ("late", "early") if kind in QUIET else ("early", "late")      # the quiet form's own example is late
     shape = lows or next((x for x in usual if f"lows_{x}" not in seen), usual[0])
     effects = _effects(kind, style, line, seen, seed)
     made = _Build(kind, from_bar, bars, style, key, effects, line, tune, chords, music_bar, shape, beat)

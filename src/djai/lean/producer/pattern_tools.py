@@ -685,7 +685,8 @@ SHOWN_CHARS = 5750          # under what the agent shows of one tool (agent.TOOL
 def build_up(from_bar: float, bars: int = 8, style: str = "club", key: str = "A minor", kind: str | None = None,
              voice_bar: float | None = None, tune: str | None = None, chords: list | None = None, not_like: list | None = None,
              seed: int = 0, voice_line: list | None = None, music_bar: float | None = None, piece: int = 1, lows: str | None = None, reason: str | None = None, beat: list | None = None) -> dict:
-    """A whole build-up of 4, 8 or 16 bars into a drop at from_bar + bars, to add to your score (its tracks, fx and chops).
+    """A whole build-up of 8 or 16 bars (never less: a shorter lift is a fill) into a drop at from_bar + bars, to add to your
+    score (its tracks, fx and chops).
     End your own kick, clap, hats and bass at from_bar. beat: those drum tracks as your score has them (sound, level, values,
     swing, pattern or play): the build carries them on, the kick's lows leaving step by step, then a hole, and rolls on your
     clap; without it the style's kit plays a plain beat. It writes no bass (released remixes take it out before the drop):
@@ -697,17 +698,13 @@ def build_up(from_bar: float, bars: int = 8, style: str = "club", key: str = "A 
     has no beat: the music widens, then closes for a last bar where the line stands alone; chosen for a second build when
     not_like is a driving one. music_bar: the song bar from which its own "music" part runs under the build (give it where the
     song has one). lows: how the low end goes: "early" (out for the whole build, the usual), "late" (the last two bars, for a
-    short or a second build) or "stays" (needs a reason). reason: why this shape or length; a build under 8 bars needs one too.
+    short or a second build) or "stays" (needs a reason). reason: why this shape.
     A long build comes in pieces: where the answer says "of": 2, ask again with piece=2, and add the plays of a
     track named as one you already have to that track. chords: the SONG's own chords at those bars, [[remix bar, name]] from the chords tool, never new ones; without
     them and without music_bar a build writes no chord, and chord_pulse and swell are not to be had. Left out, a kind is chosen. For the second build of a remix give not_like, the
     first one's "ingredients". Start your drop at "drop_at", louder than the build."""
     from . import buildups      # deferred: it is written with the tools here
 
-    if bars < 8 and style == "club":
-        raise ValueError("a club build is 8 bars or more (the owner): ask for 8, and free the bars for it in your form")
-    if bars < 8 and not (reason or "").strip():
-        raise ValueError("a build under 8 bars needs a reason: give reason=\"why this one is short\", or ask for 8")
     if lows == "stays" and not (reason or "").strip():
         raise ValueError("released remixes take the bass out before every drop: give reason=\"why it stays here\"")
     made = buildups.build(kind, from_bar, bars, style, key, seed, voice_bar, tune, chords, not_like, voice_line, music_bar, lows,

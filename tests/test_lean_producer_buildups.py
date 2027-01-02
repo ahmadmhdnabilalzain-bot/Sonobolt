@@ -34,12 +34,12 @@ def test_there_are_at_least_eight_kinds_and_an_unknown_one_is_refused_with_the_n
     assert len(bu.KINDS) >= 8
     with pytest.raises(ValueError, match="toms"):
         made("techno")
-    with pytest.raises(ValueError, match="4, 8 or 16"):
+    with pytest.raises(ValueError, match="8 or 16"):
         made("toms", bars=6)
 
 
 @pytest.mark.parametrize("style", STYLES)
-@pytest.mark.parametrize("bars", (4, 8, 16))
+@pytest.mark.parametrize("bars", (8, 16))
 @pytest.mark.parametrize("kind", sorted(bu.KINDS))
 def test_every_kind_can_be_played(kind, bars, style):
     built = made(kind, bars, style)
@@ -48,7 +48,7 @@ def test_every_kind_can_be_played(kind, bars, style):
     assert built == made(kind, bars, style) and built is not made(kind, bars, style)
 
 
-@pytest.mark.parametrize("bars,hole", ((4, 0.5), (8, 1), (16, 1)))
+@pytest.mark.parametrize("bars,hole", ((8, 1), (16, 1)))
 def test_the_beat_runs_on_and_its_lows_leave_step_by_step_until_a_hole(bars, hole):
     built = made("toms", bars, lows="early")
     beat, drop = beat_of(built), 9 + bars
@@ -157,11 +157,11 @@ def periods(track):
     return out
 
 
-@pytest.mark.parametrize("bars", (4, 8, 16))
+@pytest.mark.parametrize("bars", (8, 16))
 @pytest.mark.parametrize("kind", ("loop", "held_word", "tease"))
 def test_the_sung_line_is_the_heart_and_gets_shorter_toward_the_hole(kind, bars):
     built = bu.build(kind, 9, bars, voice_line=LINE)
-    voice, hole = voice_of(built), 9 + bars - (0.5 if bars == 4 else 1)
+    voice, hole = voice_of(built), 9 + bars - 1
     assert periods(voice) == [32, 16, 8, 4]
     assert max(p["to"] for p in voice["play"]) == hole and voice["moves"]["level"][-1] == [hole, -60, "hold"]
     chop = built["chops"][voice["sound"][5:]]
@@ -193,7 +193,7 @@ def test_a_line_may_be_given_as_two_song_bars_and_a_voice_bar_still_does():
 QUIET = "widen_then_alone"
 
 
-@pytest.mark.parametrize("bars", (4, 8, 16))
+@pytest.mark.parametrize("bars", (8, 16))
 def test_the_quiet_build_has_no_beat_and_leaves_the_sung_line_alone_in_the_last_bar(bars):
     built = made(QUIET, bars)
     last = 9 + bars - 1
@@ -340,7 +340,6 @@ def test_the_low_end_may_leave_early_or_late_or_stay():
 def test_the_second_build_takes_another_shape_of_the_low_end():
     first = made("toms")
     assert "lows_early" in first["ingredients"]                                    # the bass is out before every released drop
-    assert "lows_late" in made("toms", 4)["ingredients"]                           # a short build takes it out late
     for seed in range(4):
         second = bu.build(None, 41, 8, key="F# minor", not_like=first["ingredients"], seed=seed, **MATERIAL)
         assert "lows_late" in second["ingredients"] and bu.need_different(first, second) is None
@@ -362,12 +361,13 @@ def test_the_quiet_build_takes_the_shapes_too_and_has_three_effects():
     assert {"reverse", "riser"} <= {f["kind"] for f in thin["fx"]}
 
 
-def test_a_build_under_eight_bars_needs_a_reason():
-    ask = {"from_bar": 9, "bars": 4, "kind": "toms", "style": "house"}
+@pytest.mark.parametrize("style", ("club", "house", "amapiano"))
+def test_no_build_is_under_eight_bars(style):
+    ask = {"from_bar": 9, "bars": 4, "kind": "toms", "style": style, "reason": "the second drop comes after a short break"}
     said = agent.look(None, [{"tool": "build_up", "args": ask}])
-    assert "could not" in said and "reason" in said
-    said = agent.look(None, [{"tool": "build_up", "args": {**ask, "reason": "the second drop comes after a short break"}}])
-    assert "could not" not in said and "the second drop comes after a short break" in said
+    assert "could not" in said and "8 or 16 bars" in said and "transition" in said
+    with pytest.raises(ValueError, match="8 or 16 bars"):
+        bu.build("toms", 9, 4, style)
 
 
 @pytest.mark.parametrize("kind", sorted(bu.KINDS))
@@ -455,11 +455,6 @@ def test_where_a_newer_sound_takes_the_pulse_s_place_it_is_played_and_its_bright
     assert pulse["sound"] == "bass.house" and "values.brightness" in pulse["moves"] and "values.bright" not in pulse["moves"]
     wide = next(t for t in made("widen_then_alone")["tracks"] if t["name"].endswith("wide"))
     assert wide["sound"] == "bass.house"
-
-
-def test_a_club_build_is_eight_bars_or_more():
-    said = agent.look(None, [{"tool": "build_up", "args": {"from_bar": 9, "bars": 4, "kind": "toms", "reason": "short song"}}])
-    assert "could not" in said and "8 bars" in said and "club" in said
 
 
 # ---- never dry, and three things that grow (the checks' "builds" line reads them) ----------------------------------
