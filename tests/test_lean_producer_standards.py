@@ -1149,3 +1149,14 @@ def test_the_engineer_reads_a_drops_attack_with_the_gates_own_function_and_gets_
     want = gate.hit_rise(song.mono, list(song.kicks), (song.span(d, e).start / RATE, song.span(d, e).stop / RATE))
     drop = next(p for p in got["passages"] if p["kind"] == "drop")
     assert want is not None and drop["attack"] == pytest.approx(want, abs=0.01)
+
+
+def test_a_tune_with_nothing_in_the_cut_band_has_nothing_to_uncover():
+    silent = {"thirds": [-200.0] * len(passage.CENTRES), "air": 0.0, "voice band": 0.0}
+    loud = {"thirds": [-10.0] * len(passage.CENTRES), "air": 1.0, "voice band": 1.0}
+    got = _got([_drop("drop 1", -9.0) | {"tracks": {"kick": loud, "pad": loud}}])
+    got["roles"] = got["roles"] | {"hook": "lead"}
+    faults = [{"id": "lead_over_drums", "where": "drop 1", "severity": 2.0, "off": -2.0, "leader": "lead"}]
+    assert engineer.uncover(SECTIONED, faults, got) == []
+    got["passages"][0]["tracks"]["hook"] = silent
+    assert engineer.uncover(SECTIONED, faults, got) == []
