@@ -297,4 +297,8 @@ model is still answering is paid by the provider and asked again; a stage killed
   also marks the history's end for a one-hour cache (on the made turns of song 95: up to 59k of 99k characters re-read).
   Not measured on a paid run; whether he composes patches correctly is to be seen in one. The token estimate was characters / 3.5, about half of what the run on song 66 reported (2.04 in the brief, 1.97 in the
   questions); it is characters / 2.0 now, and the cap's guard uses it.
+- **One fault left** (train 9, after the first paid run on 66): when the last score, a second or later one, has one fault and
+  is the one to start from, the question is short: the fault with its places, the tracks that play there (whole), the other
+  tracks by name, "change nothing else". After two short questions that did not cure it, the whole question again. What the
+  free last steps (quiet-lead cures, take-away) found goes into the next question.
 

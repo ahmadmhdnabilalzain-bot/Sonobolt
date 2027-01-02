@@ -754,9 +754,78 @@ def _history(turns: list[dict], order: bool) -> tuple[list[str], list[tuple[int,
     return ([HISTORY, *out] if written else out), written
 
 
+SHORT = "ONE FAULT LEFT"            # how the short question begins
+SHORT_TRIES = 2                     # short questions in a row that did not cure it: then the whole one again
+
+
+def _bars_named(line: dict) -> list[int]:
+    """The remix bars a check names (its own and those in its words; song bars are not remix bars)."""
+    found = {int(line["bar"])} if line.get("bar") is not None else set()
+    for a, b in re.findall(r"(?<!song )\bbars? (\d+)(?:\s*(?:to|-)\s*(\d+))?", line["text"]):
+        found.update(range(int(a), int(b or a) + 1))
+    return sorted(found)
+
+
+def _plays_in(track: dict, bars: list[int]) -> bool:
+    for play in track.get("play") or []:
+        try:
+            a = play["at"] if "take" in play else play["from"]
+            b = a + (play["take"][1] - play["take"][0]) * play.get("stretch", 1) if "take" in play else play["to"]
+        except (KeyError, TypeError, IndexError):
+            continue
+        if any(a < bar + 1 and b > bar for bar in bars):
+            return True
+    return False
+
+
+def _short_question(turns: list[dict], scores: int) -> Asked | None:
+    """When the score he is told to start from, a second or later one, has one fault and nothing else wrong: the fault, its
+    places and the parts that play there, and "change nothing else", instead of everything again (a first score gets the
+    whole review). None where that cannot be asked."""
+    played = [t for t in turns if t["kind"] == "score"]
+    shown = _shown(turns)
+    at = next((t for t in reversed(played) if t["score"] == shown), None)
+    if at is None or at is not played[-1] or len(played) < 2 or len(turns) >= SHORT_TRIES and all(t.get("short") for t in turns[-SHORT_TRIES:]):
+        return None
+    faults = [x for x in at["lines"] if x["state"] == "fault"]
+    if len(faults) != 1 or not (bars := _bars_named(faults[0])):
+        return None
+    tracks = [t for t in shown.get("tracks") or [] if isinstance(t, dict)]
+    near = [t for t in tracks if _plays_in(t, bars)]
+    if not near:
+        return None
+    sections = [x for x in shown.get("sections") or [] if any(x.get("from", 0) <= bar < x.get("to", 0) for bar in bars)]
+    left = _scores(turns, scores) - len(played)
+    out = [f'{SHORT}: your score of turn {at["no"]} has nothing else wrong. Cure it and change nothing else: answer '
+           '{"score": {"tracks": [only the tracks you change, each whole]}, "on_last": true, "content": true}. A track you send '
+           'replaces the one of its name; {"name": "x", "remove": true} takes it out; a take you leave out is a rest.',
+           "THE FAULT\n" + findings(faults),
+           f"THE PARTS THAT PLAY AT bar(s) {', '.join(map(str, bars))}, as they stand ({', '.join(str(x.get('name')) for x in sections)})\n"
+           + _compact(near),
+           "The other tracks, by name: " + ", ".join(str(t.get("name")) for t in tracks if t not in near)]
+    if back := next((t for t in reversed(turns) if t.get("sent_back")), None):
+        if not any(t["no"] > back["no"] for t in played):
+            out.append(back["sent_back"])
+    if found := _free_steps(turns):
+        out.append(found)
+    if turns[-1]["kind"] in ("refused", "unreadable"):
+        out.append(f"YOUR LAST ANSWER COULD NOT BE USED:\n{turns[-1]['said']}")
+    out.append(f"LEFT: {left} score(s) to hand in." + (" This is your last score." if left == 1 else ""))
+    return Asked(("\n\n".join(out),))
+
+
+def _free_steps(turns: list[dict]) -> str:
+    """What the steps that cost nothing found on his best score, while no later score was played."""
+    played = [t for t in turns if t["kind"] == "score"]
+    since = turns[turns.index(played[-1]):] if played else turns
+    return next((t["free_steps"] for t in reversed(since) if t.get("free_steps")), "")
+
+
 def _question(turns: list[dict], scores: int, style: str, order: bool = False) -> Asked:
     """What he is asked now: the history (``_history``), then what changes from turn to turn. It follows from the turns so far
     alone, so that a run that was stopped asks the same again."""
+    if (short := _short_question(turns, scores)) is not None:
+        return short
     played = [t for t in turns if t["kind"] == "score"]
     last, best = (played[-1] if played else None), _best(turns)
     styles = (style,) if style != "any" else ((last["score"].get("style"),) if last else ())
@@ -788,6 +857,7 @@ def _question(turns: list[dict], scores: int, style: str, order: bool = False) -
             out.append(back["sent_back"])
     out += [t["said"] for t in turns[(last["no"] if last else 0):] if t.get("said") and t["kind"] in ("rehearsal", "tools", "plan")]
     out += [last["looked"]] if last and last.get("looked") else []
+    out.append(_free_steps(turns))
     if turns and turns[-1]["kind"] in ("refused", "unreadable"):
         t = turns[-1]
         out.append(f"YOUR LAST ANSWER COULD NOT BE USED:\n{t['said']}")
@@ -1673,7 +1743,10 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
         done_turns.append(json.loads((out / "turns" / f"{len(done_turns) + 1:02d}" / "turn.json").read_text(encoding="utf-8")))
 
     def acted(answer: str, no: int, here: Path) -> None:
+        short = _short_question(done_turns, turns) is not None         # what he was asked, which follows from the turns alone
         turn = room.turn(answer, done_turns, no, here)
+        if short:
+            turn["short"] = True
         if turn["kind"] == "refused":
             turn["code"] = _code()                   # by what it was refused
         _write(here / "turn.json", _json(turn))
@@ -1738,6 +1811,9 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
         if taken and taken["kept"]:
             _keep(out, out / "taken" / "score.json", out / "taken" / "mix.flac")
             faults = []
+    if faults and done_turns and (found := "; ".join(x["said"] for x in (cured, taken) if x and x.get("said"))):
+        done_turns[-1]["free_steps"] = "WHAT THE FREE LAST STEPS FOUND on your best score, at no cost: " + found
+        _write(out / "turns" / f"{done_turns[-1]['no']:02d}" / "turn.json", _json(done_turns[-1]))
     file = out / "result.json"
     before_now = json.loads(file.read_text(encoding="utf-8")) if file.is_file() else {}
     done = bool(done_turns and done_turns[-1].get("done"))

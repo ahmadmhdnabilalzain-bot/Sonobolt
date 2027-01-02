@@ -2477,8 +2477,8 @@ def test_the_planning_knowledge_is_cached_with_the_brief_and_a_question_adds_onl
 # ---- the history once, changes appended, what changes last: one text for both doors, marked for the API's cache (the lead) ----
 
 def test_the_first_score_is_written_once_and_every_later_one_as_what_it_changes(tmp_path):
-    first = remix([(9, "muddy")], name="first")
-    model = Model(hand_in(first), json.dumps({"score": {"why": {"name": "second", "faults": [[9, "muddy"]]}}, "on_last": True}),
+    first = remix([(9, "muddy"), (3, "harsh")], name="first")
+    model = Model(hand_in(first), json.dumps({"score": {"why": {"name": "second", "faults": [[9, "muddy"], [3, "harsh"]]}}, "on_last": True}),
                   json.dumps({"score": {"why": {"name": "third"}}, "on_last": True, "content": True}))
     run(tmp_path, model)
     second, third = model.asked[1][1], model.asked[2][1]
@@ -2491,7 +2491,7 @@ def test_the_first_score_is_written_once_and_every_later_one_as_what_it_changes(
 
 def test_a_score_mostly_rewritten_is_written_whole_again(tmp_path):
     other = {**remix(name="other"), "bars": 16, "tracks": [{**remix()["tracks"][0], "name": "another kick"}]}
-    model = Model(hand_in(remix([(9, "muddy")], name="first")), hand_in({**other, "why": {"name": "other", "faults": [[9, "m"]]}}),
+    model = Model(hand_in(remix([(9, "muddy")], name="first")), hand_in({**other, "why": {"name": "other", "faults": [[9, "m"], [3, "n"]]}}),
                   json.dumps({"score": {}, "on_last": True, "content": True}))
     run(tmp_path, model)
     assert "TURN 2, whole:" in model.asked[2][1]
@@ -2597,3 +2597,55 @@ def test_a_whole_score_sent_as_a_patch_over_nothing_is_taken_whole(tmp_path, fla
     studio = Studio()
     made = run(tmp_path, Model(json.dumps({"score": remix(name="whole"), flag: True, "content": True})), studio)
     assert made["done"] and [t["kind"] for t in made["turns"]] == ["score"] and len(studio.rendered) == 1
+
+
+# ---- train 9: one fault is asked shortly, what the free steps found reaches him, a patch keeps his steps (the lead) ----------
+
+def test_a_patch_without_steps_keeps_the_ones_he_gave_and_is_not_refused(tmp_path, keys):
+    made, _, _ = ordered(tmp_path, planned(), hand_in(remix_sung(name="a", faults=[(9, "muddy")]), steps=all_steps()),
+                         json.dumps({"score": {"why": {"name": "b"}}, "on_last": True, "content": True}))
+    assert made["done"] and [t["kind"] for t in made["turns"]] == ["plan", "score", "score"]
+    assert [x["state"] for x in made["turns"][-1]["lines"] if x["name"] == "steps"] == ["ok"]
+
+
+def _two_faults():
+    return hand_in(remix([(3, "muddy"), (9, "harsh")], name="rough"))
+
+
+def _one_fault(bar=9):
+    s = remix([(bar, f"old drums are in the take at bar {bar}")], name="first")
+    s["tracks"] += [{"name": "near", "sound": "test.kick", "play": [{"pattern": "X...X...X...X...", "from": bar, "to": bar + 1}]},
+                    {"name": "far", "sound": "test.kick", "play": [{"pattern": "X...X...X...X...", "from": 1, "to": 3}]}]
+    return s
+
+
+def test_one_fault_left_is_asked_shortly_with_only_the_parts_near_it(tmp_path):
+    model = Model(_two_faults(), hand_in(_one_fault()), json.dumps({"score": {"why": {"name": "z"}}, "on_last": True, "content": True}))
+    made = run(tmp_path, model)
+    assert not model.asked[1][1].startswith("ONE FAULT")
+    asked = model.asked[2][1]
+    assert asked.startswith("ONE FAULT LEFT") and "change nothing else" in asked and "old drums are in the take at bar 9" in asked
+    assert '"name":"near"' in asked and '"name":"far"' not in asked and "far" in asked and "LEFT:" in asked
+    assert len(asked) < 2_000 and made["done"]
+
+
+def test_a_short_question_that_did_not_cure_twice_goes_back_to_the_whole_one(tmp_path):
+    same = json.dumps({"score": {"why": {"name": "again", "faults": [[9, "still at bar 9"]]}}, "on_last": True})
+    model = Model(_two_faults(), hand_in(_one_fault()), same, same,
+                  json.dumps({"score": {"why": {"name": "z"}}, "on_last": True, "content": True}))
+    run(tmp_path, model, turns=5)
+    assert model.asked[2][1].startswith("ONE FAULT LEFT") and model.asked[3][1].startswith("ONE FAULT LEFT")
+    assert not model.asked[4][1].startswith("ONE FAULT LEFT")
+
+
+def test_what_the_free_last_steps_found_reaches_him_when_the_run_goes_on(tmp_path, monkeypatch):
+    def take_away(score, material, faults):
+        return {"out": [], "score": score}
+
+    _stand_in(monkeypatch, engineer=SimpleNamespace(mend=lambda s, m, rounds=None: {"score": s, "notes": []}, improve=None,
+                                                    take_away=take_away))
+    faulty = hand_in(remix([(9, "muddy"), (3, "harsh")], name="first"))
+    run(tmp_path, Model(faulty, faulty), turns=1)                            # sent back once, then given up: the free steps
+    model = Model(json.dumps({"score": {"why": {"name": "z"}}, "on_last": True, "content": True}))
+    run(tmp_path, model, turns=3)
+    assert "no part of it could be taken away" in model.asked[0][1]
