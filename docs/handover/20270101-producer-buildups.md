@@ -193,5 +193,5 @@ written into the score, the song's own takes and drums cut where they begin. `bu
 
 ## Tests
 
-Whole producer suite on join/train 2 (about 21:20 UTC): 2,095 passed, 39 skipped, 8 failed, the same 8 as without this
-work. After it, the build, turn and writing-tool tests: 232 passed.
+Whole producer suite on this branch at be112978, with train 3 merged (2 January): 2,753 passed, 112 skipped (no Surge XT
+here, and other things this machine lacks), none failed; 66 minutes.
