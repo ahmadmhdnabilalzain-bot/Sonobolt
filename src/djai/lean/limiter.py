@@ -26,7 +26,9 @@ PEAK_TAPS = 16  # samples each side for the interpolation of the finished file's
 def gain_curve(pcm: np.ndarray, ceiling: float, rate: int, *, lookahead_ms: float = 5.0,
                release_ms: float = 80.0) -> np.ndarray:
     """Per-frame gain (<= 1) keeping |pcm * gain| <= ceiling."""
-    peak = np.abs(np.asarray(pcm, np.float32)).max(axis=1)
+    peak = np.abs(np.asarray(pcm, np.float32))
+    # one column or two are read directly: a maximum along so short an axis is many times slower and gives the same
+    peak = peak[:, 0] if peak.shape[1] == 1 else np.maximum(peak[:, 0], peak[:, 1]) if peak.shape[1] == 2 else peak.max(axis=1)
     n = len(peak)
     nb = -(-n // BLOCK)
     pad = np.zeros(nb * BLOCK, np.float32)
