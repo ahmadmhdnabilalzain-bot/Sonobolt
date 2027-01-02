@@ -73,6 +73,8 @@ scope = "drop"
 low = -11.0
 high = -5.9
 aim = -9.0
+by_style = {afro_house = [-11.5, -5.9]}
+no_aim_remark = ["afro_house"]               # the one Afro release read -11.1 in its loudest 8 bars: -9 to -11.5 passes
 low_remark = true
 sure = "medium"
 scale = 1.0
@@ -352,15 +354,15 @@ what = "the level between the kicks against on them"
 unit = "dB"
 scope = "drop"
 low = -99.0
-by_style = {house = [-4.0, 99.0], club = [-4.0, 99.0], afro_house = [-0.5, 99.0], future_rave = [-2.0, 99.0]}
-aim_by_style = {house = -2.5, club = -2.5, afro_house = 0.5, future_rave = -0.5}
+by_style = {house = [-4.0, 99.0], club = [-4.0, 99.0], future_rave = [-2.0, 99.0]}
+aim_by_style = {house = -2.5, club = -2.5, future_rave = -0.5}
 sure = "medium"
 scale = 1.0
 low_remark = true
 low_trouble = "small"
 recordings = 7
 how = "standards.between_kicks per 8-bar block of a drop (0.25 to 0.9 of a beat after each kick against its first 0.25), the middle block"
-ours = "the remark's edge under each style's aim; styles not named are only printed"
+ours = "the remark's edge under each style's aim; styles not named (Afro house among them) are only printed"
 source = "the lead's reading of seven releases on 2 January 2027 (one Afro house and one future rave among them, MP3)"
 
 # ------------------------------------------------------------------------------------------------ not known yet

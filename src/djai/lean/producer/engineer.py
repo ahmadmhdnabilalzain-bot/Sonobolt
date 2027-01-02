@@ -1359,15 +1359,18 @@ MARKS = (   # name, figure in ``summary``, what is asked, whether a figure meets
     ("side against middle under 120 Hz", "low_side_db", "at most -12 dB", lambda v: v <= standards.standard("low_side")["high"]),
     ("bars where the singer is masked", "masked_bars", "none", lambda v: v == 0),
     ("attack of the hits on the finished mix", "attack_db", "at least 5 dB", lambda v: v >= standards.standard("attack")["low"]),
-    ("loudness of the quietest drop", "quietest_lufs", "-11 LUFS or more (aim -9)", lambda v: v >= standards.standard("loudness")["low"]),
+    ("loudness of the quietest drop", "quietest_lufs", "-11 LUFS or more, -11.5 for Afro house (aim -9)",
+     lambda v: v >= standards.standard("loudness")["low"]),
 )
 
 
-def table(before: dict, after: dict) -> list[dict]:
+def table(before: dict, after: dict, style: str | None = None) -> list[dict]:
     """``before`` and ``after``: two ``summary`` answers. One row a mark: {"mark", "before", "after", "asked", "met"}."""
     rows = []
     for name, key, asked, meets in MARKS:
         now = after.get(key)
+        if key == "quietest_lufs":                       # the style's own edge: Afro house passes quieter
+            meets = lambda v, low=standards.standard("loudness", style)["low"]: v >= low
         met = None if now is None else bool(meets(now))
         if met is False and key == "quietest_lufs":      # an aim within the floors: under it is said, not failed
             met = "remark"
@@ -1431,7 +1434,7 @@ def mend(score: dict, material, *, rounds: int = MEND_ROUNDS, render_it=render, 
     mark before and after; ``unmet``: one plain line for each mark it could not meet; ``remarks``: what is only an aim and
     was missed, with its cause; ``score``: the mended one. ``first``: ``measured`` of a render of ``score`` already made."""
     got = improve(score, material, rounds=min(rounds, MEND_ROUNDS), render_it=render_it, first=first)
-    rows = table(summary(got["before"]), summary(got["measured"]))
+    rows = table(summary(got["before"]), summary(got["measured"]), score.get("style"))
     held = got["measured"]["master"]
     unmet = [f"not met: {r['mark']} is {r['after']} (asked {r['asked']}); the moves a score can make did not get there" for r in rows
              if r["met"] is False]

@@ -468,7 +468,7 @@ def judge(score: dict, got: dict) -> list[dict]:
         hold("later_drop", p["name"], p.get("run_lufs", p["lufs"]) - whole[0].get("run_lufs", whole[0]["lufs"]))
     # loudness is an aim: under it with nothing else wrong is still worth another dB, as far as the floors let it
     aim = standard("loudness", style).get("aim")
-    if aim is not None and drops:
+    if aim is not None and drops and style not in standard("loudness").get("no_aim_remark", ()):
         top = max(drops, key=lambda p: p["lufs"])
         if standard("loudness", style)["low"] <= top["lufs"] < aim - REMARK_SLACK:
             off = top["lufs"] - aim

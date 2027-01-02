@@ -1491,7 +1491,7 @@ def test_the_level_between_the_kicks_against_on_them_over_the_loudest_8_bars():
     assert any("between the kicks" in n for n in standards.notes(got))
 
 
-@pytest.mark.parametrize("style, value, said", [("house", -5.2, True), ("house", -3.0, False), ("afro_house", -1.8, True),
+@pytest.mark.parametrize("style, value, said", [("house", -5.2, True), ("house", -3.0, False), ("afro_house", -1.8, False),
                                                 ("future_rave", -3.5, True), ("reggaeton", -9.0, False)])
 def test_too_little_between_the_kicks_is_a_remark_by_the_style_s_own_figure(style, value, said):
     got = _got([_drop("drop 1", -9.0, between_kicks_db=value)])
@@ -1510,3 +1510,10 @@ def test_what_sustains_comes_up_ducked_under_the_kick_before_anything_else_is_ra
     tracks = {t["name"]: t for t in changed["tracks"]}
     assert tracks["pad"]["duck"] == {"by": "kick", "depth_db": 5.0, "beats": 0.5} and tracks["pad"]["moves"]["level"][1][1] == 1.5
     assert "moves" not in tracks["bass"] and "moves" not in tracks["voice"] and "master" not in changed or changed["master"] == SECTIONED["master"]
+
+
+@pytest.mark.parametrize("style, lufs, said", [("afro_house", -11.1, []), ("afro_house", -9.9, []), ("afro_house", -11.8, ["remark"]),
+                                               ("house", -11.1, ["remark"]), ("house", -9.9, ["remark"])])
+def test_afro_house_is_accepted_quieter_without_a_remark(style, lufs, said):
+    found = [f for f in standards.judge({"style": style}, _got([_drop("drop 1", lufs)])) if f["id"] == "loudness"]
+    assert ["remark" if f.get("remark") else "fault" for f in found] == said
