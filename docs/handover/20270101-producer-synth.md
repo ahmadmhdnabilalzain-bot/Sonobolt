@@ -167,7 +167,7 @@ smooths its ordinary bend wheel by about 0.1 s and a riser landed 60 cents under
 Two ways, both in `doubling.py`; `lead_level.py` (instruments builder) decides which and how loud.
 
 - **Notes not sure** (a recorded hook): `"double": "band"` on the take, or `doubling.band`: the recording's own upper
-  band as a second layer, saturated and wide, and a pad on the chords. Measured with the checks of 382374ec: drop 1 of
+  band as a second layer, lightly compressed and wide, and a pad on the chords. Measured with the checks of 382374ec: drop 1 of
   store song 66 from +1.2 to +4 dB over the drums above 500 Hz, store song 99 from -1.1 to +3 dB.
 - **Notes sure**: `doubling.made(style, notes)` names the made sounds to try and the octave, `doubling.raised` writes the
   octave into a play. Plucked hook `synth.pluck_bright`, held hook `synth.reed_loud`, `future_rave` `lead.rave` first;

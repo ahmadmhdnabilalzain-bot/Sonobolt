@@ -127,16 +127,16 @@ def _agreed(notes: list, figure: dict, at: float) -> float | None:
 
 BAND_HZ = 500.0          # the band the double lives in: where a recorded hook is lost under the drums
 BAND_STRIP = [{"kind": "eq", "highpass": BAND_HZ, "highpass_slope": 24},
-              {"kind": "saturation", "drive_db": 12},
+              {"kind": "compressor", "ratio": 2},
               {"kind": "width", "width": 1.5, "mono_below": 200}]
-BAND_DB = 1.0            # the level at which both measured drops passed (store songs 66 and 99)
+BAND_DB = 4.5            # as loud above 500 Hz as the saturated layer both measured drops passed with (store songs 66, 99)
 PAD = "pad.warm"
 PAD_VALUES = {"attack": 0.05, "release": 0.2}      # pad.warm's own 0.6 s and 1.2 s left a drop's first beat 9 dB low and rang past it
 
 
 def band(score: dict, take: str, level: float = BAND_DB, pad_level: float = -6.0, pad: str = PAD) -> dict:
     """``score`` with the take track ``take`` doubled without a note: a second take of the same bars, above ``BAND_HZ``,
-    saturated and wide, at ``level`` dB beside the usual for a lead, and a pad on the score's chords under it (none where the
+    lightly compressed and wide (EQ and compression only: it is the recording), at ``level`` dB beside the usual for a lead, and a pad on the score's chords under it (none where the
     score names no chords). A new score;
     the two tracks are ordinary ones and may be changed."""
     from .pattern_tools import voice_chord          # deferred: it reads the score
