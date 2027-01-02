@@ -1143,6 +1143,10 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
         _write(out / "questions.md", working_order.questions_page(told))
         if told:
             task += "\nWHAT THE PERSON HAS SAID: " + "; ".join(f"step {n}: {said}" for n, said in sorted(told.items()))
+    from ..booth import notes      # deferred: the booth is heavy
+
+    if language := notes.read(folder).get("language"):          # said by hand; the words read carry their own letters
+        object.__setattr__(material, "language", str(language))
     known = _known(room)
     for fact in ("family", "region"):                # what the ears agreed on, for the choice of style (``styles.song_facts``)
         if known.get(fact):

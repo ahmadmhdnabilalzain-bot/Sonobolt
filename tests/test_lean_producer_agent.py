@@ -1798,3 +1798,35 @@ def test_the_start_of_a_run_says_which_door_it_uses(command, monkeypatch, tmp_pa
     monkeypatch.setattr(agent, "make", stop)
     assert command.main(["make", str(tmp_path / "07"), "--out", str(tmp_path / "out")]) == 1
     assert said in capsys.readouterr().out
+
+
+def _singing(monkeypatch, phrases):
+    song = Song()
+    song.phrases = phrases
+    monkeypatch.setattr(agent, "load", lambda folder: song)
+    monkeypatch.setenv("DJAI_PRODUCER_MODEL", "the-pinned-one")
+
+
+def test_a_sung_song_whose_words_were_never_read_is_refused_with_the_command_that_reads_them(command, monkeypatch, tmp_path):
+    _singing(monkeypatch, [[2.0, 3.0]])
+    (said,) = command.missing(tmp_path / "07", tmp_path / "out", "house", False)
+    assert "words" in said and "djai.lean.booth.deck" in said and "set language=" in said
+
+
+@pytest.mark.parametrize(("name", "content", "phrases"), [
+    ("words.json", "[]", []),                                                          # nobody sings
+    ("words.json", '[{"from": 2, "to": 3, "word": "la"}]', [[2.0, 3.0]]),
+    ("words.json", '{"approved": true, "words": [{"from": 2, "to": 3, "word": "la"}]}', [[2.0, 3.0]]),
+    ("notes.json", '{"language": "Arabic"}', [[2.0, 3.0]])])
+def test_a_song_without_singing_or_with_words_or_a_language_passes_the_start(command, monkeypatch, tmp_path, name, content, phrases):
+    _singing(monkeypatch, phrases)
+    (tmp_path / "07" / name).write_text(content)
+    assert command.missing(tmp_path / "07", tmp_path / "out", "house", False) == []
+
+
+def test_a_language_said_by_hand_is_on_the_material_the_choosers_read(tmp_path):
+    (tmp_path / "07").mkdir()
+    (tmp_path / "07" / "notes.json").write_text('{"language": "Arabic"}')
+    studio = Studio()
+    run(tmp_path, Model(hand_in(remix(), content=True)), studio)
+    assert studio.song.language == "Arabic"

@@ -241,6 +241,26 @@ def _studio_missing(folder: Path | None, style: str) -> list[str]:
     return out
 
 
+def _words_missing(folder: Path) -> list[str]:
+    """A sung song with neither words nor a language: the instrument chooser cannot know whose music it is."""
+    from ..booth import notes, sections      # deferred: the booth is heavy
+
+    for there in (lambda: sections.words_of(folder), lambda: notes.read(folder).get("language")):
+        try:
+            if there():
+                return []
+        except (OSError, ValueError, KeyError, TypeError):      # words or notes that cannot be read are none
+            pass
+    try:
+        material = agent.load(folder)
+    except Exception:  # noqa: BLE001 - a folder that cannot be read is said by the studio's line, or stops the run before paying
+        return []
+    sung = getattr(material, "phrases", None) and not getattr(material, "words", None)
+    return [f"the song has singing, but neither its words nor its language were read: build the folder again with its words "
+            f"({BUILD}, without --no-sections), or say the language: python -m djai.lean.booth.notes {folder} set "
+            f"language=NAME"] if sung else []
+
+
 def missing(folder: Path, out: Path, style: str, hear: bool) -> list[str]:
     """The start gate: every must-have that is not there, one line each with what cures it. Nothing paid is made before it."""
     lines = []
@@ -271,7 +291,7 @@ def missing(folder: Path, out: Path, style: str, hear: bool) -> list[str]:
             lines.append(f"--hear: no listening adapter is named: set {listen_api.NAME_ENV}, or leave --hear out")
         elif not brief.optional("hearing"):
             lines.append("--hear: the ears (producer/hearing.py) are not in this checkout: leave --hear out")
-    return [*lines, *_studio_missing(folder if whole else None, style)]
+    return [*lines, *(_words_missing(folder) if whole else []), *_studio_missing(folder if whole else None, style)]
 
 
 def _plan(args, prices) -> str:

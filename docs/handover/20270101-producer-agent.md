@@ -141,7 +141,9 @@ door it uses. The client is not built around to save its extra cache write (abou
    too), keep this branch's file: it has their tools.
 2. Packs: `python -m djai.lean.producer.packs fetch` (and `fetch hits-freepats hits-vcsl` for the played rhythms). **The run has
    a start gate** (`__main__.missing`): before anything is paid it refuses with one `producer: missing:` line each and its cure
-   for: `--out` inside the checkout, a song folder without its sheet, words or parts, no model name, no key (`api`) or no
+   for: `--out` inside the checkout, a song folder without its sheet, words or parts, a sung song with neither read words nor
+   a noted language (the instrument chooser could not tell an Arabic song; a noted language is put on `material.language`,
+   which `instrument_fit.arabic` does not read yet), no model name, no key (`api`) or no
    `claude` command (`client`), `--hear` without a listener, Surge XT not installed (`bash tools/ops/setup_surge.sh`, or
    `DJAI_WITHOUT_SURGE=1` to run with the older sounds; `agent.make` refuses this too for any door that keeps `spent`),
    and recordings the style needs (its kit and its example's sounds; with `--style any`, of the two styles that fit best).

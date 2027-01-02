@@ -164,7 +164,7 @@ def _score_manual() -> str:
     said = (score.__doc__ or "").strip()
     if getattr(optional("doubling"), "expand", None):      # offered only where it can be written out
         said += ("\n* A take of the song's instrument that lies under the drums in a drop: add \"double\": \"band\" to its "
-                 "track (a recorded hook is doubled, never turned up).")
+                 "track (a recorded hook under the drums is better doubled than turned up far).")
     return said
 
 
