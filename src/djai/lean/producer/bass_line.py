@@ -527,10 +527,22 @@ def _strokes(score: dict, a: int, b: int) -> float:
     return count / (b - a)
 
 
+MEASURE_ROUNDS = 2              # of the master in a measuring render
+
+
 def _render(score: dict, material):
     from . import agent, render     # deferred: slow, and the agent reads this module
 
-    return render.render(agent.written_out(score, material), material)       # its "comp" and "rhythm" plays as notes and strokes
+    from . import render_loud
+
+    # its "comp" and "rhythm" plays as notes and strokes. The master is most of a render's time and runs in rounds until the
+    # loudness is met; two of them give the readings of the full loop within 0.1 dB in drops (song 66, 85 s to 66 s)
+    had = render_loud.ROUNDS
+    render_loud.ROUNDS = min(had, MEASURE_ROUNDS)
+    try:
+        return render.render(agent.written_out(score, material), material)
+    finally:
+        render_loud.ROUNDS = had
 
 
 def _kicks(score: dict) -> list[float]:
