@@ -33,7 +33,7 @@ NAME = "chord body"
 HOLE_BANDS = (400.0, 1000.0)       # the third octaves centred from here to here
 HOLE_LEAST_DB, HOLE_LEFT_DB = 3.0, 1.0        # summed dB under the releases' 10th percentile: a hole, and closed
 TONE_MOST_DB = 35.0                # the gate's third_octaves row
-UNDER_LEAD_DB = 1.0                # the part stays this far under what leads, by mean square
+UNDER_LEAD_DB = 1.0                # the part stays this far under what leads, each measured while it plays
 BODY_HZ = (300.0, 1000.0)
 MOSTLY = 0.5                       # a sound with this share of its power in BODY_HZ is a body
 ALWAYS = ("house",)                # a drop the singer leads has the part, hole or not: the house file's rule
@@ -97,7 +97,7 @@ def _fill(base: np.ndarray, x: np.ndarray, rate: int, windows: list, ceiling: fl
     """``(excess, gain, hole, third_octaves)``: the least gain of ``x`` laid over ``base`` that leaves the least excess and
     stays under ``ceiling`` (mean square). ``mine``: what ``base`` already holds of this part, when it is raised."""
     best = None
-    square = float(np.mean(x ** 2))
+    square = _playing(x, rate)
     for gain in gains:
         factor = 10 ** (gain / 20)
         if square * factor ** 2 > ceiling and best is not None:
@@ -110,6 +110,15 @@ def _fill(base: np.ndarray, x: np.ndarray, rate: int, windows: list, ceiling: fl
         if best is not None and best[0] == 0:
             break
     return best
+
+
+def _playing(x: np.ndarray, rate: int) -> float:
+    """Mean square while it plays: 50 ms pieces within 30 dB of its loud ones. A stab or a chopped voice is quiet on the
+    average of a drop and not while it sounds."""
+    size = rate // 20
+    pieces = np.array([np.mean(x[a:a + size] ** 2) for a in range(0, max(len(x) - size, 0) + 1, size)])
+    loud = float(np.percentile(pieces, 95)) if len(pieces) else 0.0
+    return float(pieces[pieces > loud * 1e-3].mean()) if loud > 0 else float(np.mean(x ** 2))
 
 
 # ------------------------------------------------------------------------------------------------ the notes
@@ -231,12 +240,12 @@ def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, 
     told = f"{name}: {HOLE_BANDS[0]:g} to {HOLE_BANDS[1]:g} Hz lies {hole:.1f} dB under the releases (third_octaves {tone:.1f})"
     def square(group: str) -> float:
         found = groups.get(group)
-        return float(np.mean(sum(audio[n] for n in found) ** 2)) if found else 0.0
+        return _playing(sum(audio[n] for n in found), rate) if found else 0.0
 
     leader = max(("voice", "lead"), key=square)
     leader = leader if square(leader) > 0 else "drums"
     answer["leader"] = leader
-    ceiling = (square(leader) or float(np.mean(summed ** 2))) * 10 ** (-UNDER_LEAD_DB / 10) * gained ** 2      # in mix terms
+    ceiling = (square(leader) or _playing(summed, rate)) * 10 ** (-UNDER_LEAD_DB / 10) * gained ** 2      # in mix terms
 
     struck = [n for n in groups.get("chords", []) if "sound" in tracks[n] and not tracks[n]["sound"].startswith("pad.")]
     present = score.get("style") in ALWAYS and leader == "voice" and not struck
@@ -247,7 +256,7 @@ def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, 
         main = max(struck, key=lambda n: float(np.mean(audio[n] ** 2)))
         gains = tuple(np.arange(0.0, RAISE_MOST_DB + 0.1, 0.5).round(1).tolist())
         mine = audio[main] * gained
-        got = _fill(base, mine, rate, windows, max(ceiling, float(np.mean(mine ** 2))), gains, mine=mine)
+        got = _fill(base, mine, rate, windows, max(ceiling, _playing(mine, rate)), gains, mine=mine)
         if got is not None and got[0] <= CLOSE_ENOUGH_DB and got[1] > 0:
             _, gain, after, tone_after = got
             return answer | {"move": {"track": main, "level_db": gain}, "sound": tracks[main]["sound"], "level": gain,
@@ -286,7 +295,7 @@ def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, 
             return None
         gains = GAINS
         if present:
-            floor = 10 * np.log10(square("voice") * gained ** 2 / float(np.mean(x ** 2))) - PRESENT_UNDER_DB
+            floor = 10 * np.log10(square("voice") * gained ** 2 / _playing(x, rate)) - PRESENT_UNDER_DB
             gains = tuple(g for g in GAINS if g >= floor) or GAINS[-1:]
         got = _fill(base, x, rate, windows, ceiling, gains)
         if got is None:
@@ -328,7 +337,7 @@ def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, 
            f"of it lies at {BODY_HZ[0]:g} to {BODY_HZ[1]:g} Hz. Hole {best['hole']:.1f}, third_octaves {best['tone']:.1f}.")
     if voice:
         say += f" It gives way while {voice} sings."
-    if best["excess"] > 0:
+    if best["excess"] > CLOSE_ENOUGH_DB:
         say += f" Not closed: kept under what leads ({leader})."
     return answer | {"sound": best["sound"], "register": best["register"], "voicing": voicing, "level": level,
                      "add": best["track"] | {"level": level}, "key": voice, "hole_after_db": round(best["hole"], 1),
