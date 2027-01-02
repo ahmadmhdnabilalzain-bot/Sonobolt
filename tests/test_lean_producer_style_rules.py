@@ -317,3 +317,14 @@ def test_a_short_chop_of_the_singer_is_an_instrument_not_the_drop_s_lead():
     assert "nothing of the song leads it" in short
     long_ = faults(score_(tracks=bare, chops={"ah": {"part": "voice", "from": 17, "beats": 8, "root": "A3"}}))
     assert "nothing of the song leads it" not in long_
+
+
+def test_a_pad_on_the_song_s_chords_may_carry_what_a_high_pass_cut_from_its_take():
+    """The song's take stays, cut at 180 Hz or more to clean old drums out; our soft pad on its own chords is no new harmony."""
+    pad = {"name": "pad", "sound": "pad.warm", "role": "chords", "level": -6,
+           "play": [{"notes": [[1, 1, 16, "A3"], [1, 1, 16, "C4"], [1, 1, 16, "E4"]], "bars": 1, "from": 9, "to": 21}]}
+    cut = {"name": "music", "part": "music", "strip": [{"kind": "eq", "highpass": 250}], "play": [take(9, 21, 9)]}
+    assert "new harmony" in faults(score_(tracks={"pad": pad}))
+    assert "new harmony" not in faults(score_(tracks={"pad": pad, "music": cut}))
+    low = {**cut, "strip": [{"kind": "eq", "highpass": 120}]}
+    assert "new harmony" in faults(score_(tracks={"pad": pad, "music": low}))

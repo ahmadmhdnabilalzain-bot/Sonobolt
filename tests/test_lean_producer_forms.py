@@ -492,3 +492,26 @@ def test_the_forms_and_the_club_check_count_the_kept_lyrics_the_same_way(monkeyp
     score = {"style": "club", "bpm": 124, "bars": 16, "sections": [], "tracks": [], "why": "asked for"}
     assert any("keeps 61% of the song's singing" in f for f in style_rules.faults(score, material, line=np.zeros(0)))
     assert forms.kept_share(song(), [[9, 120]]) == 1.0           # a stand-in with no voice to read: its own count
+
+
+# ---------------------------------------------------------------- what a high-pass cuts, our bass and pad carry
+@pytest.mark.parametrize("clean_at", [150, 200])
+def test_no_kept_take_high_passed_at_180_or_250_stands_without_our_bass_and_pad(clean_at):
+    """A build is left out: there the bass leaves before the drop by rule."""
+    seen = 0
+    for name in forms.names():
+        for length in forms.LENGTHS:
+            plan = forms.plan(name, cut_material(clean_at, fault=[(5, 120)]), length)
+            for s in plan["sections"]:
+                if s["kind"] != "build" and any(t.get("highpass", 0) >= 180 for t in s["takes"]):
+                    seen += 1
+                    assert "bass" in s["plays"] and "chords" in s["plays"], (name, length, s["name"], s["plays"])
+                    assert "no bass" not in s["why"].lower() and s["carry"], (name, length, s["name"])
+    assert seen > 20
+
+
+def test_a_take_cut_at_120_asks_for_nothing_more_and_the_tool_says_what_carries_a_higher_cut():
+    plain, low = forms.plan(HELD, song()), forms.plan(HELD, cut_material(120))
+    assert [s["plays"] for s in low["sections"]] == [s["plays"] for s in plain["sections"]] and not any(s["carry"] for s in low["sections"])
+    text = forms.tool(cut_material(200), name=HELD)
+    assert "carry what was cut" in text and "the song's chords" in text

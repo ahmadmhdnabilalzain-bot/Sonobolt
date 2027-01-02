@@ -32,6 +32,7 @@ LINES_KEPT, LONGER_BY, LONGEST_MORE = 0.7, 4, 48
 BUILD_LEAST = 8                             # bars: the owner's least for a build (1 January 2027)
 PIECE_BARS = 4                              # a long take is judged for old drums in stretches of this
 CUTS = (120, 180, 250)                      # Hz: the high-passes tried on a dirty take, the lowest that reads clean is used
+CARRIED_FROM = 180                          # Hz: from this cut the take has lost its body: our bass and a pad carry it
 BREATH_REACH = 2.0                          # bars a stretch of singing may grow to end at a breath
 VOICE_PARTS = ("voice", "lead", "backing")
 
@@ -538,6 +539,7 @@ def plan(name: str, material, length: str | None = None, bpm: float | None = Non
                     "energy": s.energy, "plays": list(s.plays), "leaves": list(s.leaves), "voice": s.voice, "new": s.new,
                     "build": s.build, "build_kind": s.build_kind, "why": s.why, "takes": mine, "instead": changed})
         at += s.bars
+    _carry(out)
     _differ(song, out)
     return {"form": name, "length": length or made.length, "bpm": bpm, "bars": at - 1, "seconds": round((at - 1) * 240 / bpm),
             "kept": share, "stretches": dict(tally), "notes": notes, "sections": out}
@@ -579,6 +581,8 @@ def tool(material, name: str = "", length: str = "", bpm: float = 0) -> str:
             out.append(f'    takes on their own track, its strip {{"kind": "eq", "highpass": {cut}}} (else the check refuses them): '
                        + " ".join(json.dumps(t) for t in own))
         out += [f"    instead: {line}" for line in s["instead"]]
+        out += [f"    bars {a:g}-{b:g}: the song's take is high-passed at {hz:g} Hz there: our bass line and a soft pad on the song's chords "
+                "carry what was cut (keep both on these bars)" for a, b, hz in s["carry"]]
     return "\n".join(out)
 
 
@@ -654,6 +658,24 @@ def faults(score: dict) -> list[str]:
     return [f"{s['name']!r} (bars {s['from']:g} to {s['to']:g}) does the job of {other['name']!r} again with nothing new: "
             "give it something of its own (other words or a chop, another pattern, layer or move) or make the two one"
             for s, other in _repeats(score)]
+
+
+def _carry(sections: list[dict]) -> None:
+    """Where a kept take is high-passed at ``CARRIED_FROM`` or more, the section plays our bass and a pad on the song's chords
+    (``carry``: the remix bars they are for). A build is left as it is: there the bass leaves before the drop by rule."""
+    for s in sections:
+        s["carry"] = []
+        cut = [t for t in s["takes"] if t.get("highpass", 0) >= CARRIED_FROM]
+        if s["kind"] == "build" or not cut:
+            continue
+        for a, b, hz in sorted((t["at"], t["at"] + t["take"][1] - t["take"][0], t["highpass"]) for t in cut):
+            if s["carry"] and a <= s["carry"][-1][1] + 1e-3:
+                s["carry"][-1][1:] = [max(s["carry"][-1][1], b), max(s["carry"][-1][2], hz)]
+            else:
+                s["carry"].append([a, b, hz])
+        s["plays"] = list(dict.fromkeys([*s["plays"], "bass", "chords"]))
+        if "no bass" in s["why"].lower():
+            s["why"] = ""
 
 
 def _plain(sections: list[dict]) -> dict:

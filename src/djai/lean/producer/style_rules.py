@@ -214,6 +214,11 @@ def _drops(score: dict, material, rules: dict, balance: dict) -> list[str]:
 
 
 # ---------------------------------------------------------------- under the singer
+def _cut(track: dict) -> float:
+    """The highest high-pass its strip's equaliser lays on a track, Hz."""
+    return max((float(d.get("highpass", 0)) for d in track.get("strip") or [] if d.get("kind") == "eq"), default=0.0)
+
+
 def _sings(track: dict, score: dict) -> bool:
     """Whether a track is the singer: a take of the voice, or a chop of two bars of their line or more. A shorter chop is an
     instrument made of the voice, and so is one played as colour ("texture", "fx")."""
@@ -285,7 +290,8 @@ def _under(score: dict, material, rules: dict, balance: dict) -> list[str]:
                 a, b = s["from"], s["to"]
                 if not _plays(t, a, b):
                     continue
-                bare = s["kind"] == "build" or not any(_plays(o, a, b) for o in own)
+                bare = s["kind"] == "build" or not any(_plays(o, a, b) for o in own) or any(
+                    _cut(o) >= forms.CARRIED_FROM and _plays(o, a, b) for o in own)            # a pad carries what was cut
                 if not (bare and _on_song_chords(t, score, material, a, b)):
                     out.append(f"track {t['name']!r} plays in {s['name']!r} ({_bars(a, b)}): new harmony only in the drops. A build, or a "
                                "section where no take of the song is clean, may hold the chords the song itself has at that place")
