@@ -37,6 +37,7 @@ HARMONICS = range(1, 9)                               # the overtones the tuner 
 BEFORE = 0.006                                        # seconds kept before a recording is half way up
 ACCENT_S = 0.5                    # the bow accent that opens a recorded tremolo
 PEAK_OVER_DB = 12.0               # no sample of a chord's strike further than this over its own loudest 10 ms
+STRIKE_S = 0.03                   # notes that begin within this are one strike: a chord, a strum, the two strings of a course
 SOFT_S = 0.02                                         # the swell of the lightest note where only one strength is recorded
 
 
@@ -470,13 +471,15 @@ def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.n
     if bright and end:
         out = lift(out)
     if inst.role == "chords":                                   # the notes of a chord add their picks into one spike
-        strikes: dict = {}
-        for at, y in notes:
-            strikes.setdefault(at, []).append(y)
-        for at, found in strikes.items():
-            struck_at_once = np.zeros((max(map(len, found)), 2), np.float32)
-            for y in found:
-                struck_at_once[:len(y)] += y
+        strikes: list = []                                      # [first frame, [(frame, audio) of one strike]]
+        for at, y in sorted(notes, key=lambda n: n[0]):
+            if not strikes or at - strikes[-1][0] > int(STRIKE_S * rate):
+                strikes.append([at, []])
+            strikes[-1][1].append((at, y))
+        for at, found in strikes:
+            struck_at_once = np.zeros((max(begin - at + len(y) for begin, y in found), 2), np.float32)
+            for begin, y in found:
+                struck_at_once[begin - at:begin - at + len(y)] += y
             heard = lift(struck_at_once)
             held = _no_spike(heard, rate)
             if held is not heard:
