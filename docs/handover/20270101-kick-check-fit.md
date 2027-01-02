@@ -61,3 +61,32 @@ On 11 builds: not stretched (1833 kicks) under 1 ms except 61's one kick at 30 m
 ## What lay before 61's bar 21
 Ours: the made beat's pickup kick on step 14 of every fourth bar (`beat_layer._variation`), finished bars 12 and 20, 5 dB under the kick's peak. The
 lead: it stays, a written variation.
+
+## After #531: new hits, louder kicks, beating notes (sheet only)
+
+Only the sheet's reading changes (`song_check/sheet.py` is the one caller that passes the map); no first build changes. The
+DJ's rounds read the sheet, so a changed fault line can change whether he is asked and what he orders.
+
+- **A new hit has a kick of its own:** over the recording, a peak of 0.14 of a usual kick of that song that is down to half
+  within the time its kicks take. A rise that stays under the recording, a small swell of a quiet low end and a low note that
+  holds are no longer called new.
+- **A second hit after a kick** has one limit, 0.14 of the kick, read over 50 ms windows (two low notes that beat are no hit),
+  against the recording levelled by how much louder that kick begins. The beginning is read one way only, up to 18 ms after
+  the hit and at both places, so that a second hit cannot be taken for loudness.
+
+Proof set (numbers only; 14 built songs of this machine, two more read by the two-tempo session):
+
+| place | must be | reads |
+|---|---|---|
+| 68 bar 135, our real second hit | named | named, 0.38 of the kick over |
+| made second hits of the tests, 0 to -10 dB | as before | the same table as before |
+| made quiet second kick, -5 dB, where the recording has nothing | named | named |
+| made low hum that starts where the recording has nothing | not named | not named |
+| 68 bars 42, 103; 88 bar 101 | not named | not named |
+| 103 bar 209; 71 bar 145 | not named | not named (two-tempo) |
+| 103 bar 141, a flat quiet low end | not named | not named, 0.10 of a kick over (two-tempo) |
+| 88 bar 9, ours | named | named |
+
+Highest reading of a clean kick with a stroke on the 14 songs: 0.10; the real second hit: 0.38. What is lost: of second
+hits laid onto real kicks, up to 7 points fewer are caught than by a plain 0.14 reading (0 dB: 61 to 73 %, -3 dB: 43 to
+58 %, -6 dB: 10 to 27 %, by delay 20 to 80 ms). The limits come from 16 songs and are not a law.
