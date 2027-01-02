@@ -370,6 +370,7 @@ def command(monkeypatch, tmp_path):
     for name in ("DJAI_PRODUCER_MODEL", "DJAI_PRODUCER_VIA", "DJAI_PRODUCER_USD_PER_M", "ANTHROPIC_API_KEY"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(cli, "_studio_missing", lambda folder, style: [])        # this machine's sounds have a test of their own
+    monkeypatch.setattr(agent, "_spawn", agent._work)                            # the stand-ins live in this process
     monkeypatch.setattr(cli.shutil, "which", lambda name: f"/usr/bin/{name}")
     song_files(tmp_path / "07")
     return cli
@@ -1928,37 +1929,29 @@ def test_the_form_tool_passes_the_style_through_and_works_without_it(monkeypatch
     assert "style" in agent._form.__doc__
 
 
-# --------------------------------------------------------------------------- a drafted score is kept as his base, shown in short
+# --------------------------------------------------------------------------- the drafted score is kept as his base
 
 def _drafts(monkeypatch, result=None):
-    asked = []
-
-    def draft(material, bpm=None, variant=None):
-        asked.append((bpm, variant))
+    def draft(material, style, **kw):
         if result:
             raise result
         base = remix(name="base")
         base["tracks"] = [*base["tracks"], {"name": "drafted tumbao", "sound": "test.kick", "role": "percussion",
                                             "play": [{"pattern": "x..x..x." * 2, "from": 1, "to": 9}]}]
-        return {**base, "bpm": 95, "master": {"lufs": -9}}
+        return {"score": base}
 
-    _stand_in(monkeypatch, reggaeton_draft=SimpleNamespace(draft=draft))
-    return asked
+    _stand_in(monkeypatch, draft=SimpleNamespace(draft=draft, told=lambda got: "tempo: the style's"))
 
 
 def _tools(*names, **more):
-    return json.dumps({"tools": [{"tool": n, "args": {}} for n in names], **more})
+    return json.dumps({"tools": [{"tool": n, "args": {"style": "house"}} for n in names], **more})
 
 
-def test_the_reggaeton_draft_is_shown_in_short_kept_as_the_base_and_handed_in_changed(tmp_path, monkeypatch):
-    asked = _drafts(monkeypatch)
-    changed = {"why": {"name": "mine"}}
-    model = Model(_tools("reggaeton_draft"), json.dumps({"score": changed, "on_base": True, "content": True}))
-    studio = Studio()
-    made = run(tmp_path, model, studio)
-    shown = model.asked[1][1]
-    assert "drafted tumbao" in shown and "95" in shown and "x..x..x." not in shown and asked == [(None, None)]
-    assert "reggaeton_draft" in model.asked[0][0] and "on_base" in model.asked[0][0]
+def test_a_drafted_score_is_kept_as_the_base_and_handed_in_changed(tmp_path, monkeypatch):
+    _drafts(monkeypatch)
+    model = Model(_tools("draft"), json.dumps({"score": {"why": {"name": "mine"}}, "on_base": True, "content": True}))
+    made = run(tmp_path, model)
+    assert "DRAFT SCORE" in model.asked[1][1] and "on_base" in model.asked[1][1] and "on_base" in model.asked[0][0]
     played = json.loads((tmp_path / "out" / "best_score.json").read_text())
     assert made["done"] and label(played) == "mine" and "drafted tumbao" in [t["name"] for t in played["tracks"]]
 
@@ -1967,13 +1960,13 @@ def test_a_rehearsal_with_no_score_yet_starts_from_the_drafted_base(tmp_path, mo
     _drafts(monkeypatch)
     wish = json.dumps({"rehearse": {"from": 1, "to": 9, "ways": {"one": {"why": {"name": "way"}}}}})
     studio = Studio()
-    run(tmp_path, Model(_tools("reggaeton_draft"), wish, hand_in(remix(), content=True)), studio)
+    run(tmp_path, Model(_tools("draft"), wish, hand_in(remix(), content=True)), studio)
     assert ("way", (1, 9)) in studio.rendered
 
 
 def test_a_change_with_no_base_is_said_back_and_a_draft_that_cannot_be_made_says_why(tmp_path, monkeypatch):
-    _drafts(monkeypatch, ValueError("this song has no singing to lay a reggaeton under"))
-    model = Model(_tools("reggaeton_draft"), json.dumps({"score": {}, "on_base": True}), hand_in(remix(), content=True))
+    _drafts(monkeypatch, ValueError("this song has no singing to lay a house under"))
+    model = Model(_tools("draft"), json.dumps({"score": {}, "on_base": True}), hand_in(remix(), content=True))
     run(tmp_path, model)
     assert "could not: this song has no singing" in model.asked[1][1] and "no base score" in model.asked[2][1]
 
@@ -1992,3 +1985,89 @@ def test_a_score_he_stands_by_after_being_sent_back_is_not_mended_or_taken_apart
     _stand_in(monkeypatch, engineer=SimpleNamespace(mend=mend, improve=lambda s, m: None, take_away=take_away))
     run(tmp_path, Model(*[hand_in(remix(name="his", faults=[[3, "muddy"]]), content=True)] * 3))
     assert len(full) == 1 and len(calls) == 1
+
+
+# --------------------------------------------------------------------------- what the score alone shows is said before any render
+
+def _reads_scores(monkeypatch, said_of="thin"):
+    """``checks.from_score``: a fault for a score of that name."""
+    real = brief.optional("checks")
+
+    def from_score(s, material):
+        return [Line("builds", "fault", 49, "nothing grows in the build")] if label(s) == said_of else []
+
+    _stand_in(monkeypatch, checks=SimpleNamespace(from_score=from_score, **{k: getattr(real, k) for k in ("check",) if real}))
+
+
+def test_a_fault_the_score_alone_shows_is_said_back_before_anything_is_rendered(tmp_path, monkeypatch):
+    _reads_scores(monkeypatch)
+    model = Model(hand_in(remix(name="thin"), content=True), hand_in(remix(name="full"), content=True))
+    studio = Studio()
+    made = run(tmp_path, model, studio, turns=1)                 # it costs no score and none of the unusable answers
+    assert "BEFORE ANY RENDER" in model.asked[1][1] and "bar 49" in model.asked[1][1] and "4 unusable" in model.asked[1][1]
+    assert [name for name, _ in studio.rendered] == ["full"] and made["done"]
+
+
+def test_he_is_read_back_twice_at_most_and_then_the_score_is_played(tmp_path, monkeypatch):
+    _reads_scores(monkeypatch)
+    studio = Studio()
+    model = Model(*[hand_in(remix(name="thin"), content=True)] * 3)
+    run(tmp_path, model, studio, turns=1)
+    assert len(model.asked) == 3 and ("thin", None) in studio.rendered
+
+
+# --------------------------------------------------------------------------- the heavy stages in processes of their own
+
+def _apart(monkeypatch, fail=""):
+    """``agent._spawn`` done here, the request and the answer passing through JSON as between two processes."""
+    studio, stages = Studio(), []
+    monkeypatch.setattr(agent, "studio", lambda: agent.Studio(studio.load, studio.render, studio.check))
+    monkeypatch.setattr(agent, "load", studio.load)
+
+    def spawn(request):
+        stages.append(request["stage"])
+        if request["stage"] == fail:
+            raise RuntimeError(f"the {fail} stage was killed")
+        return json.loads(agent._json(agent._work(json.loads(agent._json(request)))))
+
+    monkeypatch.setattr(agent, "_spawn", spawn)
+    return stages
+
+
+def _answers():
+    return Model(hand_in(remix(name="his"), content=True), hand_in(remix(name="his"), content=True))
+
+
+def test_the_heavy_stages_run_apart_and_give_the_same_run(tmp_path, monkeypatch):
+    stages = _apart(monkeypatch)
+    _engineer(monkeypatch, _mended)
+    delivered = _delivers(monkeypatch)
+    made = {where: agent.make("remix it", tmp_path / "07", tmp_path / where, _answers(), order=False, apart=apart)
+            for where, apart in (("together", False), ("apart", True))}
+    assert set(stages) == {"play", "mend", "delivery"} and len(delivered) == 2
+    for name in ("best_score.json", "turns/01/turn.json", "final/turn.json"):
+        assert (tmp_path / "together" / name).read_text() == (tmp_path / "apart" / name).read_text(), name
+    assert made["apart"]["done"] == made["together"]["done"] and (tmp_path / "apart" / "remix.flac").is_file()
+
+
+def test_a_stage_that_dies_stops_the_run_and_the_next_start_asks_nothing_twice(tmp_path, monkeypatch):
+    _apart(monkeypatch, fail="play")
+    model = _answers()
+    with pytest.raises(RuntimeError, match="play stage"):
+        agent.make("remix it", tmp_path / "07", tmp_path / "out", model, order=False, apart=True)
+    _apart(monkeypatch)
+    assert len(model.asked) == 1
+    agent.make("remix it", tmp_path / "07", tmp_path / "out", model, order=False, apart=True)
+    assert len(model.asked) == 1 and (tmp_path / "out" / "remix.flac").is_file()
+
+
+def test_the_command_has_a_stage_of_its_own_reading_and_writing_files(command, tmp_path, monkeypatch):
+    studio = Studio()
+    monkeypatch.setattr(agent, "studio", lambda: agent.Studio(studio.load, studio.render, studio.check))
+    monkeypatch.setattr(agent, "load", studio.load)
+    ask, got = tmp_path / "ask.json", tmp_path / "got.json"
+    (tmp_path / "play").mkdir()
+    ask.write_text(json.dumps({"stage": "play", "folder": str(tmp_path / "07"), "score": remix(), "into": str(tmp_path / "play"),
+                               "audio": "mix", "bars": None, "broken": [], "attrs": {"language": "Arabic"}}))
+    assert command.main(["stage", str(ask), str(got)]) == 0
+    assert json.loads(got.read_text())["lines"] and (tmp_path / "play" / "mix.flac").is_file() and studio.song.language == "Arabic"
