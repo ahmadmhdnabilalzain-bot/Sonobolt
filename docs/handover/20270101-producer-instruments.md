@@ -442,3 +442,26 @@ Proof with real renders, lead over drums from 500 Hz in the drops the lead track
 
 The song folders used here hold no words, so the Arabic reading did not take part; with words, 66's chooser puts
 zither.qanun first (checked with a made word).
+
+## `lead_level` with the band double, step by step (2 January 2027; real renders, nobody has listened)
+
+The order is now: level (cuts, then the raise); the synth builder's band double where a recorded take leads
+(`doubling.band`, its level and pad unchanged, in the drop only); a partner instrument only where no take leads, or the
+take's notes are sure and that was not enough. A thin lead gets the second layer first. All three songs' takes are
+"unsure", so no partner played.
+
+Lead over drums from 500 Hz in the drops the take leads (dB), the master's limiter (dB), and the drops' tone (third
+octaves outside what released recordings hold, dB summed per drop, averaged over the four drops; lower is nearer):
+
+| Song | As written | After level | After band double |
+|---|---|---|---|
+| 66 (hand-written tool score) | -3.6 / -3.7, limiter 1.18, tone 4.7 | +0.6 / +0.6, 0.54, 2.1 | +3.2 / +3.1, 0.35, 1.9 |
+| 99 (craft's draft) | -2.6 / -2.7, limiter 4.76, tone 12.4 | +1.6 / +1.6, 4.21, 5.8 | +5.1 / +5.0, 4.96, 2.7 |
+| 100 (craft's draft) | -0.2 / -0.2, limiter 5.01, tone 13.3 | +3.6 / +3.5, 4.95, 7.8 | not needed |
+
+The tone figure is this page's own sum; whether it is the synth builder's "tone gate" is not confirmed.
+
+**With words read** (local Whisper on copies of the three folders; no word leaves the machine): all three are heard as
+Arabic. The chooser then puts zither.qanun first for 66 and 99, and offers nothing for 100, whose figure is in the bass.
+Without words 66 was given guitar.nylon. A run should say "no words read: language not known" when there are none; that
+is the start check's, not built here.
