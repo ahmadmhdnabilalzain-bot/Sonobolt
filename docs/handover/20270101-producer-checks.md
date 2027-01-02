@@ -263,6 +263,18 @@ about **7.5 minutes, where the lead's aim is 3**. Peak memory **8.3 GB, where th
 runs. Both aims need the renderer: the tracks and report without buses and master when the finished file is given, and a track cache that
 survives an edit to files that make no sound (its fingerprint takes in `checks.py`).
 
+## Steadiness of the beat, drum timing and reuse of a render (2 January 2027)
+
+- **`energy_pulse`** (the lead's rule): for club, house, Afro house and future rave, the median of the steadiness over the loud 16-bar
+  blocks of the finished mix (within 3 dB of the loudest): under 0.50 fails, under 0.60 is a remark, against no original. Seven released
+  remixes read 0.61 to 0.88 this way. Over the limit it names the drum track that costs the most (drums only, one block, each left out in
+  turn). Reggaeton and amapiano: printed only. The measure compares frames 11.6 ms apart, so a tempo whose beat falls between two frames
+  reads a little low (a steady loop 0.88 at 124 BPM).
+- **`drums_time`** looks for a hit's rise no further than half way to the track's next hit (style-afro's finding: a roll read its louder
+  neighbour). An attack is learned from 24 hits.
+- **`check SCORE FILE`** where `<name>.report.json` of `play` lies beside the file: mix and report are taken from them and the renderer
+  makes the tracks only, after each track's reading is compared with the report. A changed score is rendered again.
+
 ## How it was measured
 Numbers below are from 1 January 2027, on a 4-core session container.
 

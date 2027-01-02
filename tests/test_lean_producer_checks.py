@@ -362,7 +362,7 @@ def _tame(score: dict) -> dict:
 
 
 def test_a_tame_remix_is_not_more_energy():
-    got = lines(_tame(_score()), ("energy_low", "energy_hits", "energy_bright", "energy_pulse", "energy_sections"),
+    got = lines(_tame(_score()), ("energy_low", "energy_hits", "energy_bright", "energy_sections"),
                 after=lambda m: m * 0.3)
     for name in got:
         fires(got[name])
@@ -2057,3 +2057,53 @@ def test_strokes_close_together_are_not_read_as_their_louder_neighbour():
                            attack=lambda t: None)
     late = [d for _, d in checks._Remix.lateness(fake, {"name": "roll"})]
     assert len(late) == len(times) and max(abs(d) for d in late) < 0.006, late
+
+
+def _drum_loop(jitter: bool):
+    """Kick on every beat and a hat between, the same every beat; ``jitter``: other hits in every beat."""
+    def edit(tracks):
+        rng = np.random.default_rng(7)
+        n, beat = len(tracks["kick"]), 60.0 / BPM
+        kick, hats = np.zeros(n), np.zeros(n)
+        for k in range(int(n / RATE / beat)):
+            places = sorted(rng.choice(8, size=int(rng.integers(1, 5)), replace=False) / 8) if jitter else (0.0, 0.5)
+            for j, x in enumerate(places):
+                part = kick if x == places[0] else hats
+                _add(part, (_kick if x == places[0] else _hat)(), (k + x) * beat, float(rng.uniform(0.2, 1.0)) if jitter else 0.7)
+        for name in tracks:
+            tracks[name] = _stereo(kick if name == "kick" else hats if name == "hats" else np.zeros(n))
+    return edit
+
+
+@pytest.mark.parametrize("style", ["house", "club", "afro_house", "future_rave"])
+def test_the_beat_of_a_club_remix_is_as_steady_as_a_releases_in_its_loud_blocks(style):
+    score = {**_score(), "style": style}
+    got = lines(score, ("energy_pulse",), edit=_drum_loop(False))["energy_pulse"]
+    assert got.state == "ok" and float(got.text.split(":")[1].split()[0]) > 0.85 and "the original" in got.text and "whole file" in got.text, got
+    got = lines(score, ("energy_pulse",), edit=_drum_loop(True))["energy_pulse"]
+    assert got.state == "fault" and float(got.text.split(":")[1].split()[0]) < 0.5 and ("hats" in got.text or "kick" in got.text), got
+
+
+def test_the_steadiness_of_a_reggaeton_or_amapiano_remix_is_only_printed():
+    for style in ("reggaeton", "amapiano"):
+        got = lines({**_score(), "style": style}, ("energy_pulse",), edit=_drum_loop(True))["energy_pulse"]
+        assert got.state == "ok" and "no release" in got.text, got
+
+
+def test_a_steady_kick_and_hat_loop_reads_over_09_and_hits_that_differ_beat_by_beat_under_05():
+    """At the rate and hop of a finished file (44.1 kHz). The tempo puts a beat on a whole number of frames (40): between two frames
+    the same steady loop reads a little less (0.88 at 124 BPM), which the limits, read the same way on releases, have room for."""
+    rate, beat = 44100, 40 * 512 / 44100
+    rng = np.random.default_rng(3)
+    click = (np.sin(2 * np.pi * 55 * np.arange(8000) / rate) * np.exp(-np.arange(8000) / 2000)).astype(np.float32)
+    tick = (rng.standard_normal(1500) * np.exp(-np.arange(1500) / 250) * 0.3).astype(np.float32)
+    for jitter, low, high in ((False, 0.9, 1.01), (True, -1.0, 0.5)):
+        x = np.zeros(int(64 * beat * rate) + rate, np.float32)
+        for k in range(64):
+            places = sorted(rng.choice(8, size=int(rng.integers(1, 5)), replace=False) / 8) if jitter else (0.0, 0.5)
+            for n, place in enumerate(places):
+                one = (click if n == 0 else tick) * (float(rng.uniform(0.2, 1.0)) if jitter else 1.0)
+                a = int((k + place) * beat * rate)
+                x[a:a + len(one)] += one
+        got = checks._Audio(_stereo(x), rate).measure(0, 64 * beat, beat)["pulse"]
+        assert low < got < high, (jitter, got)

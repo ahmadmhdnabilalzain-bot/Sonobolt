@@ -611,11 +611,62 @@ def _energy_bright(r: _Remix) -> Line:
                 "(share of all power, so the same at any loudness).")
 
 
+# Steadiness of the beat: the lead's reading of seven released remixes, finished files (2 January 2027). The median over the
+# loud 16-bar blocks read 0.61 to 0.88; their whole files 0.68 to 0.88; the drums alone, split from five of them, 0.67 to 0.95.
+# Only releases of club music were read, so the limits are of those styles alone.
+PULSE_STYLES = ("club", "house", "afro_house", "future_rave")
+PULSE_FAULT, PULSE_REMARK = 0.50, 0.60
+PULSE_BLOCK_BARS, PULSE_UNDER_DB = 16, 3.0                       # the blocks within this of the loudest are the loud ones
+
+
+def _loud_blocks(r: _Remix) -> list[tuple[int, int, dict]]:
+    """``(first bar, bar after, measure)`` of every 16-bar block of the finished mix within 3 dB of the loudest."""
+    first, end = int(round(r.first)), int(r.last + 0.05)
+    size = PULSE_BLOCK_BARS if end - first >= PULSE_BLOCK_BARS else max(end - first, 1)
+    blocks = [(a, a + size, r.mix.measure(r.seconds(a), min(r.seconds(a + size), len(r.mix.mono) / r.rate), r.beat_s))
+              for a in range(first, end - size + 1, size)]
+    loudest = max((m["loud"] for _, _, m in blocks), default=0.0)
+    return [x for x in blocks if x[2]["loud"] >= loudest - PULSE_UNDER_DB]
+
+
+def _costliest_drum(r: _Remix, a: int, b: int) -> str:
+    """Which drum track makes the beat of bars ``a`` to ``b`` least steady: the drums alone, each left out in turn."""
+    i, j = r.frame(a), r.frame(b)
+    drums = r.tracks(lambda t: t.get("part") == "drums" or r.role(t) in ("kick", "snare", "hats", "percussion"))
+    parts = {t["name"]: np.array(x[i:j], np.float32) for t in drums if (x := r.audio(t["name"])) is not None and np.abs(x[i:j]).max() > 1e-4}
+    if not parts:
+        return ""
+    every = sum(parts.values())
+
+    def steady(x):
+        return _Audio(x, r.rate).measure(0, len(x) / r.rate, r.beat_s)["pulse"]
+    alone = steady(every)
+    said = f" The drums alone read {alone:.2f} in bars {a} to {b - 1}"
+    if len(parts) < 2:
+        return said + f" (one drum track, {next(iter(parts))!r})."
+    without = {name: steady(every - x) for name, x in parts.items()}
+    worst = max(without, key=without.get)
+    return said + (f"; without {worst!r} they read {without[worst]:.2f}: it costs the most." if without[worst] > alone else
+                   "; no one track left out makes them steadier.")
+
+
 def _energy_pulse(r: _Remix) -> Line:
-    now, was = r.pair
-    d = now["pulse"] - was["pulse"]
-    return Line("energy_pulse", _grade(d, -0.05, -0.2), None, f"Steadiness of the beat: {now['pulse']:.2f} against {was['pulse']:.2f} in the original "
-                "(how alike the onsets are one beat later, 1 is the same; a busy break lowers it without being weak).")
+    _, was = r.pair
+    loud = _loud_blocks(r)
+    figure = float(np.median([m["pulse"] for _, _, m in loud])) if loud else 0.0
+    whole = r.pair[0]["pulse"]
+    style = r.score.get("style")
+    judged = style in PULSE_STYLES
+    state = OK if not judged else FAULT if figure < PULSE_FAULT else UNSURE if figure < PULSE_REMARK else OK
+    text = (f"Steadiness of the beat: {figure:.2f} in the loud {PULSE_BLOCK_BARS}-bar blocks (the median of {len(loud)}); the whole file "
+            f"{whole:.2f}, the original {was['pulse']:.2f}. How alike the onsets are one beat later, 1 is the same. ")
+    text += (f"Under {PULSE_FAULT:.2f} fails and under {PULSE_REMARK:.2f} is a remark: seven released remixes' finished files read 0.61 to 0.88 this way."
+             if judged else f"Printed only: no release of this style ({style or 'none named'}) was read.")
+    bar = None
+    if state != OK:
+        a, b, _ = min(loud, key=lambda x: x[2]["pulse"])
+        bar, text = a, text + _costliest_drum(r, a, b)
+    return Line("energy_pulse", state, bar, text)
 
 
 def _energy_sections(r: _Remix) -> Line:
@@ -2789,7 +2840,7 @@ SOURCES: dict[str, tuple[str, str]] = {
     "energy_low": (GUESS, "3 dB less low end than the original"),
     "energy_hits": (GUESS, "three quarters of the original's onsets"),
     "energy_bright": (GUESS, "4 dB darker than the original"),
-    "energy_pulse": (GUESS, "a beat 0.2 less steady"),
+    "energy_pulse": (RELEASES, "a beat under 0.50 steady in the loud blocks, club styles"),
     "energy_sections": (GUESS, "a section under the original's strongest bars"),
     "drop_strongest": (GUESS, "a place stronger than the drop"),
     "breaks_lower": (GUESS, "a break as full as the drops"),
