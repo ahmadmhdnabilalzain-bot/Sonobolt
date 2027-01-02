@@ -240,3 +240,20 @@ def test_a_name_the_form_tool_knows_is_taken_though_it_is_no_listed_form(monkeyp
 def test_a_name_nothing_knows_is_refused_by_the_form_tool():
     with pytest.raises(ValueError):
         draft.draft(song(), "club", "no such form", kick=kick, offers=proposer([]))
+
+
+def test_the_form_is_the_style_tool_s_pick_with_its_reason(monkeypatch):
+    asked = []
+
+    def form_for(material, style, bpm):
+        asked.append((style.name, bpm))
+        return {"name": FORM, "idea": "built", "why": "keeps the lines and drops where the release did"}
+
+    monkeypatch.setattr(draft.styles, "form_for", form_for, raising=False)
+    got = draft.draft(song(), "club", kick=kick, offers=proposer([]))
+    assert asked == [("club", got["score"]["bpm"])]
+    line = next(x for x in got["choices"] if x["what"] == "form")
+    assert line["tool"] == "styles" and line["answer"].startswith(f"{FORM}: ") and "drops where the release did" in line["answer"]
+    asked.clear()
+    draft.draft(song(), "club", "long mix", kick=kick, offers=proposer([]))
+    assert asked == []                                       # a form that was asked for is taken as it is

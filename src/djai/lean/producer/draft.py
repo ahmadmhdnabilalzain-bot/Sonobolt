@@ -298,7 +298,10 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
         said.chose("tempo", "style", f"{bpm:g} BPM, the song taken {way}")
     else:
         said.chose("tempo", "asked", f"{bpm:g} BPM")
-    by = "form"
+    by, why = "form", ""
+    if form is None and hasattr(styles, "form_for"):    # the style tool picks and says why
+        picked = styles.form_for(material, table, bpm)
+        form, by, why = picked["name"], "styles", picked["why"]
     form = form or (table.forms[0] if table.forms else None)
     if form is None:                                    # the style names none: the studio's own pick, as its "suits" tool takes it
         form, by = styles._form_for(table, material, bpm, []), "styles"
@@ -306,7 +309,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
         plan = forms.plan(form, material, "full", bpm)
     except KeyError as exc:
         raise ValueError(f"there is no form {form!r}: {', '.join(forms.names())}") from exc
-    said.chose("form", by, f"{form}: {plan['bars']} bars" + "".join(f"; {n}" for n in plan["notes"]))
+    said.chose("form", by, f"{form}: {plan['bars']} bars" + "".join(f"; {n}" for n in [why, *plan["notes"]] if n))
     sections = []
     for s in plan["sections"]:
         row = {k: s[k] for k in ("name", "kind", "from", "to", "energy")}
