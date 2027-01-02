@@ -528,6 +528,7 @@ words = "one long sub under moving chords"
 sound = "keys.house_piano"
 words = "Minor and major sevenths and ninths (minor ninth: 1 b3 5 b7 9, S10), right hand between C3 and C5, root left to the bass, voices moving as little as they can. piano: bright piano or organ, inversions, short stabs (S11). tech: at most a two-note stab. slap: a filtered pad or pluck in verse and break, none in a drop the bass leads. deep: Rhodes or warm pad, third inversions, ninths. A drop the voice or its chops lead ALWAYS has the song's own chords, \"off-beat stabs\" with their body at 300 to 1000 Hz, lower while a line is sung."
 every_bars = [1, 2]
+body = "off-beat stabs"
 # a drop the voice or its chops lead is never without chords: the pattern "off-beat stabs" below, on the song's own chords,
 # with its body at 300 to 1000 Hz on a piano or organ, ducked by the kick, lower while a line is sung and full where none is.
 # Without them such drops measured holes at 400 to 1000 Hz on two songs (41 and 66; measured, not heard).
@@ -831,10 +832,13 @@ balance = {snare = -8, hats = -15}               # our judgement
 bass = {sound = "bass.sub"}
 
 # which kind a song gets when none is asked (styles.propose_variant): each key that holds counts for the kind, each that does
-# not against it; sung_share and tempo refuse by themselves. All our judgement, from the words above and the ears of nobody.
-[variants.piano.when]      # the usual kind: a sung song keeps its lines over the piano, and the task asks for more energy
+# not against it; sung_share and tempo refuse by themselves. The lead's rule of 2 January, as judgement until the owner has
+# heard both: a sung song that is clearly bright or in a major key is piano; a song that is dark (2 to 6 kHz under 5.7 % of
+# the original's power and no major key) AND calm (its energy under 0.36, the middle of six songs) is deep; else piano.
+# A remix lifts a calm song without turning it into another one; the drop's loudness and attack floors hold for deep too.
+[variants.piano.when]      # the usual kind; two keys that both hold for any sung song, so deep wins only with all three of its own
 sung_share = [0.45, 1.0]
-hand_drums = false         # the one house remix we read plays none
+tempo = [40, 240]          # every tempo
 
 [variants.tech.when]       # the voice cut into a short loop: only a song with little singing loses nothing by it
 sung_share = [0.0, 0.45]
@@ -844,5 +848,7 @@ sung_share = [0.45, 1.0]
 maqam = false
 tempo = [100, 112]         # 11 to 24 % under its 124
 
-[variants.deep.when]       # soft and quiet, the other way from "more energy": second choice unless piano is ruled out
+[variants.deep.when]       # "chosen because: dark, calm"
 sung_share = [0.45, 1.0]
+bright = false
+energy = [0.0, 0.36]

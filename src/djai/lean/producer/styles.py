@@ -97,13 +97,16 @@ length is judged at its variant's usual tempo.
 """
 from __future__ import annotations
 
-import json
+import copy
 import hashlib
+import json
 import importlib.util
 import re
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
+
+import numpy as np
 
 from . import devices, forms, score, sound_registry
 
@@ -150,6 +153,7 @@ class Pattern:
     pattern: str
     fill: bool = False
     variant: str = ""
+    level: float = 0.0            # dB against the role's usual level, where the style says one drum lies under another
 
 
 @dataclass(frozen=True)
@@ -303,6 +307,8 @@ def _drums(data: dict) -> list[str]:
             out.append(f"{said}: needs \"sound\" (family or family.name) and \"want\"")
         if not _range(p.get("energy"), 0, 1):
             out.append(f"{said}: energy is [low, high] from 0 to 1")
+        if "level" in p and not _num(p["level"], -24, 12):
+            out.append(f"{said}: level is dB from -24 to 12")
         bars = str(p.get("pattern") or "").split("|")
         if any(len(bar) not in score.BAR_OF or set(bar) - set("Xxog.") for bar in bars):
             out.append(f"{said}: a pattern is 16 characters (or 12, 24, 32) of X x o g . a bar, bars apart by |")
@@ -427,7 +433,8 @@ def _mix(data: dict) -> list[str]:
     return out
 
 
-WHEN = {"maqam": bool, "arabic": bool, "hand_drums": bool, "plucked": bool, "sung_share": (0, 1), "tempo": (20, 400)}   # what a variant may want
+WHEN = {"maqam": bool, "arabic": bool, "bright": bool, "hand_drums": bool, "plucked": bool, "sung_share": (0, 1),
+        "energy": (0, 1), "tempo": (20, 400)}                                                                   # what a variant may want
 
 
 def _when_problems(said: str, when) -> list[str]:
@@ -461,6 +468,7 @@ def _variant_tables(data: dict) -> list[str]:
 RULES = {"drop_lead": _texts, "layer_under_db": lambda x: _num(x, 0, 30), "light": lambda x: isinstance(x, dict) and _texts(x.get("never"))
          and _num(x.get("most_ratio"), 1, 20) and _num(x.get("most_duck_db"), 0, 40), "under_singer_db": lambda x: _range(x, 0, 30),
          "new_chords": lambda x: _texts(x) and set(x) <= set(score.KINDS), "bass_line_match": lambda x: _num(x, 0, 1),
+         "build_tonal_layers": lambda x: _num(x, 1, 4),
          "bass_with_beat": lambda x: isinstance(x, bool), "build_least_bars": lambda x: _num(x, 1, 64), "build_growing": lambda x: _num(x, 0, 6),
          "lines_kept": lambda x: _num(x, 0, 1), "first_drop_latest": lambda x: _num(x, 8, 128), "lead_alone": lambda x: isinstance(x, bool)}
 
@@ -487,8 +495,12 @@ def _rules(data: dict) -> list[str]:
             if any(s["kind"] == "drop" and parts[k - 1]["kind"] not in ("build", "drop") for k, s in enumerate(parts) if k):
                 out.append(f"{said}: every drop has a build of its own right before it")
         for s in parts:
-            if "new_chords" in rules and s["kind"] not in rules["new_chords"] and set(s["roles"]) & {"chords", "texture"}:
-                out.append(f"{said}: new harmony only in the drops, not in a {s['kind']}")
+            tonal = set(s["roles"]) & {"chords", "texture"}
+            if "new_chords" in rules and s["kind"] not in rules["new_chords"] and tonal:
+                if not (s["kind"] == "build" and "build_tonal_layers" in rules):
+                    out.append(f"{said}: new harmony only in the drops, not in a {s['kind']}")
+                elif len(tonal) > rules["build_tonal_layers"]:
+                    out.append(f"{said}: one tonal layer in a build, not {' and '.join(sorted(tonal))}")
             if "under_singer_db" in rules and s["kind"] not in ("drop", "build") and "voice" in s["roles"] and "song" not in s["roles"]:
                 out.append(f"{said}: the singer in a {s['kind']} has the song's own instruments under them (role \"song\")")
     return sorted(set(out), key=out.index)
@@ -526,7 +538,7 @@ HOLDS = {
     "tempo": OVERRIDES["tempo"],
     "swing": OVERRIDES["swing"],
     "fits": ("maqam", "swung", "words_a_second", "moods", "against", "energy", "sung_share", "hand_drums", "asked"),
-    "drums": ("role", "name", "sound", "want", "energy", "pattern", "fill", "variant"),
+    "drums": ("role", "name", "sound", "want", "energy", "pattern", "fill", "variant", "level"),
     "bass": ("sound", "words", "patterns", "out_before_drop"),
     "bass.patterns": _PATTERN_CLIP,
     "chords": ("sound", "words", "every_bars", "maqam", "progressions", "patterns", "under_singer", "body"),
@@ -624,7 +636,8 @@ def style(name: str, variant: str | None = None) -> Style:
         d["name"], d["title"], d["words"].strip(), tuple(d["known_by"]), tuple(d["kills"]), tuple(d["sources"]),
         _tempo_of(d["tempo"]),
         dict(d["swing"]), dict(d["fits"]),
-        tuple(Pattern(p["role"], p["name"], p["sound"], p["want"], tuple(p["energy"]), p["pattern"], bool(p.get("fill")), p.get("variant", ""))
+        tuple(Pattern(p["role"], p["name"], p["sound"], p["want"], tuple(p["energy"]), p["pattern"], bool(p.get("fill")), p.get("variant", ""),
+                      float(p.get("level", 0.0)))
               for p in d["drums"]),
         {**d["bass"], "patterns": tuple(_clip(c) for c in d["bass"]["patterns"])},
         {**d["chords"], "patterns": tuple(_clip(c) for c in d["chords"]["patterns"])},
@@ -668,6 +681,10 @@ def _said(r: dict) -> list[str]:
     if "new_chords" in r:
         out.append(f"new harmony only in the {' and '.join(r['new_chords'])} (a build, or a pad where no take of the song is clean, may hold "
                    "the song's own chords at that place)")
+    if "build_tonal_layers" in r:
+        out.append(f"{'one tonal layer' if r['build_tonal_layers'] == 1 else str(r['build_tonal_layers']) + ' tonal layers'} in a build "
+                   "(chords, a pad or the riff, on the song's own chords), never two at once; wanted where only the singer has a pitch: up "
+                   "to the drop's own level at 300 to 1000 Hz, thinning out over its last two bars")
     if "bass_line_match" in r:
         out.append("new bass is the song's own line")
     if r.get("bass_with_beat"):
@@ -695,7 +712,7 @@ def manual(name: str, variant: str | None = None) -> str:
            f"Tempo {t.low:g} to {t.high:g} BPM, usually {t.usual:g}. A source tempo is taken {' or '.join(t.takes)} and the song's own sound "
            f"stretched {t.most_stretch:.0%} at most. {t.words}",
            f"Swing {s.swing['usual']:g} (at most {s.swing['most']:g}). {s.swing.get('words', '')}", "", "DRUMS (16 characters a bar unless written otherwise, bars apart by |)"]
-    out += [f"- {p.role} \"{p.name}\"{_of_variant(p)}{' (fill)' if p.fill else ''}, {_energy(p.energy)}, sound {p.sound} ({p.want}): {p.pattern}"
+    out += [f"- {p.role} \"{p.name}\"{_of_variant(p)}{' (fill)' if p.fill else ''}, {_energy(p.energy)}, sound {p.sound} ({p.want})" + (f", level {p.level:g} dB" if p.level else "") + f": {p.pattern}"
             for p in s.drums]
     out += ["", "THE LOW END runs through: the bass is there under the singer too, lighter than in the drop, and leaves only in the last "
             "bars before a drop." + (' Write "bass_line": true and the studio writes the song\'s own bass; the patterns below are for '
@@ -854,6 +871,26 @@ def _hand_drums(chooser, x, rate: int, bpm: float) -> tuple[bool | None, str]:
     return bool(found), str(found[0].get("family", "")) if found else ""
 
 
+BRIGHT_HZ, BRIGHT_SHARE = (2000.0, 6000.0), 0.057      # house's ask: the middle of six songs' readings (our judgement)
+
+
+def _topped(material) -> bool | None:
+    """Whether the original's 2 to 6 kHz holds over ``BRIGHT_SHARE`` of its power from 40 Hz up; None where it is not read."""
+    song = getattr(material, "song", None)
+    if song is None or "mix" not in getattr(song, "audio", {}):
+        return None
+    held = forms.run_cache(material)
+    if (kept := held.get("topped")) is None:
+        x = np.asarray(song.read("mix", 0, len(song.audio["mix"])), np.float32).mean(axis=1)
+        size = 8192
+        power = sum(np.abs(np.fft.rfft(x[a:a + size] * np.hanning(size))) ** 2 for a in range(0, len(x) - size + 1, size))
+        hz = np.fft.rfftfreq(size, 1 / song.rate)
+        whole = float(np.sum(power * (hz >= 40)))
+        kept = float(np.sum(power * ((hz >= BRIGHT_HZ[0]) & (hz < BRIGHT_HZ[1])))) / max(whole, 1e-12)
+        held["topped"] = kept                                           # read once a song
+    return kept > BRIGHT_SHARE
+
+
 _ARAB = ("arab", "khale", "gulf", "egypt", "iraq", "levant", "maghreb", "shami")
 
 
@@ -892,17 +929,24 @@ def song_facts(material, mood: str = "", hand_drums: bool | None = None, plucked
     if heard and not isinstance(material, dict) and getattr(material, "song", None) is not None:
         kept = getattr(material, "_heard_drums", None)
         if kept is None:
-            kept = _heard_drums(material)
+            held, key = forms.run_cache(material), ("drums", float(material.bpm))
+            if key not in held:
+                held[key] = _heard_drums(material)
+            kept = held[key]
             object.__setattr__(material, "_heard_drums", kept)          # read once a song
         energy, hands, rhythm = (kept[0] if energy is None else energy), (kept[1] if hands is None else hands), rhythm or kept[2]
-    return {"bpm": base["bpm"], "maqam": maqam, "arabic": _arabic(said, maqam, rhythm), "sung_share": sung, "energy": energy,
+    bright = said.get("bright")
+    if bright is None:                       # a major key, or enough top in the original; None: neither is known
+        bright = True if str(said.get("key") or "").lower().endswith(" major") else (
+            _topped(material) if heard and not isinstance(material, dict) else None)
+    return {"bpm": base["bpm"], "maqam": maqam, "bright": bright, "arabic": _arabic(said, maqam, rhythm), "sung_share": sung, "energy": energy,
             "hand_drums": hands if hand_drums is None else hand_drums,
             "plucked": said.get("plucked") if plucked is None else plucked, "swing": base["swing"], "density": base["density"],
             "mood": [w for w in re.split(r"[^\w-]+", mood.lower()) if w]}
 
 
 _WANTS = {"maqam": ("the song is in a maqam", "the song is in no maqam"), "arabic": ("the song is Arabic", "the song is not Arabic"), "hand_drums": ("its drums are hand drums", "no hand drums"),
-          "plucked": ("a plucked string leads it", "no plucked lead")}
+          "plucked": ("a plucked string leads it", "no plucked lead"), "bright": ("the song is bright", "dark")}
 
 
 def propose_variant(name: str, material) -> list[tuple[str, str]]:
@@ -925,7 +969,10 @@ def propose_variant(name: str, material) -> list[tuple[str, str]]:
             refused |= not good and key in ("sung_share", "tempo")     # a kind made for much singing, or a tempo, says no by itself
             if good:
                 met.append(f"{have}" if key == "arabic" and wanted else _WANTS[key][0 if wanted else 1] if key in _WANTS else
-                           f"it is sung {have:.0%} of the time" if key == "sung_share" else f"its tempo is {have:g} BPM")
+                           f"it is sung {have:.0%} of the time" if key == "sung_share" else
+                           ("calm" if wanted[0] == 0 else "busy") if key == "energy" else f"its tempo is {have:g} BPM")
+        if {"dark", "calm"} <= set(met):                             # the lead's words for house's deep kind on the card
+            met = ["dark, calm"]
         if not refused:
             fit = _taken(_tempo_of(_merged(data, variant)["tempo"]), facts["bpm"])[0]
             rated.append(((score_, round(fit, 3)), variant, " and ".join(met) or "its tempo fits best"))
@@ -1070,7 +1117,8 @@ def form_order(material, style_, bpm: float | None = None, mood=()) -> list[str]
     def rank(name: str) -> tuple:
         intro, after = _as_written(name, bpm)
         short = forms.form(name).length == "radio"                  # a radio form holds a third to all of a long song
-        return (short != ("radio" in mood), not _near(name, bpm), wanted.index(forms.form(name).drop),
+        edit = forms.form(name).length == "extended"                # a DJ's long edit is not the remix, unless asked for
+        return (short != ("radio" in mood), edit != ("extended" in mood), not _near(name, bpm), wanted.index(forms.form(name).drop),
                 abs(after - forms.NEAREST[1]), abs(intro - forms.NEAREST[0]), liked.index(name))
 
     return sorted(liked, key=rank)
@@ -1094,6 +1142,9 @@ def form_for(material, style_, bpm: float | None = None, mood=()) -> dict:
 
     grown, far = [], None
     for name in order:
+        # where a full form keeps the song's lines, however it has to grow, the DJ's edit is not taken in its place
+        if forms.form(name).length == "extended" and "extended" not in mood and (far or any(not short for short, *_ in grown)):
+            break
         if far and not _near(name, bpm):
             break
         kept, longer, intro, after = _fit(material, name, bpm)
@@ -1119,6 +1170,18 @@ TIE = 0.02          # scores this near the first of their place share it: the ru
 
 
 def suits(material, mood: str = "", hand_drums: bool | None = None, plucked: bool | None = None) -> dict:
+    """The answer of ``_suits``, worked out once a run for the same files, wish and card, and handed out as a copy."""
+    if isinstance(material, dict):
+        return _suits(material, mood, hand_drums, plucked)
+    held = forms.run_cache(material)
+    card = (song_facts(material, mood, hand_drums, plucked, heard=False), drop_ideas(material), _number(material))
+    key = ("suits", str(FOLDER), hand_drums, plucked, json.dumps(card, sort_keys=True, default=str))
+    if key not in held:
+        held[key] = _suits(material, mood, hand_drums, plucked)
+    return copy.deepcopy(held[key])
+
+
+def _suits(material, mood: str, hand_drums: bool | None, plucked: bool | None) -> dict:
     """``{"suits": [three of {"name", "variant", "bpm", "stretch", "score", "place", "form", "reason"}], "not": {"name", "reason"},
     "note"}``: the styles for this song, best first, ties sharing a ``place``, and one that does not suit it. A judgement by
     rules, not a probability."""

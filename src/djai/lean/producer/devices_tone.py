@@ -159,7 +159,10 @@ class Width(Strip):
         if s["high_width"] != 1:
             new += (s["high_width"] - 1) * (new - low_band(new, s["high_hz"], self.rate))
         move = new - side
-        return x + np.stack((move, -move), axis=1)
+        out = x.copy()                  # one channel at a time: the move is not held a second time as two
+        out[:, 0] += move
+        out[:, 1] -= move
+        return out
 
 
 class MidSide(Strip):
@@ -193,4 +196,7 @@ class MidSide(Strip):
         if new_mid is mid and new_side is side:
             return x
         dm, ds = new_mid - mid, new_side - side
-        return x + np.stack((dm + ds, dm - ds), axis=1)
+        out = x.copy()
+        out[:, 0] += dm + ds
+        out[:, 1] += dm - ds
+        return out

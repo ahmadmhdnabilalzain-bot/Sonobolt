@@ -199,6 +199,7 @@ sound = "kit.reggaeton_clap"
 want = "bright clap on top of the snare, starting with it"   # S2, S9
 energy = [0.6, 1.0]
 pattern = "...X.......X...."         # S2
+level = -4.5        # dB: it held two thirds of the drums' 0.5 to 4 kHz on song 44 (the instruments builder)
 
 [[drums]]
 role = "snare"
@@ -207,6 +208,7 @@ sound = "kit.reggaeton_clap"
 want = "bright wide clap; moombahton: two claps 5 ms apart"   # S7, S13
 energy = [0.6, 1.0]
 pattern = "...X..x....X..x."         # S7
+level = -4.5        # dB: it held two thirds of the drums' 0.5 to 4 kHz on song 44 (the instruments builder)
 
 [[drums]]
 role = "snare"

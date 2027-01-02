@@ -27,11 +27,20 @@ LOOP_BARS = 4                                 # a take this long is the song bei
 LATER_THAN_ANY = 16                           # bars beyond the latest release's first drop before it is a fault
 HOLE_MOST = 1.0                               # bars of silence before a drop at most; none is asked
 TONES_SHARE = 0.75                            # of a pad's note time on the song's own chord for it to be the song's harmony
-WRITTEN = ("bass line", "bass line top")      # the tracks the studio writes for "bass_line": the song's own by making
 BASS_SR, FMIN, FMAX, QUIET_DB = 4000, 30.0, 250.0, 20.0
 
 
 def bass_line(material) -> np.ndarray | None:
+    """``_bass_read`` of the song, made once a run for its files (the pitch of a whole bass takes seconds); a copy each
+    time."""
+    held = forms.run_cache(material)
+    if "bass line" not in held:
+        held["bass line"] = _bass_read(material)
+    got = held["bass line"]
+    return None if got is None else got.copy()
+
+
+def _bass_read(material) -> np.ndarray | None:
     """MIDI pitch of the song's bass, one a sixteenth from song bar 1, against the song's tuning; NaN where it rests.
     None where the song has no bass part to read."""
     song = getattr(material, "song", None)
@@ -235,7 +244,7 @@ def _drops(score: dict, material, rules: dict, balance: dict) -> list[str]:
         here = [t for t in score["tracks"] if _plays(t, a, b)]
         records = [(t, p) for t in here for p in _plays(t, a, b) if _of_hook(t, p, figure)]
         singer = any(_sings(t, score) for t in here)
-        real = any(_real(t) and any("tune" in p for p in _plays(t, a, b)) for t in here)
+        real = any(_real(t) and any("tune" in p or p.get("hook") == "lead" for p in _plays(t, a, b)) for t in here)
         synths = [t["name"] for t in here if "sound" in t and _part(t, score) is None and _role(t, score) == "lead" and not _real(t)]
         taken = taken or bool(records)
         if not (records or singer or real):
@@ -334,6 +343,26 @@ def _on_song_chords(track: dict, score: dict, material, a: float, b: float, root
     return bool(long) and good >= TONES_SHARE * long
 
 
+def _build_layers(score: dict, most: int) -> list[str]:
+    """A build holds at most ``most`` tonal layers of ours at a time: chords, a pad, the riff. The song's own takes and a
+    doubling under one are not counted."""
+    ours = [t for t in score["tracks"] if "sound" in t and _part(t, score) is None and _role(t, score) in ("chords", "texture", "lead")]
+    out = []
+    for s in score["sections"]:
+        if s["kind"] != "build":
+            continue
+        spans = [(t["name"], max(x, s["from"]), min(y, s["to"])) for t in ours for p in _plays(t, s["from"], s["to"])
+                 if ("notes" in p or "tune" in p) and "under" not in p for x, y in [_span(p)]]
+        points = sorted({v for _, x, y in spans for v in (x, y)})
+        for a, b in zip(points, points[1:]):
+            together = sorted({name for name, x, y in spans if x <= a + 1e-9 and y >= b - 1e-9})
+            if len(together) > most:
+                out.append(f"{' and '.join(repr(n) for n in together)} play together in {s['name']!r} ({_bars(a, b)}): one tonal layer "
+                           "in a build (chords, a pad or the riff), never two at once")
+                break
+    return out
+
+
 def _under(score: dict, material, rules: dict, balance: dict) -> list[str]:
     out, levels = [], rules.get("under_singer_db")
     own = [t for t in score["tracks"] if _part(t, score) in OWN]
@@ -397,6 +426,8 @@ def _agrees(notes: list, bars: int, line: np.ndarray, shifts: set[float]) -> flo
 
 
 def _bass(score: dict, material, rules: dict, line: np.ndarray | None) -> list[str]:
+    from .bass_line import OWN as WRITTEN       # the tracks that tool writes, the song's own by making (deferred: a cycle)
+
     out = []
     shifts = {0.0} | {float(p.get("pitch", 0)) for t in score["tracks"] if _part(t, score) in VOICE_PARTS for p in t["play"] if "take" in p}
     for t in score["tracks"]:
@@ -511,11 +542,20 @@ def _form(score: dict, material, rules: dict, sends: dict) -> list[str]:
     out = []
     voice = sorted(((p["at"], p, t) for t in score["tracks"] if _part(t, score) in VOICE_PARTS for p in t["play"] if "take" in p),
                    key=lambda x: x[0])
+    # the song's order is counted from after the hook a form opens on, which its name tells (``forms.OPENING``)
+    first = next((s for s in score["sections"] if s["kind"] != "intro"), None)
+    opening = first if first and first.get("name") == forms.OPENING else None
+    chorus = [(s["from"], s["to"]) for s in getattr(material, "sections", []) if s["kind"] == "chorus"]
+    at_bar = lambda x: next((s for s in score["sections"] if s["from"] <= x < s["to"]), {})
     whole = [(at, p["take"]) for at, p, _ in voice if p["take"][1] - p["take"][0] >= LOOP_BARS
-             and not any(s["kind"] in ("drop", "build") and s["from"] <= at < s["to"] for s in score["sections"])]
-    for (_, before), (at, after) in zip(whole, whole[1:]):
-        if after[0] < before[0]:
-            out.append(f"remix bar {at:g} goes back to song bar {after[0]:g} after bar {before[0]:g}: keep the song's order")
+             and at_bar(at).get("kind") not in ("drop", "build") and not (opening and opening["from"] <= at < opening["to"])]
+    last = None
+    for at, (a, b) in whole:
+        if last is not None and a < last:
+            if str(at_bar(at).get("name")).startswith(("hook", "chorus")) and any(x - 0.5 <= a and b <= y + 0.5 for x, y in chorus):
+                continue                    # the chorus again, where the form calls it one: the order goes on from before it
+            out.append(f"remix bar {at:g} goes back to song bar {a:g} after bar {last:g}: keep the song's order")
+        last = a
     least = rules.get("build_least_bars")
     drop = next((s["from"] for s in score["sections"] if s["kind"] == "drop"), None)
     if (latest := rules.get("first_drop_latest")) and drop is not None:
@@ -553,19 +593,31 @@ def _form(score: dict, material, rules: dict, sends: dict) -> list[str]:
     return out
 
 
-def _chosen(score: dict, material) -> list[str]:
-    """A style that is not among the three that suit the song needs its reason."""
-    if score.get("why"):
-        return []
+def _others(score: dict, material) -> list[str]:
+    """The three styles that suit the song, where the score's is not one of them; else []."""
     try:
         found = styles.suits(material)
     except (AttributeError, KeyError, TypeError, ValueError):       # a song that cannot be read for it: nothing is said
         return []
     three = [x["name"] for x in found["suits"]]
-    if score["style"] in three:
+    return [] if score["style"] in three else three
+
+
+def _chosen(score: dict, material) -> list[str]:
+    """A style of the producer's own choice that is not among the three that suit the song needs its reason; one that was
+    asked for ("asked" in the score says by whom) is no fault (``remarks``)."""
+    if score.get("why") or score.get("asked") or not (three := _others(score, material)):
         return []
     return [f"style {score['style']!r} is not among the styles that suit this song ({', '.join(three)}): choose one of them, or say why "
             "in the score's \"why\""]
+
+
+def remarks(score: dict, material) -> list[str]:
+    """What is worth saying of the score's style and breaks no rule."""
+    if not (score.get("style") and score.get("asked")) or not (three := _others(score, material)):
+        return []
+    return [f"style {score['style']!r} was asked for by {score['asked']}: it is written as asked. By this song the studio would have "
+            f"taken {', '.join(three)}"]
 
 
 def faults(score: dict, material, line: np.ndarray | None = None) -> list[str]:
@@ -583,6 +635,8 @@ def faults(score: dict, material, line: np.ndarray | None = None) -> list[str]:
         out += _drops(score, material, rules, style.balance)
         out += _lead_gaps(score, material)
     out += _under(score, material, rules, style.balance)
+    if "build_tonal_layers" in rules:
+        out += _build_layers(score, rules["build_tonal_layers"])
     if "bass_line_match" in rules:
         out += _bass(score, material, rules, bass_line(material) if line is None else line)
     if rules.get("bass_with_beat"):

@@ -3,10 +3,12 @@ import copy
 import dataclasses
 import importlib
 import os
+import re
 import subprocess
 import sys
 import tracemalloc
 import types
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -884,14 +886,14 @@ def test_a_twenty_track_render_stays_under_its_memory_limit():
 
 
 def test_a_long_remix_is_made_by_fewer_processes_so_that_they_fit_in_memory():
-    """One track of a remix of five and a half minutes takes some 3 GB while it is made: two at once went over 5 GB."""
-    four_minutes, long_one = 240 * RATE, 338 * RATE
-    assert renderer._side(18, RATE * 60, RATE, None, 4) == 3
-    assert renderer._side(18, four_minutes, RATE, None, 4) == 2
-    assert renderer._side(16, long_one, RATE, None, 4) == 1           # one process of its own, which takes its samples with it
+    """A track in the making takes up to 90 bytes a frame of the remix: a long one is made by fewer at once."""
+    four_minutes, long_one, very_long = 240 * RATE, 338 * RATE, 720 * RATE
+    assert renderer._side(18, four_minutes, RATE, None, 4) == 3
+    assert renderer._side(16, long_one, RATE, None, 4) == 3
+    assert renderer._side(16, very_long, RATE, None, 4) == 1          # one process of its own, which takes its samples with it
     assert renderer._side(2, RATE * 30, RATE, None, 4) == 0           # a small job is made in this process
-    assert renderer._side(16, long_one, RATE, 1, 4) == 0              # asked for: as asked
-    assert renderer._side(16, long_one, RATE, 8, 4) == 3
+    assert renderer._side(16, very_long, RATE, 1, 4) == 0             # asked for: as asked
+    assert renderer._side(16, very_long, RATE, 8, 4) == 3
 
 
 # ---------------------------------------------------------------- the singer's sends
@@ -983,3 +985,99 @@ def test_a_sends_width_the_renderer_cannot_honour_is_refused(cache):
     for bad in ({"plate": 0.5}, {"hall": 2}, {"hall": "narrow"}):
         with pytest.raises(RenderError, match="send_width"):
             render(sent(bad), SONG, cache=cache)
+
+
+# ---------------------------------------------------------------- for a caller that has the finished file
+def test_the_tracks_of_a_finished_remix_come_without_buses_or_master(quick, cache, monkeypatch):
+    s = score(fx=[{"kind": "silence", "from": 8.5, "to": 9, "but": ["voice"]}])
+    full = render(s, SONG, cache=cache)
+    for owner, name in ((desk, "returns"), (renderer.levels, "master"), (renderer.levels, "at_levels")):
+        monkeypatch.setattr(owner, name, lambda *a, **k: pytest.fail(f"{name} ran"))
+    again = render(s, SONG, cache=cache, finished=(full.mix, full.report))
+    assert np.array_equal(again.mix, full.mix) and again.report == full.report and again.into is None
+    assert list(again.tracks) == list(full.tracks)
+    for name in full.tracks:
+        assert np.array_equal(again.tracks[name], full.tracks[name]), name
+    some = render(s, SONG, bars=(7, 9), cache=cache, finished=(full.mix, full.report))
+    assert np.array_equal(some.mix, full.mix[full.at(7):full.at(9)])
+    assert np.array_equal(some.tracks["pad"], full.tracks["pad"][full.at(7):full.at(9)]) and some.at(7) == 0
+
+
+def test_a_finished_file_of_another_length_is_refused(quick, cache):
+    full = render(score(), SONG, cache=cache)
+    with pytest.raises(RenderError, match="finished"):
+        render(score(), SONG, cache=cache, finished=(full.mix[:-RATE], full.report))
+
+
+# ---------------------------------------------------------------- what the kept tracks are named by
+NO_SOUND = ("checks.py", "checks_steps.py", "gate.py", "voice_out.py", "agent.py", "__main__.py")
+
+
+def test_a_change_in_the_checks_does_not_throw_the_kept_tracks_away(tmp_path, monkeypatch):
+    kept = importlib.import_module("djai.lean.producer.render_cache")
+    for name in ("producer/render_track.py", *(f"producer/{n}" for n in NO_SOUND)):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text("x = 1\n")
+    monkeypatch.setattr(kept, "LEAN", tmp_path)
+
+    def named():
+        kept.fingerprint.cache_clear()
+        return kept.fingerprint()
+
+    before = named()
+    for name in NO_SOUND:
+        (tmp_path / "producer" / name).write_text("x = 2\n")
+        assert named() == before, name
+    (tmp_path / "producer" / "render_track.py").write_text("x = 2\n")
+    assert named() != before
+    kept.fingerprint.cache_clear()
+
+
+def test_nothing_that_makes_a_track_reads_the_files_left_out_of_its_name():
+    root = Path(renderer.__file__).parent
+    makers = [p for p in root.glob("*.py") if p.name.startswith(("sounds_", "voice", "render_track", "value_moves", "material", "racks",
+                                                                   "synth_dsp", "drum_maker", "risers", "devices_"))
+              and p.name not in ("devices_master.py", "devices_room.py", "voice_out.py")]
+    assert len(makers) > 10
+    names = "|".join(n[:-3] for n in NO_SOUND if n != "__main__.py")
+    reads = re.compile(rf"^\s*(from \.+ import .*\b({names})\b|from \.+({names}) import)", re.M)
+    assert [p.name for p in makers if reads.search(p.read_text())] == []
+
+
+def test_tracks_only_gives_the_same_tracks_and_runs_no_desk(quick, cache, monkeypatch):
+    s = score(fx=[{"kind": "silence", "from": 8.5, "to": 9, "but": ["voice"]}])
+    full = render(s, SONG, cache=cache)
+    for owner, name in ((desk, "returns"), (renderer.levels, "master"), (renderer.levels, "at_levels")):
+        monkeypatch.setattr(owner, name, lambda *a, **k: pytest.fail(f"{name} ran"))
+    alone = render(s, SONG, cache=cache, tracks_only=True)
+    assert alone.mix is None and alone.into is None and list(alone.tracks) == list(full.tracks)
+    for name in full.tracks:
+        assert np.array_equal(alone.tracks[name], full.tracks[name]), name
+    assert alone.report["tracks"]["pad"]["balance_db"] == full.report["tracks"]["pad"]["balance_db"]
+    assert alone.report["seconds"] == full.report["seconds"] and alone.report["bpm"] == full.report["bpm"]
+    some = render(s, SONG, bars=(7, 9), cache=cache, tracks_only=True)
+    assert some.at(7) == 0 and np.array_equal(some.tracks["bass"], full.tracks["bass"][full.at(7):full.at(9)])
+
+
+def test_the_slowest_tracks_are_made_first():
+    """Only the order the builders take them in: a hat made hit by hit costs ten times a note of anything else."""
+    def job(sound=None, notes=0, takes=0):
+        return types.SimpleNamespace(sound=None if sound is None else types.SimpleNamespace(name=sound), notes=[0] * notes, takes=[0] * takes)
+
+    jobs = [job("bass.sub", notes=400), job("kit.club_openhat", notes=300), job(takes=13), job("kit.club_kick", notes=340),
+            job("kit.club_shaker", notes=600), job("perc.tek", notes=100)]
+    assert sorted(range(len(jobs)), key=lambda k: -renderer._cost(jobs[k])) == [4, 1, 2, 0, 3, 5]
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="the builders are forked only here")
+def test_a_forked_builder_keeps_its_linear_algebra_to_one_thread(monkeypatch):
+    """The builders run side by side already; threads of their own only spin, which took a tenth of a cold render."""
+    threadpoolctl = pytest.importorskip("threadpoolctl")
+
+    def told(job, material):
+        return [d["num_threads"] for d in threadpoolctl.threadpool_info() if d["user_api"] == "blas"]
+
+    monkeypatch.setattr(renderer, "build", told)
+    jobs = [types.SimpleNamespace(sound=None, notes=[], takes=[0]) for _ in range(2)]
+    for counts in renderer._build_all(jobs, None, 2):
+        assert counts and set(counts) == {1}

@@ -80,8 +80,10 @@ QUESTIONS = {
         "The run goes on: it publishes and sends out nothing."),
     4: ("Where do the source files come from: official stems, a bought download, or something else?",
         "The run goes on with the parts it was given."),
-    50: ("Please listen on real systems (headphones, a car, a phone, a club if you can): no person has heard this remix.",
-         "The run goes on to its end; the remix is not finished until you have."),
+    50: ("No person has heard this remix: listen to it on what you will play it on (headphones, a car, a phone, a club) "
+         "before you use it.",
+         "The run does not wait: mono, the phone band, loudness and true peak are measured; hearing it is for whoever "
+         "receives it."),
 }
 
 

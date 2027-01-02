@@ -3,6 +3,7 @@ measured half bar by half bar the way the released remixes were (DJAI-683).
 
     python -m djai.lean.producer.buildups_judge SONG_FOLDER OUT_FOLDER [--kinds toms,loop] [--style club|auto] [--bars 8]
     python -m djai.lean.producer.buildups_judge SONG_FOLDER OUT_FOLDER --offers     # every check over every offered build
+    python -m djai.lean.producer.buildups_judge SONG_FOLDER OUT_FOLDER --remix      # builds filled into whole draft remixes
 
 The remix is ``render_demo.score_for`` (a plain hand-written one for any song); its first build is replaced. One wav a kind
 (8 bars before, the build, 8 after) and ``figures.json`` (with what the checks' ``builds`` line says) go to OUT_FOLDER; keep it
@@ -190,6 +191,51 @@ def check_offers(material, out: Path, names: list[str]) -> dict:
     return rows
 
 
+def check_remix(material, out: Path, names: list[str]) -> dict:
+    """The number that counts: for each style the whole draft remix with no builds, the proposer asked to fill every build
+    section of it, its builds written in, and the bars around each build of the finished remix read by every check line and
+    the style rules. The draft's mix engineer is not run. The proposer's verdicts are saved before that reading."""
+    from . import buildups_fit as fit, checks, draft, render, style_rules      # deferred: slow
+
+    def save(rows: dict) -> None:
+        (out / "remix.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
+
+    rows = {}
+    for style in names:
+        beats: list = []
+
+        def none(*a, **k):
+            beats.extend(k.get("beat") or [])
+            return [], [], None
+
+        score = draft.draft(material, style, offers=none, mix=lambda *a, **k: None)["score"]
+        builds = [s for s in score["sections"] if s["kind"] == "build"]
+        row = rows[style] = {"builds": [[s["from"], s["to"]] for s in builds], "offered": []}
+        if builds:
+            line = _sung_line(material)
+            offered, left, _ = fit.offers(material, builds[0]["from"], int(line[0]) if line else 1, style=style, bpm=score["bpm"],
+                                          voice_line=list(line) if line else None, beat=beats or None, remix=score)
+            row["left out"] = dict(left)
+            row["offered"] = [{"kind": one["build"]["kind"], "from": one["build"]["from"], "to": one["build"]["drop_at"],
+                               "fault": one.get("fault"), "said": one["said"]} for one in offered]
+            save(rows)
+            final = fit.prepared(score, material)
+            for one in offered:
+                final = fit.spliced(final, one["build"])
+            for one, found in zip(offered, row["offered"]):
+                window = fit.around(final["bars"], found["from"], found["to"])
+                part = fit.near(fit.written(final, one["build"]), *window)
+                lines = checks.check(render.render(part, material, bars=window, workers=1), part, material)
+                found["checks"] = fit.brought(lines, found["from"], found["to"])
+                found["rules"] = fit.ruled(style_rules.faults(part, material), found["from"], found["to"])
+                sys.stdout.write(f"{style} {json.dumps(found)}\n")
+                save(rows)
+        save(rows)
+        sys.stdout.write(f"{style} done: {len(row['offered'])} of {len(builds)} build sections\n")
+        sys.stdout.flush()
+    return rows
+
+
 def main(argv: list[str] | None = None) -> int:
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ask.add_argument("song")
@@ -198,12 +244,17 @@ def main(argv: list[str] | None = None) -> int:
     ask.add_argument("--style", help="club where left out; with --offers, every style")
     ask.add_argument("--bars", type=int, default=8, choices=buildups.LENGTHS)
     ask.add_argument("--offers", action="store_true", help="run every check over every build the proposer offers, in each style")
+    ask.add_argument("--remix", action="store_true", help="draft the whole remix in each style and fill its build sections")
     got = ask.parse_args(argv)
     import soundfile as sf
 
     from . import checks, material as reader, render, render_demo      # deferred: slow
 
     material = reader.load(got.song)
+    if got.remix:
+        got.out.mkdir(parents=True, exist_ok=True)
+        check_remix(material, got.out, got.style.split(",") if got.style else ["house", "club", "amapiano"])
+        return 0
     if got.offers:
         from . import styles
 

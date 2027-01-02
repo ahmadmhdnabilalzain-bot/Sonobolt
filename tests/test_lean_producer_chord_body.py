@@ -12,6 +12,7 @@ BARS = 8
 SECONDS = BARS * 4 * 60 / 124
 CENTRES = np.array(passage.CENTRES)
 MID = (CENTRES > 380) & (CENTRES < 1060)
+ALLOWS = cb._Singer.allows
 CHORDS = [[1, "Am7"], [3, "Fmaj7"], [5, "Dm7"], [7, "G"]]
 DROP = {"name": "drop 1", "kind": "drop", "from": 1, "to": 1 + BARS, "energy": 0.95}
 
@@ -55,8 +56,11 @@ class Song:
 
 @pytest.fixture
 def stub(monkeypatch):
-    monkeypatch.setattr(cb, "_candidates", lambda s, m, n: ["keys.house_piano", "piano.house", "keys.organ"])
+    monkeypatch.setattr(cb, "_candidates",                                   # recordings in the song's order, then ours
+                        lambda s, m, n: [*sorted(("keys.house_piano", "piano.house"), key=lambda x: cb._turn(n, x)), "keys.organ"])
     monkeypatch.setattr(cb, "_card", lambda m: (m.number, m.quarter))
+    # the stand-in singer is often all that plays; the rules that keep him heard are tried on their own below
+    monkeypatch.setattr(cb._Singer, "allows", lambda self, part, added: True)
     heard = []
 
     def play(track, companions):
@@ -101,7 +105,8 @@ def test_a_hole_gets_the_songs_chords_on_the_styles_rhythm(stub):
     assert got["hole_after_db"] < got["hole_db"] and got["hole_after_db"] <= cb.HOLE_LEFT_DB + 0.5
     assert got["tone_after"] < got["tone"]
     step = next(d for d in track["strip"] if d["kind"] == "dynamic_eq")
-    assert step["key"] == "voice" and step["range_db"] == 3.0
+    assert step["key"] == "voice" and step["range_db"] == 12.0
+    assert next(d for d in track["strip"] if d["kind"] == "eq" and d.get("lowpass"))["lowpass"] == cb.LOW_PASS_HZ
 
 
 def test_the_part_stays_under_what_leads(stub):
@@ -179,3 +184,50 @@ def test_chords_that_cannot_close_the_hole_alone_get_a_body_beside_them(stub):
     made["tracks"].append({"name": "piano", "sound": "keys.house_piano", "play": []})
     got = cb.choose(made, Song(), DROP, {"voice": holed(), "piano": holed() * 0.2}, play=play)
     assert got["add"] and got["move"] is None and "raising it is not enough" in got["say"]
+
+
+def test_a_later_drop_keeps_the_remix_chord_sound(stub):
+    play, heard = stub
+    got = cb.choose(score(), Song(), DROP, {"voice": holed()}, play=play, like=("piano.house", cb.REGISTERS[1]))
+    assert got["sound"] == "piano.house" and got["register"] == cb.REGISTERS[1]
+    assert {t["sound"] for t, _ in heard} == {"piano.house"}                          # no other sound was rendered
+
+
+def test_a_sparse_part_is_measured_while_it_plays():
+    x = shaped(median())
+    sparse = x.copy()
+    for a in range(0, len(x), RATE):
+        sparse[a + RATE // 4:a + RATE] = 0                      # a quarter second in every second
+    assert cb._playing(sparse, RATE) == pytest.approx(cb._playing(x, RATE), rel=0.15)
+    assert np.mean(sparse ** 2) < 0.3 * np.mean(x ** 2)
+
+
+def sung(level: float = 1.0) -> np.ndarray:
+    """A stand-in singer: noise with the releases' third octaves, on through every bar."""
+    return shaped(median(), seed=5) * level
+
+
+def test_the_singer_is_left_as_clear_as_he_was(stub, monkeypatch):
+    play, _ = stub
+    monkeypatch.setattr(cb._Singer, "allows", ALLOWS)
+    got = cb.choose(score(), Song(), DROP, {"kick": holed(), "voice": sung()}, mix=holed() + sung(), play=play)
+    without, with_it = got["clear"]
+    assert with_it >= without - cb.CLEAR_LOSS - 0.005 and "clarity" in got["say"]
+    part = body(0.7) * 10 ** (got["level"] / 20)
+    singer = cb._Singer(sung(), holed(), 124.0, RATE)
+    assert singer.allows(part, part)
+    assert not singer.allows(part * 4, part * 4)                  # 12 dB louder would cover him
+
+
+def test_with_nobody_singing_the_level_comes_from_the_hole_alone(stub):
+    play, _ = stub
+    got = cb.choose(score(), Song(), DROP, {"kick": holed(), "lead": holed()}, play=play)
+    assert got["clear"] is None and got["hole_after_db"] <= cb.HOLE_LEFT_DB + 0.5
+
+
+def test_a_faint_tail_is_no_sung_bar():
+    voice = sung()
+    bar = int(round(240 / 124 * RATE))
+    voice[bar:] *= 10 ** (-23 / 20)                               # one sung bar, then only its tail
+    singer = cb._Singer(voice, holed(), 124.0, RATE)
+    assert len(singer.bars) == 1

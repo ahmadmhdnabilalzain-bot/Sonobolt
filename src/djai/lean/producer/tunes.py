@@ -27,7 +27,7 @@ from scipy.ndimage import gaussian_filter1d, median_filter
 
 from ..booth.song import BEATS
 
-VERSION = 5
+VERSION = 6
 SR, HOP, FRAME = 16000, 160, 1024          # voice: 10 ms a step
 FMIN, FMAX = 65.4, 1046.5                  # C2 to C6
 GATE_DB, FLOOR_DB = 30.0, -55.0            # sung only this far under the loud frames, and never under the floor
@@ -206,11 +206,11 @@ def share_back(line: Sequence[tuple], others: Sequence[Sequence[tuple]]) -> floa
     return float(np.mean([_comes(n, other) for other in others for n in line])) if line and others else 0.0
 
 
-def left_out(build, tellings: list) -> float:
+def left_out(build, tellings: list, against: list | None = None) -> float:
     """A way of making a line, measured on what it was not made from: the line of all tellings but one against that one,
-    over all of them."""
+    over all of them. ``against``: all each telling sings, where the lines are made from less."""
     got = total = 0
-    for k, held in enumerate(tellings):
+    for k, held in enumerate(against or tellings):
         line = build(tellings[:k] + tellings[k + 1:])
         got, total = got + sum(_comes(n, held) for n in line), total + len(line)
     return got / total if total else 0.0
@@ -255,7 +255,8 @@ def offer(tellings: list, sure: list, own: int, candidates: Sequence[int] | None
     * ``majority``, ``skeleton``: made from all tellings, three or more, ``LEAST_NOTES`` long at least, the skeleton with
       the majority's beginning, top and end;
 
-    that has ``OFFER_SHARE`` of its notes back in a telling it was not made from. ``own``: the telling the tune was read at."""
+    that has ``OFFER_SHARE`` of its notes back in a telling it was not made from (back: sung there at all, at that place and
+    pitch). ``own``: the telling the tune was read at."""
     if len(tellings) < 2:
         return None
     best = None
@@ -263,7 +264,7 @@ def offer(tellings: list, sure: list, own: int, candidates: Sequence[int] | None
         line = sure[k]
         if not line or not all(_comes(n, line) for n in _ends_and_top((heard or tellings)[k])):
             continue
-        share = share_back(line, tellings[:k] + tellings[k + 1:])
+        share = share_back(line, (heard or tellings)[:k] + (heard or tellings)[k + 1:])
         if share >= OFFER_SHARE and (best is None or share > best["share"]):
             best = {"kind": "whole", "line": list(line), "share": share, "at": k}
     if best or len(tellings) < 3:
@@ -272,7 +273,7 @@ def offer(tellings: list, sure: list, own: int, candidates: Sequence[int] | None
     for kind, build in (("majority", majority), ("skeleton", skeleton)):
         line = build(tellings)
         if len(line) >= LEAST_NOTES and all(_comes(n, line) for n in consensus):
-            share = left_out(build, tellings)
+            share = left_out(build, tellings, heard)
             if share >= OFFER_SHARE:
                 return {"kind": kind, "line": line, "share": share, "at": own}
     return None

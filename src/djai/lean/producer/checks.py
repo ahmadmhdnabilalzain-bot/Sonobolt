@@ -20,6 +20,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import cached_property
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -42,7 +43,8 @@ PITCHED = ("bass", "chords", "lead", "texture")
 PHRASE = 4                                   # bars: as ``song_check`` counts phrases
 SUNG_UNDER_DB, SUNG_BAR = 12.0, 0.35         # as ``song_check.sheet``: sung is within 12 dB of the usual singing; a third of a bar
 LOW_HZ, BRIGHT_HZ = 120.0, 4000.0
-AUDIO_BYTES = 1_500_000_000                    # of tracks and dry plays kept at once
+AUDIO_BYTES = 400_000_000                      # of tracks kept at once: a line reads all tracks in turn, so more only holds memory
+ATTACK_HITS = 24                               # hits played to learn how a drum sound comes in
 FETCHERS = 2                                   # stretches of the song made side by side: four at once peaked over 6 GB
 BUILD_BARS, WET_DB = forms.BUILD_LEAST, -30.0                  # the owner's "very short, dry": 8 bars unless there is a reason; a send under -30 dB is none
 LOSS_WARN_DB = render_loud.MOST_ATTACK_LOST_DB   # of a hit's attack taken by the master: worth a look, no fault
@@ -265,6 +267,7 @@ class _Remix:
         self._takes: dict = {}
         self._rooms: dict = {}
         self._late: dict = {}
+        self._attack: dict = {}
 
     def take(self, part: str, a: float, b: float, bpm: float, stretch: float = 1, pitch: float = 0) -> np.ndarray:
         """``material.take``, asked once: stretching is the slowest thing here."""
@@ -288,6 +291,15 @@ class _Remix:
                 pass
         with ThreadPoolExecutor(min(os.cpu_count() or 1, FETCHERS)) as pool:      # each holds a whole part and more while it works
             list(pool.map(one, dict.fromkeys(wanted)))
+
+    def release(self) -> None:
+        """Lets go of every audio the lines read and made: what is asked again is made again."""
+        self._audio.clear()
+        self._groups.clear()
+        self._takes.clear()
+        for name in [n for n in self.__dict__ if isinstance(getattr(type(self), n, None), cached_property)]:
+            del self.__dict__[name]
+        self.mix = _Audio(self.mix.stereo, self.rate)
 
     # places
     def seconds(self, bar: float) -> float:
@@ -324,7 +336,7 @@ class _Remix:
         return self._kept(name, lambda: self._read(name))
 
     def _kept(self, key, make: Callable[[], np.ndarray | None]) -> np.ndarray | None:
-        """``make()``, held under ``key`` while there is room: tracks and dry plays together, the longest unasked dropped first."""
+        """``make()``, held under ``key`` while there is room, the longest unasked dropped first."""
         x = self._audio.pop(key) if key in self._audio else make()
         self._audio[key] = x                                               # the newest last
         held = sum(v.nbytes for v in self._audio.values() if v is not None)
@@ -401,46 +413,62 @@ class _Remix:
         times = (start + n.start / self.rate for n in self.notes(track))
         return [t for t in times if 0 <= t < len(self.mix.mono) / self.rate]
 
-    def dry(self, track: dict) -> np.ndarray | None:
-        """The same hits played by the instrument alone, laid as the renderer lays them; None for a sound that is not in the
-        registry. This is how the track sounds when it is on time: a clap comes in several claps, a shaker swells."""
-        sound = sound_registry.sounds().get(track.get("sound", ""))
-        notes = self.notes(track)
-        if sound is None or not sound.ready() or not notes:
-            return None
-        return self._kept(("dry", track["name"]), lambda: self._played_dry(track, sound, notes))
+    def attack(self, track: dict) -> dict[int, np.ndarray] | None:
+        """How a drum track's sound comes in when it is on time, per note it is tuned to: the rise of its level from 20 ms before
+        the asked instant to 80 ms after, the instrument playing alone (a clap comes in several claps, a shaker swells). Learned
+        from ``ATTACK_HITS`` hits, for playing all of them took minutes; None for a sound that is not in the registry."""
+        if track["name"] not in self._attack:
+            sound = sound_registry.sounds().get(track.get("sound", ""))
+            notes = self.notes(track) if sound is not None and sound.ready() else []
+            self._attack[track["name"]] = self._learned(track, sound, notes) if notes else None
+        return self._attack[track["name"]]
 
-    def _played_dry(self, track: dict, sound, notes: list) -> np.ndarray:
-        values, rate = sound.values(track.get("values")), self.rate
+    def _learned(self, track: dict, sound, notes: list) -> dict[int, np.ndarray]:
+        values, rate, lead = sound.values(track.get("values")), self.rate, 0.1
         steady = self.role(track) in ("kick", "bass")                 # as the renderer seeds them
-        events = [(n, sound_registry.Event(n.start / rate, n.length, n.pitch, n.velocity, 0 if steady else k)) for k, n in enumerate(notes)]
-        out = np.zeros(max(n.start for n in notes) + 4 * rate, np.float32)
-        x = _mono(sound.make([e for n, e in events if not n.semis] or [events[0][1]], rate, values))
-        if any(not n.semis for n in notes):
-            out[:min(len(x), len(out))] = x[:len(out)]
-        for n, e in events:
-            if n.semis:
-                one = _mono(sound.make([sound_registry.Event(0.0, e.length, e.pitch, e.velocity, e.nth)], rate, values))
-                one = soxr.resample(one, rate * 2 ** (n.semis / 12), rate)[:len(out) - n.start]
-                out[n.start:n.start + len(one)] += one
-        shift = int(round(self.seconds(1) * rate))                    # bar 1 of the remix to frame 0 of the mix
-        dry = np.zeros(len(self.mix.mono), np.float32)
-        a, b = max(shift, 0), min(shift + len(out), len(dry))
-        if b > a:
-            dry[a:b] = out[a - shift:b - shift]
-        return dry
+        out = {}
+        for semis in sorted({n.semis for n in notes}):
+            mine = [(k, n) for k, n in enumerate(notes) if n.semis == semis]
+            mine = mine[min(len(mine) // 3, max(len(mine) - ATTACK_HITS, 0)):][:ATTACK_HITS]      # inside the song, tails and all
+            base = mine[0][1].start
+            events = [sound_registry.Event(lead + (n.start - base) / rate, n.length, n.pitch, n.velocity, 0 if steady else k) for k, n in mine]
+            if semis:                                                  # tuned by playing it faster, one hit at a time, as the renderer
+                x = np.zeros(int(round(max(e.start for e in events) * rate)) + rate, np.float32)
+                for e in events:
+                    one = _mono(sound.make([sound_registry.Event(0.0, e.length, e.pitch, e.velocity, e.nth)], rate, values))
+                    one = soxr.resample(one, rate * 2 ** (semis / 12), rate)
+                    at = int(round(e.start * rate))
+                    x[at:at + len(one)] += one[:len(x) - at]
+            else:
+                x = _mono(sound.make(events, rate, values))
+            rise = _rise_ms(np.pad(x, (0, rate // 4)), rate)
+            windows = [rise[i - 20:i + 80] for i in (int(round(e.start * 1000)) for e in events) if i + 80 <= len(rise)]
+            out[semis] = np.median(windows, axis=0) if windows else np.zeros(100)
+        return out
+
+    def hits_with_note(self, track: dict) -> list[tuple[float, int]]:
+        """``drum_hits``, each with the semitones its note is tuned by."""
+        start = self.seconds(1)
+        found = ((start + n.start / self.rate, n.semis) for n in self.notes(track))
+        return [(t, semis) for t, semis in found if 0 <= t < len(self.mix.mono) / self.rate]
 
     def lateness(self, track: dict) -> list[tuple[float, float]]:
         """Per asked hit that sounds: ``(asked second, seconds its attack lies late)``. The rise of the track is laid over the
         rise of the same hit played dry; without a dry one, over the asked instant itself."""
         if track["name"] not in self._late:
-            x, times, out = self.audio(track["name"]), self.drum_hits(track), []
+            x, times, out = self.audio(track["name"]), self.hits_with_note(track), []
             if x is not None and times:
                 rise = _rise_ms(_mono(x), self.rate)
-                dry = self.dry(track)
-                ideal = None if dry is None else _rise_ms(dry, self.rate)
+                ideal = self.attack(track)
                 usual = 0.1 * np.percentile(rise, 99.5) + 1e-9
-                for t in times:
+                asked = np.array([t for t, _ in times])
+                order = np.argsort(asked)
+                gaps = np.diff(asked[order]) * 1000
+                near = np.full(len(asked), np.inf)                 # ms to the nearest other hit asked of this track
+                gaps = np.where(gaps < 1, np.inf, gaps)            # two at one instant are one stroke
+                near[order[:-1]] = gaps
+                near[order[1:]] = np.minimum(near[order[1:]], gaps)
+                for (t, semis), gap in zip(times, near):
                     i = int(round(t * 1000))
                     if i < 80 or i + 160 > len(rise) or rise[i - 60:i + 120].max() < usual:
                         continue
@@ -448,11 +476,12 @@ class _Remix:
                         want = np.zeros(100)
                         want[20] = 1.0
                     else:
-                        want = ideal[i - 20:i + 80]
+                        want = ideal[semis]
                     if want.max() <= 0:
                         continue
                     fit = np.correlate(rise[i - 80:i + 140], want, "valid")               # delays of -60 to 60 ms
-                    k = int(np.argmax(fit))
+                    span = int(min(60, gap / 2))                  # no further than half way to the next stroke, or a roll reads its louder one
+                    k = 60 - span + int(np.argmax(fit[60 - span:61 + span]))
                     bend = fit[k - 1] - 2 * fit[k] + fit[k + 1] if 0 < k < len(fit) - 1 else 0.0
                     fine = 0.5 * (fit[k - 1] - fit[k + 1]) / bend if bend < 0 else 0.0
                     out.append((t, (k - 60 + fine) / 1000))
@@ -591,11 +620,63 @@ def _energy_bright(r: _Remix) -> Line:
                 "(share of all power, so the same at any loudness).")
 
 
+# Steadiness of the beat: the lead's reading of seven released remixes, finished files (2 January 2027). The median over the
+# loud 16-bar blocks read 0.61 to 0.88; their whole files 0.68 to 0.88; the drums alone, split from five of them, 0.67 to 0.95.
+# Only releases of club music were read, so the limits are of those styles alone.
+PULSE_STYLES = ("club", "house", "afro_house", "future_rave")
+PULSE_FAULT, PULSE_REMARK = 0.50, 0.60
+PULSE_BLOCK_BARS, PULSE_UNDER_DB = 16, 3.0                       # the blocks within this of the loudest are the loud ones
+
+
+def _loud_blocks(r: _Remix) -> list[tuple[int, int, dict]]:
+    """``(first bar, bar after, measure)`` of every 16-bar block of the finished mix within 3 dB of the loudest."""
+    first, end = int(round(r.first)), int(r.last + 0.05)
+    size = PULSE_BLOCK_BARS if end - first >= PULSE_BLOCK_BARS else max(end - first, 1)
+    blocks = [(a, a + size, r.mix.measure(r.seconds(a), min(r.seconds(a + size), len(r.mix.mono) / r.rate), r.beat_s))
+              for a in range(first, end - size + 1, size)]
+    loudest = max((m["loud"] for _, _, m in blocks), default=0.0)
+    return [x for x in blocks if x[2]["loud"] >= loudest - PULSE_UNDER_DB]
+
+
+def _costliest_drum(r: _Remix, a: int, b: int) -> str:
+    """Which drum track makes the beat of bars ``a`` to ``b`` least steady: the drums alone, each left out in turn."""
+    i, j = r.frame(a), r.frame(b)
+    drums = r.tracks(lambda t: t.get("part") == "drums" or r.role(t) in ("kick", "snare", "hats", "percussion"))
+    parts = {t["name"]: np.array(x[i:j], np.float32) for t in drums if (x := r.audio(t["name"])) is not None and np.abs(x[i:j]).max() > 1e-4}
+    if not parts:
+        return ""
+    every = sum(parts.values())
+
+    def steady(x):
+        return _Audio(x, r.rate).measure(0, len(x) / r.rate, r.beat_s)["pulse"]
+    alone = steady(every)
+    said = f" The drums alone read {alone:.2f} in bars {a} to {b - 1}"
+    if len(parts) < 2:
+        return said + f" (one drum track, {next(iter(parts))!r})."
+    without = {name: steady(every - x) for name, x in parts.items()}
+    worst = max(without, key=without.get)
+    return said + (f"; without {worst!r} they read {without[worst]:.2f}: it costs the most." if without[worst] > alone else
+                   "; no one track left out makes them steadier.")
+
+
 def _energy_pulse(r: _Remix) -> Line:
-    now, was = r.pair
-    d = now["pulse"] - was["pulse"]
-    return Line("energy_pulse", _grade(d, -0.05, -0.2), None, f"Steadiness of the beat: {now['pulse']:.2f} against {was['pulse']:.2f} in the original "
-                "(how alike the onsets are one beat later, 1 is the same; a busy break lowers it without being weak).")
+    _, was = r.pair
+    loud = _loud_blocks(r)
+    figure = float(np.median([m["pulse"] for _, _, m in loud])) if loud else 0.0
+    whole = r.pair[0]["pulse"]
+    style = r.score.get("style")
+    judged = style in PULSE_STYLES
+    state = OK if not judged else FAULT if figure < PULSE_FAULT else UNSURE if figure < PULSE_REMARK else OK
+    text = (f"Steadiness of the beat: {figure:.2f} in the loud {PULSE_BLOCK_BARS}-bar blocks (the median of {len(loud)}); the whole file "
+            f"{whole:.2f}, the original {was['pulse']:.2f}. How alike the onsets are one beat later, 1 is the same; it cannot see finer than "
+            "11.6 ms, so a perfectly steady loop reads 0.88 at 124 BPM. ")
+    text += (f"Under {PULSE_FAULT:.2f} fails and under {PULSE_REMARK:.2f} is a remark: seven released remixes' finished files read 0.61 to 0.88 this way."
+             if judged else f"Printed only: no release of this style ({style or 'none named'}) was read.")
+    bar = None
+    if state != OK:
+        a, b, _ = min(loud, key=lambda x: x[2]["pulse"])
+        bar, text = a, text + _costliest_drum(r, a, b)
+    return Line("energy_pulse", state, bar, text)
 
 
 def _energy_sections(r: _Remix) -> Line:
@@ -807,16 +888,18 @@ def _low_runs(r: _Remix) -> Line:
             rows.append((s, under, SUB_DB if beat else SUNG_SUB_DB))
     if not rows:
         return Line("low_runs", MISSING, None, "No section with a beat or the singer was rendered.")
-    thin = [(s, under, floor) for s, under, floor in rows if under < floor]
+    judged = [row for row in rows if "no bass" not in str(row[0].get("why") or "").lower()]          # the form may leave a section without one
+    thin = [(s, under, floor) for s, under, floor in judged if under < floor]
     lowest = _lowest_partials(bass.mono, r.rate) if bass is not None else np.zeros(0)
     high = float(np.median(lowest)) if len(lowest) else 0.0
     said = [f"{s['name']} (bar {int(s['from'])}) {under:.0f} dB" for s, under, _ in sorted(thin, key=lambda x: x[1] - x[2])[:6]]
-    text = (f"The low end is missing in {len(thin)} of {len(rows)} sections with a beat or the singer: {', '.join(said)} under the whole"
-            if thin else f"The low end runs through all {len(rows)} sections with a beat or the singer, the thinnest {min(u for _, u, _ in rows):.0f} dB under the whole")
+    text = (f"The low end is missing in {len(thin)} of {len(judged)} sections with a beat or the singer: {', '.join(said)} under the whole"
+            if thin else f"The low end runs through all {len(judged)} sections with a beat or the singer, the thinnest {min(u for _, u, _ in judged):.0f} dB under the whole"
+            if judged else "The form leaves every section with a beat or the singer without bass")
     if high > BASS_TOP_HZ:
         text += f". The bass line sounds an octave too high: the lowest partial of its notes lies at {high:.0f} Hz in the middle, and above {BASS_TOP_HZ:.0f} Hz nothing is felt"
     kick = r.group("kick", lambda t: "sound" in t and r.role(t) == "kick")
-    held = [s for s, _, _ in rows if "no bass" not in str(s.get("why") or "").lower()]          # the form may leave a section without one
+    held = [s for s, _, _ in judged]
     drops = [s for s in held if s["kind"] == "drop"]
     under, why = _room(r, bass, kick, drops, kicks) if drops else (None, [])
     near = under is not None and not why and under <= -gate.ROOM_REMARK_DB + 0.05
@@ -1071,6 +1154,8 @@ def _singer(r: _Remix) -> Line:
 def _old_drums_trace(r: _Remix) -> Line:
     if "drums" not in r.material.parts:
         return Line("old_drums_trace", MISSING, None, "The song has no separate drum part to look for.")
+    if _no_drums_of_its_own(r):
+        return Line("old_drums_trace", MISSING, None, NO_DRUMS)
     written = {int(p["at"] + k) for t, p in r.takes if t["part"] == "drums" for k in range(int((p["take"][1] - p["take"][0]) * p.get("stretch", 1)) + 1)}
     first = int(round(r.first))
     bars = sorted({first + run.first + k for run in _found(r, "drums") for k in range(run.bars)} - written)
@@ -1392,10 +1477,22 @@ def _takes_read(r: _Remix) -> list[tuple[int, dict, tuple, dict]]:
     return r._takes["read"]
 
 
+NO_DRUMS = "This song has no drums of its own to hear: its drum part never rises over -60 dB of full scale, in any second."
+
+
+def _no_drums_of_its_own(r: _Remix) -> bool:
+    """A separator's drum part of a song that has no drums is its own noise, and reading old hits in it says nothing."""
+    x = r.take("drums", 1, r.material.bars + 1, r.material.bpm).mean(axis=1)
+    n = int(r.material.rate)
+    return all(np.mean(np.square(x[a:a + n], dtype=np.float64)) <= 10 ** (HEARD_SILENT_DB / 10) for a in range(0, len(x), n))
+
+
 def _no_old_takes(r: _Remix, name: str) -> Line | None:
     """The line where no take can be read for old drums."""
     if "drums" not in r.material.parts:
         return Line(name, MISSING, None, "The song has no separate drum part to compare with.")
+    if _no_drums_of_its_own(r):
+        return Line(name, MISSING, None, NO_DRUMS)
     if not r.takes:
         return Line(name, MISSING, None, "No take of the song was rendered.") if r.tracks(lambda t: "part" in t) else \
             Line(name, OK, None, "Nothing of the song's own sound is used, so none of its drums.")
@@ -1445,7 +1542,8 @@ def _old_drums_takes(r: _Remix) -> Line:
     rows = [x for x in _heard_takes(r) if x[3]["state"] != "not read"]
     if not rows:
         return Line(name, MISSING, None, f"No take has 4 places where the song's drums strike. Measured: {how}.")
-    bar, t, (a, b), got = max(rows, key=lambda x: ((OK, UNSURE, FAULT).index(x[3]["state"]), x[3]["over"], x[3]["worst_db"]))
+    bar, t, (a, b), got = max(rows, key=lambda x: ((OK, UNSURE, FAULT).index(x[3]["state"]), x[3]["over"],
+                                   -math.inf if x[3]["worst_db"] is None else x[3]["worst_db"]))                 # None: no hit there
     if got["state"] == OK:
         return Line(name, OK, None, f"No old hit in any take comes within {-HEARD_REMARK_DB:g} dB of what else plays there. Measured: {how}.")
     where = r.bar_at(got["from_s"] + got["first_s"])
@@ -1579,17 +1677,15 @@ def _new_hits(r: _Remix) -> np.ndarray:
     """Seconds at which the new kicks and snares strike: the asked instant plus each instrument's own rise."""
     out = []
     for t in r.tracks(lambda t: "sound" in t and r.role(t) in ("kick", "snare")):
-        dry = r.dry(t)
-        own = 0.0
-        if dry is not None:
-            rise = _rise_ms(dry, r.rate)
-            at = [int(round(x * 1000)) for x in r.drum_hits(t)]
-            own = float(np.median([np.argmax(rise[max(i - 20, 0):i + 60]) - min(i, 20) for i in at if i + 60 < len(rise)] or [0])) / 1000
+        found = r.attack(t)
+        own = 0.0 if found is None else float(np.median([np.argmax(x[:80]) - 20 for x in found.values()])) / 1000
         out += [x + own for x in r.drum_hits(t)]
     return np.sort(np.array(out))
 
 
 def _flam(r: _Remix) -> Line:
+    if "drums" in r.material.parts and _no_drums_of_its_own(r):
+        return Line("flam", MISSING, None, NO_DRUMS)
     found, new = _leftovers(r, False), _new_hits(r)
     how = "old hits: the hits of the song's drum part in each take where its wave is found, at the delay it is found at; new hits: where the score asks kick and snare"
     if found is None or not len(new):
@@ -1651,7 +1747,7 @@ def _voice_time(r: _Remix) -> Line:
             lean = _song_lean(r, a, p["take"][1]) * r.material.bpm * stretch / r.bpm           # what the recording itself is out, here
             if abs(miss + lean) > OFF_GRID_S:                                                  # a move that makes up for it is wanted
                 off.append((int(p["at"]), miss))
-        elif stretch == 1 and round(places) % 16:
+        elif stretch == 1 and round(places) % 16 and p["take"][1] - a >= 1:     # a stutter is meant to fall off the bar lines
             starts[int(p["at"])] = (round(places) % 16) / 4
         want = r.taken(t["part"], p)
         got = r.take_slice(_mono(r.audio(t["name"])), p, len(want))
@@ -1950,8 +2046,9 @@ def _kick_sound(r: _Remix) -> Line:
         return Line("kick_sound", MISSING, None, "No kick of the remix's own was rendered (the song's own drums are not judged here).")
     ends = times[1:] + [len(kick.mono) / r.rate]
     hits = [(a, b) for a, b in zip(times, ends) if b - a >= 0.2]                       # a hit the next one does not cut short
-    got = [kick_choice.measure(kick.mono[max(int((a - 0.005) * r.rate), 0):int((min(b, a + r.beat_s) - 0.005) * r.rate)], r.rate, r.bpm)
-           for a, b in hits[:: max(len(hits) // 12, 1)]]
+    slices = [kick.mono[max(int((a - 0.005) * r.rate), 0):int((min(b, a + r.beat_s) - 0.005) * r.rate)] for a, b in hits[:: max(len(hits) // 12, 1)]]
+    got = [kick_choice.measure(x, r.rate, r.bpm) for x in slices]
+    curves = [kick_choice.body_curve(x, r.rate) for x in slices]                              # one reading: the chooser's
     if not got:
         return Line("kick_sound", MISSING, None, "No kick hit stands alone long enough to be measured.")
     m = {k: float(np.median([g[k] for g in got])) for k in got[0]}
@@ -1965,6 +2062,10 @@ def _kick_sound(r: _Remix) -> Line:
         clash, with_bass = _half_tone(r, times, m["hz"])
         if clash:
             doubts.append(f"the bass sounds half a tone from it under {clash} of the {with_bass} kicks with a bass note")
+    body = {ms: float(np.median(v)) if (v := [c[ms] for c in curves if c.get(ms) is not None]) else None for ms in (curves[0] if curves else ())}
+    _, thin = kick_choice.judge_body(body, str(r.score.get("style")))                          # there is no fault in it
+    doubts += [thin] if thin else []
+    later = ", ".join(f"{-v:.0f} dB at {ms} ms" for ms, v in body.items() if v is not None)
     least = kick_choice.MIN_CLICK_DB.get(style, -31.0)
     if m["click_db"] < least - 3:
         wrong.append(f"it has no click to be heard: 2 to 6 kHz is {m['click_db']:.0f} dB of its power, {least:.0f} is the least")
@@ -1978,7 +2079,8 @@ def _kick_sound(r: _Remix) -> Line:
     return Line("kick_sound", state, r.bar_at(times[0]) if state != OK else None, (f"The kick: {'; '.join(wrong + doubts)}" if wrong or doubts else
                 f"The kick has a click, a body and a note of {chord} (body at {m['hz']:.0f} Hz, click {m['click_db']:.0f} dB, {-m['body_db']:.0f} dB down after "
                 f"100 ms)") + ". Measured on the kick tracks alone, as the kick chooser does: the strongest low partial, 2 to 6 kHz against the whole hit, the level "
-                "under 200 Hz 100 ms in and before the next beat. Only the click limit comes from a released kick; the rest are our own.")
+                "under 200 Hz 100 ms in and before the next beat. Only the click limit comes from a released kick; the rest are our own."
+                + (f" Its low end under its loudest: {later} (two released club kicks read 2 to 4 dB down at 100 ms)." if later else ""))
 
 
 def _kick_key(r: _Remix) -> Line:
@@ -2072,12 +2174,13 @@ def _lead_share(r: _Remix) -> Line:
         return "drums" if role in ("kick", "snare", "hats", "percussion") or t.get("part") == "drums" else "bass" if role == "bass" or t.get("part") == "bass" else "rest"
     row = standards.standard("lead_over_drums")
     wrong, doubt, told = [], [], []
-    for x in drops:
-        a, b = r.frame(x["from"]), r.frame(x["to"])
-        sums: dict = {}
-        for t in r.score.get("tracks") or []:
-            if (audio := r.audio(t["name"])) is not None:
+    spans = [(r.frame(x["from"]), r.frame(x["to"])) for x in drops]
+    held: list[dict] = [{} for _ in drops]
+    for t in r.score.get("tracks") or []:                 # every track read once, whatever the number of drops
+        if (audio := r.audio(t["name"])) is not None:
+            for sums, (a, b) in zip(held, spans):
                 sums[group(t)] = sums.get(group(t), 0) + np.asarray(audio[a:b], np.float32)
+    for x, sums in zip(drops, held):
         power = {k: standards.part_power(v, r.rate) for k, v in sums.items()}
         marked = [k for k in ("lead", "voice") if power.get(k, 0) > 1e-9]                # never a pad or a chord sound
         if not marked:
@@ -2770,7 +2873,7 @@ SOURCES: dict[str, tuple[str, str]] = {
     "energy_low": (GUESS, "3 dB less low end than the original"),
     "energy_hits": (GUESS, "three quarters of the original's onsets"),
     "energy_bright": (GUESS, "4 dB darker than the original"),
-    "energy_pulse": (GUESS, "a beat 0.2 less steady"),
+    "energy_pulse": (RELEASES, "a beat under 0.50 steady in the loud blocks, club styles"),
     "energy_sections": (GUESS, "a section under the original's strongest bars"),
     "drop_strongest": (GUESS, "a place stronger than the drop"),
     "breaks_lower": (GUESS, "a break as full as the drops"),
@@ -2836,22 +2939,42 @@ SOURCES: dict[str, tuple[str, str]] = {
 WARNS = " (Our own limit: a warning, it refuses nothing.)"
 
 
+# The rows that mean something on up to 8 bars of a drop, for an audition (``check(..., only=REHEARSAL_ROWS)``). Rows that read
+# the whole remix (its sections against each other, its builds, what it keeps of the song, the finished singer) are left to a
+# full play, which asks every row.
+REHEARSAL_ROWS = ("low_runs", "low_steady", "hook", "tune", "motif", "old_drums", "flam", "voice_time", "drums_time", "tuning",
+                  "pitch_clash", "voice_masked", "melody_notes", "singer_key", "kick_sound", "kick_key", "kick_bass", "kick_phase",
+                  "energy_hits", "energy_pulse", "lead_share", "balance", "tone", "sibilance", "width", "low_mono", "phone", "limiter",
+                  "peaks", "loudness", "true_peak", "clipping", "clicks", "gaps")
+
+
 def check(rendered, score: dict, material, only: tuple[str, ...] | None = None) -> list[Line]:
     """Every line about this remix, in the order of ``NAMES``; ``only``: some of them. A line that cannot be read says
-    ``not measured`` and why, and never counts as passed."""
+    ``not measured`` and why, and never counts as passed; one that stops with an error is a fault of its own."""
     remix = _Remix(rendered, score, material)
     if only is None:
         remix.fetch()
-    out = []
-    for name in only or NAMES:
+    wanted = tuple(only or NAMES)
+    out = {}
+    for name in sorted(wanted, key=lambda n: n in RENDERS_AGAIN):           # those last, what the others held let go
+        if name in RENDERS_AGAIN:
+            remix.release()
         try:
             line = _LINES[name](remix)
             if line.state == FAULT and SOURCES[line.name][0] == GUESS:
                 line = Line(line.name, UNSURE, line.bar, line.text + WARNS)
-            out.append(line)
         except Exception as exc:  # noqa: BLE001 - one line that breaks must not take the other lines with it; it is said
-            out.append(Line(name, MISSING, None, f"This could not be measured ({type(exc).__name__}: {exc})."))
-    return out
+            line = _stopped(name, exc)
+        out[name] = line
+    return [out[name] for name in wanted]
+
+
+RENDERS_AGAIN = ("singer_clear",)      # lines that play the remix again: on top of all the check held, 6.5 GB on store song 66
+
+
+def _stopped(name: str, exc: Exception) -> Line:
+    """A line whose check broke: never to be taken for a thing that could not be measured."""
+    return Line(name, FAULT, None, f"The check {name!r} stopped with an error ({type(exc).__name__}: {exc}): nothing it reads is known until the check is mended.")
 
 
 # ---------------------------------------------------------------- the one call: gate and checks together
@@ -2877,14 +3000,14 @@ def report(score: dict, material, file=None, rendered=None) -> tuple[list[Line],
     """``(lines, faults)`` of one remix: every check and every rule of the gate, what refuses first, then remarks, then what is
     not known, then what passed. ``score``: written out. ``file``: its finished audio, left out: the score's own render. Tempo,
     bar 1, sections and drops are the score's and are not guessed from the sound, which only confirms the drops."""
+    sound = None if file is None else gate.read(file)                              # at the gate's own rate
     if rendered is None:
         from . import render as renderer      # deferred: a check of a remix already rendered needs none
 
-        rendered = renderer.render(score, material)
+        rendered = None if file is None else _as_rendered(score, material, Path(file), sound, renderer)
+        rendered = rendered or renderer.render(score, material)
     rate, lines = int(rendered.rate), []
-    sound = None
     if file is not None:
-        sound = gate.read(file)                                                   # at the gate's own rate
         mine = _as_rate(sound, gate.RATE, rate)
         if _same_audio(mine, rendered.mix, rate):
             rendered = _with_mix(rendered, mine[:len(rendered.mix)] if len(mine) >= len(rendered.mix) else
@@ -2901,6 +3024,32 @@ def report(score: dict, material, file=None, rendered=None) -> tuple[list[Line],
     lines.append(_drops_confirmed(sound, score["bpm"], drops))
     lines.sort(key=lambda x: _ORDER.index(x.state))
     return lines, sum(x.state == FAULT for x in lines)
+
+
+def _as_rendered(score: dict, material, file: Path, sound: np.ndarray, renderer):
+    """The remix in ``file`` without mixing it again: its mix from the file, its report from ``<name>.report.json`` beside it, and
+    the renderer asked for the tracks only. None where there is no report, or where it is not of this score: its tracks read
+    otherwise than the renderer now says."""
+    saved = file.with_name(f"{file.stem}.report.json")
+    if not saved.is_file():
+        return None
+    told = json.loads(saved.read_text(encoding="utf-8"))
+    names = {t["name"] for t in score.get("tracks") or []}
+    if told.get("bpm") != score["bpm"] or list(told.get("bars") or []) != [1, score["bars"] + 1] or set(told.get("tracks") or {}) != names:
+        return None
+    made = renderer.render(score, material, tracks_only=True)
+    for name, now in made.report["tracks"].items():
+        then = told["tracks"][name]
+        if any(isinstance(now.get(k), (int, float)) and k in then and (then[k] is None or abs(now[k] - then[k]) > 0.05) for k in now) \
+                or ("plays" in now and now["plays"] != then.get("plays")):
+            return None
+    rate = int(made.rate)
+    mix = _as_rate(sound, gate.RATE, rate)
+    frames = made.at(score["bars"] + 1) - made.at(1)
+    if abs(len(mix) - frames) > rate:
+        return None
+    mix = mix[:frames] if len(mix) >= frames else np.pad(mix, ((0, frames - len(mix)), (0, 0)))
+    return SimpleNamespace(rate=rate, mix=mix, tracks=made.tracks, at=made.at, report=told, into=None)
 
 
 def _with_mix(rendered, mix: np.ndarray):
@@ -2969,6 +3118,8 @@ def _old_drums_written(r: _Remix) -> Line:
             return Line(name, FAULT, bar, f"The track {t['name']!r} plays the song's own drums from bar {bar}: the drums must all be new. Read from the score.")
     if "drums" not in r.material.parts:
         return Line(name, MISSING, None, "The song has no separate drum part to compare with.")
+    if _no_drums_of_its_own(r):
+        return Line(name, MISSING, None, NO_DRUMS)
     if not r.takes:
         return Line(name, OK, None, "Nothing of the song is taken, so none of its drums.")
     rows = [x for x in _takes_read(r) if x[3]["state"] != "not read"]
@@ -3072,6 +3223,6 @@ def from_score(score: dict, material) -> list[Line]:
                 line = Line(line.name, UNSURE, line.bar, line.text + WARNS)
             out.append(line)
         except Exception as exc:  # noqa: BLE001 - one line that breaks must not take the others with it; it is said
-            out.append(Line(name, MISSING, None, f"This could not be read from the score ({type(exc).__name__}: {exc})."))
+            out.append(_stopped(name, exc))
     return out
 

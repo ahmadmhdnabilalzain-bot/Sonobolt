@@ -1,6 +1,8 @@
 """The bass line tool: the song's own bass read from its stem, placed low and written into a score. Made stems only."""
 from __future__ import annotations
 
+import json
+
 import numpy as np
 import pytest
 
@@ -441,7 +443,7 @@ def test_the_low_end_of_a_section_without_a_kick_is_read_whole():
     assert got == pytest.approx(-7.0, abs=0.5)                                                   # 0.125 of 0.625
 
 
-@pytest.mark.parametrize("clap, wanted", ((False, -12.0), (True, -9.5)))
+@pytest.mark.parametrize("clap, wanted", ((False, -9.5), (True, -9.5)))
 def test_a_section_without_a_kick_is_read_whole_and_aimed_by_what_sounds_there(clap, wanted):
     song, score = drop_score()
     score["sections"] = [{"name": "b", "kind": "verse", "from": 1, "to": 5, "energy": 0.5},
@@ -455,7 +457,7 @@ def test_a_section_without_a_kick_is_read_whole_and_aimed_by_what_sounds_there(c
     played = Played(stereo(low + other))
     played.tracks = {"bass line": stereo(low), "bass line top": stereo(0 * low), "pad": stereo(other)}
     out, said = level_of(score, song, played)
-    # as much other sound as bass: -15 for the singer alone wants more than the 12 dB it may turn; -10 wants 9.5
+    # as much other sound as bass: -10, with the singer alone as with a beat, wants 9.5 dB off
     assert levels(out)[1] == pytest.approx(wanted, abs=0.4) and any(("without a kick" if clap else "singer alone") in x for x in said)
 
 
@@ -673,3 +675,212 @@ def test_the_four_high_notes_get_a_quiet_layer_an_octave_below():
 def test_no_layer_below_where_no_note_is_that_high():
     song = Song([[(0, 16, 31)]] * 4, key="G minor", chords=[[1.0, "Gm"]])
     assert [t["name"] for t in bass_line.line(remix(song, bars=4), song)[0]] == ["bass line", "bass line top"]
+
+
+def measured(monkeypatch):
+    """``levelled`` stood in for: it counts its calls and writes one level move on the bass."""
+    calls = []
+
+    def levelled(score, material, render=None, names=bass_line.OWN):
+        calls.append(1)
+        tracks = [{**t, "moves": {"level": [[1, -3.0]]}, "why": "read"} if t["name"] in names else t for t in score["tracks"]]
+        return {**score, "tracks": tracks}, ["read"]
+
+    monkeypatch.setattr(bass_line, "levelled", levelled)
+    return calls
+
+
+def test_the_line_is_levelled_once_and_every_later_write_shares_it(monkeypatch):
+    calls = measured(monkeypatch)
+    song, _ = minor_song(0)
+    first = remix(song, bass_line=True)
+    later = json.loads(json.dumps(first))
+    later["tracks"][1]["level"] = -2                      # the mix moved on: the line that was judged is the line that plays
+    a, b = bass_line.written_out(first, song), bass_line.written_out(later, song)
+    bass = lambda out: [t for t in out["tracks"] if t["name"] in bass_line.OWN]
+    assert calls == [1] and json.dumps(bass(a)) == json.dumps(bass(b))
+    other = remix(song, bass_line=True)
+    other["tracks"][0]["values"] = {"tune": 49.0}         # another kick: measured again
+    bass_line.written_out(other, song)
+    assert calls == [1, 1]
+
+
+def test_the_store_on_disk_gives_the_same_score_to_another_process(monkeypatch, tmp_path):
+    calls = measured(monkeypatch)
+    folder = tmp_path / "song"
+    folder.mkdir()
+    (folder / "song.json").write_text("{}")
+
+    def song():                                            # a new object each time, as a new process would read it
+        made, _ = minor_song(0)
+        made.folder = folder
+        return made
+
+    monkeypatch.setenv("DJAI_PRODUCER_CACHE", str(tmp_path / "cache"))
+    first = json.dumps(bass_line.written_out(remix(song(), bass_line=True), song()))
+    again = json.dumps(bass_line.written_out(remix(song(), bass_line=True), song()))
+    monkeypatch.setenv("DJAI_PRODUCER_CACHE", "off")
+    without = json.dumps(bass_line.written_out(remix(song(), bass_line=True), song()))
+    assert first == again == without and calls == [1, 1]
+
+
+def test_the_measuring_render_masters_in_two_rounds_and_puts_the_number_back(monkeypatch):
+    from djai.lean.producer import agent, render, render_loud
+
+    seen, was = [], render_loud.ROUNDS
+
+    def fails(score, material):
+        seen.append(render_loud.ROUNDS)
+        raise RuntimeError("no")
+
+    monkeypatch.setattr(agent, "written_out", lambda score, material: score)
+    monkeypatch.setattr(render, "render", fails)
+    with pytest.raises(RuntimeError):
+        bass_line._render({}, None)
+    assert seen == [2] and render_loud.ROUNDS == was > 2
+
+
+# ---- every 16 beats --------------------------------------------------------------------------------------------------
+
+def long_made(weak: tuple = (13, 17), by: float = 0.2, amp: float = 0.12):
+    """24 bars at 120 BPM: a kick on every beat and a held low note, ``by`` as loud in the remix bars ``weak``."""
+    t = np.arange(24 * 2 * RATE) / RATE
+    into = t % 0.5
+    kick = 0.5 * np.sin(2 * np.pi * 60 * into) * np.exp(-into / 0.05)
+    g = np.where((t >= (weak[0] - 1) * 2) & (t < (weak[1] - 1) * 2), by, 1.0)
+    bass = amp * g * np.sin(2 * np.pi * 41 * t) * np.clip((into - 0.12) / 0.05, 0, 1)
+    stereo = lambda x: np.stack([x, x], 1).astype(np.float32)
+    played = Played(stereo(kick + bass + 0.1 * np.sin(2 * np.pi * 1000 * t)))
+    played.tracks = {"kick": stereo(kick), "bass line": stereo(bass), "bass line top": stereo(0 * bass)}
+    return played
+
+
+def long_score():
+    song, _ = minor_song(0)
+    score = remix(song, bars=24, kind="drop", energy=1.0, bass_line=True)
+    score["tracks"] = [{"name": "kick", "sound": "kick.punch", "play": [{"pattern": "X...X...X...X...", "from": 1, "to": 25}]}]
+    score["sections"] = [{"name": "a", "kind": "drop", "from": 1, "to": 25, "energy": 1.0}]
+    score["bars"] = 24
+    return song, score
+
+
+def per_bar(score, bars=24):
+    points, out = levels(score), []
+    for bar in range(1, bars + 1):
+        out.append(points[max(b for b in points if b <= bar)])
+    return out
+
+
+def test_sixteen_beats_thinner_than_the_rest_of_their_section_are_raised_on_their_own():
+    from djai.lean.producer import gate
+
+    song, score = long_score()
+    played = long_made()
+    out, said = level_of(score, song, played)
+    db = per_bar(out)
+    assert max(db[:12]) == min(db[:12]) == db[16] and min(db[12:16]) > db[0] + 3
+    x = played.mix + np.concatenate([np.full(2 * RATE, 10 ** (v / 20) - 1, np.float32) for v in db])[:, None] * played.tracks["bass line"]
+    heard = gate.Song(x, bpm=BPM, scored=True)
+    assert min(heard.between(a, a + 4) for a, _ in bass_line.heard_blocks(heard)) >= -10.0
+    assert any("bars 13 to 16" in s for s in said)
+
+
+def test_the_gate_asks_the_tool_which_sixteen_beats_are_heard(monkeypatch):
+    from djai.lean.producer import gate
+
+    heard = gate.Song(long_made().mix, bpm=BPM, scored=True)
+    assert bass_line.heard_blocks(heard) == [(8, True), (12, True)]
+    assert gate.running_bass(heard).value.endswith("of 2 blocks thin")
+    monkeypatch.setattr(bass_line, "heard_blocks", lambda song: [])
+    assert gate.running_bass(heard).verdict == gate.MISSING
+
+
+def test_a_stretch_the_bass_does_not_play_in_is_left_at_its_sections_level():
+    song, score = long_score()
+    out, _ = level_of(score, song, long_made(by=0.0))
+    db = per_bar(out)
+    assert max(db) == min(db)
+
+
+def test_sixteen_beats_are_read_on_the_render_made_at_the_sections_level():
+    song, score = long_score()
+
+    def behaved(score, material):                     # thin as the parts of the first render say, whole as it really plays
+        moves = next((t.get("moves", {}).get("level") for t in score["tracks"] if t["name"] == "bass line"), None)
+        if not moves:
+            return long_made(amp=0.03)
+        played, g = long_made(by=1.0, amp=0.03), np.float32(10 ** (moves[0][1] / 20))
+        out = Played(played.mix + (g - 1) * played.tracks["bass line"])
+        out.tracks = {**played.tracks, "bass line": g * played.tracks["bass line"]}
+        return out
+
+    flat = bass_line.written_out({**score, "bass_line": {"level": False}}, song)
+    out, said = bass_line.levelled(flat, song, behaved)
+    db = per_bar(out)
+    assert db[0] >= bass_line.CHECK_DB and max(db) == min(db) and not any("bars 13 to 16" in x for x in said)
+
+
+def test_a_section_without_a_kick_is_checked_on_a_second_render():
+    song, score = drop_score()
+    score["sections"] = [{"name": "b", "kind": "verse", "from": 1, "to": 5, "energy": 0.5},
+                         {"name": "rest", "kind": "outro", "from": 5, "to": 17, "energy": 0.2}]
+    score["tracks"] = [{"name": "voice", "part": "voice", "play": [{"take": [1, 5], "at": 1}]}]
+    t = np.arange(4 * 2 * RATE) / RATE
+    low, other = 0.15 * np.sin(2 * np.pi * 49 * t), 0.2 * np.sin(2 * np.pi * 1000 * t)
+    stereo = lambda x: np.stack([x, x], 1).astype(np.float32)
+
+    def halved(score, material):                      # the master gives back half of what the bass is turned
+        moves = next((t.get("moves", {}).get("level") for t in score["tracks"] if t["name"] == "bass line"), None)
+        db = moves[0][1] if moves else 0.0
+        out = Played(stereo(10 ** (0.5 * db / 20) * low + other))
+        out.tracks = {"bass line": stereo(10 ** (db / 20) * low), "bass line top": stereo(0 * low), "pad": stereo(other)}
+        return out
+
+    flat = bass_line.written_out({**score, "bass_line": {"level": False}}, song)
+    out, said = bass_line.levelled(flat, song, halved)
+    got = bass_line._whole_section(out, halved(out, song), 1, 5)
+    assert got <= bass_line.HEARD_DB + bass_line.SPARE_DB and levels(out)[1] == pytest.approx(-12.0, abs=0.1)
+    assert any("second render" in x for x in said)
+
+
+def test_four_bars_the_songs_bass_leaves_empty_hold_the_chords_roots_where_something_plays():
+    roots = [(0, 16, 36)]
+    song = Song([roots] * 4 + [[]] * 4 + [roots] * 4, key="C minor", chords=[[1.0, "Cm"], [5.0, "Fm"], [9.0, "Cm"]])
+    score = remix(song, bars=12)
+    tracks, said = bass_line.line(score, song)
+    grid = sounding(tracks[0], 12)
+    assert all(x is not None for x in grid) and set(grid[64:128]) == {5}
+    assert any("bars 5 to 8" in x for x in said)
+    score["tracks"] = [{"name": "kick", "sound": "kick.punch", "play": [{"pattern": "X...X...X...X...", "from": 1, "to": 5}]},
+                       {"name": "voice", "part": "voice", "play": [{"take": [1, 5], "at": 1}]},
+                       {"name": "kick 2", "sound": "kick.punch", "play": [{"pattern": "X...X...X...X...", "from": 9, "to": 13}]}]
+    grid = sounding(bass_line.line(score, song)[0][0], 12)
+    assert grid[64:128] == [None] * 64                    # nothing plays there: the rest stays a rest
+
+
+def test_the_blocks_command_prints_each_file_and_its_sixteen_beats(tmp_path, capsys, monkeypatch):
+    import soundfile as sf
+
+    from djai.lean import grid
+
+    made_beats = np.arange(0, 48, 0.5)                        # the file's own beats, as the reader of a release finds them
+    monkeypatch.setattr(grid, "estimate_beats", lambda path: (made_beats, made_beats[::4]))
+
+    path = tmp_path / "one.wav"
+    sf.write(path, long_made().mix, RATE, subtype="FLOAT")
+    assert bass_line.main(["blocks", "--bpm", "120", str(path), str(path)]) == 0
+    out = capsys.readouterr().out
+    assert out.count("== one.wav: 120.0 BPM") == 2 and "running_bass" in out and "thin share 0%" in out
+    assert "blows a bar found 4." in out and out.count(": beat ") == 4 and "4.0 blows a bar" in out.split("\n")[1]
+
+
+def test_the_gate_finds_every_kick_though_the_bass_comes_back_louder_after_it():
+    from djai.lean.producer import gate
+
+    t = np.arange(8 * 2 * RATE) / RATE
+    into = t % 0.5
+    kick = 0.4 * np.sin(2 * np.pi * 60 * into) * np.exp(-into / 0.04)
+    bass = 0.5 * np.sin(2 * np.pi * 41 * t) * (0.3 + 0.7 * np.clip((into - 0.13) / 0.008, 0, 1))   # ducked, then back hard
+    song = gate.Song(np.stack([kick + bass] * 2, 1).astype(np.float32), bpm=BPM, scored=True)
+    assert len(song.kicks) >= 31
+    assert np.abs((song.kicks + 0.25) % 0.5 - 0.25).max() < 0.07

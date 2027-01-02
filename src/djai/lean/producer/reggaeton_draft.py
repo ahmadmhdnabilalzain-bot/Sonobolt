@@ -29,6 +29,7 @@ LEAD_DB = 6.5               # the plucked figure in the drops, over the style's 
 VOICE_IN_SUNG_DROP_DB = -3.0
 GUITAR_DB = 4.0
 HATS_DB = -3.0
+CLAP_DB = -4.5              # the style file's clap rows: under the snare, so that the lead keeps 500 Hz to 4 kHz
 SONG_DB = 1.0
 KIT = "kit.reggaeton_"
 
@@ -208,7 +209,7 @@ def draft(material, bpm: float | None = None, variant: str | None = None) -> dic
             pat(track("dembow" if loud else "rim", "snare.dembow" if loud else "snare.rim", role="snare", sends={"room": -18}),
                 _tile(main, n, fill), a, b)
             if loud and energy >= 0.75:
-                pat(track("clap", sets["clap"], role="snare", level=-2, pan=0.1),
+                pat(track("clap", sets["clap"], role="snare", level=CLAP_DB, pan=0.1),
                     _tile(_pattern(style, "snare", "clap on 4 and 12"), n), a, b)
         if "hats" in plays:
             pat(track("hat", sets["hat"], role="hats", swing=swing, pan=-0.15, choke="hats", level=HATS_DB),
