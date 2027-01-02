@@ -319,3 +319,10 @@ def test_a_foreign_chord_read_where_the_instruments_have_all_but_stopped_is_unsu
 def test_the_producer_is_told_which_chord_was_not_trusted(loaded):
     doubting = replace(loaded, doubtful=[{"at": 3.5, "read": "Dbm", "taken": "C"}])
     assert "bar 3.5 read as Dbm, taken as C" in doubting.text() and "unsure" not in loaded.text().split("CHORDS")[1].split("\n\n")[0]
+
+
+def test_the_notes_of_a_looped_piece_are_read_from_the_voice_on_the_takes_grid(loaded):
+    got = loaded.loop_notes((1, 2))                           # bar 1 of the made song: G, A, and a held C
+    assert got["take"] == [1, 2] and got["state"] == "sure"
+    assert [n[:4] for n in got["notes"]] == [[1, 1, 4, "G4"], [1, 5, 4, "A4"], [1, 9, 8, "C5"]]
+    assert loaded.loop_notes({"take": [3, 4], "at": 9})["notes"] == "not sure"                  # nobody sings there

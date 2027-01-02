@@ -43,7 +43,7 @@ from ..energy import to_rate
 from ..music import chords as ch
 from . import anchors, reading, score, take_clean, tunes
 
-VERSION = 14                      # raise it when a reading changes: kept ones are made again
+VERSION = 15                      # raise it when a reading changes: kept ones are made again
 NAME = "producer.json"
 KINDS = {"intro": "intro", "verse": "verse", "prechorus": "pre", "chorus": "chorus", "bridge": "bridge",
          "instrumental": "break", "outro": "outro"}
@@ -99,6 +99,7 @@ class Material:
     _drums: dict = field(default_factory=dict, init=False, repr=False, compare=False)   # old drums already measured, per take
     rate: int = 44100
     doubtful: list[dict] = field(default_factory=list)     # chords read but not trusted (``sure_chords``): ``chords`` holds the guess
+    degrees: list = field(default_factory=list)            # the notes the singer's tunes stand on, cents over C of the song's tuning
 
     def facts(self) -> dict:
         """What ``score.check`` takes, and the song's own high and low places."""
@@ -196,6 +197,15 @@ class Material:
         if self.take_drums(part, a, b, take_clean.LOW_CUT)["state"] == "ok":           # what is left is the old kick
             return said + f'clean with {{"kind": "eq", "highpass": {take_clean.LOW_CUT}}} on its track'
         return said + ("do not take" if got["state"] == "fault" else "listen first")
+
+    def loop_notes(self, take) -> dict:
+        """The notes of a looped piece of the singer (``tunes.loop_notes``) for an instrument to double: ``take`` is ``(from,
+        to)`` in song bars, or a score's play with its "take". Bars and steps of the notes count from the take's start."""
+        a, b = take["take"] if isinstance(take, dict) else take
+        vocals = self.song.read("vocals", 0, len(self.song.audio["vocals"]))
+        got = tunes.loop_notes(vocals, self.song.rate, self.song.at(a) / self.song.rate, self.song.at(b) / self.song.rate, 60.0 / self.bpm,
+                               self.degrees, self.cents)
+        return {"take": [a, b], **got}
 
     def kept(self, ranges: list) -> dict:
         """What a plan that uses these song bars ``[(from, to), ...]`` keeps of the lyrics: ``lines`` the share of the
@@ -632,7 +642,7 @@ def _read(folder: Path, song: deck_song.DeckSong, sections: list, words: list) -
         loop["beat"] = reading.off_note(beat_line, loop["bar"], loop["bars"])
     cover = np.array([c == "x" for c in read["pitched"]]).reshape(song.bars, -1).mean(axis=1)
     sung_bars = [[k + 1, k + 2] for k in range(song.bars) if cover[k] >= 0.25]
-    out = {"of": _stamp(folder), "mode": found, "chords": harmony, "doubtful": doubtful, "key": _key_of_mode(found, key), "phrases": phrases,
+    out = {"of": _stamp(folder), "mode": found, "chords": harmony, "doubtful": doubtful, "degrees": read["degrees"], "key": _key_of_mode(found, key), "phrases": phrases,
            "clean": _clean(song, phrases), "cents": read["cents"], "tunes": _with_figure(read["tunes"], figure), "range": read["range"],
            "pitched": read["pitched"], "figure": figure, "loops": loops, "beat_line": beat_line,
            "bass": reading.bass_line(song, read["cents"]), "peak": reading.peak(song, words, sections), "dips": reading.dips(song),
@@ -673,4 +683,4 @@ def load(folder: str | Path) -> Material:
                     read["range"], read["pitched"], read["figure"], read["loops"],
                     anchors.lyric_map(words, _spans(folder, song, read["phrases"]), read["line_groups"]), read["bar_groups"],
                     read["beat_line"], read["bass"], read["peak"], read["dips"], grid, read["clean"], song.rate,
-                    doubtful=read["doubtful"])
+                    doubtful=read["doubtful"], degrees=read["degrees"])

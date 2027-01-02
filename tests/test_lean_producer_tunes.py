@@ -249,3 +249,26 @@ def test_a_note_comes_back_where_a_return_sings_it_at_all_however_short_or_faint
     assert tunes.offer([BASE, BASE, BASE], [BASE, [], []], 0, [0], heard=every)["share"] == 1
     assert tunes.offer(faint, [BASE, [], []], 0, [0], heard=every)["share"] == 1        # held against all that was sung
     assert tunes.left_out(tunes.majority, [BASE, BASE, faint[0]], every) == 1
+
+
+C_MAJOR = [0, 200, 400, 500, 700, 900, 1100]
+LOOP = [(0.0, 0.45, 64), (0.5, 0.45, 67), (1.0, 0.45, 69), (1.5, 0.45, 67)]          # one bar at 120 BPM
+
+
+def loop(x, degrees=C_MAJOR):
+    return tunes.loop_notes(x, RATE, 0.0, 2.0, 0.5, degrees, 0)
+
+
+def test_a_clean_loop_gives_its_notes_on_the_grid_and_says_sure():
+    got = loop(sing(LOOP, 2.5))
+    assert got["state"] == "sure" and got["share"] >= tunes.LOOP_SURE and got["read"] == 4
+    assert [n[:4] for n in got["notes"]] == [[1, 1, 4, "E4"], [1, 5, 4, "G4"], [1, 9, 4, "A4"], [1, 13, 4, "G4"]]
+
+
+def test_slides_and_notes_off_the_scale_are_not_trusted_and_silence_is_never_an_empty_list():
+    slid = sing([(0.0, 0.95, 60), (1.0, 0.95, 67)], 2.5, vibrato=0, glide_s=0.9)          # the second syllable is all slide
+    assert loop(slid)["state"] == "not sure" and loop(slid)["notes"] == "not sure"
+    off = loop(sing([(s, n, m + 0.9) for s, n, m in LOOP], 2.5), degrees=[0, 400, 700])
+    assert off["state"] == "not sure"
+    quiet = loop(np.zeros(int(2.5 * RATE), np.float32))
+    assert (quiet["state"], quiet["read"], quiet["notes"], quiet["share"]) == ("not sure", 0, "not sure", 0.0)
