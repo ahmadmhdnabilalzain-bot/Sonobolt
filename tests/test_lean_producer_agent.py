@@ -2372,3 +2372,10 @@ def test_the_engineer_is_given_a_folder_for_his_finished_rounds_where_he_keeps_t
     _stand_in(monkeypatch, engineer=SimpleNamespace(mend=mend, improve=lambda s, m: None))
     agent.make("remix it", tmp_path / "07", tmp_path / "out", _answers(), studio=None if apart else Studio(), order=False, apart=apart)
     assert given and set(given) == {tmp_path / "out" / "done" / "rounds"}
+
+
+def test_a_run_that_played_nothing_asks_nobody_to_listen(tmp_path, keys, monkeypatch):
+    monkeypatch.setattr(style_rules, "faults", lambda s, m, line=None: ["the style is not kept"])
+    wrong = hand_in(remix_sung(name="no"), content=True, steps=all_steps())
+    made, _, _ = ordered(tmp_path, planned(), wrong, wrong, wrong, wrong, wrong, wrong)
+    assert made["best"] is None and [n for n, _ in made["ask"]] == [1, 4]

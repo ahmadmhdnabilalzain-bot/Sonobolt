@@ -1609,7 +1609,7 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
         _write(out / "steps.md", working_order.page(account))
         asked = {n: words for n, (how, words) in account.items() if how == "ask" and n not in working_order.QUESTIONS}
         asked.update({n: question for n, (question, _) in working_order.QUESTIONS.items()
-                      if n not in told and not (n == 50 and faults)})          # nothing to listen to where nothing is delivered
+                      if n not in told and not (n == 50 and (faults or not best))})     # nothing delivered, nothing to hear
         result["ask"] = [list(x) for x in sorted(asked.items())]
     if taken and taken["kept"]:
         result["left_out"] = taken["out"]
