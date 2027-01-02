@@ -6,7 +6,7 @@ import shutil
 
 import numpy as np
 import pytest
-from scipy.signal import butter, sosfiltfilt
+from scipy.signal import butter, find_peaks, sosfiltfilt
 
 from djai.lean import one_tempo as ot
 
@@ -158,6 +158,35 @@ def test_two_layers_with_the_same_click_stay_together_over_a_change_of_pace():
         match = [np.dot(a, small[i + s : i + s + wide]) / (np.linalg.norm(small[i + s : i + s + wide]) + 1e-12) for s in range(-reach, reach + 1, 11)]
         lags.append(1000 * (int(np.argmax(match)) * 11 - reach) / rate)
     assert np.abs(lags).max() <= 2.0, f"the shares of a kick lie up to {np.abs(lags).max():.1f} ms apart"
+
+
+@pytest.mark.skipif(shutil.which("rubberband") is None, reason="rubberband command line not installed")
+def test_only_the_place_that_needs_it_is_stretched_and_no_click_is_doubled():
+    """Eight beats of a song run a tenth slow: they are stretched with their pitch kept, all else is resampled as if there were no such place."""
+    rate, secs = 22050, 40
+    t = np.arange(secs * rate) / rate
+    x = 0.05 * np.sin(2 * np.pi * 220 * t)
+    clicks = np.arange(0.75, secs - 1, 0.5)
+    for a in clicks:
+        n = int(0.004 * rate)
+        x[int(a * rate) : int(a * rate) + n] += 0.6 * np.sin(2 * np.pi * 5000 * np.arange(n) / rate) * np.hanning(n)
+    mix = np.stack((x, x), axis=1).astype(np.float32)
+    src_t = np.arange(0.0, secs + 0.25, 0.5)
+    slow = (src_t[:-1] >= 18) & (src_t[:-1] < 22)
+    out_t = np.concatenate(([0.0], np.cumsum(np.diff(src_t) * np.where(slow, 1 / 0.9, 1.0))))
+    done, info = ot.render({"mix": mix, "drums": mix.copy()}, out_t, src_t, rate, False)
+    assert info["method"] == "rubberband_timemap"
+    (a, b), = info["stretched_s"]
+    assert 16.0 < a <= 18.0 and out_t[np.searchsorted(src_t, 22)] <= b < 27.0
+    plain = ot.read_at(mix, np.interp(np.arange(len(done["mix"])) / rate, out_t, src_t) * rate, rate)
+    for lo, hi in ((0, int((a - 0.05) * rate)), (int((b + 0.05) * rate), len(plain))):
+        assert np.array_equal(done["mix"][lo:hi], plain[lo:hi])
+    high = np.abs(sosfiltfilt(butter(4, 3000, "high", fs=rate, output="sos"), done["mix"][:, 0]))
+    env = np.convolve(high, np.ones(88) / 88, "same")
+    found, _ = find_peaks(env, height=0.25 * float(np.median([env[int(o * rate) - 200 : int(o * rate) + 300].max() for o in np.interp(clicks, src_t, out_t)])), distance=int(0.02 * rate))
+    want = np.interp(clicks, src_t, out_t)
+    assert len(found) == len(want), f"{len(found)} clicks heard for {len(want)}"
+    assert np.abs(found / rate - want).max() < 0.02
 
 
 @pytest.mark.skipif(shutil.which("rubberband") is None, reason="rubberband command line not installed")
