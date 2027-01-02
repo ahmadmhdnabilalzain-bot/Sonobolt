@@ -1,0 +1,374 @@
+"""A chord part for a drop where nothing plays the song's chords (the lead's ask of 2 January 2027): drops that the singer
+or chops lead were left with a hole at 400 to 1000 Hz. The hole is read on the drop's parts as the gate reads a finished
+file: how far the third octaves 400 to 1000 Hz lie under the released recordings' 10th percentile, added up. Where it is
+``HOLE_LEAST_DB`` or more, and no chord part with a rhythm of its own plays there, one is written:
+
+* the chords are the score's own, the rhythm is the style's own chord pattern, ducked under the kick as the style ducks
+  chords, and lower while a line is sung (a band of the part gives way to the voice track);
+* the sound is a recording where one does the job, and a made sound only where none does; among those that do it about
+  equally well the song picks, so two songs do not get the same one;
+* with quarter tones in the song's tune only root, fifth and octave are struck;
+* the level comes from the hole: the least that closes it and brings ``third_octaves`` to 35 or under, and never so much
+  that the part is as loud as what leads.
+
+Where a rhythmic chord part already plays and the hole is still there, its level is raised (at most ``RAISE_MOST_DB``);
+a second part is added only where that does not close it.
+
+``choose`` answers for one drop, ``for_render`` for every drop of a render, ``apply`` writes an answer into a score and
+``settle`` does all of it, keeping the change only where the limiter allows it (``lead_level.limiter_allows``). Run it after
+the lead's level and before the loudness. Limits: the figure is of level by third octaves and says nothing about whether
+the part suits the song; nobody has heard a choice."""
+from __future__ import annotations
+
+import copy
+import hashlib
+
+import numpy as np
+
+from . import engineer, lead_level, passage, pattern_tools, sound_registry, standards, styles, tone_sets
+
+RATE = lead_level.RATE
+NAME = "chord body"
+HOLE_BANDS = (400.0, 1000.0)       # the third octaves centred from here to here
+HOLE_LEAST_DB, HOLE_LEFT_DB = 3.0, 1.0        # summed dB under the releases' 10th percentile: a hole, and closed
+TONE_MOST_DB = 35.0                # the gate's third_octaves row
+UNDER_LEAD_DB = 1.0                # the part stays this far under what leads, by mean square
+BODY_HZ = (300.0, 1000.0)
+MOSTLY = 0.5                       # a sound with this share of its power in BODY_HZ is a body
+NEAR_DB = 1.5                      # candidates this close to the best are as good: the song picks
+GAINS = tuple(np.arange(-18.0, 12.1, 1.5).round(1).tolist())
+RAISE_MOST_DB = 4.0
+CLOSE_ENOUGH_DB = 0.5              # a raise that leaves no more than this over the aim needs no second part
+RECORDED_TRIED, MADE_TRIED = 4, 2
+REGISTERS = (("C3", "C5"), ("G3", "E5"))
+# per style: recordings first where one fits the music, then made sounds
+BODIES = {
+    "house": (("keys.house_piano", "piano.house", "epiano.wurli", "strings.stabs", "keys.tine"),
+              ("keys.organ_stab", "keys.organ", "stab.deep")),
+    "club": (("piano.house", "piano.grand", "strings.stabs", "guitar.muted", "epiano.rhodes"),
+             ("keys.organ", "stab.brass", "stab.deep")),
+    "afro_house": (("guitar.muted", "guitar.nylon", "strings.pizz", "epiano.rhodes", "mallet.vibes"),
+                   ("keys.epiano", "keys.organ_deep")),
+    "amapiano": (("epiano.rhodes", "epiano.wurli", "keys.tine", "keys.grand"), ("keys.organ_deep", "keys.epiano")),
+    "reggaeton": (("latin.tres", "guitar.steel", "guitar.nylon", "keys.house_piano", "piano.house"), ("keys.piano",)),
+    "future_rave": (("piano.house", "strings.stabs"), ("stab.saw", "stab.noise", "stab.brass")),
+}
+PATTERN_WORDS = {"house": ("off-beat",), "club": ("stabs",), "afro_house": ("three three two", "stabs"),
+                 "amapiano": ("pushed",), "reggaeton": ("dembow",), "future_rave": ("pumped",)}
+SINGING = {"kind": "dynamic_eq", "shape": "band", "hz": 200, "top_hz": 3000, "range_db": 3.0, "ratio": 4.0,
+           "threshold_db": -24.0, "attack_ms": 15, "release_ms": 220}
+
+
+# ------------------------------------------------------------------------------------------------ the figure
+def _windows(x: np.ndarray, rate: int) -> list[slice]:
+    """The loud passages the gate reads: the loudest quarter of the 8 s windows every 4 s, at least three."""
+    size, hop = 8 * rate, 4 * rate
+    starts = range(0, max(len(x) - size, 0) + 1, hop)
+    loud = sorted(starts, key=lambda a: -float(np.mean(x[a:a + size] ** 2)))[:max(len(starts) // 4, 3)]
+    return [slice(a, a + size) for a in loud]
+
+
+def _figures(x: np.ndarray, rate: int, windows: list[slice]) -> tuple[float, float]:
+    """``(hole, third_octaves)`` of ``(frames, 2)``, dB."""
+    got = []
+    for w in windows:
+        left, right = (x[w, c].astype(np.float32) for c in (0, 1))
+        square = float((np.mean(left.astype(np.float64) ** 2) + np.mean(right.astype(np.float64) ** 2)) / 2)
+        if square > 1e-10:
+            hz, power = passage.spectrum(left, rate)
+            got.append(passage.thirds(hz, (power + passage.spectrum(right, rate)[1]) / 2, square))
+    if not got:
+        return 0.0, 0.0
+    thirds, ranges = np.median(got, axis=0), np.array(standards.releases()["thirds_db"])
+    under, over = np.maximum(ranges[:, 0] - thirds, 0), np.maximum(thirds - ranges[:, 2], 0)
+    centres = np.array(passage.CENTRES)
+    inside = (centres > HOLE_BANDS[0] * 0.95) & (centres < HOLE_BANDS[1] * 1.05)
+    return float(under[inside].sum()), float((under + over).sum())
+
+
+def _excess(hole: float, tone: float) -> float:
+    return max(tone - TONE_MOST_DB, 0.0) + max(hole - HOLE_LEFT_DB, 0.0)
+
+
+def _fill(base: np.ndarray, x: np.ndarray, rate: int, windows: list, ceiling: float, gains=GAINS, mine=None):
+    """``(excess, gain, hole, third_octaves)``: the least gain of ``x`` laid over ``base`` that leaves the least excess and
+    stays under ``ceiling`` (mean square). ``mine``: what ``base`` already holds of this part, when it is raised."""
+    best = None
+    square = float(np.mean(x ** 2))
+    for gain in gains:
+        factor = 10 ** (gain / 20)
+        if square * factor ** 2 > ceiling and best is not None:
+            break
+        added = x * factor - (0 if mine is None else mine)
+        hole, tone = _figures(base + added, rate, windows)
+        got = (round(_excess(hole, tone), 1), float(gain), hole, tone)
+        if square * factor ** 2 <= ceiling and (best is None or got[0] < best[0]):
+            best = got
+        if best is not None and best[0] == 0:
+            break
+    return best
+
+
+# ------------------------------------------------------------------------------------------------ the notes
+def _clip(score: dict, drop: dict):
+    """The style's own chord pattern for a drop of this energy: the one its words name, else the first; None for none."""
+    name = score.get("style")
+    try:
+        found = styles.style(name, score.get("variant")).patterns("chords", float(drop.get("energy", 0.95)))
+    except (KeyError, ValueError):
+        return None
+    for word in PATTERN_WORDS.get(name, ()):
+        if named := next((p for p in found if word in p.name), None):
+            return named
+    return found[0] if found else None
+
+
+def _open_chord(chord: str, low: str, high: str, prev: list | None) -> list[int]:
+    """Root, fifth and octave: nothing that could stand against a quarter tone."""
+    root = pattern_tools._chord(chord)[0]
+    floor, top = int(pattern_tools.midi(low)), int(pattern_tools.midi(high))
+    first = [p for p in range(floor, top + 1) if p % 12 == root]
+    if not first:
+        return []
+    at = min(first, key=lambda p: abs(p - (prev[0] if prev else floor + 5)))
+    return [p for p in (at, at + 7, at + 12) if p <= top]
+
+
+def _notes(chords: list, drop: dict, clip, low: str, high: str, open_only: bool) -> dict | None:
+    """The drop's chords on the style's rhythm, as a play of notes; None where no chord is struck."""
+    first, end = drop["from"], drop["to"]
+    spans = pattern_tools._spans(chords, first, end)
+    bars = int(np.ceil(end - first))
+    notes, prev = [], None
+    for bar in range(bars):
+        for row in (n for n in clip.notes if n[0] - 1 == bar % clip.bars):
+            at = bar * 16 + row[1] - 1
+            span = next((s for s in spans if s[0] <= at < s[1]), None)
+            if span is None or span[2] == "N" or at >= (end - first) * 16:
+                continue
+            length = min(row[2], span[1] - at)
+            try:
+                if open_only:
+                    prev = _open_chord(span[2], low, high, prev)
+                else:
+                    prev = [int(pattern_tools.midi(p)) for p in pattern_tools.voice_chord(
+                        span[2], "close", low, high, [pattern_tools.name(p) for p in prev] if prev else None)]
+            except ValueError:
+                continue
+            notes += [[bar + 1, row[1], length, pattern_tools.name(p), round(float(row[3]), 2)] for p in prev]
+    return {"notes": notes, "bars": bars, "from": first, "to": end} if notes else None
+
+
+# ------------------------------------------------------------------------------------------------ the choice
+def _card(material) -> tuple[int, bool]:
+    """``(the song's number, whether its tune has quarter tones)``."""
+    try:
+        card = tone_sets.card(material)
+        return card.number, card.quarter
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return 0, False
+
+
+def _turn(number: int, sound: str) -> str:
+    return hashlib.sha256(f"{number}:{sound}".encode()).hexdigest()
+
+
+def _candidates(score: dict, material, number: int) -> list[str]:
+    recorded, made = BODIES.get(score.get("style"), BODIES["club"])
+    known = sound_registry.sounds()
+    try:
+        pick = tone_sets.choose(score.get("style"), tone_sets.card(material)).get("chords")
+    except (AttributeError, KeyError, TypeError, ValueError):
+        pick = None
+    if pick in known and known[pick].licence == "own synth" and pick not in made:
+        made = (*made, pick)
+
+    def usable(names):
+        return [n for n in names if n in known and known[n].kind == "notes" and known[n].ready()]
+
+    real = sorted(usable(recorded), key=lambda n: _turn(number, n))
+    ours = sorted(usable(made), key=lambda n: (n != pick, _turn(number, n)))
+    return real[:RECORDED_TRIED] + ours[:MADE_TRIED]
+
+
+def _play(score: dict, track: dict, companions: list, material, drop: dict) -> np.ndarray:
+    """``track`` as it will sound in this drop: rendered with the kick that ducks it and the voice it gives way to."""
+    from .render import render          # the renderer imports much
+
+    alone = {k: v for k, v in score.items() if k not in ("tracks", "buses", "fx", "master")} | {"tracks": [*companions, track]}
+    got = render(alone, material, (drop["from"], drop["to"]))
+    return got.tracks[track["name"]][got.at(drop["from"]):got.at(drop["to"])]
+
+
+def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, mix=None, play=None) -> dict:
+    """The answer for one drop: ``{"drop", "from", "to", "leader", "hole_db", "hole_after_db", "tone", "tone_after",
+    "sound", "register", "voicing", "level", "add": track or None, "move": {"track", "level_db"} or None, "key", "say"}``.
+    ``parts``: ``{track name: its audio in this drop, before the buses}``. ``mix``: the finished remix over the drop; with it
+    the hole is read there, as the gate reads it (the master moves it by several dB), and a part is laid over it at the gain
+    the parts were given. ``play(track, companions)``: the part's audio in the drop (rendered when not given)."""
+    name = str(drop.get("name") or drop.get("kind"))
+    answer = {"drop": name, "from": drop["from"], "to": drop["to"], "leader": None, "hole_db": None, "hole_after_db": None,
+              "tone": None, "tone_after": None, "sound": None, "register": None, "voicing": None, "level": None,
+              "add": None, "move": None, "key": None, "say": ""}
+    tracks = {t["name"]: t for t in score.get("tracks") or [] if t["name"] in parts}
+    audio, groups = {}, {}
+    for track_name, track in tracks.items():
+        x = lead_level._both(parts[track_name])
+        if np.any(np.abs(x) > 1e-5):
+            audio[track_name] = x
+            groups.setdefault(lead_level._group(track), []).append(track_name)
+    if not audio:
+        return answer | {"say": f"{name}: nothing plays: nothing to do."}
+    summed = sum(audio.values())
+    base, gained = summed, 1.0
+    if mix is not None:
+        base = lead_level._both(mix)[:len(summed)]
+        base = np.pad(base, ((0, len(summed) - len(base)), (0, 0)))
+        gained = float(max(np.sum(base * summed) / np.sum(summed ** 2), 1e-3))
+    windows = _windows(base, rate)
+    hole, tone = _figures(base, rate, windows)
+    answer |= {"hole_db": round(hole, 1), "hole_after_db": round(hole, 1), "tone": round(tone, 1), "tone_after": round(tone, 1)}
+    told = f"{name}: {HOLE_BANDS[0]:g} to {HOLE_BANDS[1]:g} Hz lies {hole:.1f} dB under the releases (third_octaves {tone:.1f})"
+    if hole < HOLE_LEAST_DB:
+        return answer | {"say": f"{told}: no hole: no part added."}
+
+    def square(group: str) -> float:
+        found = groups.get(group)
+        return float(np.mean(sum(audio[n] for n in found) ** 2)) if found else 0.0
+
+    leader = max(("voice", "lead"), key=square)
+    leader = leader if square(leader) > 0 else "drums"
+    answer["leader"] = leader
+    ceiling = (square(leader) or float(np.mean(summed ** 2))) * 10 ** (-UNDER_LEAD_DB / 10) * gained ** 2      # in mix terms
+
+    struck = [n for n in groups.get("chords", []) if "sound" in tracks[n] and not tracks[n]["sound"].startswith("pad.")]
+    tried = ""
+    if struck:                                          # first its level: a second part only where that is not enough
+        main = max(struck, key=lambda n: float(np.mean(audio[n] ** 2)))
+        gains = tuple(np.arange(0.0, RAISE_MOST_DB + 0.1, 0.5).round(1).tolist())
+        mine = audio[main] * gained
+        got = _fill(base, mine, rate, windows, max(ceiling, float(np.mean(mine ** 2))), gains, mine=mine)
+        if got is not None and got[0] <= CLOSE_ENOUGH_DB and got[1] > 0:
+            _, gain, after, tone_after = got
+            return answer | {"move": {"track": main, "level_db": gain}, "sound": tracks[main]["sound"], "level": gain,
+                             "hole_after_db": round(after, 1), "tone_after": round(tone_after, 1),
+                             "say": f"{told}: {main} already plays the chords: raised {gain:g} dB, to a hole of {after:.1f} "
+                                    f"(third_octaves {tone_after:.1f})."}
+        tried = f" {main} plays chords there, and raising it is not enough."
+    chords = score.get("chords")
+    if not chords:
+        return answer | {"say": f"{told}: the score names no chords: no part can be written."}
+    clip = _clip(score, drop)
+    if clip is None:
+        return answer | {"say": f"{told}: the style has no chord pattern for this drop: no part written."}
+    number, quarter = _card(material)
+    kick = [t for t in score.get("tracks") or [] if t["name"] in audio and lead_level._role(t) == "kick"]
+    voice = max(groups.get("voice", []), key=lambda n: float(np.mean(audio[n] ** 2)), default=None)
+    companions = kick + ([tracks[voice]] if voice else [])
+    known = sound_registry.sounds()
+    heard = play or (lambda track, with_them: _play(score, track, with_them, material, drop))
+
+    def trial(sound_name: str, register: tuple) -> dict | None:
+        sound = known[sound_name]
+        low, high = register
+        if sound.low > pattern_tools.midi(low) + 7 or sound.high < pattern_tools.midi(high) - 7:
+            return None
+        written = _notes(chords, drop, clip, low, high, quarter)
+        if written is None:
+            return None
+        track = {"name": f"{NAME} {name}", "sound": sound_name, "role": "chords", "play": [written]}
+        if voice:
+            track = _giving_way(score, track, voice)
+        x = lead_level._both(heard(track, companions))[:len(base)]
+        x = np.pad(x, ((0, len(base) - len(x)), (0, 0))) * gained
+        total = lead_level._band_power(x, rate, 0.0, rate)
+        if total <= 0:
+            return None
+        got = _fill(base, x, rate, windows, ceiling)
+        if got is None:
+            return None
+        share = lead_level._band_power(x, rate, *BODY_HZ) / total
+        return {"excess": got[0], "gain": got[1], "hole": got[2], "tone": got[3], "share": share, "track": track,
+                "sound": sound_name, "register": register}
+
+    found = []
+    for sound_name in _candidates(score, material, number):
+        one = trial(sound_name, REGISTERS[0])
+        if one is None or one["excess"] > 0 or one["share"] < MOSTLY:            # try it higher before judging it
+            other = trial(sound_name, REGISTERS[1])
+            one = min((o for o in (one, other) if o), key=lambda o: (o["excess"], -o["share"]), default=None)
+        if one:
+            found.append(one)
+    if not found:
+        return answer | {"say": f"{told}: no chord sound is ready that can play it."}
+    least = min(o["excess"] for o in found)
+    good = [o for o in found if o["excess"] <= least + NEAR_DB]
+    good = [o for o in good if o["share"] >= MOSTLY] or good
+    good = [o for o in good if known[o["sound"]].licence != "own synth"] or good
+    best = min(good, key=lambda o: _turn(number, o["sound"]))
+    real = known[best["sound"]].licence != "own synth"
+    voicing = "root, fifth, octave" if quarter else "close"
+    level = round(best["gain"], 1)
+    say = (f"{told}:{tried} {best['sound']} ({'a recording' if real else 'made by computer'}) strikes the song's chords on "
+           f"\"{clip.name}\", {best['register'][0]} to {best['register'][1]}, {voicing}, at {level:+g} dB; {100 * best['share']:.0f} % "
+           f"of it lies at {BODY_HZ[0]:g} to {BODY_HZ[1]:g} Hz. Hole {best['hole']:.1f}, third_octaves {best['tone']:.1f}.")
+    if voice:
+        say += f" It gives way while {voice} sings."
+    if best["excess"] > 0:
+        say += f" Not closed: kept under what leads ({leader})."
+    return answer | {"sound": best["sound"], "register": best["register"], "voicing": voicing, "level": level,
+                     "add": best["track"] | {"level": level}, "key": voice, "hole_after_db": round(best["hole"], 1),
+                     "tone_after": round(best["tone"], 1), "say": say}
+
+
+def _giving_way(score: dict, track: dict, voice: str) -> dict:
+    """The track with the style's usual chain for chords and, after it, a band that gives way to ``voice``."""
+    one = copy.deepcopy({**score, "tracks": [copy.deepcopy(track)], "buses": {}})
+    step = engineer._device(one, track["name"], "chords", "dynamic_eq")
+    step |= {k: v for k, v in SINGING.items() if k != "kind"} | {"key": voice}
+    return one["tracks"][0]
+
+
+# ------------------------------------------------------------------------------------------------ over a remix
+def for_render(score: dict, rendered, material=None, *, play=None) -> list[dict]:
+    """One answer per drop of a finished render."""
+    out = []
+    for kind, name, a, b in standards.sections(score, rendered):
+        if kind != "drop":
+            continue
+        drop = next(s for s in score["sections"] if s["kind"] == "drop" and (s.get("name") or s["kind"]) == name)
+        parts = {n: x[a:b] for n, x in rendered.tracks.items()}
+        out.append(choose(score, material, drop, parts, rendered.rate, mix=rendered.mix[a:b], play=play))
+    return out
+
+
+def apply(score: dict, answer: dict) -> dict:
+    """A copy of ``score`` with the answer written in: the new track, or the level of the one that plays the chords."""
+    out = copy.deepcopy(score)
+    if added := answer.get("add"):
+        if not any(t["name"] == added["name"] for t in out["tracks"]):
+            out["tracks"].append(copy.deepcopy(added))
+    if move := answer.get("move"):
+        if not engineer._section_level(out, move["track"], [(answer["from"], answer["to"])], move["level_db"]):
+            engineer._level(out, move["track"], move["level_db"])
+    return out
+
+
+def settle(score: dict, rendered, material, *, render_it=None, play=None) -> tuple[dict, object, list[dict]]:
+    """``(score, render, answers)``: every drop's answer written in, rendered again and kept where the limiter allows it,
+    else undone with the reason (``"kept"``)."""
+    answers = for_render(score, rendered, material, play=play)
+    new = score
+    for answer in answers:
+        new = apply(new, answer)
+    if new == score:
+        return score, rendered, [a | {"kept": False} for a in answers]
+    if render_it is None:
+        from .render import render as render_it
+    again = render_it(new, material)
+    before, after = lead_level._limiting(rendered), lead_level._limiting(again)
+    if lead_level.limiter_allows(before, after):
+        return new, again, [a | {"kept": bool(a["add"] or a["move"])} for a in answers]
+    why = f"the limiter would take {after:.1f} dB, over {standards.standard('limiting')['high']:g}"
+    return score, rendered, [a | {"kept": False, "say": a["say"] + (f" Undone: {why}." if a["add"] or a["move"] else "")}
+                             for a in answers]
