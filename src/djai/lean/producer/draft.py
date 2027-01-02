@@ -28,6 +28,9 @@ import sys
 import time
 from pathlib import Path
 
+import numpy as np
+from scipy.signal import butter, sosfiltfilt
+
 from . import agent, bass_line, buildups_fit, chord_body, devices_presets, drum_sets, engineer, forms, hook_part, kick_choice, lead_level, pattern_tools, render, rhythm_choice, score as scores, short_score, sound_registry, style_rules, styles, tone_sets
 
 BOUND_S = 600.0                   # the time a draft may take; over it is a named fault, never a different score
@@ -36,6 +39,9 @@ LOWEST = 28                       # E1: the lowest note of a phrased bass
 LONG_MIX_IN, MIX_BARS = 16, 8     # a mix-in this long has the low end from its ninth bar (the lead's rule on the owner's wish)
 MIX_IN_SOFT = 0.85                # how hard the log drum knocks there against its usual (our judgement)
 SUNG_ENERGY = 0.4                 # the quietest phrase a section with a bass takes (our judgement)
+LOG_OVER_KICK_DB = 3.0            # a log drum stands no more than this over the kick at LOG_BAND in a drop (our judgement:
+LOG_BAND = (40.0, 63.0)           # no released amapiano was read)
+LOG_TRIES = 2                     # other phrases a drop over that line is given before it is only named
 KICK = kick_choice.choose
 OFFERS = buildups_fit.offers
 DRUM_NAMES = {"kick": "kick", "snare": "clap"}
@@ -291,17 +297,13 @@ def _enters(plan: dict) -> float | None:
     return first[0]["from"] + MIX_BARS if first and first[-1]["to"] - first[0]["from"] >= LONG_MIX_IN else None
 
 
-def _phrased_bass(said: _Said, table, material, plan: dict, chords: list, rows: list) -> str:
-    """The bass of a style that writes it from its own phrases (amapiano's log drum): one track, in every section with a bass
-    a phrase of its energy over the score's chords, none in a build, the bars before a drop left empty. Which phrase comes
-    where is the song's own number, so that two songs do not knock alike; the last drop takes the "last drop" phrase. In a long
-    mix-in it enters at the ninth bar with its thinnest phrase, soft, and that section's row in ``rows`` says so. The track's
-    name."""
+def _log_plays(table, material, plan: dict, chords: list, rows: list, tried: dict | None = None) -> tuple[list, list, dict]:
+    """``(plays, what was used in words, {section: phrase})`` of a log drum; ``tried``: ``{section: phrases not to take again}``."""
     number, gap = styles._number(material), int(table.bass.get("out_before_drop", 0))
     played = [s for s in plan["sections"] if "bass" in s["plays"] and s["kind"] != "build"]
     last = next((s for s in reversed(played) if s["kind"] == "drop"), None)
     heard = [(at, name) for at, name in chords if name != "N"] or [(1, "C")]
-    plays, used = [], []
+    plays, used, phrases, tried = [], [], {}, tried or {}
     enter = _enters(plan)
     thinnest = min((c for c in table.patterns("bass", SUNG_ENERGY) if c.name != "tease"),
                    key=lambda c: len(c.notes) / c.bars, default=None)
@@ -314,6 +316,10 @@ def _phrased_bass(said: _Said, table, material, plan: dict, chords: list, rows: 
         solo = [c for c in found if s is last and c.name.startswith("last drop")]
         rest = [c for c in found if not c.name.startswith("last drop")] or found
         clip = thinnest if soft < 1 else solo[0] if solo else rest[(number + k) % len(rest)]
+        turned = tried.get(s["name"], ())
+        if soft >= 1 and clip.name in turned:        # it stood over the kick here: the next phrase that was not tried
+            order = [rest[(number + k + i) % len(rest)] for i in range(len(rest))]
+            clip = next((c for c in order if c.name not in turned), clip)
         bars = s["to"] - a
         before_drop = s["kind"] != "drop" and any(n["from"] == s["to"] and n["kind"] == "drop" for n in plan["sections"])
         end = bars - (gap if before_drop else 0)
@@ -327,12 +333,76 @@ def _phrased_bass(said: _Said, table, material, plan: dict, chords: list, rows: 
         if notes:
             plays.append({"notes": notes, "bars": bars, "from": a, "to": s["to"]})
             used.append(f"{s['name']}: {clip.name}" + (f" from bar {a:g}, soft" if soft < 1 else ""))
+            phrases[s["name"]] = clip.name
             if soft < 1:
                 next(r for r in rows if r["from"] == s["from"])["why"] = f"the low end comes in at bar {a:g} (bar 9 of the mix-in), thin"
+    return plays, used, phrases
+
+
+def _phrased_bass(said: _Said, table, material, plan: dict, chords: list, rows: list) -> str:
+    """The bass of a style that writes it from its own phrases (amapiano's log drum): one track, in every section with a bass
+    a phrase of its energy over the score's chords, none in a build, the bars before a drop left empty. Which phrase comes
+    where is the song's own number, so that two songs do not knock alike; the last drop takes the "last drop" phrase. In a long
+    mix-in it enters at the ninth bar with its thinnest phrase, soft, and that section's row in ``rows`` says so. The track's
+    name."""
+    plays, used, _ = _log_plays(table, material, plan, chords, rows)
     sound = _sound(said, table.bass["sound"], "bass sound", scores.USUAL_NOTES["bass"])
     name = said.add({"name": "log drum" if sound.startswith(PHRASED) else "bass", "sound": sound, "role": "bass", "play": plays})
     said.chose("bass", "style", "; ".join(used), [name])
     return name
+
+
+def log_over_kick(score: dict, material, name: str) -> dict[str, float]:
+    """``{drop: dB}`` of the log drum (the track ``name``) over the kick at ``LOG_BAND``, both as the desk plays them (no
+    bus, return or master)."""
+    kicks = [x["name"] for x in score["tracks"] if bass_line._role(x) == "kick"]
+    got = render.render(agent.written_out(score, material), material, tracks_only=True)
+    sos = butter(4, LOG_BAND, "bandpass", fs=got.rate, output="sos")
+    low = {k: sosfiltfilt(sos, sum(np.asarray(got.tracks[n], np.float64).mean(axis=1) for n in names))
+           for k, names in (("log", [name]), ("kick", [n for n in kicks if n in got.tracks])) if names and all(n in got.tracks for n in names)}
+    out = {}
+    for s in score["sections"]:
+        if s["kind"] != "drop" or len(low) < 2:
+            continue
+        a, b = got.at(s["from"]), got.at(s["to"])
+        log, kick = (float(np.sum(np.square(low[k][a:b]))) for k in ("log", "kick"))
+        if log > 0 and kick > 0:
+            out[s["name"]] = float(10 * np.log10(log / kick))
+    return out
+
+
+def _under_the_kick(said: _Said, table, material, plan: dict, score: dict, name: str) -> None:
+    """The check of a log-drum style: in no drop may the log drum stand more than ``LOG_OVER_KICK_DB`` over the kick. A
+    phrase that leaves the room before the kicks empty is turned up until it does (the level is found from that room), so
+    a drop over the line takes another phrase and the track is levelled again; what stays over is named."""
+    track = next(x for x in said.tracks if x["name"] == name)
+    tried: dict = {}
+    phrases = _log_plays(table, material, plan, score["chords"], score["sections"])[2]
+    for turn in range(LOG_TRIES + 1):
+        try:
+            over = log_over_kick(score, material, name)
+        except Exception as exc:  # noqa: BLE001 - no render, nothing read
+            said.gap("bass level", "draft", f"the log drum was not read against the kick: {type(exc).__name__}: {exc}")
+            return
+        loud = {d: v for d, v in over.items() if v > LOG_OVER_KICK_DB}
+        if not loud:
+            return
+        if turn == LOG_TRIES:
+            break
+        for drop in loud:
+            tried.setdefault(drop, set()).add(phrases[drop])
+        plays, used, phrases = _log_plays(table, material, plan, score["chords"], score["sections"], tried)
+        if all(phrases[d] in tried[d] for d in loud):
+            break                                                       # no other phrase of this energy
+        track.pop("moves", None)
+        track.pop("why", None)
+        track["play"] = plays
+        said.chose("bass", "style", "; ".join(used), [name])
+        said.chose("bass again", "draft", ", ".join(f"{d} {v:+.1f} dB" for d, v in loud.items())
+                   + " over the kick at 40 to 63 Hz: another phrase there", [name])
+        LEVEL(said, material, score, name)
+    said.gap("bass level", "draft", "; ".join(f"{d}: the log drum stands {v:+.1f} dB over the kick at 40 to 63 Hz" for d, v in loud.items())
+             + f" ({LOG_OVER_KICK_DB:g} allowed), and no other phrase brought it under")
 
 
 def _level_bass(said: _Said, material, score: dict, name: str) -> None:
@@ -1106,6 +1176,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     _balance_levels(said, wrong)
     if own:
         LEVEL(said, material, score, own)
+        _under_the_kick(said, table, material, plan, score, own)
     _as_one(said, material, score)
     (mix or MIX)(said, material, score)
     said.timed()

@@ -352,3 +352,81 @@ def test_the_pocket_phrase_keeps_out_of_the_drops():
         assert "pop: chorus pocket" not in [c.name for c in table.patterns("bass", energy, "pop")], energy
         assert table.patterns("bass", energy, "pop"), energy
     assert "pop: chorus pocket" in [c.name for c in table.patterns("bass", 0.7, "pop")]          # a hook outside a drop keeps it
+
+
+# ---------------------------------------------- the log drum may not stand more than 3 dB over the kick in a drop
+
+
+def _unlevelled(monkeypatch):
+    """The bass tool's levelling stood for, so that only the choice of phrase is read; how often it was asked."""
+    from djai.lean.producer import bass_line, draft
+
+    asked = []
+
+    def measured(score, material, render=None, names=bass_line.OWN):
+        asked.append(names)
+        tracks = [{**t, "moves": {"level": [[1, 0.0]]}, "why": "set"} if t["name"] in names else t for t in score["tracks"]]
+        return {**score, "tracks": tracks}, ["verse: +0 dB"]
+
+    monkeypatch.setattr(draft.bass_line, "levelled", measured)
+    return draft, asked
+
+
+def _played(score, log, section):
+    at = next(s for s in score["sections"] if s["name"] == section)
+    return next(p["notes"] for p in log["play"] if at["from"] <= p["from"] < at["to"])
+
+
+def test_a_drop_whose_log_drum_stands_over_the_kick_takes_another_phrase(monkeypatch):
+    from test_lean_producer_draft import drafted
+
+    draft, asked = _unlevelled(monkeypatch)
+    monkeypatch.setattr(draft, "log_over_kick", lambda score, material, name: {})
+    first, logs = _log(mix=lambda *a: None)
+    drops = [s["name"] for s in first["sections"] if s["kind"] == "drop"]
+    loud = drops[0]
+    reads = iter([{loud: 7.2}, {loud: 0.5}])
+    monkeypatch.setattr(draft, "log_over_kick", lambda score, material, name: next(reads))
+    asked.clear()
+    got = drafted("amapiano", mix=lambda *a: None)
+    score = got["score"]
+    log = next(t for t in score["tracks"] if str(t.get("sound")).startswith("bass.log"))
+    assert len(asked) == 2 and log["moves"] and len([t for t in score["tracks"] if str(t.get("sound")).startswith("bass.log")]) == 1
+    assert _played(score, log, loud) != _played(first, logs[0], loud)
+    assert all(_played(score, log, d) == _played(first, logs[0], d) for d in drops[1:])
+    assert any("over the kick" in c["answer"] for c in got["choices"])
+    assert not [x for x in got["not_known"] if "over the kick" in x["why"]]
+
+
+def test_a_drop_no_phrase_brings_under_the_line_is_named_and_the_search_ends(monkeypatch):
+    from test_lean_producer_draft import drafted
+
+    draft, asked = _unlevelled(monkeypatch)
+    monkeypatch.setattr(draft, "log_over_kick",
+                        lambda score, material, name: {s["name"]: 7.0 for s in score["sections"] if s["kind"] == "drop"})
+    got = drafted("amapiano", mix=lambda *a: None)
+    assert len(asked) == 3                                              # the first level and two other phrases
+    assert [x for x in got["not_known"] if "over the kick" in x["why"] and "7" in x["why"]]
+
+
+def test_the_log_drum_over_the_kick_is_read_from_the_two_rendered_tracks():
+    from djai.lean.producer import draft
+
+    class Song:
+        rate, bpm, bars, parts, tunes, chords, sections, words, key, cents = 44100, 117.0, 16, (), {}, [], [], [], "A minor", 0
+
+        def facts(self):
+            return {"bars": self.bars, "parts": self.parts, "tunes": []}
+
+    notes = [[1, 3, 2, "A1", 0.8], [1, 11, 2, "A1", 0.8]]
+    score = {"bpm": 117, "bars": 16, "key": "A minor", "sections": [
+        {"name": "intro", "kind": "intro", "from": 1, "to": 9, "energy": 0.4},
+        {"name": "drop-hook 1", "kind": "drop", "from": 9, "to": 17, "energy": 1.0}], "tracks": [
+        {"name": "kick", "sound": "kick.house", "role": "kick", "play": [{"pattern": "X...X...X...X...", "from": 1, "to": 17}]},
+        {"name": "log drum", "sound": "bass.log", "role": "bass", "play": [{"notes": notes, "bars": 1, "from": 1, "to": 17}]}]}
+    read = {}
+    for db in (-6.0, 6.0):
+        score["tracks"][1]["moves"] = {"level": [[1, db]]}
+        read[db] = draft.log_over_kick(score, Song(), "log drum")
+    assert set(read[6.0]) == {"drop-hook 1"}                                   # drops only
+    assert read[6.0]["drop-hook 1"] - read[-6.0]["drop-hook 1"] == pytest.approx(12.0, abs=1.0)
