@@ -375,6 +375,8 @@ def command(monkeypatch, tmp_path):
     monkeypatch.setattr(agent, "_spawn", agent._work)                            # the stand-ins live in this process
     monkeypatch.setattr(cli.shutil, "which", lambda name: f"/usr/bin/{name}")
     song_files(tmp_path / "07")
+    real = cli.brief.optional   # the ears' check before a run reads this machine and real song files: it has tests of its own
+    monkeypatch.setattr(cli.brief, "optional", lambda name: None if name == "ready" else real(name))
     return cli
 
 
