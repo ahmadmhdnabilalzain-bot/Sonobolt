@@ -72,6 +72,17 @@ NOT_FOR = {
     "mallet.marimba": _wide(4.1), "rack.marimba_glass": _wide(4.0), "zither.prime": _wide(3.8),
 }
 
+# The sounds that are struck or plucked and die by themselves; every other one is held, bowed or blown, and stops with the key.
+STRUCK = frozenset((
+    "piano.house", "piano.grand", "epiano.rhodes", "epiano.wurli", "epiano.fm", "keys.grand", "keys.house_piano", "keys.felt",
+    "keys.tine", "keys.lofi", "keys.reed", "keys.epiano", "keys.piano", "keys.clav", "guitar.nylon", "guitar.steel",
+    "guitar.electric", "guitar.muted", "string.guitar", "strings.pizz", "zither.qanun", "zither.tranh", "zither.prime",
+    "lute.sitar", "lute.sitar_slide", "latin.tres", "mallet.balafon", "mallet.balafon_muted", "mallet.kalimba",
+    "mallet.made_kalimba", "mallet.made_marimba", "mallet.marimba", "mallet.vibes", "bell.fm", "bell.dark",
+    "pluck.pop", "pluck.deep", "pluck.festival", "pluck.sharp_string", "lead.pluck", "synth.pluck_bright",
+    "synth.pluck_metal", "synth.pluck_wood", "rack.pluck_bright_spark", "rack.pluck_wood_soft", "rack.wide_pluck",
+    "rack.marimba_glass", "rack.air_piano", "bass.finger", "bass.upright", "bass.pluck", "bass.latin_pluck"))
+
 
 @dataclass(frozen=True)
 class Sound:
@@ -87,6 +98,7 @@ class Sound:
     ready: Callable[[], bool] = lambda: True
     needs: str = ""             # "surge": it plays on Surge XT, which a machine may not have
     not_for: dict[str, Limit] = field(default_factory=dict)      # {job: why not}; filled from ``NOT_FOR``
+    struck: bool = False        # struck or plucked: it may still be heard over the notes after it; filled from ``STRUCK``
 
     def values(self, given: dict | None = None) -> dict:
         return {k: float((given or {}).get(k, p.default)) for k, p in self.params.items()}
@@ -104,6 +116,8 @@ def register(sound: Sound) -> Sound:
         raise ValueError(f"the sound {sound.name} needs a kind, a family and a licence")
     if sound.name in NOT_FOR:
         sound = replace(sound, not_for=NOT_FOR[sound.name])
+    if sound.name in STRUCK:
+        sound = replace(sound, struck=True)
     _SOUNDS[sound.name] = sound
     frame = sys._getframe(1)
     while frame and not (frame.f_code.co_name == "<module>" and frame.f_globals.get("__name__", "").startswith(f"{__package__}.sounds_")):

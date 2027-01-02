@@ -133,8 +133,54 @@ def struck(*pitches):
 def test_a_plucked_string_still_ringing_over_the_next_note_is_not_a_wrong_note():
     audio = np.zeros(3000, np.float32)                                   # rate 1000: six half-second notes
     notes = struck(57, 61, 64, 62, 60, 59)
-    assert delivery.notes_heard(audio, 1000, notes, 0, heard_as(57, 57, 64, 62, 62, 59)) == (4, 4, 6)
-    # a pitch nobody just struck is still wrong, and a line stuck on one pitch does not pass
-    assert delivery.notes_heard(audio, 1000, notes, 0, heard_as(57, 61, 68, 62, 60, 59)) == (5, 6, 6)
-    right, heard, _ = delivery.notes_heard(audio, 1000, notes, 0, heard_as(57, 57, 57, 57, 57, 57))
-    assert right < delivery.NOTE_SHARE * heard
+    heard = lambda *read, **sound: delivery.notes_heard(audio, 1000, notes, 0, heard_as(*read), **sound)
+    assert heard(57, 57, 64, 62, 62, 59, struck=True) == (4, 4, 6)
+    assert heard(57, 57, 64, 62, 62, 59) == (4, 6, 6)                    # a held sound has no such excuse
+    assert heard(57, 61, 68, 62, 60, 59, struck=True) == (5, 6, 6)        # a pitch nobody just struck is still wrong
+
+
+def test_the_excuse_is_given_to_struck_and_plucked_sounds_alone():
+    from djai.lean.producer import sound_registry
+
+    sounds = sound_registry.sounds()
+    assert all(sounds[n].struck for n in ("zither.qanun", "piano.house", "guitar.nylon", "mallet.marimba", "string.guitar", "synth.pluck_bright"))
+    assert not any(sounds[n].struck for n in ("organ.accordion", "strings.violin", "wind.flute", "reed.oboe", "pad.warm", "lead.flute", "keys.drawbar"))
+
+
+def played(sound, line, rate=44100):
+    """``(audio, notes)`` of ``sound`` playing ``line`` [(pitch, seconds to the next)], each note held to the next."""
+    from djai.lean.producer import sound_registry
+
+    at, events, notes = 0.0, [], []
+    for k, (pitch, long) in enumerate(line):
+        events.append(sound_registry.Event(at, long * 0.9, pitch, 0.85, k))
+        notes.append(SimpleNamespace(start=int(round(at * rate)), length=long * 0.9, pitch=pitch))
+        at += long
+    card = sound_registry.sounds()[sound]
+    audio = card.make(events, rate, card.values())
+    return np.asarray(audio, np.float32).reshape(len(audio), -1).mean(axis=1), notes
+
+
+def passes(audio, notes, sound, rate=44100):
+    from djai.lean.producer import sound_registry
+
+    right, heard, alone = delivery.notes_heard(audio, rate, notes, 0, delivery.Studio().pitch_track,
+                                               struck=sound_registry.sounds()[sound].struck)
+    return delivery.notes_pass(right, heard, alone)
+
+
+# a quick made-up figure in the manner of a dance riff: short notes, some struck twice, leaps back and forth
+RIFF = [(62, .12), (62, .12), (69, .24), (67, .12), (65, .12), (62, .24), (57, .12), (69, .12), (57, .12), (64, .24), (65, .12),
+        (62, .24), (60, .12), (67, .24), (62, .12), (58, .24), (69, .12), (65, .24), (64, .12), (62, .48)]
+
+
+@pytest.mark.parametrize("sound", ["string.guitar", "synth.pluck_bright", "zither.qanun", "keys.drawbar", "lead.flute"])
+def test_the_same_line_one_note_late_does_not_pass_and_the_line_itself_does(sound):
+    from djai.lean.producer import sound_registry
+
+    if not sound_registry.sounds()[sound].ready():
+        pytest.skip(f"the recordings of {sound} are not on this machine")
+    audio, notes = played(sound, RIFF)
+    assert passes(audio, notes, sound)
+    late = [SimpleNamespace(start=b.start, length=b.length, pitch=a.pitch) for a, b in zip(notes, notes[1:])]
+    assert not passes(audio, late, sound)

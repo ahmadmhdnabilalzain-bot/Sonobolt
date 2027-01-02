@@ -428,10 +428,11 @@ def placing(rendered_voice: np.ndarray, window: dict, score: dict, material) -> 
     return 1000.0 * (int(np.argmax(cross)) - reach) / rate
 
 
-def notes_heard(audio: np.ndarray, rate: int, notes: list, start: int, pitch_track) -> tuple[int, int, int]:
+def notes_heard(audio: np.ndarray, rate: int, notes: list, start: int, pitch_track, struck: bool = False) -> tuple[int, int, int]:
     """``(right, heard, written)``: of the notes written for the instrument, how many a pitch could be read in, and how many of
-    those are the written one (octaves aside). ``start``: the frame of the remix where ``audio`` begins. A reading that is the
-    pitch of a note struck just before, not the written one, is that string still ringing: nothing was read of the note."""
+    those are the written one (octaves aside). ``start``: the frame of the remix where ``audio`` begins. ``struck``: the sound
+    is struck or plucked (its card), so a reading that is the pitch of a note struck just before, not the written one, is
+    that string still ringing: nothing was read of the note. A held sound has no such excuse."""
     midi, _, step = pitch_track(audio, rate)
     spans = [((n.start - start) / rate, (n.start - start) / rate + n.length, n.pitch) for n in notes]
     alone = [(a, b, p) for i, (a, b, p) in enumerate(spans)
@@ -446,11 +447,17 @@ def notes_heard(audio: np.ndarray, rate: int, notes: list, start: int, pitch_tra
         if len(inside) < 3:
             continue
         read = float(np.median(inside))
-        if not same(read, pitch) and any(c < a and d > a - RING_S and same(read, before) for c, d, before in spans):
+        if struck and not same(read, pitch) and any(c < a and d > a - RING_S and same(read, before) for c, d, before in spans):
             continue
         heard += 1
         right += same(read, pitch)
     return right, heard, len(alone)
+
+
+def notes_pass(right: int, heard: int, written: int) -> bool:
+    """The line is the one written: at least half of the notes that stand alone were really read (else it is not known),
+    and of those read ``NOTE_SHARE`` are right."""
+    return bool(written) and heard * 2 >= written and right >= NOTE_SHARE * heard
 
 
 @lru_cache(maxsize=1)
@@ -816,9 +823,11 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
     if recorded:
         check("notes", True, "the drop's melody is the song's own recording: there are no new notes to check")
     else:
-        right, heard, written = notes_heard(tune_after, rate, notes, clock.frame(first), studio.pitch_track)
-        check("notes", written and heard * 2 >= written and right >= NOTE_SHARE * heard,
-              f"the new instrument ({new_track['sound']}): {right} of {heard} notes heard as written, {written} written alone")
+        card = studio.sounds().get(new_track["sound"])
+        right, heard, written = notes_heard(tune_after, rate, notes, clock.frame(first), studio.pitch_track, bool(card and card.struck))
+        check("notes", notes_pass(right, heard, written), f"the new instrument ({new_track['sound']}): " + (
+            f"{right} of {heard} notes heard as written, {written} written alone" if heard * 2 >= written else
+            f"not known: only {heard} of the {written} notes that stand alone could be read"))
 
     # ---- the singer's key: a take is moved only by its own ``pitch``; the song's tune on a new instrument follows the score's key
     takes = _voice_takes(score)
