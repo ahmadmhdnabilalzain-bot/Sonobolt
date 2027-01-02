@@ -11,6 +11,8 @@ from the separated bass, so a clip passes when about half of it agrees.
 """
 from __future__ import annotations
 
+import json
+
 import numpy as np
 
 from . import doubling, forms, sound_registry, styles
@@ -148,6 +150,9 @@ def _of_hook(track: dict, play: dict, figure) -> bool:
 
 
 # ---------------------------------------------------------------- what leads a drop
+LIGHT_STRIP = [{"kind": "eq", "highpass": 170}, {"kind": "compressor", "ratio": 2}]      # how the recorded hook is treated
+
+
 def _light(track: dict, score: dict, rules: dict) -> list[str]:
     from .devices_presets import chain_for
 
@@ -156,7 +161,7 @@ def _light(track: dict, score: dict, rules: dict) -> list[str]:
     chain = written if written is not None else [{"kind": kind, **settings} for kind, settings in chain_for(_role(track, score), score["style"])]
     colour = [d["kind"] for d in chain if d["kind"] in light["never"]]
     if colour and written is None:
-        out.append(f"{said}: the usual chain of its role adds {colour[0]}; write its strip: [{{\"kind\": \"eq\", \"highpass\": 170}}, {{\"kind\": \"compressor\", \"ratio\": 2}}]")
+        out.append(f"{said}: the usual chain of its role adds {colour[0]}; write its strip: {json.dumps(LIGHT_STRIP)}")
     elif colour:
         out.append(f"{said}: no {colour[0]} on the recording, it turns it into a synth; an \"eq\" with \"highpass\" and light compression")
     for name, bus in (score.get("buses") or {}).items():
