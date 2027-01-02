@@ -29,9 +29,11 @@ def _intro(monkeypatch, leak: str, drums=DRUMS):
     layers = {name: np.concatenate((x, x)) for name, x in (("drums", drums), ("bass", BASS), ("other", MELODY))}
     layers[leak] = layers[leak] + np.concatenate((0 * VOICE, 0.6 * VOICE))
     vocals = np.concatenate((0 * VOICE, VOICE))
-    song = SimpleNamespace(rate=RATE, bar=float(BAR), bpm=120.0, report={}, stems={"vocals": vocals})
+    song = SimpleNamespace(rate=RATE, bar=float(BAR), bpm=120.0, report={}, at=lambda b: int(round(b * BAR)),
+                           stems={"vocals": vocals, "other": np.concatenate((MELODY, MELODY))})
     groove = Groove(sum(layers.values()), 2, 2, "stems", 0, 2, layers,
-                    {"tier": "o", "continuous": True, "entry": {"entry_bar": 2, "pickup_beats": 0.0}})
+                    {"tier": "o", "continuous": True, "segments": [[0, 2, "lead"]],
+                     "entry": {"entry_bar": 2, "pickup_beats": 0.0}})
     return song, groove
 
 
@@ -49,7 +51,7 @@ def test_a_layer_too_faint_to_put_anything_in_the_intro_carries_nothing(monkeypa
     assert raw > groove_build.VOCAL_LIMIT_DB > into_intro
 
 
-def _left_out(monkeypatch, leak: str, failed: dict) -> tuple[list, str, list]:
+def _left_out(monkeypatch, leak: str, failed: dict, donors=(1,), remark=None) -> tuple[list, dict, list]:
     song, groove = _intro(monkeypatch, leak)
     built = []
 
@@ -59,36 +61,56 @@ def _left_out(monkeypatch, leak: str, failed: dict) -> tuple[list, str, list]:
         return {"label": label, "checks": checks, "score": groove_build.score(checks), "groove": None}
 
     monkeypatch.setattr(groove_build, "_attempt", attempt)
-    monkeypatch.setattr(groove_loop, "free_opening", lambda song, entry, first: (0, 2))
-    first = {"label": "first", "checks": [Check("intro_vocal", False, -10.0, -20.0, "voice")], "score": (3, 1, 0.5)}
-    trace: list = []
-    best, tried = groove_build._leave_out(song, first, [first], groove, trace, 0, None, (False, None))
-    return built, best["label"], tried
+    monkeypatch.setattr(groove_loop, "donor_bar", lambda song, source, limit_db: donors[0] if donors else None)
+    monkeypatch.setattr(groove_build, "_ear_says", lambda song, attempt, ear: remark)
+    voice = Check("intro_vocal", False, -10.0, -20.0, "voice")
+    first = {"label": "first", "checks": [voice], "score": groove_build.score([voice]), "groove": groove, "laid": groove}
+    best, tried = groove_build._leave_out(song, first, [first], groove, [], 0, None, (False, None), object())
+    return built, best, tried
 
 
-def test_the_melody_from_voice_free_bars_comes_before_no_melody(monkeypatch):
-    assert _left_out(monkeypatch, "other", {})[:2] == (["melody_from_free_bars"], "melody_from_free_bars")
+def test_a_donor_bar_comes_first(monkeypatch):
+    built, best, _ = _left_out(monkeypatch, "other", {})
+    assert built == ["donor_melody"] and best["label"] == "donor_melody"
 
 
 @pytest.mark.parametrize("fault", ["intro_vocal", "intro_level"])
-def test_a_melody_that_keeps_the_voice_or_brings_a_fault_gives_way_to_no_melody(monkeypatch, fault):
-    built, best, _ = _left_out(monkeypatch, "other", {"melody_from_free_bars": [fault]})
-    assert built == ["melody_from_free_bars", "without_melody"] and best == "without_melody"
+def test_without_a_donor_that_cures_it_the_melody_goes(monkeypatch, fault):
+    built, best, _ = _left_out(monkeypatch, "other", {"donor_melody": [fault]})
+    assert built == ["donor_melody", "without_melody"] and best["label"] == "without_melody"
+    assert _left_out(monkeypatch, "other", {}, donors=())[0] == ["without_melody"]
 
 
-def test_nothing_changes_when_neither_cures_it(monkeypatch):
-    failed = {"melody_from_free_bars": ["intro_vocal"], "without_melody": ["intro_gaps"]}
-    assert _left_out(monkeypatch, "other", failed)[1] == "first"
+def test_the_ear_is_asked_before_the_melody_goes_and_turns_the_fault_into_a_remark(monkeypatch):
+    built, best, _ = _left_out(monkeypatch, "other", {}, donors=(), remark="strings moving with a wordless part")
+    assert built == [] and best["label"] == "first" and not groove_build.voice_left_over(best)
+    voice = next(c for c in best["checks"] if c.name == "intro_vocal")
+    assert voice.passed and voice.why.startswith("Warning:") and "wordless" in voice.why and voice.value == -10.0
+
+
+def test_nothing_changes_when_nothing_cures_it(monkeypatch):
+    failed = {"donor_melody": ["intro_vocal"], "without_melody": ["intro_gaps"]}
+    assert _left_out(monkeypatch, "other", failed)[1]["label"] == "first"
 
 
 @pytest.mark.parametrize("leak", ["drums", "bass"])
 def test_a_voice_in_the_drums_or_bass_changes_nothing(monkeypatch, leak):
-    built, best, _ = _left_out(monkeypatch, leak, {})
-    assert built == [] and best == "first"
+    built, best, _ = _left_out(monkeypatch, leak, {}, remark="strings")
+    assert built == [] and best["label"] == "first" and groove_build.voice_left_over(best)
 
 
 def test_the_layer_is_swapped_in_every_bar_alike(monkeypatch):
     song, groove = _intro(monkeypatch, "other")
-    out = groove_build._without_melody(song, groove, None)
+    out = groove_build._without_melody(song, groove)
     np.testing.assert_allclose(out.audio, out.layers["drums"] + out.layers["bass"], atol=1e-6)
     assert not out.layers["other"].any() and "rest" not in out.layers and not out.report["continuous"]
+
+
+def test_a_donor_replaces_only_the_failing_bar(monkeypatch):
+    song, groove = _intro(monkeypatch, "other")
+    donor = (0.5 * MELODY).astype(np.float32)
+    out = groove_build._with_donors(song, groove, {1: donor})
+    fade = int(0.01 * RATE)
+    np.testing.assert_array_equal(out.layers["other"][: BAR - fade], groove.layers["other"][: BAR - fade])
+    np.testing.assert_allclose(out.layers["other"][BAR : 2 * BAR], donor, atol=1e-6)
+    np.testing.assert_allclose(out.audio, sum(out.layers.values()), atol=1e-6)

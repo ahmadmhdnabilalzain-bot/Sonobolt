@@ -616,7 +616,16 @@ def test_an_opening_the_singer_enters_a_bar_early_keeps_its_last_bar(bar, onset,
     assert gl._phrase_line(song, bar, onset, phase) == entry
 
 
-def test_the_free_bars_of_an_opening_are_the_longest_run_nobody_sings_on():
-    song = make_song(32, lambda k: FULL + (("vocals",) if k >= 3 else ()))
-    assert gl.free_opening(song, 8, 0) == (0, 2)                  # three free bars: two that repeat to eight
-    assert gl.free_opening(make_song(32, lambda k: FULL + (("vocals",) if k >= 1 else ())), 8, 0) is None
+def _leaked(song, bars):
+    """The voice of ``bars`` is also in their melody stem."""
+    for k in bars:
+        a, b = song.at(k), song.at(k + 1)
+        song.stems["other"][a:b] += song.stems["vocals"][a:b]
+    return song
+
+
+def test_a_donor_bar_has_the_chords_and_none_of_the_voice_in_its_melody():
+    song = _leaked(make_song(32, lambda k: FULL + ("vocals",)), range(8))
+    found = gl.donor_bar(song, 3, -20.0)
+    assert found is not None and found >= 8                          # it may be sung: its melody stem holds none of it
+    assert gl.donor_bar(_leaked(make_song(16, lambda k: FULL + ("vocals",)), range(16)), 3, -20.0) is None

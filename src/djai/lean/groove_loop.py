@@ -117,6 +117,7 @@ LEAD_DRUM_GAPS = 1                   # the song's own lead-in may drop the drums
 LEAD_BASS_GAPS = 2                   # ... and the bass for this many
 PREROLL_S = 0.010                    # as groove_finish.PREROLL_S: that module imports this one
 APART_BARS = 2                       # an opening split into music and bare drums: at least this many bars of each
+DONOR_CHORDS, DONOR_LEVEL_DB = 0.8, 6.0  # a bar whose melody may stand in for another's (``donor_bar``)
 ON_ONE_OF = 6                        # loops looked through for one whose low drum lands on beat 1
 LEAD_SILENT_DB = 30.0                # this far under the song's level is silence at the entry
 DRUMLESS_VERSE_BARS = 16             # verse 1 of a song without drums, when the section map names no chorus
@@ -1511,25 +1512,24 @@ def _replacement(ph: "_Phrases") -> list[dict]:
     return ranked if lead is None else [lead, *(c for c in ranked if c is not lead)]
 
 
-def free_opening(song: Song, entry: int, first: int = 0) -> tuple[int, int] | None:
-    """``(bar, bars)``: the longest run of 8, 4 or 2 bars of the song's own opening (``first`` to the entry) that nobody
-    sings on (no beat of the vocal stem within ``MIX_MAX_VOCAL_DB`` of the groove) and whose melody, played again and
-    again, cuts no held note (``CROP_DB``). The earliest such run; None where there is none."""
+def donor_bar(song: Song, source: int, limit_db: float) -> int | None:
+    """The song bar whose melody may stand in for bar ``source``'s: the same chords (half bars at ``DONOR_CHORDS`` or
+    more), a level within ``DONOR_LEVEL_DB`` and a melody stem of which the vocal stem there explains no more than
+    ``limit_db`` (``voice_left``). The closest in chords, then in level; None where there is none."""
     song = match_stems(song)[0]
     f = features(song)
-    ref_groove = np.maximum(_db(f.groove), _references(f, entry)["groove"] - 12.0)
-    voiced = (_db(f.stem["vocals"]) - ref_groove > MIX_MAX_VOCAL_DB).reshape(-1, BEATS).any(axis=1)
-    melody = _mono(song.stems["other"])
-    groove = _mono(song.stems["drums"] + song.stems["bass"] + song.stems["other"])
-    for n in (8, 4, 2):
-        for w in range(first, entry - n + 1):
-            if voiced[w : w + n].any():
-                continue
-            start, end = song.at(w), song.at(w + n)
-            joins = [(None, start), *[(end, start)] * (8 // n - 1), (end, song.at(entry))]
-            if crop_db(melody, groove, song.rate, joins) <= CROP_DB:
-                return w, n
-    return None
+    unit = lambda x: (x - x.mean(axis=-1, keepdims=True)) / (np.linalg.norm(x - x.mean(axis=-1, keepdims=True), axis=-1, keepdims=True) + 1e-9)
+    level = _db(f.stem["other"].reshape(-1, BEATS).mean(axis=1))
+    found = []
+    for w in range(min(song.bars - 1, len(level), len(f.half))):
+        off = abs(float(level[w] - level[source]))
+        same = float((unit(f.half[w]) * unit(f.half[source])).sum(axis=-1).mean())
+        if w == source or off > DONOR_LEVEL_DB or same < DONOR_CHORDS:
+            continue
+        a, b = song.at(w), song.at(w + 1)
+        if voice_left(song.stems["other"][a:b], song.stems["vocals"][a:b], song.rate) <= limit_db:
+            found.append((-same, off, w))
+    return min(found)[2] if found else None
 
 
 def build(
