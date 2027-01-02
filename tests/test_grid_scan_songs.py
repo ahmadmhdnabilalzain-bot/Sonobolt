@@ -181,3 +181,9 @@ def test_the_hourly_line_counts_causes_and_not_songs():
             {"n": 5, **bad, "loose": {"leaves_s": 150, "short_last_bars": None}}]
     assert scan.tally(rows) == {"read": 4, "not_read": 1, "clean": 1, "no_good_map": 2, "cannot_say": 1,
                                 "causes": {"plain_grid": 2, "map_moves": 2, "loose_end": 1}, "not_known": {"song_drift": 1}}
+
+
+def test_what_the_first_map_read_is_kept_with_how_it_moves():
+    got = scan.first_of({**reading(), "map": "mended", "runs": 7, "tempo_range": [90.0, 99.0], "max_speed_pct": 8.0, "entry_bar": 4})
+    assert got["map"] == "mended" and got["runs"] == 7 and got["tempo_range"] == [90.0, 99.0] and got["max_speed_pct"] == 8.0
+    assert set(scan.GRID_READINGS) <= set(got) and "entry_bar" not in got

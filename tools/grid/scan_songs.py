@@ -172,6 +172,11 @@ def tally(rows: list[dict]) -> dict:
     return out
 
 
+def first_of(readings: dict) -> dict:
+    """What the first map read, and how it moves: the signs a failing first map may show."""
+    return {k: readings.get(k) for k in ("map", "bars_off", "runs", "tempo_range", "max_speed_pct", *GRID_READINGS)}
+
+
 # ------------------------------------------------------------------ one song, in its own process
 def engine_line(tree: Path, loaded: str, commit: str, src: str) -> str:
     """The first line of every scan: which engine reads. Stops where it is not the tree's, or the tree not the final head."""
@@ -289,7 +294,7 @@ def read_song(work: Path, number: int) -> dict:
     lap("readings")
     found, tried = faults_of(kept), []
     if retries(found) and others:
-        out["first"] = {k: kept[k] for k in ("map", "bars_off", *GRID_READINGS)}
+        out["first"] = first_of(kept)
         held, tried = found, [["chosen", [f["name"] for f in found]]]
         for name, make in others:
             other = readings(counted(make()))
