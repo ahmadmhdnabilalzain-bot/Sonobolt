@@ -26,6 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import soundfile as sf
+from scipy import fft
 from scipy.ndimage import maximum_filter1d, median_filter, uniform_filter1d
 from scipy.signal import butter, sosfiltfilt
 
@@ -125,7 +126,7 @@ def _runs(mask: np.ndarray) -> list[tuple[int, int]]:
 def phrases(x: np.ndarray, gap_s: float = 0.25) -> list[tuple[int, int]]:
     """``(first frame, frame after)`` of every stretch of singing: 30 dB under the voice's loud level opens one, it lasts
     down to 40 dB under, and pauses shorter than ``gap_s`` do not end it."""
-    mono = sosfiltfilt(butter(2, 120, "highpass", fs=RATE, output="sos"), x.mean(axis=1))
+    mono = sosfiltfilt(butter(2, 120, "highpass", fs=RATE, output="sos"), _mono(x))
     hop = _s(0.01)
     db = 20 * np.log10(_blocks(mono, hop) + 1e-9)
     if not len(db) or db.max() < -70:
@@ -145,7 +146,7 @@ def phrases(x: np.ndarray, gap_s: float = 0.25) -> list[tuple[int, int]]:
 def syllables(x: np.ndarray) -> np.ndarray:
     """The frames where a syllable begins: where the spectrum between 120 Hz and 6 kHz, in 32 bands, rises."""
     hop, size = 256, 1024
-    mono = np.concatenate((np.zeros(size // 2, np.float32), x.mean(axis=1), np.zeros(size, np.float32)))
+    mono = np.concatenate((np.zeros(size // 2, np.float32), _mono(x), np.zeros(size, np.float32)))
     n = (len(mono) - size) // hop
     peak = float(np.abs(mono).max())
     if n < 8 or peak <= 1e-5:
@@ -208,9 +209,14 @@ def units(x: np.ndarray, sung: list[tuple[int, int]], said: list[tuple[int, int]
     return sorted(out)
 
 
+def _mono(x: np.ndarray) -> np.ndarray:
+    """``x.mean(axis=1)``, the same bits: numpy's way along the channels is seven times slower on a whole song."""
+    return (x[:, 0] + x[:, 1]) * np.float32(0.5) if x.shape[1] == 2 and x.dtype == np.float32 else x.mean(axis=1)
+
+
 def hush(x: np.ndarray, under_db: float = 30.0) -> np.ndarray:
     """One mark per 10 ms: nothing is heard there (``under_db`` under the voice's loud level, or less)."""
-    level = _blocks(x.mean(axis=1), _s(0.01))
+    level = _blocks(_mono(x), _s(0.01))
     if not (level > 1e-4).any():
         return np.ones(len(level), bool)
     return level <= 10 ** (-under_db / 20) * np.percentile(level[level > 1e-4], 95)
@@ -221,7 +227,7 @@ def breaths(x: np.ndarray) -> list[tuple[int, int]]:
     """``(first frame, frame after)`` of every breath heard: 0.08 to 0.8 s of noise without a pitch, 8 to 45 dB under the
     loud level, not mostly hiss (that is an s), with a dip before it and singing within 0.4 s after it."""
     hop, size = _s(0.01), 2048
-    mono = x.mean(axis=1)
+    mono = _mono(x)
     n = len(mono) // hop
     if n < 20 or not np.abs(mono).max() > 1e-4:
         return []
@@ -231,11 +237,12 @@ def breaths(x: np.ndarray) -> list[tuple[int, int]]:
     voiced, hissy = np.zeros(n, bool), np.zeros(n, bool)
     low, high = RATE // 900, RATE // 70
     hz = np.fft.rfftfreq(2 * size, 1 / RATE)
-    for first in range(0, n, 1024):
-        k = np.arange(first, min(n, first + 1024))
+    heard = np.flatnonzero(level[:n] > loud - 45)     # a frame further under is no breath and no singing: not transformed
+    for first in range(0, len(heard), 1024):
+        k = heard[first:first + 1024]
         frames = wide[(k * hop + hop // 2)[:, None] + np.arange(size)[None, :]]
-        power = np.abs(np.fft.rfft(frames - frames.mean(axis=1, keepdims=True), 2 * size, axis=1)) ** 2
-        ac = np.fft.irfft(power, axis=1)[:, :high] * (size / (size - np.arange(high)))
+        power = np.abs(fft.rfft(frames - frames.mean(axis=1, keepdims=True), 2 * size, axis=1, workers=-1)) ** 2
+        ac = fft.irfft(power, axis=1, workers=-1)[:, :high] * (size / (size - np.arange(high)))
         voiced[k] = ac[:, low:].max(axis=1) > 0.55 * np.maximum(ac[:, 0], 1e-12)
         hissy[k] = power[:, hz > 5000].sum(axis=1) > 0.5 * np.maximum(power.sum(axis=1), 1e-12)
     out = []
@@ -251,7 +258,7 @@ def breaths(x: np.ndarray) -> list[tuple[int, int]]:
 def soften(x: np.ndarray, found: list[tuple[int, int]], under_db: float = 24.0, most_db: float = 9.0) -> np.ndarray:
     """The loud breaths of ``found`` turned down towards ``under_db`` under the voice's loud level, by ``most_db`` at most:
     quieter, never gone."""
-    level = _blocks(x.mean(axis=1), _s(0.01))
+    level = _blocks(_mono(x), _s(0.01))
     if not found or not (level > 1e-4).any():
         return x
     loud = np.percentile(level[level > 1e-4], 95)
@@ -414,6 +421,14 @@ def _kept(song, part: str) -> tuple[np.ndarray, list, np.ndarray]:
 
 
 # ---------------------------------------------------------------- the edges of a take
+def _quiet(song, part: str) -> np.ndarray:
+    """``hush`` at ``PAUSE_DB`` of the cleaned voice, read once: a fifth of a second a reading, and every take edge asks."""
+    kept = song.__dict__.setdefault("_producer_quiet", {})
+    if part not in kept:
+        kept[part] = hush(_kept(song, part)[0], PAUSE_DB)
+    return kept[part]
+
+
 def _lost(song, part: str, lo: int, hi: int, silent: list[tuple[int, int]]) -> bool:
     """Would the cleaned take of frames [lo, hi), cut as ``silent`` says, lose the singer: 20 dB or more under the stem it
     is cut from, where that stem holds something (above 35 dB under the voice's loud level)?"""
@@ -443,7 +458,7 @@ def _edges(song, part: str, lo: int, hi: int) -> tuple[list[tuple[int, int]], li
     def place(frame: float) -> float:
         return round((frame - song.beat0) / bar + 1, 2)
 
-    hop, quiet = _s(0.01), hush(x, PAUSE_DB)
+    hop, quiet = _s(0.01), _quiet(song, part)
 
     def silent_at(frame: int) -> bool:
         """Is nothing heard 30 ms either side of here? The sound decides: a word's timing often stretches over a pause."""
@@ -517,12 +532,18 @@ def cut_points(song, part: str = "voice", least: float = 0.5) -> list[float]:
     """The song bars where the singer breathes and a take can begin or end: at least ``least`` beats (an eighth) with
     nothing sung (``PAUSE_DB`` under the loud level: a breath lies under that), each at the bar line, beat, eighth or
     sixteenth inside it that lies nearest its middle, else at its middle; never inside a breath, which stays whole."""
-    x = _kept(song, part)[0]
+    kept = song.__dict__.setdefault("_producer_cuts", {})
+    if (part, least) not in kept:
+        kept[part, least] = _cut_points(song, part, least)
+    return list(kept[part, least])
+
+
+def _cut_points(song, part: str, least: float) -> list[float]:
     taken = _breaths(song, part)
     in_breath = lambda at: next((row for row in taken if row[0] < at < row[1]), None)
     hop, beat = _s(0.01), 60.0 * RATE / song.bpm
     out = []
-    for a, b in _runs(hush(x, PAUSE_DB)):
+    for a, b in _runs(_quiet(song, part)):
         a, b = a * hop, b * hop
         if b - a < least * beat:
             continue
@@ -566,8 +587,7 @@ def breaks(song, longest: float) -> list[float]:
 def snap(song, a: float, b: float, part: str = "voice", reach: float = 1.0) -> tuple[float, float]:
     """``(a, b)`` with every end that falls in singing moved to the nearest cut point within ``reach`` bars, so that no
     word is cut. ``ValueError`` when the singing runs through that far: the take is then refused, not bent."""
-    x = _kept(song, part)[0]
-    quiet, hop, places = hush(x, PAUSE_DB), _s(0.01), cut_points(song, part)
+    quiet, hop, places = _quiet(song, part), _s(0.01), cut_points(song, part)
     out = []
     for bar in (a, b):
         frame = int(round(song.at(bar)))

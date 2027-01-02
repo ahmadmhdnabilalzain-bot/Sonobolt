@@ -745,9 +745,19 @@ def kind_of_song(idea: str, **more):
     return material
 
 
+def test_where_every_form_grows_too_long_for_the_song_the_reason_says_that_and_not_that_its_lines_are_lost(monkeypatch):
+    real = forms.plan
+    for kept, told in ((0.9, "without growing"), (0.4, "keeps under 70%")):
+        monkeypatch.setattr(forms, "plan", lambda name, *a, **k: {**real(name, *a, **k), "kept": kept,
+                                                                  "bars": forms.form(name).bars + 24})
+        assert told in styles.form_for(kind_of_song("long tune"), "club")["why"]
+
+
 @pytest.mark.parametrize("idea", ["recorded hook", "short sung hook", "long tune", "chopped phrase"])
 def test_the_drop_idea_follows_from_the_song_and_says_why(idea):
-    for style in ("club", "house"):
+    have = [style for style in ("club", "house") if any(forms.form(n).drop == idea for n in styles.style(style).forms)]
+    assert "club" in have                                   # club likes a form of every idea; house likes three
+    for style in have:
         got = styles.form_for(kind_of_song(idea), style)
         assert got["idea"] == idea and forms.form(got["name"]).drop == idea, (style, got)
         assert got["why"] and "\n" not in got["why"]
@@ -786,14 +796,69 @@ def test_the_form_for_a_song_keeps_its_lines_and_lies_near_the_owner_s_release()
     assert plan["kept"] >= 0.7 and abs(after - 23) <= 21
 
 
-def test_the_chooser_plans_each_form_once_a_song_whatever_the_style(monkeypatch):
-    """A plan takes about a minute on a real song and does not depend on the style: planned anew for every style and variant,
-    the choice alone took over an hour."""
-    planned, real = [], forms.plan
-    monkeypatch.setattr(forms, "plan", lambda name, *a, **k: (planned.append(name), real(name, *a, **k))[1])
+def layouts(monkeypatch):
+    """The layouts made from here on, by tempo: a plan's costly part."""
+    made, real = [], forms._lay
+    monkeypatch.setattr(forms, "_lay", lambda form_, material, length, bpm: (made.append(bpm), real(form_, material, length, bpm))[1])
+    return made
+
+
+def test_a_form_is_laid_on_a_song_once_and_the_measured_plan_reuses_it(monkeypatch):
+    made = layouts(monkeypatch)
+    material = song()
+    first = forms.plan(HELD, material, measure=False)
+    again = forms.plan(HELD, material, "full", forms.form(HELD).bpm)            # as the draft asks it
+    assert len(made) == 1 and again["sections"][-1]["to"] == first["sections"][-1]["to"]
+    again["sections"][0]["takes"].append("mine")                              # what is handed out is the caller's own
+    again["notes"].append("mine")
+    assert "mine" not in str(forms.plan(HELD, material, measure=False))
+    forms.plan(HELD, material, measure=False, bpm=140)                        # another tempo is another layout
+    assert len(made) == 2
+
+
+def test_the_same_plan_asked_twice_reads_the_takes_for_old_drums_once(monkeypatch):
+    """Reading the takes of song 99 for its old drums takes most of a minute; a draft and its mends ask the same plan."""
+    read = []
+    monkeypatch.setattr(forms, "_cleaned", lambda song_, s, takes, tally: (read.append(s.job), (takes, []))[1])
+    material = song()
+    material.take_drums = lambda take: None
+    first = forms.plan(HELD, material)
+    once = len(read)
+    first["sections"][0]["takes"].append("mine")                              # the caller's own
+    assert once and "mine" not in str(forms.plan(HELD, material)) and len(read) == once
+
+
+def test_no_singing_a_plan_may_take_runs_past_the_end_of_the_song(monkeypatch):
+    """Timed words can run past a recording's last sample (the made song of the render tests does): the renderer refuses
+    a take that does."""
+    from djai.lean.producer import voice_plan
+
+    material = song(lines=30, bars=97)                      # the last line ends at bar 98.5, the song at 98
+    made = forms._Song(material)
+    assert max(b for _, b in made.phrases) == 98 and max(b for places in made.lines for _, b in places) == 98
+    monkeypatch.setattr(voice_plan, "song_lines", lambda song_: [{"no": 1, "same_as": None, "from": 9.5, "to": 12},
+                                                                 {"no": 2, "same_as": None, "from": 95.5, "to": 99.25},
+                                                                 {"no": 3, "same_as": None, "from": 98.5, "to": 99}])
+    made.heard = True
+    assert forms._words(made) == [[9.5, 12], [95.5, 98]] and forms._after(made, 20) == [[95.5, 98]]
+
+
+def test_the_chooser_plans_the_one_form_it_takes_and_never_again_for_that_song(monkeypatch):
+    """A plan takes 20 s and more on a real song: planning every liked form for every style took over an hour."""
+    made = layouts(monkeypatch)
     material = kind_of_song("long tune")
-    first = [styles.form_for(material, style) for style in ("club", "house", "club")]
-    assert len(planned) == len(set(planned)) and first[0] == first[2]
+    first = styles.form_for(material, "club", 124)
+    assert len(made) == 1 and styles.form_for(material, "club", 124) == first
+    forms.plan(first["name"], material, "full", 124, measure=False)
+    assert len(made) == 1
+
+
+def test_a_form_that_does_not_hold_the_song_s_lines_is_passed_over_for_the_next(monkeypatch):
+    material = kind_of_song("long tune")
+    first = styles.form_for(material, "club", 124)["name"]
+    real = forms.plan
+    monkeypatch.setattr(forms, "plan", lambda name, *a, **k: {**real(name, *a, **k), **({"kept": 0.2} if name == first else {})})
+    assert styles.form_for(kind_of_song("long tune"), "club", 124)["name"] != first
 
 
 def test_an_edge_of_a_take_is_read_from_the_voice_once_a_song(monkeypatch):

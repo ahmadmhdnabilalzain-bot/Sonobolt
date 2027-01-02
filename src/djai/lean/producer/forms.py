@@ -11,11 +11,13 @@ near, and nothing here has been heard.
 """
 from __future__ import annotations
 
+import copy
 import json
 import math
 import tomllib
 from collections import Counter
 from dataclasses import dataclass, replace
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -76,8 +78,26 @@ class Form:
         return sum(s.bars for s in self.sections)
 
 
+def _own(x):
+    """A copy of what a TOML file held: dicts and lists anew, the rest as it is."""
+    if isinstance(x, dict):
+        return {k: _own(v) for k, v in x.items()}
+    return [_own(v) for v in x] if isinstance(x, list) else x
+
+
+@lru_cache(maxsize=64)
+def _parsed(text: str) -> dict:
+    return tomllib.loads(text)
+
+
+def parsed(text: str) -> dict:
+    """``tomllib.loads`` that parses a text once: naming the styles read the same files 130 times. What is handed out is
+    the caller's own."""
+    return _own(_parsed(text))
+
+
 def read() -> dict:
-    return tomllib.loads(FILE.read_text(encoding="utf-8"))
+    return parsed(FILE.read_text(encoding="utf-8"))
 
 
 def names() -> list[str]:
@@ -341,8 +361,8 @@ class _Song:
 
     def __init__(self, material):
         self.material, self.bars = material, material.bars
-        self.phrases = [tuple(p) for p in material.phrases]
-        self.lines = [[tuple(p) for p in line["places"]] for line in material.lyrics["lines"]]
+        self.phrases = _within(material.phrases, material.bars)
+        self.lines = [_within(line["places"], material.bars) for line in material.lyrics["lines"]]
         hook = material.tunes.get("riff")
         self.hook = hook if hook is not None and hook.part not in VOICE_PARTS else None
         self.chorus = [(s["from"], s["to"]) for s in material.sections if s["kind"] == "chorus"]
@@ -452,6 +472,11 @@ def _pauses(song) -> list[float]:
     return out
 
 
+def _within(spans, bars: int) -> list[tuple]:
+    """The spans of singing as far as the song goes: timed words can run past a recording's last sample."""
+    return [(a, min(b, bars + 1)) for a, b in spans if a < bars + 1]
+
+
 def _joined(spans: list) -> list[list[float]]:
     """Spans in order, those within a bar of each other made one stretch."""
     out: list[list[float]] = []
@@ -476,10 +501,11 @@ def _words(song: _Song) -> list[list[float]]:
         from . import voice_plan
 
         first: dict = {}
-        lines = voice_plan.song_lines(song.material.song)
+        end = song.material.bars + 1
+        lines = [x for x in voice_plan.song_lines(song.material.song) if x["from"] < end]
         for line in lines:
-            first.setdefault(line["same_as"] or line["no"], (line["from"], line["to"]))
-        song.every = [[line["from"], line["to"]] for line in lines]
+            first.setdefault(line["same_as"] or line["no"], (line["from"], min(line["to"], end)))
+        song.every = [[line["from"], min(line["to"], end)] for line in lines]
         return _joined(first.values())
     spans = []
     for places in song.lines:
@@ -714,12 +740,18 @@ def _share(song: _Song, takes: list[list[dict]]) -> float | None:
     return kept_share(song.material, [t["take"] for section in takes for t in section if t["part"] == "voice"])
 
 
-def plan(name: str, material, length: str | None = None, bpm: float | None = None, measure: bool = True) -> dict:
-    """The form laid on the song: ``{"form", "length", "bpm", "bars", "seconds", "kept", "notes", "sections"}``. ``measure``:
-    each take is read for the song's old drums and replaced where the check would refuse it; False when only the lengths
-    and the lines kept are wanted."""
-    made = form(name)
-    bpm = bpm or made.bpm
+def _laid(made: Form, material, length: str, bpm: float) -> tuple:
+    """``(sections, what was read of the song, the takes of each section, the share of the singing kept, notes)``: the form's
+    sections filled with the song. It takes 20 s on a real song and depends on nothing but these four, so it is made once a
+    song: the chooser's look at a form and the draft's plan of it are one laying."""
+    held = _once(material).setdefault("_forms_laid", {})
+    key = repr(made), length, bpm
+    if key not in held:
+        held[key] = _lay(made, material, length, bpm)
+    return held[key]
+
+
+def _lay(made: Form, material, length: str, bpm: float) -> tuple:
     sections, song, notes = _early(adapt(made, length), bpm), _Song(material), []
     takes, over = _sing(song, sections)
     longer = 0
@@ -728,7 +760,7 @@ def plan(name: str, material, length: str | None = None, bpm: float | None = Non
         verses = [k for k, s in enumerate(sections) if s.voice in ("verses", "more") and (
             s.job in ("verse", "ride") and _in_time([*sections[:k], replace(s, bars=s.bars + LONGER_BY), *sections[k + 1:]], bpm)
             or k > first and (s.job == "break" or s.job == "build" and s.bars + LONGER_BY <= 16))]
-        if (length or made.length) == "radio" and (sum(s.bars for s in sections) + LONGER_BY) * 240 / bpm > RADIO_S:
+        if length == "radio" and (sum(s.bars for s in sections) + LONGER_BY) * 240 / bpm > RADIO_S:
             break
         if not verses:
             break
@@ -742,13 +774,31 @@ def plan(name: str, material, length: str | None = None, bpm: float | None = Non
     if longer:
         notes.append(f"the sung sections are {longer} bars longer than the form's, to keep {LINES_KEPT:.0%} of the singing")
     if share is not None and share < LINES_KEPT:
-        if (length or made.length) == "radio":
+        if length == "radio":
             notes.append(f"an extra version beside the full one, never the remix: it keeps {share:.0%} of the song's singing (the "
                          f"remix keeps {LINES_KEPT:.0%} or more); say on its page how much of the words it has")
         else:
             notes.append(f"only {share:.0%} of the song's singing stays: this form cannot hold this song (a style that asks "
                          f"{LINES_KEPT:.0%} refuses it); take another form, or lengthen a sung section yourself")
     notes += dict.fromkeys(song.cut_anyway)
+    return sections, song, takes, share, notes
+
+
+def plan(name: str, material, length: str | None = None, bpm: float | None = None, measure: bool = True) -> dict:
+    """The form laid on the song: ``{"form", "length", "bpm", "bars", "seconds", "kept", "notes", "sections"}``. ``measure``:
+    each take is read for the song's old drums and replaced where the check would refuse it; False when only the lengths
+    and the lines kept are wanted. The same plan of the same song is made once; each caller gets its own copy."""
+    made = form(name)
+    length, bpm = length or made.length, bpm or made.bpm
+    held = _once(material).setdefault("_forms_plans", {})
+    if (key := (name, repr(made), length, bpm, measure)) not in held:
+        held[key] = _planned(name, made, material, length, bpm, measure)
+    return copy.deepcopy(held[key])
+
+
+def _planned(name: str, made: Form, material, length: str, bpm: float, measure: bool) -> dict:
+    sections, song, takes, share, notes = _laid(made, material, length, bpm)
+    takes, notes = copy.deepcopy(takes), list(notes)           # the layout is kept for the next plan: ours to change
     instead: list[list[str]] = [[] for _ in sections]
     tally: Counter = Counter()
     if measure and hasattr(material, "take_drums"):
@@ -765,7 +815,7 @@ def plan(name: str, material, length: str | None = None, bpm: float | None = Non
         at += s.bars
     _carry(out)
     _differ(song, out)
-    return {"form": name, "length": length or made.length, "bpm": bpm, "bars": at - 1, "seconds": round((at - 1) * 240 / bpm),
+    return {"form": name, "length": length, "bpm": bpm, "bars": at - 1, "seconds": round((at - 1) * 240 / bpm),
             "kept": share, "stretches": dict(tally), "notes": notes, "sections": out}
 
 

@@ -82,7 +82,7 @@ def test_it_adds_no_level_swing_or_chain_of_its_own():
         assert made is None or not ({"level", "swing", "pan", "sends", "duck"} - allowed) & set(made), name
     assert track(score, "hook")["strip"] == style_rules.LIGHT_STRIP
     assert track(score, "kick")["sound"] == "kick.house" and track(score, "kick")["values"] == {"tune": 58.27}
-    assert score["master"] == {"lufs": -8.5} and score["buses"] == {}
+    assert score["master"] == {"lufs": styles.style("club").lufs} and score["buses"] == {}   # the style's own
 
 
 @pytest.mark.parametrize("named", ["keys", "keys.grand"])          # a family, and a sound whose recordings may be missing
