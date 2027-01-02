@@ -1358,7 +1358,9 @@ def _in_song_bars(made: dict, k: float) -> dict:
     """A plan laid on the recounted song, its takes back in the song's own bars with their ``stretch``."""
     back = lambda x: _tidy((x - 1) / k + 1)
     for s in made["sections"]:
-        s["takes"] = [{**t, "take": [back(t["take"][0]), back(t["take"][1])], "stretch": k} for t in s["takes"]]
+        s["takes"] = [{**t, "take": [back(t["take"][0]), back(t["take"][1])], "stretch": k,
+                       **({"fade": [round(x * k, 3) for x in t["fade"]]} if "fade" in t else {})}     # song beats to remix beats
+                      for t in s["takes"]]
     made["notes"] = [f"the song is taken in {'double' if k < 1 else 'half'} time: {k:g} remix bars a song bar (\"stretch\"); song "
                      f"bars named in the notes below count the song that way", *made["notes"]]
     return made
