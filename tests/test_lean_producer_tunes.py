@@ -209,3 +209,18 @@ def test_the_line_keeps_only_sure_notes_and_is_none_without_its_beginning_top_or
 def test_a_read_tune_says_which_of_its_notes_are_sure(read):
     hook = read["tunes"]["hook"]
     assert len(hook.sure_notes) == len(hook.notes) and all(hook.sure_notes) and tunes.sure_line(hook).notes == hook.notes
+
+
+def test_where_the_usual_telling_has_no_sure_line_a_return_that_has_one_is_read(monkeypatch):
+    song, sections = whole_song()                                            # the hook is sung at bars 5 and 13
+    usual = tunes.read(song, sections, [], 0)["tunes"]["hook"].from_
+    real = tunes.sure_notes
+
+    def lost(x, rate, midi, step, notes, loud, returns):                     # the usual telling loses its first note
+        flags = real(x, rate, midi, step, notes, loud, returns)
+        return [False, *flags[1:]] if abs(notes[0].start - (usual - 1) * 2.0) < 1 else flags
+
+    monkeypatch.setattr(tunes, "sure_notes", lost)
+    hook = tunes.read(song, sections, [], 0)["tunes"]["hook"]
+    assert hook.from_ != usual and hook.from_ in (5, 13) and tunes.sure_line(hook) is not None
+    assert f"read at its return at bar {hook.from_}" in hook.basis

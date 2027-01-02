@@ -27,7 +27,7 @@ from scipy.ndimage import gaussian_filter1d, median_filter
 
 from ..booth.song import BEATS
 
-VERSION = 3
+VERSION = 4
 SR, HOP, FRAME = 16000, 160, 1024          # voice: 10 ms a step
 FMIN, FMAX = 65.4, 1046.5                  # C2 to C6
 GATE_DB, FLOOR_DB = 30.0, -55.0            # sung only this far under the loud frames, and never under the floor
@@ -51,6 +51,7 @@ SURE_AGREE = 0.8                           # share of its frames in which the se
 SURE_HALF = 0.5                            # this much is enough where every return of the passage sings the note too
 SURE_S = 0.12                              # shorter notes are read wrong more often than right
 SURE_UNDER_DB = 6.0                        # further under the loud notes: mostly what the separator left of the band
+SAME_HOOK = 0.6                            # a return this alike may be read for the hook where the usual telling has no sure line
 NOTE_NAMES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
 NATURAL = {0, 2, 4, 5, 7, 9, 11}
 
@@ -512,6 +513,19 @@ def _tune(found: dict, part: str, timed, cents: int, degrees: list[int], loud: f
     return made
 
 
+def _clearer(line: np.ndarray, usual: dict, told) -> dict | None:
+    """The tune read at another return of the same hook whose line is sure, the one with most of its notes sure."""
+    best = None
+    for start in usual["where"]:
+        if start == usual["start"] or closeness(line, usual["start"], usual["bars"], [start])[0] < SAME_HOOK:
+            continue
+        made = told({**usual, "start": start, "basis": f"{usual['basis']}; read at its return at bar {start + 1}, whose line is sure"})
+        flags = made["snapped"]["sure_notes"]
+        if sure_line(made["snapped"]) is not None and (best is None or sum(flags) / len(flags) > best[0]):
+            best = (sum(flags) / len(flags), made)
+    return best[1] if best else None
+
+
 def read(song, sections: list[dict], words: list[dict], coarse: float) -> dict:
     """What the singer gives: ``{"tunes", "cents", "range", "pitched", "degrees", "sung"}`` of a booth song. The tunes are
     ``hook`` and ``verse`` (each with ``_raw``); ``sung``: one pitch a sixteenth, None where none; bars count from 1."""
@@ -549,7 +563,10 @@ def read(song, sections: list[dict], words: list[dict], coarse: float) -> dict:
     loud = float(np.percentile([x.level for x in voice], 90)) if voice else 0.0
     for name, passage in (("hook", hook), ("verse", verse)):
         if passage:
-            made = _tune(_typical(sung, passage), "voice", timed, cents, degrees, loud, sure)
+            usual = _typical(sung, passage)
+            made = _tune(usual, "voice", timed, cents, degrees, loud, sure)
+            if name == "hook" and sure_line(made["snapped"]) is None:
+                made = _clearer(sung, usual, lambda found: _tune(found, "voice", timed, cents, degrees, loud, sure)) or made
             if made["snapped"]["notes"]:
                 tunes[name], tunes[f"{name}_raw"] = made["snapped"], made["raw"]
     spread = []
