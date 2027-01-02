@@ -44,8 +44,10 @@ def gain_curve(pcm: np.ndarray, ceiling: float, rate: int, *, lookahead_ms: floa
         t = target[k]
         cur = t if t < cur else t + (cur - t) * rel
         g[k] = cur
-    x = (np.arange(n) + 0.5) / BLOCK - 0.5
-    gf = np.interp(x, np.arange(nb), g).astype(np.float32)
+    gf, at = np.empty(n, np.float32), np.arange(nb)
+    for a in range(0, n, 1 << 20):          # a piece at a time: the places asked for are not held for a whole song in double
+        b = min(a + (1 << 20), n)
+        gf[a:b] = np.interp((np.arange(a, b) + 0.5) / BLOCK - 0.5, at, g)
     # interpolation can overshoot between blocks: enforce the ceiling exactly
     over = peak * gf > ceiling
     gf[over] = ceiling / peak[over]
