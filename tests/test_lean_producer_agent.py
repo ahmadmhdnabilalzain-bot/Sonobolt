@@ -1917,3 +1917,12 @@ def test_what_the_engineer_cannot_mend_is_put_to_him_first_with_its_bars(tmp_pat
     run(tmp_path, model)
     said = model.asked[2][1]
     assert said.count("kick, bars 9 to 17: the kick is thin in the drop") >= 2 and "arrangement: no lift" in said
+
+
+def test_the_form_tool_passes_the_style_through_and_works_without_it(monkeypatch):
+    asked = []
+    _stand_in(monkeypatch, forms=SimpleNamespace(tool=lambda material, *a, **k: asked.append((a, k)) or "ok"))
+    agent.look(Song(), [{"tool": "form", "args": {"style": "house"}}])
+    agent.look(Song(), [{"tool": "form", "args": {"name": "built drops"}}])
+    assert asked == [(("", "", 0), {"style": "house"}), (("built drops", "", 0), {})]
+    assert "style" in agent._form.__doc__

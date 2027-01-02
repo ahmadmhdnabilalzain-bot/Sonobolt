@@ -381,12 +381,12 @@ def _vocal_plan(material, bpm: float = 0, plan: str = "") -> str:
     return voice.tool(material, bpm=bpm, plan=plan)
 
 
-def _form(material, name: str = "", length: str = "", bpm: float = 0) -> str:
-    """name, length (radio, full, extended), bpm: the whole-song forms, or with a name one fitted to this song: sections, jobs,
-    the singer's takes."""
+def _form(material, name: str = "", length: str = "", bpm: float = 0, style: str = "") -> str:
+    """name, length (radio, full, extended), bpm, style: the whole-song forms (with a style, its own arrangements first), or with
+    a name one fitted to this song: sections, jobs, the singer's takes."""
     if not (forms := brief.optional("forms")):
         raise ValueError("the forms (producer/forms.py) are not in this studio yet")
-    return forms.tool(material, name, length, bpm)
+    return forms.tool(material, name, length, bpm, **({"style": style} if style else {}))
 
 
 def _fit_instrument(material, originals: list | tuple = ()) -> str:
