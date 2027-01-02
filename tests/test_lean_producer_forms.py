@@ -1692,3 +1692,21 @@ def test_the_check_refuses_a_score_whose_way_in_or_out_goes_without_bass_too_lon
     assert not [x for x in forms.faults(score(9, 57)) if "no bass" in x]
     said = [x for x in forms.faults(score(17, 49)) if "no bass" in x]
     assert len(said) == 2 and "'mix-in'" in said[0] and "'mix-out'" in said[1], said
+
+
+def test_from_bar_9_and_until_8_before_the_end_the_bass_plays_whatever_the_section_is_called():
+    """Bass: "verses held back" and "built drops" kept a hook with no bass in bars 9-16, and the gate counts it thin."""
+    for name in every_form():
+        plan = forms.plan(name, song(lines=34, bars=140), measure=False)
+        for run, past in ((plan["sections"], lambda s: s["to"] > 9), (plan["sections"][::-1], lambda s: s["from"] < plan["bars"] - 7)):
+            for s in run:
+                if "bass" in s["plays"]:
+                    break
+                assert s["kind"] == "build" or not past(s), (name, s["name"], s["from"], s["to"])
+                assert "bass" in s["plays"] or "no bass" not in s["why"].lower() or s["kind"] == "build" or not past(s)
+    rows = [("mix-in", "intro", 1, 9), ("hook", "chorus", 9, 17), ("drop", "drop", 17, 65)]
+    score = {"bars": 64, "tracks": [], "sections": [{"name": n, "kind": k, "from": a, "to": b, "energy": 0.5,
+                                                     "why": "" if k == "drop" else "no bass: the form leaves it out"}
+                                                    for n, k, a, b in rows]}
+    said = [x for x in forms.faults(score) if "no bass" in x]
+    assert len(said) == 1 and "'hook'" in said[0], said

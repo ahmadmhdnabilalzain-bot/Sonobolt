@@ -1457,10 +1457,10 @@ def _planned(name: str, made: Form, material, length: str, bpm: float, measure: 
         at += s.bars
     _carry(out)
     _differ(song, out)
-    for s in out:       # the one rule of the DJ's way in and out, for a style's own arrangement too
-        longer = s["kind"] == "intro" and s["to"] > 1 + DJ_BARE or s["kind"] == "outro" and s["from"] < at - DJ_BARE
-        if longer and "bass" not in s["plays"]:
-            s["plays"].append("bass")
+    for s in _bare_too_long(out, at - 1, lambda x: "bass" not in x["plays"]):       # the DJ's way in and out, any arrangement
+        s["plays"].append("bass")
+        if "no bass" in s["why"].lower():
+            s["why"] = ""
     if drops := [s for s in out if s["kind"] == "drop"]:
         # the main drop, for the instrument to play the hook in, the chops answering in its gaps (the draft writes that)
         max(reversed(drops), key=lambda s: s["energy"])["main"] = True
@@ -1607,11 +1607,25 @@ def faults(score: dict) -> list[str]:
            for s, other in _repeats(score)]
     sections = score.get("sections") or []
     end = score.get("bars") or max((s["to"] for s in sections), default=1) - 1
-    for s in sections:
-        intro, outro = s["kind"] == "intro" and s["to"] > 1 + DJ_BARE, s["kind"] == "outro" and s["from"] < end + 1 - DJ_BARE
-        if str(s.get("why") or "").startswith("no bass") and (intro or outro):
-            out.append(f"{s['name']!r} (bars {s['from']:g} to {s['to']:g}) has no bass: a DJ's way in may open with {DJ_BARE} bars "
-                       f"without it and a way out may end with {DJ_BARE}, no more: write the bass line there")
+    for s in _bare_too_long(sections, end, lambda x: str(x.get("why") or "").startswith("no bass")):
+        out.append(f"{s['name']!r} (bars {s['from']:g} to {s['to']:g}) has no bass: a DJ's way in may open with {DJ_BARE} bars "
+                   f"without it and a way out may end with {DJ_BARE}, no more: write the bass line there")
+    return out
+
+
+def _bare_too_long(sections: list[dict], end: int, bare) -> list[dict]:
+    """The sections that must get bass: counted from the start over those without it, whatever their job, what reaches past
+    the first ``DJ_BARE`` bars; and the same from the end. A build is left: there the bass leaves before the drop by rule.
+    ``bare``: is a section without bass; ``end``: the remix's bars."""
+    out: list[dict] = []
+    for run, past in ((sections, lambda s: s["to"] > 1 + DJ_BARE), (sections[::-1], lambda s: s["from"] < end + 1 - DJ_BARE)):
+        for s in run:
+            if s["kind"] == "build":
+                continue
+            if not bare(s):
+                break
+            if past(s) and not any(s is x for x in out):
+                out.append(s)
     return out
 
 
