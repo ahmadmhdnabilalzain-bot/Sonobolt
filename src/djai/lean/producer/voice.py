@@ -46,6 +46,7 @@ PAD_S = 0.25            # heard beyond both ends, so that the stretcher has some
 EDGE_S = 0.005          # a take never starts or stops with a step
 FADE_IN_S, FADE_OUT_S = 0.012, 0.045     # of a take of a voice: in just before its consonant, out over the word's end
 TIGHT_S, LEAD_S = 0.003, 0.015           # the fade in where sound is there from the start; how far before it ``laid`` reads
+FALL_DB, FALL_S = 6.0, 0.02              # a vowel has fallen this far under its own peak; the fade a short take gets there
 MOST_CUT_S = 0.45       # no end of a take ever silences more of the voice than this
 FITS = ("auto", "whole", "phrases", "lines")
 PAUSE_DB = 24.0         # a pause to cut in: this far under the loud level, where a breath still lies
@@ -788,6 +789,9 @@ def _take(song, part: str, a: float, b: float, bpm: float, stretch: float, pitch
         out = _slice(made, start - before, start + n + after)
     least = (EDGE_S, EDGE_S) if not voiced else (FADE_IN_S if before >= _s(FADE_IN_S) or _quiet(song, lo, lo + _s(FADE_IN_S)) else TIGHT_S,
                                                  FADE_OUT_S)
+    end = int(round(hi))                 # a short piece that ends where a vowel dies away is not faded far into it
+    if voiced and part == "voice" and b - a <= 1 and not _quiet(song, end - _s(0.03), end) and _falls(song, end):
+        least = (least[0], FALL_S)
     return fade_edges(out, *(max(_s(own), int(round(beats * 60.0 * RATE / bpm))) for own, beats in zip(least, fade)))
 
 
@@ -850,11 +854,54 @@ def laid(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, 
     return wide, before
 
 
-def cut_clean(song, a: float, b: float) -> bool:
+def sibilance(singer: np.ndarray, loud: float | None = None) -> float | None:
+    """dB of the s sounds (5 to 9 kHz, where that outweighs the voice's body) over the vowels (300 Hz to 3 kHz); None
+    where there is too little of either. ``loud``: the loud level of a longer signal this is cut from."""
+    level = _blocks(singer.mean(axis=1), _s(0.01))
+    if loud is None:
+        loud = float(np.percentile(level[level > 1e-5], 95)) if (level > 1e-5).any() else 1.0
+    there = level > loud * 10 ** (-30 / 20)
+    if there.sum() < 10:
+        return None
+    high, body = (_blocks(sosfiltfilt(butter(4, band, "bandpass", fs=RATE, output="sos"), singer.mean(axis=1)), _s(0.01))[:len(there)] ** 2
+                  for band in ([5000, 9000], [300, 3000]))
+    hiss, vowel = there & (high > body), there & (body > 4 * high)
+    if hiss.sum() < 3 or vowel.sum() < 10:
+        return None
+    return float(10 * np.log10(np.percentile(high[hiss], 90) / (np.percentile(body[vowel], 50) + 1e-12) + 1e-12))
+
+
+def _falls(song, at: int) -> bool:
+    """Is frame ``at`` of the song in a vowel's fall: the voice ``FALL_DB`` under its peak of the last quarter second and
+    not rising again, still a pitched sound, and no new syllable beginning there?"""
+    x, _, onsets = _kept(song, "voice")
+    if at < _s(0.25) or at + _s(0.04) > len(x) or ((onsets > at - _s(0.04)) & (onsets < at + _s(0.02))).any():
+        return False
+    level = _blocks(x[at - _s(0.25):at + _s(0.04)].mean(axis=1), _s(0.005))
+    near = float(level[44:50].mean())                                             # its last 30 ms
+    return bool(near > 1e-5 and near <= level[:50].max() * 10 ** (-FALL_DB / 20) and level[50:].max() <= near * 10 ** (2 / 20)
+                and note_of(x[at - 4096:at]) > 0)
+
+
+def cut_clean(song, a: float, b: float, fall: bool = False) -> bool:
     """Can song bars ``a`` to ``b`` of the voice be played alone: quiet from 10 ms before their start to 5 ms after it, so
-    that the first consonant comes after it, and quiet for their last 30 ms, so that no word is cut off?"""
+    that the first consonant comes after it, and quiet for their last 30 ms, so that no word is cut off? ``fall``: the end
+    may also lie in a vowel's fall (short chops; ``take`` then fades out over ``FALL_S``). A consonant closing that word
+    is lost then."""
     lo, hi = int(round(song.at(a))), int(round(song.at(b)))
-    return _quiet(song, lo - _s(0.01), lo + _s(0.005)) and _quiet(song, hi - _s(0.03), hi)
+    return _quiet(song, lo - _s(0.01), lo + _s(0.005)) and (_quiet(song, hi - _s(0.03), hi) or fall and _falls(song, hi))
+
+
+def piece_end(song, a: float, long: float, least: float = 0.5) -> float | None:
+    """The song bar where a short piece begun at ``a``, at most ``long`` bars, can stop: the latest place from ``least`` of
+    that length on that ``cut_clean(..., fall=True)`` passes (looked for every 10 ms); None where there is none, or where
+    the start itself is not clean. Take ``a`` to there and leave the rest of the piece silent."""
+    step = _s(0.01) * song.bpm / (4 * 60.0 * RATE)
+    for k in range(int(long * (1 - least) / step) + 1):
+        b = a + long - k * step
+        if b <= song.bars + 1 and cut_clean(song, a, b, fall=True):
+            return b
+    return None
 
 
 # ---------------------------------------------------------------- the cut that plays

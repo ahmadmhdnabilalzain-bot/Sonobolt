@@ -2,7 +2,11 @@
 from __future__ import annotations
 
 import json
+import os
+import shutil
+import time
 from dataclasses import replace
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -238,3 +242,23 @@ def test_a_take_that_is_clean_only_without_its_lows_says_so(loaded, monkeypatch)
     monkeypatch.setattr(material.take_clean, "take_drums",
                         lambda m, part, a, b, highpass=None: dict(dirty, state="ok") if highpass else dirty)
     assert "clean with {\"kind\": \"eq\", \"highpass\": 250}" in replace(loaded).text()
+
+
+def test_a_reading_of_old_drums_is_kept_in_the_song_folder_and_made_anew_when_a_part_changes(song_folder, tmp_path, monkeypatch):
+    from djai.lean.producer import checks, take_clean
+
+    folder = Path(shutil.copytree(song_folder, tmp_path / "7"))
+    (folder / take_clean.KEPT).unlink(missing_ok=True)
+    asked = []
+    real = checks.old_heard
+    monkeypatch.setattr(checks, "old_heard", lambda *a, **k: asked.append(1) or real(*a, **k))
+    first = material.load(folder).take_drums("voice", 1, 3)
+    assert asked and (folder / take_clean.KEPT).is_file() and not list(folder.glob("*.part"))
+    other = material.load(folder)                                            # another stage of the same run
+    del asked[:]
+    at = time.perf_counter()
+    again = other.take_drums("voice", 1, 3)
+    assert time.perf_counter() - at < 2 and not asked and json.dumps(again) == json.dumps(first)
+    os.utime(folder / "vocals.npy", ns=(1, 1))                               # a part written again
+    material.load(folder).take_drums("voice", 1, 3)
+    assert asked

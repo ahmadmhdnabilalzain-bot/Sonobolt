@@ -262,14 +262,13 @@ def _held(name: str, mix: dict | None) -> Rule:
 
 
 def running_bass(song: Song) -> Rule:
-    louds = [song.loud(k, k + 1) for k in range(song.bars)]
-    top = float(np.percentile(louds, 92)) if louds else 0.0
+    from . import bass_line          # deferred: it reads this module
+
     rows = []                                                                  # (bar, dB over the floor it is held to)
     middle = []
-    for a in range(8, song.bars - 8, 4):                                       # a DJ's mix-in and mix-out may go without
-        if song.loud(a, a + 4) < top - 12 or (v := song.between(a, a + 4)) is None:       # a hole or a near-silent break
+    for a, beaten in bass_line.heard_blocks(song):       # the bass tool raises these very stretches
+        if (v := song.between(a, a + 4)) is None:
             continue
-        beaten = sum(song.beaten(k) for k in range(a, a + 4)) >= 3
         if beaten:
             middle.append(v)
         rows.append((a, v - (BASS_DB if beaten else SUNG_BASS_DB)))
@@ -556,13 +555,28 @@ def said(rules: list[Rule], found: dict, name: str) -> str:
     return "\n".join(out + [f"  false alarm: {FALSE_ALARM}"] + [f"  limit: {x}" for x in LIMITS])
 
 
+def drop_runs(score: dict) -> list[list[dict]]:
+    """The sections of each whole drop: neighbouring "drop" sections (a chop drop and the sung drop after it) are one drop; a
+    build, a break or a pause between them makes two."""
+    runs: list = []
+    last: dict = {}
+    for s in score.get("sections") or []:
+        if s["kind"] == "drop":
+            if last.get("kind") == "drop" and s.get("from") == last.get("to"):         # bars left empty between them are a pause
+                runs[-1].append(s)
+            else:
+                runs.append([s])
+        last = s
+    return runs
+
+
 def drops_of(score: dict) -> list[float]:
     """Seconds of the drops a score holds: the first section of each run of "drop", and where a build leads to some runs, only
     those (a turn or a sung drop goes on a drop; it is not a new one)."""
     sections = score["sections"]
-    runs = [i for i, s in enumerate(sections) if s["kind"] == "drop" and (i == 0 or sections[i - 1]["kind"] != "drop")]
-    built = [i for i in runs if i and sections[i - 1]["kind"] == "build"]
-    return [round((sections[i]["from"] - 1) * 240 / score["bpm"], 2) for i in built or runs]
+    runs = [run[0] for run in drop_runs(score)]
+    built = [s for s in runs if (i := sections.index(s)) and sections[i - 1]["kind"] == "build"]
+    return [round((s["from"] - 1) * 240 / score["bpm"], 2) for s in built or runs]
 
 
 def main(argv: list[str] | None = None) -> int:

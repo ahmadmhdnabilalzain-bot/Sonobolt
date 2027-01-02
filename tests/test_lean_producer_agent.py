@@ -2130,3 +2130,125 @@ def test_a_mend_that_crashes_apart_leaves_its_trace(monkeypatch, caplog):
     monkeypatch.setattr(agent, "load", lambda folder: Song())
     got = agent._work({"stage": "mend", "folder": "07", "score": remix()})
     assert "operands" in got["error"] and "Traceback" in caplog.text
+
+
+def test_the_build_lengths_offered_are_the_voice_loops_own(monkeypatch):
+    _stand_in(monkeypatch, voice_loops=SimpleNamespace(BUILDS=(8, 16), tool=lambda *a, **k: ""))
+    (line,) = [x for x in agent.protocol().split("\n") if x.startswith("- loops:")]
+    assert "8 or 16" in line and "4, 8" not in line and "{" not in line
+
+
+@pytest.mark.parametrize(("hz", "said"), [(800, True), (300, True), (1000, True), (252, False), (10159, False)])
+def test_a_drop_too_thin_between_300_and_1000_hz_is_called_a_missing_chord_part(tmp_path, hz, said):
+    studio = Studio()
+    studio.check = lambda r, s, m: [Line("tone", "fault", 1, f"drop: too little at {hz} Hz, -40 dB where releases hold -20")]
+    model = Model(hand_in(remix()), hand_in(remix(name="b"), content=True))
+    run(tmp_path, model, studio, turns=2)
+    assert ("the drop has no body there: add or change the chord part" in model.asked[1][1]) is said
+
+
+@pytest.mark.parametrize("apart", [False, True])
+def test_the_full_mend_starts_from_the_measurement_of_the_kept_render(tmp_path, monkeypatch, apart):
+    got = []
+
+    def mend(s, m, rounds=None, first=None):
+        got.append((rounds, first and first["score"]["why"]["name"]))
+        return {"score": s, "notes": []}
+
+    if apart:
+        _apart(monkeypatch)
+    _stand_in(monkeypatch, engineer=SimpleNamespace(mend=mend, improve=None,
+                                                    measured=lambda s, m, rendered: {"score": s, "got": {"rate": rendered.rate}}))
+    agent.make("remix it", tmp_path / "07", tmp_path / "out", _answers(), order=False, apart=apart,
+               **({} if apart else {"studio": Studio()}))
+    assert (None, "his") in got and all(first is None for rounds, first in got if rounds)
+
+
+# --------------------------------------------------------------------------- killed in the middle: nothing paid or done twice
+
+class _Killed(BaseException):
+    """Stands for SIGKILL: nothing catches it."""
+
+
+def test_a_run_killed_between_the_answer_and_its_cost_neither_asks_again_nor_loses_the_dollar(tmp_path, monkeypatch):
+    real, died = agent._book, []
+
+    def book(out, rows):
+        if not died:
+            died.append(1)
+            raise _Killed()
+        real(out, rows)
+
+    monkeypatch.setattr(agent, "_book", book)
+    model = Model(hand_in(remix(), content=True), usd=0.5)
+    with pytest.raises(_Killed):
+        run(tmp_path, model)
+    made = run(tmp_path, model)
+    assert len(model.asked) == 1 and made["usd"] == 0.5 and made["done"]
+    assert run(tmp_path, model)["usd"] == 0.5
+
+
+def test_a_torn_last_line_of_the_cost_account_does_not_stop_the_next_start(tmp_path):
+    run(tmp_path, Model(hand_in(remix(), content=True), usd=0.5))
+    with (tmp_path / "out" / "spent.jsonl").open("a") as ledger:
+        ledger.write('{"who": "produ')
+    assert agent.spent(tmp_path / "out") == 0.5
+
+
+@pytest.mark.parametrize("dies_at", ["mended", "finished"])
+def test_a_finished_mend_and_play_are_not_done_again_after_a_kill(tmp_path, monkeypatch, dies_at):
+    mended, dies = [], [True]
+
+    def mend(s, m, rounds=None):
+        mended.append(rounds)
+        return {"score": {**s, "why": {"name": "mended" if rounds else "finished"}}, "notes": []}
+
+    _engineer(monkeypatch, mend)
+    studio = Studio()
+    render = studio.render
+
+    def dying(s, m, bars=None):
+        if label(s) == dies_at and dies and dies.pop():
+            raise _Killed()
+        return render(s, m, bars)
+
+    studio.render = dying
+    model = Model(*[hand_in(remix(name="his"), content=True)] * 3)
+    with pytest.raises(_Killed):
+        run(tmp_path, model, studio)
+    made = run(tmp_path, model, studio)
+    assert mended == [agent.DRAFT_ROUNDS, None] and made["done"] and _kept(tmp_path / "out") == "finished"
+    assert studio.rendered.count(("mended", None)) == 1 and studio.rendered.count(("finished", None)) == 1
+    assert len(model.asked) == 1
+
+
+def test_a_run_killed_after_the_ears_answered_does_not_send_the_song_to_be_heard_again(tmp_path, monkeypatch):
+    real, died = agent._book, []
+
+    def book(out, rows):
+        if rows[0]["who"] == "ears" and not died:
+            died.append(1)
+            raise _Killed()
+        real(out, rows)
+
+    monkeypatch.setattr(agent, "_book", book)
+    heard = []
+
+    class Ears:
+        spent: list = []
+
+        def meet(self, material):
+            heard.append("meet")
+            self.spent.append({"usd": 0.1})
+            return "a calm sung song"
+
+        def know(self, material):
+            heard.append("know")
+            self.spent.append({"usd": 0.2})
+            return {"text": "passage by passage"}
+
+    ears, model = Ears(), Model(hand_in(remix(), content=True))
+    with pytest.raises(_Killed):
+        run(tmp_path, model, hear=ears)
+    run(tmp_path, model, hear=ears)
+    assert sorted(heard) == ["know", "meet"]
