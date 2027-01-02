@@ -277,3 +277,36 @@ def test_a_sure_fault_of_the_straight_grid_ranks_behind_an_unsure_line_but_not_b
 
     map_retry.best(build, [("trimmed", lambda: "trimmed")], tmp_path)
     assert (tmp_path / "song.mp3").read_text() == kept
+
+
+def graded(results):
+    """A build whose checks are ``results[name]``: ``{check: value}``, None for one that could not be read."""
+    limit = {"one_tempo": 15, "grid_drift": 12, "song_drift": 4.5, "switch_timing": 12, "bars_off": 0}
+
+    def build(make, folder):
+        name = "chosen" if make is None else make()
+        (folder / "song.mp3").write_text(name)
+        checks = [{"name": k, "passed": v is not None and v <= limit[k], "judged": v is not None, "value": v, "limit": limit[k]}
+                  for k, v in results[name].items()]
+        return {"checks": checks, "output": {"path": str(folder / "song.mp3")}}
+
+    return build, [(n, lambda n=n: n) for n in results if n != "chosen"]
+
+
+LINE = {"song_drift": 6.0, "switch_timing": None, "grid_drift": None}                                # one sure fault, two unread
+SMOOTH = {"one_tempo": 28.9, "grid_drift": 16, "song_drift": 4.8, "bars_off": 3, "switch_timing": None}    # four sure faults, one unread
+
+
+@pytest.mark.parametrize("first, second", [(LINE, SMOOTH), (SMOOTH, LINE)])
+def test_a_check_not_passed_counts_once_read_or_not(tmp_path, first, second):
+    """Store song 145: a map with one sure fault and two unread checks lost to one with four sure faults and one unread."""
+    build, others = graded({"chosen": first, "other": second})
+    map_retry.best(build, others, tmp_path)
+    assert (tmp_path / "song.mp3").read_text() == ("chosen" if first is LINE else "other")
+
+
+@pytest.mark.parametrize("unread", [("grid_drift",), ("grid_drift", "song_drift", "switch_timing")])
+def test_a_map_of_which_nothing_can_be_read_never_beats_one_small_fault(tmp_path, unread):
+    build, others = graded({"chosen": {"song_drift": 4.6}, "blind": dict.fromkeys(unread)})
+    map_retry.best(build, others, tmp_path)
+    assert (tmp_path / "song.mp3").read_text() == "chosen"
