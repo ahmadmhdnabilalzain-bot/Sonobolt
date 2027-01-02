@@ -40,7 +40,12 @@ def test_ten_machines_cover_the_list_once():
 
 def test_the_slow_songs_of_this_machine_are_built_first_after_the_machine_test():
     args = F.parser().parse_args(["list", "--songs", "1-9", "--also", "123", "--first", "7,3,200"])
-    assert F.wanted(args) == [123, 3, 7, 1, 2, 4, 5, 6, 8, 9]              # 200 is not one of this machine's songs
+    assert F.wanted(args) == [123, 7, 3, 1, 2, 4, 5, 6, 8, 9]              # 200 is not one of this machine's songs
+
+
+def test_the_first_songs_are_built_in_the_order_they_are_written():
+    args = F.parser().parse_args(["list", "--songs", "1-9", "--also", "5", "--first", "9,2-3,5,9, 1"])
+    assert F.wanted(args) == [5, 9, 2, 3, 1, 4, 6, 7, 8]                   # each once; the machine test stays in front
 
 
 def test_it_starts_only_on_the_untouched_engine():

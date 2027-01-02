@@ -124,18 +124,23 @@ class Record:
 
 
 # ------------------------------------------------------------------ which songs
-def numbers(told: str) -> list[int]:
-    """``"1-3,7"`` -> 1 2 3 7, each once, in order."""
-    out: set[int] = set()
+def listed(told: str) -> list[int]:
+    """``"7,1-3,2"`` -> 7 1 2 3, each once, in the order written."""
+    out: dict[int, None] = {}
     for part in filter(None, (p.strip() for p in told.replace(" ", ",").split(","))):
         first, _, last = part.partition("-")
         a, b = int(first), int(last or first)
         if not 1 <= a <= b:
             raise ValueError(f"{part} is no range of song numbers")
-        out.update(range(a, b + 1))
+        out.update(dict.fromkeys(range(a, b + 1)))
     if not out:
         raise ValueError("no song numbers")
-    return sorted(out)
+    return list(out)
+
+
+def numbers(told: str) -> list[int]:
+    """``"7,1-3"`` -> 1 2 3 7, each once, in order."""
+    return sorted(listed(told))
 
 
 def share(songs: list[int], told: str) -> list[int]:
@@ -700,7 +705,7 @@ def parser() -> argparse.ArgumentParser:
         p.add_argument("--songs", required=True, help="store numbers, as 1-40,57,60-99, or a file that holds them")
         p.add_argument("--share", default="1/1", help="i/n: this machine takes every n-th number from the i-th on")
         p.add_argument("--also", default="", help="numbers this machine builds first, whatever its share: an approved song, as a test of the machine")
-        p.add_argument("--first", default="", help="of this machine's songs, build these first (after --also): the ones that need several grids")
+        p.add_argument("--first", default="", help="of this machine's songs, build these first (after --also), in the order written: the longest ones")
         if name == "run":
             p.add_argument("--commit", required=True, help="the engine commit of the run")
             p.add_argument("--contains", action="append", default=[], metavar="SHA", help="a commit the engine must hold, beside the ones the tool names itself")
@@ -728,8 +733,8 @@ def wanted(args) -> list[int]:
     text = Path(args.songs).read_text(encoding="utf-8").replace("\n", ",") if Path(args.songs).is_file() else args.songs
     first = numbers(args.also) if args.also else []
     mine = share(numbers(text), args.share)
-    slow = set(numbers(args.first)) if args.first else set()
-    return [*first, *(n for n in sorted(mine, key=lambda n: n not in slow) if n not in first)]
+    slow = {n: at for at, n in enumerate(listed(args.first))} if args.first else {}
+    return [*first, *(n for n in sorted(mine, key=lambda n: slow.get(n, len(slow))) if n not in first)]
 
 
 def main(argv: list[str] | None = None) -> int:
