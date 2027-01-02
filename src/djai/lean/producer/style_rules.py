@@ -32,6 +32,16 @@ BASS_SR, FMIN, FMAX, QUIET_DB = 4000, 30.0, 250.0, 20.0
 
 
 def bass_line(material) -> np.ndarray | None:
+    """``_bass_read`` of the song, made once a run for its files (the pitch of a whole bass takes seconds); a copy each
+    time."""
+    held = forms.run_cache(material)
+    if "bass line" not in held:
+        held["bass line"] = _bass_read(material)
+    got = held["bass line"]
+    return None if got is None else got.copy()
+
+
+def _bass_read(material) -> np.ndarray | None:
     """MIDI pitch of the song's bass, one a sixteenth from song bar 1, against the song's tuning; NaN where it rests.
     None where the song has no bass part to read."""
     song = getattr(material, "song", None)

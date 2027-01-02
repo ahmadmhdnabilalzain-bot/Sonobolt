@@ -1074,6 +1074,25 @@ def test_no_form_plays_the_singer_at_half_or_double_his_speed_whatever_the_style
                 assert all(0.65 < x < 1.55 for x in speeds), (own, bpm, name, speeds)
 
 
+def test_a_drop_of_chops_is_built_from_two_short_pieces_in_a_rhythm(monkeypatch):
+    """The lead: producers chop a word or a beat and repeat it into the rhythm; whole bars are too long to be clean."""
+    material = read_voice(monkeypatch, lambda a, b: (a, b - a) in ((27, 0.25), (57, 0.5)))
+    plan = forms.plan(HELD, material, measure=False)
+    chops = next(s for s in plan["sections"] if s["job"] == "drop-chops")
+    first = [(t["take"], t["at"] - chops["from"]) for t in chops["takes"] if t["part"] == "voice" and t["at"] < chops["from"] + 1]
+    assert chops["voice"] == "chops" and first == [([27, 27.25], 0.0), ([57, 57.5], 0.375)], first     # the hook's piece first
+    bars = int(chops["to"] - chops["from"])
+    assert len([t for t in chops["takes"] if t["part"] == "voice"]) == 2 * bars and not unled(chops)
+    assert chops["leads"] and "no clean chop" not in " ".join(n for n in plan["notes"] if "drop" in n)
+
+
+def test_with_one_short_piece_or_none_a_drop_of_chops_is_as_before(monkeypatch):
+    material = read_voice(monkeypatch, lambda a, b: (a, b - a) in ((27, 0.25), (57, 1)))
+    plan = forms.plan(HELD, material, measure=False)
+    got = {(a, b) for where, a, b in pieces_placed(plan) if "drop-chops" in where}
+    assert got == {(57, 58)}
+
+
 def test_the_list_of_forms_says_which_of_them_cannot_hold_this_song(monkeypatch):
     keeping(monkeypatch, {name: 0.75 for name in forms.names() if name != "short and contrasted"}, otherwise=0.33)
     listed = forms.tool(song())
