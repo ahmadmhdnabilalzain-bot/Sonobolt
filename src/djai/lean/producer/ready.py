@@ -44,9 +44,10 @@ MEASURED_PEAK = (7.9, 66, "99276cd3")
 LONG_PEAK_GB = 9.3
 NEED_GB, LONG_SONG_GB = math.ceil(MEASURED_PEAK[0]), LONG_PEAK_GB + 0.2
 NEED_CORES = 4
-# Room for one run: the tracks kept for reuse (at most 4 GB, ``render``), and the run's folder with its turns and delivery.
-NEED_DISK_GB = 10.0
-DISK_FROM = "4 GB of kept tracks at most, and the run's own audio"
+# Room for one run: the tracks kept for reuse (at most 4 GB, ``render``; 3.8 GB after whole runs of four songs) and the run's
+# own folder (229 MB after a whole stand-in run of song 95, 8 turns, 2 January).
+NEED_DISK_GB = 5.0
+DISK_FROM = "4 GB of kept tracks at most, and a run's folder, which was 0.23 GB on song 95"
 PROBE_S = 40
 WEIGHTS = "beat_this-final0.ckpt"
 
@@ -198,7 +199,7 @@ def _song(folder: Path) -> list[Line]:
         if (folder / f"{name}.npy").is_file():
             try:
                 np.load(folder / f"{name}.npy", mmap_mode="r")
-            except (OSError, ValueError):
+            except (OSError, ValueError, EOFError):                  # EOFError: an empty file, as a killed build leaves
                 broken.append(f"{name}.npy")
     if gone or broken:
         said = "; ".join(x for x in (f"lacks {', '.join(gone)}" if gone else "", f"has broken {', '.join(broken)}" if broken else "") if x)

@@ -85,10 +85,11 @@ def test_a_file_the_chain_reads_is_missing(tmp_path, gone, words):
     assert any(words in x and "booth.deck" in x for x in missing(checked(tmp_path, folder)))
 
 
-def test_a_broken_array_is_as_missing(tmp_path):
+@pytest.mark.parametrize("left", [b"not an array", b""])                  # a killed build can leave a file empty
+def test_a_broken_array_is_as_missing(tmp_path, left):
     folder = song(tmp_path)
-    (folder / "bass.npy").write_bytes(b"not an array")
-    assert any("bass.npy" in x for x in missing(checked(tmp_path, folder)))
+    (folder / "bass.npy").write_bytes(left)
+    assert any("has broken bass.npy" in x for x in missing(checked(tmp_path, folder)))
 
 
 def test_no_folder_says_how_to_build_one(tmp_path):
