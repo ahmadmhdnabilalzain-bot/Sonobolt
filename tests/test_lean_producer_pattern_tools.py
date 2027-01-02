@@ -440,3 +440,9 @@ def test_open_and_closed_hats_share_a_choke_group():
                             "tracks": [closed, opened]})
     assert pt.open_hats("xoXoxoxoxoxoxoxo", [3, 7]) == "xoXoxoXoxoxoxoxo"
     assert pt.open_hats("X...x...........", [5]) == "x...X..........."
+
+
+def test_sung_with_no_words_says_why_it_has_nothing():
+    voice = {"name": "voice", "part": "voice", "play": [{"take": [1, 9], "at": 1}]}
+    with pytest.raises(ValueError, match="no words"):
+        pt.sung(voice, [])

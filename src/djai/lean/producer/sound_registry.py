@@ -17,7 +17,7 @@ import importlib
 import pkgutil
 import sys
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -40,6 +40,38 @@ class Param:
     default: float
     words: str = ""
 
+DROP_LEAD = "drop lead"     # the instrument that leads a drop
+NARROW = 0.3                # a strip "width" this low or lower keeps a wide recording whole in mono
+
+
+@dataclass(frozen=True)
+class Limit:
+    why: str                # what was measured
+    narrow: bool = False    # the job is open to it where its track is narrowed to ``NARROW``
+
+
+# The jobs a sound's own measurements rule out. Read at a hook's pitch (MIDI 62 and 70, velocity 0.85): the share of the
+# power over 1 kHz or 2.5 kHz, and the level lost when left and right are added. Where the line is drawn is our choice;
+# tests hold the numbers, and nobody has heard any of it.
+def _dull(why: str) -> dict:
+    return {DROP_LEAD: Limit(why)}
+
+
+def _wide(db: float) -> dict:
+    return {DROP_LEAD: Limit(f"it loses {db:g} dB in mono", narrow=True)}
+
+
+NOT_FOR = {
+    "rack.deep_chord": _dull("dull: under 1 % of its power is over 1 kHz"),
+    "epiano.rhodes": _dull("dull: under 1 % of its power is over 1 kHz"),
+    "bell.dark": _dull("dull: under 1 % of its power is over 1 kHz"),
+    "pad.dark": _dull("dull: under 1 % of its power is over 1 kHz"),
+    "rack.pluck_wood_soft": _dull("soft: about 1 % of its power is over 2.5 kHz"),
+    "synth.pluck_wood": _dull("soft: about 1 % of its power is over 2.5 kHz"),
+    "piano.house": _wide(6.7), "fiddle.erhu": _wide(5.3), "fiddle.erhu_short": _wide(4.8), "strings.pizz": _wide(4.2),
+    "mallet.marimba": _wide(4.1), "rack.marimba_glass": _wide(4.0), "zither.prime": _wide(3.8),
+}
+
 
 @dataclass(frozen=True)
 class Sound:
@@ -53,6 +85,8 @@ class Sound:
     high: float = 127.0
     params: dict[str, Param] = field(default_factory=dict)
     ready: Callable[[], bool] = lambda: True
+    needs: str = ""             # "surge": it plays on Surge XT, which a machine may not have
+    not_for: dict[str, Limit] = field(default_factory=dict)      # {job: why not}; filled from ``NOT_FOR``
 
     def values(self, given: dict | None = None) -> dict:
         return {k: float((given or {}).get(k, p.default)) for k, p in self.params.items()}
@@ -68,6 +102,8 @@ def register(sound: Sound) -> Sound:
         raise ValueError(f"the sound {sound.name} is registered twice")
     if sound.kind not in KINDS or "." not in sound.name or not sound.licence:
         raise ValueError(f"the sound {sound.name} needs a kind, a family and a licence")
+    if sound.name in NOT_FOR:
+        sound = replace(sound, not_for=NOT_FOR[sound.name])
     _SOUNDS[sound.name] = sound
     frame = sys._getframe(1)
     while frame and not (frame.f_code.co_name == "<module>" and frame.f_globals.get("__name__", "").startswith(f"{__package__}.sounds_")):
@@ -100,9 +136,44 @@ def _load(module: str) -> None:
         raise RuntimeError(f"the sound file {module.rsplit('.', 1)[-1]} does not load: {type(exc).__name__}: {exc}") from exc
 
 
-def manual() -> str:
-    """All ready sounds as the producer reads them, by family."""
+# older made sounds that measure weaker than a newer one (narrower, and further from a remix's tone): where the newer one can
+# play, they are in no default and not in the producer's list
+OLDER = {"lead.supersaw": "lead.club", "lead.pluck": "pluck.pop", "pluck.festival": "pluck.pop", "pluck.deep": "pluck.pop",
+         "chords.supersaw": "chords.wide"}
+
+
+def current(name: str) -> str:
+    """``name``, or the newer sound that takes its place on this machine."""
+    new = sounds().get(OLDER.get(name, ""))
+    return new.name if new is not None and new.ready() else name
+
+
+def without_surge() -> list[str]:
+    """The sounds this machine lacks because Surge XT is not installed, by name: never a thing to pass over in silence."""
+    return sorted(s.name for s in sounds().values() if s.needs == "surge" and not s.ready())
+
+
+def unfit(sound: Sound, job: str, strip: list | None = None) -> str:
+    """Why ``sound`` may not have ``job`` on a track with this ``strip``; "" where it may. The sound list and the score's
+    check both ask here, so that neither offers what the other refuses."""
+    limit = sound.not_for.get(job)
+    if limit is None:
+        return ""
+    if not limit.narrow:
+        return limit.why
+    if any(d.get("kind") == "width" and d.get("width", 1.0) <= NARROW for d in strip or []):
+        return ""
+    return f"{limit.why} unless its \"strip\" holds {{\"kind\": \"width\", \"width\": {NARROW:g}}}"
+
+
+def manual(everything: bool = False) -> str:
+    """The ready sounds as the producer reads them, by family; ``everything``: the older ones too, which the list leaves out."""
     rows = [f"- {s.name} ({s.kind}, {s.role}" + (f", MIDI {s.low:g} to {s.high:g}" if s.kind == "notes" else "") + f"): {s.words}"
             + "".join(f" [{k} {p.low:g} to {p.high:g}, usually {p.default:g}{': ' + p.words if p.words else ''}]" for k, p in s.params.items())
-            for s in sorted(sounds().values(), key=lambda s: s.name) if s.ready()]
+            + "".join(f" [not a {job}: {unfit(s, job)}]" for job in s.not_for)
+            for s in sorted(sounds().values(), key=lambda s: s.name) if s.ready() and (everything or current(s.name) == s.name)]
+    if missing := without_surge():
+        rows.append(f"WARNING: SURGE XT IS NOT INSTALLED ON THIS MACHINE. Missing: {', '.join(missing)}. Older sounds stand in their "
+                    "places and the remix sounds cheaper than it should: say so in the score's \"why\". Install: bash "
+                    "tools/ops/setup_surge.sh")
     return "THE SOUNDS\n" + ("\n".join(rows) if rows else "none is ready")

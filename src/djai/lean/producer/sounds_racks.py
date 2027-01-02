@@ -2,16 +2,21 @@
 (``racks``). Nothing here is taken from a commercial product: our own sounds and the free recordings of the packs, put
 together our own way. Levels are set so that the usual part of a role sits where the yardstick's table puts that role.
 Nobody has heard any of them.
+
+Where Surge XT plays, a layer on one of the older sounds (``sound_registry.OLDER``) is the newer sound's instead, or is left
+out (``newer=``, with its own level trim).
 """
 from __future__ import annotations
 
 from functools import partial
 
-from . import racks, sound_registry
-from . import sounds_bass, sounds_drums, sounds_hits, sounds_instruments, sounds_synth  # noqa: F401 - the layers first
+import numpy as np
+
+from . import drum_maker, racks, sound_registry
+from . import sounds_bass, sounds_drums, sounds_hits, sounds_instruments, sounds_surge, sounds_synth, surge_door  # noqa: F401 - layers first
 from .racks import Layer as L
 from .racks import Rack
-from .sound_registry import Param, Sound, register
+from .sound_registry import Event, Param, Sound, register
 
 PLATE = (("reverb", {"space": "plate", "decay_s": 1.4, "mix": 0.16}),)
 ROOM = (("reverb", {"space": "room", "mix": 0.12}),)
@@ -24,25 +29,36 @@ def _air(hz: float) -> tuple:
 
 
 # dB that brings the usual part of each to its role's level, read with the yardstick before any trim
-TRIM = {"festival_lead": 5.3, "wide_pluck": 5.8, "ney_over_pad": 6.3, "oud_soft": 6.5, "qanun_spark": 3.7, "violin_shine": 0.4, "marimba_glass": -2.1, "air_piano": 1.0, "deep_chord": 0.4, "brass_stab": 0.5, "warm_keys": 5.7, "supersaw_wall": 8.3, "house_organ": 6.8, "strings_swell": -1.1, "dark_pad": 7.7, "choir_air": -5.4, "log_sub": -1.4, "reese_sub": -1.4, "growl_sub": -2.1, "kick_festival": 3.8, "kick_club": 4.6, "kick_deep": 3.7, "kick_dembow": 5.2, "clap_stack": 4.1}
+TRIM = {"festival_lead": 5.3, "wide_pluck": 5.8, "pipe_over_pad": 6.3, "pluck_wood_soft": 6.5, "pluck_bright_spark": 3.7, "violin_shine": 0.4, "marimba_glass": -2.1, "air_piano": 1.0, "deep_chord": 0.4, "brass_stab": 0.5, "warm_keys": 5.7, "supersaw_wall": 8.3, "house_organ": 6.8, "strings_swell": -1.1, "dark_pad": 7.7, "choir_air": -5.4, "log_sub": -1.4, "reese_sub": -1.4, "growl_sub": -2.1, "kick_festival": 3.8, "kick_club": 4.6, "kick_deep": 3.7, "kick_dembow": 5.2, "clap_stack": 4.1}
 RACKS: dict[str, Rack] = {}
 
 
-def _rack(name: str, kind: str, role: str, words: str, layers: tuple, low: float = 0.0, high: float = 127.0, chain: tuple = ()):
-    RACKS[name] = Rack(name, kind, role, words, layers, low, high, chain, TRIM[name])
+SURGE = surge_door.ready()
+# the level trim of a rack whose layers are the newer ones
+NEWER_TRIM = {"festival_lead": 5.3, "wide_pluck": 6.7, "pluck_wood_soft": 6.3, "deep_chord": 0.4, "supersaw_wall": 4.8}
+
+
+def _rack(name: str, kind: str, role: str, words: str, layers: tuple, low: float = 0.0, high: float = 127.0, chain: tuple = (),
+          newer: tuple = ()):
+    new = SURGE and newer
+    RACKS[name] = Rack(name, kind, role, words, newer if new else layers, low, high, chain, NEWER_TRIM[name] if new else TRIM[name])
 
 
 # ---- leads ------------------------------------------------------------------------------------------------------------
-_rack("festival_lead", "notes", "lead", "Festival lead: a wide supersaw, its octave below and a short pluck on the attack, in a plate; the main hook of a drop.",
-      (L("lead.supersaw"), L("pluck.festival", db=-6), L("lead.supersaw", octave=-1, db=-9, values={"width": 0.35, "bright": 0.4})), 60, 84, PLATE)
-_rack("wide_pluck", "notes", "lead", "Wide pluck: festival pluck, a thin octave above and a wooden mallet under it, spread by chorus; hooks and arps.",
-      (L("pluck.festival"), L("lead.pluck", octave=1, db=-9), L("mallet.made_marimba", db=-10)), 55, 84, WIDE)
-_rack("ney_over_pad", "notes", "lead", "Ney over a warm pad an octave down: a breathy maqam line with a bed that follows it; breaks and verses.",
-      (L("lead.ney"), L("pad.warm", octave=-1, db=-14, values={"attack": 0.12, "release": 0.5})), 60, 84, ROOM)
-_rack("oud_soft", "notes", "lead", "Oud with a soft round synth pluck under it: the woody string in front, body from behind; oriental riffs.",
-      (L("string.oud", values={"glide": 0.0}), L("pluck.deep", db=-9)), 48, 76, ROOM)
-_rack("qanun_spark", "notes", "lead", "Qanun with sparkle: the made qanun, a recorded zither beside it and a tiny thumb piano an octave up; bright runs.",
-      (L("string.qanun"), L("zither.tranh", db=-8, pan=0.3), L("mallet.made_kalimba", octave=1, db=-17, pan=-0.3)), 60, 84, PLATE)
+_rack("festival_lead", "notes", "lead", "Festival lead: a wide stacked saw lead, its octave below and a short pluck on the attack, in a plate; the main hook of a drop.",
+      (L("lead.supersaw"), L("pluck.festival", db=-6), L("lead.supersaw", octave=-1, db=-9, values={"width": 0.35, "bright": 0.4})), 60, 84, PLATE,
+      newer=(L("lead.club"), L("pluck.pop", db=-6), L("chords.wide", octave=-1, db=-11, values={"width": 0.3, "brightness": 0.4})))
+_rack("wide_pluck", "notes", "lead", "Wide pluck: a bright pluck, a thin octave above and a wooden mallet under it, spread by chorus; hooks and arps.",
+      (L("pluck.festival"), L("lead.pluck", octave=1, db=-9), L("mallet.made_marimba", db=-10)), 55, 84, WIDE,
+      newer=(L("pluck.pop"), L("pluck.pop", octave=1, db=-9), L("mallet.made_marimba", db=-10)))
+_rack("pipe_over_pad", "notes", "lead", "Airy synthesizer pipe over a warm pad an octave down: a breathy maqam line with a bed that follows it; breaks and verses.",
+      (L("synth.pipe_airy"), L("pad.warm", octave=-1, db=-14, values={"attack": 0.12, "release": 0.5})), 60, 84, ROOM)
+_rack("pluck_wood_soft", "notes", "lead", "Woody synthesizer pluck with a soft round pluck under it: the woody string in front, body from behind; oriental riffs. "
+      "Soft: about 1 % of its power is over 2.5 kHz (a bright lead has about 20 %), so it is not a drop's lead.",
+      (L("synth.pluck_wood", values={"glide": 0.0}), L("pluck.deep", db=-9)), 48, 76, ROOM,
+      newer=(L("synth.pluck_wood", values={"glide": 0.0}), L("pluck.pop", db=-9)))
+_rack("pluck_bright_spark", "notes", "lead", "Bright synthesizer pluck with sparkle: a recorded zither beside it and a tiny thumb piano an octave up; bright runs.",
+      (L("synth.pluck_bright"), L("zither.tranh", db=-8, pan=0.3), L("mallet.made_kalimba", octave=1, db=-17, pan=-0.3)), 60, 84, PLATE)
 _rack("violin_shine", "notes", "lead", "Solo violin with the section an octave under it: a singing hook with weight; Arabic lines over a drop or a break.",
       (L("strings.violin"), L("strings.section", octave=-1, db=-12)), 57, 84, PLATE)
 _rack("marimba_glass", "notes", "lead", "Marimba with a faint glass bell an octave up: wood you can hear over a busy drum part; afro house and amapiano hooks.",
@@ -51,14 +67,17 @@ _rack("marimba_glass", "notes", "lead", "Marimba with a faint glass bell an octa
 # ---- chords -----------------------------------------------------------------------------------------------------------
 _rack("air_piano", "notes", "chords", "Grand piano with air: the recorded grand in front and a high moving haze behind it, in a small room; house and break chords.",
       (L("piano.grand"), L("pad.moving", db=-19, chain=_air(900), values={"attack": 0.2})), 48, 84, ROOM)
-_rack("deep_chord", "notes", "chords", "Deep house chord: a warm Rhodes, a soft pluck on its edge and a low pad behind, glued; off-beat and held chords.",
-      (L("epiano.rhodes"), L("pluck.deep", db=-8), L("pad.warm", db=-15, values={"attack": 0.15, "release": 0.4})), 48, 79, WIDE + ROOM)
+_rack("deep_chord", "notes", "chords", "Deep house chord: a warm Rhodes, a soft pluck on its edge and a low pad behind, glued; off-beat and held chords. "
+      "Dark by design: under 1 % of its power is over 500 Hz, so no part that must carry the highs.",
+      (L("epiano.rhodes"), L("pluck.deep", db=-8), L("pad.warm", db=-15, values={"attack": 0.15, "release": 0.4})), 48, 79, WIDE + ROOM,
+      newer=(L("epiano.rhodes"), L("pluck.pop", db=-8), L("pad.warm", db=-15, values={"attack": 0.15, "release": 0.4})))
 _rack("brass_stab", "notes", "chords", "Big brass stab: trumpet and trombone with a synth brass and a saw doubling them, glued; drop hits and answers.",
       (L("brass.stabs", db=6), L("stab.brass", db=-5), L("stab.saw", db=-11)), 48, 72, GLUE + ROOM)
 _rack("warm_keys", "notes", "chords", "Warm keys: a mellow FM electric piano with a reedy Wurlitzer in it for bite; amapiano and deep house comping.",
       (L("keys.epiano"), L("epiano.wurli", db=-9)), 48, 84, WIDE)
 _rack("supersaw_wall", "notes", "chords", "Supersaw wall: wide chords, a short stab on the front of each and a warm pad behind; the drop of a club or festival remix.",
-      (L("chords.supersaw"), L("stab.saw", db=-9), L("pad.warm", db=-13, values={"attack": 0.05, "release": 0.3})), 52, 79, GLUE)
+      (L("chords.supersaw"), L("stab.saw", db=-9), L("pad.warm", db=-13, values={"attack": 0.05, "release": 0.3})), 52, 79, GLUE,
+      newer=(L("chords.wide"), L("stab.saw", db=-9), L("pad.warm", db=-13, values={"attack": 0.05, "release": 0.3})))
 _rack("house_organ", "notes", "chords", "House organ: the knocking organ with a pipe organ behind for size and a saw stab for the edge; off-beat chords.",
       (L("keys.organ"), L("organ.pipe", db=-15), L("stab.saw", db=-13)), 48, 79, ROOM)
 _rack("strings_swell", "notes", "chords", "Strings that swell: the bowed section rising over a warm pad, in a hall; builds, breaks and the lift before a drop.",
@@ -94,9 +113,21 @@ _rack("clap_stack", "drum", "snare", "Stacked clap: a club clap for the body, a 
       (L("clap.club"), L("clap.snap", db=-7), L("hit.clap_group", db=-9, pan=0.15)), chain=ROOM)
 
 
+def _held(rack: Rack, out, events, rate: int, values: dict):
+    """A snare or clap rack's sum held as the other drums are: no hit's tips far over it, and a clap at a clap's loudness."""
+    starts = sorted({max(0, int(round((e.start - 0.02) * rate))) for e in events if e.velocity > 0})   # a layer may lead in
+    for at, after in zip(starts, [*starts[1:], len(out)]):
+        out[at:after] = drum_maker.tame(out[at:after], rate)
+    if "clap" in rack.name and starts:                 # one gain for the whole part, read on a full hit: velocity stays
+        one = drum_maker.tame(racks.play(rack, [Event(0.05, 0.25, 0.0, 1.0, 0)], rate, values), rate)
+        out *= np.float32(10 ** ((drum_maker.CLAP_LUFS - drum_maker.loud_100(one, rate)) / 20))
+    return out
+
+
 def _make(rack: Rack):
     def make(events, rate, values):
-        return racks.play(rack, events, rate, values)
+        out = racks.play(rack, events, rate, values)
+        return _held(rack, out, events, rate, values) if rack.role == "snare" else out
     return make
 
 

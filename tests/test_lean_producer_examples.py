@@ -9,7 +9,7 @@ from djai.lean.producer import examples, score, sound_registry, style_rules, sty
 
 ROLE_OF = {"kick": "kick", "snare": "snare", "clap": "snare", "hat": "hats", "ride": "hats", "perc": "percussion", "shaker": "percussion",
            "bass": "bass", "pad": "chords", "stab": "chords", "chords": "chords", "keys": "chords", "lead": "lead", "pluck": "lead",
-           "string": "lead", "mallet": "lead", "zither": "lead"}
+           "string": "lead", "mallet": "lead", "zither": "lead", "synth": "lead"}
 PITCHED = {"bass", "chords", "lead"}
 RULED = {*styles.DRUMS, "bass", "chords", "lead"}      # the roles a style's arrangements say something about
 BASS_RANGES = {"bass.sub": (24, 55), "bass.house": (28, 60), "bass.log": (28, 60), "bass.festival": (28, 52), "bass.808": (24, 55), "bass.reese": (28, 55)}   # as registered
@@ -193,3 +193,11 @@ def test_the_club_example_keeps_the_rules_of_its_style():
         at = (bar - 1) * 16 + step - 1
         line[at:at + length] = score.midi(pitch)
     assert style_rules.faults(the, song, line=line) == []
+
+
+def test_the_club_example_has_a_build_of_its_own_before_every_drop():
+    parts = examples.example("club")["sections"]
+    assert [s for s in parts if s["kind"] == "drop"]
+    for k, s in enumerate(parts):
+        if s["kind"] == "drop" and parts[k - 1]["kind"] != "drop":
+            assert parts[k - 1]["kind"] == "build" and parts[k - 1]["to"] - parts[k - 1]["from"] >= 8, (s["name"], parts[k - 1]["name"])
