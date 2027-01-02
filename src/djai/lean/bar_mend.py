@@ -20,7 +20,7 @@ import soundfile as sf
 from scipy.signal import resample_poly
 
 from .bar_check import BEATS, FAR_S, check_bars, pattern_drift
-from . import beat_one, file_check, grid_view, half_beat, hit_damage, line_fit, pulse, quantise, smooth_map, two_tempo
+from . import beat_one, file_check, grid_view, half_beat, hit_damage, line_fit, pulse, quantise, smooth_map, two_tempo, uneven
 from .map_guard import keep_where_played
 from .groove_types import Check
 from .one_tempo import CHECK_TOL_MS, Song, measure_grid, remake
@@ -100,6 +100,21 @@ def nudge(verdicts: list[dict], source_s: list[float], beat_s: float) -> Nudge:
     at = np.asarray(source_s[: len(per_beat)], float)
     order = np.argsort(at, kind="stable")
     return at[order], per_beat[order]
+
+
+def taken_back(clock: list, found: dict) -> Nudge:
+    """The correction that puts the bar lines the map moves and the drummer does not (``uneven.moves``) back on the drummer: each line of such a
+    place goes where the straight line through the map about it, moved as the drummer moves there, lies."""
+    at = np.array([row[1] for row in clock], float)
+    beat = float(np.median(np.diff(at))) / BEATS
+    late = np.zeros(len(at))
+    for row in found["off"]:
+        bars = [row["song_bar"], *row["around"]]
+        for k in range(min(bars) - 1, max(bars)):
+            if k in found["lines"]:
+                moved, his = found["lines"][k]
+                late[k] = -(moved - his) / beat
+    return at, late
 
 
 def _count(verdicts: list[dict], state: str) -> int:
@@ -212,6 +227,7 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
     steady_beats, steady_downs, heard = steadied(stems, rate, beats_s, downbeats_s)
 
     builders: dict[int, Callable] = {}
+    bends: dict[int, tuple[Callable, tuple[Nudge, ...]]] = {}      # how each song was made: its builder and nudges
     builds = 0
 
     def made(beats: np.ndarray, downs: np.ndarray, line: bool, other: float | None = None, held: tuple[Nudge, ...] = ()) -> Song:
@@ -223,6 +239,7 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
                           guard=None if line else keep_where_played, one_line=line, wanders=not heard["steady"],
                           **({"splice": True} if held and line and not nudges else {}))     # splices alone: cut, not stretched
             song.report["nudges"] = nudges           # what this build was bent by, for one more correction on top
+            bends[id(song)] = build, nudges
             return song
 
         rounds = min(ROUNDS, max(MAX_BUILDS - builds - 1, 0))
@@ -345,7 +362,24 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
                 return finish("fitted")
 
             others.insert(0, ("fitted", fitted))
-    return finish(name)
+    chosen = bends.get(id(built[name]))
+    rounds = built[name].report.get("bar_check", {}).get("mended_rounds", 0)
+    done = finish(name)
+    if others is not None and chosen and done.report.get("source_map") and stems.get("drums") is not None:
+        drums = np.asarray(stems["drums"], float)
+        found = uneven.moves(drums.mean(axis=1) if drums.ndim == 2 else drums, rate, done.report["source_map"])
+        if found["off"]:              # only where the map moves a bar line and the drummer does not: one more candidate, judged as the others
+            build, nudges = chosen
+            back = taken_back(done.report["source_map"], found)
+
+            def held() -> Song:
+                song = mend(lambda _: build((*nudges, back)), lambda made_: checked(made_, track), 0, keep_source=True)
+                song.report["bar_check"]["mended_rounds"] = rounds
+                built["held_to_drums"], counts["held_to_drums"] = song, seen(song)
+                return finish("held_to_drums")
+
+            others.insert(0, ("held_to_drums", held))
+    return done
 
 
 def _standing(song: Song) -> tuple[int, int]:
