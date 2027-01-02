@@ -53,7 +53,7 @@ def test_a_sound_that_loses_too_much_in_mono_leads_a_drop_only_narrowed():
     if not SOUNDS["mallet.marimba"].ready():
         pytest.skip("the marimba's recordings are not here")
     wrong = sc.check(score(track("hook", "mallet.marimba")))
-    assert len(wrong) == 1 and "in mono" in wrong[0] and '"width": 0.3' in wrong[0]
+    assert len(wrong) == 1 and "in mono" in wrong[0] and '"width": 0.3}' in wrong[0]
     assert sc.check(score(track("hook", "mallet.marimba", strip=[{"kind": "width", "width": 0.3}]))) == []
 
 
