@@ -42,7 +42,7 @@ def _one_kick_a_bar(hats_shift):
 
 
 def test_hats_that_come_early_over_a_steady_kick_are_said_and_are_no_fault():
-    song = _song(_one_kick_a_bar(late))
+    song = _song(_one_kick_a_bar(_shifted(-13.0, 16, BARS)))       # three stretches of hats, as few as a band may date from
     assert _plain(song).judged and not _plain(song).passed                       # the drum windows read the hats
     check = groove_build.song_drift(song)
     assert check.passed and check.judged and check.value <= grid_view.DRUMS_DRIFT_LIMIT_MS
