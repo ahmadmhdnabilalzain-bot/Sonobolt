@@ -27,6 +27,7 @@ import numpy as np
 from scipy.signal import butter, firwin, resample_poly, sosfilt
 from scipy.special import jn_zeros
 
+from . import drum_maker
 from .sound_registry import Param, Sound, register
 
 PEAK = 10 ** (-3 / 20)
@@ -359,7 +360,14 @@ def _part(events, rate, values, *, name, voice, choke=False, by_velocity=False):
             level = PEAK * (1.0 if take < 2 else 10 ** (-0.5 * rng.random() / 20))
             if name.startswith("shaker") and take % 2:                      # the way back is the quieter stroke
                 level *= 0.7
-            takes[key] = hit * (level / max(float(np.abs(hit).max()), 1e-9))
+            if name.startswith(("hat.", "ride.")) or name in ("shaker.bright", "shaker.tambourine"):
+                hit = drum_maker.mono_safe(hit, rate)            # their two noises side by side cancelled in mono
+            if name.startswith(("clap", "snare")):
+                hit = drum_maker.tame(hit, rate)                 # no tips far over the hit
+            if name.startswith("clap"):                          # a clap is set by loudness, every other drum by its peak
+                takes[key] = drum_maker.set_loud(hit, rate) * (level / PEAK)
+            else:
+                takes[key] = hit * (level / max(float(np.abs(hit).max()), 1e-9))
         hit = takes[key] * min(float(e.velocity), 1.0) ** 1.5
         if choke and after is not None and after - at < len(hit):
             hit = _end(hit[:after - at + max(2, int(0.005 * rate))].copy(), rate, 0.005)

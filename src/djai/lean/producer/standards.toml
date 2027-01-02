@@ -392,6 +392,20 @@ how = "loudness of each later drop less loudness of the first"
 ours = "the 0.3 dB of slack"
 source = "the lead's rule of 1 January 2027: the second drop may be fuller and wider, never quieter"
 
+[[standard]]
+id = "third_mono_loss"
+what = "what the third octave that loses most in mono loses"
+unit = "dB"
+scope = "drop"
+low = -1.0
+sure = "medium"
+scale = 0.5
+low_trouble = "thin"
+recordings = 0
+how = "per third octave of the finished mix in each drop and build, the middle against middle and side together; a third 35 dB or more under the whole is not judged"
+ours = "the 35 dB; the released songs were not measured third by third"
+source = "the lead's mono rule of 2 January 2027 (from the house style part): no third octave loses more than 1 dB"
+
 # ------------------------------------------------------------------------------------------------ examples, no pass mark
 [[example]]
 what = "kick bodies of released remixes"

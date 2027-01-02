@@ -4,6 +4,9 @@
 `tests/test_lean_producer_voice_chain.py` (made signals only). **Implemented and measured;
 nothing has been accepted by ear: nobody has listened to any of it.**
 
+**Song bars here count from 1** (bar 1 starts at the folder's `beat0`), as in a score. Some other sessions count from 0:
+add 1 to theirs. The tools print this line with their results.
+
 ## What the others call
 
 | Call | What comes back |
@@ -196,9 +199,9 @@ The folders have no words, so "chorus" is read from loudness alone.
 
 | song | what the remix used | in our best five |
 | --- | --- | --- |
-| 66 | one bar at 28; single bars at 75, 77, 78.6 (lead's numbering) | 28 yes; the other three no |
+| 66 | single bars at 29, 76, 78 and 79.6 (counted from 1) | 29 yes; the other three no |
 | 99 | seconds 23.5 to 54 (build), 56 to 113 (first drop), later 172.6 to 266 | 5 of 5 lie in them, but they cover much of the song |
-| 100 | 38 to 68 s (first drop); the piece at 1.3 to 3.3 s, alone, four times | 1 of 5 in the drop; the piece is silent in our voice stem |
+| 100 | 38 to 68 s (first drop); a piece at 1.3 to 3.3 s turned out to be an instrument, not voice | 1 of 5 |
 
 The remixers often take single bars; the best five favour lines of two to four bars. The one-bar shapes pick their own pieces
 (`pieces`), which on these three songs are not the remixers' bars either (66: 90, 83, 91). Three songs do not make a rule.
@@ -230,6 +233,30 @@ This is not a full remix; the producer's drums and effects are not in it.
 These folders have no words and their section labels come from loudness alone, so a folder with words will split and
 place the lines differently. A repeat is found by its pitches, so a rapped or changed repeat is missed and then counts
 twice (1 repeat of 47 lines on 66 is probably low).
+
+## Faults of the plans on the rendered voice (`voice_plan.faults`)
+Each plan rendered by the desk at 125 BPM, voice only, with the singer's chain (`fragments` now puts it on the voice
+track). Clicks are the remix check's own reading (`file_check.spike_scores`, limit 28) within 10 ms of every cut. A first
+syllable is found again on the rendered voice and set against where the plan puts it (median / 90th percentile). "Added"
+is the level change from one line to the next minus the same change in the song.
+
+| song, plan | takes | clicks (worst) | breaths cut | ends in singing | first syllable off, ms | level jumps over 3 dB (largest) | added, dB median (largest) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 66 A | 24 | 0 (4.7) | 0 | 0 | 3.6 / 33 | 3 of 12 (17.0) | 0.6 (3.0) |
+| 66 B | 19 | 0 (4.7) | 0 | 0 | 2.8 / 33 | 0 of 12 (2.3) | 0.1 (1.4) |
+| 66 C | 18 | 0 (4.7) | 0 | 0 | 2.7 / 33 | 0 of 12 (2.3) | 0.1 (1.4) |
+| 99 A | 23 | 0 (3.1) | 0 | 0 | 2.1 / 8 | 3 of 10 (4.8) | 0.3 (1.9) |
+| 99 B | 16 | 0 (3.1) | 0 | 0 | 3.0 / 6 | 1 of 8 (4.1) | 0.3 (2.0) |
+| 100 A | 18 | 0 (4.0) | 0 | 0 | 2.2 / 5 | 0 of 10 (0.4) | 0.2 (1.6) |
+| 100 B | 15 | 0 (2.9) | 0 | 0 | 2.1 / 7 | 0 of 12 (0.4) | 0.2 (1.6) |
+| 100 C | 14 | 0 (2.1) | 0 | 0 | 2.1 / 8 | 0 of 7 (0.7) | 0.4 (0.5) |
+
+99 has no plan C (it would not be shorter than B). The large jump in 66 A is the song's own: plan A keeps the weak lines.
+Before this table was made, cut points and trimmed line ends could fall inside a breath (1 to 4 a plan on 66); they no
+longer can. The breath and syllable finders miss soft ones, and none of this says how it sounds.
+
+Every drop has its own build of 8 bars, and the first drop holds a line of the hook or chorus in all eight plans (the
+tool says so if one does not). On 100, B keeps 95 %; dropping to about 80 % for a longer build was not done.
 
 **Lines outside this part's files:** `agent.py` (the agent builder's wrappers on train 2) calls `voice_plan.tool` and
 `voice_loops.tool`; `render.py` passes the remix's

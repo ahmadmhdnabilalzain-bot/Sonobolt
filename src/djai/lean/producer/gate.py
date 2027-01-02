@@ -235,7 +235,7 @@ def loud_figures(x: np.ndarray) -> dict | None:
     got = [f for a in loud if (f := passage.figures(x[a:a + size], RATE))]
     if not got:
         return None
-    out = {k: float(np.median([f[k] for f in got])) for k in got[0] if k != "thirds_db"}
+    out = {k: float(np.median([f[k] for f in got])) for k in got[0] if not isinstance(got[0][k], list)}      # not the per-third lists
     thirds = np.median([f["thirds_db"] for f in got], axis=0)
     ranges = np.array(standards.releases()["thirds_db"])
     over = np.maximum(thirds - ranges[:, 2], 0) + np.maximum(ranges[:, 0] - thirds, 0)

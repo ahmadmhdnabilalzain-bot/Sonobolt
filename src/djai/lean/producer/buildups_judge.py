@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -185,7 +186,8 @@ def check_offers(material, out: Path, names: list[str]) -> dict:
                 {**s, "why": one["build"]["section_why"]} if s["kind"] == "build" else s for s in tried["sections"]]}, material)
                 if "build" in x]
             rows[style]["offered"].append({"kind": one["build"]["kind"], "said": one["said"], "checks": said, "score": written, "rules": rules})
-            print(style, one["build"]["kind"], json.dumps(rows[style]["offered"][-1]), flush=True)
+            sys.stdout.write(f'{style} {one["build"]["kind"]} {json.dumps(rows[style]["offered"][-1])}\n')
+            sys.stdout.flush()
         (out / "offers.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
     return rows
 

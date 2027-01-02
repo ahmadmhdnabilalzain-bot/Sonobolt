@@ -144,9 +144,10 @@ def made_packs(tmp_path, monkeypatch):
     """Every file the kits ask for, as a made recording in a folder of its own."""
     import soundfile as sf
 
-    from djai.lean.producer import packs, sounds_kits
+    from djai.lean.producer import packs, racks, sounds_kits
 
     monkeypatch.setenv(packs.ENV, str(tmp_path))
+    monkeypatch.setattr(racks, "_LAGS", {})     # a rack remembers each layer's strike by name: not one read on a stand-in
     for pack, file in sounds_kits.needed():
         path = packs.packs()[pack].path(file)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -223,7 +224,7 @@ def test_wide_tops_differ_between_the_sides_above_the_middle_only(made_packs):
     narrow, wide = (s.make([R.Event(0, 0.1, 0, 1.0, 0)], RATE, s.values({"width": w})) for w in (0.0, 1.0))
     assert np.array_equal(narrow[:, 0], narrow[:, 1])
     side, mid = wide[:, 0] - wide[:, 1], wide[:, 0] + wide[:, 1]
-    assert energy(band(side, 7000)) > 0.3 * energy(band(mid, 7000))
+    assert 0.1 * energy(band(mid, 7000)) < energy(band(side, 7000)) < 0.26 * energy(band(mid, 7000))   # wide, and holds in mono
     assert energy(band(side, None, 1500)) < 0.05 * energy(band(mid, None, 1500))
 
 
@@ -339,3 +340,138 @@ def test_a_dip_takes_the_kicks_low_middle_and_leaves_its_weight_and_click():
     plain, dipped = kick(harmonics=0.7, sustain=0.7, dip_db=0.0), kick(harmonics=0.7, sustain=0.7, dip_db=4.0)
     assert ratio(plain, 150, 500, 40, 100) - ratio(dipped, 150, 500, 40, 100) > 2.5
     assert abs(ratio(plain, 2000, 6000, 40, 100) - ratio(dipped, 2000, 6000, 40, 100)) < 1.2
+
+
+def mono_losses(x, floor=40.0):
+    """``{third octave: dB lost when folded to mono}``, 50 Hz to 12.8 kHz, of the thirds within ``floor`` dB of the loudest."""
+    from djai.lean.producer import passage
+
+    left, right = np.fft.rfft(x[:, 0].astype(float)), np.fft.rfft(x[:, 1].astype(float))
+    hz = np.fft.rfftfreq(len(x), 1 / RATE)
+    both, mid = (np.abs(left) ** 2 + np.abs(right) ** 2) / 2, np.abs((left + right) / 2) ** 2
+    bands = {c: (hz >= c * 2 ** (-1 / 6)) & (hz < c * 2 ** (1 / 6)) for c in passage.CENTRES}
+    loudest = max(both[b].sum() for b in bands.values())
+    return {round(c): 10 * np.log10(both[b].sum() / max(mid[b].sum(), 1e-30))
+            for c, b in bands.items() if both[b].sum() > loudest * 10 ** (-floor / 10)}
+
+
+@pytest.mark.parametrize("opposed", [0.0, -0.8])            # two sides of their own, and two that pull against each other
+def test_a_band_that_cancels_in_mono_is_narrowed_and_its_level_kept(opposed):
+    rng = np.random.default_rng(1)
+    t = np.arange(RATE // 2) / RATE
+    low = np.sin(2 * np.pi * 200 * t) * np.exp(-t / 0.1)
+    one, other = (band(rng.normal(size=len(t)), 3000, 12000) * np.exp(-t / 0.05) for _ in range(2))
+    x = np.stack((low + one, low + opposed * one + (1 - abs(opposed)) * other), axis=1)
+    assert max(mono_losses(x).values()) > 2
+    y = M.mono_safe(x, RATE)
+    assert y.shape == x.shape and max(mono_losses(y).values()) <= 1.0, mono_losses(y)
+    assert np.abs(y).max() <= np.abs(x).max() * 10 ** (0.2 / 20)                 # and no new peak
+    assert energy(band(y - x, 100, 400)) < 0.01 * energy(band(x, 100, 400))    # what held in mono is not touched
+    assert energy(band(y[:, 0] - y[:, 1], 3000, 12000)) > 0.1 * energy(band(y[:, 0], 3000, 12000))      # still two sides
+    for a, b in ((100, 400), (3000, 12000)):
+        assert abs(10 * np.log10(energy(band(y, a, b)) / energy(band(x, a, b)))) < 0.5, (a, b)
+
+
+def test_one_that_holds_in_mono_is_left_as_it_is():
+    t = np.arange(RATE // 4) / RATE
+    x = np.repeat((np.sin(2 * np.pi * 300 * t) * np.exp(-t / 0.05))[:, None], 2, axis=1)
+    assert np.array_equal(M.mono_safe(x, RATE), x)
+
+
+def thin_in_mono():
+    """``{sound: {third octave: dB}}`` of every drum sound ready here that loses more than 1 dB folded to mono."""
+    from djai.lean.producer import sound_registry as R
+
+    bad = {}
+    for name, s in sorted(R.sounds().items()):
+        if s.kind != "drum" or not s.ready():
+            continue
+        takes = [np.asarray(s.make([R.Event(0.05, 0.25, 0, 0.8, i)], RATE, s.values())) for i in range(6)]      # each alone
+        x = np.concatenate(takes)
+        if x.ndim == 2 and (lost := {c: round(float(d), 1) for c, d in mono_losses(x).items() if round(float(d), 1) > 1.0}):
+            bad[name] = lost
+    return bad
+
+
+def test_no_kit_and_no_made_drum_loses_more_than_1_db_of_any_third_octave_in_mono(made_packs):
+    """So that none comes in that a mono speaker thins; the kits with made recordings standing for the packs."""
+    assert not (bad := thin_in_mono()), bad
+
+
+def test_no_drum_recording_that_is_fetched_here_loses_more_than_1_db_of_any_third_octave_in_mono():
+    """The real packs: hand percussion, recorded hits and the kits made of them. Only what is fetched is looked at."""
+    assert not (bad := thin_in_mono()), bad
+
+
+def spiky():
+    """``{sound: dB}`` of every clap and snare ready here whose highest sample stands more than 16 dB over its own first 100 ms."""
+    from djai.lean.producer import sound_registry as R
+
+    bad = {}
+    for name, s in sorted(R.sounds().items()):
+        if s.kind != "drum" or not s.ready():
+            continue
+        if not (s.role == "snare" or "clap" in name or "snare" in name):
+            continue
+        for i in range(6):
+            x = np.asarray(s.make([R.Event(0.05, 0.25, 0, 0.8, i)], RATE, s.values()), float)
+            x = x.mean(axis=1) if x.ndim == 2 else x
+            first = int(np.flatnonzero(np.abs(x) > 0.01 * np.abs(x).max())[0])
+            over = 20 * np.log10(np.abs(x).max() / np.sqrt(np.mean(x[first: first + RATE // 10] ** 2)))
+            if over > 16.0:
+                bad[name] = max(round(float(over), 1), bad.get(name, 0))
+    return bad
+
+
+def test_a_sparse_clap_has_its_tips_rounded_and_keeps_its_level():
+    rng = np.random.default_rng(2)
+    t = np.arange(RATE // 5) / RATE
+    x = band(rng.normal(size=len(t)), 800, 6000) * np.exp(-t / 0.03) * 0.1
+    x[200] = 0.9                                                     # one stray sample far over the rest
+    x = np.repeat(x[:, None], 2, axis=1)
+    y = M.tame(x, RATE)
+    assert 20 * np.log10(np.abs(y).max() / np.sqrt(np.mean(y[:RATE // 10, 0] ** 2))) <= 16.0
+    assert abs(10 * np.log10(energy(y) / energy(x))) < 0.5                               # its level kept
+    assert np.array_equal(M.tame(x * 0 + 0.1, RATE), x * 0 + 0.1)                        # nothing over: left alone
+
+
+def test_no_made_or_kit_clap_or_snare_stands_on_a_peak(made_packs):
+    assert not (bad := spiky()), bad
+
+
+def test_no_fetched_clap_or_snare_stands_on_a_peak():
+    assert not (bad := spiky()), bad
+
+
+def claps_off():
+    """``{sound: LUFS}`` of every clap ready here (made, recorded, kit, rack) more than 1 dB from the one loudness of a clap,
+    read over its first 100 ms at full velocity."""
+    from djai.lean.producer import sound_registry as R
+
+    off = {}
+    for name, s in sorted(R.sounds().items()):
+        if s.kind != "drum" or "clap" not in name or not s.ready():
+            continue
+        got = float(np.median([M.loud_100(np.asarray(s.make([R.Event(0.05, 0.25, 0, 1.0, i)], RATE, s.values())), RATE) for i in range(4)]))
+        if abs(got - M.CLAP_LUFS) > 1.0:
+            off[name] = round(got, 1)
+    return off
+
+
+def test_swapping_one_clap_for_another_keeps_its_loudness(made_packs):
+    assert not (off := claps_off()), off
+
+
+def test_swapping_one_fetched_clap_for_another_keeps_its_loudness():
+    assert not (off := claps_off()), off
+
+
+def test_a_softer_clap_is_still_softer():
+    from djai.lean.producer import sound_registry as R
+
+    for name in ("clap.house", "rack.clap_stack"):
+        s = R.sounds()[name]
+        if not s.ready():
+            continue
+        full, half = (M.loud_100(np.asarray(s.make([R.Event(0.05, 0.25, 0, v, 0)], RATE, s.values())), RATE) for v in (1.0, 0.5))
+        assert 6.0 < full - half < 12.0, name

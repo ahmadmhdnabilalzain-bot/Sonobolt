@@ -107,3 +107,51 @@ def test_the_offered_call_says_to_give_the_same_beat_again():
     offered, left = fit.pick(build, refuses(), ["toms", "riff"], from_bars=(33,))
     text = fit.said(offered, left, ask={"beat": BEAT, "music_bar": 17})
     assert "beat=<your drum tracks, as here>" in text and "kick.house" not in text
+
+
+# ---------------------------------------------------------------- old drums under the build
+
+
+def bleeds(built):
+    return (True, "level swing 2.4 dB") if built.get("bare") else (False, "old_drums: Old drums are left in the takes")
+
+
+def again(built, why):
+    return {**built, "bare": True} if why.startswith("old_drums") and not built.get("bare") else None
+
+
+def test_a_kind_whose_music_brings_old_drums_is_tried_again_without_the_music():
+    offered, left = fit.pick(build, bleeds, ["toms", "riff"], from_bars=(33,), again=again)
+    assert [(o["build"]["kind"], o["build"]["bare"]) for o in offered] == [("toms", True)] and left == []
+
+
+def test_a_kind_that_fails_for_another_reason_is_not_tried_again():
+    offered, left = fit.pick(build, refuses("toms"), ["toms"], from_bars=(33,), again=again)
+    assert offered == [] and [kind for kind, _ in left] == ["toms"]
+
+
+def test_of_the_lines_on_old_drums_only_a_fault_in_the_build_s_bars_counts():
+    line = lambda name, state, bar, text: SimpleNamespace(name=name, state=state, bar=bar, text=text)
+    lines = [line("old_drums", "fault", 5, "Old drums are left: track 'b5 bed'. Measured: x"), line("flam", "unsure", 6, "a flam"),
+             line("old_drums_trace", "fault", 1, "found in bars 1-4")]
+    assert fit.brought(lines, 5, 13) == ["old_drums: Old drums are left: track 'b5 bed'."]
+
+
+def test_the_offered_call_gives_the_key_and_the_chords_the_build_was_made_with():
+    material = SimpleNamespace(key="G minor", chords=[[17, "Gm"], [21, "Eb"]], parts=["voice", "music"])
+    ask = fit.asked({"style": "club", "tune": "hook"}, material, 17, [17, 19], 33, 8, bare=False)
+    assert ask["key"] == "G minor" and ask["chords"] == [[33, "Gm"], [37, "Eb"]] and ask["music_bar"] == 17
+    assert "music_bar" not in fit.asked({"style": "club"}, material, 17, [17, 19], 33, 8, bare=True)
+    text = fit.said([{"build": build("toms", 33), "said": "x", "not_like": [], "ask": ask}], [])
+    assert 'key="G minor"' in text and 'chords=[[33, "Gm"], [37, "Eb"]]' in text
+
+
+def test_the_trial_remix_has_a_drop_long_enough_to_be_the_loudest_eight_bars():
+    material = SimpleNamespace(bars=80, parts=["voice", "music"], key="A minor", cents=0.0)
+    built = bu.build("toms", fit.TRIAL, 8, key="A minor", **HAVE)
+    score = fit._sketch(built, material, 17, 124.0, "club")
+    drop = next(s for s in score["sections"] if s["kind"] == "drop")
+    assert (drop["from"], drop["to"]) == (13, 21)
+    kick = next(t for t in score["tracks"] if t["name"] == "sketch kick")
+    assert kick["play"][-1]["to"] == 21
+    assert next(t for t in score["tracks"] if t["name"] == "sketch music")["play"][-1] == {"take": [25, 33], "at": 13}
