@@ -1191,33 +1191,48 @@ def drift_correction(hits: np.ndarray, out_t: np.ndarray) -> tuple[np.ndarray, d
 def take_back(pos: np.ndarray, drums: np.ndarray, rate: int, start_s: float, beat_s: float) -> tuple[np.ndarray, list]:
     """A correction of finished audio, judged where it acts. ``pos``: for each frame of the corrected file, the frame
     of ``drums`` (the file before it) read for it. Each bar (4 beats from ``start_s``) is read on its own struck hits:
-    how much farther from the song's line they stand after the correction than before. Returns ``pos`` with the
-    correction left out on every run of bars that read worse, eased in and out over a bar, and those runs (seconds of
-    the corrected file). Everything else keeps its value."""
+    how much farther from the song's line they stand after the correction than before. The correction is left out on
+    every run of bars that reads worse, and on every bar it moves with fewer than ``TAKE_BACK_HITS`` struck hits in it
+    and the bars beside it: a pass with no witness may not move a bar by more than the noise. Returns ``pos`` so
+    corrected, eased in and out over a bar, and the bars left out as spans in seconds of the corrected file."""
     hits = struck_times(drums, rate)
     off = (hits - start_s + beat_s / 2) % beat_s - beat_s / 2
     wide = np.abs(off) < min(CENTRE_REACH_S, 0.2 * beat_s)
-    if not wide.any():
-        return pos, []
-    around = float(np.median(off[wide]))
-    on = np.abs(off - around) < DRIFT_REACH_S
-    centre = float(np.median(off[on]))
-    hits = hits[on]
+    centre = 0.0
+    if wide.any():
+        on = np.abs(off - np.median(off[wide])) < DRIFT_REACH_S
+        centre, hits = float(np.median(off[on])), hits[on]
+    else:
+        hits = hits[:0]
     frames = np.arange(len(pos), dtype=float)
     line = start_s + centre + np.round((hits - start_s - centre) / beat_s) * beat_s
     worse = np.abs(np.interp(hits * rate, pos, frames) / rate - line) - np.abs(hits - line)
     bar = np.round((line - start_s - centre) / beat_s).astype(int) // BEATS
-    runs: list[list[int]] = []  # first bar, last bar, struck hits
-    for b in np.unique(bar):
-        got = worse[bar == b]
-        if np.median(got) <= TAKE_BACK_S:
-            continue
-        if runs and b == runs[-1][1] + 1:
-            runs[-1][1:] = [int(b), runs[-1][2] + len(got)]
-        else:
-            runs.append([int(b), int(b), len(got)])
     long = BEATS * beat_s
-    spans = [(start_s + a * long, start_s + (b + 1) * long) for a, b, n in runs if n >= TAKE_BACK_HITS]
+    left_out: set[int] = set()
+    run: list[int] = []
+    for b in [*np.unique(bar).tolist(), None]:  # the runs of bars that read worse
+        bad = b is not None and np.median(worse[bar == b]) > TAKE_BACK_S
+        if run and not (bad and b == run[-1] + 1):
+            if np.isin(bar, run).sum() >= TAKE_BACK_HITS:
+                left_out.update(run)
+            run = []
+        if bad:
+            run.append(b)
+    shift = np.abs(pos - frames) / rate
+    for b in range(max(0, int((len(pos) / rate - start_s) // long))):  # the bars moved with nothing to judge them
+        seg = shift[max(0, int((start_s + b * long) * rate)) : int((start_s + (b + 1) * long) * rate)]
+        moved = float(np.median(seg)) if len(seg) else 0.0
+        # (a move beyond CENTRE_REACH_S is no correction: past the map's ends one frame is held)
+        if TAKE_BACK_S < moved <= CENTRE_REACH_S and (np.abs(bar - b) <= 1).sum() < TAKE_BACK_HITS:
+            left_out.add(b)
+    spans: list[list[float]] = []
+    for b in sorted(left_out):
+        if spans and b == spans[-1][1] + 1:
+            spans[-1][1] = b
+        else:
+            spans.append([b, b])
+    spans = [[start_s + a * long, start_s + (b + 1) * long] for a, b in spans]
     keep = np.ones(len(pos))
     for a, b in spans:
         keep = np.minimum(keep, np.clip(np.maximum(a - frames / rate, frames / rate - b) / long, 0.0, 1.0))

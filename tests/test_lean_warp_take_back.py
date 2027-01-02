@@ -66,6 +66,21 @@ def test_two_struck_hits_are_not_enough_to_take_a_bar_back():
     assert runs == [] and np.array_equal(got, pos)
 
 
+def test_bars_with_no_struck_hit_to_judge_them_are_not_moved_by_more_than_the_noise():
+    x = drums(np.arange(96) * BEAT)
+    x[int(16.0 * RATE) : int(28.0 * RATE)] = 0.0                       # bars 9 to 14: nothing struck, so nothing to judge by
+    now, pos = warp(x, lambda t: hump(t, 22.0, 6.0, 0.017))
+    got, runs = ot.take_back(pos, x, RATE, 0.0, BEAT)
+    assert len(runs) == 1 and runs[0][0] <= 20.0 and runs[0][1] >= 24.0
+    inside = (now >= 16.0 * RATE) & (now < 28.0 * RATE)
+    assert np.abs(got - now)[inside].max() <= ot.TAKE_BACK_S * RATE
+    clear = (now < 12.0 * RATE) | (now >= 32.0 * RATE)
+    assert np.array_equal(got[clear], pos[clear])
+    _, small = warp(x, lambda t: hump(t, 22.0, 6.0, 0.002))            # a move inside the noise needs no witness
+    got, runs = ot.take_back(small, x, RATE, 0.0, BEAT)
+    assert runs == [] and np.array_equal(got, small)
+
+
 def test_a_false_second_reading_of_the_stretched_drums_is_not_followed(monkeypatch):
     beats = 0.3 + np.arange(256) * BEAT
     mix, stems = song(beats)
