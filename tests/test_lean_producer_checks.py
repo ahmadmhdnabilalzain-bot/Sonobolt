@@ -2330,9 +2330,14 @@ def test_a_dance_style_may_hold_as_much_50_and_63_hz_as_the_released_remixes():
     from djai.lean.producer import engineer, standards
 
     low, high = standards.third_range()
+    floors = {317: -22.8, 400: -21.3, 504: -21.9, 635: -21.1, 800: -24.2, 1008: -24.8, 1270: -24.9, 1600: -26.0, 2016: -26.5,
+              3200: -26.3, 4032: -25.6}                  # the releases' 5 % point, where it lies under the edge in use
+    at = {round(c): k for k, c in enumerate(passage.CENTRES)}
+    assert set(floors) <= set(at)
     for style in ("club", "house", "afro_house", "future_rave", "amapiano"):
         dance_low, dance_high = standards.third_range(style)
-        assert dance_low == low and dance_high[:2] == [-4.1, -2.8] and dance_high[2:] == high[2:], style
+        assert dance_high[:2] == [-4.1, -2.8] and dance_high[2:] == high[2:], style
+        assert dance_low == [min(low[k], floors.get(hz, low[k])) for hz, k in at.items()] and dance_low != low, style
     assert standards.third_range("reggaeton") == standards.third_range("standin") == (low, high)
 
     thirds = [(a + b) / 2 for a, b in zip(low, high)]
@@ -2342,3 +2347,60 @@ def test_a_dance_style_may_hold_as_much_50_and_63_hz_as_the_released_remixes():
     got = {"passages": [{**drop, "kind": "drop"}], "master": {}, "masked_bars": 0}
     tone = "third octaves within 3 dB of the releases' range"
     assert engineer.summary({**got, "style": "club"})["finish_line"][tone] and not engineer.summary(got)["finish_line"][tone]
+
+
+# ---------------------------------------------------------------- memory (store song 66: 7.5 GB at voice_masked)
+
+
+def test_the_tracks_over_the_singer_are_summed_one_at_a_time(monkeypatch):
+    alive, most, read = [], [0], checks._Remix.audio
+
+    def watched(self, name):
+        x = read(self, name)
+        alive.append(weakref.ref(x))
+        most[0] = max(most[0], sum(r() is not None for r in alive))
+        return x
+    monkeypatch.setattr(checks._Remix, "audio", watched)
+    monkeypatch.setattr(checks, "AUDIO_BYTES", 1)
+    score = _score()
+    score["tracks"] = [{"name": f"p{i}", "part": "music", "play": [{"take": [1, 2], "at": 1}]} for i in range(20)]
+    one = np.ones((RATE, 2), np.float32)
+    rendered = SimpleNamespace(rate=RATE, mix=one, tracks={f"p{i}": one * i for i in range(20)}, at=lambda bar: int(round(_bar_s(bar) * RATE)), report={})
+    got = checks._over_voice(checks._Remix(rendered, score, MATERIAL))
+    assert got.stereo[0, 0] == sum(range(20)) and most[0] <= 3, (most, got.stereo[0, 0])
+
+
+def test_a_signal_lets_its_spectrum_go_and_the_energy_lines_their_copies():
+    score = _score()
+    remix = checks._Remix(render(score), score, MATERIAL)
+    m = remix.mix.measure(0, 8.0, remix.beat_s)
+    assert "spec" not in remix.mix.__dict__ and remix.mix.measure(0, 8.0, remix.beat_s) == m and "spec" not in remix.mix.__dict__
+    remix.per_section_beat, remix.pair
+    remix.done_with_the_originals()
+    assert not {"beat", "beat_original", "original"} & set(remix.__dict__) and "beat" not in remix._groups
+    got = checks.check(render(score), score, MATERIAL, only=("energy_hits", "energy_sections", "energy_curve", "tone"))
+    assert all(x.state != "fault" or "stopped" not in x.text for x in got), got
+
+
+def _long_mix_in(without: tuple[int, ...]) -> dict:
+    """A mix-in of 16 bars with the beat and nobody singing; ``_low_bass`` with its bars 9 to 16 taken as part of it."""
+    score = _low_bass(without=without)
+    score["sections"] = [{"name": "mix-in", "kind": "intro", "from": 1, "to": 17, "energy": 0.5}, *score["sections"][2:]]
+    _named(score, "kick")["play"].append(_play(FOUR, 9, 17))
+    voice = _named(score, "voice")
+    voice["play"] = [p for p in voice["play"] if p["at"] != 9]
+    return score
+
+
+def test_only_the_first_8_bars_of_a_long_bare_mix_in_may_go_without_bass():
+    """As the gate's ``running_bass`` reads it: on store songs 95 and 100 a 16 bar mix-in passed here and failed there."""
+    got = lines(_long_mix_in(without=()), ("low_runs",))["low_runs"]
+    assert got.state == "ok", got                                              # bars 1 to 8 are bare and may be
+    got = lines(_long_mix_in(without=(9,)), ("low_runs",))["low_runs"]
+    assert got.state == "fault" and got.bar == 9 and "mix-in" in got.text, got
+
+
+def test_the_score_alone_says_it_too_past_the_mix_ins_first_8_bars():
+    assert _from(_long_mix_in(without=()))["low_runs"].state == "ok"
+    got = _from(_long_mix_in(without=(9,)))["low_runs"]
+    assert got.state == "fault" and got.bar == 9 and "mix-in" in got.text, got

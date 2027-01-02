@@ -165,10 +165,11 @@ class _Audio:
         near = [float(flux[k:] @ flux[:-k]) for k in range(max(int(lag * 0.98), 1), int(np.ceil(lag * 1.02)) + 1) if k < len(flux)]
         bright = float(self.over(BRIGHT_HZ)[span].mean())
         loud = _db((self.k_power[j] - self.k_power[i]) / max(j - i, 1)) - 0.691
-        return {"loud": loud, "low": _db(float(self.over(0, LOW_HZ)[span].mean())), "bright": _db(bright) - _db(total),
-                "hits": len(inside) / max((j - i) / self.rate, 1e-9),
-                "strength": float(self.flux[inside].mean()) if len(inside) else 0.0,
-                "pulse": max(near, default=0.0) / (float(flux @ flux) + 1e-12)}
+        low = _db(float(self.over(0, LOW_HZ)[span].mean()))
+        got = {"loud": loud, "low": low, "bright": _db(bright) - _db(total), "hits": len(inside) / max((j - i) / self.rate, 1e-9),
+               "strength": float(self.flux[inside].mean()) if len(inside) else 0.0, "pulse": max(near, default=0.0) / (float(flux @ flux) + 1e-12)}
+        self.__dict__.pop("spec", None)          # the bands read from it are kept; the spectrum itself is the big one
+        return got
 
 
 def _energy(m: dict, level: bool = True) -> float:
@@ -291,6 +292,12 @@ class _Remix:
                 pass
         with ThreadPoolExecutor(min(os.cpu_count() or 1, FETCHERS)) as pool:      # each holds a whole part and more while it works
             list(pool.map(one, dict.fromkeys(wanted)))
+
+    def done_with_the_originals(self) -> None:
+        """Lets go of the original and of both beats without the singer: only the energy lines read them (1 GB on a long song)."""
+        for name in ("beat", "beat_original", "original"):
+            self.__dict__.pop(name, None)
+        self._groups.pop("beat", None)
 
     def release(self) -> None:
         """Lets go of every audio the lines read and made: what is asked again is made again."""
@@ -867,6 +874,9 @@ def _room(r: _Remix, bass: _Audio | None, kick: _Audio | None, drops: list[dict]
     return under, why or ["neither the level of the bass nor the length of its notes explains it"]
 
 
+MIX_BARS = 8        # of a bare mix-in or mix-out, from the remix's start or to its end, that may go without bass (``gate.running_bass``)
+
+
 def _low_runs(r: _Remix) -> Line:
     bass = r.group("bass", lambda t: r.role(t) == "bass" or t.get("part") == "bass")
     kicks = _kick_times(r)
@@ -877,11 +887,16 @@ def _low_runs(r: _Remix) -> Line:
     for s in r.sections:
         if s["kind"] == "build":                                 # its lows leave on purpose: ``builds``
             continue
-        beat = sum(r.seconds(s["from"]) <= x < r.seconds(s["to"]) for x in hit_at) >= 2 * (s["to"] - s["from"])
-        beat = beat or (theirs is not None and r.audible(theirs.mono, s["from"], s["to"]))       # the song's drums, where they play
         bars = [k for k in range(int(s["from"]), int(s["to"])) if len(r.sung[int(r.seconds(k) * 100):int(r.seconds(k + 1) * 100)])]
         sung = bool(bars) and np.mean([r.sung[int(r.seconds(k) * 100):int(r.seconds(k + 1) * 100)].mean() >= SUNG_BAR for k in bars]) >= 0.25
-        if not (beat or sung) or (s["kind"] in ("intro", "outro") and not sung):        # a DJ swaps the bass over a bare mix-in or mix-out
+        if s["kind"] in ("intro", "outro") and not sung:         # a DJ swaps the bass over a bare mix-in or mix-out, as the gate
+            a, b = max(s["from"], 1 + MIX_BARS), min(s["to"], r.bars + 1 - MIX_BARS)         # reads it: the first and last bars
+            if b - a < 1:
+                continue
+            s = {**s, "from": a, "to": b}
+        beat = sum(r.seconds(s["from"]) <= x < r.seconds(s["to"]) for x in hit_at) >= 2 * (s["to"] - s["from"])
+        beat = beat or (theirs is not None and r.audible(theirs.mono, s["from"], s["to"]))       # the song's drums, where they play
+        if not (beat or sung):
             continue
         under = _between_kicks(r, kicks, r.seconds(s["from"]), min(r.seconds(s["to"]), len(r.mix.mono) / r.rate))
         if under is not None:
@@ -916,7 +931,7 @@ def _low_runs(r: _Remix) -> Line:
     worst = thin[0][0] if thin else drops[0] if why else quiet[0][0] if quiet else None
     return Line("low_runs", state, int(worst["from"]) if worst else None, f"{text}. Measured as the bass line tool does: {SUB_HZ[0]:.0f} to {SUB_HZ[1]:.0f} Hz against the whole mix in the gaps between the kicks; at most "
                 f"{-SUB_DB:.0f} dB under with a beat, {-SUNG_SUB_DB:.0f} where the singer stands without one (released remixes 9 to 10 and 14 to 19). Builds, and a bare "
-                "mix-in or mix-out, are left out. This judges the remix for a dance floor; "
+                f"mix-in or mix-out's first or last {MIX_BARS} bars, are left out. This judges the remix for a dance floor; "
                 "it is not a judgement of the original song.")
 
 
@@ -2092,14 +2107,14 @@ def _give_way(x: np.ndarray, voice: np.ndarray, role: str, made: dict) -> np.nda
 
 def _over_voice(r: _Remix) -> _Audio | None:
     """Lead and chords as they stand beside the voice in the mix."""
-    parts = []
+    total = None                                  # one at a time: a list of them all took 1.7 GB more on store song 66
     for t in r.tracks(lambda t: (_new_pitched(r, t) and r.role(t) != "bass") or t.get("part") in ("music", "melody")):
         if (x := r.audio(t["name"])) is None:
             continue
         if r.desk_room(t, "voice"):
             x = _give_way(x, r.voice.stereo, r.role(t), r._rooms)
-        parts.append(x)
-    return _Audio(sum(parts), r.rate) if parts else None
+        total = np.array(x, np.float32) if total is None else np.add(total, x, out=total)
+    return None if total is None else _Audio(total, r.rate)
 
 
 def _voice_masked(r: _Remix) -> Line:
@@ -2632,7 +2647,7 @@ def _tone(r: _Remix) -> Line:
                 worst[row] = (off, f"{part['name']}: {what.format(f[key])}, allowed {' to '.join(f'{told[k]:g}' for k in ('low', 'high') if k in told)}")
         out += [(abs(off), int(part["from"]), words) for off, words in worst.values()]
     how = ("each drop's third octaves against the middle eight tenths of 243 released recordings with 3 dB of room, and its slope, low middle and sub against the "
-           "standards table; mostly pop releases, not club masters, one range for every style, but a dance style's top at 50 and 63 Hz is that of seven released club remixes")
+           "standards table; mostly pop releases, not club masters, one range for every style, but a dance style's top at 50 and 63 Hz and its floor from 317 to 4032 Hz are those of seven released club remixes")
     if not out:
         return Line("tone", OK, None, f"The drops' tone is inside the standards. Measured: {how}.")
     worst = "; ".join(words for _, _, words in sorted(out, reverse=True)[:5])
@@ -3120,6 +3135,8 @@ def check(rendered, score: dict, material, only: tuple[str, ...] | None = None) 
         except Exception as exc:  # noqa: BLE001 - one line that breaks must not take the other lines with it; it is said
             line = _stopped(name, exc)
         out[name] = line
+        if name == "energy_curve":                            # the last line that reads the original
+            remix.done_with_the_originals()
     return [out[name] for name in wanted]
 
 
@@ -3344,9 +3361,14 @@ def _bass_written(r: _Remix) -> Line:
         bars = range(int(s["from"]), int(s["to"]))
         if s["kind"] == "build" or "no bass" in str(s.get("why") or "").lower():
             continue
+        if s["kind"] in ("intro", "outro") and not (bars and len(sung & set(bars)) >= 0.25 * len(bars)):     # as ``_low_runs``
+            bars = range(max(bars.start, 1 + MIX_BARS), min(bars.stop, int(r.score["bars"]) + 1 - MIX_BARS))
+            if not bars:
+                continue
+            s = {**s, "from": bars.start, "to": bars.stop}
         beat = sum(beats.get(k, 0) for k in bars) >= 2 * len(bars)
         singer = len(bars) > 0 and len(sung & set(bars)) >= 0.25 * len(bars)
-        if not (beat or singer) or (s["kind"] in ("intro", "outro") and not singer):
+        if not (beat or singer):
             continue
         read += 1
         need = [k for k in bars if k in sung or beats.get(k, 0) >= 2]

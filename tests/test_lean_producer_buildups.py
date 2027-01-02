@@ -577,3 +577,11 @@ def test_where_the_style_allows_one_tonal_layer_a_build_has_no_two(kind, monkeyp
         assert set(built["ingredients"]) == set(bu.builds_in(as_score(built))[0]["ingredients"])
     if kind in ("chord_pulse", "swell", "riff"):
         assert [n.split(" ", 1)[1] for n in tonal(made(kind, style="club"))] == [{"chord_pulse": "pulse"}.get(kind, kind)]
+
+
+def test_the_chord_pulse_climbs_enough_to_hold_the_level_when_the_singer_and_the_kick_s_lows_have_left():
+    # deepest fall on two drafted remixes, pulse ending at +7: straight 2.7 and 3.3 dB, rising early 2.4 and 2.5 dB
+    # (the first read 5.1 dB with the pulse ending at 0)
+    pulse = next(t for t in made("chord_pulse", 12)["tracks"] if t["name"].endswith("pulse"))
+    points = [p for p in pulse["moves"]["level"] if p[1] > -60]
+    assert points[0][1] == -10 and points[-1][1] == 7 and points[-1][2] == "fast"

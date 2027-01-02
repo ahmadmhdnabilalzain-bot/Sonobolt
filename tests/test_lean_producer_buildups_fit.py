@@ -470,3 +470,31 @@ def test_the_trials_of_one_place_are_capped_so_that_a_call_stays_quick(monkeypat
     studio(monkeypatch, rules=faults)
     offered, _, _ = fit.offers(a_song(), 17, 5, style="house", voice_line=[17, 19], builds=[(17, 8, 5, None), (77, 12, 46, None)])
     assert len(offered) == 2 and all(o["fault"] for o in offered) and len(tried) <= 2 * fit.MOST_TRIALS
+
+
+def test_after_a_roll_a_kind_of_another_family_is_tried_first():
+    """A place that has time for one trial must get one that sounds unlike its neighbour."""
+    offered, _ = fit.pick(build, refuses(), ["toms", "snare", "riff", "swell"], from_bars=(33, 73))
+    assert [o["build"]["kind"] for o in offered] == ["toms", "riff"]
+    offered, _ = fit.pick(build, refuses(), ["riff", "swell", "toms"], from_bars=(33, 73))
+    assert [o["build"]["kind"] for o in offered] == ["riff", "toms"]
+
+
+def test_a_builds_call_stops_by_counting_trials_not_by_the_clock(monkeypatch):
+    """The same song must draft the same score on a busy machine."""
+    import itertools
+
+    def run(seconds_a_look):
+        tried, ticks = [], itertools.count(step=seconds_a_look)
+
+        def faults(score, material, line=None):
+            tried.append(next(t["why"] for t in score["tracks"] if str(t.get("why", "")).startswith("build@")))
+            return ["track 'b5 bed' plays too much"]
+
+        studio(monkeypatch, rules=faults)
+        monkeypatch.setattr("time.monotonic", lambda: float(next(ticks)))
+        fit.offers(a_song(), 17, 5, style="house", voice_line=[17, 19], builds=[(17, 8, 5, None), (77, 12, 46, None), (125, 12, 50, None)])
+        return tried
+
+    quick, slow = run(0), run(1000)
+    assert quick == slow and len(quick) == fit.MOST_CALL_TRIALS + 1          # the third place still has its one

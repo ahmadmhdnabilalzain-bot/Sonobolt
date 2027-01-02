@@ -92,12 +92,14 @@ def standard(name: str, style: str | None = None) -> dict:
 
 def third_range(style: str | None = None) -> tuple[list[float], list[float]]:
     """Per third octave of ``passage.CENTRES``: the lowest and highest level the releases allow. A dance ``style`` may hold
-    more at 50 and 63 Hz, as released remixes do (``standards.toml``, [tone])."""
+    more at 50 and 63 Hz and less from 317 to 4032 Hz, as released remixes do (``standards.toml``, [tone])."""
     tone = table()["tone"]
     slack = tone["tolerance_db"]
     low, high = [row[0] - slack for row in releases()["thirds_db"]], [row[2] + slack for row in releases()["thirds_db"]]
     if style in tone["dance_styles"]:
         high[:len(tone["dance_high_db"])] = tone["dance_high_db"]
+        floors = tone["dance_low_db"]
+        low = [min(x, floors.get(str(round(c)), x)) for c, x in zip(passage.CENTRES, low)]
     return low, high
 
 

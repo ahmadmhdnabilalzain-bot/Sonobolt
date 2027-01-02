@@ -2,6 +2,7 @@
 import os
 import subprocess
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 from djai.lean.producer import engineer, lead_cures, lead_level, score as sc
@@ -60,7 +61,8 @@ def test_the_loop_never_lands_on_bars_the_singer_already_sings():
 
 
 def test_the_module_can_be_the_first_one_imported():
-    run = subprocess.run([sys.executable, "-c", "import djai.lean.producer.lead_cures"], capture_output=True, text=True, env=os.environ)
+    run = subprocess.run([sys.executable, "-c", "import djai.lean.producer.lead_cures"], capture_output=True, text=True,
+                         env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src")})
     assert run.returncode == 0, run.stderr[-400:]
 
 

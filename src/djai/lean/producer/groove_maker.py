@@ -234,6 +234,8 @@ OFF_MOST = 0.03                                 # sixteenths off the grid, about
 AND_AT = 0.7                                    # the open hat on every "and": the line's loudest
 BESIDE_AT = {"beat": 0.3, "bar": 0.45}          # the most an "e" or an "a" is written at
 OPEN_UNDER = 3                                  # dB under the kit's open hat: at its own level the "and" read over the beat
+BAR_HATS_UP = 4                                 # dB over the kit's hat for a bar cell: its "e" and "a" read a third of the
+                                                # beat at the kit's level, a release's three quarters
 
 
 def _tight(place: float) -> float:
@@ -261,6 +263,9 @@ def _hats(events: list[tuple[float, float]], bars: int, bar_cell: bool) -> list[
     cell = _cell(events, 4 * bars)
     beside = [v for p, v in cell if math.floor(p + 0.5) % 2]
     cell = [(p, median(beside) if math.floor(p + 0.5) % 2 else v) for p, v in cell]        # "e" and "a" alike
+    if bar_cell:            # every sixteenth is spoken: an "e" or "a" he played too seldom stands where it belongs
+        there = {math.floor(p + 0.5) for p, _ in cell}
+        cell = sorted(cell + [(float(q), median(beside) if beside else most) for q in (1, 3) if q not in there])
     his = {math.floor(p + 0.5): v for p, v in events if -0.5 <= p < STEPS - 0.5} if bar_cell else {}
     bar = []    # the beat's places on every beat; in a bar cell the weaker hits lean half way to what he played there
     for k in range(4):
@@ -329,7 +334,9 @@ def groove(style: str, from_bar: float, to_bar: float, bars: int = 2, busy: floa
     tracks = _tracks({line: lines[line] for line in ("hats", "open", "perc", "ghosts") if lines.get(line)}, style, length,
                      from_bar, to_bar, "groove")
     if style not in OWN_CELLS:
-        tracks = [{**x, "level": x["level"] - OPEN_UNDER} if x["name"].endswith(" open") else x for x in tracks]
+        up = BAR_HATS_UP if style in BAR_CELL else 0
+        by = {"open": -OPEN_UNDER, "hats": up}
+        tracks = [{**x, "level": x["level"] + by.get(x["name"].rsplit(" ", 1)[-1], 0)} for x in tracks]
     return tracks
 
 
