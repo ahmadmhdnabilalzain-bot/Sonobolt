@@ -846,10 +846,10 @@ def _voice_present(r: _Remix) -> Line:
             bars.append(bar)
     share = len(bars) / max(int(r.last + 0.05) - int(np.ceil(r.first)), 1)
     if empty := _lifted_noise(r):
-        return Line("voice_present", FAULT, empty[0], f"The voice take at bar {empty[0]} is cut from song bars {empty[1]:g} to {empty[2]:g}, where the singer does not "
+        return Line("voice_present", UNSURE, empty[0], f"The voice take at bar {empty[0]} is cut from song bars {empty[1]:g} to {empty[2]:g}, where the singer does not "
                     f"sing ({empty[3]:.0f} dB under the usual singing), and it is brought up until it is heard: what is heard is the separator's noise. Take bars "
                     "where the voice sounds.")
-    return Line("voice_present", _grade(share, 0.25, 0.15), bars[0] if bars else None, f"The voice is heard singing in {len(bars)} bars, "
+    return Line("voice_present", OK if share >= 0.25 else UNSURE, bars[0] if bars else None, f"The voice is heard singing in {len(bars)} bars, "
                 f"{100 * share:.0f} % of the remix; a quarter is wanted (a choice). {how}.")
 
 
@@ -1239,7 +1239,7 @@ def _old_in_takes(r: _Remix, name: str, quiet: bool) -> Line:
     bar, t, (a, b), got = max(rows, key=lambda x: (("ok", "unsure", "fault").index(x[3]["state"]), x[3][key]))
     if got["state"] == OK:
         return Line(name, OK, None, f"No old drums are read in any take: the most is {100 * got[key]:.0f} % of a take at the drum hits. Measured: {how}.")
-    return Line(name, got["state"], bar, f"Old drums are left in the takes: the take at bar {bar} (track {t['name']!r}) is song bars {a:g} to {b:g}, of which "
+    return Line(name, UNSURE, bar, f"Old drums are left in the takes: the take at bar {bar} (track {t['name']!r}) is song bars {a:g} to {b:g}, of which "
                 f"{100 * got[key]:.0f} % are the song's drums at their hits. Take another place that holds the same, or high-pass it. Measured: {how}.")
 
 
@@ -1647,7 +1647,7 @@ def _kick_sound(r: _Remix) -> Line:
     elif m["click_db"] < least:
         doubts.append(f"its click is weak ({m['click_db']:.0f} dB at 2 to 6 kHz, {least:.0f} wanted)")
     if m["body_db"] < kick_choice.BODY_DB:
-        wrong.append(f"it has no body: {-m['body_db']:.0f} dB down 100 ms after the strike")
+        doubts.append(f"it has no body: {-m['body_db']:.0f} dB down 100 ms after the strike")
     if m["next_db"] > kick_choice.NEXT_DB:
         doubts.append(f"it still rings at the next beat ({-m['next_db']:.0f} dB down), so the beats run together")
     state = FAULT if wrong else UNSURE if doubts else OK
@@ -1758,7 +1758,7 @@ def _lead_share(r: _Remix) -> Line:
         power = {k: float(np.mean(sosfilt(sos, v) ** 2)) for k, v in sums.items()}
         marked = [k for k in ("lead", "voice") if power.get(k, 0) > 1e-9]                # never a pad or a chord sound
         if not marked:
-            wrong.append((x, f"{x['name']}: nothing leads it, neither a lead nor the singer"))
+            doubt.append((x, f"{x['name']}: nothing leads it, neither a lead nor the singer"))
             continue
         who = max(marked, key=power.get)                              # a drop the singer leads counts the singer
         whose = {"lead": "the lead", "voice": "the singer"}[who]
@@ -1768,7 +1768,7 @@ def _lead_share(r: _Remix) -> Line:
         if over is not None and over < row["low"] - 0.05:
             wrong.append((x, f"{x['name']}: {whose} stands {over:+.1f} dB over the drums, under the {row['low']:g} dB it needs"))
         elif rival and power[rival] > power[who]:
-            wrong.append((x, f"{x['name']}: the {'other parts are' if rival == 'rest' else rival + ' is'} louder than {whose}, who leads it"))
+            doubt.append((x, f"{x['name']}: the {'other parts are' if rival == 'rest' else rival + ' is'} louder than {whose}, who leads it"))
         elif over is not None and over > row["high"] + 0.05:
             doubt.append((x, f"{x['name']}: {whose} stands {over:+.0f} dB over the drums; above {row['high']:g} dB is only a remark"))
     said = wrong or doubt
@@ -1892,9 +1892,9 @@ def _loudness(r: _Remix) -> Line:
     if want is None:
         d = max(-16 - top, top + 5, 0.0)
         state = _over(d, 0, 2)
-        return Line("loudness", UNSURE if quiet and state == OK else state, None, f"{told}. The score names no target; finished records lie between about -16 and -5.{warn}")
+        return Line("loudness", UNSURE if state == FAULT or quiet else state, None, f"{told}. The score names no target; finished records lie between about -16 and -5.{warn}")
     state = _over(abs(top - want), 1, 2)
-    return Line("loudness", UNSURE if quiet and state == OK else state, None, f"{told}. The score asks {want:g} of the loudest 8 bars (BS.1770; 1 dB is about the step heard).{warn}")
+    return Line("loudness", UNSURE if state == FAULT or quiet else state, None, f"{told}. The score asks {want:g} of the loudest 8 bars (BS.1770; 1 dB is about the step heard).{warn}")
 
 
 def _true_peak(r: _Remix) -> Line:
@@ -2327,7 +2327,7 @@ def _builds(r: _Remix) -> Line:
             problems.append((a, f"the build at bar {a} is {b - a} bars; at least {BUILD_BARS}, unless the style, or a \"why\" on the section that speaks of its bars, gives a reason"))
         grows = _growing(r, s)
         if len(grows) < 3:
-            problems.append((a, f"only {len(grows)} thing(s) grow in the build at bar {a} ({', '.join(grows) or 'none'}): three are the least of a roll, a rise of "
+            (problems if not grows else doubts).append((a, f"only {len(grows)} thing(s) grow in the build at bar {a} ({', '.join(grows) or 'none'}): three are the least of a roll, a rise of "
                                 "noise or pitch, a filter or room opening"))
         if not _wet(r, s, [t for tracks in grows.values() for t in tracks]):
             problems.append((a, f"the build at bar {a} is dry: no reverb or delay reaches its growing parts"))
@@ -2422,6 +2422,75 @@ for _name in ("old_drums", "old_drums_quiet"):                  # ``_old_drums``
 _LINES.update(checks_steps.LINES)            # steps 15, 16, 18, 31, 32, 33, 43 and 44
 NAMES = tuple(_LINES)
 
+# Where each line's refusal comes from (the lead's rule, 2 January 2027). A fault stops a delivery for good, so only the owner's own
+# rule or a limit read on released recordings refuses; a limit of our own warns. The words: what the line refuses.
+OWNER, RELEASES, GUESS = "owner's rule", "measured on releases", "our guess"
+SOURCES: dict[str, tuple[str, str]] = {
+    "energy_loud": (GUESS, "the remix quieter than the original"),
+    "energy_low": (GUESS, "3 dB less low end than the original"),
+    "energy_hits": (GUESS, "three quarters of the original's onsets"),
+    "energy_bright": (GUESS, "4 dB darker than the original"),
+    "energy_pulse": (GUESS, "a beat 0.2 less steady"),
+    "energy_sections": (GUESS, "a section under the original's strongest bars"),
+    "drop_strongest": (GUESS, "a place stronger than the drop"),
+    "breaks_lower": (GUESS, "a break as full as the drops"),
+    "energy_curve": (GUESS, "sections out of their written order of strength"),
+    "voice_bare": (GUESS, "the singer never without low end"),
+    "low_steady": (GUESS, "the drops' low end moving 6 dB"),
+    "low_runs": (RELEASES, "the bass between the kicks and before them; an octave too high is his complaint"),
+    "singer": (GUESS, "the singer found in under a fifth"),
+    "old_drums_trace": (GUESS, "old drums found where no take is written"),
+    "voice_present": (OWNER, "no track of the singer at all (a quiet or noisy voice warns)"),
+    "hook": (GUESS, "our reading of the hook"),
+    "tune": (GUESS, "our match of the tune"),
+    "flam": (GUESS, "eight old hits beside new ones"),
+    "voice_time": (GUESS, "a take 30 ms off its place"),
+    "drums_time": (GUESS, "new hits 15 ms off"),
+    "tuning": (GUESS, "25 cents from the singer"),
+    "pitch_clash": (GUESS, "35 % of held notes rubbing"),
+    "voice_masked": (GUESS, "lead and chords over the words"),
+    "kick_bass": (GUESS, "a look only"),
+    "kick_key": (GUESS, "a look only"),
+    "kick_sound": (RELEASES, "no click, or a body outside 38 to 66 Hz (no body warns)"),
+    "kick_phase": (GUESS, "a look only"),
+    "phone": (GUESS, "a look only"),
+    "low_mono": (RELEASES, "the low end wide or lost in mono"),
+    "limiter": (RELEASES, "attack under 5 dB (one release reads 3.7) or peak over average under 9"),
+    "singer_key": (GUESS, "a tune a semitone from the singer, or the singer moved over 2"),
+    "lead_share": (RELEASES, "the lead under 3 dB over the drums (4 split releases); no lead or a louder part warns"),
+    "width": (GUESS, "a correlation under 0"),
+    "tone": (RELEASES, "a third octave, the slope or the sub outside the releases"),
+    "sibilance": (GUESS, "a look only"),
+    "loudness": (OWNER, "a silent file (off the asked loudness warns)"),
+    "true_peak": (OWNER, "over -1 dBTP, the professional standard"),
+    "clipping": (GUESS, "ten flat tops"),
+    "clicks": (GUESS, "three places"),
+    "gaps": (GUESS, "a dead gap the score does not ask for"),
+    "balance": (GUESS, "a look only"),
+    "tempo": (GUESS, "the singer stretched past the style's own judgement"),
+    "phrases": (GUESS, "a look only"),
+    "mix_ends": (GUESS, "no DJ intro or outro"),
+    "tension": (GUESS, "a look only"),
+    "builds": (OWNER, "under 8 bars, dry, no effect, the same twice (his words); a fall past 10 dB (releases)"),
+    "second_drop": (GUESS, "the second drop like the first"),
+    "unchanged": (GUESS, "16 bars with nothing new"),
+    "peaks": (RELEASES, "peak over average under 9 in a drop (two releases read 8.9)"),
+    "old_drums": (OWNER, "the song's drum part played as a track (what our reading finds in a take warns)"),
+    "old_drums_quiet": (GUESS, "a look only"),
+    "source": (GUESS, "a low-rate source"),
+    "stems": (OWNER, "no parts apart, so no new drums"),
+    "versions": (GUESS, "a radio edit no shorter"),
+    "chops": (GUESS, "a written chop not heard"),
+    "dubs": (GUESS, "nothing of the singer leading into a drop"),
+    "vocal_space": (GUESS, "a verse with no room for the singer"),
+    "motif": (GUESS, "a drop with no riff heard"),
+    "pads": (GUESS, "a written pad not heard"),
+    "mangled": (GUESS, "a written effect not heard"),
+    "glue": (GUESS, "one bus holding voice and drums"),
+    "throws": (GUESS, "a send left loud for 16 bars"),
+}
+WARNS = " (Our own limit: a warning, it refuses nothing.)"
+
 
 def check(rendered, score: dict, material, only: tuple[str, ...] | None = None) -> list[Line]:
     """Every line about this remix, in the order of ``NAMES``; ``only``: some of them. A line that cannot be read says
@@ -2432,7 +2501,10 @@ def check(rendered, score: dict, material, only: tuple[str, ...] | None = None) 
     out = []
     for name in only or NAMES:
         try:
-            out.append(_LINES[name](remix))
+            line = _LINES[name](remix)
+            if line.state == FAULT and SOURCES[line.name][0] == GUESS:
+                line = Line(line.name, UNSURE, line.bar, line.text + WARNS)
+            out.append(line)
         except Exception as exc:  # noqa: BLE001 - one line that breaks must not take the other lines with it; it is said
             out.append(Line(name, MISSING, None, f"This could not be measured ({type(exc).__name__}: {exc})."))
     return out
