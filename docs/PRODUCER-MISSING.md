@@ -45,24 +45,24 @@ remix and the standard disagree, the standard wins. Forms may be taken from a re
 | 21 | **Synth sounds** by the same yardstick, one octave rule (a sound sounds the note it is given) | synth | every sound's pitch tested |
 | 22 | **One build** of all of it, green, merged to `main` | join | full suite 0 red, CI green on `main` |
 
-## Where the board stands, 2 January 2027, 04:32 UTC
+## Where the board stands, 2 January 2027, 05:32 UTC
 
-Parts one and two are on `main` (#524, #530), part three is open as #533. What came after it is on its builders' branches and goes into `claude/producer-train4-20270101`.
+Parts one, two and three are on `main` (#524, #530, #533; the third merged 04:51, its long suite still to run). What came after it is on its builders' branches and goes into `claude/producer-train4-20270101`.
 "Measured" below means on renders of songs 66, 99 and 100; nobody has listened.
 
 | Row | State |
 |---|---|
-| 1, 2 bass | one rule for tool and check: 35 to 80 Hz, a block is thin under -15 dB, at most 25 % thin. Seven releases reach at most 17 %, the remix the owner refused 41 %. Four-song table with the new writer being made |
+| 1, 2 bass | one rule for tool and check, now one reading too (`bass_line.gap_db`): 35 to 80 Hz, a block is thin under -15 dB, at most 25 % thin. Seven releases reach at most 17 %, the remix the owner refused 41 %. Songs 66 and 99 are being run again on the final code |
 | 3 kick | one rule for all styles: the key chord's note nearest 54 Hz within 38 to 66 Hz. Drum sets differ on 6 of 6 songs in all 6 styles. Kick and bass sharing 63 Hz is being measured on four songs |
 | 4 builds | never under 8 bars, each drop its own build, the second of another kind; gate and checks get one reading from the released drops; what the tool offers is judged in the real mix, not in a sketch |
-| 5 forms | one chooser for all styles: the form must fit (first drop 8 to 44 bars after the DJ intro and by 93 s, 70 % of the lyrics), and the drop idea follows from the song. Every style now drafts without anybody naming a form. Naming the styles that suit took over 7 minutes, now 0.08 s, not pushed yet. One form kept only 29 % of 66's singing: sent back, a form under 70 % may not be offered |
-| 6 engineer | never asks more than -9 LUFS; cures tone by cuts only; makes room for the kick's attack at 2 to 5 kHz; may not undo a style's own balance. 100 meets all marks but mono; 99 lacks 0.07 dB; on 66 every cure for the tone still costs the attack. Its stage is killed at 9.5 GB on 99: memory is the open point |
+| 5 forms | one chooser for all styles: the form must fit (first drop 8 to 44 bars after the DJ intro and by 93 s, 70 % of the lyrics), and the drop idea follows from the song. Six of seven club forms keep 70 to 76 % on 66, 99 and 100, the seventh is not offered. Every drop names what leads it, tested over every form. The Afro form kept 68 % of 99: sent back |
+| 6 engineer | uses the gate's own readings, so the two cannot disagree; never asks more than -9 LUFS; cures tone by cuts only; may not undo a style's own balance. First whole runs: 66 goes through in 12.7 minutes and 5.4 GB with ten points left; on 99 it crashed on a mono part, mend under way |
 | 7 levels | open: the studio must read a style's own bus tables (`[drum_bus]`), which nothing reads today |
-| 9, 10 singer | 74 to 81 % of the lyrics kept on 66, 99 and 100, nine of ten first syllables within 8 ms, no jump over 3 dB. The singer is now read as it comes out of the whole chain; limits taken from five released remixes |
-| 12 tune | new order for each drop: the song's own figure where surely read, else the sung hook played by an instrument, else the singer looped with an instrument in the gaps, else said plainly. Written and tested (`7dc7a5fa`); from which certainty the sung notes may be trusted is being measured on six songs. What leads stands 3 to 10 dB over the drums |
-| 15 agent | reads its plan and the takes back before the first render; 99 reached 12.4 GB and was killed (aim 6 GB): each heavy step gets a process of its own |
-| 16 future rave | 0 faults on 66 and 99, 1 on 100; against two released ones its lead is 7 dB too loud and its drums 5 dB too quiet: own drum rows pushed, balance being set |
-| 17 amapiano | 0 faults on 66, 99 and 100 within the clip limit; 41, 95 and 123 without hand values are next |
-| 18 Afro house | drafts 66 in 293 s (over 27 minutes before); table of three songs running |
+| 9, 10 singer | 74 to 81 % of the lyrics kept on 66, 99 and 100, nine of ten first syllables within 8 ms. In the whole remix of 66 the singer as it comes out of the chain has no fault of words, s sounds, echo or breath (49 lines, words 0.79 over the rest, the song 0.63); one piece starts or stops dead: every take gets its own fades |
+| 12 tune | order for each drop: the song's own figure where surely read, else the sung hook played by an instrument, else the singer looped with an instrument in the gaps, else said plainly. On real singers the sure notes came back in other choruses in 73 to 93 %; the bar is 90 %, so only 41 is open. A line from what all choruses agree on is being written. What leads stands 3 to 10 dB over the drums |
+| 15 agent | the whole loop ran to its end on 99 for the first time (49 minutes, stand-in for the thinking, each heavy step a process of its own, 9.3 GB at the peak; aim 6), kept two faults and refused to deliver. Next: 66 on the newest branches |
+| 16 future rave | the clap and snare at -2.5 dB each are rendered: drums -21.6 dB against the whole from 500 Hz to 4 kHz (a released one -22). Loudest 8 bars still asked at -8.0: must come down to -9 |
+| 17 amapiano | 100 by the tools alone: one fault (bass thin in the break), first drop at bar 45 instead of 71, 76 % of the lyrics. 99 running; 41, 95 and 123 next |
+| 18 Afro house | 99 by the tools alone: -8.9 LUFS, attack 7.4 dB, gate without a fault, two faults in the checks (lead 2.4 dB of 3 in the second drop, old drums in one voice take), 68 % of the lyrics (70 asked). 66 running |
 | 20 instruments | missing and named as missing: oud, buzuq, ney, mizmar, zurna, riq, daff, tabl, mirwas, dhol, dholak |
-| 22 one build | part two finished (green on `main`, long suite included, 04:20); part three in its last test as #533; part four being joined on `claude/producer-train4-20270101` |
+| 22 one build | parts one and two finished; part three merged 04:51 (#533); part four being joined on `claude/producer-train4-20270101`, its list closes about 06:00. One whole remix takes about 94 minutes today (99, 4 cores), aim 45 |
