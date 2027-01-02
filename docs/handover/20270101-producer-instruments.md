@@ -442,3 +442,116 @@ Proof with real renders, lead over drums from 500 Hz in the drops the lead track
 
 The song folders used here hold no words, so the Arabic reading did not take part; with words, 66's chooser puts
 zither.qanun first (checked with a made word).
+
+## `lead_level` with the band double, step by step (2 January 2027; real renders, nobody has listened)
+
+The order is now: level (cuts, then the raise); the synth builder's band double where a recorded take leads
+(`doubling.band`, its level and pad unchanged, in the drop only); a partner instrument only where no take leads, or the
+take's notes are sure and that was not enough. A thin lead gets the second layer first. All three songs' takes are
+"unsure", so no partner played.
+
+Lead over drums from 500 Hz in the drops the take leads (dB), the master's limiter (dB), and the drops' tone (third
+octaves outside what released recordings hold, dB summed per drop, averaged over the four drops; lower is nearer):
+
+| Song | As written | After level | After band double |
+|---|---|---|---|
+| 66 (hand-written tool score) | -3.6 / -3.7, limiter 1.18, tone 4.7 | +0.6 / +0.6, 0.54, 2.1 | +3.2 / +3.1, 0.35, 1.9 |
+| 99 (craft's draft) | -2.6 / -2.7, limiter 4.76, tone 12.4 | +1.6 / +1.6, 4.21, 5.8 | +5.1 / +5.0, 4.96, 2.7 |
+| 100 (craft's draft) | -0.2 / -0.2, limiter 5.01, tone 13.3 | +3.6 / +3.5, 4.95, 7.8 | not needed |
+
+The tone figure in that table is this page's own sum. The synth builder's is the gate's `third_octaves` (dB outside the
+releases' 10th to 90th percentile, all bands summed, limit 35) with `tone_slope`; on the same mixes, as written ->
+after level -> after band double:
+
+| Song | third_octaves (limit 35) | tone_slope, dB an octave |
+|---|---|---|
+| 66 | 35.2 (fault) -> 25.4 -> 18.5 | -1.96 -> -1.93 -> -1.66 |
+| 99 | 50.1 (fault) -> 32.6 -> 25.3 | -2.67 (fault) -> -2.18 -> -1.88 |
+| 100 | 39.8 (fault) -> 32.0 (level alone) | -2.25 -> -2.18 |
+
+Since then (f3f4672c): a take that crosses the drop's edge is clipped to the drop (the synth builder found this by
+reading; none of the three songs' drops had one measured here), and the synth builder's made doubles
+(`doubling.made`) are tried as partners, first where every lead is a made sound.
+
+**With words read** (local Whisper on copies of the three folders; no word leaves the machine): all three are heard as
+Arabic. The chooser then puts zither.qanun first for 66 and 99, and offers nothing for 100, whose figure is in the bass.
+Without words 66 was given guitar.nylon. A run should say "no words read: language not known" when there are none; that
+is the start check's, not built here.
+
+## `lead_level` on the other styles' drafts (2 January 2027; real renders, nobody has listened)
+
+Newest full version of each builder's draft (the public copies with notes counted instead of written were replaced by
+the version before, from the history, for measuring only), song folders with words heard.
+
+| Draft | What `lead_level` did | third_octaves (limit 35) |
+|---|---|---|
+| house 99 | lead already +7.4 dB: nothing | 3.8 |
+| house 100 | cuts on clap and piano, +2.8 -> +3.2 dB (predicted); kept | 8.3 -> 8.4 |
+| Afro house 66 | singer leads: left alone | 6.8 |
+| Afro house 100 | singer leads: left alone | 33.8 |
+| amapiano 100 | singer leads: left alone | 42.2 (fault; not the lead's) |
+| future rave 66 | lead +17 to +19 dB over the drums: a remark only | 15.8 |
+| future rave 99 | lead +17 to +19 dB over the drums: a remark only | 12.8 |
+| reggaeton 44 | -6.2 dB; cuts, lead +4, made partner synth.pluck_bright: +1.2 dB, open fault; kept | 26.6 -> 19.4 |
+
+Drop edges on 66: the band double enters at full level on the first beat and ends with the drop; the pad's slow start
+was the synth builder's and is mended there (attack 0.05 s).
+
+## The lead's decisions of 2 January: both channels, loud leads down, another sound (nobody has listened)
+
+**One reading.** `standards.part_power(x, rate)`: the power of a part over 500 Hz on both channels, (L² + R²) / 2,
+never the mono sum. The checks' lead share, the gate's and `lead_level` call it; the desk's own figures are the
+production builder's to switch. Read both ways, lead (or singer) over drums, dB:
+
+| Passage | Both channels | Mono sum |
+|---|---|---|
+| released remix 1, drop: tune / voice (split parts on file) | +9.9 / +3.1 | +8.9 / +4.6 |
+| released remix 2, drop: tune | +5.6 | +5.7 |
+| our 66, drops the take leads / the singer leads | -0.2 / +3.6 | -3.8 / +3.9 |
+| our 99, drops the take leads / the singer leads | -1.6 / +3.2 | -2.7 / +3.4 |
+
+No limit was fitted from these (3 and 10 dB are the lead's rule), so none moves; readings move by up to 1.5 dB on the
+released parts and 3.6 dB on a wide lead of ours. Of the seven released remixes only two have split parts on file; the
+standards fitted on whole mixes already read both channels.
+
+**A lead far over the drums** (above 10 dB) is brought down to 3.5, at most 12 dB, unless the style's rules say
+`lead_alone = true` (added to `styles.RULES`). **A lead with notes that stays short** gets the lead sounds that would
+reach 3 on its notes named, and takes the first; since the renderer evens each track's loudness, sounds are compared at
+equal loudness. Reggaeton 44: no sound reaches 3 on that melody (the nearest, lead.flute, about -1.8 dB), so the made
+partner is added: -5.3 -> +2.1 dB, still an open fault. Its drums stand heavy over any single sound on those notes.
+
+### The same drafts again under these rules (2 January 2027; real renders, nobody has listened)
+
+| Draft | Lead over drums, both channels | What `lead_level` did | third_octaves (limit 35) | limiter, dB |
+|---|---|---|---|---|
+| house 99 | +7.8 | nothing | 3.8 | 2.4 |
+| house 100 | +4.8 / +4.9 | nothing (read on mono it stood at +2.8) | 8.3 | 3.8 |
+| Afro house 66 / 100 | singer leads | left alone | 6.8 / 33.8 | 5.0 / 1.5 |
+| amapiano 100 | singer leads | left alone | 31.1 | 0.5 |
+| future rave 66 | +18 to +21 | lead down 12 dB: +6 to +9 | 15.8 -> 26.2 | 0.0 |
+| future rave 99 | +18 to +21 | lead down 12 dB: +6 to +9 | 12.8 -> 31.1 | 0.0 |
+| reggaeton 44 | -5.3 | cuts, lead +4, synth.pluck_bright beside it: +2.1, open fault | 26.6 -> 19.4 | 0.0 |
+
+Bringing the future rave lead down costs tone: the drops lie further from the releases afterwards, still inside the
+limit. The 12 dB is the most one answer takes.
+
+## Reggaeton 44, future rave, and a sound per song (2 January 2027; measured, nobody has listened)
+
+**Reggaeton 44.** The clap carries 66 % of the drop's drum power from 500 Hz to 4 kHz. With only the clap track 4.5 dB
+lower, `lead_level` reaches +3.1 dB rendered (third_octaves 18.4, limit 35). Sent to the reggaeton builder.
+
+**Future rave 66** (same band, parts before the master against their sum; released: the two split remixes):
+
+| 500 Hz to 4 kHz against the whole | Released remixes | Our future rave drops |
+|---|---|---|
+| the tune / our lead | -11 | -4 (7 dB over) |
+| drums | -22 to -23 | -27 to -28 (5 dB under) |
+
+Both are off. Against the 243 releases, the lead alone lies above the 90th percentile of whole mixes, and the drums
+there are only a kick and one snare. The lead down about 7 dB and claps or hats adding about 5 dB would give about
++8 dB over the drums; bringing the lead down 12 dB alone empties the band (the third_octaves rise noted above).
+
+**A sound per song.** `lead_level` takes the synth builder's `tone_sets` choice first among made sounds (partners,
+other sounds) and its pad for the band layer; recordings keep `instrument_fit`'s order, which now lets the song's
+number choose among those within 1.5 points of the best (over songs 66, 99, 100, 41, 95, 123: three different first
+recordings).

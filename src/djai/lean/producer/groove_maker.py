@@ -35,7 +35,8 @@ CREDIT = "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC
 # our style -> the drummers' styles that stand for it (our judgement; the dataset has no club, house, amapiano or Gulf)
 FAMILIES = {"club": ("dance", "pop", "funk"), "house": ("dance", "funk", "soul"), "afro_house": ("afrobeat", "highlife", "afrocuban"),
             "amapiano": ("hiphop", "afrobeat"), "reggaeton": ("latin", "reggae"), "khaleeji": ("afrocuban", "latin")}
-KITS = {"afro_house": "afro"}                   # a style whose kit goes by another name
+AS = {"future_rave": "club"}                    # a style with no drummers of its own takes another's
+KITS = {"afro_house": "afro", "future_rave": "club"}     # a style whose kit goes by another name, or that has none of its own
 # the dataset's notes (a Roland TD-11) -> K kick, S snare, R rim, H closed hat, P pedal, O open hat, D ride, C crash, T tom
 PITCHES = {36: "K", 38: "S", 40: "S", 37: "R", 42: "H", 22: "H", 44: "P", 46: "O", 26: "O", 51: "D", 53: "D", 59: "D",
            49: "C", 52: "C", 55: "C", 57: "C", 43: "T", 45: "T", 47: "T", 48: "T", 50: "T", 58: "T"}
@@ -54,9 +55,9 @@ def _data() -> dict:
 
 
 def _style(style: str) -> tuple:
-    if style not in FAMILIES:
-        raise ValueError(f"style is one of {', '.join(FAMILIES)}, not {style!r}")
-    return FAMILIES[style]
+    if AS.get(style, style) not in FAMILIES:
+        raise ValueError(f"style is one of {', '.join([*FAMILIES, *AS])}, not {style!r}")
+    return FAMILIES[AS.get(style, style)]
 
 
 def bars_of(style: str, fills: bool = False) -> list[dict]:

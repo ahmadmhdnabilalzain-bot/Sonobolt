@@ -111,5 +111,5 @@
   {"kind": "downlifter", "from": 81, "to": 83, "level": -8, "why": "build@73 snare | falling_sweep: falls away after the drop begins"},
   {"kind": "silence", "from": 80, "to": 81, "but": ["voice", "b73 beat kick", "b73 beat clap", "b73 beat hat", "b73 bed", "b73 roll", "b73 sub drop"]}
  ],
- "master": {"lufs": -11.0}
+ "master": {"lufs": -9.0}
 }

@@ -5,7 +5,7 @@ from dataclasses import replace
 
 import pytest
 
-from djai.lean.producer import score, styles
+from djai.lean.producer import score, standards, styles
 
 
 def club() -> dict:
@@ -202,3 +202,24 @@ def test_every_style_asks_for_the_bass_under_the_singer(monkeypatch):
     real = importlib.util.find_spec
     monkeypatch.setattr(importlib.util, "find_spec", lambda n, *a: object() if n.endswith("producer.bass_line") else real(n, *a))
     assert '"bass_line": true' in styles.manual("house")
+
+
+def test_no_style_or_variant_asks_the_master_past_the_one_aim():
+    aim = standards.standard("loudness")["aim"]
+    asked = {(name, variant or ""): styles.style(name, variant).lufs
+             for name in styles.names() for variant in (None, *styles.style(name).variants)}
+    assert not {who: lufs for who, lufs in asked.items() if lufs > aim}     # quieter ones may stay
+
+
+def test_a_style_may_name_the_chord_pattern_a_drop_led_by_voice_or_chops_has(monkeypatch, tmp_path):
+    """The lead's order for house: such a drop always has the song's own chords; instruments' chooser reads the name."""
+    written = (styles.FOLDER / "club.toml").read_text(encoding="utf-8")
+    data = styles.forms.parsed(written)
+    named = data["chords"]["patterns"][0]["name"]
+    assert "body" not in data["chords"]
+    (tmp_path / "club.toml").write_text(written.replace("\n[chords]\n", f'\n[chords]\nbody = "{named}"\n'), encoding="utf-8")
+    monkeypatch.setattr(styles, "FOLDER", tmp_path)
+    assert styles.problems("club") == [] and styles.style("club").chords["body"] == named
+    assert f'led by the voice or its chops always has "{named}"' in styles.manual("club")
+    (tmp_path / "club.toml").write_text(written.replace("\n[chords]\n", '\n[chords]\nbody = "no such"\n'), encoding="utf-8")
+    assert any("chords.body" in wrong for wrong in styles.problems("club"))

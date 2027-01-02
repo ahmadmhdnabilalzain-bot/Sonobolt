@@ -138,6 +138,84 @@ over 5 dB. The master can be told the kick's, snare's and clap's hits (`hits`), 
 the body after it, not the gate's reading): its drum bus clip of -3 took 3 dB of kick and clap attack, the first master
 another 3. No drum chain, drum bus preset or drum finish of this part clips.
 
+## The hole before each kick (DJAI-713): found and measured, nobody has heard it
+
+`python -m djai.lean.producer.devices_room FILE...` reads the 100 ms before each kick of a drop against the drop's own
+average (the gate's drops and kicks). Seven released remixes, read by the lead (numbers only; their low-end shares between
+kick and bass are not known): under 120 Hz -6.5 to +1.7 dB, 120 to 2000 Hz 0 to +2.8, over 2000 Hz -1.9 to +1.9,
+everything -1.8 to +1.0; the gate's attack 3.2 to 10.3 dB.
+
+| Whole song, club example | Attack | Under 120 | 120-2000 | Over 2000 | All | Peak/average | LUFS |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 66 as written | 17.5 | -11.0 | +3.5 | +2.3 | -2.1 | 9.6 | -8.6 |
+| 66, notes held and bass +9 dB | 6.5 | -3.9 | +2.7 | +2.2 | -0.5 | 10.0 | -9.0 |
+| 99 as written | 14.5 | -9.4 | +2.2 | +1.3 | -1.5 | 9.9 | -8.5 |
+| 99, notes held and bass +9 dB | 5.9 | -2.8 | +1.9 | +2.2 | -0.3 | 10.3 | -8.9 |
+
+**Cause:** the kick carried 93 % of everything under 120 Hz and the bass 6 %, and the bass notes ended before the next
+kick. **Proposed** (note length and level are the bass's part): hold each bass note to the next beat and raise the bass
+about 9 dB against today (kick and bass then share the lows about 60 to 40). **Not the cause, one change at a time:**
+ducking depth and release, a hall send, a longer kick. Ducking the bass only under 120 Hz added 0.5 dB of loudness and
+put the first drop's peak over average under 9. No change to this part's presets follows.
+
+**As a reading for the mix engineer:** commit `3154f256` (on main's `f66dff51`: `devices_room.py` and its test).
+`read_file(path, bpm)` for a finished file, `before_kicks(x, spans, kicks)` for a render in memory.
+
+## What of row 8 is proved, and what is not
+
+| Tool | On a made fault, the device | Through a score and a render |
+| --- | --- | --- |
+| keyed dynamic EQ | yes | yes, on a track and on a bus |
+| gate, resonance tamer, width by band | yes | no test; no style or example uses them |
+| moving bus filter | yes | yes since `d05727eb` (below) |
+
+## Buses (the lead's job after row 8): implemented and measured on made parts, nobody has heard it
+
+Commit `d05727eb` (on train 3 `cafc30dc`: `score.py`, `render.py`, `styles.py`, `tests/test_lean_producer_buses.py`).
+
+- A score's bus takes `moves`: `level`, `highpass`, `lowpass`, `width`, applied after its strip. Pan and sends are refused
+  in a plain sentence. A level move takes the tracks' sends with it and counts as written, so the renderer's section levels
+  do not undo it. A filter move is not counted (as on a track).
+- `[drum_bus]`, `[bass_bus]`, `[music_bus]`, `[voice_bus]` in a style file, each `strip = [...]`, replace the desk's own
+  preset on that bus. Amapiano's `[drum_bus]` is used from this commit on. A track the score puts in its own bus is not
+  touched by a table.
+- Measured on stand-in parts: a sweep 20 to 3000 Hz takes the bus's lows down 20 dB a bar before its end and 45 dB in its
+  last bar, and they are back on the bar after; where it snaps open there is no step over the signal's own (commit
+  `21b5c25c`, below). No move and no table: the same samples.
+
+**The build writes one line** (build of bars A to B, drop at B):
+`"buses": {"music": {"tracks": [<music tracks, no kick, no bass>], "moves": {"highpass": [[A, 20], [B, 900, "slow"], [B, 20, "hold"]]}}}`
+
+**The return on the beat** (`21b5c25c`). The fixed filters run over the whole part, so their state is never restarted; the
+way out to the untouched signal is a 25 ms raised-cosine fade that **ends at the beat** (the lead's call: the drop's first
+stroke is whole; until then it ran 5 ms into it). The lows of a held note are gone until 25 ms before the beat and about
+4 dB down over those last 25 ms, which is the price of fading before it; under 35 Hz reads 0.12 of the note.
+Without it a held 55 Hz note came back in under 1 ms: a step 2.9 to 3.9 times the note's own, and a burst under 35 Hz of
+0.1 to 0.4 of the note (the note alone: 0.026). With it: no step, exactly the dry signal from the beat on.
+
+**On a real song** (store song 66, the craft builder's draft, club; music bus = hook, the song under him, chords, bed,
+hook doubling; the line above over bars 63 to 71; **measured with the fade still running 5 ms past the beat**):
+
+| Bar | 63 to 67 | 68 | 69 | 70 | 71 on (drop) |
+| --- | --- | --- | --- | --- | --- |
+| bus under 150 Hz, swept against not | 0.0 to -0.2 dB | -3.5 | -14.4 | -24.7 | 0.0 |
+
+| The drop's first beat | With the fade | Without it |
+| --- | --- | --- |
+| against the unswept bus from 5 ms after the beat | same samples | same samples |
+| under 150 Hz, first 5 ms | -2.5 dB | +14.2 dB |
+| largest step round the beat, of the unswept | 0.94 | 1.04 |
+| peak under 35 Hz round the beat (unswept 0.346) | 0.240 | 0.818 |
+
+Cost: 3.5 s for the move over a 254 s bus; a render of bars 61 to 75 went from 148 to 153 s.
+**What this song does not show:** in the whole mix the lows moved only in bar 70 (-1.0 dB), so most of its low end is
+outside the music bus; and the music bus has very little under 150 Hz in the drop (-65 dBFS, -44 in the build), so the
+return is barely tried by this drop's lows. Nobody has heard it.
+
+**Style settings nobody reads** (`3bd2d721`): `styles.HOLDS` says what each table may hold; anything else is refused by its
+name. A new setting goes into `HOLDS` together with its reader (`tests/test_lean_producer_style_keys.py` fails otherwise).
+On 2 January all 33 style files on the builders' branches passed.
+
 ## On real renders (the club example on store songs 66 and 99): off by default
 
 - **`resonance`** found nothing on the drums, the bass or the whole mix. What it named in the music and voice tracks were

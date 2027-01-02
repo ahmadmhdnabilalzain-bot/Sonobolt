@@ -1,10 +1,13 @@
 """Which styles suit a song, and which variant of one (DJAI-683): our judgement, as rules, on made facts at the edges."""
 import shutil
+import time
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
-from djai.lean.producer import style_rules, styles
+from djai.lean.producer import forms, style_rules, styles
+from test_lean_producer_forms import kind_of_song
 
 
 def names(found):
@@ -232,3 +235,79 @@ def test_styles_that_fit_as_well_as_each_other_share_their_place_and_are_called_
 def test_a_clear_first_is_not_called_tied():
     text = styles.tool({"bpm": 95, "sung_share": 0.7, "energy": 0.6}, mood="flirty, latin")
     assert "\n1. reggaeton" in text and "\n2" in text
+
+
+def test_the_styles_that_suit_are_named_without_planning_a_form(monkeypatch):
+    """One call took over 7 minutes on song 99: it planned every form of three styles to name the three that suit."""
+    def never(*a, **k):
+        raise AssertionError("suits planned a form")
+
+    monkeypatch.setattr(forms, "plan", never)
+    monkeypatch.setattr(forms, "_lay", never)
+    material = kind_of_song("long tune")
+    began = time.monotonic()
+    found = styles.suits(material)
+    assert time.monotonic() - began < 1.0 and len(found["suits"]) == 3
+    assert all(x["form"] == styles.form_order(material, x["name"], x["bpm"])[0] for x in found["suits"])
+
+
+def test_the_drums_are_read_for_the_card_at_a_quarter_of_the_rate(monkeypatch):
+    """The two bands that tell hand drums lie under 3.5 kHz: read at 44.1 kHz they took 3 s of a song's card, at 11 kHz 0.7."""
+    read = []
+    monkeypatch.setattr(styles, "_hand_drums", lambda chooser, x, rate, bpm: (read.append((rate, len(x))), (False, ""))[1])
+    drums = np.zeros((44100 * 4, 2), np.float32)
+    drums[::22050] = 1.0
+    song = SimpleNamespace(audio={"drums": drums}, rate=44100, read=lambda part, a, b: drums[a:b])
+    styles._heard_drums(SimpleNamespace(song=song, parts=["drums"], bpm=120.0))
+    assert read == [(11025, 44100)]
+
+
+def test_the_styles_are_named_from_the_song_s_card_and_no_drum_audio_is_read(monkeypatch):
+    """The card holds tempo, swing, words, phrases; reading the drum stem took 2 to 4 s of a call that must take under 1."""
+    def never(*a, **k):
+        raise AssertionError("suits read the drum audio")
+
+    monkeypatch.setattr(styles, "_heard_drums", never)
+    material = kind_of_song("long tune")
+    material.parts, material.song = ["voice", "drums"], SimpleNamespace(read=never, audio={})
+    material.words = timed(ALIF + LAM)
+    found = styles.suits(material)
+    assert all("hand drums" in x["reason"] and "not read" in x["reason"] for x in found["suits"])
+    object.__setattr__(material, "_heard_drums", (0.9, True, "khaleeji"))   # a draft has read them since
+    assert styles.suits(material) == found
+
+
+def test_a_style_and_form_file_is_parsed_once_while_it_says_the_same(monkeypatch):
+    """One naming of the styles parsed the same files 130 times, over a second of it."""
+    import tomllib
+
+    styles.suits({"bpm": 126})
+    forms.names()
+    parsed, real = [], tomllib.loads
+    monkeypatch.setattr(tomllib, "loads", lambda text: (parsed.append(1), real(text))[1])
+    one = forms.read()
+    one["forms"].clear()                                            # what is handed out is the caller's own
+    styles.suits({"bpm": 126})
+    assert forms.names() and not parsed
+
+
+def heard_song(x, key):
+    """A read song of one part, ``mix``."""
+    song = SimpleNamespace(audio={"mix": x}, rate=44100, read=lambda part, a, b: x[a:b])
+    return SimpleNamespace(bpm=124.0, bars=100, key=key, mode={"kind": "major or minor"}, words=[], phrases=[], song=song,
+                           parts=["voice"])
+
+
+def test_bright_is_a_major_key_or_enough_top_in_the_original():
+    """House's ask, to tell a sung song's piano from its deep kind: major, or 2 to 6 kHz over 5.7 % of the power from 40 Hz."""
+    t = np.arange(44100 * 4) / 44100
+    low = np.stack([np.sin(2 * np.pi * 200 * t)] * 2, 1).astype(np.float32)
+    topped = (low + 0.4 * np.stack([np.sin(2 * np.pi * 3000 * t)] * 2, 1)).astype(np.float32)        # 14 % of the power
+    faint = (low + 0.1 * np.stack([np.sin(2 * np.pi * 3000 * t)] * 2, 1)).astype(np.float32)         # 1 %
+    assert styles.song_facts(heard_song(faint, "C major"))["bright"] is True
+    assert styles.song_facts(heard_song(topped, "A minor"))["bright"] is True
+    assert styles.song_facts(heard_song(faint, "A minor"))["bright"] is False
+    assert styles.song_facts(heard_song(faint, "A minor"), heard=False)["bright"] is None          # the audio is not read
+    assert styles.song_facts(heard_song(faint, "C major"), heard=False)["bright"] is True
+    assert styles.song_facts({"bpm": 120})["bright"] is None and styles.song_facts({"bpm": 120, "bright": True})["bright"] is True
+    assert styles._when_problems("v", {"bright": False}) == [] and styles._when_problems("v", {"bright": "yes"})
