@@ -19,7 +19,8 @@ ours = "the 3 dB of room; one range for all styles but the dance styles' top at 
 source = "releases-measured.json, p10 to p90 of 243 recordings, plus 3 dB"
 # the 243 are mostly pop: seven released club remixes, 68 loud 8 bar blocks (within 2 dB of each file's loudest), hold up to -4.1 dB
 # at 50 Hz and -2.8 dB at 63 Hz (producer/passage.py, read by the lead, 2 January 2027). Seven files: thin evidence.
-dance_styles = ["club", "house", "afro_house", "future_rave", "amapiano"]
+# reggaeton: none of the seven releases is a reggaeton; it takes the dance edges on our judgement that it is played in the same clubs.
+dance_styles = ["club", "house", "afro_house", "future_rave", "amapiano", "reggaeton"]
 dance_high_db = [-4.1, -2.8]      # at passage.CENTRES[0] and [1], 50 and 63 Hz: the edge itself, no room added
 # the same 68 blocks, each file weighted alike: their 5 % point, where it lies under the low edge in use, is that edge for the
 # dance styles. Read because the third drop of store song 99 stood at -22 dB at 1008 Hz with its chords already as loud as the
