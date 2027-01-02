@@ -874,6 +874,7 @@ def beats(monkeypatch, on, edges=lambda song_, part, lo, hi: ([], [], False), cu
     monkeypatch.setattr(voice_loops, "on_beat", lambda song_, a, b: int(a) in on)
     monkeypatch.setattr(voice, "_edges", edges)
     monkeypatch.setattr(voice, "cut_clean", cut_clean)
+    monkeypatch.setattr(voice, "piece_end", lambda song_, a, long, least=0.5: None)
     material = song()
     material.song = SimpleNamespace(audio={"vocals": None}, at=lambda bar: int(bar * 1000))
     material.loops = [{"bar": bar, "bars": 1, "strength": strength, "state": "sure", "where": [bar]}
@@ -1011,7 +1012,8 @@ def read_voice(monkeypatch, clean, hook="played"):
     monkeypatch.setattr(voice, "cut_points", lambda song_: [])
     monkeypatch.setattr(voice, "snap", lambda song_, a, b: (a, b))
     monkeypatch.setattr(voice, "_edges", lambda *a: ([], [], False))
-    monkeypatch.setattr(voice, "cut_clean", lambda song_, a, b: clean(a, b))
+    monkeypatch.setattr(voice, "cut_clean", lambda song_, a, b, fall=False: clean(a, b) or fall)
+    monkeypatch.setattr(voice, "piece_end", lambda song_, a, long, least=0.5: None)
     monkeypatch.setattr(voice_loops, "on_beat", lambda song_, a, b: True)
     monkeypatch.setattr(voice_plan, "song_lines", lambda song_: [{"no": k, "same_as": None, "from": 9 + 3 * k, "to": 11.5 + 3 * k}
                                                                  for k in range(20)])
@@ -1091,6 +1093,53 @@ def test_with_one_short_piece_or_none_a_drop_of_chops_is_as_before(monkeypatch):
     plan = forms.plan(HELD, material, measure=False)
     got = {(a, b) for where, a, b in pieces_placed(plan) if "drop-chops" in where}
     assert got == {(57, 58)}
+
+
+def test_where_two_whole_words_are_not_to_be_had_a_chop_ends_where_a_vowel_falls(monkeypatch):
+    """Rap and held notes leave few gaps: a short piece may stop as its vowel dies away, and the rest of it is silent."""
+    from djai.lean.producer import voice
+
+    material = read_voice(monkeypatch, lambda a, b: (a, b - a) == (27, 0.25))
+    monkeypatch.setattr(voice, "piece_end", lambda song_, a, long, least=0.5: 57.3125004 if (a, long) == (57, 0.5) else None)
+    plan = forms.plan(HELD, material, measure=False)
+    chops = next(s for s in plan["sections"] if s["job"] == "drop-chops")
+    got = {tuple(t["take"]) for t in chops["takes"] if t["part"] == "voice"}
+    assert chops["voice"] == "chops" and got == {(27, 27.25), (57, 57.312)}, got     # never past where voice says it may stop
+
+
+def test_a_chop_of_whole_words_is_taken_before_one_that_ends_in_a_vowel(monkeypatch):
+    """A fall-ended piece loses the consonant that closed its word."""
+    from djai.lean.producer import voice
+
+    material = read_voice(monkeypatch, lambda a, b: (a, b - a) in ((27, 0.25), (57, 0.5)))
+    monkeypatch.setattr(voice, "piece_end", lambda song_, a, long, least=0.5: a + 0.75 * long)
+    plan = forms.plan(HELD, material, measure=False)
+    chops = next(s for s in plan["sections"] if s["job"] == "drop-chops")
+    assert {tuple(t["take"]) for t in chops["takes"] if t["part"] == "voice"} == {(27, 27.25), (57, 57.5)}
+
+
+def test_where_no_whole_word_loop_exists_one_that_ends_in_a_vowel_is_chopped_and_never_past_its_end(monkeypatch):
+    """Song 100 has no one-bar piece between two gaps, and seven that stop where a vowel falls."""
+    from djai.lean.producer import voice
+
+    material = read_voice(monkeypatch, lambda a, b: False)
+    monkeypatch.setattr(voice, "piece_end", lambda song_, a, long, least=0.5: 57.75 if (a, long) == (57, 1) else None)
+    seen = []
+    for name in every_form():
+        plan = forms.plan(name, material, measure=False)
+        seen += [(name, s["name"], *t["take"]) for s in plan["sections"] if s["voice"] in FIGURES for t in s["takes"]
+                 if t["part"] == "voice" and t["take"][1] - t["take"][0] <= 1]
+    assert seen and {x[2] for x in seen} == {57} and max(x[3] for x in seen) == 57.75, sorted({x[2:] for x in seen})
+
+
+def test_a_loop_that_ends_in_a_vowel_sings_from_its_start(monkeypatch):
+    """Songs 100 and 95: the first such bar began with a beat of silence, and the build's stutters of it played nothing."""
+    from djai.lean.producer import voice, voice_loops
+
+    material = read_voice(monkeypatch, lambda a, b: False)
+    monkeypatch.setattr(voice, "piece_end", lambda song_, a, long, least=0.5: a + 0.75 if int(a) == 57 and long == 1 else None)
+    monkeypatch.setattr(voice_loops, "on_beat", lambda song_, a, b: not (a == 57 and b - a < 0.5))   # its word is a beat in
+    assert forms._Song(material).loop == 57.25
 
 
 def test_the_list_of_forms_says_which_of_them_cannot_hold_this_song(monkeypatch):
