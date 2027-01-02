@@ -1578,11 +1578,11 @@ def test_a_thin_third_is_lifted_a_little_on_the_part_that_fills_it_and_the_next_
     got["passages"][0]["tracks"] = {n: {"thirds": thirds(v)} for n, v in (("kick", 0.26), ("pad", 0.26), ("voice", 0.48))}
     fault = {"id": "tone", "region": "2 to 5 kHz", "hz": 4032, "off": -3.0, "value": -29.0, "severity": 3.0, "where": "drop 1"}
     moves = engineer.propose(SECTIONED, [fault], got)
-    assert [m[0] for m in moves] == [("thin", "2 to 5 kHz", "voice")]
-    voice = next(t for t in engineer.apply(SECTIONED, moves)["tracks"] if t["name"] == "voice")
-    assert next(d for d in voice["strip"] if d["kind"] == "eq" and d.get("why") == engineer.MARK)["bands"] == [[4032, 3.0, 0.7]], "3 dB at most"
+    assert [m[0] for m in moves] == [("thin", "2 to 5 kHz", "pad")], "the instrument first, though the singer fills more; never the kick"
     again = engineer.propose(SECTIONED, [fault], got | {"refused": {moves[0][0]}})
-    assert [m[0] for m in again] == [("thin", "2 to 5 kHz", "pad")], "never the kick"
+    assert [m[0] for m in again] == [("thin", "2 to 5 kHz", "voice")], "the singer last"
+    voice = next(t for t in engineer.apply(SECTIONED, again)["tracks"] if t["name"] == "voice")
+    assert next(d for d in voice["strip"] if d["kind"] == "eq" and d.get("why") == engineer.MARK)["bands"] == [[4032, 3.0, 0.7]], "3 dB at most"
     assert engineer.propose(SECTIONED, [fault | {"hz": 63, "region": "50 to 100 Hz"}], got) == [], "the low end is never boosted"
 
 
@@ -1591,3 +1591,31 @@ def test_the_score_s_why_says_what_was_changed_not_what_was_refused():
     assert any(n.startswith("not kept") for n in got["notes"]), "something was refused on this one"
     why = got["score"]["master"]["why"]
     assert "not kept" not in why and "round 1:" in why
+
+
+def test_the_chords_give_way_under_the_singer_where_they_cover_him():
+    got = _got([_drop("drop 1", -9.0), _drop("drop 2", -9.0)])
+    got["passages"][0]["tracks"] = {"kick": {"voice band": 5.0}, "pad": {"voice band": 0.6}, "voice": {"voice band": 1.0}}
+    got["passages"][1]["tracks"] = {"kick": {"voice band": 5.0}, "pad": {"voice band": 0.6}}          # nobody sings here
+    moves = engineer.voice_room(SECTIONED, got)
+    changed = engineer.apply(SECTIONED, moves)
+    pad = next(t for t in changed["tracks"] if t["name"] == "pad")
+    duck = next(d for d in pad["strip"] if d["kind"] == "dynamic_eq")
+    assert (duck["hz"], duck["top_hz"], duck["key"]) == (1000.0, 5000.0, "voice") and duck["range_db"] == 3.0
+    assert "strip" not in next(t for t in changed["tracks"] if t["name"] == "kick")
+    got["passages"][0]["tracks"]["pad"] = {"voice band": 0.1}
+    assert engineer.voice_room(SECTIONED, got) == [], "what covers little of him stays as it is"
+    assert engineer.voice_room(changed, _got([_drop("drop 1", -9.0) | {"tracks": {"pad": {"voice band": 0.6}, "voice": {"voice band": 1.0}}}])) == [], "once"
+
+
+def test_the_loop_stops_when_two_kept_rounds_in_a_row_bring_little(monkeypatch):
+    move = lambda i: (("tone", str(i)), 1.0, f"m{i}", lambda s, m=i: s.setdefault("marks", []).append(m))
+    monkeypatch.setattr(engineer, "propose", lambda score, faults, got: [move(len(score.get("marks", [])))])
+    monkeypatch.setattr(standards, "judge", lambda s, got: [{"id": "tone", "where": "drop 1",
+                                                            "severity": [9.0, 6.0, 5.9, 5.8, 3.0, 1.0][len(s.get("marks", []))]}])
+    monkeypatch.setattr(standards, "penalty", lambda faults: sum(f["severity"] for f in faults))
+    monkeypatch.setattr(standards, "line", lambda f: "")
+    monkeypatch.setattr(engineer, "figures", lambda s, got, rendered: {})
+    got = engineer.improve(copy.deepcopy(SCORE), _material(harsh_db=12.0), rounds=8, render_it=lambda s, m: _desk(copy.deepcopy(SCORE), m))
+    assert got["score"]["marks"] == [0, 1, 2], "9 -> 6, then 0.1 and 0.1: stopped"
+    assert "after each kept round: 6, 5.9, 5.8" in got["report"]

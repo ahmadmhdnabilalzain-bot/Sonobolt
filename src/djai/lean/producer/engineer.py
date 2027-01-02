@@ -48,6 +48,8 @@ FLOOR_CLIP_DB = 3.0                          # or the drum bus clipped this much
 SUSTAIN_UP_DB, SUSTAIN_DUCK_DB = 1.5, 5.0    # what sustains, up where too little stands between the kicks, ducked this deep
 CLEAR_LEAST = 0.50                     # a singer brought down from far over the drums stays at least this clear (the lead)
 THIN_OVER_HZ, THIN_SHARE, THIN_MOST_DB = 900, 0.2, 3.0    # what a thin third may be lifted from, who may, how far
+VOICE_MARK, ROOM_SHARE, ROOM_DB_SUNG = "engineer voice", 0.25, 3.0   # what covers the singer in a drop, and how far it gives way
+GAIN_LEAST, CLEAR_GAIN = 0.3, 0.01       # two kept rounds in a row under this much stop the loop; a room-making step must gain this
 VOICE_MOST_DB = 6.0                    # the most the singer comes up in one step where he leads under the drums
 VOICE_PASSES = 2                       # a level move eases in, so one step can fall short of the near edge: one more
 LOW_ROOM_HZ, LOW_ROOM_DB, LOW_CUT_MOST_DB = 110.0, 4.0, 3.0   # the bass under the kick; the most off one low part
@@ -526,6 +528,34 @@ def floor_first(score: dict, faults: list, roles: dict) -> list[tuple]:
              lambda s, v=new: s.setdefault("master", {}).update(lufs=v))]
 
 
+def voice_room(score: dict, got: dict) -> list[tuple]:
+    """In a drop the singer sings in, chords and pads that hold much of his 1 to 5 kHz give way there while he sings. Moves as
+    ``propose`` gives them; [] where nothing covers him or that is done."""
+    roles, found, key = got.get("roles", {}), set(), None
+    for p in got.get("passages", []):
+        if p["kind"] != "drop":
+            continue
+        sung = {n: t.get("voice band", 0.0) for n, t in p["tracks"].items() if roles[n] == "voice"}
+        if sum(sung.values()) <= 0:
+            continue
+        key = key or max(sung, key=sung.get)
+        found |= {n for n, t in p["tracks"].items()
+                  if roles[n] in ("chords", "texture") and t.get("voice band", 0.0) >= ROOM_SHARE * sum(sung.values())}
+    names = sorted(n for n in found if not any(d.get("why") == VOICE_MARK for d in _track(score, n).get("strip") or []))
+    if not names:
+        return []
+
+    def change(s, names=tuple(names), key=key):
+        for n in names:
+            _device(s, n, roles[n], "eq")                   # writes the usual chain out where there is none
+            _track(s, n)["strip"].append({"kind": "dynamic_eq", "why": VOICE_MARK, "shape": "band", "hz": 1000.0, "top_hz": 5000.0,
+                                          "range_db": ROOM_DB_SUNG, "ratio": 4.0, "threshold_db": -18.0, "attack_ms": 5.0,
+                                          "release_ms": 150.0, "key": key})
+
+    return [("room for the singer", 1.0, f"{', '.join(names)}: 1 to 5 kHz give way {ROOM_DB_SUNG:g} dB while {key} sings "
+             "(they covered him)", change)]
+
+
 def voice_first(score: dict, faults: list, got: dict) -> list[tuple]:
     """Where the singer (his chops too) leads a drop and sits under the drums, that is the first job, before any other move:
     up by what is missing to the near edge, ``VOICE_MOST_DB`` at most and never so far that his loudest bar passes the far
@@ -584,7 +614,7 @@ def _thin_move(score: dict, f: dict, p: dict | None, roles: dict, got: dict, add
     power = {n: 10 ** (t["thirds"][third] / 10) for n, t in p["tracks"].items() if "thirds" in t}
     total = sum(power.values())
     names = sorted((n for n in power if roles[n] not in (*standards.GROUPS["drums"], "bass", "fx") and power[n] >= THIN_SHARE * total),
-                   key=lambda n: -power[n])
+                   key=lambda n: (roles[n] == "voice", -power[n]))                        # the instruments first, the singer last
     one = next((n for n in names if ("thin", f["region"], n) not in got.get("refused", ())), None)
     if not one or total <= 0:
         return
@@ -825,6 +855,11 @@ def _by_kind(trial: list) -> list[list]:
         groups.setdefault(_kind(move[0]), []).append(move)
     rank = lambda kind: next((i for i, kinds in enumerate(SAFEST) if kind in kinds), SAFEST.index(()))
     return [groups[k] for k in sorted(groups, key=rank)]
+
+
+def _slow(weights: list) -> bool:
+    """Whether the last two kept rounds each took under ``GAIN_LEAST`` off the weight: more rounds are not worth their time."""
+    return len(weights) > 2 and weights[-3] - weights[-2] < GAIN_LEAST and weights[-2] - weights[-1] < GAIN_LEAST
 
 
 def _kind(key) -> str:
@@ -1219,6 +1254,18 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, fi
         told += [f"round {len(weights) - 1}: {note}" for _, _, note, _ in down]
         if (loud := got.get("five", {}).get("loudest 8 bars")) is not None:       # the floor's price is paid: from here on
             start_got = {**start_got, "five": {**start_got.get("five", {}), "loudest 8 bars": loud}}
+    if used < trials and got.get("five", {}).get("singer clarity") is not None and (room := voice_room(score, got)):   # covers first
+        used += 1
+        changed = apply(score, room)
+        new_got, new_faults, new_rendered = look(changed)
+        gain = (new_got["five"].get("singer clarity") or 0.0) - (got["five"].get("singer clarity") or 0.0)
+        if why := cost(new_got, new_faults) or ", ".join(sorted({f["id"] for f in _floors_broken(faults, new_faults)})):
+            told.append(f"not kept: room under the singer would have cost {why}")
+        elif gain >= CLEAR_GAIN and standards.penalty(new_faults) <= weights[-1]:
+            score, got, faults, rendered = changed, new_got, new_faults, new_rendered
+            weights.append(standards.penalty(faults))
+            history.append(score)
+            told += [f"round {len(weights) - 1}: {note}, clarity {gain:+.2f}" for _, _, note, _ in room]
     for _ in range(VOICE_PASSES):                        # the singer who leads, before everything else
         if used >= trials or not (lift := voice_first(score, faults, got)):
             break
@@ -1316,9 +1363,9 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, fi
                 history.append(score)
                 told += [f"round {len(weights) - 1}: {note}" for _, _, note, _ in trial]
                 settled = True
-                if not split:                        # the groups still waiting are tried on this one, each once
+                if not split or _slow(weights):      # the groups still waiting are tried on this one, each once
                     break
-        if not settled and not costly:
+        if (not settled and not costly) or _slow(weights):
             break
     cap = standards.standard("limiting")["high"]
     while used < rounds and (over := (got["master"].get("max_limiting_db") or 0.0) - cap) > 0:
@@ -1404,7 +1451,7 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, fi
             weights.append(standards.penalty(faults))
             told += [f"last: {line}" for line in said]
     report = "\n".join([f"standards: weight {weights[0]:g} -> {weights[-1]:g} in {len(weights) - 1} kept round(s). Measured, not heard.",
-                        *told, f"still off ({len(faults)}):", *map(standards.line, faults), *standards.notes(got)])
+                        "after each kept round: " + ", ".join(f"{w:.3g}" for w in weights[1:]), *told, f"still off ({len(faults)}):", *map(standards.line, faults), *standards.notes(got)])
     if told:
         score = copy.deepcopy(score)
         score.setdefault("master", {})["why"] = "; ".join(n for n in told if not n.startswith(("not kept", "remark")))
