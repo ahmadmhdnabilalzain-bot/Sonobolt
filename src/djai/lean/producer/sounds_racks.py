@@ -33,7 +33,7 @@ RACKS: dict[str, Rack] = {}
 
 SURGE = surge_door.ready()
 # the level trim of a rack whose layers are the newer ones
-NEWER_TRIM = {"festival_lead": 4.1, "wide_pluck": 5.6, "pluck_wood_soft": 6.2, "deep_chord": 0.4, "supersaw_wall": 4.8}
+NEWER_TRIM = {"festival_lead": 5.3, "wide_pluck": 6.7, "pluck_wood_soft": 6.3, "deep_chord": 0.4, "supersaw_wall": 4.8}
 
 
 def _rack(name: str, kind: str, role: str, words: str, layers: tuple, low: float = 0.0, high: float = 127.0, chain: tuple = (),
@@ -43,9 +43,9 @@ def _rack(name: str, kind: str, role: str, words: str, layers: tuple, low: float
 
 
 # ---- leads ------------------------------------------------------------------------------------------------------------
-_rack("festival_lead", "notes", "lead", "Festival lead: a wide stacked saw lead with a short pluck on the attack, in a plate; the main hook of a drop.",
+_rack("festival_lead", "notes", "lead", "Festival lead: a wide stacked saw lead, its octave below and a short pluck on the attack, in a plate; the main hook of a drop.",
       (L("lead.supersaw"), L("pluck.festival", db=-6), L("lead.supersaw", octave=-1, db=-9, values={"width": 0.35, "bright": 0.4})), 60, 84, PLATE,
-      newer=(L("lead.club"), L("pluck.pop", db=-6)))
+      newer=(L("lead.club"), L("pluck.pop", db=-6), L("chords.wide", octave=-1, db=-11, values={"width": 0.3, "brightness": 0.4})))
 _rack("wide_pluck", "notes", "lead", "Wide pluck: a bright pluck, a thin octave above and a wooden mallet under it, spread by chorus; hooks and arps.",
       (L("pluck.festival"), L("lead.pluck", octave=1, db=-9), L("mallet.made_marimba", db=-10)), 55, 84, WIDE,
       newer=(L("pluck.pop"), L("pluck.pop", octave=1, db=-9), L("mallet.made_marimba", db=-10)))

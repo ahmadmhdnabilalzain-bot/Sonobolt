@@ -17,6 +17,8 @@ import tomllib
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+import numpy as np
+
 from . import score as score_rules
 
 FILE = Path(__file__).parent / "forms.toml"
@@ -26,6 +28,7 @@ VOICES = ("none", "verses", "more", "hook-lines", "chops", "loop")
 LENGTHS = ("radio", "full", "extended")
 PLAYS = (*score_rules.ROLES, "chops")
 LINES_KEPT, LONGER_BY, LONGEST_MORE = 0.7, 4, 48
+BUILD_LEAST = 8                             # bars: the owner's least for a build (1 January 2027)
 BREATH_REACH = 2.0                          # bars a stretch of singing may grow to end at a breath
 VOICE_PARTS = ("voice", "lead", "backing")
 
@@ -87,6 +90,8 @@ def problems(data: dict | None = None) -> list[str]:
                 out.append(f"{here}: bars 1 to 64 and energy 0 to 1")
             if not set(s.get("plays") or ["?"]) <= set(PLAYS) or not set(s.get("leaves", [])) <= set(PLAYS):
                 out.append(f"{here}: plays and leaves are of {', '.join(PLAYS)}")
+            if job == "build" and isinstance(s.get("bars"), int) and s["bars"] < BUILD_LEAST:
+                out.append(f"{here}: a build is of {BUILD_LEAST} bars or more")
             bare = job not in ("mix-in", "mix-out", "intro", "outro", "build")
             if bare and (s.get("voice") != "none" or "kick" in s.get("plays", [])) and "bass" not in s.get("plays", []) and not s.get("why"):
                 out.append(f"{here}: sung or beaten with no bass; add \"bass\" or say \"why\"")
@@ -140,7 +145,7 @@ def _frac(bar: float) -> float:
 
 
 def _take(part: str, a: float, b: float, at: float) -> dict:
-    tidy = [int(x) if abs(x - round(x)) < 1e-6 else round(x, 3) for x in (a, b, at)]
+    tidy = [int(round(x)) if abs(x - round(x)) < 1e-6 else round(x, 3) for x in (a, b, at)]
     return {"part": part, "take": tidy[:2], "at": tidy[2]}
 
 
@@ -161,10 +166,43 @@ class _Song:
                        key=lambda x: (x.get("strength", 0) <= 0, not x.get("clean_start"), not x.get("clean_end"), -x.get("strength", 0)))
         self.loop = loops[0]["bar"] if loops else (self.chorus[0][0] if self.chorus else None)
         self.breaths: list[float] = []
+        self.pauses: list[float] = []           # every place where nothing is heard: where a take may begin or end
+        self.cut_anyway: list[str] = []
+        self.heard = getattr(getattr(material, "song", None), "audio", None) is not None          # the voice itself can be read
         if getattr(material, "song", None) is not None:
             from . import voice
 
             self.breaths = voice.cut_points(material.song)
+            self.pauses = sorted({*self.breaths, *(_pauses(material.song) if self.heard else [])})
+
+    def clean(self, bar: float, side: str) -> bool:
+        """Does a take that ``side`` ("starts" or "ends") at song ``bar`` cut no singing? The studio's own reading of it."""
+        if not self.heard:
+            return True
+        from . import voice
+
+        frame = int(round(self.material.song.at(bar)))
+        lo, hi = (frame, frame + voice.RATE) if side == "starts" else (max(frame - voice.RATE, 0), frame)
+        return not any(f" {side} " in note for note in voice._edges(self.material.song, "voice", lo, hi)[1])
+
+    def edges(self, a: float, b: float, at: float, low: float, high: float) -> tuple[float, float, float]:
+        """``(a, b, at)`` with an end that falls in singing moved to the nearest pause, the take staying in its place in the
+        bar and inside remix bars ``low`` to ``high``; where no pause serves, it is left and said in the plan's notes."""
+        for side in ("starts", "ends"):
+            edge = a if side == "starts" else b
+            if self.clean(edge, side):
+                continue
+            fits = (lambda x: x < b - 0.5 and at + x - a >= low - 1e-9) if side == "starts" else (
+                lambda x: x > a + 0.5 and at + x - a <= high + 1e-9)
+            found = next((x for x in sorted(self.pauses, key=lambda x: abs(x - edge)) if fits(x) and self.clean(x, side)), None)
+            if found is None:
+                self.cut_anyway.append(f"the singing runs through: the take of song bars {a:g} to {b:g} {side} inside it "
+                                       "(a longer section, or other bars, would avoid it)")
+            elif side == "starts":
+                a, at = found, at + found - a
+            else:
+                b = found
+        return a, b, at
 
     def snap(self, a: float, b: float) -> tuple[float, float]:
         """``(a, b)`` with an end that falls in singing moved to the nearest breath; as given where the voice is not read."""
@@ -182,6 +220,20 @@ class _Song:
         """The breath nearest ``bar`` between ``low`` and ``high``, else ``bar``."""
         near = [x for x in self.breaths if low <= x <= high]
         return min(near, key=lambda x: abs(x - bar)) if near else bar
+
+
+def _pauses(song) -> list[float]:
+    """Song bars inside every stretch of 80 ms or more where the voice is not heard: its two ends and its middle."""
+    from . import voice
+
+    quiet, out = voice.hush(voice._kept(song, "voice")[0], voice.PAUSE_DB), []
+    hop, bar = 0.01 * voice.RATE, 4 * 60.0 * voice.RATE / song.bpm
+    edges = np.flatnonzero(np.diff(np.concatenate(([0], quiet.astype(int), [0]))))
+    for a, b in zip(edges[::2], edges[1::2]):
+        if b - a >= 8:
+            for frame in ((a + 4) * hop, (a + b) / 2 * hop, (b - 4) * hop):
+                out.append(round(float((frame - song.beat0) / bar + 1), 3))
+    return out
 
 
 def _words(song: _Song) -> list[list[float]]:
@@ -217,7 +269,11 @@ def _fill(song: _Song, queue: list, first: int, last: int) -> list[dict]:
             queue.pop(0)
         else:                                               # cut at the last breath that fits
             ends = [x for x in song.breaths if a + 1 <= x <= a + room] or [y for _, y in song.phrases if a + 1 <= y <= a + room]
-            cut = max(ends, default=a + room)
+            whole = [x for x in ends if song.clean(x, "ends")] or [x for x in song.pauses if a + 1 <= x <= a + room
+                                                                   and song.clean(x, "ends")]
+            if not whole and takes:
+                break                                       # no line is begun that cannot be finished: it waits for room
+            cut = max(whole or ends, default=a + room)
             start = min([x for x, y in song.phrases if y > cut + 0.25 and x >= cut - 0.25], default=cut)
             queue[0] = [max([x for x in song.breaths if cut <= x <= start + 0.25], default=start), b]
             b, last = cut, free                             # the section is full
@@ -226,6 +282,8 @@ def _fill(song: _Song, queue: list, first: int, last: int) -> list[dict]:
         x, y = song.snap(a, b)
         if x >= (takes[-1]["take"][1] if takes else 0) and (at - _frac(a)) + _frac(x) + (y - x) <= end_ + 1e-9:
             a, b, at = x, y, at - _frac(a) + _frac(x)
+        before = takes[-1]["at"] + takes[-1]["take"][1] - takes[-1]["take"][0] if takes else first
+        a, b, at = song.edges(a, b, at, before, end_)
         takes.append(_take("voice", a, b, at))
         free = math.ceil(at + b - a - 1e-6)
     return takes
@@ -237,9 +295,9 @@ def _under(song: _Song, takes: list[dict], s: Section, first: int, last: int) ->
     part = next((p for p in ("melody", "music") if p in song.material.parts), None)
     if part is None:
         return []
-    voice = [t for t in takes if t["part"] == "voice"]
+    voice = sorted((t for t in takes if t["part"] == "voice"), key=lambda t: t["at"])
     if voice and s.voice not in ("loop", "chops"):
-        return [{**t, "part": part} for t in voice]
+        return _through(song, part, voice, first, last)
     if song.hook is not None:
         a, size = song.hook.from_, song.hook.bars
     elif song.chorus:
@@ -247,6 +305,32 @@ def _under(song: _Song, takes: list[dict], s: Section, first: int, last: int) ->
     else:
         return []
     return [_take(part, a, a + min(size, last - at), at) for at in range(first, last, size)]
+
+
+def _through(song: _Song, part: str, voice: list[dict], first: int, last: int) -> list[dict]:
+    """The song's instruments under the singer's takes and on between them, so that no hole opens where the singer waits:
+    the same song bars as each take; before the first one the bars that lead into it, after a take the bars that follow it."""
+    out, free = [], first
+    for t in voice:
+        a, b, at = *t["take"], t["at"]
+        if at - free > 1e-6:
+            if not out and a - (at - free) >= 1:
+                out.append(_take(part, a - (at - free), a, free))
+            elif out:
+                _on(out, song, part, free, at)
+        out.append({**t, "part": part})
+        free = at + b - a
+    if out and last - free > 1e-6:
+        _on(out, song, part, free, last)
+    return out
+
+
+def _on(out: list[dict], song: _Song, part: str, free: float, to: float) -> None:
+    """The last take's song running on from remix bar ``free`` to ``to``."""
+    b = out[-1]["take"][1]
+    size = min(to - free, song.bars + 1 - b)
+    if size > 1e-6:
+        out.append(_take(part, b, b + size, free))
 
 
 def _sing(song: _Song, sections: list[Section]) -> tuple[list[list[dict]], bool]:
@@ -270,7 +354,8 @@ def _sing(song: _Song, sections: list[Section]) -> tuple[list[list[dict]], bool]
             a, z = song.snap(*song.chorus[chorus_at % len(song.chorus)])
             chorus_at += 1
             b = min(a + s.bars - _frac(a), z)
-            takes.append(_take("voice", a, b, first + _frac(a)))
+            a, b, at = song.edges(a, b, first + _frac(a), first, last)
+            takes.append(_take("voice", a, b, at))
         elif voice in ("chops", "loop") and song.loop is not None:
             a = song.loop
             if voice == "chops":
@@ -304,6 +389,7 @@ def plan(name: str, material, length: str | None = None, bpm: float | None = Non
         k = verses[(longer // LONGER_BY) % len(verses)]
         sections[k] = replace(sections[k], bars=sections[k].bars + LONGER_BY)
         longer += LONGER_BY
+        song.cut_anyway.clear()
         takes, over = _sing(song, sections)
     if song.hook is None:
         notes.append("a sung hook (no played figure was read): the hook sections take the singer's best line")
@@ -311,6 +397,7 @@ def plan(name: str, material, length: str | None = None, bpm: float | None = Non
         notes.append(f"the sung sections are {longer} bars longer than the form's, to keep {LINES_KEPT:.0%} of the lines")
     if share is not None and share < LINES_KEPT:
         notes.append(f"only {share:.0%} of the distinct lines stay: lengthen a sung section")
+    notes += dict.fromkeys(song.cut_anyway)
     bpm = bpm or made.bpm
     out, at, counts = [], 1, {}
     for s, mine in zip(sections, takes):
@@ -339,8 +426,8 @@ def tool(material, name: str = "", length: str = "", bpm: float = 0) -> str:
     p = plan(name, material, length or None, bpm or None)
     kept = "" if p["kept"] is None else f", keeps {p['kept']:.0%} of the distinct lines"
     out = [f"FORM \"{name}\", {p['length']}: {p['bars']} bars, {p['seconds'] // 60}:{p['seconds'] % 60:02d} at {p['bpm']:g} BPM{kept}"]
-    out.append('The bass: write "bass_line": true in the score (the song\'s own line, lighter under the singer than in the drops, '
-               "gone only in the last bar or two before a drop).")
+    out.append('The bass: write "bass_line": true in the score (the song\'s own line, lighter under the singer than in the drops; '
+               "where it leaves before a drop is yours to choose, and a second build chooses differently).")
     out += [f"note: {x}" for x in p["notes"]]
     for s in p["sections"]:
         head = f"bars {s['from']}-{s['to']} {s['name']} (kind {s['kind']}, energy {s['energy']:g}): {', '.join(s['plays'])}"

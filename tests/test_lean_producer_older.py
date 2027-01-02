@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import dataclasses
 
-from djai.lean.producer import score, sound_registry
+from djai.lean.producer import render_cache, score, sound_registry, surge_door
 
 
 def _with(ready: bool, monkeypatch):
@@ -33,3 +33,13 @@ def test_without_surge_the_list_says_so_and_a_score_is_told_why(monkeypatch):
     assert sound_registry.current("lead.pluck") == "lead.pluck" and "lead.club" in sound_registry.without_surge()
     said = score._away(every["chords.wide"])
     assert "Surge XT" in said and "setup_surge.sh" in said and "'chords.supersaw'" in said
+
+
+def test_a_track_kept_from_a_machine_without_surge_is_not_played_where_surge_is(monkeypatch):
+    seen = set()
+    for there in (True, False):
+        monkeypatch.setattr(surge_door, "ready", lambda there=there: there)
+        render_cache.fingerprint.cache_clear()
+        seen.add(render_cache.fingerprint())
+    render_cache.fingerprint.cache_clear()
+    assert len(seen) == 2

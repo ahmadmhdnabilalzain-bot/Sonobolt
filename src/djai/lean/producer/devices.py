@@ -80,6 +80,11 @@ class Chain(Strip):
     def apply(self, x):
         return self.through(x)
 
+    def said(self) -> str:
+        """The steps' sentences, in order; a step that changed nothing is left out."""
+        done = [d.said() for d in self.set["steps"] if d.changed] if self.changed else []
+        return " Then ".join(done) if done else f"{self.kind} changed nothing"
+
 
 class Parallel(Chain):
     kind = "parallel"
@@ -94,6 +99,11 @@ class Parallel(Chain):
         if s["level_db"] <= -96 or not s["steps"]:
             return dry
         return dry + self.through(x) * float(gain(s["level_db"]))
+
+    def said(self) -> str:
+        if not self.changed:
+            return "parallel changed nothing"
+        return f"parallel: a copy at {self.set['level_db']:g} dB beside the sound, worked so: {super().said()}"
 
 
 KINDS: dict[str, type[Strip]] = {c.kind: c for c in (

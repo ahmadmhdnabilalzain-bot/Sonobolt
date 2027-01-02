@@ -56,13 +56,17 @@ TOPS = {
 # set until the beat's 2.5 to 5 kHz came to about 3 to 4 dB over a measured remix's drums, from 6 (drum_judge); nobody has heard it
 LEVELS = {"kick": 0, "clap": -15, "hat": -5, "openhat": -5, "shaker": -9, "ride": -6, "perc": -5}
 
-# ---- what differs from club (the second listening test: house was harsh and muddy, Afro house dry, clicky and the same
-# ---- hit again and again, both with hats without air; club passed and stays as it was)
+# ---- what differs from the base, by measurement against released beats (no listening verdict on drums counts: the
+# listening model could not tell good kits from bad ones)
+# dB a style's kick is cut by around 260 Hz ("dip_db"). Released range of the kick's low middle: not known, n=1 (set 1's
+# kick, split out; in other released remixes the splitter puts the kick's lows with the bass). So no style is cut.
+DIP_DB: dict[str, float] = {}
 KNOCK_BELOW = {"house": 700, "afro": 700}       # Hz: the recorded bass drum's beater knock is kept under this
 VARIED = ("afro",)                              # the kick's length, click and level differ a little from hit to hit
 ROUNDS = ((1.0, 0.0, 0.0), (0.9, 0.05, -0.8), (1.06, -0.05, -0.4))    # three in turn: length, click added, dB
-HAT_AIR = {"house": 1.0, "afro": 1.0}           # lift of hats and shaker over 6 kHz (0 to 1), their tips rounded off
-LEVELS_BY = {"house": {"hat": 4, "openhat": 4, "shaker": 0}, "afro": {"hat": 3, "openhat": 3, "shaker": -1}}
+HAT_AIR = {"club": 1.0, "house": 1.0, "afro": 1.0}     # lift of hats and shaker over 6 kHz (0 to 1), their tips rounded off
+LEVELS_BY = {"club": {"hat": 1, "openhat": 1, "shaker": -3}, "house": {"hat": 4, "openhat": 4, "shaker": 0},
+             "afro": {"hat": 3, "openhat": 3, "shaker": -1}}
 
 
 def levels(style: str) -> dict:

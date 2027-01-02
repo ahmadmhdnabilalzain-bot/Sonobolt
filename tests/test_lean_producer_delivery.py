@@ -14,6 +14,7 @@ import soundfile as sf
 pytest.importorskip("djai.lean.producer.render", reason="the delivery stands on the material reader and the renderer")
 
 from djai.lean.producer import delivery, render, sound_registry
+from djai.lean.producer import score as score_of_remix
 
 RATE, BPM, BARS, BEAT0 = 44100, 100.0, 10, 13230
 
@@ -86,7 +87,9 @@ NAME = {"sung": "sung"}                 # what the material reader calls the lin
 def whole(the_score, material):
     key = json.dumps(the_score, sort_keys=True)
     if key not in WHOLE:
-        WHOLE[key] = render.render(the_score, material)
+        with pytest.MonkeyPatch.context() as patch:          # ``score.check`` refuses a wrong key before any render: these
+            patch.setattr(score_of_remix, "singer_key", lambda *a: ([], None))      # tests look at the delivery's own refusal
+            WHOLE[key] = render.render(the_score, material)
     return WHOLE[key]
 
 

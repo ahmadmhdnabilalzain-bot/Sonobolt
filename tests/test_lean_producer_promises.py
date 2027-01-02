@@ -617,22 +617,26 @@ def _song_of(style=None, **more):
     return sheet(*tracks, **({"style": style} if style else {}), **more)
 
 
+def _loud_as_promised(got, asked):
+    """The mix (its loudest 8 bars) is within 1 dB of the loudness asked, or the report names the floor that held it and by
+    how much. Returns whether it was reached."""
+    loud, m = measure(got.mix, RATE, BPM)[0], got.report["master"]
+    reached = abs(loud - asked) <= 1.0
+    if not reached:
+        assert loud < asked
+        assert m["held_back"]["by"] and m["held_back"]["db"] == pytest.approx(asked - loud, abs=0.2)
+        assert any(w.startswith("master:") and m["held_back"]["by"] in w for w in got.report["warnings"])
+    return reached
+
+
 @pytest.mark.parametrize("style", ["house", "amapiano"])
-def test_the_master_reaches_the_loudness_of_the_style_or_of_the_score(play, style):
+def test_the_master_reaches_the_loudness_asked_or_says_what_held_it_back(play, style):
+    """The promise as the lead set it on 1 January 2027: loudness gives way, not the hits."""
     own = styles.style(style).lufs
-
-    def drop(score, asked):   # the loudness asked is that of the loudest 8 bars, not of the whole
-        got = play(score)
-        heard = measure(got.mix, RATE, BPM)[0]
-        if heard < asked - 0.8:          # loudness gives way, not the hits (DJAI-713): short of what was asked only when said
-            assert not got.report["master"]["reached"]
-            assert any(w.startswith(f"master: asked {asked:.1f} LUFS") for w in got.report["warnings"]), got.report["warnings"]
-        assert heard < asked + 0.8
-        return heard
-
-    drop(_song_of(style), own)
-    assert drop(_song_of(style, master={"lufs": -13}), -13) == pytest.approx(-13, abs=0.8)
-    assert abs(own + 13) > 2
+    _loud_as_promised(play(_song_of(style)), own)
+    assert _loud_as_promised(play(_song_of(style, master={"lufs": -13.5})), -13.5)          # within reach: reached
+    assert not _loud_as_promised(play(_song_of(style, master={"lufs": -6})), -6)            # out of reach: said why
+    assert abs(own + 13.5) > 2
 
 
 def test_the_variant_of_a_style_is_played(play):
