@@ -1408,8 +1408,9 @@ def old_heard(raw_take: np.ndarray, raw_drums: np.ndarray, in_mix: np.ndarray, m
     At each hit of the drum part the leftover is compared with everything else in the mix, over the third octaves the hit lives in
     (within 10 dB of its strongest) and something of it is left, taken together. ``{"state": "ok" | "unsure" | "fault" | "not read", "read", "over", "worst_db", "first_s",
     "at"}``: hits read; hits from ``HEARD_REFUSE_DB`` on; the loudest against the rest; where the first refusing run or else the
-    loudest hit is, in seconds of ``in_mix``; the places of the hits that are over."""
-    none = {"read": 0, "over": 0, "worst_db": None, "first_s": None, "at": []}
+    loudest hit is, in seconds of ``in_mix``; the places of the hits that are over. ``"hits"``: ``[{"s", "db", "hz"}]``, each hit
+    within 3 dB of that or over, its margin and the third octaves something of it is left in (``hits_out`` cuts there)."""
+    none = {"read": 0, "over": 0, "worst_db": None, "first_s": None, "at": [], "hits": []}
     take = raw_take[:, None] if raw_take.ndim == 1 else raw_take
     strikes = (_strikes(raw_drums, rate) * rate).astype(int)
     strikes = strikes[strikes < min(len(take), len(raw_drums))]
@@ -1449,8 +1450,10 @@ def old_heard(raw_take: np.ndarray, raw_drums: np.ndarray, in_mix: np.ndarray, m
     worst = int(np.argmax(margin))
     state = FAULT if run is not None else UNSURE if margin[worst] >= HEARD_REMARK_DB else OK
     first = run if run is not None else seconds[worst] if state == UNSURE else None
+    hits = [{"s": round(float(seconds[i]), 3), "db": round(float(margin[i]), 1), "hz": [round(float(f), 1) for f in HEARD_BANDS[there_is[i]]]}
+            for i in np.flatnonzero(margin >= HEARD_REFUSE_DB - 3)]
     return {"state": state, "read": len(at), "over": len(over), "worst_db": round(max(float(margin[worst]), -99.0), 1),
-            "first_s": None if first is None else float(first), "at": [round(float(x), 3) for x in seconds[over]]}
+            "first_s": None if first is None else float(first), "at": [round(float(x), 3) for x in seconds[over]], "hits": hits}
 
 
 def _judged(material, part: str, a: float, b: float, filters: list, played: list, bpm: float) -> dict:

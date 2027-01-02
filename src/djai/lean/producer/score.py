@@ -108,7 +108,7 @@ import math
 import re
 
 from ..booth import fx_registry
-from . import doubling, sound_registry, value_moves
+from . import doubling, hits_out, sound_registry, value_moves
 
 KINDS = ("intro", "verse", "pre", "chorus", "build", "drop", "break", "bridge", "outro")
 ROLES = ("kick", "snare", "hats", "percussion", "bass", "chords", "lead", "texture", "voice", "song", "fx")
@@ -126,7 +126,7 @@ KEYS = {"the score": "style variant asked bpm bars key cents sections chords cho
         "a track": "name sound part role level pan swing groove nudge_ms values sends send_width duck choke strip fx moves play",
         "a duck": "by depth_db beats curve below", "an fx": "kind from to at but level",
         "a pattern": "pattern from to", "a clip of hits": "hits bars from to", "a clip of notes": "notes bars from to",
-        "a tune": "tune octave simple from to", "a take": "take at stretch pitch gain fade fit",
+        "a tune": "tune octave simple from to", "a take": "take at stretch pitch gain fade fit hits_out",
         "a doubling": "under song octave pitch from to",
         "the sung hook": "hook song octave pitch from to"}
 WAYS = {"pattern": "a pattern", "hits": "a clip of hits", "notes": "a clip of notes", "tune": "a tune", "take": "a take",
@@ -277,6 +277,8 @@ def _play(play: dict, track: dict, sound, bars: int, song: dict | None) -> list[
             out.append("pitch is -5 to 5 semitones")
         if play.get("fit", "auto") not in ("auto", "whole", "phrases", "lines"):
             out.append("fit is auto, whole, phrases or lines")
+        if "hits_out" in play and (wrong := hits_out.faults(play["hits_out"])):
+            out.append(wrong)
         return out
     if wrong := _span(play, bars):
         out.append(wrong)

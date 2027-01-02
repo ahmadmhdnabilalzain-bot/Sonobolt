@@ -88,6 +88,15 @@ own loudest four bars. The first and last four bars count only when nothing else
 count a lead take from these places as the recorded hook; `material.text()` names them. It is a level reading: it cannot tell whether the
 passage is catchy.
 
+## Old hits taken out of a take (`hits_out`)
+
+`hits_out.cures(score, material, lines)` gives `[{"what", "score"}]` for an `old_drums` line that is not ok: it renders, reads every take
+with `checks.old_heard` against the finished mix (the check's own `"hits"`), and writes in each take the places to cut:
+`"hits_out": [{"bar", "db", "hz"}]`. The renderer turns those third octaves down from 10 ms before a hit to 40 ms after, with soft edges,
+as deep as brings the hit 9 dB under everything else and never more than 9 dB; a hit that stands over the rest (needs more than 9) is left.
+`"hits_out": true` cuts the hits the take is named at when read alone. A cut lowers the old hit and the take's own sound of that moment
+and band alike: it helps only where something else in the mix covers the hit. The depth is read without the effect of the buses.
+
 ## Decisions taken
 - Voice pitch: pYIN at 20-cent states (its default 10 cents needs about 28 s a minute of audio), then each frame refined on the YIN difference function.
 - Quantising is half-way to the sixteenth or triplet place ("lightly"). Ornaments under 90 ms go into the note beside them.

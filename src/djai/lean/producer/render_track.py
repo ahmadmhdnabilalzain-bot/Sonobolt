@@ -14,7 +14,7 @@ import numpy as np
 from ..booth import fx_registry
 from ..daw.automation import Lane
 from ..daw.timeline import TempoMap
-from . import devices, sound_registry, value_moves, voice
+from . import devices, hits_out, sound_registry, value_moves, voice
 from .render_mix import MARGIN_S, band_energies, islands, loudness
 from .render_parts import Clock, Note, RenderError, envelope
 
@@ -213,6 +213,8 @@ def _play_takes(job: Job, material, buf: np.ndarray) -> tuple[float, tuple]:
         short = frames + lead - len(x)
         if x.ndim != 2 or x.shape[1] != 2 or short > 0.005 * clock.rate or (not sung and -short > 0.005 * clock.rate):
             raise RenderError(f"track {job.name!r}: take {play['take']} is {len(x)} frames long, asked for {frames}")
+        if play.get("hits_out"):             # the song's old drum hits taken out of the take (``hits_out``)
+            x = hits_out.for_take(material, job.part, a, b, x, play["hits_out"], clock.bpm, stretch, pitch, lead / clock.rate)
         if sung:
             start -= lead
             x, start = x[max(-start, 0):], max(start, 0)
