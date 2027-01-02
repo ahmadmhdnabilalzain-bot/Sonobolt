@@ -759,10 +759,9 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     sections = []
     for s in plan["sections"]:
         row = {k: s[k] for k in ("name", "kind", "from", "to", "energy")}
-        beat_on = "kick" in s["plays"] and s["kind"] not in ("intro", "outro", "build")
-        if "bass" not in s["plays"] and not beat_on:
+        if "bass" not in s["plays"]:
             row["why"] = f"no bass: {s.get('why') or 'the form leaves it out'}"
-        elif s.get("why") and "no bass" not in s["why"].lower():      # a beat plays: the low end is wanted (low_runs)
+        elif s.get("why"):
             row["why"] = s["why"]
         sections.append(row)
     gap = table.bass.get("out_before_drop")
