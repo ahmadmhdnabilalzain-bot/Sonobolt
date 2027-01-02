@@ -100,8 +100,8 @@ def repeats(material, a: float, b: float) -> list[tuple[float, float]]:
         if all(j in group and group.get(j + away) == group[j] for j in bars):
             starts.append(a + away)
     size, found = b - a, []
-    for x in sorted({round(float(x), 3) for x in starts}):
-        if abs(x - a) > 0.25 and x >= 1 and x + size <= material.bars + 1 + 1e-9:
+    for x in sorted({round(float(a + round(x - a)), 3) for x in starts}):   # whole bars away: the place in the bar stays
+        if x != round(float(a), 3) and x >= 1 and x + size <= material.bars + 1 + 1e-9:
             found.append((x, round(x + size, 3)))
     return found
 

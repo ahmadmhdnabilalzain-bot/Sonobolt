@@ -119,3 +119,10 @@ def test_unless_told_the_high_pass_a_take_is_read_raw_and_as_the_hook_is_played_
     monkeypatch.setattr(take_clean, "measure", reads)
     assert take_clean.take_drums(material, "voice", 1, 5)["state"] == "fault"
     assert take_clean.take_drums(material, "voice", 1, 5, highpass=0)["state"] == "ok"
+
+
+def test_a_repeat_lies_whole_bars_away_so_the_take_keeps_its_place_in_the_bar():
+    lines = {"lines": [{"places": [[1, 3], [4.98, 6.98], [9.04, 11.04]]}]}    # lines are sung a little early or late
+    material = song({1, 2}, lyrics=lines)
+    assert take_clean.repeats(material, 1, 3) == [(5, 7), (9, 11)]
+    assert take_clean.repeats(material, 1.25, 2.25) == [(5.25, 6.25), (9.25, 10.25)]
