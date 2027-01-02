@@ -1,4 +1,5 @@
 """The club style's rules on a score (DJAI-685; DJAI-701, 702, 706): what leads a drop, what plays under the singer, the form."""
+import re
 from types import SimpleNamespace
 
 import numpy as np
@@ -18,30 +19,45 @@ def song(hook_part="melody", share=0.8, sure=True):
     if sure:
         tunes["hook"] = figure
     return SimpleNamespace(bars=80, bpm=124.0, parts=["voice", "music", "melody", "drums", "bass"], tunes=tunes,
-                           kept=lambda ranges: {"lines": share})
+                           kept=lambda ranges: {"lines": share}, chords=[[1, "Am"]])
+
+
+@pytest.fixture
+def bare(monkeypatch, tmp_path):
+    """The styles folder holding one style, "house", with its ``[rules]`` taken out."""
+    text = (styles.FOLDER / "house.toml").read_text(encoding="utf-8")
+    (tmp_path / "house.toml").write_text(re.sub(r"(?ms)^\[rules\]\n.*?(?=^\[|^# ----|\Z)", "", text), encoding="utf-8")
+    monkeypatch.setattr(styles, "FOLDER", tmp_path)
+    return tmp_path
 
 
 def take(a, b, at):
     return {"take": [a, b], "at": at}
 
 
+LOOP = [take(17, 18, 21), take(17, 18, 22), *[take(17, 17.5, 23 + k / 2) for k in range(4)], *[take(17, 17.25, 25 + k / 4) for k in range(8)],
+        *[take(17, 17.125, 27 + k / 8) for k in range(14)]]                       # the singer cut shorter and shorter
+ROLL = {"name": "roll", "sound": "snare.tight", "play": [{"pattern": "x...x...x...x...", "from": 21, "to": 25},
+                                                       {"pattern": "xxxxxxxxxxxxxxxx", "from": 25, "to": 29}]}
+
+
 def score_(**change) -> dict:
-    """A club score that keeps every rule: intro 1-9, verse 9-25, build 25-29, drop 29-37, outro 37-45."""
+    """A club score that keeps every rule: intro 1-9, verse 9-21, build 21-29, drop 29-37, outro 37-45."""
     tracks = {
         "kick": {"name": "kick", "sound": "kick.punch", "play": [{"pattern": "X...X...X...X...", "from": 1, "to": 45}]},
-        "voice": {"name": "voice", "part": "voice", "play": [take(9, 25, 9), take(17, 17.5, 25), take(17, 17.5, 25.5),
-                  take(17, 17.5, 26), take(17, 17.25, 27), take(17, 17.25, 27.25), take(17, 17.125, 28), take(17, 17.125, 28.125)]},
-        "music": {"name": "song", "part": "music", "play": [take(9, 25, 9)]},
-        "bass": {"name": "bass", "sound": "bass.festival", "play": [{"notes": BASS, "bars": 1, "from": a, "to": b} for a, b in ((9, 25), (29, 37))]},
+        "voice": {"name": "voice", "part": "voice", "sends": {"hall": -18}, "play": [take(9, 21, 9), *LOOP]},
+        "music": {"name": "song", "part": "music", "play": [take(9, 21, 9)]},
+        "bass": {"name": "bass", "sound": "bass.festival", "play": [{"notes": BASS, "bars": 1, "from": a, "to": b} for a, b in ((9, 21), (29, 37))]},
         "recording": {"name": "recorded hook", "part": "melody", "role": "lead",
                       "strip": [{"kind": "eq", "highpass": 170}, {"kind": "compressor", "ratio": 2}], "play": [take(41, 45, 29), take(41, 45, 33)]},
         "qanun": {"name": "qanun", "sound": "zither.tranh", "level": -9, "play": [{"tune": "hook", "from": 29, "to": 37}]},
+        "roll": ROLL,
     }
     tracks.update(change.pop("tracks", {}))
     sections = [{"name": k, "kind": k, "from": a, "to": b, "energy": 0.7} for k, a, b in
-                (("intro", 1, 9), ("verse", 9, 25), ("build", 25, 29), ("drop", 29, 37), ("outro", 37, 45))]
+                (("intro", 1, 9), ("verse", 9, 21), ("build", 21, 29), ("drop", 29, 37), ("outro", 37, 45))]
     return {"style": "club", "bpm": 124, "bars": 45 - 1, "sections": sections, "tracks": [t for t in tracks.values() if t],
-            "fx": [{"kind": "silence", "from": 28.75, "to": 29}], **change}
+            "fx": [{"kind": "riser", "from": 21, "to": 29}], **change}
 
 
 def faults(score, material=None) -> str:
@@ -52,7 +68,7 @@ def test_a_score_that_keeps_the_rules_has_no_fault():
     assert faults(score_()) == ""
 
 
-def test_a_style_without_rules_asks_nothing():
+def test_a_style_without_rules_asks_nothing(bare):
     assert styles.style("house").rules == {}
     assert faults({**score_(tracks={"recording": None, "qanun": None}), "style": "house"}) == ""
 
@@ -122,10 +138,35 @@ def test_the_song_s_melody_under_a_singing_drop_is_backing_not_the_lead():
 
 
 # ---- under the singer ----
-def test_new_chords_play_only_in_the_drops():
-    pad = {"name": "pad", "sound": "pad.warm", "play": [{"notes": [[1, 1, 16, "A3"]], "bars": 1, "from": 9, "to": 25}]}
-    assert "only in the drops" in faults(score_(tracks={"pad": pad}))
-    assert faults(score_(tracks={"pad": {**pad, "level": -12, "play": [{**pad["play"][0], "from": 29, "to": 37}]}})) == ""
+def pad(a, b, *pitches, level=0):
+    notes = [[1, 1, 16, p] for p in pitches]
+    return {"name": "pad", "sound": "pad.warm", "level": level, "play": [{"notes": notes, "bars": 1, "from": a, "to": b}]}
+
+
+def test_new_harmony_only_in_the_drops():
+    assert "new harmony only in the drops" in faults(score_(tracks={"pad": pad(9, 21, "F#3", "C#4")}))
+    assert "new harmony only in the drops" in faults(score_(tracks={"pad": pad(9, 21, "A3", "E4")}))     # over the song's take: not needed
+    assert faults(score_(tracks={"pad": pad(29, 37, "F#3", level=-12)})) == ""                           # a drop is free
+
+
+def test_a_build_may_carry_the_chords_the_song_has_at_that_place():
+    assert "harmony" not in faults(score_(tracks={"pad": pad(21, 29, "A3", "C4", "E4")}))
+    assert "new harmony only in the drops" in faults(score_(tracks={"pad": pad(21, 29, "F#3", "A#3")}))
+
+
+def test_a_chop_of_the_singer_is_not_the_singer():
+    """A chop played as colour (role "texture") has nobody singing: nothing of the song has to stand under it."""
+    stab = {"name": "stab", "sound": "chop.ah", "role": "texture", "play": [{"notes": [[1, 15, 2, "A3", 0.7]], "bars": 1, "from": 2, "to": 5}]}
+    score = score_(tracks={"stab": stab}, chops={"ah": {"part": "voice", "from": 17.5, "beats": 1, "root": "A3"}})
+    assert "under them" not in faults(score)
+    sung = {**stab, "role": "voice"}                                       # two bars of the line written as the singer's
+    long_ = {"ah": {"part": "voice", "from": 17, "beats": 8, "root": "A3"}}
+    assert "under them" in faults(score_(tracks={"stab": sung}, chops=long_))
+
+
+def test_where_no_take_of_the_song_is_clean_a_pad_on_its_chords_may_stand_under_the_singer():
+    assert faults(score_(tracks={"music": None, "pad": pad(9, 21, "A3", "C4", "E4", level=-6)})) == ""
+    assert "none of the song's own instruments" in faults(score_(tracks={"music": None, "pad": pad(9, 21, "F#3")}))
 
 
 def test_the_singer_has_the_song_s_own_instruments_under_them():
@@ -133,7 +174,7 @@ def test_the_singer_has_the_song_s_own_instruments_under_them():
 
 
 def test_they_lie_eight_to_ten_db_under_the_voice():
-    music = {"name": "song", "part": "music", "level": 4, "play": [take(9, 25, 9)]}
+    music = {"name": "song", "part": "music", "level": 4, "play": [take(9, 21, 9)]}
     assert "'song' lies 5 dB under the singer" in faults(score_(tracks={"music": music}))
     buses = {"voice": {"tracks": ["voice"], "level": 4}}
     assert "'song' lies 13 dB under the singer" in faults(score_(buses=buses))
@@ -141,11 +182,11 @@ def test_they_lie_eight_to_ten_db_under_the_voice():
 
 def test_new_bass_is_the_song_s_own_line():
     walk = {"name": "bass", "sound": "bass.festival", "play": [{"notes": [[1, 3, 2, "F#1"], [1, 7, 2, "F#1"], [1, 11, 2, "F#1"], [1, 15, 2, "F#1"]],
-            "bars": 1, "from": 9, "to": 25}]}
+            "bars": 1, "from": 9, "to": 21}]}
     got = faults(score_(tracks={"bass": walk}))
     assert "track 'bass'" in got and "not the song's bass line" in got
     on_the_bass = song(hook_part="bass")
-    as_tune = {"name": "bass", "sound": "bass.festival", "play": [{"tune": "hook", "from": 9, "to": 25}]}
+    as_tune = {"name": "bass", "sound": "bass.festival", "play": [{"tune": "hook", "from": 9, "to": 21}]}
     assert "not the song's bass line" not in faults(score_(tracks={"bass": as_tune}), on_the_bass)
 
 
@@ -153,9 +194,9 @@ def test_a_passage_of_the_song_s_bass_may_be_looped():
     line = LINE.copy()
     four = np.random.default_rng(1).integers(28, 40, 4 * 16).astype(float)      # four bars that come only once
     line[:len(four)] = four
-    notes = [[bar, step, length, pitch, 0.9] for turn in range(4) for bar_, step, length, pitch, _ in style_rules.bass_clip(line, 1, 5)
+    notes = [[bar, step, length, pitch, 0.9] for turn in range(3) for bar_, step, length, pitch, _ in style_rules.bass_clip(line, 1, 5)
              for bar in [bar_ + 4 * turn]]
-    loop = {"name": "bass", "sound": "bass.festival", "play": [{"notes": notes, "bars": 16, "from": 9, "to": 25}]}
+    loop = {"name": "bass", "sound": "bass.festival", "play": [{"notes": notes, "bars": 12, "from": 9, "to": 21}]}
     assert "bass line" not in "\n".join(style_rules.faults(score_(tracks={"bass": loop}), song(), line=line))
 
 
@@ -165,82 +206,85 @@ def test_the_line_s_own_clip_is_the_song_s_line():
 
 # ---- bass with the beat ----
 def test_every_section_with_a_beat_has_bass_unless_it_says_why():
-    kick = {"name": "kick", "sound": "kick.punch", "play": [{"pattern": "X...X...X...X...", "from": 1, "to": 45}]}
-    assert "'verse' (bars 9 to 25) has a beat and no bass" not in faults(score_())
-    got = faults(score_(tracks={"bass": None, "kick": kick}))
-    assert "'verse' (bars 9 to 25) has a beat and no bass" in got and "'intro'" not in got and "'outro'" not in got      # a DJ's ends
-    assert "'build'" not in got
+    assert "has a beat and no bass" not in faults(score_())
+    got = faults(score_(tracks={"bass": None}))
+    assert "'verse' (bars 9 to 21) has a beat and no bass" in got and "'intro'" not in got and "'outro'" not in got      # a DJ's ends
+    assert "'build'" not in got                              # a build's bass leaves early, late or stays: the producer's choice
     score = score_(tracks={"bass": None})
     score["sections"][1]["why"] = "no bass: the singer stands on the drums alone"
     assert "'verse'" not in faults(score)
 
 
-def test_bass_runs_under_the_singer_too_and_leaves_only_just_before_a_drop():
-    """DJAI-711 and the released remix of store 66: a lighter bass under the singer, none only in the last bars before a drop."""
+def test_bass_runs_under_the_singer_too():
     got = faults(score_(tracks={"bass": None, "kick": None}))
-    assert "'verse' (bars 9 to 25) has the singer and no bass" in got
+    assert "'verse' (bars 9 to 21) has the singer and no bass" in got
     score = score_(tracks={"bass": None, "kick": None})
     score["sections"][1]["why"] = "the singer alone for a moment"                     # a reason that does not speak of the bass
     assert "'verse'" in faults(score)
-    long = _drums_only_build(8)
-    assert "'first build' (bars 1 to 9): a build of more than 4 bars keeps its bass until the last 4" in faults(long)
-    kept = _drums_only_build(8)
-    kept["tracks"].append({"name": "build bass", "sound": "bass.festival", "play": [{"notes": BASS, "bars": 1, "from": 1, "to": 5}]})
-    assert "keeps its bass" not in faults(kept)
-    assert "keeps its bass" not in faults(score_())                                   # four bars may go without
 
 
 def test_the_studio_s_own_bass_line_is_taken_as_the_song_s():
-    written = {"name": "bass line", "sound": "bass.sub", "play": [{"notes": [[1, 3, 2, "F#1"], [1, 11, 2, "F#1"]], "bars": 1, "from": 9, "to": 25}]}
+    written = {"name": "bass line", "sound": "bass.sub", "play": [{"notes": [[1, 3, 2, "F#1"], [1, 11, 2, "F#1"]], "bars": 1, "from": 9, "to": 21}]}
     assert "not the song's bass line" not in faults(score_(tracks={"bass": written}))
     assert "has the singer and no bass" not in faults({**score_(tracks={"bass": None}), "bass_line": True})
 
 
-def test_a_style_may_take_only_some_of_the_rules(monkeypatch, tmp_path):
-    written = (styles.FOLDER / "house.toml").read_text(encoding="utf-8") + '\n[rules]\nlines_kept = 0.7\n'
-    (tmp_path / "house.toml").write_text(written, encoding="utf-8")
-    monkeypatch.setattr(styles, "FOLDER", tmp_path)
+def test_a_style_may_take_only_some_of_the_rules(bare):
+    with (bare / "house.toml").open("a", encoding="utf-8") as file:
+        file.write("\n[rules]\nlines_kept = 0.7\n")
     assert styles.problems("house") == []
     score = {**score_(tracks={"recording": None, "qanun": None, "saw": SAW}), "style": "house", "why": "asked for"}
-    assert faults(score, song(share=0.5)) == "the remix keeps 50% of the song's distinct lines; at least 70%"
+    assert faults(score, song(share=0.5)) == ("the remix keeps 50% of the song's singing (sung seconds, a line that comes back once); "
+                                              "at least 70%")
 
 
 # ---- the form ----
-def _drums_only_build(bars=8):
+def test_a_build_is_of_eight_bars_or_more():
     sections = score_()["sections"]
-    sections[0] = {"name": "first build", "kind": "build", "from": 1, "to": 1 + bars, "energy": 0.6}
-    sections[1:1] = [] if bars == 8 else [{"name": "gap", "kind": "break", "from": 1 + bars, "to": 9, "energy": 0.4}]
-    return score_(sections=sections, fx=[{"kind": "silence", "from": bars + 0.5, "to": bars + 1}, {"kind": "silence", "from": 28.75, "to": 29}])
-
-
-def test_builds_are_of_four_eight_or_sixteen_bars():
-    assert "4, 8 or 16 bars" not in faults(_drums_only_build(8))                      # two builds may stand
-    assert "4, 8 or 16 bars" in faults(_drums_only_build(6))
+    sections[1]["to"], sections[2]["from"] = 25, 25
+    assert "a build is of 8 bars or more" in faults(score_(sections=sections))
     sections = score_()["sections"]
     sections[2]["kind"] = "break"
     assert "has no build" in faults(score_(sections=sections))
 
 
-def test_a_build_that_loops_the_singer_cuts_it_in_halves():
-    again = {"name": "voice", "part": "voice", "play": [take(9, 25, 9), *[take(17, 18, 25 + k) for k in range(4)]]}
-    assert "a half, a quarter and an eighth" in faults(score_(tracks={"voice": again}))
-    on = {"name": "voice", "part": "voice", "play": [take(9, 25, 9), take(25, 29, 25)]}           # they sing on through it
-    assert "a half, a quarter" not in faults(score_(tracks={"voice": on}))
+def test_a_build_grows_in_three_ways_at_least_and_is_not_dry():
+    dry = {"name": "voice", "part": "voice", "sends": {}, "play": [take(9, 21, 9), take(21, 29, 21)]}
+    got = faults(score_(tracks={"roll": None, "voice": dry}))
+    assert "three things that grow" in got and "it has: riser" in got and "dry" in got
+    grown = {"name": "voice", "part": "voice", "sends": {"hall": -18}, "play": [take(9, 21, 9), take(21, 29, 21)],
+             "moves": {"highpass": [[21, 30], [29, 600]], "level": [[9, 0], [20.9, 0], [21, -6], [29, 0]]}}
+    assert faults(score_(tracks={"roll": None, "voice": grown})) == ""
 
 
-def test_a_build_ends_in_a_hole():
-    assert "end it in a hole" in faults(score_(fx=[]))
-    assert "end it in a hole" in faults(score_(fx=[{"kind": "silence", "from": 25, "to": 29}]))
-    assert "hole" not in faults(score_(fx=[{"kind": "silence", "from": 28.5, "to": 29, "but": ["voice"]}]))
+def test_a_track_that_writes_no_sends_is_as_wet_as_the_style_makes_it():
+    """The desk gives a track without "sends" the style's own (club: the singer into the hall): such a build is not dry."""
+    plain = {"name": "voice", "part": "voice", "play": [take(9, 21, 9), take(21, 29, 21)]}
+    assert "dry" not in faults(score_(tracks={"roll": None, "voice": plain}))
+
+
+def test_a_build_may_hold_the_roots_of_the_song_s_chords_low():
+    """A build tool's held root is the song's harmony, not an invented bass line; off the chord it is."""
+    def held(note):
+        return {"name": "build low", "sound": "bass.sub", "level": -3, "play": [{"notes": [[1, 1, 128, note]], "bars": 8, "from": 21, "to": 29}]}
+
+    assert faults(score_(tracks={"build low": held("A1")})) == ""
+    assert "'build low' (bars 21 to 29) is not the song's bass line" in faults(score_(tracks={"build low": held("F#1")}))
+
+
+def test_no_silence_is_asked_and_a_hole_is_a_bar_at_most():
+    assert faults(score_()) == ""
+    assert faults(score_(fx=[{"kind": "riser", "from": 21, "to": 28}, {"kind": "silence", "from": 28, "to": 29}])) == ""
+    assert "a bar at most" in faults(score_(fx=[{"kind": "riser", "from": 21, "to": 27}, {"kind": "silence", "from": 27, "to": 29}]))
 
 
 def test_the_song_keeps_its_order():
-    back = {"name": "voice", "part": "voice", "play": [take(41, 49, 9), take(9, 17, 17), *score_()["tracks"][1]["play"][1:]]}
-    assert "keep the song's order" in faults(score_(tracks={"voice": back, "music": {"name": "song", "part": "music", "play": [take(41, 49, 9), take(9, 17, 17)]}}))
+    back = {"name": "voice", "part": "voice", "sends": {"hall": -18}, "play": [take(41, 49, 9), take(9, 13, 17), *LOOP]}
+    assert "keep the song's order" in faults(score_(tracks={"voice": back, "music": {"name": "song", "part": "music", "play": [take(41, 49, 9), take(9, 13, 17)]}}))
 
 
 def test_seven_in_ten_of_the_lines_stay():
-    assert "54% of the song's distinct lines" in faults(score_(), song(share=0.54))
+    assert "54% of the song's singing" in faults(score_(), song(share=0.54))
 
 
 # ---- the style file keeps its own rules ----
@@ -251,4 +295,25 @@ def test_an_arrangement_that_breaks_a_rule_is_a_wrong_style():
     verse = next(s for s in data["arrangements"][0]["sections"] if s["kind"] == "verse")
     verse["roles"] = ["voice", "chords"]
     assert any("only in the drops" in p for p in styles.problems(data))
+    build = next(s for s in data["arrangements"][0]["sections"] if s["kind"] == "build")
+    build["bars"] = 4
+    assert any("a build of 8 bars or more" in p for p in styles.problems(data))
     assert styles.problems(styles.FOLDER / "club.toml") == []
+
+
+def test_a_doubling_lies_where_the_renderer_puts_it_under_its_take():
+    """A play {"under": "melody"} is set 7.5 dB under the take by the renderer, the score's level on top: at level 0 it is
+    well under the recording; raised 3 dB it is not."""
+    double = {"name": "hook doubling", "sound": "zither.tranh", "play": [{"under": "melody", "song": [41, 45], "from": 29, "to": 37}]}
+    assert "hook doubling" not in faults(score_(tracks={"double": double}))
+    assert "'hook doubling' is only 4" in faults(score_(tracks={"double": {**double, "level": 3}}))
+
+
+def test_a_short_chop_of_the_singer_is_an_instrument_not_the_drop_s_lead():
+    """A chop of under two bars of her line does not lead a drop and needs nothing of the song under it; two bars of it do."""
+    hit = {"name": "stab", "sound": "chop.ah", "play": [{"notes": [[1, 1, 2, "A3"]], "bars": 1, "from": 29, "to": 37}]}
+    bare = {"recording": None, "qanun": None, "stab": hit}
+    short = faults(score_(tracks=bare, chops={"ah": {"part": "voice", "from": 17.5, "beats": 1, "root": "A3"}}))
+    assert "nothing of the song leads it" in short
+    long_ = faults(score_(tracks=bare, chops={"ah": {"part": "voice", "from": 17, "beats": 8, "root": "A3"}}))
+    assert "nothing of the song leads it" not in long_

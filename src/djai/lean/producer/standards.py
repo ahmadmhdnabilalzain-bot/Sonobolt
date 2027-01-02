@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 
 from . import devices, devices_space, passage, sound_registry
-from .render_mix import loudness
+from .render_mix import BUSES, loudness
 
 FILE = Path(__file__).with_name("standards.toml")
 RELEASES = Path(__file__).resolve().parents[4] / "docs" / "research" / "producer" / "releases-measured.json"
@@ -26,6 +26,7 @@ REGIONS = {"50 to 100 Hz": (45, 112), "126 to 317 Hz": (112, 355), "400 to 1600 
 REGION_WORDS = {"50 to 100 Hz": ("thin", "boomy"), "126 to 317 Hz": ("thin", "muddy"), "400 to 1600 Hz": ("thin", "muddy"),
                 "2 to 5 kHz": ("the voice is buried", "harsh"), "6 to 13 kHz": ("small", "harsh")}
 WEIGHT = {"high": 1.0, "medium": 1.0, "low": 0.5}
+REMARK_SLACK = 0.5          # a remark this close to its mark weighs nothing: no move is made for it
 LEAD_OVER_HZ = 500.0        # who leads a drop is read above this (the lead's rule of 1 January 2027)
 
 
@@ -40,8 +41,8 @@ def releases() -> dict:
 
 
 def standard(name: str, style: str | None = None) -> dict:
-    """One row of the table with ``low`` and ``high`` for ``style``."""
-    row = next(s for s in table()["standard"] if s["id"] == name)
+    """One row of the table with ``low`` and ``high`` for ``style``; a withdrawn row is still found by name, for a reader outside the desk."""
+    row = next(s for s in (*table()["standard"], *table().get("withdrawn", [])) if s["id"] == name)
     if style in row.get("by_style", {}):
         row = row | dict(zip(("low", "high"), row["by_style"][style]))
     return row
@@ -83,6 +84,36 @@ def _square(x: np.ndarray) -> float:
     return float(np.mean(np.square(x, dtype=np.float64)))
 
 
+def _bus_peaks(buses: dict, into: np.ndarray | None) -> dict:
+    """Of the highest samples of the mix that goes into the master (the buses summed, where the renderer does not give it),
+    the share each bus holds: what to act on to bring the peaks down."""
+    if not buses:
+        return {}
+    total = sum(buses.values()) if into is None else into
+    mono = total[:, 0] + total[:, 1]
+    at = np.flatnonzero(np.abs(mono) >= np.percentile(np.abs(mono), 99.9))
+    way, top = np.sign(mono[at]), float(np.mean(np.abs(mono[at]))) + 1e-12
+    return {bus: round(float(np.mean((x[at, 0] + x[at, 1]) * way)) / top, 2) for bus, x in buses.items()}
+
+
+def _drum_peaks(tracks: dict, total: np.ndarray, rate: int) -> dict:
+    """Per drum track of a drop: its share of the highest samples of ``total``, its level against it, and the attack of its
+    own hits (so that softening its peaks can be held to what keeps them)."""
+    if not tracks or _square(total) <= 0:
+        return {}
+    mono = total[:, 0] + total[:, 1]
+    at = np.flatnonzero(np.abs(mono) >= np.percentile(np.abs(mono), 99.9))
+    way, top = np.sign(mono[at]), float(np.mean(np.abs(mono[at]))) + 1e-12
+    return {name: {"share": round(float(np.mean((x[at, 0] + x[at, 1]) * way)) / top, 2),
+                   "level_db": round(passage.db(_square(x) / _square(total)), 1),
+                   "attack": passage.attack(x, passage.hits(x, rate), rate)} for name, x in tracks.items()}
+
+
+def _low_db(x: np.ndarray, rate: int) -> float:
+    hz, power = passage.spectrum((x[:, 0] + x[:, 1]) / 2, rate)
+    return passage.db(passage.band(hz, power, 20, passage.LOW_HZ))
+
+
 def _track_bands(x: np.ndarray, rate: int) -> dict:
     """What one track puts into a passage: power by region, sub and voice band, and its side power."""
     hz, left = passage.spectrum(x[:, 0], rate)
@@ -92,7 +123,8 @@ def _track_bands(x: np.ndarray, rate: int) -> dict:
     return {"thirds": passage.thirds(hz, power, 1.0), **{name: passage.band(hz, power, a, b) for name, (a, b) in REGIONS.items()},
             "sub": passage.band(hz, power, 10, 45), "low": passage.band(hz, power, 40, 140),
             "voice band": passage.band(hz, power, 1000, 4000), "over lead": passage.band(hz, power, LEAD_OVER_HZ, 20000), "air": passage.band(hz, power, 5700, 20000),
-            "low side": passage.band(hz, side, 20, passage.LOW_HZ), "side": float(side.sum()), "square": _square(x)}
+            "low side": passage.band(hz, side, 20, passage.LOW_HZ), "side": float(side.sum()), "square": _square(x),
+            "side thirds": [passage.band(hz, side, c * 2 ** (-1 / 6), c * 2 ** (1 / 6)) for c in passage.CENTRES]}
 
 
 def measure(score: dict, rendered) -> dict:
@@ -108,28 +140,37 @@ def measure(score: dict, rendered) -> dict:
                              "lufs": loudness(rendered.mix[a:b], rendered.rate), "tracks": {}})
     written = {t["name"]: t for t in score.get("tracks") or []}
     roles = {name: lead_role(written.get(name, {}), row["role"]) for name, row in rows.items()}
-    # every track is asked for once (the renderer makes it anew each time); per drop the tracks are also summed, before
-    # any bus or master, with the kick's and snare's apart, to see what the hits lose on the way
-    sums = {i: (np.zeros((b - a, 2), np.float32), np.zeros((b - a, 2), np.float32))
+    # every track is asked for once (the renderer makes it anew each time); per drop the kick's and snare's are summed too,
+    # to find where the hits start
+    sums = {i: np.zeros((b - a, 2), np.float32)
             for i, (a, b) in enumerate(p["frames"] for p in passages) if passages[i]["kind"] == "drop"}
+    buses: dict = {i: {} for i in sums}                 # per drop, each usual bus's tracks summed (before its processing)
+    drums: dict = {i: {} for i in sums}                 # per drop, each drum track's own stretch
+    whole = [np.zeros((p["frames"][1] - p["frames"][0], 2), np.float32) for p in passages]      # the tracks alone, summed
     for track in rendered.tracks:
         x = rendered.tracks[track]
         for i, p in enumerate(passages):
             a, b = p["frames"]
             if i in sums:
-                sums[i][0][:] += x[a:b]
                 if roles[track] in ("kick", "snare"):
-                    sums[i][1][:] += x[a:b]
+                    sums[i] += x[a:b]
+                if roles[track] in GROUPS["drums"] and _square(x[a:b]) > 1e-9:
+                    drums[i][track] = np.array(x[a:b])
+                if bus := BUSES.get(roles[track]):
+                    buses[i].setdefault(bus, np.zeros((b - a, 2), np.float32))[:] += x[a:b]
+            whole[i] += x[a:b]
             if _square(x[a:b]) > 1e-9:
                 p["tracks"][track] = _track_bands(x[a:b], rendered.rate)
-    lost = {(s.get("name") or s.get("kind")): s["attack_lost_db"]
-            for s in (rendered.report.get("master") or {}).get("sections") or [] if "attack_lost_db" in s}
-    for i, (total, struck) in sums.items():
-        passages[i]["attack_lost_db"] = lost.get(passages[i]["name"])
+    for p, x in zip(passages, whole):
+        if p["kind"] in ("drop", "build") and _square(x) > 1e-9:
+            p["tracks_lost_db"] = passage.figures(x, rendered.rate)["mono_thirds_db"]
+    for i, struck in sums.items():
         a, b = passages[i]["frames"]
         at = passage.hits(struck, rendered.rate) if _square(struck) > 1e-9 else []
-        passages[i]["attack"] = {"before": passage.attack(total, at, rendered.rate),
-                                 "after": passage.attack(rendered.mix[a:b], at, rendered.rate)}
+        passages[i]["attack"] = passage.attack(rendered.mix[a:b], at, rendered.rate)
+        into = getattr(rendered, "into", None)
+        passages[i]["bus_peaks"] = _bus_peaks(buses[i], None if into is None else into[a:b])
+        passages[i]["drum_peaks"] = _drum_peaks(drums[i], sum(buses[i].values()) if into is None else into[a:b], rendered.rate)
     masked = set()
     for name, row in rows.items():
         if row["role"] == "voice":
@@ -137,15 +178,21 @@ def measure(score: dict, rendered) -> dict:
                 a, _, b = part.partition("-")
                 masked.update(range(int(a), int(b or a) + 1))
     peaks = {name: row["peak_db"] for name, row in rows.items() if row.get("peak_db") is not None}
+    bar = 240.0 / float(score.get("bpm") or 124.0)
+    for drop in passages:                               # the bar before every drop, whatever the section there is called
+        start, n = drop["frames"][0], int(bar * rendered.rate)
+        if drop["kind"] == "drop" and start >= n:
+            drop["bass_out_db"] = (_low_db(rendered.mix[slice(*drop["frames"])], rendered.rate)
+                                   - _low_db(rendered.mix[start - n:start], rendered.rate))
     return {"passages": passages, "master": rendered.report.get("master") or {}, "roles": roles, "peaks": peaks,
             "masked_bars": len(masked)}
 
 
 def leader(p: dict, roles: dict) -> str | None:
-    """Who leads this drop, as the score says it: its lead tracks when any sounds there, else the singer."""
-    if any(roles[n] == "lead" for n in p["tracks"]):
-        return "lead"
-    return "voice" if any(roles[n] == "voice" for n in p["tracks"]) else None
+    """Who leads this drop: the louder of its lead tracks and the singer, as the checks read it; None without either."""
+    power = {who: sum(b["over lead"] for n, b in p["tracks"].items() if roles[n] == who) for who in ("lead", "voice")}
+    who = max(power, key=power.get)
+    return who if power[who] > 0 else None
 
 
 def over_lead(p: dict, roles: dict) -> dict:
@@ -163,8 +210,17 @@ def _group(p: dict, roles: dict, group: str, key: str) -> float:
 def _fault(row: dict, where: str, value: float, **more) -> dict | None:
     low, high = row.get("low"), row.get("high")
     off = value - low if low is not None and value < low else value - high if high is not None and value > high else 0.0
-    if abs(off) < 0.05:
+    if abs(off) < 0.05 * min(row["scale"], 1.0):        # a hair, on the row's own scale: a share is judged finer than a dB
         return None
+    if off > 0 and row.get("high_remark"):           # said, never moved
+        return {"id": row["id"], "where": where, "value": round(float(value), 2), "low": low, "high": high, "off": round(float(off), 2),
+                "severity": 0.0, "unit": row.get("unit", ""), "trouble": row.get("high_trouble"), "sure": row["sure"],
+                **more, "remark": True}
+    if off < 0 and row.get("low_remark"):           # an aim within the floors: said with its cause, chased only when far
+        weight = 0.0 if -off <= REMARK_SLACK else abs(off) / row["scale"] * WEIGHT[row["sure"]] / 2
+        more = {**more, "remark": True}
+        return {"id": row["id"], "where": where, "value": round(float(value), 2), "low": low, "high": high, "off": round(float(off), 2),
+                "severity": round(weight, 2), "unit": row.get("unit", ""), "trouble": row.get("low_trouble"), "sure": row["sure"], **more}
     return {"id": row["id"], "where": where, "value": round(float(value), 2), "low": low, "high": high, "off": round(float(off), 2),
             "severity": round(abs(off) / row["scale"] * WEIGHT[row["sure"]], 2), "unit": row.get("unit", ""),
             "trouble": row.get("low_trouble" if off < 0 else "high_trouble"), "sure": row["sure"], **more}
@@ -224,11 +280,11 @@ def judge(score: dict, got: dict) -> list[dict]:
         drums, bass = _group(p, roles, "drums", "low"), _group(p, roles, "bass", "low")
         if drums > 0 and bass > 0:
             hold("kick_over_bass", where, passage.db(drums) - passage.db(bass))
-        # the renderer measures it on the audio that goes into its master; only without that, from the tracks summed
-        if (lost := p.get("attack_lost_db")) is not None:
-            hold("attack_loss", where, lost)
-        elif (a := p.get("attack")) and a["before"] is not None and a["after"] is not None:
-            hold("attack_loss", where, a["before"] - a["after"])
+        hold("attack", where, p.get("attack"))
+        spiky = standard("one_track_peaks")
+        for name, d in (p.get("drum_peaks") or {}).items():
+            if d["level_db"] <= spiky["quiet_db"]:
+                hold("one_track_peaks", where, d["share"], track=name, level_db=d["level_db"])
         if who := leader(p, roles):
             parts = over_lead(p, roles)
             if parts["drums"] > 0 and parts[who] > 0:
@@ -237,9 +293,32 @@ def judge(score: dict, got: dict) -> list[dict]:
                 if other > 0:
                     hold("leader_loudest", where, passage.db(parts[who]) - passage.db(other), leader=who,
                          rival=max((part for part in parts if part != who), key=lambda part: parts[part]))
+    for p in got["passages"]:
+        if p["kind"] in ("drop", "build"):
+            lost = [(v, c) for c, v in zip(passage.CENTRES, p["mix"].get("mono_thirds_db") or []) if v is not None]
+            if lost:
+                worst, centre = min(lost)
+                low = standard("third_mono_loss")["low"]
+                # the tracks alone say whether a track can cure it: an effect item, a return or a bus may make it instead
+                theirs = p.get("tracks_lost_db")
+                ours = [(c, v) for v, c in lost if v < low and (theirs is None or (theirs[passage.CENTRES.index(c)] or 0.0) < low / 2)]
+                hold("third_mono_loss", p["name"], worst, hz=round(centre), lost=ours, elsewhere=not ours)
     for build, drop in zip(got["passages"], got["passages"][1:]):
         if build["kind"] == "build" and drop["kind"] == "drop":
             hold("drop_over_build", drop["name"], drop["lufs"] - build["lufs"])
+    for p in drops:
+        hold("bass_out", p["name"], p.get("bass_out_db"))
+    for p in drops[1:]:
+        hold("later_drop", p["name"], p["lufs"] - drops[0]["lufs"])
+    # loudness is an aim: under it with nothing else wrong is still worth another dB, as far as the floors let it
+    aim = standard("loudness", style).get("aim")
+    if aim is not None and drops:
+        top = max(drops, key=lambda p: p["lufs"])
+        if standard("loudness", style)["low"] <= top["lufs"] < aim - REMARK_SLACK:
+            off = top["lufs"] - aim
+            out.append({"id": "loudness", "where": top["name"], "value": round(float(top["lufs"]), 2), "low": aim, "high": None,
+                        "off": round(float(off), 2), "severity": round(-off * 0.25, 2), "unit": "LUFS", "trouble": "small",
+                        "sure": standard("loudness")["sure"], "remark": True, "aim": True})
     if drops and verses:
         drop = float(np.median([p["lufs"] for p in drops]))
         for p in verses:
@@ -268,21 +347,28 @@ def penalty(faults: list[dict]) -> float:
 
 def line(f: dict) -> str:
     what = f"{f['region']} at {f['hz']} Hz" if f["id"] == "tone" else standard(f["id"])["what"]
+    if f["id"] == "third_mono_loss":
+        what += f" ({f['hz']} Hz)"
     allowed = " to ".join(f"{v:g}" for v in (f["low"], f["high"]) if v is not None)
     if f["low"] is None:
         allowed = f"at most {f['high']:g}"
     elif f["high"] is None:
         allowed = f"at least {f['low']:g}"
-    return (f"{f['where']}: {what} is {f['value']:g} {f['unit']} (allowed {allowed}; sure: {f['sure']})"
-            + (f" -> {f['trouble']}" if f["trouble"] else ""))
+    said = (f"{f['where']}: {what} is {f['value']:g} {f['unit']} (allowed {allowed}; sure: {f['sure']})"
+            + (f", made by {f['track']}" if f.get("track") else "")
+            + (", not from a track: an effect item, a return or a bus makes it" if f.get("elsewhere") else ""))
+    if f.get("remark"):
+        return f"remark: {said}"
+    return said + (f" -> {f['trouble']}" if f["trouble"] else "")
 
 
 def notes(got: dict) -> list[str]:
     """What is allowed and still worth saying."""
     limiting, over = got["master"].get("max_limiting_db"), standard("limiting")["note_over"]
+    held = [f"what holds the loudness: {got['master']['said']}"] if got["master"].get("reached") is False and got["master"].get("said") else []
     if limiting is not None and over < limiting <= standard("limiting")["high"]:
-        return [f"the limiter takes {limiting:g} dB, over {over:g}: attacks begin to suffer"]
-    return []
+        return [*held, f"the limiter takes {limiting:g} dB, over {over:g}: attacks begin to suffer"]
+    return held
 
 
 def report(score: dict, rendered) -> str:
@@ -291,5 +377,5 @@ def report(score: dict, rendered) -> str:
     if not any(p["kind"] == "drop" for p in got["passages"]):
         return "standards: no drop in what was rendered; render the whole remix to judge it"
     faults = judge(score, got)
-    head = f"standards: {len(faults)} fault(s), weight {penalty(faults):g}. Measured, not heard."
+    head = f"standards: {sum(not f.get('remark') for f in faults)} fault(s), weight {penalty(faults):g}. Measured, not heard."
     return "\n".join([head, *map(line, faults), *notes(got)])

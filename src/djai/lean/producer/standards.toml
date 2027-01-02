@@ -62,25 +62,26 @@ scale = 1.0
 low_trouble = "squashed"
 recordings = 243
 how = "largest sample over the RMS of both channels, each drop"
-ours = "the floor of 9 (the lead's)"
-source = "releases p10 10.4, p90 14.8; at least 9 as the lead set it (DJAI-712 board, row 6)"
+ours = "the floor of 9 (the lead's rule)"
+source = "243 releases p10 10.4, p90 14.8; seven remixes 8.9 to 12.6"
 
 [[standard]]
 id = "loudness"
-what = "loudness of the drop"
+what = "loudness of the drop (loudest part)"
 unit = "LUFS"
 scope = "drop"
-low = -10.0
-high = -7.5
-by_style = { club = [-9.5, -7.5], house = [-10.0, -8.0], afro_house = [-11.0, -9.0], amapiano = [-10.5, -8.5], reggaeton = [-9.5, -7.5] }
+low = -11.0
+high = -5.9
+aim = -9.0
+low_remark = true
 sure = "medium"
 scale = 1.0
 low_trouble = "small"
 high_trouble = "squashed"
-recordings = 243
-how = "BS.1770 integrated over each drop"
-ours = "the figures per style: no measurement tells the styles apart"
-source = "club about -8.5, Afro house -9.5 to -11 (lead); each style's own master figure; releases median -9.4"
+recordings = 7
+how = "BS.1770 over each drop"
+ours = "aim -9, under -11 a warning (the lead's rule)"
+source = "seven released remixes, loudest 8 bars: -11.0 to -5.9 (docs/research/producer/BUILDS-AND-DROPS.md)"
 
 [[standard]]
 id = "limiting"
@@ -276,29 +277,43 @@ what = "the drop over the build before it"
 unit = "dB"
 scope = "song"
 low = 3.0
-high = 8.0
+high = 17.0
 sure = "low"
 scale = 2.0
 low_trouble = "the drop is weaker than the break"
 high_trouble = "small"
-recordings = 3
+recordings = 7
 how = "loudness of the drop less loudness of the whole build section before it"
-ours = "measured over the whole build; the lead read the last bar apart"
-source = "three released remixes, read by the lead on 1 January 2027: the drop 3 to 8 dB over the build, builds level until the last bar, lows out in the last one or two bars, the last bar 3 to 5 dB down"
+ours = "my reading takes the whole build section; the remixes' figure is over the bars with the bass out, mostly 4 to 7"
+source = "18 drops of seven remixes (docs/research/producer/BUILDS-AND-DROPS.md)"
 
 [[standard]]
-id = "attack_loss"
-what = "attack a hit loses between the tracks and the finished mix"
+id = "bass_out"
+what = "bass gone under the drop's in the bar before the drop"
+unit = "dB"
+scope = "song"
+low = 5.0
+sure = "medium"
+scale = 3.0
+low_trouble = "the drop is weaker than the break"
+recordings = 7
+how = "level under 120 Hz of the drop less that of the last bar before it"
+ours = "only the last bar is read; the remixes keep the bass out for 2 to 30 bars, median 8"
+source = "18 of 18 drops of seven remixes (docs/research/producer/BUILDS-AND-DROPS.md)"
+
+[[standard]]
+id = "attack"
+what = "attack of the kick and snare hits on the finished mix"
 unit = "dB"
 scope = "drop"
-high = 1.0
-sure = "low"
-scale = 2.0
-high_trouble = "squashed"
-recordings = 0
-how = "the renderer's attack_lost_db per drop (audio into its master against the master); without it, the 10 ms rise per kick and snare hit, mix against the summed tracks"
-ours = "the fallback from summed tracks also counts buses and reverb returns; a clip on a track is in neither"
-source = "the lead's rule of 1 January 2027: loudness gives way, not the hits"
+low = 5.0
+sure = "medium"
+scale = 1.0
+low_trouble = "squashed"
+recordings = 7
+how = "per hit: level of the 10 ms from its start less the 10 ms before, 30 Hz high-passed mono, middle value; hits found in the drum tracks"
+ours = "the floor of 5 (the lead's rule); my hit finder, not the gate's"
+source = "seven released remixes: 3.7 to 9.5 dB, median about 6"
 
 [[standard]]
 id = "lead_over_drums"
@@ -307,6 +322,7 @@ unit = "dB"
 scope = "drop"
 low = 3.0
 high = 10.0
+high_remark = true
 sure = "low"
 scale = 1.5
 low_trouble = "small"
@@ -346,6 +362,49 @@ why = "only whole mixes were measured on releases; split parts leak"
 [[not_known]]
 what = "loudness of each style from a measurement"
 why = "none found published and the releases are not sorted by style"
+
+[[standard]]
+id = "one_track_peaks"
+what = "share of the mix's highest peaks that one quiet drum track makes"
+unit = "of 1"
+scope = "drop"
+high = 0.33
+quiet_db = -8.0
+sure = "medium"
+scale = 0.1
+high_trouble = "squashed"
+recordings = 0
+how = "at the top 0.1 percent of the tracks summed, each drum track's part of the sample; only a track 8 dB or more under the mix on average"
+ours = "the third and the 8 dB (the lead: more than about a third, well under the mix); no release measured, their parts are split and not per drum"
+source = "the lead's rule of 1 January 2027, from song 99 where a clap 14 dB under the mix made 47 percent of the peaks"
+
+[[standard]]
+id = "later_drop"
+what = "a later drop against the first"
+unit = "dB"
+scope = "song"
+low = -0.3
+sure = "medium"
+scale = 1.0
+low_trouble = "the drop is weaker than the break"
+recordings = 0
+how = "loudness of each later drop less loudness of the first"
+ours = "the 0.3 dB of slack"
+source = "the lead's rule of 1 January 2027: the second drop may be fuller and wider, never quieter"
+
+[[standard]]
+id = "third_mono_loss"
+what = "what the third octave that loses most in mono loses"
+unit = "dB"
+scope = "drop"
+low = -1.0
+sure = "medium"
+scale = 0.5
+low_trouble = "thin"
+recordings = 0
+how = "per third octave of the finished mix in each drop and build, the middle against middle and side together; a third 35 dB or more under the whole is not judged"
+ours = "the 35 dB; the released songs were not measured third by third"
+source = "the lead's mono rule of 2 January 2027 (from the house style part): no third octave loses more than 1 dB"
 
 # ------------------------------------------------------------------------------------------------ examples, no pass mark
 [[example]]

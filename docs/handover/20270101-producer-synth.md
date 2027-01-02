@@ -153,3 +153,25 @@ then stop dead, room included; the sweep stops the same way over 0.25 s.
 The door gained `ramps={parameter or "Bend": [(seconds, value)]}`. A moving bend goes note by note (MPE), because Surge
 smooths its ordinary bend wheel by about 0.1 s and a riser landed 60 cents under its note. The build-ups' own code
 (`buildups.py`) does not use these sounds yet.
+
+## Later the same day: tune leads narrower, racks on the newer sounds
+- `lead.club`, `pluck.pop`, `lead.khaleeji`, `pluck.sharp_string` are drawn towards the middle: side at least 3 dB under
+  the middle on a phrase (was about 0), mono sum loses at most about 1.5 dB (was 3). The tables above are from before.
+- Racks, where Surge plays (song 66, through the renderer; tone gap rms 200 Hz up / side 500 Hz to 2 kHz, old -> new):
+  festival_lead 7.3 -> 5.9 / -4.6 -> -3.4; wide_pluck 10.6 -> 10.9 / -4.3 -> -3.9; pluck_wood_soft 14.3 -> 12.5 / -4.0 -> -3.9;
+  deep_chord 33 -> 25 / -3.6 -> -3.6 (above 2 kHz -0.9 -> +1.8); supersaw_wall 8.7 -> 4.0 / -1.9 -> +0.2.
+- The saved-track key now holds which synthesizer is installed: before, a machine kept playing tracks made without Surge.
+
+## Doubling a lead that stands under the drums (2 January 2027)
+
+Two ways, both in `doubling.py`; `lead_level.py` (instruments builder) decides which and how loud.
+
+- **Notes not sure** (a recorded hook): `"double": "band"` on the take, or `doubling.band`: the recording's own upper
+  band as a second layer, saturated and wide, and a pad on the chords. Measured with the checks of 382374ec: drop 1 of
+  store song 66 from +1.2 to +4 dB over the drums above 500 Hz, store song 99 from -1.1 to +3 dB.
+- **Notes sure**: `doubling.made(style, notes)` names the made sounds to try and the octave, `doubling.raised` writes the
+  octave into a play. Plucked hook `synth.pluck_bright`, held hook `synth.reed_loud`, `future_rave` `lead.rave` first;
+  an octave up where the middle note is under MIDI 67. Measured on a made-up hook only: 1 to 4 kHz holds -1 to -4.5 dB
+  of each sound's power, mono loses under 1 dB in any third octave. Not yet called by `lead_level.py` on this branch.
+
+Nobody has heard either.
