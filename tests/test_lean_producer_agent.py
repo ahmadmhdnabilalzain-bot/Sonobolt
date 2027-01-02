@@ -96,7 +96,7 @@ class Studio:
             raise ValueError("no room for that track")
         return SimpleNamespace(rate=RATE, mix=np.zeros((RATE // 10, 2), np.float32), tracks={}, at=bars, report=["rendered " + str(label(s))])
 
-    def check(self, rendered, s, material):
+    def check(self, rendered, s, material, only=None):
         self.checked.append(label(s))
         found = s.get("why") or {}
         return ([Line("low end", "fault", bar, text) for bar, text in found.get("faults", [])]
@@ -1121,7 +1121,7 @@ def test_the_reference_desk_is_read_after_a_remix_is_played(tmp_path, monkeypatc
 def test_the_engineers_entries_for_what_was_found_come_with_the_next_turn(tmp_path):
     model = Model(hand_in(remix(name="a")), hand_in(remix(name="b"), content=True))
     studio = Studio()
-    studio.check = lambda rendered, s, m: [Line("kick_bass", "fault", 9, "they pile up")] if label(s) == "a" else [Line("kick_bass", "ok", None, "")]
+    studio.check = lambda rendered, s, m, only=None: [Line("kick_bass", "fault", 9, "they pile up")] if label(s) == "a" else [Line("kick_bass", "ok", None, "")]
     run(tmp_path, model, studio)
     linked = [e for e, link in mix.manual()["links"].items() if "kick_bass" in link["checks"]]
     assert any(e in model.asked[1][1] for e in linked)
@@ -1491,7 +1491,7 @@ def test_a_second_start_goes_on_from_the_last_finished_call_and_pays_nothing_twi
             kill("a kill while a score is rendered")
         return rendered(s, material, bars=bars)
 
-    def check(r, s, material):
+    def check(r, s, material, only=None):
         if label(s) == "two":
             kill("a kill while it is checked")
         return checked(r, s, material)
@@ -1576,7 +1576,7 @@ def test_a_draft_that_fails_a_check_needing_no_render_is_not_mended_until_it_is_
 def test_a_full_mend_that_makes_the_kept_score_worse_is_not_taken(tmp_path, monkeypatch):
     _engineer(monkeypatch, _mended)
     studio = Studio()
-    studio.check = lambda r, s, m: [Line("loud", "fault" if label(s) == "finished" else "ok", None, "")]
+    studio.check = lambda r, s, m, only=None: [Line("loud", "fault" if label(s) == "finished" else "ok", None, "")]
     made = run(tmp_path, Model(hand_in(remix(name="his"), content=True)), studio)
     assert made["done"] and _kept(tmp_path / "out") == "mended"
     assert json.loads((tmp_path / "out" / "final" / "turn.json").read_text())["kept"] is False
@@ -1624,7 +1624,7 @@ def test_the_turns_audio_is_always_the_score_that_is_kept_also_when_the_engineer
         got.mix = np.full((64, 2), loud.get(label(s), 0.25), np.float32)
         return got
 
-    def check(r, s, material):
+    def check(r, s, material, only=None):
         if label(s) in loud:
             raise RuntimeError("the checks fell over")
         return checked(r, s, material)
@@ -1674,7 +1674,7 @@ def test_what_the_ears_agreed_on_is_left_on_the_song_for_the_choice_of_style(tmp
 
     studio = Studio()
     seen = []
-    studio.check = lambda r, s, m: seen.append((getattr(m, "family", None), getattr(m, "region", None))) or []
+    studio.check = lambda r, s, m, only=None: seen.append((getattr(m, "family", None), getattr(m, "region", None))) or []
     run(tmp_path, Model(hand_in(remix(), content=True)), studio, hear=Agreed())
     assert seen == [("khaleeji", None)]
 
@@ -1682,7 +1682,7 @@ def test_what_the_ears_agreed_on_is_left_on_the_song_for_the_choice_of_style(tmp
 def test_a_full_mend_that_trades_one_fault_for_a_new_one_is_not_taken(tmp_path, monkeypatch):
     _engineer(monkeypatch, _mended)
     studio = Studio()
-    studio.check = lambda r, s, m: [Line("voice_masked" if label(s) == "finished" else "energy_bright", "fault", None, "")]
+    studio.check = lambda r, s, m, only=None: [Line("voice_masked" if label(s) == "finished" else "energy_bright", "fault", None, "")]
     run(tmp_path, Model(*[hand_in(remix(name="his"), content=True)] * 3), studio)    # sent back, he stands by it
     assert _kept(tmp_path / "out") == "mended"
     assert json.loads((tmp_path / "out" / "final" / "turn.json").read_text())["kept"] is False
@@ -2082,7 +2082,7 @@ def test_the_command_has_a_stage_of_its_own_reading_and_writing_files(command, t
 def _quiet_lead(monkeypatch, cures):
     """His score and both mends leave the lead quiet; ``engineer.lead_cures`` gives ``cures`` as (what, the score's name)."""
     studio = Studio()
-    studio.check = lambda r, s, m: ([] if label(s) == "loud" else [Line("lead_share", "fault", 1, "the lead stands -4 dB over the drums")])
+    studio.check = lambda r, s, m, only=None: ([] if label(s) == "loud" else [Line("lead_share", "fault", 1, "the lead stands -4 dB over the drums")])
     asked = []
 
     def lead_cures(s, material, lines):
@@ -2118,7 +2118,7 @@ def test_a_tone_fault_names_the_parts_that_fill_its_third_octave(tmp_path):
     studio = Studio()
     studio.render = lambda s, m, bars=None: SimpleNamespace(rate=rate, mix=tone(1000), tracks={"pad": tone(1000), "bass": tone(80)},
                                                             at=lambda bar: 0 if bar <= 1 else rate * seconds, report=[])
-    studio.check = lambda r, s, m: [Line("tone", "fault", 1, "drop: too little at 1000 Hz, -40 dB where releases hold -20")]
+    studio.check = lambda r, s, m, only=None: [Line("tone", "fault", 1, "drop: too little at 1000 Hz, -40 dB where releases hold -20")]
     model = Model(hand_in(remix()), hand_in(remix(name="b"), content=True))
     run(tmp_path, model, studio, turns=2)
     assert "1000 Hz is filled by pad 100 %" in model.asked[1][1]
@@ -2143,7 +2143,7 @@ def test_the_build_lengths_offered_are_the_voice_loops_own(monkeypatch):
 @pytest.mark.parametrize(("hz", "said"), [(800, True), (300, True), (1000, True), (252, False), (10159, False)])
 def test_a_drop_too_thin_between_300_and_1000_hz_is_called_a_missing_chord_part(tmp_path, hz, said):
     studio = Studio()
-    studio.check = lambda r, s, m: [Line("tone", "fault", 1, f"drop: too little at {hz} Hz, -40 dB where releases hold -20")]
+    studio.check = lambda r, s, m, only=None: [Line("tone", "fault", 1, f"drop: too little at {hz} Hz, -40 dB where releases hold -20")]
     model = Model(hand_in(remix()), hand_in(remix(name="b"), content=True))
     run(tmp_path, model, studio, turns=2)
     assert ("the drop has no body there: add or change the chord part" in model.asked[1][1]) is said
