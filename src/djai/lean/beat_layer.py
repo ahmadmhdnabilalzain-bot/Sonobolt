@@ -1777,9 +1777,9 @@ def underlay(song: Song, bars: list[int], *, phase_bar: int | None = None, libra
             turned[i : i + ramp] = np.linspace(1.0, turned[-1], ramp, dtype=np.float32)[: len(turned) - i]
             piece = piece * turned[:, None]
             info["after_entry_db"] = softer
-        if not donor and ours is not None and hits:         # where our kicks lie, for the check of the finished file (a hit there is written)
+        if not donor and ours is not None and struck:       # where our kicks lie, for the check of the finished file (a hit there is written)
             shifted, body = dict(moved), (int(0.005 * rate), int(0.03 * rate))       # past the 2 ms fade a left-out kick keeps
-            spots = (hit + shifted.get(hit, 0) for hit in hits)
+            spots = (hit + shifted.get(hit, 0) for hit in struck)
             info["kicks_at_s"] = sorted(round((start - lead + p) / rate, 3) for p in spots
                                         if 0 <= p < span and all(np.abs(x[p + body[0] : p + body[1]]).max(initial=0) > 1e-4 for x in (new, piece)))
         plain[start - lead : end] += before

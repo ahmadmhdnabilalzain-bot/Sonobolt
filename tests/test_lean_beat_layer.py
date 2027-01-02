@@ -497,6 +497,16 @@ def test_the_report_says_where_the_made_kicks_lie(library):
     assert len(fewer["kicks_at_s"]) + fewer["kicks_left_out"] == len(at) and fewer["kicks_left_out"] >= thinned.bars
 
 
+def test_the_made_beat_under_drums_with_no_donor_bar_still_says_where_its_kicks_lie(library, monkeypatch):
+    """Readable drums give the song a pattern of its own, and no four bars of it may serve as the donor: the made beat is laid,
+    with no error, and the report names its kicks."""
+    monkeypatch.setattr(bl, "_donor", lambda *a, **k: None)
+    song = _late_drums()
+    run = bl.underlay(song, list(range(8)), library=library)["report"]["runs"][0]
+    assert run["source"] != "own"
+    assert run["kicks_at_s"] == sorted(run["kicks_at_s"]) and run["kicks_at_s"]
+
+
 def test_nothing_is_laid_where_the_song_stops_and_the_beat_comes_back(library):
     song = _quiet_song(stop=(17, 18, 19))
     laid = _made(song, library)
