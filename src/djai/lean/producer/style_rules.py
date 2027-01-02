@@ -363,6 +363,23 @@ def _build_layers(score: dict, most: int) -> list[str]:
     return out
 
 
+def _the_take_under(material, voice: dict, x: float, y: float) -> str:
+    """The very track that cures the singer standing bare from remix bar ``x`` to ``y``, written as the score holds it: the
+    song's instruments at the song bars they sing, where the material has a clean take of them; else "" (a pad then, whose
+    sound is the producer's choice)."""
+    play = next((p for p in voice["play"] if "take" in p and _over(*_span(p), x, y) > 1e-9), None)
+    part = next((p for p in OWN if p in material.parts), None)
+    if play is None or part is None or not hasattr(material, "clean_take"):
+        return ""
+    stretch = play.get("stretch", 1)
+    a = play["take"][0] + (x - play["at"]) / stretch
+    got = material.clean_take(part, a, a + (y - x) / stretch)
+    if not got:
+        return ""
+    take = {"take": [forms._tidy(got[0]), forms._tidy(got[1])], "at": forms._tidy(x), **({"stretch": stretch} if stretch != 1 else {})}
+    return f". Write: add {json.dumps({'name': 'song under him', 'part': part, 'play': [take]})}"
+
+
 def _under(score: dict, material, rules: dict, balance: dict) -> list[str]:
     out, levels = [], rules.get("under_singer_db")
     own = [t for t in score["tracks"] if _part(t, score) in OWN]
@@ -390,7 +407,7 @@ def _under(score: dict, material, rules: dict, balance: dict) -> list[str]:
             if not there and not any(_plays(t, x, y) and _on_song_chords(t, score, material, x, y) for t in new):
                 out.append(f"{_bars(x, y)}: the singer has none of the song's own instruments under them (a take of "
                            f"{' or '.join(p for p in OWN if p in material.parts)}, the same song bars as the voice; where none is clean, "
-                           "a pad on the song's chords)")
+                           f"a pad on the song's chords){_the_take_under(material, voice, x, y)}")
             for t in there:
                 diff = _level(voice, score, balance, x, y) - _level(t, score, balance, x, y)
                 if not low - NEVER_DB <= diff <= high + NEVER_DB:
