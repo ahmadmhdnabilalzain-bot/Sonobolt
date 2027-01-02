@@ -543,6 +543,11 @@ def written_out(score: dict, material=None) -> dict:
     return {**score, "tracks": [{**t, "play": [out(p) for p in t["play"]]} if isinstance(t, dict) and "play" in t else t for t in tracks]}
 
 
+def read_score(path: str | Path, material) -> dict:
+    """A score file as every command takes it: written out on reading, so that the short form a draft saves needs no step."""
+    return written_out(json.loads(Path(path).read_text(encoding="utf-8")), material)
+
+
 def look(material, wishes: list) -> str:
     """The results of the tools he asked for, each under its call; one that fails says why and does not stop the others."""
     writing = _writing()
