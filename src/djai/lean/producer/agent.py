@@ -29,6 +29,7 @@ Limits: "done" means he signed it and nothing measured was a fault; it does not 
 from __future__ import annotations
 
 import copy
+import functools
 import hashlib
 import inspect
 import json
@@ -993,6 +994,18 @@ def _as_asked(s: dict, style: str) -> dict:
     return {**s, "asked": "the run's --style"} if style != "any" and s.get("style") == style else s
 
 
+@functools.cache
+def _code() -> str:
+    """The producer's code and tables, and the version of the song's readings: what a kept result was made by."""
+    from .material import VERSION      # deferred: slow
+
+    found = hashlib.sha256(str(VERSION).encode())
+    for file in sorted(p for p in Path(__file__).parent.rglob("*") if p.suffix in (".py", ".toml", ".json")):
+        found.update(file.name.encode())
+        found.update(file.read_bytes())
+    return found.hexdigest()
+
+
 def _rule_faults(s: dict, material) -> list[str]:
     """What breaks the rules of the score's style; [] where they cannot be read."""
     if not (s.get("style") and (style_rules := brief.optional("style_rules"))):
@@ -1146,9 +1159,10 @@ class _Room:
         return "", s, broken
 
     def once(self, file: Path, request: dict, make: Callable, there: Path | None = None) -> dict:
-        """``make()``, kept in ``file`` under the hash of what went in, so that a run that was killed does not do a finished
-        stage again; ``there``: a file the stage must also have left. A failure is not kept."""
-        key = hashlib.sha256(_json(request).encode("utf-8")).hexdigest()
+        """``make()``, kept in ``file`` under the hash of what went in and of the code that ran it (``_code``), so that a run
+        that was killed does not do a finished stage again, and one carried on by mended code does not read an old verdict;
+        ``there``: a file the stage must also have left. A failure is not kept."""
+        key = hashlib.sha256((_json(request) + _code()).encode("utf-8")).hexdigest()
         if file.is_file() and (there is None or there.is_file()):
             done = json.loads(file.read_text(encoding="utf-8"))
             if done["of"] == key:
@@ -1596,6 +1610,22 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
     while (out / "turns" / f"{len(done_turns) + 1:02d}" / "turn.json").is_file():
         done_turns.append(json.loads((out / "turns" / f"{len(done_turns) + 1:02d}" / "turn.json").read_text(encoding="utf-8")))
 
+    def acted(answer: str, no: int, here: Path) -> None:
+        turn = room.turn(answer, done_turns, no, here)
+        if turn["kind"] == "refused":
+            turn["code"] = _code()                   # by what it was refused
+        _write(here / "turn.json", _json(turn))
+        done_turns.append(json.loads(_json(turn)))          # exactly what a later run would read
+        _keep_best(out, done_turns)
+
+    # a refusal by older code is judged again, which is free, before he is told to mend what may no longer be wrong
+    if done_turns and done_turns[-1]["kind"] == "refused" and done_turns[-1].get("code") != _code():
+        no = len(done_turns)
+        here, after = out / "turns" / f"{no:02d}", out / "turns" / f"{no + 1:02d}"
+        if (here / "answer.txt").is_file() and not any((after / name).is_file() for name in ("answer.txt", "paid.json")):
+            done_turns.pop()
+            acted((here / "answer.txt").read_text(encoding="utf-8"), no, here)
+
     while True:
         stopped = _over(done_turns, turns)
         while not stopped:
@@ -1618,10 +1648,7 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
                 answer = _billed(out, "producer", ask, lambda q=question: ask(before, q),
                                  lambda got, rows, at=here: _write(at / "paid.json", _json({"answer": got, "rows": rows})), turn=no)
                 _write(here / "answer.txt", answer)
-            turn = room.turn(answer, done_turns, no, here)
-            _write(here / "turn.json", _json(turn))
-            done_turns.append(json.loads(_json(turn)))          # exactly what a later run would read
-            _keep_best(out, done_turns)
+            acted(answer, no, here)
             stopped = _over(done_turns, turns)
 
         best = _best(done_turns)

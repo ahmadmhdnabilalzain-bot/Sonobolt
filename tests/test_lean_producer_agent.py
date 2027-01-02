@@ -2428,3 +2428,31 @@ def test_a_patch_with_nothing_before_it_is_said_back(tmp_path):
     model = Model(json.dumps({"score": {"bpm": 120}, "on_last": True}), hand_in(remix(name="whole"), content=True))
     made = run(tmp_path, model)
     assert made["turns"][0]["kind"] == "unreadable" and "no score" in made["turns"][0]["said"] and made["done"]
+
+
+# ---- a resumed run is judged by the rules there are now, not by what was kept of older ones (the lead, 2 January) -------------
+
+def _refused_then_stopped(tmp_path, monkeypatch, then=()):
+    """A run whose first score the style's rules of that day refused, stopped at the next question."""
+    _apart(monkeypatch)
+    monkeypatch.setattr(style_rules, "faults", lambda s, m, line=None: ["too loud by the old rules"])
+    with pytest.raises(KeyboardInterrupt):
+        agent.make("remix it", tmp_path / "07", tmp_path / "out", Model(hand_in(remix(name="his"), content=True), *then,
+                                                                         KeyboardInterrupt()), order=False, apart=True)
+    monkeypatch.setattr(style_rules, "faults", lambda s, m, line=None: [])          # mended since
+    monkeypatch.setattr(agent, "_code", lambda: "newer code")
+
+
+def test_a_refusal_that_no_longer_holds_is_judged_again_before_anything_is_paid(tmp_path, monkeypatch):
+    _refused_then_stopped(tmp_path, monkeypatch)
+    nobody = Model()
+    made = agent.make("remix it", tmp_path / "07", tmp_path / "out", nobody, order=False, apart=True)
+    assert nobody.asked == [] and made["done"] and [t["kind"] for t in made["turns"]] == ["score"]
+
+
+def test_a_refusal_with_a_paid_answer_after_it_is_left_as_it_was(tmp_path, monkeypatch):
+    _refused_then_stopped(tmp_path, monkeypatch)
+    (tmp_path / "out" / "turns" / "02").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "out" / "turns" / "02" / "answer.txt").write_text(hand_in(remix(name="second"), content=True), encoding="utf-8")
+    made = agent.make("remix it", tmp_path / "07", tmp_path / "out", Model(), order=False, apart=True)
+    assert [t["kind"] for t in made["turns"]] == ["refused", "score"] and made["done"]

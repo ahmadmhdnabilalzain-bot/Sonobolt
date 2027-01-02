@@ -284,4 +284,6 @@ model is still answering is paid by the provider and asked again; a stage killed
 - `"on_last": true`: the score holds only what changes over the last one that could not be played, else the one he is told to
   start from; `{"score": {}, "on_last": true, "content": true}` signs it. The recorded turns of a run are not re-read, so a
   run started before resumes as it is (the new rule text costs one cache write).
-
+- Kept results (`out/done/`, a play's `.done.json`) are keyed by what went in **and** the producer's code and
+  `material.VERSION`, so a run carried on by mended code does not read an old verdict. A last turn refused by older code, with
+  no paid answer after it, is judged again before anything is asked (free).
