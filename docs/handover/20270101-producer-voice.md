@@ -314,6 +314,11 @@ one line of s sounds up 6.5 dB (a remark). Craft's own 99 was not there yet.
 `voice_loops.tool`; `render.py` passes the remix's
 tempo to `voice.chop`, so that a chop's beats are the remix's and loops stay on the grid.
 
+**Song 100, house, the style's own run** (2 January 2027; measured, not heard): 36 lines, words over the rest 0.82 (the
+song 0.75), s sounds -1.9 dB against the song's, no fault or remark. The one weak section is the sung drop, bars 49 to 65:
+0.63 (the song 0.68), lowest line 0.57; the drop's piano chord body, written 9 dB up, is 71 to 75 % of what covers him
+(800 Hz to 2 kHz). The laid words sit where `take` puts them: 10 takes, 0.00 ms, no sample differs.
+
 ## What phrase fitting can and cannot do
 Song 100 (dense singing, no word timings), the plan over the whole song at each speed (speed = (remix bpm / song bpm) /
 stretch); no audio was judged.
