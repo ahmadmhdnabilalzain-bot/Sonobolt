@@ -11,9 +11,11 @@ from the separated bass, so a clip passes when about half of it agrees.
 """
 from __future__ import annotations
 
+import json
+
 import numpy as np
 
-from . import forms, sound_registry, styles
+from . import doubling, forms, sound_registry, styles
 
 VOICE_PARTS = ("voice", "lead", "backing")
 OWN = ("music", "melody")                     # the song's own instruments
@@ -148,6 +150,9 @@ def _of_hook(track: dict, play: dict, figure) -> bool:
 
 
 # ---------------------------------------------------------------- what leads a drop
+LIGHT_STRIP = [{"kind": "eq", "highpass": 170}, {"kind": "compressor", "ratio": 2}]      # how the recorded hook is treated
+
+
 def _light(track: dict, score: dict, rules: dict) -> list[str]:
     from .devices_presets import chain_for
 
@@ -156,7 +161,7 @@ def _light(track: dict, score: dict, rules: dict) -> list[str]:
     chain = written if written is not None else [{"kind": kind, **settings} for kind, settings in chain_for(_role(track, score), score["style"])]
     colour = [d["kind"] for d in chain if d["kind"] in light["never"]]
     if colour and written is None:
-        out.append(f"{said}: the usual chain of its role adds {colour[0]}; write its strip: [{{\"kind\": \"eq\", \"highpass\": 170}}, {{\"kind\": \"compressor\", \"ratio\": 2}}]")
+        out.append(f"{said}: the usual chain of its role adds {colour[0]}; write its strip: {json.dumps(LIGHT_STRIP)}")
     elif colour:
         out.append(f"{said}: no {colour[0]} on the recording, it turns it into a synth; an \"eq\" with \"highpass\" and light compression")
     for name, bus in (score.get("buses") or {}).items():
@@ -179,7 +184,7 @@ def _drops(score: dict, material, rules: dict, balance: dict) -> list[str]:
         a, b = s["from"], s["to"]
         here = [t for t in score["tracks"] if _plays(t, a, b)]
         records = [(t, p) for t in here for p in _plays(t, a, b) if _of_hook(t, p, figure)]
-        singer = any(_part(t, score) in VOICE_PARTS for t in here)
+        singer = any(_sings(t, score) for t in here)
         real = any(_real(t) and any("tune" in p for p in _plays(t, a, b)) for t in here)
         synths = [t["name"] for t in here if "sound" in t and _part(t, score) is None and _role(t, score) == "lead" and not _real(t)]
         taken = taken or bool(records)
@@ -199,7 +204,10 @@ def _drops(score: dict, material, rules: dict, balance: dict) -> list[str]:
                     continue
                 if _role(t, score) != "lead" and not any("tune" in p for p in t["play"]):
                     continue
-                under = _level(recording, score, balance, x, y) - _level(t, score, balance, x, y)
+                if all("under" in p for p in _plays(t, x, y)):  # a doubling: the renderer sets it under its take itself
+                    under = doubling.UNDER_DB - float(t.get("level", 0))
+                else:
+                    under = _level(recording, score, balance, x, y) - _level(t, score, balance, x, y)
                 if under < rules["layer_under_db"] - NEVER_DB:
                     out.append(f"track {t['name']!r} is only {under:g} dB under the recorded hook in {_bars(x, y)}: an instrument over "
                                f"the recording lies about 9 dB under it (write \"level\": {float(t.get('level', 0)) - (9 - under):g})")
@@ -211,10 +219,17 @@ def _drops(score: dict, material, rules: dict, balance: dict) -> list[str]:
 
 
 # ---------------------------------------------------------------- under the singer
+def _sings(track: dict, score: dict) -> bool:
+    """Whether a track is the singer: a take of the voice, or a chop of two bars of their line or more. A shorter chop is an
+    instrument made of the voice, and so is one played as colour ("texture", "fx")."""
+    if _part(track, score) not in VOICE_PARTS or _role(track, score) in ("texture", "fx"):
+        return False
+    return "part" in track or (score.get("chops") or {}).get(track.get("sound", "")[5:], {}).get("beats", 8) >= 8
+
+
 def _sung(score: dict, s: dict) -> list[tuple[float, float, dict]]:
-    """``(from, to, voice track)`` of the singing in a section; a chop played as colour ("texture", "fx") is nobody singing."""
-    return [(max(x, s["from"]), min(y, s["to"]), t) for t in score["tracks"]
-            if _part(t, score) in VOICE_PARTS and _role(t, score) not in ("texture", "fx") for p in t["play"] for x, y in [_span(p)] if _over(x, y, s["from"], s["to"]) > 1e-9]
+    """``(from, to, voice track)`` of the singing in a section (``_sings``)."""
+    return [(max(x, s["from"]), min(y, s["to"]), t) for t in score["tracks"] if _sings(t, score) for p in t["play"] for x, y in [_span(p)] if _over(x, y, s["from"], s["to"]) > 1e-9]
 
 
 def _song_chord(score: dict, material, bar: float) -> tuple[int, set[int]] | None:
@@ -462,10 +477,10 @@ def _form(score: dict, material, rules: dict, sends: dict) -> list[str]:
         if any(f["kind"] == "silence" and f["from"] < b and f["to"] > a and f["to"] - f["from"] > HOLE_MOST + 1e-6
                for f in score.get("fx") or []):
             out.append(f"{here}: a hole before a drop is a bar at most")
-    if (kept := getattr(material, "kept", None)) and "lines_kept" in rules:
-        share = kept([p["take"] for _, p, _ in voice])["lines"]
+    if "lines_kept" in rules and (share := forms.kept_share(material, [p["take"] for _, p, _ in voice])) is not None:
         if share < rules["lines_kept"]:
-            out.append(f"the remix keeps {share:.0%} of the song's distinct lines; at least {rules['lines_kept']:.0%}")
+            out.append(f"the remix keeps {share:.0%} of the song's singing (sung seconds, a line that comes back once); at least "
+                       f"{rules['lines_kept']:.0%}")
     return out
 
 

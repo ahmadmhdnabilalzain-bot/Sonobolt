@@ -413,3 +413,19 @@ def test_the_last_bar_before_a_drop_is_left_without_bass():
     assert sounding(bass_line.line(score, song, {"gap": 0})[0][0], 8)[3 * 16] is not None
     with pytest.raises(ValueError, match="gap"):
         bass_line.line(score, song, {"gap": 9})
+
+
+def test_the_level_is_solved_from_the_parts_where_the_bass_is_most_of_the_mix():
+    song, score = two_sections()
+    score["sections"] = [{"name": "a", "kind": "verse", "from": 1, "to": 5, "energy": 0.5},
+                         {"name": "rest", "kind": "outro", "from": 5, "to": 17, "energy": 0.2}]
+    t = np.arange(4 * 2 * RATE) / RATE
+    low = (0.2 * np.sin(2 * np.pi * 49 * t)).astype(np.float32)
+    other = (0.2 * np.sin(2 * np.pi * 1000 * t)).astype(np.float32)
+    played = Played(np.stack([low + other] * 2, 1))
+    played.tracks = {"bass line": np.stack([low] * 2, 1), "bass line top": np.zeros((len(t), 2), np.float32),
+                     "pad": np.stack([other] * 2, 1)}
+    flat = bass_line.written_out({**score, "bass_line": {"level": False}}, song)
+    out, _ = bass_line.levelled(flat, song, lambda score, material: played)
+    # as much other sound as bass: 9 dB down reads -9.5, where 0.85 dB a dB would have stopped at 7.6
+    assert levels(out)[1] == pytest.approx(-9.0, abs=0.4)

@@ -111,6 +111,7 @@ def song_lines(song) -> list[dict]:
         around = slice(max(i - 300, 0), j + 300)
         gaps = left[around][quiet[around]]
         a, b = max(a, inside[0][0] - EDGE_BARS), min(b, inside[-1][1] + EDGE_BARS)     # a long rest is not part of the line
+        a, b = voice.breath_free(song, a), voice.breath_free(song, b)
         line = {"no": len(out) + 1, "from": round(a, 3), "to": round(b, 3), "start": round(inside[0][0], 3), "sung": inside, "same_as": None,
                 "level_db": round(20 * math.log10(float(np.percentile(level[i:j][there], 75)) / loud + 1e-9), 1) if there.any() else -60.0,
                 "clear": round(float(np.mean(~np.isnan(tune[i:j][there]))), 2) if there.any() else 0.0,
@@ -315,7 +316,21 @@ def _plan(name: str, idea: str, material, reading: dict, kept: list[dict], left:
             "sections": sections, "left_out": [{"line": line["no"], "why": why} for line, why in left]}
     plan["share"] = round(share(song, [r for r, _ in ranges_of(song, plan)]), 2)
     plan["bars"] = at - 1
+    plan["hook_in_first_drop"] = _hook_first(material, plan)
     return plan
+
+
+def _hook_first(material, plan: dict) -> bool:
+    """Does the first drop hold a line of the hook or chorus (one that lies more than half inside it)?"""
+    drop = next((s for s in plan["sections"] if s["kind"] == "drop"), None)
+    if drop is None:
+        return False
+    lines = {line["no"]: line for line in song_lines(material.song)}
+    played = [(lines[no]["from"], lines[no]["to"]) for no in drop.get("lines", [])] + [tuple(p) for p in drop.get("pieces", [])]
+    if loop := drop.get("loop"):
+        played = played or [(loop["from"], loop["to"])]
+    hooks = voice_loops._hooks(material)
+    return any(min(b, h1) - max(a, h0) > 0.5 * (b - a) for a, b in played for h0, h1 in hooks)
 
 
 def _seconds(plan: dict, bpm: float) -> float:
@@ -511,9 +526,9 @@ def faults(material, plan: dict, bpm: float, style: str = "house") -> dict:
     ``takes``        takes of the singer; ``clicks``: cuts with a click the remix's own check would refuse, ``worst_click`` its
                      spike (the limit is 28)
     ``breaths_cut``  ends of takes inside a breath; ``words_cut``: ends where the singer sings
-    ``placed_ms``    median distance of a take's first syllable from where the plan puts it (within 50 ms, else the finder
-                     heard another syllable)
-    ``grid_ms``      median distance of that syllable from the nearest eighth: in the remix, and in the song itself
+    ``placed_ms``    distance of a take's first syllable, as found again on the rendered voice, from where the plan puts it:
+                     median and 90th percentile (over 50 ms the finder heard another syllable)
+    ``grid_ms``      median distance of that planned place from the nearest eighth: in the remix, and in the song itself
     ``jump_db``      level change between lines that follow within a bar: median, largest, how many are over 3 dB, of how many
     ``added_db``     how much of that the remix added: the same lines' change in the song taken off; median and largest
 
@@ -550,7 +565,7 @@ def faults(material, plan: dict, bpm: float, style: str = "house") -> dict:
             got = min(found, key=lambda o: abs(o - want))
             if abs(got - want) < voice._s(0.05):                                  # else the finder heard another syllable
                 placed.append(abs(got - want))
-                here.append(abs((got - out.at(1)) / (new_beat / 2) - round((got - out.at(1)) / (new_beat / 2))) * new_beat / 2)
+                here.append(abs((want - out.at(1)) / (new_beat / 2) - round((want - out.at(1)) / (new_beat / 2))) * new_beat / 2)
                 there.append(abs((first - song.beat0) / (beat / 2) - round((first - song.beat0) / (beat / 2))) * beat / 2)
     clicks, worst, reach = 0, 0.0, voice._s(0.01)
     for cut in sorted(cuts):
@@ -575,7 +590,8 @@ def faults(material, plan: dict, bpm: float, style: str = "house") -> dict:
     added = [abs((new[k + 1] - new[k]) - (old[k + 1] - old[k])) for k in near]
     ms = lambda values: round(1000 * float(np.median(values)) / rate, 1) if values else None
     return {"takes": len(takes), "clicks": int(clicks), "worst_click": round(worst, 1), "breaths_cut": int(inside),
-            "words_cut": int(cut_words), "placed_ms": ms(placed), "grid_ms": (ms(here), ms(there)),
+            "words_cut": int(cut_words), "placed_ms": (ms(placed), round(1000 * float(np.percentile(placed, 90)) / rate, 1)) if placed else None,
+            "grid_ms": (ms(here), ms(there)),
             "jump_db": (round(float(np.median(jumps)), 1), round(max(jumps), 1), sum(j > 3 for j in jumps), len(jumps)) if jumps else None,
             "added_db": (round(float(np.median(added)), 1), round(max(added), 1)) if added else None}
 
@@ -609,6 +625,7 @@ def tool(material, bpm: float = 0, plan: str = "") -> str:
         out.append(f"PLAN {p['name']} ({p['idea']}), stretch {p['stretch']}, keeps {p['share']:.0%}, {p['bars']} bars "
                    f"({_clock(_seconds(p, bpm))}): {where}. Left out besides repeats: "
                    + ("; ".join(f"{','.join(map(str, no))} ({why})" for why, no in gone.items()) or "nothing")
-                   + (f". TOO LONG for radio: {p['too_long']}" if p.get("too_long") else ""))
+                   + (f". TOO LONG for radio: {p['too_long']}" if p.get("too_long") else "")
+                   + ("" if p["hook_in_first_drop"] else ". The first drop holds no line of the hook or chorus: put one there"))
     out.append("Ask again with bpm and plan to get its score fragments.")
     return "\n".join(out)
