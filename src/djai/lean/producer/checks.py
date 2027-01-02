@@ -23,6 +23,7 @@ import soxr
 from scipy.fft import rfft
 from scipy.ndimage import gaussian_filter1d, uniform_filter1d
 from scipy.signal import butter, find_peaks, freqz, resample_poly, sosfilt, sosfiltfilt
+from scipy.signal.windows import tukey
 
 from .. import limiter, loudness
 from . import buildups, checks_steps, devices_room, drum_kits, forms, gate, kick_choice, passage, render_loud, render_parts, sound_registry, standards, style_rules, trace
@@ -1193,6 +1194,131 @@ def _old_drums_quiet(r: _Remix) -> Line:
     return _old_drums_line(r, "old_drums_quiet", True, (0.35, -30.0), (0.18, -40.0))
 
 
+# An old hit is judged by whether it can be heard, not by how much of a take it is. The two levels stand beside what is published:
+# noise stops hiding a tone only from about 4 dB under it, and a tone hides noise only from about 24 dB under it (Painter and
+# Spanias, "Perceptual coding of digital audio", Proc. IEEE 2000; the two figures as a search quoted the paper, its page could not
+# be read here). So from 6 dB under what else plays a hit can hardly be hidden, and from 20 dB under it may already be heard.
+HEARD_REFUSE_DB, HEARD_REMARK_DB = -6.0, -20.0
+HEARD_HITS, HEARD_BARS = 3, 2                                    # that many hits within that many bars refuse; fewer are a remark
+HEARD_BANDS = 50.0 * 2 ** (np.arange(-1, 26) / 3)                # Hz: third octaves from 40 to 16 k
+HEARD_S, HEARD_LOW_S, HEARD_LOW_HZ = 0.02, 0.06, 200.0           # the time listened to at a hit; longer where 20 ms hold no cycles
+HEARD_FLOOR_DB = -60.0                                           # dB full scale: what is quieter in a band is not counted (ours)
+HEARD_ASIDE_S = 0.093                 # s before and after a hit where the same reading is taken, to tell a hit from what only keeps its time
+HEARD_CHANCE = 6.9                    # n times the squared mean of n phases: chance gives this once in a thousand (Rayleigh's test)
+
+
+def _windows(x: np.ndarray, at: np.ndarray, before: int, n: int) -> np.ndarray:
+    """``(hits, channels, n)``: ``n`` frames of ``x`` from ``before`` ahead of each place, silence outside it, the ends tapered."""
+    x = x[:, None] if x.ndim == 1 else x
+    i = np.asarray(at, int)[:, None] - before + np.arange(n)
+    inside = (i >= 0) & (i < len(x))
+    got = np.where(inside[..., None], x[np.clip(i, 0, len(x) - 1)], 0.0)
+    return np.moveaxis(got, 2, 1) * tukey(n, 0.25)
+
+
+def _in_bands(x: np.ndarray, at: np.ndarray, rate: int) -> np.ndarray:
+    """``(hits, bands)``: the mean square of ``x`` in each third octave around each place, its channels averaged."""
+    size = 8192
+    freqs = np.fft.rfftfreq(size, 1 / rate)
+    member = np.stack([(freqs >= c * 2 ** (-1 / 6)) & (freqs < c * 2 ** (1 / 6)) for c in HEARD_BANDS], 1).astype(np.float64)
+    out = np.zeros((len(at), len(HEARD_BANDS)))
+    for seconds, use in ((HEARD_LOW_S, HEARD_BANDS < HEARD_LOW_HZ), (HEARD_S, HEARD_BANDS >= HEARD_LOW_HZ)):
+        n = min(int(round(seconds * rate)), size)
+        wave = _windows(x, at, n // 4, n)                                          # a quarter before the hit
+        power = (np.abs(np.fft.rfft(wave, size)) ** 2).mean(axis=1) * 2 / (size * (tukey(n, 0.25) ** 2).sum())
+        out[:, use] = power @ member[:, use]
+    return out
+
+
+def _passed_on(take: np.ndarray, drums: np.ndarray, at: np.ndarray, rate: int) -> tuple[np.ndarray, int]:
+    """``(per channel and band, how strong the drums stand in the take; their lag in frames)``, both at the song's own tempo.
+
+    At every hit the take is asked how much of the drums' very wave it holds in each third octave, as a strength and a turn of
+    phase (a filter turns it). Drums left in turn alike hit after hit; what only plays at the same time turns any way. So a band
+    counts only when its turns agree past chance, and its strength is the middle answer."""
+    band = butter(2, 150, "highpass", fs=rate, output="sos")
+    mono, d = sosfilt(band, take.mean(axis=1)), sosfilt(band, drums)
+    before, after, reach = int(0.005 * rate), int(0.06 * rate), int(0.005 * rate)        # the same place of one split: filters' delay only
+    n = 1 << int(np.ceil(np.log2(before + after + 2 * reach)))
+    wave = _windows(d, at, before, before + after)[:, 0]
+    around = _windows(mono, at, before + reach, before + after + 2 * reach)[:, 0]
+    got = np.fft.irfft(np.fft.rfft(around, n) * np.conj(np.fft.rfft(wave, n)), n)[:, :2 * reach + 1]
+    lag = int(np.argmax(np.median(got / ((wave ** 2).sum(axis=1, keepdims=True) + 1e-20), axis=0))) - reach
+
+    size = 8192
+    freqs = np.fft.rfftfreq(size, 1 / rate)
+    member = np.stack([(freqs >= c * 2 ** (-1 / 6)) & (freqs < c * 2 ** (1 / 6)) for c in HEARD_BANDS], 1).astype(np.float64)
+    ref = np.fft.rfft(_windows(drums, at, before, before + after)[:, 0], size)            # (hits, bins)
+    own = (np.abs(ref) ** 2) @ member                                                      # (hits, bands)
+    out = np.zeros((take.shape[1], len(HEARD_BANDS)))
+    aside = int(HEARD_ASIDE_S * rate)
+    for ch in range(take.shape[1]):
+        at_hits, ahead, behind = (((np.conj(ref) * np.fft.rfft(_windows(take[:, ch], at + lag + off, before, before + after)[:, 0], size))
+                                   @ member.astype(np.complex128)) for off in (0, -aside, aside))
+        for b in range(len(HEARD_BANDS)):
+            if not own[:, b].any():
+                continue
+            lives = own[:, b] >= 0.1 * np.percentile(own[:, b], 95)
+            if lives.sum() < 4:
+                continue
+            each, *beside = (x[lives, b] / own[lives, b] for x in (at_hits, ahead, behind))
+            turns = each / (np.abs(each) + 1e-20)
+            if abs(turns.sum()) ** 2 / len(turns) < HEARD_CHANCE:
+                continue
+            strength, *other = (np.median(x.real) ** 2 + np.median(x.imag) ** 2 for x in (each, *beside))
+            if strength > 2 * max(other):                          # what is as strong a little before or after is not the hit
+                out[ch, b] = strength
+    return out, lag
+
+
+def old_heard(raw_take: np.ndarray, raw_drums: np.ndarray, in_mix: np.ndarray, mix: np.ndarray | None = None, tracks: np.ndarray | None = None, *,
+              rate: int, bar_s: float, stretch: float = 1.0) -> dict:
+    """The one reading of old drums by what can be heard.
+
+    ``raw_take`` and ``raw_drums``: a take and the song's drum part over the same song bars, at the song's own tempo. ``in_mix``:
+    that take as it plays; ``mix``: the finished mix over the same frames (left out: the take alone); ``tracks``: the sum of all
+    tracks over them, which tells what the master did to the level. ``stretch``: played seconds per song second.
+
+    At each hit of the drum part the leftover is compared with everything else in the mix, in the third octaves the hit lives in
+    (within 10 dB of its strongest). ``{"state": "ok" | "unsure" | "fault" | "not read", "read", "over", "worst_db", "first_s",
+    "at"}``: hits read; hits from ``HEARD_REFUSE_DB`` on; the loudest against the rest; where the first refusing run or else the
+    loudest hit is, in seconds of ``in_mix``; the places of the hits that are over."""
+    none = {"read": 0, "over": 0, "worst_db": None, "first_s": None, "at": []}
+    take = raw_take[:, None] if raw_take.ndim == 1 else raw_take
+    strikes = (_strikes(raw_drums, rate) * rate).astype(int)
+    strikes = strikes[strikes < min(len(take), len(raw_drums))]
+    if not len(strikes):
+        return {"state": OK, **none}
+    if len(strikes) < 4:
+        return {"state": "not read", **none}
+    strength, lag = _passed_on(take.astype(np.float64), np.asarray(raw_drums, np.float64), strikes, rate)
+    drum = _in_bands(raw_drums, strikes, rate)
+    there = _in_bands(take, strikes + lag, rate)
+    share = np.minimum(strength.mean(axis=0) * drum / (there + 1e-20), 1.0)                # of the take, at this hit and band
+    at = (strikes * stretch).astype(int)
+    playing = _in_bands(in_mix, at + int(lag * stretch), rate)
+    whole = playing if mix is None else _in_bands(mix, at + int(lag * stretch), rate)
+    gain = np.ones(len(at))
+    if mix is not None and tracks is not None:                                           # the master's gain, half a second around
+        half = int(0.5 * rate)
+        for i, x in enumerate(at):
+            a, b = max(x - half, 0), x + half
+            gain[i] = (np.mean(np.square(mix[a:b], dtype=np.float64)) + 1e-20) / (np.mean(np.square(tracks[a:b], dtype=np.float64)) + 1e-20)
+    left = share * playing * gain[:, None]
+    rest = np.maximum(whole - left, 0.01 * whole) + 1e-20
+    margin = np.where(left > 10 ** (HEARD_FLOOR_DB / 10), 10 * np.log10(left / rest + 1e-20), -200.0)
+    lives = drum >= 0.1 * drum.max(axis=1, keepdims=True)
+    margin = np.where(lives, margin, -200.0).max(axis=1)
+    over = np.flatnonzero(margin >= HEARD_REFUSE_DB)
+    seconds = at / rate
+    run = next((seconds[i] for i, k in zip(over, over[HEARD_HITS - 1:]) if seconds[k] - seconds[i] <= HEARD_BARS * bar_s), None)
+    worst = int(np.argmax(margin))
+    state = FAULT if run is not None else UNSURE if margin[worst] >= HEARD_REMARK_DB else OK
+    first = run if run is not None else seconds[worst] if state == UNSURE else None
+    return {"state": state, "read": len(at), "over": len(over), "worst_db": round(max(float(margin[worst]), -99.0), 1),
+            "first_s": None if first is None else float(first), "at": [round(float(x), 3) for x in seconds[over]]}
+
+
 def _takes_read(r: _Remix) -> list[tuple[int, dict, tuple, dict]]:
     """``(remix bar, track, song bars, reading)`` of every take of a part that is not the drums, by the material's one verdict
     (``take_clean.judge``): the take at the song's own tempo, through its track's filters, the new kicks and snares as places in song bars."""
@@ -1211,9 +1337,8 @@ def _takes_read(r: _Remix) -> list[tuple[int, dict, tuple, dict]]:
     return r._takes["read"]
 
 
-def _old_in_takes(r: _Remix, name: str, quiet: bool) -> Line:
-    if not quiet and (direct := _direct_drums(r)):
-        return Line(name, FAULT, direct[0], f"The track {direct[1]!r} plays the song's own drums, first heard in bar {direct[0]}: the drums must all be new.")
+def _no_old_takes(r: _Remix, name: str) -> Line | None:
+    """The line where no take can be read for old drums."""
     if "drums" not in r.material.parts:
         return Line(name, MISSING, None, "The song has no separate drum part to compare with.")
     if not r.takes:
@@ -1221,30 +1346,78 @@ def _old_in_takes(r: _Remix, name: str, quiet: bool) -> Line:
             Line(name, OK, None, "Nothing of the song's own sound is used, so none of its drums.")
     if all(r.audio(t["name"]) is None for t, _ in r.takes):
         return Line(name, MISSING, None, "The tracks that take from the song were not rendered.")
-    how = ("each take of the score by the material's one verdict on a take: at the song's own tempo, through its track's filters and again above 170 Hz, the "
-           "worse, with its new kicks and snares beside the old hits. It cannot see what the remix's buses do further")
-    key = "quiet_share" if quiet else "share"
-    rows = [x for x in _takes_read(r) if x[3]["state"] != "not read" and x[3][key] is not None]
-    if not rows:
-        return Line(name, MISSING, None, f"No take has enough places where the song's drums strike to be read. Measured: {how}.")
-    if quiet:                                            # its figure is told; ``old_drums`` holds the verdict, quiet places and all
-        bar, t, (a, b), got = max(rows, key=lambda x: x[3][key])
-        return Line(name, UNSURE if got[key] > 0.18 else OK, bar if got[key] > 0.18 else None, f"In the quiet places of the takes the most of the song's drums is "
-                    f"{100 * got[key]:.0f} %, in the take at bar {bar} (track {t['name']!r}, song bars {a:g} to {b:g}). Measured: {how}.")
-    bar, t, (a, b), got = max(rows, key=lambda x: (("ok", "unsure", "fault").index(x[3]["state"]), x[3][key]))
-    if got["state"] == OK:
-        return Line(name, OK, None, f"No old drums are read in any take: the most is {100 * got[key]:.0f} % of a take at the drum hits. Measured: {how}.")
-    return Line(name, got["state"], bar, f"Old drums are left in the takes: the take at bar {bar} (track {t['name']!r}) is song bars {a:g} to {b:g}, of which "
-                f"{100 * got[key]:.0f} % are the song's drums at their hits" + (f", with {got['flams']} old hits beside new ones" if got.get("flams") else "")
-                + f". Take another place that holds the same, or high-pass it. Measured: {how}.")
+    return None
+
+
+def _heard_takes(r: _Remix) -> list[tuple[int, dict, tuple, dict]]:
+    """``(remix bar, track, song bars, reading)`` of every take of a part that is not the drums, by ``old_heard``: the take and the
+    song's drums at the song's own tempo, the take through its track's filters; its track, the finished mix and all tracks beside it."""
+    from . import take_clean          # deferred: it reads this module's ``_leak``
+
+    total = None
+    for n in r.raw:
+        if (x := r.audio(n)) is not None:
+            if total is None:
+                total = np.zeros((len(r.mix.stereo), 2), np.float32)
+            total[:len(x)] += x[:len(total)]
+    out, song_bpm = [], r.material.bpm
+    for t, p in r.takes:
+        x = r.audio(t["name"])
+        if t["part"] == "drums" or x is None:
+            continue
+        a, b = p["take"]
+        raw, drums = (r.material.take(part, a, b, song_bpm, 1, p.get("pitch", 0)).mean(axis=1) for part in (t["part"], "drums"))
+        raw = take_clean._filtered(raw, t.get("strip") or [], r.material.rate)
+        stretch = song_bpm / r.bpm * p.get("stretch", 1)
+        i, n = r.frame(p["at"]), int(len(raw) * stretch)
+        played, mix, every = (y[i:i + n] for y in (x, r.mix.stereo, total))
+        n = min(len(played), len(mix), len(every))
+        got = old_heard(raw, drums, played[:n], mix[:n], every[:n], rate=r.rate, bar_s=r.bar_s, stretch=stretch)
+        out.append((int(p["at"]), t, (a, b), got | {"from_s": r.seconds(p["at"])}))
+    return out
 
 
 def _old_drums_takes(r: _Remix) -> Line:
-    return _old_in_takes(r, "old_drums", False)
+    """Refused where old hits can be heard: the owner asked for totally new drums."""
+    name = "old_drums"
+    if direct := _direct_drums(r):
+        return Line(name, FAULT, direct[0], f"The track {direct[1]!r} plays the song's own drums, first heard in bar {direct[0]}: the drums must all be new.")
+    if none := _no_old_takes(r, name):
+        return none
+    how = (f"at each hit of the song's drum part, in the third octaves the hit lives in and 20 ms around it, what is left of it in the take against everything "
+           f"else in the finished mix; refused from {-HEARD_REFUSE_DB:g} dB under it when {HEARD_HITS} hits within {HEARD_BARS} bars do so, a remark from "
+           f"{-HEARD_REMARK_DB:g} dB under. How much is left is reckoned from all hits of a take alike, so a single hit louder than the rest can slip by")
+    rows = [x for x in _heard_takes(r) if x[3]["state"] != "not read"]
+    if not rows:
+        return Line(name, MISSING, None, f"No take has 4 places where the song's drums strike. Measured: {how}.")
+    bar, t, (a, b), got = max(rows, key=lambda x: ((OK, UNSURE, FAULT).index(x[3]["state"]), x[3]["over"], x[3]["worst_db"]))
+    if got["state"] == OK:
+        return Line(name, OK, None, f"No old hit in any take comes within {-HEARD_REMARK_DB:g} dB of what else plays there. Measured: {how}.")
+    where = r.bar_at(got["from_s"] + got["first_s"])
+    place = f"the take at bar {bar} (track {t['name']!r}, song bars {a:g} to {b:g})"
+    loud = f"{abs(got['worst_db']):.0f} dB {'under' if got['worst_db'] < 0 else 'over'} the rest"
+    if got["state"] == FAULT:
+        return Line(name, FAULT, where, f"Old drums can be heard from bar {where}: in {place} {got['over']} old hits stand no further than "
+                    f"{-HEARD_REFUSE_DB:g} dB under everything else, the loudest {loud}. Take another place that holds the same, high-pass it, or set new "
+                    f"hits on the old ones. Measured: {how}.")
+    return Line(name, UNSURE, where, f"An old hit may be heard in bar {where}: in {place} the loudest is {loud}, and {got['over']} old hits are within "
+                f"{-HEARD_REFUSE_DB:g} dB of it, too few to refuse. Measured: {how}.")
 
 
 def _old_drums_quiet_takes(r: _Remix) -> Line:
-    return _old_in_takes(r, "old_drums_quiet", True)
+    """The material's figure for the quiet places of a take: told, never refused."""
+    name = "old_drums_quiet"
+    if none := _no_old_takes(r, name):
+        return none
+    how = ("each take of the score by the material's one reading of a take: at the song's own tempo, through its track's filters and again above 170 Hz, "
+           "the worse. It cannot see what the remix's buses do further")
+    rows = [x for x in _takes_read(r) if x[3]["state"] != "not read" and x[3]["quiet_share"] is not None]
+    if not rows:
+        return Line(name, MISSING, None, f"No take has enough places where the song's drums strike to be read. Measured: {how}.")
+    bar, t, (a, b), got = max(rows, key=lambda x: x[3]["quiet_share"])
+    share = got["quiet_share"]
+    return Line(name, UNSURE if share > 0.18 else OK, bar if share > 0.18 else None, f"In the quiet places of the takes the most of the song's drums is "
+                f"{100 * share:.0f} %, in the take at bar {bar} (track {t['name']!r}, song bars {a:g} to {b:g}). Measured: {how}.")
 
 
 def _lyrics_kept(r: _Remix) -> Line:
@@ -2538,7 +2711,7 @@ SOURCES: dict[str, tuple[str, str]] = {
     "second_drop": (GUESS, "the second drop like the first"),
     "unchanged": (GUESS, "16 bars with nothing new"),
     "peaks": (RELEASES, "peak over average under 9 in a drop (two releases read 8.9)"),
-    "old_drums": (OWNER, "the song's drum part played as a track, or left in a take past the material's limit"),
+    "old_drums": (OWNER, "the song's drum part played as a track, or old hits of it heard in a take"),
     "old_drums_quiet": (GUESS, "a look only"),
     "lyrics_kept": (OWNER, "under 70 % of the song's singing kept (over 80 % is remarked)"),
     "melody_notes": (OWNER, "a lead said to carry the song's melody whose notes are mostly not the song's"),
