@@ -395,3 +395,55 @@ def test_a_lone_bar_left_because_a_side_cannot_be_read_is_said_to_be_not_known(s
     kept = bar_mend.mend(build, lambda song_: seen)
     assert kept.report["bar_check"]["mended_rounds"] == 0
     assert any("not known" in r and "bars 3" in r for r in kept.report["reasons"]) is said
+
+
+def sliding_truth(bars: int = 10, step: float = -0.10):
+    """Beats late of bars 1.. of a song that runs in at another pace, on the line from the bar after ``bars``."""
+    return np.array([step * (bars - k) for k in range(bars)])
+
+
+def tracker_seen(truth: np.ndarray, off: float = 0.0, after: int = 10):
+    """The verdicts of such a song where only the beat tracker reads, ``off`` beats beside the truth, then ``after`` bars right on the line."""
+    wrapped = (truth + off + 0.5) % 1.0 - 0.5
+    seen = [heard_only(k + 1, 500.0 * float(x)) for k, x in enumerate(wrapped)]
+    return seen + [verdict(len(truth) + k + 1) for k in range(after)]
+
+
+def struck_of(truth: np.ndarray, first: int = 0, after: int = 10) -> np.ndarray:
+    """Where the drums of that song strike, in beats of the file: on every beat from bar ``first + 1``."""
+    late = np.concatenate([truth, np.zeros(after)])
+    return np.array([4 * k + j + (late[k] % 1.0) for k in range(first, len(late)) for j in range(4)])
+
+
+def test_a_slide_takes_its_place_from_the_struck_hits_and_not_from_the_tracker():
+    truth = sliding_truth()
+    seen = tracker_seen(truth, off=0.05)                                      # the tracker is 25 ms late all along
+    assert np.allclose(bar_mend.bar_shifts(seen, 0.5)[:10], truth + 0.05, atol=1e-6)
+    assert np.allclose(bar_mend.bar_shifts(seen, 0.5, struck_of(truth))[:10], truth, atol=1e-6)
+
+
+def test_under_silent_drums_a_confirmed_slide_goes_on_at_the_pace_the_drums_show():
+    truth = sliding_truth()
+    late = bar_mend.bar_shifts(tracker_seen(truth, off=0.05), 0.5, struck_of(truth, first=4))
+    assert np.allclose(late[:10], truth, atol=1e-6)
+
+
+def test_a_slide_does_not_begin_before_the_recording_does():
+    truth = sliding_truth()
+    late = bar_mend.bar_shifts(tracker_seen(truth), 0.5, struck_of(truth, first=4), floor=-0.8)   # bar 1 would lie 1.0 before
+    assert np.allclose(late[:5], truth[4], atol=1e-6)                                          # held from the first struck bar
+    assert np.allclose(late[4:10], truth[4:], atol=1e-6)
+
+
+def heard_late(path):
+    """``heard_beats`` with a tracker 25 ms behind the hits."""
+    beats, downs = heard_beats(path)
+    return beats + 0.025, downs
+
+
+@pytest.mark.skipif(shutil.which("rubberband") is None, reason="needs rubberband")
+def test_a_slide_ends_with_the_drums_on_the_grid_though_the_tracker_is_late():
+    fixed = bar_mend.mend(sliding_in(), lambda built: bar_mend.checked(built, heard_late), keep_source=True)
+    hits = (ot.drum_hits(fixed.stems["drums"], fixed.rate) - fixed.beat0 / fixed.rate) / BEAT
+    early = hits[(hits > 4) & (hits < 36)]
+    assert abs(float(np.median((early + 0.25) % 0.5 - 0.25))) * BEAT < 0.008
