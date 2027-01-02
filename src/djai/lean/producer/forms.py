@@ -670,8 +670,17 @@ def _cleaned(song: _Song, s: Section, takes: list[dict], tally: Counter) -> tupl
                 tally["as it is"] += part != "voice"
             elif part == "voice":
                 if got["state"] == "fault":
-                    said.append(f"{where}: the singer's own take holds old drums ({share:.0%}): high-pass their track higher, or take "
-                                "another line")
+                    figure = s.voice in ("chops", "loop")       # the form's own figure on the singer, not a line of his
+                    if figure:
+                        cut = next((hz for hz in CUTS if material.take_drums(part, x, y, hz)["state"] == "ok"), None)
+                    if cut:
+                        tally[f"the singer's figure high-passed at {cut} Hz"] += 1
+                    elif figure and y - x < 1:
+                        piece = None
+                        said.append(f"{where}: a stutter of the singer left out (old drums {share:.0%}, no high-pass reads clean)")
+                    else:
+                        said.append(f"{where}: the singer's own take holds old drums ({share:.0%}): high-pass their track higher, or "
+                                    "take another line")
             else:
                 piece = material.clean_take(part, x, y)
                 if not piece:

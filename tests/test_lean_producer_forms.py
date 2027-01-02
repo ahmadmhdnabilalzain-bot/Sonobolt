@@ -1,4 +1,5 @@
 """Whole-song forms as data (DJAI-683, 712; row 5 of the producer's board): read from measured remixes, fitted to a song."""
+from collections import Counter
 from types import SimpleNamespace
 
 import numpy as np
@@ -826,6 +827,25 @@ def test_the_same_plan_asked_twice_reads_the_takes_for_old_drums_once(monkeypatc
     once = len(read)
     first["sections"][0]["takes"].append("mine")                              # the caller's own
     assert once and "mine" not in str(forms.plan(HELD, material)) and len(read) == once
+
+
+def looped(ok_at):
+    """A looped section's takes (a bar, then stutters) read by a song whose voice holds old drums under ``ok_at`` Hz."""
+    def take_drums(part, a, b, highpass=None):
+        return {"state": "ok" if ok_at and highpass and highpass >= ok_at else "fault", "share": 0.15, "quiet_share": 0.0}
+
+    takes = [forms._take("voice", 129, 130, 100), forms._take("voice", 129, 129.5, 103), forms._take("voice", 129, 129.125, 104)]
+    section = forms.Section("build", 8, 0.8, (), "loop")
+    return forms._cleaned(SimpleNamespace(material=SimpleNamespace(take_drums=take_drums)), section, takes, Counter())
+
+
+def test_a_stutter_of_the_singer_that_holds_old_drums_is_high_passed_clean_or_left_out():
+    """The check refused the one-beat pieces the form wrote on song 100: they are the form's own figure, not his line."""
+    got, said = looped(ok_at=180)
+    assert [t.get("highpass") for t in got] == [180, 180, 180] and not said
+    got, said = looped(ok_at=0)                                 # no high-pass reads clean
+    assert [t["take"] for t in got] == [[129, 130]]                           # the bar of his singing stays, and is reported
+    assert sum("left out" in x for x in said) == 2 and sum("the singer's own take holds old drums" in x for x in said) == 1
 
 
 def test_no_singing_a_plan_may_take_runs_past_the_end_of_the_song(monkeypatch):
