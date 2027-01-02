@@ -370,6 +370,21 @@ def _made_from(report: dict) -> list[Line]:
     return [Line("intro", "intro_from", OK, f"intro bar {told}; the song itself goes on with its bar {int(report['entry_bar']) + 1}", how)]
 
 
+def _made_kicks(report: dict) -> tuple[list[float], set[int]]:
+    """``(the record's seconds at which the build says a kick of its own made beat lies, the file's bars from 1 where it laid a made beat and did not say)``."""
+    clock = (report.get("one_tempo") or {}).get("source_map") or []
+    written, unknown = [], set()
+    for run in ((report.get("groove") or {}).get("beat_under") or {}).get("runs") or []:
+        if run.get("source") != "made":
+            continue
+        if "kicks_at_s" in run and len(clock) > 1:
+            written += [tempo_grid.source_at(clock, float(t)) for t in run["kicks_at_s"]]
+        else:
+            first, last = run["bars"]                                          # the song's, from 0, both included
+            unknown |= {bar + INTRO_BARS - int(report["entry_bar"]) + 1 for bar in range(int(first), int(last) + 1)}
+    return written, unknown
+
+
 def _placed(report: dict, file: np.ndarray, mono: list, grid: tempo_grid.TempoGrid) -> plain.Kicks:
     """The finished file against the recording (``mono``: it and its drums), from bar 9 on, at the places the build noted."""
     song, origin = report["one_tempo"], report["origin"]
@@ -378,7 +393,8 @@ def _placed(report: dict, file: np.ndarray, mono: list, grid: tempo_grid.TempoGr
     change = song.get("tempo_after")
     later = [] if grid.one or not change or (there := tempo_grid.source_at(song.get("source_map"), float(change["at_s"]))) is None else [there]
     return plain.compare_song(file, *mono, grid=grid, from_bar=INTRO_BARS, natives=natives, placed=at is not None, later_s=later, seams=new_phase.seams(song, INTRO_BARS - int(report["entry_bar"])),
-                              about_s=origin["first_beat_s"] + int(report["entry_bar"]) * 60.0 * BEATS / natives[0] if at is None else float(at))
+                              about_s=origin["first_beat_s"] + int(report["entry_bar"]) * 60.0 * BEATS / natives[0] if at is None else float(at),
+                              clock=song.get("source_map") or [], made=_made_kicks(report)[0])
 
 
 def beside_the_recording(report: dict, file: np.ndarray, grid: tempo_grid.TempoGrid) -> tuple[np.ndarray, tuple] | None:
@@ -397,26 +413,37 @@ def _against_source(report: dict, path: str, grid: tempo_grid.TempoGrid) -> tupl
         return [Line(head, "kicks", MISSING, "the kicks were not compared: the untouched song was not at hand", "not read")], ()
     how = f"the low end of the finished MP3 against the untouched song, from bar {INTRO_BARS + 1} on, at every low drum hit" + (" of its drums" if origin["drums"] else "")
     mono = [audio_io.load(p).mean(axis=1) if p else None for p in (origin["source"], origin["drums"])]
+    how += ("; a kick is told only where it reads so both at the place the sound fits and at the place of the build's map, and a hit of the song moved by "
+            f"{1000 * plain.MOVED_S:.0f} ms or less is not told as new; a second hit 10 dB under the kick is not seen")
     at, file = report.get("entry_source_s"), plain.decode(path, trimmed=True)
     found = _placed(report, file, mono, grid)
     how += "; the song's place in it as the build noted it" if at is not None else "; the build did not note the song's place in it, so it was looked for by its sound"
-    bad = tuple(sorted({*found.gone, *found.weak, *found.extra}))
+    unwritten = _made_kicks(report)[1]                          # a second hit there may be the made beat's own kick
+    unsaid = tuple(bar for bar in found.extra if bar in unwritten)
+    extra = tuple(bar for bar in found.extra if bar not in unwritten)
+    bad = tuple(sorted({*found.gone, *found.weak, *extra}))
     blind = f"; {len(found.blind)} bars found no match in the song and were not compared, which says nothing of their sound: {bar_mend.bar_names(list(found.blind))}" if found.blind else ""
     if not found.compared:
         return [Line(head, "kicks", MISSING, "no low drum hit could be compared" + blind, how, None, None, found.blind)], found.walk
     kinds = [f"{len(bars)} {what} ({bar_mend.bar_names(sorted(set(bars)))})" for bars, what in (
-        (found.gone, "are missing"), (found.weak, f"are weaker, the worst by {-found.weakest_db:.0f} dB"), (found.extra, "have a second hit the song lacks")) if bars]
+        (found.gone, "are missing"), (found.weak, f"are weaker, the worst by {-found.weakest_db:.0f} dB"), (extra, "have a second hit the song lacks")) if bars]
     says = f"from bar {INTRO_BARS + 1} on, the intro not compared: of {found.compared} low drum hits of the song " + (", ".join(kinds) or "none is missing, weaker or doubled")
     if found.thin:
         says += (f"; {len(found.thin)} more have their stroke but a weaker low end ({bar_mend.bar_names(sorted(set(found.thin)))}): kick and bass can thin each other out when a song is "
                  "stretched, or only a hat is left there")
+    if found.stronger:
+        says += (f"; {len(found.stronger)} hits of the song are louder in ours, by up to {max(db for _, db in found.stronger):.0f} dB "
+                 f"({bar_mend.bar_names(sorted({bar for bar, _ in found.stronger}))}): a level, no second hit")
+    if unsaid:
+        says += (f"; {len(unsaid)} more have a second hit where the build laid a made beat and did not write down its kicks ({bar_mend.bar_names(sorted(set(unsaid)))}): "
+                 "not known whether it is ours")
     says += f". The bars match the untouched song by {found.like:.2f} (1 is the same)"
     lost = at is None and found.like < SURE_LIKE
     if lost:                                                       # compared with the wrong bars, every kick is suspect and none is proven wrong
         says += ". The build did not note where the song lies in the recording and the place found by sound fits badly: this comparison may be of other bars and proves nothing"
-    state = UNSURE if lost else FAULT if bad else UNSURE if found.blind or found.thin else OK
-    lines = [Line(head, "kicks", state, says + blind, how, len(found.gone) + len(found.weak) + len(found.extra), 0,
-                  bad or tuple(sorted(set(found.thin))) or found.blind)]
+    state = UNSURE if lost else FAULT if bad else UNSURE if found.blind or found.thin or unsaid else OK
+    lines = [Line(head, "kicks", state, says + blind, how, len(found.gone) + len(found.weak) + len(extra), 0,
+                  bad or tuple(sorted({*found.thin, *unsaid})) or found.blind)]
     pace = (f"; the song's bars were {100 * found.pace[0]:.1f} to {100 * found.pace[1]:.1f} % as long as its usual bar before they were put on one tempo" if found.pace else "")
     even = f"every bar takes as much of the untouched song as the bars around it (within {100 * plain.ODD:.0f} %)"
     lines.append(Line(head, "source_bars", UNSURE if found.odd else OK, "something may be skipped, repeated or squeezed: a bar takes clearly more or less of the untouched song "
