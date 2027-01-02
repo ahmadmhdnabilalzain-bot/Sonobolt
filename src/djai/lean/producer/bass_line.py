@@ -822,23 +822,24 @@ def _by_block(score: dict, rendered, made_at: list, points: list, names: tuple) 
         here = range(a, min(a + BLOCK_BARS, bars))
         if any(x < a + 1 + BLOCK_BARS and y > a + 1 for x, y in builds):
             continue
-        v = heard.between(a, a + BLOCK_BARS)
         beat = _strokes(score, a + 1, a + 1 + BLOCK_BARS) >= A_BEAT or _drum_takes(score, a + 1, a + 1 + BLOCK_BARS)
-        most = MOST_UP_DB - max(level[k] for k in here)
-        aim = TARGET_DB if beat else SINGER_DB
-        louder = v is not None and v < aim and most > 0
-        if not louder and (beat or v is None or v <= SINGER_TOP_DB):
-            continue
         x, y = frames[here[0]], frames[here[-1] + 1]
         part = mix[x:y]
         low = gain[x:y] * 10 ** (as_set[x:y, None] / 20)
         t0, t1 = a * heard.bar, a * heard.bar + (y - x) / rendered.rate
-        kicks = [k - t0 for k in heard.kicks if t0 <= k < t1]
+        # a bare voice has no kick: one stray blow in the audio must not pick the only window that is read
+        kicks = [k - t0 for k in heard.kicks if t0 <= k < t1] if beat else []
         block = lambda extra: part + (10 ** (extra / 20) - 1) * low
 
         def read(extra: float) -> float:
             return gap_db(block(extra).mean(axis=1), rendered.rate, heard.beat, kicks, 0.0, (y - x) / rendered.rate)
 
+        v = read(0.0)
+        most = MOST_UP_DB - max(level[k] for k in here)
+        aim = TARGET_DB if beat else SINGER_DB
+        louder = v is not None and v < aim and most > 0
+        if not louder and (beat or v is None or v <= SINGER_TOP_DB):
+            continue
         far = most if louder else min(0.0, -SINGER_CUT_DB - min(level[k] for k in here))
         if abs(read(far) - v) < 1.0:                           # the bass hardly plays here: no level mends it
             continue
