@@ -107,9 +107,13 @@ def _clap(events: Sequence[Event], rate: int, values: dict, *, style: str) -> np
 
 
 def _top(events: Sequence[Event], rate: int, values: dict, *, piece: str, spec: str) -> np.ndarray:
+    struck: dict = {}           # a recording put on its strike: where it strikes is the same for every hit that plays it
+
     def stroke(e, nth):
-        x = M.onto_beat(np.asarray(_take(spec, nth, e.velocity, rate, False), np.float64), rate, 0.004)
-        return M.vary(x, values, rate, _seed(spec, nth))
+        take = _take(spec, nth, e.velocity, rate, False)
+        if (held := struck.get(id(take))) is None:          # the take is held with it, so that its id stays its own
+            held = struck[id(take)] = (take, M.onto_beat(np.asarray(take, np.float64), rate, 0.004))
+        return M.vary(held[1], values, rate, _seed(spec, nth))
 
     def hit(e):
         x = stroke(e, e.nth)
