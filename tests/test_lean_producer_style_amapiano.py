@@ -285,3 +285,14 @@ def test_the_bass_tool_levels_a_track_of_another_name():
     score = {"tracks": [{"name": "log drum", "play": [{"from": 1}]}], "sections": []}
     assert bass_line.levelled(score, None, names=("log drum",), render=lambda *a: (_ for _ in ()).throw(RuntimeError("no audio")))[1] \
         == ["bass not levelled: RuntimeError: no audio"]
+
+
+def test_the_soft_kick_of_a_log_drum_style_has_its_own_peaks_clipped():
+    from test_lean_producer_draft import drafted
+
+    got = drafted("amapiano", mix=lambda *a: None)
+    kick = next(t for t in got["score"]["tracks"] if t["name"] == "kick")
+    assert kick["strip"] == [{"kind": "clip", "relative": True, "ceiling_db": -4, "knee_db": 3}]
+    assert any(c["what"] == "kick peaks" for c in got["choices"])
+    house = drafted("house", mix=lambda *a: None)["score"]
+    assert "strip" not in next(t for t in house["tracks"] if t["name"] == "kick")

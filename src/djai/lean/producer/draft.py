@@ -29,6 +29,7 @@ from . import agent, bass_line, buildups_fit, chord_body, drum_sets, engineer, f
 
 PHRASED = "bass.log"              # a style whose bass is a log drum plays its own phrases, not the song's bass line
 LOWEST = 28                       # E1: the lowest note of a phrased bass
+KICK_CLIP = {"kind": "clip", "relative": True, "ceiling_db": -4, "knee_db": 3}  # the soft kick under a log drum: its own peaks
 SUNG_ENERGY = 0.4                 # the quietest phrase a section with a bass takes (our judgement)
 KICK = kick_choice.choose
 OFFERS = buildups_fit.offers
@@ -784,6 +785,9 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
         drum = next((t for t in said.tracks if t["name"] == "kick"), None)
         if drum is not None:
             drum.update({"values": chosen["values"], "level": chosen["level"]})
+            if own:             # the kick is soft under a log drum, and on song 99 it held half of the drop's highest peaks
+                drum["strip"] = [dict(KICK_CLIP)]
+                said.chose("kick peaks", "style", f"clipped {-KICK_CLIP['ceiling_db']} dB under its own on its track", ["kick"])
         answer = f"{chosen['sound']} on {chosen.get('note')}" + "".join(f"; {f}" for f in chosen.get("faults") or [])
         if chosen.get("bass_level") is not None:
             answer += f"; bass level {chosen['bass_level']:g}" + ("" if own else " not written: bass_line sets its own")
