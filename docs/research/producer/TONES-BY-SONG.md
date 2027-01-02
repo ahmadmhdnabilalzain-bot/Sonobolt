@@ -88,7 +88,7 @@ part that repeats exactly reads 0.5 to 0.85), and brightness movement within a n
 | 66 | club | zither.tranh | keys.piano | pad.atmos | -0.7, 3.5 | 22 | 0.61 | 0.59, 0.46 (stands still) | PASS |
 | 66 | house | zither.tranh | keys.organ_stab | pad.atmos | -2.0, 4.4 | 34 | 0.57 | 1.03, 0.49 | PASS |
 | 99 | club | zither.qanun | stab.brass | pad.moving | +1.3, 3.6 | 26 | 0.59 | 1.38, 0.37 | PASS |
-| 99 | house | pluck.pop | keys.organ_stab | pad.moving | -1.5, 10.3 | 34 | 0.62 | 1.39, 0.88 | FAIL lead |
+| 99 | house | pluck.pop | keys.organ_stab | pad.moving | -1.5, 10.3 | 34 | 0.62 | 1.39, 0.88 | PASS (lead 0.3 over the aim of 10: a remark by the rule of lead_level) |
 | 100 | club | zither.qanun | stab.brass | pad.atmos | +1.4, 3.5 | 27 | 0.71 | 1.16, 0.30 | PASS |
 | 100 | house | pluck.pop | keys.organ_stab | pad.atmos | +0.3, 3.5 | 29 | 0.62 | 1.08, 0.86 | PASS |
 | 41 | club | zither.qanun | chords.wide | pad.moving | +0.3, 3.5 | 23 | 0.61 | 1.52, 0.56 | PASS |
