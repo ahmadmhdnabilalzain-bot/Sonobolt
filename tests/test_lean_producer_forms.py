@@ -1323,6 +1323,33 @@ def test_a_line_with_old_drums_stays_where_leaving_it_out_would_lose_too_much(mo
     assert ((a, b), None) in voice_takes(plan) and any("take another line" in x for s in plan["sections"] for x in s["instead"])
 
 
+def test_only_the_dirty_line_of_a_long_run_is_swapped_or_left_out(monkeypatch):
+    """Song 66: old drums somewhere in a run of nineteen bars; no return of the whole run exists, one of the line does."""
+    monkeypatch.setattr(forms, "LINES_KEPT", 0.3)
+    material, (a, b) = old_drummed(lambda x, y: {"take": None, "highpass": None, "why": "no return is clean"})
+    dirty = (a + 6, a + 8.5)                                          # its third line
+    material.take_drums = lambda part, x, y, highpass=None: {"state": "fault" if part == "voice" and x < dirty[1] - 0.5
+                                                             and y > dirty[0] + 0.5 else "ok", "share": 0.2}
+    material.old_hits = lambda x, y: [h for h in (a + 6.5, a + 7.5) if x <= h < y]
+    plan = forms.plan(HELD, material)
+    mine = [(x, y) for (x, y), _ in voice_takes(plan) if a <= x < b and y - x > 1]
+    assert mine and not any(x < dirty[1] - 0.5 and y > dirty[0] + 0.5 for x, y in mine), mine
+    assert any(x <= a + 0.1 and y >= a + 5 for x, y in mine) and any(x <= a + 9.5 and y >= b - 0.1 for x, y in mine), mine
+
+
+def test_a_dirty_run_is_never_cut_into_slivers(monkeypatch):
+    """Song 66: a pause beside a line's start left pieces of a hundredth of a bar, each "left out"."""
+    monkeypatch.setattr(forms, "LINES_KEPT", 0.3)
+    material, (a, b) = old_drummed(lambda x, y: {"take": None, "highpass": None, "why": "no return is clean"})
+    material.take_drums = lambda part, x, y, highpass=None: {"state": "fault" if part == "voice" and (y - x > 5 or x <= a + 6.005 < y)
+                                                             else "ok", "share": 0.2}
+    material.old_hits = lambda x, y: [h for h in (a + 6.005,) if x <= h < y]
+    material.lyrics["lines"] = [*material.lyrics["lines"], {"places": [[a + 6.01, a + 8]]}]    # a second start a hair later
+    plan = forms.plan(HELD, material)
+    said = [x for s in plan["sections"] for x in s["instead"] if "left out" in x]
+    assert said and all(float(x.split("-")[1].split(":")[0]) - float(x.split()[1].split("-")[0]) >= 0.5 for x in said), said
+
+
 def test_one_drop_is_marked_the_main_one_for_the_instrument_to_play_the_hook_in():
     for name in forms.names():
         plan = forms.plan(name, song(lines=34, bars=140), measure=False)

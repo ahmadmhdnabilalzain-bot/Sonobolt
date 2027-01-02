@@ -898,6 +898,8 @@ def _cleaned(song: _Song, s: Section, takes: list[dict], tally: Counter) -> tupl
         before = len(out)                                   # the stretches of one take are made one again
         while x < b - 1e-6:
             y = b if part == "voice" else min(b, math.floor(x) + PIECE_BARS)
+            if part == "voice" and s.voice not in ("chops", "loop"):
+                y = next((p for p in _dirty_cuts(song, t["take"][0], b) if p > x + 1e-6), b)
             at = t["at"] + x - a
             got, where = material.take_drums(part, x, y), f"bars {round(at, 3):g}-{round(at + y - x, 3):g}"
             share = max(got.get("share") or 0.0, got.get("quiet_share") or 0.0)
@@ -951,11 +953,49 @@ def _cleaned(song: _Song, s: Section, takes: list[dict], tally: Counter) -> tupl
                     said.append(f"{where}: nothing of the recording (old drums {share:.0%}, no clean place): only our own pad on the "
                                 "song's chords and the bass there")
             if piece:
-                _put(out, part, piece[0], piece[1], at, cut, join=len(out) > before)
+                _put(out, part, piece[0], piece[1], at, cut, join=len(out) > before and not old and not out[-1].get("old"))
                 if old:
                     out[-1]["old"] = True
             x = y
     return out, list(dict.fromkeys(said))
+
+
+def _old_hits(material, a: float, b: float) -> list[float]:
+    """The song bars of the old drum hits the check hears in the singer's take of song bars ``a`` to ``b``
+    (``checks.old_heard``, the take alone, at the song's own tempo); [] where it cannot be asked."""
+    done = run_cache(material).setdefault("old hits", {})
+    key = (round(a, 3), round(b, 3))
+    if key not in done:
+        if hasattr(material, "old_hits"):
+            done[key] = list(material.old_hits(a, b))
+        elif hasattr(material, "take"):
+            from . import checks
+
+            x, d = (material.take(p, a, b, material.bpm).mean(axis=1) for p in ("voice", "drums"))
+            heard = checks.old_heard(x, d, x, rate=material.rate, bar_s=240.0 / material.bpm)
+            done[key] = [a + at * material.bpm / 240.0 for at in heard["at"]]
+        else:
+            done[key] = []
+    return done[key]
+
+
+def _dirty_cuts(song: _Song, a: float, b: float) -> list[float]:
+    """Where a run of the singer that cannot be played as one is cut, so that only the lines holding its old drums are
+    swapped or left out: the ends of those lines; [] where the run is clean, can be played as one, or no line of it is to
+    blame. A line ends where the next begins or nothing is heard."""
+    material = song.material
+    if material.take_drums("voice", a, b)["state"] != "fault" or (_voice_take(material, a, b) or {}).get("take"):
+        return []
+    hits = _old_hits(material, a, b)
+    ends = [a]
+    for p in sorted({*song.pauses, *(x for line in song.lines for x, _ in line)}):
+        if ends[-1] + 0.5 <= p <= b - 0.5:              # never a sliver of a line
+            ends.append(p)
+    ends.append(b)
+    dirty = [any(x <= h < y for h in hits) for x, y in zip(ends, ends[1:])]
+    if not any(dirty):
+        return []
+    return [ends[k] for k in range(1, len(dirty)) if dirty[k] != dirty[k - 1]]
 
 
 def _voice_take(material, a: float, b: float) -> dict | None:
@@ -1269,6 +1309,7 @@ def _recounted(material, k: float):
             return {**got, "take": got["take"] and (on(got["take"][0]), on(got["take"][1]))}
 
         view.voice_take = voice_take
+    view.old_hits = lambda a, b: [on(h) for h in _old_hits(material, back(a), back(b))]
     held[k] = view
     return view
 
