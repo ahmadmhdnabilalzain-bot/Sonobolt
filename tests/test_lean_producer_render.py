@@ -2,6 +2,10 @@
 import copy
 import dataclasses
 import importlib
+import os
+import subprocess
+import sys
+import tracemalloc
 import types
 
 import numpy as np
@@ -816,3 +820,74 @@ def test_a_mix_that_stays_under_minus_11_names_the_bus_that_is_too_peaky(only_ma
     asked_quiet = render(all_drop(master={"lufs": -13}, buses=buses), SONG, cache=cache)
     assert loud.report["master"]["lufs"] > -11
     assert not any("too peaky or too thin" in w for r in (loud, asked_quiet) for w in r.report["warnings"])
+
+
+def test_the_master_reports_the_loss_of_the_scores_own_kick_snare_and_clap(only_master, cache):
+    got = render(all_drop(master={"lufs": -8, "clip_db": 3}), SONG, cache=cache)
+    m = got.report["master"]
+    assert m["attack_lost_on"] == "the hits named"
+    assert m["attack_lost_db"] == pytest.approx(m["attack"]["in_master_db"], abs=0.02)          # one function, the same hits
+
+
+# ---------------------------------------------------------------- memory
+def test_returns_run_one_at_a_time_and_let_go_of_what_was_sent():
+    """A return holds several copies of what it hears: two at once, or a send kept after it, is what filled the memory."""
+    clock = Clock(BPM, RATE)
+    total = RATE * 20
+    noise = np.random.default_rng(1).standard_normal((total, 2)).astype(np.float32) * 0.1
+
+    def traced(kinds):
+        sends = {(kind, ()): noise.copy() for kind in kinds}
+        tracemalloc.start()
+        out = desk.returns(sends, clock, total)
+        peak = tracemalloc.get_traced_memory()[1]
+        tracemalloc.stop()
+        assert not sends
+        return out, peak
+
+    alone = [traced([kind]) for kind in ("room", "hall", "echo")]
+    together, peak = traced(["room", "hall", "echo"])
+    assert np.array_equal(together, alone[0][0] + alone[1][0] + alone[2][0])
+    assert peak < 1.25 * max(p for _, p in alone)
+
+
+TWENTY = """
+import copy, importlib.util, resource, sys
+spec = importlib.util.spec_from_file_location("t", sys.argv[1])
+t = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(t)
+t.reg.sounds()
+for sound in t.SOUNDS:
+    t.reg._SOUNDS[sound.name] = sound
+s = t.score()
+for i in range(15):
+    more = copy.deepcopy(s["tracks"][i % 4])
+    more |= {"name": f"{more['name']}{i}", "level": -12, "sends": {"room": -12, "hall": -12, "echo": -12}}
+    s["tracks"].append(more)
+before = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+got = t.render(s, t.SONG, cache=t.Cache(budget=0), workers=1)
+print(len(s["tracks"]), (resource.getrusage(resource.RUSAGE_SELF).ru_maxrss - before) * 1024 / got.at(t.BARS + 1))
+"""
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="ru_maxrss is read as kilobytes, as Linux gives it")
+def test_a_twenty_track_render_stays_under_its_memory_limit():
+    """The limit: 750 bytes of memory for each frame of the remix, on top of what the imports hold (measured 580 on this
+    score). Every track here plays all the way and sends to all three returns, which no song's score does: a real one
+    holds about half as much a frame."""
+    ran = subprocess.run([sys.executable, "-c", TWENTY, __file__], capture_output=True, text=True, timeout=600,
+                         env=os.environ | {"DJAI_PRODUCER_CACHE": "off", "PYTHONPATH": os.pathsep.join(sys.path)})
+    assert ran.returncode == 0, ran.stderr[-2000:]
+    tracks, a_frame = ran.stdout.split()
+    assert int(tracks) == 20
+    assert float(a_frame) < 750
+
+
+def test_a_long_remix_is_made_by_fewer_processes_so_that_they_fit_in_memory():
+    """Each process holds a whole part: three of them on a remix of five and a half minutes went over 5 GB."""
+    four_minutes, long_one = 240 * RATE, 338 * RATE
+    assert renderer._side(18, four_minutes, RATE, None, 4) == 3
+    assert renderer._side(16, long_one, RATE, None, 4) == 2
+    assert renderer._side(2, RATE * 30, RATE, None, 4) == 1           # a small job is made in this process
+    assert renderer._side(16, long_one, RATE, 3, 4) == 3              # asked for: as asked
+    assert renderer._side(16, long_one, RATE, 8, 4) == 3
