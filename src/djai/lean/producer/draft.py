@@ -20,11 +20,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
 from pathlib import Path
 
-from . import agent, buildups_fit, drum_sets, engineer, forms, hook_part, kick_choice, lead_level, pattern_tools, render, rhythm_choice, score as scores, sound_registry, style_rules, styles, tone_sets
+from . import agent, buildups_fit, devices_presets, drum_sets, engineer, forms, hook_part, kick_choice, lead_level, pattern_tools, render, rhythm_choice, score as scores, sound_registry, style_rules, styles, tone_sets
 
 KICK = kick_choice.choose
 OFFERS = buildups_fit.offers
@@ -275,6 +276,34 @@ def _doubling(said: _Said, table, hook_takes: list, chosen: str | None = None) -
     name = said.add({"name": "hook doubling", "sound": sound, "role": "lead", "play": plays})
     said.chose("hook doubling", *(("tone_sets", f"{sound}: chosen for this song") if chosen else
                                  ("style", f"{sound}: the first the style lists")), [name])
+
+
+def _lead_by_hand(said: _Said, material, score: dict, tones: dict, seed: int) -> None:
+    """The instrument that plays the song's tune where no recording of it lies starts where it stands over the drums, on a
+    narrow strip, and plays it as a hand would: written out note by note, never the same twice."""
+    track = next((t for t in score["tracks"] if t["name"] == hook_part.ON_INSTRUMENT), None)
+    tune = material.tunes.get("riff")
+    if track is None or not getattr(tune, "notes", None):
+        return
+    track["level"] = tones["lead_db"]
+    sound = sound_registry.sounds()[track["sound"]]
+    width = min(sound_registry.width_to_lead(sound) or 1.0, tones["lead_width"])
+    track["strip"] = [*[{"kind": kind, **settings} for kind, settings in devices_presets.chain_for("lead", score["style"])],
+                      {"kind": "width", "width": width}]
+    from .render_parts import tune_rows         # deferred: the renderer imports much
+
+    rows = [list(r) for r in tune_rows(tune)]
+    written = []
+    for play in track["play"]:
+        if "tune" not in play:
+            written.append(play)
+            continue
+        bars = int(math.ceil(play["to"] - play["from"] - 1e-9))
+        up = 12 * play.get("octave", 0)
+        notes = [[b, s, n, p + up, v] for b, s, n, p, v in tone_sets.played(rows, bars, seed)]
+        written.append({"notes": notes, "bars": bars, "from": play["from"], "to": play["to"]})
+    track["play"] = written
+    said.chose("the lead's hand", "tone_sets", f"{tones['lead_db']:g} dB, width {width:g}, each bar struck anew", [track["name"]])
 
 
 def _chords_alone(score: dict, plan: dict, up_db: float, pad: str | None = None, said: _Said | None = None) -> None:
@@ -551,6 +580,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     said.chose("borders", "section_turns", ", ".join(f"bar {x['at']:g} {x.get('way') or x.get('means')}" for x in turns["turns"]), names)
     _doubling(said, table, hook_takes, tones["lead"])
     _something_leads(said, material, table, plan, score)
+    _lead_by_hand(said, material, score, tones, seed)
     _chords_alone(score, plan, tones["chords_db_alone"], tones["pad_alone"], said)
     _voice_sends(said, table)
     _playable(said)

@@ -112,3 +112,32 @@ def test_a_drop_with_nothing_of_the_recording_gets_a_filling_pad_and_a_narrower_
     draft._chords_alone(score, plan, 4.0, "pad.atmos", said)
     pad = next(t for t in score["tracks"] if t["sound"] == "pad.atmos")
     assert [p["from"] for p in pad["play"]] == [9, 10, 11, 12] and pad["play"][0]["notes"] != pad["play"][2]["notes"]
+
+
+TUNE = [[1, 1, 2, 62, 0.8], [1, 5, 2, 65.5, 0.8], [1, 9, 4, 69, 0.8], [2, 1, 6, 67, 0.8]]
+
+
+def test_a_played_tune_never_repeats_itself_and_keeps_its_own_pitches():
+    got = tone_sets.played(TUNE, 8)
+    assert got == tone_sets.played(TUNE, 8) and got != tone_sets.played(TUNE, 8, seed=1)
+    bar = lambda k: [n[1:] for n in got if n[0] == k]
+    assert bar(1) != bar(3) and {n[3] for n in got} <= {62, 65.5, 69, 67}          # quarter tones stay, nothing new
+    assert len(bar(4)) == len(bar(2)) + 2 and len(bar(3)) == len(bar(1))           # every fourth bar turns its last long note
+    assert all(0.25 <= n[4] <= 1.0 and 0 < n[2] <= 6 for n in got)
+    assert sum(n[4] for n in got if n[1] == 1) / 8 > sum(n[4] for n in got if n[1] == 5) / max(sum(n[1] == 5 for n in got), 1) - 0.2
+
+
+def test_the_draft_s_own_lead_starts_over_the_drums_and_is_written_out():
+    from types import SimpleNamespace
+
+    from djai.lean.producer import draft, hook_part
+
+    said = draft._Said()
+    said.add({"name": hook_part.ON_INSTRUMENT, "sound": "zither.qanun", "role": "lead",
+              "play": [{"tune": "riff", "octave": 1, "from": 9, "to": 17}]})
+    material = SimpleNamespace(tunes={"riff": SimpleNamespace(notes=TUNE)})
+    tones = tone_sets.choose("house", card(2))
+    draft._lead_by_hand(said, material, {"style": "house", "tracks": said.tracks}, tones, 0)
+    track = said.tracks[0]
+    assert track["level"] == tone_sets.LEAD_DB["house"] and track["strip"][-1]["kind"] == "width"
+    assert track["play"][0]["bars"] == 8 and {n[3] for n in track["play"][0]["notes"]} == {74, 77.5, 81, 79}
