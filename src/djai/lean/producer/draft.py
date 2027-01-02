@@ -288,10 +288,12 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     except Exception as exc:  # noqa: BLE001 - the bass cannot be read here: the kick is chosen without it
         said.gap("bass line for the kick", "bass_line", exc)
     chosen = None
-    try:
-        chosen = (kick or KICK)(material.key, material.chords, bpm, style, "bass.sub", line, material)
-    except Exception as exc:  # noqa: BLE001
-        said.gap("kick", "kick_choice", exc)
+    for given in ([line, None] if line else [None]):
+        try:
+            chosen = (kick or KICK)(material.key, material.chords, bpm, style, "bass.sub", given, material)
+            break
+        except Exception as exc:  # noqa: BLE001 - refused with the line: it is asked again without
+            said.gap("kick against the bass line" if given else "kick", "kick_choice", exc)
 
     beat = [s for s in plan["sections"] if "kick" in s["plays"] and s["kind"] != "build"]
     _beat(said, table, plan, beat, heard, chosen and chosen["sound"], groove or pattern_tools.drum_groove, seed)

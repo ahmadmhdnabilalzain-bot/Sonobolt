@@ -157,3 +157,16 @@ def test_a_rhythm_that_does_not_fit_says_why(monkeypatch):
     monkeypatch.setattr(draft.rhythm_choice, "why_none", lambda beat: "a western backbeat explains the drums as well")
     why = [x["why"] for x in drafted(material=material)["not_known"] if x["what"] == "regional rhythm"]
     assert why == ["a western backbeat explains the drums as well"]
+
+
+def test_a_kick_chooser_that_refuses_the_bass_line_is_asked_without_it(monkeypatch):
+    monkeypatch.setattr(draft.agent, "written_out", lambda score, material=None: {**score, "tracks": [{"name": "bass line", "role": "bass"}]})
+
+    def refuses_lines(key, chords, bpm, style, bass, line, material):
+        if line is not None:
+            raise ValueError("bar 52 does not lie in bars 1 to 25")
+        return kick(key, chords, bpm, style, bass, line, material)
+
+    got = draft.draft(song(), "club", FORM, kick=refuses_lines)
+    assert track(got["score"], "kick")["values"] == {"tune": 58.27}
+    assert [x["why"] for x in got["not_known"] if x["what"] == "kick against the bass line"] == ["bar 52 does not lie in bars 1 to 25"]
