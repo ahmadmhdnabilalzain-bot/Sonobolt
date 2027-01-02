@@ -52,6 +52,7 @@ class Song:
 @pytest.fixture(autouse=True)
 def sounds(monkeypatch):
     monkeypatch.setenv("DJAI_WITHOUT_SURGE", "1")       # the refusal where Surge XT is missing has tests of its own
+    monkeypatch.setattr(style_rules, "faults", lambda s, m, line=None: [])      # the styles' rules have tests of their own
     sound_registry.sounds()
     monkeypatch.setitem(sound_registry._SOUNDS, "test.kick", sound_registry.Sound(
         "test.kick", "drum", "kick", "a stand-in kick", lambda *a: None, "own synth"))

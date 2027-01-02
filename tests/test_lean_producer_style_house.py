@@ -16,8 +16,18 @@ from djai.lean.producer import score
 RATE = 44100
 HOUSE = tomllib.loads((Path(score.__file__).parent / "styles" / "house.toml").read_text(encoding="utf-8"))
 VARIANTS = {"piano": (124, 0.14), "tech": (126, 0.12), "slap": (124, 0.0), "deep": (122, 0.16)}    # bpm, swing
-VOICE = {"kick": "kick", "clap": "clap", "snare": "snare", "hat": "hat", "hat.open": "ohat", "perc": "shaker"}
-MACHINE = {"kick": "kick", "clap": "clap", "snare": "snare", "hat": "hat", "hat.open": "open", "perc": "hat"}
+VOICE = {"kick": "kick", "clap": "clap", "snare": "snare", "hat": "hat", "open": "ohat", "perc": "shaker"}
+MACHINE = {"kick": "kick", "clap": "clap", "snare": "snare", "hat": "hat", "open": "open", "perc": "hat"}
+
+
+def family(sound: str) -> str:
+    """The kind of hit a named sound makes, for the two drum renderers the patterns are timed with."""
+    if sound in ("kit.house_openhat", "hat.open"):
+        return "open"
+    for kind in ("kick", "clap", "snare", "hat"):
+        if sound.startswith((f"kit.house_{kind}", f"{kind}.")) and sound != "snare.rim":
+            return kind
+    return "perc"
 
 
 # the composer's render takes about a second a pattern: a few here, among them every sound and swing
@@ -54,7 +64,7 @@ def test_the_composer_plays_every_hit_where_it_is_written(drum):
     bpm, swing = taken(drum)
     pattern = drum["pattern"]
     bars = pattern.count("|") + 1
-    notes = [Note("drums", 16 * b + s, 1, 36, v, VOICE[drum["sound"]]) for b, s, v in score.hits(pattern)]
+    notes = [Note("drums", 16 * b + s, 1, 36, v, VOICE[family(drum["sound"])]) for b, s, v in score.hits(pattern)]
     mix = render(Arrangement(16 * bars, bpm, style="house", swing=swing, notes=notes, energy=[0.8] * bars)).mix
     # ghosts lie under the tail and the room of the louder hits and cannot be picked out here; the drum machine has them all
     clear = np.array([v > score.HITS["g"] for _, _, v in score.hits(pattern)])
@@ -67,7 +77,7 @@ def test_the_drum_machine_agrees(drum):
     bpm, swing = taken(drum)
     for bar, row in enumerate(drum["pattern"].split("|")):
         plain = "".join("." if c == "." else "x" for c in row)
-        audio = drummachine.render({MACHINE[drum["sound"]]: plain}, bpm, 1, 0.5 + swing / 2)
+        audio = drummachine.render({MACHINE[family(drum["sound"])]: plain}, bpm, 1, 0.5 + swing / 2)
         late = onset_errors(audio.mean(axis=1), expected(plain, bpm, swing))
         assert np.abs(late).max() < 0.003, (bar, late)
 
@@ -76,9 +86,9 @@ def test_four_of_each_kind_and_something_of_its_own_for_each_variant():
     by_sound = {}
     for d in HOUSE["drums"]:
         if not d.get("fill"):
-            kind = {"clap": "snare"}.get(d["sound"], d["sound"])
+            kind = {"clap": "snare"}.get(family(d["sound"]), family(d["sound"]))
             by_sound.setdefault(kind, set()).add(d["pattern"])
-    assert all(len(by_sound[k]) >= 4 for k in ("kick", "snare", "hat", "hat.open", "perc")), by_sound
+    assert all(len(by_sound[k]) >= 4 for k in ("kick", "snare", "hat", "open", "perc")), by_sound
     assert sum(bool(d.get("fill")) for d in HOUSE["drums"]) >= 4
     for variant in VARIANTS:
         for what in (HOUSE["drums"], HOUSE["bass"]["patterns"], HOUSE["arrangements"]):
