@@ -179,7 +179,8 @@ id = "verse_under_drop"
 what = "a verse with a beat under the drop"
 unit = "dB"
 scope = "song"
-low = 1.0
+low = 3.0
+low_remark = true
 high = 7.0
 aim = 6.0
 high_aim = true
@@ -189,7 +190,7 @@ low_trouble = "the drop is weaker than the break"
 high_trouble = "small"
 recordings = 0
 how = "median loudness of the drops less that of each sung verse or pre-chorus that has a beat"
-ours = "the 1 dB at the near edge"
+ours = "none: the near edge is the releases' least"
 source = "seven released remixes: 8-bar blocks outside the drops stand 3.2 to 6.6 dB under the loudest (the lead, 2 January 2027)"
 
 [[standard]]

@@ -1639,3 +1639,9 @@ def test_a_later_drop_is_weaker_only_beyond_1_db_and_is_a_remark(second, severit
     got = _got([_drop("drop 1", -9.0), _drop("drop 2", second)])
     found = [f for f in standards.judge({"style": "house"}, got) if f["id"] == "later_drop"]
     assert (found == []) if severity is None else (found[0]["remark"] and (found[0]["severity"] > 0) == (severity > 0)), found
+
+
+def test_a_verse_nearly_as_loud_as_the_drop_is_a_remark_under_3_db():
+    found = [f for f in standards.judge({"style": "house"}, _got([_verse(-11.0, "voice", "kick"), _drop("drop 1", -9.0)]))
+             if f["id"] == "verse_under_drop"]
+    assert found and found[0]["remark"] and found[0]["low"] == 3.0
