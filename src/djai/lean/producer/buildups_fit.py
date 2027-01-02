@@ -23,7 +23,7 @@ from . import brief, buildups, gate, sound_registry
 TRIAL = 5                        # the remix bar the build begins on in the sketch it is tried in
 DROP = 8                         # its drop: long enough to be the loudest 8 bars, as the master reads a remix
 MOST_TRIALS = 6                  # for a "builds" list: trials of one place before the nearest is taken,
-MOST_SECONDS = 90                # and of the whole call (the draft that asks has 420 s for everything)
+MOST_SECONDS = 45                # and of the whole call (the draft that asks has 420 s for everything)
 _TAKES = ("old_drums", "old_drums_trace", "flam")      # what the song's own music can bring under a build
 _PLAIN = {"kick": "X...X...X...X...", "clap": "....X.......X...", "hat": "x.o.x.o.x.o.x.o."}
 
