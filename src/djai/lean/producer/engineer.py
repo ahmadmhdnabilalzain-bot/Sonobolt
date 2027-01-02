@@ -14,7 +14,10 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
+
 from . import devices_presets, passage, recorded, standards, styles
+from .take_away import take_away  # noqa: F401  (the agent's loop calls it as engineer.take_away)
 from . import score as sc
 from .render import render
 from .render_mix import BUSES
@@ -30,6 +33,9 @@ IDLE_DB = 1.5                        # the limiter taking less than this is not 
 USUAL_BUS = {"drums": ("drums", "drums.parallel"), "music": ("music",), "voice": ("voice",)}
 ROOM_DB = 1.5                        # peak over average to spare before a bus is clipped for loudness
 BUILD_MOST_DB = 1.5                  # the most a build is lowered for the step into its drop
+GIVEN_BACK_MOST_DB = 6.0
+ATTACK_ROOM_DB = 1.0
+UNCOVER_DB, UNCOVER_THIRDS, COVERS_DB = 3.0, 3, 10.0     # the cut, in the tune's strongest thirds, of what is within 10 dB of it
 SIDE_STEP_DB, SIDE_MOST_DB, SIDE_Q = 6.0, -24.0, 4.32     # a third octave's sides: a step, the most, its width as a bell
 BASS_REST_HZ, BASS_OUT_HZ = 10.0, 180.0     # the high-pass move: at rest, and over the bar before a drop
 SOFTEN_STEP_DB, SOFTEN_MOST_DB = 4.0, 16.0   # a spiky drum track's peaks, softened a step a round
@@ -320,13 +326,57 @@ def _mono_move(score: dict, faults: list, got: dict, add) -> None:
                 if depth <= SIDE_MOST_DB:
                     continue
 
-                def change(s, n=name, h=hz, db=max(depth - SIDE_STEP_DB, SIDE_MOST_DB)):
+                # what the narrowing takes from this third of the track is given back to its middle
+                total = 10 ** (tracks[name]["thirds"][k] / 10)
+                wide = min(side[name] / max(total, 1e-20), 0.99)                     # the share of it that is side
+                give = 10 * np.log10((1 - wide * 10 ** (-SIDE_STEP_DB / 10)) / (1 - wide))
+
+                def change(s, n=name, h=hz, db=max(depth - SIDE_STEP_DB, SIDE_MOST_DB), give=give):
                     step = _device(s, n, got["roles"][n], "midside")
                     step["side_bands"] = [*(b for b in step.get("side_bands", []) if b[0] != h), [h, db, SIDE_Q]]
+                    had = next((b[1] for b in step.get("mid_bands", []) if b[0] == h), 0.0)
+                    step["mid_bands"] = [*(b for b in step.get("mid_bands", []) if b[0] != h),
+                                         [h, round(float(min(had + give, GIVEN_BACK_MOST_DB)), 1), SIDE_Q]]
 
                 add(("mono third", name, round(centre)), f, f"{name}: its sides {max(depth - SIDE_STEP_DB, SIDE_MOST_DB):+g} dB at "
                     f"{round(centre)} Hz alone ({f['where']} lost {-lost:g} dB there in mono)", change)
                 break
+
+
+def uncover(score: dict, faults: list, got: dict) -> list[tuple]:
+    """First where a tune lies under the drums: what covers it is cut in the tune's own third octaves, 3 dB and no more
+    (pads, the song's parts, the drums' middle; never the kick, the bass or the singer). Moves as ``propose`` gives them."""
+    passages = {p["name"]: p for p in got["passages"]}
+    out = []
+    for f in faults:
+        if not (f["id"] == "lead_over_drums" and f.get("leader") == "lead" and f["off"] < 0 and f["where"] in passages):
+            continue
+        tracks, roles = passages[f["where"]]["tracks"], got["roles"]
+        tune = {k: sum(10 ** (t["thirds"][k] / 10) for n, t in tracks.items() if roles[n] == "lead")
+                for k, c in enumerate(passage.CENTRES) if 990 <= c <= 4100}
+        cuts = []
+        for k in sorted(tune, key=tune.get, reverse=True)[:UNCOVER_THIRDS]:
+            if tune[k] < SHARE * sum(tune.values()):
+                continue
+            for name, t in tracks.items():
+                if roles[name] in ("lead", "voice", "bass", "kick") or 10 * np.log10(10 ** (t["thirds"][k] / 10) / tune[k]) < -COVERS_DB:
+                    continue
+                strip = _track(score, name).get("strip") or []
+                if not any(b[0] == float(round(passage.CENTRES[k])) for d in strip if d.get("why") == MARK and d["kind"] == "eq"
+                           for b in d.get("bands", [])):
+                    cuts.append((name, float(round(passage.CENTRES[k]))))
+        if not cuts:
+            continue
+
+        def change(s, cuts=tuple(cuts), roles=roles):
+            for name, hz in cuts:
+                bands = _device(s, name, roles[name], "eq").setdefault("bands", [])
+                if len(bands) < 8 and not any(b[0] == hz for b in bands):
+                    bands.append([hz, -UNCOVER_DB, SIDE_Q])
+
+        said = ", ".join(f"{n} at {hz:g} Hz" for n, hz in cuts)
+        out.append((("uncover", f["where"]), f["severity"], f"{f['where']}: {UNCOVER_DB:g} dB out of what covers the tune ({said})", change))
+    return out
 
 
 def _drop_span(score: dict, where: str) -> tuple | None:
@@ -400,6 +450,7 @@ def _soften_move(score: dict, faults: list, got: dict, add) -> None:
 FLOORS = ("attack", "peak_over_average", "limiting", "true_peak")       # no gain elsewhere buys one of these
 CALMER = (("lead", "leader", "under"), ("tone",))                               # what is left out after a broken floor, and next
 PEAKS = ("soften", "density", "bus")                                    # the moves on the drums' peaks: before the lead
+LOUD = ("master", "clip", "density")                                    # the loudness moves: the first to give way
 
 
 def _floors_broken(before: list, after: list) -> list:
@@ -609,6 +660,21 @@ def build_step(score: dict, got: dict) -> tuple[dict, list[str]]:
 
 
 # ------------------------------------------------------------------------------------------------ the loop
+def _hold_the_ask(score: dict, got: dict) -> str | None:
+    """A loudness the score asks and the desk did not reach comes through as soon as anything frees the master, at the hits'
+    cost. So the ask is brought to where it stands, or to the aim where the attack has room. Nothing sounds different."""
+    master = got.get("master") or {}
+    if master.get("reached") is not False or master.get("lufs") is None:
+        return None
+    attacks = [p["attack"] for p in got["passages"] if p.get("attack") is not None]
+    room = bool(attacks) and min(attacks) >= standards.standard("attack")["low"] + ATTACK_ROOM_DB
+    ask = round(max(master["lufs"], standards.standard("loudness")["aim"]) if room else master["lufs"], 1)
+    if (now := _lufs(score)) <= ask + 0.5:
+        return None
+    score.setdefault("master", {})["lufs"] = ask
+    return f"master lufs {now:g} -> {ask:g}: {now:g} was not reached, and what frees the master would have cost the hits"
+
+
 def _hurt(moves: list, first_attack: dict, got: dict) -> set:
     """The softened tracks whose own hits lost their attack; one whose hits cannot even be found any more has lost all."""
     now = _attack_of(got)
@@ -629,16 +695,20 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
     cleaned = recorded.clean_takes(score)            # a style's do-not is law, whatever the weights say
     got, faults, rendered = look(score)
     weights, told = [standards.penalty(faults)], list(cleaned)
+    if held := _hold_the_ask(score, got):
+        told.append(held)
     used = 0
     first_attack, blocked = _attack_of(got), set()
     calm = 0                                 # rounds that broke a floor: first no lift of the lead after that, then no tone move
+    quiet = False                            # a floor broke with a loudness move in the round: loudness gives way first
     trials = rounds - 1 - (1 if rounds >= 5 else 0)   # the last rounds are kept for the limiter's cap and the build's step
     lead = []
     # where a tune lies under the drums, the lead's order: the drum peaks first, the tune second (``lead_level``), loudness last
     def under(faults):
         return any(f["id"] == "lead_over_drums" and f.get("leader") == "lead" and f["off"] < 0 for f in faults)
 
-    if under(faults) and used < trials and (peaks := [m for m in propose(score, faults, got) if _kind(m[0]) in PEAKS]):
+    if under(faults) and used < trials and (peaks := [m for m in propose(score, faults, got) if _kind(m[0]) in PEAKS]
+                                            + uncover(score, faults, got)):
         used += 1
         changed = apply(score, peaks)
         new_got, new_faults, new_rendered = look(changed)
@@ -659,20 +729,29 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
                 again = render_it(new, material)
             new_got = standards.measure(new, again)
             new_faults = standards.judge(new, new_got)
+            said = [a["say"] for a in lead if a.get("kept")]
             if broken := _floors_broken(faults, new_faults):
                 told.append(f"not kept: lead_level's lift would have broken a floor ({', '.join(sorted({f['id'] for f in broken}))})")
-            else:
+                new = score                           # a second voice is what dulls hits: the levels alone
+                for answer in lead:
+                    new = lead_level.apply(new, answer, steps=("level",))
+                if new != score and used < trials:
+                    used += 1
+                    new_got, new_faults, again = look(new)
+                    broken = _floors_broken(faults, new_faults)
+                    said = [f"lead_level's levels alone, without a second voice ({a['say']})" for a in lead if a.get("kept")]
+            if not broken and new != score:
                 score, got, faults, rendered = new, new_got, new_faults, again
                 weights.append(standards.penalty(faults))
-                told += [f"round {len(weights) - 1}: {a['say']}" for a in lead if a.get("kept")]
+                told += [f"round {len(weights) - 1}: {line}" for line in said]
     while used < trials:
         moves = propose(score, faults, got | {"soften_blocked": blocked})
-        left_out = [kind for kinds in CALMER[:calm] for kind in kinds]
+        left_out = [kind for kinds in CALMER[:calm] for kind in kinds] + list(LOUD if quiet else ())
         moves = [m for m in moves if _kind(m[0]) not in left_out]
         if not moves:
             break
         # all at once; if that is no better, the tone and balance without the loudness moves (or the heaviest alone); then stop
-        quieter = [m for m in moves if m[0] not in ("master", "clip", "density")]
+        quieter = [m for m in moves if _kind(m[0]) not in LOUD]
         fallback = quieter if 0 < len(quieter) < len(moves) else moves[:1]
         for trial in ([moves, fallback] if len(moves) > 1 else [moves]):
             if used >= trials:
@@ -685,6 +764,10 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
                 break
             broken = _floors_broken(faults, new_faults)
             if broken:
+                if not quiet and any(_kind(m[0]) in LOUD for m in trial):
+                    quiet = True
+                    told += [f"not kept: louder would have broken a floor ({', '.join(sorted({f['id'] for f in broken}))})"]
+                    break
                 if calm < len(CALMER):        # proposed anew, without what lifts, then without what colours
                     calm += 1
                     told += [f"not kept: a round that would have broken a floor ({', '.join(sorted({f['id'] for f in broken}))})"]
@@ -773,8 +856,29 @@ def low_before_kicks(score: dict, rendered) -> str | None:
             f"{LOW_BEFORE_KICK_DB:g} dB at least): the bass has left before the kick comes")
 
 
+# who mends what the desk cannot: the hand the agent's loop gives the score to next
+HANDS = {"attack": "kick", "kick_over_bass": "kick", "lead_over_drums": "lead sound", "leader_loudest": "lead sound",
+         "one_track_peaks": "drums", "voice_masked": "arrangement", "voice_over_music": "arrangement", "tone": "arrangement",
+         "low_mid": "arrangement", "slope": "arrangement", "peak_over_average": "arrangement", "drop_over_build": "arrangement",
+         "bass_out": "arrangement", "later_drop": "arrangement", "verse_under_drop": "arrangement", "third_mono_loss": "lead sound"}
+
+
+def next_hand(score: dict, faults: list) -> list[dict]:
+    """``[{"hand", "bars": [from, to] or None, "why"}]`` for what is still off, the heaviest first, one a hand and place."""
+    spans = {(s.get("name") or s["kind"]): [s["from"], s["to"]] for s in score.get("sections") or []}
+    out: list = []
+    for f in sorted(faults, key=lambda f: -f["severity"]):
+        if f["severity"] <= 0 or f["id"] not in HANDS:
+            continue
+        hand = "effect" if f.get("elsewhere") else HANDS[f["id"]]
+        bars = spans.get(f["where"])
+        if not any(n["hand"] == hand and n["bars"] == bars for n in out):
+            out.append({"hand": hand, "bars": bars, "why": standards.line(f)})
+    return out
+
+
 def mend(score: dict, material, *, rounds: int = MEND_ROUNDS, render_it=render) -> dict:
-    """The loop as one call, for any score: ``{"score", "table", "unmet", "remarks", "notes", "report"}``. ``table``: every
+    """The loop as one call, for any score: ``{"score", "table", "unmet", "remarks", "notes", "report", "next"}``. ``table``: every
     mark before and after; ``unmet``: one plain line for each mark it could not meet; ``remarks``: what is only an aim and
     was missed, with its cause; ``score``: the mended one."""
     first = []
@@ -802,7 +906,8 @@ def mend(score: dict, material, *, rounds: int = MEND_ROUNDS, render_it=render) 
     if loudest:
         remarks.append(f"the loudest drop is {max(loudest):.1f} LUFS (aim {standards.standard('loudness')['aim']:g}); stopped by "
                        f"{stopped_by(got['measured'])}")
-    return {"score": got["score"], "table": rows, "unmet": unmet, "remarks": remarks, "notes": got["notes"], "report": got["report"]}
+    return {"score": got["score"], "table": rows, "unmet": unmet, "remarks": remarks, "notes": got["notes"], "report": got["report"],
+            "next": next_hand(got["score"], got["faults"])}
 
 
 def summary(got: dict) -> dict:
