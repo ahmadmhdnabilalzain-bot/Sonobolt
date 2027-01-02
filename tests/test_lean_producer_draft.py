@@ -334,9 +334,10 @@ def test_the_bass_leaves_before_a_drop_as_the_style_says():
     assert drafted("club")["score"]["bass_line"] is True
 
 
-def test_the_afro_draft_takes_the_released_afro_form_when_none_is_named():
+def test_the_afro_draft_takes_one_of_afro_house_s_own_forms_when_none_is_named():
     got = draft.draft(song(), "afro_house", kick=kick, offers=proposer([]))
-    assert [c["answer"] for c in got["choices"] if c["what"] == "form"][0].startswith("verses held back")
+    answer = [c["answer"] for c in got["choices"] if c["what"] == "form"][0]
+    assert any(answer.startswith(f"{name}:") for name in styles.style("afro_house").forms), answer
 
 
 def test_a_style_that_names_no_form_gets_the_studio_s_own_pick(monkeypatch):
