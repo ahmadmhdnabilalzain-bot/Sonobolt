@@ -127,3 +127,10 @@ def test_one_command_reads_a_finished_file_with_its_parts(tmp_path, capsys):
     assert said.startswith("2 lines.") and "Faults+remarks: clear" in said and "not read without a score" in said
     assert voice_out.main([]) == 2
 
+
+def test_a_cut_on_a_words_first_sound_is_not_one_through_singing():
+    quiet = np.ones(200, bool)
+    quiet[50:150] = False                                                      # singing from frame 50 * 441 to 150 * 441
+    assert not voice_out.through_singing(quiet, 50 * 441) and not voice_out.through_singing(quiet, 150 * 441)
+    assert voice_out.through_singing(quiet, 100 * 441) and not voice_out.through_singing(quiet, 20 * 441)
+

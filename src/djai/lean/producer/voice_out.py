@@ -17,7 +17,7 @@ the singer sings in it:
 ``echo``      the echo of earlier words under the line's first word, dB against that word
 ``breath``    a take that begins or ends inside a breath, and a breath of the song heard twice close together
 ``edge``      the voice starts or stops within 5 ms from or to silence: a cut word or breath
-``phrase``    in a drop: does the take begin and end where the singer pauses
+``phrase``    in a drop: does the take begin and end without cutting through singing
 
 The limits of ``clear`` and of the s sounds are what five released remixes measured (their stretches' middle 0.43 to 0.63,
 s sounds up to 7 dB over the song's and to +1.1 against the vowels), split by one splitter: limits, not laws.
@@ -198,6 +198,14 @@ def finished(mix: np.ndarray, singer: np.ndarray, rest: np.ndarray | None = None
 
 
 # ------------------------------------------------------------------------------------------------ with a score
+def through_singing(quiet: np.ndarray, at: int) -> bool:
+    """Does a cut at frame ``at`` of the song go through singing: sound both just before it and just after it? A take may
+    begin on a word's first sound or end where one stops. ``quiet``: ``voice.hush`` of the song's voice."""
+    sides = (quiet[max(at + a, 0) // HOP:max(at + b, 0) // HOP + 1] for a, b in ((-voice._s(0.05), -voice._s(0.015)),
+                                                                                 (voice._s(0.015), voice._s(0.05))))
+    return all(len(side) and not side.any() for side in sides)
+
+
 def _takes(score: dict) -> list[tuple[dict, dict]]:
     """``(track, play)`` of every take of the singer, in the order heard."""
     singer = render_versions.voices(score)
@@ -290,7 +298,7 @@ def measure(score: dict, material) -> list[dict]:
         in_drop = any(d0 <= row["remix"][0] < d1 for d0, d1 in drops)
         row["phrase"] = None
         if in_drop:
-            row["phrase"] = all(quiet[max(edge - voice._s(0.03), 0) // HOP:(edge + voice._s(0.03)) // HOP + 1].all() for edge in (lo, hi))
+            row["phrase"] = not any(through_singing(quiet, edge) for edge in (lo, hi))
         for key in ("clear", "was"):
             row[key] = None if row[key] is None else round(row[key], 2)
     return rows
@@ -311,7 +319,7 @@ def faults_of(row: dict) -> list[tuple[float, str, str]]:
     if row.get("edge"):
         out.append((1.5, "edge", f"the voice starts or stops dead {row['edge']} time(s)"))
     if row.get("phrase") is False:
-        out.append((1.5, "phrase", "the take in the drop does not begin and end in a pause"))
+        out.append((1.5, "phrase", "the take in the drop is cut through singing"))
     return out
 
 
