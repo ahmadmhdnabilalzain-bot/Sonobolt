@@ -44,3 +44,25 @@ remix and the standard disagree, the standard wins. Forms may be taken from a re
 | 20 | **Instruments**: softer default tone, ornaments; oud, ney, zurna, riq only from sources we can fetch ourselves (DJAI-715) | instruments | yardstick green; missing ones named, never faked |
 | 21 | **Synth sounds** by the same yardstick, one octave rule (a sound sounds the note it is given) | synth | every sound's pitch tested |
 | 22 | **One build** of all of it, green, merged to `main` | join | full suite 0 red, CI green on `main` |
+
+## Where the board stands, 2 January 2027, 00:25 UTC
+
+Parts one and two are on `main` (#524, #530). The rest is on `claude/producer-train3-20270101` and its builders' branches.
+"Measured" below means on renders of songs 66, 99 and 100; nobody has listened.
+
+| Row | State |
+|---|---|
+| 1, 2 bass | measured: 66 and 99 pass the low-end check, 100 running. New fault: the 100 ms before a kick emptier than released remixes have it |
+| 3 kick | one rule for all styles: the key chord's note nearest 54 Hz within 38 to 66 Hz; the check is being tied to the same function |
+| 4 builds | never under 8 bars, each drop its own build, the second of another kind; gate and checks get one reading from the released drops; what the tool offers is judged in the real mix, not in a sketch |
+| 5 forms | singing cut by a take's end 42 of 160 to 2 of 152, holes 79 to 0 (five forms, two songs) |
+| 6 engineer | goes on to -9 LUFS in the loudest 8 bars or to a floor (9 dB peak over average, 5 dB attack) and names what stopped it; four-song table running; narrowing by third octave for mono comes next |
+| 7 levels | open: the studio must read a style's own bus tables (`[drum_bus]`), which nothing reads today |
+| 9, 10 singer | plans keep 74, 76 and 95 % of the lyrics on three songs; faults of the real voice chain being counted |
+| 12 tune | `lead_level` (new): raises the lead at most 4 dB, never where the singer sings, and adds a second instrument on the same notes when that is not enough |
+| 15 agent | rehearsed from start to delivery without a paid call; the smallest real call is being made |
+| 16 future rave | 0 faults on 66 and 99 |
+| 17 amapiano | loudness being measured again within the clip limit |
+| 18 Afro house | reads its takes through the track's own high-pass; table running |
+| 20 instruments | missing and named as missing: oud, buzuq, ney, mizmar, zurna, riq, daff, tabl, mirwas, dhol, dholak |
+| 22 one build | part three opens when the whole suite is clean on the joined head |

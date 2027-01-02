@@ -169,6 +169,15 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 
 ## Latest results
 
+**2 Jan 2027, 00:25 UTC.** Store numbers. `main` is `f66dff51` (#530 merged, same tree as the tested `bd0672c5`). Its own run on `main` was still going when this was written: see Actions before calling the producer's second part finished. The run of `68a84110` (first part) is green, the long suite included.
+- **Intro engine, #528 (several tempos, sliding grids):** at `7a4983dd` 69 and 123 come out with the approved bytes. Waits for before/after sheets of 71, 73, 80, 88, 90, 103, 105, 114, 120, 124; "before" is `68a84110`. 80: 0 of 121 bars off, its drift not judged (3 of 15 stretches readable), two drum lines unexplained.
+- **#531 (the kick check):** a second or missing kick counts only where the fit and the build's own map both show it. 103 7 to 0, 71 4 to 0, 61 cleared, 68 to unsure; `loses_low_hits` untouched. Known limit: a real second hit 10 dB under the kick is not seen. Needs 69 with the approved bytes before it goes in.
+- **#526 (leftover singing, `clean_loop`):** three review points mended in one push, then before/after of 99 and 81.
+- **Producer, part three** is on `claude/producer-train3-20270101`. Measured on renders, nothing listened to: `lead_level` brings the lead from 3.6 under the drums to 4.2 over them on 66 and from 2.6 under to 3.8 over on 99; future rave 0 faults on 66 and 99; reggaeton 1, 0, 2 on 66, 99, 100. Amapiano's good loudness figures are withdrawn: they came from 10 dB of clipping, the limit is 2.
+- **Two judges of a build-up disagreed** (`gate.py` and `checks.py`): one reading replaces both, decided by what the 18 drops of seven released remixes do. The same goes for every number that stands in a tool and in a check: one place only.
+- **The empty place before a kick is the bass fault:** seven released remixes have 120 to 2000 Hz at 0 to +2.8 dB against the drop's average in the 100 ms before a kick, and under 120 Hz no more than 6.5 dB under it. Cause in ours: the bass is too quiet and its notes stop too early.
+- **Next:** 66 and 99 from nothing by the tools alone (running); without an open fault, the first real run of the producer on 66, then the next remix for the owner.
+
 **1 Jan 2027, 23:00 UTC.** Store numbers. `main` is `68a84110` (#525, notes only, on `444bceb1`).
 - **Intro engine:** `d699662c`'s whole run on `main` is green, the long suite included. The run of `68a84110`, which also holds the producer's first part, was still going when this was written: see Actions before calling that part finished.
 - **One joined pull request, #530,** holds #526 (tests for singing that leaks into an intro; the held-chord exception was taken out again because it cleared a sung bar), #527 (the final run: a build that crashed is "not built" and tried again, never packed), #529 (the producer's second part) and the DJ's plan, the remix map and this note. Joined because `main` wants every branch tested again after each merge. Open beside it: #528 (songs with several tempos and sliding grids; waits for the sheets of 71, 103, 105, 120).
