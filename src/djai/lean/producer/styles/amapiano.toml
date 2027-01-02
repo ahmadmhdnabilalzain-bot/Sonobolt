@@ -48,7 +48,7 @@ sources = [
   "S12 https://sonaa.ca/en/styles/house/amapiano : fills are percussion rolls, long intro without log drum",
   "S13 https://upcomingsounds.com/blog/en-za/amapiano-producing-the-sound-south-africa-gave-the-world-johannesburg : push percussion, swing and log drum, not tempo",
 ]
-forms = ["verses held back", "built drops", "sung drop, then played drop"]   # the log drum waits in the first verse (S1, S5); the order is judgement
+forms = ["verses held back", "built drops", "sung drop, then played drop", "one hook bar in the drop"]   # the log drum waits in the first verse (S1, S5); one of each drop idea, so that two songs can differ; the order is judgement
 
 [tempo]
 low = 108          # S1 S3
