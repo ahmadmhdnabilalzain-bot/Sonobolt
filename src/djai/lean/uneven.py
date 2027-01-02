@@ -20,7 +20,7 @@ import numpy as np
 
 from .one_tempo import attacks, onset_envelope
 
-NEAR = 0.3                 # beats from the mapped beat within which the recording's hit is that beat's
+NEAR = 0.125               # beats from the mapped beat within which a hit is that beat's: nearer to it than to the sixteenth beside
 STRUCK = 3                 # struck beats a bar needs to be judged
 OVER = 0.025               # of a beat: 11.5 ms at 130 BPM
 SEARCH_S = 0.15

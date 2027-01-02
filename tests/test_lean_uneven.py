@@ -61,3 +61,12 @@ def test_a_move_over_a_silent_beat_is_no_fault_and_a_bar_with_too_few_hits_is_no
 def test_without_a_hit_nothing_is_claimed():
     none = np.full(BASE.shape, np.nan)
     assert read(none, none)["verdict"] == "not known"
+
+
+def test_a_hit_a_sixteenth_beside_a_beat_is_not_that_beat_struck():
+    rec, file = BASE.copy(), GRID.copy()
+    for bar, beat in ((5, 3), (6, 3)):                        # nothing on the beat, a stroke a sixteenth before it
+        rec[bar, beat] -= BEAT / 4
+        file[bar, beat] -= BEAT / 4
+    found = read(rec, file)
+    assert (found["verdict"], found["off"]) == ("ok", []), found
