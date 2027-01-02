@@ -298,3 +298,39 @@ def test_a_song_bar_off_by_the_whole_and_in_place_by_its_own_half_is_disputed(mo
         return [0.04 if whole and k == 3 else 0.0 if k == 3 else None for k in range(bars)]
     monkeypatch.setattr(bar_check, "bar_lags", lags)
     assert [v["bar"] for v in _apart(_with_intro(drums, PLAIN)) if v["state"] == "disputed"] == [12]
+
+
+def sliding_in(bars: int = 32, slid: int = 9, step: float = 0.05):
+    """A song that runs in at another pace: bar 1 ``slid * step`` early, each bar ``step`` less, on the grid from bar ``slid + 1``. The map is the steady one."""
+    steady = 1.0 + np.arange(4 * bars) * BEAT
+    played = steady - step * np.clip(slid - np.arange(4 * bars) / 4, 0.0, None)
+    mix, stems = song(played)
+
+    def build(nudges):
+        return ot.remake(mix, stems, tracked(steady), tracked(steady)[::4], RATE, nudges=nudges, clock=True, one_line=True)
+    return build
+
+
+@pytest.mark.skipif(shutil.which("rubberband") is None, reason="needs rubberband")
+def test_a_slide_that_passes_half_a_beat_is_one_ease_and_not_a_zigzag():
+    build = sliding_in()
+    fixed = bar_mend.mend(build, checked, keep_source=True)
+    assert fixed.report["bar_check"]["off"] == []
+    bars = np.diff(np.asarray(fixed.report["source_s"])[::4])
+    assert np.abs(bars / np.median(bars) - 1.0).max() < 0.035
+    assert fixed.report["max_speed_change_pct"] < 4.0
+
+
+def heard_only(k, ms, state="disputed"):
+    return {"bar": k, "state": state, "off_ms": ms if state == "off" else 0.0, "lags_ms": {"tracker": ms}}
+
+
+def test_readings_that_climb_steadily_are_one_slide_wrapped_at_half_a_beat():
+    wrapped = [(ms + 250.0) % 500.0 - 250.0 for ms in np.arange(-452.0, 0.0, 50.0)]      # bars 1-10: -452 climbing to -2
+    seen = [heard_only(k + 1, ms, "off" if k % 2 == 0 else "disputed") for k, ms in enumerate(wrapped[:-1])]
+    seen += [heard_only(k, wrapped[-1], "ok") for k in range(10, 21)]
+    late = bar_mend.bar_shifts(seen, 0.5) * 500
+    assert np.allclose(late[:9], np.arange(-452.0, -2.0, 50.0), atol=1.0)
+    assert np.allclose(late[9:], 0.0, atol=3.0)
+    backwards = [{**v, "bar": k + 1} for k, v in enumerate(reversed(seen))]             # the same at a song's end
+    assert np.allclose(bar_mend.bar_shifts(backwards, 0.5)[::-1] * 500, late, atol=1.0)

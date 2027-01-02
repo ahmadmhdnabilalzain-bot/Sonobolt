@@ -47,6 +47,11 @@ DRIFT_MS = 10.0                            # the kicks against a plain grid: mor
 PROVEN_SHARE = 0.95                      # of a song's bars confirmed, with none off or disputed, to call its grid proven
 BRIDGE_BARS, BRIDGE_BEATS = 2, 0.1      # unjudged bars between two off bars this close in distance are moved with them
 
+SLIDE_PACE = (0.05, 0.12)     # beats a bar: readings climbing this much alike are one other pace, 3 % at most
+SLIDE_SAME = 0.05             # beats: a step this near the others is the same pace
+SLIDE_BARS = 6                # bars that climb alike before it is called a slide
+SLIDE_LINE = 4                # bars right in a row: the line a slide comes to
+
 Nudge = tuple[np.ndarray, np.ndarray]
 
 
@@ -57,6 +62,60 @@ def _to_move(v: dict) -> bool:
         return False
     tracker = v.get("lags_ms", {}).get("tracker")
     return abs(v["off_ms"]) <= 1000 * FAR_S or (tracker is not None and abs(tracker - v["off_ms"]) <= TRACKER_NEAR_MS)
+
+
+def _reading(v: dict, beat_s: float) -> float:
+    """Beats one bar sits late, known to a whole beat; nan where nothing says."""
+    if _to_move(v):
+        return v["off_ms"] / 1000 / beat_s
+    tracker = v.get("lags_ms", {}).get("tracker")
+    if tracker is not None:
+        return tracker / 1000 / beat_s
+    return 0.0 if v["state"] == "ok" else np.nan
+
+
+def _slide_in(verdicts: list[dict], beat_s: float) -> np.ndarray | None:
+    """A song that runs in at another pace: from its first bars the readings climb by about the same step a bar, past half a beat, and come
+    to a line of right bars. The beats late of every bar before that line, each read as the one its neighbour's pace leads to and never each
+    against 0. None where no such slide is."""
+    x = np.array([_reading(v, beat_s) for v in verdicts])
+    steps = (np.diff(x) + 0.5) % 1.0 - 0.5
+    core: list[float] = []
+    for first in range(min(3, len(steps))):          # the very first bars of a file are the likeliest to read oddly
+        run: list[float] = []
+        for step in steps[first:]:
+            if not (abs(step - np.median(run)) <= SLIDE_SAME if run else SLIDE_PACE[0] <= abs(step) <= SLIDE_PACE[1]):
+                break
+            run.append(float(step))
+        if len(run) > len(core):
+            core, begun = run, first
+    if len(core) < SLIDE_BARS - 1:
+        return None
+    pace = float(np.median(core))
+    if not SLIDE_PACE[0] <= abs(pace) <= SLIDE_PACE[1] or abs(pace) * len(core) <= 0.5:
+        return None
+    end = begun + len(core)
+    line = next((a for a in range(end + 1, min(end + 2 * SLIDE_BARS, len(verdicts)))
+                 if abs(x[a]) <= SLIDE_PACE[1] and all(v["state"] == "ok" for v in verdicts[a : a + SLIDE_LINE])), None)
+    if line is None:
+        return None
+    late = np.full(line, np.nan)
+    ahead = float(x[line])
+    for i in range(line - 1, -1, -1):
+        if not np.isnan(x[i]):
+            ahead = late[i] = float(x[i] + np.round(ahead - pace - x[i]))
+    known = np.flatnonzero(~np.isnan(late))
+    return np.interp(np.arange(line), known, late[known])
+
+
+def _slides(verdicts: list[dict], beat_s: float) -> list[tuple[slice, int, np.ndarray]]:
+    """The slide at the start of the song and the one at its end: ``(bars, the first bar of the line beside them, beats late)``."""
+    n, found = len(verdicts), []
+    if (late := _slide_in(verdicts, beat_s)) is not None:
+        found.append((slice(0, len(late)), len(late), late))
+    if (late := _slide_in(verdicts[::-1], beat_s)) is not None:
+        found.append((slice(n - len(late), n), n - len(late) - 1, late[::-1]))
+    return found
 
 
 def bar_shifts(verdicts: list[dict], beat_s: float) -> np.ndarray:
@@ -84,6 +143,9 @@ def bar_shifts(verdicts: list[dict], beat_s: float) -> np.ndarray:
         between = [verdicts[i]["state"] for i in range(a + 1, b)]
         if 0 < len(between) <= BRIDGE_BARS and "ok" not in between and abs(late[a] - late[b]) <= BRIDGE_BEATS:
             late[a + 1 : b] = np.interp(np.arange(a + 1, b), (a, b), (late[a], late[b]))
+    for bars, line, slid in _slides(verdicts, beat_s):
+        late[bars] = slid
+        late[line] = 1e-9                   # the ease ends on the line: no step there
     return late
 
 
@@ -99,7 +161,10 @@ def nudge(verdicts: list[dict], source_s: list[float], beat_s: float) -> Nudge:
         per_beat[beats] = np.interp(beats, BEATS * run + (BEATS - 1) / 2, late[run])
     at = np.asarray(source_s[: len(per_beat)], float)
     order = np.argsort(at, kind="stable")
-    return at[order], per_beat[order]
+    at, per_beat = at[order], per_beat[order]
+    if _slides(verdicts, beat_s):        # a slide runs on past the file's first or last beat: no step there
+        at, per_beat = np.concatenate([[-1e9], at, [1e9]]), np.pad(per_beat, 1, mode="edge")
+    return at, per_beat
 
 
 def _count(verdicts: list[dict], state: str) -> int:
