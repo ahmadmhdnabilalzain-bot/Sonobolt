@@ -2145,3 +2145,20 @@ def test_a_drop_too_thin_between_300_and_1000_hz_is_called_a_missing_chord_part(
     model = Model(hand_in(remix()), hand_in(remix(name="b"), content=True))
     run(tmp_path, model, studio, turns=2)
     assert ("the drop has no body there: add or change the chord part" in model.asked[1][1]) is said
+
+
+@pytest.mark.parametrize("apart", [False, True])
+def test_the_full_mend_starts_from_the_measurement_of_the_kept_render(tmp_path, monkeypatch, apart):
+    got = []
+
+    def mend(s, m, rounds=None, first=None):
+        got.append((rounds, first and first["score"]["why"]["name"]))
+        return {"score": s, "notes": []}
+
+    if apart:
+        _apart(monkeypatch)
+    _stand_in(monkeypatch, engineer=SimpleNamespace(mend=mend, improve=None,
+                                                    measured=lambda s, m, rendered: {"score": s, "got": {"rate": rendered.rate}}))
+    agent.make("remix it", tmp_path / "07", tmp_path / "out", _answers(), order=False, apart=apart,
+               **({} if apart else {"studio": Studio()}))
+    assert (None, "his") in got and all(first is None for rounds, first in got if rounds)

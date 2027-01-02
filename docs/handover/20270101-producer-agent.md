@@ -242,6 +242,10 @@ refused them. Song 66, newest branches, stages apart: 52 min; peak per process 7
 single process died at 13.9 GB). Song 100: 49 min, faults tone, builds, old_drums. The read of the score before any render
 caught old drums on 99 and 66. The times are a rehearsal-heavy stand-in's, not a promise for a paid run.
 
+**The full mend's first round (2 January):** every full play also writes `first.json` (`engineer.measured`, production
+`24a7d7d7`); the full mend gets it as `first=` and does not render the kept score again when it is the same score (with a
+tune under the drums, or a lufs cap, it renders). Not measured on a real song yet.
+
 ## Choices made
 - Stateless, one question a call, like the DJ: the client door allows no more.
 - API door: streamed, effort high, adaptive thinking, the brief cached, **no server-side fallback** (DJAI-542: no other model

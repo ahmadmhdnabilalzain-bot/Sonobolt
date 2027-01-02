@@ -890,6 +890,13 @@ def _played(material, tools: Studio, s: dict, folder: Path, audio: str, bars=Non
     warned = report.get("warnings", []) if isinstance(report, dict) else []
     lines += [{"name": "studio", "state": "unsure", "bar": None, "text": str(w)} for w in warned]
     lines += [{"name": "style_rules", "state": "fault", "bar": None, "text": x} for x in broken]
+    first = folder / "first.json"
+    first.unlink(missing_ok=True)               # never one of an earlier render
+    if not (bars or broken or warned) and (measured := getattr(brief.optional("engineer"), "measured", None)):
+        try:                                    # the engineer's own reading, so that his full mend need not render it again
+            _write(first, _json(measured(s, material, rendered)))
+        except Exception as exc:  # noqa: BLE001 - his mend then renders for itself
+            log.warning("the engineer could not measure the render (%s)", type(exc).__name__)
     if not bars:
         _filled(rendered, s, lines)
     for line in lines:                  # a thin body is a missing part (the lead, 2 January): his to write, no mix move mends it
@@ -925,8 +932,8 @@ def _work(request: dict) -> dict:
         return {"got": brief.optional("engineer").lead_cures(request["score"], material, request["lines"])}
     if request["stage"] == "mend":
         try:
-            rounds = request.get("rounds")
-            return {"got": brief.optional("engineer").mend(request["score"], material, **({"rounds": rounds} if rounds else {}))}
+            more = {key: request[key] for key in ("rounds", "first") if request.get(key)}
+            return {"got": brief.optional("engineer").mend(request["score"], material, **more)}
         except Exception as exc:  # noqa: BLE001 - said to the run, which goes on without the mend
             log.warning("the engineer's mend crashed", exc_info=True)          # the trace, for whoever has to cure it
             return {"error": f"{type(exc).__name__}: {exc}"}
@@ -1011,7 +1018,7 @@ class _Room:
             got = _played(self.material, self.studio, s, folder, audio, bars, broken)
         return (got["error"], "") if "error" in got else (got["lines"], got["reference"])
 
-    def mend(self, s: dict, rounds: int | None = None) -> dict:
+    def mend(self, s: dict, rounds: int | None = None, first: dict | None = None) -> dict:
         """The mix engineer's loop on a score (``engineer.mend``; ``rounds``: how many moves he may try, None: his full loop):
         ``{"engineer": what is said, "report", "score": his version}``, without "score" where he changes nothing, fails, or
         hands back one that breaks the form or a rule."""
@@ -1021,12 +1028,13 @@ class _Room:
         try:
             before = written_out(s, self.material)
             if self.apart:
-                answered = _spawn(self.apart_request("mend", score=before, rounds=rounds))
+                answered = _spawn(self.apart_request("mend", score=before, rounds=rounds, first=first))
                 if "error" in answered:
                     raise RuntimeError(answered["error"])
                 got = answered["got"]
             else:
-                got = engineer.mend(before, self.material, **({"rounds": rounds} if rounds else {}))
+                more = {key: value for key, value in (("rounds", rounds), ("first", first)) if value}
+                got = engineer.mend(before, self.material, **more)
             mended = got["score"]
             rows = [f"- {r['mark']}: {r['before']} -> {r['after']} (asked {r['asked']}"
                     + ("" if r["met"] is None else ", met" if r["met"] else ", NOT met") + ")" for r in got.get("table", [])]
@@ -1079,7 +1087,9 @@ class _Room:
         if file.is_file() and (done := json.loads(file.read_text(encoding="utf-8")))["of"] == of:
             return done
         folder.mkdir(exist_ok=True)
-        fix = self.mend(best["score"])
+        kept_render = self.out / "turns" / f"{of:02d}" / "first.json"
+        first = json.loads(kept_render.read_text(encoding="utf-8")) if kept_render.is_file() else None
+        fix = self.mend(best["score"], first=first)
         record = {"of": of, "kept": False, "engineer": fix.get("engineer", ""), "score": best["score"], "lines": []}
         if "score" in fix:
             got, _, why = self.try_play(fix["score"], folder)
