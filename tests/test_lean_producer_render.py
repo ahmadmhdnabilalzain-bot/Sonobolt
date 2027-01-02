@@ -1081,3 +1081,10 @@ def test_a_forked_builder_keeps_its_linear_algebra_to_one_thread(monkeypatch):
     jobs = [types.SimpleNamespace(sound=None, notes=[], takes=[0]) for _ in range(2)]
     for counts in renderer._build_all(jobs, None, 2):
         assert counts and set(counts) == {1}
+
+
+def test_a_mix_that_came_in_under_the_attack_floor_loses_nothing_more():
+    """The lead's decision (DJAI-713): the floor is the lower of 5 dB and what went in, with nothing further taken."""
+    assert renderer.levels._least_attack(7.4) == renderer.levels.LEAST_ATTACK_DB == 5.0
+    assert renderer.levels._least_attack(5.0) == 5.0
+    assert renderer.levels._least_attack(3.2) == 3.2
