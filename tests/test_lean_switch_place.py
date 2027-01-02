@@ -64,6 +64,7 @@ def test_a_side_without_hits_is_not_known():
 def test_a_side_with_fewer_than_eight_hits_is_not_known():
     found = _read(_file(intro="few"))
     assert found.passed is None and found.value is None, found
+    assert "intro 5 hits" in found.why and "song " in found.why, found.why
 
 
 def test_the_check_asks_it_where_the_shapes_cannot_be_compared():

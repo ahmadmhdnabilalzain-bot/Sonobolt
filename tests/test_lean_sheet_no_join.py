@@ -6,14 +6,13 @@ import pytest
 
 from djai.lean import switch_place
 from djai.lean.song_check import sheet
-from djai.lean.song_check.sheet import FAULT, MISSING, OK, Line
+from djai.lean.song_check.sheet import FAULT, MISSING, OK, UNSURE, Line
 
 
 def _report(**over):
     """Entry at bar 10 (from 0); bars of 2 s in the recording; the intro is song bars 2 to 9."""
-    rows = [[k * 2.0, 5.0 + k * 2.0] for k in range(20)]
     report = {"groove": {"continuous": True, "segments": [[2, 8, "lead"]]}, "entry_bar": 10, "chosen": "first",
-              "trace": [{"stage": "groove_finish:first", "decision": "continuous"}], "one_tempo": {"source_map": rows}}
+              "trace": [{"stage": "groove_finish:first", "decision": "continuous"}], "one_tempo": _map()}
     report.update(over)
     return report
 
@@ -46,10 +45,37 @@ def test_without_all_three_the_lines_stay_as_they_were(over):
     assert got["switch_timing"].state == MISSING and got["grid_switch"].state == MISSING
 
 
-def test_a_map_that_jumps_twenty_ms_at_the_entry_is_a_fault():
-    rows = [[k * 2.0, 5.0 + k * 2.0 + (0.020 if k > 10 else 0.0)] for k in range(20)]
-    got = _told(_report(one_tempo={"source_map": rows}))
-    assert got["switch_timing"].state == FAULT and "jumps 20 ms" in got["switch_timing"].says
+def _map(later_from=None, by=0.0):
+    """The map, the recording ``by`` seconds further from bar line ``later_from`` on."""
+    return {"source_map": [[k * 2.0, 5.0 + k * 2.0 + (by if later_from is not None and k >= later_from else 0.0)] for k in range(20)], "bpm": 120.0}
+
+
+def test_twenty_ms_of_the_recording_left_out_at_the_entry_is_a_fault():
+    got = _told(_report(one_tempo={**_map(11, 0.020), "splices": [[20.0, 20.0]]}))
+    assert got["switch_timing"].state == FAULT and "20 ms of the recording" in got["switch_timing"].says
+
+
+def test_a_bar_that_only_runs_longer_is_no_join_and_the_move_is_said():
+    got = _told(_report(one_tempo=_map(11, 0.012)))
+    assert got["switch_timing"].state == OK and "the player moves here: a bar 12 ms off its neighbours" in got["switch_timing"].says
+
+
+@pytest.mark.parametrize("over, state", [
+    ({"splices": [[20.0, -3.0]]}, UNSURE),                                  # three ms played twice
+    ({"half_beat_edits": [{"at_s": 21.0, "beats": 0.5}]}, FAULT),
+    ({"bar_shifts": [{"applied": True, "cut_beat": 40, "extra_beats": 2}]}, FAULT),
+    ({"bar_shifts": [{"applied": False, "cut_beat": None, "extra_beats": 2}]}, OK),
+    ({"splices": [[4.0, 20.0]]}, OK),                                       # nowhere near the entry
+])
+def test_what_the_report_left_out_or_played_twice_at_the_entry_is_counted(over, state):
+    assert _told(_report(one_tempo={**_map(), **over}))["switch_timing"].state == state
+
+
+def test_a_map_that_runs_backwards_at_the_entry_is_a_fault():
+    rows = _map()["source_map"]
+    rows[11][1] = rows[10][1] - 0.008
+    got = _told(_report(one_tempo={"source_map": rows, "bpm": 120.0}))
+    assert got["switch_timing"].state == FAULT and "backwards" in got["switch_timing"].says
 
 
 def test_a_reading_of_the_finished_file_stays():

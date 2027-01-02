@@ -817,29 +817,51 @@ def _in_file_bars(line: Line, entry_bar: int) -> Line:
                    bars=(int(at),) if line.state != OK and at >= 1 else ())
 
 
+NO_STEP_MS = 1.0                   # material left out or played twice under this is none
+
+
+def _holes(one_tempo: dict, rows: list, entry: int, bpm: float) -> tuple[float, str]:
+    """``(ms, which)``: the most the map leaves out of the recording or plays twice in the bars before, at and after the
+    entry, by the cuts the report records and by a map that runs backwards."""
+    beat, first, last = 60.0 / bpm, rows[entry - 1][0], rows[entry + 2][0]
+    found = [(abs(later), "left out or played twice") for at, later in one_tempo.get("splices") or [] if first <= at <= last]
+    found += [(1000 * beat * abs(x["beats"]), "left out or played twice") for x in one_tempo.get("half_beat_edits") or []
+              if first <= x["at_s"] <= last]
+    found += [(1000 * beat * abs(x["extra_beats"]), "left out or played twice") for x in one_tempo.get("bar_shifts") or []
+              if x.get("applied") and x.get("cut_beat") is not None and first <= rows[0][0] + x["cut_beat"] * beat <= last]
+    found += [(-1000 * (rows[k + 1][1] - rows[k][1]), "played twice, the map running backwards") for k in range(entry - 2, entry + 3)
+              if rows[k + 1][1] < rows[k][1]]
+    return max(found, default=(0.0, ""))
+
+
 def _no_join(lines: list[Line], report: dict) -> list[Line]:
     """Where the switch could not be timed by its hits: the build's own report may show that there is no join there. All
-    three, or the lines stay: the intro is the song's own bars running into the entry; the finish joined nothing; and the
-    time map runs on through it, each of the bars before, at and after the entry keeping within the switch's limit of the
-    middle length of the five around it (a jump there is a fault)."""
+    of these, or the lines stay: the intro is the song's own bars running into the entry; the finish joined nothing; and
+    the time map can be read around the entry (one tempo, no bars laid again). The switch then fails only where material
+    of the recording is left out or played twice there. A bar that merely runs longer than its neighbours is played a
+    little faster: no step, said as a number, and ``song_drift`` judges it by ear of the sound."""
     timing = next((x for x in lines if x.name == "switch_timing"), None)
-    groove = report.get("groove") or {}
+    groove, one_tempo = report.get("groove") or {}, report.get("one_tempo") or {}
     segments, entry = groove.get("segments") or [], report.get("entry_bar")
     finish = [t.get("decision") for t in report.get("trace") or [] if t.get("stage") == f"groove_finish:{report.get('chosen')}"]
-    rows = (report.get("one_tempo") or {}).get("source_map") or []
+    rows, bpm = one_tempo.get("source_map") or [], one_tempo.get("bpm") or report.get("bpm")
     if (timing is None or timing.state != MISSING or not groove.get("continuous") or not segments or entry is None
             or segments[-1][0] + segments[-1][1] != entry or not finish or set(finish) != {"continuous"}
-            or entry < 2 or entry + 3 >= len(rows)):
+            or entry < 2 or entry + 3 >= len(rows) or not bpm or one_tempo.get("laid_bars") or one_tempo.get("new_phases")
+            or len((report.get("tempo_grid") or {}).get("anchors") or []) > 1):
         return lines
+    limit = file_check.SWITCH_LIMIT_MS
     length = 1000 * np.diff([rows[k][1] for k in range(entry - 2, entry + 4)])           # the five bars around the entry
-    jump = float(np.max(np.abs(length[1:4] - np.median(length))))
-    how = f"{BY_BUILD}: the intro's own bars, its time map and its finish; a beat laid on top is not in this"
-    if jump > file_check.SWITCH_LIMIT_MS:
-        told = replace(timing, state=FAULT, says=f"the intro runs into the entry, but the time map jumps {jump:.0f} ms there", how=how,
-                       value=round(jump, 1), limit=file_check.SWITCH_LIMIT_MS)
+    moves = float(np.max(np.abs(length[1:4] - np.median(length))))
+    hole, which = _holes(one_tempo, rows, entry, float(bpm))
+    how = f"{BY_BUILD}: the intro's own bars, its time map, the cuts it records and its finish; a beat laid on top is not in this"
+    moved = f"; the player moves here: a bar {moves:.0f} ms off its neighbours, which song_drift judges" if moves > limit else ""
+    if hole > NO_STEP_MS:
+        told = replace(timing, state=FAULT if hole > limit else UNSURE, how=how, value=round(hole, 1), limit=limit,
+                       says=f"the intro runs into the entry, but {hole:.0f} ms of the recording are {which} there{moved}")
         return [told if x.name == "switch_timing" else x for x in lines]
-    says = f"no join: the recording itself plays through the switch (the bars around the entry keep their length within {jump:.0f} ms)"
-    return [replace(x, state=OK, says=says, how=how, value=round(jump, 1), limit=file_check.SWITCH_LIMIT_MS)
+    says = f"no join: the recording itself plays through the switch, nothing left out or played twice{moved}"
+    return [replace(x, state=OK, says=says, how=how, value=round(hole, 1), limit=limit)
             if x.name in ("switch_timing", "grid_switch") and x.state == MISSING else x for x in lines]
 
 
