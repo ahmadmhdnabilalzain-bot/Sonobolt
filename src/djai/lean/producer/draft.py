@@ -330,8 +330,9 @@ def _refused(said: _Said, material, score: dict, name: str) -> None:
 
 def _pad_under(said: _Said, material, table, plan: dict, chords: list) -> None:
     """Outside builds and drops the singer has the song's own instruments under them; where no take of them is clean, a pad
-    holds the song's own chords (the style's ``chords.under_singer``)."""
-    if not (table.chords.get("under_singer") and chords and {"music", "melody"} & set(material.parts)):
+    holds the song's own chords (the style's ``chords.under_singer``, or its rule ``under_singer_db``)."""
+    wanted = table.chords.get("under_singer") or "under_singer_db" in (table.rules or {})
+    if not (wanted and chords and {"music", "melody"} & set(material.parts)):
         return
     span = lambda p: (p["at"], p["at"] + (p["take"][1] - p["take"][0]) * p.get("stretch", 1))
     takes = [(t["part"], span(p)) for t in said.tracks if "part" in t for p in t["play"] if "take" in p]

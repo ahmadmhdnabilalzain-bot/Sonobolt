@@ -623,3 +623,11 @@ def test_until_the_style_tool_has_form_for_the_form_that_follows_the_song_is_tak
     got = draft.draft(song(), "club", kick=kick, offers=proposer([]))
     line = next(x for x in got["choices"] if x["what"] == "form")
     assert line["tool"] == "styles" and line["answer"].startswith("long mix: ")
+
+
+@pytest.mark.parametrize("style", [s for s in styles.names() if "under_singer_db" in styles.style(s).rules])
+def test_a_style_that_wants_the_song_s_instruments_under_the_singer_gets_them_or_a_pad(recorded, style):
+    m = unclean()                                                     # no take of the song's playing is clean
+    score = drafted(style, m)["score"]
+    assert not [line for line in style_rules.faults({**score, "why": "asked"}, m) if "none of the song's own instruments" in line]
+    assert track(score, "pad under him")["role"] == "chords"
