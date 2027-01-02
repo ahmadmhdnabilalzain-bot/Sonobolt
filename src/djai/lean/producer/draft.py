@@ -275,6 +275,18 @@ def _refused(said: _Said, material, score: dict, name: str) -> None:
         said.gap(name, "doubling", f"refused by style_rules: {wrong[0]}")
 
 
+def _playable(said: _Said) -> None:
+    """A track whose sound's recordings are not on this machine gets the nearest made sound, and that is said: the tools
+    (groove, turns, builds) write the style's recorded kit whether it is here or not."""
+    known = sound_registry.sounds()
+    for t in said.tracks:
+        sound = known.get(t.get("sound"))
+        if sound is None or sound.ready() or not (made := scores.made_instead(sound)):
+            continue
+        said.gap(f"sound {sound.name} on {t['name']}", "draft", f"its recordings are not on this machine; {made!r} is written")
+        t["sound"] = made
+
+
 def draft(material, style: str, form: str | None = None, variant: str | None = None, bpm: float | None = None, seed: int = 0,
           kick=None, offers=None, groove=None) -> dict:
     """``{"score", "choices", "not_known"}``; ``kick``, ``offers`` and ``groove`` stand for those tools (the defaults: the
@@ -349,6 +361,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     said.chose("borders", "section_turns", ", ".join(f"bar {x['at']:g} {x.get('way') or x.get('means')}" for x in turns["turns"]), names)
     _doubling(said, table, hook_takes)
     _voice_sends(said, table)
+    _playable(said)
     _refused(said, material, score, "hook doubling")
     return {"score": score, "choices": said.choices, "not_known": said.not_known}
 
