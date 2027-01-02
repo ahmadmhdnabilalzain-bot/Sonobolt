@@ -176,3 +176,16 @@ def test_the_low_end_runs_under_the_singer():
             roles = getattr(s, "roles", None) or s["roles"]
             if "voice" in roles:
                 assert "bass" in roles, (getattr(a, "name", ""), s)
+
+
+def test_the_drum_bus_is_set_in_the_table_and_no_clipper_takes_over_two_db():
+    # one owner of clip depth: no stage over 2 dB; the rest is the compressor's
+    import tomllib
+    from djai.lean.producer import devices
+
+    strip = tomllib.loads((styles.FOLDER / "amapiano.toml").read_text(encoding="utf-8"))["drum_bus"]["strip"]
+    assert devices.problems(strip) == []
+    clips = [d for d in strip if d["kind"] == "clip"]
+    assert len(clips) == 1 and clips[0]["relative"] and -2 <= clips[0]["ceiling_db"] < 0
+    assert any(d["kind"] == "compressor" and d["ratio"] >= 3 for d in strip)
+    assert styles.problems("amapiano") == []
