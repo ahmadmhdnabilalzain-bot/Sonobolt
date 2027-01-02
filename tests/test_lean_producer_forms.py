@@ -1007,6 +1007,24 @@ def test_a_drop_of_chops_has_the_song_s_own_music_under_it(kind):
     assert seen
 
 
+HOOK_FIRST = "opens on the hook"
+
+
+@pytest.mark.parametrize("kind", ["played", "sung"])
+def test_a_form_opens_on_the_hook_and_drops_16_to_24_bars_after_the_way_in(kind):
+    """The lead: 32 to 40 bars is inside our rule but late beside the releases (middle 23). The hook is sung once, a build,
+    the drop; the first verse comes behind it."""
+    material = who_leads(kind)
+    plan = forms.plan(HOOK_FIRST, material, measure=False)
+    after, _ = first_drop(plan)
+    assert 16 <= after <= 24 and plan["kept"] >= forms.LINES_KEPT
+    jobs = [s["job"] for s in plan["sections"]]
+    first = next(k for k, s in enumerate(plan["sections"]) if s["kind"] == "drop")
+    assert jobs[:3] == ["mix-in", "hook", "build"] and "verse" not in jobs[:first] and "verse" in jobs[first:]
+    assert voices(plan, "hook") and all(25 <= t["take"][0] < 33 or 73 <= t["take"][0] < 81 for t in voices(plan, "hook"))
+    assert HOOK_FIRST in styles.style("club").forms
+
+
 def test_no_singing_a_plan_may_take_runs_past_the_end_of_the_song(monkeypatch):
     """Timed words can run past a recording's last sample (the made song of the render tests does): the renderer refuses
     a take that does."""

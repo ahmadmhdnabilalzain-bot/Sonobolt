@@ -88,6 +88,10 @@
   and a pad on the song's chords on those bars.
 - **Every drop names who leads it** (`leads`): the recorded hook, the singer's own hook, the singer's lines, or a lead
   instrument. A drop that only chops is given the recording, or a two-bar loop of the sung hook.
+- A drop is led from its first beat and goes a bar at most without a lead before its last bar; a drop of chops has the
+  song's own music under it.
+- **"opens on the hook"**: the hook sung once, a build, the first drop 16 bars after the DJ intro, then the first verse
+  (2 January, 66, 99, 100: 72, 77, 70 % kept; 4:34, 5:12, 4:19; no sung take ends in singing).
 - Takes stay inside the song's bars; looped and chopped pieces start on a beat; a later chorus section takes lines not yet
   sung before a form is stretched; a form under 70 % on a song is marked and never chosen (2 January, songs 66, 99, 100:
   "short and contrasted" keeps 46, 33, 46 %, the other six 70 to 76 %, at 3:32 to 5:21 with the first drop at 86 to 92 s).
