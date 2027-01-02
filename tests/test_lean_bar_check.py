@@ -375,8 +375,10 @@ def test_a_lone_bar_far_off_is_moved_only_between_two_different_lines():
               verdict(5, -264.0), verdict(6, state="disputed"), verdict(7, -149.0), verdict(8, state="disputed")]
     late = bar_mend.bar_shifts(zigzag, beat)                                 # lone readings that no side confirms
     assert np.flatnonzero(late).tolist() == [6]                              # bar 7 is under a quarter beat: moved as before
-    returns = [verdict(1), verdict(2), verdict(3, -300.0), verdict(4, -300.0), verdict(5, -300.0), verdict(6), verdict(7)]
+    returns = [verdict(1), verdict(2), verdict(3), verdict(4, -300.0), verdict(5, -300.0), verdict(6), verdict(7), verdict(8)]
     assert not bar_mend.bar_shifts(returns, beat).any()                      # the same line before and after
+    short = [verdict(1), verdict(2), verdict(3, -300.0), verdict(4, -300.0), verdict(5), verdict(6)]
+    assert np.allclose(bar_mend.bar_shifts(short, beat)[2:4] * beat * 1000, [-300, -300])    # two right bars are no line
     step = [verdict(1), verdict(2), verdict(3, -300.0), verdict(4, -300.0), verdict(5, -300.0)]
     assert np.allclose(bar_mend.bar_shifts(step, beat) * beat * 1000, [0, 0, -300, -300, -300])
     small = [verdict(1), verdict(2), verdict(3, 100.0), verdict(4), verdict(5)]              # a quarter beat or less: as before
@@ -385,12 +387,12 @@ def test_a_lone_bar_far_off_is_moved_only_between_two_different_lines():
 
 @pytest.mark.parametrize("sides, said", [("disputed", True), ("ok", False)])
 def test_a_lone_bar_left_because_a_side_cannot_be_read_is_said_to_be_not_known(sides, said):
-    seen = [verdict(1), verdict(2, state=sides), verdict(3, 300.0), verdict(4, state=sides), verdict(5)]
-    if sides == "disputed":
-        seen = [verdict(1, state=sides), *seen[1:4], verdict(5, state=sides)]
+    seen = [verdict(k, state=sides) for k in (1, 2)] + [verdict(3, 300.0)] + [verdict(k, state=sides) for k in (4, 5)]
+    if sides == "ok":                                                        # three right bars in a row are a line
+        seen = [verdict(1), verdict(2), verdict(6), verdict(3, 300.0), verdict(4), verdict(5), verdict(7)]
 
     def build(nudges):
-        return SimpleNamespace(bpm=120.0, report={"source_s": list(np.arange(20) * BEAT), "reasons": []})
+        return SimpleNamespace(bpm=120.0, report={"source_s": list(np.arange(28) * BEAT), "reasons": []})
 
     kept = bar_mend.mend(build, lambda song_: seen)
     assert kept.report["bar_check"]["mended_rounds"] == 0
@@ -455,3 +457,14 @@ def test_a_slide_ends_with_the_drums_on_the_grid_though_the_tracker_is_late():
     hits = (ot.drum_hits(fixed.stems["drums"], fixed.rate) - fixed.beat0 / fixed.rate) / BEAT
     early = hits[(hits > 4) & (hits < 36)]
     assert abs(float(np.median((early + 0.25) % 0.5 - 0.25))) * BEAT < 0.008
+
+
+@pytest.mark.skipif(shutil.which("rubberband") is None, reason="needs rubberband")
+def test_every_bar_of_a_long_slide_lands_on_the_grid():
+    build = sliding_in(bars=40, slid=16)                              # 0.8 s, 1.6 beats: a bar is read far from where it will play
+    fixed = bar_mend.mend(build, checked, keep_source=True, rounds=1)
+    hits = (ot.drum_hits(fixed.stems["drums"], fixed.rate) - fixed.beat0 / fixed.rate) / BEAT
+    for bar in range(1, 16):                                          # the ends of the ramp lie within a hundredth of a second
+        near = hits[(hits >= 4 * bar - 0.5) & (hits < 4 * bar + 3.5)]
+        off = near - np.round(near)
+        assert abs(float(np.median(off[np.abs(off) < 0.2]))) * BEAT < 0.008, f"bar {bar + 1}"

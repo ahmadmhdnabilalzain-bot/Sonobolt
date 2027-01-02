@@ -51,6 +51,7 @@ SLIDE_PACE = (0.05, 0.12)     # beats a bar: readings climbing this much alike a
 SLIDE_SAME = 0.05             # beats: a step this near the others is the same pace
 SLIDE_BARS = 6                # bars that climb alike before it is called a slide
 SLIDE_LINE = 4                # bars right in a row: the line a slide comes to
+SIDE_OK = 3                   # bars right in a row that show a line beside a correction
 SLIDE_HIT = 0.2               # beats: a drum hit this near the beat the slide leads to is that beat's hit
 SLIDE_HITS = 2                # of them in a bar say where the bar lies; the tracker does not
 
@@ -89,7 +90,9 @@ def _by_hits(late: np.ndarray, line: float, pace: float, struck: np.ndarray, flo
     known = np.flatnonzero(~np.isnan(found))
     if not len(known):
         return late
-    places, values = np.append(known, len(late)), np.append(found[known], line)
+    # a few hits a bar read a hundredth of a second loose: each bar by its neighbours too, each brought to it at the slide's pace
+    steadied = [np.median(found[near] + pace * (i - near)) for i in known for near in [known[np.abs(known - i) <= 2]]]
+    places, values = np.append(known, len(late)), np.append(steadied, line)
     out = np.interp(np.arange(len(late)), places, values)
     first = known[0]
     if first:
@@ -190,13 +193,14 @@ def _shifts(verdicts: list[dict], beat_s: float, struck: np.ndarray | None = Non
 def _leave_offbeat_weight(verdicts: list[dict], off: list[bool], late: np.ndarray) -> list[int]:
     """Take back a correction of more than ``WRONG_BEATS`` that no change of line stands behind. Where the bars before and after a run lie on one
     line, the recording went on as it was and what was read between is weight off the beat. A single bar is moved only where both sides can be read
-    and lie on different lines. A side's line is read from two or more bars that are right in a row, or from two or more moved together. Returns the numbers of the
+    and lie on different lines. A side's line is read from ``SIDE_OK`` or more bars that are right in a row, or from two or more moved together. Returns the numbers of the
     single bars left because a side's line is not known."""
     marked = np.flatnonzero(off)
     runs = np.split(marked, np.flatnonzero(np.diff(marked) > 1) + 1) if len(marked) else []
-    right = [v["state"] == "ok" for v in verdicts]
-    line = {i: 0.0 for i in range(len(right)) if right[i] and (i and right[i - 1] or i + 1 < len(right) and right[i + 1])}     # one alone may be
-    line |= {int(i): float(late[i]) for run in runs if len(run) > 1 for i in run}                                             # a slide crossing
+    right = np.flatnonzero([v["state"] == "ok" for v in verdicts])
+    rows = np.split(right, np.flatnonzero(np.diff(right) > 1) + 1) if len(right) else []
+    line = {int(i): 0.0 for row in rows if len(row) >= SIDE_OK for i in row}       # one alone may be a slide crossing the beat
+    line |= {int(i): float(late[i]) for run in runs if len(run) > 1 for i in run}
     unknown: list[int] = []
     for run in runs:
         if np.max(np.abs(late[run])) <= WRONG_BEATS:
@@ -222,10 +226,16 @@ def nudge(verdicts: list[dict], source_s: list[float], beat_s: float, struck: np
     for run in runs:
         beats = np.arange(BEATS * run[0], BEATS * (run[-1] + 1))
         per_beat[beats] = np.interp(beats, BEATS * run + (BEATS - 1) / 2, late[run])
+    slid = bool(_slides(verdicts, beat_s))
+    if slid:
+        # read where the content lay, asked where it will play: far into a slide those are a good part of a bar apart
+        read, j = per_beat, np.arange(len(per_beat))
+        for _ in range(8):
+            per_beat = np.interp(j + per_beat, j, read)
     at = np.asarray(source_s[: len(per_beat)], float)
     order = np.argsort(at, kind="stable")
     at, per_beat = at[order], per_beat[order]
-    if _slides(verdicts, beat_s):        # a slide runs on past the file's first or last beat: no step there
+    if slid:                             # a slide runs on past the file's first or last beat: no step there
         at, per_beat = np.concatenate([[-1e9], at, [1e9]]), np.pad(per_beat, 1, mode="edge")
     return at, per_beat
 
