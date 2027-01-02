@@ -40,6 +40,7 @@ JUMP = 0.06                  # tempos further apart than this are two tempos, no
 WIN_S, HOP_S = 10.0, 1.0     # the windows the hits are read over
 LEAVES = 0.5                 # a window keeps the song's tempo where that tempo scores this share of the window's best
 SAME_RUN = 0.015             # windows this close in tempo are one run
+LOOSE_BARS = 16              # a last stretch of another tempo shorter than this plays as recorded (2 January 2027)
 LEAST_BEATS = 32             # eight bars: a shorter run is an ending or a passage, not a tempo to lay a grid on
 ALIKE, ALIKE_TOL = (2 / 3, 3 / 4, 4 / 3, 3 / 2), 0.015      # the same pulse counted otherwise: not another tempo
 SPEED = 0.12                 # no beat of a ramp is played faster or slower than this (``bar_mend.MAX_SPEED_PCT``)
@@ -156,6 +157,42 @@ def runs(drums: np.ndarray, rate: int, bass: np.ndarray | None = None) -> list[R
             return []                  # a part that wanders is no second tempo: the one-tempo maps have it
         out.append(replace(run, bpm=_fold(found.bpm)))
     return out
+
+
+def loose_end(drums: np.ndarray, rate: int, bass: np.ndarray | None = None, downbeats_s=()) -> float | None:
+    """The second from which the end of a song is to play as recorded: where its drums leave the grid of its tempo and do not come back to
+    it. None where they hold it to the end or only fall silent (the grid runs on by itself), and where what follows holds one other tempo
+    for ``LOOSE_BARS`` bars or more (that is a second part)."""
+    if len(drums) < 2 * WIN_S * rate:
+        return None
+    windows = _windows(drums, rate, bass)
+    if not windows:
+        return None
+    bpms = np.array([bpm for _, bpm in windows])
+    main = float(bpms[int(np.argmax((np.abs(bpms[:, None] / bpms[None, :] - 1.0) <= SAME_RUN).sum(axis=1)))])
+    held = [at for at, bpm in windows if pulse.same_tempo(bpm, main, SAME_RUN)]
+    run = _on_grid(drums, rate, bass, Run(main, held[0], held[-1]), np.asarray(downbeats_s, float))
+    curve = pulse.onsets(drums, rate, bass)
+    fits, bar_s = _fits(curve, run), BEATS * run.grid[1]
+    end_s = len(drums) / rate
+    lines = _lines(run, run.from_s, end_s - bar_s)
+    on = [fits(s) for s in lines]
+    # the last BEATS bars in a row that lie on the grid: one bar of scattered hits does so by chance, and a break before them changes nothing
+    holding = [i for i in range(len(on) - BEATS + 1) if all(on[i : i + BEATS])]
+    if not holding:
+        return None
+    leaves = float(lines[holding[-1] + BEATS - 1]) + bar_s
+    if end_s - leaves < bar_s:
+        return None
+    strength = lambda a, b: float(curve[int(a * pulse.FRAME_HZ) : int(b * pulse.FRAME_HZ)].mean())
+    usual = float(np.median([strength(s, s + bar_s) for s in _lines(run, run.from_s, run.to_s - bar_s)]))
+    if max(strength(s, min(s + bar_s, end_s)) for s in np.arange(leaves, end_s - 0.5 * bar_s, bar_s)) < HOLDS * usual:
+        return None                                              # silence, or a fade: nothing to follow or to bend
+    after = [bpm for at, bpm in windows if at - WIN_S / 2 >= leaves]
+    if after and all(pulse.same_tempo(bpm, after[0], SAME_RUN) and not pulse.same_tempo(bpm, main, SAME_RUN) for bpm in after) \
+            and (end_s - leaves) * after[0] / 60.0 >= BEATS * LOOSE_BARS:
+        return None                                              # another tempo, long enough to be a part of its own
+    return leaves
 
 
 def _on_grid(drums: np.ndarray, rate: int, bass: np.ndarray | None, run: Run, downbeats_s: np.ndarray) -> Run:
