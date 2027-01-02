@@ -776,7 +776,7 @@ Includes track analysis.
 - [x] DJAI-710 Example set 5 (Afro house): tempo, form, tone and parts measured; its figures stand in the producer's standards.
 - [~] DJAI-711 Kick (tuning, click, body), build-ups (8 bars, effects, each different), low bass in every section that has a beat or a singer, mix and master: tools and checks built and measured (parts one to three on `main`, four and five on the way); not heard by anyone yet.
 - [~] DJAI-712 Quality checks against standards and many releases, not one remix; the liked remix's form stored as a form to choose: built, read on 18 drops of seven released remixes and on loud passages of 243 released recordings (mostly pop).
-- [~] DJAI-713 All missing producer parts built, joined, green and on main before the next remix goes to the owner: parts one to four on `main` and green with the long suite (#535: 2 Jan 09:56 UTC), part five finished 11:40 (#536), part six joined and in its tests, first real run on 66 begun 11:27.
+- [~] DJAI-713 All missing producer parts built, joined, green and on main before the next remix goes to the owner: parts one to four on `main` and green with the long suite (#535: 2 Jan 09:56 UTC), part five finished 11:40 (#536), part six merged 12:27 (#537, long suite running), part seven being joined, first real run on 66 begun 11:27 and still going.
 - [x] DJAI-714 Example set 6 (future rave): tempo, levels, form, tone and parts measured; the style is built from it.
 - [~] DJAI-715 Nothing to download by hand for the owner: request withdrawn; oud, zurna, riq from sources we can fetch ourselves, or named as missing.
 - [ ] DJAI-716 The DJ takes over the producer's tools: plan in `docs/DJ-FROM-PRODUCER.md`; build after the producer is on main and LIWA 1 is delivered.
