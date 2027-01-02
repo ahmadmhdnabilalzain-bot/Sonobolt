@@ -1197,6 +1197,8 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, fi
         weights.append(standards.penalty(faults))
         history.append(score)
         told += [f"round {len(weights) - 1}: {note}" for _, _, note, _ in down]
+        if (loud := got.get("five", {}).get("loudest 8 bars")) is not None:       # the floor's price is paid: from here on
+            start_got = {**start_got, "five": {**start_got.get("five", {}), "loudest 8 bars": loud}}
     for _ in range(VOICE_PASSES):                        # the singer who leads, before everything else
         if used >= trials or not (lift := voice_first(score, faults, got)):
             break

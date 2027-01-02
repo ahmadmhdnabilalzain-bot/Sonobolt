@@ -1556,3 +1556,16 @@ def test_where_the_cut_on_one_low_part_is_refused_the_other_low_part_is_offered(
     second = engineer.propose(SECTIONED, faults, got | {"start_levels": {}, "refused": duck | {first[0][0]}})
     assert second and second[0][0] != first[0][0]
     assert engineer.apply(SECTIONED, second)["tracks"][1]["level"] < 0, "the bass, once the kick was refused"
+
+
+def test_after_a_floor_s_cure_the_loudness_is_measured_from_there(monkeypatch):
+    monkeypatch.setattr(engineer, "floor_first", lambda score, faults, roles: [] if "eased" in score.get("marks", []) else [
+        (("floor",), 2.0, "eased", lambda s: s.setdefault("marks", []).append("eased"))])
+    monkeypatch.setattr(engineer, "propose", lambda score, faults, got: [(("tone", "a"), 1.0, "trim", lambda s: s.setdefault("marks", []).append("trim"))]
+                        if "trim" not in score.get("marks", []) else [])
+    monkeypatch.setattr(standards, "judge", lambda s, got: [{"id": "tone", "where": "drop 1", "severity": 9.0 - len(s.get("marks", []))}])
+    monkeypatch.setattr(standards, "penalty", lambda faults: sum(f["severity"] for f in faults))
+    monkeypatch.setattr(standards, "line", lambda f: "")
+    monkeypatch.setattr(engineer, "figures", lambda s, got, rendered: {"loudest 8 bars": -10.5 if s.get("marks") else -9.0})
+    got = engineer.improve(copy.deepcopy(SCORE), _material(harsh_db=12.0), rounds=6, render_it=lambda s, m: _desk(copy.deepcopy(SCORE), m))
+    assert got["score"]["marks"] == ["eased", "trim"], got["notes"]
