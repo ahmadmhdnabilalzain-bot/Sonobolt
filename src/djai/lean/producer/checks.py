@@ -1466,10 +1466,22 @@ def _takes_read(r: _Remix) -> list[tuple[int, dict, tuple, dict]]:
     return r._takes["read"]
 
 
+NO_DRUMS = "This song has no drums of its own to hear: its drum part never rises over -60 dB of full scale, in any second."
+
+
+def _no_drums_of_its_own(r: _Remix) -> bool:
+    """A separator's drum part of a song that has no drums is its own noise, and reading old hits in it says nothing."""
+    x = r.take("drums", 1, r.material.bars + 1, r.material.bpm).mean(axis=1)
+    n = int(r.material.rate)
+    return all(np.mean(np.square(x[a:a + n], dtype=np.float64)) <= 10 ** (HEARD_SILENT_DB / 10) for a in range(0, len(x), n))
+
+
 def _no_old_takes(r: _Remix, name: str) -> Line | None:
     """The line where no take can be read for old drums."""
     if "drums" not in r.material.parts:
         return Line(name, MISSING, None, "The song has no separate drum part to compare with.")
+    if _no_drums_of_its_own(r):
+        return Line(name, MISSING, None, NO_DRUMS)
     if not r.takes:
         return Line(name, MISSING, None, "No take of the song was rendered.") if r.tracks(lambda t: "part" in t) else \
             Line(name, OK, None, "Nothing of the song's own sound is used, so none of its drums.")
@@ -3072,6 +3084,8 @@ def _old_drums_written(r: _Remix) -> Line:
             return Line(name, FAULT, bar, f"The track {t['name']!r} plays the song's own drums from bar {bar}: the drums must all be new. Read from the score.")
     if "drums" not in r.material.parts:
         return Line(name, MISSING, None, "The song has no separate drum part to compare with.")
+    if _no_drums_of_its_own(r):
+        return Line(name, MISSING, None, NO_DRUMS)
     if not r.takes:
         return Line(name, OK, None, "Nothing of the song is taken, so none of its drums.")
     rows = [x for x in _takes_read(r) if x[3]["state"] != "not read"]

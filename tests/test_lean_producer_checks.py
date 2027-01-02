@@ -2127,3 +2127,17 @@ def test_a_kicks_body_at_100_ms_is_read_by_the_choosers_own_rule_and_never_refus
     got = lines(score, ("kick_sound",), edit=kicks)["kick_sound"]
     assert got.state != "fault" and ("its body is thin at 100 ms" in got.text) == thin and (got.state == "unsure" or not thin), got
     assert "at 200 ms" in got.text and "at 300 ms" in got.text, got
+
+
+def test_a_song_with_no_drums_of_its_own_is_said_and_not_passed(monkeypatch):
+    """A separator's drum part that never rises over its own noise: there are no old drums to hear, and the line says so."""
+    def take(part, a, b, bpm, stretch=1, pitch=0):
+        x = MATERIAL.take(part, a, b, bpm, stretch, pitch)
+        return x * np.float32(10 ** (-70 / 20)) if part == "drums" else x
+    song = SimpleNamespace(**{**vars(MATERIAL), "take": take})
+    score = _score()
+    got = {x.name: x for x in checks.check(render(score, material=song), score, song, only=("old_drums", "old_drums_quiet"))}
+    for x in got.values():
+        assert x.state == "not measured" and "no drums of its own to hear" in x.text, x
+    written = {x.name: x for x in checks.from_score(score, song)}["old_drums"]
+    assert written.state == "not measured" and "no drums of its own to hear" in written.text, written
