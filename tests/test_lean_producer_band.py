@@ -1,0 +1,42 @@
+"""A recorded hook under the drums is doubled by its own upper band: ordinary tracks written into the score."""
+from __future__ import annotations
+
+import pytest
+
+from djai.lean.producer import doubling, score
+
+
+def plan(**more) -> dict:
+    take = {"name": "drop hook", "part": "melody", "role": "lead", "duck": {"by": "kick", "depth_db": 2, "beats": 0.5},
+            "play": [{"take": [9, 17], "at": 1}], **more}
+    return {"bpm": 120, "bars": 16, "key": "G minor", "chords": [[1, "Gm"], [5, "Cm"]],
+            "sections": [{"name": "d", "kind": "drop", "from": 1, "to": 17, "energy": 1}],
+            "tracks": [{"name": "kick", "sound": "kick.house", "play": [{"pattern": "X...X...X...X...", "from": 1, "to": 17}]}, take]}
+
+
+def test_the_double_is_a_take_of_the_upper_band_and_a_pad_on_the_chords():
+    got = doubling.expand(plan(double="band"))
+    names = [t["name"] for t in got["tracks"]]
+    assert names == ["kick", "drop hook", "drop hook band", "drop hook pad"] and "double" not in got["tracks"][1]
+    wide, pad = got["tracks"][2], got["tracks"][3]
+    assert wide["part"] == "melody" and wide["role"] == "lead" and wide["play"] == got["tracks"][1]["play"]
+    assert wide["strip"][0] == {"kind": "eq", "highpass": 500.0, "highpass_slope": 24} and wide["duck"] == got["tracks"][1]["duck"]
+    assert pad["role"] == "chords" and [(p["from"], p["to"]) for p in pad["play"]] == [(1, 5), (5, 9)]
+    assert {n[3] for n in pad["play"][0]["notes"]} != {n[3] for n in pad["play"][1]["notes"]}
+    assert score.check(got) == [], score.check(got)
+
+
+def test_without_chords_there_is_the_double_alone_and_nothing_is_changed_unasked():
+    bare = plan(double="band")
+    del bare["chords"]
+    assert [t["name"] for t in doubling.expand(bare)["tracks"]] == ["kick", "drop hook", "drop hook band"]
+    assert doubling.expand(plan()) == plan()
+
+
+def test_the_singer_and_an_unknown_preset_are_refused():
+    singer = plan()
+    singer["tracks"][1] = {"name": "voice", "part": "voice", "double": "band", "play": [{"take": [9, 17], "at": 1}]}
+    with pytest.raises(ValueError, match="never doubled"):
+        doubling.expand(singer)
+    with pytest.raises(ValueError, match="band"):
+        doubling.expand(plan(double="octave"))
