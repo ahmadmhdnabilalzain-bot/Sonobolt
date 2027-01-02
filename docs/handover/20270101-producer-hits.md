@@ -158,6 +158,9 @@ The home chord is read as `checks.kick_sound` reads it: the song's chords when t
 key. The `chords=` of a score stand in its drops only (the craft builder got F as the home chord of song 66 from the one
 written before a 37-bar gap); they are now only what a third is held against.
 
+A bass line with level moves at later bars is tried at the level it has in the bars tried, not refused (craft, on the
+writer's new section levels); a written line is judged at its own level.
+
 For a score with `"bass_line": true` the chooser now says that those tracks set their own level and ducking, instead of
 giving a level to write.
 
