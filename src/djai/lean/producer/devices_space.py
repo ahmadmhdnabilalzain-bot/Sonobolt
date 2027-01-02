@@ -11,13 +11,15 @@ Limits: textbook rooms and voices, measured on test signals for doing what is wr
 """
 from __future__ import annotations
 
+import os
+
 import numpy as np
 from scipy.signal import butter, oaconvolve, sosfilt
 
 from ..booth.fx_reverb import impulse
 from ..daw.devices import TempoDelay
 from ..daw.timeline import TempoMap
-from .devices_base import Choice, Num, Strip, block_peaks, follow, gain, loud_db, per_frame
+from .devices_base import PIECE, RING_S, Choice, Num, Strip, block_peaks, follow, gain, loud_db, per_frame, sounding, spread
 
 
 def _blend(x: np.ndarray, wet: np.ndarray, mix: float) -> np.ndarray:
@@ -92,6 +94,7 @@ class Reverb(Strip):
         "level_db": Num(-40, 18, 0, "gain of the room"),
         "mix": Num(0, 1, 1, "share of the room against the dry sound"),
     }
+    pieces = True
 
     def apply(self, x):
         s, rate = self.set, self.rate
@@ -103,11 +106,35 @@ class Reverb(Strip):
         room = impulse(kind, decay, rate)
         pre = int(round(predelay * rate / 1000))
         self.tail_s = (len(room) + pre) / rate
-        send = sosfilt(butter(2, [s["low_hz"], min(s["high_hz"], 0.45 * rate)], "band", fs=rate, output="sos"), x, axis=0)
-        wet = np.zeros_like(x)
-        if len(x) > pre:
-            wet[pre:] = oaconvolve(send[:len(x) - pre], room, mode="full", axes=0)[:len(x) - pre]
-        return _blend(x, wet * float(gain(s["level_db"])), s["mix"])
+        out = np.zeros_like(x)
+        if (span := sounding(x)) is None:
+            return out
+        # piece by piece and only as far as the part and the room's ring reach: the send keeps its filter's state, and each
+        # piece of the room is read from the send frames that reach into it
+        start, end = span[0], min(len(x), span[1] + pre + len(room) + int(RING_S * rate))
+        sos = butter(2, [s["low_hz"], min(s["high_hz"], 0.45 * rate)], "band", fs=rate, output="sos")
+        state = np.zeros((len(sos), 2, 2))
+        send, read = np.zeros((len(room) - 1 + pre, 2)), start       # from frame ``start - pre - len(room) + 1`` on
+        level = float(gain(s["level_db"]))
+
+        def answer(job: tuple) -> None:                              # a piece of the room, from the send that reaches it
+            a, b, reaching = job
+            wet = oaconvolve(reaching, room, mode="valid", axes=0)
+            wet *= level
+            out[a:b] = _blend(x[a:b].astype(np.float64), wet, s["mix"])
+
+        waiting, most = [], min(2, os.cpu_count() or 1)               # two at a time: each holds its own piece of answer
+        for a in range(start, end, PIECE):
+            b = min(a + PIECE, end)
+            if b - pre > read:
+                new, state = sosfilt(sos, x[read:b - pre].astype(np.float64), axis=0, zi=state)
+                send, read = np.concatenate((send, new)), b - pre
+            waiting.append((a, b, send[:b - a + len(room) - 1]))
+            send = send[b - a:]
+            if len(waiting) == most or b == end:      # the filter goes in order, the pieces of the room side by side
+                spread(answer, waiting)
+                waiting = []
+        return out
 
 
 class Echo(Strip):

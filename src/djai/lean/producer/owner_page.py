@@ -1,10 +1,11 @@
-"""The one page the owner opens (DJAI-700): the whole remix first, the singer over the new beat, the melody's notes, the melody
-before and after, key and tempo of both, the instrumental. Every sound is inside the page, so nothing is fetched or downloaded
-one by one, and each is an ordinary player a phone has.
+"""The one page the owner opens (DJAI-700): the whole remix first, the singer over the new beat, the melody seen as notes and
+heard (the original above the remix, each with its play button and its MIDI), key and tempo of both. The instrumental is a
+second small page of its own, sent with the first. Every sound is inside its page, so nothing is fetched or downloaded one by
+one, and each is an ordinary player a phone has.
 
-The page stays under ``LIMIT``: the remix and the instrumental are written at the best pair of rates that fits, the remix kept
-high first; a song too long for both keeps the instrumental in the folder and the page says so. What he reads is plain words:
-no file name and no word of ours. The first lines claim only what this run read, and say what it did not.
+Each page stays under ``LIMIT``: the remix is written at the highest rate that fits, ``256`` kbps for a song of up to about five
+and a half minutes. What he reads is plain words: no file name and no word of ours. The first lines claim only what this run
+read, and say what it did not.
 
 Limits: tried in a desktop browser set to a phone's size, not on a telephone. A file preview that does not run scripts plays
 the sounds from the page itself, which some phones are slow with.
@@ -23,20 +24,22 @@ from .. import audio_io
 from ..intro_review_page import STYLE
 
 LIMIT = 15_800_000                                    # bytes: under the owner's 16 MB with room to spare
-PAIRS = ((256, 128), (224, 128), (192, 128), (224, 96), (192, 112), (192, 96))     # the remix never under 192 for the sake of the other
-ALONE = (256, 224, 192, 160, 128, 96)                 # the remix by itself; under 192 only for a song too long for anything else
+RATES = (256, 224, 192, 160, 128, 96)                 # of a whole-length sound, the highest that fits
 SHORT_KBPS = 160                                      # the few seconds of the short pieces
 NOT_JUDGED = "Not judged by us: whether it sounds good. That is for your ears."
-TOO_LONG = "The instrumental is too long to sit on this page. It is in the folder."
+SECOND_FILE = "The instrumental comes as a second file with this one."
 NO_INSTRUMENTAL = "There is no instrumental: the singer is not in this remix."
+NOTES_SAID = "Each block is a note: higher is higher in pitch, and time runs to the right. A thin upright line starts a bar."
+BLACK_KEYS = (1, 3, 6, 8, 10)
+ROW = 7                                               # of the drawing's 360 across, for one semitone
 
 PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light"><title>@@TITLE@@</title>
 <style>""" + STYLE + """
 main{max-width:760px}body{overflow-wrap:anywhere}h2{font-size:16px;margin:0 0 8px}audio{display:block;width:100%;min-height:44px}
-.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}figure{margin:0}figcaption{font-weight:700;margin-bottom:4px}
-.notes a{display:inline-block;padding:10px 0;margin-right:16px;min-height:44px}svg{max-width:100%;height:auto}
+figure{margin:0 0 12px}figcaption{font-weight:700;margin-bottom:4px}svg{display:block;width:100%;height:auto;margin:6px 0}
+a.small{display:inline-block;padding:12px 0;min-height:44px;font-size:13px}
 .places{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 button{background:var(--line);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px 12px;font:inherit;cursor:pointer;min-height:44px}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -101,53 +104,88 @@ def _card(title: str, inner: str) -> str:
     return f'<section class="card"><h2>{html.escape(title)}</h2>{inner}</section>'
 
 
+def roll(notes: list, bars: int, low: int, high: int, label: str) -> str:
+    """The notes ``(bar from the start, bars long, MIDI pitch)`` as a piano roll of ``bars`` bars between the pitches ``low``
+    and ``high``."""
+    if not notes:
+        return '<p class="mut">No notes were read here.</p>'
+    width, height = 360, (high - low + 1) * ROW
+    rows = "".join(f'<rect x="0" y="{(high - p) * ROW}" width="{width}" height="{ROW}" fill="var(--line)" opacity="0.45"/>'
+                   for p in range(low, high + 1) if p % 12 in BLACK_KEYS)
+    grid = "".join(f'<line x1="{k * width / bars:.1f}" y1="0" x2="{k * width / bars:.1f}" y2="{height}" stroke="var(--line)"/>' for k in range(bars + 1))
+    blocks = "".join(f'<rect class="note" x="{x * width / bars:.1f}" y="{(high - p) * ROW + 0.5:.1f}" width="{max(long * width / bars - 1, 2):.1f}" '
+                     f'height="{ROW - 1}" rx="1.5" fill="var(--acc)"/>' for x, long, p in notes)
+    return f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="{html.escape(label, quote=True)}">{rows}{grid}{blocks}</svg>'
+
+
+def _link(data: bytes, name: str, said: str) -> str:
+    return f'<a class="small" download="{name}.mid" href="data:audio/midi;base64,{base64.b64encode(data).decode()}">{html.escape(said)}</a>'
+
+
+def make_instrumental(out: str | Path, *, number: int | None, sound: np.ndarray, rate: int) -> dict:
+    """The second page: the remix without the singer. ``{"bytes", "kbps"}``."""
+    out = Path(out)
+    title = (f"Song {number}: your remix" if number is not None else "Your remix") + " without the singer"
+    seconds = len(sound) / rate
+    kbps = next((k for k in RATES if 4 / 3 * seconds * k * 125 + len(PAGE.encode()) + 8000 < LIMIT), None)
+    if kbps is None:
+        raise ValueError(f"{seconds:.0f} s of sound does not fit on one page under {LIMIT} bytes")
+    with tempfile.TemporaryDirectory() as tmp:
+        data = _mp3(sound, rate, kbps, Path(tmp))
+    page = (PAGE.replace("@@TITLE@@", html.escape(title)).replace("<p>@@MEASURED@@</p>\n", "")
+            .replace('<p class="mut">@@NOT_JUDGED@@</p>\n', "")
+            .replace("@@BODY@@", _card("Instrumental (the remix without the singer)", _player(data, "Instrumental"))))
+    out.write_text(page, encoding="utf-8")
+    return {"bytes": out.stat().st_size, "kbps": kbps}
+
+
 def make(out: str | Path, *, number: int | None, sounds: dict, rate: int, midis: dict[str, bytes], keys: dict, melody: str,
-         picture: str = "", places: list[tuple[str, float]] = (), singer_words: str = "", sides: tuple[str, str] = ("", ""),
-         words_kept: int | None = None, measured: set = frozenset()) -> dict:
-    """Writes the page to ``out``; ``{"bytes", "remix_kbps", "instrumental_kbps"}``. ``sounds``: ``remix``, ``singer``,
-    ``before``, ``after``, ``instrumental`` (audio at ``rate``; singer and instrumental may be None). ``midis``: what he reads
-    on the link -> the file. ``keys``: ``original``/``remix`` -> ``(key, bpm, unsure)``. ``melody``: one plain line.
-    ``places``: ``(label, seconds)`` in the remix to tap. ``singer_words``: what the singer's piece holds. ``sides``: what plays
-    in the melody before and after. ``words_kept``: per cent of the singer's words the remix keeps. ``measured``: see
-    ``_first_lines``."""
+         rolls: dict[str, list], bars: int, places: list[tuple[str, float]] = (), singer_words: str = "",
+         sides: tuple[str, str] = ("", ""), words_kept: int | None = None, measured: set = frozenset()) -> dict:
+    """Writes the page to ``out``; ``{"bytes", "remix_kbps"}``. ``sounds``: ``remix``, ``singer``, ``before``, ``after``,
+    ``instrumental`` (audio at ``rate``; singer and instrumental may be None; the instrumental is not put on this page, see
+    ``make_instrumental``). ``rolls``: ``before``/``after`` -> the melody's notes over ``bars`` bars (``roll``). ``midis``:
+    ``before``, ``after`` and, where there is one, ``singer``. ``keys``: ``original``/``remix`` -> ``(key, bpm, unsure)``.
+    ``melody``: one plain line. ``places``: ``(label, seconds)`` in the remix to tap. ``singer_words``: what the singer's piece
+    holds. ``sides``: what plays in the melody before and after. ``words_kept``: per cent of the singer's words the remix
+    keeps. ``measured``: see ``_first_lines``."""
     out = Path(out)
     title = f"Song {number}: your remix" if number is not None else "Your remix"
+    named = f"song{number if number is not None else ''}"
+    pitches = [round(p) for side in rolls.values() for _, _, p in side] or [60]
+    low, high = min(pitches) - 1, max(pitches) + 1
+    low = min(low, high - 11)                                                       # at least an octave of rows
+    drawn = {k: roll([(x, long, round(p)) for x, long, p in rolls[k]], bars, low, high, f"{said}: the notes of the melody")
+             for k, said in (("before", "Original"), ("after", "Remix"))}
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         short = {k: _mp3(sounds[k], rate, SHORT_KBPS, work) for k in ("singer", "before", "after") if sounds.get(k) is not None}
-        links = " ".join(f'<a download="song{number if number is not None else ""}-{"melody" if i == 0 else "singer"}.mid" '
-                         f'href="data:audio/midi;base64,{base64.b64encode(data).decode()}">{html.escape(label)} (MIDI)</a>'
-                         for i, (label, data) in enumerate(midis.items()))
-        taken = sum(map(_inside, short.values())) + len(links.encode()) + len(picture.encode()) + len(PAGE.encode()) + 4000
-        seconds = {k: len(sounds[k]) / rate for k in ("remix", "instrumental") if sounds.get(k) is not None}
-
-        def fits(*rates_of: tuple[str, int]) -> bool:
-            return taken + sum(4 / 3 * seconds[k] * kbps * 125 + 4096 for k, kbps in rates_of) < LIMIT
-
-        pair = next(((a, b) for a, b in PAIRS if "instrumental" in seconds and fits(("remix", a), ("instrumental", b))), None)
-        remix_kbps = pair[0] if pair else next((a for a in ALONE if fits(("remix", a))), None)
-        if remix_kbps is None:
-            raise ValueError(f"{seconds['remix']:.0f} s of remix does not fit on one page under {LIMIT} bytes")
-        long = {"remix": _mp3(sounds["remix"], rate, remix_kbps, work)}
-        if pair:
-            long["instrumental"] = _mp3(sounds["instrumental"], rate, pair[1], work)
+        links = {k: _link(midis[k], f"{named}-{file}", "MIDI notes") for k, file in (("before", "melody"), ("after", "remix-melody"))}
+        singer_link = _link(midis["singer"], f"{named}-singer", "The singer's melody notes (MIDI)") if midis.get("singer") else ""
+        taken = (sum(map(_inside, short.values())) + sum(len(x.encode()) for x in (*links.values(), *drawn.values(), singer_link))
+                 + len(PAGE.encode()) + 4000)
+        seconds = len(sounds["remix"]) / rate
+        kbps = next((k for k in RATES if taken + 4 / 3 * seconds * k * 125 + 4096 < LIMIT), None)
+        if kbps is None:
+            raise ValueError(f"{seconds:.0f} s of remix does not fit on one page under {LIMIT} bytes")
+        whole = _mp3(sounds["remix"], rate, kbps, work)
     said = lambda k: html.escape(f"{keys[k][0]}{' (not certain)' if keys[k][2] else ''}")               # noqa: E731
     table = (f'<table><tr><th></th><th>Before</th><th>After</th></tr><tr><th>Key</th><td>{said("original")}</td><td>{said("remix")}</td></tr>'
              f'<tr><th>Tempo</th><td>{keys["original"][1]:g} BPM</td><td>{keys["remix"][1]:g} BPM</td></tr>'
              f'<tr><th>Singer\'s words kept</th><td colspan="2">{"not measured" if words_kept is None else f"{words_kept} %"}</td></tr></table>')
-    heard = "".join(f'<figure><figcaption>{name}</figcaption><p class="mut">{html.escape(says)}</p>{_player(short[k], name + ": the melody")}</figure>'
-                    for k, name, says in (("before", "Before", sides[0]), ("after", "After", sides[1])))
+    heard = "".join(f'<figure><figcaption>{name}</figcaption><p class="mut">{html.escape(says)}</p>{drawn[k]}'
+                    f'{_player(short[k], name + ": the melody")}{links[k]}</figure>'
+                    for k, name, says in (("before", "Original", sides[0]), ("after", "Remix", sides[1])))
     jumps = "".join(f'<button type="button" data-t="{at:.1f}">{html.escape(label)} {int(at) // 60}:{int(at) % 60:02d}</button>' for label, at in places)
-    body = [_card("The whole remix", _player(long["remix"], "The whole remix", "remix") + (f'<div class="places">{jumps}</div>' if jumps else ""))]
+    body = [_card("The whole remix", _player(whole, "The whole remix", "remix") + (f'<div class="places">{jumps}</div>' if jumps else ""))]
     if "singer" in short:
         said_of = f'<p class="mut">{html.escape(singer_words)}</p>' if singer_words else ""
         body.append(_card("The singer over the new beat", said_of + _player(short["singer"], "The singer over the new beat")))
-    body.append(_card("The melody", f'<p>{html.escape(melody)}</p><p class="notes">{links}</p><div class="pair">{heard}</div>{picture}'))
+    body.append(_card("The melody", f'<p>{html.escape(melody)}</p>{heard}<p class="mut">{html.escape(NOTES_SAID)}</p>{singer_link}'))
     body.append(_card("Key and tempo", table))
-    instrumental = (_player(long["instrumental"], "Instrumental") if "instrumental" in long else
-                    f"<p>{html.escape(TOO_LONG if 'instrumental' in seconds else NO_INSTRUMENTAL)}</p>")
-    body.append(_card("Instrumental (the remix without the singer)", instrumental))
-    page = (PAGE.replace("@@TITLE@@", html.escape(title)).replace("@@MEASURED@@", html.escape(_first_lines(measured))).replace("@@NOT_JUDGED@@", NOT_JUDGED)
-            .replace("@@BODY@@", "\n".join(body)))
+    body.append(_card("Instrumental (the remix without the singer)",
+                      f"<p>{html.escape(SECOND_FILE if sounds.get('instrumental') is not None else NO_INSTRUMENTAL)}</p>"))
+    page = (PAGE.replace("@@TITLE@@", html.escape(title)).replace("@@MEASURED@@", html.escape(_first_lines(measured)))
+            .replace("@@NOT_JUDGED@@", NOT_JUDGED).replace("@@BODY@@", "\n".join(body)))
     out.write_text(page, encoding="utf-8")
-    return {"bytes": out.stat().st_size, "remix_kbps": remix_kbps, "instrumental_kbps": pair[1] if pair else None}
+    return {"bytes": out.stat().st_size, "remix_kbps": kbps}

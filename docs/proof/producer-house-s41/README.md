@@ -11,7 +11,9 @@ Nobody has heard it.** The audio is not in Git. The booth folder came from an ea
    style-club)
 2. **The engineer's command refuses the draft's score** ("the score has no 'bass_line'"): it had to be written out with
    `agent.written_out` first. (production, craft)
-3. **No command runs the checks**: `play` renders and measures only; `checks_run.py` here does it. (checks)
+3. ~~No command runs the checks.~~ **My mistake, corrected**: `play` runs them and prints every line not passed. I read
+   its output before it had finished. So three hand steps, not four. (`checks_run.py` here only adds a JSON file and the
+   kept lines.)
 4. **The gate needs the tempo and the drops typed in**: alone it read 125 BPM for 124 and found no drop, so seven rows
    were not measured. I gave `--bpm 124` and the two drops that follow builds. (checks)
 

@@ -339,6 +339,7 @@ fill = true
 # ---- log drum ----
 [bass]
 sound = "bass.log"     # the log drum of the basses module: plays MIDI 28 to 60
+out_before_drop = 1    # S1 S4: the bar before a drop is left to the build (our judgement of one bar)
 words = """The log drum. It is bass, percussion and tune in one: phrases of 2 or 4 bars, call then answer, with real holes (S1 S4). \
 Root of the chord of that moment, then fifth, octave, flat seventh (S4 S5); "b7" and "b3" are for minor and dominant chords: on a \
 major chord write "5" and "3" instead. Root between MIDI 28 and 39 (E1 to D#2, 41 to 78 Hz; S6 fundamental 40 to 80 Hz), octave \
@@ -354,7 +355,7 @@ let it improvise in the last drop (S1). One mono voice, clipped or saturated a l
 [[bass.patterns]]
 name = "tease"
 words = "before the first drop: a promise, then silence"
-energy = [0.2, 0.5]    # S5: one note is teased before the log drum comes
+energy = [0.2, 0.3]    # S5: one note is teased before the log drum comes
 bars = 4
 notes = [[2, 15, 2, "1", 0.6], [4, 12, 1, "8", 0.5], [4, 15, 2, "1", 0.75]]
 
@@ -385,6 +386,20 @@ variant = "pop"
 energy = [0.3, 0.65]
 bars = 2
 notes = [[1, 1, 4, "1", 0.65], [2, 4, 2, "5", 0.5], [2, 11, 4, "1", 0.6]]
+
+[[bass.patterns]]
+name = "verse: two knocks and an answer"
+words = "under a singer: knocks early, answers late, leaves the middle of each bar"   # our phrase, from S1 S4
+energy = [0.3, 0.65]
+bars = 4
+notes = [[1, 1, 2, "1", 0.7], [1, 4, 2, "1", 0.5], [2, 13, 3, "5", 0.55], [3, 1, 2, "1", 0.7], [3, 4, 2, "8", 0.45], [4, 7, 2, "5", 0.5], [4, 11, 5, "1", 0.65]]
+
+[[bass.patterns]]
+name = "verse: late root"
+words = "nothing on the one of the second bar; a push into the next phrase"   # our phrase, from S1 S4
+energy = [0.3, 0.65]
+bars = 2
+notes = [[1, 3, 5, "1", 0.65], [1, 12, 2, "b7", 0.45], [2, 7, 3, "1", 0.65], [2, 15, 2, "-5", 0.55]]
 
 [[bass.patterns]]
 name = "pop: chorus pocket"

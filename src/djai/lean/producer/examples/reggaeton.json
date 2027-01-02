@@ -172,5 +172,5 @@
   {"kind": "impact", "at": 77},
   {"kind": "crash", "at": 77}
  ],
- "master": {"lufs": -8.5}
+ "master": {"lufs": -9.0}
 }

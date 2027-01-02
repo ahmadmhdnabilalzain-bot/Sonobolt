@@ -153,6 +153,15 @@ def test_drops_given_from_the_score_are_the_drops():
     assert found["drops_s"] == [pytest.approx(DROPS[0] * BAR, abs=0.1), pytest.approx((DROPS[1] + 4) * BAR, abs=0.1)], found
 
 
+def test_with_its_score_bar_one_and_the_drops_are_the_scores_and_nothing_is_guessed():
+    """Our own remix starts at its bar 1 and its score holds its drops: the sound is not asked for either (the gate alone had
+    read 125 BPM for 124 and found no drop)."""
+    one = (DROPS[0] + 4) * BAR
+    found = gate.judge(remix(), bpm=BPM, drop=[one], scored=True)[1]
+    assert found["bar_one_s"] == 0 and found["drops_s"] == [pytest.approx(one, abs=0.1)], found
+    assert gate.judge(remix(), bpm=BPM, drop=None, scored=True)[1]["drops_s"] == []
+
+
 def test_the_command_prints_every_rule_and_the_two_limits(tmp_path, capsys):
     import soundfile as sf
 
@@ -304,6 +313,16 @@ def test_the_gate_reads_a_wide_lead_by_both_channels(tmp_path):
     assert got.verdict == gate.PASS, got
 
 
-def test_the_thin_stretches_are_told_as_bars_and_the_tools_reading_stands_beside():
+def test_the_thin_stretches_are_told_as_bars():
     got = {r.name: r for r in gate.judge(remix(bass_hz=98.0), bpm=BPM, drop=DROPS[0] * BAR, ours=True)[0]}["running_bass"]
-    assert got.verdict == gate.FAULT and "thin in bars " in got.note and "by the bass tool's reading" in got.value, got
+    assert got.verdict == gate.FAULT and "thin in bars " in got.note, got
+
+
+@pytest.mark.parametrize("db, verdict", [(-13.5, "pass"), (-14.5, "fault"), (-15.5, "fault")])
+def test_the_bass_is_read_the_one_way_of_the_bass_tool_at_the_limits_read_on_releases(monkeypatch, db, verdict):
+    """``bass_line.gap_db``: the middle of the beat -14 or more (the worst release reads -13), thin under -15."""
+    from djai.lean.producer import bass_line
+
+    monkeypatch.setattr(bass_line, "gap_db", lambda *a: db)
+    got = {r.name: r for r in gate.judge(remix(), bpm=BPM, drop=DROPS[0] * BAR, ours=True)[0]}["running_bass"]
+    assert got.verdict == verdict and got.value.startswith(f"{db:.0f} dB"), got

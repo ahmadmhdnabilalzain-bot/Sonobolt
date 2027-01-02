@@ -106,6 +106,8 @@ def _part(track: dict, score: dict) -> str | None:
 def _role(track: dict, score: dict) -> str:
     if "role" in track:
         return track["role"]
+    if "rhythm" in track:                   # a hand-drum layer, written out when the studio plays
+        return "percussion"
     part = _part(track, score)
     if part is not None:
         return "voice" if part in VOICE_PARTS else "song"
@@ -172,6 +174,53 @@ def _light(track: dict, score: dict, rules: dict) -> list[str]:
         out.append(f"{said}: compress the recording 2:1 at most")
     if (deep := (track.get("duck") or {}).get("depth_db", 0)) > light["most_duck_db"]:
         out.append(f"{said}: ducked {deep:g} dB; the recording bears 2 or 3 dB")
+    return out
+
+
+LEAD_GAP_BARS = 1.0         # no longer than this goes by in a drop with nothing leading, the drop's last bar excepted
+ONE_BARS = 0.25             # the lead is there on the drop's first beat (or from before it)
+
+
+def _led(score: dict, material) -> list[tuple[float, float]]:
+    """Where something leads: the singer singing (the song's phrases under his takes), a chop, a recording or an instrument that
+    leads or plays the song's tune."""
+    phrases = sorted(getattr(material, "phrases", None) or [])
+    out = []
+    for t in score["tracks"]:
+        sings, lead = _sings(t, score), _role(t, score) == "lead"
+        for p in t.get("play") or []:
+            if "take" in p:
+                if not (sings or lead):
+                    continue
+                a, b = p["take"]
+                heard = [(max(a, x), min(b, y)) for x, y in phrases if min(b, y) > max(a, x)] if sings and phrases else [(a, b)]
+                out += [(p["at"] + (x - a) * p.get("stretch", 1), p["at"] + (y - a) * p.get("stretch", 1)) for x, y in heard]
+            elif lead or str(t.get("sound", "")).startswith("chop.") or "tune" in p or "hook" in p:
+                out.append((p["from"], p["to"]))
+    return sorted(out)
+
+
+def _lead_gaps(score: dict, material) -> list[str]:
+    """A drop (the sections of kind "drop" in a row) starts with a lead and never goes more than a bar without one."""
+    runs, before = [], None
+    for s in score["sections"]:
+        if s["kind"] == "drop":
+            if before == "drop":
+                runs[-1][1] = s["to"]
+            else:
+                runs.append([s["from"], s["to"], s["name"]])
+        before = s["kind"]
+    led, out = _led(score, material), []
+    for a, b, name in runs:
+        if not any(x <= a + ONE_BARS and y > a + 1e-6 for x, y in led):
+            out.append(f"drop {name!r}: nothing leads on its first beat (bar {a:g}); the line, the chop or the riff starts there")
+        at = a
+        for x, y in led + [(b, b)]:
+            end = min(x, b - 1)
+            if end - at > LEAD_GAP_BARS + 1e-6:
+                out.append(f"drop {name!r}: nothing leads from bar {at:g} to {end:g}, more than a bar; the singer, a chop or an "
+                           "instrument answering him goes there")
+            at = max(at, y)
     return out
 
 
@@ -296,7 +345,10 @@ def _under(score: dict, material, rules: dict, balance: dict) -> list[str]:
                 a, b = s["from"], s["to"]
                 if not _plays(t, a, b):
                     continue
-                bare = s["kind"] == "build" or not any(_plays(o, a, b) for o in own) or any(
+                # bare where the pad stands: no take of the song sounds under any of its clips there (a take left out for its
+                # old drums leaves a gap in a section that has others)
+                spans = [(max(x, a), min(y, b)) for x, y in map(_span, _plays(t, a, b))]
+                bare = s["kind"] == "build" or not any(_plays(o, x, y) for o in own for x, y in spans) or any(
                     _cut(o) >= forms.CARRIED_FROM and _plays(o, a, b) for o in own)            # a pad carries what was cut
                 if not (bare and _on_song_chords(t, score, material, a, b)):
                     out.append(f"track {t['name']!r} plays in {s['name']!r} ({_bars(a, b)}): new harmony only in the drops. A build, or a "
@@ -529,6 +581,7 @@ def faults(score: dict, material, line: np.ndarray | None = None) -> list[str]:
         return out
     if "drop_lead" in rules:
         out += _drops(score, material, rules, style.balance)
+        out += _lead_gaps(score, material)
     out += _under(score, material, rules, style.balance)
     if "bass_line_match" in rules:
         out += _bass(score, material, rules, bass_line(material) if line is None else line)
