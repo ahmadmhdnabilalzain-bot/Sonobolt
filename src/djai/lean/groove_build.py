@@ -1370,6 +1370,18 @@ def _count_read(song: Song) -> Song:
     return replace(song, report={**song.report, "count_place": found})
 
 
+def _half_beat_read(song: Song, heard: Song) -> Song:
+    """``song`` with ``report["half_beat_drums"]`` (``half_beat.by_drums``), read on ``heard``, the song as it is played,
+    with the tracker's beats ``bar_mend.checked`` left in the report; those are taken off."""
+    report = dict(song.report)
+    tracked = report.pop("tracked_beats", None)
+    try:
+        found = _module("half_beat").by_drums(heard.stems, heard.rate, heard.beat0 / heard.rate, 60.0 / heard.bpm, heard.bars, tracked)
+    except Exception as exc:  # noqa: BLE001 - one reading fewer, and it accuses nothing
+        found = {"verdict": "not known", "bars": 0, "readings": {}, "why": f"it could not be read ({type(exc).__name__})"}
+    return replace(song, report={**report, "half_beat_drums": found})
+
+
 def _one_read(song: Song, witnesses: dict) -> Song:
     """``song`` with beat 1 read on its present count by every witness the grid stage had: the played parts and the
     tracker's downbeats, where the build has them."""
@@ -2587,6 +2599,7 @@ def _build(
         song.report["leave_voice_off"] = fix.VOICE_OFF in asked
         asked = [a for a in asked if not fix.of_the_song(a) and bars.runs_of(a) is None and phase.bar_of(a) is None]
     song.report.pop("tracked_downbeats", None)          # a song laid again brings them along; no reader left needs them
+    song = _half_beat_read(song, replace(song, **laid) if laid else song)
     song.report.update(tag_hints(song_path, warnings))
     with _stage(trace, "song_drift") as line:
         drift = song_drift(replace(song, **laid) if laid else song)

@@ -911,3 +911,22 @@ def test_the_count_of_bass_and_chords_takes_nothing_from_beat_one():
     sung = sheets.Line("every bar", "lines_on_beat", sheets.FAULT, "half a beat beside", "x")
     got = _named(sheets._weighed([one, first, sung], _count_of()))
     assert (got["beat_one"].state, got["lines_on_beat"].state) == (sheets.FAULT, sheets.UNSURE)
+
+
+def _half(verdict, says="off"):
+    witness = {"says": says, "on": 2, "half": 300}
+    return {"verdict": verdict, "bars": 80, "readings": {"tracker": {**witness, "ms": -240.0}, "chords": witness,
+                                                         "kick_snare": {"says": None}, "hat": {"says": "on"}}}
+
+
+@pytest.mark.parametrize("verdict, says, state", [("off", "off", "unsure"), ("on", "on", "ok"), ("not known", None, "ok")])
+def test_half_a_beat_is_only_ever_accused(tmp_path, verdict, says, state):
+    report = _file(tmp_path)
+    report["one_tempo"] = {"half_beat_drums": _half(verdict, says)}
+    line = _named(sheets.of_build(report).lines)["half_beat"]
+    assert line.state == state and "80 bars" in line.says and "hat on" in line.says and "kick and snare nothing" in line.says
+    assert ("half a beat beside" in line.says.split(":")[0]) == (verdict == "off")
+
+
+def test_an_older_build_has_no_half_beat_line(tmp_path):
+    assert "half_beat" not in _named(sheets.of_build(_file(tmp_path)).lines)

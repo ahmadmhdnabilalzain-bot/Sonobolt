@@ -1234,3 +1234,8 @@ def test_the_ladder_is_told_the_entry_only_when_one_was_asked_for(monkeypatch, i
     monkeypatch.setattr(groove_build, "ladder", lambda *a: told.append(a[5]) or iter([]))
     groove_build.best_edit(SimpleNamespace(report={}), [], intro=intro)
     assert told == [given]
+
+
+def test_the_report_holds_the_half_beat_reading_and_no_tracked_beats(stubs, song, tmp_path):
+    heard = _run(song, tmp_path)["one_tempo"]
+    assert heard["half_beat_drums"]["verdict"] == "not known" and "tracked_beats" not in heard

@@ -99,7 +99,7 @@ class Sheet:
 Track = Callable[[str], tuple]
 # What a line that passes still cannot see: he asked for it, so that three passes are not one mistake counted three times
 BLIND = {"phase_laid": "a word or a note left out or heard twice between two sounds", "count_place": "chords and bass that are pushed off the beat on purpose all through", "lines_on_beat": "a singer who starts late or early on purpose", "one_tempo": "one bar that is off, for it reads many together, and a count half a beat off", "bars_on": "a song shifted as a whole", "grid_offset": "which hit is the 1", "beat_one": "a strong off-beat looks like a shifted beat",
-         "song_beat_one": "half a beat", "first_beat": "whether that hit is the 1", "switch_on_bar": "a 1 that is wrong in intro and song alike", "intro_vocal": "it was read on the separated voice, before the finish",
+         "song_beat_one": "half a beat", "half_beat": "a count half a beat out that only one of the tracker and the chords hears", "first_beat": "whether that hit is the 1", "switch_on_bar": "a 1 that is wrong in intro and song alike", "intro_vocal": "it was read on the separated voice, before the finish",
          "clicks": "a click under a drum hit", "kicks": "the intro, and the tone of a kick", "intro_crop": "it only suspects: an even fade looks the same", "mix_out": "an instrument in the middle of its line",
          "loudness": "how it sounds", "count": "which count the singer and the dancers feel", "tempo_tag": "a bar in the middle that is off", "plain_grid": "a song that lags as a whole", "source_bars": "a skip in a bar that repeats the one before"}
 ON_STEMS = {"song_drift", "intro_vocal", "lyric_before_entry", "instrumental_start"}      # read on the separated parts while building
@@ -795,6 +795,25 @@ def _one_of_the_song(report: dict) -> Line:
     return Line("every bar", "song_beat_one", state, f"{says} ({backers}; lead {read['margin']:g}{by_blocks})", how, read["shift_beats"] if read["known"] else None, 0)
 
 
+def _half_beat(report: dict) -> list[Line]:
+    """The build's reading of half a beat (``half_beat.by_drums``). It only accuses: where the tracker and the chord changes both say half a beat beside. Otherwise it tells what was read and
+    holds nothing back. Never a fault until it has been tried on every built song."""
+    read = (report.get("one_tempo") or {}).get("half_beat_drums")
+    if not read:
+        return []
+    accused, readings = read["verdict"] == "off", read.get("readings") or {}
+    says = ("our beats lie half a beat beside the song's, by the tracker and the chord changes both" if accused
+            else "nothing accuses the count of half a beat (only the tracker and the chord changes together would)")
+    told = []
+    for name, words in (("tracker", "tracker"), ("chords", "chords"), ("kick_snare", "kick and snare"), ("hat", "hat")):
+        row = readings.get(name) or {}
+        count = f" ({row['on']} on : {row['half']} half)" if name in ("tracker", "chords") and "on" in row else ""
+        told.append(f"{words} {'nothing' if row.get('says') is None else {'on': 'on', 'off': 'half beside'}[row['says']]}{count}")
+    why = read.get("why") or f"{read.get('bars', 0)} bars of a plain groove; {', '.join(told)}"
+    how = f"{BY_BUILD}: a tracker's beats and the chord changes on the bars of a plain groove; kick, snare and hats are told and decide nothing"
+    return [Line("every bar", "half_beat", UNSURE if accused else OK, f"{says}: {why}", how)]
+
+
 def _one_run(line: Line, segments: list) -> Line:
     """A cut note is looked for where a loop repeats. An intro played in one run has no such place, whatever the sound at its fifth bar is like."""
     if line.name != "intro_crop" or line.state != UNSURE or len(song_repair.runs(segments or [])) != 1:
@@ -886,7 +905,7 @@ def of_build(report: dict, *, song: str | None = None, track: Track | None = Non
     off = (deck.info.get("exit") or {}).get("voice_off_s") if deck is not None else None
     leaves = grid.time_of(int(deck.exit_bar)) if deck is not None and deck.exit_bar is not None else None
     lines = [*_elsewhere(report, str(path), until), *_tempos(grid, None if deck is None else deck.exit_bar), *source,
-             _count(str(path), bpm, pattern.read(_no_voice(audio, deck)[:None if until is None else int(until * rate)], rate, grid.time_of(INTRO_BARS), bpm), until), _place_of_count(report), *bars, _one_of_the_song(report), intro, *_made_from(report), *_laid(report), *_phased(report), *_timed_by_notes(report), *(_in_file_bars(_one_run(_checked(c), (report.get("groove") or {}).get("segments")), int(report["entry_bar"])) for c in report.get("checks", [])), *_words(report, count), *_points(report, deck), _key(deck)]
+             _count(str(path), bpm, pattern.read(_no_voice(audio, deck)[:None if until is None else int(until * rate)], rate, grid.time_of(INTRO_BARS), bpm), until), _place_of_count(report), *bars, _one_of_the_song(report), *_half_beat(report), intro, *_made_from(report), *_laid(report), *_phased(report), *_timed_by_notes(report), *(_in_file_bars(_one_run(_checked(c), (report.get("groove") or {}).get("segments")), int(report["entry_bar"])) for c in report.get("checks", [])), *_words(report, count), *_points(report, deck), _key(deck)]
     lines = _voice_against_words(lines, report, deck, audio.mean(axis=1))
     if deck is not None and (heard := _voice_starts(deck)) is not None:
         lines.append(heard)

@@ -4,7 +4,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from djai.lean import half_beat
+from djai.lean import bar_mend, groove_build, half_beat
+from djai.lean.groove_types import Song
 
 RATE, BEAT, BARS = 22050, 0.5, 16
 
@@ -82,3 +83,17 @@ def test_the_hats_and_the_kick_and_snare_are_told_and_decide_nothing():
     says = {name: r["says"] for name, r in found["readings"].items()}
     assert (says["kick_snare"], says["hat"], says["tracker"], says["chords"]) == ("on", "on", "off", "on"), found
     assert found["verdict"] == "not known"
+
+
+def test_the_build_reads_it_with_the_trackers_beats_and_takes_them_off():
+    parts, beats = made_groove()
+    song = Song(sum(parts.values()), parts, 60 / BEAT, RATE, BARS - 1, RATE, {"tracked_beats": beats.tolist()})
+    got = groove_build._half_beat_read(song, song)
+    assert got.report["half_beat_drums"]["readings"]["tracker"]["says"] == "on" and "tracked_beats" not in got.report
+
+
+def test_the_bar_check_keeps_the_trackers_beats_for_it():
+    parts, beats = made_groove()
+    song = Song(sum(parts.values()), parts, 60 / BEAT, RATE, BARS, RATE, {"reasons": []})
+    bar_mend.checked(song, lambda path: (beats, beats[::4]))
+    assert song.report["tracked_beats"] == beats.tolist()

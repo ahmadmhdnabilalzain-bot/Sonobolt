@@ -155,6 +155,7 @@ def checked(song: Song, track: Callable[[str], tuple] | None = None) -> list[dic
             try:
                 tracked, downs = (np.asarray(x, float) for x in track(path))
                 song.report["tracked_downbeats"] = downs.tolist()      # read again for beat one, then taken off
+                song.report["tracked_beats"] = tracked.tolist()        # for the half-beat reading of the build, then taken off
             except Exception as exc:      # no tracker is one witness fewer, not a reason for no song
                 logging.getLogger(__name__).warning("no tracker on the finished mix: %s: %s", type(exc).__name__, exc)
                 missed = f"no beat tracker on the finished file ({type(exc).__name__}): one witness fewer"
