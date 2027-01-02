@@ -81,6 +81,13 @@ def number(card: Card) -> int:
     return int.from_bytes(hashlib.sha256(json.dumps(told).encode()).digest()[:6], "big")
 
 
+def pick(options: list, card: Card, what: str, seed: int = 0):
+    """One of ``options`` for ``what`` (any name of the thing picked), by the song's number: a style's own draft picks its
+    pattern rows with this, so that they too are the same for the same song."""
+    told = f"{number(card)}:{what}:{seed}".encode()
+    return options[int.from_bytes(hashlib.sha256(told).digest()[:6], "big") % len(options)]
+
+
 def choose(style: str, card: Card, seed: int = 0) -> dict:
     """``{"kit", "sounds", "busy", "different", "groove_seed", "fill_seed", "swing", "why"}``; another ``seed``, another set."""
     mine, options, why = int.from_bytes(hashlib.sha256(f"{number(card)}:{seed}".encode()).digest()[:6], "big"), kits(style), []

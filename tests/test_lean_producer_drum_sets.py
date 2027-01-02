@@ -92,3 +92,11 @@ def test_the_top_of_a_mix_is_the_share_of_its_energy_over_4_khz():
     material = SimpleNamespace(bpm=120.0, bars=4, key="G minor", cents=0, chords=[], rate=44100, parts=["music", "drums"],
                                take=lambda part, a, b, bpm: stereo(low if part == "music" else high))
     assert D.card(material).top == pytest.approx(100 * 0.04 / 1.04, abs=0.3)
+
+
+def test_a_styles_own_draft_can_pick_among_its_rows_by_the_same_songs_number():
+    rows = ["one", "two", "three", "four"]
+    assert D.pick(rows, card(), "hats") == D.pick(rows, card(), "hats")
+    assert len({D.pick(rows, card(), "hats", seed) for seed in range(20)}) >= 3
+    assert len({D.pick(rows, c, "hats") for c in SIX}) >= 2
+    assert len({D.pick(rows, card(), what) for what in ("hats", "clap", "shaker", "perc", "fill", "kick", "open")}) >= 2
