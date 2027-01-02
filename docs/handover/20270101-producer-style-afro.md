@@ -150,7 +150,7 @@ release's. One song; the released figure is one release.
 
 The lead read the one released Afro house remix: loudest 8 bars -11.1 LUFS, drops -11.1 to -12.7, whole -12.4. So the aim
 stays -9, but -9 to -11.5 is accepted in Afro house, and loudness is never paid for with the singer or the attack. One
-release is thin evidence. The desk's table and remarks still say -11 (production's files; asked).
+release is thin evidence. The gate now passes Afro house from -11.5 (production's change).
 
 A held pad in the three hook drops of song 99 was tried and not adopted (it was ducked 5 dB under the kick, as the style
 ducks all chords):
@@ -163,6 +163,30 @@ ducks all chords):
 
 About 1.8 LU gained for 0.65 dB of attack and 0.07 of the singer. One song; nothing listened. The release holds +0.9 dB
 between the kicks (the lead's reading); that aim is printed for Afro only.
+
+## Train 6 by the four commands (2 January 2027)
+
+Draft, engineer, play and gate, then `voice_out`, in Afro house, one run at a time. Gate on the finished mix (no stems,
+so `lead_share` is not measured there; the play checks measure it on the tracks). One run each; nothing listened.
+
+| | 99 on 8c885a3e | 66 on 8c885a3e | 99 on d90f1dfa |
+|---|---|---|---|
+| gate faults | 0 | 0 | 0 |
+| loudest 8 bars, LUFS | -10.4 | -9.5 | -10.3 |
+| attack in the three drops, dB | 9.2 / 8.3 / 9.4 | 8.5 / 6.4 / 8.6 | 7.8 / 8.9 / 8.1 |
+| peaks, dB | 10.6 | 9.7 | 10.6 |
+| instrument in drop 3 | none (figure read at 71 %) | none (84 %) | none (71 %) |
+| singer over drums from 500 Hz, dB (floor 3) | +2.4, +2.2 in drops 1 and 2 | no fault | +2.6, +2.4, +2.2, +2.7 |
+| words clear, remix / song | .74 / .64 | .72 / .62 | .73 / .66 |
+| takes in drops cut through singing | 35 (12 of 20 in drop 3) | 48 | 2 (none in drop 3) |
+| breath faults | 4 | 11 | 4 |
+
+- `voice_out`'s `phrase` is true when the take is clean. I first read it backwards for drop 3 of 99; the row above is
+  the right way round.
+- On d90f1dfa drop 3 of 99 is one bar of the song (bar 35) sixteen times: clean ends, clarity .65.
+- Also on d90f1dfa: nothing leads bars 99.45-101; drop 1 has -27 dB at 1270 Hz (low edge -25); notes out of key in bars
+  83, 86 and 101-102. The breaths are at bars 18.6-21 (build 1).
+- Also on 66: the words of build 1 at .34 in bar 21, s sounds up 8.9 dB at bars 89-94.
 
 ## Missing
 Listening. A check with the producer's own renderer when it exists. Measured stem balances and loudness of real records (the
