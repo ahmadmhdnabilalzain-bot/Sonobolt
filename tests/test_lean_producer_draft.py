@@ -181,17 +181,13 @@ def test_a_rhythm_that_does_not_fit_says_why(monkeypatch):
     assert why == ["a western backbeat explains the drums as well"]
 
 
-def test_a_kick_chooser_that_refuses_the_bass_line_is_asked_without_it(monkeypatch):
-    monkeypatch.setattr(draft.agent, "written_out", lambda score, material=None: {**score, "tracks": [{"name": "bass line", "role": "bass"}]})
+def test_a_kick_chooser_that_refuses_is_said_and_the_draft_goes_on():
+    def refuses(*a):
+        raise ValueError("bar 52 does not lie in bars 1 to 25")
 
-    def refuses_lines(key, chords, bpm, style, bass, line, material):
-        if line is not None:
-            raise ValueError("bar 52 does not lie in bars 1 to 25")
-        return kick(key, chords, bpm, style, bass, line, material)
-
-    got = draft.draft(song(), "club", FORM, kick=refuses_lines, offers=proposer([]))
-    assert track(got["score"], "kick")["values"] == {"tune": 58.27}
-    assert [x["why"] for x in got["not_known"] if x["what"] == "kick against the bass line"] == ["bar 52 does not lie in bars 1 to 25"]
+    got = draft.draft(song(), "club", FORM, kick=refuses, offers=proposer([]))
+    assert [x["why"] for x in got["not_known"] if x["what"] == "kick"] == ["bar 52 does not lie in bars 1 to 25"]
+    assert track(got["score"], "kick") is not None
 
 
 def test_a_take_the_form_high_passes_goes_on_a_track_of_its_own_with_that_strip(monkeypatch):
@@ -795,3 +791,16 @@ def test_every_piece_of_the_recording_the_draft_writes_plays_on_the_song_s_grid(
     assert all(b - a >= 1 / 16 - 1e-9 for _, (a, b) in pieces)
     assert all(abs(x * 16 - round(x * 16)) < 1e-6 for t in score["tracks"] if t.get("part") == "music" for p in t["play"]
                if "take" in p for x in p["take"])                          # the music's edges lie on the song's sixteenths
+
+
+def test_the_kick_is_chosen_without_writing_the_bass_line_first(monkeypatch):
+    written, asked = [], []
+    real = draft.bass_line.written_out
+    monkeypatch.setattr(draft.bass_line, "written_out", lambda score, material: written.append(1) or real(score, material))
+
+    def chooser(key, chords, bpm, style, bass, line, material):
+        asked.append((bass, line))
+        return kick(key, chords, bpm, style, bass, line, material)
+
+    draft.draft(song(), "club", FORM, kick=chooser, offers=proposer([]))
+    assert written == [] and asked == [("bass.sub", None)]

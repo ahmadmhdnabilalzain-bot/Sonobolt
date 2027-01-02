@@ -762,19 +762,14 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     heard = pattern_tools.sung({"play": voice}, words)
 
     score["tracks"] = said.tracks
-    line = None
-    try:
-        full = agent.written_out({**score, "tracks": list(said.tracks)}, material)
-        line = next((t for t in full["tracks"] if t.get("role") == "bass"), None)
-    except Exception as exc:  # noqa: BLE001 - the bass cannot be read here: the kick is chosen without it
-        said.gap("bass line for the kick", "bass_line", exc)
+    # the kick is chosen against the bass's sound alone: what it would say of the written line is not read here, and writing
+    # the line renders the song
+    under = next((t["sound"] for t in said.tracks if t.get("role") == "bass" and "sound" in t), "bass.sub")
     chosen = None
-    for given in ([line, None] if line else [None]):
-        try:
-            chosen = (kick or KICK)(material.key, material.chords, bpm, style, "bass.sub", given, material)
-            break
-        except Exception as exc:  # noqa: BLE001 - refused with the line: it is asked again without
-            said.gap("kick against the bass line" if given else "kick", "kick_choice", exc)
+    try:
+        chosen = (kick or KICK)(material.key, material.chords, bpm, style, under, None, material)
+    except Exception as exc:  # noqa: BLE001 - the tool's refusal is its answer
+        said.gap("kick", "kick_choice", exc)
 
     beat = [s for s in plan["sections"] if "kick" in s["plays"] and s["kind"] != "build"]
     played = _beat(said, table, plan, beat, heard, chosen and chosen["sound"], groove or pattern_tools.drum_groove, drums)
