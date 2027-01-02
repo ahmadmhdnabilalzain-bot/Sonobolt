@@ -7,12 +7,12 @@ import tomllib
 import numpy as np
 import pytest
 
-from djai.lean.producer import bass_line, forms, material, sound_registry, styles
+from djai.lean.producer import bass_line, forms, material, render_loud, sound_registry, style_rules, styles, voice_plan
 from djai.lean.producer.render import render
 
 RATE, BPM, BARS, BEAT0 = 44100, 120.0, 64, 2205
 BEAT = RATE * 60 // 120
-FORM, REMIX_BPM = "short and contrasted", 120          # the song's own tempo: nothing is stretched, the tests stay short
+FORM, LENGTH, REMIX_BPM = "built drops", "radio", 120     # the song's own tempo: nothing is stretched, the tests stay short
 
 
 def tone(midi: float, beats: float, level: float = 0.3) -> np.ndarray:
@@ -35,7 +35,7 @@ def track(notes) -> np.ndarray:
 def sung() -> list[tuple[float, float, int]]:
     """``(beat, beats, midi)``: lines that start on the third beat and last two bars less a beat; one long stretch with no
     breath (bars 33 to 45); choruses."""
-    lines = [b * 4 + 2 for b in (8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 48, 50, 52, 54)]
+    lines = [b * 4 + 2 for b in (8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 48, 50, 52, 54, 56, 58, 60, 62)]
     notes = [(at + k, 0.9, m) for at in lines for k, m in enumerate((67, 69, 72, 71, 69, 67, 64))]
     notes += [(32 * 4 + 2 + k, 0.96, (67, 69, 71, 72)[k % 4]) for k in range(46)]
     return notes
@@ -63,14 +63,14 @@ def song(tmp_path_factory):
     (folder / "song.json").write_text(json.dumps({"no": "5", "bpm": BPM, "beat0": BEAT0, "bars": BARS, "scale": 1.5 / 32767,
                                                   "sections": [{"label": k, "start_bar": a, "end_bar": b} for k, a, b in labels]}))
     (folder / "words.json").write_text(json.dumps([{"start": (BEAT0 + at * BEAT) / RATE + 0.01,
-                                                    "end": (BEAT0 + (at + n) * BEAT) / RATE - 0.01, "word": f"w{int(at) % 9}"}
+                                                    "end": (BEAT0 + (at + n) * BEAT) / RATE - 0.01, "word": f"w{int(at)}"}
                                                    for at, n, _ in sung()]))
     return material.load(folder)
 
 
 @pytest.fixture(scope="module")
 def plan(song):
-    return forms.plan(FORM, song, bpm=REMIX_BPM)
+    return forms.plan(FORM, song, LENGTH, bpm=REMIX_BPM)
 
 
 def named(table) -> set[str]:
@@ -100,7 +100,9 @@ def heard(song, plan):
     written["tracks"] += [{"name": n, "sound": n, "play": [{"pattern": "x...x...x...x...", "from": 1, "to": 2} if have[n].kind == "drum" else
                           {"notes": [[1, 1, 8, "A2" if n.startswith("bass.") else "A3"]], "bars": 1, "from": 1, "to": 2}]}
                           for n in sorted(club_sounds()) if have[n].licence == "own synth"]
-    return render(written, song), bass
+    with pytest.MonkeyPatch.context() as patch:                   # every claim here is read from the tracks, which the master
+        patch.setattr(render_loud, "master", lambda mix, clock, rows, lufs, run, *rest: (mix, {}, [], mix))      # never touches:
+        return render(written, song), bass                                                                       # it takes minutes
 
 
 def takes(plan, name: str, of) -> dict:
@@ -110,7 +112,7 @@ def takes(plan, name: str, of) -> dict:
 
 def bare(take: dict) -> dict:
     """A take of the tool's answer as a score's play: the part belongs to the track."""
-    return {k: v for k, v in take.items() if k != "part"}
+    return {k: v for k, v in take.items() if k not in ("part", "highpass")}
 
 
 def level(x: np.ndarray) -> float:
@@ -168,3 +170,13 @@ def test_a_sung_section_has_no_hole_where_the_singer_waits(plan, heard):
         quiet = [float(np.sqrt(np.mean(x[i:i + hop] ** 2))) < 10 ** (-55 / 20) for i in range(0, len(x) - hop, hop)]
         longest = max((len(run) for run in "".join("q" if q else "." for q in quiet).split(".")), default=0)
         assert longest < 20, (s["name"], longest / 50)          # the check "gaps": 0.4 s or more under -55 dBFS
+
+
+# ---- one count of the kept lyrics ----
+def test_the_form_s_count_is_the_voice_plan_s_and_the_check_reads_the_same(song, plan):
+    takes_ = [t["take"] for s in plan["sections"] for t in s["takes"] if t["part"] == "voice"]
+    assert plan["kept"] == pytest.approx(voice_plan.share(song.song, takes_))
+    few = takes_[:1]
+    score = {"style": "club", "bpm": plan["bpm"], "bars": plan["bars"], "sections": [], "why": "asked for",
+             "tracks": [{"name": "voice", "part": "voice", "play": [{"take": t, "at": 1} for t in few]}]}
+    assert f"keeps {voice_plan.share(song.song, few):.0%} of the song's singing" in " ".join(style_rules.faults(score, song))

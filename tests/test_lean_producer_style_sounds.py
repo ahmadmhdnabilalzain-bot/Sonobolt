@@ -10,8 +10,7 @@ import pytest
 
 from djai.lean.producer import sound_registry, styles
 
-FAMILIES_LEFT = {"afro_house": {"kick", "clap", "hat", "shaker", "perc", "bass", "pad", "pluck", "lead"},
-                                 "reggaeton": {"kick", "snare", "clap", "hat", "perc", "bass", "pluck", "lead", "keys"}}
+FAMILIES_LEFT = {"reggaeton": {"kick", "snare", "clap", "hat", "perc", "bass", "pluck", "lead", "keys"}}
 EXAMPLES = Path(styles.__file__).parent / "examples"
 
 
