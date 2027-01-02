@@ -41,7 +41,7 @@ OVER_BUILD_DB = 1.5                         # a drop stands this far over what l
 # The 18 drops of the seven released remixes read this way (the lead's run, 2 January 2027): the drop from 6 dB over to 1 dB under its
 # last four bars, median 3 over, 8 of them under 3; inside, 17 builds fall 4 dB or less and one 9.
 BUILD_UNDER_DB = standards.standard("drop_over_build")["low"]     # what the tools aim at: the drop this far over its build
-DROP_FAULT_DB = 1.0        # ours, refused: a drop that stands less than this over its build (between the two, a remark)
+DROP_FAULT_DB = 1.0        # ours, refused: a drop that stands less than this over its build; measured on releases, 17 of 18 pass
 BUILD_SAG_DB, BUILD_SAG_REMARK_DB = 10.0, 4.5         # a fall of level inside a build: refused past the first, a remark past the second
 HOLE_BARS = int(style_rules.HOLE_MOST)          # the bar or so before a drop that may be a hole: no fall, no sudden stop
 LOWS_OUT_DB = standards.standard("bass_out")["low"]   # the bass is out where a bar holds this much less under 120 Hz than the drop
@@ -354,7 +354,7 @@ def build_verdict(under: list[float], ours: bool, sags: list = ()) -> str:
 
 
 def build(song: Song, drops: list, ours: bool = False) -> Rule:
-    allowed = (f"ours: refused where the drop stands under {DROP_FAULT_DB:g} dB over the four bars before it, a remark under {BUILD_UNDER_DB:g}. The 18 released "
+    allowed = (f"ours: refused where the drop stands under {DROP_FAULT_DB:g} dB over the four bars before it (17 of 18 released drops pass), a remark under {BUILD_UNDER_DB:g}. The 18 released "
                "drops read this way stand 6 dB over to 1 dB under them, median 3 over; bass out 2 to 30 bars before every one")
     told, under, sags = [], [], []
     for i, (d, _) in enumerate(drops):

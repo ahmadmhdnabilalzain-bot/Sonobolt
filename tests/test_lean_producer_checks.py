@@ -338,7 +338,7 @@ def sound() -> dict[str, checks.Line]:
 def test_a_sound_remix_passes_every_line(sound):
     # made-up instruments have neither a style's balance nor a record's tone
     # and the made-up drums repeat, so they cannot be traced
-    wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone", "old_drums_trace", "tempo", "kick_key", "phone")
+    wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone", "old_drums_trace", "tempo", "kick_key", "phone", "lyrics_kept")
              # the made-up remix leaves its sung parts without bass, its kick has no click and its build just stops: each of the three has its own sound case below
              and x.name not in ("low_runs", "kick_sound", "builds", "limiter", "lead_share", *checks.checks_steps.LINES)]   # own tests; no master report
     assert not wrong, "\n".join(wrong)
@@ -559,23 +559,75 @@ def test_old_drums_left_in_the_voice_are_heard():
     assert got["old_drums_quiet"].state == "unsure", got                         # its figure is told; the line above refuses
 
 
-def test_old_drums_are_read_as_the_material_reads_a_take(monkeypatch):
-    """One reading (``take_clean``): the take against the drum part at the song's own tempo, through the track's high-pass. The
-    stretched audio of the remix read 0 where 17 % of the take was the old drums."""
+def test_old_drums_are_read_by_the_materials_one_verdict(monkeypatch):
+    """``take_clean.judge``: the take at the song's own tempo, through its track's filters, with the new kicks and snares as places in
+    song bars. It refuses at the material's own limit and nowhere else: the owner asked for totally new drums."""
     from djai.lean.producer import take_clean
 
     asked = []
 
-    def read(material, part, a, b, highpass=None):
-        asked.append((part, a, b, highpass))
-        return {"state": "fault" if (a, b) == (9, 13) else "ok", "share": 0.176 if (a, b) == (9, 13) else 0.0, "quiet_share": 0.0,
-                "under_db": -12.0, "hits_per_bar": 2.0}
-    monkeypatch.setattr(take_clean, "take_drums", read)
+    def judge(material, part, start, end, filters=(), played=(), bpm=None):
+        asked.append((part, start, end, list(filters), list(played), bpm))
+        bad = (start, end) == (9, 13)
+        return {"state": "fault" if bad else "ok", "share": 0.176 if bad else 0.0, "quiet_share": 0.0, "under_db": -12.0, "hits_per_bar": 2.0, "flams": 0}
+    monkeypatch.setattr(take_clean, "judge", judge)
     score = _score()
     _named(score, "voice")["strip"] = [{"kind": "eq", "highpass": 170}]
     got = lines(score, ("old_drums",))["old_drums"]
-    assert got.state == "unsure" and got.bar == 33 and "18 %" in got.text and "song bars 9 to 13" in got.text, got
-    assert ("voice", 9, 13, 170) in asked, asked
+    assert got.state == "fault" and got.bar == 33 and "18 %" in got.text and "song bars 9 to 13" in got.text, got
+    part, start, end, filters, played, bpm = next(x for x in asked if x[1] == 9)
+    assert filters == [{"kind": "eq", "highpass": 170}] and bpm == score["bpm"] and played and all(9 - 1e-6 <= x < 13 for x in played), asked
+
+
+def test_a_wide_lead_and_a_wide_bass_are_not_read_as_missing():
+    """Parts are compared by the power of both channels: a part whose channels cancel in mono is still there (mono has its own line)."""
+    score = _score()
+    score["sections"][5] = {"name": "drop 2", "kind": "break", "from": 33, "to": 41, "energy": 0.5}
+    score["fx"] = []
+
+    def wide(edit, name):
+        def both(tracks):
+            edit(tracks)
+            tracks[name][:, 1] = -tracks[name][:, 1]
+        return both
+    got = lines(score, ("lead_share",), edit=wide(_lead_at(5), "hook"))["lead_share"]
+    assert got.state == "ok", got
+    got = lines(_low_bass(), ("low_runs",), edit=wide(_bass_held(3), "bass"))["low_runs"]          # mono loses it: the room says so
+    assert "there is no bass" not in got.text and "dB under the kick" not in got.text, got
+    got = lines(_low_bass(), ("low_runs",), edit=wide(_bass_held(16), "bass"))["low_runs"]
+    assert "dB under the kick: raise it" in got.text, got
+
+
+@pytest.mark.parametrize("kept, state", [(0.6, "fault"), (0.72, "ok"), (0.9, "unsure")])
+def test_at_least_70_percent_of_the_singing_stays(monkeypatch, kept, state):
+    from djai.lean.producer import forms
+
+    monkeypatch.setattr(forms, "kept_share", lambda material, ranges: kept if ranges == [(5, 13), (21, 25), (9, 13), (13, 17)] else None)
+    got = lines(_score(), ("lyrics_kept",))["lyrics_kept"]
+    assert got.state == state and f"{kept:.0%}" in got.text, got
+
+
+def test_a_lead_said_to_carry_the_songs_tune_plays_its_notes(monkeypatch):
+    monkeypatch.setitem(LEVELS, "riff", 0.05)
+    score = _score()
+    assert lines(score, ("melody_notes",))["melody_notes"].state == "ok"              # no lead claims it
+    score["tracks"].append({"name": "riff", "sound": "lead.standin", "why": "carries the song's hook",
+                            "play": [{"notes": [n[:] for n in HOOK], "bars": 4, "from": 21, "to": 29}]})
+    got = lines(score, ("melody_notes",))["melody_notes"]
+    assert got.state == "ok" and "100%" in got.text, got
+    wrong = [[bar, step, length, pitch.replace("A", "A#").replace("C", "C#").replace("E", "F").replace("D", "D#").replace("G", "G#"), v]
+             for bar, step, length, pitch, v in HOOK]
+    score["tracks"][-1]["play"][0]["notes"] = wrong
+    got = lines(score, ("melody_notes",))["melody_notes"]
+    assert got.state == "fault" and got.bar == 21 and "riff" in got.text, got
+
+
+def test_a_singer_far_under_the_beat_is_warned():
+    def sunk(tracks):
+        tracks["voice"] = tracks["voice"] * 0.02
+    assert lines(_score(), ("singer_level",))["singer_level"].state == "ok"
+    got = lines(_score(), ("singer_level",), edit=sunk)["singer_level"]
+    assert got.state == "unsure" and "under" in got.text, got
 
 
 def test_the_songs_drum_part_laid_into_the_remix():

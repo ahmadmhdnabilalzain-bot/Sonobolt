@@ -48,6 +48,9 @@ BASS_TOP_HZ = 80.0                                                 # a bass whos
 # The bass beside the kick, both tracks in 36 to 141 Hz: a remark over this (one split released remix holds its bass 6.8 dB under its drums in the
 # drop and 4.3 under the singer). The fault is the empty place before the kick (``gate.ROOM_DB``); this names its cause.
 BESIDE_HZ, BESIDE_DB = (36.0, 141.0), kick_choice.BASS_UNDER_DB
+KEPT_MUCH = 0.8                                 # over this of the singing kept is remarked (the lead's rule)
+SAYS_TUNE, NOTE_MATCH = re.compile(r"\b(melody|tune|hook)\b", re.I), 0.5          # a lead says it carries the tune; the styles' note match
+SINGER_UNDER_DB = 5.0                           # the singer against the beat: one under the quieter of two split releases
 BASS_GAP_MS = 60.0                              # a bass silent longer than this before the kick is named as short (about an eighth of a beat)
 
 @dataclass(frozen=True)
@@ -724,7 +727,8 @@ def _beside_kick(r: _Remix, kick: _Audio, bass: _Audio, s: dict) -> float | None
     a, b = int(s["from"]), int(s["to"])
     rows = []
     for x in (kick, bass):
-        low = np.square(sosfilt(sos, x.mono[r.frame(a):r.frame(b)]))
+        low = np.square(sosfilt(sos, x.stereo[r.frame(a):r.frame(b)], axis=0))
+        low = low.mean(axis=1) if low.ndim == 2 else low                    # both channels: a wide part is no missing part
         rows.append(np.array([low[r.frame(k) - r.frame(a):r.frame(k + 1) - r.frame(a)].sum() for k in range(a, b)]))
     k, low = rows
     both = (k > 1e-4 * k.max(initial=0)) & (low > 1e-4 * low.max(initial=0)) & (k > 1e-6) & (low > 1e-6)
@@ -734,9 +738,10 @@ def _beside_kick(r: _Remix, kick: _Audio, bass: _Audio, s: dict) -> float | None
 def _stops_before(r: _Remix, bass: _Audio, drops: list[dict], kicks: list[float]) -> float:
     """Milliseconds the bass has been silent when a kick of a drop strikes, the middle one: since its level (under 141 Hz, 5 ms) was
     last within 12 dB of its own in the drops."""
-    y = sosfiltfilt(butter(4, BESIDE_HZ[1], "lowpass", fs=r.rate, output="sos"), bass.mono)
-    level = uniform_filter1d(np.square(y), max(r.rate // 200, 1))
-    usual = float(np.mean([np.mean(np.square(y[r.frame(s["from"]):r.frame(s["to"])])) for s in drops]))
+    y = np.square(sosfiltfilt(butter(4, BESIDE_HZ[1], "lowpass", fs=r.rate, output="sos"), bass.stereo, axis=0))
+    y = y.mean(axis=1) if y.ndim == 2 else y
+    level = uniform_filter1d(y, max(r.rate // 200, 1))
+    usual = float(np.mean([np.mean(y[r.frame(s["from"]):r.frame(s["to"])]) for s in drops]))
     reach, near, gaps = int(r.beat_s * r.rate), int(0.02 * r.rate), []          # the last 20 ms hold the filter's smear of the next note
     for t in kicks:
         at = int(t * r.rate)
@@ -756,7 +761,7 @@ def _room(r: _Remix, bass: _Audio | None, kick: _Audio | None, drops: list[dict]
     under = got["under_120"]
     if under >= -gate.ROOM_DB - 0.05:
         return under, []
-    if bass is None or not any(np.any(bass.mono[r.frame(s["from"]):r.frame(s["to"])]) for s in drops):
+    if bass is None or not any(np.any(bass.stereo[r.frame(s["from"]):r.frame(s["to"])]) for s in drops):
         return under, ["there is no bass in the drop"]
     why = []
     quiet = [d for s in drops if kick is not None and (d := _beside_kick(r, kick, bass, s)) is not None and d > BESIDE_DB + 0.05]
@@ -1189,16 +1194,19 @@ def _old_drums_quiet(r: _Remix) -> Line:
 
 
 def _takes_read(r: _Remix) -> list[tuple[int, dict, tuple, dict]]:
-    """``(remix bar, track, song bars, reading)`` of every take of a part that is not the drums, read as the material reads a take
-    (``take_clean.take_drums``, the one reading): at the song's own tempo, through the track's high-pass where it writes one."""
-    from . import take_clean          # deferred: it reads this module's ``_leak`` and grades
+    """``(remix bar, track, song bars, reading)`` of every take of a part that is not the drums, by the material's one verdict
+    (``take_clean.judge``): the take at the song's own tempo, through its track's filters, the new kicks and snares as places in song bars."""
+    from . import take_clean          # deferred: it reads this module's ``_leak``
 
     if "read" not in r._takes:
+        hits = [x for t in r.tracks(lambda t: "sound" in t and r.role(t) in ("kick", "snare")) for x in r.drum_hits(t)]
+        new = sorted((x - r.seconds(1)) / r.bar_s + 1 for x in hits)                 # in remix bars
         out = []
         for t, p in r.takes:
             if t["part"] != "drums":
-                cut = max((d.get("highpass", 0) for d in t.get("strip") or [] if d.get("kind") == "eq"), default=None)
-                out.append((int(p["at"]), t, tuple(p["take"]), take_clean.take_drums(r.material, t["part"], *p["take"], highpass=cut)))
+                (a, b), stretch = p["take"], p.get("stretch", 1)
+                played = [a + (x - p["at"]) / stretch for x in new if p["at"] <= x < p["at"] + (b - a) * stretch]
+                out.append((int(p["at"]), t, (a, b), take_clean.judge(r.material, t["part"], a, b, filters=t.get("strip") or [], played=played, bpm=r.bpm)))
         r._takes["read"] = out
     return r._takes["read"]
 
@@ -1213,8 +1221,8 @@ def _old_in_takes(r: _Remix, name: str, quiet: bool) -> Line:
             Line(name, OK, None, "Nothing of the song's own sound is used, so none of its drums.")
     if all(r.audio(t["name"]) is None for t, _ in r.takes):
         return Line(name, MISSING, None, "The tracks that take from the song were not rendered.")
-    how = ("each take of the score read against the song's drum part at the same place, at the song's own tempo, through its track's high-pass (else raw and "
-           "through 170 Hz, the worse), as the material reads a take when it offers one. It cannot see what the remix's strip does further")
+    how = ("each take of the score by the material's one verdict on a take: at the song's own tempo, through its track's filters and again above 170 Hz, the "
+           "worse, with its new kicks and snares beside the old hits. It cannot see what the remix's buses do further")
     key = "quiet_share" if quiet else "share"
     rows = [x for x in _takes_read(r) if x[3]["state"] != "not read" and x[3][key] is not None]
     if not rows:
@@ -1226,8 +1234,9 @@ def _old_in_takes(r: _Remix, name: str, quiet: bool) -> Line:
     bar, t, (a, b), got = max(rows, key=lambda x: (("ok", "unsure", "fault").index(x[3]["state"]), x[3][key]))
     if got["state"] == OK:
         return Line(name, OK, None, f"No old drums are read in any take: the most is {100 * got[key]:.0f} % of a take at the drum hits. Measured: {how}.")
-    return Line(name, UNSURE, bar, f"Old drums are left in the takes: the take at bar {bar} (track {t['name']!r}) is song bars {a:g} to {b:g}, of which "
-                f"{100 * got[key]:.0f} % are the song's drums at their hits. Take another place that holds the same, or high-pass it. Measured: {how}.")
+    return Line(name, got["state"], bar, f"Old drums are left in the takes: the take at bar {bar} (track {t['name']!r}) is song bars {a:g} to {b:g}, of which "
+                f"{100 * got[key]:.0f} % are the song's drums at their hits" + (f", with {got['flams']} old hits beside new ones" if got.get("flams") else "")
+                + f". Take another place that holds the same, or high-pass it. Measured: {how}.")
 
 
 def _old_drums_takes(r: _Remix) -> Line:
@@ -1236,6 +1245,74 @@ def _old_drums_takes(r: _Remix) -> Line:
 
 def _old_drums_quiet_takes(r: _Remix) -> Line:
     return _old_in_takes(r, "old_drums_quiet", True)
+
+
+def _lyrics_kept(r: _Remix) -> Line:
+    """The owner's own rule: at least ``forms.LINES_KEPT`` of the song's singing stays (``forms.kept_share``, the one count)."""
+    ranges = [tuple(p["take"]) for t in r.score.get("tracks") or [] if t.get("part") in VOICE_PARTS for p in t.get("play") or [] if "take" in p]
+    if not ranges:
+        return Line("lyrics_kept", MISSING, None, "No take of the singer is written: ``voice_present`` judges that.")
+    share = forms.kept_share(r.material, ranges)
+    if share is None:
+        return Line("lyrics_kept", MISSING, None, "Neither the sung lines nor the words of the song were read.")
+    low = forms.LINES_KEPT
+    state = FAULT if share < low - 1e-9 else UNSURE if share > KEPT_MUCH else OK
+    return Line("lyrics_kept", state, None, f"The remix keeps {share:.0%} of the song's singing (sung seconds, a line that comes back once); at least {low:.0%} "
+                "stays" + (f". Over {KEPT_MUCH:.0%}: lines may still be dropped for the new rhythm" if share > KEPT_MUCH else "") + ".")
+
+
+def _note_share(notes: list, tune, shifts: set) -> float:
+    """The share of the written ``notes`` that sit on a note of ``tune``: the same pitch class (moved by one of ``shifts``) within a
+    sixteenth of its place, the tune looped and started on any of its bars."""
+    long = int(tune.bars) * 16
+    theirs = [(((b - 1) * 16 + s - 1) % long, midi(p)) for b, s, _, p, *_ in tune.notes]
+    mine = [((b - 1) * 16 + s - 1, midi(p)) for b, s, _, p, *_ in notes]
+    best = 0.0
+    for bar in range(int(tune.bars)):
+        for shift in shifts:
+            hit = sum(any(min((at + 16 * bar - q) % long, (q - at - 16 * bar) % long) <= 1 and abs((pitch - other - shift + 6) % 12 - 6) < 0.6
+                          for q, other in theirs) for at, pitch in mine)
+            best = max(best, hit / max(len(mine), 1))
+    return best
+
+
+def _melody_notes(r: _Remix) -> Line:
+    """The owner's own rule: a lead that is said to carry the song's melody plays the song's notes."""
+    claimed = [(t, p) for t in r.score.get("tracks") or [] if "sound" in t and r.role(t) == "lead" for p in t.get("play") or []
+               if "notes" in p and SAYS_TUNE.search(f"{t.get('why') or ''} {p.get('why') or ''}")]
+    if not claimed:
+        return Line("melody_notes", OK, None, "No lead with its own written notes says that it carries the song's melody.")
+    tunes = [x for x in r.material.tunes.values() if getattr(x, "notes", None)]
+    if not tunes:
+        return Line("melody_notes", MISSING, None, "No tune of the song was read to compare the written notes with.")
+    style = _style(str(r.score.get("style")), r.score.get("variant"))
+    least = (getattr(style, "rules", None) or {}).get("bass_line_match", NOTE_MATCH)
+    shifts = {0} | {p.get("pitch", 0) for t in r.score.get("tracks") or [] if t.get("part") in VOICE_PARTS for p in t.get("play") or [] if "take" in p}
+    got = [(max(_note_share(p["notes"], tune, shifts) for tune in tunes), t, p) for t, p in claimed]
+    share, t, p = min(got, key=lambda x: x[0])
+    return Line("melody_notes", FAULT if share < least else OK, int(p["from"]) if share < least else None, f"The lead {t['name']!r} says it carries the song's "
+                f"melody; {share:.0%} of its written notes are notes of the tune where it stands, at least {least:.0%} wanted (the limit the writing tools "
+                "aim at). Read from the score against the sung and the read tune.")
+
+
+def _singer_level(r: _Remix) -> Line:
+    """The singer against the beat: both channels above 500 Hz, over the bars where they sing and the new drums play."""
+    voice, drums = r.voice, r.group("new drums", lambda t: "sound" in t and r.role(t) in ("kick", "snare", "hats", "percussion"))
+    if voice is None or drums is None:
+        return Line("singer_level", MISSING, None, "It needs the singer and new drums among the rendered tracks.")
+    frames = []
+    for bar in range(int(np.ceil(r.first)), int(r.last + 0.05)):
+        sung = r.sung[int(r.seconds(bar) * 100):int(r.seconds(bar + 1) * 100)]
+        a, b = r.frame(bar), r.frame(bar + 1)
+        if len(sung) and sung.mean() >= SUNG_BAR and np.abs(drums.stereo[a:b]).max(initial=0) > 1e-3:
+            frames.append(np.arange(a, min(b, len(voice.stereo))))
+    if not frames:
+        return Line("singer_level", MISSING, None, "The singer never sings over the new drums.")
+    at = np.concatenate(frames)
+    over = _db(standards.part_power(voice.stereo[at], r.rate)) - _db(standards.part_power(drums.stereo[at], r.rate))
+    return Line("singer_level", UNSURE if over < SINGER_UNDER_DB else OK, None, f"Where they sing over the beat the singer stands {over:+.1f} dB against the new "
+                f"drums above {standards.LEAD_OVER_HZ:.0f} Hz ({len(frames)} bars)" + (f", under the {SINGER_UNDER_DB:g} asked" if over < SINGER_UNDER_DB else "")
+                + ". Two released remixes, split, read 6.0 and 6.3; one under the lower is the mark, and the other five are not read.")
 
 
 def _new_hits(r: _Remix) -> np.ndarray:
@@ -2401,7 +2478,7 @@ _LINES: dict[str, Callable[[_Remix], Line]] = {f.__name__[1:]: f for f in (
     _energy_loud, _energy_low, _energy_hits, _energy_bright, _energy_pulse, _energy_sections, _drop_strongest, _breaks_lower, _energy_curve,
     _voice_bare, _low_steady, _low_runs, _singer, _old_drums_trace, _voice_present, _hook, _tune, _old_drums_takes, _old_drums_quiet_takes, _flam, _voice_time, _drums_time, _tuning, _pitch_clash,
     _voice_masked, _kick_bass, _kick_key, _kick_sound, _kick_phase, _phone, _low_mono, _peaks_kept, _limiter, _singer_key, _lead_share, _width, _tone, _sibilance, _loudness, _true_peak, _clipping, _clicks, _gaps, _balance,
-    _tempo, _phrases, _mix_ends, _tension, _builds, _second_drop, _unchanged)}
+    _tempo, _phrases, _mix_ends, _tension, _builds, _second_drop, _unchanged, _lyrics_kept, _melody_notes, _singer_level)}
 _LINES["peaks"] = _LINES.pop("peaks_kept")     # ``_peaks`` reads spectral peaks, so the line's function has another name
 for _name in ("old_drums", "old_drums_quiet"):                  # ``_old_drums`` grades readings, for ``take_clean`` too
     _LINES[_name] = _LINES.pop(f"{_name}_takes")
@@ -2461,8 +2538,11 @@ SOURCES: dict[str, tuple[str, str]] = {
     "second_drop": (GUESS, "the second drop like the first"),
     "unchanged": (GUESS, "16 bars with nothing new"),
     "peaks": (RELEASES, "peak over average under 9 in a drop (two releases read 8.9)"),
-    "old_drums": (OWNER, "the song's drum part played as a track (what our reading finds in a take warns)"),
+    "old_drums": (OWNER, "the song's drum part played as a track, or left in a take past the material's limit"),
     "old_drums_quiet": (GUESS, "a look only"),
+    "lyrics_kept": (OWNER, "under 70 % of the song's singing kept (over 80 % is remarked)"),
+    "melody_notes": (OWNER, "a lead said to carry the song's melody whose notes are mostly not the song's"),
+    "singer_level": (GUESS, "the singer under the beat, from two split releases only"),
     "source": (GUESS, "a low-rate source"),
     "stems": (OWNER, "no parts apart, so no new drums"),
     "versions": (GUESS, "a radio edit no shorter"),

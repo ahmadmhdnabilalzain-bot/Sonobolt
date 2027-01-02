@@ -290,3 +290,15 @@ def test_every_note_the_bass_tool_may_play_counts_as_low_end_and_an_octave_highe
     """E1 to Eb2 (41 to 78 Hz): a song in D was called thin for its key. The refused remix played its bass an octave up."""
     got = {r.name: r for r in gate.judge(remix(bass_hz=hz), bpm=BPM, drop=DROPS[0] * BAR, ours=True)[0]}["running_bass"]
     assert got.verdict == verdict, got
+
+
+def test_the_gate_reads_a_wide_lead_by_both_channels(tmp_path):
+    import soundfile as sf
+
+    n = _at(BARS)
+    drums = 0.05 * _noise(n / RATE, 5, 600, 2000)
+    melody = 2.5 * drums
+    for name, x in (("drums", np.stack((drums, drums), 1)), ("bass", np.zeros((n, 2))), ("vocals", np.zeros((n, 2))), ("melody", np.stack((melody, -melody), 1))):
+        sf.write(tmp_path / f"{name}.wav", x.astype(np.float32), RATE, subtype="FLOAT")
+    got = {r.name: r for r in gate.judge(remix(), bpm=BPM, drop=DROPS[0] * BAR, stems=tmp_path, ours=True)[0]}["lead_share"]
+    assert got.verdict == gate.PASS, got
