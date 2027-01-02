@@ -1,6 +1,7 @@
 """The next map is built where the finished file breaks a grid limit (DJAI-538, 662)."""
 from __future__ import annotations
 
+import itertools
 import json
 import shutil
 from pathlib import Path
@@ -279,43 +280,52 @@ def test_a_sure_fault_of_the_straight_grid_ranks_behind_an_unsure_line_but_not_b
     assert (tmp_path / "song.mp3").read_text() == kept
 
 
-def graded(results):
-    """A build whose checks are ``results[name]``: ``{check: value}``, None for one that could not be read."""
-    limit = {"one_tempo": 15, "grid_drift": 12, "song_drift": 4.5, "switch_timing": 12, "bars_off": 0}
-
-    def build(make, folder):
-        name = "chosen" if make is None else make()
-        (folder / "song.mp3").write_text(name)
-        checks = [{"name": k, "passed": v is not None and v <= limit[k], "judged": v is not None, "value": v, "limit": limit[k]}
-                  for k, v in results[name].items()]
-        return {"checks": checks, "output": {"path": str(folder / "song.mp3")}}
-
-    return build, [(n, lambda n=n: n) for n in results if n != "chosen"]
+# --------------------------------------------------------------------------- which of two maps is the better one (``better``), on stored trials
+LIMIT = {"one_tempo": 15, "switch_timing": 5, "grid_drift": 12, "song_drift": 4.5, "bars_off": 0, "plain_grid": 25}
 
 
-LINE = {"song_drift": 6.0, "switch_timing": None, "grid_drift": None}                                # one sure fault, two unread
-SMOOTH = {"one_tempo": 28.9, "grid_drift": 16, "song_drift": 4.8, "bars_off": 3, "switch_timing": None}    # four sure faults, one unread
+def read(one_tempo_limit=15, **values):
+    """The open lines of one file, as ``faults`` gives them: a value for a fault, None for a line that could not be read."""
+    limit = {**LIMIT, "one_tempo": one_tempo_limit}
+    return [{"name": k, "value": v, "limit": limit[k]} for k, v in values.items()]
 
 
-@pytest.mark.parametrize("first, second", [(LINE, SMOOTH), (SMOOTH, LINE)])
-def test_a_check_not_passed_counts_once_read_or_not(tmp_path, first, second):
-    """Store song 145: a map with one sure fault and two unread checks lost to one with four sure faults and one unread."""
-    build, others = graded({"chosen": first, "other": second})
-    map_retry.best(build, others, tmp_path)
-    assert (tmp_path / "song.mp3").read_text() == ("chosen" if first is LINE else "other")
+STORED = {
+    "145": [read(song_drift=6.0, switch_timing=None, grid_drift=None),
+            read(one_tempo=28.9, grid_drift=16, song_drift=4.8, plain_grid=38.9, switch_timing=None)],
+    "71, one tempo": [read(song_drift=11.6, plain_grid=27, one_tempo=None, switch_timing=None, grid_drift=None),
+                      read(one_tempo=160.6, song_drift=14, plain_grid=169.1, switch_timing=None, grid_drift=None)],
+    "71": [read(grid_drift=33, song_drift=28.08),
+           read(one_tempo=16.14, grid_drift=None, song_drift=50),
+           read(20, one_tempo=82.54, grid_drift=None, song_drift=29, bars_off=5),
+           read(20, one_tempo=85.53, grid_drift=31.5, song_drift=33.15, bars_off=2),
+           read(one_tempo=None, switch_timing=None, grid_drift=None, song_drift=None, bars_off=2)],
+    "103": [read(plain_grid=30.5, one_tempo=None, switch_timing=None, grid_drift=None, song_drift=None),
+            read(one_tempo=None, switch_timing=None, grid_drift=None, song_drift=None, plain_grid=None)],
+}
 
 
-@pytest.mark.parametrize("unread", [("grid_drift",), ("grid_drift", "song_drift", "switch_timing")])
-def test_a_map_of_which_nothing_can_be_read_never_beats_one_small_fault(tmp_path, unread):
-    build, others = graded({"chosen": {"song_drift": 4.6}, "blind": dict.fromkeys(unread)})
-    map_retry.best(build, others, tmp_path)
-    assert (tmp_path / "song.mp3").read_text() == "chosen"
+@pytest.mark.parametrize("song", STORED)
+def test_the_stored_trials_keep_the_same_map_in_any_order(song):
+    want = STORED[song][0]
+    for order in itertools.permutations(STORED[song]):
+        kept = order[0]
+        for found in order[1:]:
+            kept = found if map_retry.better(found, kept) else kept
+        assert kept is want
 
 
-def test_between_maps_with_as_many_open_checks_the_one_that_was_read_wins(tmp_path):
-    """Store song 103: one sure fault and four unread checks against five unread ones."""
-    unread = dict.fromkeys(("one_tempo", "switch_timing", "grid_drift", "song_drift"))
-    build, others = graded({"chosen": {**unread, "bars_off": 2},
-                            "blind": dict.fromkeys(("one_tempo", "switch_timing", "grid_drift", "song_drift", "bars_off"))})
-    map_retry.best(build, others, tmp_path)
-    assert (tmp_path / "song.mp3").read_text() == "chosen"
+def test_maps_level_on_what_both_could_read_are_told_apart_by_open_lines_then_by_unread_ones():
+    same = read(song_drift=9)
+    more = read(song_drift=9, grid_drift=None)
+    assert map_retry.better(same, more) and not map_retry.better(more, same)
+    unread, faulted = read(song_drift=9, switch_timing=None), read(song_drift=9, grid_drift=13)
+    assert map_retry.better(unread, faulted) and not map_retry.better(faulted, unread)      # grid_drift was read by both: 0 against 13 of 12
+    nothing, small = read(song_drift=None), read(grid_drift=None)         # no line both could read
+    assert not map_retry.better(nothing, small) and not map_retry.better(small, nothing)
+
+
+def test_the_map_already_kept_is_not_given_up_on_a_doubt():
+    kept, doubtful = read(song_drift=9), read(song_drift=5, grid_drift=None, switch_timing=None)
+    assert not map_retry.better(doubtful, kept)                           # reads better, but leaves more lines open
+    assert not map_retry.better(kept, doubtful)
