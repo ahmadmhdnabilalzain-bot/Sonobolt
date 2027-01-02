@@ -9,7 +9,7 @@ songs that have no good line. Set up the machine with ``bash tools/ops/setup_env
 The engine is the final head, made in ``WORK/tree`` (``src/`` is 16815e2a98d8), two tempos off. Each song: the count and
 the map choice as the build makes them, the parts laid on each candidate map by plain resampling (their times, not their
 sound), then the readings that need no render: one_tempo and plain_grid on the remade song, song_drift, the bars off,
-lines_on_beat, the count's place, gate B's slip check, the entry bar, the silent bars before it, and the tempo the drums
+lines_on_beat, the count's place, gate B's slip check and map_moves, the entry bar, the silent bars before it, and the tempo the drums
 and bass hold by window (``tempo``, ``loose``). Where one_tempo, plain_grid, song_drift or a bar off fails, the other maps are read in the
 order of ``map_retry`` and chosen by its ``better`` (``maps_tried``, ``first``: what the first map read). NOT read: grid_drift,
 tempo_tag, switch_timing (they need the finished file), and the DJ's repairs. Parts the run fetched are removed after the
@@ -19,6 +19,7 @@ runs beside the first only where both fit the container's limit.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import shutil
@@ -35,6 +36,7 @@ BASE, MERGED = "c6b19c0e", ("4cb93f29", "adb6a621", "4de0a993", "89a3ca5a", "735
 ENGINE = "16815e2a98d8"                    # how ``git write-tree --prefix=src/`` starts on the final head
 EDITS = (("ours is not None and hits:         #", "ours is not None and struck:       #"), ("for hit in hits)", "for hit in struck)"))
 SLIP = "2a207f5a:src/djai/lean/slip_profile.py"
+UNEVEN = "3f418698:src/djai/lean/uneven.py"       # gate B's map_moves: bar lines the map moves and the drummer does not
 BRANCHES = ("main", "claude/two-tempo-20270101", "claude/stretch-start-20270102", "claude/spread-choice-20270102", "claude/intro-maker-20270102",
             "claude/gate-b-20270101")
 MB_A_SECOND, MB_BASE, MB_KEPT = 23, 800, 1500      # a song's peak (measured: 6.2 GB at 279 s, over 8.4 GB at 379 s); kept for the rest
@@ -149,6 +151,27 @@ def limit_mb(cgroup: str, root: Path, total_mb: int) -> int:
     return total_mb
 
 
+def tally(rows: list[dict]) -> dict:
+    """The songs so far in numbers, by cause: never by song. ``no_good_map``: the kept map still fails a measured grid
+    reading; ``cannot_say``: none fails and one could not be read."""
+    out: dict = {"read": 0, "not_read": 0, "clean": 0, "no_good_map": 0, "cannot_say": 0, "causes": {}, "not_known": {}}
+    for row in rows:
+        if "error" in row:
+            out["not_read"] += 1
+            continue
+        out["read"] += 1
+        found = faults_of(row)
+        bad = [f["name"] for f in found if f["value"] is not None]
+        for name in [f["name"] for f in found if f["value"] is None]:
+            out["not_known"][name] = out["not_known"].get(name, 0) + 1
+        out["no_good_map" if bad else "cannot_say" if found else "clean"] += 1
+        loose = row.get("loose") or {}
+        for name in [*bad, *(["map_moves"] if (row.get("map_moves") or {}).get("verdict") == "fault" else []),
+                     *(["loose_end"] if loose.get("leaves_s") or loose.get("short_last_bars") else [])]:
+            out["causes"][name] = out["causes"].get(name, 0) + 1
+    return out
+
+
 # ------------------------------------------------------------------ one song, in its own process
 def engine_line(tree: Path, loaded: str, commit: str, src: str) -> str:
     """The first line of every scan: which engine reads. Stops where it is not the tree's, or the tree not the final head."""
@@ -156,6 +179,15 @@ def engine_line(tree: Path, loaded: str, commit: str, src: str) -> str:
     if home not in Path(loaded).resolve().parents or not src.startswith(ENGINE):
         raise SystemExit(f"not the intended engine: {Path(loaded).parent} src {src[:12]}, wanted {home} src {ENGINE}")
     return f"engine {Path(loaded).parent} commit {commit[:8]} src {src[:12]}"
+
+
+def beside(name: str, path: Path):
+    """``djai.lean.<name>`` from a file of another branch: its own imports read the loaded engine."""
+    spec = importlib.util.spec_from_file_location(f"djai.lean.{name}", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
 
 
 def engine_of(src: Path) -> str:
@@ -184,6 +216,7 @@ def read_song(work: Path, number: int) -> dict:
     from djai.lean.song_check import plain, sheet
 
     one_tempo.VARISPEED_MAX = 1e9          # every bent map is read by resampling: its times, not its sound
+    uneven = beside("uneven", work / "deps/uneven.py")
     out, clock, last = {"n": number}, {}, [time.monotonic()]
 
     def lap(name):
@@ -242,6 +275,10 @@ def read_song(work: Path, number: int) -> dict:
         matched = groove_loop.match_stems(song)[0]
         got["entry_bar"] = int(groove_loop._entry(matched, groove_loop.features(matched), None)["entry_bar"])
         got["opening"] = opening(whole, edges, got["entry_bar"])
+        clock = report.get("source_map") or []
+        moved = uneven.moves(stems["drums"].mean(axis=1), SAMPLE_RATE, clock) if clock else {"verdict": "not known", "off": [], "read": 0}
+        got["map_moves"] = {k: moved[k] for k in ("verdict", "off", "read")}
+        got["source_map"] = clock
         return got
 
     others: list = []
@@ -311,7 +348,10 @@ def prepare(work: Path) -> Path:
         _git("add", "src/djai/lean/beat_layer.py", where=tree)
         if not _engine(tree).startswith(ENGINE):
             raise SystemExit(f"the engine did not come out as {ENGINE}")
-    (work / "deps/slip_profile.py").write_text(_git("show", SLIP) + "\n")
+    for commit in (SLIP, UNEVEN):
+        if subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", commit], capture_output=True, check=False).returncode:
+            _git("fetch", "-q", "origin", *BRANCHES)
+        (work / "deps" / Path(commit.partition(":")[2]).name).write_text(_git("show", commit) + "\n")
     return tree
 
 

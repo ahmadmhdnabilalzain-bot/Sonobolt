@@ -164,3 +164,20 @@ def test_the_first_line_names_the_engine_and_the_wrong_one_stops_the_scan(tmp_pa
     for bad_file, bad_src in ((str(tmp_path / "checkout/src/djai/__init__.py"), good), (str(loaded), "0" * 40)):
         with pytest.raises(SystemExit, match="not the intended engine"):
             scan.engine_line(tmp_path / "tree", bad_file, "abc12345", bad_src)
+
+
+def test_a_module_of_another_branch_reads_the_trees_engine(tmp_path):
+    tree = _engine_tree(tmp_path, "tree")
+    (tree / "djai/lean/one_tempo.py").write_text("NAME = 'the tree'\n")
+    (tmp_path / "uneven.py").write_text("from .one_tempo import NAME\n")
+    got = _child(f"s.engine_of({str(tree)!r}); print(s.beside('uneven', {str(tmp_path / 'uneven.py')!r}).NAME)")
+    assert got.stdout.strip() == "the tree", got.stderr
+
+
+def test_the_hourly_line_counts_causes_and_not_songs():
+    bad = reading(plain_grid={"state": "fault", "value": 40.0, "bars_off": 1}, map_moves={"verdict": "fault"})
+    unsaid = reading(song_drift={"state": "not known", "value": None, "limit": 4.5}, map_moves={"verdict": "ok"})
+    rows = [{"n": 1, **reading()}, {"n": 2, **bad}, {"n": 3, **unsaid}, {"n": 4, "error": "OSError"},
+            {"n": 5, **bad, "loose": {"leaves_s": 150, "short_last_bars": None}}]
+    assert scan.tally(rows) == {"read": 4, "not_read": 1, "clean": 1, "no_good_map": 2, "cannot_say": 1,
+                                "causes": {"plain_grid": 2, "map_moves": 2, "loose_end": 1}, "not_known": {"song_drift": 1}}
