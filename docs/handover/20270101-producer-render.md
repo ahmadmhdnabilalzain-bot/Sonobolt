@@ -87,6 +87,12 @@ keyed track's balance is read without the keyed device, or giving way would lift
 - A track with no `sends` key gets the style's `[sends]` of its role; `{}` is none; written ones replace them.
 - A track with no `duck` key gets the style's `[duck]` of its role under the kick; `{}` is none. A bass the style says
   nothing of still gives up its lows on every kick.
+- The singer's sends go through returns of his own: the reverb goes down 6 dB while he sings (the echo did so already), and
+  every `silence` cuts them, also one that leaves the singer himself sounding, so the hole before a drop holds no tail of his.
+  A send written as the style's own is the same bytes as the style's default.
+- A track's `send_width` ({"room"|"hall"|"echo": 0 to 1.5}) sets the side against the middle of what its send brings back;
+  1 or left out is as the device makes it. `render(..., parts=True)` also gives `Rendered.returns` and `Rendered.buses`, as
+  they go into the mix before section levels and master; together they are `Rendered.into`. Without it both are None.
 - For the delivery (the ears builder): `render_versions.stem(score, material, "voice" | "instrumental", full=None)` gives a
   `Rendered` at the levels of the whole mix (same balance, ducks, section levels and gain; no glue or clipper of its own).
   `render_versions.extended(score)` and `radio(score)` are there to take or leave. The renderer writes no files itself.
@@ -145,6 +151,20 @@ On song 66 the return is over the 150 ms asked; the device's release (200 ms, th
 
 **Timing** (`delivery.beat_offsets`, kicks): the record's kicks against the new grid lie -0.8 ms (66) and +0.2 ms (99), ours
 -1.0 to -2.9 ms. The delivery's 5 ms rule passes with no special case.
+
+## Every stage of a whole run (2 January)
+Method: store song 99, a house piano draft ("built drops", 125 BPM): 99 tracks, 164 bars; train 4 as merged at `780e3a4e`;
+each stage in a process of its own, summed PSS of its tree sampled, 4 cores, 15 GB. One run each; audio outside Git.
+
+| Stage | Peak | Minutes | |
+| --- | --- | --- | --- |
+| folder (`deck.make` and the first reading) | 6.3 GB | 15.5 | over 6 |
+| draft | 3.8 GB | 38.4 | the slowest |
+| render | 5.1 GB | 11.5 | |
+| engineer | 6.6 GB | 12.2 | then crashes in `lead_level.band_double`; its CLI also refuses a draft's score as written |
+| `checks.check` | over 10 GB, 9+ with tracks summed one at a time | | the checks builder's; 8.4 GB, 11 min, with no dry copies kept |
+| gate | 1.9 GB | 0.4 | |
+| delivery | 4.8 GB | 5.1 | stopped at its own rule: Surge XT is not on this machine |
 
 ## Not done, on purpose
 - The yardstick's `onset_ms` (start a slow-to-strike sound early) is not applied: a hit stays on its sample. `nudge_ms` does it
