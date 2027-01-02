@@ -25,6 +25,7 @@ DROP = 8                         # its drop: long enough to be the loudest 8 bar
 MOST_TRIALS = 6                  # for a "builds" list: trials of one place before the nearest is taken,
 MOST_SECONDS = 45                # and of the whole call (the draft that asks has 420 s for everything)
 _TAKES = ("old_drums", "old_drums_trace", "flam")      # what the song's own music can bring under a build
+_ROLLS = ("snare", "hand_drums", "toms", "tease", "climb_shaker")      # the kinds made of drum hits: alike to the ear
 _PLAIN = {"kick": "X...X...X...X...", "clap": "....X.......X...", "hat": "x.o.x.o.x.o.x.o."}
 
 
@@ -46,6 +47,9 @@ def pick(build, judge, kinds: list, from_bars: tuple, not_like: list | None = No
         second = bool(k) or any(w.startswith("lows_") for w in not_like or [])           # an earlier build's ingredients
         order = sorted(kinds, key=lambda x: (x in buildups.QUIET) != second)              # a second build: the quiet one first
         order = [x for x in order if x not in before and (x not in long or sixteen is None or from_bar in sixteen)]
+        if offered:                              # after a roll something else first, after something else a roll: unlike
+            rolled = offered[-1]["build"]["kind"] in _ROLLS
+            order.sort(key=lambda x: ((x in buildups.QUIET) != second, (x in _ROLLS) == rolled))
         late = {"later": True} if k >= 2 else {}
         tried: list[tuple] = []                                   # (how many faults, when, kind, built, said)
         calls = [0]

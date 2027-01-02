@@ -470,3 +470,11 @@ def test_the_trials_of_one_place_are_capped_so_that_a_call_stays_quick(monkeypat
     studio(monkeypatch, rules=faults)
     offered, _, _ = fit.offers(a_song(), 17, 5, style="house", voice_line=[17, 19], builds=[(17, 8, 5, None), (77, 12, 46, None)])
     assert len(offered) == 2 and all(o["fault"] for o in offered) and len(tried) <= 2 * fit.MOST_TRIALS
+
+
+def test_after_a_roll_a_kind_of_another_family_is_tried_first():
+    """A place that has time for one trial must get one that sounds unlike its neighbour."""
+    offered, _ = fit.pick(build, refuses(), ["toms", "snare", "riff", "swell"], from_bars=(33, 73))
+    assert [o["build"]["kind"] for o in offered] == ["toms", "riff"]
+    offered, _ = fit.pick(build, refuses(), ["riff", "swell", "toms"], from_bars=(33, 73))
+    assert [o["build"]["kind"] for o in offered] == ["riff", "toms"]
