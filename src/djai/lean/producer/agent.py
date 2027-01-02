@@ -919,10 +919,7 @@ class _Room:
 
     def lines_heard(self, s: dict) -> bool:
         """Whether a score keeps enough of the song's lines: a check that needs no render."""
-        if not self.order:
-            return True
-        missing, many = working_order.lines_kept(written_out(s, self.material), self.material)
-        return not many or many - len(missing) >= working_order.KEEP * many
+        return not self.order or working_order.kept_enough(written_out(s, self.material), self.material)
 
     def finish(self, best: dict, steps: dict) -> dict | None:
         """The full loop of the engineer on the kept score, once: his version in ``out/final`` and whether it is taken."""
