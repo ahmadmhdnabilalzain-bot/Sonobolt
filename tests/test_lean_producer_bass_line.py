@@ -722,3 +722,19 @@ def test_the_store_on_disk_gives_the_same_score_to_another_process(monkeypatch, 
     monkeypatch.setenv("DJAI_PRODUCER_CACHE", "off")
     without = json.dumps(bass_line.written_out(remix(song(), bass_line=True), song()))
     assert first == again == without and calls == [1, 1]
+
+
+def test_the_measuring_render_masters_in_two_rounds_and_puts_the_number_back(monkeypatch):
+    from djai.lean.producer import agent, render, render_loud
+
+    seen, was = [], render_loud.ROUNDS
+
+    def fails(score, material):
+        seen.append(render_loud.ROUNDS)
+        raise RuntimeError("no")
+
+    monkeypatch.setattr(agent, "written_out", lambda score, material: score)
+    monkeypatch.setattr(render, "render", fails)
+    with pytest.raises(RuntimeError):
+        bass_line._render({}, None)
+    assert seen == [2] and render_loud.ROUNDS == was > 2
