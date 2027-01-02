@@ -617,6 +617,18 @@ def figures(score: dict, got: dict, rendered) -> dict:
                                      if b["kind"] == "build" and d["kind"] == "drop")}
 
 
+def _plain(value):
+    return value.tolist() if isinstance(value, (np.ndarray, np.generic)) else sorted(value)
+
+
+def measured(score: dict, material, rendered) -> dict:
+    """What the loop reads of a full render of exactly ``score``, as plain JSON: ``mend(..., first=this)`` then starts
+    from it and does not render that score again."""
+    got = standards.measure(score, rendered)
+    got["five"] = figures(score, got, rendered)
+    return {"score": score, "got": json.loads(json.dumps(got, default=_plain))}
+
+
 def worse(before: dict, after: dict) -> str:
     """What a step would cost: the figures that got worse by more than their margin, and by how much; "" where none did."""
     told = []
@@ -952,7 +964,7 @@ def _hurt(moves: list, first_attack: dict, got: dict) -> set:
             and now.get(key[1], -99.0) < first_attack[key[1]] - SOFTEN_ATTACK_LOST_DB}
 
 
-def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) -> dict:
+def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, first: dict | None = None) -> dict:
     """``{"score", "notes", "faults", "weights", "report"}``: the best score found, what was changed and why, what is
     still off, and the fault weight after each render that was kept. ``render_it``: ``render.render`` or a stand-in."""
 
@@ -972,7 +984,16 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
     if (asked := _lufs(score)) > aim:
         score.setdefault("master", {})["lufs"] = aim
         cleaned = [*cleaned, f"master lufs {asked:g} -> {aim:g}: the loudness rule asks no more than this, whatever a score or a style says"]
-    got, faults, rendered = look(score)
+    def under(faults):                                   # under the drums, or over the far edge: ``lead_level`` does both
+        return any(f["id"] == "lead_over_drums" and f.get("leader") == "lead" for f in faults)
+
+    # a render already measured (``measured``) is taken for the first where it is of this very score and the tune does not
+    # lie under the drums (``lead_level`` reads the audio itself)
+    if first and first.get("score") == score and not under(standards.judge(score, first["got"])):
+        got, rendered = first["got"], None
+        faults = standards.judge(score, got)
+    else:
+        got, faults, rendered = look(score)
     weights, told = [standards.penalty(faults)], list(cleaned)
     start_got = got
     start, first_faults, history = copy.deepcopy(score), faults, [score]      # to keep the style's balance at the end
@@ -991,9 +1012,6 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
     trials = rounds - 1 - (1 if rounds >= 5 else 0)   # the last rounds are kept for the limiter's cap and the build's step
     lead = []
     # where a tune lies under the drums, the lead's order: the drum peaks first, the tune second (``lead_level``), loudness last
-    def under(faults):                                   # under the drums, or over the far edge: ``lead_level`` does both
-        return any(f["id"] == "lead_over_drums" and f.get("leader") == "lead" for f in faults)
-
     if under(faults) and used < trials and (peaks := [m for m in propose(score, faults, got) if _kind(m[0]) in PEAKS]
                                             + uncover(score, faults, got)):
         used += 1
@@ -1176,7 +1194,7 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
     if told:
         score = copy.deepcopy(score)
         score.setdefault("master", {})["why"] = "; ".join(told)
-    return {"score": score, "notes": told, "faults": faults, "weights": weights, "report": report, "rendered": rendered, "measured": got,
+    return {"score": score, "notes": told, "faults": faults, "weights": weights, "report": report, "rendered": rendered, "measured": got, "before": start_got,
             "lead": lead}
 
 
@@ -1256,20 +1274,12 @@ def next_hand(score: dict, faults: list, got: dict | None = None) -> list[dict]:
     return out
 
 
-def mend(score: dict, material, *, rounds: int = MEND_ROUNDS, render_it=render) -> dict:
+def mend(score: dict, material, *, rounds: int = MEND_ROUNDS, render_it=render, first: dict | None = None) -> dict:
     """The loop as one call, for any score: ``{"score", "table", "unmet", "remarks", "notes", "report", "next"}``. ``table``: every
     mark before and after; ``unmet``: one plain line for each mark it could not meet; ``remarks``: what is only an aim and
-    was missed, with its cause; ``score``: the mended one."""
-    first = []
-
-    def watched(s, m):
-        rendered = render_it(s, m)
-        if not first:
-            first.append(summary(standards.measure(s, rendered)))
-        return rendered
-
-    got = improve(score, material, rounds=min(rounds, MEND_ROUNDS), render_it=watched)
-    rows = table(first[0], summary(got["measured"]))
+    was missed, with its cause; ``score``: the mended one. ``first``: ``measured`` of a render of ``score`` already made."""
+    got = improve(score, material, rounds=min(rounds, MEND_ROUNDS), render_it=render_it, first=first)
+    rows = table(summary(got["before"]), summary(got["measured"]))
     held = got["measured"]["master"]
     unmet = [f"not met: {r['mark']} is {r['after']} (asked {r['asked']}); the moves a score can make did not get there" for r in rows
              if r["met"] is False]

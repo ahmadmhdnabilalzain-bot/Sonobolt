@@ -1,6 +1,7 @@
 """The standards desk and the engineer's loop: every target has a range, a source and a sureness; a made fault is named
 with its trouble word; a move is kept only when the render comes out better, and it is written down."""
 import copy
+import json
 import types
 
 import numpy as np
@@ -1319,3 +1320,23 @@ def test_a_take_that_runs_over_the_section_s_border_is_not_cut_for_it():
 def test_the_singer_who_holds_little_of_it_is_left_alone():
     _, narrowed, _ = _mono_case([{"take": [1, 5], "at": 11}], voice_side=0.2)
     assert list(narrowed) == ["pad in build 2"] or list(narrowed) == ["pad"]
+
+
+def test_a_render_already_measured_is_not_made_again():
+    material = _material(harsh_db=12.0)
+    seen: list = []
+
+    def counted(s, m):
+        seen.append(1)
+        return _desk(s, m)
+
+    plain = engineer.mend(copy.deepcopy(SCORE), material, render_it=counted)
+    renders = len(seen)
+    first = json.loads(json.dumps(engineer.measured(copy.deepcopy(SCORE), material, _desk(copy.deepcopy(SCORE), material))))
+    seen.clear()
+    reused = engineer.mend(copy.deepcopy(SCORE), material, render_it=counted, first=first)
+    assert len(seen) == renders - 1
+    assert reused["score"] == plain["score"] and reused["table"] == plain["table"] and reused["unmet"] == plain["unmet"]
+    seen.clear()
+    engineer.mend(copy.deepcopy(SCORE) | {"bpm": 125}, material, render_it=counted, first=first)
+    assert len(seen) == renders, "another score: rendered afresh"
