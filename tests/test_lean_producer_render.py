@@ -602,7 +602,7 @@ def test_the_verses_keep_their_peak_over_average_through_the_master(only_master,
     for row in got.report["master"]["sections"]:
         before, after = row["peak_over_average_db"]
         if row["kind"] == "verse":
-            assert after == pytest.approx(before, abs=1.0)
+            assert after >= min(before - 1.0, 11.0) - 0.1                  # 1 dB, or more while it keeps 11 (DJAI-713)
         bars = [got.mix[got.at(n):got.at(n + 1)] for n in range(row["from"], row["to"])]          # the middle bar speaks
         assert after == pytest.approx(np.median([20 * np.log10(np.abs(x).max() / rms(x)) for x in bars]), abs=0.1)
 
@@ -1088,3 +1088,63 @@ def test_a_mix_that_came_in_under_the_attack_floor_loses_nothing_more():
     assert renderer.levels._least_attack(7.4) == renderer.levels.LEAST_ATTACK_DB == 5.0
     assert renderer.levels._least_attack(5.0) == 5.0
     assert renderer.levels._least_attack(3.2) == 3.2
+
+
+def test_the_masters_own_attack_floor_takes_nothing_from_a_mix_that_came_in_under_it():
+    """The lead's decision (DJAI-713), in the master as in the section rounds: the lower of 5 dB and what went in."""
+    from djai.lean.producer import devices_master as dm
+
+    rate = 44100                                                   # the gate's kick finder reads at this rate
+    t = np.arange(int(0.12 * rate)) / rate
+    thump = (np.sin(2 * np.pi * 60 * t) * np.exp(-t / 0.04))[:, None]
+
+    def mix(strength):
+        x = np.random.default_rng(2).standard_normal((rate * 12, 2)) * 0.02
+        for k in range(0, len(x) - len(t), rate // 2):
+            x[k:k + len(t)] += strength * thump
+        return x / np.abs(x).max()
+
+    soft, hard = (dm._Hits(mix(strength), 18.0, 9.0, 5.0, rate) for strength in (0.03, 1.0))
+    assert 0 < soft.before < 5.0 and soft.attack_floor == soft.before
+    assert hard.before > 5.0 and hard.attack_floor == 5.0
+
+
+def test_what_the_studio_writes_into_a_songs_folder_does_not_make_it_another_song(tmp_path):
+    """The takes' readings are written during a run: with them in the song's name, every kept track was lost mid-run."""
+    (tmp_path / "song.json").write_text("{}")
+    (tmp_path / "vocals.npy").write_bytes(b"x" * 10)
+    material = types.SimpleNamespace(folder=tmp_path, bpm=120.0)
+    before = renderer._identity(material)
+    (tmp_path / "takes.json").write_text('{"read": {}}')
+    (tmp_path / "producer.json").write_text("{}")
+    assert renderer._identity(material) == before
+    (tmp_path / "words.json").write_text("[]")                          # a file of the song's own does
+    assert renderer._identity(material) != before
+
+
+def test_a_quiet_section_may_lose_more_than_a_db_while_it_keeps_eleven(monkeypatch):
+    """The lead's rule (DJAI-713): a verse that went in spiky does not hold a finished song down; a drop's floor still does."""
+    from djai.lean.producer import render_loud as loud
+
+    sections = [{"kind": "verse", "from": 1, "to": 9}, {"kind": "drop", "from": 9, "to": 17}]
+    gone_in, out = np.zeros((4, 2)), np.ones((4, 2))
+    read = {}
+    monkeypatch.setattr(loud, "_peak_over_average", lambda x, clock, s: read[s["kind"]][int(x[0, 0])])
+    monkeypatch.setattr(loud, "_attack", lambda x, clock, s: 9.0)
+
+    def spare(verse, drop=(16.0, 15.5)):
+        read.update(verse=verse, drop=drop)
+        return loud._spare(gone_in, out, None, sections)
+
+    assert spare((15.0, 13.5))["a quiet section"] == pytest.approx(2.5)        # lost 1.5, keeps 13.5: it holds nothing
+    assert spare((11.5, 10.4))["a quiet section"] == pytest.approx(-0.1)       # lost 1.1 and under 11: it holds
+    assert spare((10.0, 9.4))["a quiet section"] == pytest.approx(0.4)         # came in under 11: 1 dB, as before
+    got = spare((15.0, 13.5), drop=(9.5, 8.4))
+    assert min(got, key=got.get) == "peak over average" and got["peak over average"] < 0
+
+
+def test_the_master_says_nothing_of_a_quiet_section_that_keeps_eleven():
+    from djai.lean.producer import render_loud as loud
+
+    assert loud._quiet_spare(15.4, 11.2) >= -0.1                               # 4.2 dB lost, 11.2 kept: silent
+    assert loud._quiet_spare(11.5, 10.2) < -0.1

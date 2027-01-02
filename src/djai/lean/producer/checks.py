@@ -995,6 +995,8 @@ def _hook_places(r: _Remix) -> list[tuple[float, float, str]]:
     carried = ("melody", "music") if getattr(tune, "part", "voice") in ("melody", "music") else (*VOICE_PARTS, "melody", "music")
     figure = r.material.tunes.get("riff")                       # the instrument's figure, played from the recording, is the song's hook too
     figured = [] if figure is None else [(float(w), float(w) + figure.bars) for w in (figure.where or [getattr(figure, "from")])]
+    places = getattr(r.material, "hook_places", None)            # and where the song's instruments stand alone, for a lead
+    alone = [] if places is None else [(float(a), float(b)) for a, b, *_ in places("record") if (float(a), float(b)) not in figured]
     out = []
     for t in r.score.get("tracks") or []:
         for p in t.get("play") or []:
@@ -1002,7 +1004,8 @@ def _hook_places(r: _Remix) -> list[tuple[float, float, str]]:
                 out.append((p["from"], p["to"], t["name"]))
             elif "take" in p and t.get("part") in (*carried, "melody", "music"):
                 (a, b), stretch = p["take"], p.get("stretch", 1)
-                for x, y in (spans if t["part"] in carried else []) + (figured if t["part"] in ("melody", "music") else []):
+                played = figured + (alone if alone and r.role(t) == "lead" else [])    # a role is asked only for those
+                for x, y in (spans if t["part"] in carried else []) + (played if t["part"] in ("melody", "music") else []):
                     lo, hi = max(a, x), min(b, y)
                     if hi - lo >= min(2.0, (y - x) / 2):
                         out.append((p["at"] + (lo - a) * stretch, p["at"] + (hi - a) * stretch, t["name"]))
@@ -1742,6 +1745,14 @@ def _the_songs_own(score: dict, material, bar: float, pc: int, cache: dict) -> b
     return bool(heard[(pc - moved) % 12] >= THERE_SHARE * heard.sum() > 0)
 
 
+def key_pcs(material, move: float = 0, signature=render_parts.signature) -> set | None:
+    """The pitch classes of the song's key moved ``move`` semitones (a minor key with its raised seventh); None for a maqam
+    or where no key is read. The notes here and the draft's chords are held against these."""
+    if getattr(material, "maqam", None) or (sig := signature(getattr(material, "key", None))) is None:
+        return None
+    return {(sig + move + s) % 12 for s in (*MAJOR_STEPS, *([8] if "min" in material.key.lower() else []))}
+
+
 def key_reading(score: dict, material, studio=None, move: float | None = None) -> dict | None:
     """The one reading of the new pitched notes against the song's key, for the delivery and the score check alike; None where
     the key is not read or the song is in a maqam. ``studio``: the delivery's (left out, the renderer's own); ``move``: how far
@@ -1753,7 +1764,7 @@ def key_reading(score: dict, material, studio=None, move: float | None = None) -
     from .delivery import NOTES_IN_KEY          # the limit the delivery refuses by
 
     signature = studio.signature if studio else render_parts.signature
-    if getattr(material, "maqam", None) or (sig := signature(getattr(material, "key", None))) is None:
+    if key_pcs(material, 0, signature) is None:
         return None
     notes_of = studio.notes_of if studio else render_parts.notes_of
     sounds = studio.sounds() if studio else sound_registry.sounds()
@@ -1762,7 +1773,7 @@ def key_reading(score: dict, material, studio=None, move: float | None = None) -
         moves = sorted({p.get("pitch", 0) for t in score["tracks"] if t.get("part") in VOICE_PARTS for p in t.get("play") or []
                         if "take" in p}, key=abs)
         move = moves[0] if moves else 0
-    scale = {(sig + move + s) % 12 for s in (*MAJOR_STEPS, *([8] if "min" in material.key.lower() else []))}
+    scale = key_pcs(material, move, signature)
     bar_s, cache, notes = 240.0 / float(score["bpm"]), {}, []
     for track in score["tracks"]:
         sound = sounds.get(track.get("sound"))
@@ -2295,7 +2306,10 @@ def _kick_sound(r: _Remix) -> Line:
             doubts.append(f"the bass sounds half a tone from it under {clash} of the {with_bass} kicks with a bass note")
     body = {ms: float(np.median(v)) if (v := [c[ms] for c in curves if c.get(ms) is not None]) else None for ms in (curves[0] if curves else ())}
     _, thin = kick_choice.judge_body(body, str(r.score.get("style")))                          # there is no fault in it
-    doubts += [thin] if thin else []
+    if thin:            # what to write on the track, measured on that kick
+        cure = next((c for x in r.tracks(lambda x: "sound" in x and r.role(x) == "kick")
+                     if (c := kick_choice.body_cure(x["sound"], x.get("values"), r.bpm))), None)
+        doubts.append(f"{thin}; {cure}" if cure else thin)
     later = ", ".join(f"{-v:.0f} dB at {ms} ms" for ms, v in body.items() if v is not None)
     least = kick_choice.MIN_CLICK_DB.get(style, -31.0)
     if m["click_db"] < least - 3:
@@ -3259,7 +3273,10 @@ def report(score: dict, material, file=None, rendered=None) -> tuple[list[Line],
     if sound is None:
         sound = _as_rate(rendered.mix, rate, gate.RATE)
     drops = gate.drops_of(score)
-    rules, _ = gate.judge(sound, bpm=score["bpm"], drop=drops, style=score.get("style"), ours=True, scored=True)
+    from . import bass_line          # deferred, as the gate reads it
+
+    rules, _ = gate.judge(sound, bpm=score["bpm"], drop=drops, style=score.get("style"), ours=True, scored=True,
+                          kicks=bass_line.kick_seconds(score))
     lines += [Line("gate " + x.name, _OF_GATE[x.verdict], None, f"{x.value} [allowed: {x.allowed}]" + (f" {x.note}" if x.note else "")) for x in rules]
     lines.append(_drops_confirmed(sound, score["bpm"], drops))
     lines.sort(key=lambda x: _ORDER.index(x.state))

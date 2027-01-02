@@ -1271,6 +1271,20 @@ def test_a_kick_without_click_or_off_the_released_notes_is_a_fault_and_one_witho
     assert got.state == state and said in got.text, got
 
 
+def test_a_thin_kick_s_remark_names_the_cure_measured_on_that_kick(monkeypatch):
+    asked = []
+
+    def cure(name, values, bpm):
+        asked.append((name, bpm))
+        return 'write "sustain": 0.7: 100 ms then reads -4 dB'
+
+    monkeypatch.setattr(checks.kick_choice, "body_cure", cure)
+    score = {**_score(), "style": "club"}           # only a four-on-the-floor style asks for a full kick
+    got = lines(score, ("kick_sound",), edit=_other_kick(monkeypatch, tail_s=0.025))["kick_sound"]
+    assert got.state == "unsure" and 'thin at 100 ms' in got.text and 'write "sustain": 0.7: 100 ms then reads -4 dB' in got.text, got
+    assert asked and asked[0][0].startswith(("kit.", "kick.")) and asked[0][1] == _score()["bpm"]
+
+
 def _built() -> dict:
     """The remix with an 8-bar build that keeps its beat and takes the lows away (``_lows_leave``)."""
     score = _score()
@@ -2334,11 +2348,11 @@ def test_a_dance_style_may_hold_as_much_50_and_63_hz_as_the_released_remixes():
               3200: -26.3, 4032: -25.6}                  # the releases' 5 % point, where it lies under the edge in use
     at = {round(c): k for k, c in enumerate(passage.CENTRES)}
     assert set(floors) <= set(at)
-    for style in ("club", "house", "afro_house", "future_rave", "amapiano"):
+    for style in ("club", "house", "afro_house", "future_rave", "amapiano", "reggaeton"):
         dance_low, dance_high = standards.third_range(style)
         assert dance_high[:2] == [-4.1, -2.8] and dance_high[2:] == high[2:], style
         assert dance_low == [min(low[k], floors.get(hz, low[k])) for hz, k in at.items()] and dance_low != low, style
-    assert standards.third_range("reggaeton") == standards.third_range("standin") == (low, high)
+    assert standards.third_range("standin") == (low, high)
 
     thirds = [(a + b) / 2 for a, b in zip(low, high)]
     thirds[1] = -4.0                                               # 63 Hz: a released remix holds it, a pop record does not
@@ -2380,6 +2394,18 @@ def test_a_signal_lets_its_spectrum_go_and_the_energy_lines_their_copies():
     assert not {"beat", "beat_original", "original"} & set(remix.__dict__) and "beat" not in remix._groups
     got = checks.check(render(score), score, MATERIAL, only=("energy_hits", "energy_sections", "energy_curve", "tone"))
     assert all(x.state != "fault" or "stopped" not in x.text for x in got), got
+
+
+def test_a_lead_take_where_the_instruments_stand_alone_is_the_hook():
+    material = SimpleNamespace(**{**vars(MATERIAL), "hook_places": lambda use: [(13.0, 17.0, "music")]})
+    score = _score()
+    _named(score, "voice")["play"] = [{"take": [5, 9], "at": 9}]                   # no sung hook anywhere
+    _named(score, "hook")["play"] = []
+    score["tracks"].append({"name": "riff", "part": "music", "role": "lead", "play": [{"take": [13, 17], "at": 9}, {"take": [13, 17], "at": 33}]})
+    got = lines(score, ("hook",), material=material)["hook"]
+    assert got.state == "ok" and got.bar == 9, got
+    score["tracks"][-1]["role"] = "song"                                           # under the singer it stays what it was
+    assert lines(score, ("hook",), material=material)["hook"].state != "ok"
 
 
 def _long_mix_in(without: tuple[int, ...]) -> dict:

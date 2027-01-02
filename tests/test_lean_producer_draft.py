@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from test_lean_producer_checks import _keyed
 from djai.lean.producer import agent, draft, engineer, material as material_module, forms, gate, hook_part, instrument_fit, score as scores, sound_registry, style_rules, styles
 
 FORM = "built drops"
@@ -499,6 +500,26 @@ def test_the_first_mix_writes_the_level_tool_s_answer_into_the_draft(monkeypatch
     assert any("no such track" in x["why"] for x in said.not_known)
 
 
+def test_the_lead_is_read_again_after_the_chord_part_went_in(monkeypatch):
+    """The draft's last step aims over the floor, and reads the lead again where something was put in after it."""
+    made, aims = [], []
+    up = {"fault": False, "say": "up", "from": 1, "to": 9,
+          "moves": [{"track": "kick", "level_db": 1.0, "step": "level"}, {"track": "kick", "bell": {"hz": 2000.0, "db": -1.0, "q": 1.0}, "step": "level"}]}
+    monkeypatch.setattr(draft.bass_line, "levelled", lambda score, material, **more: (score, []))
+    monkeypatch.setattr(draft.render, "render", lambda score, material: made.append(score) or SimpleNamespace(tracks={}))
+    monkeypatch.setattr(draft.lead_level, "for_render",
+                        lambda score, rendered, material=None, **more: aims.append(more.get("aim")) or [up])
+    monkeypatch.setattr(draft.chord_body, "for_render", lambda short, made_, material, like=None: [
+        {"move": {"track": "kick"}, "say": "chords up", "from": 1, "to": 9}])
+    monkeypatch.setattr(draft.chord_body, "apply", lambda score, answer: score)
+    said, score = draft._Said(), drafted()["score"]
+    said.tracks = score["tracks"]
+    draft._drop_mix(said, song(), score, score, drops(score)[0], None)
+    assert len(made) == 2 and aims == [4.5, 4.5]
+    assert [x["tool"] for x in said.choices] == ["lead_level", "chord_body", "lead_level"]
+    assert [drops(score)[0]["from"], 2.0, "hold"] in track(score, "kick")["moves"]["level"]       # both raises, no second cut
+
+
 def test_a_first_mix_that_cannot_be_rendered_is_said(monkeypatch):
     def broken(score, material):
         raise RuntimeError("no audio here")
@@ -778,7 +799,7 @@ def test_the_first_mix_gives_a_drop_with_a_hole_the_chord_part_on_the_same_rende
     said.tracks = score["tracks"]
     draft._first_mix(said, song(), score)
     first = drops(score)[0]
-    assert len(renders) == len(drops(score)) and len(seen) == len(drops(score))
+    assert len(renders) == len(drops(score)) + 1 and len(seen) == len(drops(score))   # once more where a part went in, for the lead
     assert track(score, "chord body")["play"] == [{**added["play"][0], "from": first["from"], "to": first["from"] + 8}]
     assert [x["tool"] for x in said.choices] == ["chord_body"]
 
@@ -947,6 +968,43 @@ def test_a_chord_outside_the_key_read_once_is_taken_as_misread():
     assert material.chords != [] and ["Dbm"] == [c[1] for c in material.chords if c[1] == "Dbm"]     # the song's own is left
 
 
+def test_a_written_note_is_judged_where_it_sounds_and_left_out_when_not_heard_there():
+    """A build's pulse takes its chords from another place of the song: what is the song's own there may not be here."""
+    material = _keyed(sung={5: (62, 66, 69)}, chords=[[1, "Am"], [5, "D"]])          # F sharp is heard in song bar 5 only
+    clip = lambda at, *pitches: {"notes": [[1, 1, 16, x] for x in pitches], "bars": 1, "from": at, "to": at + 1}
+    score = {"bars": 32, "tracks": [
+        {"name": "song", "part": "melody", "play": [{"take": [1, 33], "at": 1}]},
+        {"name": "pulse", "sound": "keys.organ", "play": [clip(5, "D4", "F#4", "A4"), clip(9, "D4", "F#4", "A4"), clip(10, "F#4")]},
+        {"name": "kick", "sound": "hit.kick_house", "play": [clip(9, "F#2")]}]}
+    said = draft._Said()
+    draft._only_heard(said, material, score)
+    pulse = score["tracks"][1]["play"]
+    assert [[n[3] for n in p["notes"]] for p in pulse] == [["D4", "F#4", "A4"], ["D4", "A4"]]    # a clip left empty is gone
+    assert score["tracks"][2]["play"] == [clip(9, "F#2")]                                        # a drum is no note
+    assert said.choices[-1]["tracks"] == ["pulse"] and "2 notes" in said.choices[-1]["answer"]
+
+
+def test_a_chord_note_out_of_key_that_the_song_does_not_sound_is_not_written():
+    """Held chords, pads and build pulses are all written from these: an open fifth where the third is out and unheard."""
+    said = draft._Said()
+    material = _keyed(chords=[[1, "Am"], [5, "D"], [9, "Am6"], [13, "E/F#"], [15, "G7"], [17, "Am"]])
+    got = draft._in_key(said, material)
+    assert got.chords == [[1, "Am"], [5, "D5"], [9, "Am"], [13, "E"], [15, "G7"], [17, "Am"]]
+    assert material.chords[1] == [5, "D"]                                              # the song's own reading is left
+    assert any("D5 for D" in c["answer"] for c in said.choices)
+
+
+def test_a_chord_note_out_of_key_stays_in_the_bars_the_song_really_sounds_it():
+    material = _keyed(sung={5: (62, 66, 69), 6: (62, 66, 69)}, chords=[[1, "Am"], [5, "D"], [9, "Am"]])
+    got = draft._in_key(draft._Said(), material)
+    assert got.chords == [[1, "Am"], [5, "D"], [7, "D5"], [9, "Am"]]
+
+
+def test_chords_are_left_where_no_twelve_note_key_is_read():
+    material = _keyed(chords=[[1, "D"]], maqam="bayati")
+    assert draft._in_key(draft._Said(), material).chords == [[1, "D"]]
+
+
 def test_a_chord_outside_the_key_that_the_song_holds_is_kept():
     material = song()
     material.chords = [[b, "Dbm" if 9 <= b < 41 else name] for b, name in material.chords]
@@ -1029,3 +1087,34 @@ def test_a_drum_row_that_names_a_level_plays_at_it(monkeypatch):
     score = drafted()["score"]
     assert track(score, "clap")["level"] == -4.0
     assert "level" not in track(score, "kick") or track(score, "kick")["level"] != -4.0
+
+
+# ---- the draft's own end: its studio's rules over what it hands out (the lead, 2 January 2027) -----------------------------------
+
+def test_what_the_first_mix_adds_against_the_style_s_rules_is_said_and_handed_out_with_the_score(monkeypatch):
+    def spoil(said, material, score):                   # a first mix adds layers after the rules were asked
+        hook = next(t for t in score["tracks"] if t["name"] == "hook")
+        score["tracks"].append({"name": "hook rough", "part": hook["part"], "role": "lead", "level": 0.0,
+                                "strip": [{"kind": "saturation", "drive_db": 12}], "play": [dict(p) for p in hook["play"]]})
+
+    monkeypatch.setattr(draft, "MIX", spoil)
+    got = drafted(asked="the test")
+    assert any("hook rough" in x and "saturation" in x for x in got["broken"])
+    assert any(x["tool"] == "style_rules" and "hook rough" in x["why"] for x in got["not_known"])
+    assert "hook rough" in draft.told(got)
+
+
+def test_what_the_draft_lays_of_the_song_s_music_is_read_as_it_is_laid():
+    """After the edges are on the grid: the check reads the take that is written, not the pieces it was judged in."""
+    material = song()
+    material.take_drums = lambda part, a, b, highpass=None: {"state": "ok" if (highpass or 0) >= 180 else "fault"}
+    said = draft._Said()
+    under = {"name": "break 1", "kind": "break", "from": 41, "to": 49, "plays": ["song"], "takes": [{"part": "music", "take": [25, 33], "at": 41}]}
+    draft._takes(said, {"sections": [under]}, material)
+    assert [(t["name"], t["strip"]) for t in said.tracks] == [("song under him above 180 Hz", [{"kind": "eq", "highpass": 180}])]
+    material.take_drums = lambda part, a, b, highpass=None: {"state": "fault"}
+    material.old_hits = lambda a, b, part="voice": []
+    said = draft._Said()
+    draft._takes(said, {"sections": [under]}, material)
+    assert not said.tracks and [x["why"] for x in said.not_known] == [
+        "song bars 25 to 33 of the song's music hold old drums under every high-pass: left out there"]

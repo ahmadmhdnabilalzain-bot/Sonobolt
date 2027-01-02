@@ -336,9 +336,19 @@ def test_in_a_mix_in_of_16_bars_or_more_the_low_end_enters_at_its_ninth_bar(monk
     assert 1 <= per_bar <= 2                                          # the thinnest pattern: enough to be a low end
 
 
-def test_the_shaker_takes_the_level_its_sound_asks_for(recorded):   # the shaker is a recording
+def test_the_shaker_takes_the_level_its_sound_asks_for(recorded):   # the shaker is a recording  # noqa: F811
     from test_lean_producer_draft import drafted
 
     got = drafted("amapiano", mix=lambda *a: None)
     shaker = next(t for t in got["score"]["tracks"] if t["name"] == "shaker")
     assert shaker["sound"] == "kit.amapiano_shaker" and shaker["level"] == -9      # the kit shaker is recorded 9 dB hot
+
+
+def test_the_pocket_phrase_keeps_out_of_the_drops():
+    """It rests before two kicks of four, so the level finder turned the whole log drum up over the kick (store song 95)."""
+    table = styles.style("amapiano")
+    drops = {s.energy for a in table.arrangements for s in a.sections if s.kind == "drop"}
+    for energy in sorted(drops):
+        assert "pop: chorus pocket" not in [c.name for c in table.patterns("bass", energy, "pop")], energy
+        assert table.patterns("bass", energy, "pop"), energy
+    assert "pop: chorus pocket" in [c.name for c in table.patterns("bass", 0.7, "pop")]          # a hook outside a drop keeps it

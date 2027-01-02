@@ -128,7 +128,8 @@ bpm = 126
 source = "seven released remixes, each bar matched with its original's singer by the lead (docs/research/producer/BUILDS-AND-DROPS.md); figures only, nothing listened"
 words = "Seen in 4 of the 7: the singer sings straight on, in the song's order, over the full beat of the first drop (8 to 30 bars there), and the second drop is played. DJ ways in and out of 16 bars of beat (theirs: 16 to 48)."
 sections = [
-  {job = "mix-in", bars = 16, energy = 0.5, plays = ["kick", "snare", "hats", "percussion"], voice = "none"},
+  {job = "mix-in", bars = 8, energy = 0.5, plays = ["kick", "snare", "hats", "percussion"], voice = "none"},
+  {job = "mix-in", bars = 8, energy = 0.55, plays = ["kick", "snare", "hats", "percussion", "bass"], voice = "none", new = "the bass comes in"},
   {job = "verse", bars = 16, energy = 0.35, plays = ["hats", "percussion", "bass", "song"], leaves = ["kick", "snare"], voice = "verses"},
   {job = "ride", bars = 8, energy = 0.65, plays = ["kick", "snare", "hats", "percussion", "bass", "song"], voice = "more"},
   {job = "build", bars = 8, energy = 0.6, build_kind = "snare", plays = ["snare", "song", "fx"], leaves = ["kick", "bass"], voice = "more", why = "no bass in the build: all seven take it out before a drop, 2 to 30 bars ahead, median 8", build = "the singer sings through it"},
@@ -136,7 +137,7 @@ sections = [
   {job = "break", bars = 16, energy = 0.3, plays = ["bass", "song", "fx"], leaves = ["kick"], voice = "verses", new = "the next words"},
   {job = "build", bars = 8, energy = 0.7, build_kind = "loop", plays = ["snare", "fx"], leaves = ["kick", "bass"], voice = "loop", why = "no bass in the build: all seven take it out before a drop, 2 to 30 bars ahead, median 8", build = "the line cut shorter and shorter", new = "unlike the first: the singer's line cut"},
   {job = "drop-hook", bars = 16, energy = 1.0, plays = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"], voice = "none", new = "no voice: the hook played"},
-  {job = "mix-out", bars = 16, energy = 0.5, plays = ["kick", "snare", "hats", "percussion"], voice = "none"},
+  {job = "mix-out", bars = 16, energy = 0.5, plays = ["kick", "snare", "hats", "percussion", "bass"], voice = "none"},
 ]
 
 [[forms]]
@@ -147,7 +148,8 @@ bpm = 126
 source = "seven released remixes, each bar matched with its original's singer by the lead (docs/research/producer/BUILDS-AND-DROPS.md); figures only, nothing listened"
 words = "11 of 18 drops have no voice for their first 6 or 7 bars, then one hook bar at bar 7 or 8; one release plays a drop as 8, one hook bar with the bass out, and 8 with a sung bar on every second bar, the same in both its drops. DJ ways in and out of 16 bars."
 sections = [
-  {job = "mix-in", bars = 16, energy = 0.5, plays = ["kick", "snare", "hats", "percussion"], voice = "none"},
+  {job = "mix-in", bars = 8, energy = 0.5, plays = ["kick", "snare", "hats", "percussion"], voice = "none"},
+  {job = "mix-in", bars = 8, energy = 0.55, plays = ["kick", "snare", "hats", "percussion", "bass"], voice = "none", new = "the bass comes in"},
   {job = "verse", bars = 16, energy = 0.35, plays = ["hats", "percussion", "bass", "song"], leaves = ["kick", "snare"], voice = "verses"},
   {job = "build", bars = 8, energy = 0.65, build_kind = "loop", plays = ["snare", "song", "fx"], leaves = ["kick", "bass"], voice = "loop", why = "no bass in the build: all seven take it out before a drop, 2 to 30 bars ahead, median 8", build = "the best line cut shorter and shorter"},
   {job = "drop-hook", bars = 8, energy = 0.95, plays = ["kick", "snare", "hats", "percussion", "bass", "lead", "fx"], voice = "hook-bar"},
@@ -158,7 +160,7 @@ sections = [
   {job = "drop-hook", bars = 8, energy = 0.95, plays = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"], voice = "hook-bar", new = "the song's chords come in under it"},
   {job = "turn", bars = 1, energy = 0.6, plays = ["kick", "snare", "lead"], voice = "hook-bar", why = "no bass: the one hook bar stands alone", new = "the turn into the last stretch"},
   {job = "drop-sung", bars = 8, energy = 1.0, plays = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead"], voice = "every-second", new = "the other chorus's bars"},
-  {job = "mix-out", bars = 16, energy = 0.5, plays = ["kick", "snare", "hats", "percussion"], voice = "none"},
+  {job = "mix-out", bars = 16, energy = 0.5, plays = ["kick", "snare", "hats", "percussion", "bass"], voice = "none"},
 ]
 
 [[forms]]

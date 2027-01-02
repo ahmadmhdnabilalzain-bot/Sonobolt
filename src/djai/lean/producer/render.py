@@ -26,7 +26,7 @@ import numpy as np
 
 from .. import SAMPLE_RATE
 from ..daw.devices import Pan
-from . import credits, devices, doubling, risers, sound_registry, styles, voice
+from . import credits, devices, doubling, risers, sound_registry, styles, take_clean, voice
 from . import render_loud as levels
 from . import render_mix as desk
 from . import score as sc
@@ -52,6 +52,7 @@ VOICE_PARTS = ("voice", "lead", "backing")
 
 CACHE = Cache(folder=folder())
 _GROOVES: dict = {}             # a song's drummer, read once
+OWN_RECORDS = ("producer.json", take_clean.KEPT)      # written into a song's folder during a run
 
 
 @dataclass
@@ -248,11 +249,12 @@ def _starts(job: Job) -> list[int]:
 
 
 def _identity(material) -> str:
-    """A song folder by its files (``producer.json`` is what the reading of them made); anything else by the object."""
+    """A song folder by its files; what the studio writes there itself (``producer.json``, the takes' readings) is not
+    part of the song. Anything else by the object."""
     where = getattr(material, "folder", None)
     if where and (Path(where) / "song.json").is_file():
         files = [(p.name, p.stat().st_size, p.stat().st_mtime_ns) for p in sorted(Path(where).iterdir())
-                 if p.suffix in (".npy", ".json") and p.name != "producer.json"]
+                 if p.suffix in (".npy", ".json") and p.name not in OWN_RECORDS]
         return f"{Path(where).resolve()} {material.bpm} {files}"
     return f"object {id(material)}"
 

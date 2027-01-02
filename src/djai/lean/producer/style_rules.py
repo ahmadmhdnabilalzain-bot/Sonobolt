@@ -153,12 +153,20 @@ def _bars(a: float, b: float) -> str:
     return f"bars {a:g} to {b:g}"
 
 
-def _of_hook(track: dict, play: dict, figure) -> bool:
-    """A take whose song bars are, for half of it or more, bars where the figure plays."""
-    if figure is None or "take" not in play or track.get("part") in (*VOICE_PARTS, "drums", None):
+def _of_hook(track: dict, score: dict, material, play: dict, figure) -> bool:
+    """A take whose song bars are, for half of it or more, bars where the figure plays or, on a lead track, bars where a
+    recording can lead (``material.hook_places("record")``: the song's instruments alone)."""
+    if "take" not in play or track.get("part") in (*VOICE_PARTS, "drums", None):
         return False
     a, b = play["take"]
-    return sum(_over(a, b, w, w + figure.bars) for w in figure.where) >= (b - a) / 2
+    spans = [] if figure is None else [(w, w + figure.bars) for w in figure.where]
+    places = getattr(material, "hook_places", None)
+    if places is not None and _role(track, score) == "lead":
+        spans += [(x, y) for x, y, *_ in places("record")]
+    covered, end = 0.0, a
+    for x, y in sorted(spans):
+        covered, end = covered + max(0.0, min(y, b) - max(x, end)), max(end, min(y, b))
+    return b > a and covered >= (b - a) / 2
 
 
 # ---------------------------------------------------------------- what leads a drop
@@ -242,7 +250,7 @@ def _drops(score: dict, material, rules: dict, balance: dict) -> list[str]:
     for s in drops:
         a, b = s["from"], s["to"]
         here = [t for t in score["tracks"] if _plays(t, a, b)]
-        records = [(t, p) for t in here for p in _plays(t, a, b) if _of_hook(t, p, figure)]
+        records = [(t, p) for t in here for p in _plays(t, a, b) if _of_hook(t, score, material, p, figure)]
         singer = any(_sings(t, score) for t in here)
         real = any(_real(t) and any("tune" in p or p.get("hook") == "lead" for p in _plays(t, a, b)) for t in here)
         synths = [t["name"] for t in here if "sound" in t and _part(t, score) is None and _role(t, score) == "lead" and not _real(t)]
@@ -363,6 +371,23 @@ def _build_layers(score: dict, most: int) -> list[str]:
     return out
 
 
+def _the_take_under(material, voice: dict, x: float, y: float) -> str:
+    """The very track that cures the singer standing bare from remix bar ``x`` to ``y``, written as the score holds it: the
+    song's instruments at the song bars they sing, where the material has a clean take of them; else "" (a pad then, whose
+    sound is the producer's choice)."""
+    play = next((p for p in voice["play"] if "take" in p and _over(*_span(p), x, y) > 1e-9), None)
+    part = next((p for p in OWN if p in material.parts), None)
+    if play is None or part is None or not hasattr(material, "clean_take"):
+        return ""
+    stretch = play.get("stretch", 1)
+    a = play["take"][0] + (x - play["at"]) / stretch
+    got = material.clean_take(part, a, a + (y - x) / stretch)
+    if not got:
+        return ""
+    take = {"take": [forms._tidy(got[0]), forms._tidy(got[1])], "at": forms._tidy(x), **({"stretch": stretch} if stretch != 1 else {})}
+    return f". Write: add {json.dumps({'name': 'song under him', 'part': part, 'play': [take]})}"
+
+
 def _under(score: dict, material, rules: dict, balance: dict) -> list[str]:
     out, levels = [], rules.get("under_singer_db")
     own = [t for t in score["tracks"] if _part(t, score) in OWN]
@@ -390,7 +415,7 @@ def _under(score: dict, material, rules: dict, balance: dict) -> list[str]:
             if not there and not any(_plays(t, x, y) and _on_song_chords(t, score, material, x, y) for t in new):
                 out.append(f"{_bars(x, y)}: the singer has none of the song's own instruments under them (a take of "
                            f"{' or '.join(p for p in OWN if p in material.parts)}, the same song bars as the voice; where none is clean, "
-                           "a pad on the song's chords)")
+                           f"a pad on the song's chords){_the_take_under(material, voice, x, y)}")
             for t in there:
                 diff = _level(voice, score, balance, x, y) - _level(t, score, balance, x, y)
                 if not low - NEVER_DB <= diff <= high + NEVER_DB:

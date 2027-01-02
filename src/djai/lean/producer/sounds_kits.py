@@ -107,9 +107,13 @@ def _clap(events: Sequence[Event], rate: int, values: dict, *, style: str) -> np
 
 
 def _top(events: Sequence[Event], rate: int, values: dict, *, piece: str, spec: str) -> np.ndarray:
+    struck: dict = {}           # a recording put on its strike: where it strikes is the same for every hit that plays it
+
     def stroke(e, nth):
-        x = M.onto_beat(np.asarray(_take(spec, nth, e.velocity, rate, False), np.float64), rate, 0.004)
-        return M.vary(x, values, rate, _seed(spec, nth))
+        take = _take(spec, nth, e.velocity, rate, False)
+        if (held := struck.get(id(take))) is None:          # the take is held with it, so that its id stays its own
+            held = struck[id(take)] = (take, M.onto_beat(np.asarray(take, np.float64), rate, 0.004))
+        return M.vary(held[1], values, rate, _seed(spec, nth))
 
     def hit(e):
         x = stroke(e, e.nth)
@@ -157,9 +161,9 @@ def _knob(low, high, default, words=""):
 for _style, (_words, _v, _rec) in K.KICKS.items():
     _add(_style, "kick", "kick", _words, partial(_kick, style=_style), {
         "tune": _knob(30, 90, _v["tune"], "Hz of the fundamental: the key's root or fifth"),
-        "length": _knob(0.12, 1.5, _v["length"], "seconds"),
+        "length": _knob(0.12, 1.5, K.usual_length(_style) if _style in K.HELD_ALWAYS else _v["length"], "seconds"),
         "punch": _knob(0, 1, _v["punch"]), "click": _knob(0, 1, _v["click"]), "drive": _knob(0, 1, _v["drive"], "density"),
-        "sustain": _knob(0, 1, 0, "the body held level before it falls"),
+        "sustain": _knob(0, 1, K.SUSTAIN[_style] if _style in K.HELD_ALWAYS else 0, "the body held level before it falls"),
         "harmonics": _knob(0, 1, _v["harmonics"], "body above the note, 100 to 300 Hz"),
         "dip_db": _knob(0, 9, K.DIP_DB.get(_style, 0.0), "taken from 150 to 500 Hz, where the kick crowds a tune"),
         "late_ms": _knob(0, 12, 0, "set late, to line up with the bass (kick_choice says)"),
