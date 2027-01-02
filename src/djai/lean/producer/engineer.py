@@ -450,6 +450,16 @@ def _soften_move(score: dict, faults: list, got: dict, add) -> None:
             f"highest peaks while {-f['level_db']:g} dB under the mix in {f['where']})", change)
 
 
+FLOORS = ("attack", "peak_over_average", "limiting", "true_peak")       # no gain elsewhere buys one of these
+
+
+def _floors_broken(before: list, after: list) -> list:
+    """The floors that ``after`` is past and ``before`` was not, or less far."""
+    was = {(f["id"], f["where"]): abs(f.get("off", 0.0)) for f in before if f["id"] in FLOORS and not f.get("remark")}
+    return [f for f in after if f["id"] in FLOORS and not f.get("remark") and f["severity"] > 0
+            and abs(f["off"]) > was.get((f["id"], f["where"]), 0.0) + 0.1]
+
+
 def _attack_of(got: dict) -> dict:
     """The least attack of each drum track's own hits over the drops."""
     out: dict = {}
@@ -653,9 +663,12 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
     weights, told = [standards.penalty(faults)], list(cleaned)
     used = 0
     first_attack, blocked = _attack_of(got), set()
+    calm = False                             # a round broke a floor: from then on no lift of the lead and no tone move
     trials = rounds - 1 - (1 if rounds >= 5 else 0)   # the last rounds are kept for the limiter's cap and the build's step
     while used < trials:
         moves = propose(score, faults, got | {"soften_blocked": blocked})
+        if calm:
+            moves = [m for m in moves if not (isinstance(m[0], tuple) and m[0][0] in ("lead", "tone"))]
         if not moves:
             break
         # all at once; if that is no better, the tone and balance without the loudness moves (or the heaviest alone); then stop
@@ -674,6 +687,13 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
             if hurt:                          # softening took its hits: not that track, and the round is proposed anew
                 blocked |= hurt
                 break
+            broken = _floors_broken(faults, new_faults)
+            if broken:
+                if not calm:                  # proposed anew, without what lifts and colours
+                    calm = True
+                    told += [f"not kept: a round that would have broken a floor ({', '.join(sorted({f['id'] for f in broken}))})"]
+                    break
+                continue
             weight = standards.penalty(new_faults)
             if weight <= weights[-1] - BETTER:
                 score, got, faults, rendered = changed, new_got, new_faults, new_rendered
@@ -754,7 +774,8 @@ def mend(score: dict, material, *, rounds: int = MEND_ROUNDS, render_it=render) 
     cause = (f"the master holds it back: {held['said']}" if held.get("reached") is False and held.get("said")
              else "no move a score can make brought it up within the floors")
     remarks = [f"remark: {r['mark']} is {r['after']} (aimed {r['asked']}); {cause}" for r in rows if r["met"] == "remark"]
-    remarks += [f"remark: {a['say']}" for a in got["measured"].get("lead_answers", {}).values() if a["thin"]]
+    under_drums = {f["where"] for f in got["faults"] if f["id"] == "lead_over_drums"}        # the desk's reading decides
+    remarks += [f"remark: {a['say']}" for name, a in got["measured"].get("lead_answers", {}).items() if a["thin"] and name in under_drums]
     unmet += ["not measured: the score has no drop" for _ in [0] if all(r["met"] is None for r in rows)]
     loudest = [p["lufs"] for p in got["measured"]["passages"] if p["kind"] == "drop"]
     if loudest:

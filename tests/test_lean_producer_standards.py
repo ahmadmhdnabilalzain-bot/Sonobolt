@@ -615,3 +615,27 @@ def test_the_build_step_holds_on_a_rendered_mix(monkeypatch, build_level):
     after, _ = step(lowered)
     assert said and after == pytest.approx(3.0, abs=0.25), (before, after, said)
     assert lowered["sections"][0]["level"] < (build_level or 0.0) and "level" not in lowered["sections"][1]
+
+
+def test_a_round_that_breaks_a_floor_is_not_kept_however_much_else_it_gains(monkeypatch):
+    """A lift that cures the tone and dulls the hits under their floor: the floor wins, the other moves are still tried."""
+    def judge(score, got):
+        marks = score.get("marks", [])
+        out = [{"id": "tone", "where": "drop", "severity": 1.0 if "lift" in marks else 9.0},
+               {"id": "slope", "where": "drop", "severity": 0.0 if "shelf" in marks else 1.0}]
+        if "lift" in marks:
+            out.append({"id": "attack", "where": "drop", "severity": 2.0, "off": -1.7})
+        return out
+
+    def move(key, mark):
+        return (key, 1.0, mark, lambda s: s.setdefault("marks", []).append(mark))
+
+    monkeypatch.setattr(standards, "measure", lambda s, rendered: {"passages": [], "master": {}})
+    monkeypatch.setattr(standards, "judge", judge)
+    monkeypatch.setattr(standards, "line", lambda f: f["id"])
+    monkeypatch.setattr(standards, "notes", lambda got: [])
+    monkeypatch.setattr(engineer, "_lead_answers", lambda *a: {})
+    monkeypatch.setattr(engineer, "propose", lambda s, faults, got: [move(("lead", "drop"), "lift"), move(("slope", "hat"), "shelf")]
+                        if "shelf" not in s.get("marks", []) else [])
+    got = engineer.improve({"tracks": [], "sections": []}, None, rounds=6, render_it=lambda s, m: None)
+    assert got["score"]["marks"] == ["shelf"], got["report"]
