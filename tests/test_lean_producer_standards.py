@@ -1525,3 +1525,24 @@ def test_a_singer_far_over_the_drums_is_brought_down_while_his_words_stay_clear(
     monkeypatch.setattr(engineer, "figures", lambda score, got, rendered: {"singer clarity": clear if score.get("capped") else 0.8})
     got = engineer.improve(copy.deepcopy(SCORE), _material(harsh_db=12.0), render_it=_desk)
     assert got["score"].get("capped", False) is kept, got["notes"]
+
+
+def test_a_mend_that_was_killed_goes_on_from_what_it_had_read(tmp_path):
+    material, seen = _material(harsh_db=12.0), []
+
+    def counted(s, m):
+        seen.append(1)
+        return _desk(s, m)
+
+    first = engineer.mend(copy.deepcopy(SCORE), material, render_it=counted, kept=tmp_path)
+    renders = len(seen)
+    assert renders > 1 and len(list(tmp_path.glob("*.json"))) >= 1
+    seen.clear()
+    again = engineer.mend(copy.deepcopy(SCORE), material, render_it=counted, kept=tmp_path)
+    assert again["score"] == first["score"] and again["notes"] == first["notes"] and again["table"] == first["table"]
+    assert len(seen) <= 1, "only what has to hear the audio"
+    for file in sorted(tmp_path.glob("*.json"))[1:]:                   # killed half way: the rest is rendered as before
+        file.unlink()
+    seen.clear()
+    assert engineer.mend(copy.deepcopy(SCORE), material, render_it=counted, kept=tmp_path)["score"] == first["score"]
+    assert 0 < len(seen) <= renders

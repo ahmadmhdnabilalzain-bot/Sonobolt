@@ -10,6 +10,7 @@ reverb returns) is not moved; it stays a fault in the report, for the part that 
 from __future__ import annotations
 
 import copy
+import functools
 import hashlib
 import json
 import sys
@@ -754,6 +755,32 @@ def measured(score: dict, material, rendered) -> dict:
     return {"score": score, "got": json.loads(json.dumps(got, default=_plain))}
 
 
+@functools.cache
+def _code() -> bytes:
+    """What the producer's code and tables are now: a reading kept by other code is not used again."""
+    found = hashlib.blake2b(digest_size=16)
+    for file in sorted(p for p in Path(__file__).parent.rglob("*") if p.suffix in (".py", ".toml")):
+        found.update(file.read_bytes())
+    return found.digest()
+
+
+def _kept_at(folder: Path, score: dict) -> Path:
+    said = json.dumps(score, sort_keys=True, default=_plain).encode()
+    return folder / f"{hashlib.blake2b(_code() + said, digest_size=16).hexdigest()}.json"
+
+
+class _Later:
+    """A render that is made only if something reads the audio."""
+
+    def __init__(self, make):
+        self._make, self._made = make, None
+
+    def __getattr__(self, name: str):
+        if self._made is None:
+            self._made = self._make()
+        return getattr(self._made, name)
+
+
 def worse(before: dict, after: dict, free: tuple = ()) -> str:
     """What a step would cost: the figures that got worse by more than their margin, and by how much; "" where none did."""
     told = []
@@ -1099,7 +1126,8 @@ def _hurt(moves: list, first_attack: dict, got: dict) -> set:
             and now.get(key[1], -99.0) < first_attack[key[1]] - SOFTEN_ATTACK_LOST_DB}
 
 
-def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, first: dict | None = None) -> dict:
+def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, first: dict | None = None,
+            kept: Path | None = None) -> dict:
     """``{"score", "notes", "faults", "weights", "report"}``: the best score found, what was changed and why, what is
     still off, and the fault weight after each render that was kept. ``render_it``: ``render.render`` or a stand-in."""
 
@@ -1109,8 +1137,17 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, fi
         return got
 
     def look(s):
+        file = _kept_at(Path(kept), s) if kept else None
+        if file and file.exists():                       # read before this loop was stopped: nothing to render
+            s = copy.deepcopy(s)
+            got = json.loads(file.read_text(encoding="utf-8"))
+            return got, standards.judge(s, got), _Later(lambda: render_it(s, material))
         rendered = render_it(s, material)
         got = read(s, rendered)
+        if file:
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.with_suffix(".part").write_text(json.dumps(got, default=_plain), encoding="utf-8")
+            file.with_suffix(".part").replace(file)       # whole or not there
         return got, standards.judge(s, got), rendered
 
     score = copy.deepcopy(score)
@@ -1431,11 +1468,13 @@ def next_hand(score: dict, faults: list, got: dict | None = None) -> list[dict]:
     return out
 
 
-def mend(score: dict, material, *, rounds: int = MEND_ROUNDS, render_it=render, first: dict | None = None) -> dict:
+def mend(score: dict, material, *, rounds: int = MEND_ROUNDS, render_it=render, first: dict | None = None,
+         kept: Path | None = None) -> dict:
     """The loop as one call, for any score: ``{"score", "table", "unmet", "remarks", "notes", "report", "next"}``. ``table``: every
     mark before and after; ``unmet``: one plain line for each mark it could not meet; ``remarks``: what is only an aim and
-    was missed, with its cause; ``score``: the mended one. ``first``: ``measured`` of a render of ``score`` already made."""
-    got = improve(score, material, rounds=min(rounds, MEND_ROUNDS), render_it=render_it, first=first)
+    was missed, with its cause; ``score``: the mended one. ``first``: ``measured`` of a render of ``score`` already made.
+    ``kept``: a folder for this song's readings; a mend that was stopped, run again with it, goes on where it was."""
+    got = improve(score, material, rounds=min(rounds, MEND_ROUNDS), render_it=render_it, first=first, kept=kept)
     rows = table(summary(got["before"]), summary(got["measured"]), score.get("style"))
     held = got["measured"]["master"]
     unmet = [f"not met: {r['mark']} is {r['after']} (asked {r['asked']}); the moves a score can make did not get there" for r in rows
