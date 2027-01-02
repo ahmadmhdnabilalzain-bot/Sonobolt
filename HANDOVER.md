@@ -169,6 +169,22 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 
 ## Latest results
 
+**2 Jan 2027, 02:32 UTC.** Store numbers. Night shift (DJAI-718), second note. Newest notes lie on `claude/confident-hypatia-lckt61` only.
+- **`main` is `b830b6cb`** (#531, the kick check, merged 02:06 with its `test` green). Its own run on `main` (53233544077) waits for machines. The run before it (`f66dff51`, 53222238291) has `test` green; its long suite was cut off at 73 % because GitHub shut the machine down, no test had failed. So the producer's second part and the kick check are merged, **not finished**, until the long suite is green on `b830b6cb` or later.
+- **Intro repairs, order changed: #526, then #528, then #532.**
+  - #526 (an asked entry bar kept in later loops) `4796d62e`, `main` taken in: run 53233577710 going, 1 of 8 parts green, no failure. 69 and 123 have the approved bytes, no fault lines.
+  - #528 (several tempos, sliding grids) `7a4983dd`: waits for its before/after table, every file read with one check (tree `87d22e41`). So far: 103 better (grid off 144 to 26 ms, kick lines 13 to 2, sixteenths 68 to 59; one new hit at bar 141 being read again); 88 and 90 unchanged, kept as proof; 71, 73, 80, 105, 114, 120, 124 are building on six machines.
+  - #532 (draft, `6a2de32f`): the kick check's guard against the recording's own hits. Joined with it later: layer timing, the drift reading, the two-tempo line rule, the leftover-voice rule and the splice repair below. 69 and 123 are then built once on the joined head.
+- **Cause of the two open drum lines of 80:** one 25 ms splice made the whole song go through the time-stretcher. Cut with a 5 ms crossfade on a plain resample both lines pass (`d9be5284`, trial remake, no whole build yet). It acts only where a tempo map holds a splice: 69 and 123 hold none.
+- **Drift reading (`60baa944`, grid-slides):** a kick is trusted only when its own readings spread less than 7 ms, else bass, melody, other hits. 80, 105 and 120 pass on trial remakes, wrongly timed versions are still refused, 69 and 123 unchanged. 66 reads 5.0 to 5.6 ms against a limit of 4.5: where 4.5 comes from is being measured on songs without a fault; the limit is not moved to let 66 through.
+- **Producer, part three is open as #533** (draft), content `1eb49141`. Whole suite on `bef789c0`: 2,885 passed, 46 skipped, 6 failed, all six in the draft tool (it named drum sounds a machine without the sound packs lacks); mended, its tests pass with and without packs, whole suite not repeated here. #533's checks are the first whole run of the mended version. Nobody has listened to it.
+  - The long suite is split into four parts side by side (12,729 tests, same list as whole), so a lost machine costs a quarter. It goes into #533 when `main` is next merged into that branch.
+  - 66, then 99, are being made by the tools alone from `1eb49141`. 99 gets no form by hand. Without an open fault in either: the first real run of the producer on 66.
+- **Measured since the last note, not listened to:** amapiano 0 faults on 66, 99, 100 (-9.0 to -10.5 LUFS in the loudest eight bars, peak over average 10.2 to 11.5 dB); next 41, 95, 123 without hand values, and the six must differ. A lead that stands more than 10 dB over the drums is now lowered by the tool. A chooser of drum sets by tempo, swing, brightness, density and key must give at least four sets over six songs in every style.
+- **Corrected:** the figure that lead notes in released remixes never repeat exactly was a fault of the tool. Read again on 18 drops, one release comes close to an exact repeat (0.88 dB) and our newest leads (1.1 to 1.7 dB) lie inside the releases' range. The earlier aim of 1.2 to 2 dB is withdrawn.
+- **Cost so far:** listening about US$5.3, the producer's own thinking US$0.03. Nothing rented or bought tonight.
+- **For the owner in the morning:** no decision is open.
+
 **2 Jan 2027, 01:35 UTC.** Store numbers. Night shift (DJAI-718): work goes on, this note is renewed every hour. While the three intro repairs are in their tests these notes lie on `claude/confident-hypatia-lckt61` only, so that no note takes a place in the test queue; read that branch for the newest.
 - **`main` is `f66dff51`.** The required `test` of its run is green, the long suite (`test-full`, run 53222238291) still going. Until it ends the producer's second part is merged, not finished.
 - **Intro repairs, merge order #531, #528, #526, then one joined follow-up.**
