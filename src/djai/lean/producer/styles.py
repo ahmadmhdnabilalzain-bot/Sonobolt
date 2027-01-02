@@ -904,7 +904,7 @@ def _form_for(s: Style, material, bpm: float, mood: list[str]) -> str:
         return liked[0]
     grown = []
     for name in liked:
-        made = forms.plan(name, material)
+        made = forms.plan(name, material, measure=False)
         longer = made["bars"] - forms.form(name).bars
         if (made["kept"] is None or made["kept"] >= forms.LINES_KEPT) and longer <= 16:
             return name
