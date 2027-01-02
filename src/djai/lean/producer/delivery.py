@@ -1169,6 +1169,12 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
                 ", its second reading; the notes we wrote are in the key" if unsure else ""))
         check(f"tempo of the {which}", same_tempo(tempo, claimed_bpm), f"heard {tempo:.1f} BPM, claimed {claimed_bpm:g}")
 
+    # the reader's first choice is another key than the one written: passed or not, the page says so (the lead, 2 January)
+    doubts = [f"{words} is not sure: {heard} or {claimed}." for which, words in
+              (("original", "Our key reading of the song before"), ("remix", "Our key reading"))
+              if not maqam and (heard := keys[which]["key_heard"]) and (claimed := keys[which]["key_claimed"])
+              and studio.signature(heard) != studio.signature(claimed)]
+
     # a machine without Surge XT makes the remix with the older sounds: never in silence
     missing = sorted(s.name for s in studio.sounds().values() if getattr(s, "needs", "") == "surge" and not s.ready())
     cheaper = ("SURGE XT IS NOT INSTALLED on the machine that made this remix: the newer leads, plucks, chords, strings, bell and "
@@ -1271,6 +1277,7 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
         shown.append("No track of the remix is the singer's: there is no instrumental or a cappella.")
     if cheaper:
         shown.append("WARNING: " + cheaper)
+    said += doubts
     before_is, after_is = f"{material.key}  {float(material.bpm):g} BPM", f"{score.get('key')}  {bpm:g} BPM"
     listed = [f"{stem}.mp3  {_clock(len(x) / (remix_rate if stem == '1_remix' else rate))}  {before_is if stem.endswith('_before') else after_is}"
               for stem, x in sorted(files.items())]
@@ -1313,7 +1320,7 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
     read = {c["name"] for c in checks if c["ok"]}
     measured = {name for name, there in (
         ("singer", "beat" in read), ("clicks", "clicks" in read), ("tempo", {"tempo of the original", "tempo of the remix"} <= read),
-        ("key", not maqam and not keys["remix"].get("unsure") and {"key of the original", "key of the remix"} <= read)) if there}
+        ("key", not maqam and not doubts and not keys["remix"].get("unsure") and {"key of the original", "key of the remix"} <= read)) if there}
     midi_links = {"before": midis["4_melody"], "after": (work / "4_melody_remix.mid").read_bytes()}
     if (work / "4_singer_line.mid").is_file():
         midi_links["singer"] = (work / "4_singer_line.mid").read_bytes()
@@ -1330,7 +1337,7 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
                            keys={"original": (keys["original"]["key_claimed"], float(material.bpm), False),
                                  "remix": (keys["remix"]["key_claimed"], bpm, bool(keys["remix"].get("unsure")))},
                            melody=page_line, places=places(score), singer_words=singer_words, sides=sides,
-                           words_kept=kept, measured=measured, served=served)
+                           words_kept=kept, measured=measured, served=served, key_doubt=" ".join(doubts))
     if instrumental is not None:
         page["instrumental"] = owner_page.make_instrumental(work / "page_instrumental.html", number=number, sound=instrumental, rate=rate)
     (work / "delivery.json").write_text(json.dumps({"song": str(material.song.no), "melody": name, "chorus": window, "keys": keys, "checks": checks, "page": page,
