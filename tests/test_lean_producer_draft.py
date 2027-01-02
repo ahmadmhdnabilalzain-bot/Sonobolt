@@ -78,7 +78,8 @@ def test_it_adds_no_level_swing_or_chain_of_its_own():
     score = drafted()["score"]
     for name in ("voice", "song under him", "hook", "chords"):
         made = track(score, name)
-        assert made is None or not {"level", "swing", "pan", "sends", "duck"} & set(made), name
+        allowed = {"sends"} if name == "voice" else set()          # the style's own, written out for the check
+        assert made is None or not ({"level", "swing", "pan", "sends", "duck"} - allowed) & set(made), name
     assert track(score, "hook")["strip"] == style_rules.LIGHT_STRIP
     assert track(score, "kick")["sound"] == "kick.house" and track(score, "kick")["values"] == {"tune": 58.27}
     assert score["master"] == {"lufs": -8.5} and score["buses"] == {}
@@ -140,12 +141,12 @@ def test_a_tool_that_gives_nothing_is_not_known_and_the_score_still_plays():
     assert any(x["what"] == "chords" for x in bare["not_known"]) and bare["score"]["chords"] == []
 
 
-def test_the_doubling_of_the_hook_is_not_known_until_the_score_can_write_one():
+def test_the_doubling_of_the_hook_is_written_where_the_rules_take_it_else_said():
     got = drafted()
-    if "under" in scores.WAYS:
-        assert any("under" in p for t in got["score"]["tracks"] for p in t["play"])
-    else:
-        assert any(x["what"] == "hook doubling" for x in got["not_known"])
+    written = any("under" in p for t in got["score"]["tracks"] for p in t["play"])
+    said = [x for x in got["not_known"] if x["what"] == "hook doubling"]
+    assert written != bool(said)
+    assert not written or not [x for x in style_rules.faults(got["score"], song()) if "hook doubling" in x]
 
 
 def test_the_command_writes_the_score_and_its_choices(tmp_path, monkeypatch):
@@ -199,3 +200,17 @@ def test_a_take_the_form_high_passes_goes_on_a_track_of_its_own_with_that_strip(
     assert len(mine) == 1 and mine[0]["part"] != "voice" and len(mine[0]["play"]) == 1
     assert not any("highpass" in p for t in score["tracks"] for p in t["play"])
     assert playable(score, song()) == []
+
+
+@pytest.mark.parametrize("style", ["club", "house"])
+def test_the_singer_carries_the_style_s_sends_written_out_as_the_check_reads_the_score(style):
+    score = drafted(style)["score"]
+    voices = [t for t in score["tracks"] if t.get("part") == "voice"]
+    assert voices and all(t["sends"] == styles.style(style).sends["voice"] for t in voices)
+
+
+def test_a_doubling_the_style_s_rules_refuse_is_not_offered(monkeypatch):
+    monkeypatch.setattr(draft.style_rules, "faults", lambda score, material: ["track 'hook doubling' is only 0 dB under the recorded hook"])
+    got = drafted()
+    assert track(got["score"], "hook doubling") is None
+    assert [x["why"] for x in got["not_known"] if x["what"] == "hook doubling"] == ["refused by style_rules: track 'hook doubling' is only 0 dB under the recorded hook"]

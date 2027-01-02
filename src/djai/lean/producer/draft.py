@@ -250,6 +250,31 @@ def _doubling(said: _Said, table, hook_takes: list) -> None:
     said.chose("hook doubling", "style", f"{sound}: the first the style lists; nothing chooses among them", [name])
 
 
+def _voice_sends(said: _Said, table) -> None:
+    """The style's sends for the singer, written out: the renderer gives them anyway, but the check reads the score."""
+    names = [t["name"] for t in said.tracks if t.get("part") == "voice"]
+    if names and table.sends.get("voice"):
+        for t in said.tracks:
+            if t["name"] in names:
+                t["sends"] = dict(table.sends["voice"])
+        said.chose("singer's sends", "style", ", ".join(f"{k} {v:g} dB" for k, v in table.sends["voice"].items()), names)
+
+
+def _refused(said: _Said, material, score: dict, name: str) -> None:
+    """A draft never offers what a check refuses: a track its style's rules will not have is taken out and said."""
+    if not any(t["name"] == name for t in said.tracks):
+        return
+    try:
+        wrong = [line for line in style_rules.faults(score, material) if repr(name) in line]
+    except Exception as exc:  # noqa: BLE001 - the rules cannot be read on this song: the track stays, and that is said
+        said.gap(f"{name} against the style's rules", "style_rules", exc)
+        return
+    if wrong:
+        said.tracks[:] = [t for t in said.tracks if t["name"] != name]
+        said.choices[:] = [c for c in said.choices if c["tracks"] != [name]]
+        said.gap(name, "doubling", f"refused by style_rules: {wrong[0]}")
+
+
 def draft(material, style: str, form: str | None = None, variant: str | None = None, bpm: float | None = None, seed: int = 0,
           kick=None, offers=None, groove=None) -> dict:
     """``{"score", "choices", "not_known"}``; ``kick``, ``offers`` and ``groove`` stand for those tools (the defaults: the
@@ -323,6 +348,8 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
             t["fx"] = turns["voice_fx"]
     said.chose("borders", "section_turns", ", ".join(f"bar {x['at']:g} {x.get('way') or x.get('means')}" for x in turns["turns"]), names)
     _doubling(said, table, hook_takes)
+    _voice_sends(said, table)
+    _refused(said, material, score, "hook doubling")
     return {"score": score, "choices": said.choices, "not_known": said.not_known}
 
 
