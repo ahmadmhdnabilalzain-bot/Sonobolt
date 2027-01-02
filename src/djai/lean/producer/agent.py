@@ -381,12 +381,12 @@ def _vocal_plan(material, bpm: float = 0, plan: str = "") -> str:
     return voice.tool(material, bpm=bpm, plan=plan)
 
 
-def _form(material, name: str = "", length: str = "", bpm: float = 0) -> str:
-    """name, length (radio, full, extended), bpm: the whole-song forms, or with a name one fitted to this song: sections, jobs,
-    the singer's takes."""
+def _form(material, name: str = "", length: str = "", bpm: float = 0, style: str = "") -> str:
+    """name, length (radio, full, extended), bpm, style: the whole-song forms (with a style, its own arrangements first), or with
+    a name one fitted to this song: sections, jobs, the singer's takes."""
     if not (forms := brief.optional("forms")):
         raise ValueError("the forms (producer/forms.py) are not in this studio yet")
-    return forms.tool(material, name, length, bpm)
+    return forms.tool(material, name, length, bpm, **({"style": style} if style else {}))
 
 
 def _fit_instrument(material, originals: list | tuple = ()) -> str:
@@ -896,7 +896,9 @@ class _Room:
             mended = got["score"]
             rows = [f"- {r['mark']}: {r['before']} -> {r['after']} (asked {r['asked']}"
                     + ("" if r["met"] is None else ", met" if r["met"] else ", NOT met") + ")" for r in got.get("table", [])]
-            said = "\n".join(["What he changed: " + ("; ".join(map(str, got.get("notes") or [])) or "nothing"), *rows,
+            hands = [f"- {n['hand']}{', bars {:g} to {:g}'.format(*n['bars']) if n.get('bars') else ''}: {n['why']}"
+                     for n in got.get("next") or []]                   # first, so that it is never cut off
+            said = "\n".join([*(["WHAT ONLY YOU CAN CHANGE, the heaviest first:", *hands] if hands else []), "What he changed: " + ("; ".join(map(str, got.get("notes") or [])) or "nothing"), *rows,
                               *map(str, got.get("unmet") or [])])
             if mended == before:
                 return {"engineer": said, "report": got.get("report", "")}
@@ -919,10 +921,7 @@ class _Room:
 
     def lines_heard(self, s: dict) -> bool:
         """Whether a score keeps enough of the song's lines: a check that needs no render."""
-        if not self.order:
-            return True
-        missing, many = working_order.lines_kept(written_out(s, self.material), self.material)
-        return not many or many - len(missing) >= working_order.KEEP * many
+        return not self.order or working_order.kept_enough(written_out(s, self.material), self.material)
 
     def finish(self, best: dict, steps: dict) -> dict | None:
         """The full loop of the engineer on the kept score, once: his version in ``out/final`` and whether it is taken."""

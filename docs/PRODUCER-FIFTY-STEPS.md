@@ -110,7 +110,7 @@ named entry may not reach him. Nothing here has been judged by ear.
 | `gaps` | test_a_dead_gap |
 | `hook` | test_a_hook_that_comes_once |
 | `kick_bass` | test_kick_and_bass_fighting |
-| `kick_sound` | test_a_kick_without_click_or_body_or_off_the_chord_is_a_fault |
+| `kick_sound` | test_a_kick_without_click_or_off_the_released_notes_is_a_fault_and_one_without_body_is_warned |
 | `kick_key` | test_a_kick_whose_body_is_off_the_key |
 | `kick_phase` | test_a_bass_that_cancels_the_kick |
 | `loudness` | test_loudness_peak_and_clipping |

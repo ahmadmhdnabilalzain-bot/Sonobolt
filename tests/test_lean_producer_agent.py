@@ -1875,3 +1875,54 @@ def test_when_taking_away_does_not_clean_it_the_customer_gets_one_sentence_and_w
     assert made["customer"] == agent.NOT_MADE and made["customer"].count(".") == 1
     why = " ".join(made["delivery"]["why"])
     assert "low end, bar 3: muddy" in why and ("muddy still" in why if result == "still" else "RuntimeError" in why)
+
+
+# --------------------------------------------------------------------------- one count of the kept lyrics (the forms' and the style's)
+
+def _counts(monkeypatch, share):
+    from djai.lean.producer import forms
+
+    asked = []
+
+    def kept_share(material, ranges):
+        asked.append([list(r) for r in ranges])
+        return share
+
+    monkeypatch.setattr(forms, "kept_share", kept_share, raising=False)
+    return asked
+
+
+@pytest.mark.parametrize(("share", "state", "said"), [(0.9, "ok", "90%"), (0.5, "fault", "50%"), (None, "fault", "1 of 3")])
+def test_the_lyrics_are_counted_the_way_the_forms_and_the_style_check_count_them(monkeypatch, share, state, said):
+    asked = _counts(monkeypatch, share)
+    (line,) = [x for x in working_order.found(remix_sung(take=(1, 5)), SungSong(), {}) if x["name"] == "lyrics_kept"]
+    assert (line["state"], said in line["text"], asked[0]) == (state, True, [[1, 5]])
+    assert working_order.kept_enough(remix_sung(take=(1, 5)), SungSong()) is (state == "ok")
+
+
+def test_a_plan_is_held_to_the_same_count_over_the_places_of_the_lines_it_keeps(monkeypatch):
+    asked = _counts(monkeypatch, 0.5)
+    wrong = working_order.check_plan(json.loads(planned())["plan"], SungSong())
+    assert any("50%" in x for x in wrong) and asked[-1] == [[2.0, 3.0], [6.0, 7.0], [10.0, 11.0], [14.0, 15.0]]
+
+
+def test_what_the_engineer_cannot_mend_is_put_to_him_first_with_its_bars(tmp_path, monkeypatch):
+    def mend(s, m, rounds=None):
+        return {"score": s, "table": [], "unmet": ["x" * 9000], "notes": [],
+                "next": [{"hand": "kick", "bars": [9, 17], "why": "the kick is thin in the drop"}, {"hand": "arrangement", "bars": None, "why": "no lift"}]}
+
+    _engineer(monkeypatch, mend)
+    model = Model(hand_in(remix(faults=[[3, "muddy"]]), content=True), hand_in(remix(faults=[[3, "muddy"]]), content=True),
+                  hand_in(remix(), content=True))
+    run(tmp_path, model)
+    said = model.asked[2][1]
+    assert said.count("kick, bars 9 to 17: the kick is thin in the drop") >= 2 and "arrangement: no lift" in said
+
+
+def test_the_form_tool_passes_the_style_through_and_works_without_it(monkeypatch):
+    asked = []
+    _stand_in(monkeypatch, forms=SimpleNamespace(tool=lambda material, *a, **k: asked.append((a, k)) or "ok"))
+    agent.look(Song(), [{"tool": "form", "args": {"style": "house"}}])
+    agent.look(Song(), [{"tool": "form", "args": {"name": "built drops"}}])
+    assert asked == [(("", "", 0), {"style": "house"}), (("built drops", "", 0), {})]
+    assert "style" in agent._form.__doc__

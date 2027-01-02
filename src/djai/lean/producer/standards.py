@@ -12,6 +12,7 @@ from functools import cache
 from pathlib import Path
 
 import numpy as np
+from scipy.signal import butter, sosfilt
 
 from . import devices, devices_space, passage, sound_registry
 from .render_mix import BUSES, loudness
@@ -28,6 +29,14 @@ REGION_WORDS = {"50 to 100 Hz": ("thin", "boomy"), "126 to 317 Hz": ("thin", "mu
 WEIGHT = {"high": 1.0, "medium": 1.0, "low": 0.5}
 REMARK_SLACK = 0.5          # a remark this close to its mark weighs nothing: no move is made for it
 LEAD_OVER_HZ = 500.0        # who leads a drop is read above this (the lead's rule of 1 January 2027)
+
+
+def part_power(x: np.ndarray, rate: int, over_hz: float = LEAD_OVER_HZ) -> float:
+    """The power of a part above ``over_hz`` on both channels, (L² + R²) / 2, never the mono sum (the lead's rule of 2
+    January 2027): every comparison of how loud parts are reads it this way; the mono sum is for questions about mono."""
+    x = np.asarray(x, np.float64)
+    y = sosfilt(butter(4, over_hz, "highpass", fs=rate, output="sos"), x, axis=0)
+    return float(np.mean(np.square(y))) if len(y) else 0.0
 
 
 @cache

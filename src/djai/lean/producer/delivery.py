@@ -39,6 +39,7 @@ from .. import audio_io
 from ..booth import kicks
 from ..setplan import estimate_key
 from . import listen_page, owner_page
+from .score import SINGER_MOST                   # semitones the singer may be moved without a reason in the score
 
 BEAT_MS, BEAT_HITS = 5.0, 8
 NOTE_SEMITONES, NOTE_SHARE = 0.5, 0.85
@@ -47,7 +48,6 @@ WINDOW = (8, 16)                                 # bars of the chorus
 CLIP_DBFS, PEAK_DBFS, FADE_S = -18.0, -1.0, 0.005
 VOICE_PARTS = ("voice", "lead", "backing")
 DRUM_ROLES = ("kick", "snare", "hats", "percussion")
-SINGER_MOST = 2                                  # semitones the singer may be moved without a reason in the score
 REAL_FAMILIES = ("zither", "strings", "mallet", "wind", "reed", "organ", "guitar", "piano", "lute", "fiddle", "brass", "epiano")
 MELODY_BARS = 8
 LENGTH_S = 0.25                                  # how far a version's length may be from what its bars say

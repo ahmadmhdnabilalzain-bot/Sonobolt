@@ -28,16 +28,16 @@ from scipy.signal import butter, sosfilt
 
 from ..limiter import PEAK_TAPS, peak_envelope, smooth_gain
 from ..mastering import HOP_S, _env_1ms, hop_energy, integrated_lufs
+from . import limits
 from .devices_base import Data, Num, Strip, gain, spread
 from .devices_dyn import Glue
 from .devices_tone import Clip, MidSide, Tilt, Width, _bands
 
-CEILING_DBTP = -1.0
+CEILING_DBTP = limits.of("true_peak", "high")
 MARGIN_DB = 0.05
 NEAR_LU = 0.3
 MOST_WINDOWS = 10                   # of 3 s, that the hits are judged on
 MOST_STAGE_DB = 2.0                 # no one clipper takes more
-WARN_LOST_DB = 3.0                  # attack lost from before to after that is said as a warning
 QUIET_LUFS = -11.0                  # under this the report says so
 
 
@@ -201,7 +201,7 @@ class Master(Strip):
                     "denser (clip_db, bus compression, less peaky drums) or ask for less")
         else:
             said = f"asked {asked:.1f} LUFS, reached {got:.1f}"
-        if lost is not None and lost > WARN_LOST_DB:
+        if lost is not None and lost > warn_lost_db():
             said += f". Warning: the hits lost {lost:.1f} dB of attack in the master"
         if got is not None and asked != 0 and got < min(asked, QUIET_LUFS):
             said += f". Warning: under {QUIET_LUFS:g} LUFS; the bus with the highest peaks needs taming"
@@ -224,6 +224,13 @@ def kicks_of(x: np.ndarray, rate: int) -> np.ndarray:
     from .gate import _rises                        # the gate reads the renderer, which makes these devices
 
     return (_rises(np.asarray(x, np.float32).mean(axis=1), 120.0) * rate).astype(int) if len(x) >= rate // 2 else np.empty(0, int)
+
+
+def warn_lost_db() -> float:
+    """The attack the master may take before it is said: ``render_loud`` holds what the master may take (it reads this module)."""
+    from .render_loud import MOST_ATTACK_LOST_DB
+
+    return MOST_ATTACK_LOST_DB
 
 
 def attack_db(x: np.ndarray, kicks: np.ndarray, rate: int) -> float | None:
