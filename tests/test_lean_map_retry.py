@@ -61,7 +61,7 @@ def test_the_customers_build_hands_the_grid_stage_a_list_and_the_next_build_its_
     seen = []
 
     @map_retry.on_grid_faults
-    def build_song(song_path, stems_dir, out_dir, *, grid_map=None, listen=True, mend=True, review=False, decide=False):
+    def build_song(song_path, stems_dir, out_dir, *, grid_map=None, listen=True, mend=True, review=False, decide=False, stop_if=None):
         seen.append((grid_map if not callable(grid_map) else grid_map(), listen))
         if isinstance(grid_map, list):
             grid_map.append(("smooth", lambda: "smooth"))
@@ -349,3 +349,61 @@ def test_two_maps_are_never_each_better_than_the_other():
     for _ in range(3000):
         a, b = made(), made()
         assert not (map_retry.better(a, b) and map_retry.better(b, a))
+
+
+def _asks(build, made):
+    """A build that, once its song is made, asks whether the rest can still matter, as ``groove_build`` does."""
+    stop = {}
+
+    def asking(make, folder):
+        rep = build(make, folder)
+        drift = [c for c in rep["checks"] if c["name"] == "song_drift"]
+        if make is not None and drift and stop["if"](drift):
+            (folder / "song.mp3").unlink()
+            return {"checks": drift, "not_built": "cannot win"}
+        return rep
+
+    return asking, lambda cannot: stop.__setitem__("if", cannot)
+
+
+def test_a_map_whose_own_drums_drift_alone_already_loses_is_not_built(tmp_path):
+    build, others, made = builds({"chosen": {"grid_drift": (26, 12)}, "line": {"song_drift": (12, 4.5), "grid_drift": (23, 12)},
+                                  "smooth": {"song_drift": (8, 4.5)}})
+    asking, told = _asks(build, made)
+    rep = map_retry.best(asking, others, tmp_path, told=told)
+    assert (tmp_path / "song.mp3").read_text() == "smooth"                        # 8 of 4.5 is less than 26 of 12: it could win, and did
+    tried = {t["map"]: t for t in rep["maps_tried"]}
+    assert tried["line"]["not_built"] and [f["name"] for f in tried["line"]["faults"]] == ["song_drift"]
+    assert "not_built" not in tried["smooth"] and "not_built" not in tried["chosen"]
+
+
+def test_more_open_lines_never_turn_a_loss_into_a_win():
+    names = [*map_retry.LIMITS, "plain_grid"]
+    draw = random.Random(1)
+
+    def line(name):
+        return {"name": name, "limit": 4.0, "value": None if draw.random() < 0.3 else draw.uniform(4.1, 30)}
+
+    lost = 0
+    for _ in range(20000):
+        kept = [line(n) for n in draw.sample(names, draw.randint(1, 4))]
+        some = draw.sample(names, draw.randint(1, 5))
+        known = [line(some[0])]
+        if not map_retry.better(known, kept):
+            lost += 1
+            assert not map_retry.better(known + [line(n) for n in some[1:]], kept)
+    assert lost > 1000                                                            # the case was met, not passed over
+
+
+def test_only_the_other_maps_are_asked_to_stop_early(tmp_path, monkeypatch):
+    seen = []
+
+    def build_song(song_path, stems_dir, out_dir, **kwargs):
+        seen.append(kwargs.get("stop_if"))
+        if "grid_map" in kwargs and isinstance(kwargs["grid_map"], list):
+            kwargs["grid_map"].append(("line", lambda: None))
+        return {"checks": [{"name": "grid_drift", "passed": False, "value": 20, "limit": 12}], "output": {"path": str(out_dir / "x.mp3")}}
+
+    (tmp_path / "out").mkdir()
+    map_retry.on_grid_faults(build_song)(tmp_path / "09 - tune.wav", tmp_path, tmp_path / "out")
+    assert seen[0] is None and callable(seen[1])

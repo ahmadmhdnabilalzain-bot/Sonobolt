@@ -2316,6 +2316,7 @@ def build_song(
     four_parts: bool = False,
     new_phase: int | None = None,
     grid_map: list | Callable | None = None,
+    stop_if: Callable[[list[dict]], bool] | None = None,
 ) -> dict:
     """``song_path`` + stems -> ``NN - Artist - Title.mp3`` and ``<stem>_qa.json`` in ``out_dir``. ``beats``:
     ``(beats_s, downbeats_s)`` to skip the tracker. ``debug``: each stage's audio as WAV in ``<stem>_debug/``.
@@ -2389,6 +2390,7 @@ def build_song(
             **({} if remade is None else {"remade": Path(remade)}),
             **({"four_parts": True} if four_parts else {}),
             **({"grid_map": grid_map} if grid_map is not None else {}),
+            **({"stop_if": stop_if} if stop_if is not None else {}),
             **({"new_phase": new_phase} if new_phase is not None else {}),
         )
     except (
@@ -2525,6 +2527,7 @@ def _build(
     four_parts: bool = False,
     new_phase: int | None = None,
     grid_map: list | Callable | None = None,
+    stop_if: Callable[[list[dict]], bool] | None = None,
 ) -> None:
     trace, warnings = rep["trace"], rep["warnings"]
     files = find_stems(stems_dir)
@@ -2624,6 +2627,10 @@ def _build(
         # bars laid again by hand are no longer on the time map, so the recording cannot answer for them
         drift = song_drift(replace(song, **laid)) if laid else song_drift(song, record=stems["drums"])
         line.update(decision="not judged" if not drift.judged else "pass" if drift.passed else "failed", reason=drift.why)
+    if stop_if is not None and stop_if([asdict(drift)]):   # a retry on another map (``map_retry``): it has lost already
+        rep["checks"] = [asdict(drift)]
+        rep["not_built"] = "its own drums' drift alone already ranks behind the map kept: the intro could not change that"
+        return
     length_s = len(mix) / SAMPLE_RATE
     del mix, stems  # the remade copies are the only ones needed from here
     work = out_dir / f"{song_path.stem}_work"           # words, every exported attempt and what the ear drew for it

@@ -1241,3 +1241,11 @@ def test_the_ladder_is_told_the_entry_only_when_one_was_asked_for(monkeypatch, i
     monkeypatch.setattr(groove_build, "ladder", lambda *a: told.append(a[5]) or iter([]))
     groove_build.best_edit(SimpleNamespace(report={}), [], intro=intro)
     assert told == [given]
+
+
+def test_a_build_told_the_rest_cannot_matter_stops_after_the_songs_own_drift(stubs, song, tmp_path):
+    asked = []
+    rep = _run(song, tmp_path, stop_if=lambda checks: asked.append(checks) or True)
+    assert [c["name"] for c in asked[0]] == ["song_drift"] and rep["checks"] == asked[0]
+    assert rep["not_built"] and "output" not in rep and not list((tmp_path / "out").glob("*.mp3"))
+    assert rep["trace"][-1]["stage"] == "song_drift"

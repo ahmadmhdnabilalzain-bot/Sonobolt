@@ -73,12 +73,15 @@ def better(a: list[dict], b: list[dict]) -> bool:
 
 
 def best(build: Callable[[Callable | None, Path], dict], others: list, out_dir: Path, *, again: Callable[[], None] = lambda: None,
-         lost: Callable[[Path], None] = lambda folder: None, won: Callable[[Path | None], None] = lambda folder: None, scratch: Path | None = None) -> dict:
+         lost: Callable[[Path], None] = lambda folder: None, won: Callable[[Path | None], None] = lambda folder: None, scratch: Path | None = None,
+         told: Callable[[Callable[[list], bool]], None] = lambda cannot: None) -> dict:
     """``build(make, folder) -> report``: the whole build into ``folder``; ``make`` None is the grid stage's own choice
     (which fills ``others`` with ``(name, make)``), else the candidate to build instead. The report of the kept build,
     its files in ``out_dir``. A first build that breaks nothing is the only one. For a caller that keeps something of each build:
     ``again`` before the second one, ``lost(folder)`` for a candidate that is not kept, ``won(folder)`` for the one that is
-    (None: the first), while its folder is still there. ``scratch``: where the candidates are built."""
+    (None: the first), while its folder is still there. ``scratch``: where the candidates are built. ``told(cannot)``,
+    before each candidate: ``cannot(checks)`` is True where a file with those lines open could not replace the one kept so
+    far, however the rest came out (``better``: one more open line never helps), so that build may stop with ``not_built``."""
     out_dir = Path(out_dir)
     first = build(None, out_dir)
     found = faults(first)
@@ -88,15 +91,16 @@ def best(build: Callable[[Callable | None, Path], dict], others: list, out_dir: 
     again()
     if scratch:
         scratch.mkdir(parents=True, exist_ok=True)
-    tried = [("chosen", found)]
+    tried = [("chosen", found, None)]
     with tempfile.TemporaryDirectory(dir=scratch) as tmp:
         kept, kept_found, kept_dir = first, found, None
         for name, make in list(others):
             folder = Path(tmp) / name
             folder.mkdir()
+            told(lambda checks, held=kept_found: not better(faults({"checks": checks}), held))
             rep = build(make, folder)
             found = faults(rep)
-            tried.append((name, found))
+            tried.append((name, found, rep.get("not_built")))
             out = folder
             if rep.get("output", {}).get("path") and better(found, kept_found):
                 kept, kept_found, kept_dir, out = rep, found, folder, kept_dir
@@ -109,9 +113,9 @@ def best(build: Callable[[Callable | None, Path], dict], others: list, out_dir: 
             shutil.copytree(kept_dir, out_dir, dirs_exist_ok=True, ignore=shutil.ignore_patterns("*_qa.json"))   # written below, with its paths
             kept = _moved(kept, str(kept_dir), str(out_dir))
         won(kept_dir)
-    kept["maps_tried"] = [{"map": name, "faults": read} for name, read in tried]
+    kept["maps_tried"] = [{"map": name, "faults": read, **({"not_built": why} if why else {})} for name, read, why in tried]
     if kept_found:
-        kept.setdefault("warnings", []).append(f"no map breaks no grid limit: {len(tried)} were built, the least broken is kept")
+        kept.setdefault("warnings", []).append(f"no map breaks no grid limit: {len(tried)} were {'tried' if any(why for *_, why in tried) else 'built'}, the least broken is kept")
     return kept
 
 
@@ -136,6 +140,7 @@ def on_grid_faults(build_song: Callable) -> Callable:
         if kwargs.get("replay") or (keep and remade.holds(keep)) or not kwargs.get("mend", True):
             return build_song(song_path, stems_dir, out_dir, **kwargs)
         others: list = []
+        stop: dict = {}
         work = f"{Path(song_path).stem}_work"
         name = f"{Path(song_path).stem}_qa.json"
         first = keep.with_name(f"{keep.name}.first") if keep else None        # not ``keep`` itself until it is the answer
@@ -152,7 +157,7 @@ def on_grid_faults(build_song: Callable) -> Callable:
             if (Path(out_dir) / work).is_dir():
                 shutil.copytree(Path(out_dir) / work, folder / work, dirs_exist_ok=True)
             quiet = {**kwargs, "listen": False, "review": False, "decide": False}
-            return build_song(song_path, stems_dir, folder, **{**quiet, **mine}, grid_map=make)
+            return build_song(song_path, stems_dir, folder, **{**quiet, **mine, **stop}, grid_map=make)
 
         def won(folder: Path | None) -> None:
             source = first if folder is None else own(folder)
@@ -167,6 +172,7 @@ def on_grid_faults(build_song: Callable) -> Callable:
                 (Path(out_dir) / name).unlink(missing_ok=True)
 
         rep = best(one, others, Path(out_dir), again=again, won=won, scratch=keep.parent if keep else None,
+                   told=lambda cannot: stop.update(stop_if=cannot),
                    lost=lambda folder: remade.drop(own(folder)) if keep else None)
         if "maps_tried" in rep:          # the report file says what the returned report says
             (Path(out_dir) / name).write_text(json.dumps(rep, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
