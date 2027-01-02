@@ -105,3 +105,11 @@ def test_stretches_are_not_dropped_over_drum_attacks_that_move():
     nothing = (np.zeros(0), np.zeros(0))
     drums = _attacks(lambda bar: 12.0 if bar >= 32 else 0.0)                         # they move, though not where it fails
     assert drift_witness.weigh(_windows([0.0, -9.0, 0.5, 0.0]), 4.5, [("kick", *nothing), ("drums", *drums)], BPM, BEAT1) is None
+
+
+def test_unreadable_stretches_ask_the_kick_then_the_bass_then_the_melody_before_the_drum_hits():
+    nothing = (np.zeros(0), np.zeros(0))
+    loose_drums = _attacks(lambda bar: 12.0 if bar % 16 < 8 else 0.0)                # hats about; the melody keeps its place
+    found = drift_witness.weigh(_windows([None, None, None, None]), 4.5,
+                                [("kick", *nothing), ("drums", *loose_drums), ("bass", *nothing), ("other", *_attacks())], BPM, BEAT1)
+    assert found.passed and "melody" in found.why

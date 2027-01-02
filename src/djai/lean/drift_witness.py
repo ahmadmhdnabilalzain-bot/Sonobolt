@@ -10,7 +10,7 @@ counts. So, only where that reading is over its limit or has too few stretches:
 2. **Where the kick cannot say**, a stretch that puts the reading over the limit counts only when the single attacks of the
    drums confirm that it moved. Where the drum part keeps its place within the limit through the song, and within
    ``FLAT_MS`` in that stretch, it is not read, and said so.
-3. **Where too few stretches are left or could be read**, the first of kick, drums, bass and other notes that reads enough
+3. **Where too few stretches are left or could be read**, the first of kick, bass, melody and drum hits that reads enough
    of them says how far the song moves, each against its own place. Only where none does the drift stays not known.
 
 No limit is changed. Limits: a part's place in a stretch is the median of its attacks near the place it keeps through the
@@ -31,6 +31,7 @@ from .one_tempo import attacks
 FLAT_MS = 2.0              # single attacks this near their own place confirm no move of a stretch
 TIGHT_MS = 8.0
 PARTS = ("drums", "bass", "other")
+ORDER = ("kick", "bass", "other", "drums")        # who is asked where the stretches cannot be read
 NAMES = {"kick": "kick", "drums": "drums", "bass": "bass", "other": "melody"}
 BEATS = 4
 
@@ -127,7 +128,8 @@ def weigh(windows: list[dict], limit_ms: float, heard: list[tuple[str, np.ndarra
             return Second(True, round(spread(list(kept.values())), 2), f"{_bars(windows, unread)} not read: the stretch reads {far:.0f} ms "
                           f"apart there, while the single attacks of the drums keep their place within {FLAT_MS:g} ms. The rest stays "
                           f"within {spread(list(kept.values())):.0f} ms.")
-    for name, values in seen.items():
+    for name in ORDER:                                   # the kick, then the bass, then the melody; the drums' own hits last
+        values = seen.get(name, nowhere)
         known = [v for v in values if v is not None]
         if len(known) >= need:
             value = spread(known)
