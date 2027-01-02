@@ -126,6 +126,34 @@ own track; the loop does not yet act on a single track for peaks.
 - The two released remixes' drum-part peaks (12.5 and 19.6 dB) are a remark only, no target.
 - Next: the pass on craft's tool-only scores of 66 and 99 once train 3 holds them.
 
+## The four lines, the build step and the mono step (2 January 2027; measured, nobody has heard them)
+
+The engineer now also: goes on to -9 LUFS until a floor stops it and names it; takes the bass out before every drop; keeps a
+later drop at least as loud; writes recorded takes without what the style forbids; lowers a build that is under 3 dB below
+its drop, by the **section's** "level" (track levels are undone by the desk; tested on a rendered mix); lifts a tune under
+the drums as `lead_level` answers; narrows the sides of one third octave of the track that loses it in mono. No round that
+breaks a floor (attack, peak over average, limiter, true peak) is kept: after one, the lead lifts are left out, then the
+tone moves.
+
+Four songs, code `5349e3b9`, stand-in sounds for the recorded kits, start -> after. Songs 66 and 100 from the tools only,
+99 a hand-written score, 21 the example score with the singer moved 3 semitones down to its key (a stand-in).
+
+| Song | Beyond the releases' thirds, dB | Peak over average | Attack | Loudest drop, LUFS | Stopped by |
+|---|---|---|---|---|---|
+| 66 | 3.2 -> 0.0 | 10.6 -> 10.0 | 8.3 -> 7.3 | -10.5 -> -9.0 | the aim |
+| 99 | 0.6 -> 0.1 | 8.9 -> 9.7 | 6.8 -> 5.5 | -9.1 -> -9.5 | the attack floor |
+| 100 | 0.1 -> 0.0 | 10.8 -> 10.1 | 6.2 -> 5.0 | -10.5 -> -9.6 | the attack floor |
+| 21 (code `3968a1d8`) | 4.2 -> 4.8 | 10.0 -> 10.0 | 6.0 -> 5.4 | -11.0 -> -11.0 | the attack floor |
+
+On 21 every round with a tone boost took the attack to 2.4-2.5 dB, so none is kept: its thirds stay off, the tune stays
+1-2 dB over the drums, and narrowing the wide recorded riff for the mono rule takes the thirds from 4.2 to 4.8.
+
+100 ms before each kick on 66 (against the drop): +0.3 dB overall, over 2 kHz 0.65 dB fuller, 120 Hz to 2 kHz 0.6 dB
+emptier.
+
+Mono on song 99's build 1 (score `716f1456`): the loss is the noise riser, an effect item, not a track (without it 5 kHz
+loses 0.1 dB, not 2.1). An effect item has no width setting; that is the renderer's or the riser's.
+
 ## Missing
 
 - The definition of the 10 ms rise figure in `remix-parts.json`.
