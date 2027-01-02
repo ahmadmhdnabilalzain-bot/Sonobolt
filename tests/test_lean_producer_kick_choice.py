@@ -297,3 +297,22 @@ def test_a_thin_kick_s_cure_is_named_in_the_score_s_words_and_measured_on_that_k
     assert f'write "sustain": {C.SUSTAIN["club"]}' in said and f"100 ms then reads {now:.0f} dB" in said
     assert C.body_cure("kit.club_kick", {"tune": 58.27, "length": 0.3}, 126) is None          # not thin: nothing to cure
     assert C.body_cure("kick.punch", {}, 126) is None                                        # no kit's kick: no cure known
+
+
+def test_a_kit_kick_written_without_length_takes_the_chooser_s_own():
+    for kit in ("club", "house", "afro"):
+        assert R.sounds()[f"kit.{kit}_kick"].params["length"].default == C.usual_length(kit, 124)
+    assert R.sounds()["kit.amapiano_kick"].params["length"].default == 0.34
+
+
+@pytest.mark.parametrize("kit", ("club", "house", "afro"))
+def test_a_kit_kick_with_only_its_tune_written_is_full_at_100_ms_and_clear_by_the_next_beat(kit):
+    sound = real_kit(kit)
+    for bpm in (120, 128, 138, 150):
+        for tune in (49.0, 55.0, 58.27):
+            x = hit_of(sound, {"tune": tune}, bpm)
+            curve = C.body_curve(x, 44100)
+            assert curve[100] >= C.BODY_THIN_DB, (bpm, tune, curve)
+            assert C.measure(x, 44100, bpm)["next_db"] <= C.NEXT_DB, (bpm, tune)
+            if kit != "afro":           # gone by 200 ms, as the two released club kicks; no Afro kick has been read
+                assert curve[200] <= -25, (bpm, tune, curve)
