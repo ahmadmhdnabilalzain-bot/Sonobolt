@@ -385,3 +385,30 @@ def against_record(ours: list[float | None], record: list[float | None], limit_m
         return Second(False, round(mine, 2), f"{said}. Over {SONG_LIMIT_MS:.0f} ms a recording's own movement is a fault too: it needs "
                                              f"the fitted map.", SONG_LIMIT_MS)
     return Second(True, round(mine, 2), f"{said}.", round(max(limit_ms, its + WORSE_MS), 2))
+
+
+SAID = {"stretches": "drum stretches", "kick": "kick", "drums": "drum hits", "bass": "bass", "other": "melody"}
+
+
+def _in_both(ours: list[float | None], record: list[float | None]) -> list[tuple[float, float]]:
+    return [(a, b) for a, b in zip(ours, record) if a is not None and b is not None]
+
+
+def decide(read: dict[str, tuple[list[float | None], list[float | None]]], asked: str) -> Second:
+    """``against_record`` on the reading that counts. ``read``: name to ``(file, recording)`` of every reading taken on
+    both; ``asked``: the one that failed the file. Of the readings, the one timed on both sides in the most stretches
+    decides, the failing one where two are alike; the others are written beside it. A kick that failed decides itself:
+    one our render bends under steady hats is heard, however many stretches the hats are timed in."""
+    common = {name: len(_in_both(*pair)) for name, pair in read.items()}
+    name = asked if asked == "kick" else max(common, key=lambda n: (common[n], n == asked))
+    limit = KICK_LIMIT_MS if name == "kick" else grid_view.DRUMS_DRIFT_LIMIT_MS
+    said = against_record(*read[name], limit)
+    beside = []
+    for other, pair in read.items():
+        if other != name and common[other] >= 2:
+            mine, its = (max(v) - min(v) for v in zip(*_in_both(*pair)))
+            beside.append(f"{SAID[other]} {mine:.1f} / {its:.1f} ms in {common[other]}")
+    why = f"By the {SAID[name]}. {said.why}"
+    if beside:
+        why += f" Also read, file / recording: {', '.join(beside)}."
+    return Second(said.passed, said.value, why, said.limit, name)

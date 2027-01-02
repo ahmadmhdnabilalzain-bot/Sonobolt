@@ -1365,14 +1365,18 @@ def song_drift(song: Song, record: dict[str, np.ndarray] | np.ndarray | None = N
 
 
 def _against_recording(song: Song, check: Check, record: dict[str, np.ndarray], windows: list[dict], asked: str) -> Check:
-    """``drift_witness.against_record`` on the reading that failed: the file and the untouched recording, read alike."""
+    """``drift_witness.decide`` where the file failed: every reading taken on the file and on the untouched recording."""
     try:
         witness = _module("drift_witness")
         beat1_s = song.beat0 / song.rate
-        its = witness.record_readings(record, song.rate, song.report["source_map"], song.bpm, beat1_s,
-                                      len(song.stems["drums"]) / song.rate, windows, asked)
-        ours = witness.readings(song.stems, song.rate, song.bpm, beat1_s, windows, asked)
-        said = witness.against_record(ours, its, check.limit)
+        length_s = len(song.stems["drums"]) / song.rate
+        names = ["stretches", *(n for n in witness.ORDER if n in record and n in song.stems or n == "kick")]
+        read = {name: (witness.readings(song.stems, song.rate, song.bpm, beat1_s, windows, name),
+                       witness.record_readings(record, song.rate, song.report["source_map"], song.bpm, beat1_s, length_s, windows, name))
+                for name in names}
+        if asked not in read:
+            raise KeyError(asked)
+        said = witness.decide(read, asked)
     except Exception as exc:  # noqa: BLE001 - the file's own reading stands, and the why says the recording was not read
         return replace(check, why=f"{check.why} (the recording could not be compared: {type(exc).__name__})")
     if said.passed is None:

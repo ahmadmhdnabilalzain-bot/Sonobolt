@@ -317,6 +317,46 @@ def test_the_rule_on_made_readings():
     assert not stepped.passed and stepped.value == 11.0 and stepped.limit == 4.5 and "where the recording holds its place" in stepped.why
 
 
+# Which reading decides (2 January 2027): of those both the file and the recording give, the one timed in the most
+# stretches; the others are written beside it. A kick that failed keeps its own say: bent under steady hats it is heard.
+def _pair(ours_ms, its_ms, n, of=14):
+    """A reading timed in ``n`` of ``of`` stretches on both sides, whose file moves ``ours_ms`` and recording ``its_ms``."""
+    line = lambda spread: [spread * i / (n - 1) for i in range(n)] + [None] * (of - n)          # noqa: E731
+    return line(ours_ms), line(its_ms)
+
+
+def test_the_reading_timed_in_the_most_stretches_decides_and_can_fault():
+    found = drift_witness.decide({"stretches": _pair(9.9, 12.0, 5), "drums": _pair(18.4, 18.3, 14)}, "stretches")
+    assert not found.passed and found.value == 18.4 and found.limit == file_check.DRIFT_LIMIT_MS and found.source == "drums"
+    assert found.why.startswith("By the drum hits") and "drum stretches 9.9 / 12.0 ms in 5" in found.why
+
+
+def test_the_reading_timed_in_the_most_stretches_can_settle_what_the_failing_one_cannot():
+    found = drift_witness.decide({"stretches": _pair(6.9, 3.5, 4), "drums": _pair(4.8, 4.9, 11)}, "stretches")
+    assert found.passed and found.source == "drums" and "drum stretches 6.9 / 3.5 ms in 4" in found.why
+
+
+def test_a_kick_that_failed_is_judged_by_the_kick_and_not_by_the_hats():
+    found = drift_witness.decide({"kick": _pair(16.3, 16.2, 5), "drums": _pair(0.9, 0.9, 10)}, "kick")
+    assert not found.passed and found.source == "kick" and "drum hits 0.9 / 0.9 ms in 10" in found.why
+
+
+def test_between_readings_timed_alike_the_failing_one_decides():
+    found = drift_witness.decide({"drums": _pair(0.5, 0.5, 9), "bass": _pair(8.0, 1.0, 9)}, "bass")
+    assert not found.passed and found.source == "bass"
+
+
+def test_where_no_reading_has_five_stretches_in_common_it_is_not_known():
+    found = drift_witness.decide({"stretches": _pair(9.0, 9.0, 4), "drums": _pair(9.0, 9.0, 3)}, "stretches")
+    assert found.passed is None and "needed" in found.why
+
+
+def test_a_failing_drum_stretch_reading_is_compared_by_the_fullest_one(long_song, monkeypatch):
+    monkeypatch.setattr(drift_witness, "weigh", lambda *a, **k: None)          # the stretches' own reading stands
+    check = _against(_drums(shift=late, voice=False), _drums(voice=False))
+    assert check.judged and not check.passed and check.why.count("Also read") == 1 and "By the drum" in check.why
+
+
 def test_the_recording_is_read_on_its_own_line_and_said_in_the_songs_time(long_song):
     """The map is one resampling: the recording runs 1 % longer and starts half a second later than the song."""
     first, ratio = 0.5, 1.01
