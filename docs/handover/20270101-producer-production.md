@@ -206,7 +206,10 @@ loses 0.1 dB, not 2.1). An effect item has no width setting; that is the rendere
   percussion down (2 dB at most), then the lead up; no step may take a lead back under the drums where it stood over them.
 - **Held by the limiter** (e888c720): limiter at its 5 dB cap and the loudest 8 bars under the style's aim: drum and bass
   buses clipped 2 dB into the master and the aim asked again; kept only if 0.3 LU louder with attack 5 and peak over
-  average 9 kept. Unit-tested, not yet run on a song.
+  average 9 kept. On a draft of 41 house (measured, not heard): loudest 8 bars -10.5 -> -9.8 LUFS, attack 6.8 -> 6.7,
+  peak over average 11.1 -> 10.4, singer clarity, lead shares and drop over build unchanged; still 0.8 LU under -9.
+- **The balance under the singer** (3bf04fd5, `draft._balance_levels`): set on the sung sections only where the take also
+  leads a drop; before, it lowered the whole track, drops included. Ran on the same draft: the hook -2 in the verse alone.
 - **Also**: Afro house passes from -11.5 LUFS with no remark; a singer far over the drums may come down while clarity
   stays 0.50; a thin third from 900 Hz up gets at most 3 dB on the part that fills it; a low-end cut refused on one part
   is offered on the next.
