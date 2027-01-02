@@ -254,9 +254,11 @@ def measure(score: dict, rendered) -> dict:
                 masked.update(range(int(a), int(b or a) + 1))
     peaks = {name: row["peak_db"] for name, row in rows.items() if row.get("peak_db") is not None}
     bar = 240.0 / float(score.get("bpm") or 124.0)
+    carried = {s.get("name") or s["kind"] for s in score.get("sections") or []          # a drop in two sections: one drop
+               if any(a["kind"] == s["kind"] == "drop" and a["to"] == s["from"] for a in score["sections"])}
     for drop in passages:                               # the bar before every drop, whatever the section there is called
         start, n = drop["frames"][0], int(bar * rendered.rate)
-        if drop["kind"] == "drop" and start >= n:
+        if drop["kind"] == "drop" and start >= n and drop["name"] not in carried:
             drop["bass_out_db"] = (_low_db(rendered.mix[slice(*drop["frames"])], rendered.rate)
                                    - _low_db(rendered.mix[start - n:start], rendered.rate))
     return {"passages": passages, "master": rendered.report.get("master") or {}, "roles": roles, "peaks": peaks,

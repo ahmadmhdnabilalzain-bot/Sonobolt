@@ -1179,3 +1179,14 @@ def test_a_mono_track_beside_a_stereo_one_goes_through_the_whole_mend():
     assert got["table"] and "next" in got
     stereo = _noise_of(MIDDLE, 5, 16)
     assert lead_level._tone(stereo) == pytest.approx(lead_level._tone(stereo[:, 0]), abs=0.5)
+
+
+def test_a_drop_that_carries_on_from_a_drop_asks_for_no_bass_out_in_the_middle_of_it():
+    score = {"sections": [{"name": "build", "kind": "build", "from": 1, "to": 3}, {"name": "drop 1", "kind": "drop", "from": 3, "to": 5},
+                          {"name": "drop 1b", "kind": "drop", "from": 5, "to": 7}], "tracks": [{"name": "kick", "sound": "kick.punch"}]}
+    t = np.arange(12 * RATE) / RATE
+    mix = np.repeat((0.5 * np.sin(2 * np.pi * 55 * t))[:, None], 2, axis=1).astype(np.float32)
+    rendered = types.SimpleNamespace(rate=RATE, mix=mix, tracks={"kick": mix}, at=lambda bar: int((bar - 1) * 2 * RATE),
+                                     report={"tracks": {"kick": {"role": "kick"}}})
+    got = {p["name"]: p for p in standards.measure(score, rendered)["passages"]}
+    assert "bass_out_db" in got["drop 1"] and "bass_out_db" not in got["drop 1b"]
