@@ -1,6 +1,8 @@
 """Which builds pass on THIS song (DJAI-683): each candidate is rendered over the song's own last bars into a plain drop, run
 through the checks' ``builds`` line, and only those that pass are offered; the rest are named with why.
 
+Where the song's own music brings old drums under a build, the same kind is tried on the chords alone.
+
 Two are asked for, for the two builds of a remix: the second is another kind with another shape of the low end (the quiet one
 is tried first there), so a remix's two builds differ. One rendering is some 20 seconds, so it stops as soon as it has them.
 
@@ -14,13 +16,15 @@ import numpy as np
 from . import brief, buildups
 
 TRIAL = 5                        # the remix bar the build begins on in the sketch it is tried in
+DROP = 8                         # its drop: long enough to be the loudest 8 bars, as the master reads a remix
+_TAKES = ("old_drums", "old_drums_trace", "flam")      # what the song's own music can bring under a build
 _PLAIN = {"kick": "X...X...X...X...", "clap": "....X.......X...", "hat": "x.o.x.o.x.o.x.o."}
 
 
-def pick(build, judge, kinds: list, from_bars: tuple, not_like: list | None = None) -> tuple[list, list]:
+def pick(build, judge, kinds: list, from_bars: tuple, not_like: list | None = None, again=None) -> tuple[list, list]:
     """``(offered, left out)``: for each bar of ``from_bars`` the first kind that ``judge`` passes and that differs from those
-    before. ``build(kind, from_bar, not_like)`` makes one; ``judge(built)`` gives ``(passes, what to say)``. A kind refused
-    once is not tried again."""
+    before. ``build(kind, from_bar, not_like)`` makes one; ``judge(built)`` gives ``(passes, what to say)``; ``again(built,
+    said)`` may give another form of a refused one, judged once more. A kind refused once is not tried again."""
     offered, left, refused = [], [], set()
     before = list(not_like or [])
     for k, from_bar in enumerate(from_bars):
@@ -33,6 +37,9 @@ def pick(build, judge, kinds: list, from_bars: tuple, not_like: list | None = No
             if any(buildups.need_different(one["build"], built) for one in offered):
                 continue
             passes, said = judge({**built, "not_like": list(before)})
+            if not passes and again and (other := again({**built, "not_like": list(before)}, said)):
+                built = other
+                passes, said = judge({**built, "not_like": list(before)})
             if not passes:
                 refused.add(kind)
                 left.append((kind, said))
@@ -48,6 +55,19 @@ def faults(text: str) -> list[str]:
     which released builds lose too; the level is judged here, inside the build)."""
     body = text.split(" Read from")[0].split(" Measured")[0].rstrip(".")
     return [x for x in body.split("; ") if x and not x.startswith("the level falls") and "lows" not in x]
+
+
+def brought(lines: list, start: float, drop: float) -> list[str]:
+    """Of the lines on old drums in the takes, the faults in the build's own bars."""
+    return [f"{x.name}: {x.text.split(' Measured')[0]}" for x in lines if x.state == "fault"
+            and (f"b{start:g} " in x.text or (x.bar is not None and start <= x.bar < drop))]
+
+
+def asked(given: dict, material, music_bar: float, voice_line: list | None, from_bar: float, bars: int, bare: bool) -> dict:
+    """What the ``build_up`` call of an offer needs to make the very build that was tried."""
+    out = {**given, "key": material.key, "music_bar": None if bare or "music" not in material.parts else music_bar,
+           "voice_line": voice_line, "chords": buildups.chords_under(material.chords, music_bar, from_bar, bars)}
+    return {k: v for k, v in out.items() if v is not None}
 
 
 def shape_faults(bars: list, jump: float) -> list[str]:
@@ -82,7 +102,7 @@ def _sketch(built: dict, material, music_bar: float, bpm: float, style: str, bea
     """A short remix around the build: four bars of the song before it, and a drop after it on the score's beat (``beat``),
     else a plain one."""
     long = built["drop_at"] - built["from"]
-    drop, end = TRIAL + long, TRIAL + long + 4
+    drop, end = TRIAL + long, TRIAL + long + DROP
     made = buildups._MADE.get(style, buildups._MADE["club"])
     kit = {"afro_house": "afro"}.get(style, style)
     pieces = buildups._own_beat(beat, drop) if beat else [
@@ -99,13 +119,13 @@ def _sketch(built: dict, material, music_bar: float, bpm: float, style: str, bea
     tracks.append({"name": "sketch bass", "sound": "bass.sub", **duck,
                    "play": [{"notes": [[1, s, 2, root, 0.9] for s in (3, 7, 11, 15)], "bars": 1, "from": drop, "to": end}]})
     for part in ("music", "voice"):
-        takes = [{"take": [a, a + 4], "at": at} for a, at in ((music_bar - 4, 1), (music_bar + long, drop))
-                 if a >= 1 and a + 4 <= material.bars + 1]
+        takes = [{"take": [a, a + n], "at": at} for a, at, n in ((music_bar - 4, 1, 4), (music_bar + long, drop, DROP))
+                 if a >= 1 and a + n <= material.bars + 1]
         if part in material.parts and takes:
             tracks.append({"name": f"sketch {part}", "part": part, "play": takes})
     sections = [{"name": "before", "kind": "verse", "from": 1, "to": TRIAL, "energy": 0.6},
                 {"name": "build", "kind": "build", "from": TRIAL, "to": drop, "energy": 0.7},
-                {"name": "drop", "kind": "drop", "from": drop, "to": max(end, 17), "energy": 1}]
+                {"name": "drop", "kind": "drop", "from": drop, "to": end, "energy": 1}]
     score = {"style": style, "bpm": bpm, "bars": max(end - 1, 16), "key": material.key or "A minor", "cents": material.cents,
              "sections": sections, "tracks": tracks + built["tracks"], "fx": built["fx"], "master": {"lufs": -14}}
     return {**score, "chops": built["chops"]} if built["chops"] else score
@@ -122,18 +142,27 @@ def offers(material, first: float, music_bar: float, second: float = 0, bars: in
     tune = tune if tune in material.tunes else None
     bars = max(bars, 8) if style == "club" else bars                    # a club build is 8 bars or more (the owner)
     where = {first: (music_bar, voice_line), second: (second_music_bar or music_bar, second_voice_line or voice_line)}
-    given = {"music_bar": music_bar, "voice_line": voice_line, "tune": tune, "style": style, "key": material.key, "beat": beat}
+    given = {"tune": tune, "style": style, "beat": beat}
     laid = {from_bar: buildups.grooves(beat, from_bar) if beat else None for from_bar in where}     # as it plays there
 
-    def build(kind, from_bar, not_like=None, at=None):
+    def build(kind, from_bar, not_like=None, at=None, bare=False):
         bar, line = where[from_bar if at is None else at]
-        return buildups.build(kind, from_bar, bars, style, material.key or "A minor", voice_line=line, tune=tune,
+        made = buildups.build(kind, from_bar, bars, style, material.key or "A minor", voice_line=line, tune=tune,
                               chords=buildups.chords_under(material.chords, bar, from_bar, bars),
-                              music_bar=bar if "music" in material.parts else None, not_like=not_like,
+                              music_bar=bar if "music" in material.parts and not bare else None, not_like=not_like,
                               beat=laid[from_bar if at is None else at])
+        return {**made, "bare": True} if bare else made
+
+    def again(built, why):              # the song's music brings old drums under it: the same kind on the chords alone
+        if built.get("bare") or "music" not in material.parts or not any(f"{name}:" in why for name in _TAKES):
+            return None
+        try:
+            return build(built["kind"], built["from"], not_like=built["not_like"] or None, bare=True)
+        except ValueError:              # a quiet build of a stretch with no chords read has nothing else to play
+            return None
 
     def trial(built):
-        tried = build(built["kind"], TRIAL, not_like=built["not_like"] or None, at=built["from"])
+        tried = build(built["kind"], TRIAL, not_like=built["not_like"] or None, at=built["from"], bare=built.get("bare", False))
         return tried, _sketch(tried, material, where[built["from"]][0], bpm, style, laid[built["from"]])
 
     def judge(built):
@@ -145,6 +174,7 @@ def offers(material, first: float, music_bar: float, second: float = 0, bars: in
         bar = int(240 / bpm * done.rate)
         levels = [10 * np.log10(np.mean(done.mix[start + k * bar:start + (k + 1) * bar] ** 2) + 1e-12) for k in range(bars)]
         wrong = (faults(line.text) if line.state != "ok" else []) + shape_faults(levels, found["drop_jump_db"])
+        wrong += brought(checks.check(done, score, material, only=_TAKES), TRIAL, tried["drop_at"])
         if wrong:
             return False, "; ".join(wrong)
         return True, (f"level swing {found['level_span_db']} dB, bass {found['bass_under_drop_db']} dB under the drop's, step into "
@@ -154,10 +184,10 @@ def offers(material, first: float, music_bar: float, second: float = 0, bars: in
     able = [k for k in buildups.KINDS if k not in buildups.NEEDS or needs[buildups.NEEDS[k]]]
     turn = int(music_bar) % len(able)                # where the trying starts differs from song to song, the same each time
     able = able[turn:] + able[:turn]
-    offered, left = pick(build, judge, able, (first, second) if second else (first,), not_like)
-    for one in offered:                                  # each build is asked with its own song bars
+    offered, left = pick(build, judge, able, (first, second) if second else (first,), not_like, again)
+    for one in offered:                                  # each build is asked with its own song bars and chords
         bar, line = where[one["build"]["from"]]
-        one["ask"] = {**{k: v for k, v in given.items() if k != "key"}, "music_bar": bar, "voice_line": line}
+        one["ask"] = asked(given, material, bar, line, one["build"]["from"], bars, one["build"].get("bare", False))
     return offered, left, lambda one: trial({**one["build"], "not_like": one["not_like"]})[1]
 
 
