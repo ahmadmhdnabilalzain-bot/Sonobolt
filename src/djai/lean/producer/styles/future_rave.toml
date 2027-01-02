@@ -101,6 +101,16 @@ energy = [0.7, 1.0]
 pattern = "X...X...X...X.X."
 fill = true
 
+# the DJ ends (a form writes them at energy 0.5 to 0.6): a steady beat. One kick a bar there read -0.01 to 0.35 in the loud
+# 16-bar blocks of song 95 and put the finished file's beat steadiness at 0.48 (0.66 with this row; the released remix 0.63).
+[[drums]]
+role = "kick"
+name = "DJ ends: four"
+sound = "kick.punch"
+want = "a plain steady kick for the DJ to mix on"
+energy = [0.5, 0.62]
+pattern = "X...X...X...X..."
+
 [[drums]]
 role = "kick"
 name = "build: ones"
