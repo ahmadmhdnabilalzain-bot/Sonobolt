@@ -336,7 +336,8 @@ def test_the_released_shapes_are_forms_that_say_how_many_showed_them():
     for name in (SUNG_FIRST, HOOK_BAR):
         made = forms.form(name)
         assert "seven released remixes" in made.source and " of " in made.words, name
-        assert made.sections[0].bars >= 16 and made.sections[-1].bars >= 16          # a long way in and out
+        for job in ("mix-in", "mix-out"):                                           # a long way in and out
+            assert sum(s.bars for s in made.sections if s.job == job) >= 16, (name, job)
         assert all("no bass" in s.why for s in made.sections if s.job == "build"), name
 
 

@@ -1455,12 +1455,12 @@ def _planned(name: str, made: Form, material, length: str, bpm: float, measure: 
             if cut:
                 out[-1]["why"] = "; ".join(filter(None, [out[-1]["why"], cut]))
         at += s.bars
-    _carry(out)
-    _differ(song, out)
     for s in _bare_too_long(out, at - 1, lambda x: "bass" not in x["plays"]):       # the DJ's way in and out, any arrangement
         s["plays"].append("bass")
         if "no bass" in s["why"].lower():
             s["why"] = ""
+    _carry(out)
+    _differ(song, out)      # after the bass: what it made alike is given something of its own
     if drops := [s for s in out if s["kind"] == "drop"]:
         # the main drop, for the instrument to play the hook in, the chops answering in its gaps (the draft writes that)
         max(reversed(drops), key=lambda s: s["energy"])["main"] = True
@@ -1704,7 +1704,7 @@ def _differ(song: _Song, sections: list[dict]) -> None:
         mine = [t for t in s["takes"] if t["part"] == "voice"]
         sung = any(t["take"][1] - t["take"][0] > 1 for t in mine)       # a sung run is not torn up
         spent = tried[s["name"]] >= len(fresh)
-        if sung or spent and drop:
+        if sung or spent:                                       # no other bar to give it: another part joins, if one is left
             done.add(s["name"])
             if drop and not sung and (cut := _other_cut(song, s, theirs, bool(mine))):
                 s["takes"] = [t for t in s["takes"] if t["part"] != "voice"] + cut
@@ -1714,9 +1714,6 @@ def _differ(song: _Song, sections: list[dict]) -> None:
             elif more := next((r for r in ("chords", "percussion", "hats", "snare") if r not in s["plays"] and r not in other["plays"]), None):
                 s["plays"].append(more)
                 s["new"] = f"{s['new']}; " * bool(s["new"]) + f"the {more} come in"
-            continue
-        if spent:
-            done.add(s["name"])
             continue
         bar = fresh[tried[s["name"]]]
         tried[s["name"]] += 1
