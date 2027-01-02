@@ -17,6 +17,7 @@ from . import checks
 READ_BARS = 4                    # a shorter take is laid end to end up to this, so the check's reading has its 8 hits
 LONGEST_BARS = 32                # ... and further, up to this, where few hits reach above the check's 150 Hz
 SAME_NOTES = 0.7                 # the pitch classes of two places, sixteenth by sixteenth, this alike: the same music
+HOOK_CUT = 170                   # Hz: the high-pass a recorded hook is played through (the styles' manuals)
 LOW_CUT = 250                    # Hz: a high-pass here takes an old kick out of a take that is wanted for what lies above
 NOT_READ = "not read"
 
@@ -47,9 +48,13 @@ def measure(take: np.ndarray, drums: np.ndarray, rate: int, bpm: float) -> dict:
             "hits_per_bar": 0 if state == checks.OK else None if found is None else round(len(found[3]) / bars, 1)}
 
 
-def take_drums(material, part: str, a: float, b: float, highpass: float = 0.0) -> dict:
+def take_drums(material, part: str, a: float, b: float, highpass: float | None = None) -> dict:
     """``measure`` of song bars ``a`` to ``b`` of a part, through the ``highpass`` (Hz, as the desk's ``eq``) its track will
-    have: what lies low in a take is not in the remix."""
+    have: what lies low in a take is not in the remix. Where that is not said, raw and through ``HOOK_CUT`` are both read and
+    the worse counts, as the check's reading turns from 0 to some percent with little (under 60 % of hits agreeing is 0)."""
+    if highpass is None:
+        read = [take_drums(material, part, a, b, hz) for hz in (0, HOOK_CUT)]
+        return max(read, key=lambda x: ((checks.OK, NOT_READ, checks.UNSURE, checks.FAULT).index(x["state"]), x["share"] or 0))
     if "drums" not in material.parts:
         return {"state": NOT_READ, "share": None, "quiet_share": None, "under_db": None, "hits_per_bar": None}
     x, d = (material.take(p, a, b, material.bpm).mean(axis=1) for p in (part, "drums"))
@@ -101,7 +106,7 @@ def repeats(material, a: float, b: float) -> list[tuple[float, float]]:
     return found
 
 
-def clean_take(material, part: str, a: float, b: float, highpass: float = 0.0) -> tuple[float, float] | None:
+def clean_take(material, part: str, a: float, b: float, highpass: float | None = None) -> tuple[float, float] | None:
     """``(a, b)`` itself where its old drums are under the check's limit, else the cleanest place with the same notes that
     is, else None: then no recording of it is to be offered."""
     if take_drums(material, part, a, b, highpass)["state"] == checks.OK:

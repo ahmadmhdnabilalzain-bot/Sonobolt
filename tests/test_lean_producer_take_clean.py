@@ -109,3 +109,13 @@ def test_a_take_is_judged_as_it_will_be_played_with_its_high_pass():
     assert take_clean.take_drums(material, "voice", 1, 5)["state"] == "fault"
     assert take_clean.take_drums(material, "voice", 1, 5, highpass=800)["state"] == "ok"
     assert take_clean.clean_take(material, "voice", 1, 5) is None and take_clean.clean_take(material, "voice", 1, 5, highpass=800) == (1, 5)
+
+
+def test_unless_told_the_high_pass_a_take_is_read_raw_and_as_the_hook_is_played_and_the_worse_counts(monkeypatch):
+    # the check's reading is all or nothing at 60 % of the hits, so a take can read 0 % raw and 5 % through the hook's high-pass
+    material = song(set())
+    raw = np.tile(material.take("voice", 1, 5, BPM).mean(axis=1), 1)
+    reads = lambda take, *a: {"state": "ok" if np.allclose(take, raw) else "fault", "share": 0.0, "quiet_share": None}
+    monkeypatch.setattr(take_clean, "measure", reads)
+    assert take_clean.take_drums(material, "voice", 1, 5)["state"] == "fault"
+    assert take_clean.take_drums(material, "voice", 1, 5, highpass=0)["state"] == "ok"

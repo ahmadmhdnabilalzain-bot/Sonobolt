@@ -128,14 +128,14 @@ class Material:
         at = np.linspace(0, len(x) - 1, frames)
         return np.stack([np.interp(at, np.arange(len(x)), x[:, c]) for c in range(2)], 1).astype(np.float32)
 
-    def take_drums(self, part: str, a: float, b: float, highpass: float = 0.0) -> dict:
+    def take_drums(self, part: str, a: float, b: float, highpass: float | None = None) -> dict:
         """The song's old drums left in this take (``take_clean.measure``): ``state`` "ok", "unsure", "fault" or "not read"."""
         key = (part, round(a, 3), round(b, 3), highpass)
         if key not in self._drums:
             self._drums[key] = take_clean.take_drums(self, part, a, b, highpass)
         return self._drums[key]
 
-    def clean_take(self, part: str, a: float, b: float, highpass: float = 0.0) -> tuple[float, float] | None:
+    def clean_take(self, part: str, a: float, b: float, highpass: float | None = None) -> tuple[float, float] | None:
         """The song bars to take instead of ``a`` to ``b`` so the check does not refuse them; None where no repeat is clean."""
         return take_clean.clean_take(self, part, a, b, highpass)
 
