@@ -196,6 +196,29 @@ loses 0.1 dB, not 2.1). An effect item has no width setting; that is the rendere
   track), the singer first where he holds 60 % of that third's side. Where a play runs over the section's border nothing is
   cut and the track is narrowed all through, and the note says so. Unit-tested, not yet run on a song.
 - **Singer's s hold** (voice's `voice_chain.held_s`) is one step of the loop under the five figures.
+- **A round is never dropped whole**: one that breaks a floor or costs a figure is split by kind, then in halves, until the
+  move that did it is found; only that one is refused and named (up to 4 renders beyond the rounds).
+- **A broken floor first**: drum bus clipped 3 dB less (that is where the peaks go; the master's gain does not move peak
+  over average), the master down only where no bus clips. The loudness gives way, and is measured from there on.
+- **Between the kicks** (`standards.between_kicks`, per 8-bar block of each drop, middle block): club and house remark
+  under -4 (aim -2.5), future rave under -2, others printed. Cure: chord bed or pads up 1.5 dB, ducked under the kick 5 dB.
+- **Also**: Afro house passes from -11.5 LUFS with no remark; a singer far over the drums may come down while clarity
+  stays 0.50; a thin third from 900 Hz up gets at most 3 dB on the part that fills it; a low-end cut refused on one part
+  is offered on the next.
+- **Resume and reuse**: `mend(..., kept=folder)` goes on after a kill from readings on disk (not yet tried with a real
+  kill); `mend(..., first=engineer.measured(...))` starts from a render already made.
+- **Speed**: a step's reading on song 66 fell from 58 s to 27 s (clarity by section, each track's bands kept). The whole
+  mend of 66 is still 44 min with other runs beside it; the aim of 10 min is not met.
+
+## Proof runs (2 January 2027; measured, nobody has heard them)
+
+| run | attack | peak/avg | loudest 8 bars | clarity | drop over build | fault weight |
+|---|---|---|---|---|---|---|
+| 66 club (d4dbb2fa) | 6.87 -> 6.76 | 9.02 -> 9.20 | -8.64 -> -8.75 | 0.77 -> 0.81 | 1.8 -> 2.6 | 14.6 -> 3.3 |
+| 99 afro, style-afro's score (3f1c591e) | 6.60 -> 6.32 | 9.17 -> 9.20 | -8.98 -> -8.89 | 0.82 -> 0.83 | 2.0 -> 3.0 | 9.8 -> 4.4 |
+| 99 club, bass's case (15ace03a) | 4.55 -> 5.54 | 8.36 -> 9.04 | -9.04 -> -9.24 | 0.86 -> 0.86 | 4.7 -> 4.5 | 19.0 -> 8.4 |
+| 100 afro (5732b1d6) | 8.36 -> 8.26 | 11.2 -> 10.8 | -10.4 -> -10.3 | 0.73 -> 0.73 | 1.6 -> 1.9 | 22.1 -> 9.5 |
+
 - **Not done**: narrowing a return or a bus for a mono loss (no stems of returns, no width on effect items).
 - **Recorded kits: measured in craft's run, not here** (their recordings are in repositories this session may not read).
 
