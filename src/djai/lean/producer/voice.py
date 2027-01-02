@@ -41,6 +41,7 @@ NEAR = 0.10             # past that its phrases run at most this much off their 
 PAD_S = 0.25            # heard beyond both ends, so that the stretcher has something to lean on
 EDGE_S = 0.005          # a take never starts or stops with a step
 FADE_IN_S, FADE_OUT_S = 0.012, 0.045     # of a take of a voice: in just before its consonant, out over the word's end
+TIGHT_S, LEAD_S = 0.003, 0.015           # the fade in where sound is there from the start; how far before it ``laid`` reads
 MOST_CUT_S = 0.45       # no end of a take ever silences more of the voice than this
 FITS = ("auto", "whole", "phrases", "lines")
 PAUSE_DB = 24.0         # a pause to cut in: this far under the loud level, where a breath still lies
@@ -735,7 +736,7 @@ def take(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, 
                 if moved is not None and _s(0.006) <= abs(moved) <= min(_s(0.06), start):
                     start += int(moved)
         out = _slice(made, start, start + n)
-    least = (FADE_IN_S, FADE_OUT_S) if voiced else (EDGE_S, EDGE_S)
+    least = (EDGE_S, EDGE_S) if not voiced else (FADE_IN_S if _quiet(song, lo, lo + _s(FADE_IN_S)) else TIGHT_S, FADE_OUT_S)
     return fade_edges(out, *(max(_s(own), int(round(beats * 60.0 * RATE / bpm))) for own, beats in zip(least, fade)))
 
 
@@ -758,16 +759,37 @@ def through_singing(quiet: np.ndarray, at: int) -> bool:
     return all(len(side) and not side.any() for side in sides)
 
 
-def cut_clean(song, a: float, b: float) -> bool:
-    """Can song bars ``a`` to ``b`` of the voice be played alone: quiet from 10 ms before their start to 5 ms after it, so
-    that the first consonant comes after it, and quiet for their last 30 ms, so that no word is cut off?"""
+def _quiet(song, a: float, b: float) -> bool:
+    """Is nothing of the voice heard from frame ``a`` to frame ``b`` of the song (``PAUSE_DB`` under its loud level; a
+    breath lies under that)?"""
     level = song.__dict__.get("_producer_fine")
     if level is None:
         level = song.__dict__["_producer_fine"] = _blocks(_kept(song, "voice")[0].mean(axis=1), _s(0.005))
     loud = float(np.percentile(level[level > 1e-5], 95)) if (level > 1e-5).any() else 1.0
-    step, lo, hi = _s(0.005), int(round(song.at(a))), int(round(song.at(b)))
-    sides = (level[max(lo - _s(0.01), 0) // step:(lo + _s(0.005)) // step], level[max(hi - _s(0.03), 0) // step:hi // step])
-    return all((side < loud * 10 ** (-PAUSE_DB / 20)).all() for side in sides)
+    step = _s(0.005)
+    return bool((level[max(int(a), 0) // step:max(int(b), 0) // step] < loud * 10 ** (-PAUSE_DB / 20)).all())
+
+
+def laid(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, pitch: float = 0.0, play=None, **how) -> tuple[np.ndarray, int]:
+    """A take as the desk lays it: ``(audio, frames it begins before its place)``. Where nothing else sounds there, the song
+    is read ``LEAD_S`` before ``a`` and ``FADE_OUT_S`` past ``b``, so that the fades lie outside the words; ``a`` and ``b``
+    themselves stay where they were, to the sample. ``play``: what reads a take (``material.take``; else ``take``)."""
+    bar = 4 * 60.0 * RATE / song.bpm
+    lo, hi = song.at(a), song.at(b)
+    pre = LEAD_S * RATE / bar
+    pre = pre if part in VOICES and a - pre >= 1 and _quiet(song, lo - _s(LEAD_S), lo) else 0.0
+    post = FADE_OUT_S * RATE / bar
+    post = post if part in VOICES and b + post <= song.bars + 1 and _quiet(song, hi, hi + _s(FADE_OUT_S)) else 0.0
+    read = play or (lambda *args, **kwargs: take(song, *args, **kwargs))
+    x = read(part, a - pre, b + post, bpm, stretch=stretch, pitch=pitch, **how)
+    return x, int(round(pre * 4 * 60.0 * RATE / bpm * stretch))
+
+
+def cut_clean(song, a: float, b: float) -> bool:
+    """Can song bars ``a`` to ``b`` of the voice be played alone: quiet from 10 ms before their start to 5 ms after it, so
+    that the first consonant comes after it, and quiet for their last 30 ms, so that no word is cut off?"""
+    lo, hi = int(round(song.at(a))), int(round(song.at(b)))
+    return _quiet(song, lo - _s(0.01), lo + _s(0.005)) and _quiet(song, hi - _s(0.03), hi)
 
 
 # ---------------------------------------------------------------- the cut that plays

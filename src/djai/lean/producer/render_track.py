@@ -201,12 +201,22 @@ def _play_takes(job: Job, material, buf: np.ndarray) -> tuple[float, tuple]:
         start = max(clock.frame(at) + job.nudge, 0)
         frames = clock.frame(at + (b - a) * stretch) - clock.frame(at)
         how = {"fit": play["fit"]} if "fit" in play else {}       # how its phrases are put on the grid
+        lead, sung = 0, job.part in voice.VOICES and getattr(material, "song", None) is not None
         try:
-            x = np.array(material.take(job.part, a, b, clock.bpm, stretch=stretch, pitch=pitch, **how), np.float32)
+            if sung:            # read a little wider where nothing else sounds, so that the fades lie outside the words
+                got, lead = voice.laid(material.song, job.part, a, b, clock.bpm, stretch, pitch, play=material.take, **how)
+                x = np.array(got, np.float32)
+            else:
+                x = np.array(material.take(job.part, a, b, clock.bpm, stretch=stretch, pitch=pitch, **how), np.float32)
         except Exception as exc:  # noqa: BLE001
             raise RenderError(f"track {job.name!r}: take {play['take']} of {job.part!r} failed: {type(exc).__name__} {exc}") from exc
-        if x.ndim != 2 or x.shape[1] != 2 or abs(len(x) - frames) > 0.005 * clock.rate:
+        short = frames + lead - len(x)
+        if x.ndim != 2 or x.shape[1] != 2 or short > 0.005 * clock.rate or (not sung and -short > 0.005 * clock.rate):
             raise RenderError(f"track {job.name!r}: take {play['take']} is {len(x)} frames long, asked for {frames}")
+        if sung:
+            start -= lead
+            x, start = x[max(-start, 0):], max(start, 0)
+            frames = len(x)
         x = np.concatenate((x, np.zeros((max(frames - len(x), 0), 2), np.float32)))[:frames]
         into, out_of = (list(play.get("fade") or []) + [0, 0])[:2]
         _edges(x, max(edge, clock.frames_of_beats(float(into))), max(edge, clock.frames_of_beats(float(out_of))))
