@@ -314,11 +314,15 @@ def _chords_alone(score: dict, plan: dict, up_db: float, pad: str | None = None,
         if not engineer._section_level(score, "chords", alone, up_db):
             engineer._level(score, "chords", up_db)
         plays = []
-        for a, b in alone if pad and said is not None and sound_registry.sounds()[pad].ready() else []:
+        held = sound_registry.sounds().get(pad) if pad else None
+        for a, b in alone if held is not None and said is not None and held.ready() else []:
             for bar in range(int(a), int(b)):
                 here = [name for where, name in score.get("chords") or [] if where <= bar]
                 if here:
-                    notes = [[1, 1, 16, pitch, 0.7] for pitch in pattern_tools.voice_chord(here[-1], "spread")]
+                    from .render_parts import _into          # deferred: the renderer imports much
+
+                    notes = [[1, 1, 16, _into(scores.midi(pitch), held.low, held.high), 0.7]
+                             for pitch in pattern_tools.voice_chord(here[-1], "spread")]
                     plays.append({"notes": notes, "bars": 1, "from": bar, "to": bar + 1})
         if plays:
             name = said.add({"name": "pad under the chords", "sound": pad, "role": "chords", "play": plays})

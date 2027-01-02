@@ -165,3 +165,16 @@ def test_the_lead_plays_the_tune_its_play_names_inside_its_own_range():
     draft._lead_by_hand(said, material, {"style": "club", "tracks": said.tracks}, tone_sets.choose("club", card(2)), 0)
     sound = SOUNDS["zither.qanun"]
     assert all(sound.low <= n[3] <= sound.high for n in said.tracks[0]["play"][0]["notes"])
+
+
+def test_the_pad_s_chord_is_folded_into_what_the_pad_can_play():
+    from djai.lean.producer import draft, score as scores
+
+    said = draft._Said()
+    said.add({"name": "chords", "sound": "keys.organ", "role": "chords", "play": []})
+    score = {"tracks": said.tracks, "chords": [[1, "G#m"], [2, "E"]]}
+    plan = {"sections": [{"name": "a", "kind": "drop", "from": 1, "to": 3, "takes": [], "plays": ["chords"]}]}
+    draft._chords_alone(score, plan, 4.0, "pad.moving", said)
+    sound = SOUNDS["pad.moving"]
+    notes = [scores.midi(n[3]) for t in score["tracks"] if t["sound"] == "pad.moving" for p in t["play"] for n in p["notes"]]
+    assert notes and all(sound.low <= n <= sound.high for n in notes)
