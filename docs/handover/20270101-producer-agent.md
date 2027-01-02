@@ -233,6 +233,14 @@ once more on the gate's reading, another instrument on the hook, the looped sing
 (`result["cured"]`). **Not yet written** (asked of production). A tone fault sent back names the parts that fill its third
 octaves in the drop, measured from the played tracks.
 
+## Three songs through the whole loop, 2 January 2027 (stand-in thinking, real studio, nothing paid)
+The lead's test: 100 (afro house), 99 (house), 66 (house). All three refused to deliver, with a customer sentence and every
+fault named; none was delivered with a fault. The drafts were the craft builder's, with small hand fixes where the style rules
+refused them. Song 66, newest branches, stages apart: 52 min; peak per process 7.9 GB (render with checks; all else under
+4.7); faults left low_runs, tone, singer_clear, old_drums. Song 99: about 49 min, 9.3 GB, faults lead_share and tone (the old
+single process died at 13.9 GB). Song 100: 49 min, faults tone, builds, old_drums. The read of the score before any render
+caught old drums on 99 and 66. The times are a rehearsal-heavy stand-in's, not a promise for a paid run.
+
 ## Choices made
 - Stateless, one question a call, like the DJ: the client door allows no more.
 - API door: streamed, effort high, adaptive thinking, the brief cached, **no server-side fallback** (DJAI-542: no other model
