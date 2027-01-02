@@ -31,6 +31,8 @@ singer gets a bass unless its "why" says "no bass".
 ``python -m djai.lean.producer.bass_line measure BOOTH_FOLDER SCORE.json`` renders a score with its bass line and says, for
 every section with a kick, how far the low end between the kicks lies under the whole; exit status 1 when one lies more than
 12 dB under.
+``python -m djai.lean.producer.bass_line blocks [--bpm B] FILE...`` reads finished files as the gate's ``running_bass`` does
+and prints every 16 beats with the blows a bar found.
 
 Limits: one note a sixteenth, so slides and ornaments are not kept; the octave of the song's bass is not kept (the range
 holds each note once); nothing here was judged by ear.
@@ -954,11 +956,42 @@ def between_kicks(score: dict, rendered) -> dict[str, float]:
     return out
 
 
+def blocks(path: str, bpm: float | None = None) -> str:
+    """One finished file read as the gate's ``running_bass`` reads it, every 16 beats of it in words: for a proof that a
+    change of the reading leaves releases where they were."""
+    from pathlib import Path
+
+    from . import gate          # deferred: it reads this module
+
+    song = gate.Song(gate.read(path), bpm=bpm, path=str(path))
+    rows = []
+    for a, beaten in heard_blocks(song):
+        if (v := song.between(a, a + BLOCK_BARS)) is None:
+            continue
+        t0, t1 = song.t0 + a * song.bar, song.t0 + (a + BLOCK_BARS) * song.bar
+        blows = sum(t0 - 0.07 <= k < t1 - 0.07 for k in song.kicks) / BLOCK_BARS
+        thin = v - (gate.BASS_DB if beaten else gate.SUNG_BASS_DB) < -3
+        rows.append((a, beaten, v, blows, thin))
+    rule = gate.running_bass(song)
+    count = sum(row[4] for row in rows)
+    head = (f"== {Path(path).name}: {song.bpm:.1f} BPM, running_bass {rule.value} ({rule.verdict}), thin share "
+            f"{count / max(len(rows), 1):.0%}, blows a bar found {len(song.kicks) / max(song.bars, 1):.1f} over the file")
+    return "\n".join([head, *[f"   bars {a + 1}-{a + BLOCK_BARS}: {'beat' if beaten else 'no beat'} {v:.1f} dB, {blows:.1f} blows a bar"
+                               f"{'  thin' if thin else ''}" for a, beaten, v, blows, thin in rows]])
+
+
 def main(argv: list[str]) -> int:
     from pathlib import Path
 
     from . import agent, render
 
+    if argv[:1] == ["blocks"]:
+        rest, bpm = argv[1:], None
+        if rest[:1] == ["--bpm"]:
+            bpm, rest = float(rest[1]), rest[2:]
+        for path in rest:
+            print(blocks(path, bpm))
+        return 0 if rest else 2
     if len(argv) != 3 or argv[0] != "measure":
         print(__doc__)
         return 2
