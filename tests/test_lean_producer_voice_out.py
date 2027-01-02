@@ -54,7 +54,7 @@ def test_the_worst_places_come_first_and_name_whose_hand_mends_them():
             row(9, phrase=False), row(11, breath=1), row(13, clear=0.1, chopped=True, section="drop 1"),
             row(15, clear=0.1, seconds=0.3, section="drop 1"), row(17, clear=0.47, section="verse 2")]
     found = voice_out.worst(rows)
-    assert [w["what"] for w in found] == ["clear", "echo", "breath"] and found[0]["hand"].startswith("mix") and found[0]["fault"]
+    assert [w["what"] for w in found] == ["clear", "echo", "phrase"] and found[0]["hand"].startswith("mix") and found[0]["fault"]
     assert voice_out.faults_of(row(1)) == [] and voice_out.faults_of(row(1, s_rise=4.5)) == []
     assert voice_out.faults_of(row(1, s_rise=8.0))[0][0] >= 1 > voice_out.faults_of(row(1, s_rise=6.0))[0][0]
     assert voice_out.faults_of(row(1, s_over=2.0))[0][1] == "s_over"
