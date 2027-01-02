@@ -265,3 +265,17 @@ def test_the_song_bar_under_a_build_leaves_the_build_its_length_before_the_song_
     drafted(offers=proposer(asked))
     bars = asked[0]["bars"]
     assert asked[0]["music_bar"] == 120 + 1 - bars and asked[0]["second_music_bar"] == 120 + 1 - bars
+
+
+def test_a_stand_in_sound_does_not_take_over_the_old_sound_s_settings(monkeypatch):
+    kit = sound_registry.sounds()["kit.club_kick"]
+    monkeypatch.setitem(sound_registry.sounds(), "kit.club_kick", replace(kit, ready=lambda: False))
+    monkeypatch.setattr(draft.scores, "made_instead", lambda sound: "kick.punch" if sound.name == "kit.club_kick" else None)
+
+    def tuned(*a):
+        return {**kick(*a), "sound": "kit.club_kick", "values": {"tune": 58.27, "flip": 1}}
+
+    got = draft.draft(song(), "club", FORM, kick=tuned, offers=proposer([]))
+    made = track(got["score"], "kick")
+    assert made["sound"] == "kick.punch" and "values" not in made
+    assert any("kit.club_kick" in x["what"] and "settings" in x["why"] for x in got["not_known"])

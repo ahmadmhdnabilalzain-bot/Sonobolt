@@ -284,7 +284,8 @@ def _playable(said: _Said) -> None:
         sound = known.get(t.get("sound"))
         if sound is None or sound.ready() or not (made := scores.made_instead(sound)):
             continue
-        said.gap(f"sound {sound.name} on {t['name']}", "draft", f"its recordings are not on this machine; {made!r} is written")
+        dropped = ", without its settings (they are the old sound's)" if t.pop("values", None) is not None else ""
+        said.gap(f"sound {sound.name} on {t['name']}", "draft", f"its recordings are not on this machine; {made!r} is written{dropped}")
         t["sound"] = made
 
 
