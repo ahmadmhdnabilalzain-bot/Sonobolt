@@ -116,9 +116,10 @@ class Machine:
         return sorted({pack.name for n in away for pack, _ in credits.sources(n) or []})
 
     def weights_missing(self) -> str:
-        import torch
-
-        there = Path(torch.hub.get_dir()) / "checkpoints" / WEIGHTS
+        # where torch.hub keeps them, worked out without torch: loading it costs the run's parent 0.46 GB for as long as it lives
+        cache = os.environ.get("XDG_CACHE_HOME") or "~/.cache"
+        home = Path(os.environ.get("TORCH_HOME") or Path(cache) / "torch").expanduser()
+        there = home / "hub" / "checkpoints" / WEIGHTS
         return "" if there.is_file() else (f"the tempo reader's weights are not here ({there}): fetch them with python -c "
                                            "\"from beat_this.inference import load_checkpoint; load_checkpoint('final0')\"")
 
