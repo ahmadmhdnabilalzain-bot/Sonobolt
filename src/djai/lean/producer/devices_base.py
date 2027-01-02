@@ -163,7 +163,9 @@ def low_band(x: np.ndarray, hz: float, rate: int = SAMPLE_RATE, order: int = 2) 
 
 def block_peaks(x: np.ndarray, block: int = BLOCK) -> np.ndarray:
     """The largest sample of either channel in every ``block`` frames."""
-    peak = np.abs(x) if x.ndim == 1 else np.abs(x).max(axis=1)
+    peak = np.abs(x)
+    if x.ndim == 2:             # the larger of two columns is many times faster than a maximum along the short axis
+        peak = np.maximum(peak[:, 0], peak[:, 1]) if x.shape[1] == 2 else peak.max(axis=1)
     pad = np.zeros(-(-len(peak) // block) * block)
     pad[:len(peak)] = peak
     return pad.reshape(-1, block).max(axis=1)
