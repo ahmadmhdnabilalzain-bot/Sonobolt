@@ -20,7 +20,7 @@ as one. Nothing here was judged by ear.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from scipy.ndimage import gaussian_filter1d, median_filter
@@ -211,7 +211,9 @@ def loop_notes(x: np.ndarray, rate: int, start_s: float, end_s: float, beat_s: f
     piece = np.asarray(x)[int(begin * rate):int((end_s + 0.5) * rate)]
     midi, db, step = pitch_track(piece, rate)
     first, last = start_s - begin, end_s - begin
-    notes = [n for n in notes_of(midi, db, step) if first - beat_s / 8 <= n.start < last - beat_s / 8]
+    # a note the piece cuts into counts for the part of it that is inside
+    notes = [replace(n, start=max(n.start, first), end=min(n.end, last)) for n in notes_of(midi, db, step)
+             if min(n.end, last) - max(n.start, first) >= min(SURE_S, beat_s / 4)]
     none = {"state": "not sure", "share": 0.0, "read": len(notes), "notes": "not sure"}
     if not notes:
         return none

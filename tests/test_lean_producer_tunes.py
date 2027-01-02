@@ -272,3 +272,9 @@ def test_slides_and_notes_off_the_scale_are_not_trusted_and_silence_is_never_an_
     assert off["state"] == "not sure"
     quiet = loop(np.zeros(int(2.5 * RATE), np.float32))
     assert (quiet["state"], quiet["read"], quiet["notes"], quiet["share"]) == ("not sure", 0, "not sure", 0.0)
+
+
+def test_a_piece_cut_inside_a_held_note_still_has_that_note():
+    x = sing([(0.0, 2.4, 64)], 2.6)
+    got = tunes.loop_notes(x, RATE, 1.0, 1.5, 0.5, C_MAJOR, 0)                 # a chop from the middle of it
+    assert got["read"] == 1 and got["state"] == "sure" and [n[:4] for n in got["notes"]] == [[1, 1, 4, "E4"]]
