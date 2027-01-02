@@ -87,12 +87,17 @@ def arabic(material) -> bool:
     return language(material) == "arabic"
 
 
+NEAR = 1.5                                      # this close to the best fit, an instrument suits as well as it
+
+
 def ranked(found: list[dict], material) -> list[dict]:
-    """The most points first; among equals the song's number decides, so that different songs get different instruments
-    and one song always the same."""
+    """The most points first; those within ``NEAR`` of the best all suit the song, and among them its number decides, so
+    that different songs get different instruments and one song always the same."""
     no = getattr(getattr(material, "song", None), "no", None)
     turn = lambda f: 0 if no is None else int(hashlib.sha256(f"{no}:{f['sound']}".encode()).hexdigest()[:8], 16)
-    return sorted(found, key=lambda f: (-f["points"], turn(f)))
+    top = max((f["points"] for f in found), default=0.0)
+    near = lambda f: no is not None and top - f["points"] <= NEAR
+    return sorted(found, key=lambda f: (not near(f), turn(f) if near(f) else -f["points"], turn(f)))
 
 
 def _said(reasons: list, material, oriental: bool) -> str:
