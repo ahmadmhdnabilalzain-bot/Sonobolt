@@ -2,6 +2,7 @@
 
     python -m djai.lean.producer plan FOLDER --out OUT [--style any]          # writes what he would read; asks nobody
     python -m djai.lean.producer play FOLDER SCORE.json --out OUT [--bars A B]   # a score somebody wrote: rendered and measured
+    python -m djai.lean.producer check SCORE.json [FILE] --song FOLDER [--json X]  # gate and checks together; exit 1 with a fault
     python -m djai.lean.producer make FOLDER --out OUT [--style any] [--turns 4] [--hear] [--cap-usd 5] [--ears-cap-usd 1.5]
 
 ``FOLDER`` is the song's booth folder. ``OUT`` holds lyric text and audio, so it may not lie inside the checkout. Run the same
@@ -25,6 +26,7 @@ import json
 import os
 import shutil
 import sys
+from dataclasses import asdict
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -325,6 +327,23 @@ def _say_what_is_missing() -> None:
                          "(every one: ... fetch all)\n")
 
 
+def _check(args) -> int:
+    """Gate and checks of one score (``checks.report``, the call the agent uses): printed, and 1 with a fault."""
+    from . import checks      # deferred, as in ``agent.studio``
+
+    try:
+        material = agent.load(args.song)
+        score = agent.written_out(json.loads(args.score.read_text(encoding="utf-8")), material)
+        lines, faults = checks.report(score, material, args.file)
+    except (OSError, ValueError) as exc:
+        sys.stderr.write(f"producer: {exc}\n")
+        return 2
+    sys.stdout.write(checks.said(lines) + "\n")
+    if args.json:
+        args.json.write_text(json.dumps({"faults": faults, "lines": [asdict(x) for x in lines]}, indent=1), encoding="utf-8")
+    return 1 if faults else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m djai.lean.producer", description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="what", required=True)
@@ -333,6 +352,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("score", type=Path, help="the score, JSON")
     p.add_argument("--out", type=Path, required=True, help="outside the checkout")
     p.add_argument("--bars", type=int, nargs=2, metavar=("A", "B"), help="only remix bars A up to B")
+    p = sub.add_parser("check")
+    p.add_argument("score", type=Path, help="the score, JSON")
+    p.add_argument("file", type=Path, nargs="?", help="its finished audio; left out: the score's own render")
+    p.add_argument("--song", type=Path, required=True, help="the song's booth folder")
+    p.add_argument("--json", type=Path, help="the lines and the fault count, written here")
     for name in ("make", "plan"):
         p = sub.add_parser(name)
         p.add_argument("folder", type=Path, help="the song's booth folder")
@@ -351,6 +375,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("request", type=Path)
     p.add_argument("response", type=Path)
     args = ap.parse_args(argv)
+    if args.what == "check":
+        return _check(args)
     if args.what == "stage":
         agent.run_stage(args.request, args.response)
         return 0

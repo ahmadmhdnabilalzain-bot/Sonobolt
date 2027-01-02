@@ -13,7 +13,7 @@ import soundfile as sf
 
 pytest.importorskip("djai.lean.producer.render", reason="the delivery stands on the material reader and the renderer")
 
-from djai.lean.producer import delivery, render, sound_registry, voice_plan
+from djai.lean.producer import delivery, render, render_versions, sound_registry, voice_plan
 from djai.lean.producer import score as score_of_remix
 
 RATE, BPM, BARS, BEAT0 = 44100, 100.0, 10, 13230
@@ -118,6 +118,7 @@ class Stood(delivery.Studio):
     def __init__(self, material=lambda m: m, played=lambda r, s: r, render_spans=cut_of, versions=None):
         super().__init__()
         self.versions = versions or stood_versions
+        self.beside = None                                          # nothing is rendered in a second process
         load = self.load
         self.load = lambda folder: material(READ.setdefault(str(folder), load(folder)))
         self.render = lambda s, m, bars=None, **more: played(render_spans(s, m, bars=bars, **more), s)
@@ -176,7 +177,7 @@ def a_run(tmp_path, song, the_score=None, record=None, material=lambda m: m):
 def delivered(tmp_path_factory, song):
     run = a_run(tmp_path_factory.mktemp("good"), song)
     studio = Stood(render_spans=render.render)
-    studio.versions = delivery.Studio().versions                                     # the real versions, rendered
+    studio.versions, studio.beside = delivery.Studio().versions, delivery.Studio().beside     # the real versions, rendered
     return run, delivery.make(run, studio=studio)                                   # the run says where its song folder is
 
 
@@ -226,6 +227,31 @@ def test_the_midi_files_carry_key_tempo_and_the_notes(delivered):
     assert bpm == pytest.approx(120) and key == (0, 1) and drums == [36] * 64 and len({c for c, _ in notes if c != 9}) == 3
 
 
+def test_the_extended_mix_made_beside_the_rest_is_the_same_mix(song):
+    the_score = score()
+    material = Stood().load(song)
+    beside = delivery.Beside(the_score, material)
+    got = beside.mix()
+    assert np.array_equal(got, render.render(render_versions.extended(the_score), material).mix)
+    assert not beside.alive()
+
+
+def test_a_refused_delivery_stops_the_render_beside_it(tmp_path, song):
+    stopped = []
+
+    class Watched:
+        def __init__(self, *_):
+            pass
+
+        def cancel(self):
+            stopped.append(True)
+
+    studio = Stood()
+    studio.beside = Watched
+    got = delivery.make(a_run(tmp_path, song, score(cents=45)), studio=studio)
+    assert not got["ok"] and stopped
+
+
 def test_the_page_is_the_one_the_owner_opens(delivered):
     page = (delivered[1]["folder"] / "page.html").read_text(encoding="utf-8")
     assert page.count("<audio controls") == 4 and "The whole remix" in page and "second file with this one" in page
@@ -268,7 +294,7 @@ def test_a_finished_remix_handed_on_gives_the_same_versions_byte_for_byte(tmp_pa
     (turn / "score.json").write_text(json.dumps(the_score))
     (run / "remix.flac").write_bytes((turn / "mix.flac").read_bytes())
     studio = Stood(render_spans=render.render)
-    studio.versions = delivery.Studio().versions
+    studio.versions, studio.beside = delivery.Studio().versions, delivery.Studio().beside
     got = delivery.make(run, studio=studio)
     assert got["ok"] and json.loads((got["folder"] / "delivery.json").read_text())["render_handed_on"], got["why"]
     names = sorted(p.stem for p in got["folder"].glob("*.mp3"))          # the versions and every excerpt

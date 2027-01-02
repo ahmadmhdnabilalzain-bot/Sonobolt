@@ -206,7 +206,7 @@ def test_each_drop_says_what_plays_its_melody_and_names_a_drop_without_one():
                         {"name": "sung hook again", "part": "voice", "role": "voice", "play": [{"take": [3, 11], "at": 17}]},
                         {"name": "chords", "sound": "pad.warm", "role": "chords", "play": [{"notes": [], "from": 29, "to": 37}]}]}
     assert delivery.drop_melody(score) == ("Drop 1: the song's own recording and a qanun. Drop 2: the singer singing the hook. "
-                                           "Drop 3: no melody in drop 3.")
+                                           "No melody in drop 3.")
     assert delivery.drop_melody({"bpm": 120, "sections": [section("verse", 1, 9)], "tracks": []}) == ""
 
 
