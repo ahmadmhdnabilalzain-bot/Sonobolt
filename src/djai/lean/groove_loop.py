@@ -126,6 +126,7 @@ OPENING_VOICE_DB = -20.0             # the own opening stays the untouched mix u
 QUIET_UNDER_DB = 12.0                # intro bar whose music (beat aside) is this far under the fullest part's: too quiet
 QUIET_LIFT_DB = 6.0                  # most the opening's own music is raised; more would bring up noise and leak
 NEAR_EMPTY_UNDER_DB = 30.0           # an opening this far under holds nothing worth raising: straight to borrowing
+SILENCE_DBFS = -70.0                 # a bar of the song's own music under this is silence, whatever its neighbours hold
 BED_UNDER_DB = 10.0                  # borrowed bass and music sit here, inside the owner's 8 to 12 dB under
 VOICE_LEFT_DB = -20.0                # a voice taken out of a bar may still explain this much of it (the file check's line)
 VOICE_LEFT_S, VOICE_LEFT_STEP_S = 1.2, 0.4  # ... read over stretches this long (as ``ear_audit`` does): a bar's sum hides half a line
@@ -1109,6 +1110,7 @@ class _Phrases:
     def __init__(self, song: Song, f: Features, entry: dict, n_bars: int, opening_from: int = 0):
         self.song, self.f, self.n = song, f, n_bars
         self.first = opening_from                                  # the song's own opening starts here (after a scene)
+        self.after_scene = opening_from > 0
         self.entry = entry["entry_bar"]
         self.pickup = entry["pickup_beats"]
         self.ref = _references(f, self.entry)
@@ -1184,13 +1186,30 @@ class _Phrases:
                 out.append(("c" if leads else "d", [self.loop(w, k)] * (n // k)))
         return out
 
+    def music_from(self) -> int:
+        """The first bar of the opening in which the song's own music sounds (the entry where none does). Before it a bar
+        lies ``NEAR_EMPTY_UNDER_DB`` or more under the opening's loudest, or under ``SILENCE_DBFS``: silence before the
+        music is not the opening, and those bars are never played."""
+        song = self.song
+        music = song.stems["drums"] + song.stems["bass"] + song.stems["other"]
+        levels = []
+        for b in range(self.first, self.entry):
+            part = music[max(song.at(b), 0) : max(song.at(b + 1), 0)]
+            levels.append(_measured_db(part) if len(part) else FLOOR_DB)
+        floor = max(max(levels, default=FLOOR_DB) - NEAR_EMPTY_UNDER_DB, SILENCE_DBFS)
+        return next((self.first + i for i, level in enumerate(levels) if level > floor), self.entry)
+
     def opening(self) -> list | None:
         """Segments made of the song's own opening, ending with its bars straight into verse 1; None without one.
 
         The whole intro is the opening's last ``n`` bars. A shorter one is put behind a run of its own bars (the same
         place in the 4-bar cycle). Two bars are repeated. Three make 4-bar phrases by playing the first bar twice:
         1 1 2 3, 1 1 2 3. One bar cannot make a phrase: None, the caller takes a loop."""
-        o, n = self.first, self.n
+        n = self.n
+        sounds = self.music_from()
+        if sounds > max(self.first, self.entry - n):    # the intro would hold silence: the opening starts where it sounds
+            self.first = sounds
+        o = self.first
         e = self.entry - o                              # bars the opening has
         if e < 2:
             return None
@@ -1218,7 +1237,7 @@ class _Phrases:
         """The loop candidates, best first, when there is no opening to use. Bars nobody sings on are preferred: where
         no 4 or 8 bar phrase is free of voice, a 2-bar one repeated goes before sung bars with the voice taken out."""
         ranked = [c for c in self.ranked() if min(w for w, *_ in c["segments"]) >= self.first]
-        if self.first:                                  # after a scene the bars at verse 1 are the song
+        if self.after_scene:                            # after a scene the bars at verse 1 are the song
             return ranked
         unsung = [c for c in ranked
                   if c["phrase_ok"] and not any(self.heard[w : w + k].any() for w, k, _ in c["segments"])]

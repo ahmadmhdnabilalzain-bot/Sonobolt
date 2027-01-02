@@ -629,3 +629,47 @@ def test_a_donor_bar_has_the_chords_and_none_of_the_voice_in_its_melody():
     found = gl.donor_bar(song, 3, -20.0)
     assert found is not None and found >= 8                          # it may be sung: its melody stem holds none of it
     assert gl.donor_bar(_leaked(make_song(16, lambda k: FULL + ("vocals",)), range(16)), 3, -20.0) is None
+
+
+def silent_before(first, sung=6, layers=FULL):
+    """A song whose first ``first`` bars are silence (store song 145 starts with 5.2 s of it) and that sings from bar ``sung``."""
+    return make_song(32, lambda k: () if k < first else layers + (("vocals",) if k >= sung else ()))
+
+
+def bars_played(groove):
+    return [b for w, k, source in groove.report["segments"]
+            for b in range(groove.entry_bar - k if source == "lead" else w, (groove.entry_bar if source == "lead" else w + k))]
+
+
+@pytest.mark.parametrize("first, played", [(1, [2, 3, 4, 1, 2, 3, 4, 5]),         # five sounding bars: as any opening of five, in step
+                                           (2, [2, 3, 4, 5, 2, 3, 4, 5]),         # a phrase of four, twice
+                                           (3, [3, 3, 4, 5, 3, 3, 4, 5]),         # three: 1 1 2 3
+                                           (4, [4, 5, 4, 5, 4, 5, 4, 5])])        # two, repeated
+def test_silence_before_the_music_is_not_the_opening(first, played):
+    groove = gl.build(silent_before(first))
+    assert groove.entry_bar == 6 and bars_played(groove) == played
+    assert groove.report["opening_bars"] == 6 - first
+
+
+def test_a_bar_that_is_all_but_silent_before_the_music_is_not_played_either():
+    song = silent_before(1)
+    _quieten(song, 1, 2, 0.01)                                                     # bar 1: 40 dB under the next
+    assert bars_played(gl.build(song)) == [2, 3, 4, 5, 2, 3, 4, 5]
+
+
+def test_an_opening_of_silence_alone_or_of_one_sounding_bar_takes_a_loop_of_sounding_bars():
+    for first in (5, 6):
+        assert min(bars_played(gl.build(silent_before(first)))) >= first
+
+
+def test_a_quiet_start_that_is_not_silent_stays_the_opening():
+    song = silent_before(0)
+    _quieten(song, 0, 2, 0.08)                                                     # 22 dB under
+    assert bars_played(gl.build(song)) == [0, 1, 0, 1, 2, 3, 4, 5]           # as without the repair
+
+
+def test_the_opening_offered_beside_the_default_has_no_silent_bar():
+    song = silent_before(2)
+    for intro in gl.list_intros(song):
+        if intro["what"] in ("default", "opening"):
+            assert min(intro["bars"]) >= 3                                         # counted from 1
