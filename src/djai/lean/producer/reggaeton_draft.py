@@ -3,7 +3,7 @@ written once, so that the next song needs no hand edits.
 
     python -m djai.lean.producer.reggaeton_draft SONG_FOLDER OUT.json
 
-The form "verses held back" lays the singer's takes in the song's order; the drums are the patterns of ``styles/reggaeton.toml``,
+One of the whole-song forms that holds the singing lays the singer's takes in the song's order; the drums are the patterns of ``styles/reggaeton.toml``,
 the kick ``kick_choice``'s, the bass the bass line tool's, and each build is one that passes on this song (``buildups_fit``),
 which carries the beat on and takes the low end out of the song's own parts. Short cuts of the singer play only where the
 singer's takes are silent. A draft for the producer to change: measured on three songs, heard by nobody.
@@ -16,7 +16,8 @@ from pathlib import Path
 
 from . import buildups, buildups_fit, drum_sets, forms, kick_choice, material as songs, pattern_tools, score as score_words, styles
 
-FORM = "verses held back"
+FORMS = ("verses held back", "sung long, short drops", "sung drop, then played drop", "one hook bar in the drop", "built drops", "long mix")
+KEPT, LONGEST_S = 0.7, 330.0               # the share of the singing a form must hold, and the longest radio form taken
 SUNG = ("voice", "lead", "backing")
 DRUMS = ("kick", "snare", "hats", "percussion")
 LUFS = -9.0                 # the loudest 8 bars aimed at; the hits come first (the desk takes only what they bear)
@@ -88,6 +89,21 @@ def song_choice(material, style) -> dict:
             "lead": pick(["mallet.made_marimba" if high else "lead.pluck", "pluck.festival"], 30)}
 
 
+def choose_form(material, bpm: float, number: int) -> dict:
+    """The plan of the first form that holds the song's singing, the forms tried in an order the song's number sets, so that
+    songs differ in form too. Where none holds it, the one that keeps most."""
+    turn = number % len(FORMS)
+    best = None
+    for name in FORMS[turn:] + FORMS[:turn]:
+        plan = forms.plan(name, material, "radio", bpm)
+        kept = plan["kept"]
+        if (kept is None or kept >= KEPT) and plan["bars"] * 240 / bpm <= LONGEST_S:
+            return plan
+        if best is None or (kept or 0) > (best["kept"] or 0):
+            best = plan
+    return best
+
+
 def _rhythm(style, name: str) -> str:
     """A chord pattern of the style as sixteenths, "x" where it is struck."""
     struck = {int(step) for _, step, *_ in next(c for c in style.chords["patterns"] if c.name == name).notes}
@@ -154,7 +170,7 @@ def draft(material, bpm: float | None = None, variant: str | None = None) -> dic
     chosen, tempo = variant_for(material.bpm)
     variant, bpm = variant or chosen, float(bpm or tempo)
     style = styles.style("reggaeton", variant)
-    plan = forms.plan(FORM, material, "radio", bpm)
+    plan = choose_form(material, bpm, drum_sets.number(drum_sets.card(material)))
     sections = plan["sections"]
     takes = [t for s in sections for t in s["takes"]]
     sung = sorted((t for t in takes if t["part"] in SUNG), key=lambda t: t["at"])
@@ -225,11 +241,12 @@ def draft(material, bpm: float | None = None, variant: str | None = None) -> dic
 
     # the figure of the song, plucked, in the drops
     tune = next((t for t in ("riff", "hook") if t in material.tunes), None)
-    if tune and drops:
+    played = [s for s in drops if s["job"] != "drop-hook"]           # there the recording of the hook leads, alone
+    if tune and played:
         notes = material.tunes[tune]["notes"]
         middle = sorted(score_words.midi(n[3]) for n in notes)[len(notes) // 2]
         lead = track("hook", its["lead"], role="lead", level=LEAD_DB, sends={"echo": -14, "hall": -18}, pan=-0.1)
-        lead["play"] += [{"tune": tune, "from": s["from"], "to": s["to"], "octave": int(round((67 - middle) / 12))} for s in drops]
+        lead["play"] += [{"tune": tune, "from": s["from"], "to": s["to"], "octave": int(round((67 - middle) / 12))} for s in played]
 
     # cuts of the singer only between the singer's takes; one made strange
     if sung and drops:
@@ -251,8 +268,11 @@ def draft(material, bpm: float | None = None, variant: str | None = None) -> dic
         if part not in SUNG and inside(take):
             continue
         one.setdefault("fade", [0.1, 0.25])
+        cut = one.pop("highpass", None)                           # a take the form high-passes goes on a track of its own
         name = ("voice" if part == "voice" else part) if part in SUNG else f"song {part}"
-        tracks.setdefault(name, {"name": name, "part": part, **({} if part in SUNG else {"level": SONG_DB}), "play": []})
+        name += f" over {cut:g}" if cut else ""
+        tracks.setdefault(name, {"name": name, "part": part, **({} if part in SUNG else {"level": SONG_DB}),
+                                 **({"strip": [{"kind": "eq", "highpass": cut}]} if cut else {}), "play": []})
         tracks[name]["play"].append(one)
     voices = [t for t in tracks.values() if t.get("part") in SUNG]
     silence_but = [t["name"] for t in voices]

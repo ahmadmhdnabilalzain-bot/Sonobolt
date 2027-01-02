@@ -213,9 +213,25 @@ the kept render). Both mends changed the score and met every one of their own ma
 full mend traded a brightness fault for `voice_masked` (the engineer's own measure said the singer was not masked): under the
 rule above it would now not be taken. `limiter` still faulted the withdrawn 1 dB of attack.
 
-**The base score (reggaeton draft, 2 January):** `reggaeton_draft(bpm?, variant?)` is listed when
-`producer/reggaeton_draft.py` is there. Its score is kept in `out/base.json`; he is shown bpm, variant, bars, sections, track
-names and master, and hands it in changed with `"on_base": true` (merged as a rehearsal's way is). Tried with a stand-in.
+**The base score (2 January):** the `draft` tool's score is also kept in `out/base.json`; he may hand it in changed with
+`"on_base": true` (merged as a rehearsal's way is) instead of writing it whole, and a rehearsal before his first score starts
+from it. Tried with a stand-in. `reggaeton_draft` is not a second tool (its builder's word, until the two are compared).
+
+**Before any render (the lead, 2 January):** a new score is read by `checks.from_score(score, material)` (the score and the
+takes' own audio, no render; to be written by checks, asked 2 January; old drums by material's `take_clean.judge`). Its
+faults are said back with their bars, costing no score and no render, twice a run at most; then it is played as it is.
+
+**Memory (2 January):** on song 99 one producer process held 12.4 GB and was killed; the lead's aim is 6 GB at the peak.
+`make` now runs each heavy stage in a process of its own (`python -m djai.lean.producer stage REQUEST RESPONSE`): a play
+(render, files, checks, the desk's report), the engineer's mend, and the delivery. A stage that dies stops the run with its
+exit code, and the next start redoes that stage without asking or paying again. Still in the main process: the song's
+material, the style rules, and the looking tools (the draft and the build proposer render there).
+
+**A quiet lead (the lead, 2 January):** never cured by taking away. Before giving up on `lead_share` the loop renders and
+checks each of `engineer.lead_cures(score, material, fault lines) -> [{"what", "score"}]` in the owner's order (the lead lifted
+once more on the gate's reading, another instrument on the hook, the looped singer) and keeps the first with no fault
+(`result["cured"]`). **Not yet written** (asked of production). A tone fault sent back names the parts that fill its third
+octaves in the drop, measured from the played tracks.
 
 ## Choices made
 - Stateless, one question a call, like the DJ: the client door allows no more.

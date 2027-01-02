@@ -1,6 +1,7 @@
 """The singer as the remix's whole chain puts it out, line by line against the same line in the original (DJAI-716).
 
     python -m djai.lean.producer.voice_out SONG_FOLDER SCORE.json [--json OUT]        a remix of ours, from its score
+    python -m djai.lean.producer.voice_out SONG_FOLDER SCORE.json --over A B          who covers the words in remix bars A to B
     python -m djai.lean.producer.voice_out --finished MIX --voice VOICE ...           a finished file, split into parts
 
 The remix is played twice more as ``render_versions.stem`` gives it: the singer alone and everything else, both at the
@@ -17,7 +18,7 @@ the singer sings in it:
 ``echo``      the echo of earlier words under the line's first word, dB against that word
 ``breath``    a take that begins or ends inside a breath, and a breath of the song heard twice close together
 ``edge``      the voice starts or stops within 5 ms from or to silence: a cut word or breath
-``phrase``    in a drop: does the take begin and end where the singer pauses
+``phrase``    in a drop: does the take begin and end without cutting through singing
 
 The limits of ``clear`` and of the s sounds are what five released remixes measured (their stretches' middle 0.43 to 0.63,
 s sounds up to 7 dB over the song's and to +1.1 against the vowels), split by one splitter: limits, not laws.
@@ -51,6 +52,7 @@ from scipy.signal import butter, sosfiltfilt
 
 from . import devices, render_versions, voice
 from .render import render
+from .voice import hard_edges, sibilance, through_singing
 
 RATE = voice.RATE
 BANDS = (250, 500, 1000, 2000, 4000, 8000)
@@ -101,31 +103,6 @@ def clarity(singer: np.ndarray, rest: np.ndarray, loud: float | None = None) -> 
     over = 10 * np.log10((v[there] + 1e-12) / (r[there] + 1e-12))
     each = np.clip((over + SPAN_DB) / (2 * SPAN_DB), 0, 1)
     return float(np.median(each @ np.array(WEIGHT)))
-
-
-def sibilance(singer: np.ndarray, loud: float | None = None) -> float | None:
-    """dB of the s sounds (5 to 9 kHz, where that outweighs the voice's body) over the vowels (300 Hz to 3 kHz)."""
-    there = _sounding(singer, loud)
-    mono = singer.mean(axis=1)
-    if there.sum() < 10:
-        return None
-    high, body = (voice._blocks(sosfiltfilt(butter(4, band, "bandpass", fs=RATE, output="sos"), mono), HOP)[:len(there)] ** 2
-                  for band in ([5000, 9000], [300, 3000]))
-    hiss, vowel = there & (high > body), there & (body > 4 * high)
-    if hiss.sum() < 3 or vowel.sum() < 10:
-        return None
-    return float(10 * np.log10(np.percentile(high[hiss], 90) / (np.percentile(body[vowel], 50) + 1e-12) + 1e-12))
-
-
-def hard_edges(singer: np.ndarray) -> list[int]:
-    """Frames where the voice begins or ends from or to silence within 5 ms."""
-    step = voice._s(0.005)
-    level = voice._blocks(singer.mean(axis=1), step)
-    if not (level > 1e-5).any():
-        return []
-    loud = float(np.percentile(level[level > 1e-5], 95))
-    on, off = level > loud * 10 ** (-24 / 20), level < loud * 10 ** (-50 / 20)
-    return [int(k * step) for k in range(1, len(level)) if (on[k] and off[k - 1]) or (off[k] and on[k - 1])]
 
 
 def lines_of(singer: np.ndarray, bpm: float = 125.0) -> list[tuple[int, int]]:
@@ -240,9 +217,10 @@ def _echo(full, score: dict, singer: set, bpm: float) -> np.ndarray:
     return devices.run(devices.returns("echo", bpm), total)[:len(total)] if np.any(total) else total
 
 
-def measure(score: dict, material) -> list[dict]:
-    """The rows of every sung line of the remix (see the module's words)."""
-    full = render(score, material)
+def measure(score: dict, material, full=None) -> list[dict]:
+    """The rows of every sung line of the remix (see the module's words). ``full``: the whole mix of this very score as
+    ``render`` gave it, where it is there already; the singer alone and the rest are still played from the score."""
+    full = full or render(score, material)
     singer_mix = np.asarray(render_versions.stem(score, material, "voice", full).mix, np.float32)
     rest_mix = np.asarray(render_versions.stem(score, material, "instrumental", full).mix, np.float32)
     song, bpm = material.song, float(score["bpm"])
@@ -290,10 +268,57 @@ def measure(score: dict, material) -> list[dict]:
         in_drop = any(d0 <= row["remix"][0] < d1 for d0, d1 in drops)
         row["phrase"] = None
         if in_drop:
-            row["phrase"] = all(quiet[max(edge - voice._s(0.03), 0) // HOP:(edge + voice._s(0.03)) // HOP + 1].all() for edge in (lo, hi))
+            row["phrase"] = not any(through_singing(quiet, edge) for edge in (lo, hi))
         for key in ("clear", "was"):
             row[key] = None if row[key] is None else round(row[key], 2)
     return rows
+
+
+THIRDS = (250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000)
+
+
+def _spectrum(x: np.ndarray, there: np.ndarray) -> np.ndarray:
+    """Mean power of ``x`` in every third octave over the 10 ms marked ``there``."""
+    size = 2048
+    mono = np.pad(x.mean(axis=1), (size // 2, size))
+    starts = [k * HOP for k in np.flatnonzero(there)]
+    window = np.hanning(size)
+    power = np.mean([np.abs(np.fft.rfft(mono[a:a + size] * window)) ** 2 for a in starts], axis=0) / size
+    hz = np.fft.rfftfreq(size, 1 / RATE)
+    return np.array([power[(hz >= f / 2 ** (1 / 6)) & (hz < f * 2 ** (1 / 6))].sum() for f in THIRDS])
+
+
+def _index(voice_bands: np.ndarray, rest_bands: np.ndarray) -> tuple[float, np.ndarray]:
+    """The index of one spectrum over another, and what each third octave loses of it."""
+    octave = np.array([WEIGHT[int(np.argmin(np.abs(np.log2(np.array(BANDS) / f))))] for f in THIRDS])
+    weight = octave / sum(octave)
+    got = np.clip((10 * np.log10((voice_bands + 1e-12) / (rest_bands + 1e-12)) + SPAN_DB) / (2 * SPAN_DB), 0, 1)
+    return float(got @ weight), (1 - got) * weight
+
+
+def over_words(score: dict, material, a: float, b: float, full=None, n: int = 4) -> dict:
+    """What lies over the words between remix bars ``a`` and ``b``: ``{"index", "band": (Hz of the third octave that loses
+    most, voice dB over the rest there), "tracks": [(name, share of the rest's power in what is lost, index without it)]}``.
+    Read on the tracks as the desk plays them (fader, duck, pan; not buses, returns or master), over the moments the
+    singer sounds: it names who is in the way, its index is not the one of ``measure``."""
+    full = full or render(score, material)
+    singer = render_versions.voices(score)
+    at = slice(full.at(a), full.at(b))
+    parts = {name: np.asarray(x[at], np.float32) for name, x in full.tracks.items() if np.any(x[at])}
+    voices = [x for name, x in parts.items() if name in singer]
+    if not voices:
+        return {"index": None, "band": None, "tracks": []}
+    sung = np.sum(voices, axis=0)
+    there = _sounding(sung)
+    v = _spectrum(sung, there)
+    rest = {name: _spectrum(x, there) for name, x in parts.items() if name not in singer}
+    total = sum(rest.values(), np.zeros(len(THIRDS)))
+    index, lost = _index(v, total)
+    share = {name: float(lost @ (bands / (total + 1e-12))) / max(float(lost.sum()), 1e-12) for name, bands in rest.items()}
+    worst_band = int(np.argmax(lost))
+    top = sorted(share, key=share.get, reverse=True)[:n]
+    return {"index": round(index, 2), "band": (THIRDS[worst_band], round(float(10 * np.log10((v[worst_band] + 1e-12) / (total[worst_band] + 1e-12))), 1)),
+            "tracks": [(name, round(share[name], 2), round(_index(v, total - rest[name])[0], 2)) for name in top]}
 
 
 def faults_of(row: dict) -> list[tuple[float, str, str]]:
@@ -311,7 +336,7 @@ def faults_of(row: dict) -> list[tuple[float, str, str]]:
     if row.get("edge"):
         out.append((1.5, "edge", f"the voice starts or stops dead {row['edge']} time(s)"))
     if row.get("phrase") is False:
-        out.append((1.5, "phrase", "the take in the drop does not begin and end in a pause"))
+        out.append((1.5, "phrase", "the take in the drop is cut through singing"))
     return out
 
 
@@ -380,7 +405,7 @@ def _args(argv: list[str]) -> dict[str, list[str]]:
             key = word[2:]
             out[key] = []
         else:
-            out[key if key and (key in ("rest", "original-rest") or not out[key]) else ""].append(word)
+            out[key if key and (key in ("rest", "original-rest") or len(out[key]) < (2 if key == "over" else 1)) else ""].append(word)
     return out
 
 
@@ -411,6 +436,10 @@ def main(argv: list[str]) -> int:
         from . import material
 
         m = material.load(given[""][0])
+        if given.get("over"):
+            a, b = (float(v) for v in given["over"])
+            print(json.dumps(over_words(json.loads(Path(given[""][1]).read_text(encoding="utf-8")), m, a, b)))
+            return 0
         rows, seconds = measure(json.loads(Path(given[""][1]).read_text(encoding="utf-8")), m), False
     else:
         print("python -m djai.lean.producer.voice_out SONG_FOLDER SCORE.json [--json OUT]\n"

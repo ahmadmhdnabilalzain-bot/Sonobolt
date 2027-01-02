@@ -320,7 +320,9 @@ def _env_1ms(out: np.ndarray, rate: int) -> np.ndarray:
     step = (CHUNK // w) * w
     for a in range(0, nb * w, step):
         b = min(nb * w, a + step)
-        env[a // w:b // w] = np.abs(np.asarray(out[a:b])).max(axis=1).reshape(-1, w).max(axis=1)
+        part = np.abs(np.asarray(out[a:b]))       # the larger of two columns: the same as a maximum along them, far faster
+        part = np.maximum(part[:, 0], part[:, 1]) if part.shape[1] == 2 else part.max(axis=1)
+        env[a // w:b // w] = part.reshape(-1, w).max(axis=1)
     return env
 
 

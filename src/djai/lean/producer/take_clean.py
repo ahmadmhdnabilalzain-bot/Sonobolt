@@ -13,13 +13,14 @@ import numpy as np
 from scipy.signal import butter, sosfilt
 
 READ_BARS = 4                    # a shorter take is laid end to end up to this, so the leftover reading has its 8 hits
-LONGEST_BARS = 32                # a take with too few hits to be read is laid end to end up to this
 LEAST_HITS = 8                   # under 7 hits the check's test of their phase cannot be passed, so nothing would be found
 SAME_NOTES = 0.7                 # the pitch classes of two places, sixteenth by sixteenth, this alike: the same music
 HOOK_CUT = 170                   # Hz: the high-pass a recorded hook is played through (the styles' manuals)
 LOW_CUT = 250                    # Hz: a high-pass here takes an old kick out of a take that is wanted for what lies above
 NOT_READ = "not read"
+VOICE_CUTS = (120, 180)          # Hz: the high-passes a failing take of the singer is tried through
 OK, UNSURE, FAULT = "ok", "unsure", "fault"
+SHORT_LIMITS = ((0.02, -24.0), (0.01, -32.0))       # share and dB under: at fault, unsure (a take too short for old_heard)
 FLAM_READ = (0.01, -32.0)        # old hits count towards a flam where they are this share of the take and no further under (dB)
 FLAM_S = (0.012, 0.06)           # an old hit this far beside a new one is heard as a flam
 FLAMS_AT_FAULT = 8
@@ -54,6 +55,17 @@ def _filtered(x: np.ndarray, filters, rate: int) -> np.ndarray:
     return x
 
 
+def _by_share(reads: list) -> str:
+    """The verdict where there are too few hits for ``checks.old_heard``: how much of the take the drums are."""
+    found = [(x["share"], x["under_db"]) for x in reads if x["share"] is not None]
+    if not found:
+        return NOT_READ
+    for state, (share, under) in zip((FAULT, UNSURE), SHORT_LIMITS):
+        if any(s > share and u is not None and u > under for s, u in found):
+            return state
+    return OK
+
+
 def judge(material, part: str, start: float, end: float, filters=(), played=(), bpm: float | None = None) -> dict:
     """The verdict on song bars ``start`` to ``end`` of a part as a take.
 
@@ -61,7 +73,8 @@ def judge(material, part: str, start: float, end: float, filters=(), played=(), 
     snares fall under it, as places in SONG bars; ``bpm``: the remix's, which sets how wide a gap is in time.
 
     ``{"state", "share", "quiet_share", "under_db", "worst_db", "hits_per_bar", "flams"}``. ``state``: what the check can
-    hear (``checks.old_heard``), or worse where flams are counted; ``worst_db``: the loudest old hit against the rest of the
+    hear (``checks.old_heard``; by the share where under ``LEAST_HITS`` drum hits fall in the take), or worse where flams
+    are counted; ``worst_db``: the loudest old hit against the rest of the
     take; ``hits_per_bar``: old hits that are heard; ``share``: of the take at the drum hits, read as filtered and again with
     a further ``HOOK_CUT`` high-pass, the more counting (it turns from 0 to some percent with little)."""
     from . import checks                 # deferred, as in ``measure``
@@ -71,14 +84,9 @@ def judge(material, part: str, start: float, end: float, filters=(), played=(), 
         return {"state": NOT_READ, **none}
     x, d = (material.take(p, start, end, material.bpm).mean(axis=1) for p in (part, "drums"))
     x = _filtered(x, filters, material.rate)
+    hits = checks._strikes(d, material.rate)
     low = sosfilt(butter(2, HOOK_CUT, "highpass", fs=material.rate, output="sos"), x).astype(np.float32)
     new = (np.asarray(played, float) - start) * 240.0 / material.bpm                  # seconds from the take's start
-    times = 1
-    while True:                          # the same sound over and over: more hits to read, the answer is the take's own
-        heard = checks.old_heard(np.tile(x, times), np.tile(d, times), np.tile(x, times), rate=material.rate, bar_s=240.0 / material.bpm)
-        if not 0 < heard["read"] < LEAST_HITS and heard["state"] != NOT_READ or times * (end - start) >= LONGEST_BARS:
-            break
-        times *= 2
     wide = max(1, math.ceil(READ_BARS / (end - start) - 1e-9))
     read = [measure(np.tile(y, wide), np.tile(d, wide), material.rate) for y in (x, low)]
     old = max((r.pop("_old", np.zeros(0)) for r in read), key=len)
@@ -86,10 +94,16 @@ def judge(material, part: str, start: float, end: float, filters=(), played=(), 
             ] if len(new) else []
     flams = sum(FLAM_S[0] < gap < FLAM_S[1] for gap in gaps)
     most = max(read, key=lambda r: r["share"] or 0)
-    over = [at for at in heard["at"] if at < len(x) / material.rate]
+    # the check's test of the hits' phase cannot be passed by under 7 hits, and copies of a take laid end to end would make
+    # chance look like agreement: a take with fewer is judged by its share
+    if 0 < len(hits) < LEAST_HITS:
+        state = _by_share(read)
+        heard = {"state": state, "worst_db": None, "at": list(hits) if state in (FAULT, UNSURE) else []}
+    else:
+        heard = checks.old_heard(x, d, x, rate=material.rate, bar_s=240.0 / material.bpm)
     state = _worst([heard["state"], FAULT if flams >= FLAMS_AT_FAULT else UNSURE if flams else OK])
     return {**most, "state": state, "worst_db": heard["worst_db"], "flams": flams,
-            "hits_per_bar": 0 if state == OK else round(len(over) / (end - start), 1)}
+            "hits_per_bar": 0 if state == OK else round(len(heard["at"]) / (end - start), 1)}
 
 
 def take_drums(material, part: str, a: float, b: float, highpass: float | None = None) -> dict:
@@ -134,6 +148,25 @@ def repeats(material, a: float, b: float) -> list[tuple[float, float]]:
         if x != round(float(a), 3) and x >= 1 and x + size <= material.bars + 1 + 1e-9:
             found.append((x, round(x + size, 3)))
     return found
+
+
+def voice_take(material, a: float, b: float) -> dict:
+    """The singer's take of song bars ``a`` to ``b`` as it may be played: ``{"take": (a, b) | None, "highpass", "why"}``.
+    A take the check refuses is first cleaned (a high-pass of ``VOICE_CUTS``) and read again, then another return of the
+    same line is taken, else the take is None: the line is left out, if the lines kept still allow it."""
+    if take_drums(material, "voice", a, b)["state"] != FAULT:
+        return {"take": (a, b), "highpass": None, "why": "as recorded"}
+    for hz in VOICE_CUTS:
+        if take_drums(material, "voice", a, b, hz)["state"] != FAULT:
+            return {"take": (a, b), "highpass": hz, "why": f"its old drums are not heard through a {hz} Hz high-pass"}
+    mine = _notes(material, "voice", a, b)
+    found = [(got.get("worst_db") or -99.0, span) for span in repeats(material, a, b)
+             if (got := take_drums(material, "voice", *span))["state"] != FAULT
+             and _alike(mine, _notes(material, "voice", *span)) >= SAME_NOTES]
+    if found:
+        x, y = min(found)[1]
+        return {"take": (x, y), "highpass": None, "why": f"the same line sung again at bars {x:g}-{y:g}: bars {a:g}-{b:g} hold old drums"}
+    return {"take": None, "highpass": None, "why": f"bars {a:g}-{b:g} hold old drums and no return is clean: leave the line out"}
 
 
 def clean_take(material, part: str, a: float, b: float, highpass: float | None = None) -> tuple[float, float] | None:

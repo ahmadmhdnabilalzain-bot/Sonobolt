@@ -277,7 +277,7 @@ def _band_layers(score: dict, take: dict, drop: dict, pad: str | None = None) ->
 
 def _tone(mix: np.ndarray) -> float | None:
     """The gate's ``third_octaves`` (dB outside the releases) of a drop's tracks summed, before buses and master."""
-    figures = gate.loud_figures(np.repeat(mix[:, None], 2, 1))
+    figures = gate.loud_figures(_both(mix).astype(np.float32))                   # the sum is both channels already
     return None if figures is None else float(figures["thirds_out"])
 
 
@@ -312,7 +312,7 @@ def _play_alone(score: dict, track: dict, material, drop: dict) -> np.ndarray:
 
     alone = {k: v for k, v in score.items() if k not in ("tracks", "buses", "fx", "master")} | {"tracks": [
         {k: v for k, v in track.items() if k != "duck"}]}                                  # no kick there to duck under
-    got = render(alone, material)
+    got = render(alone, material, (drop["from"], drop["to"]))
     return got.tracks[track["name"]][got.at(drop["from"]):got.at(drop["to"])]
 
 
