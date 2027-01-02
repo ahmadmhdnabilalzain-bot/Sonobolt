@@ -38,15 +38,17 @@ def test_the_drums_left_where_the_take_is_silent_are_found():
     assert got["quiet_share"] > 0.35 and got["state"] == "fault"
 
 
-def test_the_limits_are_the_checks_own(monkeypatch):
+def test_the_grades_are_those_of_the_checks_two_rows():
+    from types import SimpleNamespace as Stub
+
     from djai.lean.producer import checks
 
-    seen = []
-    monkeypatch.setattr(checks, "_old_drums_line", lambda r, name, quiet, fault, unsure: seen.append(name) or checks.Line(name, "ok", None, ""))
-    gaps = tone(4)                                          # a take with quiet places, so both rows have something to read
-    gaps[BAR:3 * BAR] = 0.0
-    take_clean.measure(gaps + 0.5 * drums(4), drums(4), RATE, BPM)
-    assert sorted(seen) == ["old_drums", "old_drums_quiet"]
+    for quiet, row in ((False, checks._old_drums), (True, checks._old_drums_quiet)):
+        for share in (0.0, 0.009, 0.015, 0.03, 0.2, 0.4):
+            for under in (-50.0, -35.0, -31.0, -25.0, -10.0):
+                one = Stub(_takes={("left", quiet): [(share, under, 1, {"name": "t"}, {}, 0.0, [])]}, takes=[], score={},
+                           tracks=lambda wanted: [], material=None)
+                assert take_clean.grade(share, under, quiet) == row(one).state, (quiet, share, under)
 
 
 def song(dirty_bars: set[int], bars: int = 16, other_notes: set[int] = frozenset(), **seen):
@@ -118,7 +120,7 @@ def test_unless_told_the_high_pass_a_take_is_read_raw_and_as_the_hook_is_played_
     reads = lambda take, *a: {"state": "ok" if np.allclose(take, raw) else "fault", "share": 0.0, "quiet_share": None}
     monkeypatch.setattr(take_clean, "measure", reads)
     assert take_clean.take_drums(material, "voice", 1, 5)["state"] == "fault"
-    assert take_clean.take_drums(material, "voice", 1, 5, highpass=0)["state"] == "ok"
+    assert take_clean.take_drums(material, "voice", 1, 5, highpass=0)["state"] == "fault"      # no filter: the same two readings
 
 
 def test_a_repeat_lies_whole_bars_away_so_the_take_keeps_its_place_in_the_bar():
@@ -126,3 +128,26 @@ def test_a_repeat_lies_whole_bars_away_so_the_take_keeps_its_place_in_the_bar():
     material = song({1, 2}, lyrics=lines)
     assert take_clean.repeats(material, 1, 3) == [(5, 7), (9, 11)]
     assert take_clean.repeats(material, 1.25, 2.25) == [(5.25, 6.25), (9.25, 10.25)]
+
+
+def test_the_takes_own_filters_are_applied_and_what_only_changes_its_level_is_not():
+    material = song(set())
+    low = drums(4)
+    material.take = lambda part, a, b, bpm, stretch=1, pitch=0: np.stack(
+        [x := (low if part == "drums" else tone(4, 5000) + 0.5 * low)[int((a - 1) * BAR):int((b - 1) * BAR)], x], 1)
+    assert take_clean.judge(material, "voice", 1, 5)["state"] == "fault"
+    cut = [{"kind": "eq", "highpass": 2000, "highpass_slope": 24, "lowpass": 2500}, {"kind": "compressor", "ratio": 4}]
+    assert take_clean.judge(material, "voice", 1, 5, filters=cut)["share"] != take_clean.judge(material, "voice", 1, 5)["share"]
+    assert (take_clean.judge(material, "voice", 1, 5, filters=[{"kind": "compressor", "ratio": 4}])
+            == take_clean.judge(material, "voice", 1, 5))
+
+
+def test_old_hits_just_beside_the_new_ones_are_counted_as_flams():
+    material = song({1, 2, 3, 4})
+    old = [1 + (k * 0.5 + 700 / RATE) / 2 for k in range(16)]          # where the old hits stand, in song bars
+    beside = take_clean.judge(material, "voice", 1, 5, played=[x + 0.030 / 2 for x in old])
+    assert beside["flams"] >= 8 and beside["state"] == "fault"
+    assert take_clean.judge(material, "voice", 1, 5, played=old)["flams"] == 0                  # on top of them: no flam
+    assert take_clean.judge(material, "voice", 1, 5, played=[x + 0.2 for x in old])["flams"] == 0
+    assert take_clean.judge(song(set()), "voice", 1, 5, played=[x + 0.030 / 2 for x in old]) | {"share": 0, "under_db": 0,
+                            "quiet_share": 0} == {"state": "ok", "share": 0, "quiet_share": 0, "under_db": 0, "hits_per_bar": 0, "flams": 0}
