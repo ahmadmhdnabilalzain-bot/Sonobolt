@@ -1,6 +1,8 @@
 """Melody to notes (DJAI-683), on made melodies whose notes are known, quarter tones included."""
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
@@ -164,3 +166,46 @@ def test_steady_instruments_decide_the_tuning_not_a_wavering_singer():
     audio = {k: np.stack([v, v], 1) for k, v in (("vocals", sing(wavering, 4.0)), ("other", sing([(0, 4.0, 60)], 4.0, vibrato=0, seed=5)))}
     audio["mix"] = audio["vocals"] + audio["other"]
     assert tunes.read(DeckSong("4", 120.0, 0, 2, audio), [], [], 0)["cents"] == pytest.approx(0, abs=6)
+
+
+def test_the_second_reading_hears_the_same_pitch_quarter_tones_included():
+    x = sing(QUARTER_LINE, 4.0, vibrato=0)
+    got = tunes.second_reading(x, RATE, [s + n / 2 for s, n, _ in QUARTER_LINE])
+    assert np.allclose(got, [m for _, _, m in QUARTER_LINE], atol=0.25)
+
+
+def flags(x, notes, returns=(), loud=None):
+    midi, _, step = tunes.pitch_track(x, RATE)
+    return tunes.sure_notes(x, RATE, midi, step, notes, loud if loud is not None else max(n.level for n in notes), list(returns))
+
+
+def test_a_note_the_second_reading_does_not_hear_or_a_short_or_faint_one_is_not_sure():
+    x = sing(QUARTER_LINE, 4.0)
+    notes = heard(x)
+    notes[1] = replace(notes[1], pitch=notes[1].pitch + 3)                      # read wrong
+    notes[2] = replace(notes[2], end=notes[2].start + 0.08)                     # too short to be told
+    notes[4] = replace(notes[4], level=notes[4].level - 12)                     # far under the loud ones: a leftover, often
+    assert flags(x, notes) == [True, False, False, True, False, True, True, True]
+
+
+def test_a_note_half_heard_is_sure_where_every_return_sings_it_too():
+    twice = [(0.0, 0.6, 62), (0.6, 0.4, 67), (2.0, 0.6, 62), (2.6, 0.4, 67)]
+    x = sing(twice, 3.5, vibrato=0, glide_s=0.0)
+    both = tunes.Note(0.02, 0.98, 62.0, -20.0)                                  # six tenths of it is this pitch
+    assert flags(x, [both]) == [False] and flags(x, [both], returns=[2.0]) == [True]     # the return's middle is 62 too
+    assert flags(x, [both], returns=[2.0, 9.0]) == [False]                      # one return that does not: not sure
+
+
+def test_the_line_keeps_only_sure_notes_and_is_none_without_its_beginning_top_or_end():
+    notes = [[1, 1, 4, "D4", 0.8], [1, 5, 4, "E4", 0.8], [1, 9, 4, "A4", 0.8], [2, 1, 4, "D4", 0.8]]
+    tune = tunes.Tune({"bars": 2, "from": 5, "notes": notes, "sure_notes": [True, False, True, True], "part": "voice"})
+    line = tunes.sure_line(tune)
+    assert line.notes == [notes[0], notes[2], notes[3]] and (line.bars, line.from_) == (2, 5)
+    for lost in (0, 2, 3):
+        assert tunes.sure_line(tunes.Tune({**tune, "sure_notes": [k != lost for k in range(4)]})) is None
+    assert tunes.sure_line(tunes.Tune({k: v for k, v in tune.items() if k != "sure_notes"})) is None
+
+
+def test_a_read_tune_says_which_of_its_notes_are_sure(read):
+    hook = read["tunes"]["hook"]
+    assert len(hook.sure_notes) == len(hook.notes) and all(hook.sure_notes) and tunes.sure_line(hook).notes == hook.notes

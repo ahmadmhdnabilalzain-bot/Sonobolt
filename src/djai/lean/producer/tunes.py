@@ -27,7 +27,7 @@ from scipy.ndimage import gaussian_filter1d, median_filter
 
 from ..booth.song import BEATS
 
-VERSION = 2
+VERSION = 3
 SR, HOP, FRAME = 16000, 160, 1024          # voice: 10 ms a step
 FMIN, FMAX = 65.4, 1046.5                  # C2 to C6
 GATE_DB, FLOOR_DB = 30.0, -55.0            # sung only this far under the loud frames, and never under the floor
@@ -46,6 +46,11 @@ SAME_PITCH = 0.8                           # semitones: two steps of two passage
 SAME_LINE = 0.5                            # share of sounding steps that must, for one passage to be a return of another
 COVER = 0.3                                # a passage with less singing than this is no sung tune
 STEPS = BEATS * 4                          # sixteenths a bar
+# when a sung note is sure (measured on made singing with known notes: kept 89 % of the notes read, 97 % of them right)
+SURE_AGREE = 0.8                           # share of its frames in which the second reading hears the same pitch
+SURE_HALF = 0.5                            # this much is enough where every return of the passage sings the note too
+SURE_S = 0.12                              # shorter notes are read wrong more often than right
+SURE_UNDER_DB = 6.0                        # further under the loud notes: mostly what the separator left of the band
 NOTE_NAMES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
 NATURAL = {0, 2, 4, 5, 7, 9, 11}
 
@@ -130,6 +135,74 @@ def pitch_track(x: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray, float
             if a + k < len(db) and on[a + k]:
                 midi[a + k] = 69 + 12 * np.log2(_refined(x, (a + k) * HOP, float(f0[k])) / 440)
     return midi, db, HOP / SR
+
+
+def second_reading(x: np.ndarray, rate: int, times: Sequence[float]) -> np.ndarray:
+    """The MIDI pitch heard at each of ``times`` (seconds) by the sum of a pitch's partials less what lies between them:
+    a reading that shares nothing with ``pitch_track``'s, to say where that one can be believed."""
+    from scipy.signal import resample_poly
+
+    mono = np.asarray(x, np.float64)
+    mono = mono.mean(axis=1) if mono.ndim == 2 else mono
+    sr, win, n_fft = 22050, 2048, 8192
+    y = np.pad(resample_poly(mono, sr, rate), (win // 2, win))
+    starts = np.clip((np.asarray(times, float) * sr).astype(int), 0, len(y) - win)
+    mag = np.sqrt(np.abs(np.fft.rfft(np.stack([y[a:a + win] for a in starts]) * np.hanning(win), n_fft)))
+    cand = 440 * 2 ** ((np.arange(36, 86, 0.1) - 69) / 12)
+    cand = cand[(cand >= 70) & (cand <= 1100)]
+    score = np.zeros((len(starts), len(cand)))
+    for k in range(1, 9):
+        for sign, hz, weight in ((1, k * cand, 0.84 ** (k - 1)), (-1, (k - 0.5) * cand, 0.5 * 0.84 ** (k - 1))):
+            at = hz * n_fft / sr
+            i = np.clip(at.astype(int), 0, mag.shape[1] - 2)
+            part = at - i
+            score += sign * weight * (mag[:, i] * (1 - part) + mag[:, i + 1] * part)
+    return 69 + 12 * np.log2(cand[score.argmax(axis=1)] / 440)
+
+
+def _apart(a, b):
+    """Semitones between two pitches, whole octaves aside."""
+    return np.abs((a - b + 6) % 12 - 6)
+
+
+def sure_notes(x: np.ndarray, rate: int, midi: np.ndarray, step: float, notes: Sequence[Note], loud: float,
+               returns: Sequence[float]) -> list[bool]:
+    """Which of ``notes`` are surely read. ``midi``, ``step``: the ``pitch_track`` of ``x`` they come from; ``loud``: the
+    level of the voice's loud notes (dB); ``returns``: how many seconds later (or earlier) the same passage is sung again."""
+    spans = []
+    for n in notes:
+        a = int(n.start / step)
+        b = max(int(n.end / step), a + 1)
+        spans.append((a, min(b, len(midi)), np.flatnonzero(np.isfinite(midi[a:b])) + a))
+    wanted = sorted({int(k) for *_, here in spans for k in here})
+    heard = dict(zip(wanted, second_reading(x, rate, [k * step for k in wanted]))) if wanted else {}
+    out = []
+    for n, (a, b, here) in zip(notes, spans):
+        agree = float(np.mean([_apart(heard[int(k)], n.pitch) < 0.6 for k in here])) if len(here) else 0.0
+        back = []
+        for later in returns:
+            shift = int(round(later / step))
+            there = midi[max(a + shift, 0):max(b + shift, 0)]
+            there = there[np.isfinite(there)]
+            back.append(len(there) >= 0.5 * (b - a) and bool(_apart(np.median(there), n.pitch) <= SAME_PITCH))
+        enough = agree >= SURE_AGREE or (bool(back) and all(back) and agree >= SURE_HALF)
+        out.append(bool(enough and n.end - n.start >= SURE_S - 1e-9 and n.level >= loud - SURE_UNDER_DB))
+    return out
+
+
+def sure_line(tune) -> Tune | None:
+    """A read tune with only its surely read notes, or None where the line would then lose its beginning, its highest
+    note or its end (or the tune does not say what is sure)."""
+    from .score import midi      # deferred: the score module reads much
+
+    sure, notes = tune.get("sure_notes"), tune["notes"]
+    if not sure or not notes:
+        return None
+    top = max(midi(n[3]) for n in notes)
+    if not (sure[0] and sure[-1] and any(ok for n, ok in zip(notes, sure) if midi(n[3]) == top)):
+        return None
+    kept = [n for n, ok in zip(notes, sure) if ok]
+    return Tune({**tune, "notes": kept, "sure_notes": [True] * len(kept)})
 
 
 # ------------------------------------------------------------------------------------------------- notes
@@ -409,7 +482,7 @@ def _on_beats(notes: list[Note], beat0_s: float, beat_s: float) -> list[tuple[fl
     return [(a, b - a, n) for a, b, n in out]
 
 
-def _clip(timed, start: int, length: int, pitch_of, loud: float) -> list[list]:
+def _clip(timed, start: int, length: int, pitch_of, loud: float, kept: list | None = None) -> list[list]:
     first, span = start * BEATS, length * BEATS
     lead = 0.125                                          # a note this little before the bar line is on it
     here = [(max(a - first, 0.0), d, n) for a, d, n in timed if first - lead <= a < first + span - lead]
@@ -419,17 +492,21 @@ def _clip(timed, start: int, length: int, pitch_of, loud: float) -> list[list]:
     here += [(span + a - first, min(d, first - a), n) for a, d, n in timed if first - 1 <= a < first - lead and span + a - first >= end]
     out = []
     for at, long, n in sorted(here, key=lambda x: x[0]):
+        if kept is not None:
+            kept.append(n)
         velocity = float(np.clip(0.85 + (n.level - loud) / 40, 0.35, 1.0))
         out.append([int(at // BEATS) + 1, round(at % BEATS * 4 + 1, 2), round(max(min(long, span - at) * 4, 0.5), 2),
                     named(pitch_of(n)), round(velocity, 2)])
     return out
 
 
-def _tune(found: dict, part: str, timed, cents: int, degrees: list[int], loud: float) -> dict[str, Tune]:
+def _tune(found: dict, part: str, timed, cents: int, degrees: list[int], loud: float, sure) -> dict[str, Tune]:
     own = {"snapped": lambda n: snapped(n.pitch - cents / 100, degrees), "raw": lambda n: n.pitch - cents / 100}
     made = {}
     for kind, pitch_of in own.items():
-        made[kind] = Tune({"bars": found["bars"], "notes": _clip(timed, found["start"], found["bars"], pitch_of, loud),
+        used: list[Note] = []
+        rows = _clip(timed, found["start"], found["bars"], pitch_of, loud, used)
+        made[kind] = Tune({"bars": found["bars"], "notes": rows, "sure_notes": sure(used, found),
                            "from": found["start"] + 1, "where": [w + 1 for w in found["where"]],
                            "sure": round(float(np.clip(found["value"], 0, 1)), 2), "basis": found["basis"], "part": part})
     return made
@@ -464,10 +541,15 @@ def read(song, sections: list[dict], words: list[dict], coarse: float) -> dict:
 
     tunes = {}
     timed = _on_beats(voice, beat0_s, beat_s)
+    vocals = song.read("vocals", 0, n)
+
+    def sure(notes: list[Note], passage: dict) -> list[bool]:
+        later = [(w - passage["start"]) * BEATS * beat_s for w in passage["where"] if w != passage["start"]]
+        return sure_notes(vocals, song.rate, midi, step, notes, loud, later)
     loud = float(np.percentile([x.level for x in voice], 90)) if voice else 0.0
     for name, passage in (("hook", hook), ("verse", verse)):
         if passage:
-            made = _tune(_typical(sung, passage), "voice", timed, cents, degrees, loud)
+            made = _tune(_typical(sung, passage), "voice", timed, cents, degrees, loud, sure)
             if made["snapped"]["notes"]:
                 tunes[name], tunes[f"{name}_raw"] = made["snapped"], made["raw"]
     spread = []
