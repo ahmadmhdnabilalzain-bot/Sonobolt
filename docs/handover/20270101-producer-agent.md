@@ -236,7 +236,8 @@ under `out/done/`), the producer's tools (`tools`) and the take-away (`take`). L
 (0.26 GB) and the brief (1.55 GB while built, 0.44 after). Measured on song 95: the main process holds 0.44 to 0.45 GB
 while every child runs (largest child 3.9 GB), where it held 2.2 to 4.5 GB. The run above was on older code: train 5 keeps a levelled bass on disk by the line and the kicks (c74873e8), so ways and writes
 that change neither do not render again. A killed mend goes on at its last finished round where the engineer keeps them
-(`kept=out/done/rounds`, production a25d4041; one folder a song). Not yet tried together on audio.
+(`kept=out/done/rounds`, production a25d4041; one folder a song). Tried on audio (song 95): a full mend killed after
+486 s with 4 rounds kept resumed in 192 s and answered exactly as an unbroken one (540 s, tracks cached by then).
 
 **A quiet lead (the lead, 2 January):** never cured by taking away. Before giving up on `lead_share` the loop renders and
 checks each of `engineer.lead_cures(score, material, fault lines) -> [{"what", "score"}]` in the owner's order (the lead lifted
@@ -276,3 +277,19 @@ model is still answering is paid by the provider and asked again; a stage killed
 - The client door's output limit (`CLAUDE_CODE_MAX_OUTPUT_TOKENS`) is untried with a paid call.
 - The steps 1 and 4 questions do not stop the run; whose permission the remix rests on is the person's to say before release.
 - Nothing has been heard by a person or by the ears.
+
+## No turn paid for a formal field or a rewrite (the lead, 2 January, after the first paid run on 66)
+- Steps not accounted for are a remark (`unsure`), asked with the next report; `out/steps.md` shows "not said".
+- A "why" the score form asks for and the score lacks is filled in (`agent.NOT_SAID`), said as a remark, and played.
+- `"on_last": true`: the score holds only what changes over the last one that could not be played, else the one he is told to
+  start from; `{"score": {}, "on_last": true, "content": true}` signs it. The recorded turns of a run are not re-read, so a
+  run started before resumes as it is (the new rule text costs one cache write).
+- Kept results (`out/done/`, a play's `.done.json`) are keyed by what went in **and** the producer's code and
+  `material.VERSION`, so a run carried on by mended code does not read an old verdict. A last turn refused by older code, with
+  no paid answer after it, is judged again before anything is asked (free).
+- Cost per turn is mostly reading. The planning knowledge and worked examples (about 59k characters) are now a block of the
+  cached brief; a question carries only what bears on the last findings and scores without spaces. On the made turns of song
+  95 the questions before the first played score fell from 59k-114k to 0.1k-55k characters; after it little changes, since
+  the score itself (55-65k characters) dominates. Not done: history sent once and changes appended (only the API door can set
+  a second cache mark). The brief's token estimate (characters / 3.5) reads about half of what a run on song 66 reported.
+

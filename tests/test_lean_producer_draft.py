@@ -1029,3 +1029,18 @@ def test_a_drum_row_that_names_a_level_plays_at_it(monkeypatch):
     score = drafted()["score"]
     assert track(score, "clap")["level"] == -4.0
     assert "level" not in track(score, "kick") or track(score, "kick")["level"] != -4.0
+
+
+# ---- the draft's own end: its studio's rules over what it hands out (the lead, 2 January 2027) -----------------------------------
+
+def test_what_the_first_mix_adds_against_the_style_s_rules_is_said_and_handed_out_with_the_score(monkeypatch):
+    def spoil(said, material, score):                   # a first mix adds layers after the rules were asked
+        hook = next(t for t in score["tracks"] if t["name"] == "hook")
+        score["tracks"].append({"name": "hook rough", "part": hook["part"], "role": "lead", "level": 0.0,
+                                "strip": [{"kind": "saturation", "drive_db": 12}], "play": [dict(p) for p in hook["play"]]})
+
+    monkeypatch.setattr(draft, "MIX", spoil)
+    got = drafted(asked="the test")
+    assert any("hook rough" in x and "saturation" in x for x in got["broken"])
+    assert any(x["tool"] == "style_rules" and "hook rough" in x["why"] for x in got["not_known"])
+    assert "hook rough" in draft.told(got)
