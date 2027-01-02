@@ -283,3 +283,10 @@ def test_one_reading_of_a_build_serves_the_gate():
     assert not gate.build_remarks([-18, -20, -22, -20], 4.0)
     assert gate.build_verdict([-5.0], True, [12.0]) == gate.FAULT and gate.build_verdict([-5.0], False, [12.0]) == gate.REMARK
     assert "inside" in _judged()["build"].value
+
+
+@pytest.mark.parametrize("hz, verdict", [(73.4, "pass"), (41.2, "pass"), (98.0, "fault")])
+def test_every_note_the_bass_tool_may_play_counts_as_low_end_and_an_octave_higher_does_not(hz, verdict):
+    """E1 to Eb2 (41 to 78 Hz): a song in D was called thin for its key. The refused remix played its bass an octave up."""
+    got = {r.name: r for r in gate.judge(remix(bass_hz=hz), bpm=BPM, drop=DROPS[0] * BAR, ours=True)[0]}["running_bass"]
+    assert got.verdict == verdict, got

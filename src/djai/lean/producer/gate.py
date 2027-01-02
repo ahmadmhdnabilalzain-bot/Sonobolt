@@ -24,11 +24,13 @@ import soxr
 from scipy.signal import butter, find_peaks, sosfilt, sosfiltfilt
 
 from .. import limiter, loudness
-from . import devices_room, kick_choice, passage, render_loud, standards
+from . import devices_room, kick_choice, passage, render_loud, standards, style_rules
 
 RATE = 44100
 PASS, FAULT, MISSING, REMARK = "pass", "fault", "not measured", "remark"
-SUB_HZ = (35.0, 62.0)
+# The low end between the kicks: every note the bass tool may play, E1 to Eb2 (41 to 78 Hz). It was 35 to 62, and a song in D was called
+# thin for its key. The wider band only counts more energy, so no recording that passed the narrow one fails it.
+SUB_HZ = (35.0, 80.0)
 # ours unless a line says otherwise
 BASS_DB, BASS_SHARE = -12.0, 0.25           # under the whole between the kicks (releases 9 to 10 dB); blocks allowed far under it
 SUNG_BASS_DB = -20.0                        # where no beat plays, as the checks: a released singer part holds -14 to -19
@@ -41,6 +43,7 @@ OVER_BUILD_DB = 1.5                         # a drop stands this far over what l
 BUILD_UNDER_DB = standards.standard("drop_over_build")["low"]     # what the tools aim at: the drop this far over its build
 DROP_FAULT_DB = 1.0        # ours, refused: a drop that stands less than this over its build (between the two, a remark)
 BUILD_SAG_DB, BUILD_SAG_REMARK_DB = 10.0, 4.5         # a fall of level inside a build: refused past the first, a remark past the second
+HOLE_BARS = int(style_rules.HOLE_MOST)          # the bar or so before a drop that may be a hole: no fall, no sudden stop
 LOWS_OUT_DB = standards.standard("bass_out")["low"]   # the bass is out where a bar holds this much less under 120 Hz than the drop
 BUILDS_APART_DB = 2.5                       # ours: the middle difference of a cell of the bars into two drops (version 11 reads 2.2 to 2.4)
 # The 100 ms before a kick under 120 Hz against the drops' own average (``devices_room``): the seven released remixes read 6.5 under at
@@ -51,7 +54,7 @@ ATTACK_DB = render_loud.LEAST_ATTACK_DB      # what a finished file of ours keep
 # The mix rows, each limit drawn so that at most 5 % of 242 released recordings fail it (loud_figures on each, 1 January 2027). Of the
 # 242, 62 (26 %) fail at least one of these rows: that is the false alarm of the mix side. Low limit, high limit, the figure.
 CALIBRATED = {"tone_slope": ("slope_db_oct", -2.5, 0.45), "low_middle": ("low_mid_db", -10.7, -3.2), "sub": ("sub_db", None, -8.0),
-              "third_octaves": ("thirds_out", None, 35.0), "peaks": ("peak_over_average_db", 9.0, 16.5), "low_mono": ("low_side_db", None, -5.5),
+              "third_octaves": ("thirds_out", None, 35.0), "peaks": ("peak_over_average_db", standards.standard("peak_over_average")["low"], 16.5), "low_mono": ("low_side_db", None, -5.5),
               "mono_fold": ("mono_loss_db", -1.5, None), "width": ("correlation", 0.45, None), "clipping": ("clipped", None, 0.001)}
 ABOUT = {"tone_slope": "a straight line through the third octaves, 100 Hz to 4 kHz, dB an octave", "low_middle": "126 to 317 Hz against the whole",
          "sub": "under 45 Hz against the whole", "third_octaves": "dB outside the releases' 10th to 90th percentile, all 25 bands added",
@@ -60,6 +63,7 @@ ABOUT = {"tone_slope": "a straight line through the third octaves, 100 Hz to 4 k
 FALSE_ALARM = ("Mix rows: each fails at most 5 % of 242 released recordings, and 26 % of them fail at least one. The rows of the remix's form "
                "(running_bass, drop_lows, kick, attack) cannot be set that way: releases are not remixes. On finished audio alone "
                "one row, running_bass, has told a refused remix from seven released ones (n = 7 and 1); every other row only guards.")
+# Read from the mix, where the bass and the claps sit in it: not the -33 ``kick_choice`` asks of the kick alone.
 CLICK_DB = -36.0                            # 2 to 6 kHz at the blow against the hit: released remixes read -26 to -33, 3 dB of room
 LIMITS = ("The rules were written with the help of the recordings they are tried on (7 released remixes and 1 refused): passing them is not proof "
           "for a new song.",
@@ -160,7 +164,8 @@ class Song:
         return int(((self.kicks >= a - 0.07) & (self.kicks < b - 0.07)).sum()) >= 2      # half time and dembow are beats too
 
     def between(self, a: float, b: float) -> float | None:
-        """dB of 35 to 62 Hz under the whole in the gaps after the kicks, as the bass line tool reads it; without kicks, whole."""
+        """dB of ``SUB_HZ`` in the gaps after the kicks against those gaps; without kicks, the whole stretch. The limits below were read on
+        releases this way, from a third of a beat: the tool and the checks read from half a beat against the whole (``bass_line.gap_db``)."""
         start, end = self.t0 + a * self.bar, min(self.t0 + b * self.bar, len(self.mono) / RATE)
         here = [t for t in self.kicks if start - 1e-6 <= t < end]
         spans = [(k + self.beat / 3, min(after, k + self.beat / 3 + 2 * self.beat)) for k, after in zip(here, [*here[1:], end])]
@@ -281,7 +286,7 @@ def running_bass(song: Song) -> Rule:
     thin = [a for a, over in rows if over < -3]
     bad = usual < BASS_DB or len(thin) > BASS_SHARE * len(rows)
     return Rule("running_bass", f"{usual:.0f} dB, {len(thin)} of {len(rows)} blocks thin", allowed, FAULT if bad else PASS,
-                "35 to 62 Hz between the kicks against the whole" + (f"; thin from {', '.join(f'{song.t0 + a * song.bar:.0f} s' for a in thin[:6])}" if bad and thin else ""))
+                f"{SUB_HZ[0]:g} to {SUB_HZ[1]:g} Hz between the kicks against the whole" + (f"; thin from {', '.join(f'{song.t0 + a * song.bar:.0f} s' for a in thin[:6])}" if bad and thin else ""))
 
 
 def drop_lows(song: Song, drops: list) -> Rule:
@@ -358,7 +363,7 @@ def build(song: Song, drops: list, ours: bool = False) -> Rule:
             continue
         got = build_reading([song.loud(k, k + 1) for k in range(a, d + 4)], [song.level(song.low, k, k + 1) for k in range(a, d + 4)])
         under.append(got["under"])
-        sags.append(build_sag([song.loud(k, k + 1) for k in range(max(d - 8, 0), d - 1)])[0])
+        sags.append(build_sag([song.loud(k, k + 1) for k in range(max(d - 8, 0), d - HOLE_BARS)])[0])
         told.append(f"drop {i + 1}: {got['under']:+.0f} dB under the drop, lows gone {got['gone']} bars, last bar falls {got['fall']:.0f} dB, falls {sags[-1]:.0f} dB inside")
     if not told:
         return Rule("build", "-", allowed, MISSING, "no drop with 8 bars before it was found")
