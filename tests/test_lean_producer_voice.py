@@ -302,3 +302,34 @@ def test_a_cut_point_never_falls_inside_a_breath():
     s.__dict__["_producer_breaths"] = {"voice": [(a + 882, b - 882, a, b)]}
     assert len(x) and not any(1.8 < bar < 2.35 for bar in voice.cut_points(s)) and voice.cut_points(s)
 
+
+
+def test_the_quiet_marks_and_cut_points_of_a_voice_are_read_once_a_song(monkeypatch, tmp_path):
+    """Every take edge a form tries asks them: read anew from the whole voice each time, one plan of song 99 took 68 s."""
+    made = song(notes=((1, 1, 2, 220), (2, 1, 2, 247), (3, 1, 2, 262), (5, 1, 2, 220)), folder=tmp_path)
+    plain = (voice.cut_points(made), voice.snap(made, 1.25, 4.5), voice._edges(made, "voice", R, 3 * R))
+    read, real = [], voice.hush
+    monkeypatch.setattr(voice, "hush", lambda x, under_db=30.0: (read.append(len(x)), real(x, under_db))[1])
+    again = (voice.cut_points(made), voice.snap(made, 1.25, 4.5), voice._edges(made, "voice", R, 3 * R))
+    assert again == plain and len(made.audio["mix"]) not in read
+    again[0].clear()                                                # what is handed out is the caller's own
+    assert voice.cut_points(made) == plain[0]
+
+
+def test_no_silent_frame_is_transformed_in_the_search_for_breaths(monkeypatch):
+    """A frame 45 dB under the voice can neither be a breath nor the singing after one; the separated voice of a song is
+    silent for much of it, and reading every frame made one form plan of song 99 six seconds longer."""
+    s, _, _ = breathy()
+    x = s.audio["vocals"]
+    padded = np.concatenate((x, np.zeros_like(x), np.zeros_like(x), np.zeros_like(x)))
+    plain = voice.breaths(x)
+    rows, real = [], voice.fft.rfft
+    monkeypatch.setattr(voice.fft, "rfft", lambda a, *more, **named: (rows.append((len(a), named.get("workers"))), real(a, *more, **named))[1])
+    assert voice.breaths(padded) == plain and plain
+    assert sum(n for n, _ in rows) <= len(x) // (R // 100) + 1 and {w for _, w in rows} == {-1}      # on every core
+
+
+def test_the_two_channels_are_averaged_to_the_same_bits_without_the_slow_way():
+    x = np.random.default_rng(0).normal(0, 0.3, (5000, 2)).astype(np.float32)
+    assert np.array_equal(voice._mono(x), x.mean(axis=1)) and voice._mono(x).dtype == np.float32
+    assert np.array_equal(voice._mono(x[:, :1]), x[:, 0])
