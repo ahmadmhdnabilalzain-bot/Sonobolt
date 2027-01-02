@@ -59,6 +59,39 @@ def _side(bands: dict, whole: np.ndarray, rate: int, first_s: float, last_s: flo
     return out
 
 
+def _about(bands: dict, whole: np.ndarray, rate: int, spans: dict, step: float) -> str:
+    """For hits that keep to no one place: about how far the sides' middles lie apart and how loose they are, as words to
+    read and never as a reading. From the band with the most hits on both sides, else each side's fullest."""
+    seen: dict = {}
+    for side, (first_s, last_s) in spans.items():
+        a, b = (max(int(round((t - EARLY_S) * rate)), 0) for t in (first_s, last_s))
+        loud = np.sqrt(np.mean(np.square(whole[a:b], dtype=float))) if b > a else 0.0
+        for name, band in bands.items():
+            if loud <= 0 or np.sqrt(np.mean(np.square(band[a:b], dtype=float))) < LEVEL * loud:
+                continue
+            times, strengths = attacks(band[a:b], rate)
+            if len(times) < HITS:
+                continue
+            times, strengths = times[strengths >= np.median(strengths)] + a / rate, strengths[strengths >= np.median(strengths)]
+            place = line_fit._place(times, strengths, 0.0, step)
+            late = _turn(times - place, step)
+            late = late[np.abs(late) < NEAR_S]
+            if len(late) >= HITS:
+                middle = float(np.median(late))
+                seen.setdefault(side, {})[name] = (place + middle, float(np.median(np.abs(late - middle))), len(late))
+    if len(seen) < 2:
+        return ""
+    both = [k for k in seen["intro"] if k in seen["song"]]
+    if both:
+        name = max(both, key=lambda k: min(seen["intro"][k][2], seen["song"][k][2]))
+        intro, song = seen["intro"][name], seen["song"][name]
+    else:
+        intro, song = (max(seen[side].values(), key=lambda v: v[2]) for side in ("intro", "song"))
+    apart = 1000 * float(_turn(song[0] - intro[0], step))
+    return (f"; about {abs(apart):.0f} ms {'later' if apart > 0 else 'earlier'}, spread {1000 * max(intro[1], song[1]):.0f} ms, "
+            "too loose to judge")
+
+
 def read(mono: np.ndarray, rate: int, bpm: float, intro_bars: int, beat1_s: float = 0.0) -> Read:
     """``mono``: the finished file. The switch is at the end of its ``intro_bars``."""
     beat = 60.0 / bpm
@@ -67,16 +100,17 @@ def read(mono: np.ndarray, rate: int, bpm: float, intro_bars: int, beat1_s: floa
     bands = waveform.split_bands(mono, rate)
     intro = _side(bands, mono, rate, max(switch - INTRO_BARS_READ * 4 * beat, beat1_s), switch, step)
     song = _side(bands, mono, rate, switch, min(switch + SONG_BARS_READ * 4 * beat, len(mono) / rate + EARLY_S), step)
-    had = []
-    for name, first, last in (("intro", max(switch - INTRO_BARS_READ * 4 * beat, beat1_s), switch),
-                              ("song", switch, min(switch + SONG_BARS_READ * 4 * beat, len(mono) / rate + EARLY_S))):
+    had, spans = [], {"intro": (max(switch - INTRO_BARS_READ * 4 * beat, beat1_s), switch),
+                      "song": (switch, min(switch + SONG_BARS_READ * 4 * beat, len(mono) / rate + EARLY_S))}
+    for name, (first, last) in spans.items():
         a, b = (max(int(round((t - EARLY_S) * rate)), 0) for t in (first, last))
         strengths = attacks(mono[a:b], rate)[1] if b > a else np.zeros(0)
         loud = (strengths >= 0.2 * np.percentile(strengths, 95)).sum() if len(strengths) else 0     # no small stirrings
         had.append(f"{name} {loud} hits")
     for name, side in (("intro", intro), ("song", song)):
         if not side:
-            return Read(None, None, f"not known: the {name} beside the switch has no {HITS} hits that keep to one place ({', '.join(had)})")
+            return Read(None, None, f"not known: the {name} beside the switch has no {HITS} hits that keep to one place "
+                        f"({', '.join(had)}){_about(bands, mono, rate, spans, step)}")
     both = [k for k in intro if k in song]
     if both:
         found = [(1000 * _turn(song[k][0] - intro[k][0], step), min(intro[k][1], song[k][1])) for k in both]

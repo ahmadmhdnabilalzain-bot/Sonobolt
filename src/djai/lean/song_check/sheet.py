@@ -860,7 +860,7 @@ def _no_join(lines: list[Line], report: dict) -> list[Line]:
         told = replace(timing, state=FAULT if hole > limit else UNSURE, how=how, value=round(hole, 1), limit=limit,
                        says=f"the intro runs into the entry, but {hole:.0f} ms of the recording are {which} there{moved}")
         return [told if x.name == "switch_timing" else x for x in lines]
-    says = f"no join: the recording itself plays through the switch, nothing left out or played twice{moved}"
+    says = f"no join: the recording itself plays through the switch, nothing left out or played twice{moved}; a cut the report does not record would not be seen"
     return [replace(x, state=OK, says=says, how=how, value=round(hole, 1), limit=limit)
             if x.name in ("switch_timing", "grid_switch") and x.state == MISSING else x for x in lines]
 

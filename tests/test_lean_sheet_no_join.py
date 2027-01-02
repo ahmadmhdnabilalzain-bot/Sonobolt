@@ -31,6 +31,7 @@ def test_the_song_running_into_the_entry_is_read_as_no_join():
     for name in ("switch_timing", "grid_switch"):
         assert got[name].state == OK and "no join: the recording itself plays through the switch" in got[name].says
         assert "build" in got[name].how
+        assert "a cut the report does not record would not be seen" in got[name].says
 
 
 @pytest.mark.parametrize("over", [

@@ -77,3 +77,16 @@ def test_the_check_asks_it_where_the_shapes_cannot_be_compared():
 def test_where_neither_way_reads_the_check_stays_not_judged_and_says_both():
     check = file_check.check_switch_timing(_file(intro="none"), BPM, INTRO)
     assert not check.judged and check.value is None and "same shape" in check.why and "not known" in check.why
+
+
+def test_loose_playing_is_not_known_and_says_about_how_far_and_how_loose():
+    rng = np.random.default_rng(7)
+    x = 0.0005 * rng.standard_normal(int((INTRO + 12) * 4 * BEAT * R) + R)
+    for beat in range((INTRO + 12) * 4):
+        late = 0.009 if beat >= INTRO * 4 else 0.0
+        at = int(round((beat * BEAT + late + rng.normal(0, 0.016)) * R))
+        sound = KICK[: len(x) - max(at, 0)]
+        x[max(at, 0):max(at, 0) + len(sound)] += sound
+    found = _read(x)
+    assert found.passed is None and found.value is None, found
+    assert "too loose to judge" in found.why and "about " in found.why and "spread " in found.why, found.why
