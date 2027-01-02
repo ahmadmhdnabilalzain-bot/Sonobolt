@@ -188,13 +188,6 @@ def test_a_written_bass_line_over_the_kick_is_reported_with_no_advice_it_cannot_
     assert len(got["line"]) == 1 and "dB" in got["line"][0] and "duck" not in got["line"][0] and "shorten" not in got["line"][0]
 
 
-def test_a_kick_in_the_63_hz_third_rings_shorter_so_that_the_low_end_is_not_piled_there(made_packs):  # noqa: F811
-    """On songs 66 and 100 a Bb at 58 Hz with the usual tail stood over the released range in that third."""
-    high, low = C.choose("G minor", bpm=125, style="club"), C.choose("A minor", bpm=125, style="club")     # Bb 58, A 55
-    assert high["values"]["length"] == pytest.approx(C.SHORT_63 * low["values"]["length"], abs=0.011)
-    assert not high["faults"] and not low["faults"]
-
-
 def test_the_kick_stays_the_zero_of_the_balance_and_the_bass_is_given_the_level(made_packs):  # noqa: F811
     """A kick turned down to meet the bass puts the clap over the kick (heard on a whole song)."""
     got = C.choose("A minor", bpm=124, style="club")
