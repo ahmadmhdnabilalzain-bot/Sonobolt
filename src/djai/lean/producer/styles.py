@@ -1096,7 +1096,8 @@ def form_order(material, style_, bpm: float | None = None, mood=()) -> list[str]
     def rank(name: str) -> tuple:
         intro, after = _as_written(name, bpm)
         short = forms.form(name).length == "radio"                  # a radio form holds a third to all of a long song
-        return (short != ("radio" in mood), not _near(name, bpm), wanted.index(forms.form(name).drop),
+        edit = forms.form(name).length == "extended"                # a DJ's long edit is not the remix, unless asked for
+        return (short != ("radio" in mood), edit != ("extended" in mood), not _near(name, bpm), wanted.index(forms.form(name).drop),
                 abs(after - forms.NEAREST[1]), abs(intro - forms.NEAREST[0]), liked.index(name))
 
     return sorted(liked, key=rank)
@@ -1120,6 +1121,9 @@ def form_for(material, style_, bpm: float | None = None, mood=()) -> dict:
 
     grown, far = [], None
     for name in order:
+        # where a full form keeps the song's lines, however it has to grow, the DJ's edit is not taken in its place
+        if forms.form(name).length == "extended" and "extended" not in mood and (far or any(not short for short, *_ in grown)):
+            break
         if far and not _near(name, bpm):
             break
         kept, longer, intro, after = _fit(material, name, bpm)

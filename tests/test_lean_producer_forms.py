@@ -921,6 +921,23 @@ def test_a_short_form_is_not_named_first_for_a_whole_song():
         assert forms.form(styles.form_order(kind_of_song(idea), "club", mood=["radio"])[0]).length == "radio"
 
 
+def test_a_dj_edit_is_not_handed_out_as_the_remix_unless_a_long_one_is_asked(monkeypatch):
+    """"long mix" is a DJ's edit of 195 bars. It "fits" because it never has to grow, and reggaeton's choice ran 7:52 to
+    9:54 on three songs."""
+    real = forms.plan
+
+    def grown(name, *a, **k):
+        made = real(name, *a, **k)
+        return {**made, "kept": 0.8, "bars": forms.form(name).bars + (0 if forms.form(name).length == "extended" else 40)}
+
+    monkeypatch.setattr(forms, "plan", grown)
+    for style in ("club", "reggaeton"):
+        got = styles.form_for(kind_of_song("recorded hook"), style)
+        assert forms.form(got["name"]).length != "extended", (style, got)
+    asked = styles.form_for(kind_of_song("recorded hook"), "club", mood=["extended"])
+    assert forms.form(asked["name"]).length == "extended"
+
+
 def test_the_list_of_forms_says_which_of_them_cannot_hold_this_song(monkeypatch):
     keeping(monkeypatch, {name: 0.75 for name in forms.names() if name != "short and contrasted"}, otherwise=0.33)
     listed = forms.tool(song())
