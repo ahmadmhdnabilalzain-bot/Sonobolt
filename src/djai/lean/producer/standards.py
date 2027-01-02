@@ -31,12 +31,44 @@ REMARK_SLACK = 0.5          # a remark this close to its mark weighs nothing: no
 LEAD_OVER_HZ = 500.0        # who leads a drop is read above this (the lead's rule of 1 January 2027)
 
 
+def both(x: np.ndarray) -> np.ndarray:
+    """``(frames, 2)``: a part that arrives mono is the same in both channels; every reader that adds parts takes it so."""
+    x = np.asarray(x)
+    return x if x.ndim == 2 else np.repeat(x[:, None], 2, 1)
+
+
 def part_power(x: np.ndarray, rate: int, over_hz: float = LEAD_OVER_HZ) -> float:
     """The power of a part above ``over_hz`` on both channels, (L² + R²) / 2, never the mono sum (the lead's rule of 2
     January 2027): every comparison of how loud parts are reads it this way; the mono sum is for questions about mono."""
     x = np.asarray(x, np.float64)
     y = sosfilt(butter(4, over_hz, "highpass", fs=rate, output="sos"), x, axis=0)
     return float(np.mean(np.square(y))) if len(y) else 0.0
+
+
+SOUNDS_DB = -20.0          # a bar where singer and lead are this far under the drums has nothing leading in it
+
+
+def lead_bars(voice: np.ndarray | None, lead: np.ndarray | None, drums: np.ndarray, rate: int, bar_s: float) -> list[tuple[float, float]]:
+    """``(the louder of singer and lead, the drums)``, ``part_power`` of each, for every bar the drums play; 0 for the leader
+    where neither sounds."""
+    bar = max(int(round(bar_s * rate)), 1)
+    out = []
+    for a in range(0, len(drums), bar):
+        if len(drums) - a < bar // 2 and a:             # a stub at the end says nothing on its own
+            break
+        leading = max((part_power(x[a:a + bar], rate) for x in (voice, lead) if x is not None), default=0.0)
+        out.append((leading, part_power(drums[a:a + bar], rate)))
+    floor = max((b for _, b in out), default=0.0) * 10 ** (SOUNDS_DB / 10)              # a bar without the beat has nothing to stand over
+    return [(a if a > max(b * 10 ** (SOUNDS_DB / 10), 1e-12) else 0.0, b) for a, b in out if b > max(floor, 1e-12)]
+
+
+def lead_share(voice: np.ndarray | None, lead: np.ndarray | None, drums: np.ndarray, rate: int, bar_s: float) -> float | None:
+    """dB of the one who leads against the drums over one stretch (the lead's rules of 2 January 2027, for this desk and for the
+    checks alike): bar by bar the louder of the singer and the lead, and only the bars where one of them sounds, so a chop in
+    every second bar is read where it is and not against its own silences. None where nothing leads or no drums sound."""
+    heard = [(a, b) for a, b in lead_bars(voice, lead, drums, rate, bar_s) if a > 0]
+    leading, under = sum(a for a, _ in heard), sum(b for _, b in heard)
+    return float(10 * np.log10(leading / under)) if leading > 1e-12 and under > 1e-12 else None
 
 
 @cache
@@ -136,6 +168,29 @@ def _track_bands(x: np.ndarray, rate: int) -> dict:
             "side thirds": [passage.band(hz, side, c * 2 ** (-1 / 6), c * 2 ** (1 / 6)) for c in passage.CENTRES]}
 
 
+def _gates_attack(score: dict, rendered, passages: list) -> None:
+    """Each drop's attack as the gate reads it on the finished mix, with the gate's own functions: its kicks, its drop (from the
+    score, on the score's tempo) and its rise; a mark the gate refuses is never one the engineer stops at. Where the gate
+    finds no hit, the reading above stays."""
+    from . import gate                  # read here: ``gate`` itself reads this module
+
+    drops = [p for p in passages if p["kind"] == "drop"]
+    if not drops or rendered.rate != gate.RATE:
+        return
+    bpm = float(score.get("bpm") or 124.0)
+    song = gate.Song(np.asarray(rendered.mix, np.float32), bpm=bpm, scored=True)
+    seconds = lambda a, b: (a / gate.RATE, b / gate.RATE)
+    theirs = {int(d): (e, gate.hit_rise(song.mono, list(song.kicks), seconds(song.span(d, e).start, song.span(d, e).stop)))
+              for d, e in song.drops(gate.drops_of(score | {"bpm": bpm}))}
+    for p in drops:
+        a, b = p["frames"]
+        _, read = theirs.get(int(round(a / rendered.rate / song.bar)), (None, None))
+        if read is None:
+            read = gate.hit_rise(song.mono, list(song.kicks), seconds(a, b))
+        if read is not None:
+            p["attack"] = read
+
+
 def measure(score: dict, rendered) -> dict:
     """``{"passages": [{"kind", "name", "mix": figures, "lufs", "tracks": {name: bands}}], "master": the renderer's
     report, "roles": {track: role}, "peaks": {track: its highest sample, dBFS}, "masked_bars": how many}``."""
@@ -155,9 +210,10 @@ def measure(score: dict, rendered) -> dict:
             for i, (a, b) in enumerate(p["frames"] for p in passages) if passages[i]["kind"] == "drop"}
     buses: dict = {i: {} for i in sums}                 # per drop, each usual bus's tracks summed (before its processing)
     drums: dict = {i: {} for i in sums}                 # per drop, each drum track's own stretch
+    groups: dict = {i: {} for i in sums}                # per drop, who stands against whom, summed as they sound together
     whole = [np.zeros((p["frames"][1] - p["frames"][0], 2), np.float32) for p in passages]      # the tracks alone, summed
     for track in rendered.tracks:
-        x = rendered.tracks[track]
+        x = both(rendered.tracks[track])
         for i, p in enumerate(passages):
             a, b = p["frames"]
             if i in sums:
@@ -165,6 +221,8 @@ def measure(score: dict, rendered) -> dict:
                     sums[i] += x[a:b]
                 if roles[track] in GROUPS["drums"] and _square(x[a:b]) > 1e-9:
                     drums[i][track] = np.array(x[a:b])
+                if part := next((g for g, who in SIDES.items() if roles[track] in who), None):
+                    groups[i].setdefault(part, np.zeros((b - a, 2), np.float32))[:] += x[a:b]
                 if bus := BUSES.get(roles[track]):
                     buses[i].setdefault(bus, np.zeros((b - a, 2), np.float32))[:] += x[a:b]
             whole[i] += x[a:b]
@@ -180,6 +238,14 @@ def measure(score: dict, rendered) -> dict:
         into = getattr(rendered, "into", None)
         passages[i]["bus_peaks"] = _bus_peaks(buses[i], None if into is None else into[a:b])
         passages[i]["drum_peaks"] = _drum_peaks(drums[i], sum(buses[i].values()) if into is None else into[a:b], rendered.rate)
+        passages[i]["over_lead"] = {g: part_power(groups[i][g], rendered.rate) if g in groups[i] else 0.0 for g in SIDES}
+        if "drums" in groups[i]:
+            stretch = (groups[i].get("voice"), groups[i].get("lead"), groups[i]["drums"], rendered.rate, 240.0 / float(score.get("bpm") or 124.0))
+            bars = lead_bars(*stretch)
+            passages[i]["lead_share"] = lead_share(*stretch)
+            passages[i]["lead_top"] = max((10 * np.log10(a / b) for a, b in bars if a > 0 and b > a * 1e-3), default=None)  # real drums
+            passages[i]["bare_bars"], passages[i]["bars"] = sum(a == 0 for a, _ in bars), len(bars)
+    _gates_attack(score, rendered, passages)
     masked = set()
     for name, row in rows.items():
         if row["role"] == "voice":
@@ -197,18 +263,22 @@ def measure(score: dict, rendered) -> dict:
             "masked_bars": len(masked)}
 
 
+SIDES = {"lead": ("lead",), "voice": ("voice",), "drums": GROUPS["drums"], "bass": ("bass",), "rest": ("chords", "texture", "song", "fx")}
+
+
 def leader(p: dict, roles: dict) -> str | None:
     """Who leads this drop: the louder of its lead tracks and the singer, as the checks read it; None without either."""
-    power = {who: sum(b["over lead"] for n, b in p["tracks"].items() if roles[n] == who) for who in ("lead", "voice")}
+    power = {who: over_lead(p, roles)[who] for who in ("lead", "voice")}
     who = max(power, key=power.get)
     return who if power[who] > 0 else None
 
 
 def over_lead(p: dict, roles: dict) -> dict:
-    """Power above ``LEAD_OVER_HZ`` of the lead, the singer, the drums, the bass and the rest."""
-    of = {"lead": ("lead",), "voice": ("voice",), "drums": GROUPS["drums"], "bass": ("bass",),
-          "rest": ("chords", "texture", "song", "fx")}
-    return {part: sum(b["over lead"] for n, b in p["tracks"].items() if roles[n] in who) for part, who in of.items()}
+    """Power above ``LEAD_OVER_HZ`` of the lead, the singer, the drums, the bass and the rest, as ``part_power`` reads each
+    group's summed audio (a drop as ``measure`` leaves it); a stand-in drop with only per-track figures gives their sum."""
+    if "over_lead" in p:
+        return p["over_lead"]
+    return {part: sum(b["over lead"] for n, b in p["tracks"].items() if roles[n] in who) for part, who in SIDES.items()}
 
 
 def _group(p: dict, roles: dict, group: str, key: str) -> float:
@@ -297,7 +367,9 @@ def judge(score: dict, got: dict) -> list[dict]:
         if who := leader(p, roles):
             parts = over_lead(p, roles)
             if parts["drums"] > 0 and parts[who] > 0:
-                hold("lead_over_drums", where, passage.db(parts[who]) - passage.db(parts["drums"]), leader=who)
+                share = p.get("lead_share")
+                hold("lead_over_drums", where, share if share is not None else passage.db(parts[who]) - passage.db(parts["drums"]),
+                     leader=who, top=p.get("lead_top"))
                 other = max(v for part, v in parts.items() if part != who)
                 if other > 0:
                     hold("leader_loudest", where, passage.db(parts[who]) - passage.db(other), leader=who,

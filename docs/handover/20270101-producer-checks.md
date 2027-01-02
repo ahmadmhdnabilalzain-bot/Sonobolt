@@ -33,13 +33,13 @@ Each is proven in `tests/test_lean_producer_checks.py` by a broken made-up remix
 | `energy_curve` L | pairs of sections written 0.15 apart that measure that way round | under 85 % / under 70 % | chosen | |
 | `voice_bare` L | bars before the first drop where the singer stands without low end | under 8: unsure only | human remixes do 14 to 30 | |
 | `low_steady` | low end of the drops bar to bar (8th bars and taken-out lows left out) | 3 / 6 dB | human remixes keep about 1 dB | |
-| `low_runs` | every section with a beat or the singer (builds and a bare mix-in or mix-out left out): 35 to 62 Hz under the whole mix in the gaps between kicks; the bass tracks' lowest partial; in the drops the 100 ms before each kick under 120 Hz against the drops' own average (`devices_room`, called as it is); where kick and bass play, the bass tracks beside the kick in 36 to 141 Hz | -12 dB with a beat, -20 for the singer alone; lowest partial over 80 Hz: `an octave too high`; more than 7.0 dB empty before a kick: fault (6.5 to 7.0: unsure), naming the cause (bass more than 10 dB under the kick: raise; notes silent over 60 ms before it: lengthen); the 10 dB alone: unsure; sections whose `why` says `no bass` left out | DJAI-711; the room before a kick: the seven released remixes, never more than 6.5 (the lead's reading with `devices_room`) | a standard for dance remixes, not a judgement of the original song |
+| `low_runs` | every section with a beat or the singer (builds and a bare mix-in or mix-out left out): 35 to 80 Hz under the whole mix in the gaps between kicks; the bass tracks' lowest partial; in the drops the 100 ms before each kick under 120 Hz against the drops' own average (`devices_room`, called as it is); where kick and bass play, the bass tracks beside the kick in 36 to 141 Hz | -12 dB with a beat, -20 for the singer alone; lowest partial over 80 Hz: `an octave too high`; more than 7.0 dB empty before a kick: fault (6.5 to 7.0: unsure), naming the cause (bass more than 10 dB under the kick: raise; notes silent over 60 ms before it: lengthen); the 10 dB alone: unsure; sections whose `why` says `no bass` left out | DJAI-711; the room before a kick: the seven released remixes, never more than 6.5 (the lead's reading with `devices_room`) | a standard for dance remixes, not a judgement of the original song |
 | `singer` L | straight runs of the song's own voice found in the mix against the bars where the score puts singing; a loop too short for a run counts bar by bar where the mix fits the very song bar the score names (within 3 % of the best fit anywhere; one bar, not two, at a loop's joint) | under 50 % / under 20 % | the lead's method; shares and 3 % chosen. Store song 66, a drop of 2-bar loops: as written 100 % of 16 bars; voice left out 0 %; another song's singer at the same places 0 % | short cries under a drop; takes at half or double time; one song measured for the loop case |
 | `old_drums_trace` L | straight runs of the song's drum part found where no take is written | 4 bars: fault (unsure where the singer is found too) | the lead's method | mostly blind under new drums: it says `not measured` when 16 bars laid into a copy are not found |
 | `voice_present` | bars where the voice is sung (within 12 dB of its usual) and within 18 dB of the mix; also a take where nobody sings, lifted until heard (fault) | under 25 % / under 15 % of bars | sung rule from `song_check.sheet`; shares chosen | whether the words fit |
 | `hook` | places where the score plays the hook, or a take of the instrument's recorded figure, and the track is audible; where the reading of the figure is not sure, a recorded phrase that comes within a minute and returns is `unsure`, not a fault | after 65 s or once / after 95 s or never | chosen | it trusts the score for *what* is played |
 | `tune` | each note's pitch on its own track against `material.tunes`, one transposition for all, and note starts | pitch under 75 % or starts under 65 % / 55 % and 45 % | chosen | whether the tune was read right from the song |
-| `old_drums` L | the wave of the song's drum part at each of its hits, in every take (median over hits, up to 80 ms late) | -32 / -24 dB under the mix | chosen, proven on real stems | pitched-shifted or heavily filtered drums; a loop that repeats exactly with them |
+| `old_drums` | at each hit of the song's drum part, what is left of it in each take against everything else in the finished mix | refused: 3 hits within 2 bars from 6 dB under; remark: from 20 dB under | Painter and Spanias 2000 for the two levels (see below); the rest ours | a single hit louder than the rest; drums pitch-shifted far; a sound that keeps exact time with the drums |
 | `old_drums_quiet` L | the same where the take is quiet | 18 % and -40 dB / 35 % and -30 dB | chosen | the same |
 | `flam` L | leftover old hits 12 to 60 ms from a new kick or snare | 1 / 8 hits | chosen (the repo's 30 ms sits inside) | leftovers the line above misses |
 | `voice_time` | rendered voice over the song's voice put by the score, 2 bars at a time; takes off the sixteenths by the score's numbers (15 to 30 ms: unsure), unless the move makes up for the song's own drums standing beside its grid there | 15 / 30 ms | 30 ms as `plain.CLOSE_S` | a wrong bar line in the song folder; a lean is read only where the drums agree within 8 ms |
@@ -74,6 +74,24 @@ Each is proven in `tests/test_lean_producer_checks.py` by a broken made-up remix
 | `second_drop` L | 16th-by-band pictures of drop 2 against drop 1 | under 3 / 1.5 dB | chosen | a changed idea with the same sound |
 | `unchanged` | bars that match the bar 1, 2 or 4 before them | more than 16 bars: fault | the brief's 16 | slow filters, changing words |
 
+## The lead's rules of the night (2 January 2027)
+
+- **Low end between the kicks:** 35 to 80 Hz (every note the bass tool plays, E1 to Eb2) in gate, checks and bass tool, one constant. 35 to
+  62 called a song in D thin for its key. One reading, `bass_line.gap_db`, in all three (the gate's own third-of-a-beat reading is gone).
+  The gate's `running_bass`, read again on the releases by the lead: weak blocks (under -15, under -23 where no beat plays) at most 25 %
+  (releases 17 % at most, the refused remix 41 %); the middle of the beat -14 or more, **a guard only** (worst release -13, the refused
+  -10, so it tells nothing apart). `low_runs` reads each section at -12 and -20; those two were not read again this way.
+- **Parts against each other** are read by both channels, (L² + R²) / 2 (`standards.part_power`): lead share, bass beside the kick,
+  the singer over the beat.
+- **`old_drums`** refuses only where old hits can be heard in the finished mix (`checks.old_heard`, section below). It replaces the
+  share-of-a-take limit.
+- **`lyrics_kept`** (the owner's rule): under 70 % of the singing is a fault, over 80 % a remark (`forms.kept_share`). A score has no field
+  for an instrumental by order yet.
+- **`melody_notes`** (the owner's rule): a lead whose `why` says it carries the song's melody, tune or hook and whose written notes are
+  under half notes of the tune is a fault (0.5: the styles' note match, the only such limit a tool aims at).
+- **`singer_level`**: a warning only. The lead asked for a refusal 1 dB under the quietest of the seven releases; only two are split
+  (6.0 and 6.3 dB over the drums above 500 Hz), so the mark is 5.0 and it warns until the other five are read.
+
 ## What can refuse a remix (2 January 2027)
 
 A fault stops a delivery for good, so only the owner's rule or a limit read on released recordings refuses; a limit of our own warns
@@ -87,7 +105,9 @@ A fault stops a delivery for good, so only the owner's rule or a limit read on r
 | `loudness` | a silent file (off the asked loudness warns) |
 | `true_peak` | over -1 dBTP, the professional standard |
 | `builds` | under 8 bars, dry, no effect, the same twice (his words); a fall past 10 dB (releases) |
-| `old_drums` | the song's drum part played as a track (what our reading finds in a take warns) |
+| `old_drums` | the song's drum part played as a track, or old hits of it heard in a take |
+| `lyrics_kept` | under 70 % of the song's singing kept (over 80 % is remarked) |
+| `melody_notes` | a lead said to carry the song's melody whose notes are mostly not the song's |
 | `stems` | no parts apart, so no new drums |
 
 **Refuses: limit read on released recordings**
@@ -136,6 +156,7 @@ A fault stops a delivery for good, so only the owner's rule or a limit read on r
 | `mix_ends` | no DJ intro or outro |
 | `second_drop` | the second drop like the first |
 | `unchanged` | 16 bars with nothing new |
+| `singer_level` | the singer under the beat, from two split releases only |
 | `source` | a low-rate source |
 | `versions` | a radio edit no shorter |
 | `chops` | a written chop not heard |
@@ -155,8 +176,74 @@ Never a fault at all: `kick_bass`, `kick_key`, `kick_phase`, `phone`, `sibilance
 at most 5 % of 242 releases, **26 % fail at least one**).
 
 Open: the refusing limits that a release does not pass are `build` (1 of 18 drops), `attack` and `limiter` (one release at 3.7),
-`peaks` (two releases at 8.9) and the mix rows taken together. `old_drums`, `singer`, `hook` and the energy lines read the owner's
-rules with limits of our own, so they only warn.
+`peaks` (two releases at 8.9) and the mix rows taken together. `singer`, `hook` and the energy lines read the owner's rules with limits of our own, so they only warn.
+
+## Old drums: refused where they can be heard (2 January 2027, the lead's order)
+
+`checks.old_heard(raw_take, raw_drums, in_mix, mix, tracks, rate=, bar_s=, stretch=)` is the one reading; the material should refuse a take
+on it too (told; not done in this branch). At each hit of the song's drum part:
+
+1. **How much is left.** At the song's own tempo, per third octave, the strength and turn of the drums' wave in the take, from all hits
+   together. A band counts only where the turns agree past chance, where the same reading 93 ms before and after the hit is under half, and
+   never above what the take holds at its quieter hits.
+2. **Against what.** In the remix: that share of the take's track at that instant, scaled by what buses and master did to the band, against
+   everything else in the finished mix in 20 ms (60 ms under 200 Hz), over the third octaves the hit lives in (within 10 dB of its
+   strongest) **and something of it is left** (counting the others too let one loud tone hide the rest of a drum), a loud band also hiding
+   10 dB less per band upward and 25 dB downward. Nothing counts under the ear's threshold in quiet or under a quiet room's 20 dB SPL (full
+   scale taken as 96 dB SPL).
+3. **Verdict.** From 6 dB under: refused when 3 hits lie within 2 bars (any 3, not neighbouring strikes: a quiet hat between two loud
+   backbeats would else let them through). From 20 dB under: a remark.
+
+**The two levels.** Noise stops hiding a tone only from about 4 dB under it, and a tone hides noise only from about 24 dB under it
+(Painter and Spanias, "Perceptual coding of digital audio", Proc. IEEE 2000). These are the figures as a web search quoted the paper; its
+page could not be read from the session. The lead's "5 to 6 dB, noise hiding noise" was not found. The spread slopes, the 10 dB, the 93 ms,
+the 96 dB SPL, 3 hits and 2 bars are ours.
+
+**Ladder on real stems** (measured before the last two changes above, which make it a little stricter on the made ladder): the song's own drums laid into a take, so many dB under it (whole-take level). "alone": nothing but the take;
+"mix": the finished remix with its new beat. Figures are hits from 6 dB under, of all hits read. The takes already hold their splitter's
+leftover, which is what "nothing added" shows.
+
+| added | 66 alone (211) | 66 mix | 99 alone (118) | 99 mix | 100 alone (173) | 100 mix |
+|---|---|---|---|---|---|---|
+| nothing | 11, refused | 2, remark | 0, remark | 0, remark | 9, refused | 2, remark |
+| -6 | 203 | 128 | 118 | 95 | 115 | 85 |
+| -12 | 179 | 94 | 117 | 63 | 80 | 51 |
+| -20 | 157 | 67 | 109 | 23 | 56 | 25 |
+| -30 | 135 | 40 | 89 | 1, remark | 42 | 14 |
+| -40 | 89 | 15 | 50 | 0, remark | 31 | 6 |
+
+On 66 and 100 it still refuses at -40 because their own leftover is near the chance test, and a faint addition of the very drums tips more
+bands over it. So below about -30 dB the count says little.
+
+**Takes of real renders** (the ones the share limit of 2 % had read):
+
+| Render | takes | by audibility |
+|---|---|---|
+| 66, craft's version 12A, melody under the singer | 3 places (bars 9, 61, 88) | bars 9 and 61 refused (23 and 13 hits), bar 88 a remark (5 hits, never 3 within 2 bars) |
+| 100, amapiano, the song's hook | 4 takes of song bars 45 to 61 | none refused: 2 remarks, 2 passed |
+| 99, house, the music | song bars 5 to 13 | passed |
+
+The same reading counted on the most exposed third octave alone refused song 66's plain vocal take (9 hits); that is why the hit's bands are
+counted together. **Not checked by ear.** It takes about 17 s on song 66's 33 takes (4 cores, loaded).
+
+`old_drums_quiet` still tells the material's share in the quiet places of the takes and never refuses.
+
+## One command, and the faults a score shows before a render (2 January 2027)
+
+`python -m djai.lean.producer check SCORE.json [FILE] --song FOLDER [--json OUT]` runs the gate and every check line on one remix and
+prints what refuses first, then remarks, then what is not known, with a fault count; exit 1 with a fault, 2 when the score or song cannot be
+read. `checks.report(score, material, file)` is the same call. The score is rendered for its tracks; a `FILE` that is that render is what
+is read, another file is a fault of its own line. Tempo, style, drops and bar 1 come from the score and are not guessed; `gate drops` only
+says whether the sound shows each drop as one. `python -m djai.lean.producer.gate FILE --score SCORE.json` reads the same way (craft's
+option).
+
+`checks.from_score(written_out(score), material)` renders nothing. It can fault: `builds` (length, what grows, dry, two alike; not their
+level or lows), `low_runs` (a section with a beat or the singer has a bass written under fewer than half its bars; some bars lacking is a
+remark), `old_drums` (the drum part as a track, or `take_clean.judge` on each piece taken, once a piece), `voice_present`, `lyrics_kept`,
+`melody_notes`, `stems`. A stutter take is a piece like any other; no rule is about its length.
+
+`singer_clear` reads `voice_out.measure` (the voice builder's): the words under the beat and hissing s sounds refuse at the limits five
+released remixes measured, the rest warns. It plays the remix twice more, and says `not measured` until `voice_out` is joined.
 
 ## How it was measured
 Numbers below are from 1 January 2027, on a 4-core session container.
@@ -182,6 +269,8 @@ separated parts as the tracks, new kick hits taken from its own drum part). How 
 `tension`, `drop_strongest`, `breaks_lower` were `not measured` there (no section map). The energy lines compare with the original and
 mean nothing when the remix is the original. Several thresholds were moved to fit these six songs (the table above says which), so the
 zeros are **not** an independent false-alarm rate. Six songs are few.
+
+(The `old_drums` figures below and above are of the reading before 2 January; the present one is measured in its own section.)
 
 **Faults put into real parts** (songs 58 and 11): drums added to the voice at -12 dB: `old_drums`, `old_drums_quiet`, `flam` fault on
 both; at -20 dB `old_drums_quiet` is unsure on both and `old_drums` misses it on one. Bass and music moved half a semitone: `tuning` and
@@ -354,7 +443,7 @@ passages, measured as the standards' releases were; only numbers kept). **62 of 
 
 **Rows of the remix's form**: they cannot be set on releases, which are not remixes. **They rest on 7 released remixes and 1 refused.**
 
-- `running_bass`: the one row that separated the refused from all seven released (the lead's run of d714affa).
+- `running_bass`: the one row that separated the refused from all seven released (the lead's runs; by the share of weak blocks).
 - `build`: with `--ours` a drop that does not stand 3 dB or more over the four bars before it is a **fault**; of another's recording a
   remark. 18 real drops in the seven released remixes (the lead's reading): bass out before every one (2 to 30 bars, median 8, 7 to 33 dB
   under the drop), the whole 3 to 17 dB under, mostly 4 to 7; the treble rises in six. The shape of a build is judged from its score

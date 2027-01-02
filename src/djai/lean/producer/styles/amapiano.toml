@@ -48,6 +48,7 @@ sources = [
   "S12 https://sonaa.ca/en/styles/house/amapiano : fills are percussion rolls, long intro without log drum",
   "S13 https://upcomingsounds.com/blog/en-za/amapiano-producing-the-sound-south-africa-gave-the-world-johannesburg : push percussion, swing and log drum, not tempo",
 ]
+forms = ["verses held back", "built drops", "sung drop, then played drop"]   # the log drum waits in the first verse (S1, S5); the order is judgement
 
 [tempo]
 low = 108          # S1 S3
@@ -72,9 +73,7 @@ words_a_second = [0.3, 2.5]  # our judgement: room is part of the style, S1
 [drum_bus]   # the drum bus of an amapiano remix (DJAI-711). Clip depth has one owner: a stage takes 2 dB at most, the rest is the 3:1
 strip = [{kind = "clip", relative = true, ceiling_db = -2, knee_db = 2},
          {kind = "compressor", ratio = 3.0, threshold_db = -16.0, attack_ms = 2, release_ms = 90, knee_db = 6, makeup_db = 7.0}]
-# the strip takes about 7 dB off the drums (measured on song 100), given back by makeup_db. Percussion, clap and shaker peak
-# far over their level (26 to 27 dB against the kick's 19): their attacks are turned down at the source, dB (transient)
-softer = {snare = -9.0, hats = -9.0, percussion = -9.0}
+# the strip takes about 7 dB off the drums (measured on song 100), given back by makeup_db
 
 [rules]   # the styles builder's general rules (from the owner's words on club, DJAI-701 to 711), where they hold for amapiano
 drop_lead = ["recorded hook", "singer loop", "real instrument on the tune"]
@@ -340,6 +339,7 @@ fill = true
 # ---- log drum ----
 [bass]
 sound = "bass.log"     # the log drum of the basses module: plays MIDI 28 to 60
+out_before_drop = 1    # S1 S4: the bar before a drop is left to the build (our judgement of one bar)
 words = """The log drum. It is bass, percussion and tune in one: phrases of 2 or 4 bars, call then answer, with real holes (S1 S4). \
 Root of the chord of that moment, then fifth, octave, flat seventh (S4 S5); "b7" and "b3" are for minor and dominant chords: on a \
 major chord write "5" and "3" instead. Root between MIDI 28 and 39 (E1 to D#2, 41 to 78 Hz; S6 fundamental 40 to 80 Hz), octave \
@@ -355,7 +355,7 @@ let it improvise in the last drop (S1). One mono voice, clipped or saturated a l
 [[bass.patterns]]
 name = "tease"
 words = "before the first drop: a promise, then silence"
-energy = [0.2, 0.5]    # S5: one note is teased before the log drum comes
+energy = [0.2, 0.3]    # S5: one note is teased before the log drum comes
 bars = 4
 notes = [[2, 15, 2, "1", 0.6], [4, 12, 1, "8", 0.5], [4, 15, 2, "1", 0.75]]
 
@@ -386,6 +386,20 @@ variant = "pop"
 energy = [0.3, 0.65]
 bars = 2
 notes = [[1, 1, 4, "1", 0.65], [2, 4, 2, "5", 0.5], [2, 11, 4, "1", 0.6]]
+
+[[bass.patterns]]
+name = "verse: two knocks and an answer"
+words = "under a singer: knocks early, answers late, leaves the middle of each bar"   # our phrase, from S1 S4
+energy = [0.3, 0.65]
+bars = 4
+notes = [[1, 1, 2, "1", 0.7], [1, 4, 2, "1", 0.5], [2, 13, 3, "5", 0.55], [3, 1, 2, "1", 0.7], [3, 4, 2, "8", 0.45], [4, 7, 2, "5", 0.5], [4, 11, 5, "1", 0.65]]
+
+[[bass.patterns]]
+name = "verse: late root"
+words = "nothing on the one of the second bar; a push into the next phrase"   # our phrase, from S1 S4
+energy = [0.3, 0.65]
+bars = 2
+notes = [[1, 3, 5, "1", 0.65], [1, 12, 2, "b7", 0.45], [2, 7, 3, "1", 0.65], [2, 15, 2, "-5", 0.55]]
 
 [[bass.patterns]]
 name = "pop: chorus pocket"

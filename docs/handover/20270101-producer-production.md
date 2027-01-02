@@ -169,6 +169,16 @@ loses 0.1 dB, not 2.1). An effect item has no width setting; that is the rendere
 - **Repair**: a part at the floor is never moved and every level stays in the score's range (the crash on 66).
 - **Hits**: `passage.hits` counted 44 samples as a millisecond. Attack read before the repair is 0.2 to 0.55 dB low against
   now (66 and 99, same renders), so the 5 dB floor was held a little strictly, never loosely.
+- **Clip**: none added where one already stands (bus table, score bus, desk bus or strip); the master's clipper no deeper
+  than 2 dB. The one exception is the softening of a single spiky drum track (the lead's earlier clap rule).
+- **Lead over drums** is `standards.lead_share`: bar by bar the louder of singer and lead against the drums (checks is to
+  call the same). No score asks the master past -9; a peak-over-average miss of 0.3 dB or less is given back there.
+- **Lead over drums** is read with instruments' `part_power` on each group's summed audio, and a pass that lowers it by more
+  than 1 dB gives it back in the lead's tracks. **63 Hz** is said as the kick's share and the bass's before anything moves.
+- Song 100 after the master hold: thirds 0.1 -> 0.0, attack 5.5 -> 5.05, loudest -10.0 -> -9.8, stopped at the attack floor;
+  mono losses of 3 dB at 635 Hz and 1270 Hz stay (every round with them broke the floor). Song 21: nothing kept, every
+  bundle that cured its tone cost the attack.
+- **Not done**: narrowing a return or a bus for a mono loss (no stems of returns, no width on effect items).
 - **Recorded kits: measured in craft's run, not here** (their recordings are in repositories this session may not read).
 
 ## Missing

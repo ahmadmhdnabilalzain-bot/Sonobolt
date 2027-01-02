@@ -1,6 +1,6 @@
 # The producer's renderer (1 January 2027)
 
-Branch `claude/producer-render-20270101`. State: **implemented and tested; measured on store songs 66 and 9; nothing has been heard.**
+Branch `claude/producer-render-20270101`. State: **implemented and tested; measured on full-length scores of store songs 66 and 99; nothing has been heard.**
 
 ## What it does
 `render(score, material, bars=None) -> Rendered(rate, mix, tracks, at, report)` in `lean/producer/render.py`, with
@@ -15,7 +15,8 @@ and `render_demo.py` (a plain hand-written remix of any song folder, for measuri
 2. **The desk:** balance, fader and level moves, duck (`curve`, `below`), width, pan, room between the parts, sends, buses
    (the score's, else drums, music and voice; bass and effects go straight on), transitions (`risers`), master (`devices`).
 3. **Kept and side by side:** a made track is kept under a hash of all that went into it (not its level, pan, sends or duck),
-   only its sounding stretches; new ones are made in up to 3 forked processes. In memory, and on disk outside the checkout
+   only its sounding stretches; new ones are made in up to 3 forked processes, as many as fit in memory (`render._side`: two
+   for a four-minute remix, one for five minutes and more). In memory, and on disk outside the checkout
    (`DJAI_PRODUCER_CACHE`, else `~/.cache/djai/producer_tracks`, `off` for none, at most 4 GB) when it can be told again:
    a song folder and this code's own instruments, with a fingerprint of every file that makes sound.
 
@@ -80,65 +81,95 @@ A `strip` device may say `"key": "<track>"` (`dynamic_eq` making the music give 
 compressor), on a track or a bus. A track that is listened to names no key itself, so tracks are made in two rounds. On a
 track the key is the other one as made, under its level move, before fader and duck; on a bus, as it stands in the mix. The
 keyed track's balance is read without the keyed device, or giving way would lift the whole track. Tested on stand-ins: a
-1.76 kHz pad dips over 1.2 dB while the take sounds and under 0.1 dB otherwise. Not yet measured on a real song.
+1.76 kHz pad dips over 1.2 dB while the take sounds and under 0.1 dB otherwise. Measured on real songs below.
 
 ## Sends, ducks and stems
 - A track with no `sends` key gets the style's `[sends]` of its role; `{}` is none; written ones replace them.
 - A track with no `duck` key gets the style's `[duck]` of its role under the kick; `{}` is none. A bass the style says
   nothing of still gives up its lows on every kick.
+- The singer's sends go through returns of his own: the reverb goes down 6 dB while he sings (the echo did so already), and
+  every `silence` cuts them, also one that leaves the singer himself sounding, so the hole before a drop holds no tail of his.
+  A send written as the style's own is the same bytes as the style's default.
+- A track's `send_width` ({"room"|"hall"|"echo": 0 to 1.5}) sets the side against the middle of what its send brings back;
+  1 or left out is as the device makes it. `render(..., parts=True)` also gives `Rendered.returns` and `Rendered.buses`, as
+  they go into the mix before section levels and master; together they are `Rendered.into`. Without it both are None.
 - For the delivery (the ears builder): `render_versions.stem(score, material, "voice" | "instrumental", full=None)` gives a
   `Rendered` at the levels of the whole mix (same balance, ducks, section levels and gain; no glue or clipper of its own).
   `render_versions.extended(score)` and `radio(score)` are there to take or leave. The renderer writes no files itself.
 
-## Measured on store song 66 under these rules (`render_demo`'s score, 227 s, asked -8.5 LUFS, devices' row 8 presets)
-Clip and limit depth: **the devices' preset owns the clipper** (a style file or the score may name another); the renderer owns
-the gain and the 5 dB cap and never changes the clipper. Drop figures are the two drops.
+## Measured on full-length scores (1 and 2 January)
+Method: the club score of the craft builder on store song 66 (128 BPM, 128 bars, 18 tracks, asked -9.5) and the house score of
+the style builder on store song 99 (125 BPM, 176 bars, 16 tracks, asked -9.8), whole renders on 4 cores, 15 GB. Audio stayed
+outside Git, was shown to nobody and is deleted. One reading each.
 
-| Bus clips | Master clip | Loudest 8 bars | Limiter | Drop peak over average | Hits' attack lost |
-| --- | --- | --- | --- | --- | --- |
-| no | 0 | -10.8 LUFS | 4.2 dB | 11.2, 11.0 dB | 0.9, 1.0 dB |
-| no | 1.5 | -10.2 | 0.7 | 10.8, 10.4 | 1.5, 1.6 |
-| no | 3 (club preset) | -8.9 | 0.7 | 9.3, 9.0 | **2.9, 3.0** |
-| yes | 0 | -9.0 | 5.0 | 9.3, 9.4 | none |
-| yes | 1.5 | -8.6 | 0.2 | **8.6, 8.4** | 0.0, 0.1 |
-| yes | 3 (club preset) | -8.6 | 0.0 | **7.4, 7.1** | 0.7, **1.5** |
+**Memory** (whole process tree, summed PSS, sampled every 0.1 s). The bound is 5 GB.
 
-Bold is past the rule (9 dB, 1 dB). The club preset's 3 dB is what passes it.
+| | Song 99 (5:38) | Song 66 (4:00) |
+| --- | --- | --- |
+| No track cache | 4.48 GB, 691 s | 3.30 GB, 255 s |
+| Disk cache empty | 4.61 GB, 734 s | 2.90 GB, 189 s |
+| All tracks kept | 3.92 GB, 178 s | 2.87 GB, 79 s |
+
+- The three places that hold most: (1) making one track, about 2.8 GB above what the process holds, in the devices' filter
+  moves (`devices_moves.swept`) and reverb; (2) the desk's reverb and echo returns (`devices_space.Reverb.apply`, several
+  float64 copies of a whole send); (3) the master (`devices_master`: true peak, bins, limiter), about 3.6 GB in all.
+- What the bound cost: song 99 is made by one forked process, one track at a time; with three it took 403 s and held 5.2 GB.
+  The returns run one at a time. The output is the same bytes (hashes compared, on the songs and on a made 20-track score).
+- What would give the time back, all in the devices builder's files: filter moves and reverb that free or reuse their
+  working copies. The renderer can then raise `render.WORKER_FRAMES`.
+- A made 20-track score, all tracks playing throughout with all three sends, is held to 750 bytes of memory a frame by a
+  test (measured 580).
+
+**Master**: bus clips of 0 to 3 dB added to every bus of the score (`clip`, relative). "Attack lost" is the gate's reading of
+kick, snare and clap at the score's times, before the master and in it. Drops: the gate's attack (floor 5 dB) and peak over
+average (floor 9 dB).
+
+| Song, bus clip | Loudest 8 bars | Held by | Lost before / in master | Drops' attack | Drops' peak/average | Limiter |
+| --- | --- | --- | --- | --- | --- | --- |
+| 66, 0 | -9.52 LUFS | | 0.49 / 3.40 dB | 15.3, 11.4, 13.0 | 9.5, 10.0, 10.0 | 4.3 dB |
+| 66, 1 | -9.50 | | 0.64 / 2.84 | 15.5, 12.0, 13.3 | 9.5, 10.0, 10.0 | 3.8 |
+| 66, 1.5 | -9.49 | | 0.78 / 2.41 | 15.8, 12.3, 13.5 | 9.5, 10.0, 10.0 | 3.4 |
+| 66, 2 | -9.57 | | 0.95 / 1.74 | 16.4, 12.8, 14.0 | 9.5, 10.0, 10.1 | 2.7 |
+| 66, 3 | -9.67 | | 1.25 / 0.65 | 17.4, 13.8, 14.6 | 9.5, 9.9, 10.1 | 1.4 |
+| 99, 0 | -11.38 | a quiet section | 2.01 / 0.99 | 8.6, 8.7 | 12.5, 12.6 | 2.0 |
+| 99, 1 | -11.21 | a quiet section | 2.13 / 0.70 | 8.8, 8.8 | 12.4, 12.5 | 1.7 |
+| 99, 1.5 | -11.10 | a quiet section | 2.28 / 0.59 | 8.7, 8.7 | 12.3, 12.4 | 1.8 |
+| 99, 2 | -10.03 | | 2.39 / 1.42 | 7.5, 7.5 | 11.3, 11.3 | 3.6 |
+| 99, 3 | -9.86 | | 2.65 / 0.80 | 8.1, 8.2 | 11.1, 11.1 | 1.7 |
+
+**The music giving way to the singer** (`devices.clear("voice_over_music")` on a bus of the music tracks, keyed by the voice):
+
+| | Song 66 | Song 99 |
+| --- | --- | --- |
+| Music at 1-4 kHz while sung, median change | -1.96 dB (123 s) | -2.03 dB (161 s) |
+| While nobody sings | 0.00 dB | 0.00 dB |
+| Back within 0.5 dB after a phrase, median / 90 % | 160 / 248 ms (7 ends) | 0 / 14 ms (14 ends) |
+| Singer over that music, per sung bar | 18.4 to 20.4 dB (81 bars) | 17.0 to 18.8 dB (104 bars) |
+| Instrumental's level in bars where nobody sings | +0.000 dB | +0.000 dB |
+
+On song 66 the return is over the 150 ms asked; the device's release (200 ms, the devices builder's preset) sets it.
+
+**Timing** (`delivery.beat_offsets`, kicks): the record's kicks against the new grid lie -0.8 ms (66) and +0.2 ms (99), ours
+-1.0 to -2.9 ms. The delivery's 5 ms rule passes with no special case.
+
+## Every stage of a whole run (2 January)
+Method: store song 99, a house piano draft ("built drops", 125 BPM): 99 tracks, 164 bars; train 4 as merged at `780e3a4e`;
+each stage in a process of its own, summed PSS of its tree sampled, 4 cores, 15 GB. One run each; audio outside Git.
+
+| Stage | Peak | Minutes | |
+| --- | --- | --- | --- |
+| folder (`deck.make` and the first reading) | 6.3 GB | 15.5 | over 6 |
+| draft | 3.8 GB | 38.4 | the slowest |
+| render | 5.1 GB | 11.5 | |
+| engineer | 6.6 GB | 12.2 | then crashes in `lead_level.band_double`; its CLI also refuses a draft's score as written |
+| `checks.check` | over 10 GB, 9+ with tracks summed one at a time | | the checks builder's; 8.4 GB, 11 min, with no dry copies kept |
+| gate | 1.9 GB | 0.4 | |
+| delivery | 4.8 GB | 5.1 | stopped at its own rule: Surge XT is not on this machine |
 
 ## Not done, on purpose
 - The yardstick's `onset_ms` (start a slow-to-strike sound early) is not applied: a hit stays on its sample. `nudge_ms` does it
   by hand.
 - Balance is per track, so two percussion tracks each stand at the percussion level.
-
-## Measured on store song 66
-`render_demo` (10 tracks, 227 s): the song read 27 s the first time; first render 47 s, 2.8 GB over the process tree; the same
-again in a new process 27 s with all 10 tracks found on disk (0.61 GB). Warnings: the voice's remarks (takes that begin or end
-inside a word) and the limiter's 8 dB. (Before the loudness change of 1 January; the table above is newer.)
-
-## Measured on store song 9
-(At `d96cd7ac`, before the repairs and the loudness change above.) Method: store song 9; the club example score moved to its key and tuning, its takes taken from this song's phrases, at 128 BPM;
-17 tracks, 3:34. A stress copy has 25 differing tracks and 4:00. 4 cores. Memory is the summed PSS of the process tree, sampled
-every 0.2 s. The audio stayed outside Git, was not shown to anybody (DJAI-693: the first remix waits for the owner's yes) and
-is deleted.
-
-| | 17 tracks, 3:34 | 25 tracks, 4:00 |
-| --- | --- | --- |
-| First render | 56 s | 90 s |
-| Most memory, one render | 3.73 GB (with two earlier results held) | 3.75 GB |
-| After a level change, all tracks kept | 30 s | 37 s |
-| 8 bars against the same bars of the whole | largest difference 0.0 | 0.0 |
-
-- Master: -9.9 LUFS where -8 was asked (the limiter is at its 8 dB cap), true peak -1.04 dBTP.
-- Placement, cross-correlation with the instrument's own hit: a swung hat 0 samples off. A kick in the mastered mix matches best
-  16 samples early: the phase of the channel EQ, which is causal; its onset is where the instrument's is.
-- Duck of 10 dB on `bass.sub`: -10.0 dB on the beat, 0.0 dB at 0.8 of a beat.
-- Under 100 Hz the side of the mix lies 51.5 dB under the middle.
-- `checks.check` on the remix: 29 ok, 6 unsure, 2 fault (`energy_sections`, `gaps`: both the score's own writing), 1 not
-  measured (`tune`: none was read for this song).
-- Tests: `tests/test_lean_producer_render.py`, 23 tests, about 25 s, on stand-in instruments and a stand-in song;
-  `tests/test_lean_producer_promises.py` (the hits builder's) passes unchanged.
-
-These numbers say the renderer does what is written. They cannot say it sounds good.
 
 ## Limits and what is missing
 - The disk cache is not shared between machines, and any change to the producer's sound code makes every track anew.
@@ -146,6 +177,4 @@ These numbers say the renderer does what is written. They cannot say it sounds g
 - Kick hits are identical as the instrument makes them; after the club kick strip they differ by up to 6 % of peak, because the
   desk's detectors work on blocks of 32 frames and hits fall into them differently (`devices`).
 - `masked_bars` is loudness by band, not a model of hearing.
-- `checks.loudness` still holds the integrated loudness of the whole against `master.lufs`, so it will now read low; it wants
-  `render_loud.measure(mix, rate, bpm)[0]`. It is the checks builder's file.
 - A worker process is forked; where there is no `fork` (Windows) tracks are made one after another.
