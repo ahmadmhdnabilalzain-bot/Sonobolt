@@ -528,6 +528,7 @@ words = "one long sub under moving chords"
 sound = "keys.house_piano"
 words = "Minor and major sevenths and ninths (minor ninth: 1 b3 5 b7 9, S10), right hand between C3 and C5, root left to the bass, voices moving as little as they can. piano: bright piano or organ, inversions, short stabs (S11). tech: at most a two-note stab. slap: a filtered pad or pluck in verse and break, none in a drop the bass leads. deep: Rhodes or warm pad, third inversions, ninths. A drop the voice or its chops lead ALWAYS has the song's own chords, \"off-beat stabs\" with their body at 300 to 1000 Hz, lower while a line is sung."
 every_bars = [1, 2]
+body = "off-beat stabs"
 # a drop the voice or its chops lead is never without chords: the pattern "off-beat stabs" below, on the song's own chords,
 # with its body at 300 to 1000 Hz on a piano or organ, ducked by the kick, lower while a line is sung and full where none is.
 # Without them such drops measured holes at 400 to 1000 Hz on two songs (41 and 66; measured, not heard).
