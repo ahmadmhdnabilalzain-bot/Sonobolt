@@ -1,6 +1,9 @@
 """Which lead, chords and pad a song gets (DJAI-683): different songs differ, and no choice breaks a hard limit."""
 from __future__ import annotations
 
+import sys
+from dataclasses import replace
+
 import numpy as np
 import pytest
 import soundfile as sf
@@ -9,6 +12,16 @@ from djai.lean.producer import instrument_fit, sound_registry, styles, tone_sets
 from djai.lean.producer.tone_sets import BRIGHT, CHORDS, LEADS, PADS, Card
 
 SOUNDS = sound_registry.sounds()
+HERE = {name for name, sound in SOUNDS.items() if sound.ready()}          # what can really play on this machine
+
+
+@pytest.fixture(autouse=True)
+def every_sound_can_play(monkeypatch):
+    """The choice is read as on a full install; what has to play a sound asks ``HERE``. Without this, a machine with no packs
+    has too few sounds to choose among."""
+    full = {name: replace(sound, ready=lambda: True) for name, sound in sound_registry.sounds().items()}
+    monkeypatch.setattr(sound_registry, "sounds", lambda: full)
+    monkeypatch.setattr(sys.modules[__name__], "SOUNDS", full)
 
 
 def card(number, **kw):
@@ -57,7 +70,7 @@ def test_the_song_steers_the_choice():
 @pytest.mark.parametrize("name", sorted({n for names in CHORDS.values() for n in names}))
 def test_a_chord_sound_fills_the_middle(name):
     sound = SOUNDS[name]
-    if not sound.ready():
+    if name not in HERE:
         pytest.skip(f"{name} cannot play on this machine")
     chords = ((55, 58, 62), (53, 57, 60), (51, 55, 58), (50, 53, 57))
     events = [sound_registry.Event(bar * 1.92, 1.8, float(min(max(p, sound.low), sound.high)), 0.75, bar * 3 + i)
