@@ -404,6 +404,19 @@ def drums_of(build):
             if " beat " in t["name"] and known[t["sound"]].role in ("kick", "snare", "hats", "percussion")}
 
 
+def test_a_drop_s_loud_layered_claps_play_in_the_build_at_the_build_s_own_level():
+    """The draft layers a drop's claps at -2.5 dB; carried into a build so, the build stood level with its drop."""
+    loud = [{**t, "level": -2.5} if t["name"] == "clap" else t for t in BEAT]
+    loud.insert(2, {**loud[1], "name": "snare layer", "sound": "kit.club_clap"})
+    built = bu.build("snare", 9, 8, "club", "F# minor", beat=loud, **MATERIAL)
+    drums = drums_of(built)
+    assert (drums["beat clap"]["level"], drums["beat clap2"]["level"], drums["beat kick"]["level"]) == (-15, -15, -10)
+    roll = next(t for t in built["tracks"] if t["name"].endswith("roll"))
+    assert roll["level"] == -15 + bu.BODY
+    soft = [{**t, "level": -20} if t["name"] == "clap" else t for t in BEAT]
+    assert drums_of(bu.build("snare", 9, 8, "club", "F# minor", beat=soft, **MATERIAL))["beat clap"]["level"] == -20
+
+
 def test_the_build_carries_on_the_score_s_own_kit_and_beat():
     built = bu.build("snare", 9, 8, "club", "F# minor", beat=BEAT, **MATERIAL)
     drums = drums_of(built)
