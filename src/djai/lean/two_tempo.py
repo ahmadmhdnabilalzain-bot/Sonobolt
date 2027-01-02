@@ -38,7 +38,8 @@ SAME_RUN = 0.015             # windows this close in tempo are one run
 LEAST_BEATS = 32             # eight bars: a shorter run is an ending or a passage, not a tempo to lay a grid on
 ALIKE, ALIKE_TOL = (2 / 3, 3 / 4, 4 / 3, 3 / 2), 0.015      # the same pulse counted otherwise: not another tempo
 SPEED = 0.12                 # no beat of a ramp is played faster or slower than this (``bar_mend.MAX_SPEED_PCT``)
-MOVE_LEAST_S, MOVE_MOST_S = 0.005, 0.040     # a part's lines are moved onto its kick by more than the first, never by more than the second
+MOVE_LEAST_S, MOVE_MOST_S = 0.005, 0.040
+MOVE_GAIN_S = 0.00245        # the reader's own noise: a move it does not read as nearer by more than this is not made     # a part's lines are moved onto its kick by more than the first, never by more than the second
 KICK_BARS, KICK_HELD_S = 8, 0.010            # a steady kick: on the lines of this many bars, half of them this near their middle
 KICK_SHARE, KICK_SAME_S = 0.1, 0.030         # a part with less of its level in the low end has no kick; a low hit's attack is this near it
 PATTERN = 0.6                # a bar holds a part's pattern at this share of the usual bar of its core
@@ -359,6 +360,21 @@ def _late_on_lines(x: np.ndarray, t0: float, period: float, rate: int) -> float 
     return float(np.median(bars))
 
 
+def _read_offset(drums: np.ndarray, beat0: int, bpm: float, rate: int) -> float | None:
+    """The middle offset of a part's drums from lines starting at sample ``beat0``, s, as the sheet's own reader takes it, with all
+    bands; None where it cannot read."""
+    from . import SAMPLE_RATE, grid_view
+    at = beat0 / rate
+    if rate != SAMPLE_RATE:                              # its windows are counted in samples of that rate
+        drums, rate = soxr.resample(np.ascontiguousarray(drums, np.float32), rate, SAMPLE_RATE), SAMPLE_RATE
+    try:
+        found = grid_view.measure(drums, bpm=bpm, beat1_s=at, intro_bars=0, drums=drums, rate=rate)
+    except ValueError:
+        return None
+    line = next(c for c in grid_view.verdict(found) if c.name == "grid_offset")
+    return line.value / 1000 if line.judged and line.value is not None else None
+
+
 def on_the_kick(song: Song) -> tuple[Song, float, str | None]:
     """``(song, s its lines were moved later, "kick", "bass" or None: what placed them)``. Only the lines move, and with them
     what is read on each: the sound stays. For the parts of a song of more than one, where one part's lines lying beside its
@@ -374,6 +390,11 @@ def on_the_kick(song: Song) -> tuple[Song, float, str | None]:
         return song, 0.0, what
     shift = int(round(float(np.clip(late, -MOVE_MOST_S, MOVE_MOST_S)) * song.rate))
     by, beat0 = shift / song.rate, song.beat0 + shift
+    # the low hits alone can be a late group beside the beat: every band of the drums must then read the moved lines nearer
+    drums = song.stems.get("drums")
+    was, then = (None, None) if drums is None else (_read_offset(drums, at, song.bpm, song.rate) for at in (song.beat0, beat0))
+    if was is None or then is None or abs(was) - abs(then) <= MOVE_GAIN_S:
+        return song, 0.0, what
     source = np.asarray(song.report["source_s"], float)            # second of the recording on every line
     lines = song.beat0 / song.rate + period * np.arange(len(source))
     wide = np.concatenate(([lines[0] - period], lines, [lines[-1] + period]))

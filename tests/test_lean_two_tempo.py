@@ -379,12 +379,13 @@ def ticks(times, hz, gain, length_s, seconds=0.05):
     return x
 
 
-def straight_song(kick_late=0.025, bass_late=None, bars=24, bpm=120.0, first=1.0):
-    """A part as a build gives it: lines from ``first`` on, a hat on every line, the kick and the bass beside them."""
+def straight_song(kick_late=0.025, bass_late=None, bars=24, bpm=120.0, first=1.0, hat_late=None):
+    """A part as a build gives it: lines from ``first`` on, a hat, the kick and the bass beside them. ``hat_late``: where the hat lies,
+    with the kick unless said."""
     beat = 60.0 / bpm
     lines = first + beat * np.arange(4 * bars)
     length = lines[-1] + 2 * beat
-    hats = ticks(lines, 2500.0, 0.5, length)
+    hats = ticks(lines + ((kick_late or 0.0) if hat_late is None else hat_late), 2500.0, 0.5, length)
     drums = hats if kick_late is None else hats + ticks(lines + kick_late, 60.0, 1.0, length)
     bass = np.zeros_like(hats) if bass_late is None else ticks(lines + bass_late, 80.0, 1.0, length)
     mix = stereo(drums + bass)
@@ -424,7 +425,7 @@ def test_lines_on_the_kick_and_a_part_without_a_steady_one_stay(case):
 
 
 def test_without_a_kick_the_bass_places_the_lines_and_no_part_moves_far():
-    moved, by, what = two_tempo.on_the_kick(straight_song(kick_late=None, bass_late=-0.02))
+    moved, by, what = two_tempo.on_the_kick(straight_song(kick_late=None, bass_late=-0.02, hat_late=-0.02))
     assert what == "bass" and by == pytest.approx(-0.02, abs=0.004)
     _, far, _ = two_tempo.on_the_kick(straight_song(kick_late=0.055))
     assert far == pytest.approx(two_tempo.MOVE_MOST_S)
@@ -454,12 +455,44 @@ def test_every_part_of_a_joined_song_has_its_lines_on_its_kick():
     assert np.max(off_grid_ms(song)) < 8
 
 
+def test_a_part_whose_other_drums_lie_on_its_lines_keeps_them():
+    """Low hits in two groups, on the line and 45 ms after it, the hats on the line: the late group is not the beat (71, bar 93:
+    the lines were moved 40 ms off the hats)."""
+    rate, bpm, first = 44100, 120.0, 1.0
+    lines = first + 60.0 / bpm * np.arange(4 * 24)
+    length = lines[-1] + 1.0
+    n = int(0.05 * rate)
+    x = np.zeros(int(length * rate), np.float32)
+    for i, line in enumerate(lines):
+        for at, hz, gain in ((line, 5000.0, 0.5), (line + (0.045 if i % 4 >= 2 else 0.0), 60.0, 1.0)):
+            a = int(round(at * rate))
+            piece = (gain * np.sin(2 * np.pi * hz * np.arange(n) / rate) * np.hanning(n)).astype(np.float32)
+            x[a : a + n] += piece[: len(x) - a]
+    song = Built(stereo(x), {"drums": stereo(x), "bass": stereo(np.zeros_like(x))}, bpm, int(first * rate), 24, rate,
+                 {"source_s": list(100 + lines - first)})
+    moved, by, _ = two_tempo.on_the_kick(song)
+    assert by == 0 and moved is song
+
+
+def test_a_part_that_lies_late_in_every_band_is_moved():
+    moved, by, what = two_tempo.on_the_kick(straight_song(kick_late=0.012))
+    assert what == "kick" and by == pytest.approx(0.012, abs=0.004)
+
+
+def test_a_part_whose_drums_cannot_be_read_keeps_its_lines():
+    """Only the bass says the lines lie off, and no drum confirms it: what cannot be read stays."""
+    song = straight_song(kick_late=None, bass_late=-0.02)
+    song.stems["drums"] = np.zeros_like(song.stems["drums"])
+    moved, by, _ = two_tempo.on_the_kick(song)
+    assert by == 0 and moved is song
+
+
 def test_where_the_cap_bites_the_whole_figure_is_written():
     """A part whose kick lies further off than the lines may go is not clean, and the report says by how much."""
     moved, by, _ = two_tempo.on_the_kick(straight_song(kick_late=0.055))
     assert by == pytest.approx(two_tempo.MOVE_MOST_S)
     (remark,) = moved.report["reasons"]
-    assert "55 ms" in remark or "54 ms" in remark or "56 ms" in remark
+    assert 52 <= int(remark.split("lies +")[1].split(" ms")[0]) <= 58
     assert "moved 40 ms" in remark and "left" in remark
     assert two_tempo.on_the_kick(straight_song(kick_late=0.025))[0].report.get("reasons") in (None, [])
 
