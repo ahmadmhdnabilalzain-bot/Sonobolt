@@ -375,11 +375,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("request", type=Path)
     p.add_argument("response", type=Path)
     args = ap.parse_args(argv)
+    if args.what == "check":
+        return _check(args)
     if args.what == "stage":
         agent.run_stage(args.request, args.response)
         return 0
-    if args.what == "check":
-        return _check(args)
     try:
         if args.what == "make" and (gone := missing(args.folder, args.out, args.style, args.hear)):
             sys.stderr.write("".join(f"producer: missing: {line}\n" for line in gone) + "producer: nothing was asked or paid.\n")

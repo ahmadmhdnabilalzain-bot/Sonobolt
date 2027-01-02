@@ -42,7 +42,8 @@ PITCHED = ("bass", "chords", "lead", "texture")
 PHRASE = 4                                   # bars: as ``song_check`` counts phrases
 SUNG_UNDER_DB, SUNG_BAR = 12.0, 0.35         # as ``song_check.sheet``: sung is within 12 dB of the usual singing; a third of a bar
 LOW_HZ, BRIGHT_HZ = 120.0, 4000.0
-AUDIO_BYTES = 1_500_000_000                    # of tracks kept at once
+AUDIO_BYTES = 1_500_000_000                    # of tracks and dry plays kept at once
+FETCHERS = 2                                   # stretches of the song made side by side: four at once peaked over 6 GB
 BUILD_BARS, WET_DB = forms.BUILD_LEAST, -30.0                  # the owner's "very short, dry": 8 bars unless there is a reason; a send under -30 dB is none
 LOSS_WARN_DB = render_loud.MOST_ATTACK_LOST_DB   # of a hit's attack taken by the master: worth a look, no fault
 OFF_GRID_S, HOLE_BARS = SCORE_OFF_GRID_S, int(style_rules.HOLE_MOST)
@@ -263,7 +264,6 @@ class _Remix:
         self._groups: dict = {}
         self._takes: dict = {}
         self._rooms: dict = {}
-        self._dry: dict = {}
         self._late: dict = {}
 
     def take(self, part: str, a: float, b: float, bpm: float, stretch: float = 1, pitch: float = 0) -> np.ndarray:
@@ -286,7 +286,7 @@ class _Remix:
                 self.take(*key)
             except Exception:  # noqa: BLE001 - the line that needs it asks again and says what is wrong
                 pass
-        with ThreadPoolExecutor(os.cpu_count() or 1) as pool:
+        with ThreadPoolExecutor(min(os.cpu_count() or 1, FETCHERS)) as pool:      # each holds a whole part and more while it works
             list(pool.map(one, dict.fromkeys(wanted)))
 
     # places
@@ -321,8 +321,12 @@ class _Remix:
 
     def audio(self, name: str) -> np.ndarray | None:
         """A track over the whole render. Only the last asked are kept (``AUDIO_BYTES``): fifty tracks of five minutes are 5 GB."""
-        x = self._audio.pop(name) if name in self._audio else self._read(name)
-        self._audio[name] = x                                              # the newest last
+        return self._kept(name, lambda: self._read(name))
+
+    def _kept(self, key, make: Callable[[], np.ndarray | None]) -> np.ndarray | None:
+        """``make()``, held under ``key`` while there is room: tracks and dry plays together, the longest unasked dropped first."""
+        x = self._audio.pop(key) if key in self._audio else make()
+        self._audio[key] = x                                               # the newest last
         held = sum(v.nbytes for v in self._audio.values() if v is not None)
         while held > AUDIO_BYTES and len(self._audio) > 1:
             gone = self._audio.pop(next(iter(self._audio)))
@@ -404,26 +408,27 @@ class _Remix:
         notes = self.notes(track)
         if sound is None or not sound.ready() or not notes:
             return None
-        if track["name"] not in self._dry:
-            values, rate = sound.values(track.get("values")), self.rate
-            steady = self.role(track) in ("kick", "bass")                 # as the renderer seeds them
-            events = [(n, sound_registry.Event(n.start / rate, n.length, n.pitch, n.velocity, 0 if steady else k)) for k, n in enumerate(notes)]
-            out = np.zeros(max(n.start for n in notes) + 4 * rate, np.float32)
-            x = _mono(sound.make([e for n, e in events if not n.semis] or [events[0][1]], rate, values))
-            if any(not n.semis for n in notes):
-                out[:min(len(x), len(out))] = x[:len(out)]
-            for n, e in events:
-                if n.semis:
-                    one = _mono(sound.make([sound_registry.Event(0.0, e.length, e.pitch, e.velocity, e.nth)], rate, values))
-                    one = soxr.resample(one, rate * 2 ** (n.semis / 12), rate)[:len(out) - n.start]
-                    out[n.start:n.start + len(one)] += one
-            shift = int(round(self.seconds(1) * rate))                    # bar 1 of the remix to frame 0 of the mix
-            dry = np.zeros(len(self.mix.mono), np.float32)
-            a, b = max(shift, 0), min(shift + len(out), len(dry))
-            if b > a:
-                dry[a:b] = out[a - shift:b - shift]
-            self._dry[track["name"]] = dry
-        return self._dry[track["name"]]
+        return self._kept(("dry", track["name"]), lambda: self._played_dry(track, sound, notes))
+
+    def _played_dry(self, track: dict, sound, notes: list) -> np.ndarray:
+        values, rate = sound.values(track.get("values")), self.rate
+        steady = self.role(track) in ("kick", "bass")                 # as the renderer seeds them
+        events = [(n, sound_registry.Event(n.start / rate, n.length, n.pitch, n.velocity, 0 if steady else k)) for k, n in enumerate(notes)]
+        out = np.zeros(max(n.start for n in notes) + 4 * rate, np.float32)
+        x = _mono(sound.make([e for n, e in events if not n.semis] or [events[0][1]], rate, values))
+        if any(not n.semis for n in notes):
+            out[:min(len(x), len(out))] = x[:len(out)]
+        for n, e in events:
+            if n.semis:
+                one = _mono(sound.make([sound_registry.Event(0.0, e.length, e.pitch, e.velocity, e.nth)], rate, values))
+                one = soxr.resample(one, rate * 2 ** (n.semis / 12), rate)[:len(out) - n.start]
+                out[n.start:n.start + len(one)] += one
+        shift = int(round(self.seconds(1) * rate))                    # bar 1 of the remix to frame 0 of the mix
+        dry = np.zeros(len(self.mix.mono), np.float32)
+        a, b = max(shift, 0), min(shift + len(out), len(dry))
+        if b > a:
+            dry[a:b] = out[a - shift:b - shift]
+        return dry
 
     def lateness(self, track: dict) -> list[tuple[float, float]]:
         """Per asked hit that sounds: ``(asked second, seconds its attack lies late)``. The rise of the track is laid over the
@@ -1212,6 +1217,7 @@ HEARD_BANDS = 50.0 * 2 ** (np.arange(-1, 26) / 3)                # Hz: third oct
 HEARD_S, HEARD_LOW_S, HEARD_LOW_HZ = 0.02, 0.06, 200.0           # the time listened to at a hit; longer where 20 ms hold no cycles
 HEARD_SPREAD_DB = (10.0, 25.0)        # a loud third octave also hides beside it: so much less per band upward, and downward (a third
                                       # octave taken for one Bark, crude; the usual slopes of the spread of masking)
+HEARD_ROOM_SPL = 20.0                 # dB SPL: a quiet room's own noise (ours); what is left under it in a band is not counted
 HEARD_FULL_SPL = 96.0                 # dB SPL taken for full scale, a loud listening (ours): below the ear's threshold in quiet nothing is heard
 HEARD_ASIDE_S = 0.093                 # s before and after a hit where the same reading is taken, to tell a hit from what only keeps its time
 HEARD_SILENT_DB = -60.0               # dB full scale: where the drum part is quieter than this around a strike, no drum is struck
@@ -1305,7 +1311,7 @@ def old_heard(raw_take: np.ndarray, raw_drums: np.ndarray, in_mix: np.ndarray, m
     tracks over them, which tells what the master did to the level. ``stretch``: played seconds per song second.
 
     At each hit of the drum part the leftover is compared with everything else in the mix, over the third octaves the hit lives in
-    (within 10 dB of its strongest) taken together. ``{"state": "ok" | "unsure" | "fault" | "not read", "read", "over", "worst_db", "first_s",
+    (within 10 dB of its strongest) and something of it is left, taken together. ``{"state": "ok" | "unsure" | "fault" | "not read", "read", "over", "worst_db", "first_s",
     "at"}``: hits read; hits from ``HEARD_REFUSE_DB`` on; the loudest against the rest; where the first refusing run or else the
     loudest hit is, in seconds of ``in_mix``; the places of the hits that are over."""
     none = {"read": 0, "over": 0, "worst_db": None, "first_s": None, "at": []}
@@ -1337,10 +1343,11 @@ def old_heard(raw_take: np.ndarray, raw_drums: np.ndarray, in_mix: np.ndarray, m
     away = np.subtract.outer(np.arange(len(HEARD_BANDS)), np.arange(len(HEARD_BANDS)))            # bands above (+) the one hiding
     down = np.where(away > 0, HEARD_SPREAD_DB[0], HEARD_SPREAD_DB[1]) * np.abs(away)
     hiding = (rest[:, None, :] * 10 ** (-down / 10)[None]).max(axis=2)
-    heard = HEARD_FULL_SPL + 10 * np.log10(left + 1e-30) > _quiet_db(HEARD_BANDS)
+    heard = HEARD_FULL_SPL + 10 * np.log10(left + 1e-30) > np.maximum(_quiet_db(HEARD_BANDS), HEARD_ROOM_SPL)
     lives = drum >= 0.1 * drum.max(axis=1, keepdims=True)
-    of_it = (np.where(lives & heard, left, 0.0)).sum(axis=1)
-    margin = np.where(of_it > 0, 10 * np.log10(of_it / np.where(lives, hiding, 0.0).sum(axis=1) + 1e-30), -200.0)
+    there_is = lives & heard & (left > 0)              # the bands of the hit where something of it is left: only those hide it
+    of_it = np.where(there_is, left, 0.0).sum(axis=1)
+    margin = np.where(of_it > 0, 10 * np.log10(of_it / (np.where(there_is, hiding, 0.0).sum(axis=1) + 1e-30) + 1e-30), -200.0)
     over = np.flatnonzero(margin >= HEARD_REFUSE_DB)
     seconds = at / rate
     run = next((seconds[i] for i, k in zip(over, over[HEARD_HITS - 1:]) if seconds[k] - seconds[i] <= HEARD_BARS * bar_s), None)
@@ -2070,7 +2077,7 @@ def _lead_share(r: _Remix) -> Line:
         sums: dict = {}
         for t in r.score.get("tracks") or []:
             if (audio := r.audio(t["name"])) is not None:
-                sums[group(t)] = sums.get(group(t), 0) + np.asarray(audio[a:b], np.float64)
+                sums[group(t)] = sums.get(group(t), 0) + np.asarray(audio[a:b], np.float32)
         power = {k: standards.part_power(v, r.rate) for k, v in sums.items()}
         marked = [k for k in ("lead", "voice") if power.get(k, 0) > 1e-9]                # never a pad or a chord sound
         if not marked:
@@ -2078,12 +2085,17 @@ def _lead_share(r: _Remix) -> Line:
             continue
         who = max(marked, key=power.get)                              # a drop the singer leads counts the singer
         whose = {"lead": "the lead", "voice": "the singer"}[who]
-        rival = max((k for k in power if k != who), key=power.get, default=None)
-        over = _db(power[who]) - _db(power["drums"]) if power.get("drums", 0) > 1e-9 else None
+        # the desk's own reading (``standards.lead_share``): bar by bar, only where the singer or the lead sounds; a part that
+        # leads nothing is read the same way against the same drums, each where it sounds
+        drums = sums.get("drums")
+        over = None if drums is None else standards.lead_share(sums.get("voice"), sums.get("lead"), drums, r.rate, r.bar_s)
+        others = {k: v for k in power if k not in (who, "drums") and drums is not None
+                  and (v := standards.lead_share(None, sums[k], drums, r.rate, r.bar_s)) is not None}
+        rival = max(others, key=others.get, default=None) if over is not None else max((k for k in power if k != who), key=power.get, default=None)
         told.append(f"{x['name']}: {whose} " + ("without drums" if over is None else f"{over:+.0f} dB over the drums"))
         if over is not None and over < row["low"] - 0.05:
             wrong.append((x, f"{x['name']}: {whose} stands {over:+.1f} dB over the drums, under the {row['low']:g} dB it needs"))
-        elif rival and power[rival] > power[who]:
+        elif rival and (others[rival] > over if over is not None else power[rival] > power[who]):
             doubt.append((x, f"{x['name']}: the {'other parts are' if rival == 'rest' else rival + ' is'} louder than {whose}, who leads it"))
         elif over is not None and over > row["high"] + 0.05:
             doubt.append((x, f"{x['name']}: {whose} stands {over:+.0f} dB over the drums; above {row['high']:g} dB is only a remark"))
