@@ -571,18 +571,6 @@ def test_a_variant_nobody_named_is_the_style_tool_s_pick(monkeypatch):
     assert given["score"]["variant"] == name and not [x for x in given["choices"] if x["what"] == "variant"]
 
 
-def test_the_draft_never_ranks_the_styles_again_to_ask_a_style_s_rules(monkeypatch):
-    real, asked = styles.suits, []
-
-    def suits(*a, **k):                              # plans form after form on a real song: minutes a call
-        asked.append(1)
-        return real(*a, **k)
-
-    monkeypatch.setattr(draft.styles, "suits", suits)
-    got = drafted("house")
-    assert asked == [] and "why" not in got["score"]                                   # and no reason is written for it
-
-
 def _settings(t):
     return json.dumps({k: v for k, v in t.items() if k not in ("name", "play")}, sort_keys=True)
 

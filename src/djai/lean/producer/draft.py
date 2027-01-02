@@ -336,18 +336,12 @@ def _voice_sends(said: _Said, table) -> None:
         said.chose("singer's sends", "style", ", ".join(f"{k} {v:g} dB" for k, v in table.sends["voice"].items()), names)
 
 
-def _rules(score: dict, material) -> list[str]:
-    """What the style's rules say of the draft. Its style is named, so the check that it suits the song (every style ranked,
-    form after form planned: minutes on a real song) is not run."""
-    return style_rules.faults({**score, "why": score.get("why") or "the style was asked for"}, material)
-
-
 def _refused(said: _Said, material, score: dict, name: str) -> None:
     """A draft never offers what a check refuses: a track its style's rules will not have is taken out and said."""
     if not any(t["name"] == name for t in said.tracks):
         return
     try:
-        wrong = [line for line in _rules(score, material) if repr(name) in line]
+        wrong = [line for line in style_rules.faults(score, material) if repr(name) in line]
     except Exception as exc:  # noqa: BLE001 - the rules cannot be read on this song: the track stays, and that is said
         said.gap(f"{name} against the style's rules", "style_rules", exc)
         return
@@ -406,7 +400,7 @@ def _balance_levels(said: _Said, material, score: dict) -> None:
     taken = {}
     for _ in range(3):                                          # one level moved can change what another line asks
         try:
-            wrong = _rules(score, material)
+            wrong = style_rules.faults(score, material)
         except Exception as exc:  # noqa: BLE001 - the rules cannot be read on this song, and that is said
             said.gap("levels of the balance", "style_rules", exc)
             return
@@ -494,7 +488,7 @@ def _as_one(said: _Said, material, score: dict) -> None:
     order = [as_new[t["name"]] for t in said.tracks]
     tracks.sort(key=lambda t: order.index(t["name"]))
     try:
-        says = lambda rows: len(forms.faults({**score, "tracks": rows})) + len(_rules({**score, "tracks": rows}, material))
+        says = lambda rows: len(forms.faults({**score, "tracks": rows})) + len(style_rules.faults({**score, "tracks": rows}, material))
         if says(tracks) > says(said.tracks):
             return
     except Exception as exc:  # noqa: BLE001 - the rules cannot be read on this song: the tracks stay apart
