@@ -8,7 +8,7 @@ from djai.lean.producer import devices, styles
     ("kick.punch", "kick", "kick"), ("clap.tight", "snare", "clap"), ("hat.open", "hats", "hats"), ("perc.doum", "percussion", "hand_percussion"),
     ("bass.festival", "bass", "bass"), ("bass.808", "bass", "808"), ("pad.warm", "chords", "pad"), ("keys.piano", "chords", "keys"),
     ("piano.house", "chords", "keys"), ("stab.saw", "chords", "chords"), ("pluck.festival", "lead", "pluck"),
-    ("zither.qanun", "lead", "oriental_lead"), ("string.oud", "lead", "oriental_lead"), ("lead.supersaw", "lead", "lead"),
+    ("zither.qanun", "lead", "oriental_lead"), ("synth.pluck_wood", "lead", "oriental_lead"), ("lead.supersaw", "lead", "lead"),
     ("pad.dark", "texture", "pad"),
 ])
 def test_every_sound_is_one_element(sound, role, element):

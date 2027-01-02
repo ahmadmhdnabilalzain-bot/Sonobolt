@@ -41,6 +41,13 @@ WARN_LOST_DB = 3.0                  # attack lost from before to after that is s
 QUIET_LUFS = -11.0                  # under this the report says so
 
 
+def _frames(name: str, value) -> np.ndarray:
+    frames = np.asarray(value, np.int64)
+    if frames.ndim != 1 or (frames < 0).any():
+        raise ValueError(f"{name}: a list of frames, none under 0")
+    return frames
+
+
 class Master(Strip):
     kind = "master"
     words = "the last chain: tilt, mid/side and width by band, glue, clip and limit to a loudness, never over the true-peak ceiling"
@@ -61,6 +68,8 @@ class Master(Strip):
         "keep_db": Num(0, 18, 18, "the most attack the hits may lose, dB; 18: no limit, the loss is only reported"),
         "least_attack_db": Num(0, 18, 5.0, "attack the finished hits never fall under, as the gate reads it; 0: no floor"),
         "least_crest_db": Num(0, 18, 9.0, "peak over average of the loudest stretches never under this; 0: no floor"),
+        "hits": Data((), "frames of the kick's, snare's and clap's hits in the part given: the loss reported is theirs; "
+                         "the floor stays on the kicks the gate finds", _frames),
         "fixed_gain_db": Num(-40, 60, -40, "use this gain into the limiter instead of searching (-40: search)"),
     }
 
@@ -170,6 +179,9 @@ class Master(Strip):
         reached = asked == 0 or (got is not None and abs(got - asked) <= NEAR_LU)
         attack, crest = hits.cost(y[judged], curve[judged])
         lost = None if attack is None else hits.before - attack
+        if len(s["hits"]):                                      # the hits the caller names, over the whole part
+            came_in, came_out = attack_db(x, s["hits"], rate), attack_db(out, s["hits"], rate)
+            lost = None if came_in is None else came_in - came_out
         held = held and (not search or not reached)             # a gain that was set counts as held whatever it reached
         floor_held = None
         if held:
@@ -201,6 +213,7 @@ class Master(Strip):
                        "true_peak_dbtp": round(float(peak), 2), "ceiling_dbtp": ceiling,
                        "max_limiting_db": round(float(limiting), 2), "gain_db": round(float(db - own), 3), "said": said,
                        "attack_db": told(attack), "attack_before_db": told(hits.before), "attack_lost_db": told(lost),
+                       "attack_lost_on": "the hits named" if len(s["hits"]) else "the kicks",
                        "hits_judged": int(len(hits.kicks)), "peak_over_average_db": round(float(crest), 2),
                        "clip_db": round(float(clip_db), 2), "held_by_the_hits": bool(held), "floor_that_held": floor_held, "gain_held_db": round(float(held_db), 2)}
         return out.astype(np.float64)

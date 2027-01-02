@@ -103,7 +103,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import forms, score
+from . import forms, score, sound_registry
 
 FOLDER = Path(__file__).parent / "styles"
 TAKES = {"straight": 1.0, "half": 2.0, "double": 0.5}     # the score's "stretch": remix bars a song bar
@@ -420,7 +420,7 @@ def _mix(data: dict) -> list[str]:
     return out
 
 
-WHEN = {"maqam": bool, "hand_drums": bool, "plucked": bool, "sung_share": (0, 1), "tempo": (20, 400)}   # what a variant may want
+WHEN = {"maqam": bool, "arabic": bool, "hand_drums": bool, "plucked": bool, "sung_share": (0, 1), "tempo": (20, 400)}   # what a variant may want
 
 
 def _when_problems(said: str, when) -> list[str]:
@@ -618,7 +618,7 @@ def manual(name: str, variant: str | None = None) -> str:
             f"A chord every {s.chords['every_bars'][0]:g} to {s.chords['every_bars'][1]:g} bars. Under a maqam: {s.chords['maqam']}",
             "Progressions: " + "; ".join("-".join(r) for r in s.chords.get("progressions", [])), "struck at [bar, step, length, velocity]"]
     out += [f"- \"{c.name}\"{_of_variant(c)}, {_energy(c.energy)}, {c.bars} bar(s): {[list(n) for n in c.notes]} {c.words}".rstrip() for c in s.chords["patterns"]]
-    out += ["", f"HOOK on {', '.join(s.hook['sounds'])}, octave {s.hook['octave']}: {s.hook['words']}", "", "ARRANGEMENTS (kind bars energy: roles)"]
+    out += ["", f"HOOK on {', '.join(dict.fromkeys(sound_registry.current(x) for x in s.hook['sounds']))}, octave {s.hook['octave']}: {s.hook['words']}", "", "ARRANGEMENTS (kind bars energy: roles)"]
     for a in s.arrangements:
         long = " (EXTENDED: only when a long DJ edit is asked for)" if a.extended else ""
         long += " (radio form: no mix-in or mix-out)" if a.form == "radio" else ""
@@ -735,11 +735,12 @@ FREE_STRETCH = 0.02
 NOTE = "Our judgement, by rules on a few readings of the song; nobody has heard any of it."
 
 
-def _heard_drums(material) -> tuple[float | None, bool | None]:
-    """``(how busy the drums are 0 to 1, whether they strike like hand drums)``; None where it cannot be read."""
+def _heard_drums(material) -> tuple[float | None, bool | None, str]:
+    """``(how busy the drums are 0 to 1, whether they strike like hand drums, the family of the rhythm they play)``; None or ""
+    where it cannot be read."""
     song = getattr(material, "song", None)
     if song is None or "drums" not in material.parts:
-        return None, None
+        return None, None, ""
     import librosa       # deferred: slow to import
 
     x = song.read("drums", 0, len(song.audio["drums"])).mean(axis=1)
@@ -750,15 +751,40 @@ def _heard_drums(material) -> tuple[float | None, bool | None]:
     try:
         from . import rhythm_choice
     except ImportError:
-        return energy, None
-    return energy, _hand_drums(rhythm_choice, x, song.rate, material.bpm)
+        return energy, None, ""
+    return (energy, *_hand_drums(rhythm_choice, x, song.rate, material.bpm))
 
 
-def _hand_drums(chooser, x, rate: int, bpm: float) -> bool | None:
-    """The chooser names a rhythm only when one fits the drums (``why_none`` says why not); without that it says nothing."""
+def _hand_drums(chooser, x, rate: int, bpm: float) -> tuple[bool | None, str]:
+    """``(whether the drums strike like hand drums, the rhythm's family)``. The chooser names a rhythm only when one fits the
+    drums (``why_none`` says why not); without that it says nothing."""
     if not hasattr(chooser, "why_none"):
-        return None
-    return bool(chooser.propose(chooser.read_beat(x, rate, bpm), bpm, count=1))
+        return None, ""
+    found = chooser.propose(chooser.read_beat(x, rate, bpm), bpm, count=1)
+    return bool(found), str(found[0].get("family", "")) if found else ""
+
+
+_ARAB = ("arab", "khale", "gulf", "egypt", "iraq", "levant", "maghreb", "shami")
+
+
+def _arabic(said: dict, maqam: bool, rhythm: str) -> str:
+    """How the song is known to be Arabic, in words, or "": the script of its timed words first, then what the ears agreed on
+    (``family``, ``region``), the family of the rhythm its drums play, and a maqam, which is one way to know and no condition."""
+    try:
+        from . import rhythm_choice
+    except ImportError:
+        rhythm_choice = None
+    origin = rhythm_choice.origin_of(said.get("words")) if rhythm_choice and isinstance(said.get("words"), (list, tuple)) else ""
+    if origin == "desi":
+        return ""
+    if origin == "arabic":
+        return "its words are in Arabic"
+    for heard in (said.get("family"), said.get("region")):
+        if heard and any(word in str(heard).lower() for word in _ARAB):
+            return f"the ears hear {heard}"
+    if rhythm in ("arabic", "khaleeji"):
+        return f"its drums play a {rhythm} rhythm"
+    return "it is in a maqam" if maqam else ""
 
 
 def song_facts(material, mood: str = "", hand_drums: bool | None = None, plucked: bool | None = None) -> dict:
@@ -772,20 +798,20 @@ def song_facts(material, mood: str = "", hand_drums: bool | None = None, plucked
     sung = said.get("sung_share")
     if sung is None and said.get("phrases") and said.get("bars"):
         sung = round(float(min(sum(b - a for a, b in said["phrases"]) / said["bars"], 1.0)), 2)
-    energy, hands = said.get("energy"), said.get("hand_drums")
+    energy, hands, rhythm = said.get("energy"), said.get("hand_drums"), said.get("rhythm") or ""
     if not isinstance(material, dict) and getattr(material, "song", None) is not None:
         kept = getattr(material, "_heard_drums", None)
         if kept is None:
             kept = _heard_drums(material)
             object.__setattr__(material, "_heard_drums", kept)          # read once a song
-        energy, hands = (kept[0] if energy is None else energy), (kept[1] if hands is None else hands)
-    return {"bpm": base["bpm"], "maqam": maqam, "sung_share": sung, "energy": energy,
+        energy, hands, rhythm = (kept[0] if energy is None else energy), (kept[1] if hands is None else hands), rhythm or kept[2]
+    return {"bpm": base["bpm"], "maqam": maqam, "arabic": _arabic(said, maqam, rhythm), "sung_share": sung, "energy": energy,
             "hand_drums": hands if hand_drums is None else hand_drums,
             "plucked": said.get("plucked") if plucked is None else plucked, "swing": base["swing"], "density": base["density"],
             "mood": [w for w in re.split(r"[^\w-]+", mood.lower()) if w]}
 
 
-_WANTS = {"maqam": ("the song is in a maqam", "the song is in no maqam"), "hand_drums": ("its drums are hand drums", "no hand drums"),
+_WANTS = {"maqam": ("the song is in a maqam", "the song is in no maqam"), "arabic": ("the song is Arabic", "the song is not Arabic"), "hand_drums": ("its drums are hand drums", "no hand drums"),
           "plucked": ("a plucked string leads it", "no plucked lead")}
 
 
@@ -804,11 +830,11 @@ def propose_variant(name: str, material) -> list[tuple[str, str]]:
             have = facts["bpm"] if key == "tempo" else facts.get(key)
             if have is None:
                 continue
-            good = have == wanted if isinstance(wanted, bool) else wanted[0] <= have <= wanted[1]
+            good = bool(have) == wanted if isinstance(wanted, bool) else wanted[0] <= have <= wanted[1]
             score_ += 1 if good else -1
             refused |= not good and key in ("sung_share", "tempo")     # a kind made for much singing, or a tempo, says no by itself
             if good:
-                met.append(_WANTS[key][0 if wanted else 1] if key in _WANTS else
+                met.append(f"{have}" if key == "arabic" and wanted else _WANTS[key][0 if wanted else 1] if key in _WANTS else
                            f"it is sung {have:.0%} of the time" if key == "sung_share" else f"its tempo is {have:g} BPM")
         if not refused:
             fit = _taken(_tempo_of(_merged(data, variant)["tempo"]), facts["bpm"])[0]
@@ -878,7 +904,7 @@ def _form_for(s: Style, material, bpm: float, mood: list[str]) -> str:
         return liked[0]
     grown = []
     for name in liked:
-        made = forms.plan(name, material)
+        made = forms.plan(name, material, measure=False)
         longer = made["bars"] - forms.form(name).bars
         if (made["kept"] is None or made["kept"] >= forms.LINES_KEPT) and longer <= 16:
             return name
@@ -886,9 +912,13 @@ def _form_for(s: Style, material, bpm: float, mood: list[str]) -> str:
     return min(grown)[2]
 
 
+TIE = 0.02          # scores this near the first of their place share it: the rules cannot tell them apart (our judgement)
+
+
 def suits(material, mood: str = "", hand_drums: bool | None = None, plucked: bool | None = None) -> dict:
-    """``{"suits": [three of {"name", "variant", "bpm", "stretch", "score", "form", "reason"}], "not": {"name", "reason"}, "note"}``:
-    the styles for this song, best first, and one that does not suit it. A judgement by rules, not a probability."""
+    """``{"suits": [three of {"name", "variant", "bpm", "stretch", "score", "place", "form", "reason"}], "not": {"name", "reason"},
+    "note"}``: the styles for this song, best first, ties sharing a ``place``, and one that does not suit it. A judgement by
+    rules, not a probability."""
     facts, rated = song_facts(material, mood, hand_drums, plucked), []
     for name in names():
         if problems(name):
@@ -907,9 +937,17 @@ def suits(material, mood: str = "", hand_drums: bool | None = None, plucked: boo
     # between two that fit alike: the one whose ranges the song sits deeper inside
     rated.sort(key=lambda x: (-round(x["raw"], 3), x["off"], abs(x["stretch"]), x["name"]))
     best, worst = rated[:3], rated[-1]
+    # an Arabic song whose drums were read and play no hand drums: they may be offered, never claimed to be the song's
+    taste = ["hand drums would be your taste: the song's drums ask for none"] if facts["arabic"] and facts["hand_drums"] is False else []
     out = [{"name": x["name"], "variant": x["variant"], "bpm": x["bpm"], "stretch": x["stretch"], "score": round(min(max(x["raw"], 0.0), 1.0), 3),
             "form": _form_for(style(x["name"]), material, x["bpm"], facts["mood"]),
-            "reason": "; ".join([x["tempo"], *x["pros"][:2], *x["cons"][:1]])} for x in best]
+            "reason": "; ".join([x["tempo"], *x["pros"][:2], *x["cons"][:1], *taste])} for x in best]
+    leader = None
+    for k, x in enumerate(out, 1):
+        if leader is None or leader["score"] - x["score"] > TIE + 1e-9:
+            leader, x["place"] = x, k
+        else:
+            x["place"] = leader["place"]
     against = worst["cons"][:2] or (["nothing speaks against it but that the others fit it better"] if worst["within"] else [])
     return {"suits": out, "not": {"name": worst["name"], "reason": "; ".join([worst["tempo"], *against])},
             "note": NOTE}
@@ -919,16 +957,19 @@ def tool(material, mood: str = "", hand_drums: str = "") -> str:
     """mood (words for the song or the wish), hand_drums (yes, no): the three styles that suit this song, and one that does not."""
     known = {"yes": True, "no": False}.get(str(hand_drums).lower())
     found = suits(material, mood, known)
-    rows = [f"{k}. {x['name']}" + (f", variant {x['variant']}" if x["variant"] else "") + f", form \"{x['form']}\": {x['reason']}."
-            for k, x in enumerate(found["suits"], 1)]
+    places = [x["place"] for x in found["suits"]]
+    rows = [f"{x['place']}{' (tied)' if places.count(x['place']) > 1 else ''}. {x['name']}" + (f", variant {x['variant']}" if x["variant"] else "")
+            + f", form \"{x['form']}\": {x['reason']}." for x in found["suits"]]
+    if len(set(places)) < len(places):
+        rows.append("Tied styles fit equally by these rules: the order between them means nothing, so take the one your plan is better in.")
     return "\n".join([f"STYLES for this song. {found['note']}", *rows, f"Does not suit: {found['not']['name']}: {found['not']['reason']}.",
                       "Choose another only with a reason, written in the score's \"why\"."])
 
 
 # ---------------------------------------------------------------- the finish a sound brings along
 FINISHES = Path(__file__).parent / "finishes.toml"
-_ORIENTAL = ("zither.", "string.qanun", "string.oud", "synth.pluck_wood", "synth.pluck_bright", "wind.", "reed.", "lute.", "fiddle.", "mizmar",
-             "strings.violin", "buzuq.")
+_ORIENTAL = ("zither.", "synth.pluck_wood", "synth.pluck_bright", "wind.", "reed.", "lute.", "fiddle.", "synth.reed_loud",
+             "strings.violin", "synth.pluck_metal")
 _KEYS = ("keys.", "piano.", "epiano.", "organ.")
 
 

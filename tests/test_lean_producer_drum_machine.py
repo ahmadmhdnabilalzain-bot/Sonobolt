@@ -223,7 +223,7 @@ def test_wide_tops_differ_between_the_sides_above_the_middle_only(made_packs):
     narrow, wide = (s.make([R.Event(0, 0.1, 0, 1.0, 0)], RATE, s.values({"width": w})) for w in (0.0, 1.0))
     assert np.array_equal(narrow[:, 0], narrow[:, 1])
     side, mid = wide[:, 0] - wide[:, 1], wide[:, 0] + wide[:, 1]
-    assert energy(band(side, 7000)) > 0.3 * energy(band(mid, 7000))
+    assert 0.1 * energy(band(mid, 7000)) < energy(band(side, 7000)) < 0.26 * energy(band(mid, 7000))   # wide, and holds in mono
     assert energy(band(side, None, 1500)) < 0.05 * energy(band(mid, None, 1500))
 
 
@@ -273,25 +273,27 @@ def test_harmonics_give_the_kick_body_above_its_note():
     assert share(full, 100, 315) > share(plain, 100, 315) + 4 and note(full) == pytest.approx(note(plain), abs=1.0)
 
 
-def test_club_is_frozen_as_it_passed():
-    """The club beat was chosen 4 of 4 against two released beats (the lead's listening test at 25252609). Changing any of
-    these asks for that test again."""
-    from djai.lean.producer import drum_clips, drum_kits as K, kick_choice
+def test_club_has_air_now_and_the_one_before_is_kept_beside_it():
+    """The listening test that once froze club was withdrawn (it could not tell the kits apart); by measurement club lacked
+    air against released beats, so it is lifted as house and Afro house were, and the old beat can still be made."""
+    from djai.lean.producer import drum_clips, drum_kits as K
 
-    assert K.KICKS["club"][1] == {"tune": 50, "length": 0.43, "punch": 0.45, "click": 0.35, "drive": 0.55, "harmonics": 0.7}
-    assert K.KICKS["club"][2] == K.DEEP and K.CLAPS["club"][2] == ("hit.clap_group", "hit.clap_tight")
-    assert {k: v for k, v in K.CLAPS["club"][1].items()} == {"tune": 0.0, "length": 1.0, "snap": 0.6, "width": 1.0, "room": 0.35,
-                                                             "drive": 0.45, "body": 0.0, "air": 0.8}
-    assert K.levels("club") == {"kick": 0, "clap": -15, "hat": -5, "openhat": -5, "shaker": -9, "ride": -6, "perc": -5}
-    assert (kick_choice.CLICK["club"], kick_choice.SUSTAIN["club"], drum_clips.bass_of("club")) == (0.35, 0.7, "bass.reese")
-    assert "club" not in K.KNOCK_BELOW and "club" not in K.HAT_AIR and "club" not in K.VARIED
+    assert K.HAT_AIR["club"] > 0 and K.levels("club")["hat"] > K.LEVELS["hat"]
+
+    class Song:
+        key, chords = "A minor", []
+
+    new, old = (drum_clips._score(name, "A minor", []) for name in ("club", "club_before"))
+    hat = lambda score: next(t for t in score["tracks"] if t["name"] == "hat")
+    assert hat(old)["level"] == K.LEVELS["hat"] and hat(old)["values"]["air"] == 0.0 and hat(new)["level"] > hat(old)["level"]
+    assert [t["sound"] for t in old["tracks"]] == [t["sound"] for t in new["tracks"]]
 
 
 def test_house_and_afro_have_more_hat_and_air(made_packs):
     from djai.lean.producer import drum_kits as K, sound_registry as R
 
     for style in ("house", "afro"):
-        assert K.levels(style)["hat"] > K.levels("club")["hat"] and K.levels(style)["kick"] == 0
+        assert K.levels(style)["hat"] > K.LEVELS["hat"] and K.levels(style)["kick"] == 0
     hat = R.sounds()["kit.house_hat"]
     plain, airy = (hat.make([R.Event(0, 0.1, 0, 1.0, 0)], RATE, hat.values({"air": a, "width": 0}))[:, 0] for a in (0.0, 1.0))
     top = lambda x: energy(band(x, 6000)) / energy(band(x, 1000, 3000))
@@ -320,3 +322,121 @@ def test_the_afro_kick_is_not_the_same_hit_twice(made_packs):
         return abs(falls(a) - falls(b)) / falls(a), abs(20 * np.log10(np.abs(a).max() / np.abs(b).max()))
 
     assert two("afro")[0] > 0.02 and two("afro")[1] > 0.2 and two("club")[1] < 0.05
+
+
+def test_no_kit_kick_is_cut_in_the_low_middle_unless_it_is_asked():
+    """One released kick is split out: no released range is known, so the cut is a switch that stands at 0."""
+    from djai.lean.producer import sound_registry as R
+
+    for style in ("club", "house", "afro", "amapiano", "reggaeton", "khaleeji"):
+        assert R.sounds()[f"kit.{style}_kick"].params["dip_db"].default == 0, style
+
+
+def test_a_dip_takes_the_kicks_low_middle_and_leaves_its_weight_and_click():
+    def ratio(x, a, b, c, d):
+        return 10 * np.log10(energy(band(x, a, b)) / energy(band(x, c, d)))
+
+    plain, dipped = kick(harmonics=0.7, sustain=0.7, dip_db=0.0), kick(harmonics=0.7, sustain=0.7, dip_db=4.0)
+    assert ratio(plain, 150, 500, 40, 100) - ratio(dipped, 150, 500, 40, 100) > 2.5
+    assert abs(ratio(plain, 2000, 6000, 40, 100) - ratio(dipped, 2000, 6000, 40, 100)) < 1.2
+
+
+def mono_losses(x, floor=40.0):
+    """``{third octave: dB lost when folded to mono}``, 50 Hz to 12.8 kHz, of the thirds within ``floor`` dB of the loudest."""
+    from djai.lean.producer import passage
+
+    left, right = np.fft.rfft(x[:, 0].astype(float)), np.fft.rfft(x[:, 1].astype(float))
+    hz = np.fft.rfftfreq(len(x), 1 / RATE)
+    both, mid = (np.abs(left) ** 2 + np.abs(right) ** 2) / 2, np.abs((left + right) / 2) ** 2
+    bands = {c: (hz >= c * 2 ** (-1 / 6)) & (hz < c * 2 ** (1 / 6)) for c in passage.CENTRES}
+    loudest = max(both[b].sum() for b in bands.values())
+    return {round(c): 10 * np.log10(both[b].sum() / max(mid[b].sum(), 1e-30))
+            for c, b in bands.items() if both[b].sum() > loudest * 10 ** (-floor / 10)}
+
+
+@pytest.mark.parametrize("opposed", [0.0, -0.8])            # two sides of their own, and two that pull against each other
+def test_a_band_that_cancels_in_mono_is_narrowed_and_its_level_kept(opposed):
+    rng = np.random.default_rng(1)
+    t = np.arange(RATE // 2) / RATE
+    low = np.sin(2 * np.pi * 200 * t) * np.exp(-t / 0.1)
+    one, other = (band(rng.normal(size=len(t)), 3000, 12000) * np.exp(-t / 0.05) for _ in range(2))
+    x = np.stack((low + one, low + opposed * one + (1 - abs(opposed)) * other), axis=1)
+    assert max(mono_losses(x).values()) > 2
+    y = M.mono_safe(x, RATE)
+    assert y.shape == x.shape and max(mono_losses(y).values()) <= 1.0, mono_losses(y)
+    assert np.abs(y).max() <= np.abs(x).max() * 10 ** (0.2 / 20)                 # and no new peak
+    assert energy(band(y - x, 100, 400)) < 0.01 * energy(band(x, 100, 400))    # what held in mono is not touched
+    assert energy(band(y[:, 0] - y[:, 1], 3000, 12000)) > 0.1 * energy(band(y[:, 0], 3000, 12000))      # still two sides
+    for a, b in ((100, 400), (3000, 12000)):
+        assert abs(10 * np.log10(energy(band(y, a, b)) / energy(band(x, a, b)))) < 0.5, (a, b)
+
+
+def test_one_that_holds_in_mono_is_left_as_it_is():
+    t = np.arange(RATE // 4) / RATE
+    x = np.repeat((np.sin(2 * np.pi * 300 * t) * np.exp(-t / 0.05))[:, None], 2, axis=1)
+    assert np.array_equal(M.mono_safe(x, RATE), x)
+
+
+def thin_in_mono():
+    """``{sound: {third octave: dB}}`` of every drum sound ready here that loses more than 1 dB folded to mono."""
+    from djai.lean.producer import sound_registry as R
+
+    bad = {}
+    for name, s in sorted(R.sounds().items()):
+        if s.kind != "drum" or not s.ready():
+            continue
+        takes = [np.asarray(s.make([R.Event(0.05, 0.25, 0, 0.8, i)], RATE, s.values())) for i in range(6)]      # each alone
+        x = np.concatenate(takes)
+        if x.ndim == 2 and (lost := {c: round(float(d), 1) for c, d in mono_losses(x).items() if round(float(d), 1) > 1.0}):
+            bad[name] = lost
+    return bad
+
+
+def test_no_kit_and_no_made_drum_loses_more_than_1_db_of_any_third_octave_in_mono(made_packs):
+    """So that none comes in that a mono speaker thins; the kits with made recordings standing for the packs."""
+    assert not (bad := thin_in_mono()), bad
+
+
+def test_no_drum_recording_that_is_fetched_here_loses_more_than_1_db_of_any_third_octave_in_mono():
+    """The real packs: hand percussion, recorded hits and the kits made of them. Only what is fetched is looked at."""
+    assert not (bad := thin_in_mono()), bad
+
+
+def spiky():
+    """``{sound: dB}`` of every clap and snare ready here whose highest sample stands more than 16 dB over its own first 100 ms."""
+    from djai.lean.producer import sound_registry as R
+
+    bad = {}
+    for name, s in sorted(R.sounds().items()):
+        if name.startswith("rack.") or s.kind != "drum" or not s.ready():       # a rack sums claps that are held themselves
+            continue
+        if not (s.role == "snare" or "clap" in name or "snare" in name):
+            continue
+        for i in range(6):
+            x = np.asarray(s.make([R.Event(0.05, 0.25, 0, 0.8, i)], RATE, s.values()), float)
+            x = x.mean(axis=1) if x.ndim == 2 else x
+            first = int(np.flatnonzero(np.abs(x) > 0.01 * np.abs(x).max())[0])
+            over = 20 * np.log10(np.abs(x).max() / np.sqrt(np.mean(x[first: first + RATE // 10] ** 2)))
+            if over > 16.0:
+                bad[name] = max(round(float(over), 1), bad.get(name, 0))
+    return bad
+
+
+def test_a_sparse_clap_has_its_tips_rounded_and_keeps_its_level():
+    rng = np.random.default_rng(2)
+    t = np.arange(RATE // 5) / RATE
+    x = band(rng.normal(size=len(t)), 800, 6000) * np.exp(-t / 0.03) * 0.1
+    x[200] = 0.9                                                     # one stray sample far over the rest
+    x = np.repeat(x[:, None], 2, axis=1)
+    y = M.tame(x, RATE)
+    assert 20 * np.log10(np.abs(y).max() / np.sqrt(np.mean(y[:RATE // 10, 0] ** 2))) <= 16.0
+    assert abs(10 * np.log10(energy(y) / energy(x))) < 0.5                               # its level kept
+    assert np.array_equal(M.tame(x * 0 + 0.1, RATE), x * 0 + 0.1)                        # nothing over: left alone
+
+
+def test_no_made_or_kit_clap_or_snare_stands_on_a_peak(made_packs):
+    assert not (bad := spiky()), bad
+
+
+def test_no_fetched_clap_or_snare_stands_on_a_peak():
+    assert not (bad := spiky()), bad
