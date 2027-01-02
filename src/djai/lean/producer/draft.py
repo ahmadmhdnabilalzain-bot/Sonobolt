@@ -216,10 +216,11 @@ def _builds(said: _Said, material, plan: dict, score: dict, beat: list, offers, 
         return
     under = _under(plan)
     first, second = builds[0], builds[1] if len(builds) > 1 else None
-    bar = lambda s: int(under(s["from"]) or 1)
+    bars = first["to"] - first["from"]
+    bar = lambda s: max(1, min(int(under(s["from"]) or 1), int(material.bars) + 1 - bars))     # the build takes that much of the song
     try:
         offered, left, _ = offers(material, first["from"], bar(first), second["from"] if second else 0,
-                                  bars=first["to"] - first["from"], style=score["style"], bpm=score["bpm"],
+                                  bars=bars, style=score["style"], bpm=score["bpm"],
                                   second_music_bar=bar(second) if second else 0, beat=beat or None)
     except Exception as exc:  # noqa: BLE001 - the tool's refusal is its answer
         said.gap("builds", "buildups_fit", exc)

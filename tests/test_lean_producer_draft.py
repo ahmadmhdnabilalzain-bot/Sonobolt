@@ -257,3 +257,11 @@ def test_the_form_is_the_style_tool_s_pick_with_its_reason(monkeypatch):
     asked.clear()
     draft.draft(song(), "club", "long mix", kick=kick, offers=proposer([]))
     assert asked == []                                       # a form that was asked for is taken as it is
+
+
+def test_the_song_bar_under_a_build_leaves_the_build_its_length_before_the_song_ends(monkeypatch):
+    asked = []
+    monkeypatch.setattr(draft, "_under", lambda plan: (lambda bar: 119.0))            # near the end of a 120-bar song
+    drafted(offers=proposer(asked))
+    bars = asked[0]["bars"]
+    assert asked[0]["music_bar"] == 120 + 1 - bars and asked[0]["second_music_bar"] == 120 + 1 - bars
