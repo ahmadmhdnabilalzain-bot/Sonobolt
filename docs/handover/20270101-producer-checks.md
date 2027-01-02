@@ -186,6 +186,41 @@ The owner refused the first full-length remix (DJAI-711). On version 11, nearly 
 | no low-end bass running | `low_runs` fault | 4 of 8 sections without it; the bass an octave high (98 Hz) |
 | the second build is like the first | `builds` fault | the build at bar 85 is the same as the one at bar 45 |
 
+## One reading of a build (2 January 2027)
+
+The level rules of a build stand in `gate.py` only (`build_sag`, `build_faults`, `build_verdict`) and are read by the gate, `checks`
+(`builds`), `buildups_fit` and `buildups_judge`. Before this, four places disagreed.
+
+| Part | gate before | `checks` before | build tool before | now, everywhere | released pass |
+|---|---|---|---|---|---|
+| drop over the build | 3 dB, ours a fault | not read | 3 dB (`fit`), 3 to 17 (`judge`) | 3 dB (`drop_over_build`) | 18 of 18 (3 to 17 dB) |
+| level fall inside | not read | over 3 dB: unsure | over 3 dB: refused | over 10 dB: fault | **not counted per drop yet**; the lead's reading of 17 places: waver up to 10 |
+| lows out | counted, never a fault | never leaving or at once: unsure | `judge`: bass 5 dB under at the end | unchanged | 18 of 18 hold 5 dB or more under |
+| climb (things that grow) | not read | 3 of 4, from the score | not read | unchanged, in `checks` only | not readable from finished audio |
+
+The 10 dB is a rough figure. The released files are not in this session; `gate FILE --drop S S` now prints "falls N dB inside" for
+every drop, and the limit should become the worst of the releases' figures.
+
+## The room before a kick: the bass fault's source
+
+`devices_room.read_file` (the gate's drops and kicks), under 120 Hz, dB against the drops' own average. The seven released remixes
+as the lead ran it, numbers passed on by the devices builder; this session has not seen the files.
+
+| Release | 1 | 2 | 3a | 3b | 4 | 5 | 6 (few kicks) |
+|---|---|---|---|---|---|---|---|
+| kicks | 160 | 230 | 121 | 47 | 105 | 63 | 16 |
+| room | -4.4 | -6.5 | -4.4 | -4.7 | -1.3 | +1.7 | -0.8 |
+
+The limit is 6.5, which is release 2's own figure: **it has no margin**. A fault is under -6.55.
+
+Our renders of song 66 through the same rule (2 January 2027; drops and tempo from each score):
+
+| Render | room, gate | room, `low_runs` | Cause named | Verdict |
+|---|---|---|---|---|
+| version 11 (refused) | -8.7 | -8.8 | bass 11 dB under the kick; notes stop 204 ms before it | fault |
+| craft's version 12A | -11.2 | -12.0 | notes stop 119 ms before the kick | fault |
+| craft's tool-only, train 2 | -3.4 | -3.5 | - | passes |
+
 ## What the finished file alone still shows (1 January 2027, three renders)
 
 `gate --ours` on the rendered file, with the original song for its key, no score: no tempo, no drop times. Measured on the branch

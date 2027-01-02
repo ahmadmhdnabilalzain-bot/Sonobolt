@@ -1098,13 +1098,13 @@ def test_a_build_with_a_riser_and_nothing_else_is_a_fault():
     assert got.state == "fault" and "grow" in got.text, got
 
 
-def test_a_build_that_sags_is_worth_a_look():
+def test_a_build_that_sags_further_than_released_ones_is_a_fault():
     def sag(tracks):
         _lows_leave()(tracks)
         for x in tracks.values():
-            x[int(_bar_s(16) * RATE):int(_bar_s(20) * RATE)] *= 10 ** (-8 / 20)
+            x[int(_bar_s(16) * RATE):int(_bar_s(20) * RATE)] *= 10 ** (-14 / 20)
     got = lines(_built(), ("builds",), edit=sag)["builds"]
-    assert got.state == "unsure" and got.bar == 16 and "falls" in got.text, got
+    assert got.state == "fault" and got.bar in (16, 17, 18, 19) and "falls" in got.text, got
 
 
 def test_the_same_build_twice_is_a_fault():
@@ -1535,3 +1535,52 @@ def test_a_section_the_score_gives_no_bass_is_not_held_to_the_kick():
         section["why"] = "no bass: the form leaves it out here"
     got = lines(score, ("low_runs",), edit=_bass_held(25))["low_runs"]
     assert "under the kick" not in got.text and "notes stop" not in got.text, got
+
+
+def _bar_down(bar: int, by: float = 0.6):
+    """The lows leave step by step, and one bar of everything is turned down: a hole with tails in it, or a sag."""
+    def edit(tracks):
+        _lows_leave()(tracks)
+        for x in tracks.values():
+            x[int(_bar_s(bar) * RATE):int(_bar_s(bar + 1) * RATE)] *= by
+    return edit
+
+
+def test_the_hole_in_the_last_bar_before_a_drop_is_no_fall():
+    score = _built()
+    score["fx"] = [f for f in score["fx"] if f["kind"] != "silence"]          # a hole with tails, which the score does not call a silence
+    got = lines(score, ("builds",), edit=_bar_down(20, 0.2))["builds"]
+    assert "level falls" not in got.text and "stop at once" not in got.text, got
+    deep = lines(score, ("builds",), edit=_bar_down(18, 0.15))["builds"]                       # no release falls like that
+    assert deep.state == "fault" and "level falls" in deep.text and "bar 18" in deep.text, deep
+
+
+def test_a_fall_inside_a_build_that_released_builds_also_have_is_no_fault():
+    """Two 16-bar amapiano builds fall 7.9 and 6.7 dB inside; released builds waver by up to 10."""
+    got = lines(_built(), ("builds",), edit=_bar_down(17, 0.4))["builds"]                      # about 8 dB down
+    assert "level falls" not in got.text and got.state == "ok", got
+
+
+def test_no_kick_the_chooser_picks_is_refused_by_the_check_in_any_key():
+    """The chooser and the check read one rule (``kick_choice``): all 24 keys, the chosen sound itself."""
+    from djai.lean.producer import kick_choice, sound_registry
+
+    wrong = []
+    for key in [f"{n} {mode}" for n in ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B") for mode in ("major", "minor")]:
+        pick = kick_choice.choose(key, [], 126, "club", "bass.sub")
+        sound = sound_registry.sounds()[pick["sound"]]
+        hit = np.asarray(sound.make([sound_registry.Event(0.0, 60 / 126, 0.0, 1.0, 0)], 44100, sound.values(pick["values"])), np.float64)
+        hit = hit.mean(axis=1) if hit.ndim == 2 else hit
+        beat = int(round(44100 * 60 / 126))
+        x = np.zeros(8 * beat)
+        for k in range(8):
+            x[k * beat:(k + 1) * beat] = np.pad(hit, (0, beat))[:beat]
+        kick = {"name": "kick", "sound": pick["sound"]}
+        remix = SimpleNamespace(group=lambda name, f, x=x: SimpleNamespace(mono=x.astype(np.float32)), tracks=lambda f, k=kick: [k] if f(k) else [],
+                                role=lambda t: "kick", drum_hits=lambda t, beat=beat: [k * beat / 44100 for k in range(8)], notes=lambda t, every=False: [],
+                                seconds=lambda bar: 0.0, rate=44100, bpm=126.0, beat_s=60 / 126, bar_at=lambda s: 1,
+                                score={"key": key, "style": "club"}, material=SimpleNamespace(chords=[], key=None))
+        line = checks._kick_sound(remix)
+        if line.state == "fault" or pick["faults"]:
+            wrong.append((key, pick["note"], line.text[:160], pick["faults"]))
+    assert not wrong, wrong

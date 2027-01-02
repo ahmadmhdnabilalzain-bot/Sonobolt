@@ -35,12 +35,14 @@ SUNG_BASS_DB = -20.0                        # where no beat plays, as the checks
 RETURN_DB = 3.0                             # the drop's low end over the bars before it
 KICK_HZ = kick_choice.LIMITS_HZ             # where released kicks lie (the one rule of the kick chooser and the checks)
 OVER_BUILD_DB = 1.5                         # a drop stands this far over what leads to it
-BUILD_UNDER_DB = 3.0                        # ours: the four bars before a drop lie this far under it (released 3 to 17, mostly 4 to 7)
+# One reading of a build, used here, by the checks and by the build tool: no level rule of a build stands anywhere else.
+BUILD_UNDER_DB = standards.standard("drop_over_build")["low"]     # ours: the four bars before a drop lie this far under it (released 3 to 17)
+BUILD_SAG_DB = 10.0        # a fall of level inside a build: released builds waver by up to this (the lead's reading of 17 places)
 BUILDS_APART_DB = 2.5                       # ours: the middle difference of a cell of the bars into two drops (version 11 reads 2.2 to 2.4)
 # The 100 ms before a kick under 120 Hz against the drops' own average (``devices_room``): in the seven released remixes never more than
 # this below; a remix of ours with its bass too quiet and too short read 11.9.
 ROOM_DB = 6.5
-ATTACK_DB = 5.0                             # what a finished file of ours keeps of a hit's rise (the standards row "attack")
+ATTACK_DB = render_loud.LEAST_ATTACK_DB      # what a finished file of ours keeps of a hit's rise (the standards row "attack")
 # The mix rows, each limit drawn so that at most 5 % of 242 released recordings fail it (loud_figures on each, 1 January 2027). Of the
 # 242, 62 (26 %) fail at least one of these rows: that is the false alarm of the mix side. Low limit, high limit, the figure.
 CALIBRATED = {"tone_slope": ("slope_db_oct", -2.5, 0.45), "low_middle": ("low_mid_db", -10.7, -3.2), "sub": ("sub_db", None, -8.0),
@@ -296,28 +298,54 @@ def build_reading(level: list, low: list) -> dict:
     return {"under": float(np.median(level[-8:-4])) - drop, "gone": gone, "fall": float(np.median(level[-8:-5])) - level[-5]}
 
 
-def build_verdict(under: list[float], ours: bool) -> str:
-    """Ours is a fault where a drop does not stand ``BUILD_UNDER_DB`` over the four bars before it. Of another's recording only a
-    remark: sung full-beat parts are found as drops there."""
-    return FAULT if ours and any(u > -BUILD_UNDER_DB + 0.05 for u in under) else REMARK
+def build_sag(levels: list) -> tuple[float, int]:
+    """``(dB, index)``: the deepest fall of a bar of a build under the loudest bar before it, and where; ``(0, 0)`` without one."""
+    most, fall, at = -np.inf, 0.0, 0
+    for i, level in enumerate(levels):
+        most = max(most, level)
+        if most - level > fall:
+            fall, at = float(most - level), i
+    return fall, at
+
+
+def build_faults(levels: list, jump: float | None) -> list[str]:
+    """What is wrong with the level of a build. ``levels``: dB of each bar before its hole (the last bar before the drop may be
+    one, and is not given); ``jump``: dB the drop stands over the build, None where it is not known."""
+    out = []
+    fall, _ = build_sag(levels)
+    if fall > BUILD_SAG_DB + 0.05:
+        out.append(f"the level falls {fall:.0f} dB inside the build, released ones waver by {BUILD_SAG_DB:g} at most")
+    if jump is not None and jump < BUILD_UNDER_DB - 0.05:
+        out.append(f"only {jump:.0f} dB under its drop ({BUILD_UNDER_DB:g} asked)")
+    return out
+
+
+def build_verdict(under: list[float], ours: bool, sags: list = ()) -> str:
+    """Ours is a fault where a drop does not stand ``BUILD_UNDER_DB`` over the four bars before it, or a build falls further inside
+    than released ones do (``build_faults``). Of another's recording only a remark: sung full-beat parts are found as drops there."""
+    wrong = any(build_faults([], -u) for u in under) or any(x > BUILD_SAG_DB + 0.05 for x in sags)
+    return FAULT if ours and wrong else REMARK
 
 
 def build(song: Song, drops: list, ours: bool = False) -> Rule:
     allowed = (f"ours: the drop {BUILD_UNDER_DB:g} dB or more over the four bars before it. 18 real drops in the seven released remixes: bass out before every "
                "one (2 to 30 bars, median 8, 7 to 33 dB under the drop), whole 3 to 17 dB under, mostly 4 to 7; treble rises in six")
-    told, under = [], []
+    told, under, sags = [], [], []
     for i, (d, _) in enumerate(drops):
         a = max(d - 16, 0)
         if d - a < 8:
             continue
         got = build_reading([song.loud(k, k + 1) for k in range(a, d + 4)], [song.level(song.low, k, k + 1) for k in range(a, d + 4)])
         under.append(got["under"])
-        told.append(f"drop {i + 1}: {got['under']:+.0f} dB under the drop, lows gone {got['gone']} bars, last bar falls {got['fall']:.0f} dB")
+        sags.append(build_sag([song.loud(k, k + 1) for k in range(max(d - 8, 0), d - 1)])[0])
+        told.append(f"drop {i + 1}: {got['under']:+.0f} dB under the drop, lows gone {got['gone']} bars, last bar falls {got['fall']:.0f} dB, falls {sags[-1]:.0f} dB inside")
     if not told:
         return Rule("build", "-", allowed, MISSING, "no drop with 8 bars before it was found")
-    verdict = build_verdict(under, ours)
-    note = ("a drop is hardly louder than its build: take the level and the lows out of the build (mix step, before: build level, allowed: "
-            f"{BUILD_UNDER_DB:g} dB or more under the drop)" if verdict == FAULT else "the shape of a build is judged from its score (checks: builds)")
+    verdict = build_verdict(under, ours, sags)
+    weak = any(u > -BUILD_UNDER_DB + 0.05 for u in under)
+    note = (("a drop is hardly louder than its build: take the level and the lows out of the build (mix step, before: build level, allowed: "
+             f"{BUILD_UNDER_DB:g} dB or more under the drop)" if weak else f"a build falls further inside than released ones do ({BUILD_SAG_DB:g} dB)")
+            if verdict == FAULT else "the shape of a build is judged from its score (checks: builds)")
     return Rule("build", "; ".join(told), allowed, verdict, note)
 
 
