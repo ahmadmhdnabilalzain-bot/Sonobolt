@@ -165,10 +165,11 @@ class _Audio:
         near = [float(flux[k:] @ flux[:-k]) for k in range(max(int(lag * 0.98), 1), int(np.ceil(lag * 1.02)) + 1) if k < len(flux)]
         bright = float(self.over(BRIGHT_HZ)[span].mean())
         loud = _db((self.k_power[j] - self.k_power[i]) / max(j - i, 1)) - 0.691
-        return {"loud": loud, "low": _db(float(self.over(0, LOW_HZ)[span].mean())), "bright": _db(bright) - _db(total),
-                "hits": len(inside) / max((j - i) / self.rate, 1e-9),
-                "strength": float(self.flux[inside].mean()) if len(inside) else 0.0,
-                "pulse": max(near, default=0.0) / (float(flux @ flux) + 1e-12)}
+        low = _db(float(self.over(0, LOW_HZ)[span].mean()))
+        got = {"loud": loud, "low": low, "bright": _db(bright) - _db(total), "hits": len(inside) / max((j - i) / self.rate, 1e-9),
+               "strength": float(self.flux[inside].mean()) if len(inside) else 0.0, "pulse": max(near, default=0.0) / (float(flux @ flux) + 1e-12)}
+        self.__dict__.pop("spec", None)          # the bands read from it are kept; the spectrum itself is the big one
+        return got
 
 
 def _energy(m: dict, level: bool = True) -> float:
@@ -291,6 +292,12 @@ class _Remix:
                 pass
         with ThreadPoolExecutor(min(os.cpu_count() or 1, FETCHERS)) as pool:      # each holds a whole part and more while it works
             list(pool.map(one, dict.fromkeys(wanted)))
+
+    def done_with_the_originals(self) -> None:
+        """Lets go of the original and of both beats without the singer: only the energy lines read them (1 GB on a long song)."""
+        for name in ("beat", "beat_original", "original"):
+            self.__dict__.pop(name, None)
+        self._groups.pop("beat", None)
 
     def release(self) -> None:
         """Lets go of every audio the lines read and made: what is asked again is made again."""
@@ -2092,14 +2099,14 @@ def _give_way(x: np.ndarray, voice: np.ndarray, role: str, made: dict) -> np.nda
 
 def _over_voice(r: _Remix) -> _Audio | None:
     """Lead and chords as they stand beside the voice in the mix."""
-    parts = []
+    total = None                                  # one at a time: a list of them all took 1.7 GB more on store song 66
     for t in r.tracks(lambda t: (_new_pitched(r, t) and r.role(t) != "bass") or t.get("part") in ("music", "melody")):
         if (x := r.audio(t["name"])) is None:
             continue
         if r.desk_room(t, "voice"):
             x = _give_way(x, r.voice.stereo, r.role(t), r._rooms)
-        parts.append(x)
-    return _Audio(sum(parts), r.rate) if parts else None
+        total = np.array(x, np.float32) if total is None else np.add(total, x, out=total)
+    return None if total is None else _Audio(total, r.rate)
 
 
 def _voice_masked(r: _Remix) -> Line:
@@ -3120,6 +3127,8 @@ def check(rendered, score: dict, material, only: tuple[str, ...] | None = None) 
         except Exception as exc:  # noqa: BLE001 - one line that breaks must not take the other lines with it; it is said
             line = _stopped(name, exc)
         out[name] = line
+        if name == "energy_curve":                            # the last line that reads the original
+            remix.done_with_the_originals()
     return [out[name] for name in wanted]
 
 
