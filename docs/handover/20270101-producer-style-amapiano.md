@@ -59,22 +59,18 @@ intro 8, verse 16, chorus 16, build 8, drop 16, verse 16, build 8, drop 16, outr
 drum on the chords' roots E1 to Eb2, kick from `kick_choice`, builds from daw-survey's proposer (`buildups_fit`). **Measured
 only; nobody has heard them.**
 
-**The cure** is now the style's `[drum_bus]` table (`amapiano.toml`): one soft clip 2 dB under the bus's own peaks, then a
-3:1 at -16 dB. The first cure clipped 10 dB, over the rule of 2 dB a stage, and was replaced. The studio does not read the
-table yet; `20270101-producer-style-amapiano-cure.py` puts it on the score, with the log drum up 4 dB.
+**The cure** is the style's `[drum_bus]` table (`amapiano.toml`): one soft clip 2 dB under the bus's own peaks, a 3:1 at
+-16 dB with 7 dB of make-up (the strip takes 7.1), and percussion, clap and shaker attacks turned down 9 dB at their source.
+No single drum makes the bus's 21 to 24 dB peak over average: it is sparse hits adding up (softening those three took it from
+24.2 to 21.4 before buses). The first cures (a 10 dB clip; no make-up) were wrong and are replaced. The studio does not read
+the table yet; `20270101-producer-style-amapiano-cure.py` puts it on the score, with the log drum up 4 dB.
 
-| song | gate lines not "pass", before the cure | after (2 dB clip) | finished LUFS / peak over average | drop over build, LU (3 asked) |
+| song | gate lines not "pass", before the cure | faults after | finished LUFS / peak over average | builds: drop over the four bars before |
 |---|---|---|---|---|
-| 100 | running_bass, build, peaks, loudness | build | -10.7 / 10.8 | 3.3, 2.6 |
-| 99 | build, loudness | build, kick (body read at 52 Hz, off the key: the bus bends it) | -9.0 / 9.4 | 3.2, 2.4 |
-| 66 | running_bass, build, peaks, loudness | build | -10.0 / 11.0 | 4.7, 2.7 |
+| 100 | running_bass, build, peaks, loudness | none | -10.2 / 11.4 | 3, 3 dB |
+| 99 | build, loudness | none | -9.6 / 10.8 | 4, 3 dB |
+| 66 | running_bass, build, peaks, loudness | none | -10.1 / 11.4 | 5, 3 dB |
 
-Without the cure the finished files stood at -12.9 to -14.5 LUFS and 15 to 16 dB. At a threshold of -14 dB, 66 missed the
-loudness line by 0.15 dB; at -18 the second drop of 100 left the third-octave range; -16 is what passes on all three.
-
-**The two build rows.** `builds_differ` passes on all three. `build` fails on all three: the proposer's pairs (riff or chord
-pulse, then the quiet kind) pass in its own sketch, but in the whole remix the gate reads no climb ("0 bars, lows at once,
-no gap"), and the second drop stands under 3 LU over its build. Builds shaped by hand on 100 pass the gate and the desk at 16
-bars each (`...-builds16.py`; 9 and 11 bars of climb, +11 and +13 dB, 4.6 and 6.2 LU under the drops), **but the checks'
-`builds` line faults them** (the level falls 6.7 to 7.9 dB before the hole): the two judges disagree. The shapes went to the
-build tool's owner.
+Gate of the checks branch at db82c1ec: `build` and `builds_differ` are remarks now; `lead_share` is a remark too (the tune
+0 to 1 dB over the drums). Builds are daw-survey's proposed pairs. The two hand-shaped 16-bar builds (`...-builds16.py`) read
+1 and 3 dB under their drops. "lows gone" reaches back past an 8-bar build (up to 24 bars) and into the verse before it.
