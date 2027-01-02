@@ -313,6 +313,16 @@ def test_the_gate_reads_a_wide_lead_by_both_channels(tmp_path):
     assert got.verdict == gate.PASS, got
 
 
-def test_the_thin_stretches_are_told_as_bars_and_the_tools_reading_stands_beside():
+def test_the_thin_stretches_are_told_as_bars():
     got = {r.name: r for r in gate.judge(remix(bass_hz=98.0), bpm=BPM, drop=DROPS[0] * BAR, ours=True)[0]}["running_bass"]
-    assert got.verdict == gate.FAULT and "thin in bars " in got.note and "by the bass tool's reading" in got.value, got
+    assert got.verdict == gate.FAULT and "thin in bars " in got.note, got
+
+
+@pytest.mark.parametrize("db, verdict", [(-13.5, "pass"), (-14.5, "fault"), (-15.5, "fault")])
+def test_the_bass_is_read_the_one_way_of_the_bass_tool_at_the_limits_read_on_releases(monkeypatch, db, verdict):
+    """``bass_line.gap_db``: the middle of the beat -14 or more (the worst release reads -13), thin under -15."""
+    from djai.lean.producer import bass_line
+
+    monkeypatch.setattr(bass_line, "gap_db", lambda *a: db)
+    got = {r.name: r for r in gate.judge(remix(), bpm=BPM, drop=DROPS[0] * BAR, ours=True)[0]}["running_bass"]
+    assert got.verdict == verdict and got.value.startswith(f"{db:.0f} dB"), got

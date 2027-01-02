@@ -33,7 +33,7 @@ Each is proven in `tests/test_lean_producer_checks.py` by a broken made-up remix
 | `energy_curve` L | pairs of sections written 0.15 apart that measure that way round | under 85 % / under 70 % | chosen | |
 | `voice_bare` L | bars before the first drop where the singer stands without low end | under 8: unsure only | human remixes do 14 to 30 | |
 | `low_steady` | low end of the drops bar to bar (8th bars and taken-out lows left out) | 3 / 6 dB | human remixes keep about 1 dB | |
-| `low_runs` | every section with a beat or the singer (builds and a bare mix-in or mix-out left out): 35 to 62 Hz under the whole mix in the gaps between kicks; the bass tracks' lowest partial; in the drops the 100 ms before each kick under 120 Hz against the drops' own average (`devices_room`, called as it is); where kick and bass play, the bass tracks beside the kick in 36 to 141 Hz | -12 dB with a beat, -20 for the singer alone; lowest partial over 80 Hz: `an octave too high`; more than 7.0 dB empty before a kick: fault (6.5 to 7.0: unsure), naming the cause (bass more than 10 dB under the kick: raise; notes silent over 60 ms before it: lengthen); the 10 dB alone: unsure; sections whose `why` says `no bass` left out | DJAI-711; the room before a kick: the seven released remixes, never more than 6.5 (the lead's reading with `devices_room`) | a standard for dance remixes, not a judgement of the original song |
+| `low_runs` | every section with a beat or the singer (builds and a bare mix-in or mix-out left out): 35 to 80 Hz under the whole mix in the gaps between kicks; the bass tracks' lowest partial; in the drops the 100 ms before each kick under 120 Hz against the drops' own average (`devices_room`, called as it is); where kick and bass play, the bass tracks beside the kick in 36 to 141 Hz | -12 dB with a beat, -20 for the singer alone; lowest partial over 80 Hz: `an octave too high`; more than 7.0 dB empty before a kick: fault (6.5 to 7.0: unsure), naming the cause (bass more than 10 dB under the kick: raise; notes silent over 60 ms before it: lengthen); the 10 dB alone: unsure; sections whose `why` says `no bass` left out | DJAI-711; the room before a kick: the seven released remixes, never more than 6.5 (the lead's reading with `devices_room`) | a standard for dance remixes, not a judgement of the original song |
 | `singer` L | straight runs of the song's own voice found in the mix against the bars where the score puts singing; a loop too short for a run counts bar by bar where the mix fits the very song bar the score names (within 3 % of the best fit anywhere; one bar, not two, at a loop's joint) | under 50 % / under 20 % | the lead's method; shares and 3 % chosen. Store song 66, a drop of 2-bar loops: as written 100 % of 16 bars; voice left out 0 %; another song's singer at the same places 0 % | short cries under a drop; takes at half or double time; one song measured for the loop case |
 | `old_drums_trace` L | straight runs of the song's drum part found where no take is written | 4 bars: fault (unsure where the singer is found too) | the lead's method | mostly blind under new drums: it says `not measured` when 16 bars laid into a copy are not found |
 | `voice_present` | bars where the voice is sung (within 12 dB of its usual) and within 18 dB of the mix; also a take where nobody sings, lifted until heard (fault) | under 25 % / under 15 % of bars | sung rule from `song_check.sheet`; shares chosen | whether the words fit |
@@ -77,9 +77,10 @@ Each is proven in `tests/test_lean_producer_checks.py` by a broken made-up remix
 ## The lead's rules of the night (2 January 2027)
 
 - **Low end between the kicks:** 35 to 80 Hz (every note the bass tool plays, E1 to Eb2) in gate, checks and bass tool, one constant. 35 to
-  62 called a song in D thin for its key. The thresholds (-12 with a beat, -20 without, 25 % of blocks) were read on releases with the
-  narrow band; the wider one only adds energy, so nothing that passed fails. **Not read again on the releases.** `low_runs` now reads
-  through `bass_line.gap_db` (the tool's own reading); the gate keeps its third-of-a-beat reading.
+  62 called a song in D thin for its key. One reading, `bass_line.gap_db`, in all three (the gate's own third-of-a-beat reading is gone).
+  The gate's `running_bass`, read again on the releases by the lead: weak blocks (under -15, under -23 where no beat plays) at most 25 %
+  (releases 17 % at most, the refused remix 41 %); the middle of the beat -14 or more, **a guard only** (worst release -13, the refused
+  -10, so it tells nothing apart). `low_runs` reads each section at -12 and -20; those two were not read again this way.
 - **Parts against each other** are read by both channels, (L² + R²) / 2 (`standards.part_power`): lead share, bass beside the kick,
   the singer over the beat.
 - **`old_drums`** refuses only where old hits can be heard in the finished mix (`checks.old_heard`, section below). It replaces the
@@ -441,7 +442,7 @@ passages, measured as the standards' releases were; only numbers kept). **62 of 
 
 **Rows of the remix's form**: they cannot be set on releases, which are not remixes. **They rest on 7 released remixes and 1 refused.**
 
-- `running_bass`: the one row that separated the refused from all seven released (the lead's run of d714affa).
+- `running_bass`: the one row that separated the refused from all seven released (the lead's runs; by the share of weak blocks).
 - `build`: with `--ours` a drop that does not stand 3 dB or more over the four bars before it is a **fault**; of another's recording a
   remark. 18 real drops in the seven released remixes (the lead's reading): bass out before every one (2 to 30 bars, median 8, 7 to 33 dB
   under the drop), the whole 3 to 17 dB under, mostly 4 to 7; the treble rises in six. The shape of a build is judged from its score
