@@ -15,7 +15,8 @@ from djai.lean.producer import engineer, gate, mix, passage, recorded, score as 
 RATE = 44_100
 NEEDED = {"slope", "low_mid", "sub", "peak_over_average", "loudness", "limiting", "clip", "true_peak", "low_side", "correlation",
           "mono_loss", "verse_under_drop", "voice_over_music", "voice_masked", "kick_over_bass", "reverb_predelay", "reverb_highpass",
-          "attack", "lead_over_drums", "leader_loudest", "drop_over_build", "bass_out", "one_track_peaks", "later_drop", "third_mono_loss"}
+          "attack", "lead_over_drums", "leader_loudest", "drop_over_build", "bass_out", "one_track_peaks", "later_drop", "third_mono_loss",
+          "between_kicks"}
 
 
 def test_every_standard_has_a_range_a_source_and_a_sureness():
@@ -1381,3 +1382,126 @@ def test_curing_a_floor_may_cost_loudness_and_nothing_else():
     after = {"five": {"loudest 8 bars": -10.0, "singer clarity": 0.6, "drop over build": 3.0}}
     assert engineer.worse(before, after, free=("loudest 8 bars",)) == "singer clarity 0.10"
     assert engineer.worse(before, after) == "loudest 8 bars 1.0 dB, singer clarity 0.10"
+
+
+def test_the_singer_still_short_of_the_drums_after_one_lift_gets_a_second(monkeypatch):
+    calls: list = []
+
+    def lift(score, faults, got):
+        calls.append(len(calls))
+        return [(("voice", "drop 1"), 2.0, f"lift {len(calls)}", lambda s: s.setdefault("marks", []).append("lift"))]
+
+    monkeypatch.setattr(engineer, "voice_first", lift)
+    monkeypatch.setattr(engineer, "propose", lambda score, faults, got: [])
+    monkeypatch.setattr(standards, "judge", lambda s, got: [{"id": "tone", "where": "drop 1", "severity": 9.0 - len(s.get("marks", []))}])
+    monkeypatch.setattr(standards, "penalty", lambda faults: sum(f["severity"] for f in faults))
+    monkeypatch.setattr(standards, "line", lambda f: "")
+    monkeypatch.setattr(engineer, "figures", lambda s, got, rendered: {})
+    got = engineer.improve(copy.deepcopy(SCORE), _material(harsh_db=12.0), rounds=8, render_it=lambda s, m: _desk(copy.deepcopy(SCORE), m))
+    assert got["score"]["marks"] == ["lift", "lift"] and len(calls) == 2, "twice at most"
+
+
+def test_clarity_read_by_sections_agrees_with_the_whole_and_reads_only_what_changed(monkeypatch):
+    rng = np.random.default_rng(5)
+    n = 40 * RATE
+    t = np.arange(n) / RATE
+    singer = np.repeat((np.sin(2 * np.pi * 440 * t) * (np.sin(2 * np.pi * 0.4 * t) > 0) * 0.3 + rng.normal(0, 0.002, n))[:, None], 2, 1).astype(np.float32)
+    rest = np.repeat(rng.normal(0, 0.05, n)[:, None], 2, 1).astype(np.float32)
+    rest[20 * RATE:] *= 4
+    spans = [(0, 10 * RATE), (10 * RATE, 20 * RATE), (20 * RATE, 30 * RATE), (30 * RATE, n)]
+    engineer._BANDS.clear()
+    assert engineer.clear_by_sections(singer, rest, spans) == pytest.approx(engineer.voice_out.clarity(singer, rest), abs=0.005)
+    read: list = []
+    real = engineer.voice_out._bands
+    monkeypatch.setattr(engineer.voice_out, "_bands", lambda x: read.append(len(x)) or real(x))
+    engineer.clear_by_sections(singer, rest, spans)
+    assert read == [], "nothing changed, nothing filtered"
+    changed = rest.copy()
+    changed[32 * RATE:34 * RATE] *= 0.5
+    assert engineer.clear_by_sections(singer, changed, spans) == pytest.approx(engineer.voice_out.clarity(singer, changed), abs=0.005)
+    assert len([r for r in read if r < n]) == 1, "only the last section's rest"
+
+
+def test_a_track_that_did_not_change_is_not_read_again(monkeypatch):
+    score, material = copy.deepcopy(SCORE), _material(harsh_db=12.0)
+    standards._READ.clear()
+    first = standards.measure(score, _desk(score, material))
+    read: list = []
+    real = standards._track_bands
+    monkeypatch.setattr(standards, "_track_bands", lambda x, rate: read.append(1) or real(x, rate))
+    again = standards.measure(score, _desk(score, material))
+    assert read == [] and again["passages"][0]["tracks"] == first["passages"][0]["tracks"]
+    changed = copy.deepcopy(score)
+    next(t for t in changed["tracks"] if t["name"] == "bed")["level"] = -6.0
+    standards.measure(changed, _desk(changed, material))
+    assert 0 < len(read) <= len(first["passages"]), "the changed track, once for each passage it sounds in"
+
+
+def test_under_the_floor_of_peak_over_average_the_master_comes_down_first_and_alone():
+    got = _got([_drop("drop 1", -9.0, peaks=8.4), _drop("drop 2", -9.0, peaks=8.8)])
+    score = SECTIONED | {"master": {"lufs": -9.0}}
+    faults = standards.judge(score, got)
+    moves = engineer.floor_first(score, faults)
+    assert [m[0] for m in moves] == ["master"]
+    assert engineer.apply(score, moves)["master"]["lufs"] == -9.8, "by what is missing and a little"
+    assert engineer.floor_first(score, standards.judge(score, _got([_drop("drop 1", -9.0, peaks=9.2)]))) == []
+    deep = standards.judge(score, _got([_drop("drop 1", -9.0, peaks=5.0)]))
+    assert engineer.apply(score, engineer.floor_first(score, deep))["master"]["lufs"] == -11.0, "2 dB a step at most"
+
+
+def test_a_round_with_one_move_that_breaks_a_floor_keeps_the_other_three(monkeypatch):
+    move = lambda key, mark: (key, 1.0, mark, lambda s, m=mark: s.setdefault("marks", []).append(m))
+    batch = [move(("tone", "a"), "trim"), move(("tone", "b"), "bad"), move(("slope", "c"), "shelf"), move(("voice",), "lift")]
+    monkeypatch.setattr(engineer, "propose", lambda score, faults, got: [m for m in batch if m[2] not in score.get("marks", [])
+                                                                         and m[0] not in got.get("refused", ())])
+    floor = {"id": "attack", "where": "drop 1", "severity": 2.0, "off": -2.0}
+    monkeypatch.setattr(standards, "judge", lambda s, got: [{"id": "tone", "where": "drop 1", "severity": 9.0 - len(s.get("marks", []))},
+                                                            *([floor] if "bad" in s.get("marks", []) else [])])
+    monkeypatch.setattr(standards, "penalty", lambda faults: sum(f["severity"] for f in faults))
+    monkeypatch.setattr(standards, "line", lambda f: "")
+    monkeypatch.setattr(engineer, "figures", lambda s, got, rendered: {})
+    got = engineer.improve(copy.deepcopy(SCORE), _material(harsh_db=12.0), rounds=6, render_it=lambda s, m: _desk(copy.deepcopy(SCORE), m))
+    assert sorted(got["score"]["marks"]) == ["lift", "shelf", "trim"], got["notes"]
+    assert any(n.startswith("not kept: bad would have broken a floor (attack)") for n in got["notes"]), got["notes"]
+
+
+def test_the_level_between_the_kicks_against_on_them_over_the_loudest_8_bars():
+    bpm, bars = 120, 16
+    t = np.arange(int(bars * 240 / bpm * RATE)) / RATE
+    beat = t % (60 / bpm)
+    kick = np.sin(2 * np.pi * 60 * t) * np.exp(-beat / 0.04) * (beat < 0.12)
+    bed = 0.1 * np.sin(2 * np.pi * 330 * t)
+    quiet_half = np.where(t < bars * 240 / bpm / 2, 0.2, 1.0)                  # the loudest 8 bars are the last
+    dry = (kick * quiet_half).astype(np.float32)
+    full = ((kick + bed) * quiet_half).astype(np.float32)
+    mono = lambda x: np.repeat(x[:, None], 2, 1)
+    assert standards.between_kicks(mono(dry), RATE, bpm) < -30
+    assert standards.between_kicks(mono(full), RATE, bpm) == pytest.approx(standards.between_kicks(mono(full[len(t) // 2:]), RATE, bpm), abs=0.5)
+    assert -20 < standards.between_kicks(mono(full), RATE, bpm) < -8
+    assert standards.between_kicks(mono(bed.astype(np.float32)), RATE, bpm) is None, "no kick, nothing to read"
+    got = standards.measure({"bpm": bpm, "sections": [{"name": "drop 1", "kind": "drop", "from": 1, "to": 17}],
+                             "tracks": [{"name": "kick", "sound": "kick.punch"}]},
+                            types.SimpleNamespace(rate=RATE, mix=mono(full), tracks={"kick": mono(full)}, at=lambda b: int((b - 1) * 2 * RATE),
+                                                  report={"tracks": {"kick": {"role": "kick"}}}))
+    assert any("between the kicks" in n for n in standards.notes(got))
+
+
+@pytest.mark.parametrize("style, value, said", [("house", -5.2, True), ("house", -3.0, False), ("afro_house", -1.8, True),
+                                                ("future_rave", -3.5, True), ("reggaeton", -9.0, False)])
+def test_too_little_between_the_kicks_is_a_remark_by_the_style_s_own_figure(style, value, said):
+    got = _got([_drop("drop 1", -9.0, between_kicks_db=value)])
+    found = [f for f in standards.judge({"style": style}, got) if f["id"] == "between_kicks"]
+    assert bool(found) is said and all(f["remark"] and f["severity"] > 0 for f in found), found
+
+
+def test_what_sustains_comes_up_ducked_under_the_kick_before_anything_else_is_raised():
+    got = _got([_drop("drop 1", -9.0, between_kicks_db=-6.0)])
+    silent = dict.fromkeys(("low", "voice band", "over lead", "air", "low side", "side", "sub", "square", *standards.REGIONS), 0.0)
+    got["passages"][0]["tracks"] = {n: silent | {"thirds": [-200.0] * len(passage.CENTRES)} for n in ("kick", "bass", "pad", "voice")}
+    faults = [f for f in standards.judge(SECTIONED, got) if f["id"] == "between_kicks"]
+    moves = engineer.propose(SECTIONED, faults, got)
+    assert [m[0] for m in moves] == [("between", "drop 1")]
+    changed = engineer.apply(SECTIONED, moves)
+    tracks = {t["name"]: t for t in changed["tracks"]}
+    assert tracks["pad"]["duck"] == {"by": "kick", "depth_db": 5.0, "beats": 0.5} and tracks["pad"]["moves"]["level"][1][1] == 1.5
+    assert "moves" not in tracks["bass"] and "moves" not in tracks["voice"] and "master" not in changed or changed["master"] == SECTIONED["master"]

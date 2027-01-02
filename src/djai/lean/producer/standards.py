@@ -6,6 +6,7 @@ Drops are judged for tone, dynamics, loudness and width; sung verses for their l
 The tracks' figures are taken where the renderer gives them, before buses and master. Measured, not heard."""
 from __future__ import annotations
 
+import hashlib
 import json
 import tomllib
 from functools import cache
@@ -168,6 +169,58 @@ def _track_bands(x: np.ndarray, rate: int) -> dict:
             "side thirds": [passage.band(hz, side, c * 2 ** (-1 / 6), c * 2 ** (1 / 6)) for c in passage.CENTRES]}
 
 
+_READ: dict = {}                    # a track's bands in a passage, by what they were read from: kept between the rounds
+
+
+def _bands_of(x: np.ndarray, rate: int) -> dict:
+    """``_track_bands`` of this very audio, read once: a step of the engineer leaves most tracks as they were."""
+    key = (hashlib.blake2b(np.ascontiguousarray(x).tobytes(), digest_size=16).digest(), rate)
+    if key not in _READ:
+        if len(_READ) > 2000:
+            _READ.clear()
+        _READ[key] = _track_bands(x, rate)
+    return dict(_READ[key])
+
+
+def between_kicks(mix: np.ndarray, rate: int, bpm: float, bars: int = 8) -> float | None:
+    """How much of a mix sustains between the blows: dB of the level from a quarter to nine tenths of a beat after each kick
+    against the first quarter, the middle of the kicks of the loudest ``bars`` bars. The kicks are found in the mix itself
+    (under 150 Hz), so that our render and a released record are read alike. None without four kicks."""
+    x = both(mix).astype(np.float32)
+    bar, beat = int(240.0 / bpm * rate), 60.0 / bpm
+    power = [float(np.mean(np.square(x[a:a + bar], dtype=np.float64))) for a in range(0, max(len(x) - bar + 1, 1), bar)]
+    first = max(range(max(len(power) - bars + 1, 1)), key=lambda i: sum(power[i:i + bars]))
+    x = x[first * bar:(first + bars) * bar]
+    low = sosfilt(butter(4, 150.0, "lowpass", fs=rate, output="sos"), x, axis=0).astype(np.float32)
+    at = [int(ms * rate / 1000) for ms in passage.hits(low, rate)]
+    quarter, most = int(0.25 * beat * rate), int(0.9 * beat * rate)
+    read = []
+    for start, following in zip(at, [*at[1:], len(x)]):
+        end = min(start + most, following, len(x))
+        if end - start >= 2 * quarter:
+            on = _square(x[start:start + quarter])
+            read.append(10 * np.log10((_square(x[start + quarter:end]) + 1e-12) / max(on, 1e-12)))
+    return round(float(np.median(read)), 2) if len(read) >= 4 else None
+
+
+def _between_drops(score: dict, rendered, passages: list) -> float | None:
+    """``between_kicks`` of every 8-bar block of the drops (a tail of 4 bars or more is a block): each drop's middle one on
+    its passage, and the middle of them all."""
+    bpm = float(score.get("bpm") or 124.0)
+    bar = int(240.0 / bpm * rendered.rate)
+    every: list = []
+    for p in passages:
+        if p["kind"] != "drop":
+            continue
+        a, b = p["frames"]
+        read = [v for s in range(a, b, 8 * bar) if min(b - s, 8 * bar) >= 4 * bar
+                and (v := between_kicks(rendered.mix[s:min(s + 8 * bar, b)], rendered.rate, bpm)) is not None]
+        if read:
+            p["between_kicks_db"] = round(float(np.median(read)), 2)
+            every += read
+    return round(float(np.median(every)), 2) if every else None
+
+
 def _gates_attack(score: dict, rendered, passages: list) -> None:
     """Each drop's attack as the gate reads it on the finished mix, with the gate's own functions: its kicks, its drop (from the
     score, on the score's tempo) and its rise; a mark the gate refuses is never one the engineer stops at. Where the gate
@@ -246,7 +299,7 @@ def measure(score: dict, rendered) -> dict:
                     buses[i].setdefault(bus, np.zeros((b - a, 2), np.float32))[:] += x[a:b]
             whole[i] += x[a:b]
             if _square(x[a:b]) > 1e-9:
-                p["tracks"][track] = _track_bands(x[a:b], rendered.rate)
+                p["tracks"][track] = _bands_of(x[a:b], rendered.rate)
     for p, x in zip(passages, whole):
         if p["kind"] in ("drop", "build") and _square(x) > 1e-9:
             p["tracks_lost_db"] = passage.figures(x, rendered.rate)["mono_thirds_db"]
@@ -280,7 +333,7 @@ def measure(score: dict, rendered) -> dict:
             drop["bass_out_db"] = (_low_db(rendered.mix[slice(*drop["frames"])], rendered.rate)
                                    - _low_db(rendered.mix[start - n:start], rendered.rate))
     return {"passages": passages, "master": rendered.report.get("master") or {}, "roles": roles, "peaks": peaks,
-            "masked_bars": len(masked)}
+            "masked_bars": len(masked), "between_kicks_db": _between_drops(score, rendered, passages)}
 
 
 SIDES = {"lead": ("lead",), "voice": ("voice",), "drums": GROUPS["drums"], "bass": ("bass",), "rest": ("chords", "texture", "song", "fx")}
@@ -380,6 +433,7 @@ def judge(score: dict, got: dict) -> list[dict]:
         if drums > 0 and bass > 0:
             hold("kick_over_bass", where, passage.db(drums) - passage.db(bass))
         hold("attack", where, p.get("attack"))
+        hold("between_kicks", where, p.get("between_kicks_db"))
         spiky = standard("one_track_peaks")
         for name, d in (p.get("drum_peaks") or {}).items():
             if d["level_db"] <= spiky["quiet_db"]:
@@ -468,6 +522,9 @@ def notes(got: dict) -> list[str]:
     """What is allowed and still worth saying."""
     limiting, over = got["master"].get("max_limiting_db"), standard("limiting")["note_over"]
     held = [f"what holds the loudness: {got['master']['said']}"] if got["master"].get("reached") is False and got["master"].get("said") else []
+    if (between := got.get("between_kicks_db")) is not None:
+        held.append(f"between the kicks the drops stand {between:+.1f} dB against on them (the middle of their 8-bar blocks): "
+                    "the less sustains there, the sooner the ceiling is reached")
     if limiting is not None and over < limiting <= standard("limiting")["high"]:
         return [*held, f"the limiter takes {limiting:g} dB, over {over:g}: attacks begin to suffer"]
     return held
