@@ -184,7 +184,8 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 *Intro repairs: one joined head*
 - **Final content:** `7a4983dd` with `357fa0bc d9be5284 d89defb0 83935610 a43c8e21 8b09f7d0 2fba1e0a`, then `615b0972`, no conflict, tree `7019e238`. Not pushed yet: once, to #528, after the table's songs are built on it.
 - **Built on it and judged by the rule set before** (no new or worse fault line, a faulted value lower by at least a fifth, same check before and after): **69 gives the approved bytes; 124 the same bytes as before; 80 passes (3 faults to 0); 105 passes (3 faults to 0, the song's drums drifted 17 ms, now 2.7).** 114's mend gives the earlier good file byte for byte; its whole build runs.
-- **Building now:** 88, 71, 68, 103, 114, 99; then 90, 120, 73, 123.
+- **103 does not pass yet:** most of its faults are far smaller (one bar off by up to 144 ms before, 30 now; 13 doubled or weakened kicks before, 1 now), but one line is new as a fault: the singing starts half a beat beside our beat in 12 of 16 places, 10 before. Nothing is loosened; the cause is being looked for, and the head is not pushed before it is known.
+- **Building now:** 88, 71, 68, 114, 99; then 90, 120, 73, 123.
 - **New rule `615b0972`:** a build with a bar more than a quarter of a beat off never wins over one without. It came from 88, where the joined content without it chose a build with five to seven such bars. In more than 46 sheets only 68, 73 and 88 are touched by it. Reasoned, not measured on listeners.
 - **For the head after this one, tested locally:** a single beat asked to change speed by about half (88: 48 %, 114: 51 %) is spread over the beats before it, at most 12 % each (`013e7cae`). 88 is being built with and without it.
 - **99 cannot be cured by exchanging bars** (two intro bars have no twin free of the singer, and the level limit stays as it is); the way left is leaving the carrying layer out after listening, being built.
