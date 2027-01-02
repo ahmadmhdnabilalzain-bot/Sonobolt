@@ -234,7 +234,7 @@ def measure(score: dict, material, full=None) -> list[dict]:
     level = voice._blocks(singer_mix.mean(axis=1), HOP)
     loud = float(np.percentile(level[level > 1e-5], 95)) if (level > 1e-5).any() else 1.0
     edges = hard_edges(singer_mix)
-    x = voice._kept(song, "voice")[0]
+    x, _, onsets = voice._kept(song, "voice")
     breaths, quiet = voice.breaths(x), voice.hush(x, voice.PAUSE_DB)
     sections = score.get("sections") or []
     drops = [(s["from"], s["to"]) for s in sections if s.get("kind") == "drop"]
@@ -277,7 +277,9 @@ def measure(score: dict, material, full=None) -> list[dict]:
         in_drop = any(d0 <= row["remix"][0] < d1 for d0, d1 in drops)
         row["phrase"] = None
         if in_drop:
-            row["phrase"] = not any(through_singing(quiet, edge) for edge in mine)
+            # a start just before its own syllable is no cut through a word: the take comes in softly up to it
+            soft = any(lo - voice._s(0.005) <= o <= lo + voice._s(voice.SOFT_S) for o in onsets)
+            row["phrase"] = not any(through_singing(quiet, edge) for edge in mine if not (edge == lo and soft))
         for key in ("clear", "was"):
             row[key] = None if row[key] is None else round(row[key], 2)
     return mark_doubled(rows, bpm)

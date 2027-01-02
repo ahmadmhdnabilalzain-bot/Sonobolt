@@ -206,3 +206,25 @@ def test_two_takes_of_him_at_once_are_named_and_not_laid_at_the_chain():
     said = voice_out.worst(rows[:1])[0]
     assert "two takes" in said["said"] and said["hand"].startswith("who wrote the takes") and said["what"] == "s_rise"
     assert voice_out.worst(rows[4:])[0]["hand"].startswith("voice chain")
+
+
+def test_a_start_just_before_its_own_syllable_is_not_a_cut_through_singing():
+    s = song(bpm=120, bars=12, notes=[(5, 4, 1.14, 330), (6, 1.1, 1.5, 262)])       # the word before runs 50 ms past the cut
+
+    class Material:
+        song = s
+        tunes: dict = {}
+        sections: list = []
+        rate, bpm, bars, parts, cents, groove = R, 120.0, 12, ["voice"], 0, None
+
+        def facts(self):
+            return {"bars": 12, "parts": ["voice"], "tunes": []}
+
+        def take(self, part, a, b, bpm, stretch=1, pitch=0):
+            from djai.lean.producer import voice
+
+            return voice.take(self.song, part, a, b, bpm, stretch, pitch)
+
+    score = {"bpm": 120, "bars": 16, "sections": [{"name": "d", "kind": "drop", "from": 1, "to": 17, "energy": 1}],
+             "tracks": [{"name": "voice", "part": "voice", "play": [{"take": [6, 7], "at": 1}]}]}
+    assert [row["phrase"] for row in voice_out.measure(score, Material())] == [True]
