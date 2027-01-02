@@ -25,11 +25,13 @@ _PLAIN = {"kick": "X...X...X...X...", "clap": "....X.......X...", "hat": "x.o.x.
 
 
 def pick(build, judge, kinds: list, from_bars: tuple, not_like: list | None = None, again=None, wider=None,
-         long: tuple = ()) -> tuple[list, list]:
+         long: tuple = (), sixteen: tuple | None = None) -> tuple[list, list]:
     """``(offered, left out)``: a build for each bar of ``from_bars``, never none where one can be written. The first kind that
     ``judge`` passes and that differs from those before. ``build(kind, from_bar, not_like, **more)`` makes one;
     ``judge(built)`` gives ``(passes, what to say)``; ``again(built, said)`` may give another form of a refused one, judged
     in turn until it gives none. A kind refused under one drop is tried under the next only when nothing else passes there.
+    ``sixteen``: the ``from_bars`` whose build is 16 bars (None: any), where alone the ``long`` kinds are made; a third build
+    and further ones are asked ``later=True``.
     ``wider(from_bar)`` gives other ``(from_bar, more)`` to try the nearest kinds with, after the ``long`` kinds where
     ``more`` asks for 16 bars. Where none passes, the one with the
     fewest faults is offered, its ``"fault"`` named."""
@@ -38,12 +40,13 @@ def pick(build, judge, kinds: list, from_bars: tuple, not_like: list | None = No
     for k, from_bar in enumerate(from_bars):
         second = bool(k) or any(w.startswith("lows_") for w in not_like or [])           # an earlier build's ingredients
         order = sorted(kinds, key=lambda x: (x in buildups.QUIET) != second)              # a second build: the quiet one first
-        order = [x for x in order if x not in before]
+        order = [x for x in order if x not in before and (x not in long or sixteen is None or from_bar in sixteen)]
+        late = {"later": True} if k >= 2 else {}
         tried: list[tuple] = []                                   # (how many faults, when, kind, built, said)
 
         def attempt(kind, at, more):
             try:
-                built = build(kind, at, not_like=before or None, **more)
+                built = build(kind, at, not_like=before or None, **late, **more)
                 if any(buildups.need_different(one["build"], built) for one in offered):
                     return None
                 passes, said_ = judge({**built, "not_like": list(before)})
@@ -119,6 +122,23 @@ def spliced(remix: dict, built: dict) -> dict:
     sections.append({"name": "build", "kind": "build", "from": a, "to": b, "energy": 0.7, "why": built["section_why"]})
     out["sections"] = sorted(sections, key=lambda row: row["from"])
     return out
+
+
+def _length(bars: float) -> int:
+    """The build a section of ``bars`` asks: 8, 12 or 16 (a shorter section takes bars from the one before)."""
+    return 8 if bars <= 8 else 12 if bars <= 12 else 16
+
+
+def _under(remix: dict, bar: float, voice: bool = False) -> float | None:
+    """The song bar the remix plays at ``bar``, read from its takes (the singer's where ``voice``); where none plays, the end
+    of the last one before (for the singer: two bars of words up to it); None where there is none."""
+    takes = [(p["at"], *p["take"]) for t in remix.get("tracks") or [] if "part" in t and (t["part"] == "voice") == voice
+             for p in t["play"] if "take" in p]
+    covering = [start + bar - at for at, start, end in takes if at <= bar < at + end - start]
+    if covering:
+        return covering[-1]
+    before = [(at + end - start, end) for at, start, end in takes if at + end - start <= bar]
+    return max(before)[1] - (2 if voice else 0) if before else None
 
 
 def _room(remix: dict, drop: float) -> float:
@@ -234,29 +254,39 @@ def offers(material, first: float, music_bar: float, second: float = 0, bars: in
     bars = 16 if bars >= 16 else 8                                      # never under 8 bars
     song = int(material.bars)
     held = lambda bar, long: max(1, min(bar, song + 1 - long))          # a take that long must lie inside the song
-    slots = {first + bars: (held(music_bar, bars), voice_line),
-             second + bars: (held(second_music_bar or music_bar, bars), second_voice_line or voice_line)}    # by the drop
+    slots: dict = {}                                                   # by the drop: (bars, song bar under it, sung line)
+    for row in sorted((s for s in (remix or {}).get("sections") or [] if s["kind"] == "build"), key=lambda s: s["from"]):
+        long = _length(row["to"] - row["from"])                        # every build the remix has, at its own length
+        start = row["to"] - long
+        under, sung = _under(remix, start), _under(remix, start, voice=True)
+        slots[row["to"]] = (long, held(int(under) if under else music_bar, long), [sung, sung + 2] if sung else voice_line)
+    if not slots:
+        slots = {first + bars: (bars, held(music_bar, bars), voice_line)}
+        if second:
+            slots[second + bars] = (bars, held(second_music_bar or music_bar, bars), second_voice_line or voice_line)
+    starts = {drop - long: drop for drop, (long, _, _) in slots.items()}
     given = {"tune": tune, "style": style, "beat": beat}
-    laid = {drop: buildups.grooves(beat, drop - bars) if beat else None for drop in slots}     # as it plays going in
+    laid = {drop: buildups.grooves(beat, drop - long) if beat else None for drop, (long, _, _) in slots.items()}   # going in
 
-    def build(kind, from_bar, not_like=None, drop=None, bare=0, bars_=None, seed=0):      # bare 1: no song music under it;
-        long = bars_ or bars                                                              # 2: no bed at all
-        drop = drop or from_bar + long
-        bar, line = slots[drop]
-        bar = held(bar - (long - bars), long)                                  # the song bar at the drop stays where it was
+    def build(kind, from_bar, not_like=None, drop=None, bare=0, bars_=None, seed=0, later=False):
+        """``bare`` 1: no song music under it; 2: no bed at all."""
+        drop = drop or (starts[from_bar] if bars_ is None else from_bar + bars_)
+        usual, bar, line = slots[drop]
+        long = bars_ or usual
+        bar = held(bar - (long - usual), long)                                 # the song bar at the drop stays where it was
         at = drop - long if from_bar is None else from_bar
         made = buildups.build(kind, at, long, style, material.key or "A minor", seed=seed, voice_line=line, tune=tune,
                               chords=None if bare == 2 else buildups.chords_under(material.chords, bar, at, long),
                               music_bar=bar if "music" in material.parts and not bare else None, not_like=not_like,
-                              beat=laid[drop], song_bars=song)
-        return {**made, "bars": long, "seed": seed, "music": bar, **({"bare": bare} if bare else {})}
+                              beat=laid[drop], song_bars=song, later=later)
+        return {**made, "bars": long, "seed": seed, "music": bar, "later": later, **({"bare": bare} if bare else {})}
 
-    def new(kind, from_bar, not_like=None, bars=None, seed=0):          # as ``pick`` asks for one
-        return build(kind, from_bar, not_like, bars_=bars, seed=seed)
+    def new(kind, from_bar, not_like=None, bars=None, seed=0, later=False):          # as ``pick`` asks for one
+        return build(kind, from_bar, not_like, bars_=bars, seed=seed, later=later)
 
     def other(built, bare):
         return build(built["kind"], built["from"], built["not_like"] or None, drop=built["drop_at"], bare=bare,
-                     bars_=built["bars"], seed=built["seed"])
+                     bars_=built["bars"], seed=built["seed"], later=built["later"])
 
     def again(built, why):
         """The song's music brings old drums under it: the same kind on the chords alone. The rules refuse new chords
@@ -277,7 +307,7 @@ def offers(material, first: float, music_bar: float, second: float = 0, bars: in
         """``(the build, the score it is tried in, the bar it begins on there, the bars rendered)``."""
         if remix is None:
             tried = build(built["kind"], TRIAL, built["not_like"] or None, drop=built["drop_at"], bare=built.get("bare", 0),
-                          bars_=built["bars"], seed=built["seed"])
+                          bars_=built["bars"], seed=built["seed"], later=built["later"])
             score = written(_sketch(tried, material, built["music"], bpm, style, laid[built["drop_at"]]), tried)
             return tried, score, TRIAL, (1, tried["drop_at"] + 4)
         score = written(spliced(remix, built), built)
@@ -304,19 +334,21 @@ def offers(material, first: float, music_bar: float, second: float = 0, bars: in
                       f"the drop {found['drop_jump_db']} dB")
 
     def wider(from_bar):
-        drop = from_bar + bars
+        drop = starts[from_bar]
         free = _room(remix, drop) if remix is not None else room
-        longer = [(drop - 16, {"bars": 16})] if bars == 8 and free >= 16 and drop > 16 else []
+        longer = [(drop - 16, {"bars": 16})] if slots[drop][0] < 16 and free >= 16 and drop > 16 else []
         return longer + [(from_bar, {"seed": 1}), (from_bar, {"seed": 2})]
 
-    needs = {"tune": tune, "voice": voice_line, "chords": buildups.chords_under(material.chords, music_bar, first, bars)}
-    able = [k for k in buildups.KINDS if (k not in buildups.NEEDS or needs[buildups.NEEDS[k]]) and (bars == 16 or k not in buildups.LONG)]
+    lead, (long, under, line) = min(starts), slots[starts[min(starts)]]
+    needs = {"tune": tune, "voice": line, "chords": buildups.chords_under(material.chords, under, lead, long)}
+    able = [k for k in buildups.KINDS if k not in buildups.NEEDS or needs[buildups.NEEDS[k]]]
     turn = int(music_bar) % len(able)                # where the trying starts differs from song to song, the same each time
     able = able[turn:] + able[:turn]
-    offered, left = pick(new, judge, able, (first, second) if second else (first,), not_like, again, wider, buildups.LONG)
+    offered, left = pick(new, judge, able, tuple(sorted(starts)), not_like, again, wider, buildups.LONG,
+                         tuple(at for at, drop in starts.items() if slots[drop][0] == 16))
     for one in offered:                                  # each build is asked with its own song bars and chords
         built = one["build"]
-        _, line = slots[built["drop_at"]]
+        line = slots[built["drop_at"]][2]
         one["ask"] = asked(given, material, built["music"], line, built["from"], built["bars"], built.get("bare", 0))
         if built["seed"]:
             one["ask"]["seed"] = built["seed"]

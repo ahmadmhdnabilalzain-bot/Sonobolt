@@ -35,12 +35,12 @@ def test_there_are_at_least_eight_kinds_and_an_unknown_one_is_refused_with_the_n
     assert len(bu.KINDS) >= 8
     with pytest.raises(ValueError, match="toms"):
         made("techno")
-    with pytest.raises(ValueError, match="8 or 16"):
+    with pytest.raises(ValueError, match="8, 12 or 16"):
         made("toms", bars=6)
 
 
 @pytest.mark.parametrize("style", STYLES)
-@pytest.mark.parametrize("bars", (8, 16))
+@pytest.mark.parametrize("bars", (8, 12, 16))
 @pytest.mark.parametrize("kind", sorted(bu.KINDS))
 def test_every_kind_can_be_played(kind, bars, style):
     if kind in bu.LONG and bars < 16:
@@ -369,8 +369,8 @@ def test_the_quiet_build_takes_the_shapes_too_and_has_three_effects():
 def test_no_build_is_under_eight_bars(style):
     ask = {"from_bar": 9, "bars": 4, "kind": "toms", "style": style, "reason": "the second drop comes after a short break"}
     said = agent.look(None, [{"tool": "build_up", "args": ask}])
-    assert "could not" in said and "8 or 16 bars" in said and "transition" in said
-    with pytest.raises(ValueError, match="8 or 16 bars"):
+    assert "could not" in said and "8, 12 or 16 bars" in said and "transition" in said
+    with pytest.raises(ValueError, match="8, 12 or 16 bars"):
         bu.build("toms", 9, 4, style)
 
 
@@ -535,3 +535,12 @@ def test_the_16_bar_climbs_are_not_made_in_8():
         with pytest.raises(ValueError, match="16 bars"):
             made(kind, 8)
     assert bu.build(None, 9, 8, key="A minor", **MATERIAL)["kind"] not in bu.LONG
+
+
+def test_a_third_build_may_take_the_low_end_as_an_earlier_one_did_but_not_its_kind():
+    first, second = made("toms"), bu.build("riff", 41, 8, lows="late", **MATERIAL)
+    third = bu.build("swell", 73, 8, lows="early", later=True, **MATERIAL)
+    assert "later" in bu.builds_in(as_score(third))[0]["ingredients"]
+    assert bu.need_different(first, third) is None and bu.need_different(second, third) is None
+    assert bu.need_different(first, bu.build("toms", 73, 8, later=True, **MATERIAL))
+    assert "low end" in bu.need_different(first, bu.build("riff", 73, 8, lows="early", **MATERIAL))

@@ -685,7 +685,7 @@ SHOWN_CHARS = 5750          # under what the agent shows of one tool (agent.TOOL
 def build_up(from_bar: float, bars: int = 8, style: str = "club", key: str = "A minor", kind: str | None = None,
              voice_bar: float | None = None, tune: str | None = None, chords: list | None = None, not_like: list | None = None,
              seed: int = 0, voice_line: list | None = None, music_bar: float | None = None, piece: int = 1, lows: str | None = None, reason: str | None = None, beat: list | None = None) -> dict:
-    """A whole build-up of 8 or 16 bars (never less: a shorter lift is a fill) into a drop at from_bar + bars, to add to your
+    """A whole build-up of 8, 12 or 16 bars (never less: a shorter lift is a fill) into a drop at from_bar + bars, to add to your
     score (its tracks, fx and chops).
     End your own kick, clap, hats and bass at from_bar. beat: those drum tracks as your score has them (sound, level, values,
     swing, pattern or play): the build carries them on, the kick's lows leaving step by step, then a hole, and rolls on your

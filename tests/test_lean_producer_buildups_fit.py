@@ -357,3 +357,25 @@ def test_the_16_bar_kinds_are_tried_where_a_longer_build_has_room():
 
     offered, _ = fit.pick(any_build, judge, ["toms", "riff"], from_bars=(33,), wider=wider, long=bu.LONG)
     assert offered[0]["build"]["kind"] in bu.LONG and "fault" not in offered[0] and offered[0]["build"]["from"] == 25
+
+
+# ---------------------------------------------------------------- every build the remix has
+
+
+def long_remix():
+    sections = [("intro", 1, 9), ("verse", 9, 13), ("build", 13, 17), ("drop", 17, 33), ("verse", 33, 53), ("build", 53, 65),
+                ("drop", 65, 81), ("break", 81, 97), ("build", 97, 113), ("drop", 113, 129)]
+    return {"bars": 128, "bpm": 124, "sections": [{"name": k, "kind": k, "from": a, "to": b, "energy": 0.7} for k, a, b in sections],
+            "tracks": [{"name": "kick", "sound": "kick.punch", "play": [{"pattern": "X...", "from": 1, "to": 129}]},
+                       {"name": "song", "part": "music", "play": [{"take": [21, 33], "at": 53}, {"take": [61, 77], "at": 97}]},
+                       {"name": "voice", "part": "voice", "play": [{"take": [9, 13], "at": 9}, {"take": [41, 57], "at": 33}]}], "fx": []}
+
+
+def test_every_build_of_the_remix_gets_one_at_its_own_length_and_no_two_of_a_kind(monkeypatch):
+    studio(monkeypatch)
+    offered, _, _ = fit.offers(a_song(), 13, 5, 53, voice_line=[9, 11], style="house", remix=long_remix())
+    spans = [(o["build"]["from"], o["build"]["drop_at"]) for o in offered]
+    assert spans == [(9, 17), (53, 65), (97, 113)]                  # a 4 bar section takes four bars of what is before it
+    assert len({o["build"]["kind"] for o in offered}) == 3 and not any("fault" in o for o in offered)
+    assert [o["ask"].get("music_bar") for o in offered][1:] == [21, 61]          # the song under each, read from the remix
+    assert [o["ask"]["voice_line"] for o in offered][1] == [55, 57]              # the singer's words just before it
