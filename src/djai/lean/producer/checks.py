@@ -994,7 +994,7 @@ def _hook_places(r: _Remix) -> list[tuple[float, float, str]]:
                 out.append((p["from"], p["to"], t["name"]))
             elif "take" in p and t.get("part") in (*carried, "melody", "music"):
                 (a, b), stretch = p["take"], p.get("stretch", 1)
-                played = figured + (alone if r.role(t) == "lead" else [])
+                played = figured + (alone if alone and r.role(t) == "lead" else [])    # a role is asked only for those
                 for x, y in (spans if t["part"] in carried else []) + (played if t["part"] in ("melody", "music") else []):
                     lo, hi = max(a, x), min(b, y)
                     if hi - lo >= min(2.0, (y - x) / 2):
