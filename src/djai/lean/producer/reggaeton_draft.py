@@ -241,11 +241,12 @@ def draft(material, bpm: float | None = None, variant: str | None = None) -> dic
 
     # the figure of the song, plucked, in the drops
     tune = next((t for t in ("riff", "hook") if t in material.tunes), None)
-    if tune and drops:
+    played = [s for s in drops if s["job"] != "drop-hook"]           # there the recording of the hook leads, alone
+    if tune and played:
         notes = material.tunes[tune]["notes"]
         middle = sorted(score_words.midi(n[3]) for n in notes)[len(notes) // 2]
         lead = track("hook", its["lead"], role="lead", level=LEAD_DB, sends={"echo": -14, "hall": -18}, pan=-0.1)
-        lead["play"] += [{"tune": tune, "from": s["from"], "to": s["to"], "octave": int(round((67 - middle) / 12))} for s in drops]
+        lead["play"] += [{"tune": tune, "from": s["from"], "to": s["to"], "octave": int(round((67 - middle) / 12))} for s in played]
 
     # cuts of the singer only between the singer's takes; one made strange
     if sung and drops:
