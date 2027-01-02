@@ -667,9 +667,6 @@ def _balance_levels(said: _Said, wrong: list) -> None:
         said.chose("levels of the balance", "style_rules", ", ".join(f"{n} {v:g}" for n, v in taken.items()), list(taken))
 
 
-AUDITION_BARS = 2
-
-
 def _first_mix(said: _Said, material, score: dict) -> None:
     """Each drop is played by itself, as a score of its own (``short_score``), and read: the level tool's answer is written
     into the draft, so that whoever mixes next starts with each lead over its drums, and then the chord part where a drop has
@@ -684,15 +681,16 @@ def _first_mix(said: _Said, material, score: dict) -> None:
     except Exception as exc:  # noqa: BLE001 - what cannot be written out cannot be read
         said.gap("first mix", "lead_level", exc)
         return
-    kept: dict = {}                                                            # the auditions of this run
+    like = None                                                                # one chord sound for the remix
     for drop in [s for s in full["sections"] if s["kind"] == "drop"]:
         if said.late():
             said.gap("first mix", "lead_level", f"from bar {drop['from']:g} on: {LATE}")
             return
-        _drop_mix(said, material, score, full, drop, kept)
+        like = _drop_mix(said, material, score, full, drop, like)
 
 
-def _drop_mix(said: _Said, material, score: dict, full: dict, drop: dict, kept: dict) -> None:
+def _drop_mix(said: _Said, material, score: dict, full: dict, drop: dict, like: tuple | None) -> tuple | None:
+    """One drop read; returns the chord sound and register the remix has by now."""
     a = drop["from"]
     try:
         short = short_score.window(full, a, drop["to"])
@@ -702,7 +700,7 @@ def _drop_mix(said: _Said, material, score: dict, full: dict, drop: dict, kept: 
         answers = lead_level.for_render(short, made, material)
     except Exception as exc:  # noqa: BLE001 - no render, no levels from it
         said.gap(f"first mix at bar {a:g}", "lead_level", exc)
-        return
+        return like
     names = {t["name"] for t in said.tracks}
     for answer in answers:
         there = _there(answer, a)
@@ -721,16 +719,22 @@ def _drop_mix(said: _Said, material, score: dict, full: dict, drop: dict, kept: 
         _written_in(said, score, lead_level.apply(score, {**there, "moves": [m for _, m in moves]}))
         short = lead_level.apply(short, {**answer, "moves": [m for m, _ in moves]})
         said.chose(f"lead at bar {there['from']:g}", "lead_level", answer["say"])
+    if said.late():
+        said.gap(f"chord part at bar {a:g}", "chord_body", LATE)
+        return like
     try:
-        bodies = chord_body.for_render(short, made, material, play=_audition(said, short, material, kept))
+        bodies = chord_body.for_render(short, made, material, like=like)
     except Exception as exc:  # noqa: BLE001 - the lead's levels stand without it
         said.gap("chord part of the drops", "chord_body", exc)
-        return
+        return like
     for answer in bodies:
         if answer.get("add") or (answer.get("move") and answer["move"]["track"] in {t["name"] for t in said.tracks}):
             there = _there(answer, a)
             _written_in(said, score, chord_body.apply(score, there))
             said.chose(f"chord part at bar {there['from']:g}", "chord_body", answer["say"])
+        if like is None and answer.get("add"):
+            like = (answer.get("sound"), answer.get("register"))
+    return like
 
 
 def _there(answer: dict, a: float) -> dict:
@@ -745,28 +749,6 @@ def _there(answer: dict, a: float) -> dict:
     if answer.get("add"):
         out["add"] = moved(answer["add"])
     return out
-
-
-def _audition(said: _Said, short: dict, material, kept: dict):
-    """``chord_body``'s way to hear a part: the part alone (with the kick that ducks it and the voice it gives way to) over
-    the drop's first ``AUDITION_BARS`` bars, laid over the whole drop. The same part (sound, notes, strip) is played once a
-    run."""
-    def play(track: dict, companions: list):
-        a, b = track["play"][0]["from"], track["play"][0]["to"]
-        heard = min(b - a, AUDITION_BARS)
-        alone = {k: v for k, v in short.items() if k not in ("tracks", "buses", "fx", "master")} | {"tracks": [*companions, track]}
-        two = short_score.window(alone, a, a + heard)
-        part = next(t for t in two["tracks"] if t["name"] == track["name"])
-        key = json.dumps({k: v for k, v in part.items() if k != "name"}, sort_keys=True, default=str)
-        if key not in kept:
-            if said.late():
-                raise TimeoutError(LATE)
-            got = render.render(two, material)
-            kept[key] = got.tracks[track["name"]][got.at(1):got.at(1 + heard)]
-        x = kept[key]
-        return np.resize(x, (int(round(len(x) * (b - a) / heard)), *x.shape[1:]))
-
-    return play
 
 
 def _written_in(said: _Said, score: dict, new: dict) -> None:

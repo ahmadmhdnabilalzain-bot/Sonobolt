@@ -4,7 +4,6 @@ import json
 from dataclasses import replace
 from types import SimpleNamespace
 
-import numpy as np
 import pytest
 
 from djai.lean.producer import agent, draft, engineer, material as material_module, forms, gate, hook_part, instrument_fit, score as scores, sound_registry, style_rules, styles
@@ -783,32 +782,24 @@ def test_the_first_mix_gives_a_drop_with_a_hole_the_chord_part_on_the_same_rende
     assert [x["tool"] for x in said.choices] == ["chord_body"]
 
 
-def test_a_chord_sound_is_auditioned_once_over_two_bars(monkeypatch):
+def test_the_chord_sound_of_the_first_drop_is_the_one_the_later_drops_try(monkeypatch):
     _settled(monkeypatch, [])
-    asked, heard = [], []
+    asked = []
 
-    def render(score, material):
-        asked.append(score)
-        names = [t["name"] for t in score["tracks"]]
-        return SimpleNamespace(tracks={n: np.ones((16 * 100, 2)) for n in names}, at=lambda bar: int((bar - 1) * 100))
+    def for_render(score, rendered, material=None, *, like=None, **more):
+        asked.append(like)
+        added = {"name": f"chord body {len(asked)}", "sound": "pad.warm", "role": "chords",
+                 "play": [{"notes": [[1, 1, 16, "D4"]], "bars": 1, "from": 1, "to": 9}]}
+        return [{"add": added, "move": None, "from": 1, "to": 9, "say": "a hole", "sound": f"pad.{len(asked)}",
+                 "register": ("C3", "C5")}]
 
-    def for_render(score, rendered, material=None, play=None, **more):
-        drop = drops(score)[0]
-        part = {"name": "body", "sound": "pad.warm", "role": "chords",
-                "play": [{"notes": [[1, 1, 16, "D4"]], "bars": 1, "from": drop["from"], "to": drop["to"]}]}
-        heard.append((len(play(part, [])), int((drop["to"] - drop["from"]) * 100)))
-        return []
-
-    monkeypatch.setattr(draft.render, "render", render)
     monkeypatch.setattr(draft.chord_body, "for_render", for_render)
     score = drafted()["score"]
     said = draft._Said()
     said.tracks = score["tracks"]
     draft._first_mix(said, song(), score)
-    assert len(drops(score)) > 1 and len(heard) == len(drops(score))
-    assert all(got == long for got, long in heard)                  # the two bars are laid over the whole drop
-    auditions = [x for x in asked if [t["name"] for t in x["tracks"]] == ["body"]]
-    assert len(auditions) == 1 and max(p["to"] for p in auditions[0]["tracks"][0]["play"]) == 3
+    assert len(asked) == len(drops(score)) > 1
+    assert asked[0] is None and set(asked[1:]) == {("pad.1", ("C3", "C5"))}
 
 
 def test_a_draft_that_has_used_its_time_leaves_the_rest_to_the_style_and_says_so(monkeypatch):
