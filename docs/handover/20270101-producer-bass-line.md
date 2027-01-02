@@ -50,8 +50,9 @@ read 9.0 to 11.3 (66), 5.7 to 8.4 (99) and 3.7 to 6.5 (100) dB under.
 
 ## The bass's overtones, beside the released drop bass (`remix-parts.json`, set 1)
 Shares of the bass part's own power, third octaves as `drum_judge.measure` reads them. Released: 40-63 Hz -3.1,
-125-315 Hz -5.7, 400-630 Hz -14.9. The line's drop on 66 and 99 read -6.2/-6.0 and -15.9/-15.3 before its top lost the
-fifth and seventh harmonics; not re-read since.
+125-315 Hz -5.7, 400-630 Hz -14.9. The line's drop reads -2.4, -6.0 and -21.3 on song 66 and -2.1, -5.9 and -22.3 on
+song 99: the body matches; above 400 Hz it is 6 to 7 dB quieter than the released one, the price of leaving out the fifth
+and seventh harmonics.
 
 The nine generator families alone, against 125-315 within 3 dB and 400-630 not more than 3 dB over: all nine pass
 (donk -3.8 and -12.0, khaleeji -2.9 and -20.8 after their cure). A pure sub reads about -15 at 125-315: never alone under
