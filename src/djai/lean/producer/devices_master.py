@@ -7,7 +7,7 @@ loudness to reach, which -6 dBTP would not let it.
 
 **The hits** (DJAI-713). The finished part keeps ``least_crest_db`` (9 dB) of peak over average in its loudest stretches
 and ``least_attack_db`` (5 dB) of attack, read as the gate reads it: the level of 10 ms from a kick over the 10 ms before
-it. A part that came in under either is held near what it had. Within those two the master goes for the loudness asked, and a
+it. A part that came in under the crest is held within 1 dB of it, one under the attack keeps all it had. Within those two the master goes for the loudness asked, and a
 louder ask stops there. What the hits lost from before to after is reported, and said as a warning over 3 dB; ``keep_db``
 under 18 makes it a limit too. The clipper takes at most 2 dB while the rule is on. ``least_attack_db`` 0 with
 ``least_crest_db`` 0 and ``keep_db`` 18 switch it off. Released remixes, read by the lead with the gate, hold 8.9 to 12.6 dB
@@ -336,12 +336,12 @@ class _Hits:
         self.kicks = np.searchsorted(self.samples, inside)
         self.before = attack_db(x[self.samples], self.kicks, rate)
         came = self._crest(env[bins], power[bins])
-        # a part that came in under a floor is held near what it had, not asked to be peakier or sharper than it was
+        # a part that came in under a floor is not asked to be peakier or sharper than it was
         self.floor = least_crest_db if came >= least_crest_db else came - 1.0
         if self.before is None or least_attack_db == 0:
             self.attack_floor = 0.0
         else:
-            self.attack_floor = least_attack_db if self.before >= least_attack_db else self.before - 0.5
+            self.attack_floor = min(least_attack_db, self.before)        # what came in under it loses nothing more
 
     def _bins(self, x: np.ndarray, curve: np.ndarray | None) -> tuple[np.ndarray, np.ndarray]:
         """Peak and mean square of every millisecond, after the limiter's gain ``curve``."""
