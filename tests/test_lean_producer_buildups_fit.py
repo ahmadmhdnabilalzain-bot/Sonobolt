@@ -58,6 +58,8 @@ def test_of_what_the_checks_say_only_the_faults_are_kept_not_what_is_worth_a_loo
     text = ("the build at bar 5 is dry: no reverb or delay reaches its growing parts; the level falls 12 dB inside the build at bar 5; "
             "the beat's lows stop at once in bar 11 instead of leaving step by step.")
     assert fit.faults(text) == ["the build at bar 5 is dry: no reverb or delay reaches its growing parts", "the level falls 12 dB inside the build at bar 5"]
+    remark = "the level falls 6 dB inside the build at bar 5, in bar 6 (one released build in 18 falls so far)."      # refuses nothing
+    assert fit.faults(remark) == []
 
 
 def test_a_build_is_refused_for_falling_inside_itself_or_standing_too_near_its_drop():

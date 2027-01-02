@@ -52,10 +52,10 @@ def pick(build, judge, kinds: list, from_bars: tuple, not_like: list | None = No
 
 
 def faults(text: str) -> list[str]:
-    """Of what the checks' line said, what refuses a build: not what it only holds worth a look (the level and the low end,
-    which released builds lose too; the level is judged here, inside the build)."""
+    """Of what the checks' line said, what refuses a build: not what it only holds worth a look (the low end, and a fall of
+    level that a released build has too)."""
     body = text.split(" Read from")[0].split(" Measured")[0].rstrip(".")
-    return [x for x in body.split("; ") if x and "lows" not in x]
+    return [x for x in body.split("; ") if x and "lows" not in x and "falls so far)" not in x]
 
 
 def written(score: dict, built: dict) -> dict:
