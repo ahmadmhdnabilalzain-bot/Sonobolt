@@ -334,7 +334,7 @@ def choose(key: str, chords: Sequence = (), bpm: float = 124, style: str = "club
     sounds = sound_registry.sounds()
     name, stand_in = f"kit.{kit}_kick", None
     beat = 60 / bpm
-    long_ = {"amapiano": 0.7, "afro": 1.05, "house": 1.03}.get(kit, 0.88)     # house: at 0.88 its body was 10 dB down at 200 ms
+    long_ = {"amapiano": 0.7, "afro": 1.05}.get(kit, 0.88)
     wished = {"tune": round(hz, 2), "length": round(float(np.clip(long_ * beat, 0.28, 0.55)), 2), "click": CLICK[kit],
               "sustain": SUSTAIN[kit]}
     if name not in sounds or not sounds[name].ready():
