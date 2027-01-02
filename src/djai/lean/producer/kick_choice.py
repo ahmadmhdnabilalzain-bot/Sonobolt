@@ -140,6 +140,33 @@ def measure(x: np.ndarray, rate: int, bpm: float) -> dict:
             "body_db": level(at + rate // 10), "next_db": level(at + int((60 / bpm - 0.02) * rate))}
 
 
+# The body a fifth of a second in, dB under its loudest: the measured cause of the owner's "the kick sounds a bit off".
+# A released kick reads about -1 (n = 1), ours before that remark -5. Our own figures; four-on-the-floor styles only.
+BODY_200_FAULT_DB = -10.0
+BODY_200_NOTE_DB = -7.0
+FOUR_ON_THE_FLOOR = ("club", "house", "future_rave")
+
+
+def body_at_200(x: np.ndarray, rate: int) -> float | None:
+    """The body (30 to 200 Hz) 200 ms after the strike against its loudest, dB; None when ``x`` ends before that."""
+    x = _mono(x)
+    at = int(drum_maker.strike(x, rate) * rate) + rate // 5
+    if len(x) < at + rate // 100:
+        return None
+    env = drum_maker.envelope(_band(x, rate, 30, 200), rate)
+    return float(20 * np.log10(env[at: at + rate // 100].max() / env.max() + 1e-9))
+
+
+def judge_body(db: float, style: str) -> tuple[str | None, str | None]:
+    """``(fault, remark)`` in words for a kick's ``body_at_200``, each None when there is none. A broken-beat style asks
+    nothing until a released kick of that style has been read."""
+    if style not in FOUR_ON_THE_FLOOR or db >= BODY_200_NOTE_DB:
+        return None, None
+    said = (f"its body is gone early: {-db:.0f} dB down 200 ms after the strike (a released kick reads about 1; past "
+            f"{-BODY_200_FAULT_DB:g} is a fault)")
+    return (said, None) if db < BODY_200_FAULT_DB else (None, said)
+
+
 def faults(x: np.ndarray, rate: int, *, key: str, bpm: float, style: str, chords: Sequence = ()) -> list[str]:
     """What is wrong with one kick hit for this song, in words; [] when nothing measured is."""
     kit = KIT.get(style, style)
@@ -307,7 +334,7 @@ def choose(key: str, chords: Sequence = (), bpm: float = 124, style: str = "club
     sounds = sound_registry.sounds()
     name, stand_in = f"kit.{kit}_kick", None
     beat = 60 / bpm
-    long_ = {"amapiano": 0.7, "afro": 1.05}.get(kit, 0.88)
+    long_ = {"amapiano": 0.7, "afro": 1.05, "house": 1.03}.get(kit, 0.88)     # house: at 0.88 its body was 10 dB down at 200 ms
     wished = {"tune": round(hz, 2), "length": round(float(np.clip(long_ * beat, 0.28, 0.55)), 2), "click": CLICK[kit],
               "sustain": SUSTAIN[kit]}
     if name not in sounds or not sounds[name].ready():
