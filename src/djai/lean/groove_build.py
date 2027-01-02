@@ -889,6 +889,17 @@ def _with_donors(song: Song, groove: Groove, donors: dict[int, np.ndarray]) -> G
                                        f"song with the same chords and no voice")
 
 
+def _donor_said(bar: int, source: int, donor: int | None, seen: dict) -> str:
+    """One intro bar's search (``groove_loop.donor_bar``) in words, every bar counted from 1."""
+    who = f"intro bar {bar + 1} (song bar {source + 1})"
+    if donor is not None:
+        return f"{who}: song bar {donor + 1}"
+    near = seen["nearest"]
+    near = "" if near is None else f", the nearest {near[0]:.1f} dB at song bar {near[1] + 1}"
+    return (f"{who}: none of {seen['bars']} bars: {seen['chords']} other chords, {seen['level']} level over "
+            f"{_module('groove_loop').DONOR_LEVEL_DB:g} dB apart, {seen['voice']} with the voice{near}")
+
+
 def _ear_says(song: Song, attempt: dict, ear) -> str | None:
     """What the ear says of the melody layer around every bar over the limit: a remark only where each place passes,
     "" where it answered and did not clear one, None where nothing is known (off, no money, no usable answer)."""
@@ -960,7 +971,12 @@ def _leave_out(song: Song, best: dict, tried: list, loop: Groove | None, trace: 
     entry = loop.entry_bar
     segments = loop.report.get("segments") or []
     sources = [(entry - int(k) if src == "lead" else w) + j for w, k, src in segments for j in range(int(k))]
-    donors = {i: loops.donor_bar(song, sources[i], VOCAL_LIMIT_DB) for i in over if i < len(sources)}
+    seen = {i: {} for i in over if i < len(sources)}
+    donors = {i: loops.donor_bar(song, sources[i], VOCAL_LIMIT_DB, seen[i]) for i in seen}
+    if donors:
+        trace.append({"stage": "donor_bar", "seconds": 0.0,
+                      "decision": "no donor" if None in donors.values() else "a donor",
+                      "reason": "; ".join(_donor_said(i, sources[i], w, seen[i]) for i, w in donors.items())})
     if donors and all(w is not None for w in donors.values()):
         gain = np.float32(loop.report.get("stem_gain", 1.0))
         audio = {i: song.stems["other"][song.at(w): song.at(w + 1)] * gain for i, w in donors.items()}

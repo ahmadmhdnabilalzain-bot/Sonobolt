@@ -1512,10 +1512,15 @@ def _replacement(ph: "_Phrases") -> list[dict]:
     return ranked if lead is None else [lead, *(c for c in ranked if c is not lead)]
 
 
-def donor_bar(song: Song, source: int, limit_db: float) -> int | None:
+def donor_bar(song: Song, source: int, limit_db: float, seen: dict | None = None) -> int | None:
     """The song bar whose melody may stand in for bar ``source``'s: the same chords (half bars at ``DONOR_CHORDS`` or
     more), a level within ``DONOR_LEVEL_DB`` and a melody stem of which the vocal stem there explains no more than
-    ``limit_db`` (``voice_left``). The closest in chords, then in level; None where there is none."""
+    ``limit_db`` (``voice_left``). The closest in chords, then in level; None where there is none.
+
+    ``seen`` is filled with how many other ``bars`` there were, how many each test refused (``chords``, then ``level``,
+    then ``voice``) and the ``nearest`` of the last as ``(dB, bar)``."""
+    seen = {} if seen is None else seen
+    seen.update(bars=0, chords=0, level=0, voice=0, nearest=None)
     song = match_stems(song)[0]
     f = features(song)
     unit = lambda x: (x - x.mean(axis=-1, keepdims=True)) / (np.linalg.norm(x - x.mean(axis=-1, keepdims=True), axis=-1, keepdims=True) + 1e-9)
@@ -1524,11 +1529,22 @@ def donor_bar(song: Song, source: int, limit_db: float) -> int | None:
     for w in range(min(song.bars - 1, len(level), len(f.half))):
         off = abs(float(level[w] - level[source]))
         same = float((unit(f.half[w]) * unit(f.half[source])).sum(axis=-1).mean())
-        if w == source or off > DONOR_LEVEL_DB or same < DONOR_CHORDS:
+        if w == source:
             continue
-        a, b = song.at(w), song.at(w + 1)
-        if voice_left(song.stems["other"][a:b], song.stems["vocals"][a:b], song.rate) <= limit_db:
-            found.append((-same, off, w))
+        seen["bars"] += 1
+        if same < DONOR_CHORDS:
+            seen["chords"] += 1
+        elif off > DONOR_LEVEL_DB:
+            seen["level"] += 1
+        else:
+            a, b = song.at(w), song.at(w + 1)
+            left = float(voice_left(song.stems["other"][a:b], song.stems["vocals"][a:b], song.rate))
+            if left <= limit_db:
+                found.append((-same, off, w))
+            else:
+                seen["voice"] += 1
+                if seen["nearest"] is None or left < seen["nearest"][0]:
+                    seen["nearest"] = (left, w)
     return min(found)[2] if found else None
 
 

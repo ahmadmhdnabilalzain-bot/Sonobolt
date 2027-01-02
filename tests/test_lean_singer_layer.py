@@ -51,7 +51,15 @@ def test_a_layer_too_faint_to_put_anything_in_the_intro_carries_nothing(monkeypa
     assert raw > groove_build.VOCAL_LIMIT_DB > into_intro
 
 
-def _left_out(monkeypatch, leak: str, failed: dict, donors=(1,), remark="") -> tuple[list, dict, list]:
+def _donor(donors):
+    """``groove_loop.donor_bar`` stubbed: the first of ``donors``, else none of 15 bars, and why."""
+    def find(song, source, limit_db, seen):
+        seen.update(bars=15, chords=11, level=1, voice=3, nearest=None if donors else (-19.7, 37))
+        return donors[0] if donors else None
+    return find
+
+
+def _left_out(monkeypatch, leak: str, failed: dict, donors=(1,), remark="", trace=None) -> tuple[list, dict, list]:
     song, groove = _intro(monkeypatch, leak)
     built = []
 
@@ -61,11 +69,11 @@ def _left_out(monkeypatch, leak: str, failed: dict, donors=(1,), remark="") -> t
         return {"label": label, "checks": checks, "score": groove_build.score(checks), "groove": None}
 
     monkeypatch.setattr(groove_build, "_attempt", attempt)
-    monkeypatch.setattr(groove_loop, "donor_bar", lambda song, source, limit_db: donors[0] if donors else None)
+    monkeypatch.setattr(groove_loop, "donor_bar", _donor(donors))
     monkeypatch.setattr(groove_build, "_ear_says", lambda song, attempt, ear: remark)
     voice = Check("intro_vocal", False, -10.0, -20.0, "voice")
     first = {"label": "first", "checks": [voice], "score": groove_build.score([voice]), "groove": groove, "laid": groove}
-    best, tried = groove_build._leave_out(song, first, [first], groove, [], 0, None, (False, None), object())
+    best, tried = groove_build._leave_out(song, first, [first], groove, [] if trace is None else trace, 0, None, (False, None), object())
     return built, best, tried
 
 
@@ -99,11 +107,22 @@ def test_with_the_ear_off_the_melody_stays_and_the_line_reads_as_before(monkeypa
         return {"label": label, "checks": [Check("intro_vocal", False, -10.0, -20.0, "voice")], "score": (1,), "groove": None}
 
     monkeypatch.setattr(groove_build, "_attempt", attempt)
-    monkeypatch.setattr(groove_loop, "donor_bar", lambda song, source, limit_db: donors[0] if donors else None)
+    monkeypatch.setattr(groove_loop, "donor_bar", _donor(donors))
     voice = Check("intro_vocal", False, -10.0, -20.0, "voice")
     first = {"label": "first", "checks": [voice], "score": groove_build.score([voice]), "groove": groove, "laid": groove}
     best, _ = groove_build._leave_out(song, first, [first], groove, [], 0, None, (False, None), None)
     assert built == ran and best is first and best["checks"] == [voice]
+
+
+@pytest.mark.parametrize("donors, decision, said", [
+    ((), "no donor", "intro bar 2 (song bar 2): none of 15 bars: 11 other chords, 1 level over 6 dB apart, 3 with the voice, the nearest -19.7 dB at song bar 38"),
+    ((30,), "a donor", "intro bar 2 (song bar 2): song bar 31"),
+])
+def test_the_trace_says_which_donor_came_or_why_none(monkeypatch, donors, decision, said):
+    trace = []
+    _left_out(monkeypatch, "other", {}, donors=donors, trace=trace)
+    line = next(x for x in trace if x["stage"] == "donor_bar")
+    assert (line["decision"], line["reason"]) == (decision, said)
 
 
 def test_nothing_changes_when_nothing_cures_it(monkeypatch):

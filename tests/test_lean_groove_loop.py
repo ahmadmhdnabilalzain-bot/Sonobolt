@@ -629,3 +629,11 @@ def test_a_donor_bar_has_the_chords_and_none_of_the_voice_in_its_melody():
     found = gl.donor_bar(song, 3, -20.0)
     assert found is not None and found >= 8                          # it may be sung: its melody stem holds none of it
     assert gl.donor_bar(_leaked(make_song(16, lambda k: FULL + ("vocals",)), range(16)), 3, -20.0) is None
+
+
+def test_a_donor_search_counts_why_each_bar_was_refused():
+    seen = {}
+    assert gl.donor_bar(_leaked(make_song(16, lambda k: FULL + ("vocals",)), range(16)), 3, -20.0, seen) is None
+    assert seen["bars"] == seen["chords"] + seen["level"] + seen["voice"] > 0 and seen["voice"] > 0
+    db, bar = seen["nearest"]
+    assert db > -20.0 and bar != 3
