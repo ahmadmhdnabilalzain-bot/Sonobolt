@@ -139,6 +139,7 @@ def test_the_runs_folder_carries_the_credits_of_the_best_score(tmp_path):
     turn = tmp_path / "turns" / "02"
     turn.mkdir(parents=True)
     (turn / "mix.flac").write_bytes(b"audio")
+    (turn / "score.json").write_text("{}", encoding="utf-8")       # a played turn writes the score as it was played
     (turn / "mix.credits.txt").write_text(credits.text(["Somebody, CC BY 4.0."]), encoding="utf-8")
     agent._keep_best(tmp_path, [{"no": 2, "kind": "score", "score": {}, "lines": [], "content": True}])
     assert "Somebody" in (tmp_path / "CREDITS.txt").read_text() and (tmp_path / "remix.flac").read_bytes() == b"audio"
