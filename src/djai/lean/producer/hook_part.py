@@ -16,6 +16,7 @@ from . import instrument_fit, sound_registry, styles
 from . import score as scores
 
 LEAST_BARS = 1.0                           # less than a bar with no melody is the air before a drop, not a hole
+LATE_BARS = 0.125                          # a hole that begins this little after a place on the grid is filled from that place
 SINGER_LEADS = ("verses", "more", "hook-lines")
 ON_INSTRUMENT, SUNG = "hook on an instrument", "sung hook again"
 
@@ -107,9 +108,14 @@ def _voice(material) -> tuple[float, float, str] | None:
     return None
 
 
+def _on_grid(start: float, place: float = 0.0) -> float:
+    """The first bar at or just before ``start`` (plus ``place`` inside the bar) from which a part may come in."""
+    return math.ceil(start - place - LATE_BARS - 1e-6) + place
+
+
 def _looped(a: float, b: float, start: float, end: float) -> list[dict]:
     """Takes of song bars a to b, one after the other from remix bar start to end, each in its own place in the bar."""
-    size, at, out = b - a, start + a % 1, []
+    size, at, out = b - a, _on_grid(start, a % 1), []
     while at < end - 1e-6:
         out.append({"take": [_bar(a), _bar(a + min(size, end - at))], "at": _bar(at)})
         at += math.ceil(size - 1e-6)
@@ -139,7 +145,8 @@ def write(material, plan: dict, score: dict, wanted: dict | None = None) -> list
         bars = ", ".join(f"{_bar(a)}-{_bar(b)}" for a, b in holes)
         if not not_sure:
             key, why = ON_INSTRUMENT, f"bars {bars}: no recording of the hook there; {sound} plays the song's own notes of it"
-            plays.setdefault(key, []).extend({"tune": "riff", "octave": octave, "from": _bar(a), "to": _bar(b)} for a, b in holes)
+            plays.setdefault(key, []).extend({"tune": "riff", "octave": octave, "from": _bar(_on_grid(a)), "to": _bar(b)}
+                                             for a, b in holes)                  # the figure's bar 1 falls on a bar
         elif voice:
             key, why = SUNG, f"bars {bars}: no recording of the hook there and {not_sure}; {voice[2]} carries it"
             plays.setdefault(key, []).extend(p for a, b in holes for p in _looped(voice[0], voice[1], a, b))

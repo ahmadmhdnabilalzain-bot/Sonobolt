@@ -120,3 +120,13 @@ def test_the_register_is_held_inside_the_style_s_range(monkeypatch):
     assert written({"sounds": ["zither.qanun"], "octave": [0, 1]})[1] == 1
     fits(monkeypatch, ("zither.qanun", -1))
     assert written({"sounds": ["zither.qanun"], "octave": [0, 1]})[1] == 0
+
+
+def test_a_hole_that_begins_inside_a_bar_is_filled_from_the_next_place_on_the_grid():
+    made = score(take("hook", "melody", "lead", 9, 13.24, 17))                  # the recording ends at 21.24
+    hook_part.write(song(), plan(("drop", 17, 25, "none")), made)
+    assert made["tracks"][-1]["play"] == [{"tune": "riff", "octave": 1, "from": 22, "to": 25}]       # the figure's bar 1 on a bar
+    unsure = {**FIGURE, "state": "unsure", "agree": 0.4}
+    made = score(take("hook", "melody", "lead", 9, 13.24, 17))
+    hook_part.write(song(figure=unsure), plan(("drop", 17, 25, "none")), made)
+    assert made["tracks"][-1]["play"] == [{"take": [21, 23], "at": 22}, {"take": [21, 22], "at": 24}]   # the song's place in the bar
