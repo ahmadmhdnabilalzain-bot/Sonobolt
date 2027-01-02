@@ -36,7 +36,7 @@ import numpy as np
 from scipy.signal import sosfilt
 
 from ..daw.devices import rbj
-from . import doubling, engineer, gate, instrument_fit, sound_registry, standards, styles
+from . import doubling, engineer, gate, instrument_fit, sound_registry, standards, styles, tone_sets
 from .render_mix import loudness
 
 RATE = 44_100
@@ -174,7 +174,26 @@ def cards(score: dict, track: dict, drop: dict, material, share: float) -> list[
         if got is None:
             continue
         out.append({"sound": name, "share_db": round(share + got - own, 1)})
-    return sorted(out, key=lambda c: ((known[c["sound"]].licence == "own synth") != made, c["sound"] not in suiting, -c["share_db"]))
+    pick = _made_pick(score, material)[0] if material is not None else None
+    return sorted(out, key=lambda c: ((known[c["sound"]].licence == "own synth") != made, c["sound"] != pick,
+                                      c["sound"] not in suiting, -c["share_db"]))
+
+
+def _picked(score: dict, material) -> tuple[dict, object]:
+    """``(tone_sets.choose, its card)`` for this song and style: which made lead and pad this song gets, so that two songs
+    do not get the same ones; ``({}, None)`` where it cannot be asked."""
+    try:
+        card = tone_sets.card(material)
+        return tone_sets.choose(score.get("style"), card), card
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return {}, None
+
+
+def _made_pick(score: dict, material) -> tuple[str | None, object]:
+    """The chooser's lead, where it is a made sound: recordings keep ``instrument_fit``'s order."""
+    got, card = _picked(score, material)
+    sound = sound_registry.sounds().get(got.get("lead") or "")
+    return (sound.name, card) if sound is not None and sound.licence == "own synth" and sound.ready() else (None, card)
 
 
 def _stands_alone(score: dict) -> bool:
@@ -221,13 +240,18 @@ def _partners(score: dict, lead: list[dict], drop: dict, material) -> list[dict]
             choices = doubling.made(score.get("style"), _notes(score, lead, plays, material))
         except (AttributeError, KeyError, ValueError):       # nothing readable to play
             choices = []
+        pick, card = _made_pick(score, material)
+        if pick and choices:
+            sound = known[pick]
+            octave = instrument_fit.octave_for(card.low, card.high, sound.low, sound.high) if card.low is not None else None
+            choices = [{"sound": pick, "values": {}, "octave": octave or 0}, *(c for c in choices if c["sound"] != pick)]
         made = [track(c["sound"], c["values"], [doubling.raised(p, c["octave"]) for p in plays])
                 for c in choices if c["sound"] not in used]
     all_made = all("sound" in t and getattr(known.get(t["sound"]), "licence", None) == "own synth" for t in lead)
     return made + real if all_made else real + made
 
 
-def _band_layers(score: dict, take: dict, drop: dict) -> list[dict]:
+def _band_layers(score: dict, take: dict, drop: dict, pad: str | None = None) -> list[dict]:
     """The take's upper band and the pad under it (``doubling.band``) for the takes that start in this drop; [] for none."""
     first, end = drop["from"], drop["to"]
     plays = []
@@ -241,7 +265,8 @@ def _band_layers(score: dict, take: dict, drop: dict) -> list[dict]:
         return []
     alone = score | {"tracks": [take | {"play": plays}]}
     out, called = [], str(drop.get("name") or first)
-    for layer in doubling.band(alone, take["name"])["tracks"][1:]:
+    pad = pad if pad in sound_registry.sounds() and sound_registry.sounds()[pad].ready() else doubling.PAD
+    for layer in doubling.band(alone, take["name"], pad=pad)["tracks"][1:]:
         if "notes" in (layer["play"][0] if layer["play"] else {}):                    # the pad: inside the drop only
             layer["play"] = [p | {"to": min(p["to"], end)} for p in layer["play"] if first <= p["from"] < end]
         out.append(layer | {"name": f"{layer['name']} {called}"})
@@ -389,7 +414,7 @@ def lead_level(score: dict, parts: dict, rate: int, drop: dict, material=None, *
 
     def band_double() -> bool:                              # 2: the take's own upper band, and a pad under it
         take = max(takes, key=lambda n: _above(lead[n], rate))
-        added = _band_layers(score, tracks[take], drop)
+        added = _band_layers(score, tracks[take], drop, _picked(score, material)[0].get("pad"))
         if not added:
             return False
         before = now

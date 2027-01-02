@@ -178,17 +178,18 @@ def test_a_sound_that_folds_badly_to_mono_is_offered_with_the_width_it_needs_alo
     from djai.lean.producer import sound_registry as reg
 
     monkeypatch.setitem(reg.NOT_FOR, "strings.violin", {reg.DROP_LEAD: reg.Limit("it loses 5 dB in mono", narrow=True)})
-    got = fit.sung(sung_song())
+    got = fit.sung(sung_song(), most=20)
     assert '"width": 0.3' in next(c["reason"] for c in got["candidates"] if c["sound"] == "strings.violin")
     monkeypatch.setitem(reg.NOT_FOR, "strings.violin", {reg.DROP_LEAD: reg.Limit("dull")})
-    assert "strings.violin" in {name for name, why in fit.sung(sung_song())["refused"] if "dull" in why}
+    assert "strings.violin" in {name for name, why in fit.sung(sung_song(), most=20)["refused"] if "dull" in why}
 
 
-def test_among_equals_the_song_s_number_decides_and_always_the_same_way():
-    found = [{"sound": s, "points": 2.5} for s in ("guitar.nylon", "piano.house", "mallet.marimba")] + [{"sound": "zither.qanun", "points": 3.0}]
+def test_among_those_that_suit_the_song_its_number_decides_and_always_the_same_way():
+    found = [{"sound": s, "points": p} for s, p in (("guitar.nylon", 2.5), ("piano.house", 2.5), ("zither.qanun", 3.0),
+                                                    ("mallet.marimba", 1.0))]
     song = lambda no: types.SimpleNamespace(song=types.SimpleNamespace(no=no))
-    firsts = {tuple(f["sound"] for f in fit.ranked(found, song(str(no))))[1] for no in range(40)}
-    assert firsts == {"guitar.nylon", "piano.house", "mallet.marimba"}
-    assert all(fit.ranked(found, song("66"))[0]["sound"] == "zither.qanun" for _ in range(2))
+    firsts = {fit.ranked(found, song(str(no)))[0]["sound"] for no in range(40)}
+    assert firsts == {"guitar.nylon", "piano.house", "zither.qanun"}                 # never the one that suits far less
+    assert all(fit.ranked(found, song(str(no)))[-1]["sound"] == "mallet.marimba" for no in range(40))
     assert fit.ranked(found, song("66")) == fit.ranked(found[::-1], song("66"))
-    assert [f["sound"] for f in fit.ranked(found, types.SimpleNamespace())][1:] == ["guitar.nylon", "piano.house", "mallet.marimba"]
+    assert [f["sound"] for f in fit.ranked(found, types.SimpleNamespace())][0] == "zither.qanun"      # no number: the best

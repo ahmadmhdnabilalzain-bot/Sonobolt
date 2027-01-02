@@ -310,3 +310,15 @@ def test_a_drop_without_a_lead_says_so_and_moves_nothing():
     score["tracks"][0] |= {"role": "chords", "play": [{"pattern": "x", "from": 5, "to": 9}]}
     got = ll.lead_level(score, parts, R, DROP)
     assert got["moves"] == [] and "no lead in this drop" in got["say"] and not got["fault"]
+
+
+def test_the_made_lead_this_song_gets_is_tried_first(monkeypatch):
+    monkeypatch.setattr(ll.instrument_fit, "best", lambda material, *a, **k: [])
+    monkeypatch.setattr(ll.tone_sets, "card", lambda material: ll.tone_sets.Card(7, low=60, high=64))
+    monkeypatch.setattr(ll.tone_sets, "choose", lambda style, card: {"lead": "synth.reed_loud", "pad": "pad.atmos"})
+    score, _ = made(0.0)
+    score |= {"bpm": 124, "style": "club"}
+    score["tracks"][0] |= {"sound": "lead.supersaw", "play": [{"notes": [[1, 1, 2, "C4", 0.8], [1, 5, 2, "E4", 0.8]], "bars": 1,
+                                                               "from": 5, "to": 9}]}
+    found = ll._partners(score, score["tracks"][:1], DROP, types.SimpleNamespace(figure=None, tunes={}))
+    assert [t["sound"] for t in found][:2] == ["synth.reed_loud", "synth.pluck_bright"]
