@@ -114,6 +114,18 @@ render of its own (every track made again, its master searched anew). Shorter on
 **Page, read at a phone's size (390 px, touch) in a browser, not on a telephone:** no sideways scroll; both piano rolls drawn;
 14.3 MB at 256 kbps; the instrumental page 12.6 MB.
 
+## The page goes first (the lead's word, 2 January)
+
+The folder and the page are written and handed over (`make(..., ready=...)`; the command line prints "page ready to hand over")
+before the extended mix is made. The extended mix follows in a process of its own. The page's card for it says **being
+made**, then **Extended mix** (a third page, `page_extended.html`), or plainly that it could not be made; `delivery.json`
+says the same (`"extended"`). The remix stays delivered either way (tested for a crash, a silent and a short mix).
+
+**Measured on song 66** (craft's draft `07e06ea7`): **186 s from the finished render to the page in hand** (excerpt render 40 s,
+instrumental and a cappella 57 s, checks with the tempo reader about 50 s, MP3 and pages about 30 s). The extended mix was
+ready 403 s after that. This replaces the 416 s above, where the page waited for it. Not done: taking the extended mix's
+tracks from the render's cache (later, with render's builder).
+
 ## The checks (nothing is written unless all hold; `delivery_refused.json` says which did not)
 
 * **beat:** the song's own kicks (`booth.kicks`, median error 0.5 ms on material with known times), stretched to the new
