@@ -152,6 +152,7 @@ class Pattern:
     pattern: str
     fill: bool = False
     variant: str = ""
+    level: float = 0.0            # dB against the role's usual level, where the style says one drum lies under another
 
 
 @dataclass(frozen=True)
@@ -305,6 +306,8 @@ def _drums(data: dict) -> list[str]:
             out.append(f"{said}: needs \"sound\" (family or family.name) and \"want\"")
         if not _range(p.get("energy"), 0, 1):
             out.append(f"{said}: energy is [low, high] from 0 to 1")
+        if "level" in p and not _num(p["level"], -24, 12):
+            out.append(f"{said}: level is dB from -24 to 12")
         bars = str(p.get("pattern") or "").split("|")
         if any(len(bar) not in score.BAR_OF or set(bar) - set("Xxog.") for bar in bars):
             out.append(f"{said}: a pattern is 16 characters (or 12, 24, 32) of X x o g . a bar, bars apart by |")
@@ -430,7 +433,7 @@ def _mix(data: dict) -> list[str]:
 
 
 WHEN = {"maqam": bool, "arabic": bool, "bright": bool, "hand_drums": bool, "plucked": bool, "sung_share": (0, 1),
-        "tempo": (20, 400)}                                                                   # what a variant may want
+        "energy": (0, 1), "tempo": (20, 400)}                                                                   # what a variant may want
 
 
 def _when_problems(said: str, when) -> list[str]:
@@ -534,7 +537,7 @@ HOLDS = {
     "tempo": OVERRIDES["tempo"],
     "swing": OVERRIDES["swing"],
     "fits": ("maqam", "swung", "words_a_second", "moods", "against", "energy", "sung_share", "hand_drums", "asked"),
-    "drums": ("role", "name", "sound", "want", "energy", "pattern", "fill", "variant"),
+    "drums": ("role", "name", "sound", "want", "energy", "pattern", "fill", "variant", "level"),
     "bass": ("sound", "words", "patterns", "out_before_drop"),
     "bass.patterns": _PATTERN_CLIP,
     "chords": ("sound", "words", "every_bars", "maqam", "progressions", "patterns", "under_singer", "body"),
@@ -632,7 +635,8 @@ def style(name: str, variant: str | None = None) -> Style:
         d["name"], d["title"], d["words"].strip(), tuple(d["known_by"]), tuple(d["kills"]), tuple(d["sources"]),
         _tempo_of(d["tempo"]),
         dict(d["swing"]), dict(d["fits"]),
-        tuple(Pattern(p["role"], p["name"], p["sound"], p["want"], tuple(p["energy"]), p["pattern"], bool(p.get("fill")), p.get("variant", ""))
+        tuple(Pattern(p["role"], p["name"], p["sound"], p["want"], tuple(p["energy"]), p["pattern"], bool(p.get("fill")), p.get("variant", ""),
+                      float(p.get("level", 0.0)))
               for p in d["drums"]),
         {**d["bass"], "patterns": tuple(_clip(c) for c in d["bass"]["patterns"])},
         {**d["chords"], "patterns": tuple(_clip(c) for c in d["chords"]["patterns"])},
@@ -707,7 +711,7 @@ def manual(name: str, variant: str | None = None) -> str:
            f"Tempo {t.low:g} to {t.high:g} BPM, usually {t.usual:g}. A source tempo is taken {' or '.join(t.takes)} and the song's own sound "
            f"stretched {t.most_stretch:.0%} at most. {t.words}",
            f"Swing {s.swing['usual']:g} (at most {s.swing['most']:g}). {s.swing.get('words', '')}", "", "DRUMS (16 characters a bar unless written otherwise, bars apart by |)"]
-    out += [f"- {p.role} \"{p.name}\"{_of_variant(p)}{' (fill)' if p.fill else ''}, {_energy(p.energy)}, sound {p.sound} ({p.want}): {p.pattern}"
+    out += [f"- {p.role} \"{p.name}\"{_of_variant(p)}{' (fill)' if p.fill else ''}, {_energy(p.energy)}, sound {p.sound} ({p.want})" + (f", level {p.level:g} dB" if p.level else "") + f": {p.pattern}"
             for p in s.drums]
     out += ["", "THE LOW END runs through: the bass is there under the singer too, lighter than in the drop, and leaves only in the last "
             "bars before a drop." + (' Write "bass_line": true and the studio writes the song\'s own bass; the patterns below are for '
@@ -880,9 +884,9 @@ def _topped(material) -> bool | None:
         power = sum(np.abs(np.fft.rfft(x[a:a + size] * np.hanning(size))) ** 2 for a in range(0, len(x) - size + 1, size))
         hz = np.fft.rfftfreq(size, 1 / song.rate)
         whole = float(np.sum(power * (hz >= 40)))
-        kept = bool(float(np.sum(power * ((hz >= BRIGHT_HZ[0]) & (hz < BRIGHT_HZ[1])))) > BRIGHT_SHARE * whole)
+        kept = float(np.sum(power * ((hz >= BRIGHT_HZ[0]) & (hz < BRIGHT_HZ[1])))) / max(whole, 1e-12)
         object.__setattr__(material, "_topped", kept)                  # read once a song
-    return kept
+    return kept > BRIGHT_SHARE
 
 
 _ARAB = ("arab", "khale", "gulf", "egypt", "iraq", "levant", "maghreb", "shami")
@@ -937,7 +941,7 @@ def song_facts(material, mood: str = "", hand_drums: bool | None = None, plucked
 
 
 _WANTS = {"maqam": ("the song is in a maqam", "the song is in no maqam"), "arabic": ("the song is Arabic", "the song is not Arabic"), "hand_drums": ("its drums are hand drums", "no hand drums"),
-          "plucked": ("a plucked string leads it", "no plucked lead")}
+          "plucked": ("a plucked string leads it", "no plucked lead"), "bright": ("the song is bright", "dark")}
 
 
 def propose_variant(name: str, material) -> list[tuple[str, str]]:
@@ -960,7 +964,10 @@ def propose_variant(name: str, material) -> list[tuple[str, str]]:
             refused |= not good and key in ("sung_share", "tempo")     # a kind made for much singing, or a tempo, says no by itself
             if good:
                 met.append(f"{have}" if key == "arabic" and wanted else _WANTS[key][0 if wanted else 1] if key in _WANTS else
-                           f"it is sung {have:.0%} of the time" if key == "sung_share" else f"its tempo is {have:g} BPM")
+                           f"it is sung {have:.0%} of the time" if key == "sung_share" else
+                           ("calm" if wanted[0] == 0 else "busy") if key == "energy" else f"its tempo is {have:g} BPM")
+        if {"dark", "calm"} <= set(met):                             # the lead's words for house's deep kind on the card
+            met = ["dark, calm"]
         if not refused:
             fit = _taken(_tempo_of(_merged(data, variant)["tempo"]), facts["bpm"])[0]
             rated.append(((score_, round(fit, 3)), variant, " and ".join(met) or "its tempo fits best"))
