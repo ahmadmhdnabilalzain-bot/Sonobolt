@@ -54,6 +54,9 @@ def sounds(monkeypatch):
     monkeypatch.setenv("DJAI_WITHOUT_SURGE", "1")       # the refusal where Surge XT is missing has tests of its own
     monkeypatch.setattr(style_rules, "faults", lambda s, m, line=None: [])      # the styles' rules have tests of their own
     sound_registry.sounds()
+    # ``remix`` is a stand-in of one kick, not a house remix: the style's own rules are asked in test_lean_producer_style_rules.py,
+    # and here only where a test puts its own in their place
+    monkeypatch.setattr(style_rules, "faults", lambda s, m, line=None: [])
     monkeypatch.setitem(sound_registry._SOUNDS, "test.kick", sound_registry.Sound(
         "test.kick", "drum", "kick", "a stand-in kick", lambda *a: None, "own synth"))
 

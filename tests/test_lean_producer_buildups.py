@@ -492,3 +492,23 @@ def test_the_writing_tool_and_the_agent_carry_the_beat_through():
     said = agent.look(None, [{"tool": "build_up", "args": {"from_bar": 9, "kind": "tease", "voice_bar": 17, "beat": BEAT}}])
     assert "kit.house_hat" in said
     assert "beat" in inspect.signature(agent.TOOLS["builds"]).parameters and "no bass" in pattern_tools.build_up.__doc__
+
+
+# ---------------------------------------------------------------- what the score's checks ask of a build
+
+
+@pytest.mark.parametrize("kind", ("toms", "widen_then_alone"))
+def test_where_the_style_asks_a_silent_end_the_build_writes_the_last_beat_silent(kind, monkeypatch):
+    from djai.lean.producer import styles
+
+    # the club as it stands asks no silence before a drop (the lead's mend of 1 January 2027); a style that names
+    # "build_bars" still gets the silent end
+    assert not [f for f in made(kind, style="club", music_bar=17)["fx"] if f["kind"] == "silence"]
+    real = styles.style
+    monkeypatch.setattr(styles, "style", lambda name, variant=None: dataclasses.replace(
+        real(name, variant), rules={**real(name, variant).rules, "build_bars": [8]}) if name == "club" else real(name, variant))
+    built = made(kind, style="club", music_bar=17)
+    assert [(f["from"], f["to"]) for f in built["fx"] if f["kind"] == "silence"] == [(16.75, 17)]
+    assert score.check(as_score(built), SONG) == []
+    assert set(built["ingredients"]) == set(bu.builds_in(as_score(built))[0]["ingredients"])     # the silence is no ingredient
+    assert not [f for f in made(kind, style="house", music_bar=17)["fx"] if f["kind"] == "silence"]
