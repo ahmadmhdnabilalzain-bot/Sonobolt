@@ -217,6 +217,10 @@ rule above it would now not be taken. `limiter` still faulted the withdrawn 1 dB
 `"on_base": true` (merged as a rehearsal's way is) instead of writing it whole, and a rehearsal before his first score starts
 from it. Tried with a stand-in. `reggaeton_draft` is not a second tool (its builder's word, until the two are compared).
 
+**Before any render (the lead, 2 January):** a new score is read by `checks.from_score(score, material)` (the score and the
+takes' own audio, no render; to be written by checks, asked 2 January; old drums by material's `take_clean.judge`). Its
+faults are said back with their bars, costing no score and no render, twice a run at most; then it is played as it is.
+
 ## Choices made
 - Stateless, one question a call, like the DJ: the client door allows no more.
 - API door: streamed, effort high, adaptive thinking, the brief cached, **no server-side fallback** (DJAI-542: no other model
