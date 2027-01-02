@@ -184,7 +184,7 @@ def test_a_shape_may_be_asked_for_by_section():
 def test_two_layers_ducked_by_the_kick_and_back_within_a_third_of_a_beat():
     song, _ = minor_song(0)
     tracks, _ = bass_line.line(remix(song, bars=4), song)
-    low, top = tracks
+    low, top = tracks[:2]
     assert (low["name"], top["name"]) == ("bass line", "bass line top")
     for t in tracks:
         assert t["role"] == "bass" and t["duck"]["by"] == "kick" and t["duck"]["beats"] <= 1 / 3
@@ -216,7 +216,7 @@ def test_the_low_layer_sounds_its_note_and_the_top_layer_speaks_on_a_small_speak
     from djai.lean.producer import devices
 
     song, _ = minor_song(note % 12)
-    low, top = bass_line.line(remix(song, bars=4), song)[0]
+    low, top = bass_line.line(remix(song, bars=4), song)[0][:2]
     for track, check in ((low, "low"), (top, "top")):
         sound = sound_registry.sounds()[track["sound"]]
         values = {**{k: p.default for k, p in sound.params.items()}, **track.get("values", {})}
@@ -245,7 +245,7 @@ def test_the_agent_has_one_tool_and_writes_the_line_into_what_it_plays():
     assert "bass_line" in agent.protocol()
     score = remix(song, bars=4, bass_line=True)
     played = agent.written_out(score, song)
-    assert [t["name"] for t in played["tracks"]][-2:] == ["bass line", "bass line top"] and "bass_line" not in played
+    assert [t["name"] for t in played["tracks"]][-3:] == ["bass line", "bass line top", "bass line under"] and "bass_line" not in played
     assert "bass_line" in score                                  # what it wrote stays short
 
 
@@ -328,8 +328,8 @@ BEAT = int(0.5 * RATE)                                     # 120 BPM
 
 def levels(score):
     """``{remix bar: dB}`` the written level move of the bass tracks takes from that bar on."""
-    low, top = (t for t in score["tracks"] if t["name"].startswith("bass line"))
-    assert low["moves"] == top["moves"] and all(p[2:] in ([], ["hold"]) for p in low["moves"]["level"])
+    low, *others = (t for t in score["tracks"] if t["name"].startswith("bass line"))
+    assert all(t["moves"] == low["moves"] for t in others) and all(p[2:] in ([], ["hold"]) for p in low["moves"]["level"])
     return {int(p[0]): p[1] for p in low["moves"]["level"]}
 
 
@@ -654,3 +654,22 @@ def test_a_mix_already_under_a_floor_is_raised_only_out_of_the_gates_fault():
     played = made(bass_amp=0.09, mids=0.9)
     assert bass_line.ROOM_LEAST_DB < room(played, 0) < bass_line.ROOM_AIM_DB
     assert levels(level_of(score, song, played)[0])[1] <= 0.05
+
+
+def test_the_four_high_notes_get_a_quiet_layer_an_octave_below():
+    song, _ = minor_song(2)                                      # D minor: D, Bb, F, C
+    tracks = bass_line.line(remix(song, bars=4), song)[0]
+    assert [t["name"] for t in tracks] == ["bass line", "bass line top", "bass line under"]
+    under = tracks[2]
+    assert under["sound"] == "bass.sub" and under["level"] <= -12 and under["duck"] == tracks[0]["duck"]
+    low = {(bar, step, long, pitch - 12) for bar, step, long, pitch in notes_of(tracks[0]) if pitch >= 36}
+    assert low and set(notes_of(under)) == low and all(24 <= n[3] < 28 for n in notes_of(under))
+    for root in (4, 7):                                          # E minor: E C G D; G minor: G Eb Bb F - D is one of the four
+        song, _ = minor_song(root)
+        names = [t["name"] for t in bass_line.line(remix(song, bars=4), song)[0]]
+        assert ("bass line under" in names) == any(p >= 36 for *_, p in notes_of(bass_line.line(remix(song, bars=4), song)[0][0]))
+
+
+def test_no_layer_below_where_no_note_is_that_high():
+    song = Song([[(0, 16, 31)]] * 4, key="G minor", chords=[[1.0, "Gm"]])
+    assert [t["name"] for t in bass_line.line(remix(song, bars=4), song)[0]] == ["bass line", "bass line top"]

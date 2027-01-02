@@ -2,7 +2,7 @@
 
 A score that says ``"bass_line": true`` (or ``{"shape": {section name: shape}, "loop": [song bar, song bar after],
 "gap": bars, "hold": false, "level": false}``) gets two tracks from ``written_out``: **bass line**, a steady sub on the note,
-and **bass line top**, the same notes' overtones from 110 Hz up, for small speakers and the body of the bass (how loud and
+and **bass line top**, the same notes' overtones from 110 Hz up (under notes from C to Eb also **bass line under**, a quiet sine an octave below), for small speakers and the body of the bass (how loud and
 how high by style: ``MID_OF``). Both duck under the kick and are back after 0.3 of a beat. The writer owns the level and
 the ducking of these two tracks; the kick chooser only reports on them.
 
@@ -62,7 +62,7 @@ THIN = 0.2                        # under this share of sounding sixteenths a se
 MAJOR, MINOR = (0, 2, 4, 5, 7, 9, 11), (0, 2, 3, 5, 7, 8, 10)
 SINGERS, TAKEN = ("voice", "lead", "backing"), ("voice", "lead", "backing", "music", "melody")
 DRUMS = ("kick", "snare", "hats", "percussion")
-OWN = ("bass line", "bass line top")
+OWN = ("bass line", "bass line top", "bass line under")
 
 # (step from 1, sixteenths) in a bar, with a gap between strokes so that a held note stays a rhythm; "held" is the song's own
 SHAPES: dict[str, tuple | None] = {
@@ -81,6 +81,11 @@ SHAPES_OF = {"club": ("rolling", "held", "offbeat"), "house": ("offbeat", "bounc
 
 DUCK = {"depth_db": 9, "beats": 0.3}
 LOW = {"sound": "bass.sub", "level": 1, "values": {"drive": 0.15}}
+# under the notes from C2 up (65 to 78 Hz), which leave 35 to 62 Hz empty: a quiet sine an octave below (33 to 39 Hz). In a
+# made drop at this level the 40 Hz third read -23 dB (the measured releases -26 and -21, -32 without it), peaks and the
+# kick's first 50 ms unchanged
+UNDER_FROM = 36
+UNDER = {"sound": "bass.sub", "level": -16, "values": {"drive": 0.0}}
 TOP = {"sound": "bass.sub_club", "values": {"weight": 0.0, "grit": 0.6, "punch": 0.2, "hollow": 1.0, "width": 0.0}}
 # (level in dB, where the overtones are cut off, Hz, dB an octave) by style: at the bass's own level and up to 450 Hz
 # reads like the released drop bass; house rounder; afro_house deep, the overtones well under
@@ -437,8 +442,12 @@ def line(score: dict, material, options: dict | None = None) -> tuple[list[dict]
     duck = {"duck": {"by": kick, **DUCK}} if kick else {}
     level, cut, slope = MID_OF.get(score.get("style"), MID)
     strip = [{"kind": "eq", "highpass": 110, "highpass_slope": 24, "lowpass": cut, "lowpass_slope": slope}]
-    layers = (LOW, {**TOP, "level": level, "strip": strip})
-    return [{"name": name, **layer, "role": "bass", **duck, "play": plays} for name, layer in zip(OWN, layers)], said
+    layers = [(LOW, plays), ({**TOP, "level": level, "strip": strip}, plays)]
+    under = [{**p, "notes": [[bar, step, long, pitch - 12, v] for bar, step, long, pitch, v in p["notes"] if pitch >= UNDER_FROM]}
+             for p in plays]
+    if under := [p for p in under if p["notes"]]:
+        layers.append((UNDER, under))
+    return [{"name": name, **layer, "role": "bass", **duck, "play": play} for name, (layer, play) in zip(OWN, layers)], said
 
 
 def written_out(score: dict, material) -> dict:
@@ -502,7 +511,7 @@ def _kicks(score: dict) -> list[float]:
 def _turned(a: int, b: int, rendered):
     """``read(db)``: frames a to b of the mix with the bass turned by ``db``, and the bass of them."""
     tracks = rendered.tracks
-    bass = sum(np.asarray(tracks[name], np.float64)[a:b] for name in OWN)
+    bass = sum(np.asarray(tracks[name], np.float64)[a:b] for name in OWN if name in tracks)
     parts = sum(np.asarray(x, np.float64)[a:b] for x in tracks.values())
     mix = np.asarray(rendered.mix, np.float64)[a:b]
     gain = float(np.vdot(mix, parts) / (np.vdot(parts, parts) + 1e-20))       # what the master did to the parts' level
@@ -601,7 +610,7 @@ def _moved(score: dict, points: list) -> dict:
 def _solved(score: dict, rendered, section: dict, at: float, aim: float) -> float:
     """For a section without a kick: the dB of bass that brings its whole reading ``at`` to ``aim``, tried on the parts."""
     tracks = getattr(rendered, "tracks", None) or {}
-    if not all(name in tracks for name in OWN):
+    if OWN[0] not in tracks:
         return float(np.clip((aim - at) / FOLLOWS, -MOST_DOWN_DB, MOST_UP_DB))
     a, b = rendered.at(section["from"]), min(rendered.at(section["to"]), len(rendered.mix))
     turned, _ = _turned(a, b, rendered)
