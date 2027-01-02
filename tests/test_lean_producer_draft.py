@@ -266,6 +266,18 @@ def test_every_style_can_be_drafted_with_its_set(style):
     assert any(c["what"] == "drum set" for c in got["choices"]) and any(t["name"].startswith("groove") for t in got["score"]["tracks"])
 
 
+# ---- what the draft does where the song's own recording cannot be used (DJAI-685) -----------------------------------------------
+
+def unclean(**more):
+    """A song whose every recording holds old drums: the forms then take none of the song's own playing."""
+    m = song()
+    m.take_drums = lambda part, a, b, highpass=None: {"state": "fault", "share": 0.5, "quiet_share": None}
+    m.clean_take = lambda part, a, b, highpass=None: None
+    for key, value in more.items():
+        setattr(m, key, value)
+    return m
+
+
 @pytest.fixture
 def recorded(monkeypatch):
     """The recordings of every instrument count as on this machine."""
@@ -387,9 +399,6 @@ def test_a_stand_in_sound_does_not_take_over_the_old_sound_s_settings(monkeypatc
     made = track(got["score"], "kick")
     assert made["sound"] == "kick.punch" and "values" not in made
     assert any("kit.club_kick" in x["what"] and "settings" in x["why"] for x in got["not_known"])
-
-
-
 
 
 def read_figure():
