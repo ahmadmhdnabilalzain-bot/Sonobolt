@@ -187,7 +187,7 @@ fill = true
 # ---- bass ----
 [bass]
 sound = "bass.sub"
-words = "The root of the chord, from E1 to D#2 (41 to 78 Hz; S0: the drop's weight at 50 to 63 Hz). Held long notes under the singer; in the drop the kick has the beat's start and one note a beat from the second sixteenth fills the rest, rising (ducked 10 dB over half a beat, S5); the root or fifth nearest 65 Hz. Only lows, mono, no reverb. bass.reese with the rolling patterns is the other way (S1)."
+words = "The root of the chord, from E1 to D#2 (41 to 78 Hz; S0: the drop's weight at 50 to 63 Hz). Held long notes under the singer; in the drop the kick has the beat's start and one note a beat from the second sixteenth fills the rest, rising (ducked 10 dB over half a beat, S5); the root or fifth nearest 65 Hz. Only lows, mono, no reverb. bass.reese with the rolling patterns is the other way (S1). The easy way: \"bass_line\": {\"shape\": {each drop: \"rolling\"}} writes the song's own line off the beat; give each build \"why\": \"no bass: the lows leave\"."
 
 [[bass.patterns]]
 name = "held: one note a bar"

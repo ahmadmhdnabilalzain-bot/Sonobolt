@@ -24,7 +24,32 @@ bar. The kick's click reads 1 to 2 dB weak at 2 to 6 kHz ("unsure"). The tone li
 four released remixes (song 66 by up to 13 dB): the bass keeps to 58 to 73 Hz as the example's does.
 
 ## Left over
-- `devices_presets.STYLES` has no `future_rave` (the voice chain has): its master is the house one.
+- The desk has a `future_rave` master entry; chains of its own for the roles were asked for and not answered.
 - `widen_then_alone` as the tool writes it fails the checker's build rule (two effects, its lows do not leave, the level
   falls in the last bar): told to its builder; our score mends it after the call.
 - The second drop differs from the first by little (the higher lead layer only).
+
+## Second round (2 January 2027): the shared bass and kick
+
+The drops and sung parts now take the bass line tool ("rolling" shape in the drops, none in the builds), the kick is
+`kit.club_kick` set by `kick_choice`, the wide chords are 4 dB up and the drum group dips 2.5 dB at 60 Hz.
+
+| | song 66 | song 99 |
+|---|---|---|
+| checker | 53 ok, 6 unsure, 0 fault, 3 not measured | 54 ok, 5 unsure, 0 fault, 3 not measured |
+| master (loudest 8 bars) | -11.0 LUFS, no limiting | -11.0 LUFS, no limiting |
+| drop peak over average | 10.8 to 11.2 dB | 10.7 to 11.1 dB |
+
+The drops' third octaves, dB against the whole drop (bars 41 to 56 and 81 to 104 together; "before" is the round-one
+score rendered on the same code):
+
+| Hz | 31.5 | 40 | 50 | 63 | 80 | 100 | 125 |
+|---|---|---|---|---|---|---|---|
+| 66 before | -43.8 | -36.5 | -16.4 | -5.1 | -7.1 | -14.6 | -17.3 |
+| 66 after | -36.8 | -18.6 | -9.5 | -5.9 | -12.3 | -15.5 | -12.8 |
+| 99 before | -40.1 | -28.7 | -5.5 | -5.7 | -15.2 | -16.8 | -17.6 |
+| 99 after | -36.5 | -25.7 | -8.1 | -7.6 | -12.0 | -14.0 | -13.8 |
+
+Read with care: under 45 Hz there is still almost nothing; the line's notes lie at 41 to 78 Hz and the kick is cut there.
+The checker's tone line no longer flags it. `bass_line` and the chords differ from the round-one score too, so the table is
+the sum of the changes. The generator stays outside the repository.
