@@ -336,9 +336,9 @@ def _check(args) -> int:
         score = agent.written_out(json.loads(args.score.read_text(encoding="utf-8")), material)
         lines, faults = checks.report(score, material, args.file)
     except (OSError, ValueError) as exc:
-        print(f"producer: {exc}", file=sys.stderr)
+        sys.stderr.write(f"producer: {exc}\n")
         return 2
-    print(checks.said(lines))
+    sys.stdout.write(checks.said(lines) + "\n")
     if args.json:
         args.json.write_text(json.dumps({"faults": faults, "lines": [asdict(x) for x in lines]}, indent=1), encoding="utf-8")
     return 1 if faults else 0

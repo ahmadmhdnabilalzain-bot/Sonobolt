@@ -82,7 +82,7 @@ A style file (every number with a comment: its source, a key of ``sources``, or 
     [sends.voice]                  # dB into room, hall, echo
     [width]                        # per role 0 to 1.5
     [master]
-    lufs = -8.0
+    lufs = -9.0
     clip_db = 3                    # optional: only a style that lives on clipping; left out, the desk's own for the style
     [variants.piano]               # optional, one table a variant: what it changes of the above. Only these:
     tempo = {usual = 124}          # keys of [tempo]
