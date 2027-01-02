@@ -680,9 +680,10 @@ def _solved(score: dict, rendered, section: dict, at: float, aim: float, names: 
 def levelled(score: dict, material, render=None, names: tuple = OWN) -> tuple[dict, list[str]]:
     """The written score with the level of its bass found section by section from one measuring render, and what was set in
     words. A section with kicks: turned until the room before them is as full as the gate wants it (``_found``). One without:
-    read whole and turned toward ``CLAPS_DB`` where other drums play, ``SINGER_DB`` where the singer stands alone. A build
-    keeps the level of what led into it. The bass tracks (``names``: the tool's own, or the draft's phrased bass) take the same
-    level moves, and their "why" says them."""
+    read whole and turned toward ``HEARD_DB``, with other drums or with the singer alone. A build keeps the level of what led
+    into it. Last, every 16 beats in which something sounds is read on its own and raised where it is thin (``_by_block``).
+    The bass tracks (``names``: the tool's own, or the draft's phrased bass) take the same level moves, and their "why" says
+    them."""
     bass = [t for t in score["tracks"] if t.get("name") in names]
     if not bass:
         return score, []
@@ -703,7 +704,7 @@ def levelled(score: dict, material, render=None, names: tuple = OWN) -> tuple[di
             else:
                 at = _whole_section(score, rendered, section["from"], section["to"])
                 beat = _strokes(score, section["from"], section["to"]) >= A_BEAT
-                db = _solved(score, rendered, section, at, CLAPS_DB if beat else SINGER_DB, names)
+                db = _solved(score, rendered, section, at, HEARD_DB, names)
                 how = f"{'drums without a kick' if beat else 'the singer alone'}, read whole {at:g} dB"
             db = round(float(db), 1) + 0.0
             points.append([int(section["from"]), db, "hold"] if points else [1, db])
@@ -716,6 +717,9 @@ def levelled(score: dict, material, render=None, names: tuple = OWN) -> tuple[di
                     if abs(better - points[i][1]) >= 0.5:
                         said[i] += f"; checked on a second render: {better:+.1f} dB"
                         points[i] = [points[i][0], better, *points[i][2:]]
+        if points:
+            points, more = _by_block(score, rendered, points, names)
+            said += more
     except Exception as exc:  # noqa: BLE001 - a score that cannot be played is said by whoever plays it; the bass stays as written
         why = f"bass not levelled: {type(exc).__name__}: {exc}"
         return {**score, "tracks": [{**t, "why": why} if t.get("name") in names else t for t in score["tracks"]]}, [why]
@@ -725,6 +729,87 @@ def levelled(score: dict, material, render=None, names: tuple = OWN) -> tuple[di
            + "; ".join(said))
     return {**score, "tracks": [{**t, "moves": {"level": points}, "why": why} if t.get("name") in names else t
                                 for t in score["tracks"]]}, said
+
+
+def heard_blocks(song) -> list[tuple[int, bool]]:
+    """Where the low end is held to its floor, for this tool and the gate alike: ``(first bar from 0, whether a beat plays)``
+    of every 16 beats in which a beat or the singer sounds, that is, all but the first and last 8 bars and the holes (more
+    than ``HOLE_DB`` under the loud bars). ``song``: a ``gate.Song``, so both read the same of the same audio."""
+    louds = [song.loud(k, k + 1) for k in range(song.bars)]
+    top = float(np.percentile(louds, 92)) if louds else 0.0
+    return [(a, sum(song.beaten(k) for k in range(a, a + BLOCK_BARS)) >= 3)
+            for a in range(EDGE_BARS, song.bars - EDGE_BARS, BLOCK_BARS) if song.loud(a, a + BLOCK_BARS) >= top - HOLE_DB]
+
+
+def _by_block(score: dict, rendered, points: list, names: tuple) -> tuple[list, list[str]]:
+    """``points`` with more bass wherever 16 beats that sound (``heard_blocks``) lie under ``TARGET_DB``, and what was raised
+    in words. A section's level is found over the whole of it, so one stretch in it can stay thin; the gate reads every 16
+    beats. Raised no further than ``MOST_UP_DB`` in all, and where kicks play no further than their attack and the peaks
+    bear. A build is left as it is, and so is a stretch the bass hardly plays in."""
+    from . import gate              # deferred: it reads this module
+
+    tracks = getattr(rendered, "tracks", None) or {}
+    if names[0] not in tracks:
+        return points, []
+    size, bars = len(rendered.mix), int(score.get("bars") or 0)
+    if bars < 2 * EDGE_BARS + BLOCK_BARS:
+        return points, []
+    level = [next(db for bar, db, *_ in reversed(points) if bar <= max(b, points[0][0])) for b in range(1, bars + 1)]
+    turned, bass = _turned(0, size, rendered, names)
+    frames = [min(rendered.at(b), size) for b in range(1, bars + 2)]
+    as_set = np.zeros(size)
+    for k, db in enumerate(level):
+        as_set[frames[k]:frames[k + 1]] = db
+    mix = turned(as_set[:, None])
+    heard = gate.Song(np.asarray(mix, np.float32), bpm=float(score["bpm"]), scored=True)
+    gain = (turned(20 * np.log10(2.0)) - turned(0.0))          # the bass as it stands in the mix, at 0 dB
+    builds = [(s["from"], s["to"]) for s in score.get("sections") or [] if s.get("kind") == "build"]
+    out, said = list(level), []
+    for a, _ in heard_blocks(heard):
+        here = range(a, min(a + BLOCK_BARS, bars))
+        if any(x < a + 1 + BLOCK_BARS and y > a + 1 for x, y in builds):
+            continue
+        v = heard.between(a, a + BLOCK_BARS)
+        most = MOST_UP_DB - max(level[k] for k in here)
+        if v is None or v >= TARGET_DB or most <= 0:
+            continue
+        x, y = frames[here[0]], frames[here[-1] + 1]
+        part = mix[x:y]
+        low = gain[x:y] * 10 ** (as_set[x:y, None] / 20)
+        t0, t1 = a * heard.bar, a * heard.bar + (y - x) / rendered.rate
+        kicks = [k - t0 for k in heard.kicks if t0 <= k < t1]
+        block = lambda extra: part + (10 ** (extra / 20) - 1) * low
+
+        def read(extra: float) -> float:
+            return gap_db(block(extra).mean(axis=1), rendered.rate, heard.beat, kicks, 0.0, (y - x) / rendered.rate)
+
+        if read(most) - v < 1.0:                               # the bass hardly plays here: no level mends it
+            continue
+        extra, held = (most if read(most) < TARGET_DB else _halved(0.0, most, lambda e: read(e) < TARGET_DB)), ""
+        if len(kicks) >= 2:
+            at = np.array([int(k * rendered.rate) for k in kicks], int)
+
+            def kept(e: float) -> dict:
+                return devices_room.before_kicks(block(e), [(0, y - x)], at, rendered.rate)
+
+            first = kept(0.0)
+            floors = (min(ATTACK_FLOOR_DB, first["attack_db"] - 0.2), min(CREST_FLOOR_DB, first["peak_over_average_db"] - 0.2))
+
+            def keeps(e: float) -> bool:
+                got = kept(e)
+                return got["attack_db"] >= floors[0] and got["peak_over_average_db"] >= floors[1]
+
+            if not keeps(extra):
+                extra, held = _halved(0.0, extra, keeps), ", held by the kick and the peaks"
+        extra = round(float(extra), 1)
+        if extra < 0.5:
+            continue
+        for k in here:
+            out[k] = round(level[k] + extra, 1) + 0.0
+        said.append(f"bars {a + 1} to {a + len(here)}: {extra:+.1f} dB more for the low end there ({v:g} dB under the whole{held})")
+    if not said:
+        return points, []
+    return [[1, out[0]], *([k + 1, db, "hold"] for k, db in enumerate(out) if k and db != out[k - 1])], said
 
 
 def _name(pc: float) -> str:
@@ -759,7 +844,9 @@ FOLLOWS = 0.85                    # without the parts: a whole section's reading
 CHECK_DB = 4.0                    # a move this large is rendered again: the master answers it, which the parts cannot tell
 SPARE_DB = 2.0                    # a reading this little over its aim on the second render is left alone
 MOST_UP_DB, MOST_DOWN_DB = 12.0, 12.0
-CLAPS_DB, SINGER_DB = -10.0, -15.0  # without a kick: where other drums play; the singer alone (released sung parts: -15)
+HEARD_DB = -10.0                  # without a kick, drums or the singer alone: the lead's aim wherever either sounds
+BLOCK_BARS, EDGE_BARS = 4, 8      # the low end is held every 16 beats, not in the first and last 8 bars
+HOLE_DB = 12.0                    # sixteen beats this far under the loud bars are a hole: nothing is held there
 A_BEAT = 2                        # strokes a bar that make a beat, as the checks count
 LOWS_OUT_HZ, OFF_DB = 100.0, -50.0           # a high-pass this high, or a level this low, and a build's bass is gone
 AFTER_KICK = 1 / 2                # of a beat: this long after a kick is the kick's and its tail's

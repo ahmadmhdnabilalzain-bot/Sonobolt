@@ -17,6 +17,7 @@ Implemented and measured; **nothing has been heard**.
 - A section with a kick, drums or the singer gets a bass; one whose `"why"` says `no bass` gets none.
 - The agent's tool `bass_line` (`from`, `to`) shows the line read from those song bars.
 - **Cost:** writing a score out takes one measuring render, and a second one where a move of 4 dB or more was found.
+  The levels are kept by song, line, sections, kick and style (craft's store), so the same line is measured once.
 
 ## How the level is found
 Per section with a kick, from the rendered parts: the bass is turned until both readings are at least met, and the one
@@ -77,6 +78,20 @@ train 3's finish chain for a club bass (donk's knock is cut lower for that).
 | 99 (D minor) | 88 % | 83 % | 2.9 s |
 
 Most differences are a semitone at the start of a note (slides). The second reader is not a truth; no hand transcription.
+
+## 2 January: speed, 63 Hz, songs 99 and 100
+
+- **Speed (song 66, 148 bars, made tracks kept).** The master is 92 % of a render's time. A render of kick and bass alone
+  was no faster than the whole score (106 s against 96 s) and read differently (gaps by up to 1.5 dB, attack by up to
+  1.9 dB), so every track stays. The measuring render now masters in two rounds: 85 s to 66 s, drop readings within
+  0.1 dB of the full loop (one round: 54 s, up to 0.4 dB off; not taken).
+- **63 Hz in the sung drops, on the parts** (train 2 score, kick as written at 58 Hz): -3.2 to -3.8 dB, allowed -6. On
+  beats with a bass note from Bb1 to C#2 the bass lies about 2.6 dB under the kick in that third; on other beats 16 dB
+  under. The bass giving way there for the whole drop reads -3.8 to -4.2, only 250 ms after each kick -3.6 to -4.0. The
+  kick carries it. Nothing was changed in the sound: the gain is small and C2 would lose its fundamental.
+- **Song 99:** peaks over average 8.5 dB (bars 65-81) and 8.3 (113-121), floor 9. The kick leads at the bar peaks.
+- **Song 100:** kick attack 7.2 dB or more in every section with kicks, on train 4 with the kick at its full length; the
+  table above (4.0) is from before.
 
 ## Limits
 - One note a sixteenth: slides, ornaments and the song's octave are not kept.

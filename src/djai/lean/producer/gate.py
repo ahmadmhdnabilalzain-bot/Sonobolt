@@ -262,14 +262,13 @@ def _held(name: str, mix: dict | None) -> Rule:
 
 
 def running_bass(song: Song) -> Rule:
-    louds = [song.loud(k, k + 1) for k in range(song.bars)]
-    top = float(np.percentile(louds, 92)) if louds else 0.0
+    from . import bass_line          # deferred: it reads this module
+
     rows = []                                                                  # (bar, dB over the floor it is held to)
     middle = []
-    for a in range(8, song.bars - 8, 4):                                       # a DJ's mix-in and mix-out may go without
-        if song.loud(a, a + 4) < top - 12 or (v := song.between(a, a + 4)) is None:       # a hole or a near-silent break
+    for a, beaten in bass_line.heard_blocks(song):       # the bass tool raises these very stretches
+        if (v := song.between(a, a + 4)) is None:
             continue
-        beaten = sum(song.beaten(k) for k in range(a, a + 4)) >= 3
         if beaten:
             middle.append(v)
         rows.append((a, v - (BASS_DB if beaten else SUNG_BASS_DB)))
