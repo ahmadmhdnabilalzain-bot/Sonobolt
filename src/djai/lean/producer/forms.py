@@ -859,27 +859,68 @@ def _leader(song: _Song, s: Section, takes: list[dict]) -> str:
     return "a lead instrument on the tune" if "lead" in s.plays else ""
 
 
+def _pieces(song: _Song) -> tuple[int, list[float]]:
+    """``(bars, song bars)`` of the loops the singer's hook gives: its first and second half at each of its places, those
+    that start on a beat; ``(0, [])`` where there is no sung hook."""
+    if (tune := _sung_hook(song)) is None:
+        return 0, []
+    length = max(1, math.ceil(min(2.0, tune.bars / 2)))
+    return length, [w + off for off in range(0, max(int(tune.bars) - length, 0) + 1, length)
+                    for w in (tune.where or [tune.from_]) if 1 <= w + off <= song.bars and song.on_beat(w + off)]
+
+
+def _holes(takes: list[dict], plays, first: int, last: int) -> list[tuple[float, float]]:
+    """The stretches of a drop, its last bar excepted, that no take leads: any wait before the first one, and more than a
+    bar after it. The singer leads, and the song's own take where the section has a "lead"."""
+    end = last - 1
+    spans = sorted((t["at"], t["at"] + t["take"][1] - t["take"][0]) for t in takes if t["part"] in VOICE_PARTS or "lead" in plays)
+    out, free = [], first
+    for a, b in [*spans, (end, end)]:
+        if min(a, end) - free > (0.05 if free <= first else 1.0):
+            out.append((free, min(a, end)))
+        free = max(free, b)
+    return out
+
+
 def _led(song: _Song, s: Section, takes: list[dict], first: int, last: int, looped: int) -> tuple[list[dict], Section, int]:
-    """``(takes, section, loops given so far)``: a drop that only chops, or nothing of the song, would lead is given a
+    """``(takes, section, loops given so far)``. A drop that only chops, or nothing of the song, would lead is given a
     leader: the hook's recording where it is played; else a loop of the singer's hook, another piece of it each time; else
-    a lead instrument."""
-    if _leader(song, s, takes) in ("the recorded hook", "the singer's hook", "the singer's lines"):
-        return takes, s, looped
-    voice = [t for t in takes if t["part"] in VOICE_PARTS]
-    if song.hook is not None:
-        a, size = song.hook_at, song.hook.bars
-        part = "melody" if "melody" in song.material.parts else song.hook.part
-        takes = voice + [_take(part, a, a + min(size, last - at), at) for at in range(first, last, size)]
-    elif (tune := _sung_hook(song)) is not None:
-        length = max(1, math.ceil(min(2.0, tune.bars / 2)))
-        pieces = [w + off for off in range(0, max(int(tune.bars) - length, 0) + 1, length)
-                  for w in (tune.where or [tune.from_]) if w + off >= 1 and song.on_beat(w + off)]
-        if pieces:
+    a lead instrument. Then the stretches nothing leads are filled the same way, so that it is led from its first beat."""
+    part = "melody" if "melody" in song.material.parts else getattr(song.hook, "part", None)
+    length, pieces = _pieces(song)
+    lead = lambda x: replace(x, plays=tuple(dict.fromkeys([*x.plays, "lead"])))
+    if _leader(song, s, takes) not in ("the recorded hook", "the singer's hook", "the singer's lines"):
+        voice = [t for t in takes if t["part"] in VOICE_PARTS]
+        if song.hook is not None:
+            a, size = song.hook_at, song.hook.bars
+            takes = voice + [_take(part, a, a + min(size, last - at), at) for at in range(first, last, size)]
+        elif pieces and all(t["take"][1] - t["take"][0] <= length for t in voice):
             a = pieces[looped % len(pieces)]
             looped += 1
             takes = [t for t in takes if t["part"] not in VOICE_PARTS]
             takes += [_take("voice", a, a + length, at) for at in range(first, last - length + 1, 2)]
-    return _inside(takes, song.material.bars), replace(s, plays=tuple(dict.fromkeys([*s.plays, "lead"]))), looped
+        s = lead(s)
+    holes = _holes(takes, s.plays, first, last)
+    if holes and song.hook is not None:                         # the recording, on the drop's own grid of the figure
+        a, size = song.hook_at, song.hook.bars
+        for at, y in holes:
+            while y - at > 1e-6:
+                off = (at - first) % size
+                n = min(size - off, y - at)
+                takes = [*takes, _take(part, a + off, a + off + n, at)]
+                at += n
+        s = lead(s)
+    elif holes and pieces:
+        for at, y in holes:
+            a = pieces[looped % len(pieces)]
+            looped += 1
+            while y - at > 1e-6:
+                n = min(length, y - at)
+                takes = [*takes, _take("voice", a, a + n, at)]
+                at += n
+    elif holes:
+        s = lead(s)
+    return _inside(takes, song.material.bars), s, looped
 
 
 def plan(name: str, material, length: str | None = None, bpm: float | None = None, measure: bool = True) -> dict:

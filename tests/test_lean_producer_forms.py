@@ -963,6 +963,34 @@ def test_no_form_of_any_style_holds_a_drop_in_which_nothing_leads(kind):
             assert ("recorded hook" in s["leads"]) == recorded and ("singer's hook" in s["leads"]) == (sung and not recorded), (name, s)
 
 
+def unled(section) -> list[tuple[float, float]]:
+    """The stretches of a drop, before its last bar, that no take leads: the singer, or the hook's recording as the lead."""
+    first, end = section["from"], section["to"] - 1
+    spans = sorted((t["at"], t["at"] + t["take"][1] - t["take"][0]) for t in section["takes"]
+                   if t["part"] == "voice" or "lead" in section["plays"])
+    out, free = [], first
+    for a, b in [*spans, (end, end)]:
+        if min(a, end) - free > (0.07 if free <= first + 1e-9 else 1.01):
+            out.append((free, min(a, end)))
+        free = max(free, b)
+    return out if spans else [(first, end)] if end > first else []
+
+
+@pytest.mark.parametrize("kind", ["played", "sung", "none"])
+def test_every_drop_is_led_from_its_first_beat_and_goes_one_bar_at_most_without_a_lead(kind):
+    """The lead's order: a drop that waits for its lead is heard as a hole. A pick-up may come in before the drop."""
+    for name in every_form():
+        plan = forms.plan(name, who_leads(kind), measure=False)
+        for s in plan["sections"]:
+            if s["kind"] != "drop":
+                continue
+            holes = unled(s)
+            if kind == "none":                          # no hook to take: the lead instrument answers where nothing sings
+                assert not holes or "lead" in s["plays"], (name, s["name"], holes)
+            else:
+                assert not holes, (name, s["name"], holes, s["takes"])
+
+
 def test_no_singing_a_plan_may_take_runs_past_the_end_of_the_song(monkeypatch):
     """Timed words can run past a recording's last sample (the made song of the render tests does): the renderer refuses
     a take that does."""
