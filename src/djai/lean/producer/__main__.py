@@ -53,7 +53,9 @@ class _Door:
 
     def afford(self, before: str, question: str, left: float) -> bool:
         """Sets the output limit of the next call by what is left; False when that is too little to write a score."""
-        worst_in = (brief.tokens(before) * CACHE_WRITE + brief.tokens(question)) * SURPRISE * self._prices[0] / 1e6
+        parts = getattr(question, "parts", (question,))          # the history is written to the cache, the last part is not
+        written = brief.tokens(before) + sum(map(brief.tokens, parts[:-1]))
+        worst_in = (written * CACHE_WRITE + brief.tokens(parts[-1])) * SURPRISE * self._prices[0] / 1e6
         self.max_tokens = min(MAX_TOKENS, int((left - worst_in) * 1e6 / self._prices[1]))
         return self.max_tokens >= MIN_TOKENS
 
@@ -75,8 +77,12 @@ class ApiDoor(_Door):
             make = anthropic.Anthropic
         client = make(api_key=self._key, timeout=TIMEOUT_S)
         cached = [{"type": "text", "text": before, "cache_control": {"type": "ephemeral", "ttl": "1h"}}]
+        asked = question
+        if len(parts := getattr(question, "parts", ())) > 1:        # a second mark at the end of the history, which only grows
+            asked = [{"type": "text", "text": part} for part in parts]
+            asked[-2]["cache_control"] = {"type": "ephemeral", "ttl": "1h"}
         with client.messages.stream(model=self.model, max_tokens=self.max_tokens, system=cached, thinking={"type": "adaptive"},
-                                    output_config={"effort": "high"}, messages=[{"role": "user", "content": question}]) as stream:
+                                    output_config={"effort": "high"}, messages=[{"role": "user", "content": asked}]) as stream:
             said = stream.get_final_message()
         u = said.usage
         wrote, read = getattr(u, "cache_creation_input_tokens", 0) or 0, getattr(u, "cache_read_input_tokens", 0) or 0

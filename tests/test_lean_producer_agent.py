@@ -746,7 +746,9 @@ class Greedy(Client):
 
     def stream(self, **sent):
         self.sent = sent
-        usage = SimpleNamespace(input_tokens=brief.tokens(sent["messages"][0]["content"]), output_tokens=sent["max_tokens"],
+        asked = sent["messages"][0]["content"]
+        asked = asked if isinstance(asked, str) else "".join(part["text"] for part in asked)
+        usage = SimpleNamespace(input_tokens=brief.tokens(asked), output_tokens=sent["max_tokens"],
                                 cache_creation_input_tokens=brief.tokens(sent["system"][0]["text"]), cache_read_input_tokens=0)
         score_ = remix([(1, "x")], name=str(sent["max_tokens"]) + str(usage.input_tokens))
         said = SimpleNamespace(model=self.model, stop_reason="end_turn", usage=usage,
@@ -2470,3 +2472,40 @@ def test_the_planning_knowledge_is_cached_with_the_brief_and_a_question_adds_onl
     given = {e for e in re.findall(r"^\[([a-z_]+\.[a-z0-9_.-]+)\]", before, re.M)}
     again = {e for e in re.findall(r"^\[([a-z_]+\.[a-z0-9_.-]+)\]", second, re.M)}
     assert given and not given & again
+
+
+# ---- the history once, changes appended, what changes last: one text for both doors, marked for the API's cache (the lead) ----
+
+def test_the_first_score_is_written_once_and_every_later_one_as_what_it_changes(tmp_path):
+    first = remix([(9, "muddy")], name="first")
+    model = Model(hand_in(first), json.dumps({"score": {"why": {"name": "second", "faults": [[9, "muddy"]]}}, "on_last": True}),
+                  json.dumps({"score": {"why": {"name": "third"}}, "on_last": True, "content": True}))
+    run(tmp_path, model)
+    second, third = model.asked[1][1], model.asked[2][1]
+    whole = json.dumps(first, separators=(",", ":"))
+    assert second.count(whole) == 1 and third.count(whole) == 1 and "TURN 1, whole:" in third
+    assert "TURN 2, turn 1's with this laid over it:" in third and "lays your change over turn 2's" in third
+    assert third.parts[:len(second.parts) - 1] == second.parts[:-1]                  # what was said is never said differently
+    assert "".join(third.parts) == third and "LEFT:" in third.parts[-1] and "TURN 1" not in third.parts[-1]
+
+
+def test_a_score_mostly_rewritten_is_written_whole_again(tmp_path):
+    other = {**remix(name="other"), "bars": 16, "tracks": [{**remix()["tracks"][0], "name": "another kick"}]}
+    model = Model(hand_in(remix([(9, "muddy")], name="first")), hand_in({**other, "why": {"name": "other", "faults": [[9, "m"]]}}),
+                  json.dumps({"score": {}, "on_last": True, "content": True}))
+    run(tmp_path, model)
+    assert "TURN 2, whole:" in model.asked[2][1]
+
+
+def test_the_api_door_marks_the_history_for_its_cache_and_the_client_door_sends_the_same_text(command, monkeypatch):
+    from djai.lean.booth import dj
+
+    question = agent.Asked(("TURN 1, whole:\n{}\n\n", "TURN 2, whole:\n{}\n\n", "LEFT: 1"))
+    client = Client()
+    command.ApiDoor("the-pinned-one", "key", (4.0, 20.0), make=client)("the brief", question)
+    sent = client.sent["messages"][0]["content"]
+    assert "".join(x["text"] for x in sent) == question and [("cache_control" in x) for x in sent] == [False, True, False]
+    heard = []
+    monkeypatch.setattr(dj, "closed_book", lambda model, used=None: lambda before, q: heard.append(q) or "{}")
+    command.ClientDoor("the-pinned-one", (4.0, 20.0))("the brief", question)
+    assert heard == [question]

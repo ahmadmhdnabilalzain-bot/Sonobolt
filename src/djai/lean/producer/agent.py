@@ -715,25 +715,60 @@ def _compact(value) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
 
-def _question(turns: list[dict], scores: int, style: str, order: bool = False) -> str:
-    """What he is asked now: it follows from the turns so far alone, so that a run that was stopped asks the same again."""
+WHOLE_OVER = 0.6                    # a change this large beside its score is not worth laying over: the score is written whole
+HISTORY = ("YOUR SCORES so far, in the order you wrote them. Each is whole, or is an earlier one with only what is said laid over "
+           "it, as \"on_last\" lays a change.")
+
+
+class Asked(str):
+    """A question, with the parts it is made of: everything but the last is what earlier questions already said, word for
+    word, so that a door can mark it for the cache. As a string it is what every door sends."""
+
+    parts: tuple[str, ...]
+
+    def __new__(cls, parts) -> "Asked":
+        made = super().__new__(cls, "".join(parts))
+        made.parts = tuple(parts)
+        return made
+
+
+def _history(turns: list[dict], order: bool) -> tuple[list[str], list[tuple[int, dict]]]:
+    """``(the history, [(turn, score) in it])``: the plan and every score he sent, each once and never said differently
+    later."""
+    out, written = [], []
+    for i, t in enumerate(turns):
+        if order and t.get("plan"):
+            out.append("YOUR PLAN\n" + _compact(t["plan"]))
+        if not isinstance(score := t.get("score"), dict):
+            continue
+        shown = _shown(turns[:i])
+        base = next((no for no, had in reversed(written) if had == shown), None) if shown is not None else None
+        head = f"TURN {t['no']}" + ("" if t["kind"] == "score" else " (could not be played)")
+        change = None if base is None else _compact(difference(shown, score))
+        out.append(f"{head}, whole:\n{_compact(score)}" if change is None or len(change) > WHOLE_OVER * len(_compact(score))
+                   else f"{head}, turn {base}'s with this laid over it:\n{change}")
+        written.append((t["no"], score))
+    return ([HISTORY, *out] if written else out), written
+
+
+def _question(turns: list[dict], scores: int, style: str, order: bool = False) -> Asked:
+    """What he is asked now: the history (``_history``), then what changes from turn to turn. It follows from the turns so far
+    alone, so that a run that was stopped asks the same again."""
     played = [t for t in turns if t["kind"] == "score"]
     last, best = (played[-1] if played else None), _best(turns)
     styles = (style,) if style != "any" else ((last["score"].get("style"),) if last else ())
     named = [i for d in (last or {}).get("decisions", []) for i in d.get("entries") or []]
+    history, written = _history(turns, order)
     out = [brief.knowledge_text(symptoms=_symptoms(last["lines"]), styles=tuple(s for s in styles if isinstance(s, str)),
                                 revising=True, named=[*_engineers(last["lines"]), *named], given=brief.planned(style))] if last else []
     plan = _plan_of(turns) if order else None
-    if plan:
-        out.append("YOUR PLAN\n" + _compact(plan))
     if last:
         out.append("SO FAR: " + "; ".join(f"turn {t['no']}: {_count(t, 'fault')} fault(s), {_count(t, 'unsure')} unsure" for t in played))
         if best is not last:
-            out.append(f"Your last score (turn {last['no']}) came out worse: turn {best['no']} is still your best. Here it is; start from "
-                       f"it.\n{_compact(best['score'])}\n\nYOUR LAST SCORE differed from it in this:\n"
-                       f"{_compact(difference(best['score'], last['score']))}")
+            out.append(f"Your last score (turn {last['no']}) came out worse: turn {best['no']} is still your best. Start from turn "
+                       f"{best['no']}'s.")
         else:
-            out.append(f"YOUR LAST SCORE\n{_compact(last['score'])}")
+            out.append(f"YOUR LAST SCORE is turn {last['no']}'s, above.")
         if last["decisions"]:
             out.append("WHAT YOU DECIDED IN IT\n" + "\n".join(f"- {d.get('what')}: {d.get('because')}" for d in last["decisions"]))
         if last.get("unknown"):
@@ -753,8 +788,8 @@ def _question(turns: list[dict], scores: int, style: str, order: bool = False) -
     if turns and turns[-1]["kind"] in ("refused", "unreadable"):
         t = turns[-1]
         out.append(f"YOUR LAST ANSWER COULD NOT BE USED:\n{t['said']}")
-        if t.get("score"):
-            out.append(f"THE SCORE THAT COULD NOT BE PLAYED\n{_compact(t['score'])}")
+    if (shown := _shown(turns)) is not None:
+        out.append(f"\"on_last\" lays your change over turn {next(no for no, had in reversed(written) if had == shown)}'s.")
     left = _scores(turns, scores) - len(played)
     out.append(f"LEFT: {left} score(s) to hand in, {max(REHEARSALS - _used(turns, 'rehearsal'), 0)} rehearsal(s), "
                f"{max(LOOKS - _used(turns, 'tools'), 0)} turn(s) of only looking, {MENDS - _mends(turns)} unusable answer(s)."
@@ -762,7 +797,7 @@ def _question(turns: list[dict], scores: int, style: str, order: bool = False) -
                + (' Answer with what changes and "on_last": true (or the whole score); {"score": {}, "on_last": true, "content": '
                   'true} signs it as it is.' if last else
                   " Your first answer is the PLAN of the whole song." if order and not plan else " Begin."))
-    return "\n\n".join(x for x in out if x)
+    return Asked([*(x + "\n\n" for x in history), "\n\n".join(x for x in out if x)])
 
 
 # ------------------------------------------------------------------------------------------------------------------------- on disk
