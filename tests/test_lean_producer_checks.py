@@ -1556,9 +1556,9 @@ def test_the_hole_in_the_last_bar_before_a_drop_is_no_fall():
 
 
 def test_a_fall_inside_a_build_that_released_builds_also_have_is_no_fault():
-    """Two 16-bar amapiano builds fall 7.9 and 6.7 dB inside; released builds waver by up to 10."""
+    """Two 16-bar amapiano builds fall 7.9 and 6.7 dB inside; one released build falls 9, the other 17 fall 4 or less."""
     got = lines(_built(), ("builds",), edit=_bar_down(17, 0.4))["builds"]                      # about 8 dB down
-    assert "level falls" not in got.text and got.state == "ok", got
+    assert got.state == "unsure" and "level falls" in got.text, got
 
 
 def test_no_kick_the_chooser_picks_is_refused_by_the_check_in_any_key():
@@ -1584,3 +1584,10 @@ def test_no_kick_the_chooser_picks_is_refused_by_the_check_in_any_key():
         if line.state == "fault" or pick["faults"]:
             wrong.append((key, pick["note"], line.text[:160], pick["faults"]))
     assert not wrong, wrong
+
+
+@pytest.mark.parametrize("under, state", [(-5.0, "ok"), (-6.7, "unsure"), (-7.5, "fault")])
+def test_a_room_near_the_limit_is_a_remark_and_not_a_fault(monkeypatch, under, state):
+    monkeypatch.setattr(checks.devices_room, "before_kicks", lambda *a, **k: {"under_120": under})
+    got = lines(_low_bass(), ("low_runs",), edit=_bass_held(3))["low_runs"]
+    assert got.state == state, got

@@ -811,14 +811,17 @@ def _low_runs(r: _Remix) -> Line:
     held = [s for s, _, _ in rows if "no bass" not in str(s.get("why") or "").lower()]          # the form may leave a section without one
     drops = [s for s in held if s["kind"] == "drop"]
     under, why = _room(r, bass, kick, drops, kicks) if drops else (None, [])
+    near = under is not None and not why and under <= -gate.ROOM_REMARK_DB + 0.05
     if why:
         text += f". In the drops the 100 ms before a kick lie {-under:.1f} dB under their own level below 120 Hz, at most {gate.ROOM_DB:g} (released remixes): {'; '.join(why)}"
     elif under is not None:
-        text += f". In the drops the 100 ms before a kick lie {max(-under, 0):.1f} dB under their own level below 120 Hz, at most {gate.ROOM_DB:g}"
+        text += f". In the drops the 100 ms before a kick lie {max(-under, 0):.1f} dB under their own level below 120 Hz, at most {gate.ROOM_REMARK_DB:g}"
+        if near:
+            text += " (one release stands there: worth a look, the fault is past " + f"{gate.ROOM_DB:g})"
     quiet = [] if kick is None or bass is None else [(s, d) for s in held if (d := _beside_kick(r, kick, bass, s)) is not None and d > BESIDE_DB + 0.05]
     if quiet and not why:                              # on its own a remark: the place before the kick is what is judged
         text += (". Worth a look, the bass is there but quiet: " + ", ".join(f"{s['name']} (bar {int(s['from'])}) {d:.1f} dB under the kick" for s, d in quiet[:6]))
-    state = FAULT if high > BASS_TOP_HZ or why or any(under_ < floor - 1 for _, under_, floor in thin) else UNSURE if thin or quiet else OK
+    state = FAULT if high > BASS_TOP_HZ or why or any(under_ < floor - 1 for _, under_, floor in thin) else UNSURE if thin or quiet or near else OK
     worst = thin[0][0] if thin else drops[0] if why else quiet[0][0] if quiet else None
     return Line("low_runs", state, int(worst["from"]) if worst else None, f"{text}. Measured as the bass line tool does: 35 to 62 Hz against the whole mix in the gaps between the kicks; at most "
                 f"{-SUB_DB:.0f} dB under with a beat, {-SUNG_SUB_DB:.0f} where the singer stands without one (released remixes 9 to 10 and 14 to 19). Builds, and a bare "
@@ -2262,6 +2265,9 @@ def _builds(r: _Remix) -> Line:
         ref = loud(a - 1, a) if runs_in else loud(a, a + 1)
         inside = [k for k in read if not (keeps and k >= b - 1)]
         fall, where = gate.build_sag([ref, *(loud(k, k + 1) for k in inside)])            # the one reading the gate and the tool use
+        if gate.BUILD_SAG_REMARK_DB + 0.05 < fall <= gate.BUILD_SAG_DB + 0.05:
+            doubts.append((inside[max(where - 1, 0)], f"the level falls {fall:.0f} dB inside the build at bar {a}, in bar {inside[max(where - 1, 0)]} "
+                                                      "(one released build in 18 falls so far)"))
         if fall > gate.BUILD_SAG_DB + 0.05:
             problems.append((inside[max(where - 1, 0)], f"the level falls {fall:.0f} dB inside the build at bar {a}, in bar {inside[max(where - 1, 0)]}; released ones waver by "
                                                         f"{gate.BUILD_SAG_DB:g} at most"))

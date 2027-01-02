@@ -53,7 +53,7 @@ def faults(text: str) -> list[str]:
 def shape_faults(bars: list, jump: float) -> list[str]:
     """``bars``: the level of each bar of the build, dB; the last is the hole. ``jump``: dB the drop stands over the build. The
     gate's one reading of a build (``gate.build_faults``)."""
-    return gate.build_faults(list(bars[:-1]), jump)
+    return gate.build_faults(list(bars[:-1]), jump, least=gate.BUILD_UNDER_DB)                # a tool aims higher than a check refuses
 
 
 def said(offered: list, left: list, ask: dict | None = None) -> str:
