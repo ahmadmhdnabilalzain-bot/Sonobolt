@@ -29,7 +29,7 @@ sources = [
   "S1 https://www.melodigging.com/genre/future-rave : 126 to 130 BPM, minor keys, saturated supersaws, reese or rolling basses, offbeat stabs, cinematic builds, a steady kick with tight sub, rolling 1/8 or syncopated 1/16 bass",
   "S2 https://en.wikipedia.org/wiki/Future_rave : from big room, trance, techno, tech house and progressive house; a slight shift in syncopation",
   "S3 a breakdown page on musicore.co: a plucked saw bass with saturation, a drop that starts with the kick alone and adds drums in its second half, a downlifter and crash on the one",
-  "S5 the lead's reading of the example's first drop, from split parts on a 16-step grid (not listened to): 126.0 BPM; kick on every beat with its own top above 7 kHz; a bright backbeat on 2, 3 and 4, about 10 dB softer on 1; no hats or percussion; a lead on every sixteenth, the first of each beat 5 to 6 dB softer (the pump is most of the groove); bass only below 500 Hz, mono, none on the beat, swelling to the end of each beat; lead -10.4, bass -14.4, drums -19.9 dB; side to mid -6 at 120 to 500 Hz, about -3.7 above, mono under 120 Hz. One form among others.",
+  "S5 the lead's reading of the example's first drop, from split parts on a 16-step grid (not listened to): 126.0 BPM; kick on every beat with its own top above 7 kHz; a bright backbeat on 2, 3 and 4, about 10 dB softer on 1; no hats or percussion; a lead on every sixteenth, the first of each beat 5 to 6 dB softer (the pump is most of the groove); the kick long (to 3/8 of the beat) and the bass filling the rest, rising 2.5 dB to the next kick, so the low end never has a hole; low notes mostly 62 to 70 Hz; after the drop the singer over the bass alone, narrow; the last build: music steady, widening, a soft noise rising, the last bar narrow, thin, one sung line alone; the kick first, the lows second (everything under 120 Hz but the drums -10.1 dB, all over 120 Hz -15.5), the lead third, its pump 6 to 8 dB; side to mid -6 at 120 to 500 Hz, about -3.7 above, mono under 120 Hz. One form among others.",
   "S4 https://www.sonicacademy.com/courses/tech-tips-volume-77-with-protoculture/tutorial-767-rave-stab : a stab whose tone is opened by one control",
   "Read as search summaries only, not as pages (the session could not open them): see docs/research/STYLE-FUTURE-RAVE.md",
 ]
@@ -187,7 +187,7 @@ fill = true
 # ---- bass ----
 [bass]
 sound = "bass.sub"
-words = "The root of the chord, from E1 to D#2 (41 to 78 Hz; S0: the drop's weight at 50 to 63 Hz). Held long notes under the singer; in the drop never on the beat: one note a beat from the second sixteenth to the beat's end, ducked hard by the kick so it swells (S5). Only lows, mono, no reverb. bass.reese with the rolling patterns is the other way (S1)."
+words = "The root of the chord, from E1 to D#2 (41 to 78 Hz; S0: the drop's weight at 50 to 63 Hz). Held long notes under the singer; in the drop the kick has the beat's start and one note a beat from the second sixteenth fills the rest, rising (ducked 10 dB over half a beat, S5); the root or fifth nearest 65 Hz. Only lows, mono, no reverb. bass.reese with the rolling patterns is the other way (S1). The easy way: \"bass_line\": {\"shape\": {each drop: \"rolling\"}} writes the song's own line off the beat; give each build \"why\": \"no bass: the lows leave\"."
 
 [[bass.patterns]]
 name = "held: one note a bar"
@@ -207,7 +207,7 @@ name = "swell off the beat"
 energy = [0.8, 1.0]
 bars = 1
 notes = [[1, 2, 3, "1", 0.9], [1, 6, 3, "1", 0.9], [1, 10, 3, "1", 0.9], [1, 14, 3, "1", 0.9]]
-words = "S5: ducked 18 dB over three quarters of a beat"
+words = "S5: ducked 10 dB over half a beat; the kick fills the start of the beat"
 
 [[bass.patterns]]
 name = "rolling sixteenths"
@@ -273,7 +273,7 @@ notes = [[1, 1, 2, 0.95], [1, 4, 2, 0.85], [1, 7, 2, 0.9], [1, 12, 1, 0.8], [2, 
 [hook]
 sounds = ["lead.rave", "lead.supersaw"]
 octave = [0, 1]
-words = "In the drop a note on EVERY sixteenth on lead.rave, never early or late, made of the tune's notes (or the chord's), the kick ducking it 6 dB so the first of each beat is softer: that pump is most of the groove (S5). It is the loudest part of the drop: give the drop's lead +9 dB, its wide chords +9, bass +2, kick -3. Elsewhere the song's tune cut to short notes; a filtered teaser of the hook in the DJ intro, so it is heard within a minute; the third sixteenth an octave up (our judgement). In the second drop double it wider on lead.supersaw an octave up. Under the singer the hook stays silent."
+words = "In the drop a note on EVERY sixteenth on lead.rave, never early or late, made of the tune's notes (or the chord's), the kick ducking it 6 dB so the first of each beat is softer: that pump is most of the groove (S5: 6 to 8 dB). It sits third, under the kick and the low end (S5). Elsewhere the song's tune cut to short notes; a filtered teaser of the hook in the DJ intro, so it is heard within a minute; the third sixteenth an octave up (our judgement). In the second drop double it wider on lead.supersaw an octave up. Under the singer the hook stays silent."
 
 # ---- arrangements (bars; S0 gives the radio form) ----
 [[arrangements]]
@@ -297,7 +297,7 @@ words = "DJ ends and two drops of 16 and 24 bars: the higher-energy form to take
 sections = [
   {kind = "intro", bars = 16, energy = 0.75, roles = ["kick", "hats", "lead"]},
   {kind = "verse", bars = 16, energy = 0.45, roles = ["voice", "bass", "chords", "texture"]},
-  {kind = "build", bars = 8, energy = 0.6, roles = ["kick", "snare", "hats", "voice", "chords", "lead", "fx"]},
+  {kind = "build", bars = 8, energy = 0.6, roles = ["voice", "chords", "bass", "fx"]},
   {kind = "drop", bars = 16, energy = 0.95, roles = ["kick", "snare", "hats", "bass", "lead", "chords", "fx"]},
   {kind = "verse", bars = 16, energy = 0.45, roles = ["voice", "bass", "chords", "texture"]},
   {kind = "build", bars = 8, energy = 0.65, roles = ["kick", "snare", "hats", "percussion", "voice", "chords", "fx"]},
@@ -344,9 +344,8 @@ fx = ["crash"]
 bars = 1
 words = "clean drums or a held note for the end"
 
-# ---- balance, space and master. The figures below are the usual ones of each role (our judgement). S5: in the DROP the
-# lead is the loudest part (lead -10.4, bass -14.4, drums -19.9 dB), so a drop's tracks take levels on top: lead +9, wide
-# chords +9, bass +2, kick -3, backbeat -2 (measured on song 66: -10.8, -14.9, -18.5; side -6.7 dB at 120 to 500 Hz) ----
+# ---- balance, space and master. Our judgement, checked against S5: in the drop the kick leads, the low end is second and the
+# lead third, as in any club record; a drop's tracks keep these balances (no lifts on the lead) ----
 [balance]
 kick = 0
 snare = -8
@@ -361,15 +360,15 @@ song = -8
 fx = -10
 
 [duck.bass]
-depth_db = 18       # S5: the bass is 25 dB down just after the kick and swells back over the beat
-beats = 0.75
+depth_db = 10       # S5: the bass rises back under the long kick, no hole in the low end
+beats = 0.5
 
 [duck.chords]
 depth_db = 8        # our judgement
 beats = 0.5
 
 [duck.lead]
-depth_db = 6        # S5: the first sixteenth of each beat 5 to 6 dB softer
+depth_db = 7        # S5: the lead pumps 6 to 8 dB in the first quarter of the beat
 beats = 0.35
 
 [duck.texture]

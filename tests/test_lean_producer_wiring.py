@@ -120,7 +120,7 @@ def test_the_kick_the_tool_picks_is_the_kick_that_sounds(song):
 
 
 def test_a_build_up_rises_in_the_render(song):
-    built = agent._writing().TOOLS["build_up"](from_bar=5, bars=4, key="A minor")
+    built = agent._writing().TOOLS["build_up"](from_bar=5, bars=8, key="A minor")     # a club build is 8 bars or more
     plain = score(bpm=125)
     with_it = {**plain, "tracks": [*plain["tracks"], *built["tracks"]], "fx": built["fx"], "chops": built["chops"]}
     assert not score_rules.check(with_it, song.facts())
@@ -129,7 +129,7 @@ def test_a_build_up_rises_in_the_render(song):
     def air(r, bar):
         return power(r.mix[r.at(bar):r.at(bar + 1)], r.rate, 2000, 12000)
 
-    assert air(heard, 7) > 2 * air(heard, 5) and air(heard, 7) > 2 * air(bare, 7)
+    assert air(heard, 11) > 2 * air(heard, 5) and air(heard, 11) > 2 * air(bare, 11)
 
 
 def test_a_vocal_plan_puts_the_singer_where_it_says(song):

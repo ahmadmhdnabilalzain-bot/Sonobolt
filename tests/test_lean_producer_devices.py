@@ -563,6 +563,19 @@ def test_attack_lost_is_reported_and_warned_over_three_db_and_quiet_masters_are_
     assert low.report["lufs"] < -11 and "under -11 LUFS" in low.report["said"]
 
 
+def test_the_loss_reported_is_that_of_the_hits_named():
+    from djai.lean.producer.devices_master import attack_db
+    x = beat(0.06)
+    named = np.arange(1000, len(x) - RATE, RATE)                        # every other kick, as a caller would name them
+    plain, told = d.master("club", lufs=-9), d.master("club", lufs=-9, hits=named)
+    y, z = d.run(plain, x), d.run(told, x)
+    assert np.array_equal(y, z)                                         # naming them changes the report, not the sound
+    assert told.report["attack_lost_db"] == pytest.approx(attack_db(x, named, RATE) - attack_db(z, named, RATE), abs=0.02)
+    assert told.report["attack_lost_on"] == "the hits named" and plain.report["attack_lost_on"] == "the kicks"
+    with pytest.raises(ValueError):
+        d.master("club", hits=[-1])
+
+
 def test_a_limit_on_the_loss_still_holds_where_one_is_asked():
     x = beat(0.06)
     m = d.master("club", lufs=-6, keep_db=1, max_limit_db=18)
@@ -584,6 +597,48 @@ def test_a_long_part_is_judged_on_its_loud_stretches_and_holds_there():
     half = y[len(y) // 2:]
     assert m.report["held_by_the_hits"] and 8 <= m.report["hits_judged"] < 80
     assert gates_attack(half) >= 4.9 and crest(half) >= 8.9
+
+
+def test_every_device_says_in_one_sentence_what_it_did():
+    x = song(2.0)
+    idle = d.strip("eq")
+    d.run(idle, x)
+    assert idle.said().startswith("eq changed nothing")
+    squeeze = d.strip("compressor", ratio=4, threshold_db=-18)
+    d.run(squeeze, x)
+    assert "ratio 4" in squeeze.said() and "took up to" in squeeze.said() and "\n" not in squeeze.said()
+    row = d.chain_of([{"kind": "eq"}, {"kind": "compressor", "ratio": 4, "threshold_db": -18}])
+    d.run(row, x)
+    assert row.said() == row.set["steps"][1].said() and "object at" not in row.said()
+    master = d.master("club", lufs=-6)
+    d.run(master, x)
+    assert master.said() == "master: " + master.report["said"]
+    for kind in d.KINDS:
+        if kind not in ("move", "chain", "parallel"):
+            one = d.strip(kind)
+            d.run(one, x)
+            assert one.said().startswith(one.kind), kind
+
+
+def test_the_room_before_a_kick_is_read_band_by_band(tmp_path, monkeypatch):
+    import soundfile as sf
+
+    from djai.lean.producer import devices_room
+    frames = (np.arange(1, 23) * RATE // 2 + 1000).astype(int)          # where beat() puts its kicks
+    spans = [(0, int(11.9 * RATE))]
+    held = sine(700, 12.0, 0.1)
+    holed = held.copy()
+    for at in frames:
+        holed[at - int(0.15 * RATE):at] = 0                             # what plays stops before each kick
+    a, b = devices_room.before_kicks(beat(0.001) + holed, spans, frames), devices_room.before_kicks(beat(0.001) + held, spans, frames)
+    assert a["kicks"] == b["kicks"] >= 20 and a["attack_db"] > b["attack_db"] + 6
+    assert a["120_to_2000"] < -15 and abs(b["120_to_2000"]) < 1.5 and abs(b["under_120"] - a["under_120"]) < 1.5
+    song_ = np.concatenate((noise(16.0, 0.005), beat(0.001, 16.0) + sine(700, 16.0, 0.1)))       # 8 quiet bars, then 8
+    sf.write(tmp_path / "a.wav", song_, RATE, subtype="FLOAT")
+    beats = np.arange(64) * 0.5 + 1000 / RATE                                                    # where beat() puts them
+    monkeypatch.setattr("djai.lean.grid.estimate_beats", lambda path: (beats, beats[::4]))       # no beat model on the test machine
+    got = devices_room.read_file(str(tmp_path / "a.wav"), 120)
+    assert got["drops"] >= 1 and got["attack_db"] == pytest.approx(b["attack_db"], abs=1.5) and -40 < got["lufs"] < 0
 
 
 def test_no_drum_chain_clips():
