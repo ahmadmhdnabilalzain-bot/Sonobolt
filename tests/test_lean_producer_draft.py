@@ -672,3 +672,23 @@ def test_the_style_rules_say_where_a_drop_goes_more_than_a_bar_without_a_lead():
     assert not [x for x in style_rules.faults(score, material) if "more than a bar" in x]    # the last bar may open up
     score["tracks"][0]["play"] = [{"take": [12, 20], "at": 10.5}]
     assert [x for x in style_rules.faults(score, material) if "first beat" in x]
+
+
+def test_the_build_proposer_is_handed_the_drum_rows_already_joined():
+    asked = []
+    drafted("house", offers=proposer(asked))
+    beat = asked[0]["beat"]
+    for i, t in enumerate(beat):                          # it copies every row into the build: fewer rows, fewer tracks
+        for u in beat[i + 1:]:
+            if draft._family(t) == draft._family(u) and _settings(t) == _settings(u):
+                assert any(a < d and c < b for a, b in map(_when, t["play"]) for c, d in map(_when, u["play"]))
+
+
+def test_tracks_that_differ_only_in_their_note_are_one_track_and_keep_both_notes():
+    said = draft._Said()
+    said.tracks = [{"name": f"b{at} beat kick", "sound": "kick.house", "why": f"the beat under build {at}",
+                    "play": [{"pattern": "X...X...X...X...", "from": at, "to": at + 4}]} for at in (9, 41)]
+    score = {"sections": [], "tracks": said.tracks, "fx": []}
+    draft._as_one(said, song(), score)
+    assert [t["name"] for t in said.tracks] == ["beat kick"] and len(said.tracks[0]["play"]) == 2
+    assert said.tracks[0]["why"] == "the beat under build 9; the beat under build 41"

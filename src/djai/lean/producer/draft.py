@@ -272,7 +272,7 @@ def _builds(said: _Said, material, plan: dict, score: dict, beat: list, offers, 
     try:
         offered, left, _ = offers(material, first["from"], bar(first), second["from"] if second else 0,
                                   bars=bars, style=score["style"], bpm=score["bpm"],
-                                  second_music_bar=bar(second) if second else 0, beat=beat or None)
+                                  second_music_bar=bar(second) if second else 0, beat=_joined(beat, {"kick"})[0] or None)
     except Exception as exc:  # noqa: BLE001 - the tool's refusal is its answer
         said.gap("builds", "buildups_fit", exc)
         return
@@ -459,14 +459,12 @@ def _family(track: dict) -> str:
     return track.get("part") or re.sub(r"^b\d+ | \d+$", "", track["name"])
 
 
-def _as_one(said: _Said, material, score: dict) -> None:
-    """Tracks of one family alike in everything but when they play become one track: the sound is the same, the render holds
-    less. Left apart where the style's or the forms' rules would then say something they did not."""
-    named = {(t.get("duck") or {}).get("by") for t in said.tracks}      # a name something else points to is kept
-    named |= {n for bus in (score.get("buses") or {}).values() for n in bus["tracks"]} | {x.get("track") for x in score.get("fx") or []}
+def _joined(rows: list, named: set) -> tuple[list, dict]:
+    """``(the tracks, {old name: new name})``: those of one family that are alike in everything but when they play, and their
+    note, are one track, unless their plays would sound at once. A name in ``named`` is kept."""
     groups: dict[str, list[list[dict]]] = {}
-    for t in said.tracks:
-        key = json.dumps([_family(t), {k: v for k, v in t.items() if k not in ("name", "play")}], sort_keys=True)
+    for t in rows:
+        key = json.dumps([_family(t), {k: v for k, v in t.items() if k not in ("name", "play", "why")}], sort_keys=True)
         spans = [_span(p) for p in t.get("play") or []]
         for group in groups.setdefault(key, []):
             if not any(a < d and c < b for a, b in spans for c, d in (_span(p) for u in group for p in u["play"])):
@@ -479,14 +477,23 @@ def _as_one(said: _Said, material, score: dict) -> None:
         name = next((t["name"] for t in group if t["name"] in named), None)
         if name is None:
             name = re.sub(r"^b\d+ | \d+$", "", group[0]["name"]) if len(group) > 1 else group[0]["name"]
-            if name in {t["name"] for t in tracks} or name != group[0]["name"] and any(t["name"] == name for t in said.tracks):
+            if name in {t["name"] for t in tracks} or name != group[0]["name"] and any(t["name"] == name for t in rows):
                 name = group[0]["name"]
         as_new.update({t["name"]: name for t in group})
-        tracks.append({**group[0], "name": name, "play": [p for t in group for p in t["play"]]})
+        notes = "; ".join(dict.fromkeys(t["why"] for t in group if t.get("why")))
+        tracks.append({**group[0], "name": name, "play": [p for t in group for p in t["play"]], **({"why": notes} if notes else {})})
+    order = [as_new[t["name"]] for t in rows]
+    return sorted(tracks, key=lambda t: order.index(t["name"])), as_new
+
+
+def _as_one(said: _Said, material, score: dict) -> None:
+    """Alike tracks become one (``_joined``): the sound is the same, the render holds less. Left apart where the style's or
+    the forms' rules would then say something they did not."""
+    named = {(t.get("duck") or {}).get("by") for t in said.tracks}      # a name something else points to is kept
+    named |= {n for bus in (score.get("buses") or {}).values() for n in bus["tracks"]} | {x.get("track") for x in score.get("fx") or []}
+    tracks, as_new = _joined(said.tracks, named)
     if len(tracks) == len(said.tracks):
         return
-    order = [as_new[t["name"]] for t in said.tracks]
-    tracks.sort(key=lambda t: order.index(t["name"]))
     try:
         says = lambda rows: len(forms.faults({**score, "tracks": rows})) + len(style_rules.faults({**score, "tracks": rows}, material))
         if says(tracks) > says(said.tracks):
