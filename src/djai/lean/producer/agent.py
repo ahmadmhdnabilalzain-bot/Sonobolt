@@ -28,6 +28,7 @@ Limits: "done" means he signed it and nothing measured was a fault; it does not 
 """
 from __future__ import annotations
 
+import hashlib
 import inspect
 import json
 import os
@@ -778,7 +779,18 @@ def _audio(path: Path, rendered) -> None:
 
 def _ledger(out: Path) -> list[dict]:
     file = out / "spent.jsonl"
-    return [json.loads(row) for row in file.read_text(encoding="utf-8").splitlines()] if file.is_file() else []
+    rows = []
+    for row in file.read_text(encoding="utf-8").splitlines() if file.is_file() else []:
+        try:
+            rows.append(json.loads(row))
+        except ValueError:      # a line cut off when a run was killed while writing it
+            log.warning("a torn line of the cost account is left out")
+    return rows
+
+
+def _book(out: Path, rows: list[dict]) -> None:
+    """Rows added to the account, which is never left half written."""
+    _write(out / "spent.jsonl", "".join(json.dumps(row) + "\n" for row in [*_ledger(out), *rows]))
 
 
 def spent(out: Path) -> float:
@@ -791,15 +803,21 @@ def spent(out: Path) -> float:
     return round(sum(float(r.get("usd") or 0) for r in rows if r.get("who") != "ears") + max(heard, booked), 4)
 
 
-def _billed(out: Path, who: str, door, call: Callable):
-    """``call()``, with what ``door`` says it cost written down, also when the call fails."""
+def _billed(out: Path, who: str, door, call: Callable, keep: Callable | None = None, **tag):
+    """``call()``, with what ``door`` says it cost written down, also when the call fails. ``keep(result, rows)`` saves a paid
+    result before its cost is booked, so that a run killed in between neither pays for it again nor loses the dollars."""
     had = len(getattr(door, "spent", None) or [])
+
+    def new() -> list[dict]:
+        return [{"who": who, **tag, **row} for row in (getattr(door, "spent", None) or [])[had:]]
     try:
-        return call()
+        got = call()
+        if keep:
+            keep(got, new())
+        return got
     finally:
-        if new := (getattr(door, "spent", None) or [])[had:]:
-            with (out / "spent.jsonl").open("a", encoding="utf-8") as ledger:
-                ledger.writelines(json.dumps({"who": who, **row}) + "\n" for row in new)
+        if rows := new():
+            _book(out, rows)
 
 
 def _dearest(out: Path) -> float | None:
@@ -971,11 +989,12 @@ class _Room:
     def affordable(self) -> bool:
         return self.cap_usd is None or spent(self.out) < self.cap_usd
 
-    def ears(self, call: Callable):
-        """``call()`` on the ears, its cost written down; they are first told what the run has left."""
+    def ears(self, call: Callable, save: Callable | None = None):
+        """``call()`` on the ears, its cost written down; they are first told what the run has left. ``save(answer)`` keeps a
+        paid answer before its cost is booked."""
         if self.cap_usd is not None and (allow := getattr(self.hear, "allow", None)):
             allow(max(self.cap_usd - spent(self.out), 0.0))
-        return _billed(self.out, "ears", self.hear, call)
+        return _billed(self.out, "ears", self.hear, call, save and (lambda got, rows: save(got)))
 
     def rules(self, s: dict) -> list[str]:
         """What breaks the rules of the score's style; [] where they cannot be read."""
@@ -1004,6 +1023,20 @@ class _Room:
             return RULES_SAID + "\n".join(f"- {x}" for x in broken), s, broken
         return "", s, broken
 
+    def once(self, file: Path, request: dict, make: Callable, there: Path | None = None) -> dict:
+        """``make()``, kept in ``file`` under the hash of what went in, so that a run that was killed does not do a finished
+        stage again; ``there``: a file the stage must also have left. A failure is not kept."""
+        key = hashlib.sha256(_json(request).encode("utf-8")).hexdigest()
+        if file.is_file() and (there is None or there.is_file()):
+            done = json.loads(file.read_text(encoding="utf-8"))
+            if done["of"] == key:
+                return done["result"]
+        result = json.loads(_json(make()))
+        if "error" not in result:
+            file.parent.mkdir(parents=True, exist_ok=True)
+            _write(file, _json({"of": key, "result": result}))
+        return result
+
     def apart_request(self, stage: str, **more) -> dict:
         return {"stage": stage, "folder": str(self.folder), "attrs": self.attrs, **more}
 
@@ -1012,10 +1045,10 @@ class _Room:
         why, s, broken = self.playable(s, bars, strict)
         if why:
             return why, ""
-        if self.apart:
-            got = _spawn(self.apart_request("play", score=s, into=str(folder), audio=audio, bars=bars and list(bars), broken=broken))
-        else:
-            got = _played(self.material, self.studio, s, folder, audio, bars, broken)
+        request = self.apart_request("play", score=s, into=str(folder), audio=audio, bars=bars and list(bars), broken=broken)
+        got = self.once(folder / f"{audio}.done.json", request,
+                        lambda: _spawn(request) if self.apart else _played(self.material, self.studio, s, folder, audio, bars, broken),
+                        folder / f"{audio}.flac")
         return (got["error"], "") if "error" in got else (got["lines"], got["reference"])
 
     def mend(self, s: dict, rounds: int | None = None, first: dict | None = None) -> dict:
@@ -1027,14 +1060,14 @@ class _Room:
             return {}
         try:
             before = written_out(s, self.material)
-            if self.apart:
-                answered = _spawn(self.apart_request("mend", score=before, rounds=rounds, first=first))
-                if "error" in answered:
-                    raise RuntimeError(answered["error"])
-                got = answered["got"]
-            else:
-                more = {key: value for key, value in (("rounds", rounds), ("first", first)) if value}
-                got = engineer.mend(before, self.material, **more)
+            request = self.apart_request("mend", score=before, rounds=rounds, first=first)
+            more = {key: value for key, value in (("rounds", rounds), ("first", first)) if value}
+            name = hashlib.sha256(_json(request).encode("utf-8")).hexdigest()[:16]
+            answered = self.once(self.out / "done" / f"mend-{name}.json", request,
+                                 lambda: _spawn(request) if self.apart else {"got": engineer.mend(before, self.material, **more)})
+            if "error" in answered:
+                raise RuntimeError(answered["error"])
+            got = answered["got"]
             mended = got["score"]
             rows = [f"- {r['mark']}: {r['before']} -> {r['after']} (asked {r['asked']}"
                     + ("" if r["met"] is None else ", met" if r["met"] else ", NOT met") + ")" for r in got.get("table", [])]
@@ -1337,14 +1370,14 @@ def _original(room: _Room) -> str:
         return kept.read_text(encoding="utf-8")
     if not (getattr(room.hear, "meet", None) and room.affordable()):
         return ""
+    def save(said) -> None:
+        if not said.startswith("NOT HEARD"):
+            _write(kept, said)
     try:
-        said = room.ears(lambda: room.hear.meet(room.material))
+        return room.ears(lambda: room.hear.meet(room.material), save)
     except Exception as exc:  # noqa: BLE001 - he can plan without having heard it
         log.warning("the ears did not hear the original (%s)", type(exc).__name__)
         return ""
-    if not said.startswith("NOT HEARD"):
-        _write(kept, said)
-    return said
 
 
 def _known(room: _Room) -> dict:
@@ -1354,14 +1387,14 @@ def _known(room: _Room) -> dict:
         return json.loads(kept.read_text(encoding="utf-8"))
     if not (getattr(room.hear, "know", None) and room.affordable()):
         return {}
+    def save(got) -> None:
+        if not str(got.get("text", "NOT HEARD")).startswith("NOT HEARD"):
+            _write(kept, _json(got))
     try:
-        got = room.ears(lambda: room.hear.know(room.material))
+        return room.ears(lambda: room.hear.know(room.material), save)
     except Exception as exc:  # noqa: BLE001 - he can plan without it
         log.warning("the ears did not hear the original passage by passage (%s)", type(exc).__name__)
         return {}
-    if not str(got.get("text", "NOT HEARD")).startswith("NOT HEARD"):
-        _write(kept, _json(got))
-    return got
 
 
 def _affordable(ask: Ask, out: Path, before: str, question: str, left: float, usd_per_m: tuple[float, float]) -> bool:
@@ -1435,7 +1468,12 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
             no = len(done_turns) + 1
             here = out / "turns" / f"{no:02d}"
             here.mkdir(parents=True, exist_ok=True)
-            if (here / "answer.txt").is_file():                 # paid for before the run stopped
+            if (here / "paid.json").is_file():                  # paid for before the run stopped
+                paid = json.loads((here / "paid.json").read_text(encoding="utf-8"))
+                answer = paid["answer"]
+                if paid["rows"] and not any(r.get("who") == "producer" and r.get("turn") == no for r in _ledger(out)):
+                    _book(out, paid["rows"])
+            elif (here / "answer.txt").is_file():
                 answer = (here / "answer.txt").read_text(encoding="utf-8")
             else:
                 question = _question(done_turns, turns, style, order)
@@ -1443,7 +1481,8 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
                     stopped = f"${max(cap_usd - spent(out), 0):.2f} of the cap of ${cap_usd:.2f} is left: not enough for another call"
                     break
                 _write(here / "question.txt", question)
-                answer = _billed(out, "producer", ask, lambda q=question: ask(before, q))
+                answer = _billed(out, "producer", ask, lambda q=question: ask(before, q),
+                                 lambda got, rows, at=here: _write(at / "paid.json", _json({"answer": got, "rows": rows})), turn=no)
                 _write(here / "answer.txt", answer)
             turn = room.turn(answer, done_turns, no, here)
             _write(here / "turn.json", _json(turn))

@@ -246,6 +246,11 @@ caught old drums on 99 and 66. The times are a rehearsal-heavy stand-in's, not a
 `24a7d7d7`); the full mend gets it as `first=` and does not render the kept score again when it is the same score (with a
 tune under the drums, or a lufs cap, it renders). Not measured on a real song yet.
 
+**Killed and started again (2 January):** every paid answer, thinking or listening, is on disk before its cost is booked; the
+cost account is written whole, never appended half; a finished render-and-check (`NAME.done.json` beside its audio) and a
+finished mend (`out/done/`) are kept under the hash of what went in and not done again. Not protected: a call killed while the
+model is still answering is paid by the provider and asked again; a stage killed midway is done again (time, no money).
+
 ## Choices made
 - Stateless, one question a call, like the DJ: the client door allows no more.
 - API door: streamed, effort high, adaptive thinking, the brief cached, **no server-side fallback** (DJAI-542: no other model
