@@ -36,7 +36,9 @@ RULES = """THE WHOLE SONG FIRST. These hold before any sound is chosen.
   least 6 dB under it; a loop of the singer; a new instrument alone only when it is plainly preferred. Never the whole sung line
   copied onto a synth.
 - Build into the drop from loops of the best part of the singing: the loop whole, then half, quarter, eighth, then one silent
-  beat. The two builds differ, and so do the two drops.
+  beat.
+- Each build-up is 8 bars or more and never dry: effects that grow toward the drop. The two builds differ, and so do the two
+  drops.
 - Every section with a beat or the singer has bass.
 - A new instrument belongs to the song's family and region. Rehearse at least three candidates in the full mix (as ways) and
   choose by your own reasons and the measured checks. When none clearly fits, stay with the song's own recording and the
@@ -48,6 +50,14 @@ RULES = """THE WHOLE SONG FIRST. These hold before any sound is chosen.
   choose the kick and the bass together, then the tune, the builds, the borders between the sections ("section_turns"), the mix, the checks,
   revise.
 - Nothing that sounds stuck on. You have to make it work with nobody there to judge: when in doubt, stay with the song."""
+
+FINISHED = """THE FINISHED RECORD (measured on the file you hand over)
+- In the drop: peak over average 9 dB or more, and attack 5 dB or more. Aim at -9 LUFS in the loudest 8 bars;
+  under -11 is a warning.
+- The bass is out, at least 5 dB down, before every drop; the drop is at least 3 dB over its build; the second build is
+  clearly unlike the first. Missing any of these is a fault, not a remark.
+- The singer in the drops: the first may be sung straight. In a second drop, common in released remixes:
+  6 to 7 bars without the voice and then one hook line. That is an example, not law."""
 
 PLAN_FORM = """THE PLAN (your first answer; it costs no score), also in place of what follows when you change your mind:
 {"plan": {"known_by": "...", "idea": "...",

@@ -2,6 +2,10 @@
 import copy
 import dataclasses
 import importlib
+import os
+import subprocess
+import sys
+import tracemalloc
 import types
 
 import numpy as np
@@ -516,12 +520,16 @@ def three_parts(**changes):
 
 
 @pytest.fixture
-def only_master(monkeypatch):
-    """No strips or bus chains, the real master."""
+def held_master(monkeypatch):
+    """No strips or bus chains, the real master with its rule for the hits."""
     monkeypatch.setattr(desk, "BUS_STRIPS", {})
     monkeypatch.setattr(renderer, "chain_for", lambda role, style: [])
-    from djai.lean.producer import devices
-    usual = devices.master_for                   # the master's keeping of the hits is off: these measure the levels
+
+
+@pytest.fixture
+def only_master(held_master, monkeypatch):
+    """The same with the master's rules for the hits off, so that levels and warnings can be measured by themselves."""
+    usual = devices.master_for
     monkeypatch.setattr(devices, "master_for", lambda style: {**usual(style), "keep_db": 18, "least_crest_db": 0, "least_attack_db": 0})
 
 
@@ -679,6 +687,28 @@ def test_hits_the_clipper_takes_are_said_even_when_the_limiter_takes_nothing(onl
     assert not any("of its hits' attack" in w for w in gentle.report["warnings"])
 
 
+def test_the_attack_the_chain_takes_is_said_from_the_tracks_to_the_master(only_master, cache):
+    crushed = {"drums": {"tracks": ["kick"], "strip": [{"kind": "clip", "relative": True, "ceiling_db": -12, "knee_db": 3}]}}
+    hard = render(all_drop(master={"lufs": -14, "clip_db": 0}, buses=crushed), SONG, cache=cache)
+    free = render(all_drop(master={"lufs": -14, "clip_db": 0}), SONG, cache=cache)
+    chain, bus = hard.report["master"]["attack"], hard.report["buses"]["drums"]
+    # a report line, on the gate's reading at the score's own times, with a warning over 3 dB: no limit of its own
+    assert bus["attack_lost_db"] > 3 and chain["lost_db"] > chain["warn_over_db"] == 3
+    assert chain["before_master_db"] + chain["in_master_db"] == pytest.approx(chain["lost_db"], abs=0.3)
+    assert any(w.startswith("master: kick and snare lose") and "'drums'" in w for w in hard.report["warnings"])
+    clean = free.report["master"]["attack"]
+    assert clean["lost_db"] < clean["warn_over_db"] and abs(clean["before_master_db"]) < 0.1
+    assert not any(w.startswith("master: kick and snare lose") for w in free.report["warnings"])
+
+
+def test_the_audio_as_it_goes_into_the_master_is_carried(only_master, cache):
+    whole = render(three_parts(master={"lufs": -12}), SONG, cache=cache)
+    some = render(three_parts(master={"lufs": -12}), SONG, bars=(9, 11), cache=cache)
+    assert whole.into.shape == whole.mix.shape and whole.into.dtype == np.float32
+    assert np.array_equal(some.into, whole.into[whole.at(9):whole.at(11)])
+    assert part(whole, 9, 17) != pytest.approx(desk.loudness(whole.into[whole.at(9):whole.at(17)], RATE), abs=0.5)
+
+
 # ---------------------------------------------------------------- a device that listens to another track
 def make_room(key="voice"):
     how = devices.clear("voice_over_music")
@@ -731,3 +761,133 @@ def test_a_track_is_made_again_when_what_it_listens_to_changes(quick):
     got = render(later, SONG, cache=kept)
     assert got.report["made"] == 2
     assert bed_db(got.tracks["bed"], got.at, 9, 10) < bed_db(got.tracks["bed"], got.at, 5, 6) - 1.2
+
+
+# ---------------------------------------------------------------- the singer's key, refused before anything is made
+def sung(key="A minor", tune=True, **take):
+    tracks = [{"name": "voice", "part": "voice", "play": [{"take": [1, 5], "at": 5, **take}]}]
+    if tune:
+        tracks.append({"name": "hook", "sound": "standin.pad", "play": [{"tune": "hook", "from": 9, "to": 13}]})
+    return {"bpm": BPM, "bars": BARS, "key": key, "sections": sections(("drop", 1, 17)), "tracks": tracks}
+
+
+FACTS = {**SONG.facts(), "key": "A minor"}
+
+
+def test_a_tune_in_another_key_than_the_singers_takes_is_refused():
+    assert sc.check(sung(), FACTS) == []
+    wrong = sc.check(sung("D minor"), FACTS)
+    assert len(wrong) == 1 and "5 semitones" in wrong[0] and "D minor" in wrong[0] and "A minor" in wrong[0]
+    assert sc.check(sung("B minor", pitch=2), FACTS) == []              # the singer goes with the tune
+    assert sc.check(sung("D minor", tune=False), FACTS) == []           # no tune of the song played anew: nothing to clash
+    with pytest.raises(RenderError, match="5 semitones"):
+        render(sung("D minor"), SONG)
+
+
+def test_a_take_moved_more_than_two_semitones_needs_a_reason():
+    wrong = sc.check(sung(tune=False, pitch=3), FACTS)
+    assert len(wrong) == 1 and "+3 semitones" in wrong[0] and "why" in wrong[0]
+    assert sc.check(sung(tune=False, pitch=2), FACTS) == []
+
+
+def test_a_take_moved_far_with_a_reason_is_let_through():
+    assert sc.check(sung(tune=False, pitch=3, why="the singer asked for it"), FACTS) == []
+    on_the_track = sung(tune=False, pitch=-4)
+    on_the_track["tracks"][0]["why"] = "an octave double would not sit"
+    assert sc.check(on_the_track, FACTS) == []
+
+
+def test_a_quiet_lower_copy_beneath_the_singer_is_a_harmony_not_a_move():
+    both = sung()
+    both["tracks"].append({"name": "voice_low", "part": "voice", "level": -10, "play": [{"take": [1, 5], "at": 5, "pitch": -4}]})
+    assert sc.check(both, FACTS) == []
+    alone = {**both, "tracks": both["tracks"][1:]}                      # nothing above it: then it is the singer, moved
+    assert any("-4 semitones" in w for w in sc.check(alone, FACTS))
+
+
+def test_a_mix_that_stays_under_minus_11_names_the_bus_that_is_too_peaky(only_master, cache, monkeypatch):
+    buses = {"drums": {"tracks": ["kick"]}, "bed": {"tracks": ["pad"]}}
+    quiet = all_drop(master={"lufs": -8, "clip_db": 0}, buses=buses)
+    usual = devices.master_for
+    monkeypatch.setattr(devices, "master_for", lambda style: {**usual(style), "least_crest_db": 17.5})    # a floor that holds it down
+    got = render(quiet, SONG, cache=cache)
+    assert got.report["master"]["lufs"] < -11
+    said = [w for w in got.report["warnings"] if "too peaky or too thin" in w]
+    spiky = max(got.report["buses"], key=lambda b: got.report["buses"][b]["peak_over_average_db"])
+    assert said and f"{spiky!r}" in said[0] and "-11" in said[0]
+    monkeypatch.setattr(devices, "master_for", lambda style: {**usual(style), "least_crest_db": 0})
+    loud = render(all_drop(master={"lufs": -9, "clip_db": 3}, buses=buses), SONG, cache=cache)
+    asked_quiet = render(all_drop(master={"lufs": -13}, buses=buses), SONG, cache=cache)
+    assert loud.report["master"]["lufs"] > -11
+    assert not any("too peaky or too thin" in w for r in (loud, asked_quiet) for w in r.report["warnings"])
+
+
+def test_the_master_reports_the_loss_of_the_scores_own_kick_snare_and_clap(only_master, cache):
+    got = render(all_drop(master={"lufs": -8, "clip_db": 3}), SONG, cache=cache)
+    m = got.report["master"]
+    assert m["attack_lost_on"] == "the hits named"
+    assert m["attack_lost_db"] == pytest.approx(m["attack"]["in_master_db"], abs=0.02)          # one function, the same hits
+
+
+# ---------------------------------------------------------------- memory
+def test_returns_run_one_at_a_time_and_let_go_of_what_was_sent():
+    """A return holds several copies of what it hears: two at once, or a send kept after it, is what filled the memory."""
+    clock = Clock(BPM, RATE)
+    total = RATE * 20
+    noise = np.random.default_rng(1).standard_normal((total, 2)).astype(np.float32) * 0.1
+
+    def traced(kinds):
+        sends = {(kind, ()): noise.copy() for kind in kinds}
+        tracemalloc.start()
+        out = desk.returns(sends, clock, total)
+        peak = tracemalloc.get_traced_memory()[1]
+        tracemalloc.stop()
+        assert not sends
+        return out, peak
+
+    alone = [traced([kind]) for kind in ("room", "hall", "echo")]
+    together, peak = traced(["room", "hall", "echo"])
+    assert np.array_equal(together, alone[0][0] + alone[1][0] + alone[2][0])
+    assert peak < 1.25 * max(p for _, p in alone)
+
+
+TWENTY = """
+import copy, importlib.util, resource, sys
+spec = importlib.util.spec_from_file_location("t", sys.argv[1])
+t = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(t)
+t.reg.sounds()
+for sound in t.SOUNDS:
+    t.reg._SOUNDS[sound.name] = sound
+s = t.score()
+for i in range(15):
+    more = copy.deepcopy(s["tracks"][i % 4])
+    more |= {"name": f"{more['name']}{i}", "level": -12, "sends": {"room": -12, "hall": -12, "echo": -12}}
+    s["tracks"].append(more)
+before = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+got = t.render(s, t.SONG, cache=t.Cache(budget=0), workers=1)
+print(len(s["tracks"]), (resource.getrusage(resource.RUSAGE_SELF).ru_maxrss - before) * 1024 / got.at(t.BARS + 1))
+"""
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="ru_maxrss is read as kilobytes, as Linux gives it")
+def test_a_twenty_track_render_stays_under_its_memory_limit():
+    """The limit: 750 bytes of memory for each frame of the remix, on top of what the imports hold (measured 580 on this
+    score). Every track here plays all the way and sends to all three returns, which no song's score does: a real one
+    holds about half as much a frame."""
+    ran = subprocess.run([sys.executable, "-c", TWENTY, __file__], capture_output=True, text=True, timeout=600,
+                         env=os.environ | {"DJAI_PRODUCER_CACHE": "off", "PYTHONPATH": os.pathsep.join(sys.path)})
+    assert ran.returncode == 0, ran.stderr[-2000:]
+    tracks, a_frame = ran.stdout.split()
+    assert int(tracks) == 20
+    assert float(a_frame) < 750
+
+
+def test_a_long_remix_is_made_by_fewer_processes_so_that_they_fit_in_memory():
+    """Each process holds a whole part: three of them on a remix of five and a half minutes went over 5 GB."""
+    four_minutes, long_one = 240 * RATE, 338 * RATE
+    assert renderer._side(18, four_minutes, RATE, None, 4) == 3
+    assert renderer._side(16, long_one, RATE, None, 4) == 2
+    assert renderer._side(2, RATE * 30, RATE, None, 4) == 1           # a small job is made in this process
+    assert renderer._side(16, long_one, RATE, 3, 4) == 3              # asked for: as asked
+    assert renderer._side(16, long_one, RATE, 8, 4) == 3

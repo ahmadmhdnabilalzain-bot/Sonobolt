@@ -74,6 +74,22 @@ def _sounds() -> str:
     return (hits.compact(listed) if hits else listed) + ("\n\n" + instruments.GUIDE if instruments else "")
 
 
+def _hook_on_instrument(material) -> str:
+    """The recorded instruments that could carry the sung hook (``instrument_fit.sung``), where the song's instrument has no
+    figure of its own; "" otherwise. How the play is written is in the score's manual."""
+    fit = optional("instrument_fit")
+    if not hasattr(fit, "sung") or fit.facts(material) is not None:
+        return ""
+    got = fit.sung(material)
+    rows = [f"- {c['sound']} (\"octave\": {c['octave']}{', values ' + json.dumps(c['values']) if c.get('values') else ''}): "
+            f"{c['reason']}; allows {c['ornaments']}" for c in got["candidates"]]
+    if not rows:
+        return ""
+    refused = "; ".join(f"{sound} ({why})" for sound, why in got["refused"])
+    return "\n".join(["THE SUNG HOOK ON A REAL INSTRUMENT (the song's instrument has no figure of its own; you choose one, or "
+                      "none)", *rows, *([f"Refused: {refused}"] if refused else [])])
+
+
 def _setting(name: str, p) -> str:
     """A device's setting in a few characters: its range or choices, the usual value in brackets."""
     if hasattr(p, "low"):
@@ -144,6 +160,14 @@ def _example(wanted: list[str]) -> str:
     return said + (f"\nOf its sounds these are not on this machine, so take others from the list: {', '.join(away)}" if away else "")
 
 
+def _score_manual() -> str:
+    said = (score.__doc__ or "").strip()
+    if getattr(optional("doubling"), "expand", None):      # offered only where it can be written out
+        said += ("\n* A take of the song's instrument that lies under the drums in a drop: add \"double\": \"band\" to its "
+                 "track (a recorded hook under the drums is better doubled than turned up far).")
+    return said
+
+
 def blocks(task: str, material, *, style: str = "any", protocol: str, heard: str = "", order: bool = False) -> list[tuple[str, str]]:
     """The cached part, block by block, in the order he reads it. ``heard``: what the ears said about the original. ``order``:
     the owner's working order (the rules for the whole song, the fifty steps, the song's lines by number)."""
@@ -153,9 +177,10 @@ def blocks(task: str, material, *, style: str = "any", protocol: str, heard: str
         effects = ("ON A TRACK of yours an effect is {\"fx\": [{\"kind\": ..., \"at\": remix bar, \"beats\": how long, settings}]}; \"mix bar\" below "
                    "means remix bar.\n" + effects)
     rules, steps, lines = (working_order.RULES, working_order.block(), working_order.lines_block(material)) if order else ("", "", "")
-    out = [("who you are", WHO), ("how to think", THINK), ("the whole song first", rules), ("the fifty steps", steps), ("the answer", protocol), ("the score", (score.__doc__ or "").strip()),
+    finished = working_order.FINISHED if order else ""
+    out = [("who you are", WHO), ("how to think", THINK), ("the whole song first", rules), ("the finished record", finished), ("the fifty steps", steps), ("the answer", protocol), ("the score", _score_manual()),
            ("the sounds", _sounds()), ("the effects", effects), ("the devices", _devices(ranked)), ("the styles", styles),
-           ("the song", "THE SONG\n" + material.text()), ("the lines of the song", lines), ("what was heard", heard), ("how the styles fit", fits),
+           ("the song", "THE SONG\n" + material.text()), ("the lines of the song", lines), ("the hook on an instrument", _hook_on_instrument(material)), ("what was heard", heard), ("how the styles fit", fits),
            ("an example score", _example(ranked)),
            ("your task", f"YOUR TASK\n{task}" + (f"\nThe style is {style}." if style != "any" else ""))]
     return [(name, body) for name, body in out if body]

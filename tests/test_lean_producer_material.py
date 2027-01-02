@@ -190,3 +190,51 @@ def test_material_stands_on_the_corrected_grid(tmp_path):
     folder = write_folder(tmp_path / "6", np.zeros_like(drums), np.zeros_like(drums), np.zeros_like(drums), drums, no="6")
     song, grid = material.song_of(folder)
     assert grid["applied"] and (song.beat0 - BEAT0) / RATE * 1000 == pytest.approx(9, abs=2.5)
+
+
+def test_words_that_were_never_read_say_not_read_never_an_empty_list(loaded, tmp_path):
+    bare = replace(loaded, folder=tmp_path, words=[])                         # a folder with no transcription in it
+    assert "no transcription" in bare.not_read["words"]
+    assert bare.words_between(1, 9).startswith("words: not read (no transcription") and "[" not in bare.words_between(1, 9)
+    assert "words: not read (no transcription" in bare.text()
+    assert "not read" not in loaded.words_between(1, 9) and '"one"' in loaded.words_between(1, 9) and "words" not in loaded.not_read
+
+
+def test_a_transcription_that_heard_nothing_under_a_singing_voice_is_not_read_either(loaded):
+    deaf = replace(loaded, words=[])                                          # its folder does hold a transcription
+    assert "heard none" in deaf.not_read["words"] and "not read" in deaf.words_between(1, 9)
+    nobody = replace(loaded, words=[], phrases=[])
+    assert "words" not in nobody.not_read and "nobody sings" in nobody.words_between(1, 9)
+    assert loaded.words_between(3, 4) == "words: none sung in these bars"
+
+
+def test_a_sung_line_that_could_not_be_read_is_said(loaded):
+    mute = replace(loaded, tunes={k: v for k, v in loaded.tunes.items() if not k.startswith("sung")})
+    assert "sung" in mute.not_read and "sung: not read" in mute.text() and "sung: not read" not in loaded.text()
+
+
+def test_a_grid_that_was_left_alone_says_not_corrected_and_a_large_shift_asks_for_a_look(loaded):
+    left = replace(loaded, grid={"applied": False, "why": "the hits scatter by 30 ms", "hits": 183, "by": "drums", "shift_ms": -22.7})
+    row = next(r for r in left.text().splitlines() if "grid" in r)
+    assert "grid not corrected" in row and "scatter" in row and "by hand" in row
+    small = replace(loaded, grid={"applied": True, "shift_ms": 8.1, "hits": 175, "by": "kicks", "spread_ms": 7.6})
+    assert "by hand" not in next(r for r in small.text().splitlines() if "grid" in r)
+
+
+def test_every_take_the_material_offers_says_what_old_drums_it_holds(loaded, monkeypatch):
+    assert loaded.take_drums("voice", 1, 3)["state"] == "ok" and loaded.clean_take("voice", 1, 3) == (1, 3)
+    assert "old drums" not in loaded.text()                      # made tones over made clicks: nothing leaked
+    dirty = {"state": "fault", "share": 0.07, "quiet_share": None, "under_db": -12.0, "hits_per_bar": 3.5}
+    monkeypatch.setattr(material.take_clean, "take_drums", lambda m, part, a, b, highpass=None: dirty)
+    dirtied = replace(loaded)                                    # a fresh one: what was measured is kept per material
+    said = dirtied.text().splitlines()
+    loops = [r for r in said if r.startswith("    from ")]
+    assert loops and all("OLD DRUMS 7% (3.5 hits a bar): do not take" in r for r in loops)
+    assert dirtied.clean_take("voice", 1, 3) is None
+
+
+def test_a_take_that_is_clean_only_without_its_lows_says_so(loaded, monkeypatch):
+    dirty = {"state": "fault", "share": 0.07, "quiet_share": None, "under_db": -12.0, "hits_per_bar": 3.5}
+    monkeypatch.setattr(material.take_clean, "take_drums",
+                        lambda m, part, a, b, highpass=None: dict(dirty, state="ok") if highpass else dirty)
+    assert "clean with {\"kind\": \"eq\", \"highpass\": 250}" in replace(loaded).text()

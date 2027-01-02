@@ -8,7 +8,7 @@ from djai.lean.producer import devices, styles
     ("kick.punch", "kick", "kick"), ("clap.tight", "snare", "clap"), ("hat.open", "hats", "hats"), ("perc.doum", "percussion", "hand_percussion"),
     ("bass.festival", "bass", "bass"), ("bass.808", "bass", "808"), ("pad.warm", "chords", "pad"), ("keys.piano", "chords", "keys"),
     ("piano.house", "chords", "keys"), ("stab.saw", "chords", "chords"), ("pluck.festival", "lead", "pluck"),
-    ("zither.qanun", "lead", "oriental_lead"), ("string.oud", "lead", "oriental_lead"), ("lead.supersaw", "lead", "lead"),
+    ("zither.qanun", "lead", "oriental_lead"), ("synth.pluck_wood", "lead", "oriental_lead"), ("lead.supersaw", "lead", "lead"),
     ("pad.dark", "texture", "pad"),
 ])
 def test_every_sound_is_one_element(sound, role, element):
@@ -19,6 +19,12 @@ def test_the_song_s_own_parts_are_never_finished_but_the_voice():
     for part, role in (("melody", "lead"), ("music", "song"), ("bass", "bass")):
         assert styles.element_of({"part": part}, role) is None
     assert styles.element_of({"part": "voice"}, "voice") == "voice"
+
+
+def test_a_doubling_under_a_take_stays_as_dry_as_the_take():
+    """A layer that doubles the recording moves with it: no room or throw of its own after the take ends."""
+    track = {"sound": "zither.qanun", "play": [{"under": "melody", "song": [3, 5], "from": 1, "to": 5}]}
+    assert styles.element_of(track, "lead") is None
 
 
 def test_a_style_takes_the_finishes_it_lists_and_no_other(monkeypatch, tmp_path):

@@ -124,3 +124,106 @@ Afro house clip is over their 90th percentile, and their peak over average is 10
   takes a made kick that passes.
 - Not mine to mend: the checks' `kick_sound` refuses the third where a loud section's chord lacks it, and can then want a
   note outside 50 to 65 Hz that it refuses too.
+
+### The drum listening tests are withdrawn (the lead, test three)
+
+**No listening verdict on drums counts, test two included.** Run again, the listener picked new kits over released beats
+4 of 18 and the known bad first kits 5 of 18, so it cannot tell them apart (and in another format it chose the second clip
+86 of 96). "Club passed, house and Afro failed" is withdrawn both ways. **These kits have not been heard by anyone who can
+judge; the owner's ear on the next remix is the first real verdict.** The numbers lead, against several released beats.
+
+The released drums with bass of `remix-parts.json` (two remixes, four passages): 125 to 315 Hz -6.9 to -3.3 dB, 315 to 630
+Hz -14.9 to -10.8, 6.3 to 8 kHz -22.4 to -9.0 (the lead's figures for the remix of 66: -16.5 and -25.8). Now:
+
+| Clip under song 66 | 125-315 | 315-630 | 6.3-8k | peak/avg |
+| --- | --- | --- | --- | --- |
+| club before (`drum_clips --styles club_before`) | -7.4 | -19.3 | -28.9 | 11.6 |
+| club | -7.4 | -19.3 | -24.6 | 12.2 |
+| house | -6.5 | -17.3 | -22.3 | 13.5 |
+| afro_house | -6.4 | -17.1 | -22.2 | 12.6 |
+
+Club is no longer frozen and got the same top lift as the others. House and Afro house are back on the reese (the rounder
+bass had emptied 315 to 630 Hz). 315 to 630 Hz is still under the released passages' lowest, most in club.
+
+### The kick note, one rule (`kick_choice.note_for`, `judge_note`, `kick_range`)
+
+38 to 66 Hz. The kick takes the note of the home chord (root, third or fifth) nearest 54 Hz, in every style (the lead's
+ruling: five released kick bodies at 47 to 60). The one Afro house example is steady at 38 to 39 Hz, but in its bass part:
+the kick's tail or a held bass note, not known, so it moves nothing until a second source says so. Each style's
+range only says what is worth a look, as does a third a loud chord does not hold. Under song 66 (G minor) the club kick is
+Bb at 58 again, not G at 49, with the click and the held body, in Afro house too. `checks.kick_sound` still refuses that
+Bb (its own rule, and bar 80's chord lacks the third).
+
+The home chord is read as `checks.kick_sound` reads it: the song's chords when the remix keeps the song's key, else the
+key. The `chords=` of a score stand in its drops only (the craft builder got F as the home chord of song 66 from the one
+written before a 37-bar gap); they are now only what a third is held against.
+
+A bass line with level moves at later bars is tried at the level it has in the bars tried, not refused (craft, on the
+writer's new section levels); a written line is judged at its own level. The bass writer owns that level: on a written line
+the chooser only reports what it finds, with no level or ducking to set (the lead's proposal).
+
+For a score with `"bass_line": true` the chooser now says that those tracks set their own level and ducking, instead of
+giving a level to write.
+
+No clip or limiter is written into a beat score any more (the devices builder measured the 3 dB drum bus clip taking 3 dB
+of attack). Figures of the clips (no chain), after, beside the released drums-with-bass passages (`remix-parts.json`):
+
+| | 125-315 | 315-630 | 6.3-8k | peak/avg |
+| --- | --- | --- | --- | --- |
+| released, four passages | -6.9 to -3.3 | -14.9 to -10.8 | -22.4 to -9.0 | |
+| club before -> after | -8.2 | -19.7 -> -19.8 | -28.3 -> -24.0 | 12.6 |
+| house, rounder bass -> now | -7.9 -> -7.5 | -23.6 -> -17.2 | -23.2 -> -22.1 | 14.3 |
+| Afro house, rounder bass -> now | -7.5 -> -7.5 | -22.9 -> -16.6 | -23.1 -> -21.3 | 13.2 |
+
+315 to 630 Hz is still below the released passages in all three (most in club), and 125 to 315 a little.
+
+## The kick's low middle (1 January 2027)
+
+Instruments found a lead at +4 dB only as loud as the drums above 150 Hz, and the kick's body the
+cause. Measured on each kick's first 120 ms, as energy under the weight:
+
+| | 150-500 under 40-120 Hz | 120-500 under 20-120 Hz |
+| --- | --- | --- |
+| one released remix kick (n=1, 16 hits) | not split this way | -8.0 |
+| acoustic bass drum recordings (n=3) | median -14.3 (-16.5 to -13.1) | median -12.2 (-13.2 to -11.4) |
+| the fetched kick files, mostly synthesised (n=16) | median -8.1 (-27.6 to 1.6) | |
+| our kit kicks before (G minor, 128) | -7.2 to -9.3 | -4.5 to -7.0 |
+| our kit kicks now | -10.2 to -10.7 | -7.1 to -8.0 |
+
+- `dip_db` on the kit kicks: a switch, a bell at 260 Hz (q 0.8) put in before the click. **It stands at 0 in every style
+  (the lead's ruling): released range not known, n=1.** "Our kit kicks now" above is with club 2.5, house 2, afro 1.5,
+  amapiano 6, reggaeton 4.5, khaleeji 3, as measured; as shipped they are the "before" row.
+- With those values, in an 8-bar beat under song 66, the drums above 150 Hz fell only 0.6 dB (club), 0.4 (house) and 1.9
+  (amapiano), and 315 to 630 Hz, where the beats are already thin, lost 0.3 to 0.9 dB.
+- In other released remixes the splitter puts the kick's lows into the bass part, so no range can be read there (lead).
+  The rule is now: a lead at least 3 dB over the drums from 500 Hz up.
+- Not measured: lead against drums on songs 99 and 100. Nobody has heard these kicks.
+
+## Mono and stray peaks (1 January 2027, house style and production on song 99)
+
+**Mono.** Every drum sound measured by third octaves, 50 Hz to 12.8 kHz, stereo against (L+R)/2. Over 1 dB were: every kit
+hat, open hat, shaker, ride and percussion (2 to 2.7 dB above 5 kHz: the second take widening the tops), some kit claps
+(1.3 to 1.7), most recorded hand percussion (up to 12 dB: spaced microphones), the Latin percussion (up to 12) and the
+made hats, rides and tambourine (1.1 to 3.6: two noises side by side).
+
+- `drum_maker.mono_safe`: in a third that cancels, the quieter channel is drawn toward the louder one until it loses no
+  more than 0.7 dB; the rest is not touched, the level as a whole is kept and no new highest sample is made. Called by the
+  kits (on what they make; their recordings go in as published), the made hats, rides, bright shaker and tambourine, the
+  recorded hits and the Latin percussion. `latin.timbale_high` takes its left channel instead: a cure brought the right
+  one's late ring 30 ms ahead of the stick. Recorded hi-hats now end a stroke when the next one starts, as the kits do
+  (ringing strokes of one open hat summed to +3.4 dBFS once the two microphones agreed).
+- One left: `shaker.soft` reads 1.0 dB at 1 kHz; curing it broke its forward and back strokes.
+- Kits: level within 0.1 dB, first 10 ms within 0.6 dB. Made and Latin: level within 0.6, first 10 ms within 0.9.
+- Recorded hits keep every file at the same peak, so their level moved by up to 1.7 dB (`hit.ride`) and the first 10 ms by
+  up to 1.8, but for `hit.frame_small` (+6.4: it now strikes on its beat), `hit.bongo_high` (-3.0) and `hit.cowbell` (-1.7).
+
+**Peaks.** No stray sample in the made claps: their noise bursts all stood 18 to 21 dB over their own first 100 ms (kit
+claps 12 to 19, snares 7 to 15), `clap.house` 19. `hit.clap_solo` did have one (6.7 dB over everything around it).
+
+- `drum_maker.tame`: tips more than 15 dB over the hit's first 100 ms are rounded, both channels alike, and the level is
+  kept. On every made, kit and recorded clap and snare, and hit by hit on `rack.clap_stack`.
+- **One loudness for claps** (the lead's ruling): every clap, made, recorded, kit and rack, reads -12 LUFS (BS.1770
+  filters) over its first 100 ms at full velocity, so one can be swapped for another. Before, at velocity 0.8: recorded
+  -9 to -23, kits -11 to -17, made -15 to -16.5 (the made ones were not louder than the recorded, as first written here).
+  Made claps no longer peak at -3 dBFS; snares and every other drum are as before.
+- Nobody has heard any of it.

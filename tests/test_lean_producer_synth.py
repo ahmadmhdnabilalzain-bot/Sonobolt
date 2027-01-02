@@ -21,9 +21,9 @@ RATE = 44100
 SOUNDS = {n: s for n, s in sorted(sound_registry.sounds().items()) if s.make.__module__.endswith("sounds_synth")}
 NAMES = list(SOUNDS)
 ASKED = {"lead.supersaw", "chords.supersaw", "lead.rave", "pluck.festival", "pluck.deep", "keys.organ", "keys.piano", "keys.epiano", "bell.fm",
-         "mallet.made_marimba", "mallet.made_kalimba", "pad.warm", "pad.moving", "pad.dark", "stab.brass", "stab.noise", "lead.flute", "lead.ney",
-         "string.oud", "string.qanun", "string.guitar", "lead.vocal",
-         "lead.pluck", "stab.saw", "buzuq.risha", "mizmar.reed"}
+         "mallet.made_marimba", "mallet.made_kalimba", "pad.warm", "pad.moving", "pad.dark", "stab.brass", "stab.noise", "lead.flute", "synth.pipe_airy",
+         "synth.pluck_wood", "synth.pluck_bright", "string.guitar", "lead.vocal",
+         "lead.pluck", "stab.saw", "synth.pluck_metal", "synth.reed_loud"}
 STILL = {"movement": 0.0, "detune": 0.0, "glide": 0.0, "width": 0.0}          # one pitch, as narrow as the sound goes
 RATIOS = {"bell.fm": np.abs(1 + 3.5 * np.arange(-4, 6)), "mallet.made_marimba": np.array([1, 3.99, 9.9]),
           "mallet.made_kalimba": np.array([1, 2, 6.27, 17.55])}
@@ -250,7 +250,7 @@ def test_no_events_make_no_sound():
 def test_a_score_takes_these_sounds():
     from djai.lean.producer import score
     one = {"bpm": 124, "bars": 16, "sections": [{"name": "a", "kind": "drop", "from": 1, "to": 17, "energy": 0.9}],
-           "tracks": [{"name": "hook", "sound": "lead.ney", "values": {"breath": 0.8, "glide": 0.1},
+           "tracks": [{"name": "hook", "sound": "synth.pipe_airy", "values": {"breath": 0.8, "glide": 0.1},
                        "play": [{"notes": [[1, 1, 4, "E4-50"], [1, 5, 4, "F4"]], "bars": 1, "from": 1, "to": 17}]}]}
     assert score.check(one) == []
 

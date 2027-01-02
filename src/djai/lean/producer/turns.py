@@ -1,6 +1,6 @@
 """Turns (DJAI-683): a small mark at every border between two sections that has none, not only before a drop.
 
-``turns`` gives each border one small means that fits its way: up into a bigger section, down into a smaller one, out of a
+``turns`` also gives the bars where the bass leaves for one bar, and gives each border one small means that fits its way: up into a bigger section, down into a smaller one, out of a
 drop. The means: a drummer's fill, a falling sweep, a reverse hit, an echo on the last sung word, one beat left empty. No two
 borders in a row get the same, and none sounds over a sung word. A build into its drop keeps the build.
 ``bare_borders`` names the borders of a score that have nothing.
@@ -36,6 +36,23 @@ def _word_end(sung: list, at: float) -> float | None:
     """Where the phrase ends that an echo could hang on: within a bar before the border, and nobody starts right after."""
     ends = [y for _, y in sung if at - 1 - 1e-6 <= y <= at + 1e-6]
     return max(ends) if ends and _clear(sung, at, at + 0.5) else None
+
+
+def _bass_out(sections: list[dict], sung: list) -> list[int]:
+    """The bars where the bass leaves for one bar, as released remixes do: the 8th bar of a drop of 16 bars or more (between
+    its two halves), and every 32nd bar of a stretch of singing that long."""
+    bars = [int(s["from"]) + 7 for s in sections if s["kind"] == "drop" and s["to"] - s["from"] >= 16]
+    stretches: list[list[float]] = []
+    for a, b in sung:
+        if stretches and a - stretches[-1][1] < 2:
+            stretches[-1][1] = max(stretches[-1][1], b)
+        else:
+            stretches.append([a, b])
+    for a, b in stretches:
+        for bar in range(int(a) + 31, int(b), 32):
+            if not any(s["kind"] in ("drop", "build") and s["from"] <= bar < s["to"] for s in sections):
+                bars.append(bar)
+    return sorted(set(bars))
 
 
 def turns(sections: list[dict], sung: list | None = None, style: str = "club", seed: int = 0,
@@ -74,7 +91,10 @@ def turns(sections: list[dict], sung: list | None = None, style: str = "club", s
             fx.append({"kind": "silence", "from": at - 0.25, "to": at, "but": list(keep)})
         plan.append({**row, "means": means})
         before = means
-    return {"tracks": list(drums.values()), "fx": fx, "voice_fx": voice_fx, "turns": plan}
+    out = _bass_out(sections, sung)
+    highpass = [p for bar in out for p in ([bar, 20], [bar, 250, "hold"], [bar + 1, 20, "hold"])]
+    return {"tracks": list(drums.values()), "fx": fx, "voice_fx": voice_fx, "turns": plan, "bass_out": out,
+            "bass_highpass": highpass}
 
 
 def bare_borders(score: dict) -> list[str]:
