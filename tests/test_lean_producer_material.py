@@ -277,3 +277,16 @@ def test_the_two_hooks_are_shown_side_by_side_and_said_to_differ(loaded):
     assert near.hooks["same"] is True and "the same places" in near.text()
     sung_once = replace(song, lyrics={"by": "words", "lines": [{"text": "a", "places": [[3, 4]]}]}, tunes={})
     assert sung_once.hooks == {"words": None, "melody": None, "same": None} and "two hooks" not in sung_once.text()
+
+
+def test_hook_means_one_thing_for_what_is_chopped_and_one_for_what_an_instrument_plays(loaded):
+    lyrics = {"by": "words", "lines": [{"text": "b", "places": [[5, 6.5], [13, 14.2]]}]}
+    melody = tunes.Tune({"bars": 2, "from": 1, "where": [1, 3], "notes": [], "sure": 0.8, "basis": "", "part": "voice"})
+    song = replace(loaded, lyrics=lyrics, tunes={"sung": melody})
+    assert song.hook_places("chop") == [(5, 6.5), (13, 14.2)]                   # the most sung line: what people sing along to
+    assert song.hook_places("instrument") == [(1, 3), (3, 5)]                   # the strongest melody
+    no_words = replace(song, lyrics={"by": "sound", "lines": []})
+    assert no_words.hook_places("chop") == [(1, 3), (3, 5)]                     # no line repeats: chops from the melody too
+    assert replace(no_words, tunes={}).hook_places("chop") == []
+    with pytest.raises(ValueError):
+        song.hook_places("drums")
