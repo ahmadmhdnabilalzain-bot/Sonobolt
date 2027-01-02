@@ -11,7 +11,9 @@ call was made, no call to the ears, nothing was spent, nothing has been accepted
 - The brief carries the **fifty steps** as number, name and state (2,100 characters); `step` gives one with its tool and check.
   Every score says `did`, `out` or `ask` for each; `out/steps.md` is the account.
 - The run, not the model, puts the questions of **steps 1, 4 and 50** to the person (`out/questions.md`, `result.json` `ask`)
-  and goes on: it publishes nothing. `--rights` and `--source` answer the first two beforehand.
+  and goes on: it publishes nothing. `--rights` and `--source` answer the first two beforehand: on the platform the customer's
+  upload declares the rights and the upload record is the source, so neither needs the owner. Step 50 is addressed to whoever
+  receives the remix, is not waited for, and is left out where nothing is delivered.
 - A score that breaks a rule of its style (`style_rules.faults`, forms included) is said back in the rule's words and **never
   rendered**. These have an allowance of their own (4); when it is used up the run ends with nothing handed over. Lyric lines
   heard are counted again in the score itself (`lyrics_kept`).

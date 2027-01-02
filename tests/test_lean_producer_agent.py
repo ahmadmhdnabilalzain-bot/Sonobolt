@@ -2342,3 +2342,10 @@ def test_a_run_apart_uses_his_tools_in_a_process_of_their_own(tmp_path, monkeypa
                   hand_in(remix(name="his"), content=True))
     agent.make("remix it", tmp_path / "07", tmp_path / "out", model, order=False, apart=True)
     assert used == [True] and "TOOL tune" in model.asked[1][1] and "tools" in stages
+
+
+def test_a_person_is_asked_to_listen_only_where_there_is_something_to_deliver(tmp_path, keys):
+    faulty = hand_in(remix_sung(name="bad", faults=[(9, "muddy")]), content=True, steps=all_steps())
+    made, _, _ = ordered(tmp_path, planned(), faulty, faulty, faulty)
+    assert not made["done"] and [n for n, _ in made["ask"]] == [1, 4]
+    assert "before you use it" in working_order.QUESTIONS[50][0] and "does not wait" in working_order.QUESTIONS[50][1]
