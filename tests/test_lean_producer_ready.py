@@ -16,7 +16,7 @@ class Machine(ready.Machine):
 
     def __init__(self, **changes):
         self.have = {"free_gb": 12.0, "cores": 4, "disk_gb": 100.0, "which": lambda name: f"/usr/bin/{name}", "surge": "", "packs": [],
-                     "weights": "", "model": ("ok", "the model answered"), "ears": ("ok", "the listening service answered"), **changes}
+                     "weights": "", "model": ("ok", "the model answered", 0.0), "ears": ("ok", "the listening service answered", 0.0), **changes}
 
     def free_gb(self):
         return self.have["free_gb"]
@@ -75,7 +75,7 @@ def test_with_everything_there_no_line_is_missing_and_each_is_one_sentence(tmp_p
     assert all("\n" not in x.text and x.text.endswith(".") for x in lines), [x.text for x in lines]
     assert not any(x.name == "listening model" for x in lines)                              # not asked for without --hear
     said = ready.said(lines)
-    assert "ok" in said and "Ready." in said
+    assert "ok" in said and said.endswith("Ready. This check was free.")
 
 
 @pytest.mark.parametrize("gone, words", [("drums.npy", "drums.npy"), ("instrumental.npy", "instrumental.npy"), ("song.json", "song.json")])
@@ -85,10 +85,11 @@ def test_a_file_the_chain_reads_is_missing(tmp_path, gone, words):
     assert any(words in x and "booth.deck" in x for x in missing(checked(tmp_path, folder)))
 
 
-def test_a_broken_array_is_as_missing(tmp_path):
+@pytest.mark.parametrize("left", [b"not an array", b""])                  # a killed build can leave a file empty
+def test_a_broken_array_is_as_missing(tmp_path, left):
     folder = song(tmp_path)
-    (folder / "bass.npy").write_bytes(b"not an array")
-    assert any("bass.npy" in x for x in missing(checked(tmp_path, folder)))
+    (folder / "bass.npy").write_bytes(left)
+    assert any("has broken bass.npy" in x for x in missing(checked(tmp_path, folder)))
 
 
 def test_no_folder_says_how_to_build_one(tmp_path):
@@ -118,7 +119,7 @@ def test_the_output_may_not_lie_in_the_checkout_and_must_be_writable(tmp_path):
     ({"disk_gb": 2.0}, "disk"), ({"free_gb": 5.0}, "memory"), ({"which": lambda name: None}, "ffmpeg"),
     ({"surge": "Surge XT is not installed: lead.club is missing"}, "Surge"),
     ({"packs": ["inst_qanun"]}, "inst_qanun"), ({"weights": "the tempo reader's weights are not here"}, "weights"),
-    ({"model": ("missing", "the key was refused (401)")}, "401")])
+    ({"model": ("missing", "the key was refused (401)", 0.0)}, "401")])
 def test_each_thing_of_the_machine_that_is_missing_is_named(tmp_path, machine, word):
     assert any(word in x for x in missing(checked(tmp_path, machine=Machine(**machine)))), word
 
@@ -129,7 +130,7 @@ def test_the_model_must_be_named_and_the_api_door_needs_its_key(tmp_path):
 
 
 def test_the_ears_are_asked_only_with_hear(tmp_path):
-    refused = Machine(ears=("missing", "the listening service refused the key (403)"))
+    refused = Machine(ears=("missing", "the listening service refused the key (403)", 0.0))
     assert not missing(checked(tmp_path, machine=refused))
     named = {**ENV, "DJAI_LISTENER": "qwen"}
     assert any("403" in x for x in missing(checked(tmp_path / "b", machine=refused, env=named, hear=True)))
@@ -188,7 +189,7 @@ def test_the_thinking_model_is_asked_for_its_listing_only(raised, state, word):
         return SimpleNamespace(models=SimpleNamespace(retrieve=retrieve))
 
     got = ready.Machine(api=client).model(ENV)
-    assert got[0] == state and word in got[1] and asked == ["model-x"]
+    assert got[0] == state and word in got[1] and got[2] == 0.0 and asked == ["model-x"]               # a listing: free
 
 
 def test_the_client_door_is_asked_the_smallest_question():
@@ -196,10 +197,10 @@ def test_the_client_door_is_asked_the_smallest_question():
 
     def command(cmd, **kw):
         asked.append((cmd, kw["input"]))
-        return SimpleNamespace(stdout=json.dumps({"result": "OK", "modelUsage": {"model-x": {}}}), stderr="")
+        return SimpleNamespace(stdout=json.dumps({"result": "OK", "modelUsage": {"model-x": {}}, "total_cost_usd": 0.0113}), stderr="")
 
     got = ready.Machine(command=command).model({ready.MODEL_ENV: "model-x", ready.VIA_ENV: "client"})
-    assert got[0] == "ok" and len(asked) == 1 and len(asked[0][1]) < 40 and "low" in asked[0][0]
+    assert got[0] == "ok" and len(asked) == 1 and len(asked[0][1]) < 40 and "low" in asked[0][0] and got[2] == 0.0113
     said = lambda cmd, **kw: SimpleNamespace(stdout=json.dumps({"is_error": True, "result": "Invalid API key · 401"}), stderr="")
     got = ready.Machine(command=said).model({ready.MODEL_ENV: "model-x"})
     assert got[0] == "missing" and "401" in got[1]
@@ -218,4 +219,23 @@ def test_the_listening_service_is_asked_for_its_models_only(monkeypatch, status,
     for name, value in env.items():
         monkeypatch.setenv(name, value)
     got = ready.Machine(get=get).ears(env)
-    assert got[0] == state and word in got[1] and asked == ["http://127.0.0.1:1/compatible-mode/v1/models"]
+    assert got[0] == state and word in got[1] and got[2] == 0.0 and asked == ["http://127.0.0.1:1/compatible-mode/v1/models"]
+
+
+@pytest.mark.parametrize("usd, said", [(0.0113, "This check cost about US$0.01."), (0.0, "This check was free."),
+                                       (None, "This check asked a paid question, and the door named no price.")])
+def test_the_last_line_says_what_the_check_cost(tmp_path, monkeypatch, usd, said):
+    for name, value in ENV.items():
+        monkeypatch.setenv(name, value)
+    args = SimpleNamespace(folder=song(tmp_path), out=tmp_path / "out", style="any", hear=False, cap_usd=5.0, ears_cap_usd=1.5,
+                           rights="mine", source="the owner's file")
+    machine = Machine(model=("ok", "the model answered", usd))
+    lines = ready.check(args.folder, args.out, rights="mine", source="s", machine=machine)
+    assert ready.said(lines).endswith("Ready. " + said)
+    assert ready.stops(args, machine=machine).usd == usd
+
+
+def test_the_memory_line_names_the_song_and_commit_the_figure_was_measured_on(tmp_path):
+    line = next(x for x in checked(tmp_path, machine=Machine(free_gb=5.0)) if x.name == "memory")
+    gb, song_no, commit = ready.MEASURED_PEAK
+    assert f"{gb:g} GB" in line.text and f"song {song_no}" in line.text and commit in line.text and ready.NEED_GB >= gb

@@ -66,6 +66,7 @@ INSTRUMENT_WORDS = (                               # what a sound of those famil
     ("mallet", "a marimba"), ("reed.oboe", "an oboe"), ("reed.sax", "a saxophone"), ("reed.chanter", "a bagpipe chanter"),
     ("wind.bamboo", "a bamboo flute"), ("wind", "a flute"), ("zither.qanun", "a qanun"), ("zither", "a zither"))
 MELODY_BARS = 8
+DROP_MELODY_BARS = 4                             # a melody sounding for less of a drop than this (or half a short one) is none
 LENGTH_S = 0.25                                  # how far a version's length may be from what its bars say
 NOTES_IN_KEY, TUNING_CENTS = 0.85, 25            # share of the new notes' time inside the singer's key; how far their tuning may be
 MELODY = ("hook", "sung", "riff", "verse")          # which of the played tunes counts as "the melody"
@@ -715,7 +716,7 @@ def drop_melody(score: dict) -> str:
 
     said = []
     for k, (a, b) in enumerate(_drops(score), 1):
-        players = []
+        players, sounding = [], []
         for track in score.get("tracks") or []:
             here = [p for p in track.get("play") or [] if _span(p)[0] < b and _span(p)[1] > a]
             card = sound_registry.sounds().get(track.get("sound", ""))
@@ -728,7 +729,13 @@ def drop_melody(score: dict) -> str:
                 players.append("the song's own recording")
             elif role == "lead" and "sound" in track and any(key in p for p in here for key in ("tune", "hook", "under", "notes")):
                 players.append(_instrument(track))
-        who = " and ".join(dict.fromkeys(players))
+            else:
+                continue
+            sounding += [(max(lo, a), min(hi, b)) for lo, hi in map(_span, here)]
+        covered, end = 0.0, a
+        for lo, hi in sorted(sounding):                          # bars of the drop with a melody, each counted once
+            covered, end = covered + max(0.0, hi - max(lo, end)), max(end, hi)
+        who = " and ".join(dict.fromkeys(players)) if covered >= min(DROP_MELODY_BARS, (b - a) / 2) else ""
         said.append(f"Drop {k}: {who}." if who else f"No melody in drop {k}.")
     return " ".join(said)
 

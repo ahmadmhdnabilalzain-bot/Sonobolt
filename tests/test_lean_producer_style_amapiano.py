@@ -7,6 +7,7 @@ nobody has heard it. Run as a script for the figures: ``python tests/test_lean_p
 import numpy as np
 import pytest
 
+from test_lean_producer_draft import recorded  # noqa: F401 (fixture)
 from djai.lean.generative.compose.events import Arrangement, Note
 from djai.lean.generative.compose.render import _Clock, _render_track
 from djai.lean.producer import score, sound_registry
@@ -203,7 +204,7 @@ def test_it_names_the_forms_the_draft_chooses_among_and_reads_whole():
     from djai.lean.producer import forms
 
     mine = styles.style("amapiano").forms
-    assert mine[0] == "verses held back"
+    assert mine[0] == "verses held back" and "built drops" not in mine        # that one never held a song (6 tried)
     assert {forms.form(n).drop for n in mine} == set(forms.IDEAS)          # the chooser can give a song any drop idea
     assert styles.problems("amapiano") == []
 
@@ -296,7 +297,9 @@ def test_the_soft_kick_of_a_log_drum_style_has_its_own_peaks_clipped():
 
     got = drafted("amapiano", mix=lambda *a: None)
     kick = next(t for t in got["score"]["tracks"] if t["name"] == "kick")
-    assert kick["strip"] == [{"kind": "clip", "relative": True, "ceiling_db": -4, "knee_db": 3}]
+    from djai.lean.producer import devices_presets
+
+    assert kick["strip"] == [devices_presets.SOFT_KICK_CLIP]
     assert any(c["what"] == "kick peaks" for c in got["choices"])
     house = drafted("house", mix=lambda *a: None)["score"]
     assert "strip" not in next(t for t in house["tracks"] if t["name"] == "kick")
@@ -331,3 +334,11 @@ def test_in_a_mix_in_of_16_bars_or_more_the_low_end_enters_at_its_ninth_bar(monk
     assert "bar 9" in first["why"] and "no bass" not in first["why"]
     per_bar = len(low[0]["notes"]) / (low[0]["to"] - low[0]["from"])
     assert 1 <= per_bar <= 2                                          # the thinnest pattern: enough to be a low end
+
+
+def test_the_shaker_takes_the_level_its_sound_asks_for(recorded):   # the shaker is a recording
+    from test_lean_producer_draft import drafted
+
+    got = drafted("amapiano", mix=lambda *a: None)
+    shaker = next(t for t in got["score"]["tracks"] if t["name"] == "shaker")
+    assert shaker["sound"] == "kit.amapiano_shaker" and shaker["level"] == -9      # the kit shaker is recorded 9 dB hot

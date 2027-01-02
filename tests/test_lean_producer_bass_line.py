@@ -742,13 +742,13 @@ def test_the_measuring_render_masters_in_two_rounds_and_puts_the_number_back(mon
 
 # ---- every 16 beats --------------------------------------------------------------------------------------------------
 
-def long_made(weak: tuple = (13, 17), by: float = 0.2):
+def long_made(weak: tuple = (13, 17), by: float = 0.2, amp: float = 0.12):
     """24 bars at 120 BPM: a kick on every beat and a held low note, ``by`` as loud in the remix bars ``weak``."""
     t = np.arange(24 * 2 * RATE) / RATE
     into = t % 0.5
     kick = 0.5 * np.sin(2 * np.pi * 60 * into) * np.exp(-into / 0.05)
     g = np.where((t >= (weak[0] - 1) * 2) & (t < (weak[1] - 1) * 2), by, 1.0)
-    bass = 0.12 * g * np.sin(2 * np.pi * 41 * t) * np.clip((into - 0.12) / 0.05, 0, 1)
+    bass = amp * g * np.sin(2 * np.pi * 41 * t) * np.clip((into - 0.12) / 0.05, 0, 1)
     stereo = lambda x: np.stack([x, x], 1).astype(np.float32)
     played = Played(stereo(kick + bass + 0.1 * np.sin(2 * np.pi * 1000 * t)))
     played.tracks = {"kick": stereo(kick), "bass line": stereo(bass), "bass line top": stereo(0 * bass)}
@@ -800,3 +800,59 @@ def test_a_stretch_the_bass_does_not_play_in_is_left_at_its_sections_level():
     out, _ = level_of(score, song, long_made(by=0.0))
     db = per_bar(out)
     assert max(db) == min(db)
+
+
+def test_sixteen_beats_are_read_on_the_render_made_at_the_sections_level():
+    song, score = long_score()
+
+    def behaved(score, material):                     # thin as the parts of the first render say, whole as it really plays
+        moves = next((t.get("moves", {}).get("level") for t in score["tracks"] if t["name"] == "bass line"), None)
+        if not moves:
+            return long_made(amp=0.03)
+        played, g = long_made(by=1.0, amp=0.03), np.float32(10 ** (moves[0][1] / 20))
+        out = Played(played.mix + (g - 1) * played.tracks["bass line"])
+        out.tracks = {**played.tracks, "bass line": g * played.tracks["bass line"]}
+        return out
+
+    flat = bass_line.written_out({**score, "bass_line": {"level": False}}, song)
+    out, said = bass_line.levelled(flat, song, behaved)
+    db = per_bar(out)
+    assert db[0] >= bass_line.CHECK_DB and max(db) == min(db) and not any("bars 13 to 16" in x for x in said)
+
+
+def test_a_section_without_a_kick_is_checked_on_a_second_render():
+    song, score = drop_score()
+    score["sections"] = [{"name": "b", "kind": "verse", "from": 1, "to": 5, "energy": 0.5},
+                         {"name": "rest", "kind": "outro", "from": 5, "to": 17, "energy": 0.2}]
+    score["tracks"] = [{"name": "voice", "part": "voice", "play": [{"take": [1, 5], "at": 1}]}]
+    t = np.arange(4 * 2 * RATE) / RATE
+    low, other = 0.15 * np.sin(2 * np.pi * 49 * t), 0.2 * np.sin(2 * np.pi * 1000 * t)
+    stereo = lambda x: np.stack([x, x], 1).astype(np.float32)
+
+    def halved(score, material):                      # the master gives back half of what the bass is turned
+        moves = next((t.get("moves", {}).get("level") for t in score["tracks"] if t["name"] == "bass line"), None)
+        db = moves[0][1] if moves else 0.0
+        out = Played(stereo(10 ** (0.5 * db / 20) * low + other))
+        out.tracks = {"bass line": stereo(10 ** (db / 20) * low), "bass line top": stereo(0 * low), "pad": stereo(other)}
+        return out
+
+    flat = bass_line.written_out({**score, "bass_line": {"level": False}}, song)
+    out, said = bass_line.levelled(flat, song, halved)
+    got = bass_line._whole_section(out, halved(out, song), 1, 5)
+    assert got <= bass_line.HEARD_DB + bass_line.SPARE_DB and levels(out)[1] == pytest.approx(-12.0, abs=0.1)
+    assert any("second render" in x for x in said)
+
+
+def test_four_bars_the_songs_bass_leaves_empty_hold_the_chords_roots_where_something_plays():
+    roots = [(0, 16, 36)]
+    song = Song([roots] * 4 + [[]] * 4 + [roots] * 4, key="C minor", chords=[[1.0, "Cm"], [5.0, "Fm"], [9.0, "Cm"]])
+    score = remix(song, bars=12)
+    tracks, said = bass_line.line(score, song)
+    grid = sounding(tracks[0], 12)
+    assert all(x is not None for x in grid) and set(grid[64:128]) == {5}
+    assert any("bars 5 to 8" in x for x in said)
+    score["tracks"] = [{"name": "kick", "sound": "kick.punch", "play": [{"pattern": "X...X...X...X...", "from": 1, "to": 5}]},
+                       {"name": "voice", "part": "voice", "play": [{"take": [1, 5], "at": 1}]},
+                       {"name": "kick 2", "sound": "kick.punch", "play": [{"pattern": "X...X...X...X...", "from": 9, "to": 13}]}]
+    grid = sounding(bass_line.line(score, song)[0][0], 12)
+    assert grid[64:128] == [None] * 64                    # nothing plays there: the rest stays a rest

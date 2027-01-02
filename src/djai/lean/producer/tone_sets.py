@@ -68,7 +68,7 @@ CHORDS = {
 # Where nothing of the recording plays in a drop, the middle is ours to fill. Measured on made drops of store songs 66 and 99
 # (third octaves outside the releases, limit 35): chords up, and a held sound that fills under them. House's chords are short
 # stabs with gaps between them, so they stand higher. The lead's usual strip widens it and then loses 1.2 to 1.3 dB in mono.
-ALONE_DB = {"house": 8.0}                                   # every other style: ALONE_DB_USUAL
+ALONE_DB = {"house": 8.0, "future_rave": 10.0}              # every other style: ALONE_DB_USUAL
 ALONE_DB_USUAL = 4.0
 FILLING_PADS = ("pad.atmos", "pad.moving", "strings.section")      # at 0 dB, where the pad is alone with the chords
 LEAD_WIDTH = {"club": 0.6}          # the strip "width" of a lead on the usual lead strip; club's sends are the louder

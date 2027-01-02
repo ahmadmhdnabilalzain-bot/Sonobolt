@@ -13,11 +13,12 @@ thinking model and, with ``--hear``, the listening one, each asked for the least
 
 Limits: a line says a thing is there, not that it is good. The api door and the listening service are asked for their list
 of models, which is free and proves the key, not that money is left on the account. The client door has no such list: it is
-asked one word at low effort, which costs about a cent. Disk and memory figures are measured on other runs and songs.
+asked one word at low effort, which costs about a cent; the last line says what the check cost. Disk and memory figures are measured on other runs and songs.
 """
 from __future__ import annotations
 
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -37,13 +38,16 @@ MODEL_ENV, VIA_ENV, KEY_ENV = "DJAI_PRODUCER_MODEL", "DJAI_PRODUCER_VIA", "ANTHR
 CAP_USD, EARS_CAP_USD = 5.0, 1.50
 SONG_ARRAYS = ("mix", *PARTS.values(), *FILES)        # the booth's song reads exactly these beside song.json
 BUILD = "python -m djai.lean.booth.deck RECORDING STEMS OUT NO"
-# Memory the chain held at most on the owner's song 66 (the agent's whole loop, 2 January: render with checks 7.9 GB, the
-# draft 6.8 GB); song 99 held 9.3 GB.
-NEED_GB, LONG_SONG_GB = 8.0, 9.5
+# The most one process of the chain held (render with checks): GB, the song's store number, and the commit whose handover
+# records the measurement (the agent's whole loop, 2 January). A longer song, 99, held 9.3 GB there. One place to set it anew.
+MEASURED_PEAK = (7.9, 66, "99276cd3")
+LONG_PEAK_GB = 9.3
+NEED_GB, LONG_SONG_GB = math.ceil(MEASURED_PEAK[0]), LONG_PEAK_GB + 0.2
 NEED_CORES = 4
-# Room for one run: the tracks kept for reuse (at most 4 GB, ``render``), and the run's folder with its turns and delivery.
-NEED_DISK_GB = 10.0
-DISK_FROM = "4 GB of kept tracks at most, and the run's own audio"
+# Room for one run: the tracks kept for reuse (at most 4 GB, ``render``; 3.8 GB after whole runs of four songs) and the run's
+# own folder (229 MB after a whole stand-in run of song 95, 8 turns, 2 January).
+NEED_DISK_GB = 5.0
+DISK_FROM = "4 GB of kept tracks at most, and a run's folder, which was 0.23 GB on song 95"
 PROBE_S = 40
 WEIGHTS = "beat_this-final0.ckpt"
 
@@ -53,6 +57,7 @@ class Line:
     state: str          # "ok" | "missing" | "not known"
     name: str
     text: str
+    usd: float | None = 0.0     # what finding it out cost; None: a paid question was asked and no price was named
 
 
 def _refusal(code) -> str | None:
@@ -117,8 +122,8 @@ class Machine:
         return "" if there.is_file() else (f"the tempo reader's weights are not here ({there}): fetch them with python -c "
                                            "\"from beat_this.inference import load_checkpoint; load_checkpoint('final0')\"")
 
-    def model(self, env) -> tuple[str, str]:
-        """The thinking model, asked the least there is through the door ``env`` names."""
+    def model(self, env) -> tuple[str, str, float | None]:
+        """``(state, text, dollars)``: the thinking model, asked the least there is through the door ``env`` names."""
         name, via = env.get(MODEL_ENV, "").strip(), env.get(VIA_ENV, "client").strip().lower()
         if via == "api":
             return self._listed(name, env.get(KEY_ENV, "").strip())
@@ -130,17 +135,19 @@ class Machine:
                                     timeout=PROBE_S)
                 said = json.loads(got.stdout)
             except subprocess.TimeoutExpired:
-                return "missing", f"no answer from the claude command in {PROBE_S} s: run it once yourself and sign in"
+                return "missing", f"no answer from the claude command in {PROBE_S} s: run it once yourself and sign in", None
             except (OSError, ValueError) as exc:
-                return "missing", f"the claude command gave no answer ({type(exc).__name__}): run it once yourself and sign in"
+                return "missing", f"the claude command gave no answer ({type(exc).__name__}): run it once yourself and sign in", None
+        usd = said.get("total_cost_usd")
+        usd = float(usd) if isinstance(usd, (int, float)) else None
         if said.get("is_error"):
             text = str(said.get("result", ""))[:160]
-            return "missing", f"the claude command refused ({text}): sign in again, or set {VIA_ENV}=api and {KEY_ENV}"
+            return "missing", f"the claude command refused ({text}): sign in again, or set {VIA_ENV}=api and {KEY_ENV}", usd
         if set(said.get("modelUsage") or {}) != {name}:
-            return "missing", f"another model than {name} answered: name a model this account has in {MODEL_ENV}"
-        return "ok", f"{name} answered through the claude command"
+            return "missing", f"another model than {name} answered: name a model this account has in {MODEL_ENV}", usd
+        return "ok", f"{name} answered through the claude command", usd
 
-    def _listed(self, name: str, key: str) -> tuple[str, str]:
+    def _listed(self, name: str, key: str) -> tuple[str, str, float]:
         make = self._api
         if make is None:
             import anthropic      # deferred: only the api door needs it
@@ -150,22 +157,22 @@ class Machine:
             make(api_key=key, timeout=PROBE_S, max_retries=0).models.retrieve(name)
         except Exception as exc:  # noqa: BLE001 - whatever the service or the network did is said, never the key
             if said := _refusal(getattr(exc, "status_code", None)):
-                return "missing", f"the thinking model's service says {said}"
-            return "missing", f"the thinking model's service gave no answer ({type(exc).__name__}): check the network and try again"
-        return "ok", f"the api door answered: the key is good and {name} is there"
+                return "missing", f"the thinking model's service says {said}", 0.0
+            return "missing", f"the thinking model's service gave no answer ({type(exc).__name__}): check the network and try again", 0.0
+        return "ok", f"the api door answered: the key is good and {name} is there", 0.0
 
-    def ears(self, env) -> tuple[str, str]:
-        """The listening model's service, asked for its models."""
+    def ears(self, env) -> tuple[str, str, float]:
+        """The listening model's service, asked for its models: free."""
         from .. import listen_api
         from ..listen_api import qwen
 
         if env.get(listen_api.NAME_ENV, "").strip() != qwen.Qwen.name:
-            return "not known", "this listening service has no free question to ask: the run's first listen will show whether it answers"
+            return "not known", "this listening service has no free question to ask: the run's first listen will show whether it answers", 0.0
         try:
             listen_api.allowed(qwen.Qwen.name)
             key, url = qwen._url()
         except listen_api.ListenerOff as exc:
-            return "missing", f"nothing may be sent to the listening model: {exc}"
+            return "missing", f"nothing may be sent to the listening model: {exc}", 0.0
         get = self._get
         if get is None:
             import requests      # deferred: only the ears need it
@@ -174,12 +181,12 @@ class Machine:
         try:
             got = get(url.removesuffix("/chat/completions") + "/models", headers={"Authorization": f"Bearer {key}"}, timeout=PROBE_S)
         except Exception as exc:  # noqa: BLE001 - never the request or the key in the message
-            return "missing", f"the listening service gave no answer ({type(exc).__name__}): check the network and its address"
+            return "missing", f"the listening service gave no answer ({type(exc).__name__}): check the network and its address", 0.0
         if said := _refusal(got.status_code):
-            return "missing", f"the listening service says {said}"
+            return "missing", f"the listening service says {said}", 0.0
         if got.status_code != 200:
-            return "missing", f"the listening service answered {got.status_code}: check {qwen.ENDPOINT_ENV}"
-        return "ok", "the listening service answered and took the key"
+            return "missing", f"the listening service answered {got.status_code}: check {qwen.ENDPOINT_ENV}", 0.0
+        return "ok", "the listening service answered and took the key", 0.0
 
 
 # --------------------------------------------------------------------------- the lines
@@ -192,7 +199,7 @@ def _song(folder: Path) -> list[Line]:
         if (folder / f"{name}.npy").is_file():
             try:
                 np.load(folder / f"{name}.npy", mmap_mode="r")
-            except (OSError, ValueError):
+            except (OSError, ValueError, EOFError):                  # EOFError: an empty file, as a killed build leaves
                 broken.append(f"{name}.npy")
     if gone or broken:
         said = "; ".join(x for x in (f"lacks {', '.join(gone)}" if gone else "", f"has broken {', '.join(broken)}" if broken else "") if x)
@@ -244,13 +251,15 @@ def _machine(machine: Machine, style: str) -> list[Line]:
     from . import styles as style_tables
 
     free, cores = machine.free_gb(), machine.cores()
+    held = f"a run of song {MEASURED_PEAK[1]} held {MEASURED_PEAK[0]:g} GB (measured, {MEASURED_PEAK[2]})"
     if free is None:
         memory = Line("not known", "memory", f"free memory cannot be read here: see that {NEED_GB:g} GB are free.")
     elif free < NEED_GB:
-        memory = Line("missing", "memory", f"only {free:.1f} GB of memory is free and a run held up to 7.9: close other programs or "
-                                           f"use a machine with {NEED_GB:g} GB free.")
+        memory = Line("missing", "memory", f"only {free:.1f} GB of memory is free and {held}: close other programs or use a "
+                                           f"machine with {NEED_GB:g} GB free.")
     elif free < LONG_SONG_GB:
-        memory = Line("not known", "memory", f"{free:.1f} GB of memory is free: enough for a song like 66, but one held 9.3.")
+        memory = Line("not known", "memory", f"{free:.1f} GB of memory is free: enough where {held}, but a longer song held "
+                                             f"{LONG_PEAK_GB:g}.")
     else:
         memory = Line("ok", "memory", f"{free:.1f} GB of memory is free.")
     lines = [memory, Line("ok", "cores", f"{cores} cores.") if cores >= NEED_CORES else Line(
@@ -276,24 +285,25 @@ def _machine(machine: Machine, style: str) -> list[Line]:
 def _models(env, hear: bool, machine: Machine) -> list[Line]:
     name, via = env.get(MODEL_ENV, "").strip(), env.get(VIA_ENV, "client").strip().lower()
     if not name:
-        thinking = ("missing", f"no thinking model is named (none is built in): set {MODEL_ENV}")
+        thinking = ("missing", f"no thinking model is named (none is built in): set {MODEL_ENV}", 0.0)
     elif via not in ("client", "api"):
-        thinking = ("missing", f"{VIA_ENV} is client or api, not {via!r}: set one of the two")
+        thinking = ("missing", f"{VIA_ENV} is client or api, not {via!r}: set one of the two", 0.0)
     elif via == "api" and not env.get(KEY_ENV, "").strip():
-        thinking = ("missing", f"{VIA_ENV} is api and there is no key: set {KEY_ENV}, or {VIA_ENV}=client")
+        thinking = ("missing", f"{VIA_ENV} is api and there is no key: set {KEY_ENV}, or {VIA_ENV}=client", 0.0)
     elif via == "client" and not machine.which("claude"):
-        thinking = ("missing", f"the client door needs the claude command, which is not here: install it and sign in, or set {VIA_ENV}=api")
+        thinking = ("missing", f"the client door needs the claude command, which is not here: install it and sign in, or set {VIA_ENV}=api",
+                    0.0)
     else:
         thinking = machine.model(env)
-    lines = [Line(thinking[0], "thinking model", thinking[1].rstrip(".") + ".")]
+    lines = [Line(thinking[0], "thinking model", thinking[1].rstrip(".") + ".", thinking[2])]
     if hear:
         from .. import listen_api
 
         if not env.get(listen_api.NAME_ENV, "").strip():
-            ears = ("missing", f"--hear: no listening adapter is named: set {listen_api.NAME_ENV}, or leave --hear out")
+            ears = ("missing", f"--hear: no listening adapter is named: set {listen_api.NAME_ENV}, or leave --hear out", 0.0)
         else:
             ears = machine.ears(env)
-        lines.append(Line(ears[0], "listening model", ears[1].rstrip(".") + "."))
+        lines.append(Line(ears[0], "listening model", ears[1].rstrip(".") + ".", ears[2]))
     return lines
 
 
@@ -317,10 +327,17 @@ def check(folder: str | Path, out: str | Path, *, style: str = "any", hear: bool
             *_answers(hear, cap_usd, ears_cap_usd, rights, source)]
 
 
+def cost(lines: list[Line]) -> float | None:
+    """What the check itself cost in dollars; None when a paid question was asked and no price was named."""
+    return None if any(x.usd is None for x in lines) else round(sum(x.usd for x in lines), 6)
+
+
 def said(lines: list[Line]) -> str:
-    gone = sum(x.state == "missing" for x in lines)
+    gone, usd = sum(x.state == "missing" for x in lines), cost(lines)
+    paid = ("This check asked a paid question, and the door named no price." if usd is None else
+            "This check was free." if not usd else f"This check cost about US${max(usd, 0.01):.2f}.")
     return "\n".join([*(f"{x.state:<9}  {x.name}: {x.text}" for x in lines),
-                      f"Not ready: {gone} missing. Nothing was paid." if gone else "Ready. Nothing was paid."])
+                      (f"Not ready: {gone} missing. " if gone else "Ready. ") + paid])
 
 
 def _of(args, machine: Machine | None) -> list[Line]:
@@ -328,9 +345,18 @@ def _of(args, machine: Machine | None) -> list[Line]:
                  rights=args.rights, source=args.source, machine=machine)
 
 
-def stops(args, machine: Machine | None = None) -> list[str]:
+class Stops(list):
+    """The lines of what is missing; ``usd``: what the check cost (see ``cost``), for the run's running total."""
+
+    usd: float | None = 0.0
+
+
+def stops(args, machine: Machine | None = None) -> Stops:
     """What is missing, for ``make`` to say before its first paid call; empty when the run may start."""
-    return [x.text for x in _of(args, machine) if x.state == "missing"]
+    lines = _of(args, machine)
+    out = Stops(x.text for x in lines if x.state == "missing")
+    out.usd = cost(lines)
+    return out
 
 
 def run(args, machine: Machine | None = None) -> int:

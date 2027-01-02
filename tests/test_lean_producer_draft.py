@@ -802,16 +802,26 @@ def test_the_chord_sound_of_the_first_drop_is_the_one_the_later_drops_try(monkey
     assert asked[0] is None and set(asked[1:]) == {("pad.1", ("C3", "C5"))}
 
 
-def test_a_draft_that_has_used_its_time_leaves_the_rest_to_the_style_and_says_so(monkeypatch):
-    renders, asked = _settled(monkeypatch, []), []
-    monkeypatch.setattr(draft, "MIX", draft._first_mix, raising=False)
-    monkeypatch.setattr(draft, "BOUND_S", 0.0)
-    got = drafted(offers=proposer(asked))
-    assert renders == [] and asked == []                          # nothing that renders is started
-    late = {x["what"] for x in got["not_known"] if "10 minutes" in x["why"]}
-    assert late == {"builds", "first mix"}
-    monkeypatch.undo()
-    assert playable(got["score"], song()) == []
+def test_a_slow_machine_gets_the_same_score_and_the_time_is_named(monkeypatch):
+    def run(step: float):
+        renders, asked = _settled(monkeypatch, [{"track": "kick", "level_db": -2.0, "step": "level"}]), []
+        monkeypatch.setattr(draft, "MIX", draft._first_mix, raising=False)
+        clock = [0.0]
+
+        def monotonic():
+            clock[0] += step
+            return clock[0]
+
+        monkeypatch.setattr(draft, "time", SimpleNamespace(monotonic=monotonic))
+        got = drafted(offers=proposer(asked))
+        monkeypatch.undo()
+        return got, len(renders), len(asked)
+
+    quick, slow = run(0.001), run(1000.0)
+    assert json.dumps(slow[0]["score"]) == json.dumps(quick[0]["score"]) and slow[1:] == quick[1:] and slow[1] > 0
+    late = [x for x in slow[0]["not_known"] if x["what"] == "time"]
+    assert len(late) == 1 and "over its 10 minutes" in late[0]["why"]
+    assert not [x for x in quick[0]["not_known"] if x["what"] == "time"]
 
 
 @pytest.mark.parametrize("k", [0.5, 2])
@@ -882,6 +892,21 @@ def test_a_build_shorter_than_its_section_and_a_missing_one_are_named():
     assert "8 bars in a section of 12" in why["build at bar 41"] and "no build written" in why["build at bar 69"]
 
 
+def test_a_build_nothing_is_offered_for_carries_the_kick_and_clap_to_its_last_bar():
+    def offers(material, first, music_bar, second=0, builds=None, **more):
+        raise ValueError("no build passes on this song")
+
+    said, score = draft._Said(), {"style": "club", "bpm": 125.0, "fx": [], "chops": {}}
+    kick = said.add({"name": "kick", "sound": "kick.punch", "play": [{"pattern": "X...X...X...X...", "from": 25, "to": 41}]})
+    said.add({"name": "groove hats", "sound": "hat.soft", "play": [{"pattern": "..x...x...x...x.", "from": 25, "to": 41}]})
+    draft._builds(said, song(), three_builds(), score, [], offers, 0)
+    tracks = {t["name"]: t for t in said.tracks}
+    assert [(q["from"], q["to"]) for q in tracks[kick]["play"]] == [(25, 41), (17, 24), (41, 52), (69, 80)]
+    assert [(q["from"], q["to"]) for q in tracks["groove hats"]["play"]] == [(25, 41)]
+    assert [x["why"] for x in said.not_known] == ["no build passes on this song"] + [
+        "no build written: the kick and clap carry these bars to the last"] * 3
+
+
 def test_an_offer_with_a_fault_is_written_and_the_fault_said():
     def offers(material, first, music_bar, second=0, builds=None, **more):
         return [{**built(at, long), "fault": "falls 27 dB"} for at, long, _, _ in builds], [], None
@@ -898,6 +923,23 @@ def test_only_pieces_of_a_bar_or_less_are_called_chops():
     draft._takes(said, {"sections": [drop]})
     got = {t["name"]: [p["at"] for p in t["play"]] for t in said.tracks}
     assert got == {"voice in drops": [17], "voice chops": [23, 24]}
+
+
+def test_a_chord_outside_the_key_read_once_is_taken_as_misread():
+    material = song()
+    material.chords = sorted([*material.chords, [33.5, "Dbm"]])
+    got = drafted(material=material)
+    assert "Dbm" not in [c[1] for c in got["score"]["chords"]]
+    assert [x["why"] for x in got["not_known"] if x["what"] == "chords"] == [
+        "song bar 33.5 reads Dbm, outside G minor and seldom heard: taken as misread, the chord before it is held"]
+    assert material.chords != [] and ["Dbm"] == [c[1] for c in material.chords if c[1] == "Dbm"]     # the song's own is left
+
+
+def test_a_chord_outside_the_key_that_the_song_holds_is_kept():
+    material = song()
+    material.chords = [[b, "Dbm" if 9 <= b < 41 else name] for b, name in material.chords]
+    said = draft._Said()
+    assert draft._heard_in_key(said, material).chords == material.chords and said.not_known == []
 
 
 def test_the_style_s_rules_read_a_score_that_holds_a_rhythm_track():

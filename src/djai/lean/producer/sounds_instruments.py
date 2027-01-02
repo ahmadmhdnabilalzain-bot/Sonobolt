@@ -22,6 +22,7 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+from scipy.ndimage import minimum_filter1d, uniform_filter1d
 from scipy.signal import butter, resample_poly, sosfilt
 
 from ..loudness import k_weight
@@ -35,6 +36,7 @@ LONGEST = 14.0                                        # seconds kept of a record
 HARMONICS = range(1, 9)                               # the overtones the tuner looks at
 BEFORE = 0.006                                        # seconds kept before a recording is half way up
 ACCENT_S = 0.5                    # the bow accent that opens a recorded tremolo
+PEAK_OVER_DB = 12.0               # no sample of a chord's strike further than this over its own loudest 10 ms
 SOFT_S = 0.02                                         # the swell of the lightest note where only one strength is recorded
 
 
@@ -361,6 +363,22 @@ def _legato(events: list[Event], on: bool) -> tuple[dict, dict]:
     return cut, slurred
 
 
+def _no_spike(x: np.ndarray, rate: int) -> np.ndarray:
+    """``x`` with no sample more than ``PEAK_OVER_DB`` over its own loudest 10 ms: turned down for a millisecond or two round
+    such a peak, and ``x`` itself where there is none."""
+    size, half = max(rate // 100, 1), max(rate // 1000, 1)
+    for _ in range(6):                       # the peak is part of the 10 ms it is measured against: measure again
+        run = np.concatenate([[0.0], np.cumsum(np.mean(np.square(x, dtype=np.float64), axis=1))])
+        loudest = float((run[size:] - run[:-size]).max()) / size if len(x) > size else float(run[-1]) / max(len(x), 1)
+        top = np.abs(x).max(axis=1)
+        if not loudest or top.max() <= np.sqrt(loudest) * 10 ** (PEAK_OVER_DB / 20):
+            break
+        most = np.sqrt(loudest) * 10 ** ((PEAK_OVER_DB - 0.5) / 20)
+        gain = uniform_filter1d(minimum_filter1d(np.minimum(1.0, most / np.maximum(top, 1e-12)), 2 * half + 1), 2 * half + 1)
+        x = (x * gain[:, None]).astype(np.float32)
+    return x
+
+
 def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.ndarray:
     """The whole part at once; the same events, rate and values give the same samples."""
     events = list(events)
@@ -447,9 +465,22 @@ def render(inst: Inst, events: Sequence[Event], rate: int, values: dict) -> np.n
     for at, y in notes:
         out[at:at + len(y)] += y
     bright = values.get("bright", inst.bright)
+    lift = (lambda x: (x + (10 ** (bright / 20) - 1) * sosfilt(butter(1, 3000, "highpass", fs=rate, output="sos"), x, axis=0))
+            .astype(np.float32)) if bright else (lambda x: x)
     if bright and end:
-        high = sosfilt(butter(1, 3000, "highpass", fs=rate, output="sos"), out, axis=0)
-        out = (out + (10 ** (bright / 20) - 1) * high).astype(np.float32)
+        out = lift(out)
+    if inst.role == "chords":                                   # the notes of a chord add their picks into one spike
+        strikes: dict = {}
+        for at, y in notes:
+            strikes.setdefault(at, []).append(y)
+        for at, found in strikes.items():
+            struck_at_once = np.zeros((max(map(len, found)), 2), np.float32)
+            for y in found:
+                struck_at_once[:len(y)] += y
+            heard = lift(struck_at_once)
+            held = _no_spike(heard, rate)
+            if held is not heard:
+                out[at:at + len(heard)] += held - heard
     if inst.trim:
         out *= np.float32(10 ** (inst.trim / 20))
     return out

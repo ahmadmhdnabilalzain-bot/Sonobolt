@@ -87,6 +87,12 @@ def test_a_synth_lead_alone_is_refused_for_a_played_hook():
     assert "drop 'drop' (bars 29 to 37)" in got and "synth" in got
 
 
+def test_a_surely_read_sung_hook_on_a_recorded_instrument_leads_a_drop():
+    played = {"name": "hook on an instrument", "sound": "zither.tranh", "role": "lead", "play": [{"hook": "lead", "from": 29, "to": 37}]}
+    got = faults(score_(tracks={"recording": None, "qanun": played, "voice": None}), song(hook_part="voice", sure=False))
+    assert "nothing of the song leads it" not in got
+
+
 def test_a_synth_over_the_recording_lies_well_under_it():
     assert "saw" not in faults(score_(tracks={"saw": {**SAW, "level": -10}}))
     assert "'saw' is only" in faults(score_(tracks={"saw": SAW}))
@@ -332,6 +338,28 @@ def test_a_chorus_sung_again_in_a_section_the_form_calls_a_hook_may_step_back():
     other = opening(name="verse 1", sung=((33, 41, 9), (3, 7, 17)))                # not the chorus
     other["sections"][2]["name"] = "hook 2"
     assert "keep the song's order" in faults(other, material)
+
+
+def test_every_track_the_bass_tool_writes_is_the_song_s_line_by_making():
+    """Song 66: "bass line under" was missing here, and the check faulted eight of the tool's own takes."""
+    from djai.lean.producer import bass_line
+
+    assert "bass line under" in bass_line.OWN
+    for name in bass_line.OWN:
+        under = {"name": name, "sound": "bass.sub", "role": "bass", "play": [{"notes": [[1, 1, 16, "F#1", 0.8]], "bars": 1, "from": 9, "to": 21}]}
+        assert f"track {name!r}" not in faults(score_(tracks={"under": under}))
+
+
+def test_a_style_that_was_asked_for_is_no_fault_and_says_why_it_would_not_be_picked(monkeypatch):
+    monkeypatch.setattr(styles, "suits", lambda material, *a, **k: {"suits": [{"name": n} for n in ("reggaeton", "amapiano", "future_rave")]})
+    assert "not among the styles" in faults(score_())                               # his own choice against his own list
+    assert "not among the styles" not in faults(score_(asked="the run's --style"))
+    said = style_rules.remarks(score_(asked="the owner"), song())
+    assert len(said) == 1 and "asked for by the owner" in said[0] and "reggaeton, amapiano, future_rave" in said[0]
+    assert style_rules.remarks(score_(), song()) == []
+    from djai.lean.producer import score as remix_score
+
+    assert not [x for x in remix_score.check(score_(asked="the owner"), None) if "asked" in x]
 
 
 def test_seven_in_ten_of_the_lines_stay():
