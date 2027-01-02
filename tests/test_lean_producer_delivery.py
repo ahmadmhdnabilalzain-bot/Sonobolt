@@ -544,10 +544,8 @@ def test_a_sharp_spot_in_the_song_s_own_sound_is_said_and_does_not_hold_the_deli
             self.material, real = material, material.song
 
             class Song:
-                audio, no, folder = real.audio, real.no, real.folder
-
-                def at(self, bar):
-                    return real.at(bar)
+                def __getattr__(self, name):                 # all else as the real song has it
+                    return getattr(real, name)
 
                 def read(self, part, a, b):
                     x = np.array(real.read(part, a, b), np.float32)
