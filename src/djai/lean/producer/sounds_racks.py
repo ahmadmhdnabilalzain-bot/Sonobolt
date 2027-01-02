@@ -51,7 +51,8 @@ _rack("wide_pluck", "notes", "lead", "Wide pluck: a bright pluck, a thin octave 
       newer=(L("pluck.pop"), L("pluck.pop", octave=1, db=-9), L("mallet.made_marimba", db=-10)))
 _rack("pipe_over_pad", "notes", "lead", "Airy synthesizer pipe over a warm pad an octave down: a breathy maqam line with a bed that follows it; breaks and verses.",
       (L("synth.pipe_airy"), L("pad.warm", octave=-1, db=-14, values={"attack": 0.12, "release": 0.5})), 60, 84, ROOM)
-_rack("pluck_wood_soft", "notes", "lead", "Woody synthesizer pluck with a soft round pluck under it: the woody string in front, body from behind; oriental riffs.",
+_rack("pluck_wood_soft", "notes", "lead", "Woody synthesizer pluck with a soft round pluck under it: the woody string in front, body from behind; oriental riffs. "
+      "Soft: about 1 % of its power is over 2.5 kHz (a bright lead has about 20 %), so it is not a drop's lead.",
       (L("synth.pluck_wood", values={"glide": 0.0}), L("pluck.deep", db=-9)), 48, 76, ROOM,
       newer=(L("synth.pluck_wood", values={"glide": 0.0}), L("pluck.pop", db=-9)))
 _rack("pluck_bright_spark", "notes", "lead", "Bright synthesizer pluck with sparkle: a recorded zither beside it and a tiny thumb piano an octave up; bright runs.",
@@ -64,7 +65,8 @@ _rack("marimba_glass", "notes", "lead", "Marimba with a faint glass bell an octa
 # ---- chords -----------------------------------------------------------------------------------------------------------
 _rack("air_piano", "notes", "chords", "Grand piano with air: the recorded grand in front and a high moving haze behind it, in a small room; house and break chords.",
       (L("piano.grand"), L("pad.moving", db=-19, chain=_air(900), values={"attack": 0.2})), 48, 84, ROOM)
-_rack("deep_chord", "notes", "chords", "Deep house chord: a warm Rhodes, a soft pluck on its edge and a low pad behind, glued; off-beat and held chords.",
+_rack("deep_chord", "notes", "chords", "Deep house chord: a warm Rhodes, a soft pluck on its edge and a low pad behind, glued; off-beat and held chords. "
+      "Dark by design: under 1 % of its power is over 500 Hz, so no part that must carry the highs.",
       (L("epiano.rhodes"), L("pluck.deep", db=-8), L("pad.warm", db=-15, values={"attack": 0.15, "release": 0.4})), 48, 79, WIDE + ROOM,
       newer=(L("epiano.rhodes"), L("pluck.pop", db=-8), L("pad.warm", db=-15, values={"attack": 0.15, "release": 0.4})))
 _rack("brass_stab", "notes", "chords", "Big brass stab: trumpet and trombone with a synth brass and a saw doubling them, glued; drop hits and answers.",
