@@ -31,7 +31,7 @@ import numpy as np
 from scipy.signal import butter, sosfilt
 
 from ..daw.devices import rbj
-from . import doubling, engineer, instrument_fit, sound_registry, standards
+from . import doubling, engineer, gate, instrument_fit, sound_registry, standards
 
 RATE = 44_100
 WANT_DB = 3.5                          # the floor is the standard's 3 dB
@@ -41,6 +41,7 @@ DOUBLE_DB = (1.5, 5.0)                 # what a second instrument may add to the
 THIN_DB = -6.0                         # a lead with less of its power above 500 Hz than this is thin
 SINGS_DB = 12.0                        # the singer sings in a drop where the voice is no more than this under the lead
 TRIED = 3                              # second instruments heard alone before the most suiting one is taken anyway
+TONE_STEP_DB, TONE_FALLS = 1.0, 1.0    # past the aim the band goes on only while each dB more takes this off the tone figure
 AT_CAP = "the limiter was at the cap before I came: lower what drives it (the drum peaks), then run lead_level again"
 CENTRES = (1000.0, 1250.0, 1600.0, 2000.0, 2500.0, 3150.0, 4000.0)
 BELL_Q = 1.0
@@ -181,6 +182,33 @@ def _band_layers(score: dict, take: dict, drop: dict) -> list[dict]:
     return out
 
 
+def _tone(mix: np.ndarray) -> float | None:
+    """The gate's ``third_octaves`` (dB outside the releases) of a drop's tracks summed, before buses and master."""
+    figures = gate.loud_figures(np.repeat(mix[:, None], 2, 1))
+    return None if figures is None else float(figures["thirds_out"])
+
+
+def _band_gain(share, tone) -> tuple[float, str]:
+    """``(dB against the synth builder's level, why there)`` for the band double. ``share(g)``: the lead over the drums with
+    it at ``g``; ``tone(g)``: the tone figure there, or None."""
+    if share(0.0) <= WANT_DB + 0.1:
+        return 0.0, "at the synth builder's level"
+    low, high = -40.0, 0.0
+    for _ in range(30):                                       # where it stands at the aim
+        middle = (low + high) / 2
+        low, high = (low, middle) if share(middle) > WANT_DB else (middle, high)
+    gain, had = round(low, 1), tone(low)
+    while had is not None and gain < 0:
+        further = min(gain + TONE_STEP_DB, 0.0)
+        now = tone(further)
+        if had - now < TONE_FALLS * (further - gain) / TONE_STEP_DB:
+            break
+        gain, had = round(further, 1), now
+    if share(gain) <= WANT_DB + 0.15:
+        return gain, "stopped at the aim"
+    return gain, f"past the aim while the tone figure still fell by {TONE_FALLS:g} dB a step, to {had:.1f}"
+
+
 def _sure(material) -> bool:
     return (getattr(material, "figure", None) or {}).get("state") == "sure"
 
@@ -214,7 +242,7 @@ def lead_level(score: dict, parts: dict, rate: int, drop: dict, material=None, *
     power = {g: _above(x, rate) for g, x in sums.items()}
     marked = [g for g in ("lead", "voice") if power.get(g, 0) > 1e-9]
     if not marked:
-        return answer | {"say": f"{name}: neither a lead track nor the singer sounds; mark or add a lead."}
+        return answer | {"say": f"{name}: no lead in this drop: nothing to do."}
     leader = max(marked, key=power.get)
     answer["leader"] = leader
     if power.get("drums", 0) <= 1e-9:
@@ -292,12 +320,21 @@ def lead_level(score: dict, parts: dict, rate: int, drop: dict, material=None, *
         if not added:
             return False
         before = now
-        for layer in added:
+        audio = [(layer, heard(layer)) for layer in added]
+        band = sum(x for layer, x in audio if "part" in layer)
+        pad = sum((x for layer, x in audio if "part" not in layer), np.zeros(len(total)))
+        rest = sum((x for g, found in groups.items() if g not in ("lead", "drums") for x in found.values()), np.zeros(len(total)))
+        under = rest + sum(drums.values()) + pad
+        drum_power = _above(sum(drums.values()), rate)
+        gain, why = _band_gain(lambda g: _db(_above(sound() + band * 10 ** (g / 20), rate), drum_power),
+                               lambda g: _tone(under + sound() + band * 10 ** (g / 20)))
+        for layer, x in audio:
+            if "part" in layer:                             # the pad is chords, no lead, and stays as it is
+                layer = layer | {"level": round(layer["level"] + gain, 1)}
+                layers.append(x * 10 ** (gain / 20))
             answer["moves"].append({"step": "band", "add": layer})
-            if "part" in layer:                             # the pad is chords, no lead
-                layers.append(heard(layer))
         answer["double"] = "band"
-        took("band", before, f"the upper band of {take} beside it, a pad under it")
+        took("band", before, f"the upper band of {take} beside it, a pad under it; {why}")
         return True
 
     def partner() -> None:                                  # 3: a second instrument with the same notes

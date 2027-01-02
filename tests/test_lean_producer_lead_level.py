@@ -252,3 +252,21 @@ def test_a_made_lead_with_notes_gets_the_synth_builder_s_double(monkeypatch):
     found = ll._partners(score, score["tracks"][:1], DROP, types.SimpleNamespace(figure=None, tunes={}))
     assert [t["sound"] for t in found] == ["synth.pluck_bright", "synth.reed_loud"]          # plucked: the pluck first
     assert [n[3] for n in found[0]["play"][0]["notes"]] == [72, 76] and found[0]["name"] == "lead double drop 1"   # an octave up
+
+
+def test_the_band_stops_at_the_aim_unless_the_tone_still_falls_clearly():
+    share = lambda g: 5.5 + g                                       # each dB of the band is a dB of the share
+    gain, why = ll._band_gain(share, lambda g: 30.0)                # the tone does not care
+    assert gain == pytest.approx(-2.0, abs=0.11) and why == "stopped at the aim"
+    gain, why = ll._band_gain(share, lambda g: 30.0 - 2 * g)       # a louder band mends it: 2 dB a step
+    assert gain == 0.0 and "still fell" in why
+    gain, why = ll._band_gain(share, lambda g: 30.0 - 0.5 * g)     # too little to pay for it
+    assert gain == pytest.approx(-2.0, abs=0.11)
+    assert ll._band_gain(lambda g: 2.0 + g, lambda g: 30.0) == (0.0, "at the synth builder's level")
+
+
+def test_a_drop_without_a_lead_says_so_and_moves_nothing():
+    score, parts = made(1.0)
+    score["tracks"][0] |= {"role": "chords", "play": [{"pattern": "x", "from": 5, "to": 9}]}
+    got = ll.lead_level(score, parts, R, DROP)
+    assert got["moves"] == [] and "no lead in this drop" in got["say"] and not got["fault"]
