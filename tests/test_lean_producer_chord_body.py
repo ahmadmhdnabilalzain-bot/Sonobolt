@@ -276,3 +276,13 @@ def test_piano_house_tries_its_pianos_first_and_keeps_one_that_closes_the_hole(s
     assert cb.choose(score(), Song(), DROP, parts, play=by_sound)["sound"] == "keys.organ"
     got = cb.choose(score(variant="piano"), Song(), DROP, parts, play=by_sound)
     assert got["sound"] in pianos and got["hole_after_db"] <= cb.HOLE_LEFT_DB + 0.5
+
+
+def test_where_no_sound_closes_the_hole_the_variants_own_still_comes_before_the_others(stub, monkeypatch):
+    play, _ = stub
+    monkeypatch.setattr(cb, "_candidates", lambda s, m, n: ["keys.house_piano", "piano.house", "epiano.wurli"])
+    parts = {"kick": holed(), "voice": holed() * 0.1}                       # the singer leads quietly: no part gets loud enough
+    got = [cb.choose(score(variant="piano"), Song(n), DROP, parts, play=play) for n in range(12)]
+    assert all("Not closed" in g["say"] for g in got)
+    assert {g["sound"] for g in got} == {"keys.house_piano", "piano.house"}
+    assert "epiano.wurli" in {cb.choose(score(), Song(n), DROP, parts, play=play)["sound"] for n in range(12)}

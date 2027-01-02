@@ -419,6 +419,7 @@ def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, 
         return answer | {"say": f"{told}: {why}: no part added."}
     least = min(o["excess"] for o in found)
     good = [o for o in found if o["excess"] <= least + NEAR_DB]
+    good = [o for o in good if o["sound"] in named] or good      # the variant's own, where it does as well as the best
     good = [o for o in good if o["share"] >= MOSTLY] or good
     good = [o for o in good if known[o["sound"]].licence != "own synth"] or good
     best = min(good, key=lambda o: _turn(number, o["sound"]))
