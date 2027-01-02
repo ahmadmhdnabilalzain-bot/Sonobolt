@@ -72,7 +72,7 @@ def test_enough_variants_of_every_layer():
     assert len([p for p in loops if p.role == "snare"]) >= 4
     assert len([p for p in loops if p.role == "hats"]) >= 4
     assert len([p for p in loops if p.name.startswith("shaker")]) >= 4
-    assert len([p for p in loops if p.sound == "perc" and "shaker" not in p.want and p.name != "tambourine"]) >= 4
+    assert len([p for p in loops if p.sound.startswith("perc.")]) >= 4                  # hand drums besides the shakers
     assert len([p for p in STYLE.drums if p.fill and "timbale" in p.name]) >= 4
 
 
