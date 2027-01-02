@@ -934,7 +934,7 @@ def test_an_older_build_has_no_half_beat_line(tmp_path):
 
 @pytest.mark.parametrize("found, state, words", [
     ({"verdict": "slip", "bar": 9, "sixteenths": -2, "told": [1, 2, 4], "untold": []}, "fault", "from bar 9 the sound comes half a beat earlier"),
-    ({"verdict": "ok", "bar": None, "sixteenths": None, "told": [1, 2, 4], "untold": []}, "ok", "no slip by a sixteenth, half a beat or a beat (a whole beat is often not tellable)"),
+    ({"verdict": "ok", "bar": None, "sixteenths": None, "told": [1, 2, 4], "untold": []}, "ok", "no slip by a sixteenth, half a beat or a beat (a whole beat is often not tellable; ok is no guarantee)"),
     ({"verdict": "ok", "bar": None, "sixteenths": None, "told": [1, 2], "untold": [4]}, "ok", "by a beat: not known, this drum pattern repeats on the beat"),
     ({"verdict": "not known", "bar": None, "sixteenths": None, "told": [], "untold": [1, 2, 4]}, "unsure", "not known"),
 ])
@@ -952,3 +952,31 @@ def test_the_slip_line_gets_the_files_bar_lines(tmp_path, monkeypatch):
     sheets.of_build(_file(tmp_path))
     [(seconds, lines)] = seen
     assert list(lines[:3]) == [0.0, 2.0, 4.0] and len(lines) == 17 and lines[-1] <= seconds
+
+
+def _with_the_recording(tmp_path):
+    report = _file(tmp_path)
+    path = report["output"]["path"]
+    report["origin"] = {"source": path, "drums": path, "first_beat_s": 0.0}
+    report["one_tempo"] = {"source_map": [[2.0 * k, 2.0 * k] for k in range(17)]}
+    return report
+
+
+@pytest.mark.parametrize("found, state, words", [
+    ({"verdict": "fault", "off": [{"bar": 12, "song_bar": 12, "ms": 40.0}], "unknown": [], "worst_ms": 40.0, "judged": 8}, "fault", "bar 12 (song bar 12) by 40 ms"),
+    ({"verdict": "ok", "off": [], "unknown": [], "worst_ms": 4.0, "judged": 8}, "ok", "8 bars read, the most 4 ms"),
+    ({"verdict": "ok", "off": [], "unknown": [{"bar": 13, "song_bar": 13, "hits": 1}], "worst_ms": 4.0, "judged": 7}, "unsure", "not known in bar 13 (1 hits)"),
+    ({"verdict": "not known", "off": [], "unknown": [], "worst_ms": 0.0, "judged": 0}, "unsure", "not known"),
+])
+def test_unevenness_we_made_is_its_own_line(tmp_path, monkeypatch, found, state, words):
+    seen = []
+    monkeypatch.setattr(sheets.uneven, "read", lambda source, drums, file, rate, places: seen.extend(places) or found)
+    line = _named(sheets.of_build(_with_the_recording(tmp_path)).lines)["uneven_by_us"]
+    assert line.state == state and words in line.says, line
+    assert line.bars == ((12,) if state == "fault" else (13,) if found["unknown"] else ())
+    number, song_bar, rec, out = seen[0]                                       # the intro is bars 1 to 8: the song from bar 9
+    assert (number, song_bar, list(rec), list(out)) == (9, 8, [16.0, 16.5, 17.0, 17.5], [16.0, 16.5, 17.0, 17.5]) and len(seen) == 8
+
+
+def test_without_the_recording_unevenness_is_not_measured(tmp_path):
+    assert _named(sheets.of_build(_file(tmp_path)).lines)["uneven_by_us"].state == sheets.MISSING

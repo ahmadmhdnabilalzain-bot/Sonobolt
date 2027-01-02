@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import butter, correlate, sosfiltfilt
 
-from .. import audio_io, bar_check, bar_mend, beat_layer, count_place, groove_deck, intro_source, new_phase, pulse, slip_profile, song_repair, tempo_grid
+from .. import audio_io, bar_check, bar_mend, beat_layer, count_place, groove_deck, intro_source, new_phase, pulse, slip_profile, song_repair, tempo_grid, uneven
 from ..groove_types import BEATS
 from ..setplan import KEY_SURE_MARGIN
 from ..structure import sung
@@ -99,7 +99,7 @@ class Sheet:
 Track = Callable[[str], tuple]
 # What a line that passes still cannot see: he asked for it, so that three passes are not one mistake counted three times
 BLIND = {"phase_laid": "a word or a note left out or heard twice between two sounds", "count_place": "chords and bass that are pushed off the beat on purpose all through", "lines_on_beat": "a singer who starts late or early on purpose", "one_tempo": "one bar that is off, for it reads many together, and a count half a beat off", "bars_on": "a song shifted as a whole", "grid_offset": "which hit is the 1", "beat_one": "a strong off-beat looks like a shifted beat",
-         "song_beat_one": "half a beat", "slip": "a slip in the first 24 bars, and one that creeps in", "half_beat": "a count half a beat out that only one of the tracker and the chords hears", "first_beat": "whether that hit is the 1", "switch_on_bar": "a 1 that is wrong in intro and song alike", "intro_vocal": "it was read on the separated voice, before the finish",
+         "song_beat_one": "half a beat", "slip": "a slip in the first 24 bars, and one that creeps in", "uneven_by_us": "what is moved between the struck beats, and all bars moved alike", "half_beat": "a count half a beat out that only one of the tracker and the chords hears", "first_beat": "whether that hit is the 1", "switch_on_bar": "a 1 that is wrong in intro and song alike", "intro_vocal": "it was read on the separated voice, before the finish",
          "clicks": "a click under a drum hit", "kicks": "the intro, and the tone of a kick", "intro_crop": "it only suspects: an even fade looks the same", "mix_out": "an instrument in the middle of its line",
          "loudness": "how it sounds", "count": "which count the singer and the dancers feel", "tempo_tag": "a bar in the middle that is off", "plain_grid": "a song that lags as a whole", "source_bars": "a skip in a bar that repeats the one before"}
 ON_STEMS = {"song_drift", "intro_vocal", "lyric_before_entry", "instrumental_start"}      # read on the separated parts while building
@@ -833,10 +833,39 @@ def _slip(mono: np.ndarray, rate: int, grid: tempo_grid.TempoGrid, count: int) -
         return Line("every bar", "slip", UNSURE, "a slip inside the song: not known, its drum pattern or its length cannot tell one", how)
     says, untold = f"no slip by {named(found['told'])}", found["untold"]
     if 4 in found["told"]:
-        says += " (a whole beat is often not tellable)"
+        says += " (a whole beat is often not tellable; ok is no guarantee)"
     if untold:
         says += f"; by {named(untold)}: not known, this drum pattern {'repeats on the beat' if untold == [4] else 'cannot tell it'}"
+    if 4 not in found["told"]:
+        says += "; ok is no guarantee"
     return Line("every bar", "slip", OK, says, how)
+
+
+def _uneven(report: dict, mono: np.ndarray, rate: int, grid: tempo_grid.TempoGrid, count: int) -> Line:
+    """Whether the build made the song's own drums less even than they were played (``uneven.read``), from bar 9 on."""
+    head, how = "every bar", f"{ON_FILE}: the recording's own drum hits in the recording and in the finished file; the build's map of bar lines says where to look"
+    origin, clock = report.get("origin") or {}, (report.get("one_tempo") or {}).get("source_map") or []
+    if not (origin.get("source") and origin.get("drums") and len(clock) > 1):
+        return Line(head, "uneven_by_us", MISSING, "the recording, its drums part or the build's time map was not at hand", "not read")
+    places = []
+    for bar in range(INTRO_BARS, count):
+        of_song = bar - INTRO_BARS + int(report["entry_bar"])
+        if of_song + 1 >= len(clock):
+            break
+        (a, _), (b, _) = clock[of_song], clock[of_song + 1]
+        rec = [tempo_grid.source_at(clock, a + j * (b - a) / BEATS) for j in range(BEATS)]
+        places.append((bar + 1, of_song, np.array(rec), np.array([grid.time_of(bar + j / BEATS) for j in range(BEATS)])))
+    source, drums = (audio_io.load(origin[k]).mean(axis=1) for k in ("source", "drums"))
+    found = uneven.read(source, drums, mono, rate, places)
+    thin = ", ".join(f"bar {u['bar']} ({u['hits']} hits)" for u in found["unknown"])
+    rest = f"; not known in {thin}" if thin else ""
+    if found["verdict"] == "fault":
+        says = "we made it less even than it was played: " + ", ".join(f"bar {r['bar']} (song bar {r['song_bar']}) by {r['ms']:.0f} ms" for r in found["off"]) + " at a struck beat"
+        return Line(head, "uneven_by_us", FAULT, says + rest, how, found["worst_ms"], None, tuple(r["bar"] for r in found["off"]))
+    if found["verdict"] != "ok":
+        return Line(head, "uneven_by_us", UNSURE, "not known: no bar had three struck beats", how)
+    says = f"no struck beat is less even than it was played by more than {100 * uneven.OVER:g} % of a beat: {found['judged']} bars read, the most {found['worst_ms']:.0f} ms"
+    return Line(head, "uneven_by_us", UNSURE if thin else OK, says + rest, how, found["worst_ms"], None, tuple(u["bar"] for u in found["unknown"]))
 
 
 def _one_run(line: Line, segments: list) -> Line:
@@ -930,7 +959,7 @@ def of_build(report: dict, *, song: str | None = None, track: Track | None = Non
     off = (deck.info.get("exit") or {}).get("voice_off_s") if deck is not None else None
     leaves = grid.time_of(int(deck.exit_bar)) if deck is not None and deck.exit_bar is not None else None
     lines = [*_elsewhere(report, str(path), until), *_tempos(grid, None if deck is None else deck.exit_bar), *source,
-             _count(str(path), bpm, pattern.read(_no_voice(audio, deck)[:None if until is None else int(until * rate)], rate, grid.time_of(INTRO_BARS), bpm), until), _place_of_count(report), *bars, _one_of_the_song(report), *_half_beat(report), _slip(audio.mean(axis=1), rate, grid, count), intro, *_made_from(report), *_laid(report), *_phased(report), *_timed_by_notes(report), *(_in_file_bars(_one_run(_checked(c), (report.get("groove") or {}).get("segments")), int(report["entry_bar"])) for c in report.get("checks", [])), *_words(report, count), *_points(report, deck), _key(deck)]
+             _count(str(path), bpm, pattern.read(_no_voice(audio, deck)[:None if until is None else int(until * rate)], rate, grid.time_of(INTRO_BARS), bpm), until), _place_of_count(report), *bars, _one_of_the_song(report), *_half_beat(report), _slip(audio.mean(axis=1), rate, grid, count), _uneven(report, audio.mean(axis=1), rate, grid, count), intro, *_made_from(report), *_laid(report), *_phased(report), *_timed_by_notes(report), *(_in_file_bars(_one_run(_checked(c), (report.get("groove") or {}).get("segments")), int(report["entry_bar"])) for c in report.get("checks", [])), *_words(report, count), *_points(report, deck), _key(deck)]
     lines = _voice_against_words(lines, report, deck, audio.mean(axis=1))
     if deck is not None and (heard := _voice_starts(deck)) is not None:
         lines.append(heard)
