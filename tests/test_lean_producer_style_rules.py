@@ -159,8 +159,9 @@ def test_a_chop_of_the_singer_is_not_the_singer():
     stab = {"name": "stab", "sound": "chop.ah", "role": "texture", "play": [{"notes": [[1, 15, 2, "A3", 0.7]], "bars": 1, "from": 2, "to": 5}]}
     score = score_(tracks={"stab": stab}, chops={"ah": {"part": "voice", "from": 17.5, "beats": 1, "root": "A3"}})
     assert "under them" not in faults(score)
-    sung = {**stab, "role": "voice"}                                       # written as the singer's part, it counts
-    assert "under them" in faults(score_(tracks={"stab": sung}, chops=score["chops"]))
+    sung = {**stab, "role": "voice"}                                       # two bars of the line written as the singer's
+    long_ = {"ah": {"part": "voice", "from": 17, "beats": 8, "root": "A3"}}
+    assert "under them" in faults(score_(tracks={"stab": sung}, chops=long_))
 
 
 def test_where_no_take_of_the_song_is_clean_a_pad_on_its_chords_may_stand_under_the_singer():
@@ -233,7 +234,8 @@ def test_a_style_may_take_only_some_of_the_rules(bare):
         file.write("\n[rules]\nlines_kept = 0.7\n")
     assert styles.problems("house") == []
     score = {**score_(tracks={"recording": None, "qanun": None, "saw": SAW}), "style": "house", "why": "asked for"}
-    assert faults(score, song(share=0.5)) == "the remix keeps 50% of the song's distinct lines; at least 70%"
+    assert faults(score, song(share=0.5)) == ("the remix keeps 50% of the song's singing (sung seconds, a line that comes back once); "
+                                              "at least 70%")
 
 
 # ---- the form ----
@@ -282,7 +284,7 @@ def test_the_song_keeps_its_order():
 
 
 def test_seven_in_ten_of_the_lines_stay():
-    assert "54% of the song's distinct lines" in faults(score_(), song(share=0.54))
+    assert "54% of the song's singing" in faults(score_(), song(share=0.54))
 
 
 # ---- the style file keeps its own rules ----
@@ -305,3 +307,38 @@ def test_a_doubling_lies_where_the_renderer_puts_it_under_its_take():
     double = {"name": "hook doubling", "sound": "zither.tranh", "play": [{"under": "melody", "song": [41, 45], "from": 29, "to": 37}]}
     assert "hook doubling" not in faults(score_(tracks={"double": double}))
     assert "'hook doubling' is only 4" in faults(score_(tracks={"double": {**double, "level": 3}}))
+
+
+def test_a_short_chop_of_the_singer_is_an_instrument_not_the_drop_s_lead():
+    """A chop of under two bars of her line does not lead a drop and needs nothing of the song under it; two bars of it do."""
+    hit = {"name": "stab", "sound": "chop.ah", "play": [{"notes": [[1, 1, 2, "A3"]], "bars": 1, "from": 29, "to": 37}]}
+    bare = {"recording": None, "qanun": None, "stab": hit}
+    short = faults(score_(tracks=bare, chops={"ah": {"part": "voice", "from": 17.5, "beats": 1, "root": "A3"}}))
+    assert "nothing of the song leads it" in short
+    long_ = faults(score_(tracks=bare, chops={"ah": {"part": "voice", "from": 17, "beats": 8, "root": "A3"}}))
+    assert "nothing of the song leads it" not in long_
+
+
+def test_a_pad_on_the_song_s_chords_may_carry_what_a_high_pass_cut_from_its_take():
+    """The song's take stays, cut at 180 Hz or more to clean old drums out; our soft pad on its own chords is no new harmony."""
+    pad = {"name": "pad", "sound": "pad.warm", "role": "chords", "level": -6,
+           "play": [{"notes": [[1, 1, 16, "A3"], [1, 1, 16, "C4"], [1, 1, 16, "E4"]], "bars": 1, "from": 9, "to": 21}]}
+    cut = {"name": "music", "part": "music", "strip": [{"kind": "eq", "highpass": 250}], "play": [take(9, 21, 9)]}
+    assert "new harmony" in faults(score_(tracks={"pad": pad}))
+    assert "new harmony" not in faults(score_(tracks={"pad": pad, "music": cut}))
+    low = {**cut, "strip": [{"kind": "eq", "highpass": 120}]}
+    assert "new harmony" in faults(score_(tracks={"pad": pad, "music": low}))
+
+
+def test_a_first_drop_far_later_than_any_release_s_is_a_fault():
+    """The latest of seven releases waits 44 bars after its DJ intro; more than 16 bars beyond that is refused."""
+    def late(bars):
+        sections = [{"name": "intro", "kind": "intro", "from": 1, "to": 9, "energy": 0.7},
+                    {"name": "verse", "kind": "verse", "from": 9, "to": 9 + bars - 8, "energy": 0.4},
+                    {"name": "build", "kind": "build", "from": 9 + bars - 8, "to": 9 + bars, "energy": 0.7},
+                    {"name": "drop", "kind": "drop", "from": 9 + bars, "to": 17 + bars, "energy": 1}]
+        return {"style": "club", "bpm": 124, "bars": 16 + bars, "sections": sections, "tracks": [], "why": "measured"}
+
+    said = lambda bars: [f for f in style_rules.faults(late(bars), song()) if "first drop" in f]
+    assert said(40) == [] and said(44) == []
+    assert len(said(64)) == 1 and "64 bars" in said(64)[0]

@@ -7,12 +7,21 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 from scipy.signal import butter, sosfilt
 
 from djai.lean.producer import checks, checks_steps
 from test_lean_producer_checks import LEVELS, MATERIAL, RATE, _bar_s, _named, _score, _stereo, lines, render
 
 LEVELS.update({"chop": 0.25})
+
+
+@pytest.fixture(autouse=True)
+def _each_line_at_its_own_grade(request, monkeypatch):
+    """In a remix a limit of our own only warns (``checks.SOURCES``). A test of a line reads the grade under that rule, so it takes every
+    line as the owner's; the tests of the rule itself end in ``as_delivered``."""
+    if not request.node.originalname.endswith("as_delivered"):
+        monkeypatch.setattr(checks, "SOURCES", {name: (checks.OWNER, what) for name, (_, what) in checks.SOURCES.items()})
 
 
 def one(score: dict, name: str, edit=None) -> checks.Line:

@@ -91,6 +91,7 @@ A score that cannot be played is said back to you in words and costs no score, b
 
 RULES_SAID = "The style's rules are not kept:\n"
 DRAFT_ROUNDS = 2                                    # ``engineer.mend`` on a draft: at most three renders; the kept score gets all
+NOT_MADE = "We could not make a remix of this song that passes our quality checks, so nothing has been delivered."
 WITHOUT_SURGE = "DJAI_WITHOUT_SURGE"                # "1": run with the older sounds where Surge XT is not installed
 NEED_THE_SINGER = ("sung", "gaps", "answer")        # writing tools that place notes round the singer
 
@@ -380,12 +381,12 @@ def _vocal_plan(material, bpm: float = 0, plan: str = "") -> str:
     return voice.tool(material, bpm=bpm, plan=plan)
 
 
-def _form(material, name: str = "", length: str = "", bpm: float = 0) -> str:
-    """name, length (radio, full, extended), bpm: the whole-song forms, or with a name one fitted to this song: sections, jobs,
-    the singer's takes."""
+def _form(material, name: str = "", length: str = "", bpm: float = 0, style: str = "") -> str:
+    """name, length (radio, full, extended), bpm, style: the whole-song forms (with a style, its own arrangements first), or with
+    a name one fitted to this song: sections, jobs, the singer's takes."""
     if not (forms := brief.optional("forms")):
         raise ValueError("the forms (producer/forms.py) are not in this studio yet")
-    return forms.tool(material, name, length, bpm)
+    return forms.tool(material, name, length, bpm, **({"style": style} if style else {}))
 
 
 def _fit_instrument(material, originals: list | tuple = ()) -> str:
@@ -631,6 +632,16 @@ def _send_back(best: dict, full: dict) -> str:
             f"YOUR VERSION WITH THE LIGHT MEND (turn {best['no']}) still has:\n{findings(_faults(best['lines']))}\n"
             f"What the light mend did:\n{best.get('engineer', '')[:TOOL_CHARS] or 'nothing'}\n"
             f"THE FULL MEND OF IT has:\n{tried}\nWhat the full mend did:\n{full.get('engineer', '')[:TOOL_CHARS] or 'nothing'}")
+
+
+def _told(x: dict) -> str:
+    """One fault for us, with its bar."""
+    at = "" if x["bar"] is None else f", bar {x['bar']:g}"
+    return f"{x['name']}{at}: {x['text']}"
+
+
+def _left_out(out: list[dict]) -> str:
+    return "; ".join(f"{x['track']}, bars {x['from']:g} to {x['to']:g} ({x['why']})" for x in out)
 
 
 def _symptoms(lines: list[dict]) -> set[str]:
@@ -885,7 +896,9 @@ class _Room:
             mended = got["score"]
             rows = [f"- {r['mark']}: {r['before']} -> {r['after']} (asked {r['asked']}"
                     + ("" if r["met"] is None else ", met" if r["met"] else ", NOT met") + ")" for r in got.get("table", [])]
-            said = "\n".join(["What he changed: " + ("; ".join(map(str, got.get("notes") or [])) or "nothing"), *rows,
+            hands = [f"- {n['hand']}{', bars {:g} to {:g}'.format(*n['bars']) if n.get('bars') else ''}: {n['why']}"
+                     for n in got.get("next") or []]                   # first, so that it is never cut off
+            said = "\n".join([*(["WHAT ONLY YOU CAN CHANGE, the heaviest first:", *hands] if hands else []), "What he changed: " + ("; ".join(map(str, got.get("notes") or [])) or "nothing"), *rows,
                               *map(str, got.get("unmet") or [])])
             if mended == before:
                 return {"engineer": said, "report": got.get("report", "")}
@@ -908,10 +921,7 @@ class _Room:
 
     def lines_heard(self, s: dict) -> bool:
         """Whether a score keeps enough of the song's lines: a check that needs no render."""
-        if not self.order:
-            return True
-        missing, many = working_order.lines_kept(written_out(s, self.material), self.material)
-        return not many or many - len(missing) >= working_order.KEEP * many
+        return not self.order or working_order.kept_enough(written_out(s, self.material), self.material)
 
     def finish(self, best: dict, steps: dict) -> dict | None:
         """The full loop of the engineer on the kept score, once: his version in ``out/final`` and whether it is taken."""
@@ -938,6 +948,37 @@ class _Room:
                 if len(faults) <= len(had) and set(faults) <= set(had):             # never a worse one: no fault of a new kind
                     record.update(kept=True, score=fix["score"])
                     _write(folder / "score.json", _json(written))
+        _write(file, _json(record))
+        return record
+
+    def take_away(self, of: int, score: dict, faults: list[dict], steps: dict) -> dict | None:
+        """Before giving up: the engineer mutes the part behind each fault in its bars; kept only when no fault is left."""
+        if not (mute := getattr(brief.optional("engineer"), "take_away", None)):
+            return None
+        folder = self.out / "taken"
+        file = folder / "turn.json"
+        if file.is_file() and (done := json.loads(file.read_text(encoding="utf-8")))["of"] == of:
+            return done
+        folder.mkdir(exist_ok=True)
+        record = {"of": of, "kept": False, "out": [], "said": "taking away: no part of it could be taken away"}
+        try:
+            got = mute(written_out(score, self.material), self.material, faults)
+            if got.get("out") and "score" in got:
+                lines, _, why = self.try_play(got["score"], folder)
+                if lines is None:
+                    record["said"] = f"taking away: it could not be played: {why}"
+                else:
+                    written = written_out(got["score"], self.material)
+                    if self.order:
+                        own = working_order.found(written, self.material, steps)
+                        lines = [x for x in lines if x["name"] not in ("steps", "lyrics_kept")] + own
+                    if left := _faults(lines):
+                        record["said"] = "with the part taken away there is still: " + "; ".join(map(_told, left))
+                    else:
+                        record.update(kept=True, out=got["out"])
+                        _write(folder / "score.json", _json(written))
+        except Exception as exc:  # noqa: BLE001 - the run goes on to say why nothing is delivered
+            record["said"] = f"taking away failed: {type(exc).__name__}: {exc}"
         _write(file, _json(record))
         return record
 
@@ -1191,6 +1232,13 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
         _write(out / "turns" / f"{last['no']:02d}" / "turn.json", _json(last))
     if final and final["kept"]:
         _keep(out, out / "final" / "score.json", out / "final" / "mix.flac")
+    taken = None
+    if faults:                                  # the last step before giving up costs no thinking
+        taken = room.take_away(best["no"], final["score"] if final and final["kept"] else best["score"], _faults(chosen),
+                               _steps_of([t for t in done_turns if t["no"] <= best["no"]]))
+        if taken and taken["kept"]:
+            _keep(out, out / "taken" / "score.json", out / "taken" / "mix.flac")
+            faults = []
     file = out / "result.json"
     before_now = json.loads(file.read_text(encoding="utf-8")) if file.is_file() else {}
     done = bool(done_turns and done_turns[-1].get("done"))
@@ -1205,15 +1253,20 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
         asked = {n: words for n, (how, words) in account.items() if how == "ask" and n not in working_order.QUESTIONS}
         asked.update({n: question for n, (question, _) in working_order.QUESTIONS.items() if n not in told})
         result["ask"] = [list(x) for x in sorted(asked.items())]
+    if taken and taken["kept"]:
+        result["left_out"] = taken["out"]
     _write(file, _json(result))                      # the delivery reads it
     if faults:                                       # nothing with a fault is delivered
         result["faults"] = faults
-        result["delivery"] = {"ok": False, "why": [f"no version is clean ({', '.join(faults)}): nothing is delivered; the work "
-                                                    f"so far is {out / 'remix.flac'}"]}
+        why = [f"no version is clean ({', '.join(faults)}): nothing is delivered; the work so far is {out / 'remix.flac'}",
+               *map(_told, _faults(chosen)), *([taken["said"]] if taken else [])]
+        result.update(customer=NOT_MADE, delivery={"ok": False, "why": why})
     else:
         result["delivery"] = _delivery(out, folder, result["best"], before_now)
     if best and result["delivery"].get("ok") and (out / "delivery").is_dir():       # whoever opens it reads that too
         _write(out / "delivery" / "TASTE.txt", f"taste: {TASTE['verdict']}\n{TASTE['why']}. Only the measured checks speak for "
                                                "this remix; a person has still to listen.\n")
+    if result.get("left_out") and (out / "delivery").is_dir():
+        _write(out / "delivery" / "LEFT_OUT.txt", f"Left out of the remix so that it passes the checks: {_left_out(result['left_out'])}\n")
     _write(file, _json(result))
     return {**result, "turns": done_turns}

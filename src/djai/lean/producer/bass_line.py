@@ -29,11 +29,13 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from types import SimpleNamespace
 
 import numpy as np
 from scipy.signal import resample_poly
 
-from . import score as sc, sound_registry
+from . import gate, sound_registry
+from . import score as sc
 from .tunes import NOTE_NAMES
 
 LOWEST = 28                       # E1, 41.2 Hz: the range holds each note class once, up to Eb2
@@ -427,6 +429,38 @@ def _render(score: dict, material):
     return render.render(score, material)
 
 
+def _read_as(score: dict, rendered, section: dict, beat: bool) -> float | None:
+    """The low end of one section as the level step reads it: between its kicks, or whole where it has none."""
+    got = between_kicks({**score, "sections": [section]}, rendered) if beat else {}
+    return got[section["name"]] if section["name"] in got else _whole_section(score, rendered, section["from"], section["to"])
+
+
+def _solved(score: dict, rendered, section: dict, beat: bool, at: float, aim: float) -> float:
+    """The dB of bass that brings a section's reading ``at`` to ``aim``: tried on the rendered parts added up again with
+    the bass turned (the master's own work is taken to stay as it was). Without the parts: ``FOLLOWS``."""
+    tracks = getattr(rendered, "tracks", None) or {}
+    if not all(name in tracks for name in OWN):
+        return float(np.clip((aim - at) / FOLLOWS, -MOST_DOWN_DB, MOST_UP_DB))
+    a, b = rendered.at(section["from"]), rendered.at(section["to"])
+    bass = sum(np.asarray(tracks[name], np.float32)[a:b] for name in OWN)
+    rest = sum(np.asarray(x, np.float32)[a:b] for x in tracks.values()) - bass
+
+    def read(db: float) -> float:
+        again = SimpleNamespace(rate=rendered.rate, mix=rest + bass * np.float32(10 ** (db / 20)), at=lambda bar: rendered.at(bar) - a)
+        return _read_as(score, again, section, beat)
+
+    wanted = read(0.0) + (aim - at)              # what the parts read at 0 stands for what the mix read
+    low, high = -MOST_DOWN_DB, MOST_UP_DB
+    if read(high) <= wanted:
+        return high
+    if read(low) >= wanted:
+        return low
+    for _ in range(9):                           # the reading only rises with the bass: halve the span
+        middle = (low + high) / 2
+        low, high = (middle, high) if read(middle) < wanted else (low, middle)
+    return (low + high) / 2
+
+
 def levelled(score: dict, material, render=None) -> tuple[dict, list[str]]:
     """The written score with the level of its bass set section by section from one measuring render, and what was set in
     words: each section with a kick is turned toward ``TARGET_DB`` between the kicks; one without is read whole and turned
@@ -440,25 +474,22 @@ def levelled(score: dict, material, render=None) -> tuple[dict, list[str]]:
     try:
         rendered = (render or _render)(score, material)
         got = between_kicks(score, rendered)
-        read = {}
-        for s in played:
-            if s["name"] in got:
-                read[s["name"]] = (got[s["name"]], TARGET_DB, f"35 to 62 Hz between the kicks read {got[s['name']]:g} dB")
+        points, said = [], []
+        for section in played:
+            name = section["name"]
+            if name in got:
+                at, aim, how = got[name], TARGET_DB, f"35 to 62 Hz between the kicks read {got[name]:g} dB"
             else:
-                whole = _whole_section(score, rendered, s["from"], s["to"])
-                beat = _strokes(score, s["from"], s["to"]) >= A_BEAT
-                read[s["name"]] = (whole, CLAPS_DB if beat else SINGER_DB,
-                                   f"{'drums without a kick' if beat else 'the singer alone'}, read whole {whole:g} dB")
+                at = _whole_section(score, rendered, section["from"], section["to"])
+                beat = _strokes(score, section["from"], section["to"]) >= A_BEAT
+                aim, how = CLAPS_DB if beat else SINGER_DB, f"{'drums without a kick' if beat else 'the singer alone'}, read whole {at:g} dB"
+            db = round(_solved(score, rendered, section, name in got, at, aim), 1) + 0.0
+            points.append([int(section["from"]), db, "hold"] if points else [1, db])
+            said.append(f"{name}: {db:+.1f} dB ({how})")
     except Exception as exc:  # noqa: BLE001 - a score that cannot be played is said by whoever plays it; the bass stays as written
         return score, [f"bass not levelled: {type(exc).__name__}: {exc}"]
-    if not read:
+    if not points:
         return score, []
-    points, said = [], []
-    for s in played:
-        at, aim, how = read[s["name"]]
-        db = round(float(np.clip((aim - at) / FOLLOWS, -MOST_DOWN_DB, MOST_UP_DB)), 1) + 0.0
-        points.append([int(s["from"]), db, "hold"] if points else [1, db])
-        said.append(f"{s['name']}: {db:+.1f} dB ({how})")
     why = f"level set from the low end (aim {TARGET_DB:g} dB under the whole between the kicks). " + "; ".join(said)
     return {**score, "tracks": [{**t, "moves": {"level": points}, "why": why} if t.get("name") in OWN else t
                                 for t in score["tracks"]]}, said
@@ -487,13 +518,13 @@ def tool(material, **span) -> str:
 
 # ------------------------------------------------------------------------------------------------- what is left between the kicks
 TARGET_DB = -9.5                  # released remixes stand 9 to 10 dB under between the kicks; the limit is 12
-FOLLOWS = 0.85                    # the reading moves this far for 1 dB of bass (measured on song 66: 1.6 to 1.7 for 2)
+FOLLOWS = 0.85                    # without the parts: the reading moves this far for 1 dB of bass (song 66: 1.6 to 1.7 for 2)
 MOST_UP_DB, MOST_DOWN_DB = 6.0, 12.0
 CLAPS_DB, SINGER_DB = -10.0, -15.0  # without a kick: where other drums play; the singer alone (released sung parts: -15)
 A_BEAT = 2                        # strokes a bar that make a beat, as the checks count
 AFTER_KICK = 1 / 2                # of a beat: this long after a kick is the kick's and its tail's
 BAND = (35.0, 62.0)
-ENOUGH_DB = 12.0
+ENOUGH_DB = -gate.BASS_DB          # the gate holds what a released remix keeps between the kicks
 
 
 def _band_share(mix: np.ndarray, rate: int, spans: list, whole_from: int, whole_to: int) -> float | None:

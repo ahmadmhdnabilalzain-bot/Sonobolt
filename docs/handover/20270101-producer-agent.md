@@ -26,7 +26,13 @@ call was made, no call to the ears, nothing was spent, nothing has been accepted
   new kind, and then `remix.flac` and `best_score.json` are its.
 * **Neither version clean** (the light-mended score and the full mend both fault): once a run he is sent back with both
   faults and what each mend did, with one score more than `--turns`. **Nothing with a fault is delivered**: where no version
-  is clean in the end there is no `delivery/`, the result says which faults, and the work so far stays in `remix.flac`. Checks are always read on the mended file. His version is dropped when it breaks
+  is clean in the end there is no `delivery/`, the result says which faults, and the work so far stays in `remix.flac`.
+* **Taking away, before giving up** (the lead, 2 January; no thinking): `engineer.take_away(score, material, fault lines)
+  -> {"score", "out": [{"track", "from", "to", "why"}]}` mutes the part behind each fault in its bars (never the singer, beat
+  or bass; no section emptied; a drop keeps its lead or hook: the engineer's to keep). The loop renders and checks it and keeps
+  it only with no fault left; the result's `left_out` and `delivery/LEFT_OUT.txt` name what went. Production's
+  `producer/take_away.py` (27746380) is the mute; the loop was tried with a stand-in. When it fails too: `customer` holds one plain sentence,
+  `delivery.why` every fault with its bar and what was tried. Checks are always read on the mended file. His version is dropped when it breaks
   the form or a rule or cannot be measured.
 - Words that were not read are said so (`material.words_between`), and `sung`, `gaps` and `answer` then refuse.
 - After a run the **delivery** is made by `delivery.make` (DJAI-700); it refuses with its reasons in `delivery_refused.json`.

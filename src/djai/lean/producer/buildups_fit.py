@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from . import brief, buildups
+from . import brief, buildups, gate
 
 TRIAL = 5                        # the remix bar the build begins on in the sketch it is tried in
 DROP = 8                         # its drop: long enough to be the loudest 8 bars, as the master reads a remix
@@ -54,7 +54,7 @@ def faults(text: str) -> list[str]:
     """Of what the checks' line said, what refuses a build: not what it only holds worth a look (the level and the low end,
     which released builds lose too; the level is judged here, inside the build)."""
     body = text.split(" Read from")[0].split(" Measured")[0].rstrip(".")
-    return [x for x in body.split("; ") if x and not x.startswith("the level falls") and "lows" not in x]
+    return [x for x in body.split("; ") if x and "lows" not in x]
 
 
 def brought(lines: list, start: float, drop: float) -> list[str]:
@@ -71,13 +71,9 @@ def asked(given: dict, material, music_bar: float, voice_line: list | None, from
 
 
 def shape_faults(bars: list, jump: float) -> list[str]:
-    """``bars``: the level of each bar of the build, dB; the last is the hole. ``jump``: dB the drop stands over the build."""
-    out = []
-    if (fall := bars[0] - min(bars[:-1])) > 3:
-        out.append(f"the level falls {fall:.1f} dB inside the build")
-    if jump < 3:
-        out.append(f"only {jump:g} dB under its drop (3 asked)")
-    return out
+    """``bars``: the level of each bar of the build, dB; the last is the hole. ``jump``: dB the drop stands over the build. The
+    gate's one reading of a build (``gate.build_faults``)."""
+    return gate.build_faults(list(bars[:-1]), jump, least=gate.BUILD_UNDER_DB)                # a tool aims higher than a check refuses
 
 
 def said(offered: list, left: list, ask: dict | None = None) -> str:
@@ -177,7 +173,7 @@ def offers(material, first: float, music_bar: float, second: float = 0, bars: in
         wrong += brought(checks.check(done, score, material, only=_TAKES), TRIAL, tried["drop_at"])
         if wrong:
             return False, "; ".join(wrong)
-        return True, (f"level swing {found['level_span_db']} dB, bass {found['bass_under_drop_db']} dB under the drop's, step into "
+        return True, (f"level fall {found['level_fall_db']} dB, bass {found['bass_under_drop_db']} dB under the drop's, step into "
                       f"the drop {found['drop_jump_db']} dB")
 
     needs = {"tune": tune, "voice": voice_line, "chords": buildups.chords_under(material.chords, music_bar, first, bars)}

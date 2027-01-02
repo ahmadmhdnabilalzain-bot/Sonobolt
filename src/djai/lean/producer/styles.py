@@ -103,10 +103,11 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import forms, score, sound_registry
+from . import devices, forms, score, sound_registry
 
 FOLDER = Path(__file__).parent / "styles"
 TAKES = {"straight": 1.0, "half": 2.0, "double": 0.5}     # the score's "stretch": remix bars a song bar
+BUS_TABLES = {"drum_bus": "drums", "bass_bus": "bass", "music_bus": "music", "voice_bus": "voice"}   # table -> the studio's bus
 DRUMS = ("kick", "snare", "hats", "percussion")
 DEGREES = ("1", "b2", "2", "b3", "3", "4", "b5", "5", "b6", "6", "b7", "7", "8")
 SECONDS = (150.0, 240.0)
@@ -209,6 +210,7 @@ class Style:
     rules: dict = field(default_factory=dict)     # what a score of it must keep (``style_rules``), or nothing
     clip_db: float | None = None        # the master's clipper where the style names it, else the desk's own for the style
     forms: tuple[str, ...] = ()                   # the whole-song forms it likes (``forms``), best first
+    buses: dict = field(default_factory=dict)     # the studio's bus -> the strip the style puts on it in place of the desk's own
 
     def patterns(self, role: str, energy: float, variant: str | None = None, fill: bool = False) -> list:
         """The drum patterns (or, for "bass" and "chords", the clips) of a role for a section of this energy. With a
@@ -455,7 +457,7 @@ RULES = {"drop_lead": _texts, "layer_under_db": lambda x: _num(x, 0, 30), "light
          and _num(x.get("most_ratio"), 1, 20) and _num(x.get("most_duck_db"), 0, 40), "under_singer_db": lambda x: _range(x, 0, 30),
          "new_chords": lambda x: _texts(x) and set(x) <= set(score.KINDS), "bass_line_match": lambda x: _num(x, 0, 1),
          "bass_with_beat": lambda x: isinstance(x, bool), "build_least_bars": lambda x: _num(x, 1, 64), "build_growing": lambda x: _num(x, 0, 6),
-         "lines_kept": lambda x: _num(x, 0, 1)}
+         "lines_kept": lambda x: _num(x, 0, 1), "first_drop_latest": lambda x: _num(x, 8, 128), "lead_alone": lambda x: isinstance(x, bool)}
 
 
 def _rules(data: dict) -> list[str]:
@@ -494,6 +496,78 @@ def _forms(data: dict) -> list[str]:
     return [f"forms: there is no form {name!r}: {', '.join(forms.names())}" for name in liked if name not in forms.names()]
 
 
+def _bus_tables(data: dict) -> list[str]:
+    """``[drum_bus]`` and its like: a ``strip`` in a score's notation, which the studio puts on that bus."""
+    out = []                                    # a bus table there is none of is refused with every other unread key
+    for key in BUS_TABLES:
+        if key not in data:
+            continue
+        table = data[key]
+        if not (isinstance(table, dict) and set(table) == {"strip"} and isinstance(table["strip"], list) and table["strip"]):
+            out.append(f"{key}: strip = [{{kind = ...}}, ...], and nothing else")
+            continue
+        out += [f"{key}: {wrong}" for wrong in devices.problems(table["strip"])]
+    return out
+
+
+# Every table and key a style file may hold. Each is read by the studio, by the choice of a style or by the text the
+# producer reads (a test holds that to the source); anything else is refused by name, so that no setting is silently ignored.
+# ``balance``, ``sends`` and ``width`` are keyed by role and ``rules`` and ``variants`` by their own lists, checked above.
+_PATTERN_CLIP = ("name", "energy", "bars", "notes", "words", "variant")
+HOLDS = {
+    "a style": (*_ASKED, "variants", "rules", "forms", *BUS_TABLES),
+    "tempo": OVERRIDES["tempo"],
+    "swing": OVERRIDES["swing"],
+    "fits": ("maqam", "swung", "words_a_second", "moods", "against", "energy", "sung_share", "hand_drums", "asked"),
+    "drums": ("role", "name", "sound", "want", "energy", "pattern", "fill", "variant"),
+    "bass": ("sound", "words", "patterns"),
+    "bass.patterns": _PATTERN_CLIP,
+    "chords": ("sound", "words", "every_bars", "maqam", "progressions", "patterns"),
+    "chords.patterns": _PATTERN_CLIP,
+    "hook": ("sounds", "octave", "words"),
+    "arrangements": ("name", "words", "sections", "extended", "form", "variant"),
+    "arrangements.sections": ("kind", "bars", "energy", "roles"),
+    "transitions": ("into", "fx", "bars", "words"),
+    "duck": ("depth_db", "beats"),                  # of each role
+    "master": ("lufs", "clip_db"),
+}
+
+
+def _unread(data: dict) -> list[str]:
+    """Every table and key of a style that nothing reads, named."""
+    out = []
+
+    def held(table, where: str, kind: str):
+        if isinstance(table, dict):
+            out.extend(f"{where}{key}: nothing reads it; {kind} holds {', '.join(HOLDS[kind])}" for key in table if key not in HOLDS[kind])
+
+    def rows(table, key: str) -> list:
+        got = table.get(key) if isinstance(table, dict) else None
+        return got if isinstance(got, list) else []
+
+    held(data, "", "a style")
+    for name in ("tempo", "swing", "fits", "bass", "chords", "hook", "master"):
+        held(data.get(name), f"{name}.", name)
+    for name in ("drums", "arrangements", "transitions"):
+        for row in rows(data, name):
+            held(row, f"{name}.", name)
+    for row in rows(data, "arrangements"):
+        for section in rows(row, "sections"):
+            held(section, "arrangements.sections.", "arrangements.sections")
+    for name in ("bass", "chords"):
+        for clip in rows(data.get(name), "patterns"):
+            held(clip, f"{name}.patterns.", f"{name}.patterns")
+    def roles(table) -> list:                       # a wrong shape is named by its own check
+        return list(table.items()) if isinstance(table, dict) else []
+
+    for role, d in roles(data.get("duck")):
+        held(d, f"duck.{role}.", "duck")
+    for name, over in roles(data.get("variants")):
+        for role, d in roles(over.get("duck") if isinstance(over, dict) else None):
+            held(d, f"variants.{name}.duck.{role}.", "duck")
+    return out
+
+
 def problems(toml: str | Path | dict) -> list[str]:
     """What is wrong with a style, in plain words; [] when nothing is. Takes a name, a path, the text of a file or the read table."""
     try:
@@ -505,8 +579,8 @@ def problems(toml: str | Path | dict) -> list[str]:
             out.append("words, known_by, kills and sources may not be empty")
         if isinstance(toml, str) and "\n" not in toml and Path(toml).stem != data["name"]:
             out.append(f"name is {data['name']!r}, the file {Path(toml).stem!r}")
-        out += _tempo(data) + _drums(data) + _clips(data, "bass") + _clips(data, "chords") + _arrangements(data) + _mix(data)
-        return out or _rules(data) + _forms(data) + _variant_tables(data)
+        out += _tempo(data) + _drums(data) + _clips(data, "bass") + _clips(data, "chords") + _arrangements(data) + _mix(data) + _unread(data)
+        return out or _rules(data) + _forms(data) + _variant_tables(data) + _bus_tables(data)
     except (OSError, tomllib.TOMLDecodeError) as exc:
         return [f"cannot be read: {exc}"]
     except (AttributeError, KeyError, TypeError, ValueError) as exc:
@@ -551,7 +625,8 @@ def style(name: str, variant: str | None = None) -> Style:
         tuple(Arrangement(a["name"], a["words"], tuple(Section(s["kind"], s["bars"], s["energy"], tuple(s["roles"])) for s in a["sections"]),
                           bool(a.get("extended")), a.get("form", "club"), a.get("variant", "")) for a in d["arrangements"]),
         tuple(dict(x) for x in d["transitions"]), dict(d["balance"]), dict(d["duck"]), dict(d["sends"]), dict(d["width"]), d["master"]["lufs"], variants, variant or "", dict(d.get("rules") or {}),
-        clip_db=d["master"].get("clip_db"), forms=tuple(d.get("forms", [])))
+        clip_db=d["master"].get("clip_db"), forms=tuple(d.get("forms", [])),
+        buses={bus: [dict(x) for x in d[key]["strip"]] for key, bus in BUS_TABLES.items() if key in d})
 
 
 def _energy(x) -> str:
@@ -594,8 +669,11 @@ def _said(r: dict) -> list[str]:
         out.append(f"builds of {r['build_least_bars']:g} bars or more, 3 to 9 dB under their drop, not dry, with {r.get('build_growing', 0):g} "
                    "growing things or more; the bass leaves early, late or stays; no silence is asked, a hole is a bar at most; the "
                    "second build unlike the first")
+    if "first_drop_latest" in r:
+        out.append(f"the first drop at most {r['first_drop_latest']:g} bars after the DJ intro, as the latest of seven releases has it "
+                   f"(over {r['first_drop_latest'] + 16:g} is refused)")
     if "lines_kept" in r:
-        out.append(f"the song's order; {r['lines_kept']:.0%} of the distinct lines or more")
+        out.append(f"the song's order; {r['lines_kept']:.0%} of its singing or more (sung seconds, a line that comes back once)")
     return out + ["no section doing an earlier one's job with nothing new"]
 
 
@@ -905,14 +983,20 @@ def _form_for(s: Style, material, bpm: float, mood: list[str]) -> str:
         liked = sorted(liked, key=lambda n: forms.form(n).length != "radio")
     if getattr(material, "lyrics", None) is None:
         return liked[0]
-    grown = []
+    grown, passing = [], []
     for name in liked:
         made = forms.plan(name, material, measure=False)
         longer = made["bars"] - forms.form(name).bars
         if (made["kept"] is None or made["kept"] >= forms.LINES_KEPT) and longer <= 16:
-            return name
+            intro, after = 0, next(s["from"] for s in made["sections"] if s["kind"] == "drop") - 1
+            for s in made["sections"]:
+                if s["job"] != "mix-in":
+                    break
+                intro += s["to"] - s["from"]
+            passing.append((abs(after - intro - forms.NEAREST[1]), abs(intro - forms.NEAREST[0]), len(passing), name))
         grown.append(((made["kept"] or 0) < forms.LINES_KEPT, longer, name))
-    return min(grown)[2]
+    # two forms that pass alike: the one whose first drop lies nearest the owner's release
+    return min(passing)[3] if passing else min(grown)[2]
 
 
 TIE = 0.02          # scores this near the first of their place share it: the rules cannot tell them apart (our judgement)
