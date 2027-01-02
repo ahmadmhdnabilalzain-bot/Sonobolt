@@ -26,8 +26,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import line_fit
-from .file_check import DRIFT_LIMIT_MS as SONG_LIMIT_MS   # the sheet's limit for a whole song (``one_tempo``)
+from . import grid_view, line_fit
 from .grid_view import BEATS_MIN as MIN_HITS, COVER_MIN
 from .one_tempo import attacks
 
@@ -36,6 +35,9 @@ TIGHT_MS = 8.0
 # The kick overrules the other parts, so it is held tighter. 7 ms is the least at which the kick a map bent on a real song
 # is still read in half its stretches; above it the kick's hits on the songs measured (up to 22 ms) are too scattered.
 KICK_TIGHT_MS = 7.0
+# The file against the recording (2 January 2027). Made songs without drift and without scatter read up to 2.0 ms.
+WORSE_MS = 2.0
+COMMON_MIN = 5             # stretches both must be timed in before either is blamed
 # How far the kick may move. Taken from what is heard, the smaller of two published thresholds, less this reading's noise:
 # - one displaced beat in an even row: 2.5 % of the beat interval above 240 ms, so 11.5 ms at 130 beats a minute, the
 #   smallest from 100 to 130 (Friberg and Sundberg, J. Acoust. Soc. Am. 98, 1995, doi 10.1121/1.413218);
@@ -57,6 +59,7 @@ class Second:
     value: float | None          # ms
     why: str
     limit: float | None = None   # ms, where ``value`` is held to another limit than the stretches'
+    source: str = ""             # who was asked: ``ORDER``'s name; "" where nothing or the stretches spoke
 
 
 def kick_attacks(drums: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
@@ -167,19 +170,17 @@ def _kick_moved(windows: list[dict], kick: list[float | None], recorded: Recordi
     same = added is not None and added <= FLAT_MS
     if not over:
         return Second(True, round(moved_by, 2), f"The kick keeps its place within {moved_by:.0f} ms by its single attacks"
-                      f"{', as in the recording' if same else ''}.", KICK_LIMIT_MS)
+                      f"{', as in the recording' if same else ''}.", KICK_LIMIT_MS, "kick")
     said = f"kick moves {moved_by:.0f} ms against the grid by its single attacks ({_bars(windows, moved)})"
     if added is None:
-        return Second(False, round(moved_by, 2), f"the {said}.", KICK_LIMIT_MS)
-    if added <= KICK_LIMIT_MS and moved_by > SONG_LIMIT_MS:     # the recording's own wander is a remark only up to here
-        own = [r for v, r in zip(kick, recorded.places) if v is not None and r is not None]
-        return Second(False, round(moved_by, 2), f"the recording itself moves {max(own) - min(own):.0f} ms here ({_bars(windows, moved)}); it "
-                      f"needs the fitted map. The {said}; over {SONG_LIMIT_MS:.0f} ms a recording's own movement is a fault too.", SONG_LIMIT_MS)
+        return Second(False, round(moved_by, 2), f"the {said}.", KICK_LIMIT_MS, "kick")
     if added <= KICK_LIMIT_MS:
+        own = [r for v, r in zip(kick, recorded.places) if v is not None and r is not None]
         return Second(True, round(added, 2), f"The {said}, as in the recording: the render adds {added:.0f} ms. Only what "
-                      f"the render adds is a fault (over {KICK_LIMIT_MS:.0f} ms); what the recording has is a remark.", KICK_LIMIT_MS)
+                      f"the render adds is a fault (over {KICK_LIMIT_MS:.0f} ms); the players' own, {max(own) - min(own):.0f} ms, "
+                      f"is a remark.", KICK_LIMIT_MS, "kick")
     return Second(False, round(added, 2), f"the {said}, and the render added {added:.0f} ms of it. What the render adds is a "
-                  f"fault (over {KICK_LIMIT_MS:.0f} ms); what the recording has is a remark.", KICK_LIMIT_MS)
+                  f"fault (over {KICK_LIMIT_MS:.0f} ms); what the recording has is a remark.", KICK_LIMIT_MS, "kick")
 
 
 def of_kick(windows: list[dict], stems: dict[str, np.ndarray], rate: int, bpm: float, beat1_s: float,
@@ -310,13 +311,68 @@ def weigh(windows: list[dict], limit_ms: float, heard: list[tuple[str, np.ndarra
         known = [v for v in values if v is not None]
         if name == "kick" and (said := _kick_moved(windows, values, recorded)) is not None:
             return Second(said.passed, said.value, f"read by the single attacks of the kick, as the drum stretches could not be "
-                          f"({len(offsets)} of {total} read), in {len(known)} of {total} stretches. {said.why}", said.limit)
+                          f"({len(offsets)} of {total} read), in {len(known)} of {total} stretches. {said.why}", said.limit, "kick")
         if name != "kick" and len(known) >= need:
             value = spread(known)
             return Second(value <= limit_ms, round(value, 2), f"read by the single attacks of the {NAMES[name]}, as the drum stretches could "
                           f"not be ({len(offsets)} of {total} read): its place moves {value:.0f} ms, in {len(known)} of {total} stretches."
-                          f"{why_not_kick}")
+                          f"{why_not_kick}", source=name)
     if failing:
         return None
     most = max((sum(v is not None for v in values) for values in seen.values()), default=0)
     return Second(None, None, f"no part gives enough single attacks either: at most {most} of {total} stretches, {need} needed.")
+
+
+# --------------------------------------------------------------- the file against the untouched recording
+def readings(parts: dict[str, np.ndarray], rate: int, bpm: float, beat1_s: float, windows: list[dict], name: str) -> list[float | None]:
+    """One reading in each of ``windows``, ms off the beat lines: the "stretches" of ``grid_view`` on the drums, or one
+    part's single attacks (``name`` of ``ORDER``). The same for the file and for the recording."""
+    if name == "stretches":
+        drums = parts["drums"]
+        view = grid_view.measure(drums, bpm=bpm, beat1_s=beat1_s, intro_bars=0, drums=drums, rate=rate)
+        found = {(w["bar"], w["bars"]): w["offset_ms"] for w in view["windows"]}
+        return [found.get((w["bar"], w["bars"])) for w in windows]
+    times, strengths = kick_attacks(parts["drums"], rate) if name == "kick" else attacks(parts[name], rate)
+    return places(times, strengths, bpm, beat1_s, windows, every=name == "kick", tight_ms=KICK_TIGHT_MS if name == "kick" else TIGHT_MS)
+
+
+def record_readings(record: dict[str, np.ndarray], rate: int, source_map, bpm: float, beat1_s: float, end_s: float,
+                    windows: list[dict], name: str) -> list[float | None]:
+    """``readings`` of the untouched recording in the song's ``windows``, in ms of the song: its own audio against the
+    straight line the bar lines of ``source_map`` average to. Not through the bent map, which would excuse a bend the map
+    itself makes. ``end_s``: the length of the song, so that both have the same stretches."""
+    song, recording = np.asarray(source_map, float).reshape(-1, 2).T
+    ratio, start = np.polyfit(song, recording, 1)                     # recording second = start + ratio * song second
+    first = float(start + ratio * beat1_s)
+    lead = int(np.ceil(max(-first, 0.0) * rate))                      # silence where the song's beat 1 lies before the record
+    length = lead + int(round((first + ratio * (end_s - beat1_s)) * rate))
+    cut = {}
+    for part in {"drums", name} & set(record):
+        x = record[part]
+        out = np.zeros((length, *x.shape[1:]), x.dtype)
+        out[lead:lead + len(x)] = x[:max(length - lead, 0)]
+        cut[part] = out
+    found = readings(cut, rate, bpm / ratio, first + lead / rate, windows, name)
+    return [None if v is None else float(v / ratio) for v in found]
+
+
+def against_record(ours: list[float | None], record: list[float | None], limit_ms: float) -> Second:
+    """Whether a reading over ``limit_ms`` is our fault: only where the file reads more than ``WORSE_MS`` worse than the
+    untouched recording does, on the stretches both are timed in, ``COMMON_MIN`` at least; fewer: not known. Worse is
+    also a move over the limit between two stretches where the recording holds its place (within ``WORSE_MS``): a player
+    who is loose elsewhere does not hide it, and a map that straightens a wandering recording is not blamed for moving it."""
+    both = [(a, b) for a, b in zip(ours, record) if a is not None and b is not None]
+    if len(both) < COMMON_MIN:
+        return Second(None, None, f"The recording and the file are both timed in {len(both)} of the same stretches only "
+                                  f"({COMMON_MIN} needed), so whose movement this is is not known.")
+    mine, its = (max(v) - min(v) for v in zip(*both))
+    moved = max((abs(a - c) for i, (a, b) in enumerate(both) for c, d in both[i + 1:] if abs(b - d) <= WORSE_MS), default=0.0)
+    said = f"In the {len(both)} stretches both are timed in, the file moves {mine:.1f} ms, the untouched recording {its:.1f} ms"
+    if its > limit_ms:
+        said += f": the players' own, {its:.0f} ms"
+    if mine > limit_ms and mine - its > WORSE_MS:
+        return Second(False, round(mine, 2), f"{said}. The file is worse by {mine - its:.1f} ms.", round(its + WORSE_MS, 2))
+    if mine > limit_ms and moved > limit_ms:
+        return Second(False, round(moved, 2), f"{said}. The file moves {moved:.1f} ms between two stretches where the "
+                                              f"recording holds its place.", limit_ms)
+    return Second(True, round(mine, 2), f"{said}.", round(max(limit_ms, its + WORSE_MS), 2))
