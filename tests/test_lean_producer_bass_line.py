@@ -1003,3 +1003,25 @@ def test_the_gate_takes_our_remixs_kicks_from_its_score(tmp_path, capsys, monkey
     sf.write(tmp_path / "x.wav", long_made().mix[:RATE], RATE)
     gate.main([str(tmp_path / "x.wav"), "--score", str(tmp_path / "s.json"), "--ours"])
     assert list(seen[0]) == pytest.approx([0.0, 0.5, 1.0, 1.5])
+
+
+# ---- where the low end leaves before a drop, read off a finished file --------------------------------------------------
+
+def before_a_drop(low_out: int = 6, kick_out: int = 8, bars: int = 24):
+    """120 BPM: a beat with a low note, its kicks gone ``kick_out`` bars and its note ``low_out`` bars before the drop at bar 17."""
+    t = np.arange(bars * 2 * RATE) / RATE
+    bar, into = (t // 2).astype(int) + 1, t % 0.5
+    kick = 0.5 * np.sin(2 * np.pi * 60 * into) * np.exp(-into / 0.05) * ((bar < 17 - kick_out) | (bar >= 17))
+    low = 0.15 * np.sin(2 * np.pi * 50 * t) * np.clip((into - 0.12) / 0.05, 0, 1) * ((bar < 17 - low_out) | (bar >= 17))
+    mid = 0.1 * np.sin(2 * np.pi * 800 * t)
+    return np.stack([kick + low + mid] * 2, 1).astype(np.float32)
+
+
+def test_the_drops_command_says_where_the_low_end_and_the_kick_leave(tmp_path, capsys):
+    import soundfile as sf
+
+    path = tmp_path / "one.wav"
+    sf.write(path, before_a_drop(low_out=6, kick_out=8), RATE, subtype="FLOAT")
+    assert bass_line.main(["drops", "--bpm", "120", "--drop", "32", str(path)]) == 0
+    out = capsys.readouterr().out
+    assert "drop at bar 17" in out and "lows out 6 bars" in out and "kicks out 8 bars" in out and "at once" in out

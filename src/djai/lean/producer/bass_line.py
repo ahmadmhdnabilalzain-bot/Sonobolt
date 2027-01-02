@@ -33,6 +33,8 @@ every section with a kick, how far the low end between the kicks lies under the 
 12 dB under.
 ``python -m djai.lean.producer.bass_line blocks [--bpm B] FILE...`` reads finished files as the gate's ``running_bass`` does
 and prints every 16 beats with the blows a bar found.
+``python -m djai.lean.producer.bass_line drops [--bpm B] [--drop S ...] FILE...`` prints, for each drop of a finished file,
+where the low end and the kicks leave before it and how.
 
 Limits: one note a sixteenth, so slides and ornaments are not kept; the octave of the song's bass is not kept (the range
 holds each note once); nothing here was judged by ear.
@@ -1016,11 +1018,63 @@ def blocks(path: str, bpm: float | None = None) -> str:
                                f"{'  thin' if thin else ''}" for a, beaten, v, blows, thin in rows]])
 
 
+BACK_BARS = 32          # how far back from a drop the room without low end is looked for
+GONE_DB, AT_ONCE_DB = 5.0, 8.0          # low end gone: this far under the drop's; gone at once: a fall this large in one bar
+
+
+def drops_read(path: str, bpm: float | None = None, drop: list | None = None) -> str:
+    """One finished file's drops, in numbers: how many bars before each the low end (under 120 Hz) and the kicks are gone,
+    whether the low end is cut or falls, and what 200 to 2000 Hz does meanwhile (held: a filter; gone too: the part)."""
+    from pathlib import Path
+
+    from scipy.signal import butter, sosfiltfilt
+
+    from . import gate          # deferred: it reads this module
+
+    song = gate.Song(gate.read(path), bpm, drop[0] if drop else None, str(path), scored=bool(drop and drop[0] is not None and bpm))
+    mid = sosfiltfilt(butter(4, [200.0, 2000.0], "bandpass", fs=gate.RATE, output="sos"), song.mono)
+    found = song.drops(drop) if drop else song.drops(None)
+    out = [f"== {Path(path).name}: {song.bpm:.1f} BPM, {len(found)} drop(s)"]
+    for first, after in found:
+        there = {name: float(np.median([song.level(x, k, k + 1) for k in range(first, after)])) for name, x in (("low", song.low), ("mid", mid))}
+        back = [k for k in range(first - 1, max(first - 1 - BACK_BARS, -1), -1)]
+        low = [song.level(song.low, k, k + 1) - there["low"] for k in back]
+        middle = [song.level(mid, k, k + 1) - there["mid"] for k in back]
+        blows = [int(((song.kicks >= song.t0 + k * song.bar - 0.07) & (song.kicks < song.t0 + (k + 1) * song.bar - 0.07)).sum()) for k in back]
+
+        def gone(flags: list) -> int:          # bars back from the drop, one bar of a fill allowed
+            n = 0
+            while n < len(flags) and (flags[n] or n + 1 < len(flags) and flags[n + 1]):
+                n += 1
+            return n
+
+        lows, kicks = gone([v <= -GONE_DB for v in low]), gone([b < 2 for b in blows])
+        how = "-"
+        if 0 < lows < len(low):
+            how = "at once" if low[lows] - low[lows - 1] >= AT_ONCE_DB else "falling"
+        held = float(np.median(middle[:lows])) if lows else 0.0
+        show = lambda values: " ".join(f"{v:.0f}" for v in reversed(values[:max(lows, kicks, 4) + 2]))
+        out += [f"   drop at bar {first + 1}: lows out {lows} bars, kicks out {kicks} bars, the lows leave {how}, 200-2000 Hz meanwhile "
+                f"{held:.0f} dB against the drop", f"      low   {show(low)}", f"      mid   {show(middle)}", f"      blows {show(blows)}"]
+    return "\n".join(out)
+
+
 def main(argv: list[str]) -> int:
     from pathlib import Path
 
     from . import agent, render
 
+    if argv[:1] == ["drops"]:
+        rest, bpm, drop = argv[1:], None, None
+        if rest[:1] == ["--bpm"]:
+            bpm, rest = float(rest[1]), rest[2:]
+        if rest[:1] == ["--drop"]:
+            drop, rest = [], rest[1:]
+            while rest and rest[0].replace(".", "", 1).isdigit():
+                drop, rest = [*drop, float(rest[0])], rest[1:]
+        for path in rest:
+            print(drops_read(path, bpm, drop))
+        return 0 if rest else 2
     if argv[:1] == ["blocks"]:
         rest, bpm = argv[1:], None
         if rest[:1] == ["--bpm"]:
