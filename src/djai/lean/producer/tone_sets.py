@@ -73,8 +73,9 @@ ALONE_DB_USUAL = 4.0
 FILLING_PADS = ("pad.atmos", "pad.moving", "strings.section")      # at 0 dB, where the pad is alone with the chords
 LEAD_WIDTH = {"club": 0.6}          # the strip "width" of a lead on the usual lead strip; club's sends are the louder
 LEAD_WIDTH_USUAL = 0.8
+NOT_WHOLE = 0.2                     # narrower by this again where the lead's own sound loses over 1 dB in mono
 # dB over the role's usual level at which a lead starts, so that it stands some 5 dB over the drums as first rendered
-LEAD_DB = {"house": 6.5}                           # every other style: LEAD_DB_USUAL
+LEAD_DB = {"house": 6.5, "house:deep": 3.0}        # "style:variant" first, then the style, then LEAD_DB_USUAL; deep house stays soft
 LEAD_DB_USUAL = 5.0
 PADS = ("pad.warm", "pad.atmos", "pad.moving", "pad.dark", "keys.organ_deep", "strings.section")
 
@@ -209,7 +210,7 @@ def _pick(names: tuple, of: Card, job: str, style: str, seed: int, held: bool | 
     return pool[at % len(pool)]
 
 
-def choose(style: str, of: Card, seed: int = 0) -> dict:
+def choose(style: str, of: Card, seed: int = 0, variant: str | None = None) -> dict:
     """``{"lead", "lead_width", "chords", "pad", "pad_alone", "chords_db_alone", "why"}``; None for a job nothing here can do. Another ``seed``, another choice."""
     why = []
     held = None if of.note_len is None else of.note_len >= HELD_SIXTEENTHS
@@ -233,10 +234,11 @@ def choose(style: str, of: Card, seed: int = 0) -> dict:
         why.append("quarter tones: only what can play them leads")
     lead = _pick(LEADS[style], of, "lead", style, seed, held, bright)
     narrow = sound_registry.width_to_lead(sound_registry.sounds()[lead]) if lead else None
-    return {"lead": lead, "lead_width": min(narrow or 1.0, LEAD_WIDTH.get(style, LEAD_WIDTH_USUAL)),
+    width = LEAD_WIDTH.get(style, LEAD_WIDTH_USUAL) - (NOT_WHOLE if narrow else 0.0)
+    return {"lead": lead, "lead_width": round(min(narrow or 1.0, width), 2),
             "chords": _pick(CHORDS[style], of, "chords", style, seed, None, behind),
             "pad": _pick(PADS, of, "pad", style, seed, None, behind), "pad_alone": _pick(FILLING_PADS, of, "pad", style, seed, None, behind),
-            "chords_db_alone": ALONE_DB.get(style, ALONE_DB_USUAL), "lead_db": LEAD_DB.get(style, LEAD_DB_USUAL),
+            "chords_db_alone": ALONE_DB.get(style, ALONE_DB_USUAL), "lead_db": LEAD_DB.get(f"{style}:{variant}", LEAD_DB.get(style, LEAD_DB_USUAL)),
             "why": "; ".join(why) or "by the song's number"}
 
 

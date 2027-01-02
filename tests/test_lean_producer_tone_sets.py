@@ -141,3 +141,27 @@ def test_the_draft_s_own_lead_starts_over_the_drums_and_is_written_out():
     track = said.tracks[0]
     assert track["level"] == tone_sets.LEAD_DB["house"] and track["strip"][-1]["kind"] == "width"
     assert track["play"][0]["bars"] == 8 and {n[3] for n in track["play"][0]["notes"]} == {74, 77.5, 81, 79}
+
+
+def test_deep_house_keeps_its_lead_softer_than_house():
+    plain, deep = tone_sets.choose("house", card(3)), tone_sets.choose("house", card(3), variant="deep")
+    assert deep["lead_db"] < plain["lead_db"] and deep["lead"] == plain["lead"]
+    assert tone_sets.choose("house", card(3), variant="piano")["lead_db"] == plain["lead_db"]
+
+
+def test_the_lead_plays_the_tune_its_play_names_inside_its_own_range():
+    from types import SimpleNamespace
+
+    from djai.lean.producer import draft, hook_part
+
+    said = draft._Said()
+    said.add({"name": hook_part.ON_INSTRUMENT, "sound": "zither.qanun", "role": "lead", "play": [{"tune": "sung", "from": 1, "to": 9}]})
+    low = [[1, 1, 4, 31, 0.8], [1, 9, 4, 38, 0.8]]           # the returning figure here is the bass line
+    material = SimpleNamespace(tunes={"riff": SimpleNamespace(notes=low), "sung": SimpleNamespace(notes=TUNE)})
+    draft._lead_by_hand(said, material, {"style": "club", "tracks": said.tracks}, tone_sets.choose("club", card(2)), 0)
+    assert {n[3] for n in said.tracks[0]["play"][0]["notes"]} <= {62, 65.5, 69, 67}
+    material.tunes["sung"] = SimpleNamespace(notes=low)
+    said.tracks[0]["play"] = [{"tune": "sung", "from": 1, "to": 9}]
+    draft._lead_by_hand(said, material, {"style": "club", "tracks": said.tracks}, tone_sets.choose("club", card(2)), 0)
+    sound = SOUNDS["zither.qanun"]
+    assert all(sound.low <= n[3] <= sound.high for n in said.tracks[0]["play"][0]["notes"])
