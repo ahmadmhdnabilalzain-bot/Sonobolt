@@ -2406,3 +2406,27 @@ def test_a_lead_take_where_the_instruments_stand_alone_is_the_hook():
     assert got.state == "ok" and got.bar == 9, got
     score["tracks"][-1]["role"] = "song"                                           # under the singer it stays what it was
     assert lines(score, ("hook",), material=material)["hook"].state != "ok"
+
+
+def _long_mix_in(without: tuple[int, ...]) -> dict:
+    """A mix-in of 16 bars with the beat and nobody singing; ``_low_bass`` with its bars 9 to 16 taken as part of it."""
+    score = _low_bass(without=without)
+    score["sections"] = [{"name": "mix-in", "kind": "intro", "from": 1, "to": 17, "energy": 0.5}, *score["sections"][2:]]
+    _named(score, "kick")["play"].append(_play(FOUR, 9, 17))
+    voice = _named(score, "voice")
+    voice["play"] = [p for p in voice["play"] if p["at"] != 9]
+    return score
+
+
+def test_only_the_first_8_bars_of_a_long_bare_mix_in_may_go_without_bass():
+    """As the gate's ``running_bass`` reads it: on store songs 95 and 100 a 16 bar mix-in passed here and failed there."""
+    got = lines(_long_mix_in(without=()), ("low_runs",))["low_runs"]
+    assert got.state == "ok", got                                              # bars 1 to 8 are bare and may be
+    got = lines(_long_mix_in(without=(9,)), ("low_runs",))["low_runs"]
+    assert got.state == "fault" and got.bar == 9 and "mix-in" in got.text, got
+
+
+def test_the_score_alone_says_it_too_past_the_mix_ins_first_8_bars():
+    assert _from(_long_mix_in(without=()))["low_runs"].state == "ok"
+    got = _from(_long_mix_in(without=(9,)))["low_runs"]
+    assert got.state == "fault" and got.bar == 9 and "mix-in" in got.text, got
