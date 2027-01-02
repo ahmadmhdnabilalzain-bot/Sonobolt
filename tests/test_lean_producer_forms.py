@@ -639,3 +639,43 @@ def test_every_form_grows_its_sung_sections_after_the_first_drop_until_the_lines
             assert plan["kept"] >= 0.7, (name, plan["kept"], plan["notes"])
         else:
             assert plan["kept"] >= 0.7 or any("cannot hold this song" in n for n in plan["notes"]), (name, plan["kept"], plan["notes"])
+
+
+# ---------------------------------------------------------------- a style's own arrangement, asked for by name
+def arrangements():
+    return [f"{style}: {a.name}" for style in styles.names() for a in styles.style(style).arrangements]
+
+
+def test_a_style_s_arrangement_comes_back_in_the_same_shape_as_a_form():
+    made = forms.plan("house: piano: sing it through", song(lines=34, bars=140))
+    usual = forms.plan(HELD, song())
+    assert set(made) == set(usual) and set(made["sections"][0]) == set(usual["sections"][0])
+    assert made["bpm"] == styles.style("house").tempo.usual and any(t["part"] == "voice" for s in made["sections"] for t in s["takes"])
+    assert forms.plan("the owner's example", song())["form"] == "the owner's example"       # a name only one style has needs no style
+    with pytest.raises(ValueError, match="no form"):
+        forms.plan("two drops", song())                                              # two styles have one: say which
+    with pytest.raises(ValueError, match="no form"):
+        forms.plan("polka", song())
+
+
+def test_every_style_s_arrangement_is_offered_under_the_forms_rules():
+    assert len(arrangements()) > 20
+    for name in arrangements():
+        plan = forms.plan(name, song(lines=34, bars=140))
+        builds = [s for s in plan["sections"] if s["job"] == "build"]
+        assert all(s["to"] - s["from"] >= 8 for s in builds), (name, [(s["name"], s["to"] - s["from"]) for s in builds])
+        kinds = [s["build_kind"] for s in builds]
+        assert all(a != b for a, b in zip(kinds, kinds[1:])), (name, kinds)
+        parts = plan["sections"]
+        assert all(parts[k - 1]["kind"] in ("build", "drop") for k, s in enumerate(parts) if s["kind"] == "drop"), name
+        if any(s["kind"] == "drop" for s in parts):               # a song form may have none
+            after, seconds = first_drop(plan)
+            assert 8 <= after <= 44 and seconds <= 93.05, (name, after, round(seconds, 1))
+        assert forms.faults(plainly(plan)) == [], name
+
+
+def test_the_tool_offers_the_style_s_own_arrangements_first():
+    text = forms.tool(song(), style="house")
+    first = text.index('"house: piano: sing it through"')
+    assert first < text.index('"' + HELD + '"') and "first choice" in text[:first]
+    assert "drop" in forms.tool(song(), name="house: piano: sing it through", style="house")

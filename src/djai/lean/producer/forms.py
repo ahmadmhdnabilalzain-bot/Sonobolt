@@ -28,7 +28,7 @@ JOBS = {"mix-in": "intro", "intro": "intro", "hook": "chorus", "verse": "verse",
 VOICES = ("none", "verses", "more", "hook-lines", "hook-bar", "every-second", "chops", "loop")
 LENGTHS = ("radio", "full", "extended")
 PLAYS = (*score_rules.ROLES, "chops")
-LINES_KEPT, LONGER_BY, LONGEST_MORE = 0.7, 4, 48
+LINES_KEPT, LONGER_BY, LONGEST_MORE = 0.7, 4, 64     # the share a plan must keep; bars a step, and the most a form grows
 FIRST_DROP = (8, 44)                        # bars from the end of the DJ intro (the mix-in) to the first drop
 FIRST_DROP_S = 93.0                         # ... and the latest it comes in time
 NEAREST = (16, 23)                          # the owner's release (DJAI-712): its DJ intro, and its first drop that many bars on
@@ -136,10 +136,85 @@ def _builds(parts: list) -> list[str]:
     return out
 
 
+# ---------------------------------------------------------------- a style's own arrangement, read as a form
+NO_BASS = "no bass in the build: it leaves before the drop in every release read"
+
+
+def _arranged(name: str):
+    """``(style, arrangement)`` asked for as "style: name", or by a name only one style has; None where there is none."""
+    from . import styles
+
+    every = [(s, a) for s in styles.names() for a in styles.style(s).arrangements]
+    found = [(s, a) for s, a in every if f"{s}: {a.name}" == name] or [(s, a) for s, a in every if a.name == name]
+    return found[0] if len(found) == 1 else None
+
+
+def _section(s, k: int, before: list[Section], radio: bool) -> Section:
+    """One section of an arrangement as a form's: the job its kind and its singing make of it."""
+    sung = "voice" in s.roles
+    plays = tuple(r for r in s.roles if r in PLAYS)
+    if s.kind == "intro":
+        mixed = not sung and not radio and "kick" in plays and s.bars >= 8 and all(x.job == "mix-in" for x in before)
+        job, voice = "mix-in" if mixed else "hook" if k else "intro", "more" if sung else "none"
+    elif s.kind == "outro":
+        job, voice = "mix-out" if not radio and s.bars >= 8 else "outro", "none"
+    elif s.kind in ("verse", "pre"):
+        job, voice = "verse", "verses" if sung else "none"
+    elif s.kind in ("chorus", "bridge"):
+        job, voice = ("ride", "more") if sung else ("hook" if s.kind == "chorus" else "break", "none")
+    elif s.kind == "break":
+        job, voice = "break", "verses" if sung else "none"
+    elif s.kind == "build":
+        job, voice = "build", "more" if sung else "none"
+    else:
+        job, voice = ("drop-sung", "hook-lines") if sung else ("drop-hook", "none")
+    return Section(job, s.bars, s.energy, plays, voice, new=f"the arrangement's {s.kind}", build="as the style's arrangement has it"
+                   if job == "build" else "", why=NO_BASS if job == "build" and "bass" not in plays else "")
+
+
+def _lawful(parts: list[Section]) -> list[Section]:
+    """The owner's rules on any arrangement: a build is of ``BUILD_LEAST`` bars or more, every run of drops has one right
+    before it (made of the end of the part before, where there is none), and no build is of the kind of the one before."""
+    out, k = list(parts), 0
+    while k < len(out):
+        s = out[k]
+        if s.job == "build" and s.bars < BUILD_LEAST:
+            if k and out[k - 1].bars - (BUILD_LEAST - s.bars) >= BUILD_LEAST:
+                out[k - 1] = replace(out[k - 1], bars=out[k - 1].bars - (BUILD_LEAST - s.bars))
+            out[k] = replace(s, bars=BUILD_LEAST)
+        elif JOBS[s.job] == "drop" and (not k or JOBS[out[k - 1].job] not in ("build", "drop")):
+            before = out[k - 1] if k else None
+            made = Section("build", BUILD_LEAST, before.energy if before else 0.6, ("snare", "fx", *(
+                ("song",) if before and "song" in before.plays else ())), "more" if before and before.voice != "none" else "none",
+                new="the end of the part before as its build", build="the bass out, the drums thinning, a riser", why=NO_BASS)
+            if before and before.bars > BUILD_LEAST and before.job not in ("mix-in", "intro"):
+                out[k - 1] = replace(before, bars=before.bars - BUILD_LEAST)
+            out.insert(k, made)
+            k += 1
+        k += 1
+    last = ""
+    for k, s in enumerate(out):
+        if s.job == "build":
+            kinds = ("loop", "held_word") if s.voice != "none" else ("riff", "snare")
+            last = next(x for x in kinds if x != last)
+            out[k] = replace(s, build_kind=last, voice="loop" if last == "loop" else s.voice)
+    return out
+
+
 def form(name: str) -> Form:
     found = next((f for f in read()["forms"] if f["name"] == name), None)
     if not found:
-        raise ValueError(f"there is no form {name!r}: {', '.join(names())}")
+        got = _arranged(name)
+        if not got:
+            raise ValueError(f"there is no form {name!r}: {', '.join(names())}, or a style's arrangement as \"style: name\"")
+        from . import styles
+
+        style, made = got
+        parts: list[Section] = []
+        for k, s in enumerate(made.sections):
+            parts.append(_section(s, k, parts, made.form == "radio"))
+        length = "radio" if made.form == "radio" else "extended" if made.extended else "full"
+        return Form(name, length, styles.style(style).tempo.usual, f"the {style} style's own arrangement", made.words, tuple(_lawful(parts)))
     sections = tuple(Section(**{**s, "plays": tuple(s["plays"]), "leaves": tuple(s.get("leaves", []))}) for s in found["sections"])
     return Form(found["name"], found["length"], found["bpm"], found["source"], found["words"], sections)
 
@@ -184,6 +259,8 @@ def drop_time(sections: list[Section], bpm: float) -> tuple[int, int, float]:
 
 
 def _in_time(sections: list[Section], bpm: float) -> bool:
+    if not any(JOBS[s.job] == "drop" for s in sections):          # a song form with no drop: the rule has nothing to time
+        return True
     _, after, seconds = drop_time(sections, bpm)
     return after <= FIRST_DROP[1] and seconds <= FIRST_DROP_S + 1e-6
 
@@ -194,15 +271,18 @@ def _early(sections: list[Section], bpm: float) -> list[Section]:
     parts = list(sections)
     while not _in_time(parts, bpm):
         first = next(k for k, s in enumerate(parts) if JOBS[s.job] == "drop")
-        long = [k for k in range(first) if parts[k].job in ("verse", "ride", "hook", "break") and parts[k].bars > 4]
-        spare = [k for k in range(first) if parts[k].job in ("hook", "ride", "break")]
-        if long:
-            k = max(long, key=lambda k: (parts[k].bars, parts[k].job == "verse"))
+        sung = [k for k in range(first) if parts[k].job in ("verse", "ride", "hook", "break")]
+        long = [k for k in sung if parts[k].bars > 8]
+        spare = [k for k in sung if parts[k].job != "verse"]
+        way_in = [k for k in range(first) if parts[k].job == "mix-in" and parts[k].bars > 8]
+        short = [k for k in sung if parts[k].bars > 4]
+        if long or (short and not spare and not way_in):
+            k = max(long or short, key=lambda k: (parts[k].bars, parts[k].job == "verse"))
             parts[k] = replace(parts[k], bars=parts[k].bars - 4 if parts[k].bars >= 8 else 4)
         elif spare:
             del parts[spare[0]]
-        elif parts[0].job == "mix-in" and parts[0].bars > 8:
-            parts[0] = replace(parts[0], bars=parts[0].bars - 8)
+        elif way_in:
+            parts[way_in[-1]] = replace(parts[way_in[-1]], bars=parts[way_in[-1]].bars - 8)
         else:
             break
     return parts
@@ -602,7 +682,7 @@ def plan(name: str, material, length: str | None = None, bpm: float | None = Non
     takes, over = _sing(song, sections)
     longer = 0
     while (share := _share(song, takes)) is not None and share < LINES_KEPT and over and longer < LONGEST_MORE:
-        first = next(k for k, s in enumerate(sections) if JOBS[s.job] == "drop")        # the drop does not wait for lines
+        first = next((k for k, s in enumerate(sections) if JOBS[s.job] == "drop"), len(sections))    # the drop does not wait for lines
         verses = [k for k, s in enumerate(sections) if s.voice in ("verses", "more") and (
             s.job in ("verse", "ride") and _in_time([*sections[:k], replace(s, bars=s.bars + LONGER_BY), *sections[k + 1:]], bpm)
             or k > first and (s.job == "break" or s.job == "build" and s.bars + LONGER_BY <= 16))]
@@ -650,19 +730,26 @@ def _listed() -> str:
     return "THE FORMS (call again with \"name\", and \"length\": radio, full or extended)\n" + "\n".join(rows)
 
 
-def tool(material, name: str = "", length: str = "", bpm: float = 0) -> str:
-    """name, length (radio, full, extended), bpm: the whole-song forms, or with a name one fitted to this song: sections, jobs, takes."""
+def tool(material, name: str = "", length: str = "", bpm: float = 0, style: str = "") -> str:
+    """name, length (radio, full, extended), bpm, style: the whole-song forms (with a style, its own arrangements first), or
+    with a name one fitted to this song: sections, jobs, takes."""
     if not name:
-        return _listed()
+        if not style:
+            return _listed()
+        from . import styles
+
+        own = "".join(f"\n- \"{style}: {a.name}\": {a.words}" for a in styles.style(style).arrangements)
+        return f"THE {style} STYLE'S OWN ARRANGEMENTS, your first choice (call again with \"name\"):{own}\n\n{_listed()}"
     p = plan(name, material, length or None, bpm or None)
     intro = sum(s["to"] - s["from"] for k, s in enumerate(p["sections"]) if all(x["job"] == "mix-in" for x in p["sections"][:k + 1]))
-    start = next(s["from"] for s in p["sections"] if s["kind"] == "drop") - 1
+    start = next((s["from"] - 1 for s in p["sections"] if s["kind"] == "drop"), None)
     kept = "" if p["kept"] is None else f", keeps {p['kept']:.0%} of the song's singing (sung seconds, a line that comes back once)"
     out = [f"FORM \"{name}\", {p['length']}: {p['bars']} bars, {p['seconds'] // 60}:{p['seconds'] % 60:02d} at {p['bpm']:g} BPM{kept}"]
     out.append('The bass: write "bass_line": true in the score (the song\'s own line, lighter under the singer than in the drops; '
                "where it leaves before a drop is yours to choose, and a second build chooses differently; in a sung part longer than "
                "32 bars the releases drop it for one bar every 32).")
-    out.append(f"The first drop comes {start - intro} bars after the DJ intro ({start * 240 / p['bpm']:.0f} s); releases have it "
+    if start is not None:
+        out.append(f"The first drop comes {start - intro} bars after the DJ intro ({start * 240 / p['bpm']:.0f} s); releases have it "
                f"{FIRST_DROP[0]} to {FIRST_DROP[1]} bars after theirs, by {FIRST_DROP_S:.0f} s (n = 7).")
     out += [f"note: {x}" for x in p["notes"]]
     for s in p["sections"]:
@@ -805,8 +892,11 @@ def _differ(song: _Song, sections: list[dict]) -> None:
         bar = fresh[tried[s["name"]]]
         tried[s["name"]] += 1
         mine = [t for t in s["takes"] if t["part"] == "voice"]
-        if any(t["take"][1] - t["take"][0] > 1 for t in mine):          # a sung run is not torn up for this
+        if any(t["take"][1] - t["take"][0] > 1 for t in mine):          # a sung run is not torn up: another instrument joins it
             tried[s["name"]] = len(song.pieces)
+            if more := next((r for r in ("chords", "percussion", "hats", "snare") if r not in s["plays"] and r not in other["plays"]), None):
+                s["plays"].append(more)
+                s["new"] = f"{s['new']}; " * bool(s["new"]) + f"the {more} come in"
             continue
         places = sorted(t["at"] for t in mine)
         if len(places) * 4 <= s["to"] - s["from"]:          # more than a quarter of its bars must be its own
