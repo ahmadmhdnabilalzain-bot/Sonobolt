@@ -3,10 +3,12 @@ import copy
 import dataclasses
 import importlib
 import os
+import re
 import subprocess
 import sys
 import tracemalloc
 import types
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -983,3 +985,60 @@ def test_a_sends_width_the_renderer_cannot_honour_is_refused(cache):
     for bad in ({"plate": 0.5}, {"hall": 2}, {"hall": "narrow"}):
         with pytest.raises(RenderError, match="send_width"):
             render(sent(bad), SONG, cache=cache)
+
+
+# ---------------------------------------------------------------- for a caller that has the finished file
+def test_the_tracks_of_a_finished_remix_come_without_buses_or_master(quick, cache, monkeypatch):
+    s = score(fx=[{"kind": "silence", "from": 8.5, "to": 9, "but": ["voice"]}])
+    full = render(s, SONG, cache=cache)
+    for owner, name in ((desk, "returns"), (renderer.levels, "master"), (renderer.levels, "at_levels")):
+        monkeypatch.setattr(owner, name, lambda *a, **k: pytest.fail(f"{name} ran"))
+    again = render(s, SONG, cache=cache, finished=(full.mix, full.report))
+    assert np.array_equal(again.mix, full.mix) and again.report == full.report and again.into is None
+    assert list(again.tracks) == list(full.tracks)
+    for name in full.tracks:
+        assert np.array_equal(again.tracks[name], full.tracks[name]), name
+    some = render(s, SONG, bars=(7, 9), cache=cache, finished=(full.mix, full.report))
+    assert np.array_equal(some.mix, full.mix[full.at(7):full.at(9)])
+    assert np.array_equal(some.tracks["pad"], full.tracks["pad"][full.at(7):full.at(9)]) and some.at(7) == 0
+
+
+def test_a_finished_file_of_another_length_is_refused(quick, cache):
+    full = render(score(), SONG, cache=cache)
+    with pytest.raises(RenderError, match="finished"):
+        render(score(), SONG, cache=cache, finished=(full.mix[:-RATE], full.report))
+
+
+# ---------------------------------------------------------------- what the kept tracks are named by
+NO_SOUND = ("checks.py", "checks_steps.py", "gate.py", "voice_out.py", "agent.py", "__main__.py")
+
+
+def test_a_change_in_the_checks_does_not_throw_the_kept_tracks_away(tmp_path, monkeypatch):
+    kept = importlib.import_module("djai.lean.producer.render_cache")
+    for name in ("producer/render_track.py", *(f"producer/{n}" for n in NO_SOUND)):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text("x = 1\n")
+    monkeypatch.setattr(kept, "LEAN", tmp_path)
+
+    def named():
+        kept.fingerprint.cache_clear()
+        return kept.fingerprint()
+
+    before = named()
+    for name in NO_SOUND:
+        (tmp_path / "producer" / name).write_text("x = 2\n")
+        assert named() == before, name
+    (tmp_path / "producer" / "render_track.py").write_text("x = 2\n")
+    assert named() != before
+    kept.fingerprint.cache_clear()
+
+
+def test_nothing_that_makes_a_track_reads_the_files_left_out_of_its_name():
+    root = Path(renderer.__file__).parent
+    makers = [p for p in root.glob("*.py") if p.name.startswith(("sounds_", "voice", "render_track", "value_moves", "material", "racks",
+                                                                   "synth_dsp", "drum_maker", "risers", "devices_"))
+              and p.name not in ("devices_master.py", "devices_room.py", "voice_out.py")]
+    assert len(makers) > 10
+    names = "|".join(n[:-3] for n in NO_SOUND if n != "__main__.py")
+    reads = re.compile(rf"^\s*(from \.+ import .*\b({names})\b|from \.+({names}) import)", re.M)
+    assert [p.name for p in makers if reads.search(p.read_text())] == []

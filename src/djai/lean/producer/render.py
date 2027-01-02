@@ -387,12 +387,15 @@ def _cut_by_silence(x: np.ndarray, start: int, spans: tuple, rate: int) -> np.nd
 
 # ---------------------------------------------------------------- the desk
 def render(score: dict, material, bars: tuple[float, float] | None = None, *, cache: Cache | None = None,
-           workers: int | None = None, stem: Stem | None = None, parts: bool = False) -> Rendered:
+           workers: int | None = None, stem: Stem | None = None, parts: bool = False,
+           finished: tuple[np.ndarray, dict] | None = None) -> Rendered:
     """Play ``score`` with the song ``material``. ``bars=(a, b)``: only remix bars a up to b. ``cache``: where made tracks are
     kept (the module's own when None). ``workers``: processes that make tracks side by side (None: as many as fit in memory
     and cores; none forked for a small job). ``stem``: only part of it, at the whole mix's levels (``render_versions.stem``):
     every track still ducks and makes room as it did. ``parts``: also give the sends' returns and the buses, each by itself, as
-    they go into the mix (before the section levels and the master): together they are the mix that goes in."""
+    they go into the mix (before the section levels and the master): together they are the mix that goes in. ``finished``:
+    ``(mix, report)`` of an earlier render of this same score, the whole remix: only the tracks are made anew (from what is
+    kept), no bus, return or master is run, and that mix and report come back with them."""
     began = time.monotonic()
     credits.fetch_needed(score)                 # only where a server fetches as it goes
     if wrong := sc.check(score, {"key": getattr(material, "key", None), **material.facts()}):
@@ -504,6 +507,14 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
                                   job.spans)
         told[job.name] = row
         warnings += [f"track {job.name!r}, {note}" for note in made.said]
+
+    if finished is not None:            # the caller has the mix and its report: the tracks are all it lacks
+        mix, report = finished
+        if mix.shape != (total, 2):
+            raise RenderError(f"the finished mix is {len(mix)} frames, this score's remix {total}")
+        fa, fb = clock.frame(a), clock.frame(b)
+        heard = {n: s for n, s in strips.items() if not stem or n in stem.heard}
+        return Rendered(rate, np.array(mix[fa:fb], np.float32), Tracks(heard, fa, fb), lambda bar: clock.frame(bar) - fa, report)
 
     # what the others give way to: the voice and the lead as they stand
     rooms: dict[str, desk.Room] = {}              # by the roles that give way
