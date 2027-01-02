@@ -7,7 +7,7 @@ import shutil
 import pytest
 from test_lean_producer_voice import song
 
-from djai.lean.producer import score, voice_plan
+from djai.lean.producer import score, voice, voice_plan
 
 needs_rubberband = pytest.mark.skipif(not shutil.which("rubberband"), reason="the rubberband tool is not here")
 TUNES = {"a": (262, 294, 330), "b": (392, 349, 330), "c": (220, 247, 208), "d": (440, 466, 415)}
@@ -61,6 +61,20 @@ def test_every_plan_keeps_enough_in_order_and_goes_into_a_score():
         assert score.check(whole, {"bars": m.song.bars, "parts": ["voice"], "tunes": []}) == []
     assert made[0]["share"] > 0.99 and made[-1]["share"] <= made[0]["share"]
     assert all(p["bars"] * 240 / 124 <= voice_plan.RADIO_S for p in made[1:])
+
+
+@needs_rubberband
+def test_the_faults_of_a_plan_are_measured_on_the_rendered_voice():
+    m = Material()
+    m.rate, m.bpm, m.bars, m.parts = 44100, 120.0, 20, ["voice"]
+    m.cents, m.groove = 0, None
+    m.facts = lambda: {"bars": 20, "parts": ["voice"], "tunes": []}
+    m.take = lambda part, a, b, bpm, stretch=1, pitch=0: voice.take(m.song, part, a, b, bpm, stretch, pitch)
+    plan = voice_plan.plans(m, 124)[0]
+    assert "strip" in voice_plan.fragments(m, plan)["tracks"][0]
+    got = voice_plan.faults(m, plan, 124)
+    assert got["takes"] >= 1 and got["clicks"] == 0 and got["words_cut"] == 0 and got["breaths_cut"] == 0
+    assert got["placed_ms"] is not None and got["placed_ms"] < 60 and got["jump_db"] is None or got["jump_db"][1] < 6
 
 
 def test_a_plan_under_seventy_percent_is_refused_with_a_sentence():

@@ -292,3 +292,13 @@ def test_no_take_is_twenty_decibels_under_the_stem_it_was_cut_from(tmp_path):
                 seen += 1
                 assert _db(voice.take(s, "voice", float(a), float(a + bars), bpm)) > _db(stem) - 20, (a, bars, bpm)
     assert seen > 20
+
+
+def test_a_cut_point_never_falls_inside_a_breath():
+    notes = [(1, 1, 2.9, 262), (2, 3, 2.0, 294)]
+    s = song(bpm=120, bars=6, notes=notes)
+    x = voice._kept(s, "voice")[0]
+    a, b = int(s.at(1.8)), int(s.at(2.35))                                     # a breath round the bar line
+    s.__dict__["_producer_breaths"] = {"voice": [(a + 882, b - 882, a, b)]}
+    assert len(x) and not any(1.8 < bar < 2.35 for bar in voice.cut_points(s)) and voice.cut_points(s)
+
