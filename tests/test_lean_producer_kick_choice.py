@@ -220,3 +220,29 @@ def test_without_the_kits_recordings_a_kick_that_passes_stands_in_and_it_is_said
     got = C.choose("G minor", bpm=125, style="club")
     assert got["sound"].startswith("kick.") and not got["faults"]
     assert "packs fetch" in C.said(got, "G minor", "bass.sub")
+
+
+def ringing(db_a_second: float, seconds: float = 0.5) -> np.ndarray:
+    """A 55 Hz body that falls ``db_a_second``."""
+    t = np.arange(int(seconds * 44100)) / 44100
+    return np.sin(2 * np.pi * 55 * t) * 10 ** (-db_a_second * t / 20)
+
+
+def test_the_kick_s_level_200_ms_in_is_read_against_its_loudest():
+    assert C.body_at_200(ringing(20), 44100) == pytest.approx(-4, abs=1.5)
+    assert C.body_at_200(ringing(80), 44100) == pytest.approx(-16, abs=2)
+    assert C.body_at_200(ringing(20, 0.18), 44100) is None        # cut off before 200 ms: nothing to say
+
+
+@pytest.mark.parametrize("style", ("club", "house", "future_rave"))
+def test_a_four_to_the_floor_kick_whose_body_is_gone_by_200_ms_is_a_fault(style):
+    off, look = C.judge_body(-12.0, style)
+    assert "200 ms" in off and look is None
+    off, look = C.judge_body(-8.0, style)
+    assert off is None and "200 ms" in look
+    assert C.judge_body(-6.0, style) == (None, None)
+
+
+@pytest.mark.parametrize("style", ("afro_house", "amapiano", "reggaeton", "afro"))
+def test_a_broken_beat_style_asks_nothing_of_the_body_until_a_released_kick_of_it_is_read(style):
+    assert C.judge_body(-30.0, style) == (None, None)
