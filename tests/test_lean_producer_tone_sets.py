@@ -1,12 +1,22 @@
 """Which lead, chords and pad a song gets (DJAI-683): different songs differ, and no choice breaks a hard limit."""
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from djai.lean.producer import instrument_fit, sound_registry, styles, tone_sets
 from djai.lean.producer.tone_sets import BRIGHT, CHORDS, LEADS, PADS, Card
 
 SOUNDS = sound_registry.sounds()
+
+
+@pytest.fixture(autouse=True)
+def recorded(monkeypatch):
+    """The choosing is proven as on a machine with every instrument's recordings; GitHub's machine has none."""
+    here = {n: replace(x, ready=lambda: True) for n, x in sound_registry.sounds().items()}
+    monkeypatch.setattr(sound_registry, "sounds", lambda: here)
+    monkeypatch.setitem(globals(), "SOUNDS", here)
 
 
 def card(number, **kw):
