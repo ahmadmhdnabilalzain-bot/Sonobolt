@@ -1179,7 +1179,9 @@ def _work(request: dict) -> dict:
     if request["stage"] == "vet":
         return _vetted(material, request["score"], request["whole"])
     if request["stage"] == "repair":
-        return {"got": repair.repair(request["score"], material)}
+        return {"got": repair.repair(request["score"], material, takes=request.get("takes", True))}
+    if request["stage"] == "hits_left":
+        return {"got": brief.optional("hits_out").left(request["score"], material)}
     if request["stage"] == "tools":
         room = _Room(material, studio(), None, Path(request["out"]), None, request["order"], folder=request["folder"])
         return {"got": room.looks(request["wishes"], request["last"])}
@@ -1261,7 +1263,7 @@ class _Room:
             return _rule_faults(s, self.material)
         return self.vet(s).get("broken", []) if s.get("style") else []
 
-    def repaired(self, s: dict) -> tuple[dict, list[str]]:
+    def repaired(self, s: dict, takes: bool = True) -> tuple[dict, list[str]]:
         """The style's rules with one fixed cure, cured by the studio at no turn (``repair.repair``): ``(the score, what was
         done in words)``. Asked only where a rule is broken; in a process of its own when the run is apart, once a score."""
         if not (s.get("style") and brief.optional("style_rules")):
@@ -1272,16 +1274,17 @@ class _Room:
         except Exception:  # noqa: BLE001 - a score that cannot be written out is said back by the check
             return s, []
         if not self.apart:
-            return repair.repair(s, self.material)
-        request = self.apart_request("repair", score=s)
+            return repair.repair(s, self.material, takes=takes)
+        request = self.apart_request("repair", score=s, takes=takes)
         name = hashlib.sha256(_json(request).encode("utf-8")).hexdigest()[:16]
         score, notes = self.once(self.out / "done" / f"repair-{name}.json", request, lambda: _spawn(request))["got"]
         return score, notes
 
     def cut(self, score: dict, lines: list[dict], folder: Path) -> tuple[dict, list[dict], list[str], Path] | None:
         """Old hits the checks name in the takes, cut out by the studio at no cost (``hits_out.cures``): played, and cut again
-        while a take is still named. ``(the score, its lines, what was done, where it was played)`` when the old drums are
-        gone and no fault of a new kind appeared; else None, and he is asked as before."""
+        while a take is still named; what no cut removes gets a new percussion hit laid on it. ``(the score, its lines,
+        what was done, where it was played)`` when the old drums are gone and no fault of a new kind appeared; else None,
+        and he is asked as before."""
         if not (brief.optional("hits_out") and _old_drums(lines)):
             return None
         had, now, said, here = {x["name"] for x in _faults(lines)}, lines, [], folder
@@ -1302,6 +1305,9 @@ class _Room:
                 said.append(found[0]["what"])
                 if not _old_drums(now):
                     break
+            if _old_drums(now) and (covered := self.cover(score, folder)):
+                score, now, here, words = covered
+                said.append(words)
         except Exception as exc:  # noqa: BLE001 - the run goes on with the score as it is
             if self.apart and isinstance(exc, RuntimeError):
                 raise
@@ -1309,6 +1315,22 @@ class _Room:
         if said and not _old_drums(now) and {x["name"] for x in _faults(now)} <= had:
             return score, now, said, here
         return None
+
+    def cover(self, score: dict, folder: Path) -> tuple[dict, list[dict], Path, str] | None:
+        """A new percussion hit on each old one still named (``hits_out.left``, ``repair.cover``), played: ``(the score, its
+        lines, where, what was done)``; None where nothing can be laid or it cannot be played."""
+        if not (reader := getattr(brief.optional("hits_out"), "left", None)):
+            return None
+        request = self.apart_request("hits_left", score=self.write(score))
+        places = (self.once(self.out / "done" / f"hitsleft-{hashlib.sha256(_json(request).encode('utf-8')).hexdigest()[:16]}.json",
+                            request, lambda: _spawn(request))["got"] if self.apart else reader(request["score"], self.material))
+        new, words = repair.cover(score, places)
+        if words is None:
+            return None
+        there = folder / "covered"
+        there.mkdir(exist_ok=True)
+        got, _, _ = self.try_play(new, there)
+        return None if got is None else (new, got, there, words)
 
     def looks(self, wishes: list, last: dict | None) -> str:
         """What his tools say, the engineer's ``improve`` on his ``last`` played score among them; in a run apart, in a
@@ -1520,6 +1542,7 @@ class _Room:
             got = (_spawn(self.apart_request("take", score=written, lines=faults))["got"] if self.apart
                    else mute(written, self.material, faults))
             if got.get("out") and "score" in got:
+                got["score"], padded = self.repaired(got["score"], takes=False)       # the singer is not left bare by it
                 lines, _, why = self.try_play(got["score"], folder)
                 if lines is None:
                     record["said"] = f"taking away: it could not be played: {why}"
@@ -1531,7 +1554,7 @@ class _Room:
                     if left := _faults(lines):
                         record["said"] = "with the part taken away there is still: " + "; ".join(map(_told, left))
                     else:
-                        record.update(kept=True, out=got["out"])
+                        record.update(kept=True, out=got["out"], padded=padded)
                         _write(folder / "score.json", _json(written))
         except Exception as exc:  # noqa: BLE001 - the run goes on to say why nothing is delivered
             record["said"] = f"taking away failed: {type(exc).__name__}: {exc}"

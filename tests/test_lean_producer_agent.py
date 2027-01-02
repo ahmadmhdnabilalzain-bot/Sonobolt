@@ -4,6 +4,7 @@ The model, the song, the renderer and the checks are stand-ins (the song is made
 """
 from __future__ import annotations
 
+import copy
 import json
 import os
 import re
@@ -2679,6 +2680,26 @@ def test_what_the_free_last_steps_found_reaches_him_when_the_run_goes_on(tmp_pat
     assert "no part of it could be taken away" in model.asked[0][1]
 
 
+def test_a_pad_is_laid_where_taking_a_part_away_left_the_singer_bare(tmp_path, monkeypatch):
+    bare = ("bars 1 to 9: the singer has none of the song's own instruments under them (...). Write: add "
+            '{"name": "song under him", "part": "music", "play": [{"take": [1, 9], "at": 1}]}')
+    taken = remix(name="taken")
+    taken["chords"] = [[1, "Am"]]
+    monkeypatch.setattr(style_rules, "faults", lambda s, m, line=None: [bare] if label(s) == "taken" and len(s["tracks"]) == 1 else [])
+
+    def take_away(score, material, faults):
+        return {"out": [{"track": "x", "from": 1, "to": 9, "why": "old_drums"}], "score": copy.deepcopy(taken)}
+
+    _stand_in(monkeypatch, engineer=SimpleNamespace(mend=lambda s, m, rounds=None: {"score": s, "notes": []}, improve=None,
+                                                    take_away=take_away))
+    studio = Studio()
+    faulty = hand_in(remix([(9, "muddy"), (3, "harsh")], name="first"))
+    run(tmp_path, Model(faulty, faulty), studio, turns=1)
+    kept = json.loads((tmp_path / "out" / "taken" / "turn.json").read_text())
+    assert kept["kept"] and [t["name"] for t in json.loads((tmp_path / "out" / "taken" / "score.json").read_text())["tracks"]][-1] == "pad under him"
+    assert "pad" in kept["padded"][0]
+
+
 # ---- old hits in a take are cut by the studio, free, after every score, before he is asked again (the lead, train 9) --------
 
 def _old_hits(monkeypatch, cures):
@@ -2708,6 +2729,36 @@ def test_an_old_hit_cut_out_costs_no_turn(tmp_path, monkeypatch, apart):
     assert "1 hit in the song" in turn["engineer"] and asked == [["old_drums"]]
     assert json.loads((tmp_path / "out" / "best_score.json").read_text())["why"]["name"] == "cut"
     assert not apart or "hits" in stages
+
+
+def _covered(s):
+    return any(t["name"].endswith("over old hits") for t in s["tracks"])
+
+
+@pytest.mark.parametrize("apart", [False, True])
+def test_where_no_cut_helps_a_new_hit_is_laid_on_the_old_one_at_no_turn(tmp_path, monkeypatch, apart):
+    studio = Studio()
+    studio.check = lambda r, s, m, only=None: [] if _covered(s) else [Line("old_drums", "fault", 9, "an old shaker at bar 9")]
+    left = [{"track": "kick", "bar": 9.25, "db": -2, "hz": [5000]}]
+    _stand_in(monkeypatch, hits_out=SimpleNamespace(cures=lambda s, m, lines, rendered=None: [], left=lambda s, m, rendered=None: left))
+    if apart:
+        stages = _apart(monkeypatch)
+        monkeypatch.setattr(agent, "studio", lambda: agent.Studio(studio.load, studio.render, studio.check))
+    model = Model(hand_in(remix(name="his"), content=True))
+    made = agent.make("remix it", tmp_path / "07", tmp_path / "out", model, order=False, studio=None if apart else studio, apart=apart)
+    turn = made["turns"][0]
+    assert made["done"] and len(model.asked) == 1 and _covered(turn["score"]) and turn["his"] == remix(name="his")
+    assert "1 new hit" in turn["engineer"] and (not apart or "hits_left" in stages)
+
+
+def test_a_new_hit_that_does_not_hide_the_old_one_is_not_kept(tmp_path, monkeypatch):
+    studio, asked = _old_hits(monkeypatch, [])
+    studio.check = lambda r, s, m, only=None: [] if label(s) == "cut" else [Line("old_drums", "fault", 9, "still")]
+    left = [{"track": "kick", "bar": 9.25, "db": -2, "hz": [5000]}]
+    _stand_in(monkeypatch, hits_out=SimpleNamespace(cures=lambda s, m, lines, rendered=None: [], left=lambda s, m, rendered=None: left))
+    model = Model(hand_in(remix(name="his")), hand_in(remix(name="cut"), content=True))
+    made = run(tmp_path, model, studio)
+    assert not _covered(made["turns"][0]["score"]) and "his" not in made["turns"][0] and len(model.asked) == 2
 
 
 def test_a_cut_that_leaves_a_fault_of_a_new_kind_or_the_old_one_is_not_kept(tmp_path, monkeypatch):

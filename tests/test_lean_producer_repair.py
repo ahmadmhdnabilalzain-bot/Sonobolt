@@ -69,3 +69,31 @@ def test_a_cure_that_brings_a_new_complaint_is_not_kept():
     got, notes = repair.repair(score(), SimpleNamespace(), rules((say, lambda s: track(s, "under hook")["level"] > -1.5),
                                                                  (new, lambda s: track(s, "under hook")["level"] < 0)))
     assert got == score() and notes == []
+
+
+# ---------------------------------------------------------------- a new hit over an old one that no cut removes
+def _place(bar, hz, db=-5):
+    return {"track": "song under him", "bar": bar, "db": db, "hz": hz}
+
+
+def test_a_new_hit_is_laid_on_each_old_one_a_percussion_can_hide():
+    score = {"tracks": []}
+    new, said = repair.cover(score, [_place(9.25, [5000, 6300], -2), _place(10.5, [1000, 1250]), _place(9.75, [5000]),
+                                     _place(11.0, [80])])
+    assert score == {"tracks": []}
+    shaker, clap = new["tracks"]
+    assert (shaker["sound"], shaker["role"], clap["sound"]) == ("shaker.soft", "percussion", "clap.afro")
+    assert shaker["play"] == [{"pattern": "....X.......x...", "from": 9, "to": 10}]           # hard where the old one stands out
+    assert clap["play"] == [{"pattern": "........x.......", "from": 10, "to": 11}]
+    assert "3 new hits" in said and "bars 9, 10" in said and "1 too low" in said
+
+
+def test_a_low_old_hit_alone_cannot_be_covered():
+    assert repair.cover({"tracks": []}, [_place(3.0, [63, 80])]) == ({"tracks": []}, None)
+
+
+def test_without_takes_only_a_pad_is_laid_under_the_singer():
+    line = ('bars 7 to 11: the singer has none of the song\'s own instruments under them (...). Write: add '
+            '{"name": "song under him", "part": "music", "play": [{"take": [1, 5], "at": 7}]}')
+    got, notes = repair.repair(score(), SimpleNamespace(), rules((line, lambda s: track(s, "pad under him") is None)), takes=False)
+    assert track(got, "song under him") is None and track(got, "pad under him") and "pad" in notes[0]

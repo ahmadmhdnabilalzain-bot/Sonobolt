@@ -315,3 +315,9 @@ model is still answering is paid by the provider and asked again; a stage killed
   on purpose, against the rules' own sentences: too-loud recordings 29 lines → 0 (20 scores); the song's instruments taken
   away 131 → 41, what is left being "nothing of the song leads the drop" and "no drop takes the hook", which need taste.
   Not seen on a paid run.
+- **A bare old hit, in the lead's order** (train 9): 1) `hits_out.cures`; 2) what is still named (`hits_out.left`, also
+  where nothing could be cut) gets a new percussion hit laid on it (`repair.cover`: a soft shaker from 2.5 kHz, a warm clap
+  from 700 Hz; a lower one cannot be hidden so), kept only when the old drums are gone and no fault of a new kind appeared;
+  3) at the run's end the take-away, now with a pad on the chords where it leaves the singer bare (no take is laid back).
+  Tried with stand-ins; on 30 drafts of the number sheets the added hits raise no style-rule line and no form fault.
+  Not yet judged on audio: whether a laid hit hides a real old one.

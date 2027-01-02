@@ -17,6 +17,8 @@ import re
 
 ROUNDS = 8                  # cures applied at most, one at a time, the rules read after each
 PAD, PAD_LEVEL = "pad.warm", -6.0
+SHAKER_HZ, CLAP_HZ = 2500, 700          # an old hit this high is hidden by a shaker, this high by a soft clap, lower by neither
+COVER_LEVEL, HARD_DB = -3.0, -3.0       # the new hit's level; an old one standing this high gets a hard stroke
 _LEVEL = re.compile(r"track '([^']+)'.*write \"level\": (-?\d+(?:\.\d+)?)", re.S)
 _TAKE = re.compile(r"Write: add (\{.*\})\s*$", re.S)
 _BARE = re.compile(r"^bars (\d+(?:\.\d+)?) to (\d+(?:\.\d+)?): the singer has none of the song's own instruments under them")
@@ -119,9 +121,45 @@ def _one(score: dict, line: str) -> tuple[dict, str] | None:
     return new, f"the studio made {later!r} one with {earlier!r}"
 
 
-def repair(score: dict, material, style_faults=None) -> tuple[dict, list[str]]:
-    """See the module. ``style_faults(score, material)``: the rules' lines, the studio's own unless given."""
+def cover(score: dict, places: list[dict]) -> tuple[dict, str | None]:
+    """A new percussion hit laid on each old one no cut removes (``places``: ``hits_out.left``): ``(the score, what was laid
+    in words; None where nothing can be)``. Whether it hides the old hit is for the checks to say."""
+    hits: dict[str, dict[int, dict[int, str]]] = {}
+    low = 0
+    for place in places:
+        hz = sorted(place["hz"])[len(place["hz"]) // 2]
+        if hz < CLAP_HZ:
+            low += 1
+            continue
+        bar, step = divmod(round(float(place["bar"]) * 16), 16)
+        steps = hits.setdefault("shaker" if hz >= SHAKER_HZ else "clap", {}).setdefault(bar, {})
+        steps[step] = "X" if place["db"] >= HARD_DB or steps.get(step) == "X" else "x"
+    if not hits:
+        return score, None
+    new, count, bars = copy.deepcopy(score), 0, set()
+    for kind, sound in (("shaker", "shaker.soft"), ("clap", "clap.afro")):
+        if kind not in hits:
+            continue
+        name = f"{kind} over old hits"
+        if (track := _named(new, name)) is None:
+            track = {"name": name, "sound": sound, "role": "percussion", "level": COVER_LEVEL, "play": []}
+            new.setdefault("tracks", []).append(track)
+        for bar, steps in sorted(hits[kind].items()):
+            track["play"].append({"pattern": "".join(steps.get(k, ".") for k in range(16)), "from": bar, "to": bar + 1})
+            count += len(steps)
+            bars.add(bar)
+    words = (f"the studio laid {count} new hit{'s' * (count != 1)} (shaker, soft clap) over old drum hits a cut does not remove, in bars "
+             f"{', '.join(map(str, sorted(bars)))}")
+    return new, words + (f"; {low} too low to hide so" if low else "")
+
+
+def repair(score: dict, material, style_faults=None, takes: bool = True) -> tuple[dict, list[str]]:
+    """See the module. ``style_faults(score, material)``: the rules' lines, the studio's own unless given. Without ``takes``
+    no take of the song is laid (a take just taken away stays away): only a pad where the singer is left bare."""
     read, notes = style_faults or _read, []
+    if not takes:
+        whole = read
+        read = lambda s, m: [x.split(". Write: add ")[0] for x in whole(s, m)]      # noqa: E731
     try:
         lines = read(score, material)
         for _ in range(ROUNDS):
