@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import butter, correlate, sosfiltfilt
 
-from .. import audio_io, bar_check, bar_mend, beat_layer, count_place, groove_deck, intro_source, new_phase, pulse, song_repair, tempo_grid
+from .. import audio_io, bar_check, bar_mend, beat_layer, count_place, file_check, groove_deck, intro_source, new_phase, pulse, song_repair, switch_place, tempo_grid
 from ..groove_types import BEATS
 from ..setplan import KEY_SURE_MARGIN
 from ..structure import sung
@@ -817,6 +817,48 @@ def _in_file_bars(line: Line, entry_bar: int) -> Line:
                    bars=(int(at),) if line.state != OK and at >= 1 else ())
 
 
+def _no_join(lines: list[Line], report: dict) -> list[Line]:
+    """Where the switch could not be timed by its hits: the build's own report may show that there is no join there. All
+    three, or the lines stay: the intro is the song's own bars running into the entry; the finish joined nothing; and the
+    time map runs on through it, each of the bars before, at and after the entry keeping within the switch's limit of the
+    middle length of the five around it (a jump there is a fault)."""
+    timing = next((x for x in lines if x.name == "switch_timing"), None)
+    groove = report.get("groove") or {}
+    segments, entry = groove.get("segments") or [], report.get("entry_bar")
+    finish = [t.get("decision") for t in report.get("trace") or [] if t.get("stage") == f"groove_finish:{report.get('chosen')}"]
+    rows = (report.get("one_tempo") or {}).get("source_map") or []
+    if (timing is None or timing.state != MISSING or not groove.get("continuous") or not segments or entry is None
+            or segments[-1][0] + segments[-1][1] != entry or not finish or set(finish) != {"continuous"}
+            or entry < 2 or entry + 3 >= len(rows)):
+        return lines
+    length = 1000 * np.diff([rows[k][1] for k in range(entry - 2, entry + 4)])           # the five bars around the entry
+    jump = float(np.max(np.abs(length[1:4] - np.median(length))))
+    how = f"{BY_BUILD}: the intro's own bars, its time map and its finish; a beat laid on top is not in this"
+    if jump > file_check.SWITCH_LIMIT_MS:
+        told = replace(timing, state=FAULT, says=f"the intro runs into the entry, but the time map jumps {jump:.0f} ms there", how=how,
+                       value=round(jump, 1), limit=file_check.SWITCH_LIMIT_MS)
+        return [told if x.name == "switch_timing" else x for x in lines]
+    says = f"no join: the recording itself plays through the switch (the bars around the entry keep their length within {jump:.0f} ms)"
+    return [replace(x, state=OK, says=says, how=how, value=round(jump, 1), limit=file_check.SWITCH_LIMIT_MS)
+            if x.name in ("switch_timing", "grid_switch") and x.state == MISSING else x for x in lines]
+
+
+def _one_grid(report: dict, path: str):
+    """``switch_place.read`` of the finished file."""
+    mono = audio_io.load(path, file_check.ASR).mean(axis=1)
+    return switch_place.read(mono, file_check.ASR, float(report["bpm"]), int(report["intro_bars"]), float(report.get("beat1_s", 0.0)))
+
+
+def _laid_beat(report: dict, path: str) -> Line | None:
+    """The beat the build laid under the intro against the song's own hits at the entry; None where none was laid."""
+    if not report.get("beat_added"):
+        return None
+    found = _one_grid(report, path)
+    state = MISSING if found.passed is None else OK if found.passed else FAULT
+    return Line(CHECKS["switch_timing"][0], "laid_beat", state, f"the intro with its laid beat against the song at the entry: {found.why}",
+                "the finished file: single attacks of both sides against one grid", found.value, file_check.SWITCH_LIMIT_MS)
+
+
 def _weighed(lines: list[Line]) -> list[Line]:
     """Lines that only mean something together (what the DJ asked for, 28 December): beat 1 by two readings, the bass beside the level of its intro."""
     by = {x.name: x for x in lines}
@@ -880,7 +922,9 @@ def of_build(report: dict, *, song: str | None = None, track: Track | None = Non
     lines += [Line(CHECKS[name][0], name, MISSING, f"{CHECKS[name][1]}: the build did not check it", "not read") for name in sorted(missing)]
     if not grid.one:                                                      # the check read the first tempo alone
         lines = [replace(x, says=x.says.replace(CHECKS["one_tempo"][1], f"one tempo up to bar {grid.anchors[1].bar + 1}", 1)) if x.name == "one_tempo" else x for x in lines]
-    lines = _weighed(lines)
+    if beat := _laid_beat(report, str(path)):
+        lines.append(beat)
+    lines = _weighed(_no_join(lines, report))
     lines += _grid_known(lines)
     if intro_only:
         lines = _for_intro(lines)
