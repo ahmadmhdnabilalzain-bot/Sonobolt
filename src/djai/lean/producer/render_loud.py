@@ -43,8 +43,9 @@ ROUNDS = 6
 NEAR_DB = 0.4                   # the rounds stop here
 QUIET = ("verse", "pre", "bridge", "break")
 MOST_FLATTENED_DB = 1.0         # of peak over average a quiet section may lose, whatever it keeps
-QUIET_LEAST_DB = 11.0           # a quiet section keeping this much may lose more: the lead's judgement from seven releases' quiet
-                                # blocks, which he read as peak less loudness; this module reads peak over mean power
+QUIET_LEAST_DB = 11.0           # a quiet section keeping this much may lose more: the lower quarter of seven released remixes'
+                                # quiet blocks (2.5 to 9 dB under the loudest), read by _peak_over_average over 8 bars: 33 blocks,
+                                # median 11.9, lower quarter 10.9, 5 % point 9.8 (50 loud blocks: median 9.3, 5 % point 8.7)
 DROP_PEAK_OVER_AVERAGE_DB = limits.of("peak_over_average", "low")
 MOST_ATTACK_LOST_DB = 3.0       # warned of, no longer a limit
 LEAST_ATTACK_DB = limits.of("attack", "low")           # of a drop in the finished mix, as the gate reads it

@@ -190,9 +190,9 @@ Same method (one run each, 4 cores); songs 66 and 99.
   song's identity; `takes.json` had made every kept track miss.
 - **attack floor** (lead's decision): the master keeps at least 5 dB of a hit's attack, or all that went in when less came in.
 - **quiet sections** (lead's decision): one may lose more than 1 dB of peak over average to the master while it keeps 11 dB
-  (`QUIET_LEAST_DB`, on this module's scale: largest sample over mean power). The lead's 11 was set from releases read as peak
-  less loudness, which is not the same number: on noise the two differ by -2.9 dB (bass-heavy) to +6.1 dB (white). To be
-  settled by reading those releases on this module's scale. Not measured on a song.
+  (`QUIET_LEAST_DB`). Seven released remixes read with `render_loud._peak_over_average` over 8 bars (the lead's reading):
+  33 quieter blocks (2.5 to 9 dB under the loudest) median 11.9, lower quarter 10.9, 5 % point 9.8; 50 loud blocks median 9.3,
+  5 % point 8.7. The rule was not measured on a song here.
 
 ## Not done, on purpose
 - The yardstick's `onset_ms` (start a slow-to-strike sound early) is not applied: a hit stays on its sample. `nudge_ms` does it
