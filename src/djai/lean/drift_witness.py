@@ -1,0 +1,141 @@
+"""A second reading of a song's drift, where the drum stretches fail it or cannot read it: the single attacks (DJAI-538, 662).
+
+``grid_view`` reads a stretch of 16 bars from the average of the bands that show a regular attack. One band alone, or the
+hats of a song, can sit some milliseconds apart from what a DJ mixes on. The lead's decision (1 January 2027): the kick
+counts. So, only where that reading is over its limit or has too few stretches:
+
+1. **The kick** (the drums' low end, by its single attacks). Where it can be read and moves more than the limit, that is
+   a fault, whatever else reads flat. Where it keeps its place in every stretch that fails, they are no fault, and the line
+   says that the hats come early over a steady kick, by how much and in which bars.
+2. **Where the kick cannot say**, a stretch that puts the reading over the limit counts only when the single attacks of the
+   drums confirm that it moved. Where the drum part keeps its place within the limit through the song, and within
+   ``FLAT_MS`` in that stretch, it is not read, and said so.
+3. **Where too few stretches are left or could be read**, the first of kick, bass, melody and drum hits that reads enough
+   of them says how far the song moves, each against its own place. Only where none does the drift stays not known.
+
+No limit is changed. Limits: a part's place in a stretch is the median of its attacks near the place it keeps through the
+song; where half of them lie further than ``TIGHT_MS`` from it, or there are under ``MIN_HITS``, the part says nothing of
+that stretch. A part that drags and rushes on purpose reads as a move.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+import numpy as np
+
+from . import line_fit
+from .grid_view import BEATS_MIN as MIN_HITS, COVER_MIN
+from .one_tempo import attacks
+
+FLAT_MS = 2.0              # single attacks this near their own place confirm no move of a stretch
+TIGHT_MS = 8.0
+PARTS = ("drums", "bass", "other")
+ORDER = ("kick", "bass", "other", "drums")        # who is asked where the stretches cannot be read
+NAMES = {"kick": "kick", "drums": "drums", "bass": "bass", "other": "melody"}
+BEATS = 4
+
+
+@dataclass(frozen=True)
+class Second:
+    passed: bool | None          # None: nothing could read it
+    value: float | None          # ms
+    why: str
+
+
+def parts(stems: dict[str, np.ndarray], rate: int) -> list[tuple[str, np.ndarray, np.ndarray]]:
+    """``(name, times, strengths)`` of the kick and of every part there is, in the order they are asked."""
+    kick = line_fit.kick_of(stems["drums"], rate)
+    return [("kick", *attacks(kick, rate)), *((name, *attacks(stems[name], rate)) for name in PARTS if name in stems)]
+
+
+def places(times: np.ndarray, strengths: np.ndarray, bpm: float, beat1_s: float, windows: list[dict]) -> list[float | None]:
+    """Where one part's attacks lie in each of ``grid_view``'s stretches, ms after the beat lines; None where it says nothing."""
+    times, strengths = np.asarray(times, float), np.asarray(strengths, float)
+    if len(times) < MIN_HITS:
+        return [None] * len(windows)
+    strong = strengths >= np.median(strengths)
+    times, strengths = times[strong], strengths[strong]
+    beat = 60.0 / bpm
+    kept = line_fit._place(times, strengths, beat1_s, beat) - beat1_s          # where most of them lie inside a beat
+    at = np.round((times - beat1_s - kept) / beat)
+    late = times - beat1_s - kept - at * beat
+    bar, near = at // BEATS, np.abs(late) < line_fit.NEAR_S
+    out = []
+    for w in windows:
+        here = near & (bar >= w["bar"] - 1) & (bar < w["bar"] - 1 + w["bars"])
+        values = late[here]
+        tight = len(values) >= MIN_HITS and np.median(np.abs(values - np.median(values))) <= TIGHT_MS / 1000
+        out.append(float(1000 * (kept + np.median(values))) if tight else None)
+    return out
+
+
+def _bars(windows: list[dict], chosen: list[int]) -> str:
+    spans: list[list[int]] = []
+    for i in sorted(chosen):
+        first, last = windows[i]["bar"], windows[i]["bar"] + windows[i]["bars"] - 1
+        if spans and first <= spans[-1][1] + 1:
+            spans[-1][1] = max(spans[-1][1], last)
+        else:
+            spans.append([first, last])
+    return "bars " + ", ".join(f"{a}-{b}" for a, b in spans)
+
+
+def weigh(windows: list[dict], limit_ms: float, heard: list[tuple[str, np.ndarray, np.ndarray]], bpm: float,
+          beat1_s: float) -> Second | None:
+    """What the single attacks say of a drift reading that is over ``limit_ms`` or has too few stretches. ``windows``:
+    ``grid_view``'s, ``{"bar", "bars", "offset_ms"}``; ``heard``: ``parts``. None: the stretches' own reading stands."""
+    total = len(windows)
+    if not total:
+        return None
+    need = max(math.ceil(COVER_MIN * total), 1)
+    offsets = {i: float(w["offset_ms"]) for i, w in enumerate(windows) if w["offset_ms"] is not None}
+    seen = {name: places(times, strengths, bpm, beat1_s, windows) for name, times, strengths in heard}
+    nowhere = [None] * total
+
+    def spread(values: list[float]) -> float:
+        return max(values) - min(values)
+
+    failing = len(offsets) >= 2 and spread(list(offsets.values())) > limit_ms
+    if failing:
+        middle = float(np.median(list(offsets.values())))
+        apart = [i for i, v in offsets.items() if abs(v - middle) > limit_ms / 2]      # the stretches the kick has to answer for
+        kick = seen.get("kick", nowhere)
+        known = [v for v in kick if v is not None]
+        if len(known) >= need and spread(known) > limit_ms:                  # where the kick can be read and moves: a fault
+            moved = [i for i, v in enumerate(kick) if v is not None and abs(v - float(np.median(known))) > limit_ms / 2]
+            return Second(False, round(spread(known), 2), f"the kick moves {spread(known):.0f} ms against the grid by its single attacks "
+                          f"({_bars(windows, moved)}).")
+        if len(known) >= need and all(kick[i] is not None for i in apart):
+            early, late = min(offsets, key=offsets.__getitem__), max(offsets, key=offsets.__getitem__)
+            return Second(True, round(spread(known), 2), f"hats early over a steady kick, {offsets[late] - offsets[early]:.0f} ms, in "
+                          f"{_bars(windows, [early])} against {_bars(windows, [late])}: the kick keeps its place within "
+                          f"{spread(known):.0f} ms by its single attacks.")
+        drums, kept, unread = seen.get("drums", nowhere), dict(offsets), []
+        steady = [v for v in drums if v is not None]
+        if len(steady) < need or spread(steady) > limit_ms:
+            return None                                                      # nothing says the drum part keeps its place
+        while spread(list(kept.values())) > limit_ms:
+            middle = float(np.median(list(kept.values())))
+            worst = max(kept, key=lambda i: abs(kept[i] - middle))
+            others = [drums[i] for i in kept if i != worst and drums[i] is not None]
+            if drums[worst] is None or not others or abs(drums[worst] - float(np.median(others))) > FLAT_MS:
+                return None                                                  # they moved, or nothing says they did not
+            unread.append(worst)
+            del kept[worst]
+        if len(kept) >= need:
+            far = max(abs(offsets[i] - float(np.median(list(kept.values())))) for i in unread)
+            return Second(True, round(spread(list(kept.values())), 2), f"{_bars(windows, unread)} not read: the stretch reads {far:.0f} ms "
+                          f"apart there, while the single attacks of the drums keep their place within {FLAT_MS:g} ms. The rest stays "
+                          f"within {spread(list(kept.values())):.0f} ms.")
+    for name in ORDER:                                   # the kick, then the bass, then the melody; the drums' own hits last
+        values = seen.get(name, nowhere)
+        known = [v for v in values if v is not None]
+        if len(known) >= need:
+            value = spread(known)
+            return Second(value <= limit_ms, round(value, 2), f"read by the single attacks of the {NAMES[name]}, as the drum stretches could "
+                          f"not be ({len(offsets)} of {total} read): its place moves {value:.0f} ms, in {len(known)} of {total} stretches.")
+    if failing:
+        return None
+    most = max((sum(v is not None for v in values) for values in seen.values()), default=0)
+    return Second(None, None, f"no part gives enough single attacks either: at most {most} of {total} stretches, {need} needed.")

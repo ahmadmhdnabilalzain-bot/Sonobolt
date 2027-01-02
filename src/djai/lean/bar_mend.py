@@ -218,7 +218,8 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
             builds += 1
             forced = {"bpm": other or bpm} if other or bpm else {}
             song = remake(mix, stems, beats, downs, rate, extra=extra, nudges=(*held, *nudges), clock=True, **forced,
-                          guard=None if line else keep_where_played, one_line=line, wanders=not heard["steady"])
+                          guard=None if line else keep_where_played, one_line=line, wanders=not heard["steady"],
+                          **({"splice": True} if held and line and not nudges else {}))     # splices alone: cut, not stretched
             song.report["nudges"] = nudges           # what this build was bent by, for one more correction on top
             return song
 

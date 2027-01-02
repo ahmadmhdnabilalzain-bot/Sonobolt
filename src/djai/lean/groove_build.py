@@ -1174,14 +1174,32 @@ def song_drift(song: Song) -> Check:
         if song.report.get("tempo_after"):
             checks = _by_part(song.stems["drums"], song.grid, song.rate, 0, drums=True)[1]
         else:
-            checks = view.verdict(view.measure(song.stems["drums"], bpm=song.bpm, beat1_s=song.beat0 / song.rate, intro_bars=0,
-                                               drums=song.stems["drums"], rate=song.rate))
+            measured = view.measure(song.stems["drums"], bpm=song.bpm, beat1_s=song.beat0 / song.rate, intro_bars=0,
+                                    drums=song.stems["drums"], rate=song.rate)
+            checks = view.verdict(measured)
         drift = next(c for c in checks if c.name == "grid_drift")
     except Exception as exc:
         why = f"Not judged: the drums could not be timed ({type(exc).__name__}: {exc})."
         return Check("song_drift", False, None, None, why, judged=False)
     judged = drift.judged and drift.value is not None
-    return replace(drift, name="song_drift", why=f"In the song's own drums: {drift.why}", judged=judged)
+    read = replace(drift, name="song_drift", why=f"In the song's own drums: {drift.why}", judged=judged)
+    if (judged and drift.passed) or song.report.get("tempo_after") or not measured.get("windows"):
+        return read
+    return _by_single_attacks(song, read, measured["windows"])
+
+
+def _by_single_attacks(song: Song, read: Check, windows: list[dict]) -> Check:
+    """``drift_witness``: where the drum stretches put the song over the limit or cannot read it, what its single attacks say."""
+    try:
+        witness = _module("drift_witness")
+        second = witness.weigh(windows, read.limit, witness.parts(song.stems, song.rate), song.bpm, song.beat0 / song.rate)
+    except Exception as exc:  # noqa: BLE001 - the stretches' own reading stands, and the why says the second one broke
+        return replace(read, why=f"{read.why} (the single attacks could not be read: {type(exc).__name__})")
+    if second is None:
+        return read
+    if second.passed is None:
+        return replace(read, why=f"{read.why} And {second.why}")
+    return replace(read, passed=second.passed, value=second.value, judged=True, at_s=None, bar=None, why=f"In the song's own parts: {second.why}")
 
 
 def _notes_timing(song: Song, entry_bar: int, trace: list) -> dict | None:
