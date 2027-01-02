@@ -121,8 +121,16 @@ def test_a_made_fault_is_named_where_it_is():
     assert "no drop" in standards.report({"sections": [], "tracks": score["tracks"]}, _desk(score, material))
 
 
+def _struck(material, bpm=124.0):
+    """``material`` with a kick that is struck on every beat: as a held tone there is none, and the gate then reads the
+    "hits" whose attack the engineer must keep off the ripple and noise of the other parts."""
+    t = np.arange(len(material["kick"])) / RATE % (60 / bpm)
+    kick = (0.06 * np.sin(2 * np.pi * 56 * t) * np.exp(-t / 0.09)).astype(np.float32)
+    return {**material, "kick": np.repeat(kick[:, None], 2, axis=1)}
+
+
 def test_the_loop_moves_measures_again_and_writes_it_down():
-    score, material = copy.deepcopy(SCORE), _material(harsh_db=12.0)
+    score, material = copy.deepcopy(SCORE), _struck(_material(harsh_db=12.0))
     got = engineer.improve(score, material, render_it=_desk)
     assert got["weights"][-1] < got["weights"][0] and len(got["weights"]) <= engineer.ROUNDS + 1
     assert got["weights"] == sorted(got["weights"], reverse=True), "only rounds that got better are kept"
