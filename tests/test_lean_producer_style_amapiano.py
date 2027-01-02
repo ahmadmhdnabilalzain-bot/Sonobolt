@@ -200,7 +200,11 @@ def test_the_drum_bus_gives_back_its_level():
 
 
 def test_it_names_the_forms_the_draft_chooses_among_and_reads_whole():
-    assert styles.style("amapiano").forms[0] == "verses held back" and len(styles.style("amapiano").forms) >= 3
+    from djai.lean.producer import forms
+
+    mine = styles.style("amapiano").forms
+    assert mine[0] == "verses held back"
+    assert {forms.form(n).drop for n in mine} == set(forms.IDEAS)          # the chooser can give a song any drop idea
     assert styles.problems("amapiano") == []
 
 # ------------------------------------------------------------------------------- the draft plays the log drum, not the song's bass
