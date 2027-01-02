@@ -74,3 +74,13 @@ the table yet; `20270101-producer-style-amapiano-cure.py` puts it on the score, 
 Gate of the checks branch at db82c1ec: `build` and `builds_differ` are remarks now; `lead_share` is a remark too (the tune
 0 to 1 dB over the drums). Builds are daw-survey's proposed pairs. The two hand-shaped 16-bar builds (`...-builds16.py`) read
 1 and 3 dB under their drops. "lows gone" reaches back past an 8-bar build (up to 24 bars) and into the verse before it.
+
+**Production's engineer** (`producer.engineer`) on the same three scores, then left as he made them:
+
+| song | LUFS of the two drops, before -> after | peak over average | what he stopped on |
+|---|---|---|---|
+| 100 | -10.2, -10.3 -> -9.7, -9.6 | 11.4 -> 10.9 | both builds lose 2.4 dB at 10 to 13 kHz in mono (an effect or bus, not a track); drop 2 a little under -9 |
+| 99 | -9.7, -9.8 -> -10.5, -10.4 | 10.7 -> 11.5 | builds lose 2.4 and 1.9 dB up there; drop 2 under -9 |
+| 66 | -10.2, -10.1 -> -9.0, -8.9 | 11.4 -> 10.2 | builds lose 2.0 and 1.1 dB up there |
+
+His finish line is met on all three. He lays a 2 dB clip of his own on the drum bus, a second one after the style's.
