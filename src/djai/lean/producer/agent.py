@@ -940,6 +940,15 @@ def _beside(material, s: dict, rendered) -> str:
         return ""
 
 
+def _as_asked(s: dict, style: str) -> dict:
+    """The score with "asked" saying that its style is the run's own (``--style``), so that the rules do not hold it against
+    him; only the run can say so. A score form without the key is left as it is."""
+    if "asked" not in remix_score.KEYS["the score"].split():
+        return s
+    s = {key: value for key, value in s.items() if key != "asked"}
+    return {**s, "asked": "the run's --style"} if style != "any" and s.get("style") == style else s
+
+
 def _rule_faults(s: dict, material) -> list[str]:
     """What breaks the rules of the score's style; [] where they cannot be read."""
     if not (s.get("style") and (style_rules := brief.optional("style_rules"))):
@@ -1026,7 +1035,7 @@ class _Room:
                  apart: bool = False):
         self.material, self.studio, self.hear, self.out, self.cap_usd = material, tools, hear, out, cap_usd
         self.order = order                           # the owner's working order: a plan first, the fifty steps accounted for
-        self.folder, self.apart, self.attrs = folder, apart, {}
+        self.folder, self.apart, self.attrs, self.style = folder, apart, {}, "any"
 
     def affordable(self) -> bool:
         return self.cap_usd is None or spent(self.out) < self.cap_usd
@@ -1375,6 +1384,7 @@ class _Room:
                 return {**turn, "kind": "unreadable", "said": "there is no base score: ask the studio for a draft, or write the "
                                                               "score whole." + (f"\n\n{looked}" if looked else "")}
             s = varied(base, s)
+        s = _as_asked(s, self.style)
         turn["score"] = s
         turn["looked"] = looked
         turn["unknown"] = knowledge.entries([i for d in said["decisions"] for i in d.get("entries") or []], limit=1000)[1]
@@ -1505,6 +1515,7 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
     tools = studio or globals()["studio"]()
     material = tools.load(folder)
     room, done_turns = _Room(material, tools, hear, out, cap_usd, order, folder=Path(folder).resolve(), apart=apart), []
+    room.style = style
     told = {int(n): str(said) for n, said in (told or {}).items() if str(said).strip()}
     if order:
         _write(out / "questions.md", working_order.questions_page(told))
