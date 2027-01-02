@@ -1,0 +1,1362 @@
+# Studio craft for a club remix: drums, low end, synths, space, voice, tension, balance, loudness. Format: djai/lean/knowledge/__init__.py
+# Sources, disagreements and limits: docs/research/PRODUCTION-CRAFT.md. Every web source here was read as a search extract only.
+# Words in "do" are the producer's score (level, swing, groove, duck, choke, strip, buses, sends, moves, fx, hits, take, chops). Devices are
+# written {kind: ..., name: value}; the score itself is JSON. Names and ranges: producer/devices.py and sounds_drums.py.
+
+# ---------------------------------------------------------------- kick
+
+[[entry]]
+id = "production.kick-layers-by-job"
+stages = ["remix"]
+symptoms = ["too_empty", "muddy"]
+when = "The kick is built from more than one sound."
+unless = "One kick already has click, body and weight; then a second layer only costs headroom and risks cancelling."
+do = "Try the kick sound's own values first (click, drive, length). If it still lacks something, add a layer for one job: sub for weight, body for punch, click for definition (often quoted around 5 to 8 kHz). Each is a track with the same pattern and a strip that keeps its job only: {kind: eq, highpass: 50} on a body, {kind: eq, highpass: 2000, highpass_slope: 24} on a click. A bus over the layers glues and levels them as one. Two layers are usually enough."
+because = "Layers that overlap add mud and can cancel each other; layers with separate jobs add up."
+listen_for = "Mute each layer in turn: every one should be missed for its own reason. If a layer changes nothing in its band, remove it. In numbers: muting a layer leaves every band within 1 dB."
+basis = "vendor"
+source = "https://unison.audio/layering-drums/ (search extract) and https://www.izotope.com/en/learn/layering-drums-benefits-pitfalls-and-techniques (search extract)"
+own = "That two layers are usually enough, the highpass move and the mute test."
+
+[[entry]]
+id = "production.kick-layers-must-add"
+stages = ["remix"]
+symptoms = ["too_empty", "uneven"]
+when = "Two low sounds hit on the same step, kick on kick or kick on sub."
+unless = "The layers sit in different bands (a click above a few kHz cannot cancel a sub)."
+do = "Measure the low band (under about 150 Hz) of the sum against each layer alone. If the sum is no louder than the louder layer, change one layer for another sound or drop it; lowering it a little does not cure cancellation."
+because = "Waveforms out of step cancel, and it shows first in the opening of the kick, where the punch is."
+listen_for = "A kick that gets thinner when a layer is added. In numbers: low-band peak or level of the sum below that of one layer alone, or hits that differ from bar to bar."
+basis = "vendor"
+source = "https://www.attackmagazine.com/technique/walkthroughs/layering-kick-drum-samples/ (search extract) and https://www.izotope.com/en/learn/layering-drums-benefits-pitfalls-and-techniques (search extract)"
+own = "The measurement. Arithmetic: two equal signals in step add 6 dB, unrelated ones about 3 dB, opposed ones cancel."
+
+[[entry]]
+id = "production.kick-pick-do-not-rescue"
+stages = ["remix"]
+symptoms = ["too_empty", "dull", "sounds_artificial"]
+when = "The drop feels weak and the kick is the first suspect."
+unless = "The kick measures well alone and disappears only beside the bass: that is the low-end split, not the sound."
+do = "Try other kick sounds (punch, house, tech, hard, slap, afro, amapiano, reggaeton) or other values of the same one on a few bars of the drop before stacking layers, adding level or limiting harder. Choose per song; do not reuse one kick by habit."
+because = "A working DJ-producer calls the kick the heart of a club edit: swapping it is the quickest repair for a weak track, and he calls using one kick on everything a mistake of his own."
+listen_for = "Level-matched, the better kick feels harder while the meters read the same. In numbers: at equal short-term loudness the kick hits peak higher over the level between them."
+basis = "practice"
+source = "https://www.musicradar.com/news/watch-james-hype-lil-uzi-vert-edit (search extract)"
+own = "Trying on a few bars first, and the level-matched comparison."
+
+[[entry]]
+id = "production.kick-tune-to-the-key"
+stages = ["remix"]
+symptoms = ["key_clash", "bass_clash", "muddy"]
+when = "A kick with an audible pitch plays under bass notes."
+unless = "The kick is a short click and thump with no lasting note: tuning it changes little."
+do = "Read the fundamental (the lowest strong peak of the tail) and set the kick sound's tune value (in Hz, 30 to 90) to the root or fifth of the key between about 50 and 65 Hz (in A: A1 55; in G: G1 49 is the nearest; in C: C2 65). Near 56 the kick fills both the 50 and 63 Hz bands that finished remixes fill; the sounds' defaults lie at 45 to 58 whatever the key. Where kick and bass share a note it need not be the root. The score's cents tune drums too: do not add them by hand."
+because = "A ringing kick is a bass note. A semitone from the bass it beats against it."
+listen_for = "A wobble or sourness in the low end on sustained bass notes. In numbers: the kick's fundamental more than about a quarter tone from a note of the key, or the low-band envelope pulsing at the difference of the two frequencies."
+basis = "vendor"
+source = "https://www.musicradar.com/tuition/tech/how-to-tune-electronic-beats-to-fit-a-tracks-key-643622 (search extract) and https://www.attackmagazine.com/technique/tutorials/tuning-drums-to-improve-your-mix/ (search extract)"
+own = "The quarter-tone margin, the envelope check and the 50 to 65 Hz window. The window and 56 come from renders of the example scores against four example remixes: measured, not heard. Sources disagree between root, fifth and the bass's own note, and some producers only tune when a clash is heard."
+
+[[entry]]
+id = "production.kick-long-tail-in-tune"
+stages = ["remix"]
+symptoms = ["key_clash", "bass_clash"]
+when = "A long 808-style kick or a log drum rings into the next bass note."
+unless = "It is gated or decays before the next note starts."
+do = "Treat it as a bass part: tune it, and do not let a second bass note sit on top of its tail. Shorten it with the sound's length value, give the tracks one choke group so a new note cuts the old, or move the bass."
+because = "Long pitched drums are the ones most likely to clash when they are out of key."
+listen_for = "Two low notes at once; low band swelling where the tail and a note overlap. In numbers: low-band level higher where tail and note overlap than under either alone."
+basis = "vendor"
+source = "https://www.izotope.com/en/learn/how-to-tune-drum-samples-for-better-tracks (search extract)"
+own = "Treating it as a bass part, and the overlap rule."
+
+[[entry]]
+id = "production.kick-length-by-tempo"
+stages = ["remix"]
+symptoms = ["muddy", "bass_clash", "uneven"]
+when = "Choosing a kick's length or decay value."
+unless = "A break or a sparse half-time part with no bass under the kick can carry a long tail."
+do = "Fit the tail to the gap with the kick's length value (seconds, 0.12 to 1.5). A beat lasts 60000 divided by the tempo in milliseconds (469 at 128, 492 at 122, 536 at 112). With bass on the off-beat have the kick well down by half a beat, so a length around 0.2 to 0.3. The busier the bass and the faster the tempo, the shorter."
+because = "A tail that is still sounding when the next note starts blurs both."
+listen_for = "Mud between kicks. In numbers: the kick alone should be 15 dB or more under its peak when the next low note begins; one human remix's kick is 20 dB down after about 210 ms at 128 BPM."
+basis = "vendor"
+source = "https://help.apple.com/logicpro-instruments/mac/10.1/en.lproj/lgsifdc00885.html (search extract) and https://www.pressreader.com/australia/computer-music/20160518/282149290529301 (search extract)"
+own = "The millisecond arithmetic and the 15 dB figure; no source found gives a threshold."
+
+[[entry]]
+id = "production.kick-short-under-heavy-bass"
+stages = ["remix"]
+symptoms = ["muddy", "bass_clash"]
+when = "A big sustained bass and the kick both carry the lowest octaves."
+unless = "The kick is meant to be the bass (an 808 line, a hard club rumble); then thin or drop the other bass instead."
+do = "Keep the kick's length value short and let the bass hold the weight between hits. A transient device with a negative sustain_db shortens a recorded or chopped kick, on a bus over it: {kind: transient, sustain_db: -4}."
+because = "An engineer's standing advice for heavy electronic low end: a long kick on top of a heavy bass muddies both."
+listen_for = "The kick's note still heard after the next bass note has started. In numbers: the kick alone still within 15 dB of its peak when the next bass note starts."
+basis = "practice"
+source = "https://www.soundonsound.com/sound-advice/q-what-will-give-my-electronic-tracks-real-low-end-impact (search extract)"
+own = "The exception for a kick that is the bass."
+
+# ---------------------------------------------------------------- kick and bass
+
+[[entry]]
+id = "production.low-end-one-owner"
+stages = ["remix"]
+symptoms = ["bass_clash", "muddy", "too_full"]
+when = "Kick and bass are both written."
+unless = "The style makes one instrument do both (an 808 that is the kick's tail, a log drum with no kick on that step)."
+do = "Decide which owns the deepest band (under about 60 Hz). Put the other's fundamental higher, shorten it, or keep them off the same steps. Where both must sound, let only the lows of the bass give way: duck: {by: kick, depth_db: 6, beats: 0.3, curve: pump, below: 150}."
+because = "Two sources in one low band add unevenly and blur; no processing repairs an arrangement that stacks them."
+listen_for = "Low end that grows and shrinks from hit to hit. In numbers: low-band level on steps with both, against steps with one, differing by several dB."
+basis = "vendor"
+source = "https://musicradar.com/tuition/tech/9-ways-you-can-use-eq-to-slot-your-kick-and-bass-together-639143 (search extract) and https://www.sonarworks.com/blog/learn/eliminate-competition-between-the-kick-and-bass (search extract)"
+own = "The 60 Hz line and the measured comparison."
+
+[[entry]]
+id = "production.bass-around-the-kick-note"
+stages = ["remix"]
+symptoms = ["bass_clash", "muddy"]
+when = "Choosing the register of the bass line against the kick."
+unless = "Kick and bass are deliberately one note, tuned and side-chained."
+do = "Keep the two fundamentals apart, about a fourth (five semitones) or more: with a kick near 55 Hz write the bass roots around 75 to 110 Hz (D2 to A2), with a higher punchy kick near 70 to 100 Hz the bass may sit under it (G1 to A1, 49 to 55 Hz). Do not write below about 45 Hz. One published recipe boosts a kick near 80 Hz and dips it at 160 to 180 Hz to leave room."
+because = "Each is heard as its own thing only if the other does not cover it."
+listen_for = "The bass note hard to name while the kick plays. In numbers: both strongest peaks within a few semitones."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/mix-tips-kick-bass (search extract)"
+own = "The registers, the fourth and the note-to-frequency arithmetic. Only the 80 and 160 to 180 Hz recipe is the source's."
+
+[[entry]]
+id = "production.bass-off-the-kick"
+styles = ["house", "techno", "edm"]
+stages = ["remix"]
+symptoms = ["bass_clash", "muddy", "dull"]
+when = "A four-on-the-floor drop."
+unless = "The bass is a long held sub ducked deeply by the kick, as in big-room styles."
+do = "Let the kick have steps 1, 5, 9 and 13 and write bass notes mostly between them (3, 7, 11, 15 as the plain off-beat), with notes on a kick step kept short or ducked."
+because = "Taking turns gives each its full level and makes the bounce of house."
+listen_for = "A kick that loses weight on the bars where the bass changes note. In numbers: low-band peak on kick steps changing from bar to bar with the bass notes."
+basis = "vendor"
+source = "https://beatkitchen.io/guides/electronic-music/04-bass-design/ (search extract)"
+own = "The step numbers, keeping on-beat notes short and the exception."
+
+[[entry]]
+id = "production.one-main-low-source"
+stages = ["remix"]
+symptoms = ["muddy", "bass_clash", "too_full"]
+when = "Chords, pads, detuned synths, samples of the song or a second bass have low content of their own."
+unless = "A break without kick and bass may let a pad carry the low end, if it is filtered back before the drop."
+do = "One bass is the low source. Highpass the other pitched parts at about 100 Hz or more: {kind: eq, highpass: 120} on a bus over them, not as their own strip, which would drop their chains. The usual chains already cut chords at 180 and leads at 200 Hz; the song's own parts and chops are hardly cut, so the song's music part needs it when the new bass plays."
+because = "Detuned and layered parts spread low energy that is never heard as a note and eats headroom."
+listen_for = "Low band that stays high when kick and bass are muted. In numbers: with kick and bass muted, energy under 100 Hz within 15 dB of the full mix's."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/mixing-bass (search extract)"
+own = "Applying it to the song's own music part, and the mute test."
+
+[[entry]]
+id = "production.bass-heard-on-small-speakers"
+stages = ["remix"]
+symptoms = ["too_empty", "dull"]
+when = "The bass is a pure sub or a very low 808."
+unless = "A second part already states the same line an octave or two up."
+do = "Give it harmonics: more drive on the bass track ({kind: saturation, drive_db: 8, bias: 0.15}, keeping the rest of its chain), or a quiet second bass track an octave up with a brighter sound. Check with everything under 200 Hz removed. Add only until the line can be followed; more takes away weight."
+because = "Phone speakers reproduce little below about 200 Hz; the ear rebuilds a missing low note from its harmonics."
+listen_for = "Highpass the mix at 200 Hz: the bass line should still be followable. In numbers: bass track energy between 200 Hz and 1 kHz not tens of dB under its fundamental."
+basis = "vendor"
+source = "https://blog.landr.com/make-bass-audible-phone-speakers (search extract) and https://en.wikipedia.org/wiki/Missing_fundamental (search extract)"
+own = "The octave-up track, the effect named and the two checks."
+
+[[entry]]
+id = "production.low-end-mono"
+stages = ["remix"]
+symptoms = ["mono_bass", "bass_clash", "too_empty"]
+when = "Any kick, sub or bass, and anything wide that reaches low."
+unless = "Width only above the cut-off: a wide upper layer over a centred sub is fine."
+do = "Kick, sub and bass stay at pan 0 with no chorus, doubler or width over 1 on the low layer. The usual bass chain already puts everything under 120 Hz in the middle; a strip of your own must keep {kind: width, mono_below: 120}. Make a bass wide only with a second, highpassed layer."
+because = "Club systems often sum the low end to one channel, and what differs between left and right then cancels."
+listen_for = "Bass that shrinks in mono. In numbers: side against mid below 120 Hz above about -11 dB; four human remixes, measured, small sample, lie between -32 and -11."
+basis = "vendor"
+source = "DJAI-691, https://www.masteringthemix.com/pages/how-to-get-the-right-stereo-width (search extract) and https://www.waves.com/mixing-low-end (search extract)"
+own = "Reading the remixes' widest figure as the limit."
+
+[[entry]]
+id = "production.cut-sub-for-headroom"
+stages = ["remix"]
+symptoms = ["loudness", "muddy", "uneven"]
+when = "The drop cannot reach its loudness without the limiter working hard."
+unless = "The style lives on the sub and the asked loudness can be lowered instead."
+do = "Keep nothing of weight under about 45 Hz and shorten sub tails before asking more of the master: a bus with {kind: eq, highpass: 40, highpass_slope: 24} over parts that need no sub, shorter bass notes, a dB or two off the sub track's level."
+because = "The deepest frequencies take the most headroom for the least heard loudness."
+listen_for = "Limiting that ducks the whole mix on each bass note. In numbers: energy under 45 Hz within 20 dB of the whole; four human remixes, measured, small sample, have nothing there."
+basis = "practice"
+source = "DJAI-691, https://www.soundonsound.com/techniques/getting-more-bass-your-mix (search extract) and https://www.musictech.net/features/interviews/james-hurr-crafting-the-perfect-mix/ (search extract)"
+own = "The order of steps and the 20 dB mark."
+
+# ---------------------------------------------------------------- side-chain
+
+[[entry]]
+id = "production.duck-bass-under-kick"
+stages = ["remix"]
+symptoms = ["bass_clash", "muddy"]
+when = "Bass notes start on or ring through kick steps."
+unless = "The bass plays only between kicks and ends before the next one: ducking then changes little."
+do = "Start with duck: {by: kick, depth_db: 4, beats: 0.25, curve: pump} on the bass (a release of roughly 100 ms at club tempo). Use below (40 to 500 Hz) when only the weight should give way and the bass's growl stay. Go deeper only for a pump meant to be heard."
+because = "The kick gets the low end for its length and the bass is back for the rest of the beat."
+listen_for = "Kick and bass both clear, without the bass audibly swelling. In numbers: the low-band peak on kick steps steady from bar to bar."
+basis = "vendor"
+source = "https://audio.com/blog/sidechain-compression (search extract)"
+own = "The conversion of the source's 50 to 150 ms release to beats, and the starting values."
+
+[[entry]]
+id = "production.duck-depth-by-intent"
+stages = ["remix"]
+symptoms = ["dull", "too_full", "effect_too_loud"]
+when = "Choosing how far chords, pads or the whole backing go down under the kick."
+unless = "Amapiano, reggaeton and other styles whose groove is not a four-on-the-floor pump."
+do = "Set depth_db by intent: tidy and unheard 1 to 3, a felt groove 3 to 6, the classic pumping pad 6 to 12, an effect of its own far deeper (one tutorial pulls a pad about 30). curve: soft for tidy, pump for the swell, gate for a hard chop. Deeper belongs to drops and builds, shallower to verses with words."
+because = "The same control is either housekeeping or the hook of the groove; the sources disagree only because they mean different things."
+listen_for = "If the pump is the first thing noticed in a sung part, it is too deep. In numbers: the ducked track's level just after a kick against mid-beat."
+basis = "vendor"
+source = "https://audio.com/blog/sidechain-compression (search extract), https://emastered.com/blog/sidechain-compression (search extract) and https://www.soundonsound.com/techniques/studio-one-how-do-side-chaining (search extract)"
+own = "Putting the three sources on one scale and tying depth to sections."
+
+[[entry]]
+id = "production.duck-release-to-the-beat"
+styles = ["house", "techno", "edm"]
+stages = ["remix"]
+symptoms = ["uneven", "dull", "too_empty"]
+when = "A pumping duck on pads, chords or bass."
+unless = "A subtle duck only to clear the kick: keep it short."
+do = "Let the part be fully back just before the next kick: duck beats between 0.5 and 0.9 with curve: pump. Longer pumps more and feels heavier and lazier; shorter feels urgent and barely pumps."
+because = "The rise back to level is the movement the listener dances to; cut off by the next kick it is only quieter."
+listen_for = "A part that never recovers sounds small. In numbers: its level just before each kick back within 1 dB of its unducked level."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/side-chain-compression-reason (search extract) and https://www.sonarworks.com/blog/learn/sidechain-compression (search extract)"
+own = "The beats range and the 1 dB sign."
+
+[[entry]]
+id = "production.duck-not-everything"
+stages = ["remix"]
+symptoms = ["uneven", "sounds_artificial"]
+when = "Every track is about to be ducked."
+unless = "A deliberate whole-bed pump for a few bars of a drop."
+do = "Duck what competes with the kick (bass, pads, chords, long reverbed parts). Leave the voice, claps and short percussion alone, or duck the voice by 1 to 2 dB at most. With below set, only the lows of a chord part move."
+because = "Not everything should breathe: a pumping singer sounds like a fault, and a groove needs something steady to pump against."
+listen_for = "Words that dip on every beat. In numbers: the voice's level dipping in step with the kick."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/side-chain-compression-reason (search extract)"
+own = "Which parts to leave, and the voice figure."
+
+[[entry]]
+id = "production.duck-from-a-silent-kick"
+stages = ["remix"]
+symptoms = ["dull", "energy_drop"]
+when = "The pump should go on while the kick is out, in a break or a build."
+unless = "The break is meant to breathe and float."
+do = "Write a trigger track: a short drum with the pattern X...X...X...X... at level -40, and set duck by that track on the pads in those bars."
+because = "The groove keeps moving without giving away the kick before the drop."
+listen_for = "Pads that keep the beat with no drum heard. A trigger that can be heard is still too loud. In numbers: pad level dipping once a beat in bars where the low band shows no kick."
+basis = "vendor"
+source = "https://gearnews.com/sidechain-compression (search extract)"
+own = "Doing it in the score with a very quiet track."
+
+[[entry]]
+id = "production.low-end-shorten-before-duck"
+styles = ["amapiano", "reggaeton"]
+stages = ["remix"]
+symptoms = ["bass_clash", "muddy"]
+when = "Amapiano or reggaeton, where bass and kick trade a syncopated line."
+unless = "Kick and an 808 really do start together on long notes: then a short duck helps."
+do = "First separate them in time: a shorter kick length or bass note, no kick where a heavy log or 808 note lands, or one choke group so that each cuts the other. Use duck sparingly and short: duck: {by: kick, depth_db: 3, beats: 0.15, curve: gate, below: 150}."
+because = "These grooves live on the interplay of the two; a deep pump flattens it."
+listen_for = "Notes that disappear under the kick, or a four-to-the-floor breathing that the style does not have. In numbers: kick and bass onsets on the same step with both tails long."
+basis = "vendor"
+source = "https://beatstorapon.com/blog/how-to-make-amapiano-beat/ (search extract) and https://violetrecording.com/how-to-make-reggaeton-beats/ (search extract)"
+own = "Preferring separation over ducking, and short ducks."
+
+# ---------------------------------------------------------------- claps, hats, percussion
+
+[[entry]]
+id = "production.clap-layers"
+stages = ["remix"]
+symptoms = ["too_empty", "muddy", "harsh"]
+when = "The backbeat is small beside the kick."
+unless = "One clap or snare already has snap, body and tail."
+do = "Start with an already layered sound (clap.club). Else layer by job on separate tracks: a sharp snap, a body, a wide tail; give them one bus with {kind: eq, highpass: 200} (120 to 300 will do; a pure snap on its own track can be cut far higher, up to 2000). Put the second layer about 6 dB under the main one."
+because = "Layers with different jobs make one big hit; equal layers of the same kind only smear."
+listen_for = "A clap that sounds like two claps, or a backbeat that thickens the low mids. In numbers: the 200 to 500 Hz band up by several dB on the backbeat."
+basis = "vendor"
+source = "https://unison.audio/layering-drums/ (search extract) and https://www.attackmagazine.com/technique/tutorials/layering-claps-snares-tutorial/ (search extract)"
+own = "Calling the jobs snap, body and tail in this order."
+
+[[entry]]
+id = "production.clap-spread-a-few-ms"
+stages = ["remix"]
+symptoms = ["sounds_artificial", "off_beat", "dull"]
+when = "Layered claps hit as one hard machine tick."
+unless = "The sound has its own spread, or the drop wants one tight crack."
+do = "Give the second layer its own track with nudge_ms -12 (12 ms early) and keep the main layer on the beat. For single hits only, write them as hits a fraction early, such as [1, 4.9, 0.6] (a step lasts 15000 / tempo ms). The score's swing does not move a hit on beats 2 and 4."
+because = "A few claps never land at the same instant; house producers nudge them early for a snap just before the beat."
+listen_for = "Width and snap without a flam. In numbers: onsets of the layers 3 to 15 ms apart; two separate onsets beyond about 30 ms read as two hits."
+basis = "vendor"
+source = "https://www.musicradar.com/tuition/tech/how-to-add-groove-to-a-house-beat-with-manually-layered-claps-586199 (search extract)"
+own = "The values and the 3 to 15 and 30 ms marks."
+
+[[entry]]
+id = "production.hats-velocity-and-accent"
+stages = ["remix"]
+symptoms = ["sounds_artificial", "dull", "harsh"]
+when = "Writing closed hats or shakers in sixteenths or eighths."
+unless = "A deliberately flat machine line as an effect for a few bars."
+do = "Do not write every step alike. Use X or x for the accents the groove leans on, o and g for the steps between (or a velocity per hit with hits), change a bar now and then, and where the song's drummer has a feel worth keeping give the track a groove value."
+because = "Players never hit two alike; equal hits are heard as a machine and tire the ear sooner."
+listen_for = "A buzzing, sewing-machine top. In numbers: successive hat peaks all within 1 dB."
+basis = "vendor"
+source = "https://www.musicradar.com/tuition/tech/how-to-program-realistic-sounding-hi-hat-parts-630716 (search extract)"
+own = "The pattern letters and the measured sign."
+
+[[entry]]
+id = "production.open-hat-off-beat"
+styles = ["house", "techno", "edm"]
+stages = ["remix"]
+symptoms = ["dull", "too_empty", "energy_drop"]
+when = "A four-on-the-floor drop needs lift."
+unless = "The voice's consonants or a busy percussion line already fill the off-beats."
+do = "Put an open hat on the off-beats (steps 3, 7, 11, 15) with quieter closed hits around it: one hat.groove track (X open, x o g closed, each shutting the one before), or two tracks with one choke group so the closed hat cuts the open one. Keep it short enough to end before the next kick. Bring it in at the drop, not before."
+because = "The off-beat hat answers the kick and is the plainest sign of a drop in house."
+listen_for = "A wash that hides the clap. In numbers: energy above 6 kHz that no longer dips between hits."
+basis = "vendor"
+source = "https://www.musicradar.com/tuition/tech/10-steps-to-hotter-hi-hats-604382 (search extract)"
+own = "The step numbers, length, holding it back for the drop and the measured sign."
+
+[[entry]]
+id = "production.phrase-end-variation"
+stages = ["remix"]
+symptoms = ["loop_obvious", "dull"]
+when = "A drum pattern repeats for more than 8 bars."
+unless = "The voice carries the change in those bars."
+do = "Change something at the end of every 4 or 8 bars: another hat sound or an open hat in the last bar, a fill (a pattern bar of 32 characters gives thirty-seconds, 12 or 24 triplets), a kick left out on the last beat. A clip of several bars with a bar sign holds the small differences."
+because = "The ear predicts a one-bar loop within a few bars; small changes mark the phrase and keep it moving."
+listen_for = "Bars that measure identical for a whole section. In numbers: the same onsets and levels in more than 8 bars running."
+basis = "vendor"
+source = "https://www.musicradar.com/tuition/tech/how-to-program-realistic-sounding-hi-hat-parts-630716 (search extract) and https://www.native-instruments.com/blogs/blog/drum-fills (search extract)"
+own = "The kick left out, the two-bar pattern and the measured sign."
+
+[[entry]]
+id = "production.percussion-round-the-voice"
+stages = ["remix"]
+symptoms = ["too_full", "muddy"]
+when = "Congas, bongos, toms or hand percussion are added to club drums."
+unless = "A drum break where they are the lead."
+do = "Put them in the gaps of kick, clap and words, pan them to the sides (pan 0.2 to 0.5 either way), highpass them (the usual chain cuts at 120 to 150 Hz; for 250 put a bus over them with {kind: eq, highpass: 250}), and keep the low-pitched ones thin or swap them for smaller ones when the low mids crowd."
+because = "Low-rich percussion sits where voices and chords live."
+listen_for = "Words or chord notes blurred while percussion plays. In numbers: the 200 to 500 Hz band rising several dB when they enter."
+basis = "vendor"
+source = "https://www.samplesoundmusic.com/blogs/news/layering-percussion-in-afro-house-a-deep-dive (search extract) and https://www.kvraudio.com/forum/viewtopic.php?p=3454754 (search extract)"
+own = "Pan values, writing into the gaps and the measured sign."
+
+[[entry]]
+id = "production.afro-house-percussion"
+styles = ["afro house"]
+stages = ["remix"]
+symptoms = ["too_empty", "dull", "uneven"]
+when = "Afro house: the drums must roll, not just pound."
+unless = "The break, where one hand drum and the voice are enough."
+do = "Build in parts: a deep house kick (kick.afro) and clap first, then one conga or djembe figure, then shakers in sixteenths with accents, then small answers. Organic hand sounds over electronic drums, some of them with a groove value so they lean like a player. Add one part per phrase and remove one before the break."
+because = "Percussion is what drives this style; entering one by one it builds energy without level."
+listen_for = "A single busy clatter where no figure can be followed; a drop that has nothing left to add. In numbers: onsets on all sixteen steps from several tracks at near equal level, or no track added between build and drop."
+basis = "vendor"
+source = "https://www.native-instruments.com/blogs/blog/afro-house-production-101 (search extract) and https://www.samplesoundmusic.com/blogs/news/layering-percussion-in-afro-house-a-deep-dive (search extract)"
+own = "The order of entry and one part per phrase."
+
+[[entry]]
+id = "production.amapiano-shaker-bed"
+styles = ["amapiano"]
+stages = ["remix"]
+symptoms = ["too_empty", "dull", "sounds_artificial"]
+when = "Amapiano: the bed of the groove."
+unless = "A break that drops to keys and voice."
+do = "Run a shaker track in sixteenths almost without pause, with strong and weak steps and a swing around 0.1. Keep it under the log drum and voice. Tempo 108 to 115, usually 112; if it feels empty, work on percussion, swing and the log line, not tempo."
+because = "The unbroken shaker fills between the log notes and carries the motion at a slow tempo."
+listen_for = "A gap where the momentum stops; shakers that read as noise because every step is equal. In numbers: empty sixteenths in the top band, or all of them within 1 dB."
+basis = "vendor"
+source = "https://articles.roland.com/?p=67237 (search extract) and https://beatstorapon.com/blog/how-to-make-amapiano-beat/ (search extract)"
+
+[[entry]]
+id = "production.amapiano-log-drum"
+styles = ["amapiano"]
+stages = ["remix"]
+symptoms = ["bass_clash", "too_empty", "key_clash"]
+when = "Amapiano: writing the bass."
+unless = "A section that deliberately holds the log back for its entry."
+do = "The log drum is the bass line: notes, pitched, percussive, syncopated, in tune with the chords. A sub under it follows the same notes and length. A little soft distortion helps it speak (the usual amapiano bass chain already saturates it; write a strip only to change that). Keep the kick short beside it or leave it out where a heavy log note lands."
+because = "It is half kick, half 808, half synth bass, and the style's momentum comes from its phrasing."
+listen_for = "An unstable low end: check each note against the key. In numbers: a note's fundamental more than a quarter tone off the key, or overlapping the kick."
+basis = "vendor"
+source = "https://articles.roland.com/?p=67237 (search extract) and https://beatstorapon.com/blog/how-to-make-amapiano-beat/ (search extract)"
+
+[[entry]]
+id = "production.reggaeton-dembow"
+styles = ["reggaeton"]
+stages = ["remix"]
+symptoms = ["off_beat", "dull"]
+when = "Reggaeton: the drum core."
+unless = "Guides disagree on details of the dembow; where the song or a reference has its own variant, follow it."
+do = "Kick on every beat (X...X...X...X...) and a tight snare (snare.dembow or snare.rimshot) on the tresillo (...x..x....x..x.). Add hats and hand percussion above. Around 90 to 100 BPM. The drop can take everything out but the bass and bring the drums back on the first snare."
+because = "The three-three-two snare against the straight kick is what makes it reggaeton; a wide open club snare turns it into something else."
+listen_for = "A snare that lands on beats 2 and 4 instead of the tresillo, or a long snare that smears into the next hit. In numbers: snare onsets away from steps 4, 7, 12 and 15."
+basis = "vendor"
+source = "https://www.ujam.com/tutorials/how-to-make-a-dembow-groove/ (search extract) and https://www.musicradar.com/news/reggaeton-tips-bad-bunny (search extract)"
+own = "The two pattern strings."
+
+[[entry]]
+id = "production.reggaeton-short-808"
+styles = ["reggaeton"]
+stages = ["remix"]
+symptoms = ["bass_clash", "muddy"]
+when = "Reggaeton: kick and 808."
+unless = "A trap-leaning passage that wants long sliding notes."
+do = "Keep the kick short (its length value) with no clear bass note, and the 808 notes short and rhythmic, locked to kick and snare steps. Tune kick and 808 to the root or fifth. Layer a small punchy kick over the 808 if it vanishes on small speakers."
+because = "Long glides and a long kick blur a groove built on short syncopations."
+listen_for = "Low notes running into each other between snare hits. In numbers: a bass note still sounding when the next begins."
+basis = "vendor"
+source = "https://violetrecording.com/how-to-make-reggaeton-beats/ (search extract) and https://musicradar.com/tuition/tech/23-reggaeton-tips-33748 (search extract)"
+
+# ---------------------------------------------------------------- groove
+
+[[entry]]
+id = "production.swing-numbers"
+stages = ["remix"]
+symptoms = ["off_beat", "dull", "sounds_artificial"]
+when = "Setting a track's swing from a figure quoted for drum machines."
+unless = "The figure is already given in sixteenths."
+do = "Machine swing S percent is the second sixteenth at S percent of the eighth. In the score, swing is (S - 50) / 50: 50 is 0 (straight), 54 is 0.08, 58 is 0.16, 62 is 0.24, 66 is 0.32, and triplet is 0.33. Above that it is past triplet."
+because = "The maker of the best-known swing control defines it this way: 54 loosens without sounding swung, the in-between values give the feel."
+listen_for = "Off-beat sixteenths that drag. In numbers: their delay against the grid, as a share of a sixteenth, matches the swing asked."
+basis = "practice"
+source = "https://musicradar.com/news/music-tech-legend-roger-linn-i-rarely-listen-to-anything-with-drum-machines-in-it (search extract) and https://www.attackmagazine.com/features/interview/roger-linn-swing-groove-magic-mpc-timing/ (search extract)"
+own = "The conversion to the score's units."
+
+[[entry]]
+id = "production.swing-who-swings"
+stages = ["remix"]
+symptoms = ["off_beat"]
+when = "A groove gets swing."
+unless = "One layer is meant to pull against the others and it has been measured and heard as such."
+do = "Give hats, shakers, percussion, bass and synth figures that share off-beat sixteenths the same swing value, starting at 0.08; house and amapiano often take more than club or techno. Kick and clap on the beats are not moved by it. The other way is groove (0 to 1), which moves hits toward where the song's own drummer puts them: use one way on parts that play together."
+because = "Two parts on the same off-beat with different swing flam against each other."
+listen_for = "Doubled ticks on the off-sixteenths. In numbers: onsets on the same step 5 to 30 ms apart."
+basis = "judgement"
+source = "https://www.attackmagazine.com/features/interview/roger-linn-swing-groove-magic-mpc-timing/ (search extract)"
+own = "Everything but the weight the source gives swing: the shared value, the start value, the styles, the flam range and keeping to one way."
+
+[[entry]]
+id = "production.no-random-timing"
+stages = ["remix"]
+symptoms = ["off_beat", "sounds_artificial"]
+when = "Drums feel stiff and random timing offsets are considered to humanise them."
+unless = "A consistent, written push or pull (swing, an early clap) is a different thing and is fine."
+do = "Keep hits on the grid with one systematic offset: swing, groove, or a written push or pull in hits. Humanise with velocity, ghost notes, the sounds' own small differences and variation between bars, not with random fractions of a step."
+because = "Listening studies: quantised rock patterns were rated above ones shifted 15 or 25 ms, and in funk and swing, quantised rated as high as the drummers' own timing and exaggerated timing lower. Made patterns and recordings, not club remixes."
+listen_for = "A groove that sounds sloppy and not loose. In numbers: onset scatter around the swung grid above a few ms."
+basis = "measured"
+source = "https://pmc.ncbi.nlm.nih.gov/articles/PMC5050221/ (search extract)"
+own = "The way to humanise instead, and the few-ms sign."
+
+[[entry]]
+id = "production.feel-of-the-singer"
+stages = ["remix"]
+symptoms = ["off_beat", "phrase_out_of_step"]
+when = "The voice was sung with a swung or triplet feel and the new drums are straight sixteenths, or the reverse."
+unless = "The voice is sparse or long-noted and carries no subdivision."
+do = "Read where the sung syllables fall between the beats before choosing the drums' feel. Match it with swing, with groove from the song's own drummer, or with pattern bars of 12 or 24 characters for a triplet feel; or keep fast subdivisions out while the voice is dense."
+because = "Two subdivisions at once sound like one of them is late."
+listen_for = "A singer who seems to rush or drag over a correct grid. In numbers: sung onsets clustering near thirds of a beat against drums on quarters."
+basis = "judgement"
+source = "https://www.attackmagazine.com/features/interview/roger-linn-swing-groove-magic-mpc-timing/ (search extract)"
+own = "The whole advice; the source only defines swing and triplet feel."
+
+# ---------------------------------------------------------------- synth chords and leads
+
+[[entry]]
+id = "production.supersaw-stack"
+stages = ["remix"]
+symptoms = ["too_empty", "sounds_artificial", "muddy"]
+when = "A lead or chord should sound wide and big."
+unless = "Plucks, bass and stabs that must stay sharp: few voices, little detune."
+do = "Use a stack of detuned saws (about seven voices is the classic count) with moderate detune and the voices spread across the stereo. Raise the detune value only while the note still sounds like one note."
+because = "Slight detune gives density; too much spreads the voices until the part loses power and pitch."
+listen_for = "A sour or hollow lead. In numbers: the level falls when folded to mono by more than about 3 dB."
+basis = "vendor"
+source = "https://producelikeapro.com/blog/supersaw-synth-explained/ (search extract) and https://www.musicradar.com/how-to/supersaw-synth-sound (search extract)"
+own = "The mono figure."
+
+[[entry]]
+id = "production.big-by-octaves-and-timbre"
+stages = ["remix"]
+symptoms = ["too_empty", "dull"]
+when = "The drop's hook is small and adding level only makes it loud."
+unless = "The singer holds that octave at the same time."
+do = "Layer by register and job: the same line on a second track an octave up (octave on a tune), brighter and about 6 to 10 dB under, and if the bass leaves room a body an octave down. Keep the middle layer the loudest. A short pluck over a long pad gives both attack and size. One bus over the layers levels them as one."
+because = "Layers in different octaves and with different attacks add size; copies in one octave add level and blur."
+listen_for = "Bigness that survives a level match. In numbers: energy spread over more octaves at the same loudness."
+basis = "vendor"
+source = "https://blog.samplefocus.com/blog/chord-voicing-in-edm (search extract)"
+own = "The octave layers and their levels; the source speaks of layering voicings."
+
+[[entry]]
+id = "production.voice-the-low-end-open"
+stages = ["remix"]
+symptoms = ["muddy", "key_clash"]
+when = "Writing chords with notes below about C3."
+unless = "A single bass note, or a distorted power chord of root and fifth."
+do = "Down low only roots, fifths and octaves (a tenth may work); thirds, sevenths and extensions go above about C3. Leave the deepest root to the bass and start the chord above it."
+because = "Close intervals in the low register rub into mud; how low depends on the interval and the brightness of the sound."
+listen_for = "A chord whose notes cannot be picked out. In numbers: two chord fundamentals under about 150 Hz less than a fifth apart."
+basis = "vendor"
+source = "https://blog.samplefocus.com/blog/chord-voicing-in-edm (search extract), https://flypaper.soundfly.com/produce/create-bigger-sounding-chords-open-voiced-sevenths-bjork/ (search extract) and https://www.robin-hoffmann.com/dfsb/low-interval-limits (search extract)"
+own = "The C3 and 150 Hz lines."
+
+[[entry]]
+id = "production.voicing-by-section"
+stages = ["remix"]
+symptoms = ["dull", "energy_drop", "too_full"]
+when = "The same chords run through verse, build and drop."
+unless = "The chord sound is the song's identity and must not change."
+do = "Verse and under words: close voicing in the middle, or none. Build: add notes upward. Drop: open voicing spread over two to three octaves."
+because = "Closed chords stay in a narrow band and leave room; open ones fill the range and read as bigger."
+listen_for = "A drop that sounds no wider in pitch than the verse. In numbers: the span from lowest to highest chord note the same in verse and drop."
+basis = "vendor"
+source = "https://blog.samplefocus.com/blog/chord-voicing-in-edm (search extract) and https://sleepfreaks-dtm.com/en/music-theory-beginner/voicing-arpeggio (search extract)"
+own = "Mapping voicings to sections."
+
+[[entry]]
+id = "production.lead-out-of-the-singers-way"
+stages = ["remix"]
+symptoms = ["too_full", "muddy"]
+when = "A new lead, arpeggio or busy chord figure plays while the singer sings."
+unless = "It doubles the sung line on purpose, quietly and in another timbre."
+do = "Rest the lead while a line is sung and answer in the gaps. If it must play, move it at least an octave away, simplify it (simple true on a tune) and lower it."
+because = "Two melodies in one register compete; one leads at a time."
+listen_for = "Following the words takes effort. In numbers: lead notes within an octave of the voice while words are sung."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/how-achieve-better-separation-your-mixes (search extract)"
+own = "The call and answer, the octave and the score's simple switch."
+
+[[entry]]
+id = "production.carve-the-bed-under-the-voice"
+stages = ["remix"]
+symptoms = ["too_full", "muddy", "harsh"]
+when = "Chords or drums hide the words though the voice is loud enough on its own."
+unless = "The words are clear and only feel quiet: raise the voice a dB instead."
+do = "Build the balance from the voice: add backing parts one at a time. Where they hide it, move them down 2 to 3 dB for those bars, or put the backing in a bus and cut only the presence band there: {kind: eq, bands: [[2500, -3, 1]]}. A bus strip comes on top of each track's chain."
+because = "A small cut where two parts collide keeps both; turning the voice up only makes the whole harsher."
+listen_for = "Words lost on chords' entries. In numbers: backing level in 1 to 5 kHz close to or above the voice's there; or the voice more than 8 dB under the whole mix in a sung passage (two human remixes: -5.7 and -6.4)."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/how-achieve-better-separation-your-mixes (search extract) and https://www.soundonsound.com/techniques/mix-rescue-rearranging (search extract)"
+own = "Doing it on a bus, and the measured sign."
+
+[[entry]]
+id = "production.width-above-the-lows"
+stages = ["remix"]
+symptoms = ["muddy", "mono_bass", "too_full"]
+when = "Pads, leads or chords are widened."
+unless = "A part with nothing under a few hundred Hz."
+do = "Keep the lows in the middle and make the drop wide above them: a bus over the upper parts with {kind: width, width: 1.4, mono_below: 200}, or high_width over 1 with high_hz to widen just the top. Highpass a wide layer (sources give 100 to 200 Hz) and keep a centred core."
+because = "Wide low content blurs the centre and cancels in mono."
+listen_for = "A narrow drop, or a hole in the middle. In numbers: in a drop, side against mid between -9 and -0.5 dB from 2 to 8 kHz and up to 0 above 8 kHz (four human remixes, measured, small sample); under -9 is narrower than any of them."
+basis = "vendor"
+source = "DJAI-691, https://musicradar.com/tuition/tech/how-to-widen-a-mix-using-mid-side-processing-614566 (search extract) and https://www.soundonsound.com/sound-advice/q-how-can-create-fake-ms-setup-mono-compatible (search extract)"
+own = "The centred core and which score controls to use."
+
+[[entry]]
+id = "production.stabs-keep-the-middle"
+stages = ["remix"]
+symptoms = ["too_empty", "mono_bass", "dull"]
+when = "Chord stabs or a sampled chord carry the drop."
+unless = "They are a background shimmer with a centred part carrying the drop."
+do = "Keep stabs mostly centred with their punch in the middle, width only as a halo (a bus over them with {kind: width, width: 0.8, high_width: 1.4}), and put a simple sub line under them."
+because = "A producer remixing for clubs kept them narrow because very wide stabs vanish on a mono system."
+listen_for = "A drop whose chords fall away in mono. In numbers: the stab track losing more than 3 dB in the mono mix."
+basis = "practice"
+source = "https://www.musicradar.com/news/watch-james-hype-lil-uzi-vert-edit (search extract)"
+own = "Width as a halo."
+
+[[entry]]
+id = "production.fewer-parts-bigger"
+stages = ["remix"]
+symptoms = ["too_full", "muddy", "uneven"]
+when = "The drop has many pitched layers and still sounds small."
+unless = "The layers are one line in octaves."
+do = "Count the parts: kick, bass, clap, hats, percussion, one chord part, one hook, the voice. Anything more must earn its place; remove it and compare."
+because = "Each part in a full mix gets less room; a few large parts hit harder than many small ones."
+listen_for = "Nothing clearly in front. In numbers: the limiter working more while the loudness of the hook does not rise."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/mix-rescue-strong-arrangements (search extract)"
+own = "The list of parts and the measured sign."
+
+[[entry]]
+id = "production.new-music-at-the-singers-pitch"
+stages = ["remix"]
+symptoms = ["key_clash"]
+when = "The singer is not at A440, or sings notes between the semitones, and new instruments are written."
+unless = "The measured offset is a few cents."
+do = "Set the score's cents to the song's offset so that every new part, kick included, is tuned with the voice. Where the melody uses quarter tones, keep the thirds out of the chords under those notes."
+because = "Even a correct note sounds wrong a quarter tone from the singer."
+listen_for = "Sweet chords and a singer who suddenly sounds out of tune. In numbers: new parts and voice more than about 10 cents apart."
+basis = "judgement"
+source = "https://www.attackmagazine.com/technique/tutorials/tuning-drums-to-improve-your-mix/ (search extract)"
+own = "The whole advice beyond tuning drums to the music; the 10 cent sign."
+
+# ---------------------------------------------------------------- space
+
+[[entry]]
+id = "production.room-short-low-end-dry"
+stages = ["remix"]
+symptoms = ["muddy", "too_full", "dull"]
+when = "Giving drums and synths space in a dense, fast mix."
+unless = "A sparse break that lives on its tail."
+do = "Use a short room on clap, snare and percussion (sends room, or a bus over them with {kind: reverb, space: room, mix: 0.15}); the faster and denser the track, the shorter. Keep kick, sub and bass dry."
+because = "Tails fill the gaps that make a groove punch."
+listen_for = "Hits that run together. In numbers: the level between hits rising toward the hits when space is added."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/how-optimise-your-reverb-treatments (search extract)"
+own = "Keeping the low parts dry and the measured sign."
+
+[[entry]]
+id = "production.filter-the-reverb"
+stages = ["remix"]
+symptoms = ["muddy", "harsh", "effect_too_loud"]
+when = "A reverb on the voice or a synth clouds the mix or hisses."
+unless = "A deliberate full-range wash in a break."
+do = "The room and hall sends already keep out what is under about 250 and over 9000 Hz. Where that still clouds or hisses, put a tighter one on a bus over the track instead: {kind: reverb, space: hall, low_hz: 600, high_hz: 10000, mix: 0.2}, with a lower top, down to about 2000, on percussion."
+because = "The old studio practice of cutting the reverb's lows and extreme highs keeps the space without the mud and fizz."
+listen_for = "The tail audible as space, not as a second pad. In numbers: less 200 to 500 Hz build-up with the reverb on."
+basis = "vendor"
+source = "https://flypaper.soundfly.com/tips/the-abbey-road-trick-how-to-eq-reverb-sends-to-free-up-space-in-a-mix/ (search extract) and https://musictech.com/tutorials/get-the-classic-abbey-road-sound/ (search extract)"
+own = "The effects named."
+
+[[entry]]
+id = "production.predelay-from-the-tempo"
+stages = ["remix"]
+symptoms = ["muddy", "too_full"]
+when = "Reverb blurs consonants or drum attacks."
+unless = "A short room on drums, where little or no predelay sounds natural."
+do = "Give the reverb a predelay of a short note value, a sixty-fourth as a start: 60000 / tempo / 16 in ms, such as {kind: reverb, space: plate, predelay_ms: 29, mix: 0.2} on a bus, at 128."
+because = "The dry attack is heard first and the space comes after it, in time with the song."
+listen_for = "Each first consonant crisp with the reverb on. In numbers: reverb level at the onset close to the dry sound's."
+basis = "vendor"
+source = "https://www.izotope.com/en/learn/essential-tips-for-mixing-reverb.html (search extract) and https://reverb.com/news/how-to-use-reverb-and-delay-tastefully-on-vocals (search extract)"
+own = "The millisecond arithmetic."
+
+[[entry]]
+id = "production.big-space-in-the-break-only"
+stages = ["remix"]
+symptoms = ["dull", "energy_drop", "muddy"]
+when = "Shaping break against drop."
+unless = "An atmospheric style where the drop keeps its space, filtered and ducked."
+do = "Open the hall up through the break and build with moves, and pull it back at the drop (hall to -60 with a hold point on that bar)."
+because = "Far then suddenly near reads as arrival, without any level change."
+listen_for = "A drop that sounds further away than the break. In numbers: level between hits higher in the drop than in the break."
+basis = "judgement"
+source = "https://www.soundonsound.com/techniques/how-optimise-your-reverb-treatments (search extract)"
+own = "The move across sections; the source only says denser music takes shorter reverb."
+
+[[entry]]
+id = "production.tails-out-of-the-voices-way"
+stages = ["remix"]
+symptoms = ["muddy", "effect_too_loud", "too_full"]
+when = "Long reverb or echo on the voice."
+unless = "The gap after the line is long and empty."
+do = "Keep the sends low while words are sung and raise them in the gaps with moves (echo or hall up on the last syllable, down again before the next word). An echo device on a bus over the voice can duck itself: {kind: echo, bpm: 126, beats: 0.75, feedback: 0.3, duck_db: 12, mix: 0.3}, with bpm the remix's."
+because = "Studios duck the reverb from the dry voice for the same reason: space where there is room for it."
+listen_for = "The previous word still sounding over the next. In numbers: wet level at a word's start within 10 dB of the word."
+basis = "vendor"
+source = "https://www.pluginboutique.com/articles/1789/ (search extract)"
+own = "Doing with moves or the echo's own ducking what the source does with a ducking compressor."
+
+[[entry]]
+id = "production.delay-times"
+stages = ["remix"]
+symptoms = ["off_beat", "muddy"]
+when = "Choosing an echo time."
+unless = "A slap under about 150 ms used as thickening."
+do = "Use note values of the remix tempo. The echo send is already a dotted eighth that bounces and ducks under its source. For another time put an echo on a bus over the track, beats 1 for a quarter, 0.5 for an eighth (a beat is 60000 / tempo ms): {kind: echo, bpm: 126, beats: 1, mix: 0.25}, with bpm the remix's."
+because = "A repeat in time joins the groove; a free one smears it."
+listen_for = "Repeats falling between the drum hits in a way that sounds late. In numbers: echo onsets more than a few tens of ms off the sixteenth grid."
+basis = "vendor"
+source = "https://www.musicguymixing.com/delay-throw/ (search extract)"
+own = "The arithmetic and the choice between the two values."
+
+[[entry]]
+id = "production.throw-the-last-word"
+stages = ["remix"]
+symptoms = ["dull", "too_empty"]
+when = "A line ends and a gap follows, above all into a build or a drop."
+unless = "The next line starts at once, or every line already got a throw."
+do = "Raise the echo send only for the last word of the line, then drop it to -60. The send is a dotted eighth with feedback about 0.35; for a quarter-note throw, put that word's take on a track of its own and a bus over it with {kind: echo, bpm: 126, beats: 1, feedback: 0.3, mix: 0.4}. Use it on chosen words, not as a habit."
+because = "A throw makes one word a moment and fills the gap with the singer's own sound."
+listen_for = "Echo on words it was not meant for; a throw so frequent it stops being noticed. In numbers: echo send above -60 anywhere but the chosen words."
+basis = "vendor"
+source = "https://nailthemix.com/how-to-use-delay-on-vocals (search extract) and https://www.sweetwater.com/insync/supercharge-your-vocals-with-delay-processing/ (search extract)"
+own = "Keeping it to chosen words."
+
+[[entry]]
+id = "production.echo-must-not-collide"
+stages = ["remix"]
+symptoms = ["muddy", "cut_phrase", "effect_too_loud"]
+when = "An echo tail runs into the next line or the drop's first word."
+unless = "The overlap repeats the same word the next line starts with, by design."
+do = "Shorten the beats, lower the feedback, set the echo's duck_db so the repeats stay under while the source plays, or pull the send down with a move on the bar where the next thing starts."
+because = "The new word must be the clearest thing at its entry."
+listen_for = "The first word after the gap smeared. In numbers: the echo within 10 dB of the new word at its start."
+basis = "vendor"
+source = "https://www.musicguymixing.com/delay-throw/ (search extract)"
+
+[[entry]]
+id = "production.swell-into-the-drop"
+stages = ["remix"]
+symptoms = ["abrupt_change", "voice_sudden", "dull"]
+when = "A hook, word or chord should be sucked in on the downbeat."
+unless = "The bar before is already full; the swell is then not heard."
+do = "End the bar before with a reverse swell of what is coming: fx reverse at the drop bar, or reverb.inverse on the track, short and filtered."
+because = "Made of the coming sound, the swell announces that sound. A remixer places a reversed chord before the hook for this."
+listen_for = "A rise that ends exactly on the one, with no gap and no double hit. In numbers: level still rising at the last sixteenth and no low-band hit before the one."
+basis = "practice"
+source = "https://www.musicradar.com/news/watch-james-hype-lil-uzi-vert-edit (search extract) and https://www.soundonsound.com/techniques/creating-reverse-reverb (search extract)"
+own = "The score and effect named."
+
+# ---------------------------------------------------------------- the voice
+
+[[entry]]
+id = "production.voice-highpass"
+stages = ["remix"]
+symptoms = ["muddy", "bass_clash"]
+when = "The split voice goes over a new kick and bass."
+unless = "A bare break where a low male voice carries the body of the sound."
+do = "The usual voice chain already highpasses at 90 Hz, 24 dB an octave. For a high voice raise it to about 120, just under the lowest wanted note, in a strip that keeps the rest of the chain (see production.strip-replaces-the-usual-chain)."
+because = "Below the voice there is only rumble and left-overs of the old bass and kick, which fight the new ones."
+listen_for = "Thumps or bass notes in the voice alone. In numbers: energy under 80 Hz in the voice track."
+basis = "vendor"
+source = "https://www.avid.com/resource-center/how-to-eq-vocals (search extract)"
+own = "Naming the old bass and kick left-overs."
+
+[[entry]]
+id = "production.voice-bright-over-a-drop"
+stages = ["remix"]
+symptoms = ["dull", "too_full"]
+when = "The voice sinks behind a bright, dense drop."
+unless = "It is already sharp or hissy, or the split has made the top metallic."
+do = "The usual voice chain already lifts 3500 Hz by 2 dB and the top by 1.5. Before adding level, raise the presence band to 3 or 4: in the voice's whole chain {kind: eq, highpass: 90, highpass_slope: 24, bands: [[300, -2, 1.2], [3500, 3.5, 0.8]], high_shelf_hz: 10000, high_shelf_db: 1.5}. Then listen again for esses."
+because = "Presence makes words land over a dense beat at no cost in low end."
+listen_for = "Every word followed without strain, and no new sting on S sounds. In numbers: voice level in 2 to 5 kHz under the backing's there; 5 to 9 kHz bursts after the boost."
+basis = "vendor"
+source = "https://www.avid.com/resource-center/how-to-eq-vocals (search extract)"
+own = "The effect and the exception for split voices."
+
+[[entry]]
+id = "production.voice-sibilance"
+stages = ["remix"]
+symptoms = ["harsh"]
+when = "S and SH sounds jump out after brightening, distorting or limiting."
+unless = "The sting is in every sound, not only esses: then the whole voice is too bright."
+do = "Find the band (sources give roughly 3000 to 6000 Hz for men, 5000 or 6000 to 8000 for women, 4000 to 10000 as the search window). The usual voice chain has a de-esser with range_db 6: deepen it or move it in the voice's whole chain, {kind: deesser, hz: 6500, range_db: 9}, or take back the presence boost."
+because = "Boost and compression together lift esses more than the rest."
+listen_for = "A sting on each S. In numbers: short bursts in the 5 to 9 kHz band far above its average."
+basis = "vendor"
+source = "https://help.apple.com/logicpro-effects/mac/10.2/en.lproj/lgcef1bec850.html (search extract) and https://splice.com/blog/what-is-a-de-esser/ (search extract)"
+own = "The values and keeping the de-esser in the voice chain."
+
+[[entry]]
+id = "production.split-voice-leftovers"
+stages = ["remix"]
+symptoms = ["voice_leak", "sounds_artificial", "off_beat", "key_clash"]
+when = "The voice came out of a splitter and holds old drum hits, cymbal hiss or chord ghosts."
+unless = "The left-overs are on the new grid and in the new chords, and cannot be heard in the mix."
+do = "Take only the sung stretches, with short fades, so that nothing plays between lines. Keep the voice's highpass. Do not add bright effects on top. Where an old chord or hit remains, change the new part under it or cover it with a pad or hat."
+because = "Bleed is a limit of separation; gating hard damages the words, while silence between lines and a new bed hide most of it."
+listen_for = "A ghost of the old beat against the new one: flams. In numbers: onsets in the voice-only track between words."
+basis = "vendor"
+source = "https://blog.dubspot.com/mixing-ai-generated-stems-2026 (search extract) and https://neural-audio-theory.vercel.app/docs/producer-handbook/stem-separation (search extract)"
+own = "Taking only sung stretches and changing the part under a ghost chord."
+
+[[entry]]
+id = "production.split-voice-artefacts"
+stages = ["remix"]
+symptoms = ["sounds_artificial", "harsh", "too_empty"]
+when = "The split voice sounds watery, metallic or thin when bare."
+unless = "It is clean in the solo."
+do = "Treat it lightly: a little less top rather than heavy cleaning (a bus over the voice with {kind: tilt, db: -1}). Keep something under it in bare bars (a pad, a short reverb), and check it in mono."
+because = "Heavy repair hollows it out; fresh sound around it masks what the split left."
+listen_for = "Smearing on sustained vowels and high notes in a solo break. In numbers: the top of held vowels flickering in level, or more than 3 dB lost in mono."
+basis = "vendor"
+source = "https://blog.dubspot.com/mixing-ai-generated-stems-2026 (search extract)"
+own = "The short reverb and the order of remedies."
+
+[[entry]]
+id = "production.voice-stretch-is-limited"
+stages = ["remix"]
+symptoms = ["sounds_artificial", "phrase_out_of_step"]
+when = "The remix tempo is far from the song's."
+unless = "A deliberate half-time or double-time setting of the whole line (stretch 2 or 0.5 against the drums)."
+do = "Keep the voice's own stretch small. If the gap is large, prefer a tempo near double or half the song's, so that the voice stays near its own speed while the drums count differently, or chop the line."
+because = "Artefacts grow with the amount of stretch: around 112 BPM a song goes to house easily, from 92 it is hard."
+listen_for = "Warbling held notes, doubled or smeared consonants. In numbers: the stretch ratio beyond about 8 percent deserves a solo listen."
+basis = "vendor"
+source = "https://www.mixonline.com/recording/remixing-hotshots-364965 (search extract) and https://forum.audacityteam.org/t/tempo-and-artifacts/19080 (search extract)"
+own = "The half and double route and the 8 percent sign; no source found gives a safe figure."
+
+[[entry]]
+id = "production.voice-pitch-is-limited"
+stages = ["remix"]
+symptoms = ["sounds_artificial", "key_clash"]
+when = "Moving the voice's pitch to suit the new music."
+unless = "A chop meant to sound pitched."
+do = "Move the new music to the voice first. If the voice must move, keep it within a semitone or two for whole lines; larger moves only on short chops."
+because = "Large shifts change the apparent size of the throat, and the singer stops sounding like themselves."
+listen_for = "A chipmunk or giant quality. In numbers: a pitch value beyond 2 semitones on a whole line."
+basis = "vendor"
+source = "https://www.native-instruments.com/blogs/blog/vocal-chops (search extract)"
+own = "Moving the music first and the semitone figures."
+
+[[entry]]
+id = "production.voice-width-double"
+stages = ["remix"]
+symptoms = ["too_empty", "dull"]
+when = "The hook should open wide at the drop."
+unless = "The split voice is full of artefacts (copies multiply them), or the words are quick and dense."
+do = "Keep the main voice centred. Put the drop's hook on a track of its own with the voice's chain and a doubler at the end: {kind: doubler, mix: 0.3, left_ms: 17, right_ms: 29}. Or add two quiet copies (level about -9 to -12) panned left and right, their takes placed 10 to 25 ms late and differently on each side (a bar lasts 240 / tempo seconds)."
+because = "Small differences in pitch and time are heard as width and thickness; delay alone combs in mono."
+listen_for = "A slap echo (too late) or a hollow voice in mono. In numbers: the voice's mono sum more than about 1 dB under its stereo level."
+basis = "vendor"
+source = "https://splice.com/blog/the-classic-vocal-mix-trick-every-producer-should-know (search extract) and https://www.soundonsound.com/node/4909815 (search extract)"
+own = "The doubler values, the two-track way, the levels and the 1 dB sign. Sources give 10 to 35 ms and 2 to 10 cents beside it; whether a take honours a hundredth of a semitone is not checked."
+
+[[entry]]
+id = "production.chops-from-vowels"
+stages = ["remix"]
+symptoms = ["dull", "clicks", "key_clash"]
+when = "Making an instrument of the singer's voice."
+unless = "The line's words carry the song there."
+do = "Cut on clean attacks, favour held ah, oh and ee vowels, set the chop's root to the note it sings, play it by pattern or hits (the fourth number of a hit moves it in semitones), and give chop tracks one choke group so that a new slice cuts the last."
+because = "Vowels hold a pitch and consonants give rhythm; the result stays recognisably the singer."
+listen_for = "Clicks at slice edges, or a chop a semitone off the chords. In numbers: a sample jump at a slice edge, or the chop's note not in the chord."
+basis = "vendor"
+source = "https://www.native-instruments.com/blogs/blog/vocal-chops (search extract) and https://output.com/blog/vocal-chop-sounds (search extract)"
+
+[[entry]]
+id = "production.chops-make-a-hook"
+stages = ["remix"]
+symptoms = ["dull", "loop_obvious"]
+when = "The drop needs something to remember the song by and the full line is used up."
+unless = "The chorus itself fits the drop."
+do = "Loop one short, singable fragment of the voice as a chop in a pattern or hits, bring it back at later drops, and change its ending at phrase ends (another step, or semitones on the last hit). Chops answer between sung lines, not over them."
+because = "Repetition turns a fragment into a hook, and a re-ordered part of a line is a common house move."
+listen_for = "A fragment that wears out before the drop ends, or covers words. In numbers: a chop starting while words are sung, or unchanged for more than 8 bars."
+basis = "vendor"
+source = "https://www.native-instruments.com/blogs/blog/vocal-chops (search extract) and https://output.com/blog/vocal-chop-sounds (search extract)"
+own = "Bringing it back at later drops, varying the ending and answering between lines."
+
+# ---------------------------------------------------------------- tension and release
+
+[[entry]]
+id = "production.build-highpass-sweep"
+stages = ["remix"]
+symptoms = ["dull", "abrupt_change", "too_full"]
+when = "A build before a drop."
+unless = "The build is one bar or less, or the voice line in it needs its body."
+do = "Move the highpass of the beat and bed up over 4 to 8 bars (to some hundreds of Hz or more) and snap it back to the bottom on the drop bar with a hold point. Move the kick too if it keeps playing."
+because = "Taking the low end away makes its return the event."
+listen_for = "A drop whose low band does not jump. In numbers: low band at the end of the build well below the drop, 10 dB or more."
+basis = "vendor"
+source = "https://www.musicradar.com/how-to/6-essential-build-up-edit-and-fill-tricks (search extract) and https://www.edmprod.com/ultimate-guide-build-ups/ (search extract)"
+own = "The hold point and the 10 dB figure."
+
+[[entry]]
+id = "production.take-the-kick-and-sub-out"
+stages = ["remix"]
+symptoms = ["dull", "energy_drop", "too_long"]
+when = "A drop should hit though the section before it was already full."
+unless = "A rolling style whose drop is a new bass line over an unbroken kick."
+do = "Remove kick and sub before the drop: for a whole break, or at least the lows on the last bar of the 8 or 16 before it. Bring both back together on the one."
+because = "Analyses of club music link the removal and return of bass and drum to anticipation, listeners' skin response peaks at the drop, and four finished example remixes all take the lows out on the last bar of 8 or 16."
+listen_for = "A drop that arrives without being noticed. In numbers: low band of the bar before against the first bar of the drop."
+basis = "measured"
+source = "https://dj.dancecult.net/index.php/dancecult/article/view/451 (search extract), https://eprints.whiterose.ac.uk/145911/ (search extract) and DJAI-691"
+own = "How long a break may go without them. The skin-response study measured drops, not this removal alone; the example remixes were measured, not listened to."
+
+[[entry]]
+id = "production.snare-roll-densifies"
+stages = ["remix"]
+symptoms = ["dull", "effect_unmotivated", "loop_obvious"]
+when = "A build needs a pulse that speeds up."
+unless = "The voice is the build; or this remix already used the same roll."
+do = "Let the hits double as the drop nears, quarters then eighths then sixteenths (a pattern bar of 32 characters for thirty-seconds in the last bar only), over 4 to 8 bars, louder and higher toward the end: a clip of hits with rising velocity and semitones, such as [1, 1, 0.4, 0], [1, 5, 0.5, 1], or fx snare_roll. Vary it between builds, and stop it for the gap."
+because = "Rising density and pitch say that something is about to happen."
+listen_for = "A roll that is the same from first hit to last; a machine-gun top. In numbers: the same onset spacing and level across all the build's bars."
+basis = "vendor"
+source = "https://www.musicradar.com/how-to/how-to-create-the-ultimate-snare-roll-build-up (search extract) and https://www.attackmagazine.com/technique/tutorials/10-snare-rolls-for-the-drop/ (search extract)"
+own = "The score ways, the climbing values and the limit on thirty-seconds."
+
+[[entry]]
+id = "production.riser-ends-on-the-one"
+stages = ["remix"]
+symptoms = ["effect_too_loud", "effect_unmotivated", "muddy"]
+when = "A riser leads into a drop."
+unless = "The song's own build does the job."
+do = "End it exactly on the drop bar (to is not included), keep its lows filtered out, and keep it under the voice and the roll."
+because = "Full-range noise piles energy under 100 Hz and masks the kick's return; a riser that misses the one points at nothing."
+listen_for = "A riser still sounding into the drop. In numbers: its low band under 100 Hz."
+basis = "vendor"
+source = "https://www.edmprod.com/ultimate-guide-build-ups/ (search extract)"
+own = "Under the voice and the roll."
+
+[[entry]]
+id = "production.gap-before-the-drop"
+stages = ["remix"]
+symptoms = ["dull", "abrupt_change"]
+when = "The last bar before a drop."
+unless = "The voice's pickup or a fill already carries the ear into the drop over the drums."
+do = "Up to one bar without the drums is right when something still rings or sings (the example remixes do it); digital silence is wrong. Take the drums out for a beat to a bar with their patterns, or with fx silence whose but names the voice or a tail track."
+because = "A short absence of the drums makes the downbeat the loudest-feeling moment without adding level."
+listen_for = "A stop that sounds like a dropout: nothing at all is heard. In numbers: a stretch with every track near the noise floor, or more than one bar without drums before the drop."
+basis = "vendor"
+source = "https://iconcollective.edu/edm-drop-tips (search extract), https://www.musicradar.com/how-to/9-psychoacoustic-tricks-for-high-impact-drops (search extract) and DJAI-691"
+limit = "Never digital silence (DJAI-405)."
+own = "The score ways, and from a beat upward."
+
+[[entry]]
+id = "production.mark-the-release"
+stages = ["remix"]
+symptoms = ["abrupt_change", "effect_too_loud", "dull"]
+when = "The drop lands."
+unless = "The gap before it already made the moment."
+do = "One marker on the one: fx impact or crash, and a short downlifter after it. Keep them under the kick and clear of the first sung word."
+because = "A falling sweep or hit says the tension is released and hides the switch of parts."
+listen_for = "The marker louder than the kick, or a crash hiding the first word. In numbers: the marker's peak above the kick's, or high band masking the first onset of the voice."
+basis = "vendor"
+source = "https://www.musicradar.com/how-to/6-essential-build-up-edit-and-fill-tricks (search extract) and https://www.ujam.com/tutorials/how-to-create-huge-edm-transitions/ (search extract)"
+own = "Only one marker, and its level."
+
+[[entry]]
+id = "production.what-returns-at-the-drop"
+stages = ["remix"]
+symptoms = ["energy_drop", "dull", "too_empty"]
+when = "Writing the first bar of a drop."
+unless = "A deliberately stripped drop of kick, bass and one voice fragment."
+do = "Bring everything back on the same step: kick, sub, full spectrum, full width. Add at least one thing not heard in the build (the hook, an off-beat hat, a new bass figure). Save one more for the second drop."
+because = "The release is felt as the return of what was withheld plus something new; a second drop needs somewhere to go."
+listen_for = "A drop that is just the build with a kick. In numbers: the drop's set of tracks no larger than the build's."
+basis = "judgement"
+source = "https://eprints.whiterose.ac.uk/145911/ (search extract)"
+own = "The whole advice; the source finds that drops are the peak, not how to fill them."
+
+# ---------------------------------------------------------------- contrast and energy
+
+[[entry]]
+id = "production.lower-the-build-not-raise-the-drop"
+stages = ["remix"]
+symptoms = ["energy_drop", "loudness", "uneven"]
+when = "The drop does not feel bigger than what came before."
+unless = "The break is already far down and the drop is limited too hard."
+do = "Keep the drop where it is and take the build down: start loud, end a few dB lower by the last bar with level moves or by removing parts."
+because = "Loudness is judged against the last seconds; a build as full and loud as the drop leaves the drop nowhere to go."
+listen_for = "The wish to turn the drop up. In numbers: short-term loudness of the last build bar not under that of the drop."
+basis = "vendor"
+source = "https://www.musicradar.com/how-to/9-psychoacoustic-tricks-for-high-impact-drops (search extract)"
+own = "The score ways and the measured sign."
+
+[[entry]]
+id = "production.contrast-in-db"
+stages = ["remix"]
+symptoms = ["energy_drop", "dull", "uneven", "loudness"]
+when = "Checking the arrangement's shape from the measurements."
+unless = "A DJ tool or a rolling track that is meant to stay level."
+do = "Read short-term loudness per section. Aim the sung verses 2 to 3 dB under the drop (1 to 4 passes), a build 1 to 3 under, a break 4 to 8 under. Two example remixes keep the sung passage with the beat level with the drop: an example, not the mark, and in some Afro house the drop is no louder than the singing. Hold the drop at one steady level and give the whole remix a wider loudness range than the original."
+because = "One loudness unit is one dB; without steps of several of them the sections are not heard as different in weight."
+listen_for = "A flat loudness line over the whole remix, a break so low that it reads as the end, or verses that sag under the drop. In numbers: sung verses less than 1 or more than 4 dB under the drop."
+basis = "judgement"
+source = "DJAI-691 and https://www.soundonsound.com/techniques/ian-shepherd-loudness-dynamics (search extract)"
+own = "The figures are working targets: no source gives them."
+
+[[entry]]
+id = "production.contrast-in-parts"
+stages = ["remix"]
+symptoms = ["too_full", "too_empty", "dull", "loop_obvious"]
+when = "Planning which tracks play where."
+unless = "A minimal style that changes tone rather than parts."
+do = "Let the number of parts draw the shape: break 2 or 3 (voice, chords, one light part), verse 4 or 5, drop 6 to 8. Change at least one part every 8 bars and two or more at a section line."
+because = "Arrangement, parts entering and leaving, is how sections are told apart before any level or effect."
+listen_for = "Two sections that sound the same though named differently. In numbers: the same set of tracks playing."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/mix-rescue-strong-arrangements (search extract)"
+own = "The counts and the 8-bar rhythm."
+
+[[entry]]
+id = "production.energy-without-level"
+stages = ["remix"]
+symptoms = ["energy_drop", "dull", "loudness"]
+when = "A section needs more energy and is already at the level it should have."
+unless = "It is simply under the level of its neighbours."
+do = "Raise one of these: rhythmic density (eighth hats to sixteenths, a busier bass), register (a layer or the hook an octave up), brightness (lowpass opening), width (width move upward), shorter harder notes, a new part."
+because = "Density, pitch height and brightness are heard as excitement; level alone is undone by the limiter and by the listener's volume knob."
+listen_for = "Level-matched against the previous section, it should still feel higher. In numbers: onsets per bar, highest note, top-band share or side level no higher than before."
+basis = "judgement"
+source = "https://www.musicradar.com/how-to/9-psychoacoustic-tricks-for-high-impact-drops (search extract) and https://www.izotope.com/en/learn/9-tips-to-produce-an-edm-drop-that-hits-harder (search extract)"
+own = "The list as one menu, and the level-matched test."
+
+[[entry]]
+id = "production.narrow-then-wide"
+stages = ["remix"]
+symptoms = ["energy_drop", "dull"]
+when = "Break and build lead into a wide drop."
+unless = "The break's width is its character, as in a hall-filled vocal break."
+do = "Narrow the bed through the build with a width move (toward 0.5) and open it at the drop (1 to 1.3 on the upper parts), with a hold point on the drop bar. Kick and bass stay centred throughout."
+because = "Sudden width reads as size at no cost in headroom."
+listen_for = "A drop no wider than the build. In numbers: side level against mid, build against drop."
+basis = "vendor"
+source = "https://www.masteringthemix.com/blogs/learn/how-to-produce-a-powerful-drop-for-your-song (search extract) and https://www.soundbridge.io/introduce-contrast-with-stereo-imager (search extract)"
+own = "The values."
+
+[[entry]]
+id = "production.drop-not-squashed"
+stages = ["remix"]
+symptoms = ["energy_drop", "loudness", "sounds_artificial"]
+when = "The drop sounds smaller than the verse although it has more in it."
+unless = "Its parts are missing or masked; then fix those."
+do = "The limiter is eating it: ask for a lower master lufs, shorten or lower the sub, clip the sharpest drum peaks on their bus, and remove a layer."
+because = "Heavy limiting flattens exactly the fullest section, so it loses the punch that made it big."
+listen_for = "Kick that ducks the mix, dull claps. In numbers: peak-to-short-term ratio of the drop several dB under that of the verse, or under about 8."
+basis = "vendor"
+source = "https://www.izotope.com/en/learn/9-tips-to-produce-an-edm-drop-that-hits-harder (search extract) and https://www.soundonsound.com/techniques/ian-shepherd-loudness-dynamics (search extract)"
+own = "The order of remedies."
+
+# ---------------------------------------------------------------- balance
+
+[[entry]]
+id = "production.spectrum-slope"
+stages = ["remix"]
+symptoms = ["muddy", "harsh", "dull", "uneven"]
+when = "Judging the overall tone of the mix from a spectrum."
+unless = "Club styles carry more below 100 Hz than the average record, and a bare break has its own shape."
+do = "Expect a smooth fall of roughly 5 dB per octave from 100 Hz to 4 kHz on a narrow-band long-term spectrum (pink noise falls 3), which in third octaves is about 2 dB an octave. Club remixes follow it: see production.reference-third-octaves. Correct broad bumps and holes with parts and levels, not by forcing a line."
+because = "That is the average measured over several hundred commercial recordings of many kinds; genres differ, mostly at the low end."
+listen_for = "Boxy, dull or thin tone. In numbers: a band standing several dB off the smooth line."
+basis = "practice"
+source = "https://www.researchgate.net/publication/274511175_Spectral_characteristics_of_popular_commercial_recordings_1950-2010 (search extract)"
+own = "The use as a check, the pink-noise and third-octave comparisons, which assume the paper plots level per frequency bin. Per-genre figures were not obtained."
+
+[[entry]]
+id = "production.compare-with-a-reference"
+stages = ["remix"]
+symptoms = ["uneven", "muddy", "too_empty", "harsh"]
+when = "Deciding whether the low end, voice or top is right for the style."
+unless = "No commercial record of that style and tempo is to hand."
+do = "Compare like sections (drop with drop), band by band, against production.reference-third-octaves or a record of the style. Move your parts toward it where the gap is large; do not copy small wiggles."
+because = "Targets differ by style, and tools that give them build them from many released records of that style."
+listen_for = "Switching between the two, one band that jumps. In numbers: any third octave more than about 4 dB from the reference."
+basis = "vendor"
+source = "https://www.izotope.com/en/learn/how-to-use-tonal-balance-control.html (search extract)"
+own = "Like sections and the 4 dB mark, the spread of the four remixes."
+
+[[entry]]
+id = "production.low-mid-pile-up"
+stages = ["remix"]
+symptoms = ["muddy", "too_full"]
+when = "The mix sounds thick, boxy or small though each part sounds fine alone."
+unless = "A warm break with nothing else in it; or the drop's third octaves at 250 to 400 Hz sit under production.reference-third-octaves, which is the opposite fault: the chains cut there already, so raise chords or pads and do not cut again."
+do = "Look at 200 to 500 Hz, where body of voice, chords, snare, percussion and bass all meet. Highpass the pads and chords higher, lower the song's own music part, thin percussion and reverbs, or cut a little on a bus over the bed: {kind: eq, bands: [[350, -3, 0.8]]}."
+because = "Small amounts from many parts add to one large hump."
+listen_for = "Words and notes without edges. In numbers: the 200 to 500 Hz band standing above the slope of its neighbours."
+basis = "vendor"
+source = "https://blog.landr.com/common-mix-problems (search extract) and https://blog.landr.com/5-tips-avoid-ruining-mix-muddy-sound (search extract)"
+own = "The order of remedies."
+
+[[entry]]
+id = "production.harsh-upper-mids"
+stages = ["remix"]
+symptoms = ["harsh"]
+when = "The drop hurts when played loud."
+unless = "One sound alone is sharp: then change or lower that one."
+do = "Look at 2000 to 5000 Hz, where saw leads, claps, voice presence and distortion add up. Lower the worst part a few dB, darken a synth with its own values, or cut on its bus: {kind: eq, bands: [[3200, -3, 1]]}. Do not dull the whole mix."
+because = "The ear is most sensitive there, and a club system is loud."
+listen_for = "Wincing at claps or lead notes. In numbers: that band rising faster than the total when layers enter."
+basis = "vendor"
+source = "https://magneticmag.com/2025/01/eq-mistakes/ (search extract)"
+own = "The list of culprits and the measured sign."
+
+[[entry]]
+id = "production.amateur-too-much-sub"
+stages = ["remix"]
+symptoms = ["muddy", "loudness", "bass_clash"]
+when = "The low end was set to feel huge on the writer's terms."
+unless = "A reference of the same style has as much."
+do = "Lower sub and kick until the reference match holds, and let harmonics make the bass felt. Level is not weight."
+because = "Excess sub is not heard on most speakers, masks on big ones, and takes the headroom the rest of the mix needs."
+listen_for = "Boom on full-range systems and nothing on small ones. In numbers: under 60 Hz dominating the spectrum, and low loudness for a high peak level."
+basis = "vendor"
+source = "https://blog.landr.com/common-mix-problems (search extract) and https://www.soundonsound.com/techniques/getting-more-bass-your-mix (search extract)"
+own = "The measured signs."
+
+[[entry]]
+id = "production.amateur-loop-that-never-moves"
+stages = ["remix"]
+symptoms = ["loop_obvious", "dull", "too_long"]
+when = "Sections were made by copying one loop and muting parts once."
+unless = "A deliberately hypnotic passage of 8 to 16 bars."
+do = "Give every 8 bars one audible change (a part in or out, a fill, a filter move, an answer) and let a voice line, chop or hook travel across the repeats."
+because = "An unchanged loop is recognised as one and heard as unfinished."
+listen_for = "The urge to skip ahead. In numbers: identical bars for more than 8 in a row."
+basis = "judgement"
+source = "https://www.soundbridge.io/top-production-mistakes-part-1 (search extract) and https://musictech.com/2016/02/the-ultimate-guide-to-remixing-two/ (search extract)"
+own = "The whole advice: of both pages only the titles were seen, as pages on production mistakes and on approaching a remix."
+
+# ---------------------------------------------------------------- stereo and small speakers
+
+[[entry]]
+id = "production.mono-fold-check"
+stages = ["remix"]
+symptoms = ["mono_bass", "too_empty", "sounds_artificial"]
+when = "Before signing any remix that has width."
+unless = ""
+do = "Sum left and right to one channel and compare per band and per section. Fix the part that drops: less detune or width, no delay-only widening, a centred core."
+because = "Clubs, phones and small speakers often play in or near mono, and a lead that loses level there takes the mix apart."
+listen_for = "A part that hollows out or vanishes. In numbers: mono level more than about 3 dB under the stereo level, which only left and right pulling against each other can cause."
+basis = "practice"
+source = "https://www.soundonsound.com/sound-advice/q-what-difference-between-mono-one-speaker-and-mono-two (search extract) and https://www.masteringthemix.com/pages/how-to-get-the-right-stereo-width (search extract)"
+own = "The 3 dB figure, measured as the mono mix (L+R)/2 against the average channel: unrelated channels lose 3 dB."
+
+[[entry]]
+id = "production.small-speaker-check"
+stages = ["remix"]
+symptoms = ["too_empty", "muddy", "voice_leak"]
+when = "Before signing: the remix must hold on a phone."
+unless = ""
+do = "Listen to, or measure, the mono sum with everything under 200 Hz removed. The beat must still be felt (kick click, clap), the bass line followable, every word clear and the hook on top."
+because = "Translation means all the important parts are still there on another system."
+listen_for = "A drop that turns into hats and voice. In numbers: drop against break loses its step once the lows are cut."
+basis = "vendor"
+source = "https://www.sonarworks.com/blog/learn/mix-translation (search extract) and https://blog.landr.com/make-bass-audible-phone-speakers (search extract)"
+own = "The filter, the list of what must survive and the measured sign."
+
+[[entry]]
+id = "production.quiet-check"
+stages = ["remix"]
+symptoms = ["uneven", "too_full", "effect_too_loud"]
+when = "The balance has been judged only loud."
+unless = ""
+do = "Judge it very quietly too, or compare per-part loudness: what is still heard then is what leads. Voice, kick and clap or hook should be the last to go."
+because = "At low level the balance of the leading parts shows plainly."
+listen_for = "An effect, hat or pad that stays audible after the voice is lost. In numbers: a part other than voice, kick, clap or hook as the loudest in its band."
+basis = "vendor"
+source = "https://www.sonarworks.com/blog/learn/mix-translation (search extract)"
+own = "Which parts should go last."
+
+# ---------------------------------------------------------------- bus, clipping, loudness
+
+[[entry]]
+id = "production.clip-the-drum-peaks"
+stages = ["remix"]
+symptoms = ["loudness", "true_peak", "uneven"]
+when = "Kick and snare peaks stand far above the rest and the limiter has to catch them."
+unless = "The drums are already dense, or distortion is heard on them."
+do = "Clip only stray peaks, a dB or two, and check the attack of kick and clap after it. Do not buy loudness with a clip on the drums or their bus: on our renders a 3 dB clip on the drum bus cost about 3 dB of kick and clap attack. When the loudness asked needs more than that, let the loudness give way."
+because = "Clipping a very short peak is hardly heard and leaves the limiter less to do; sound sources put it just before the final limiter."
+listen_for = "Crackle or a papery kick: too much. In numbers: peak falls 2 to 3 dB with short-term loudness unchanged."
+basis = "vendor"
+source = "https://www.gearnews.com/?p=244404 (search extract) and https://www.soundonsound.com/sound-advice/q-whats-best-way-clip-my-drums (search extract)"
+own = "The dB or two and the rule that loudness gives way. The 3 dB of attack was measured on example renders by the devices part, not listened to."
+
+[[entry]]
+id = "production.saturate-for-loudness"
+stages = ["remix"]
+symptoms = ["loudness", "too_empty", "dull"]
+when = "A part should sound louder or thicker without a higher peak."
+unless = "It is already distorted, or it is a split voice whose faults would be raised."
+do = "Add a little saturation and take the track's level down to match: {kind: saturation, drive_db: 4, mix: 0.6}, kept together with the rest of the chain it replaces."
+because = "Added harmonics raise the heard loudness while the peaks stay or fall."
+listen_for = "Grit on sustained notes and lost low weight: too much. In numbers: low-band level down while upper harmonics climb; compare at equal loudness."
+basis = "vendor"
+source = "https://www.izotope.com/en/learn/drum-bus (search extract) and https://www.musicradar.com/how-to/how-to-stack-subtle-stages-of-saturation-for-a-fat-and-punchy-mixdown (search extract)"
+own = "The effect and matching the level."
+
+[[entry]]
+id = "production.bus-compression-light"
+stages = ["remix"]
+symptoms = ["uneven", "sounds_artificial", "dull"]
+when = "A drum or mix bus compressor is set, or the master measures flat and pumping."
+unless = "Heavy pumping is the intended effect of a passage."
+do = "Keep it to glue: a bus with {kind: glue, ratio: 2, attack_ms: 30, release_ms: 150}, reducing 1 to 2 dB. For more weight use a parallel device (level_db about -10) around a hard compressor, not a harder glue."
+because = "A few dB glues; more takes the attack off the drums, which no later stage gives back."
+listen_for = "Soft kicks, swelling tails after each hit. In numbers: peak-to-short-term ratio falling by more than 1 to 2 dB across the bus."
+basis = "vendor"
+source = "https://www.izotope.com/en/learn/drum-bus (search extract) and https://www.pressreader.com/australia/computer-music/20170907/283622465248954 (search extract)"
+own = "The score ways and the values beyond 2:1, 1 to 2 dB and about 30 ms."
+
+[[entry]]
+id = "production.club-loudness-range"
+stages = ["remix"]
+symptoms = ["loudness"]
+when = "Setting master lufs for a remix."
+unless = "The delivery asks for a set level: that level rules."
+do = "Ask what the style asks, inside -11 to -7 integrated: start at the style's own master figure (about -8 for club, -9 for house). Finished example remixes measure -8.0, -7.4, -10.2 and -10.8 whole, their drops -9.5 to -6.4. The true peak stays at or under -1 dBTP; the master holds that. If the report says the loudness was not reached, make the mix denser or ask for less."
+because = "A remix has to stand beside commercial records, which club playback does not turn down. Web guides claim -12 to -6 for club releases; the measured examples are the firmer figure."
+listen_for = "Quiet beside reference records, or flattened and crackling. In numbers: integrated LUFS, and in the drop the largest sample over the RMS: 9.2 dB (club) to 11.6 in four human remixes, measured, small sample. A limiter at its cap with loudness not reached means the low end or the peaks: see production.cut-sub-for-headroom and production.clip-the-drum-peaks."
+basis = "measured"
+source = "DJAI-691, DJAI-692, https://mastering-france.fr/en/blog/mastering-club-dancefloor (search extract) and https://trackscore.ai/blog/ideal-lufs-electronic-music (search extract)"
+own = "Which style takes which figure; the four examples are too few to tell styles apart. They were measured, not listened to."
+
+[[entry]]
+id = "production.loudness-floor-of-dynamics"
+stages = ["remix"]
+symptoms = ["loudness", "sounds_artificial", "energy_drop"]
+when = "Pushing the master for more loudness."
+unless = "A reference in the same style is measured denser and that sound is wanted."
+do = "Watch the loudest sections, not only the integrated figure. A mastering engineer advises no higher than about -10 LUFS short-term with a peak-to-short-term ratio of at least 8 dB. Finished club remixes are louder than that, so read it as the point past which to check that claps still snap and the drop did not shrink."
+because = "Past that, transients go and the track sounds smaller at matched loudness."
+listen_for = "Lost snap on claps. In numbers: short-term above -9 with peaks at -1, or the ratio under 8, together with a drop that gained no weight."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/ian-shepherd-loudness-dynamics (search extract)"
+own = "Reading the figure as a warning point for club work; it is one engineer's floor, not a law."
+
+[[entry]]
+id = "production.loudness-slower-styles"
+stages = ["remix"]
+symptoms = ["loudness"]
+when = "Afro house, amapiano or reggaeton: setting master lufs."
+unless = "A measured reference of the style says otherwise."
+do = "Start at the style's own master figure (its manual gives one for each variant) and keep the transients of percussion and log drum. Two example remixes at 118 to 120 BPM measure -10.2 and -10.8, so a quieter master than the figure is no fault in these styles."
+because = "These grooves live on separate short hits; crushing them costs the style more than the dB gains. No genre figure was found in any source."
+listen_for = "Percussion fused into a steady hiss. In numbers: peak-to-short-term ratio under about 8 in the drop."
+basis = "judgement"
+source = "DJAI-691 and https://beatstorapon.com/blog/how-to-master-a-song/ (search extract)"
+own = "The reason, and reading the two slower examples as leave to go quieter. Which styles they are was not given."
+
+[[entry]]
+id = "production.judge-at-equal-loudness"
+stages = ["remix"]
+symptoms = ["loudness", "uneven"]
+when = "Two versions of a section, a sound or a master are compared."
+unless = "The question is the level itself."
+do = "Match their loudness first, then choose."
+because = "The louder one wins by default and hides what was lost, above all when clipping or limiting."
+listen_for = "A preference that disappears once the levels match. In numbers: the two versions more than 0.5 LU apart when compared."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/ian-shepherd-loudness-dynamics (search extract)"
+
+# ---------------------------------------------------------------- choosing sounds, the voice's place and level, balance by style
+
+[[entry]]
+id = "production.choose-drums-by-the-gap"
+stages = ["remix"]
+symptoms = ["muddy", "too_full", "too_empty"]
+when = "Picking claps, snares and hats from the sounds list."
+unless = "The style fixes the sound (the dembow rimshot)."
+do = "Choose by tail and brightness against what is already there: short and tight when the pattern and the voice are dense, longer and wider when there is room; a clap whose body sits above the kick; one hat dark and one bright, not three alike. Judge them in the drop with the voice, not alone."
+because = "A sound that is big alone can fill every gap in the mix; kick, snare and clap are the core and set how much room is left."
+listen_for = "Tails still sounding at the next hit. In numbers: the level between backbeats staying high after the swap."
+basis = "judgement"
+source = "https://musicradar.com/how-to/why-the-kick-snare-and-clap-are-the-core-elements-of-a-beat (search extract) and https://www.attackmagazine.com/technique/tutorials/layering-claps-snares-tutorial/ (search extract)"
+own = "The choice by tail and brightness: the pages were seen only as being about kick, snare and clap and their layering."
+
+[[entry]]
+id = "production.voice-even-level"
+stages = ["remix"]
+symptoms = ["uneven", "too_full"]
+when = "Some words stand out and others sink into the new backing."
+unless = "The rise and fall is the performance: a quiet verse and a loud hook."
+do = "The usual voice chain compresses at 3:1. Even out what is left by phrase: the gain of each take or a level move. If it still jumps, raise the ratio to 4 in the whole chain, or add a parallel device after it rather than crushing the only copy."
+because = "A dense backing hides every soft syllable that a sparse original could carry."
+listen_for = "Line ends that vanish under the drop. In numbers: short-term level of the voice from phrase to phrase apart by more than a few dB."
+basis = "vendor"
+source = "https://www.avid.com/resource-center/how-to-eq-vocals (search extract) and https://www.sweetwater.com/insync/quickie-guide-mixing-part-12/ (search extract)"
+own = "Using take gain and level moves, and the measured sign."
+
+[[entry]]
+id = "production.voice-lands-on-the-bar"
+stages = ["remix"]
+symptoms = ["phrase_out_of_step", "cut_phrase", "off_beat"]
+when = "Placing takes of the song in the remix."
+unless = "A chop written against the beat on purpose."
+do = "Put the take so that the sung line's bar one falls on a bar one of the remix section. Where a pickup comes before it, start the take at that fraction of the bar earlier, on both the take and its at. Cut between words, with a short fade."
+because = "A line that starts a beat off its place, or loses its first syllable, is the most obvious mistake of a remix."
+listen_for = "A first syllable missing, or the hook landing a beat or a bar from the drop. In numbers: a sung onset cut at the take's edge."
+basis = "judgement"
+source = "https://www.digitaldjtips.com/2020/04/dropmix-like-a-pro-hip-hop-dj/ (search extract)"
+own = "The whole score advice; the source speaks of a DJ cutting onto bar one and entering early for a pickup."
+
+[[entry]]
+id = "production.balance-is-bass-heavy"
+stages = ["remix"]
+symptoms = ["too_empty", "dull", "uneven"]
+when = "A pop song becomes a club, house, amapiano or reggaeton record."
+unless = "The chosen reference is itself light below 100 Hz."
+do = "Do not keep the original's balance. Let kick and bass lead the spectrum below about 100 Hz, keep a clear middle for the voice and hook, and enough top from hats and shakers. Check against a reference of the style."
+because = "Mastering tools put dance and hip hop in a bass-heavy group of their own, apart from pop."
+listen_for = "A remix that sounds like the song with a drum machine under it. In numbers: the third octaves from 50 to 100 Hz well under those of production.reference-third-octaves."
+basis = "vendor"
+source = "https://s3.amazonaws.com/izotopedownloads/docs/ozone8/master-assistant/index.html (search extract)"
+own = "The 100 Hz line and what to keep in the middle and top."
+
+[[entry]]
+id = "production.balance-reggaeton"
+styles = ["reggaeton"]
+stages = ["remix"]
+symptoms = ["uneven", "too_full", "dull"]
+when = "Reggaeton: setting the balance."
+unless = "A break where the voice is alone."
+do = "Kick and 808 strong and controlled at the bottom, snare and percussion crisp and toward the sides, the voice clearly in front. Keep chords thin."
+because = "The style is drums, bass and voice; a thick middle hides all three."
+listen_for = "A voice that fights chords, or a snare that is dull. In numbers: backing level in 1 to 5 kHz above the voice's during words."
+basis = "vendor"
+source = "https://violetrecording.com/how-to-make-reggaeton-beats/ (search extract)"
+own = "Keeping chords thin."
+
+[[entry]]
+id = "production.strip-replaces-the-usual-chain"
+stages = ["remix"]
+symptoms = ["uneven", "muddy", "harsh"]
+when = "About to write a strip on a track."
+unless = "The track should have no processing at all (an empty list), or only a bus needs the change."
+do = "A written strip replaces the usual chain of the role in that style, which differs between styles and changes as they are tuned. To keep it, write out what the chain does first (highpass, compressor, de-esser on a voice, mono low end on a bass, clip on drums) and add yours after; to add one device and lose nothing, put it on a bus over the track. A track can be in one bus, and a bus of your own takes it out of the usual drums, music or voice group and its glue."
+because = "Adding one device by writing it alone silently removes the highpass, compressor or de-esser that was there."
+listen_for = "A part that turns boomy, jumpy or sharp after a small change. In numbers: its low band or its level range growing once the strip is written."
+basis = "judgement"
+source = "docs/research/PRODUCTION-CRAFT.md"
+own = "The whole entry: it describes this studio as it was built on 1 January 2027; the manual of the devices is the authority."
+[[entry]]
+id = "production.reference-third-octaves"
+stages = ["remix"]
+symptoms = ["muddy", "harsh", "dull", "uneven", "too_empty"]
+when = "Reading a drop's spectrum against the standard."
+unless = "A break or verse, which is not this dense; or a style whose own reference says otherwise."
+do = "The standard is the spread of 243 released recordings, not one remix: third octaves against the drop's whole power, 10th to 90th percentile with 3 dB of room (the desk's report names the region outside). Four human remixes, as examples only, sit near -10 -6 -11 -11 at 50 to 100 Hz, -13 to -16 from 126 to 800 Hz, and -18 -20 -22 -20 -25 at 1, 2, 4, 8 and 12.8 kHz."
+because = "Whoever made one remix may have done things wrong; the middle of many releases is steadier, and it leaves a club's heavier low end inside the range."
+listen_for = "Boom, boxiness or a thin top against finished records. In numbers: a third more than 3 dB outside the releases' 10th to 90th percentile."
+basis = "measured"
+source = "DJAI-691 and docs/research/PRODUCTION-CRAFT.md"
+own = "The releases are mostly pop, measured on their loud passages, compressed files; nothing was listened to."
+
+[[entry]]
+id = "production.export-the-versions"
+stages = ["remix"]
+symptoms = ["too_long"]
+when = "The remix is finished and has to be handed over."
+unless = "Only one version was asked for."
+do = "Write the extended club mix, a radio edit, the instrumental and the a cappella from the one score, then check each: the instrumental and the a cappella as long as the extended mix, none of them silent, each starting and ending clean."
+because = "A DJ needs the long one, a station the short one, and the other two let the record be played with and over."
+listen_for = "A version that is missing, silent or cut short. In numbers: the lengths of the instrumental and the a cappella against the extended mix."
+basis = "practice"
+source = "DJAI-699 and docs/PRODUCER-FIFTY-STEPS.md"
+own = "What to check in each; no source was read for it."
+
+[[entry]]
+id = "production.the-one-who-leads-is-loudest"
+stages = ["remix"]
+symptoms = ["uneven", "dull", "voice_leak"]
+when = "Balancing a drop: a tune, chops of the singer or the singer lead it."
+unless = "A drum drop with nothing leading."
+do = "Above 500 Hz make the one who leads the loudest thing, at least 3 dB over the drums: the lead track's level up in a tune drop and the singer's chops a few dB under it; the singer up in a sung drop. Below 150 Hz the kick stays the loudest. In a tune drop you may try the tune 4 dB up and the chops 4 dB down and measure; it is no rule. Let loudness be what the limiter then gives without dulling the hits."
+because = "A drop is heard as the thing that leads it; drums that cover it make a mix sound like a beat with something behind."
+listen_for = "A tune that has to be searched for behind the drums. In numbers: above 500 Hz the leader less than 3 dB over the drum tracks, or another part louder than the leader."
+basis = "judgement"
+source = "DJAI-712 and docs/research/PRODUCTION-CRAFT.md"
+own = "The figures come from a few released drops split by our splitter, one each: targets, not ranges. The 4 dB try on three example scores, measured, not heard: small on peaks (peak over average 0 to 0.5 dB more) and on the limiter (0.1 to 0.5 dB less); on one of the three it also brought the tone inside the range."

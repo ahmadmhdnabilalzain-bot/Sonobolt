@@ -1,0 +1,24 @@
+{
+ "pack": "hits-sonic-pi",
+ "title": "Sonic Pi bundled samples (freesound.org uploads)",
+ "page": "https://github.com/sonic-pi-net/sonic-pi",
+ "base": "https://raw.githubusercontent.com/sonic-pi-net/sonic-pi/d607d89e2664157e551b060260b4a7de09218e37/",
+ "license": "CC0-1.0",
+ "license_url": "https://github.com/sonic-pi-net/sonic-pi/blob/d607d89e2664157e551b060260b4a7de09218e37/LICENSE.md",
+ "evidence": "All the bundled samples are individually licensed under a CC0 1.0 Universal Public Domain Dedication.",
+ "credit": "",
+ "files": {
+  "etc/samples/drum_bass_hard.flac": {"from": "etc/samples/drum_bass_hard.flac", "sha256": "ed3ac2187d679ca1c3fec533ea1c3576c840c81ba98b8d967eb12a8f27471bc1", "bytes": 33950},
+  "etc/samples/drum_bass_soft.flac": {"from": "etc/samples/drum_bass_soft.flac", "sha256": "87bfb846ea7adf747515b1c59602555c2dde5da40ba4cb5a19244df06385ff23", "bytes": 25370},
+  "etc/samples/drum_heavy_kick.flac": {"from": "etc/samples/drum_heavy_kick.flac", "sha256": "9c141c8de85e695baf6d490c9904b057d97c2c49fa3985f0396fea320ce35a57", "bytes": 19715},
+  "etc/samples/bd_808.flac": {"from": "etc/samples/bd_808.flac", "sha256": "f8cae3f73c93622a2ebc37fd66752ad69fcad5cdf61d82fa46ef38c104476ca8", "bytes": 19122},
+  "etc/samples/bd_haus.flac": {"from": "etc/samples/bd_haus.flac", "sha256": "b9aa2aa81a8ccabc1a93763e689587447860497a661ed03ba3f9bd6c06e99346", "bytes": 19237},
+  "etc/samples/perc_snap.flac": {"from": "etc/samples/perc_snap.flac", "sha256": "09d5cc75cd9ef183e9464801c7e7b2e441ca8e12f99b2610cbc2d5168297a19d", "bytes": 22089},
+  "etc/samples/perc_snap2.flac": {"from": "etc/samples/perc_snap2.flac", "sha256": "03242155cc005d9ffa6236b7841d389bb6d03280c5cc9c0e2ebc05e8c916c425", "bytes": 23781},
+  "etc/samples/tabla_ghe1.flac": {"from": "etc/samples/tabla_ghe1.flac", "sha256": "ca96042eee5c10f4590da5e52f5f255210cc6e2c31e50e51d5fed62b2cc1f93a", "bytes": 18001},
+  "etc/samples/tabla_ke1.flac": {"from": "etc/samples/tabla_ke1.flac", "sha256": "1d6742207c77d6bba5a1ef83cf9642f056fac79384612abad669ec0c18c91b3b", "bytes": 2686},
+  "etc/samples/tabla_na.flac": {"from": "etc/samples/tabla_na.flac", "sha256": "2cf51e38f5173d582d751c4333e5b658f02c01944a5b0d648ef83949edc92563", "bytes": 18123},
+  "etc/samples/tabla_te1.flac": {"from": "etc/samples/tabla_te1.flac", "sha256": "276b07272060183dd8b5054b14b7bcd56328dd20a7b9a2c738a6f780c0635dd0", "bytes": 5955},
+  "etc/samples/tabla_tun1.flac": {"from": "etc/samples/tabla_tun1.flac", "sha256": "b86e20c4654a07c01524547b75600a73c19cb1ce826f5709e4f348e752246651", "bytes": 55873}
+ }
+}

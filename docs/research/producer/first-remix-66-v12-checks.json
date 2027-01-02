@@ -1,0 +1,413 @@
+{
+ "song": 66,
+ "version": 12,
+ "made": "by hand, no paid model; nobody has heard it",
+ "code": "claude/producer-craft-20270101 with the join merged (off-the-bar rule in score.check); a form study, superseded by a tool-made version",
+ "variants": {
+  "A": "drop lead: the recorded hook (melody, song bars 41-56), high-pass 170, 2:1, 2 dB duck",
+  "B": "A plus the recorded qanun on the riff, about 9 dB under",
+  "C": "bars of the recording answered by the chopped singer"
+ },
+ "A": {
+  "lyrics": {
+   "by": "sound",
+   "lines_kept": 0.707,
+   "sung_bars_kept": 0.726,
+   "distinct_lines": 41,
+   "lost": [
+    [
+     [
+      19.6,
+      21.29
+     ]
+    ],
+    [
+     [
+      21.6,
+      21.79
+     ],
+     [
+      22.1,
+      22.31
+     ]
+    ],
+    [
+     [
+      22.59,
+      22.8
+     ]
+    ],
+    [
+     [
+      23.11,
+      25.98
+     ]
+    ],
+    [
+     [
+      99.1,
+      101.94
+     ]
+    ],
+    [
+     [
+      104.1,
+      106.97
+     ]
+    ],
+    [
+     [
+      107.1,
+      109.99
+     ]
+    ],
+    [
+     [
+      110.09,
+      111.92
+     ]
+    ],
+    [
+     [
+      114.1,
+      117.93
+     ]
+    ],
+    [
+     [
+      118.11,
+      122.85
+     ]
+    ],
+    [
+     [
+      123.09,
+      123.3
+     ]
+    ],
+    [
+     [
+      123.58,
+      123.87
+     ]
+    ]
+   ]
+  },
+  "checks": [
+   "LOUDNESS -9.6 LUFS, true peak -1.04 dBTP, limiter 5.9 dB at most",
+   "checks: ok 37, unsure 7, fault 0, not measured 0",
+   "[unsure] energy_loud: Contrast: the loudness moves over 3.6 LU in the remix, 4.8 in the original; every human remix measured had the wider range (loudness range after EBU Tech 3342). For information, the files are -9.6 LUFS and -12.9 LUFS: a louder file is not more energy.",
+   "[ok] energy_low: Low end (under 120 Hz) against the original: +7.9 dB at equal loudness (+11.2 dB as the files are; mean power of the whole, each at its own tempo).",
+   "[ok] energy_hits: The beat, singer left out on both sides: 5.2 onsets a second against 5.9 in the original, and 1.12 times as much attack a second, number and sharpness together (peaks of the rise of the log spectrum, which is the same at every level; soft hits under loud sounds are missed).",
+   "[ok] energy_bright: Brightness: the share above 4 kHz is +0.2 dB against the original's (share of all power, so the same at any loudness).",
+   "[unsure] energy_pulse: Steadiness of the beat: 0.40 against 0.51 in the original (how alike the onsets are one beat later, 1 is the same; a busy break lowers it without being weak).",
+   "[ok] energy_sections @89: Each section against the original's strongest 8 bars, in strength: intro -1.4, verse 1 -11.3, beat under -0.5, build 1 -7.2, drop 1 +2.1, verse 2 -0.8, break -10.5, build 2 -7.4, chorus drop +1.8, drop 2 +1.9, outro -0.0. The weakest drop is chorus drop at bar 89 (strength = low end against loudness/4 + 3 log2(1 + onsets a second) + brightness/6, a chosen mix that no file's loudness moves).",
+   "[ok] drop_strongest @89: chorus drop (bar 89) is +1.7 in strength against outro (bar 121), the strongest section that is no drop, singer left out (strength: a chosen mix of loudness, low end, onsets and brightness; a section that only ties with the drop is no fault: finished remixes keep their lows level).",
+   "[ok] breaks_lower @77: The fullest break (break, bar 77) is 23.5 in strength under the weakest drop, singer left out; 2 is wanted (about the step a listener hears clearly; a choice).",
+   "[ok] energy_curve: 100 % of the pairs of sections written at least 0.15 apart also measure that way round (strength as above; sound design can feel stronger than it measures).",
+   "[ok] voice_bare @13: Before the first drop (bar 45) the singer stands without low end (10 dB or more under the drop's, below 120 Hz) for 16 bars; the human remixes do so for 14 to 30, 8 is asked here. Never a fault.",
+   "[ok] low_steady: The low end of the drops keeps its level within 0.4 dB from bar to bar (every 8th bar left out for fills, as are bars with the low end taken out altogether; the human remixes keep within about 1 dB).",
+   "[ok] singer: The song's own singer is found in 88 % of the 81 bars where the score puts singing. Found in straight lines: remix 11-24 = song 5-18; 25-40 = song 26-41; 57-84 = song 53-80; 88-106 = song 80-98. A LEAD: found only in runs of 4 bars or more; a short cry under a full drop is missed, and a chorus that repeats has several right places.",
+   "[ok] old_drums_trace: The song's drum part is found nowhere in the finished mix in straight lines of 4 bars or more, though 16 bars of it laid into a copy, 6 dB under the remix, are found. A LEAD: quieter old drums, or single old hits, are not seen this way.",
+   "[ok] voice_present @13: The voice is heard singing in 81 bars, 63 % of the remix; a quarter is wanted (a choice). sung: the voice tracks within 12 dB of their usual singing, and no more than 18 dB under the mix.",
+   "[ok] hook @5: The hook is first heard at bar 5 (8 s in) and comes 6 time(s): bars 5, 91, 99, 114, 116, 118. Wanted within a minute and at least twice (a choice). Counted: places where the score plays the hook (its tune, or a take of the song bars where it was read) and that track is audible there.",
+   "[ok] tune @5: 96 % of the 28 notes of the song's tune sound at their place in the contour and 96 % start where they should. One transposition for all is allowed; pitch read at each note on its own track, within 0.4 semitone. It cannot say whether the tune was read right from the song (the reading says 0.6 of 1).",
+   "[ok] old_drums: No old drums are heard in the takes: the most found is 0 % of a take at the drum hits. Measured: the wave of the song's drum part looked for at each of its hits in the takes. A LEAD: drums changed by a pitch shift, heavy effects or a deep filter can slip by, and a sound of the take that repeats exactly with the drums can look like them.",
+   "[ok] old_drums_quiet: No old drums are heard in the quiet places of the takes: the most found is 0 % of a take at the drum hits. Measured: the wave of the song's drum part looked for at each of its hits in the quiet places of the takes. A LEAD: drums changed by a pitch shift, heavy effects or a deep filter can slip by, and a sound of the take that repeats exactly with the drums can look like them.",
+   "[ok] flam: No leftover old hit stands just beside a new one (old hits: the hits of the song's drum part in each take where its wave is found, at the delay it is found at; new hits: where the score asks kick and snare). A LEAD: only what the leftover reading finds is looked at.",
+   "[unsure] voice_time @119: The voice is within 0 ms of its place; but the take at bar 119 has the song's bar lines 3.5 beats after the remix's: meant so?. Over 30 ms is a fault, over 15 ms worth a look (two hits that far apart start to be heard as two). the rise of the level of the rendered voice laid over the song's own voice put by the score's numbers, 2 bars at a time; it cannot see a bar line that is wrong in the song folder itself.",
+   "[unsure] drums_time @119: Drums beside the grid: open hat typically -10 ms, drifting -0 ms, 0 % of hits over 25 ms loose; ride typically -10 ms, drifting -0 ms, 0 % of hits over 25 ms loose; doum typically +22 ms, drifting -0 ms, 0 % of hits over 25 ms loose. Measured: the rise of each drum track laid over the rise of the same hits played by the instrument alone, so a sound's own slow or double attack is not read as lateness (a sound that is not in the registry is read at the instant itself).",
+   "[ok] tuning: The new instruments sit -5 cents from the singer (-3 against +2 from A 440; the score says +0). Over 25 cents is a fault, over 12 worth a look (commonly heard as out of tune from 20 to 30). Read from the spectral peaks; a singer who slides much reads loosely.",
+   "[ok] pitch_clash: The new instruments rub against 18 % of the voice's held notes; over 25 % is worth a look. where the voice holds a note for 0.2 s or more, a tone of a new instrument 35 to 135 cents from it, with none on the note itself, rubs; a natural third under a neutral one is 50 cents and counts. Passing notes sung against a chord count too.",
+   "[ok] voice_masked: Between 300 and 4000 Hz, where words are understood, lead and chords are more than 3 dB over the voice in 0 of 86 sung bars. Measured on the tracks, with the room the desk says it makes for the voice, before the buses and the master; it does not know which of the two the ear follows.",
+   "[ok] kick_bass: In the first 80 ms of 0 % of the kicks the bass is louder than the kick under 150 Hz. A duck or a bass off the beat keeps them apart. A LEAD, never a fault: on records too a long 808 often stands over the kick on purpose.",
+   "[unsure] kick_key: The body of the kick sounds at A1 (55 Hz), 2.1 semitones from the root or fifth of G minor. A LEAD, never a fault: a kick may also sit clear of the key, and short kicks have little pitch.",
+   "[ok] kick_phase: Bass and kick hardly sound at the same moment, so neither can cancel the other.",
+   "[ok] phone: On a phone speaker (mono, above 200 Hz) the kick is -11 dB against the rest and the bass is -19 dB against the rest. A LEAD, never a fault.",
+   "[ok] low_mono: Under 120 Hz the side is -52 dB against the middle; club systems sum the low end to mono, so it should be 11 dB under or more (a common rule asks 12 to 20; records measured here reach -12).",
+   "[ok] width: Stereo: the channels agree by 0.89 (1 is mono, under 0 cancels), the side is -12 dB against the middle: a usual width.",
+   "[unsure] tone @45: too little at 200 Hz: -6 dB under the leanest of them; too little at 31 Hz: -5 dB under the leanest of them; too little at 25 Hz: -3 dB under the leanest of them. Measured: third octaves of the drops against the same of four human remixes (club and pop), 3 dB of room. Never a fault: four records are few, and amapiano or reggaeton may rightly differ.",
+   "[ok] sibilance: The sharpest s sounds of the voice (5 to 9.5 kHz, against its usual singing level) are +2.1 dB against the song's own voice part. A LEAD: it compares the sharpest half per cent of moments, not how it sounds.",
+   "[ok] loudness: The remix is -9.6 LUFS, the score asks -9.5 (BS.1770 integrated; 1 dB is about the step heard).",
+   "[ok] true_peak: The true peak is -1.1 dBTP (4 times oversampled); a finished remix stays at or under -1 (the owner's ceiling, as EBU R128 and the streaming services ask).",
+   "[ok] clipping: 0 flat tops of 3 samples or more at full scale.",
+   "[ok] clicks: No click: a jump of the wave far over what is around it (10 times, a quarter of full scale, at most 10 samples of it); the attack of a written note or hit of a new instrument is left out. A click under such an attack is not seen.",
+   "[ok] gaps: No dead gap (under -55 dBFS for 0.4 s or more between the first sound and the last; silences written in the score are left out).",
+   "[unsure] balance: Each track's loudness against the kick, compared with the style: clap -1 dB, open hat -4 dB, closed hat -3 dB, shaker -6 dB, ride -4 dB, doum -4 dB, tek -5 dB, roll -0 dB, fill -4 dB, bass -3 dB, voice -2 dB, build voice -5 dB, under him -9 dB, frame riff -6 dB, hook tease +2 dB, chorus chords -6 dB, drop hook -0 dB. Farthest: 'under him'. A LEAD: K-weighted loudness while each plays, before buses and master; a level the score sets on purpose counts too.",
+   "[ok] tempo: 128 BPM, the style plays 122 to 130; the singer is played 2 % from their own speed, the style bears 8 % (half and double time as the takes say). From the score and the style file.",
+   "[ok] phrases: Every section in which the singer does not lead is counted in phrases of 4 bars; 9 of 11 are a multiple of 8 long.",
+   "[ok] mix_ends: The first and last 8 bars keep the beat without the singer: a DJ can mix them. A hit on a beat is a sharp rise within 50 ms of it, or the low end jumping by 6 dB, in the finished mix.",
+   "[ok] tension: Before each drop, in its 4 bars: bar 45: the highs rise, the hits thicken, the low end drops out; bar 89: the highs rise, the hits thicken, the low end drops out, the drop is clearly louder. A LEAD: rises of 3 dB in the highs, a third more hits, the low end out (10 dB in one of 5 bars, 6 dB in the last) or 2.5 dB of step into the drop are what is looked for; a tension of harmony alone is not seen.",
+   "[ok] second_drop @89: The second drop (bar 89) differs from the first (bar 45) by 9.9 dB in the bands and sixteenths where they differ most; under 1.5 is the same bar again. A LEAD: it hears changed sound, not a changed idea.",
+   "[ok] unchanged @1: The longest stretch in which nothing changes is 1 bars, from bar 1; more than 16 is too long. A bar counts as unchanged when it matches the bar 1, 2 or 4 before it in 24 bands and 16 sixteenths within 2 dB where they differ most. A LEAD: a slow filter or a changing word may move less than that."
+  ]
+ },
+ "B": {
+  "lyrics": {
+   "by": "sound",
+   "lines_kept": 0.707,
+   "sung_bars_kept": 0.726,
+   "distinct_lines": 41,
+   "lost": [
+    [
+     [
+      19.6,
+      21.29
+     ]
+    ],
+    [
+     [
+      21.6,
+      21.79
+     ],
+     [
+      22.1,
+      22.31
+     ]
+    ],
+    [
+     [
+      22.59,
+      22.8
+     ]
+    ],
+    [
+     [
+      23.11,
+      25.98
+     ]
+    ],
+    [
+     [
+      99.1,
+      101.94
+     ]
+    ],
+    [
+     [
+      104.1,
+      106.97
+     ]
+    ],
+    [
+     [
+      107.1,
+      109.99
+     ]
+    ],
+    [
+     [
+      110.09,
+      111.92
+     ]
+    ],
+    [
+     [
+      114.1,
+      117.93
+     ]
+    ],
+    [
+     [
+      118.11,
+      122.85
+     ]
+    ],
+    [
+     [
+      123.09,
+      123.3
+     ]
+    ],
+    [
+     [
+      123.58,
+      123.87
+     ]
+    ]
+   ]
+  },
+  "checks": [
+   "LOUDNESS -9.6 LUFS, true peak -1.04 dBTP, limiter 5.9 dB at most",
+   "checks: ok 36, unsure 8, fault 0, not measured 0",
+   "[unsure] energy_loud: Contrast: the loudness moves over 3.6 LU in the remix, 4.8 in the original; every human remix measured had the wider range (loudness range after EBU Tech 3342). For information, the files are -9.6 LUFS and -12.9 LUFS: a louder file is not more energy.",
+   "[ok] energy_low: Low end (under 120 Hz) against the original: +7.9 dB at equal loudness (+11.2 dB as the files are; mean power of the whole, each at its own tempo).",
+   "[ok] energy_hits: The beat, singer left out on both sides: 5.2 onsets a second against 5.9 in the original, and 1.12 times as much attack a second, number and sharpness together (peaks of the rise of the log spectrum, which is the same at every level; soft hits under loud sounds are missed).",
+   "[ok] energy_bright: Brightness: the share above 4 kHz is +0.2 dB against the original's (share of all power, so the same at any loudness).",
+   "[unsure] energy_pulse: Steadiness of the beat: 0.40 against 0.51 in the original (how alike the onsets are one beat later, 1 is the same; a busy break lowers it without being weak).",
+   "[ok] energy_sections @89: Each section against the original's strongest 8 bars, in strength: intro -1.4, verse 1 -11.3, beat under -0.5, build 1 -7.2, drop 1 +2.1, verse 2 -0.8, break -10.5, build 2 -7.4, chorus drop +1.8, drop 2 +1.9, outro -0.1. The weakest drop is chorus drop at bar 89 (strength = low end against loudness/4 + 3 log2(1 + onsets a second) + brightness/6, a chosen mix that no file's loudness moves).",
+   "[ok] drop_strongest @89: chorus drop (bar 89) is +1.7 in strength against outro (bar 121), the strongest section that is no drop, singer left out (strength: a chosen mix of loudness, low end, onsets and brightness; a section that only ties with the drop is no fault: finished remixes keep their lows level).",
+   "[ok] breaks_lower @77: The fullest break (break, bar 77) is 23.5 in strength under the weakest drop, singer left out; 2 is wanted (about the step a listener hears clearly; a choice).",
+   "[ok] energy_curve: 100 % of the pairs of sections written at least 0.15 apart also measure that way round (strength as above; sound design can feel stronger than it measures).",
+   "[ok] voice_bare @13: Before the first drop (bar 45) the singer stands without low end (10 dB or more under the drop's, below 120 Hz) for 16 bars; the human remixes do so for 14 to 30, 8 is asked here. Never a fault.",
+   "[ok] low_steady: The low end of the drops keeps its level within 0.4 dB from bar to bar (every 8th bar left out for fills, as are bars with the low end taken out altogether; the human remixes keep within about 1 dB).",
+   "[ok] singer: The song's own singer is found in 88 % of the 81 bars where the score puts singing. Found in straight lines: remix 11-24 = song 5-18; 25-40 = song 26-41; 57-84 = song 53-80; 88-106 = song 80-98. A LEAD: found only in runs of 4 bars or more; a short cry under a full drop is missed, and a chorus that repeats has several right places.",
+   "[ok] old_drums_trace: The song's drum part is found nowhere in the finished mix in straight lines of 4 bars or more, though 16 bars of it laid into a copy, 6 dB under the remix, are found. A LEAD: quieter old drums, or single old hits, are not seen this way.",
+   "[ok] voice_present @13: The voice is heard singing in 81 bars, 63 % of the remix; a quarter is wanted (a choice). sung: the voice tracks within 12 dB of their usual singing, and no more than 18 dB under the mix.",
+   "[ok] hook @5: The hook is first heard at bar 5 (8 s in) and comes 6 time(s): bars 5, 91, 99, 114, 116, 118. Wanted within a minute and at least twice (a choice). Counted: places where the score plays the hook (its tune, or a take of the song bars where it was read) and that track is audible there.",
+   "[unsure] tune @5: 97 % of the 252 notes of the song's tune sound at their place in the contour and 100 % start where they should; first wrong note in bar 5. One transposition for all is allowed; pitch read at each note on its own track, within 0.4 semitone. It cannot say whether the tune was read right from the song (the reading says 0.4 of 1).",
+   "[ok] old_drums: No old drums are heard in the takes: the most found is 0 % of a take at the drum hits. Measured: the wave of the song's drum part looked for at each of its hits in the takes. A LEAD: drums changed by a pitch shift, heavy effects or a deep filter can slip by, and a sound of the take that repeats exactly with the drums can look like them.",
+   "[ok] old_drums_quiet: No old drums are heard in the quiet places of the takes: the most found is 0 % of a take at the drum hits. Measured: the wave of the song's drum part looked for at each of its hits in the quiet places of the takes. A LEAD: drums changed by a pitch shift, heavy effects or a deep filter can slip by, and a sound of the take that repeats exactly with the drums can look like them.",
+   "[ok] flam: No leftover old hit stands just beside a new one (old hits: the hits of the song's drum part in each take where its wave is found, at the delay it is found at; new hits: where the score asks kick and snare). A LEAD: only what the leftover reading finds is looked at.",
+   "[unsure] voice_time @119: The voice is within 0 ms of its place; but the take at bar 119 has the song's bar lines 3.5 beats after the remix's: meant so?. Over 30 ms is a fault, over 15 ms worth a look (two hits that far apart start to be heard as two). the rise of the level of the rendered voice laid over the song's own voice put by the score's numbers, 2 bars at a time; it cannot see a bar line that is wrong in the song folder itself.",
+   "[unsure] drums_time @119: Drums beside the grid: open hat typically -10 ms, drifting -0 ms, 0 % of hits over 25 ms loose; ride typically -10 ms, drifting -0 ms, 0 % of hits over 25 ms loose; doum typically +22 ms, drifting -0 ms, 0 % of hits over 25 ms loose. Measured: the rise of each drum track laid over the rise of the same hits played by the instrument alone, so a sound's own slow or double attack is not read as lateness (a sound that is not in the registry is read at the instant itself).",
+   "[ok] tuning: The new instruments sit -4 cents from the singer (-2 against +2 from A 440; the score says +0). Over 25 cents is a fault, over 12 worth a look (commonly heard as out of tune from 20 to 30). Read from the spectral peaks; a singer who slides much reads loosely.",
+   "[ok] pitch_clash: The new instruments rub against 22 % of the voice's held notes; over 25 % is worth a look. where the voice holds a note for 0.2 s or more, a tone of a new instrument 35 to 135 cents from it, with none on the note itself, rubs; a natural third under a neutral one is 50 cents and counts. Passing notes sung against a chord count too.",
+   "[ok] voice_masked: Between 300 and 4000 Hz, where words are understood, lead and chords are more than 3 dB over the voice in 0 of 86 sung bars. Measured on the tracks, with the room the desk says it makes for the voice, before the buses and the master; it does not know which of the two the ear follows.",
+   "[ok] kick_bass: In the first 80 ms of 0 % of the kicks the bass is louder than the kick under 150 Hz. A duck or a bass off the beat keeps them apart. A LEAD, never a fault: on records too a long 808 often stands over the kick on purpose.",
+   "[unsure] kick_key: The body of the kick sounds at A1 (55 Hz), 2.1 semitones from the root or fifth of G minor. A LEAD, never a fault: a kick may also sit clear of the key, and short kicks have little pitch.",
+   "[ok] kick_phase: Bass and kick hardly sound at the same moment, so neither can cancel the other.",
+   "[ok] phone: On a phone speaker (mono, above 200 Hz) the kick is -11 dB against the rest and the bass is -19 dB against the rest. A LEAD, never a fault.",
+   "[ok] low_mono: Under 120 Hz the side is -52 dB against the middle; club systems sum the low end to mono, so it should be 11 dB under or more (a common rule asks 12 to 20; records measured here reach -12).",
+   "[ok] width: Stereo: the channels agree by 0.89 (1 is mono, under 0 cancels), the side is -12 dB against the middle: a usual width.",
+   "[unsure] tone @45: too little at 200 Hz: -6 dB under the leanest of them; too little at 31 Hz: -5 dB under the leanest of them; too little at 25 Hz: -3 dB under the leanest of them. Measured: third octaves of the drops against the same of four human remixes (club and pop), 3 dB of room. Never a fault: four records are few, and amapiano or reggaeton may rightly differ.",
+   "[ok] sibilance: The sharpest s sounds of the voice (5 to 9.5 kHz, against its usual singing level) are +2.1 dB against the song's own voice part. A LEAD: it compares the sharpest half per cent of moments, not how it sounds.",
+   "[ok] loudness: The remix is -9.6 LUFS, the score asks -9.5 (BS.1770 integrated; 1 dB is about the step heard).",
+   "[ok] true_peak: The true peak is -1.1 dBTP (4 times oversampled); a finished remix stays at or under -1 (the owner's ceiling, as EBU R128 and the streaming services ask).",
+   "[ok] clipping: 0 flat tops of 3 samples or more at full scale.",
+   "[ok] clicks: No click: a jump of the wave far over what is around it (10 times, a quarter of full scale, at most 10 samples of it); the attack of a written note or hit of a new instrument is left out. A click under such an attack is not seen.",
+   "[ok] gaps: No dead gap (under -55 dBFS for 0.4 s or more between the first sound and the last; silences written in the score are left out).",
+   "[unsure] balance: Each track's loudness against the kick, compared with the style: clap -1 dB, open hat -4 dB, closed hat -3 dB, shaker -6 dB, ride -4 dB, doum -4 dB, tek -5 dB, roll -0 dB, fill -4 dB, bass -3 dB, voice -2 dB, build voice -5 dB, under him -9 dB, frame riff -6 dB, hook tease +2 dB, chorus chords -6 dB, drop hook -0 dB, qanun -12 dB. Farthest: 'qanun'. A LEAD: K-weighted loudness while each plays, before buses and master; a level the score sets on purpose counts too.",
+   "[ok] tempo: 128 BPM, the style plays 122 to 130; the singer is played 2 % from their own speed, the style bears 8 % (half and double time as the takes say). From the score and the style file.",
+   "[ok] phrases: Every section in which the singer does not lead is counted in phrases of 4 bars; 9 of 11 are a multiple of 8 long.",
+   "[ok] mix_ends: The first and last 8 bars keep the beat without the singer: a DJ can mix them. A hit on a beat is a sharp rise within 50 ms of it, or the low end jumping by 6 dB, in the finished mix.",
+   "[ok] tension: Before each drop, in its 4 bars: bar 45: the highs rise, the hits thicken, the low end drops out; bar 89: the highs rise, the hits thicken, the low end drops out, the drop is clearly louder. A LEAD: rises of 3 dB in the highs, a third more hits, the low end out (10 dB in one of 5 bars, 6 dB in the last) or 2.5 dB of step into the drop are what is looked for; a tension of harmony alone is not seen.",
+   "[ok] second_drop @89: The second drop (bar 89) differs from the first (bar 45) by 9.7 dB in the bands and sixteenths where they differ most; under 1.5 is the same bar again. A LEAD: it hears changed sound, not a changed idea.",
+   "[ok] unchanged @1: The longest stretch in which nothing changes is 1 bars, from bar 1; more than 16 is too long. A bar counts as unchanged when it matches the bar 1, 2 or 4 before it in 24 bands and 16 sixteenths within 2 dB where they differ most. A LEAD: a slow filter or a changing word may move less than that."
+  ]
+ },
+ "C": {
+  "lyrics": {
+   "by": "sound",
+   "lines_kept": 0.707,
+   "sung_bars_kept": 0.726,
+   "distinct_lines": 41,
+   "lost": [
+    [
+     [
+      19.6,
+      21.29
+     ]
+    ],
+    [
+     [
+      21.6,
+      21.79
+     ],
+     [
+      22.1,
+      22.31
+     ]
+    ],
+    [
+     [
+      22.59,
+      22.8
+     ]
+    ],
+    [
+     [
+      23.11,
+      25.98
+     ]
+    ],
+    [
+     [
+      99.1,
+      101.94
+     ]
+    ],
+    [
+     [
+      104.1,
+      106.97
+     ]
+    ],
+    [
+     [
+      107.1,
+      109.99
+     ]
+    ],
+    [
+     [
+      110.09,
+      111.92
+     ]
+    ],
+    [
+     [
+      114.1,
+      117.93
+     ]
+    ],
+    [
+     [
+      118.11,
+      122.85
+     ]
+    ],
+    [
+     [
+      123.09,
+      123.3
+     ]
+    ],
+    [
+     [
+      123.58,
+      123.87
+     ]
+    ]
+   ]
+  },
+  "checks": [
+   "LOUDNESS -9.6 LUFS, true peak -1.04 dBTP, limiter 6.0 dB at most",
+   "checks: ok 37, unsure 7, fault 0, not measured 0",
+   "[unsure] energy_loud: Contrast: the loudness moves over 3.5 LU in the remix, 4.8 in the original; every human remix measured had the wider range (loudness range after EBU Tech 3342). For information, the files are -9.6 LUFS and -12.9 LUFS: a louder file is not more energy.",
+   "[ok] energy_low: Low end (under 120 Hz) against the original: +7.9 dB at equal loudness (+11.2 dB as the files are; mean power of the whole, each at its own tempo).",
+   "[ok] energy_hits: The beat, singer left out on both sides: 5.2 onsets a second against 5.9 in the original, and 1.13 times as much attack a second, number and sharpness together (peaks of the rise of the log spectrum, which is the same at every level; soft hits under loud sounds are missed).",
+   "[ok] energy_bright: Brightness: the share above 4 kHz is +0.2 dB against the original's (share of all power, so the same at any loudness).",
+   "[unsure] energy_pulse: Steadiness of the beat: 0.40 against 0.51 in the original (how alike the onsets are one beat later, 1 is the same; a busy break lowers it without being weak).",
+   "[ok] energy_sections @89: Each section against the original's strongest 8 bars, in strength: intro -1.4, verse 1 -11.3, beat under -0.5, build 1 -7.2, drop 1 +2.1, verse 2 -0.8, break -10.5, build 2 -7.4, chorus drop +1.8, drop 2 +2.0, outro -0.1. The weakest drop is chorus drop at bar 89 (strength = low end against loudness/4 + 3 log2(1 + onsets a second) + brightness/6, a chosen mix that no file's loudness moves).",
+   "[ok] drop_strongest @89: chorus drop (bar 89) is +1.7 in strength against outro (bar 121), the strongest section that is no drop, singer left out (strength: a chosen mix of loudness, low end, onsets and brightness; a section that only ties with the drop is no fault: finished remixes keep their lows level).",
+   "[ok] breaks_lower @77: The fullest break (break, bar 77) is 23.3 in strength under the weakest drop, singer left out; 2 is wanted (about the step a listener hears clearly; a choice).",
+   "[ok] energy_curve: 100 % of the pairs of sections written at least 0.15 apart also measure that way round (strength as above; sound design can feel stronger than it measures).",
+   "[ok] voice_bare @13: Before the first drop (bar 45) the singer stands without low end (10 dB or more under the drop's, below 120 Hz) for 16 bars; the human remixes do so for 14 to 30, 8 is asked here. Never a fault.",
+   "[ok] low_steady: The low end of the drops keeps its level within 0.5 dB from bar to bar (every 8th bar left out for fills, as are bars with the low end taken out altogether; the human remixes keep within about 1 dB).",
+   "[ok] singer: The song's own singer is found in 88 % of the 81 bars where the score puts singing. Found in straight lines: remix 11-24 = song 5-18; 25-40 = song 26-41; 57-84 = song 53-80; 88-106 = song 80-98. A LEAD: found only in runs of 4 bars or more; a short cry under a full drop is missed, and a chorus that repeats has several right places.",
+   "[ok] old_drums_trace: The song's drum part is found nowhere in the finished mix in straight lines of 4 bars or more, though 16 bars of it laid into a copy, 6 dB under the remix, are found. A LEAD: quieter old drums, or single old hits, are not seen this way.",
+   "[ok] voice_present @13: The voice is heard singing in 81 bars, 63 % of the remix; a quarter is wanted (a choice). sung: the voice tracks within 12 dB of their usual singing, and no more than 18 dB under the mix.",
+   "[ok] hook @5: The hook is first heard at bar 5 (8 s in) and comes 6 time(s): bars 5, 91, 99, 114, 116, 118. Wanted within a minute and at least twice (a choice). Counted: places where the score plays the hook (its tune, or a take of the song bars where it was read) and that track is audible there.",
+   "[ok] tune @5: 96 % of the 28 notes of the song's tune sound at their place in the contour and 96 % start where they should. One transposition for all is allowed; pitch read at each note on its own track, within 0.4 semitone. It cannot say whether the tune was read right from the song (the reading says 0.6 of 1).",
+   "[ok] old_drums: No old drums are heard in the takes: the most found is 0 % of a take at the drum hits. Measured: the wave of the song's drum part looked for at each of its hits in the takes. A LEAD: drums changed by a pitch shift, heavy effects or a deep filter can slip by, and a sound of the take that repeats exactly with the drums can look like them.",
+   "[ok] old_drums_quiet: No old drums are heard in the quiet places of the takes: the most found is 0 % of a take at the drum hits. Measured: the wave of the song's drum part looked for at each of its hits in the quiet places of the takes. A LEAD: drums changed by a pitch shift, heavy effects or a deep filter can slip by, and a sound of the take that repeats exactly with the drums can look like them.",
+   "[ok] flam: No leftover old hit stands just beside a new one (old hits: the hits of the song's drum part in each take where its wave is found, at the delay it is found at; new hits: where the score asks kick and snare). A LEAD: only what the leftover reading finds is looked at.",
+   "[unsure] voice_time @119: The voice is within 0 ms of its place; but the take at bar 119 has the song's bar lines 3.5 beats after the remix's: meant so?. Over 30 ms is a fault, over 15 ms worth a look (two hits that far apart start to be heard as two). the rise of the level of the rendered voice laid over the song's own voice put by the score's numbers, 2 bars at a time; it cannot see a bar line that is wrong in the song folder itself.",
+   "[unsure] drums_time @119: Drums beside the grid: open hat typically -10 ms, drifting -0 ms, 0 % of hits over 25 ms loose; ride typically -10 ms, drifting -0 ms, 0 % of hits over 25 ms loose; doum typically +22 ms, drifting -0 ms, 0 % of hits over 25 ms loose. Measured: the rise of each drum track laid over the rise of the same hits played by the instrument alone, so a sound's own slow or double attack is not read as lateness (a sound that is not in the registry is read at the instant itself).",
+   "[ok] tuning: The new instruments sit -5 cents from the singer (-3 against +2 from A 440; the score says +0). Over 25 cents is a fault, over 12 worth a look (commonly heard as out of tune from 20 to 30). Read from the spectral peaks; a singer who slides much reads loosely.",
+   "[ok] pitch_clash: The new instruments rub against 18 % of the voice's held notes; over 25 % is worth a look. where the voice holds a note for 0.2 s or more, a tone of a new instrument 35 to 135 cents from it, with none on the note itself, rubs; a natural third under a neutral one is 50 cents and counts. Passing notes sung against a chord count too.",
+   "[ok] voice_masked: Between 300 and 4000 Hz, where words are understood, lead and chords are more than 3 dB over the voice in 0 of 86 sung bars. Measured on the tracks, with the room the desk says it makes for the voice, before the buses and the master; it does not know which of the two the ear follows.",
+   "[ok] kick_bass: In the first 80 ms of 0 % of the kicks the bass is louder than the kick under 150 Hz. A duck or a bass off the beat keeps them apart. A LEAD, never a fault: on records too a long 808 often stands over the kick on purpose.",
+   "[unsure] kick_key: The body of the kick sounds at A1 (55 Hz), 2.1 semitones from the root or fifth of G minor. A LEAD, never a fault: a kick may also sit clear of the key, and short kicks have little pitch.",
+   "[ok] kick_phase: Bass and kick hardly sound at the same moment, so neither can cancel the other.",
+   "[ok] phone: On a phone speaker (mono, above 200 Hz) the kick is -11 dB against the rest and the bass is -19 dB against the rest. A LEAD, never a fault.",
+   "[ok] low_mono: Under 120 Hz the side is -52 dB against the middle; club systems sum the low end to mono, so it should be 11 dB under or more (a common rule asks 12 to 20; records measured here reach -12).",
+   "[ok] width: Stereo: the channels agree by 0.89 (1 is mono, under 0 cancels), the side is -12 dB against the middle: a usual width.",
+   "[unsure] tone @45: too little at 200 Hz: -6 dB under the leanest of them; too little at 31 Hz: -5 dB under the leanest of them. Measured: third octaves of the drops against the same of four human remixes (club and pop), 3 dB of room. Never a fault: four records are few, and amapiano or reggaeton may rightly differ.",
+   "[ok] sibilance: The sharpest s sounds of the voice (5 to 9.5 kHz, against its usual singing level) are +2.1 dB against the song's own voice part. A LEAD: it compares the sharpest half per cent of moments, not how it sounds.",
+   "[ok] loudness: The remix is -9.6 LUFS, the score asks -9.5 (BS.1770 integrated; 1 dB is about the step heard).",
+   "[ok] true_peak: The true peak is -1.1 dBTP (4 times oversampled); a finished remix stays at or under -1 (the owner's ceiling, as EBU R128 and the streaming services ask).",
+   "[ok] clipping: 0 flat tops of 3 samples or more at full scale.",
+   "[ok] clicks: No click: a jump of the wave far over what is around it (10 times, a quarter of full scale, at most 10 samples of it); the attack of a written note or hit of a new instrument is left out. A click under such an attack is not seen.",
+   "[ok] gaps: No dead gap (under -55 dBFS for 0.4 s or more between the first sound and the last; silences written in the score are left out).",
+   "[unsure] balance: Each track's loudness against the kick, compared with the style: clap -1 dB, open hat -4 dB, closed hat -3 dB, shaker -6 dB, ride -4 dB, doum -4 dB, tek -5 dB, roll -0 dB, fill -4 dB, bass -3 dB, voice -2 dB, build voice -5 dB, under him -9 dB, frame riff -6 dB, hook tease +2 dB, chorus chords -6 dB, drop hook -0 dB, answer -3 dB. Farthest: 'under him'. A LEAD: K-weighted loudness while each plays, before buses and master; a level the score sets on purpose counts too.",
+   "[ok] tempo: 128 BPM, the style plays 122 to 130; the singer is played 2 % from their own speed, the style bears 8 % (half and double time as the takes say). From the score and the style file.",
+   "[ok] phrases: Every section in which the singer does not lead is counted in phrases of 4 bars; 9 of 11 are a multiple of 8 long.",
+   "[ok] mix_ends: The first and last 8 bars keep the beat without the singer: a DJ can mix them. A hit on a beat is a sharp rise within 50 ms of it, or the low end jumping by 6 dB, in the finished mix.",
+   "[ok] tension: Before each drop, in its 4 bars: bar 45: the highs rise, the hits thicken, the low end drops out; bar 89: the highs rise, the hits thicken, the low end drops out, the drop is clearly louder. A LEAD: rises of 3 dB in the highs, a third more hits, the low end out (10 dB in one of 5 bars, 6 dB in the last) or 2.5 dB of step into the drop are what is looked for; a tension of harmony alone is not seen.",
+   "[ok] second_drop @89: The second drop (bar 89) differs from the first (bar 45) by 10.0 dB in the bands and sixteenths where they differ most; under 1.5 is the same bar again. A LEAD: it hears changed sound, not a changed idea.",
+   "[ok] unchanged @1: The longest stretch in which nothing changes is 1 bars, from bar 1; more than 16 is too long. A bar counts as unchanged when it matches the bar 1, 2 or 4 before it in 24 bands and 16 sixteenths within 2 dB where they differ most. A LEAD: a slow filter or a changing word may move less than that."
+  ]
+ }
+}

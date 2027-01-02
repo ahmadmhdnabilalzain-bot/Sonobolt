@@ -1,0 +1,374 @@
+[
+ {
+  "name": "energy_loud",
+  "state": "ok",
+  "bar": null,
+  "text": "Contrast: the loudness moves over 5.1 LU in the remix, 2.6 in the original; every human remix measured had the wider range (loudness range after EBU Tech 3342). For information, the files are -11.8 LUFS and -9.8 LUFS: a louder file is not more energy."
+ },
+ {
+  "name": "energy_low",
+  "state": "ok",
+  "bar": null,
+  "text": "Low end (under 120 Hz) against the original: +4.4 dB at equal loudness (+2.5 dB as the files are; mean power of the whole, each at its own tempo)."
+ },
+ {
+  "name": "energy_hits",
+  "state": "ok",
+  "bar": null,
+  "text": "The beat, singer left out on both sides: 3.5 onsets a second against 3.0 in the original, and 3.72 times as much attack a second, number and sharpness together (peaks of the rise of the log spectrum, which is the same at every level; soft hits under loud sounds are missed)."
+ },
+ {
+  "name": "energy_bright",
+  "state": "ok",
+  "bar": null,
+  "text": "Brightness: the share above 4 kHz is +7.0 dB against the original's (share of all power, so the same at any loudness)."
+ },
+ {
+  "name": "energy_pulse",
+  "state": "ok",
+  "bar": null,
+  "text": "Steadiness of the beat: 0.47 against 0.29 in the original (how alike the onsets are one beat later, 1 is the same; a busy break lowers it without being weak)."
+ },
+ {
+  "name": "energy_sections",
+  "state": "ok",
+  "bar": 76,
+  "text": "Each section against the original's strongest 8 bars, in strength: mix-in 1 +2.2, hook 1 +1.4, verse 1 -5.1, ride 1 +2.2, build 1 -3.2, drop-hook 1 +0.7, drop-hook 2 +0.5, break 1 -3.9, ride 2 +0.9, build 2 -9.1, drop-hook 3 +1.1, drop-hook 4 +0.8, hook 2 +1.6, mix-out 1 +2.1. The weakest drop is drop-hook 2 at bar 76 (strength = low end against loudness/4 + 3 log2(1 + onsets a second) + brightness/6, a chosen mix that no file's loudness moves)."
+ },
+ {
+  "name": "drop_strongest",
+  "state": "ok",
+  "bar": 113,
+  "text": "drop-hook 3 (bar 113) is +2.6 in strength against hook 2 (bar 129), the strongest section that is no drop, singer left out (strength: a chosen mix of loudness, low end, onsets and brightness; a section that only ties with the drop is no fault: finished remixes keep their lows level)."
+ },
+ {
+  "name": "breaks_lower",
+  "state": "ok",
+  "bar": 84,
+  "text": "The fullest break (break 1, bar 84) is 21.3 in strength under the weakest drop, singer left out; 2 is wanted (about the step a listener hears clearly; a choice)."
+ },
+ {
+  "name": "energy_curve",
+  "state": "ok",
+  "bar": 105,
+  "text": "95 % of the pairs of sections written at least 0.15 apart also measure that way round (strength as above; sound design can feel stronger than it measures). Worst: build 2 (bar 105) is written 0.75 and measures under mix-out 1 (bar 137, written 0.6)."
+ },
+ {
+  "name": "voice_bare",
+  "state": "ok",
+  "bar": 60,
+  "text": "Before the first drop (bar 68) the singer stands without low end (10 dB or more under the drop's, below 120 Hz) for 8 bars; the human remixes do so for 14 to 30, 8 is asked here. Never a fault."
+ },
+ {
+  "name": "low_steady",
+  "state": "ok",
+  "bar": null,
+  "text": "The low end of the drops keeps its level within 1.4 dB from bar to bar (every 8th bar left out for fills, as are bars with the low end taken out altogether; the human remixes keep within about 1 dB)."
+ },
+ {
+  "name": "low_runs",
+  "state": "ok",
+  "bar": null,
+  "text": "The low end runs through all 9 sections with a beat or the singer, the thinnest -11 dB under the whole. In the drops the 100 ms before a kick lie 1.3 dB under their own level below 120 Hz, at most 6.5. Measured as the bass line tool does: 35 to 62 Hz against the whole mix in the gaps between the kicks; at most 12 dB under with a beat, 20 where the singer stands without one (released remixes 9 to 10 and 14 to 19). Builds, and a bare mix-in or mix-out, are left out. This judges the remix for a dance floor; it is not a judgement of the original song."
+ },
+ {
+  "name": "singer",
+  "state": "ok",
+  "bar": null,
+  "text": "The song's own singer is found in 100 % of the 75 bars where the score puts singing. Found in straight lines: remix 16-46 = song 9-39; 48-56 = song 40-48; 83-100 = song 49-66; 104-110 = song 67-73. A LEAD: found only in runs of 4 bars or more; a short cry under a full drop is missed, and a chorus that repeats has several right places. A loop too short for such a line counts bar by bar where the mix fits the very song bar the score names."
+ },
+ {
+  "name": "old_drums_trace",
+  "state": "not measured",
+  "bar": null,
+  "text": "This way is blind here: 16 bars of the song's drums laid into a copy of this remix are not found either (they repeat too closely, or the new parts cover them). ``old_drums`` reads the takes."
+ },
+ {
+  "name": "voice_present",
+  "state": "ok",
+  "bar": 17,
+  "text": "The voice is heard singing in 80 bars, 56 % of the remix; a quarter is wanted (a choice). sung: the voice tracks within 12 dB of their usual singing, and no more than 18 dB under the mix."
+ },
+ {
+  "name": "hook",
+  "state": "ok",
+  "bar": 9,
+  "text": "The hook is first heard at bar 9 (15 s in) and comes 4 time(s): bars 9, 50, 105, 113. Wanted within a minute and at least twice (a choice). Counted: places where the score plays the hook (its tune, or a take of the song bars where it, or the instrument's recorded figure, was read) and that track is audible there."
+ },
+ {
+  "name": "tune",
+  "state": "ok",
+  "bar": 60,
+  "text": "100 % of the 46 notes of the song's tune sound at their place in the contour and 100 % start where they should. One transposition for all is allowed; pitch read at each note on its own track, within 0.4 semitone. It cannot say whether the tune was read right from the song (the reading says 0.8 of 1)."
+ },
+ {
+  "name": "old_drums",
+  "state": "unsure",
+  "bar": 25,
+  "text": "Old drums are left in the takes: in the take at bar 25 (track 'song under him') the song's drums are 2 % of it at their hits, 30 dB under the remix there. Measured: the wave of the song's drum part looked for at each of its hits in the takes. A LEAD: drums changed by a pitch shift, heavy effects or a deep filter can slip by, and a sound of the take that repeats exactly with the drums can look like them."
+ },
+ {
+  "name": "old_drums_quiet",
+  "state": "ok",
+  "bar": null,
+  "text": "No old drums are heard in the quiet places of the takes: the most found is 0 % of a take at the drum hits. Measured: the wave of the song's drum part looked for at each of its hits in the quiet places of the takes. A LEAD: drums changed by a pitch shift, heavy effects or a deep filter can slip by, and a sound of the take that repeats exactly with the drums can look like them."
+ },
+ {
+  "name": "flam",
+  "state": "ok",
+  "bar": null,
+  "text": "No leftover old hit stands just beside a new one (old hits: the hits of the song's drum part in each take where its wave is found, at the delay it is found at; new hits: where the score asks kick and snare). A LEAD: only what the leftover reading finds is looked at."
+ },
+ {
+  "name": "voice_time",
+  "state": "unsure",
+  "bar": 65,
+  "text": "The voice is within 4 ms of its place; but the take at bar 65 has the song's bar lines 2 beats after the remix's: meant so?. Over 30 ms is a fault, over 15 ms worth a look (two hits that far apart start to be heard as two). the rise of the level of the rendered voice laid over the song's own voice put by the score's numbers, 2 bars at a time; it cannot see a bar line that is wrong in the song folder itself."
+ },
+ {
+  "name": "drums_time",
+  "state": "ok",
+  "bar": null,
+  "text": "The hits of 50 drum tracks are on the grid, each within 8 ms of its place on the whole. Measured: the rise of each drum track laid over the rise of the same hits played by the instrument alone, so a sound's own slow or double attack is not read as lateness (a sound that is not in the registry is read at the instant itself)."
+ },
+ {
+  "name": "tuning",
+  "state": "ok",
+  "bar": null,
+  "text": "The new instruments sit -3 cents from the singer (-2 against +1 from A 440; the score says -4). Over 25 cents is a fault, over 12 worth a look (commonly heard as out of tune from 20 to 30). Read from the spectral peaks; a singer who slides much reads loosely."
+ },
+ {
+  "name": "pitch_clash",
+  "state": "ok",
+  "bar": null,
+  "text": "The new instruments rub against 12 % of the voice's held notes; over 25 % is worth a look. where the voice holds a note for 0.2 s or more, a tone of a new instrument 35 to 135 cents from it, with none on the note itself, rubs; a natural third under a neutral one is 50 cents and counts. Passing notes sung against a chord count too."
+ },
+ {
+  "name": "voice_masked",
+  "state": "ok",
+  "bar": 64,
+  "text": "Between 300 and 4000 Hz, where words are understood, lead and chords are more than 3 dB over the voice in 5 of 80 sung bars, most in bar 64 (7 dB over). Measured on the tracks, with the room the desk says it makes for the voice, before the buses and the master; it does not know which of the two the ear follows."
+ },
+ {
+  "name": "kick_bass",
+  "state": "ok",
+  "bar": 59,
+  "text": "In the first 80 ms of 1 % of the kicks the bass is louder than the kick under 150 Hz, first in bar 59. A duck or a bass off the beat keeps them apart. A LEAD, never a fault: on records too a long 808 often stands over the kick on purpose."
+ },
+ {
+  "name": "kick_key",
+  "state": "ok",
+  "bar": null,
+  "text": "The body of the kick sounds at A#1 (58 Hz), held against Gm. A LEAD, never a fault: a released kick keeps one note through the chords, may sit clear of them, and a short kick has little pitch."
+ },
+ {
+  "name": "kick_sound",
+  "state": "ok",
+  "bar": null,
+  "text": "The kick has a click, a body and a note of Gm (body at 58 Hz, click -24 dB, 6 dB down after 100 ms). Measured on the kick tracks alone, as the kick chooser does: the strongest low partial, 2 to 6 kHz against the whole hit, the level under 200 Hz 100 ms in and before the next beat. Only the click limit comes from a released kick; the rest are our own."
+ },
+ {
+  "name": "kick_phase",
+  "state": "ok",
+  "bar": null,
+  "text": "Where bass and kick sound together under 150 Hz, their sum loses 3 dB or more against the two apart in 0 % of 64 kicks. A LEAD: turning the bass over or moving it a few ms gets the weight back."
+ },
+ {
+  "name": "phone",
+  "state": "ok",
+  "bar": null,
+  "text": "On a phone speaker (mono, above 200 Hz) the kick is -7 dB against the rest and the bass is -6 dB against the rest. A LEAD, never a fault."
+ },
+ {
+  "name": "low_mono",
+  "state": "ok",
+  "bar": null,
+  "text": "The low end is in the middle (side -36 dB at most) and little is lost in mono. Measured on each drop, as on the released recordings of the standards table: side against middle under 120 Hz, and the level folded to mono."
+ },
+ {
+  "name": "limiter",
+  "state": "unsure",
+  "bar": null,
+  "text": "Worth a look: 3.9 dB of the hits' attack is lost in the master (limiter takes 5.0 dB and clipper 2.0 dB). drop-hook 1: hits rise 5.8 dB, peak over average 9.9; drop-hook 2: hits rise 6.1 dB, peak over average 9.6; drop-hook 3: hits rise 6.1 dB, peak over average 9.9; drop-hook 4: hits rise 5.9 dB, peak over average 9.9; the limiter takes 5.0 dB, the master takes 3.9 dB of attack. The finished file is judged, not the loss on the way; that warns over 3 dB."
+ },
+ {
+  "name": "singer_key",
+  "state": "ok",
+  "bar": null,
+  "text": "The singer and the new instruments are in one key. Read from the score; maqam songs are not treated apart."
+ },
+ {
+  "name": "lead_share",
+  "state": "fault",
+  "bar": 113,
+  "text": "drop-hook 3: the lead stands +0.0 dB over the drums, under the 3 dB it needs; drop-hook 4: the lead stands -0.0 dB over the drums, under the 3 dB it needs. Measured on the tracks from 500 Hz up, before the buses. The floor is the lead's rule, read on four released drops split by a separator: a floor, not a target."
+ },
+ {
+  "name": "width",
+  "state": "ok",
+  "bar": null,
+  "text": "Stereo: the channels agree by 0.93 (1 is mono, under 0 cancels), the side is -15 dB against the middle: a usual width."
+ },
+ {
+  "name": "tone",
+  "state": "fault",
+  "bar": 76,
+  "text": "drop-hook 2: too much at 63 Hz, -6 dB where releases hold -22 to -6. Measured: each drop's third octaves against the middle eight tenths of 243 released recordings with 3 dB of room, and its slope, low middle and sub against the standards table; mostly pop releases, not club masters, one range for every style."
+ },
+ {
+  "name": "sibilance",
+  "state": "ok",
+  "bar": null,
+  "text": "The sharpest s sounds of the voice (5 to 9.5 kHz, against its usual singing level) are +3.0 dB against the song's own voice part. A LEAD: it compares the sharpest half per cent of moments, not how it sounds."
+ },
+ {
+  "name": "loudness",
+  "state": "ok",
+  "bar": null,
+  "text": "The loudest 8 bars are -9.1 LUFS; the sections: mix-in 1 -13.9, hook 1 -11.9, verse 1 -12.7, ride 1 -12.1, build 1 -13.2, drop-hook 1 -9.4, drop-hook 2 -9.1, break 1 -14.2, ride 2 -12.1, build 2 -12.7, drop-hook 3 -9.5, drop-hook 4 -9.4, hook 2 -11.9, mix-out 1 -13.9. The score asks -9 of the loudest 8 bars (BS.1770; 1 dB is about the step heard)."
+ },
+ {
+  "name": "true_peak",
+  "state": "ok",
+  "bar": null,
+  "text": "The true peak is -1.1 dBTP (4 times oversampled); the standard is at most -1 (the repository's ceiling, as EBU R128 and the streaming services ask)."
+ },
+ {
+  "name": "clipping",
+  "state": "ok",
+  "bar": null,
+  "text": "0 flat tops of 3 samples or more at full scale."
+ },
+ {
+  "name": "clicks",
+  "state": "ok",
+  "bar": null,
+  "text": "No click: a jump of the wave far over what is around it (10 times, a quarter of full scale, at most 10 samples of it); the attack of a written note or hit of a new instrument is left out. A click under such an attack is not seen."
+ },
+ {
+  "name": "gaps",
+  "state": "fault",
+  "bar": 111,
+  "text": "1 dead gap(s) the score does not ask for, the first in bar 111, 3620 ms (under -55 dBFS for 0.4 s or more between the first sound and the last; silences written in the score are left out)."
+ },
+ {
+  "name": "balance",
+  "state": "unsure",
+  "bar": null,
+  "text": "Each track's loudness against the kick, compared with the style: hook +8 dB, voice +2 dB, song under him -3 dB, voice chops +7 dB, clap +21 dB, groove hats 1 +4 dB, groove ghosts 1 -0 dB, groove hats 2 +5 dB, groove ghosts 2 +0 dB, groove hats 3 +0 dB, groove open 3 +0 dB, groove hats 4 +6 dB, groove ghosts 4 +2 dB, groove hats 5 +7 dB, groove ghosts 5 +2 dB, groove hats 6 +1 dB, groove ghosts 6 -4 dB, groove hats 7 +6 dB, groove open 7 +7 dB, groove ghosts 7 +2 dB, groove hats 8 +6 dB, groove open 8 +6 dB, groove ghosts 8 +1 dB, groove hats 9 +5 dB, groove ghosts 9 +0 dB, groove hats 10 +4 dB, groove ghosts 10 -1 dB, chords +4 dB, b60 beat clap +15 dB, b60 beat hat -12 dB, b60 beat perc -11 dB, b60 beat hat2 -14 dB, b60 beat perc2 -11 dB, b60 beat hat3 -14 dB, b60 beat hat4 -14 dB, b60 beat hat5 -14 dB, b60 beat perc3 -11 dB, b60 beat hat6 -14 dB, b60 beat perc4 -11 dB, b60 beat hat7 -14 dB, b60 beat perc5 -11 dB, b60 beat hat8 -15 dB, b60 beat hat9 -15 dB, b60 beat perc6 -11 dB, b60 beat hat10 -15 dB, b60 beat hat11 -15 dB, b60 beat perc7 -11 dB, b60 beat hat12 -14 dB, b60 beat perc8 -11 dB, b60 beat hat13 -14 dB, b60 beat perc9 -11 dB, b60 bed +9 dB, b60 riff -5 dB, b60 throw +6 dB, turn clap +5 dB, turn perc +4 dB, turn hats +0 dB, hook doubling +0 dB, bass line +1 dB, bass line top +4 dB. Farthest: 'clap'. A LEAD: K-weighted loudness while each plays, before buses and master; a level the score sets on purpose counts too."
+ },
+ {
+  "name": "tempo",
+  "state": "ok",
+  "bar": null,
+  "text": "124 BPM, the style plays 120 to 127; the singer is played 5 % from their own speed, the style bears 15 % (half and double time as the takes say). From the score and the style file."
+ },
+ {
+  "name": "phrases",
+  "state": "ok",
+  "bar": null,
+  "text": "Every section in which the singer does not lead is counted in phrases of 4 bars; 10 of 14 are a multiple of 8 long."
+ },
+ {
+  "name": "mix_ends",
+  "state": "ok",
+  "bar": null,
+  "text": "The first and last 8 bars keep the beat without the singer: a DJ can mix them. A hit on a beat is a sharp rise within 50 ms of it, or the low end jumping by 6 dB, in the finished mix."
+ },
+ {
+  "name": "tension",
+  "state": "ok",
+  "bar": null,
+  "text": "Before each drop, in its 4 bars: bar 68: the low end drops out, the drop is clearly louder; bar 113: the low end drops out, the drop is clearly louder. A LEAD: rises of 3 dB in the highs, a third more hits, the low end out (10 dB in one of 5 bars, 6 dB in the last) or 2.5 dB of step into the drop are what is looked for; a tension of harmony alone is not seen."
+ },
+ {
+  "name": "builds",
+  "state": "fault",
+  "bar": 105,
+  "text": "only 0 thing(s) grow in the build at bar 105 (none): three are the least of a roll, a rise of noise or pitch, a filter or room opening; the beat's lows stop at once in bar 105 instead of leaving step by step. Between them: bar 60 against bar 105: length 8 and 8 bars, sounds and kind: only the first echo_throw, filter sweep, growing room or throw, impact, lows_early, noise_riser, reverse hit, reverse_hit, riff, riser, only the second hole, level line 1.3 dB apart. Read from the score and the desk's report; the low end is only worth a look; the level is a fault only past what released builds do. Measured: K-weighted level and the level under 120 Hz of each bar before the hole, the effects the score writes, and the score's own events of one build against another. It does not hear whether a build pulls."
+ },
+ {
+  "name": "second_drop",
+  "state": "ok",
+  "bar": 76,
+  "text": "The second drop (bar 76) differs from the first (bar 68) by 3.2 dB in the bands and sixteenths where they differ most; under 1.5 is the same bar again. A LEAD: it hears changed sound, not a changed idea."
+ },
+ {
+  "name": "unchanged",
+  "state": "ok",
+  "bar": 3,
+  "text": "The longest stretch in which nothing changes is 5 bars, from bar 3; more than 16 is too long. A bar counts as unchanged when it matches the bar 1, 2 or 4 before it in 24 bands and 16 sixteenths within 2 dB where they differ most. A LEAD: a slow filter or a changing word may move less than that."
+ },
+ {
+  "name": "peaks",
+  "state": "ok",
+  "bar": null,
+  "text": "Peak over average in the drops: drop-hook 1 9.9 dB, drop-hook 2 9.6 dB, drop-hook 3 9.9 dB, drop-hook 4 9.9 dB; the standard is 9 to 15. The largest sample over the RMS of both channels, as on the released recordings."
+ },
+ {
+  "name": "source",
+  "state": "unsure",
+  "bar": null,
+  "text": "The song has nothing above 15.9 kHz: it looks like a low-rate file. Ask for the official stems or a clean WAV (step 4). Measured on the split parts; our judgement: 60 dB under the fullest band. Who owns them is not read."
+ },
+ {
+  "name": "stems",
+  "state": "unsure",
+  "bar": null,
+  "text": "The drums part is silent: the split may have failed, or the song has none. Listen before relying on it."
+ },
+ {
+  "name": "versions",
+  "state": "not measured",
+  "bar": null,
+  "text": "No versions were written: extended, radio, instrumental and a cappella are step 49, which the delivery does not make yet."
+ },
+ {
+  "name": "chops",
+  "state": "ok",
+  "bar": 65,
+  "text": "The voice is cut short and played again, and the cuts are heard."
+ },
+ {
+  "name": "dubs",
+  "state": "ok",
+  "bar": null,
+  "text": "The singer, or a chop of them, is heard in the 4 bars before every drop."
+ },
+ {
+  "name": "vocal_space",
+  "state": "fault",
+  "bar": 17,
+  "text": "The verse at bar 17 gives the singer no room: put an echo or a hall on the voice there, for example \"sends\": {\"echo\": -18, \"hall\": -20} or a \"moves\" that keeps them up through the verse (step 18). Read from the score."
+ },
+ {
+  "name": "motif",
+  "state": "ok",
+  "bar": null,
+  "text": "Every drop has a lead or riff that is heard and does not only talk over the singer."
+ },
+ {
+  "name": "pads",
+  "state": "unsure",
+  "bar": null,
+  "text": "No pad is written (step 32): an evolving pad or texture under the break or the intro gives the drop room to hit."
+ },
+ {
+  "name": "mangled",
+  "state": "unsure",
+  "bar": null,
+  "text": "No piece of the song is made strange (step 33): put one small stretch of the voice or a chop through a bitcrush (dist.lofi), grains (slice.*), a pitch effect or a formant change. Read from the score."
+ },
+ {
+  "name": "glue",
+  "state": "ok",
+  "bar": null,
+  "text": "Drums, music and voice go through the engine's own light bus glue. Read from the score: the buses' own sound is not in the rendered tracks."
+ },
+ {
+  "name": "throws",
+  "state": "ok",
+  "bar": 66,
+  "text": "A send or an echo is thrown into a new section at bar 66.75, 67."
+ }
+]

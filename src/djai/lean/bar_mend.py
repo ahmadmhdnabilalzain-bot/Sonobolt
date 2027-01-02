@@ -257,6 +257,8 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
             if held.report["quantised"]["rounds"]:
                 built["quantised"] = held
     name = _fewest(built, seen)
+    if others is None:                  # nobody asks for a loser later: the maps still to come need the room
+        _let_go(built, name, seen)
     if line is not None and builds < MAX_BUILDS and any(seen(line)) and (_drift(built[name]) > DRIFT_MS or _speed(built[name]) > BENT_PCT):
         built.update(smoothed(line, builders[id(line)], lambda done: checked(done, track), MAX_BUILDS - builds))
     name = _fewest(built, seen)
@@ -401,6 +403,16 @@ def eased_start(line: Song, build: Callable[[tuple[Nudge, ...]], Song], check: C
     song = build(((np.concatenate([[-1e9], at, [1e9]]), np.pad(move, 1, mode="edge")),))
     song.report["bar_check"] = summary(check(song), 0)
     return song
+
+
+def _let_go(built: dict, keep: str, seen: Callable) -> None:
+    """The audio of the maps that have lost, once what they break is counted. What is kept: the best so far and the straight
+    line, from which more maps are made. A loser cannot win later: new maps only add to what it has to beat."""
+    held = [built[n] for n in (keep, "line") if n in built]
+    for song in built.values():
+        if not any(song is h for h in held):
+            seen(song)
+            song.mix, song.stems = None, {}
 
 
 def _fewest(built: dict[str, Song], counted: Callable[[Song], tuple[int, int]]) -> str:

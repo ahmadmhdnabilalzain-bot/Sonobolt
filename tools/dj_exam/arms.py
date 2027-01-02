@@ -75,7 +75,7 @@ def plain_arm(item: dict, ask: Ask) -> dict:
 def pool_arm(item: dict, ask: Ask) -> dict:
     """The model with the pool: it reads one line per entry, names what bears, reads those, answers."""
     reply, model = ask(NAMING.format(limit=NAMED_LIMIT, question=item["question"], choices=_choices(item),
-                                     catalogue=knowledge.catalogue()))
+                                     catalogue=knowledge.catalogue(*knowledge.DJ_STAGES)))
     ids = _json(reply).get("ids")
     found, _unknown = knowledge.entries(ids if isinstance(ids, list) else [], NAMED_LIMIT)
     material = MATERIAL.format(text=knowledge.brief(found) or "(none)")

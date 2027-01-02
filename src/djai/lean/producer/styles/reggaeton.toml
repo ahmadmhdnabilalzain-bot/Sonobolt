@@ -1,0 +1,731 @@
+name = "reggaeton"
+title = "Reggaeton: a pop or Arabic song over the dembow"
+words = """
+The voice of a pop or Arabic song over the dembow: a dry kick on every beat, a snare that answers 3+3+2 and never moves, a sub
+that leaves room for that snare, a short minor loop and the song's own hook in short phrases. The energy comes from the drums
+arriving, layers stacking on the dembow and beats taken away before they return, not from long risers.
+Four variants; take one and keep to it. A pattern or arrangement with a variant belongs to it; one without serves all four.
+- classic (2000s dembow), 92 to 100 BPM: raw snares whose sound changes every 4 or 8 bars, timbales, tom, strings, brass stabs.
+- pop (modern pop reggaeton), 88 to 100 BPM, usually 95: plucks, nylon guitar, soft sub, rim in the verses, clean and wide.
+- moombahton, 106 to 112 BPM, usually 108: house kick, clap on the dembow, open hat off the beat, tom rolls, big synth lead.
+- perreo (club), 94 to 102 BPM: hard kit, clap and snare on every dembow hit, driven 808, few chords, sudden stops.
+"""
+known_by = [
+  "kick on every beat, snare on sixteenths 4, 7, 12 and 15 of the bar (3+3+2), the same all song long",
+  "dry, short, tight drums with the snare cutting through",
+  "a sub or 808 that plays with the kick and the snare accents and leaves gaps",
+  "a minor loop of two to four chords, one a bar, and a short repeated hook",
+  "drums dropping out for a beat or a bar and slamming back",
+]
+kills = [
+  "a snare on beats 2 and 4, or the dembow hits moved from 4, 7, 12 and 15",
+  "a swung or shuffled kick and snare",
+  "a long boomy kick smeared into the sub",
+  "a bass held all through the bar under the full drums: the groove stops moving",
+  "big wet reverb on the drums",
+  "rolling trap hats and supersaw walls all the time (a perreo or moombahton moment only)",
+  "major or minor chords with thirds under a melody with quarter tones",
+]
+sources = [
+  "S1 https://www.musicradar.com/news/reggaeton-tips-bad-bunny : kick and snare steps, short sounds, cowbell and timbales, tom on 1 and 3, fills, 8-bar sections, drops, harpsichord, strings, guitar",
+  "S2 https://www.musicradar.com/news/beat-building-how-to-produce-a-reggaeton-beat : tempo 85 to 100 and some 110+, extra snare on 10, clap on 4, quarter hats, shaker in pairs of two soft two loud, moderate 16th swing, snare fill every 4 bars",
+  "S3 https://youtube.com/watch?v=zz21GIt7CUk (a named producer, Tainy, shows a beat): 82 BPM example, snares a little under the kick, simple sub, distorted synth bass for builds, bass and no bass so the snare is felt, bridge without drums with reverb and filter",
+  "S4 https://wayneandwax.com/pdfs/dembow-paper-proofs.pdf (W. Marshall, musicology): kick each beat against 3+3+2 snare, a short roll at the end of a bar, loops and snare sounds swapped every few bars, Luny Tunes' marimbas, guitars, strings and half-step chord moves",
+  "S5 https://mixgraph.io/bpm-for/reggaeton : tempo measured on 328 records, median 95, half between 90 and 98, nine in ten 86 to 102, 73% minor",
+  "S6 https://tuttidaw.com/learn/styles/reggaeton : 808 on 3+3+2, plucked triads on the snare hits, rim in the romantic kind, variant tempos (90 to 103), timbale run on beat 4, dotted-eighth echo, dry drums",
+  "S7 https://aphelion.music/thump/moombahton : 108 BPM, clap on the dembow, open hat off the beat, tambourine, tom rolls, straight, pickup in the second bar",
+  "S8 https://sonaa.ca/en/styles/bass/moombahton : 106 to 114 BPM, 54% swing, sine sub with the kick and off beats, filtered saw bass",
+  "S9 https://phaseforge.com.co/guides/reggaeton-dembow-drum-programming.html : 52 to 56% swing, second snare of a pair louder, rim in verses, kick muted before a chorus",
+  "S10 https://darbuka.org/study/rhythms/two-four-rhythms : malfuf D--T--T- and khaleeji D--D--T- in sixteenths",
+  "S11 https://tonalics.com/play/darbuka : maqsum DT-TD-T- and saidi DT-DD-T- in eighths, the filled maqsum",
+  "S12 https://armonai.app/en/mixing/latin-pop-and-reggaeton : levels against the mix (voice -4 to -6, kick -7 to -9, bass -6 to -8 LU), percussion panned 30 to 70%, master -8 to -6 LUFS",
+  "S13 https://armonai.app/en/genres/reggaeton-perreo : perreo drums, 808, sidechain 4 to 6 dB, drops of 1 or 2 bars, DJ outro",
+  "S14 https://mashupmaker.space/how-to-match-bpm-two-songs and https://hablamusic.com/learn/how-to-remix-a-song : a voice bears about 8 to 12% of tempo change; a 70 BPM voice sits on 140 in half time",
+  "S15 https://mixingandmastering.ai/blog/ai-mastering-for-reggaeton-latin and https://onloopin.com/blog/how-to-master-reggaeton : released records about -8 to -10 LUFS",
+  "S16 https://ffunk.com/blog/reggaeton-chord-progressions : common loops, chords voiced E3 to E5 above the bass, struck on the dembow",
+]
+
+[tempo]
+low = 88           # S5 (86 to 102 holds nine in ten), S2 (85 to 100)
+high = 112         # S7, S8: moombahton
+usual = 95         # S5: median of 328 records
+takes = ["straight", "half", "double"]
+most_stretch = 0.10    # our judgement inside S14's 8 to 12%
+words = "A source of 81 to 124 is taken as it is; 41 to 62 runs in half time; 161 to 248 counts double. Under 102 take pop, classic or perreo; 104 to 112 take moombahton. A source of 63 to 80 or 125 to 160 does not fit: keep only chops of it or take another style."   # our judgement, from what most_stretch allows
+
+[swing]
+usual = 0.06       # S2 "moderate", S9 52 to 56%: 0.04 to 0.12 here
+most = 0.12        # S9
+words = "Hats, shaker and hand percussion only. Kick and dembow snare stay straight (S7 for moombahton, our judgement elsewhere): swing would move the snare hits on 4 and 12."
+
+[fits]
+maqam = 0.7                  # our judgement: the rhythms agree (S10), the chords must step back
+swung = 0.5                  # our judgement
+words_a_second = [0.8, 4.0]  # our judgement: sung or rapped, both sit
+
+# ---- kick (X = 1.0, x = 0.8, o = 0.55, g = 0.3) ----
+# ---- the general rules the other styles' builder asked to take where they hold (DJAI-701, 702, 706, 711), and what was refused ----
+# Taken: the song leads a drop; the singer stands on the song's own instruments; the low end runs under beat and singer; seven
+# in ten of the lines stay. Not taken: new_chords = ["drop"] (reggaeton's plucks, guitar and pad under the singer are its
+# sound, S1), build_bars (reggaeton often goes into the chorus with a short pre and no build), bass_line_match (its bass is
+# written on the dembow, not the song's own line).
+[rules]
+drop_lead = ["recorded hook", "singer loop", "real instrument on the tune"]
+layer_under_db = 6
+light = {most_ratio = 2.5, most_duck_db = 3.0, never = ["saturation", "clip", "chorus", "doubler", "chain"]}
+under_singer_db = [8, 10]
+bass_with_beat = true
+lines_kept = 0.7
+
+[[drums]]
+role = "kick"
+name = "four, 1 and 3 leaning"
+variant = "classic"
+sound = "kit.reggaeton_kick"
+want = "tight short punchy kick, tail gone before the next beat"   # S1, S9
+energy = [0.3, 1.0]                  # our judgement
+pattern = "X...x...X...x..."         # S1, S2: every beat; S1: accent on 1 and 3
+
+[[drums]]
+role = "kick"
+name = "even four"
+variant = "pop"
+sound = "kit.reggaeton_kick"
+want = "round short kick, not clicky"          # our judgement
+energy = [0.3, 1.0]                  # our judgement
+pattern = "x...x...x...x..."         # S2
+
+[[drums]]
+role = "kick"
+name = "one and three"
+variant = "pop"
+sound = "kit.reggaeton_kick"
+want = "the same kick, for a verse the voice owns"
+energy = [0.3, 0.6]                  # our judgement
+pattern = "X.......x......."         # our judgement: S9's thinning in verses
+
+[[drums]]
+role = "kick"
+name = "house four with a pickup"
+variant = "moombahton"
+sound = "kit.reggaeton_kick"
+want = "house kick about 55 Hz, scooped 100 to 200 Hz"   # S7
+energy = [0.3, 1.0]                  # our judgement
+pattern = "X...x...X...x...|X...x...X...x.x."            # S7
+
+[[drums]]
+role = "kick"
+name = "hard four"
+variant = "perreo"
+sound = "kit.reggaeton_kick"
+want = "deep hard kick or a short 808 kick, every hit the same"   # S13
+energy = [0.4, 1.0]                 # our judgement
+pattern = "X...X...X...X..."         # S13
+
+[[drums]]
+role = "kick"
+name = "out on beat four"
+sound = "kit.reggaeton_kick"
+want = "the section's kick"
+energy = [0.3, 1.0]
+pattern = "X...x...X......."         # S9: kick muted on the last beat
+fill = true
+
+[[drums]]
+role = "kick"
+name = "gap: a bar without kick"
+sound = "kit.reggaeton_kick"
+want = "silence: the kick leaves for the bar"
+energy = [0.3, 1.0]
+pattern = "................"         # S1: everything out but the bass, back on the first snare
+fill = true
+
+# ---- the dembow snare and its layers (hits on 4, 7, 12, 15; never moved) ----
+[[drums]]
+role = "snare"
+name = "dembow, first louder"
+sound = "snare.dembow"
+want = "crisp short dembow snare, a little under the kick"   # S1, S3
+energy = [0.4, 1.0]                  # our judgement
+pattern = "...X..x....X..x."         # S1, S2 steps; S7 velocities
+
+[[drums]]
+role = "snare"
+name = "dembow, second louder"
+variant = "classic"
+sound = "snare.rimshot"
+want = "boxy detuned snare, another sample than the first: swap every 8 bars"   # S1, S4
+energy = [0.4, 0.85]
+pattern = "...x..X....x..X."         # S9 velocities
+
+[[drums]]
+role = "snare"
+name = "dembow on the rim"
+variant = "pop"
+sound = "snare.rim"
+want = "dry rimshot or block, quiet"        # S6, S9
+energy = [0.0, 0.6]
+pattern = "...x..o....x..o."         # S6 romantic kind, S9 verses
+
+[[drums]]
+role = "snare"
+name = "extra hit on 10"
+sound = "snare.dembow"
+want = "the main snare"
+energy = [0.5, 1.0]
+pattern = "...X..x..g.X..x."         # S2
+
+[[drums]]
+role = "snare"
+name = "ghost before the last, every second bar"
+sound = "snare.dembow"
+want = "the main snare"
+energy = [0.55, 1.0]
+pattern = "...X..x....X..x.|...X..x....X.gx."   # S6
+
+[[drums]]
+role = "snare"
+name = "roll at the end of the bar"
+variant = "classic"
+sound = "snare.tight"
+want = "small snare or timbale-like snare"
+energy = [0.6, 1.0]
+pattern = "...X..x....X.gxg"         # S4: a short roll ends each bar
+
+[[drums]]
+role = "snare"
+name = "clap on 4 and 12"
+sound = "kit.reggaeton_clap"
+want = "bright clap on top of the snare, starting with it"   # S2, S9
+energy = [0.6, 1.0]
+pattern = "...X.......X...."         # S2
+level = -4.5        # dB: it held two thirds of the drums' 0.5 to 4 kHz on song 44 (the instruments builder)
+
+[[drums]]
+role = "snare"
+name = "clap on the dembow"
+sound = "kit.reggaeton_clap"
+want = "bright wide clap; moombahton: two claps 5 ms apart"   # S7, S13
+energy = [0.6, 1.0]
+pattern = "...X..x....X..x."         # S7
+level = -4.5        # dB: it held two thirds of the drums' 0.5 to 4 kHz on song 44 (the instruments builder)
+
+[[drums]]
+role = "snare"
+name = "fill: sixteenths into the change"
+sound = "snare.dembow"
+want = "the main snare"
+energy = [0.5, 1.0]
+pattern = "...X..x...xxxxxx"         # S2: sixteenths close a four-bar cycle
+fill = true
+
+[[drums]]
+role = "snare"
+name = "fill: rising last beat"
+sound = "snare.dembow"
+want = "the main snare"
+energy = [0.6, 1.0]
+pattern = "...X..x....Xooxx"         # S1 rolls with rising velocity; our judgement on the steps
+fill = true
+
+# ---- hats ----
+[[drums]]
+role = "hats"
+name = "quarters"
+sound = "kit.reggaeton_hat"
+want = "very short closed hat or a square tick"   # S1
+energy = [0.0, 0.7]
+pattern = "x...x...x...x..."         # S2
+
+[[drums]]
+role = "hats"
+name = "eighths"
+sound = "kit.reggaeton_hat"
+want = "short closed hat"
+energy = [0.4, 0.9]
+pattern = "x.o.x.o.x.o.x.o."         # S6, S9
+
+[[drums]]
+role = "hats"
+name = "eighths with holes"
+variant = "pop"
+sound = "kit.reggaeton_hat"
+want = "short closed hat"
+energy = [0.3, 0.7]
+pattern = "x.o.x.o.x...x..."         # S9
+
+[[drums]]
+role = "hats"
+name = "open off the beat"
+variant = "moombahton"
+sound = "kit.reggaeton_openhat"
+want = "open hat, about three quarters of a step"   # S7
+energy = [0.4, 1.0]
+pattern = "..X...X...X...X."         # S7
+
+[[drums]]
+role = "hats"
+name = "one open hat"
+sound = "kit.reggaeton_openhat"
+want = "short open hat"
+energy = [0.5, 1.0]
+pattern = "..........x....."         # S6: the "and" of 3
+
+[[drums]]
+role = "hats"
+name = "sixteenth roll every second bar"
+variant = "perreo"
+sound = "hat.tight"
+want = "thin closed hat"
+energy = [0.7, 1.0]
+pattern = "x.o.x.o.x.o.x.o.|x.o.x.o.x.o.xxxx"   # S2, S6 (the trap kind)
+
+# ---- shaker and tambourine (role percussion) ----
+[[drums]]
+role = "percussion"
+name = "shaker: two soft two loud"
+sound = "kit.reggaeton_shaker"
+want = "shaker"
+energy = [0.5, 1.0]
+pattern = "ggxxggxxggxxggxx"         # S2
+
+[[drums]]
+role = "percussion"
+name = "shaker: leaning on the beat"
+sound = "kit.reggaeton_shaker"
+want = "shaker"
+energy = [0.4, 0.9]
+pattern = "xgogxgogxgogxgog"         # our judgement
+
+[[drums]]
+role = "percussion"
+name = "shaker: on the dembow"
+sound = "kit.reggaeton_shaker"
+want = "shaker"
+energy = [0.5, 1.0]
+pattern = "gggxggxggggxggxg"         # our judgement: accents where the snare is
+
+[[drums]]
+role = "percussion"
+name = "shaker: straight sixteenths"
+sound = "shaker.bright"
+want = "bright shaker, low in the mix: it keeps a full section from sounding sparser than a busy pop original"
+energy = [0.5, 1.0]
+pattern = "xxxxxxxxxxxxxxxx"         # S2: a sixteenth shaker; even strokes after a measurement on one song (6.5 against 5.4 onsets a second)
+
+[[drums]]
+role = "percussion"
+name = "shaker: soft eighths"
+sound = "shaker.soft"
+want = "soft shaker or guiro"
+energy = [0.0, 0.6]
+pattern = "o.g.o.g.o.g.o.g."         # our judgement
+
+[[drums]]
+role = "percussion"
+name = "tambourine"
+variant = "moombahton"
+sound = "shaker.tambourine"
+want = "tambourine"
+energy = [0.7, 1.0]
+pattern = ".o.o.o.o.o.o.o.o"         # S7
+
+# ---- hand percussion (role percussion) ----
+[[drums]]
+role = "percussion"
+name = "conga answers"
+variant = "classic"
+sound = "perc.conga_high"
+want = "conga, short"
+energy = [0.4, 0.95]
+pattern = "..x.......x....."         # S6: the "and" of 1 and of 3
+
+[[drums]]
+role = "percussion"
+name = "tom on 1 and 3"
+variant = "classic"
+sound = "perc.tom_low"
+want = "resonant tom with a little pitch fall, filtered off the sub"   # S1
+energy = [0.5, 1.0]
+pattern = "X.......x......."         # S1
+
+[[drums]]
+role = "percussion"
+name = "conga running"
+sound = "perc.conga_low"
+want = "conga, high and low"
+energy = [0.7, 1.0]
+pattern = "..x...xo..x...xo"         # our judgement
+
+# ---- Arabic percussion with the dembow (see docs/research/STYLE-REGGAETON.md) ----
+[[drums]]
+role = "percussion"
+name = "arabic: khaleeji dum"
+sound = "perc.doum"
+want = "low frame drum or darbuka dum"
+energy = [0.2, 1.0]
+pattern = "X..x....X..x...."         # S10: dum on 1 and 4 of each half bar, on the kick and the first snare (some charts add a second tek at the end)
+
+[[drums]]
+role = "percussion"
+name = "arabic: khaleeji tek and claps"
+sound = "perc.tek"
+want = "darbuka tek or hand claps"
+energy = [0.3, 1.0]
+pattern = "......x.......x."         # S10: tek on 7, with the second snare
+
+[[drums]]
+role = "percussion"
+name = "arabic: maqsum dum"
+sound = "perc.doum"
+want = "darbuka dum"
+energy = [0.2, 1.0]
+pattern = "X.......x......."         # S11: both dums fall on kicks
+
+[[drums]]
+role = "percussion"
+name = "arabic: maqsum tek"
+sound = "perc.tek"
+want = "darbuka tek"
+energy = [0.2, 1.0]
+pattern = "..g...x.....x..."         # S11; the tek on 3 sits one step before the snare: kept as a ghost (our judgement)
+
+[[drums]]
+role = "percussion"
+name = "arabic: filled ka"
+sound = "perc.ka"
+want = "light darbuka rim, quiet"
+energy = [0.5, 1.0]
+pattern = "....gg....gg..gg"         # S11: the light strokes of the filled maqsum
+
+# ---- timbale fills ----
+[[drums]]
+role = "percussion"
+name = "fill: timbales on beat four"
+sound = "perc.tom_high"
+want = "timbales, two high then two low if the sound has both"
+energy = [0.0, 1.0]
+pattern = "............XXxx"         # S6
+fill = true
+
+[[drums]]
+role = "percussion"
+name = "fill: timbales three three two"
+sound = "perc.tom_high"
+want = "timbales"
+energy = [0.4, 1.0]
+pattern = "........X..x..xx"         # our judgement
+fill = true
+
+[[drums]]
+role = "percussion"
+name = "fill: timbales half bar"
+sound = "perc.tom_high"
+want = "timbales with rim shots"
+energy = [0.6, 1.0]
+pattern = "........x.xx.xxX"         # S1: quick sixteenth figures; our judgement on the steps
+fill = true
+
+[[drums]]
+role = "percussion"
+name = "fill: timbale pickup"
+sound = "perc.tom_high"
+want = "timbales"
+energy = [0.0, 1.0]
+pattern = "..........x.x.xX"         # our judgement
+fill = true
+
+[[drums]]
+role = "percussion"
+name = "fill: conga roll rising"
+sound = "perc.conga_high"
+want = "conga"
+energy = [0.6, 1.0]
+pattern = "........ggooxxXX"         # S1: rolls rise in velocity
+fill = true
+
+# ---- bass: steps 1, 5, 9, 13 are the kick, 4, 7, 12, 15 the snare ----
+[bass]
+sound = "bass.sub"
+words = "Chord roots on a sine sub or a driven 808, mono, MIDI 28 to 45. Notes start with a kick or a dembow hit and end before the next hit they would cover. Leave holes: bass, then no bass, so the snare is felt (S3). Never one long note under full drums. A distorted synth bass may hold through a pre-chorus or a bridge without drums (S3). Glide only into a new chord, once a phrase."
+
+[[bass.patterns]]
+name = "held, no drums"
+energy = [0.0, 0.45]          # our judgement, as every energy range below
+bars = 1
+notes = [[1, 1, 16, "1", 0.5]]                                                             # S3
+
+[[bass.patterns]]
+name = "one and three"
+energy = [0.3, 0.75]
+bars = 1
+notes = [[1, 1, 3, "1", 0.9], [1, 9, 3, "1", 0.85]]                                        # S1, S2
+
+[[bass.patterns]]
+name = "bass and no bass"
+energy = [0.4, 0.85]
+bars = 2
+notes = [[1, 1, 3, "1", 0.9], [1, 4, 3, "1", 0.75], [1, 7, 2, "1", 0.8], [1, 9, 3, "1", 0.9], [2, 1, 3, "1", 0.9], [2, 9, 3, "1", 0.8]]   # S3
+
+[[bass.patterns]]
+name = "three three two"
+energy = [0.55, 1.0]
+bars = 1
+notes = [[1, 1, 3, "1", 0.95], [1, 4, 3, "1", 0.8], [1, 7, 2, "1", 0.85], [1, 9, 3, "1", 0.95], [1, 12, 3, "1", 0.8], [1, 15, 2, "5", 0.8]]   # S6
+
+[[bass.patterns]]
+name = "bounce"
+variant = "moombahton"
+energy = [0.65, 1.0]
+bars = 1
+notes = [[1, 1, 2, "1", 0.95], [1, 3, 2, "1", 0.7], [1, 7, 2, "8", 0.8], [1, 9, 2, "1", 0.95], [1, 11, 2, "1", 0.7], [1, 15, 2, "5", 0.8]]   # S8: kick and off beats; our judgement on degrees
+
+[[bass.patterns]]
+name = "long 808"
+variant = "perreo"
+energy = [0.75, 1.0]
+bars = 2
+notes = [[1, 1, 3, "1", 1.0], [1, 4, 5, "1", 0.9], [1, 12, 3, "1", 0.85], [2, 1, 3, "1", 1.0], [2, 4, 3, "1", 0.9], [2, 7, 5, "1", 0.9], [2, 15, 2, "8", 0.8]]   # S13: long driven 808; our judgement on steps
+
+# ---- chords ----
+[chords]
+sound = "string.guitar"
+words = "Short plucks, nylon guitar or a soft keyboard, three-note close chords around MIDI 55 to 72 (S6, S16), high-passed near 200 Hz, root left to the bass. Struck on the dembow hits or the off-beat eighths with drums; a pad held where the drums are out. Classic: strings, brass or orchestra stabs, marimba (S1, S4). Perreo: one dark stab or no chords."
+every_bars = [1, 2]           # S6, S16: one a bar
+maqam = "Play no third over a degree the singer bends: root and fifth only, or one held drone on the maqam's tonic, and choose chords none of whose notes lies a semitone from a bent note. Rhythm may stay busy; harmony stays still. Tune everything new with the score's cents."   # our judgement
+progressions = [["i", "VI", "III", "VII"], ["i", "VII", "VI", "VII"], ["VI", "iv", "i", "VII"], ["i", "iv"], ["i", "bII"], ["I", "V", "vi", "IV"], ["V", "IV", "vi", "I"]]   # S16, S4 (half-step moves), S6
+
+[[chords.patterns]]
+name = "held"
+energy = [0.0, 0.6]
+bars = 1
+notes = [[1, 1, 16, 0.55]]                                                                 # S3
+
+[[chords.patterns]]
+name = "guitar eighths"
+energy = [0.3, 0.8]
+bars = 1
+notes = [[1, 1, 2, 0.75], [1, 3, 2, 0.5], [1, 5, 2, 0.6], [1, 7, 2, 0.7], [1, 9, 2, 0.75], [1, 11, 2, 0.5], [1, 13, 2, 0.6], [1, 15, 2, 0.7]]   # S6: arpeggio in eighths
+
+[[chords.patterns]]
+name = "off the beat"
+energy = [0.45, 0.9]
+bars = 1
+notes = [[1, 3, 2, 0.7], [1, 7, 2, 0.8], [1, 11, 2, 0.7], [1, 15, 2, 0.8]]                 # S6: piano off the beat
+
+[[chords.patterns]]
+name = "on the dembow"
+energy = [0.6, 1.0]
+bars = 1
+notes = [[1, 4, 2, 0.85], [1, 7, 2, 0.75], [1, 12, 2, 0.85], [1, 15, 2, 0.75]]             # S6, S16
+
+[[chords.patterns]]
+name = "stab on the one"
+variant = "classic"
+energy = [0.6, 1.0]
+bars = 1
+notes = [[1, 1, 2, 0.9]]                                                                   # S6: orchestra hit every bar
+
+[hook]
+sounds = ["pluck.festival", "mallet.marimba", "lead.pluck", "keys.piano"]
+octave = [0, 1]               # our judgement
+words = "The song's own tune, cut to phrases of one or two bars with holes between (S1, S6): pluck, marimba or nylon guitar for pop; bright lead, strings or brass for classic; a pitched lead with glide for moombahton (S7); one short synth figure for perreo. A melody with quarter tones goes on a pluck or a lead that takes cents, not on a piano. Answer the singer, never talk over them. Dotted-eighth echo (S6)."
+
+# ---- arrangements (each 150 to 240 s at 95 BPM; all are our judgement unless a source is named) ----
+[[arrangements]]
+name = "song form"
+variant = "pop"
+words = "the song keeps its verses and choruses: a light verse, drums thinned before each chorus, a bare bridge (S3; drums out, the bass held and light), the hook on an instrument in the last chorus"
+sections = [
+  {kind = "intro", bars = 8, energy = 0.45, roles = ["kick", "hats", "percussion", "chords", "lead"]},
+  {kind = "verse", bars = 16, energy = 0.5, roles = ["kick", "snare", "hats", "bass", "voice", "song"]},
+  {kind = "pre", bars = 4, energy = 0.55, roles = ["percussion", "bass", "chords", "voice", "song", "fx"]},
+  {kind = "chorus", bars = 16, energy = 0.8, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "song"]},
+  {kind = "verse", bars = 8, energy = 0.6, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song"]},
+  {kind = "pre", bars = 4, energy = 0.6, roles = ["percussion", "bass", "chords", "voice", "song", "fx"]},
+  {kind = "chorus", bars = 16, energy = 0.9, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "song"]},
+  {kind = "bridge", bars = 4, energy = 0.25, roles = ["bass", "voice", "song", "chords", "texture"]},
+  {kind = "chorus", bars = 8, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "song", "fx"]},
+  {kind = "outro", bars = 8, energy = 0.5, roles = ["kick", "snare", "hats", "percussion"]},
+]
+
+[[arrangements]]
+name = "switching loops"
+variant = "classic"
+words = "eight-bar blocks that swap snare sound and percussion, the chorus first (S1, S4); in the break the drums stop and the bass is held and light"
+sections = [
+  {kind = "intro", bars = 8, energy = 0.4, roles = ["kick", "percussion", "chords", "lead"]},
+  {kind = "chorus", bars = 16, energy = 0.8, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "song"]},
+  {kind = "verse", bars = 16, energy = 0.65, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song"]},
+  {kind = "chorus", bars = 16, energy = 0.85, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "voice", "song", "lead"]},
+  {kind = "verse", bars = 8, energy = 0.7, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song"]},
+  {kind = "break", bars = 4, energy = 0.3, roles = ["bass", "voice", "song", "chords", "fx"]},
+  {kind = "chorus", bars = 16, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "song", "fx"]},
+  {kind = "outro", bars = 8, energy = 0.55, roles = ["kick", "snare", "hats", "percussion"]},
+]
+
+[[arrangements]]
+name = "club edit"
+variant = "perreo"
+words = "for a dance floor: two drops, stops of a beat, sixteen bars of drums at the end for the DJ (S13)"
+sections = [
+  {kind = "intro", bars = 8, energy = 0.55, roles = ["kick", "snare", "hats", "percussion"]},
+  {kind = "chorus", bars = 8, energy = 0.6, roles = ["kick", "snare", "bass", "voice", "song", "chords"]},
+  {kind = "build", bars = 4, energy = 0.7, roles = ["snare", "voice", "fx"]},
+  {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "fx"]},
+  {kind = "verse", bars = 16, energy = 0.65, roles = ["kick", "snare", "hats", "bass", "voice", "song"]},
+  {kind = "build", bars = 4, energy = 0.75, roles = ["snare", "percussion", "voice", "fx"]},
+  {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "fx"]},
+  {kind = "outro", bars = 16, energy = 0.6, roles = ["kick", "snare", "hats", "percussion"]},
+]
+
+[[arrangements]]
+name = "two drops"
+variant = "moombahton"
+words = "at 106 to 112: build, drop on the hook, a breakdown with the voice over a light held bass, a second drop (S7, S8)"
+sections = [
+  {kind = "intro", bars = 8, energy = 0.5, roles = ["kick", "hats", "percussion"]},
+  {kind = "verse", bars = 8, energy = 0.6, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song", "chords"]},
+  {kind = "build", bars = 8, energy = 0.7, roles = ["snare", "bass", "voice", "chords", "fx"]},
+  {kind = "drop", bars = 16, energy = 0.95, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"]},
+  {kind = "break", bars = 8, energy = 0.3, roles = ["bass", "voice", "song", "chords", "texture"]},
+  {kind = "verse", bars = 8, energy = 0.6, roles = ["kick", "snare", "hats", "bass", "voice", "song"]},
+  {kind = "build", bars = 8, energy = 0.75, roles = ["snare", "bass", "voice", "chords", "fx"]},
+  {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "fx"]},
+  {kind = "outro", bars = 8, energy = 0.5, roles = ["kick", "hats", "percussion"]},
+]
+
+# ---- transitions: short ones; reggaeton moves by taking away (S1, S9, S13) ----
+[[transitions]]
+into = "verse"
+fx = ["crash"]
+bars = 1
+words = "a fill in the last bar, a crash on the one (S2)"
+
+[[transitions]]
+into = "pre"
+fx = ["reverse"]
+bars = 1
+words = "kick and snare step out; a reversed cymbal into the one (S9)"
+
+[[transitions]]
+into = "chorus"
+fx = ["silence", "impact", "crash"]
+bars = 0.25
+words = "everything but the voice stops on the last beat, or all but the bass for a bar and back on the first snare (S1)"
+
+[[transitions]]
+into = "build"
+fx = ["riser"]
+bars = 4
+words = "a short rise; the sub is out for the last four bars at most"
+
+[[transitions]]
+into = "drop"
+fx = ["snare_roll", "silence", "impact", "crash"]
+bars = 2
+words = "roll or timbales for two bars, a beat of nothing but the voice, then everything (S13)"
+
+[[transitions]]
+into = "bridge"
+fx = ["downlifter"]
+bars = 1
+words = "the drums stop, the bass holds; the voice and the hook with more hall and a low-pass, then dry again at once (S3)"
+
+[[transitions]]
+into = "break"
+fx = ["downlifter", "crash"]
+bars = 1
+words = "the drums stop on the one"
+
+[[transitions]]
+into = "outro"
+fx = ["crash"]
+bars = 1
+words = "clean drums for the DJ (S13)"
+
+# ---- balance, duck, sends, width, master: none of it heard yet ----
+[balance]             # dB against the kick, K-weighted
+kick = 0
+snare = -2            # S1 it must cut through; S3 a little under the kick
+hats = -14            # S1, S7: hats stay small
+percussion = -10      # S9 under the snare; our judgement
+bass = -1             # S12: bass about 1 LU over the kick
+chords = -10          # our judgement
+lead = -6             # our judgement
+texture = -18         # our judgement
+voice = 2             # S12: voice about 3 LU over the kick; our judgement to take a little less
+song = -8             # our judgement
+fx = -11              # our judgement
+
+[duck.bass]
+depth_db = 4          # S12 says 1 to 3, S13 4 to 6
+beats = 0.3           # S13's 80 to 120 ms release and the hit itself; our judgement
+
+[duck.chords]
+depth_db = 3          # our judgement
+beats = 0.3
+
+[duck.texture]
+depth_db = 3
+beats = 0.3
+
+[duck.song]
+depth_db = 3
+beats = 0.3
+
+[sends.voice]         # our judgement; S12: eighth or dotted-eighth echo and a short room on the voice
+room = -20
+echo = -18
+
+[sends.lead]          # S6: dotted-eighth echo
+hall = -20
+echo = -17
+
+[sends.snare]         # S6: dry drums
+room = -20
+
+[sends.percussion]
+room = -18
+
+[sends.chords]
+hall = -18
+echo = -20
+
+[width]               # S12 mono low end and percussion to the sides; S1 a wider snare; numbers ours
+kick = 0.0
+bass = 0.0
+snare = 0.6
+hats = 0.9
+percussion = 1.2
+chords = 1.2
+lead = 0.9
+texture = 1.4
+voice = 0.6
+song = 1.0
+fx = 1.3
+
+[master]
+lufs = -9.0           # the one aim of every style (standards loudness)
+
+# ---- what each variant changes of the above ----
+[variants.pop]
+tempo = {low = 88, high = 100, usual = 95}           # S5, S2
+
+[variants.classic]
+tempo = {low = 92, high = 100, usual = 96}           # S6: 92 and 98; S5
+balance = {snare = -1, percussion = -9}              # S1 the snare and timbales forward; numbers ours
+master = {lufs = -9.5}                               # our judgement: the older records are quieter
+
+[variants.perreo]
+tempo = {low = 94, high = 103, usual = 98}           # S6: 100 and 103; S13
+balance = {bass = 0, voice = 1, chords = -13}        # S13: sub and kick lead, the voice inside the beat; numbers ours
+duck = {bass = {depth_db = 5, beats = 0.3}}          # S13: 4 to 6 dB
+master = {lufs = -9.0}                               # the one aim of every style (standards loudness)
+
+[variants.moombahton]
+tempo = {low = 106, high = 112, usual = 108}         # S7, S8
+swing = {usual = 0.0, most = 0.08}                   # S7 straight, S8 54%
+balance = {hats = -12, lead = -4}                    # S7: open hats and a loud lead; numbers ours
+duck = {bass = {depth_db = 6, beats = 0.4}}          # S13: 4 to 6 dB; our judgement for this variant
+master = {lufs = -9.0}                               # the one aim of every style (standards loudness)

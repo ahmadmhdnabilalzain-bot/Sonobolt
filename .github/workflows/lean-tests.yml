@@ -24,14 +24,14 @@ env:
   TEST_FILES: tests tools/runpod/test_runpod.py
 
 jobs:
-  # The fast tier in five parts side by side (one job outgrew its 25 minutes, 27 Dec 2026; three parts did, 29 Dec 2026). The root conftest.py deals every
+  # The fast tier in eight parts side by side (one job outgrew its 25 minutes, 27 Dec 2026; three parts did, 29 Dec 2026; five, 1 Jan 2027). The root conftest.py deals every
   # test to exactly one part. Grown past 10 minutes again: add a part to the list and raise the number after the slash.
   shard:
     if: github.event_name == 'pull_request' || github.event_name == 'push'
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -66,7 +66,7 @@ jobs:
       - name: Run lean tests
         env:
           TMPDIR: ${{ runner.temp }}
-          DJAI_TEST_PART: ${{ matrix.part }}/5
+          DJAI_TEST_PART: ${{ matrix.part }}/8
         # Every file under tests/ runs, whatever its name; a new test file cannot be left out.
         run: python -m pytest -q -n auto -m "not slow" --durations=40 $TEST_FILES -p no:cacheprovider -o tmp_path_retention_policy=none --basetemp=${{ runner.temp }}/pytest
       - name: Disk left after tests
@@ -87,9 +87,14 @@ jobs:
           echo "parts: $RESULT"
           test "$RESULT" = success
 
-  # Not required. Everything, slow tests included (real audio renders), plus the browser end-to-end. A failure is a red job.
+  # Not required. Everything, slow tests included (real audio renders), in four parts side by side (one job took 55 to 110 minutes and GitHub
+  # shut its runner down at 73 %, 2 Jan 2027). A failure is a red job.
   test-full:
     if: github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     runs-on: ubuntu-latest
     # 120, not 40: a mirror served FFmpeg at 91 kB/s once (10 Nov 2026) and green suites were cut off.
     timeout-minutes: 120
@@ -125,8 +130,43 @@ jobs:
       - name: Run lean tests
         env:
           TMPDIR: ${{ runner.temp }}
+          DJAI_TEST_PART: ${{ matrix.part }}/4
         # Every file under tests/ runs, whatever its name; a new test file cannot be left out.
         run: python -m pytest -q -n auto --durations=60 $TEST_FILES -p no:cacheprovider -o tmp_path_retention_policy=none --basetemp=${{ runner.temp }}/pytest
+      - name: Disk left after tests
+        if: always()
+        run: df -h / /tmp ${{ runner.temp }}
+
+  # Not required. The browser end-to-end of the full tier, in a job of its own.
+  test-full-e2e:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Free runner disk
+        # Hosted runners fill up mid-suite ("Disk quota exceeded", 8 Nov 2026); drop toolchains we never use.
+        # In the background (the rm took 90 s in the foreground): it finishes while apt and pip run.
+        run: |
+          sudo nohup rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL >/dev/null 2>&1 &
+          df -h /
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Cache FFmpeg packages
+        # The .deb files only (about 69 MB): after the first run apt installs from here instead of the mirror.
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/apt-archives
+          key: apt-ffmpeg-${{ runner.os }}-${{ runner.arch }}-v1
+      - name: Install FFmpeg
+        run: |
+          mkdir -p ~/apt-archives/partial
+          sudo apt-get update -q
+          sudo apt-get install -y -q -o Dir::Cache::Archives="$HOME/apt-archives" ffmpeg rubberband-cli
+          sudo chown -R "$USER" ~/apt-archives
+      - name: Install dependencies
+        run: pip install -c constraints-lean.txt numpy scipy librosa soundfile soxr python-stretch pyloudnorm matplotlib pytest pytest-xdist fastapi uvicorn python-multipart httpx ruff
       - name: Site end to end (real Chromium, fake engine, mail dry-run file; no paid service)
         env:
           PYTHONPATH: src

@@ -46,7 +46,7 @@ markers = [
 ]
 
 [tool.setuptools.package-data]
-djai = ["lean/hear/*.json", "lean/ears/*.json", "lean/genre_rules.json", "lean/structure/*.json", "lean/knowledge/topics/*.toml", "lean/knowledge/examples/*.toml", "lean/knowledge/mentality.md", "lean/knowledge/ways.md", "lean/analysis/bpm_priors.json", "lean/web/static/*", "lean/booth_screen/web/*", "lean/booth/soundbox_files.json", "lean/analysis/wordlists/*.txt", "lean/analysis/wordlists/*.json"]
+djai = ["lean/hear/*.json", "lean/ears/*.json", "lean/genre_rules.json", "lean/structure/*.json", "lean/knowledge/topics/*.toml", "lean/knowledge/examples/*.toml", "lean/knowledge/mentality.md", "lean/knowledge/ways.md", "lean/analysis/bpm_priors.json", "lean/web/static/*", "lean/booth_screen/web/*", "lean/booth/soundbox_files.json", "lean/analysis/wordlists/*.txt", "lean/analysis/wordlists/*.json", "lean/producer/*.json", "lean/producer/*.toml", "lean/producer/styles/*.toml", "lean/producer/examples/*.json"]
 
 [tool.ruff]
 target-version = "py311"
