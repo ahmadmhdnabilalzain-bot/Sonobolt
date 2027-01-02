@@ -511,9 +511,11 @@ def faults(material, plan: dict, bpm: float, style: str = "house") -> dict:
     ``takes``        takes of the singer; ``clicks``: cuts with a click the remix's own check would refuse, ``worst_click`` its
                      spike (the limit is 28)
     ``breaths_cut``  ends of takes inside a breath; ``words_cut``: ends where the singer sings
-    ``placed_ms``    median distance of a take's first syllable from where the plan puts it
+    ``placed_ms``    median distance of a take's first syllable from where the plan puts it (within 50 ms, else the finder
+                     heard another syllable)
     ``grid_ms``      median distance of that syllable from the nearest eighth: in the remix, and in the song itself
-    ``jump_db``      level change between lines that follow within a bar: median, largest, and how many are over 3 dB
+    ``jump_db``      level change between lines that follow within a bar: median, largest, how many are over 3 dB, of how many
+    ``added_db``     how much of that the remix added: the same lines' change in the song taken off; median and largest
 
     The syllable finder and the breath finder miss soft ones; none of this says how it sounds."""
     from .. import file_check
@@ -546,7 +548,7 @@ def faults(material, plan: dict, bpm: float, style: str = "house") -> dict:
         found = [lo + o for o in voice.syllables(sung[lo:min(int(want) + voice._s(0.5), end)])]
         if found:
             got = min(found, key=lambda o: abs(o - want))
-            if abs(got - want) < voice._s(0.12):                                  # else the finder heard another syllable
+            if abs(got - want) < voice._s(0.05):                                  # else the finder heard another syllable
                 placed.append(abs(got - want))
                 here.append(abs((got - out.at(1)) / (new_beat / 2) - round((got - out.at(1)) / (new_beat / 2))) * new_beat / 2)
                 there.append(abs((first - song.beat0) / (beat / 2) - round((first - song.beat0) / (beat / 2))) * beat / 2)
@@ -561,17 +563,21 @@ def faults(material, plan: dict, bpm: float, style: str = "house") -> dict:
         peak = float(piece.max()) if len(piece) else 0.0
         clicks, worst = clicks + (peak > file_check.CLICK_LIMIT), max(worst, peak)
 
-    def level(a: int, b: int) -> float:
-        piece = sung[a:b].mean(axis=1)
-        blocks = voice._blocks(piece, hop)
-        heard = blocks[~voice.hush(sung[a:b], voice.PAUSE_DB)[:len(blocks)]]
+    def level(audio: np.ndarray, a: int, b: int) -> float:
+        blocks = voice._blocks(audio[a:b].mean(axis=1), hop)
+        heard = blocks[~voice.hush(audio[a:b], voice.PAUSE_DB)[:len(blocks)]]
         return 20 * math.log10(float(np.sqrt(np.mean(np.square(heard)))) + 1e-9) if len(heard) else -90.0
 
-    jumps = [abs(level(*two) - level(*one)) for one, two in zip(spans, spans[1:]) if two[0] - one[1] <= 4 * new_beat]
+    new = [level(sung, *span) for span in spans]
+    old = [level(x, int(round(song.at(p["take"][0]))), int(round(song.at(p["take"][1])))) for p in takes]
+    near = [k for k in range(len(spans) - 1) if spans[k + 1][0] - spans[k][1] <= 4 * new_beat]
+    jumps = [abs(new[k + 1] - new[k]) for k in near]
+    added = [abs((new[k + 1] - new[k]) - (old[k + 1] - old[k])) for k in near]
     ms = lambda values: round(1000 * float(np.median(values)) / rate, 1) if values else None
     return {"takes": len(takes), "clicks": int(clicks), "worst_click": round(worst, 1), "breaths_cut": int(inside),
             "words_cut": int(cut_words), "placed_ms": ms(placed), "grid_ms": (ms(here), ms(there)),
-            "jump_db": (round(float(np.median(jumps)), 1), round(max(jumps), 1), sum(j > 3 for j in jumps), len(jumps)) if jumps else None}
+            "jump_db": (round(float(np.median(jumps)), 1), round(max(jumps), 1), sum(j > 3 for j in jumps), len(jumps)) if jumps else None,
+            "added_db": (round(float(np.median(added)), 1), round(max(added), 1)) if added else None}
 
 
 def tool(material, bpm: float = 0, plan: str = "") -> str:

@@ -500,8 +500,12 @@ def _edges(song, part: str, lo: int, hi: int) -> tuple[list[tuple[int, int]], li
 def cut_points(song, part: str = "voice", least: float = 0.5) -> list[float]:
     """The song bars where the singer breathes and a take can begin or end: at least ``least`` beats (an eighth) with
     nothing sung (``PAUSE_DB`` under the loud level: a breath lies under that), each at the bar line, beat, eighth or
-    sixteenth inside it that lies nearest its middle, else at its middle."""
+    sixteenth inside it that lies nearest its middle, else at its middle; never inside a breath, which stays whole."""
     x = _kept(song, part)[0]
+    taken = song.__dict__.setdefault("_producer_breaths", {})
+    if part not in taken:
+        taken[part] = [(s + _s(0.02), e - _s(0.02), s, e) for s, e in breaths(x)]
+    in_breath = lambda at: next((row for row in taken[part] if row[0] < at < row[1]), None)
     hop, beat = _s(0.01), 60.0 * RATE / song.bpm
     out = []
     for a, b in _runs(hush(x, PAUSE_DB)):
@@ -514,8 +518,12 @@ def cut_points(song, part: str = "voice", least: float = 0.5) -> list[float]:
             k = np.arange(np.ceil((first - song.beat0) / step), np.floor((last - song.beat0) / step) + 1)
             if len(k):
                 spots = song.beat0 + k * step
-                at = float(spots[np.argmin(np.abs(spots - middle))])
-                break
+                spots = spots[[in_breath(spot) is None for spot in spots]]
+                if len(spots):
+                    at = float(spots[np.argmin(np.abs(spots - middle))])
+                    break
+        if row := in_breath(at):                              # before it, so that it goes with what it leads into
+            at = row[2] if row[2] >= first else min(row[3], last)
         out.append(round((at - song.beat0) / (4 * beat) + 1, 3))
     return out
 
