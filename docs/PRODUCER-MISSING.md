@@ -47,7 +47,7 @@ remix and the standard disagree, the standard wins. Forms may be taken from a re
 
 ## Where the board stands, 2 January 2027, 12:30 UTC
 
-Parts one to six are on `main` (part six merged 12:27, its long suite running). What came after them goes into part seven (`claude/producer-train7-20270102`).
+Parts one to seven are on `main` (part six finished 13:07; part seven, #538, merged 14:33, its long suite waiting). Part eight closes 15:15. See the newest entry of `HANDOVER.md` for the first paid run and what goes into part nine.
 **Count of the 22 rows: 6 finished (8, 11, 13, 14, 19, 21), 16 with open work; every row has a first version on `main`.**
 "Measured" below means on renders of songs 66, 99 and 100; nobody has listened.
 
