@@ -159,7 +159,7 @@ for _style, (_words, _v, _rec) in K.KICKS.items():
         "tune": _knob(30, 90, _v["tune"], "Hz of the fundamental: the key's root or fifth"),
         "length": _knob(0.12, 1.5, _v["length"], "seconds"),
         "punch": _knob(0, 1, _v["punch"]), "click": _knob(0, 1, _v["click"]), "drive": _knob(0, 1, _v["drive"], "density"),
-        "sustain": _knob(0, 1, 0, "the body held level before it falls"),
+        "sustain": _knob(0, 1, K.SUSTAIN[_style] if _style in K.HELD_ALWAYS else 0, "the body held level before it falls"),
         "harmonics": _knob(0, 1, _v["harmonics"], "body above the note, 100 to 300 Hz"),
         "dip_db": _knob(0, 9, K.DIP_DB.get(_style, 0.0), "taken from 150 to 500 Hz, where the kick crowds a tune"),
         "late_ms": _knob(0, 12, 0, "set late, to line up with the bass (kick_choice says)"),

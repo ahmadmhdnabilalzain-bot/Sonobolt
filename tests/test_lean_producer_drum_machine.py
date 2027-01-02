@@ -307,7 +307,7 @@ def test_a_recorded_beater_stays_out_of_the_upper_middle_where_the_kit_says_so(m
 
     def knock(style):
         s = R.sounds()[f"kit.{style}_kick"]
-        x = s.make([R.Event(0, 0.3, 0, 1.0, 0)], RATE, s.values({"click": 0.0, "drive": 0.0, "harmonics": 0.0}))[:, 0]
+        x = s.make([R.Event(0, 0.3, 0, 1.0, 0)], RATE, s.values({"click": 0.0, "drive": 0.0, "harmonics": 0.0, "sustain": 0.0}))[:, 0]
         return share(x[: int(0.05 * RATE)], 800, 1100)
 
     assert knock("afro") < knock("club") - 6 and knock("house") < knock("club") - 6
