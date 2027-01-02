@@ -213,6 +213,10 @@ the kept render). Both mends changed the score and met every one of their own ma
 full mend traded a brightness fault for `voice_masked` (the engineer's own measure said the singer was not masked): under the
 rule above it would now not be taken. `limiter` still faulted the withdrawn 1 dB of attack.
 
+**The base score (reggaeton draft, 2 January):** `reggaeton_draft(bpm?, variant?)` is listed when
+`producer/reggaeton_draft.py` is there. Its score is kept in `out/base.json`; he is shown bpm, variant, bars, sections, track
+names and master, and hands it in changed with `"on_base": true` (merged as a rehearsal's way is). Tried with a stand-in.
+
 ## Choices made
 - Stateless, one question a call, like the DJ: the client door allows no more.
 - API door: streamed, effort high, adaptive thinking, the brief cached, **no server-side fallback** (DJAI-542: no other model
