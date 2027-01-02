@@ -1,0 +1,90 @@
+"""The singer as a finished remix puts it out (``producer.voice_out``), on made signals."""
+from __future__ import annotations
+
+import shutil
+
+import numpy as np
+import pytest
+from test_lean_producer_voice import R, song, tone
+
+from djai.lean.producer import voice_out
+
+needs_rubberband = pytest.mark.skipif(not shutil.which("rubberband"), reason="the rubberband tool is not here")
+
+
+def _stereo(mono: np.ndarray) -> np.ndarray:
+    return np.stack((mono, mono), 1).astype(np.float32)
+
+
+def _noise(seconds: float, level: float, seed: int = 0) -> np.ndarray:
+    return _stereo(level * np.random.default_rng(seed).standard_normal(int(seconds * R)))
+
+
+def test_the_index_falls_as_the_rest_grows_over_the_voice():
+    voice = _noise(3, 0.1, 1)
+    quiet, even, loud = (voice_out.clarity(voice, voice * g) for g in (10 ** (-20 / 20), 1.0, 10 ** (20 / 20)))
+    assert quiet > 0.98 and abs(even - 0.5) < 0.02 and loud < 0.02
+    assert voice_out.clarity(np.zeros_like(voice), voice) is None
+
+
+def test_louder_s_sounds_are_read_against_the_vowels():
+    vowel = tone(1.0, 220)[:, 0] + 0.5 * tone(1.0, 660)[:, 0]
+    hiss = np.random.default_rng(2).standard_normal(R // 4) * 0.05
+    from scipy.signal import butter, sosfiltfilt
+
+    hiss = sosfiltfilt(butter(4, [5500, 8500], "bandpass", fs=R, output="sos"), hiss)
+    line = lambda g: _stereo(np.concatenate((vowel, g * hiss, vowel)))
+    assert abs(voice_out.sibilance(line(2.0)) - voice_out.sibilance(line(1.0)) - 6.0) < 0.7
+
+
+def test_a_voice_that_starts_or_stops_dead_is_found():
+    x = _stereo(np.concatenate((np.zeros(R // 2), tone(1.0, 300)[:, 0], np.zeros(R // 2))))
+    assert len(voice_out.hard_edges(x)) <= 1                                  # ``tone`` fades its ends
+    y = _stereo(np.concatenate((np.zeros(R // 2), 0.3 * np.sin(2 * np.pi * 300 * np.arange(R) / R + 1.2), np.zeros(R // 2))))
+    found = voice_out.hard_edges(y)
+    assert len(found) == 2 and abs(found[0] - R // 2) < 300 and abs(found[1] - 3 * R // 2) < 300
+
+
+def test_the_worst_places_come_first_and_name_whose_hand_mends_them():
+    def row(bar, **more):
+        return {"remix": [bar, bar + 2], "song": [bar, bar + 2], "clear": 0.7, "was": 0.72, "s_rise": 0.0, "echo": -30.0, "breath": 0,
+                "edge": 0, "phrase": None, **more}
+
+    rows = [row(1), row(3, clear=0.2), row(5, s_rise=4.0), row(7, echo=-6.0), row(9, phrase=False), row(11, breath=2)]
+    found = voice_out.worst(rows)
+    assert [w["what"] for w in found] == ["clear", "breath", "echo"] and found[0]["hand"].startswith("mix")
+    assert voice_out.faults_of(row(1)) == []
+    said = voice_out.table(rows)
+    assert said.startswith("6 lines.") and "1. remix bar 3" in said and "clear 1" in said
+
+
+@needs_rubberband
+def test_a_score_is_measured_line_by_line_and_a_loud_beat_is_named():
+    s = song(bpm=120, bars=12, notes=[(2, 1, 2.0, 262), (2, 3, 1.5, 294), (6, 1, 2.0, 330), (6, 3, 1.5, 262)])
+    s.audio["instrumental"] = _noise(len(s.audio["mix"]) / R, 0.002, 3)[:len(s.audio["mix"])]
+
+    class Material:
+        song = s
+        tunes: dict = {}
+        sections: list = []
+        rate, bpm, bars, parts, cents, groove = R, 120.0, 12, ["voice"], 0, None
+
+        def facts(self):
+            return {"bars": 12, "parts": ["voice"], "tunes": []}
+
+        def take(self, part, a, b, bpm, stretch=1, pitch=0):
+            from djai.lean.producer import voice
+
+            return voice.take(self.song, part, a, b, bpm, stretch, pitch)
+
+    takes = [{"take": [1.75, 4], "at": 5.75}, {"take": [5.75, 8], "at": 9.75}]
+    score = {"bpm": 120, "bars": 16, "sections": [{"name": "v", "kind": "verse", "from": 1, "to": 9, "energy": 0.5},
+                                                 {"name": "d", "kind": "drop", "from": 9, "to": 17, "energy": 1}],
+             "tracks": [{"name": "voice", "part": "voice", "play": takes},
+                        {"name": "kick", "sound": "kick.house", "play": [{"pattern": "X...x...x...x...", "from": 5, "to": 9}]},
+                        {"name": "noise", "sound": "hat.closed", "level": 12, "play": [{"pattern": "x" * 16, "from": 9, "to": 13}]}]}
+    rows = voice_out.measure(score, Material())
+    assert len(rows) >= 2 and all(0 <= r["clear"] <= 1 for r in rows)
+    first, second = rows[0], rows[-1]
+    assert second["clear"] < first["clear"] and second["phrase"] is True and first["phrase"] is None
+    assert voice_out.table(rows).startswith(f"{len(rows)} lines.")
