@@ -520,6 +520,27 @@ def cut_points(song, part: str = "voice", least: float = 0.5) -> list[float]:
     return out
 
 
+BREATH_BEATS = (0.35, 0.25)                  # in a stretch too long for a line, with no usual pause, a shorter breath will do
+
+
+def breaks(song, longest: float) -> list[float]:
+    """``cut_points``, and inside any stretch between two of them with more than ``longest`` bars of singing, its shorter
+    breaths too (``BREATH_BEATS``), none of them inside a timed word: for a singer who hardly stops."""
+    bar = 4 * 60.0 * RATE / song.bpm
+    at = lambda frame: (frame - song.beat0) / bar + 1
+    sung = [(at(a), at(b)) for a, b in _kept(song, "voice")[1]]
+    said = [(at(a), at(b)) for a, b in words(song)]
+    out = cut_points(song)
+    for least in BREATH_BEATS:
+        marks = [min([1.0, *(a for a, _ in sung[:1])]), *out, max([float(song.bars + 1), *(b for _, b in sung[-1:])])]
+        long = [(a, b) for a, b in zip(marks, marks[1:]) if sum(max(min(y, b) - max(x, a), 0) for x, y in sung) > longest]
+        if not long:
+            break
+        out = sorted({*out, *(m for m in cut_points(song, least=least) if any(a + 0.5 < m < b - 0.5 for a, b in long)
+                              and not any(x + 0.02 < m < y - 0.02 for x, y in said))})
+    return out
+
+
 def snap(song, a: float, b: float, part: str = "voice", reach: float = 1.0) -> tuple[float, float]:
     """``(a, b)`` with every end that falls in singing moved to the nearest cut point within ``reach`` bars, so that no
     word is cut. ``ValueError`` when the singing runs through that far: the take is then refused, not bent."""

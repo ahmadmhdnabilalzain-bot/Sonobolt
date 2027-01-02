@@ -118,6 +118,12 @@ def _finish(x: np.ndarray, rate: int) -> np.ndarray:
     return x
 
 
+def _tune(y: np.ndarray, width: float, keep: float) -> np.ndarray:
+    """A lead that carries the tune stays near the middle: its stack's sides are drawn in to ``keep`` at the usual width
+    (0.7), so that a mono speaker loses about 1.5 dB of it at most; the room added after is what stays wide."""
+    return fx.narrow(y, keep * (0.3 + width))
+
+
 def _add(name: str, role: str, words: str, build, params: dict, low: float, high: float) -> None:
     def make(events, rate, values):
         full = {k: float(values.get(k, p.default)) for k, p in params.items()}
@@ -155,7 +161,7 @@ def _club_lead(events, rate, v):
     y = fx.shelf(y, rate, 3500, 4.0)
     y = fx.chorus(y, rate, 0.5 * v["width"])
     y = fx.widen(y, rate, 0.55 * v["width"])
-    return fx.reverb(y, rate, 1.4, -17)
+    return fx.reverb(_tune(y, v["width"], 0.55), rate, 1.4, -17)
 
 
 def _pop_pluck(events, rate, v):
@@ -172,7 +178,7 @@ def _pop_pluck(events, rate, v):
     y = fx.shelf(y, rate, 3000, 5.0)
     y = fx.chorus(y, rate, 0.25 * v["width"])
     y = fx.widen(y, rate, 0.3 * v["width"])
-    return fx.reverb(y, rate, 1.6, -13, predelay_ms=22)
+    return fx.reverb(_tune(y, v["width"], 0.52), rate, 1.6, -13, predelay_ms=22)
 
 
 def _wide_chords(events, rate, v):
@@ -208,8 +214,7 @@ def _khaleeji_lead(events, rate, v):
     y = fx.bell(y, rate, 1800, 3.0, 1.1)
     y = fx.shelf(y, rate, 4500, 3.0)
     y = fx.chorus(y, rate, 0.25 * v["width"], hz=0.9)
-    y = fx.narrow(y, 0.6 + 0.35 * v["width"])
-    return fx.reverb(y, rate, 1.8, -14, predelay_ms=30)
+    return fx.reverb(_tune(y, v["width"], 0.55), rate, 1.8, -14, predelay_ms=30)
 
 
 def _khaleeji_strings(events, rate, v):
@@ -291,7 +296,7 @@ def _sharp_string(events, rate, v):
     y = fx.shelf(y, rate, 5000, 7.0)
     y = fx.chorus(y, rate, 0.45 * v["width"])
     y = fx.widen(y, rate, 0.75 * v["width"])
-    return fx.reverb(y, rate, 2.2, -14, predelay_ms=25)
+    return fx.reverb(_tune(y, v["width"], 0.75), rate, 2.2, -14, predelay_ms=25)
 
 
 _add("lead.club", "lead", "a style choice for club and future rave, never the default for a song with an oriental tune. Festival lead: "

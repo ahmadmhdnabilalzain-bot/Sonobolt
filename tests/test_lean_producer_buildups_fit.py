@@ -1,0 +1,108 @@
+"""The proposer of builds: only those that pass on this song are offered, and the second is not the first again."""
+from types import SimpleNamespace
+
+from djai.lean.producer import agent, buildups as bu, buildups_fit as fit
+
+HAVE = {"voice_line": [17, 19], "tune": "hook", "chords": [[9, "Am"], [13, "F"]], "music_bar": 17}
+
+
+def build(kind, from_bar, not_like=None):
+    return bu.build(kind, from_bar, 8, key="A minor", not_like=not_like, **HAVE)
+
+
+def refuses(*kinds):
+    return lambda built: (False, "the level falls 4.9 dB before the hole") if built["kind"] in kinds else (True, "level swing 2.4 dB")
+
+
+def test_only_kinds_that_pass_are_offered_and_the_rest_are_said_why():
+    offered, left = fit.pick(build, refuses("toms", "snare"), ["toms", "snare", "riff", "swell"], from_bars=(33, 73))
+    assert [o["build"]["kind"] for o in offered] == ["riff", "swell"]
+    assert [kind for kind, _ in left] == ["toms", "snare"] and "4.9 dB" in left[0][1]
+    assert [o["said"] for o in offered] == ["level swing 2.4 dB"] * 2
+
+
+def test_the_second_is_another_kind_with_another_shape_of_the_low_end():
+    offered, _ = fit.pick(build, refuses(), list(bu.KINDS), from_bars=(33, 73))
+    first, second = (o["build"] for o in offered)
+    assert first["kind"] != second["kind"] and bu.need_different(first, second) is None
+    assert (first["from"], second["from"]) == (33, 73)
+
+
+def test_an_earlier_build_s_kind_is_never_offered_again():
+    first = build("riff", 33)
+    offered, _ = fit.pick(build, refuses(), ["riff", "swell", "toms"], from_bars=(73,), not_like=first["ingredients"])
+    assert [o["build"]["kind"] for o in offered] != ["riff"] and offered[0]["build"]["kind"] != "riff"
+    assert bu.need_different(first, offered[0]["build"]) is None
+
+
+def test_when_none_passes_it_says_so_and_offers_nothing():
+    offered, left = fit.pick(build, refuses(*bu.KINDS), ["toms", "riff"], from_bars=(33,))
+    assert offered == [] and len(left) == 2
+    assert "none passes" in fit.said(offered, left)
+
+
+def test_the_words_give_the_call_for_each_offer():
+    offered, left = fit.pick(build, refuses("toms"), ["toms", "riff", "swell"], from_bars=(33, 73))
+    text = fit.said(offered, left, ask={"music_bar": 17, "voice_line": [17, 19], "tune": "hook"})
+    assert 'kind="riff"' in text and "from_bar=33" in text and "from_bar=73" in text and "LEFT OUT" in text and "toms" in text
+    assert "music_bar=17" in text and "not_like" in text and len(text) < agent.TOOL_CHARS
+
+
+def test_the_agent_can_call_it():
+    assert "builds" in agent.TOOLS and "passes" in (agent.TOOLS["builds"].__doc__ or "")
+
+
+def test_of_what_the_checks_say_only_the_faults_are_kept_not_what_is_worth_a_look():
+    text = ("the build at bar 5 is dry: no reverb or delay reaches its growing parts; the level falls 4.6 dB from bar 5, before "
+            "the hole; the beat's lows stop at once in bar 11 instead of leaving step by step.")
+    assert fit.faults(text) == ["the build at bar 5 is dry: no reverb or delay reaches its growing parts"]
+
+
+def test_a_build_is_refused_for_falling_inside_itself_or_standing_too_near_its_drop():
+    assert fit.shape_faults([-20, -20, -21, -22, -21, -20, -19, -27], jump=4.0) == []          # the last bar is the hole
+    said = fit.shape_faults([-20, -20, -24, -21, -21, -20, -19, -27], jump=2.0)
+    assert any("falls 4" in x for x in said) and any("2 dB under its drop" in x for x in said)
+
+
+def test_leaving_kinds_out_does_not_make_the_first_build_the_quiet_one():
+    offered, _ = fit.pick(build, refuses(), list(bu.KINDS), from_bars=(33, 73), not_like=["loop", "held_word"])
+    first, second = (o["build"]["kind"] for o in offered)
+    assert first not in bu.QUIET + ("loop", "held_word") and second in bu.QUIET
+
+
+def test_each_offer_prints_its_own_song_bars():
+    offered, left = fit.pick(build, refuses(), ["toms", "riff"], from_bars=(33, 73))
+    offered[0]["ask"], offered[1]["ask"] = {"music_bar": 17}, {"music_bar": 41}
+    first, second = fit.said(offered, left).split("\n2. ")
+    assert "music_bar=17" in first and "music_bar=41" in second and "music_bar=17" not in second
+
+
+# ---------------------------------------------------------------- the score's own beat
+
+BEAT = [{"name": "kick", "sound": "kick.house", "level": -1, "play": [{"pattern": "X...X...X.x.X...", "from": 25, "to": 33}]},
+        {"name": "hat", "sound": "kit.house_hat", "swing": 0.2, "play": [{"pattern": "..x...x...x...x.", "from": 25, "to": 33}]}]
+
+
+def test_the_trial_remix_plays_the_score_s_own_beat_around_the_build():
+    material = SimpleNamespace(bars=80, parts=["voice", "music"], key="A minor", cents=0.0)
+    built = bu.build("toms", fit.TRIAL, 8, key="A minor", beat=bu.grooves(BEAT, 33), **HAVE)
+    score = fit._sketch(built, material, 17, 124.0, "club", bu.grooves(BEAT, 33))
+    own = {t["sound"]: t for t in score["tracks"] if "sound" in t and t["name"].startswith("sketch ")}
+    assert {"kick.house", "kit.house_hat"} <= set(own) and not any(s.startswith(("kick.punch", "kit.club")) for s in own)
+    assert own["kick.house"]["level"] == -1 and own["kick.house"]["play"][-1]["pattern"] == "X...X...X.x.X..."
+    assert own["kit.house_hat"]["play"][0]["from"] == 1                  # the verse before has its hats, no full beat
+    assert [p["from"] for p in own["kick.house"]["play"]] == [fit.TRIAL + 8]
+
+
+def test_the_beat_is_read_where_the_build_begins_not_where_the_trial_puts_it():
+    later = [{"sound": "kick.house", "play": [{"pattern": "X...............", "from": 1, "to": 9},
+                                              {"pattern": "X...X...X...X...", "from": 25, "to": 33}]}]
+    built = bu.build("toms", 5, 8, key="A minor", beat=bu.grooves(later, 33), **HAVE)
+    kick = next(t for t in built["tracks"] if t["name"].endswith("beat kick"))
+    assert kick["play"][0]["pattern"] == "X...X...X...X..."
+
+
+def test_the_offered_call_says_to_give_the_same_beat_again():
+    offered, left = fit.pick(build, refuses(), ["toms", "riff"], from_bars=(33,))
+    text = fit.said(offered, left, ask={"beat": BEAT, "music_bar": 17})
+    assert "beat=<your drum tracks, as here>" in text and "kick.house" not in text

@@ -56,6 +56,19 @@ def test_even_across_the_range_and_mono_safe(name):
 
 
 @NEEDS
+@pytest.mark.parametrize("name", ["lead.club", "pluck.pop", "lead.khaleeji", "pluck.sharp_string"])
+def test_a_lead_that_carries_the_tune_keeps_to_the_middle(name):
+    """The side signal at least 3 dB under the middle, and about 1.5 dB at most lost in mono."""
+    sound = sound_registry.sounds()[name]
+    y = play(sound.name, [Event(i * 0.4, 0.35, p, 0.8, i) for i, p in enumerate((60, 63, 65, 67, 65, 63, 62, 60))])
+    mid, side = y.mean(axis=1), (y[:, 0] - y[:, 1]) / 2
+    assert 10 * np.log10(np.sum(side ** 2) / np.sum(mid ** 2)) <= -3.0
+    for p in range(int(sound.low) + 2, int(sound.high), 9):
+        one = play(sound.name, [Event(0.0, 0.6, p, 0.8, 0)])
+        assert 10 * np.log10(np.mean(one.mean(axis=1) ** 2) / np.mean(one ** 2)) > -1.7, p
+
+
+@NEEDS
 @pytest.mark.parametrize("name", NAMES)
 def test_in_tune_with_one_voice_a_stack(name, monkeypatch):
     """The stacks are tuned around the note, so one voice each shows where their middle is. Effects are left out and the first
