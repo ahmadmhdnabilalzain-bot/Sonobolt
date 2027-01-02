@@ -169,6 +169,8 @@ class _Build:
         self.own = _own_beat(beat, start) if beat else None
         self.kind, self.start, self.style, self.key, self.music_bar, self.shape = kind, start, style, key, music_bar, shape
         self.drop = start + bars
+        from . import styles                                          # a style that has build rules asks a silent end
+        self.silent = style in styles.names() and bool(styles.style(style).rules.get("build_bars"))
         self.end = self.drop - (1 if bars > 4 or kind in QUIET else 0.5)          # the hole, or the bar of the voice alone
         self.bars, self.effects, self.line, self.tune, self.chords = bars, effects, line, tune, chords
         self.voice_bar = line[0] if line else None
@@ -434,7 +436,7 @@ class _Build:
                            {"notes": notes, "bars": _clip_bars(b, e), "from": b, "to": e},
                            moves={"level": [[b, -14], [e, -4]]})
             elif name == "reverse_hit":
-                self.effect("reverse", name, "swells through the hole into the drop", at=d, level=-4)
+                self.effect("reverse", name, "swells through the hole into the drop", at=d - 0.25 * self.silent, level=-4)
             elif name == "reverse_voice":
                 sound = self.chop("r", self.voice_bar, 1, name)
                 self.track("reverse voice", sound, name, "a word sucked backwards through the hole",
@@ -500,6 +502,8 @@ def build(kind: str | None, from_bar: float, bars: int = 8, style: str = "club",
     made.shelf()
     if kind not in QUIET and made.line and "echo_throw" not in effects:       # the throw on the last word: never left out
         made.throw("beat")
+    if made.silent:
+        made.effect("silence", "beat", "the last beat silent, as the style asks", **{"from": made.drop - 0.25, "to": made.drop})
     return {"kind": kind, "from": from_bar, "to": made.drop, "drop_at": made.drop, "tracks": made.tracks, "fx": made.fx,
             "chops": made.chops, "ingredients": [kind, *effects, f"lows_{shape}"],
             "section_why": "no bass: released remixes take it out before the drop"}
