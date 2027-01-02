@@ -59,8 +59,10 @@ def faults(text: str) -> list[str]:
 
 
 def written(score: dict, built: dict) -> dict:
-    """The trial with the build section's "why" as the producer is told to write it."""
-    return {**score, "sections": [{**s, "why": built["section_why"]} if s["kind"] == "build" else s for s in score["sections"]]}
+    """The trial with the build section's "why" as the producer is told to write it, and a "why" of its own: the style is the
+    producer's choice, and weighing it plans every style's form on the song, minutes a trial."""
+    return {**score, "why": "a trial of one build: its style is not chosen here",
+            "sections": [{**s, "why": built["section_why"]} if s["kind"] == "build" else s for s in score["sections"]]}
 
 
 def ruled(faults_: list, start: float, drop: float) -> list[str]:

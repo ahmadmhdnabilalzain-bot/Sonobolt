@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from djai.lean.producer import agent, buildups as bu, buildups_fit as fit, buildups_judge, checks, render, style_rules
+from djai.lean.producer import agent, buildups as bu, buildups_fit as fit, buildups_judge, checks, render, style_rules, styles
 
 HAVE = {"voice_line": [17, 19], "tune": "hook", "chords": [[9, "Am"], [13, "F"]], "music_bar": 17}
 
@@ -209,3 +209,15 @@ def test_where_the_music_brings_old_drums_and_the_rules_refuse_a_pad_the_build_h
     assert "music_bar" not in driving["ask"] and "chords" not in driving["ask"]
     assert driving["build"]["kind"] not in ("chord_pulse", "swell", *bu.QUIET)
     assert quiet["build"]["kind"] in bu.QUIET and quiet["ask"]["music_bar"] == 17        # its music brought nothing old
+
+
+def test_the_rules_do_not_weigh_the_trial_remix_s_choice_of_style(monkeypatch):
+    # weighing it plans every style's form on the whole song, minutes a trial, and says nothing about a build
+    def planned(material):
+        raise AssertionError("every style's form was planned")
+
+    monkeypatch.setattr(styles, "suits", planned)
+    material = SimpleNamespace(bars=80, parts=["voice"], key="A minor", cents=0.0)
+    built = bu.build("toms", fit.TRIAL, 8, key="A minor", **HAVE)
+    score = fit.written(fit._sketch(built, material, 17, 124.0, "club"), built)
+    assert style_rules._chosen(score, material) == []
