@@ -129,6 +129,28 @@ def test_it_stops_for_room_for_money_for_other_bytes_and_for_a_silent_dj(tmp_pat
         F.approvals(["1=867a439f"])
 
 
+def test_what_a_failed_try_cost_still_counts_when_the_song_is_tried_again(tmp_path):
+    out, paid, tries = tmp_path / "o", [0.0], []
+    out.mkdir()
+
+    def judged(number, *a, **k):
+        paid[0] += 0.4                                     # the DJ is paid, then the build of a repair fails
+        tries.append(number)
+        if len(tries) == 1:
+            raise F.NotBuilt("not built: the build refused")
+        return _judged()(number, *a, **k)
+
+    def run(songs):
+        paid[0] = 0.0                                      # every start is a new process
+        F.go(songs, out, COMMIT, FakeStore(), object(), lambda: paid[0], cap_usd=0.5, most_usd=1.2, least_free=6.0, approved={}, tools={},
+             room=lambda _: 50.0, judged=judged, say=lambda _: None)
+    run([1])
+    run([1])
+    assert F.record_of(out, 1).usd == 0.8
+    with pytest.raises(F.Stop, match="could pass"):        # 0.8 spent: the next song's 0.5 would pass 1.2
+        run([1, 2])
+
+
 def test_exactly_the_owners_bytes_are_finished_by_his_word_and_the_dj_is_not_asked(tmp_path, monkeypatch):
     from djai.lean.song_check import engine, sheet
     mp3 = tmp_path / "a title.mp3"

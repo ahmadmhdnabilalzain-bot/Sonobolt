@@ -483,6 +483,7 @@ def note(out: Path, record: Record) -> None:
 def one(number: int, out: Path, commit: str, store, ask, spent: Callable[[], float], *, cap_usd: float, tools: dict[str, str], approved: dict[int, str], judged: Callable = judge, test: bool = False, ears: Callable[[int], object] | None = None) -> Record:
     """``test``: this song tests the machine; other bytes than the approved end the run."""
     started, paid = time.monotonic(), spent()
+    earlier = record_of(out, number)                 # a try that failed may have paid already: its money stays counted
     work, folder = out / "work" / f"{number:02d}", out / "build" / f"{number:02d}"
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
@@ -515,7 +516,7 @@ def one(number: int, out: Path, commit: str, store, ask, spent: Callable[[], flo
         shutil.rmtree(folder, ignore_errors=True)
     finally:
         shutil.rmtree(work, ignore_errors=True)
-    record.minutes, record.usd = round((time.monotonic() - started) / 60, 1), round(spent() - paid, 4)
+    record.minutes, record.usd = round((time.monotonic() - started) / 60, 1), round((earlier.usd if earlier else 0.0) + spent() - paid, 4)
     wrong = number in approved and record.outcome != ERROR and record.sha256 != approved[number]
     if wrong:
         record.why, record.counts = f"NOT the bytes the owner approved: held; {parted(number, approved[number], report, tools)}", False
