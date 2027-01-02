@@ -139,3 +139,55 @@ def test_a_cut_on_a_words_first_sound_is_not_one_through_singing():
     assert not voice_out.through_singing(quiet, 50 * 441) and not voice_out.through_singing(quiet, 150 * 441)
     assert voice_out.through_singing(quiet, 100 * 441) and not voice_out.through_singing(quiet, 20 * 441)
 
+
+
+def test_a_takes_bad_end_is_counted_against_the_line_it_cuts_and_no_other():
+    s = song(bpm=120, bars=12, notes=[(6, 1, 1.0, 262), (7, 1, 3.0, 294)])
+
+    class Material:
+        song = s
+        tunes: dict = {}
+        sections: list = []
+        rate, bpm, bars, parts, cents, groove = R, 120.0, 12, ["voice"], 0, None
+
+        def facts(self):
+            return {"bars": 12, "parts": ["voice"], "tunes": []}
+
+        def take(self, part, a, b, bpm, stretch=1, pitch=0):
+            from djai.lean.producer import voice
+
+            return voice.take(self.song, part, a, b, bpm, stretch, pitch)
+
+    score = {"bpm": 120, "bars": 16, "sections": [{"name": "d", "kind": "drop", "from": 1, "to": 17, "energy": 1}],
+             "tracks": [{"name": "voice", "part": "voice", "play": [{"take": [5.75, 7.25], "at": 1}]}]}      # ends inside the second note
+    rows = voice_out.measure(score, Material())
+    assert [row["phrase"] for row in rows] == [True, False]
+
+
+def test_a_loop_that_repeats_its_breath_is_no_breath_heard_twice():
+    s = song(bpm=120, bars=12, notes=[(6, 1, 1.0, 262), (6, 3.5, 1.5, 294)])
+    rng = np.random.default_rng(1)
+    at = int(s.at(6) + 1.5 * 0.5 * R)                                                   # a breath between its two notes
+    breath = (0.012 * rng.standard_normal(int(0.25 * R)) * np.hanning(int(0.25 * R))).astype(np.float32)
+    s.audio["vocals"][at:at + len(breath)] += breath[:, None]
+
+    class Material:
+        song = s
+        tunes: dict = {}
+        sections: list = []
+        rate, bpm, bars, parts, cents, groove = R, 120.0, 12, ["voice"], 0, None
+
+        def facts(self):
+            return {"bars": 12, "parts": ["voice"], "tunes": []}
+
+        def take(self, part, a, b, bpm, stretch=1, pitch=0):
+            from djai.lean.producer import voice
+
+            return voice.take(self.song, part, a, b, bpm, stretch, pitch)
+
+    from djai.lean.producer import voice
+
+    assert voice.breaths(voice._kept(s, "voice")[0])                                    # the made breath is read as one
+    score = {"bpm": 120, "bars": 16, "sections": [{"name": "v", "kind": "verse", "from": 1, "to": 17, "energy": 1}],
+             "tracks": [{"name": "voice", "part": "voice", "play": [{"take": [6, 7], "at": 1}, {"take": [6, 7], "at": 2}]}]}
+    assert [row["breath"] for row in voice_out.measure(score, Material())] == [0] * len(voice_out.measure(score, Material()))

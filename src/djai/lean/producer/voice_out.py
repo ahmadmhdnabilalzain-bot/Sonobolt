@@ -239,7 +239,12 @@ def measure(score: dict, material, full=None) -> list[dict]:
     sections = score.get("sections") or []
     drops = [(s["from"], s["to"]) for s in sections if s.get("kind") == "drop"]
     chops = [t for t in score["tracks"] if t["name"] in render_versions.voices(score) and str(t.get("sound", "")).startswith("chop.")]
-    heard_breaths: list[tuple[int, float]] = []                          # (which breath of the song, remix bar)
+    heard_breaths: list[tuple[int, float, float]] = []       # (which breath of the song, remix bar, its take's start)
+    ends: dict = {}                      # of every take played: the start of its first line and the end of its last
+    for row in rows:
+        key = (row["track"], row["at"], tuple(row["take"]))
+        first, last = ends.get(key, row["song"])
+        ends[key] = [min(first, row["song"][0]), max(last, row["song"][1])]
     for row in rows:
         a, b = (full.at(v) for v in row["remix"])
         s, e = (int(round(song.at(v))) for v in row["song"])
@@ -258,17 +263,21 @@ def measure(score: dict, material, full=None) -> list[dict]:
         row["edge"] = sum(a - voice._s(0.05) <= e_ <= b + voice._s(0.05) for e_ in edges)
         cut, twice = 0, 0
         lo, hi = (int(round(song.at(v))) for v in row["take"])
+        first, last = ends[row["track"], row["at"], tuple(row["take"])]
+        # a take has two ends: each is counted against the line that lies at it and no other
+        mine = [edge for edge, here in ((lo, row["song"][0] == first), (hi, row["song"][1] == last)) if here]
         for k, (s0, s1) in enumerate(breaths):
-            cut += sum(s0 + voice._s(0.02) < edge < s1 - voice._s(0.02) for edge in (lo, hi) if abs(edge - s0) < s - lo + voice._s(1))
+            cut += sum(s0 + voice._s(0.02) < edge < s1 - voice._s(0.02) for edge in mine)
             if s - voice._s(0.6) <= s0 < e and lo <= s0 and s1 <= hi:
                 at = row["remix"][0] + (s0 - s) / (4 * 60.0 * RATE / song.bpm)
-                twice += any(k == other and 0.05 < abs(at - when) < 2 for other, when in heard_breaths)
-                heard_breaths.append((k, at))
+                start = row["take"][0]           # a loop played again from the same place repeats its breath on purpose
+                twice += any(k == other and start != theirs and 0.05 < abs(at - when) < 2 for other, when, theirs in heard_breaths)
+                heard_breaths.append((k, at, start))
         row["breath"] = cut + twice
         in_drop = any(d0 <= row["remix"][0] < d1 for d0, d1 in drops)
         row["phrase"] = None
         if in_drop:
-            row["phrase"] = not any(through_singing(quiet, edge) for edge in (lo, hi))
+            row["phrase"] = not any(through_singing(quiet, edge) for edge in mine)
         for key in ("clear", "was"):
             row[key] = None if row[key] is None else round(row[key], 2)
     return rows
