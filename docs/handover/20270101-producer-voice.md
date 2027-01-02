@@ -188,7 +188,8 @@ No listening model orders or judges anything (it failed as a judge); `heard` onl
 **Shapes:** whole then halved (halved only at a pause), straight (sings on 16 bars), call and answer (one sung bar, one
 free, A A B C), every 8 bars, turn (bar 8 of an instrumental drop), pickup (the bar before it), answered by the hook (the
 song's own melody, else a recorded instrument; never a synth), chopped syllables, held word, build (4, 8 or 16 bars, two
-variants). `lower` adds a copy 3 to 5 semitones under. The one-bar shapes follow released remixes
+variants). `lower` adds a copy 3 to 5 semitones under. A one-bar piece starts on a beat (first syllable within 0.12
+beats) or is not used (`on_beat(song, a, b)`, for anyone else who picks cuts). It does not look at drum leftovers. The one-bar shapes follow released remixes
 (`docs/research/producer/BUILDS-AND-DROPS.md` on the production branch).
 
 **First line on the hook or chorus**, six songs (41, 57, 66, 69, 99, 100): 6 of 6 now; 3 of 6 with the first ranking,
@@ -242,16 +243,17 @@ takes of one section, on the rendered voice.
 | 66 B | 74 %, 124 | 0 (4.7) | 0 | 0 | 0.0 / 0.0 | 2.5 | 0 of 14 |
 | 66 C | 70 %, 120 | 0 (4.7) | 0 | 0 | 0.0 / 0.0 | 2.5 | 0 of 14 |
 | 99 A | 100 %, 208 | 0 (2.8) | 0 | 0 | 2.0 / 4.0 | 3.0 | 0 of 14 |
-| 99 B | 76 %, 124 | 0 (3.1) | 0 | 0 | 1.0 / 4.2 | 2.9 | 0 of 10 |
-| 100 A | 100 %, 176 | 0 (4.0) | 0 | 0 | 1.0 / 3.0 | 0.4 | 0 of 10 |
-| 100 B | 81 %, 116 | 0 (2.4) | 0 | 0 | 1.0 / 3.8 | 0.4 | 0 of 9 |
-| 100 C | 72 %, 108 | 0 (2.1) | 0 | 0 | 1.5 / 4.0 | 0.7 | 0 of 7 |
+| 99 B | 76 %, 124 | 0 (2.8) | 0 | 0 | 1.0 / 4.4 | 2.9 | 0 of 10 |
+| 100 A | 100 %, 176 | 0 (4.0) | 0 | 0 | 1.5 / 5.5 | 0.4 | 0 of 10 |
+| 100 B | 81 %, 116 | 0 (2.4) | 0 | 0 | 2.0 / 8.0 | 0.4 | 0 of 9 |
+| 100 C | 71 %, 108 | 0 (2.2) | 0 | 0 | 2.0 / 8.1 | 0.7 | 0 of 7 |
 
 99 has no plan C (it would not be shorter than B). How each is held:
 - **Level:** clip gain on each take, before the chain, from each line's level as it leaves the chain, all lines together
   (at most 6 dB up, any amount down). A line that stays under its section with all 6 dB is left out where 70 % allows.
 - **Breaths:** neither a cut point nor a trimmed line end falls inside a breath.
-- **Timing:** a take whose stretch moved its first syllable by 6 ms or more is set back (13 ms at most).
+- **Timing:** where `take` stretches a voice whole and the engine moves its first syllable by 6 ms or more (26 ms seen on a
+  piece of 100), the take is cut that much over, so it lands on its place. This is in `take`, so every take has it.
 - **Length:** a radio cut that would keep over 82 % drops lines and gives its first build 16 bars (100 B).
 
 **What the share counts:** sung seconds, not lines or words: the share of the singer's sung time in the song that is heard
