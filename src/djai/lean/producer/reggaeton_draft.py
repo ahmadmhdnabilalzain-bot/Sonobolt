@@ -21,6 +21,9 @@ SUNG = ("voice", "lead", "backing")
 DRUMS = ("kick", "snare", "hats", "percussion")
 LUFS = -9.0                 # the loudest 8 bars aimed at; the hits come first (the desk takes only what they bear)
 DRUM_CLIP_DB = -2.0         # what the drum bus may be clipped
+DRUM_DIP = [60, -2.0, 1.4]  # Hz, dB, Q: the kick and the bass pile up at 63 Hz
+BUILD_DB = -1.5             # a build's own parts, so that its drop stands over it
+VOICE_IN_BUILD_DB = -2.0
 LEAD_DB = 6.5               # the plucked figure in the drops, over the style's lead balance
 VOICE_IN_SUNG_DROP_DB = -3.0
 GUITAR_DB = 4.0
@@ -229,13 +232,27 @@ def draft(material, bpm: float | None = None, variant: str | None = None) -> dic
             "snare", first, bars, "reggaeton", material.key, music_bar=music_bar, not_like=used or None, beat=beat,
             chords=buildups.chords_under(material.chords, music_bar, first, bars))
         used += made["ingredients"]
+        for t in made["tracks"]:
+            t["level"] = t.get("level", 0) + BUILD_DB
         tracks.update({t["name"]: t for t in made["tracks"]})
         fx = [f for f in fx if not s["from"] <= f.get("at", f.get("from", -1)) < s["to"]] + made["fx"]
         chops.update(made["chops"])
 
+    # a key syllable of the singer leads into each drop (the checks' step 16), heard through the hole
+    if "stab" in tracks:
+        for s in drops:
+            if s["from"] - 1 >= 1 and any(b["to"] == s["from"] for b in builds):
+                bar = int(s["from"]) - 1
+                tracks["stab"]["play"].append({"hits": [[1, 1, 0.8], [1, 2, 0.8], [1, 3, 0.9], [1, 3.5, 0.9]], "bars": 1,
+                                               "from": bar, "to": bar + 1})
+        for one in fx:
+            if one["kind"] == "silence" and any(abs(one.get("to", 0) - s["from"]) < 0.01 for s in drops):
+                one["but"] = [*(one.get("but") or []), "stab"]
+
     # who is in front in the drops, and a throw of echo into each
     for t in voices:
-        rows = level_rows([(s["from"], s["to"], VOICE_IN_SUNG_DROP_DB if s["job"] == "drop-sung" else 0.0) for s in drops])
+        rows = level_rows([*((s["from"], s["to"], VOICE_IN_BUILD_DB) for s in builds),
+                           *((s["from"], s["to"], VOICE_IN_SUNG_DROP_DB if s["job"] == "drop-sung" else 0.0) for s in drops)])
         if rows:
             echo = [row for s in drops for row in ([s["from"] - 2, -20], [s["from"] - 0.5, -8, "hold"], [s["from"], -20, "hold"])]
             t["moves"] = {"level": rows, "echo": sorted({r[0]: r for r in echo}.values())}
@@ -251,7 +268,8 @@ def draft(material, bpm: float | None = None, variant: str | None = None) -> dic
            "why": "reggaeton was asked for", "sections": said, "chords": chords,
            "tracks": [t for t in tracks.values() if t["play"]], "fx": fx, "bass_line": {"shape": shapes},
            "buses": {"drums": {"tracks": [n for n in drums if tracks[n]["play"]],
-                               "strip": [{"kind": "clip", "drive_db": 0, "ceiling_db": DRUM_CLIP_DB, "relative": True}]}},
+                               "strip": [{"kind": "eq", "bands": [DRUM_DIP]},
+                                         {"kind": "clip", "drive_db": 0, "ceiling_db": DRUM_CLIP_DB, "relative": True}]}},
            "master": {"lufs": LUFS}}
     return {**out, "chops": chops} if chops else out
 
