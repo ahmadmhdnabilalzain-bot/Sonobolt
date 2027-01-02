@@ -247,7 +247,7 @@ def state_of(folder):
     return json.loads((folder / "delivery.json").read_text())["extended"]
 
 
-def test_the_page_is_handed_over_before_the_extended_mix_is_made(tmp_path, song):
+def test_a_page_the_app_serves_is_handed_over_before_the_extended_mix_and_turns_to_ready(tmp_path, song):
     order, studio = [], Stood()
 
     def ready(folder):
@@ -258,13 +258,23 @@ def test_the_page_is_handed_over_before_the_extended_mix_is_made(tmp_path, song)
         assert not (folder / "7_extended.mp3").exists()
 
     studio.longer = lambda s, m: (order.append("extended"), stood_longer(s, m))[1]
-    got = delivery.make(a_run(tmp_path, song), studio=studio, ready=ready)
+    got = delivery.make(a_run(tmp_path, song), studio=studio, ready=ready, served=True, number=21)
     folder = got["folder"]
     assert got["ok"] and order == ["page", "extended"] and got["extended"] == "ready" == state_of(folder), got
     page = (folder / "page.html").read_text(encoding="utf-8")
-    assert 'href="page_extended.html"' in page and "being made" not in page
-    assert (folder / "7_extended.mp3").is_file() and "the extended mix" in (folder / "page_extended.html").read_text(encoding="utf-8")
+    assert 'href="song21-long-version.html"' in page and "being made" not in page
+    assert (folder / "7_extended.mp3").is_file() and "the extended mix" in (folder / "song21-long-version.html").read_text(encoding="utf-8")
     assert "7_extended.mp3" in (folder / "5_key_and_tempo.txt").read_text()
+
+
+def test_a_page_that_is_a_file_is_never_rewritten_and_the_long_version_comes_after(tmp_path, song):
+    seen = []
+    got = delivery.make(a_run(tmp_path, song), studio=Stood(), ready=lambda f: seen.append((f / "page.html").read_bytes()), number=21)
+    folder = got["folder"]
+    assert got["ok"] and got["extended"] == "ready" and (folder / "page.html").read_bytes() == seen[0]
+    page = seen[0].decode()
+    assert "a few minutes after this one" in page and "song21-long-version.html" in page and "being made" not in page
+    assert (folder / "song21-long-version.html").is_file()
 
 
 @pytest.mark.parametrize("longer, why", [("raises", "no memory"), ("silent", "silent"), ("short", "long")])
@@ -276,11 +286,11 @@ def test_an_extended_mix_that_fails_leaves_the_delivery_standing(tmp_path, song,
 
     studio = Stood()
     studio.longer = made
-    got = delivery.make(a_run(tmp_path, song), studio=studio)
+    got = delivery.make(a_run(tmp_path, song), studio=studio, served=True)
     folder = got["folder"]
     assert got["ok"] and got["extended"].startswith("failed") and why in got["extended"] == state_of(folder), got["extended"]
     assert "The extended mix could not be made." in (folder / "page.html").read_text(encoding="utf-8")
-    assert (folder / "1_remix.mp3").is_file() and not (folder / "7_extended.mp3").exists() and not (folder / "page_extended.html").exists()
+    assert (folder / "1_remix.mp3").is_file() and not (folder / "7_extended.mp3").exists() and not (folder / "long-version.html").exists()
 
 
 def test_a_refused_delivery_makes_no_extended_mix(tmp_path, song):

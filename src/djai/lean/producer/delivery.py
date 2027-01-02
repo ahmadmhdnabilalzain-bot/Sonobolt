@@ -817,9 +817,10 @@ def _song_folder(run: Path, given) -> Path:
     return Path(folder)
 
 
-def _follow(folder: Path, score: dict, material, studio, whole_s: float, bar_s: float, number: int | None, key_tempo: str) -> str:
-    """The extended mix, after the page has gone out: "ready", or "failed: why". Whatever happens here the delivery stands, and
-    the page says which of the two it was."""
+def _follow(folder: Path, score: dict, material, studio, whole_s: float, bar_s: float, number: int | None, key_tempo: str,
+            served: bool) -> str:
+    """The extended mix, after the page has gone out: "ready", or "failed: why". Whatever happens here the delivery stands.
+    ``served``: the page is rewritten to say which of the two it was; a page that is a file is left as it was handed over."""
     from . import render_versions
 
     rate, said = material.rate, "failed: stopped before it was made"
@@ -835,7 +836,7 @@ def _follow(folder: Path, score: dict, material, studio, whole_s: float, bar_s: 
         else:
             _mp3(mix, rate, folder / "7_extended.new.mp3")
             (folder / "7_extended.new.mp3").replace(folder / "7_extended.mp3")
-            owner_page.make_extended(folder / "page_extended.html", number=number, sound=mix, rate=rate)
+            owner_page.make_extended(folder / owner_page.long_name(number), number=number, sound=mix, rate=rate)
             with (folder / "5_key_and_tempo.txt").open("a", encoding="utf-8") as listed:
                 listed.write(f"7_extended.mp3  {_clock(len(mix) / rate)}  {key_tempo}\n")
             said = "ready"
@@ -843,18 +844,21 @@ def _follow(folder: Path, score: dict, material, studio, whole_s: float, bar_s: 
         logging.getLogger(__name__).warning("the extended mix failed", exc_info=True)
         said = f"failed: {exc}"
     finally:
-        owner_page.set_extended(folder / "page.html", "ready" if said == "ready" else "failed")
+        if served:
+            owner_page.set_extended(folder / "page.html", "ready" if said == "ready" else "failed", number)
         record = json.loads((folder / "delivery.json").read_text(encoding="utf-8"))
         (folder / "delivery.json").write_text(json.dumps(record | {"extended": said}, indent=1), encoding="utf-8")
     return said
 
 
 def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Studio | None = None, number: int | None = None,
-         ready=None) -> dict:
+         ready=None, served: bool = False) -> dict:
     """``{"ok", "folder", "why", "checks", "extended"}``; see the module. ``checks``: ``{"name", "ok", "text"}``. ``number``: the
     owner's own number of the song, for the page's heading. ``ready``: called with the folder as soon as it holds the page,
     the remix, the instrumental, the melody and the key, to be handed over; the extended mix is made after that, and
-    ``"extended"`` says how it went: "ready" or "failed: why" (the delivery stands either way)."""
+    ``"extended"`` says how it went: "ready" or "failed: why" (the delivery stands either way). ``served``: the app serves the
+    page from the folder, so it has the extended mix's button and is rewritten; else it is a file, which says only what stays
+    true and is never changed."""
     import soundfile as sf
 
     run = Path(run)
@@ -1109,7 +1113,7 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
                                  "remix": (keys["remix"]["key_claimed"], bpm, bool(keys["remix"].get("unsure")))},
                            melody=_plain_melody(recorded, tune, new_track, "singer" in midi_links, drop_melody(score)),
                            places=places(score), singer_words=singer_words, sides=_sides(recorded, part, new_track, along),
-                           words_kept=kept, measured=measured)
+                           words_kept=kept, measured=measured, served=served)
     if instrumental is not None:
         page["instrumental"] = owner_page.make_instrumental(work / "page_instrumental.html", number=number, sound=instrumental, rate=rate)
     (work / "delivery.json").write_text(json.dumps({"song": str(material.song.no), "melody": name, "chorus": window, "keys": keys, "checks": checks, "page": page,
@@ -1121,7 +1125,7 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
     refused.unlink(missing_ok=True)
     if ready:
         ready(folder)
-    extended = _follow(folder, score, material, studio, len(remix) / remix_rate, bar_s, number, after_is)
+    extended = _follow(folder, score, material, studio, len(remix) / remix_rate, bar_s, number, after_is, served)
     return {"ok": True, "folder": folder, "why": [], "checks": checks, "extended": extended, "bar_s": bar_s}
 
 
@@ -1130,9 +1134,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("run", help="a finished run of the producer")
     ap.add_argument("song", nargs="?", help="the song's booth folder, when the run does not say")
     ap.add_argument("--number", type=int, help="the owner's number of the song, for the page's heading")
+    ap.add_argument("--served", action="store_true", help="the app serves the page: it gets the extended mix's button")
     args = ap.parse_args(argv)
     handed = lambda folder: print(f"page ready to hand over: {folder / 'page.html'}", flush=True)    # noqa: E731
-    got = make(args.run, args.song, number=args.number, ready=handed)
+    got = make(args.run, args.song, number=args.number, ready=handed, served=args.served)
     for c in got["checks"]:
         print(f"{'ok    ' if c['ok'] else 'FAILED'} {c['name']}: {c['text']}")
     print(f"written: {got['folder']} (extended mix {got['extended']})" if got["ok"] else "nothing written: " + "; ".join(got["why"]))
