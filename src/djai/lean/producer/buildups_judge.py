@@ -181,9 +181,7 @@ def check_offers(material, out: Path, names: list[str]) -> dict:
             whole = [checks.check(render.render(s, material), s, material) for s in (tried, bare)]
             said = refused(whole[0], whole[1], fit.TRIAL, drop)
             written = scores.check(tried)
-            rules = [x for x in style_rules.faults({**tried, "sections": [
-                {**s, "why": one["build"]["section_why"]} if s["kind"] == "build" else s for s in tried["sections"]]}, material)
-                if "build" in x]
+            rules = fit.ruled(style_rules.faults(fit.written(tried, one["build"]), material), fit.TRIAL, drop)
             rows[style]["offered"].append({"kind": one["build"]["kind"], "said": one["said"], "checks": said, "score": written, "rules": rules})
             print(style, one["build"]["kind"], json.dumps(rows[style]["offered"][-1]), flush=True)
         (out / "offers.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
@@ -195,7 +193,7 @@ def main(argv: list[str] | None = None) -> int:
     ask.add_argument("song")
     ask.add_argument("out", type=Path)
     ask.add_argument("--kinds", default=",".join(buildups.KINDS))
-    ask.add_argument("--style", default="club")
+    ask.add_argument("--style", help="club where left out; with --offers, every style")
     ask.add_argument("--bars", type=int, default=8, choices=buildups.LENGTHS)
     ask.add_argument("--offers", action="store_true", help="run every check over every build the proposer offers, in each style")
     got = ask.parse_args(argv)
@@ -208,9 +206,9 @@ def main(argv: list[str] | None = None) -> int:
         from . import styles
 
         got.out.mkdir(parents=True, exist_ok=True)
-        check_offers(material, got.out, list(styles.names()) if got.style == "club" else got.style.split(","))
+        check_offers(material, got.out, got.style.split(",") if got.style else list(styles.names()))
         return 0
-    got.style = chosen_style(material, got.style)
+    got.style = chosen_style(material, got.style or "club")
     print("style", got.style, flush=True)
     score = render_demo.score_for(material, got.style)
     first = next(s for s in score["sections"] if s["kind"] == "build")

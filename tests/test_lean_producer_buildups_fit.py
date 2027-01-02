@@ -1,7 +1,9 @@
 """The proposer of builds: only those that pass on this song are offered, and the second is not the first again."""
 from types import SimpleNamespace
 
-from djai.lean.producer import agent, buildups as bu, buildups_fit as fit
+import numpy as np
+
+from djai.lean.producer import agent, buildups as bu, buildups_fit as fit, buildups_judge, checks, render, style_rules
 
 HAVE = {"voice_line": [17, 19], "tune": "hook", "chords": [[9, "Am"], [13, "F"]], "music_bar": 17}
 
@@ -154,3 +156,26 @@ def test_the_trial_remix_has_a_drop_long_enough_to_be_the_loudest_eight_bars():
     kick = next(t for t in score["tracks"] if t["name"] == "sketch kick")
     assert kick["play"][-1]["to"] == 21
     assert next(t for t in score["tracks"] if t["name"] == "sketch music")["play"][-1] == {"take": [25, 33], "at": 13}
+
+
+# ---------------------------------------------------------------- the score's own rules
+
+
+def test_what_the_score_s_rules_refuse_in_the_build_s_bars_is_not_offered(monkeypatch):
+    def faults(score, material, line=None):
+        build = next(s for s in score["sections"] if s["kind"] == "build")
+        assert build["why"].startswith("no bass")                       # the rules read the section as the producer writes it
+        wide = any(t["name"] == "b5 wide" for t in score["tracks"])
+        return ["the score has no outro"] + (["track 'b5 wide' plays in 'build' (bars 5 to 13): new chords only in drops"] if wide else [])
+
+    done = SimpleNamespace(mix=np.full((44100 * 60, 2), 0.1), rate=44100, at=lambda bar: 0)
+    monkeypatch.setattr(render, "render", lambda score, material, bars=None: done)
+    monkeypatch.setattr(checks, "check", lambda d, score, material, only=None: [SimpleNamespace(name=n, state="ok", bar=None, text="")
+                                                                               for n in only])
+    monkeypatch.setattr(buildups_judge, "figures", lambda *a, **k: {"level_span_db": 1, "bass_under_drop_db": 20, "drop_jump_db": 5})
+    monkeypatch.setattr(style_rules, "bass_line", lambda m: None)
+    monkeypatch.setattr(style_rules, "faults", faults)
+    material = SimpleNamespace(bars=80, bpm=124.0, parts=["voice"], key="A minor", cents=0.0, tunes={}, chords=[[1, "Am"]])
+    offered, left, _ = fit.offers(material, 33, 17, 73, voice_line=[17, 19], style="club")
+    assert len(offered) == 2 and "widen_then_alone" not in [o["build"]["kind"] for o in offered]
+    assert "new chords only in drops" in dict(left)["widen_then_alone"] and "no outro" not in str(left)

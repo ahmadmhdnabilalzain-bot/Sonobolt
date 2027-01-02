@@ -57,6 +57,16 @@ def faults(text: str) -> list[str]:
     return [x for x in body.split("; ") if x and not x.startswith("the level falls") and "lows" not in x]
 
 
+def written(score: dict, built: dict) -> dict:
+    """The trial with the build section's "why" as the producer is told to write it."""
+    return {**score, "sections": [{**s, "why": built["section_why"]} if s["kind"] == "build" else s for s in score["sections"]]}
+
+
+def ruled(faults_: list, start: float, drop: float) -> list[str]:
+    """Of the faults of the score's style rules, those on the build: its tracks or its bars."""
+    return [x for x in faults_ if f"b{start:g} " in x or f"(bars {start:g} to {drop:g})" in x]
+
+
 def brought(lines: list, start: float, drop: float) -> list[str]:
     """Of the lines on old drums in the takes, the faults in the build's own bars."""
     return [f"{x.name}: {x.text.split(' Measured')[0]}" for x in lines if x.state == "fault"
@@ -135,7 +145,7 @@ def offers(material, first: float, music_bar: float, second: float = 0, bars: in
            tune: str = "hook", style: str = "club", bpm: float = 0, not_like: list | None = None, second_music_bar: float = 0,
            second_voice_line: list | None = None, beat: list | None = None) -> tuple[list, list, dict]:
     """``(offered, left out, trial)`` for ``tool``: ``trial(one)`` is the short remix an offer was tried in, as a score."""
-    from . import buildups_judge, checks, render      # deferred: slow
+    from . import buildups_judge, checks, render, style_rules      # deferred: slow
 
     bpm = float(bpm or round(material.bpm))
     style = style if brief.optional("styles") and style in brief.optional("styles").names() else "club"
@@ -165,6 +175,8 @@ def offers(material, first: float, music_bar: float, second: float = 0, bars: in
         tried = build(built["kind"], TRIAL, not_like=built["not_like"] or None, at=built["from"], bare=built.get("bare", False))
         return tried, _sketch(tried, material, where[built["from"]][0], bpm, style, laid[built["from"]])
 
+    bass = style_rules.bass_line(material)
+
     def judge(built):
         tried, score = trial(built)
         done = render.render(score, material, bars=(1, tried["drop_at"] + 4))
@@ -175,6 +187,7 @@ def offers(material, first: float, music_bar: float, second: float = 0, bars: in
         levels = [10 * np.log10(np.mean(done.mix[start + k * bar:start + (k + 1) * bar] ** 2) + 1e-12) for k in range(bars)]
         wrong = (faults(line.text) if line.state != "ok" else []) + shape_faults(levels, found["drop_jump_db"])
         wrong += brought(checks.check(done, score, material, only=_TAKES), TRIAL, tried["drop_at"])
+        wrong += ruled(style_rules.faults(written(score, tried), material, line=bass), TRIAL, tried["drop_at"])
         if wrong:
             return False, "; ".join(wrong)
         return True, (f"level swing {found['level_span_db']} dB, bass {found['bass_under_drop_db']} dB under the drop's, step into "
