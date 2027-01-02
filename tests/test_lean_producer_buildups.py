@@ -544,3 +544,10 @@ def test_a_third_build_may_take_the_low_end_as_an_earlier_one_did_but_not_its_ki
     assert bu.need_different(first, third) is None and bu.need_different(second, third) is None
     assert bu.need_different(first, bu.build("toms", 73, 8, later=True, **MATERIAL))
     assert "low end" in bu.need_different(first, bu.build("riff", 73, 8, lows="early", **MATERIAL))
+
+
+def test_the_wide_rising_instruments_are_held_narrow_enough_for_mono():
+    """Measured on a render: at their own width the pitched riser lost 1.2 dB and the swell 2.2 dB of a third octave."""
+    swell = next(t for t in made("swell")["tracks"] if t["name"].endswith("swell"))
+    tone = next(t for t in made("hand_drums")["tracks"] if t["name"].endswith("riser tone"))
+    assert max(p[1] for p in swell["moves"]["width"]) <= 0.6 and max(p[1] for p in tone["moves"]["width"]) <= 0.7
