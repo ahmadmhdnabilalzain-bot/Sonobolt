@@ -231,3 +231,10 @@ def test_a_faint_tail_is_no_sung_bar():
     voice[bar:] *= 10 ** (-23 / 20)                               # one sung bar, then only its tail
     singer = cb._Singer(voice, holed(), 124.0, RATE)
     assert len(singer.bars) == 1
+
+
+def test_the_finished_singer_is_read_when_his_stem_is_given(stub, monkeypatch):
+    play, _ = stub
+    monkeypatch.setattr(cb._Singer, "allows", ALLOWS)
+    clear = lambda **more: cb.choose(score(), Song(), DROP, {"kick": holed(), "voice": sung()}, mix=holed() + sung(), play=play, **more)
+    assert clear(singer_heard=sung(0.5))["clear"][0] < clear()["clear"][0]      # a quieter singer than his tracks say

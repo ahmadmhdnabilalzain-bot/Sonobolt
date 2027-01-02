@@ -67,6 +67,7 @@ SINGING = {"kind": "dynamic_eq", "shape": "band", "hz": 100, "top_hz": 8000, "ra
            "threshold_db": -30.0, "attack_ms": 5, "release_ms": 120}
 LOW_PASS_HZ = 1500
 CLEAR_LOSS, CLEAR_LEAST = 0.03, 0.50      # ``voice_out.clarity`` with the part against without it
+CLEAR_MARGIN = 0.01                        # held back for the estimate: the finished mix lost a little more than it said
 UNDER_SINGER_DB, SINGER_HZ = 4.0, (300.0, 4000.0)  # and in every sung bar the part lies this far under him there
 SUNG_DB = 15.0                     # a bar is sung where he sounds within this of his loudest bar
 
@@ -146,7 +147,7 @@ class _Singer:
         self.without = voice_out.clarity(singer, rest)
         self.least = None
         if self.without is not None:                    # never more than the loss, and not from over the least to under it
-            self.least = self.without - CLEAR_LOSS
+            self.least = self.without - (CLEAR_LOSS - CLEAR_MARGIN)
             self.least = max(self.least, CLEAR_LEAST) if self.without >= CLEAR_LEAST else self.least
 
     def clarity(self, added) -> float | None:
@@ -254,7 +255,8 @@ def _candidates(score: dict, material, number: int) -> list[str]:
     return real[:RECORDED_TRIED] + ours[:MADE_TRIED]
 
 
-def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, mix=None, play=None, like: tuple | None = None) -> dict:
+def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, mix=None, play=None, like: tuple | None = None,
+           singer_heard=None) -> dict:
     """The answer for one drop: ``{"drop", "from", "to", "leader", "hole_db", "hole_after_db", "tone", "tone_after",
     "sound", "register", "voicing", "level", "add": track or None, "move": {"track", "level_db"} or None, "key", "clear",
     "say"}``. ``clear``: where somebody sings, ``(without the part, with it)``.
@@ -262,7 +264,9 @@ def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, 
     the hole is read there, as the gate reads it (the master moves it by several dB), and a part is laid over it at the gain
     the parts were given. ``play(track, companions)``: the part's audio in the drop (rendered when not given, all of a drop's candidates in one
     render). ``like``:
-    ``(sound, register)`` the remix already has in another drop, tried first and kept where it does as well."""
+    ``(sound, register)`` the remix already has in another drop, tried first and kept where it does as well.
+    ``singer_heard``: the singer over the drop as the finished mix has him (a stem of it); without it his tracks at the mix's
+    gain, which read him clearer than he comes out (song 123: 0.70 for 0.60)."""
     name = str(drop.get("name") or drop.get("kind"))
     answer = {"drop": name, "from": drop["from"], "to": drop["to"], "leader": None, "hole_db": None, "hole_after_db": None,
               "tone": None, "tone_after": None, "sound": None, "register": None, "voicing": None, "level": None,
@@ -298,7 +302,11 @@ def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, 
     voice = max(groups.get("voice", []), key=lambda n: float(np.mean(audio[n] ** 2)), default=None)
     singer = None
     if voice:                                           # the singer as the finished mix has him
-        sung = sum(audio[n] for n in groups["voice"]) * gained
+        if singer_heard is None:
+            sung = sum(audio[n] for n in groups["voice"]) * gained
+        else:
+            sung = lead_level._both(singer_heard)[:len(base)]
+            sung = np.pad(sung, ((0, len(base) - len(sung)), (0, 0)))
         singer = _Singer(sung, base - sung, float(score.get("bpm") or 124.0), rate)
         singer = singer if singer.without is not None else None
 
@@ -438,6 +446,16 @@ def _giving_way(score: dict, track: dict, voice: str) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------ over a remix
+def _stem_of_singer(score: dict, rendered, material, drop: dict) -> np.ndarray | None:
+    """The singer alone over the drop at the finished mix's levels; None where nobody is there to play or the render did
+    not say its levels (then ``choose`` reads his tracks)."""
+    voices = frozenset(t["name"] for t in score.get("tracks") or [] if lead_level._group(t) == "voice" and t["name"] in rendered.tracks)
+    said = (getattr(rendered, "report", None) or {}).get("master")
+    if not voices or said is None or material is None:
+        return None
+    from .render import Stem, render     # the renderer imports much
+
+    return render(score, material, (drop["from"], drop["to"]), stem=Stem(voices, said, False)).mix
 def for_render(score: dict, rendered, material=None, *, play=None, like: tuple | None = None) -> list[dict]:
     """One answer per drop of a finished render. ``like``: ``(sound, register)`` of a drop read before, by itself."""
     out = []
@@ -446,7 +464,8 @@ def for_render(score: dict, rendered, material=None, *, play=None, like: tuple |
             continue
         drop = next(s for s in score["sections"] if s["kind"] == "drop" and (s.get("name") or s["kind"]) == name)
         parts = {n: x[a:b] for n, x in rendered.tracks.items()}
-        out.append(choose(score, material, drop, parts, rendered.rate, mix=rendered.mix[a:b], play=play, like=like))
+        out.append(choose(score, material, drop, parts, rendered.rate, mix=rendered.mix[a:b], play=play, like=like,
+                          singer_heard=_stem_of_singer(score, rendered, material, drop)))
         if like is None and out[-1]["add"]:
             like = (out[-1]["sound"], out[-1]["register"])
     return out
