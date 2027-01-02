@@ -1007,3 +1007,29 @@ def test_bars_under_a_beat_of_ours_are_not_read_unless_the_songs_own_drums_play_
     report["groove"] = {"beat_under": {"runs": [{"bars": [0, 9], "source": "made", "own_drums_bars": [8, 9]}]}}
     line = _named(sheets.of_build(report).lines)["uneven_by_us"]
     assert [number for number, *_ in seen] == list(range(9, 17)) and "8 bars not read (a beat of ours lies there" in line.says, line
+
+
+def _moves(off=(), read=8, unknown=()):
+    return {"verdict": "fault" if off else "ok" if read else "not known", "off": list(off), "read": read, "unknown": list(unknown)}
+
+
+def _move(song_bar, around=()):
+    return {"song_bar": song_bar, "map_ms": -197.5, "hits_ms": -47.8, "around": list(around)}
+
+
+@pytest.mark.parametrize("found, state, words, bars", [
+    (_moves([_move(11, [12])]), "fault", "the line that begins song bar 11 (bar 11 of the file) by -198 ms, the drummer -48 ms, around it song bars 12", (11,)),
+    (_moves([_move(20)]), "ok", "not heard in this file: song bar 20", ()),
+    (_moves(), "ok", "8 bar lines read", ()),
+    (_moves(read=0, unknown=[1, 2]), "unsure", "not known: no bar line could be read", ()),
+])
+def test_a_bar_line_the_map_moves_is_its_own_line(tmp_path, monkeypatch, found, state, words, bars):
+    seen = []
+    monkeypatch.setattr(sheets.uneven, "moves", lambda drums, rate, clock: seen.append(len(clock)) or found)
+    monkeypatch.setattr(sheets.uneven, "read", lambda source, drums, file, rate, places: _uneven_found())
+    line = _named(sheets.of_build(_with_the_recording(tmp_path)).lines)["map_moves"]
+    assert (line.state, line.bars, seen) == (state, bars, [17]) and words in line.says, line
+
+
+def test_without_the_recordings_drums_no_move_is_measured(tmp_path):
+    assert _named(sheets.of_build(_file(tmp_path)).lines)["map_moves"].state == sheets.MISSING
