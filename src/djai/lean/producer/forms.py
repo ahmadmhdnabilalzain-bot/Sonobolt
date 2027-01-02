@@ -377,6 +377,8 @@ class _Song:
         self.pieces = [b for b in dict.fromkeys([*(x["bar"] for x in loops),
                                                  *(math.floor(a) + k for a, z in self.chorus for k in range(max(1, int(z - a)))),
                                                  *(math.floor(a) for a, _ in self.phrases)]) if 1 <= b <= self.bars and self.on_beat(b)]
+        # one that begins and ends between words comes before a stronger one that cuts a word each time it comes back
+        self.pieces.sort(key=lambda b: not (self.clean(b, "starts") and self.clean(b + 1, "ends")))
         self.loop = self.pieces[0] if self.pieces else None
         self.breaths: list[float] = []
         self.pauses: list[float] = []           # every place where nothing is heard: where a take may begin or end
@@ -668,8 +670,10 @@ def _inside(takes: list[dict], bars: int) -> list[dict]:
     for t in takes:
         (a, b), at = t["take"], t["at"]
         x, y = max(a, 1), min(b, bars + 1)
-        if y - x > 1e-6:
-            out.append(t if (x, y) == (a, b) else _take(t["part"], x, y, at + x - a))
+        if (x, y) == (a, b):
+            out.append(t)
+        elif y - x >= 0.5:                      # less than half a bar left of a cut take is a sliver of nothing sung
+            out.append(_take(t["part"], x, y, at + x - a))
     return out
 
 

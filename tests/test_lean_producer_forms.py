@@ -862,7 +862,7 @@ def test_no_take_begins_before_the_song_s_first_bar_so_the_count_is_what_a_score
     assert takes and min(a for _, (a, _), _ in takes) >= 1
 
 
-def beats(monkeypatch, on):
+def beats(monkeypatch, on, edges=lambda song_, part, lo, hi: ([], [], False)):
     """A read song whose singer starts on a beat only in the bars ``on``."""
     from djai.lean.producer import voice, voice_loops, voice_plan
 
@@ -871,8 +871,9 @@ def beats(monkeypatch, on):
     monkeypatch.setattr(forms, "_first_heard", lambda song_: 1.0)
     monkeypatch.setattr(voice_plan, "song_lines", lambda song_: [{"no": 1, "same_as": None, "from": 9.0, "to": 11.0}])
     monkeypatch.setattr(voice_loops, "on_beat", lambda song_, a, b: int(a) in on)
+    monkeypatch.setattr(voice, "_edges", edges)
     material = song()
-    material.song = SimpleNamespace(audio={"vocals": None})
+    material.song = SimpleNamespace(audio={"vocals": None}, at=lambda bar: int(bar * 1000))
     material.loops = [{"bar": bar, "bars": 1, "strength": strength, "state": "sure", "where": [bar]}
                       for bar, strength in ((25, 0.9), (41, 0.5), (57, 0.4))]
     return forms._Song(material)
@@ -1023,6 +1024,21 @@ def test_a_form_opens_on_the_hook_and_drops_16_to_24_bars_after_the_way_in(kind)
     assert jobs[:3] == ["mix-in", "hook", "build"] and "verse" not in jobs[:first] and "verse" in jobs[first:]
     assert voices(plan, "hook") and all(25 <= t["take"][0] < 33 or 73 <= t["take"][0] < 81 for t in voices(plan, "hook"))
     assert HOOK_FIRST in styles.style("club").forms
+
+
+def test_a_chop_that_cuts_no_word_comes_before_a_stronger_one_that_does(monkeypatch):
+    """Song 41's best loop starts inside a word and ends in a held note: chopped, it did so fourteen times."""
+    cut = lambda song_, part, lo, hi: ([], ["take starts inside a word"] if lo == 25000 else
+                                       ["take ends inside a note"] if hi == 42000 else [], False)
+    made = beats(monkeypatch, {25, 41, 57}, cut)
+    assert made.loop == 57 and made.pieces[:1] == [57] and set(made.pieces) >= {25, 41}      # the others still answer
+
+
+def test_what_is_left_of_a_pickup_cut_at_bar_1_is_taken_only_where_it_is_half_a_bar():
+    """Song 41: 0.36 of a bar was left of a pickup and brought up until heard: the separator's noise."""
+    assert forms._inside([forms._take("voice", 0.125, 1.356, 17.0)], 80) == []
+    assert forms._inside([forms._take("voice", 0.125, 3, 17.0)], 80) == [forms._take("voice", 1, 3, 17.875)]
+    assert forms._inside([forms._take("voice", 5, 5.125, 17.0)], 80)           # a stutter is meant to be short
 
 
 def test_no_singing_a_plan_may_take_runs_past_the_end_of_the_song(monkeypatch):
