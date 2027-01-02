@@ -172,7 +172,7 @@ short). The two builds unlike, passes.
 
 ## From the frozen commit `1eb49141` (the draft tool, nothing by hand)
 
-Draft: `draft-66-1eb49141.json`. Form "verses held back" (the draft's own first choice), 156 bars at 126.5 BPM.
+Draft: `draft-66-1eb49141.json` (not kept in the tree: no full score of a store song in docs). Form "verses held back" (the draft's own first choice), 156 bars at 126.5 BPM.
 
 | | |
 | --- | --- |

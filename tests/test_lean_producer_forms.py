@@ -154,7 +154,7 @@ def test_a_section_that_plays_the_song_says_which_bars_of_it():
                 continue
             voice = [(t["take"], t["at"]) for t in s["takes"] if t["part"] == "voice"]
             under = [(t["take"], t["at"]) for t in s["takes"] if t["part"] == "melody"]
-            assert under and (s["voice"] == "loop" or all(x in under for x in voice)), (name, s["name"], s["takes"])
+            assert under and (s["voice"] in ("loop", "chops") or all(x in under for x in voice)), (name, s["name"], s["takes"])
 
 
 def test_takes_end_at_breaths_where_the_voice_can_be_read(monkeypatch):
@@ -926,6 +926,85 @@ def test_the_list_of_forms_says_which_of_them_cannot_hold_this_song(monkeypatch)
     mine = listed[listed.index('"short and contrasted"'):]
     assert "NOT FOR THIS SONG" in mine.split('\n- "')[0] and "33%" in mine.split('\n- "')[0]
     assert listed.count("NOT FOR THIS SONG") == 1 and "THE FORMS" in forms.tool(None)
+
+
+def every_form():
+    from djai.lean.producer import styles
+
+    return [*forms.names(), *(f"{style}: {a.name}" for style in styles.names() for a in styles.style(style).arrangements)]
+
+
+def who_leads(kind: str):
+    """A made song whose hook is played, sung only (no played figure), or not read at all."""
+    material = song(played=kind == "played")
+    if kind == "sung":
+        material.tunes = {"hook": SimpleNamespace(part="voice", bars=4, where=[27, 75], from_=27)}
+        material.tunes["sung"] = material.tunes["hook"]
+    if kind == "none":
+        material.tunes = {}
+    return material
+
+
+@pytest.mark.parametrize("kind", ["played", "sung", "none"])
+def test_no_form_of_any_style_holds_a_drop_in_which_nothing_leads(kind):
+    """Song 66's tool-only remix had three drops with no lead and no hook: the checks take a lead instrument, the hook's
+    recording or the singer's own hook, and a chop of another bar is none of them."""
+    for name in every_form():
+        material = who_leads(kind)
+        plan = forms.plan(name, material, measure=False)
+        for s in plan["sections"]:
+            if s["kind"] != "drop":
+                continue
+            recorded = "lead" in s["plays"] and any(t["part"] == "melody" for t in s["takes"])
+            sung = kind == "sung" and any(t["part"] == "voice" and max(min(t["take"][1], w + 4) - max(t["take"][0], w) for w in (27, 75)) >= 2
+                                          for t in s["takes"])
+            lines = s["voice"] in ("verses", "more", "hook-lines", "every-second") and any(t["part"] == "voice" for t in s["takes"])
+            assert s["leads"] and (recorded or sung or lines or "lead" in s["plays"]), (name, s["name"], s["plays"], s["takes"])
+            assert ("recorded hook" in s["leads"]) == recorded and ("singer's hook" in s["leads"]) == (sung and not recorded), (name, s)
+
+
+def unled(section) -> list[tuple[float, float]]:
+    """The stretches of a drop, before its last bar, that no take leads: the singer, or the hook's recording as the lead."""
+    first, end = section["from"], section["to"] - 1
+    spans = sorted((t["at"], t["at"] + t["take"][1] - t["take"][0]) for t in section["takes"]
+                   if t["part"] == "voice" or "lead" in section["plays"])
+    out, free = [], first
+    for a, b in [*spans, (end, end)]:
+        if min(a, end) - free > (0.07 if free <= first + 1e-9 else 1.01):
+            out.append((free, min(a, end)))
+        free = max(free, b)
+    return out if spans else [(first, end)] if end > first else []
+
+
+@pytest.mark.parametrize("kind", ["played", "sung", "none"])
+def test_every_drop_is_led_from_its_first_beat_and_goes_one_bar_at_most_without_a_lead(kind):
+    """The lead's order: a drop that waits for its lead is heard as a hole. A pick-up may come in before the drop."""
+    for name in every_form():
+        plan = forms.plan(name, who_leads(kind), measure=False)
+        for s in plan["sections"]:
+            if s["kind"] != "drop":
+                continue
+            holes = unled(s)
+            if kind == "none":                          # no hook to take: the lead instrument answers where nothing sings
+                assert not holes or "lead" in s["plays"], (name, s["name"], holes)
+            else:
+                assert not holes, (name, s["name"], holes, s["takes"])
+
+
+@pytest.mark.parametrize("kind", ["played", "sung"])
+def test_a_drop_of_chops_has_the_song_s_own_music_under_it(kind):
+    """The lead's order: chops, kick and bass alone left a hole at 400 to 1000 Hz (the chord part is the form's "chords")."""
+    seen = 0
+    for name in every_form():
+        plan = forms.plan(name, who_leads(kind), measure=False)
+        for s in plan["sections"]:
+            if s["kind"] != "drop" or s["voice"] not in ("chops", "loop"):
+                continue
+            seen += 1
+            under = [t for t in s["takes"] if t["part"] == "melody"]
+            assert under, (name, s["name"], s["takes"])
+            assert sum(t["take"][1] - t["take"][0] for t in under) >= s["to"] - s["from"] - 1, (name, s["name"], under)
+    assert seen
 
 
 def test_no_singing_a_plan_may_take_runs_past_the_end_of_the_song(monkeypatch):

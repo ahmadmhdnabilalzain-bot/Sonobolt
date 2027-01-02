@@ -704,7 +704,7 @@ song = 1.0
 fx = 1.3
 
 [master]
-lufs = -8.5           # S15 -8 to -10, S12 -8 to -6; quoted, not measured here
+lufs = -9.0           # the one aim of every style (standards loudness)
 
 # ---- what each variant changes of the above ----
 [variants.pop]
@@ -719,11 +719,11 @@ master = {lufs = -9.5}                               # our judgement: the older 
 tempo = {low = 94, high = 103, usual = 98}           # S6: 100 and 103; S13
 balance = {bass = 0, voice = 1, chords = -13}        # S13: sub and kick lead, the voice inside the beat; numbers ours
 duck = {bass = {depth_db = 5, beats = 0.3}}          # S13: 4 to 6 dB
-master = {lufs = -8.0}                               # S12, S15: the loud end
+master = {lufs = -9.0}                               # the one aim of every style (standards loudness)
 
 [variants.moombahton]
 tempo = {low = 106, high = 112, usual = 108}         # S7, S8
 swing = {usual = 0.0, most = 0.08}                   # S7 straight, S8 54%
 balance = {hats = -12, lead = -4}                    # S7: open hats and a loud lead; numbers ours
 duck = {bass = {depth_db = 6, beats = 0.4}}          # S13: 4 to 6 dB; our judgement for this variant
-master = {lufs = -8.0}                               # our judgement
+master = {lufs = -9.0}                               # the one aim of every style (standards loudness)

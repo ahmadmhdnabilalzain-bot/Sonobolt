@@ -51,7 +51,7 @@ LEADS = {
     "afro_house": ("zither.qanun", "strings.violin", "mallet.marimba", "mallet.made_marimba", "mallet.kalimba",
                    "mallet.made_kalimba", "wind.flute", "lead.flute"),
     "amapiano": ("wind.flute", "lead.flute", "reed.sax", "pluck.pop", "keys.piano", "zither.tranh", "synth.pipe_airy"),
-    "house": ("keys.house_piano", "pluck.pop", "keys.organ_stab", "zither.tranh", "reed.sax", "strings.violin"),
+    "house": ("keys.house_piano", "pluck.pop", "zither.tranh", "reed.sax", "strings.violin"),      # a stab stands still as a lead
     "reggaeton": ("pluck.pop", "pluck.sharp_string", "synth.pluck_bright", "keys.piano", "guitar.nylon", "reed.sax"),
     "future_rave": ("lead.rave", "lead.club", "synth.pluck_bright", "synth.reed_loud", "pluck.sharp_string", "pluck.pop"),
 }
@@ -156,19 +156,25 @@ def _fitting(names: tuple, of: Card, job: str) -> list[str]:
     return out
 
 
+def _mono(sound) -> float:
+    """What a lead's mono figure counts for: whole (within 1 dB) 1, nearly (within 2 dB) a half."""
+    lost = sound.mono_db
+    return 1.0 if lost is None or lost <= sound_registry.LEAD_MONO_DB else 0.5 if lost <= 2.0 else 0.0
+
+
 def _pick(names: tuple, of: Card, job: str, style: str, seed: int, held: bool | None, bright: int | None) -> str | None:
     fitting = _fitting(names, of, job)
     if not fitting:
         return None
     points = {n: (2 if held is not None and _TAGS[n][0] == held else 0) + (1 if bright is not None and _TAGS[n][1] == bright else 0)
-              + (1 if job == "lead" and sound_registry.width_to_lead(sound_registry.sounds()[n]) is None else 0)       # whole in mono
+              + (_mono(sound_registry.sounds()[n]) if job == "lead" else 0)
               for n in fitting}
     best = max(points.values())
     pool = [n for n in fitting if points[n] == best]
     # never fewer than three to pick from, where three can play: the next best join them, each a third as likely
     rest = sorted((n for n in fitting if points[n] < best), key=lambda n: -points[n])
     if len(pool) < 3 and rest:
-        pool = pool * 3 + [n for n in rest if points[n] == points[rest[0]]]
+        pool = pool * 3 + rest[:3 - len(pool)]
     at = int.from_bytes(hashlib.sha256(f"{of.number}:{style}:{job}:{seed}".encode()).digest()[:6], "big")
     return pool[at % len(pool)]
 

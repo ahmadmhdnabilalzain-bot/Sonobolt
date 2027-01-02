@@ -52,7 +52,7 @@ def write(names: list[str] | None = None) -> dict[str, float]:
         try:
             found = measure(every[name])
         except Exception as wrong:          # a recording that is not fetched, most often: said, and the old row stays
-            print(f"{name}: not measured ({type(wrong).__name__})", file=sys.stderr)
+            sys.stderr.write(f"{name}: not measured ({type(wrong).__name__})\n")
             continue
         table[name] = round(found, 1)
     sound_registry.MONO_TABLE.write_text("{\n" + ",\n".join(f' {json.dumps(n)}: {v}' for n, v in sorted(table.items())) + "\n}\n",

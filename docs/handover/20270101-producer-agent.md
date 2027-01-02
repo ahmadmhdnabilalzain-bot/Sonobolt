@@ -227,6 +227,12 @@ faults are said back with their bars, costing no score and no render, twice a ru
 exit code, and the next start redoes that stage without asking or paying again. Still in the main process: the song's
 material, the style rules, and the looking tools (the draft and the build proposer render there).
 
+**A quiet lead (the lead, 2 January):** never cured by taking away. Before giving up on `lead_share` the loop renders and
+checks each of `engineer.lead_cures(score, material, fault lines) -> [{"what", "score"}]` in the owner's order (the lead lifted
+once more on the gate's reading, another instrument on the hook, the looped singer) and keeps the first with no fault
+(`result["cured"]`). **Not yet written** (asked of production). A tone fault sent back names the parts that fill its third
+octaves in the drop, measured from the played tracks.
+
 ## Choices made
 - Stateless, one question a call, like the DJ: the client door allows no more.
 - API door: streamed, effort high, adaptive thinking, the brief cached, **no server-side fallback** (DJAI-542: no other model

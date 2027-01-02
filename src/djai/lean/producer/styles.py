@@ -82,7 +82,7 @@ A style file (every number with a comment: its source, a key of ``sources``, or 
     [sends.voice]                  # dB into room, hall, echo
     [width]                        # per role 0 to 1.5
     [master]
-    lufs = -8.0
+    lufs = -9.0
     clip_db = 3                    # optional: only a style that lives on clipping; left out, the desk's own for the style
     [variants.piano]               # optional, one table a variant: what it changes of the above. Only these:
     tempo = {usual = 124}          # keys of [tempo]
@@ -339,6 +339,9 @@ def _clips(data: dict, what: str) -> list[str]:
         for row in table.get("progressions") or [[]]:
             if not (_texts(row) and all(_NUMERAL.match(c) for c in row)):
                 out.append(f"chords.progressions: rows of Roman numerals, not {row}")
+        named = [x.get("name") for x in table.get("patterns") or [] if isinstance(x, dict)]
+        if "body" in table and table["body"] not in named:
+            out.append(f"chords.body: the name of one of the chord patterns ({', '.join(map(str, named))}), not {table['body']!r}")
     return out
 
 
@@ -526,7 +529,7 @@ HOLDS = {
     "drums": ("role", "name", "sound", "want", "energy", "pattern", "fill", "variant"),
     "bass": ("sound", "words", "patterns", "out_before_drop"),
     "bass.patterns": _PATTERN_CLIP,
-    "chords": ("sound", "words", "every_bars", "maqam", "progressions", "patterns", "under_singer"),
+    "chords": ("sound", "words", "every_bars", "maqam", "progressions", "patterns", "under_singer", "body"),
     "chords.patterns": _PATTERN_CLIP,
     "hook": ("sounds", "octave", "words", "recorded", "arabic"),
     "arrangements": ("name", "words", "sections", "extended", "form", "variant"),
@@ -703,6 +706,8 @@ def manual(name: str, variant: str | None = None) -> str:
             f"A chord every {s.chords['every_bars'][0]:g} to {s.chords['every_bars'][1]:g} bars. Under a maqam: {s.chords['maqam']}",
             "Progressions: " + "; ".join("-".join(r) for r in s.chords.get("progressions", [])), "struck at [bar, step, length, velocity]"]
     out += [f"- \"{c.name}\"{_of_variant(c)}, {_energy(c.energy)}, {c.bars} bar(s): {[list(n) for n in c.notes]} {c.words}".rstrip() for c in s.chords["patterns"]]
+    if body := s.chords.get("body"):
+        out.append(f"A drop led by the voice or its chops always has \"{body}\" on the song's chords, its body at 300 to 1000 Hz.")
     out += ["", f"HOOK on {', '.join(dict.fromkeys(sound_registry.current(x) for x in s.hook['sounds']))}, octave {s.hook['octave']}: {s.hook['words']}", "", "ARRANGEMENTS (kind bars energy: roles)"]
     for a in s.arrangements:
         long = " (EXTENDED: only when a long DJ edit is asked for)" if a.extended else ""

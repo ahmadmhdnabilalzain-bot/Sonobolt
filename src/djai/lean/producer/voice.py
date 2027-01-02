@@ -23,6 +23,7 @@ from __future__ import annotations
 import subprocess
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import numpy as np
 import soundfile as sf
@@ -41,6 +42,8 @@ WHOLE = 0.15            # a voice this much off its own speed is still stretched
 NEAR = 0.10             # past that its phrases run at most this much off their own speed (more only where they must fit)
 PAD_S = 0.25            # heard beyond both ends, so that the stretcher has something to lean on
 EDGE_S = 0.005          # a take never starts or stops with a step
+FADE_IN_S, FADE_OUT_S = 0.012, 0.045     # of a take of a voice: in just before its consonant, out over the word's end
+TIGHT_S, LEAD_S = 0.003, 0.015           # the fade in where sound is there from the start; how far before it ``laid`` reads
 MOST_CUT_S = 0.45       # no end of a take ever silences more of the voice than this
 FITS = ("auto", "whole", "phrases", "lines")
 PAUSE_DB = 24.0         # a pause to cut in: this far under the loud level, where a breath still lies
@@ -170,9 +173,13 @@ def syllables(x: np.ndarray) -> np.ndarray:
 
 
 def words(song) -> list[tuple[int, int]]:
-    """The words of the folder as frames of the song; [] where it has none."""
-    found = words_of(song.folder) if song.folder else None
-    return [(_s(w["start"]), _s(w["end"])) for w in found or [] if w.get("end", 0) > w.get("start", 0)]
+    """The words of the folder as frames of the song; [] where it has none. The file is read again only when it changed."""
+    told = Path(song.folder) / "words.json" if song.folder else None
+    stamp = (told.stat().st_mtime_ns, told.stat().st_size) if told and told.is_file() else None
+    if song.__dict__.get("_producer_words", (0,))[0] != stamp:
+        found = words_of(song.folder) if stamp else None
+        song.__dict__["_producer_words"] = stamp, [(_s(w["start"]), _s(w["end"])) for w in found or [] if w.get("end", 0) > w.get("start", 0)]
+    return list(song.__dict__["_producer_words"][1])
 
 
 def units(x: np.ndarray, sung: list[tuple[int, int]], said: list[tuple[int, int]], longest: int,
@@ -421,7 +428,7 @@ def _kept(song, part: str) -> tuple[np.ndarray, list, np.ndarray]:
 
 
 # ---------------------------------------------------------------- the edges of a take
-def _quiet(song, part: str) -> np.ndarray:
+def quiet_of(song, part: str) -> np.ndarray:
     """``hush`` at ``PAUSE_DB`` of the cleaned voice, read once: a fifth of a second a reading, and every take edge asks."""
     kept = song.__dict__.setdefault("_producer_quiet", {})
     if part not in kept:
@@ -458,7 +465,7 @@ def _edges(song, part: str, lo: int, hi: int) -> tuple[list[tuple[int, int]], li
     def place(frame: float) -> float:
         return round((frame - song.beat0) / bar + 1, 2)
 
-    hop, quiet = _s(0.01), _quiet(song, part)
+    hop, quiet = _s(0.01), quiet_of(song, part)
 
     def silent_at(frame: int) -> bool:
         """Is nothing heard 30 ms either side of here? The sound decides: a word's timing often stretches over a pause."""
@@ -543,7 +550,7 @@ def _cut_points(song, part: str, least: float) -> list[float]:
     in_breath = lambda at: next((row for row in taken if row[0] < at < row[1]), None)
     hop, beat = _s(0.01), 60.0 * RATE / song.bpm
     out = []
-    for a, b in _runs(_quiet(song, part)):
+    for a, b in _runs(quiet_of(song, part)):
         a, b = a * hop, b * hop
         if b - a < least * beat:
             continue
@@ -587,7 +594,7 @@ def breaks(song, longest: float) -> list[float]:
 def snap(song, a: float, b: float, part: str = "voice", reach: float = 1.0) -> tuple[float, float]:
     """``(a, b)`` with every end that falls in singing moved to the nearest cut point within ``reach`` bars, so that no
     word is cut. ``ValueError`` when the singing runs through that far: the take is then refused, not bent."""
-    quiet, hop, places = _quiet(song, part), _s(0.01), cut_points(song, part)
+    quiet, hop, places = quiet_of(song, part), _s(0.01), cut_points(song, part)
     out = []
     for bar in (a, b):
         frame = int(round(song.at(bar)))
@@ -754,7 +761,60 @@ def take(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, 
                 if moved is not None and _s(0.006) <= abs(moved) <= min(_s(0.06), start):
                     start += int(moved)
         out = _slice(made, start, start + n)
-    return fade_edges(out, *(max(_s(EDGE_S), int(round(beats * 60.0 * RATE / bpm))) for beats in fade))
+    least = (EDGE_S, EDGE_S) if not voiced else (FADE_IN_S if _quiet(song, lo, lo + _s(FADE_IN_S)) else TIGHT_S, FADE_OUT_S)
+    return fade_edges(out, *(max(_s(own), int(round(beats * 60.0 * RATE / bpm))) for own, beats in zip(least, fade)))
+
+
+def hard_edges(singer: np.ndarray) -> list[int]:
+    """Frames where the voice begins or ends from or to silence within 5 ms."""
+    step = _s(0.005)
+    level = _blocks(singer.mean(axis=1), step)
+    if not (level > 1e-5).any():
+        return []
+    loud = float(np.percentile(level[level > 1e-5], 95))
+    on, off = level > loud * 10 ** (-24 / 20), level < loud * 10 ** (-50 / 20)
+    return [int(k * step) for k in range(1, len(level)) if (on[k] and off[k - 1]) or (off[k] and on[k - 1])]
+
+
+def through_singing(quiet: np.ndarray, at: int) -> bool:
+    """Does a cut at frame ``at`` of the song go through singing: sound both just before it and just after it? A take may
+    begin on a word's first sound or end where one stops. ``quiet``: ``voice.hush`` of the song's voice."""
+    sides = (quiet[max(at + a, 0) // _s(0.01):max(at + b, 0) // _s(0.01) + 1] for a, b in ((-_s(0.05), -_s(0.015)),
+                                                                                 (_s(0.015), _s(0.05))))
+    return all(len(side) and not side.any() for side in sides)
+
+
+def _quiet(song, a: float, b: float) -> bool:
+    """Is nothing of the voice heard from frame ``a`` to frame ``b`` of the song (``PAUSE_DB`` under its loud level; a
+    breath lies under that)?"""
+    level = song.__dict__.get("_producer_fine")
+    if level is None:
+        level = song.__dict__["_producer_fine"] = _blocks(_kept(song, "voice")[0].mean(axis=1), _s(0.005))
+    loud = float(np.percentile(level[level > 1e-5], 95)) if (level > 1e-5).any() else 1.0
+    step = _s(0.005)
+    return bool((level[max(int(a), 0) // step:max(int(b), 0) // step] < loud * 10 ** (-PAUSE_DB / 20)).all())
+
+
+def laid(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, pitch: float = 0.0, play=None, **how) -> tuple[np.ndarray, int]:
+    """A take as the desk lays it: ``(audio, frames it begins before its place)``. Where nothing else sounds there, the song
+    is read ``LEAD_S`` before ``a`` and ``FADE_OUT_S`` past ``b``, so that the fades lie outside the words; ``a`` and ``b``
+    themselves stay where they were, to the sample. ``play``: what reads a take (``material.take``; else ``take``)."""
+    bar = 4 * 60.0 * RATE / song.bpm
+    lo, hi = song.at(a), song.at(b)
+    pre = LEAD_S * RATE / bar
+    pre = pre if part in VOICES and a - pre >= 1 and _quiet(song, lo - _s(LEAD_S), lo) else 0.0
+    post = FADE_OUT_S * RATE / bar
+    post = post if part in VOICES and b + post <= song.bars + 1 and _quiet(song, hi, hi + _s(FADE_OUT_S)) else 0.0
+    read = play or (lambda *args, **kwargs: take(song, *args, **kwargs))
+    x = read(part, a - pre, b + post, bpm, stretch=stretch, pitch=pitch, **how)
+    return x, int(round(pre * 4 * 60.0 * RATE / bpm * stretch))
+
+
+def cut_clean(song, a: float, b: float) -> bool:
+    """Can song bars ``a`` to ``b`` of the voice be played alone: quiet from 10 ms before their start to 5 ms after it, so
+    that the first consonant comes after it, and quiet for their last 30 ms, so that no word is cut off?"""
+    lo, hi = int(round(song.at(a))), int(round(song.at(b)))
+    return _quiet(song, lo - _s(0.01), lo + _s(0.005)) and _quiet(song, hi - _s(0.03), hi)
 
 
 # ---------------------------------------------------------------- the cut that plays

@@ -264,7 +264,8 @@ def test_the_drums_are_the_set_chosen_for_this_song(monkeypatch):
 def test_every_style_can_be_drafted_with_its_set(style):
     got = drafted(style)
     assert playable(got["score"], song()) == []
-    assert any(c["what"] == "drum set" for c in got["choices"]) and any(t["name"].startswith("groove") for t in got["score"]["tracks"])
+    assert any(c["what"] == "drum set" for c in got["choices"])
+    assert any(t["name"].startswith("groove") for t in got["score"]["tracks"]) == (style != "future_rave")
 
 
 # ---- what the draft does where the song's own recording cannot be used (DJAI-685) -----------------------------------------------
@@ -678,6 +679,30 @@ def test_the_style_rules_say_where_a_drop_goes_more_than_a_bar_without_a_lead():
     assert not [x for x in style_rules.faults(score, material) if "more than a bar" in x]    # the last bar may open up
     score["tracks"][0]["play"] = [{"take": [12, 20], "at": 10.5}]
     assert [x for x in style_rules.faults(score, material) if "first beat" in x]
+
+
+def test_the_amapiano_draft_has_the_styles_shaker_on_the_sets_sound(recorded):   # the shaker is a recording
+    from djai.lean.producer import drum_sets
+
+    chosen = drum_sets.choose("amapiano", drum_sets.card(song()))
+    got = drafted("amapiano")
+    shaker = track(got["score"], "shaker")
+    rows = {p.pattern for p in styles.style("amapiano").drums if "shaker" in p.sound and not p.fill}
+    assert shaker["sound"] == chosen["sounds"]["shaker"] and {c["pattern"] for c in shaker["play"]} <= rows
+    assert playable(got["score"], song()) == []
+    assert track(drafted("house")["score"], "shaker") is None
+
+
+def test_future_raves_drop_is_a_layered_backbeat_and_no_hats():
+    """The released drops' drums stand at about -22 dB from 500 Hz to 4 kHz: a clap and a snare together reach it alone."""
+    from djai.lean.producer import drum_sets
+
+    chosen = drum_sets.choose("future_rave", drum_sets.card(song()))
+    score = drafted("future_rave")["score"]
+    clap, layer = track(score, "clap"), track(score, "snare layer")
+    assert layer["sound"] == chosen["sounds"]["layer"] and layer["sound"].startswith("snare.") and clap["sound"] != layer["sound"]
+    assert layer["play"] == clap["play"] and layer["level"] == clap["level"] == -2.5
+    assert track(drafted("house")["score"], "snare layer") is None
 
 
 def test_the_build_proposer_is_handed_the_drum_rows_already_joined():

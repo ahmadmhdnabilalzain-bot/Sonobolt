@@ -1959,3 +1959,38 @@ def test_the_finished_singer_is_read_by_the_voices_own_measure(monkeypatch):
     assert lines(_score(), ("singer_clear",))["singer_clear"].state == "ok"
     monkeypatch.setattr(checks, "_voice_out", lambda: None)
     assert lines(_score(), ("singer_clear",))["singer_clear"].state == "not measured"
+
+
+def test_the_lead_of_a_drop_is_read_the_desks_way_only_where_it_sounds():
+    """``standards.lead_share``: a lead in every second bar is not averaged with its silences; the desk and this line say the same."""
+    def chopped(tracks):
+        x = tracks["hook"] * 40
+        for bar in range(22, 29, 2):
+            x[int(_bar_s(bar) * RATE):int(_bar_s(bar + 1) * RATE)] = 0
+        tracks["hook"] = x
+    score = _score()
+    rendered = render(score, edit=chopped)
+    got = checks.check(rendered, score, MATERIAL, only=("lead_share",))[0]
+    a, b = (int(round(_bar_s(x) * RATE)) for x in (21, 29))
+    drums = sum(rendered.tracks[n][a:b].astype(np.float64) for n in ("kick", "snare", "hats"))
+    shared = standards.lead_share(None, rendered.tracks["hook"][a:b], drums, RATE, _bar_s(2) - _bar_s(1))
+    assert f"drop 1: the lead stands {shared:+.0f} dB over the drums" in got.text, (shared, got.text)
+
+
+def test_the_dry_tracks_are_not_all_held(monkeypatch):
+    """A draft of song 99 has 85 drum tracks: each one's dry play kept for good took 4.7 GB."""
+    monkeypatch.setattr(checks, "AUDIO_BYTES", 1)
+    blip = SimpleNamespace(role="kick", ready=lambda: True, values=lambda given: {}, make=lambda events, rate, values: np.ones(100, np.float32))
+    monkeypatch.setattr(sound_registry, "sounds", lambda: {f"{n}.standin": blip for n in ("kick", "snare", "hat")})
+    score = _score()
+    r = checks._Remix(render(score), score, MATERIAL)
+    made = [weakref.ref(r.dry(_named(score, name))) for name in ("kick", "snare", "hats", "kick", "snare", "hats")]
+    assert all(x() is not None for x in made[-1:]) and sum(x() is not None for x in made) <= 1, [x() is not None for x in made]
+
+
+def test_the_finished_singers_reader_is_in_this_checkout():
+    """Joined with the voice builder's module, the line reads instead of saying "not measured", and hands it the render it has."""
+    import inspect
+
+    reader = checks._voice_out()
+    assert reader is not None and "full" in inspect.signature(reader.measure).parameters and callable(reader.worst)
