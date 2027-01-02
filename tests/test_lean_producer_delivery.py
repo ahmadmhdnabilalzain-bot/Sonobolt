@@ -544,7 +544,7 @@ def test_a_sharp_spot_in_the_song_s_own_sound_is_said_and_does_not_hold_the_deli
             self.material, real = material, material.song
 
             class Song:
-                audio, no = real.audio, real.no
+                audio, no, folder = real.audio, real.no, real.folder
 
                 def at(self, bar):
                     return real.at(bar)
