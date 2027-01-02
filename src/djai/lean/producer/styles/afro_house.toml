@@ -57,6 +57,7 @@ sources = [
   "S28 docs/research/PRODUCTION-CRAFT.md (branch claude/producer-production-20270101 at 1d4442d8): our studio's Afro house example measured against four human club remixes",
   "S29 the lead's reading of the drop groove of example set 5 (bars 49 to 64) from split parts on a 16-step grid, 1 January 2027; not listened to",
 ]
+forms = ["verses held back", "built drops"]    # the first is the released Afro house remix of an Arabic song, read bar by bar (DJAI-712)
 
 [tempo]
 low = 118              # S2, S3, S4
