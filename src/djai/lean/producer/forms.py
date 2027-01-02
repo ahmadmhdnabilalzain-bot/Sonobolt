@@ -817,6 +817,22 @@ def _put(out: list[dict], part: str, a: float, b: float, at: float, cut: int | N
     out.append({**_take(part, a, b, at), **extra})
 
 
+_RUN: dict = {}                 # (folder, its files) -> what has been read of that song in this run
+
+
+def run_cache(material) -> dict:
+    """What has been read of this song in this run, shared by every loading of the same files: a caller that loads the song
+    again reads nothing again (a draft ran 40 minutes on readings made once a call). The folder's own record of readings
+    (``producer.json``) is not one of the song's files. A song with no folder keeps its own with the object."""
+    folder = getattr(material, "folder", None)
+    if folder is None:
+        return material.__dict__.setdefault("_run_cache", {}) if hasattr(material, "__dict__") else {}
+    folder = Path(folder)
+    files = tuple((p.name, was.st_mtime_ns, was.st_size) for p in sorted(folder.iterdir())
+                  if p.is_file() and p.name != "producer.json" for was in [p.stat()])
+    return _RUN.setdefault((str(folder.resolve()), files), {})
+
+
 def kept_share(material, ranges: list) -> float | None:
     """The one count of the kept lyrics, for the forms and the style's check alike: ``voice_plan.share``, the singer's sung
     seconds that the takes of song bars ``ranges`` play, a line that comes back counted once. Where the voice itself cannot be
@@ -825,7 +841,10 @@ def kept_share(material, ranges: list) -> float | None:
     if getattr(song, "audio", None) is not None:
         from . import voice_plan
 
-        return voice_plan.share(song, ranges)
+        held, key = run_cache(material), ("share", float(getattr(material, "bpm", 0)), tuple((float(a), float(b)) for a, b in ranges))
+        if key not in held:
+            held[key] = voice_plan.share(song, ranges)
+        return held[key]
     kept = getattr(material, "kept", None)
     return kept(ranges)["lines"] if kept else None
 
@@ -838,7 +857,7 @@ def _laid(made: Form, material, length: str, bpm: float) -> tuple:
     """``(sections, what was read of the song, the takes of each section, the share of the singing kept, notes)``: the form's
     sections filled with the song. It takes 20 s on a real song and depends on nothing but these four, so it is made once a
     song: the chooser's look at a form and the draft's plan of it are one laying."""
-    held = _once(material).setdefault("_forms_laid", {})
+    held = run_cache(material).setdefault("_forms_laid", {})
     key = repr(made), length, bpm
     if key not in held:
         held[key] = _lay(made, material, length, bpm)
@@ -1012,7 +1031,7 @@ def _way(song_bpm: float, bpm: float) -> float:
 def _recounted(material, k: float):
     """The same song counted in remix bars, ``k`` of them a song bar: all that a form reads of it, on that grid. The audio
     is the same; what the voice reading keeps in bars is read anew, what it keeps in frames is shared."""
-    held = _once(material).setdefault("_forms_views", {})
+    held = run_cache(material).setdefault("_forms_views", {})
     if k in held:
         return held[k]
     on = lambda x: _tidy((x - 1) * k + 1)
@@ -1076,7 +1095,7 @@ def plan(name: str, material, length: str | None = None, bpm: float | None = Non
     length, bpm = length or made.length, bpm or made.bpm
     if (k := _way(material.bpm, bpm)) != 1.0:
         return _in_song_bars(plan(name, _recounted(material, k), length, bpm, measure), k)
-    held = _once(material).setdefault("_forms_plans", {})
+    held = run_cache(material).setdefault("_forms_plans", {})
     if (key := (name, repr(made), length, bpm, measure)) not in held:
         held[key] = _planned(name, made, material, length, bpm, measure)
     return copy.deepcopy(held[key])
