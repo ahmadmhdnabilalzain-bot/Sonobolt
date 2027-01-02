@@ -556,3 +556,13 @@ def test_a_level_step_that_failed_is_said_on_the_bass_tracks(monkeypatch):
     monkeypatch.setattr(bass_line, "_render", broken)
     out = bass_line.written_out(score, song)
     assert all("not levelled" in t["why"] and "no audio" in t["why"] for t in out["tracks"] if t["name"].startswith("bass line"))
+
+
+def test_a_short_gap_after_a_take_goes_on_with_the_song_and_not_with_the_loop():
+    song, roots = minor_song(0, sections=[{"name": "verse 1", "kind": "verse", "from": 1, "to": 3},
+                                          {"name": "chorus 1", "kind": "chorus", "from": 3, "to": 5}])
+    score = remix(song, bars=4, bass_line={"loop": [3, 5]})
+    score["tracks"][1]["play"] = [{"take": [1, 1.5], "at": 1}, {"take": [3, 4], "at": 3}]      # the singer pauses from 1.5 to 3
+    grid = sounding(bass_line.line(score, song, {"loop": [3, 5]})[0][0], 4)
+    assert grid[2] == roots[0] and grid[12] == roots[0] and grid[16 + 2] == roots[1]      # the song goes on: its bar 2
+    assert grid[32 + 2] == roots[2]

@@ -12,7 +12,7 @@ where the part is quiet, a rest.
 
 **What is written.** Every note's lowest partial lies between E1 and Eb2 (41 to 78 Hz; a quarter tone between Eb and E sits
 just over, at 80). A remix bar under a take of the singer or the song's instruments plays the bass of those song bars,
-transposed as they are; a bar without one loops the song's chorus; where that gives next to nothing, the chords' roots.
+transposed as they are (and on for up to two bars after a take ends); a bar without one loops the song's chorus; where that gives next to nothing, the chords' roots.
 Equal neighbours of the song's own rhythm are one held note. A note is held to the next stroke or the next beat, so that
 the room before the next kick is full; an eighth or less of quiet before a beat is a note let go, not a rest. Only the
 styles that want a short bass ("log", "afro" strokes) keep their own lengths ("hold": false keeps all of them so).
@@ -52,6 +52,7 @@ WINDOW_S, NFFT = 0.19, 1 << 15
 GRID = np.arange(23.0, 55.25, 0.25)          # MIDI notes a fundamental is sought at
 HARMONICS = np.array([1.0, 0.8, 0.64, 0.512])
 GAP_BARS = 1                      # left without bass before a drop
+CARRY_BARS = 2                    # a take's song goes on in the line this far past its end
 GATE_DB, FLOOR_DB = 24.0, -55.0   # a sixteenth sounds when it is at most this far under the loud ones
 SURE_SHARE = 0.5                  # of the energy under 800 Hz that the series found must hold
 SNAP = 0.5                        # semitones
@@ -243,6 +244,9 @@ def _mapped(score: dict, material, reading: Reading, a: int, b: int, loop: tuple
     for k in range((b - a) * 16):
         bar = a + k / 16
         here = next((t for t in takes if t[1] - 1e-6 <= bar < t[2] - 1e-6), None)
+        if not here:             # a take that has just ended: the song only pauses, so its bass goes on where it stood
+            ended = [t for t in takes if 0 <= bar - t[2] + 1e-6 < CARRY_BARS]
+            here = min(ended, key=lambda t: (bar - t[2], t[0])) if ended else None
         if here:
             _, at, _, first, stretch, pitch, part = here
             song_bar = first + (bar - at) / stretch
