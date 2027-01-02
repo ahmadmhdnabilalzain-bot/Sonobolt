@@ -1,6 +1,7 @@
 """The singer as the remix's whole chain puts it out, line by line against the same line in the original (DJAI-716).
 
     python -m djai.lean.producer.voice_out SONG_FOLDER SCORE.json [--json OUT]        a remix of ours, from its score
+    python -m djai.lean.producer.voice_out SONG_FOLDER SCORE.json --over A B          who covers the words in remix bars A to B
     python -m djai.lean.producer.voice_out --finished MIX --voice VOICE ...           a finished file, split into parts
 
 The remix is played twice more as ``render_versions.stem`` gives it: the singer alone and everything else, both at the
@@ -287,6 +288,53 @@ def measure(score: dict, material, full=None) -> list[dict]:
     return rows
 
 
+THIRDS = (250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000)
+
+
+def _spectrum(x: np.ndarray, there: np.ndarray) -> np.ndarray:
+    """Mean power of ``x`` in every third octave over the 10 ms marked ``there``."""
+    size = 2048
+    mono = np.pad(x.mean(axis=1), (size // 2, size))
+    starts = [k * HOP for k in np.flatnonzero(there)]
+    window = np.hanning(size)
+    power = np.mean([np.abs(np.fft.rfft(mono[a:a + size] * window)) ** 2 for a in starts], axis=0) / size
+    hz = np.fft.rfftfreq(size, 1 / RATE)
+    return np.array([power[(hz >= f / 2 ** (1 / 6)) & (hz < f * 2 ** (1 / 6))].sum() for f in THIRDS])
+
+
+def _index(voice_bands: np.ndarray, rest_bands: np.ndarray) -> tuple[float, np.ndarray]:
+    """The index of one spectrum over another, and what each third octave loses of it."""
+    octave = np.array([WEIGHT[int(np.argmin(np.abs(np.log2(np.array(BANDS) / f))))] for f in THIRDS])
+    weight = octave / sum(octave)
+    got = np.clip((10 * np.log10((voice_bands + 1e-12) / (rest_bands + 1e-12)) + SPAN_DB) / (2 * SPAN_DB), 0, 1)
+    return float(got @ weight), (1 - got) * weight
+
+
+def over_words(score: dict, material, a: float, b: float, full=None, n: int = 4) -> dict:
+    """What lies over the words between remix bars ``a`` and ``b``: ``{"index", "band": (Hz of the third octave that loses
+    most, voice dB over the rest there), "tracks": [(name, share of the rest's power in what is lost, index without it)]}``.
+    Read on the tracks as the desk plays them (fader, duck, pan; not buses, returns or master), over the moments the
+    singer sounds: it names who is in the way, its index is not the one of ``measure``."""
+    full = full or render(score, material)
+    singer = render_versions.voices(score)
+    at = slice(full.at(a), full.at(b))
+    parts = {name: np.asarray(x[at], np.float32) for name, x in full.tracks.items() if np.any(x[at])}
+    voices = [x for name, x in parts.items() if name in singer]
+    if not voices:
+        return {"index": None, "band": None, "tracks": []}
+    sung = np.sum(voices, axis=0)
+    there = _sounding(sung)
+    v = _spectrum(sung, there)
+    rest = {name: _spectrum(x, there) for name, x in parts.items() if name not in singer}
+    total = sum(rest.values(), np.zeros(len(THIRDS)))
+    index, lost = _index(v, total)
+    share = {name: float(lost @ (bands / (total + 1e-12))) / max(float(lost.sum()), 1e-12) for name, bands in rest.items()}
+    worst_band = int(np.argmax(lost))
+    top = sorted(share, key=share.get, reverse=True)[:n]
+    return {"index": round(index, 2), "band": (THIRDS[worst_band], round(float(10 * np.log10((v[worst_band] + 1e-12) / (total[worst_band] + 1e-12))), 1)),
+            "tracks": [(name, round(share[name], 2), round(_index(v, total - rest[name])[0], 2)) for name in top]}
+
+
 def faults_of(row: dict) -> list[tuple[float, str, str]]:
     """``(how bad, what, in words)`` of one line's row; 1 or more is a fault, under 1 a remark."""
     out = []
@@ -371,7 +419,7 @@ def _args(argv: list[str]) -> dict[str, list[str]]:
             key = word[2:]
             out[key] = []
         else:
-            out[key if key and (key in ("rest", "original-rest") or not out[key]) else ""].append(word)
+            out[key if key and (key in ("rest", "original-rest") or len(out[key]) < (2 if key == "over" else 1)) else ""].append(word)
     return out
 
 
@@ -402,6 +450,10 @@ def main(argv: list[str]) -> int:
         from . import material
 
         m = material.load(given[""][0])
+        if given.get("over"):
+            a, b = (float(v) for v in given["over"])
+            print(json.dumps(over_words(json.loads(Path(given[""][1]).read_text(encoding="utf-8")), m, a, b)))
+            return 0
         rows, seconds = measure(json.loads(Path(given[""][1]).read_text(encoding="utf-8")), m), False
     else:
         print("python -m djai.lean.producer.voice_out SONG_FOLDER SCORE.json [--json OUT]\n"

@@ -99,6 +99,8 @@ def test_a_score_is_measured_line_by_line_and_a_loud_beat_is_named():
     rows = voice_out.measure(score, Material())
     from djai.lean.producer.render import render
 
+    got = voice_out.over_words(score, Material(), 9.5, 12)
+    assert got["tracks"][0][0] == "noise" and got["tracks"][0][2] > got["index"] and got["band"][0] >= 2000
     assert voice_out.measure(score, Material(), render(score, Material())) == rows
     assert len(rows) >= 2 and all(0 <= r["clear"] <= 1 for r in rows)
     first, second = rows[0], rows[-1]
