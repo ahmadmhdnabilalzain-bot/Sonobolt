@@ -1420,7 +1420,8 @@ def test_the_fade_of_a_chop_is_counted_in_the_remix_s_beats(monkeypatch):
     monkeypatch.setattr(voice_loops, "hook_order", lambda m, places=None: [
         {"from": 27, "to": 29, "whole": True, "on_beat": True, "start": "faded", "end": "gap", "fade": [0.2, 0.0], "drums": "ok"}])
     plan = forms.plan(HELD, material, bpm=128, measure=False)
-    cut = [t for s in plan["sections"] if s["job"] == "drop-chops" for t in s["takes"] if t["part"] == "voice"]
+    first = next(s for s in plan["sections"] if s["job"] == "drop-chops")       # a later one takes another cut
+    cut = [t for t in first["takes"] if t["part"] == "voice"]
     assert cut and all(t["stretch"] == 0.5 and tuple(t["take"]) == (27, 29) and t["fade"] == [0.1, 0.0] for t in cut), cut
 
 
