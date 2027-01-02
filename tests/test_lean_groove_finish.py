@@ -824,3 +824,15 @@ def test_the_hits_are_held_only_where_the_sheets_reading_says_one_was_lost(hit_d
     done = made * 0.7                                                    # one gain for all loses nothing
     done[10 * BAR : 10 * BAR + BEAT // 2] *= 10 ** (hit_db / 20)         # one hit of the song pushed down
     assert gf.loses_low_hits(made, done, 8 * BAR, RATE, BPM) is lost
+
+
+def test_the_limiters_question_is_read_at_the_fit_alone_as_before_the_sheet_read_two_places(monkeypatch):
+    """This answer changes the file that is built. The sheet's line reads every kick at a second place (``clock``) and knows the made beat's kicks
+    (``made``); the build's question gives neither, and without them ``compare_kicks`` reads as it did."""
+    from djai.lean.song_check import plain
+
+    asked, real = [], plain.compare_kicks
+    monkeypatch.setattr(plain, "compare_kicks", lambda *a, **k: (asked.append(k), real(*a, **k))[1])
+    made = _song().mix
+    gf.loses_low_hits(made, made * 0.7, 8 * BAR, RATE, BPM)
+    assert len(asked) == 1 and set(asked[0]) == {"entry_s", "bar_s", "their_bar_s", "about_s", "intro_bars"}

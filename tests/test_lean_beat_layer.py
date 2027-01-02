@@ -482,6 +482,21 @@ def test_a_faint_low_note_keeps_the_made_kick_and_a_song_with_none_is_bit_for_bi
         assert np.array_equal(laid["audio"], laid["plain"])
 
 
+def test_the_report_says_where_the_made_kicks_lie(library):
+    """The sheet's check must tell a kick of ours from a second hit of the song's: every kick laid, none that was left out, the pickup among them."""
+    whole, thinned = _quiet_song(), _quiet_song(stroke_s=0.025, stroke_gain=0.4)
+    laid = _made(whole, library)
+    at = laid["report"]["runs"][0]["kicks_at_s"]
+    assert at == sorted(at) and len(at) >= 2 * whole.bars
+    for second in at:
+        a = int(round(second * whole.rate))
+        assert np.abs(laid["audio"][a : a + int(0.03 * whole.rate)]).max() > 1e-3, second
+    beat = whole.bar / 4 / whole.rate
+    assert any(abs(second - whole.beat0 / whole.rate - (3 * 4 + 3.5) * beat) < 0.002 for second in at), "the pickup on the and of 4 of the fourth bar"
+    fewer = _made(thinned, library)["report"]["runs"][0]
+    assert len(fewer["kicks_at_s"]) + fewer["kicks_left_out"] == len(at) and fewer["kicks_left_out"] >= thinned.bars
+
+
 def test_nothing_is_laid_where_the_song_stops_and_the_beat_comes_back(library):
     song = _quiet_song(stop=(17, 18, 19))
     laid = _made(song, library)
