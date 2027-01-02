@@ -1407,7 +1407,7 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, fi
                         *told, f"still off ({len(faults)}):", *map(standards.line, faults), *standards.notes(got)])
     if told:
         score = copy.deepcopy(score)
-        score.setdefault("master", {})["why"] = "; ".join(told)
+        score.setdefault("master", {})["why"] = "; ".join(n for n in told if not n.startswith(("not kept", "remark")))
     return {"score": score, "notes": told, "faults": faults, "weights": weights, "report": report, "rendered": rendered, "measured": got, "before": start_got,
             "lead": lead}
 

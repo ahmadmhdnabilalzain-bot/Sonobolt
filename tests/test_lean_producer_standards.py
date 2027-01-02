@@ -1584,3 +1584,10 @@ def test_a_thin_third_is_lifted_a_little_on_the_part_that_fills_it_and_the_next_
     again = engineer.propose(SECTIONED, [fault], got | {"refused": {moves[0][0]}})
     assert [m[0] for m in again] == [("thin", "2 to 5 kHz", "pad")], "never the kick"
     assert engineer.propose(SECTIONED, [fault | {"hz": 63, "region": "50 to 100 Hz"}], got) == [], "the low end is never boosted"
+
+
+def test_the_score_s_why_says_what_was_changed_not_what_was_refused():
+    got = engineer.improve(copy.deepcopy(SCORE), _material(harsh_db=12.0), render_it=_desk)
+    assert any(n.startswith("not kept") for n in got["notes"]), "something was refused on this one"
+    why = got["score"]["master"]["why"]
+    assert "not kept" not in why and "round 1:" in why
