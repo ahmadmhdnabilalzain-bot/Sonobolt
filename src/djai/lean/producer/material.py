@@ -99,8 +99,8 @@ class Material:
 
     def facts(self) -> dict:
         """What ``score.check`` takes, and the song's own high and low places."""
-        return {"bars": self.bars, "parts": list(self.parts), "tunes": list(self.tunes), "peak": self.peak, "dips": list(self.dips),
-                "grid": dict(self.grid)}
+        return {"bars": self.bars, "parts": list(self.parts), "tunes": list(self.tunes), "key": self.key, "peak": self.peak,
+                "dips": list(self.dips), "grid": dict(self.grid)}
 
     @property
     def best_loop(self) -> dict | None:

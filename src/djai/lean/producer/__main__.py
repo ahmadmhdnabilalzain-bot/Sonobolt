@@ -23,12 +23,13 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import sys
 from pathlib import Path
 from types import SimpleNamespace
 
 from ..structure.dj_doors import USD_PER_M
-from . import agent, brief, packs
+from . import agent, brief, packs, sound_registry
 
 MODEL, VIA, PRICES, KEY = "DJAI_PRODUCER_MODEL", "DJAI_PRODUCER_VIA", "DJAI_PRODUCER_USD_PER_M", "ANTHROPIC_API_KEY"
 TASK = "Make a total remix of this song with more energy than the original. It must be recognised at once."
@@ -57,6 +58,8 @@ class _Door:
 
 class ApiDoor(_Door):
     """``ask(system, question)`` over the API; the system part is cached, the answer streamed (it is long)."""
+
+    NOTE = f"door to the model: the API door: the key in {KEY}, and nothing of anybody's account goes with the song"
 
     def __init__(self, model: str, key: str, prices: tuple[float, float], make=None):
         super().__init__(model, prices)
@@ -87,6 +90,9 @@ class ApiDoor(_Door):
 class ClientDoor(_Door):
     """``ask(system, question)`` over the signed-in command, the DJ's closed book."""
 
+    NOTE = (f"door to the model: the client door: for our own runs only (the signed-in command sends its account's own lines with "
+            f"every call); a customer's song goes through the API door, {VIA}=api")
+
     def __call__(self, before: str, question: str) -> str:
         from ..booth.dj import closed_book      # deferred: the booth is heavy
 
@@ -94,7 +100,8 @@ class ClientDoor(_Door):
             u = said.get("usage") or {}
             self.spent.append({"tokens_in": sum(u.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens",
                                                                         "cache_read_input_tokens")),
-                               "tokens_out": u.get("output_tokens") or 0, "usd": said.get("total_cost_usd") or 0.0})
+                               "tokens_cached": u.get("cache_read_input_tokens") or 0, "tokens_out": u.get("output_tokens") or 0,
+                               "usd": said.get("total_cost_usd") or 0.0})
 
         limit = "CLAUDE_CODE_MAX_OUTPUT_TOKENS"           # the command takes its output limit from here
         had = os.environ.get(limit)
@@ -120,19 +127,26 @@ def door(model: str, prices: tuple[float, float]) -> ClientDoor | ApiDoor:
     return ApiDoor(model, key, prices)
 
 
-def estimate(cached: int, planning: int, revising: int, prices: tuple[float, float]) -> list[dict]:
+def estimate(cached: int, planning: int, revising: int, prices: tuple[float, float], asked: float = 1.0) -> list[dict]:
     """The thinking of one remix in dollars for ``CALL_COUNTS`` calls, ``LEVELS`` apiece, from sizes in tokens at 3.5
-    characters each: the cached part, a question before the first score, a later one. ``saved``: what the cache saves."""
+    characters each: the cached part, a question before the first score, a later one. ``saved``: what the cache saves.
+    ``asked``: what a token of a question costs, of the input price (the client door writes each one to its cache)."""
     rows = []
     for calls in CALL_COUNTS:
         first = min(PLANNING_CALLS, calls)
         cache = CACHE_WRITE + CACHE_READ * (calls - 1)        # the cached part: written once, then read
         row = {"calls": calls, "saved": round(cached * (calls - cache) * prices[0] / 1e6, 2)}
         for level, (per_token, written) in LEVELS.items():
-            sent = (cached * cache + planning * first + revising * (calls - first)) * 3.5 / per_token
+            sent = (cached * cache + asked * (planning * first + revising * (calls - first))) * 3.5 / per_token
             row[level] = round((sent * prices[0] + calls * written * prices[1]) / 1e6, 2)
         rows.append(row)
     return rows
+
+
+# where the two prices come from, said with every estimate: the built-in pair was read off the maker's page (it carries no date
+# of its own); cache reads stand there at a twentieth of the input price, so a tenth here errs on the dear side
+SOURCED = ("the list price on https://platform.claude.com/docs/en/about-claude/pricing, read 1 January 2027 (there, cache reads "
+           "cost a twentieth of the input price, not the tenth counted here: the estimate is a few cents high)")
 
 
 def money(rows: list[dict], prices: tuple[float, float]) -> str:
@@ -142,7 +156,10 @@ def money(rows: list[dict], prices: tuple[float, float]) -> str:
         *(f"  {r['calls']} calls: low {r['low']:.2f}, usual {r['usual']:.2f}, high {r['high']:.2f}; caching saves {r['saved']:.2f}" for r in rows),
         f"  assumed, ${prices[0]:g} in and ${prices[1]:g} out a million tokens, a one-hour cache (writing it twice the price, reading it a tenth), "
         f"{said}.", "  Sizes are estimated from characters, not counted by the model. What is written, thinking included, is the largest "
-        "term and is not measured: a real remix will say."])
+        "term and is not measured: a real remix will say.",
+        f"  The two prices: {'those given in ' + PRICES if os.environ.get(PRICES, '').strip() else SOURCED}.",
+        *(f"TOTAL THINKING for one remix: about ${r['usual']:.2f} (5 calls; ${r['low']:.2f} to ${r['high']:.2f}). Listening is extra."
+          for r in rows if r["calls"] == 5)])
 
 
 def _ears(out: Path, ears_cap: float):
@@ -193,6 +210,90 @@ def _outside_the_checkout(out: Path) -> None:
         raise ValueError(f"--out {out} lies inside the checkout, which is public: it would hold lyrics and audio")
 
 
+# what a booth folder holds for the producer: its sheet, the sung words, and the parts of the song
+SONG_FILES = ("song.json", "words.json", "mix.npy", "drums.npy", "bass.npy", "vocals.npy", "other.npy", "instrumental.npy",
+              "beat_bass.npy")
+BUILD = "python -m djai.lean.booth.deck RECORDING STEMS OUT NO"
+
+
+def _studio_missing(folder: Path | None, style: str) -> list[str]:
+    """The synthesizer and the recordings the style needs that are not on this machine, with what brings them."""
+    out = []
+    if why := agent.surge_missing():
+        out.append(why)
+    names = [style]
+    if style == "any":
+        if not folder or not (styles := brief.optional("styles")):           # which styles it needs is read from the song
+            return out
+        try:
+            names = [name for name, _, _ in styles.fits(agent.load(folder))][:brief.FULL_STYLES]
+        except Exception as exc:  # noqa: BLE001 - a folder that cannot be read is the thing missing
+            return [*out, f"the song folder {folder} cannot be read ({type(exc).__name__}: {exc}): build it again with {BUILD}"]
+    examples, credits, known = brief.optional("examples"), brief.optional("credits"), sound_registry.sounds()
+    wanted = {n for n in known if n.startswith(tuple(f"kit.{name}_" for name in names))}
+    for name in names:
+        if examples and name in examples.names():
+            wanted |= {t.get("sound") for t in examples.example(name).get("tracks", [])}
+    away = sorted(n for n in wanted if n in known and not known[n].ready())
+    if needed := sorted({pack.name for n in away for pack, _ in (credits.sources(n) or [] if credits else [])}):
+        out.append(f"recordings the style ({', '.join(names)}) needs are not on this machine ({', '.join(away[:4])}): "
+                   f"python -m djai.lean.producer.packs fetch {' '.join(needed)}")
+    return out
+
+
+def _words_missing(folder: Path) -> list[str]:
+    """A sung song with neither words nor a language: the instrument chooser cannot know whose music it is."""
+    from ..booth import notes, sections      # deferred: the booth is heavy
+
+    for there in (lambda: sections.words_of(folder), lambda: notes.read(folder).get("language")):
+        try:
+            if there():
+                return []
+        except (OSError, ValueError, KeyError, TypeError):      # words or notes that cannot be read are none
+            pass
+    try:
+        material = agent.load(folder)
+    except Exception:  # noqa: BLE001 - a folder that cannot be read is said by the studio's line, or stops the run before paying
+        return []
+    sung = getattr(material, "phrases", None) and not getattr(material, "words", None)
+    return [f"the song has singing, but neither its words nor its language were read: build the folder again with its words "
+            f"({BUILD}, without --no-sections), or say the language: python -m djai.lean.booth.notes {folder} set "
+            f"language=NAME"] if sung else []
+
+
+def missing(folder: Path, out: Path, style: str, hear: bool) -> list[str]:
+    """The start gate: every must-have that is not there, one line each with what cures it. Nothing paid is made before it."""
+    lines = []
+    try:
+        _outside_the_checkout(out)
+    except ValueError as exc:
+        lines.append(f"{exc}: give a folder outside it")
+    whole = folder.is_dir()
+    if not whole:
+        lines.append(f"no song folder at {folder}: build one with {BUILD}")
+    elif gone := sorted(n for n in SONG_FILES if not (folder / n).is_file()):
+        whole = False
+        lines.append(f"the song folder {folder} lacks {', '.join(gone)}: build it again with {BUILD} (without --no-sections)")
+    if not os.environ.get(MODEL, "").strip():
+        lines.append(f"no thinking model is named (none is built in): set {MODEL}")
+    via = os.environ.get(VIA, "client").strip().lower()
+    if via not in ("client", "api"):
+        lines.append(f"{VIA} is client or api, not {via!r}: set one of the two")
+    elif via == "api" and not os.environ.get(KEY, "").strip():
+        lines.append(f"{VIA} is api and there is no key: set {KEY}, or {VIA}=client")
+    elif via == "client" and not shutil.which("claude"):
+        lines.append(f"the client door needs the claude command, which is not here: install it and sign in, or set {VIA}=api "
+                     f"and {KEY}")
+    if hear:
+        from .. import listen_api      # deferred: only the ears need it
+
+        if not os.environ.get(listen_api.NAME_ENV, "").strip():
+            lines.append(f"--hear: no listening adapter is named: set {listen_api.NAME_ENV}, or leave --hear out")
+        elif not brief.optional("hearing"):
+            lines.append("--hear: the ears (producer/hearing.py) are not in this checkout: leave --hear out")
+    return [*lines, *(_words_missing(folder) if whole else []), *_studio_missing(folder if whole else None, style)]
+
+
 def _plan(args, prices) -> str:
     """Writes what he would read and says how large it is; nobody is asked."""
     material = agent.load(args.folder)
@@ -203,12 +304,15 @@ def _plan(args, prices) -> str:
     (args.out / "question.txt").write_text(question, encoding="utf-8")
     cached, planning = brief.tokens(body), brief.tokens(question)
     revising = brief.tokens(brief.knowledge_text(revising=True)) + SCORE_AND_FOUND
+    asked = CACHE_WRITE if os.environ.get(VIA, "client").strip().lower() == "client" else 1.0
     out = ["THE BRIEF, block by block (characters, estimated tokens)",
            *(f"  {name:<20} {chars:>8,} {n:>8,}" for name, chars, n in brief.sizes(found)),
            f"  {'cached part':<20} {len(body):>8,} {cached:>8,}" + ("   TOO LARGE" if cached > brief.MOST_TOKENS else ""),
            f"  {'first question':<20} {len(question):>8,} {planning:>8,}",
            f"  {'the whole first call':<20} {len(body) + len(question):>8,} {cached + planning:>8,}",
-           money(estimate(cached, planning, revising, prices), prices), f"Written to {args.out}; nobody was asked."]
+           money(estimate(cached, planning, revising, prices, asked), prices),
+           *(["  Through the client door each question is also written to the cache and never read again: counted at that price."]
+             if asked > 1 else []), f"Written to {args.out}; nobody was asked."]
     return "\n".join(out)
 
 
@@ -245,6 +349,9 @@ def main(argv: list[str] | None = None) -> int:
                            help=f"how much of it the ears may use (default {EARS_CAP_USD:g})")
     args = ap.parse_args(argv)
     try:
+        if args.what == "make" and (gone := missing(args.folder, args.out, args.style, args.hear)):
+            sys.stderr.write("".join(f"producer: missing: {line}\n" for line in gone) + "producer: nothing was asked or paid.\n")
+            return 2
         _outside_the_checkout(args.out)
         _say_what_is_missing()
         if args.what == "play":
@@ -263,6 +370,8 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as exc:
         print(f"producer: {exc}", file=sys.stderr)
         return 2
+    if note := getattr(ask, "NOTE", ""):
+        print(note, flush=True)
     try:
         made = agent.make(args.task, args.folder, args.out, ask, hear, style=args.style, turns=args.turns, cap_usd=args.cap_usd,
                           model=model, usd_per_m=prices, told={1: args.rights, 4: args.source})

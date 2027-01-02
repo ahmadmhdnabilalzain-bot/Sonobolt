@@ -248,25 +248,25 @@ causes = [
 "production.take-the-kick-and-sub-out" = { stage = "automation", tools = ["score:fx"], checks = ["tension", "drop_strongest"] }
 "production.snare-roll-densifies" = { stage = "automation", tools = ["score:hits", "score:fx"], checks = ["tension"] }
 "production.riser-ends-on-the-one" = { stage = "automation", tools = ["score:fx"], checks = ["tension", "clicks"] }
-"production.gap-before-the-drop" = { stage = "automation", tools = ["score:fx"], checks = ["gaps", "tension"] }
+"production.gap-before-the-drop" = { stage = "automation", tools = ["score:fx"], checks = ["std:bass_out", "gaps", "tension"] }
 "production.mark-the-release" = { stage = "automation", tools = ["score:fx"], checks = ["drop_strongest"] }
-"production.what-returns-at-the-drop" = { stage = "automation", tools = ["score:pattern"], checks = ["second_drop", "energy_sections"] }
+"production.what-returns-at-the-drop" = { stage = "automation", tools = ["score:pattern"], checks = ["std:later_drop", "second_drop", "energy_sections"] }
 "production.lower-the-build-not-raise-the-drop" = { stage = "automation", tools = ["score:moves", "score:level"], checks = ["std:drop_over_build", "drop_strongest", "breaks_lower"] }
 "production.contrast-in-db" = { stage = "automation", tools = ["reference", "score:moves"], checks = ["std:verse_under_drop", "energy_loud", "energy_curve", "breaks_lower", "ref:singer_level"] }
 "production.contrast-in-parts" = { stage = "automation", tools = ["device:colour", "score:pattern"], checks = ["energy_curve", "unchanged"] }
 "production.energy-without-level" = { stage = "automation", tools = ["score:pattern", "score:moves"], checks = ["energy_hits", "energy_bright"] }
 "production.narrow-then-wide" = { stage = "width", tools = ["score:moves"], checks = ["width", "ref:width"] }
-"production.drop-not-squashed" = { stage = "loudness", tools = ["score:master", "device:clip"], checks = ["peaks", "std:attack_loss", "std:peak_over_average", "ref:peaks", "loudness"] }
+"production.drop-not-squashed" = { stage = "loudness", tools = ["score:master", "device:clip"], checks = ["peaks", "std:attack", "std:peak_over_average", "ref:peaks", "loudness"] }
 "production.spectrum-slope" = { stage = "mastertone", tools = ["device:tilt", "reference"], checks = ["std:slope", "ref:thirds", "tone"] }
 "production.compare-with-a-reference" = { stage = "reference", tools = ["reference"], checks = ["std:tone", "ref:thirds", "ref:parts"] }
 "production.low-mid-pile-up" = { stage = "eq", tools = ["device:resonance", "device:eq", "score:buses"], checks = ["std:low_mid", "ref:thirds", "tone"] }
 "production.harsh-upper-mids" = { stage = "eq", tools = ["device:resonance", "device:eq", "device:dynamic_eq"], checks = ["ref:thirds", "tone"] }
 "production.amateur-too-much-sub" = { stage = "reference", tools = ["reference", "score:level"], checks = ["std:sub", "ref:under_45", "ref:thirds"] }
 "production.amateur-loop-that-never-moves" = { stage = "automation", tools = ["score:pattern", "score:moves"], checks = ["unchanged"] }
-"production.mono-fold-check" = { stage = "translation", tools = ["device:width"], checks = ["std:mono_loss", "std:correlation", "low_mono", "width"] }
+"production.mono-fold-check" = { stage = "translation", tools = ["device:width", "device:midside"], checks = ["std:mono_loss", "std:third_mono_loss", "std:correlation", "low_mono", "width"] }
 "production.small-speaker-check" = { stage = "translation", tools = ["ask"], checks = ["phone"] }
 "production.quiet-check" = { stage = "translation", tools = ["ask"], checks = ["balance", "not measured"] }
-"production.clip-the-drum-peaks" = { stage = "colour", tools = ["device:clip", "score:buses"], checks = ["std:clip", "true_peak", "ref:peaks", "clipping"] }
+"production.clip-the-drum-peaks" = { stage = "colour", tools = ["device:clip", "score:buses"], checks = ["std:one_track_peaks", "std:clip", "true_peak", "ref:peaks", "clipping"] }
 "production.saturate-for-loudness" = { stage = "colour", tools = ["device:saturation"], checks = ["std:limiting", "ref:peaks", "loudness"] }
 "production.bus-compression-light" = { stage = "groups", tools = ["device:glue", "device:compressor", "device:parallel"], checks = ["glue", "ref:peaks"] }
 "production.club-loudness-range" = { stage = "loudness", tools = ["score:master", "device:master"], checks = ["std:true_peak", "std:loudness", "loudness", "true_peak"] }

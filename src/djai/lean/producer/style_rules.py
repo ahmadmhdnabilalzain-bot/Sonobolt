@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from . import forms, sound_registry, styles
+from . import doubling, forms, sound_registry, styles
 
 VOICE_PARTS = ("voice", "lead", "backing")
 OWN = ("music", "melody")                     # the song's own instruments
@@ -22,7 +22,8 @@ REAL = ("strings.", "zither.", "wind.", "reed.", "lute.", "fiddle.", "guitar.", 
         "keys.", "epiano.", "rack.")
 NEVER_DB = 0.5                                # how far a level may miss its mark before it is said
 LOOP_BARS = 4                                 # a take this long is the song being sung, a shorter one a loop
-BARE_BARS = 4                                 # the most a build may go without bass before its drop
+HOLE_MOST = 1.0                               # bars of silence before a drop at most; none is asked
+TONES_SHARE = 0.75                            # of a pad's note time on the song's own chord for it to be the song's harmony
 WRITTEN = ("bass line", "bass line top")      # the tracks the studio writes for "bass_line": the song's own by making
 BASS_SR, FMIN, FMAX, QUIET_DB = 4000, 30.0, 250.0, 20.0
 
@@ -198,7 +199,10 @@ def _drops(score: dict, material, rules: dict, balance: dict) -> list[str]:
                     continue
                 if _role(t, score) != "lead" and not any("tune" in p for p in t["play"]):
                     continue
-                under = _level(recording, score, balance, x, y) - _level(t, score, balance, x, y)
+                if all("under" in p for p in _plays(t, x, y)):  # a doubling: the renderer sets it under its take itself
+                    under = doubling.UNDER_DB - float(t.get("level", 0))
+                else:
+                    under = _level(recording, score, balance, x, y) - _level(t, score, balance, x, y)
                 if under < rules["layer_under_db"] - NEVER_DB:
                     out.append(f"track {t['name']!r} is only {under:g} dB under the recorded hook in {_bars(x, y)}: an instrument over "
                                f"the recording lies about 9 dB under it (write \"level\": {float(t.get('level', 0)) - (9 - under):g})")
@@ -211,27 +215,82 @@ def _drops(score: dict, material, rules: dict, balance: dict) -> list[str]:
 
 # ---------------------------------------------------------------- under the singer
 def _sung(score: dict, s: dict) -> list[tuple[float, float, dict]]:
-    """``(from, to, voice track)`` of the singing in a section."""
-    return [(max(x, s["from"]), min(y, s["to"]), t) for t in score["tracks"] if _part(t, score) in VOICE_PARTS
-            for p in t["play"] for x, y in [_span(p)] if _over(x, y, s["from"], s["to"]) > 1e-9]
+    """``(from, to, voice track)`` of the singing in a section; a chop played as colour ("texture", "fx") is nobody singing."""
+    return [(max(x, s["from"]), min(y, s["to"]), t) for t in score["tracks"]
+            if _part(t, score) in VOICE_PARTS and _role(t, score) not in ("texture", "fx") for p in t["play"] for x, y in [_span(p)] if _over(x, y, s["from"], s["to"]) > 1e-9]
+
+
+def _song_chord(score: dict, material, bar: float) -> tuple[int, set[int]] | None:
+    """``(root, tones)`` of the song's own chord at remix ``bar``: at the song bar a take puts there (the singer's first), else
+    the one the last take before it would have reached. None where that cannot be said."""
+    from .pattern_tools import _chord
+
+    takes = [(p, _part(t, score) not in VOICE_PARTS) for t in score["tracks"] if t.get("part") not in (None, "drums")
+             for p in t["play"] if "take" in p]
+    over = sorted((other, k) for k, (p, other) in enumerate(takes) if _span(p)[0] <= bar < _span(p)[1])
+    before = sorted((_span(p)[1], -other, k) for k, (p, other) in enumerate(takes) if _span(p)[1] <= bar)
+    if not (over or before):
+        return None
+    play = takes[over[0][1] if over else before[-1][2]][0]
+    x, y = _span(play)
+    at = play["take"][0] + (bar - x) / play.get("stretch", 1) if over else play["take"][1] + (bar - y)
+    chords = sorted(getattr(material, "chords", None) or [], key=lambda c: c[0])
+    name = next((n for where, n in reversed(chords) if where <= at + 0.05), chords[0][1] if chords else None)
+    try:
+        root, intervals, low = _chord(name)
+    except (AttributeError, TypeError, ValueError):
+        return None
+    shift = int(round(play.get("pitch", 0)))
+    bottom = root if low is None else low
+    return (bottom + shift) % 12, {(root + i + shift) % 12 for i in intervals} | {(bottom + shift) % 12}
+
+
+def _on_song_chords(track: dict, score: dict, material, a: float, b: float, root: bool = False) -> bool:
+    """Whether a new chord or pad track, in bars a to b, plays the chords the song itself has there (no new harmony);
+    ``root``: whether a low track holds their roots."""
+    from .score import midi
+
+    good, long = 0.0, 0.0
+    for play in _plays(track, a, b):
+        if "notes" not in play:
+            return False
+        for turn in range(int(np.ceil((play["to"] - play["from"]) / play["bars"]))):
+            for bar, step, length, pitch, *_ in play["notes"]:
+                at = play["from"] + turn * play["bars"] + bar - 1 + (step - 1) / 16
+                if not a <= at < min(b, play["to"]):
+                    continue
+                chord = _song_chord(score, material, at)
+                if chord is None:
+                    return False
+                long += length
+                good += length * (int(round(midi(pitch))) % 12 in ({chord[0]} if root else chord[1]))
+    return bool(long) and good >= TONES_SHARE * long
 
 
 def _under(score: dict, material, rules: dict, balance: dict) -> list[str]:
     out, levels = [], rules.get("under_singer_db")
     own = [t for t in score["tracks"] if _part(t, score) in OWN]
+    new = [t for t in score["tracks"] if "sound" in t and _part(t, score) is None and _role(t, score) in ("chords", "texture")]
     for s in score["sections"]:
+        # new harmony only in the drops; a build may carry the song's own chords, and so may a pad where no take stands
         if "new_chords" in rules and s["kind"] not in rules["new_chords"]:
-            out += [f"track {t['name']!r} plays in {s['name']!r} ({_bars(s['from'], s['to'])}): new chords and pads only in the drops; "
-                    "under the singer stand the song's own instruments" for t in score["tracks"]
-                    if "sound" in t and _part(t, score) is None and _role(t, score) in ("chords", "texture") and _plays(t, s["from"], s["to"])]
+            for t in new:
+                a, b = s["from"], s["to"]
+                if not _plays(t, a, b):
+                    continue
+                bare = s["kind"] == "build" or not any(_plays(o, a, b) for o in own)
+                if not (bare and _on_song_chords(t, score, material, a, b)):
+                    out.append(f"track {t['name']!r} plays in {s['name']!r} ({_bars(a, b)}): new harmony only in the drops. A build, or a "
+                               "section where no take of the song is clean, may hold the chords the song itself has at that place")
         if levels is None or s["kind"] in ("drop", "build") or not set(OWN) & set(material.parts):
             continue
         low, high = levels
         for x, y, voice in _sung(score, s):
             there = [t for t in own if _plays(t, x, y)]
-            if not there:
+            if not there and not any(_plays(t, x, y) and _on_song_chords(t, score, material, x, y) for t in new):
                 out.append(f"{_bars(x, y)}: the singer has none of the song's own instruments under them (a take of "
-                           f"{' or '.join(p for p in OWN if p in material.parts)}, the same song bars as the voice)")
+                           f"{' or '.join(p for p in OWN if p in material.parts)}, the same song bars as the voice; where none is clean, "
+                           "a pad on the song's chords)")
             for t in there:
                 diff = _level(voice, score, balance, x, y) - _level(t, score, balance, x, y)
                 if not low - NEVER_DB <= diff <= high + NEVER_DB:
@@ -273,7 +332,11 @@ def _bass(score: dict, material, rules: dict, line: np.ndarray | None) -> list[s
         if "sound" not in t or _part(t, score) is not None or _role(t, score) != "bass" or t["name"] in WRITTEN:
             continue
         for p in t["play"]:
-            where = f"track {t['name']!r} ({_bars(*_span(p))})"
+            x, y = _span(p)
+            if any(s["kind"] == "build" and s["from"] <= x and y <= s["to"] for s in score["sections"]) and _on_song_chords(
+                    {**t, "play": [p]}, score, material, x, y, root=True):
+                continue                            # a build's held root is the song's harmony, not a bass line
+            where = f"track {t['name']!r} ({_bars(x, y)})"
             if "tune" in p and getattr(material.tunes.get(p["tune"]), "part", None) != "bass":
                 out.append(f"{where} is not the song's bass line: the tune {p['tune']!r} was not read on the bass")
             elif "notes" in p and line is not None:
@@ -286,8 +349,8 @@ def _bass(score: dict, material, rules: dict, line: np.ndarray | None) -> list[s
 
 def _bass_with_beat(score: dict) -> list[str]:
     """The low end runs under a beat and under the singer (DJAI-711; the released remix of store 66 holds it through the sung
-    part and the build and takes it away only in the last bar). A mix-in or mix-out without the singer is left out, as the
-    check on the sound leaves it; a build may lose it for its last bars; a section's "why" naming it ("no bass") excuses it.
+    part). Builds are left out (released remixes take the bass away for 2 to 30 bars before a drop), and so is a mix-in or
+    mix-out without the singer, as the check on the sound leaves it; a section's "why" naming it ("no bass") excuses it.
     A score with ``"bass_line": true`` has it written for it."""
     if score.get("bass_line"):
         return []
@@ -302,9 +365,7 @@ def _bass_with_beat(score: dict) -> list[str]:
         if "no bass" in why or "no low end" in why or (s["kind"] in ("intro", "outro") and not sung):
             continue
         here = f"{s['name']!r} ({_bars(a, b)})"
-        if s["kind"] == "build":
-            if b - a > BARE_BARS and not bass(a, b - BARE_BARS):
-                out.append(f"{here}: a build of more than {BARE_BARS} bars keeps its bass until the last {BARE_BARS}")
+        if s["kind"] == "build":                    # its bass leaves early, late or stays: the producer's choice
             continue
         beat = any(_role(t, score) == "kick" and _plays(t, a, b) for t in score["tracks"])
         if (beat or sung) and not bass(a, b):
@@ -314,7 +375,68 @@ def _bass_with_beat(score: dict) -> list[str]:
 
 
 # ---------------------------------------------------------------- the form
-def _form(score: dict, material, rules: dict) -> list[str]:
+def _hits_in(play: dict, a: float, b: float) -> int:
+    """How many strokes, notes or takes a play begins in remix bars a to b."""
+    if "take" in play:
+        return int(a <= play["at"] < b)
+    x, y = max(a, play["from"]), min(b, play["to"])
+    if y <= x:
+        return 0
+    if "pattern" in play:
+        rows = play["pattern"].split("|")
+        return sum(1 for bar in range(int(x), int(np.ceil(y)))
+                   for k, c in enumerate(rows[(bar - int(play["from"])) % len(rows)]) if c != "." and x <= bar + k / len(rows[0]) < y)
+    events, size = play.get("notes") or play.get("hits") or [], play.get("bars", 1)
+    return sum(1 for turn in range(int(np.ceil((play["to"] - play["from"]) / size)))
+               for e in events if x <= play["from"] + turn * size + e[0] - 1 + (e[1] - 1) / 16 < y)
+
+
+def _growing(score: dict, a: float, b: float, sends: dict) -> tuple[set[str], bool]:
+    """``(the kinds of things that grow over a build, whether anything in it has a room, hall or echo)``, read from the score
+    and from the marks of the build tool where it wrote them."""
+    grows, wet, middle = set(), False, (a + b) / 2
+    for fx in score.get("fx") or []:
+        x = fx.get("from", fx.get("at"))
+        if fx["kind"] in ("riser", "snare_roll", "reverse") and x is not None and x < b and fx.get("to", x) >= a:
+            grows.add({"snare_roll": "roll"}.get(fx["kind"], fx["kind"]))
+    for t in score["tracks"]:
+        plays = _plays(t, a, b)
+        if not plays:
+            continue
+        early, late = sum(_hits_in(p, a, middle) for p in plays), sum(_hits_in(p, middle, b) for p in plays)
+        if late > 1.25 * early and late - early >= 2:
+            grows.add("hits that crowd")
+        if any(len(h) == 4 and h[3] > 0 for p in plays for h in p.get("hits") or []):
+            grows.add("climb")
+        takes = [p["take"][1] - p["take"][0] for p in sorted((p for p in plays if "take" in p), key=lambda p: p["at"])]
+        if len(takes) > 2 and takes[-1] <= takes[0] / 2:
+            grows.add("loop cut shorter")
+        own = t["sends"] if "sends" in t else sends.get(_role(t, score), {})       # as the desk sends it
+        wet |= any(v > -40 for k, v in (own or {}).items() if k in ("room", "hall", "echo"))
+        for what, points in (t.get("moves") or {}).items():
+            first, last = forms._moved(points, a), forms._moved(points, b - 0.01)
+            if first is None or last is None:
+                continue
+            if what in ("room", "hall", "echo"):
+                wet = True
+                if last > first + 3:
+                    grows.add("room that grows")
+            elif (what in ("highpass", "lowpass") and last > first * 1.3) or (what == "level" and last > first + 1) or (
+                    what == "width" and last > first + 0.15) or (what.startswith("values.") and last > first):
+                grows.add(f"{what.removeprefix('values.')} move")
+    try:
+        from . import buildups
+    except ImportError:
+        buildups = None
+    for made in buildups.builds_in(score) if hasattr(buildups, "builds_in") else []:
+        if a <= made["from"] < b:
+            found = set(made["ingredients"])
+            grows |= {w.replace("_", " ") for w in found if not w.startswith("lows_")}
+            wet |= bool(found & {"growing_room", "echo_throw", "reverse_voice"})
+    return grows, wet
+
+
+def _form(score: dict, material, rules: dict, sends: dict) -> list[str]:
     out = []
     voice = sorted(((p["at"], p, t) for t in score["tracks"] if _part(t, score) in VOICE_PARTS for p in t["play"] if "take" in p),
                    key=lambda x: x[0])
@@ -323,30 +445,26 @@ def _form(score: dict, material, rules: dict) -> list[str]:
     for (_, before), (at, after) in zip(whole, whole[1:]):
         if after[0] < before[0]:
             out.append(f"remix bar {at:g} goes back to song bar {after[0]:g} after bar {before[0]:g}: keep the song's order")
+    least = rules.get("build_least_bars")
     builds = [s for s in score["sections"] if s["kind"] == "build"]
-    sizes = rules.get("build_bars")
-    if sizes is None:
-        builds, allowed = [], ""
-    else:
-        allowed = f"{', '.join(map(str, sizes[:-1]))} or {sizes[-1]}" if len(sizes) > 1 else str(sizes[0])
-    if sizes and not builds:
-        out.append(f"the score has no build: a drop comes out of one, of {allowed} bars")
+    if least and not builds:
+        out.append(f"the score has no build: a drop comes out of one, of {least:g} bars or more")
     for s in builds:
         a, b = s["from"], s["to"]
         here = f"the build ({_bars(a, b)})"
-        if b - a not in sizes:
-            out.append(f"{here}: a build is of {allowed} bars")
-        takes = [p for _, p, _ in voice if _over(*_span(p), a, b) > 1e-9]
-        starts = [p["take"][0] for p in takes]
-        if len(starts) != len(set(starts)):                          # the singer is looped: then cut shorter and shorter
-            cuts = {round((p["take"][1] - p["take"][0]) * 4 * p.get("stretch", 1), 3) for p in takes}
-            if not any({round(x / 2, 3), round(x / 4, 3)} <= cuts for x in cuts):
-                out.append(f"{here}: cut the singer's loop to a half, a quarter and an eighth (takes of 2, 1 and 0.5 beats, say); "
-                           f"it has takes of {', '.join(f'{c:g}' for c in sorted(cuts))} beats")
-        singer = {t["name"] for t in score["tracks"] if _part(t, score) in VOICE_PARTS}
-        if not any(f["kind"] == "silence" and set(f.get("but") or []) <= singer and abs(f["to"] - b) < 0.01
-                   and 0.25 - 0.05 <= f["to"] - f["from"] <= 1 for f in score.get("fx") or []):
-            out.append(f"{here}: end it in a hole of a beat to a bar, an fx \"silence\" from {b - 0.5:g} to {b:g}")
+        if least and b - a < least:
+            out.append(f"{here}: a build is of {least:g} bars or more")
+        if needed := rules.get("build_growing"):
+            grows, wet = _growing(score, a, b, sends)
+            if len(grows) < needed:
+                out.append(f"{here}: a build holds at least {'three' if needed == 3 else f'{needed:g}'} things that grow (a riser, a roll "
+                           "or hits that crowd, a climb, a filter or level move, a room that grows, a loop cut shorter); it has: "
+                           f"{', '.join(sorted(grows)) or 'none'}")
+            if not wet:
+                out.append(f"{here} is dry: give something in it a room, hall or echo (\"sends\" or a move)")
+        if any(f["kind"] == "silence" and f["from"] < b and f["to"] > a and f["to"] - f["from"] > HOLE_MOST + 1e-6
+               for f in score.get("fx") or []):
+            out.append(f"{here}: a hole before a drop is a bar at most")
     if (kept := getattr(material, "kept", None)) and "lines_kept" in rules:
         share = kept([p["take"] for _, p, _ in voice])["lines"]
         if share < rules["lines_kept"]:
@@ -387,5 +505,5 @@ def faults(score: dict, material, line: np.ndarray | None = None) -> list[str]:
         out += _bass(score, material, rules, bass_line(material) if line is None else line)
     if rules.get("bass_with_beat"):
         out += _bass_with_beat(score)
-    out += _form(score, material, rules)
+    out += _form(score, material, rules, style.sends)
     return list(dict.fromkeys(out))

@@ -12,6 +12,7 @@ from typing import NamedTuple
 
 import numpy as np
 import pytest
+import soundfile as sf
 
 from djai.lean import knowledge
 from djai.lean.producer import mix, style_rules, agent, brief, score, sound_registry, working_order
@@ -50,7 +51,14 @@ class Song:
 
 @pytest.fixture(autouse=True)
 def sounds(monkeypatch):
+    monkeypatch.setenv("DJAI_WITHOUT_SURGE", "1")       # the refusal where Surge XT is missing has tests of its own
+    monkeypatch.setattr(style_rules, "faults", lambda s, m, line=None: [])      # the styles' rules have tests of their own
+    if engineer := brief.optional("engineer"):          # its mends render the song: asked only where a test stands one in
+        monkeypatch.delattr(engineer, "mend", raising=False)
     sound_registry.sounds()
+    # ``remix`` is a stand-in of one kick, not a house remix: the style's own rules are asked in test_lean_producer_style_rules.py,
+    # and here only where a test puts its own in their place
+    monkeypatch.setattr(style_rules, "faults", lambda s, m, line=None: [])
     monkeypatch.setitem(sound_registry._SOUNDS, "test.kick", sound_registry.Sound(
         "test.kick", "drum", "kick", "a stand-in kick", lambda *a: None, "own synth"))
 
@@ -353,7 +361,7 @@ def test_the_words_of_a_stretch_of_the_song_can_be_asked_for():
 # ------------------------------------------------------------------------------------------------------------- the command and the doors
 
 @pytest.fixture
-def command(monkeypatch):
+def command(monkeypatch, tmp_path):
     from djai.lean.producer import __main__ as cli
 
     studio = Studio()
@@ -361,7 +369,23 @@ def command(monkeypatch):
     monkeypatch.setattr(agent, "studio", lambda: agent.Studio(studio.load, studio.render, studio.check))
     for name in ("DJAI_PRODUCER_MODEL", "DJAI_PRODUCER_VIA", "DJAI_PRODUCER_USD_PER_M", "ANTHROPIC_API_KEY"):
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(cli, "_studio_missing", lambda folder, style: [])        # this machine's sounds have a test of their own
+    monkeypatch.setattr(cli.shutil, "which", lambda name: f"/usr/bin/{name}")
+    song_files(tmp_path / "07")
     return cli
+
+
+def song_files(folder, without=()):
+    """A booth folder in name only: what the start gate looks for."""
+    folder.mkdir(parents=True, exist_ok=True)
+    from djai.lean.producer.__main__ import SONG_FILES
+
+    for name in SONG_FILES:
+        if name in without:
+            (folder / name).unlink(missing_ok=True)
+        else:
+            (folder / name).write_bytes(b"")
+    return folder
 
 
 def test_plan_writes_the_brief_and_asks_nobody(command, tmp_path, capsys, monkeypatch):
@@ -799,6 +823,7 @@ def test_the_client_door_holds_its_output_to_the_same_limit(command, monkeypatch
 def test_the_command_takes_one_total_of_5_and_150_of_it_for_the_ears(command, tmp_path, monkeypatch, capsys):
     got = {}
     monkeypatch.setenv("DJAI_PRODUCER_MODEL", "the-pinned-one")
+    monkeypatch.setenv("DJAI_LISTENER", "qwen")                 # --hear: the gate wants a listener named
     monkeypatch.setattr(command, "door", lambda name, prices: "the door")
     monkeypatch.setattr(command, "_ears", lambda out, cap: got.setdefault("ears", cap))
     monkeypatch.setattr(agent, "make", lambda *a, **k: got.update(cap=k["cap_usd"]) or {"done": False, "stopped": "x", "turns": [], "usd": 0, "best": None})
@@ -1118,7 +1143,7 @@ def _stand_in(monkeypatch, **modules):
 
 
 def test_the_songs_loops_are_a_tool_when_the_voice_part_has_them(monkeypatch):
-    def tool(material, line: int = 0, shape: str = "", drop: float = 33):
+    def tool(material, line: int = 0, shape: str = "", drop: float = 33, bars: int = 8, variant: int = 0):
         return f"LINES FOR A DROP: line {line} {shape} at {drop}"
 
     _stand_in(monkeypatch, voice_loops=SimpleNamespace(tool=tool))
@@ -1333,3 +1358,475 @@ def test_the_styles_that_suit_the_song_are_a_tool_and_the_brief_says_another_nee
     assert '"suits" tool' in said and 'needs a top-level "why"' in said
     del suits.tool
     assert "- suits:" not in agent.tools_manual() and '"suits" tool' not in brief.text(brief.blocks("t", Song(), protocol="p"))
+
+
+def test_the_kick_and_loops_tools_hand_on_everything_their_neighbours_take(monkeypatch):
+    got = {}
+    _stand_in(monkeypatch,
+              kick_choice=SimpleNamespace(tool=lambda m, key=None, style="club", bpm=None, bass="bass.sub", line=None, chords=None:
+                                          got.update(chords=chords) or "a kick"),
+              voice_loops=SimpleNamespace(tool=lambda m, line=0, shape="", drop=33, bars=8, variant=0:
+                                          got.update(bars=bars, variant=variant) or "loops"))
+    agent.look(Song(), [{"tool": "kick_choice", "args": {"chords": [[1, "Gm"]]}}, {"tool": "loops", "args": {"bars": 16, "variant": 1}}])
+    assert got == {"chords": [[1, "Gm"]], "bars": 16, "variant": 1}
+
+
+def test_the_brief_offers_instruments_for_the_sung_hook_once_and_only_where_the_song_has_no_figure(monkeypatch):
+    found = {"candidates": [{"sound": "stand.in", "reason": "breathes like the singer", "octave": 1, "values": {"vibrato": 0.4},
+                             "ornaments": "slides"}], "refused": [("stand.out", "cannot hold the long notes")]}
+    fit = SimpleNamespace(facts=lambda m: None, sung=lambda m, originals=(): found)
+    _stand_in(monkeypatch, instrument_fit=fit)
+    blocks = brief.blocks("t", Song(), protocol="p")
+    assert [name for name, body in blocks if "stand.in (" in body] == ["the hook on an instrument"]
+    said = dict(blocks)["the hook on an instrument"]
+    assert 'stand.in ("octave": 1, values {"vibrato": 0.4}): breathes like the singer; allows slides' in said
+    assert "stand.out (cannot hold the long notes)" in said
+    fit.facts = lambda m: {"figure": "there is one"}
+    assert "the hook on an instrument" not in dict(brief.blocks("t", Song(), protocol="p"))
+    fit.facts, found["candidates"] = (lambda m: None), []                                  # nothing fits: nothing is offered
+    assert "the hook on an instrument" not in dict(brief.blocks("t", Song(), protocol="p"))
+    for module in (SimpleNamespace(facts=lambda m: None), None):                           # not on the train yet; absent
+        _stand_in(monkeypatch, instrument_fit=module)
+        assert "the hook on an instrument" not in dict(brief.blocks("t", Song(), protocol="p"))
+
+
+def test_the_brief_says_a_build_up_is_long_and_not_dry(keys):
+    said = brief.text(brief.blocks("t", Song(), protocol="p", order=True))
+    assert "Each build-up is 8 bars or more and never dry" in said
+
+
+def test_the_brief_carries_todays_measures_of_a_finished_record(keys):
+    said = brief.text(brief.blocks("t", Song(), protocol="p", order=True))
+    for line in ("peak over average 9 dB or more", "attack 5 dB or more", "-9 LUFS in the loudest 8 bars", "under -11 is a warning",
+                 "at least 5 dB down, before every drop", "at least 3 dB over its build", "clearly unlike the first",
+                 "6 to 7 bars without the voice and then one hook line", "not law"):
+        assert line in said
+    assert "dB of attack lost" not in said
+
+
+def test_a_run_is_refused_before_anything_is_asked_with_a_line_for_each_missing_thing(command, tmp_path, capsys, monkeypatch):
+    def nobody(*a, **k):
+        raise AssertionError("a paid door was made before the gate")
+
+    monkeypatch.setattr(command, "door", nobody)
+    monkeypatch.setattr(command, "_ears", nobody)
+    monkeypatch.setattr(command, "_studio_missing", lambda folder, style: ["Surge XT is not installed: bash tools/ops/setup_surge.sh"])
+    monkeypatch.setenv("DJAI_PRODUCER_VIA", "api")
+    inside = Path(__file__).parent / "never_made"
+    folder = song_files(tmp_path / "07", without=("words.json", "bass.npy"))
+    assert command.main(["make", str(folder), "--out", str(inside), "--hear"]) == 2
+    said = [x for x in capsys.readouterr().err.splitlines() if x.startswith("producer: missing: ")]
+    for part in ("inside the checkout", "bass.npy, words.json", "djai.lean.booth.deck", "DJAI_PRODUCER_MODEL", "ANTHROPIC_API_KEY",
+                 "DJAI_LISTENER", "setup_surge.sh"):
+        assert sum(part in x for x in said) == 1, part
+    assert len(said) == 6 and not inside.exists()
+
+
+def test_the_gate_names_the_song_folder_and_the_command_the_client_door_needs(command, tmp_path, monkeypatch):
+    monkeypatch.setattr(command.shutil, "which", lambda name: None)
+    monkeypatch.setenv("DJAI_PRODUCER_MODEL", "the-pinned-one")
+    said = command.missing(tmp_path / "nowhere", tmp_path / "out", "any", False)
+    assert any("no song folder" in x for x in said) and any("claude command" in x for x in said) and len(said) == 2
+    monkeypatch.setenv("DJAI_PRODUCER_VIA", "telephone")
+    assert any("client or api" in x for x in command.missing(song_files(tmp_path / "07"), tmp_path / "out", "any", False))
+    monkeypatch.setenv("DJAI_PRODUCER_VIA", "client")
+    monkeypatch.setattr(command.shutil, "which", lambda name: "/usr/bin/claude")
+    assert command.missing(tmp_path / "07", tmp_path / "out", "any", False) == []
+
+
+def test_the_gate_asks_for_surge_and_the_packs_the_style_needs(monkeypatch, tmp_path):
+    from djai.lean.producer import __main__ as cli
+
+    def sound(name, ready):
+        return sound_registry.Sound(name, "drum", "kick", "x", lambda *a: None, "own synth", ready=lambda: ready)
+
+    for name, ready in (("kit.club_kick", False), ("kit.house_kick", False), ("test.there", True), ("test.away", False)):
+        monkeypatch.setitem(sound_registry._SOUNDS, name, sound(name, ready))
+    packs = {"kit.club_kick": "hits-a", "test.away": "hits-b", "kit.house_kick": "hits-never"}
+    fake = SimpleNamespace(names=lambda: ["club"], example=lambda name: {"tracks": [{"sound": "test.there"}, {"sound": "test.away"}, {"sound": "no.such"}]})
+    away = ["lead.made_away", "pad.made_away"]
+    monkeypatch.setattr(sound_registry, "without_surge", lambda: away)
+    monkeypatch.delenv("DJAI_WITHOUT_SURGE", raising=False)
+    _stand_in(monkeypatch, examples=fake,
+              credits=SimpleNamespace(sources=lambda name: [(SimpleNamespace(name=packs[name]), "f")] if name in packs else []))
+    said = cli._studio_missing(tmp_path, "club")
+    assert any("lead.made_away" in x and "bash tools/ops/setup_surge.sh, or DJAI_WITHOUT_SURGE=1" in x for x in said)
+    assert any("python -m djai.lean.producer.packs fetch hits-a hits-b" in x and "hits-never" not in x for x in said) and len(said) == 2
+    monkeypatch.setenv("DJAI_WITHOUT_SURGE", "1")
+    for name in ("kit.club_kick", "test.away"):
+        monkeypatch.setitem(sound_registry._SOUNDS, name, sound(name, True))
+    assert cli._studio_missing(tmp_path, "club") == []
+
+
+BREAKS = ["the door at the first call", "the door at the third call", "a kill while a score is rendered", "a kill while it is checked",
+          "a kill while the delivery is made"]
+
+
+@pytest.mark.parametrize("where", BREAKS)
+def test_a_second_start_goes_on_from_the_last_finished_call_and_pays_nothing_twice(tmp_path, monkeypatch, where):
+    answers = [hand_in(remix(name="one")), hand_in(remix(name="two")), hand_in(remix(name="three"), content=True)]
+    delivered, killed = [], []
+
+    def kill(at):
+        if where == at and not killed:
+            killed.append(1)
+            raise KeyboardInterrupt                       # the process is stopped: nothing below catches it
+
+    def make(out, folder):
+        kill("a kill while the delivery is made")
+        delivered.append(1)
+        return {"ok": True, "folder": "d"}
+
+    _stand_in(monkeypatch, delivery=SimpleNamespace(make=make))
+    studio = Studio()
+    rendered, checked = studio.render, studio.check
+
+    def render(s, material, bars=None):
+        if label(s) == "two":
+            kill("a kill while a score is rendered")
+        return rendered(s, material, bars=bars)
+
+    def check(r, s, material):
+        if label(s) == "two":
+            kill("a kill while it is checked")
+        return checked(r, s, material)
+
+    studio.render, studio.check = render, check
+    first = list(answers)
+    if "door" in where:
+        first.insert(0 if "first" in where else 2, ConnectionError("the line dropped"))
+    model = Model(*first, usd=0.25)
+    stops = (ConnectionError, KeyboardInterrupt)
+    with pytest.raises(stops):
+        run(tmp_path, model, studio)
+    paid = len(model.spent)
+    again = Model(*answers[paid:], usd=0.25)
+    made = run(tmp_path, again, studio)
+    assert made["done"] and delivered == [1]
+    assert paid + len(again.spent) == 3 and made["usd"] == 0.75          # three answers, each paid for once
+    assert [t["kind"] for t in made["turns"]] == ["score"] * 3
+
+
+class Paid(Model):
+    """A stand-in for a door that costs: it keeps ``spent``, as both real doors do (so does ``Model``)."""
+
+
+def test_a_run_that_would_pay_refuses_at_its_very_start_when_surge_is_missing(tmp_path, monkeypatch):
+    monkeypatch.setattr(sound_registry, "without_surge", lambda: ["lead.made_away"])
+    monkeypatch.delenv("DJAI_WITHOUT_SURGE", raising=False)
+    studio, ears = Studio(), Listener()
+    studio.load = lambda folder: pytest.fail("the song was read before the refusal")
+    model = Model(hand_in(remix(), content=True))
+    with pytest.raises(RuntimeError, match="lead.made_away.*setup_surge.sh.*DJAI_WITHOUT_SURGE=1"):
+        run(tmp_path, model, studio, hear=ears)
+    assert model.asked == [] and ears.met == 0
+    monkeypatch.setenv("DJAI_WITHOUT_SURGE", "1")
+    assert run(tmp_path, model, Studio(), hear=ears)["done"]
+    monkeypatch.delenv("DJAI_WITHOUT_SURGE")
+    free = iter([hand_in(remix(), content=True)])
+    assert run(tmp_path / "free", lambda before, question: next(free))["done"]      # a door that costs nothing is let through
+
+
+def _engineer(monkeypatch, mend):
+    _stand_in(monkeypatch, engineer=SimpleNamespace(mend=mend, improve=lambda s, m: None))
+
+
+def _mended(s, material, rounds=None):
+    """``engineer.mend`` as a stand-in: a light one (drafts) and the full one (the kept score) each leave their name."""
+    return {"score": {**s, "why": {"name": "finished" if rounds is None else "mended"}},
+            "table": [{"mark": "limiter at most 5 dB", "before": "7", "after": "4", "asked": "5", "met": True}],
+            "unmet": ["not met: loudness is -12 (asked -9); the moves a score can make did not get there"], "notes": ["the kick bus was clipped"],
+            "report": "standards: after the engineer"}
+
+
+def _kept(out) -> str:
+    return label(json.loads((out / "best_score.json").read_text()))
+
+
+def test_drafts_are_mended_lightly_and_only_the_kept_score_fully(tmp_path, monkeypatch):
+    calls = []
+    _engineer(monkeypatch, lambda s, m, rounds=None: calls.append((label(s), rounds)) or _mended(s, m, rounds))
+    assert "- improve:" not in agent.tools_manual()
+    studio, model = Studio(), Model(hand_in(remix(name="his")), hand_in(remix(name="his"), content=True))
+    made = run(tmp_path, model, studio)
+    assert calls == [("his", 2), ("mended", None)]              # at most three renders on a draft; the same score not twice
+    assert [n for n, _ in studio.rendered] == ["mended", "finished"]         # the checks are read on the mended file only
+    said = model.asked[1][1]
+    assert "the kick bus was clipped" in said and "limiter at most 5 dB" in said and "not met: loudness is -12" in said
+    assert "standards: after the engineer" in said and '"name": "mended"' in said
+    out = tmp_path / "out"
+    assert _kept(out) == "finished" and made["done"] and json.loads((out / "final" / "turn.json").read_text())["kept"] is True
+    again = run(tmp_path, Model(), studio)
+    assert calls[2:] == [] and again["done"] and _kept(out) == "finished"    # a second start mends nothing again
+
+
+def test_a_draft_that_fails_a_check_needing_no_render_is_not_mended_until_it_is_the_one_kept(tmp_path, monkeypatch, keys):
+    calls = []
+    _engineer(monkeypatch, lambda s, m, rounds=None: calls.append(rounds) or _mended(s, m, rounds))
+    made, _, _ = ordered(tmp_path, planned(), hand_in(remix_sung(take=(1, 5), name="short"), steps=all_steps()),
+                         hand_in(remix_sung(name="whole"), content=True, steps=all_steps()))
+    assert calls == [2, None]                                   # the draft that keeps too few lines got no light mend
+
+
+def test_a_full_mend_that_makes_the_kept_score_worse_is_not_taken(tmp_path, monkeypatch):
+    _engineer(monkeypatch, _mended)
+    studio = Studio()
+    studio.check = lambda r, s, m: [Line("loud", "fault" if label(s) == "finished" else "ok", None, "")]
+    made = run(tmp_path, Model(hand_in(remix(name="his"), content=True)), studio)
+    assert made["done"] and _kept(tmp_path / "out") == "mended"
+    assert json.loads((tmp_path / "out" / "final" / "turn.json").read_text())["kept"] is False
+
+
+def test_a_mend_that_breaks_or_breaks_a_rule_leaves_his_score_as_it_was(tmp_path, monkeypatch):
+    def broken(s, m, rounds=None):
+        raise RuntimeError("no drop to work on")
+
+    _engineer(monkeypatch, broken)
+    made = run(tmp_path, Model(hand_in(remix(name="his"), content=True)))
+    assert made["done"] and _kept(tmp_path / "out") == "his"
+    assert "no drop to work on" in made["turns"][0]["engineer"]
+    _engineer(monkeypatch, _mended)
+    monkeypatch.setattr(style_rules, "faults", lambda s, m, line=None: ["a rule"] if label(s) in ("mended", "finished") else [])
+    studio = Studio()
+    made = run(tmp_path / "rule", Model(hand_in(remix(name="his"), content=True)), studio)
+    assert [n for n, _ in studio.rendered] == ["his"] and "a rule" in made["turns"][0]["engineer"]
+    assert _kept(tmp_path / "rule" / "out") == "his"
+
+
+def test_words_that_were_not_read_are_said_so_and_nothing_is_written_round_them(monkeypatch):
+    class Unread(Song):
+        not_read = {"words": "no transcription in the song's folder"}
+
+        def words_between(self, a, b):
+            return f"words: not read ({self.not_read['words']})"
+
+    said = agent.look(Unread(), [{"tool": "words", "args": {"from": 1, "to": 9}}])
+    assert "words: not read (no transcription" in said and "[]" not in said
+    for name, args in (("sung", {"track": {}, "words": []}), ("gaps", {"sung": [], "from_bar": 1, "to_bar": 9}), ("answer", {"play": {}, "sung": []})):
+        said = agent.look(Unread(), [{"tool": name, "args": args}])
+        assert "could not:" in said and "words: not read" in said, name
+    assert "words [from" in agent.look(Song(), [{"tool": "words", "args": {"from": 1, "to": 9}}])
+
+
+def test_the_turns_audio_is_always_the_score_that_is_kept_also_when_the_engineers_version_fails_halfway(tmp_path, monkeypatch):
+    _engineer(monkeypatch, _mended)
+    studio = Studio()
+    rendered, checked = studio.render, studio.check
+    loud = {"mended": 0.5, "finished": 0.75}
+
+    def render(s, material, bars=None):
+        got = rendered(s, material, bars=bars)
+        got.mix = np.full((64, 2), loud.get(label(s), 0.25), np.float32)
+        return got
+
+    def check(r, s, material):
+        if label(s) in loud:
+            raise RuntimeError("the checks fell over")
+        return checked(r, s, material)
+
+    studio.render, studio.check = render, check
+    made = run(tmp_path, Model(hand_in(remix(name="his"), content=True)), studio)
+    assert made["done"] and "the checks fell over" in made["turns"][0]["engineer"]
+    for audio in (tmp_path / "out" / "turns" / "01" / "mix.flac", tmp_path / "out" / "remix.flac"):
+        assert abs(float(sf.read(audio)[0].max()) - 0.25) < 0.01               # his, as the score that was kept
+    studio.check = checked                                                      # and when his versions hold, they are the audio
+    run(tmp_path / "holds", Model(hand_in(remix(name="his"), content=True)), studio)
+    out = tmp_path / "holds" / "out"
+    assert abs(float(sf.read(out / "turns" / "01" / "mix.flac")[0].max()) - 0.5) < 0.01
+    assert abs(float(sf.read(out / "remix.flac")[0].max()) - 0.75) < 0.01 and _kept(out) == "finished"
+
+def test_plan_prints_the_total_and_where_the_two_prices_come_from(command, tmp_path, capsys, monkeypatch):
+    assert command.main(["plan", str(tmp_path / "07"), "--out", str(tmp_path / "out")]) == 0
+    said = capsys.readouterr().out
+    assert "TOTAL THINKING for one remix: about $" in said and "5 calls" in said
+    assert "platform.claude.com/docs/en/about-claude/pricing" in said and "read 1 January 2027" in said
+    monkeypatch.setenv("DJAI_PRODUCER_USD_PER_M", "2,10")
+    assert command.main(["plan", str(tmp_path / "07"), "--out", str(tmp_path / "out2")]) == 0
+    said = capsys.readouterr().out
+    assert "DJAI_PRODUCER_USD_PER_M" in said and "about-claude/pricing" not in said
+
+
+def test_the_builds_that_pass_on_this_song_and_a_first_draft_are_tools_when_their_parts_are_there(monkeypatch):
+    got = {}
+    _stand_in(monkeypatch,
+              buildups_fit=SimpleNamespace(tool=lambda m, *a: got.update(builds=a) or "two builds that pass"),
+              draft=SimpleNamespace(draft=lambda m, style, form=None, variant=None, bpm=None, seed=0:
+                                    {"score": {"style": style, "bass_line": True}, "choices": [], "not_known": []},
+                                    told=lambda d: "kick | kick_choice | chosen"))
+    said = agent.look(Song(), [{"tool": "builds", "args": {"first": 33, "music_bar": 41, "second": 65, "style": "house"}},
+                               {"tool": "draft", "args": {"style": "house", "bpm": 124}}])
+    assert "two builds that pass" in said and got["builds"][:3] == (33, 41, 65) and got["builds"][6] == "house"
+    assert '"bass_line": true' in said and "kick | kick_choice | chosen" in said
+    assert "- builds:" in agent.tools_manual() and "- draft:" in agent.tools_manual()
+    _stand_in(monkeypatch, buildups_fit=None, draft=None)
+    assert "- builds:" not in agent.tools_manual() and "- draft:" not in agent.tools_manual()
+
+
+def test_what_the_ears_agreed_on_is_left_on_the_song_for_the_choice_of_style(tmp_path, monkeypatch):
+    class Agreed(Judge):
+        def know(self, material):
+            return {**super().know(material), "family": "khaleeji", "region": None}
+
+    studio = Studio()
+    seen = []
+    studio.check = lambda r, s, m: seen.append((getattr(m, "family", None), getattr(m, "region", None))) or []
+    run(tmp_path, Model(hand_in(remix(), content=True)), studio, hear=Agreed())
+    assert seen == [("khaleeji", None)]
+
+
+def test_a_full_mend_that_trades_one_fault_for_a_new_one_is_not_taken(tmp_path, monkeypatch):
+    _engineer(monkeypatch, _mended)
+    studio = Studio()
+    studio.check = lambda r, s, m: [Line("voice_masked" if label(s) == "finished" else "energy_bright", "fault", None, "")]
+    run(tmp_path, Model(*[hand_in(remix(name="his"), content=True)] * 3), studio)    # sent back, he stands by it
+    assert _kept(tmp_path / "out") == "mended"
+    assert json.loads((tmp_path / "out" / "final" / "turn.json").read_text())["kept"] is False
+
+
+def test_the_client_door_writes_down_how_much_was_read_from_the_cache(command, monkeypatch):
+    from djai.lean.booth import dj
+
+    def closed(model, used=None):
+        def ask(before, question):
+            used({"usage": {"input_tokens": 2, "cache_creation_input_tokens": 700, "cache_read_input_tokens": 500, "output_tokens": 4},
+                  "total_cost_usd": 0.01})
+            return "ready"
+        return ask
+
+    monkeypatch.setattr(dj, "closed_book", closed)
+    door = command.ClientDoor("the-pinned-one", (4.0, 20.0))
+    assert door("b", "q") == "ready"
+    assert door.spent == [{"tokens_in": 1202, "tokens_cached": 500, "tokens_out": 4, "usd": 0.01}]
+
+
+def test_through_the_client_door_the_question_is_counted_at_the_price_of_writing_the_cache(command):
+    plain, client = (command.estimate(45_000, 17_000, 10_000, (4.0, 20.0), asked=w) for w in (1.0, command.CACHE_WRITE))
+    assert client[0]["usual"] - plain[0]["usual"] == pytest.approx((2 * 17_000 + 10_000) * 4 / 1e6, abs=0.01)
+
+
+def test_a_doubled_take_is_written_out_before_anybody_reads_the_score(monkeypatch):
+    from djai.lean.producer import doubling
+
+    monkeypatch.setattr(doubling, "expand", lambda s: {**s, "tracks": [{k: v for k, v in t.items() if k != "double"} for t in s["tracks"]]
+                                                       + [{"name": "a band"}]}, raising=False)
+    out = agent.written_out({"tracks": [{"name": "a", "double": "band"}]})
+    assert out["tracks"] == [{"name": "a"}, {"name": "a band"}]
+
+
+def test_the_manual_offers_the_doubled_take_only_where_it_can_be_written_out(monkeypatch):
+    from djai.lean.producer import doubling
+
+    def manual():
+        return dict(brief.blocks("t", Song(), protocol="p"))["the score"]
+
+    monkeypatch.delattr(doubling, "expand", raising=False)
+    assert '"double": "band"' not in manual()
+    monkeypatch.setattr(doubling, "expand", lambda s: s, raising=False)
+    assert '"double": "band"' in manual()
+
+
+# --------------------------------------------------------------------------- neither version clean: back to him, nothing delivered
+
+def _both_dirty(monkeypatch):
+    """His "his" and its light mend fault "low end"; the full mend trades nothing away (the same fault stays). "sound" is clean."""
+    def mend(s, m, rounds=None):
+        if label(s) == "sound":
+            return {"notes": []}
+        return {"score": {**s, "why": {"name": "full" if rounds is None else "light", "faults": [[3, "muddy"]]}}, "table": [],
+                "unmet": [], "notes": ["cut the low mids" if rounds == agent.DRAFT_ROUNDS else "widened the kick"], "report": ""}
+
+    _engineer(monkeypatch, mend)
+    return _delivers(monkeypatch)
+
+
+def _delivers(monkeypatch) -> list:
+    made, real = [], brief.optional
+
+    def make(out, folder):
+        made.append(label(json.loads((Path(out) / "best_score.json").read_text())))
+        return {"ok": True, "folder": str(out), "checks": []}
+
+    monkeypatch.setattr(brief, "optional", lambda name: SimpleNamespace(make=make) if name == "delivery" else real(name))
+    return made
+
+
+def test_when_neither_mend_is_clean_he_is_sent_back_with_both_faults_and_what_each_mend_did(tmp_path, monkeypatch):
+    delivered = _both_dirty(monkeypatch)
+    model = Model(hand_in(remix(name="his"), content=True), hand_in(remix(name="his"), content=True),
+                  hand_in(remix(name="sound"), content=True))
+    made = run(tmp_path, model)
+    said = model.asked[2][1]
+    assert "NEITHER VERSION IS CLEAN" in said and said.count("muddy") >= 2
+    assert "cut the low mids" in said and "widened the kick" in said
+    assert made["done"] and delivered == ["sound"] and _kept(tmp_path / "out") == "sound"
+
+
+def test_a_remix_with_no_clean_version_is_not_delivered_and_he_is_sent_back_only_once(tmp_path, monkeypatch):
+    delivered = _both_dirty(monkeypatch)
+    model = Model(*[hand_in(remix(name="his"), content=True)] * 3)
+    made = run(tmp_path, model)
+    assert len(model.asked) == 3 and delivered == [] and made["done"] is False
+    assert not made["delivery"]["ok"] and "low end" in made["delivery"]["why"][0]
+    again = run(tmp_path, Model())                                        # a second start asks nobody and says the same
+    assert delivered == [] and not again["delivery"]["ok"] and again["stopped"] == made["stopped"]
+
+
+def test_being_sent_back_gives_him_one_score_more_when_none_was_left(tmp_path, monkeypatch):
+    delivered = _both_dirty(monkeypatch)
+    model = Model(hand_in(remix(name="his")), hand_in(remix(name="sound"), content=True))
+    made = run(tmp_path, model, turns=1)
+    assert len(model.asked) == 2 and "LEFT: 1 score(s)" in model.asked[1][1] and delivered == ["sound"] and made["done"]
+
+
+def test_a_stop_after_he_was_sent_back_asks_him_the_same_thing_again(tmp_path, monkeypatch):
+    _both_dirty(monkeypatch)
+    first = Model(hand_in(remix(name="his")), KeyboardInterrupt())
+    with pytest.raises(KeyboardInterrupt):
+        run(tmp_path, first, turns=1)
+    second = Model(hand_in(remix(name="sound"), content=True))
+    assert run(tmp_path, second, turns=1)["done"] and second.asked[0][1] == first.asked[1][1]
+
+
+@pytest.mark.parametrize(("via", "said"), [("client", "client door: for our own runs only"), ("api", "API door: the key in ANTHROPIC_API_KEY")])
+def test_the_start_of_a_run_says_which_door_it_uses(command, monkeypatch, tmp_path, capsys, via, said):
+    for name, value in (("DJAI_PRODUCER_MODEL", "the-pinned-one"), ("DJAI_PRODUCER_VIA", via), ("ANTHROPIC_API_KEY", "a-key")):
+        monkeypatch.setenv(name, value)
+
+    def stop(*a, **k):
+        raise RuntimeError("enough")
+
+    monkeypatch.setattr(agent, "make", stop)
+    assert command.main(["make", str(tmp_path / "07"), "--out", str(tmp_path / "out")]) == 1
+    assert said in capsys.readouterr().out
+
+
+def _singing(monkeypatch, phrases):
+    song = Song()
+    song.phrases = phrases
+    monkeypatch.setattr(agent, "load", lambda folder: song)
+    monkeypatch.setenv("DJAI_PRODUCER_MODEL", "the-pinned-one")
+
+
+def test_a_sung_song_whose_words_were_never_read_is_refused_with_the_command_that_reads_them(command, monkeypatch, tmp_path):
+    _singing(monkeypatch, [[2.0, 3.0]])
+    (said,) = command.missing(tmp_path / "07", tmp_path / "out", "house", False)
+    assert "words" in said and "djai.lean.booth.deck" in said and "set language=" in said
+
+
+@pytest.mark.parametrize(("name", "content", "phrases"), [
+    ("words.json", "[]", []),                                                          # nobody sings
+    ("words.json", '[{"from": 2, "to": 3, "word": "la"}]', [[2.0, 3.0]]),
+    ("words.json", '{"approved": true, "words": [{"from": 2, "to": 3, "word": "la"}]}', [[2.0, 3.0]]),
+    ("notes.json", '{"language": "Arabic"}', [[2.0, 3.0]])])
+def test_a_song_without_singing_or_with_words_or_a_language_passes_the_start(command, monkeypatch, tmp_path, name, content, phrases):
+    _singing(monkeypatch, phrases)
+    (tmp_path / "07" / name).write_text(content)
+    assert command.missing(tmp_path / "07", tmp_path / "out", "house", False) == []
+
+
+def test_a_language_said_by_hand_is_on_the_material_the_choosers_read(tmp_path):
+    (tmp_path / "07").mkdir()
+    (tmp_path / "07" / "notes.json").write_text('{"language": "Arabic"}')
+    studio = Studio()
+    run(tmp_path, Model(hand_in(remix(), content=True)), studio)
+    assert studio.song.language == "Arabic"

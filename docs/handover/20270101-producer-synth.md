@@ -141,3 +141,23 @@ Mono sum loses at most 2.7 dB. Pitch with one voice a stack within 2 cents. Rend
 
 The delivery check (the new instrument heard as written by the pitch tracker, no click in any file) is now a test of all
 eight: the bell first failed both. Surge takes an amp attack at its lowest value as no attack at all, which clicked.
+
+## Build-up sounds: `riser.pitched`, `sweep.down`, `swell.strings`, `pulse.opening`, `drop.sub`
+`producer/sounds_buildups.py`, on Surge; **measured, nobody has heard them**. The note's length is the length of the
+gesture and its pitch is in the key: a riser sits on the note for its last 8 %, a sweep and a drop for their first 8 %.
+A chord is one gesture. Numbers (tests): the riser and the swell grow by more than 8 dB over the note, the sweep and the
+drop fall by more than 4, nothing before the start, no click, no clipping, the same twice; under 1 s to render each.
+Riser, swell and pulse open a room and their sides towards the last beat (riser and swell also a quickening tremolo) and
+then stop dead, room included; the sweep stops the same way over 0.25 s.
+`pulse.opening` takes `pulses` a second (bpm/30 for eighths): a sound is not told the tempo.
+The door gained `ramps={parameter or "Bend": [(seconds, value)]}`. A moving bend goes note by note (MPE), because Surge
+smooths its ordinary bend wheel by about 0.1 s and a riser landed 60 cents under its note. The build-ups' own code
+(`buildups.py`) does not use these sounds yet.
+
+## Later the same day: tune leads narrower, racks on the newer sounds
+- `lead.club`, `pluck.pop`, `lead.khaleeji`, `pluck.sharp_string` are drawn towards the middle: side at least 3 dB under
+  the middle on a phrase (was about 0), mono sum loses at most about 1.5 dB (was 3). The tables above are from before.
+- Racks, where Surge plays (song 66, through the renderer; tone gap rms 200 Hz up / side 500 Hz to 2 kHz, old -> new):
+  festival_lead 7.3 -> 5.9 / -4.6 -> -3.4; wide_pluck 10.6 -> 10.9 / -4.3 -> -3.9; pluck_wood_soft 14.3 -> 12.5 / -4.0 -> -3.9;
+  deep_chord 33 -> 25 / -3.6 -> -3.6 (above 2 kHz -0.9 -> +1.8); supersaw_wall 8.7 -> 4.0 / -1.9 -> +0.2.
+- The saved-track key now holds which synthesizer is installed: before, a machine kept playing tracks made without Surge.

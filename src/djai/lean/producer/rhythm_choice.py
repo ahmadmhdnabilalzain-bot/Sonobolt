@@ -190,6 +190,8 @@ def propose(beat: Beat, bpm: float, style: str = "", origin: str = "", count: in
                f"origin {origin}" if origin else "origin not told"]
         if of_style:
             why.append(f"suits {style} (judgement)")
+        if beat.halves and not all(_enough(h) for h in beat.halves):
+            why.append("a suggestion, seen in one half only")
         rated.append({"name": name, "family": r.family, "score": round(total, 3), "fit": round(fit, 2), "reason": "; ".join(why)})
     rated.sort(key=lambda p: -p["score"])
     shape = lambda name: np.concatenate(_shape(rhythms.RHYTHMS[name]))
@@ -277,7 +279,7 @@ def tool(material, style: str = "", origin: str = "", count: int = 3) -> str:
         return (f"No rhythm proposed: {why_none(beat) or 'only a desi rhythm fits, and the song is not called desi'}. "
                 "Words' origin: " + (origin or "not told") + ". A rhythm can still be written by name (your judgement, unheard).")
     where = ("chorus and drop", "verse and break", "the last chorus or drop, on top")
-    lines = ["RHYTHMS for this song, chosen by rules; nobody has heard them."]
+    lines = ["RHYTHMS for this song, chosen by rules; nobody has heard them. A suggestion, never a must: you decide the drums."]
     lines += [f"{i + 1}. {p['name']}: {p['reason']}. Enters: {where[i]}." for i, p in enumerate(found)]
     lines.append(f'To write one, a track of its own: {{"name": "{found[0]["name"]} layer", "rhythm": "{found[0]["name"]}", '
                  '"play": [{"from": 33, "to": 49}]} (remix bars; "level" in dB if needed). It is written out for you: beside your '
