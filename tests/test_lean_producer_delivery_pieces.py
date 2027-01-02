@@ -102,3 +102,18 @@ def test_anything_that_does_not_match_byte_for_byte_or_came_back_as_text_is_rend
     run = a_finished(tmp_path)
     kept(run, "turns/02", **changes)
     assert delivery.handed_on(run) is None
+
+
+def test_an_instrument_is_named_as_he_would_name_it():
+    named = {"piano.house": "a piano", "guitar.nylon": "a nylon-string guitar", "strings.section": "strings", "reed.oboe": "an oboe",
+             "mallet.made_kalimba": "a kalimba", "mallet.balafon_muted": "a balafon", "wind.bamboo": "a bamboo flute",
+             "organ.accordion": "an accordion", "zither.qanun": "a qanun", "epiano.rhodes": "an electric piano",
+             "lead.pluck": "a new instrument", "string.unknown": "a new instrument"}
+    assert {name: delivery._instrument({"sound": name}) for name in named} == named
+
+
+def test_every_real_instrument_of_the_registry_has_its_own_words():
+    from djai.lean.producer import sound_registry
+
+    real = [n for n in sound_registry.sounds() if n.partition(".")[0] in delivery.REAL_FAMILIES]
+    assert real and not [n for n in real if delivery._instrument({"sound": n}) == "a new instrument"]

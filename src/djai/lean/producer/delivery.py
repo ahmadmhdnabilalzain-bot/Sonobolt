@@ -49,6 +49,14 @@ VOICE_PARTS = ("voice", "lead", "backing")
 DRUM_ROLES = ("kick", "snare", "hats", "percussion")
 SINGER_MOST = 2                                  # semitones the singer may be moved without a reason in the score
 REAL_FAMILIES = ("zither", "strings", "mallet", "wind", "reed", "organ", "guitar", "piano", "lute", "fiddle", "brass", "epiano")
+INSTRUMENT_WORDS = (                               # what a sound of those families is called; the first start that fits
+    ("guitar.electric", "an electric guitar"), ("guitar.nylon", "a nylon-string guitar"), ("guitar.steel", "a steel-string guitar"),
+    ("guitar", "a guitar"), ("epiano", "an electric piano"), ("piano", "a piano"), ("organ.accordion", "an accordion"),
+    ("organ", "an organ"), ("strings.violin", "a violin"), ("strings", "strings"), ("brass", "brass"), ("fiddle.erhu", "an erhu"),
+    ("fiddle", "a fiddle"), ("lute.sitar", "a sitar"), ("lute", "a lute"), ("mallet.balafon", "a balafon"),
+    ("mallet.kalimba", "a kalimba"), ("mallet.made_kalimba", "a kalimba"), ("mallet.vibes", "a vibraphone"),
+    ("mallet", "a marimba"), ("reed.oboe", "an oboe"), ("reed.sax", "a saxophone"), ("reed.chanter", "a bagpipe chanter"),
+    ("wind.bamboo", "a bamboo flute"), ("wind", "a flute"), ("zither.qanun", "a qanun"), ("zither", "a zither"))
 MELODY_BARS = 8
 LENGTH_S = 0.25                                  # how far a version's length may be from what its bars say
 NOTES_IN_KEY, TUNING_CENTS = 0.85, 25            # share of the new notes' time inside the singer's key; how far their tuning may be
@@ -666,7 +674,9 @@ def _mp3(x: np.ndarray, rate: int, path: Path, kbps: int = 192) -> None:
 def _instrument(track: dict) -> str:
     """What plays, in the owner's words: a real instrument's name, else only that it is a new one."""
     family, _, what = str(track.get("sound", "")).partition(".")
-    return f"a {what.replace('_', ' ')}" if family in REAL_FAMILIES and what else "a new instrument"
+    if family not in REAL_FAMILIES:
+        return "a new instrument"
+    return next((words for start, words in INSTRUMENT_WORDS if f"{family}.{what}".startswith(start)), "a new instrument")
 
 
 def _plain_melody(recorded: bool, tune, track: dict, singers_too: bool) -> str:
