@@ -46,10 +46,9 @@ bass runs through, and the arrangement `piano: the song's hook is the drop`.
   are their own figures on the chord roots) and `build_bars` (`deep: voice first` has no build on purpose). The `[rules]`
   block is **not yet in `house.toml`**: four tests of the club builder take house to have no rules and have to change with it.
 
-## Song 100 from the tools only
-`docs/proof/producer-house-s100/`: the same house form, one constant chosen by hand (a build's level), and the list of what
-the tools cannot do. 73 % of the lines; gate 0 faults (loudest 8 bars -9.0 LUFS); 2 check faults (`energy_curve`,
-`vocal_space`).
+## Song 100 from the draft tool
+`docs/proof/producer-house-s100/`: the draft tool and the mix engineer; one hand step (the build proposer's song bar). Gate 1
+fault, 5 check faults, each named with its owner there; 60 % of the lines.
 
 ## Builds and width on song 99 (later)
 Two different builds from the build tool (bass out for all of the first, kept to the last two bars in the second; 6 and 4

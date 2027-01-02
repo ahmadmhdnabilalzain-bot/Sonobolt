@@ -31,7 +31,7 @@ HOWS = ("did", "out", "ask")
 RULES = """THE WHOLE SONG FIRST. These hold before any sound is chosen.
 - Your first answer is a PLAN of the whole song. Know it whole, and what comes later, before the first cut: what it is known by;
   its own instrument tune (where nobody sings); its best two-bar voice loop; the form; where every lyric line goes, and which you
-  leave out and why. Keep at least 70 % of the distinct lines.
+  leave out and why. Keep at least 70 % of the song's singing (by sung time; a line that comes back counts once).
 - The drop's tune, in this order: the song's own recorded hook as it is; that recording with one fitting real instrument at
   least 6 dB under it; a loop of the singer; a new instrument alone only when it is plainly preferred. Never the whole sung line
   copied onto a synth.
@@ -201,9 +201,12 @@ def check_plan(plan, material) -> list[str]:
         if missing := [x["no"] for x in found if x["no"] not in said]:
             out.append(f'"lines" does not say line {", ".join(map(str, missing))}: every line goes somewhere or is left out with a reason')
         else:
-            kept = sum(_number(said[x["no"]]) for x in found)
-            if kept < KEEP * len(found):
-                out.append(f"{kept} of {len(found)} distinct lines are kept: 70 % is the least")
+            placed = [x for x in found if _number(said[x["no"]])]
+            share = share_kept(material, [list(p) for x in placed for p in x["places"]])
+            if share is not None and share < KEEP:
+                out.append(f"the lines you place hold {share:.0%} of the song's singing: 70 % is the least")
+            elif share is None and len(placed) < KEEP * len(found):
+                out.append(f"{len(placed)} of {len(found)} distinct lines are kept: 70 % is the least")
     lead = [str(n) for n in plan["lead"]] if isinstance(plan.get("lead"), list) else []
     known = sound_registry.sounds()
     if wrong := [n for n in lead if n != OWN_LEAD and not (n in known and known[n].ready() and known[n].kind == "notes")]:
@@ -225,6 +228,30 @@ def _sung_in(score: dict) -> list[tuple[float, float]]:
     out += [(c["from"], c["from"] + c["beats"] / 4) for name, c in (score.get("chops") or {}).items()
             if c.get("part") in VOICE_PARTS and f"chop.{name}" in played]
     return out
+
+
+def share_kept(material, ranges: list) -> float | None:
+    """How much of the song's singing the song bars ``ranges`` play, by the one count the forms and the style's check use
+    (``forms.kept_share``); None where that cannot be read, and then the lines are counted."""
+    try:
+        from . import forms      # deferred: it reads much of the studio
+    except ImportError:
+        return None
+    return kept(material, ranges) if (kept := getattr(forms, "kept_share", None)) else None
+
+
+def _voice_takes(score: dict) -> list:
+    return [list(p["take"]) for t in score.get("tracks") or [] if isinstance(t, dict) and t.get("part") in VOICE_PARTS
+            for p in t.get("play") or [] if "take" in p]
+
+
+def kept_enough(score: dict, material) -> bool:
+    """Whether a score keeps enough of the song's singing: a check that needs no render."""
+    missing, many = lines_kept(score, material)
+    if not many:
+        return True
+    share = share_kept(material, _voice_takes(score))
+    return share >= KEEP if share is not None else many - len(missing) >= KEEP * many
 
 
 def lines_kept(score: dict, material) -> tuple[list[int], int]:
@@ -257,8 +284,9 @@ def found(score: dict, material, said: dict) -> list[dict]:
                 else "every step is accounted for")]
     missing, many = lines_kept(score, material)
     if many:
-        kept = many - len(missing)
-        out.append(line("lyrics_kept", kept >= KEEP * many, f"{kept} of {many} distinct lines are heard in the voice's takes"
+        share = share_kept(material, _voice_takes(score))
+        heard = f"{many - len(missing)} of {many} distinct lines are" if share is None else f"{share:.0%} of the song's singing is"
+        out.append(line("lyrics_kept", kept_enough(score, material), f"{heard} heard in the voice's takes"
                         + (f" (not heard: line {', '.join(map(str, missing))})" if missing else "") + "; 70 % is the least"))
     return out
 

@@ -227,3 +227,92 @@ claps 12 to 19, snares 7 to 15), `clap.house` 19. `hit.clap_solo` did have one (
   -9 to -23, kits -11 to -17, made -15 to -16.5 (the made ones were not louder than the recorded, as first written here).
   Made claps no longer peak at -3 dBFS; snares and every other drum are as before.
 - Nobody has heard any of it.
+
+## Which drums a song gets (2 January 2027)
+
+Two customers must not get the same drums (the lead's rule). `drum_sets.choose(style, drum_sets.card(material))`; the draft
+calls it. What the song gives decides where it can: 3 % or more of its energy over 4 kHz takes the warm kit, 1 % or less
+the crisp one; 2.5 or more drum onsets a beat a sparser groove, 1.6 or fewer a busier one; drums that drag the second and
+fourth sixteenth by 5 ms or more swing the hats and percussion, within the style's most. Elsewhere a number made from the
+song (tempo, bars, key, tuning, chords) decides, so the same song gets the same set. The kick is tuned to the key by
+`kick_choice`. `reggaeton_draft` does not call it yet. Nothing heard.
+
+Six songs, from their cards alone, no render:
+
+(The amapiano rows are from before that style got a fourth, soft-rim kit and a shaker in every set, asked by its builder;
+`python -m djai.lean.producer.drum_sets FOLDER --style amapiano` gives a song's set as it is now.)
+
+| song | BPM | key | swing ms | over 4 kHz | onsets/beat |
+| --- | --- | --- | --- | --- | --- |
+| 66 | 125 | G minor | -6 | 2.7 % | 3.1 |
+| 99 | 124 | D minor | +4 | 1.4 % | 1.4 |
+| 100 | 118 | G minor | +1 | 0.8 % | 0.4 |
+| 41 | 130 | D major | +18 | 2.2 % | 1.0 |
+| 95 | 120 | A minor | +2 | 1.2 % | 1.9 |
+| 123 | 83 | Db minor | -18 | 1.1 % | 0.7 |
+
+**afro_house** (6 sets of 6, 3 kits)
+
+| song | kit (clap, hat) | groove (number, busy, unlike usual, swing) | fills | percussion |
+| --- | --- | --- | --- | --- |
+| 66 | hands (clap.afro, hat.soft) | 2114, 0.35, 0.3, 0 | 2323 | kit.afro_perc |
+| 99 | wood (clap.tight, kit.afro_hat) | 3466, 0.65, 0.2, 0 | 831 | perc.woodblock |
+| 100 | rim (snare.rim, hat.closed) | 1982, 0.65, 0.45, 0 | 5 | perc.woodblock |
+| 41 | wood (clap.tight, kit.afro_hat) | 7752, 0.65, 0.2, 0.16 | 2865 | kit.afro_perc |
+| 95 | rim (snare.rim, hat.closed) | 1645, 0.5, 0.3, 0 | 7448 | perc.woodblock |
+| 123 | wood (clap.tight, kit.afro_hat) | 6433, 0.65, 0.45, 0 | 7887 | perc.conga_low |
+
+**amapiano** (6 sets of 6, 3 kits)
+
+| song | kit (clap, hat) | groove (number, busy, unlike usual, swing) | fills | percussion |
+| --- | --- | --- | --- | --- |
+| 66 | rim (snare.rim, hat.soft) | 2114, 0.35, 0.3, 0 | 2323 | kit.amapiano_perc |
+| 99 | piano (kit.amapiano_clap, kit.amapiano_hat) | 3466, 0.65, 0.2, 0 | 831 | perc.woodblock |
+| 100 | snap (clap.snap, hat.tight) | 1982, 0.65, 0.45, 0 | 5 | perc.woodblock |
+| 41 | piano (kit.amapiano_clap, kit.amapiano_hat) | 7752, 0.65, 0.2, 0.16 | 2865 | kit.amapiano_perc |
+| 95 | snap (clap.snap, hat.tight) | 1645, 0.5, 0.3, 0 | 7448 | perc.woodblock |
+| 123 | piano (kit.amapiano_clap, kit.amapiano_hat) | 6433, 0.65, 0.45, 0 | 7887 | perc.bongo |
+
+**club** (6 sets of 6, 3 kits)
+
+| song | kit (clap, hat) | groove (number, busy, unlike usual, swing) | fills | percussion |
+| --- | --- | --- | --- | --- |
+| 66 | deep (clap.club, hat.soft) | 2114, 0.35, 0.3, 0 | 2323 | kit.club_perc |
+| 99 | club (kit.club_clap, kit.club_hat) | 3466, 0.65, 0.2, 0 | 831 | perc.jingles |
+| 100 | tight (clap.tight, hat.closed) | 1982, 0.65, 0.45, 0 | 5 | perc.jingles |
+| 41 | club (kit.club_clap, kit.club_hat) | 7752, 0.65, 0.2, 0.08 | 2865 | kit.club_perc |
+| 95 | tight (clap.tight, hat.closed) | 1645, 0.5, 0.3, 0 | 7448 | perc.jingles |
+| 123 | club (kit.club_clap, kit.club_hat) | 6433, 0.65, 0.45, 0 | 7887 | perc.frame_doum |
+
+**future_rave** (6 sets of 6, 3 kits)
+
+| song | kit (clap, hat) | groove (number, busy, unlike usual, swing) | fills | percussion |
+| --- | --- | --- | --- | --- |
+| 66 | club (kit.club_clap, kit.club_hat) | 2114, 0.35, 0.3, 0 | 2323 | perc.tom_high |
+| 99 | big (clap.big, hat.closed) | 3466, 0.65, 0.2, 0 | 831 | perc.woodblock |
+| 100 | tight (snare.tight, hat.tight) | 1982, 0.65, 0.45, 0 | 5 | perc.woodblock |
+| 41 | big (clap.big, hat.closed) | 7752, 0.65, 0.2, 0.1 | 2865 | perc.tom_high |
+| 95 | tight (snare.tight, hat.tight) | 1645, 0.5, 0.3, 0 | 7448 | perc.woodblock |
+| 123 | big (clap.big, hat.closed) | 6433, 0.65, 0.45, 0 | 7887 | perc.tom_mid |
+
+**house** (6 sets of 6, 3 kits)
+
+| song | kit (clap, hat) | groove (number, busy, unlike usual, swing) | fills | percussion |
+| --- | --- | --- | --- | --- |
+| 66 | warm (clap.house, hat.soft) | 2114, 0.35, 0.3, 0 | 2323 | kit.house_perc |
+| 99 | 909 (kit.house_clap, kit.house_hat) | 3466, 0.65, 0.2, 0 | 831 | perc.clave |
+| 100 | crisp (clap.snap, hat.tight) | 1982, 0.65, 0.45, 0 | 5 | perc.clave |
+| 41 | 909 (kit.house_clap, kit.house_hat) | 7752, 0.65, 0.2, 0.16 | 2865 | kit.house_perc |
+| 95 | crisp (clap.snap, hat.tight) | 1645, 0.5, 0.3, 0 | 7448 | perc.clave |
+| 123 | 909 (kit.house_clap, kit.house_hat) | 6433, 0.65, 0.45, 0 | 7887 | perc.conga_high |
+
+**reggaeton** (6 sets of 6, 3 kits)
+
+| song | kit (clap, hat) | groove (number, busy, unlike usual, swing) | fills | percussion |
+| --- | --- | --- | --- | --- |
+| 66 | warm (clap.snap, hat.soft) | 2114, 0.35, 0.3, 0 | 2323 | kit.reggaeton_perc |
+| 99 | dembow (kit.reggaeton_clap, kit.reggaeton_hat) | 3466, 0.65, 0.2, 0 | 831 | perc.bongo |
+| 100 | classic (clap.tight, hat.tight) | 1982, 0.65, 0.45, 0 | 5 | perc.bongo |
+| 41 | dembow (kit.reggaeton_clap, kit.reggaeton_hat) | 7752, 0.65, 0.2, 0.12 | 2865 | kit.reggaeton_perc |
+| 95 | classic (clap.tight, hat.tight) | 1645, 0.5, 0.3, 0 | 7448 | perc.bongo |
+| 123 | dembow (kit.reggaeton_clap, kit.reggaeton_hat) | 6433, 0.65, 0.45, 0 | 7887 | perc.conga_slap |

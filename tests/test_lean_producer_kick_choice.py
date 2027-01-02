@@ -177,6 +177,7 @@ def test_level_moves_late_in_the_song_are_not_refused_and_those_in_the_tried_bar
     assert said({**line(0), "moves": {"level": [[1, -3], [25, -11.8, "hold"], [52, -6, "hold"]]}}) is not None
     assert said({**line(0), "moves": {"level": [[1, -40], [52, 0, "hold"]]}}) == []          # turned down where it is tried
     assert said({**line(0), "name": "bass line", "level": -40}) == []                        # a written line keeps its own
+    assert said({**line(0), "moves": {"highpass": [[1, 20], [41, 20], [45, 400, "hold"]]}})      # a filter sweep later on: not refused
 
 
 def test_a_written_bass_line_over_the_kick_is_reported_with_no_advice_it_cannot_take(made_packs):  # noqa: F811
@@ -185,6 +186,13 @@ def test_a_written_bass_line_over_the_kick_is_reported_with_no_advice_it_cannot_
 
     got = C.choose("A minor", bpm=124, style="club", line={**line(0), "name": "bass line", "level": 6}, material=Song())
     assert len(got["line"]) == 1 and "dB" in got["line"][0] and "duck" not in got["line"][0] and "shorten" not in got["line"][0]
+
+
+def test_a_kick_in_the_63_hz_third_rings_shorter_so_that_the_low_end_is_not_piled_there(made_packs):  # noqa: F811
+    """On songs 66 and 100 a Bb at 58 Hz with the usual tail stood over the released range in that third."""
+    high, low = C.choose("G minor", bpm=125, style="club"), C.choose("A minor", bpm=125, style="club")     # Bb 58, A 55
+    assert high["values"]["length"] == pytest.approx(C.SHORT_63 * low["values"]["length"], abs=0.011)
+    assert not high["faults"] and not low["faults"]
 
 
 def test_the_kick_stays_the_zero_of_the_balance_and_the_bass_is_given_the_level(made_packs):  # noqa: F811

@@ -277,7 +277,7 @@ def _band_layers(score: dict, take: dict, drop: dict, pad: str | None = None) ->
 
 def _tone(mix: np.ndarray) -> float | None:
     """The gate's ``third_octaves`` (dB outside the releases) of a drop's tracks summed, before buses and master."""
-    figures = gate.loud_figures(np.repeat(mix[:, None], 2, 1))
+    figures = gate.loud_figures(_both(mix).astype(np.float32))                   # the sum is both channels already
     return None if figures is None else float(figures["thirds_out"])
 
 

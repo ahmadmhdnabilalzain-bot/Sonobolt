@@ -47,6 +47,11 @@ def singer(style: str = "house") -> dict:
             "duck": {"depth_db": how["duck"], "beats": 0.5} if how["duck"] else None}
 
 
+def dry(x: np.ndarray, style: str = "house") -> np.ndarray:
+    """A take through the style's chain alone, without echo or room."""
+    return devices.run(devices.chain_of(singer(style)["strip"]), x)
+
+
 def sing(x: np.ndarray, bpm: float, style: str = "house") -> np.ndarray:
     """A take through the style's chain with its echo and room, as long as the take. No duck: there is no kick here."""
     how = singer(style)

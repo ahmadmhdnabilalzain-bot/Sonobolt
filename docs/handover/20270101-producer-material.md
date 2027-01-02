@@ -39,6 +39,33 @@ is fetched by `tools/ops/setup_env.sh` (it needs `HF_HUB_DISABLE_XET=1`). Store 
 question about the words and never with an empty list. `material.words` itself stays a list: whoever reads it (the agent's `words` tool, anything
 that keeps a part to the holes in the singing) must look at `not_read` first, or an unread song looks like one where nobody sings.
 
+## Old drums in a take
+
+The separator leaves some of the song's drums in the parts, mostly in the instrument parts. `material.take_drums(part, a, b, highpass=None)`
+reads a take the way the check does (`checks._leak`, graded by the check's own `old_drums` and `old_drums_quiet` rows) and gives `state`
+("ok", "unsure", "fault", "not read"), `share`, `under_db`, `hits_per_bar`. `material.clean_take(part, a, b, highpass=None)` gives the bars
+to take instead: the take itself, or a place whole bars away with the same notes that reads "ok", or None. `text()` marks the loops and
+bars it offers that hold drums.
+
+- **High-pass.** Give the high-pass of the take's track and it is read through it. Without one it is read raw and at 170 Hz and the worse
+  counts: the reading is 0 % when under 60 % of the hits agree, and one take of song 100 read 0 % raw (57 % agree) and 5.4 % at 170 Hz (61 %).
+  What is left is often the old kick: song 99's bars 44.5 to 76.45 read 4 to 15 % raw and under 1 % at 170 Hz.
+- **Stricter than the check.** `under_db` is against the take alone; on song 66 the check put the same drums 5 to 22 dB further under in the
+  remix. A take near the line may pass the check once placed.
+- **The check is blind to a stretched take.** Song 99's hook bars 46 to 50: 17.6 % raw, 1.3 % at 126 BPM, 0.0 % at 128 BPM, the drums
+  stretched alike. Rows that read "ok" at another tempo than the song's say nothing; the material reads at the song's own tempo.
+- A drum hit the separator took wholly out of the drum part cannot be found by either.
+
+**One verdict:** `take_clean.judge(material, part, start, end, filters, played, bpm)` is what everything else should call: own tempo, the
+track's `eq`/`tilt`, flams against the new hits named in `played` (song bars), graded with the limits of the check's three rows.
+`take_drums` is `judge` with only a high-pass.
+
+**Measured whole (2 songs, nobody has heard them).** craft's draft with style-club's forms and this material, club "built drops" at the
+song's tempo, the real mix: old_drums, old_drums_quiet and flam are ok on songs 66 and 99, and all 4 drops of each still carry the recorded
+hook in every bar (99's above 250 Hz). Outside the drops the recording is left out in 10 stretches on 66 and 1 on 99. Other rows at fault:
+66 voice_present, lead_share, tone, gaps, builds; 99 gaps (only the drum, hook and gap rows were run on 99: the full set ran out of the
+machine's 15 GB). Where a form says to play something on a recorded instrument instead, the draft writes nothing.
+
 ## Decisions taken
 - Voice pitch: pYIN at 20-cent states (its default 10 cents needs about 28 s a minute of audio), then each frame refined on the YIN difference function.
 - Quantising is half-way to the sixteenth or triplet place ("lightly"). Ornaments under 90 ms go into the note beside them.

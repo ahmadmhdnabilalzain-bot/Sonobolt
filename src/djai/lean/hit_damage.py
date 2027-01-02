@@ -38,8 +38,13 @@ class _Band:
     def __init__(self, mono: np.ndarray, rate: int, band: tuple[float, float], size_s: float) -> None:
         size, hop = int(size_s * rate), rate // ENV_RATE
         filtered = sosfiltfilt(butter(4, band, "bandpass", fs=rate, output="sos"), mono)
-        total = np.concatenate(([0.0], np.cumsum(np.pad(filtered, size // 2) ** 2)))
-        self.env = np.sqrt(np.maximum(total[size:] - total[:-size], 0)[::hop] / size)
+        padded = np.pad(filtered, size // 2)        # a whole song: in place, or six copies of it are held at once
+        del filtered
+        np.square(padded, out=padded)
+        total = np.zeros(len(padded) + 1)
+        np.cumsum(padded, out=total[1:])
+        del padded
+        self.env = np.sqrt(np.maximum(total[size::hop] - total[:-size:hop], 0) / size)
         self.step = hop / rate
 
     def rises(self, least: float) -> np.ndarray:
