@@ -217,3 +217,26 @@ def test_a_doubling_the_style_s_rules_refuse_is_not_offered(monkeypatch):
     got = drafted()
     assert track(got["score"], "hook doubling") is None
     assert [x["why"] for x in got["not_known"] if x["what"] == "hook doubling"] == ["refused by style_rules: track 'hook doubling' is only 0 dB under the recorded hook"]
+
+
+def test_a_style_that_names_no_form_gets_the_studio_s_own_pick():
+    assert not styles.style("house").forms
+    got = draft.draft(song(), "house", kick=kick, offers=proposer([]))
+    assert [x["tool"] for x in got["choices"] if x["what"] == "form"] == ["styles"]
+
+
+def test_a_name_the_form_tool_knows_is_taken_though_it_is_no_listed_form(monkeypatch):
+    real, asked = draft.forms.plan, []
+
+    def plan(name, material, length=None, bpm=None, **more):
+        asked.append(name)
+        return real(FORM, material, length, bpm, **more)
+
+    monkeypatch.setattr(draft.forms, "plan", plan)
+    draft.draft(song(), "house", "house: piano: sing it through", kick=kick, offers=proposer([]))
+    assert asked[0] == "house: piano: sing it through"          # later asks are the style rules reading the forms
+
+
+def test_a_name_nothing_knows_is_refused_by_the_form_tool():
+    with pytest.raises(ValueError):
+        draft.draft(song(), "club", "no such form", kick=kick, offers=proposer([]))

@@ -292,17 +292,21 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     """``{"score", "choices", "not_known"}``; ``kick``, ``offers`` and ``groove`` stand for those tools (the defaults: the
     studio's own). ``ValueError`` when there is no such style or form."""
     table, said = styles.style(style, variant), _Said()
-    form = form or (table.forms[0] if table.forms else None)
-    if form not in forms.names():
-        raise ValueError(f"name a form: {', '.join(forms.names())}")
     if bpm is None:
         _, bpm, _, way = styles._taken(table.tempo, material.bpm)
         bpm = round(bpm, 2)
         said.chose("tempo", "style", f"{bpm:g} BPM, the song taken {way}")
     else:
         said.chose("tempo", "asked", f"{bpm:g} BPM")
-    plan = forms.plan(form, material, "full", bpm)
-    said.chose("form", "form", f"{form}: {plan['bars']} bars" + "".join(f"; {n}" for n in plan["notes"]))
+    by = "form"
+    form = form or (table.forms[0] if table.forms else None)
+    if form is None:                                    # the style names none: the studio's own pick, as its "suits" tool takes it
+        form, by = styles._form_for(table, material, bpm, []), "styles"
+    try:
+        plan = forms.plan(form, material, "full", bpm)
+    except KeyError as exc:
+        raise ValueError(f"there is no form {form!r}: {', '.join(forms.names())}") from exc
+    said.chose("form", by, f"{form}: {plan['bars']} bars" + "".join(f"; {n}" for n in plan["notes"]))
     sections = []
     for s in plan["sections"]:
         row = {k: s[k] for k in ("name", "kind", "from", "to", "energy")}
