@@ -1490,37 +1490,48 @@ def test_two_builds_made_of_the_same_sounds_are_the_same_build_whatever_the_sing
     assert got.state == "fault" and "is the same as" in got.text and got.bar == 25, got
 
 
-def _bass_at(under_db: float):
-    """An ``edit`` that sets the bass ``under_db`` under the kick in 36 to 141 Hz, over the whole remix."""
+def _bass_held(under_db: float, stops_s: float = 0.0):
+    """An ``edit`` that puts a held 55 Hz bass ``under_db`` under the kick in the drops, cut off ``stops_s`` before every beat."""
     def edit(tracks):
         sos = butter(4, [36, 141], "bandpass", fs=RATE, output="sos")
 
         def power(x):
             return float(np.mean(sosfilt(sos, x.mean(axis=1)) ** 2))
-        a, b = int(_bar_s(21) * RATE), int(_bar_s(29) * RATE)
-        tracks["bass"] = tracks["bass"] * float(np.sqrt(power(tracks["kick"][a:b]) / power(tracks["bass"][a:b]) * 10 ** (-under_db / 10)))
+        n = len(tracks["bass"])
+        t = np.arange(n) / RATE
+        tone = np.sin(2 * np.pi * 55 * t)
+        beat = _bar_s(2) - _bar_s(1)
+        beat /= 4
+        tone[(t % beat) > beat - stops_s] = 0.0
+        held = np.zeros_like(tracks["bass"])
+        for a, b in ((9, 17), (21, 29), (29, 33), (33, 41), (41, 49)):
+            i, j = int(_bar_s(a) * RATE), int(_bar_s(b) * RATE)
+            held[i:j] = tone[i:j, None]
+        i, j = int(_bar_s(21) * RATE), int(_bar_s(29) * RATE)
+        tracks["bass"] = held * float(np.sqrt(power(tracks["kick"][i:j]) / power(held[i:j]) * 10 ** (-under_db / 10)))
     return edit
 
 
-@pytest.mark.parametrize("under, told", [(13, True), (6, False)])
-def test_a_bass_that_is_there_but_too_quiet_beside_the_kick(under, told):
-    got = lines(_low_bass(), ("low_runs",), edit=_bass_at(under))["low_runs"]
-    assert ("beside the kick" in got.text and got.state == "fault") is told, got
+def test_a_bass_that_is_loud_but_short_leaves_the_room_before_the_kick_empty():
+    got = lines(_low_bass(), ("low_runs",), edit=_bass_held(2, stops_s=0.16))["low_runs"]
+    assert got.state == "fault" and "notes stop" in got.text and "ms before the kick" in got.text, got
+    assert "under the kick" not in got.text, got
 
 
-def _bar_down(bar: int, by: float = 0.6):
-    """The lows leave step by step, and one bar of everything is turned down: a hole with tails in it, or a sag."""
-    def edit(tracks):
-        _lows_leave()(tracks)
-        for x in tracks.values():
-            x[int(_bar_s(bar) * RATE):int(_bar_s(bar + 1) * RATE)] *= by
-    return edit
+def test_a_bass_that_is_long_but_quiet_leaves_the_room_before_the_kick_empty():
+    got = lines(_low_bass(), ("low_runs",), edit=_bass_held(16))["low_runs"]
+    assert got.state == "fault" and "dB under the kick" in got.text and "notes stop" not in got.text, got
 
 
-def test_the_hole_in_the_last_bar_before_a_drop_is_no_fall():
-    score = _built()
-    score["fx"] = [f for f in score["fx"] if f["kind"] != "silence"]          # a hole with tails, which the score does not call a silence
-    got = lines(score, ("builds",), edit=_bar_down(20))["builds"]
-    assert "level falls" not in got.text and "stop at once" not in got.text, got
-    earlier = lines(score, ("builds",), edit=_bar_down(18))["builds"]
-    assert "level falls" in earlier.text and "bar 18" in earlier.text, earlier
+def test_a_held_bass_near_the_kick_fills_the_room():
+    got = lines(_low_bass(), ("low_runs",), edit=_bass_held(3))["low_runs"]
+    assert got.state == "ok" and "before a kick" in got.text, got
+
+
+def test_a_section_the_score_gives_no_bass_is_not_held_to_the_kick():
+    """A bass tail ran into a hook the form leaves without bass, and was read 33 dB under its kick."""
+    score = _low_bass()
+    for section in score["sections"]:
+        section["why"] = "no bass: the form leaves it out here"
+    got = lines(score, ("low_runs",), edit=_bass_held(25))["low_runs"]
+    assert "under the kick" not in got.text and "notes stop" not in got.text, got
