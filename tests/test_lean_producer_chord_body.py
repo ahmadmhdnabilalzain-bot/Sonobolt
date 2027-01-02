@@ -2,6 +2,8 @@
 stub that answers with noise in their place. Nothing here says how a choice sounds."""
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
@@ -236,8 +238,8 @@ def test_a_faint_tail_is_no_sung_bar():
 
 def test_piano_house_tries_its_pianos_first_and_keeps_one_that_closes_the_hole(stub, monkeypatch):
     play, _ = stub
-    for sound in sound_registry.sounds().values():                              # a machine without the packs must order them too
-        monkeypatch.setattr(type(sound), "ready", lambda self: True)
+    here = {n: replace(x, ready=lambda: True) for n, x in sound_registry.sounds().items()}      # also without the packs, as CI
+    monkeypatch.setattr(sound_registry, "sounds", lambda: here)
     pianos = {"keys.house_piano", "piano.house"}
     for number in range(12):
         order = CANDIDATES(score(variant="piano"), Song(number), number)
