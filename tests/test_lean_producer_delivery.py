@@ -102,13 +102,18 @@ def cut_of(the_score, material, bars=None, **_):
                            at=lambda bar: full.at(bar) - lo, report=full.report)
 
 
+def stood_longer(the_score, material):
+    """The extended mix of the one whole render: its length as the real one's."""
+    full = whole(the_score, material)
+    bars = the_score["bars"]
+    return np.concatenate([full.mix, full.mix[:full.at(33) - full.at(1)] if bars >= 32 else np.tile(full.mix, (3, 1))[:full.at(bars + 1) * 2]])
+
+
 def stood_versions(the_score, material, **handed):
     """Versions made from the one whole render: lengths as the real ones, without rendering each."""
     full = whole(the_score, material)
     bars = the_score["bars"]
-    longer = SimpleNamespace(rate=full.rate, mix=np.concatenate([full.mix, full.mix[:full.at(33) - full.at(1)] if bars >= 32 else
-                                                                 np.tile(full.mix, (3, 1))[:full.at(bars + 1) * 2]]))
-    return {"full": full, "extended": longer, "extra_bars": 32 if bars >= 32 else bars * 2, "radio": (1.0, bars + 1.0),
+    return {"full": full, "radio": (1.0, bars + 1.0),
             "instrumental": SimpleNamespace(rate=full.rate, mix=full.mix), "a_cappella": SimpleNamespace(rate=full.rate, mix=full.tracks["voice"])}
 
 
@@ -118,7 +123,7 @@ class Stood(delivery.Studio):
     def __init__(self, material=lambda m: m, played=lambda r, s: r, render_spans=cut_of, versions=None):
         super().__init__()
         self.versions = versions or stood_versions
-        self.beside = None                                          # nothing is rendered in a second process
+        self.longer = stood_longer
         load = self.load
         self.load = lambda folder: material(READ.setdefault(str(folder), load(folder)))
         self.render = lambda s, m, bars=None, **more: played(render_spans(s, m, bars=bars, **more), s)
@@ -177,7 +182,7 @@ def a_run(tmp_path, song, the_score=None, record=None, material=lambda m: m):
 def delivered(tmp_path_factory, song):
     run = a_run(tmp_path_factory.mktemp("good"), song)
     studio = Stood(render_spans=render.render)
-    studio.versions, studio.beside = delivery.Studio().versions, delivery.Studio().beside     # the real versions, rendered
+    studio.versions, studio.longer = delivery.Studio().versions, delivery.Studio().longer     # the real versions, rendered
     return run, delivery.make(run, studio=studio)                                   # the run says where its song folder is
 
 
@@ -227,29 +232,62 @@ def test_the_midi_files_carry_key_tempo_and_the_notes(delivered):
     assert bpm == pytest.approx(120) and key == (0, 1) and drums == [36] * 64 and len({c for c, _ in notes if c != 9}) == 3
 
 
-def test_the_extended_mix_made_beside_the_rest_is_the_same_mix(song):
+def test_the_extended_mix_made_apart_is_the_same_mix_and_says_when_it_fails(song):
     the_score = score()
     material = Stood().load(song)
-    beside = delivery.Beside(the_score, material)
-    got = beside.mix()
+    got = delivery.longer_mix(the_score, material)
     assert np.array_equal(got, render.render(render_versions.extended(the_score), material).mix)
-    assert not beside.alive()
+    broken = score()
+    broken["tracks"][2]["sound"] = "no.such_sound"
+    with pytest.raises(RuntimeError, match="no.such_sound"):
+        delivery.longer_mix(broken, material)
 
 
-def test_a_refused_delivery_stops_the_render_beside_it(tmp_path, song):
-    stopped = []
+def state_of(folder):
+    return json.loads((folder / "delivery.json").read_text())["extended"]
 
-    class Watched:
-        def __init__(self, *_):
-            pass
 
-        def cancel(self):
-            stopped.append(True)
+def test_the_page_is_handed_over_before_the_extended_mix_is_made(tmp_path, song):
+    order, studio = [], Stood()
+
+    def ready(folder):
+        order.append("page")
+        page = (folder / "page.html").read_text(encoding="utf-8")
+        assert "Extended mix: being made</button>" in page and "disabled" in page and state_of(folder) == "being made"
+        assert (folder / "page_instrumental.html").is_file() and (folder / "1_remix.mp3").is_file()
+        assert not (folder / "7_extended.mp3").exists()
+
+    studio.longer = lambda s, m: (order.append("extended"), stood_longer(s, m))[1]
+    got = delivery.make(a_run(tmp_path, song), studio=studio, ready=ready)
+    folder = got["folder"]
+    assert got["ok"] and order == ["page", "extended"] and got["extended"] == "ready" == state_of(folder), got
+    page = (folder / "page.html").read_text(encoding="utf-8")
+    assert 'href="page_extended.html"' in page and "being made" not in page
+    assert (folder / "7_extended.mp3").is_file() and "the extended mix" in (folder / "page_extended.html").read_text(encoding="utf-8")
+    assert "7_extended.mp3" in (folder / "5_key_and_tempo.txt").read_text()
+
+
+@pytest.mark.parametrize("longer, why", [("raises", "no memory"), ("silent", "silent"), ("short", "long")])
+def test_an_extended_mix_that_fails_leaves_the_delivery_standing(tmp_path, song, longer, why):
+    def made(s, m):
+        if longer == "raises":
+            raise RuntimeError("no memory")
+        return stood_longer(s, m) * 0 if longer == "silent" else stood_longer(s, m)[:RATE]
 
     studio = Stood()
-    studio.beside = Watched
+    studio.longer = made
+    got = delivery.make(a_run(tmp_path, song), studio=studio)
+    folder = got["folder"]
+    assert got["ok"] and got["extended"].startswith("failed") and why in got["extended"] == state_of(folder), got["extended"]
+    assert "The extended mix could not be made." in (folder / "page.html").read_text(encoding="utf-8")
+    assert (folder / "1_remix.mp3").is_file() and not (folder / "7_extended.mp3").exists() and not (folder / "page_extended.html").exists()
+
+
+def test_a_refused_delivery_makes_no_extended_mix(tmp_path, song):
+    asked, studio = [], Stood()
+    studio.longer = lambda s, m: asked.append(True)
     got = delivery.make(a_run(tmp_path, song, score(cents=45)), studio=studio)
-    assert not got["ok"] and stopped
+    assert not got["ok"] and not asked
 
 
 def test_the_page_is_the_one_the_owner_opens(delivered):
@@ -294,7 +332,7 @@ def test_a_finished_remix_handed_on_gives_the_same_versions_byte_for_byte(tmp_pa
     (turn / "score.json").write_text(json.dumps(the_score))
     (run / "remix.flac").write_bytes((turn / "mix.flac").read_bytes())
     studio = Stood(render_spans=render.render)
-    studio.versions, studio.beside = delivery.Studio().versions, delivery.Studio().beside
+    studio.versions, studio.longer = delivery.Studio().versions, delivery.Studio().longer
     got = delivery.make(run, studio=studio)
     assert got["ok"] and json.loads((got["folder"] / "delivery.json").read_text())["render_handed_on"], got["why"]
     names = sorted(p.stem for p in got["folder"].glob("*.mp3"))          # the versions and every excerpt

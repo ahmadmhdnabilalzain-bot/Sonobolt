@@ -76,6 +76,21 @@ def test_the_instrumental_comes_as_a_second_page_and_the_remix_keeps_its_rate(tm
     assert (tmp_path / "second.html").read_text(encoding="utf-8").count("<audio controls") == 1
 
 
+def test_the_extended_mix_s_button_says_how_it_stands(tmp_path):
+    built(tmp_path)
+    page = tmp_path / "page.html"
+    assert "Extended mix: being made</button>" in page.read_text(encoding="utf-8") and "It follows by itself." in words(page.read_text(encoding="utf-8"))
+    owner_page.set_extended(page, "ready")
+    ready = page.read_text(encoding="utf-8")
+    assert 'href="page_extended.html"' in ready and "being made" not in ready and "folder" not in words(ready)
+    owner_page.set_extended(page, "failed")
+    failed = page.read_text(encoding="utf-8")
+    assert "The extended mix could not be made. The remix above is complete." in words(failed) and "href=\"page_extended" not in failed
+    second = owner_page.make_extended(tmp_path / "longer.html", number=21, sound=noise(20), rate=RATE)
+    text = words((tmp_path / "longer.html").read_text(encoding="utf-8"))
+    assert "Song 21: the extended mix" in text and second["kbps"] == 256
+
+
 def test_no_notes_are_said_to_be_none_and_not_drawn(tmp_path):
     page, _ = built(tmp_path, rolls={"before": [], "after": [(0.0, 1.0, 60)]})
     assert page.count("<svg") == 1 and "No notes were read here." in words(page)
