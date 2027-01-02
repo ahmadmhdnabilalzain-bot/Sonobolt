@@ -430,7 +430,7 @@ def _mix(data: dict) -> list[str]:
 
 
 WHEN = {"maqam": bool, "arabic": bool, "bright": bool, "hand_drums": bool, "plucked": bool, "sung_share": (0, 1),
-        "tempo": (20, 400)}                                                                   # what a variant may want
+        "energy": (0, 1), "tempo": (20, 400)}                                                                   # what a variant may want
 
 
 def _when_problems(said: str, when) -> list[str]:
@@ -867,10 +867,12 @@ def _hand_drums(chooser, x, rate: int, bpm: float) -> tuple[bool | None, str]:
 
 
 BRIGHT_HZ, BRIGHT_SHARE = (2000.0, 6000.0), 0.057      # house's ask: the middle of six songs' readings (our judgement)
+DARK_SHARE = 0.047                                       # a point under it: between the two it is neither
 
 
 def _topped(material) -> bool | None:
-    """Whether the original's 2 to 6 kHz holds over ``BRIGHT_SHARE`` of its power from 40 Hz up; None where it is not read."""
+    """True where the original's 2 to 6 kHz holds over ``BRIGHT_SHARE`` of its power from 40 Hz up, False under
+    ``DARK_SHARE``; None between them, or where it is not read."""
     song = getattr(material, "song", None)
     if song is None or "mix" not in getattr(song, "audio", {}):
         return None
@@ -880,9 +882,9 @@ def _topped(material) -> bool | None:
         power = sum(np.abs(np.fft.rfft(x[a:a + size] * np.hanning(size))) ** 2 for a in range(0, len(x) - size + 1, size))
         hz = np.fft.rfftfreq(size, 1 / song.rate)
         whole = float(np.sum(power * (hz >= 40)))
-        kept = bool(float(np.sum(power * ((hz >= BRIGHT_HZ[0]) & (hz < BRIGHT_HZ[1])))) > BRIGHT_SHARE * whole)
+        kept = float(np.sum(power * ((hz >= BRIGHT_HZ[0]) & (hz < BRIGHT_HZ[1])))) / max(whole, 1e-12)
         object.__setattr__(material, "_topped", kept)                  # read once a song
-    return kept
+    return True if kept > BRIGHT_SHARE else False if kept < DARK_SHARE else None
 
 
 _ARAB = ("arab", "khale", "gulf", "egypt", "iraq", "levant", "maghreb", "shami")

@@ -311,3 +311,12 @@ def test_bright_is_a_major_key_or_enough_top_in_the_original():
     assert styles.song_facts(heard_song(faint, "C major"), heard=False)["bright"] is True
     assert styles.song_facts({"bpm": 120})["bright"] is None and styles.song_facts({"bpm": 120, "bright": True})["bright"] is True
     assert styles._when_problems("v", {"bright": False}) == [] and styles._when_problems("v", {"bright": "yes"})
+
+
+def test_bright_is_false_only_a_point_under_the_line_and_a_variant_may_ask_for_an_energy_range():
+    """House's deep kind: dark and soft. A reading within a point under the line is neither bright nor dark."""
+    t = np.arange(44100 * 4) / 44100
+    low = np.stack([np.sin(2 * np.pi * 200 * t)] * 2, 1).astype(np.float32)
+    near = (low + 0.232 * np.stack([np.sin(2 * np.pi * 3000 * t)] * 2, 1)).astype(np.float32)        # 5.1 % of the power
+    assert styles.song_facts(heard_song(near, "A minor"))["bright"] is None
+    assert styles._when_problems("v", {"energy": [0.0, 0.36], "bright": False}) == [] and styles._when_problems("v", {"energy": True})
