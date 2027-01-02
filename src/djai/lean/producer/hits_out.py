@@ -176,10 +176,32 @@ def _merged(old: list, new: list) -> list:
     return [out[k] for k in sorted(out)]
 
 
+def left(score: dict, material, rendered=None) -> list[dict]:
+    """The old hits still named in the takes of a score, as places to act on by other means (a new hit laid on it, another
+    take): ``[{"track", "bar": remix bar, "db": how it stands against the rest, "hz": where it lives}]``, in order. Read on
+    ``rendered``, the render of this very score, where the caller has it. Call it on the score with the cuts written in."""
+    from . import checks
+    from .render import render
+
+    r = checks._Remix(render(score, material) if rendered is None else rendered, score, material)
+    out = [{"track": t["name"], "bar": round(p["at"] + h["s"] / r.bar_s, 3), "db": h["db"], "hz": h["hz"]}
+           for t, p, read, played in _takes(checks, r) for h in read(played) if h["db"] >= checks.HEARD_REFUSE_DB]
+    return sorted(out, key=lambda x: (x["bar"], x["track"]))
+
+
 def _named(checks, r) -> list:
-    """``(track, play, cuts at song bars)`` of the rendered takes that hold hits to cut, by the check's reading of each take
-    against the finished mix."""
+    """``(track, play, cuts at song bars)`` of the rendered takes that hold hits to cut."""
     out = []
+    for t, p, read, played in _takes(checks, r):
+        cuts = solve(read, played, r.rate)
+        if cuts:
+            out.append((t, p, to_bars(cuts, p["take"][0], r.bpm, p.get("stretch", 1))))
+    return out
+
+
+def _takes(checks, r):
+    """``(track, play, read, played)`` of every rendered take that is not of the drums: ``read(audio)`` gives the check's own
+    ``"hits"`` for the take playing as ``audio`` against the finished mix, ``played`` is how it plays now."""
     for t, p in r.takes:
         x = r.audio(t["name"])
         if t["part"] == "drums" or x is None or "drums" not in r.material.parts:
@@ -203,7 +225,4 @@ def _named(checks, r) -> list:
             change = new - played                      # what is cut from the take is cut from the mix and the tracks with it
             return checks.old_heard(raw, drums, new, mix + change, whole + change, rate=r.rate, bar_s=r.bar_s, stretch=stretch).get("hits", [])
 
-        cuts = solve(read, played, r.rate)
-        if cuts:
-            out.append((t, p, to_bars(cuts, a, r.bpm, p.get("stretch", 1))))
-    return out
+        yield t, p, read, played

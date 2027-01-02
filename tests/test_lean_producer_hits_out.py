@@ -162,3 +162,15 @@ def test_cures_writes_the_cuts_that_bring_a_refused_take_through_the_check(monke
     assert got[0]["score"]["tracks"][0]["play"][0]["hits_out"] and "hits_out" not in score["tracks"][0]["play"][0]
     assert line(got[0]["score"]).state != "fault"
     assert hits_out.cures(score, material, [{"name": "old_drums", "state": "ok"}]) == []
+
+
+def test_the_hits_a_cut_leaves_are_said_as_places_in_the_remix(monkeypatch):
+    material, score = remix(monkeypatch)
+    for t in score["tracks"]:
+        t["play"][0]["at"] = 5                                                  # the takes come in at remix bar 5
+    got = render.render(score, material, cache=render.Cache())
+    left = hits_out.left(score, material, got)
+    assert left and all(x["track"] == "song" and 5 <= x["bar"] < 9 and x["db"] >= checks.HEARD_REFUSE_DB and x["hz"] for x in left)
+    assert [x["bar"] for x in left] == sorted(x["bar"] for x in left) and abs(left[0]["bar"] - 5.25) < 0.05    # half a second in
+    cut = hits_out.cures(score, material, [{"name": "old_drums", "state": "fault"}], rendered=got)[0]["score"]
+    assert len(hits_out.left(cut, material, render.render(cut, material, cache=render.Cache()))) < len(left) / 3
