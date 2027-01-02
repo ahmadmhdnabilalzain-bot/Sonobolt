@@ -196,3 +196,26 @@ stretches all read 0.8 ms later with it, the drift value unchanged.
 sha256 `8ccaa5f5a43d`, byte for byte what `c5caaec` built. 30 ok, **0 fault**, 6 unsure, 8 not measured: `song_drift`
 (0 of 19 stretches), `grid_drift` (6 of 18), `grid_offset` and so `grid_known`. Held, not clean. Map `trimmed`,
 `varispeed`, six maps built. Its parts read with `8b09f7d0`: `song_drift` fault 6.5 ms by the melody.
+
+## Later that night (2 January, measured unless said)
+
+**Byte gate on `8b09f7d0`:** 123 `867a439f6eac`, 69 `3f30cf755cda`, both the approved bytes.
+
+**103 on the joined tree** (`a4b47076`, tree `4f6f19bf`): `9acdc092f4b7`, 26 ok, 4 fault (`plain_grid` 30.5 at bar 103,
+`lines_on_beat` 0.25, `kicks`, `low_sixteenths`). The lead judges `lines_on_beat` a contradiction inside the check
+(`count_place` finds the count right). `beat_one` flips on a small change of the intro (a knife edge of the check). With
+the retry mend the build is byte for byte the same: every other map's `plain_grid` was not measured. Built without the
+listener (its host refuses the placeholder key here).
+
+**Retry mend** (`4b827c65`, needs `d89defb0`): an unsure `plain_grid` counts as read, so a sure fault ranks behind it.
+
+**For the next head only, after #528** (on this branch, head `b730c96b`; take pinned hashes for #528, not the head):
+
+- a drum band dates stretches only if timed in 3 of them in 2 quarters of the file (a band timed once read "no move");
+  no verdict changes on the nine files held.
+- a second switch reading against one grid where the hits cannot be compared by shape; agrees within 1.3 ms where today's
+  reads; opens 123; the loosely played songs stay not known and now say about how far and how loose.
+- "no join" from the build's report where the intro runs into the entry: fault only where the recording is left out or
+  played twice (cuts the report records; one it does not record would not be seen); the laid beat has its own line.
+- dropped: a bootstrap "loose" reading failed its proof on made files (88.5 % at 8 ms spread, nothing read above).
+- not built: matching intro bars to the same bars later (no file has them after the entry).
