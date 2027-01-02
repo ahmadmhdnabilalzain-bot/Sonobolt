@@ -585,6 +585,8 @@ FLOORS = ("attack", "peak_over_average", "limiting", "true_peak")       # no gai
 CALMER = (("lead", "leader", "under"), ("tone",))                               # what is left out after a broken floor, and next
 PEAKS = ("soften", "density", "bus")                                    # the moves on the drums' peaks: before the lead
 LOUD = ("master", "clip", "density")                                    # the loudness moves: the first to give way
+SAFEST = (("mono third", "mono", "width"), ("voice", "room", "lead", "leader", "under", "later", "uncover"), (),
+          ("duck hits", "soften", "density", "bus", "master"))          # a refused batch: in this order, the unnamed third
 MARGINS = {"attack": 0.5, "peak over average": 0.5, "loudest 8 bars": 0.3, "singer clarity": 0.03, "drop over build": 0.3}
 
 
@@ -642,6 +644,16 @@ def worse(before: dict, after: dict) -> str:
 def _cures_a_floor(before: list, after: list) -> bool:
     left = {(f["id"], f["where"]) for f in after if f["id"] in FLOORS and f["severity"] > 0}
     return any((f["id"], f["where"]) not in left for f in before if f["id"] in FLOORS and f["severity"] > 0 and not f.get("remark"))
+
+
+def _by_kind(trial: list) -> list[list]:
+    """The moves in groups of one kind each, those that cannot hurt a hit first and those on the drums' peaks and the
+    master last."""
+    groups: dict = {}
+    for move in trial:
+        groups.setdefault(_kind(move[0]), []).append(move)
+    rank = lambda kind: next((i for i, kinds in enumerate(SAFEST) if kind in kinds), SAFEST.index(()))
+    return [groups[k] for k in sorted(groups, key=rank)]
 
 
 def _kind(key) -> str:
@@ -1065,7 +1077,7 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, fi
         quieter = [m for m in moves if _kind(m[0]) not in LOUD]
         fallback = quieter if 0 < len(quieter) < len(moves) else moves[:1]
         queue = [moves, fallback] if len(moves) > 1 else [moves]
-        settled = costly = False
+        settled = costly = split = False
         while queue and used < trials:
             trial = queue.pop(0)
             used += 1
@@ -1093,9 +1105,10 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, fi
                 costly = True
                 if len(trial) == 1:
                     refused.add(trial[0][0])
-                else:                                # which of them costs it: each half on its own
-                    half = len(trial) // 2
-                    queue = [trial[:half], trial[half:]]
+                else:                  # which of them costs it: each kind on its own, one kind in halves
+                    groups, half = _by_kind(trial), len(trial) // 2
+                    queue = (groups if len(groups) > 1 else [trial[:half], trial[half:]]) + (queue if split else [])
+                    split = True
                 continue
             weight = standards.penalty(new_faults)
             if weight <= weights[-1] - BETTER:
@@ -1104,7 +1117,8 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, fi
                 history.append(score)
                 told += [f"round {len(weights) - 1}: {note}" for _, _, note, _ in trial]
                 settled = True
-                break
+                if not split:                        # the groups still waiting are tried on this one, each once
+                    break
         if not settled and not costly:
             break
     cap = standards.standard("limiting")["high"]

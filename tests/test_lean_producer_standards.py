@@ -1340,3 +1340,24 @@ def test_a_render_already_measured_is_not_made_again():
     seen.clear()
     engineer.mend(copy.deepcopy(SCORE) | {"bpm": 125}, material, render_it=counted, first=first)
     assert len(seen) == renders, "another score: rendered afresh"
+
+
+def test_a_batch_that_costs_is_tried_again_by_kind_the_safe_kinds_first(monkeypatch):
+    move = lambda key, mark: (key, 1.0, mark, lambda s, m=mark: s.setdefault("marks", []).append(m))
+    batch = [move(("bus", "drums"), "clip"), move(("leader", "drops"), "lift"), move(("mono third", "pad", 400), "narrow"),
+             move(("soften", "clap"), "soften")]
+    monkeypatch.setattr(engineer, "propose", lambda score, faults, got: [m for m in batch if m[2] not in score.get("marks", [])])
+    monkeypatch.setattr(standards, "judge", lambda s, got: [{"id": "tone", "where": "drop 1", "severity": 9.0 - len(s.get("marks", []))}])
+    monkeypatch.setattr(engineer, "figures", lambda s, got, rendered: {"attack": 5.0 if {"clip", "soften"} & set(s.get("marks", [])) else 7.0})
+    monkeypatch.setattr(standards, "penalty", lambda faults: sum(f["severity"] for f in faults))
+    monkeypatch.setattr(standards, "line", lambda f: "")
+    tried: list = []
+    monkeypatch.setattr(engineer.style_rules, "faults", lambda *a, **k: [], raising=False)
+
+    def render(s, m):
+        tried.append(tuple(s.get("marks", [])))
+        return _desk(copy.deepcopy(SCORE), m)
+
+    got = engineer.improve(copy.deepcopy(SCORE), _material(harsh_db=12.0), rounds=8, render_it=render)
+    assert got["score"]["marks"] == ["narrow", "lift"], "the safe kinds are kept, the two that cost the hits are not"
+    assert len(tried[1]) == 4 and tried[2] == ("narrow",) and tried[3] == ("narrow", "lift")
