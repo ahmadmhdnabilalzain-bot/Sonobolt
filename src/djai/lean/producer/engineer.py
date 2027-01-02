@@ -43,6 +43,7 @@ LEAD_LOST_DB = 1.0                   # more than this lost against the drums in 
 UNCOVER_DB, UNCOVER_THIRDS, COVERS_DB = 3.0, 3, 10.0     # the cut, in the tune's strongest thirds, of what is within 10 dB of it
 SIDE_STEP_DB, SIDE_MOST_DB, SIDE_Q = 6.0, -24.0, 4.32     # a third octave's sides: a step, the most, its width as a bell
 FLOOR_SPARE_DB, FLOOR_MOST_DB = 0.2, 2.0      # the master down for a floor: what is missing and this, this at most
+FLOOR_CLIP_DB = 3.0                          # or the drum bus clipped this much less, which is where the peaks go
 SUSTAIN_UP_DB, SUSTAIN_DUCK_DB = 1.5, 5.0    # what sustains, up where too little stands between the kicks, ducked this deep
 VOICE_MOST_DB = 6.0                    # the most the singer comes up in one step where he leads under the drums
 VOICE_PASSES = 2                       # a level move eases in, so one step can fall short of the near edge: one more
@@ -495,17 +496,29 @@ def uncover(score: dict, faults: list, got: dict) -> list[tuple]:
     return out
 
 
-def floor_first(score: dict, faults: list) -> list[tuple]:
-    """Where a drop is under its floor of peak over average, the loudness gives way before anything else and on its own: the
-    master's ask comes down by what is missing and a little, ``FLOOR_MOST_DB`` at most. Moves as ``propose`` gives them."""
-    short = [f for f in faults if f["id"] == "peak_over_average" and f["severity"] > 0 and f.get("off", 0.0) < -HAIR_DB
-             and not f.get("remark")]                 # a hair is given back at the end
-    if not short:
+def floor_first(score: dict, faults: list, roles: dict) -> list[tuple]:
+    """Where a drop is under its floor of peak over average or of attack, that is cured before anything is gained, and on
+    its own, the loudness giving way: the drum bus clips ``FLOOR_CLIP_DB`` less (its clip flattens the very peaks); where
+    it clips nothing, the master's ask comes down by what is missing and a little. Moves as ``propose`` gives them."""
+    short = [f for f in faults if f["id"] in ("peak_over_average", "attack") and f["severity"] > 0 and not f.get("remark")
+             and f.get("off", 0.0) < (-HAIR_DB if f["id"] == "peak_over_average" else 0.0)]          # a hair of the first is
+    if not short:                                                                                    # given back at the end
         return []
     worst = min(short, key=lambda f: f["off"])
+    why = f"{worst['where']} stood {-worst['off']:g} dB under the floor of {worst['id'].replace('_', ' ')}: the loudness gives way"
+    drums = [name for name, bus in (score.get("buses") or {}).items() if any(roles.get(n) == "kick" for n in bus.get("tracks") or [])
+             and any(d["kind"] == "clip" and float(d.get("ceiling_db", 0.0)) < 0.0 for d in bus.get("strip") or [])]
+    if drums:
+        def ease(s, names=tuple(drums)):
+            for name in names:
+                for step in s["buses"][name]["strip"]:
+                    if step["kind"] == "clip":
+                        step["ceiling_db"] = round(min(float(step.get("ceiling_db", 0.0)) + FLOOR_CLIP_DB, 0.0), 1)
+
+        return [("floor", worst["severity"], f"{', '.join(drums)} bus clipped {FLOOR_CLIP_DB:g} dB less: {why}", ease)]
     new = round(_lufs(score) - min(-worst["off"] + FLOOR_SPARE_DB, FLOOR_MOST_DB), 1)
-    return [("master", worst["severity"], f"master lufs {_lufs(score):g} -> {new:g}: {worst['where']} stood {-worst['off']:g} dB of peak over "
-             "average under its floor: the loudness gives way, not the floor", lambda s, v=new: s.setdefault("master", {}).update(lufs=v))]
+    return [("floor", worst["severity"], f"master lufs {_lufs(score):g} -> {new:g}: {why}",
+             lambda s, v=new: s.setdefault("master", {}).update(lufs=v))]
 
 
 def voice_first(score: dict, faults: list, got: dict) -> list[tuple]:
@@ -1131,13 +1144,13 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, fi
     lead = []
     # where a tune lies under the drums, the lead's order: the drum peaks first, the tune second (``lead_level``), loudness last
     for _ in range(2):                                   # a floor already broken, before anything is gained
-        if used >= trials or not (down := floor_first(score, faults)):
+        if used >= trials or not (down := floor_first(score, faults, got.get("roles", {}))):
             break
         used += 1
         changed = apply(score, down)
         new_got, new_faults, new_rendered = look(changed)
         if why := worse(start_got, new_got, free=("loudest 8 bars",)) or ", ".join(sorted({f["id"] for f in _floors_broken(faults, new_faults)})):
-            told.append(f"not kept: the master down for the floor would have cost {why}")
+            told.append(f"not kept: the cure of the floor would have cost {why}")
             break
         if standards.penalty(new_faults) > weights[-1] - BETTER:
             break

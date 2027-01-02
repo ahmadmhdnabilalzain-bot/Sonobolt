@@ -142,7 +142,7 @@ def test_a_round_that_is_no_better_is_taken_back():
         return _desk(copy.deepcopy(SCORE), m)
 
     got = engineer.improve(score, material, render_it=deaf)
-    assert got["notes"] == [] and got["score"] == SCORE and len(calls) <= 3
+    assert got["notes"] == [] and got["score"] == SCORE and len(calls) <= 4      # the floor's own step, then the round
 
 
 def test_the_master_is_not_asked_louder_when_the_limiter_is_already_at_work():
@@ -1437,16 +1437,21 @@ def test_a_track_that_did_not_change_is_not_read_again(monkeypatch):
     assert 0 < len(read) <= len(first["passages"]), "the changed track, once for each passage it sounds in"
 
 
-def test_under_the_floor_of_peak_over_average_the_master_comes_down_first_and_alone():
-    got = _got([_drop("drop 1", -9.0, peaks=8.4), _drop("drop 2", -9.0, peaks=8.8)])
-    score = SECTIONED | {"master": {"lufs": -9.0}}
+def test_a_broken_floor_is_cured_first_by_clipping_the_drum_bus_less_and_only_then_by_the_master():
+    got = _got([_drop("drop 1", -9.0, peaks=8.4), _drop("drop 2", -9.0, peaks=9.5)])
+    score = SECTIONED | {"master": {"lufs": -9.0}, "buses": {"drums": {"tracks": ["kick"], "strip": [{"kind": "clip", "ceiling_db": -8.0}]},
+                                                             "music": {"tracks": ["pad"], "strip": [{"kind": "clip", "ceiling_db": -7.0}]}}}
     faults = standards.judge(score, got)
-    moves = engineer.floor_first(score, faults)
-    assert [m[0] for m in moves] == ["master"]
-    assert engineer.apply(score, moves)["master"]["lufs"] == -9.8, "by what is missing and a little"
-    assert engineer.floor_first(score, standards.judge(score, _got([_drop("drop 1", -9.0, peaks=9.2)]))) == []
-    deep = standards.judge(score, _got([_drop("drop 1", -9.0, peaks=5.0)]))
-    assert engineer.apply(score, engineer.floor_first(score, deep))["master"]["lufs"] == -11.0, "2 dB a step at most"
+    moves = engineer.floor_first(score, faults, got["roles"])
+    changed = engineer.apply(score, moves)
+    assert changed["buses"]["drums"]["strip"][0]["ceiling_db"] == -5.0 and changed["buses"]["music"] == score["buses"]["music"]
+    assert changed["master"] == score["master"], "the gain is not where the peaks are lost"
+    bare = {k: v for k, v in score.items() if k != "buses"}
+    assert engineer.apply(bare, engineer.floor_first(bare, faults, got["roles"]))["master"]["lufs"] == -9.8, "no clip to ease"
+    assert engineer.floor_first(score, standards.judge(score, _got([_drop("drop 1", -9.0, peaks=9.2)])), got["roles"]) == []
+    weak = _got([_drop("drop 1", -9.0, hits=4.5)])
+    assert engineer.floor_first(score, standards.judge(score, weak), weak["roles"]), "the hits' floor too"
+
 
 
 def test_a_round_with_one_move_that_breaks_a_floor_keeps_the_other_three(monkeypatch):
