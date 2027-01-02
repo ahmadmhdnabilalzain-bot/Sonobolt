@@ -105,6 +105,8 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import numpy as np
+
 from . import devices, forms, score, sound_registry
 
 FOLDER = Path(__file__).parent / "styles"
@@ -427,7 +429,8 @@ def _mix(data: dict) -> list[str]:
     return out
 
 
-WHEN = {"maqam": bool, "arabic": bool, "hand_drums": bool, "plucked": bool, "sung_share": (0, 1), "tempo": (20, 400)}   # what a variant may want
+WHEN = {"maqam": bool, "arabic": bool, "bright": bool, "hand_drums": bool, "plucked": bool, "sung_share": (0, 1),
+        "tempo": (20, 400)}                                                                   # what a variant may want
 
 
 def _when_problems(said: str, when) -> list[str]:
@@ -854,6 +857,25 @@ def _hand_drums(chooser, x, rate: int, bpm: float) -> tuple[bool | None, str]:
     return bool(found), str(found[0].get("family", "")) if found else ""
 
 
+BRIGHT_HZ, BRIGHT_SHARE = (2000.0, 6000.0), 0.057      # house's ask: the middle of six songs' readings (our judgement)
+
+
+def _topped(material) -> bool | None:
+    """Whether the original's 2 to 6 kHz holds over ``BRIGHT_SHARE`` of its power from 40 Hz up; None where it is not read."""
+    song = getattr(material, "song", None)
+    if song is None or "mix" not in getattr(song, "audio", {}):
+        return None
+    if (kept := material.__dict__.get("_topped")) is None:
+        x = np.asarray(song.read("mix", 0, len(song.audio["mix"])), np.float32).mean(axis=1)
+        size = 8192
+        power = sum(np.abs(np.fft.rfft(x[a:a + size] * np.hanning(size))) ** 2 for a in range(0, len(x) - size + 1, size))
+        hz = np.fft.rfftfreq(size, 1 / song.rate)
+        whole = float(np.sum(power * (hz >= 40)))
+        kept = bool(float(np.sum(power * ((hz >= BRIGHT_HZ[0]) & (hz < BRIGHT_HZ[1])))) > BRIGHT_SHARE * whole)
+        object.__setattr__(material, "_topped", kept)                  # read once a song
+    return kept
+
+
 _ARAB = ("arab", "khale", "gulf", "egypt", "iraq", "levant", "maghreb", "shami")
 
 
@@ -895,7 +917,11 @@ def song_facts(material, mood: str = "", hand_drums: bool | None = None, plucked
             kept = _heard_drums(material)
             object.__setattr__(material, "_heard_drums", kept)          # read once a song
         energy, hands, rhythm = (kept[0] if energy is None else energy), (kept[1] if hands is None else hands), rhythm or kept[2]
-    return {"bpm": base["bpm"], "maqam": maqam, "arabic": _arabic(said, maqam, rhythm), "sung_share": sung, "energy": energy,
+    bright = said.get("bright")
+    if bright is None:                       # a major key, or enough top in the original; None: neither is known
+        bright = True if str(said.get("key") or "").lower().endswith(" major") else (
+            _topped(material) if heard and not isinstance(material, dict) else None)
+    return {"bpm": base["bpm"], "maqam": maqam, "bright": bright, "arabic": _arabic(said, maqam, rhythm), "sung_share": sung, "energy": energy,
             "hand_drums": hands if hand_drums is None else hand_drums,
             "plucked": said.get("plucked") if plucked is None else plucked, "swing": base["swing"], "density": base["density"],
             "mood": [w for w in re.split(r"[^\w-]+", mood.lower()) if w]}

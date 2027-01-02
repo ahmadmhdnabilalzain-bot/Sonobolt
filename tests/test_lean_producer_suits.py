@@ -289,3 +289,25 @@ def test_a_style_and_form_file_is_parsed_once_while_it_says_the_same(monkeypatch
     one["forms"].clear()                                            # what is handed out is the caller's own
     styles.suits({"bpm": 126})
     assert forms.names() and not parsed
+
+
+def heard_song(x, key):
+    """A read song of one part, ``mix``."""
+    song = SimpleNamespace(audio={"mix": x}, rate=44100, read=lambda part, a, b: x[a:b])
+    return SimpleNamespace(bpm=124.0, bars=100, key=key, mode={"kind": "major or minor"}, words=[], phrases=[], song=song,
+                           parts=["voice"])
+
+
+def test_bright_is_a_major_key_or_enough_top_in_the_original():
+    """House's ask, to tell a sung song's piano from its deep kind: major, or 2 to 6 kHz over 5.7 % of the power from 40 Hz."""
+    t = np.arange(44100 * 4) / 44100
+    low = np.stack([np.sin(2 * np.pi * 200 * t)] * 2, 1).astype(np.float32)
+    topped = (low + 0.4 * np.stack([np.sin(2 * np.pi * 3000 * t)] * 2, 1)).astype(np.float32)        # 14 % of the power
+    faint = (low + 0.1 * np.stack([np.sin(2 * np.pi * 3000 * t)] * 2, 1)).astype(np.float32)         # 1 %
+    assert styles.song_facts(heard_song(faint, "C major"))["bright"] is True
+    assert styles.song_facts(heard_song(topped, "A minor"))["bright"] is True
+    assert styles.song_facts(heard_song(faint, "A minor"))["bright"] is False
+    assert styles.song_facts(heard_song(faint, "A minor"), heard=False)["bright"] is None          # the audio is not read
+    assert styles.song_facts(heard_song(faint, "C major"), heard=False)["bright"] is True
+    assert styles.song_facts({"bpm": 120})["bright"] is None and styles.song_facts({"bpm": 120, "bright": True})["bright"] is True
+    assert styles._when_problems("v", {"bright": False}) == [] and styles._when_problems("v", {"bright": "yes"})
