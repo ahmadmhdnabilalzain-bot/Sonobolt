@@ -728,6 +728,19 @@ def _rules(said: _Said, material, score: dict) -> list[str]:
     return style_rules.faults(score, material, line=said.bass)
 
 
+def _handed_out(said: _Said, material, score: dict) -> list[str]:
+    """The style's rules over the finished draft, every line said: the first mix adds layers after they were first asked, and
+    a draft its own studio refuses must say so."""
+    try:
+        wrong = _rules(said, material, score)
+    except Exception as exc:  # noqa: BLE001 - the rules cannot be read on this song, and that is said
+        said.gap("the style's rules on what is handed out", "style_rules", exc)
+        return []
+    for line in wrong:
+        said.gap("the style's rules on what is handed out", "style_rules", line)
+    return wrong
+
+
 def _would_refuse(said: _Said, material, score: dict, track: dict) -> str:
     """The first line the style's rules would say of ``track`` if it were added; "" when none, or when they cannot be read."""
     try:
@@ -1108,8 +1121,9 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
         LEVEL(said, material, score, own)
     _as_one(said, material, score)
     (mix or MIX)(said, material, score)
+    broken = _handed_out(said, material, score)
     said.timed()
-    return {"score": score, "choices": said.choices, "not_known": said.not_known}
+    return {"score": score, "choices": said.choices, "not_known": said.not_known, "broken": broken}
 
 
 def told(got: dict) -> str:
