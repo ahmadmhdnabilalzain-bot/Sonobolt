@@ -142,7 +142,7 @@ def _on_the_grid(rows: list, singer: bool) -> list:
     return out
 
 
-def _takes(said: _Said, plan: dict) -> tuple[list, list]:
+def _takes(said: _Said, plan: dict, material=None) -> tuple[list, list]:
     """The form's takes as tracks: the singer (his lines and his chops in a drop), the song's tune where it leads, the song under the singer."""
     rows, hook_takes = {}, []
     for s in plan["sections"]:
@@ -154,6 +154,12 @@ def _takes(said: _Said, plan: dict) -> tuple[list, list]:
                 t = {**t, "take": [1, b], "at": round(t["at"] + (1 - a) * t.get("stretch", 1), 3)}
             clip = {k: v for k, v in t.items() if k not in ("part", "highpass")}
             cut = t.get("highpass")
+            if t["part"] == "voice" and s["kind"] in ("build", "drop") and material is not None \
+                    and t["take"][1] - t["take"][0] <= 1 + 1e-6 and not hook_part.sung_there(material, *t["take"]):
+                what = f"loop of the singer at bar {s['from']:g}"
+                if not any(x["what"] == what for x in said.not_known):          # once a section, not once a repeat
+                    said.gap(what, "material", f"song bars {t['take'][0]:g} to {t['take'][1]:g}: he hardly sings there; not looped")
+                continue
             if t["part"] == "voice":
                 chop = (t["take"][1] - t["take"][0]) * t.get("stretch", 1) <= 1 + 1e-6
                 key = (("voice chops" if chop else "voice in drops") if s["kind"] == "drop" else "voice", t["part"], "voice")
@@ -907,7 +913,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     said.chose("levels", "style", "the renderer puts every role where the style wants it; written after: only what the "
                "balance lines and lead_level ask")
 
-    hook_takes, voice = _takes(said, plan)
+    hook_takes, voice = _takes(said, plan, material)
     score["chords"] = _chords(said, material, plan)
     own = None
     if table.bass["sound"].startswith(PHRASED) and score["chords"]:     # the style's bass is its own instrument and phrases

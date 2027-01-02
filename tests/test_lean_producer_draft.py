@@ -915,6 +915,17 @@ def test_an_offer_with_a_fault_is_written_and_the_fault_said():
     assert len(said.tracks) == 3 and [x["why"].endswith("falls 27 dB") for x in said.not_known] == [True] * 3
 
 
+def test_a_short_loop_of_the_singer_where_he_hardly_sings_is_left_out(monkeypatch):
+    monkeypatch.setattr(draft.hook_part, "sung_there", lambda material, a, b: a != 53)
+    said = draft._Said()
+    build = {"name": "build 1", "kind": "build", "from": 17, "to": 25, "plays": [], "takes": [
+        {"part": "voice", "take": [53, 54], "at": 17}, {"part": "voice", "take": [53, 53.5], "at": 18},
+        {"part": "voice", "take": [61, 62], "at": 19}]}
+    draft._takes(said, {"sections": [build]}, song())
+    assert [p["take"] for t in said.tracks for p in t["play"]] == [[61, 62]]
+    assert [(x["what"], "hardly sings" in x["why"]) for x in said.not_known] == [("loop of the singer at bar 17", True)]
+
+
 def test_only_pieces_of_a_bar_or_less_are_called_chops():
     said = draft._Said()
     drop = {"name": "drop", "kind": "drop", "from": 17, "to": 25, "plays": [], "takes": [

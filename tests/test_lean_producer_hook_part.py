@@ -95,6 +95,19 @@ def test_the_singer_s_loop_never_sings_over_his_own_lines():
     assert chops["play"] == [] and [what for what, _, _ in said] == ["hook part drop 1"]
 
 
+def test_the_loop_is_taken_only_from_bars_he_surely_sings_in(monkeypatch):
+    sung = tunes.Tune({"bars": 2, "from": 21, "where": [21, 29], "notes": [[1, 1, 4, "D4"]], "part": "voice"})
+    unsure = {**FIGURE, "state": "unsure", "agree": 0.4}
+    monkeypatch.setattr(hook_part, "sung_there", lambda material, a, b: a == 29)
+    made = score()
+    hook_part.write(song(figure=unsure, tunes={"sung": sung}), plan(("drop", 17, 19, "none")), made)
+    assert made["tracks"][-1]["play"] == [{"take": [29, 31], "at": 17}]
+    monkeypatch.setattr(hook_part, "sung_there", lambda material, a, b: False)
+    made = score()
+    said = hook_part.write(song(figure=unsure, tunes={"sung": sung}), plan(("drop", 17, 19, "none")), made)
+    assert made["tracks"] == [] and "no bar of his singing is sure enough to loop" in said[0][1]
+
+
 def test_without_a_sung_hook_the_best_voice_loop_stands_and_without_that_a_sentence():
     loops = [{"bar": 30.25, "bars": 1, "strength": 0.9, "clean_start": True, "clean_end": True}]
     unsure = {**FIGURE, "state": "unsure", "agree": 0.4}
