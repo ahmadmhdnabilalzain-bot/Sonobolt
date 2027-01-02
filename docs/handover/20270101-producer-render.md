@@ -184,9 +184,8 @@ Same method (one run each, 4 cores); songs 66 and 99.
   kit's long-tailed parts), kit hits computed side by side, one BLAS thread in each builder. Mix and every track bit for bit.
 - **master**: song 66 26.5 to 22.2 s, song 99 55.5 to 49.5 s; output bit for bit (`tests/test_lean_master_same.py`).
 - **warm render**, song 66: 45 s.
-- **draft's last act**: a draft now builds its final score's tracks (no mix), so the engineer's first render finds them. On a
-  drafted song 66 that render had built 44 tracks in about 120 s; the same time now falls inside the draft command, so the
-  draft-to-engineer chain is not shorter, and the draft's own budget is the lead's to weigh.
+- **draft's last act, tried and taken out** (lead's decision): a draft that built its final score's tracks ahead only moved
+  about 120 s from the engineer's first render into the draft command (song 66), nothing saved in sum.
 - **cache key**: what the studio writes into a song's folder during a run (`producer.json`, `takes.json`) is not part of the
   song's identity; `takes.json` had made every kept track miss.
 - **attack floor** (lead's decision): the master keeps at least 5 dB of a hit's attack, or all that went in when less came in.
