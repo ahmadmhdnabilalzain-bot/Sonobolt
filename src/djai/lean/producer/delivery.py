@@ -555,22 +555,11 @@ def fifth_off(found: dict, claimed: str | None, signature) -> bool:
     return a is not None and b is not None and (a - b) % 12 in (5, 7) and signature(runner.get("key") if isinstance(runner, dict) else runner) == b
 
 
-def notes_in_key(score: dict, material, studio, move: float) -> tuple[float, int] | None:
-    """``(share, notes)``: of the time the new pitched notes sound, how much lies in the song's key moved by ``move`` semitones
-    as the singer is (a minor key takes its raised seventh too); None where the song's key is not read."""
-    sig = studio.signature(material.key)
-    if sig is None:
-        return None
-    scale = {(sig + move + step) % 12 for step in (0, 2, 4, 5, 7, 9, 11, *([8] if "min" in material.key.lower() else []))}
-    clock, inside, total, count = studio.clock(float(score["bpm"]), material.rate), 0.0, 0.0, 0
-    for track in score["tracks"]:
-        sound = studio.sounds().get(track.get("sound"))
-        if sound is None or sound.kind == "drum":
-            continue
-        for n in studio.notes_of(track, sound, score, material, clock, tuned=False):
-            total, count = total + n.length, count + 1
-            inside += n.length * (abs(n.pitch - round(n.pitch)) < 0.25 and round(n.pitch) % 12 in scale)
-    return (inside / total if total else 1.0), count
+def notes_in_key(score: dict, material, studio, move: float) -> dict | None:
+    """``checks.key_reading``: one reading, so that the score check refuses before a render what the delivery refuses after."""
+    from . import checks
+
+    return checks.key_reading(score, material, studio, move)
 
 
 def clicks(x: np.ndarray, rate: int) -> float | None:
@@ -959,9 +948,10 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
     maqam = getattr(material, "maqam", None)
     written_key = None if maqam else notes_in_key(score, material, studio, moves[0] if moves else 0)
     if written_key:
-        share, count = written_key
-        check("notes in key", share >= NOTES_IN_KEY, f"{share:.0%} of the time of the {count} new notes lies in the song's key" + (
-            f" moved {moves[0]:+g} with the singer" if moves and moves[0] else "") + f" (at least {NOTES_IN_KEY:.0%})")
+        out_of_key = "; ".join(f"bars {a}-{b} ({', '.join(who)})" for a, b, who in written_key["bad"][:6])
+        check("notes in key", written_key["ok"], f"{written_key['share']:.0%} of the time of the {written_key['count']} new notes lies in the song's key" + (
+            f" moved {moves[0]:+g} with the singer" if moves and moves[0] else "") + f" (at least {NOTES_IN_KEY:.0%}, and in every few bars)" + (
+            f"; out of key: {out_of_key}" if out_of_key else ""))
     if any("take" in p for t in score.get("tracks") or [] for p in t.get("play") or []):
         off_by = float(score.get("cents", 0)) - float(getattr(material, "cents", 0))
         check("tuning", abs(off_by) <= TUNING_CENTS, f"the new notes are tuned {off_by:+.0f} cents from where the song is (at most {TUNING_CENTS})")
