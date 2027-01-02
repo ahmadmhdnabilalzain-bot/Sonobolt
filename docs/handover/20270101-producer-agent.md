@@ -11,7 +11,9 @@ call was made, no call to the ears, nothing was spent, nothing has been accepted
 - The brief carries the **fifty steps** as number, name and state (2,100 characters); `step` gives one with its tool and check.
   Every score says `did`, `out` or `ask` for each; `out/steps.md` is the account.
 - The run, not the model, puts the questions of **steps 1, 4 and 50** to the person (`out/questions.md`, `result.json` `ask`)
-  and goes on: it publishes nothing. `--rights` and `--source` answer the first two beforehand.
+  and goes on: it publishes nothing. `--rights` and `--source` answer the first two beforehand: on the platform the customer's
+  upload declares the rights and the upload record is the source, so neither needs the owner. Step 50 is addressed to whoever
+  receives the remix, is not waited for, and is left out where nothing is delivered.
 - A score that breaks a rule of its style (`style_rules.faults`, forms included) is said back in the rule's words and **never
   rendered**. These have an allowance of their own (4); when it is used up the run ends with nothing handed over. Lyric lines
   heard are counted again in the score itself (`lyrics_kept`).
@@ -20,6 +22,7 @@ call was made, no call to the ears, nothing was spent, nothing has been accepted
   rehearsed way is ranked, `taste.gate` is not called. Candidates are chosen by the producer's reasons and the measured checks;
   `result.json` says `taste: not judged` and the delivery gets `TASTE.txt` saying so. Single elements asked in both orders with
   a known bad example are allowed by that order; nothing here does that yet.
+- A stretch (a rehearsed way, `play --bars`) is asked only `checks.REHEARSAL_ROWS` where checks has it; a full play asks every row.
 - **The engineer mends** (`engineer.mend`, where it is on the train). A draft is mended lightly (`rounds=2`, at most three
   renders), and only when it passes what needs no render (the form, the style's rules, the share of lyric lines). The **kept**
   score gets his full loop once, into `out/final/`; it is taken only when it has no more faults than before and none of a
@@ -224,14 +227,39 @@ faults are said back with their bars, costing no score and no render, twice a ru
 **Memory (2 January):** on song 99 one producer process held 12.4 GB and was killed; the lead's aim is 6 GB at the peak.
 `make` now runs each heavy stage in a process of its own (`python -m djai.lean.producer stage REQUEST RESPONSE`): a play
 (render, files, checks, the desk's report), the engineer's mend, and the delivery. A stage that dies stops the run with its
-exit code, and the next start redoes that stage without asking or paying again. Still in the main process: the song's
-material, the style rules, and the looking tools (the draft and the build proposer render there).
+exit code, and the next start redoes that stage without asking or paying again.
+
+Song 95 (161 bars, 2 January) showed that writing out a score's `bass_line` renders the whole song to level it: 145 s and
+3.9 GB, in the main process, every time a score was written out, so the parent held 2.2 to 4.5 GB beside each stage. Now
+in processes of their own too: a score written out with the style rules and the score's own read (`vet`, once a score, kept
+under `out/done/`), the producer's tools (`tools`) and the take-away (`take`). Left in the main process: the material
+(0.26 GB) and the brief (1.55 GB while built, 0.44 after). Tested with stand-ins; **not yet measured on audio**. The run
+above was on older code: train 5 keeps a levelled bass on disk by the line and the kicks (c74873e8), so ways and writes
+that change neither do not render again.
 
 **A quiet lead (the lead, 2 January):** never cured by taking away. Before giving up on `lead_share` the loop renders and
 checks each of `engineer.lead_cures(score, material, fault lines) -> [{"what", "score"}]` in the owner's order (the lead lifted
 once more on the gate's reading, another instrument on the hook, the looped singer) and keeps the first with no fault
 (`result["cured"]`). **Not yet written** (asked of production). A tone fault sent back names the parts that fill its third
-octaves in the drop, measured from the played tracks.
+octaves in the drop, measured from the played tracks; too little between 300 and 1000 Hz is also said to be a missing chord
+part (the lead, 2 January).
+
+## Three songs through the whole loop, 2 January 2027 (stand-in thinking, real studio, nothing paid)
+The lead's test: 100 (afro house), 99 (house), 66 (house). All three refused to deliver, with a customer sentence and every
+fault named; none was delivered with a fault. The drafts were the craft builder's, with small hand fixes where the style rules
+refused them. Song 66, newest branches, stages apart: 52 min; peak per process 7.9 GB (render with checks; all else under
+4.7); faults left low_runs, tone, singer_clear, old_drums. Song 99: about 49 min, 9.3 GB, faults lead_share and tone (the old
+single process died at 13.9 GB). Song 100: 49 min, faults tone, builds, old_drums. The read of the score before any render
+caught old drums on 99 and 66. The times are a rehearsal-heavy stand-in's, not a promise for a paid run.
+
+**The full mend's first round (2 January):** every full play also writes `first.json` (`engineer.measured`, production
+`24a7d7d7`); the full mend gets it as `first=` and does not render the kept score again when it is the same score (with a
+tune under the drums, or a lufs cap, it renders). Not measured on a real song yet.
+
+**Killed and started again (2 January):** every paid answer, thinking or listening, is on disk before its cost is booked; the
+cost account is written whole, never appended half; a finished render-and-check (`NAME.done.json` beside its audio) and a
+finished mend (`out/done/`) are kept under the hash of what went in and not done again. Not protected: a call killed while the
+model is still answering is paid by the provider and asked again; a stage killed midway is done again (time, no money).
 
 ## Choices made
 - Stateless, one question a call, like the DJ: the client door allows no more.

@@ -45,6 +45,15 @@ def _candidates(score: dict, section: dict, kinds: tuple) -> list:
     return [t for kind in kinds for t in here if recorded.role_of(t) == kind]
 
 
+def _old_takes(score: dict, material, line: dict) -> list:
+    """The recorded parts' takes that an old-drums line is about. The checks hear the drums in the finished mix, so their word
+    counts: the track their line names; else the takes at that bar the song's own read faults; else every take at that bar."""
+    bar = line["bar"]
+    here = [(t, p) for t in score["tracks"] if t.get("part") in ("melody", "music") for p in _plays(t, bar, bar + 1) if "take" in p]
+    named = [(t, p) for t, p in here if f"track '{t['name']}'" in line.get("text", "")]
+    return named or [(t, p) for t, p in here if material.take_drums(t["part"], *p["take"])["state"] == "fault"] or here
+
+
 def take_away(score: dict, material, lines: list) -> dict:
     """``{"score", "out": [{"track", "from", "to", "why"}], "notes"}``. ``lines``: the fault lines ``{"name", "state", "bar",
     "text"}`` of the kept score, written out. ``out`` is empty when no fault has a part that can be taken away."""
@@ -60,14 +69,10 @@ def take_away(score: dict, material, lines: list) -> dict:
             continue
         a, b = section["from"], section["to"]
         if name in OLD_DRUMS:
-            for track in new["tracks"]:
-                if track.get("part") not in ("melody", "music"):
-                    continue
-                for play in _plays(track, bar, bar + 1):
-                    if "take" in play and material.take_drums(track["part"], *play["take"])["state"] == "fault":
-                        first, end = play.get("at", 0), min(_end(play), new.get("bars", _end(play)) + 1)
-                        if _mute(new, track["name"], first, end):
-                            took(track["name"], first, end, name)
+            for track, play in _old_takes(new, material, line):
+                first, end = play.get("at", 0), min(_end(play), new.get("bars", _end(play)) + 1)
+                if _mute(new, track["name"], first, end):
+                    took(track["name"], first, end, name)
         elif name in ("voice_masked", "pitch_clash"):
             for track in _candidates(new, section, COVERS if name == "voice_masked" else CLASHES)[:1]:
                 if _mute(new, track["name"], a, b):

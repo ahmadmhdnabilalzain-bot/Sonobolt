@@ -61,3 +61,15 @@ def test_the_singer_the_beat_and_the_bass_are_never_muted_and_a_drop_keeps_its_l
     score["tracks"] = [t for t in score["tracks"] if t["name"] not in ("pad", "stabs", "old beat")]
     got = engineer.take_away(copy.deepcopy(score), Material(), [line("voice_masked", 19), line("pitch_clash", 19)])
     assert got["out"] == [] and got["score"] == score
+
+
+def test_a_take_the_check_heard_old_drums_in_goes_though_the_song_read_calls_it_clean():
+    class Clean(Material):
+        def take_drums(self, part, a, b, highpass=None):
+            return {"state": "unsure"}
+
+    said = {"name": "old_drums", "state": "fault", "bar": 19, "text": "bar 19: drums of the song are heard in the take at bar 17 (track 'old beat', song bars 1 to 9)"}
+    got = engineer.take_away(_score(), Clean(), [said])
+    assert got["out"] == [{"track": "old beat", "from": 17, "to": 25, "why": "old_drums"}]
+    unnamed = said | {"text": "bar 19: drums of the song are heard"}
+    assert [o["track"] for o in engineer.take_away(_score(), Clean(), [unnamed])["out"]] == ["old beat"], "the recorded part at that bar"

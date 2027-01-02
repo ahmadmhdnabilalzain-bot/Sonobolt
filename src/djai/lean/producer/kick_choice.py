@@ -140,6 +140,35 @@ def measure(x: np.ndarray, rate: int, bpm: float) -> dict:
             "body_db": level(at + rate // 10), "next_db": level(at + int((60 / bpm - 0.02) * rate))}
 
 
+# The body after the strike, read as the released kicks were (the lead, 2 January 2027; two clean club kicks, on the
+# finished files where no bass plays under them): full to 100 or 150 ms (-2 to -4 dB), then short and gone (-25, -57 at
+# 200 ms). House, Afro house and future rave kicks have not been read. So only a remark, never a refusal.
+BODY_AT_MS = (60, 100, 150, 200, 300)
+BODY_THIN_DB = -6.0                     # at 100 ms
+FOUR_ON_THE_FLOOR = ("club", "house", "future_rave")
+
+
+def body_curve(x: np.ndarray, rate: int) -> dict[int, float | None]:
+    """The low end (30 to 150 Hz, over 12 ms) of one kick at ``BODY_AT_MS`` after its strike, dB against its loudest in the
+    first 80 ms; None at a place ``x`` ends before."""
+    x = _mono(x)
+    at, window = int(drum_maker.strike(x, rate) * rate), int(0.012 * rate)
+    low = sosfiltfilt(butter(4, [30, 150], "bandpass", fs=rate, output="sos"), np.concatenate((x, np.zeros(rate // 2))))
+    env = np.sqrt(np.convolve(low * low, np.ones(window) / window, mode="same"))
+    top = env[at: at + int(0.08 * rate)].max() + 1e-12
+    return {ms: float(20 * np.log10(env[at + ms * rate // 1000] / top + 1e-9)) if at + ms * rate // 1000 < len(x) else None
+            for ms in BODY_AT_MS}
+
+
+def judge_body(curve: dict, style: str) -> tuple[str | None, str | None]:
+    """``(fault, remark)`` in words for a kick's ``body_curve``; there is no fault. A broken-beat style asks nothing."""
+    at_100 = curve.get(100)
+    if style not in FOUR_ON_THE_FLOOR or at_100 is None or at_100 >= BODY_THIN_DB:
+        return None, None
+    said = ", ".join(f"{-v:.0f} dB at {ms} ms" for ms, v in curve.items() if v is not None)
+    return None, f"its body is thin at 100 ms (under the loudest: {said}; released club kicks are 2 to 4 dB down at 100 ms)"
+
+
 def faults(x: np.ndarray, rate: int, *, key: str, bpm: float, style: str, chords: Sequence = ()) -> list[str]:
     """What is wrong with one kick hit for this song, in words; [] when nothing measured is."""
     kit = KIT.get(style, style)
@@ -307,8 +336,9 @@ def choose(key: str, chords: Sequence = (), bpm: float = 124, style: str = "club
     sounds = sound_registry.sounds()
     name, stand_in = f"kit.{kit}_kick", None
     beat = 60 / bpm
-    long_ = {"amapiano": 0.7, "afro": 1.05}.get(kit, 0.88)
-    wished = {"tune": round(hz, 2), "length": round(float(np.clip(long_ * beat, 0.28, 0.55)), 2), "click": CLICK[kit],
+    # club and house: full to 100 ms and gone by 200, as the two released club kicks read; 0.88 still rang at 200 ms
+    long_ = {"amapiano": 0.7, "afro": 1.05, "club": 0.53, "house": 0.53}.get(kit, 0.88)
+    wished = {"tune": round(hz, 2), "length": round(float(np.clip(long_ * beat, 0.24, 0.55)), 2), "click": CLICK[kit],
               "sustain": SUSTAIN[kit]}
     if name not in sounds or not sounds[name].ready():
         stand_in, wished["click"] = name, 1.0                # a made kick needs all the click it has

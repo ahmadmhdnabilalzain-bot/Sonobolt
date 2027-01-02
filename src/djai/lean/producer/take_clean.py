@@ -6,7 +6,13 @@ refused is ``checks.old_heard``, the check's one reading by what can be heard; h
 (``checks._leak``) is told beside it and counts the flams. The take stands alone, not in a remix, which is the stricter way."""
 from __future__ import annotations
 
+import functools
+import hashlib
+import importlib.util
+import json
 import math
+import os
+from pathlib import Path
 
 import librosa
 import numpy as np
@@ -18,6 +24,7 @@ SAME_NOTES = 0.7                 # the pitch classes of two places, sixteenth by
 HOOK_CUT = 170                   # Hz: the high-pass a recorded hook is played through (the styles' manuals)
 LOW_CUT = 250                    # Hz: a high-pass here takes an old kick out of a take that is wanted for what lies above
 NOT_READ = "not read"
+KEPT = "takes.json"              # the readings of a song's takes, in its folder
 VOICE_CUTS = (120, 180)          # Hz: the high-passes a failing take of the singer is tried through
 OK, UNSURE, FAULT = "ok", "unsure", "fault"
 SHORT_LIMITS = ((0.02, -24.0), (0.01, -32.0))       # share and dB under: at fault, unsure (a take too short for old_heard)
@@ -66,7 +73,53 @@ def _by_share(reads: list) -> str:
     return OK
 
 
+@functools.lru_cache(maxsize=1)
+def _reader() -> str:
+    """Which reader made a kept reading: the source of this module and of what it reads with."""
+    names = (__name__, f"{__package__}.checks", f"{__package__}.voice", f"{__package__}.devices_tone")
+    found = [spec.origin for n in names if (spec := importlib.util.find_spec(n))]
+    return hashlib.sha256(b"".join(Path(f).read_bytes() for f in found)).hexdigest()[:16]
+
+
+def _stamp(material) -> list | None:
+    """What a kept reading holds for: the reader, the grid and tempo, and the song's part files; None where there is no
+    song folder to keep it in."""
+    folder, song = getattr(material, "folder", None), getattr(material, "song", None)
+    if folder is None or song is None or not Path(folder).is_dir():
+        return None
+    files = sorted([*Path(folder).glob("*.npy"), Path(folder) / "song.json"])
+    return [_reader(), material.bpm, song.beat0, *([f.name, f.stat().st_size, f.stat().st_mtime_ns] for f in files if f.is_file())]
+
+
+def _kept(folder, stamp: list) -> dict:
+    try:
+        held = json.loads((Path(folder) / KEPT).read_text(encoding="utf-8"))
+        return held["read"] if held["of"] == stamp else {}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+
+
 def judge(material, part: str, start: float, end: float, filters=(), played=(), bpm: float | None = None) -> dict:
+    """``_judge``, kept in the song's folder (``KEPT``) for whoever asks next: a run's stages are processes of their own."""
+    asked = (part, start, end, filters, played, bpm)
+    if (stamp := _stamp(material)) is None:
+        return _judge(material, *asked)
+    key = json.dumps([part, round(float(start), 4), round(float(end), 4), [{k: v for k, v in d.items() if k != "why"} for d in filters],
+                      [round(float(x), 4) for x in played], bpm], sort_keys=True)
+    if (got := _kept(material.folder, stamp).get(key)) is not None:
+        return got
+    got = json.loads(json.dumps(_judge(material, *asked), default=float))
+    path = Path(material.folder) / KEPT
+    part_file = path.with_name(f"{KEPT}.{os.getpid()}.part")
+    try:                                 # what others wrote meanwhile is kept; a folder that cannot be written is read again
+        part_file.write_text(json.dumps({"of": stamp, "read": {**_kept(material.folder, stamp), key: got}}), encoding="utf-8")
+        part_file.replace(path)
+    except OSError:
+        pass
+    return got
+
+
+def _judge(material, part: str, start: float, end: float, filters=(), played=(), bpm: float | None = None) -> dict:
     """The verdict on song bars ``start`` to ``end`` of a part as a take.
 
     ``filters``: the "strip" of the take's track; its ``eq`` and ``tilt`` are applied. ``played``: where the new kicks and

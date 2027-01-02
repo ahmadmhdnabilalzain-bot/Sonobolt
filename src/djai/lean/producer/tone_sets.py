@@ -68,11 +68,15 @@ CHORDS = {
 # Where nothing of the recording plays in a drop, the middle is ours to fill. Measured on made drops of store songs 66 and 99
 # (third octaves outside the releases, limit 35): chords up, and a held sound that fills under them. House's chords are short
 # stabs with gaps between them, so they stand higher. The lead's usual strip widens it and then loses 1.2 to 1.3 dB in mono.
-ALONE_DB = {"house": 8.0}                                   # every other style: ALONE_DB_USUAL
+ALONE_DB = {"house": 8.0, "future_rave": 10.0}              # every other style: ALONE_DB_USUAL
 ALONE_DB_USUAL = 4.0
 FILLING_PADS = ("pad.atmos", "pad.moving", "strings.section")      # at 0 dB, where the pad is alone with the chords
 LEAD_WIDTH = {"club": 0.6}          # the strip "width" of a lead on the usual lead strip; club's sends are the louder
 LEAD_WIDTH_USUAL = 0.8
+NOT_WHOLE = 0.2                     # narrower by this again where the lead's own sound loses over 1 dB in mono
+# dB over the role's usual level at which a lead starts, so that it stands some 5 dB over the drums as first rendered
+LEAD_DB = {"house": 6.5, "house:deep": 3.0}        # "style:variant" first, then the style, then LEAD_DB_USUAL; deep house stays soft
+LEAD_DB_USUAL = 5.0
 PADS = ("pad.warm", "pad.atmos", "pad.moving", "pad.dark", "keys.organ_deep", "strings.section")
 
 
@@ -156,6 +160,33 @@ def _fitting(names: tuple, of: Card, job: str) -> list[str]:
     return out
 
 
+def played(rows: list, bars: int, seed: int = 0) -> list[list]:
+    """``[bar, step, length, pitch, velocity]`` rows of a tune as a player gives them over ``bars`` bars of it: the beat
+    struck harder than what lies between, no two strokes alike in strength or length, and in every fourth bar the last long
+    note turned to its upper neighbour and back. The tune's own pitches only (so quarter tones stay); the same seed, the
+    same hand."""
+    rng = np.random.default_rng((6832, seed))
+    long_ = max(int(max(r[0] + (r[1] - 1 + r[2]) / 16 for r in rows) - 1e-9), 1) if rows else 1
+    pitches = sorted({r[3] for r in rows})
+    out = []
+    for bar in range(1, bars + 1):
+        here = [r for r in rows if int(r[0]) == (bar - 1) % long_ + 1]
+        turned = max((k for k, r in enumerate(here) if r[2] >= 2), default=None) if bar % 4 == 0 else None
+        for k, r in enumerate(here):
+            _, step, length, pitch, velocity = r[:5]
+            accent = 0.08 if (step - 1) % 4 == 0 else -0.06 if (step - 1) % 2 else 0.0
+            strength = round(float(np.clip(velocity * (1.0 + accent + 0.14 * rng.uniform(-1.0, 1.0)), 0.25, 1.0)), 2)
+            held = round(float(length * rng.uniform(0.82, 1.0)), 2)
+            if k != turned:
+                out.append([bar, step, held, pitch, strength])
+                continue
+            above = next((p for p in pitches if p > pitch), pitch + 2)
+            part = round(float(length) / 4, 2)
+            out += [[bar, step, part, pitch, strength], [bar, round(step + part, 2), part, above, round(0.8 * strength, 2)],
+                    [bar, round(step + 2 * part, 2), round(float(length) - 2 * part, 2), pitch, strength]]
+    return out
+
+
 def _mono(sound) -> float:
     """What a lead's mono figure counts for: whole (within 1 dB) 1, nearly (within 2 dB) a half."""
     lost = sound.mono_db
@@ -179,7 +210,7 @@ def _pick(names: tuple, of: Card, job: str, style: str, seed: int, held: bool | 
     return pool[at % len(pool)]
 
 
-def choose(style: str, of: Card, seed: int = 0) -> dict:
+def choose(style: str, of: Card, seed: int = 0, variant: str | None = None) -> dict:
     """``{"lead", "lead_width", "chords", "pad", "pad_alone", "chords_db_alone", "why"}``; None for a job nothing here can do. Another ``seed``, another choice."""
     why = []
     held = None if of.note_len is None else of.note_len >= HELD_SIXTEENTHS
@@ -203,10 +234,12 @@ def choose(style: str, of: Card, seed: int = 0) -> dict:
         why.append("quarter tones: only what can play them leads")
     lead = _pick(LEADS[style], of, "lead", style, seed, held, bright)
     narrow = sound_registry.width_to_lead(sound_registry.sounds()[lead]) if lead else None
-    return {"lead": lead, "lead_width": min(narrow or 1.0, LEAD_WIDTH.get(style, LEAD_WIDTH_USUAL)),
+    width = LEAD_WIDTH.get(style, LEAD_WIDTH_USUAL) - (NOT_WHOLE if narrow else 0.0)
+    return {"lead": lead, "lead_width": round(min(narrow or 1.0, width), 2),
             "chords": _pick(CHORDS[style], of, "chords", style, seed, None, behind),
             "pad": _pick(PADS, of, "pad", style, seed, None, behind), "pad_alone": _pick(FILLING_PADS, of, "pad", style, seed, None, behind),
-            "chords_db_alone": ALONE_DB.get(style, ALONE_DB_USUAL), "why": "; ".join(why) or "by the song's number"}
+            "chords_db_alone": ALONE_DB.get(style, ALONE_DB_USUAL), "lead_db": LEAD_DB.get(f"{style}:{variant}", LEAD_DB.get(style, LEAD_DB_USUAL)),
+            "why": "; ".join(why) or "by the song's number"}
 
 
 def main(argv: list[str]) -> int:

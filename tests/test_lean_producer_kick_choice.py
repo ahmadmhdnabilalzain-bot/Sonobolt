@@ -220,3 +220,41 @@ def test_without_the_kits_recordings_a_kick_that_passes_stands_in_and_it_is_said
     got = C.choose("G minor", bpm=125, style="club")
     assert got["sound"].startswith("kick.") and not got["faults"]
     assert "packs fetch" in C.said(got, "G minor", "bass.sub")
+
+
+def ringing(db_a_second: float, seconds: float = 0.5) -> np.ndarray:
+    """A 55 Hz body that falls ``db_a_second``."""
+    t = np.arange(int(seconds * 44100)) / 44100
+    return np.sin(2 * np.pi * 55 * t) * 10 ** (-db_a_second * t / 20)
+
+
+def test_the_kick_s_body_is_read_against_its_loudest_at_five_places():
+    got = C.body_curve(ringing(20), 44100)
+    assert list(got) == [60, 100, 150, 200, 300]
+    assert got[100] == pytest.approx(-1.5, abs=1) and got[300] - got[100] == pytest.approx(-4, abs=1)
+    assert C.body_curve(ringing(20, 0.18), 44100)[200] is None          # cut off there: nothing to say
+
+
+@pytest.mark.parametrize("style", ("club", "house", "future_rave"))
+def test_a_four_to_the_floor_kick_that_is_thin_at_100_ms_is_remarked_and_never_refused(style):
+    off, look = C.judge_body(C.body_curve(ringing(100), 44100), style)
+    assert off is None and "100 ms" in look and "200 ms" in look
+    assert C.judge_body(C.body_curve(ringing(20), 44100), style) == (None, None)
+
+
+@pytest.mark.parametrize("style", ("afro_house", "amapiano", "reggaeton", "afro"))
+def test_a_broken_beat_style_asks_nothing_of_the_body_until_a_released_kick_of_it_is_read(style):
+    assert C.judge_body(C.body_curve(ringing(200), 44100), style) == (None, None)
+
+
+@pytest.mark.parametrize("style", ("club", "house", "future_rave"))
+def test_the_chosen_kick_of_a_four_to_the_floor_style_is_full_at_100_ms_and_gone_at_200(style):
+    kit = R.sounds().get(f"kit.{C.KIT.get(style, 'club')}_kick")
+    if kit is None or not kit.ready():
+        pytest.skip("the kit's recordings are not on this machine: the made stand-ins ring differently")
+    for bpm in (122, 130):
+        for key in ("F minor", "G minor", "A minor", "D minor"):
+            got = C.choose(key, bpm=bpm, style=style)
+            sound = R.sounds()[got["sound"]]
+            curve = C.body_curve(sound.make([R.Event(0.0, 60 / bpm, 0.0, 1.0, 0)], 44100, sound.values(got["values"])), 44100)
+            assert curve[100] >= -5.5 and curve[200] <= -14, (key, bpm, curve)

@@ -105,6 +105,7 @@ def test_a_drop_with_nothing_of_the_recording_gets_a_filling_pad_and_a_narrower_
         most = tone_sets.LEAD_WIDTH.get(style, tone_sets.LEAD_WIDTH_USUAL)
         assert got["pad_alone"] in tone_sets.FILLING_PADS and 0 < got["lead_width"] <= most
     assert tone_sets.choose("house", card(3))["chords_db_alone"] > tone_sets.choose("club", card(3))["chords_db_alone"]
+    assert tone_sets.choose("future_rave", card(3))["chords_db_alone"] == 10  # its loud lead leaves a hole in the middle at less
     said = draft._Said()
     said.add({"name": "chords", "sound": "keys.organ", "role": "chords", "play": []})
     score = {"tracks": said.tracks, "chords": [[1, "Am"], [11, "F"]]}
@@ -112,3 +113,84 @@ def test_a_drop_with_nothing_of_the_recording_gets_a_filling_pad_and_a_narrower_
     draft._chords_alone(score, plan, 4.0, "pad.atmos", said)
     pad = next(t for t in score["tracks"] if t["sound"] == "pad.atmos")
     assert [p["from"] for p in pad["play"]] == [9, 10, 11, 12] and pad["play"][0]["notes"] != pad["play"][2]["notes"]
+
+
+TUNE = [[1, 1, 2, 62, 0.8], [1, 5, 2, 65.5, 0.8], [1, 9, 4, 69, 0.8], [2, 1, 6, 67, 0.8]]
+
+
+def test_a_played_tune_never_repeats_itself_and_keeps_its_own_pitches():
+    got = tone_sets.played(TUNE, 8)
+    assert got == tone_sets.played(TUNE, 8) and got != tone_sets.played(TUNE, 8, seed=1)
+    bar = lambda k: [n[1:] for n in got if n[0] == k]
+    assert bar(1) != bar(3) and {n[3] for n in got} <= {62, 65.5, 69, 67}          # quarter tones stay, nothing new
+    assert len(bar(4)) == len(bar(2)) + 2 and len(bar(3)) == len(bar(1))           # every fourth bar turns its last long note
+    assert all(0.25 <= n[4] <= 1.0 and 0 < n[2] <= 6 for n in got)
+    assert sum(n[4] for n in got if n[1] == 1) / 8 > sum(n[4] for n in got if n[1] == 5) / max(sum(n[1] == 5 for n in got), 1) - 0.2
+
+
+def test_the_draft_s_own_lead_starts_over_the_drums_and_is_written_out():
+    from types import SimpleNamespace
+
+    from djai.lean.producer import draft, hook_part
+
+    said = draft._Said()
+    said.add({"name": hook_part.ON_INSTRUMENT, "sound": "zither.qanun", "role": "lead",
+              "play": [{"tune": "riff", "octave": 1, "from": 9, "to": 17}]})
+    material = SimpleNamespace(tunes={"riff": SimpleNamespace(notes=TUNE)})
+    tones = tone_sets.choose("house", card(2))
+    draft._lead_by_hand(said, material, {"style": "house", "tracks": said.tracks}, tones, 0)
+    track = said.tracks[0]
+    assert track["level"] == tone_sets.LEAD_DB["house"] and track["strip"][-1]["kind"] == "width"
+    assert track["play"][0]["bars"] == 8 and {n[3] for n in track["play"][0]["notes"]} == {74, 77.5, 81, 79}
+
+
+def test_deep_house_keeps_its_lead_softer_than_house():
+    plain, deep = tone_sets.choose("house", card(3)), tone_sets.choose("house", card(3), variant="deep")
+    assert deep["lead_db"] < plain["lead_db"] and deep["lead"] == plain["lead"]
+    assert tone_sets.choose("house", card(3), variant="piano")["lead_db"] == plain["lead_db"]
+
+
+def test_the_lead_plays_the_tune_its_play_names_inside_its_own_range():
+    from types import SimpleNamespace
+
+    from djai.lean.producer import draft, hook_part
+
+    said = draft._Said()
+    said.add({"name": hook_part.ON_INSTRUMENT, "sound": "zither.qanun", "role": "lead", "play": [{"tune": "sung", "from": 1, "to": 9}]})
+    low = [[1, 1, 4, 31, 0.8], [1, 9, 4, 38, 0.8]]           # the returning figure here is the bass line
+    material = SimpleNamespace(tunes={"riff": SimpleNamespace(notes=low), "sung": SimpleNamespace(notes=TUNE)})
+    draft._lead_by_hand(said, material, {"style": "club", "tracks": said.tracks}, tone_sets.choose("club", card(2)), 0)
+    assert {n[3] for n in said.tracks[0]["play"][0]["notes"]} <= {62, 65.5, 69, 67}
+    material.tunes["sung"] = SimpleNamespace(notes=low)
+    said.tracks[0]["play"] = [{"tune": "sung", "from": 1, "to": 9}]
+    draft._lead_by_hand(said, material, {"style": "club", "tracks": said.tracks}, tone_sets.choose("club", card(2)), 0)
+    sound = SOUNDS["zither.qanun"]
+    assert all(sound.low <= n[3] <= sound.high for n in said.tracks[0]["play"][0]["notes"])
+
+
+def test_the_pad_s_chord_is_folded_into_what_the_pad_can_play():
+    from djai.lean.producer import draft, score as scores
+
+    said = draft._Said()
+    said.add({"name": "chords", "sound": "keys.organ", "role": "chords", "play": []})
+    score = {"tracks": said.tracks, "chords": [[1, "G#m"], [2, "E"]]}
+    plan = {"sections": [{"name": "a", "kind": "drop", "from": 1, "to": 3, "takes": [], "plays": ["chords"]}]}
+    draft._chords_alone(score, plan, 4.0, "pad.moving", said)
+    sound = SOUNDS["pad.moving"]
+    notes = [scores.midi(n[3]) for t in score["tracks"] if t["sound"] == "pad.moving" for p in t["play"] for n in p["notes"]]
+    assert notes and all(sound.low <= n <= sound.high for n in notes)
+
+
+def test_under_the_singer_the_lead_keeps_its_usual_level_and_gives_way():
+    from djai.lean.producer import draft, hook_part
+
+    voice = {"name": "voice", "part": "voice", "role": "voice", "play": [{"take": [1, 9], "at": 9}]}
+    lead = {"name": hook_part.ON_INSTRUMENT, "sound": "zither.qanun", "role": "lead", "strip": [], "play": [{"tune": "riff", "from": 9, "to": 25}]}
+    score = {"tracks": [voice, lead]}
+    said = draft._lead_level(score, lead, 5.0)
+    assert "under the singer" in said and lead.get("level", 0) == 0
+    assert lead["strip"][-1]["kind"] == "dynamic_eq" and lead["strip"][-1]["key"] == "voice" and lead["strip"][-1]["range_db"] == 3
+    held = lead["moves"]["level"]
+    assert [p[1] for p in held if p[0] == 17] == [5.0] and all(p[1] == 0 for p in held if p[0] == 9)
+    alone = {"name": hook_part.ON_INSTRUMENT, "strip": [], "play": [{"from": 9, "to": 25}]}
+    assert draft._lead_level({"tracks": [alone]}, alone, 5.0) == "5 dB" and alone["level"] == 5.0 and alone["strip"] == []

@@ -754,3 +754,15 @@ def test_grooves():
     assert g["claps.behind"].shift(4, 90) == g["claps.behind"].shift(4, 150) == pytest.approx(0.014)
     assert g["afro.lilt"].shift(3, 120) < 0 and g["dembow.layback"].shift(3, 95) > 0
     assert all(abs(t.shift(s, 60)) < 0.125 for t in g.values() for s in range(16))       # never past half a sixteenth
+
+
+def test_the_soft_kicks_clip_is_a_step_a_strip_takes():
+    from djai.lean.producer import devices_presets
+
+    step = devices_presets.SOFT_KICK_CLIP
+    assert not d.problems([step])
+    hit = np.zeros((4410, 2), np.float32)
+    hit[100:400] = 0.1
+    hit[100] = 0.8                                                 # one spike far over the body
+    out = d.run(d.strip("clip", **{k: v for k, v in step.items() if k != "kind"}), hit)
+    assert np.abs(out).max() < np.abs(hit).max() and np.array_equal(out[200:400], hit[200:400])
