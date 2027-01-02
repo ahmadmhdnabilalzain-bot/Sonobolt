@@ -146,6 +146,7 @@ def measure(score: dict, rendered) -> dict:
             for i, (a, b) in enumerate(p["frames"] for p in passages) if passages[i]["kind"] == "drop"}
     buses: dict = {i: {} for i in sums}                 # per drop, each usual bus's tracks summed (before its processing)
     drums: dict = {i: {} for i in sums}                 # per drop, each drum track's own stretch
+    whole = [np.zeros((p["frames"][1] - p["frames"][0], 2), np.float32) for p in passages]      # the tracks alone, summed
     for track in rendered.tracks:
         x = rendered.tracks[track]
         for i, p in enumerate(passages):
@@ -157,8 +158,12 @@ def measure(score: dict, rendered) -> dict:
                     drums[i][track] = np.array(x[a:b])
                 if bus := BUSES.get(roles[track]):
                     buses[i].setdefault(bus, np.zeros((b - a, 2), np.float32))[:] += x[a:b]
+            whole[i] += x[a:b]
             if _square(x[a:b]) > 1e-9:
                 p["tracks"][track] = _track_bands(x[a:b], rendered.rate)
+    for p, x in zip(passages, whole):
+        if p["kind"] in ("drop", "build") and _square(x) > 1e-9:
+            p["tracks_lost_db"] = passage.figures(x, rendered.rate)["mono_thirds_db"]
     for i, struck in sums.items():
         a, b = passages[i]["frames"]
         at = passage.hits(struck, rendered.rate) if _square(struck) > 1e-9 else []
@@ -294,7 +299,10 @@ def judge(score: dict, got: dict) -> list[dict]:
             if lost:
                 worst, centre = min(lost)
                 low = standard("third_mono_loss")["low"]
-                hold("third_mono_loss", p["name"], worst, hz=round(centre), lost=[(c, v) for v, c in lost if v < low])
+                # the tracks alone say whether a track can cure it: an effect item, a return or a bus may make it instead
+                theirs = p.get("tracks_lost_db")
+                ours = [(c, v) for v, c in lost if v < low and (theirs is None or (theirs[passage.CENTRES.index(c)] or 0.0) < low / 2)]
+                hold("third_mono_loss", p["name"], worst, hz=round(centre), lost=ours, elsewhere=not ours)
     for build, drop in zip(got["passages"], got["passages"][1:]):
         if build["kind"] == "build" and drop["kind"] == "drop":
             hold("drop_over_build", drop["name"], drop["lufs"] - build["lufs"])
@@ -347,7 +355,8 @@ def line(f: dict) -> str:
     elif f["high"] is None:
         allowed = f"at least {f['low']:g}"
     said = (f"{f['where']}: {what} is {f['value']:g} {f['unit']} (allowed {allowed}; sure: {f['sure']})"
-            + (f", made by {f['track']}" if f.get("track") else ""))
+            + (f", made by {f['track']}" if f.get("track") else "")
+            + (", not from a track: an effect item, a return or a bus makes it" if f.get("elsewhere") else ""))
     if f.get("remark"):
         return f"remark: {said}"
     return said + (f" -> {f['trouble']}" if f["trouble"] else "")

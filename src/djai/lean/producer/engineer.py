@@ -460,6 +460,13 @@ def _floors_broken(before: list, after: list) -> list:
             and abs(f["off"]) > was.get((f["id"], f["where"]), 0.0) + 0.1]
 
 
+def _kind(key) -> str:
+    """A move's kind: the first word of its key, however deep."""
+    while isinstance(key, tuple):
+        key = key[0]
+    return key
+
+
 def _attack_of(got: dict) -> dict:
     """The least attack of each drum track's own hits over the drops."""
     out: dict = {}
@@ -668,7 +675,7 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
     while used < trials:
         moves = propose(score, faults, got | {"soften_blocked": blocked})
         if calm:
-            moves = [m for m in moves if not (isinstance(m[0], tuple) and m[0][0] in ("lead", "tone"))]
+            moves = [m for m in moves if _kind(m[0]) not in ("lead", "leader", "under", "tone")]
         if not moves:
             break
         # all at once; if that is no better, the tone and balance without the loudness moves (or the heaviest alone); then stop

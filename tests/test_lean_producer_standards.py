@@ -635,7 +635,28 @@ def test_a_round_that_breaks_a_floor_is_not_kept_however_much_else_it_gains(monk
     monkeypatch.setattr(standards, "line", lambda f: f["id"])
     monkeypatch.setattr(standards, "notes", lambda got: [])
     monkeypatch.setattr(engineer, "_lead_answers", lambda *a: {})
-    monkeypatch.setattr(engineer, "propose", lambda s, faults, got: [move(("lead", "drop"), "lift"), move(("slope", "hat"), "shelf")]
+    monkeypatch.setattr(engineer, "propose", lambda s, faults, got: [move(("lead", "drop"), "lift"), move(("slope", "hat"), "shelf"),
+                                                        move((("tone", "400 to 1600 Hz"), "drops"), "lift"), move(("leader", "drops"), "lift")]
                         if "shelf" not in s.get("marks", []) else [])
     got = engineer.improve({"tracks": [], "sections": []}, None, rounds=6, render_it=lambda s, m: None)
     assert got["score"]["marks"] == ["shelf"], got["report"]
+
+
+def test_a_loss_the_tracks_do_not_hold_is_called_so_and_no_track_is_narrowed_for_it():
+    """On song 99 the build's loss was the score's noise riser, an effect item: the hats' own sides were 30 dB under the mix's."""
+    score = {"style": "club", "sections": [{"name": "build", "kind": "build", "from": 1, "to": 5}], "master": {"lufs": -8.5},
+             "tracks": [{"name": "bed", "sound": "pad.warm"}]}
+    only = [0 if c == WIDE_HZ else -80 for c in passage.CENTRES]
+    narrow = _noise_of(only, 11, 16) * 0.3
+    narrow[:, 1] *= 0.97                                                        # a hair of side: nothing to narrow
+    material = {"bed": narrow}
+
+    def riser(s, m):
+        out = _desk(s, m)
+        out.mix = out.mix + _wide_third(13)
+        return out
+
+    got = standards.measure(score, riser(score, material))
+    faults = [f for f in standards.judge(score, got) if f["id"] == "third_mono_loss"]
+    assert faults and engineer.propose(score, faults, got) == []
+    assert "not from a track" in standards.line(faults[0])
