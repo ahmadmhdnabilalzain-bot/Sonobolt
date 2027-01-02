@@ -29,11 +29,66 @@ def _section(score: dict, bar: float) -> tuple | None:
     return next((s for s in score.get("sections") or [] if s["from"] <= bar < s["to"]), None)
 
 
-def _mute(score: dict, name: str, a: float, b: float) -> bool:
-    from .engineer import _section_level                   # read here: ``engineer`` reads this module
+def _num(x: float) -> float:
+    x = round(x, 4)
+    return int(x) if x == int(x) else x
 
-    low, high = sc.MOVES["level"]
-    return _section_level(score, name, [(a, b)], low - high)
+
+def _in_step(play: dict, bars_on: float) -> dict:
+    """A clip that starts anew ``bars_on`` bars after its start, turned so that it plays what it would have played there. A clip
+    the score reads from the song (a tune, a doubling, the sung hook) starts at its beginning."""
+    n = len(play["pattern"].split("|")) if "pattern" in play else play.get("bars") if "hits" in play or "notes" in play else None
+    turn = int(round(bars_on)) % n if n and abs(bars_on - round(bars_on)) < 1e-6 else 0
+    if not turn:
+        return play
+    if "pattern" in play:
+        bars = play["pattern"].split("|")
+        return play | {"pattern": "|".join(bars[turn:] + bars[:turn])}
+    key = "hits" if "hits" in play else "notes"
+    return play | {key: sorted([((row[0] - 1 - turn) % n) + 1, *row[1:]] for row in play[key])}
+
+
+def _cut(play: dict, a: float, b: float) -> list:
+    """What is left of a play with bars ``a`` to ``b`` a rest: none, one or two plays; a take keeps its place in the song."""
+    take = "take" in play
+    first, end = play.get("at" if take else "from", 0), _end(play)
+    if end <= a or first >= b:
+        return [play]
+    out = []
+    if a - first >= 1 / sc.STEPS:
+        if take:
+            left = play | {"take": [play["take"][0], _num(play["take"][0] + (a - first) / play.get("stretch", 1))]}
+            if "fade" in play:
+                left["fade"] = [play["fade"][0], 0]
+        else:
+            left = play | {"to": _num(a)}
+        out.append(left)
+    if end - b >= 1 / sc.STEPS:
+        if take:
+            right = play | {"at": _num(b), "take": [_num(play["take"][0] + (b - first) / play.get("stretch", 1)), play["take"][1]]}
+            if "fade" in play:
+                right["fade"] = [0, (list(play["fade"]) + [0])[1]]
+        else:
+            right = _in_step(play, b - first) | {"from": _num(b)}
+        out.append(right)
+    return out
+
+
+def _mute(score: dict, name: str, a: float, b: float) -> bool:
+    """Bars ``a`` to ``b`` of a track made a rest: its plays are cut there, never its level. A track left with no play goes,
+    from its bus too."""
+    track = next(t for t in score["tracks"] if t["name"] == name)
+    plays = [piece for p in track.get("play") or [] for piece in _cut(p, a, b)]
+    if plays == track.get("play"):
+        return False
+    track["play"] = plays
+    if not plays:
+        score["tracks"].remove(track)
+        for bus, said in list((score.get("buses") or {}).items()):
+            said["tracks"] = [n for n in said["tracks"] if n != name]
+            if not said["tracks"]:
+                del score["buses"][bus]
+    return True
 
 
 def _candidates(score: dict, section: dict, kinds: tuple) -> list:
