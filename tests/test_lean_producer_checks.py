@@ -2043,3 +2043,17 @@ def test_a_finished_file_with_its_report_beside_it_is_not_mixed_again(tmp_path, 
     loudness_now[0] = -23.0                                                    # the score has changed since the file was made
     checks.report(score, MATERIAL, tmp_path / "mix.wav")
     assert asked == [True, False], asked
+
+
+def test_strokes_close_together_are_not_read_as_their_louder_neighbour():
+    """A roll in 32nds, every second stroke loud, all on time: the search for a hit's rise stops half way to the next hit."""
+    rate, gap = 16000, 0.047
+    times = [1.0 + k * gap for k in range(32)]
+    x = np.zeros(int(4 * rate), np.float32)
+    for k, t in enumerate(times):
+        a = int(round(t * rate))
+        x[a:a + 200] += np.linspace(1.0 if k % 2 else 0.25, 0, 200, dtype=np.float32)
+    fake = SimpleNamespace(rate=rate, _late={}, audio=lambda name: _stereo(x), hits_with_note=lambda t: [(s, 0) for s in times],
+                           attack=lambda t: None)
+    late = [d for _, d in checks._Remix.lateness(fake, {"name": "roll"})]
+    assert len(late) == len(times) and max(abs(d) for d in late) < 0.006, late

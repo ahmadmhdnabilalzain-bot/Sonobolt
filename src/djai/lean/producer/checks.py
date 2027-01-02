@@ -452,7 +452,14 @@ class _Remix:
                 rise = _rise_ms(_mono(x), self.rate)
                 ideal = self.attack(track)
                 usual = 0.1 * np.percentile(rise, 99.5) + 1e-9
-                for t, semis in times:
+                asked = np.array([t for t, _ in times])
+                order = np.argsort(asked)
+                gaps = np.diff(asked[order]) * 1000
+                near = np.full(len(asked), np.inf)                 # ms to the nearest other hit asked of this track
+                gaps = np.where(gaps < 1, np.inf, gaps)            # two at one instant are one stroke
+                near[order[:-1]] = gaps
+                near[order[1:]] = np.minimum(near[order[1:]], gaps)
+                for (t, semis), gap in zip(times, near):
                     i = int(round(t * 1000))
                     if i < 80 or i + 160 > len(rise) or rise[i - 60:i + 120].max() < usual:
                         continue
@@ -464,7 +471,8 @@ class _Remix:
                     if want.max() <= 0:
                         continue
                     fit = np.correlate(rise[i - 80:i + 140], want, "valid")               # delays of -60 to 60 ms
-                    k = int(np.argmax(fit))
+                    span = int(min(60, gap / 2))                  # no further than half way to the next stroke, or a roll reads its louder one
+                    k = 60 - span + int(np.argmax(fit[60 - span:61 + span]))
                     bend = fit[k - 1] - 2 * fit[k] + fit[k + 1] if 0 < k < len(fit) - 1 else 0.0
                     fine = 0.5 * (fit[k - 1] - fit[k + 1]) / bend if bend < 0 else 0.0
                     out.append((t, (k - 60 + fine) / 1000))
