@@ -1,6 +1,8 @@
 """The bass line tool: the song's own bass read from its stem, placed low and written into a score. Made stems only."""
 from __future__ import annotations
 
+import json
+
 import numpy as np
 import pytest
 
@@ -673,3 +675,50 @@ def test_the_four_high_notes_get_a_quiet_layer_an_octave_below():
 def test_no_layer_below_where_no_note_is_that_high():
     song = Song([[(0, 16, 31)]] * 4, key="G minor", chords=[[1.0, "Gm"]])
     assert [t["name"] for t in bass_line.line(remix(song, bars=4), song)[0]] == ["bass line", "bass line top"]
+
+
+def measured(monkeypatch):
+    """``levelled`` stood in for: it counts its calls and writes one level move on the bass."""
+    calls = []
+
+    def levelled(score, material, render=None, names=bass_line.OWN):
+        calls.append(1)
+        tracks = [{**t, "moves": {"level": [[1, -3.0]]}, "why": "read"} if t["name"] in names else t for t in score["tracks"]]
+        return {**score, "tracks": tracks}, ["read"]
+
+    monkeypatch.setattr(bass_line, "levelled", levelled)
+    return calls
+
+
+def test_the_line_is_levelled_once_and_every_later_write_shares_it(monkeypatch):
+    calls = measured(monkeypatch)
+    song, _ = minor_song(0)
+    first = remix(song, bass_line=True)
+    later = json.loads(json.dumps(first))
+    later["tracks"][1]["level"] = -2                      # the mix moved on: the line that was judged is the line that plays
+    a, b = bass_line.written_out(first, song), bass_line.written_out(later, song)
+    bass = lambda out: [t for t in out["tracks"] if t["name"] in bass_line.OWN]
+    assert calls == [1] and json.dumps(bass(a)) == json.dumps(bass(b))
+    other = remix(song, bass_line=True)
+    other["tracks"][0]["values"] = {"tune": 49.0}         # another kick: measured again
+    bass_line.written_out(other, song)
+    assert calls == [1, 1]
+
+
+def test_the_store_on_disk_gives_the_same_score_to_another_process(monkeypatch, tmp_path):
+    calls = measured(monkeypatch)
+    folder = tmp_path / "song"
+    folder.mkdir()
+    (folder / "song.json").write_text("{}")
+
+    def song():                                            # a new object each time, as a new process would read it
+        made, _ = minor_song(0)
+        made.folder = folder
+        return made
+
+    monkeypatch.setenv("DJAI_PRODUCER_CACHE", str(tmp_path / "cache"))
+    first = json.dumps(bass_line.written_out(remix(song(), bass_line=True), song()))
+    again = json.dumps(bass_line.written_out(remix(song(), bass_line=True), song()))
+    monkeypatch.setenv("DJAI_PRODUCER_CACHE", "off")
+    without = json.dumps(bass_line.written_out(remix(song(), bass_line=True), song()))
+    assert first == again == without and calls == [1, 1]
