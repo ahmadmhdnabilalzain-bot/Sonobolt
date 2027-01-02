@@ -42,6 +42,7 @@ SUNG_ENERGY = 0.4                 # the quietest phrase a section with a bass ta
 LOG_OVER_KICK_DB = 3.0            # a log drum stands no more than this over the kick at LOG_BAND in a drop (our judgement:
 LOG_BAND = (40.0, 63.0)           # no released amapiano was read)
 LOG_TRIES = 2                     # other phrases a drop over that line is given before it is only named
+SHAKER_DB = {"shaker.bright": -3}  # a shaker with no level in its words: this one stood over the releases at 12.8 kHz
 KICK = kick_choice.choose
 OFFERS = buildups_fit.offers
 DRUM_NAMES = {"kick": "kick", "snare": "clap"}
@@ -469,7 +470,7 @@ def _beat(said: _Said, table, plan: dict, beat: list, heard: list, kick_sound: s
         if found and {"hats", "percussion"} & set(s["plays"]):
             rows.append({"pattern": found[drums["groove_seed"] % len(found)].pattern, "from": s["from"], "to": s["to"]})
     if rows:
-        asked = _asks(shake)
+        asked = SHAKER_DB.get(shake, _asks(shake))
         name = said.add({"name": "shaker", "sound": shake, "role": "hats", "play": rows, **({} if asked is None else {"level": asked}),
                          **({"swing": drums["swing"]} if drums["swing"] else {})})
         said.chose("shaker", "drum_sets", f"{shake} on the style's shaker rows", [name])

@@ -430,3 +430,15 @@ def test_the_log_drum_over_the_kick_is_read_from_the_two_rendered_tracks():
         read[db] = draft.log_over_kick(score, Song(), "log drum")
     assert set(read[6.0]) == {"drop-hook 1"}                                   # drops only
     assert read[6.0]["drop-hook 1"] - read[-6.0]["drop-hook 1"] == pytest.approx(12.0, abs=1.0)
+
+
+def test_the_bright_shaker_is_written_lower(recorded, monkeypatch):  # noqa: F811
+    """As loud as the other shakers it stood over the releases at 12.8 kHz (store song 66)."""
+    from test_lean_producer_draft import drafted
+
+    from djai.lean.producer import drum_sets
+
+    monkeypatch.setitem(drum_sets._SHAKERS, "amapiano", ("shaker.bright",) * 4)
+    got = drafted("amapiano", mix=lambda *a: None)
+    shaker = next(t for t in got["score"]["tracks"] if t["name"] == "shaker")
+    assert shaker["sound"] == "shaker.bright" and shaker["level"] == -3
