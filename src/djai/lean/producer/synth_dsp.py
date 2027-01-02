@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import zlib
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 
 import numpy as np
@@ -260,6 +260,22 @@ def table_gain(target_db: float, banks: list, f0: float, voices: list, phases: n
 
 
 # ---- parts -------------------------------------------------------------------------------------------------------------
+
+DRIFT = ((11.3, 0.09, 0.0), (4.7, 0.05, 1.0))          # (seconds of one turn, share of the strength, where it starts)
+HAND = 0.05                                            # and what each stroke has of its own
+
+
+def played(events) -> list:
+    """The strengths a player would give the written ones: a slow drift over some bars and a little of each stroke's own,
+    both fixed by the note's time and number, so that the same events give the same samples. What follows strength in a
+    sound (loudness, filter) then moves with it; no pitch does."""
+    out = []
+    for e in events:
+        drift = sum(size * np.sin(2 * np.pi * e.start / turn + at) for turn, size, at in DRIFT)
+        hand = HAND * np.random.default_rng((6831, e.nth)).uniform(-1.0, 1.0)
+        out.append(replace(e, velocity=float(np.clip(e.velocity * (1.0 + drift + hand), 0.05, 1.0))))
+    return out
+
 
 def part(events, rate: int, values: dict, voice: Callable, name: str) -> np.ndarray:
     """A whole part: ``voice(note, values) -> (note.n, 2)`` for every event. With a ``glide`` above 0 the sound is played as
