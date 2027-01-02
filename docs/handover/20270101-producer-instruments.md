@@ -556,19 +556,46 @@ other sounds) and its pad for the band layer; recordings keep `instrument_fit`'s
 number choose among those within 1.5 points of the best (over songs 66, 99, 100, 41, 95, 123: three different first
 recordings).
 
-## `chord_body`: a chord part where a drop has a hole (2 January 2027; implemented; table below; nobody has listened)
+## `chord_body`: a chord part where a drop has a hole (2 January 2027; implemented and measured; nobody has listened)
 
 `producer/chord_body.py`: `choose(score, material, drop, parts, mix=...)`, `for_render`, `apply`, `settle(score, rendered,
-material)`. Call it after `lead_level` and before the loudness.
+material)`. Call it after `lead_level` and before the loudness. `craft`'s draft calls it per drop (`like=` carries the first
+drop's sound on).
 
 * The hole: how far the third octaves 400 to 1000 Hz lie under the releases' 10th percentile, added up, read on the
   finished mix over the drop (the master moves this figure by several dB against the parts' plain sum). From 3 dB it is a hole.
 * The part: the score's own chords on the style's own chord pattern ("off-beat stabs" in house), ducked as the style ducks
-  chords, giving way to the voice track by up to 3 dB while it sings. Quarter tones: root, fifth, octave only.
+  chords. Quarter tones: root, fifth, octave only.
 * The sound: a recording first (`BODIES`, per style), a made one only where no recording does the job; among those within
-  1.5 dB of the best, the song's number picks.
+  1.5 dB of the best, the song's number picks. One sound per remix. All of a drop's candidates are heard in one render.
 * The level: the least that closes the hole and brings `third_octaves` to 35 or under, kept 1 dB under what leads.
+* Where somebody sings (the lead's rules of 2 January): cut above 1500 Hz, gives way to the voice by up to 12 dB, and only a
+  level at which, in the finished balance, `voice_out.clarity` is at most 0.03 under what it is without the part (and not
+  from 0.50 or over to under it), and the part is 4 dB under the singer at 300 to 4000 Hz in every sung bar (a bar within
+  15 dB of his loudest). What is then left of the hole is a remark. A first version without this took song 66's clarity from
+  0.80 to 0.59 while lying 4 to 6 dB under him: a level rule alone does not keep him heard.
 * A drop that already has a struck chord part: that part is raised (at most 4 dB); a second one is added only if that is
-  not enough. House: a drop the singer leads has the part even without a hole (house's rule), then within 10 dB of the singer.
-* Limits: the figure is about level by third octaves, not whether the chords suit; tests are on made sound; `choose` fits
-  on the mix with the gain the parts were given, so the master's later change shows only in the render after.
+  not enough. House: a drop the singer leads has the part even without a hole (house's rule).
+* Clicks (the lead's rule): a chord's strike (notes within 30 ms) has no sample more than 12 dB over its own loudest 10 ms.
+  Done in `sounds_instruments` for its chord instruments (the muted guitar's pick and the tres needed it); synth holds its
+  made sounds to the same. A limit of "3 dB over the loudest note" was tried on paper and dropped: notes add 3 to 9 dB alone.
+* Limits: the figures are about level, not whether the chords suit; tests are on made sound; `choose` fits on the mix with the
+  gain the parts were given, so the master's later change shows only in the render after.
+
+### Rows on real songs
+
+First drop of chopped voice and first sung drop of a draft ("verses held back", the draft's chord tracks taken out), each
+played as a short score of its own, `lead_level` first. Without the part -> with it. Clarity is `voice_out.clarity` on the
+finished singer and rest.
+
+| song, style | drop | clarity | `third_octaves` |
+|---|---|---|---|
+| 66 club | chopped / sung | 0.80->0.78 / 0.77->0.76 | 38.5->28.4 / 23.1->23.0 |
+| 99 house | chopped / sung | 0.77->0.76 / 0.82->0.80 | 42.5->36.4 / 31.8->29.7 |
+| 99 club | chopped / sung | 0.82->0.79 / 0.78->0.76 | 27.6->26.2 / 28.0->26.6 |
+| 100 house | chopped / sung | 0.87->0.85 / 0.87->0.85 | 69.5->68.5 / 68.4->66.9 |
+| 41 house | chopped / sung | 0.33->0.30 / 0.74->0.71 | 60.2->56.0 / 79.1->74.8 |
+| 41 club | chopped / sung | 0.30->0.28 / 0.66->0.64 | 56.9->44.4 / 73.4->65.1 |
+| 95 house | chopped / sung | 0.79->0.77 / 0.90->0.89 | 56.2->49.4 / 47.0->40.5 |
+No row gained a gate fault. Where no part changed the figures much, the singer set the limit. Song 41's chopped drop is
+under 0.50 without the part (with style-house). The test scripts lie outside the repository (they read private songs).
