@@ -2158,3 +2158,27 @@ def test_the_rows_of_a_rehearsal_read_eight_bars_of_a_drop():
     whole = {"builds", "lyrics_kept", "mix_ends", "second_drop", "unchanged", "tension", "phrases", "versions", "voice_present", "singer_clear",
              "drop_strongest", "breaks_lower", "energy_curve"}
     assert not whole & set(checks.REHEARSAL_ROWS) and {"kick_sound", "low_runs", "old_drums", "tone", "lead_share"} <= set(checks.REHEARSAL_ROWS)
+
+
+def test_a_take_with_no_drum_hit_beside_one_with_some_does_not_break_the_line(monkeypatch):
+    """A take from a silent stretch reads ``worst_db`` None: it must stand beside the others without being compared as a number."""
+    said = []
+
+    def heard(*a, **kw):
+        said.append(1)
+        bare = len(said) % 2 == 1
+        return {"state": "ok", "read": 0 if bare else 30, "over": 0, "worst_db": None if bare else -40.0, "first_s": None, "at": []}
+    monkeypatch.setattr(checks, "old_heard", heard)
+    got = lines(_score(), ("old_drums",))["old_drums"]
+    assert got.state == "ok" and "could not be measured" not in got.text, got
+
+
+def test_where_a_song_has_no_drums_of_its_own_no_line_hears_old_hits():
+    def take(part, a, b, bpm, stretch=1, pitch=0):
+        x = MATERIAL.take(part, a, b, bpm, stretch, pitch)
+        return x * np.float32(10 ** (-70 / 20)) if part == "drums" else x
+    song = SimpleNamespace(**{**vars(MATERIAL), "take": take})
+    score = _score()
+    got = checks.check(render(score, material=song), score, song, only=("flam", "old_drums_trace"))
+    for x in got:
+        assert x.state == "not measured" and "no drums of its own to hear" in x.text, x

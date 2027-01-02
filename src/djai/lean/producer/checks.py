@@ -1145,6 +1145,8 @@ def _singer(r: _Remix) -> Line:
 def _old_drums_trace(r: _Remix) -> Line:
     if "drums" not in r.material.parts:
         return Line("old_drums_trace", MISSING, None, "The song has no separate drum part to look for.")
+    if _no_drums_of_its_own(r):
+        return Line("old_drums_trace", MISSING, None, NO_DRUMS)
     written = {int(p["at"] + k) for t, p in r.takes if t["part"] == "drums" for k in range(int((p["take"][1] - p["take"][0]) * p.get("stretch", 1)) + 1)}
     first = int(round(r.first))
     bars = sorted({first + run.first + k for run in _found(r, "drums") for k in range(run.bars)} - written)
@@ -1531,7 +1533,8 @@ def _old_drums_takes(r: _Remix) -> Line:
     rows = [x for x in _heard_takes(r) if x[3]["state"] != "not read"]
     if not rows:
         return Line(name, MISSING, None, f"No take has 4 places where the song's drums strike. Measured: {how}.")
-    bar, t, (a, b), got = max(rows, key=lambda x: ((OK, UNSURE, FAULT).index(x[3]["state"]), x[3]["over"], x[3]["worst_db"]))
+    bar, t, (a, b), got = max(rows, key=lambda x: ((OK, UNSURE, FAULT).index(x[3]["state"]), x[3]["over"],
+                                   -math.inf if x[3]["worst_db"] is None else x[3]["worst_db"]))                 # None: no hit there
     if got["state"] == OK:
         return Line(name, OK, None, f"No old hit in any take comes within {-HEARD_REMARK_DB:g} dB of what else plays there. Measured: {how}.")
     where = r.bar_at(got["from_s"] + got["first_s"])
@@ -1672,6 +1675,8 @@ def _new_hits(r: _Remix) -> np.ndarray:
 
 
 def _flam(r: _Remix) -> Line:
+    if "drums" in r.material.parts and _no_drums_of_its_own(r):
+        return Line("flam", MISSING, None, NO_DRUMS)
     found, new = _leftovers(r, False), _new_hits(r)
     how = "old hits: the hits of the song's drum part in each take where its wave is found, at the delay it is found at; new hits: where the score asks kick and snare"
     if found is None or not len(new):
