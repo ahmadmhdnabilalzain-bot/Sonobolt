@@ -614,3 +614,9 @@ def test_a_voice_before_the_entry_counts_only_as_far_as_the_pickup_the_file_keep
 def test_an_opening_the_singer_enters_a_bar_early_keeps_its_last_bar(bar, onset, phase, scene, entry):
     song = SimpleNamespace(report={"scene": {}} | ({"scene": {"end_bar": 0}} if scene else {}))
     assert gl._phrase_line(song, bar, onset, phase) == entry
+
+
+def test_the_free_bars_of_an_opening_are_the_longest_run_nobody_sings_on():
+    song = make_song(32, lambda k: FULL + (("vocals",) if k >= 3 else ()))
+    assert gl.free_opening(song, 8, 0) == (0, 2)                  # three free bars: two that repeat to eight
+    assert gl.free_opening(make_song(32, lambda k: FULL + (("vocals",) if k >= 1 else ())), 8, 0) is None

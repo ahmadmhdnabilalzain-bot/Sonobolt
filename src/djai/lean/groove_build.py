@@ -829,6 +829,87 @@ def _vocal_residues(song: Song, groove: Groove) -> list[float]:
     return out
 
 
+def carrying_layers(song: Song, groove: Groove) -> dict[str, tuple[float, float]]:
+    """Per layer of the intro, at its worst bar over the leftover-voice limit: ``(how much of the layer moves with the
+    vocal stem, dB under the layer; the same against the whole intro there)``. The second says whether the layer carries
+    the voice: a layer near silent moves with anything and puts nothing in the intro."""
+    loops = _module("groove_loop")
+    vocals = loops.render_like(song.stems["vocals"], song, groove) * np.float32(groove.report.get("stem_gain", 1.0))
+    residues = _vocal_residues(song, groove)
+    over = [i for i, v in enumerate(residues) if v > VOCAL_LIMIT_DB] or [int(np.argmax(residues))]
+    power = lambda x: float(np.mean(np.square(x.mean(axis=1), dtype=np.float64))) + 1e-20
+    out = {}
+    for name in ("drums", "bass", "other"):
+        if name not in groove.layers:
+            continue
+        found = []
+        for i in over:
+            a, b = int(round(i * song.bar)), int(round((i + 1) * song.bar))
+            if i == groove.n_bars - 1:
+                b -= _pickup_frames(song, groove)
+            x = groove.layers[name][a:b]
+            raw = float(loops.voice_left(x, vocals[a:b], song.rate))
+            found.append((raw + 10 * np.log10(power(x) / power(groove.audio[a:b])), raw))
+        into, raw = max(found)
+        out[name] = (round(raw, 1), round(float(into), 1))
+    return out
+
+
+def _without_melody(song: Song, groove: Groove, melody: np.ndarray | None = None) -> Groove:
+    """The intro with the melody layer of every bar swapped for ``melody``, or left out: the drums and bass of the same
+    bars, and what is not in a layer left out with it. The switch is then a join, as for a loop (DJAI-479, 481)."""
+    layers = {name: groove.layers[name] for name in ("drums", "bass")}
+    layers["other"] = np.zeros_like(groove.layers["other"]) if melody is None else melody.astype(np.float32)
+    entry = groove.report.get("entry") or {}
+    report = {**groove.report, "continuous": False, "pickup_beats": entry.get("pickup_beats", 0.0),
+              "pickup_in_audio_beats": 0.0,
+              "melody": ("dropped: a voice comes in with it, drums and bass carry the intro" if melody is None
+                         else "of the opening's bars nobody sings on, under this intro's drums and bass")}
+    return replace(groove, audio=layers["drums"] + layers["bass"] + layers["other"], layers=layers, source="stems",
+                   report=report)
+
+
+def _leave_out(song: Song, best: dict, tried: list, loop: Groove | None, trace: list, seed: int, debug: Path | None,
+               sung: tuple) -> tuple[dict, list]:
+    """``(best, tried)``. Where every attempt still holds a voice and only the melody layer carries it: first that layer
+    from bars of the opening nobody sings on, else the intro without it. Taken only when the voice is gone and no fault
+    has come that ``best`` does not have."""
+    if loop is None or "other" not in getattr(loop, "layers", {}) or not tried or not all(voice_left_over(t) for t in tried):
+        return best, tried
+    carried = carrying_layers(song, loop)
+    heavy = [name for name, (_, into) in carried.items() if into > VOCAL_LIMIT_DB]
+    figures = ", ".join(f"{name} {raw} dB of itself, {into} dB of the intro" for name, (raw, into) in carried.items())
+    trace.append({"stage": "singer_layer", "seconds": 0.0,
+                  "decision": "the melody layer carries it" if heavy == ["other"] else "left as it is", "reason": figures})
+    if heavy != ["other"]:
+        return best, tried
+    loops = _module("groove_loop")
+    rungs = []
+    if loop.report.get("tier") == "o":
+        free = loops.free_opening(song, int(loop.report["entry"]["entry_bar"]), int(song.report.get("opening_from") or 0))
+        if free:
+            rungs.append(("melody_from_free_bars", lambda: _with_beat(song, _without_melody(
+                song, loop, loops.render_loop(song.stems["other"], song, free[0], free[1], loop.n_bars)
+                * np.float32(loop.report.get("stem_gain", 1.0))), trace, seed, swap=False)))
+    rungs.append(("without_melody", lambda: _with_beat(song, _without_melody(song, loop), trace, seed, swap=False)))
+    had = {c.name for c in failures(best["checks"])}
+    for label, make in rungs:
+        try:
+            attempt = _attempt(label, make, "auto", song, trace, seed, debug, sung=sung)
+        except Exception as exc:  # noqa: BLE001 - this way cannot be built: the next one, or the intro as it was
+            trace.append({"stage": f"attempt:{label}", "seconds": 0.0, "decision": "skipped",
+                          "reason": f"{type(exc).__name__}: {exc}"})
+            continue
+        tried = [*tried, attempt]
+        failed = {c.name for c in failures(attempt["checks"])}
+        new = failed - had
+        if not voice_left_over(attempt) and not new and not (label == "melody_from_free_bars" and "intro_phrase" in failed):
+            return attempt, tried
+        trace.append({"stage": f"attempt:{label}", "seconds": 0.0, "decision": "not taken",
+                      "reason": f"voice still there or a new fault: {', '.join(sorted(failed)) or 'none'}"})
+    return best, tried
+
+
 def loops_no_worse(candidates: list[dict]) -> list[dict]:
     """The ranked loops that may replace the first one for its chord phrase alone: in step with the verse and at least as
     good as it on every other count (voice taken out, cropped melody, level, a sparse groove, cost). Swapping for a
@@ -2467,6 +2548,15 @@ def _build(
             best, tried = _asked_versions(best, tried, loop, asked, of, trace, seed, debug_dir)
         return best, tried, loop
 
+    def singer_left_out(of: Song, best: dict, tried: list, loop: Groove | None) -> tuple[dict, list]:
+        """The last way, after every other; what the DJ ordered is then made on it."""
+        if not voice_left_over(best):
+            return best, tried
+        got, more = _leave_out(of, best, tried, loop, trace, seed, debug_dir, sung_from(of, tried[0]["groove"], loop))
+        if asked and got is not best:
+            got, more = _asked_versions(got, more, loop, asked, of, trace, seed, debug_dir)
+        return got, more
+
     best, tried, loop = versions(song)
     if cuts_heard and not laid and voice_left_over(best):
         with _stage(trace, "played_cuts") as line:
@@ -2476,6 +2566,7 @@ def _build(
                 song, (best, tried, loop) = heard, other
             line.update(decision="the intro is made of the played cuts" if better else "the intro stays made of the stems",
                         reason="the voice was still heard in it")
+    best, tried = singer_left_out(song, best, tried, loop)
     if laid:                                             # an order changes the bars it names: the intro stays, unless it plays them
         after, bars, phases = replace(song, **laid), _module("lay_bars"), [x["bar"] for x in song.report.get("new_phases") or [] if x["done"]]
         if phases and sections and best["groove"].entry_bar + 1 >= min(phases):      # the words lie elsewhere now: the entry is chosen on the song as it is
@@ -2483,6 +2574,7 @@ def _build(
         changed = [*(song.report.get("laid_bars") or []), *({"done": True, "bars": (first, song.bars)} for first in phases)]
         if copies := bars.played(changed, [*_source_bars(best["groove"]), best["groove"].entry_bar - 1]):
             best, tried, loop = versions(after)
+            best, tried = singer_left_out(after, best, tried, loop)
         else:
             best = {**best, "edit": bars.into(best["edit"], song, after, best["groove"].entry_bar)}
         song = after

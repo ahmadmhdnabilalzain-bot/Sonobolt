@@ -1511,6 +1511,27 @@ def _replacement(ph: "_Phrases") -> list[dict]:
     return ranked if lead is None else [lead, *(c for c in ranked if c is not lead)]
 
 
+def free_opening(song: Song, entry: int, first: int = 0) -> tuple[int, int] | None:
+    """``(bar, bars)``: the longest run of 8, 4 or 2 bars of the song's own opening (``first`` to the entry) that nobody
+    sings on (no beat of the vocal stem within ``MIX_MAX_VOCAL_DB`` of the groove) and whose melody, played again and
+    again, cuts no held note (``CROP_DB``). The earliest such run; None where there is none."""
+    song = match_stems(song)[0]
+    f = features(song)
+    ref_groove = np.maximum(_db(f.groove), _references(f, entry)["groove"] - 12.0)
+    voiced = (_db(f.stem["vocals"]) - ref_groove > MIX_MAX_VOCAL_DB).reshape(-1, BEATS).any(axis=1)
+    melody = _mono(song.stems["other"])
+    groove = _mono(song.stems["drums"] + song.stems["bass"] + song.stems["other"])
+    for n in (8, 4, 2):
+        for w in range(first, entry - n + 1):
+            if voiced[w : w + n].any():
+                continue
+            start, end = song.at(w), song.at(w + n)
+            joins = [(None, start), *[(end, start)] * (8 // n - 1), (end, song.at(entry))]
+            if crop_db(melody, groove, song.rate, joins) <= CROP_DB:
+                return w, n
+    return None
+
+
 def build(
     song: Song, *, n_bars: int = 8, entry_bar: int | None = None, window: dict | None = None, verse_bar: int | None = None,
     opening_from: int | None = None, unvoiced: list[int] | None = None, own_opening: bool = True,
