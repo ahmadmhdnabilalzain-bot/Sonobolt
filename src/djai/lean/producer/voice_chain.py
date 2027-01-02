@@ -21,6 +21,8 @@ import numpy as np
 from . import devices, voice
 from .devices_base import gain
 
+S_OVER = 1.5                    # dB of the s sounds over the vowels
+
 # [hz, dB, q]: tuned so that a cleaned voice through the chain comes near the remixer's tone (docs/handover/20270101-producer-voice.md)
 _BODY = [[170, 2.4, 1.0], [500, -2.4, 1.0]]
 _AIR = {"high_shelf_hz": 5200, "high_shelf_db": 5.5, "bands": [[2500, 0.6, 1.0], [11000, 2.0, 0.8], [17000, -3.0, 1.0]]}
@@ -101,9 +103,7 @@ def _usual(track: dict, score: dict) -> list:
 
 def tame_s(strip: list, takes: list) -> list:
     """``strip`` with a de-esser more (two at most) for as long as the s sounds of one of ``takes`` still stand over what
-    releases hold against the vowels (``voice_out.S_OVER``), however sharp the record itself is. Before the room."""
-    from .voice_out import S_OVER                            # deferred: voice_out reads this chain
-
+    releases hold against the vowels (``S_OVER``), however sharp the record itself is. Before the room."""
     for _ in range(2):
         got = [devices.run(devices.chain_of(strip), x) for x in takes]
         whole = voice._blocks(np.concatenate(got).mean(axis=1), voice._s(0.01))
