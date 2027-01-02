@@ -96,6 +96,16 @@ def versions(score: dict, material, *, report: dict | None = None, mix: np.ndarr
     return out
 
 
+def words_kept(score: dict, material) -> int | None:
+    """Per cent of the singer's words the remix keeps, by the voice's own count (``voice_plan.share``, the one count there
+    is); None when no sung line was read in the song."""
+    from . import voice_plan
+
+    if not voice_plan.song_lines(material.song):
+        return None
+    return round(100 * voice_plan.share(material.song, [(t["a"], t["b"]) for t in _voice_takes(score)]))
+
+
 class _Cut(Mapping):
     """The tracks of one render, from frame ``a`` up to ``b``."""
 
@@ -629,7 +639,8 @@ def picture(panels: list[tuple[str, np.ndarray, float, list, float]]) -> str:
         line = "".join(f'<polyline points="{" ".join(r)}" fill="none" stroke="var(--acc)" stroke-width="2"/>' for r in [*runs, run] if len(r) > 1)
         out.append(f'<figure style="margin:8px 0"><figcaption>{title}</figcaption><svg viewBox="0 0 {width} {height}" role="img" aria-label="{title}" '
                    f'style="width:100%;height:auto">{grid}{blocks}{line}</svg></figure>')
-    return "".join(out) + '<div class="mut">Grey bars: the notes. Red line: the pitch heard. A thin upright line starts a bar.</div>'
+    bars_said = "Grey bars: the notes. " if any(panel[3] for panel in panels) else ""
+    return "".join(out) + f'<div class="mut">{bars_said}Red line: the pitch heard. A thin upright line starts a bar.</div>'
 
 
 # --------------------------------------------------------------------------- the delivery
@@ -932,9 +943,17 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
     song_beat = 60.0 / material.bpm
     written = [] if recorded else [((b - 1) * 4 * song_beat + (st - 1) / 4 * song_beat, (b - 1) * 4 * song_beat + (st - 1 + ln) / 4 * song_beat, p)
                for b, st, ln, p, _ in studio.tune_rows(tune)]
-    panels = [("The singer in the chorus", *studio.pitch_track(before["voice"], rate)[0::2], [], window["b"] - window["a"]),
-              ("Melody before: " + ("the singer" if part == "voice" else "the song's instrument"), *studio.pitch_track(tune_before, rate)[0::2], written, long),
-              ("Melody after: " + ("the song's own recording" if recorded else "the new instrument"), *studio.pitch_track(tune_after, rate)[0::2], spans[0], long)]
+    panels = [("The singer in the chorus", *studio.pitch_track(before["voice"], rate)[0::2], [], window["b"] - window["a"])]
+    if recorded:                                             # one recording before and after: drawn once
+        panels.append(("Melody, before and after: the same recording", *studio.pitch_track(tune_before, rate)[0::2], [], long))
+    else:
+        panels += [("Melody before: " + ("the singer" if part == "voice" else "the song's instrument"), *studio.pitch_track(tune_before, rate)[0::2], written, long),
+                   ("Melody after: the new instrument", *studio.pitch_track(tune_after, rate)[0::2], spans[0], long)]
+    kept = words_kept(score, material)
+    read = {c["name"] for c in checks if c["ok"]}
+    measured = {name for name, there in (
+        ("singer", "beat" in read), ("clicks", "clicks" in read), ("tempo", {"tempo of the original", "tempo of the remix"} <= read),
+        ("key", not maqam and not keys["remix"].get("unsure") and {"key of the original", "key of the remix"} <= read)) if there}
     notes_files = {"Melody notes": midis["4_melody"]}
     if (work / "4_singer_line.mid").is_file():
         notes_files["The singer's melody notes"] = (work / "4_singer_line.mid").read_bytes()
@@ -945,9 +964,10 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
                            keys={"original": (keys["original"]["key_claimed"], float(material.bpm), False),
                                  "remix": (keys["remix"]["key_claimed"], bpm, bool(keys["remix"].get("unsure")))},
                            melody=_plain_melody(recorded, tune, new_track, "The singer's melody notes" in notes_files),
-                           places=places(score), singer_words=singer_words, sides=_sides(recorded, part, new_track))
+                           places=places(score), singer_words=singer_words, sides=_sides(recorded, part, new_track),
+                           words_kept=kept, measured=measured)
     (work / "delivery.json").write_text(json.dumps({"song": str(material.song.no), "melody": name, "chorus": window, "keys": keys, "checks": checks, "page": page,
-                                            "singer_bars": pieces, "melody_bars": [m_first, m_last],
+                                            "singer_bars": pieces, "melody_bars": [m_first, m_last], "words_kept": kept,
                                             "render_handed_on": handed is not None}, indent=1),
                                         encoding="utf-8")
     shutil.rmtree(folder, ignore_errors=True)

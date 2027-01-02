@@ -13,7 +13,7 @@ import soundfile as sf
 
 pytest.importorskip("djai.lean.producer.render", reason="the delivery stands on the material reader and the renderer")
 
-from djai.lean.producer import delivery, render, sound_registry
+from djai.lean.producer import delivery, render, sound_registry, voice_plan
 from djai.lean.producer import score as score_of_remix
 
 RATE, BPM, BARS, BEAT0 = 44100, 100.0, 10, 13230
@@ -234,6 +234,12 @@ def test_the_page_is_the_one_the_owner_opens(delivered):
     assert (delivered[1]["folder"] / "page.html").stat().st_size < 16_000_000
 
 
+def test_the_page_says_how_many_of_the_singer_s_words_are_kept(delivered, song):
+    page = (delivered[1]["folder"] / "page.html").read_text(encoding="utf-8")
+    kept = voice_plan.share(Stood().load(song).song, [(3.0, 9.0)])            # the voice's one count, of the score's one take
+    assert 0 < kept <= 1 and f'words kept</th><td colspan="2">{round(100 * kept)} %</td>' in page
+
+
 def test_the_melody_before_and_after_are_the_same_bars_and_equally_loud(delivered):
     folder = delivered[1]["folder"]
     before, after = (sf.read(folder / f"3_melody_{side}.mp3")[0] for side in ("before", "after"))
@@ -432,6 +438,8 @@ def test_a_drop_led_by_the_song_s_own_recording_is_delivered_and_said_so(tmp_pat
     assert "Melody shown: the song's own recording" in said and "No new instrument plays the song's hook" not in said, said
     assert (got["folder"] / "3_melody_after.mp3").stat().st_size > 10_000 and (got["folder"] / "4_melody.mid").is_file()
     assert "own recording" in next(c["text"] for c in got["checks"] if c["name"] == "notes")
+    page = (got["folder"] / "page.html").read_text(encoding="utf-8")           # one recording: one drawing of the melody, not two
+    assert page.count("<svg") == 2 and "Melody, before and after: the same recording" in page and "Grey bars" not in page
 
 
 def test_the_singer_is_shown_over_the_beat_where_the_remix_has_one(tmp_path, song):
