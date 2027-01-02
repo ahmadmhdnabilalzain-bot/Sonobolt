@@ -3,6 +3,7 @@ melody before and after. Scores only, nothing rendered."""
 import json
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from djai.lean.producer import delivery
@@ -102,3 +103,115 @@ def test_anything_that_does_not_match_byte_for_byte_or_came_back_as_text_is_rend
     run = a_finished(tmp_path)
     kept(run, "turns/02", **changes)
     assert delivery.handed_on(run) is None
+
+
+def test_an_instrument_is_named_as_he_would_name_it():
+    named = {"piano.house": "a piano", "guitar.nylon": "a nylon-string guitar", "strings.section": "strings", "reed.oboe": "an oboe",
+             "mallet.made_kalimba": "a kalimba", "mallet.balafon_muted": "a balafon", "wind.bamboo": "a bamboo flute",
+             "organ.accordion": "an accordion", "zither.qanun": "a qanun", "epiano.rhodes": "an electric piano",
+             "lead.pluck": "a new instrument", "string.unknown": "a new instrument"}
+    assert {name: delivery._instrument({"sound": name}) for name in named} == named
+
+
+def test_every_real_instrument_of_the_registry_has_its_own_words():
+    from djai.lean.producer import sound_registry
+
+    real = [n for n in sound_registry.sounds() if n.partition(".")[0] in delivery.REAL_FAMILIES]
+    assert real and not [n for n in real if delivery._instrument({"sound": n}) == "a new instrument"]
+
+
+def heard_as(*pitches):
+    """A pitch reader that hears ``pitches`` (None: nothing), each for half a second."""
+    midi = np.array([np.nan if p is None else p for p in pitches for _ in range(50)], float)
+    return lambda audio, rate: (midi, None, 0.01)
+
+
+def struck(*pitches):
+    return [SimpleNamespace(start=int(k * 0.5 * 1000), length=0.4, pitch=p) for k, p in enumerate(pitches)]
+
+
+def test_a_plucked_string_still_ringing_over_the_next_note_is_not_a_wrong_note():
+    audio = np.zeros(3000, np.float32)                                   # rate 1000: six half-second notes
+    notes = struck(57, 61, 64, 62, 60, 59)
+    heard = lambda *read, **sound: delivery.notes_heard(audio, 1000, notes, 0, heard_as(*read), **sound)
+    assert heard(57, 57, 64, 62, 62, 59, struck=True) == (4, 4, 6)
+    assert heard(57, 57, 64, 62, 62, 59) == (4, 6, 6)                    # a held sound has no such excuse
+    assert heard(57, 61, 68, 62, 60, 59, struck=True) == (5, 6, 6)        # a pitch nobody just struck is still wrong
+
+
+def test_the_excuse_is_given_to_struck_and_plucked_sounds_alone():
+    from djai.lean.producer import sound_registry
+
+    sounds = sound_registry.sounds()
+    assert all(sounds[n].struck for n in ("zither.qanun", "piano.house", "guitar.nylon", "mallet.marimba", "string.guitar", "synth.pluck_bright"))
+    assert not any(sounds[n].struck for n in ("organ.accordion", "strings.violin", "wind.flute", "reed.oboe", "pad.warm", "lead.flute", "keys.drawbar"))
+
+
+def played(sound, line, rate=44100):
+    """``(audio, notes)`` of ``sound`` playing ``line`` [(pitch, seconds to the next)], each note held to the next."""
+    from djai.lean.producer import sound_registry
+
+    at, events, notes = 0.0, [], []
+    for k, (pitch, long) in enumerate(line):
+        events.append(sound_registry.Event(at, long * 0.9, pitch, 0.85, k))
+        notes.append(SimpleNamespace(start=int(round(at * rate)), length=long * 0.9, pitch=pitch))
+        at += long
+    card = sound_registry.sounds()[sound]
+    audio = card.make(events, rate, card.values())
+    return np.asarray(audio, np.float32).reshape(len(audio), -1).mean(axis=1), notes
+
+
+def passes(audio, notes, sound, rate=44100):
+    from djai.lean.producer import sound_registry
+
+    right, heard, alone = delivery.notes_heard(audio, rate, notes, 0, delivery.Studio().pitch_track,
+                                               struck=sound_registry.sounds()[sound].struck)
+    return delivery.notes_pass(right, heard, alone)
+
+
+# a quick made-up figure in the manner of a dance riff: short notes, some struck twice, leaps back and forth
+RIFF = [(62, .12), (62, .12), (69, .24), (67, .12), (65, .12), (62, .24), (57, .12), (69, .12), (57, .12), (64, .24), (65, .12),
+        (62, .24), (60, .12), (67, .24), (62, .12), (58, .24), (69, .12), (65, .24), (64, .12), (62, .48)]
+
+
+@pytest.mark.parametrize("sound", ["string.guitar", "synth.pluck_bright", "zither.qanun", "keys.drawbar", "lead.flute"])
+def test_the_same_line_one_note_late_does_not_pass_and_the_line_itself_does(sound):
+    from djai.lean.producer import sound_registry
+
+    if not sound_registry.sounds()[sound].ready():
+        pytest.skip(f"the recordings of {sound} are not on this machine")
+    audio, notes = played(sound, RIFF)
+    assert passes(audio, notes, sound)
+    late = [SimpleNamespace(start=b.start, length=b.length, pitch=a.pitch) for a, b in zip(notes, notes[1:])]
+    assert not passes(audio, late, sound)
+
+
+def test_an_instrument_that_doubles_the_recording_is_heard_and_named_with_it():
+    lead = {"name": "hook", "part": "melody", "play": [{"take": [3, 7], "at": 9}]}
+    score = {"tracks": [lead, {"name": "double", "sound": "zither.qanun", "play": [{"under": "melody", "song": [3, 7], "from": 9, "to": 13}]},
+                        {"name": "elsewhere", "sound": "wind.flute", "play": [{"under": "melody", "song": [3, 7], "from": 40, "to": 44}]},
+                        {"name": "with the voice", "sound": "reed.oboe", "play": [{"under": "voice", "from": 9, "to": 13}]}]}
+    doubles = delivery.doubles(score, lead, 9, 17)
+    assert [t["name"] for t in doubles] == ["double"]
+    assert delivery._sides(True, "melody", lead, doubles)[1] == "The same recording with a qanun playing along, as the remix plays it."
+    assert delivery._sides(True, "melody", lead, [])[1] == "The same recording, as the remix plays it."
+
+
+def test_each_drop_says_what_plays_its_melody_and_names_a_drop_without_one():
+    score = {"bpm": 120, "sections": [section("build", 1, 5), section("drop", 5, 9), section("drop", 9, 13), section("break", 13, 17),
+                                      section("drop", 17, 25), section("build", 25, 29), section("drop", 29, 37)],
+             "tracks": [{"name": "hook", "part": "melody", "role": "lead", "play": [{"take": [3, 7], "at": 9}]},
+                        {"name": "double", "sound": "zither.qanun", "role": "lead", "play": [{"under": "melody", "from": 9, "to": 13}]},
+                        {"name": "under him", "part": "melody", "role": "song", "play": [{"take": [3, 11], "at": 17}]},
+                        {"name": "sung hook again", "part": "voice", "role": "voice", "play": [{"take": [3, 11], "at": 17}]},
+                        {"name": "chords", "sound": "pad.warm", "role": "chords", "play": [{"notes": [], "from": 29, "to": 37}]}]}
+    assert delivery.drop_melody(score) == ("Drop 1: the song's own recording and a qanun. Drop 2: the singer singing the hook. "
+                                           "No melody in drop 3.")
+    assert delivery.drop_melody({"bpm": 120, "sections": [section("verse", 1, 9)], "tracks": []}) == ""
+
+
+def test_the_notes_of_the_song_are_laid_on_the_same_bars_as_the_piece_he_hears():
+    tune = SimpleNamespace(from_=101, bars=4)
+    rows = [(1, 1, 4, 60.0, 0.8), (3, 9, 2, 64.0, 0.8)]                  # bar, step of 16, length in steps, pitch
+    assert delivery.song_notes(rows, tune, [(101, 105), (101, 103)]) == [(0.0, 0.25, 60.0), (2.5, 0.125, 64.0), (4.0, 0.25, 60.0)]
+    assert delivery.song_notes(rows, tune, [(103, 105)]) == [(0.5, 0.125, 64.0)]

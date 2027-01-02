@@ -1173,10 +1173,10 @@ def main(argv: list[str]) -> int:
     if len(argv) != 3:
         print(__doc__)
         return 2
-    from . import material
+    from . import agent, material
 
     song = material.load(argv[0])
-    score = json.loads(Path(argv[1]).read_text(encoding="utf-8"))
+    score = agent.read_score(argv[1], song)
     out = Path(argv[2])
     out.mkdir(parents=True, exist_ok=True)
     first = standards.measure(score, render(score, song))

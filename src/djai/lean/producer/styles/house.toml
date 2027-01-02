@@ -1,14 +1,18 @@
 name = "house"
 title = "Vocal house: a pop song remixed as piano, tech, slap or deep house"
+# in order: nearest first to example set 1 (16 bars of DJ intro, the first drop 23 bars on); every one builds before each drop.
+# tests/test_lean_producer_style_house.py recomputes the order from the forms themselves: no place in it is chosen by hand.
+forms = ["one hook bar in the drop", "long mix", "sung drop, then played drop", "opens on the hook", "short and contrasted",
+         "verses held back", "built drops", "sung long, short drops"]
 words = """
 A pop song over four on the floor with the voice in front and the song's own hook kept. Choose ONE variant for the whole remix
 and take its patterns, basses, tempo and arrangement: they carry its variant. What has none fits all four.
 piano: classic house, 124 BPM, swing 0.14, bright syncopated piano or organ, open hat off the beat, master -9 LUFS. For a song
 with a real melody and chords, most of all a major or soulful one.
 tech: tech house, 126 BPM, swing 0.12, dry and percussive, a rolling or stabbing bass, little harmony, the voice cut into a short
-loop, master -8.5 LUFS. For a chantable, rhythmic hook.
+loop. For a chantable, rhythmic hook.
 slap: slap house, 124 BPM, straight, a short hard kick and a plucked syncopated bass that IS the drop, the voice pitched or
-doubled an octave up, master -8 LUFS. For a minor-key chorus that can take speeding up.
+doubled an octave up. For a minor-key chorus that can take speeding up.
 deep: deep house, 122 BPM, swing 0.16, soft kick, warm sevenths and ninths, round sub, the voice close and dry, master -10 LUFS.
 For an intimate, sung song.
 What the first render of a real song taught (piano, one song, measured, not heard): keep a sixteenth shaker running wherever the
@@ -21,8 +25,9 @@ the song's own instruments under the singer; hold the bass about 8 dB back there
 the drop's); give the new hats, shaker and percussion the song's own swing.
 From one house remix of a sung disco song (an example, not the standard): the chords and tune carry the drop and the drums stand
 back; the bass plays in the kick's gaps; the chords are wide before the drop and nearly mono in it; no hand drums.
+Two builds are never the same build: the second is another kind (the build tool's), and in the hand arrangement twice as long.
 Each variant's tempo, swing, master, bass sound and changes of balance and duck are its table below; slap also leaves the
-chords out of its drops.
+chords out of a drop its bass leads (a drop the voice leads keeps them: see [chords] body).
 """
 known_by = [
   "four-on-the-floor kick with a clap on beats 2 and 4",
@@ -521,8 +526,11 @@ words = "one long sub under moving chords"
 # ---- chords ----
 [chords]
 sound = "keys.house_piano"
-words = "Minor and major sevenths and ninths (minor ninth: 1 b3 5 b7 9, S10), right hand between C3 and C5, root left to the bass, voices moving as little as they can. piano: bright piano or organ, inversions, short stabs (S11). tech: at most a two-note stab. slap: a filtered pad or pluck in verse and break, none in the drop. deep: Rhodes or warm pad, third inversions, ninths."
+words = "Minor and major sevenths and ninths (minor ninth: 1 b3 5 b7 9, S10), right hand between C3 and C5, root left to the bass, voices moving as little as they can. piano: bright piano or organ, inversions, short stabs (S11). tech: at most a two-note stab. slap: a filtered pad or pluck in verse and break, none in a drop the bass leads. deep: Rhodes or warm pad, third inversions, ninths. A drop the voice or its chops lead ALWAYS has the song's own chords, \"off-beat stabs\" with their body at 300 to 1000 Hz, lower while a line is sung."
 every_bars = [1, 2]
+# a drop the voice or its chops lead is never without chords: the pattern "off-beat stabs" below, on the song's own chords,
+# with its body at 300 to 1000 Hz on a piano or organ, ducked by the kick, lower while a line is sung and full where none is.
+# Without them such drops measured holes at 400 to 1000 Hz on two songs (41 and 66; measured, not heard).
 maqam = "No third, seventh or ninth that fights the melody: hold root and fifth, or root, fourth and fifth, and keep every chord tone at least a semitone and a half from a neutral (quarter-tone) degree. Keep the stab rhythm, thin the notes; the tune stays on its own recording, never on a piano; the bass stays on the tonic and moves to the fourth or fifth only with the melody."
 progressions = [["i7", "iv7", "VII7", "IIImaj7"], ["i9", "VImaj7", "IIImaj7", "VII"], ["i7", "i7", "iv9", "v7"], ["ii7", "V7", "Imaj7", "vi7"], ["vi", "IV", "I", "V"]]
 
@@ -630,7 +638,7 @@ sections = [
   {kind = "break", bars = 8, energy = 0.4, roles = ["bass", "hats", "percussion", "voice", "song", "chords"]},
   {kind = "verse", bars = 24, energy = 0.55, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song", "chords"]},
   {kind = "chorus", bars = 16, energy = 0.85, roles = ["kick", "snare", "hats", "percussion", "bass", "voice", "song", "chords"]},
-  {kind = "build", bars = 8, energy = 0.75, roles = ["bass", "kick", "snare", "percussion", "voice", "chords", "fx"]},
+  {kind = "build", bars = 16, energy = 0.75, roles = ["bass", "kick", "snare", "percussion", "voice", "chords", "fx"]},
   {kind = "drop", bars = 16, energy = 1.0, roles = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "voice", "fx"]},
   {kind = "outro", bars = 16, energy = 0.5, roles = ["kick", "hats", "percussion", "chords"]},
 ]
@@ -780,17 +788,17 @@ room = -18
 room = -20
 hall = -18
 
-[width]
+[width]                 # starting widths that held on two songs; the engineer narrows a third octave that still loses over 1 dB in mono
 kick = 0.0
 bass = 0.0
 snare = 0.6
-hats = 1.1
-percussion = 1.2
-chords = 1.2
-lead = 1.0
-texture = 1.4
+hats = 0.4          # the kit's hats and shaker are as wide as they are loud at 12.8 kHz
+percussion = 0.5
+chords = 0.9
+lead = 0.8
+texture = 1.0
 voice = 0.7
-fx = 1.3
+fx = 1.0
 
 [master]
 lufs = -9.0        # S13; per variant in the style's words
@@ -805,14 +813,12 @@ bass = {sound = "bass.house"}
 [variants.tech]
 tempo = {low = 124, high = 128, usual = 126}     # S2
 swing = {usual = 0.12}                           # S7
-master = {lufs = -8.5}                           # S13: tech house
 balance = {chords = -12}                         # our judgement
 bass = {sound = "bass.rolling"}
 
 [variants.slap]
 tempo = {low = 122, high = 126, usual = 124}     # S3, S4
 swing = {usual = 0.0, most = 0.08}               # our judgement
-master = {lufs = -8.0}                           # our judgement
 balance = {bass = -1}                            # our judgement
 duck = {bass = {depth_db = 9, beats = 0.4}}      # our judgement
 bass = {sound = "bass.slap"}
@@ -823,3 +829,20 @@ swing = {usual = 0.16}                           # S8
 master = {lufs = -10.0}                          # S13: deep house
 balance = {snare = -8, hats = -15}               # our judgement
 bass = {sound = "bass.sub"}
+
+# which kind a song gets when none is asked (styles.propose_variant): each key that holds counts for the kind, each that does
+# not against it; sung_share and tempo refuse by themselves. All our judgement, from the words above and the ears of nobody.
+[variants.piano.when]      # the usual kind: a sung song keeps its lines over the piano, and the task asks for more energy
+sung_share = [0.45, 1.0]
+hand_drums = false         # the one house remix we read plays none
+
+[variants.tech.when]       # the voice cut into a short loop: only a song with little singing loses nothing by it
+sung_share = [0.0, 0.45]
+
+[variants.slap.when]       # "a minor-key chorus that can take speeding up"; the mode is not a key here, so tempo says it
+sung_share = [0.45, 1.0]
+maqam = false
+tempo = [100, 112]         # 11 to 24 % under its 124
+
+[variants.deep.when]       # soft and quiet, the other way from "more energy": second choice unless piano is ruled out
+sung_share = [0.45, 1.0]

@@ -1434,8 +1434,9 @@ def score(checks: list) -> tuple:
     return (max((severity(c.name) for c in failed), default=0), len(failed), round(float(excess), 3))
 
 
-def ladder(song: Song, groove: Groove, loop: Groove | None, trace: list, seed: int):
-    """``(label, groove maker, shape)`` of the attempts after the first one fails, in the order they are tried."""
+def ladder(song: Song, groove: Groove, loop: Groove | None, trace: list, seed: int, given: dict | None = None):
+    """``(label, groove maker, shape)`` of the attempts after the first one fails, in the order they are tried. ``given``:
+    ``{"entry_bar": n}`` where another entry was asked for: every loop built again stands in front of that one."""
     if song is not None and loop is not None and (opening := _module("song_repair").four_later(groove, song.bar)) is not None:      # the smallest change first
         yield ("opening_four_later", lambda: _with_beat(song, _cleaned(song, _window_groove(song, loop, opening), trace), trace, seed, swap=False), "auto")
     if loop is not None:
@@ -1456,7 +1457,7 @@ def ladder(song: Song, groove: Groove, loop: Groove | None, trace: list, seed: i
                 "unvoiced",
                 lambda: _with_beat(
                     song, _module("groove_loop").build(song, n_bars=loop.n_bars, unvoiced=sung, **_verse(song),
-                                                       **_scene(song)), trace, seed, swap=False
+                                                       **_scene(song), **(given or {})), trace, seed, swap=False
                 ),
                 "auto",
             )
@@ -1465,7 +1466,8 @@ def ladder(song: Song, groove: Groove, loop: Groove | None, trace: list, seed: i
                 "song_loop",
                 lambda: _with_beat(
                     song, _cleaned(song, _module("groove_loop").build(
-                        song, n_bars=loop.n_bars, own_opening=False, **_verse(song), **_scene(song)), trace),
+                        song, n_bars=loop.n_bars, own_opening=False, **_verse(song), **_scene(song), **(given or {})),
+                        trace),
                     trace, seed, swap=False
                 ),
                 "auto",
@@ -1599,7 +1601,8 @@ def best_edit(
             # an intro on other chords (no value: ``intro_decide``) is the DJ's to judge, no reason to swap a loop
             failed = {c.name for c in failures(tried[-1]["checks"])
                       if not (c.name == "intro_phrase" and c.value is None)} if tried else None
-            steps += [rung for rung in ladder(song, groove, loop, trace, seed)
+            given = {"entry_bar": intro["entry_bar"]} if intro and "entry_bar" in intro else {}
+            steps += [rung for rung in ladder(song, groove, loop, trace, seed, given)
                       if failed is None or HELPS[rung[0]] & failed]          # a first try that broke runs them all
             ladder_added = True
     if not tried:

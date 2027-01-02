@@ -410,5 +410,5 @@ voice = 0.7
 fx = 1.4
 
 [master]
-lufs = -11.0       # loudness gives way, not the hits (the board): at -11 the attack loses 1.0 dB on song 66; the drop keeps 9 dB of peak
-                   # over average (S0 has 8.9). Louder costs more attack: -10 lost 2.1 dB
+lufs = -9.0        # the lead, 1 January: aim at -9 in the loudest 8 bars, the hits first (5 dB of attack, 9 dB of peak over
+                   # average); where the hits hold it lower, under -11 is a warning. Measured on songs 66, 99, 100: -8.9 to -9.5

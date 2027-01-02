@@ -312,7 +312,7 @@ def _play_alone(score: dict, track: dict, material, drop: dict) -> np.ndarray:
 
     alone = {k: v for k, v in score.items() if k not in ("tracks", "buses", "fx", "master")} | {"tracks": [
         {k: v for k, v in track.items() if k != "duck"}]}                                  # no kick there to duck under
-    got = render(alone, material)
+    got = render(alone, material, (drop["from"], drop["to"]))
     return got.tracks[track["name"]][got.at(drop["from"]):got.at(drop["to"])]
 
 

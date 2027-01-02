@@ -125,3 +125,19 @@ def test_the_loader_takes_it():
         for section in a.sections:
             for role in set(section.roles) & {"kick", "snare", "hats", "percussion", "bass", "chords"}:
                 assert house.patterns(role, section.energy, a.variant), (a.name, section.kind, role)
+
+
+def test_the_forms_stand_in_the_order_of_the_rule():
+    """Every form that builds before each drop, the nearest to example set 1 first; equals keep the forms file's order."""
+    forms = pytest.importorskip("djai.lean.producer.forms")
+    if not hasattr(forms, "NEAREST"):
+        pytest.skip("the forms here have no distance to example set 1 yet")
+    bpm = HOUSE["tempo"]["usual"]
+    far = {}
+    for name in forms.names():
+        parts = forms.adapt(forms.form(name))
+        runs = [k for k, s in enumerate(parts) if forms.JOBS[s.job] == "drop" and (not k or forms.JOBS[parts[k - 1].job] != "drop")]
+        if all(k and parts[k - 1].job == "build" and parts[k - 1].bars >= forms.BUILD_LEAST for k in runs):
+            intro, after, _ = forms.drop_time(parts, bpm)
+            far[name] = abs(intro - forms.NEAREST[0]) + abs(after - forms.NEAREST[1])
+    assert HOUSE["forms"] == sorted(far, key=far.get)

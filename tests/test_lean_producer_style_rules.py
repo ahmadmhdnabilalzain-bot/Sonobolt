@@ -75,7 +75,7 @@ def test_a_style_without_rules_asks_nothing(bare):
 
 def test_the_club_style_carries_the_rules():
     assert styles.style("club").rules["drop_lead"] == ["recorded hook", "singer loop", "real instrument on the tune"]
-    assert styles.style("club").lufs == -8.5
+    assert styles.style("club").lufs == -9.0
 
 
 # ---- what leads a drop ----
@@ -167,6 +167,15 @@ def test_a_chop_of_the_singer_is_not_the_singer():
 def test_where_no_take_of_the_song_is_clean_a_pad_on_its_chords_may_stand_under_the_singer():
     assert faults(score_(tracks={"music": None, "pad": pad(9, 21, "A3", "C4", "E4", level=-6)})) == ""
     assert "none of the song's own instruments" in faults(score_(tracks={"music": None, "pad": pad(9, 21, "F#3")}))
+
+
+def test_a_pad_may_fill_the_gap_in_a_verse_where_the_song_s_take_is_left_out_but_not_lie_over_one():
+    """Song 66: a take was kept for bars 9 to 15 of the verse and left out after; the pad for the gap was refused as new
+    harmony, and the singer stood with nothing of the song under them for 20 stretches."""
+    half = {"name": "song", "part": "music", "play": [take(9, 15, 9)]}
+    chords = ("A3", "C4", "E4")
+    assert faults(score_(tracks={"music": half, "pad": pad(15, 21, *chords, level=-6)})) == ""
+    assert "new harmony only in the drops" in faults(score_(tracks={"music": half, "pad": pad(13, 21, *chords, level=-6)}))
 
 
 def test_the_singer_has_the_song_s_own_instruments_under_them():

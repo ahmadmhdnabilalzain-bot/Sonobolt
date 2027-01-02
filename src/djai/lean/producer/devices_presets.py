@@ -124,7 +124,7 @@ _CLEAR = {
                           "attack_ms": 15, "release_ms": 220},
     # the singer makes room in the music only while singing: 1 to 4 kHz down by up to 2.5 dB
     "voice_over_music": {"shape": "band", "hz": 1000, "top_hz": 4000, "range_db": 2.5, "ratio": 6.0, "threshold_db": -18.0,
-                         "attack_ms": 10, "release_ms": 200},
+                         "attack_ms": 10, "release_ms": 180},
     "kick_over_bass": {"shape": "low", "hz": 110, "range_db": 7.0, "ratio": 6.0, "threshold_db": -15.0,
                        "attack_ms": 1, "release_ms": 90},
 }

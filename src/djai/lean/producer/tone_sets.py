@@ -2,7 +2,8 @@
 
     python -m djai.lean.producer.tone_sets BOOTH_FOLDER [--style house] [--seed N]
 
-``choose(style, card(material), seed=0)`` gives ``{"lead", "chords", "pad", "why"}``. What the song gives decides where it
+``choose(style, card(material), seed=0)`` gives ``{"lead", "lead_width", "chords", "pad", "pad_alone", "chords_db_alone", "why"}``;
+in a drop where no take plays, ``pad_alone`` holds the chords at 0 dB and the chords stand ``chords_db_alone`` higher. What the song gives decides where it
 can: a tune of long notes takes a held sound and one of short notes a struck or plucked one; a song whose own instrument
 is bright takes a darker sound beside it, a dull one a brighter; a song the singer fills takes quiet chords and a dark
 pad; quarter tones leave out what cannot play them; and the lead's range has to hold the tune. Among what is left the
@@ -50,18 +51,28 @@ LEADS = {
     "afro_house": ("zither.qanun", "strings.violin", "mallet.marimba", "mallet.made_marimba", "mallet.kalimba",
                    "mallet.made_kalimba", "wind.flute", "lead.flute"),
     "amapiano": ("wind.flute", "lead.flute", "reed.sax", "pluck.pop", "keys.piano", "zither.tranh", "synth.pipe_airy"),
-    "house": ("keys.house_piano", "pluck.pop", "keys.organ_stab", "zither.tranh", "reed.sax", "strings.violin"),
+    "house": ("keys.house_piano", "pluck.pop", "zither.tranh", "reed.sax", "strings.violin"),      # a stab stands still as a lead
     "reggaeton": ("pluck.pop", "pluck.sharp_string", "synth.pluck_bright", "keys.piano", "guitar.nylon", "reed.sax"),
     "future_rave": ("lead.rave", "lead.club", "synth.pluck_bright", "synth.reed_loud", "pluck.sharp_string", "pluck.pop"),
 }
+# A chord sound fills the middle: at least 39 % of its power in 250 Hz to 1.2 kHz and 9 % of it over 630 Hz, measured on
+# four held triads of each. Left out for that: pad.warm, pad.dark, keys.epiano, keys.organ_deep (the soft and low ones).
 CHORDS = {
-    "club": ("pad.warm", "chords.wide", "keys.piano", "stab.brass"),
-    "afro_house": ("pad.warm", "keys.epiano", "keys.organ_deep", "stab.deep"),
-    "amapiano": ("keys.epiano", "keys.organ_deep", "epiano.wurli", "pad.warm"),
-    "house": ("keys.house_piano", "keys.organ_stab", "keys.epiano", "stab.deep", "keys.organ"),
-    "reggaeton": ("pluck.pop", "keys.piano", "latin.tres", "stab.brass", "keys.epiano"),
-    "future_rave": ("stab.saw", "chords.wide", "stab.noise", "stab.brass"),
+    "club": ("chords.wide", "keys.piano", "stab.brass", "keys.organ"),
+    "afro_house": ("stab.deep", "keys.organ", "epiano.wurli", "keys.piano"),
+    "amapiano": ("epiano.wurli", "keys.organ", "keys.piano", "keys.organ_stab"),
+    "house": ("keys.house_piano", "keys.organ_stab", "keys.organ"),          # stab.deep left the middle empty
+    "reggaeton": ("keys.piano", "latin.tres", "stab.brass", "keys.organ"),
+    "future_rave": ("chords.wide", "stab.saw", "stab.brass"),
 }
+# Where nothing of the recording plays in a drop, the middle is ours to fill. Measured on made drops of store songs 66 and 99
+# (third octaves outside the releases, limit 35): chords up, and a held sound that fills under them. House's chords are short
+# stabs with gaps between them, so they stand higher. The lead's usual strip widens it and then loses 1.2 to 1.3 dB in mono.
+ALONE_DB = {"house": 8.0}                                   # every other style: ALONE_DB_USUAL
+ALONE_DB_USUAL = 4.0
+FILLING_PADS = ("pad.atmos", "pad.moving", "strings.section")      # at 0 dB, where the pad is alone with the chords
+LEAD_WIDTH = {"club": 0.6}          # the strip "width" of a lead on the usual lead strip; club's sends are the louder
+LEAD_WIDTH_USUAL = 0.8
 PADS = ("pad.warm", "pad.atmos", "pad.moving", "pad.dark", "keys.organ_deep", "strings.section")
 
 
@@ -145,24 +156,31 @@ def _fitting(names: tuple, of: Card, job: str) -> list[str]:
     return out
 
 
+def _mono(sound) -> float:
+    """What a lead's mono figure counts for: whole (within 1 dB) 1, nearly (within 2 dB) a half."""
+    lost = sound.mono_db
+    return 1.0 if lost is None or lost <= sound_registry.LEAD_MONO_DB else 0.5 if lost <= 2.0 else 0.0
+
+
 def _pick(names: tuple, of: Card, job: str, style: str, seed: int, held: bool | None, bright: int | None) -> str | None:
     fitting = _fitting(names, of, job)
     if not fitting:
         return None
     points = {n: (2 if held is not None and _TAGS[n][0] == held else 0) + (1 if bright is not None and _TAGS[n][1] == bright else 0)
+              + (_mono(sound_registry.sounds()[n]) if job == "lead" else 0)
               for n in fitting}
     best = max(points.values())
     pool = [n for n in fitting if points[n] == best]
     # never fewer than three to pick from, where three can play: the next best join them, each a third as likely
     rest = sorted((n for n in fitting if points[n] < best), key=lambda n: -points[n])
     if len(pool) < 3 and rest:
-        pool = pool * 3 + [n for n in rest if points[n] == points[rest[0]]]
+        pool = pool * 3 + rest[:3 - len(pool)]
     at = int.from_bytes(hashlib.sha256(f"{of.number}:{style}:{job}:{seed}".encode()).digest()[:6], "big")
     return pool[at % len(pool)]
 
 
 def choose(style: str, of: Card, seed: int = 0) -> dict:
-    """``{"lead", "chords", "pad", "why"}``; None for a job nothing here can do. Another ``seed``, another choice."""
+    """``{"lead", "lead_width", "chords", "pad", "pad_alone", "chords_db_alone", "why"}``; None for a job nothing here can do. Another ``seed``, another choice."""
     why = []
     held = None if of.note_len is None else of.note_len >= HELD_SIXTEENTHS
     if held is not None:
@@ -183,9 +201,12 @@ def choose(style: str, of: Card, seed: int = 0) -> dict:
         why.append("the singer leaves room: brighter chords and pad")
     if of.quarter:
         why.append("quarter tones: only what can play them leads")
-    return {"lead": _pick(LEADS[style], of, "lead", style, seed, held, bright),
+    lead = _pick(LEADS[style], of, "lead", style, seed, held, bright)
+    narrow = sound_registry.width_to_lead(sound_registry.sounds()[lead]) if lead else None
+    return {"lead": lead, "lead_width": min(narrow or 1.0, LEAD_WIDTH.get(style, LEAD_WIDTH_USUAL)),
             "chords": _pick(CHORDS[style], of, "chords", style, seed, None, behind),
-            "pad": _pick(PADS, of, "pad", style, seed, None, behind), "why": "; ".join(why) or "by the song's number"}
+            "pad": _pick(PADS, of, "pad", style, seed, None, behind), "pad_alone": _pick(FILLING_PADS, of, "pad", style, seed, None, behind),
+            "chords_db_alone": ALONE_DB.get(style, ALONE_DB_USUAL), "why": "; ".join(why) or "by the song's number"}
 
 
 def main(argv: list[str]) -> int:

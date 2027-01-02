@@ -13,7 +13,7 @@ import soundfile as sf
 
 pytest.importorskip("djai.lean.producer.render", reason="the delivery stands on the material reader and the renderer")
 
-from djai.lean.producer import delivery, render, sound_registry
+from djai.lean.producer import delivery, render, render_versions, sound_registry, voice_plan
 from djai.lean.producer import score as score_of_remix
 
 RATE, BPM, BARS, BEAT0 = 44100, 100.0, 10, 13230
@@ -118,6 +118,7 @@ class Stood(delivery.Studio):
     def __init__(self, material=lambda m: m, played=lambda r, s: r, render_spans=cut_of, versions=None):
         super().__init__()
         self.versions = versions or stood_versions
+        self.beside = None                                          # nothing is rendered in a second process
         load = self.load
         self.load = lambda folder: material(READ.setdefault(str(folder), load(folder)))
         self.render = lambda s, m, bars=None, **more: played(render_spans(s, m, bars=bars, **more), s)
@@ -176,7 +177,7 @@ def a_run(tmp_path, song, the_score=None, record=None, material=lambda m: m):
 def delivered(tmp_path_factory, song):
     run = a_run(tmp_path_factory.mktemp("good"), song)
     studio = Stood(render_spans=render.render)
-    studio.versions = delivery.Studio().versions                                     # the real versions, rendered
+    studio.versions, studio.beside = delivery.Studio().versions, delivery.Studio().beside     # the real versions, rendered
     return run, delivery.make(run, studio=studio)                                   # the run says where its song folder is
 
 
@@ -211,7 +212,7 @@ def test_the_delivery_holds_all_the_owner_asked_for(delivered):
                                                   "tempo of the remix", "clicks", "singer moved", "singer's key", "notes in key", "tuning", "midi", "versions"} and all(c["ok"] for c in got["checks"])
     names = {p.name for p in got["folder"].iterdir()}
     assert names >= {"1_remix.mp3", "2_singer_over_new_beat.mp3", "3_melody_before.mp3", "3_melody_after.mp3", "4_melody.mid", "4_new_parts.mid",
-                     "5_key_and_tempo.txt", "page.html", "delivery.json", *[f"6_{p}_{w}.mp3" for p in delivery.PARTS for w in ("before", "after")]}
+                     "5_key_and_tempo.txt", "page.html", "page_instrumental.html", "delivery.json", "4_melody_remix.mid", *[f"6_{p}_{w}.mp3" for p in delivery.PARTS for w in ("before", "after")]}
     said = (got["folder"] / "5_key_and_tempo.txt").read_text()
     assert "The song before: key A minor" in said and "tempo 100.0 BPM" in said and "The remix: key A minor" in said and "tempo 120.0 BPM" in said
     assert not (run / "delivery.new").exists() and not (run / "delivery_refused.json").exists()
@@ -226,12 +227,45 @@ def test_the_midi_files_carry_key_tempo_and_the_notes(delivered):
     assert bpm == pytest.approx(120) and key == (0, 1) and drums == [36] * 64 and len({c for c, _ in notes if c != 9}) == 3
 
 
+def test_the_extended_mix_made_beside_the_rest_is_the_same_mix(song):
+    the_score = score()
+    material = Stood().load(song)
+    beside = delivery.Beside(the_score, material)
+    got = beside.mix()
+    assert np.array_equal(got, render.render(render_versions.extended(the_score), material).mix)
+    assert not beside.alive()
+
+
+def test_a_refused_delivery_stops_the_render_beside_it(tmp_path, song):
+    stopped = []
+
+    class Watched:
+        def __init__(self, *_):
+            pass
+
+        def cancel(self):
+            stopped.append(True)
+
+    studio = Stood()
+    studio.beside = Watched
+    got = delivery.make(a_run(tmp_path, song, score(cents=45)), studio=studio)
+    assert not got["ok"] and stopped
+
+
 def test_the_page_is_the_one_the_owner_opens(delivered):
     page = (delivered[1]["folder"] / "page.html").read_text(encoding="utf-8")
-    assert page.count("<audio controls") == 5 and "The whole remix" in page and "Instrumental" in page
-    assert "<polyline" in page and "<rect" in page and page.count("<svg") == 3 and "The singer in the chorus" in page
+    assert page.count("<audio controls") == 4 and "The whole remix" in page and "second file with this one" in page
+    second = (delivered[1]["folder"] / "page_instrumental.html").read_text(encoding="utf-8")
+    assert second.count("<audio controls") == 1 and "without the singer" in second
+    assert page.count("<svg") == 2 and 'class="note"' in page and "<polyline" not in page
     assert "the line the singer sings" in page and " he " not in page and " she " not in page
     assert (delivered[1]["folder"] / "page.html").stat().st_size < 16_000_000
+
+
+def test_the_page_says_how_many_of_the_singer_s_words_are_kept(delivered, song):
+    page = (delivered[1]["folder"] / "page.html").read_text(encoding="utf-8")
+    kept = voice_plan.share(Stood().load(song).song, [(3.0, 9.0)])            # the voice's one count, of the score's one take
+    assert 0 < kept <= 1 and f'words kept</th><td colspan="2">{round(100 * kept)} %</td>' in page
 
 
 def test_the_melody_before_and_after_are_the_same_bars_and_equally_loud(delivered):
@@ -260,7 +294,7 @@ def test_a_finished_remix_handed_on_gives_the_same_versions_byte_for_byte(tmp_pa
     (turn / "score.json").write_text(json.dumps(the_score))
     (run / "remix.flac").write_bytes((turn / "mix.flac").read_bytes())
     studio = Stood(render_spans=render.render)
-    studio.versions = delivery.Studio().versions
+    studio.versions, studio.beside = delivery.Studio().versions, delivery.Studio().beside
     got = delivery.make(run, studio=studio)
     assert got["ok"] and json.loads((got["folder"] / "delivery.json").read_text())["render_handed_on"], got["why"]
     names = sorted(p.stem for p in got["folder"].glob("*.mp3"))          # the versions and every excerpt
@@ -432,6 +466,9 @@ def test_a_drop_led_by_the_song_s_own_recording_is_delivered_and_said_so(tmp_pat
     assert "Melody shown: the song's own recording" in said and "No new instrument plays the song's hook" not in said, said
     assert (got["folder"] / "3_melody_after.mp3").stat().st_size > 10_000 and (got["folder"] / "4_melody.mid").is_file()
     assert "own recording" in next(c["text"] for c in got["checks"] if c["name"] == "notes")
+    page = (got["folder"] / "page.html").read_text(encoding="utf-8")           # one recording: the same notes above and below
+    above, below = page.split("<figcaption>Original</figcaption>")[1].split("<figcaption>Remix</figcaption>")
+    assert above.split("</svg>")[0].count('class="note"') == below.split("</svg>")[0].count('class="note"') > 0
 
 
 def test_the_singer_is_shown_over_the_beat_where_the_remix_has_one(tmp_path, song):
@@ -536,10 +573,8 @@ def test_a_sharp_spot_in_the_song_s_own_sound_is_said_and_does_not_hold_the_deli
             self.material, real = material, material.song
 
             class Song:
-                audio, no = real.audio, real.no
-
-                def at(self, bar):
-                    return real.at(bar)
+                def __getattr__(self, name):                 # all else as the real song has it
+                    return getattr(real, name)
 
                 def read(self, part, a, b):
                     x = np.array(real.read(part, a, b), np.float32)
