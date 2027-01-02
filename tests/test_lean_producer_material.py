@@ -290,3 +290,32 @@ def test_hook_means_one_thing_for_what_is_chopped_and_one_for_what_an_instrument
     assert replace(no_words, tunes={}).hook_places("chop") == []
     with pytest.raises(ValueError):
         song.hook_places("drums")
+
+
+def test_a_chord_read_once_and_foreign_to_the_key_is_unsure_and_its_neighbour_is_offered_instead():
+    read = [[1, "Gm"], [9, "Cm"], [9.5, "Dbm"], [10, "Gm"], [11, "D"], [11.5, "Gm"], [13, "Cm"]]
+    chords, doubtful = material.sure_chords(read, "G minor", 16)
+    assert chords == [[1, "Gm"], [9, "Cm"], [10, "Gm"], [11, "D"], [11.5, "Gm"], [13, "Cm"]]           # the D of G minor stays
+    assert doubtful == [{"at": 9.5, "read": "Dbm", "taken": "Cm"}]
+    borrowed = material.sure_chords([[1, "Gm"], [3, "G"], [3.5, "Cm"]], "G minor", 8)                   # the neighbour nearest to it
+    assert borrowed == ([[1, "Gm"], [3.5, "Cm"]], [{"at": 3, "read": "G", "taken": "Gm"}])
+    assert material.sure_chords([[1, "F#"], [1.5, "C"]], "C major", 4) == ([[1, "C"]], [{"at": 1, "read": "F#", "taken": "C"}])
+
+
+def test_a_chord_that_comes_back_or_lasts_is_left_as_read():
+    again = [[1, "Gm"], [5, "Dbm"], [5.5, "Gm"], [9, "Dbm"], [9.5, "Gm"]]        # a borrowed chord normally returns
+    held = [[1, "Gm"], [9, "Dbm"], [11, "Gm"]]                                   # two bars: someone plays it
+    in_key = [[1, "Gm"], [3, "Bb"], [3.5, "Gm"]]
+    for read in (again, held, in_key):
+        assert material.sure_chords(read, "G minor", 16) == (read, [])
+
+
+def test_a_foreign_chord_read_where_the_instruments_have_all_but_stopped_is_unsure_however_long():
+    read = [[31.5, "Gm"], [33.5, "Dbm"], [36, "F7"]]
+    chords, doubtful = material.sure_chords(read, "G minor", 40, quiet=lambda a, b: (a, b) == (33.5, 36))
+    assert chords == [[31.5, "Gm"], [36, "F7"]] and doubtful == [{"at": 33.5, "read": "Dbm", "taken": "Gm"}]
+
+
+def test_the_producer_is_told_which_chord_was_not_trusted(loaded):
+    doubting = replace(loaded, doubtful=[{"at": 3.5, "read": "Dbm", "taken": "C"}])
+    assert "bar 3.5 read as Dbm, taken as C" in doubting.text() and "unsure" not in loaded.text().split("CHORDS")[1].split("\n\n")[0]

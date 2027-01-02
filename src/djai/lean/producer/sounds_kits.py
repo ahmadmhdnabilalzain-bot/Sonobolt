@@ -7,7 +7,9 @@ samples.
 """
 from __future__ import annotations
 
+import os
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 from collections.abc import Sequence
 from functools import partial
 
@@ -38,7 +40,16 @@ def _take(spec, nth: int, velocity: float, rate: int, centred: bool) -> np.ndarr
     return sounds_hits._load(str(packs.packs()[pack].path(file)), rate, 0, centred, safe=False)
 
 
-def _place(events, rate: int, hit_of, choke: bool) -> np.ndarray:
+SIDE = os.cpu_count() or 1        # hats, shakers and rides: every hit is its own
+
+
+def _place(events, rate: int, hit_of, choke: bool, side: int = 1) -> np.ndarray:
+    """``side``: hits made side by side, for a ``hit_of`` that makes each one from itself alone."""
+    if side > 1:
+        events = list(events)
+        with ThreadPoolExecutor(side) as pool:           # the filters let go of the interpreter lock
+            made = dict(zip(map(id, events), pool.map(lambda e: hit_of(e) if e.velocity > 0 else None, events)))
+        hit_of = lambda e: made[id(e)]                    # noqa: E731
     placed, after, start = [], None, None
     for e in sorted(events, key=lambda e: e.start, reverse=True):       # from the end: `after` is where the next hit falls
         if e.velocity <= 0:
@@ -107,7 +118,7 @@ def _top(events: Sequence[Event], rate: int, values: dict, *, piece: str, spec: 
             y = M.saturate(y, 0.5 * values["air"])
         return M.mono_safe(y, rate) * LEVEL[piece]
 
-    return _place(events, rate, hit, choke=piece in CHOKED)
+    return _place(events, rate, hit, choke=piece in CHOKED, side=SIDE)
 
 
 def _recordings(style: str) -> dict[str, list]:
