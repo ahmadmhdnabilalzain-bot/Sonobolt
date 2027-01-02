@@ -370,6 +370,7 @@ def command(monkeypatch, tmp_path):
     for name in ("DJAI_PRODUCER_MODEL", "DJAI_PRODUCER_VIA", "DJAI_PRODUCER_USD_PER_M", "ANTHROPIC_API_KEY"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(cli, "_studio_missing", lambda folder, style: [])        # this machine's sounds have a test of their own
+    monkeypatch.setattr(agent, "_spawn", agent._work)                            # the stand-ins live in this process
     monkeypatch.setattr(cli.shutil, "which", lambda name: f"/usr/bin/{name}")
     song_files(tmp_path / "07")
     return cli
@@ -2013,3 +2014,60 @@ def test_he_is_read_back_twice_at_most_and_then_the_score_is_played(tmp_path, mo
     model = Model(*[hand_in(remix(name="thin"), content=True)] * 3)
     run(tmp_path, model, studio, turns=1)
     assert len(model.asked) == 3 and ("thin", None) in studio.rendered
+
+
+# --------------------------------------------------------------------------- the heavy stages in processes of their own
+
+def _apart(monkeypatch, fail=""):
+    """``agent._spawn`` done here, the request and the answer passing through JSON as between two processes."""
+    studio, stages = Studio(), []
+    monkeypatch.setattr(agent, "studio", lambda: agent.Studio(studio.load, studio.render, studio.check))
+    monkeypatch.setattr(agent, "load", studio.load)
+
+    def spawn(request):
+        stages.append(request["stage"])
+        if request["stage"] == fail:
+            raise RuntimeError(f"the {fail} stage was killed")
+        return json.loads(agent._json(agent._work(json.loads(agent._json(request)))))
+
+    monkeypatch.setattr(agent, "_spawn", spawn)
+    return stages
+
+
+def _answers():
+    return Model(hand_in(remix(name="his"), content=True), hand_in(remix(name="his"), content=True))
+
+
+def test_the_heavy_stages_run_apart_and_give_the_same_run(tmp_path, monkeypatch):
+    stages = _apart(monkeypatch)
+    _engineer(monkeypatch, _mended)
+    delivered = _delivers(monkeypatch)
+    made = {where: agent.make("remix it", tmp_path / "07", tmp_path / where, _answers(), order=False, apart=apart)
+            for where, apart in (("together", False), ("apart", True))}
+    assert set(stages) == {"play", "mend", "delivery"} and len(delivered) == 2
+    for name in ("best_score.json", "turns/01/turn.json", "final/turn.json"):
+        assert (tmp_path / "together" / name).read_text() == (tmp_path / "apart" / name).read_text(), name
+    assert made["apart"]["done"] == made["together"]["done"] and (tmp_path / "apart" / "remix.flac").is_file()
+
+
+def test_a_stage_that_dies_stops_the_run_and_the_next_start_asks_nothing_twice(tmp_path, monkeypatch):
+    _apart(monkeypatch, fail="play")
+    model = _answers()
+    with pytest.raises(RuntimeError, match="play stage"):
+        agent.make("remix it", tmp_path / "07", tmp_path / "out", model, order=False, apart=True)
+    _apart(monkeypatch)
+    assert len(model.asked) == 1
+    agent.make("remix it", tmp_path / "07", tmp_path / "out", model, order=False, apart=True)
+    assert len(model.asked) == 1 and (tmp_path / "out" / "remix.flac").is_file()
+
+
+def test_the_command_has_a_stage_of_its_own_reading_and_writing_files(command, tmp_path, monkeypatch):
+    studio = Studio()
+    monkeypatch.setattr(agent, "studio", lambda: agent.Studio(studio.load, studio.render, studio.check))
+    monkeypatch.setattr(agent, "load", studio.load)
+    ask, got = tmp_path / "ask.json", tmp_path / "got.json"
+    (tmp_path / "play").mkdir()
+    ask.write_text(json.dumps({"stage": "play", "folder": str(tmp_path / "07"), "score": remix(), "into": str(tmp_path / "play"),
+                               "audio": "mix", "bars": None, "broken": [], "attrs": {"language": "Arabic"}}))
+    assert command.main(["stage", str(ask), str(got)]) == 0
+    assert json.loads(got.read_text())["lines"] and (tmp_path / "play" / "mix.flac").is_file() and studio.song.language == "Arabic"

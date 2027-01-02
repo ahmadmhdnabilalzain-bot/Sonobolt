@@ -221,6 +221,12 @@ from it. Tried with a stand-in. `reggaeton_draft` is not a second tool (its buil
 takes' own audio, no render; to be written by checks, asked 2 January; old drums by material's `take_clean.judge`). Its
 faults are said back with their bars, costing no score and no render, twice a run at most; then it is played as it is.
 
+**Memory (2 January):** on song 99 one producer process held 12.4 GB and was killed; the lead's aim is 6 GB at the peak.
+`make` now runs each heavy stage in a process of its own (`python -m djai.lean.producer stage REQUEST RESPONSE`): a play
+(render, files, checks, the desk's report), the engineer's mend, and the delivery. A stage that dies stops the run with its
+exit code, and the next start redoes that stage without asking or paying again. Still in the main process: the song's
+material, the style rules, and the looking tools (the draft and the build proposer render there).
+
 ## Choices made
 - Stateless, one question a call, like the DJ: the client door allows no more.
 - API door: streamed, effort high, adaptive thinking, the brief cached, **no server-side fallback** (DJAI-542: no other model
