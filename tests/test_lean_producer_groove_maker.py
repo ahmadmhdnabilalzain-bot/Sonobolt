@@ -145,6 +145,7 @@ def test_the_lines_play_at_the_kits_suggested_levels():
     for track in tracks:
         piece = track["sound"].rsplit("_", 1)[1]
         wanted = levels("club")[piece] - (6 if track["name"].endswith("ghosts") else 0)       # each kit has its own levels
+        wanted -= gm.OPEN_UNDER if track["name"] == "groove open" else 0
         assert track["level"] == wanted, track["name"]
 
 
@@ -154,32 +155,70 @@ def test_each_style_s_lines_play_at_its_own_kit_s_levels(style):
 
     for track in gm.groove(style, 1, 9, busy=0.8, seed=2):
         piece = track["sound"].rsplit("_", 1)[1]
-        assert track["level"] == levels(style)[piece] - (6 if track["name"].endswith("ghosts") else 0), track["name"]
+        under = 6 if track["name"].endswith("ghosts") else gm.OPEN_UNDER if track["name"] == "groove open" else 0
+        assert track["level"] == levels(style)[piece] - under, track["name"]
 
 
-def alike(a: list, b: list) -> bool:
-    """The same hits: the same strengths at places within a hundredth of a sixteenth (a clip writes three decimals)."""
-    return len(a) == len(b) and all(x[1] == y[1] and abs(x[0] - y[0]) < 0.01 for x, y in zip(a, b))
-
-
-def by_beat(play: dict) -> dict:
-    """{beat of the clip: what is played in it, as (place in the beat, strength)}; a hit a touch early is its own beat's."""
-    said: dict = {}
-    for bar, step, velocity, *_ in play["hits"]:
+def places_of(track: dict) -> list[tuple[int, float, int, float]]:
+    """``(sixteenth of the clip, off it, sixteenth of its beat, strength)`` of every hit; one a touch early is its own's."""
+    out = []
+    for bar, step, velocity, *_ in track["play"][0]["hits"]:
         at = (bar - 1) * 16 + step - 1
-        beat = int((at + 0.5) // 4)
-        said.setdefault(beat % (4 * play["bars"]), []).append((at - 4 * beat, velocity))
-    return {beat: sorted(hits) for beat, hits in said.items()}
+        k = int(at + 0.5)
+        out.append((k % (16 * track["play"][0]["bars"]), at - k, k % 4, velocity))
+    return sorted(out)
 
 
-@pytest.mark.parametrize("style", ("club", "house", "afro_house", "amapiano", "reggaeton"))
-def test_a_groove_says_the_same_on_every_beat_and_changes_only_at_the_end_of_the_fourth_bar(style):
-    changed = 0
-    for seed in range(8):
+def said_in(track: dict, cell: int) -> list[list]:
+    """What each cell of ``cell`` sixteenths holds, as (sixteenth in it, strength)."""
+    out: list[list] = [[] for _ in range(16 * track["play"][0]["bars"] // cell)]
+    for k, _, _, velocity in places_of(track):
+        out[k // cell].append((k % cell, velocity))
+    return out
+
+
+def lines_of(style: str, *names: str, seeds: int = 8):
+    for seed in range(seeds):
         for track in gm.groove(style, 1, 17, busy=0.8, seed=seed):
-            play = track["play"][0]
-            assert play["bars"] == 4, track["name"]
-            said = by_beat(play)
-            assert all(alike(said.get(beat, []), said.get(0, [])) for beat in range(15)), (seed, track["name"])
-            changed += not alike(said.get(15, []), said.get(0, []))
-    assert changed                              # the drummer's own end of a phrase is heard
+            if track["name"].split()[-1] in names:
+                yield seed, track
+
+
+@pytest.mark.parametrize("style, cell", (("club", 4), ("house", 4), ("afro_house", 16)))
+def test_the_hats_say_the_same_in_every_cell_and_change_only_at_the_end_of_the_fourth_bar(style, cell):
+    changed = 0
+    for seed, track in lines_of(style, "hats", "open"):
+        assert track["play"][0]["bars"] == 4
+        said = said_in(track, cell)
+        last = cell == 4 and -1 or -2                       # the drummer's own end: the last beat of the fourth bar
+        assert all(x == said[0] for x in said[:last]), (seed, track["name"])
+        changed += said[-1] != said[0]
+    assert changed                                          # his own end of a phrase is heard
+
+
+def test_afro_house_s_cell_is_a_bar_its_weaker_hits_differing_between_the_beats():
+    uneven = 0
+    for _, track in lines_of("afro_house", "hats"):
+        beats = said_in(track, 4)
+        uneven += any(x != beats[0] for x in beats[1:4])
+    assert uneven
+
+
+@pytest.mark.parametrize("style", ("club", "house", "afro_house"))
+def test_an_open_hat_stands_on_every_and_over_weaker_sixteenths_practically_on_the_grid(style):
+    strong = {}
+    for seed, track in lines_of(style, "open"):
+        assert [k for k, *_ in places_of(track)] == list(range(2, 64, 4)), (seed, track["name"])
+        strong[seed] = {velocity for *_, velocity in places_of(track)}
+        assert len(strong[seed]) == 1
+    for seed, track in lines_of(style, "hats"):
+        assert all(place != 2 for _, _, place, _ in places_of(track))                 # the "and" is the open hat's
+        assert all(velocity < min(strong[seed]) for _, _, place, velocity in places_of(track) if place in (1, 3))
+    for _, track in lines_of(style, "hats", "open", "perc", "ghosts"):
+        assert all(abs(off) <= gm.OFF_MOST + 1e-3 for _, off, _, _ in places_of(track)), track["name"]
+
+
+@pytest.mark.parametrize("style", ("amapiano", "reggaeton"))
+def test_amapiano_and_reggaeton_keep_the_drummer_s_own_two_bars(style):
+    for _, track in lines_of(style, "hats", "open", "perc", "ghosts", seeds=3):
+        assert track["play"][0]["bars"] == 2
