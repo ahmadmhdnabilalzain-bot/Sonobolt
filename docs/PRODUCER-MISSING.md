@@ -45,24 +45,24 @@ remix and the standard disagree, the standard wins. Forms may be taken from a re
 | 21 | **Synth sounds** by the same yardstick, one octave rule (a sound sounds the note it is given) | synth | every sound's pitch tested |
 | 22 | **One build** of all of it, green, merged to `main` | join | full suite 0 red, CI green on `main` |
 
-## Where the board stands, 2 January 2027, 02:32 UTC
+## Where the board stands, 2 January 2027, 03:32 UTC
 
 Parts one and two are on `main` (#524, #530), part three is open as #533. What came after it is on its builders' branches and goes into `claude/producer-train4-20270101`.
 "Measured" below means on renders of songs 66, 99 and 100; nobody has listened.
 
 | Row | State |
 |---|---|
-| 1, 2 bass | measured: 66 and 99 pass the low-end check. A build's bars are left to the build tool; notes held to the next beat with a level that is found, tests green, being measured on real songs before it is pushed |
-| 3 kick | one rule for all styles: the key chord's note nearest 54 Hz within 38 to 66 Hz; the check is being tied to the same function |
+| 1, 2 bass | one rule for tool and check: 35 to 80 Hz, a block is thin under -15 dB, at most 25 % thin. Seven releases reach at most 17 %, the remix the owner refused 41 %. Four-song table with the new writer being made |
+| 3 kick | one rule for all styles: the key chord's note nearest 54 Hz within 38 to 66 Hz. Drum sets differ on 6 of 6 songs in all 6 styles. Kick and bass sharing 63 Hz is being measured on four songs |
 | 4 builds | never under 8 bars, each drop its own build, the second of another kind; gate and checks get one reading from the released drops; what the tool offers is judged in the real mix, not in a sketch |
-| 5 forms | forms chosen by rule for the club style: first drop 8 to 44 bars after the DJ intro and by 93 s, 70 % of the lyrics kept, then the nearest to example set 1. House gets the same rule next |
-| 6 engineer | goes on to -9 LUFS in the loudest 8 bars or to a floor (9 dB peak over average, 5 dB attack) and names what stopped it; four-song table running; narrowing by third octave for mono comes next |
+| 5 forms | one chooser for all styles: the form must fit (first drop 8 to 44 bars after the DJ intro and by 93 s, 70 % of the lyrics), and the drop idea follows from the song. It takes over 7 minutes to name the styles that suit: blocker, being mended to 1 second |
+| 6 engineer | never asks more than -9 LUFS; cures tone by cuts only; makes room for the kick's attack at 2 to 5 kHz. 100 meets all marks but mono; 99 lacks 0.07 dB; on 66 every cure for the tone still costs the attack |
 | 7 levels | open: the studio must read a style's own bus tables (`[drum_bus]`), which nothing reads today |
 | 9, 10 singer | plans keep 74, 76 and 95 % of the lyrics on three songs; faults of the real voice chain being counted |
-| 12 tune | `lead_level`: raises a lead that is under the drums, lowers one more than 10 dB over them, and takes another sound when the first is too short to be heard |
-| 15 agent | rehearsed from start to delivery without a paid call; one small real call made. A remix with an open fault is not delivered: one more score, then the causing part is taken out (the muting itself is still being written) |
-| 16 future rave | 0 faults on 66 and 99 |
+| 12 tune | what leads is the louder of singer and lead, bar by bar, 3 to 10 dB over the drums. A hook that should be "played on a recorded instrument" is written by the draft, never left empty: being built |
+| 15 agent | on 100 from brief to end in 49 minutes with a stand-in for the thinking; three faults left, so nothing was delivered. Reads its plan and the takes back before the first render: being built |
+| 16 future rave | 0 faults on 66 and 99, 1 on 100 |
 | 17 amapiano | 0 faults on 66, 99 and 100 within the clip limit; 41, 95 and 123 without hand values are next |
 | 18 Afro house | reads its takes through the track's own high-pass; table running |
 | 20 instruments | missing and named as missing: oud, buzuq, ney, mizmar, zurna, riq, daff, tabl, mirwas, dhol, dholak |
-| 22 one build | part three open as #533: whole suite 2,885 passed, 6 failed, those six mended; its checks on GitHub are going |
+| 22 one build | part three open as #533, next on `main`; part four being joined on `claude/producer-train4-20270101` |
