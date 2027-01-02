@@ -165,11 +165,11 @@ def _club_lead(events, rate, v):
 
 
 def _pop_pluck(events, rate, v):
-    move = _touch(0.14)
+    move = _touch(0.3)
     y = _play([
-        _layer(_saw(1, 3, 0.09), _saw(2, 2, 0.06, 0.45, octave=1), _filter(-4, 58, 0.15), _envelope("Amp", QUICK, -0.9, 0.0, -2.6),
+        _layer(_saw(1, 3, 0.09), _saw(2, 2, 0.06, 0.45, octave=1), _filter(-21, 58, 0.15), _envelope("Amp", QUICK, -0.9, 0.0, -2.6),
                _envelope("Filter", -8, -2.6, 0.0, -2.6), touch=move, level=-1.8),
-        _layer(_saw(1, 1, 0.0), _filter(8, 24), _envelope("Amp", QUICK, -1.4, 0.0, -3), _envelope("Filter", -8, -3, 0.0, -3),
+        _layer(_saw(1, 1, 0.0), _filter(-9, 24), _envelope("Amp", QUICK, -1.4, 0.0, -3), _envelope("Filter", -8, -3, 0.0, -3),
                touch=move, gain=0.4, level=-1.8),
     ], events, rate, v["brightness"], v["release"], 0.0)
     y = y + fx.bursts(events, rate, len(y), 2500, 8000, 10, 0.07 * float(np.abs(y).max()))
