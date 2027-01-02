@@ -8,7 +8,8 @@ nothing, and the score holds its documented default there or nothing. The produc
 score from nothing; checks and renders judge it. OUT.choices.txt holds the two lists.
 
 Who answers what: tempo and drum, chord, master tables ``styles``; sections, takes and what plays ``forms``; kick
-``kick_choice``; hats and percussion ``drum_groove``; the region's rhythm ``rhythm_choice``; bass ``"bass_line"``; builds
+``kick_choice``; clap, hat and percussion sounds and the numbers groove and fills are drawn with ``drum_sets``, so that two
+songs do not get the same drums; hats and percussion ``drum_groove``; the region's rhythm ``rhythm_choice``; bass ``"bass_line"``; builds
 the build proposer (``buildups_fit``: only builds that pass on this song); borders ``section_turns``; the recording's strip ``style_rules``. The chords are the song's own, read where its
 takes lie.
 
@@ -22,7 +23,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import agent, buildups_fit, forms, kick_choice, pattern_tools, rhythm_choice, score as scores, sound_registry, style_rules, styles
+from . import agent, buildups_fit, drum_sets, forms, kick_choice, pattern_tools, rhythm_choice, score as scores, sound_registry, style_rules, styles
 
 KICK = kick_choice.choose
 OFFERS = buildups_fit.offers
@@ -134,7 +135,7 @@ def _sound(said: _Said, name: str, what: str, usual: str) -> str:
     return usual
 
 
-def _beat(said: _Said, table, plan: dict, beat: list, heard: list, kick_sound: str | None, groove, seed: int) -> list:
+def _beat(said: _Said, table, plan: dict, beat: list, heard: list, kick_sound: str | None, groove, drums: dict) -> list:
     """Kick and clap from the style's patterns; hats and percussion from the groove tool, section by section."""
     rows: dict = {}
     for s in beat:
@@ -151,7 +152,8 @@ def _beat(said: _Said, table, plan: dict, beat: list, heard: list, kick_sound: s
         if not mine:
             continue
         family = next(iter(mine))[1]
-        sound = kick_sound if role == "kick" and kick_sound else _sound(said, family, f"sound {family}", scores.USUAL_DRUM[role])
+        own = kick_sound if role == "kick" else _ready(drums["sounds"]["clap"])
+        sound = own or _sound(said, family, f"sound {family}", scores.USUAL_DRUM[role])
         name = said.add({"name": DRUM_NAMES[role], "sound": sound, "play": [p for plays in mine.values() for p in plays]})
         said.chose(f"{DRUM_NAMES[role]} pattern", "style", ", ".join(sorted({key[2] for key in mine})), [name])
     names = []
@@ -160,14 +162,29 @@ def _beat(said: _Said, table, plan: dict, beat: list, heard: list, kick_sound: s
             continue
         sung = [[int(a), round((a % 1) * 16) + 1] for a, _ in heard if s["from"] <= a < s["to"]]
         try:
-            made = groove(table.name, s["from"], s["to"], voice=sung or None, seed=seed)
+            made = groove(table.name, s["from"], s["to"], voice=sung or None, seed=drums["groove_seed"], busy=drums["busy"],
+                          different=drums["different"])
         except Exception as exc:  # noqa: BLE001 - a tool that cannot answer is said, the rest is still drafted
             said.gap(f"hats {s['name']}", "drum_groove", exc)
             continue
-        names += [said.add({**t, "name": f"{t['name']} {i}"}) for t in made]
+        names += [said.add(_of_the_set({**t, "name": f"{t['name']} {i}"}, drums)) for t in made]
     if names:
         said.chose("hats and percussion", "drum_groove", f"{len(names)} tracks, section by section", names)
     return [t for t in said.tracks if t["name"] in {*DRUM_NAMES.values(), *names}]
+
+
+def _ready(name: str) -> str | None:
+    known = sound_registry.sounds().get(name)
+    return name if known is not None and known.ready() else None
+
+
+def _of_the_set(track: dict, drums: dict) -> dict:
+    """A groove track on the set's sound for that piece; hats and percussion take the song's swing, the open hat stays straight."""
+    piece = str(track.get("sound", "")).rsplit("_", 1)[-1]
+    if piece not in ("hat", "openhat", "perc"):
+        return track
+    swung = {"swing": drums["swing"]} if drums["swing"] and piece != "openhat" else {}
+    return {**track, "sound": _ready(drums["sounds"][piece]) or track["sound"], **swung}
 
 
 def _rhythm(said: _Said, material, style: str, bpm: float, sections: list) -> None:
@@ -301,6 +318,9 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
         said.chose("tempo", "style", f"{bpm:g} BPM, the song taken {way}")
     else:
         said.chose("tempo", "asked", f"{bpm:g} BPM")
+    drums = drum_sets.choose(style, drum_sets.card(material), seed)
+    said.chose("drum set", "drum_sets", f"{drums['kit']}: clap {drums['sounds']['clap']}, hats {drums['sounds']['hat']}, "
+               f"percussion {drums['sounds']['perc']}; {drums['why']}")
     plan = forms.plan(form, material, "full", bpm)
     said.chose("form", "form", f"{form}: {plan['bars']} bars" + "".join(f"; {n}" for n in plan["notes"]))
     sections = []
@@ -339,7 +359,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
             said.gap("kick against the bass line" if given else "kick", "kick_choice", exc)
 
     beat = [s for s in plan["sections"] if "kick" in s["plays"] and s["kind"] != "build"]
-    drums = _beat(said, table, plan, beat, heard, chosen and chosen["sound"], groove or pattern_tools.drum_groove, seed)
+    played = _beat(said, table, plan, beat, heard, chosen and chosen["sound"], groove or pattern_tools.drum_groove, drums)
     if chosen:
         drum = next((t for t in said.tracks if t["name"] == "kick"), None)
         if drum is not None:
@@ -350,9 +370,9 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
         said.chose("kick", "kick_choice", answer, ["kick"] if drum is not None else [])
     _rhythm(said, material, style, bpm, sections)
     _comps(said, table, plan, score["chords"])
-    _builds(said, material, plan, score, drums, offers or OFFERS, seed)
+    _builds(said, material, plan, score, played, offers or OFFERS, seed)
 
-    turns = pattern_tools.section_turns(sections, heard, style, seed, voice_tracks=["voice"] if voice else None)
+    turns = pattern_tools.section_turns(sections, heard, style, drums["fill_seed"], voice_tracks=["voice"] if voice else None)
     names = [said.add(t) for t in turns["tracks"]]
     score["fx"] += turns["fx"]
     for t in said.tracks:
