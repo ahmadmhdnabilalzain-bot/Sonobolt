@@ -554,13 +554,28 @@ def said(rules: list[Rule], found: dict, name: str) -> str:
     return "\n".join(out + [f"  false alarm: {FALSE_ALARM}"] + [f"  limit: {x}" for x in LIMITS])
 
 
+def drop_runs(score: dict) -> list[list[dict]]:
+    """The sections of each whole drop: neighbouring "drop" sections (a chop drop and the sung drop after it) are one drop; a
+    build, a break or a pause between them makes two."""
+    runs: list = []
+    last: dict = {}
+    for s in score.get("sections") or []:
+        if s["kind"] == "drop":
+            if last.get("kind") == "drop" and s.get("from") == last.get("to"):         # bars left empty between them are a pause
+                runs[-1].append(s)
+            else:
+                runs.append([s])
+        last = s
+    return runs
+
+
 def drops_of(score: dict) -> list[float]:
     """Seconds of the drops a score holds: the first section of each run of "drop", and where a build leads to some runs, only
     those (a turn or a sung drop goes on a drop; it is not a new one)."""
     sections = score["sections"]
-    runs = [i for i, s in enumerate(sections) if s["kind"] == "drop" and (i == 0 or sections[i - 1]["kind"] != "drop")]
-    built = [i for i in runs if i and sections[i - 1]["kind"] == "build"]
-    return [round((sections[i]["from"] - 1) * 240 / score["bpm"], 2) for i in built or runs]
+    runs = [run[0] for run in drop_runs(score)]
+    built = [s for s in runs if (i := sections.index(s)) and sections[i - 1]["kind"] == "build"]
+    return [round((s["from"] - 1) * 240 / score["bpm"], 2) for s in built or runs]
 
 
 def main(argv: list[str] | None = None) -> int:
