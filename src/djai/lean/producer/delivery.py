@@ -26,6 +26,7 @@ import json
 import os
 import shutil
 import struct
+from collections.abc import Mapping
 from functools import lru_cache
 from pathlib import Path
 from types import SimpleNamespace
@@ -93,6 +94,44 @@ def versions(score: dict, material, *, report: dict | None = None, mix: np.ndarr
         out["instrumental"] = render_versions.stem(score, material, "instrumental", full)
         out["a_cappella"] = render_versions.stem(score, material, "voice", full)
     return out
+
+
+class _Cut(Mapping):
+    """The tracks of one render, from frame ``a`` up to ``b``."""
+
+    def __init__(self, tracks: Mapping, a: int, b: int):
+        self._tracks, self._a, self._b = tracks, a, b
+
+    def __getitem__(self, name: str) -> np.ndarray:
+        return np.array(self._tracks[name][self._a:self._b])
+
+    def __iter__(self):
+        return iter(self._tracks)
+
+    def __len__(self):
+        return len(self._tracks)
+
+
+class _Whole:
+    """One render of the whole remix, made when first asked for; every stretch shown is cut from its tracks. A stretch
+    rendered alone costs what the whole does, and gives the same tracks. ``handed``: the report of the run's own render of
+    this remix, whose levels are then taken and not looked for again."""
+
+    def __init__(self, studio, score: dict, material, handed: dict | None):
+        self._studio, self._score, self._material, self._handed = studio, score, material, handed
+        self.rendered = None
+
+    def stretch(self, a: float, b: float) -> SimpleNamespace:
+        if self.rendered is None:
+            more = {}
+            if self._handed:
+                from . import render
+
+                names = frozenset(x["name"] for x in self._score["tracks"])
+                more["stem"] = render.Stem(names, self._handed["master"], True)
+            self.rendered = self._studio.render(self._score, self._material, **more)
+        full = self.rendered
+        return SimpleNamespace(tracks=_Cut(full.tracks, full.at(a), full.at(b)))
 
 
 class Studio:
@@ -698,13 +737,15 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
         return stop([str(exc)])
 
     rate, bpm = material.rate, float(score["bpm"])
+    handed = handed_on(run) if sf.info(run / "remix.flac").samplerate == rate else None
+    whole = _Whole(studio, score, material, handed)
     recorded = "take" in play                                # the melody is the song's own recording, not a new instrument
     taken = [float(v) for v in play["take"]] if recorded else [float(tune.from_), float(tune.from_) + max(float(tune.bars), 1.0)]
     bar_s, long = 240.0 / bpm, (taken[1] - taken[0]) * float(play.get("stretch", 1)) if recorded else max(float(tune.bars), 1.0)
-    chorus = studio.render(score, material, bars=(window["from"], window["to"]))
+    chorus = whole.stretch(window["from"], window["to"])
     first = float(play["at"] if recorded else play["from"])
     last = min(first + long, float(score["bars"] + 1 if recorded else play["to"]))
-    alone = studio.render(score, material, bars=(first, last))
+    alone = whole.stretch(first, last)
 
     # ---- what is shown
     before = {group: _before(material, group, window["a"], window["b"]) for group in PARTS}
@@ -715,13 +756,13 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
     tune_after = _mono(alone.tracks[new_track["name"]])
     # the melody as he hears it: eight bars of the same music before and after
     m_first, m_last = melody_window(score, new_track)
-    heard_after = _mono(studio.render(score, material, bars=(m_first, m_last)).tracks[new_track["name"]])
+    heard_after = _mono(whole.stretch(m_first, m_last).tracks[new_track["name"]])
     heard_before = _joined([_before(material, part, a, b) for a, b in song_spans(new_track, None if recorded else tune, m_first, m_last)], rate)
     # the singer over the new beat: a verse line and the chorus where the remix has both
     pieces, singer_words = singer_pieces(score, material, studio)
     sung_over, lags = [], []
     for a, b in pieces:
-        got = studio.render(score, material, bars=(a, b))
+        got = whole.stretch(a, b)
         v, d = _sum(got, score, studio, "voice"), _sum(got, score, studio, "drums")
         if v is None or d is None or _db(v) <= -55 or _db(d) <= -55:
             continue
@@ -807,8 +848,10 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
     back = {name: read_midi(data) for name, data in midis.items()}
     check("midi", all(abs(back[n][0] - struck[n][0]) < 0.01 and back[n][1] == struck[n][1] for n in midis),
           "the MIDI files read back: " + ", ".join(f"{n} {back[n][1]} notes at {back[n][0]:.1f} BPM (written {struck[n][1]} at {struck[n][0]:.1f})" for n in midis))
-    handed = handed_on(run) if remix_rate == material.rate else None
-    made_of = studio.versions(score, material, report=handed, mix=np.asarray(remix, np.float32)) if handed else studio.versions(score, material)
+    if handed:
+        made_of = studio.versions(score, material, report=handed, mix=np.asarray(remix, np.float32))
+    else:                                                    # the render above is this score's whole mix: not made twice
+        made_of = studio.versions(score, material, report=whole.rendered.report, mix=whole.rendered.mix)
     versions_, wanted = _versions(made_of, bar_s, np.asarray(remix, np.float32))
     wrong = [f"{n} is {len(x) / rate:.1f} s long, {wanted[n]:.1f} s expected" for n, x in versions_.items() if abs(len(x) / rate - wanted[n]) > LENGTH_S]
     wrong += [f"{n} is silent" for n, x in versions_.items() if _db(x) < -55]

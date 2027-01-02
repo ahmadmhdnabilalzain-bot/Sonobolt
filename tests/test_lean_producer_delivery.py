@@ -90,7 +90,7 @@ def whole(the_score, material):
     return WHOLE[key]
 
 
-def cut_of(the_score, material, bars=None):
+def cut_of(the_score, material, bars=None, **_):
     """What the renderer gives for ``bars``, cut from the whole render."""
     full = whole(the_score, material)
     a, b = bars or (1, the_score["bars"] + 1)
@@ -117,7 +117,7 @@ class Stood(delivery.Studio):
         self.versions = versions or stood_versions
         load = self.load
         self.load = lambda folder: material(READ.setdefault(str(folder), load(folder)))
-        self.render = lambda s, m, bars=None: played(render_spans(s, m, bars=bars), s)
+        self.render = lambda s, m, bars=None, **more: played(render_spans(s, m, bars=bars, **more), s)
         self.tempo = tempo_by_length
 
 
@@ -260,13 +260,25 @@ def test_a_finished_remix_handed_on_gives_the_same_versions_byte_for_byte(tmp_pa
     studio.versions = delivery.Studio().versions
     got = delivery.make(run, studio=studio)
     assert got["ok"] and json.loads((got["folder"] / "delivery.json").read_text())["render_handed_on"], got["why"]
-    names = ("7_extended", "7_radio", "7_instrumental", "7_a_cappella")
+    names = sorted(p.stem for p in got["folder"].glob("*.mp3"))          # the versions and every excerpt
+    assert {"2_singer_over_new_beat", "3_melody_after", "6_drums_after", "7_extended"} <= set(names)
     handed = {name: (got["folder"] / f"{name}.mp3").read_bytes() for name in names}
     shutil.rmtree(run / "turns")                                        # the same run with nothing kept: rendered again
     got = delivery.make(run, studio=studio)
     assert got["ok"] and not json.loads((got["folder"] / "delivery.json").read_text())["render_handed_on"], got["why"]
     for name in names:
         assert (got["folder"] / f"{name}.mp3").read_bytes() == handed[name], name
+
+
+def test_every_stretch_shown_is_cut_from_one_render_of_the_remix(tmp_path, song):
+    asked = []
+
+    def counted(s, m, bars=None, **more):
+        asked.append((bars, "stem" in more))
+        return cut_of(s, m, bars=bars)
+
+    got = delivery.make(a_run(tmp_path, song), studio=Stood(render_spans=counted))
+    assert got["ok"] and asked == [(None, False)], (got["why"], asked)   # one whole render, not one per excerpt
 
 
 def test_the_remix_in_the_folder_is_at_a_high_rate(delivered):
@@ -356,8 +368,8 @@ def test_every_version_is_written_at_its_length_and_listed_with_key_and_tempo(de
 
 
 def test_a_silent_version_is_refused(tmp_path, song):
-    def hushed(the_score, material):
-        out = stood_versions(the_score, material)
+    def hushed(the_score, material, **handed):
+        out = stood_versions(the_score, material, **handed)
         out["instrumental"] = SimpleNamespace(rate=out["full"].rate, mix=out["full"].mix * 0)
         return out
 
@@ -439,8 +451,9 @@ def test_a_remix_whose_singer_is_never_over_its_beat_is_refused(tmp_path, song):
 def test_a_click_in_any_file(tmp_path, song):
     def spiked(played, s):
         tracks = dict(played.tracks)
-        x = tracks["voice"].copy()
-        x[len(x) // 2:len(x) // 2 + 2] = [[0.9, 0.9], [-0.9, -0.9]]
+        x = np.array(tracks["voice"])
+        for at in range(RATE // 2, len(x) - 1, RATE):                  # one a second: whatever stretch is cut holds some
+            x[at:at + 2] = [[0.9, 0.9], [-0.9, -0.9]]
         tracks["voice"] = x
         played.tracks = tracks
         return played

@@ -15,13 +15,13 @@ builder). In code: `delivery.make(run, song_folder) -> {"ok", "folder", "why", "
 | File | What |
 | --- | --- |
 | `1_remix.mp3` | the remix |
-| `2_singer_over_new_beat.mp3` | the singer and the new drums, 8 to 16 bars of the chorus (the whole take when shorter) |
+| `2_singer_over_new_beat.mp3` | the singer and the new drums: 8 bars of a verse and 8 of the chorus where the form allows it, else up to 16 bars of one stretch |
 | `3_melody_before.mp3`, `3_melody_after.mp3` | the melody alone: as the song has it, and on the new instrument; where the drop is led by the song's own recording, that recording as the remix plays it (no new notes are then checked, and the text says so) |
 | `4_melody.mid`, `4_new_parts.mid` (`4_singer_line.mid`) | the melody shown; every new part; the singer's line when the melody shown is the instrument's. Tempo and key inside, quarter tones as pitch bend |
 | `5_key_and_tempo.txt` | key and tempo before and after, **read from the two recordings**, and which line "the melody" is |
 | `6_voice|drums|bass|melody_before|after.mp3` | every part at the same place of the song (an "after" is missing where the remix has nothing there) |
 | `7_extended|radio|instrumental|a_cappella.mp3` | the versions (board row 13), from `render_versions`; the radio edit is cut from the mix; no instrumental or a cappella without a singer |
-| `page.html` | **the one thing the owner opens** (`owner_page.py`): the whole remix, the singer over the new beat, the melody's MIDI, the melody before and after with its picture, key and tempo of both, the instrumental. Every sound is inside it; under 16 MB |
+| `page.html` | **the one thing the owner opens** (`owner_page.py`): the whole remix with buttons that jump to the builds, drops, break and mix-out, the singer over the new beat, the melody's MIDI, the same 8 bars of the melody before and after (equally loud, with words saying what plays) and their picture, key and tempo of both, the instrumental. Every sound is inside it; under 16 MB (the instrumental is the piece that gives way) |
 | `delivery.json` | the checks and figures |
 
 Before and after clips are brought to one level. "Before" is the song's own stem, untouched. "After" is the new track as it
@@ -33,16 +33,27 @@ Train 2 at 824e9d2b with this branch, craft's newest tool-only score (`tool-only
 has listened. Picture of the page (melody drawing left out, as this repository is public):
 `20270101-producer-delivery-page.png`.
 
-**Score to finished folder: 480 s** on this machine (CPU). The slowest step is the versions, 202 s (the whole mix again, the
-extended mix and two stems); the remix itself 90 s; chorus and melody renders with the checks about 130 s (by subtraction);
-MP3 29 s; tempo 12 s; page 11 s. The whole mix is rendered twice (once for the remix, once for the versions): handing the
-first render on would save about 90 s.
+**Score to finished folder: about 9 minutes** on this machine (CPU, no kept tracks): the remix 193 s, the delivery 342 s
+(run again 2 January, with train 3 as of `cf9a5114` merged in). The slowest step is the versions, 213 s (the extended mix and
+two stems); the one render that every excerpt is cut from about 30 s; MP3 35 s; tempo 19 s; page 15 s.
 
-**Sizes.** Page 15.2 MB (remix 192 kbps, instrumental 112 kbps inside it). Every player loaded in a browser at phone size;
+Two things make that time, both **measured** on this run and tested:
+
+* the run's own render is handed on to the versions when the run kept it and its mix is the delivered remix byte for byte
+  (`handed_on`), so the whole mix is not rendered twice;
+* every excerpt is cut from **one** render of the remix. A render of a stretch renders the whole song and cuts it
+  (`render.render`, `bars=`): with train 3's master an 8-bar stretch took about 2 minutes, and six of them made the delivery
+  899 s. The test compares every MP3 in the folder with and without the hand-over, byte for byte.
+
+**Sizes.** Page 15.2 MB (remix 192 kbps, instrumental 96 kbps inside it). Every player loaded in a browser at phone size;
 not tried on a telephone. In the folder: `1_remix.mp3` 11.4 MB at 320 kbps (4:44); `7_instrumental`, `7_a_cappella` 6.8 MB;
-`7_extended` 8.3 MB (5:46); `7_radio` 6.5 MB (4:29); `2_singer_over_new_beat`, `3_melody_before`, `3_melody_after`, eight
-`6_*` before/after parts, each under 0.4 MB; `4_melody.mid`, `4_singer_line.mid`, `4_new_parts.mid`;
+`7_extended` 8.3 MB (5:46); `7_radio` 6.5 MB (4:29); `2_singer_over_new_beat` (0.6 MB), `3_melody_before`, `3_melody_after`
+and eight `6_*` before/after parts, each under 0.4 MB; `4_melody.mid`, `4_singer_line.mid`, `4_new_parts.mid`;
 `5_key_and_tempo.txt`; `delivery.json`.
+
+On this song the singer over the new beat is **14 bars**, not 16: no longer stretch of one take lies over the drums. The page
+says so. The page cannot name the song's own instrument (nothing here reads instrument names), so it says "the song's own
+instrument".
 
 **Proven on sound:** the singer-over-beat file holds 32 kicks in 32 beats, one every 0.480 s, 94 % within 15 ms of one grid.
 
