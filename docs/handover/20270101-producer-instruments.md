@@ -496,3 +496,26 @@ the version before, from the history, for measuring only), song folders with wor
 
 Drop edges on 66: the band double enters at full level on the first beat and ends with the drop; the pad's slow start
 was the synth builder's and is mended there (attack 0.05 s).
+
+## The lead's decisions of 2 January: both channels, loud leads down, another sound (nobody has listened)
+
+**One reading.** `standards.part_power(x, rate)`: the power of a part over 500 Hz on both channels, (L² + R²) / 2,
+never the mono sum. The checks' lead share, the gate's and `lead_level` call it; the desk's own figures are the
+production builder's to switch. Read both ways, lead (or singer) over drums, dB:
+
+| Passage | Both channels | Mono sum |
+|---|---|---|
+| released remix 1, drop: tune / voice (split parts on file) | +9.9 / +3.1 | +8.9 / +4.6 |
+| released remix 2, drop: tune | +5.6 | +5.7 |
+| our 66, drops the take leads / the singer leads | -0.2 / +3.6 | -3.8 / +3.9 |
+| our 99, drops the take leads / the singer leads | -1.6 / +3.2 | -2.7 / +3.4 |
+
+No limit was fitted from these (3 and 10 dB are the lead's rule), so none moves; readings move by up to 1.5 dB on the
+released parts and 3.6 dB on a wide lead of ours. Of the seven released remixes only two have split parts on file; the
+standards fitted on whole mixes already read both channels.
+
+**A lead far over the drums** (above 10 dB) is brought down to 3.5, at most 12 dB, unless the style's rules say
+`lead_alone = true` (added to `styles.RULES`). **A lead with notes that stays short** gets the lead sounds that would
+reach 3 on its notes named, and takes the first; since the renderer evens each track's loudness, sounds are compared at
+equal loudness. Reggaeton 44: no sound reaches 3 on that melody (the nearest, lead.flute, about -1.8 dB), so the made
+partner is added: -5.3 -> +2.1 dB, still an open fault. Its drums stand heavy over any single sound on those notes.

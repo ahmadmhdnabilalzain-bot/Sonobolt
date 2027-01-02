@@ -37,6 +37,7 @@ from scipy.signal import sosfilt
 
 from ..daw.devices import rbj
 from . import doubling, engineer, gate, instrument_fit, sound_registry, standards, styles
+from .render_mix import loudness
 
 RATE = 44_100
 WANT_DB = 3.5                          # the floor is the standard's 3 dB
@@ -128,9 +129,10 @@ def _notes(score: dict, lead: list[dict], plays: list[dict], material) -> list[t
 
 
 def cards(score: dict, track: dict, drop: dict, material, share: float) -> list[dict]:
-    """``[{"sound", "share_db"}]``: lead sounds that would reach the floor on the notes this track plays in the drop, where
-    its own stands at ``share``. Each is played alone on those notes and its power over 500 Hz set against the track's own
-    sound at the same level: an estimate, which the render after is the proof of. Looked at: our own made leads, and the
+    """``[{"sound", "share_db"}]``: what each lead sound would reach on the notes this track plays in the drop, where
+    its own stands at ``share``. Each is played alone on those notes; since the renderer evens every track's loudness, what
+    counts is how much of a sound's loudness lies over 500 Hz, set against the track's own: an estimate, which the render
+    after is the proof of. Looked at: our own made leads, and the
     recorded instruments that suit the song (``instrument_fit``) or are the usual ones. Ordered: the lead's own family
     (made or recorded) first, then what the chooser offers for this song, then by how far over they would stand."""
     from .drop_leads import RECORDED
@@ -150,21 +152,28 @@ def cards(score: dict, track: dict, drop: dict, material, share: float) -> list[
         return []
     events = [sound_registry.Event((n.start - notes[0].start) / RATE, n.length, n.pitch, n.velocity, k) for k, n in enumerate(notes)]
     low, high = min(n.pitch for n in notes), max(n.pitch for n in notes)
-    own = _above(mine.make(events, RATE, mine.values(track.get("values"))), RATE)
+    def lies_over(x: np.ndarray) -> float | None:              # power over 500 Hz at equal loudness, dB
+        x = _both(x)
+        loud = loudness(x, RATE)
+        return None if loud is None else _db(_above(x, RATE), 1.0) - loud
+
+    own = lies_over(mine.make(events, RATE, mine.values(track.get("values"))))
+    if own is None:
+        return []
     made = mine.licence == "own synth"
     suiting = [c["sound"] for c in instrument_fit.best(material)] if material is not None else []
     names = [n for n, s in known.items() if s.licence == "own synth" and n.startswith(MADE_CARDS)]
     names += [n for n in (*suiting, *RECORDED) if n in known]
-    floor = standards.standard("lead_over_drums")["low"]
     out = []
     for name in sorted(set(names) - {mine.name}):
         sound = known[name]
         if sound.kind != "notes" or sound.role != "lead" or not sound.ready() or sound.low > low or sound.high < high \
                 or sound_registry.unfit(sound, sound_registry.DROP_LEAD, track.get("strip")):
             continue
-        would = share + _db(_above(sound.make(events, RATE, sound.values()), RATE), own)
-        if would >= floor + CARD_ROOM_DB:
-            out.append({"sound": name, "share_db": round(would, 1)})
+        got = lies_over(sound.make(events, RATE, sound.values()))
+        if got is None:
+            continue
+        out.append({"sound": name, "share_db": round(share + got - own, 1)})
     return sorted(out, key=lambda c: ((known[c["sound"]].licence == "own synth") != made, c["sound"] not in suiting, -c["share_db"]))
 
 
@@ -433,8 +442,12 @@ def lead_level(score: dict, parts: dict, rate: int, drop: dict, material=None, *
     def swap() -> None:                                     # the next card that would reach it
         nonlocal now
         main = max(lead, key=lambda n: _above(lead[n], rate))
-        found = cards(score, tracks[main], drop, material, now) if material is not None and "sound" in tracks[main] else []
+        every = cards(score, tracks[main], drop, material, now) if material is not None and "sound" in tracks[main] else []
+        found = [c for c in every if c["share_db"] >= low + CARD_ROOM_DB]
         if not found:
+            best = max(every, key=lambda c: c["share_db"], default=None)
+            said.append("no other sound would reach it on these notes"
+                        + (f" (the nearest, {best['sound']}, about {best['share_db']:+.1f} dB)" if best else ""))
             return
         answer["cards"] = found[:4]
         answer["moves"].append({"step": "sound", "track": main, "sound": found[0]["sound"]})
