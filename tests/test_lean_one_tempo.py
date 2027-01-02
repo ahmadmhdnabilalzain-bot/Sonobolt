@@ -423,3 +423,19 @@ def test_no_key_frame_is_written_on_the_first_sample(monkeypatch):
     out_t = np.array([0.0, 0.9, 2.5, 5.0, 10.0])
     ot.render({"mix": x, "drums": x.copy()}, out_t, src_t, rate, False)
     assert pins and all(a > 0 and b > 0 for a, b in pins)
+
+
+def test_a_splice_of_a_steady_recording_is_cut_out_again_and_nothing_is_stretched():
+    """DJAI-538: sending the whole song through the stretcher for one 25 ms splice cost the low end in 27 bars of a real song."""
+    beat, cut = 0.5, 64
+    beats = 0.5 + beat * np.arange(128)
+    late = np.where(np.arange(128) >= cut, 0.025, 0.0)                      # the recording was joined 25 ms apart
+    mix, stems = song(beats + late)
+    at = beats[cut] - beat / 2
+    nudge = np.array([-1e9, at - beat / 2, at + beat / 2, 1e9]), np.array([0.0, 0.0, 0.025 / beat, 0.025 / beat])
+    made = ot.remake(mix, stems, beats, beats[::4], RATE, bpm=120, nudges=(nudge,), one_line=True, splice=True)
+    assert made.report["method"] == "one_ratio_spliced" and made.report["splices"] == [[round(made.report["splices"][0][0], 2), 25.0]]
+    assert worst_offset_ms(made)[0] < 4
+    plain = ot.remake(mix, stems, beats, beats[::4], RATE, bpm=120, one_line=True)
+    before = int(25 * RATE)                                                 # well before the splice: the same samples
+    assert np.array_equal(made.stems["drums"][:before], plain.stems["drums"][:before])

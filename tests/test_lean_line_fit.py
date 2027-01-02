@@ -122,7 +122,7 @@ def _stub_builds(monkeypatch, fitted):
 
     def remake(mix, stems, beats, downs, rate, **kwargs):
         asked.append((np.asarray(beats, float).tolist(), np.asarray(downs, float).tolist(), kwargs["one_line"],
-                      kwargs["nudges"]))
+                      kwargs["nudges"], kwargs.get("splice")))
         return SimpleNamespace(bpm=120.0, rate=100, beat0=0, bars=1, stems={"drums": np.zeros((100, 2))},
                                report={"source_s": [0.0, 0.5], "reasons": [], "confidence": "high"})
 
@@ -154,7 +154,9 @@ def test_the_fitted_line_is_the_first_map_a_retry_builds_and_the_first_build_is_
     assert others[0][0] == "fitted"
     again = others[0][1]()
     assert again.report["pulse"]["map"] == "fitted"
-    beats, downs, one_line, nudges = asked[-1]
+    assert not asked[0][4]                                                     # the first build: no splice asked
+    beats, downs, one_line, nudges, splice = asked[-1]
+    assert splice                                                             # the cut is cut again, not stretched over
     assert beats == (np.arange(8.0) * 1.001).tolist() and downs == (np.arange(8.0) * 1.001)[1::4].tolist() and one_line
     assert nudges == (cuts,)
     told = again.report["fitted_line"]                    # the report says what the map did: the tempo, and where it steps
