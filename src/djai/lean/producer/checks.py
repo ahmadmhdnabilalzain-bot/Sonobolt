@@ -1202,7 +1202,9 @@ HEARD_REFUSE_DB, HEARD_REMARK_DB = -6.0, -20.0
 HEARD_HITS, HEARD_BARS = 3, 2                                    # that many hits within that many bars refuse; fewer are a remark
 HEARD_BANDS = 50.0 * 2 ** (np.arange(-1, 26) / 3)                # Hz: third octaves from 40 to 16 k
 HEARD_S, HEARD_LOW_S, HEARD_LOW_HZ = 0.02, 0.06, 200.0           # the time listened to at a hit; longer where 20 ms hold no cycles
-HEARD_FLOOR_DB = -60.0                                           # dB full scale: what is quieter in a band is not counted (ours)
+HEARD_SPREAD_DB = (10.0, 25.0)        # a loud third octave also hides beside it: so much less per band upward, and downward (a third
+                                      # octave taken for one Bark, crude; the usual slopes of the spread of masking)
+HEARD_FULL_SPL = 96.0                 # dB SPL taken for full scale, a loud listening (ours): below the ear's threshold in quiet nothing is heard
 HEARD_ASIDE_S = 0.093                 # s before and after a hit where the same reading is taken, to tell a hit from what only keeps its time
 HEARD_CHANCE = 6.9                    # n times the squared mean of n phases: chance gives this once in a thousand (Rayleigh's test)
 
@@ -1230,8 +1232,15 @@ def _in_bands(x: np.ndarray, at: np.ndarray, rate: int) -> np.ndarray:
     return out
 
 
-def _passed_on(take: np.ndarray, drums: np.ndarray, at: np.ndarray, rate: int) -> tuple[np.ndarray, int]:
-    """``(per channel and band, how strong the drums stand in the take; their lag in frames)``, both at the song's own tempo.
+def _quiet_db(hz: np.ndarray) -> np.ndarray:
+    """The ear's threshold in quiet (Terhardt's formula, as Painter and Spanias give it), in dB SPL."""
+    k = np.asarray(hz, np.float64) / 1000
+    return 3.64 * k ** -0.8 - 6.5 * np.exp(-0.6 * (k - 3.3) ** 2) + 1e-3 * k ** 4
+
+
+def _passed_on(take: np.ndarray, drums: np.ndarray, at: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray, int]:
+    """``(per channel and band, how strong the drums stand in the take; per hit and band, whether the take holds them there;
+    their lag in frames)``, both at the song's own tempo.
 
     At every hit the take is asked how much of the drums' very wave it holds in each third octave, as a strength and a turn of
     phase (a filter turns it). Drums left in turn alike hit after hit; what only plays at the same time turns any way. So a band
@@ -1251,10 +1260,12 @@ def _passed_on(take: np.ndarray, drums: np.ndarray, at: np.ndarray, rate: int) -
     ref = np.fft.rfft(_windows(drums, at, before, before + after)[:, 0], size)            # (hits, bins)
     own = (np.abs(ref) ** 2) @ member                                                      # (hits, bands)
     out = np.zeros((take.shape[1], len(HEARD_BANDS)))
+    holds = np.zeros((len(at), len(HEARD_BANDS)), bool)
     aside = int(HEARD_ASIDE_S * rate)
     for ch in range(take.shape[1]):
-        at_hits, ahead, behind = (((np.conj(ref) * np.fft.rfft(_windows(take[:, ch], at + lag + off, before, before + after)[:, 0], size))
-                                   @ member.astype(np.complex128)) for off in (0, -aside, aside))
+        got = [np.fft.rfft(_windows(take[:, ch], at + lag + off, before, before + after)[:, 0], size) for off in (0, -aside, aside)]
+        at_hits, ahead, behind = ((np.conj(ref) * x) @ member.astype(np.complex128) for x in got)
+        held = (np.abs(got[0]) ** 2) @ member                                             # (hits, bands): what the take has there
         for b in range(len(HEARD_BANDS)):
             if not own[:, b].any():
                 continue
@@ -1266,9 +1277,14 @@ def _passed_on(take: np.ndarray, drums: np.ndarray, at: np.ndarray, rate: int) -
             if abs(turns.sum()) ** 2 / len(turns) < HEARD_CHANCE:
                 continue
             strength, *other = (np.median(x.real) ** 2 + np.median(x.imag) ** 2 for x in (each, *beside))
+            # no more than the take holds at its quieter hits: where the take's own sound is far louder, the middle answer is too high
+            strength = min(strength, np.percentile(held[lives, b] / own[lives, b], 20))
             if strength > 2 * max(other):                          # what is as strong a little before or after is not the hit
                 out[ch, b] = strength
-    return out, lag
+                turned = (np.median(each.real) + 1j * np.median(each.imag)).conjugate()
+                every = at_hits[:, b] / (own[:, b] + 1e-20)
+                holds[:, b] |= (every * turned).real >= 0.5 * strength                   # this very hit shows the drums' turn
+    return out, holds, lag
 
 
 def old_heard(raw_take: np.ndarray, raw_drums: np.ndarray, in_mix: np.ndarray, mix: np.ndarray | None = None, tracks: np.ndarray | None = None, *,
@@ -1279,8 +1295,8 @@ def old_heard(raw_take: np.ndarray, raw_drums: np.ndarray, in_mix: np.ndarray, m
     that take as it plays; ``mix``: the finished mix over the same frames (left out: the take alone); ``tracks``: the sum of all
     tracks over them, which tells what the master did to the level. ``stretch``: played seconds per song second.
 
-    At each hit of the drum part the leftover is compared with everything else in the mix, in the third octaves the hit lives in
-    (within 10 dB of its strongest). ``{"state": "ok" | "unsure" | "fault" | "not read", "read", "over", "worst_db", "first_s",
+    At each hit of the drum part the leftover is compared with everything else in the mix, over the third octaves the hit lives in
+    (within 10 dB of its strongest) taken together. ``{"state": "ok" | "unsure" | "fault" | "not read", "read", "over", "worst_db", "first_s",
     "at"}``: hits read; hits from ``HEARD_REFUSE_DB`` on; the loudest against the rest; where the first refusing run or else the
     loudest hit is, in seconds of ``in_mix``; the places of the hits that are over."""
     none = {"read": 0, "over": 0, "worst_db": None, "first_s": None, "at": []}
@@ -1291,24 +1307,28 @@ def old_heard(raw_take: np.ndarray, raw_drums: np.ndarray, in_mix: np.ndarray, m
         return {"state": OK, **none}
     if len(strikes) < 4:
         return {"state": "not read", **none}
-    strength, lag = _passed_on(take.astype(np.float64), np.asarray(raw_drums, np.float64), strikes, rate)
+    strength, holds, lag = _passed_on(take.astype(np.float64), np.asarray(raw_drums, np.float64), strikes, rate)
     drum = _in_bands(raw_drums, strikes, rate)
     there = _in_bands(take, strikes + lag, rate)
     share = np.minimum(strength.mean(axis=0) * drum / (there + 1e-20), 1.0)                # of the take, at this hit and band
     at = (strikes * stretch).astype(int)
     playing = _in_bands(in_mix, at + int(lag * stretch), rate)
     whole = playing if mix is None else _in_bands(mix, at + int(lag * stretch), rate)
-    gain = np.ones(len(at))
-    if mix is not None and tracks is not None:                                           # the master's gain, half a second around
-        half = int(0.5 * rate)
-        for i, x in enumerate(at):
-            a, b = max(x - half, 0), x + half
-            gain[i] = (np.mean(np.square(mix[a:b], dtype=np.float64)) + 1e-20) / (np.mean(np.square(tracks[a:b], dtype=np.float64)) + 1e-20)
-    left = share * playing * gain[:, None]
+    gain = np.ones_like(playing)
+    if mix is not None and tracks is not None:                # what buses and master did to each band, half a second around
+        every = _in_bands(tracks, at + int(lag * stretch), rate)
+        each = np.minimum((whole + 1e-20) / (every + 1e-20), 10.0)
+        seconds_at = at / rate
+        gain = np.stack([np.median(each[np.abs(seconds_at - x) <= 0.5], axis=0) for x in seconds_at])
+    left = np.where(holds, np.minimum(share * playing * gain, whole), 0.0)
     rest = np.maximum(whole - left, 0.01 * whole) + 1e-20
-    margin = np.where(left > 10 ** (HEARD_FLOOR_DB / 10), 10 * np.log10(left / rest + 1e-20), -200.0)
+    away = np.subtract.outer(np.arange(len(HEARD_BANDS)), np.arange(len(HEARD_BANDS)))            # bands above (+) the one hiding
+    down = np.where(away > 0, HEARD_SPREAD_DB[0], HEARD_SPREAD_DB[1]) * np.abs(away)
+    hiding = (rest[:, None, :] * 10 ** (-down / 10)[None]).max(axis=2)
+    heard = HEARD_FULL_SPL + 10 * np.log10(left + 1e-30) > _quiet_db(HEARD_BANDS)
     lives = drum >= 0.1 * drum.max(axis=1, keepdims=True)
-    margin = np.where(lives, margin, -200.0).max(axis=1)
+    of_it = (np.where(lives & heard, left, 0.0)).sum(axis=1)
+    margin = np.where(of_it > 0, 10 * np.log10(of_it / np.where(lives, hiding, 0.0).sum(axis=1) + 1e-30), -200.0)
     over = np.flatnonzero(margin >= HEARD_REFUSE_DB)
     seconds = at / rate
     run = next((seconds[i] for i, k in zip(over, over[HEARD_HITS - 1:]) if seconds[k] - seconds[i] <= HEARD_BARS * bar_s), None)
@@ -1384,8 +1404,8 @@ def _old_drums_takes(r: _Remix) -> Line:
         return Line(name, FAULT, direct[0], f"The track {direct[1]!r} plays the song's own drums, first heard in bar {direct[0]}: the drums must all be new.")
     if none := _no_old_takes(r, name):
         return none
-    how = (f"at each hit of the song's drum part, in the third octaves the hit lives in and 20 ms around it, what is left of it in the take against everything "
-           f"else in the finished mix; refused from {-HEARD_REFUSE_DB:g} dB under it when {HEARD_HITS} hits within {HEARD_BARS} bars do so, a remark from "
+    how = (f"at each hit of the song's drum part, over the third octaves the hit lives in and 20 ms around it, what is left of it in the take against everything "
+           f"else in the finished mix (a loud band also hiding beside it); refused from {-HEARD_REFUSE_DB:g} dB under it when {HEARD_HITS} hits within {HEARD_BARS} bars do so, a remark from "
            f"{-HEARD_REMARK_DB:g} dB under. How much is left is reckoned from all hits of a take alike, so a single hit louder than the rest can slip by")
     rows = [x for x in _heard_takes(r) if x[3]["state"] != "not read"]
     if not rows:
