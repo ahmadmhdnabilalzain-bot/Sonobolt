@@ -741,3 +741,32 @@ def test_the_first_mix_gives_a_drop_with_a_hole_the_chord_part_on_the_same_rende
     draft._first_mix(said, song(), score)
     assert renders == [1] and track(score, "chord body")["play"] == added["play"] and seen
     assert [x["tool"] for x in said.choices] == ["chord_body"]
+
+
+def test_the_style_s_rules_read_a_score_that_holds_a_rhythm_track():
+    score = drafted("afro_house")["score"]
+    score["tracks"].append({"name": "saidi layer", "rhythm": "saidi", "play": [{"from": 9, "to": 17}]})
+    assert isinstance(style_rules.faults({**score, "why": "asked"}, song()), list)
+
+
+def test_every_piece_of_the_recording_the_draft_writes_plays_on_the_song_s_grid(monkeypatch):
+    real = draft.forms.plan
+
+    def plan(name, material, length=None, bpm=None, **more):
+        made = real(name, material, length, bpm, **more)
+        drop = next(s for s in made["sections"] if s["kind"] == "drop")
+        drop["voice"] = "hook-lines"
+        drop["takes"] = [{"part": "voice", "take": [11.85, 16], "at": drop["from"] + 1.85},     # the line is trimmed to 12
+                         {"part": "voice", "take": [101.75, 104.5], "at": drop["from"] + 5.75},
+                         {"part": "music", "take": [31.975, 32], "at": drop["from"] + 7.975},  # slivers, off the sixteenths
+                         {"part": "music", "take": [18.952, 19], "at": drop["from"] + 8.952},
+                         {"part": "music", "take": [24, 24.04], "at": drop["from"] + 9}]
+        return made
+
+    monkeypatch.setattr(draft.forms, "plan", plan)
+    score = drafted()["score"]
+    assert playable(score, song()) == []
+    pieces = [(t["name"], p["take"]) for t in score["tracks"] if "part" in t for p in t["play"] if "take" in p]
+    assert all(b - a >= 1 / 16 - 1e-9 for _, (a, b) in pieces)
+    assert all(abs(x * 16 - round(x * 16)) < 1e-6 for t in score["tracks"] if t.get("part") == "music" for p in t["play"]
+               if "take" in p for x in p["take"])                          # the music's edges lie on the song's sixteenths

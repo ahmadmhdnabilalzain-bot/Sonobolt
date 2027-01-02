@@ -78,11 +78,11 @@ def _on_the_one(material, plan: dict) -> None:
         start = first if first < down else max(a, down)
         if onset is not None and onset > a - lead and first - start < lead:      # begun on a word: a breath before it
             start = first - lead
-        at = max(round(s["from"] + start - down, 3), 1)
-        moved = at - sung[0]["at"]
-        sung[0]["take"] = [round(start, 3), b]
-        for t in sung:
-            t["at"] = round(t["at"] + moved, 3) if t is not sung[0] else at
+        at = max(round(s["from"] + start - down, 4), 1)
+        moved = (at - start) - (sung[0]["at"] - a)                 # whole bars: every other take keeps its place in the bar
+        sung[0]["take"], sung[0]["at"] = [round(start, 4), b], at
+        for t in sung[1:]:
+            t["at"] = round(t["at"] + moved, 4)
         end = max(t["at"] + t["take"][1] - t["take"][0] for t in sung)
         if s["to"] - end > 1 and b - down > 0.5:
             again = max(a, down)
@@ -90,6 +90,36 @@ def _on_the_one(material, plan: dict) -> None:
                 last = min(b, again + s["to"] - end)
                 s["takes"].append({**sung[0], "take": [again, round(last, 3)], "at": end + max(again - down, 0)})
                 end += last - down
+
+
+SIXTEENTH = 1 / 16
+
+
+def _on_the_grid(rows: list, singer: bool) -> list:
+    """The pieces of one part of the recording as they can be played: the music's edges lie on the song's sixteenths (the
+    singer's stay, with the breath before a word), a piece shorter than a sixteenth is joined to the one it goes on from or
+    into, else left out, and each stands at the song's own place in the bar."""
+    pieces = []
+    for p in sorted(rows, key=lambda p: p.get("at", p.get("from", 0))):
+        if "take" in p:
+            (a, b), k, at = p["take"], p.get("stretch", 1), p["at"]
+            if not singer:
+                x, y = round(a * 16) * SIXTEENTH, round(b * 16) * SIXTEENTH
+                a, b, at = x, y, at + (x - a) * k
+            p = {**p, "take": [round(a, 4), round(b, 4)], "at": round(round((at - a * k) * 16) * SIXTEENTH + a * k, 4)}
+        pieces.append(p)
+    length = lambda p: (p["take"][1] - p["take"][0]) * p.get("stretch", 1)
+    goes_on = lambda p, q: ("take" in p and "take" in q and p.get("stretch", 1) == q.get("stretch", 1)
+                            and abs(p["take"][1] - q["take"][0]) < 1e-3 and abs(p["at"] + length(p) - q["at"]) < 1e-3)
+    out = []
+    for i, p in enumerate(pieces):
+        if "take" not in p or length(p) >= SIXTEENTH - 1e-9:
+            out.append(p)
+        elif out and goes_on(out[-1], p):
+            out[-1] = {**out[-1], "take": [out[-1]["take"][0], p["take"][1]]}
+        elif i + 1 < len(pieces) and goes_on(p, pieces[i + 1]):
+            pieces[i + 1] = {**pieces[i + 1], "take": [p["take"][0], pieces[i + 1]["take"][1]], "at": p["at"]}
+    return out
 
 
 def _takes(said: _Said, plan: dict) -> tuple[list, list]:
@@ -596,6 +626,9 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
         raise ValueError(f"there is no form {form!r}: {', '.join(forms.names())}") from exc
     said.chose("form", by, f"{form}: {plan['bars']} bars" + "".join(f"; {n}" for n in [why, *plan["notes"]] if n))
     _on_the_one(material, plan)
+    for row in plan["sections"]:                            # before anything reads them: the takes, the doubling, the chords
+        row["takes"] = [t for part in dict.fromkeys(x["part"] for x in row["takes"])
+                        for t in _on_the_grid([x for x in row["takes"] if x["part"] == part], part == "voice")]
     sections = []
     for s in plan["sections"]:
         row = {k: s[k] for k in ("name", "kind", "from", "to", "energy")}
@@ -660,6 +693,10 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     said.chose("borders", "section_turns", ", ".join(f"bar {x['at']:g} {x.get('way') or x.get('means')}" for x in turns["turns"]), names)
     _doubling(said, table, hook_takes, tones["lead"])
     _something_leads(said, material, table, plan, score)
+    for t in said.tracks:                                   # what the builds and the fallback cut, as the form's takes were
+        if "part" in t:
+            t["play"] = _on_the_grid(t["play"], t["part"] == "voice")
+    said.tracks[:] = [t for t in said.tracks if t.get("play")]
     taken = [{**p, "part": t["part"]} for t in said.tracks if "part" in t for p in t["play"] if "take" in p]
     score["chords"] = _chords(said, material, {"bars": plan["bars"], "sections": [{"takes": taken}]})    # the fallback's too
     _pad_under(said, material, table, plan, score["chords"])    # after every take is written, the hook's fallback too

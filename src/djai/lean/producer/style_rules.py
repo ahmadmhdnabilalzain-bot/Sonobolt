@@ -106,6 +106,8 @@ def _part(track: dict, score: dict) -> str | None:
 def _role(track: dict, score: dict) -> str:
     if "role" in track:
         return track["role"]
+    if "rhythm" in track:                   # a hand-drum layer, written out when the studio plays
+        return "percussion"
     part = _part(track, score)
     if part is not None:
         return "voice" if part in VOICE_PARTS else "song"
