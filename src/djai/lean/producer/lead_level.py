@@ -306,14 +306,21 @@ def _sure(material) -> bool:
     return (getattr(material, "figure", None) or {}).get("state") == "sure"
 
 
+def heard_alone(score: dict, tracks: list, name: str, material, drop: dict) -> np.ndarray:
+    """The track ``name`` before the buses, over the drop's bars, with only ``tracks`` playing. Nothing is mastered (the
+    renderer's search for loudness is most of its time and changes no track)."""
+    from .render import Stem, render    # the renderer imports much; only a trial needs it here
+
+    alone = {k: v for k, v in score.items() if k not in ("tracks", "buses", "fx", "master")} | {"tracks": tracks}
+    got = render(alone, material, (drop["from"], drop["to"]),
+                 stem=Stem(frozenset(t["name"] for t in tracks), {"gain_db": 0.0}, False))
+    return got.tracks[name][got.at(drop["from"]):got.at(drop["to"])]
+
+
 def _play_alone(score: dict, track: dict, material, drop: dict) -> np.ndarray:
     """What ``track`` alone sounds like in this drop: rendered without everything else."""
-    from .render import render          # the renderer imports much; only a doubling needs it here
-
-    alone = {k: v for k, v in score.items() if k not in ("tracks", "buses", "fx", "master")} | {"tracks": [
-        {k: v for k, v in track.items() if k != "duck"}]}                                  # no kick there to duck under
-    got = render(alone, material, (drop["from"], drop["to"]))
-    return got.tracks[track["name"]][got.at(drop["from"]):got.at(drop["to"])]
+    return heard_alone(score, [{k: v for k, v in track.items() if k != "duck"}],    # no kick there to duck under
+                       track["name"], material, drop)
 
 
 def lead_level(score: dict, parts: dict, rate: int, drop: dict, material=None, *, play_alone=None) -> dict:
