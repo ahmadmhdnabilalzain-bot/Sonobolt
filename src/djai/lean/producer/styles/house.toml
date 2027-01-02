@@ -832,10 +832,13 @@ balance = {snare = -8, hats = -15}               # our judgement
 bass = {sound = "bass.sub"}
 
 # which kind a song gets when none is asked (styles.propose_variant): each key that holds counts for the kind, each that does
-# not against it; sung_share and tempo refuse by themselves. All our judgement, from the words above and the ears of nobody.
-[variants.piano.when]      # the usual kind: a sung song keeps its lines over the piano, and the task asks for more energy
+# not against it; sung_share and tempo refuse by themselves. The lead's rule of 2 January, as judgement until the owner has
+# heard both: a sung song that is clearly bright or in a major key is piano; a song that is dark (2 to 6 kHz under 5.7 % of
+# the original's power and no major key) AND calm (its energy under 0.36, the middle of six songs) is deep; else piano.
+# A remix lifts a calm song without turning it into another one; the drop's loudness and attack floors hold for deep too.
+[variants.piano.when]      # the usual kind; two keys that both hold for any sung song, so deep wins only with all three of its own
 sung_share = [0.45, 1.0]
-hand_drums = false         # the one house remix we read plays none
+tempo = [40, 240]          # every tempo
 
 [variants.tech.when]       # the voice cut into a short loop: only a song with little singing loses nothing by it
 sung_share = [0.0, 0.45]
@@ -845,5 +848,7 @@ sung_share = [0.45, 1.0]
 maqam = false
 tempo = [100, 112]         # 11 to 24 % under its 124
 
-[variants.deep.when]       # soft and quiet, the other way from "more energy": second choice unless piano is ruled out
+[variants.deep.when]       # "chosen because: dark, calm"
 sung_share = [0.45, 1.0]
+bright = false
+energy = [0.0, 0.36]
