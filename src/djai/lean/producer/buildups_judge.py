@@ -193,9 +193,12 @@ def check_offers(material, out: Path, names: list[str]) -> dict:
 
 def check_remix(material, out: Path, names: list[str]) -> dict:
     """The number that counts: for each style the whole draft remix with no builds, the proposer asked to fill every build
-    section of it, its builds written in, and the finished remix read by every check line and the style rules. The draft's
-    mix engineer is not run."""
-    from . import agent, buildups_fit as fit, checks, draft, render, style_rules      # deferred: slow
+    section of it, its builds written in, and the bars around each build of the finished remix read by every check line and
+    the style rules. The draft's mix engineer is not run. The proposer's verdicts are saved before that reading."""
+    from . import buildups_fit as fit, checks, draft, render, style_rules      # deferred: slow
+
+    def save(rows: dict) -> None:
+        (out / "remix.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
 
     rows = {}
     for style in names:
@@ -213,20 +216,21 @@ def check_remix(material, out: Path, names: list[str]) -> dict:
             offered, left, _ = fit.offers(material, builds[0]["from"], int(line[0]) if line else 1, style=style, bpm=score["bpm"],
                                           voice_line=list(line) if line else None, beat=beats or None, remix=score)
             row["left out"] = dict(left)
-            final = score
+            row["offered"] = [{"kind": one["build"]["kind"], "from": one["build"]["from"], "to": one["build"]["drop_at"],
+                               "fault": one.get("fault"), "said": one["said"]} for one in offered]
+            save(rows)
+            final = fit.prepared(score, material)
             for one in offered:
                 final = fit.spliced(final, one["build"])
-            final = agent.written_out(final, material)
-            lines = checks.check(render.render(final, material, workers=1), final, material)
-            rules = style_rules.faults(final, material)
-            for one in offered:
-                a, drop = one["build"]["from"], one["build"]["drop_at"]
-                found = {"kind": one["build"]["kind"], "from": a, "to": drop, "fault": one.get("fault"), "said": one["said"],
-                         "checks": fit.brought(lines, a, drop), "rules": fit.ruled(rules, a, drop)}
-                row["offered"].append(found)
+            for one, found in zip(offered, row["offered"]):
+                window = fit.around(final["bars"], found["from"], found["to"])
+                part = fit.near(fit.written(final, one["build"]), *window)
+                lines = checks.check(render.render(part, material, bars=window, workers=1), part, material)
+                found["checks"] = fit.brought(lines, found["from"], found["to"])
+                found["rules"] = fit.ruled(style_rules.faults(part, material), found["from"], found["to"])
                 sys.stdout.write(f"{style} {json.dumps(found)}\n")
-            row["faults elsewhere"] = [x.name for x in lines if x.state == "fault"]
-        (out / "remix.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
+                save(rows)
+        save(rows)
         sys.stdout.write(f"{style} done: {len(row['offered'])} of {len(builds)} build sections\n")
         sys.stdout.flush()
     return rows

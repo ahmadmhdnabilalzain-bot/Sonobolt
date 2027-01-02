@@ -409,3 +409,64 @@ def test_a_trial_plays_only_what_sounds_around_the_build():
     assert by["song"]["play"] == [{"take": [21, 33], "at": 53}] and "duck" not in by["duck me"]
     assert [f.get("from", f.get("at")) for f in near["fx"]] == [60] and near["buses"]["drums"]["tracks"] == ["kick"]
     assert near["bars"] == 128 and score["tracks"][1]["name"] == "far"                    # the score given is not changed
+
+
+# ---------------------------------------------------------------- a builds= list on the sketch path
+
+
+def pictures_of(monkeypatch, same=()):
+    """Every trial sounds different from the others, but those of the kinds in ``same``, which all sound alike."""
+    def rendered(score, material, bars=None):
+        kind = next((t["why"].split()[1] for t in score["tracks"] if str(t.get("why", "")).startswith("build@")), "none")
+        seed = 7 if kind in same else sum(map(ord, kind))
+        return SimpleNamespace(mix=np.random.default_rng(seed).standard_normal((44100 * 70, 2)) * 0.1 * (1 if kind in same else seed % 9 + 1),
+                               rate=44100, at=lambda bar: 0)
+
+    studio(monkeypatch, render_=rendered)
+    monkeypatch.setattr(fit, "picture", lambda mono, rate, bpm: np.full((64, 8), 0.0 if mono is None else float(np.abs(mono).mean() * 100)))
+
+
+def test_a_builds_list_is_filled_entry_by_entry_each_at_its_own_length(monkeypatch):
+    studio(monkeypatch)
+    offered, _, _ = fit.offers(a_song(), 17, 5, style="house", voice_line=[17, 19],
+                               builds=[(17, 8, 5, None), (77, 12, 46, None), (125, 12, 46, None)])
+    assert [(o["build"]["from"], o["build"]["drop_at"]) for o in offered] == [(17, 25), (77, 89), (125, 137)]
+    assert len({o["build"]["kind"] for o in offered}) == 3
+    for one in offered:
+        ends = [p["to"] for t in one["build"]["tracks"] for p in t["play"] if "to" in p]
+        assert max(ends) == one["build"]["drop_at"]
+
+
+def test_a_section_under_eight_bars_still_gets_eight_and_a_length_between_gets_the_next(monkeypatch):
+    studio(monkeypatch)
+    offered, _, _ = fit.offers(a_song(), 13, 5, style="house", voice_line=[17, 19], builds=[(13, 4, 5, None), (53, 10, 21, None)])
+    assert [(o["build"]["from"], o["build"]["drop_at"]) for o in offered] == [(9, 17), (51, 63)]
+
+
+def test_a_neighbour_that_sounds_like_the_one_before_is_not_taken(monkeypatch):
+    pictures_of(monkeypatch, same=("hand_drums", "toms"))
+    offered, left, _ = fit.offers(a_song(), 17, 0, style="house", voice_line=[17, 19], builds=[(17, 8, 5, None), (77, 12, 46, None)])
+    kinds = [o["build"]["kind"] for o in offered]
+    assert not set(kinds) >= {"hand_drums", "toms"} and len(kinds) == 2 and not any("fault" in o for o in offered)
+
+
+def test_every_entry_gets_a_build_and_a_named_fault_even_when_nothing_can_be_tried(monkeypatch):
+    def broken(score, material, bars=None):
+        raise render.RenderError("no sound here")
+
+    studio(monkeypatch, render_=broken)
+    offered, _, _ = fit.offers(a_song(), 17, 5, style="house", builds=[(17, 8, 5, None), (77, 12, 46, None)])
+    assert [(o["build"]["from"], o["build"]["drop_at"]) for o in offered] == [(17, 25), (77, 89)]
+    assert all("no sound here" in o["fault"] for o in offered)
+
+
+def test_the_trials_of_one_place_are_capped_so_that_a_call_stays_quick(monkeypatch):
+    tried = []
+
+    def faults(score, material, line=None):
+        tried.append(score)
+        return ["track 'b5 bed' plays too much"]
+
+    studio(monkeypatch, rules=faults)
+    offered, _, _ = fit.offers(a_song(), 17, 5, style="house", voice_line=[17, 19], builds=[(17, 8, 5, None), (77, 12, 46, None)])
+    assert len(offered) == 2 and all(o["fault"] for o in offered) and len(tried) <= 2 * fit.MOST_TRIALS

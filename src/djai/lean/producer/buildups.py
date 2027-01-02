@@ -356,8 +356,9 @@ class _Build:
 
     def swell(self):
         plays = [{**p, "to": min(p["to"], self.end)} for p in self.held("open") if p["from"] < self.end]
-        self.body("swell", _first("strings.section", "pad.warm"), KINDS["swell"], *plays,
-                  moves={"lowpass": [[self.start, 400], [self.end, 14000, "slow"]], "level": [[self.start, -10], [self.end, 1]]})
+        self.body("swell", _first("strings.section", "pad.warm"), KINDS["swell"], *plays,             # width: 2.2 dB lost in mono at 1
+                  moves={"lowpass": [[self.start, 400], [self.end, 14000, "slow"]], "level": [[self.start, -10], [self.end, 1]],
+                         "width": [[self.start, 0.5]]})
 
     def riff(self):
         self.body("riff", _newest("lead.pluck"), KINDS["riff"], {"tune": self.tune, "from": self.start, "to": self.end},
@@ -482,7 +483,7 @@ class _Build:
                 notes = [[*n[:3], min(n[3], 88), n[4]] for n in notes]
                 self.track("riser tone", _newest("lead.pluck"), name, "up the scale, a step each half bar",
                            {"notes": notes, "bars": _clip_bars(b, e), "from": b, "to": e},
-                           moves={"level": [[b, -14], [e, -4]]})
+                           moves={"level": [[b, -14], [e, -4]], "width": [[b, 0.65]]})    # 1.2 dB lost in mono at its own
             elif name == "reverse_hit":
                 self.effect("reverse", name, "swells through the hole into the drop", at=d - 0.25 * self.silent, level=-4)
             elif name == "reverse_voice":
