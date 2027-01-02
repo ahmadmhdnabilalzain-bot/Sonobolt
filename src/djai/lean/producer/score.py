@@ -41,7 +41,8 @@ for something else than it is made for. ``values``: the sound's own parameters. 
 second of two sixteenths comes late, in sixteenths. ``groove`` 0 to 1: how far the hits move to where the song's own drummer
 puts them (0: on the grid). ``nudge_ms`` -30 to 30: the whole track this many milliseconds later (minus: earlier), for a sound
 whose front is slow or a part that should lay back. ``sends``: dB into "room", "hall" and "echo"; left out, the track gets the
-style's usual sends for its role, written, these instead ({} is none).
+style's usual sends for its role, written, these instead ({} is none). ``send_width``: {"room"|"hall"|"echo": 0 to 1.5}, how
+wide what this track sends there comes back (1, or left out: as the room, hall or echo makes it; 0: in the middle).
 
 * ``duck``: left out, the track gets the style's usual duck of its role under the kick; ``{}`` is none. Written, this track goes down under every hit of another (``by``) that is not a ghost (velocity 0.4 and up), by ``depth_db``,
   and is back after ``beats``. ``curve``: "pump" (down at once,
@@ -122,7 +123,7 @@ STEPS, BAR_OF = 16, (16, 12, 24, 32)        # characters a pattern bar may have
 CURVES, BELOW = ("pump", "soft", "gate"), (40, 500)
 KEYS = {"the score": "style variant bpm bars key cents sections chords chops tracks buses fx master",
         "a section": "name kind from to energy level", "a chop": "part from beats root", "the master": "lufs clip_db", "a bus": "tracks strip level moves",
-        "a track": "name sound part role level pan swing groove nudge_ms values sends duck choke strip fx moves play",
+        "a track": "name sound part role level pan swing groove nudge_ms values sends send_width duck choke strip fx moves play",
         "a duck": "by depth_db beats curve below", "an fx": "kind from to at but level",
         "a pattern": "pattern from to", "a clip of hits": "hits bars from to", "a clip of notes": "notes bars from to",
         "a tune": "tune octave simple from to", "a take": "take at stretch pitch gain fade fit",
@@ -439,6 +440,9 @@ def _track(track: dict, names: list[str], score: dict, bars: int, song: dict | N
             out.append("duck needs depth_db 0 to 40 and beats 0.05 to 4")
     if bad := [k for k, v in (track.get("sends") or {}).items() if k not in ("room", "hall", "echo") or not _number(v, -60, 6)]:
         out.append(f"sends {bad}: room, hall and echo, -60 to 6 dB")
+    widths = track.get("send_width") or {}
+    if not isinstance(widths, dict) or any(k not in ("room", "hall", "echo") or not _number(v, 0, 1.5) for k, v in widths.items()):
+        out.append("send_width: room, hall and echo, 0 to 1.5")
     for play in track.get("play") or []:
         out += _play(play, track, sound, bars, song)
     return out + _moves(track.get("moves") or {}, bars, sound)
