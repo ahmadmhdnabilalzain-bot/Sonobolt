@@ -60,6 +60,10 @@ def _lifts(step: dict) -> list:
     return found
 
 
+def _lifts_any(strip: list) -> bool:
+    return any(_lifts(step) for step in strip)
+
+
 def hold_s(strip: list, sung: np.ndarray) -> list:
     """``strip`` with its lifts of the top held to what the s sounds bear: a de-esser after the last of them, and the
     lifts halved (three times at most) until the s sounds of ``sung``, the singer's own takes, end no more than
@@ -84,17 +88,38 @@ def hold_s(strip: list, sung: np.ndarray) -> list:
     return out
 
 
+def _usual(track: dict, score: dict) -> list:
+    """The strip the renderer gives a singer's track that writes none (the style's finish, else the role's usual chain),
+    in the score's notation."""
+    from types import SimpleNamespace
+
+    from . import render                                   # deferred: the renderer is not needed to sing one take
+
+    job = SimpleNamespace(role=track.get("role") or "voice", part=track["part"], clock=SimpleNamespace(bpm=score["bpm"]))
+    return [{"kind": kind, **settings} for kind, settings in render._channel(track, job, score.get("style"), {})]
+
+
 def held_s(score: dict, material) -> tuple[dict, list[str]]:
-    """The score with every singer's track held by ``hold_s`` (read on its first takes), and what was changed, in words."""
+    """The score with every singer's track held by ``hold_s`` (read on its first takes), and what was changed, in words.
+    A track with no strip of its own is read through the chain the renderer gives it, and gets one written only where
+    that chain raises the s sounds past ``S_MOST_DB``."""
     song, out, notes = getattr(material, "song", None), {**score, "tracks": list(score["tracks"])}, []
     for k, track in enumerate(out["tracks"]):
         takes = [p["take"] for p in track.get("play") or [] if "take" in p][:8]
-        if song is None or track.get("part") not in voice.VOICES or not track.get("strip") or not takes:
+        if song is None or track.get("part") not in voice.VOICES or not takes:
+            continue
+        written = "strip" in track
+        strip = track["strip"] if written else _usual(track, score)
+        if not _lifts_any(strip):
             continue
         sung = np.concatenate([voice.take(song, track["part"], a, b, song.bpm) for a, b in takes])
-        strip = hold_s(track["strip"], sung)
-        if strip != track["strip"]:
-            out["tracks"][k] = {**track, "strip": strip}
+        if not written:
+            was, now = voice.sibilance(sung), voice.sibilance(devices.run(devices.chain_of(strip), sung))
+            if was is None or now is None or now - was <= S_MOST_DB:
+                continue
+        held = hold_s(strip, sung)
+        if held != strip:
+            out["tracks"][k] = {**track, "strip": held}
             notes.append(f"{track['name']}: its lift of the top is held so that the s sounds stay within +{S_MOST_DB:g} dB of the "
                          "singer's own (a de-esser after the EQ)")
     return out, notes

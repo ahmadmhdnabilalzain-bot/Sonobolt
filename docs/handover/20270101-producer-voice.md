@@ -279,6 +279,15 @@ cover the words between two remix bars.
 sound gets a 3 ms fade, else 12 ms in and 45 ms out. A one-bar piece is offered only with quiet round both cuts
 (`voice.cut_clean`).
 
+The margins are cut from the same stretched audio as the take, so its words sit to the sample where `take` puts them (a
+first version stretched the wider piece afresh and moved them; a test now holds it). A stand-in song or reader gets its
+plain take. Not yet re-read on the takes of the real drafts.
+
+**The s-sound hold** (`voice_chain.held_s`, run by `engineer.improve`) also reads a singer's track that writes no strip,
+through the chain the renderer gives it (the style's finish, else the role's usual one, its de-esser dropped because
+`take` has tamed the s sounds). On made audio that chain's compression raised the s sounds 5.7 dB against the vowels;
+held, about 0. A strip is written only where the rise passes 5 dB. Not re-measured on a song.
+
 **Five released remixes** (the lead ran it on the lead's own machine, split by our splitter): lines 0.24 to 0.89 over the
 rest, stretches' middle 0.43 to 0.63; s sounds up to 7 dB over the song's and to +1.1 against the vowels; no dead edge.
 The limits above come from these: few files, one splitter, limits and not laws.
