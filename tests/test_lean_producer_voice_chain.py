@@ -134,3 +134,32 @@ def test_a_singer_with_no_written_strip_is_held_through_the_chain_the_renderer_g
     assert "strip" not in score["tracks"][0]                                            # the given score is not touched
     monkeypatch.setattr(voice_chain, "S_MOST_DB", 10.0)                                 # a rise that is borne: no strip written
     assert voice_chain.held_s(score, material) == (score, [])
+
+
+def test_a_record_with_sharp_s_sounds_is_brought_down_to_what_releases_hold(monkeypatch):
+    from types import SimpleNamespace
+
+    from scipy.signal import butter, sosfiltfilt
+
+    rate = 44100
+    t = np.arange(rate) / rate
+    vowel = 0.2 * np.sin(2 * np.pi * 220 * t) + 0.1 * np.sin(2 * np.pi * 660 * t)
+    hiss = sosfiltfilt(butter(4, [5500, 8500], "bandpass", fs=rate, output="sos"), np.random.default_rng(0).standard_normal(rate // 4))
+
+    def sung(level):
+        mono = np.concatenate((vowel, level * hiss, vowel, level * hiss, vowel))
+        return np.stack((mono, mono), 1).astype(np.float32)
+
+    material = SimpleNamespace(song=SimpleNamespace(bpm=124.0))
+    score = {"bpm": 124, "style": "house",
+             "tracks": [{"name": "vox", "part": "voice", "play": [{"take": [n, n + 1], "at": n} for n in range(1, 12)]}]}
+    # only the eleventh take is sharp: every take is read, not the first few
+    monkeypatch.setattr(voice, "take", lambda song, part, a, b, bpm, *more, **named: sung(0.5 if a == 11 else 0.02))
+    monkeypatch.setattr(voice_chain, "S_MOST_DB", 40.0)                          # the rise is not what is read here
+    held, notes = voice_chain.held_s(score, material)
+    strip = held["tracks"][0]["strip"]
+    assert voice.sibilance(devices.run(devices.chain_of(strip), sung(0.5))) <= 1.5 and notes
+    kinds = [step["kind"] for step in strip]
+    assert "deesser" in kinds and ("reverb" not in kinds or kinds.index("deesser") < kinds.index("reverb"))
+    monkeypatch.setattr(voice, "take", lambda *a, **k: sung(0.02))               # soft s sounds: left alone
+    assert voice_chain.held_s(score, material) == (score, [])

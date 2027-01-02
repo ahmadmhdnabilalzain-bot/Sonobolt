@@ -99,29 +99,49 @@ def _usual(track: dict, score: dict) -> list:
     return [{"kind": kind, **settings} for kind, settings in render._channel(track, job, score.get("style"), {})]
 
 
+def tame_s(strip: list, takes: list) -> list:
+    """``strip`` with a de-esser more (two at most) for as long as the s sounds of one of ``takes`` still stand over what
+    releases hold against the vowels (``voice_out.S_OVER``), however sharp the record itself is. Before the room."""
+    from .voice_out import S_OVER                            # deferred: voice_out reads this chain
+
+    for _ in range(2):
+        got = [devices.run(devices.chain_of(strip), x) for x in takes]
+        whole = voice._blocks(np.concatenate(got).mean(axis=1), voice._s(0.01))
+        loud = float(np.percentile(whole[whole > 1e-5], 95)) if (whole > 1e-5).any() else 1.0
+        over = [v for y in got if (v := voice.sibilance(y, loud)) is not None]
+        if not over or max(over) <= S_OVER:
+            break
+        room = next((k for k, step in enumerate(strip) if step["kind"] == "reverb"), len(strip))
+        strip = strip[:room] + [{"kind": "deesser", "hz": 5000, "threshold_db": -9, "range_db": 7}] + strip[room:]
+    return strip
+
+
 def held_s(score: dict, material) -> tuple[dict, list[str]]:
-    """The score with every singer's track held by ``hold_s`` (read on its first takes), and what was changed, in words.
-    A track with no strip of its own is read through the chain the renderer gives it, and gets one written only where
-    that chain raises the s sounds past ``S_MOST_DB``."""
+    """The score with every singer's track held by ``hold_s`` and ``tame_s`` (read on each of its takes), and what was
+    changed, in words. A track with no strip of its own is read through the chain the renderer gives it, and gets one
+    written only where something is held."""
     song, out, notes = getattr(material, "song", None), {**score, "tracks": list(score["tracks"])}, []
     for k, track in enumerate(out["tracks"]):
-        takes = [p["take"] for p in track.get("play") or [] if "take" in p][:8]
-        if song is None or track.get("part") not in voice.VOICES or not takes:
+        places = list(dict.fromkeys(tuple(p["take"]) for p in track.get("play") or [] if "take" in p))
+        if song is None or track.get("part") not in voice.VOICES or not places:
             continue
         written = "strip" in track
         strip = track["strip"] if written else _usual(track, score)
-        if not _lifts_any(strip):
-            continue
-        sung = np.concatenate([voice.take(song, track["part"], a, b, song.bpm) for a, b in takes])
-        if not written:
+        takes = [voice.take(song, track["part"], a, b, song.bpm) for a, b in places]
+        held, said = strip, []
+        if _lifts_any(strip):
+            sung = np.concatenate(takes)
             was, now = voice.sibilance(sung), voice.sibilance(devices.run(devices.chain_of(strip), sung))
-            if was is None or now is None or now - was <= S_MOST_DB:
-                continue
-        held = hold_s(strip, sung)
-        if held != strip:
-            out["tracks"][k] = {**track, "strip": held}
-            notes.append(f"{track['name']}: its lift of the top is held so that the s sounds stay within +{S_MOST_DB:g} dB of the "
-                         "singer's own (a de-esser after the EQ)")
+            if written or (was is not None and now is not None and now - was > S_MOST_DB):
+                held = hold_s(strip, sung)
+            if held != strip:
+                said.append(f"its lift of the top is held so that the s sounds stay within +{S_MOST_DB:g} dB of the singer's own")
+        tamed = tame_s(held, takes)
+        if tamed != held:
+            said.append("its s sounds stood over what releases hold, on this record: a de-esser more")
+        if tamed != strip:
+            out["tracks"][k] = {**track, "strip": tamed}
+            notes += [f"{track['name']}: {one}" for one in said]
     return out, notes
 
 
