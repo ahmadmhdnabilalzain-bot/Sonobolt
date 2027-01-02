@@ -487,6 +487,51 @@ def test_a_part_whose_drums_cannot_be_read_keeps_its_lines():
     assert by == 0 and moved is song
 
 
+def beside_the_lines(at, rate=44100, bpm=120.0, first=1.0, bars=24):
+    """A part with lines from ``first`` on and on every beat the sounds of ``at``: ``(s after the line, Hz, gain)``."""
+    lines = first + 60.0 / bpm * np.arange(4 * bars)
+    x = np.zeros(int((lines[-1] + 1.0) * rate), np.float32)
+    n = int(0.05 * rate)
+    for line in lines:
+        for late, hz, gain in at:
+            a = int(round((line + late) * rate))
+            piece = (gain * np.sin(2 * np.pi * hz * np.arange(n) / rate) * np.hanning(n)).astype(np.float32)
+            x[a : a + n] += piece[: len(x) - a]
+    return Built(stereo(x), {"drums": stereo(x), "bass": stereo(np.zeros_like(x))}, bpm, int(first * rate), bars, rate,
+                 {"source_s": list(100 + lines - first)})
+
+
+def test_a_line_is_moved_though_the_reader_cannot_read_it_there():
+    """A second sound 73 ms after every beat lies outside what the reader looks at on the old line and inside it on the moved one,
+    where it then reads nothing (71, bar 103). Moving a line moves no sound: what was read on the old line, less the move, is the answer."""
+    song = beside_the_lines([(at, hz, gain * loud) for at, loud in ((0.012, 1.0), (0.073, 0.93)) for hz, gain in ((60.0, 1.0), (800.0, 0.4), (5000.0, 0.5))])
+    assert two_tempo._read_line(song.stems["drums"], song.beat0 + int(0.012 * 44100), song.bpm, 44100) is None     # the case itself
+    _, by, what = two_tempo.on_the_kick(song)
+    assert what == "kick" and by == pytest.approx(0.012, abs=0.004)
+
+
+def test_a_late_low_end_beside_hats_on_the_line_moves_nothing():
+    song = beside_the_lines([(0.030, 60.0, 1.0), (0.0, 5000.0, 0.5)])
+    moved, by, _ = two_tempo.on_the_kick(song)
+    assert by == 0 and moved is song
+
+
+def test_only_the_part_whose_line_lies_early_in_every_band_is_moved():
+    def second_early(mix, stems, beats_s, downs_s, rate, **kwargs):             # the part at 150 is mapped with its lines 16 ms early
+        song = straight(mix, stems, beats_s, downs_s, rate, **kwargs)
+        if round(song.bpm) == 150:                       # the made map's own bar line already lies 9 ms after this part's hits
+            song.beat0 -= int(0.025 * rate)
+            song.report["source_s"] = [s - 0.025 for s in song.report["source_s"]]
+        return song
+
+    beats, downs = beat_times((24, 120.0), (24, 150.0))
+    x = stereo(played(beats + 0.05))
+    song = two_tempo.make(second_early, x, {"drums": x}, beats[:-1] + 0.05, downs[:-1] + 0.05, RATE,
+                          heard(beats + 0.05, downs + 0.05))
+    first, second = song.report["lines_moved_ms"]
+    assert first == 0 and second == pytest.approx(16, abs=4)
+
+
 def test_where_the_cap_bites_the_whole_figure_is_written():
     """A part whose kick lies further off than the lines may go is not clean, and the report says by how much."""
     moved, by, _ = two_tempo.on_the_kick(straight_song(kick_late=0.055))
