@@ -1088,3 +1088,22 @@ def test_a_mix_that_came_in_under_the_attack_floor_loses_nothing_more():
     assert renderer.levels._least_attack(7.4) == renderer.levels.LEAST_ATTACK_DB == 5.0
     assert renderer.levels._least_attack(5.0) == 5.0
     assert renderer.levels._least_attack(3.2) == 3.2
+
+
+def test_the_masters_own_attack_floor_takes_nothing_from_a_mix_that_came_in_under_it():
+    """The lead's decision (DJAI-713), in the master as in the section rounds: the lower of 5 dB and what went in."""
+    from djai.lean.producer import devices_master as dm
+
+    rate = 44100                                                   # the gate's kick finder reads at this rate
+    t = np.arange(int(0.12 * rate)) / rate
+    thump = (np.sin(2 * np.pi * 60 * t) * np.exp(-t / 0.04))[:, None]
+
+    def mix(strength):
+        x = np.random.default_rng(2).standard_normal((rate * 12, 2)) * 0.02
+        for k in range(0, len(x) - len(t), rate // 2):
+            x[k:k + len(t)] += strength * thump
+        return x / np.abs(x).max()
+
+    soft, hard = (dm._Hits(mix(strength), 18.0, 9.0, 5.0, rate) for strength in (0.03, 1.0))
+    assert 0 < soft.before < 5.0 and soft.attack_floor == soft.before
+    assert hard.before > 5.0 and hard.attack_floor == 5.0
