@@ -30,6 +30,7 @@ IDLE_DB = 1.5                        # the limiter taking less than this is not 
 USUAL_BUS = {"drums": ("drums", "drums.parallel"), "music": ("music",), "voice": ("voice",)}
 ROOM_DB = 1.5                        # peak over average to spare before a bus is clipped for loudness
 BUILD_MOST_DB = 1.5                  # the most a build is lowered for the step into its drop
+SIDE_STEP_DB, SIDE_MOST_DB, SIDE_Q = 6.0, -24.0, 4.32     # a third octave's sides: a step, the most, its width as a bell
 BASS_REST_HZ, BASS_OUT_HZ = 10.0, 180.0     # the high-pass move: at rest, and over the bar before a drop
 SOFTEN_STEP_DB, SOFTEN_MOST_DB = 4.0, 16.0   # a spiky drum track's peaks, softened a step a round
 SOFTEN_ATTACK_LOST_DB = 1.0          # its own hits may lose this much attack, no more
@@ -302,6 +303,7 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
             for name in _top(worst, "voice band", roles, standards.GROUPS["other"]):
                 add(("room", name), f, f"{name}: -2 dB at 2500 Hz (room for the singer)",
                     lambda s, n=name: _bell(s, n, roles[n], 2500, -2.0))
+    _mono_move(score, faults, got, add)
     _density_move(score, faults, got, add)
     _soften_move(score, faults, got, add)
     _bass_out_move(score, faults, got, add)
@@ -336,6 +338,35 @@ def _density_move(score: dict, faults: list, got: dict, add) -> None:
             _device(s, n, got["roles"][n], "clip").update(relative=True, ceiling_db=CLIP_FIRST, knee_db=2.0)
 
     add("density", tight[0], f"{' and '.join(names)}: peaks clipped {-CLIP_FIRST:g} dB (the limiter was over its cap)", change)
+
+
+def _mono_move(score: dict, faults: list, got: dict, add) -> None:
+    """A third octave that loses more than 1 dB in mono: the track that puts most side into it is narrowed in that third
+    alone, a step deeper every round while it still loses. A loss no track holds (returns, buses) is left to be said."""
+    passages = {p["name"]: p for p in got["passages"]}
+    for f in faults:
+        if f["id"] != "third_mono_loss":
+            continue
+        tracks = passages[f["where"]]["tracks"]
+        for centre, lost in f["lost"]:
+            k = passage.CENTRES.index(centre)
+            side = {n: t["side thirds"][k] for n, t in tracks.items() if got["roles"][n] != "voice" and t["side thirds"][k] > 0}
+            for name in sorted(side, key=side.get, reverse=True):
+                if side[name] < SHARE * sum(side.values()):
+                    break
+                hz = float(round(centre))
+                depth = next((b[1] for d in _track(score, name).get("strip") or [] if d.get("why") == MARK and d["kind"] == "midside"
+                              for b in d.get("side_bands", []) if b[0] == hz), 0.0)
+                if depth <= SIDE_MOST_DB:
+                    continue
+
+                def change(s, n=name, h=hz, db=max(depth - SIDE_STEP_DB, SIDE_MOST_DB)):
+                    step = _device(s, n, got["roles"][n], "midside")
+                    step["side_bands"] = [*(b for b in step.get("side_bands", []) if b[0] != h), [h, db, SIDE_Q]]
+
+                add(("mono third", name, round(centre)), f, f"{name}: its sides {max(depth - SIDE_STEP_DB, SIDE_MOST_DB):+g} dB at "
+                    f"{round(centre)} Hz alone ({f['where']} lost {-lost:g} dB there in mono)", change)
+                break
 
 
 def _apply_lead(score: dict, answer: dict) -> None:

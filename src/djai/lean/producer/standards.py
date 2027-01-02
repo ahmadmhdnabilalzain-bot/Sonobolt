@@ -123,7 +123,8 @@ def _track_bands(x: np.ndarray, rate: int) -> dict:
     return {"thirds": passage.thirds(hz, power, 1.0), **{name: passage.band(hz, power, a, b) for name, (a, b) in REGIONS.items()},
             "sub": passage.band(hz, power, 10, 45), "low": passage.band(hz, power, 40, 140),
             "voice band": passage.band(hz, power, 1000, 4000), "over lead": passage.band(hz, power, LEAD_OVER_HZ, 20000), "air": passage.band(hz, power, 5700, 20000),
-            "low side": passage.band(hz, side, 20, passage.LOW_HZ), "side": float(side.sum()), "square": _square(x)}
+            "low side": passage.band(hz, side, 20, passage.LOW_HZ), "side": float(side.sum()), "square": _square(x),
+            "side thirds": [passage.band(hz, side, c * 2 ** (-1 / 6), c * 2 ** (1 / 6)) for c in passage.CENTRES]}
 
 
 def measure(score: dict, rendered) -> dict:
@@ -287,6 +288,13 @@ def judge(score: dict, got: dict) -> list[dict]:
                 if other > 0:
                     hold("leader_loudest", where, passage.db(parts[who]) - passage.db(other), leader=who,
                          rival=max((part for part in parts if part != who), key=lambda part: parts[part]))
+    for p in got["passages"]:
+        if p["kind"] in ("drop", "build"):
+            lost = [(v, c) for c, v in zip(passage.CENTRES, p["mix"].get("mono_thirds_db") or []) if v is not None]
+            if lost:
+                worst, centre = min(lost)
+                low = standard("third_mono_loss")["low"]
+                hold("third_mono_loss", p["name"], worst, hz=round(centre), lost=[(c, v) for v, c in lost if v < low])
     for build, drop in zip(got["passages"], got["passages"][1:]):
         if build["kind"] == "build" and drop["kind"] == "drop":
             hold("drop_over_build", drop["name"], drop["lufs"] - build["lufs"])
@@ -331,6 +339,8 @@ def penalty(faults: list[dict]) -> float:
 
 def line(f: dict) -> str:
     what = f"{f['region']} at {f['hz']} Hz" if f["id"] == "tone" else standard(f["id"])["what"]
+    if f["id"] == "third_mono_loss":
+        what += f" ({f['hz']} Hz)"
     allowed = " to ".join(f"{v:g}" for v in (f["low"], f["high"]) if v is not None)
     if f["low"] is None:
         allowed = f"at most {f['high']:g}"
