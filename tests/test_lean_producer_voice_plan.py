@@ -110,3 +110,21 @@ def test_the_chorus_is_sung_on_a_drop_and_a_form_is_told_which_lines_go():
     assert len(few["lines"]) == 3 and few["share"] >= voice_plan.KEEP and few["bars"] < every["bars"]
     none = voice_plan.choose(m, 1, 124)
     assert none["share"] >= voice_plan.KEEP and none["bars"] > 1                 # never under the owner's share
+
+
+def test_lines_of_a_section_are_brought_within_three_db_and_a_too_weak_line_does_not_lead():
+    assert voice_plan._gain(-20, -20) == 0 and voice_plan._gain(-9, -20) == -9.5 and voice_plan._gain(-24, -20) == 2.5
+    assert voice_plan._gain(-40, -20) == voice_plan.UP_DB                                # never more than 6 dB up
+    notes = [(2 + 2 * k, 1 + 2 * i, 1.9, hz) for k, name in enumerate("abcd") for i, hz in enumerate(TUNES[name])]
+    s = song(bpm=120, bars=12, notes=notes)
+    x = s.audio["vocals"]
+    for name, factor, bar in (("loud", 2.0, 4), ("weak", 0.08, 8)):
+        x[int(s.at(bar)):int(s.at(bar + 2))] *= factor
+    s.audio["mix"] = s.audio["instrumental"] + x if "instrumental" in s.audio else x
+    lines = voice_plan.song_lines(s)
+    assert len(lines) == 4 and [r["no"] for r in voice_plan._leads(lines)] == [1, 2, 3]
+    takes = voice_plan._level_takes(s, [{"take": [lines[0]["from"], lines[2]["to"]], "at": 9 + lines[0]["from"] - 2}], lines)
+    levels = [voice_plan._level(s, *t["take"]) + t.get("gain", 0) for t in takes]
+    assert len(takes) > 1 and max(levels) - min(levels) <= voice_plan.SPREAD_DB + 0.2
+    assert all(abs((t["at"] - t["take"][0]) - (takes[0]["at"] - takes[0]["take"][0])) < 0.002 for t in takes)   # its place in the bar
+
