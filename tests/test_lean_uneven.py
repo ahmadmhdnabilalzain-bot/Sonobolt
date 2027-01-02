@@ -60,7 +60,7 @@ def test_a_slow_honest_drift_that_the_map_straightens_is_no_fault():
     assert (found["verdict"], found["off"]) == ("ok", []), found
 
 
-@pytest.mark.parametrize("by, verdict", [(0.025, "not known"), (0.002, "ok")])
+@pytest.mark.parametrize("by, verdict", [(0.025, "not known"), (0.007, "ok"), (0.002, "ok")])
 def test_a_players_loose_line_carried_through_is_no_fault(by, verdict):
     loose = np.random.default_rng(3).uniform(-by, by, BASE.shape)
     found = read(BASE + loose, GRID + loose)

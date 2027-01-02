@@ -18,8 +18,11 @@ Rule, written before the real songs were read with it:
   where nothing was moved.
 * A bar in no even window, and a bar with fewer than ``STRUCK`` struck beats, is "not known", never a fault.
 
-``EVEN_S``: two readings of one hit differ by 1 to 2 ms at the median on eight real songs, so the reading's own noise
-is well inside it. Limits: bars without struck hits; a bend slower than the long window (that is the drift line's).
+``EVEN_S``: 15 ms, decided on 2 January 2027 before song 114 was read. At 5 ms eight built songs had 0 to 55 % of their
+bars judged; at 15 ms about three times as many bars where it was low, and still no fault. A looser limit cannot make a
+false fault (the file must still be ``OVER`` of a beat worse than the recording). Limits: where the playing itself is
+loose, moves smaller than about ``EVEN_S``; bars without struck hits; a bend slower than the long window (that is the
+drift line's).
 """
 from __future__ import annotations
 
@@ -31,7 +34,7 @@ NEAR = 0.125               # beats from the mapped beat within which a hit is th
 STRUCK = 3                 # struck beats a bar needs to be judged
 OVER = 0.025               # of a beat: 11.5 ms at 130 BPM
 WINDOWS = (3, 8)           # bars to a straight line: inside three bars a step handed back over five is only another tempo
-EVEN_S = 0.005             # the recording's worst hit this near its line: even there
+EVEN_S = 0.015             # the recording's worst hit this near its line: even there
 SEARCH_S = 0.15
 BEFORE_S, AFTER_S = 0.03, 0.08        # the rise of the recording's hit that is matched
 MATCH = 0.5                           # correlation below which the hit was not found in the file
