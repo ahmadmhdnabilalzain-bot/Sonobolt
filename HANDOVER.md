@@ -173,11 +173,11 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 
 ## Latest results
 
-**2 Jan 2027, 09:32 UTC.** Store numbers. Night shift (DJAI-718): work goes on without a stop, this note is renewed every hour and replaces the night's earlier ones (00:25 to 08:32; see the file's history). Newest notes lie on `claude/confident-hypatia-lckt61` only, so that no note takes a place in the test queue.
+**2 Jan 2027, 10:00 UTC.** Store numbers. The owner is awake again, so the hourly renewal of the night (DJAI-718) ends with this note; it replaces the night's earlier ones (00:25 to 09:32; see the file's history). Newest notes lie on `claude/confident-hypatia-lckt61` only, so that no note takes a place in the test queue.
 
 *On `main`* (`db9a57ac`)
 - **Finished** (green on `main`, long suite included): the producer's second part (#530), third part (#533), the kick check (#531, green at 09:04), #526.
-- **The producer's fourth part** ([#535](https://github.com/ahmadmhdnabilalzain-bot/Sonobolt/pull/535)) is merged since 08:32; its long suite (run 53272702662) started at about 09:05. Finished only when that is green.
+- **Finished too: the producer's fourth part** ([#535](https://github.com/ahmadmhdnabilalzain-bot/Sonobolt/pull/535)): its long suite on `main` (run 53272702662) ended green at 09:56.
 - GitHub gives us about four test machines at a time, so every branch is pushed as rarely as possible.
 
 *Intro repairs: one joined head, #528 (draft, still the old `04443626` on GitHub; the next push is the last)*
@@ -198,7 +198,10 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 - **For the final run:** the account lets 30 sessions run at once, so finished helpers must be closed first; all ten machines must be opened in the environment "Sonobolt" (listening key, DJAI-682, at most US$0.05 a song); 73 takes about four hours.
 
 *Producer (everything measured, nobody has listened)*
-- **Part five was closed at 09:15** with everything in it that has been proven tonight; the quick tests run, the frozen version is pushed at about 09:40 (`claude/producer-train5-20270102`), then it gets the long suite once and its pull request. 66 and 99 are then measured on exactly that version; 66 has been running on its first half since 08:53 as an early warning.
+- **Part five is pushed and has its pull request** ([#536](https://github.com/ahmadmhdnabilalzain-bot/Sonobolt/pull/536), draft, `c5155421`): quick tests 3698 passed, 2 failed, both mended and passed; GitHub's tests are waiting, the long suite runs in a workspace.
+- **66 through the whole chain on the first half of part five (club, tools only, nobody listened): one fault left in the finished file,** the bass too thin in 26 % of the blocks (25 allowed), and its cure is in part five. Loudest eight bars -9.0 LUFS (was -10.8), peak over average 11.0 dB, attack 7.8 to 9.0 dB, build fault gone, steadiness of the beat 0.57 (a remark under 0.60). In the checks of the score: a build with too many layers (cured), old drums heard under the singer in one place (open), one false alarm (cured).
+- **Part six has begun** (`claude/producer-train6-20270102`, `d6b50dad`): the hook from one list only, the main drop led by an instrument where the hook is surely read, no step of the draft left out because the computer is busy. 66 runs on it since 09:59, then 99.
+- **114's cause is proven:** map, mend and stretch are identical on the bars that fail; two corrections of the sound after the stretch wrote the whole error (12.7 of 15.4 ms the first, the rest the second). 69 and 123 never ran either of them, so their bytes stand. The cure runs on 114 now.
 - **Found by rehearsing the delivery page on 66, before any money was spent:**
   - One misread chord was held for 16 bars in a foreign key under two drops. The delivery refused it, rightly; the render and the finished-file check had passed over it. Cured in the draft (in part five). Next: the same key reading stands in the checks too, and the song reader marks a lone foreign chord as unsure.
   - **No instrument plays the song's tune in any of the three drops of 66;** they are carried by the singer's own line in loops. New rule: a remix in which no drop carries the song's tune is refused; one in which only the singer's loops carry it gets a remark; and where the hook is surely read, the main drop has it played by an instrument, the loops answer in the gaps. Goes into part six.

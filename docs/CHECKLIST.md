@@ -776,10 +776,10 @@ Includes track analysis.
 - [x] DJAI-710 Example set 5 (Afro house): tempo, form, tone and parts measured; its figures stand in the producer's standards.
 - [~] DJAI-711 Kick (tuning, click, body), build-ups (8 bars, effects, each different), low bass in every section that has a beat or a singer, mix and master: tools and checks built and measured (parts one to three on `main`, four and five on the way); not heard by anyone yet.
 - [~] DJAI-712 Quality checks against standards and many releases, not one remix; the liked remix's form stored as a form to choose: built, read on 18 drops of seven released remixes and on loud passages of 243 released recordings (mostly pop).
-- [~] DJAI-713 All missing producer parts built, joined, green and on main before the next remix goes to the owner: parts one to three on `main` and green with the long suite, part four merged 2 Jan 08:32 UTC (#535, its long suite on `main` running), part five closed 09:15 UTC and in the tests.
+- [~] DJAI-713 All missing producer parts built, joined, green and on main before the next remix goes to the owner: parts one to four on `main` and green with the long suite (#535: 2 Jan 09:56 UTC), part five in #536, part six begun.
 - [x] DJAI-714 Example set 6 (future rave): tempo, levels, form, tone and parts measured; the style is built from it.
 - [~] DJAI-715 Nothing to download by hand for the owner: request withdrawn; oud, zurna, riq from sources we can fetch ourselves, or named as missing.
 - [ ] DJAI-716 The DJ takes over the producer's tools: plan in `docs/DJ-FROM-PRODUCER.md`; build after the producer is on main and LIWA 1 is delivered.
 - [ ] DJAI-717 Privacy of the public repository: parked by the owner, everything stays as it is until the owner brings it up.
-- [~] DJAI-718 Work through the night without a stop, `HANDOVER.md` brought up to date every hour until the owner is awake.
+- [x] DJAI-718 Work through the night without a stop, `HANDOVER.md` brought up to date every hour until the owner is awake (he wrote again 2 Jan 09:58 UTC; the hourly task is deleted).
 - [ ] DJAI-674 Next version of our splitter: as clean as VirtualDJ's by the owner's ear, and faster; not now, maybe next month, when he says so.
