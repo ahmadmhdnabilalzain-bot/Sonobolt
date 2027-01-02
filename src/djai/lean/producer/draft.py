@@ -28,13 +28,12 @@ from pathlib import Path
 
 import numpy as np
 
-from . import agent, bass_line, buildups_fit, chord_body, drum_sets, engineer, forms, hook_part, kick_choice, lead_level, pattern_tools, render, rhythm_choice, score as scores, short_score, sound_registry, style_rules, styles, tone_sets
+from . import agent, bass_line, buildups_fit, devices_presets, chord_body, drum_sets, engineer, forms, hook_part, kick_choice, lead_level, pattern_tools, render, rhythm_choice, score as scores, short_score, sound_registry, style_rules, styles, tone_sets
 
 BOUND_S = 600.0                   # a draft that has used this long starts no more of what renders
 LATE = "the draft had used 10 minutes: this is left to the style and the engineer's pass"
 PHRASED = "bass.log"              # a style whose bass is a log drum plays its own phrases, not the song's bass line
 LOWEST = 28                       # E1: the lowest note of a phrased bass
-KICK_CLIP = {"kind": "clip", "relative": True, "ceiling_db": -4, "knee_db": 3}  # the soft kick under a log drum: its own peaks
 LONG_MIX_IN, MIX_BARS = 16, 8     # a mix-in this long has the low end from its ninth bar (the lead's rule on the owner's wish)
 MIX_IN_SOFT = 0.85                # how hard the log drum knocks there against its usual (our judgement)
 SUNG_ENERGY = 0.4                 # the quietest phrase a section with a bass takes (our judgement)
@@ -918,8 +917,9 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
         if drum is not None:
             drum.update({"values": chosen["values"], "level": chosen["level"]})
             if own:             # the kick is soft under a log drum, and on song 99 it held half of the drop's highest peaks
-                drum["strip"] = [dict(KICK_CLIP)]
-                said.chose("kick peaks", "style", f"clipped {-KICK_CLIP['ceiling_db']} dB under its own on its track", ["kick"])
+                drum["strip"] = [dict(devices_presets.SOFT_KICK_CLIP)]
+                said.chose("kick peaks", "devices", f"clipped {-devices_presets.SOFT_KICK_CLIP['ceiling_db']:g} dB under its own on its "
+                           "track: a soft kick under a log drum", ["kick"])
         answer = f"{chosen['sound']} on {chosen.get('note')}" + "".join(f"; {f}" for f in chosen.get("faults") or [])
         if chosen.get("bass_level") is not None:
             answer += f"; bass level {chosen['bass_level']:g}" + ("" if own else " not written: bass_line sets its own")

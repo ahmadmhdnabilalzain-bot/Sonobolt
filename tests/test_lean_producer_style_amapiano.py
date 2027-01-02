@@ -203,7 +203,7 @@ def test_it_names_the_forms_the_draft_chooses_among_and_reads_whole():
     from djai.lean.producer import forms
 
     mine = styles.style("amapiano").forms
-    assert mine[0] == "verses held back"
+    assert mine[0] == "verses held back" and "built drops" not in mine        # that one never held a song (6 tried)
     assert {forms.form(n).drop for n in mine} == set(forms.IDEAS)          # the chooser can give a song any drop idea
     assert styles.problems("amapiano") == []
 
@@ -296,7 +296,9 @@ def test_the_soft_kick_of_a_log_drum_style_has_its_own_peaks_clipped():
 
     got = drafted("amapiano", mix=lambda *a: None)
     kick = next(t for t in got["score"]["tracks"] if t["name"] == "kick")
-    assert kick["strip"] == [{"kind": "clip", "relative": True, "ceiling_db": -4, "knee_db": 3}]
+    from djai.lean.producer import devices_presets
+
+    assert kick["strip"] == [devices_presets.SOFT_KICK_CLIP]
     assert any(c["what"] == "kick peaks" for c in got["choices"])
     house = drafted("house", mix=lambda *a: None)["score"]
     assert "strip" not in next(t for t in house["tracks"] if t["name"] == "kick")
