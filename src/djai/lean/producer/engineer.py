@@ -35,6 +35,7 @@ ROOM_DB = 1.5                        # peak over average to spare before a bus i
 BUILD_MOST_DB = 1.5                  # the most a build is lowered for the step into its drop
 GIVEN_BACK_MOST_DB = 6.0
 ATTACK_ROOM_DB = 1.0
+LEAD_LOST_DB = 1.0                   # more than this lost against the drums in a pass is given back
 UNCOVER_DB, UNCOVER_THIRDS, COVERS_DB = 3.0, 3, 10.0     # the cut, in the tune's strongest thirds, of what is within 10 dB of it
 SIDE_STEP_DB, SIDE_MOST_DB, SIDE_Q = 6.0, -24.0, 4.32     # a third octave's sides: a step, the most, its width as a bell
 BASS_REST_HZ, BASS_OUT_HZ = 10.0, 180.0     # the high-pass move: at rest, and over the bar before a drop
@@ -187,6 +188,11 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
             names = sorted((n for n in power if power[n] >= SHARE * sum(power.values())), key=lambda n: -power[n])
             if region == "50 to 100 Hz":
                 low = [n for n in names if roles[n] in ("kick", "bass")] or names
+                # whose is it, the kick's note or the bass: said, and the one that holds it moves alone
+                share = {r: sum(v for n, v in power.items() if roles[n] == r) / max(sum(power.values()), 1e-20) for r in ("kick", "bass")}
+                if (holder := max(share, key=share.get)) and share[holder] >= HOLDS:
+                    low = [n for n in low if roles[n] == holder] or low
+                whose = f"at {hz} Hz: kick {share['kick']:.0%}, bass {share['bass']:.0%}".replace("%", " %")
                 step = round(max(min(db, 3.0), -3.0) * 0.85, 1)      # a level moves the whole part: a little less than a bell
 
                 def levels(s, names=low, d=step):
@@ -194,7 +200,7 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
                         _level(s, n, d)
 
                 add(("tone", region), f, f"{', '.join(low)}: {step:+.1f} dB (the low end of the balance was {f['off']:+g} dB "
-                    f"outside at {hz} Hz in {f['where']})", levels)
+                    f"outside in {f['where']}; {whose})", levels)
             elif names and power[names[0]] >= HOLDS * sum(power.values()):
                 _drop_level(score, ("tone", region), names[:1], max(min(db, 3.0), -3.0), passages, f,
                             f"{names[0]}: {max(min(db, 3.0), -3.0):+.1f} dB in the drops (it holds most of {hz} Hz, which was "
@@ -692,6 +698,36 @@ def _hold_the_ask(score: dict, got: dict) -> str | None:
     return f"master lufs {now:g} -> {ask:g}: {now:g} was not reached, and what frees the master would have cost the hits"
 
 
+def lead_shares(got: dict) -> dict:
+    """dB of each drop's lead against its drums, where the tune leads: ``{drop name: dB}``."""
+    out = {}
+    for p in got["passages"]:
+        if p["kind"] != "drop" or standards.leader(p, got["roles"]) != "lead":
+            continue
+        parts = standards.over_lead(p, got["roles"])
+        if parts["drums"] > 0 and parts["lead"] > 0:
+            out[p["name"]] = float(10 * np.log10(parts["lead"] / parts["drums"]))
+    return out
+
+
+def _give_back(score: dict, before: dict, got: dict) -> tuple[dict, list[str]]:
+    """A pass never undoes what stood the tune over the drums: where a drop's share fell by more than 1 dB, its lead tracks
+    go up by what was lost, in that drop alone (never the drums down)."""
+    new, told = copy.deepcopy(score), []
+    for name, share in lead_shares(got).items():
+        lost = before.get(name, share) - share
+        span = _drop_span(score, name)
+        if lost <= LEAD_LOST_DB or not span:
+            continue
+        up = round(min(lost, 4.0), 1)
+        tracks = [n for n, r in got["roles"].items() if r == "lead"]
+        for track in tracks:
+            if not _section_level(new, track, [span], up):
+                _level(new, track, up)
+        told.append(f"{name}: the tune had lost {lost:.1f} dB against the drums in this pass; {', '.join(tracks)} {up:+g} dB, given back")
+    return new, told
+
+
 def _hurt(moves: list, first_attack: dict, got: dict) -> set:
     """The softened tracks whose own hits lost their attack; one whose hits cannot even be found any more has lost all."""
     now = _attack_of(got)
@@ -714,6 +750,7 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
     weights, told = [standards.penalty(faults)], list(cleaned)
     if held := _hold_the_ask(score, got):
         told.append(held)
+    had = lead_shares(got)
     used = 0
     first_attack, blocked = _attack_of(got), set()
     calm = 0                                 # rounds that broke a floor: first no lift of the lead after that, then no tone move
@@ -817,6 +854,15 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
         got, faults, rendered = look(score)
         weights.append(standards.penalty(faults))
         told += [f"last: {line}" for line in said]
+    again, said = _give_back(score, had, got)
+    if said:                                             # a correction: rendered once more, whatever the rounds
+        new_got, new_faults, new_rendered = look(again)
+        if broken := _floors_broken(faults, new_faults):
+            told.append(f"remark: {said[0]} was not kept, it would have broken a floor ({', '.join(sorted({f['id'] for f in broken}))})")
+        else:
+            score, got, faults, rendered = again, new_got, new_faults, new_rendered
+            weights.append(standards.penalty(faults))
+            told += [f"last: {line}" for line in said]
     report = "\n".join([f"standards: weight {weights[0]:g} -> {weights[-1]:g} in {len(weights) - 1} kept round(s). Measured, not heard.",
                         *told, f"still off ({len(faults)}):", *map(standards.line, faults), *standards.notes(got)])
     if told:

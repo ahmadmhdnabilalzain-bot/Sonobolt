@@ -904,3 +904,47 @@ def test_the_engineer_takes_the_masters_clipper_no_deeper_than_2_db():
     quiet = [{"id": "loudness", "where": "drop", "off": -2.0, "severity": 2.0, "value": -13.0}]
     assert engineer.apply(score, engineer.propose(score, quiet, got))["master"]["clip_db"] == 2.0
     assert not engineer.propose(score, quiet, got | {"master": {"clip_db": 2.0, "max_limiting_db": 5.0, "reached": False}})
+
+
+def test_the_lead_is_read_as_the_shared_function_reads_the_summed_parts():
+    """Two copies of one tune add up to four times the power, not two: per-track sums miss what plays together."""
+    score = {"style": "club", "sections": [{"name": "drop 1", "kind": "drop", "from": 1, "to": 5}], "master": {"lufs": -8.5},
+             "tracks": [{"name": "kick", "sound": "kick.punch"}, {"name": "hook", "sound": "lead.supersaw", "role": "lead"},
+                        {"name": "voice", "part": "voice"}]}
+    tune = _noise_of(MIDDLE, 4, 16) * 0.5
+    rendered = _desk(score, {"kick": _noise_of(MIDDLE, 3, 16), "hook": tune, "voice": tune.copy()})
+    rendered.report["tracks"]["voice"]["role"] = "lead"                          # a second voice on the same tune
+    got = standards.measure(score, rendered)
+    drop = got["passages"][0]
+    a, b = drop["frames"]
+    both = rendered.tracks["hook"][a:b] + rendered.tracks["voice"][a:b]
+    assert standards.over_lead(drop, got["roles"])["lead"] == pytest.approx(standards.part_power(both, RATE), rel=1e-3)
+
+
+def test_a_pass_that_lowers_the_lead_against_the_drums_gives_it_back(monkeypatch):
+    score = {"style": "club", "sections": [{"name": "drop 1", "kind": "drop", "from": 1, "to": 5}], "master": {"lufs": -8.5},
+             "tracks": [{"name": "kick", "sound": "kick.punch"}, {"name": "hook", "sound": "lead.supersaw", "role": "lead"}]}
+    material = {"kick": _noise_of(MIDDLE, 3, 16) * 0.3, "hook": _noise_of(MIDDLE, 4, 16)}
+    louder_drums = ("drums", 9.0, "drums up", lambda s: s["tracks"][0].__setitem__("level", 3.0))
+    monkeypatch.setattr(engineer, "propose", lambda s, f, g: [] if s["tracks"][0].get("level") else [louder_drums])
+    monkeypatch.setattr(standards, "judge", lambda s, got: [] if s["tracks"][0].get("level") else
+                        [{"id": "tone", "where": "drop 1", "severity": 9.0, "region": "x", "hz": 1, "value": 0, "low": 0, "high": 1,
+                          "sure": "low", "unit": "", "trouble": None, "off": 1.0}])
+    got = engineer.improve(score, material, rounds=4, render_it=_desk)
+    share = lambda s: engineer.lead_shares(standards.measure(s, _desk(s, material)))["drop 1"]
+    assert share(got["score"]) == pytest.approx(share(score), abs=0.6) and got["score"]["tracks"][0]["level"] == 3.0
+    assert any("given back" in n for n in got["notes"]), got["report"]
+
+
+def test_too_much_at_63_hz_is_named_as_the_kicks_or_the_basss_before_anything_moves():
+    third = min(range(len(passage.CENTRES)), key=lambda i: abs(passage.CENTRES[i] - 63))
+    at = lambda db: [db if k == third else -60.0 for k in range(len(passage.CENTRES))]
+    drop = _drop("drop 1", -9.0) | {"tracks": {"kick": {"thirds": at(-6.0)}, "bass": {"thirds": at(-16.0)}}}
+    got = _got([drop])
+    fault = {"id": "tone", "where": "drop 1", "severity": 2.0, "off": 2.0, "value": -4.0, "hz": 63, "region": "50 to 100 Hz",
+             "low": -20.0, "high": -6.0, "sure": "medium", "unit": "dB", "trouble": None}
+    score = copy.deepcopy(SECTIONED)
+    (key, _, note, change), = engineer.propose(score, [fault], got)
+    assert "kick 91 %" in note and "bass 9 %" in note
+    change(score)
+    assert score["tracks"][0]["level"] < 0 and "level" not in score["tracks"][1], "the one that holds it moves, not both"
