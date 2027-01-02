@@ -181,11 +181,11 @@ def set_extended(page: str | Path, state: str, number: int | None = None) -> Non
 
 
 def make(out: str | Path, *, number: int | None, sounds: dict, rate: int, midis: dict[str, bytes], keys: dict, melody: str,
-         rolls: dict[str, list], bars: int, places: list[tuple[str, float]] = (), singer_words: str = "",
+         rolls: dict[str, list], bars: int | dict, places: list[tuple[str, float]] = (), singer_words: str = "",
          sides: tuple[str, str] = ("", ""), words_kept: int | None = None, measured: set = frozenset(), served: bool = False) -> dict:
     """Writes the page to ``out``; ``{"bytes", "remix_kbps"}``. ``sounds``: ``remix``, ``singer``, ``before``, ``after``,
     ``instrumental`` (audio at ``rate``; singer and instrumental may be None; the instrumental is not put on this page, see
-    ``make_instrumental``). ``rolls``: ``before``/``after`` -> the melody's notes over ``bars`` bars (``roll``). ``midis``:
+    ``make_instrumental``). ``rolls``: ``before``/``after`` -> the melody's notes over ``bars`` bars (``roll``; or a number for each side). ``midis``:
     ``before``, ``after`` and, where there is one, ``singer``. ``keys``: ``original``/``remix`` -> ``(key, bpm, unsure)``.
     ``melody``: one plain line. ``places``: ``(label, seconds)`` in the remix to tap. ``singer_words``: what the singer's piece
     holds. ``sides``: what plays in the melody before and after. ``words_kept``: per cent of the singer's words the remix
@@ -196,7 +196,8 @@ def make(out: str | Path, *, number: int | None, sounds: dict, rate: int, midis:
     pitches = [round(p) for side in rolls.values() for _, _, p in side] or [60]
     low, high = min(pitches) - 1, max(pitches) + 1
     low = min(low, high - 11)                                                       # at least an octave of rows
-    drawn = {k: roll([(x, long, round(p)) for x, long, p in rolls[k]], bars, low, high, f"{said}: the notes of the melody")
+    wide = bars if isinstance(bars, dict) else {"before": bars, "after": bars}
+    drawn = {k: roll([(x, long, round(p)) for x, long, p in rolls[k]], wide[k], low, high, f"{said}: the notes of the melody")
              for k, said in (("before", "Original"), ("after", "Remix"))}
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)

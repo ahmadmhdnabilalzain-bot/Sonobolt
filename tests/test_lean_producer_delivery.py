@@ -500,6 +500,43 @@ def test_notes_that_leave_the_song_s_key_are_refused_whatever_the_reader_hears(t
     assert not got["ok"] and any(w.startswith("notes in key") for w in got["why"]), got["why"]
 
 
+def dropped(**changes):
+    """The test score with its bars 3 to 11 as a drop, the lead going through it."""
+    out = score(sections=[{"name": "a", "kind": "verse", "from": 1, "to": 3, "energy": 0.3},
+                           {"name": "d", "kind": "drop", "from": 3, "to": 11, "energy": 0.9},
+                           {"name": "b", "kind": "outro", "from": 11, "to": 17, "energy": 0.3}], **changes)
+    out["tracks"][1]["play"][0]["to"] = 11
+    return out
+
+
+def test_a_remix_whose_drops_have_no_tune_is_refused_by_name(tmp_path, song):
+    bare = dropped()
+    bare["tracks"][1]["play"][0].update({"from": 11, "to": 17})                   # the lead comes in after the drop
+    bare["tracks"][4]["play"] = [{"take": [9, 10], "at": 3}]                       # and he sings other words, not the hook
+    got = delivery.make(a_run(tmp_path, song, bare), studio=Stood())
+    assert not got["ok"] and any(w.startswith("tune in the drops") and "No melody in drop 1" in w for w in got["why"]), got["why"]
+
+
+def test_the_page_compares_the_hook_with_what_leads_the_strongest_drop(tmp_path, song):
+    got = delivery.make(a_run(tmp_path, song, dropped()), studio=Stood())
+    assert got["ok"], got["why"]
+    folder, page = got["folder"], (got["folder"] / "page.html").read_text(encoding="utf-8")
+    assert "Drop 1: a new instrument plays the tune." in page and "In drop 1" in page
+    assert seconds(folder / "3_melody_before.mp3") > 6 and seconds(folder / "3_melody_after.mp3") > 6        # never a snippet
+    assert page.count('class="note"') > 4 and read_midi((folder / "4_melody_remix.mid").read_bytes())[1]
+
+
+def test_the_singer_s_own_hook_alone_is_delivered_and_said_so(tmp_path, song):
+    sung = dropped()
+    sung["tracks"] = [t for t in sung["tracks"] if t["name"] not in ("lead", "voice")] + [
+        {"name": "voice", "part": "voice", "play": [{"take": [1, 5], "at": at} for at in (3, 7)]}]
+    got = delivery.make(a_run(tmp_path, song, sung), studio=Stood())
+    assert got["ok"], got["why"]
+    page = (got["folder"] / "page.html").read_text(encoding="utf-8")
+    assert "Drop 1: the singer&#x27;s own hook carries the tune. No instrument plays the tune anywhere." in page
+    assert seconds(got["folder"] / "3_melody_after.mp3") > 6
+
+
 def test_new_notes_tuned_away_from_the_singer_are_refused(tmp_path, song):
     got = delivery.make(a_run(tmp_path, song, score(cents=45)), studio=Stood())
     assert not got["ok"] and any(w.startswith("tuning") and "cents from where the song is" in w for w in got["why"]), got["why"]
