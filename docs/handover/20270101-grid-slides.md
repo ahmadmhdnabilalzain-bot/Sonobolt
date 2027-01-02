@@ -163,9 +163,21 @@ no step at a section line would flatten it. Left as it reads.
 - The stretches and the other parts keep 4.5 ms. Bars laid again by hand, two-tempo songs and songs without a readable kick
   are read as before.
 
-**Two consequences, for the owner to know.** This is looser than before for the kick: a move of 4.5 to 9.1 ms that was a
-fault is now passed. And a recording whose own kick wanders passes however far it wanders, as long as the render adds
-nothing; there is no ceiling on the recording's own timing.
+**The ceiling (lead's decision, same night).** A recording's own movement is a remark only up to 15 ms, the sheet's limit
+for a whole song (`file_check.DRIFT_LIMIT_MS`, read from there). Over it the line is a fault: "the recording itself moves
+N ms here; it needs the fitted map". A DJ lays another record over this file, so a wandering record is our fault too.
+
+**For the owner to know.** The kick's check is looser than before: a move of 4.5 to 9.1 ms that was a fault now passes,
+and up to 15 ms passes where it is the recording's own. Where no kick can be read in a stretch, the ceiling cannot be
+asked there.
+
+**A bug found before any build:** a build keeps only `source_map` (a point a bar), not `source_s`, so the comparison with
+the recording would never have run. It reads `source_map` now, and the tests carry what a build carries.
+
+**Old and new verdict** (`tools/grid/stretches.py`, parts laid on each file's own map, not builds): 69, 123, 124, 146 ok
+both. 105 `fitted` 13.0 fault to 4.2 ok: the one window (bars 9-24) is not confirmed by the drums' single attacks. 80 not
+read to 2.8 ok, by the melody in 15 of 15 stretches. 120 `trimmed` not read to 6.5 fault. None of these comes from the
+kick's new limit: their kick cannot be read.
 
 **66, line map** (the recording itself, sample for sample): kick read in 10 of 15 stretches, 5.0 ms, passes with the remark
 that the hats lead it by 19 ms more from about bar 89. Kick to drum high band (sixteenths) 22 to 36 ms, kick to melody 35

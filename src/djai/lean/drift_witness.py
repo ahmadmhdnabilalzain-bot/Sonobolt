@@ -7,7 +7,7 @@ Where that reading is over its limit or has too few stretches:
 
 1. **The kick** (the drums' low end, by its single attacks). Where it can be read and moves more than ``KICK_LIMIT_MS``
    **and our render added that move**, it is a fault, whatever else reads flat: what the render adds is the fault, what the
-   recording has is a remark. Where the kick passes in every stretch that fails, they are no fault, and the line says that
+   recording has is a remark, up to the sheet's limit for a whole song; past that the recording's own wander is ours too. Where the kick passes in every stretch that fails, they are no fault, and the line says that
    the hats come early over a steady kick, by how much and in which bars.
 2. **Where the kick cannot say**, a stretch that puts the reading over the limit counts only when the single attacks of the
    drums confirm that it moved. Where the drum part keeps its place within the limit through the song, and within
@@ -27,6 +27,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from . import line_fit
+from .file_check import DRIFT_LIMIT_MS as SONG_LIMIT_MS   # the sheet's limit for a whole song (``one_tempo``)
 from .grid_view import BEATS_MIN as MIN_HITS, COVER_MIN
 from .one_tempo import attacks
 
@@ -80,6 +81,19 @@ def parts(stems: dict[str, np.ndarray], rate: int) -> list[tuple[str, np.ndarray
 class Recording:
     places: list[float | None]   # the recording's own kick in each stretch, ms off its own straight line
     added: list[float]           # what the time map puts on top of that in each stretch, ms (one constant apart)
+
+
+def every_beat(source_map, bpm: float, beat1_s: float) -> np.ndarray:
+    """The second of the recording at every beat of the song, from what a build keeps of its time map: ``source_map``,
+    ``[second of the song, second of the recording]`` of every bar line."""
+    song, recording = np.asarray(source_map, float).reshape(-1, 2).T
+    if len(song) < 2:
+        return np.zeros(0)
+    at = beat1_s + np.arange(BEATS * len(song)) * 60.0 / bpm
+    out = np.interp(at, song, recording)
+    past = at > song[-1]                                       # the last bar runs on as the one before it
+    out[past] = recording[-1] + (at[past] - song[-1]) * (recording[-1] - recording[-2]) / (song[-1] - song[-2])
+    return out
 
 
 def _middle_slope(beat: np.ndarray, late: np.ndarray) -> float:
@@ -157,6 +171,10 @@ def _kick_moved(windows: list[dict], kick: list[float | None], recorded: Recordi
     said = f"kick moves {moved_by:.0f} ms against the grid by its single attacks ({_bars(windows, moved)})"
     if added is None:
         return Second(False, round(moved_by, 2), f"the {said}.", KICK_LIMIT_MS)
+    if added <= KICK_LIMIT_MS and moved_by > SONG_LIMIT_MS:     # the recording's own wander is a remark only up to here
+        own = [r for v, r in zip(kick, recorded.places) if v is not None and r is not None]
+        return Second(False, round(moved_by, 2), f"the recording itself moves {max(own) - min(own):.0f} ms here ({_bars(windows, moved)}); it "
+                      f"needs the fitted map. The {said}; over {SONG_LIMIT_MS:.0f} ms a recording's own movement is a fault too.", SONG_LIMIT_MS)
     if added <= KICK_LIMIT_MS:
         return Second(True, round(added, 2), f"The {said}, as in the recording: the render adds {added:.0f} ms. Only what "
                       f"the render adds is a fault (over {KICK_LIMIT_MS:.0f} ms); what the recording has is a remark.", KICK_LIMIT_MS)
@@ -261,10 +279,9 @@ def weigh(windows: list[dict], limit_ms: float, heard: list[tuple[str, np.ndarra
         if said is not None and (not silent or untouched):
             early, late = min(offsets, key=offsets.__getitem__), max(offsets, key=offsets.__getitem__)
             why = (f"hats early over a steady kick, {offsets[late] - offsets[early]:.0f} ms, in {_bars(windows, [early])} against "
-                   f"{_bars(windows, [late])}: ")
-            why += (f"the kick keeps its place within {spread(known):.0f} ms by its single attacks"
-                    f"{', as in the recording' if 'as in the recording' in said.why else ''}."
-                    if spread(known) <= KICK_LIMIT_MS else said.why)
+                   f"{_bars(windows, [late])}: the kick keeps its place within {spread(known):.0f} ms by its single attacks"
+                   f"{', as in the recording' if 'as in the recording' in said.why else ''}."
+                   if spread(known) <= KICK_LIMIT_MS else said.why)      # a kick that moves as the recording's does is not "steady"
             if silent:
                 why += (f" In {_bars(windows, silent)} no kick can be read, and the render adds nothing there: the map stays within "
                         f"{spread(recorded.added):.0f} ms of the recording's own line.")

@@ -1,4 +1,5 @@
-"""Private: the stretches behind a built file's two drift lines, one by one. Numbers only: no file name is printed.
+"""Private: the stretches behind a built file's two drift lines, one by one, and what the present ``song_drift`` says of
+the same map. Numbers only: no file name is printed.
 
     PYTHONPATH=src python tools/grid/stretches.py BUILD_FOLDER [STEMS_FOLDER]
 
@@ -9,14 +10,19 @@ BUILD_FOLDER holds the finished MP3 and its ``*_qa.json``; STEMS_FOLDER is the s
 song's drums, which a build does not keep: the recording's drums are laid on the build's own map (``source_map``, one
 point a bar), which is exact for one resampling and good to the bar lines for a stretched map (bars of the SONG). Both
 lines end with the value worked out here beside the one in the qa file: where the two differ, do not use the stretches.
+
+``verdict``: the qa file's own ``song_drift`` line (the build's engine) beside this checkout's ``song_drift`` run on the
+recording's drums, bass and melody laid on that map, with the recording's drums to answer for what is its own. It is a
+reading on parts laid here, not a build.
 """
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
-from djai.lean import audio_io, grid_view
+from djai.lean import audio_io, grid_view, groove_build
 
 
 def on_map(drums: np.ndarray, source_map, rate: int) -> np.ndarray:
@@ -38,6 +44,23 @@ def stretches(sound, **where) -> tuple[str, float | None]:
     return told, found.value
 
 
+def told(passed, judged, value, limit) -> str:
+    state = "NOT READ" if not judged else "ok" if passed else "FAULT"
+    return f"{state} {value} (limit {None if limit is None else round(limit, 1)})"
+
+
+def verdict(report: dict, stems: Path, bpm: float, rate: int) -> str:
+    source_map = report["one_tempo"]["source_map"]
+    record = audio_io.load(next(stems.glob("drums.*")), rate)
+    laid = {name: on_map(audio_io.load(next(stems.glob(f"{file}.*")), rate), source_map, rate)
+            for name, file in (("drums", "drums"), ("bass", "bass"), ("other", "melody"))}
+    song = SimpleNamespace(report={"source_map": source_map}, stems=laid, rate=rate, bpm=bpm, beat0=int(round(source_map[0][0] * rate)))
+    old = next((c for c in report.get("checks", []) if c["name"] == "song_drift"), None)
+    new = groove_build.song_drift(song, record=record)
+    was = "no line" if old is None else told(old["passed"], old["judged"], old["value"], old.get("limit"))
+    return f"verdict | build {was} | now {told(new.passed, new.judged, new.value, new.limit)} | {new.why}"
+
+
 def main(folder: Path, stems: Path | None = None) -> None:
     report = json.loads(next(folder.glob("*_qa.json")).read_text())
     recorded = {c["name"]: c["value"] for c in report.get("checks", [])}
@@ -53,8 +76,9 @@ def main(folder: Path, stems: Path | None = None) -> None:
         return
     drums = on_map(audio_io.load(next(stems.glob("drums.*")), rate), source_map, rate)
     beat1 = float(source_map[0][0])
-    told, value = stretches(drums, bpm=bpm, beat1_s=beat1, intro_bars=0, drums=drums, rate=rate)
-    print(f"song_drift | here {value} | qa {recorded.get('song_drift')} | {told}")
+    line, value = stretches(drums, bpm=bpm, beat1_s=beat1, intro_bars=0, drums=drums, rate=rate)
+    print(f"song_drift | here {value} | qa {recorded.get('song_drift')} | {line}")
+    print(verdict(report, stems, bpm, rate))
 
 
 if __name__ == "__main__":

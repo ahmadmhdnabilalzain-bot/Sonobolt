@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import numpy as np
 from test_lean_grid_view import BARS, BEAT1, BPM, R, T, _drums, _hit
 
-from djai.lean import drift_witness, grid_view, groove_build
+from djai.lean import drift_witness, file_check, grid_view, groove_build
 
 
 def late(bar):                      # bars 17 to 32 come 13 ms early
@@ -160,6 +160,8 @@ def test_a_tight_kick_is_still_judged_at_its_own_spread():
 # The recording against our render (the lead's rule): what the render adds is the fault, what the record has is a remark.
 # The map here is one resampling that changes nothing: a beat's second in the recording is its second in the song.
 ONE_RATIO = [BEAT1 + beat * T for beat in range(BARS * 4)]
+# what a build keeps of its map: [second of the song, second of the recording] of every bar line, and not every beat
+AS_KEPT = [[BEAT1 + bar * 4 * T, BEAT1 + bar * 4 * T] for bar in range(BARS)]
 
 
 def _shifted(by, first=16, last=32):
@@ -169,7 +171,7 @@ def _shifted(by, first=16, last=32):
 def _against(made, record):
     """``song_drift`` of the drums ``made``, told what the recording's kick does."""
     song = _song(made)
-    song.report["source_s"] = ONE_RATIO
+    song.report["source_map"] = AS_KEPT
     return groove_build.song_drift(song, record=np.stack([record, record], 1).astype(np.float32))
 
 
@@ -242,3 +244,16 @@ def test_where_the_kick_is_silent_and_the_render_adds_nothing_the_kick_still_dec
 
 def test_where_the_kick_is_silent_and_the_render_bends_there_it_does_not():
     assert _silent_kick_bars_9_to_24([0.0, 12.0, 0.0, 0.0]) is None
+
+
+def test_the_recordings_own_move_passes_only_up_to_the_sheets_limit_for_a_whole_song():
+    """A DJ lays another record over the file: past ``one_tempo``'s limit a record's own wander is our fault too."""
+    drums = _drums(shift=_shifted(20.0, 16, BARS), voice=False)
+    check = _against(drums, drums)
+    assert check.judged and not check.passed and check.limit == file_check.DRIFT_LIMIT_MS
+    assert "the recording itself moves 20 ms" in check.why and "it needs the fitted map" in check.why
+
+
+def test_a_wandering_recording_that_the_render_straightens_passes():
+    check = _against(_drums(voice=False), _drums(shift=_shifted(20.0, 16, BARS), voice=False))
+    assert check.judged and check.passed

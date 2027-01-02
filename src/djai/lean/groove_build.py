@@ -1194,11 +1194,12 @@ def song_drift(song: Song, record: np.ndarray | None = None) -> Check:
 
 def _recorded_kick(song: Song, record: np.ndarray | None, windows: list[dict]):
     """Where the recording's own kick lies in the same stretches; None where it cannot be said (every move then counts)."""
-    if record is None or not song.report.get("source_s"):
+    if record is None or not song.report.get("source_map"):
         return None
     try:
         witness = _module("drift_witness")
-        return witness.record_places(witness.kick_attacks(record, song.rate), song.report["source_s"], song.bpm, windows)
+        beats = witness.every_beat(song.report["source_map"], song.bpm, song.beat0 / song.rate)
+        return witness.record_places(witness.kick_attacks(record, song.rate), beats, song.bpm, windows)
     except Exception:  # noqa: BLE001 - the stricter reading stands
         return None
 
