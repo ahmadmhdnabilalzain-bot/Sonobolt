@@ -464,6 +464,7 @@ def _variant_tables(data: dict) -> list[str]:
 RULES = {"drop_lead": _texts, "layer_under_db": lambda x: _num(x, 0, 30), "light": lambda x: isinstance(x, dict) and _texts(x.get("never"))
          and _num(x.get("most_ratio"), 1, 20) and _num(x.get("most_duck_db"), 0, 40), "under_singer_db": lambda x: _range(x, 0, 30),
          "new_chords": lambda x: _texts(x) and set(x) <= set(score.KINDS), "bass_line_match": lambda x: _num(x, 0, 1),
+         "build_tonal_layers": lambda x: _num(x, 1, 4),
          "bass_with_beat": lambda x: isinstance(x, bool), "build_least_bars": lambda x: _num(x, 1, 64), "build_growing": lambda x: _num(x, 0, 6),
          "lines_kept": lambda x: _num(x, 0, 1), "first_drop_latest": lambda x: _num(x, 8, 128), "lead_alone": lambda x: isinstance(x, bool)}
 
@@ -490,8 +491,12 @@ def _rules(data: dict) -> list[str]:
             if any(s["kind"] == "drop" and parts[k - 1]["kind"] not in ("build", "drop") for k, s in enumerate(parts) if k):
                 out.append(f"{said}: every drop has a build of its own right before it")
         for s in parts:
-            if "new_chords" in rules and s["kind"] not in rules["new_chords"] and set(s["roles"]) & {"chords", "texture"}:
-                out.append(f"{said}: new harmony only in the drops, not in a {s['kind']}")
+            tonal = set(s["roles"]) & {"chords", "texture"}
+            if "new_chords" in rules and s["kind"] not in rules["new_chords"] and tonal:
+                if not (s["kind"] == "build" and "build_tonal_layers" in rules):
+                    out.append(f"{said}: new harmony only in the drops, not in a {s['kind']}")
+                elif len(tonal) > rules["build_tonal_layers"]:
+                    out.append(f"{said}: one tonal layer in a build, not {' and '.join(sorted(tonal))}")
             if "under_singer_db" in rules and s["kind"] not in ("drop", "build") and "voice" in s["roles"] and "song" not in s["roles"]:
                 out.append(f"{said}: the singer in a {s['kind']} has the song's own instruments under them (role \"song\")")
     return sorted(set(out), key=out.index)
@@ -671,6 +676,10 @@ def _said(r: dict) -> list[str]:
     if "new_chords" in r:
         out.append(f"new harmony only in the {' and '.join(r['new_chords'])} (a build, or a pad where no take of the song is clean, may hold "
                    "the song's own chords at that place)")
+    if "build_tonal_layers" in r:
+        out.append(f"{'one tonal layer' if r['build_tonal_layers'] == 1 else str(r['build_tonal_layers']) + ' tonal layers'} in a build "
+                   "(chords, a pad or the riff, on the song's own chords), never two at once; wanted where only the singer has a pitch: up "
+                   "to the drop's own level at 300 to 1000 Hz, thinning out over its last two bars")
     if "bass_line_match" in r:
         out.append("new bass is the song's own line")
     if r.get("bass_with_beat"):
