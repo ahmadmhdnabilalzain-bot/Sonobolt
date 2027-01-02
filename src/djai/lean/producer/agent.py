@@ -490,7 +490,10 @@ def protocol(order: bool = False) -> str:
 
 def written_out(score: dict, material=None) -> dict:
     """The score as the studio takes it: every "rhythm" track written out as stroke tracks, every "comp" play as notes, and
-    with the song's ``material`` the "bass_line" as its tracks. ``ValueError`` says what is wrong."""
+    with the song's ``material`` the "bass_line" as its tracks; a take marked "double" gets its double. ``ValueError`` says
+    what is wrong."""
+    if expand := getattr(brief.optional("doubling"), "expand", None):
+        score = expand(score)
     if material is not None and "bass_line" in score and (bass := brief.optional("bass_line")):
         score = bass.written_out(score, material)
     if choice := brief.optional("rhythm_choice"):
@@ -809,7 +812,7 @@ class _Room:
         try:
             s = written_out(s, self.material)
         except Exception as exc:  # noqa: BLE001 - his rhythm and chords: whatever they break is said back
-            return f"- a \"comp\" play, a \"rhythm\" track or the \"bass_line\" cannot be written out: {type(exc).__name__}: {exc}", s, []
+            return f"- a \"comp\" play, a \"rhythm\" track, a \"double\" or the \"bass_line\" cannot be written out: {type(exc).__name__}: {exc}", s, []
         try:
             wrong = remix_score.check(s, self.material.facts())
         except Exception as exc:  # noqa: BLE001 - his JSON can have any shape: one the check cannot walk is refused too

@@ -1676,3 +1676,45 @@ def test_a_full_mend_that_trades_one_fault_for_a_new_one_is_not_taken(tmp_path, 
     run(tmp_path, Model(hand_in(remix(name="his"), content=True), hand_in(remix(name="his"), content=True)), studio)
     assert _kept(tmp_path / "out") == "mended"
     assert json.loads((tmp_path / "out" / "final" / "turn.json").read_text())["kept"] is False
+
+
+def test_the_client_door_writes_down_how_much_was_read_from_the_cache(command, monkeypatch):
+    from djai.lean.booth import dj
+
+    def closed(model, used=None):
+        def ask(before, question):
+            used({"usage": {"input_tokens": 2, "cache_creation_input_tokens": 700, "cache_read_input_tokens": 500, "output_tokens": 4},
+                  "total_cost_usd": 0.01})
+            return "ready"
+        return ask
+
+    monkeypatch.setattr(dj, "closed_book", closed)
+    door = command.ClientDoor("the-pinned-one", (4.0, 20.0))
+    assert door("b", "q") == "ready"
+    assert door.spent == [{"tokens_in": 1202, "tokens_cached": 500, "tokens_out": 4, "usd": 0.01}]
+
+
+def test_through_the_client_door_the_question_is_counted_at_the_price_of_writing_the_cache(command):
+    plain, client = (command.estimate(45_000, 17_000, 10_000, (4.0, 20.0), asked=w) for w in (1.0, command.CACHE_WRITE))
+    assert client[0]["usual"] - plain[0]["usual"] == pytest.approx((2 * 17_000 + 10_000) * 4 / 1e6, abs=0.01)
+
+
+def test_a_doubled_take_is_written_out_before_anybody_reads_the_score(monkeypatch):
+    from djai.lean.producer import doubling
+
+    monkeypatch.setattr(doubling, "expand", lambda s: {**s, "tracks": [{k: v for k, v in t.items() if k != "double"} for t in s["tracks"]]
+                                                       + [{"name": "a band"}]}, raising=False)
+    out = agent.written_out({"tracks": [{"name": "a", "double": "band"}]})
+    assert out["tracks"] == [{"name": "a"}, {"name": "a band"}]
+
+
+def test_the_manual_offers_the_doubled_take_only_where_it_can_be_written_out(monkeypatch):
+    from djai.lean.producer import doubling
+
+    def manual():
+        return dict(brief.blocks("t", Song(), protocol="p"))["the score"]
+
+    monkeypatch.delattr(doubling, "expand", raising=False)
+    assert '"double": "band"' not in manual()
+    monkeypatch.setattr(doubling, "expand", lambda s: s, raising=False)
+    assert '"double": "band"' in manual()

@@ -160,6 +160,14 @@ def _example(wanted: list[str]) -> str:
     return said + (f"\nOf its sounds these are not on this machine, so take others from the list: {', '.join(away)}" if away else "")
 
 
+def _score_manual() -> str:
+    said = (score.__doc__ or "").strip()
+    if getattr(optional("doubling"), "expand", None):      # offered only where it can be written out
+        said += ("\n* A take of the song's instrument that lies under the drums in a drop: add \"double\": \"band\" to its "
+                 "track (a recorded hook is doubled, never turned up).")
+    return said
+
+
 def blocks(task: str, material, *, style: str = "any", protocol: str, heard: str = "", order: bool = False) -> list[tuple[str, str]]:
     """The cached part, block by block, in the order he reads it. ``heard``: what the ears said about the original. ``order``:
     the owner's working order (the rules for the whole song, the fifty steps, the song's lines by number)."""
@@ -170,7 +178,7 @@ def blocks(task: str, material, *, style: str = "any", protocol: str, heard: str
                    "means remix bar.\n" + effects)
     rules, steps, lines = (working_order.RULES, working_order.block(), working_order.lines_block(material)) if order else ("", "", "")
     finished = working_order.FINISHED if order else ""
-    out = [("who you are", WHO), ("how to think", THINK), ("the whole song first", rules), ("the finished record", finished), ("the fifty steps", steps), ("the answer", protocol), ("the score", (score.__doc__ or "").strip()),
+    out = [("who you are", WHO), ("how to think", THINK), ("the whole song first", rules), ("the finished record", finished), ("the fifty steps", steps), ("the answer", protocol), ("the score", _score_manual()),
            ("the sounds", _sounds()), ("the effects", effects), ("the devices", _devices(ranked)), ("the styles", styles),
            ("the song", "THE SONG\n" + material.text()), ("the lines of the song", lines), ("the hook on an instrument", _hook_on_instrument(material)), ("what was heard", heard), ("how the styles fit", fits),
            ("an example score", _example(ranked)),

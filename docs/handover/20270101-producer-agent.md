@@ -97,8 +97,7 @@ A turn after many tool results is larger: 119,000 characters after all 43 tools 
 ## Money
 **One total a run:** `--cap-usd` (default 5) covers thinking and listening; `--ears-cap-usd` (default 1.50) is the part of it
 the ears may use. Before each call its worst cost is set against what is left and its output limit is shrunk to fit (32,000
-tokens at most, none under 12,000): the API door's `max_tokens`, the client door's `CLAUDE_CODE_MAX_OUTPUT_TOKENS` (not yet
-tried with a paid call). The ears' ledger reserves each request's worst before sending, and its cap is set to what is left
+tokens at most, none under 12,000): the API door's `max_tokens`, the client door's `CLAUDE_CODE_MAX_OUTPUT_TOKENS`. The ears' ledger reserves each request's worst before sending, and its cap is set to what is left
 before each listen. Tested with both spending their worst. It holds while the input is at most one token to 3 characters and
 the configured prices are the model's.
 
@@ -109,9 +108,25 @@ are the built-in pair of `structure/dj_doors.py` (noted there 28 December 2026).
 total for one remix. A model with another price needs `DJAI_PRODUCER_USD_PER_M`.
 
 Estimate of the thinking, nothing spent ($4 / $20 a million, one-hour cache; low, usual, high = 4, 3.5, 3 characters a token
-and 8,000, 20,000, 32,000 tokens written a call), on song 66: 3 calls $0.99 / 1.79 / 2.60; 5 calls $1.41 / 2.70 / 4.01;
-8 calls $2.03 / 4.06 / 6.12. **What is written, thinking included, is the largest term and has never been measured.** `plan`
+and 8,000, 20,000, 32,000 tokens written a call), on song 66 through the client door: 3 calls $1.19 / 2.01 / 2.87; 5 calls
+$1.68 / 3.00 / 4.37; 8 calls $2.40 / 4.48 / 6.61. **What is written, thinking included, is the largest term and has never been measured.** `plan`
 prints the table for the song in hand. The listening is extra and has its own price in the ears' ledger.
+
+### The client door, tried with real calls (2 January 2027, from inside a coding session, $0.027 in all)
+A question of a few words, answer "ready", through `ClientDoor` and `make` with a studio that renders nothing.
+- It works from inside a session: exit 0, 1.8 s, nothing on stderr.
+- The answer names the pinned model and no other. The same answer under another pinned name is refused; a name nobody serves
+  is refused by the client at no charge. Nothing is ever replaced by another model.
+- `spent.jsonl` holds what the client reports: the first call $0.009856 (1,223 tokens in, 4 out), which is the list price
+  exactly (1,221 written to the one-hour cache at $8). It now also keeps `tokens_cached`.
+- A second start made no call, and neither did a third with the first turn's record removed (the kept answer is replayed).
+- "ready" is no score, so the loop asked again: **four calls, not one** ($0.0058 each after the first). With a real model
+  each unusable answer is paid; there are at most four of them.
+- What the client adds to every call (read off its requests against a local stand-in, free): about 1,200 tokens of its own —
+  the account's e-mail line, a git attribution line, the machine's description — even with no settings loaded. Our brief
+  goes first and is the same bytes from call to call, so it is read from the cache. The question is followed by the machine's
+  description (a new folder name each time), so **every question is written to the cache at twice the input price and never
+  read**: counted in the estimate above (about $0.10 a call over the API door).
 
 ## A real run on song 66 (for the lead; not done here)
 1. Code: `main` once the second train is on it. Where the join stops on `agent.py` (the hits, voice and bass parts edited it

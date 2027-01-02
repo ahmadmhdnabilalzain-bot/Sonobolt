@@ -95,7 +95,8 @@ class ClientDoor(_Door):
             u = said.get("usage") or {}
             self.spent.append({"tokens_in": sum(u.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens",
                                                                         "cache_read_input_tokens")),
-                               "tokens_out": u.get("output_tokens") or 0, "usd": said.get("total_cost_usd") or 0.0})
+                               "tokens_cached": u.get("cache_read_input_tokens") or 0, "tokens_out": u.get("output_tokens") or 0,
+                               "usd": said.get("total_cost_usd") or 0.0})
 
         limit = "CLAUDE_CODE_MAX_OUTPUT_TOKENS"           # the command takes its output limit from here
         had = os.environ.get(limit)
@@ -121,16 +122,17 @@ def door(model: str, prices: tuple[float, float]) -> ClientDoor | ApiDoor:
     return ApiDoor(model, key, prices)
 
 
-def estimate(cached: int, planning: int, revising: int, prices: tuple[float, float]) -> list[dict]:
+def estimate(cached: int, planning: int, revising: int, prices: tuple[float, float], asked: float = 1.0) -> list[dict]:
     """The thinking of one remix in dollars for ``CALL_COUNTS`` calls, ``LEVELS`` apiece, from sizes in tokens at 3.5
-    characters each: the cached part, a question before the first score, a later one. ``saved``: what the cache saves."""
+    characters each: the cached part, a question before the first score, a later one. ``saved``: what the cache saves.
+    ``asked``: what a token of a question costs, of the input price (the client door writes each one to its cache)."""
     rows = []
     for calls in CALL_COUNTS:
         first = min(PLANNING_CALLS, calls)
         cache = CACHE_WRITE + CACHE_READ * (calls - 1)        # the cached part: written once, then read
         row = {"calls": calls, "saved": round(cached * (calls - cache) * prices[0] / 1e6, 2)}
         for level, (per_token, written) in LEVELS.items():
-            sent = (cached * cache + planning * first + revising * (calls - first)) * 3.5 / per_token
+            sent = (cached * cache + asked * (planning * first + revising * (calls - first))) * 3.5 / per_token
             row[level] = round((sent * prices[0] + calls * written * prices[1]) / 1e6, 2)
         rows.append(row)
     return rows
@@ -277,12 +279,15 @@ def _plan(args, prices) -> str:
     (args.out / "question.txt").write_text(question, encoding="utf-8")
     cached, planning = brief.tokens(body), brief.tokens(question)
     revising = brief.tokens(brief.knowledge_text(revising=True)) + SCORE_AND_FOUND
+    asked = CACHE_WRITE if os.environ.get(VIA, "client").strip().lower() == "client" else 1.0
     out = ["THE BRIEF, block by block (characters, estimated tokens)",
            *(f"  {name:<20} {chars:>8,} {n:>8,}" for name, chars, n in brief.sizes(found)),
            f"  {'cached part':<20} {len(body):>8,} {cached:>8,}" + ("   TOO LARGE" if cached > brief.MOST_TOKENS else ""),
            f"  {'first question':<20} {len(question):>8,} {planning:>8,}",
            f"  {'the whole first call':<20} {len(body) + len(question):>8,} {cached + planning:>8,}",
-           money(estimate(cached, planning, revising, prices), prices), f"Written to {args.out}; nobody was asked."]
+           money(estimate(cached, planning, revising, prices, asked), prices),
+           *(["  Through the client door each question is also written to the cache and never read again: counted at that price."]
+             if asked > 1 else []), f"Written to {args.out}; nobody was asked."]
     return "\n".join(out)
 
 
