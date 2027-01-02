@@ -16,13 +16,20 @@ One line each, `ok` / `missing` / `not known`; exit 1 on anything missing:
 | tempo, key and bars | `song.json` lacks one |
 | lyric lines | neither `words.json` nor `structure.json` holds any (a folder built with `--no-sections` has none) |
 | output folder, room | OUT inside the checkout or not writable; under 10 GB of disk free (4 GB of kept tracks at most) |
-| memory, cores | under 8 GB free (render with checks held 7.9 GB on song 66); 8 to 9.5 GB is "not known" (99 held 9.3) |
+| memory, cores | under 8 GB free (`MEASURED_PEAK`: 7.9 GB, song 66, `99276cd3`; the one place to change it); 8 to 9.5 GB is "not known" (99 held 9.3) |
 | ffmpeg, synthesizer | ffmpeg or Surge XT not there (`DJAI_WITHOUT_SURGE=1` lets it through) |
 | sound packs | recordings a style plays are not here; named with the command that fetches them |
 | weights | the tempo reader's (Beat This), the only weights a run needs |
 | thinking model | not named, no key, refused (401, 403), no such model, no answer |
 | listening model | only with `--hear`: refused or no answer (asked for its list of models) |
 | caps, rights, source | a cap is 0; rights or source not given, so the run would ask |
+
+**Run for real** by the lead on song 66's folder on the machine of the first real run (merged with the agent's hooks): every
+line ok, both models answered (thinking through the client door, listening on the international address), nothing written to
+OUT.
+
+**The last line says what the check cost:** "Ready. This check was free.", "... cost about US$0.01." (the figure the client
+door reports), or that a paid question was asked and no price named. `stops(args).usd` holds it for `make`'s running total.
 
 **Measured** on song 66's folder: 2 s. The thinking model through the api door and the listening service are asked for
 their list of models (free); the client door has no list and is asked one word at low effort (about a cent). The tests use
