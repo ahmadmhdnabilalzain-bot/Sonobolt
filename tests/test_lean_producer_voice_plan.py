@@ -102,6 +102,7 @@ def test_the_chorus_is_sung_on_a_drop_and_a_form_is_told_which_lines_go():
     full = voice_plan.plans(m, 124)[0]
     drop = next(s for s in full["sections"] if s["kind"] == "drop")
     assert 2 in drop["lines"] and "loop" not in drop                           # line 2 is the chorus
+    assert full["hook_in_first_drop"]
     assert [no for s in full["sections"] for no in s.get("lines", [])] == [1, 2, 4, 5]      # the song's order
     every = voice_plan.choose(m, 64, 124)
     assert every["lines"] == [1, 2, 4, 5] and every["left_out"] == [] and every["share"] == 1.0

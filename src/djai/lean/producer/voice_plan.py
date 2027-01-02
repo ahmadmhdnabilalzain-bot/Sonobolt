@@ -316,7 +316,21 @@ def _plan(name: str, idea: str, material, reading: dict, kept: list[dict], left:
             "sections": sections, "left_out": [{"line": line["no"], "why": why} for line, why in left]}
     plan["share"] = round(share(song, [r for r, _ in ranges_of(song, plan)]), 2)
     plan["bars"] = at - 1
+    plan["hook_in_first_drop"] = _hook_first(material, plan)
     return plan
+
+
+def _hook_first(material, plan: dict) -> bool:
+    """Does the first drop hold a line of the hook or chorus (one that lies more than half inside it)?"""
+    drop = next((s for s in plan["sections"] if s["kind"] == "drop"), None)
+    if drop is None:
+        return False
+    lines = {line["no"]: line for line in song_lines(material.song)}
+    played = [(lines[no]["from"], lines[no]["to"]) for no in drop.get("lines", [])] + [tuple(p) for p in drop.get("pieces", [])]
+    if loop := drop.get("loop"):
+        played = played or [(loop["from"], loop["to"])]
+    hooks = voice_loops._hooks(material)
+    return any(min(b, h1) - max(a, h0) > 0.5 * (b - a) for a, b in played for h0, h1 in hooks)
 
 
 def _seconds(plan: dict, bpm: float) -> float:
@@ -611,6 +625,7 @@ def tool(material, bpm: float = 0, plan: str = "") -> str:
         out.append(f"PLAN {p['name']} ({p['idea']}), stretch {p['stretch']}, keeps {p['share']:.0%}, {p['bars']} bars "
                    f"({_clock(_seconds(p, bpm))}): {where}. Left out besides repeats: "
                    + ("; ".join(f"{','.join(map(str, no))} ({why})" for why, no in gone.items()) or "nothing")
-                   + (f". TOO LONG for radio: {p['too_long']}" if p.get("too_long") else ""))
+                   + (f". TOO LONG for radio: {p['too_long']}" if p.get("too_long") else "")
+                   + ("" if p["hook_in_first_drop"] else ". The first drop holds no line of the hook or chorus: put one there"))
     out.append("Ask again with bpm and plan to get its score fragments.")
     return "\n".join(out)
