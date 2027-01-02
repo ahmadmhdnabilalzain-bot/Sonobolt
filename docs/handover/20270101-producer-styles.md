@@ -92,11 +92,14 @@
   song's own music under it.
 - **"opens on the hook"**: the hook sung once, a build, the first drop 16 bars after the DJ intro, then the first verse
   (2 January, 66, 99, 100: 72, 77, 70 % kept; 4:34, 5:12, 4:19; no sung take ends in singing).
-- A drop chops or loops only inside the hook (`material.hook_places("chop")`: the most sung line, else the strongest
-  melody); each piece sings from its first half beat; one bar, else two short pieces, else two bars; a later drop takes
-  another bar or cut of the hook, never other words. Measured 2 January on 66/99/100/41/95/123: no start inside those
-  places gives a one-bar or half-bar piece of whole words, so in the club's form every drop there is led by the recorded
-  or sung hook and none by a chop (with the wider hook of the recorded and sung hook and chorus, five had chops).
+- A drop chops the singer from, in this order: `material.hook_places("chop")`; where that gives no clean piece, the
+  recorded hook, the sung hook and the chorus; else nothing, and an instrument or the recording leads. The section's "why"
+  says which. A piece sings from its first half beat; it may start where a transcribed word starts (never inside one) and
+  end where nothing is sung or a vowel falls. One bar, else two short pieces, else two bars; a later drop takes another
+  bar or cut of the same, never other words. Every plan marks one drop `"main": true` for an instrument to play the hook
+  in, chops answering. Measured 2 January (not heard), club's form: chops from the hook's line on 41; from the wider hook
+  on 66, 99, 95, 123; none on 100 (its form has no chop drop). One-bar places apart inside the line: 66 4, 99 5, 100 3,
+  41 4, 95 0, 123 2 (1, 2, 2, 1, 0, 2 before a piece could start at a word).
 - A chop or loop of the singer is whole words first (quiet where it begins and ends). Where that is not to be had, it
   may end where a vowel falls (`voice.piece_end`; the consonant after it is lost), and such a loop sings from its first
   half beat. Clean one-bar places on 66/99/100/41/95/123: 6/3/0/2/0/3 with whole words, 21/25/7/7/14/24 with falls
