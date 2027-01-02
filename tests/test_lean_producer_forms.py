@@ -1226,6 +1226,27 @@ def test_a_one_bar_chop_of_a_drop_sounds_in_every_bar_but_the_last(monkeypatch):
     assert set(range(int(chops["from"]), int(chops["to"]) - 1)) <= bars, (chops["from"], chops["to"], sorted(bars))
 
 
+def dropped_takes(plan):
+    """The chopped or looped pieces of the singer in the drops of a plan."""
+    return [(s["name"], *t["take"]) for s in plan["sections"] if s["kind"] == "drop" for t in s["takes"] if t["part"] == "voice"
+            and t["take"][1] - t["take"][0] <= 2 and (s["voice"] in FIGURES or "chop" in s["new"] or "cut of the hook" in s["new"])]
+
+
+def test_where_the_material_says_where_the_hook_is_a_drop_cuts_there_and_nowhere_else(monkeypatch):
+    """One list of the hook for the whole studio: the most sung line's places, where no line repeats the melody's."""
+    seen = 0
+    for name in every_form():
+        material = verse_loop(monkeypatch)
+        material.hook_places = lambda use: {"chop": [(57.5, 59.5)], "instrument": [(5, 9)]}[use]
+        got = dropped_takes(forms.plan(name, material, measure=False))
+        seen += len(got)
+        assert all(57.25 <= a and b <= 59.75 for _, a, b in got), (name, got)
+    assert seen
+    material = verse_loop(monkeypatch)
+    material.hook_places = lambda use: []                          # no hook is known: nothing is chopped in a drop
+    assert not dropped_takes(forms.plan(HELD, material, measure=False))
+
+
 def test_the_form_that_opens_on_the_hook_marks_that_section():
     """The score keeps a section's name: the check reads from it that this hook may come from anywhere in the song."""
     plan = forms.plan(HOOK_FIRST, song(), measure=False)

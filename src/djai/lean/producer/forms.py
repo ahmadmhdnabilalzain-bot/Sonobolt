@@ -423,14 +423,22 @@ class _Song:
         return next((x for x in self.places if self.clean_piece(x, x + length)), None)
 
     def in_hook(self, a: float, b: float) -> bool:
-        """Is song bars ``a`` to ``b`` of the hook line: a place of the recorded or the sung hook, or of the chorus?"""
+        """Is song bars ``a`` to ``b`` of the hook line?"""
+        return any(x - 0.25 <= a and b <= y + 0.25 for x, y in self.hook_spans())
+
+    def hook_spans(self) -> list[tuple[float, float]]:
+        """Where the hook is, in song bars, for what is chopped or looped: the material's one list (``hook_places``: the most
+        sung line, else the strongest melody); where it keeps none, the recorded and the sung hook and the chorus."""
         if "_spans" not in self.__dict__:
-            spans = [*self.chorus]
-            for tune in (self.hook, _sung_hook(self)):
-                if tune is not None:
-                    spans += [(w, w + tune.bars) for w in (tune.where or [tune.from_])]
+            if hasattr(self.material, "hook_places"):
+                spans = [(a, b) for a, b in self.material.hook_places("chop")]
+            else:
+                spans = [*self.chorus]
+                for tune in (self.hook, _sung_hook(self)):
+                    if tune is not None:
+                        spans += [(w, w + tune.bars) for w in (tune.where or [tune.from_])]
             self.__dict__["_spans"] = spans
-        return any(x - 0.25 <= a and b <= y + 0.25 for x, y in self.__dict__["_spans"])
+        return self.__dict__["_spans"]
 
     def from_start(self, x: float) -> bool:
         """Is the singer there from song bar ``x`` on: a syllable on a beat within the first half beat?"""
@@ -441,8 +449,14 @@ class _Song:
         may chop or loop (the owner: the best part that makes sense in a drop)."""
         kept = self.__dict__.setdefault("_hook_pieces", {})
         if length not in kept:
-            kept[length] = [x for x in self.places if self.in_hook(x, x + length) and self.from_start(x) and self.clean_piece(x, x + length)]
+            kept[length] = [x for x in self.hook_starts() if self.in_hook(x, x + length) and self.from_start(x)
+                            and self.clean_piece(x, x + length)]
         return kept[length]
+
+    def hook_starts(self) -> list[float]:
+        """Where a piece of the hook line may begin: the places a piece is looked for, best first, then every beat of the line."""
+        beats = [k / 4 for a, b in self.hook_spans() for k in range(math.floor(a * 4), int(b * 4) + 1) if k >= 4]
+        return list(dict.fromkeys([*self.places, *beats]))
 
     def drop_loop(self) -> tuple[float, int, float] | None:
         """``(song bar, bars of the figure, bars of it that sound)`` of what a drop of chops repeats: one clean bar of the
@@ -450,7 +464,7 @@ class _Song:
         if "_drop_loop" not in self.__dict__:
             got = next(((x, 1, 1.0) for x in self.hook_pieces()), None)
             if got is None and self.heard:
-                got = next(((x, 1, held) for x in self.places if self.in_hook(x, x + 1) and self.from_start(x)
+                got = next(((x, 1, held) for x in self.hook_starts() if self.in_hook(x, x + 1) and self.from_start(x)
                             and (held := self._short(x, 1.0, True))), None)
             if got is None and not self.shorts():
                 got = next(((x, 2, 2.0) for x in self.hook_pieces(2)), None)
@@ -493,8 +507,7 @@ class _Song:
 
     def _hook_shorts(self):
         """Every short piece of the hook line that sings from its start, best first: whole words, then ends in a fall."""
-        self.in_hook(1, 1)                                          # reads where the hook line lies
-        grid = sorted({k / 16 for a, b in self.__dict__["_spans"] for k in range(int(a * 16) - 2, int(b * 16) + 1) if k >= 16})
+        grid = sorted({k / 16 for a, b in self.hook_spans() for k in range(int(a * 16) - 2, int(b * 16) + 1) if k >= 16})
         for fall in (False, True):                                  # an end in a vowel's fall loses the consonant after it
             for x in grid:
                 for n in (0.5, 0.25):
@@ -784,7 +797,7 @@ def _sing(song: _Song, sections: list[Section]) -> tuple[list[list[dict]], bool]
             a, z = song.chorus[chorus_at % len(song.chorus)]
             chorus_at += 1
             size = max(1, int(z - math.floor(a)))
-            mine = [x for k in range(size) if song.clean_piece(x := math.floor(a) + k, x + 1)] or (
+            mine = [x for k in range(size) if song.clean_piece(x := math.floor(a) + k, x + 1) and (not drop or song.in_hook(x, x + 1))] or (
                 song.hook_pieces() if drop else song.pieces)
             song.unchopped |= not mine
             takes += [_take("voice", x, x + 1, first + 1 + 2 * k + _frac(x)) for k in range(s.bars // 2) if mine
@@ -1164,6 +1177,8 @@ def _recounted(material, k: float):
         sections=[{**x, "from": on(x["from"]), "to": on(x["to"])} for x in material.sections],
         phrases=[(on(a), on(b)) for a, b in material.phrases],
         kept=lambda ranges: material.kept([(back(a), back(b)) for a, b in ranges]))
+    if hasattr(material, "hook_places"):
+        view.hook_places = lambda use: [(on(a), on(b)) for a, b in material.hook_places(use)]
     if hasattr(material, "take_drums"):
         view.take_drums = lambda part, a, b, highpass=None: material.take_drums(part, back(a), back(b), highpass)
     if hasattr(material, "clean_take"):
