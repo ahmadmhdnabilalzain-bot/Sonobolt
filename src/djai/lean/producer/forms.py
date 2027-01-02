@@ -915,19 +915,20 @@ def _put(out: list[dict], part: str, a: float, b: float, at: float, cut: int | N
     out.append({**_take(part, a, b, at), **extra})
 
 
+OWN_RECORDS = ("producer.json", "takes.json")       # what the studio itself writes into a song's folder
 _RUN: dict = {}                 # (folder, its files) -> what has been read of that song in this run
 
 
 def run_cache(material) -> dict:
     """What has been read of this song in this run, shared by every loading of the same files: a caller that loads the song
-    again reads nothing again (a draft ran 40 minutes on readings made once a call). The folder's own record of readings
-    (``producer.json``) is not one of the song's files. A song with no folder keeps its own with the object."""
+    again reads nothing again (a draft ran 40 minutes on readings made once a call). What the studio writes there itself
+    (``OWN_RECORDS`` and their part files) is not one of the song's files. A song with no folder keeps its own with the object."""
     folder = getattr(material, "folder", None)
     if folder is None:
         return material.__dict__.setdefault("_run_cache", {}) if hasattr(material, "__dict__") else {}
     folder = Path(folder)
     files = tuple((p.name, was.st_mtime_ns, was.st_size) for p in sorted(folder.iterdir())
-                  if p.is_file() and p.name != "producer.json" for was in [p.stat()])
+                  if p.is_file() and p.name not in OWN_RECORDS and p.suffix != ".part" for was in [p.stat()])
     return _RUN.setdefault((str(folder.resolve()), files), {})
 
 
