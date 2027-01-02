@@ -1434,3 +1434,15 @@ def test_a_track_that_did_not_change_is_not_read_again(monkeypatch):
     next(t for t in changed["tracks"] if t["name"] == "bed")["level"] = -6.0
     standards.measure(changed, _desk(changed, material))
     assert 0 < len(read) <= len(first["passages"]), "the changed track, once for each passage it sounds in"
+
+
+def test_under_the_floor_of_peak_over_average_the_master_comes_down_first_and_alone():
+    got = _got([_drop("drop 1", -9.0, peaks=8.4), _drop("drop 2", -9.0, peaks=8.8)])
+    score = SECTIONED | {"master": {"lufs": -9.0}}
+    faults = standards.judge(score, got)
+    moves = engineer.floor_first(score, faults)
+    assert [m[0] for m in moves] == ["master"]
+    assert engineer.apply(score, moves)["master"]["lufs"] == -9.8, "by what is missing and a little"
+    assert engineer.floor_first(score, standards.judge(score, _got([_drop("drop 1", -9.0, peaks=9.2)]))) == []
+    deep = standards.judge(score, _got([_drop("drop 1", -9.0, peaks=5.0)]))
+    assert engineer.apply(score, engineer.floor_first(score, deep))["master"]["lufs"] == -11.0, "2 dB a step at most"
