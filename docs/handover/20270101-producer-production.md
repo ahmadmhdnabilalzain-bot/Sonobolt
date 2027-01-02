@@ -202,6 +202,11 @@ loses 0.1 dB, not 2.1). An effect item has no width setting; that is the rendere
   over average), the master down only where no bus clips. The loudness gives way, and is measured from there on.
 - **Between the kicks** (`standards.between_kicks`, per 8-bar block of each drop, middle block): club and house remark
   under -4 (aim -2.5), future rave under -2, others printed. Cure: chord bed or pads up 1.5 dB, ducked under the kick 5 dB.
+- **Lead over drums, on the finished render**: a drop whose lead ends under 3 dB over the drums gets claps, hats and
+  percussion down (2 dB at most), then the lead up; no step may take a lead back under the drums where it stood over them.
+- **Held by the limiter** (e888c720): limiter at its 5 dB cap and the loudest 8 bars under the style's aim: drum and bass
+  buses clipped 2 dB into the master and the aim asked again; kept only if 0.3 LU louder with attack 5 and peak over
+  average 9 kept. Unit-tested, not yet run on a song.
 - **Also**: Afro house passes from -11.5 LUFS with no remark; a singer far over the drums may come down while clarity
   stays 0.50; a thin third from 900 Hz up gets at most 3 dB on the part that fills it; a low-end cut refused on one part
   is offered on the next.
@@ -218,6 +223,11 @@ loses 0.1 dB, not 2.1). An effect item has no width setting; that is the rendere
 | 99 afro, style-afro's score (3f1c591e) | 6.60 -> 6.32 | 9.17 -> 9.20 | -8.98 -> -8.89 | 0.82 -> 0.83 | 2.0 -> 3.0 | 9.8 -> 4.4 |
 | 99 club, bass's case (15ace03a) | 4.55 -> 5.54 | 8.36 -> 9.04 | -9.04 -> -9.24 | 0.86 -> 0.86 | 4.7 -> 4.5 | 19.0 -> 8.4 |
 | 100 afro (5732b1d6) | 8.36 -> 8.26 | 11.2 -> 10.8 | -10.4 -> -10.3 | 0.73 -> 0.73 | 1.6 -> 1.9 | 22.1 -> 9.5 |
+| 66 club (43e5db1c) | 6.72 -> 6.71 | 9.13 -> 9.25 | -8.69 -> -8.77 | 0.77 -> 0.80 | 3.0 -> 3.2 | not kept |
+| 99 afro (43e5db1c) | 6.60 -> 6.15 | 9.17 -> 9.13 | -8.98 -> -8.98 | 0.82 -> 0.82 | 2.0 -> 2.9 | not kept |
+
+At 43e5db1c every drop's lead stands 3.5 dB or more over the drums and no singer's loudest bar is over 10 dB. A whole
+mend took 55 min (66) and 52 min (99 afro) with two running at once.
 
 - **Not done**: narrowing a return or a bus for a mono loss (no stems of returns, no width on effect items).
 - **Recorded kits: measured in craft's run, not here** (their recordings are in repositories this session may not read).
