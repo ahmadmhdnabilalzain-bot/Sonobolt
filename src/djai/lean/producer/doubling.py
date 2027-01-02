@@ -13,6 +13,7 @@ strokes too, a chord gives one pitch, and a soft or tied note is missed. Nothing
 from __future__ import annotations
 
 from functools import lru_cache
+from statistics import median
 
 import numpy as np
 
@@ -172,3 +173,47 @@ def expand(score: dict) -> dict:
             raise ValueError(f"track {name!r}: a take is doubled as \"band\" (an instrument doubles it with an \"under\" play); not {preset!r}")
         out = band(out, name)
     return out
+
+
+# ---- a made double for a lead that is thin or short over the drums ------------------------------------------------------
+#
+# A second track with the lead's own notes (``lead_level``'s partner; only where the notes are sure). Chosen for a sound that
+# fills 1 to 4 kHz by itself, measured on a made-up hook: of each one's power, that band holds -1 to -4.5 dB for the three
+# below, at median MIDI 55 to 80; the airy pipe and the metal pluck reach that only high up. All three lose under 1 dB in
+# mono in any third octave. What it does not tell: how any of it sounds beside a recording. How loud is the caller's to set.
+
+MADE_PLUCKED = {"sound": "synth.pluck_bright", "values": {"bright": 0.7}}
+MADE_HELD = {"sound": "synth.reed_loud", "values": {"bright": 0.8, "movement": 0.2, "breath": 0.1}}   # little pitch movement
+MADE_RAVE = {"sound": "lead.rave", "values": {"movement": 0.2}}
+HELD_SIXTEENTHS = 3.0        # a hook whose middle note is this long or longer is held, not plucked
+UP_BELOW = 67                # a hook whose middle pitch is under this is doubled an octave up
+
+
+def made(style: str, notes: list[tuple[float, float]]) -> list[dict]:
+    """The made doubles for a lead with these ``(MIDI, length in sixteenths)`` notes, the first to try first: each
+    ``{"sound", "octave", "values"}``, the octave against the lead's own notes (``raised`` writes it). [] for no notes."""
+    from . import sound_registry
+
+    if not notes:
+        return []
+    pitches = [p for p, _ in notes]
+    held = median(n for _, n in notes) >= HELD_SIXTEENTHS
+    first, second = (MADE_HELD, MADE_PLUCKED) if held else (MADE_PLUCKED, MADE_HELD)
+    out = []
+    for choice in (MADE_RAVE, first) if style == "future_rave" else (first, second):
+        sound = sound_registry.sounds()[choice["sound"]]
+        up = (median(pitches) < UP_BELOW and max(pitches) + 12 <= sound.high) or min(pitches) < sound.low
+        out.append({"sound": sound.name, "octave": int(up), "values": dict(choice["values"])})
+    return out
+
+
+def raised(play: dict, octaves: int) -> dict:
+    """A copy of ``play`` that sounds ``octaves`` higher: written notes are moved, a tune of the song (``tune``, ``hook``,
+    ``under``) takes it as its "octave"."""
+    from .score import midi as midi_of      # deferred: the score names this module
+
+    if not octaves:
+        return dict(play)
+    if "notes" in play:
+        return play | {"notes": [[*n[:3], midi_of(n[3]) + 12 * octaves, *n[4:]] for n in play["notes"]]}
+    return play | {"octave": int(np.clip(play.get("octave", 0) + octaves, -2, 2))}
