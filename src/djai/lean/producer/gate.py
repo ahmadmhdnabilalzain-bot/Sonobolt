@@ -98,26 +98,32 @@ def _power(x: np.ndarray) -> float:
     return float(np.mean(np.square(x, dtype=np.float64))) if len(x) else 0.0
 
 
+OWN_RISE = 0.25                 # of the level it rose from: a blow of its own, about 2 dB up in 10 ms
+
+
 def _rises(x: np.ndarray, high: float, beats: tuple[float, float] | None = None) -> np.ndarray:
     """Seconds where the level under ``high`` Hz jumps: the blows of a kick. ``beats``: ``(seconds of one beat, beat length)``,
-    for the blows on the beat only, within 70 ms of it. They are picked out before any two within 200 ms are thinned to the
-    bigger: a bass coming back after its duck rises as much as the kick, and thinned first it took the kick's place and was
-    then thrown out as off the beat."""
+    for the blows on the beat only, within 70 ms of it. Any two within 200 ms are thinned to the bigger, and a bass coming
+    back after its duck rises as much as the kick: it took the kick's place and was then thrown out as off the beat. So a
+    rise on the beat that lost its place that way is taken back, where it is a blow of its own: ``OWN_RISE`` of the level
+    it rose from, which the ripple of a held note is not."""
     low = sosfilt(butter(4, high, "lowpass", fs=RATE, output="sos"), x)
     env = np.sqrt(np.maximum(np.convolve(low ** 2, np.ones(441) / 441, "same"), 0))[::44]
     rise = np.maximum(env - np.concatenate((np.zeros(10), env[:-10])), 0)
     if rise.max() <= 0:
         return np.zeros(0)
     height = 0.25 * np.percentile(rise[rise > 0], 99)
-    if beats is None:
-        at = find_peaks(rise, height=height, distance=200)[0]
-    else:
+    at = find_peaks(rise, height=height, distance=200)[0]
+    if beats is not None:
         start, beat = beats
-        at = find_peaks(rise, height=height)[0]
-        when = np.maximum(at * 44 / RATE - 0.008, 0)
-        at = at[np.abs((when - start + beat / 2) % beat - beat / 2) < 0.07]
-        kept: list[int] = []
-        for p in at[np.argsort(-rise[at], kind="stable")]:
+
+        def on_beat(p: np.ndarray) -> np.ndarray:
+            return p[np.abs((np.maximum(p * 44 / RATE - 0.008, 0) - start + beat / 2) % beat - beat / 2) < 0.07]
+
+        kept = [int(p) for p in on_beat(at)]
+        lost = on_beat(find_peaks(rise, height=height)[0])
+        lost = lost[rise[lost] >= OWN_RISE * env[np.maximum(lost - 10, 0)]]
+        for p in lost[np.argsort(-rise[lost], kind="stable")]:
             if all(abs(p - q) >= 200 for q in kept):
                 kept.append(int(p))
         at = np.sort(np.array(kept, int))
