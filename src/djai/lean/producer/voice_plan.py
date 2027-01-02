@@ -139,9 +139,16 @@ def song_lines(song) -> list[dict]:
     return out
 
 
+def _cut(song, a: float, b: float) -> np.ndarray:
+    return voice._kept(song, "voice")[0][max(int(round(song.at(a))), 0):int(round(song.at(b)))]
+
+
 def _level(song, a: float, b: float) -> float:
     """dB of the cleaned voice while it sings, between song bars ``a`` and ``b``."""
-    x = voice._kept(song, "voice")[0][max(int(round(song.at(a))), 0):int(round(song.at(b)))]
+    return _sung_db(_cut(song, a, b))
+
+
+def _sung_db(x: np.ndarray) -> float:
     if not len(x):
         return -90.0
     blocks = voice._blocks(x.mean(axis=1), voice._s(0.01))
@@ -529,7 +536,7 @@ def plans(material, bpm: float, form=None) -> list[dict]:
             sung = sum(s["to"] - s["from"] for s in plan["sections"] if s.get("lines"))
             plan["too_long"] = (f"{_clock(_seconds(plan, bpm))}, not under {_clock(RADIO_S)}: keeping {plan['share']:.0%} of this song's "
                                 f"singing takes {sung} bars of sung sections beside {plan['bars'] - sung} without words")
-    return [plan for plan in out if not check(plan, song)]
+    return [plan for plan in (_without_weak(material, plan) for plan in out) if not check(plan, song)]
 
 
 def _clock(seconds: float) -> str:
@@ -538,49 +545,87 @@ def _clock(seconds: float) -> str:
 
 def _gain(level: float, usual: float) -> float:
     """Clip gain, dB, that brings a line of ``level`` within ``SPREAD_DB`` of the section's other lines."""
-    half = SPREAD_DB / 2
+    half = 0.4 * SPREAD_DB                   # aimed inside it: the desk's own reading of a line differs by some tenths
     if level > usual + half:
         return round(usual + half - level, 1)
     return round(min(usual - half - level, UP_DB), 1) if level < usual - half else 0.0
 
 
-def _level_takes(song, takes: list[dict], lines: list[dict]) -> list[dict]:
-    """One section's takes with every line's clip gain on it. A run of lines that needs one gain stays one take; where
-    the lines differ it is parted between them, each in its own place of the bar."""
-    parts = []
-    for take in takes:
-        a, b = take["take"]
-        inside = [r for r in lines if a - 0.02 <= r["from"] < b - 0.02]
-        marks = [a, *(r["from"] for r in inside[1:]), b] if len(inside) > 1 else [a, b]
-        stretch = take.get("stretch", 1)
-        parts += [(take, x, y, _level(song, x, y)) for x, y in zip(marks, marks[1:])]
+def _level_takes(song, sections: list[list[dict]], lines: list[dict], style: str = "house", weak: set | None = None) -> list[dict]:
+    """Every section's takes with each line's clip gain on it. The lines are read as they leave the chain, all of them
+    one after the other as on the track (its compressors take more or less of a line after a loud one), and the gains are
+    put right twice. A run of lines that needs one gain stays one take; else it is parted between them, each in its place.
+    ``weak`` gets the numbers of the lines that stay under their section's others with all the gain there is."""
+    parts = []                                                          # (section, take, from, to, audio)
+    for k, takes in enumerate(sections):
+        for take in takes:
+            a, b = take["take"]
+            inside = [r for r in lines if a - 0.02 <= r["from"] < b - 0.02]
+            marks = [a, *(r["from"] for r in inside[1:]), b] if len(inside) > 1 else [a, b]
+            parts += [(k, take, x, y, voice.take(song, "voice", x, y, song.bpm)) for x, y in zip(marks, marks[1:])]
     if not parts:
         return []
-    usual = float(np.median([level for *_, level in parts]))
+    gains = [0.0] * len(parts)
+
+    def heard() -> list[float]:
+        out = voice_chain.dry(np.concatenate([x * np.float32(10 ** (g / 20)) for (*_, x), g in zip(parts, gains)]), style)
+        ends = np.cumsum([len(x) for *_, x in parts])
+        return [_sung_db(out[end - len(x):end]) for end, (*_, x) in zip(ends, parts)]
+
+    levels = heard()
+    usual = {k: float(np.median([v for v, part in zip(levels, parts) if part[0] == k and v > -80] or [-90.0])) for k, *_ in parts}
+    gains = [_gain(v, usual[part[0]]) if v > -80 else 0.0 for v, part in zip(levels, parts)]
+    for _ in range(2):
+        if any(gains):
+            gains = [round(min(g + _gain(v, usual[part[0]]), UP_DB), 1) if v > -80 else 0.0 for g, v, part in zip(gains, heard(), parts)]
+    if weak is not None and any(g >= UP_DB for g in gains):
+        for v, (k, _, x, _y, _audio), g in zip(heard(), parts, gains):
+            if g >= UP_DB and v < usual[k] - SPREAD_DB / 2 - 0.5:
+                weak |= {r["no"] for r in lines if abs(r["from"] - x) < 0.02}
     out: list[dict] = []
-    for take, x, y, level in parts:
-        stretch, gain = take.get("stretch", 1), _gain(level, usual) if level > -80 else 0.0
+    for (_, take, x, y, _audio), gain in zip(parts, gains):
         last = out[-1] if out else None
-        if last and last["of"] is take and last["gain"] == gain:
+        if last and last["of"] is take and abs(last["gain"] - gain) < 0.5:
             last["take"][1] = y
             continue
-        out.append({"of": take, "gain": gain, "take": [x, y], "at": round(max(take["at"] + (x - take["take"][0]) * stretch, 1), 3)})
+        at = take["at"] + (x - take["take"][0]) * take.get("stretch", 1)
+        out.append({"of": take, "gain": gain, "take": [x, y], "at": round(max(at, 1), 3)})
     return [{**{k: v for k, v in part["of"].items() if k != "gain"}, "take": part["take"], "at": part["at"],
              **({"gain": part["gain"]} if part["gain"] else {})} for part in out]
 
 
-def fragments(material, plan: dict, style: str = "house") -> dict:
+def _without_weak(material, plan: dict) -> dict:
+    """The plan without the lines that clip gain cannot bring up to their section, where the owner's share allows it."""
+    song, weak = material.song, set()
+    fragments(material, plan, weak=weak)
+    chorus, lines = _chorus_of(material), {line["no"]: line for line in song_lines(song)}
+    for no in sorted(weak, key=lambda n: lines[n]["lead_db"]):
+        sections = [dict(row) for row in plan["sections"]]
+        row = next((row for row in sections if no in row.get("lines", []) and len(row["lines"]) > 1), None)
+        if row is None:
+            continue
+        row["lines"] = [n for n in row["lines"] if n != no]
+        row["takes"] = [[t["from"], t["to"]] for t in _takes([lines[n] for n in row["lines"]], chorus)]
+        fewer = {**plan, "sections": sections, "left_out": [*plan["left_out"], {"line": no, "why": "too weak to lead beside its section's lines"}]}
+        kept = share(song, [r for r, _ in ranges_of(song, fewer)])
+        if kept >= KEEP:
+            plan = {**fewer, "share": round(kept, 2), "hook_in_first_drop": _hook_first(material, fewer)}
+    return plan
+
+
+def fragments(material, plan: dict, style: str = "house", weak: set | None = None) -> dict:
     """The plan as ``{"sections", "chops", "tracks"}`` that go into a score (the song's own sound only), the voice track with
     the singer's chain of ``style``."""
     song = material.song
     lines = {line["no"]: line for line in song_lines(song)}
     stretch = plan["stretch"]
-    takes, chops, tracks, sections, count = [], {}, [], [], {}
+    takes, chops, tracks, sections, count, groups = [], {}, [], [], {}, []
     for row in plan["sections"]:
         count[row["kind"]] = count.get(row["kind"], 0) + 1
         sections.append({"name": f"{row['kind']} {count[row['kind']]}", "kind": row["kind"], "from": row["from"], "to": row["to"],
                          "energy": {"intro": 0.4, "verse": 0.6, "chorus": 0.75, "build": 0.75, "drop": 0.95, "outro": 0.4}.get(row["kind"], 0.6)})
         at, before = row["from"], len(takes)
+        groups.append(before)
         for a, b in row.get("takes", []):
             mine = [lines[no] for no in row["lines"] if a - 1e-6 <= lines[no]["from"] < b]
             lead, bars = _slot({"from": a, "start": mine[0]["start"], "sung": mine[-1]["sung"]}, stretch)
@@ -593,8 +638,7 @@ def fragments(material, plan: dict, style: str = "house") -> dict:
                                       variant=(count[row["kind"]] - 1) % 2)
             shape = "build" if row["kind"] == "build" else row.get("shape", "whole then halved")
             part = made.get(shape) or made.get("whole then halved")
-            if not part:
-                continue
+            part = part or {"chops": {}, "tracks": []}
             tag = f"{row['kind'][0]}{count[row['kind']]}"
             names = {name: f"{name}_{tag}" for name in part["chops"]}
             chops |= {names[k]: v for k, v in part["chops"].items()}
@@ -603,12 +647,31 @@ def fragments(material, plan: dict, style: str = "house") -> dict:
                     takes += [p for p in track["play"] if p["at"] + (p["take"][1] - p["take"][0]) <= row["to"]]
                 else:
                     tracks.append({**track, "name": names[track["sound"][5:]], "sound": f"chop.{names[track['sound'][5:]]}"})
-        takes[before:] = _level_takes(song, takes[before:], list(lines.values()))
+    takes = _level_takes(song, [takes[a:b] for a, b in zip(groups, [*groups[1:], len(takes)])], list(lines.values()), style, weak)
     if takes:
         chain = voice_chain.singer(style)
         tracks.insert(0, {"name": "voice", "part": "voice", "strip": chain["strip"], "sends": chain["sends"],
                           "play": sorted(takes, key=lambda p: p["at"])})
     return {"sections": sections, "chops": chops, "tracks": tracks}
+
+
+def _shift(source: np.ndarray, played: np.ndarray, at: float, factor: float, reach_s: float = 0.1) -> float | None:
+    """Frames by which ``played`` is late around the syllable at frame ``at`` of ``source``, whose time runs ``factor``
+    times as long in ``played``: the best match of the two loudness shapes (1 ms steps); None where either is silent."""
+    step = voice._s(0.001)
+    a, b = max(int(at) - voice._s(0.1), 0), min(int(at) + voice._s(0.7), len(source))
+    if b - a < 10 * step:
+        return None
+    want = voice._blocks(np.abs(source[a:b].mean(axis=1)), step)
+    n = int(round(len(want) * factor))
+    want = np.interp(np.arange(n) / factor, np.arange(len(want)), want)
+    first, reach = int(round(a * factor / step)), int(reach_s / 0.001)
+    got = voice._blocks(np.abs(played.mean(axis=1)), step)
+    got = np.pad(got, (reach, reach + n))[first:first + n + 2 * reach]
+    want = want - want.mean()
+    scores = [float(want @ (part - part.mean())) / (np.linalg.norm(part - part.mean()) + 1e-12)
+              for part in (got[k:k + n] for k in range(2 * reach + 1))]
+    return float((int(np.argmax(scores)) - reach) * step) if max(scores) > 0 else None
 
 
 def faults(material, plan: dict, bpm: float, style: str = "house") -> dict:
@@ -617,9 +680,10 @@ def faults(material, plan: dict, bpm: float, style: str = "house") -> dict:
     ``takes``        takes of the singer; ``clicks``: cuts with a click the remix's own check would refuse, ``worst_click`` its
                      spike (the limit is 28)
     ``breaths_cut``  ends of takes inside a breath; ``words_cut``: ends where the singer sings
-    ``placed_ms``    distance of a take's first syllable, as found again on the rendered voice, from where the plan puts it:
-                     median and 90th percentile (over 50 ms the finder heard another syllable)
-    ``grid_ms``      median distance of that planned place from the nearest eighth: in the remix, and in the song itself
+    ``placed_ms``    how far the rendered voice's loudness shape round a take's first syllable lies from where the plan puts
+                     the song's own, after any stretch and the chain: median and 90th percentile; ``late``: takes 10 ms or
+                     more off, as ``(song bar, ms)``
+    ``grid_ms``      median distance of that syllable's planned place from the nearest eighth: in the remix, and in the song
     ``jump_db``      level change between lines that follow within a bar: median, largest, how many are over 3 dB, of how many
     ``added_db``     how much of that the remix added: the same lines' change in the song taken off; median and largest
     ``within_db``    the widest spread of level between the takes of one section
@@ -636,7 +700,7 @@ def faults(material, plan: dict, bpm: float, style: str = "house") -> dict:
     x, _, onsets = voice._kept(song, "voice")
     breaths, quiet, hop = voice.breaths(x), voice.hush(x, voice.PAUSE_DB), voice._s(0.01)
     beat, new_beat = 60.0 * rate / song.bpm, 60.0 * rate / bpm
-    spans, cuts, placed, here, there, inside, cut_words = [], set(), [], [], [], 0, 0
+    spans, cuts, placed, here, there, late, inside, cut_words = [], set(), [], [], [], [], 0, 0
     for p in takes:
         a, b = p["take"]
         stretch = p.get("stretch", 1)
@@ -650,15 +714,16 @@ def faults(material, plan: dict, bpm: float, style: str = "house") -> dict:
         first = next((o for o in onsets if song.at(a) <= o < song.at(b)), None)
         if first is None:
             continue
-        want = start + (first - song.at(a)) * stretch * song.bpm / bpm
-        lo = max(int(want) - voice._s(0.5), start)
-        found = [lo + o for o in voice.syllables(sung[lo:min(int(want) + voice._s(0.5), end)])]
-        if found:
-            got = min(found, key=lambda o: abs(o - want))
-            if abs(got - want) < voice._s(0.05):                                  # else the finder heard another syllable
-                placed.append(abs(got - want))
-                here.append(abs((want - out.at(1)) / (new_beat / 2) - round((want - out.at(1)) / (new_beat / 2))) * new_beat / 2)
-                there.append(abs((first - song.beat0) / (beat / 2) - round((first - song.beat0) / (beat / 2))) * beat / 2)
+        factor = stretch * song.bpm / bpm                                     # remix frames to a frame of the song
+        want = start + (first - song.at(a)) * factor
+        off = _shift(x[int(round(song.at(a))):int(round(song.at(b)))], sung[start:end], first - song.at(a), factor)
+        if off is None:
+            continue
+        placed.append(abs(off))
+        if abs(off) >= voice._s(0.01):
+            late.append((a, round(1000 * off / rate, 1)))
+        here.append(abs((want - out.at(1)) / (new_beat / 2) - round((want - out.at(1)) / (new_beat / 2))) * new_beat / 2)
+        there.append(abs((first - song.beat0) / (beat / 2) - round((first - song.beat0) / (beat / 2))) * beat / 2)
     clicks, worst, reach = 0, 0.0, voice._s(0.01)
     for cut in sorted(cuts):
         lo = max(cut - rate, 0)
@@ -683,7 +748,7 @@ def faults(material, plan: dict, bpm: float, style: str = "house") -> dict:
     ms = lambda values: round(1000 * float(np.median(values)) / rate, 1) if values else None
     return {"takes": len(takes), "clicks": int(clicks), "worst_click": round(worst, 1), "breaths_cut": int(inside),
             "words_cut": int(cut_words), "placed_ms": (ms(placed), round(1000 * float(np.percentile(placed, 90)) / rate, 1)) if placed else None,
-            "grid_ms": (ms(here), ms(there)),
+            "late": late, "grid_ms": (ms(here), ms(there)),
             "jump_db": (round(float(np.median(jumps)), 1), round(max(jumps), 1), sum(j > 3 for j in jumps), len(jumps)) if jumps else None,
             "added_db": (round(float(np.median(added)), 1), round(max(added), 1)) if added else None, "within_db": round(float(max(
                 (np.ptp(mine) for s in plan["sections"]
