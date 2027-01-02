@@ -319,7 +319,7 @@ def _pauses(song) -> list[float]:
     """Song bars inside every stretch of 80 ms or more where the voice is not heard: its two ends and its middle."""
     from . import voice
 
-    quiet, out = voice.hush(voice._kept(song, "voice")[0], voice.PAUSE_DB), []
+    quiet, out = voice.quiet_of(song, "voice"), []
     hop, bar = 0.01 * voice.RATE, 4 * 60.0 * voice.RATE / song.bpm
     edges = np.flatnonzero(np.diff(np.concatenate(([0], quiet.astype(int), [0]))))
     for a, b in zip(edges[::2], edges[1::2]):

@@ -23,6 +23,7 @@ from __future__ import annotations
 import subprocess
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import numpy as np
 import soundfile as sf
@@ -169,9 +170,13 @@ def syllables(x: np.ndarray) -> np.ndarray:
 
 
 def words(song) -> list[tuple[int, int]]:
-    """The words of the folder as frames of the song; [] where it has none."""
-    found = words_of(song.folder) if song.folder else None
-    return [(_s(w["start"]), _s(w["end"])) for w in found or [] if w.get("end", 0) > w.get("start", 0)]
+    """The words of the folder as frames of the song; [] where it has none. The file is read again only when it changed."""
+    told = Path(song.folder) / "words.json" if song.folder else None
+    stamp = (told.stat().st_mtime_ns, told.stat().st_size) if told and told.is_file() else None
+    if song.__dict__.get("_producer_words", (0,))[0] != stamp:
+        found = words_of(song.folder) if stamp else None
+        song.__dict__["_producer_words"] = stamp, [(_s(w["start"]), _s(w["end"])) for w in found or [] if w.get("end", 0) > w.get("start", 0)]
+    return list(song.__dict__["_producer_words"][1])
 
 
 def units(x: np.ndarray, sung: list[tuple[int, int]], said: list[tuple[int, int]], longest: int,
@@ -413,6 +418,15 @@ def _kept(song, part: str) -> tuple[np.ndarray, list, np.ndarray]:
     return cache[part]
 
 
+def quiet_of(song, part: str) -> np.ndarray:
+    """``hush`` of the whole cleaned voice at the pause level, read once: every take asks for it, over the whole song."""
+    kept = song.__dict__.setdefault("_producer_quiet", {})
+    if part not in kept:
+        kept[part] = hush(_kept(song, part)[0], PAUSE_DB)
+        kept[part].flags.writeable = False
+    return kept[part]
+
+
 # ---------------------------------------------------------------- the edges of a take
 def _lost(song, part: str, lo: int, hi: int, silent: list[tuple[int, int]]) -> bool:
     """Would the cleaned take of frames [lo, hi), cut as ``silent`` says, lose the singer: 20 dB or more under the stem it
@@ -443,7 +457,7 @@ def _edges(song, part: str, lo: int, hi: int) -> tuple[list[tuple[int, int]], li
     def place(frame: float) -> float:
         return round((frame - song.beat0) / bar + 1, 2)
 
-    hop, quiet = _s(0.01), hush(x, PAUSE_DB)
+    hop, quiet = _s(0.01), quiet_of(song, part)
 
     def silent_at(frame: int) -> bool:
         """Is nothing heard 30 ms either side of here? The sound decides: a word's timing often stretches over a pause."""
@@ -517,12 +531,14 @@ def cut_points(song, part: str = "voice", least: float = 0.5) -> list[float]:
     """The song bars where the singer breathes and a take can begin or end: at least ``least`` beats (an eighth) with
     nothing sung (``PAUSE_DB`` under the loud level: a breath lies under that), each at the bar line, beat, eighth or
     sixteenth inside it that lies nearest its middle, else at its middle; never inside a breath, which stays whole."""
-    x = _kept(song, part)[0]
+    found = song.__dict__.setdefault("_producer_cuts", {})
+    if (part, least) in found:
+        return list(found[part, least])
     taken = _breaths(song, part)
     in_breath = lambda at: next((row for row in taken if row[0] < at < row[1]), None)
     hop, beat = _s(0.01), 60.0 * RATE / song.bpm
     out = []
-    for a, b in _runs(hush(x, PAUSE_DB)):
+    for a, b in _runs(quiet_of(song, part)):
         a, b = a * hop, b * hop
         if b - a < least * beat:
             continue
@@ -539,6 +555,7 @@ def cut_points(song, part: str = "voice", least: float = 0.5) -> list[float]:
         if row := in_breath(at):                              # before it, so that it goes with what it leads into
             at = row[2] if row[2] >= first else min(row[3], last)
         out.append(round((at - song.beat0) / (4 * beat) + 1, 3))
+    found[part, least] = tuple(out)
     return out
 
 
@@ -566,8 +583,7 @@ def breaks(song, longest: float) -> list[float]:
 def snap(song, a: float, b: float, part: str = "voice", reach: float = 1.0) -> tuple[float, float]:
     """``(a, b)`` with every end that falls in singing moved to the nearest cut point within ``reach`` bars, so that no
     word is cut. ``ValueError`` when the singing runs through that far: the take is then refused, not bent."""
-    x = _kept(song, part)[0]
-    quiet, hop, places = hush(x, PAUSE_DB), _s(0.01), cut_points(song, part)
+    quiet, hop, places = quiet_of(song, part), _s(0.01), cut_points(song, part)
     out = []
     for bar in (a, b):
         frame = int(round(song.at(bar)))
