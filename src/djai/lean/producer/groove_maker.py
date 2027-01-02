@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import io
 import json
+import math
 import re
 import zipfile
 from functools import lru_cache
@@ -223,6 +224,31 @@ def fit(tracks: list[dict], melody: list | dict, voice: list | dict | None = Non
     return round(float(_score(hits, _weights(melody), _weights(voice))), 4)
 
 
+PHRASE = 4          # bars of a groove's clip: its last beat is the drummer's own, every other beat says the same
+
+
+def _cell(events: list[tuple[float, float]], beats: int) -> list[tuple[float, float]]:
+    """A drummer's line made one beat, ``(place in the beat in sixteenths, strength)``: the sixteenths that at least half
+    of its ``beats`` play (none does: the one played in most), each at its middle place off the grid and middle strength."""
+    at: dict[int, dict[int, tuple[float, float]]] = {}
+    for place, velocity in events:
+        k = math.floor(place + 0.5)
+        at.setdefault(k % 4, {})[k // 4 % beats] = (place - k, velocity)
+    keep = {q: x for q, x in at.items() if 2 * len(x) >= beats} or dict(sorted(at.items(), key=lambda x: -len(x[1]))[:1])
+    return [(q + median(d for d, _ in x.values()), median(v for _, v in x.values())) for q, x in sorted(keep.items())]
+
+
+def _steady(events: list[tuple[float, float]], bars: int) -> list[tuple[float, float]]:
+    """A drummer's ``bars`` of one line as a phrase of ``PHRASE`` bars: the same beat throughout, his own last beat at the
+    end. A beat that differs from the one before it reads as an unsteady one (the steadiness figure of ``checks``: a
+    one-beat cell took the drums of song 99 from 0.27 to 0.59; releases read 0.67 to 0.95)."""
+    cell = _cell(events, 4 * bars)
+    last = (PHRASE * STEPS - 4 - 0.5)
+    out = [(4 * k + p, v) for k in range(4 * PHRASE) for p, v in cell]
+    own = [(PHRASE * STEPS + p - bars * STEPS, v) for p, v in events if 0 <= p - (bars * STEPS - 4.5) < 4]
+    return [(p % (PHRASE * STEPS), v) for p, v in [x for x in out if x[0] < last] + own]
+
+
 def _tracks(lines: dict[str, list], style: str, bars: int, from_bar: float, to_bar: float, name: str) -> list[dict]:
     kit = KITS.get(style, style)
     return [{"name": f"{name} {line}", "sound": f"kit.{kit}_{LINES[line][2]}", "why": CREDIT, **LINES[line][3],
@@ -233,8 +259,8 @@ def _tracks(lines: dict[str, list], style: str, bars: int, from_bar: float, to_b
 
 def groove(style: str, from_bar: float, to_bar: float, bars: int = 2, busy: float = 0.5, different: float = 0.3,
            melody: list | dict | None = None, voice: list | dict | None = None, seed: int = 0) -> list[dict]:
-    """Hats, open hat and percussion of a style as a drummer played them, as score tracks from from_bar to to_bar, repeating
-    every ``bars`` bars. busy 0 to 1: about 4 to 16 hat hits a bar, and percussion from 0.3 up. different 0 to 1: how unlike
+    """Hats, open hat and percussion of a style as a drummer played them, as score tracks from from_bar to to_bar: the one
+    beat that his ``bars`` bars most often play, on every beat of a phrase of 4 bars, and his own last beat at its end. busy 0 to 1: about 4 to 16 hat hits a bar, and percussion from 0.3 up. different 0 to 1: how unlike
     the style's usual hat steps. melody, voice ([[bar, step], ...] or a clip of notes): the groove that hits with the tune
     and leaves the singer room is taken. Another seed, another of the family. Kick and clap are not in it: those are the
     style's own (give them played())."""
@@ -258,7 +284,7 @@ def groove(style: str, from_bar: float, to_bar: float, bars: int = 2, busy: floa
     names = ["hats", "open"] + (["perc", "ghosts"] if busy >= 0.3 else [])
     lines = {line: [((b * STEPS + p) % (bars * STEPS), v) for b in range(bars) for p, v in _places(chosen[b % len(chosen)], line)]
              for line in names}
-    return _tracks(lines, style, bars, from_bar, to_bar, "groove")
+    return _tracks({line: _steady(events, bars) for line, events in lines.items() if events}, style, PHRASE, from_bar, to_bar, "groove")
 
 
 def drum_fill(style: str, bar: float, beats: int = 1, energy: float = 0.7, seed: int = 0) -> list[dict]:

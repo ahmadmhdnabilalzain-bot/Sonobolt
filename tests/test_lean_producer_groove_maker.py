@@ -155,3 +155,31 @@ def test_each_style_s_lines_play_at_its_own_kit_s_levels(style):
     for track in gm.groove(style, 1, 9, busy=0.8, seed=2):
         piece = track["sound"].rsplit("_", 1)[1]
         assert track["level"] == levels(style)[piece] - (6 if track["name"].endswith("ghosts") else 0), track["name"]
+
+
+def alike(a: list, b: list) -> bool:
+    """The same hits: the same strengths at places within a hundredth of a sixteenth (a clip writes three decimals)."""
+    return len(a) == len(b) and all(x[1] == y[1] and abs(x[0] - y[0]) < 0.01 for x, y in zip(a, b))
+
+
+def by_beat(play: dict) -> dict:
+    """{beat of the clip: what is played in it, as (place in the beat, strength)}; a hit a touch early is its own beat's."""
+    said: dict = {}
+    for bar, step, velocity, *_ in play["hits"]:
+        at = (bar - 1) * 16 + step - 1
+        beat = int((at + 0.5) // 4)
+        said.setdefault(beat % (4 * play["bars"]), []).append((at - 4 * beat, velocity))
+    return {beat: sorted(hits) for beat, hits in said.items()}
+
+
+@pytest.mark.parametrize("style", ("club", "house", "afro_house", "amapiano", "reggaeton"))
+def test_a_groove_says_the_same_on_every_beat_and_changes_only_at_the_end_of_the_fourth_bar(style):
+    changed = 0
+    for seed in range(8):
+        for track in gm.groove(style, 1, 17, busy=0.8, seed=seed):
+            play = track["play"][0]
+            assert play["bars"] == 4, track["name"]
+            said = by_beat(play)
+            assert all(alike(said.get(beat, []), said.get(0, [])) for beat in range(15)), (seed, track["name"])
+            changed += not alike(said.get(15, []), said.get(0, []))
+    assert changed                              # the drummer's own end of a phrase is heard
