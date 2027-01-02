@@ -1683,3 +1683,17 @@ def test_a_build_with_no_effect_at_all_is_refused_and_one_with_few_is_warned(mon
     monkeypatch.setattr(checks, "_wet", lambda r, s, tracks: True)
     got = lines(_built(), ("builds",), edit=_lows_leave())["builds"]
     assert got.state == state, got
+
+
+def test_the_check_and_the_bass_tool_read_the_low_end_with_one_function(monkeypatch):
+    from djai.lean.producer import bass_line, gate
+
+    assert bass_line.BAND == gate.SUB_HZ and checks.SUB_HZ == gate.SUB_HZ and gate.SUB_HZ == (35.0, 80.0)
+    asked = []
+
+    def read(mono, rate, beat_s, kicks, from_s, to_s):
+        asked.append((from_s, to_s, len(kicks)))
+        return -30.0
+    monkeypatch.setattr(bass_line, "gap_db", read)
+    got = lines(_low_bass(), ("low_runs",))["low_runs"]
+    assert asked and got.state == "fault" and "-30 dB" in got.text, got

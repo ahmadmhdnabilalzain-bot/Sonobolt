@@ -28,7 +28,9 @@ from . import devices_room, kick_choice, passage, render_loud, standards, style_
 
 RATE = 44100
 PASS, FAULT, MISSING, REMARK = "pass", "fault", "not measured", "remark"
-SUB_HZ = (35.0, 62.0)
+# The low end between the kicks: every note the bass tool may play, E1 to Eb2 (41 to 78 Hz). It was 35 to 62, and a song in D was called
+# thin for its key. The wider band only counts more energy, so no recording that passed the narrow one fails it.
+SUB_HZ = (35.0, 80.0)
 # ours unless a line says otherwise
 BASS_DB, BASS_SHARE = -12.0, 0.25           # under the whole between the kicks (releases 9 to 10 dB); blocks allowed far under it
 SUNG_BASS_DB = -20.0                        # where no beat plays, as the checks: a released singer part holds -14 to -19
@@ -162,7 +164,8 @@ class Song:
         return int(((self.kicks >= a - 0.07) & (self.kicks < b - 0.07)).sum()) >= 2      # half time and dembow are beats too
 
     def between(self, a: float, b: float) -> float | None:
-        """dB of 35 to 62 Hz under the whole in the gaps after the kicks, as the bass line tool reads it; without kicks, whole."""
+        """dB of ``SUB_HZ`` in the gaps after the kicks against those gaps; without kicks, the whole stretch. The limits below were read on
+        releases this way, from a third of a beat: the tool and the checks read from half a beat against the whole (``bass_line.gap_db``)."""
         start, end = self.t0 + a * self.bar, min(self.t0 + b * self.bar, len(self.mono) / RATE)
         here = [t for t in self.kicks if start - 1e-6 <= t < end]
         spans = [(k + self.beat / 3, min(after, k + self.beat / 3 + 2 * self.beat)) for k, after in zip(here, [*here[1:], end])]
@@ -283,7 +286,7 @@ def running_bass(song: Song) -> Rule:
     thin = [a for a, over in rows if over < -3]
     bad = usual < BASS_DB or len(thin) > BASS_SHARE * len(rows)
     return Rule("running_bass", f"{usual:.0f} dB, {len(thin)} of {len(rows)} blocks thin", allowed, FAULT if bad else PASS,
-                "35 to 62 Hz between the kicks against the whole" + (f"; thin from {', '.join(f'{song.t0 + a * song.bar:.0f} s' for a in thin[:6])}" if bad and thin else ""))
+                f"{SUB_HZ[0]:g} to {SUB_HZ[1]:g} Hz between the kicks against the whole" + (f"; thin from {', '.join(f'{song.t0 + a * song.bar:.0f} s' for a in thin[:6])}" if bad and thin else ""))
 
 
 def drop_lows(song: Song, drops: list) -> Rule:

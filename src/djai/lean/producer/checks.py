@@ -42,7 +42,7 @@ BUILD_BARS, WET_DB = forms.BUILD_LEAST, -30.0                  # the owner's "ve
 LOSS_WARN_DB = render_loud.MOST_ATTACK_LOST_DB   # of a hit's attack taken by the master: worth a look, no fault
 OFF_GRID_S, HOLE_BARS = SCORE_OFF_GRID_S, int(style_rules.HOLE_MOST)
 SINGER_MOST, LEAD_OVER_HZ = SCORE_SINGER_MOST, standards.LEAD_OVER_HZ   # semitones a take may move without a "why"; who leads is read above this
-# The low end (DJAI-711): a released remix stands 9 to 10 dB under its whole at 35 to 62 Hz between the kicks, the refused trial 15 to 17.
+# The low end (DJAI-711): a released remix stands 9 to 10 dB under its whole in the low end between the kicks, the refused trial 15 to 17.
 SUB_HZ, SUB_DB, SUNG_SUB_DB = gate.SUB_HZ, gate.BASS_DB, gate.SUNG_BASS_DB          # under the whole, with a beat; where the singer stands without one
 BASS_TOP_HZ = 80.0                                                 # a bass whose lowest partial lies above this is an octave up
 # The bass beside the kick, both tracks in 36 to 141 Hz: a remark over this (one split released remix holds its bass 6.8 dB under its drums in the
@@ -712,23 +712,10 @@ def _lowest_partials(x: np.ndarray, rate: int) -> np.ndarray:
 
 
 def _between_kicks(r: _Remix, kicks: list[float], from_s: float, to_s: float) -> float | None:
-    """dB of 35 to 62 Hz under the whole mix, in the gaps from a third of a beat after each kick to the next one (the measure of the
-    bass line tool): each gap is read on its own, so nothing of the kick smears into it. A stretch without kicks is read whole."""
-    here = [t for t in kicks if from_s - 1e-6 <= t < to_s]
-    spans = [(k + r.beat_s / 3, min(after, k + r.beat_s / 3 + 2 * r.beat_s)) for k, after in zip(here, [*here[1:], to_s])]
-    if not here:
-        spans = [(a, min(a + 2 * r.beat_s, to_s)) for a in np.arange(from_s, to_s, 2 * r.beat_s)]
-    low = whole = 0.0
-    for a, b in spans:
-        x = r.mix.mono[int(a * r.rate):int(min(b, to_s) * r.rate)].astype(np.float64)
-        if len(x) < 0.05 * r.rate:
-            continue
-        size = max(1 << 14, len(x))
-        power = np.abs(rfft(x * np.hanning(len(x)), size)) ** 2
-        hz = np.fft.rfftfreq(size, 1 / r.rate)
-        low += power[(hz >= SUB_HZ[0]) & (hz < SUB_HZ[1])].sum()
-        whole += power.sum()
-    return float(10 * np.log10(low / whole + 1e-20)) if whole > 0 else None
+    """The low end between the kicks as the bass line tool reads it (``bass_line.gap_db``, the one reading)."""
+    from . import bass_line          # deferred: it reads the gate, the renderer's tools
+
+    return bass_line.gap_db(r.mix.mono, r.rate, r.beat_s, kicks, from_s, to_s)
 
 
 def _beside_kick(r: _Remix, kick: _Audio, bass: _Audio, s: dict) -> float | None:
@@ -825,7 +812,7 @@ def _low_runs(r: _Remix) -> Line:
         text += (". Worth a look, the bass is there but quiet: " + ", ".join(f"{s['name']} (bar {int(s['from'])}) {d:.1f} dB under the kick" for s, d in quiet[:6]))
     state = FAULT if high > BASS_TOP_HZ or why or any(under_ < floor - 1 for _, under_, floor in thin) else UNSURE if thin or quiet or near else OK
     worst = thin[0][0] if thin else drops[0] if why else quiet[0][0] if quiet else None
-    return Line("low_runs", state, int(worst["from"]) if worst else None, f"{text}. Measured as the bass line tool does: 35 to 62 Hz against the whole mix in the gaps between the kicks; at most "
+    return Line("low_runs", state, int(worst["from"]) if worst else None, f"{text}. Measured as the bass line tool does: {SUB_HZ[0]:.0f} to {SUB_HZ[1]:.0f} Hz against the whole mix in the gaps between the kicks; at most "
                 f"{-SUB_DB:.0f} dB under with a beat, {-SUNG_SUB_DB:.0f} where the singer stands without one (released remixes 9 to 10 and 14 to 19). Builds, and a bare "
                 "mix-in or mix-out, are left out. This judges the remix for a dance floor; "
                 "it is not a judgement of the original song.")
