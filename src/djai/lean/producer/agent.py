@@ -896,7 +896,9 @@ class _Room:
             mended = got["score"]
             rows = [f"- {r['mark']}: {r['before']} -> {r['after']} (asked {r['asked']}"
                     + ("" if r["met"] is None else ", met" if r["met"] else ", NOT met") + ")" for r in got.get("table", [])]
-            said = "\n".join(["What he changed: " + ("; ".join(map(str, got.get("notes") or [])) or "nothing"), *rows,
+            hands = [f"- {n['hand']}{', bars {:g} to {:g}'.format(*n['bars']) if n.get('bars') else ''}: {n['why']}"
+                     for n in got.get("next") or []]                   # first, so that it is never cut off
+            said = "\n".join([*(["WHAT ONLY YOU CAN CHANGE, the heaviest first:", *hands] if hands else []), "What he changed: " + ("; ".join(map(str, got.get("notes") or [])) or "nothing"), *rows,
                               *map(str, got.get("unmet") or [])])
             if mended == before:
                 return {"engineer": said, "report": got.get("report", "")}

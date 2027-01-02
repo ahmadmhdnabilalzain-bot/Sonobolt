@@ -1904,3 +1904,16 @@ def test_a_plan_is_held_to_the_same_count_over_the_places_of_the_lines_it_keeps(
     asked = _counts(monkeypatch, 0.5)
     wrong = working_order.check_plan(json.loads(planned())["plan"], SungSong())
     assert any("50%" in x for x in wrong) and asked[-1] == [[2.0, 3.0], [6.0, 7.0], [10.0, 11.0], [14.0, 15.0]]
+
+
+def test_what_the_engineer_cannot_mend_is_put_to_him_first_with_its_bars(tmp_path, monkeypatch):
+    def mend(s, m, rounds=None):
+        return {"score": s, "table": [], "unmet": ["x" * 9000], "notes": [],
+                "next": [{"hand": "kick", "bars": [9, 17], "why": "the kick is thin in the drop"}, {"hand": "arrangement", "bars": None, "why": "no lift"}]}
+
+    _engineer(monkeypatch, mend)
+    model = Model(hand_in(remix(faults=[[3, "muddy"]]), content=True), hand_in(remix(faults=[[3, "muddy"]]), content=True),
+                  hand_in(remix(), content=True))
+    run(tmp_path, model)
+    said = model.asked[2][1]
+    assert said.count("kick, bars 9 to 17: the kick is thin in the drop") >= 2 and "arrangement: no lift" in said
