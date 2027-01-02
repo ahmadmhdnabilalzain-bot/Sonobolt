@@ -48,6 +48,7 @@ sources = [
   "S12 https://sonaa.ca/en/styles/house/amapiano : fills are percussion rolls, long intro without log drum",
   "S13 https://upcomingsounds.com/blog/en-za/amapiano-producing-the-sound-south-africa-gave-the-world-johannesburg : push percussion, swing and log drum, not tempo",
 ]
+forms = ["verses held back", "built drops", "sung drop, then played drop"]   # the log drum waits in the first verse (S1, S5); the order is judgement
 
 [tempo]
 low = 108          # S1 S3
@@ -72,9 +73,7 @@ words_a_second = [0.3, 2.5]  # our judgement: room is part of the style, S1
 [drum_bus]   # the drum bus of an amapiano remix (DJAI-711). Clip depth has one owner: a stage takes 2 dB at most, the rest is the 3:1
 strip = [{kind = "clip", relative = true, ceiling_db = -2, knee_db = 2},
          {kind = "compressor", ratio = 3.0, threshold_db = -16.0, attack_ms = 2, release_ms = 90, knee_db = 6, makeup_db = 7.0}]
-# the strip takes about 7 dB off the drums (measured on song 100), given back by makeup_db. Percussion, clap and shaker peak
-# far over their level (26 to 27 dB against the kick's 19): their attacks are turned down at the source, dB (transient)
-softer = {snare = -9.0, hats = -9.0, percussion = -9.0}
+# the strip takes about 7 dB off the drums (measured on song 100), given back by makeup_db
 
 [rules]   # the styles builder's general rules (from the owner's words on club, DJAI-701 to 711), where they hold for amapiano
 drop_lead = ["recorded hook", "singer loop", "real instrument on the tune"]
