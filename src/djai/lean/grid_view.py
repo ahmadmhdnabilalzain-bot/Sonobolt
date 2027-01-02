@@ -123,7 +123,8 @@ def _read(curve, times, lines, reach, floor):
     rival = float(mean[far].max() / mean[peak]) if far.any() else 0.0
     lo = max(peak - CLUSTER_MS, 0)
     near = cut[:, lo : peak + CLUSTER_MS + 1]
-    has = near.max(axis=1) > floor
+    peaks = near.max(axis=1)
+    has = peaks >= floor if floor >= MAX_RISE_DB else peaks > floor  # the curve stops at the cap: nothing is over a floor there
     if has.sum() < BEATS_MIN:
         return None
     at = taus[lo + near[has].argmax(axis=1)]

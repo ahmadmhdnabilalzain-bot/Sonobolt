@@ -20,7 +20,7 @@ import soundfile as sf
 from scipy.signal import resample_poly
 
 from .bar_check import BEATS, FAR_S, check_bars, pattern_drift
-from . import beat_one, file_check, grid_view, half_beat, hit_damage, pulse, quantise, smooth_map, two_tempo
+from . import beat_one, file_check, grid_view, half_beat, hit_damage, line_fit, pulse, quantise, smooth_map, two_tempo
 from .map_guard import keep_where_played
 from .groove_types import Check
 from .one_tempo import CHECK_TOL_MS, Song, measure_grid, remake
@@ -28,7 +28,7 @@ from .one_tempo import CHECK_TOL_MS, Song, measure_grid, remake
 ROUNDS = 3
 LOW_READABLE = 1 / 3         # fewer bars judged from the low drum than this share: its drift is not a number
 LEFT_BARS, LEFT_PCT = 8, 3.0   # this many bars this far from the tempo before them: the song has changed its tempo
-ORDER = ("line", "line_other", "smooth", "eased", "mended", "quantised", "followed", "stretches", "trimmed")    # the newest map last: it
+ORDER = ("line", "line_other", "smooth", "eased", "mended", "quantised", "followed", "stretches", "trimmed", "fitted")    # the newest map last: it
 # takes a song only from maps that break something, so that approved songs keep theirs
 START_BARS, MIN_TIMED_S = 16, 30.0    # a slip read this early is the start's own; shorter files are not timed
 SHIFT_MS, START_MS = 5.0, 8.0    # the seam's limits (switch_timing, grid_switch): a start further off is moved, counted
@@ -39,6 +39,8 @@ MAX_BUILDS = 8               # remakes of one song in all, every map and repair 
 TRACKER_NEAR_MS = 60.0                   # a tracker this close to the patterns' distance confirms a far move
 REPEATS_AT_LEAST = 0.8                   # ``pulse`` score of a finished file at its own tempo: lower, the grid is wrong
 USUAL_BPM = (70.0, 180.0)                # a pulse outside this is counted double or half
+WRONG_BEATS = 0.25                         # a bar further off is a wrong bar, not a loose one: the DJ's next beat falls nearer to the eighth
+#                                            than to the beat. Reasoned, not measured on listeners
 MAX_SPEED_PCT = 12.0                     # a local speed change above this damages hits (made-up kicks: whole up to
 #                                          12 %, lost from 18 %): the song fails, and a steady one takes the line
 DRIFT_MS = 10.0                            # the kicks against a plain grid: more is said, and more is damage
@@ -194,33 +196,32 @@ def mend(build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], lis
 
 def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbeats_s, rate: int, *,
                   extra: dict[str, np.ndarray] | None = None, track: Callable[[str], tuple] | None = None,
-                  keep_source: bool = False, split: bool = True, others: list | None = None) -> Song:
+                  keep_source: bool = False, split: bool = True, others: list | None = None, bpm: float | None = None) -> Song:
     """``one_tempo.remake`` with the per-bar check and repair; ``track`` as in ``checked``. Where the raw drums and
     bass hold one clear pulse and the tracker counted another, the pulse sets the tempo; where they count alike, a
     straight line at the pulse is built too and the one that reads better kept (``report["pulse"]["map"]``). The finished file must repeat at
-    its own tempo (``report["pulse"]``). A pulse grid is built as one straight line: no step bends it. A song that jumps
-    to a second tempo is built as two (``two_tempo``, only with its switch on), unless ``split`` is off: a part is never cut
-    again. ``keep_source``: leave ``report["source_s"]``. ``others``: a list that gets ``(name, make)`` for every other
-    candidate map, best first; ``make()`` finishes that one without building it again (``map_retry``)."""
-    change = None
-    if two_tempo.switched_on() and split:
-        counted = two_tempo.confirmed(two_tempo.find(beats_s, downbeats_s), stems.get("drums"), rate, stems.get("bass"))
-        change = counted if counted and counted.sure else \
-            two_tempo.heard(stems["drums"], rate, stems.get("bass"), downbeats_s) or counted
-    if change:
-        return two_tempo.make(remake_mended, mix, stems, beats_s, downbeats_s, rate, change, extra=extra, track=track)
+    its own tempo (``report["pulse"]``). A pulse grid is built as one straight line: no step bends it. A song that changes
+    its tempo and keeps each one is built part by part (``two_tempo``), unless ``split`` is off: a part is never cut
+    again. ``bpm``: build at this tempo whatever the song's own rounds to. ``keep_source``: leave ``report["source_s"]``.
+    ``others``: a list that gets ``(name, make)`` for every other candidate map, best first; ``make()`` finishes that one
+    without building it again (``map_retry``). Where the played hits ask for another tempo than the straight line's, or
+    show where the recording was cut (``line_fit``), ``fitted`` stands first in that list: it is built only when ``make()``
+    is called, so the first build is the same with or without it."""
+    if two_tempo.switched_on() and split and (tempos := two_tempo.plan(stems.get("drums"), stems.get("bass"), rate, beats_s, downbeats_s)):
+        return two_tempo.make(remake_mended, mix, stems, beats_s, downbeats_s, rate, tempos, extra=extra, track=track, others=others)
     steady_beats, steady_downs, heard = steadied(stems, rate, beats_s, downbeats_s)
 
     builders: dict[int, Callable] = {}
     builds = 0
 
-    def made(beats: np.ndarray, downs: np.ndarray, line: bool, bpm: float | None = None) -> Song:
+    def made(beats: np.ndarray, downs: np.ndarray, line: bool, other: float | None = None, held: tuple[Nudge, ...] = ()) -> Song:
         def build(nudges: tuple[Nudge, ...]) -> Song:
             nonlocal builds
             builds += 1
-            forced = {"bpm": bpm} if bpm else {}
-            song = remake(mix, stems, beats, downs, rate, extra=extra, nudges=nudges, clock=True, **forced,
-                          guard=None if line else keep_where_played, one_line=line)
+            forced = {"bpm": other or bpm} if other or bpm else {}
+            song = remake(mix, stems, beats, downs, rate, extra=extra, nudges=(*held, *nudges), clock=True, **forced,
+                          guard=None if line else keep_where_played, one_line=line, wanders=not heard["steady"],
+                          **({"splice": True} if held and line and not nudges else {}))     # splices alone: cut, not stretched
             song.report["nudges"] = nudges           # what this build was bent by, for one more correction on top
             return song
 
@@ -230,13 +231,16 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
         return built
 
     first = made(steady_beats, steady_downs, heard["used"])
+    line_grid = steady_beats, steady_downs      # where the line map's beats lie in the recording
     built: dict[str, Song] = {"line" if heard["used"] else "followed": first}
     line = first if heard["used"] else None
     tracked = heard["tracked_bpm"]
 
     def straight() -> Song:
-        bpm = min((heard["bpm"] * f for f in (0.5, 1.0, 2.0)), key=lambda t: abs(t / tracked - 1))
-        return made(*lined(stems, rate, bpm, beats_s, downbeats_s), True)
+        nonlocal line_grid
+        pulsed = min((heard["bpm"] * f for f in (0.5, 1.0, 2.0)), key=lambda t: abs(t / tracked - 1))
+        line_grid = lined(stems, rate, pulsed, beats_s, downbeats_s)
+        return made(*line_grid, True)
 
     def seen(song: Song) -> tuple[int, int]:
         return damage(song, mix, stems["drums"])
@@ -244,11 +248,11 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
     if line is None and heard["steady"] and heard["score"] >= pulse.CLEAR and tracked:
         line = built["line"] = straight()
     native = line.report.get("native_bpm") if line is not None else None
-    if native and abs(native % 1.0 - 0.5) <= HALF_NEAR and builds < MAX_BUILDS:     # half way between two tempos: both
+    if native and not bpm and abs(native % 1.0 - 0.5) <= HALF_NEAR and builds < MAX_BUILDS:     # half way between two tempos: both
         other = float(np.floor(native) if line.bpm > native else np.ceil(native))
         tempo = min((heard["bpm"] * f for f in (0.5, 1.0, 2.0)), key=lambda t: abs(t / tracked - 1))
         built["line_other"] = made(*lined(stems, rate, tempo, beats_s, downbeats_s), True, other)
-    name = _fewest(built, seen)
+    name = _fewest(built, seen, heard["steady"])
     if _drift(built[name]) > DRIFT_MS:     # a wandering player: from the straight line, which no other step bends
         if line is None and tracked:
             line = built["line"] = straight()
@@ -256,21 +260,21 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
             held = quantised(line, builders[id(line)], lambda done: checked(done, track))
             if held.report["quantised"]["rounds"]:
                 built["quantised"] = held
-    name = _fewest(built, seen)
+    name = _fewest(built, seen, heard["steady"])
     if line is not None and builds < MAX_BUILDS and any(seen(line)) and (_drift(built[name]) > DRIFT_MS or _speed(built[name]) > BENT_PCT):
         built.update(smoothed(line, builders[id(line)], lambda done: checked(done, track), MAX_BUILDS - builds))
-    name = _fewest(built, seen)
+    name = _fewest(built, seen, heard["steady"])
     if name == "line" and builds < MAX_BUILDS and seen(built[name])[1]:
         if eased := eased_start(line, builders[id(line)], lambda done: checked(done, track)):
             built["eased"] = eased
-            name = _fewest(built, seen)
+            name = _fewest(built, seen, heard["steady"])
     best = built[name]
     # built as that map was: the straight line's builder made the smooth, eased and stretch maps
     remade = builders.get(id(best)) or (builders.get(id(line)) if line is not None else None)
     if builds < MAX_BUILDS and remade and seen(best) and (best.report.get("drift_over") or {}).get("song_drift"):
         if bent := trimmed(best, remade, lambda done: checked(done, track)):
             built["trimmed"] = bent
-            name = _fewest(built, seen)
+            name = _fewest(built, seen, heard["steady"])
     counts = {n: seen(s) for n, s in built.items()}
     heard_first = dict(heard)
 
@@ -289,6 +293,10 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
             song.report["reasons"].append(f"the song changes its tempo: one tempo until bar {bar}, leave before it")
             song.report["one_tempo_until_bar"] = bar
             song.report["confidence"] = "low"
+        if unsized := [v["bar"] for v in song.report["bar_check"]["off"] if v.get("off_ms") is None]:
+            song.report["reasons"].append(f"how far {bar_names(unsized)} lie off the grid is not known: counted as no wrong bar when the map was chosen")
+        if _speed(song) > MAX_SPEED_PCT and any(_speed(other) <= MAX_SPEED_PCT for other in built.values()):
+            song.report["reasons"].append(f"every build within {MAX_SPEED_PCT:g} % of speed change has a bar more than a quarter beat off: one without was kept")
         if _speed(song) > MAX_SPEED_PCT:
             where = f" in {bar_names(jumps)}" if jumps else ""
             song.report["reasons"].append(f"the speed changes by {_speed(song):.0f} %{where}: hits can be lost there")
@@ -325,6 +333,18 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
     if others is not None:
         ranked = sorted(sorted(built, key=ORDER.index), key=counts.__getitem__)
         others.extend((n, partial(finish, n)) for n in ranked if n != name)
+        found = None if line is None else line_fit.fitted(line_fit.heard(stems, rate), line_grid[0])
+        if found is not None:
+            bent, cuts = found
+            ones = [int(np.argmin(np.abs(line_grid[0] - at))) for at in line_grid[1]]
+
+            def fitted() -> Song:
+                built["fitted"] = made(bent, bent[ones], True, held=() if cuts is None else (cuts,))
+                built["fitted"].report["fitted_line"] = line_fit.told(bent, cuts)
+                counts["fitted"] = seen(built["fitted"])
+                return finish("fitted")
+
+            others.insert(0, ("fitted", fitted))
     return finish(name)
 
 
@@ -403,11 +423,23 @@ def eased_start(line: Song, build: Callable[[tuple[Nudge, ...]], Song], check: C
     return song
 
 
-def _fewest(built: dict[str, Song], counted: Callable[[Song], tuple[int, int]]) -> str:
-    """The build to keep, of those within the speed limit where any is. ``counted`` is what a build breaks (0: nothing):
+def _wrong_bar(song: Song) -> bool:
+    """Is a bar of the build further off than ``WRONG_BEATS`` of its beat, by the bar check's own reading? A bar without a size counts as none."""
+    return any(v.get("off_ms") is not None and abs(v["off_ms"]) > WRONG_BEATS * 60000.0 / song.bpm
+               for v in song.report["bar_check"]["off"] if isinstance(v, dict))
+
+
+def _fewest(built: dict[str, Song], counted: Callable[[Song], tuple[int, int]], steady: bool = True) -> str:
+    """The build to keep: of those with no wrong bar (``WRONG_BEATS``) where any is, of those within the speed limit where any is. ``counted`` is what a
+    build breaks (0: nothing):
     of the builds that break nothing the earliest of ``ORDER``, the straight line first as it is what a DJ program draws;
-    where every build breaks something, the one that breaks least."""
-    fit = {n: s for n, s in built.items() if _speed(s) <= MAX_SPEED_PCT} or built
+    where every build breaks something, the one that breaks least. Where the song holds no one pulse (``steady`` False),
+    a map other than the followed one is taken only where every drift reading of it could be: a straight line stretches
+    nothing and so damages no hit, which says nothing of a song that wanders."""
+    pool = {n: s for n, s in built.items() if not _wrong_bar(s)} or built       # a build with a wrong bar never beats one with none
+    fit = {n: s for n, s in pool.items() if _speed(s) <= MAX_SPEED_PCT} or pool
+    if not steady and "followed" in fit:
+        fit = {n: s for n, s in fit.items() if n == "followed" or not counted(s)[0]}
     if len(fit) == 1:
         return next(iter(fit))
     return min(sorted(fit, key=ORDER.index), key=lambda n: counted(fit[n]))

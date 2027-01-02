@@ -86,6 +86,18 @@ def test_no_file_is_no_pass():
     assert [x.name for x in sheet.open()] == ["file"] and loop._broken(sheet)
 
 
+@pytest.mark.parametrize("stage, reason, told", [
+    ("groove_loop", "TypeError: /x/A title.mp3 is not an index", "the intro is a made beat: the program broke (TypeError)"),
+    ("beat_under", "KeyError: 'drums'", "go without it: the program broke (KeyError)"),
+    ("groove_loop", "NoLoop: no 4 or 8 bar phrase fits 8 intro bars", None),      # the loop's own answer, no crash
+])
+def test_an_intro_that_a_crash_changed_is_a_fault(tmp_path, stage, reason, told):
+    report = {**_file(tmp_path), "trace": [{"stage": stage, "decision": "failed", "reason": reason}]}
+    found = [x for x in sheets.of_build(report, intro_only=True).faults() if x.name == f"{stage}_broke"]
+    assert [x.says.endswith(told) for x in found] == ([] if told is None else [True])
+    assert all("title" not in x.says for x in found)
+
+
 # --------------------------------------------------------------------------- the file in another program
 needs_ffmpeg = pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs ffmpeg")
 GRID = tempo_grid.TempoGrid((tempo_grid.Anchor(0, 0.0, 120.0),))
@@ -876,3 +888,40 @@ def test_less_of_our_beat_is_offered_only_where_one_plays_and_twice_at_most():
         return {"entry_bar": 8, "groove": {"beat_under": {"runs": [{"bars": [0, 11], **run}]}}}
     assert engine._softer(report(), []) == ["less_beat_after"] == engine._softer(report(), ["less_beat_after"])
     assert engine._softer(report(), ["less_beat_after"] * 2) == engine._softer(report(own_drums_bars=[8, 9, 10, 11]), []) == engine._softer({"entry_bar": 8}, []) == []
+
+
+# --------------------------------------------------------------------------- what cannot be read is "not known" (DJAI-649)
+def _lines(**states):
+    return [sheets.Line("quantizing", name, state, f"{name}: too few drums", "x") for name, state in states.items()]
+
+
+ALL_READ = dict(one_tempo=sheets.OK, song_drift=sheets.OK, grid_drift=sheets.OK, grid_offset=sheets.OK, plain_grid=sheets.OK,
+                switch_timing=sheets.OK, grid_switch=sheets.OK)
+
+
+@pytest.mark.parametrize("unread, needed", [
+    ((), False), (("one_tempo",), True), (("song_drift",), True), (("grid_drift",), True),
+    (("grid_offset",), False), (("grid_offset", "plain_grid"), True),                # another reading of the same thing counts
+    (("switch_timing",), False), (("switch_timing", "grid_switch"), True)])
+def test_a_grid_that_nothing_read_is_said_to_be_not_known(unread, needed):
+    found = sheets._grid_known(_lines(**{**ALL_READ, **dict.fromkeys(unread, sheets.MISSING)}))
+    assert bool(found) is needed
+    if needed:
+        [line] = found
+        assert line.name == "grid_known" and line.state == sheets.MISSING and line.says.startswith("not known: ")
+        assert f"{unread[0]}: too few drums" in line.says
+
+
+def test_notes_that_time_the_song_read_its_drift():
+    assert not sheets._grid_known(_lines(**{**ALL_READ, "song_drift": sheets.MISSING, "notes_timing": sheets.OK}))
+
+
+def test_the_sheet_of_a_song_nothing_could_time_says_not_known_and_holds_it(tmp_path):
+    report = _file(tmp_path)
+    report["checks"] = [{"name": "song_drift", "passed": False, "judged": False, "value": None, "limit": 4.5, "advisory": False,
+                         "why": "Not judged: too few drum hits."}]
+    sheet = sheets.of_build(report, intro_only=True)
+    [line] = [x for x in sheet.lines if x.name == "grid_known"]
+    assert line.state == sheets.MISSING and "too few drum hits" in line.says and "[not measured] grid_known: not known" in sheets.as_text(sheet)
+    assert any("not known" in why for why in dj.against_approval(sheet))
+    assert not sheet.faults() or all(x.name != "grid_known" for x in sheet.faults())     # not known is no fault, and never a pass

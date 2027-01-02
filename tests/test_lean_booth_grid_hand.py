@@ -108,3 +108,15 @@ def test_the_dj_asks_for_a_grid_put_right_and_for_the_waveform(tmp_path):
     assert refused.count("NOT MADE") == 2
     assert dj.read('{"make": [{"look": "01", "from": 1}]}') == {"make": [{"look": "01", "from": 1}]}
     assert "waveform of a few bars" in workshop.manual() and '"anchors"' in workshop.manual()
+
+
+def test_no_rubber_band_key_frame_is_written_on_the_first_sample(monkeypatch):
+    """A pin on frame 0 makes Rubber Band move the whole piece; a song whose first bar starts the file pins it there."""
+    from djai.lean import one_tempo
+
+    pins = []
+    monkeypatch.setattr(one_tempo, "keyframe_stretch", lambda x, frames, rate, n_out: pins.extend(frames) or np.zeros((n_out, 2), np.float32))
+    x = np.ones((400000, 2), np.float32)
+    deck._warp(x, [0.0, 100000.0, 200000.0], [0.0, 104000.0, 200000.0], 400000)          # beat 1 on the first sample
+    deck._warp(x, [2000.0, 100000.0], [-50.0, 104000.0], 400000)                          # a bar put before the file's start
+    assert pins and all(a > 0 and b > 0 for a, b in pins)

@@ -117,6 +117,7 @@ LEAD_DRUM_GAPS = 1                   # the song's own lead-in may drop the drums
 LEAD_BASS_GAPS = 2                   # ... and the bass for this many
 PREROLL_S = 0.010                    # as groove_finish.PREROLL_S: that module imports this one
 APART_BARS = 2                       # an opening split into music and bare drums: at least this many bars of each
+DONOR_CHORDS, DONOR_LEVEL_DB = 0.8, 6.0  # a bar whose melody may stand in for another's (``donor_bar``)
 ON_ONE_OF = 6                        # loops looked through for one whose low drum lands on beat 1
 LEAD_SILENT_DB = 30.0                # this far under the song's level is silence at the entry
 DRUMLESS_VERSE_BARS = 16             # verse 1 of a song without drums, when the section map names no chorus
@@ -152,6 +153,10 @@ WRAP_LEAD_MS = (
 # usability
 NO_DRUMS_DB = -18.0  # drums this far under the instrumental: no beat to speak of
 SPARSE_BADNESS = 25.0  # missing-layer badness at which the best window is not a groove
+
+
+class NoLoop(ValueError):
+    """The song has no loop for its intro: an answer, not a crash (the sheet faults a crash, ``song_check.sheet``)."""
 
 
 @dataclass
@@ -1511,6 +1516,26 @@ def _replacement(ph: "_Phrases") -> list[dict]:
     return ranked if lead is None else [lead, *(c for c in ranked if c is not lead)]
 
 
+def donor_bar(song: Song, source: int, limit_db: float) -> int | None:
+    """The song bar whose melody may stand in for bar ``source``'s: the same chords (half bars at ``DONOR_CHORDS`` or
+    more), a level within ``DONOR_LEVEL_DB`` and a melody stem of which the vocal stem there explains no more than
+    ``limit_db`` (``voice_left``). The closest in chords, then in level; None where there is none."""
+    song = match_stems(song)[0]
+    f = features(song)
+    unit = lambda x: (x - x.mean(axis=-1, keepdims=True)) / (np.linalg.norm(x - x.mean(axis=-1, keepdims=True), axis=-1, keepdims=True) + 1e-9)
+    level = _db(f.stem["other"].reshape(-1, BEATS).mean(axis=1))
+    found = []
+    for w in range(min(song.bars - 1, len(level), len(f.half))):
+        off = abs(float(level[w] - level[source]))
+        same = float((unit(f.half[w]) * unit(f.half[source])).sum(axis=-1).mean())
+        if w == source or off > DONOR_LEVEL_DB or same < DONOR_CHORDS:
+            continue
+        a, b = song.at(w), song.at(w + 1)
+        if voice_left(song.stems["other"][a:b], song.stems["vocals"][a:b], song.rate) <= limit_db:
+            found.append((-same, off, w))
+    return min(found)[2] if found else None
+
+
 def build(
     song: Song, *, n_bars: int = 8, entry_bar: int | None = None, window: dict | None = None, verse_bar: int | None = None,
     opening_from: int | None = None, unvoiced: list[int] | None = None, own_opening: bool = True,
@@ -1521,7 +1546,7 @@ def build(
     loop stage heard there. ``own_opening=False``: a loop of the song from verse 1 on, even where it has an opening.
     Raises ``ValueError`` for a song too short to hold a two-bar window, a window that does not fit, or no such loop."""
     if song.bars < 2 or n_bars < 2:
-        raise ValueError("the groove loop needs at least two bars of song and of intro")
+        raise NoLoop("the groove loop needs at least two bars of song and of intro")
     song, stem_gain, stem_miss = match_stems(song)
     f = features(song)
     entry = _entry(song, f, verse_bar)
@@ -1539,7 +1564,7 @@ def build(
     split = window is None and own_opening and _split_opening(ph)
     replaced = _replacement(ph) if window is None and (not own_opening or split or _silent_start(ph)) else []
     if not own_opening and not replaced:
-        raise ValueError("no loop of the song can stand in for its opening")
+        raise NoLoop("no loop of the song can stand in for its opening")
     opening = ph.opening() if window is None and not replaced else None
     if opening is not None:
         sources = [w + i for w, k, _ in opening for i in range(k)]
@@ -1550,7 +1575,7 @@ def build(
     else:
         ranked = ph.loops() if window is None else [_asked(ph, window)]
     if not ranked:
-        raise ValueError(f"no 4 or 8 bar phrase fits {n_bars} intro bars")
+        raise NoLoop(f"no 4 or 8 bar phrase fits {n_bars} intro bars")
     best = ranked[0]
     melody = not (window is None and best["tier"] != "o" and best["cropped"])   # every phrase cropped: no melody
     if window is not None:

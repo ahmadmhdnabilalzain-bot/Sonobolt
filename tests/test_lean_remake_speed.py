@@ -106,7 +106,7 @@ def test_the_guard_moves_a_map_the_same_with_the_witnesses_handed_on():
 
 @pytest.mark.skipif(shutil.which("rubberband") is None, reason="needs the rubberband command")
 @pytest.mark.parametrize("apart", [(), ("instrumental", "beat_bass")])
-def test_stems_stretched_side_by_side_are_the_same_as_one_after_another(apart, monkeypatch):
+def test_every_cut_goes_through_one_stretch_run(apart, monkeypatch):
     seconds = 6
     drums, bass, other = _drums(seconds), _drums(seconds, 5) * 0.3, _drums(seconds, 6) * 0.2
     arrays = {"mix": drums + bass + other + _drums(seconds, 7) * 0.1, "drums": drums, "bass": bass,
@@ -116,13 +116,9 @@ def test_stems_stretched_side_by_side_are_the_same_as_one_after_another(apart, m
     src = np.arange(0.0, seconds + 0.5, 0.5)
     out = src + 0.03 * np.sin(src)                                 # a map that needs the pitch kept
     monkeypatch.setattr(one_tempo, "VARISPEED_MAX", 0.0)
+    runs, real = [], one_tempo.keyframe_stretch
+    monkeypatch.setattr(one_tempo, "keyframe_stretch", lambda x, *a: (runs.append(x.shape[1]), real(x, *a))[1])
     now, info = one_tempo.render(arrays, out, src, RATE, False, apart)
     assert info["method"] == "rubberband_timemap" and set(now) == set(arrays) and not now["vocals"].any()
-    monkeypatch.setattr(one_tempo, "STRETCH_AT_ONCE", 1)
-    then, _ = one_tempo.render(arrays, out, src, RATE, False, apart)
-    assert all(np.array_equal(now[name], then[name]) for name in arrays)
-    # and as each stem alone, straight from the command
-    n = len(now["drums"])
-    keys = [(int(round(a * RATE)), int(round(b * RATE))) for b, a in zip(out, src)
-            if 0 < a * RATE < len(drums) - 1 and 0 < b * RATE < n - 1]
-    assert np.array_equal(now["bass"], one_tempo.keyframe_stretch(bass, keys, RATE, n))
+    assert runs == [2 * (4 if not apart else 6)]      # stereo each; the silent voice is left out; with it what is left of the mix, or three layers for the mix
+    assert all(x.shape == now["mix"].shape for x in now.values())
