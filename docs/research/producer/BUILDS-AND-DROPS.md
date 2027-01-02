@@ -50,3 +50,21 @@ Sung runs are long: 7 to 16 bars without a cut, the song's order kept, a chorus 
 ## Kick bodies (seven remixes, six listed)
 
 60, 48, 48, 54, 38, 47 Hz; clicks -23 to -33 dB.
+
+## Bass in the mix-in and mix-out (added 2 January 2027)
+
+The lead's reading of the same seven releases (the files are not in Git and this session has not heard or measured
+them). Band 35 to 80 Hz, the stretch from 0.45 to 0.95 of a beat after each kick, against the median of the first 8
+bars of the drops. Figures in brackets: dB against that median. Seven files: a small sample.
+
+| Example set | Bass between the kicks from bar | Kept until |
+|---|---|---|
+| 1 | 9 | the end |
+| 2 | 17 | out 16 bars before the end |
+| 3a | 1 (-16) | the end |
+| 3b | 1 (-4 to -10) | the last bar |
+| 4 | 1 (-5) | the end |
+| 5 | 17 (the drop) | the end |
+| 6 | 1 (-6, with holes) | the end |
+
+From bar 1 in four releases, from bar 9 in one, from bar 17 in two; six of the seven keep it to the end.

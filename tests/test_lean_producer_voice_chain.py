@@ -163,3 +163,30 @@ def test_a_record_with_sharp_s_sounds_is_brought_down_to_what_releases_hold(monk
     assert "deesser" in kinds and ("reverb" not in kinds or kinds.index("deesser") < kinds.index("reverb"))
     monkeypatch.setattr(voice, "take", lambda *a, **k: sung(0.02))               # soft s sounds: left alone
     assert voice_chain.held_s(score, material) == (score, [])
+
+
+def test_a_line_whose_s_the_chain_raises_over_the_record_gets_a_gentle_de_esser(monkeypatch):
+    from types import SimpleNamespace
+
+    from scipy.signal import butter, sosfiltfilt
+
+    rate = 44100
+    t = np.arange(rate) / rate
+    vowel = 0.9 * np.sin(2 * np.pi * 220 * t) + 0.45 * np.sin(2 * np.pi * 660 * t)
+    hiss = sosfiltfilt(butter(4, [5500, 8500], "bandpass", fs=rate, output="sos"), np.random.default_rng(0).standard_normal(rate // 4))
+    mono = np.concatenate((vowel, 0.15 * hiss, vowel, 0.15 * hiss, vowel))
+    x = np.stack((mono, mono), 1).astype(np.float32)
+    monkeypatch.setattr(voice, "take", lambda *a, **k: x)
+    monkeypatch.setattr(voice, "read_part", lambda *a, **k: x)
+    monkeypatch.setattr(voice, "_kept", lambda *a: (x, [(0, len(x))], np.zeros(0, int)))
+    material = SimpleNamespace(song=SimpleNamespace(bpm=124.0, audio={"mix": x}, at=lambda bar: 0 if bar == 1 else len(x)))
+    squeeze = {"kind": "compressor", "ratio": 3.0, "threshold_db": -10.0, "attack_ms": 5, "release_ms": 90}      # no lift: only this
+    score = {"bpm": 124, "style": "house",
+             "tracks": [{"name": "vox", "part": "voice", "strip": [squeeze], "play": [{"take": [1, 2], "at": 1}]}]}
+    assert voice.sibilance(devices.run(devices.chain_of([squeeze]), x)) - voice.sibilance(x) > voice_chain.RAISED_MOST_DB
+    held, notes = voice_chain.held_s(score, material)
+    strip = held["tracks"][0]["strip"]
+    assert [s["kind"] for s in strip] == ["deesser", "compressor"] and strip[0]["range_db"] <= 3 and notes
+    assert voice.sibilance(devices.run(devices.chain_of(strip), x)) - voice.sibilance(x) <= voice_chain.RAISED_MOST_DB
+    monkeypatch.setattr(voice_chain, "RAISED_MOST_DB", 40.0)                          # a rise that is borne: left alone
+    assert voice_chain.held_s(score, material) == (score, [])

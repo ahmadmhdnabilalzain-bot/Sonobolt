@@ -222,6 +222,16 @@ written into the score, the song's own takes and drums cut where they begin. `bu
 7.6 dB (3.1 and 2.6 before), level fall inside each 5.8 and 5.9 dB (a remark starts at 4.5, refusal at 10), bass 27.6 and
 28.5 dB under the drop's. The 0.4 dB the second build lacked is no longer missing.
 
+## The chord pulse holds the level (2 January, lead's request)
+
+A build's level fell where the song's singer left inside it: the sung line is often the loudest thing after the kick,
+and on song 66 the kick's 150 Hz high-pass in the last bar before the hole takes another 9 dB off the kick. The chord
+pulse now climbs from -10 to +7 dB, most of it early (it ended at 0). Deepest fall of a bar under the loudest before it,
+the hole bar left out, on the drafted remixes: song 66 build 73-85 5.1 to 2.4 dB, song 100 build 37-45 3.3 (with a
+straight climb to +7) to 2.5 dB; song 99's chord build reads 2.5, its toms 0.8, song 100's tease 1.8. Song 99's tease
+reads 3.3 where the singer pauses (the voice falls 10 dB, beat and bed stay within 1 dB) and is left so. Implemented
+and measured; nobody has heard it.
+
 ## Where it misses
 
 - Nobody has heard any of it.

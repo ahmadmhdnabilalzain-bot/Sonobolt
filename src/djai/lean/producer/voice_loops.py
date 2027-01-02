@@ -264,6 +264,7 @@ def pieces(song, line: dict, n: int = 3, material=None) -> list[dict]:
 DRUMS = ("ok", "not read", "unsure", "fault")          # ``take_clean``'s verdicts, best first
 STARTS = ("silent", "faded", "through")
 ENDS = ("gap", "fall", "between", "through")
+SUNG_LEAST = 0.3                   # a piece sung less of its length than this holds no words to loop
 
 
 def _cuts(song, a: float, b: float) -> dict:
@@ -290,10 +291,11 @@ def _cuts(song, a: float, b: float) -> dict:
 def hook_order(material, places: list | None = None) -> list[dict]:
     """Every piece of the hook, each place whole and bar by bar, cleanest first: what a picker tries in this order until
     one serves, never only the first. ``places``: ``(from, to)`` song bars; left out, ``material.hook_places("chop")``.
-    ``{"from", "to", "whole", "on_beat", "start", "end", "fade", "drums", "drums_share"}``; ``fade`` is the take's own
-    ``[in, out]`` in beats. Ordered by: the song's old drums left in it (``take_clean``, through the hook's high-pass),
-    on the beat, the start's cut, the end's, the drums' share, whole before single bars, the earlier. Bars where nothing
-    is sung are left out."""
+    ``{"from", "to", "whole", "on_beat", "start", "end", "fade", "drums", "drums_share", "sung"}``; ``fade`` is the take's
+    own ``[in, out]`` in beats, ``sung`` the share of its length the singer sounds. Ordered by: old drums at fault last,
+    then pieces sung under ``SUNG_LEAST``; then the song's old drums left in it (``take_clean``, through the hook's
+    high-pass), on the beat, the start's cut, the end's, the drums' share, whole before single bars, the earlier. Bars
+    where nothing is sung are left out."""
     from . import take_clean
 
     song = material.song
@@ -309,8 +311,9 @@ def hook_order(material, places: list | None = None) -> list[dict]:
             seen.add((x, y))
             old = take_clean.take_drums(material, "voice", x, y, take_clean.HOOK_CUT)
             out.append({"from": x, "to": y, "whole": whole, "on_beat": on_beat(song, x, y), **_cuts(song, x, y),
-                        "drums": old["state"], "drums_share": max(old.get("share") or 0.0, old.get("quiet_share") or 0.0)})
-    return sorted(out, key=lambda p: (DRUMS.index(p["drums"]), not p["on_beat"], STARTS.index(p["start"]), ENDS.index(p["end"]),
+                        "drums": old["state"], "drums_share": max(old.get("share") or 0.0, old.get("quiet_share") or 0.0),
+                        "sung": round(float(1 - quiet[span].mean()), 2)})
+    return sorted(out, key=lambda p: (p["drums"] == "fault", p["sung"] < SUNG_LEAST, DRUMS.index(p["drums"]), not p["on_beat"], STARTS.index(p["start"]), ENDS.index(p["end"]),
                                       p["drums_share"], not p["whole"], p["from"]))
 
 

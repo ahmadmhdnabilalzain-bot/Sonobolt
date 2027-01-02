@@ -156,7 +156,6 @@ def test_each_style_s_lines_play_at_its_own_kit_s_levels(style):
     for track in gm.groove(style, 1, 9, busy=0.8, seed=2):
         piece = track["sound"].rsplit("_", 1)[1]
         under = 6 if track["name"].endswith("ghosts") else gm.OPEN_UNDER if track["name"] == "groove open" else 0
-        under -= gm.BAR_HATS_UP if track["name"] == "groove hats" and style in gm.BAR_CELL else 0
         assert track["level"] == levels(style)[piece] - under, track["name"]
 
 

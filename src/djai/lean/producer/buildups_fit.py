@@ -410,7 +410,7 @@ def offers(material, first: float, music_bar: float, second: float = 0, bars: in
             neighbour = built.get("neighbour")
             if neighbour and (other_ := pictures.get(sort_of(neighbour))) is not None:
                 if (apart := float(np.median(np.abs(here - other_)))) < gate.BUILDS_APART_DB:
-                    wrong.append(f"only {apart:.1f} dB unlike the build before it ({gate.BUILDS_APART_DB:g} asked)")
+                    wrong.append(f"only {apart:.2f} dB unlike the build before it ({gate.BUILDS_APART_DB:g} asked)")
         if wrong:
             return False, "; ".join(wrong)
         return True, (f"level fall {found['level_fall_db']} dB, bass {found['bass_under_drop_db']} dB under the drop's, step into "

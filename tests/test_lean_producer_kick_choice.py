@@ -258,3 +258,61 @@ def test_the_chosen_kick_of_a_four_to_the_floor_style_is_full_at_100_ms_and_gone
             sound = R.sounds()[got["sound"]]
             curve = C.body_curve(sound.make([R.Event(0.0, 60 / bpm, 0.0, 1.0, 0)], 44100, sound.values(got["values"])), 44100)
             assert curve[100] >= -5.5 and curve[200] <= -14, (key, bpm, curve)
+
+
+def test_a_kit_kick_written_without_sustain_holds_its_body_as_the_chooser_would():
+    for kit in ("club", "house", "afro"):
+        assert R.sounds()[f"kit.{kit}_kick"].params["sustain"].default == C.SUSTAIN[kit]
+    assert R.sounds()["kit.amapiano_kick"].params["sustain"].default == 0
+
+
+def real_kit(kit: str):
+    sound = R.sounds()[f"kit.{kit}_kick"]
+    if not sound.ready():
+        pytest.skip("the kit's recordings are not on this machine: the made stand-ins ring differently")
+    return sound
+
+
+def hit_of(sound, values: dict, bpm: float) -> np.ndarray:
+    return sound.make([R.Event(0.0, 60 / bpm, 0.0, 1.0, 0)], 44100, sound.values(values))
+
+
+@pytest.mark.parametrize("kit", ("club", "house", "afro"))
+def test_a_kit_kick_with_only_its_tune_and_length_is_not_thin_and_is_clear_by_the_next_beat(kit):
+    sound = real_kit(kit)
+    for bpm in (120, 128, 138, 150):
+        for tune in (49.0, 55.0, 58.27):
+            for length in (0.3, round(min(max((1.05 if kit == "afro" else 0.53) * 60 / bpm, 0.24), 0.55), 2)):
+                x = hit_of(sound, {"tune": tune, "length": length}, bpm)
+                assert C.body_curve(x, 44100)[100] >= C.BODY_THIN_DB, (bpm, tune, length)
+                assert C.measure(x, 44100, bpm)["next_db"] <= C.NEXT_DB, (bpm, tune, length)
+
+
+def test_a_thin_kick_s_cure_is_named_in_the_score_s_words_and_measured_on_that_kick():
+    sound = real_kit("club")
+    thin = {"tune": 58.27, "length": 0.3, "click": 0.4, "punch": 0.5, "sustain": 0.0}
+    assert C.body_curve(hit_of(sound, thin, 126), 44100)[100] < C.BODY_THIN_DB
+    said = C.body_cure("kit.club_kick", thin, 126)
+    now = C.body_curve(hit_of(sound, {**thin, "sustain": C.SUSTAIN["club"]}, 126), 44100)[100]
+    assert f'write "sustain": {C.SUSTAIN["club"]}' in said and f"100 ms then reads {now:.0f} dB" in said
+    assert C.body_cure("kit.club_kick", {"tune": 58.27, "length": 0.3}, 126) is None          # not thin: nothing to cure
+    assert C.body_cure("kick.punch", {}, 126) is None                                        # no kit's kick: no cure known
+
+
+def test_a_kit_kick_written_without_length_takes_the_chooser_s_own():
+    for kit in ("club", "house", "afro"):
+        assert R.sounds()[f"kit.{kit}_kick"].params["length"].default == C.usual_length(kit, 124)
+    assert R.sounds()["kit.amapiano_kick"].params["length"].default == 0.34
+
+
+@pytest.mark.parametrize("kit", ("club", "house", "afro"))
+def test_a_kit_kick_with_only_its_tune_written_is_full_at_100_ms_and_clear_by_the_next_beat(kit):
+    sound = real_kit(kit)
+    for bpm in (120, 128, 138, 150):
+        for tune in (49.0, 55.0, 58.27):
+            x = hit_of(sound, {"tune": tune}, bpm)
+            curve = C.body_curve(x, 44100)
+            assert curve[100] >= C.BODY_THIN_DB, (bpm, tune, curve)
+            assert C.measure(x, 44100, bpm)["next_db"] <= C.NEXT_DB, (bpm, tune)
+            if kit != "afro":           # gone by 200 ms, as the two released club kicks; no Afro kick has been read
+                assert curve[200] <= -25, (bpm, tune, curve)

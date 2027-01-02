@@ -28,7 +28,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import agent, bass_line, buildups_fit, chord_body, devices_presets, drum_sets, engineer, forms, hook_part, kick_choice, lead_level, pattern_tools, render, rhythm_choice, score as scores, short_score, sound_registry, style_rules, styles, tone_sets
+from . import agent, bass_line, buildups_fit, checks, chord_body, devices_presets, drum_sets, engineer, forms, hook_part, kick_choice, lead_level, pattern_tools, render, rhythm_choice, score as scores, short_score, sound_registry, style_rules, styles, tone_sets
 
 BOUND_S = 600.0                   # the time a draft may take; over it is a named fault, never a different score
 PHRASED = "bass.log"              # a style whose bass is a log drum plays its own phrases, not the song's bass line
@@ -144,11 +144,27 @@ def _on_the_grid(rows: list, singer: bool) -> list:
     return out
 
 
+def _laid_clear(said: _Said, material, s: dict) -> list[dict]:
+    """A section's takes as they may be laid: each take of the song's music read whole, as the check will read it
+    (``forms.clear_under``: a higher high-pass, else the bars with old drums left out). The edges are on the grid by now."""
+    if material is None:
+        return s["takes"]
+    out = []
+    for t in s["takes"]:
+        light = next(d["highpass"] for d in style_rules.LIGHT_STRIP if d["kind"] == "eq") if "lead" in s["plays"] else None
+        got = forms.clear_under(material, t, light)
+        if not got and t["take"][1] > 1:
+            said.gap(f"take of the song at bar {t['at']:g}", "material", f"song bars {t['take'][0]:g} to {t['take'][1]:g} of the "
+                     "song's music hold old drums under every high-pass: left out there")
+        out += got
+    return out
+
+
 def _takes(said: _Said, plan: dict, material=None) -> tuple[list, list]:
     """The form's takes as tracks: the singer (his lines and his chops in a drop), the song's tune where it leads, the song under the singer."""
     rows, hook_takes = {}, []
     for s in plan["sections"]:
-        for t in s["takes"]:
+        for t in _laid_clear(said, material, s):
             if t["take"][0] < 1:            # a pickup from before the song's first bar: the take begins at bar 1, in its place
                 a, b = t["take"]
                 if b <= 1:
@@ -246,6 +262,66 @@ def _heard_in_key(said: _Said, material):
     return own
 
 
+def _in_key(said: _Said, material):
+    """The song with no chord note the checks would refuse: a tone outside the key that the song does not sound in that bar
+    (the checks' own reading) is not written. Such a third leaves an open fifth, another such tone the triad, such a bass
+    none. Held chords, pads, drop chords and build pulses are all written from these."""
+    rows = sorted(material.chords or [], key=lambda c: c[0])
+    inside = checks.key_pcs(material) if rows else None
+    if inside is None:
+        return material
+    # the song played straight through, a remix bar a song bar, so that the checks' one reading can be asked
+    straight = {"tracks": [{"name": "song", "part": "music", "play": [{"take": [1, material.bars + 1], "at": 1}]}]}
+    read, unread = {}, []
+
+    def there(pc: int, bar: float) -> bool:
+        if pc in inside:
+            return True
+        try:
+            return checks._the_songs_own(straight, material, bar, pc, read)
+        except Exception as exc:  # noqa: BLE001 - what cannot be read changes no chord, and that is said
+            if not unread:
+                said.gap("chords in key", "checks", exc)
+                unread.append(1)
+            return True
+
+    def mended(name: str, bar: float) -> str:
+        try:
+            root, steps, low = pattern_tools._chord(name)
+        except ValueError:
+            return name
+        head, _, over = name.partition("/")
+        letter, tones = re.match(r"[A-G][#b]?", head)[0], {s % 12 for s in steps}
+        out = {t for t in tones if not there((root + t) % 12, bar)}
+        if out & {3, 4}:
+            head = f"{letter}5"
+        elif out and not out & {0, 6, 7, 8}:                # an added tone: the triad under it stays
+            head = letter + ("m" if 3 in tones else "" if 4 in tones else "5")
+        return f"{head}/{over}" if low is not None and there(low, bar) else head
+
+    ends = [where for where, _ in rows[1:]] + [material.bars + 1]
+    out, changed = [], {}
+    for (where, name), end in zip(rows, ends):
+        at = where
+        while at < end - 1e-6:
+            stop = min(end, math.floor(at) + 1)
+            here = mended(name, (at + stop) / 2)
+            if here != name:
+                changed.setdefault((here, name), []).append(at)
+            if at == where or out[-1][1] != here:
+                out.append([at, here])
+            at = stop
+    if not changed:
+        return material
+    said.chose("chords in key", "checks", "; ".join(
+        f"{new} for {name} at song bar{'s' if len(bars) > 1 else ''} {', '.join(f'{b:g}' for b in bars[:8])}"
+        f"{f' and {len(bars) - 8} more' if len(bars) > 8 else ''}" for (new, name), bars in changed.items())
+        + ": the note left out lies outside the key and is not heard there")
+    own = copy.copy(material)
+    own.chords = out
+    return own
+
+
 def _chords(said: _Said, material, plan: dict) -> list:
     """The song's own chord where each take lies, half a bar at a time; where nothing of the song plays, the last is held."""
     if not material.chords:
@@ -275,6 +351,8 @@ def _degree(chord: str, degree: str) -> int:
     minor = rest.startswith("m") and not rest.startswith("maj")
     root = LOWEST + (scores.midi(f"{named}2") - LOWEST) % 12
     step = degree.removeprefix("-")
+    if rest.startswith("5") and step in ("3", "b3"):        # an open fifth has no third to play
+        step = "5"
     step = "3" if step == "b3" and not minor else "7" if step == "b7" and "maj7" in rest else step
     note = root + styles.DEGREES.index(step)
     return note - 12 if degree.startswith("-") and note - 12 >= LOWEST else note
@@ -819,6 +897,65 @@ def _balance_levels(said: _Said, wrong: list) -> None:
         said.chose("levels of the balance", "style_rules", ", ".join(f"{n} {v:g}" for n, v in taken.items()), list(taken))
 
 
+def _only_heard(said: _Said, material, score: dict) -> None:
+    """The last pass over the written notes, each judged where it sounds by the checks' reading: one outside the key that is
+    not heard there is left out. The chords alone do not settle it: a build's pulse takes its chords from another place of
+    the song, and what is the song's own there may not be here."""
+    moves = sorted({p.get("pitch", 0) for t in score["tracks"] if t.get("part") == "voice" for p in t.get("play") or []
+                    if "take" in p}, key=abs)
+    inside = checks.key_pcs(material, moves[0] if moves else 0)
+    if inside is None:
+        return
+    sounds, read, gone, unread = sound_registry.sounds(), {}, {}, []
+
+    def heard(pc: int, bar: float) -> bool:
+        try:
+            return checks._the_songs_own(score, material, bar, pc, read)
+        except Exception as exc:  # noqa: BLE001 - what cannot be read takes no note away, and that is said
+            if not unread:
+                said.gap("notes not of the song", "checks", exc)
+                unread.append(1)
+            return True
+
+    for track in list(score["tracks"]):
+        sound = sounds.get(track.get("sound"))
+        if sound is None or sound.kind == "drum" or not any("notes" in p for p in track.get("play") or []):
+            continue
+        plays = []
+        for play in track["play"]:
+            if "notes" not in play:
+                plays.append(play)
+                continue
+            begin, long = play.get("from", play.get("at", 1)), play.get("bars", 1)
+            end = play.get("to", begin + long)
+
+            def foreign(note) -> bool:
+                pc = round(scores.midi(note[3]) if isinstance(note[3], str) else note[3]) % 12
+                at = begin + (note[0] - 1) + (note[1] - 1) / 16
+                while pc not in inside and at < end - 1e-6:             # every time the clip comes round
+                    if not heard(pc, min(at + note[2] / 32, end - 0.01)):
+                        return True
+                    at += long
+                return False
+
+            kept = [note for note in play["notes"] if not foreign(note)]
+            if len(kept) < len(play["notes"]):
+                gone.setdefault(track["name"], []).extend([begin] * (len(play["notes"]) - len(kept)))
+            if kept:
+                plays.append({**play, "notes": kept})
+        track["play"] = plays
+        if not plays:
+            score["tracks"].remove(track)
+    if gone:
+        said.chose("notes not of the song", "checks", "; ".join(
+            f"{name}: {len(bars)} note{'s' if len(bars) > 1 else ''} at bar{'s' if len(set(bars)) > 1 else ''} "
+            f"{', '.join(f'{b:g}' for b in sorted(set(bars))[:8])}" for name, bars in gone.items())
+            + " left out: outside the key and not heard there", list(gone))
+
+
+LEAD_AIM_DB = 4.5     # the lead over its drums in the draft: later steps take about a dB of it, and 3 is the floor
+
+
 def _first_mix(said: _Said, material, score: dict) -> None:
     """Each drop is played by itself, as a score of its own (``short_score``), and read: the level tool's answer is written
     into the draft, so that whoever mixes next starts with each lead over its drums, and then the chord part where a drop has
@@ -846,7 +983,7 @@ def _drop_mix(said: _Said, material, score: dict, full: dict, drop: dict, like: 
         if score.get("bass_line"):
             short = bass_line.levelled(short, material)[0]                     # its level, read on this drop
         made = render.render(short, material)
-        answers = lead_level.for_render(short, made, material)
+        answers = lead_level.for_render(short, made, material, aim=LEAD_AIM_DB)
     except Exception as exc:  # noqa: BLE001 - no render, no levels from it
         said.gap(f"first mix at bar {a:g}", "lead_level", exc)
         return like
@@ -873,14 +1010,35 @@ def _drop_mix(said: _Said, material, score: dict, full: dict, drop: dict, like: 
     except Exception as exc:  # noqa: BLE001 - the lead's levels stand without it
         said.gap("chord part of the drops", "chord_body", exc)
         return like
+    went_in = False
     for answer in bodies:
         if answer.get("add") or (answer.get("move") and answer["move"]["track"] in {t["name"] for t in said.tracks}):
             there = _there(answer, a)
             _written_in(said, score, chord_body.apply(score, there))
+            short, went_in = chord_body.apply(short, answer), True
             said.chose(f"chord part at bar {there['from']:g}", "chord_body", answer["say"])
         if like is None and answer.get("add"):
             like = (answer.get("sound"), answer.get("register"))
+    if went_in:
+        _lead_again(said, material, score, short, a)
     return like
+
+
+def _lead_again(said: _Said, material, score: dict, short: dict, a: float) -> None:
+    """The draft's last step: the drop is played once more with what was put in after its lead was set, and the lead is
+    turned up where it no longer stands at the aim. Only levels: nothing is cut or added this late."""
+    try:
+        answers = lead_level.for_render(short, render.render(short, material), material, aim=LEAD_AIM_DB)
+    except Exception as exc:  # noqa: BLE001 - the first reading stands
+        said.gap(f"lead read again at bar {a:g}", "lead_level", exc)
+        return
+    names = {t["name"] for t in said.tracks}
+    for answer in answers:
+        there = _there(answer, a)
+        moves = [m for m in there["moves"] if "level_db" in m and m["track"] in names]
+        if moves:
+            _written_in(said, score, lead_level.apply(score, {**there, "moves": moves}))
+            said.chose(f"lead at bar {there['from']:g}, read again", "lead_level", answer["say"])
 
 
 def _there(answer: dict, a: float) -> dict:
@@ -989,7 +1147,8 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     defaults: the studio's own); ``without``: claps not to take (the engineer names one it cannot hold). ``ValueError`` when
     there is no such style or form."""
     said = _Said()
-    material = _heard_in_key(said, material)
+    as_read = material                                  # what the checks will read of it
+    material = _in_key(said, _heard_in_key(said, material))
     if variant is None:                                 # the style tool's pick of its own kinds, where it has any
         try:
             variant, why = styles.propose_variant(style, material)[0]
@@ -1121,6 +1280,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
         LEVEL(said, material, score, own)
     _as_one(said, material, score)
     (mix or MIX)(said, material, score)
+    _only_heard(said, as_read, score)                   # after everything that writes a note
     broken = _handed_out(said, material, score)
     said.timed()
     return {"score": score, "choices": said.choices, "not_known": said.not_known, "broken": broken}

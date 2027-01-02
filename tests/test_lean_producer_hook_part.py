@@ -2,6 +2,7 @@
 from dataclasses import replace
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from djai.lean.producer import hook_part, instrument_fit, sound_registry, tunes
@@ -106,6 +107,39 @@ def test_the_loop_is_taken_only_from_bars_he_surely_sings_in(monkeypatch):
     made = score()
     said = hook_part.write(song(figure=unsure, tunes={"sung": sung}), plan(("drop", 17, 19, "none")), made)
     assert made["tracks"] == [] and "no bar of his singing is sure enough to loop" in said[0][1]
+
+
+def test_the_loop_is_not_cut_into_a_word_where_another_place_is_not(monkeypatch):
+    sung = tunes.Tune({"bars": 1, "from": 21, "where": [21, 29], "notes": [[1, 1, 4, "D4"]], "part": "voice"})
+    read = {21: {"start": "through", "end": "gap", "fade": [0.0, 0.0]},
+            29: {"start": "faded", "end": "fall", "fade": [0.125, 0.0]}}
+    monkeypatch.setattr(hook_part, "cuts", lambda material, a, b: read[a])
+    unsure = {**FIGURE, "state": "unsure", "agree": 0.4}
+    made = score()
+    said = hook_part.write(song(figure=unsure, tunes={"sung": sung}), plan(("drop", 17, 19, "none")), made)
+    assert made["tracks"][-1]["play"] == [{"take": [29, 30], "at": 17, "fade": [0.125, 0.0]},
+                                          {"take": [29, 30], "at": 18, "fade": [0.125, 0.0]}]
+    assert "cut into" not in said[0][1]
+    read[29] = {"start": "silent", "end": "through", "fade": [0.0, 0.0]}           # no place is clean: one still leads
+    made = score()
+    said = hook_part.write(song(figure=unsure, tunes={"sung": sung}), plan(("drop", 17, 19, "none")), made)
+    assert made["tracks"][-1]["play"] == [{"take": [21, 22], "at": 17}, {"take": [21, 22], "at": 18}]
+    assert "cut into" in said[0][1]
+
+
+def test_the_last_piece_of_a_loop_ends_where_no_word_is_cut(monkeypatch):
+    sung = tunes.Tune({"bars": 4, "from": 33, "where": [33], "notes": [[1, 1, 4, "D4"]], "part": "voice"})
+    monkeypatch.setattr(hook_part, "cuts", lambda material, a, b: {"start": "silent", "fade": [0.0, 0.0],
+                                                                   "end": "gap" if b in (35, 37) else "through"})
+    unsure = {**FIGURE, "state": "unsure", "agree": 0.4}
+    made = score()
+    hook_part.write(song(figure=unsure, tunes={"sung": sung}), plan(("drop", 17, 24.25, "none")), made)
+    assert made["tracks"][-1]["play"] == [{"take": [33, 37], "at": 17}, {"take": [33, 35], "at": 21}]
+    monkeypatch.setattr(hook_part, "cuts", lambda material, a, b: {"start": "silent", "fade": [0.0, 0.0],
+                                                                   "end": "gap" if b == 37 else "through"})
+    made = score()
+    hook_part.write(song(figure=unsure, tunes={"sung": sung}), plan(("drop", 17, 24.25, "none")), made)
+    assert made["tracks"][-1]["play"] == [{"take": [33, 37], "at": 17}]           # nothing clean to end on: left out
 
 
 def test_without_a_sung_hook_the_best_voice_loop_stands_and_without_that_a_sentence():
@@ -266,3 +300,41 @@ def test_the_renderer_plays_the_sung_hook_s_surely_read_notes_beside_a_figure_to
     assert instrument_fit.hook_of(material).notes == [[1, 1, 4, "D4"]]
     monkeypatch.setattr(tunes, "sure_line", lambda tune: None, raising=False)
     assert instrument_fit.hook_of(material) == sung                            # a score that asks for it is still played
+
+
+def test_the_singer_s_levels_are_read_once_for_a_song_however_many_bars_are_asked(monkeypatch):
+    """The forms ask this of hundreds of places: reading the whole voice each time took a minute and more a song."""
+    from djai.lean.producer import voice
+
+    sung = np.ones((voice._s(8.0), 2), np.float32) * 0.1
+    reads: list = []
+    real = voice._blocks
+    monkeypatch.setattr(voice, "_kept", lambda song_, part: (sung, [], np.zeros(0)))
+    monkeypatch.setattr(voice, "quiet_of", lambda song_, part: np.zeros(800, bool))
+    monkeypatch.setattr(voice, "_blocks", lambda x, hop: (reads.append(1), real(x, hop))[1])
+    material = SimpleNamespace(song=SimpleNamespace(audio={}, at=lambda bar: int((bar - 1) * voice._s(1.0))))
+    assert hook_part.sung_there(material, 2, 3) and hook_part.sung_there(material, 5, 6) and len(reads) == 1
+
+
+def test_no_drop_is_left_without_a_lead_of_the_song():
+    unsure = {**FIGURE, "state": "unsure", "agree": 0.4}
+    # a sung drop whose lines were all left out (old drums): the singer's loop carries it
+    made = score()
+    said = hook_part.write(song(figure=unsure), plan(("drop", 17, 23, "more")), made)
+    assert made["tracks"][-1]["part"] == "voice" and made["tracks"][-1]["play"][0] == {"take": [21, 23], "at": 17} and len(said) == 1
+    # a sung drop that keeps four bars of his lines: the twelve bars he does not sing are filled, his lines stay
+    made = score(take("voice", "voice", "voice", 5, 9, 17))
+    hook_part.write(song(figure=unsure), plan(("drop", 17, 33, "more")), made)
+    loop = made["tracks"][-1]["play"]
+    assert made["tracks"][0]["play"] == [{"take": [5, 9], "at": 17}] and loop[0]["at"] == 21 and loop[-1]["at"] == 31
+    # a short rest between his lines is his own breathing space: nothing is added
+    made = score(take("voice", "voice", "voice", 5, 12, 17), take("voice 2", "voice", "voice", 13, 18, 27))
+    assert hook_part.write(song(figure=unsure), plan(("drop", 17, 32, "more")), made) == []
+    # no figure, no sung hook, no loop: a passage where the song's instruments stand alone
+    made = score()
+    bare = song(figure=None, tunes={}, hook_places=lambda use: [(41, 45, "melody")] if use == "record" else [])
+    said = hook_part.write(bare, plan(("drop", 17, 25, "none")), made)
+    track = made["tracks"][-1]
+    assert track["part"] == "melody" and track["role"] == "lead" and "sound" not in track
+    assert track["play"] == [{"take": [41, 45], "at": 17}, {"take": [41, 45], "at": 21}]
+    assert "instruments alone" in said[0][1] and said[0][2] == [track["name"]]

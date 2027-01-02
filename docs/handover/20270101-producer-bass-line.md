@@ -122,6 +122,19 @@ Most differences are a semitone at the start of a note (slides). The second read
 - **Bare voice, song 66:** -11.2 to -14.1 dB read two beats at a time (was -3 to -10). In bars 29-36 the gate reads -7,
   from one stray blow; its rules there are floors only.
 
+## 2 January: songs 95 and 100, tools only, club (train 6, d90f1dfa)
+
+| | 95 | 100 |
+|---|---|---|
+| gate | `running_bass` fault, 8 of 29 thin | `running_bass` fault, 8 of 30 thin |
+| thin bars | 9-16, 37-44, 93-100, 117-124 | 9-16, 37-44, 97-104, 121-128 |
+| checks | no fault | no fault |
+| loudest 8 bars, peak over average, attack | -10.0 LUFS, 10.5, 8.4 and 8.0 dB | -10.0 LUFS, 10.6, 8.9 and 8.5 dB |
+| time, most memory | 26 min, 10.7 GB | 29 min, 8.6 GB |
+
+The thin bars are the form's 16-bar mix-in and mix-out marked `no bass` (only 8 bars may be thin) and the builds. The
+cure belongs to the form; `low_runs` passes what the gate fails there.
+
 ## Limits
 - One note a sixteenth: slides, ornaments and the song's octave are not kept.
 - The short reading window puts some notes up to 50 cents low; they still snap to the right note unless at the edge.

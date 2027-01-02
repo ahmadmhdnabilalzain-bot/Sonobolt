@@ -209,7 +209,7 @@ def listing(chop: list, instrument: list):
     """A song's reading with ``material.hook_places``, the one list of where its hook is."""
     return SimpleNamespace(tunes={"sung": SimpleNamespace(part="voice", from_=91, bars=2, where=[91, 99]),
                                   "riff": SimpleNamespace(part="melody", from_=101, bars=4, where=[85, 101])},
-                           hook_places=lambda use: {"chop": chop, "instrument": instrument}[use])
+                           hook_places=lambda use: {"chop": chop, "instrument": instrument, "record": []}[use])
 
 
 HOOKS = listing([(91, 93), (99, 101)], [(101, 105), (85, 89)])
@@ -283,3 +283,23 @@ def test_the_strongest_drop_gives_the_eight_bars_and_the_hook_gives_what_they_ar
     singer = delivery.strongest(delivery.drop_leads(in_drops(SUNG_LOOP, sections=((25, 41),)), HOOKS))
     assert delivery.clip_window(singer) == (25.0, 33.0)
     assert delivery.hook_spans(HOOKS, singer) == [(91.0, 95.0)]             # a whole line and never under four bars
+
+
+def test_a_recording_where_the_instruments_stand_alone_is_the_instrument_s_hook():
+    alone = listing([(91, 93)], [(101, 105)])
+    alone.hook_places = lambda use: {"chop": [(91, 93)], "instrument": [(101, 105)], "record": [(45, 53, "melody")]}[use]
+    score = in_drops({**RECORDED, "play": [{"take": [45, 49], "at": 9}, {"take": [45, 49], "at": 13}]})
+    got = delivery.drop_leads(score, alone)
+    assert [(x["kind"], x["bars"], x["of"]) for x in got] == [("instrument", 8, "figure")]
+    assert delivery.hook_spans(alone, delivery.strongest(got)) == [(45.0, 53.0)]      # "before" is those bars of the song
+
+
+def test_a_loop_played_over_and_over_counts_once_in_the_beat_check(monkeypatch):
+    # one bar whose drummer is late, looped through the drops, must not outvote the rest of the song: the check is of the grid
+    late = {10.0: 0.017}
+    material = SimpleNamespace(rate=8000, take=lambda part, a, b, bpm, stretch=1: np.array([a, b], np.float32))
+    monkeypatch.setattr(delivery.kicks, "times", lambda x, rate: ((np.arange(int(x[1] - x[0]) * 4) * 0.5 + late.get(float(x[0]), 0)) * rate))
+    score = {"bpm": 120, "tracks": [{"name": "voice", "part": "voice", "play": [{"take": [1, 9], "at": 1}] +
+                                     [{"take": [10, 11], "at": at} for at in range(9, 41)]}]}
+    off = delivery.beat_offsets(score, material)
+    assert len(off) == 32 + 4 and abs(float(np.median(off))) < 0.01
