@@ -67,6 +67,7 @@ LONG_TOOLS = {"style": 30_000, "vocal_plan": 16_000, "improve": 16_000, "form": 
               "draft": 60_000}                                                               # read whole
 TASTE = {"verdict": "not judged", "why": "no listener is trusted to judge a remix: it failed its exam"}
 RULE_REFUSALS = 4                                  # scores said back for the style's rules (never rendered); then the run ends
+TONE_BANDS = 4                                     # of a tone fault's third octaves whose filling parts are named
 ENGINEER_ENTRIES = 6                               # of the engineer's entries for what was found, brought to the next turn
 FOUND_ENTRIES = 12                                 # of a search of the pool
 EARS_LEDGER = "ears_spend.json"                    # the file of ``hearing``'s own ledger, in the run's folder
@@ -836,6 +837,37 @@ def _keep_best(out: Path, turns: list[dict]) -> None:
 
 # --------------------------------------------------------------------------------------------- the heavy stages, apart or here
 
+def _filled(rendered, s: dict, lines: list[dict]) -> None:
+    """A tone fault also says which parts fill its third octaves in the section of its bar, so that he has something to act
+    on. One track at a time."""
+    at, tracks = getattr(rendered, "at", None), getattr(rendered, "tracks", None)
+    if not (callable(at) and tracks):
+        return
+    for line in lines:
+        if line["name"] != "tone" or line["state"] != "fault" or line["bar"] is None:
+            continue
+        section = next((x for x in s.get("sections") or [] if x["from"] <= line["bar"] < x["to"]), None)
+        a, b = at(section["from"] if section else line["bar"]), at(section["to"] if section else line["bar"] + 8)
+        bands = list(dict.fromkeys(int(x) for x in re.findall(r"at (\d+) Hz", line["text"])))[:TONE_BANDS]
+        found: dict = {hz: {} for hz in bands}
+        for name in tracks:
+            x = np.asarray(tracks[name], np.float32)[a:b]
+            if not len(x) or not bands:
+                continue
+            power = np.abs(np.fft.rfft(x.mean(axis=1) if x.ndim > 1 else x)) ** 2
+            hertz = np.fft.rfftfreq(len(x), 1 / rendered.rate)
+            for hz in bands:
+                found[hz][name] = float(power[(hertz >= hz / 2 ** (1 / 6)) & (hertz < hz * 2 ** (1 / 6))].sum())
+        said = []
+        for hz, by in found.items():
+            if whole := sum(by.values()):
+                top = sorted(by, key=by.get, reverse=True)[:2]
+                said.append(f"{hz} Hz is filled by " + ", ".join(f"{n} {by[n] / whole:.0%}".replace("%", " %")
+                                                                   for n in top if by[n] >= 0.05 * whole))
+        if said:
+            line["text"] += " In those third octaves: " + "; ".join(said) + "."
+
+
 def _played(material, tools: Studio, s: dict, folder: Path, audio: str, bars=None, broken: list | tuple = ()) -> dict:
     """A written-out score rendered, written, measured and set beside the releases: ``{"lines", "reference"}``, or ``{"error"}``
     in words when the studio cannot play it."""
@@ -854,6 +886,8 @@ def _played(material, tools: Studio, s: dict, folder: Path, audio: str, bars=Non
     warned = report.get("warnings", []) if isinstance(report, dict) else []
     lines += [{"name": "studio", "state": "unsure", "bar": None, "text": str(w)} for w in warned]
     lines += [{"name": "style_rules", "state": "fault", "bar": None, "text": x} for x in broken]
+    if not bars:
+        _filled(rendered, s, lines)
     if bars:
         x = np.asarray(rendered.mix, np.float32)
         lines.append({"name": "level of these bars", "state": "ok", "bar": None, "text":
@@ -879,6 +913,8 @@ def _work(request: dict) -> dict:
     material = load(request["folder"])
     for name, value in (request.get("attrs") or {}).items():
         object.__setattr__(material, name, value)
+    if request["stage"] == "cures":
+        return {"got": brief.optional("engineer").lead_cures(request["score"], material, request["lines"])}
     if request["stage"] == "mend":
         try:
             rounds = request.get("rounds")
@@ -1050,6 +1086,48 @@ class _Room:
                 if len(faults) <= len(had) and set(faults) <= set(had):             # never a worse one: no fault of a new kind
                     record.update(kept=True, score=fix["score"])
                     _write(folder / "score.json", _json(written))
+        _write(file, _json(record))
+        return record
+
+    def cure(self, of: int, score: dict, faults: list[dict], steps: dict) -> dict | None:
+        """A lead that is too quiet is never cured by taking away: ``engineer.lead_cures`` gives scores to try in the owner's
+        order (the lead lifted once more, another instrument on the hook, the looped singer); the first with no fault is kept."""
+        engineer = brief.optional("engineer")
+        if not (hasattr(engineer, "lead_cures") and any(x["name"] == "lead_share" for x in faults)):
+            return None
+        folder = self.out / "cured"
+        file = folder / "turn.json"
+        if file.is_file() and (done := json.loads(file.read_text(encoding="utf-8")))["of"] == of:
+            return done
+        folder.mkdir(exist_ok=True)
+        record = {"of": of, "kept": False, "cured": "", "folder": "", "said": ""}
+        tried = []
+        try:
+            written = written_out(score, self.material)
+            found = (_spawn(self.apart_request("cures", score=written, lines=faults))["got"] if self.apart
+                     else engineer.lead_cures(written, self.material, faults))
+            for k, cure in enumerate(found, 1):
+                here = folder / str(k)
+                here.mkdir(exist_ok=True)
+                lines, _, why = self.try_play(cure["score"], here)
+                if lines is None:
+                    tried.append(f"{cure['what']}: {why}")
+                    continue
+                played = written_out(cure["score"], self.material)
+                if self.order:
+                    own = working_order.found(played, self.material, steps)
+                    lines = [x for x in lines if x["name"] not in ("steps", "lyrics_kept")] + own
+                if left := _faults(lines):
+                    tried.append(f"{cure['what']}: still {', '.join(x['name'] for x in left)}")
+                    continue
+                _write(here / "score.json", _json(played))
+                record.update(kept=True, cured=cure["what"], folder=str(k))
+                break
+        except Exception as exc:  # noqa: BLE001 - the run goes on to the next step
+            if self.apart and isinstance(exc, RuntimeError):
+                raise
+            tried.append(f"{type(exc).__name__}: {exc}")
+        record["said"] = "the quiet lead: " + ("; ".join(tried) or "there was nothing to try")
         _write(file, _json(record))
         return record
 
@@ -1366,8 +1444,14 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
         _write(out / "turns" / f"{last['no']:02d}" / "turn.json", _json(last))
     if final and final["kept"]:
         _keep(out, out / "final" / "score.json", out / "final" / "mix.flac")
-    taken = None
-    if faults:                                  # the last step before giving up costs no thinking
+    taken = cured = None
+    if faults:                                  # the last steps before giving up cost no thinking
+        cured = room.cure(best.get("same_as") or best["no"], final["score"] if final and final["kept"] else best["score"],
+                          _faults(chosen), _steps_of([t for t in done_turns if t["no"] <= best["no"]]))
+        if cured and cured["kept"]:
+            _keep(out, out / "cured" / cured["folder"] / "score.json", out / "cured" / cured["folder"] / "mix.flac")
+            faults = []
+    if faults:
         taken = room.take_away(best.get("same_as") or best["no"], final["score"] if final and final["kept"] else best["score"], _faults(chosen),
                                _steps_of([t for t in done_turns if t["no"] <= best["no"]]))
         if taken and taken["kept"]:
@@ -1389,11 +1473,13 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
         result["ask"] = [list(x) for x in sorted(asked.items())]
     if taken and taken["kept"]:
         result["left_out"] = taken["out"]
+    if cured and cured["kept"]:
+        result["cured"] = cured["cured"]
     _write(file, _json(result))                      # the delivery reads it
     if faults:                                       # nothing with a fault is delivered
         result["faults"] = faults
         why = [f"no version is clean ({', '.join(faults)}): nothing is delivered; the work so far is {out / 'remix.flac'}",
-               *map(_told, _faults(chosen)), *([taken["said"]] if taken else [])]
+               *map(_told, _faults(chosen)), *([cured["said"]] if cured else []), *([taken["said"]] if taken else [])]
         result.update(customer=NOT_MADE, delivery={"ok": False, "why": why})
     else:
         result["delivery"] = _delivery(out, folder, result["best"], before_now, apart)
