@@ -215,3 +215,17 @@ def test_a_bar_with_next_to_no_singing_is_ranked_after_the_sung_ones(monkeypatch
     monkeypatch.setattr(take_clean, "take_drums", lambda *a, **k: {"state": "ok", "share": 0.0, "quiet_share": 0.0})
     got = voice_loops.hook_order(SimpleNamespace(song=s, hook_places=lambda use: [(3.0, 4.0), (5.0, 6.0)]))
     assert [(p["from"], p["sung"] < voice_loops.SUNG_LEAST) for p in got] == [(5.0, False), (3.0, True)]
+
+
+def test_every_place_of_the_hook_comes_with_the_pauses_round_it(monkeypatch):
+    from types import SimpleNamespace
+
+    from djai.lean.producer import take_clean
+
+    s = song(bpm=120, bars=10, notes=[(3, 3, 2.9, 262), (4, 3, 0.8, 294), (7, 1, 0.8, 262)])      # bar 3 beat 3 into bar 4
+    monkeypatch.setattr(take_clean, "take_drums", lambda *a, **k: {"state": "ok", "share": 0.0, "quiet_share": 0.0})
+    piece = voice_loops.hook_order(SimpleNamespace(song=s, hook_places=lambda use: [(4.0, 5.0)]))[0]
+    assert piece["end"] == "gap" and piece["start"] == "through"
+    before, after = piece["pause"]                                 # where a longer take may begin and end in silence
+    assert before < 3.5 and after >= 5.0 and {before, after} <= set(voice.cut_points(s))
+    assert voice.cut_clean(s, before, after)
