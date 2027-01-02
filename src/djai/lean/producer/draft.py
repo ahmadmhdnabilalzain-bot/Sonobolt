@@ -20,10 +20,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+import re
 import sys
 from pathlib import Path
 
-from . import agent, buildups_fit, drum_sets, forms, kick_choice, pattern_tools, rhythm_choice, score as scores, sound_registry, style_rules, styles, tone_sets
+from . import agent, buildups_fit, drum_sets, forms, hook_part, kick_choice, lead_level, pattern_tools, render, rhythm_choice, score as scores, sound_registry, style_rules, styles, tone_sets
 
 KICK = kick_choice.choose
 OFFERS = buildups_fit.offers
@@ -58,11 +60,41 @@ class _Said:
             self.not_known.append(line)
 
 
+def _on_the_one(material, plan: dict) -> None:
+    """A drop's sung line begins at the drop's bar 1: the silence before it is cut, a pickup stands in the hole before, and
+    where the line ends more than a bar early it comes again."""
+    for s in plan["sections"]:
+        sung = sorted((t for t in s["takes"] if t["part"] == "voice" and t.get("stretch", 1) == 1), key=lambda t: t["at"])
+        if s["kind"] != "drop" or s.get("voice") == "chops" or not sung:
+            continue
+        a, b = sung[0]["take"]
+        first = next((max(a, x) for x, y in sorted(material.phrases) if y > a + 1e-6 and x < b - 1e-6), a)
+        down = math.ceil(first - 0.5)                   # a line that starts late in a bar is a pickup to the next one
+        start = first if first < down else max(a, down)
+        at = max(round(s["from"] + start - down, 3), 1)
+        moved = at - sung[0]["at"]
+        sung[0]["take"] = [round(start, 3), b]
+        for t in sung:
+            t["at"] = round(t["at"] + moved, 3) if t is not sung[0] else at
+        end = max(t["at"] + t["take"][1] - t["take"][0] for t in sung)
+        if s["to"] - end > 1 and b - down > 0.5:
+            again = max(a, down)
+            while s["to"] - (end := math.ceil(end - 1e-6)) > 1:
+                last = min(b, again + s["to"] - end)
+                s["takes"].append({**sung[0], "take": [again, round(last, 3)], "at": end + max(again - down, 0)})
+                end += last - down
+
+
 def _takes(said: _Said, plan: dict) -> tuple[list, list]:
     """The form's takes as tracks: the singer (chops in a drop), the song's tune where it leads, the song under the singer."""
     rows, hook_takes = {}, []
     for s in plan["sections"]:
         for t in s["takes"]:
+            if t["take"][0] < 1:            # a pickup from before the song's first bar: the take begins at bar 1, in its place
+                a, b = t["take"]
+                if b <= 1:
+                    continue
+                t = {**t, "take": [1, b], "at": round(t["at"] + (1 - a) * t.get("stretch", 1), 3)}
             clip = {k: v for k, v in t.items() if k not in ("part", "highpass")}
             cut = t.get("highpass")
             if t["part"] == "voice":
@@ -271,6 +303,29 @@ def _doubling(said: _Said, table, hook_takes: list, chosen: str | None = None) -
                                  ("style", f"{sound}: the first the style lists")), [name])
 
 
+def _wanted(material, table) -> dict:
+    """The style file's instruments for a tune (a song known to be Arabic takes its ``arabic`` ones) and its register."""
+    arabic = styles.song_facts(material).get("arabic")
+    names = (arabic and table.hook.get("arabic")) or table.hook.get("recorded") or table.hook.get("sounds", [])
+    return {"sounds": list(names), "octave": list(table.hook.get("octave") or (-2, 2))}
+
+
+def _something_leads(said: _Said, material, table, plan: dict, score: dict) -> None:
+    """``hook_part`` fills every drop and hook section that has no hook. The song under the singer is not a hook, and a
+    verse sung over a drop does not lead it, so neither is shown to it as one."""
+    sections = [{k: v for k, v in s.items() if not (k == "voice" and s["kind"] == "drop" and v in ("verses", "more"))}
+                for s in plan["sections"]]
+    view = {**score, "tracks": [t for t in said.tracks if t.get("role") != "song"]}
+    had = len(view["tracks"])
+    lines = hook_part.write(material, {**plan, "sections": sections}, view, _wanted(material, table))
+    said.tracks += view["tracks"][had:]
+    for what, why, names in lines:
+        if names:
+            said.chose(what, "hook_part", why, names)
+        else:
+            said.gap(what, "hook_part", why)
+
+
 def _voice_sends(said: _Said, table) -> None:
     """The style's sends for the singer, written out: the renderer gives them anyway, but the check reads the score."""
     names = [t["name"] for t in said.tracks if t.get("part") == "voice"]
@@ -281,12 +336,18 @@ def _voice_sends(said: _Said, table) -> None:
         said.chose("singer's sends", "style", ", ".join(f"{k} {v:g} dB" for k, v in table.sends["voice"].items()), names)
 
 
+def _rules(score: dict, material) -> list[str]:
+    """What the style's rules say of the draft. Its style is named, so the check that it suits the song (every style ranked,
+    form after form planned: minutes on a real song) is not run."""
+    return style_rules.faults({**score, "why": score.get("why") or "the style was asked for"}, material)
+
+
 def _refused(said: _Said, material, score: dict, name: str) -> None:
     """A draft never offers what a check refuses: a track its style's rules will not have is taken out and said."""
     if not any(t["name"] == name for t in said.tracks):
         return
     try:
-        wrong = [line for line in style_rules.faults(score, material) if repr(name) in line]
+        wrong = [line for line in _rules(score, material) if repr(name) in line]
     except Exception as exc:  # noqa: BLE001 - the rules cannot be read on this song: the track stays, and that is said
         said.gap(f"{name} against the style's rules", "style_rules", exc)
         return
@@ -296,38 +357,11 @@ def _refused(said: _Said, material, score: dict, name: str) -> None:
         said.gap(name, "style_rules", f"refused by style_rules: {wrong[0]}")
 
 
-def _drop_lead(said: _Said, material, table, plan: dict) -> None:
-    """Where a section that is to be led has no take of the song's playing, the style's next way: the tune that was read, on a
-    recorded instrument (its rules' ``drop_lead``; a song known to be Arabic takes the style's ``arabic`` instruments)."""
-    if "real instrument on the tune" not in (table.rules or {}).get("drop_lead", []):
-        return
-    led = [(p["at"], p["at"] + (p["take"][1] - p["take"][0]) * p.get("stretch", 1)) for t in said.tracks if t.get("role") == "lead"
-           for p in t["play"] if "take" in p]
-    bare = [s for s in plan["sections"] if (s["kind"] == "drop" or "lead" in s["plays"])
-            and not any(a < s["to"] and b > s["from"] for a, b in led)]
-    if not bare:
-        return
-    name = next((n for n in ("riff", "hook") if n in material.tunes and getattr(material.tunes[n], "part", "voice") != "voice"), None)
-    if name is None:
-        said.gap("drop lead", "material", "no recording of a played tune stands and none was read: the singer leads")
-        return
-    arabic = styles.song_facts(material).get("arabic")
-    names = (arabic and table.hook.get("arabic")) or table.hook.get("recorded") or table.hook["sounds"]
-    known = sound_registry.sounds()
-    sound = next((x for x in names if x in known and known[x].ready()), None)
-    if sound is None:
-        said.gap("drop lead", "style", f"none of {', '.join(names)} can be played here")
-        return
-    octave = 2 if getattr(material.tunes[name], "part", "") == "bass" else 0
-    track = said.add({"name": f"{name} on an instrument", "sound": sound, "role": "lead",
-                      "play": [{"tune": name, "octave": octave, "from": s["from"], "to": s["to"]} for s in bare]})
-    said.chose("drop lead", "style", f"{sound} plays the song's {name} where no recording of it stands", [track])
-
-
 def _pad_under(said: _Said, material, table, plan: dict, chords: list) -> None:
     """Outside builds and drops the singer has the song's own instruments under them; where no take of them is clean, a pad
-    holds the song's own chords (the style's ``chords.under_singer``)."""
-    if not (table.chords.get("under_singer") and chords and {"music", "melody"} & set(material.parts)):
+    holds the song's own chords (the style's ``chords.under_singer``, or its rule ``under_singer_db``)."""
+    wanted = table.chords.get("under_singer") or "under_singer_db" in (table.rules or {})
+    if not (wanted and chords and {"music", "melody"} & set(material.parts)):
         return
     span = lambda p: (p["at"], p["at"] + (p["take"][1] - p["take"][0]) * p.get("stretch", 1))
     takes = [(t["part"], span(p)) for t in said.tracks if "part" in t for p in t["play"] if "take" in p]
@@ -364,6 +398,115 @@ def _held(chords: list, a: float, b: float) -> list[dict]:
     return out
 
 
+LEVEL_LINE = re.compile(r"track '([^']+)' .*\(write \"level\": (-?\d+(?:\.\d+)?)\)")
+
+
+def _balance_levels(said: _Said, material, score: dict) -> None:
+    """The style's balance lines that name a level are taken as they say (``style_rules``)."""
+    taken = {}
+    for _ in range(3):                                          # one level moved can change what another line asks
+        try:
+            wrong = _rules(score, material)
+        except Exception as exc:  # noqa: BLE001 - the rules cannot be read on this song, and that is said
+            said.gap("levels of the balance", "style_rules", exc)
+            return
+        wanted = {m[1]: float(m[2]) for m in map(LEVEL_LINE.search, wrong) if m}
+        moved = [t for t in said.tracks if t["name"] in wanted and float(t.get("level", 0)) != wanted[t["name"]]]
+        if not moved:
+            break
+        for t in moved:
+            t["level"] = taken[t["name"]] = wanted[t["name"]]
+    if taken:
+        said.chose("levels of the balance", "style_rules", ", ".join(f"{n} {v:g}" for n, v in taken.items()), list(taken))
+
+
+def _first_mix(said: _Said, material, score: dict) -> None:
+    """The draft is rendered once and the level tool's answer for every drop is written into it, so that whoever mixes
+    next starts with each lead over its drums."""
+    try:
+        full = agent.written_out(score, material)
+        _, _, answers = lead_level.settle(full, render.render(full, material), material)
+    except Exception as exc:  # noqa: BLE001 - no render, no levels from it
+        said.gap("first mix", "lead_level", exc)
+        return
+    names = {t["name"] for t in said.tracks}
+    for answer in answers:
+        if not answer.get("kept"):
+            if answer.get("fault"):
+                said.gap(f"lead at bar {answer['from']:g}", "lead_level", answer["say"])
+            continue
+        moves = []
+        for move in answer["moves"]:
+            name = move["add"]["name"] if "add" in move else move["track"]
+            if "add" in move or name in names:
+                moves.append(move)
+                names.add(name)
+            else:
+                said.gap("first mix", "lead_level", f"{name!r} is written only when the studio plays: its move is not in the draft")
+        new = lead_level.apply(score, {**answer, "moves": moves})
+        said.tracks[:] = new.pop("tracks")
+        score.update(new, tracks=said.tracks)
+        said.chose(f"lead at bar {answer['from']:g}", "lead_level", answer["say"])
+
+
+MIX = _first_mix
+
+
+def _span(play: dict) -> tuple[float, float]:
+    if "take" in play:
+        a, b = play["take"]
+        return play["at"], play["at"] + (b - a) * play.get("stretch", 1)
+    return play["from"], play["to"]
+
+
+def _family(track: dict) -> str:
+    """The song's part a take is of; else the track's name without a section's number or a build's bar."""
+    return track.get("part") or re.sub(r"^b\d+ | \d+$", "", track["name"])
+
+
+def _as_one(said: _Said, material, score: dict) -> None:
+    """Tracks of one family alike in everything but when they play become one track: the sound is the same, the render holds
+    less. Left apart where the style's or the forms' rules would then say something they did not."""
+    named = {(t.get("duck") or {}).get("by") for t in said.tracks}      # a name something else points to is kept
+    named |= {n for bus in (score.get("buses") or {}).values() for n in bus["tracks"]} | {x.get("track") for x in score.get("fx") or []}
+    groups: dict[str, list[list[dict]]] = {}
+    for t in said.tracks:
+        key = json.dumps([_family(t), {k: v for k, v in t.items() if k not in ("name", "play")}], sort_keys=True)
+        spans = [_span(p) for p in t.get("play") or []]
+        for group in groups.setdefault(key, []):
+            if not any(a < d and c < b for a, b in spans for c, d in (_span(p) for u in group for p in u["play"])):
+                group.append(t)
+                break
+        else:
+            groups[key].append([t])
+    as_new, tracks = {}, []
+    for group in (g for same in groups.values() for g in same):
+        name = next((t["name"] for t in group if t["name"] in named), None)
+        if name is None:
+            name = re.sub(r"^b\d+ | \d+$", "", group[0]["name"]) if len(group) > 1 else group[0]["name"]
+            if name in {t["name"] for t in tracks} or name != group[0]["name"] and any(t["name"] == name for t in said.tracks):
+                name = group[0]["name"]
+        as_new.update({t["name"]: name for t in group})
+        tracks.append({**group[0], "name": name, "play": [p for t in group for p in t["play"]]})
+    if len(tracks) == len(said.tracks):
+        return
+    order = [as_new[t["name"]] for t in said.tracks]
+    tracks.sort(key=lambda t: order.index(t["name"]))
+    try:
+        says = lambda rows: len(forms.faults({**score, "tracks": rows})) + len(_rules({**score, "tracks": rows}, material))
+        if says(tracks) > says(said.tracks):
+            return
+    except Exception as exc:  # noqa: BLE001 - the rules cannot be read on this song: the tracks stay apart
+        said.gap("tracks as one", "draft", exc)
+        return
+    for choice in said.choices:
+        choice["tracks"] = list(dict.fromkeys(as_new.get(n, n) for n in choice.get("tracks", [])))
+    said.chose("tracks", "draft", f"{len(said.tracks)} alike but for when they play are {len(tracks)}")
+    said.tracks[:] = tracks
+
+
+
+
 def _playable(said: _Said) -> None:
     """A track whose sound's recordings are not on this machine gets the nearest made sound, and that is said: the tools
     (groove, turns, builds) write the style's recorded kit whether it is here or not."""
@@ -378,10 +521,19 @@ def _playable(said: _Said) -> None:
 
 
 def draft(material, style: str, form: str | None = None, variant: str | None = None, bpm: float | None = None, seed: int = 0,
-          kick=None, offers=None, groove=None) -> dict:
-    """``{"score", "choices", "not_known"}``; ``kick``, ``offers`` and ``groove`` stand for those tools (the defaults: the
-    studio's own). ``ValueError`` when there is no such style or form."""
-    table, said = styles.style(style, variant), _Said()
+          kick=None, offers=None, groove=None, mix=None) -> dict:
+    """``{"score", "choices", "not_known"}``; ``kick``, ``offers``, ``groove`` and ``mix`` stand for those tools (the
+    defaults: the studio's own). ``ValueError`` when there is no such style or form."""
+    said = _Said()
+    if variant is None:                                 # the style tool's pick of its own kinds, where it has any
+        try:
+            variant, why = styles.propose_variant(style, material)[0]
+            if variant:
+                said.chose("variant", "styles", f"{variant}: {why}")
+        except Exception as exc:  # noqa: BLE001 - it cannot say: the style as it is, and that is said
+            said.gap("variant", "styles", exc)
+    variant = variant or None
+    table = styles.style(style, variant)
     if bpm is None:
         _, bpm, _, way = styles._taken(table.tempo, material.bpm)
         bpm = round(bpm, 2)
@@ -395,14 +547,14 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     if form is None and hasattr(styles, "form_for"):    # the style tool picks and says why
         picked = styles.form_for(material, table, bpm)
         form, by, why = picked["name"], "styles", picked["why"]
-    form = form or (table.forms[0] if table.forms else None)
-    if form is None:                                    # the style names none: the studio's own pick, as its "suits" tool takes it
+    if form is None:                                    # no "form_for" yet: the form that follows the song, as "suits" takes it
         form, by = styles._form_for(table, material, bpm, []), "styles"
     try:
         plan = forms.plan(form, material, "full", bpm)
     except KeyError as exc:
         raise ValueError(f"there is no form {form!r}: {', '.join(forms.names())}") from exc
     said.chose("form", by, f"{form}: {plan['bars']} bars" + "".join(f"; {n}" for n in [why, *plan["notes"]] if n))
+    _on_the_one(material, plan)
     sections = []
     for s in plan["sections"]:
         row = {k: s[k] for k in ("name", "kind", "from", "to", "energy")}
@@ -418,7 +570,8 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
              "master": {"lufs": table.lufs, **({"clip_db": table.clip_db} if table.clip_db is not None else {})}}
     said.chose("master", "style", f"{table.lufs:g} LUFS")
     said.chose("bass", "bass_line", "the song's own, written when the studio plays" + (f"; out for {gap} bars before a drop" if gap else ""))
-    said.chose("levels", "style", "none written: the renderer puts every role where the style wants it")
+    said.chose("levels", "style", "the renderer puts every role where the style wants it; written after: only what the "
+               "balance lines and lead_level ask")
 
     hook_takes, voice = _takes(said, plan)
     score["chords"] = _chords(said, material, plan)
@@ -456,7 +609,6 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     _comps(said, table, plan, score["chords"], tones["chords"])
     _builds(said, material, plan, score, played, offers or OFFERS, seed)
 
-    _drop_lead(said, material, table, plan)
     _pad_under(said, material, table, plan, score["chords"])
 
     turns = pattern_tools.section_turns(sections, heard, style, drums["fill_seed"], voice_tracks=["voice"] if voice else None)
@@ -467,10 +619,14 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
             t["fx"] = turns["voice_fx"]
     said.chose("borders", "section_turns", ", ".join(f"bar {x['at']:g} {x.get('way') or x.get('means')}" for x in turns["turns"]), names)
     _doubling(said, table, hook_takes, tones["lead"])
+    _something_leads(said, material, table, plan, score)
     _voice_sends(said, table)
     _playable(said)
-    for name in ("hook doubling", "pad under him", "riff on an instrument", "hook on an instrument"):
+    for name in ("hook doubling", "pad under him", "hook on an instrument", "instrument answering him", "sung hook again"):
         _refused(said, material, score, name)
+    _balance_levels(said, material, score)
+    _as_one(said, material, score)
+    (mix or MIX)(said, material, score)
     return {"score": score, "choices": said.choices, "not_known": said.not_known}
 
 
