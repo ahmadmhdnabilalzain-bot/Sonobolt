@@ -32,7 +32,9 @@ PASS, FAULT, MISSING, REMARK = "pass", "fault", "not measured", "remark"
 # thin for its key. The wider band only counts more energy, so no recording that passed the narrow one fails it.
 SUB_HZ = (35.0, 80.0)
 # ours unless a line says otherwise
-BASS_DB, BASS_SHARE = -12.0, 0.25           # under the whole between the kicks (releases 9 to 10 dB); blocks allowed far under it
+# Measured on releases, n = 7 and 1 refused (the lead's run, 2 January 2027, 35 to 80 Hz): the releases' middle of the beat reads -1.6 to
+# -10.6 dB, and thin blocks are at most 25 % (one release stands exactly there); the refused remix read -4.2 with 38 % thin.
+BASS_DB, BASS_SHARE = -12.0, 0.25           # under the whole between the kicks; blocks allowed far under it
 SUNG_BASS_DB = -20.0                        # where no beat plays, as the checks: a released singer part holds -14 to -19
 RETURN_DB = 3.0                             # the drop's low end over the bars before it
 KICK_HZ = kick_choice.LIMITS_HZ             # where released kicks lie (the one rule of the kick chooser and the checks)
@@ -285,8 +287,30 @@ def running_bass(song: Song) -> Rule:
     usual = float(np.median(middle))
     thin = [a for a, over in rows if over < -3]
     bad = usual < BASS_DB or len(thin) > BASS_SHARE * len(rows)
-    return Rule("running_bass", f"{usual:.0f} dB, {len(thin)} of {len(rows)} blocks thin", allowed, FAULT if bad else PASS,
-                f"{SUB_HZ[0]:g} to {SUB_HZ[1]:g} Hz between the kicks against the whole" + (f"; thin from {', '.join(f'{song.t0 + a * song.bar:.0f} s' for a in thin[:6])}" if bad and thin else ""))
+    return Rule("running_bass", f"{usual:.0f} dB, {len(thin)} of {len(rows)} blocks thin; by the bass tool's reading {_tool_reading(song, rows)}", allowed,
+                FAULT if bad else PASS, f"{SUB_HZ[0]:g} to {SUB_HZ[1]:g} Hz between the kicks against the whole" + (
+                    f"; thin in bars {_stretches(thin)}, where the beat or the singer plays: put the bass there" if bad and thin else ""))
+
+
+def _stretches(blocks: list[int]) -> str:
+    """Four-bar blocks (first bar from 0) as runs of bars counted from 1: "13-40, 69-88"."""
+    runs: list[list[int]] = []
+    for a in blocks:
+        if runs and a <= runs[-1][1]:
+            runs[-1][1] = a + 4
+        else:
+            runs.append([a, a + 4])
+    return ", ".join(f"{a + 1}-{b}" for a, b in runs)
+
+
+def _tool_reading(song: Song, rows: list) -> str:
+    """The same blocks read by ``bass_line.gap_db`` (from half a beat after a kick, against the whole stretch). Told, not judged: the
+    limits above were read on releases with the other reading, and they are to be read again with this one."""
+    from . import bass_line          # deferred: it reads this module
+
+    got = [v for a, _ in rows if (v := bass_line.gap_db(song.mono, RATE, song.beat, list(song.kicks), song.t0 + a * song.bar,
+                                                          min(song.t0 + (a + 4) * song.bar, len(song.mono) / RATE))) is not None]
+    return f"{np.median(got):.0f} dB, {sum(v < BASS_DB - 3 for v in got)} of {len(got)} under {BASS_DB - 3:g}" if got else "none"
 
 
 def drop_lows(song: Song, drops: list) -> Rule:

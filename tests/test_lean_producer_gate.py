@@ -302,3 +302,8 @@ def test_the_gate_reads_a_wide_lead_by_both_channels(tmp_path):
         sf.write(tmp_path / f"{name}.wav", x.astype(np.float32), RATE, subtype="FLOAT")
     got = {r.name: r for r in gate.judge(remix(), bpm=BPM, drop=DROPS[0] * BAR, stems=tmp_path, ours=True)[0]}["lead_share"]
     assert got.verdict == gate.PASS, got
+
+
+def test_the_thin_stretches_are_told_as_bars_and_the_tools_reading_stands_beside():
+    got = {r.name: r for r in gate.judge(remix(bass_hz=98.0), bpm=BPM, drop=DROPS[0] * BAR, ours=True)[0]}["running_bass"]
+    assert got.verdict == gate.FAULT and "thin in bars " in got.note and "by the bass tool's reading" in got.value, got
