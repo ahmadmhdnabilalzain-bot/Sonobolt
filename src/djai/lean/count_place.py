@@ -145,6 +145,16 @@ def _speaks(name: str, part: Part | None) -> int | None:
     return place if part.share[place] >= SPEAKS and (place == 0 or part.share[place] >= TIMES * part.share[0]) else None
 
 
+def speaks_for_our_beat(place: dict | None) -> bool:
+    """Do the bass AND the chords, read with the bass and without it, each keep to our beat, and nothing speak against it?
+    ``place``: ``Place.as_dict``. Stricter than ``state`` "on", which the bass or the chords alone can give."""
+    if not place or place.get("state") != "on":
+        return False
+    parts = place.get("parts") or {}
+    return all((p := parts.get(name)) and p["n"] >= MIN_EVENTS[name] and int(np.argmax(p["share"])) == 0 and p["share"][0] >= SPEAKS
+               for name in ("bass", *CHORDS))
+
+
 def _everywhere(name: str, part: Part, place: int) -> list[int]:
     """First bars of the blocks that do not lean the same way."""
     return [bar for bar, n, share, *_ in part.blocks if n >= MIN_IN_BLOCK[name] and share[place] <= share[0]]

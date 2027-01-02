@@ -881,6 +881,20 @@ def _laid_beat(report: dict, path: str) -> Line | None:
                 "the finished file: single attacks of both sides against one grid", found.value, file_check.SWITCH_LIMIT_MS)
 
 
+def _by_count(lines: list[Line], report: dict) -> list[Line]:
+    """A second witness for the singing's fault where beat 1 could not be measured (never where it is a fault): with the bass
+    and the chords both on our beat the count may well be right, so the fault is unsure. Never ok: a singer beside the beat
+    and a count half a beat off cannot be told apart by this."""
+    by = {x.name: x for x in lines}
+    sung, one = by.get("lines_on_beat"), by.get("beat_one")
+    if (sung is None or sung.state != FAULT or one is None or one.state != MISSING
+            or not count_place.speaks_for_our_beat((report.get("one_tempo") or {}).get("count_place"))):
+        return lines
+    told = replace(sung, state=UNSURE, says=f"{sung.says}. Beat 1 cannot be measured, and the singer sings beside the beat, or the count is half a beat "
+                   "off; bass and chords fall on our beat")
+    return [told if x.name == "lines_on_beat" else x for x in lines]
+
+
 def _weighed(lines: list[Line]) -> list[Line]:
     """Lines that only mean something together (what the DJ asked for, 28 December): beat 1 by two readings, the bass beside the level of its intro."""
     by = {x.name: x for x in lines}
@@ -946,7 +960,7 @@ def of_build(report: dict, *, song: str | None = None, track: Track | None = Non
         lines = [replace(x, says=x.says.replace(CHECKS["one_tempo"][1], f"one tempo up to bar {grid.anchors[1].bar + 1}", 1)) if x.name == "one_tempo" else x for x in lines]
     if beat := _laid_beat(report, str(path)):
         lines.append(beat)
-    lines = _weighed(_no_join(lines, report))
+    lines = _by_count(_weighed(_no_join(lines, report)), report)
     lines += _grid_known(lines)
     if intro_only:
         lines = _for_intro(lines)
