@@ -1002,6 +1002,8 @@ def _work(request: dict) -> dict:
     if request["stage"] == "mend":
         try:
             more = {key: request[key] for key in ("rounds", "first") if request.get(key)}
+            if request.get("kept"):
+                more["kept"] = Path(request["kept"])
             return {"got": brief.optional("engineer").mend(request["score"], material, **more)}
         except Exception as exc:  # noqa: BLE001 - said to the run, which goes on without the mend
             log.warning("the engineer's mend crashed", exc_info=True)          # the trace, for whoever has to cure it
@@ -1136,8 +1138,12 @@ class _Room:
             return {}
         try:
             before = self.write(s)
-            request = self.apart_request("mend", score=before, rounds=rounds, first=first)
             more = {key: value for key, value in (("rounds", rounds), ("first", first)) if value}
+            # where the engineer keeps each finished round, a mend that was killed goes on from it (one folder a song)
+            kept = self.out / "done" / "rounds" if "kept" in inspect.signature(engineer.mend).parameters else None
+            request = self.apart_request("mend", score=before, rounds=rounds, first=first, kept=kept and str(kept))
+            if kept:
+                more["kept"] = kept
             name = hashlib.sha256(_json(request).encode("utf-8")).hexdigest()[:16]
             answered = self.once(self.out / "done" / f"mend-{name}.json", request,
                                  lambda: _spawn(request) if self.apart else {"got": engineer.mend(before, self.material, **more)})
