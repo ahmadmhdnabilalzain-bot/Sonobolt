@@ -342,15 +342,16 @@ def drop_score(**more):
     return song, score
 
 
-def made(bass_amp=0.1, ducked=True, kick_amp=0.5):
+def made(bass_amp=0.1, ducked=True, kick_amp=0.5, mids=0.0):
     """A made render of four bars: a kick on every beat, a held low note beside it (silent under the kick when ducked)."""
     t = np.arange(4 * 2 * RATE) / RATE
     into = t % 0.5
     kick = kick_amp * np.sin(2 * np.pi * 60 * into) * np.exp(-into / 0.05)
     bass = bass_amp * np.sin(2 * np.pi * 41 * t) * (np.clip((into - 0.12) / 0.05, 0, 1) if ducked else 1.0)
     stereo = lambda x: np.stack([x, x], 1).astype(np.float32)
-    played = Played(stereo(kick + bass))
-    played.tracks = {"kick": stereo(kick), "bass line": stereo(bass), "bass line top": stereo(0 * bass)}
+    other = mids * np.sin(2 * np.pi * 1000 * t)
+    played = Played(stereo(kick + bass + other))
+    played.tracks = {"kick": stereo(kick), "bass line": stereo(bass), "bass line top": stereo(0 * bass), "pad": stereo(other)}
     return played
 
 
@@ -566,3 +567,19 @@ def test_a_short_gap_after_a_take_goes_on_with_the_song_and_not_with_the_loop():
     grid = sounding(bass_line.line(score, song, {"loop": [3, 5]})[0][0], 4)
     assert grid[2] == roots[0] and grid[12] == roots[0] and grid[16 + 2] == roots[1]      # the song goes on: its bar 2
     assert grid[32 + 2] == roots[2]
+
+
+def between(played, db):
+    played = Played(np.asarray(played.tracks["kick"] + 10 ** (db / 20) * played.tracks["bass line"] + played.tracks["pad"]))
+    score = {"bpm": BPM, "bars": 4, "sections": [{"name": "a", "kind": "drop", "from": 1, "to": 5}],
+             "tracks": [{"name": "kick", "sound": "kick.punch", "play": [{"pattern": "X...X...X...X...", "from": 1, "to": 5}]}]}
+    return bass_line.between_kicks(score, played)["a"]
+
+
+def test_a_room_already_full_is_not_emptied_the_bass_comes_down_only_to_the_released_reading():
+    song, score = drop_score()
+    played = made(bass_amp=0.3, ducked=False, kick_amp=0.2, mids=0.4)  # a held bass that is most of the low end
+    assert room(played, 0) > -1 and between(played, 0) > -6
+    db = levels(level_of(score, song, played)[0])[1]
+    assert db < 0 and between(played, db) == pytest.approx(bass_line.TARGET_DB, abs=0.4)
+    assert room(played, db) > bass_line.ROOM_AIM_DB

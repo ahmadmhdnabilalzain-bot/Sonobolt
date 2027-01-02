@@ -19,9 +19,10 @@ styles that want a short bass ("log", "afro" strokes) keep their own lengths ("h
 **Builds belong to the build tool:** from where a build takes the lows out (its own high-pass, level cut or silence; the
 whole of a build section that says nothing) there is no bass until the drop. Without a build, the last bar before a drop is
 left empty ("gap": 0 to 4).
-**The level is found, not set**, from one measuring render: in every section with a kick the bass is turned until the 100 ms
-before a kick lie as near the section's average below 120 Hz as the gate wants (``devices_room``: aim 3 dB under in a
-drop, 4.5 elsewhere), never raised past the kick's attack floor or 9 dB of peaks over average, and never left more than 10 dB
+**The level is found, not set**, from one measuring render: in every section with a kick the bass is turned until two
+readings are at least met, the 100 ms before a kick as near the section's average below 120 Hz as the gate wants
+(``devices_room``: 3 dB under in a drop, 4.5 elsewhere) and 35 to 62 Hz between the kicks 9.5 dB under the whole (the
+released reading), so a room already full is never emptied; never raised past the kick's attack floor or 9 dB of peaks over average, and never left more than 10 dB
 under the kick; a section without a kick is read whole. The tracks' "why" says what was found. Each style has its rhythm
 shapes: a drop takes the style's moving one, the rest hold the song's own rhythm. A section with a kick, drums or the
 singer gets a bass unless its "why" says "no bass".
@@ -516,9 +517,10 @@ def _halved(low: float, high: float, short: Callable) -> float:
 
 
 def _found(score: dict, rendered, section: dict, kicks: list[float], aim: float) -> tuple[float, str]:
-    """``(dB, what was read)`` for a section with kicks: the bass is turned until the room before the kicks stands at ``aim``;
-    raised no further than the kick keeps its attack and the mix its peaks; and never left more than
-    ``kick_choice.BASS_UNDER_DB`` under the kick."""
+    """``(dB, what was read)`` for a section with kicks. Two readings are wanted at least: the room before the kicks at
+    ``aim``, and the gaps between them ``TARGET_DB`` under the whole; the one that needs more bass sets the level, so a room
+    already full is never emptied. Raised no further than the kick keeps its attack and the mix its peaks; and never left
+    more than ``kick_choice.BASS_UNDER_DB`` under the kick."""
     a, b = rendered.at(section["from"]), min(rendered.at(section["to"]), len(rendered.mix))
     turned, bass = _turned(a, b, rendered)
     at = np.array([rendered.at(x) - a for x in kicks if section["from"] - 1e-6 <= x < section["to"]], int)
@@ -529,8 +531,14 @@ def _found(score: dict, rendered, section: dict, kicks: list[float], aim: float)
             seen[db] = devices_room.before_kicks(turned(db), [(0, b - a)], at, rendered.rate)
         return seen[db]
 
+    def gaps(db: float) -> float:
+        again = SimpleNamespace(rate=rendered.rate, mix=turned(db), at=lambda bar: rendered.at(bar) - a)
+        got = between_kicks({**score, "sections": [section]}, again)
+        return got.get(section["name"], TARGET_DB)
+
     first = read(0.0)
-    db = _halved(-MOST_DOWN_DB, MOST_UP_DB, lambda x: read(x)["under_120"] < aim)
+    db = max(_halved(-MOST_DOWN_DB, MOST_UP_DB, lambda x: read(x)["under_120"] < aim),
+             _halved(-MOST_DOWN_DB, MOST_UP_DB, lambda x: gaps(x) < TARGET_DB))
     floors = (min(ATTACK_FLOOR_DB, first["attack_db"]), min(CREST_FLOOR_DB, first["peak_over_average_db"]))
 
     def keeps(x: float) -> bool:
@@ -549,7 +557,8 @@ def _found(score: dict, rendered, section: dict, kicks: list[float], aim: float)
         if min(beside, MOST_UP_DB) > db:
             db, held = min(beside, MOST_UP_DB), ", raised to be heard beside the kick"
     got = read(db)
-    return db, (f"100 ms before the kicks {got['under_120']:g} dB under below 120 Hz (was {first['under_120']:g}), kick attack "
+    return db, (f"100 ms before the kicks {got['under_120']:g} dB under below 120 Hz (was {first['under_120']:g}), between them "
+                f"35 to 62 Hz {gaps(db):g} dB under the whole (was {gaps(0.0):g}), kick attack "
                 f"{got['attack_db']:g} dB, peaks {got['peak_over_average_db']:g} dB over average{held}")
 
 
@@ -636,6 +645,7 @@ def tool(material, **span) -> str:
 # ------------------------------------------------------------------------------------------------- what is left between the kicks
 # the room before the kicks as the gate reads it (``devices_room``): 100 ms under 120 Hz against the section's own average
 ROOM_AIM_DB, ROOM_OTHER_DB = -3.0, -4.5     # a drop (the gate: 6.5 a remark, 7 a fault, aim about 3); other sections lighter
+TARGET_DB = -9.5                            # 35 to 62 Hz between the kicks under the whole: released remixes 9 to 10
 ATTACK_FLOOR_DB, CREST_FLOOR_DB = render_loud.LEAST_ATTACK_DB, 9.0      # the bass is not raised past what the kick keeps
 BESIDE_HZ = (36.0, 141.0)                   # with the kick: the bass at most ``kick_choice.BASS_UNDER_DB`` under it there
 FOLLOWS = 0.85                    # without the parts: a whole section's reading moves this far for 1 dB of bass
