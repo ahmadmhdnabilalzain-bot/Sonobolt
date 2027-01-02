@@ -24,7 +24,8 @@ LIMITS = ("one_tempo", "grid_drift", "song_drift", "tempo_tag", "switch_timing",
 
 
 def _drawn(rep: dict) -> dict | None:
-    """The sheet's own ``plain_grid`` of the finished file (``song_check.sheet``), where it is over its limit or cannot be read."""
+    """The sheet's own ``plain_grid`` of the finished file (``song_check.sheet``): where it is over its limit, or was not
+    measured (``value`` None). An unsure line was read and found no damage, so a sure fault ranks behind it."""
     path = (rep.get("output") or {}).get("path")
     if not path or "beat1_s" not in rep or not Path(path).is_file():     # no finished file with a grid to read it on
         return None
@@ -32,7 +33,7 @@ def _drawn(rep: dict) -> dict | None:
     from .song_check import plain, sheet          # deferred: the sheet is heavy and reads what a build made
     grid = tempo_grid.of_report(rep)
     line = next((x for x in sheet._elsewhere(rep, str(path), None if grid.one else grid.anchors[1].at_s) if x.name == "plain_grid"), None)
-    if line is None or line.state == sheet.OK:
+    if line is None or line.state in (sheet.OK, sheet.UNSURE):
         return None
     return {"name": "plain_grid", "value": line.value if line.state == sheet.FAULT else None, "limit": 1000 * plain.OFF_S}
 

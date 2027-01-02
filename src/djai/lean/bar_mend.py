@@ -39,6 +39,8 @@ MAX_BUILDS = 8               # remakes of one song in all, every map and repair 
 TRACKER_NEAR_MS = 60.0                   # a tracker this close to the patterns' distance confirms a far move
 REPEATS_AT_LEAST = 0.8                   # ``pulse`` score of a finished file at its own tempo: lower, the grid is wrong
 USUAL_BPM = (70.0, 180.0)                # a pulse outside this is counted double or half
+WRONG_BEATS = 0.25                         # a bar further off is a wrong bar, not a loose one: the DJ's next beat falls nearer to the eighth
+#                                            than to the beat. Reasoned, not measured on listeners
 MAX_SPEED_PCT = 12.0                     # a local speed change above this damages hits (made-up kicks: whole up to
 #                                          12 %, lost from 18 %): the song fails, and a steady one takes the line
 DRIFT_MS = 10.0                            # the kicks against a plain grid: more is said, and more is damage
@@ -218,7 +220,8 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
             builds += 1
             forced = {"bpm": other or bpm} if other or bpm else {}
             song = remake(mix, stems, beats, downs, rate, extra=extra, nudges=(*held, *nudges), clock=True, **forced,
-                          guard=None if line else keep_where_played, one_line=line, wanders=not heard["steady"])
+                          guard=None if line else keep_where_played, one_line=line, wanders=not heard["steady"],
+                          **({"splice": True} if held and line and not nudges else {}))     # splices alone: cut, not stretched
             song.report["nudges"] = nudges           # what this build was bent by, for one more correction on top
             return song
 
@@ -290,6 +293,10 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
             song.report["reasons"].append(f"the song changes its tempo: one tempo until bar {bar}, leave before it")
             song.report["one_tempo_until_bar"] = bar
             song.report["confidence"] = "low"
+        if unsized := [v["bar"] for v in song.report["bar_check"]["off"] if v.get("off_ms") is None]:
+            song.report["reasons"].append(f"how far {bar_names(unsized)} lie off the grid is not known: counted as no wrong bar when the map was chosen")
+        if _speed(song) > MAX_SPEED_PCT and any(_speed(other) <= MAX_SPEED_PCT for other in built.values()):
+            song.report["reasons"].append(f"every build within {MAX_SPEED_PCT:g} % of speed change has a bar more than a quarter beat off: one without was kept")
         if _speed(song) > MAX_SPEED_PCT:
             where = f" in {bar_names(jumps)}" if jumps else ""
             song.report["reasons"].append(f"the speed changes by {_speed(song):.0f} %{where}: hits can be lost there")
@@ -416,13 +423,21 @@ def eased_start(line: Song, build: Callable[[tuple[Nudge, ...]], Song], check: C
     return song
 
 
+def _wrong_bar(song: Song) -> bool:
+    """Is a bar of the build further off than ``WRONG_BEATS`` of its beat, by the bar check's own reading? A bar without a size counts as none."""
+    return any(v.get("off_ms") is not None and abs(v["off_ms"]) > WRONG_BEATS * 60000.0 / song.bpm
+               for v in song.report["bar_check"]["off"] if isinstance(v, dict))
+
+
 def _fewest(built: dict[str, Song], counted: Callable[[Song], tuple[int, int]], steady: bool = True) -> str:
-    """The build to keep, of those within the speed limit where any is. ``counted`` is what a build breaks (0: nothing):
+    """The build to keep: of those with no wrong bar (``WRONG_BEATS``) where any is, of those within the speed limit where any is. ``counted`` is what a
+    build breaks (0: nothing):
     of the builds that break nothing the earliest of ``ORDER``, the straight line first as it is what a DJ program draws;
     where every build breaks something, the one that breaks least. Where the song holds no one pulse (``steady`` False),
     a map other than the followed one is taken only where every drift reading of it could be: a straight line stretches
     nothing and so damages no hit, which says nothing of a song that wanders."""
-    fit = {n: s for n, s in built.items() if _speed(s) <= MAX_SPEED_PCT} or built
+    pool = {n: s for n, s in built.items() if not _wrong_bar(s)} or built       # a build with a wrong bar never beats one with none
+    fit = {n: s for n, s in pool.items() if _speed(s) <= MAX_SPEED_PCT} or pool
     if not steady and "followed" in fit:
         fit = {n: s for n, s in fit.items() if n == "followed" or not counted(s)[0]}
     if len(fit) == 1:

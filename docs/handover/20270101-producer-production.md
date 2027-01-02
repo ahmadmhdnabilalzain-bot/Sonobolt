@@ -73,8 +73,86 @@ are mine. The device check proves that names and ranges exist, not that a settin
 - `producer/reference.py` is now "examples, no pass mark".
 - The loop moves only what a score can say: track strips (bells, shelf, highpass, width, clip), track levels (all over or by
   section), `master.lufs` and `master.clip_db`. It does not move reverb returns, bus settings or the limiter.
-- Attack loss is measured against the sum of the tracks: a clip on a track is invisible to it.
+- The desk judges the attack of kick and snare on the finished mix (at least 5 dB). The lead's rule of 1 dB lost is withdrawn;
+  its row stays by name only because `checks.py` reads it.
 - The agent does not call the loop yet (the agent part wires it).
+
+### Three songs, example scores, before and after the loop (1 January 2027; measured, nobody has heard them)
+
+Range: third octaves within 3 dB of the releases' 10th to 90th percentile (the figure is how far beyond), peak over average 9
+or more, limiter 5 or less, true peak -1 or less, side under 120 Hz -12 or less, no masked bar, attack 5 or more, loudness -11
+to -5.9 (aim -9). The lead asked to judge everything but loudness until the devices part mends the master.
+
+| Song (style) | Beyond range, dB | Peak over average | Limiter | True peak | Attack | LUFS of the drops | Row 6 |
+|---|---|---|---|---|---|---|---|
+| 66 (club) | 1.5 -> 0.0 | 9.3 -> 9.9 | 2.4 -> 3.1 | -1.04 -> -1.05 | 12.8..19.4 -> 10.0..11.8 | -10.0..-9.2 -> -8.9..-8.7 | met |
+| 99 (house) | 0.9 -> 0.0 | 13.0 -> 13.3 | 0.7 -> 0.0 | -1.06 -> -1.41 | 9.8..10.3 -> 8.2..9.3 | -13.0..-12.7 -> -14.4..-13.1 (out) | met |
+| 21 (Afro house) | 4.2 -> 0.5 | 11.5 -> 11.6 | 3.3 -> 0.6 | -1.04 -> -1.04 | 4.8..6.1 -> 6.6..6.8 | -11.9..-11.7 -> -11.6..-10.8 | **third octaves out by 0.5 dB** |
+
+The scores were made by the loop while it still backed the clipper off for the withdrawn attack rule: that cost song 99 about
+1 dB. The table measures those scores with the desk as it stands now; the loop as it stands now has not been run again.
+
+## The one call (the lead: the agent runs it after every score)
+
+`engineer.mend(score, material)` -> `{"score", "table", "unmet", "notes", "report"}`, at most six rounds. The bus that holds
+the highest peaks is clipped 2 dB when a drop is under its loudness and has peak over average to spare; tone is cured by a
+wide bell, or by level where one track holds 60 % of the third. A dry run on song 99 (render 858d97a3 + devices 6804f5f8, 330 s):
+third octaves 1.0 -> 0.0 beyond, peak over average 14.7 -> 14.3, loudness -14.7 -> -14.4 LUFS, held by the renderer's 1 dB
+attack limit.
+
+### Rerun on the devices mend (`31013ddb` on train 2; this is the table that counts)
+
+Start scores: the example scores as at `14176da8`; loop at `521c8eab`. Measured, not heard.
+
+| Song | LUFS, loudest 8 bars | Quietest drop | Peak over average | Attack | What stopped it | Marks |
+|---|---|---|---|---|---|---|
+| 99 (house) | -9.5 | -11.6 -> -11.2 | 11.6 -> 10.9 | 9.2 -> 7.1 | the renderer's quiet-section rule, 0.5 dB under the asked -9 | all but loudness (0.2 dB) |
+| 66 (club) | -9.0 | -9.5 -> -9.6 | 8.6 -> 9.4 | 13.0 -> 11.6 | the 9 dB peak-over-average floor | all met |
+| 21 (Afro house) | -10.4 | -11.1 -> -11.2 | 10.0 -> 10.5 | 5.8 -> 6.3 | no floor: the loop dropped a round that gained 0.1 dB | all but loudness (0.2 dB) |
+
+The threshold that dropped that round is lowered since; not re-run. On song 99 one track holds the peaks: the clap (peak -1.5
+dBFS, 28 dB over its own average, 14 dB under the mix, 5 dB under the bass; 33 to 47 % of the highest peaks, kick 28 to 37 %).
+Released drops: mix peak over average 8.3 and 9.1 dB, whole drum part 12.5 and 19.6 (two remixes). The cure is on the clap's
+own track; the loop does not yet act on a single track for peaks.
+
+### The lead's decisions after that table
+
+- Loudness is an aim within the floors: under -11 LUFS is a remark that names its cause (`mend` returns `remarks`), and
+  a hair under (0.5 dB) moves nothing.
+- `one_track_peaks`: a drum track 8 dB or more under the mix that makes more than a third of the top peaks has its own peaks
+  softened, 4 dB a round to at most 16, and the step is taken back if its hits lose more than 1 dB of attack. Tested on a made
+  beat with a spiky clap, its twin where the kick makes the peaks, and a clip that flattens the front.
+- `clap.house` (own synth): one hit already stands 18 to 19 dB over its first 100 ms, peak within the first millisecond.
+- The two released remixes' drum-part peaks (12.5 and 19.6 dB) are a remark only, no target.
+- Next: the pass on craft's tool-only scores of 66 and 99 once train 3 holds them.
+
+## The four lines, the build step and the mono step (2 January 2027; measured, nobody has heard them)
+
+The engineer now also: goes on to -9 LUFS until a floor stops it and names it; takes the bass out before every drop; keeps a
+later drop at least as loud; writes recorded takes without what the style forbids; lowers a build that is under 3 dB below
+its drop, by the **section's** "level" (track levels are undone by the desk; tested on a rendered mix); lifts a tune under
+the drums as `lead_level` answers; narrows the sides of one third octave of the track that loses it in mono. No round that
+breaks a floor (attack, peak over average, limiter, true peak) is kept: after one, the lead lifts are left out, then the
+tone moves.
+
+Four songs, code `5349e3b9`, stand-in sounds for the recorded kits, start -> after. Songs 66 and 100 from the tools only,
+99 a hand-written score, 21 the example score with the singer moved 3 semitones down to its key (a stand-in).
+
+| Song | Beyond the releases' thirds, dB | Peak over average | Attack | Loudest drop, LUFS | Stopped by |
+|---|---|---|---|---|---|
+| 66 | 3.2 -> 0.0 | 10.6 -> 10.0 | 8.3 -> 7.3 | -10.5 -> -9.0 | the aim |
+| 99 | 0.6 -> 0.1 | 8.9 -> 9.7 | 6.8 -> 5.5 | -9.1 -> -9.5 | the attack floor |
+| 100 | 0.1 -> 0.0 | 10.8 -> 10.1 | 6.2 -> 5.0 | -10.5 -> -9.6 | the attack floor |
+| 21 (code `3968a1d8`) | 4.2 -> 4.8 | 10.0 -> 10.0 | 6.0 -> 5.4 | -11.0 -> -11.0 | the attack floor |
+
+On 21 every round with a tone boost took the attack to 2.4-2.5 dB, so none is kept: its thirds stay off, the tune stays
+1-2 dB over the drums, and narrowing the wide recorded riff for the mono rule takes the thirds from 4.2 to 4.8.
+
+100 ms before each kick on 66 (against the drop): +0.3 dB overall, over 2 kHz 0.65 dB fuller, 120 Hz to 2 kHz 0.6 dB
+emptier.
+
+Mono on song 99's build 1 (score `716f1456`): the loss is the noise riser, an effect item, not a track (without it 5 kHz
+loses 0.1 dB, not 2.1). An effect item has no width setting; that is the renderer's or the riser's.
 
 ## Missing
 

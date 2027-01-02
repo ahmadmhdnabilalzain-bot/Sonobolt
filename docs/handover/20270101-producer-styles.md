@@ -60,6 +60,15 @@
   recorded sound of a named family, not a judgement of whether it fits the song.
 - Applied by hand to store 99: `20270101-producer-trial-99/`. Measured, not heard.
 
+## Builds and harmony (the lead's mend of false alarms, train 2)
+- A club build: 8 bars or more, three growing things or more, not dry (a track without "sends" counts as wet as the style's
+  own sends make it), a hole of a bar at most. No silence is asked and nothing is said of the bass in a build.
+- New harmony only in drops. A build, or a sung place where no take of the song is clean, may hold the song's own chords there
+  (pads: three quarters of the note time on chord tones; a low track in a build: on the roots).
+- A chop played as colour (role "texture" or "fx") is not counted as the singer.
+- Checked with daw-survey's `buildups.py` (their head c5277abc) on store songs 66 and 99, four builds each in a plain club
+  score with `style_rules.faults` only: no fault names the build or its tracks. Their 4-bar builds would be faults now.
+
 ## Forms (DJAI-683, 712; row 5 of the producer's board)
 - `producer/forms.toml`: five whole-song forms, read from measured or released remixes (the released remix of store song 66 first).
   Each section: job, bars, energy, what plays and leaves, which singing, how a build works, and what a repeated job brings.
@@ -68,8 +77,12 @@
   from its recording when played and from the singer when sung), `tool` for the agent, `faults(score)`.
 - `faults`: a section doing an earlier one's job with nothing new; said by `style_rules.faults` for any style.
 - A style names the forms it likes (`forms = [...]`); only `club.toml` does so far.
-- Club builds changed after the owner's verdict on the full-length remix (DJAI-711, board row 4): 4, 8 or 16 bars, each ending
-  in a hole of a beat to a bar, the singer cut to halves only where the build loops them (was: one build of 4 bars).
+- Every build in the forms, the club arrangements and the club example is of 8 bars or more (the owner's least).
+- Two more forms from the lead's reading of seven released remixes (`producer/BUILDS-AND-DROPS.md` on the production branch):
+  a sung first drop then a played one (4 of 7), and one hook bar at bar 7 of a drop with a sung bar on every second bar after
+  (11 of 18 drops; one release). Forms to choose from, not rules.
+- Takes: a sung take begins and ends where nobody sings, else the plan says so; the song runs on between the singer's lines.
+  With the material builder's `take_drums` / `clean_take`, every instrument take is read for old drums, 4 bars at a time.
 - Tried on store 99 only (all five forms, three lengths): 68 % to 100 % of lines depending on form and cut; "verses held back" in
   full is 124 bars. A plan is not a score: nothing of it was rendered or heard.
 
@@ -85,11 +98,31 @@
 | Song | Read | 1 | 2 | 3 | Named as not suiting |
 | --- | --- | --- | --- | --- | --- |
 | 33 | 110 BPM, sung 63 %, drums 0.41 | amapiano (soulful) 111 | reggaeton (moombahton) 108 | house (deep) 118 | club: +10.9 % |
-| 66 | 125 BPM, sung 76 %, drums 0.87 | club 126.5 | house (piano) 124 | afro house (club) 123 | reggaeton: -10.4 % |
+| 66 | 125 BPM, sung 76 %, drums 0.87 | club 126.5 | house (piano) 124 | future rave | reggaeton: -10.4 % |
 | 99 | 124 BPM, sung 81 %, drums 0.38 | house (piano) 124 | club 125.5 | afro house (club) 123 | reggaeton |
-| 100 | 118 BPM, sung 78 %, drums 0.23 | amapiano (pop) 115 | house (deep) 122 | afro house (arabic) 118 | reggaeton |
+| 100 | 118 BPM, sung 78 %, drums 0.23 | amapiano (pop) 115 | house (deep) 122 | club | future rave |
 
   Songs 99 and 66 tie near the top (the mood "party" puts club first on 99): the order between close styles is weak.
+
+## Finishes a sound brings along (DJAI-694 to 696)
+- The desk builder's `devices.finish(element, bpm)` is laid by `render._channel` on a sound (and on the voice) that has no
+  `strip`, for the elements the style names in `producer/finishes.toml` (`styles.element_of`, `styles.finish_for`). The song's
+  own recordings are never finished. A score's strip wins.
+- Measured on each style's example score rendered on store song 66, drops only, finishes off -> on. "Tone" is the sum of dB
+  outside the third-octave range of four human remixes (lower is better); sides are side against middle. Nothing was heard.
+
+| Style | Tone | Side 2-8 kHz (range -9 to -0.5) | Side 8-16 kHz (range -7 to 0) | Peak over average |
+| --- | --- | --- | --- | --- |
+| club | 21.3 -> 20.1 | -4.1 -> -3.6 | 0.5 -> 0.5 (over, unchanged) | 7.3 -> 7.6 dB |
+| house | 12.7 -> 12.4 | -6.6 -> -6.1 | -1.9 -> -1.8 | 9.3 -> 9.3 |
+| afro house, widening 6 dB narrower | 13.3 -> 12.8 | -3.8 -> -3.4 | -0.4 -> -0.2 | 9.0 -> 9.1 |
+| amapiano | 22.6 -> 22.0 | -7.2 -> -6.6 | -1.9 -> -1.8 | 12.0 -> 12.0 |
+| reggaeton | 7.3 -> 6.9 | -11.7 -> -9.5 | -7.2 -> -6.6 (now inside) | 10.1 -> 10.1 |
+
+- Afro house at the desk's own widths went over at 8-16 kHz (0.1), so its widening is 6 dB narrower.
+- Under 120 Hz the side stayed at -43 dB or lower everywhere.
+- Limits: one song, one score a style, whole drops only; an element a style's example did not use is not named and gets none.
+  The tone numbers are far from zero before and after: the finishes are not what moves them.
 
 ## For the join
 - `pyproject.toml` package data needs `lean/producer/styles/*.toml` and `lean/producer/examples/*.json`.

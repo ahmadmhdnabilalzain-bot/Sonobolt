@@ -6,6 +6,7 @@ import shutil
 
 import numpy as np
 import pytest
+from scipy.signal import butter, find_peaks, sosfiltfilt
 
 from djai.lean import one_tempo as ot
 
@@ -124,6 +125,116 @@ def test_the_files_to_play_still_fit_together_after_a_stretch():
     left = (done["mix"] - done["instrumental"])
     assert level(left[7 * RATE : 11 * RATE]) < level(done["mix"][7 * RATE : 11 * RATE]) - 40
     assert abs(level(left[RATE : 5 * RATE]) - level(voice[RATE : 5 * RATE])) < 1
+
+
+@pytest.mark.skipif(shutil.which("rubberband") is None, reason="rubberband command line not installed")
+def test_two_layers_with_the_same_click_stay_together_over_a_change_of_pace():
+    """A separator splits one kick between two cuts. Stretched in runs of their own, each put its share where it pleased, and adding them up again
+    doubled or thinned the kick. The pace changes here as it does where one real song comes in: 1, then 0.88 for four beats, then 1.012."""
+    rate, secs = 44100, 24
+    t, rng = np.arange(secs * rate) / rate, np.random.default_rng(1)
+    kick, at = np.zeros(len(t)), np.arange(0.5, secs - 0.5, 0.5)
+    tk = np.arange(int(0.16 * rate)) / rate
+    one = 0.5 * np.sin(2 * np.pi * (55 + 60 * np.exp(-tk * 40)) * tk) * np.exp(-tk * 22)
+    one[: int(0.004 * rate)] += 0.3 * np.sin(2 * np.pi * 5000 * tk[: int(0.004 * rate)]) * np.hanning(int(0.004 * rate))
+    for a in at:
+        kick[int(a * rate) : int(a * rate) + len(one)] += one
+    pad = sum(0.08 * np.sin(2 * np.pi * f * t + p) for p, f in enumerate((220, 277, 330, 440))) * (1 + 0.5 * np.sin(2 * np.pi * 0.7 * t))
+    pad += 0.03 * rng.standard_normal(len(t))
+    two = lambda x: np.stack((x, x), axis=1).astype(np.float32)
+    most = two(0.7 * kick)
+    arrays = {"mix": two(kick + pad), "drums": most, "bass": two(0 * t), "vocals": two(pad), "other": two(0 * t), "instrumental": most, "beat_bass": most}
+    steps = np.diff(at) * np.where((at[:-1] >= 10) & (at[:-1] < 12), 1 / 0.882, np.where(at[:-1] >= 12, 1 / 1.012, 1.0))
+    src_t = np.concatenate(([0.0], at, [float(secs)]))
+    out_t = np.concatenate(([0.0], at[0] + np.concatenate(([0.0], np.cumsum(steps))), [at[0] + steps.sum() + secs - at[-1]]))
+    done, info = ot.render(arrays, out_t, src_t, rate, False, ("instrumental", "beat_bass"))
+    assert info["method"] == "rubberband_timemap"
+    low = lambda x: sosfiltfilt(butter(4, (35, 180), "bandpass", fs=rate, output="sos"), x[:, 0])
+    big, small = low(done["beat_bass"]), low(done["mix"] - done["instrumental"])     # the kick's two shares: nothing else of theirs is this low
+    wide, reach, lags = int(0.14 * rate), int(0.03 * rate), []
+    for o in np.interp(at[1:-1], src_t, out_t):
+        i = int((o - 0.02) * rate)
+        a = big[i : i + wide]
+        match = [np.dot(a, small[i + s : i + s + wide]) / (np.linalg.norm(small[i + s : i + s + wide]) + 1e-12) for s in range(-reach, reach + 1, 11)]
+        lags.append(1000 * (int(np.argmax(match)) * 11 - reach) / rate)
+    assert np.abs(lags).max() <= 2.0, f"the shares of a kick lie up to {np.abs(lags).max():.1f} ms apart"
+
+
+@pytest.mark.skipif(shutil.which("rubberband") is None, reason="rubberband command line not installed")
+def test_only_the_place_that_needs_it_is_stretched_and_no_click_is_doubled():
+    """Eight beats of a song run a tenth slow: they are stretched with their pitch kept, all else is resampled as if there were no such place."""
+    rate, secs = 22050, 40
+    t = np.arange(secs * rate) / rate
+    x = 0.05 * np.sin(2 * np.pi * 220 * t)
+    clicks = np.arange(0.75, secs - 1, 0.5)
+    for a in clicks:
+        n = int(0.004 * rate)
+        x[int(a * rate) : int(a * rate) + n] += 0.6 * np.sin(2 * np.pi * 5000 * np.arange(n) / rate) * np.hanning(n)
+    mix = np.stack((x, x), axis=1).astype(np.float32)
+    src_t = np.arange(0.0, secs + 0.25, 0.5)
+    slow = (src_t[:-1] >= 18) & (src_t[:-1] < 22)
+    out_t = np.concatenate(([0.0], np.cumsum(np.diff(src_t) * np.where(slow, 1 / 0.9, 1.0))))
+    done, info = ot.render({"mix": mix, "drums": mix.copy()}, out_t, src_t, rate, False)
+    assert info["method"] == "rubberband_timemap"
+    (a, b), = info["stretched_s"]
+    assert 16.0 < a <= 18.0 and out_t[np.searchsorted(src_t, 22)] <= b < 27.0
+    plain = ot.read_at(mix, np.interp(np.arange(len(done["mix"])) / rate, out_t, src_t) * rate, rate)
+    for lo, hi in ((0, int((a - 0.05) * rate)), (int((b + 0.05) * rate), len(plain))):
+        assert np.array_equal(done["mix"][lo:hi], plain[lo:hi])
+    high = np.abs(sosfiltfilt(butter(4, 3000, "high", fs=rate, output="sos"), done["mix"][:, 0]))
+    env = np.convolve(high, np.ones(88) / 88, "same")
+    found, _ = find_peaks(env, height=0.25 * float(np.median([env[int(o * rate) - 200 : int(o * rate) + 300].max() for o in np.interp(clicks, src_t, out_t)])), distance=int(0.02 * rate))
+    want = np.interp(clicks, src_t, out_t)
+    assert len(found) == len(want), f"{len(found)} clicks heard for {len(want)}"
+    assert np.abs(found / rate - want).max() < 0.02
+
+
+def _stepped(at: int, short: float = 0.48, beats: int = 64, beat: float = 0.6):
+    """A straight map and the same map with a nudge that asks beat ``at`` to be ``short`` of a beat shorter: all after it comes that much earlier."""
+    before = np.arange(beats + 1) * beat
+    nudged = before.copy()
+    nudged[at + 1 :] -= short * beat
+    return before, nudged, beat
+
+
+def test_a_step_over_the_speed_limit_is_taken_over_the_beats_before_it():
+    before, nudged, beat = _stepped(at=42)                      # bar lines on beats 0, 4, 8 ...: this step is on the third beat of a bar
+    got = ot.spread_steps(nudged, before, beat, 0.12, 0)
+    speed = np.diff(got) / beat
+    assert np.abs(speed - 1).max() <= 0.12 + 1e-9
+    assert np.array_equal(got[43:], nudged[43:]) and np.array_equal(got[:39], nudged[:39])     # after it and well before it: where they were
+    assert np.abs(got - nudged)[::4].max() <= 0.25 * beat                                       # no bar line further than a quarter beat
+
+
+def test_a_step_that_would_carry_a_bar_line_too_far_is_left_as_it_is():
+    before, nudged, beat = _stepped(at=44)                      # the step is a bar's first beat: its line would have to move 0.36 of a beat
+    assert np.array_equal(ot.spread_steps(nudged, before, beat, 0.12, 0), nudged)
+
+
+def test_a_map_within_the_limit_or_fast_already_before_the_nudge_is_not_touched():
+    before, nudged, beat = _stepped(at=42, short=0.08)
+    assert np.array_equal(ot.spread_steps(nudged, before, beat, 0.12, 0), nudged)
+    slid = np.cumsum(np.concatenate(([0.0], np.where(np.arange(64) == 42, 0.5, 0.6))))          # the map before the nudge runs that fast itself
+    assert np.array_equal(ot.spread_steps(slid, slid, 0.6, 0.12, 0), slid)
+
+
+@pytest.mark.skipif(shutil.which("rubberband") is None, reason="rubberband command line not installed")
+def test_the_spread_step_loses_and_doubles_no_kick():
+    rate = 22050
+    before, nudged, beat = _stepped(at=42)
+    t = np.arange(int(0.12 * rate)) / rate
+    kick = np.sin(2 * np.pi * 60 * t) * np.exp(-t / 0.03)
+    x = np.zeros(int((nudged[-1] + 1) * rate))
+    for at in nudged[1:-1]:                                     # the recording has its kicks where the nudged map says
+        x[int(at * rate) : int(at * rate) + len(kick)] += kick
+    mix = np.stack((x, x), axis=1).astype(np.float32)
+    got = ot.spread_steps(nudged, before, beat, 0.12, 0)
+    done, _ = ot.render({"mix": mix, "drums": mix.copy()}, before, got, rate, False)
+    low = np.sqrt(np.convolve(sosfiltfilt(butter(4, (35, 150), "bandpass", fs=rate, output="sos"), done["mix"][:, 0]) ** 2, np.ones(441) / 441, "same"))
+    found, _ = find_peaks(low, height=0.35 * low.max(), distance=int(0.2 * rate))
+    want = np.interp(nudged[1:-1], got, before)
+    want = want[(want > 0.1) & (want < len(low) / rate - 0.2)]
+    assert len(found) == len(want), f"{len(found)} kicks for {len(want)}"
 
 
 @pytest.mark.skipif(shutil.which("rubberband") is None, reason="rubberband command line not installed")
@@ -439,3 +550,19 @@ def test_no_key_frame_is_written_on_the_first_sample(monkeypatch):
     out_t = np.array([0.0, 0.9, 2.5, 5.0, 10.0])
     ot.render({"mix": x, "drums": x.copy()}, out_t, src_t, rate, False)
     assert pins and all(a > 0 and b > 0 for a, b in pins)
+
+
+def test_a_splice_of_a_steady_recording_is_cut_out_again_and_nothing_is_stretched():
+    """DJAI-538: sending the whole song through the stretcher for one 25 ms splice cost the low end in 27 bars of a real song."""
+    beat, cut = 0.5, 64
+    beats = 0.5 + beat * np.arange(128)
+    late = np.where(np.arange(128) >= cut, 0.025, 0.0)                      # the recording was joined 25 ms apart
+    mix, stems = song(beats + late)
+    at = beats[cut] - beat / 2
+    nudge = np.array([-1e9, at - beat / 2, at + beat / 2, 1e9]), np.array([0.0, 0.0, 0.025 / beat, 0.025 / beat])
+    made = ot.remake(mix, stems, beats, beats[::4], RATE, bpm=120, nudges=(nudge,), one_line=True, splice=True)
+    assert made.report["method"] == "one_ratio_spliced" and made.report["splices"] == [[round(made.report["splices"][0][0], 2), 25.0]]
+    assert worst_offset_ms(made)[0] < 4
+    plain = ot.remake(mix, stems, beats, beats[::4], RATE, bpm=120, one_line=True)
+    before = int(25 * RATE)                                                 # well before the splice: the same samples
+    assert np.array_equal(made.stems["drums"][:before], plain.stems["drums"][:before])

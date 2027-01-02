@@ -90,7 +90,8 @@ class Glue(Compressor):
 class DynamicEQ(Strip):
     kind = "dynamic_eq"
     words = ("turns one band down only while the key is loud in that band: the voice clear of the lead, the kick clear "
-             "of the bass; as low or high it is a multiband compressor's band")
+             "of the bass; as low or high it is a multiband compressor's band. Take it when the words are hard to follow: on "
+             "two songs whose voice already sat 11 to 13 dB over the music in 1 to 4 kHz it added 2 dB, with no pumping")
     PARAMS = {
         "shape": Choice(("bell", "low", "high", "band"), "bell",
                         "a bell around hz, everything under it, everything over it, or all of hz to top_hz alike"),

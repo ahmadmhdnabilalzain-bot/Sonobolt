@@ -117,6 +117,7 @@ LEAD_DRUM_GAPS = 1                   # the song's own lead-in may drop the drums
 LEAD_BASS_GAPS = 2                   # ... and the bass for this many
 PREROLL_S = 0.010                    # as groove_finish.PREROLL_S: that module imports this one
 APART_BARS = 2                       # an opening split into music and bare drums: at least this many bars of each
+DONOR_CHORDS, DONOR_LEVEL_DB = 0.8, 6.0  # a bar whose melody may stand in for another's (``donor_bar``)
 ON_ONE_OF = 6                        # loops looked through for one whose low drum lands on beat 1
 LEAD_SILENT_DB = 30.0                # this far under the song's level is silence at the entry
 DRUMLESS_VERSE_BARS = 16             # verse 1 of a song without drums, when the section map names no chorus
@@ -1513,6 +1514,26 @@ def _replacement(ph: "_Phrases") -> list[dict]:
               and not ph.needs_beat(c["segments"]) and _bass_of_the_verse(ph, c)]
     lead = next((c for c in ranked[:ON_ONE_OF] if _lands_on_one(ph, c)), None)
     return ranked if lead is None else [lead, *(c for c in ranked if c is not lead)]
+
+
+def donor_bar(song: Song, source: int, limit_db: float) -> int | None:
+    """The song bar whose melody may stand in for bar ``source``'s: the same chords (half bars at ``DONOR_CHORDS`` or
+    more), a level within ``DONOR_LEVEL_DB`` and a melody stem of which the vocal stem there explains no more than
+    ``limit_db`` (``voice_left``). The closest in chords, then in level; None where there is none."""
+    song = match_stems(song)[0]
+    f = features(song)
+    unit = lambda x: (x - x.mean(axis=-1, keepdims=True)) / (np.linalg.norm(x - x.mean(axis=-1, keepdims=True), axis=-1, keepdims=True) + 1e-9)
+    level = _db(f.stem["other"].reshape(-1, BEATS).mean(axis=1))
+    found = []
+    for w in range(min(song.bars - 1, len(level), len(f.half))):
+        off = abs(float(level[w] - level[source]))
+        same = float((unit(f.half[w]) * unit(f.half[source])).sum(axis=-1).mean())
+        if w == source or off > DONOR_LEVEL_DB or same < DONOR_CHORDS:
+            continue
+        a, b = song.at(w), song.at(w + 1)
+        if voice_left(song.stems["other"][a:b], song.stems["vocals"][a:b], song.rate) <= limit_db:
+            found.append((-same, off, w))
+    return min(found)[2] if found else None
 
 
 def build(

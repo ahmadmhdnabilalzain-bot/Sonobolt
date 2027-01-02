@@ -4,6 +4,7 @@ import json
 import sys
 import types
 from dataclasses import replace
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -241,6 +242,17 @@ def _outputs(tmp_path):
         p.relative_to(tmp_path / "out").as_posix()
         for p in (tmp_path / "out").rglob("*.mp3")
     )
+
+
+def test_the_ears_kept_answers_lie_in_the_builds_own_folder(stubs, song, tmp_path, monkeypatch):
+    from djai.lean import voice_ear
+
+    kept = []
+    monkeypatch.setattr(voice_ear, "from_environment", lambda folder: kept.append(folder))
+    monkeypatch.setattr(groove_build, "voice_left_over", lambda attempt: True)
+    monkeypatch.setattr(groove_build, "_leave_out", lambda song, best, tried, *rest: (best, tried))
+    _run(song, tmp_path)
+    assert kept and set(kept) == {tmp_path / "out" / "09 - tune_work" / "voice_ear"}
 
 
 def test_ok_when_checks_pass_and_the_ear_hears_no_fault(stubs, song, tmp_path):
@@ -1185,3 +1197,40 @@ def test_the_played_cuts_make_the_intro_only_where_a_voice_is_left_in_it(stubs, 
     _run(song, tmp_path, remade=tmp_path / "remade", replay={"beats": [[0.0], [0.0]], "actions": [], "history": []})
     assert tried == made
 
+
+
+# ---- an asked entry bar holds for every loop built after the first (review of pull request 526) ----------------------
+@pytest.mark.parametrize("segments, rung", [([[0, 8, "lead"]], "unvoiced"), ([[0, 4, "open"], [0, 4, "lead"]], "song_loop")])
+def test_an_asked_entry_bar_reaches_every_loop_built_again(monkeypatch, segments, rung):
+    asked = []
+    loops = SimpleNamespace(build=lambda song, **kw: asked.append(kw))
+    monkeypatch.setattr(groove_build, "_module", lambda name: loops if name == "groove_loop"
+                        else SimpleNamespace(four_later=lambda *a: None))
+    monkeypatch.setattr(groove_build, "_vocal_residues", lambda song, groove: [-10.0])
+    monkeypatch.setattr(groove_build, "_with_beat", lambda song, groove, *a, **kw: groove)
+    monkeypatch.setattr(groove_build, "_cleaned", lambda song, groove, trace: groove)
+    report = {"continuous": True, "tier": "o", "segments": segments}
+    groove = Groove(np.zeros((8, 2), np.float32), 8, 8, "mix", 0, 8, {}, report)
+    for given in ({"entry_bar": 5}, {}):
+        asked.clear()
+        for label, make, _ in groove_build.ladder(SimpleNamespace(report={}, bar=8.0), groove, groove, [], 0, given):
+            if label == rung:
+                make()
+        assert len(asked) == 1 and asked[0].get("entry_bar") == given.get("entry_bar")
+
+
+@pytest.mark.parametrize("intro, given", [({"entry_bar": 5}, {"entry_bar": 5}), (None, {})])
+def test_the_ladder_is_told_the_entry_only_when_one_was_asked_for(monkeypatch, intro, given):
+    told = []
+
+    def attempt(label, make, shape, song, trace, seed, debug, **kw):
+        checks = [Check("intro_vocal", False, -10.0, -20.0, "voice")]
+        return {"label": label, "checks": checks, "score": groove_build.score(checks), "groove": None}
+
+    groove = Groove(np.zeros((8, 2), np.float32), 8, 8, "mix", 0, 8, {}, {"continuous": True})
+    monkeypatch.setattr(groove_build, "_attempt", attempt)
+    monkeypatch.setattr(groove_build, "first_groove", lambda *a: (groove, groove))
+    monkeypatch.setattr(groove_build, "sung_from", lambda *a: (False, None))
+    monkeypatch.setattr(groove_build, "ladder", lambda *a: told.append(a[5]) or iter([]))
+    groove_build.best_edit(SimpleNamespace(report={}), [], intro=intro)
+    assert told == [given]

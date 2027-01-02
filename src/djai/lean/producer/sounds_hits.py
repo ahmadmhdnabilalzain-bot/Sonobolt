@@ -35,7 +35,7 @@ import soundfile as sf
 from scipy.ndimage import uniform_filter1d
 from scipy.signal import butter, sosfilt, sosfilt_zi
 
-from . import packs, sound_registry
+from . import drum_maker, packs, sound_registry
 from .sound_registry import Event, Param, Sound
 
 TABLE = Path(__file__).with_name("hits.json")
@@ -133,9 +133,9 @@ def _steepest(mono: np.ndarray, rate: int) -> int:
 
 
 @lru_cache(maxsize=256)
-def _load(path: str, rate: int, cents: int, centred: bool) -> np.ndarray:
+def _load(path: str, rate: int, cents: int, centred: bool, safe: bool = True) -> np.ndarray:
     """A file as ``(frames, 2)``: at ``rate``, moved by ``cents``, no rumble, narrow in the bass, silence and a long
-    lead-in cut, peak -1 dBFS."""
+    lead-in cut, peak -1 dBFS; ``safe``: cured of what cancels in mono (a kit cures what it makes)."""
     x, sr = sf.read(path, dtype="float64", always_2d=True)
     x = x[:, :2]
     if x.shape[1] == 1:
@@ -154,6 +154,8 @@ def _load(path: str, rate: int, cents: int, centred: bool) -> np.ndarray:
     energy = np.abs(np.fft.rfft(x, len(x) + rate // 5, axis=0)) ** 2
     if energy[: 10 * (len(x) + rate // 5) // rate + 1].sum() > RUMBLE * energy.sum():
         x = _highpass(x, 25, rate)
+    if safe:
+        x = drum_maker.mono_safe(x, rate)           # before the lead-in is judged, so that the cut is made on what plays
     level = np.abs(x).max(axis=1)
     peak = float(level.max()) if level.size else 0.0
     if peak <= 0:
@@ -176,6 +178,9 @@ def _load(path: str, rate: int, cents: int, centred: bool) -> np.ndarray:
     fade = min(len(out) // 2, int((0.15 if len(out) >= int(MAX_SECONDS * rate) else 0.005) * rate))
     if fade:
         out[-fade:] *= np.linspace(1.0, 0.0, fade)[:, None]
+    if safe:                    # spaced microphones cancel when folded together; after the fades, which take the click
+        out = drum_maker.mono_safe(out, rate)                                   # both channels shared
+        out *= PEAK / max(float(np.abs(out).max()), 1e-9)                    # every file at the same peak, as ever
     return out.astype(np.float32)
 
 
@@ -202,9 +207,19 @@ def make(events: Sequence[Event], rate: int, values: dict, *, entry: dict, folde
         cents = int(round(100 * values.get("tune", 0.0))) + (int(vary.integers(-2, 3)) * 4 if single and not kick else 0)
         gain = ev.velocity ** 1.5 * 10 ** (float(vary.uniform(-1, 1)) * (0.25 if kick else 0.6 if single else 0.3) / 20)
         x = _load(str(every[pack].path(file, folder)), rate, cents, entry["role"] in CENTRED)
+        if entry["role"] == "snare":                     # claps too: no tips far over the hit (a stray one in a recording)
+            x = drum_maker.tame(x, rate)
+        if entry.get("clap"):                            # every clap at one loudness, so that one stands in for another
+            x = drum_maker.set_loud(x, rate)
         parts.append((max(0, int(round(ev.start * rate))), _decayed(x, values.get("decay", 1.0), rate), gain))
     out = np.zeros((max((at + len(x) for at, x, _ in parts), default=0), 2), np.float32)
+    starts = sorted({at for at, _, _ in parts})
     for at, x, gain in parts:
+        after = next((s for s in starts if s > at), None) if entry["role"] == "hats" else None
+        if after is not None and after - at < len(x):       # one pair of cymbals: the next stroke ends this one
+            x = np.array(x[: after - at])
+            n = min(len(x), int(0.006 * rate))
+            x[len(x) - n:] *= np.linspace(1.0, 0.0, n, dtype=np.float32)[:, None]
         out[at:at + len(x)] += x * np.float32(gain)
     return out
 
@@ -227,7 +242,7 @@ def _register() -> None:
     for name, e in table().items():
         licences = sorted({every[p].files[f].license for p, f in files_of(e)})
         sound_registry.register(Sound(
-            name=name, kind="drum", role=e["role"], words=e["words"], make=partial(make, entry=e),
+            name=name, kind="drum", role=e["role"], words=e["words"], make=partial(make, entry={**e, "clap": "clap" in name}),
             licence=f"{', '.join(licences)} ({', '.join(sorted({p for p, _ in files_of(e)}))})", params=PARAMS,
             ready=partial(_here, e)))
 
@@ -288,7 +303,7 @@ def line(name: str) -> str:
     sound = sound_registry.sounds().get(name.rstrip("*"))
     if sound is None or not sound.ready():
         raise ValueError(f"there is no sound {name!r}")
-    return next(x for x in sound_registry.manual().splitlines() if x.startswith(f"- {sound.name} ("))
+    return next(x for x in sound_registry.manual(everything=True).splitlines() if x.startswith(f"- {sound.name} ("))
 
 
 def main() -> None:
