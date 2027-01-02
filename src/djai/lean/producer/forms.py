@@ -486,10 +486,9 @@ def _fill(song: _Song, queue: list, first: int, last: int, spare: bool = False) 
             break
         if b - a <= room:
             queue.pop(0)
-        else:                                               # cut at the last breath that fits
+        else:                                               # cut at the last breath or pause that fits
             ends = [x for x in song.breaths if a + 1 <= x <= a + room] or [y for _, y in song.phrases if a + 1 <= y <= a + room]
-            whole = [x for x in ends if song.clean(x, "ends")] or [x for x in song.pauses if a + 1 <= x <= a + room
-                                                                   and song.clean(x, "ends")]
+            whole = [x for x in {*ends, *(p for p in song.pauses if a + 1 <= p <= a + room)} if song.clean(x, "ends")]
             if not whole and takes:
                 break                                       # no line is begun that cannot be finished: it waits for room
             cut = max(whole or ends, default=a + room)

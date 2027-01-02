@@ -713,3 +713,16 @@ def test_a_plan_that_cannot_keep_the_words_is_an_extra_version_and_never_the_rem
     assert "never the remix" in text
     named = styles._form_for(styles.style("club"), song(lines=34, bars=140), 126.0, ["radio"])
     assert forms.plan(named, song(lines=34, bars=140), measure=False)["kept"] >= 0.7
+
+
+def test_a_long_stretch_is_cut_at_the_latest_clean_place_that_fits_not_the_latest_breath():
+    """A short pause is as clean as a breath: cutting at an early breath left most of a section empty."""
+    made = forms._Song.__new__(forms._Song)
+    made.phrases, made.cut_anyway, made.heard = [], [], True
+    made.breaths, made.pauses = [14.0], [14.0, 23.5]
+    made.material = SimpleNamespace(song=None)
+    made.snap = lambda a, b: (a, b)
+    made.clean = lambda bar, side: True
+    queue = [[10.0, 40.0]]
+    got = forms._fill(made, queue, 1, 15)
+    assert [t["take"] for t in got] == [[10, 23.5]] and queue[0][1] == 40.0
