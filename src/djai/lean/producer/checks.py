@@ -42,7 +42,8 @@ PITCHED = ("bass", "chords", "lead", "texture")
 PHRASE = 4                                   # bars: as ``song_check`` counts phrases
 SUNG_UNDER_DB, SUNG_BAR = 12.0, 0.35         # as ``song_check.sheet``: sung is within 12 dB of the usual singing; a third of a bar
 LOW_HZ, BRIGHT_HZ = 120.0, 4000.0
-AUDIO_BYTES = 1_500_000_000                    # of tracks and dry plays kept at once
+AUDIO_BYTES = 1_500_000_000                    # of tracks kept at once
+ATTACK_HITS = 24                               # hits played to learn how a drum sound comes in
 FETCHERS = 2                                   # stretches of the song made side by side: four at once peaked over 6 GB
 BUILD_BARS, WET_DB = forms.BUILD_LEAST, -30.0                  # the owner's "very short, dry": 8 bars unless there is a reason; a send under -30 dB is none
 LOSS_WARN_DB = render_loud.MOST_ATTACK_LOST_DB   # of a hit's attack taken by the master: worth a look, no fault
@@ -265,6 +266,7 @@ class _Remix:
         self._takes: dict = {}
         self._rooms: dict = {}
         self._late: dict = {}
+        self._attack: dict = {}
 
     def take(self, part: str, a: float, b: float, bpm: float, stretch: float = 1, pitch: float = 0) -> np.ndarray:
         """``material.take``, asked once: stretching is the slowest thing here."""
@@ -324,7 +326,7 @@ class _Remix:
         return self._kept(name, lambda: self._read(name))
 
     def _kept(self, key, make: Callable[[], np.ndarray | None]) -> np.ndarray | None:
-        """``make()``, held under ``key`` while there is room: tracks and dry plays together, the longest unasked dropped first."""
+        """``make()``, held under ``key`` while there is room, the longest unasked dropped first."""
         x = self._audio.pop(key) if key in self._audio else make()
         self._audio[key] = x                                               # the newest last
         held = sum(v.nbytes for v in self._audio.values() if v is not None)
@@ -401,46 +403,55 @@ class _Remix:
         times = (start + n.start / self.rate for n in self.notes(track))
         return [t for t in times if 0 <= t < len(self.mix.mono) / self.rate]
 
-    def dry(self, track: dict) -> np.ndarray | None:
-        """The same hits played by the instrument alone, laid as the renderer lays them; None for a sound that is not in the
-        registry. This is how the track sounds when it is on time: a clap comes in several claps, a shaker swells."""
-        sound = sound_registry.sounds().get(track.get("sound", ""))
-        notes = self.notes(track)
-        if sound is None or not sound.ready() or not notes:
-            return None
-        return self._kept(("dry", track["name"]), lambda: self._played_dry(track, sound, notes))
+    def attack(self, track: dict) -> dict[int, np.ndarray] | None:
+        """How a drum track's sound comes in when it is on time, per note it is tuned to: the rise of its level from 20 ms before
+        the asked instant to 80 ms after, the instrument playing alone (a clap comes in several claps, a shaker swells). Learned
+        from ``ATTACK_HITS`` hits, for playing all of them took minutes; None for a sound that is not in the registry."""
+        if track["name"] not in self._attack:
+            sound = sound_registry.sounds().get(track.get("sound", ""))
+            notes = self.notes(track) if sound is not None and sound.ready() else []
+            self._attack[track["name"]] = self._learned(track, sound, notes) if notes else None
+        return self._attack[track["name"]]
 
-    def _played_dry(self, track: dict, sound, notes: list) -> np.ndarray:
-        values, rate = sound.values(track.get("values")), self.rate
+    def _learned(self, track: dict, sound, notes: list) -> dict[int, np.ndarray]:
+        values, rate, lead = sound.values(track.get("values")), self.rate, 0.1
         steady = self.role(track) in ("kick", "bass")                 # as the renderer seeds them
-        events = [(n, sound_registry.Event(n.start / rate, n.length, n.pitch, n.velocity, 0 if steady else k)) for k, n in enumerate(notes)]
-        out = np.zeros(max(n.start for n in notes) + 4 * rate, np.float32)
-        x = _mono(sound.make([e for n, e in events if not n.semis] or [events[0][1]], rate, values))
-        if any(not n.semis for n in notes):
-            out[:min(len(x), len(out))] = x[:len(out)]
-        for n, e in events:
-            if n.semis:
-                one = _mono(sound.make([sound_registry.Event(0.0, e.length, e.pitch, e.velocity, e.nth)], rate, values))
-                one = soxr.resample(one, rate * 2 ** (n.semis / 12), rate)[:len(out) - n.start]
-                out[n.start:n.start + len(one)] += one
-        shift = int(round(self.seconds(1) * rate))                    # bar 1 of the remix to frame 0 of the mix
-        dry = np.zeros(len(self.mix.mono), np.float32)
-        a, b = max(shift, 0), min(shift + len(out), len(dry))
-        if b > a:
-            dry[a:b] = out[a - shift:b - shift]
-        return dry
+        out = {}
+        for semis in sorted({n.semis for n in notes}):
+            mine = [(k, n) for k, n in enumerate(notes) if n.semis == semis]
+            mine = mine[min(len(mine) // 3, max(len(mine) - ATTACK_HITS, 0)):][:ATTACK_HITS]      # inside the song, tails and all
+            base = mine[0][1].start
+            events = [sound_registry.Event(lead + (n.start - base) / rate, n.length, n.pitch, n.velocity, 0 if steady else k) for k, n in mine]
+            if semis:                                                  # tuned by playing it faster, one hit at a time, as the renderer
+                x = np.zeros(int(round(max(e.start for e in events) * rate)) + rate, np.float32)
+                for e in events:
+                    one = _mono(sound.make([sound_registry.Event(0.0, e.length, e.pitch, e.velocity, e.nth)], rate, values))
+                    one = soxr.resample(one, rate * 2 ** (semis / 12), rate)
+                    at = int(round(e.start * rate))
+                    x[at:at + len(one)] += one[:len(x) - at]
+            else:
+                x = _mono(sound.make(events, rate, values))
+            rise = _rise_ms(np.pad(x, (0, rate // 4)), rate)
+            windows = [rise[i - 20:i + 80] for i in (int(round(e.start * 1000)) for e in events) if i + 80 <= len(rise)]
+            out[semis] = np.median(windows, axis=0) if windows else np.zeros(100)
+        return out
+
+    def hits_with_note(self, track: dict) -> list[tuple[float, int]]:
+        """``drum_hits``, each with the semitones its note is tuned by."""
+        start = self.seconds(1)
+        found = ((start + n.start / self.rate, n.semis) for n in self.notes(track))
+        return [(t, semis) for t, semis in found if 0 <= t < len(self.mix.mono) / self.rate]
 
     def lateness(self, track: dict) -> list[tuple[float, float]]:
         """Per asked hit that sounds: ``(asked second, seconds its attack lies late)``. The rise of the track is laid over the
         rise of the same hit played dry; without a dry one, over the asked instant itself."""
         if track["name"] not in self._late:
-            x, times, out = self.audio(track["name"]), self.drum_hits(track), []
+            x, times, out = self.audio(track["name"]), self.hits_with_note(track), []
             if x is not None and times:
                 rise = _rise_ms(_mono(x), self.rate)
-                dry = self.dry(track)
-                ideal = None if dry is None else _rise_ms(dry, self.rate)
+                ideal = self.attack(track)
                 usual = 0.1 * np.percentile(rise, 99.5) + 1e-9
-                for t in times:
+                for t, semis in times:
                     i = int(round(t * 1000))
                     if i < 80 or i + 160 > len(rise) or rise[i - 60:i + 120].max() < usual:
                         continue
@@ -448,7 +459,7 @@ class _Remix:
                         want = np.zeros(100)
                         want[20] = 1.0
                     else:
-                        want = ideal[i - 20:i + 80]
+                        want = ideal[semis]
                     if want.max() <= 0:
                         continue
                     fit = np.correlate(rise[i - 80:i + 140], want, "valid")               # delays of -60 to 60 ms
@@ -1579,12 +1590,8 @@ def _new_hits(r: _Remix) -> np.ndarray:
     """Seconds at which the new kicks and snares strike: the asked instant plus each instrument's own rise."""
     out = []
     for t in r.tracks(lambda t: "sound" in t and r.role(t) in ("kick", "snare")):
-        dry = r.dry(t)
-        own = 0.0
-        if dry is not None:
-            rise = _rise_ms(dry, r.rate)
-            at = [int(round(x * 1000)) for x in r.drum_hits(t)]
-            own = float(np.median([np.argmax(rise[max(i - 20, 0):i + 60]) - min(i, 20) for i in at if i + 60 < len(rise)] or [0])) / 1000
+        found = r.attack(t)
+        own = 0.0 if found is None else float(np.median([np.argmax(x[:80]) - 20 for x in found.values()])) / 1000
         out += [x + own for x in r.drum_hits(t)]
     return np.sort(np.array(out))
 
@@ -2072,12 +2079,13 @@ def _lead_share(r: _Remix) -> Line:
         return "drums" if role in ("kick", "snare", "hats", "percussion") or t.get("part") == "drums" else "bass" if role == "bass" or t.get("part") == "bass" else "rest"
     row = standards.standard("lead_over_drums")
     wrong, doubt, told = [], [], []
-    for x in drops:
-        a, b = r.frame(x["from"]), r.frame(x["to"])
-        sums: dict = {}
-        for t in r.score.get("tracks") or []:
-            if (audio := r.audio(t["name"])) is not None:
+    spans = [(r.frame(x["from"]), r.frame(x["to"])) for x in drops]
+    held: list[dict] = [{} for _ in drops]
+    for t in r.score.get("tracks") or []:                 # every track read once, whatever the number of drops
+        if (audio := r.audio(t["name"])) is not None:
+            for sums, (a, b) in zip(held, spans):
                 sums[group(t)] = sums.get(group(t), 0) + np.asarray(audio[a:b], np.float32)
+    for x, sums in zip(drops, held):
         power = {k: standards.part_power(v, r.rate) for k, v in sums.items()}
         marked = [k for k in ("lead", "voice") if power.get(k, 0) > 1e-9]                # never a pad or a chord sound
         if not marked:
