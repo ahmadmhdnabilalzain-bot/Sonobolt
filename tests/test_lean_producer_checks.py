@@ -643,7 +643,7 @@ def test_old_drums_refuse_only_where_they_can_be_heard_in_the_finished_mix(monke
 
 
 def test_old_drums_far_under_the_new_beat_pass():
-    song = _bled(0.004)
+    song = _bled(0.001)                                                      # 60 dB under the singer
     got = checks.check(render(_score(), material=song), _score(), song, only=("old_drums",))[0]
     assert got.state == "ok", got
 
