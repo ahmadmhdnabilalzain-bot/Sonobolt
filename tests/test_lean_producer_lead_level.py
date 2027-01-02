@@ -231,3 +231,24 @@ def test_a_thin_take_gets_its_band_before_it_is_turned_up(heard):
     parts["hook"] = parts["hook"] + 8 * parts["hook"].std() * np.sin(2 * np.pi * 200 * T)[:, None]
     got = ll.lead_level(score, parts, R, DROP, material, play_alone=heard)
     assert got["thin"] and got["steps"][0]["step"] == "band"
+
+
+def test_the_band_takes_only_what_of_a_take_sounds_inside_the_drop():
+    track = {"name": "hook", "part": "melody", "play": [{"take": [1, 9], "at": 1}, {"take": [11, 19], "at": 7},
+                                                        {"take": [1, 3], "at": 9}]}
+    score = {"chords": [], "tracks": [track]}
+    band = ll._band_layers(score, track, DROP)[0]                       # the drop is bars 5 to 9
+    assert band["play"] == [{"take": [5, 9], "at": 5}, {"take": [11, 13], "at": 7}]
+    track["play"] = [{"take": [1, 5], "at": 1, "stretch": 2}]
+    assert ll._band_layers(score, track, DROP)[0]["play"] == [{"take": [3, 5], "at": 5, "stretch": 2}]
+
+
+def test_a_made_lead_with_notes_gets_the_synth_builder_s_double(monkeypatch):
+    monkeypatch.setattr(ll.instrument_fit, "best", lambda material, *a, **k: [])
+    score, _ = made(0.0)
+    score |= {"bpm": 124, "style": "club"}
+    score["tracks"][0] |= {"sound": "lead.supersaw", "play": [{"notes": [[1, 1, 2, "C4", 0.8], [1, 5, 2, "E4", 0.8]], "bars": 1,
+                                                               "from": 5, "to": 9}]}
+    found = ll._partners(score, score["tracks"][:1], DROP, types.SimpleNamespace(figure=None, tunes={}))
+    assert [t["sound"] for t in found] == ["synth.pluck_bright", "synth.reed_loud"]          # plucked: the pluck first
+    assert [n[3] for n in found[0]["play"][0]["notes"]] == [72, 76] and found[0]["name"] == "lead double drop 1"   # an octave up

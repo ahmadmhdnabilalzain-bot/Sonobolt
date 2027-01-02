@@ -33,6 +33,7 @@ from scipy.signal import butter, sosfilt
 from ..daw.devices import rbj
 from . import doubling, engineer, instrument_fit, sound_registry, standards
 
+RATE = 44_100
 WANT_DB = 3.5                          # the floor is the standard's 3 dB
 CUT_STEPS_DB = (0.5, 1.0, 1.5, 2.0)
 RAISE_MOST_DB = 4.0                    # on top of the level the score has, in this drop
@@ -101,35 +102,74 @@ def _level_now(track: dict, bar: float) -> float:
     return float(track.get("level", 0.0)) + held
 
 
+def _notes(score: dict, lead: list[dict], plays: list[dict], material) -> list[tuple[float, float]]:
+    """``(MIDI, length in sixteenths)`` of what is played: the written or read notes, for a take the song's figure."""
+    from .render_parts import Clock, notes_of       # the renderer's own reading of a play
+    from .score import midi
+
+    if any("under" in p for p in plays):
+        return [(midi(n[3]), float(n[2])) for n in (getattr(material, "figure", None) or {}).get("raw") or []]
+    clock = Clock(float(score.get("bpm") or 124.0), RATE)
+    sixteenth = 15.0 / float(score.get("bpm") or 124.0)
+    track = next((t for t in lead if "sound" in t), None)
+    if track is None:
+        return []
+    got = notes_of(dict(track, play=plays), sound_registry.sounds().get(track["sound"]), score, material, clock)
+    return [(n.pitch, n.length / sixteenth) for n in got]
+
+
 def _partners(score: dict, lead: list[dict], drop: dict, material) -> list[dict]:
-    """Second instruments for the lead tracks of this drop, each a track of its own, the most suiting first: what the
-    score already plays elsewhere and the chooser offers, then the chooser's order. A take of the song's melody gets an
-    instrument under it; a lead with notes gets the same notes."""
+    """Second voices for the lead tracks of this drop, each a track of its own, in the order to try: the recorded
+    instruments that suit the song (what the score already plays elsewhere first, then the chooser's order), and the synth
+    builder's made doubles (``doubling.made``), which come first where every lead is a made sound. A take of the song's
+    melody gets its partner under it; a lead with notes gets the same notes. An imitation takes no instrument's name."""
     if material is None:
         return []
+    known = sound_registry.sounds()
     used = {t.get("sound") for t in lead}
     chosen = {t.get("sound") for t in score.get("tracks") or [] if t.get("play")} - used
     offered = [c for c in instrument_fit.best(material) if c["sound"] not in used]
-    first, end, out = drop["from"], drop["to"], []
+    first, end = drop["from"], drop["to"]
+    notes = []
+    for p in (p for t in lead if "sound" in t for p in t.get("play") or [] if "under" not in p):
+        a, b = max(p.get("from", first), first), min(p.get("to", end), end)
+        if b > a and "take" not in p:
+            notes.append(dict(p, **{"from": a, "to": b}))
+    taken = any(t.get("part") in ("melody", "music") for t in lead)
+
+    def track(sound: str, values: dict, plays: list) -> dict:
+        return {"name": f"{DOUBLE} {drop.get('name') or first}", "sound": sound, "role": "lead", "values": dict(values), "play": plays}
+
+    real = []
     for found in sorted(offered, key=lambda c: c["sound"] not in chosen):
-        plays = []
-        for p in (p for t in lead if "sound" in t for p in t.get("play") or [] if "under" not in p):
-            a, b = max(p.get("from", first), first), min(p.get("to", end), end)
-            if b > a and "take" not in p:
-                plays.append(dict(p, **{"from": a, "to": b}))
-        if not plays:
-            if not any(t.get("part") in ("melody", "music") for t in lead):
-                continue
-            plays = [dict(found["play"], **{"from": first, "to": end})]
-        out.append({"name": f"{DOUBLE} {drop.get('name') or first}", "sound": found["sound"], "role": "lead",
-                    "values": dict(found.get("values") or {}), "play": plays})
-    return out
+        plays = notes or ([dict(found["play"], **{"from": first, "to": end})] if taken else [])
+        if plays:
+            real.append(track(found["sound"], found.get("values") or {}, plays))
+    figure = getattr(material, "figure", None) or {}
+    plays = notes or ([{"under": "melody", "song": list(figure["take"]), "from": first, "to": end}]
+                      if taken and figure.get("take") else [])
+    made = []
+    if plays:
+        try:
+            choices = doubling.made(score.get("style"), _notes(score, lead, plays, material))
+        except (AttributeError, KeyError, ValueError):       # nothing readable to play
+            choices = []
+        made = [track(c["sound"], c["values"], [doubling.raised(p, c["octave"]) for p in plays])
+                for c in choices if c["sound"] not in used]
+    all_made = all("sound" in t and getattr(known.get(t["sound"]), "licence", None) == "own synth" for t in lead)
+    return made + real if all_made else real + made
 
 
 def _band_layers(score: dict, take: dict, drop: dict) -> list[dict]:
     """The take's upper band and the pad under it (``doubling.band``) for the takes that start in this drop; [] for none."""
     first, end = drop["from"], drop["to"]
-    plays = [dict(p) for p in take.get("play") or [] if "take" in p and first <= p.get("at", 0) < end]
+    plays = []
+    for p in (p for p in take.get("play") or [] if "take" in p):             # what of each take sounds inside the drop
+        (a, b), at, stretch = p["take"], p.get("at", 0), p.get("stretch", 1)
+        lo, hi = max(at, first), min(at + (b - a) * stretch, end)
+        if hi > lo:
+            whole = lambda x: int(x) if x == int(x) else round(x, 4)
+            plays.append(dict(p, take=[whole(a + (lo - at) / stretch), whole(a + (hi - at) / stretch)], at=whole(lo)))
     if not plays:
         return []
     alone = score | {"tracks": [take | {"play": plays}]}
