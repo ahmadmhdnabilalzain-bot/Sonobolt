@@ -49,7 +49,7 @@ button:disabled{opacity:.6;cursor:default}
 .places{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 button{background:var(--line);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px 12px;font:inherit;cursor:pointer;min-height:44px}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;overflow-wrap:normal}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
 </style></head><body><main>
 <h1>@@TITLE@@</h1>
 <p>@@MEASURED@@</p>

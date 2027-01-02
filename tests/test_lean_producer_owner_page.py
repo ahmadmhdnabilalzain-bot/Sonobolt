@@ -146,7 +146,12 @@ const { chromium, devices } = require('playwright');
   await page.tap('button[data-t="5.0"]');
   await page.waitForTimeout(600);
   const jumped = await page.$eval('#remix', a => [a.currentTime, a.paused]);
-  console.log(JSON.stringify({ lengths, played, wide, errors, jumped, drawn }));
+  const narrow = await (await browser.newContext({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true })).newPage();
+  await narrow.goto('file://' + process.argv[2]);
+  const split = await narrow.$$eval('table th, table td', all => all.filter(c => c.textContent.split(' ').length === 1).filter(c => {
+    const r = document.createRange(); r.selectNodeContents(c); return r.getClientRects().length > 1; }).map(c => c.textContent));
+  const over = await narrow.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  console.log(JSON.stringify({ lengths, played, wide, errors, jumped, drawn, split, over }));
   await browser.close();
 })();
 """
@@ -156,13 +161,14 @@ def test_every_sound_loads_and_plays_at_phone_size(tmp_path):
     node = shutil.which("node")
     if not node or subprocess.run([node, "-e", "require('playwright').chromium.executablePath()"], capture_output=True).returncode:
         pytest.skip("no node with playwright here")
-    built(tmp_path)
+    built(tmp_path, keys={"original": ("G minor", 125.0, False), "remix": ("G minor", 126.5, False)})
     script = tmp_path / "drive.js"
     script.write_text(DRIVE, encoding="utf-8")
     done = subprocess.run([node, str(script), str(tmp_path / "page.html")], capture_output=True, text=True, timeout=120)
     assert done.returncode == 0, done.stderr
     got = json.loads(done.stdout.strip().splitlines()[-1])
     assert not got["errors"] and got["wide"] <= 0, got
+    assert got["split"] == [] and got["over"] <= 0, got                           # on the smallest screen no word is broken
     assert [round(x) for x in got["lengths"]] == [8, 4, 2, 2] and got["played"] > 0.1, got
     assert len(got["drawn"]) == 2 and all(w > 250 and h >= 60 for w, h in got["drawn"]), got           # the notes can be seen
     assert 5.0 < got["jumped"][0] < 7.0 and got["jumped"][1] is False, got
