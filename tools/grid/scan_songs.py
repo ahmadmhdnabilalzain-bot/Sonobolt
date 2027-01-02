@@ -1,0 +1,301 @@
+"""Read many songs of the private store without building them: one JSON line per song, numbers only.
+
+    /opt/djai/bin/python tools/grid/scan_songs.py WORK NUMBERS [--jobs 2]
+
+NUMBERS like ``18,53-150``, read in the order given. WORK lies outside the repository; ``WORK/scan.jsonl`` holds the lines,
+``WORK/logs`` may hold file names and stays private. A stopped run, started again with the same command, goes on with the
+songs that have no good line. Set up the machine with ``bash tools/ops/setup_env.sh`` first; it needs the private releases.
+
+The engine is the joined tree 4c9aba62 (made in ``WORK/tree``), two tempos off. Each song: the count and the map choice as
+the build makes them, the parts laid on each candidate map by plain resampling (their times, not their sound), then the
+readings that need no render: one_tempo and plain_grid on the remade song, song_drift, lines_on_beat, the count's place,
+gate B's slip check, the entry bar, the silent bars before it, and the tempo the drums and bass hold by window
+(``tempo``, ``loose``). Only the FIRST map is read: a fault shown here may still be cured when the build tries other maps,
+and the DJ's repairs are not in it. Parts the run fetched are removed after the song. About 8 min and 6 GB a song of 100
+bars; two run side by side on a 15 GB machine.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import traceback
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+BASE, MERGED = "c6b19c0e", "4cb93f29"
+TREE = "4c9aba6216e4b8ac8ac6ccefd0849bd6a620f136"
+SLIP = "2a207f5a:src/djai/lean/slip_profile.py"
+BRANCHES = ("claude/two-tempo-20270101", "claude/stretch-start-20270102", "claude/gate-b-20270101")
+START_FREE_MB, STOP_FREE_MB = 7500, 700
+ALIKE, SAME = (1.0, 2 / 3, 3 / 4, 4 / 3, 3 / 2), 0.015
+HALF_WINDOW_S, SHORT_BARS = 5, 16
+
+
+# ------------------------------------------------------------------ what is read off the parts, plain numbers
+def opening(mono: np.ndarray, edges: np.ndarray, entry: int) -> dict:
+    """The bars before the entry, on the map's bar lines (``edges``, samples): which lie more than 30 dB under the median
+    of those above -60 dBFS."""
+    level = [10 * np.log10(np.mean(mono[int(edges[k]):int(edges[k + 1])] ** 2) + 1e-20) for k in range(entry)
+             if int(edges[k + 1]) <= len(mono)]
+    heard = [x for x in level if x > -60]
+    if not heard:
+        return {"bars_before_entry": len(level), "silent": list(range(len(level))), "sounding": 0}
+    silent = [k for k, x in enumerate(level) if x < float(np.median(heard)) - 30]
+    return {"bars_before_entry": len(level), "silent": silent, "sounding": len(level) - len(silent)}
+
+
+def _alike(bpm: float, main: float) -> bool:
+    return any(abs(bpm / main / ratio - 1.0) <= SAME for ratio in ALIKE)
+
+
+def loose_end(tempo: dict) -> dict:
+    """``leaves_s``: the middle of the last 10 s window at the song's main tempo (the one held longest), where more than one
+    window's length follows it. ``short_last_bars``: the length of a last stretch under 16 bars."""
+    stretches = tempo.get("stretches") or []
+    out = {"leaves_s": None, "short_last_bars": None}
+    if not stretches:
+        return out
+    main = max(stretches, key=lambda s: sum(t - f + 1 for bpm, f, t in stretches if _alike(bpm, s[0])))[0]
+    last = max(t for bpm, f, t in stretches if _alike(bpm, main))
+    if tempo["length_s"] - HALF_WINDOW_S - last > 2 * HALF_WINDOW_S:
+        out["leaves_s"] = last
+    bpm, start, end = stretches[-1]
+    bars = (end - start + HALF_WINDOW_S) * bpm / 240
+    if len(stretches) > 1 and bars < SHORT_BARS:
+        out["short_last_bars"] = round(bars, 1)
+    return out
+
+
+# ------------------------------------------------------------------ the run that may be stopped
+def numbers(text: str) -> list[int]:
+    out: list[int] = []
+    for part in text.split(","):
+        first, _, last = part.strip().partition("-")
+        out += range(int(first), int(last or first) + 1)
+    return out
+
+
+def _row(work: Path, number: int) -> dict | None:
+    try:
+        return json.loads((work / "rows" / f"{number}.jsonl").read_text().splitlines()[-1])
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def to_do(work: Path, wanted: list[int]) -> list[int]:
+    return [n for n in wanted if (row := _row(work, n)) is None or "error" in row]
+
+
+def gather(work: Path) -> None:
+    held = sorted(int(p.stem) for p in (work / "rows").glob("*.jsonl"))
+    lines = [json.dumps(row) + "\n" for n in held if (row := _row(work, n))]
+    (work / "scan.jsonl.part").write_text("".join(lines))
+    os.replace(work / "scan.jsonl.part", work / "scan.jsonl")
+
+
+# ------------------------------------------------------------------ one song, in its own process
+def _told(check) -> dict:
+    return {"state": "not known" if not check.judged else "ok" if check.passed else "fault",
+            "value": None if check.value is None else round(float(check.value), 2), "limit": check.limit}
+
+
+def read_song(work: Path, number: int) -> dict:
+    sys.path[:0] = [str(ROOT / "tools/ops"), str(work / "deps")]
+    import gate
+    import slip_profile
+    from scipy.signal import resample_poly
+
+    from djai.lean import SAMPLE_RATE, bar_mend, file_check, grid, groove_build as g, groove_loop, one_tempo, played_cuts, pulse, song_repair, two_tempo
+    from djai.lean.groove_types import BEATS
+    from djai.lean.song_check import plain, sheet
+
+    one_tempo.VARISPEED_MAX = 1e9          # every bent map is read by resampling: its times, not its sound
+    out, clock, last = {"n": number}, {}, [time.monotonic()]
+
+    def lap(name):
+        clock[name] = round(time.monotonic() - last[0], 1)
+        last[0] = time.monotonic()
+    song_path, stems_dir = gate.inputs(work, number)
+    lap("fetch")
+    trace, warnings = [], []
+    mix, stems = g.load_audio(song_path, g.find_stems(stems_dir))
+    stems = g.level_stems(mix, stems, trace, warnings)
+    times, downs = g._track(song_path, None, trace, warnings)
+    lap("load_track")
+    groups: list[list[tuple[float, float]]] = []
+    if len(stems["drums"]) >= 2 * two_tempo.WIN_S * SAMPLE_RATE:
+        for at, bpm in two_tempo._windows(stems["drums"], SAMPLE_RATE, stems["bass"]):
+            if groups and pulse.same_tempo(bpm, float(np.median([b for _, b in groups[-1]])), SAME):
+                groups[-1].append((at, bpm))
+            else:
+                groups.append([(at, bpm)])
+    out["tempo"] = {"length_s": round(len(mix) / SAMPLE_RATE, 1),
+                    "stretches": [[round(float(np.median([b for _, b in k])), 2), round(k[0][0]), round(k[-1][0])] for k in groups]}
+    out["loose"] = loose_end(out["tempo"])
+    lap("tempo")
+    cuts = played_cuts.read(stems_dir, mix, stems["vocals"])
+    song = bar_mend.remake_mended(mix, stems, times, downs, SAMPLE_RATE, extra=cuts, track=grid.estimate_beats, others=[])
+    witnesses = {"stems": {name: song.stems.pop(name) for name in cuts or () if name in song.stems}}
+    song = g._count_chosen(song, witnesses)
+    lap("count_map")
+    rate, bpm, beat = song.rate, float(song.bpm), 60.0 / float(song.bpm)
+    report = song.report
+    out.update(bpm=round(bpm, 2), bars=int(song.bars), map=(report.get("pulse") or {}).get("map"), count_moved=(report.get("count_chosen") or {}).get("sixteenths"),
+               runs=report.get("runs"), tempo_range=report.get("local_bpm_range"), max_speed_pct=report.get("max_speed_change_pct"))
+    whole = np.asarray(song.mix, float).mean(axis=1)
+    mono = resample_poly(whole, 1, rate // 22050)
+    out["one_tempo"] = _told(file_check.check_tempo(mono, bpm)[0])
+    drawn = plain.read_grid(resample_poly(whole, plain.RATE, rate), bpm)
+    out["plain_grid"] = ({"state": "not known"} if drawn is None or not drawn.judged else
+                         {"state": "fault" if drawn.off else "ok", "value": round(float(drawn.worst_ms), 1), "bars_off": len(drawn.off)})
+    out["song_drift"] = _told(g.song_drift(song, record=stems["drums"]))
+    voice = song_repair.sung(song.stems["vocals"], rate)
+    rest = int(sheet.REST_BEATS * 100 * beat)
+    starts = [int(k) + 1 for k in np.flatnonzero(voice[1:] & ~voice[:-1]) if k > rest and not voice[k + 1 - rest:k + 1].any()]
+    out["lines_on_beat"] = {"state": "not known", "places": len(starts)}
+    if len(starts) >= sheet.MIN_LINES:
+        line = sheet._on_beats([(k / 100 - song.beat0 / rate) / beat for k in starts], "starts", "")
+        out["lines_on_beat"] = {"state": {sheet.OK: "ok", sheet.FAULT: "fault"}.get(line.state, "unsure"), "value": line.value, "places": len(starts)}
+    place = report.get("count_place") or {}
+    out["count_place"] = {"state": place.get("state"), "sixteenths": place.get("sixteenths")}
+    edges = song.beat0 + np.arange(song.bars + 1) * BEATS * beat * rate
+    slip = slip_profile.read(mono, 22050, edges / rate)
+    out["slip"] = {k: slip.get(k) for k in ("verdict", "bar", "sixteenths")}
+    matched = groove_loop.match_stems(song)[0]
+    out["entry_bar"] = int(groove_loop._entry(matched, groove_loop.features(matched), None)["entry_bar"])
+    out["opening"] = opening(whole, edges, out["entry_bar"])
+    lap("readings")
+    out["seconds"] = clock
+    return out
+
+
+def one(work: Path, number: int) -> None:
+    started = time.monotonic()
+    try:
+        row = read_song(work, number)
+    except Exception as exc:  # noqa: BLE001 - the line says which error; a title could stand in its text, so only its kind
+        traceback.print_exc()
+        row = {"n": number, "error": type(exc).__name__, "at": traceback.extract_tb(exc.__traceback__)[-1].name}
+    row["minutes"] = round((time.monotonic() - started) / 60, 1)
+    part = work / "rows" / f"{number}.part"
+    part.write_text(json.dumps(row) + "\n")
+    os.replace(part, work / "rows" / f"{number}.jsonl")
+
+
+# ------------------------------------------------------------------ the songs side by side
+def _git(*args: str, where: Path = ROOT) -> str:
+    return subprocess.run(["git", "-C", str(where), *args], capture_output=True, text=True, check=True).stdout.strip()
+
+
+def prepare(work: Path) -> Path:
+    """The joined tree and gate B's check, made once in ``work``."""
+    for name in ("rows", "logs", "deps", "fetched", "tmp"):
+        (work / name).mkdir(parents=True, exist_ok=True)
+    tree = work / "tree"
+    if not tree.is_dir() or _git("rev-parse", "HEAD^{tree}", where=tree) != TREE:
+        _git("fetch", "-q", "origin", *BRANCHES)
+        if tree.is_dir():
+            _git("worktree", "remove", "--force", str(tree))
+        _git("worktree", "add", "-q", "--detach", str(tree), BASE)
+        _git("-c", "user.name=scan", "-c", "user.email=scan@localhost", "merge", "-q", "--no-ff", "--no-edit", MERGED, where=tree)
+        if _git("rev-parse", "HEAD^{tree}", where=tree) != TREE:
+            raise SystemExit("the joined tree did not come out as 4c9aba62")
+    (work / "deps/slip_profile.py").write_text(_git("show", SLIP) + "\n")
+    return tree
+
+
+def _free_mb() -> int:
+    for line in Path("/proc/meminfo").read_text().splitlines():
+        if line.startswith("MemAvailable:"):
+            return int(line.split()[1]) // 1024
+    return 0
+
+
+def _clean(work: Path, number: int) -> None:
+    """The parts of a song this run fetched (``fetched/N`` says so), and what it left behind."""
+    shutil.rmtree(work / "tmp" / str(number), ignore_errors=True)
+    shutil.rmtree(work / "fetch" / str(number), ignore_errors=True)
+    if (work / "fetched" / str(number)).is_file():
+        (work / "in" / f"S{number}.mp3").unlink(missing_ok=True)
+        shutil.rmtree(work / "stems" / f"S{number}", ignore_errors=True)
+        (work / "fetched" / str(number)).unlink()
+
+
+def _start(work: Path, tree: Path, number: int) -> dict:
+    if not (work / "in" / f"S{number}.mp3").is_file():
+        (work / "fetched" / str(number)).touch()
+    tmp = work / "tmp" / str(number)
+    tmp.mkdir(parents=True, exist_ok=True)
+    env = {**os.environ, "DJAI_TWO_TEMPOS": "0", "OMP_NUM_THREADS": "2", "HF_HUB_OFFLINE": "1", "TMPDIR": str(tmp), "PYTHONPATH": str(tree / "src")}
+    log = open(work / "logs" / f"{number}.log", "w")
+    proc = subprocess.Popen([sys.executable, "-W", "ignore", str(Path(__file__).resolve()), str(work), str(number), "--one"],
+                            cwd=tmp, env=env, stdout=log, stderr=log)
+    return {"n": number, "proc": proc, "log": log, "at": time.monotonic()}
+
+
+def run(work: Path, wanted: list[int], jobs: int) -> int:
+    """``jobs`` songs side by side; a second one only where the memory it may need is free."""
+    tree = prepare(work)
+    queue, running, alone, tried = to_do(work, wanted), [], set(), set()
+    print(f"{len(queue)} of {len(wanted)} songs to read", flush=True)
+    try:
+        while queue or running:
+            if queue and (not running or (len(running) < jobs and queue[0] not in alone and running[0]["n"] not in alone
+                                          and _free_mb() > START_FREE_MB and time.monotonic() - running[-1]["at"] > 90)):
+                running.append(_start(work, tree, queue.pop(0)))
+            time.sleep(3)
+            if len(running) > 1 and _free_mb() < STOP_FREE_MB:
+                job = running.pop()
+                job["proc"].kill()
+                job["proc"].wait()
+                job["log"].close()
+                alone.add(job["n"])
+                queue.insert(0, job["n"])
+                print(f"{job['n']} stopped for memory, will run alone", flush=True)
+            for job in [j for j in running if j["proc"].poll() is not None]:
+                running.remove(job)
+                job["log"].close()
+                n = job["n"]
+                row = _row(work, n)
+                if (row is None or "error" in row) and n not in tried:
+                    tried.add(n)
+                    alone.add(n)
+                    queue.append(n)
+                else:
+                    _clean(work, n)
+                gather(work)
+                said = "no line" if row is None else row.get("error") or "read"
+                print(f"{n} {said} {(time.monotonic() - job['at']) / 60:.1f} min; {len(queue)} left; disk free "
+                      f"{shutil.disk_usage(work).free // 2**30} GB", flush=True)
+    finally:
+        for job in running:
+            job["proc"].kill()
+    return 1 if to_do(work, wanted) else 0
+
+
+def main(argv: list[str]) -> int:
+    ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ask.add_argument("work", type=Path)
+    ask.add_argument("numbers")
+    ask.add_argument("--jobs", type=int, default=2)
+    ask.add_argument("--one", action="store_true", help=argparse.SUPPRESS)
+    told = ask.parse_args(argv)
+    work = told.work.resolve()
+    if work == ROOT or ROOT in work.parents:
+        print("WORK must lie outside the repository")
+        return 2
+    if told.one:
+        one(work, int(told.numbers))
+        return 0
+    return run(work, numbers(told.numbers), told.jobs)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

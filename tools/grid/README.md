@@ -9,3 +9,5 @@ They are not tidied and not tested; `python3 -I fetch_rec.py GRID_WORK/private N
   belongs to `new_phase.py` of the DJ-brain work; this script calls the older path and will not run on the head).
 - `native.py`, `fit.py`: the untouched song against its own best straight line. `liwa_shift.py`, `half.py`: shift tests of the
   beat-one and half-beat readings.
+- `scan_songs.py WORK 18,53-150`: one line of numbers per song without building it (count, map choice and the readings that
+  need no render, on the joined tree 4c9aba62, two tempos off); two songs side by side, goes on where it was stopped.
