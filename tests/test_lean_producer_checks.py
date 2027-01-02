@@ -1502,7 +1502,7 @@ def _bass_at(under_db: float):
     return edit
 
 
-@pytest.mark.parametrize("under, told", [(13, True), (6, False)])
+@pytest.mark.parametrize("under, told", [(13, True), (10.3, True), (9.5, False), (6, False)])
 def test_a_bass_that_is_there_but_too_quiet_beside_the_kick(under, told):
     got = lines(_low_bass(), ("low_runs",), edit=_bass_at(under))["low_runs"]
     assert ("beside the kick" in got.text and got.state == "fault") is told, got
@@ -1524,3 +1524,12 @@ def test_the_hole_in_the_last_bar_before_a_drop_is_no_fall():
     assert "level falls" not in got.text and "stop at once" not in got.text, got
     earlier = lines(score, ("builds",), edit=_bar_down(18))["builds"]
     assert "level falls" in earlier.text and "bar 18" in earlier.text, earlier
+
+
+def test_a_section_the_score_gives_no_bass_is_not_held_to_the_kick():
+    """A bass tail ran into a hook the form leaves without bass, and was read 33 dB under its kick."""
+    score = _low_bass()
+    for section in score["sections"]:
+        section["why"] = "no bass: the form leaves it out here"
+    got = lines(score, ("low_runs",), edit=_bass_at(25))["low_runs"]
+    assert "beside the kick" not in got.text, got

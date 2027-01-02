@@ -770,9 +770,10 @@ def _low_runs(r: _Remix) -> Line:
     if high > BASS_TOP_HZ:
         text += f". The bass line sounds an octave too high: the lowest partial of its notes lies at {high:.0f} Hz in the middle, and above {BASS_TOP_HZ:.0f} Hz nothing is felt"
     kick = r.group("kick", lambda t: "sound" in t and r.role(t) == "kick")
-    quiet = [] if kick is None or bass is None else [(s, d) for s, _, _ in rows if (d := _beside_kick(r, kick, bass, s)) is not None and d > BESIDE_DB + 0.5]
+    held = [s for s, _, _ in rows if "no bass" not in str(s.get("why") or "").lower()]          # the form may leave a section without one
+    quiet = [] if kick is None or bass is None else [(s, d) for s in held if (d := _beside_kick(r, kick, bass, s)) is not None and d > BESIDE_DB + 0.05]
     if quiet:
-        text += (". The bass is there but too quiet beside the kick: " + ", ".join(f"{s['name']} (bar {int(s['from'])}) {d:.0f} dB under it" for s, d in quiet[:6])
+        text += (". The bass is there but too quiet beside the kick: " + ", ".join(f"{s['name']} (bar {int(s['from'])}) {d:.1f} dB under it" for s, d in quiet[:6])
                  + f"; at most {BESIDE_DB:g} in 36 to 141 Hz")
     state = FAULT if high > BASS_TOP_HZ or quiet or any(under < floor - 1 for _, under, floor in thin) else UNSURE if thin else OK
     worst = thin[0][0] if thin else quiet[0][0] if quiet else None
