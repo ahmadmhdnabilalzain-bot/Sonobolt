@@ -1,4 +1,5 @@
 """Where a drop or a hook section has no recording of the hook: what the draft writes there. Made songs only."""
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -116,8 +117,8 @@ def test_the_style_s_list_picks_among_what_fits_the_song(monkeypatch):
 
 def test_the_style_s_first_ready_sound_where_the_fit_names_none_of_them(monkeypatch):
     fits(monkeypatch, ("strings.violin", 1))
-    for sound in sound_registry.sounds().values():
-        monkeypatch.setattr(type(sound), "ready", lambda self: True, raising=False)
+    every = sound_registry.sounds()                              # the recordings are not on every machine: this one has this
+    monkeypatch.setitem(every, "mallet.kalimba", replace(every["mallet.kalimba"], ready=lambda: True))
     assert written({"sounds": ["no.such", "mallet.kalimba"], "octave": [0, 1]}) == ("mallet.kalimba", 0, None)
 
 
