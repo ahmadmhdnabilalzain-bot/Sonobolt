@@ -188,8 +188,9 @@ on it too (told; not done in this branch). At each hit of the song's drum part:
    never above what the take holds at its quieter hits.
 2. **Against what.** In the remix: that share of the take's track at that instant, scaled by what buses and master did to the band, against
    everything else in the finished mix in 20 ms (60 ms under 200 Hz), over the third octaves the hit lives in (within 10 dB of its
-   strongest), a loud band also hiding 10 dB less per band upward and 25 dB downward. Under the ear's threshold in quiet (full scale taken
-   as 96 dB SPL) nothing counts.
+   strongest) **and something of it is left** (counting the others too let one loud tone hide the rest of a drum), a loud band also hiding
+   10 dB less per band upward and 25 dB downward. Nothing counts under the ear's threshold in quiet or under a quiet room's 20 dB SPL (full
+   scale taken as 96 dB SPL).
 3. **Verdict.** From 6 dB under: refused when 3 hits lie within 2 bars (any 3, not neighbouring strikes: a quiet hat between two loud
    backbeats would else let them through). From 20 dB under: a remark.
 
@@ -198,7 +199,7 @@ on it too (told; not done in this branch). At each hit of the song's drum part:
 page could not be read from the session. The lead's "5 to 6 dB, noise hiding noise" was not found. The spread slopes, the 10 dB, the 93 ms,
 the 96 dB SPL, 3 hits and 2 bars are ours.
 
-**Ladder on real stems**: the song's own drums laid into a take, so many dB under it (whole-take level). "alone": nothing but the take;
+**Ladder on real stems** (measured before the last two changes above, which make it a little stricter on the made ladder): the song's own drums laid into a take, so many dB under it (whole-take level). "alone": nothing but the take;
 "mix": the finished remix with its new beat. Figures are hits from 6 dB under, of all hits read. The takes already hold their splitter's
 leftover, which is what "nothing added" shows.
 
