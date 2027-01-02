@@ -19,6 +19,7 @@ from scipy.signal import butter, sosfilt
 
 CENTRES = tuple(50 * 2 ** (k / 3) for k in range(25))          # 50 Hz to 12.8 kHz
 LOW_HZ = 120
+HEARD_DB = -35          # a third octave this far under the whole is not judged for its loss in mono
 
 
 def db(power: float) -> float:
@@ -63,7 +64,10 @@ def figures(x: np.ndarray, rate: int) -> dict:
     mid, side = (left + right) / 2, (left - right) / 2
     pm, ps = spectrum(mid, rate)[1], spectrum(side, rate)[1]
     told = thirds(hz, (pl + pr) / 2, square)
+    folded = [round(db(band(hz, pm, a, b)) - db(band(hz, pm + ps, a, b)), 1) if level > HEARD_DB else None
+              for (a, b), level in zip(((c * 2 ** (-1 / 6), c * 2 ** (1 / 6)) for c in CENTRES), told)]
     return {"thirds_db": told,
+            "mono_thirds_db": folded,           # per third, what is lost when left and right are added; None where it hardly sounds
             "slope_db_oct": slope(told),
             "sub_db": round(db(band(hz, (pl + pr) / 2, 10, 45) / square), 1),
             "low_mid_db": round(db(band(hz, (pl + pr) / 2, 112, 355) / square), 1),
