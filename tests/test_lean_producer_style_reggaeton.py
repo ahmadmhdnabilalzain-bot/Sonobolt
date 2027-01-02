@@ -113,3 +113,29 @@ def test_the_worked_example_keeps_the_style_rules():
     # style_rules counts a chop as the singer and holds the song's instruments 8 to 10 dB under it too; reported to its owner
     the["tracks"] = [t for t in the["tracks"] if not t.get("sound", "").startswith("chop.")]
     assert style_rules.faults(the, song) == []
+
+
+def test_the_draft_puts_cuts_only_between_the_singers_takes():
+    from djai.lean.producer import reggaeton_draft as draft
+
+    takes = [{"take": [9, 10], "at": 79.875}, {"take": [9, 10], "at": 81.875}]
+    assert draft.free_step(takes, 80) == 15                       # the take before ends on its 15th sixteenth
+    assert draft.free_step(takes, 82) == 15
+    assert draft.free_step(takes, 79) == 11                       # the take starts on the 15th
+    assert draft.free_step([{"take": [1, 5], "at": 1}], 2) is None
+
+
+def test_the_draft_level_rows_hold_and_the_later_section_wins():
+    from djai.lean.producer import reggaeton_draft as draft
+
+    rows = draft.level_rows([(87, 93, 0.0), (93, 103, -3.0)])
+    at = [r[0] for r in rows]
+    assert at == sorted(set(at))
+    assert dict((r[0], r[1]) for r in rows)[93] == -3.0 and rows[-1][:2] == [103, 0]
+
+
+def test_the_draft_takes_a_fast_song_to_moombahton():
+    from djai.lean.producer import reggaeton_draft as draft
+
+    assert draft.variant_for(124) == ("moombahton", 112.0)
+    assert draft.variant_for(94)[0] == "pop"
