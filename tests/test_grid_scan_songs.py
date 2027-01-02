@@ -154,3 +154,13 @@ def test_the_memory_limit_of_the_container_counts_not_the_machines(tmp_path):
     (tmp_path / "v2").mkdir()
     (tmp_path / "v2/memory.max").write_text(str(8000 * 2**20))
     assert scan.limit_mb("0::/v2\n", tmp_path, total_mb=16000) == 8000
+
+
+def test_the_first_line_names_the_engine_and_the_wrong_one_stops_the_scan(tmp_path):
+    loaded = tmp_path / "tree/src/djai/__init__.py"
+    good = scan.ENGINE + "fb93ed8a"
+    line = scan.engine_line(tmp_path / "tree", str(loaded), "abc12345", good)
+    assert line == f"engine {loaded.parent} commit abc12345 src {scan.ENGINE}"
+    for bad_file, bad_src in ((str(tmp_path / "checkout/src/djai/__init__.py"), good), (str(loaded), "0" * 40)):
+        with pytest.raises(SystemExit, match="not the intended engine"):
+            scan.engine_line(tmp_path / "tree", bad_file, "abc12345", bad_src)

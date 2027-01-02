@@ -150,7 +150,15 @@ def limit_mb(cgroup: str, root: Path, total_mb: int) -> int:
 
 
 # ------------------------------------------------------------------ one song, in its own process
-def engine_of(src: Path) -> None:
+def engine_line(tree: Path, loaded: str, commit: str, src: str) -> str:
+    """The first line of every scan: which engine reads. Stops where it is not the tree's, or the tree not the final head."""
+    home = Path(tree).resolve() / "src"
+    if home not in Path(loaded).resolve().parents or not src.startswith(ENGINE):
+        raise SystemExit(f"not the intended engine: {Path(loaded).parent} src {src[:12]}, wanted {home} src {ENGINE}")
+    return f"engine {Path(loaded).parent} commit {commit[:8]} src {src[:12]}"
+
+
+def engine_of(src: Path) -> str:
     """``djai`` from ``src`` and from nowhere else: the tools beside this file put the checkout's own engine first on the path,
     so the tree's is loaded before any of them."""
     src = Path(src).resolve()
@@ -158,13 +166,15 @@ def engine_of(src: Path) -> None:
     import djai
     if src not in Path(djai.__file__).resolve().parents:
         raise RuntimeError("another engine is already loaded")
+    return djai.__file__
 def _told(check) -> dict:
     return {"state": "not known" if not check.judged else "ok" if check.passed else "fault",
             "value": None if check.value is None else round(float(check.value), 2), "limit": check.limit}
 
 
 def read_song(work: Path, number: int) -> dict:
-    engine_of(work / "tree/src")
+    tree = work / "tree"
+    print(engine_line(tree, engine_of(tree / "src"), _git("rev-parse", "HEAD", where=tree), _engine(tree)), flush=True)
     sys.path.insert(1, str(work / "deps"))
     import slip_profile
     from scipy.signal import resample_poly
@@ -348,6 +358,7 @@ def _start(work: Path, tree: Path, number: int) -> dict:
 def run(work: Path, wanted: list[int], jobs: int) -> int:
     """``jobs`` songs side by side; a second one only where both fit the memory this process may use."""
     tree = prepare(work)
+    print(engine_line(tree, str(tree / "src/djai/__init__.py"), _git("rev-parse", "HEAD", where=tree), _engine(tree)), flush=True)
     queue, running, alone, tried = to_do(work, wanted), [], set(), set()
     total = next(int(x.split()[1]) // 1024 for x in Path("/proc/meminfo").read_text().splitlines() if x.startswith("MemTotal:"))
     budget = limit_mb(Path("/proc/self/cgroup").read_text(), Path("/sys/fs/cgroup"), total) - MB_KEPT
