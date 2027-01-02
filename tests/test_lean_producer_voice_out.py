@@ -97,6 +97,9 @@ def test_a_score_is_measured_line_by_line_and_a_loud_beat_is_named():
                         {"name": "kick", "sound": "kick.house", "play": [{"pattern": "X...x...x...x...", "from": 5, "to": 9}]},
                         {"name": "noise", "sound": "hat.closed", "level": 12, "play": [{"pattern": "x" * 16, "from": 9, "to": 13}]}]}
     rows = voice_out.measure(score, Material())
+    from djai.lean.producer.render import render
+
+    assert voice_out.measure(score, Material(), render(score, Material())) == rows
     assert len(rows) >= 2 and all(0 <= r["clear"] <= 1 for r in rows)
     first, second = rows[0], rows[-1]
     assert second["clear"] < first["clear"] and second["phrase"] is True and first["phrase"] is None

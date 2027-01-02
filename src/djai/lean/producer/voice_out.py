@@ -248,9 +248,10 @@ def _echo(full, score: dict, singer: set, bpm: float) -> np.ndarray:
     return devices.run(devices.returns("echo", bpm), total)[:len(total)] if np.any(total) else total
 
 
-def measure(score: dict, material) -> list[dict]:
-    """The rows of every sung line of the remix (see the module's words)."""
-    full = render(score, material)
+def measure(score: dict, material, full=None) -> list[dict]:
+    """The rows of every sung line of the remix (see the module's words). ``full``: the whole mix of this very score as
+    ``render`` gave it, where it is there already; the singer alone and the rest are still played from the score."""
+    full = full or render(score, material)
     singer_mix = np.asarray(render_versions.stem(score, material, "voice", full).mix, np.float32)
     rest_mix = np.asarray(render_versions.stem(score, material, "instrumental", full).mix, np.float32)
     song, bpm = material.song, float(score["bpm"])
