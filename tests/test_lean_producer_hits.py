@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import re
+import types
 import zipfile
 
 import numpy as np
@@ -260,3 +261,14 @@ def test_a_take_that_opens_in_mid_air_starts_from_nothing(tmp_path):
     sf.write(tmp_path / "j.wav", x, RATE, subtype="PCM_24")
     out = H._load(str(tmp_path / "j.wav"), RATE, 0, False)
     assert abs(out[0, 0]) < 0.02 and np.abs(out[: int(0.002 * RATE)]).max() > 0.7 * H.PEAK
+
+
+def test_a_hi_hat_stroke_ends_the_one_before_it_and_other_hits_ring_on(monkeypatch):
+    """One pair of cymbals: ringing strokes of an open hat summed over full scale once both microphones were folded in."""
+    pack = types.SimpleNamespace(path=lambda file, folder=None: file)
+    monkeypatch.setattr(H.packs, "packs", lambda: {"p": pack})
+    monkeypatch.setattr(H, "_load", lambda *a, **k: np.full((RATE, 2), 0.5, np.float32))
+    two = [R.Event(0.0, 0.1, 0, 1.0, 0), R.Event(0.25, 0.1, 0, 1.0, 1)]
+    for role, ringing in (("hats", 1), ("percussion", 2)):
+        x = H.make(two, RATE, {}, entry={"role": role, "layers": [[["p", "f"]]]})
+        assert round(float(x[int(0.5 * RATE), 0]) / 0.5) == ringing, role
