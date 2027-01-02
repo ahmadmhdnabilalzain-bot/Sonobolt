@@ -1361,3 +1361,16 @@ def test_a_batch_that_costs_is_tried_again_by_kind_the_safe_kinds_first(monkeypa
     got = engineer.improve(copy.deepcopy(SCORE), _material(harsh_db=12.0), rounds=8, render_it=render)
     assert got["score"]["marks"] == ["narrow", "lift"], "the safe kinds are kept, the two that cost the hits are not"
     assert len(tried[1]) == 4 and tried[2] == ("narrow",) and tried[3] == ("narrow", "lift")
+
+
+def test_a_singer_who_leads_a_drop_under_the_drums_is_lifted_first_and_on_its_own():
+    got = _got([_drop("drop 1", -9.0, lead_top=-0.4), _drop("drop 2", -9.0, lead_top=9.0)])
+    for p in got["passages"]:
+        p["tracks"] = {"kick": {}, "voice": {}, "pad": {}}
+    under = lambda where, value: {"id": "lead_over_drums", "where": where, "leader": "voice", "value": value, "off": value - 3.0, "severity": 2.0}
+    moves = engineer.voice_first(SECTIONED, [under("drop 1", -1.3), under("drop 2", 2.0)], got)
+    changed = engineer.apply(SECTIONED, moves)
+    level = {t["name"]: (t.get("moves") or {}).get("level") for t in changed["tracks"]}
+    assert level["voice"] == [[1, 0.0], [9, 4.6, "hold"], [17, 0.0, "hold"], [25, 1.0, "hold"], [33, 0.0, "hold"]]
+    assert level["pad"] is None and level["kick"] is None, "nothing else is touched"
+    assert engineer.voice_first(SECTIONED, [under("drop 1", -1.3) | {"leader": "lead"}], got) == []
