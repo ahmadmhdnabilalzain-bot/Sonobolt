@@ -365,9 +365,9 @@ def _giving_way(score: dict, track: dict, voice: str) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------ over a remix
-def for_render(score: dict, rendered, material=None, *, play=None) -> list[dict]:
-    """One answer per drop of a finished render."""
-    out, like = [], None
+def for_render(score: dict, rendered, material=None, *, play=None, like: tuple | None = None) -> list[dict]:
+    """One answer per drop of a finished render. ``like``: ``(sound, register)`` of a drop read before, by itself."""
+    out = []
     for kind, name, a, b in standards.sections(score, rendered):
         if kind != "drop":
             continue
