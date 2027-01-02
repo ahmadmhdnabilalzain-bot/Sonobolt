@@ -60,7 +60,8 @@ SYMPTOM_OF = {
     "pitch_clash": "key_clash", "kick_bass": "bass_clash", "low_mono": "mono_bass", "sibilance": "harsh", "clipping": "harsh",
     "balance": "uneven", "gaps": "too_empty", "width": "too_full", "phrases": "phrase_out_of_step", "mix_ends": "weak_ending"}
 TOOL_CHARS = 6000                                  # what one tool may put before him
-LONG_TOOLS = {"style": 30_000, "vocal_plan": 16_000, "improve": 16_000, "form": 16_000}      # read whole
+LONG_TOOLS = {"style": 30_000, "vocal_plan": 16_000, "improve": 16_000, "form": 16_000, "builds": 16_000,
+              "draft": 60_000}                                                               # read whole
 TASTE = {"verdict": "not judged", "why": "no listener is trusted to judge a remix: it failed its exam"}
 RULE_REFUSALS = 4                                  # scores said back for the style's rules (never rendered); then the run ends
 ENGINEER_ENTRIES = 6                               # of the engineer's entries for what was found, brought to the next turn
@@ -415,12 +416,33 @@ def _present(name: str) -> bool:
     return bool(found) and (not function or hasattr(found, function))
 
 
+def _builds(material, first: float, music_bar: float, second: float = 0, bars: int = 8, voice_line: list | None = None,
+            tune: str = "hook", style: str = "club", bpm: float = 0, not_like: list | None = None, second_music_bar: float = 0,
+            second_voice_line: list | None = None, beat: list | None = None) -> str:
+    """first, second: remix bars where your builds begin; music_bar: the song bar under them; voice_line: [from, to] of the
+    loops tool; bpm: yours; beat: your drum tracks, which the build carries on. Offers only a build that passes on THIS song
+    (rendered and checked, a minute or more), the second unlike the first, each with its build_up call; those left out are named
+    with why."""
+    return brief.optional("buildups_fit").tool(material, first, music_bar, second, bars, voice_line, tune, style, bpm, not_like,
+                                               second_music_bar, second_voice_line, beat)
+
+
+def _draft(material, style: str, form: str | None = None, variant: str | None = None, bpm: float | None = None, seed: int = 0) -> str:
+    """style, and if you like form, variant, bpm, seed: a whole first score made by the studio's tools, with what each chose and
+    what none could know. A start to change, not a finished remix."""
+    drafts = brief.optional("draft")
+    got = drafts.draft(material, style, form=form, variant=variant, bpm=bpm, seed=int(seed))
+    return f"DRAFT SCORE: {json.dumps(got['score'], ensure_ascii=False)}\nWHO CHOSE WHAT\n{drafts.told(got)}"
+
+
 TOOLS: dict[str, Callable] = {"tune": _tune, "chords": _chords, "song": _song, "words": _sung, "sound": _sound,      # tool(material, **args) -> text
                               "drum": _drum, "how": _how, "step": _step, "engineer": _engineer, "bass_line": _bass_line,
                               "rhythm": _rhythm, "knowledge": _pool, "loops": _loops, "style": _style, "kick_choice": _kick_choice, "vocal_plan": _vocal_plan, "form": _form,
-                              "fit_instrument": _fit_instrument, "suits": _suits}
+                              "fit_instrument": _fit_instrument, "suits": _suits,
+                              "builds": _builds, "draft": _draft}
 NEEDS = {"loops": "voice_loops", "kick_choice": "kick_choice", "vocal_plan": "voice_plan", "form": "forms",
-         "fit_instrument": "instrument_fit", "suits": "styles.tool"}                              # listed only with what they need
+         "fit_instrument": "instrument_fit", "suits": "styles.tool", "builds": "buildups_fit",
+         "draft": "draft"}                                                                         # listed only with what they need
 IMPROVE = """- improve: (no arguments) the mix engineer works on your last played score - he measures, moves, renders, up to four rounds,
 which takes minutes - and gives what he changed and what is still off."""
 
@@ -1096,6 +1118,9 @@ def make(task: str, folder: str | Path, out: str | Path, ask: Ask, hear: Callabl
         if told:
             task += "\nWHAT THE PERSON HAS SAID: " + "; ".join(f"step {n}: {said}" for n, said in sorted(told.items()))
     known = _known(room)
+    for fact in ("family", "region"):                # what the ears agreed on, for the choice of style (``styles.song_facts``)
+        if known.get(fact):
+            object.__setattr__(material, fact, known[fact])
     heard = "\n\n".join(x for x in (_original(room), known.get("text", "")) if x)
     before = brief.text(brief.blocks(task, material, style=style, protocol=protocol(order), heard=heard, order=order))
     _write(out / "brief.txt", before)

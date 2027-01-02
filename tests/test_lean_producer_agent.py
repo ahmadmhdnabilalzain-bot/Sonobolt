@@ -1638,3 +1638,31 @@ def test_plan_prints_the_total_and_where_the_two_prices_come_from(command, tmp_p
     assert command.main(["plan", str(tmp_path / "07"), "--out", str(tmp_path / "out2")]) == 0
     said = capsys.readouterr().out
     assert "DJAI_PRODUCER_USD_PER_M" in said and "about-claude/pricing" not in said
+
+
+def test_the_builds_that_pass_on_this_song_and_a_first_draft_are_tools_when_their_parts_are_there(monkeypatch):
+    got = {}
+    _stand_in(monkeypatch,
+              buildups_fit=SimpleNamespace(tool=lambda m, *a: got.update(builds=a) or "two builds that pass"),
+              draft=SimpleNamespace(draft=lambda m, style, form=None, variant=None, bpm=None, seed=0:
+                                    {"score": {"style": style, "bass_line": True}, "choices": [], "not_known": []},
+                                    told=lambda d: "kick | kick_choice | chosen"))
+    said = agent.look(Song(), [{"tool": "builds", "args": {"first": 33, "music_bar": 41, "second": 65, "style": "house"}},
+                               {"tool": "draft", "args": {"style": "house", "bpm": 124}}])
+    assert "two builds that pass" in said and got["builds"][:3] == (33, 41, 65) and got["builds"][6] == "house"
+    assert '"bass_line": true' in said and "kick | kick_choice | chosen" in said
+    assert "- builds:" in agent.tools_manual() and "- draft:" in agent.tools_manual()
+    _stand_in(monkeypatch, buildups_fit=None, draft=None)
+    assert "- builds:" not in agent.tools_manual() and "- draft:" not in agent.tools_manual()
+
+
+def test_what_the_ears_agreed_on_is_left_on_the_song_for_the_choice_of_style(tmp_path, monkeypatch):
+    class Agreed(Judge):
+        def know(self, material):
+            return {**super().know(material), "family": "khaleeji", "region": None}
+
+    studio = Studio()
+    seen = []
+    studio.check = lambda r, s, m: seen.append((getattr(m, "family", None), getattr(m, "region", None))) or []
+    run(tmp_path, Model(hand_in(remix(), content=True)), studio, hear=Agreed())
+    assert seen == [("khaleeji", None)]
