@@ -9,7 +9,7 @@ import pytest
 import test_lean_grid_view
 from test_lean_grid_view import BARS, BEAT1, BPM, R, T, _drums, _hit
 
-from djai.lean import drift_witness, grid_view, groove_build
+from djai.lean import drift_witness, file_check, grid_view, groove_build
 
 
 def late(bar):                      # bars 17 to 32 come 13 ms early
@@ -263,15 +263,15 @@ def test_where_the_kick_is_silent_and_the_render_bends_there_it_does_not():
 
 # The rule (2 January 2027): a fault only where the file reads more than 2.0 ms worse than the untouched recording does
 # through the same map, both read on the stretches both can time, 5 at least.
-def _drag(bar):                     # a player who drags 20 ms from bar 41 to bar 56
-    return 20.0 if 40 <= bar < 56 else 0.0
+def _drag(bar):                     # a player who drags 13 ms from bar 41 to bar 56: over the kick's limit, under 15
+    return 13.0 if 40 <= bar < 56 else 0.0
 
 
 def test_a_loose_player_alone_is_no_fault_and_the_line_says_both_figures(long_song):
     drums = _drums(shift=_drag, voice=False)
     check = _against(drums, drums)
     assert check.judged and check.passed and check.value <= check.limit
-    assert "kick moves 20 ms" in check.why and "the players' own, 20 ms" in check.why
+    assert "kick moves 13 ms" in check.why and "the players' own, 13 ms" in check.why
 
 
 def test_a_kick_the_first_comparison_cannot_read_is_compared_alike(long_song, monkeypatch):
@@ -280,7 +280,7 @@ def test_a_kick_the_first_comparison_cannot_read_is_compared_alike(long_song, mo
     drums = _drums(shift=_drag, voice=False)
     check = _against(drums, drums)
     assert check.judged and check.passed and check.value <= check.limit
-    assert "the file moves 20" in check.why and "the untouched recording 20" in check.why and "the players' own, 20 ms" in check.why
+    assert "the file moves 13" in check.why and "the untouched recording 13" in check.why and "the players' own, 13 ms" in check.why
 
 
 def test_a_true_ten_ms_slip_of_ours_is_a_fault_beside_a_loose_player(monkeypatch):
@@ -304,6 +304,9 @@ def test_the_rule_on_made_readings():
     assert not worse.passed and worse.value == 12.0 and worse.limit == 5.0 + drift_witness.WORSE_MS
     under = said([0.0, 0.0, 0.0, 0.0, 4.0], [0.0, 0.0, 0.0, 0.0, 1.0], 4.5)
     assert under.passed                                                       # within the limit on what both read
+    # what the recording has itself is a remark only up to the sheet's limit for a whole song
+    wide = said([0.0, 0.0, 0.0, 8.0, 16.0, 16.0], [0.0, 0.0, 0.0, 8.0, 16.0, 16.0], 4.5)
+    assert not wide.passed and wide.value == 16.0 and wide.limit == file_check.DRIFT_LIMIT_MS and "the players' own" in wide.why
     few = said([0.0, 30.0, None, None, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, None, 0.0], 4.5)
     assert few.passed is None and "3 of the same stretches" in few.why
     # a map that takes out most of a recording's wander moves every stretch against it, and is no fault for that
@@ -329,6 +332,14 @@ def test_the_recording_is_read_on_its_own_line_and_said_in_the_songs_time(long_s
     assert max(apart) - min(apart) < 1.0
     stretches = drift_witness.record_readings({"drums": record}, R, kept, BPM, BEAT1, len(made) / R, windows, "stretches")
     assert len(stretches) == len(windows) and sum(v is not None for v in stretches) >= 5
+
+
+def test_the_recordings_own_move_passes_only_up_to_the_sheets_limit_for_a_whole_song(long_song):
+    """A DJ lays another record over the file: past ``one_tempo``'s limit a record's own wander is our fault too."""
+    drums = _drums(shift=_shifted(20.0, 40, 56), voice=False)
+    check = _against(drums, drums)
+    assert check.judged and not check.passed and check.limit == file_check.DRIFT_LIMIT_MS
+    assert "the untouched recording 20" in check.why and "it needs the fitted map" in check.why
 
 
 def test_a_wandering_recording_that_the_render_straightens_passes():

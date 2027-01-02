@@ -27,6 +27,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from . import grid_view, line_fit
+from .file_check import DRIFT_LIMIT_MS as SONG_LIMIT_MS   # the sheet's limit for a whole song (``one_tempo``)
 from .grid_view import BEATS_MIN as MIN_HITS, COVER_MIN
 from .one_tempo import attacks
 
@@ -174,6 +175,10 @@ def _kick_moved(windows: list[dict], kick: list[float | None], recorded: Recordi
     said = f"kick moves {moved_by:.0f} ms against the grid by its single attacks ({_bars(windows, moved)})"
     if added is None:
         return Second(False, round(moved_by, 2), f"the {said}.", KICK_LIMIT_MS, "kick")
+    if added <= KICK_LIMIT_MS and moved_by > SONG_LIMIT_MS:     # the recording's own wander is a remark only up to here
+        own = [r for v, r in zip(kick, recorded.places) if v is not None and r is not None]
+        return Second(False, round(moved_by, 2), f"the recording itself moves {max(own) - min(own):.0f} ms here ({_bars(windows, moved)}); it "
+                      f"needs the fitted map. The {said}; over {SONG_LIMIT_MS:.0f} ms a recording's own movement is a fault too.", SONG_LIMIT_MS, "kick")
     if added <= KICK_LIMIT_MS:
         own = [r for v, r in zip(kick, recorded.places) if v is not None and r is not None]
         return Second(True, round(added, 2), f"The {said}, as in the recording: the render adds {added:.0f} ms. Only what "
@@ -360,7 +365,8 @@ def against_record(ours: list[float | None], record: list[float | None], limit_m
     """Whether a reading over ``limit_ms`` is our fault: only where the file reads more than ``WORSE_MS`` worse than the
     untouched recording does, on the stretches both are timed in, ``COMMON_MIN`` at least; fewer: not known. Worse is
     also a move over the limit between two stretches where the recording holds its place (within ``WORSE_MS``): a player
-    who is loose elsewhere does not hide it, and a map that straightens a wandering recording is not blamed for moving it."""
+    who is loose elsewhere does not hide it, and a map that straightens a wandering recording is not blamed for moving it.
+    What the recording has itself is a remark only up to ``SONG_LIMIT_MS``: past it the song needs a map that follows it."""
     both = [(a, b) for a, b in zip(ours, record) if a is not None and b is not None]
     if len(both) < COMMON_MIN:
         return Second(None, None, f"The recording and the file are both timed in {len(both)} of the same stretches only "
@@ -375,4 +381,7 @@ def against_record(ours: list[float | None], record: list[float | None], limit_m
     if mine > limit_ms and moved > limit_ms:
         return Second(False, round(moved, 2), f"{said}. The file moves {moved:.1f} ms between two stretches where the "
                                               f"recording holds its place.", limit_ms)
+    if mine > max(limit_ms, SONG_LIMIT_MS):
+        return Second(False, round(mine, 2), f"{said}. Over {SONG_LIMIT_MS:.0f} ms a recording's own movement is a fault too: it needs "
+                                             f"the fitted map.", SONG_LIMIT_MS)
     return Second(True, round(mine, 2), f"{said}.", round(max(limit_ms, its + WORSE_MS), 2))
