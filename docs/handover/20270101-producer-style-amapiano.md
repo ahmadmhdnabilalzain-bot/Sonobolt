@@ -9,9 +9,7 @@ Branch `claude/producer-style-amapiano-20270101`.
 - `tests/test_lean_producer_style_amapiano.py`: content and render checks. It skips until `styles.py` is beside it.
 
 ## State
-Implemented. The file passes `styles.problems` (format of commit 2ae8dc3 on the club-style branch), and with that branch laid
-over this one both style test files pass. The club-style branch is merged in here; with the basses branch laid over it, 35
-tests pass (about 7 s), without it one skips. Measured: where the patterns sound, and the phrases on `bass.log` (research page).
+Implemented and measured on six songs (last section). `tests/test_lean_producer_style_amapiano.py`: 37 pass (about 10 s).
 Not accepted by ear: nobody has heard anything.
 
 ## Choices taken
@@ -96,9 +94,52 @@ His finish line is met on all three. He lays a 2 dB clip of his own on the drum 
 | the drum bus cure | `[drum_bus]` | `amapiano.toml` |
 | the low end in a long intro | in a mix-in of 16 bars or more the log drum comes in at bar 9, thin and soft | `draft.py` |
 | the kick's peaks | `devices_presets.SOFT_KICK_CLIP` on the kick track alone | `draft.py`, devices |
-| the shaker's level | the level its sound asks for (`-9` for the kit shaker) | `draft.py` |
+| the shaker's level | the level its sound asks for (`-9` for the kit shaker); `shaker.bright`, which asks for none, is written 3 dB lower | `draft.py` |
+| a log phrase that ends up over the kick | "pop: chorus pocket" keeps out of the drops: it rests before two kicks of four, and the level finder filled that room by level | `amapiano.toml` |
+| log drum against kick | in no drop may the log drum stand more than 3 dB over the kick at 40 to 63 Hz (our judgement: no released amapiano was read); a drop over it takes another phrase and is levelled again, twice at most, then is named | `draft.py` |
 
 **The kick clip, on song 99, same file without and with:** drop attack 8.37 -> 7.96 and 10.78 -> 10.24 dB, loudness
 -12.36 -> -10.87 LUFS, limiter 4.16 -> 3.70 dB, room before the kick still passing, `kick_sound` the same line. The second
 fall is 0.54 dB: 0.04 over the line set beforehand, kept by the lead because the attack is still 10.2 dB, twice the floor.
 
+
+## Six songs by the draft alone, final reading (2 January 2027)
+`draft`, `engineer`, `gate`, `checks`; no value of mine. Songs by store number. Each row is from the code named in it (the
+newest run of that song); the later fixes reach only the songs run again. **Measured only; nobody has heard them.**
+
+| song | code | draft, min | first drop | bars | singing kept | loudest 8 bars, LUFS | gate faults | check faults |
+|---|---|---|---|---|---|---|---|---|
+| 66 | 8c885a3e | 8 | 49.2 s | 156 | 74 % | -9.0 | 0 | tone (12.8 kHz), singer_clear, old_drums |
+| 99 | 8c885a3e | 11 | 49.2 s | 160 | 70 % | -9.9 (-9.0 asked) | 0 | lead_share |
+| 41 | d90f1dfa | 10 | 49.2 s | 136 | 88 % | -9.1 | 0 | limiter, singer_clear, old_drums |
+| 95 | 7115bc6f | 6 | 91.8 s | 132 | 71 % | -9.5 | 0 | tone |
+| 100 | 4c03fc25 | 4 | 91.8 s | 136 | 76 % | -9.4 | 0 | tone |
+| 123 | d90f1dfa | 10 | 53.3 s | 136 | 85 % | -9.1 | 0 | tone |
+
+No draft was reported over its 10 minutes (the wall time above includes loading).
+
+| song | BPM | kind | drum set | form | leads the drops | log drum minus kick, 40 to 63 Hz, per drop, dB |
+|---|---|---|---|---|---|---|
+| 66 | 117 | club | snap | opens on the hook | the singer's hook | +0.2, +1.8, -1.9, -5.5 |
+| 99 | 117 | club | rim | opens on the hook | the singer's hook | -2.8, -1.6, -2.3, -0.1 |
+| 41 | 117 | club | piano | opens on the hook | the recorded hook; `keys.tine` in the sung drop | -6.8, -4.2, -0.9, -6.1 |
+| 95 | 115 | pop | piano | sung drop, then played drop | the singer; the recorded hook | -3.3, -1.8 |
+| 100 | 115 | pop | snap | sung drop, then played drop | the singer with `keys.tine`; the recorded hook | -3.1, -2.1 |
+| 123 | 108 | club | piano | opens on the hook | the singer's hook; `keys.tine` in the last drop | -0.7, -1.9, -4.3, -3.3 |
+
+Before the fixes the sung drops of 95 and 100 read +7.7 and +7.2 with no gate or check line saying so. In the first 120 ms
+of a kick the kick leads in every drop of the six.
+
+**Open**
+- 66: the s sounds (voice chain; they stay without the shaker) and old drums in one take (the styles builder's rule). The
+  12.8 kHz was the bright shaker: 3 dB lower passes on the same score (7b0f14d5; the song was not drafted again).
+- 99: 0.9 dB under the asked loudness (a quiet section holds the master) and the singer 1.4 to 2.0 dB over the drums in two
+  drops, 3 needed.
+- 41: drum hits of the sung drop rise 4.8 dB (5 wanted), s sounds, old drums in one take.
+- Tone, 95, 100 and 123: one drop each at the edge of the releases' range between 126 and 504 Hz.
+- The engineer's and gate's low-end reading: one stray low hit of the old backing under a bare voice is taken for a kick
+  and only 2 of 16 beats are read (seen on 95 before the fix; with the bass builder).
+- Outside drops the pocket phrase can still be turned up strongly (100, the ride after verse 1: +7.9 dB); the kick check is
+  for drops only.
+- Sameness: four of six are the club kind with the same form, the two others pop with the other form; no song got the
+  soulful kind. Log phrases, drum sets and chords differ; form and feel much less.
