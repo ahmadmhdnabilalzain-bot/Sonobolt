@@ -35,3 +35,11 @@ vendor pages, five of them read only as excerpts.
 ## Missing
 
 Listening; measured balance and loudness on real reggaeton records (none is known in the song store).
+
+## Later: the general club rules (1 January 2027)
+
+The other styles' builder asked for the club rules to apply where they hold. `styles/reggaeton.toml` now has `[rules]`:
+`drop_lead`, `layer_under_db`, `light`, `under_singer_db`, `bass_with_beat`, `lines_kept`. Refused: `new_chords` (plucks,
+guitar and pad under the singer are the style's sound), `build_bars` (often a short pre and no build), `bass_line_match`
+(the bass is written on the dembow). Open: `examples/reggaeton.json` (another builder's file) does not keep
+`under_singer_db` or `bass_with_beat`; no test runs the rules on it. Found with a stand-in song, not a real one.
