@@ -33,7 +33,6 @@ BOUND_S = 600.0                   # a draft that has used this long starts no mo
 LATE = "the draft had used 10 minutes: this is left to the style and the engineer's pass"
 PHRASED = "bass.log"              # a style whose bass is a log drum plays its own phrases, not the song's bass line
 LOWEST = 28                       # E1: the lowest note of a phrased bass
-KICK_CLIP = {"kind": "clip", "relative": True, "ceiling_db": -4, "knee_db": 3}  # the soft kick under a log drum: its own peaks
 LONG_MIX_IN, MIX_BARS = 16, 8     # a mix-in this long has the low end from its ninth bar (the lead's rule on the owner's wish)
 MIX_IN_SOFT = 0.85                # how hard the log drum knocks there against its usual (our judgement)
 SUNG_ENERGY = 0.4                 # the quietest phrase a section with a bass takes (our judgement)
@@ -350,7 +349,8 @@ def _beat(said: _Said, table, plan: dict, beat: list, heard: list, kick_sound: s
         if found and {"hats", "percussion"} & set(s["plays"]):
             rows.append({"pattern": found[drums["groove_seed"] % len(found)].pattern, "from": s["from"], "to": s["to"]})
     if rows:
-        name = said.add({"name": "shaker", "sound": shake, "role": "hats", "play": rows,
+        asked = _asks(shake)
+        name = said.add({"name": "shaker", "sound": shake, "role": "hats", "play": rows, **({} if asked is None else {"level": asked}),
                          **({"swing": drums["swing"]} if drums["swing"] else {})})
         said.chose("shaker", "drum_sets", f"{shake} on the style's shaker rows", [name])
     names = []
@@ -368,6 +368,13 @@ def _beat(said: _Said, table, plan: dict, beat: list, heard: list, kick_sound: s
     if names:
         said.chose("hats and percussion", "drum_groove", f"{len(names)} tracks, section by section", names)
     return [t for t in said.tracks if t["name"] in {*DRUM_NAMES.values(), "shaker", "snare layer", *names}]
+
+
+def _asks(name: str) -> float | None:
+    """The level a sound's own words ask to be written with it (a recorded kit piece that is loud as it comes), else None."""
+    known = sound_registry.sounds().get(name)
+    found = known and re.search(r'write "level": (-?\d+)', known.words)
+    return float(found[1]) if found else None
 
 
 def _ready(name: str) -> str | None:
@@ -935,8 +942,9 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
         if drum is not None:
             drum.update({"values": chosen["values"], "level": chosen["level"]})
             if own:             # the kick is soft under a log drum, and on song 99 it held half of the drop's highest peaks
-                drum["strip"] = [dict(KICK_CLIP)]
-                said.chose("kick peaks", "style", f"clipped {-KICK_CLIP['ceiling_db']} dB under its own on its track", ["kick"])
+                drum["strip"] = [dict(devices_presets.SOFT_KICK_CLIP)]
+                said.chose("kick peaks", "devices", f"clipped {-devices_presets.SOFT_KICK_CLIP['ceiling_db']:g} dB under its own on its "
+                           "track: a soft kick under a log drum", ["kick"])
         answer = f"{chosen['sound']} on {chosen.get('note')}" + "".join(f"; {f}" for f in chosen.get("faults") or [])
         if chosen.get("bass_level") is not None:
             answer += f"; bass level {chosen['bass_level']:g}" + ("" if own else " not written: bass_line sets its own")
