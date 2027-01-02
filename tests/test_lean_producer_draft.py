@@ -92,7 +92,7 @@ def test_it_adds_no_level_swing_or_chain_of_its_own():
         assert made is None or not ({"level", "swing", "pan", "sends", "duck"} - allowed) & set(made), name
     assert track(score, "hook")["strip"] == style_rules.LIGHT_STRIP
     assert track(score, "kick")["sound"] == "kick.house" and track(score, "kick")["values"] == {"tune": 58.27}
-    assert score["master"] == {"lufs": -8.5} and score["buses"] == {}
+    assert score["master"] == {"lufs": styles.style("house").lufs} and score["buses"] == {}
 
 
 @pytest.mark.parametrize("named", ["keys", "keys.grand"])          # a family, and a sound whose recordings may be missing
@@ -340,7 +340,7 @@ def test_the_afro_draft_takes_the_released_afro_form_when_none_is_named():
 
 
 def test_a_style_that_names_no_form_gets_the_studio_s_own_pick(monkeypatch):
-    real = styles.style
+    real = styles.style                                          # every style file names forms now: one with none is made
     monkeypatch.setattr(draft.styles, "style", lambda name, variant=None: replace(real(name, variant), forms=()))
     got = draft.draft(song(), "house", kick=kick, offers=proposer([]))
     assert [x["tool"] for x in got["choices"] if x["what"] == "form"] == ["styles"]

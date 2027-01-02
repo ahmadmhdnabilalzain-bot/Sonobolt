@@ -1,6 +1,7 @@
-"""What to do so that a drop's lead stands over the drums (the lead's rules of 1 January 2027): read above 500 Hz, as the
-checks read it (``standards.lead_role``, the louder of the lead tracks and the singer). At least 3 dB over, aim 3.5 so that
-the rendered file lands over 3, over 10 only a remark. Under 3:
+"""What to do so that a drop's lead stands over the drums (the lead's rules of 1 and 2 January 2027): read above 500 Hz on
+both channels, as the checks read it (``standards.lead_role``, the louder of the lead tracks and the singer). At least 3 dB
+over, and no more than 10. Only what is wrong is taken away: a short lead is raised to the near edge, 3, and a loud one is
+lowered to the near edge, 10, each with ``MARGIN_DB`` for the error of the estimate. Under 3:
 
 1. level: up to 2 dB out of the drums and chords where they cover the lead at its strongest band between 1 and 4 kHz,
    then the lead up, at most 4 dB on top of the level the score has;
@@ -16,7 +17,7 @@ raised or added where the singer sings. A drop the singer leads is left alone. S
 fault.
 
 A lead with notes that stays short takes another sound instead: the lead sounds that would reach 3 on these notes are
-named (``cards``) and the first is taken. A lead more than 10 dB over the drums is brought down to the aim, at most 12 dB
+named (``cards``) and the first is taken. A lead more than 10 dB over the drums is brought down to 10, at most 12 dB
 (the drums are the energy), unless the style's rules say ``lead_alone``. Loudness of parts is read on both channels
 (``standards.part_power``).
 
@@ -36,10 +37,12 @@ import numpy as np
 from scipy.signal import sosfilt
 
 from ..daw.devices import rbj
-from . import doubling, engineer, gate, instrument_fit, sound_registry, standards, styles
+from . import doubling, engineer, gate, instrument_fit, sound_registry, standards, styles, tone_sets
+from .render_mix import loudness
 
 RATE = 44_100
-WANT_DB = 3.5                          # the floor is the standard's 3 dB
+MARGIN_DB = 0.2                        # past the near edge, for the estimate's error against the render
+WANT_DB = 3.0 + MARGIN_DB              # the floor is the standard's 3 dB
 CUT_STEPS_DB = (0.5, 1.0, 1.5, 2.0)
 RAISE_MOST_DB, LOWER_MOST_DB = 4.0, 12.0        # on top of the level the score has, in this drop
 CARD_ROOM_DB = 0.5                     # another sound is named only where it would stand this much over the floor
@@ -128,9 +131,10 @@ def _notes(score: dict, lead: list[dict], plays: list[dict], material) -> list[t
 
 
 def cards(score: dict, track: dict, drop: dict, material, share: float) -> list[dict]:
-    """``[{"sound", "share_db"}]``: lead sounds that would reach the floor on the notes this track plays in the drop, where
-    its own stands at ``share``. Each is played alone on those notes and its power over 500 Hz set against the track's own
-    sound at the same level: an estimate, which the render after is the proof of. Looked at: our own made leads, and the
+    """``[{"sound", "share_db"}]``: what each lead sound would reach on the notes this track plays in the drop, where
+    its own stands at ``share``. Each is played alone on those notes; since the renderer evens every track's loudness, what
+    counts is how much of a sound's loudness lies over 500 Hz, set against the track's own: an estimate, which the render
+    after is the proof of. Looked at: our own made leads, and the
     recorded instruments that suit the song (``instrument_fit``) or are the usual ones. Ordered: the lead's own family
     (made or recorded) first, then what the chooser offers for this song, then by how far over they would stand."""
     from .drop_leads import RECORDED
@@ -150,22 +154,48 @@ def cards(score: dict, track: dict, drop: dict, material, share: float) -> list[
         return []
     events = [sound_registry.Event((n.start - notes[0].start) / RATE, n.length, n.pitch, n.velocity, k) for k, n in enumerate(notes)]
     low, high = min(n.pitch for n in notes), max(n.pitch for n in notes)
-    own = _above(mine.make(events, RATE, mine.values(track.get("values"))), RATE)
+    def lies_over(x: np.ndarray) -> float | None:              # power over 500 Hz at equal loudness, dB
+        x = _both(x)
+        loud = loudness(x, RATE)
+        return None if loud is None else _db(_above(x, RATE), 1.0) - loud
+
+    own = lies_over(mine.make(events, RATE, mine.values(track.get("values"))))
+    if own is None:
+        return []
     made = mine.licence == "own synth"
     suiting = [c["sound"] for c in instrument_fit.best(material)] if material is not None else []
     names = [n for n, s in known.items() if s.licence == "own synth" and n.startswith(MADE_CARDS)]
     names += [n for n in (*suiting, *RECORDED) if n in known]
-    floor = standards.standard("lead_over_drums")["low"]
     out = []
     for name in sorted(set(names) - {mine.name}):
         sound = known[name]
         if sound.kind != "notes" or sound.role != "lead" or not sound.ready() or sound.low > low or sound.high < high \
                 or sound_registry.unfit(sound, sound_registry.DROP_LEAD, track.get("strip")):
             continue
-        would = share + _db(_above(sound.make(events, RATE, sound.values()), RATE), own)
-        if would >= floor + CARD_ROOM_DB:
-            out.append({"sound": name, "share_db": round(would, 1)})
-    return sorted(out, key=lambda c: ((known[c["sound"]].licence == "own synth") != made, c["sound"] not in suiting, -c["share_db"]))
+        got = lies_over(sound.make(events, RATE, sound.values()))
+        if got is None:
+            continue
+        out.append({"sound": name, "share_db": round(share + got - own, 1)})
+    pick = _made_pick(score, material)[0] if material is not None else None
+    return sorted(out, key=lambda c: ((known[c["sound"]].licence == "own synth") != made, c["sound"] != pick,
+                                      c["sound"] not in suiting, -c["share_db"]))
+
+
+def _picked(score: dict, material) -> tuple[dict, object]:
+    """``(tone_sets.choose, its card)`` for this song and style: which made lead and pad this song gets, so that two songs
+    do not get the same ones; ``({}, None)`` where it cannot be asked."""
+    try:
+        card = tone_sets.card(material)
+        return tone_sets.choose(score.get("style"), card), card
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return {}, None
+
+
+def _made_pick(score: dict, material) -> tuple[str | None, object]:
+    """The chooser's lead, where it is a made sound: recordings keep ``instrument_fit``'s order."""
+    got, card = _picked(score, material)
+    sound = sound_registry.sounds().get(got.get("lead") or "")
+    return (sound.name, card) if sound is not None and sound.licence == "own synth" and sound.ready() else (None, card)
 
 
 def _stands_alone(score: dict) -> bool:
@@ -212,13 +242,18 @@ def _partners(score: dict, lead: list[dict], drop: dict, material) -> list[dict]
             choices = doubling.made(score.get("style"), _notes(score, lead, plays, material))
         except (AttributeError, KeyError, ValueError):       # nothing readable to play
             choices = []
+        pick, card = _made_pick(score, material)
+        if pick and choices:
+            sound = known[pick]
+            octave = instrument_fit.octave_for(card.low, card.high, sound.low, sound.high) if card.low is not None else None
+            choices = [{"sound": pick, "values": {}, "octave": octave or 0}, *(c for c in choices if c["sound"] != pick)]
         made = [track(c["sound"], c["values"], [doubling.raised(p, c["octave"]) for p in plays])
                 for c in choices if c["sound"] not in used]
     all_made = all("sound" in t and getattr(known.get(t["sound"]), "licence", None) == "own synth" for t in lead)
     return made + real if all_made else real + made
 
 
-def _band_layers(score: dict, take: dict, drop: dict) -> list[dict]:
+def _band_layers(score: dict, take: dict, drop: dict, pad: str | None = None) -> list[dict]:
     """The take's upper band and the pad under it (``doubling.band``) for the takes that start in this drop; [] for none."""
     first, end = drop["from"], drop["to"]
     plays = []
@@ -232,7 +267,8 @@ def _band_layers(score: dict, take: dict, drop: dict) -> list[dict]:
         return []
     alone = score | {"tracks": [take | {"play": plays}]}
     out, called = [], str(drop.get("name") or first)
-    for layer in doubling.band(alone, take["name"])["tracks"][1:]:
+    pad = pad if pad in sound_registry.sounds() and sound_registry.sounds()[pad].ready() else doubling.PAD
+    for layer in doubling.band(alone, take["name"], pad=pad)["tracks"][1:]:
         if "notes" in (layer["play"][0] if layer["play"] else {}):                    # the pad: inside the drop only
             layer["play"] = [p | {"to": min(p["to"], end)} for p in layer["play"] if first <= p["from"] < end]
         out.append(layer | {"name": f"{layer['name']} {called}"})
@@ -310,7 +346,7 @@ def lead_level(score: dict, parts: dict, rate: int, drop: dict, material=None, *
         return answer | {"say": f"{name}: the singer leads: left alone."}
     low, high = standards.standard("lead_over_drums")["low"], standards.standard("lead_over_drums")["high"]
     if share > high + 0.05 and not _stands_alone(score):           # the drums are the energy: the lead comes down
-        down = round(min(share - WANT_DB, LOWER_MOST_DB), 1)
+        down = round(min(share - (high - MARGIN_DB), LOWER_MOST_DB), 1)
         answer["moves"] = [{"step": "level", "track": n, "level_db": -down} for n in groups["lead"]]
         answer["after_db"] = round(share - down, 1)
         answer["steps"] = [{"step": "level", "share_db": answer["after_db"]}]
@@ -380,7 +416,7 @@ def lead_level(score: dict, parts: dict, rate: int, drop: dict, material=None, *
 
     def band_double() -> bool:                              # 2: the take's own upper band, and a pad under it
         take = max(takes, key=lambda n: _above(lead[n], rate))
-        added = _band_layers(score, tracks[take], drop)
+        added = _band_layers(score, tracks[take], drop, _picked(score, material)[0].get("pad"))
         if not added:
             return False
         before = now
@@ -433,8 +469,12 @@ def lead_level(score: dict, parts: dict, rate: int, drop: dict, material=None, *
     def swap() -> None:                                     # the next card that would reach it
         nonlocal now
         main = max(lead, key=lambda n: _above(lead[n], rate))
-        found = cards(score, tracks[main], drop, material, now) if material is not None and "sound" in tracks[main] else []
+        every = cards(score, tracks[main], drop, material, now) if material is not None and "sound" in tracks[main] else []
+        found = [c for c in every if c["share_db"] >= low + CARD_ROOM_DB]
         if not found:
+            best = max(every, key=lambda c: c["share_db"], default=None)
+            said.append("no other sound would reach it on these notes"
+                        + (f" (the nearest, {best['sound']}, about {best['share_db']:+.1f} dB)" if best else ""))
             return
         answer["cards"] = found[:4]
         answer["moves"].append({"step": "sound", "track": main, "sound": found[0]["sound"]})

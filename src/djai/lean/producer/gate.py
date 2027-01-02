@@ -28,9 +28,13 @@ from . import devices_room, kick_choice, passage, render_loud, standards, style_
 
 RATE = 44100
 PASS, FAULT, MISSING, REMARK = "pass", "fault", "not measured", "remark"
-SUB_HZ = (35.0, 62.0)
+# The low end between the kicks: every note the bass tool may play, E1 to Eb2 (41 to 78 Hz). It was 35 to 62, and a song in D was called
+# thin for its key. The wider band only counts more energy, so no recording that passed the narrow one fails it.
+SUB_HZ = (35.0, 80.0)
 # ours unless a line says otherwise
-BASS_DB, BASS_SHARE = -12.0, 0.25           # under the whole between the kicks (releases 9 to 10 dB); blocks allowed far under it
+# Measured on releases, n = 7 and 1 refused (the lead's run, 2 January 2027, 35 to 80 Hz): the releases' middle of the beat reads -1.6 to
+# -10.6 dB, and thin blocks are at most 25 % (one release stands exactly there); the refused remix read -4.2 with 38 % thin.
+BASS_DB, BASS_SHARE = -12.0, 0.25           # under the whole between the kicks; blocks allowed far under it
 SUNG_BASS_DB = -20.0                        # where no beat plays, as the checks: a released singer part holds -14 to -19
 RETURN_DB = 3.0                             # the drop's low end over the bars before it
 KICK_HZ = kick_choice.LIMITS_HZ             # where released kicks lie (the one rule of the kick chooser and the checks)
@@ -39,7 +43,7 @@ OVER_BUILD_DB = 1.5                         # a drop stands this far over what l
 # The 18 drops of the seven released remixes read this way (the lead's run, 2 January 2027): the drop from 6 dB over to 1 dB under its
 # last four bars, median 3 over, 8 of them under 3; inside, 17 builds fall 4 dB or less and one 9.
 BUILD_UNDER_DB = standards.standard("drop_over_build")["low"]     # what the tools aim at: the drop this far over its build
-DROP_FAULT_DB = 1.0        # ours, refused: a drop that stands less than this over its build (between the two, a remark)
+DROP_FAULT_DB = 1.0        # ours, refused: a drop that stands less than this over its build; measured on releases, 17 of 18 pass
 BUILD_SAG_DB, BUILD_SAG_REMARK_DB = 10.0, 4.5         # a fall of level inside a build: refused past the first, a remark past the second
 HOLE_BARS = int(style_rules.HOLE_MOST)          # the bar or so before a drop that may be a hole: no fall, no sudden stop
 LOWS_OUT_DB = standards.standard("bass_out")["low"]   # the bass is out where a bar holds this much less under 120 Hz than the drop
@@ -162,7 +166,8 @@ class Song:
         return int(((self.kicks >= a - 0.07) & (self.kicks < b - 0.07)).sum()) >= 2      # half time and dembow are beats too
 
     def between(self, a: float, b: float) -> float | None:
-        """dB of 35 to 62 Hz under the whole in the gaps after the kicks, as the bass line tool reads it; without kicks, whole."""
+        """dB of ``SUB_HZ`` in the gaps after the kicks against those gaps; without kicks, the whole stretch. The limits below were read on
+        releases this way, from a third of a beat: the tool and the checks read from half a beat against the whole (``bass_line.gap_db``)."""
         start, end = self.t0 + a * self.bar, min(self.t0 + b * self.bar, len(self.mono) / RATE)
         here = [t for t in self.kicks if start - 1e-6 <= t < end]
         spans = [(k + self.beat / 3, min(after, k + self.beat / 3 + 2 * self.beat)) for k, after in zip(here, [*here[1:], end])]
@@ -282,8 +287,30 @@ def running_bass(song: Song) -> Rule:
     usual = float(np.median(middle))
     thin = [a for a, over in rows if over < -3]
     bad = usual < BASS_DB or len(thin) > BASS_SHARE * len(rows)
-    return Rule("running_bass", f"{usual:.0f} dB, {len(thin)} of {len(rows)} blocks thin", allowed, FAULT if bad else PASS,
-                "35 to 62 Hz between the kicks against the whole" + (f"; thin from {', '.join(f'{song.t0 + a * song.bar:.0f} s' for a in thin[:6])}" if bad and thin else ""))
+    return Rule("running_bass", f"{usual:.0f} dB, {len(thin)} of {len(rows)} blocks thin; by the bass tool's reading {_tool_reading(song, rows)}", allowed,
+                FAULT if bad else PASS, f"{SUB_HZ[0]:g} to {SUB_HZ[1]:g} Hz between the kicks against the whole" + (
+                    f"; thin in bars {_stretches(thin)}, where the beat or the singer plays: put the bass there" if bad and thin else ""))
+
+
+def _stretches(blocks: list[int]) -> str:
+    """Four-bar blocks (first bar from 0) as runs of bars counted from 1: "13-40, 69-88"."""
+    runs: list[list[int]] = []
+    for a in blocks:
+        if runs and a <= runs[-1][1]:
+            runs[-1][1] = a + 4
+        else:
+            runs.append([a, a + 4])
+    return ", ".join(f"{a + 1}-{b}" for a, b in runs)
+
+
+def _tool_reading(song: Song, rows: list) -> str:
+    """The same blocks read by ``bass_line.gap_db`` (from half a beat after a kick, against the whole stretch). Told, not judged: the
+    limits above were read on releases with the other reading, and they are to be read again with this one."""
+    from . import bass_line          # deferred: it reads this module
+
+    got = [v for a, _ in rows if (v := bass_line.gap_db(song.mono, RATE, song.beat, list(song.kicks), song.t0 + a * song.bar,
+                                                          min(song.t0 + (a + 4) * song.bar, len(song.mono) / RATE))) is not None]
+    return f"{np.median(got):.0f} dB, {sum(v < BASS_DB - 3 for v in got)} of {len(got)} under {BASS_DB - 3:g}" if got else "none"
 
 
 def drop_lows(song: Song, drops: list) -> Rule:
@@ -351,7 +378,7 @@ def build_verdict(under: list[float], ours: bool, sags: list = ()) -> str:
 
 
 def build(song: Song, drops: list, ours: bool = False) -> Rule:
-    allowed = (f"ours: refused where the drop stands under {DROP_FAULT_DB:g} dB over the four bars before it, a remark under {BUILD_UNDER_DB:g}. The 18 released "
+    allowed = (f"ours: refused where the drop stands under {DROP_FAULT_DB:g} dB over the four bars before it (17 of 18 released drops pass), a remark under {BUILD_UNDER_DB:g}. The 18 released "
                "drops read this way stand 6 dB over to 1 dB under them, median 3 over; bass out 2 to 30 bars before every one")
     told, under, sags = [], [], []
     for i, (d, _) in enumerate(drops):

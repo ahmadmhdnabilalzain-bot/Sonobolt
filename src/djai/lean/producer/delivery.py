@@ -43,12 +43,21 @@ from .score import SINGER_MOST                   # semitones the singer may be m
 
 BEAT_MS, BEAT_HITS = 5.0, 8
 NOTE_SEMITONES, NOTE_SHARE = 0.5, 0.85
+RING_S = 1.0                                       # a plucked string is still heard this long over the notes after it
 TEMPO_SHARE = 0.01
 WINDOW = (8, 16)                                 # bars of the chorus
 CLIP_DBFS, PEAK_DBFS, FADE_S = -18.0, -1.0, 0.005
 VOICE_PARTS = ("voice", "lead", "backing")
 DRUM_ROLES = ("kick", "snare", "hats", "percussion")
 REAL_FAMILIES = ("zither", "strings", "mallet", "wind", "reed", "organ", "guitar", "piano", "lute", "fiddle", "brass", "epiano")
+INSTRUMENT_WORDS = (                               # what a sound of those families is called; the first start that fits
+    ("guitar.electric", "an electric guitar"), ("guitar.nylon", "a nylon-string guitar"), ("guitar.steel", "a steel-string guitar"),
+    ("guitar", "a guitar"), ("epiano", "an electric piano"), ("piano", "a piano"), ("organ.accordion", "an accordion"),
+    ("organ", "an organ"), ("strings.violin", "a violin"), ("strings", "strings"), ("brass", "brass"), ("fiddle.erhu", "an erhu"),
+    ("fiddle", "a fiddle"), ("lute.sitar", "a sitar"), ("lute", "a lute"), ("mallet.balafon", "a balafon"),
+    ("mallet.kalimba", "a kalimba"), ("mallet.made_kalimba", "a kalimba"), ("mallet.vibes", "a vibraphone"),
+    ("mallet", "a marimba"), ("reed.oboe", "an oboe"), ("reed.sax", "a saxophone"), ("reed.chanter", "a bagpipe chanter"),
+    ("wind.bamboo", "a bamboo flute"), ("wind", "a flute"), ("zither.qanun", "a qanun"), ("zither", "a zither"))
 MELODY_BARS = 8
 LENGTH_S = 0.25                                  # how far a version's length may be from what its bars say
 NOTES_IN_KEY, TUNING_CENTS = 0.85, 25            # share of the new notes' time inside the singer's key; how far their tuning may be
@@ -94,6 +103,16 @@ def versions(score: dict, material, *, report: dict | None = None, mix: np.ndarr
         out["instrumental"] = render_versions.stem(score, material, "instrumental", full)
         out["a_cappella"] = render_versions.stem(score, material, "voice", full)
     return out
+
+
+def words_kept(score: dict, material) -> int | None:
+    """Per cent of the singer's words the remix keeps, by the voice's own count (``voice_plan.share``, the one count there
+    is); None when no sung line was read in the song."""
+    from . import voice_plan
+
+    if not voice_plan.song_lines(material.song):
+        return None
+    return round(100 * voice_plan.share(material.song, [(t["a"], t["b"]) for t in _voice_takes(score)]))
 
 
 class _Cut(Mapping):
@@ -409,21 +428,36 @@ def placing(rendered_voice: np.ndarray, window: dict, score: dict, material) -> 
     return 1000.0 * (int(np.argmax(cross)) - reach) / rate
 
 
-def notes_heard(audio: np.ndarray, rate: int, notes: list, start: int, pitch_track) -> tuple[int, int, int]:
+def notes_heard(audio: np.ndarray, rate: int, notes: list, start: int, pitch_track, struck: bool = False) -> tuple[int, int, int]:
     """``(right, heard, written)``: of the notes written for the instrument, how many a pitch could be read in, and how many of
-    those are the written one (octaves aside). ``start``: the frame of the remix where ``audio`` begins."""
+    those are the written one (octaves aside). ``start``: the frame of the remix where ``audio`` begins. ``struck``: the sound
+    is struck or plucked (its card), so a reading that is the pitch of a note struck just before, not the written one, is
+    that string still ringing: nothing was read of the note. A held sound has no such excuse."""
     midi, _, step = pitch_track(audio, rate)
     spans = [((n.start - start) / rate, (n.start - start) / rate + n.length, n.pitch) for n in notes]
     alone = [(a, b, p) for i, (a, b, p) in enumerate(spans)
              if 0 <= a < len(audio) / rate and not any(j != i and c < b - 0.02 and d > a + 0.02 for j, (c, d, _) in enumerate(spans))]
     right = heard = 0
+    def same(x: float, y: float) -> bool:
+        return abs((x - y + 6) % 12 - 6) <= NOTE_SEMITONES
+
     for a, b, pitch in alone:
         inside = midi[int((a + 0.02) / step):max(int((b - 0.01) / step), int((a + 0.02) / step) + 1)]
         inside = inside[np.isfinite(inside)]
-        if len(inside) >= 3:
-            heard += 1
-            right += abs((float(np.median(inside)) - pitch + 6) % 12 - 6) <= NOTE_SEMITONES
+        if len(inside) < 3:
+            continue
+        read = float(np.median(inside))
+        if struck and not same(read, pitch) and any(c < a and d > a - RING_S and same(read, before) for c, d, before in spans):
+            continue
+        heard += 1
+        right += same(read, pitch)
     return right, heard, len(alone)
+
+
+def notes_pass(right: int, heard: int, written: int) -> bool:
+    """The line is the one written: at least half of the notes that stand alone were really read (else it is not known),
+    and of those read ``NOTE_SHARE`` are right."""
+    return bool(written) and heard * 2 >= written and right >= NOTE_SHARE * heard
 
 
 @lru_cache(maxsize=1)
@@ -629,7 +663,8 @@ def picture(panels: list[tuple[str, np.ndarray, float, list, float]]) -> str:
         line = "".join(f'<polyline points="{" ".join(r)}" fill="none" stroke="var(--acc)" stroke-width="2"/>' for r in [*runs, run] if len(r) > 1)
         out.append(f'<figure style="margin:8px 0"><figcaption>{title}</figcaption><svg viewBox="0 0 {width} {height}" role="img" aria-label="{title}" '
                    f'style="width:100%;height:auto">{grid}{blocks}{line}</svg></figure>')
-    return "".join(out) + '<div class="mut">Grey bars: the notes. Red line: the pitch heard. A thin upright line starts a bar.</div>'
+    bars_said = "Grey bars: the notes. " if any(panel[3] for panel in panels) else ""
+    return "".join(out) + f'<div class="mut">{bars_said}Red line: the pitch heard. A thin upright line starts a bar.</div>'
 
 
 # --------------------------------------------------------------------------- the delivery
@@ -655,7 +690,9 @@ def _mp3(x: np.ndarray, rate: int, path: Path, kbps: int = 192) -> None:
 def _instrument(track: dict) -> str:
     """What plays, in the owner's words: a real instrument's name, else only that it is a new one."""
     family, _, what = str(track.get("sound", "")).partition(".")
-    return f"a {what.replace('_', ' ')}" if family in REAL_FAMILIES and what else "a new instrument"
+    if family not in REAL_FAMILIES:
+        return "a new instrument"
+    return next((words for start, words in INSTRUMENT_WORDS if f"{family}.{what}".startswith(start)), "a new instrument")
 
 
 def _plain_melody(recorded: bool, tune, track: dict, singers_too: bool) -> str:
@@ -786,9 +823,11 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
     if recorded:
         check("notes", True, "the drop's melody is the song's own recording: there are no new notes to check")
     else:
-        right, heard, written = notes_heard(tune_after, rate, notes, clock.frame(first), studio.pitch_track)
-        check("notes", written and heard * 2 >= written and right >= NOTE_SHARE * heard,
-              f"the new instrument ({new_track['sound']}): {right} of {heard} notes heard as written, {written} written alone")
+        card = studio.sounds().get(new_track["sound"])
+        right, heard, written = notes_heard(tune_after, rate, notes, clock.frame(first), studio.pitch_track, bool(card and card.struck))
+        check("notes", notes_pass(right, heard, written), f"the new instrument ({new_track['sound']}): " + (
+            f"{right} of {heard} notes heard as written, {written} written alone" if heard * 2 >= written else
+            f"not known: only {heard} of the {written} notes that stand alone could be read"))
 
     # ---- the singer's key: a take is moved only by its own ``pitch``; the song's tune on a new instrument follows the score's key
     takes = _voice_takes(score)
@@ -932,9 +971,17 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
     song_beat = 60.0 / material.bpm
     written = [] if recorded else [((b - 1) * 4 * song_beat + (st - 1) / 4 * song_beat, (b - 1) * 4 * song_beat + (st - 1 + ln) / 4 * song_beat, p)
                for b, st, ln, p, _ in studio.tune_rows(tune)]
-    panels = [("The singer in the chorus", *studio.pitch_track(before["voice"], rate)[0::2], [], window["b"] - window["a"]),
-              ("Melody before: " + ("the singer" if part == "voice" else "the song's instrument"), *studio.pitch_track(tune_before, rate)[0::2], written, long),
-              ("Melody after: " + ("the song's own recording" if recorded else "the new instrument"), *studio.pitch_track(tune_after, rate)[0::2], spans[0], long)]
+    panels = [("The singer in the chorus", *studio.pitch_track(before["voice"], rate)[0::2], [], window["b"] - window["a"])]
+    if recorded:                                             # one recording before and after: drawn once
+        panels.append(("Melody, before and after: the same recording", *studio.pitch_track(tune_before, rate)[0::2], [], long))
+    else:
+        panels += [("Melody before: " + ("the singer" if part == "voice" else "the song's instrument"), *studio.pitch_track(tune_before, rate)[0::2], written, long),
+                   ("Melody after: the new instrument", *studio.pitch_track(tune_after, rate)[0::2], spans[0], long)]
+    kept = words_kept(score, material)
+    read = {c["name"] for c in checks if c["ok"]}
+    measured = {name for name, there in (
+        ("singer", "beat" in read), ("clicks", "clicks" in read), ("tempo", {"tempo of the original", "tempo of the remix"} <= read),
+        ("key", not maqam and not keys["remix"].get("unsure") and {"key of the original", "key of the remix"} <= read)) if there}
     notes_files = {"Melody notes": midis["4_melody"]}
     if (work / "4_singer_line.mid").is_file():
         notes_files["The singer's melody notes"] = (work / "4_singer_line.mid").read_bytes()
@@ -945,9 +992,10 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
                            keys={"original": (keys["original"]["key_claimed"], float(material.bpm), False),
                                  "remix": (keys["remix"]["key_claimed"], bpm, bool(keys["remix"].get("unsure")))},
                            melody=_plain_melody(recorded, tune, new_track, "The singer's melody notes" in notes_files),
-                           places=places(score), singer_words=singer_words, sides=_sides(recorded, part, new_track))
+                           places=places(score), singer_words=singer_words, sides=_sides(recorded, part, new_track),
+                           words_kept=kept, measured=measured)
     (work / "delivery.json").write_text(json.dumps({"song": str(material.song.no), "melody": name, "chorus": window, "keys": keys, "checks": checks, "page": page,
-                                            "singer_bars": pieces, "melody_bars": [m_first, m_last],
+                                            "singer_bars": pieces, "melody_bars": [m_first, m_last], "words_kept": kept,
                                             "render_handed_on": handed is not None}, indent=1),
                                         encoding="utf-8")
     shutil.rmtree(folder, ignore_errors=True)

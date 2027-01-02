@@ -52,15 +52,17 @@ def pick(build, judge, kinds: list, from_bars: tuple, not_like: list | None = No
 
 
 def faults(text: str) -> list[str]:
-    """Of what the checks' line said, what refuses a build: not what it only holds worth a look (the level and the low end,
-    which released builds lose too; the level is judged here, inside the build)."""
+    """Of what the checks' line said, what refuses a build: not what it only holds worth a look (the low end, and a fall of
+    level that a released build has too)."""
     body = text.split(" Read from")[0].split(" Measured")[0].rstrip(".")
-    return [x for x in body.split("; ") if x and "lows" not in x]
+    return [x for x in body.split("; ") if x and "lows" not in x and "falls so far)" not in x]
 
 
 def written(score: dict, built: dict) -> dict:
-    """The trial with the build section's "why" as the producer is told to write it."""
-    return {**score, "sections": [{**s, "why": built["section_why"]} if s["kind"] == "build" else s for s in score["sections"]]}
+    """The trial with the build section's "why" as the producer is told to write it, and a "why" of its own: the style is the
+    producer's choice, and weighing it plans every style's form on the song, minutes a trial."""
+    return {**score, "why": "a trial of one build: its style is not chosen here",
+            "sections": [{**s, "why": built["section_why"]} if s["kind"] == "build" else s for s in score["sections"]]}
 
 
 def ruled(faults_: list, start: float, drop: float) -> list[str]:

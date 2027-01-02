@@ -72,7 +72,7 @@ def test_enough_variants_of_every_layer():
     assert len([p for p in loops if p.role == "snare"]) >= 4
     assert len([p for p in loops if p.role == "hats"]) >= 4
     assert len([p for p in loops if p.name.startswith("shaker")]) >= 4
-    assert len([p for p in loops if p.sound == "perc" and "shaker" not in p.want and p.name != "tambourine"]) >= 4
+    assert len([p for p in loops if p.sound.startswith("perc.")]) >= 4                  # hand drums besides the shakers
     assert len([p for p in STYLE.drums if p.fill and "timbale" in p.name]) >= 4
 
 
@@ -139,3 +139,23 @@ def test_the_draft_takes_a_fast_song_to_moombahton():
 
     assert draft.variant_for(124) == ("moombahton", 112.0)
     assert draft.variant_for(94)[0] == "pop"
+
+
+def test_the_song_chooses_and_chooses_the_same_each_time():
+    from types import SimpleNamespace
+
+    from djai.lean.producer import reggaeton_draft as draft
+
+    def song(bpm, key, chords, steps):
+        tune = {"bars": 1, "notes": [[1, step, 1, "A4", 0.8] for step in range(1, steps + 1)]}
+        return SimpleNamespace(bpm=bpm, bars=96, key=key, cents=0, chords=[[i + 1, c] for i, c in enumerate(chords)],
+                               parts=["drums"], tunes={"riff": tune})          # no audio: the number made from the song decides
+
+    style = styles.style("reggaeton", "moombahton")
+    songs = [song(124, "G minor", ["Gm", "Eb"], 3), song(122, "D minor", ["Dm", "Bb"], 9), song(118, "A minor", ["Am", "F"], 4),
+             song(126, "C major", ["C", "G"], 4), *(song(120 + i, "E minor", ["Em", "C"], 4) for i in range(6))]
+    got = [draft.song_choice(m, style) for m in songs]
+    assert draft.song_choice(songs[0], style) == got[0]
+    for one in ("shaker", "hand drums", "lead", "chords", "loud snare"):
+        assert len({str(g[one]) for g in got}) > 1, one
+    assert got[1]["bass"] == "halves" and got[0]["bass"] == "tresillo"        # a busy hook gets the sparser bass

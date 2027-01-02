@@ -153,12 +153,13 @@ loader checks that they are enough. Each variant's tempo, swing, loudness, bass 
 its `[variants.<name>]` table.
 
 ## Loudness
-| variant | target (LUFS) | what it rests on |
+No variant asks more than -9 LUFS for the loudest 8 bars: that is the studio's one aim, for every style. `deep` asks less.
+| variant | target (LUFS) | what releases are quoted at |
 |---|---|---|
 | `piano` | -9 | house releases, median -9.2, middle half -10.4 to -8.3 (33 tracks) |
-| `tech` | -8.5 | tech house, median -8.9, middle half -10 to -7.9 (52 tracks) |
+| `tech` | -9 | tech house, median -8.9, middle half -10 to -7.9 (52 tracks) |
 | `deep` | -10 | deep house, median -10.3, middle half -10.9 to -9.3 (41 tracks) |
-| `slap` | -8 | no figure found for the style; the loud end of the above and of "club masters -6 to -9" (ours) |
+| `slap` | -9 | no figure found for the style; "club masters -6 to -9" |
 
 The medians are [Mixgraph's table](https://www.mixgraph.io/tools/lufs-meter), which does not say how its releases were
 chosen. "Club -6 to -9" is [Mastering The Mix](https://www.masteringthemix.com/blogs/learn/song-mastering-for-cd-club-play-and-streaming).

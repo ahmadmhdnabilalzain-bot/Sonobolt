@@ -140,7 +140,7 @@ def test_the_shift_of_a_rendered_syllable_is_read_to_a_millisecond():
     source = np.zeros((44100, 2), np.float32)
     source[8820:17640] = (rng.standard_normal((8820, 1)) * np.linspace(1, 0.1, 8820)[:, None]).astype(np.float32)
     late = np.concatenate((np.zeros((882, 2), np.float32), source))
-    assert abs(voice_plan._shift(source, source, 8820, 1.0)) <= 45 and abs(voice_plan._shift(source, late, 8820, 1.0) - 882) <= 45
+    assert abs(voice.shift(source, source, 8820, 1.0)) <= 45 and abs(voice.shift(source, late, 8820, 1.0) - 882) <= 45
     slower = np.repeat(source, 2, axis=0)
-    assert abs(voice_plan._shift(source, slower, 8820, 2.0)) <= 90
+    assert abs(voice.shift(source, slower, 8820, 2.0)) <= 90
 
