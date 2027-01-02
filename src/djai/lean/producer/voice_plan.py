@@ -50,7 +50,6 @@ EDGE_BARS = 0.5                  # of the pause on either side that goes with a 
 RADIO_S = 240                    # the longest a radio cut may last
 MOST = 0.82                      # of the sung time in a radio cut: over this, the room is worth more to the build
 SPREAD_DB, UP_DB = 3.0, 6.0      # between the lines of a section, and the most a line is turned up
-MOVE_S = 0.013                   # the most a stretched take is set back
 ALIKE = 0.55                     # of the moments either sings, both on the same pitch
 FAST, SLOW = 0.15, 0.15          # a voice this much off its own speed is still sung whole
 DEFAULT_FORM = (("intro", 8), ("verse", 0), ("build", 8), ("drop", 16), ("verse", 0), ("build", 8), ("drop", 16), ("outro", 8))
@@ -621,24 +620,6 @@ def _first(song, a: float, b: float) -> int | None:
     return None if onset is None else int(onset - at)
 
 
-def _set_back(song, takes: list[dict], bpm: float) -> list[dict]:
-    """A take whose stretch moved its first syllable is put back by what it moved, measured on the stretched audio. At most
-    ``MOVE_S``: a take stays within the sixteenths the score holds it to."""
-    for take in takes:
-        a, b = take["take"]
-        stretch = take.get("stretch", 1)
-        factor = stretch * song.bpm / bpm
-        first = _first(song, a, b)
-        if first is None or abs(factor - 1) < 1e-3:
-            continue
-        moved = _shift(voice._kept(song, "voice")[0][int(round(song.at(a))):int(round(song.at(b)))],
-                       voice.take(song, "voice", a, b, bpm, stretch), first, factor)
-        if moved is not None and abs(moved) >= 0.006 * voice.RATE:
-            by = float(np.clip(moved / voice.RATE, -MOVE_S, MOVE_S))
-            take["at"] = round(max(take["at"] - by * bpm / 240, 1), 4)
-    return takes
-
-
 def fragments(material, plan: dict, style: str = "house", weak: set | None = None) -> dict:
     """The plan as ``{"sections", "chops", "tracks"}`` that go into a score (the song's own sound only), the voice track with
     the singer's chain of ``style``."""
@@ -674,31 +655,11 @@ def fragments(material, plan: dict, style: str = "house", weak: set | None = Non
                 else:
                     tracks.append({**track, "name": names[track["sound"][5:]], "sound": f"chop.{names[track['sound'][5:]]}"})
     takes = _level_takes(song, [takes[a:b] for a, b in zip(groups, [*groups[1:], len(takes)])], list(lines.values()), style, weak)
-    takes = _set_back(song, takes, plan["bpm"]) if "bpm" in plan else takes
     if takes:
         chain = voice_chain.singer(style)
         tracks.insert(0, {"name": "voice", "part": "voice", "strip": chain["strip"], "sends": chain["sends"],
                           "play": sorted(takes, key=lambda p: p["at"])})
     return {"sections": sections, "chops": chops, "tracks": tracks}
-
-
-def _shift(source: np.ndarray, played: np.ndarray, at: float, factor: float, reach_s: float = 0.1) -> float | None:
-    """Frames by which ``played`` is late around the syllable at frame ``at`` of ``source``, whose time runs ``factor``
-    times as long in ``played``: the best match of the two loudness shapes (1 ms steps); None where either is silent."""
-    step = voice._s(0.001)
-    a, b = max(int(at) - voice._s(0.1), 0), min(int(at) + voice._s(0.7), len(source))
-    if b - a < 10 * step:
-        return None
-    want = voice._blocks(np.abs(source[a:b].mean(axis=1)), step)
-    n = int(round(len(want) * factor))
-    want = np.interp(np.arange(n) / factor, np.arange(len(want)), want)
-    first, reach = int(round(a * factor / step)), int(reach_s / 0.001)
-    got = voice._blocks(np.abs(played.mean(axis=1)), step)
-    got = np.pad(got, (reach, reach + n))[first:first + n + 2 * reach]
-    want = want - want.mean()
-    scores = [float(want @ (part - part.mean())) / (np.linalg.norm(part - part.mean()) + 1e-12)
-              for part in (got[k:k + n] for k in range(2 * reach + 1))]
-    return float((int(np.argmax(scores)) - reach) * step) if max(scores) > 0 else None
 
 
 def faults(material, plan: dict, bpm: float, style: str = "house") -> dict:
@@ -707,8 +668,8 @@ def faults(material, plan: dict, bpm: float, style: str = "house") -> dict:
     ``takes``        takes of the singer; ``clicks``: cuts with a click the remix's own check would refuse, ``worst_click`` its
                      spike (the limit is 28)
     ``breaths_cut``  ends of takes inside a breath; ``words_cut``: ends where the singer sings
-    ``placed_ms``    how far a take's first syllable lands from where the plan puts it: what the stretch moved it (the
-                     stretched take against the song, loudness shapes), what it was set back, and where it lies on the
+    ``placed_ms``    how far a take's first syllable lands from where the plan puts it: what the stretch leaves it moved
+                     (the take against the song, loudness shapes; ``voice.take`` puts it back) and where it lies on the
                      rendered track against that take; median and 90th percentile; ``late``: takes 10 ms or more off, as
                      ``(song bar, ms)``. Read before the compressors, which change the shape and not the place
     ``grid_ms``      median distance of that syllable's planned place from the nearest eighth: in the remix, and in the song
@@ -747,8 +708,8 @@ def faults(material, plan: dict, bpm: float, style: str = "house") -> dict:
         want = planned + (first - song.at(a)) * factor
         source = x[int(round(song.at(a))):int(round(song.at(b)))]
         plain = voice.take(song, "voice", a, b, bpm, stretch)
-        moved = _shift(source, plain, first - song.at(a), factor)
-        on_track = _shift(plain, sung[start:end], (first - song.at(a)) * factor, 1.0)
+        moved = voice.shift(source, plain, first - song.at(a), factor)
+        on_track = voice.shift(plain, sung[start:end], (first - song.at(a)) * factor, 1.0)
         if moved is None or on_track is None:
             continue
         off = start - planned + moved + on_track
