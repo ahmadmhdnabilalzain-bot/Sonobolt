@@ -229,8 +229,11 @@ and on song 66 the kick's 150 Hz high-pass in the last bar before the hole takes
 pulse now climbs from -10 to +7 dB, most of it early (it ended at 0). Deepest fall of a bar under the loudest before it,
 the hole bar left out, on the drafted remixes: song 66 build 73-85 5.1 to 2.4 dB, song 100 build 37-45 3.3 (with a
 straight climb to +7) to 2.5 dB; song 99's chord build reads 2.5, its toms 0.8, song 100's tease 1.8. Song 99's tease
-reads 3.3 where the singer pauses (the voice falls 10 dB, beat and bed stay within 1 dB) and is left so. Implemented
-and measured; nobody has heard it.
+reads 3.3 where the singer pauses (the voice falls 10 dB, beat and bed stay within 1 dB) and is left so.
+
+Redrafted with the final code (the draft itself, not one move changed in an old one), build by build: song 66 0.4, 2.8
+and 2.5 dB; song 99 0.8, 2.5 and 3.3; song 100 2.4 and 1.8. All eight were offered with no fault. Implemented and
+measured; nobody has heard it.
 
 ## Where it misses
 
