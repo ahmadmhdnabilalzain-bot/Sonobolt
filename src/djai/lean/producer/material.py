@@ -41,9 +41,9 @@ from ..booth import wordtimes
 from ..booth.song import BEATS
 from ..energy import to_rate
 from ..music import chords as ch
-from . import anchors, reading, score, tunes
+from . import anchors, reading, score, take_clean, tunes
 
-VERSION = 11                      # raise it when a reading changes: kept ones are made again
+VERSION = 12                      # raise it when a reading changes: kept ones are made again
 NAME = "producer.json"
 KINDS = {"intro": "intro", "verse": "verse", "prechorus": "pre", "chorus": "chorus", "bridge": "bridge",
          "instrumental": "break", "outro": "outro"}
@@ -54,6 +54,7 @@ PHRASE_MIN_S = 0.25              # a sound shorter than this is no phrase
 PHRASE_BARS = 4                  # a longer run of singing is cut at its widest breath
 BREATH_S = 0.1                   # a gap this long may be a breath
 NO_PITCH = 0.2                   # under this share of pitched sixteenths a phrase is spoken or shouted
+LOOK_MS = 15                     # a grid correction over this, made or not, is for a person to check
 SAME_LINE = 0.75                 # two lines this alike (difflib) are the same words coming back
 LEFT_DB = -20.0                  # a leftover louder than this against its part is said
 # degrees in cents over the tonic; the name is the nearest by the notes in use, and only as sure as the tonic
@@ -93,6 +94,7 @@ class Material:
     dips: list = field(default_factory=list)
     grid: dict = field(default_factory=dict)
     clean: list[str] = field(default_factory=list)
+    _drums: dict = field(default_factory=dict, init=False, repr=False, compare=False)   # old drums already measured, per take
     rate: int = 44100
 
     def facts(self) -> dict:
@@ -126,6 +128,27 @@ class Material:
         at = np.linspace(0, len(x) - 1, frames)
         return np.stack([np.interp(at, np.arange(len(x)), x[:, c]) for c in range(2)], 1).astype(np.float32)
 
+    def take_drums(self, part: str, a: float, b: float, highpass: float | None = None) -> dict:
+        """The song's old drums left in this take (``take_clean.measure``): ``state`` "ok", "unsure", "fault" or "not read"."""
+        key = (part, round(a, 3), round(b, 3), highpass)
+        if key not in self._drums:
+            self._drums[key] = take_clean.take_drums(self, part, a, b, highpass)
+        return self._drums[key]
+
+    def clean_take(self, part: str, a: float, b: float, highpass: float | None = None) -> tuple[float, float] | None:
+        """The song bars to take instead of ``a`` to ``b`` so the check does not refuse them; None where no repeat is clean."""
+        return take_clean.clean_take(self, part, a, b, highpass)
+
+    def _drums_said(self, part: str, a: float, b: float) -> str:
+        got = self.take_drums(part, a, b)
+        if got["state"] in ("ok", "not read"):
+            return ""
+        share = max(got["share"] or 0.0, got["quiet_share"] or 0.0)
+        said = f", OLD DRUMS {share:.0%} ({got['hits_per_bar']:g} hits a bar): "
+        if self.take_drums(part, a, b, take_clean.LOW_CUT)["state"] == "ok":           # what is left is the old kick
+            return said + f'clean with {{"kind": "eq", "highpass": {take_clean.LOW_CUT}}} on its track'
+        return said + ("do not take" if got["state"] == "fault" else "listen first")
+
     def kept(self, ranges: list) -> dict:
         """What a plan that uses these song bars ``[(from, to), ...]`` keeps of the lyrics: ``lines`` the share of the
         distinct lines (``by`` words or sound), ``bars`` the share of the distinct sung bars by sound, ``lost`` the lines."""
@@ -133,6 +156,28 @@ class Material:
         sung = {"lines": [{"places": [[a, a + 1] for a, g in self.bar_groups if g == group]}
                           for group in dict.fromkeys(g for _, g in self.bar_groups)]}
         return {"by": self.lyrics["by"], "lines": round(share, 3), "lost": lost, "bars": round(anchors.kept(sung, ranges)[0], 3)}
+
+    @property
+    def not_read(self) -> dict[str, str]:
+        """What could not be read, and why: ``{"words": ..., "sung": ...}``. What is named here is unknown, never empty."""
+        out = {}
+        if not self.words:
+            if section_file.words_of(self.folder) is None:
+                out["words"] = "no transcription in the song's folder"
+            elif self.phrases:
+                out["words"] = "the transcription heard none, though the voice sounds"
+        if self.phrases and "sung" not in self.tunes:
+            out["sung"] = "no returning line of the singer could be read"
+        return out
+
+    def words_between(self, a: float, b: float) -> str:
+        """The answer to "what is sung from bar ``a`` to bar ``b``": the words, or why there are none; never an empty list."""
+        if why := self.not_read.get("words"):
+            return f"words: not read ({why})"
+        if not self.words:
+            return "words: none, nobody sings in this song"
+        found = [[w["from"], w["to"], w["word"]] for w in self.words if a <= w["from"] < b]
+        return "words [from, to, word]: " + json.dumps(found, ensure_ascii=False) if found else "words: none sung in these bars"
 
     def text(self) -> str:
         """The song as the producer reads it."""
@@ -142,17 +187,23 @@ class Material:
                    f"{s['name']}: {s['kind']} {_bar(s['from'])}-{_bar(s['to'])} ({s['sure']}, {s['db']:g} dB)"
                    for s in self.sections) or "not known"),
                "", "CHORDS by bar (read from bass and melody, an estimate)", *self._chord_rows(),
-               "", "THE VOICE, phrase by phrase (bar places: 17.25 is beat 2 of bar 17)", *self._voice_rows()]
+               "", "THE VOICE, phrase by phrase (bar places: 17.25 is beat 2 of bar 17)", *self._unread_rows("words"),
+               *self._voice_rows()]
         again = self._come_back()
         if again:
             out += ["", "WORDS THAT COME BACK", *again]
         out += ["", "TUNES read from the song (pitch@step/length in sixteenths; pitch with cents over the song's tuning)"]
         out += tunes.said(self.tunes) or ["  none was read"]
+        out += self._unread_rows("sung")
         if self.voice_range:
             out.append(f"range of the voice: {self.voice_range[0]} to {self.voice_range[1]}")
         out += ["", *self._loop_rows(), "", *self._lyric_rows()]
         out += ["", "THE PARTS", *[f"  {line}" for line in self.clean]]
         return "\n".join(out)
+
+    def _unread_rows(self, what: str) -> list[str]:
+        why = self.not_read.get(what)
+        return [f"  {what}: not read ({why})"] if why else []
 
     def _fact_rows(self) -> list[str]:
         line, choice = self.beat_line, self.choice
@@ -163,8 +214,9 @@ class Material:
         sure = sum(b["sure"] == "sure" for b in self.bass["bars"])
         g = self.grid
         moved = (f"moved {g['shift_ms']:+.0f} ms onto the record's {g['by']} ({g['hits']} hits, half within {g['spread_ms']:g} ms)"
-                 if g.get("applied") else f"as the booth made it: {g.get('why', 'not checked')}"
+                 if g.get("applied") else f"grid not corrected, as the booth made it: {g.get('why', 'not checked')}"
                  + (f" ({g['hits']} {g['by']}, middle {g['shift_ms']:+.0f} ms)" if g.get("hits") else ""))
+        moved += f"; more than {LOOK_MS} ms: check it by hand" if abs(g.get("shift_ms") or 0) > LOOK_MS else ""
         out = ["FACTS OF THE SONG",
                f"  grid: {moved}",
                f"  beat line: {slips or 'no part slips 10 ms or more'}; off-beat sixteenths against the beat: {swing}",
@@ -172,11 +224,15 @@ class Material:
                "  energy dips: " + (", ".join(f"bars {d['from']} to {d['to']} ({d['db']:g} dB)" for d in self.dips) or "none"),
                f"  bass line: read at {self.bass['steps']} steps a bar, {sure} of {len(self.bass['bars'])} bars sure (never guess the others)",
                f"  build on, in this order ({choice['why']}):"]
+        played = (self.figure or {}).get("part")                   # whose take a figure's bars are; the rest are the singer's
         out += [f"    {k}. {x['what']}" + (f", song bars {_bar(x['bars'][0])} to {_bar(x['bars'][1])}" if "bars" in x else "") + f": {x['why']}"
+                + (self._drums_said(part, *x["bars"]) if "bars" in x and (part := played if x["what"] in ("riff", "recording", "part")
+                                                                          else "voice") in self.parts else "")
                 for k, x in enumerate(choice["order"], 1)]
         if loop := self.best_loop:
             nudge = f", place it with nudge_ms {loop['nudge_ms']:+.0f}" if loop.get("nudge_ms") else ""
             nudge += f"; its start is {loop['beat']}" if loop.get("beat") else ""
+            nudge += self._drums_said("voice", loop["bar"], loop["bar"] + loop["bars"]) if "voice" in self.parts else ""
             out.append(f"  best singer loop: bars {_bar(loop['bar'])} to {_bar(loop['bar'] + loop['bars'])}, {loop['state']} ({loop['why']}){nudge}")
         return out
 
@@ -188,7 +244,8 @@ class Material:
         out = [head, f"  {f['state']}: {f['bars']} bars on the {f['part']} part at song bars {', '.join(map(str, f['where']))} "
                f"({f['under_voice']} of them under singing); passes {f['alike']:.0%} alike, {f['agree']:.0%} agree on the notes; "
                f"range {f['range'][0]} to {f['range'][1]}",
-               f"  to take the recording itself: song bars {f['take'][0]} to {f['take'][1]} (voice there {f['take_voice']:.0%} of the time)",
+               f"  to take the recording itself: song bars {f['take'][0]} to {f['take'][1]} (voice there {f['take_voice']:.0%} of the time)"
+               + (self._drums_said(f["part"], *f["take"]) if f["part"] in self.parts else ""),
                f"  rhythm in sixteenths: {f['rhythm']}"]
         for bar in range(1, f["bars"] + 1):
             out.append(f"    bar {bar}: " + (" ".join(f"{n[3]}@{n[1]}/{n[2]}" for n in f["notes"] if n[0] == bar) or "-"))
@@ -206,7 +263,8 @@ class Material:
                 said = self._sung(a, b)
                 comes = f"comes {len(x['where'])} times (bars {', '.join(map(str, x['where']))})" if len(x["where"]) > 1 else "sung once"
                 strength = "faint (maybe a leftover of another part)" if x["strength"] < anchors.FAINT else f"strength {x['strength']:g}"
-                out.append(f"    from {_bar(a)}: {comes}, {edges}, {strength}{fit}, {x['state']}" + (f": {said}" if said else ""))
+                out.append(f"    from {_bar(a)}: {comes}, {edges}, {strength}{fit}, {x['state']}{self._drums_said('voice', a, b)}"
+                           + (f": {said}" if said else ""))
         return out
 
     def _lyric_rows(self) -> list[str]:

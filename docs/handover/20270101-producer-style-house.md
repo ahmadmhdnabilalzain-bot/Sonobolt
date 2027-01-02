@@ -47,10 +47,16 @@ bass runs through, and the arrangement `piano: the song's hook is the drop`.
   block is **not yet in `house.toml`**: four tests of the club builder take house to have no rules and have to change with it.
 
 ## Song 100 from the tools only
-`docs/proof/producer-house-s100/`: the same house form with no hand edit in the score, and the list of what the tools
-cannot do. 73 % of the lines; the gate's one fault is loudness (-11.6 LUFS); 6 check faults.
+`docs/proof/producer-house-s100/`: the same house form, one constant chosen by hand (a build's level), and the list of what
+the tools cannot do. 73 % of the lines; gate 0 faults (loudest 8 bars -9.0 LUFS); 2 check faults (`energy_curve`,
+`vocal_space`).
 
-## Width under the singer (song 99, not changed in the pushed score)
-Widening only the song's instruments and piano cannot give 0.80 with 1 dB or less lost in mono in every third octave:
-0.92 at -1.0 dB, 0.87 at -1.5, 0.82 at -2.5 (400 Hz). The score as pushed loses 2.8 dB at 12.8 kHz, from shaker and hat
-samples whose side is as loud as their middle up there.
+## Builds and width on song 99 (later)
+Two different builds from the build tool (bass out for all of the first, kept to the last two bars in the second; 6 and 4
+dB under their drops; 4.2 dB apart). Width held to the lead's mono rule (no third octave loses much over 1 dB; one build
+loses 1.8 dB at 8 kHz): the sung chorus is 0.94 left-right. Shaker and hats are narrowed in the score; their samples are as
+wide as they are loud at 12.8 kHz (`kit.house_shaker`, `kit.house_openhat`, `kit.house_hat`: for the hits builder).
+
+## Sound names and rules
+House names real sounds and carries the general `[rules]`; `tests/test_lean_producer_style_sounds.py` holds every style and
+example to existing sounds and lists the bare family names afro house, amapiano and reggaeton still use.

@@ -495,7 +495,7 @@ def _forms(data: dict) -> list[str]:
 
 def _bus_tables(data: dict) -> list[str]:
     """``[drum_bus]`` and its like: a ``strip`` in a score's notation, which the studio puts on that bus."""
-    out = [f"{key}: there is no such bus table, only {', '.join(BUS_TABLES)}" for key in data if key.endswith("_bus") and key not in BUS_TABLES]
+    out = []                                    # a bus table there is none of is refused with every other unread key
     for key in BUS_TABLES:
         if key not in data:
             continue
@@ -504,6 +504,64 @@ def _bus_tables(data: dict) -> list[str]:
             out.append(f"{key}: strip = [{{kind = ...}}, ...], and nothing else")
             continue
         out += [f"{key}: {wrong}" for wrong in devices.problems(table["strip"])]
+    return out
+
+
+# Every table and key a style file may hold. Each is read by the studio, by the choice of a style or by the text the
+# producer reads (a test holds that to the source); anything else is refused by name, so that no setting is silently ignored.
+# ``balance``, ``sends`` and ``width`` are keyed by role and ``rules`` and ``variants`` by their own lists, checked above.
+_PATTERN_CLIP = ("name", "energy", "bars", "notes", "words", "variant")
+HOLDS = {
+    "a style": (*_ASKED, "variants", "rules", "forms", *BUS_TABLES),
+    "tempo": OVERRIDES["tempo"],
+    "swing": OVERRIDES["swing"],
+    "fits": ("maqam", "swung", "words_a_second", "moods", "against", "energy", "sung_share", "hand_drums", "asked"),
+    "drums": ("role", "name", "sound", "want", "energy", "pattern", "fill", "variant"),
+    "bass": ("sound", "words", "patterns"),
+    "bass.patterns": _PATTERN_CLIP,
+    "chords": ("sound", "words", "every_bars", "maqam", "progressions", "patterns"),
+    "chords.patterns": _PATTERN_CLIP,
+    "hook": ("sounds", "octave", "words"),
+    "arrangements": ("name", "words", "sections", "extended", "form", "variant"),
+    "arrangements.sections": ("kind", "bars", "energy", "roles"),
+    "transitions": ("into", "fx", "bars", "words"),
+    "duck": ("depth_db", "beats"),                  # of each role
+    "master": ("lufs", "clip_db"),
+}
+
+
+def _unread(data: dict) -> list[str]:
+    """Every table and key of a style that nothing reads, named."""
+    out = []
+
+    def held(table, where: str, kind: str):
+        if isinstance(table, dict):
+            out.extend(f"{where}{key}: nothing reads it; {kind} holds {', '.join(HOLDS[kind])}" for key in table if key not in HOLDS[kind])
+
+    def rows(table, key: str) -> list:
+        got = table.get(key) if isinstance(table, dict) else None
+        return got if isinstance(got, list) else []
+
+    held(data, "", "a style")
+    for name in ("tempo", "swing", "fits", "bass", "chords", "hook", "master"):
+        held(data.get(name), f"{name}.", name)
+    for name in ("drums", "arrangements", "transitions"):
+        for row in rows(data, name):
+            held(row, f"{name}.", name)
+    for row in rows(data, "arrangements"):
+        for section in rows(row, "sections"):
+            held(section, "arrangements.sections.", "arrangements.sections")
+    for name in ("bass", "chords"):
+        for clip in rows(data.get(name), "patterns"):
+            held(clip, f"{name}.patterns.", f"{name}.patterns")
+    def roles(table) -> list:                       # a wrong shape is named by its own check
+        return list(table.items()) if isinstance(table, dict) else []
+
+    for role, d in roles(data.get("duck")):
+        held(d, f"duck.{role}.", "duck")
+    for name, over in roles(data.get("variants")):
+        for role, d in roles(over.get("duck") if isinstance(over, dict) else None):
+            held(d, f"variants.{name}.duck.{role}.", "duck")
     return out
 
 
@@ -518,7 +576,7 @@ def problems(toml: str | Path | dict) -> list[str]:
             out.append("words, known_by, kills and sources may not be empty")
         if isinstance(toml, str) and "\n" not in toml and Path(toml).stem != data["name"]:
             out.append(f"name is {data['name']!r}, the file {Path(toml).stem!r}")
-        out += _tempo(data) + _drums(data) + _clips(data, "bass") + _clips(data, "chords") + _arrangements(data) + _mix(data)
+        out += _tempo(data) + _drums(data) + _clips(data, "bass") + _clips(data, "chords") + _arrangements(data) + _mix(data) + _unread(data)
         return out or _rules(data) + _forms(data) + _variant_tables(data) + _bus_tables(data)
     except (OSError, tomllib.TOMLDecodeError) as exc:
         return [f"cannot be read: {exc}"]
@@ -921,7 +979,7 @@ def _form_for(s: Style, material, bpm: float, mood: list[str]) -> str:
         return liked[0]
     grown = []
     for name in liked:
-        made = forms.plan(name, material)
+        made = forms.plan(name, material, measure=False)
         longer = made["bars"] - forms.form(name).bars
         if (made["kept"] is None or made["kept"] >= forms.LINES_KEPT) and longer <= 16:
             return name

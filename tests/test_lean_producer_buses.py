@@ -7,7 +7,8 @@ from scipy.signal import butter, sosfiltfilt
 
 from djai.lean.producer import score as sc
 from djai.lean.producer import styles
-from djai.lean.producer.render import render
+from djai.lean.producer.render import _bus_moved, render
+from djai.lean.producer.render_parts import Clock
 from test_lean_producer_render import BPM, RATE, SONG, cache, quick, rms, sections, stand_in_sounds  # noqa: F401  (fixtures)
 
 BAR = 240 * RATE / BPM
@@ -56,9 +57,26 @@ def test_a_sweep_closes_the_bus_through_the_build_and_opens_it_again(quick, cach
     gone = [lows_under_the_rest(bars(swept.into, a, a + 1)) - lows_under_the_rest(bars(plain.into, a, a + 1)) for a in (4, 11, 12, 14)]
     # open before it, closing as the frequency climbs (about 200 Hz in bar 11, 1500 in bar 12), open again after it
     assert abs(gone[0]) < 0.5 and gone[1] < -10 and gone[2] < gone[1] - 10 and abs(gone[3]) < 0.5
-    step = np.abs(np.diff(bars(swept.into, 9, 15)[:, 0])).max()
-    # no click: the largest step is where the filter snaps open, 1.6 times the signal's own (the device's bound is 3)
-    assert step < 2 * np.abs(np.diff(bars(plain.into, 9, 15)[:, 0])).max()
+    usual = np.abs(np.diff(bars(plain.into, 9, 15)[:, 0])).max()
+    assert np.abs(np.diff(bars(swept.into, 9, 15)[:, 0])).max() < 1.5 * usual           # the sweep itself: 1.35 at most
+    back = int(12 * BAR)
+    assert np.abs(np.diff(swept.into[back - 2000:back + 2000, 0])).max() < 1.05 * usual  # no click where it jumps back
+
+
+@pytest.mark.parametrize("phase", [0.0, 0.25, 0.5, 0.75])            # where in the note's cycle the beat falls
+def test_the_lows_come_back_on_the_beat_without_a_thump(phase):
+    clock, n = Clock(128, RATE), Clock(128, RATE).frame(15)
+    beat = clock.frame(13)
+    note = 0.3 * np.sin(2 * np.pi * (55 * (np.arange(n) - beat) / RATE + phase))        # a held bass note
+    x = np.repeat(note[:, None], 2, axis=1).astype(np.float32)
+    y = _bus_moved({"highpass": [[9, 20], [13, 800, "slow"], [13, 20, "hold"]]}, x.copy(), np.arange(n), clock)
+    ms = lambda a, b: slice(beat + int(a * RATE / 1000), beat + int(b * RATE / 1000))    # noqa: E731
+    assert np.abs(y[ms(-200, -40)]).max() < 0.001                                       # gone until just before
+    assert np.array_equal(y[ms(5, 500)], x[ms(5, 500)])                                 # the untouched note, 5 ms after the beat
+    assert np.abs(y[ms(0, 5)] - x[ms(0, 5)]).max() < 0.05 * 0.3                         # and all but there on it
+    assert np.abs(np.diff(y[ms(-40, 60), 0])).max() < 1.05 * np.abs(np.diff(x[ms(-40, 60), 0])).max()
+    low = sosfiltfilt(butter(4, 35, "lowpass", fs=RATE, output="sos"), y[:, 0])
+    assert np.abs(low[ms(-50, 80)]).max() < 0.15 * 0.3              # a clean 25 ms fade-in of this note gives 0.10; a snap, 0.4
 
 
 def test_a_level_move_takes_the_sends_with_it_and_is_heard_as_written(quick, cache):
@@ -99,5 +117,5 @@ def test_a_style_file_may_hold_bus_tables_and_wrong_ones_are_named():
     assert styles.problems(text + table) == []
     for wrong, said in (('\n[drum_bus]\nstrip = [{kind = "squash"}]\n', "drum_bus:"), ('\n[music_bus]\nstrip = []\n', "music_bus:"),
                         ('\n[bass_bus]\nstrip = [{kind = "eq"}]\nlevel = 2\n', "bass_bus:"),
-                        ('\n[fx_bus]\nstrip = [{kind = "eq"}]\n', "no such bus table")):
+                        ('\n[fx_bus]\nstrip = [{kind = "eq"}]\n', "fx_bus: nothing reads it")):
         assert any(said in w for w in styles.problems(text + wrong)), wrong
