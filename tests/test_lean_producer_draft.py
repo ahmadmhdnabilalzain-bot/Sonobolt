@@ -1,11 +1,12 @@
 """draft: one whole score from the other tools' answers (DJAI-683). A stand-in song; the kick chooser renders audio, so it is a
 stand-in too, and the builds and grooves are the real tools."""
 import json
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
 
-from djai.lean.producer import agent, draft, score as scores, sound_registry, style_rules
+from djai.lean.producer import agent, draft, score as scores, sound_registry, style_rules, styles
 
 FORM = "built drops"
 
@@ -34,7 +35,7 @@ def kick(key, chords, bpm, style, bass, line, material):
 
 
 def drafted(style="club", material=None, **more):
-    return draft.draft(material or song(), style, FORM, kick=kick, **more)
+    return draft.draft(material or song(), style, FORM, kick=kick, **{"offers": proposer([]), **more})
 
 
 def playable(score, material):
@@ -83,11 +84,17 @@ def test_it_adds_no_level_swing_or_chain_of_its_own():
     assert score["master"] == {"lufs": -8.5} and score["buses"] == {}
 
 
-def test_a_family_name_that_is_no_sound_is_said_and_the_score_s_usual_one_written():
+@pytest.mark.parametrize("named", ["keys", "keys.grand"])          # a family, and a sound whose recordings may be missing
+def test_a_sound_the_studio_cannot_play_is_said_and_the_score_s_usual_one_written(monkeypatch, named):
+    real = styles.style
+    monkeypatch.setattr(draft.styles, "style", lambda name, variant=None:
+                        replace(real(name, variant), chords={**real(name, variant).chords, "sound": named}))
     got = drafted("house")
-    assert all(t["sound"] in sound_registry.sounds() or t["sound"].startswith("chop.")
-               for t in got["score"]["tracks"] if "sound" in t)
-    assert any("clap" in x["what"] for x in got["not_known"])
+    chords = track(got["score"], "chords")
+    known = sound_registry.sounds().get(chords["sound"])
+    assert known is not None and known.ready()
+    if named not in sound_registry.sounds() or not sound_registry.sounds()[named].ready():
+        assert any(x["what"] == "chord sound" and named in x["why"] for x in got["not_known"])
 
 
 def test_a_section_without_bass_says_so_in_its_why():
@@ -98,37 +105,39 @@ def test_a_section_without_bass_says_so_in_its_why():
         assert ("no bass" in s.get("why", "")) == ("bass" not in plan[s["name"]]["plays"]), s["name"]
 
 
-def test_the_second_build_is_asked_to_differ_from_the_first():
+def proposer(asked):
+    """A stand-in for the build proposer (it renders every build it tries): one offer a build bar, unlike each other."""
+    def offers(material, first, music_bar, second=0, **more):
+        asked.append({"first": first, "second": second, "music_bar": music_bar, **more})
+        made = [{"build": {"kind": k, "from": at, "ingredients": [k], "fx": [], "chops": {},
+                           "tracks": [{"name": f"b{at} roll", "sound": "snare.tight", "play": [{"pattern": "x...x...x...x...", "from": at, "to": at + 4}]}]},
+                 "said": "level swing 5 dB", "not_like": []}
+                for k, at in (("snare", first), ("toms", second)) if at]
+        return made, [("swell", "falls before the hole")], None
+    return offers
+
+
+def test_the_builds_are_the_ones_the_proposer_passes_on_this_song():
     asked = []
-
-    def build(from_bar, bars=8, style="club", key="A minor", seed=0, not_like=None, bass_line=False):
-        asked.append((from_bar, not_like, bass_line))
-        return {"kind": f"k{len(asked)}", "ingredients": [f"i{len(asked)}"], "tracks": [], "fx": []}
-
-    got = drafted(build=build)
-    assert [a[1] for a in asked] == [None, ["i1"]] and all(a[2] is True for a in asked)
-    assert [x["answer"] for x in got["choices"] if x["what"].startswith("build")] == ["k1: i1", "k2: i2"]
+    got = drafted(offers=proposer(asked))
+    wish = asked[0]
+    builds = [s for s in got["score"]["sections"] if s["kind"] == "build"]
+    assert (wish["first"], wish["second"]) == (builds[0]["from"], builds[1]["from"]) and wish["bars"] == builds[0]["to"] - builds[0]["from"]
+    assert wish["style"] == "club" and wish["bpm"] == got["score"]["bpm"] and {t["name"] for t in wish["beat"]} >= {"kick"}
+    assert [x["answer"].split(":")[0] for x in got["choices"] if x["what"].startswith("build ")] == ["snare", "toms"]
+    assert any("swell" in x["answer"] for x in got["choices"] if x["what"] == "builds left out")
+    assert {t["name"] for t in got["score"]["tracks"]} >= {f"b{builds[0]['from']} roll", f"b{builds[1]['from']} roll"}
 
 
 def test_a_tool_that_gives_nothing_is_not_known_and_the_score_still_plays():
-    def build(from_bar, bars=8, style="club", key="A minor", seed=0, not_like=None):
-        raise ValueError("a club build is 8 bars or more")
+    def offers(material, first, music_bar, second=0, **more):
+        raise ValueError("no build passes on this song")
 
-    got = drafted(build=build)
-    assert [x["why"] for x in got["not_known"] if x["what"].startswith("build")] == ["a club build is 8 bars or more"] * 2
+    got = drafted(offers=offers)
+    assert [x["why"] for x in got["not_known"] if x["what"] == "builds"] == ["no build passes on this song"]
     assert playable(got["score"], song()) == []
-    bare = drafted(material=song(chords=False))
+    bare = drafted(material=song(chords=False), offers=proposer([]))
     assert any(x["what"] == "chords" for x in bare["not_known"]) and bare["score"]["chords"] == []
-
-
-def test_a_bass_the_build_writes_itself_is_left_out_when_the_tool_cannot_be_told():
-    def build(from_bar, bars=8, style="club", key="A minor", seed=0, not_like=None):
-        return {"kind": "k", "ingredients": ["sub_drop"], "fx": [],
-                "tracks": [{"name": f"b{from_bar} sub", "sound": "bass.808", "play": [{"pattern": "x...............", "from": from_bar, "to": from_bar + 1}]}]}
-
-    got = drafted(build=build)
-    assert not [t for t in got["score"]["tracks"] if t.get("sound") == "bass.808"]
-    assert any("bass" in x["why"] for x in got["not_known"])
 
 
 def test_the_doubling_of_the_hook_is_not_known_until_the_score_can_write_one():
@@ -142,6 +151,7 @@ def test_the_doubling_of_the_hook_is_not_known_until_the_score_can_write_one():
 def test_the_command_writes_the_score_and_its_choices(tmp_path, monkeypatch):
     monkeypatch.setattr(draft, "_load", lambda folder: song())
     monkeypatch.setattr(draft, "KICK", kick)
+    monkeypatch.setattr(draft, "OFFERS", proposer([]))
     out = tmp_path / "draft.json"
     assert draft.main([str(tmp_path), "--style", "club", "--form", FORM, "--out", str(out)]) == 0
     assert json.loads(out.read_text())["style"] == "club"
@@ -167,6 +177,6 @@ def test_a_kick_chooser_that_refuses_the_bass_line_is_asked_without_it(monkeypat
             raise ValueError("bar 52 does not lie in bars 1 to 25")
         return kick(key, chords, bpm, style, bass, line, material)
 
-    got = draft.draft(song(), "club", FORM, kick=refuses_lines)
+    got = draft.draft(song(), "club", FORM, kick=refuses_lines, offers=proposer([]))
     assert track(got["score"], "kick")["values"] == {"tune": 58.27}
     assert [x["why"] for x in got["not_known"] if x["what"] == "kick against the bass line"] == ["bar 52 does not lie in bars 1 to 25"]

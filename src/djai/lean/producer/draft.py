@@ -9,7 +9,7 @@ score from nothing; checks and renders judge it. OUT.choices.txt holds the two l
 
 Who answers what: tempo and drum, chord, master tables ``styles``; sections, takes and what plays ``forms``; kick
 ``kick_choice``; hats and percussion ``drum_groove``; the region's rhythm ``rhythm_choice``; bass ``"bass_line"``; builds
-``build_up``; borders ``section_turns``; the recording's strip ``style_rules``. The chords are the song's own, read where its
+the build proposer (``buildups_fit``: only builds that pass on this song); borders ``section_turns``; the recording's strip ``style_rules``. The chords are the song's own, read where its
 takes lie.
 
 Limits: where a style names several patterns for one energy the first in its file is taken, since no tool chooses among
@@ -18,14 +18,14 @@ them. Nothing here was heard, and a draft is not a finished remix.
 from __future__ import annotations
 
 import argparse
-import inspect
 import json
 import sys
 from pathlib import Path
 
-from . import agent, forms, kick_choice, pattern_tools, rhythm_choice, score as scores, sound_registry, style_rules, styles
+from . import agent, buildups_fit, forms, kick_choice, pattern_tools, rhythm_choice, score as scores, sound_registry, style_rules, styles
 
 KICK = kick_choice.choose
+OFFERS = buildups_fit.offers
 DRUM_NAMES = {"kick": "kick", "snare": "clap"}
 
 
@@ -83,6 +83,21 @@ def _takes(said: _Said, plan: dict) -> tuple[list, list]:
     return hook_takes, [p for (name, _, role), plays in rows.items() if role == "voice" for p in plays]
 
 
+def _under(plan: dict):
+    """The song bar heard at a remix bar, from the form's takes (the singer's first); the last one where nothing plays."""
+    takes = [(t["take"], t["at"], t.get("stretch", 1)) for s in plan["sections"]
+             for t in sorted(s["takes"], key=lambda t: t["part"] != "voice")]
+
+    def at(bar: float):
+        here = next((a + (bar - to) / stretch for (a, b), to, stretch in takes if to <= bar < to + (b - a) * stretch), None)
+        if here is None:
+            before = [(to + (b - a) * stretch, b) for (a, b), to, stretch in takes if to + (b - a) * stretch <= bar]
+            here = max(before)[1] if before else None
+        return here
+
+    return at
+
+
 def _chords(said: _Said, material, plan: dict) -> list:
     """The song's own chord where each take lies, half a bar at a time; where nothing of the song plays, the last is held."""
     if not material.chords:
@@ -104,13 +119,15 @@ def _chords(said: _Said, material, plan: dict) -> list:
 
 
 def _sound(said: _Said, name: str, what: str, usual: str) -> str:
-    if name in sound_registry.sounds():
+    known = sound_registry.sounds().get(name)
+    if known is not None and known.ready():
         return name
-    said.gap(what, "style", f"the style names only the family {name!r}; the score's usual sound {usual!r} is written")
+    why = f"the style names only the family {name!r}" if known is None else f"the recordings of {name!r} are not on this machine"
+    said.gap(what, "style", f"{why}; the score's usual sound {usual!r} is written")
     return usual
 
 
-def _beat(said: _Said, table, plan: dict, beat: list, heard: list, kick_sound: str | None, groove, seed: int) -> None:
+def _beat(said: _Said, table, plan: dict, beat: list, heard: list, kick_sound: str | None, groove, seed: int) -> list:
     """Kick and clap from the style's patterns; hats and percussion from the groove tool, section by section."""
     rows: dict = {}
     for s in beat:
@@ -143,6 +160,7 @@ def _beat(said: _Said, table, plan: dict, beat: list, heard: list, kick_sound: s
         names += [said.add({**t, "name": f"{t['name']} {i}"}) for t in made]
     if names:
         said.chose("hats and percussion", "drum_groove", f"{len(names)} tracks, section by section", names)
+    return [t for t in said.tracks if t["name"] in {*DRUM_NAMES.values(), *names}]
 
 
 def _rhythm(said: _Said, material, style: str, bpm: float, sections: list) -> None:
@@ -184,60 +202,41 @@ def _comps(said: _Said, table, plan: dict, chords: list) -> None:
         said.chose("chord rhythm", "style", ", ".join(sorted(used)), [name])
 
 
-def _build_one(build, wish: dict) -> dict:
-    """The build tool's answer, all its pieces: it is asked only for what it says it takes."""
-    accepted = inspect.signature(build).parameters
-    wish = {k: v for k, v in wish.items() if k in accepted}
-    made = build(**wish)
-    for piece in range(2, made.get("of", 1) + 1):
-        for track in build(**wish, piece=piece)["tracks"]:
-            there = next((t for t in made["tracks"] if t["name"] == track["name"]), None)
-            if there is None:
-                made["tracks"].append(track)
-            else:
-                there["play"] += track["play"]
-    return made
-
-
-def _builds(said: _Said, material, plan: dict, score: dict, build, seed: int) -> None:
-    before = None
-    for i, s in enumerate((s for s in plan["sections"] if s["kind"] == "build"), 1):
-        bars = s["to"] - s["from"]
-        under = next((t["take"][0] for t in s["takes"] if t["part"] in ("music", "melody")), None)
-        here = [c for c in score["chords"] if c[0] < s["from"]][-1:] + [c for c in score["chords"] if s["from"] <= c[0] < s["to"]]
-        wish = {"from_bar": s["from"], "bars": bars, "style": score["style"], "key": score["key"], "seed": seed + i - 1,
-                "chords": here or None, "bass_line": True}
-        if before:
-            wish["not_like"] = before
-        if under is not None and "music" in material.parts:
-            wish["music_bar"] = under
-        if bars < 8 and s.get("build"):
-            wish["reason"] = s["build"]
-        try:
-            made = _build_one(build, wish)
-        except Exception as exc:  # noqa: BLE001 - the tool's refusal is its answer
-            said.gap(f"build {i}", "build_up", exc)
-            continue
-        tracks = made["tracks"]
-        if "bass_line" not in inspect.signature(build).parameters:
-            own = [t for t in tracks if str(t.get("sound", "")).startswith("bass.")]
-            if own:
-                said.gap(f"build {i} bass", "build_up", "the build writes its own bass, which bass_line refuses: left out")
-                tracks = [t for t in tracks if t not in own]
-        before = made["ingredients"]
-        names = [said.add(t) for t in tracks]
+def _builds(said: _Said, material, plan: dict, score: dict, beat: list, offers, seed: int) -> None:
+    """The build proposer's offers: it renders each and passes only what works on this song, the second unlike the first."""
+    builds = [s for s in plan["sections"] if s["kind"] == "build"]
+    if not builds:
+        return
+    under = _under(plan)
+    first, second = builds[0], builds[1] if len(builds) > 1 else None
+    bar = lambda s: int(under(s["from"]) or 1)
+    try:
+        offered, left, _ = offers(material, first["from"], bar(first), second["from"] if second else 0,
+                                  bars=first["to"] - first["from"], style=score["style"], bpm=score["bpm"],
+                                  second_music_bar=bar(second) if second else 0, beat=beat or None)
+    except Exception as exc:  # noqa: BLE001 - the tool's refusal is its answer
+        said.gap("builds", "buildups_fit", exc)
+        return
+    for i, one in enumerate(offered, 1):
+        made = one["build"]
+        names = [said.add(t) for t in made["tracks"]]
         score["fx"] += made.get("fx") or []
         score["chops"].update(made.get("chops") or {})
-        said.chose(f"build {i}", "build_up", f"{made['kind']}: {', '.join(made['ingredients'])}", names)
+        said.chose(f"build {i}", "buildups_fit", f"{made['kind']}: {one['said']}", names)
+    if left:
+        said.chose("builds left out", "buildups_fit", "; ".join(f"{kind}: {why}" for kind, why in left))
+    if len(offered) < len(builds):
+        said.gap("builds", "buildups_fit", f"{len(offered)} of {len(builds)} build-ups has a kind that passes on this song")
 
 
 def _doubling(said: _Said, table, hook_takes: list) -> None:
     if not hook_takes:
         return
-    sound = next((s for s in table.hook.get("sounds", []) if s in sound_registry.sounds()), None)
+    known = sound_registry.sounds()
+    sound = next((s for s in table.hook.get("sounds", []) if s in known and known[s].ready()), None)
     if "under" not in scores.WAYS or sound is None:
         said.gap("hook doubling", "doubling", "this studio cannot write an instrument under the recording yet" if "under" not in scores.WAYS
-                 else "the style lists no sound for it")
+                 else "none of the sounds the style lists can be played here")
         return
     plays = [{"under": "melody", "song": list(t["take"]), "from": t["at"], "to": t["at"] + t["take"][1] - t["take"][0]} for t in hook_takes]
     name = said.add({"name": "hook doubling", "sound": sound, "role": "lead", "play": plays})
@@ -245,8 +244,8 @@ def _doubling(said: _Said, table, hook_takes: list) -> None:
 
 
 def draft(material, style: str, form: str | None = None, variant: str | None = None, bpm: float | None = None, seed: int = 0,
-          kick=None, build=None, groove=None) -> dict:
-    """``{"score", "choices", "not_known"}``; ``kick``, ``build`` and ``groove`` stand for those tools (the defaults: the
+          kick=None, offers=None, groove=None) -> dict:
+    """``{"score", "choices", "not_known"}``; ``kick``, ``offers`` and ``groove`` stand for those tools (the defaults: the
     studio's own). ``ValueError`` when there is no such style or form."""
     table, said = styles.style(style, variant), _Said()
     form = form or (table.forms[0] if table.forms else None)
@@ -296,7 +295,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
             said.gap("kick against the bass line" if given else "kick", "kick_choice", exc)
 
     beat = [s for s in plan["sections"] if "kick" in s["plays"] and s["kind"] != "build"]
-    _beat(said, table, plan, beat, heard, chosen and chosen["sound"], groove or pattern_tools.drum_groove, seed)
+    drums = _beat(said, table, plan, beat, heard, chosen and chosen["sound"], groove or pattern_tools.drum_groove, seed)
     if chosen:
         drum = next((t for t in said.tracks if t["name"] == "kick"), None)
         if drum is not None:
@@ -307,7 +306,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
         said.chose("kick", "kick_choice", answer, ["kick"] if drum is not None else [])
     _rhythm(said, material, style, bpm, sections)
     _comps(said, table, plan, score["chords"])
-    _builds(said, material, plan, score, build or pattern_tools.build_up, seed)
+    _builds(said, material, plan, score, drums, offers or OFFERS, seed)
 
     turns = pattern_tools.section_turns(sections, heard, style, seed, voice_tracks=["voice"] if voice else None)
     names = [said.add(t) for t in turns["tracks"]]
