@@ -224,7 +224,7 @@ def test_the_log_drum_plays_every_section_that_has_a_bass_and_leaves_before_a_dr
     score, log = _log(mix=lambda *a: None)
     plays = log[0]["play"]
     for s in score["sections"]:
-        here = [p for p in plays if p["from"] == s["from"]]
+        here = [p for p in plays if s["from"] <= p["from"] < s["to"]]
         silent = s["kind"] == "build" or "no bass" in s.get("why", "")
         assert bool(here) != silent, s["name"]
     for s, after in zip(score["sections"], score["sections"][1:]):
@@ -296,3 +296,34 @@ def test_the_soft_kick_of_a_log_drum_style_has_its_own_peaks_clipped():
     assert any(c["what"] == "kick peaks" for c in got["choices"])
     house = drafted("house", mix=lambda *a: None)["score"]
     assert "strip" not in next(t for t in house["tracks"] if t["name"] == "kick")
+
+
+def test_in_a_mix_in_of_16_bars_or_more_the_low_end_enters_at_its_ninth_bar(monkeypatch):
+    from djai.lean.producer import draft, forms
+
+    real = forms.plan
+
+    def long_mix_in(*a, **k):
+        made = real(*a, **k)
+        first = made["sections"][0]
+        grow = 16 - (first["to"] - first["from"])
+        first["plays"] = [x for x in first["plays"] if x != "bass"] + ["kick"]
+        first["why"] = "the form leaves it out"
+        first["job"] = "mix-in"
+        if grow > 0:                                              # the sections after it move up
+            first["to"] += grow
+            for s in made["sections"][1:]:
+                s["from"], s["to"] = s["from"] + grow, s["to"] + grow
+                for t in s["takes"]:
+                    t["at"] += grow
+            made["bars"] += grow
+        return made
+
+    monkeypatch.setattr(draft.forms, "plan", long_mix_in)
+    score, log = _log(mix=lambda *a: None)
+    first = score["sections"][0]
+    low = [p for p in log[0]["play"] if p["from"] < first["to"]]
+    assert [(p["from"], p["to"]) for p in low] == [(first["from"] + 8, first["to"])]
+    assert "bar 9" in first["why"] and "no bass" not in first["why"]
+    per_bar = len(low[0]["notes"]) / (low[0]["to"] - low[0]["from"])
+    assert 1 <= per_bar <= 2                                          # the thinnest pattern: enough to be a low end
