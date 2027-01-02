@@ -145,6 +145,8 @@ tracks from the render's cache (later, with render's builder).
   second reading (brass stabs do that), the remix is delivered and the key is written as **unsure**.
 * **key** and **tempo** of both recordings (`setplan.estimate_key`; Beat This) are the ones claimed: the same notes (a
   relative key passes), tempo within 1 % (half and double pass). A maqam with half-way notes is not checked for key.
+  Whenever the reader's first choice is another key than the claimed one (a relative key is the same notes), the page says
+  "Our key reading is not sure: C major or G minor" and no longer calls the key measured; it is not a fault.
 * **singer moved:** a take of the singer is moved only by its own `pitch`; more than 2 semitones is refused unless the play
   or its track carries a `why`. `5_key_and_tempo.txt` says how far the singer was moved.
 * **singer's key:** the song's tune on a new instrument follows the score's `key`. Where that lands it away from where the

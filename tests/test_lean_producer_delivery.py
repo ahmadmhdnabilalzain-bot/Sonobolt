@@ -469,10 +469,10 @@ def test_midi_that_does_not_read_back_as_written_is_refused(tmp_path, song, monk
     assert not got["ok"] and any(w.startswith("midi") for w in got["why"]), got["why"]
 
 
-def reader_says(monkeypatch, first, second):
-    """The key reader hears the remix (32 s) as ``first`` with ``second`` behind it, and is sure of itself."""
+def reader_says(monkeypatch, first, second, sure=0.6):
+    """The key reader hears the remix (32 s) as ``first`` with ``second`` behind it, and is ``sure`` of itself."""
     real = delivery.estimate_key
-    monkeypatch.setattr(delivery, "estimate_key", lambda x, rate: {"key": first, "runner_up": {"key": second}, "confidence": 0.6}
+    monkeypatch.setattr(delivery, "estimate_key", lambda x, rate: {"key": first, "runner_up": {"key": second}, "confidence": sure}
                         if len(x) / rate > 28 else real(x, rate))
 
 
@@ -483,6 +483,20 @@ def test_a_fifth_heard_by_the_reader_alone_is_said_to_be_unsure_and_delivered(tm
     assert next(c["text"] for c in got["checks"] if c["name"] == "key of the remix").startswith("unsure")
     said = (got["folder"] / "5_key_and_tempo.txt").read_text()
     assert "unsure" in said.splitlines()[1], said
+
+
+@pytest.mark.parametrize("first, sure, doubted", [("E minor", 0.1, True),      # passes on the reader's second choice
+                                                  ("E minor", 0.6, True),      # passes as a fifth the reader alone hears
+                                                  ("C major", 0.6, False)])    # the relative key: the same notes
+def test_the_page_says_so_when_the_reader_s_first_choice_is_another_key(tmp_path, song, monkeypatch, first, sure, doubted):
+    reader_says(monkeypatch, first, "A minor", sure)
+    got = delivery.make(a_run(tmp_path, song), studio=Stood())
+    assert got["ok"], got["why"]
+    page = (got["folder"] / "page.html").read_text(encoding="utf-8")
+    said = (got["folder"] / "5_key_and_tempo.txt").read_text()
+    sentence = f"Our key reading is not sure: {first} or A minor."
+    assert (sentence in page) is doubted and (sentence in said) is doubted and ("reading is not sure" in page) is doubted
+    assert ("the key and tempo are the ones shown below" in page) is not doubted          # never claimed as measured then
 
 
 @pytest.mark.parametrize("first, second", [("E minor", "D minor"), ("C# major", "A minor")])

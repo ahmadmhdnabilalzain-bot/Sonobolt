@@ -182,14 +182,15 @@ def set_extended(page: str | Path, state: str, number: int | None = None) -> Non
 
 def make(out: str | Path, *, number: int | None, sounds: dict, rate: int, midis: dict[str, bytes], keys: dict, melody: str,
          rolls: dict[str, list], bars: int | dict, places: list[tuple[str, float]] = (), singer_words: str = "",
-         sides: tuple[str, str] = ("", ""), words_kept: int | None = None, measured: set = frozenset(), served: bool = False) -> dict:
+         sides: tuple[str, str] = ("", ""), words_kept: int | None = None, measured: set = frozenset(), served: bool = False,
+         key_doubt: str = "") -> dict:
     """Writes the page to ``out``; ``{"bytes", "remix_kbps"}``. ``sounds``: ``remix``, ``singer``, ``before``, ``after``,
     ``instrumental`` (audio at ``rate``; singer and instrumental may be None; the instrumental is not put on this page, see
     ``make_instrumental``). ``rolls``: ``before``/``after`` -> the melody's notes over ``bars`` bars (``roll``; or a number for each side). ``midis``:
     ``before``, ``after`` and, where there is one, ``singer``. ``keys``: ``original``/``remix`` -> ``(key, bpm, unsure)``.
     ``melody``: one plain line. ``places``: ``(label, seconds)`` in the remix to tap. ``singer_words``: what the singer's piece
     holds. ``sides``: what plays in the melody before and after. ``words_kept``: per cent of the singer's words the remix
-    keeps. ``measured``: see ``_first_lines``. ``served``: the app serves this page and rewrites it (``set_extended``)."""
+    keeps. ``measured``: see ``_first_lines``. ``served``: the app serves this page and rewrites it (``set_extended``). ``key_doubt``: said under the keys."""
     out = Path(out)
     title = f"Song {number}: your remix" if number is not None else "Your remix"
     named = f"song{number if number is not None else ''}"
@@ -224,7 +225,7 @@ def make(out: str | Path, *, number: int | None, sounds: dict, rate: int, midis:
         said_of = f'<p class="mut">{html.escape(singer_words)}</p>' if singer_words else ""
         body.append(_card("The singer over the new beat", said_of + _player(short["singer"], "The singer over the new beat")))
     body.append(_card("The melody", f'<p>{html.escape(melody)}</p>{heard}<p class="mut">{html.escape(NOTES_SAID)}</p>{singer_link}'))
-    body.append(_card("Key and tempo", table))
+    body.append(_card("Key and tempo", table + (f"<p>{html.escape(key_doubt)}</p>" if key_doubt else "")))
     body.append(_card("Instrumental (the remix without the singer)",
                       f"<p>{html.escape(SECOND_FILE if sounds.get('instrumental') is not None else NO_INSTRUMENTAL)}</p>"))
     long_said = _extended_block("being made", number) if served else f"<p>{LONG_COMES}</p><p class=\"mut\">It is called {long_name(number)}</p>"
