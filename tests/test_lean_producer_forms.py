@@ -154,7 +154,7 @@ def test_a_section_that_plays_the_song_says_which_bars_of_it():
                 continue
             voice = [(t["take"], t["at"]) for t in s["takes"] if t["part"] == "voice"]
             under = [(t["take"], t["at"]) for t in s["takes"] if t["part"] == "melody"]
-            assert under and (s["voice"] == "loop" or all(x in under for x in voice)), (name, s["name"], s["takes"])
+            assert under and (s["voice"] in ("loop", "chops") or all(x in under for x in voice)), (name, s["name"], s["takes"])
 
 
 def test_takes_end_at_breaths_where_the_voice_can_be_read(monkeypatch):
@@ -989,6 +989,22 @@ def test_every_drop_is_led_from_its_first_beat_and_goes_one_bar_at_most_without_
                 assert not holes or "lead" in s["plays"], (name, s["name"], holes)
             else:
                 assert not holes, (name, s["name"], holes, s["takes"])
+
+
+@pytest.mark.parametrize("kind", ["played", "sung"])
+def test_a_drop_of_chops_has_the_song_s_own_music_under_it(kind):
+    """The lead's order: chops, kick and bass alone left a hole at 400 to 1000 Hz (the chord part is the form's "chords")."""
+    seen = 0
+    for name in every_form():
+        plan = forms.plan(name, who_leads(kind), measure=False)
+        for s in plan["sections"]:
+            if s["kind"] != "drop" or s["voice"] not in ("chops", "loop"):
+                continue
+            seen += 1
+            under = [t for t in s["takes"] if t["part"] == "melody"]
+            assert under, (name, s["name"], s["takes"])
+            assert sum(t["take"][1] - t["take"][0] for t in under) >= s["to"] - s["from"] - 1, (name, s["name"], under)
+    assert seen
 
 
 def test_no_singing_a_plan_may_take_runs_past_the_end_of_the_song(monkeypatch):

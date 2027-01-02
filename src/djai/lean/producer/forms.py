@@ -894,12 +894,14 @@ def _led(song: _Song, s: Section, takes: list[dict], first: int, last: int, loop
         if song.hook is not None:
             a, size = song.hook_at, song.hook.bars
             takes = voice + [_take(part, a, a + min(size, last - at), at) for at in range(first, last, size)]
+            s = lead(s)
         elif pieces and all(t["take"][1] - t["take"][0] <= length for t in voice):
             a = pieces[looped % len(pieces)]
             looped += 1
             takes = [t for t in takes if t["part"] not in VOICE_PARTS]
             takes += [_take("voice", a, a + length, at) for at in range(first, last - length + 1, 2)]
-        s = lead(s)
+        else:
+            s = lead(s)
     holes = _holes(takes, s.plays, first, last)
     if holes and song.hook is not None:                         # the recording, on the drop's own grid of the figure
         a, size = song.hook_at, song.hook.bars
@@ -920,6 +922,12 @@ def _led(song: _Song, s: Section, takes: list[dict], first: int, last: int, loop
                 at += n
     elif holes:
         s = lead(s)
+    chopped = s.voice in ("chops", "loop") or s.voice == "none" and song.hook is None       # a figure of chops, no lines
+    if chopped and song.hook is None and _leader(song, s, takes) == "the singer's hook":    # his hook leads: no "lead" beside it,
+        s = replace(s, plays=tuple(p for p in s.plays if p != "lead"))                      # which the song's takes would become
+    if chopped and "lead" not in s.plays and not any(t["part"] not in VOICE_PARTS for t in takes):
+        if under := _under(song, takes, s, first, last):          # chops, kick and bass alone leave the middle empty
+            takes, s = [*takes, *under], replace(s, plays=(*s.plays, "song"))
     return _inside(takes, song.material.bars), s, looped
 
 
