@@ -361,6 +361,8 @@ def lead_level(score: dict, parts: dict, rate: int, drop: dict, material=None, *
         layers.append(x)
         answer["moves"].append({"step": "partner", "add": track})
         answer["double"] = track["sound"]
+        if not instrument_fit.language(material) and not track["sound"].startswith(("synth.", "lead.")):
+            said.append(instrument_fit.NOT_KNOWN)
         kind = "made by computer" if sound_registry.sounds()[track["sound"]].licence == "own synth" else "a recording"
         took("partner", before, f"{track['sound']} ({kind}) plays with the lead")
 

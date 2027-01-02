@@ -66,9 +66,28 @@ HEARD = {"qanun": "zither", "kanun": "zither", "zither": "zither", "dulcimer": "
          "piano": "piano", "keyboard": "piano", "marimba": "mallet", "balafon": "mallet", "xylophone": "mallet"}
 
 
+NOT_KNOWN = "the song's language is not known (no words read, none noted): chosen without it"
+
+
+def language(material) -> str:
+    """"arabic", "other", or "" where it is not known: the letters of the words read of the singer, and only where none
+    were read the language noted by hand (``material.language``). The words win over the note."""
+    letters = [c for w in getattr(material, "words", None) or [] for c in str(w.get("word", "")) if c.isalpha()]
+    if letters:
+        return "arabic" if 2 * sum("\u0600" <= c <= "\u06ff" for c in letters) >= len(letters) else "other"
+    noted = str(getattr(material, "language", "") or "").strip().lower()
+    if not noted:
+        return ""
+    return "arabic" if noted.startswith(("ar", "\u0639\u0631\u0628")) else "other"
+
+
 def arabic(material) -> bool:
-    """Whether the words read of the singer are in Arabic letters; False where no words were read."""
-    return any("\u0600" <= c <= "\u06ff" for w in (getattr(material, "words", None) or [])[:50] for c in str(w.get("word", "")))
+    return language(material) == "arabic"
+
+
+def _said(reasons: list, material, oriental: bool) -> str:
+    """The reasons of a candidate; where the language could have changed the choice and is not known, that is said."""
+    return "; ".join([*reasons, *([NOT_KNOWN] if not oriental and not language(material) else [])])
 
 
 def facts(material) -> dict | None:
@@ -132,7 +151,8 @@ def best(material, originals: Sequence[str] = (), *, most: int = MOST) -> list[d
         if "ornament" in sound.params:
             # the recording has its own ornaments and its own timing: none added to the tune, no loosening
             values = {"ornament": 0.0, "loose": 0.0}
-        found.append({"sound": fit.sound, "points": points, "reason": "; ".join(reasons), "octave": octave, "values": values,
+        found.append({"sound": fit.sound, "points": points, "reason": _said(reasons, material, song["oriental"]), "octave": octave,
+                      "values": values,
                       "ornaments_if_alone": fit.ornament,
                       "play": {"under": "melody", "song": song["take"], "octave": octave}})
     found.sort(key=lambda f: -f["points"])
@@ -230,7 +250,7 @@ def sung(material, originals: Sequence[str] = (), *, most: int = 6) -> dict:
         if fit.family in heard:
             points += 2.0
             reasons.append("the original plays an instrument of its family")
-        found.append({"sound": fit.sound, "points": points, "reason": "; ".join(reasons), "octave": octave,
+        found.append({"sound": fit.sound, "points": points, "reason": _said(reasons, material, oriental), "octave": octave,
                       "range": [low + 12 * octave, high + 12 * octave], "recorded": [bottom, top], "attack_ms": round(1000 * attack, 1),
                       "short_ms": round(1000 * short, 1), "ornaments": _allows(inst), "layers": layers, "takes": takes,
                       "values": {"ornament": 0.0} if "ornament" in sound.params else {}})
