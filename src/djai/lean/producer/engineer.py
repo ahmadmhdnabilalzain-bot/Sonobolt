@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 
 from . import devices_presets, passage, recorded, standards, styles
+from . import score as sc
 from .render import render
 from .render_mix import BUSES
 
@@ -74,7 +75,9 @@ def _bell(score: dict, name: str, role: str, hz: float, db: float) -> None:
 
 def _level(score: dict, name: str, db: float) -> None:
     track = _track(score, name)
-    track["level"] = round(max(min(float(track.get("level", 0)) + db, 12.0), -30.0), 1)
+    low, high = sc.TRACK_LEVEL
+    if (now := float(track.get("level", 0))) > low:                 # a part at the floor is silent and is never moved
+        track["level"] = round(max(min(now + db, high), low), 1)
 
 
 def _top(p: dict, key: str, roles: dict, among=None, n: int = 1) -> list[str]:
@@ -530,8 +533,14 @@ def _section_level(score: dict, name: str, spans: list, db: float) -> bool:
     values = _sections_of((track.get("moves") or {}).get("level") or [], 0.0)
     if values is None:
         return False
+    low, high = sc.MOVES["level"]
     for span in spans:
-        values[span] = round(max(min(values.get(span, 0.0) + db, 12.0), -12.0), 1)
+        over = {k: v for k, v in values.items() if k[0] < span[1] and span[0] < k[1]}
+        if any(v <= low and k[0] <= span[0] and span[1] <= k[1] for k, v in over.items()):
+            continue                                                # silent there: never moved
+        if set(over) - {span}:
+            return False                                            # half over another span: two of them cannot be written
+        values[span] = round(max(min(values.get(span, 0.0) + db, high), low), 1)
     _write_sections(track, "level", 0.0, values)
     return True
 
@@ -590,7 +599,7 @@ def build_step(score: dict, got: dict) -> tuple[dict, list[str]]:
         lower = round(min(missing, BUILD_MOST_DB), 1)
         top = max(loud.values())
         now = stands.get(build.get("name"), build.get("level", loud[names[0]] - top))
-        out["sections"][i]["level"] = round(min(max(min(now, 0.0) - lower, -24.0), 0.0), 1)
+        out["sections"][i]["level"] = round(min(max(min(now, 0.0) - lower, sc.SECTION_LEVEL[0]), sc.SECTION_LEVEL[1]), 1)
         told.append(f"{names[0]}: the whole build {lower:g} dB down by its section level, to {out['sections'][i]['level']:g} "
                     f"({names[1]} stood {loud[names[1]] - loud[names[0]]:.1f} dB over it, {want:g} wanted)")
         if missing > BUILD_MOST_DB + 0.05:

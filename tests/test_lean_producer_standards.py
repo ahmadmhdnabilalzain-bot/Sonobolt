@@ -742,3 +742,29 @@ def test_a_hit_far_into_a_song_is_found_where_it_is():
         a = ms * RATE // 1000
         x[a:a + 2000] = (0.8 * np.exp(-np.arange(2000) / 200) * np.sin(2 * np.pi * 200 * np.arange(2000) / RATE))[:, None]
     assert all(abs(a - b) <= 6 for a, b in zip(passage.hits(x, RATE), at_ms)) and len(passage.hits(x, RATE)) == 3
+
+
+def test_a_part_silent_in_a_build_is_never_moved_and_no_level_leaves_the_scores_range():
+    """Found on song 66: the build tool writes -60 for a part silent in the build, and a lowering made it -60.1."""
+    floor = sc.MOVES["level"][0]
+    silent = [[1, 0.0], [1, floor, "hold"], [9, 0.0, "hold"]]
+    score = {"style": "club", "bpm": 128, "sections": [{"name": "build", "kind": "build", "from": 1, "to": 9},
+                                                       {"name": "drop 1", "kind": "drop", "from": 9, "to": 17}],
+             "tracks": [{"name": "pad", "sound": "pad.warm", "moves": {"level": copy.deepcopy(silent)}},
+                        {"name": "off", "sound": "pad.warm", "level": sc.TRACK_LEVEL[0]},
+                        {"name": "low", "sound": "pad.warm", "level": -35.0},
+                        {"name": "bass", "sound": "bass.sub"}]}
+    got = _got([{"kind": "build", "name": "build", "lufs": -10.0, "mix": {}, "tracks": {}}, _drop("drop 1", -9.0)])
+    changed, _ = engineer.build_step(score, got)
+    for span in ((1, 9), (8, 9)):                                   # the same bars, and the bar before the drop inside them
+        assert engineer._section_level(changed, "pad", [span], -1.0)
+    assert changed["tracks"][0]["moves"]["level"] == silent
+    for name in ("off", "low"):
+        engineer._level(changed, name, -2.0)
+    assert [t.get("level") for t in changed["tracks"][1:3]] == [sc.TRACK_LEVEL[0], -37.0], "silent stays; a low part is not raised"
+    for db in (-18.0, -30.0, -30.0):
+        engineer._section_level(changed, "bass", [(8, 9)], db)
+    engineer._level(changed, "bass", -99.0)
+    assert changed["tracks"][3]["moves"]["level"][1][1] == floor and changed["tracks"][3]["level"] == sc.TRACK_LEVEL[0]
+    assert not [line for line in sc.check(changed) if "level" in line]
+    assert not engineer._section_level(score, "pad", [(5, 13)], -1.0), "half over the silent bars: left as it is"
