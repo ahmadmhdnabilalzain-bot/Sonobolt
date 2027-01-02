@@ -465,7 +465,10 @@ def _rises(mono: np.ndarray, rate: int) -> list[np.ndarray]:
     out = []
     for edges in ((35, 150), (150, 2500), (2500, min(12000, 0.45 * rate))):
         band = sosfiltfilt(butter(2, edges, "bandpass", fs=rate, output="sos"), mono)
-        power = np.concatenate(([0.0], np.cumsum(band * band)))
+        np.square(band, out=band)                   # in place: a whole song's band, its square and two sums were held at once
+        power = np.zeros(len(band) + 1)
+        np.cumsum(band, out=power[1:])
+        del band
         starts = np.arange(0, len(mono) - win, hop)
         env = np.sqrt(np.maximum(power[starts + win] - power[starts], 0) / win)
         level = 20 * np.log10(env + 10 ** (-45 / 20) * np.percentile(env, 95) + 1e-12)
@@ -947,11 +950,14 @@ def _spread(values: list) -> float | None:
     return round(max(got) - min(got), 1) if len(got) >= 2 else None
 
 
-def polish(done: dict[str, np.ndarray], rate: int, bpm: float, beat0: int) -> tuple[dict[str, np.ndarray], dict]:
+def polish(done: dict[str, np.ndarray], rate: int, bpm: float, beat0: int, *, spend: bool = False,
+           readings_only: bool = False) -> tuple[dict[str, np.ndarray], dict]:
     """Where ``grid_view``'s drum drift is over its limit, warp the audio by the middle one of three drum readings per
     16-bar window (straight lines between window centres): a window moves only as far as two readings say, so the audio
     is never fitted to one checker. Kept only when ``grid_view`` then reads less drift and the other two readings, taken
-    together, do not get worse by more than ``OWN_WORSE_MS``."""
+    together, do not get worse by more than ``OWN_WORSE_MS``. The drums alone are warped to decide. ``spend``: ``done`` is
+    emptied as its parts are warped, so that two whole sets are not held at once. ``readings_only``: only what was read is
+    wanted; ``done`` comes back as it was."""
     info = {"before_ms": None, "after_ms": None, "own_before_ms": None, "own_after_ms": None, "applied": False}
     if len(done["drums"]) < 4 * rate:
         return done, info
@@ -970,10 +976,10 @@ def polish(done: dict[str, np.ndarray], rate: int, bpm: float, beat0: int) -> tu
     late = np.array([v for _, v in both]) / 1000
     now = np.arange(len(done["mix"])) / rate
     pos = (now + np.interp(now, centre, late)) * rate
-    moved = {n: read_at(x, pos, rate) for n, x in done.items()}
-    after = grid_view.measure(moved["drums"], bpm=bpm, beat1_s=beat0 / rate, rate=rate)["drift_ms"]
-    own_after = own_drift(moved["drums"], rate, bpm, beat0)
-    then = drum_readings(moved["drums"], rate, bpm, beat0, m["windows"])
+    drums = read_at(done["drums"], pos, rate)
+    after = grid_view.measure(drums, bpm=bpm, beat1_s=beat0 / rate, rate=rate)["drift_ms"]
+    own_after = own_drift(drums, rate, bpm, beat0)
+    then = drum_readings(drums, rate, bpm, beat0, m["windows"])
     was, is_ = ([_spread(r[i]) for i in (1, 2)] for r in (three, then))
     info.update(pattern_before_ms=was[1], pattern_after_ms=is_[1], rejected_ms=after, rejected_own_ms=own_after)
     worse = sum(v or 0.0 for v in is_) > sum(v or 0.0 for v in was) + 2 * OWN_WORSE_MS
@@ -982,6 +988,13 @@ def polish(done: dict[str, np.ndarray], rate: int, bpm: float, beat0: int) -> tu
         return done, info
     info.pop("rejected_ms"), info.pop("rejected_own_ms")
     info.update(after_ms=after, own_after_ms=own_after, applied=True)
+    if readings_only:
+        return done, info
+    moved = {}
+    for name in list(done):
+        x = done.pop(name) if spend else done[name]
+        moved[name] = drums if name == "drums" else read_at(x, pos, rate)
+        del x
     return moved, info
 
 
@@ -1166,14 +1179,14 @@ def drift_correction(hits: np.ndarray, out_t: np.ndarray) -> tuple[np.ndarray, d
 # ------------------------------------------------------------------ rendering
 def read_at(x: np.ndarray, pos: np.ndarray, rate: int) -> np.ndarray:
     """``x`` read at the (fractional, increasing) frame positions ``pos``: 4x oversampling, then 4-point cubic."""
-    up = soxr.resample(np.ascontiguousarray(x, np.float32), rate, rate * OVERSAMPLE, quality="VHQ")
-    up = np.concatenate(
-        (
-            np.zeros((2, up.shape[1]), np.float32),
-            up,
-            np.zeros((4, up.shape[1]), np.float32),
-        )
-    )
+    # two frames of silence before, four after; a channel at a time (the same samples), so the long array is held once
+    up = None
+    for c in range(x.shape[1]):
+        one = soxr.resample(np.ascontiguousarray(x[:, c], np.float32), rate, rate * OVERSAMPLE, quality="VHQ")
+        if up is None:
+            up = np.zeros((len(one) + 6, x.shape[1]), np.float32)
+        up[2:2 + len(one), c] = one
+        del one
     out = np.zeros((len(pos), x.shape[1]), np.float32)
     for a in range(0, len(pos), READ_FRAMES):
         p = pos[a : a + READ_FRAMES] * OVERSAMPLE + 2
@@ -1951,7 +1964,8 @@ def remake(
     if again["applied"] and not one_line:
         now = np.arange(len(done["mix"])) / rate
         pos = np.interp(now, out_t, out_t + late) * rate
-        done = {n: read_at(x, pos, rate) for n, x in done.items()}
+        for name in done:                   # one at a time: each set let go as the next is made
+            done[name] = read_at(done[name], pos, rate)
     drift_info["second_pass"] = again
 
     # bars, on the exact grid: beat j of the grid sits at out_t[j]
@@ -2007,9 +2021,9 @@ def remake(
         done = {n: np.concatenate((np.zeros((-beat0, 2), np.float32), x)) for n, x in done.items()}
         beat0 = 0
     if one_line:      # nothing may bend a steady grid: the drum readings are reported, not followed
-        polish_info = polish(done, rate, target, beat0)[1] | {"applied": False}
+        polish_info = polish(done, rate, target, beat0, readings_only=True)[1] | {"applied": False}
     else:
-        done, polish_info = polish(done, rate, target, beat0)
+        done, polish_info = polish(done, rate, target, beat0, spend=True)
     bars = max(0, int((len(done["mix"]) - beat0 + 0.05 * rate) // (BEATS * out_beat * rate)))
     check = measure_grid(done["drums"], rate, target, beat0, bars)
     if check["measured"] == 0:
