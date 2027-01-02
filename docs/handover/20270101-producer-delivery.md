@@ -85,6 +85,21 @@ song's returning figure.
 
 The page picture (`20270101-producer-delivery-page.png`) is now this run's, with the qanun.
 
+## Rehearsal on craft's tools-only draft of store 66 (2 January)
+
+`docs/research/producer/draft-66-1eb49141.json` (craft `07e06ea7`) on this branch with train 3 at `1eb49141`. **Measured;
+nobody has listened.** Every check passed. Remix 4:56, made in 356 s; delivery 565 s. Page 14.3 MB, remix 256 kbps, singer
+16 bars, 72 % of the words kept. Read at a phone's size in a browser, not on a telephone.
+
+Fixed in the page afterwards: it said the drop's melody was the song's own recording, and no drop of this draft plays it (it is
+heard in the two choruses); the "after" clip left out the qanun that plays along with the recording; and a melody drawing the
+pitch reader could hardly fill (three dashes) was drawn anyway.
+
+**The versions' time, measured on song 66** (train 2 score, every remix track kept from before): the remix render 142 s, the
+**extended mix 252 s** (all 68 tracks are made again: it is longer, so each lies elsewhere, and its master is searched anew),
+instrumental 36 s, a cappella 21 s, radio nothing (a cut of the mix). Instrumental, a cappella and radio already share all
+they can. Sharing with the extended mix would give different samples, so it was left.
+
 ## The checks (nothing is written unless all hold; `delivery_refused.json` says which did not)
 
 * **beat:** the song's own kicks (`booth.kicks`, median error 0.5 ms on material with known times), stretched to the new
