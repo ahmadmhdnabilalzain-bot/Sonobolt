@@ -881,6 +881,21 @@ def test_a_build_shorter_than_its_section_and_a_missing_one_are_named():
     assert "8 bars in a section of 12" in why["build at bar 41"] and "no build written" in why["build at bar 69"]
 
 
+def test_a_build_nothing_is_offered_for_carries_the_kick_and_clap_to_its_last_bar():
+    def offers(material, first, music_bar, second=0, builds=None, **more):
+        raise ValueError("no build passes on this song")
+
+    said, score = draft._Said(), {"style": "club", "bpm": 125.0, "fx": [], "chops": {}}
+    kick = said.add({"name": "kick", "sound": "kick.punch", "play": [{"pattern": "X...X...X...X...", "from": 25, "to": 41}]})
+    said.add({"name": "groove hats", "sound": "hat.soft", "play": [{"pattern": "..x...x...x...x.", "from": 25, "to": 41}]})
+    draft._builds(said, song(), three_builds(), score, [], offers, 0)
+    tracks = {t["name"]: t for t in said.tracks}
+    assert [(q["from"], q["to"]) for q in tracks[kick]["play"]] == [(25, 41), (17, 24), (41, 52), (69, 80)]
+    assert [(q["from"], q["to"]) for q in tracks["groove hats"]["play"]] == [(25, 41)]
+    assert [x["why"] for x in said.not_known] == ["no build passes on this song"] + [
+        "no build written: the kick and clap carry these bars to the last"] * 3
+
+
 def test_an_offer_with_a_fault_is_written_and_the_fault_said():
     def offers(material, first, music_bar, second=0, builds=None, **more):
         return [{**built(at, long), "fault": "falls 27 dB"} for at, long, _, _ in builds], [], None

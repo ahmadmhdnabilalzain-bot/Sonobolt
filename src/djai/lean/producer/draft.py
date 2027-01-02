@@ -416,12 +416,15 @@ def _clean(said: _Said, material, track: dict) -> bool:
 
 def _builds(said: _Said, material, plan: dict, score: dict, beat: list, offers, seed: int) -> None:
     """The build proposer's offers: it renders each and passes only what works on this song, the second unlike the first.
-    Every build section is asked for at its own length ("builds"); a section it leaves empty or part empty is named."""
+    Every build section is asked for at its own length ("builds"); a section it leaves empty or part empty is named, and one
+    with no build at all keeps the kick and clap to its last bar, never nothing."""
     builds = [s for s in plan["sections"] if s["kind"] == "build"]
     if not builds:
         return
     if said.late():
         said.gap("builds", "buildups_fit", LATE)
+        for s in builds:
+            _carry(said, s)
         return
     under = _under(plan)
     first, second = builds[0], builds[1] if len(builds) > 1 else None
@@ -436,7 +439,7 @@ def _builds(said: _Said, material, plan: dict, score: dict, beat: list, offers, 
                                   second_music_bar=bar(second) if second else 0, beat=_joined(beat, {"kick"})[0] or None, **every)
     except Exception as exc:  # noqa: BLE001 - the tool's refusal is its answer
         said.gap("builds", "buildups_fit", exc)
-        return
+        offered, left = [], []
     for i, one in enumerate(offered, 1):
         made = one["build"]
         names = [said.add(t) for t in made["tracks"] if _clean(said, material, t)]
@@ -452,12 +455,27 @@ def _builds(said: _Said, material, plan: dict, score: dict, beat: list, offers, 
         here = [x["build"] for x in offered if s["from"] - 1e-6 <= x["build"]["from"] < s["to"]
                 or abs(x["build"].get("drop_at", -1) - s["to"]) < 1e-6]
         if not here:
-            said.gap(f"build at bar {s['from']:g}", "buildups_fit", f"no build written: the {long:g} bars before the drop hold none")
+            carried = "the kick and clap carry these bars to the last" if _carry(said, s) else f"the {long:g} bars before the drop hold none"
+            said.gap(f"build at bar {s['from']:g}", "buildups_fit", f"no build written: {carried}")
             continue
         got = here[0].get("drop_at", s["to"]) - here[0]["from"]
         if got < long - 1e-6:
             said.gap(f"build at bar {s['from']:g}", "buildups_fit", f"the build is {got:g} bars in a section of {long:g}: "
                      f"the rest holds none")
+
+
+def _carry(said: _Said, section: dict) -> bool:
+    """A build section nothing was written for: the kick and clap of the bars before go on to its last bar but one."""
+    done = False
+    for track in [t for t in said.tracks if t["name"] in (DRUM_NAMES["kick"], DRUM_NAMES["snare"])]:
+        rows = [p for p in track["play"] if "pattern" in p]
+        if not rows:
+            continue
+        before = [p for p in rows if p["to"] <= section["from"]]
+        pattern = max(before, key=lambda p: p["to"])["pattern"] if before else rows[0]["pattern"]
+        track["play"] = [*track["play"], {"pattern": pattern, "from": section["from"], "to": section["to"] - 1}]
+        done = True
+    return done
 
 
 def _doubling(said: _Said, material, score: dict, table, hook_takes: list, chosen: str | None = None) -> None:
