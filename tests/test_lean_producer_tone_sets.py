@@ -178,3 +178,18 @@ def test_the_pad_s_chord_is_folded_into_what_the_pad_can_play():
     sound = SOUNDS["pad.moving"]
     notes = [scores.midi(n[3]) for t in score["tracks"] if t["sound"] == "pad.moving" for p in t["play"] for n in p["notes"]]
     assert notes and all(sound.low <= n <= sound.high for n in notes)
+
+
+def test_under_the_singer_the_lead_keeps_its_usual_level_and_gives_way():
+    from djai.lean.producer import draft, hook_part
+
+    voice = {"name": "voice", "part": "voice", "role": "voice", "play": [{"take": [1, 9], "at": 9}]}
+    lead = {"name": hook_part.ON_INSTRUMENT, "sound": "zither.qanun", "role": "lead", "strip": [], "play": [{"tune": "riff", "from": 9, "to": 25}]}
+    score = {"tracks": [voice, lead]}
+    said = draft._lead_level(score, lead, 5.0)
+    assert "under the singer" in said and lead.get("level", 0) == 0
+    assert lead["strip"][-1]["kind"] == "dynamic_eq" and lead["strip"][-1]["key"] == "voice" and lead["strip"][-1]["range_db"] == 3
+    held = lead["moves"]["level"]
+    assert [p[1] for p in held if p[0] == 17] == [5.0] and all(p[1] == 0 for p in held if p[0] == 9)
+    alone = {"name": hook_part.ON_INSTRUMENT, "strip": [], "play": [{"from": 9, "to": 25}]}
+    assert draft._lead_level({"tracks": [alone]}, alone, 5.0) == "5 dB" and alone["level"] == 5.0 and alone["strip"] == []

@@ -284,7 +284,6 @@ def _lead_by_hand(said: _Said, material, score: dict, tones: dict, seed: int) ->
     track = next((t for t in score["tracks"] if t["name"] == hook_part.ON_INSTRUMENT), None)
     if track is None:
         return
-    track["level"] = tones["lead_db"]
     sound = sound_registry.sounds()[track["sound"]]
     width = min(sound_registry.width_to_lead(sound) or 1.0, tones["lead_width"])
     track["strip"] = [*[{"kind": kind, **settings} for kind, settings in devices_presets.chain_for("lead", score["style"])],
@@ -303,7 +302,39 @@ def _lead_by_hand(said: _Said, material, score: dict, tones: dict, seed: int) ->
         notes = [[b, s, n, _into(p + up, sound.low, sound.high), v] for b, s, n, p, v in tone_sets.played(rows, bars, seed)]
         written.append({"notes": notes, "bars": bars, "from": play["from"], "to": play["to"]})
     track["play"] = written
-    said.chose("the lead's hand", "tone_sets", f"{tones['lead_db']:g} dB, width {width:g}, each bar struck anew", [track["name"]])
+    told = _lead_level(score, track, tones["lead_db"])
+    said.chose("the lead's hand", "tone_sets", f"{told}, width {width:g}, each bar struck anew", [track["name"]])
+
+
+# what a lead gives way to the singer by, where he sings over it (the lead's rule: 2 to 4 dB at 1 to 4 kHz)
+UNDER_HIM = {"kind": "dynamic_eq", "shape": "band", "hz": 1000, "top_hz": 4000, "range_db": 3, "ratio": 4, "threshold_db": -24}
+
+
+def _lead_level(score: dict, track: dict, up_db: float) -> str:
+    """The raise belongs to the bars where the lead leads. Where the singer sings over it he leads: it stays at its usual
+    level there and its 1 to 4 kHz give way while he sounds."""
+    sung = [(p["at"], p["at"] + (p["take"][1] - p["take"][0]) * p.get("stretch", 1), t["name"])
+            for t in score["tracks"] if t.get("part") == "voice" and t.get("role") == "voice"
+            for p in t.get("play") or [] if "take" in p]
+    free, over = [], []
+    for play in track["play"]:
+        at = play["from"]
+        for a, b, name in sorted(sung):
+            if b <= at or a >= play["to"]:
+                continue
+            over.append(name)
+            if a - at >= 1:
+                free.append((int(math.ceil(at)), int(a)))
+            at = b
+        if play["to"] - at >= 1:
+            free.append((int(math.ceil(at)), int(play["to"])))
+    if not over:
+        track["level"] = up_db
+        return f"{up_db:g} dB"
+    track["strip"].append({**UNDER_HIM, "key": max(set(over), key=over.count)})
+    if free and not engineer._section_level(score, track["name"], [(a, b) for a, b in free if b > a], up_db):
+        engineer._level(score, track["name"], up_db)
+    return f"{up_db:g} dB where nobody sings, the usual level and a 3 dB duck under the singer"
 
 
 def _chords_alone(score: dict, plan: dict, up_db: float, pad: str | None = None, said: _Said | None = None) -> None:
