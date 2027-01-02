@@ -9,9 +9,9 @@ Nothing here says which sounds better: nobody has heard them.
 |---|---|---|---|---|---|--:|--:|---|--:|
 | festival_lead | lead.supersaw + pluck.festival + lead.supersaw | -15 -8 -7 -7 | - -8 -8 -7 | 1107 1306 1134 | 946 1395 1273 | +4 | 0 | octave | 0.15 (0.03) |
 | wide_pluck | pluck.festival + lead.pluck + mallet.made_marimba | - -14 -9 -9 | - -13 -9 -9 | 1039 839 444 | 1251 917 490 | +3 | 0 |  | 0.08 (0.02) |
-| ney_over_pad | lead.ney + pad.warm | -12 -22 -21 -1 | - -60 -34 -1 | 744 706 751 | 730 725 786 | +4 | -2 |  | 0.10 (0.06) |
-| oud_soft | string.oud + pluck.deep | -18 -17 -19 -7 | -27 -24 -18 -7 | 563 454 452 | 534 445 439 | -1 | 0 |  | 0.15 (0.02) |
-| qanun_spark | string.qanun + zither.tranh + mallet.made_kalimba | - -14 -12 -12 | - -25 -20 -15 | 1170 932 778 | 1961 1487 889 | +1 | 0 |  | 0.08 (0.02) |
+| pipe_over_pad | synth.pipe_airy + pad.warm | -12 -22 -21 -1 | - -60 -34 -1 | 744 706 751 | 730 725 786 | +4 | -2 |  | 0.10 (0.06) |
+| pluck_wood_soft | synth.pluck_wood + pluck.deep | -18 -17 -19 -7 | -27 -24 -18 -7 | 563 454 452 | 534 445 439 | -1 | 0 |  | 0.15 (0.02) |
+| pluck_bright_spark | synth.pluck_bright + zither.tranh + mallet.made_kalimba | - -14 -12 -12 | - -25 -20 -15 | 1170 932 778 | 1961 1487 889 | +1 | 0 |  | 0.08 (0.02) |
 | violin_shine | strings.violin + strings.section | -13 -1 -2 -4 | -13 -0 -2 -4 | 1685 1369 1814 | 1720 1553 1785 | +11 | -0 | octave | 0.03 (0.00) |
 | marimba_glass | mallet.marimba + bell.fm | -3 4 -11 -4 | -1 4 -12 - | 1080 446 440 | 1211 449 439 | +0 | 2 |  | 0.10 (0.01) |
 | air_piano | piano.grand + pad.moving | -6 -5 -0 -1 | -5 -5 -0 -1 | 528 519 546 | 536 514 538 | +2 | 0 |  | 0.11 (0.01) |

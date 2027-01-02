@@ -62,6 +62,21 @@ def test_a_map_that_breaks_nothing_beats_one_that_does_and_the_order_settles_the
     assert bar_mend._fewest(found, lambda song: bar_mend.damage(song, None, None)) == wins
 
 
+@pytest.mark.parametrize("maps, wins", [
+    ({"stretches": ([112.0, -294.0, 49.0], 0, 0.8), "line": ([], 0, 47.8), "followed": ([300.0], 0, 48.0)}, "line"),   # a wrong bar never beats none
+    ({"stretches": ([40.0, -90.0, 150.0], 0, 0.8), "line": ([], 0, 47.8)}, "stretches"),                              # loose bars: as before
+    ({"stretches": ([400.0], 0, 0.8), "line": ([200.0], 0, 47.8)}, "stretches"),                                      # wrong bars in all: as before
+    ({"smooth": ([], 2, 5.0), "line": ([], 0, 47.8), "stretches": ([-200.0], 0, 0.5)}, "smooth")])                    # among the rest the limit holds
+def test_a_build_with_a_bar_off_by_more_than_a_quarter_beat_never_beats_one_without(maps, wins):
+    def built(off_ms, doubled, speed):                                          # at 94 BPM a quarter beat is 160 ms
+        return SimpleNamespace(bpm=94.0, report={"bar_check": {"off": [{"bar": k + 1, "off_ms": ms} for k, ms in enumerate(off_ms)]},
+                                                 "max_speed_change_pct": speed, "hit_damage": {"missing": 0, "weaker": 0, "doubled": doubled},
+                                                 "drift_over": {"song_drift": 0, "grid_drift": 0}})
+
+    found = {name: built(*figures) for name, figures in maps.items()}
+    assert bar_mend._fewest(found, lambda song: bar_mend.damage(song, None, None)) == wins
+
+
 def test_a_bar_that_runs_far_beside_the_usual_beat_is_named():
     source = np.arange(64) * 0.5
     source[21:] += 0.1                  # one beat 20 % long, in bar 6
@@ -91,3 +106,15 @@ def test_the_bar_where_a_song_leaves_its_tempo_is_named():
     one_odd_bar = steady.copy()
     one_odd_bar[200:] += 0.3
     assert bar_mend.tempo_leaves(one_odd_bar) is None
+
+
+@pytest.mark.parametrize("steady, line_unread, wins", [(True, 1, "line"), (False, 1, "followed"), (False, 0, "line")])
+def test_a_song_of_no_one_pulse_is_not_laid_on_a_line_that_could_not_be_read(steady, line_unread, wins):
+    """A line that stretches nothing damages no hit: where its drift cannot be read, that says nothing of a song that wanders."""
+    def built(unread, doubled):
+        return SimpleNamespace(report={"bar_check": {"off": []}, "max_speed_change_pct": 0.0,
+                                       "hit_damage": {"missing": 0, "weaker": 0, "doubled": doubled},
+                                       "drift_over": {"song_drift": None if unread else 0, "grid_drift": 0}})
+
+    found = {"followed": built(1, 1), "line": built(line_unread, 0)}
+    assert bar_mend._fewest(found, lambda song: bar_mend.damage(song, None, None), steady) == wins

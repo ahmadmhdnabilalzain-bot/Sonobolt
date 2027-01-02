@@ -1,4 +1,5 @@
-"""One song built from zero at any commit, with its sha256 and the fault lines of its intro-only sheet.
+"""One song built from zero at any commit, with its sha256 and the fault and "not known" lines of its intro-only sheet.
+A build that did not finish is "not built": no sheet, no sha256.
 
     python tools/ops/gate.py WORK COMMIT NUMBER [NUMBER ...]
 
@@ -70,18 +71,26 @@ def main(argv: list[str]) -> int:
         shutil.rmtree(out, ignore_errors=True)
         out.parent.mkdir(exist_ok=True)
         started = time.monotonic()
-        with open(out.parent / f"S{number}.log", "w") as log:
-            subprocess.run([sys.executable, "-W", "ignore", "-c", BUILD, song, stems, out], cwd=tree, env=env, stdout=log, stderr=log, check=False)
+        said = out.parent / f"S{number}.log"
+        with open(said, "w") as log:
+            ended = subprocess.run([sys.executable, "-W", "ignore", "-c", BUILD, song, stems, out], cwd=tree, env=env, stdout=log, stderr=log,
+                                   check=False).returncode
+        # killed or crashed: a file it left is an earlier try, not what this engine makes
+        if ended or not any(line.startswith("status ") for line in said.read_text(errors="replace").splitlines()):
+            print(f"{tree.name}  {number}  not built (the build ended with {ended})  {(time.monotonic() - started) / 60:.1f} min", flush=True)
+            wrong += 1
+            continue
+        with open(said, "a") as log:
             subprocess.run([sys.executable, "-W", "ignore", "-m", "djai.lean.song_check", out, "--intro-only", "--out", f"{out}-sheet"],
                            cwd=tree, env=env, stdout=log, stderr=log, check=False)
         files = sorted(out.glob("*.mp3"))
         digest = hashlib.sha256(files[0].read_bytes()).hexdigest() if files else None
         same = "" if number not in APPROVED else "  APPROVED BYTES" if digest == APPROVED[number] else "  NOT THE APPROVED BYTES"
-        wrong += bool(same) and digest != APPROVED[number] or digest is None
+        wrong += number in APPROVED and digest != APPROVED[number] or digest is None
         print(f"{tree.name}  {number}  {(digest or 'no file')[:12]}{same}  {(time.monotonic() - started) / 60:.1f} min", flush=True)
         for sheet in sorted(Path(f"{out}-sheet").glob("*.txt")):
             for line in sheet.read_text(encoding="utf-8").splitlines():
-                if "[fault]" in line:
+                if "[fault]" in line or "not known:" in line:
                     print("   ", line.strip()[:220], flush=True)
     return int(wrong > 0)
 

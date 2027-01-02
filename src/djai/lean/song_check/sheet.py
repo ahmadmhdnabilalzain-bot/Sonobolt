@@ -357,6 +357,33 @@ def _timed_by_notes(report: dict) -> list[Line]:
                  how, worst, notes.FAULT_MS, () if state == OK else (bar,))]
 
 
+# stages whose error the build goes on from, and what the file then lacks; ``NoLoop`` is the loop stage's own answer
+BROKEN = {"groove_loop": "the song's own groove could not be built, so the intro is a made beat",
+          "beat_under": "the beat the intro needs could not be laid, so the intro and the verse go without it"}
+
+
+def _broke(report: dict) -> list[Line]:
+    """A crash the build went on from: without this line the file only sounds different. The error's kind alone, for its text may hold a name."""
+    rows = [(t["stage"], str(t.get("reason")).split(":")[0]) for t in report.get("trace") or [] if t.get("decision") == "failed" and t.get("stage") in BROKEN]
+    return [Line("intro", f"{stage}_broke", FAULT, f"{BROKEN[stage]}: the program broke ({kind})", BY_BUILD) for stage, kind in rows if kind != "NoLoop"]
+
+
+# What must be read of a song's grid, each by any one of its lines (DJAI-649: a grid that cannot be read is not known)
+GRID_READ = {"the tempo": ("one_tempo",), "the song's own drift": ("song_drift", "notes_timing"), "the drift in the finished file": ("grid_drift",),
+             "where the hits sit": ("grid_offset", "plain_grid"), "the timing at the entry": ("switch_timing", "grid_switch")}
+
+
+def _grid_known(lines: list[Line]) -> list[Line]:
+    """One line that says "not known", with the reasons, where nothing read a part of the song's grid; none where all of it was read."""
+    unread = {what: rows for what, names in GRID_READ.items()
+              if (rows := [x for x in lines if x.name in names]) and all(x.state == MISSING for x in rows)}
+    if not unread:
+        return []
+    why = "; ".join(x.says for rows in unread.values() for x in rows)
+    return [Line("quantizing", "grid_known", MISSING, f"not known: {', '.join(unread)}. The file is not ready while this line is here. {why}",
+                 "the lines that should have read it")]
+
+
 def _made_from(report: dict) -> list[Line]:
     """Which bar of the untouched song plays in each bar of the intro (``intro_source``)."""
     try:
@@ -388,10 +415,10 @@ def _made_kicks(report: dict) -> tuple[list[float], set[int]]:
 def _placed(report: dict, file: np.ndarray, mono: list, grid: tempo_grid.TempoGrid) -> plain.Kicks:
     """The finished file against the recording (``mono``: it and its drums), from bar 9 on, at the places the build noted."""
     song, origin = report["one_tempo"], report["origin"]
-    natives = [float(song["native_bpm"]), *(float((song.get("second_part") or {}).get("native_bpm") or a.bpm) for a in grid.anchors[1:])]
+    natives = tempo_grid.natives(song, grid)
     at = report.get("entry_source_s")                              # the build's own clock: where the recording plays what the file has at bar 9
-    change = song.get("tempo_after")
-    later = [] if grid.one or not change or (there := tempo_grid.source_at(song.get("source_map"), float(change["at_s"]))) is None else [there]
+    changed = [] if grid.one else tempo_grid.changes(song)
+    later = [there for change in changed if (there := tempo_grid.source_at(song.get("source_map"), float(change["at_s"]))) is not None]
     return plain.compare_song(file, *mono, grid=grid, from_bar=INTRO_BARS, natives=natives, placed=at is not None, later_s=later, seams=new_phase.seams(song, INTRO_BARS - int(report["entry_bar"])),
                               about_s=origin["first_beat_s"] + int(report["entry_bar"]) * 60.0 * BEATS / natives[0] if at is None else float(at),
                               clock=song.get("source_map") or [], made=_made_kicks(report)[0])
@@ -995,7 +1022,7 @@ def of_build(report: dict, *, song: str | None = None, track: Track | None = Non
     off = (deck.info.get("exit") or {}).get("voice_off_s") if deck is not None else None
     leaves = grid.time_of(int(deck.exit_bar)) if deck is not None and deck.exit_bar is not None else None
     lines = [*_elsewhere(report, str(path), until), *_tempos(grid, None if deck is None else deck.exit_bar), *source,
-             _count(str(path), bpm, pattern.read(_no_voice(audio, deck)[:None if until is None else int(until * rate)], rate, grid.time_of(INTRO_BARS), bpm), until), _place_of_count(report), *bars, _one_of_the_song(report), *_half_beat(report), _slip(audio.mean(axis=1), rate, grid, count), _uneven(report, audio.mean(axis=1), rate, grid, count), _map_moves(report, count), intro, *_made_from(report), *_laid(report), *_phased(report), *_timed_by_notes(report), *(_in_file_bars(_one_run(_checked(c), (report.get("groove") or {}).get("segments")), int(report["entry_bar"])) for c in report.get("checks", [])), *_words(report, count), *_points(report, deck), _key(deck)]
+             _count(str(path), bpm, pattern.read(_no_voice(audio, deck)[:None if until is None else int(until * rate)], rate, grid.time_of(INTRO_BARS), bpm), until), _place_of_count(report), *bars, _one_of_the_song(report), *_half_beat(report), _slip(audio.mean(axis=1), rate, grid, count), _uneven(report, audio.mean(axis=1), rate, grid, count), _map_moves(report, count), intro, *_broke(report), *_made_from(report), *_laid(report), *_phased(report), *_timed_by_notes(report), *(_in_file_bars(_one_run(_checked(c), (report.get("groove") or {}).get("segments")), int(report["entry_bar"])) for c in report.get("checks", [])), *_words(report, count), *_points(report, deck), _key(deck)]
     lines = _voice_against_words(lines, report, deck, audio.mean(axis=1))
     if deck is not None and (heard := _voice_starts(deck)) is not None:
         lines.append(heard)
@@ -1008,6 +1035,7 @@ def of_build(report: dict, *, song: str | None = None, track: Track | None = Non
     if not grid.one:                                                      # the check read the first tempo alone
         lines = [replace(x, says=x.says.replace(CHECKS["one_tempo"][1], f"one tempo up to bar {grid.anchors[1].bar + 1}", 1)) if x.name == "one_tempo" else x for x in lines]
     lines = _weighed(lines, (report.get("one_tempo") or {}).get("count_place"))
+    lines += _grid_known(lines)
     if intro_only:
         lines = _for_intro(lines)
     lines.sort(key=lambda x: HEADINGS.index(x.heading))

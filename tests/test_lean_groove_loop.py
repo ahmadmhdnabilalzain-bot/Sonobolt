@@ -206,7 +206,7 @@ def test_report_is_json_and_too_short_a_song_is_refused():
     import json
 
     json.dumps(gl.build(make_song(12, lambda k: FULL)).report)
-    with pytest.raises(ValueError):
+    with pytest.raises(gl.NoLoop):                       # the sheet tells it apart from a crash
         gl.build(make_song(1, lambda k: FULL))
 
 

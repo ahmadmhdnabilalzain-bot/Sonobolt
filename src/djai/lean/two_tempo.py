@@ -1,9 +1,21 @@
-"""A song that jumps to a second tempo and stays there: two straight grids joined on a bar line (DJAI-538, 662).
+"""A song that changes its tempo and keeps each one: every part straight at its own, joined bar line on bar line (DJAI-538, 662).
 
-One tempo for the whole file would stretch the second part by the ratio of the two. Instead the recording is cut on the
-downbeat where it changes, each part is built at its own tempo, and the finished parts are joined on the bar line, so that
-nothing is stretched across the change. The file keeps the first tempo as its tempo; the report names the bar and the
-second tempo. A slow slide is not a jump and is left to the one-tempo maps.
+One tempo for the whole file would stretch a part by the ratio of the two. Instead the parts are read from the drum and bass
+hits, never from a tracker's word (it counts other things over the very passages that matter): windows of the recording say
+which pulse each stretch holds, and a part counts when it holds one clear pulse for eight bars or more. Each part is built
+at its own tempo, and each is cut on its own bar line, so that nothing runs across a change at the wrong speed.
+
+What lies between two parts:
+- a bar or less: the next part begins on its own bar line and what does not fit a bar is left out, named with its length
+  (so too a break of up to a bar of each that holds no count);
+- more, every beat of it within ``SPEED`` of one of the two tempos (a ramp): each beat is re-timed to that tempo, whole
+  bars at the first and then whole bars at the second, the beats that fill no bar left out;
+- anything else: the passage holds no beat a grid could be laid on. It is carried as it is in the earlier part, and the song
+  says that its grid there is not known.
+
+The file keeps the first tempo as its tempo; the report names every bar at which another begins (``tempo_grid``). A slow
+slide or a wander is not a change and is left to the one-tempo maps. A DJ program shows such a file right only where it
+follows tempo changes (dynamic or variable analysis), which is not tested here.
 """
 from __future__ import annotations
 
@@ -12,124 +24,279 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 import numpy as np
+import soxr
 
-from . import pulse
-from .one_tempo import Song
+from . import pulse, tempo_grid
+from .one_tempo import Song, attacks, render
 
-SWITCH = "DJAI_TWO_TEMPOS"
+SWITCH = "DJAI_TWO_TEMPOS"   # "0": every song is built at one tempo, whatever it plays
 BEATS = 4
-JUMP = 0.06                # tempos further apart than this are two tempos, not a drift
-HELD = 0.02                # each part keeps its own tempo this closely (the middle half of its beats)
-HELD_BEATS = 16
-STRAY_SHARE, SUSPECT_SHARE = 0.1, 0.4     # of the second part's readings off its tempo: sure up to, suspected up to
-HEARD_S, HEARD_STEP_S, NEAR_S = 20.0, 5.0, 6.0      # windows the hits are read over for an ending of its own tempo
-REPLACE = 16               # beats each side of the fitted change the cut is looked for
-SEAM_BARS, SIDE_BARS, SEAM_GAIN = 2, 8, 1.02   # an ordered bar is looked around this far; another must read clearly better
-LONE = 8                   # beats on each side a missed or doubled beat is told from
-LEAST_BEATS = 32           # eight bars: a shorter part is an ending, not a second tempo to lay a grid on
+JUMP = 0.06                  # tempos further apart than this are two tempos, not a drift
+WIN_S, HOP_S = 10.0, 1.0     # the windows the hits are read over
+LEAVES = 0.5                 # a window keeps the song's tempo where that tempo scores this share of the window's best
+SAME_RUN = 0.015             # windows this close in tempo are one run
+LEAST_BEATS = 32             # eight bars: a shorter run is an ending or a passage, not a tempo to lay a grid on
+ALIKE, ALIKE_TOL = (2 / 3, 3 / 4, 4 / 3, 3 / 2), 0.015      # the same pulse counted otherwise: not another tempo
+SPEED = 0.12                 # no beat of a ramp is played faster or slower than this (``bar_mend.MAX_SPEED_PCT``)
+MOVE_LEAST_S, MOVE_MOST_S = 0.005, 0.040     # a part's lines are moved onto its kick by more than the first, never by more than the second
+KICK_BARS, KICK_HELD_S = 8, 0.010            # a steady kick: on the lines of this many bars, half of them this near their middle
+KICK_SHARE, KICK_SAME_S = 0.1, 0.030         # a part with less of its level in the low end has no kick; a low hit's attack is this near it
+PATTERN = 0.6                # a bar holds a part's pattern at this share of the usual bar of its core
+HOLDS = 0.5                  # a bar lies on a part's grid at this share of the usual bar of its core
+ON_GRID_S = 0.030
+ARRIVED = 0.03               # a ramp is over where a tracker's beats of a bar run this close to the next tempo
+SNAP_S = 0.040               # a tracker's beat is put on the drum attack this near
 JOIN_S = 0.005
-TAIL_BEATS = 8             # of the second part given to the first build, so that its last bar is whole
+TAIL_BEATS = 8               # of what follows given to a part's build, so that its last bar is whole
+MARGIN_S = 0.5               # of audio each side of a re-timed passage
+SEAM_BARS, SIDE_BARS, SEAM_GAIN = 2, 8, 1.02   # an ordered bar is looked around this far; another must read clearly better
 
 
 def switched_on() -> bool:
-    """``DJAI_TWO_TEMPOS=1``. Off by default until a jump is found on every song it is there; off, such a song is built at one tempo as before."""
-    return os.environ.get(SWITCH, "0").strip() == "1"
+    """``DJAI_TWO_TEMPOS=0`` builds every song at one tempo."""
+    return os.environ.get(SWITCH, "1").strip() != "0"
 
 
 @dataclass(frozen=True)
-class Change:
-    at_s: float            # the downbeat in the recording where the second tempo starts
+class Run:
+    """A stretch of the recording that holds one pulse. ``from_s``/``to_s``: the middles of its first and last window."""
+
     bpm: float
-    then_bpm: float
-    sure: bool = True      # False: the tempos differ but a part does not read cleanly; built the same way, failed by name
+    from_s: float
+    to_s: float
+    grid: tuple[float, float] = (0.0, 0.0)      # (a bar line s, seconds a beat) of its own straight grid
 
 
-def _whole(spans: np.ndarray) -> np.ndarray:
-    """``spans`` with a lone missed or doubled beat read as its neighbours: one such would spoil every window it is in."""
-    near = np.array([np.median(spans[max(i - LONE, 0) : i + LONE + 1]) for i in range(len(spans))])
-    return np.where((spans > 1.5 * near) | (spans < 0.6 * near), near, spans)
+@dataclass(frozen=True)
+class Step:
+    """Where one part gives way to the next, in seconds of the recording."""
+
+    leaves_s: float                  # where the first part's bars stop lying on its grid
+    end_s: float                     # its last bar line in the song built
+    start_s: float                   # the next part's first bar line
+    beats: tuple[float, ...] = ()    # a ramp: its beats from ``end_s`` to ``start_s``, both ends included
+    counts: tuple[int, int] = (0, 0)   # beats of it counted at the first tempo; from which beat on at the second
+    read: bool = True                # False: the passage holds no beat, carried as it is by the first part
 
 
-def find(beats_s: np.ndarray, downbeats_s: np.ndarray) -> Change | None:
-    """Where a tracker's beats go over to another tempo for good; None where they do not."""
-    beats, downs = np.asarray(beats_s, float), np.asarray(downbeats_s, float)
-    if len(beats) < 2 * LEAST_BEATS or not len(downs):
+@dataclass(frozen=True)
+class Plan:
+    runs: tuple[Run, ...]
+    steps: tuple[Step, ...]
+
+
+def _fold(bpm: float) -> float:
+    while bpm < 70.0:
+        bpm *= 2
+    while bpm > 180.0:
+        bpm /= 2
+    return float(bpm)
+
+
+def _apart(a: float, b: float) -> bool:
+    """Two tempos, and not one pulse counted two ways."""
+    return not pulse.same_tempo(a, b, JUMP) and not any(pulse.same_tempo(a, b * f, ALIKE_TOL) for f in ALIKE)
+
+
+def _windows(drums: np.ndarray, rate: int, bass: np.ndarray | None) -> list[tuple[float, float]]:
+    """``(middle s, pulse)`` of every window that has one: the tempo most windows read, wherever that still reads well too."""
+    curve = pulse.onsets(drums, rate, bass)
+    size, hop = int(WIN_S * pulse.FRAME_HZ), int(HOP_S * pulse.FRAME_HZ)
+    bpms = np.arange(pulse.BPM_SPAN[0], pulse.BPM_SPAN[1] + pulse.BPM_STEP / 2, pulse.BPM_STEP)
+    read = []
+    for a in range(0, len(curve) - size + 1, hop):
+        found = pulse.scores(curve[a : a + size], bpms)
+        if found.max() >= pulse.CLEAR:
+            read.append((a / pulse.FRAME_HZ + WIN_S / 2, _fold(float(bpms[int(found.argmax())])), found))
+    if not read:
+        return []
+    bests = np.array([bpm for _, bpm, _ in read])
+    main = float(bests[int(np.argmax((np.abs(bests[:, None] / bests[None, :] - 1.0) <= SAME_RUN).sum(axis=1)))])
+    near = np.zeros(len(bpms), bool)
+    for f in (0.5, 1.0, 2.0):
+        near |= np.abs(bpms / (main * f) - 1.0) <= 0.01
+    return [(at, main if float(found[near].max()) >= LEAVES * float(found.max()) else bpm) for at, bpm, found in read]
+
+
+def runs(drums: np.ndarray, rate: int, bass: np.ndarray | None = None) -> list[Run]:
+    """The parts of a song that changes its tempo; empty where it does not, or where a part does not read cleanly."""
+    if len(drums) < 2 * WIN_S * rate:
+        return []
+    groups: list[list[tuple[float, float]]] = []
+    for at, bpm in _windows(drums, rate, bass):
+        if groups and pulse.same_tempo(bpm, float(np.median([b for _, b in groups[-1]])), SAME_RUN):
+            groups[-1].append((at, bpm))
+        else:
+            groups.append([(at, bpm)])
+    long = [Run(float(np.median([b for _, b in g])), g[0][0], g[-1][0]) for g in groups]
+    long = [r for r in long if (r.to_s - r.from_s + WIN_S / 2) * r.bpm / 60.0 >= LEAST_BEATS]
+    joined: list[Run] = []
+    last = 0.0
+    for run in long:                   # neighbours that are no jump apart are one part: a slide chains into one
+        if joined and not _apart(run.bpm, last):
+            had = joined[-1]
+            longer = had.bpm if had.to_s - had.from_s >= run.to_s - run.from_s else run.bpm
+            joined[-1] = Run(longer, had.from_s, run.to_s)
+        else:
+            joined.append(run)
+        last = run.bpm
+    if len(joined) < 2:
+        return []
+    out = []
+    for run in joined:
+        a, b = int(run.from_s * rate), int(run.to_s * rate)
+        found = pulse.read(drums[a:b], rate, None if bass is None else bass[a:b])
+        if not (found.clear and pulse.same_tempo(found.bpm, run.bpm)):
+            return []                  # a part that wanders is no second tempo: the one-tempo maps have it
+        out.append(replace(run, bpm=_fold(found.bpm)))
+    return out
+
+
+def _on_grid(drums: np.ndarray, rate: int, bass: np.ndarray | None, run: Run, downbeats_s: np.ndarray) -> Run:
+    """``run`` with its own straight grid, its bar lines on the beat of four a tracker's downbeats name."""
+    a, b = int(run.from_s * rate), int(run.to_s * rate)
+    inside = downbeats_s[(downbeats_s >= run.from_s) & (downbeats_s < run.to_s)] - run.from_s
+    beats, downs = pulse.grid(drums[a:b], rate, run.bpm, None if bass is None else bass[a:b], downbeats_s=inside)
+    period = float(np.median(np.diff(beats)))
+    return replace(run, bpm=60.0 / period, grid=(run.from_s + float(downs[0]), period))
+
+
+def _lines(run: Run, a: float, b: float) -> np.ndarray:
+    """The bar lines of ``run``'s grid from ``a`` to ``b`` seconds."""
+    t0, beat = run.grid
+    bar = BEATS * beat
+    return t0 + bar * np.arange(np.ceil((a - t0) / bar), np.floor((b - t0) / bar) + 1)
+
+
+def _bar(curve: np.ndarray, start_s: float, bar_s: float) -> np.ndarray | None:
+    """A bar of the onset curve at 64 places, its middle taken out; None past the ends of the song."""
+    at = (start_s + np.arange(64) * bar_s / 64) * pulse.FRAME_HZ
+    if at[0] < 0 or at[-1] >= len(curve) - 1:
         return None
-    spans = _whole(np.diff(beats))
-    # read over ``HELD_BEATS``: a tracker's beats are a frame early or late, which one beat alone would show as change
-    over = np.convolve(spans, np.ones(HELD_BEATS) / HELD_BEATS, mode="valid")      # over[i]: spans i .. i+HELD_BEATS-1
+    x = np.interp(at, np.arange(len(curve)), curve)
+    return x - x.mean()
 
-    def held(part: np.ndarray) -> bool:
-        low, high = np.percentile(part, [25, 75])
-        return (high - low) / np.median(part) <= HELD
 
-    def tempo(part: np.ndarray) -> float:
-        near = part[np.abs(part / np.median(part) - 1.0) <= 2 * JUMP]
-        return float(60.0 / (np.mean(near) if len(near) else np.median(part)))      # even halves: the median lies between
+def _pattern(curve: np.ndarray, run: Run) -> Callable[[float], float]:
+    """How like the usual bar of ``run`` the bar at a second is (-1 to 1), its threshold taken from the core's own bars."""
+    bar_s = BEATS * run.grid[1]
+    core = [x for s in _lines(run, run.from_s, run.to_s - bar_s) if (x := _bar(curve, s, bar_s)) is not None]
+    usual = np.mean(core, axis=0)
 
-    best, found, sure_found = 0.0, None, False
-    for i in range(LEAST_BEATS, len(spans) - LEAST_BEATS + 1):
-        first, then = over[: i - HELD_BEATS + 1], over[i:]          # windows wholly on one side
-        if abs(tempo(spans[:i]) / tempo(spans[i:]) - 1.0) <= JUMP:
-            continue
-        stray = float(np.mean(np.abs(then / np.median(then) - 1.0) > JUMP / 2))
-        if stray > SUSPECT_SHARE or abs(np.median(first) / np.median(then) - 1.0) <= JUMP:
-            continue
-        sure = held(first) and held(then) and stray <= STRAY_SHARE
-        fit = -sum(float(np.sum(np.minimum(np.abs(part / (60.0 / tempo(part)) - 1.0), 0.1))) for part in (spans[:i], spans[i:]))
-        if found is None or (sure, fit) > (sure_found, best):
-            best, found, sure_found = fit, i, sure
-    if found is None:
+    def like(start_s: float) -> float:
+        x = _bar(curve, start_s, bar_s)
+        return -1.0 if x is None else float(x @ usual / (np.linalg.norm(x) * np.linalg.norm(usual) + 1e-12))
+
+    least = PATTERN * float(np.median([float(x @ usual / (np.linalg.norm(x) * np.linalg.norm(usual) + 1e-12)) for x in core]))
+    return lambda start_s: like(start_s) - least
+
+
+def _share(curve: np.ndarray, run: Run, start_s: float) -> float:
+    """How much more of the hits of the bar at a second lie on ``run``'s eighth notes than would by chance."""
+    t0, beat = run.grid
+    step = beat / 2
+    a, b = int(max(start_s, 0) * pulse.FRAME_HZ), int((start_s + BEATS * beat) * pulse.FRAME_HZ)
+    seg = curve[a:b]
+    if seg.sum() <= 0:
+        return 0.0
+    late = (np.arange(a, a + len(seg)) / pulse.FRAME_HZ - t0 + step / 2) % step - step / 2
+    on = np.abs(late) <= ON_GRID_S
+    return float(seg[on].sum() / seg.sum() - on.mean())
+
+
+def _fits(curve: np.ndarray, run: Run) -> Callable[[float], bool]:
+    """Whether the hits of the bar at a second lie on ``run``'s grid, as those of its core do."""
+    bar_s = BEATS * run.grid[1]
+    least = HOLDS * float(np.median([_share(curve, run, s) for s in _lines(run, run.from_s, run.to_s - bar_s)]))
+    return lambda start_s: _share(curve, run, start_s) >= least
+
+
+def count(beats: tuple[float, ...], first: float, then: float) -> tuple[int, int] | None:
+    """A ramp's beats counted on whole bars at ``first`` seconds a beat and then at ``then``: ``(beats of the first, the
+    beat the second begins at)``, the split that plays no beat further from its tempo than any other would. None where every
+    split plays one more than ``SPEED`` off it, or where a beat of the ramp is near neither tempo."""
+    spans = np.diff(np.asarray(beats, float))
+    if not len(spans) or np.any(np.minimum(np.abs(spans / first - 1), np.abs(spans / then - 1)) > SPEED):
         return None
-    # the fit can place the change a few bars late where the first beats of the new tempo are read unevenly: the cut is
-    # the beat near it that leaves the fewest spans on the wrong side, each span counted for the tempo it is nearer
-    then_s, first_s = 60.0 / tempo(spans[found:]), 60.0 / tempo(spans[:found])
-    second = np.abs(spans - then_s) < np.abs(spans - first_s)
-    low, high = max(found - REPLACE, 0), min(found + REPLACE, len(spans))
-    wrong = [int(second[low:i].sum()) + int((~second[i:high]).sum()) for i in range(low, high + 1)]
-    place = low + int(np.argmin(wrong))
-    at = float(downs[int(np.argmin(np.abs(downs - beats[place])))])
-    return Change(at, tempo(spans[:found]), tempo(spans[found:]), sure_found)
+    left = len(spans) % BEATS
+    best = None
+    for keep in range(0, len(spans) - left + 1, BEATS):
+        speed = np.concatenate((np.abs(spans[:keep] / first - 1), np.abs(spans[keep + left :] / then - 1)))
+        worst = float(speed.max()) if len(speed) else 0.0
+        if worst <= SPEED and (best is None or worst < best[0]):
+            best = worst, keep, keep + left
+    return None if best is None else best[1:]
 
 
-def heard(drums: np.ndarray, rate: int, bass: np.ndarray | None, downbeats_s: np.ndarray) -> Change | None:
-    """The same from the drum and bass hits themselves, for songs a tracker miscounts: an ending that keeps another tempo,
-    every reading of it alike, after a song of one clear pulse. The join is put on the tracked downbeat nearest the place
-    where the second tempo begins to read better than the first."""
-    whole = pulse.read(drums, rate, bass)
-    length = len(drums) / rate
-    if whole.score < pulse.CLEAR or length < 2 * HEARD_S:
+def _arrived(entry: float, q: Run, beats_s: np.ndarray) -> float:
+    """``entry`` moved on, bar by bar, to where a tracker's beats run at ``q``'s tempo: the last beats of a ramp fit the grid
+    they are nearing by chance. ``entry`` itself where the tracker never says so."""
+    bar_s = BEATS * q.grid[1]
+    for s in np.arange(entry, q.from_s + WIN_S, bar_s):
+        spans = np.diff(beats_s[(beats_s >= s - SNAP_S) & (beats_s <= s + bar_s + SNAP_S)])
+        spans = spans / np.maximum(np.round(spans / q.grid[1]), 1.0)           # a beat the tracker missed counts as two
+        if len(spans) >= BEATS - 1 and abs(float(np.mean(spans)) / q.grid[1] - 1.0) <= ARRIVED:
+            return float(s)
+    return entry
+
+
+def _step(curve: np.ndarray, p: Run, q: Run, beats_s: np.ndarray, hits_s: np.ndarray) -> Step | None:
+    """Where ``p`` gives way to ``q``."""
+    holds_q = _pattern(curve, q)
+    bar_q = BEATS * q.grid[1]
+    entry = next((float(s) for s in _lines(q, max(p.from_s, p.to_s - WIN_S), q.from_s + WIN_S)
+                  if holds_q(s) >= 0 and holds_q(s + bar_q) >= 0 and _share(curve, q, s) > _share(curve, p, s)), None)
+    if entry is None:
         return None
-
-    def part(x: np.ndarray, a: float, seconds: float) -> np.ndarray:
-        return x[int(a * rate) : int((a + seconds) * rate)]
-
-    ending: list[float] = []
-    a = length - HEARD_S
-    while a > HEARD_S:
-        found = pulse.read(part(drums, a, HEARD_S), rate, None if bass is None else part(bass, a, HEARD_S))
-        other = found.score >= pulse.CLEAR and not pulse.same_tempo(found.bpm, whole.bpm, JUMP)
-        if not other or (ending and abs(found.bpm / ending[0] - 1.0) > pulse.AGREE):
+    fits_p = _fits(curve, p)
+    bar_p = BEATS * p.grid[1]
+    leaves, missed = None, 0
+    for s in _lines(p, max(p.from_s, p.to_s - WIN_S), entry + ON_GRID_S - bar_p):
+        if fits_p(s):
+            leaves, missed = float(s) + bar_p, 0
+        elif (missed := missed + 1) == 2:
             break
-        ending.append(found.bpm)
-        a -= HEARD_STEP_S
-    if not ending:
+    if leaves is None:
         return None
-    then = float(np.median(ending))
 
-    def reads(t: float, bpm: float) -> float:
-        return pulse.score_at(part(drums, t, NEAR_S), rate, bpm, None if bass is None else part(bass, t, NEAR_S))
+    def on_a_bar_line() -> Step:
+        """The next part begins on the first of its bar lines after the first part's last."""
+        start = float(_lines(q, leaves - ON_GRID_S, entry + bar_q)[0])
+        if _share(curve, p, start) > _share(curve, q, start):       # the bar there is still the first part's
+            start = entry
+        return Step(leaves, leaves, start)
 
-    t = a      # the last start whose window did not read the second tempo; walk on from it
-    while t < length - NEAR_S and reads(t, then) <= reads(t, whole.bpm):
-        t += 0.5
-    at = t + NEAR_S / 2
-    downs = np.asarray(downbeats_s, float)
-    if len(downs) and np.min(np.abs(downs - at)) < NEAR_S / 2:
-        at = float(downs[int(np.argmin(np.abs(downs - at)))])
-    if (length - at) * then / 60.0 < LEAST_BEATS:
+    if entry - leaves <= bar_p + ON_GRID_S:
+        return on_a_bar_line()
+    later = _arrived(entry, q, beats_s)
+    short = min(p.grid[1], q.grid[1])
+    ramp = beats_s[(beats_s > leaves + 0.5 * short) & (beats_s < later - 0.5 * short)]
+    snapped = []
+    for t in ramp:
+        near = hits_s[np.abs(hits_s - t) <= SNAP_S] if len(hits_s) else hits_s
+        snapped.append(float(near[np.argmin(np.abs(near - t))]) if len(near) else float(t))
+    beats = (leaves, *snapped, later)
+    if counts := count(beats, p.grid[1], q.grid[1]):
+        return Step(leaves, leaves, later, beats, counts)
+    if entry - leaves <= bar_p + bar_q + ON_GRID_S:               # a break of a bar or so that holds no count: left out
+        return on_a_bar_line()
+    return Step(leaves, float(_lines(p, leaves - ON_GRID_S, entry + ON_GRID_S)[-1]), entry, read=False)
+
+
+def plan(drums: np.ndarray, bass: np.ndarray | None, rate: int, beats_s, downbeats_s) -> Plan | None:
+    """The parts of a song of more than one tempo and what lies between them; None for a song of one."""
+    if drums is None:
         return None
-    return Change(at, float(whole.bpm), then)
+    beats, downs = np.asarray(beats_s, float), np.asarray(downbeats_s, float)
+    found = runs(drums, rate, bass)
+    if not found:
+        return None
+    found = [_on_grid(drums, rate, bass, run, downs) for run in found]
+    curve = pulse.onsets(drums, rate, bass)
+    hits, strength = attacks(drums, rate)
+    hits = hits[strength > np.median(strength)] if len(hits) else hits
+    steps = [_step(curve, p, q, beats, hits) for p, q in zip(found, found[1:])]
+    return None if any(s is None for s in steps) else Plan(tuple(found), tuple(steps))
 
 
 def seam(onsets: np.ndarray, frame_hz: float, beat1_s: float, bpm: float, bar: int) -> int:
@@ -148,60 +315,233 @@ def seam(onsets: np.ndarray, frame_hz: float, beat1_s: float, bpm: float, bar: i
     return best if score[best] > score.get(bar, 0.0) * SEAM_GAIN else bar
 
 
-def confirmed(change: Change | None, drums: np.ndarray, rate: int, bass: np.ndarray | None = None) -> Change | None:
-    """A tracker's change kept only where the hits themselves keep another pulse after it: a tracker that goes over to
-    counting differently (double, two against three) on a song of one pulse is not a change of tempo."""
-    if change is None or drums is None:      # no drums to ask: the tracker's word stands
-        return change
-    cut = int(change.at_s * rate)
-    after = pulse.read(drums[cut:], rate, None if bass is None else bass[cut:])
-    before = pulse.read(drums[:cut], rate, None if bass is None else bass[:cut])
-    return change if not pulse.same_tempo(before.bpm, after.bpm, JUMP) else None
+# ------------------------------------------------------------------ building and joining
+def _retimed(arrays: dict[str, np.ndarray], rate: int, beats_s: np.ndarray, period: float, apart: tuple[str, ...]) -> tuple[dict, int]:
+    """The recording from the first of ``beats_s`` to the last, each beat played in ``period`` seconds, by the engine's own
+    stretching: ``(arrays with a little before and after, frame of the first beat)``."""
+    a = max(int((beats_s[0] - MARGIN_S) * rate), 0)
+    b = min(int((beats_s[-1] + MARGIN_S) * rate), len(arrays["mix"]))
+    src = beats_s - a / rate
+    first, last = np.diff(beats_s)[[0, -1]]
+    lead = src[0] * period / first
+    out = lead + period * np.arange(len(beats_s))
+    tail = (b - a) / rate - src[-1]
+    src_t = np.concatenate(([0.0], src, [src[-1] + tail]))
+    out_t = np.concatenate(([0.0], out, [out[-1] + tail * period / last]))
+    keep = np.concatenate(([True], np.diff(src_t) > 1e-6))
+    done, _ = render({name: x[a:b] for name, x in arrays.items()}, out_t[keep], src_t[keep], rate, False, apart)
+    return done, int(round(lead * rate))
 
 
-def make(build: Callable[..., Song], mix: np.ndarray, stems: dict[str, np.ndarray], beats_s: np.ndarray,
-         downbeats_s: np.ndarray, rate: int, change: Change, *, extra: dict[str, np.ndarray] | None = None, **kwargs) -> Song:
-    """Both parts built by ``build`` (``bar_mend.remake_mended``, reporting ``source_s``) and joined on the bar line."""
+def _late_on_lines(x: np.ndarray, t0: float, period: float, rate: int) -> float | None:
+    """How long after the lines ``t0 + k * period`` the low hits of ``x`` beside them start, s: the middle bar's middle hit.
+    None where there is no low end to speak of, fewer than ``KICK_BARS`` bars have a hit, or the bars do not hold one place.
+    Which hits: the sheet's finder of low hits. When each starts: the attack finder the map itself is placed by."""
+    from .song_check import plain          # deferred: its finder of low hits reads a kick well among other drums
+    mono = x.mean(axis=1) if x.ndim == 2 else x
+    if rate != plain.RATE:
+        mono = soxr.resample(np.ascontiguousarray(mono, np.float32), rate, plain.RATE)
+    loud = np.percentile(np.abs(mono), 99.9) / np.sqrt(2)
+    if not loud or np.percentile(plain.level(mono), 99) < KICK_SHARE * loud:
+        return None                        # what moves in the low end of such a part is what leaks from its other hits
+    hits, _ = plain.low_hits(mono)
+    starts, _ = attacks(np.stack([mono, mono], axis=1), plain.RATE)
+    if len(starts):
+        near_start = starts[np.argmin(np.abs(starts[None, :] - hits[:, None]), axis=1)]
+        hits = np.where(np.abs(near_start - hits) <= KICK_SAME_S, near_start, hits)
+    n = np.round((hits - t0) / period)
+    late = hits - t0 - n * period
+    near = (np.abs(late) < period / 8) & (n >= 0)                  # nearer a line than the sixteenth beside it
+    bar = n[near] // BEATS
+    bars = np.array([np.median(late[near][bar == b]) for b in np.unique(bar)])
+    if len(bars) < KICK_BARS or np.median(np.abs(bars - np.median(bars))) > KICK_HELD_S:
+        return None
+    return float(np.median(bars))
+
+
+def on_the_kick(song: Song) -> tuple[Song, float, str | None]:
+    """``(song, s its lines were moved later, "kick", "bass" or None: what placed them)``. Only the lines move, and with them
+    what is read on each: the sound stays. For the parts of a song of more than one, where one part's lines lying beside its
+    kick and the next one's on it is a jump a DJ hears."""
+    period = 60.0 / song.bpm
+    for what, name in (("kick", "drums"), ("bass", "bass")):
+        late = None if name not in song.stems else _late_on_lines(song.stems[name], song.beat0 / song.rate, period, song.rate)
+        if late is not None:
+            break
+    else:
+        return song, 0.0, None
+    if abs(late) <= MOVE_LEAST_S:
+        return song, 0.0, what
+    shift = int(round(float(np.clip(late, -MOVE_MOST_S, MOVE_MOST_S)) * song.rate))
+    by, beat0 = shift / song.rate, song.beat0 + shift
+    source = np.asarray(song.report["source_s"], float)            # second of the recording on every line
+    lines = song.beat0 / song.rate + period * np.arange(len(source))
+    wide = np.concatenate(([lines[0] - period], lines, [lines[-1] + period]))
+    held = np.concatenate(([2 * source[0] - source[1]], source, [2 * source[-1] - source[-2]]))
+    report = {**song.report, "source_s": [float(v) for v in np.interp(lines + by, wide, held)]}
+    if abs(late) > MOVE_MOST_S:                                     # the part is not clean: the whole figure stays written
+        report["reasons"] = [*(report.get("reasons") or []), f"the {what} lies {1000 * late:+.0f} ms after the lines: they were moved "
+                             f"{1000 * abs(by):.0f} ms, {1000 * abs(late - by):.0f} ms are left"]
+    mix, stems = song.mix, song.stems
+    if beat0 < 0:                                                  # a line cannot lie before the file: silence in front instead
+        pad = np.zeros((-beat0, *mix.shape[1:]), mix.dtype)
+        mix, stems, beat0 = np.concatenate((pad, mix)), {n: np.concatenate((pad, x)) for n, x in stems.items()}, 0
+    return replace(song, mix=mix, stems=stems, beat0=beat0, report=report), by, what
+
+
+def make(build: Callable[..., Song], mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbeats_s, rate: int,
+         found: Plan, *, extra: dict[str, np.ndarray] | None = None, others: list | None = None, **kwargs) -> Song:
+    """Every part of ``found`` built by ``build`` (``bar_mend.remake_mended``, reporting ``source_s``) and joined on bar
+    lines. ``report["tempo_after"]`` names each change, ``report["tempo_joins"]`` what happened at it. ``others``: a list that
+    gets ``(name, make)`` for every other map of the first part, ``make()`` the whole song joined with it (``map_retry``)."""
     beats, downs = np.asarray(beats_s, float), np.asarray(downbeats_s, float)
-    cut = int(round(change.at_s * rate))
-    reach = min(len(mix), cut + int(TAIL_BEATS * 60.0 / change.bpm * rate))
+    parts: list[Song] = []
+    offsets: list[float] = []             # second of the recording at which each part's slice begins
+    first_maps: list = []                 # the first part's other candidates
 
-    def part(a: int, b: int, from_s: float, to_s: float) -> Song:
+    def part(k: int, bpm: float | None, **more) -> Song:
+        run = found.runs[k]
+        lo = found.steps[k - 1].start_s if k else 0.0
+        step = found.steps[k] if k < len(found.steps) else None
+        a = max(int((lo - 0.05) * rate), 0) if k else 0
+        b = min(len(mix), int((step.end_s + TAIL_BEATS * run.grid[1]) * rate)) if step else len(mix)
+        t0, period = run.grid
+        grid = t0 + period * np.arange(np.ceil((a / rate - t0) / period), np.ceil((b / rate - t0) / period))
+        bars = grid[np.abs((grid - t0) / period - BEATS * np.round((grid - t0) / period / BEATS)) < 0.5]
+        if k == 0:                        # the first part as any song, from the tracker; past its bars its own straight grid
+            upto = step.leaves_s - 0.5 * period
+            part_beats = np.concatenate((beats[beats < upto], grid[grid >= upto]))
+            part_downs = np.concatenate((downs[downs < upto], bars[bars >= upto]))
+        else:
+            part_beats, part_downs = grid[grid >= lo - 0.02], bars[bars >= lo - 0.02]
         sliced = lambda arrays: {name: x[a:b] for name, x in arrays.items()}      # noqa: E731
-        inside = lambda t: t[(t >= from_s - 0.05) & (t < to_s)] - a / rate         # noqa: E731
-        return build(mix[a:b], sliced(stems), inside(beats), inside(downs), rate,
-                     extra=sliced(extra) if extra else None, keep_source=True, split=False, **kwargs)
+        return build(mix[a:b], sliced(stems), part_beats - a / rate, part_downs - a / rate, rate, extra=sliced(extra) if extra else None,
+                     keep_source=True, split=False, **({"bpm": bpm} if bpm else {}), **more, **kwargs)
 
-    one = part(0, reach, 0.0, reach / rate)
-    start = max(cut - int(0.05 * rate), 0)
-    two = part(start, len(mix), change.at_s, len(mix) / rate)
-    source = np.asarray(one.report["source_s"], float)
-    lines = np.arange(0, len(source), BEATS)
-    bar = int(np.argmin(np.abs(source[lines] - change.at_s)))                      # bars of the first part
-    end = one.beat0 + int(round(bar * BEATS * 60.0 / one.bpm * one.rate))
-    fade = int(JOIN_S * one.rate)
+    def returns(k: int, earlier: int) -> bool:
+        return pulse.same_tempo(found.runs[earlier].bpm, found.runs[k].bpm)
 
-    def joined(a: np.ndarray, b: np.ndarray) -> np.ndarray:
-        ramp = np.linspace(0.0, 1.0, fade, dtype=a.dtype)
-        ramp = ramp[:, None] if a.ndim == 2 else ramp
-        out = np.concatenate([a[:end], b[two.beat0 :]])
-        before = b[two.beat0 - fade : two.beat0] if two.beat0 >= fade else b[: fade] * 0
-        out[end - fade : end] = a[end - fade : end] * (1 - ramp) + before * ramp
+    for k, run in enumerate(found.runs):
+        # a tempo the song comes back to is built at the number it was built at before
+        again = next((parts[j].bpm for j in range(k) if returns(k, j)), None)
+        parts.append(part(k, again, **({"others": first_maps} if others is not None and k == 0 else {})))
+        offsets.append(max(int((found.steps[k - 1].start_s - 0.05) * rate), 0) / rate if k else 0.0)
+
+    def whole(built: list[Song]) -> Song:
+        placed = [on_the_kick(part) for part in built]
+        song = _joined([p[0] for p in placed], offsets, found, {"mix": mix, **stems, **(extra or {})}, rate, tuple(extra or ()))
+        song.report["lines_moved_ms"] = [round(1000 * by, 1) for _, by, _ in placed]
+        return song
+
+    def other(make_first: Callable[[], Song]) -> Song:
+        first = make_first()              # it may read another number: the parts that return to its tempo take that one
+        return whole([first, *(part(k, first.bpm) if returns(k, 0) and parts[k].bpm != first.bpm else parts[k]
+                               for k in range(1, len(parts)))])
+
+    if others is not None:
+        others.extend((name, lambda made=made: other(made)) for name, made in first_maps)
+    return whole(parts)
+
+
+def _joined(parts: list[Song], offsets: list[float], found: Plan, arrays: dict[str, np.ndarray], rate: int, apart: tuple[str, ...]) -> Song:
+    """The built parts as one song: each cut on its bar lines, the ramps re-timed, the report of every part in one."""
+    names = list(parts[0].stems)
+    fade = int(JOIN_S * rate)
+    pieces: list[tuple[dict, int, int]] = []      # (arrays, from frame, to frame)
+    clock: list[list[float]] = []                 # [second of the song, second of the recording] of every bar line
+    changes, joins = [], []
+    offs: dict[str, list] = {"off": [], "disputed": [], "not_judged": []}
+    frames = bars_done = 0
+    first = 0                                     # the first bar of the part at hand
+    for k, song in enumerate(parts):
+        step = found.steps[k] if k < len(found.steps) else None
+        period = 60.0 / song.bpm
+        bar_frames = BEATS * period * rate
+        lines = np.asarray(song.report["source_s"], float)[::BEATS] + offsets[k]
+        last = int(np.argmin(np.abs(lines - step.end_s))) if step else song.bars
+        begin = 0 if k == 0 else int(round(song.beat0 + first * bar_frames))
+        end = int(round(song.beat0 + last * bar_frames)) if step else len(song.mix)
+        pieces.append(({"mix": song.mix, **song.stems}, begin, end))
+        shift = (frames - begin) / rate
+        clock += [[round((song.beat0 + i * bar_frames) / rate + shift, 4), round(float(lines[i]), 4)] for i in range(first, min(last, len(lines)))]
+        check = song.report.get("bar_check") or {}
+        for key, into in offs.items():
+            for entry in check.get(key) or []:
+                bar = entry["bar"] if isinstance(entry, dict) else entry
+                if first < bar <= last:
+                    moved = bar - first + bars_done
+                    into.append({**entry, "bar": moved} if isinstance(entry, dict) else moved)
+        frames += end - begin
+        bars_done += last - first
+        if step is None:
+            break
+        after, then = parts[k + 1], 60.0 / parts[k + 1].bpm
+        entries = np.asarray(after.report["source_s"], float)[::BEATS] + offsets[k + 1]
+        first = int(np.argmin(np.abs(entries - step.start_s)))
+        end_s = float(lines[last]) if last < len(lines) else step.end_s
+        start_s = float(entries[first])
+        join = {"left_out_s": round(start_s - end_s, 3), "beats_retimed": 0, "read": step.read}
+        change = None
+        if step.beats:
+            ramp = np.array([end_s, *(t for t in step.beats[1:-1] if end_s < t < start_s), start_s])
+            counts = count(tuple(ramp), period, then)
+            if counts is None:                    # the parts' own bar lines do not count it: as planned
+                ramp, counts = np.asarray(step.beats), step.counts
+            keep, drop = counts
+            join.update(left_out_s=round(float(ramp[drop] - ramp[keep]), 3), beats_retimed=keep + len(ramp) - 1 - drop)
+            for side, per, beats_n in ((ramp[: keep + 1], period, keep), (ramp[drop:], then, len(ramp) - 1 - drop)):
+                if side is not None and per == then and change is None:
+                    change = bars_done, frames
+                if beats_n:
+                    made, at = _retimed(arrays, rate, side, per, apart)
+                    pieces.append((made, at, at + int(round(beats_n * per * rate))))
+                    clock += [[round(frames / rate + i * per, 4), round(float(side[i]), 4)] for i in range(0, beats_n, BEATS)]
+                    frames += int(round(beats_n * per * rate))
+                    bars_done += beats_n // BEATS
+        change = change or (bars_done, frames)
+        changes.append({"bar": change[0] + 1, "bpm": parts[k + 1].bpm, "at_s": round(change[1] / rate, 3)})
+        joins.append({"bar": change[0] + 1, **join})
+
+    def joined(name: str) -> np.ndarray:
+        out = np.concatenate([made[name][a:b] for made, a, b in pieces])
+        ramp = np.linspace(0.0, 1.0, fade, dtype=np.float32)
+        ramp = ramp[:, None] if out.ndim == 2 else ramp
+        at = 0
+        for (_, a, b), (made, c, _) in zip(pieces, pieces[1:]):
+            at += b - a
+            before = made[name][c - fade : c] if c >= fade else np.zeros_like(out[:fade])
+            out[at - fade : at] = out[at - fade : at] * (1 - ramp) + before * ramp
         return out
 
+    one = parts[0]
     report = dict(one.report)
     report.pop("source_s", None)
-    report["tempo_after"] = {"bar": bar + 1, "bpm": two.bpm, "at_s": round(end / one.rate, 3)}
-    report["reasons"] = [*one.report["reasons"], *(f"from bar {bar + 1}: {r}" for r in two.report["reasons"]),
-                         f"{one.bpm:g} BPM until bar {bar + 1}, then {two.bpm:g}: leave before it"]
-    report["source_map"] = [*((report.get("source_map") or [])[:bar]),
-                            *([round(s + (end - two.beat0) / one.rate, 4), round(t + start / rate, 4)] for s, t in two.report.get("source_map") or [])]
-    report["second_part"] = {k: v for k, v in two.report.items() if k not in ("source_s", "source_map")}
-    if not change.sure:
-        report["reasons"].append(f"a change of tempo is suspected at bar {bar + 1} but not sure: listen before using")
+    report["tempo_after"] = tempo_grid.as_after(changes)
+    report["tempo_joins"] = joins
+    report["source_map"] = clock
+    rest = [{k: v for k, v in p.report.items() if k not in ("source_s", "source_map")} for p in parts[1:]]
+    report["second_part"] = rest[0]
+    if len(rest) > 1:
+        report["more_parts"] = rest[1:]
+    reasons = list(one.report.get("reasons") or [])
+    for change, later, join in zip(changes, parts[1:], joins):
+        reasons += [f"from bar {change['bar']}: {r}" for r in later.report.get("reasons") or []]
+    bpm = one.bpm
+    for change, join in zip(changes, joins):
+        reasons.append(f"{bpm:g} BPM until bar {change['bar']}, then {change['bpm']:g}: leave before it")
+        bpm = change["bpm"]
+        if abs(join["left_out_s"]) >= 0.05:
+            what = f"{join['left_out_s']:.2f} s left out" if join["left_out_s"] > 0 else f"{-join['left_out_s']:.2f} s played twice"
+            reasons.append(f"before bar {change['bar']}: {what}, so that the next tempo starts on a bar line")
+    unread = [(change, step) for change, step in zip(changes, found.steps) if not step.read]
+    for change, step in unread:
+        reasons.append(f"before bar {change['bar']} a passage of {step.start_s - step.leaves_s:.0f} s of the recording "
+                       f"(from {step.leaves_s:.1f} s) holds neither tempo and no beat of its own: its grid is not known")
+    report["reasons"] = reasons
+    check = one.report.get("bar_check") or {}
+    wrong = bool(unread) or any((p.report.get("bar_check") or {}).get("verdict") == "off" for p in parts)
+    report["bar_check"] = {**check, **offs, "bars": bars_done,
+                           **({"verdict": "off"} if wrong else {})}
+    if unread or any(p.report.get("confidence") == "low" for p in parts):
         report["confidence"] = "low"
-        report["bar_check"] = {**report.get("bar_check", {}), "verdict": "off"}
-    if two.report.get("confidence") == "low":
-        report["confidence"] = "low"
-    return replace(one, mix=joined(one.mix, two.mix), stems={n: joined(one.stems[n], two.stems[n]) for n in one.stems},
-                   bars=bar + two.bars, report=report)
+    return replace(one, mix=joined("mix"), stems={name: joined(name) for name in names}, bars=bars_done, report=report)

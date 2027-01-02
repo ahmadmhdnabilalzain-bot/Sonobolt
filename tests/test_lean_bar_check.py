@@ -161,7 +161,6 @@ def test_a_song_is_remade_a_bounded_number_of_times(monkeypatch):
 
     bad = [{"bar": 1, "state": "off", "off_ms": 50.0}]
     monkeypatch.setattr(bar_mend, "remake", remake)
-    monkeypatch.setattr(bar_mend.two_tempo, "heard", lambda *a: None)
     monkeypatch.setattr(bar_mend, "MAX_BUILDS", 2)
     monkeypatch.setattr(bar_mend, "checked", lambda song, track=None: bad)
     monkeypatch.setattr(bar_mend, "nudge", lambda *a: None)
@@ -230,7 +229,6 @@ def test_a_song_half_way_between_two_whole_tempos_is_built_at_both(monkeypatch):
     monkeypatch.setattr(bar_mend, "summary", lambda v, n: {"off": [], "disputed": [], "not_judged": [], "verdict": "ok"})
     monkeypatch.setattr(bar_mend, "steadied", lambda *a: (np.zeros(2), np.zeros(1),
                         {"used": True, "steady": True, "score": 2.0, "bpm": 104.5, "tracked_bpm": 104.5}))
-    monkeypatch.setattr(bar_mend.two_tempo, "heard", lambda *a: None)
     monkeypatch.setattr(bar_mend, "_drift", lambda song: 0.0)
     monkeypatch.setattr(bar_mend, "damage", lambda song, mix, drums: (0, 0 if song.bpm == 105.0 else 3))   # the other is cleaner
     monkeypatch.setattr(bar_mend, "eased_start", lambda *a: None)

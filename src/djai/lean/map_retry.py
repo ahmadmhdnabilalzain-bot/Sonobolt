@@ -23,6 +23,21 @@ from . import remade
 LIMITS = ("one_tempo", "grid_drift", "song_drift", "tempo_tag", "switch_timing", "bars_off")     # the sheet's grid checks
 
 
+def _drawn(rep: dict) -> dict | None:
+    """The sheet's own ``plain_grid`` of the finished file (``song_check.sheet``): where it is over its limit, or was not
+    measured (``value`` None). An unsure line was read and found no damage, so a sure fault ranks behind it."""
+    path = (rep.get("output") or {}).get("path")
+    if not path or "beat1_s" not in rep or not Path(path).is_file():     # no finished file with a grid to read it on
+        return None
+    from . import tempo_grid
+    from .song_check import plain, sheet          # deferred: the sheet is heavy and reads what a build made
+    grid = tempo_grid.of_report(rep)
+    line = next((x for x in sheet._elsewhere(rep, str(path), None if grid.one else grid.anchors[1].at_s) if x.name == "plain_grid"), None)
+    if line is None or line.state in (sheet.OK, sheet.UNSURE):
+        return None
+    return {"name": "plain_grid", "value": line.value if line.state == sheet.FAULT else None, "limit": 1000 * plain.OFF_S}
+
+
 def faults(rep: dict) -> list[dict]:
     """The grid limits a finished build breaks: ``{"name", "value", "limit"}``, bars off among them. A check that could
     not be judged counts too: not known is never clean."""
@@ -33,13 +48,18 @@ def faults(rep: dict) -> list[dict]:
     off = (((rep.get("one_tempo") or {}).get("bar_check") or {}).get("off")) or []
     if off and not any(check.get("name") == "bars_off" for check in rep.get("checks") or []):     # the file's own reading wins
         out.append({"name": "bars_off", "value": len(off), "limit": 0})
+    if drawn := _drawn(rep):
+        out.append(drawn)
     return out
 
 
-def _how_bad(found: list[dict]) -> tuple[int, float]:
+def _how_bad(found: list[dict]) -> tuple[int, int, float]:
+    """Lower is better: readings that could not be taken, then faults, then how far past the limits. Not known has no size,
+    so it is counted first: a file that could not be read never beats one that was."""
+    unread = sum(not isinstance(f["value"], (int, float)) for f in found)
     over = sum(abs(f["value"]) - f["limit"] for f in found
                if isinstance(f["value"], (int, float)) and isinstance(f["limit"], (int, float)))
-    return len(found), float(over)
+    return unread, len(found), float(over)
 
 
 def best(build: Callable[[Callable | None, Path], dict], others: list, out_dir: Path, *, again: Callable[[], None] = lambda: None,
@@ -80,7 +100,7 @@ def best(build: Callable[[Callable | None, Path], dict], others: list, out_dir: 
             kept = _moved(kept, str(kept_dir), str(out_dir))
         won(kept_dir)
     kept["maps_tried"] = [{"map": name, "faults": read} for name, read in tried]
-    if kept_bad[0]:
+    if kept_bad[1]:
         kept.setdefault("warnings", []).append(f"no map breaks no grid limit: {len(tried)} were built, the least broken is kept")
     return kept
 

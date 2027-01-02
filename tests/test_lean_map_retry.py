@@ -230,3 +230,50 @@ def test_a_stop_while_the_winner_is_moved_into_place_leaves_no_report_to_be_take
     with pytest.raises(KeyboardInterrupt):
         keeping(GRID, [])("a.wav", "stems", tmp_path / "out", remade=tmp_path / "remade")
     assert not (tmp_path / "out/a_qa.json").exists() and not (tmp_path / "remade/song.json").exists()
+
+
+def test_a_map_that_cannot_be_read_never_beats_one_that_reads_a_little_over(tmp_path):
+    """On a real song the retry kept a map whose drums could not be timed at all: its missing value added no excess."""
+    def build(make, folder):
+        name = "chosen" if make is None else make()
+        (folder / "song.mp3").write_text(name)
+        drift = {"chosen": 14.2, "fitted": 5.16, "trimmed": None}[name]
+        checks = [{"name": "grid_drift", "passed": False, "judged": False, "value": None, "limit": 12},
+                  {"name": "song_drift", "passed": False, "judged": drift is not None, "value": drift, "limit": 4.5}]
+        return {"checks": checks, "output": {"path": str(folder / "song.mp3")}}
+
+    map_retry.best(build, [("fitted", lambda: "fitted"), ("trimmed", lambda: "trimmed")], tmp_path)
+    assert (tmp_path / "song.mp3").read_text() == "fitted"
+
+
+@pytest.mark.parametrize("state, value, told", [("fault", 26.4, 26.4), ("ok", 23.8, None), ("unsure", 24.0, None), ("not measured", None, "unread")])
+def test_a_tried_map_is_measured_by_the_sheets_own_plain_grid(tmp_path, monkeypatch, state, value, told):
+    """The sheet refuses a file a straight grid does not fit (114: 26.4 ms of 25): the retry must see the same."""
+    from djai.lean.song_check import sheet as sheets
+
+    path = tmp_path / "x.mp3"
+    path.write_bytes(b"")
+    monkeypatch.setattr(sheets, "_elsewhere", lambda report, p, until_s=None: [sheets.Line("as drawn", "plain_grid", state, "", "", value, 25.0)])
+    rep = {"output": {"path": str(path)}, "bpm": 148.0, "beat1_s": 0.0, "checks": []}
+    found = [f for f in map_retry.faults(rep) if f["name"] == "plain_grid"]
+    assert [f["value"] for f in found] == ([] if told is None else [None] if told == "unread" else [told])
+    assert all(f["limit"] == 25.0 for f in found)
+
+
+@pytest.mark.parametrize("candidate, kept", [("unsure", "trimmed"), ("not measured", "chosen")])
+def test_a_sure_fault_of_the_straight_grid_ranks_behind_an_unsure_line_but_not_behind_none(tmp_path, monkeypatch, candidate, kept):
+    """An unsure line was read and found no damage; a line that was not measured was not read, and stays behind a fault."""
+    from djai.lean.song_check import sheet as sheets
+
+    said = {"chosen": ("fault", 30.5), "trimmed": (candidate, None)}
+    monkeypatch.setattr(sheets, "_elsewhere", lambda report, p, until_s=None: [
+        sheets.Line("as drawn", "plain_grid", said[Path(p).read_text()][0], "", "", said[Path(p).read_text()][1], 25.0)])
+
+    def build(make, folder):
+        name = "chosen" if make is None else make()
+        (folder / "song.mp3").write_text(name)
+        checks = [{"name": "song_drift", "passed": True, "judged": False, "value": None, "limit": 4.5}]
+        return {"output": {"path": str(folder / "song.mp3")}, "bpm": 140.0, "beat1_s": 0.0, "checks": checks}
+
+    map_retry.best(build, [("trimmed", lambda: "trimmed")], tmp_path)
+    assert (tmp_path / "song.mp3").read_text() == kept

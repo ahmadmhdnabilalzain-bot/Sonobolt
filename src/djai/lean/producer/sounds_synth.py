@@ -532,20 +532,20 @@ def _vocal(note: Note, v: dict):
 _SAW_PARAMS = {"bright": _bright(0.55), "attack": _attack(0.005), "release": _release(0.14), "detune": Param(0.0, 1.0, 0.45, "thin to thick"),
                "width": _width(0.8), "movement": _movement(0.2, "vibrato"), "glide": _glide()}
 
-_add("lead.supersaw", "lead", "the big trance and festival hook: a wide supersaw lead; attack 5 ms, spectrum about 3.6 kHz, wide, holds", _supersaw(LEAD_DB, 1500.0),
+_add("lead.supersaw", "lead", "older sound, for a machine without Surge XT. the big trance and festival hook: a wide supersaw lead; attack 5 ms, spectrum about 3.6 kHz, wide, holds", _supersaw(LEAD_DB, 1500.0),
      _SAW_PARAMS, 48, 96)
-_add("chords.supersaw", "chords", "the drop's wall of chords: stacked supersaws; attack 8 ms, spectrum about 3.2 kHz, wide, holds", _supersaw(CHORD_DB, 1100.0),
+_add("chords.supersaw", "chords", "older sound, for a machine without Surge XT. the drop's wall of chords: stacked supersaws; attack 8 ms, spectrum about 3.2 kHz, wide, holds", _supersaw(CHORD_DB, 1100.0),
      {**_SAW_PARAMS, "attack": _attack(0.01), "release": _release(0.3), "width": _width(1.0), "movement": _movement(0.0, "vibrato")}, 40, 88)
 _add("lead.rave", "lead", "metallic future-rave lead, FM and soft clipping, hard and nasal, slides where notes overlap; attack 5 ms, spectrum about 3.1 kHz, wide, holds", _rave,
      {"bright": _bright(), "attack": _attack(0.004), "release": _release(0.1), "width": _width(0.5),
       "movement": _movement(0.3, "wobble of the metal and vibrato"), "glide": _glide(0.05)}, 41, 84)
-_add("pluck.festival", "lead", "short festival pluck for hooks and arps; attack 2 ms, spectrum about 1.2 kHz, wide, gone in 0.27 s",
+_add("pluck.festival", "lead", "older sound, for a machine without Surge XT. short festival pluck for hooks and arps; attack 2 ms, spectrum about 1.2 kHz, wide, gone in 0.27 s",
      _pluck(PICK_DB - 0.8, _saw_oct, FIVE, 15.0, 1.6, 500.0, 3500.0, 2.5, 0.5, 0.85),
      {"bright": _bright(), "attack": _attack(0.002), "release": _release(0.12), "decay": _decay(0.5), "width": _width(0.7)}, 48, 96)
-_add("pluck.deep", "chords", "soft round deep-house pluck for chords and gentle riffs; attack 3 ms, spectrum about 460 Hz, narrow, gone in 0.21 s",
+_add("pluck.deep", "chords", "older sound, for a machine without Surge XT. soft round deep-house pluck for chords and gentle riffs; attack 3 ms, spectrum about 460 Hz, narrow, gone in 0.21 s",
      _pluck(CHORD_DB, _saw_square, THREE, 7.0, 2.2, 220.0, 1100.0, 2.2, 0.6),
      {"bright": _bright(), "attack": _attack(0.004), "release": _release(0.18), "decay": _decay(0.6), "width": _width(0.4)}, 40, 88)
-_add("lead.pluck", "lead", "plain clean pluck for tunes, riffs and plucked chords; attack 2 ms, spectrum about 690 Hz, narrow, gone in 0.21 s",
+_add("lead.pluck", "lead", "older sound, for a machine without Surge XT. plain clean pluck for tunes, riffs and plucked chords; attack 2 ms, spectrum about 690 Hz, narrow, gone in 0.21 s",
      _pluck(PICK_DB - 1.0, _saw_square, THREE, 11.0, 1.3, 400.0, 2400.0, 2.4, 0.45, 0.8),
      {"bright": _bright(), "attack": _attack(0.002), "release": _release(0.12), "decay": _decay(0.45), "width": _width(0.5)}, 40, 96)
 _add("stab.saw", "chords", "plain short saw chord stab; attack 3 ms, spectrum about 1.1 kHz, wide, gone in 0.17 s",
@@ -589,10 +589,10 @@ _STRING_PARAMS = {"bright": _bright(), "attack": _attack(0.002), "release": _rel
 def _slid(glide: float) -> dict:
     return {**_STRING_PARAMS, "glide": _glide(glide), "tremolo": _tremolo()}
 
-_add("string.oud", "lead", "oud-like: woody double strings, risha attack, fretless slides where notes overlap, tremolo; a synth likeness not judged by ear; attack 3 ms, spectrum about 670 Hz, narrow, gone in 0.74 s",
+_add("synth.pluck_wood", "lead", "synthesizer pluck, woody double strings with a hard pick attack, fretless slides where notes overlap, tremolo; in the direction of an oud, not one and not judged by ear; attack 3 ms, spectrum about 670 Hz, narrow, gone in 0.74 s; soft up high (about 1 % of its power over 2.5 kHz), not a drop's lead on its own",
      _string(((-1.0, -0.4, 0.9), (1.0, 0.6, 0.4)), 0.18, 1.0, 2200.0, ((110.0, 40.0, 1.0), (220.0, 60.0, 0.9), (480.0, 180.0, 0.8)), 0.25, 1.8),
      {**_slid(0.05), "decay": _decay(1.8, 0.2, 6.0)}, 38, 81)
-_add("string.qanun", "lead", "qanun-like: bright ringing triple strings, fast tremolo with tremolo 10 to 14; a synth likeness not judged by ear (the recorded zither.tranh is nearer); attack 4 ms, spectrum about 1.6 kHz, narrow, gone in 0.87 s",
+_add("synth.pluck_bright", "lead", "synthesizer pluck, bright ringing triple strings, fast tremolo with tremolo 10 to 14; in the direction of a qanun and not judged by ear (zither.qanun is the recording); attack 4 ms, spectrum about 1.6 kHz, narrow, gone in 0.87 s",
      _string(((-0.5, -1.0, 0.35), (0.0, 0.0, 0.9), (0.5, 1.0, 0.35)), 0.09, 0.6, 3800.0, ((550.0, 200.0, 0.5), (1500.0, 600.0, 0.8), (3000.0, 900.0, 0.7)),
              0.3, 2.6),
      {**_STRING_PARAMS, "tremolo": _tremolo(), "decay": _decay(2.6, 0.2, 6.0)}, 50, 96)
@@ -600,17 +600,17 @@ _add("string.guitar", "lead", "plucked nylon-guitar-like string for riffs; attac
      _string(((-0.8, -0.5, 0.9), (0.8, 1.0, 0.4)), 0.2, 1.0, 1700.0, ((105.0, 40.0, 1.2), (215.0, 70.0, 0.8), (420.0, 150.0, 0.6)), 0.12, 2.0),
      {**_STRING_PARAMS, "decay": _decay(2.0, 0.2, 6.0)}, 40, 88)
 
-_add("buzuq.risha", "lead", "buzuq-like: bright metal double strings, risha attack, slides and tremolo; a synth likeness not judged by ear, and an audio tagger hears keys in it more than strings; attack 4 ms, spectrum about 1.5 kHz, narrow, gone in 0.88 s",
+_add("synth.pluck_metal", "lead", "synthesizer pluck, bright metal double strings with a hard pick attack, slides and tremolo; in the direction of a buzuq and not judged by ear, and an audio tagger hears keys in it more than strings; attack 4 ms, spectrum about 1.5 kHz, narrow, gone in 0.88 s",
      _string(((-1.0, -0.4, 0.9), (1.0, 0.7, 0.4)), 0.14, 0.7, 3200.0, ((200.0, 60.0, 0.8), (850.0, 300.0, 0.7), (2200.0, 700.0, 0.6)), 0.3, 2.2),
      {**_slid(0.04), "decay": _decay(2.2, 0.2, 6.0)}, 45, 91)
-_add("mizmar.reed", "lead", "mizmar-like: loud nasal double reed, slides where notes overlap; a synth likeness not judged by ear (reed.chanter is the recorded one); attack 12 ms, spectrum about 3 kHz, narrow, holds", _reed,
+_add("synth.reed_loud", "lead", "synthesizer reed, loud nasal double reed, slides where notes overlap; in the direction of a mizmar and not judged by ear (reed.chanter is a recorded reed pipe); attack 12 ms, spectrum about 3 kHz, narrow, holds", _reed,
      {"bright": _bright(), "attack": _attack(0.02), "release": _release(0.08), "movement": _movement(0.5, "vibrato"),
       "breath": Param(0.0, 1.0, 0.25, "clean to rough with air"), "width": _width(0.3), "glide": _glide(0.04)}, 55, 91)
 
 _add("lead.flute", "lead", "soft flute-like synth lead with breath; it does not pass for a real flute (use wind.flute for that); attack 16 ms, spectrum about 860 Hz, mono, holds", _wind((1.0, 0.15, 0.12, 0.07, 0.05, 0.03, 0.022, 0.016, 0.012, 0.008, 0.006), 0.08, 0.006, 5.2, 10.0),
      {"bright": _bright(), "attack": _attack(0.025), "release": _release(0.12), "movement": _movement(0.5, "vibrato"),
       "breath": Param(0.0, 1.0, 0.4, "pure tone to airy"), "glide": _glide()}, 60, 96)
-_add("lead.ney", "lead", "nay-like synth lead: airy pipe, slides where notes overlap, for maqam lines; a likeness not judged by ear; attack 23 ms, spectrum about 1.5 kHz, mono, holds",
+_add("synth.pipe_airy", "lead", "synthesizer pipe, airy and breathy, slides where notes overlap, for maqam lines; in the direction of a nay and not judged by ear; attack 23 ms, spectrum about 1.5 kHz, mono, holds",
      _wind((1.0, 0.6, 0.45, 0.25, 0.15, 0.09, 0.06, 0.04), 0.2, 0.025, 4.6, 25.0),
      {"bright": _bright(), "attack": _attack(0.035), "release": _release(0.15), "movement": _movement(0.6, "vibrato"),
       "breath": Param(0.0, 1.0, 0.6, "pure tone to airy"), "glide": _glide(0.06)}, 55, 91)

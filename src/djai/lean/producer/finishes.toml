@@ -1,2 +1,26 @@
 # Which finishes (devices.finish) each style lays on a sound that brings no strip of its own; side_db moves a finish's width
 # (negative: narrower). Only what a render measured as no worse stays in (docs/handover/20270101-producer-styles.md).
+# Measured on 1 January 2027: each style's example score rendered on store song 66 with the finishes off and on (drops:
+# third octaves against the releases' range, side against middle, peak over average). Only elements that render used are
+# named; an element not measured stays out. Nothing was heard.
+
+[afro_house]
+elements = ["chords", "pad", "bass", "kick", "clap", "hats", "hand_percussion", "oriental_lead", "voice"]
+[afro_house.side_db]   # the singer leads: narrower music
+chords = -6
+pad = -6
+clap = -6
+hats = -6
+oriental_lead = -6
+
+[amapiano]
+elements = ["lead", "pad", "keys", "bass", "kick", "clap", "hats", "hand_percussion", "voice"]
+
+[club]
+elements = ["chords", "pad", "bass", "kick", "clap", "hats", "hand_percussion", "oriental_lead", "voice"]
+
+[house]
+elements = ["lead", "pluck", "pad", "keys", "bass", "kick", "clap", "hats", "hand_percussion", "voice"]
+
+[reggaeton]
+elements = ["pluck", "chords", "pad", "bass", "kick", "clap", "hats", "hand_percussion", "voice"]

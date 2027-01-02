@@ -17,38 +17,42 @@ import sys
 from pathlib import Path
 
 import numpy as np
-
 from scipy.signal import butter, sosfiltfilt
 
 from ..loudness import _lufs
-from . import drum_judge, kick_choice
+from . import drum_judge, drum_kits, kick_choice
 
 LUFS = -14.0
 BARS = 8
-# a bass with harmonics, for a pure sine leaves 125 to 315 Hz empty; under house and Afro house a rounder one, for the
-# reese read as buzzy and boxy there
-BASSES = {"club": "bass.reese", "house": "bass.fm", "afro_house": "bass.fm"}
-
-
-def bass_of(style: str) -> str:
-    return BASSES.get(style, "bass.reese")
 STYLES = ("club", "house", "afro_house", "amapiano", "reggaeton")
 ASK = ("Two drum and bass passages, one after the other. In your own words: what do the drums of the first and of the second "
        "sound like, what is better in each, and what in either sounds cheap, thin, harsh or out of place? No marks or scores.")
 
 
+def bass_of(style: str) -> str:
+    """A bass with harmonics: a pure sine leaves 125 to 315 Hz empty, and the released beats hold -15 to -11 dB at 315 to 630."""
+    return "bass.reese"
+
+
 def _score(style: str, key: str, chords) -> dict:
+    before = style == "club_before"          # the club beat as it was until its tops were lifted, for comparing
+    style = "club" if before else style
     kit = kick_choice.KIT[style]
     score = drum_judge.beat(kit, bars=BARS)
     score["style"] = style
     got = kick_choice.choose(key, chords, drum_judge.BPM, style, bass_of(style))
     kick = next(t for t in score["tracks"] if t["name"] == "kick")
-    # the clips turn the kick, not the bass: the same balance, and club's beat stays as it passed
+    # the clips turn the kick, not the bass: the same balance between the two
     kick.update(values=got["values"], level=-got["bass_level"])
     root = kick_choice.NAMES[kick_choice._chord(kick_choice.home(chords) or key)[0]]
     low = f"{root}1" if kick_choice.pitch_class(root) >= 4 else f"{root}2"        # E1 to D#2: the bass's own octave
     score["tracks"].append({"name": "bass", "sound": bass_of(style), "duck": {"by": "kick", "depth_db": 9, "beats": 0.5},
                             "play": [{"notes": [[1, s, 2, low, 0.9] for s in (3, 7, 11, 15)], "bars": 1, "from": 1, "to": BARS + 1}]})
+    if before:
+        for t in score["tracks"]:
+            if t["name"] in ("hat", "open", "shaker"):
+                piece = {"open": "openhat"}.get(t["name"], t["name"])
+                t.update(level=drum_kits.LEVELS[piece], values={**t.get("values", {}), "air": 0.0})
     score["buses"]["drums"]["tracks"] = [t for t in score["buses"]["drums"]["tracks"] if t != "bass"]
     return score
 
@@ -100,8 +104,6 @@ def main(argv: list[str]) -> int:
         clip, rate = played(style, song)
         sf.write(args.out / f"{style}.wav", _at_loudness(clip, rate), rate)
         sys.stdout.write(f"{style}: {drum_judge.numbers(clip, rate, drum_judge.BPM)}\n")
-        if style == "club":
-            sys.stdout.write(f"club as it passed: {drum_judge.CLUB_YARDSTICK}\n")
     listed = {"ask": ASK, "loudness_lufs": LUFS, "bars": BARS, "bpm": drum_judge.BPM, "beats": [f"{s}.wav" for s in names], "pairs": pairs}
     if args.reference:
         audio, rate = sf.read(args.reference, dtype="float32", always_2d=True)
