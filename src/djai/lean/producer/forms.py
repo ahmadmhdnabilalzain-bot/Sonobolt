@@ -44,6 +44,7 @@ FIRST_DROP_READ = ("n = 7 released remixes, bars from 0 at each release's own te
 BUILD_LEAST = 8                             # bars: the owner's least for a build (1 January 2027)
 PIECE_BARS = 4                              # a long take is judged for old drums in stretches of this
 CUTS = (120, 180, 250)                      # Hz: the high-passes tried on a dirty take, the lowest that reads clean is used
+DJ_BARE = 8                                 # bars a way in may open with no bass, and a way out may end with none
 CARRIED_FROM = 180                          # Hz: from this cut the take has lost its body: our bass and a pad carry it
 BREATH_REACH = 2.0                          # bars a stretch of singing may grow to end at a breath
 VOICE_PARTS = ("voice", "lead", "backing")
@@ -1456,6 +1457,10 @@ def _planned(name: str, made: Form, material, length: str, bpm: float, measure: 
         at += s.bars
     _carry(out)
     _differ(song, out)
+    for s in out:       # the one rule of the DJ's way in and out, for a style's own arrangement too
+        longer = s["kind"] == "intro" and s["to"] > 1 + DJ_BARE or s["kind"] == "outro" and s["from"] < at - DJ_BARE
+        if longer and "bass" not in s["plays"]:
+            s["plays"].append("bass")
     if drops := [s for s in out if s["kind"] == "drop"]:
         # the main drop, for the instrument to play the hook in, the chops answering in its gaps (the draft writes that)
         max(reversed(drops), key=lambda s: s["energy"])["main"] = True
@@ -1596,10 +1601,18 @@ def _repeats(score: dict) -> list[tuple[dict, dict]]:
 
 
 def faults(score: dict) -> list[str]:
-    """A section that does an earlier one's job with nothing new, in words."""
-    return [f"{s['name']!r} (bars {s['from']:g} to {s['to']:g}) does the job of {other['name']!r} again with nothing new: "
-            "give it something of its own (other words or a chop, another pattern, layer or move) or make the two one"
-            for s, other in _repeats(score)]
+    """A section that does an earlier one's job with nothing new, and a way in or out that is without bass too long."""
+    out = [f"{s['name']!r} (bars {s['from']:g} to {s['to']:g}) does the job of {other['name']!r} again with nothing new: "
+           "give it something of its own (other words or a chop, another pattern, layer or move) or make the two one"
+           for s, other in _repeats(score)]
+    sections = score.get("sections") or []
+    end = score.get("bars") or max((s["to"] for s in sections), default=1) - 1
+    for s in sections:
+        intro, outro = s["kind"] == "intro" and s["to"] > 1 + DJ_BARE, s["kind"] == "outro" and s["from"] < end + 1 - DJ_BARE
+        if str(s.get("why") or "").startswith("no bass") and (intro or outro):
+            out.append(f"{s['name']!r} (bars {s['from']:g} to {s['to']:g}) has no bass: a DJ's way in may open with {DJ_BARE} bars "
+                       f"without it and a way out may end with {DJ_BARE}, no more: write the bass line there")
+    return out
 
 
 def _carry(sections: list[dict]) -> None:

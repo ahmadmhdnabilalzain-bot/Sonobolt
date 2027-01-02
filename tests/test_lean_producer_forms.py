@@ -1669,3 +1669,26 @@ def test_no_dj_way_in_or_out_is_without_bass_for_more_than_eight_bars():
         for job in ("mix-in", "mix-out"):
             bare = sum(s.bars for s in forms.form(name).sections if s.job == job and "bass" not in s.plays)
             assert bare <= 8, (name, job, bare)
+
+
+def test_a_dj_way_in_or_out_is_without_bass_for_eight_bars_at_most_in_every_plan():
+    """The lead, from seven releases: bass from bar 9 of a way in at the latest, and until 8 bars before the end."""
+    for name in every_form():
+        plan = forms.plan(name, song(lines=34, bars=140), measure=False)
+        for s in plan["sections"]:
+            if "bass" not in s["plays"] and s["kind"] == "intro":
+                assert s["to"] <= 1 + forms.DJ_BARE, (name, s["name"], s["from"], s["to"])
+            if "bass" not in s["plays"] and s["kind"] == "outro":
+                assert s["from"] >= plan["bars"] + 1 - forms.DJ_BARE, (name, s["name"], s["from"], s["to"])
+
+
+def test_the_check_refuses_a_score_whose_way_in_or_out_goes_without_bass_too_long():
+    def score(intro_to, outro_from):
+        rows = [("mix-in", "intro", 1, intro_to, "no bass: the form leaves it out"), ("drop", "drop", intro_to, outro_from, ""),
+                ("mix-out", "outro", outro_from, 65, "no bass: the form leaves it out")]
+        return {"bars": 64, "tracks": [], "sections": [{"name": n, "kind": k, "from": a, "to": b, "energy": 0.5, "why": why}
+                                                       for n, k, a, b, why in rows]}
+
+    assert not [x for x in forms.faults(score(9, 57)) if "no bass" in x]
+    said = [x for x in forms.faults(score(17, 49)) if "no bass" in x]
+    assert len(said) == 2 and "'mix-in'" in said[0] and "'mix-out'" in said[1], said
