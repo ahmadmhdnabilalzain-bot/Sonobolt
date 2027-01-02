@@ -56,3 +56,15 @@ def test_the_pad_is_there_on_the_drops_first_beat_and_gone_soon_after_it():
 
     assert level(0, 1) > level(1, 16) - 3.5             # its own attack left the first beat 9 dB under
     assert level(17, 18) < level(1, 16) - 40            # its own release rang two beats on
+
+
+@pytest.mark.parametrize("style", ["club", "house", "afro_house", "amapiano"])
+def test_a_doubled_hook_keeps_the_styles_rules_on_a_recording(style):
+    from test_lean_producer_style_rules import faults, score_
+
+    doubled = score_(style=style)
+    hook = next(t for t in doubled["tracks"] if t["name"] == "recorded hook")
+    hook["double"] = "band"
+    got = doubling.expand(doubled)
+    assert [t["part"] for t in got["tracks"] if t["name"] == "recorded hook band"] == ["melody"]
+    assert [x for x in faults(got).splitlines() if "recorded hook band" in x] == []          # EQ and light compression only

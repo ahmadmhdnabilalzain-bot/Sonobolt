@@ -176,6 +176,17 @@ def db(a: float, b: float) -> float:
     return 10 * np.log10((a + 1e-20) / (b + 1e-20))
 
 
+@pytest.mark.parametrize("name", [n for n in NAMES if SOUNDS[n].role == "chords"])
+def test_notes_struck_together_make_no_click(name):
+    s = SOUNDS[name]
+    for base in (s.low + 1, (s.low + s.high) / 2 - 8, s.high - 10):
+        for seconds in (0.18, 0.9):
+            y = play(name, [(0.0, seconds, base + step, 0.75) for step in (0, 3, 7, 10)]).astype(np.float64)
+            energy = np.concatenate([[0.0], np.cumsum((y ** 2).mean(axis=1))])
+            loud = (energy[441:] - energy[:-441]).max() / 441                  # the loudest 10 ms of the chord
+            assert db(float(np.abs(y).max()) ** 2, loud) <= 12.0, f"{name} at {base}, {seconds} s"
+
+
 @pytest.mark.parametrize("name", NAMES)
 def test_the_low_end_is_mono_and_the_wide_sound_folds_down(name):
     s = SOUNDS[name]

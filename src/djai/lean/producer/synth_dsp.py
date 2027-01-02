@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 import numpy as np
+from scipy.ndimage import minimum_filter1d, uniform_filter1d
 from scipy.signal import butter, freqz, sosfilt
 
 from ..loudness import k_filters
@@ -31,6 +32,7 @@ N = 8192                      # samples of one period in a table
 TOP_HZ = 19800.0              # no harmonic or partial is made above this (under 0.45 of 44100)
 MONO_HZ = 200.0               # corner of the high-pass on the side signal; at 120 Hz the side is then about 27 dB down
 PEAK = 0.97                   # a part louder than this is turned down as a whole
+CLICK_DB = 11.5               # a sample at most this far over the loudest 10 ms of its note or chord
 CUTS = np.geomspace(60.0, 22000.0, 35)          # the rows of a filtered bank: about a quarter octave apart
 _LOG_CUTS = np.log2(CUTS)
 
@@ -291,7 +293,29 @@ def part(events, rate: int, values: dict, voice: Callable, name: str) -> np.ndar
         if at < 0:
             y, at = y[-at:], 0
         mix[at:at + len(y)] += y
-    return finish(mix, rate)
+    return no_click(finish(mix, rate), rate, [e.start for e, _, _, _ in plan])
+
+
+def no_click(mix: np.ndarray, rate: int, starts, over_db: float = CLICK_DB) -> np.ndarray:
+    """Notes struck together may not make a click: no sample more than ``over_db`` over the loudest 10 ms of its own note or
+    chord (``starts``: when they are struck, seconds). A sample that would be is turned down over a few milliseconds."""
+    wide, half = int(0.01 * rate), int(0.001 * rate)
+    edges = [0]
+    for at in sorted(max(int(round(s * rate)), 0) for s in starts):
+        if at - edges[-1] >= wide:
+            edges.append(at)
+    energy = np.concatenate([[0.0], np.cumsum((mix.astype(np.float64) ** 2).mean(axis=1))])
+    peak = np.abs(mix).max(axis=1)
+    need = np.ones(len(mix))
+    for a, b in zip(edges, edges[1:] + [len(mix)]):
+        if b - a < wide:
+            continue
+        loud = np.sqrt(max((energy[a + wide:b + 1] - energy[a:b + 1 - wide]).max() / wide, 0.0))
+        need[a:b] = np.minimum(1.0, loud * 10 ** (over_db / 20) / np.maximum(peak[a:b], 1e-12))
+    if need.min() >= 1.0:
+        return mix
+    gain = uniform_filter1d(minimum_filter1d(need, 4 * half + 1), 2 * half + 1)       # smooth, and never above ``need``
+    return mix * gain.astype(np.float32)[:, None]
 
 
 def finish(mix: np.ndarray, rate: int) -> np.ndarray:
