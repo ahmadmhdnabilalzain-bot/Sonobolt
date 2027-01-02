@@ -474,9 +474,9 @@ def _strokes(score: dict, a: int, b: int) -> float:
 
 
 def _render(score: dict, material):
-    from . import render            # deferred: slow
+    from . import agent, render     # deferred: slow, and the agent reads this module
 
-    return render.render(score, material)
+    return render.render(agent.written_out(score, material), material)       # its "comp" and "rhythm" plays as notes and strokes
 
 
 def _kicks(score: dict) -> list[float]:
@@ -598,7 +598,8 @@ def levelled(score: dict, material, render=None) -> tuple[dict, list[str]]:
             points.append([int(section["from"]), db, "hold"] if points else [1, db])
             said.append(f"{name}: {db:+.1f} dB ({how})")
     except Exception as exc:  # noqa: BLE001 - a score that cannot be played is said by whoever plays it; the bass stays as written
-        return score, [f"bass not levelled: {type(exc).__name__}: {exc}"]
+        why = f"bass not levelled: {type(exc).__name__}: {exc}"
+        return {**score, "tracks": [{**t, "why": why} if t.get("name") in OWN else t for t in score["tracks"]]}, [why]
     if not points:
         return score, []
     why = (f"level found from the room before the kicks (aim {ROOM_AIM_DB:g} dB in drops, {ROOM_OTHER_DB:g} elsewhere). "

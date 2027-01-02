@@ -532,3 +532,27 @@ def test_the_last_bar_before_a_drop_is_left_without_bass():
         bass_line.line(score, song, {"gap": 9})
 
 
+
+
+def test_the_measuring_render_gets_the_score_with_its_short_forms_written_out(monkeypatch):
+    from djai.lean.producer import render
+
+    song, score = drop_score()
+    score["chords"] = [[1, "Cm"]]
+    score["tracks"].append({"name": "stabs", "sound": "pad.warm", "play": [{"comp": "..x...x...x...x.", "from": 1, "to": 5}]})
+    seen = []
+    monkeypatch.setattr(render, "render", lambda s, material, **kw: seen.append(s))
+    flat = bass_line.written_out({**score, "bass_line": {"level": False}}, song)
+    bass_line._render(flat, song)
+    assert not [p for t in seen[0]["tracks"] for p in t["play"] if "comp" in p]
+
+
+def test_a_level_step_that_failed_is_said_on_the_bass_tracks(monkeypatch):
+    song, score = drop_score()
+
+    def broken(score, material):
+        raise RuntimeError("no audio")
+
+    monkeypatch.setattr(bass_line, "_render", broken)
+    out = bass_line.written_out(score, song)
+    assert all("not levelled" in t["why"] and "no audio" in t["why"] for t in out["tracks"] if t["name"].startswith("bass line"))
