@@ -4,7 +4,7 @@ one by one, and each is an ordinary player a phone has.
 
 The page stays under ``LIMIT``: the remix and the instrumental are written at the best pair of rates that fits, the remix kept
 high first; a song too long for both keeps the instrumental in the folder and the page says so. What he reads is plain words:
-no file name and no word of ours. ``measured`` is said because ``delivery`` writes the page only when its checks pass.
+no file name and no word of ours. The first lines claim only what this run read, and say what it did not.
 
 Limits: tried in a desktop browser set to a phone's size, not on a telephone. A file preview that does not run scripts plays
 the sounds from the page itself, which some phones are slow with.
@@ -26,7 +26,6 @@ LIMIT = 15_800_000                                    # bytes: under the owner's
 PAIRS = ((256, 128), (224, 128), (192, 128), (224, 96), (192, 112), (192, 96))     # the remix never under 192 for the sake of the other
 ALONE = (256, 224, 192, 160, 128, 96)                 # the remix by itself; under 192 only for a song too long for anything else
 SHORT_KBPS = 160                                      # the few seconds of the short pieces
-MEASURED = "Measured: the singer is in time with the new beat, the key and tempo are the ones shown below, and there are no clicks."
 NOT_JUDGED = "Not judged by us: whether it sounds good. That is for your ears."
 TOO_LONG = "The instrumental is too long to sit on this page. It is in the folder."
 NO_INSTRUMENTAL = "There is no instrumental: the singer is not in this remix."
@@ -77,6 +76,21 @@ def _inside(data: bytes) -> int:
     return 4 * math.ceil(len(data) / 3)
 
 
+def _all(parts: list[str]) -> str:
+    return " and ".join(parts) if len(parts) < 3 else ", ".join(parts[:-1]) + ", and " + parts[-1]
+
+
+def _first_lines(measured: set) -> str:
+    """What was measured on this remix, and what was not: ``measured`` holds of "singer", "key", "tempo", "clicks" those read."""
+    said = ["the singer is in time with the new beat"] if "singer" in measured else []
+    if shown := [w for w in ("key", "tempo") if w in measured]:
+        said.append("the key and tempo are the ones shown below" if len(shown) == 2 else f"the {shown[0]} is the one shown below")
+    said += ["no clicks were found in anything we made"] if "clicks" in measured else []
+    unread = [words for name, words in (("singer", "whether the singer is in time with the new beat"), ("key", "the key"),
+                                        ("tempo", "the tempo"), ("clicks", "whether anything clicks")) if name not in measured]
+    return " ".join([*([f"Measured: {_all(said)}."] if said else []), *([f"Not measured: {_all(unread)}."] if unread else [])])
+
+
 def _player(data: bytes, label: str, name: str = "") -> str:
     named = f'id="{name}" ' if name else ""
     return (f'<audio controls preload="metadata" {named}aria-label="{html.escape(label, quote=True)}" '
@@ -88,12 +102,14 @@ def _card(title: str, inner: str) -> str:
 
 
 def make(out: str | Path, *, number: int | None, sounds: dict, rate: int, midis: dict[str, bytes], keys: dict, melody: str,
-         picture: str = "", places: list[tuple[str, float]] = (), singer_words: str = "", sides: tuple[str, str] = ("", "")) -> dict:
+         picture: str = "", places: list[tuple[str, float]] = (), singer_words: str = "", sides: tuple[str, str] = ("", ""),
+         words_kept: int | None = None, measured: set = frozenset()) -> dict:
     """Writes the page to ``out``; ``{"bytes", "remix_kbps", "instrumental_kbps"}``. ``sounds``: ``remix``, ``singer``,
     ``before``, ``after``, ``instrumental`` (audio at ``rate``; singer and instrumental may be None). ``midis``: what he reads
     on the link -> the file. ``keys``: ``original``/``remix`` -> ``(key, bpm, unsure)``. ``melody``: one plain line.
     ``places``: ``(label, seconds)`` in the remix to tap. ``singer_words``: what the singer's piece holds. ``sides``: what plays
-    in the melody before and after."""
+    in the melody before and after. ``words_kept``: per cent of the singer's words the remix keeps. ``measured``: see
+    ``_first_lines``."""
     out = Path(out)
     title = f"Song {number}: your remix" if number is not None else "Your remix"
     with tempfile.TemporaryDirectory() as tmp:
@@ -117,7 +133,8 @@ def make(out: str | Path, *, number: int | None, sounds: dict, rate: int, midis:
             long["instrumental"] = _mp3(sounds["instrumental"], rate, pair[1], work)
     said = lambda k: html.escape(f"{keys[k][0]}{' (not certain)' if keys[k][2] else ''}")               # noqa: E731
     table = (f'<table><tr><th></th><th>Before</th><th>After</th></tr><tr><th>Key</th><td>{said("original")}</td><td>{said("remix")}</td></tr>'
-             f'<tr><th>Tempo</th><td>{keys["original"][1]:g} BPM</td><td>{keys["remix"][1]:g} BPM</td></tr></table>')
+             f'<tr><th>Tempo</th><td>{keys["original"][1]:g} BPM</td><td>{keys["remix"][1]:g} BPM</td></tr>'
+             f'<tr><th>Singer\'s words kept</th><td colspan="2">{"not measured" if words_kept is None else f"{words_kept} %"}</td></tr></table>')
     heard = "".join(f'<figure><figcaption>{name}</figcaption><p class="mut">{html.escape(says)}</p>{_player(short[k], name + ": the melody")}</figure>'
                     for k, name, says in (("before", "Before", sides[0]), ("after", "After", sides[1])))
     jumps = "".join(f'<button type="button" data-t="{at:.1f}">{html.escape(label)} {int(at) // 60}:{int(at) % 60:02d}</button>' for label, at in places)
@@ -130,7 +147,7 @@ def make(out: str | Path, *, number: int | None, sounds: dict, rate: int, midis:
     instrumental = (_player(long["instrumental"], "Instrumental") if "instrumental" in long else
                     f"<p>{html.escape(TOO_LONG if 'instrumental' in seconds else NO_INSTRUMENTAL)}</p>")
     body.append(_card("Instrumental (the remix without the singer)", instrumental))
-    page = (PAGE.replace("@@TITLE@@", html.escape(title)).replace("@@MEASURED@@", MEASURED).replace("@@NOT_JUDGED@@", NOT_JUDGED)
+    page = (PAGE.replace("@@TITLE@@", html.escape(title)).replace("@@MEASURED@@", html.escape(_first_lines(measured))).replace("@@NOT_JUDGED@@", NOT_JUDGED)
             .replace("@@BODY@@", "\n".join(body)))
     out.write_text(page, encoding="utf-8")
     return {"bytes": out.stat().st_size, "remix_kbps": remix_kbps, "instrumental_kbps": pair[1] if pair else None}

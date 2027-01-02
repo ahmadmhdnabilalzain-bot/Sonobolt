@@ -30,8 +30,7 @@ goes into the mix, before the buses and the master.
 ## Rehearsal of the whole delivery (store 66, the owner's song 21; 1 January)
 
 Train 2 at 824e9d2b with this branch, craft's newest tool-only score (`tool-only-66-train2.json`), all checks passed. Nobody
-has listened. Picture of the page (melody drawing left out, as this repository is public):
-`20270101-producer-delivery-page.png`.
+has listened. The page picture of this run was replaced by the later one below.
 
 **Score to finished folder: about 9 minutes** on this machine (CPU, no kept tracks): the remix 193 s, the delivery 342 s
 (run again 2 January, with train 3 as of `cf9a5114` merged in). The slowest step is the versions, 213 s (the extended mix and
@@ -58,8 +57,33 @@ instrument".
 **Proven on sound:** the singer-over-beat file holds 32 kicks in 32 beats, one every 0.480 s, 94 % within 15 ms of one grid.
 
 **The low thumps in the a cappella** (68 read this time, at 25 dB under the mix's kick; heuristic sorting): 32 are onsets of
-the singer's words, 35 the low end of the singer's own held notes, **1 is drum left in the vocal stem** (remix bar 18.9, song
-bar 7.9, 13.4 s into the song): handed to the voice builder.
+the singer's words, 35 the low end of the singer's own held notes, and **1 is unclear** (remix bar 18.9, song bar 7.9, 13.4 s
+into the song). First reported here as drum left in the vocal stem; **that does not hold**. Measured again on a fresh build:
+below 150 Hz the vocal and drum stems share a quiet sound there (likeness 0.86 at no lag, 13.30 to 13.45 s, voice -40 dB,
+drums -47 dB), but it is not shaped like the song's kicks (0.15 to 0.27, where its loud kicks match each other 0.64 to 0.97)
+and the next real drum blow starts about 0.1 s later. Which part it belongs to is not known. Nothing was changed.
+
+## Rehearsal on a house remix (store 99, 2 January)
+
+Train 3 at `ef645745` with this branch, house's proof score (`docs/proof/producer-house-s99/score.json`). **Measured; nobody
+has listened.** No current song 99 house score gives the tune to a new instrument (they lead the drop with the recording), so
+it was run twice: as it is, and **a copy edited for this test**, where the recorded hook is replaced by a qanun playing the
+song's returning figure.
+
+| | as it is (recording reused) | edited (qanun) |
+| --- | --- | --- |
+| All checks | pass | pass, after the fix below |
+| Page | 14.3 MB, remix 224 kbps | 14.3 MB, remix 224 kbps |
+| Delivery (remix already made) | 739 s | 638 s, of it versions 492 s |
+| Singer's words kept | 74 % | 74 % |
+
+* The remix itself took 498 s the first time (nothing kept) and about 120 s after. From a cold start: about 19 minutes.
+* The instrumental does not fit on the page with a 5:38 remix; the page says so and it stays in the folder.
+* **What was wrong:** the note check refused the qanun at 25 of 32 notes. All seven were the string struck just before, still
+  ringing over a short note; the written notes were right. Such a reading now counts as unread, not as wrong.
+* Also fixed before this run: the page would have named a house piano "a house" and a nylon guitar "a nylon".
+
+The page picture (`20270101-producer-delivery-page.png`) is now this run's, with the qanun.
 
 ## The checks (nothing is written unless all hold; `delivery_refused.json` says which did not)
 
