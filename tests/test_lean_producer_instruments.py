@@ -144,7 +144,7 @@ def test_every_instrument_is_registered_and_not_ready_without_its_recordings(tmp
         s = registry[one.name]
         assert s.kind == "notes" and s.licence.startswith("inst_") and s.words and not s.ready()
         own = next(i for i in si.INSTRUMENTS if i.name == s.name)
-        assert set(s.values()) == {"release", "attack", "bright"} | ({"tremolo"} if own.roll else set()) | ({"ornament", "loose"} if own.hand else set())
+        assert set(s.values()) == {"release", "attack", "bright"} | ({"tremolo"} if own.roll else set()) | ({"ornament", "loose"} if own.hand else set()) | ({"tremolo_from"} if own.tremolo else set())
 
 
 def test_every_instruments_range_is_covered_by_pinned_files_of_a_usable_licence():
@@ -210,7 +210,7 @@ def test_a_hand_never_strikes_twice_alike_and_ornaments_only_a_melody():
     line = [Event(n * 0.6, 0.5, p, 0.8, n) for n, p in enumerate([62.0, 63.5, 65.0, 63.5, 62.0, 65.0, 67.0, 62.0])]
     plain, none = si._played(line, 0.0, "pluck")
     assert none == {} and len(plain) == len(line) and plain[0] == line[0]
-    assert all(0 <= a.start - b.start <= 0.013 and abs(a.pitch - b.pitch) <= 0.05 for a, b in zip(plain, line))
+    assert all(0 <= a.start - b.start <= 0.0101 and abs(a.pitch - b.pitch) <= 0.05 for a, b in zip(plain, line))
     assert len({round(a.velocity, 4) for a in plain}) > 5
     graced, _ = si._played([Event(0.0, 0.5, 62.0, 0.8, 0), Event(2.0, 0.5, 63.5, 0.8, 1), Event(3.0, 0.5, 65.0, 0.8, 2)], 1.0, "pluck")
     assert len(graced) >= 5 and graced[1].length == 0.05 and graced[1].pitch == 65.0 and graced[2].start > graced[1].start
@@ -235,3 +235,42 @@ def test_with_no_looseness_a_hand_strikes_exactly_where_the_tune_is():
     line = [Event(n * 0.4, 0.3, p, 0.8, n) for n, p in enumerate([62.0, 63.5, 65.0, 62.0])]
     exact, bends = si._played(line, 0.0, "pluck", 0.0)
     assert exact == line and not bends
+
+
+def test_a_repeated_note_is_not_the_same_recording_twice_running(stand_in, monkeypatch):
+    zmap = {60: [["a60"]], 61: [["a61"]], 59: [["a59"]]}
+    read, asked = si.read_take, []
+    monkeypatch.setattr(si, "zones", lambda voice: zmap)
+
+    def watch(path, note, *a, **k):
+        asked.append(path)
+        t = np.arange(4410) / 44100
+        return si.Take(np.repeat(np.sin(2 * np.pi * 262 * t)[:, None], 2, 1).astype(np.float32), 44100, float(note), 1.0, None, 0)
+
+    monkeypatch.setattr(si, "read_take", watch)
+    inst = si.Inst("t.t", "lead", "?", ((("p", "s", 0, 128),),), 50, 70)
+    si.render(inst, [Event(k * 0.3, 0.2, p, 0.8, k * 2) for k, p in enumerate([60, 60, 60, 62, 60])], 44100, {})
+    assert asked[0] == "a60" and all(x != y for x, y in zip(asked[:3], asked[1:3]))
+    assert read is not watch
+
+
+def test_a_long_note_plays_the_recorded_tremolo_and_a_short_one_does_not(monkeypatch, tmp_path):
+    sf.write(tmp_path / "t.wav", np.zeros(8), 44100)
+    plain, shake = {60: [["plain60"]]}, {60: [[tmp_path / "t.wav"]]}
+    monkeypatch.setattr(si, "zones", lambda voice: shake if voice[0][1] == "shake" else plain)
+    asked = []
+
+    def read(path, note, loop, *a, held=False, **k):
+        asked.append((str(path), loop, held))
+        t = np.arange(44100) / 44100
+        return si.Take(np.repeat(np.sin(2 * np.pi * 262 * t)[:, None], 2, 1).astype(np.float32), 44100, float(note), 1.0, None, 0)
+
+    monkeypatch.setattr(si, "read_take", read)
+    monkeypatch.setattr(si, "_rolled", lambda *a: pytest.fail("a made roll was used"))
+    inst = si.Inst("t.t", "lead", "?", ((("p", "s", 0, 128),),), 50, 70, tremolo=("p", "shake"))
+    notes = [Event(0.0, 0.2, 60, 0.8, 0), Event(0.5, 0.9, 60, 0.8, 1)]
+    si.render(inst, notes, 44100, {"tremolo_from": 0.48})
+    assert asked == [("plain60", False, False), (str(tmp_path / "t.wav"), True, True)]
+    asked.clear()
+    si.render(inst, notes, 44100, {})
+    assert [p for p, _, _ in asked] == ["plain60", "plain60"]

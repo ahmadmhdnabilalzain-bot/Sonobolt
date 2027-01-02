@@ -175,7 +175,10 @@ REPORTED = {
     # racks (sounds_racks)
     ("octave", "by design: a layer doubles the note an octave below"): "rack.festival_lead rack.violin_shine",
     # synthesised melody sounds (sounds_synth)
-    ("late", "a blown attack that reaches half its height after 32 to 58 ms"): "lead.ney",
+    ("late", "a blown attack that reaches half its height after 32 to 58 ms"): "synth.pipe_airy",
+    # the build-up sounds (sounds_buildups): their pitch is read by their own test, where they sit on the note
+    ("octave", "by design: the pitch moves over the note"): "riser.pitched sweep.down drop.sub",
+    ("pitch", "by design: the pitch moves over the note"): "riser.pitched sweep.down drop.sub",
 }
 ALLOWED: dict[str, dict[str, str]] = {}
 for (_check, _why), _names in REPORTED.items():
