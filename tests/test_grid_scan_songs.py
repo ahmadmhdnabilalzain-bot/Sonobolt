@@ -3,6 +3,7 @@ run goes on where it was."""
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -69,10 +70,17 @@ def test_numbers_may_be_given_as_ranges_and_keep_their_order():
 
 def test_a_stopped_run_goes_on_with_the_songs_that_have_no_good_line(tmp_path):
     (tmp_path / "rows").mkdir()
-    (tmp_path / "rows/5.jsonl").write_text(json.dumps({"n": 5, "bpm": 90}) + "\n")
-    (tmp_path / "rows/6.jsonl").write_text(json.dumps({"n": 6, "error": "OSError"}) + "\n")
+    (tmp_path / "rows/5.jsonl").write_text(json.dumps({"n": 5, "read_on": scan.ENGINE}) + "\n")
+    (tmp_path / "rows/6.jsonl").write_text(json.dumps({"n": 6, "error": "OSError", "read_on": scan.ENGINE}) + "\n")
     (tmp_path / "rows/7.jsonl").write_text('{"n": 7, "bp')        # stopped while writing
     assert scan.to_do(tmp_path, [5, 6, 7, 8]) == [6, 7, 8]
+
+
+def test_a_line_not_read_on_the_final_head_is_read_again_clean_or_not(tmp_path):
+    (tmp_path / "rows").mkdir()
+    for n, row in ((5, {"engine": scan.ENGINE}), (6, {"read_on": "4c9aba62"}), (7, {"read_on": scan.ENGINE})):
+        (tmp_path / f"rows/{n}.jsonl").write_text(json.dumps({"n": n, **row}) + "\n")
+    assert scan.to_do(tmp_path, [5, 6, 7]) == [5, 6]
 
 
 def test_the_lines_are_gathered_one_per_song_in_number_order(tmp_path):
@@ -106,10 +114,43 @@ def test_a_plain_grid_over_its_limit_is_a_fault():
     assert got == [{"name": "plain_grid", "value": 31.1, "limit": 25.0}]
 
 
-def test_a_faulty_line_of_another_engine_is_read_again_and_a_clean_one_stands(tmp_path):
-    (tmp_path / "rows").mkdir()
-    bad = reading(one_tempo={"state": "fault", "value": 16.3, "limit": 15.0})
-    rows = ((5, bad), (6, {**bad, "engine": scan.ENGINE}), (7, reading()), (8, {**bad, "engine": "4c9aba62", "maps_tried": []}))
-    for n, row in rows:
-        (tmp_path / f"rows/{n}.jsonl").write_text(json.dumps({"n": n, **row}) + "\n")
-    assert scan.to_do(tmp_path, [5, 6, 7, 8]) == [5, 8]
+def _engine_tree(root: Path, name: str) -> Path:
+    (root / name / "djai/lean").mkdir(parents=True)
+    (root / name / "djai/__init__.py").write_text("")
+    (root / name / "djai/lean/__init__.py").write_text("")
+    return root / name
+
+
+def _child(code: str) -> subprocess.CompletedProcess:
+    tool = Path(scan.__file__).parent
+    return subprocess.run([sys.executable, "-c", f"import sys; sys.path.insert(0, {str(tool)!r}); import scan_songs as s\n" + code],
+                          capture_output=True, text=True, check=False)
+
+
+def test_the_engine_stays_the_trees_when_a_tool_puts_another_first_on_the_path(tmp_path):
+    tree, other = _engine_tree(tmp_path, "tree"), _engine_tree(tmp_path, "checkout")
+    got = _child(f"s.engine_of({str(tree)!r}); sys.path.insert(0, {str(other)!r}); import djai.lean; print(djai.lean.__file__)")
+    assert got.stdout.strip() == str(tree / "djai/lean/__init__.py"), got.stderr
+
+
+def test_an_engine_loaded_from_elsewhere_is_refused(tmp_path):
+    tree, other = _engine_tree(tmp_path, "tree"), _engine_tree(tmp_path, "checkout")
+    got = _child(f"sys.path.insert(0, {str(other)!r}); import djai; s.engine_of({str(tree)!r})")
+    assert got.returncode and "another engine" in got.stderr
+
+
+def test_a_second_song_starts_only_where_both_fit():
+    needs = {1: 9000, 2: 6000, 3: 4000}
+    assert scan.next_song([1, 2, 3], needs.get, [], 13000) == 1                  # alone, whatever it needs
+    assert scan.next_song([2, 3], needs.get, [1], 13000) == 3                    # the first that fits beside it
+    assert scan.next_song([2], needs.get, [1], 13000) is None
+
+
+def test_the_memory_limit_of_the_container_counts_not_the_machines(tmp_path):
+    (tmp_path / "memory/box").mkdir(parents=True)
+    (tmp_path / "memory/box/memory.limit_in_bytes").write_text(str(13000 * 2**20))
+    assert scan.limit_mb("4:memory:/box\n0::/\n", tmp_path, total_mb=16000) == 13000
+    assert scan.limit_mb("0::/\n", tmp_path, total_mb=16000) == 16000
+    (tmp_path / "v2").mkdir()
+    (tmp_path / "v2/memory.max").write_text(str(8000 * 2**20))
+    assert scan.limit_mb("0::/v2\n", tmp_path, total_mb=16000) == 8000

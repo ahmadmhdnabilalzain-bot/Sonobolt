@@ -13,7 +13,8 @@ lines_on_beat, the count's place, gate B's slip check, the entry bar, the silent
 and bass hold by window (``tempo``, ``loose``). Where one_tempo, plain_grid, song_drift or a bar off fails, the other maps are read in the
 order of ``map_retry`` and chosen by its ``better`` (``maps_tried``, ``first``: what the first map read). NOT read: grid_drift,
 tempo_tag, switch_timing (they need the finished file), and the DJ's repairs. Parts the run fetched are removed after the
-song. About 8 min and 6 GB a song of 100 bars, more where other maps are read; two run side by side on 15 GB.
+song. About 9 min a song, more where other maps are read; memory about 23 MB a second of song (6 to 9 GB), so a second song
+runs beside the first only where both fit the container's limit.
 """
 from __future__ import annotations
 
@@ -36,7 +37,9 @@ EDITS = (("ours is not None and hits:         #", "ours is not None and struck: 
 SLIP = "2a207f5a:src/djai/lean/slip_profile.py"
 BRANCHES = ("main", "claude/two-tempo-20270101", "claude/stretch-start-20270102", "claude/spread-choice-20270102", "claude/intro-maker-20270102",
             "claude/gate-b-20270101")
-START_FREE_MB, STOP_FREE_MB = 7500, 700
+MB_A_SECOND, MB_BASE, MB_KEPT = 23, 800, 1500      # a song's peak (measured: 6.2 GB at 279 s, over 8.4 GB at 379 s); kept for the rest
+FETCH = ("import sys; sys.path.insert(0, sys.argv[1]); import gate; from pathlib import Path; "
+         "gate.inputs(Path(sys.argv[2]), int(sys.argv[3]))")
 ALIKE, SAME = (1.0, 2 / 3, 3 / 4, 4 / 3, 3 / 2), 0.015
 HALF_WINDOW_S, SHORT_BARS = 5, 16
 PLAIN_LIMIT_MS = 25.0
@@ -113,8 +116,7 @@ def _row(work: Path, number: int) -> dict | None:
 
 
 def to_do(work: Path, wanted: list[int]) -> list[int]:
-    return [n for n in wanted if (row := _row(work, n)) is None or "error" in row
-            or (row.get("engine") != ENGINE and retries(faults_of(row)))]
+    return [n for n in wanted if (row := _row(work, n)) is None or "error" in row or row.get("read_on") != ENGINE]
 
 
 def gather(work: Path) -> None:
@@ -124,15 +126,46 @@ def gather(work: Path) -> None:
     os.replace(work / "scan.jsonl.part", work / "scan.jsonl")
 
 
+def next_song(queue: list[int], need, running: list[int], budget: int) -> int | None:
+    """Alone, the first in the queue whatever it needs; beside others, the first that fits in what they leave."""
+    if not running:
+        return queue[0] if queue else None
+    left = budget - sum(need(n) for n in running)
+    return next((n for n in queue if need(n) <= left), None)
+
+
+def limit_mb(cgroup: str, root: Path, total_mb: int) -> int:
+    """The memory this process may use: the container's limit (``/proc/self/cgroup`` under ``/sys/fs/cgroup``) where it
+    is under the machine's."""
+    for line in cgroup.splitlines():
+        _, controllers, path = line.split(":", 2)
+        if controllers not in ("", "memory"):
+            continue
+        held = root / controllers / path.lstrip("/") / ("memory.max" if not controllers else "memory.limit_in_bytes")
+        try:
+            total_mb = min(total_mb, int(held.read_text()) // 2**20)
+        except (OSError, ValueError):
+            pass
+    return total_mb
+
+
 # ------------------------------------------------------------------ one song, in its own process
+def engine_of(src: Path) -> None:
+    """``djai`` from ``src`` and from nowhere else: the tools beside this file put the checkout's own engine first on the path,
+    so the tree's is loaded before any of them."""
+    src = Path(src).resolve()
+    sys.path.insert(0, str(src))
+    import djai
+    if src not in Path(djai.__file__).resolve().parents:
+        raise RuntimeError("another engine is already loaded")
 def _told(check) -> dict:
     return {"state": "not known" if not check.judged else "ok" if check.passed else "fault",
             "value": None if check.value is None else round(float(check.value), 2), "limit": check.limit}
 
 
 def read_song(work: Path, number: int) -> dict:
-    sys.path[:0] = [str(ROOT / "tools/ops"), str(work / "deps")]
-    import gate
+    engine_of(work / "tree/src")
+    sys.path.insert(1, str(work / "deps"))
     import slip_profile
     from scipy.signal import resample_poly
 
@@ -146,8 +179,7 @@ def read_song(work: Path, number: int) -> dict:
     def lap(name):
         clock[name] = round(time.monotonic() - last[0], 1)
         last[0] = time.monotonic()
-    song_path, stems_dir = gate.inputs(work, number)
-    lap("fetch")
+    song_path, stems_dir = work / "in" / f"S{number}.mp3", work / "stems" / f"S{number}"
     trace, warnings = [], []
     mix, stems = g.load_audio(song_path, g.find_stems(stems_dir))
     stems = g.level_stems(mix, stems, trace, warnings)
@@ -221,7 +253,7 @@ def read_song(work: Path, number: int) -> dict:
             if not found:
                 break
         lap("other_maps")
-    out.update(kept, maps_tried=tried, engine=ENGINE, seconds=clock)
+    out.update(kept, maps_tried=tried, read_on=ENGINE, seconds=clock)
     return out
 
 
@@ -273,13 +305,6 @@ def prepare(work: Path) -> Path:
     return tree
 
 
-def _free_mb() -> int:
-    for line in Path("/proc/meminfo").read_text().splitlines():
-        if line.startswith("MemAvailable:"):
-            return int(line.split()[1]) // 1024
-    return 0
-
-
 def _clean(work: Path, number: int) -> None:
     """The parts of a song this run fetched (``fetched/N`` says so), and what it left behind."""
     shutil.rmtree(work / "tmp" / str(number), ignore_errors=True)
@@ -290,43 +315,65 @@ def _clean(work: Path, number: int) -> None:
         (work / "fetched" / str(number)).unlink()
 
 
+def _fetch(work: Path, number: int) -> bool:
+    """The recording and parts, in a process of their own (as ``gate`` fetches them)."""
+    if (work / "in" / f"S{number}.mp3").is_file() and (work / "stems" / f"S{number}").is_dir():
+        return True
+    (work / "fetched" / str(number)).touch()
+    with open(work / "logs" / f"{number}.fetch.log", "w") as log:
+        return not subprocess.run([sys.executable, "-c", FETCH, str(ROOT / "tools/ops"), str(work), str(number)], stdout=log, stderr=log,
+                                  check=False).returncode
+
+
+def _need(work: Path, number: int, budget: int) -> int:
+    """The memory the song may take; the whole budget where its length cannot be told, so it runs alone."""
+    import soundfile
+    try:
+        return int(MB_BASE + MB_A_SECOND * soundfile.info(work / "in" / f"S{number}.mp3").duration) if _fetch(work, number) else budget
+    except (OSError, RuntimeError):
+        return budget
+
+
 def _start(work: Path, tree: Path, number: int) -> dict:
-    if not (work / "in" / f"S{number}.mp3").is_file():
-        (work / "fetched" / str(number)).touch()
     tmp = work / "tmp" / str(number)
     tmp.mkdir(parents=True, exist_ok=True)
+    _fetch(work, number)                  # a song that did not arrive ends with its own error line
     env = {**os.environ, "DJAI_TWO_TEMPOS": "0", "OMP_NUM_THREADS": "2", "HF_HUB_OFFLINE": "1", "TMPDIR": str(tmp), "PYTHONPATH": str(tree / "src")}
     log = open(work / "logs" / f"{number}.log", "w")
     proc = subprocess.Popen([sys.executable, "-W", "ignore", str(Path(__file__).resolve()), str(work), str(number), "--one"],
-                            cwd=tmp, env=env, stdout=log, stderr=log)
+                            cwd=tree, env=env, stdout=log, stderr=log)
     return {"n": number, "proc": proc, "log": log, "at": time.monotonic()}
 
 
 def run(work: Path, wanted: list[int], jobs: int) -> int:
-    """``jobs`` songs side by side; a second one only where the memory it may need is free."""
+    """``jobs`` songs side by side; a second one only where both fit the memory this process may use."""
     tree = prepare(work)
     queue, running, alone, tried = to_do(work, wanted), [], set(), set()
-    print(f"{len(queue)} of {len(wanted)} songs to read", flush=True)
+    total = next(int(x.split()[1]) // 1024 for x in Path("/proc/meminfo").read_text().splitlines() if x.startswith("MemTotal:"))
+    budget = limit_mb(Path("/proc/self/cgroup").read_text(), Path("/sys/fs/cgroup"), total) - MB_KEPT
+    needs: dict[int, int] = {}
+
+    def need(n: int) -> int:
+        if n not in needs:
+            needs[n] = _need(work, n, budget)
+        return needs[n]
+    print(f"{len(queue)} of {len(wanted)} songs to read; {budget} MB for them", flush=True)
     try:
         while queue or running:
-            if queue and (not running or (len(running) < jobs and queue[0] not in alone and running[0]["n"] not in alone
-                                          and _free_mb() > START_FREE_MB and time.monotonic() - running[-1]["at"] > 90)):
-                running.append(_start(work, tree, queue.pop(0)))
+            held = [job["n"] for job in running]
+            if queue and (not running or (len(running) < jobs and not alone.intersection(held)
+                                          and time.monotonic() - running[-1]["at"] > 60)):
+                number = next_song([n for n in queue[:3] if not running or n not in alone], need, held, budget)
+                if number is not None:
+                    queue.remove(number)
+                    running.append(_start(work, tree, number))
             time.sleep(3)
-            if len(running) > 1 and _free_mb() < STOP_FREE_MB:
-                job = running.pop()
-                job["proc"].kill()
-                job["proc"].wait()
-                job["log"].close()
-                alone.add(job["n"])
-                queue.insert(0, job["n"])
-                print(f"{job['n']} stopped for memory, will run alone", flush=True)
             for job in [j for j in running if j["proc"].poll() is not None]:
                 running.remove(job)
                 job["log"].close()
                 n = job["n"]
                 row = _row(work, n)
-                if (row is None or "error" in row) and n not in tried:
+                if (row is None or "error" in row) and n not in tried:       # killed for memory, or a passing fault: once more, alone
                     tried.add(n)
                     alone.add(n)
                     queue.append(n)
