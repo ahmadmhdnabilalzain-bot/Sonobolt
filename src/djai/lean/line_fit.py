@@ -42,10 +42,15 @@ Cuts = tuple[np.ndarray, np.ndarray]      # a nudge for ``one_tempo.remake``: so
 
 def heard(stems: dict[str, np.ndarray], rate: int) -> list[tuple[np.ndarray, np.ndarray]]:
     """The attacks ``fitted`` reads, the kick (the drums' low end) first, then the drums, the other notes and the bass."""
-    drums = np.asarray(stems["drums"], float)
-    low = sosfiltfilt(butter(4, KICK_HZ, "lowpass", fs=rate, output="sos"), drums.mean(axis=1)).astype(np.float32)
-    kick = np.stack([low, low], 1)
-    return [attacks(x, rate) for x in (kick, *(stems[name] for name in ("drums", "other", "bass") if name in stems))]
+    return [attacks(x, rate) for x in (kick_of(stems["drums"], rate), *(stems[name] for name in ("drums", "other", "bass") if name in stems))]
+
+
+def kick_of(drums: np.ndarray, rate: int) -> np.ndarray:
+    """The drum part's low end: its kick."""
+    drums = np.asarray(drums, float)
+    mono = drums.mean(axis=1) if drums.ndim == 2 else drums
+    low = sosfiltfilt(butter(4, KICK_HZ, "lowpass", fs=rate, output="sos"), mono).astype(np.float32)
+    return np.stack([low, low], 1)
 
 
 def told(beats: np.ndarray, cuts: Cuts | None) -> dict:

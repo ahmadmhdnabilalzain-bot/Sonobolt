@@ -1288,6 +1288,42 @@ def render(
     return {name: read_at(x, pos, rate) for name, x in arrays.items()}, info
 
 
+SPLICE_FADE_S = 0.005
+
+
+def spliced(arrays: dict[str, np.ndarray], splices: list[tuple[float, float]], rate: int) -> dict[str, np.ndarray]:
+    """Every array cut and joined: from ``(at s, later s)`` of each splice on, it plays what lay ``later`` seconds after
+    (negative: before), the two joined over ``SPLICE_FADE_S``. Nothing else of the sound is touched."""
+    n = len(next(iter(arrays.values())))
+    offsets = np.concatenate([[0], np.cumsum([int(round(later * rate)) for _, later in splices])]).astype(np.int64)
+    # where each join lies in the new file: the middle of the two places that hold the moment
+    joins = [int(round(at * rate - (offsets[i] + offsets[i + 1]) / 2)) for i, (at, _) in enumerate(splices)]
+    length = n - int(offsets[-1])
+    half = int(round(SPLICE_FADE_S * rate / 2))
+    out = {}
+    for name, x in arrays.items():
+        def read(shift: int, a: int, b: int, x=x) -> np.ndarray:
+            part = np.zeros((b - a, x.shape[1]), np.float32)
+            lo, hi = max(a + shift, 0), min(b + shift, n)
+            if hi > lo:
+                part[lo - a - shift:hi - a - shift] = x[lo:hi]
+            return part
+
+        y = np.zeros((length, x.shape[1]), np.float32)
+        edges = [0, *joins, length]
+        for i, shift in enumerate(offsets):
+            a, b = max(edges[i], 0), min(edges[i + 1], length)
+            if b > a:
+                y[a:b] = read(int(shift), a, b)
+        for i, join in enumerate(joins):
+            a, b = max(join - half, 0), min(join + half, length)
+            if b > a:
+                w = np.linspace(0.0, 1.0, b - a, dtype=np.float32)[:, None]
+                y[a:b] = (1 - w) * read(int(offsets[i]), a, b) + w * read(int(offsets[i + 1]), a, b)
+        out[name] = y
+    return out
+
+
 # ------------------------------------------------------------------ bars
 def kick_weight(drums: np.ndarray, rate: int, times: np.ndarray) -> np.ndarray:
     """Low-band (< 150 Hz) energy just after each time: what tells the two halves of a bar apart."""
@@ -1808,13 +1844,15 @@ def remake(
     guard: Callable | None = None,
     one_line: bool = False,
     wanders: bool = False,
+    splice: bool = False,
 ) -> Song:
     """``extra``: more cuts of the same song (instrumental, beat and bass), moved in time exactly as it is and returned in
     ``stems`` too; nothing is measured on them. ``nudges``: ``(source times s, beats late)`` corrections of the time
     map, applied in turn (``bar_mend``). ``guard``: ``map_guard.keep_where_played``, which keeps the followed map where
     a later step would lay bars beside what is played. ``one_line``: ``beats_s`` is a steady grid (``pulse``): the map is
     the straight line through it and no step bends it. ``clock``: report ``source_s``, the source time of every beat of every bar.
-    ``wanders``: the song holds no one pulse (``number_beats``).
+    ``wanders``: the song holds no one pulse (``number_beats``). ``splice``: the ``nudges`` are the recording's own splices (steps, ``line_fit``): a
+    straight map is played as one resampling and cut again at each, so nothing is stretched for them.
 
     The whole song at one exact tempo (``bpm`` forces it; else the nearest whole number to the song's own).
     Never raises for musical reasons: a doubtful result has ``report["confidence"] == "low"`` and a reason.
@@ -1919,6 +1957,7 @@ def remake(
         tracked = np.asarray(beats, float)
         beat_t, kept = guard({**stems, **(extra or {})}, rate, tracked, followed, beat_t, out_beat)
         straight = straight and not kept
+    base_t = beat_t.copy() if splice and nudges and straight and not drift_info["applied"] else None
     for at_s, beats_late in nudges:  # beat j plays what the file before played ``beats_late`` beats after it
         j = np.arange(len(out_t))
         moved_j = j + np.interp(beat_t, at_s, beats_late, left=0.0, right=0.0)
@@ -1929,7 +1968,14 @@ def remake(
         straight = False
     arrays = {"mix": mix, **{name: stems[name] for name in STEMS}, **(extra or {})}
     before = stem_residual_db(mix, {n: stems[n] for n in STEMS})
-    done, render_info = render(arrays, out_t, beat_t, rate, straight and not drift_info["applied"], tuple(extra or ()))
+    if base_t is None:
+        done, render_info = render(arrays, out_t, beat_t, rate, straight and not drift_info["applied"], tuple(extra or ()))
+    else:      # the straight map as one resampling, cut where the recording was joined
+        done, render_info = render(arrays, out_t, base_t, rate, True, tuple(extra or ()))
+        joins = sorted((float(np.interp((at_s[i] + at_s[i + 1]) / 2, base_t, out_t)), float((late[i + 1] - late[i]) * out_beat))
+                       for at_s, late in nudges for i in range(len(at_s) - 1) if abs(late[i + 1] - late[i]) > 1e-9)
+        done = spliced(done, joins, rate)
+        render_info = {**render_info, "method": "one_ratio_spliced", "splices": [[round(at, 2), round(1000 * later, 1)] for at, later in joins]}
     if clock:  # the source time of every sample: the edits and moves below carry it with the audio
         heard = np.interp(np.arange(len(done["mix"])) / rate, out_t, beat_t).astype(np.float32)
         done["clock"] = np.column_stack((heard, heard))
