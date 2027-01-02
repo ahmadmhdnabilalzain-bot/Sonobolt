@@ -189,6 +189,54 @@ def test_only_the_place_that_needs_it_is_stretched_and_no_click_is_doubled():
     assert np.abs(found / rate - want).max() < 0.02
 
 
+def _stepped(at: int, short: float = 0.48, beats: int = 64, beat: float = 0.6):
+    """A straight map and the same map with a nudge that asks beat ``at`` to be ``short`` of a beat shorter: all after it comes that much earlier."""
+    before = np.arange(beats + 1) * beat
+    nudged = before.copy()
+    nudged[at + 1 :] -= short * beat
+    return before, nudged, beat
+
+
+def test_a_step_over_the_speed_limit_is_taken_over_the_beats_before_it():
+    before, nudged, beat = _stepped(at=42)                      # bar lines on beats 0, 4, 8 ...: this step is on the third beat of a bar
+    got = ot.spread_steps(nudged, before, beat, 0.12, 0)
+    speed = np.diff(got) / beat
+    assert np.abs(speed - 1).max() <= 0.12 + 1e-9
+    assert np.array_equal(got[43:], nudged[43:]) and np.array_equal(got[:39], nudged[:39])     # after it and well before it: where they were
+    assert np.abs(got - nudged)[::4].max() <= 0.25 * beat                                       # no bar line further than a quarter beat
+
+
+def test_a_step_that_would_carry_a_bar_line_too_far_is_left_as_it_is():
+    before, nudged, beat = _stepped(at=44)                      # the step is a bar's first beat: its line would have to move 0.36 of a beat
+    assert np.array_equal(ot.spread_steps(nudged, before, beat, 0.12, 0), nudged)
+
+
+def test_a_map_within_the_limit_or_fast_already_before_the_nudge_is_not_touched():
+    before, nudged, beat = _stepped(at=42, short=0.08)
+    assert np.array_equal(ot.spread_steps(nudged, before, beat, 0.12, 0), nudged)
+    slid = np.cumsum(np.concatenate(([0.0], np.where(np.arange(64) == 42, 0.5, 0.6))))          # the map before the nudge runs that fast itself
+    assert np.array_equal(ot.spread_steps(slid, slid, 0.6, 0.12, 0), slid)
+
+
+@pytest.mark.skipif(shutil.which("rubberband") is None, reason="rubberband command line not installed")
+def test_the_spread_step_loses_and_doubles_no_kick():
+    rate = 22050
+    before, nudged, beat = _stepped(at=42)
+    t = np.arange(int(0.12 * rate)) / rate
+    kick = np.sin(2 * np.pi * 60 * t) * np.exp(-t / 0.03)
+    x = np.zeros(int((nudged[-1] + 1) * rate))
+    for at in nudged[1:-1]:                                     # the recording has its kicks where the nudged map says
+        x[int(at * rate) : int(at * rate) + len(kick)] += kick
+    mix = np.stack((x, x), axis=1).astype(np.float32)
+    got = ot.spread_steps(nudged, before, beat, 0.12, 0)
+    done, _ = ot.render({"mix": mix, "drums": mix.copy()}, before, got, rate, False)
+    low = np.sqrt(np.convolve(sosfiltfilt(butter(4, (35, 150), "bandpass", fs=rate, output="sos"), done["mix"][:, 0]) ** 2, np.ones(441) / 441, "same"))
+    found, _ = find_peaks(low, height=0.35 * low.max(), distance=int(0.2 * rate))
+    want = np.interp(nudged[1:-1], got, before)
+    want = want[(want > 0.1) & (want < len(low) / rate - 0.2)]
+    assert len(found) == len(want), f"{len(found)} kicks for {len(want)}"
+
+
 @pytest.mark.skipif(shutil.which("rubberband") is None, reason="rubberband command line not installed")
 def test_large_drift_keeps_pitch_and_mix_equals_stems():
     bpm = np.linspace(97, 103, 96)
