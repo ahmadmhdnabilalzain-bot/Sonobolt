@@ -81,6 +81,8 @@ def _desk(score, material):
                 mid, side = (x[:, 0] + x[:, 1]) / 2, (x[:, 0] - x[:, 1]) / 2
                 for hz, db, q in step.get("side_bands", []):
                     side = sosfilt(rbj("bell", hz, q, db, RATE)[None], side)
+                for hz, db, q in step.get("mid_bands", []):                    # and what is given back to the middle
+                    mid = sosfilt(rbj("bell", hz, q, db, RATE)[None], mid)
                 x = np.stack((mid + side, mid - side), axis=1).astype(np.float32)
         tracks[t["name"]], rows[t["name"]] = x, {"role": role}
     mixed = sum(tracks.values())
@@ -279,6 +281,10 @@ def test_the_track_that_loses_a_third_in_mono_is_named_and_narrowed_there_until_
     narrowed = engineer.apply(score, moves)
     step = next(d for d in narrowed["tracks"][1]["strip"] if d["kind"] == "midside")
     assert step["side_bands"] == [[8063.0, -6.0, 4.32]] and "width" not in step
+    (hz, given, q), = step["mid_bands"]
+    assert hz == 8063.0 and 0.5 < given <= 6.0 and q == 4.32, "the level taken there is given back to the middle"
+    was, now = _desk(score, material).tracks["bed"], _desk(narrowed, material).tracks["bed"]
+    assert abs(10 * np.log10(np.mean(now ** 2) / np.mean(was ** 2))) < 0.6
     held = engineer.improve(score, material, rounds=5, render_it=_desk)
     assert not [f for f in held["faults"] if f["id"] == "third_mono_loss"], held["report"]
 
@@ -816,3 +822,15 @@ def test_a_lift_that_dulls_the_hits_is_tried_again_with_the_levels_alone(monkeyp
                                                                     [{"drop": "drop", "kept": True, "fault": False, "moves": [1], "say": "lifted"}]))
     got = engineer.improve({"tracks": [], "sections": []}, None, rounds=6, render_it=lambda s, m: None)
     assert got["score"]["marks"] == ["level"] and "levels alone" in " ".join(got["notes"]), got["report"]
+
+
+def test_what_is_not_met_names_the_next_hand_and_where():
+    score = {"sections": [{"name": "build", "kind": "build", "from": 9, "to": 17}, {"name": "drop 1", "kind": "drop", "from": 17, "to": 33}],
+             "tracks": []}
+    fault = lambda i, where, sev, **more: {"id": i, "where": where, "severity": sev, "off": -1.0, "value": 3.3, "low": 5.0, "high": None,
+                                           "unit": "dB", "sure": "low", "trouble": None, **more}
+    got = engineer.next_hand(score, [fault("attack", "drop 1", 4.0), fault("lead_over_drums", "drop 1", 3.0),
+                                     fault("third_mono_loss", "build", 2.0, elsewhere=True, hz=8063), fault("tone", "drop 1", 1.0, hz=635, region="400 to 1600 Hz"),
+                                     fault("slope", "drop 1", 0.0)])
+    assert [(n["hand"], n["bars"]) for n in got] == [("kick", [17, 33]), ("lead sound", [17, 33]), ("effect", [9, 17]), ("arrangement", [17, 33])]
+    assert "attack" in got[0]["why"] and "8063" in got[2]["why"] and "400 to 1600 Hz" in got[3]["why"]

@@ -14,6 +14,8 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
+
 from . import devices_presets, passage, recorded, standards, styles
 from .take_away import take_away  # noqa: F401  (the agent's loop calls it as engineer.take_away)
 from . import score as sc
@@ -31,6 +33,7 @@ IDLE_DB = 1.5                        # the limiter taking less than this is not 
 USUAL_BUS = {"drums": ("drums", "drums.parallel"), "music": ("music",), "voice": ("voice",)}
 ROOM_DB = 1.5                        # peak over average to spare before a bus is clipped for loudness
 BUILD_MOST_DB = 1.5                  # the most a build is lowered for the step into its drop
+GIVEN_BACK_MOST_DB = 6.0
 SIDE_STEP_DB, SIDE_MOST_DB, SIDE_Q = 6.0, -24.0, 4.32     # a third octave's sides: a step, the most, its width as a bell
 BASS_REST_HZ, BASS_OUT_HZ = 10.0, 180.0     # the high-pass move: at rest, and over the bar before a drop
 SOFTEN_STEP_DB, SOFTEN_MOST_DB = 4.0, 16.0   # a spiky drum track's peaks, softened a step a round
@@ -321,9 +324,17 @@ def _mono_move(score: dict, faults: list, got: dict, add) -> None:
                 if depth <= SIDE_MOST_DB:
                     continue
 
-                def change(s, n=name, h=hz, db=max(depth - SIDE_STEP_DB, SIDE_MOST_DB)):
+                # what the narrowing takes from this third of the track is given back to its middle
+                total = 10 ** (tracks[name]["thirds"][k] / 10)
+                wide = min(side[name] / max(total, 1e-20), 0.99)                     # the share of it that is side
+                give = 10 * np.log10((1 - wide * 10 ** (-SIDE_STEP_DB / 10)) / (1 - wide))
+
+                def change(s, n=name, h=hz, db=max(depth - SIDE_STEP_DB, SIDE_MOST_DB), give=give):
                     step = _device(s, n, got["roles"][n], "midside")
                     step["side_bands"] = [*(b for b in step.get("side_bands", []) if b[0] != h), [h, db, SIDE_Q]]
+                    had = next((b[1] for b in step.get("mid_bands", []) if b[0] == h), 0.0)
+                    step["mid_bands"] = [*(b for b in step.get("mid_bands", []) if b[0] != h),
+                                         [h, round(float(min(had + give, GIVEN_BACK_MOST_DB)), 1), SIDE_Q]]
 
                 add(("mono third", name, round(centre)), f, f"{name}: its sides {max(depth - SIDE_STEP_DB, SIDE_MOST_DB):+g} dB at "
                     f"{round(centre)} Hz alone ({f['where']} lost {-lost:g} dB there in mono)", change)
@@ -789,8 +800,29 @@ def low_before_kicks(score: dict, rendered) -> str | None:
             f"{LOW_BEFORE_KICK_DB:g} dB at least): the bass has left before the kick comes")
 
 
+# who mends what the desk cannot: the hand the agent's loop gives the score to next
+HANDS = {"attack": "kick", "kick_over_bass": "kick", "lead_over_drums": "lead sound", "leader_loudest": "lead sound",
+         "one_track_peaks": "drums", "voice_masked": "arrangement", "voice_over_music": "arrangement", "tone": "arrangement",
+         "low_mid": "arrangement", "slope": "arrangement", "peak_over_average": "arrangement", "drop_over_build": "arrangement",
+         "bass_out": "arrangement", "later_drop": "arrangement", "verse_under_drop": "arrangement", "third_mono_loss": "lead sound"}
+
+
+def next_hand(score: dict, faults: list) -> list[dict]:
+    """``[{"hand", "bars": [from, to] or None, "why"}]`` for what is still off, the heaviest first, one a hand and place."""
+    spans = {(s.get("name") or s["kind"]): [s["from"], s["to"]] for s in score.get("sections") or []}
+    out: list = []
+    for f in sorted(faults, key=lambda f: -f["severity"]):
+        if f["severity"] <= 0 or f["id"] not in HANDS:
+            continue
+        hand = "effect" if f.get("elsewhere") else HANDS[f["id"]]
+        bars = spans.get(f["where"])
+        if not any(n["hand"] == hand and n["bars"] == bars for n in out):
+            out.append({"hand": hand, "bars": bars, "why": standards.line(f)})
+    return out
+
+
 def mend(score: dict, material, *, rounds: int = MEND_ROUNDS, render_it=render) -> dict:
-    """The loop as one call, for any score: ``{"score", "table", "unmet", "remarks", "notes", "report"}``. ``table``: every
+    """The loop as one call, for any score: ``{"score", "table", "unmet", "remarks", "notes", "report", "next"}``. ``table``: every
     mark before and after; ``unmet``: one plain line for each mark it could not meet; ``remarks``: what is only an aim and
     was missed, with its cause; ``score``: the mended one."""
     first = []
@@ -818,7 +850,8 @@ def mend(score: dict, material, *, rounds: int = MEND_ROUNDS, render_it=render) 
     if loudest:
         remarks.append(f"the loudest drop is {max(loudest):.1f} LUFS (aim {standards.standard('loudness')['aim']:g}); stopped by "
                        f"{stopped_by(got['measured'])}")
-    return {"score": got["score"], "table": rows, "unmet": unmet, "remarks": remarks, "notes": got["notes"], "report": got["report"]}
+    return {"score": got["score"], "table": rows, "unmet": unmet, "remarks": remarks, "notes": got["notes"], "report": got["report"],
+            "next": next_hand(got["score"], got["faults"])}
 
 
 def summary(got: dict) -> dict:
