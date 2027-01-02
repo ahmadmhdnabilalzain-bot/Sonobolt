@@ -22,8 +22,8 @@ call was made, no call to the ears, nothing was spent, nothing has been accepted
   a known bad example are allowed by that order; nothing here does that yet.
 - **The engineer mends** (`engineer.mend`, where it is on the train). A draft is mended lightly (`rounds=2`, at most three
   renders), and only when it passes what needs no render (the form, the style's rules, the share of lyric lines). The **kept**
-  score gets his full loop once, into `out/final/`; it is taken only when it has no more faults than before, and then
-  `remix.flac` and `best_score.json` are its. Checks are always read on the mended file. His version is dropped when it breaks
+  score gets his full loop once, into `out/final/`; it is taken only when it has no more faults than before and none of a
+  new kind, and then `remix.flac` and `best_score.json` are its. Checks are always read on the mended file. His version is dropped when it breaks
   the form or a rule or cannot be measured.
 - Words that were not read are said so (`material.words_between`), and `sung`, `gaps` and `answer` then refuse.
 - After a run the **delivery** is made by `delivery.make` (DJAI-700); it refuses with its reasons in `delivery_refused.json`.
@@ -174,6 +174,13 @@ brief now asks for 5 dB of attack on the finished file.
 When it breaks: a stop at the model's door, a kill during a render, during the checks or during the delivery were each tried
 (tests): the next start goes on from the last answer on disk and pays nothing twice. One thing cannot be saved: an answer cut
 off in the middle by the network is not received, may still be billed, and is asked again.
+
+## The real `engineer.mend` on song 66, 2 January 2027 (free, stand-in thinking, Surge installed)
+Brief to delivery folder **34 minutes**: rehearsal 293 s; a refused score 89 s; the fixed score 550 s (light mend 273 s, then
+render and checks 147 s); full mend on the kept score 390 s plus render and checks 132 s; delivery 512 s (before ears' reuse of
+the kept render). Both mends changed the score and met every one of their own marks. The delivery passed all 13 checks. The
+full mend traded a brightness fault for `voice_masked` (the engineer's own measure said the singer was not masked): under the
+rule above it would now not be taken. `limiter` still faulted the withdrawn 1 dB of attack.
 
 ## Choices made
 - Stateless, one question a call, like the DJ: the client door allows no more.

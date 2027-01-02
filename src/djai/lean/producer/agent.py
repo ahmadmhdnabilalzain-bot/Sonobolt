@@ -909,7 +909,8 @@ class _Room:
                     own = working_order.found(written, self.material, steps)
                     got = [x for x in got if x["name"] not in ("steps", "lyrics_kept")] + own
                 record["lines"] = got
-                if sum(x["state"] == "fault" for x in got) <= _count(best, "fault"):      # never a worse one
+                faults, had = [x["name"] for x in got if x["state"] == "fault"], [x["name"] for x in best["lines"] if x["state"] == "fault"]
+                if len(faults) <= len(had) and set(faults) <= set(had):             # never a worse one: no fault of a new kind
                     record.update(kept=True, score=fix["score"])
                     _write(folder / "score.json", _json(written))
         _write(file, _json(record))

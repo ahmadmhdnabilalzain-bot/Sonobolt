@@ -1667,3 +1667,12 @@ def test_what_the_ears_agreed_on_is_left_on_the_song_for_the_choice_of_style(tmp
     studio.check = lambda r, s, m: seen.append((getattr(m, "family", None), getattr(m, "region", None))) or []
     run(tmp_path, Model(hand_in(remix(), content=True)), studio, hear=Agreed())
     assert seen == [("khaleeji", None)]
+
+
+def test_a_full_mend_that_trades_one_fault_for_a_new_one_is_not_taken(tmp_path, monkeypatch):
+    _engineer(monkeypatch, _mended)
+    studio = Studio()
+    studio.check = lambda r, s, m: [Line("voice_masked" if label(s) == "finished" else "energy_bright", "fault", None, "")]
+    run(tmp_path, Model(hand_in(remix(name="his"), content=True), hand_in(remix(name="his"), content=True)), studio)
+    assert _kept(tmp_path / "out") == "mended"
+    assert json.loads((tmp_path / "out" / "final" / "turn.json").read_text())["kept"] is False
