@@ -49,7 +49,7 @@ import numpy as np
 
 from .. import knowledge
 from ..loudness import rms_db
-from . import brief, credits, score as remix_score, sound_registry, working_order
+from . import answer_form, brief, credits, score as remix_score, sound_registry, working_order
 
 log = logging.getLogger("djai.lean.producer")
 
@@ -147,14 +147,16 @@ def studio() -> Studio:
 def _object(answer: str) -> dict:
     """The answer's own JSON object, whatever talk and other braces stand around it."""
     decoder, first = json.JSONDecoder(), None
-    for at in (m.start() for m in re.finditer(r"\{", answer)):
-        try:
-            found = decoder.raw_decode(answer, at)[0]
-        except ValueError as exc:
-            first = first or exc
-            continue
-        if isinstance(found, dict) and set(found) & {"score", "rehearse", "tools", "plan"}:
-            return found
+    for text in (answer, answer_form.loose(answer)):
+        for at in (m.start() for m in re.finditer(r"\{", text)):
+            try:
+                found = decoder.raw_decode(text, at)[0]
+            except ValueError as exc:
+                first = first or exc
+                continue
+            if isinstance(found, dict) and (set(found) & {"score", "rehearse", "tools", "plan"}
+                                            or "tracks" in found and {"bars", "sections"} & set(found)):      # a bare score
+                return found
     if "{" not in answer:
         raise NoAnswer("there is no JSON object in the answer")
     if first:
@@ -171,18 +173,19 @@ def _decisions(given) -> list[dict]:
 def read(answer: str) -> dict:
     """``{"score" | "rehearse" | "tools" | "plan", "decisions", "needs", "content", "steps"}``; ``NoAnswer`` says what is wrong in
     words."""
-    said = _object(answer)
+    said = answer_form.answer(_object(answer))
     out = {}
     if "score" in said:
         if not isinstance(said["score"], dict):
             raise NoAnswer('"score" is not an object')
-        out["score"] = said["score"]
+        out["score"] = answer_form.score(said["score"])
     elif "rehearse" in said:
         wish = said["rehearse"]
         if not (isinstance(wish, dict) and isinstance(wish.get("ways"), dict) and wish["ways"]
                 and all(isinstance(w, dict) for w in wish["ways"].values())):
             raise NoAnswer('"rehearse" needs "from", "to" and "ways", each way an object with a name')
-        out["rehearse"] = wish
+        out["rehearse"] = {**wish, "ways": {name: answer_form.score(way) for name, way in wish["ways"].items()},
+                           **({"base": answer_form.score(wish["base"])} if isinstance(wish.get("base"), dict) else {})}
     if "tools" in said:
         if not (isinstance(said["tools"], list) and said["tools"] and all(isinstance(t, dict) for t in said["tools"])):
             raise NoAnswer('"tools" is a list of {"tool": name, "args": {...}}')
@@ -967,6 +970,16 @@ def _shown(turns: list[dict]) -> dict | None:
     return (best if best is not played[-1] else played[-1])["score"]
 
 
+def _without_unknown(s: dict, material) -> tuple[dict, list[str]]:
+    """The score without the top-level keys of his own that the studio does not read, and what is said of each."""
+    try:
+        written = written_out({k: v for k, v in s.items() if k != "bass_line"}, material)
+    except Exception:  # noqa: BLE001 - his JSON can have any shape: the check says so when it is played
+        return s, []
+    extra = [k for k in s if k in written and k != "why" and k not in remix_score.KEYS["the score"].split()]
+    return {k: v for k, v in s.items() if k not in extra}, [f"the score's {k!r} is not read" for k in extra]
+
+
 def _with_whys(s: dict, material) -> tuple[dict, list[str]]:
     """A "why" the form asks for and the score lacks is filled in, so that a formal field costs no turn: ``(the score, what
     lacked one)``. The score as it was where that is not what is wrong with it."""
@@ -1427,6 +1440,8 @@ class _Room:
         if self.order and ("plan" in said or {"score", "rehearse"} & set(said)):
             planned = _plan_of(turns)
             if "plan" in said:
+                if isinstance(said["plan"], dict):
+                    said["plan"] = answer_form.plan(said["plan"], working_order.OWN_LEAD)
                 if wrong := working_order.check_plan(said["plan"], self.material):
                     return {**turn, "kind": "refused", "said": "The plan does not hold:\n" + "\n".join(f"- {x}" for x in wrong)}
                 turn["plan"] = said["plan"]
@@ -1449,16 +1464,23 @@ class _Room:
             return {**turn, "kind": "tools", "said": looked}
         s = said["score"]
         if said["on_last"]:
-            if (shown := _shown(turns)) is None:
+            if (shown := _shown(turns)) is None and {"tracks", "sections"} <= set(s):    # whole after all: only the flag is wrong
+                shown = {}
+            if shown is None:
                 return {**turn, "kind": "unreadable", "said": "there is no score to change yet: write the score whole." + (
                     f"\n\n{looked}" if looked else "")}
             s = varied(shown, s)
         elif said["on_base"]:
-            if not (base := self.base()):
+            base = self.base()
+            if base is None and {"tracks", "sections"} <= set(s):         # whole after all: only the flag is wrong
+                base = {}
+            if base is None:
                 return {**turn, "kind": "unreadable", "said": "there is no base score: ask the studio for a draft, or write the "
                                                               "score whole." + (f"\n\n{looked}" if looked else "")}
             s = varied(base, s)
-        s, lacked = _with_whys(_as_asked(s, self.style), self.material)
+        s, unread = _without_unknown(_as_asked(s, self.style), self.material)
+        s, lacked = _with_whys(s, self.material)
+        lacked = [*unread, *lacked]
         turn["score"] = s
         turn["looked"] = looked
         turn["unknown"] = knowledge.entries([i for d in said["decisions"] for i in d.get("entries") or []], limit=1000)[1]
@@ -1490,7 +1512,7 @@ class _Room:
         if lacked:
             turn["lines"] = [*[x for x in turn["lines"] if x["name"] != "formal"],
                              {"name": "formal", "state": "unsure", "bar": None,
-                              "text": "filled in as not said; say why with your next answer: " + "; ".join(lacked)}]
+                              "text": "repaired by the studio; say it again with your next answer if it matters: " + "; ".join(lacked)}]
         written = self.write(s)
         _write(folder / "score.json", _json(written))                           # playable as it stands
         if self.order:                               # measured anew each time: his account grows while a score may not

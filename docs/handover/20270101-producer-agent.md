@@ -90,7 +90,8 @@ what was heard, how the styles fit, an example score, the task. Changing part: k
 until the first score, 12 while revising), the plan, his last score, what was found, the desk's report, rehearsals, tools.
 
 Measured on 1 January 2027 on **store song 66** (129 bars), this branch joined with the newest pushes of every builder
-(characters / 3.5, **an estimate, not a tokenizer**):
+(characters / 3.5, **an estimate, not a tokenizer**; the paid run of 2 January showed about 2.0, so the token column is
+about 1.75 times too low, and the planning knowledge has joined the cached part since):
 
 | | characters | tokens |
 | --- | --- | --- |
@@ -110,7 +111,7 @@ A turn after many tool results is larger: 119,000 characters after all 43 tools 
 **One total a run:** `--cap-usd` (default 5) covers thinking and listening; `--ears-cap-usd` (default 1.50) is the part of it
 the ears may use. Before each call its worst cost is set against what is left and its output limit is shrunk to fit (32,000
 tokens at most, none under 12,000): the API door's `max_tokens`, the client door's `CLAUDE_CODE_MAX_OUTPUT_TOKENS`. The ears' ledger reserves each request's worst before sending, and its cap is set to what is left
-before each listen. Tested with both spending their worst. It holds while the input is at most one token to 3 characters and
+before each listen. Tested with both spending their worst. It holds while the input is at most one token to 1.7 characters and
 the configured prices are the model's.
 
 **Where the two prices come from:** $4 a million tokens in and $20 out are the list price of that tier on
@@ -293,4 +294,10 @@ model is still answering is paid by the provider and asked again; a stage killed
   the score itself (55-65k characters) dominates. Not done: history sent once and changes appended (only the API door can set
   a second cache mark). The token estimate was characters / 3.5, about half of what the run on song 66 reported (2.04 in the brief, 1.97 in the
   questions); it is characters / 2.0 now, and the cap's guard uses it.
+- History-once-plus-patches is built (5e9f53d0) and reverted on this branch so that the head can go into train 7; revert that
+  revert for train 8.
+- An answer out of form is repaired by code (`producer/answer_form.py`) and costs no turn: fields inside "score" or "plan",
+  a score without "score" round it, wrapped twice or written as a string, commas and comments, flags and numbers written as
+  strings, capitals in a style or a section kind, a single play or strip without its list, a track without a name, a top-level
+  key of his own (left out and said), a whole score marked as a patch over nothing. What he says about the music is not changed.
 
