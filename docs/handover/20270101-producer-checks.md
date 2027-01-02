@@ -226,6 +226,23 @@ counted together. **Not checked by ear.** It takes about 17 s on song 66's 33 ta
 
 `old_drums_quiet` still tells the material's share in the quiet places of the takes and never refuses.
 
+## One command, and the faults a score shows before a render (2 January 2027)
+
+`python -m djai.lean.producer check SCORE.json [FILE] --song FOLDER [--json OUT]` runs the gate and every check line on one remix and
+prints what refuses first, then remarks, then what is not known, with a fault count; exit 1 with a fault, 2 when the score or song cannot be
+read. `checks.report(score, material, file)` is the same call. The score is rendered for its tracks; a `FILE` that is that render is what
+is read, another file is a fault of its own line. Tempo, style, drops and bar 1 come from the score and are not guessed; `gate drops` only
+says whether the sound shows each drop as one. `python -m djai.lean.producer.gate FILE --score SCORE.json` reads the same way (craft's
+option).
+
+`checks.from_score(written_out(score), material)` renders nothing. It can fault: `builds` (length, what grows, dry, two alike; not their
+level or lows), `low_runs` (a section with a beat or the singer has a bass written under fewer than half its bars; some bars lacking is a
+remark), `old_drums` (the drum part as a track, or `take_clean.judge` on each piece taken, once a piece), `voice_present`, `lyrics_kept`,
+`melody_notes`, `stems`. A stutter take is a piece like any other; no rule is about its length.
+
+`singer_clear` reads `voice_out.measure` (the voice builder's): the words under the beat and hissing s sounds refuse at the limits five
+released remixes measured, the rest warns. It plays the remix twice more, and says `not measured` until `voice_out` is joined.
+
 ## How it was measured
 Numbers below are from 1 January 2027, on a 4-core session container.
 
