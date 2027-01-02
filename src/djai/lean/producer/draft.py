@@ -422,6 +422,61 @@ def _first_mix(said: _Said, material, score: dict) -> None:
 MIX = _first_mix
 
 
+def _span(play: dict) -> tuple[float, float]:
+    if "take" in play:
+        a, b = play["take"]
+        return play["at"], play["at"] + (b - a) * play.get("stretch", 1)
+    return play["from"], play["to"]
+
+
+def _family(track: dict) -> str:
+    """The song's part a take is of; else the track's name without a section's number or a build's bar."""
+    return track.get("part") or re.sub(r"^b\d+ | \d+$", "", track["name"])
+
+
+def _as_one(said: _Said, material, score: dict) -> None:
+    """Tracks of one family alike in everything but when they play become one track: the sound is the same, the render holds
+    less. Left apart where the style's or the forms' rules would then say something they did not."""
+    named = {(t.get("duck") or {}).get("by") for t in said.tracks}      # a name something else points to is kept
+    named |= {n for bus in (score.get("buses") or {}).values() for n in bus["tracks"]} | {x.get("track") for x in score.get("fx") or []}
+    groups: dict[str, list[list[dict]]] = {}
+    for t in said.tracks:
+        key = json.dumps([_family(t), {k: v for k, v in t.items() if k not in ("name", "play")}], sort_keys=True)
+        spans = [_span(p) for p in t.get("play") or []]
+        for group in groups.setdefault(key, []):
+            if not any(a < d and c < b for a, b in spans for c, d in (_span(p) for u in group for p in u["play"])):
+                group.append(t)
+                break
+        else:
+            groups[key].append([t])
+    as_new, tracks = {}, []
+    for group in (g for same in groups.values() for g in same):
+        name = next((t["name"] for t in group if t["name"] in named), None)
+        if name is None:
+            name = re.sub(r"^b\d+ | \d+$", "", group[0]["name"]) if len(group) > 1 else group[0]["name"]
+            if name in {t["name"] for t in tracks} or name != group[0]["name"] and any(t["name"] == name for t in said.tracks):
+                name = group[0]["name"]
+        as_new.update({t["name"]: name for t in group})
+        tracks.append({**group[0], "name": name, "play": [p for t in group for p in t["play"]]})
+    if len(tracks) == len(said.tracks):
+        return
+    order = [as_new[t["name"]] for t in said.tracks]
+    tracks.sort(key=lambda t: order.index(t["name"]))
+    try:
+        says = lambda rows: len(forms.faults({**score, "tracks": rows})) + len(_rules({**score, "tracks": rows}, material))
+        if says(tracks) > says(said.tracks):
+            return
+    except Exception as exc:  # noqa: BLE001 - the rules cannot be read on this song: the tracks stay apart
+        said.gap("tracks as one", "draft", exc)
+        return
+    for choice in said.choices:
+        choice["tracks"] = list(dict.fromkeys(as_new.get(n, n) for n in choice.get("tracks", [])))
+    said.chose("tracks", "draft", f"{len(said.tracks)} alike but for when they play are {len(tracks)}")
+    said.tracks[:] = tracks
+
+
+
+
 def _playable(said: _Said) -> None:
     """A track whose sound's recordings are not on this machine gets the nearest made sound, and that is said: the tools
     (groove, turns, builds) write the style's recorded kit whether it is here or not."""
@@ -538,6 +593,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     for name in ("hook doubling", "pad under him", "hook on an instrument", "instrument answering him", "sung hook again"):
         _refused(said, material, score, name)
     _balance_levels(said, material, score)
+    _as_one(said, material, score)
     (mix or MIX)(said, material, score)
     return {"score": score, "choices": said.choices, "not_known": said.not_known}
 

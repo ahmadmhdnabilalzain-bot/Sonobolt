@@ -137,7 +137,8 @@ def test_the_builds_are_the_ones_the_proposer_passes_on_this_song():
     assert wish["style"] == "club" and wish["bpm"] == got["score"]["bpm"] and {t["name"] for t in wish["beat"]} >= {"kick"}
     assert [x["answer"].split(":")[0] for x in got["choices"] if x["what"].startswith("build ")] == ["snare", "toms"]
     assert any("swell" in x["answer"] for x in got["choices"] if x["what"] == "builds left out")
-    assert {t["name"] for t in got["score"]["tracks"]} >= {f"b{builds[0]['from']} roll", f"b{builds[1]['from']} roll"}
+    rolls = {p["from"] for t in got["score"]["tracks"] if t["name"].endswith("roll") for p in t["play"]}
+    assert rolls >= {builds[0]["from"], builds[1]["from"]}
 
 
 def test_a_tool_that_gives_nothing_is_not_known_and_the_score_still_plays():
@@ -575,3 +576,30 @@ def test_the_draft_never_ranks_the_styles_again_to_ask_a_style_s_rules(monkeypat
     monkeypatch.setattr(draft.styles, "suits", suits)
     got = drafted("house")
     assert asked == [] and "why" not in got["score"]                                   # and no reason is written for it
+
+
+def _settings(t):
+    return json.dumps({k: v for k, v in t.items() if k not in ("name", "play")}, sort_keys=True)
+
+
+def _when(p):
+    return (p["at"], p["at"] + (p["take"][1] - p["take"][0]) * p.get("stretch", 1)) if "take" in p else (p["from"], p["to"])
+
+
+def test_tracks_that_differ_only_in_when_they_play_are_one_track(monkeypatch):
+    with monkeypatch.context() as m:
+        m.setattr(draft, "_as_one", lambda said, material, score: None, raising=False)
+        apart = drafted("house")["score"]["tracks"]
+    got = drafted("house")
+    tracks = got["score"]["tracks"]
+    assert len(tracks) < len(apart)
+    played = lambda rows: sorted((_settings(t), json.dumps(p, sort_keys=True)) for t in rows for p in t.get("play", []))
+    assert played(tracks) == played(apart)                                           # nothing is added, lost or changed
+    for i, t in enumerate(tracks):
+        for u in tracks[i + 1:]:
+            if draft._family(t) == draft._family(u) and _settings(t) == _settings(u):     # apart only where they sound together
+                assert any(a < d and c < b for a, b in map(_when, t["play"]) for c, d in map(_when, u["play"]))
+    names = [t["name"] for t in tracks]
+    assert len(set(names)) == len(names) and "kick" in names
+    assert {n for c in got["choices"] for n in c.get("tracks", [])} <= set(names)
+    assert playable(got["score"], song()) == []
