@@ -205,8 +205,14 @@ def test_the_notes_of_the_song_are_laid_on_the_same_bars_as_the_piece_he_hears()
 
 
 # the song's reading: the singer's hook at song bars 91 (2 bars) and again at 99; the instrument's figure at 101 (4 bars) and 85
-HOOKS = SimpleNamespace(tunes={"sung": SimpleNamespace(part="voice", from_=91, bars=2, where=[91, 99]),
-                               "riff": SimpleNamespace(part="melody", from_=101, bars=4, where=[85, 101])})
+def listing(chop: list, instrument: list):
+    """A song's reading with ``material.hook_places``, the one list of where its hook is."""
+    return SimpleNamespace(tunes={"sung": SimpleNamespace(part="voice", from_=91, bars=2, where=[91, 99]),
+                                  "riff": SimpleNamespace(part="melody", from_=101, bars=4, where=[85, 101])},
+                           hook_places=lambda use: {"chop": chop, "instrument": instrument}[use])
+
+
+HOOKS = listing([(91, 93), (99, 101)], [(101, 105), (85, 89)])
 
 
 def in_drops(*tracks, sections=((9, 25),)):
@@ -223,8 +229,18 @@ SUNG_LOOP = voice(*[(91, 93, at) for at in range(25, 41, 2)])                # t
 OTHER_LOOP = voice(*[(34, 35, at) for at in range(9, 25)])                   # a loop of him that is not the hook
 
 
-def led(score):
-    return [(x["kind"], x["bars"]) for x in delivery.drop_leads(score, HOOKS)]
+def led(score, material=HOOKS):
+    return [(x["kind"], x["bars"]) for x in delivery.drop_leads(score, material)]
+
+
+def test_what_the_hook_is_comes_from_the_material_s_one_list_and_not_from_the_tune_reading():
+    moved = listing([(34, 36)], [(41, 45)])                  # material says the hook is elsewhere than where its tunes were read
+    assert led(in_drops(OTHER_LOOP), moved) == [("singer", 16)]
+    assert led(in_drops(SUNG_LOOP, sections=((25, 41),)), moved) == [(None, 0)]
+    assert led(in_drops({**RECORDED, "play": [{"take": [41, 45], "at": 9}]}), moved) == [("instrument", 4)]
+    assert led(in_drops(RECORDED), moved) == [(None, 0)] and led(in_drops(QANUN), moved) == [(None, 0)]
+    best = delivery.strongest(delivery.drop_leads(in_drops(OTHER_LOOP), moved))
+    assert delivery.hook_spans(moved, best) == [(34.0, 38.0)]               # compared with the place that is looped
 
 
 def test_an_instrument_on_the_hook_and_the_singer_s_own_hook_are_the_tune_and_nothing_else():

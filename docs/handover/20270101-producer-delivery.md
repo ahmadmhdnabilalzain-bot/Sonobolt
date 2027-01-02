@@ -169,14 +169,15 @@ A drop has the tune when either:
   instrument plays it. It must sound for 4 bars of the drop (or half a shorter one);
 * **the singer's own hook** is looped or chopped, not moved out of the key, over at least half the bars of the drop.
 
-The song bars of the hook are the tune reading's (`from`, `where`, `bars`): a take or a loop counts when at least half of
-it lies in them. The track's name is not trusted. Written `notes` carry no source and are not counted.
+Where the hook is comes from one place, `material.hook_places` (the lead, 2 January): `"chop"` for the singer's takes and
+loops, `"instrument"` for the recording of an instrument, either for a new instrument's tune. A take counts when at least
+half of it lies in those bars. The track's name is not trusted. Written `notes` carry no source and are not counted.
 
 The remix is **refused** when those bars, added up over all its drops, are under 8. The page says drop by drop which of the
 two it is, and "No instrument plays the tune anywhere" when every counting drop is the singer's. The drop shown is the one an
 instrument leads with the most bars, else the singer's with the most.
 
-On store 66, craft's tools-only rerun (2 January, 324e6a75) has the tune in none of its three drops: this rule refuses it.
+On store 66, craft's tools-only rerun (2 January, 324e6a75) looped bars that are not the hook in all three drops: refused.
 
 ## Measured
 
