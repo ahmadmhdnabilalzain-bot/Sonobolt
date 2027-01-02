@@ -210,6 +210,9 @@ def test_the_singer_carries_the_style_s_sends_written_out_as_the_check_reads_the
 
 
 def test_a_doubling_the_style_s_rules_refuse_is_not_offered(monkeypatch):
+    # as on a machine with its recordings: without an instrument that can be played no doubling is offered at all
+    here = {n: replace(x, ready=lambda: True) for n, x in sound_registry.sounds().items()}
+    monkeypatch.setattr(sound_registry, "sounds", lambda: here)
     monkeypatch.setattr(draft.style_rules, "faults", lambda score, material: ["track 'hook doubling' is only 0 dB under the recorded hook"])
     got = drafted()
     assert track(got["score"], "hook doubling") is None
