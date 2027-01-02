@@ -734,7 +734,7 @@ def kind_of_song(idea: str, **more):
     material = song(lines=8, bars=140, played=idea == "recorded hook")          # few lines: every form can hold them
     material.tunes["hook"].where = [5, 25, 45, 65, 85] if idea == "recorded hook" else [5]
     material.loops = [{"bar": 25, "bars": 1, "strength": 0.9, "state": "sure", "where": [25, 41, 57, 73]}] if idea == "short sung hook" else []
-    length, rate = {"long tune": (7.5, 1.0), "chopped phrase": (1.5, 4.0)}.get(idea, (2.5, 1.5))
+    length, rate = {"long tune": (7.5, 1.0), "chopped phrase": (1.5, 4.0)}.get(idea, (2.5, 1.0))
     material.phrases = [(9 + 8 * k, 9 + 8 * k + length) for k in range(12)]
     material.words = [{"from": a + j * (b - a) / n, "to": a + (j + 0.5) * (b - a) / n, "word": "w"}
                       for a, b in material.phrases for n in [max(1, int(rate * (b - a) * 240 / 124))] for j in range(n)]
@@ -753,6 +753,25 @@ def test_the_drop_idea_follows_from_the_song_and_says_why(idea):
         assert got["why"] and "\n" not in got["why"]
 
 
+def test_an_unsure_loop_is_a_short_hook_too_at_less_than_a_sure_one_and_the_reason_says_so():
+    """The material marked every loop of all six test songs unsure: read only as sure, the idea never came."""
+    sure = kind_of_song("short sung hook")
+    unsure = kind_of_song("short sung hook", loops=[{**x, "state": "unsure"} for x in sure.loops])
+    have, doubted = styles.drop_ideas(sure)["short sung hook"], styles.drop_ideas(unsure)["short sung hook"]
+    assert 0.4 < doubted[0] < have[0] and "unsure" in doubted[1] and "unsure" not in have[1]
+
+
+def test_quick_singing_is_two_words_a_second_not_four():
+    """Sung lines run about 1 to 2 words a second; the six test songs run 0.8 to 1.9 (the material's words over its phrases)."""
+    def chop(rate):
+        material = kind_of_song("none")
+        material.phrases = [(9 + 8 * k, 13 + 8 * k) for k in range(12)]
+        material.words = [{"word": "w"}] * round(rate * 48 * 240 / material.bpm)
+        return styles.drop_ideas(material)["chopped phrase"][0]
+
+    assert chop(0.9) == 0.0 and 0.8 < chop(1.9) <= 1.0
+
+
 def test_songs_that_give_their_ideas_alike_are_told_apart_by_their_own_number():
     plain = [styles.form_for(kind_of_song("none", key=key, cents=cents), "club") for key in ("A minor", "C minor", "E minor", "G minor")
              for cents in (0, 7, 14)]
@@ -765,6 +784,42 @@ def test_the_form_for_a_song_keeps_its_lines_and_lies_near_the_owner_s_release()
     plan = forms.plan(got["name"], song(), measure=False)
     after, _ = first_drop(plan)
     assert plan["kept"] >= 0.7 and abs(after - 23) <= 21
+
+
+def test_the_chooser_plans_each_form_once_a_song_whatever_the_style(monkeypatch):
+    """A plan takes about a minute on a real song and does not depend on the style: planned anew for every style and variant,
+    the choice alone took over an hour."""
+    planned, real = [], forms.plan
+    monkeypatch.setattr(forms, "plan", lambda name, *a, **k: (planned.append(name), real(name, *a, **k))[1])
+    material = kind_of_song("long tune")
+    first = [styles.form_for(material, style) for style in ("club", "house", "club")]
+    assert len(planned) == len(set(planned)) and first[0] == first[2]
+
+
+def test_an_edge_of_a_take_is_read_from_the_voice_once_a_song(monkeypatch):
+    from djai.lean.producer import voice
+
+    asked = []
+    monkeypatch.setattr(voice, "_edges", lambda song, part, lo, hi: (asked.append((lo, hi)), ([], [], False))[1])
+    made = forms._Song.__new__(forms._Song)
+    made.heard, made.material = True, SimpleNamespace(song=SimpleNamespace(at=lambda bar: bar * 1000.0))
+    other = forms._Song.__new__(forms._Song)                    # another plan of the same song
+    other.heard, other.material = True, made.material
+    assert made.clean(9, "starts") and other.clean(9, "starts") and made.clean(9, "ends")
+    assert len(asked) == 2
+
+
+def test_breaths_and_snapped_ends_are_read_once_a_song(monkeypatch):
+    from djai.lean.producer import voice
+
+    asked = []
+    monkeypatch.setattr(voice, "cut_points", lambda song: (asked.append("breaths"), [12.0])[1])
+    monkeypatch.setattr(voice, "snap", lambda song, a, b: (asked.append((a, b)), (a, b))[1])
+    material = song()
+    material.song = SimpleNamespace()
+    one, two = forms._Song(material), forms._Song(material)
+    assert one.snap(9, 11.5) == two.snap(9, 11.5) == (9, 11.5) and two.breaths == [12.0]
+    assert asked == ["breaths", (9, 11.5)]
 
 
 def test_a_style_may_like_one_of_its_own_arrangements_and_it_is_checked(monkeypatch, tmp_path):

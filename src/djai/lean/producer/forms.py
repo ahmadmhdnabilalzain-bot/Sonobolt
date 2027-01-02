@@ -331,6 +331,11 @@ def _take(part: str, a: float, b: float, at: float) -> dict:
     return {"part": part, "take": tidy[:2], "at": tidy[2]}
 
 
+def _once(song) -> dict:
+    """What has been read of this song's voice, kept with it for the next plan; a song that can keep nothing is read anew."""
+    return song.__dict__ if hasattr(song, "__dict__") else {}
+
+
 class _Song:
     """What a plan reads of a song."""
 
@@ -363,8 +368,11 @@ class _Song:
         if getattr(material, "song", None) is not None:
             from . import voice
 
-            self.breaths = voice.cut_points(material.song)
-            self.pauses = sorted({*self.breaths, *(_pauses(material.song) if self.heard else [])})
+            read = _once(material.song)
+            if "_forms_breaths" not in read:                    # half a second and more a reading, asked by every plan
+                read["_forms_breaths"] = voice.cut_points(material.song)
+                read["_forms_pauses"] = sorted({*read["_forms_breaths"], *(_pauses(material.song) if self.heard else [])})
+            self.breaths, self.pauses = list(read["_forms_breaths"]), list(read["_forms_pauses"])
 
     def clean(self, bar: float, side: str) -> bool:
         """Does a take that ``side`` ("starts" or "ends") at song ``bar`` cut no singing? The studio's own reading of it."""
@@ -374,7 +382,10 @@ class _Song:
 
         frame = int(round(self.material.song.at(bar)))
         lo, hi = (frame, frame + voice.RATE) if side == "starts" else (max(frame - voice.RATE, 0), frame)
-        return not any(f" {side} " in note for note in voice._edges(self.material.song, "voice", lo, hi)[1])
+        read = _once(self.material.song).setdefault("_forms_edges", {})        # one reading costs a fifth of a second
+        if (lo, side) not in read:
+            read[lo, side] = not any(f" {side} " in note for note in voice._edges(self.material.song, "voice", lo, hi)[1])
+        return read[lo, side]
 
     def edges(self, a: float, b: float, at: float, low: float, high: float) -> tuple[float, float, float]:
         """``(a, b, at)`` with an end that falls in singing moved to the nearest pause, the take staying in its place in the
@@ -401,11 +412,14 @@ class _Song:
             return a, b
         from . import voice
 
-        try:
-            x, y = voice.snap(self.material.song, a, b)
-        except ValueError:                                  # the singing runs through: the take stays
-            return a, b
-        return (x, y) if y - x >= 1 else (a, b)
+        read = _once(self.material.song).setdefault("_forms_snaps", {})
+        if (a, b) not in read:
+            try:
+                x, y = voice.snap(self.material.song, a, b)
+            except ValueError:                              # the singing runs through: the take stays
+                x, y = a, b
+            read[a, b] = (x, y) if y - x >= 1 else (a, b)
+        return read[a, b]
 
     def cut(self, bar: float, low: float, high: float) -> float:
         """The breath nearest ``bar`` between ``low`` and ``high``, else ``bar``."""

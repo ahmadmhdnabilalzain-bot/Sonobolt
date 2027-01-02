@@ -905,6 +905,8 @@ def _off_middle(likes: dict, facts: dict) -> float:
 
 
 IDEA_TIE = 0.15          # drop ideas the song gives this nearly alike are told apart by its own number (our judgement)
+UNSURE_LOOP = 0.7        # what a loop the material is not sure of counts against a sure one (our judgement)
+SLOW_WORDS, QUICK_WORDS = 1.0, 2.0     # words a second of singing: none and all of a phrase to chop (our judgement; six songs: 0.8 to 1.9)
 NEAR_RELEASE = 21        # bars: how far a form's first drop may lie from the owner's release's and still be near it
 
 
@@ -915,17 +917,21 @@ def drop_ideas(material) -> dict[str, tuple[float, str]]:
     played = hook is not None and getattr(hook, "part", "voice") not in ("voice", "lead", "backing")
     times = len(getattr(hook, "where", None) or []) if played else 0
     out = {"recorded hook": (min(times / 4, 1.0) if times >= 2 else 0.0, f"its recorded instrument hook returns {times} times")}
-    short = [x for x in getattr(material, "loops", None) or [] if x.get("bars", 9) <= 2 and x.get("state") == "sure"]
-    best = max(short, key=lambda x: x.get("strength", 0) * min(len(x.get("where") or []), 4), default=None)
-    out["short sung hook"] = (best["strength"] * min(len(best.get("where") or []), 4) / 4 if best else 0.0,
-                              f"a short sung hook (bar {best['bar']:g}) returns {len(best.get('where') or [])} times" if best else "")
+    def worth(x):
+        return x.get("strength", 0) * min(len(x.get("where") or []), 4) / 4 * (1.0 if x.get("state") == "sure" else UNSURE_LOOP)
+
+    best = max((x for x in getattr(material, "loops", None) or [] if x.get("bars", 9) <= 2), key=worth, default=None)
+    doubt = "" if not best or best.get("state") == "sure" else " (an unsure reading)"
+    out["short sung hook"] = (worth(best) if best else 0.0,
+                              f"a short sung hook (bar {best['bar']:g}) returns {len(best.get('where') or [])} times{doubt}" if best else "")
     phrases = [(a, b) for a, b in getattr(material, "phrases", None) or [] if b > a]
     sung = sum(b - a for a, b in phrases)
     long = sum(b - a for a, b in phrases if b - a >= 4) / sung if sung else 0.0
     out["long tune"] = (long, f"{long:.0%} of the singing is in phrases of 4 bars or more")
     words, bpm = len(getattr(material, "words", None) or []), getattr(material, "bpm", 0)
     rate = words / (sung * 240 / bpm) if sung and bpm else 0.0
-    out["chopped phrase"] = (min(max((rate - 2) / 2, 0.0), 1.0), f"its words come {rate:.1f} a second, quick enough to chop")
+    quick = min(max((rate - SLOW_WORDS) / (QUICK_WORDS - SLOW_WORDS), 0.0), 1.0)
+    out["chopped phrase"] = (quick, f"its words come {rate:.1f} a second, quick enough to chop")
     return out
 
 
@@ -941,6 +947,22 @@ def _liked(s: Style, bpm: float, mood) -> list[str]:
     return sorted(liked, key=lambda n: forms.form(n).length != "radio") if "radio" in mood else liked
 
 
+def _fit(material, name: str) -> tuple:
+    """``(share of the lines kept, bars grown, mix-in bars, first drop's bar)`` of one form on one song. It does not depend
+    on the style and takes about a minute on a real song, so it is planned once and kept with the song."""
+    held = material.__dict__.setdefault("_form_fits", {})
+    if name not in held:
+        made = forms.plan(name, material, measure=False)
+        after = next((x["from"] for x in made["sections"] if x["kind"] == "drop"), None)
+        intro = 0
+        for x in made["sections"]:
+            if x["job"] != "mix-in":
+                break
+            intro += x["to"] - x["from"]
+        held[name] = made["kept"], made["bars"] - forms.form(name).bars, intro, after
+    return held[name]
+
+
 def form_for(material, style_, bpm: float | None = None, mood=()) -> dict:
     """``{"name", "idea", "why"}``: THE form for this song in this style, which the chooser names and the draft takes. It must
     fit (the lines of the song kept, its sung sections not grown long, the first drop near the owner's release); among those
@@ -953,17 +975,11 @@ def form_for(material, style_, bpm: float | None = None, mood=()) -> dict:
         return {"name": liked[0], "idea": forms.form(liked[0]).drop, "why": "the song's lines are not read: the style's first form"}
     grown, passing = [], []
     for name in liked:
-        made = forms.plan(name, material, measure=False)
-        longer = made["bars"] - forms.form(name).bars
-        if (made["kept"] is None or made["kept"] >= forms.LINES_KEPT) and longer <= 16:
-            intro, after = 0, next((x["from"] for x in made["sections"] if x["kind"] == "drop"), None)
+        kept, longer, intro, after = _fit(material, name)
+        if (kept is None or kept >= forms.LINES_KEPT) and longer <= 16:
             if after is not None:
-                for x in made["sections"]:
-                    if x["job"] != "mix-in":
-                        break
-                    intro += x["to"] - x["from"]
                 passing.append((abs(after - 1 - intro - forms.NEAREST[1]), abs(intro - forms.NEAREST[0]), len(passing), name))
-        grown.append(((made["kept"] or 0) < forms.LINES_KEPT, longer, name))
+        grown.append(((kept or 0) < forms.LINES_KEPT, longer, name))
     if not passing:
         name = min(grown)[2]
         return {"name": name, "idea": forms.form(name).drop, "why": "no form holds this song's lines as it stands: the one that grows least"}
