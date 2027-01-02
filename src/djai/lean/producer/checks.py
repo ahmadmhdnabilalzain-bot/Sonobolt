@@ -2259,9 +2259,11 @@ def _builds(r: _Remix) -> Line:
             elif not any(start - 18 <= lows[k] <= start - 3 for k in bars) and (gone := next((k for k in read if lows[k] < start - 18), None)) is not None:
                 doubts.append((gone, f"the beat's lows stop at once in bar {gone} instead of leaving step by step"))
         ref = loud(a - 1, a) if runs_in else loud(a, a + 1)
-        fallen = [(k, ref - loud(k, k + 1)) for k in read if ref - loud(k, k + 1) > 3 and not (keeps and k >= b - 1)]
-        if fallen:
-            doubts.append((fallen[0][0], f"the level falls {max(d for _, d in fallen):.1f} dB from bar {fallen[0][0]}, before the hole"))
+        inside = [k for k in read if not (keeps and k >= b - 1)]
+        fall, where = gate.build_sag([ref, *(loud(k, k + 1) for k in inside)])            # the one reading the gate and the tool use
+        if fall > gate.BUILD_SAG_DB + 0.05:
+            problems.append((inside[max(where - 1, 0)], f"the level falls {fall:.0f} dB inside the build at bar {a}, in bar {inside[max(where - 1, 0)]}; released ones waver by "
+                                                        f"{gate.BUILD_SAG_DB:g} at most"))
         if b - a < BUILD_BARS and not ABOUT_LENGTH.search(str(s.get("why") or "")) and _style_builds_long(r):
             problems.append((a, f"the build at bar {a} is {b - a} bars; at least {BUILD_BARS}, unless the style, or a \"why\" on the section that speaks of its bars, gives a reason"))
         grows = _growing(r, s)
@@ -2288,8 +2290,8 @@ def _builds(r: _Remix) -> Line:
     said = problems + doubts
     return Line("builds", FAULT if problems else UNSURE if doubts else OK, said[0][0] if said else None, ("; ".join(t for _, t in said) + "." if said else
                 f"The builds are long enough, grow, are not dry and differ ({'; '.join(told)}).") + (f" Between them: {'; '.join(apart)}." if apart else "")
-                + " Read from the score and the desk's report; level and low end, which released "
-                "builds also lose, are only worth a look. Measured: K-weighted level and the level under "
+                + " Read from the score and the desk's report; the low end is only worth a look; the level is a fault only "
+                "past what released builds do. Measured: K-weighted level and the level under "
                 "120 Hz of each bar before the hole, the effects the score writes, and the score's own events of one build against another. It does not hear whether "
                 "a build pulls.")
 

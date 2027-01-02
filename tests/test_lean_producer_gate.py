@@ -260,3 +260,11 @@ def test_an_empty_place_before_the_kicks_of_a_drop_is_a_fault_of_ours_and_a_rema
     theirs = {r.name: r for r in gate.judge(x, bpm=BPM, drop=DROPS[0] * BAR)[0]}["room_before_kick"]
     good = {r.name: r for r in gate.judge(remix(), bpm=BPM, drop=DROPS[0] * BAR, ours=True)[0]}["room_before_kick"]
     assert ours.verdict == gate.FAULT and theirs.verdict == gate.REMARK and good.verdict == gate.PASS, (ours, theirs, good)
+
+
+def test_one_reading_of_a_build_serves_the_gate():
+    assert gate.build_faults([-20, -21, -28, -22, -20], 4.0) == []                             # 8 dB down and up again: releases do it
+    said = gate.build_faults([-18, -20, -30, -21, -20], 2.0)
+    assert any("falls 12" in x for x in said) and any("2 dB under its drop" in x for x in said), said
+    assert gate.build_verdict([-5.0], True, [12.0]) == gate.FAULT and gate.build_verdict([-5.0], False, [12.0]) == gate.REMARK
+    assert "inside" in _judged()["build"].value
