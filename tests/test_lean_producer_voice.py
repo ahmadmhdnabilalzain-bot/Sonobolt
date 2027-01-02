@@ -381,3 +381,21 @@ def test_a_stand_in_song_or_reader_gets_its_plain_take():
     s = song(bpm=120, bars=6, notes=[(3, 1, 1.0, 262)])
     got, lead = voice.laid(s, "voice", 3.0, 4.0, 120, play=lambda *a, **k: np.zeros((88200, 2), np.float32))
     assert lead == 0 and not got.any()
+
+
+def test_a_take_asked_again_is_not_made_again_and_the_callers_changes_stay_theirs(monkeypatch):
+    s = song(notes=((1, 1, 2, 220.0), (2, 1, 2, 262.0)))
+    made = []
+    real = voice._take
+    monkeypatch.setattr(voice, "_take", lambda *a, **k: made.append(1) or real(*a, **k))
+    one = voice.take(s, "voice", 1, 3, 122.0)
+    one[:] = 0
+    two = voice.take(s, "voice", 1, 3, 122.0)
+    assert len(made) == 1 and np.abs(two).max() > 0.05
+    voice.take(s, "voice", 1, 3, 122.0, fade=(1.0, 0.0))
+    voice.take(song(notes=((1, 1, 2, 220.0),)), "voice", 1, 3, 122.0)          # another song is another take
+    assert len(made) == 3
+    monkeypatch.setattr(voice, "TAKE_BYTES", two.nbytes + 1)                    # only the latest stays
+    voice.take(s, "voice", 2, 4, 122.0)
+    voice.take(s, "voice", 1, 3, 122.0)
+    assert len(made) == 5

@@ -886,14 +886,14 @@ def test_a_twenty_track_render_stays_under_its_memory_limit():
 
 
 def test_a_long_remix_is_made_by_fewer_processes_so_that_they_fit_in_memory():
-    """One track of a remix of five and a half minutes takes some 3 GB while it is made: two at once went over 5 GB."""
-    four_minutes, long_one = 240 * RATE, 338 * RATE
-    assert renderer._side(18, RATE * 60, RATE, None, 4) == 3
-    assert renderer._side(18, four_minutes, RATE, None, 4) == 2
-    assert renderer._side(16, long_one, RATE, None, 4) == 1           # one process of its own, which takes its samples with it
+    """A track in the making takes up to 90 bytes a frame of the remix: a long one is made by fewer at once."""
+    four_minutes, long_one, very_long = 240 * RATE, 338 * RATE, 720 * RATE
+    assert renderer._side(18, four_minutes, RATE, None, 4) == 3
+    assert renderer._side(16, long_one, RATE, None, 4) == 3
+    assert renderer._side(16, very_long, RATE, None, 4) == 1          # one process of its own, which takes its samples with it
     assert renderer._side(2, RATE * 30, RATE, None, 4) == 0           # a small job is made in this process
-    assert renderer._side(16, long_one, RATE, 1, 4) == 0              # asked for: as asked
-    assert renderer._side(16, long_one, RATE, 8, 4) == 3
+    assert renderer._side(16, very_long, RATE, 1, 4) == 0             # asked for: as asked
+    assert renderer._side(16, very_long, RATE, 8, 4) == 3
 
 
 # ---------------------------------------------------------------- the singer's sends
