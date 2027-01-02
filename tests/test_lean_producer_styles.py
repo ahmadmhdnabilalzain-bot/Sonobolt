@@ -5,7 +5,7 @@ from dataclasses import replace
 
 import pytest
 
-from djai.lean.producer import score, styles
+from djai.lean.producer import score, standards, styles
 
 
 def club() -> dict:
@@ -202,3 +202,10 @@ def test_every_style_asks_for_the_bass_under_the_singer(monkeypatch):
     real = importlib.util.find_spec
     monkeypatch.setattr(importlib.util, "find_spec", lambda n, *a: object() if n.endswith("producer.bass_line") else real(n, *a))
     assert '"bass_line": true' in styles.manual("house")
+
+
+def test_no_style_or_variant_asks_the_master_past_the_one_aim():
+    aim = standards.standard("loudness")["aim"]
+    asked = {(name, variant or ""): styles.style(name, variant).lufs
+             for name in styles.names() for variant in (None, *styles.style(name).variants)}
+    assert not {who: lufs for who, lufs in asked.items() if lufs > aim}     # quieter ones may stay
