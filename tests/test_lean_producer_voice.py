@@ -419,3 +419,17 @@ def test_a_short_piece_may_end_where_a_vowel_falls_and_gets_a_short_fade_there()
     assert 2.125 < end <= 2.375 and voice.cut_clean(s, 1.875, end, fall=True)
     assert voice.piece_end(held, 1.875, 0.5) is None                   # held right through: nowhere
     assert voice.piece_end(held, 1.875, 2.0) == 3.875                  # a gap at its full length
+
+
+def test_a_take_begun_in_the_vowel_before_fades_in_up_to_its_own_syllable():
+    s = song(bpm=120, bars=6, notes=[(1, 4, 1.14, 330), (2, 1.1, 1.5, 262)])       # the word before runs 50 ms past the cut
+    got = voice.take(s, "voice", 2.0, 3.0, 120)
+    x = voice._kept(s, "voice")[0]
+    at = int(s.at(2.0))
+    part = lambda y, a, b: float(np.sqrt(np.mean(np.square(y[int(a * R):int(b * R)], dtype=float))))
+    assert part(got, 0.012, 0.022) < 0.7 * part(x[at:], 0.012, 0.022)              # what is left of the word before comes in softly
+    assert part(got, 0.07, 0.09) > 0.95 * part(x[at:], 0.07, 0.09)                 # its own syllable is whole
+    held = song(bpm=120, bars=6, notes=[(1, 4, 3.0, 330)])                         # no new syllable follows: the tight fade
+    again = voice.take(held, "voice", 2.0, 3.0, 120)
+    y = voice._kept(held, "voice")[0][int(held.at(2.0)):]
+    assert part(again, 0.012, 0.022) > 0.9 * part(y, 0.012, 0.022)
