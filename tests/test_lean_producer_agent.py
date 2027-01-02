@@ -55,6 +55,8 @@ def sounds(monkeypatch):
     monkeypatch.setattr(style_rules, "faults", lambda s, m, line=None: [])      # the styles' rules have tests of their own
     if engineer := brief.optional("engineer"):          # its mends render the song: asked only where a test stands one in
         monkeypatch.delattr(engineer, "mend", raising=False)
+    if checks := brief.optional("checks"):              # its early reading hears the song's takes: stood in where tested
+        monkeypatch.delattr(checks, "from_score", raising=False)
     sound_registry.sounds()
     # ``remix`` is a stand-in of one kick, not a house remix: the style's own rules are asked in test_lean_producer_style_rules.py,
     # and here only where a test puts its own in their place
@@ -2071,3 +2073,60 @@ def test_the_command_has_a_stage_of_its_own_reading_and_writing_files(command, t
                                "audio": "mix", "bars": None, "broken": [], "attrs": {"language": "Arabic"}}))
     assert command.main(["stage", str(ask), str(got)]) == 0
     assert json.loads(got.read_text())["lines"] and (tmp_path / "play" / "mix.flac").is_file() and studio.song.language == "Arabic"
+
+
+# --------------------------------------------------------------------------- a quiet lead is cured, never taken away; a tone fault names its part
+
+def _quiet_lead(monkeypatch, cures):
+    """His score and both mends leave the lead quiet; ``engineer.lead_cures`` gives ``cures`` as (what, the score's name)."""
+    studio = Studio()
+    studio.check = lambda r, s, m: ([] if label(s) == "loud" else [Line("lead_share", "fault", 1, "the lead stands -4 dB over the drums")])
+    asked = []
+
+    def lead_cures(s, material, lines):
+        asked.append([x["name"] for x in lines])
+        return [{"what": what, "score": {**s, "why": {"name": name}}} for what, name in cures]
+
+    _stand_in(monkeypatch, engineer=SimpleNamespace(mend=lambda s, m, rounds=None: {"score": s, "notes": []}, improve=None,
+                                                    lead_cures=lead_cures))
+    return studio, asked
+
+
+def test_a_quiet_lead_is_cured_in_the_given_order_and_the_first_clean_one_is_delivered(tmp_path, monkeypatch):
+    studio, asked = _quiet_lead(monkeypatch, [("the lead lifted again", "still"), ("another instrument", "loud"), ("the singer looped", "x")])
+    delivered = _delivers(monkeypatch)
+    made = run(tmp_path, Model(*[hand_in(remix(name="his"), content=True)] * 3), studio)
+    assert asked == [["lead_share"]] and delivered == ["loud"] and made["cured"] == "another instrument"
+    assert "x" not in studio.checked and made["delivery"]["ok"]
+
+
+def test_a_lead_no_cure_helps_is_not_delivered_and_says_what_was_tried(tmp_path, monkeypatch):
+    studio, _ = _quiet_lead(monkeypatch, [("the lead lifted again", "still")])
+    made = run(tmp_path, Model(*[hand_in(remix(name="his"), content=True)] * 3), studio)
+    assert made["customer"] == agent.NOT_MADE and "the lead lifted again" in " ".join(made["delivery"]["why"])
+
+
+def test_a_tone_fault_names_the_parts_that_fill_its_third_octave(tmp_path):
+    rate, seconds = RATE, 2
+    t = np.arange(rate * seconds) / rate
+
+    def tone(hz):
+        return np.stack([np.sin(2 * np.pi * hz * t)] * 2, axis=1).astype(np.float32)
+
+    studio = Studio()
+    studio.render = lambda s, m, bars=None: SimpleNamespace(rate=rate, mix=tone(1000), tracks={"pad": tone(1000), "bass": tone(80)},
+                                                            at=lambda bar: 0 if bar <= 1 else rate * seconds, report=[])
+    studio.check = lambda r, s, m: [Line("tone", "fault", 1, "drop: too little at 1000 Hz, -40 dB where releases hold -20")]
+    model = Model(hand_in(remix()), hand_in(remix(name="b"), content=True))
+    run(tmp_path, model, studio, turns=2)
+    assert "1000 Hz is filled by pad 100 %" in model.asked[1][1]
+
+
+def test_a_mend_that_crashes_apart_leaves_its_trace(monkeypatch, caplog):
+    def mend(s, m, **kw):
+        raise ValueError("operands could not be broadcast together")
+
+    _stand_in(monkeypatch, engineer=SimpleNamespace(mend=mend))
+    monkeypatch.setattr(agent, "load", lambda folder: Song())
+    got = agent._work({"stage": "mend", "folder": "07", "score": remix()})
+    assert "operands" in got["error"] and "Traceback" in caplog.text

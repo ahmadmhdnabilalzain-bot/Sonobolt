@@ -159,3 +159,14 @@ def test_the_song_chooses_and_chooses_the_same_each_time():
     for one in ("shaker", "hand drums", "lead", "chords", "loud snare"):
         assert len({str(g[one]) for g in got}) > 1, one
     assert got[1]["bass"] == "halves" and got[0]["bass"] == "tresillo"        # a busy hook gets the sparser bass
+
+
+def test_the_draft_takes_the_first_form_that_holds_the_singing(monkeypatch):
+    from djai.lean.producer import reggaeton_draft as draft
+
+    kept = {name: 0.3 for name in draft.FORMS} | {"sung long, short drops": 0.75, "long mix": 0.8}
+    bars = {name: 98 for name in draft.FORMS} | {"long mix": 200}
+    monkeypatch.setattr(draft.forms, "plan", lambda name, material, length, bpm: {"form": name, "kept": kept[name], "bars": bars[name]})
+    assert {draft.choose_form(None, 112, n)["form"] for n in range(5)} == {"sung long, short drops"}   # the long one is too long
+    kept["sung long, short drops"] = 0.2
+    assert draft.choose_form(None, 112, 0)["form"] == "long mix"                                       # none holds: the most kept

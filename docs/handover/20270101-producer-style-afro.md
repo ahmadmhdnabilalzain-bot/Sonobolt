@@ -86,6 +86,34 @@ Done in the score writer by hand, and a tool should: calling the proposer for a 
 bass thinned from eight bars and out in the last four before a drop, and the kick's low body gone before drop 2; each song's
 levels.
 
+## Songs from the shared draft alone (2 January 2027)
+
+The draft (`draft.draft`, `afro_house`) and `engineer.mend`, no hand-set value. Run on this branch at b1ad0e8e merged with
+the other builders' heads of about 01:50 UTC. Nothing was listened to.
+
+| | 99 | 100 |
+|---|---|---|
+| loudest 8 bars, LUFS | -8.9 | -10.1 |
+| peak over average, dB | 10.3 | 10.4 |
+| attack, dB | 7.4 / 7.2 | 4.6 / 4.8 (fault) |
+| before each kick: all, 120-2000, under 120 Hz | -1.35, 0.12, -2.93 | 0.31, 0.82, -0.35 |
+| gate | 0 faults | 1 fault (attack) |
+| checks: ok, unsure, not measured, fault | 43, 14, 3, 2 | 44, 12, 3, 3 |
+| check faults | singer +2.4 dB over drums in drop 2; old drums in one take | flam at bar 9; tone; old drums in one take |
+| standards out | drop over build, later drop, lead over drums | lead over drums, drop over build, loudness (warning), tone, later drop |
+| largest loudness step between bars in a drop, dB | 2.3 | 3.9 |
+| tune check | 68% of 397 notes (unsure) | 84% of 288 notes |
+| hook heard | 11 times | 10 times |
+
+- 100's bar steps: drums and bass run through; the voice chop comes every other bar and the mend had raised it 7.6 dB.
+  Production changed its lead level for this (a1a7270a); not run again here.
+- In both, the qanun plays a figure under `riff` that is not the sung tune; the lead has since ordered one fallback
+  (`hook_part`), which is not in this run.
+- The gate's own finder sees no drop in 100: give it the drops from the score. On 99 `gate.loud_figures` fails on a `None`
+  inside `mono_thirds_db`; the run worked round it.
+- A whole song needs the stages run one by one: `checks.check` passes 10 GB unless run name by name (its `group` holds
+  every track at once), and `styles.suits` must be cached or the draft takes hours.
+
 ## Missing
 Listening. A check with the producer's own renderer when it exists. Measured stem balances and loudness of real records (the
 balance is our judgement, the loudness is quoted).

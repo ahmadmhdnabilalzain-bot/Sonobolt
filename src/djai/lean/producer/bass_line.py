@@ -509,10 +509,10 @@ def _kicks(score: dict) -> list[float]:
     return sorted(set(out))
 
 
-def _turned(a: int, b: int, rendered):
+def _turned(a: int, b: int, rendered, names: tuple = OWN):
     """``read(db)``: frames a to b of the mix with the bass turned by ``db``, and the bass of them."""
     tracks = rendered.tracks
-    bass = sum(np.asarray(tracks[name], np.float64)[a:b] for name in OWN if name in tracks)
+    bass = sum(np.asarray(tracks[name], np.float64)[a:b] for name in names if name in tracks)
     parts = sum(np.asarray(x, np.float64)[a:b] for x in tracks.values())
     mix = np.asarray(rendered.mix, np.float64)[a:b]
     gain = float(np.vdot(mix, parts) / (np.vdot(parts, parts) + 1e-20))       # what the master did to the parts' level
@@ -527,13 +527,13 @@ def _halved(low: float, high: float, short: Callable) -> float:
     return (low + high) / 2
 
 
-def _found(score: dict, rendered, section: dict, kicks: list[float], aim: float) -> tuple[float, str]:
+def _found(score: dict, rendered, section: dict, kicks: list[float], aim: float, names: tuple = OWN) -> tuple[float, str]:
     """``(dB, what was read)`` for a section with kicks. Two readings are wanted at least: the room before the kicks at
     ``aim``, and the gaps between them ``TARGET_DB`` under the whole; the one that needs more bass sets the level, so a room
     already full is never emptied. Raised no further than the kick keeps its attack and the mix its peaks; and never left
     more than ``kick_choice.BASS_UNDER_DB`` under the kick."""
     a, b = rendered.at(section["from"]), min(rendered.at(section["to"]), len(rendered.mix))
-    turned, bass = _turned(a, b, rendered)
+    turned, bass = _turned(a, b, rendered, names)
     at = np.array([rendered.at(x) - a for x in kicks if section["from"] - 1e-6 <= x < section["to"]], int)
     seen: dict = {}
 
@@ -604,17 +604,17 @@ def _corrected(score: dict, first, again, section: dict, kicks: list[float], aim
     return level
 
 
-def _moved(score: dict, points: list) -> dict:
-    return {**score, "tracks": [{**t, "moves": {"level": points}} if t.get("name") in OWN else t for t in score["tracks"]]}
+def _moved(score: dict, points: list, names: tuple = OWN) -> dict:
+    return {**score, "tracks": [{**t, "moves": {"level": points}} if t.get("name") in names else t for t in score["tracks"]]}
 
 
-def _solved(score: dict, rendered, section: dict, at: float, aim: float) -> float:
+def _solved(score: dict, rendered, section: dict, at: float, aim: float, names: tuple = OWN) -> float:
     """For a section without a kick: the dB of bass that brings its whole reading ``at`` to ``aim``, tried on the parts."""
     tracks = getattr(rendered, "tracks", None) or {}
-    if OWN[0] not in tracks:
+    if names[0] not in tracks:
         return float(np.clip((aim - at) / FOLLOWS, -MOST_DOWN_DB, MOST_UP_DB))
     a, b = rendered.at(section["from"]), min(rendered.at(section["to"]), len(rendered.mix))
-    turned, _ = _turned(a, b, rendered)
+    turned, _ = _turned(a, b, rendered, names)
 
     def read(db: float) -> float:
         again = SimpleNamespace(rate=rendered.rate, mix=turned(db), at=lambda bar: rendered.at(bar) - a)
@@ -627,12 +627,13 @@ def _solved(score: dict, rendered, section: dict, at: float, aim: float) -> floa
     return _halved(-MOST_DOWN_DB, MOST_UP_DB, lambda x: read(x) < aim)
 
 
-def levelled(score: dict, material, render=None) -> tuple[dict, list[str]]:
+def levelled(score: dict, material, render=None, names: tuple = OWN) -> tuple[dict, list[str]]:
     """The written score with the level of its bass found section by section from one measuring render, and what was set in
     words. A section with kicks: turned until the room before them is as full as the gate wants it (``_found``). One without:
     read whole and turned toward ``CLAPS_DB`` where other drums play, ``SINGER_DB`` where the singer stands alone. A build
-    keeps the level of what led into it. The two bass tracks take the same level moves, and their "why" says them."""
-    bass = [t for t in score["tracks"] if t.get("name") in OWN]
+    keeps the level of what led into it. The bass tracks (``names``: the tool's own, or the draft's phrased bass) take the same
+    level moves, and their "why" says them."""
+    bass = [t for t in score["tracks"] if t.get("name") in names]
     if not bass:
         return score, []
     starts = {p["from"] for p in bass[0]["play"]}
@@ -647,18 +648,18 @@ def levelled(score: dict, material, render=None) -> tuple[dict, list[str]]:
                 how = "a build: as what led into it"
             elif sum(section["from"] - 1e-6 <= x < section["to"] for x in kicks) >= 2:
                 aim = ROOM_AIM_DB if section.get("kind") == "drop" else ROOM_OTHER_DB
-                db, how = _found(score, rendered, section, kicks, aim)
+                db, how = _found(score, rendered, section, kicks, aim, names)
                 struck.append((len(points), section, aim))
             else:
                 at = _whole_section(score, rendered, section["from"], section["to"])
                 beat = _strokes(score, section["from"], section["to"]) >= A_BEAT
-                db = _solved(score, rendered, section, at, CLAPS_DB if beat else SINGER_DB)
+                db = _solved(score, rendered, section, at, CLAPS_DB if beat else SINGER_DB, names)
                 how = f"{'drums without a kick' if beat else 'the singer alone'}, read whole {at:g} dB"
             db = round(float(db), 1) + 0.0
             points.append([int(section["from"]), db, "hold"] if points else [1, db])
             said.append(f"{name}: {db:+.1f} dB ({how})")
         if any(abs(points[i][1]) >= CHECK_DB for i, _, _ in struck):
-            again = (render or _render)(_moved(score, points), material)
+            again = (render or _render)(_moved(score, points, names), material)
             for i, section, aim in struck:
                 if abs(points[i][1]) >= 0.5:
                     better = round(_corrected(score, rendered, again, section, kicks, aim, points[i][1]), 1) + 0.0
@@ -667,12 +668,12 @@ def levelled(score: dict, material, render=None) -> tuple[dict, list[str]]:
                         points[i] = [points[i][0], better, *points[i][2:]]
     except Exception as exc:  # noqa: BLE001 - a score that cannot be played is said by whoever plays it; the bass stays as written
         why = f"bass not levelled: {type(exc).__name__}: {exc}"
-        return {**score, "tracks": [{**t, "why": why} if t.get("name") in OWN else t for t in score["tracks"]]}, [why]
+        return {**score, "tracks": [{**t, "why": why} if t.get("name") in names else t for t in score["tracks"]]}, [why]
     if not points:
         return score, []
     why = (f"level found from the room before the kicks (aim {ROOM_AIM_DB:g} dB in drops, {ROOM_OTHER_DB:g} elsewhere). "
            + "; ".join(said))
-    return {**score, "tracks": [{**t, "moves": {"level": points}, "why": why} if t.get("name") in OWN else t
+    return {**score, "tracks": [{**t, "moves": {"level": points}, "why": why} if t.get("name") in names else t
                                 for t in score["tracks"]]}, said
 
 
