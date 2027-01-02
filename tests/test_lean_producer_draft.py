@@ -681,3 +681,15 @@ def test_the_style_rules_say_where_a_drop_goes_more_than_a_bar_without_a_lead():
     assert not [x for x in style_rules.faults(score, material) if "more than a bar" in x]    # the last bar may open up
     score["tracks"][0]["play"] = [{"take": [12, 20], "at": 10.5}]
     assert [x for x in style_rules.faults(score, material) if "first beat" in x]
+
+
+def test_the_amapiano_draft_has_the_styles_shaker_on_the_sets_sound():
+    from djai.lean.producer import drum_sets
+
+    chosen = drum_sets.choose("amapiano", drum_sets.card(song()))
+    got = drafted("amapiano")
+    shaker = track(got["score"], "shaker")
+    rows = {p.pattern for p in styles.style("amapiano").drums if "shaker" in p.sound and not p.fill}
+    assert shaker["sound"] == chosen["sounds"]["shaker"] and {c["pattern"] for c in shaker["play"]} <= rows
+    assert playable(got["score"], song()) == []
+    assert track(drafted("house")["score"], "shaker") is None

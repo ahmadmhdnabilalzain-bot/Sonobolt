@@ -257,6 +257,16 @@ def _beat(said: _Said, table, plan: dict, beat: list, heard: list, kick_sound: s
         sound = own or _sound(said, family, f"sound {family}", scores.USUAL_DRUM[role])
         name = said.add({"name": DRUM_NAMES[role], "sound": sound, "play": [p for plays in mine.values() for p in plays]})
         said.chose(f"{DRUM_NAMES[role]} pattern", "style", ", ".join(sorted({key[2] for key in mine})), [name])
+    shake = _ready(drums["sounds"]["shaker"]) if "shaker" in drums["sounds"] else None
+    rows = []
+    for s in beat if shake else []:         # a style whose shaker is its signature: its own row, on the set's shaker
+        found = [p for p in table.patterns("hats", s["energy"]) if "shaker" in p.sound]
+        if found and {"hats", "percussion"} & set(s["plays"]):
+            rows.append({"pattern": found[drums["groove_seed"] % len(found)].pattern, "from": s["from"], "to": s["to"]})
+    if rows:
+        name = said.add({"name": "shaker", "sound": shake, "role": "hats", "play": rows,
+                         **({"swing": drums["swing"]} if drums["swing"] else {})})
+        said.chose("shaker", "drum_sets", f"{shake} on the style's shaker rows", [name])
     names = []
     for i, s in enumerate(beat, 1):
         if not {"hats", "percussion"} & set(s["plays"]):
@@ -271,7 +281,7 @@ def _beat(said: _Said, table, plan: dict, beat: list, heard: list, kick_sound: s
         names += [said.add(_of_the_set({**t, "name": f"{t['name']} {i}"}, drums)) for t in made]
     if names:
         said.chose("hats and percussion", "drum_groove", f"{len(names)} tracks, section by section", names)
-    return [t for t in said.tracks if t["name"] in {*DRUM_NAMES.values(), *names}]
+    return [t for t in said.tracks if t["name"] in {*DRUM_NAMES.values(), "shaker", *names}]
 
 
 def _ready(name: str) -> str | None:
@@ -609,9 +619,10 @@ def _playable(said: _Said) -> None:
 
 
 def draft(material, style: str, form: str | None = None, variant: str | None = None, bpm: float | None = None, seed: int = 0,
-          kick=None, offers=None, groove=None, mix=None) -> dict:
+          kick=None, offers=None, groove=None, mix=None, without=()) -> dict:
     """``{"score", "choices", "not_known"}``; ``kick``, ``offers``, ``groove`` and ``mix`` stand for those tools (the
-    defaults: the studio's own). ``ValueError`` when there is no such style or form."""
+    defaults: the studio's own); ``without``: claps not to take (the engineer names one it cannot hold). ``ValueError`` when
+    there is no such style or form."""
     said = _Said()
     if variant is None:                                 # the style tool's pick of its own kinds, where it has any
         try:
@@ -628,7 +639,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
         said.chose("tempo", "style", f"{bpm:g} BPM, the song taken {way}")
     else:
         said.chose("tempo", "asked", f"{bpm:g} BPM")
-    drums = drum_sets.choose(style, drum_sets.card(material), seed)
+    drums = drum_sets.choose(style, drum_sets.card(material), seed, without)
     said.chose("drum set", "drum_sets", f"{drums['kit']}: clap {drums['sounds']['clap']}, hats {drums['sounds']['hat']}, "
                f"percussion {drums['sounds']['perc']}; {drums['why']}")
     by, why = "form", ""
@@ -742,10 +753,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--variant")
     ap.add_argument("--bpm", type=float)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--without", default="", help="claps not to take, comma between")
     ap.add_argument("--out", required=True, type=Path)
     a = ap.parse_args(sys.argv[1:] if argv is None else argv)
     try:
-        got = draft(_load(a.folder), a.style, a.form, a.variant, a.bpm, a.seed)
+        got = draft(_load(a.folder), a.style, a.form, a.variant, a.bpm, a.seed, without=[x for x in a.without.split(",") if x])
     except ValueError as exc:
         print(exc)
         return 1

@@ -43,7 +43,7 @@ def test_every_style_offers_three_kits_of_sounds_that_are_there_and_strike_on_ti
     assert len(kits) >= 3 and len({tuple(sorted(k["sounds"].items())) for k in kits}) == len(kits)
     table = yardstick.table()["sounds"]
     for kit in kits:
-        assert set(kit["sounds"]) == {"clap", "hat", "openhat", "perc"}, kit["name"]
+        assert set(kit["sounds"]) == {"clap", "hat", "openhat", "perc"} | ({"shaker"} if style == "amapiano" else set()), kit["name"]
         for piece, name in kit["sounds"].items():
             assert name in R.sounds(), (kit["name"], name)
             assert abs(table[name]["onset_ms"]) <= 5, f"{name} strikes {table[name]['onset_ms']} ms off: it would flam"
@@ -92,3 +92,44 @@ def test_the_top_of_a_mix_is_the_share_of_its_energy_over_4_khz():
     material = SimpleNamespace(bpm=120.0, bars=4, key="G minor", cents=0, chords=[], rate=44100, parts=["music", "drums"],
                                take=lambda part, a, b, bpm: stereo(low if part == "music" else high))
     assert D.card(material).top == pytest.approx(100 * 0.04 / 1.04, abs=0.3)
+
+
+def test_a_styles_own_draft_can_pick_among_its_rows_by_the_same_songs_number():
+    rows = ["one", "two", "three", "four"]
+    assert D.pick(rows, card(), "hats") == D.pick(rows, card(), "hats")
+    assert len({D.pick(rows, card(), "hats", seed) for seed in range(20)}) >= 3
+    assert len({D.pick(rows, c, "hats") for c in SIX}) >= 2
+    assert len({D.pick(rows, card(), what) for what in ("hats", "clap", "shaker", "perc", "fill", "kick", "open")}) >= 2
+
+
+def test_future_rave_has_rows_of_its_own_straight_and_sparse_and_borrows_no_drummer():
+    """From the measured figures and published descriptions: kick and backbeat, little on top, nothing swung."""
+    from djai.lean.producer import groove_maker as G
+
+    bars, fills = G.bars_of("future_rave"), G.bars_of("future_rave", fills=True)
+    assert len(bars) >= 8 and len(fills) >= 5
+    assert not any(bar in G.bars_of("club") for bar in bars)
+    for bar in [*bars, *fills]:
+        assert all(place == int(place) and 0 <= place < 16 for _, place, _ in bar["h"]), bar
+        assert sum(code in "HD" for code, _, _ in bar["h"]) <= 10
+    played = [t for seed in range(6) for t in G.groove("future_rave", 9, 17, seed=seed, busy=0.65)]
+    assert played and {t["sound"] for t in played} <= {"kit.club_hat", "kit.club_openhat", "kit.club_perc"}
+    assert len({str(G.groove("future_rave", 9, 17, seed=seed)) for seed in range(8)}) >= 3
+    assert G.drum_fill("future_rave", 16, beats=2, seed=1)
+
+
+@pytest.mark.parametrize("style", STYLES)
+def test_a_clap_the_mix_cannot_hold_is_swapped_for_another_of_the_style(style):
+    got = D.choose(style, card())
+    again = D.choose(style, card(), without=[got["sounds"]["clap"]])
+    assert again["sounds"]["clap"] != got["sounds"]["clap"]
+    assert again["sounds"]["clap"] in {k["sounds"]["clap"] for k in D.kits(style)}
+    assert {**again, "sounds": {**again["sounds"], "clap": got["sounds"]["clap"]}} == got          # nothing else changes
+    with pytest.raises(ValueError):
+        D.choose(style, card(), without=[k["sounds"]["clap"] for k in D.kits(style)])
+
+
+def test_amapiano_has_its_shaker_in_every_set_and_a_soft_rim_to_fall_back_on():
+    kits = D.kits("amapiano")
+    assert len({k["sounds"]["shaker"] for k in kits}) >= 3
+    assert {"snare.rim", "snare.soft"} <= {k["sounds"]["clap"] for k in kits}          # kit.amapiano_clap makes too many peaks
