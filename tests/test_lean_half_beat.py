@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from djai.lean import half_beat
 
@@ -31,3 +32,48 @@ def test_one_witness_or_an_even_split_is_not_enough():
     assert half_beat.judge({"tracker": -1.0}) == "not known"
     assert half_beat.judge({"tracker": -1.0, "low": -0.5, "voice": 1.0, "bass": 0.3}) == "not known"
     assert half_beat.judge({"tracker": -1.0, "high": -0.6, "low": 0.05}) == "off"
+
+
+def made_groove(hats=True):
+    """Kick on every beat, clap on 2 and 4, a loud hat between the beats and a soft one on them, a chord to each bar."""
+    n = int(BEAT * 4 * (BARS + 2) * RATE)
+    drums, bass, other = (np.zeros((n, 2), np.float32) for _ in range(3))
+    beats = 1.0 + BEAT * np.arange(4 * BARS)
+    for k, t in enumerate(beats):
+        burst(drums, t, 60.0)
+        if k % 2 == 1:
+            burst(drums, t, 2500.0, gain=0.6)
+        if hats:
+            burst(drums, t, 8000.0, 0.03, 0.08)
+            burst(drums, t + BEAT / 2, 8000.0, 0.03, 0.4)
+    for bar in range(BARS):
+        t, chord = 1.0 + 4 * BEAT * bar, (261.6, 329.6, 392.0) if bar % 2 == 0 else (349.2, 440.0, 523.3)
+        for hz in chord:
+            burst(other, t, hz, 4 * BEAT, 0.2)
+        burst(bass, t, chord[0] / 4, 4 * BEAT, 0.4)
+    return {"drums": drums, "bass": bass, "other": other}, beats
+
+
+@pytest.mark.parametrize("shift, verdict", [(0.0, "on"), (0.5, "off"), (-0.5, "off")])
+def test_the_drum_part_says_whether_the_count_is_half_a_beat_out(shift, verdict):
+    parts, beats = made_groove()
+    found = half_beat.by_drums(parts, RATE, 1.0 + shift * BEAT, BEAT, BARS - 1, beats)
+    says = {name: r["says"] for name, r in found["readings"].items()}
+    assert says == dict.fromkeys(("kick_snare", "hat", "tracker", "chords"), verdict), found
+    assert found["verdict"] == verdict and found["bars"] >= BARS - 2
+
+
+def test_without_hats_the_other_three_still_settle_it():
+    parts, beats = made_groove(hats=False)
+    found = half_beat.by_drums(parts, RATE, 1.0, BEAT, BARS - 1, beats)
+    assert found["readings"]["hat"]["says"] is None and found["verdict"] == "on", found
+
+
+@pytest.mark.parametrize("says, verdict", [
+    (("on", "on", "on", "off"), "on"),
+    (("off", "off", "off", None), "off"),
+    (("on", "on", None, None), "not known"),
+    (("on", "on", "off", "off"), "not known"),
+])
+def test_three_of_the_four_readings_settle_it(says, verdict):
+    assert half_beat.settle(says) == verdict
