@@ -177,6 +177,7 @@ def test_level_moves_late_in_the_song_are_not_refused_and_those_in_the_tried_bar
     assert said({**line(0), "moves": {"level": [[1, -3], [25, -11.8, "hold"], [52, -6, "hold"]]}}) is not None
     assert said({**line(0), "moves": {"level": [[1, -40], [52, 0, "hold"]]}}) == []          # turned down where it is tried
     assert said({**line(0), "name": "bass line", "level": -40}) == []                        # a written line keeps its own
+    assert said({**line(0), "moves": {"highpass": [[1, 20], [41, 20], [45, 400, "hold"]]}})      # a filter sweep later on: not refused
 
 
 def test_a_written_bass_line_over_the_kick_is_reported_with_no_advice_it_cannot_take(made_packs):  # noqa: F811

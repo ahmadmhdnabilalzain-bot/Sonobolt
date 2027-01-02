@@ -2,6 +2,7 @@
 
     python -m djai.lean.producer plan FOLDER --out OUT [--style any]          # writes what he would read; asks nobody
     python -m djai.lean.producer play FOLDER SCORE.json --out OUT [--bars A B]   # a score somebody wrote: rendered and measured
+    python -m djai.lean.producer check SCORE.json [FILE] --song FOLDER [--json X]  # gate and checks together; exit 1 with a fault
     python -m djai.lean.producer make FOLDER --out OUT [--style any] [--turns 4] [--hear] [--cap-usd 5] [--ears-cap-usd 1.5]
 
 ``FOLDER`` is the song's booth folder. ``OUT`` holds lyric text and audio, so it may not lie inside the checkout. Run the same
@@ -25,6 +26,7 @@ import json
 import os
 import shutil
 import sys
+from dataclasses import asdict
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -325,6 +327,23 @@ def _say_what_is_missing() -> None:
                          "(every one: ... fetch all)\n")
 
 
+def _check(args) -> int:
+    """Gate and checks of one score (``checks.report``, the call the agent uses): printed, and 1 with a fault."""
+    from . import checks      # deferred, as in ``agent.studio``
+
+    try:
+        material = agent.load(args.song)
+        score = agent.written_out(json.loads(args.score.read_text(encoding="utf-8")), material)
+        lines, faults = checks.report(score, material, args.file)
+    except (OSError, ValueError) as exc:
+        sys.stderr.write(f"producer: {exc}\n")
+        return 2
+    sys.stdout.write(checks.said(lines) + "\n")
+    if args.json:
+        args.json.write_text(json.dumps({"faults": faults, "lines": [asdict(x) for x in lines]}, indent=1), encoding="utf-8")
+    return 1 if faults else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m djai.lean.producer", description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="what", required=True)
@@ -333,6 +352,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("score", type=Path, help="the score, JSON")
     p.add_argument("--out", type=Path, required=True, help="outside the checkout")
     p.add_argument("--bars", type=int, nargs=2, metavar=("A", "B"), help="only remix bars A up to B")
+    p = sub.add_parser("check")
+    p.add_argument("score", type=Path, help="the score, JSON")
+    p.add_argument("file", type=Path, nargs="?", help="its finished audio; left out: the score's own render")
+    p.add_argument("--song", type=Path, required=True, help="the song's booth folder")
+    p.add_argument("--json", type=Path, help="the lines and the fault count, written here")
     for name in ("make", "plan"):
         p = sub.add_parser(name)
         p.add_argument("folder", type=Path, help="the song's booth folder")
@@ -347,7 +371,15 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--cap-usd", type=float, default=CAP_USD, help=f"the most the whole run may cost (default {CAP_USD:g})")
             p.add_argument("--ears-cap-usd", type=float, default=EARS_CAP_USD,
                            help=f"how much of it the ears may use (default {EARS_CAP_USD:g})")
+    p = sub.add_parser("stage")                     # one heavy stage of a make, in a process of its own (``agent._spawn``)
+    p.add_argument("request", type=Path)
+    p.add_argument("response", type=Path)
     args = ap.parse_args(argv)
+    if args.what == "check":
+        return _check(args)
+    if args.what == "stage":
+        agent.run_stage(args.request, args.response)
+        return 0
     try:
         if args.what == "make" and (gone := missing(args.folder, args.out, args.style, args.hear)):
             sys.stderr.write("".join(f"producer: missing: {line}\n" for line in gone) + "producer: nothing was asked or paid.\n")
@@ -374,7 +406,7 @@ def main(argv: list[str] | None = None) -> int:
         print(note, flush=True)
     try:
         made = agent.make(args.task, args.folder, args.out, ask, hear, style=args.style, turns=args.turns, cap_usd=args.cap_usd,
-                          model=model, usd_per_m=prices, told={1: args.rights, 4: args.source})
+                          model=model, usd_per_m=prices, told={1: args.rights, 4: args.source}, apart=True)
     except Exception as exc:  # noqa: BLE001 - everything done is on disk; say why it stopped and how to go on
         print(f"producer: the run stopped: {type(exc).__name__}: {exc}\nEverything so far is in {args.out}; "
               "the same command goes on from there.", file=sys.stderr)
@@ -385,6 +417,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"delivery: {got.get('folder')}" if got.get("ok") else f"delivery not made: {'; '.join(map(str, got.get('why') or []))}")
     if left := made.get("left_out"):
         print("left out so that it passes: " + "; ".join(f"{x['track']}, bars {x['from']:g} to {x['to']:g} ({x['why']})" for x in left))
+    if cure := made.get("cured"):
+        print(f"the quiet lead was cured: {cure}")
     if said := made.get("customer"):
         print(f"for the customer: {said}")
     if made.get("ask"):

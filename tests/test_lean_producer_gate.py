@@ -153,6 +153,15 @@ def test_drops_given_from_the_score_are_the_drops():
     assert found["drops_s"] == [pytest.approx(DROPS[0] * BAR, abs=0.1), pytest.approx((DROPS[1] + 4) * BAR, abs=0.1)], found
 
 
+def test_with_its_score_bar_one_and_the_drops_are_the_scores_and_nothing_is_guessed():
+    """Our own remix starts at its bar 1 and its score holds its drops: the sound is not asked for either (the gate alone had
+    read 125 BPM for 124 and found no drop)."""
+    one = (DROPS[0] + 4) * BAR
+    found = gate.judge(remix(), bpm=BPM, drop=[one], scored=True)[1]
+    assert found["bar_one_s"] == 0 and found["drops_s"] == [pytest.approx(one, abs=0.1)], found
+    assert gate.judge(remix(), bpm=BPM, drop=None, scored=True)[1]["drops_s"] == []
+
+
 def test_the_command_prints_every_rule_and_the_two_limits(tmp_path, capsys):
     import soundfile as sf
 
@@ -283,3 +292,37 @@ def test_one_reading_of_a_build_serves_the_gate():
     assert not gate.build_remarks([-18, -20, -22, -20], 4.0)
     assert gate.build_verdict([-5.0], True, [12.0]) == gate.FAULT and gate.build_verdict([-5.0], False, [12.0]) == gate.REMARK
     assert "inside" in _judged()["build"].value
+
+
+@pytest.mark.parametrize("hz, verdict", [(73.4, "pass"), (41.2, "pass"), (98.0, "fault")])
+def test_every_note_the_bass_tool_may_play_counts_as_low_end_and_an_octave_higher_does_not(hz, verdict):
+    """E1 to Eb2 (41 to 78 Hz): a song in D was called thin for its key. The refused remix played its bass an octave up."""
+    got = {r.name: r for r in gate.judge(remix(bass_hz=hz), bpm=BPM, drop=DROPS[0] * BAR, ours=True)[0]}["running_bass"]
+    assert got.verdict == verdict, got
+
+
+def test_the_gate_reads_a_wide_lead_by_both_channels(tmp_path):
+    import soundfile as sf
+
+    n = _at(BARS)
+    drums = 0.05 * _noise(n / RATE, 5, 600, 2000)
+    melody = 2.5 * drums
+    for name, x in (("drums", np.stack((drums, drums), 1)), ("bass", np.zeros((n, 2))), ("vocals", np.zeros((n, 2))), ("melody", np.stack((melody, -melody), 1))):
+        sf.write(tmp_path / f"{name}.wav", x.astype(np.float32), RATE, subtype="FLOAT")
+    got = {r.name: r for r in gate.judge(remix(), bpm=BPM, drop=DROPS[0] * BAR, stems=tmp_path, ours=True)[0]}["lead_share"]
+    assert got.verdict == gate.PASS, got
+
+
+def test_the_thin_stretches_are_told_as_bars():
+    got = {r.name: r for r in gate.judge(remix(bass_hz=98.0), bpm=BPM, drop=DROPS[0] * BAR, ours=True)[0]}["running_bass"]
+    assert got.verdict == gate.FAULT and "thin in bars " in got.note, got
+
+
+@pytest.mark.parametrize("db, verdict", [(-13.5, "pass"), (-14.5, "fault"), (-15.5, "fault")])
+def test_the_bass_is_read_the_one_way_of_the_bass_tool_at_the_limits_read_on_releases(monkeypatch, db, verdict):
+    """``bass_line.gap_db``: the middle of the beat -14 or more (the worst release reads -13), thin under -15."""
+    from djai.lean.producer import bass_line
+
+    monkeypatch.setattr(bass_line, "gap_db", lambda *a: db)
+    got = {r.name: r for r in gate.judge(remix(), bpm=BPM, drop=DROPS[0] * BAR, ours=True)[0]}["running_bass"]
+    assert got.verdict == verdict and got.value.startswith(f"{db:.0f} dB"), got
