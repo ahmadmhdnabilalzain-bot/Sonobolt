@@ -145,6 +145,18 @@ build's bars. Old drums: the same kind is tried on the chords alone; new chords 
 - **Not taken: bus filter moves** for the lows leaving. The build's beat and bed are its own tracks, so a filter on each
   does what one on a bus of them would; a bus would have to be merged by every caller.
 
+### `builds=` in craft's draft (2 January, train 5 with craft's draft)
+
+| draft | build sections | kinds | largest fall inside each, dB | empty bars | call, s | whole draft, s |
+|---|---|---|---|---|---|---|
+| 66 club, 45b0eba7 | 8, 12, 12 | snare, chord_pulse, hand_drums | 0.1, 5.5, 2.1 | none | 132 | 421 |
+| 66 club, 423ea305 | 8, 12, 12 | the same | not read | | 133 | |
+| 99 afro_house, 193711d1 | 8, 12, 12 | toms, chord_pulse, swell | 0.6, 3.2, 3.0 | none | 144 | 521 |
+| 100 house piano, 8d0c1e35 | 8, 8 | snare, hand_drums | 1.3, 2.0 | none | 51 | 232 |
+
+No fault named in any. Each run had another beside it, one thread each, so the times are not a lone run's. The draft's
+limit is 420 s. The last bar before each drop stands 2 to 8 dB under the bar before it.
+
 ## The quiet kind
 
 `widen_then_alone`, after the owner's sixth example as the lead measured it: no beat; the song's music (or its chords) opens

@@ -144,7 +144,7 @@ def _on_the_grid(rows: list, singer: bool) -> list:
     return out
 
 
-def _takes(said: _Said, plan: dict) -> tuple[list, list]:
+def _takes(said: _Said, plan: dict, material=None) -> tuple[list, list]:
     """The form's takes as tracks: the singer (his lines and his chops in a drop), the song's tune where it leads, the song under the singer."""
     rows, hook_takes = {}, []
     for s in plan["sections"]:
@@ -156,6 +156,12 @@ def _takes(said: _Said, plan: dict) -> tuple[list, list]:
                 t = {**t, "take": [1, b], "at": round(t["at"] + (1 - a) * t.get("stretch", 1), 3)}
             clip = {k: v for k, v in t.items() if k not in ("part", "highpass")}
             cut = t.get("highpass")
+            if t["part"] == "voice" and s["kind"] in ("build", "drop") and material is not None \
+                    and t["take"][1] - t["take"][0] <= 1 + 1e-6 and not hook_part.sung_there(material, *t["take"]):
+                what = f"loop of the singer at bar {s['from']:g}"
+                if not any(x["what"] == what for x in said.not_known):          # once a section, not once a repeat
+                    said.gap(what, "material", f"song bars {t['take'][0]:g} to {t['take'][1]:g}: he hardly sings there; not looped")
+                continue
             if t["part"] == "voice":
                 chop = (t["take"][1] - t["take"][0]) * t.get("stretch", 1) <= 1 + 1e-6
                 key = (("voice chops" if chop else "voice in drops") if s["kind"] == "drop" else "voice", t["part"], "voice")
@@ -596,6 +602,9 @@ def _lead_by_hand(said: _Said, material, score: dict, tones: dict, seed: int) ->
 
 # what a lead gives way to the singer by, where he sings over it (the lead's rule: 2 to 4 dB at 1 to 4 kHz)
 UNDER_HIM = {"kind": "dynamic_eq", "shape": "band", "hz": 1000, "top_hz": 4000, "range_db": 3, "ratio": 4, "threshold_db": -24}
+# where a style's lead stands so far over the drums that the duck alone leaves him covered, it also steps back this much
+# while he sings: measured on six test songs, singer clarity .33 to .47 at the usual level, .48 to .72 this much under it
+UNDER_DB = {"future_rave": -10.0}
 
 
 def _lead_level(score: dict, track: dict, up_db: float) -> str:
@@ -620,9 +629,24 @@ def _lead_level(score: dict, track: dict, up_db: float) -> str:
         track["level"] = up_db
         return f"{up_db:g} dB"
     track["strip"].append({**UNDER_HIM, "key": max(set(over), key=over.count)})
-    if free and not engineer._section_level(score, track["name"], [(a, b) for a, b in free if b > a], up_db):
+    free = [(a, b) for a, b in free if b > a]
+    if free and not engineer._section_level(score, track["name"], free, up_db):
         engineer._level(score, track["name"], up_db)
-    return f"{up_db:g} dB where nobody sings, the usual level and a 3 dB duck under the singer"
+    under = UNDER_DB.get(score.get("style"), 0.0)
+    if under:
+        held = []                  # the rest of what it plays: the bars where he sings
+        for play in track["play"]:
+            at = int(play["from"])
+            for a, b in sorted(x for x in free if play["from"] <= x[0] < play["to"]):
+                if a > at:
+                    held.append((at, a))
+                at = b
+            if at < play["to"]:
+                held.append((at, int(math.ceil(play["to"]))))
+        if not engineer._section_level(score, track["name"], held, under):
+            engineer._level(score, track["name"], under)
+    stands = f"{under:g} dB" if under else "the usual level"
+    return f"{up_db:g} dB where nobody sings, {stands} and a 3 dB duck under the singer"
 
 
 def _chords_alone(score: dict, plan: dict, up_db: float, pad: str | None = None, said: _Said | None = None) -> None:
@@ -1007,7 +1031,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     said.chose("levels", "style", "the renderer puts every role where the style wants it; written after: only what the "
                "balance lines and lead_level ask")
 
-    hook_takes, voice = _takes(said, plan)
+    hook_takes, voice = _takes(said, plan, material)
     score["chords"] = _chords(said, material, plan)
     own = None
     if table.bass["sound"].startswith(PHRASED) and score["chords"]:     # the style's bass is its own instrument and phrases

@@ -275,6 +275,10 @@ survives an edit to files that make no sound (its fingerprint takes in `checks.p
 - **`check SCORE FILE`** where `<name>.report.json` of `play` lies beside the file: mix and report are taken from them and the renderer
   makes the tracks only, after each track's reading is compared with the report. A changed score is rendered again.
 
+**Store song 66** (craft's version 12A, 128 bars, 18 tracks), the command on a finished file with its report: **220 s, peak 5.2 GB** (the
+render inside it 1.8 s; `singer_clear` 50 s, run last with the other lines' audio let go, which took the peak down from 6.5 GB). The lead
+holds 228 s as fine for now; the aim for memory is 5 GB.
+
 ## How it was measured
 Numbers below are from 1 January 2027, on a 4-core session container.
 

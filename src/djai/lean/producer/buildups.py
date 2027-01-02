@@ -351,8 +351,10 @@ class _Build:
                 plays.append({"notes": notes, "bars": 1, "from": x, "to": y})
         sound = _newest("chords.supersaw")
         tone = "brightness" if "brightness" in sound_registry.sounds()[sound].params else "bright"
+        # to +7, most of it early: this holds the level when a sung line ends mid-build and when the kick's lows leave
+        climb = [[self.start, -10], [self.end, 7, "fast"]]
         self.body("pulse", sound, KINDS["chord_pulse"], *plays,
-                  moves={f"values.{tone}": [[self.start, 0.05], [self.end, 0.9, "slow"]], "level": [[self.start, -10], [self.end, 0]]})
+                  moves={f"values.{tone}": [[self.start, 0.05], [self.end, 0.9, "slow"]], "level": climb})
 
     def swell(self):
         plays = [{**p, "to": min(p["to"], self.end)} for p in self.held("open") if p["from"] < self.end]

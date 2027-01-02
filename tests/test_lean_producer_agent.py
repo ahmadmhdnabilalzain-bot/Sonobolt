@@ -2357,3 +2357,18 @@ def test_a_style_the_run_asked_for_is_said_in_the_score_and_only_the_run_can_say
     his = {**remix(name="his"), **({"asked": wrote} if wrote else {})}          # the stand-in's scores are in "house"
     made = run(tmp_path, Model(hand_in(his, content=True), hand_in(his, content=True)), style=style)
     assert made["turns"][0]["score"].get("asked") == kept
+
+
+@pytest.mark.parametrize("apart", [False, True])
+def test_the_engineer_is_given_a_folder_for_his_finished_rounds_where_he_keeps_them(tmp_path, monkeypatch, apart):
+    if apart:
+        _apart(monkeypatch)
+    given = []
+
+    def mend(s, m, rounds=None, first=None, kept=None):
+        given.append(kept)
+        return {"score": s, "notes": []}
+
+    _stand_in(monkeypatch, engineer=SimpleNamespace(mend=mend, improve=lambda s, m: None))
+    agent.make("remix it", tmp_path / "07", tmp_path / "out", _answers(), studio=None if apart else Studio(), order=False, apart=apart)
+    assert given and set(given) == {tmp_path / "out" / "done" / "rounds"}

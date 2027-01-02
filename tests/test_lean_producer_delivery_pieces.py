@@ -197,19 +197,6 @@ def test_an_instrument_that_doubles_the_recording_is_heard_and_named_with_it():
     assert delivery._sides(True, "melody", lead, [])[1] == "The same recording, as the remix plays it."
 
 
-def test_each_drop_says_what_plays_its_melody_and_names_a_drop_without_one():
-    score = {"bpm": 120, "sections": [section("build", 1, 5), section("drop", 5, 9), section("drop", 9, 13), section("break", 13, 17),
-                                      section("drop", 17, 25), section("build", 25, 29), section("drop", 29, 37)],
-             "tracks": [{"name": "hook", "part": "melody", "role": "lead", "play": [{"take": [3, 7], "at": 9}]},
-                        {"name": "double", "sound": "zither.qanun", "role": "lead", "play": [{"under": "melody", "from": 9, "to": 13}]},
-                        {"name": "under him", "part": "melody", "role": "song", "play": [{"take": [3, 11], "at": 17}]},
-                        {"name": "sung hook again", "part": "voice", "role": "voice", "play": [{"take": [3, 11], "at": 17}]},
-                        {"name": "chords", "sound": "pad.warm", "role": "chords", "play": [{"notes": [], "from": 29, "to": 37}]}]}
-    assert delivery.drop_melody(score) == ("Drop 1: the song's own recording and a qanun. Drop 2: the singer singing the hook. "
-                                           "No melody in drop 3.")
-    assert delivery.drop_melody({"bpm": 120, "sections": [section("verse", 1, 9)], "tracks": []}) == ""
-
-
 def test_the_notes_of_the_song_are_laid_on_the_same_bars_as_the_piece_he_hears():
     tune = SimpleNamespace(from_=101, bars=4)
     rows = [(1, 1, 4, 60.0, 0.8), (3, 9, 2, 64.0, 0.8)]                  # bar, step of 16, length in steps, pitch
@@ -217,9 +204,82 @@ def test_the_notes_of_the_song_are_laid_on_the_same_bars_as_the_piece_he_hears()
     assert delivery.song_notes(rows, tune, [(103, 105)]) == [(0.5, 0.125, 64.0)]
 
 
-def test_a_snippet_in_a_drop_is_not_the_drop_s_melody():
-    lead = {"name": "hook", "part": "melody", "role": "lead", "play": [{"take": [93, 93.75], "at": 9}]}
-    score = {"bpm": 120, "sections": [section("drop", 9, 25)], "tracks": [lead]}
-    assert delivery.drop_melody(score) == "No melody in drop 1."
-    lead["play"] = [{"take": [93, 95], "at": 9}, {"take": [93, 95], "at": 13}]           # four bars of it, in two places
-    assert delivery.drop_melody(score) == "Drop 1: the song's own recording."
+# the song's reading: the singer's hook at song bars 91 (2 bars) and again at 99; the instrument's figure at 101 (4 bars) and 85
+def listing(chop: list, instrument: list):
+    """A song's reading with ``material.hook_places``, the one list of where its hook is."""
+    return SimpleNamespace(tunes={"sung": SimpleNamespace(part="voice", from_=91, bars=2, where=[91, 99]),
+                                  "riff": SimpleNamespace(part="melody", from_=101, bars=4, where=[85, 101])},
+                           hook_places=lambda use: {"chop": chop, "instrument": instrument}[use])
+
+
+HOOKS = listing([(91, 93), (99, 101)], [(101, 105), (85, 89)])
+
+
+def in_drops(*tracks, sections=((9, 25),)):
+    return {"bpm": 120, "sections": [section("drop", a, b) for a, b in sections], "tracks": list(tracks)}
+
+
+def voice(*plays):
+    return {"name": "voice", "part": "voice", "role": "voice", "play": [{"take": [a, b], "at": at} for a, b, at in plays]}
+
+
+QANUN = {"name": "hook on an instrument", "sound": "zither.qanun", "role": "lead", "play": [{"tune": "riff", "from": 9, "to": 17}]}
+RECORDED = {"name": "hook", "part": "melody", "role": "lead", "play": [{"take": [101, 105], "at": 9}, {"take": [101, 105], "at": 13}]}
+SUNG_LOOP = voice(*[(91, 93, at) for at in range(25, 41, 2)])                # the singer's hook, looped over a drop
+OTHER_LOOP = voice(*[(34, 35, at) for at in range(9, 25)])                   # a loop of him that is not the hook
+
+
+def led(score, material=HOOKS):
+    return [(x["kind"], x["bars"]) for x in delivery.drop_leads(score, material)]
+
+
+def test_what_the_hook_is_comes_from_the_material_s_one_list_and_not_from_the_tune_reading():
+    moved = listing([(34, 36)], [(41, 45)])                  # material says the hook is elsewhere than where its tunes were read
+    assert led(in_drops(OTHER_LOOP), moved) == [("singer", 16)]
+    assert led(in_drops(SUNG_LOOP, sections=((25, 41),)), moved) == [(None, 0)]
+    assert led(in_drops({**RECORDED, "play": [{"take": [41, 45], "at": 9}]}), moved) == [("instrument", 4)]
+    assert led(in_drops(RECORDED), moved) == [(None, 0)] and led(in_drops(QANUN), moved) == [(None, 0)]
+    best = delivery.strongest(delivery.drop_leads(in_drops(OTHER_LOOP), moved))
+    assert delivery.hook_spans(moved, best) == [(34.0, 38.0)]               # compared with the place that is looped
+
+
+def test_an_instrument_on_the_hook_and_the_singer_s_own_hook_are_the_tune_and_nothing_else():
+    assert led(in_drops(QANUN)) == [("instrument", 8)]                                    # the figure's notes on an instrument
+    assert led(in_drops(RECORDED)) == [("instrument", 8)]                                  # the song's own recording of the figure
+    assert led(in_drops(SUNG_LOOP, sections=((25, 41),))) == [("singer", 16)]
+    assert led(in_drops(OTHER_LOOP)) == [(None, 0)]                                         # a loop that is not the hook
+    assert led(in_drops(voice((91, 93, 9), (91, 93, 11)))) == [(None, 0)]                   # the hook over too little of the drop
+    snippet = {**RECORDED, "play": [{"take": [101, 101.75], "at": 9}]}
+    assert led(in_drops(snippet)) == [(None, 0)]
+    moved = {**SUNG_LOOP, "play": [{**x, "pitch": 3} for x in SUNG_LOOP["play"]]}
+    assert led(in_drops(moved, sections=((25, 41),))) == [(None, 0)]                        # moved out of the key
+    chops = {**in_drops({"name": "chops", "sound": "chop.h", "play": [{"pattern": "X...", "from": 9, "to": 25}]}),
+             "chops": {"h": {"part": "voice", "from": 91.0, "beats": 4}}}
+    assert led(chops) == [("singer", 16)]                                                   # the hook chopped
+
+
+def test_each_drop_says_who_has_the_tune_and_a_remix_without_an_instrument_says_that():
+    score = in_drops(QANUN, SUNG_LOOP, sections=((9, 17), (25, 41), (49, 65)))
+    assert delivery.drop_melody(score, HOOKS) == ("Drop 1: a qanun plays the tune. Drop 2: the singer's own hook carries the tune. "
+                                                  "No melody in drop 3.")
+    assert delivery.drop_melody(in_drops(SUNG_LOOP, sections=((25, 41),)), HOOKS) == (
+        "Drop 1: the singer's own hook carries the tune. No instrument plays the tune anywhere.")
+    assert delivery.drop_melody({"bpm": 120, "sections": [section("verse", 1, 9)], "tracks": []}, HOOKS) == ""
+
+
+def test_the_tune_must_be_there_for_eight_bars_of_the_drops():
+    assert delivery.tune_bars(delivery.drop_leads(in_drops(QANUN), HOOKS)) == 8
+    four = {**QANUN, "play": [{"tune": "riff", "from": 9, "to": 13}]}
+    assert delivery.tune_bars(delivery.drop_leads(in_drops(four, sections=((9, 17),)), HOOKS)) == 4
+    assert delivery.tune_bars(delivery.drop_leads(in_drops(OTHER_LOOP), HOOKS)) == 0
+
+
+def test_the_strongest_drop_gives_the_eight_bars_and_the_hook_gives_what_they_are_compared_with():
+    score = in_drops(SUNG_LOOP, QANUN, sections=((9, 17), (25, 41)))
+    best = delivery.strongest(delivery.drop_leads(score, HOOKS))
+    assert (best["kind"], best["from"]) == ("instrument", 9)                # an instrument before the singer, whatever the bars
+    assert delivery.clip_window(best) == (9.0, 17.0)
+    assert delivery.hook_spans(HOOKS, best) == [(101.0, 105.0)]             # the figure it plays, as the original has it
+    singer = delivery.strongest(delivery.drop_leads(in_drops(SUNG_LOOP, sections=((25, 41),)), HOOKS))
+    assert delivery.clip_window(singer) == (25.0, 33.0)
+    assert delivery.hook_spans(HOOKS, singer) == [(91.0, 95.0)]             # a whole line and never under four bars
