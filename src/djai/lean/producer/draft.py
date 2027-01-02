@@ -272,7 +272,7 @@ def _refused(said: _Said, material, score: dict, name: str) -> None:
     if wrong:
         said.tracks[:] = [t for t in said.tracks if t["name"] != name]
         said.choices[:] = [c for c in said.choices if c["tracks"] != [name]]
-        said.gap(name, "doubling", f"refused by style_rules: {wrong[0]}")
+        said.gap(name, "style_rules", f"refused by style_rules: {wrong[0]}")
 
 
 def _drop_lead(said: _Said, material, table, plan: dict) -> None:
@@ -422,7 +422,8 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     said.chose("borders", "section_turns", ", ".join(f"bar {x['at']:g} {x.get('way') or x.get('means')}" for x in turns["turns"]), names)
     _doubling(said, table, hook_takes)
     _voice_sends(said, table)
-    _refused(said, material, score, "hook doubling")
+    for name in ("hook doubling", "pad under him", "riff on an instrument", "hook on an instrument"):
+        _refused(said, material, score, name)
     return {"score": score, "choices": said.choices, "not_known": said.not_known}
 
 
