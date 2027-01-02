@@ -37,9 +37,11 @@ holds each note once); nothing here was judged by ear.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -465,12 +467,48 @@ def written_out(score: dict, material) -> dict:
     out = {**rest, "tracks": [*tracks, *made]}
     if not made or options.get("level") is False:
         return out
-    key = json.dumps(out, sort_keys=True, default=str)
+    return _shared_level(out, material, made, options)
+
+
+# ------------------------------------------------------------------------------------------- one line for every later write
+def _line_key(out: dict, material, made: list, options: dict) -> tuple[str, bool]:
+    """``(what the line is made of, whether another process can tell it again)``: the song, the line's notes and strips, the
+    sections' roles, the kick, the style and what was asked. The rest of the mix may move on: the line that was judged is the
+    line that plays."""
+    from . import render, render_cache      # deferred: slow
+
+    who = render._identity(material)
+    kicks = [[t.get("sound"), t.get("values"), t.get("level"), t.get("play")] for t in out["tracks"] if _role(t) == "kick"]
+    told = [who, out.get("bpm"), out.get("style"), out.get("variant"), options, made, kicks,
+            [[s.get("name"), s.get("kind"), s.get("from"), s.get("to")] for s in out.get("sections") or []],
+            render_cache.fingerprint(), hashlib.sha256(Path(__file__).read_bytes()).hexdigest()]
+    said = json.dumps(told, sort_keys=True, default=str)
+    return hashlib.sha256(said.encode()).hexdigest(), not who.startswith("object ")
+
+
+def _shared_level(out: dict, material, made: list, options: dict) -> dict:
+    """``out`` with its bass at the level measured the first time this line was written: one measuring render, in memory for
+    this process and beside the made tracks on disk (``DJAI_PRODUCER_CACHE``) for the next."""
+    from . import render_cache
+
+    key, lasting = _line_key(out, material, made, options)
     kept = getattr(material, "_bass_levels", {})
-    if key not in kept:                           # one measuring render a score, however often it is written out
-        kept[key] = levelled(out, material)[0]
-        object.__setattr__(material, "_bass_levels", kept)
-    return kept[key]
+    where = render_cache.folder()
+    file = where / "bass" / f"{key}.json" if where and lasting else None
+    found = kept.get(key)
+    if found is None and file and file.is_file():
+        found = json.loads(file.read_text(encoding="utf-8"))
+    if found is None:
+        written = levelled(out, material)[0]
+        found = {t["name"]: {k: t[k] for k in ("moves", "why") if k in t} for t in written["tracks"] if t.get("name") in OWN}
+        if any(str(x.get("why", "")).startswith("bass not levelled") for x in found.values()):
+            return written                  # said, and measured again next time
+        if file:
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(json.dumps(found), encoding="utf-8")
+    kept[key] = found
+    object.__setattr__(material, "_bass_levels", kept)
+    return {**out, "tracks": [{**t, **found[t["name"]]} if t.get("name") in found else t for t in out["tracks"]]}
 
 
 # ------------------------------------------------------------------------------------------- the level, from the tool's own measure
