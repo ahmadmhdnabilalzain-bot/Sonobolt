@@ -47,6 +47,59 @@ def singer(style: str = "house") -> dict:
             "duck": {"depth_db": how["duck"], "beats": 0.5} if how["duck"] else None}
 
 
+S_MOST_DB, LIFT_HZ = 5.0, 3000          # the s sounds may end this much over the singer's own; a lift from here up raises them
+
+
+def _lifts(step: dict) -> list:
+    """What of an EQ step raises the top: ``(where, index)`` of its bells over ``LIFT_HZ``, and its high shelf."""
+    if step.get("kind") != "eq":
+        return []
+    found = [("bands", i) for i, band in enumerate(step.get("bands") or []) if band[0] >= LIFT_HZ and band[1] > 0]
+    if step.get("high_shelf_db", 0) > 0 and step.get("high_shelf_hz", 10000) >= LIFT_HZ:
+        found.append(("high_shelf_db", None))
+    return found
+
+
+def hold_s(strip: list, sung: np.ndarray) -> list:
+    """``strip`` with its lifts of the top held to what the s sounds bear: a de-esser after the last of them, and the
+    lifts halved (three times at most) until the s sounds of ``sung``, the singer's own takes, end no more than
+    ``S_MOST_DB`` over where they were. A strip that lifts nothing comes back as it is."""
+    lifted = [k for k, step in enumerate(strip) if _lifts(step)]
+    if not lifted:
+        return strip
+    out = [{**step, **({"bands": [list(b) for b in step["bands"]]} if "bands" in step else {})} for step in strip]
+    if not any(step["kind"] == "deesser" for step in out[lifted[-1] + 1:]):
+        out.insert(lifted[-1] + 1, {"kind": "deesser", "hz": 5000, "threshold_db": -9, "range_db": 7})
+    was = voice.sibilance(sung)
+    for _ in range(3):
+        now = voice.sibilance(devices.run(devices.chain_of(out), sung))
+        if was is None or now is None or now - was <= S_MOST_DB:
+            break
+        for step in out:
+            for where, i in _lifts(step):
+                if i is None:
+                    step[where] = round(step[where] / 2, 1)
+                else:
+                    step[where][i][1] = round(step[where][i][1] / 2, 1)
+    return out
+
+
+def held_s(score: dict, material) -> tuple[dict, list[str]]:
+    """The score with every singer's track held by ``hold_s`` (read on its first takes), and what was changed, in words."""
+    song, out, notes = getattr(material, "song", None), {**score, "tracks": list(score["tracks"])}, []
+    for k, track in enumerate(out["tracks"]):
+        takes = [p["take"] for p in track.get("play") or [] if "take" in p][:8]
+        if song is None or track.get("part") not in voice.VOICES or not track.get("strip") or not takes:
+            continue
+        sung = np.concatenate([voice.take(song, track["part"], a, b, song.bpm) for a, b in takes])
+        strip = hold_s(track["strip"], sung)
+        if strip != track["strip"]:
+            out["tracks"][k] = {**track, "strip": strip}
+            notes.append(f"{track['name']}: its lift of the top is held so that the s sounds stay within +{S_MOST_DB:g} dB of the "
+                         "singer's own (a de-esser after the EQ)")
+    return out, notes
+
+
 def dry(x: np.ndarray, style: str = "house") -> np.ndarray:
     """A take through the style's chain alone, without echo or room."""
     return devices.run(devices.chain_of(singer(style)["strip"]), x)
