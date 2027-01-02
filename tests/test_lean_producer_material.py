@@ -2,13 +2,17 @@
 from __future__ import annotations
 
 import json
+import os
+import shutil
+import time
 from dataclasses import replace
+from pathlib import Path
 
 import numpy as np
 import pytest
 
 from djai.lean.booth.song import DeckSong
-from djai.lean.producer import material, score
+from djai.lean.producer import material, score, tunes
 
 RATE, BPM, BARS, BEAT0 = 44100, 120.0, 8, 2205
 BEAT = int(RATE * 60 / BPM)
@@ -238,3 +242,123 @@ def test_a_take_that_is_clean_only_without_its_lows_says_so(loaded, monkeypatch)
     monkeypatch.setattr(material.take_clean, "take_drums",
                         lambda m, part, a, b, highpass=None: dict(dirty, state="ok") if highpass else dirty)
     assert "clean with {\"kind\": \"eq\", \"highpass\": 250}" in replace(loaded).text()
+
+
+def test_a_reading_of_old_drums_is_kept_in_the_song_folder_and_made_anew_when_a_part_changes(song_folder, tmp_path, monkeypatch):
+    from djai.lean.producer import checks, take_clean
+
+    folder = Path(shutil.copytree(song_folder, tmp_path / "7"))
+    (folder / take_clean.KEPT).unlink(missing_ok=True)
+    asked = []
+    real = checks.old_heard
+    monkeypatch.setattr(checks, "old_heard", lambda *a, **k: asked.append(1) or real(*a, **k))
+    first = material.load(folder).take_drums("voice", 1, 3)
+    assert asked and (folder / take_clean.KEPT).is_file() and not list(folder.glob("*.part"))
+    other = material.load(folder)                                            # another stage of the same run
+    del asked[:]
+    at = time.perf_counter()
+    again = other.take_drums("voice", 1, 3)
+    assert time.perf_counter() - at < 2 and not asked and json.dumps(again) == json.dumps(first)
+    os.utime(folder / "vocals.npy", ns=(1, 1))                               # a part written again
+    material.load(folder).take_drums("voice", 1, 3)
+    assert asked
+
+
+def test_the_two_hooks_are_shown_side_by_side_and_said_to_differ(loaded):
+    lyrics = {"by": "words", "lines": [{"text": "a", "places": [[3, 4]]}, {"text": "b", "places": [[5, 6], [7, 8], [13, 14]]}]}
+    melody = tunes.Tune({"bars": 2, "from": 1, "where": [1, 3], "notes": [], "sure": 0.8, "basis": "", "part": "voice"})
+    song = replace(loaded, lyrics=lyrics, tunes={"sung": melody})
+    got = song.hooks
+    assert got["words"] == {"line": 2, "times": 3, "places": [[5, 6], [7, 8], [13, 14]]}
+    assert got["melody"] == {"bars": 2, "where": [1, 3]} and got["same"] is False
+    row = next(r for r in song.text().splitlines() if "two hooks" in r)
+    assert "L2 (sung 3 times) at bars 5-6, 7-8, 13-14" in row and "bars 1, 3 (2 bars long)" in row and "DIFFERENT places" in row
+    near = replace(song, tunes={"sung": tunes.Tune({**melody, "where": [1, 7]})})
+    assert near.hooks["same"] is True and "the same places" in near.text()
+    sung_once = replace(song, lyrics={"by": "words", "lines": [{"text": "a", "places": [[3, 4]]}]}, tunes={})
+    assert sung_once.hooks == {"words": None, "melody": None, "same": None, "sound": None} and "two hooks" not in sung_once.text()
+
+
+def test_hook_means_one_thing_for_what_is_chopped_and_one_for_what_an_instrument_plays(loaded):
+    lyrics = {"by": "words", "lines": [{"text": "b", "places": [[5, 6.5], [13, 14.2]]}]}
+    melody = tunes.Tune({"bars": 2, "from": 1, "where": [1, 3], "notes": [], "sure": 0.8, "basis": "", "part": "voice"})
+    song = replace(loaded, lyrics=lyrics, tunes={"sung": melody})
+    assert song.hook_places("chop") == [(5, 6.5), (13, 14.2)]                   # the most sung line: what people sing along to
+    assert song.hook_places("instrument") == [(1, 3), (3, 5)]                   # the strongest melody
+    no_words = replace(song, lyrics={"by": "sound", "lines": []})
+    assert no_words.hook_places("chop") == [(1, 3), (3, 5)]                     # no line repeats: chops from the melody too
+    assert replace(no_words, tunes={}).hook_places("chop") == []
+    with pytest.raises(ValueError):
+        song.hook_places("drums")
+
+
+def test_a_chord_read_once_and_foreign_to_the_key_is_unsure_and_its_neighbour_is_offered_instead():
+    read = [[1, "Gm"], [9, "Cm"], [9.5, "Dbm"], [10, "Gm"], [11, "D"], [11.5, "Gm"], [13, "Cm"]]
+    chords, doubtful = material.sure_chords(read, "G minor", 16)
+    assert chords == [[1, "Gm"], [9, "Cm"], [10, "Gm"], [11, "D"], [11.5, "Gm"], [13, "Cm"]]           # the D of G minor stays
+    assert doubtful == [{"at": 9.5, "read": "Dbm", "taken": "Cm"}]
+    borrowed = material.sure_chords([[1, "Gm"], [3, "G"], [3.5, "Cm"]], "G minor", 8)                   # the neighbour nearest to it
+    assert borrowed == ([[1, "Gm"], [3.5, "Cm"]], [{"at": 3, "read": "G", "taken": "Gm"}])
+    assert material.sure_chords([[1, "F#"], [1.5, "C"]], "C major", 4) == ([[1, "C"]], [{"at": 1, "read": "F#", "taken": "C"}])
+
+
+def test_a_chord_that_comes_back_or_lasts_is_left_as_read():
+    again = [[1, "Gm"], [5, "Dbm"], [5.5, "Gm"], [9, "Dbm"], [9.5, "Gm"]]        # a borrowed chord normally returns
+    held = [[1, "Gm"], [9, "Dbm"], [11, "Gm"]]                                   # two bars: someone plays it
+    in_key = [[1, "Gm"], [3, "Bb"], [3.5, "Gm"]]
+    for read in (again, held, in_key):
+        assert material.sure_chords(read, "G minor", 16) == (read, [])
+
+
+def test_a_foreign_chord_read_where_the_instruments_have_all_but_stopped_is_unsure_however_long():
+    read = [[31.5, "Gm"], [33.5, "Dbm"], [36, "F7"]]
+    chords, doubtful = material.sure_chords(read, "G minor", 40, quiet=lambda a, b: (a, b) == (33.5, 36))
+    assert chords == [[31.5, "Gm"], [36, "F7"]] and doubtful == [{"at": 33.5, "read": "Dbm", "taken": "Gm"}]
+
+
+def test_the_producer_is_told_which_chord_was_not_trusted(loaded):
+    doubting = replace(loaded, doubtful=[{"at": 3.5, "read": "Dbm", "taken": "C"}])
+    assert "bar 3.5 read as Dbm, taken as C" in doubting.text() and "unsure" not in loaded.text().split("CHORDS")[1].split("\n\n")[0]
+
+
+def test_the_notes_of_a_looped_piece_are_read_from_the_voice_on_the_takes_grid(loaded):
+    got = loaded.loop_notes((1, 2))                           # bar 1 of the made song: G, A, and a held C
+    assert got["take"] == [1, 2] and got["state"] == "sure"
+    assert [n[:4] for n in got["notes"]] == [[1, 1, 4, "G4"], [1, 5, 4, "A4"], [1, 9, 8, "C5"]]
+    assert loaded.loop_notes({"take": [3, 4], "at": 9})["notes"] == "not sure"                  # nobody sings there
+
+
+def test_a_hook_the_words_cannot_see_is_found_by_its_sound(loaded):
+    lyrics = {"by": "words", "lines": [{"text": "b", "places": [[1, 2], [3, 4]]}]}
+    melody = tunes.Tune({"bars": 2, "from": 1, "where": [1], "notes": [], "sure": 0.5, "basis": "", "part": "voice"})
+    base = replace(loaded, lyrics=lyrics, tunes={"sung": melody}, pitched="x" * 128, words=[{"from": 1.0, "to": 1.2, "word": "b"}],
+                   returning={"bars": 2, "where": [3, 5, 7, 9], "heard": [3, 5, 7, 9]})
+    assert base.hooks["sound"] == {"bars": 2, "where": [3, 5, 7, 9]}
+    leak = {"bars": 2, "where": [3, 5, 7, 9], "heard": [3, 5, 7]}                 # three returns witnessed: it may be a leak
+    assert replace(base, returning=leak).hooks["sound"] is None and replace(base, returning=leak).hook_places("chop") == [(1, 2), (3, 4)]
+    assert base.hook_places("chop") == [(3, 5), (5, 7), (7, 9), (9, 11)] == base.hook_places("instrument")   # the melody is sung once
+    assert "its words were not read" in base.text()
+    heard = replace(base, words=[{"from": w + k / 4, "to": w + k / 4 + 0.1, "word": "b"} for w in (3, 5, 7, 9) for k in range(4)])
+    assert heard.hooks["sound"] is None and heard.hook_places("chop") == [(1, 2), (3, 4)]        # words read: the most sung line
+    often = [3, 5, 7, 9, 11, 13]                                                  # three times as often as the line: it wins
+    read_too = [{"from": w + k / 4, "to": w + k / 4 + 0.1, "word": "b"} for w in often for k in range(4)]
+    many = replace(base, words=read_too, returning={"bars": 2, "where": often, "heard": often})
+    assert many.hooks["sound"] == {"bars": 2, "where": often} and "  sung most: bars 3, 5" in many.text()
+    assert replace(base, returning={"bars": 2, "where": [3, 5], "heard": [3, 5]}).hooks["sound"] is None           # it does not return enough
+    assert replace(base, lyrics={"by": "words", "lines": []}).hooks["sound"] is None             # no most sung line to beat
+
+
+def test_the_passage_that_returns_most_is_counted_by_its_pitches():
+    one = [60.0, None, 62.0, 64.0] * 4
+    other = [float(67 + (k % 5)) for k in range(16)]
+    sung = one * 2 + other * 2 + one * 2 + [None] * 32 + one * 2                   # bars 1, 2, 5, 6, 9, 10 sing the same
+    assert tunes.most_sung(sung) == {"bars": 2, "where": [1, 5, 9]}
+    assert tunes.most_sung([None] * 64) is None
+
+
+def test_a_return_is_witnessed_as_sung_where_it_is_voiced_and_about_as_loud_as_the_singing():
+    full, half = [60.0] * 32, ([60.0] * 8 + [None] * 8) * 2                         # two bars all voiced, and half voiced
+    sung = full + half + full + full + full * 3                                    # bars 1, 3, 5, 7, then more singing
+    level = [-20.0] * 64 + [-33.0] * 32 + [-31.0] * 32 + [-20.0] * 96                             # bar 5 is 13 dB under the middle, bar 7 11
+    assert tunes.witnessed({"bars": 2, "where": [1, 3, 5, 7]}, sung, level) == [1, 7]
+    assert tunes.witnessed({"bars": 2, "where": [1]}, [None] * 32, [-90.0] * 32) == []

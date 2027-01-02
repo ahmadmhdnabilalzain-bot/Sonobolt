@@ -181,17 +181,13 @@ def test_a_rhythm_that_does_not_fit_says_why(monkeypatch):
     assert why == ["a western backbeat explains the drums as well"]
 
 
-def test_a_kick_chooser_that_refuses_the_bass_line_is_asked_without_it(monkeypatch):
-    monkeypatch.setattr(draft.agent, "written_out", lambda score, material=None: {**score, "tracks": [{"name": "bass line", "role": "bass"}]})
+def test_a_kick_chooser_that_refuses_is_said_and_the_draft_goes_on():
+    def refuses(*a):
+        raise ValueError("bar 52 does not lie in bars 1 to 25")
 
-    def refuses_lines(key, chords, bpm, style, bass, line, material):
-        if line is not None:
-            raise ValueError("bar 52 does not lie in bars 1 to 25")
-        return kick(key, chords, bpm, style, bass, line, material)
-
-    got = draft.draft(song(), "club", FORM, kick=refuses_lines, offers=proposer([]))
-    assert track(got["score"], "kick")["values"] == {"tune": 58.27}
-    assert [x["why"] for x in got["not_known"] if x["what"] == "kick against the bass line"] == ["bar 52 does not lie in bars 1 to 25"]
+    got = draft.draft(song(), "club", FORM, kick=refuses, offers=proposer([]))
+    assert [x["why"] for x in got["not_known"] if x["what"] == "kick"] == ["bar 52 does not lie in bars 1 to 25"]
+    assert track(got["score"], "kick") is not None
 
 
 def test_a_take_the_form_high_passes_goes_on_a_track_of_its_own_with_that_strip(monkeypatch):
@@ -224,9 +220,12 @@ def test_a_doubling_the_style_s_rules_refuse_is_not_offered(monkeypatch):
     # as on a machine with its recordings: without an instrument that can be played no doubling is offered at all
     here = {n: replace(x, ready=lambda: True) for n, x in sound_registry.sounds().items()}
     monkeypatch.setattr(sound_registry, "sounds", lambda: here)
-    monkeypatch.setattr(draft.style_rules, "faults", lambda score, material: ["track 'hook doubling' is only 0 dB under the recorded hook"])
+    monkeypatch.setattr(draft.style_rules, "faults",
+                        lambda score, material, **more: ["track 'hook doubling' is only 0 dB under the recorded hook"])
+    added, real = [], draft._Said.add
+    monkeypatch.setattr(draft._Said, "add", lambda self, t: added.append(t["name"]) or real(self, t))
     got = drafted()
-    assert track(got["score"], "hook doubling") is None
+    assert track(got["score"], "hook doubling") is None and "hook doubling" not in added      # asked before, never built
     assert [x["why"] for x in got["not_known"] if x["what"] == "hook doubling"] == ["refused by style_rules: track 'hook doubling' is only 0 dB under the recorded hook"]
 
 
@@ -335,9 +334,10 @@ def test_the_bass_leaves_before_a_drop_as_the_style_says():
     assert drafted("club")["score"]["bass_line"] is True
 
 
-def test_the_afro_draft_takes_the_released_afro_form_when_none_is_named():
+def test_the_afro_draft_takes_one_of_afro_house_s_own_forms_when_none_is_named():
     got = draft.draft(song(), "afro_house", kick=kick, offers=proposer([]))
-    assert [c["answer"] for c in got["choices"] if c["what"] == "form"][0].startswith("verses held back")
+    answer = [c["answer"] for c in got["choices"] if c["what"] == "form"][0]
+    assert any(answer.startswith(f"{name}:") for name in styles.style("afro_house").forms), answer
 
 
 def test_a_style_that_names_no_form_gets_the_studio_s_own_pick(monkeypatch):
@@ -424,7 +424,8 @@ def leading(score, section, voice):
         for p in t.get("play") or []:
             if "take" in p:
                 lo, hi = p["at"], p["at"] + (p["take"][1] - p["take"][0]) * p.get("stretch", 1)
-                leads = t.get("role") == "lead" or t["name"].startswith(hook_part.SUNG) or (voice == "hook-lines" and t.get("part") == "voice")
+                leads = (t.get("role") == "lead" or t["name"].startswith(hook_part.SUNG)
+                         or (t.get("part") == "voice" and (voice == "hook-lines" or hi - lo > 1 + 1e-6)))   # a line of his own
             else:
                 lo, hi = p["from"], p["to"]
                 sound = t.get("sound", "")
@@ -466,12 +467,19 @@ def test_the_first_mix_takes_the_level_each_balance_line_names(monkeypatch):
 
 
 def _settled(monkeypatch, moves):
-    answer = {"fault": False, "say": "the drums were down 2 dB", "moves": moves, "from": 59, "to": 67}
-    monkeypatch.setattr(draft.agent, "written_out", lambda score, material: score)
+    """The renderer and the level tool stubbed out; the level tool answers for the first drop only, in the bars of the short
+    score it is given. Returns the scores that were rendered."""
     made = []
-    monkeypatch.setattr(draft.render, "render", lambda score, material: made.append(1) or SimpleNamespace(tracks={}))
-    monkeypatch.setattr(draft.lead_level, "for_render", lambda score, rendered, material=None, **more: [answer])
+    monkeypatch.setattr(draft.agent, "written_out", lambda score, material: score)
+    monkeypatch.setattr(draft.bass_line, "levelled", lambda score, material, **more: (score, []))
+    monkeypatch.setattr(draft.render, "render", lambda score, material: made.append(score) or SimpleNamespace(tracks={}))
+    monkeypatch.setattr(draft.lead_level, "for_render", lambda score, rendered, material=None, **more: [
+        {"fault": False, "say": "the drums were down 2 dB", "moves": moves, "from": 1, "to": 9}] if len(made) == 1 else [])
     return made
+
+
+def drops(score):
+    return [x for x in score["sections"] if x["kind"] == "drop"]
 
 
 def test_the_first_mix_writes_the_level_tool_s_answer_into_the_draft(monkeypatch):
@@ -480,10 +488,13 @@ def test_the_first_mix_writes_the_level_tool_s_answer_into_the_draft(monkeypatch
     said, material = draft._Said(), song()
     score = drafted()["score"]
     said.tracks = score["tracks"]
-    monkeypatch.setattr(draft.agent, "written_out", lambda score, material: score)
     draft._first_mix(said, material, score)
-    assert renders == [1]                          # the engineer's pass renders again; the first mix only reads
-    assert track(score, "kick")["moves"]["level"] != [] and score["bass_line"] is True
+    first = drops(score)[0]
+    assert len(renders) == len(drops(score))       # each drop by itself: the whole remix is never rendered
+    assert [x["bars"] for x in renders] == [max(16, x["to"] - x["from"]) for x in drops(score)]
+    assert all(x["sections"][0]["kind"] == "drop" and x["sections"][0]["from"] == 1 for x in renders)
+    points = track(score, "kick")["moves"]["level"]
+    assert [first["from"], -2.0, "hold"] in points and score["bass_line"] is True      # written at the drop's own bars
     assert [x["tool"] for x in said.choices] == ["lead_level"]
     assert any("no such track" in x["why"] for x in said.not_known)
 
@@ -752,20 +763,195 @@ def test_a_build_s_bed_plays_the_chords_the_song_has_there():
 def test_the_first_mix_gives_a_drop_with_a_hole_the_chord_part_on_the_same_render(monkeypatch):
     renders = _settled(monkeypatch, [])
     added = {"name": "chord body", "sound": "pad.warm", "role": "chords",
-             "play": [{"notes": [[1, 1, 16, "D4"]], "bars": 1, "from": 59, "to": 67}]}
+             "play": [{"notes": [[1, 1, 16, "D4"]], "bars": 1, "from": 1, "to": 9}]}
     seen = []
 
     def for_render(score, rendered, material=None, **more):
         seen.append(score)
-        return [{"add": added, "move": None, "from": 59, "to": 67, "say": "a hole at 400 to 1000 Hz: pad.warm"}]
+        if len(seen) > 1:
+            return []
+        return [{"add": added, "move": None, "from": 1, "to": 9, "say": "a hole at 400 to 1000 Hz: pad.warm"}]
 
     monkeypatch.setattr(draft.chord_body, "for_render", for_render)
     score = drafted()["score"]
     said = draft._Said()
     said.tracks = score["tracks"]
     draft._first_mix(said, song(), score)
-    assert renders == [1] and track(score, "chord body")["play"] == added["play"] and seen
+    first = drops(score)[0]
+    assert len(renders) == len(drops(score)) and len(seen) == len(drops(score))
+    assert track(score, "chord body")["play"] == [{**added["play"][0], "from": first["from"], "to": first["from"] + 8}]
     assert [x["tool"] for x in said.choices] == ["chord_body"]
+
+
+def test_the_chord_sound_of_the_first_drop_is_the_one_the_later_drops_try(monkeypatch):
+    _settled(monkeypatch, [])
+    asked = []
+
+    def for_render(score, rendered, material=None, *, like=None, **more):
+        asked.append(like)
+        added = {"name": f"chord body {len(asked)}", "sound": "pad.warm", "role": "chords",
+                 "play": [{"notes": [[1, 1, 16, "D4"]], "bars": 1, "from": 1, "to": 9}]}
+        return [{"add": added, "move": None, "from": 1, "to": 9, "say": "a hole", "sound": f"pad.{len(asked)}",
+                 "register": ("C3", "C5")}]
+
+    monkeypatch.setattr(draft.chord_body, "for_render", for_render)
+    score = drafted()["score"]
+    said = draft._Said()
+    said.tracks = score["tracks"]
+    draft._first_mix(said, song(), score)
+    assert len(asked) == len(drops(score)) > 1
+    assert asked[0] is None and set(asked[1:]) == {("pad.1", ("C3", "C5"))}
+
+
+def test_a_slow_machine_gets_the_same_score_and_the_time_is_named(monkeypatch):
+    def run(step: float):
+        renders, asked = _settled(monkeypatch, [{"track": "kick", "level_db": -2.0, "step": "level"}]), []
+        monkeypatch.setattr(draft, "MIX", draft._first_mix, raising=False)
+        clock = [0.0]
+
+        def monotonic():
+            clock[0] += step
+            return clock[0]
+
+        monkeypatch.setattr(draft, "time", SimpleNamespace(monotonic=monotonic))
+        got = drafted(offers=proposer(asked))
+        monkeypatch.undo()
+        return got, len(renders), len(asked)
+
+    quick, slow = run(0.001), run(1000.0)
+    assert json.dumps(slow[0]["score"]) == json.dumps(quick[0]["score"]) and slow[1:] == quick[1:] and slow[1] > 0
+    late = [x for x in slow[0]["not_known"] if x["what"] == "time"]
+    assert len(late) == 1 and "over its 10 minutes" in late[0]["why"]
+    assert not [x for x in quick[0]["not_known"] if x["what"] == "time"]
+
+
+@pytest.mark.parametrize("k", [0.5, 2])
+def test_a_stretched_drop_line_still_begins_on_the_drop_s_first_bar(k):
+    """A song taken in double or half time: the take stays in song bars and lasts ``k`` remix bars a song bar."""
+    onset = 1 + 10 / k                                    # the line begins on a bar line of the recounted song
+    material = SimpleNamespace(bpm=90.0, phrases=[(onset, onset + 4 / k)])
+    take = {"part": "voice", "take": [onset - 0.25 / k, onset + 4 / k], "at": 52.75, "stretch": k}
+    plan = {"sections": [{"kind": "drop", "from": 49, "to": 65, "takes": [take]}]}
+    draft._on_the_one(material, plan)
+    rows = plan["sections"][0]["takes"]
+    first = rows[0]
+    assert first["at"] + (onset - first["take"][0]) * k == pytest.approx(49, abs=0.002)
+    assert len(rows) > 1 and all(t["stretch"] == k for t in rows)
+    for t in rows[1:]:                                     # what comes again starts on a remix bar and ends in the drop
+        assert t["at"] == pytest.approx(round(t["at"]), abs=1e-3)
+        assert t["at"] + (t["take"][1] - t["take"][0]) * k <= 65 + 2e-3
+        assert t["take"][0] == pytest.approx(onset, abs=2e-3)
+
+
+def three_builds():
+    """A plan with builds of 8, 12 and 12 bars, each before its drop."""
+    rows, at = [], 1
+    for kind, long in (("verse", 16), ("build", 8), ("drop", 16), ("build", 12), ("drop", 16), ("build", 12), ("drop", 16)):
+        rows.append({"name": kind, "kind": kind, "from": at, "to": at + long,
+                     "takes": [{"part": "voice", "take": [1, 1 + long], "at": at}] if kind == "verse" else []})
+        at += long
+    return {"sections": rows}
+
+
+def built(at, long):
+    return {"build": {"kind": "snare", "from": at, "drop_at": at + long, "ingredients": ["snare"], "fx": [], "chops": {},
+                      "tracks": [{"name": f"b{at} roll", "sound": "snare.tight", "play": [{"pattern": "x...x...x...x...", "from": at,
+                                                                                           "to": at + long}]}]},
+            "said": "level swing 5 dB", "not_like": []}
+
+
+def build_into(plan, offers):
+    said, score = draft._Said(), {"style": "club", "bpm": 125.0, "fx": [], "chops": {}}
+    draft._builds(said, song(), plan, score, [], offers, 0)
+    return said
+
+
+def test_every_build_section_is_asked_for_at_its_own_length():
+    asked = []
+
+    def offers(material, first, music_bar, second=0, builds=None, **more):
+        asked.extend(builds)
+        return [built(at, long) for at, long, _, _ in builds[:2]], [], None           # none for the third
+
+    said = build_into(three_builds(), offers)
+    assert [(at, long) for at, long, _, _ in asked] == [(17, 8), (41, 12), (69, 12)]
+    assert all(1 <= bar <= song().bars + 1 - long for _, long, bar, _ in asked)
+    assert [t["name"] for t in said.tracks] == ["b17 roll", "b41 roll"]
+    assert [(x["what"], "no build written" in x["why"]) for x in said.not_known] == [("build at bar 69", True)]
+
+
+def test_a_build_shorter_than_its_section_and_a_missing_one_are_named():
+    def offers(material, first, music_bar, second=0, bars=8, **more):                 # the proposer of today: two, one length
+        return [built(first, bars), built(second, bars)], [], None
+
+    def old(material, first, music_bar, second=0, bars=8, second_music_bar=0, style="", bpm=0, beat=None):
+        return offers(material, first, music_bar, second, bars)
+
+    said = build_into(three_builds(), old)
+    why = {x["what"]: x["why"] for x in said.not_known}
+    assert set(why) == {"build at bar 41", "build at bar 69"}
+    assert "8 bars in a section of 12" in why["build at bar 41"] and "no build written" in why["build at bar 69"]
+
+
+def test_a_build_nothing_is_offered_for_carries_the_kick_and_clap_to_its_last_bar():
+    def offers(material, first, music_bar, second=0, builds=None, **more):
+        raise ValueError("no build passes on this song")
+
+    said, score = draft._Said(), {"style": "club", "bpm": 125.0, "fx": [], "chops": {}}
+    kick = said.add({"name": "kick", "sound": "kick.punch", "play": [{"pattern": "X...X...X...X...", "from": 25, "to": 41}]})
+    said.add({"name": "groove hats", "sound": "hat.soft", "play": [{"pattern": "..x...x...x...x.", "from": 25, "to": 41}]})
+    draft._builds(said, song(), three_builds(), score, [], offers, 0)
+    tracks = {t["name"]: t for t in said.tracks}
+    assert [(q["from"], q["to"]) for q in tracks[kick]["play"]] == [(25, 41), (17, 24), (41, 52), (69, 80)]
+    assert [(q["from"], q["to"]) for q in tracks["groove hats"]["play"]] == [(25, 41)]
+    assert [x["why"] for x in said.not_known] == ["no build passes on this song"] + [
+        "no build written: the kick and clap carry these bars to the last"] * 3
+
+
+def test_an_offer_with_a_fault_is_written_and_the_fault_said():
+    def offers(material, first, music_bar, second=0, builds=None, **more):
+        return [{**built(at, long), "fault": "falls 27 dB"} for at, long, _, _ in builds], [], None
+
+    said = build_into(three_builds(), offers)
+    assert len(said.tracks) == 3 and [x["why"].endswith("falls 27 dB") for x in said.not_known] == [True] * 3
+
+
+def test_a_short_loop_of_the_singer_where_he_hardly_sings_is_left_out(monkeypatch):
+    monkeypatch.setattr(draft.hook_part, "sung_there", lambda material, a, b: a != 53)
+    said = draft._Said()
+    build = {"name": "build 1", "kind": "build", "from": 17, "to": 25, "plays": [], "takes": [
+        {"part": "voice", "take": [53, 54], "at": 17}, {"part": "voice", "take": [53, 53.5], "at": 18},
+        {"part": "voice", "take": [61, 62], "at": 19}]}
+    draft._takes(said, {"sections": [build]}, song())
+    assert [p["take"] for t in said.tracks for p in t["play"]] == [[61, 62]]
+    assert [(x["what"], "hardly sings" in x["why"]) for x in said.not_known] == [("loop of the singer at bar 17", True)]
+
+
+def test_only_pieces_of_a_bar_or_less_are_called_chops():
+    said = draft._Said()
+    drop = {"name": "drop", "kind": "drop", "from": 17, "to": 25, "plays": [], "takes": [
+        {"part": "voice", "take": [9, 15], "at": 17}, {"part": "voice", "take": [9, 10], "at": 23},
+        {"part": "voice", "take": [9, 9.5], "at": 24}]}
+    draft._takes(said, {"sections": [drop]})
+    got = {t["name"]: [p["at"] for p in t["play"]] for t in said.tracks}
+    assert got == {"voice in drops": [17], "voice chops": [23, 24]}
+
+
+def test_a_chord_outside_the_key_read_once_is_taken_as_misread():
+    material = song()
+    material.chords = sorted([*material.chords, [33.5, "Dbm"]])
+    got = drafted(material=material)
+    assert "Dbm" not in [c[1] for c in got["score"]["chords"]]
+    assert [x["why"] for x in got["not_known"] if x["what"] == "chords"] == [
+        "song bar 33.5 reads Dbm, outside G minor and seldom heard: taken as misread, the chord before it is held"]
+    assert material.chords != [] and ["Dbm"] == [c[1] for c in material.chords if c[1] == "Dbm"]     # the song's own is left
+
+
+def test_a_chord_outside_the_key_that_the_song_holds_is_kept():
+    material = song()
+    material.chords = [[b, "Dbm" if 9 <= b < 41 else name] for b, name in material.chords]
+    said = draft._Said()
+    assert draft._heard_in_key(said, material).chords == material.chords and said.not_known == []
 
 
 def test_the_style_s_rules_read_a_score_that_holds_a_rhythm_track():
@@ -795,3 +981,51 @@ def test_every_piece_of_the_recording_the_draft_writes_plays_on_the_song_s_grid(
     assert all(b - a >= 1 / 16 - 1e-9 for _, (a, b) in pieces)
     assert all(abs(x * 16 - round(x * 16)) < 1e-6 for t in score["tracks"] if t.get("part") == "music" for p in t["play"]
                if "take" in p for x in p["take"])                          # the music's edges lie on the song's sixteenths
+
+
+def test_the_kick_is_chosen_without_writing_the_bass_line_first(monkeypatch):
+    written, asked = [], []
+    real = draft.bass_line.written_out
+    monkeypatch.setattr(draft.bass_line, "written_out", lambda score, material: written.append(1) or real(score, material))
+
+    def chooser(key, chords, bpm, style, bass, line, material):
+        asked.append((bass, line))
+        return kick(key, chords, bpm, style, bass, line, material)
+
+    draft.draft(song(), "club", FORM, kick=chooser, offers=proposer([]))
+    assert written == [] and asked == [("bass.sub", None)]
+
+
+def test_the_style_s_rules_read_the_bass_once_and_the_last_step_asks_them_once(monkeypatch):
+    read, asked, real_bass, real = [], [], style_rules.bass_line, style_rules.faults
+    monkeypatch.setattr(draft.style_rules, "bass_line", lambda material: read.append(1) or real_bass(material))
+    monkeypatch.setattr(draft.style_rules, "faults", lambda score, material, **more: asked.append(more) or real(score, material, **more))
+    drafted("house")
+    assert read == [1] and len(asked) <= 4                 # the builds' harmony, the doubling, the pad, and once for the rest
+    assert all("line" in more for more in asked)
+
+
+def test_a_build_s_take_that_carries_the_old_drums_is_left_out():
+    def offers(material, first, music_bar, second=0, **more):
+        bed = {"name": f"b{first} bed", "part": "music", "play": [{"take": [9, 13], "at": first}]}
+        return [{"build": {"kind": "bed", "from": first, "ingredients": [], "fx": [], "chops": {}, "tracks": [bed]},
+                 "said": "a bed", "not_like": []}], [], None
+
+    material = song()
+    material.clean_take = lambda part, a, b, highpass=None: None if part == "music" and (a, b) == (9, 13) else (a, b)
+    got = drafted("house", material, offers=offers)
+    assert not [t for t in got["score"]["tracks"] if t["name"].endswith("bed")]
+    assert any("old drums" in x["why"] for x in got["not_known"])
+
+
+def test_a_drum_row_that_names_a_level_plays_at_it(monkeypatch):
+    real = styles.Style.patterns
+
+    def patterns(self, role, *a, **k):
+        found = real(self, role, *a, **k)
+        return [SimpleNamespace(**{**vars(p), "level": -4.0}) for p in found] if role == "snare" else found
+
+    monkeypatch.setattr(styles.Style, "patterns", patterns)
+    score = drafted()["score"]
+    assert track(score, "clap")["level"] == -4.0
+    assert "level" not in track(score, "kick") or track(score, "kick")["level"] != -4.0

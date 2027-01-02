@@ -20,14 +20,14 @@ as one. Nothing here was judged by ear.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from scipy.ndimage import gaussian_filter1d, median_filter
 
 from ..booth.song import BEATS
 
-VERSION = 5
+VERSION = 6
 SR, HOP, FRAME = 16000, 160, 1024          # voice: 10 ms a step
 FMIN, FMAX = 65.4, 1046.5                  # C2 to C6
 GATE_DB, FLOOR_DB = 30.0, -55.0            # sung only this far under the loud frames, and never under the floor
@@ -43,6 +43,7 @@ SCALE_SHARE = 0.025                        # a note of the song's scale holds th
 SNAP_CENTS = 50.0
 LINE_SR = 22050
 SAME_PITCH = 0.8                           # semitones: two steps of two passages carry the same note
+WITNESS_VOICED, WITNESS_DB = 0.6, 12.0     # a return is surely sung: this voiced, this near the middle sung level
 SAME_LINE = 0.5                            # share of sounding steps that must, for one passage to be a return of another
 COVER = 0.3                                # a passage with less singing than this is no sung tune
 STEPS = BEATS * 4                          # sixteenths a bar
@@ -51,6 +52,10 @@ SURE_AGREE = 0.8                           # share of its frames in which the se
 SURE_S = 0.12                              # shorter notes are read wrong more often than right
 SURE_UNDER_DB = 6.0                        # further under the loud notes: mostly what the separator left of the band
 SAME_HOOK = 0.6                            # a return this alike may be read as the whole line in the usual telling's place
+# a looped piece of the singer: the share of its notes that must pass every test for an instrument to double it
+LOOP_SURE = 0.9
+ONSET_OUT, END_OUT = 0.2, 0.1              # of a note, left out before its pitch is judged: the way into a syllable and out of it
+SLIDE_ST = 0.6                             # a steady part whose first and last third lie further apart is a slide
 # when a sung line may be played by an instrument: this share of its notes comes back in a return it was not made from
 OFFER_SHARE = 0.9
 LEAST_NOTES = 6                            # a line made from the returns with fewer notes than this is no line
@@ -195,6 +200,55 @@ def sure_line(tune) -> Tune | None:
                  "sure_notes": [True] * len(offered["notes"])})
 
 
+def loop_notes(x: np.ndarray, rate: int, start_s: float, end_s: float, beat_s: float, degrees: Sequence[int], cents: float) -> dict:
+    """The notes of a short looped piece of one voice, ``x`` from ``start_s`` to ``end_s``.
+
+    ``{"state": "sure" | "not sure", "share", "read", "notes"}``. ``notes``: ``[[bar, step, sixteenths, pitch, velocity]]``
+    from the piece's start on its own grid (so at any tempo), pitches over the song's tuning (``cents``) on the notes of its
+    scale (``degrees``); the words "not sure" where under ``LOOP_SURE`` of the ``read`` notes pass. A note passes where the
+    second reading hears its steady part too, it does not slide there, it lies on the scale, and it is long and loud enough
+    to be told."""
+    begin = max(start_s - 0.5, 0.0)
+    piece = np.asarray(x)[int(begin * rate):int((end_s + 0.5) * rate)]
+    midi, db, step = pitch_track(piece, rate)
+    first, last = start_s - begin, end_s - begin
+    # a note the piece cuts into counts for the part of it that is inside
+    notes = [replace(n, start=max(n.start, first), end=min(n.end, last)) for n in notes_of(midi, db, step)
+             if min(n.end, last) - max(n.start, first) >= min(SURE_S, beat_s / 4)]
+    none = {"state": "not sure", "share": 0.0, "read": len(notes), "notes": "not sure"}
+    if not notes:
+        return none
+    loud = float(np.percentile([n.level for n in notes], 90))
+    passed = []
+    for n in notes:
+        a, b = int(n.start / step), max(int(n.end / step), int(n.start / step) + 1)
+        core = np.flatnonzero(np.isfinite(midi[a + int(ONSET_OUT * (b - a)):b - int(END_OUT * (b - a))])) + a + int(ONSET_OUT * (b - a))
+        if len(core) < 3:
+            passed.append(False)
+            continue
+        heard = second_reading(piece, rate, core * step)
+        third = len(core) // 3
+        pitch = n.pitch - cents / 100
+        passed.append(bool(np.mean(_apart(heard, n.pitch) < 0.6) >= SURE_AGREE
+                           and abs(np.median(midi[core[:third]]) - np.median(midi[core[-third:]])) <= SLIDE_ST
+                           and any(abs((d - pitch * 100 + 600) % 1200 - 600) <= SNAP_CENTS for d in degrees)
+                           and n.end - n.start >= SURE_S - 1e-9 and n.level >= loud - SURE_UNDER_DB))
+    share = round(sum(passed) / len(passed), 2)
+    if share < LOOP_SURE:
+        return {**none, "share": share}
+    six, whole = beat_s / 4, int(round((end_s - start_s) / (beat_s / 4)))
+    at = [min(max(int(round((n.start - first) / six)), 0), whole - 1) for n in notes]
+    rows = []
+    for k, (n, ok) in enumerate(zip(notes, passed)):
+        if not ok:
+            continue
+        room = (at[k + 1] if k + 1 < len(at) and at[k + 1] > at[k] else whole) - at[k]
+        long = max(min(int(round((n.end - n.start) / six)), room), 1)
+        rows.append([at[k] // STEPS + 1, at[k] % STEPS + 1, long, named(snapped(n.pitch - cents / 100, degrees)),
+                     round(float(np.clip(0.85 + (n.level - loud) / 40, 0.35, 1.0)), 2)])
+    return {"state": "sure", "share": share, "read": len(notes), "notes": rows}
+
+
 # ------------------------------------------------------------------------------------------------- the line to play
 # A "telling" is one time the passage is sung: its notes as (beat from its start, beats long, MIDI).
 def _comes(note: tuple, telling: Sequence[tuple]) -> bool:
@@ -206,11 +260,11 @@ def share_back(line: Sequence[tuple], others: Sequence[Sequence[tuple]]) -> floa
     return float(np.mean([_comes(n, other) for other in others for n in line])) if line and others else 0.0
 
 
-def left_out(build, tellings: list) -> float:
+def left_out(build, tellings: list, against: list | None = None) -> float:
     """A way of making a line, measured on what it was not made from: the line of all tellings but one against that one,
-    over all of them."""
+    over all of them. ``against``: all each telling sings, where the lines are made from less."""
     got = total = 0
-    for k, held in enumerate(tellings):
+    for k, held in enumerate(against or tellings):
         line = build(tellings[:k] + tellings[k + 1:])
         got, total = got + sum(_comes(n, held) for n in line), total + len(line)
     return got / total if total else 0.0
@@ -255,7 +309,8 @@ def offer(tellings: list, sure: list, own: int, candidates: Sequence[int] | None
     * ``majority``, ``skeleton``: made from all tellings, three or more, ``LEAST_NOTES`` long at least, the skeleton with
       the majority's beginning, top and end;
 
-    that has ``OFFER_SHARE`` of its notes back in a telling it was not made from. ``own``: the telling the tune was read at."""
+    that has ``OFFER_SHARE`` of its notes back in a telling it was not made from (back: sung there at all, at that place and
+    pitch). ``own``: the telling the tune was read at."""
     if len(tellings) < 2:
         return None
     best = None
@@ -263,7 +318,7 @@ def offer(tellings: list, sure: list, own: int, candidates: Sequence[int] | None
         line = sure[k]
         if not line or not all(_comes(n, line) for n in _ends_and_top((heard or tellings)[k])):
             continue
-        share = share_back(line, tellings[:k] + tellings[k + 1:])
+        share = share_back(line, (heard or tellings)[:k] + (heard or tellings)[k + 1:])
         if share >= OFFER_SHARE and (best is None or share > best["share"]):
             best = {"kind": "whole", "line": list(line), "share": share, "at": k}
     if best or len(tellings) < 3:
@@ -272,7 +327,7 @@ def offer(tellings: list, sure: list, own: int, candidates: Sequence[int] | None
     for kind, build in (("majority", majority), ("skeleton", skeleton)):
         line = build(tellings)
         if len(line) >= LEAST_NOTES and all(_comes(n, line) for n in consensus):
-            share = left_out(build, tellings)
+            share = left_out(build, tellings, heard)
             if share >= OFFER_SHARE:
                 return {"kind": kind, "line": line, "share": share, "at": own}
     return None
@@ -467,6 +522,45 @@ def closeness(line: np.ndarray, start: int, length: int, where: list[int]) -> li
     """How alike each of the other returns is to the passage at ``start`` (bars from 0)."""
     mine = line[start * STEPS:(start + length) * STEPS]
     return [_alike(mine, line[w * STEPS:(w + length) * STEPS]) for w in where if w != start]
+
+
+def most_sung(sung: list, length: int = 2) -> dict | None:
+    """``{"bars": length, "where": [...]}``: the passage of ``length`` bars that is sung most often, by its pitches alone
+    (``sung``: one a sixteenth, None where nobody sings; bars from 1). None where nothing is sung twice."""
+    line = np.array([np.nan if v is None else v for v in sung], float)
+    bars, best = len(line) // STEPS, None
+    for a in range(bars - length + 1):
+        seg = line[a * STEPS:(a + length) * STEPS]
+        if np.isfinite(seg).mean() < 0.4:
+            continue
+        score = [_alike(seg, line[b * STEPS:(b + length) * STEPS]) for b in range(bars - length + 1)]
+        where, after = [], 0
+        for b, s in enumerate(score):
+            # a start a bar early still matches by half: the later bar is the start where it matches better
+            if b >= after and (b == a or abs(b - a) >= length) and s >= SAME_LINE and s >= max(score[b + 1:b + 2], default=0.0):
+                where.append(b + 1)
+                after = b + length
+        if len(where) > 1 and (best is None or len(where) > len(best)):
+            best = where
+    return {"bars": length, "where": best} if best else None
+
+
+def witnessed(returning: dict, sung: list, level_db: list) -> list[int]:
+    """The returns of a passage (``most_sung``) that are surely sung and no leak of another instrument: voiced in at
+    least ``WITNESS_VOICED`` of it, and within ``WITNESS_DB`` of the song's middle sung level. ``level_db``: the voice
+    stem's level a sixteenth."""
+    size = returning["bars"] * STEPS
+    on = np.array([v is not None for v in sung], bool)
+    level = np.asarray(level_db, float)[:len(on)]
+    if not on.any():
+        return []
+    middle, out = float(np.median(level[on])), []
+    for w in returning["where"]:
+        a = (w - 1) * STEPS
+        voiced = on[a:a + size]
+        if voiced.sum() >= WITNESS_VOICED * size and abs(float(np.median(level[a:a + size][voiced])) - middle) <= WITNESS_DB:
+            out.append(w)
+    return out
 
 
 def repeat_worth(alike: list[float]) -> float:

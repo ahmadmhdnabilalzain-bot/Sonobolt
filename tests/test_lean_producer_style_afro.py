@@ -188,3 +188,17 @@ def test_the_composer_plays_a_groove_of_the_style_in_time(afro):
         report[voice] = float(np.median(np.abs(error)) * 1000)
         assert np.percentile(np.abs(error), 90) < 0.006, (voice, np.round(error * 1000, 1))
     assert max(report.values()) < 4.0, report
+
+
+def test_afro_house_offers_as_many_drop_ideas_as_the_other_dance_styles():
+    """A form that opens on the hook and one whose first drop is sung and second played, beside the two it had."""
+    names = styles.style("afro_house").forms
+    assert {"opens on the hook", "sung drop, then played drop"} <= set(names)
+    assert len({styles.forms.form(n).drop for n in names}) >= 3
+    for name in names:
+        sections = styles.forms.form(name).sections
+        builds = [s for s in sections if s.job == "build"]
+        assert builds and all(s.bars >= 8 for s in builds), name
+        assert len({s.build_kind for s in builds}) >= 2, name
+        drops = [k for k, s in enumerate(sections) if s.job.startswith("drop") and not sections[k - 1].job.startswith(("drop", "turn"))]
+        assert all(sections[k - 1].job == "build" for k in drops), name

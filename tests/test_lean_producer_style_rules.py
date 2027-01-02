@@ -87,6 +87,12 @@ def test_a_synth_lead_alone_is_refused_for_a_played_hook():
     assert "drop 'drop' (bars 29 to 37)" in got and "synth" in got
 
 
+def test_a_surely_read_sung_hook_on_a_recorded_instrument_leads_a_drop():
+    played = {"name": "hook on an instrument", "sound": "zither.tranh", "role": "lead", "play": [{"hook": "lead", "from": 29, "to": 37}]}
+    got = faults(score_(tracks={"recording": None, "qanun": played, "voice": None}), song(hook_part="voice", sure=False))
+    assert "nothing of the song leads it" not in got
+
+
 def test_a_synth_over_the_recording_lies_well_under_it():
     assert "saw" not in faults(score_(tracks={"saw": {**SAW, "level": -10}}))
     assert "'saw' is only" in faults(score_(tracks={"saw": SAW}))
@@ -152,6 +158,18 @@ def test_new_harmony_only_in_the_drops():
 def test_a_build_may_carry_the_chords_the_song_has_at_that_place():
     assert "harmony" not in faults(score_(tracks={"pad": pad(21, 29, "A3", "C4", "E4")}))
     assert "new harmony only in the drops" in faults(score_(tracks={"pad": pad(21, 29, "F#3", "A#3")}))
+
+
+def test_a_build_holds_one_tonal_layer_of_ours_never_two():
+    """The lead's reading of five released remixes (2 January 2027): their builds hold tonal music as loud as the drop's, one
+    thing at a time. Chords, a pad or the riff, on the song's own chords."""
+    chords, riff = ("A3", "C4", "E4"), {"name": "riff", "sound": "lead.supersaw", "play": [{"notes": [[1, 1, 4, "A4"]], "bars": 1,
+                                                                                        "from": 25, "to": 29}]}
+    assert styles.style("club").rules["build_tonal_layers"] == 1
+    assert faults(score_(tracks={"pad": pad(21, 29, *chords, level=-6)})) == ""
+    assert faults(score_(tracks={"pad": pad(21, 25, *chords, level=-6), "riff": riff})) == ""          # one after the other
+    assert "one tonal layer in a build" in faults(score_(tracks={"pad": pad(21, 29, *chords, level=-6), "riff": riff}))
+    assert "one tonal layer in a build" in styles.manual("club")
 
 
 def test_a_chop_of_the_singer_is_not_the_singer():
@@ -292,6 +310,58 @@ def test_the_song_keeps_its_order():
     assert "keep the song's order" in faults(score_(tracks={"voice": back, "music": {"name": "song", "part": "music", "play": [take(41, 49, 9), take(9, 13, 17)]}}))
 
 
+def opening(name="opening hook", sung=((41, 49, 9), (9, 13, 17))):
+    """The score with its first eight sung bars taken from later in the song, then the verse from its start."""
+    voice = {"name": "voice", "part": "voice", "sends": {"hall": -18}, "play": [*[take(*x) for x in sung], *LOOP]}
+    sections = [{"name": n, "kind": k, "from": a, "to": b, "energy": 0.7} for n, k, a, b in
+                (("intro", "intro", 1, 9), (name, "chorus", 9, 17), ("verse 1", "verse", 17, 21), ("build", "build", 21, 29),
+                 ("drop", "drop", 29, 37), ("outro", "outro", 37, 45))]
+    return score_(sections=sections, tracks={"voice": voice, "music": {"name": "song", "part": "music", "play": [take(*x) for x in sung]}})
+
+
+def test_the_song_s_order_is_counted_from_after_the_opening_hook_the_form_names():
+    """"opens on the hook" goes back to the first verse after its hook, and the check refused what the form offers."""
+    assert "keep the song's order" not in faults(opening())
+    assert "keep the song's order" in faults(opening(name="hook 1"))                # not named as the opening
+    assert "keep the song's order" in faults(opening(sung=((41, 49, 9), (25, 29, 17), (9, 13, 37))))   # a later step back
+    later = opening(sung=((41, 49, 9), (9, 13, 17)))
+    later["sections"][1]["name"], later["sections"][2]["name"] = "hook 1", "opening hook"
+    assert "keep the song's order" in faults(later)                                  # it counts only as the opening
+
+
+def test_a_chorus_sung_again_in_a_section_the_form_calls_a_hook_may_step_back():
+    material = song()
+    material.sections = [{"kind": "chorus", "from": 9, "to": 17}]
+    again = opening(name="verse 1", sung=((33, 41, 9), (9, 13, 17)))
+    again["sections"][2]["name"] = "hook 2"
+    assert "keep the song's order" not in faults(again, material)
+    other = opening(name="verse 1", sung=((33, 41, 9), (3, 7, 17)))                # not the chorus
+    other["sections"][2]["name"] = "hook 2"
+    assert "keep the song's order" in faults(other, material)
+
+
+def test_every_track_the_bass_tool_writes_is_the_song_s_line_by_making():
+    """Song 66: "bass line under" was missing here, and the check faulted eight of the tool's own takes."""
+    from djai.lean.producer import bass_line
+
+    assert "bass line under" in bass_line.OWN
+    for name in bass_line.OWN:
+        under = {"name": name, "sound": "bass.sub", "role": "bass", "play": [{"notes": [[1, 1, 16, "F#1", 0.8]], "bars": 1, "from": 9, "to": 21}]}
+        assert f"track {name!r}" not in faults(score_(tracks={"under": under}))
+
+
+def test_a_style_that_was_asked_for_is_no_fault_and_says_why_it_would_not_be_picked(monkeypatch):
+    monkeypatch.setattr(styles, "suits", lambda material, *a, **k: {"suits": [{"name": n} for n in ("reggaeton", "amapiano", "future_rave")]})
+    assert "not among the styles" in faults(score_())                               # his own choice against his own list
+    assert "not among the styles" not in faults(score_(asked="the run's --style"))
+    said = style_rules.remarks(score_(asked="the owner"), song())
+    assert len(said) == 1 and "asked for by the owner" in said[0] and "reggaeton, amapiano, future_rave" in said[0]
+    assert style_rules.remarks(score_(), song()) == []
+    from djai.lean.producer import score as remix_score
+
+    assert not [x for x in remix_score.check(score_(asked="the owner"), None) if "asked" in x]
+
+
 def test_seven_in_ten_of_the_lines_stay():
     assert "54% of the song's singing" in faults(score_(), song(share=0.54))
 
@@ -351,3 +421,12 @@ def test_a_first_drop_far_later_than_any_release_s_is_a_fault():
     said = lambda bars: [f for f in style_rules.faults(late(bars), song()) if "first drop" in f]
     assert said(40) == [] and said(44) == []
     assert len(said(64)) == 1 and "64 bars" in said(64)[0]
+
+
+def test_an_arrangement_s_build_may_hold_one_of_chords_or_texture_and_not_both():
+    data = styles.forms.parsed((styles.FOLDER / "club.toml").read_text(encoding="utf-8"))
+    build = next(s for a in data["arrangements"] for s in a["sections"] if s["kind"] == "build")
+    build["roles"] = [r for r in build["roles"] if r not in ("chords", "texture")] + ["chords"]
+    assert not [w for w in styles.problems(data) if "build" in w]
+    build["roles"].append("texture")
+    assert any("one tonal layer in a build" in w for w in styles.problems(data))

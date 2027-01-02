@@ -40,7 +40,7 @@ TIE = 0.5                          # scores this near are no difference: the hoo
 WEIGHTS = {"comes back": 3.0, "hook": 2.5, "clean": 2.0, "steady": 1.5, "fits": 1.25, "on the beat": 1.0, "strong": 0.5}
 # recorded instruments that may answer the singer, the first one there is; never a synth lead
 ANSWERS = ("piano.house", "keys.house_piano", "piano.grand", "guitar.electric", "wind.flute", "mallet.marimba", "brass.stabs")
-BUILDS = (4, 8, 16)             # bars
+BUILDS = (8, 16)                # bars: a build is never shorter (the owner: "the buildup loop is very short")
 SHAPES = ("whole then halved", "straight", "call and answer", "every 8 bars", "turn", "pickup", "answered by the hook",
           "chopped syllables", "held word", "build")
 PIECE = (1.3, 2.25)                # bars: the longest "one bar" piece of the released shapes; 2 where no shorter one exists
@@ -261,6 +261,59 @@ def pieces(song, line: dict, n: int = 3, material=None) -> list[dict]:
     return out
 
 
+DRUMS = ("ok", "not read", "unsure", "fault")          # ``take_clean``'s verdicts, best first
+STARTS = ("silent", "faded", "through")
+ENDS = ("gap", "fall", "between", "through")
+
+
+def _cuts(song, a: float, b: float) -> dict:
+    """How the voice lies at the two cuts of song bars ``a`` to ``b``. ``start``: "silent", else "faded" where a syllable
+    begins within ``ON_BEAT`` after the cut (``fade``: those beats, over which the vowel before comes in and is hidden),
+    else "through". ``end``: "gap", a vowel's "fall", "between" (sound on one side only), else "through"."""
+    lo, hi = song.at(a), song.at(b)
+    beat = 60.0 * voice.RATE / song.bpm
+    quiet = voice.quiet_of(song, "voice")
+    onsets = voice._kept(song, "voice")[2]
+    start, fade = "silent", 0.0
+    if not voice._quiet(song, lo - voice._s(0.01), lo + voice._s(0.005)):
+        first = next((o for o in onsets if lo - voice._s(0.005) <= o <= lo + ON_BEAT * beat), None)
+        start, fade = ("through", 0.0) if first is None else ("faded", round(max(float(first - lo), 0.0) / beat, 3))
+    if voice._quiet(song, hi - voice._s(0.03), hi):
+        end = "gap"
+    elif voice._falls(song, int(round(hi))):
+        end = "fall"
+    else:
+        end = "through" if voice.through_singing(quiet, int(round(hi))) else "between"
+    return {"start": start, "end": end, "fade": [fade, 0.0]}
+
+
+def hook_order(material, places: list | None = None) -> list[dict]:
+    """Every piece of the hook, each place whole and bar by bar, cleanest first: what a picker tries in this order until
+    one serves, never only the first. ``places``: ``(from, to)`` song bars; left out, ``material.hook_places("chop")``.
+    ``{"from", "to", "whole", "on_beat", "start", "end", "fade", "drums", "drums_share"}``; ``fade`` is the take's own
+    ``[in, out]`` in beats. Ordered by: the song's old drums left in it (``take_clean``, through the hook's high-pass),
+    on the beat, the start's cut, the end's, the drums' share, whole before single bars, the earlier. Bars where nothing
+    is sung are left out."""
+    from . import take_clean
+
+    song = material.song
+    quiet = voice.quiet_of(song, "voice")
+    out, seen = [], set()
+    for a, b in places if places is not None else material.hook_places("chop"):
+        a, b = round(float(a), 3), round(float(b), 3)
+        singles = [(round(a + k, 3), round(a + k + 1, 3)) for k in range(int(b - a + 1e-6))] if b - a > 1 else []
+        for x, y, whole in [(a, b, True), *((x, y, False) for x, y in singles)]:
+            span = slice(int(song.at(x)) // voice._s(0.01), int(song.at(y)) // voice._s(0.01))
+            if (x, y) in seen or y > song.bars + 1 + 1e-6 or quiet[span].all():
+                continue
+            seen.add((x, y))
+            old = take_clean.take_drums(material, "voice", x, y, take_clean.HOOK_CUT)
+            out.append({"from": x, "to": y, "whole": whole, "on_beat": on_beat(song, x, y), **_cuts(song, x, y),
+                        "drums": old["state"], "drums_share": max(old.get("share") or 0.0, old.get("quiet_share") or 0.0)})
+    return sorted(out, key=lambda p: (DRUMS.index(p["drums"]), not p["on_beat"], STARTS.index(p["start"]), ENDS.index(p["end"]),
+                                      p["drums_share"], not p["whole"], p["from"]))
+
+
 def _chop(song, bar: float, beats: float) -> dict:
     """The score's chop of the voice from song bar ``bar``, its note read off the cut."""
     a = int(round(song.at(bar)))
@@ -300,7 +353,7 @@ def _build(note: float, drop: float, bars: int, variant: int, name: str) -> dict
 def shapes(song, line: dict, drop: float = 33, material=None, bars: int = 8, variant: int = 0) -> dict:
     """``{shape: {"tracks": [...], "chops": {...}}}`` for a ``line`` of ``ranked``, into the drop at remix bar ``drop``. A shape
     that cannot be made of this line is left out. The fragments go into a score as they are: every track and chop name ends
-    in the drop's bar, so that two drops do not collide. ``bars`` (4, 8, 16) and ``variant`` (0, 1) are the build's."""
+    in the drop's bar, so that two drops do not collide. ``bars`` (8, 16) and ``variant`` (0, 1) are the build's."""
     if bars not in BUILDS:
         raise ValueError(f"a build is {', '.join(map(str, BUILDS))} bars, not {bars}")
     x, _, onsets = voice._kept(song, "voice")
@@ -396,7 +449,7 @@ def tool(material, line: int = 0, shape: str = "", drop: float = 33, bars: int =
     """The song's best lines for a drop, with reasons (no arguments); with line (1, 2, 3...) and shape ("whole then halved",
     "straight", "call and answer", "every 8 bars", "turn", "pickup", "answered by the hook", "chopped syllables", "held
     word", "build"): the tracks and chops to put into the score, drop at remix
-    bar drop; a build is bars (4, 8, 16) long and comes in variant 0 or 1 (give the second build the other one)."""
+    bar drop; a build is bars (8, 16) long and comes in variant 0 or 1 (give the second build the other one)."""
     found = ranked(material.song, material, n=max(int(line), 5))
     if not found:
         return "no line of this song can be looped: nobody breathes inside a singable length"

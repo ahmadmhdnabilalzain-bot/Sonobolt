@@ -98,14 +98,35 @@ def _power(x: np.ndarray) -> float:
     return float(np.mean(np.square(x, dtype=np.float64))) if len(x) else 0.0
 
 
-def _rises(x: np.ndarray, high: float) -> np.ndarray:
-    """Seconds where the level under ``high`` Hz jumps: the blows of a kick."""
+OWN_RISE = 0.25                 # of the level it rose from: a blow of its own, about 2 dB up in 10 ms
+
+
+def _rises(x: np.ndarray, high: float, beats: tuple[float, float] | None = None) -> np.ndarray:
+    """Seconds where the level under ``high`` Hz jumps: the blows of a kick. ``beats``: ``(seconds of one beat, beat length)``,
+    for the blows on the beat only, within 70 ms of it. Any two within 200 ms are thinned to the bigger, and a bass coming
+    back after its duck rises as much as the kick: it took the kick's place and was then thrown out as off the beat. So a
+    rise on the beat that lost its place that way is taken back, where it is a blow of its own: ``OWN_RISE`` of the level
+    it rose from, which the ripple of a held note is not."""
     low = sosfilt(butter(4, high, "lowpass", fs=RATE, output="sos"), x)
     env = np.sqrt(np.maximum(np.convolve(low ** 2, np.ones(441) / 441, "same"), 0))[::44]
     rise = np.maximum(env - np.concatenate((np.zeros(10), env[:-10])), 0)
     if rise.max() <= 0:
         return np.zeros(0)
-    at = find_peaks(rise, height=0.25 * np.percentile(rise[rise > 0], 99), distance=200)[0]
+    height = 0.25 * np.percentile(rise[rise > 0], 99)
+    at = find_peaks(rise, height=height, distance=200)[0]
+    if beats is not None:
+        start, beat = beats
+
+        def on_beat(p: np.ndarray) -> np.ndarray:
+            return p[np.abs((np.maximum(p * 44 / RATE - 0.008, 0) - start + beat / 2) % beat - beat / 2) < 0.07]
+
+        kept = [int(p) for p in on_beat(at)]
+        lost = on_beat(find_peaks(rise, height=height)[0])
+        lost = lost[rise[lost] >= OWN_RISE * env[np.maximum(lost - 10, 0)]]
+        for p in lost[np.argsort(-rise[lost], kind="stable")]:
+            if all(abs(p - q) >= 200 for q in kept):
+                kept.append(int(p))
+        at = np.sort(np.array(kept, int))
     return np.maximum(at * 44 / RATE - 0.008, 0)          # the rise is read 10 ms on: its start
 
 
@@ -128,9 +149,7 @@ class Song:
         self.low = sosfiltfilt(butter(4, 120.0, "lowpass", fs=RATE, output="sos"), self.mono)
         self.high = sosfiltfilt(butter(4, 2000.0, "highpass", fs=RATE, output="sos"), self.mono)
         self.side = (x[:, 0] - x[:, 1]) / 2
-        # a kick: a low blow within 70 ms of a beat
-        away = (self.kicks_all - self.t0 + self.beat / 2) % self.beat - self.beat / 2
-        self.kicks = self.kicks_all[np.abs(away) < 0.07]
+        self.kicks = _rises(self.mono, 120.0, (self.t0, self.beat))       # a kick: a low blow within 70 ms of a beat
 
     def _grid(self, bpm: float | None, drop: float | None, path: str | None) -> tuple[float, float]:
         """``(bpm, seconds of some bar line)``."""
@@ -231,7 +250,8 @@ def loud_figures(x: np.ndarray) -> dict | None:
     got = [f for a in loud if (f := passage.figures(x[a:a + size], RATE))]
     if not got:
         return None
-    out = {k: float(np.median([f[k] for f in got])) for k in got[0] if not isinstance(got[0][k], list)}      # not the per-third lists
+    read = {k: [f[k] for f in got if f[k] is not None] for k in got[0] if not isinstance(got[0][k], list)}     # not the per-third lists
+    out = {k: float(np.median(v)) if v else None for k, v in read.items()}                                   # None: read in no window
     thirds = np.median([f["thirds_db"] for f in got], axis=0)
     ranges = np.array(standards.releases()["thirds_db"])
     over = np.maximum(thirds - ranges[:, 2], 0) + np.maximum(ranges[:, 0] - thirds, 0)
@@ -253,21 +273,21 @@ def _held(name: str, mix: dict | None) -> Rule:
     allowed = f"{low:g} to {high:g}" if low is not None and high is not None else f"at least {low:g}" if high is None else f"at most {high:g}"
     if mix is None:
         return Rule(name, "-", allowed, MISSING, "the file is too short or silent")
-    value = mix[key]
+    if (value := mix[key]) is None:
+        return Rule(name, "-", allowed, MISSING, "not known: the figure could not be read in any loud window")
     bad = (low is not None and value < low - 1e-9) or (high is not None and value > high + 1e-9)
     note = ABOUT[name] + (f" ({mix['bands_out']} bands out)" if name == "third_octaves" else "")
     return Rule(name, f"{value:.4f}" if name == "clipping" else f"{value:.2f}", allowed, FAULT if bad else PASS, note)
 
 
 def running_bass(song: Song) -> Rule:
-    louds = [song.loud(k, k + 1) for k in range(song.bars)]
-    top = float(np.percentile(louds, 92)) if louds else 0.0
+    from . import bass_line          # deferred: it reads this module
+
     rows = []                                                                  # (bar, dB over the floor it is held to)
     middle = []
-    for a in range(8, song.bars - 8, 4):                                       # a DJ's mix-in and mix-out may go without
-        if song.loud(a, a + 4) < top - 12 or (v := song.between(a, a + 4)) is None:       # a hole or a near-silent break
+    for a, beaten in bass_line.heard_blocks(song):       # the bass tool raises these very stretches
+        if (v := song.between(a, a + 4)) is None:
             continue
-        beaten = sum(song.beaten(k) for k in range(a, a + 4)) >= 3
         if beaten:
             middle.append(v)
         rows.append((a, v - (BASS_DB if beaten else SUNG_BASS_DB)))
@@ -554,13 +574,28 @@ def said(rules: list[Rule], found: dict, name: str) -> str:
     return "\n".join(out + [f"  false alarm: {FALSE_ALARM}"] + [f"  limit: {x}" for x in LIMITS])
 
 
+def drop_runs(score: dict) -> list[list[dict]]:
+    """The sections of each whole drop: neighbouring "drop" sections (a chop drop and the sung drop after it) are one drop; a
+    build, a break or a pause between them makes two."""
+    runs: list = []
+    last: dict = {}
+    for s in score.get("sections") or []:
+        if s["kind"] == "drop":
+            if last.get("kind") == "drop" and s.get("from") == last.get("to"):         # bars left empty between them are a pause
+                runs[-1].append(s)
+            else:
+                runs.append([s])
+        last = s
+    return runs
+
+
 def drops_of(score: dict) -> list[float]:
     """Seconds of the drops a score holds: the first section of each run of "drop", and where a build leads to some runs, only
     those (a turn or a sung drop goes on a drop; it is not a new one)."""
     sections = score["sections"]
-    runs = [i for i, s in enumerate(sections) if s["kind"] == "drop" and (i == 0 or sections[i - 1]["kind"] != "drop")]
-    built = [i for i in runs if i and sections[i - 1]["kind"] == "build"]
-    return [round((sections[i]["from"] - 1) * 240 / score["bpm"], 2) for i in built or runs]
+    runs = [run[0] for run in drop_runs(score)]
+    built = [s for s in runs if (i := sections.index(s)) and sections[i - 1]["kind"] == "build"]
+    return [round((s["from"] - 1) * 240 / score["bpm"], 2) for s in built or runs]
 
 
 def main(argv: list[str] | None = None) -> int:

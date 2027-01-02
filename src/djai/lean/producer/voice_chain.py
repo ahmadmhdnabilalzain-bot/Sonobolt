@@ -21,6 +21,8 @@ import numpy as np
 from . import devices, voice
 from .devices_base import gain
 
+S_OVER = 1.5                    # dB of the s sounds over the vowels
+
 # [hz, dB, q]: tuned so that a cleaned voice through the chain comes near the remixer's tone (docs/handover/20270101-producer-voice.md)
 _BODY = [[170, 2.4, 1.0], [500, -2.4, 1.0]]
 _AIR = {"high_shelf_hz": 5200, "high_shelf_db": 5.5, "bands": [[2500, 0.6, 1.0], [11000, 2.0, 0.8], [17000, -3.0, 1.0]]}
@@ -45,6 +47,102 @@ def singer(style: str = "house") -> dict:
                       {"kind": "deesser", "hz": 5000, "threshold_db": -9, "range_db": 7}],
             "sends": {"echo": how["echo"], "room": how["room"]},
             "duck": {"depth_db": how["duck"], "beats": 0.5} if how["duck"] else None}
+
+
+S_MOST_DB, LIFT_HZ = 5.0, 3000          # the s sounds may end this much over the singer's own; a lift from here up raises them
+
+
+def _lifts(step: dict) -> list:
+    """What of an EQ step raises the top: ``(where, index)`` of its bells over ``LIFT_HZ``, and its high shelf."""
+    if step.get("kind") != "eq":
+        return []
+    found = [("bands", i) for i, band in enumerate(step.get("bands") or []) if band[0] >= LIFT_HZ and band[1] > 0]
+    if step.get("high_shelf_db", 0) > 0 and step.get("high_shelf_hz", 10000) >= LIFT_HZ:
+        found.append(("high_shelf_db", None))
+    return found
+
+
+def _lifts_any(strip: list) -> bool:
+    return any(_lifts(step) for step in strip)
+
+
+def hold_s(strip: list, sung: np.ndarray) -> list:
+    """``strip`` with its lifts of the top held to what the s sounds bear: a de-esser after the last of them, and the
+    lifts halved (three times at most) until the s sounds of ``sung``, the singer's own takes, end no more than
+    ``S_MOST_DB`` over where they were. A strip that lifts nothing comes back as it is."""
+    lifted = [k for k, step in enumerate(strip) if _lifts(step)]
+    if not lifted:
+        return strip
+    out = [{**step, **({"bands": [list(b) for b in step["bands"]]} if "bands" in step else {})} for step in strip]
+    if not any(step["kind"] == "deesser" for step in out[lifted[-1] + 1:]):
+        out.insert(lifted[-1] + 1, {"kind": "deesser", "hz": 5000, "threshold_db": -9, "range_db": 7})
+    was = voice.sibilance(sung)
+    for _ in range(3):
+        now = voice.sibilance(devices.run(devices.chain_of(out), sung))
+        if was is None or now is None or now - was <= S_MOST_DB:
+            break
+        for step in out:
+            for where, i in _lifts(step):
+                if i is None:
+                    step[where] = round(step[where] / 2, 1)
+                else:
+                    step[where][i][1] = round(step[where][i][1] / 2, 1)
+    return out
+
+
+def _usual(track: dict, score: dict) -> list:
+    """The strip the renderer gives a singer's track that writes none (the style's finish, else the role's usual chain),
+    in the score's notation."""
+    from types import SimpleNamespace
+
+    from . import render                                   # deferred: the renderer is not needed to sing one take
+
+    job = SimpleNamespace(role=track.get("role") or "voice", part=track["part"], clock=SimpleNamespace(bpm=score["bpm"]))
+    return [{"kind": kind, **settings} for kind, settings in render._channel(track, job, score.get("style"), {})]
+
+
+def tame_s(strip: list, takes: list) -> list:
+    """``strip`` with a de-esser more (two at most) for as long as the s sounds of one of ``takes`` still stand over what
+    releases hold against the vowels (``S_OVER``), however sharp the record itself is. Before the room."""
+    for _ in range(2):
+        got = [devices.run(devices.chain_of(strip), x) for x in takes]
+        whole = voice._blocks(np.concatenate(got).mean(axis=1), voice._s(0.01))
+        loud = float(np.percentile(whole[whole > 1e-5], 95)) if (whole > 1e-5).any() else 1.0
+        over = [v for y in got if (v := voice.sibilance(y, loud)) is not None]
+        if not over or max(over) <= S_OVER:
+            break
+        room = next((k for k, step in enumerate(strip) if step["kind"] == "reverb"), len(strip))
+        strip = strip[:room] + [{"kind": "deesser", "hz": 5000, "threshold_db": -9, "range_db": 7}] + strip[room:]
+    return strip
+
+
+def held_s(score: dict, material) -> tuple[dict, list[str]]:
+    """The score with every singer's track held by ``hold_s`` and ``tame_s`` (read on each of its takes), and what was
+    changed, in words. A track with no strip of its own is read through the chain the renderer gives it, and gets one
+    written only where something is held."""
+    song, out, notes = getattr(material, "song", None), {**score, "tracks": list(score["tracks"])}, []
+    for k, track in enumerate(out["tracks"]):
+        places = list(dict.fromkeys(tuple(p["take"]) for p in track.get("play") or [] if "take" in p))
+        if song is None or track.get("part") not in voice.VOICES or not places:
+            continue
+        written = "strip" in track
+        strip = track["strip"] if written else _usual(track, score)
+        takes = [voice.take(song, track["part"], a, b, song.bpm) for a, b in places]
+        held, said = strip, []
+        if _lifts_any(strip):
+            sung = np.concatenate(takes)
+            was, now = voice.sibilance(sung), voice.sibilance(devices.run(devices.chain_of(strip), sung))
+            if written or (was is not None and now is not None and now - was > S_MOST_DB):
+                held = hold_s(strip, sung)
+            if held != strip:
+                said.append(f"its lift of the top is held so that the s sounds stay within +{S_MOST_DB:g} dB of the singer's own")
+        tamed = tame_s(held, takes)
+        if tamed != held:
+            said.append("its s sounds stood over what releases hold, on this record: a de-esser more")
+        if tamed != strip:
+            out["tracks"][k] = {**track, "strip": tamed}
+            notes += [f"{track['name']}: {one}" for one in said]
+    return out, notes
 
 
 def dry(x: np.ndarray, style: str = "house") -> np.ndarray:
