@@ -176,19 +176,21 @@ source = "releases p10 -1.2; no published figure found"
 
 [[standard]]
 id = "verse_under_drop"
-what = "sung verses under the drop"
+what = "a verse with a beat under the drop"
 unit = "dB"
 scope = "song"
 low = 1.0
-high = 4.0
+high = 7.0
+aim = 6.0
+high_aim = true
 sure = "low"
 scale = 1.0
 low_trouble = "the drop is weaker than the break"
 high_trouble = "small"
 recordings = 0
-how = "median loudness of the drops less that of each sung verse or pre-chorus"
-ours = "the whole range"
-source = "2 to 3 dB as the lead set it, with 1 dB of room; one example remix keeps them level and one Afro house example too"
+how = "median loudness of the drops less that of each sung verse or pre-chorus that has a beat"
+ours = "the 1 dB at the near edge"
+source = "seven released remixes: 8-bar blocks outside the drops stand 3.2 to 6.6 dB under the loudest (the lead, 2 January 2027)"
 
 [[standard]]
 id = "voice_over_music"
@@ -406,14 +408,15 @@ id = "later_drop"
 what = "a later drop against the first"
 unit = "dB"
 scope = "song"
-low = -0.3
+low = -1.0
+low_remark = true
 sure = "medium"
 scale = 1.0
 low_trouble = "the drop is weaker than the break"
 recordings = 0
 how = "loudness of each later drop less loudness of the first"
-ours = "the 0.3 dB of slack"
-source = "the lead's rule of 1 January 2027: the second drop may be fuller and wider, never quieter"
+ours = "a remark only, and never a target to make the last drop the biggest"
+source = "seven released remixes: later drops stand -2.8 to +0.3 dB against the first, most within 1 (the lead, 2 January 2027)"
 
 [[standard]]
 id = "third_mono_loss"

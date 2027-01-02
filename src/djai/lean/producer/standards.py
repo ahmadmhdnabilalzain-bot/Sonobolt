@@ -373,6 +373,10 @@ def _fault(row: dict, where: str, value: float, **more) -> dict | None:
         return {"id": row["id"], "where": where, "value": round(float(value), 2), "low": low, "high": high, "off": round(float(off), 2),
                 "severity": 0.0, "unit": row.get("unit", ""), "trouble": row.get("high_trouble"), "sure": row["sure"],
                 **more, "remark": True}
+    if off > 0 and row.get("high_aim"):            # an edge the releases keep: a remark, and moved toward the row's aim
+        return {"id": row["id"], "where": where, "value": round(float(value), 2), "low": low, "high": high, "off": round(float(off), 2),
+                "severity": round(abs(off) / row["scale"] * WEIGHT[row["sure"]] / 2, 2), "unit": row.get("unit", ""),
+                "trouble": row.get("high_trouble"), "sure": row["sure"], **more, "remark": True}
     if off < 0 and row.get("low_remark"):           # an aim within the floors: said with its cause, chased only when far
         weight = 0.0 if -off <= REMARK_SLACK else abs(off) / row["scale"] * WEIGHT[row["sure"]] / 2
         more = {**more, "remark": True}
@@ -483,7 +487,8 @@ def judge(score: dict, got: dict) -> list[dict]:
     if drops and verses:
         drop = float(np.median([p["lufs"] for p in drops]))
         for p in verses:
-            hold("verse_under_drop", p["name"], drop - p["lufs"])
+            if any(roles[n] in GROUPS["drums"] for n in p["tracks"]):                 # the edge is read on verses with a beat
+                hold("verse_under_drop", p["name"], drop - p["lufs"])
     # the singer stands over the music where the singer leads: a verse, or a drop no lead track plays in
     for p in [*(d for d in drops if leader(d, roles) == "voice"), *verses]:
         voice = _group(p, roles, "voice", "voice band")

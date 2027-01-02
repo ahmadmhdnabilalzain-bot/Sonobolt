@@ -553,15 +553,15 @@ def test_a_drop_that_keeps_its_bass_before_it_gets_it_taken_out_build_or_not():
 
 
 def test_a_quieter_second_drop_is_lifted_in_its_own_section():
-    got = _got([_drop("drop 1", -9.0, bass_out_db=12.0), _drop("drop 2", -10.5, bass_out_db=12.0)])
+    got = _got([_drop("drop 1", -9.0, bass_out_db=12.0), _drop("drop 2", -11.0, bass_out_db=12.0)])
     nothing = dict.fromkeys(("low", "voice band", "over lead", "air", "low side", "side", "sub", "square", *standards.REGIONS), 0.0)
     got["passages"][1]["tracks"] = {n: nothing | {"thirds": [-200.0] * len(passage.CENTRES)} for n in ("kick", "pad", "voice")}
     faults = standards.judge(SECTIONED, got)
     later = [f for f in faults if f["id"] == "later_drop"]
-    assert [f["where"] for f in later] == ["drop 2"] and later[0]["value"] == -1.5
+    assert [f["where"] for f in later] == ["drop 2"] and later[0]["value"] == -2.0
     changed = engineer.apply(SECTIONED, [m for m in engineer.propose(SECTIONED, faults, got) if m[0][0] == "later"])
     level = {t["name"]: (t.get("moves") or {}).get("level") for t in changed["tracks"]}
-    assert level["pad"] == [[1, 0.0], [25, 1.4, "hold"], [33, 0.0, "hold"]] and level["voice"] is None and level["bass"] is None
+    assert level["pad"] == [[1, 0.0], [25, 1.2, "hold"], [33, 0.0, "hold"]] and level["voice"] is None and level["bass"] is None
 
 
 def test_what_a_style_forbids_stays_off_a_recording():
@@ -1619,3 +1619,23 @@ def test_the_loop_stops_when_two_kept_rounds_in_a_row_bring_little(monkeypatch):
     got = engineer.improve(copy.deepcopy(SCORE), _material(harsh_db=12.0), rounds=8, render_it=lambda s, m: _desk(copy.deepcopy(SCORE), m))
     assert got["score"]["marks"] == [0, 1, 2], "9 -> 6, then 0.1 and 0.1: stopped"
     assert "after each kept round: 6, 5.9, 5.8" in got["report"]
+
+
+def _verse(lufs, *parts):
+    silent = dict.fromkeys(("low", "voice band", "over lead", "air", "low side", "side", "sub", "square", *standards.REGIONS), 0.0)
+    return {"kind": "verse", "name": "verse 1", "lufs": lufs, "tracks": {n: silent for n in parts}}
+
+
+@pytest.mark.parametrize("lufs, parts, said", [(-18.6, ("voice", "kick"), True), (-15.5, ("voice", "kick"), False),
+                                               (-18.6, ("voice", "pad"), False)])
+def test_a_verse_with_a_beat_is_remarked_only_beyond_7_db_under_the_drop(lufs, parts, said):
+    got = _got([_verse(lufs, *parts), _drop("drop 1", -9.0)])
+    found = [f for f in standards.judge({"style": "house"}, got) if f["id"] == "verse_under_drop"]
+    assert bool(found) is said and all(f["remark"] and f["severity"] > 0 for f in found), found
+
+
+@pytest.mark.parametrize("second, severity", [(-9.8, None), (-10.4, 0.0), (-11.8, 1.0)])
+def test_a_later_drop_is_weaker_only_beyond_1_db_and_is_a_remark(second, severity):
+    got = _got([_drop("drop 1", -9.0), _drop("drop 2", second)])
+    found = [f for f in standards.judge({"style": "house"}, got) if f["id"] == "later_drop"]
+    assert (found == []) if severity is None else (found[0]["remark"] and (found[0]["severity"] > 0) == (severity > 0)), found

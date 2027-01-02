@@ -50,6 +50,7 @@ CLEAR_LEAST = 0.50                     # a singer brought down from far over the
 THIN_OVER_HZ, THIN_SHARE, THIN_MOST_DB = 900, 0.2, 3.0    # what a thin third may be lifted from, who may, how far
 VOICE_MARK, ROOM_SHARE, ROOM_DB_SUNG = "engineer voice", 0.25, 3.0   # what covers the singer in a drop, and how far it gives way
 GAIN_LEAST, CLEAR_GAIN = 0.3, 0.01       # two kept rounds in a row under this much stop the loop; a room-making step must gain this
+VERSE_UP_MOST_DB = 3.0                  # the most a verse's own parts come up in one step
 VOICE_MOST_DB = 6.0                    # the most the singer comes up in one step where he leads under the drums
 VOICE_PASSES = 2                       # a level move eases in, so one step can fall short of the near edge: one more
 LOW_ROOM_HZ, LOW_ROOM_DB, LOW_CUT_MOST_DB = 110.0, 4.0, 3.0   # the bass under the kick; the most off one low part
@@ -1052,7 +1053,11 @@ def _verse_move(score: dict, faults: list, passages: dict, roles: dict, add) -> 
     if not faults:
         return
     up = faults[0]["off"] > 0
-    db = round(min(max(abs(f["off"]) for f in faults) + 0.3, 2.0) * (1 if up else -1), 1)
+    if up:                                                 # toward the releases' middle, not only back inside the edge
+        aim = standards.standard("verse_under_drop")["aim"]
+        db = round(min(max(max(f["off"], f["value"] - aim) for f in faults) + 0.3, VERSE_UP_MOST_DB), 1)
+    else:
+        db = -round(min(max(abs(f["off"]) for f in faults) + 0.3, 2.0), 1)
     sounding = {n for f in faults for n in passages[f["where"]]["tracks"]}
     # the song's own takes stand where the style puts them under the singer: they go up with him, and are not part of the bed
     own = {n for n in sounding if _own_take(score, n)} if _under_singer(score) else set()
