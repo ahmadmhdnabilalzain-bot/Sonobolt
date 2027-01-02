@@ -52,6 +52,7 @@ VOICE_MARK, ROOM_SHARE, ROOM_DB_SUNG = "engineer voice", 0.25, 3.0   # what cove
 GAIN_LEAST, CLEAR_GAIN = 0.3, 0.01       # two kept rounds in a row under this much stop the loop; a room-making step must gain this
 VERSE_UP_MOST_DB = 3.0                  # the most a verse's own parts come up in one step
 CAP_TRIES = 2                           # the most renders to bring the limiter under its cap
+DRUMS_DOWN_MOST_DB = 2.0               # the most the claps, hats and percussion give way to a lead that ends short
 VOICE_MOST_DB = 6.0                    # the most the singer comes up in one step where he leads under the drums
 VOICE_PASSES = 2                       # a level move eases in, so one step can fall short of the near edge: one more
 LOW_ROOM_HZ, LOW_ROOM_DB, LOW_CUT_MOST_DB = 110.0, 4.0, 3.0   # the bass under the kick; the most off one low part
@@ -528,6 +529,64 @@ def floor_first(score: dict, faults: list, roles: dict) -> list[tuple]:
     new = round(_lufs(score) - min(-worst["off"] + FLOOR_SPARE_DB, FLOOR_MOST_DB), 1)
     return [("floor", worst["severity"], f"master lufs {_lufs(score):g} -> {new:g}: {why}",
              lambda s, v=new: s.setdefault("master", {}).update(lufs=v))]
+
+
+def _short(got: dict) -> list[tuple[dict, float]]:
+    """The drops whose lead stands under the drums' near edge, and by how much (``standards.lead_share``)."""
+    low = standards.standard("lead_over_drums")["low"]
+    return [(p, low - p["lead_share"]) for p in got.get("passages", []) if p["kind"] == "drop" and p.get("lead_share") is not None
+            and p["lead_share"] < low - 0.05]
+
+
+def lost_lead(got: dict, new_got: dict) -> str:
+    """Words for a step that takes a lead back under the drums where it stood over them; "" where none does."""
+    were = {p["name"] for p, _ in _short(got)}
+    lost = [p["name"] for p, _ in _short(new_got) if p["name"] not in were]
+    return f"the lead under the drums in {', '.join(lost)}" if lost else ""
+
+
+def drums_under(score: dict, got: dict) -> list[tuple]:
+    """Where a drop's lead ends short: the claps, hats and percussion (their sound lies above 500 Hz) come down in that drop
+    by what is missing and half a dB, 2 dB at most. Moves as ``propose`` gives them."""
+    out = []
+    for p, missing in _short(got):
+        span = _drop_span(score, p["name"])
+        names = sorted(n for n in p["tracks"] if got["roles"].get(n) in ("snare", "hats", "percussion"))
+        if not span or not names:
+            continue
+        db = -round(min(missing + 0.5, DRUMS_DOWN_MOST_DB), 1)
+
+        def change(s, names=tuple(names), span=span, db=db):
+            for n in names:
+                if not _section_level(s, n, [span], db):
+                    _level(s, n, db)
+
+        out.append((("under", p["name"]), missing, f"{p['name']}: {', '.join(names)} {db:+g} dB: the lead stood "
+                    f"{p['lead_share']:.1f} dB over the drums", change))
+    return out
+
+
+def lead_over(score: dict, got: dict) -> list[tuple]:
+    """Where taking the drums down was not enough: the one who leads comes up in that drop by what is missing, his loudest
+    bar never past the far edge."""
+    high = standards.standard("lead_over_drums")["high"]
+    out = []
+    for p, missing in _short(got):
+        span, who = _drop_span(score, p["name"]), standards.leader(p, got["roles"])
+        names = sorted(n for n in p["tracks"] if got["roles"].get(n) == who)
+        top = p.get("lead_top")
+        db = round(min(missing + 0.3, high - top if top is not None else VOICE_MOST_DB), 1)
+        if not span or not names or db < 0.2:
+            continue
+
+        def change(s, names=tuple(names), span=span, db=db):
+            for n in names:
+                if not _section_level(s, n, [span], db):
+                    _level(s, n, db)
+
+        out.append((("leader", p["name"]), missing, f"{p['name']}: {', '.join(names)} {db:+g} dB: the lead stood "
+                    f"{p['lead_share']:.1f} dB over the drums", change))
+    return out
 
 
 def voice_room(score: dict, got: dict) -> list[tuple]:
@@ -1239,7 +1298,8 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, fi
     refused, start_levels = set(), {t["name"]: float(t.get("level", 0.0)) for t in score.get("tracks") or []}
 
     def cost(new_got, new_faults, free=()):      # read against the start, so that small losses do not add up over the steps
-        return worse(start_got, new_got, free=(*free, *(("loudest 8 bars",) if _cures_a_floor(faults, new_faults) else ())))
+        lost = worse(start_got, new_got, free=(*free, *(("loudest 8 bars",) if _cures_a_floor(faults, new_faults) else ())))
+        return ", ".join(x for x in (lost, lost_lead(got, new_got)) if x)       # and no step takes a lead back under
     trials = rounds - 1 - (1 if rounds >= 5 else 0)   # the last rounds are kept for the limiter's cap and the build's step
     lead = []
     # where a tune lies under the drums, the lead's order: the drum peaks first, the tune second (``lead_level``), loudness last
@@ -1439,6 +1499,24 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, fi
             weights.append(standards.penalty(faults))
             history.append(score)
             told += [f"last: {line}" for line in said]
+    # the lead over the drums, read on the finished render: first the top drums down, then the lead up where that was short
+    # (run again after the style's balance below, which may move the drums)
+    def settle_lead():
+        nonlocal score, got, faults, rendered
+        for make in (drums_under, lead_over):
+            if not (moves := make(score, got)):
+                return
+            again = apply(score, moves)
+            new_got, new_faults, new_rendered = look(again)
+            why = cost(new_got, new_faults) or ", ".join(sorted({f["id"] for f in _floors_broken(faults, new_faults)}))
+            gained = sum(m for _, m in _short(new_got)) < sum(m for _, m in _short(got)) - 0.05
+            if why or not gained:
+                told.extend(f"remark: {note} was not kept, it would have cost {why or 'nothing and gained nothing'}" for _, _, note, _ in moves)
+                continue
+            score, got, faults, rendered = again, new_got, new_faults, new_rendered
+            weights.append(standards.penalty(faults))
+            told.extend(f"last: {note}" for _, _, note, _ in moves)
+
     # the style's balance, last: what the pass moved out of it is given back; if a cure and the balance exclude each other
     # (a floor breaks), the balance stays and the cure is taken back step by step
     for step, state in enumerate(reversed(history)):
@@ -1463,6 +1541,7 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, fi
             score, got, faults, rendered = again, new_got, new_faults, new_rendered
             weights.append(standards.penalty(faults))
             told += [f"last: {line}" for line in said]
+    settle_lead()
     report = "\n".join([f"standards: weight {weights[0]:g} -> {weights[-1]:g} in {len(weights) - 1} kept round(s). Measured, not heard.",
                         "after each kept round: " + ", ".join(f"{w:.3g}" for w in weights[1:]), *told, f"still off ({len(faults)}):", *map(standards.line, faults), *standards.notes(got)])
     if told:

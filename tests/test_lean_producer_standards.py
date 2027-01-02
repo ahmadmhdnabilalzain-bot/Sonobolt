@@ -927,7 +927,7 @@ def test_the_lead_is_read_as_the_shared_function_reads_the_summed_parts():
 def test_a_pass_that_lowers_the_lead_against_the_drums_gives_it_back(monkeypatch):
     score = {"style": "club", "sections": [{"name": "drop 1", "kind": "drop", "from": 1, "to": 5}], "master": {"lufs": -8.5},
              "tracks": [{"name": "kick", "sound": "kick.punch"}, {"name": "hook", "sound": "lead.supersaw", "role": "lead"}]}
-    material = {"kick": _noise_of(MIDDLE, 3, 16) * 0.3, "hook": _noise_of(MIDDLE, 4, 16) * 0.5}
+    material = {"kick": _noise_of(MIDDLE, 3, 16) * 0.3, "hook": _noise_of(MIDDLE, 4, 16) * 0.75}   # stays 3 dB over
     louder_drums = ("drums", 9.0, "drums up", lambda s: s["tracks"][0].__setitem__("level", 3.0))
     monkeypatch.setattr(engineer, "propose", lambda s, f, g: [] if s["tracks"][0].get("level") else [louder_drums])
     monkeypatch.setattr(standards, "judge", lambda s, got: [] if s["tracks"][0].get("level") else
@@ -1666,3 +1666,28 @@ def test_the_cap_on_the_singer_takes_the_build_down_with_it_where_that_is_what_i
     monkeypatch.setattr(engineer, "figures", lambda s, got, rendered: {"drop over build": 1.8 if s.get("capped") and not s.get("built") else 3.0})
     got = engineer.improve(copy.deepcopy(SCORE), _material(harsh_db=12.0), render_it=lambda s, m: _desk(copy.deepcopy(SCORE), m))
     assert got["score"].get("capped") and got["score"].get("built"), got["notes"]
+
+
+def _shares(*values):
+    got = _got([_drop(f"drop {i + 1}", -9.0, lead_share=v, lead_top=v + 2) for i, v in enumerate(values)])
+    got["roles"] = {"kick": "kick", "hats": "hats", "clap": "snare", "shaker": "percussion", "bass": "bass", "voice": "voice"}
+    for p in got["passages"]:
+        p["tracks"] = {n: {"over lead": 2.0 if n == "voice" else 0.5} for n in got["roles"]}
+    return got
+
+
+def test_no_step_may_take_the_lead_back_under_the_drums():
+    assert engineer.lost_lead(_shares(3.4, 5.0), _shares(2.4, 5.0)) == "the lead under the drums in drop 1"
+    assert engineer.lost_lead(_shares(2.4, 5.0), _shares(2.0, 3.2)) == "", "it was already short, and the other stays over"
+
+
+def test_where_the_lead_ends_short_the_top_drums_come_down_first_then_the_lead_up():
+    score = SECTIONED | {"tracks": [{"name": n, "sound": "kick.punch"} for n in ("kick", "hats", "clap", "shaker", "bass")] + [{"name": "voice", "part": "voice"}]}
+    got = _shares(2.4, 4.0)
+    down = engineer.apply(score, engineer.drums_under(score, got))
+    levels = {t["name"]: (t.get("moves") or {}).get("level") for t in down["tracks"]}
+    assert levels["hats"] == levels["clap"] == levels["shaker"] == [[1, 0.0], [9, -1.1, "hold"], [17, 0.0, "hold"]]
+    assert levels["kick"] is None and levels["bass"] is None and levels["voice"] is None
+    up = engineer.apply(score, engineer.lead_over(score, got))
+    assert (next(t for t in up["tracks"] if t["name"] == "voice")["moves"]["level"])[1] == [9, 0.9, "hold"]
+    assert engineer.drums_under(score, _shares(3.0, 3.5)) == [] and engineer.lead_over(score, _shares(3.0)) == []
