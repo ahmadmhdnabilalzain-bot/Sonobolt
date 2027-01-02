@@ -1101,6 +1101,34 @@ def test_a_score_that_breaks_a_rule_of_the_style_comes_back_with_the_sentence_an
     assert "the drop's lead is not the song's hook" in model.asked[1][1] and [n for n, _ in studio.rendered] == ["good"]
 
 
+def _too_loud(s, m, line=None):
+    level = s["tracks"][0].get("level")
+    return ["track 'kick' is only 3.5 dB under the recorded hook in bars 5 to 9 (write \"level\": -1.5)"] if level != -1.5 else []
+
+
+def test_a_broken_rule_with_a_fixed_cure_is_repaired_played_and_told_and_costs_no_turn(tmp_path, monkeypatch):
+    monkeypatch.setattr(style_rules, "faults", _too_loud)
+    studio = Studio()
+    model = Model(hand_in(remix([(1, "clips")], name="loud")), hand_in(remix([(1, "clips")], name="loud")), hand_in(remix(name="b"), content=True))
+    made = run(tmp_path, model, studio)
+    first = made["turns"][0]
+    assert first["kind"] == "score" and first["score"]["tracks"][0]["level"] == -1.5
+    assert studio.rendered[0] == ("loud", None) and made["turns"][1]["same_as"] == 1      # his own score again is the played one
+    assert "the studio wrote level -1.5 on 'kick'" in model.asked[1][1]
+    written = json.loads((tmp_path / "out" / "turns" / "01" / "score.json").read_text())
+    assert written["tracks"][0]["level"] == -1.5
+
+
+def test_what_needs_taste_still_goes_back_with_the_repairs_already_made(tmp_path, monkeypatch):
+    monkeypatch.setattr(style_rules, "faults", lambda s, m, line=None: _too_loud(s, m) + (["the drop's lead is not the song's hook"] if label(s) == "bad" else []))
+    studio = Studio()
+    model = Model(hand_in(remix(name="bad")), hand_in(remix(name="good"), content=True))
+    made = run(tmp_path, model, studio)
+    assert [t["kind"] for t in made["turns"]] == ["refused", "score"] and made["turns"][0]["score"]["tracks"][0]["level"] == -1.5
+    assert "not the song's hook" in model.asked[1][1] and "the studio wrote level -1.5 on 'kick'" in model.asked[1][1]
+    assert "(write" not in model.asked[1][1]                                    # what was cured is not asked of him
+
+
 def test_the_rules_have_an_allowance_of_their_own_and_the_run_ends_honestly_when_it_is_used_up(tmp_path, monkeypatch):
     monkeypatch.setattr(style_rules, "faults", lambda s, m, line=None: ["not kept"] if label(s).startswith("bad") else [])
     broken = ["no object here", "still none", "nor here"]                 # three unusable answers of the four borne
@@ -2688,3 +2716,10 @@ def test_a_cut_that_leaves_a_fault_of_a_new_kind_or_the_old_one_is_not_kept(tmp_
     made = run(tmp_path, model, studio)
     assert made["turns"][0]["score"] == remix(name="his") and "his" not in made["turns"][0] and len(model.asked) == 2
     assert len(asked) == 3                                                  # it cuts again while a take is named, three times
+
+
+def test_the_repair_is_a_stage_of_its_own_in_a_run_apart(tmp_path, monkeypatch):
+    monkeypatch.setattr(style_rules, "faults", _too_loud)
+    monkeypatch.setattr(agent, "load", lambda folder: Song())
+    got = agent._work({"stage": "repair", "folder": str(tmp_path), "score": remix(name="a")})["got"]
+    assert got[0]["tracks"][0]["level"] == -1.5 and got[1] == ["the studio wrote level -1.5 on 'kick'"]

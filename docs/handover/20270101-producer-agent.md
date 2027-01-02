@@ -305,3 +305,13 @@ model is still answering is paid by the provider and asked again; a stage killed
   played and cut again while a take is still named (three times at most). Kept when the old drums are gone and no fault of a
   new kind appeared; the turn then holds the cut score and audio, and he is told. Tried with stand-ins only.
 
+- **A rule with one fixed cure costs no turn** (the lead, train 9): `producer/repair.py`,
+  `repair(score, material, style_faults=None) -> (score, notes)`. Applied before a score is judged, where a style rule is
+  broken: the `"level"` a line names is written; the take a line writes out ("Write: add …") goes under the singer, or where
+  no take is clean a pad on the score's own chords; two touching sections that "do the same job" are made one. A cure is
+  kept only when it leaves fewer lines and none of a new kind. He is told (`repaired` line; also under a refusal for what
+  needs taste), and a stored refused turn is judged again with it on resume. In a run apart it is the child stage `repair`.
+  The draft's last step can use the same function (agreed with craft). Measured on drafts of the five number sheets broken
+  on purpose, against the rules' own sentences: too-loud recordings 29 lines → 0 (20 scores); the song's instruments taken
+  away 131 → 41, what is left being "nothing of the song leads the drop" and "no drop takes the hook", which need taste.
+  Not seen on a paid run.

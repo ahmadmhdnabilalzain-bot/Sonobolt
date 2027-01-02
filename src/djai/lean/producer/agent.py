@@ -50,7 +50,7 @@ import numpy as np
 
 from .. import knowledge
 from ..loudness import rms_db
-from . import answer_form, brief, credits, score as remix_score, sound_registry, working_order
+from . import answer_form, brief, credits, repair, score as remix_score, sound_registry, working_order
 
 log = logging.getLogger("djai.lean.producer")
 
@@ -1178,6 +1178,8 @@ def _work(request: dict) -> dict:
         object.__setattr__(material, name, value)
     if request["stage"] == "vet":
         return _vetted(material, request["score"], request["whole"])
+    if request["stage"] == "repair":
+        return {"got": repair.repair(request["score"], material)}
     if request["stage"] == "tools":
         room = _Room(material, studio(), None, Path(request["out"]), None, request["order"], folder=request["folder"])
         return {"got": room.looks(request["wishes"], request["last"])}
@@ -1258,6 +1260,23 @@ class _Room:
         if not self.apart:
             return _rule_faults(s, self.material)
         return self.vet(s).get("broken", []) if s.get("style") else []
+
+    def repaired(self, s: dict) -> tuple[dict, list[str]]:
+        """The style's rules with one fixed cure, cured by the studio at no turn (``repair.repair``): ``(the score, what was
+        done in words)``. Asked only where a rule is broken; in a process of its own when the run is apart, once a score."""
+        if not (s.get("style") and brief.optional("style_rules")):
+            return s, []
+        try:
+            if not self.rules(s):
+                return s, []
+        except Exception:  # noqa: BLE001 - a score that cannot be written out is said back by the check
+            return s, []
+        if not self.apart:
+            return repair.repair(s, self.material)
+        request = self.apart_request("repair", score=s)
+        name = hashlib.sha256(_json(request).encode("utf-8")).hexdigest()[:16]
+        score, notes = self.once(self.out / "done" / f"repair-{name}.json", request, lambda: _spawn(request))["got"]
+        return score, notes
 
     def cut(self, score: dict, lines: list[dict], folder: Path) -> tuple[dict, list[dict], list[str], Path] | None:
         """Old hits the checks name in the takes, cut out by the studio at no cost (``hits_out.cures``): played, and cut again
@@ -1626,6 +1645,9 @@ class _Room:
         s, unread = _without_unknown(_as_asked(s, self.style), self.material)
         s, lacked = _with_whys(s, self.material)
         lacked = [*unread, *lacked]
+        s, cured = self.repaired(s)
+        told = "" if not cured else ("\n\nREPAIRED BY THE STUDIO already (a rule with one fixed cure; it stands in the score you "
+                                     "change from, so ask nothing of it): " + "; ".join(cured))
         turn["score"] = s
         turn["looked"] = looked
         turn["unknown"] = knowledge.entries([i for d in said["decisions"] for i in d.get("entries") or []], limit=1000)[1]
@@ -1636,7 +1658,7 @@ class _Room:
             refused = self.playable(s, strict=True)[0]
             if not refused and sum(bool(t.get("early")) for t in turns) < READ_BACKS and (found := self.early(s)):
                 return {**turn, "kind": "refused", "early": True, "score": s,
-                        "said": "BEFORE ANY RENDER, the score alone shows (fix these first):\n" + "\n".join(f"- {_told(x)}" for x in found)}
+                        "said": "BEFORE ANY RENDER, the score alone shows (fix these first):\n" + "\n".join(f"- {_told(x)}" for x in found) + told}
             fix = self.mend(s, DRAFT_ROUNDS) if not refused and self.lines_heard(s) else {}
             got, reference = None, ""
             if "score" in fix:                               # the checks are read on the mended file, never the one before
@@ -1649,7 +1671,7 @@ class _Room:
             if not mended:
                 got, reference = self.play(s, folder, "mix", strict=True)
                 if isinstance(got, str):
-                    return {**turn, "kind": "refused", "said": got, "rules": got.startswith(RULES_SAID)}
+                    return {**turn, "kind": "refused", "said": got + told, "rules": got.startswith(RULES_SAID)}
             turn.update(kind="score", lines=got, desk=desk(json.loads((folder / "mix.report.json").read_text(encoding="utf-8"))),
                         engineer=fix.get("engineer", ""),
                         reference=(mended and fix.get("report")) or reference)
@@ -1662,6 +1684,9 @@ class _Room:
                 turn.update(score=score, lines=lines, engineer="\n".join(x for x in (
                     turn["engineer"], "THE STUDIO cut old hits out of the takes itself, at no cost: " + "; ".join(said_cut)) if x))
         s = turn["score"]                            # what is kept: the engineer's where he mended it
+        if cured:
+            turn["lines"] = [*[x for x in turn["lines"] if x["name"] != "repaired"],
+                             {"name": "repaired", "state": "unsure", "bar": None, "text": told.strip()}]
         if lacked:
             turn["lines"] = [*[x for x in turn["lines"] if x["name"] != "formal"],
                              {"name": "formal", "state": "unsure", "bar": None,
