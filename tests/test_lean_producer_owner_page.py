@@ -31,7 +31,8 @@ def built(tmp_path, long=8.0, **changes):
             "melody": "The melody in the drop is the song's own recording.",
             "places": [("First build", 2.0), ("First drop", 5.0)], "singer_words": "16 bars: a verse line, then the chorus.",
             "sides": ("The song's own instrument, as in the original.", "A qanun playing the tune."),
-            "picture": '<svg role="img" aria-label="the melody"></svg>', **changes}
+            "picture": '<svg role="img" aria-label="the melody"></svg>', "words_kept": 76,
+            "measured": {"singer", "key", "tempo", "clicks"}, **changes}
     got = owner_page.make(tmp_path / "page.html", **args)
     return (tmp_path / "page.html").read_text(encoding="utf-8"), got
 
@@ -134,3 +135,20 @@ def test_every_sound_loads_and_plays_at_phone_size(tmp_path):
     assert not got["errors"] and got["wide"] <= 0, got
     assert [round(x) for x in got["lengths"]] == [8, 4, 2, 2, 8] and got["played"] > 0.1, got
     assert 5.0 < got["jumped"][0] < 7.0 and got["jumped"][1] is False, got
+
+
+def test_the_singer_s_words_kept_stand_under_key_and_tempo(tmp_path):
+    text = words(built(tmp_path)[0])
+    assert text.index("Key and tempo") < text.index("Singer's words kept 76 %") < text.index("Instrumental (the remix")
+    assert "Singer's words kept not measured" in words(built(tmp_path, words_kept=None)[0])
+
+
+def test_the_first_lines_claim_only_what_was_measured(tmp_path):
+    text = words(built(tmp_path)[0])
+    assert ("Measured: the singer is in time with the new beat, the key and tempo are the ones shown below, and no clicks were "
+            "found in anything we made.") in text and "Not measured" not in text
+    text = words(built(tmp_path, measured={"tempo", "clicks"})[0])
+    assert ("Measured: the tempo is the one shown below and no clicks were found in anything we made. "
+            "Not measured: whether the singer is in time with the new beat and the key.") in text
+    text = words(built(tmp_path, measured={"singer", "key", "tempo"})[0])
+    assert "clicks were found" not in text and "Not measured: whether anything clicks." in text
