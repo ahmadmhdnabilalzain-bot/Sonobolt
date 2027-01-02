@@ -279,6 +279,32 @@ cover the words between two remix bars.
 sound gets a 3 ms fade, else 12 ms in and 45 ms out. A one-bar piece is offered only with quiet round both cuts
 (`voice.cut_clean`).
 
+The margins are cut from the same stretched audio as the take, so its words sit to the sample where `take` puts them (a
+first version stretched the wider piece afresh and moved them; a test now holds it). A stand-in song or reader gets its
+plain take. Not yet re-read on the takes of the real drafts.
+
+**The hook's places, cleanest first** (`voice_loops.hook_order(material, places=None)`): every place of
+`material.hook_places("chop")`, whole and bar by bar, ordered by old drums left, on the beat, how the start is cut
+("faded": a syllable begins within 0.12 beat after it, and the take fades in over that), how the end is cut. A picker
+tries them in this order, never only the first; its `fade` goes on the take. Song 66: 117-118 first, then 113-115.
+
+**Sharp records** (`voice_chain.tame_s`, inside `held_s`): while a take's s sounds stand more than 1.5 dB over the vowels
+(`voice_out.S_OVER`) one more gentle de-esser goes before the room, two at most. Song 41's own voice stands +9.6 dB
+(middle of 18 lines); the usual chain leaves +3.3 and 14 lines over; with the rule -1.0, none over, take level changed
+under 0.8 dB. Lisp guard, the s sounds over the line's own level (middle / lowest line): 41 -1.7 / -5.5 before, -6.0 / -9.8
+after; songs 66 and 100, where the rule adds nothing, -11.7 / -17.2 and -15.2 / -18.9. Read on takes through the strip,
+not on a full render; nobody has heard it.
+
+**Short pieces** (`voice.piece_end(song, a, long)`, `voice.cut_clean(song, a, b, fall=True)`): a piece may stop in a gap or
+where a vowel dies away (6 dB under its own peak, still pitched, no new syllable), and `take` fades 20 ms there when the
+piece is a bar or less. A consonant closing that word is lost. On dense song 100 the clean starts are the limit, not the
+ends: 7 syllable starts within 0.12 beat of a beat; pieces of a bar: 1 with gap ends, 3 with falls.
+
+**The s-sound hold** (`voice_chain.held_s`, run by `engineer.improve`) also reads a singer's track that writes no strip,
+through the chain the renderer gives it (the style's finish, else the role's usual one, its de-esser dropped because
+`take` has tamed the s sounds). On made audio that chain's compression raised the s sounds 5.7 dB against the vowels;
+held, about 0. A strip is written only where the rise passes 5 dB. Not re-measured on a song.
+
 **Five released remixes** (the lead ran it on the lead's own machine, split by our splitter): lines 0.24 to 0.89 over the
 rest, stretches' middle 0.43 to 0.63; s sounds up to 7 dB over the song's and to +1.1 against the vowels; no dead edge.
 The limits above come from these: few files, one splitter, limits and not laws.
@@ -299,6 +325,11 @@ one line of s sounds up 6.5 dB (a remark). Craft's own 99 was not there yet.
 **Lines outside this part's files:** `agent.py` (the agent builder's wrappers on train 2) calls `voice_plan.tool` and
 `voice_loops.tool`; `render.py` passes the remix's
 tempo to `voice.chop`, so that a chop's beats are the remix's and loops stay on the grid.
+
+**Song 100, house, the style's own run** (2 January 2027; measured, not heard): 36 lines, words over the rest 0.82 (the
+song 0.75), s sounds -1.9 dB against the song's, no fault or remark. The one weak section is the sung drop, bars 49 to 65:
+0.63 (the song 0.68), lowest line 0.57; the drop's piano chord body, written 9 dB up, is 71 to 75 % of what covers him
+(800 Hz to 2 kHz). The laid words sit where `take` puts them: 10 takes, 0.00 ms, no sample differs.
 
 ## What phrase fitting can and cannot do
 Song 100 (dense singing, no word timings), the plan over the whole song at each speed (speed = (remix bpm / song bpm) /

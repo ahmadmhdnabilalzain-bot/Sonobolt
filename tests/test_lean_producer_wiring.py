@@ -84,8 +84,8 @@ def test_a_tool_takes_all_its_neighbour_takes(name):
 
 def test_bass_line_true_is_played_and_kept_in_the_best_score(folder, tmp_path):
     """The run plays it, and best_score.json (which the delivery renders as it stands) holds the written tracks."""
-    wish = score(bass_line=True)                                                   # with the singer: a score without is refused
-    wish["tracks"].append({"name": "voice", "part": "voice", "play": [{"take": [1, 9], "at": 1}]})
+    wish = score(bass_line=True)
+    wish["tracks"].append({"name": "voice", "part": "voice", "play": [{"take": [1, 11], "at": 1}, {"take": [1, 7], "at": 11}]})   # the song sings
     answer = json.dumps({"score": wish, "decisions": [{"what": "four on the floor", "because": "energy", "entries": []}],
                          "needs": [], "content": True})
     said = []

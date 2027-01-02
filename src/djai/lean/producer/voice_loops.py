@@ -261,6 +261,59 @@ def pieces(song, line: dict, n: int = 3, material=None) -> list[dict]:
     return out
 
 
+DRUMS = ("ok", "not read", "unsure", "fault")          # ``take_clean``'s verdicts, best first
+STARTS = ("silent", "faded", "through")
+ENDS = ("gap", "fall", "between", "through")
+
+
+def _cuts(song, a: float, b: float) -> dict:
+    """How the voice lies at the two cuts of song bars ``a`` to ``b``. ``start``: "silent", else "faded" where a syllable
+    begins within ``ON_BEAT`` after the cut (``fade``: those beats, over which the vowel before comes in and is hidden),
+    else "through". ``end``: "gap", a vowel's "fall", "between" (sound on one side only), else "through"."""
+    lo, hi = song.at(a), song.at(b)
+    beat = 60.0 * voice.RATE / song.bpm
+    quiet = voice.quiet_of(song, "voice")
+    onsets = voice._kept(song, "voice")[2]
+    start, fade = "silent", 0.0
+    if not voice._quiet(song, lo - voice._s(0.01), lo + voice._s(0.005)):
+        first = next((o for o in onsets if lo - voice._s(0.005) <= o <= lo + ON_BEAT * beat), None)
+        start, fade = ("through", 0.0) if first is None else ("faded", round(max(float(first - lo), 0.0) / beat, 3))
+    if voice._quiet(song, hi - voice._s(0.03), hi):
+        end = "gap"
+    elif voice._falls(song, int(round(hi))):
+        end = "fall"
+    else:
+        end = "through" if voice.through_singing(quiet, int(round(hi))) else "between"
+    return {"start": start, "end": end, "fade": [fade, 0.0]}
+
+
+def hook_order(material, places: list | None = None) -> list[dict]:
+    """Every piece of the hook, each place whole and bar by bar, cleanest first: what a picker tries in this order until
+    one serves, never only the first. ``places``: ``(from, to)`` song bars; left out, ``material.hook_places("chop")``.
+    ``{"from", "to", "whole", "on_beat", "start", "end", "fade", "drums", "drums_share"}``; ``fade`` is the take's own
+    ``[in, out]`` in beats. Ordered by: the song's old drums left in it (``take_clean``, through the hook's high-pass),
+    on the beat, the start's cut, the end's, the drums' share, whole before single bars, the earlier. Bars where nothing
+    is sung are left out."""
+    from . import take_clean
+
+    song = material.song
+    quiet = voice.quiet_of(song, "voice")
+    out, seen = [], set()
+    for a, b in places if places is not None else material.hook_places("chop"):
+        a, b = round(float(a), 3), round(float(b), 3)
+        singles = [(round(a + k, 3), round(a + k + 1, 3)) for k in range(int(b - a + 1e-6))] if b - a > 1 else []
+        for x, y, whole in [(a, b, True), *((x, y, False) for x, y in singles)]:
+            span = slice(int(song.at(x)) // voice._s(0.01), int(song.at(y)) // voice._s(0.01))
+            if (x, y) in seen or y > song.bars + 1 + 1e-6 or quiet[span].all():
+                continue
+            seen.add((x, y))
+            old = take_clean.take_drums(material, "voice", x, y, take_clean.HOOK_CUT)
+            out.append({"from": x, "to": y, "whole": whole, "on_beat": on_beat(song, x, y), **_cuts(song, x, y),
+                        "drums": old["state"], "drums_share": max(old.get("share") or 0.0, old.get("quiet_share") or 0.0)})
+    return sorted(out, key=lambda p: (DRUMS.index(p["drums"]), not p["on_beat"], STARTS.index(p["start"]), ENDS.index(p["end"]),
+                                      p["drums_share"], not p["whole"], p["from"]))
+
+
 def _chop(song, bar: float, beats: float) -> dict:
     """The score's chop of the voice from song bar ``bar``, its note read off the cut."""
     a = int(round(song.at(bar)))

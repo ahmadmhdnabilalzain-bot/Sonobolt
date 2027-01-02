@@ -15,8 +15,8 @@ and `render_demo.py` (a plain hand-written remix of any song folder, for measuri
 2. **The desk:** balance, fader and level moves, duck (`curve`, `below`), width, pan, room between the parts, sends, buses
    (the score's, else drums, music and voice; bass and effects go straight on), transitions (`risers`), master (`devices`).
 3. **Kept and side by side:** a made track is kept under a hash of all that went into it (not its level, pan, sends or duck),
-   only its sounding stretches; new ones are made in up to 3 forked processes, as many as fit in memory (`render._side`: two
-   for a four-minute remix, one for five minutes and more). In memory, and on disk outside the checkout
+   only its sounding stretches; new ones are made in up to 3 forked processes, as many as fit in memory (`render._side`:
+   fewer only past some six minutes). In memory, and on disk outside the checkout
    (`DJAI_PRODUCER_CACHE`, else `~/.cache/djai/producer_tracks`, `off` for none, at most 4 GB) when it can be told again:
    a song folder and this code's own instruments, with a fingerprint of every file that makes sound.
 
@@ -93,6 +93,11 @@ keyed track's balance is read without the keyed device, or giving way would lift
 - A track's `send_width` ({"room"|"hall"|"echo": 0 to 1.5}) sets the side against the middle of what its send brings back;
   1 or left out is as the device makes it. `render(..., parts=True)` also gives `Rendered.returns` and `Rendered.buses`, as
   they go into the mix before section levels and master; together they are `Rendered.into`. Without it both are None.
+- `render(..., tracks_only=True)`: `.tracks`, `.at` and what the desk set for each track, with no bus, return or master run
+  (an audition on song 99: 0.5 s instead of 81 to 89 s, the track the same bytes). `render(..., finished=(mix, report))`:
+  the same for a caller that has the whole remix's file and report, which come back with the tracks.
+- The kept tracks are named by every file that can make sound; the checks, the gate, `voice_out`, `agent` and `__main__`
+  are left out, so editing them keeps the cache. `voice.take` keeps the takes it has made with the song.
 - For the delivery (the ears builder): `render_versions.stem(score, material, "voice" | "instrumental", full=None)` gives a
   `Rendered` at the levels of the whole mix (same balance, ducks, section levels and gain; no glue or clipper of its own).
   `render_versions.extended(score)` and `radio(score)` are there to take or leave. The renderer writes no files itself.
@@ -165,6 +170,13 @@ each stage in a process of its own, summed PSS of its tree sampled, 4 cores, 15 
 | `checks.check` | over 10 GB, 9+ with tracks summed one at a time | | the checks builder's; 8.4 GB, 11 min, with no dry copies kept |
 | gate | 1.9 GB | 0.4 | |
 | delivery | 4.8 GB | 5.1 | stopped at its own rule: Surge XT is not on this machine |
+
+## After that table (2 January)
+- **folder**: 5.63 GB, the same files byte for byte (`one_tempo.polish`, `hit_damage`, `one_tempo._rises`,
+  `bar_mend` letting lost maps go). These are the DJ's deck builder's files.
+- **draft**: 416 s (from 38 min), with auditions heard tracks-only (craft's `06fefa6d`); the same score on two runs.
+- **render**: 521 s at 4.18 GB with three track builders, on the same 99-track score, cold.
+- `checks.check`, engineer, delivery: their owners' work; not measured again here.
 
 ## Not done, on purpose
 - The yardstick's `onset_ms` (start a slow-to-strike sound early) is not applied: a hit stays on its sample. `nudge_ms` does it

@@ -306,14 +306,21 @@ def _sure(material) -> bool:
     return (getattr(material, "figure", None) or {}).get("state") == "sure"
 
 
+def heard_many(score: dict, tracks: list, material, drop: dict) -> dict:
+    """``{track name: its audio before the buses}`` over the drop's bars, with only ``tracks`` playing, in one render: a
+    track's own audio does not depend on the others beside it (but for a duck or a key it names). Nothing is mastered
+    (the renderer's search for loudness is most of its time and changes no track) and nothing is sent to the returns."""
+    from .render import render          # the renderer imports much; only a trial needs it here
+
+    alone = {k: v for k, v in score.items() if k not in ("tracks", "buses", "fx", "master")} | {"tracks": [t | {"sends": {}} for t in tracks]}
+    got = render(alone, material, (drop["from"], drop["to"]), tracks_only=True)       # no bus, return or master is run
+    return {t["name"]: got.tracks[t["name"]][got.at(drop["from"]):got.at(drop["to"])] for t in tracks}
+
+
 def _play_alone(score: dict, track: dict, material, drop: dict) -> np.ndarray:
     """What ``track`` alone sounds like in this drop: rendered without everything else."""
-    from .render import render          # the renderer imports much; only a doubling needs it here
-
-    alone = {k: v for k, v in score.items() if k not in ("tracks", "buses", "fx", "master")} | {"tracks": [
-        {k: v for k, v in track.items() if k != "duck"}]}                                  # no kick there to duck under
-    got = render(alone, material, (drop["from"], drop["to"]))
-    return got.tracks[track["name"]][got.at(drop["from"]):got.at(drop["to"])]
+    one = {k: v for k, v in track.items() if k != "duck"}                             # no kick there to duck under
+    return heard_many(score, [one], material, drop)[track["name"]]
 
 
 def lead_level(score: dict, parts: dict, rate: int, drop: dict, material=None, *, play_alone=None) -> dict:

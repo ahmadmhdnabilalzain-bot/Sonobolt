@@ -41,30 +41,44 @@ that keeps a part to the holes in the singing) must look at `not_read` first, or
 
 ## Old drums in a take
 
-The separator leaves some of the song's drums in the parts, mostly in the instrument parts. `material.take_drums(part, a, b, highpass=None)`
-reads a take the way the check does (`checks._leak`, graded by the check's own `old_drums` and `old_drums_quiet` rows) and gives `state`
-("ok", "unsure", "fault", "not read"), `share`, `under_db`, `hits_per_bar`. `material.clean_take(part, a, b, highpass=None)` gives the bars
-to take instead: the take itself, or a place whole bars away with the same notes that reads "ok", or None. `text()` marks the loops and
-bars it offers that hold drums.
+The separator leaves some of the song's drums in the parts, mostly in the instrument parts. `take_clean.judge(material, part, start, end,
+filters, played, bpm)` is the one verdict: the take at the song's own tempo, through its track's `eq`/`tilt`, refused by what can be heard
+(`checks.old_heard`), with flams counted against the new hits named in `played`. A take with under 8 drum hits is judged by its share
+instead: under 7 hits the reading's phase test cannot be passed, and laying copies of a take end to end to get there faked significance.
+`take_drums` is `judge` with only a high-pass. `clean_take` names a clean place whole bars away with the same notes (chroma 0.7), or None.
+`voice_take` is the singer's order: as recorded, else high-passed (120/180 Hz), else another return, else left out. Readings are kept in the
+song folder (`takes.json`), keyed by the part files, grid, tempo and the reader's source.
 
-- **High-pass.** Give the high-pass of the take's track and it is read through it. Without one it is read raw and at 170 Hz and the worse
-  counts: the reading is 0 % when under 60 % of the hits agree, and one take of song 100 read 0 % raw (57 % agree) and 5.4 % at 170 Hz (61 %).
-  What is left is often the old kick: song 99's bars 44.5 to 76.45 read 4 to 15 % raw and under 1 % at 170 Hz.
-- **Stricter than the check.** `under_db` is against the take alone; on song 66 the check put the same drums 5 to 22 dB further under in the
-  remix. A take near the line may pass the check once placed.
-- **The check is blind to a stretched take.** Song 99's hook bars 46 to 50: 17.6 % raw, 1.3 % at 126 BPM, 0.0 % at 128 BPM, the drums
-  stretched alike. Rows that read "ok" at another tempo than the song's say nothing; the material reads at the song's own tempo.
-- A drum hit the separator took wholly out of the drum part cannot be found by either.
+- **Stricter than a remix.** A take is read alone: nothing else hides anything. It can refuse a plain vocal take that in a remix only draws a remark.
+- A stretched take reads clean by the waveform method with the drums still in it (17.6 % at 124 BPM, 0.0 % at 128): read at the song's tempo.
+- A drum hit the separator took wholly out of the drum part cannot be found. On song 99 bar 20 a "55 %" of the old share reading was an artefact
+  of a near-silent drum stem: the stems showed sung syllables only.
 
-**One verdict:** `take_clean.judge(material, part, start, end, filters, played, bpm)` is what everything else should call: own tempo, the
-track's `eq`/`tilt`, flams against the new hits named in `played` (song bars), graded with the limits of the check's three rows.
-`take_drums` is `judge` with only a high-pass.
+## The sung line an instrument may play
 
-**Measured whole (2 songs, nobody has heard them).** craft's draft with style-club's forms and this material, club "built drops" at the
-song's tempo, the real mix: old_drums, old_drums_quiet and flam are ok on songs 66 and 99, and all 4 drops of each still carry the recorded
-hook in every bar (99's above 250 Hz). Outside the drops the recording is left out in 10 stretches on 66 and 1 on 99. Other rows at fault:
-66 voice_present, lead_share, tone, gaps, builds; 99 gaps (only the drum, hook and gap rows were run on 99: the full set ran out of the
-machine's 15 GB). Where a form says to play something on a recorded instrument instead, the draft writes nothing.
+`material.tunes["sung"].sure` scores WHICH passage is the hook, not its notes. `tunes.sure_line(tune)` gives the line that may be played, or None
+(then loop the singer). It holds only where 90 % of its notes come back (50 cents, within an eighth) in returns it was not made from, and it has
+its beginning, highest note and end: first one telling's surely read notes (`whole`), else the pitch most returns sing at each place
+(`majority`), else the notes every return keeps, held to the next (`skeleton`, 6+ notes).
+
+- A note is surely read where a second, harmonic-sum reading hears the same pitch in 80 % of its frames, it lasts 0.12 s and is not over 6 dB
+  under the loud notes. On made singing with known notes: about 80 % of notes kept, 97 % of them right. Made singing is not a singer.
+- **Measured on the six songs:** open only on 41 (majority, 16 notes, 93 %). 95, 99, 100, 123 reach 82 to 90 %, 66 is sung once.
+- No instrument of any of these recordings doubles the singer (best match about what shuffled lines reach), so that test says nothing.
+
+## What "the hook" means
+
+`material.hooks` shows both: by the words (the line sung most) and by the melody (the passage the tune reading picks). They differ on songs 41,
+99 and 100, agree on 123 and 66; on 95 no line repeats. `material.hook_places("chop" | "instrument")` is the one list everything reads: what is
+chopped or looped comes from the most sung line (the melody where none repeats), what an instrument plays from the melody (the lead's rule).
+
+One case goes another way (`hooks["sound"]`): where a most sung line was read, a two-bar passage sung at least four times, and more often than
+that line, whose own words were mostly not read, or which comes at least three times as often as the line. At least four of its returns must also be witnessed as sung (the lead's rule, against a leak
+of another instrument into the voice stem): 60 % of the passage voiced, its level within 12 dB of the song's middle sung level. That is then what is chopped, and what an instrument plays where the melody is sung only once. Passages are compared by their
+pitches a sixteenth, half of the sung sixteenths alike. Measured: 66 gives bars 83, 91, 99, 106, 113, 115, 117, 119 (the lead's ears named 83, 91
+and 99). The count is loose (without words, 41, 95, 99, 100 and 123 each show a passage returning 10 to 14 times), which is why it needs a
+read line to beat. With words: 100 passes (14 returns against 2, all 14 witnessed, words read in 13), 99 stays on its line (10 against 8).
+A leak as loud as the singing and as clearly pitched would still pass.
 
 ## Decisions taken
 - Voice pitch: pYIN at 20-cent states (its default 10 cents needs about 28 s a minute of audio), then each frame refined on the YIN difference function.

@@ -374,14 +374,18 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("stage")                     # one heavy stage of a make, in a process of its own (``agent._spawn``)
     p.add_argument("request", type=Path)
     p.add_argument("response", type=Path)
+    if ready := brief.optional("ready"):            # the ears' check before a paid run (``ready FOLDER --out OUT``)
+        ready.parser(sub)
     args = ap.parse_args(argv)
+    if args.what == "ready":
+        return ready.run(args)
     if args.what == "check":
         return _check(args)
     if args.what == "stage":
         agent.run_stage(args.request, args.response)
         return 0
     try:
-        if args.what == "make" and (gone := missing(args.folder, args.out, args.style, args.hear)):
+        if args.what == "make" and (gone := ready.stops(args) if ready else missing(args.folder, args.out, args.style, args.hear)):
             sys.stderr.write("".join(f"producer: missing: {line}\n" for line in gone) + "producer: nothing was asked or paid.\n")
             return 2
         _outside_the_checkout(args.out)
@@ -415,6 +419,9 @@ def main(argv: list[str] | None = None) -> int:
           + (f"The best score is turn {made['best']}: {args.out / 'best_score.json'}" if made["best"] else "No score was played."))
     if got := made.get("delivery"):
         print(f"delivery: {got.get('folder')}" if got.get("ok") else f"delivery not made: {'; '.join(map(str, got.get('why') or []))}")
+        if str(got.get("extended") or "").startswith("failed"):
+            print(f"The long version could not be made: {got['extended'][8:]} The remix is delivered and complete; tell him the long "
+                  "version will not come.")
     if left := made.get("left_out"):
         print("left out so that it passes: " + "; ".join(f"{x['track']}, bars {x['from']:g} to {x['to']:g} ({x['why']})" for x in left))
     if cure := made.get("cured"):

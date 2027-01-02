@@ -94,4 +94,11 @@ His finish line is met on all three. He lays a 2 dB clip of his own on the drum 
 | the log drum's level | set section by section from the low end between the kicks, as the studio's own bass is | `bass_line.levelled` |
 | which form, which variant | the style tool picks both for the song | `draft.py`, `styles.py` (other builders) |
 | the drum bus cure | `[drum_bus]` | `amapiano.toml` |
+| the low end in a long intro | in a mix-in of 16 bars or more the log drum comes in at bar 9, thin and soft | `draft.py` |
+| the kick's peaks | `devices_presets.SOFT_KICK_CLIP` on the kick track alone | `draft.py`, devices |
+| the shaker's level | the level its sound asks for (`-9` for the kit shaker) | `draft.py` |
+
+**The kick clip, on song 99, same file without and with:** drop attack 8.37 -> 7.96 and 10.78 -> 10.24 dB, loudness
+-12.36 -> -10.87 LUFS, limiter 4.16 -> 3.70 dB, room before the kick still passing, `kick_sound` the same line. The second
+fall is 0.54 dB: 0.04 over the line set beforehand, kept by the lead because the attack is still 10.2 dB, twice the floor.
 

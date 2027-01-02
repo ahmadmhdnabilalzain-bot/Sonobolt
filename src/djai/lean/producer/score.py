@@ -121,7 +121,7 @@ FX_SPAN, FX_AT = ("riser", "snare_roll", "downlifter", "silence"), ("impact", "c
 HITS = {"X": 1.0, "x": 0.8, "o": 0.55, "g": 0.3}
 STEPS, BAR_OF = 16, (16, 12, 24, 32)        # characters a pattern bar may have
 CURVES, BELOW = ("pump", "soft", "gate"), (40, 500)
-KEYS = {"the score": "style variant bpm bars key cents sections chords chops tracks buses fx master",
+KEYS = {"the score": "style variant asked bpm bars key cents sections chords chops tracks buses fx master",
         "a section": "name kind from to energy level", "a chop": "part from beats root", "the master": "lufs clip_db", "a bus": "tracks strip level moves",
         "a track": "name sound part role level pan swing groove nudge_ms values sends send_width duck choke strip fx moves play",
         "a duck": "by depth_db beats curve below", "an fx": "kind from to at but level",

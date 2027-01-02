@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import shutil
+import tracemalloc
 
 import numpy as np
 import pytest
+import soxr
+from scipy.signal import butter, sosfiltfilt
 
 from djai.lean import one_tempo as ot
 
@@ -388,3 +391,63 @@ def test_a_beat_the_drums_pulse_on_is_left_as_tracked(per_bar):
     one = _bars_of([(0, "kick", 1.0), *[(i, "snare", 0.8) for i in range(1, per_bar)]], beat, 1)
     x = np.concatenate([one[: int(round(per_bar * beat * RATE))]] * 24)     # ``per_bar`` beats to the bar
     assert ot.dotted_count(x, RATE, beat) is None
+
+
+def test_polish_may_spend_what_it_is_given_and_holds_one_set_of_parts_less():
+    """Seven cuts of a six-minute song are 900 MB a set: the warped set and the unwarped one together filled the memory."""
+    beat0 = int(0.5 * RATE)
+    names = ("mix", "drums", "bass", "vocals", "other", "instrumental", "beat_bass")
+
+    def run(**how):
+        tracemalloc.start()
+        done = {n: drifting(12.0) for n in names}
+        stem = done["mix"].nbytes
+        tracemalloc.reset_peak()
+        moved, info = ot.polish(done, RATE, 120.0, beat0, **how)
+        peak = tracemalloc.get_traced_memory()[1]
+        tracemalloc.stop()
+        return done, moved, info, peak, stem
+
+    whole, kept, info, usual, stem = run()
+    left, spent, told, least, _ = run(spend=True)
+    assert info["applied"] and told == info and list(spent) == list(names)
+    assert all(np.array_equal(spent[n], kept[n]) for n in names)
+    assert not left and set(whole) == set(names)
+    assert usual - least > 3 * stem
+    given = [drifting(12.0) for _ in names]
+    readings = ot.polish(dict(zip(names, given)), RATE, 120.0, beat0, readings_only=True)
+    assert readings[1] == info and readings[0]["mix"] is given[0]
+
+
+def test_reading_at_new_places_is_the_same_as_resampling_the_whole_at_once():
+    x = np.random.default_rng(3).standard_normal((RATE * 3, 2)).astype(np.float32) * 0.2
+    pos = np.arange(len(x)) * 1.0003
+    up = soxr.resample(x, RATE, RATE * ot.OVERSAMPLE, quality="VHQ")
+    up = np.concatenate((np.zeros((2, 2), np.float32), up, np.zeros((4, 2), np.float32)))
+    p = pos * ot.OVERSAMPLE + 2
+    i = np.clip(np.floor(p).astype(np.int64), 1, len(up) - 3)
+    f = (p - i).astype(np.float32)[:, None]
+    y0, y1, y2, y3 = up[i - 1], up[i], up[i + 1], up[i + 2]
+    c1, c2, c3 = 0.5 * (y2 - y0), y0 - 2.5 * y1 + 2 * y2 - 0.5 * y3, 0.5 * (y3 - y0) + 1.5 * (y1 - y2)
+    want = (((c3 * f + c2) * f + c1) * f + y1) * ((p >= 2) & (p < len(up) - 4))[:, None]
+    got = ot.read_at(x, pos, RATE)
+    assert got.dtype == np.float32 and np.array_equal(got, want.astype(np.float32))
+
+
+def test_the_drum_rises_are_the_same_read_with_two_long_arrays_not_four():
+    mono = drifting(3.0).mean(axis=1).astype(np.float64)
+    hop, win = 44, 132
+    for (low, high), got in zip(((35, 150), (150, 2500), (2500, min(12000, 0.45 * RATE))), ot._rises(mono, RATE)):
+        band = sosfiltfilt(butter(2, (low, high), "bandpass", fs=RATE, output="sos"), mono)
+        power = np.concatenate(([0.0], np.cumsum(band * band)))
+        starts = np.arange(0, len(mono) - win, hop)
+        env = np.sqrt(np.maximum(power[starts + win] - power[starts], 0) / win)
+        level = 20 * np.log10(env + 10 ** (-45 / 20) * np.percentile(env, 95) + 1e-12)
+        rise = np.zeros_like(level)
+        rise[3:] = level[3:] - level[:-3]
+        assert np.array_equal(got, np.clip(rise, 0, 18))
+    tracemalloc.start()
+    ot._rises(mono, RATE)
+    peak = tracemalloc.get_traced_memory()[1]
+    tracemalloc.stop()
+    assert peak < 4.5 * mono.nbytes                 # 4.1 measured; with the sums of their own, 5.1
