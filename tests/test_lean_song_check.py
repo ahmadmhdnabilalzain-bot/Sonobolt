@@ -962,18 +962,24 @@ def _with_the_recording(tmp_path):
     return report
 
 
+def _uneven_found(verdict="ok", off=(), unknown=(), uneven=(), worst=4.0, judged=8):
+    return {"verdict": verdict, "off": list(off), "unknown": [{"bar": b, "song_bar": b, "hits": 1} for b in unknown], "uneven": list(uneven),
+            "worst_ms": worst, "judged": judged}
+
+
 @pytest.mark.parametrize("found, state, words", [
-    ({"verdict": "fault", "off": [{"bar": 12, "song_bar": 12, "ms": 40.0}], "unknown": [], "worst_ms": 40.0, "judged": 8}, "fault", "bar 12 (song bar 12) by 40 ms"),
-    ({"verdict": "ok", "off": [], "unknown": [], "worst_ms": 4.0, "judged": 8}, "ok", "8 bars read, the most 4 ms"),
-    ({"verdict": "ok", "off": [], "unknown": [{"bar": 13, "song_bar": 13, "hits": 1}], "worst_ms": 4.0, "judged": 7}, "unsure", "not known in bar 13 (1 hits)"),
-    ({"verdict": "not known", "off": [], "unknown": [], "worst_ms": 0.0, "judged": 0}, "unsure", "not known"),
+    (_uneven_found("fault", off=[{"bar": 12, "song_bar": 12, "ms": 40.0, "around": [11, 13]}], worst=40.0), "fault", "bar 12 (song bar 12) by 40 ms, around it bars 11, 13"),
+    (_uneven_found(), "ok", "8 of 8 bars judged, the most 4 ms"),
+    (_uneven_found(unknown=[13], uneven=[14], judged=6), "ok", "6 of 8 bars judged, the most 4 ms; not known: the recording itself is not even in bars 14; under 3 struck beats in bars 13"),
+    (_uneven_found(uneven=[10, 11, 12, 13], judged=4), "unsure", "4 of 8 bars judged"),
+    (_uneven_found("not known", uneven=[9, 10, 11, 12, 13, 14, 15, 16], judged=0), "unsure", "0 of 8 bars judged"),
 ])
 def test_unevenness_we_made_is_its_own_line(tmp_path, monkeypatch, found, state, words):
     seen = []
     monkeypatch.setattr(sheets.uneven, "read", lambda source, drums, file, rate, places: seen.extend(places) or found)
     line = _named(sheets.of_build(_with_the_recording(tmp_path)).lines)["uneven_by_us"]
     assert line.state == state and words in line.says, line
-    assert line.bars == ((12,) if state == "fault" else (13,) if found["unknown"] else ())
+    assert line.bars == ((12,) if state == "fault" else ())
     number, song_bar, rec, out = seen[0]                                       # the intro is bars 1 to 8: the song from bar 9
     assert (number, song_bar, list(rec), list(out)) == (9, 8, [16.0, 16.5, 17.0, 17.5], [16.0, 16.5, 17.0, 17.5]) and len(seen) == 8
 

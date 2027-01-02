@@ -37,17 +37,40 @@ def test_hits_left_where_they_were_are_even():
     assert (found["verdict"], found["off"], found["unknown"]) == ("ok", [], []) and found["worst_ms"] < 3
 
 
-@pytest.mark.parametrize("beats, seconds", [((1, 2), 0.04), ((0, 1, 2, 3), 0.1), ((3,), -0.03)])
-def test_hits_we_moved_are_a_fault_with_the_bar(beats, seconds):
+@pytest.mark.parametrize("beats, seconds, least", [((1, 2), 0.04, 25), ((3,), -0.03, 18), ((0, 1, 2, 3), 0.1, 60)])
+def test_hits_we_moved_are_one_fault_with_the_bar(beats, seconds, least):
     found = read(BASE, moved(GRID, 5, beats, seconds))
     assert found["verdict"] == "fault" and [row["bar"] for row in found["off"]] == [14], found
-    assert abs(found["worst_ms"] - 1000 * abs(seconds)) < 8
+    assert found["worst_ms"] > least and set(found["off"][0]["around"]) <= set(range(9, 21)) - {14}, found
 
 
-def test_a_loose_player_made_straighter_or_left_as_played_is_no_fault():
+def test_a_step_handed_back_over_five_bars_is_found_by_the_long_window(monkeypatch):
+    rec, file = BASE.copy(), GRID.copy()
+    rec[8:] += 0.12                                                   # the recording steps at a bar line
+    file[3:8] -= np.linspace(0.0, 0.12, 20).reshape(5, 4)             # and the map hands it back over the five bars before
+    found = read(rec, file)
+    assert found["verdict"] == "fault" and all(12 <= row["bar"] <= 17 for row in found["off"]), found
+    monkeypatch.setattr(uneven, "WINDOWS", (3,))                      # inside three bars a ramp is only another tempo
+    assert read(rec, file)["worst_ms"] < found["worst_ms"]
+
+
+def test_a_slow_honest_drift_that_the_map_straightens_is_no_fault():
+    n = np.arange(BASE.size).reshape(BASE.shape)
+    found = read(BASE + 0.0002 * n**2, GRID)
+    assert (found["verdict"], found["off"]) == ("ok", []), found
+
+
+@pytest.mark.parametrize("by, verdict", [(0.025, "not known"), (0.002, "ok")])
+def test_a_players_loose_line_carried_through_is_no_fault(by, verdict):
+    loose = np.random.default_rng(3).uniform(-by, by, BASE.shape)
+    found = read(BASE + loose, GRID + loose)
+    assert (found["verdict"], found["off"]) == (verdict, []), found
+    assert bool(found["uneven"]) == (verdict == "not known")
+
+
+def test_a_loose_player_made_straighter_is_no_fault():
     loose = np.random.default_rng(3).uniform(-0.025, 0.025, BASE.shape)
-    assert read(BASE + loose, GRID)["verdict"] == "ok"
-    assert read(BASE + loose, GRID + loose)["verdict"] == "ok"
+    assert read(BASE + loose, GRID)["off"] == []
 
 
 def test_a_move_over_a_silent_beat_is_no_fault_and_a_bar_with_too_few_hits_is_not_known():

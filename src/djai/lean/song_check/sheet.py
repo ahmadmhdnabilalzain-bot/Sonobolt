@@ -99,7 +99,7 @@ class Sheet:
 Track = Callable[[str], tuple]
 # What a line that passes still cannot see: he asked for it, so that three passes are not one mistake counted three times
 BLIND = {"phase_laid": "a word or a note left out or heard twice between two sounds", "count_place": "chords and bass that are pushed off the beat on purpose all through", "lines_on_beat": "a singer who starts late or early on purpose", "one_tempo": "one bar that is off, for it reads many together, and a count half a beat off", "bars_on": "a song shifted as a whole", "grid_offset": "which hit is the 1", "beat_one": "a strong off-beat looks like a shifted beat",
-         "song_beat_one": "half a beat", "slip": "a slip in the first 24 bars, and one that creeps in", "uneven_by_us": "what is moved between the struck beats, and all bars moved alike", "half_beat": "a count half a beat out that only one of the tracker and the chords hears", "first_beat": "whether that hit is the 1", "switch_on_bar": "a 1 that is wrong in intro and song alike", "intro_vocal": "it was read on the separated voice, before the finish",
+         "song_beat_one": "half a beat", "slip": "a slip in the first 24 bars, and one that creeps in", "uneven_by_us": "bars without struck hits, and a bend slower than 8 bars (the drift line's)", "half_beat": "a count half a beat out that only one of the tracker and the chords hears", "first_beat": "whether that hit is the 1", "switch_on_bar": "a 1 that is wrong in intro and song alike", "intro_vocal": "it was read on the separated voice, before the finish",
          "clicks": "a click under a drum hit", "kicks": "the intro, and the tone of a kick", "intro_crop": "it only suspects: an even fade looks the same", "mix_out": "an instrument in the middle of its line",
          "loudness": "how it sounds", "count": "which count the singer and the dancers feel", "tempo_tag": "a bar in the middle that is off", "plain_grid": "a song that lags as a whole", "source_bars": "a skip in a bar that repeats the one before"}
 ON_STEMS = {"song_drift", "intro_vocal", "lyric_before_entry", "instrumental_start"}      # read on the separated parts while building
@@ -843,7 +843,8 @@ def _slip(mono: np.ndarray, rate: int, grid: tempo_grid.TempoGrid, count: int) -
 
 def _uneven(report: dict, mono: np.ndarray, rate: int, grid: tempo_grid.TempoGrid, count: int) -> Line:
     """Whether the build made the song's own drums less even than they were played (``uneven.read``), from bar 9 on."""
-    head, how = "every bar", f"{ON_FILE}: the recording's own drum hits in the recording and in the finished file; the build's map of bar lines says where to look"
+    head, how = "every bar", (f"{ON_FILE}: the recording's own drum hits in the recording and in the finished file, each off its own straight line over {' and '.join(map(str, uneven.WINDOWS))} bars; "
+                               "the build's map of bar lines says where to look")
     origin, clock = report.get("origin") or {}, (report.get("one_tempo") or {}).get("source_map") or []
     if not (origin.get("source") and origin.get("drums") and len(clock) > 1):
         return Line(head, "uneven_by_us", MISSING, "the recording, its drums part or the build's time map was not at hand", "not read")
@@ -857,15 +858,15 @@ def _uneven(report: dict, mono: np.ndarray, rate: int, grid: tempo_grid.TempoGri
         places.append((bar + 1, of_song, np.array(rec), np.array([grid.time_of(bar + j / BEATS) for j in range(BEATS)])))
     source, drums = (audio_io.load(origin[k]).mean(axis=1) for k in ("source", "drums"))
     found = uneven.read(source, drums, mono, rate, places)
-    thin = ", ".join(f"bar {u['bar']} ({u['hits']} hits)" for u in found["unknown"])
-    rest = f"; not known in {thin}" if thin else ""
+    judged, read = found["judged"], len(places)
+    rest = [f"{words} {bar_mend.bar_names(bars)}" for words, bars in (
+        ("the recording itself is not even in", found["uneven"]), (f"under {uneven.STRUCK} struck beats in", [u["bar"] for u in found["unknown"]])) if bars]
+    told = f"{judged} of {read} bars judged, the most {found['worst_ms']:.0f} ms" + (f"; not known: {'; '.join(rest)}" if rest else "")
     if found["verdict"] == "fault":
-        says = "we made it less even than it was played: " + ", ".join(f"bar {r['bar']} (song bar {r['song_bar']}) by {r['ms']:.0f} ms" for r in found["off"]) + " at a struck beat"
-        return Line(head, "uneven_by_us", FAULT, says + rest, how, found["worst_ms"], None, tuple(r["bar"] for r in found["off"]))
-    if found["verdict"] != "ok":
-        return Line(head, "uneven_by_us", UNSURE, "not known: no bar had three struck beats", how)
-    says = f"no struck beat is less even than it was played by more than {100 * uneven.OVER:g} % of a beat: {found['judged']} bars read, the most {found['worst_ms']:.0f} ms"
-    return Line(head, "uneven_by_us", UNSURE if thin else OK, says + rest, how, found["worst_ms"], None, tuple(u["bar"] for u in found["unknown"]))
+        says = "; ".join(f"bar {r['bar']} (song bar {r['song_bar']}) by {r['ms']:.0f} ms" + (f", around it {bar_mend.bar_names(r['around'])}" if r["around"] else "") for r in found["off"])
+        return Line(head, "uneven_by_us", FAULT, f"we made it less even than it was played: {says}. {told}", how, found["worst_ms"], None, tuple(r["bar"] for r in found["off"]))
+    state = OK if judged >= slip_profile.SPEAKING * read and judged else UNSURE
+    return Line(head, "uneven_by_us", state, f"no bar we made less even than it was played: {told}", how, found["worst_ms"], None)
 
 
 def _one_run(line: Line, segments: list) -> Line:

@@ -1,18 +1,25 @@
 """Unevenness that we made: the recording's own drum hits, in the recording and in the finished file (DJAI-662).
 
 It judges what the build did and never the player. A remake that hands a timing step over earlier beats can move the
-struck kicks of one bar, and a bar too thin for the other readings then passes unread.
+struck kicks of a bar, and a bar too thin for the other readings then passes unread.
 
-Rule, written before any real song was read:
+Rule, written before the real songs were read with it:
 
 * A struck beat: the drums part of the recording has a hit within ``NEAR`` of a beat of where the build's map puts that
   beat. The hit is then looked for in the finished file, up to ``SEARCH_S`` from where an unbent map would leave it, by
   how its rise matches the recording's. (The stored map has bar lines only: what was bent inside a bar shows there.)
-* In the recording a hit stands off its own straight line through the bar and its two neighbours; in the finished file
-  off the grid, less the song's one offset.
-* A fault: at a struck beat the file is less even than the recording by more than ``OVER`` of a beat. A map that makes
-  loose playing straighter is never a fault.
-* A bar with fewer than ``STRUCK`` struck beats is "not known".
+* Windows of ``WINDOWS`` bars that have ``STRUCK`` struck beats each, sliding bar by bar. In each, one straight line
+  through the recording's hits and one through the same hits in the file: the same yardstick on both sides.
+* Only where the recording is even there (its worst hit within ``EVEN_S`` of its line) is anything said. A fault: the
+  file's worst hit lies more than ``OVER`` of a beat further from its line than the recording's does.
+* One fault a place: differing bars nearer to each other than the long window are one place, with its largest
+  difference. Named is the bar where what we did (file time less recording time) changes most from the bar before; the
+  other differing bars are "around" it. A long window's line tilts, so its largest difference can stand at its far end,
+  where nothing was moved.
+* A bar in no even window, and a bar with fewer than ``STRUCK`` struck beats, is "not known", never a fault.
+
+``EVEN_S``: two readings of one hit differ by 1 to 2 ms at the median on eight real songs, so the reading's own noise
+is well inside it. Limits: bars without struck hits; a bend slower than the long window (that is the drift line's).
 """
 from __future__ import annotations
 
@@ -23,6 +30,8 @@ from .one_tempo import attacks, onset_envelope
 NEAR = 0.125               # beats from the mapped beat within which a hit is that beat's: nearer to it than to the sixteenth beside
 STRUCK = 3                 # struck beats a bar needs to be judged
 OVER = 0.025               # of a beat: 11.5 ms at 130 BPM
+WINDOWS = (3, 8)           # bars to a straight line: inside three bars a step handed back over five is only another tempo
+EVEN_S = 0.005             # the recording's worst hit this near its line: even there
 SEARCH_S = 0.15
 BEFORE_S, AFTER_S = 0.03, 0.08        # the rise of the recording's hit that is matched
 MATCH = 0.5                           # correlation below which the hit was not found in the file
@@ -46,14 +55,14 @@ def read(source: np.ndarray, drums: np.ndarray, file: np.ndarray, rate: int, pla
     """``source``, ``drums`` (the recording's drums part) and ``file``: mono at ``rate``. ``places``: consecutive bars of
     the song as ``(bar of the file from 1, bar of the song from 0, recording seconds of its four beats, file seconds)``.
 
-    ``{"verdict": "fault" | "ok" | "not known", "off": [{"bar", "song_bar", "ms"}], "unknown": [{"bar", "song_bar",
-    "hits"}], "worst_ms", "judged"}``."""
+    ``{"verdict": "fault" | "ok" | "not known", "off": [{"bar", "song_bar", "ms", "around"}], "unknown": [{"bar",
+    "song_bar", "hits"}], "uneven": [bars where the recording itself is not even], "worst_ms", "judged"}``."""
     times, strengths = attacks(drums, rate)
     theirs, ours = onset_envelope(source, rate), onset_envelope(file, rate)
     usual = float(np.median(strengths)) if len(strengths) else 0.0
     times = times[strengths >= FAINT * usual]
-    bars = []                    # per bar: [(beat number, recording second, file second of the hit, file second of the beat)]
-    for k, (_, _, rec, out) in enumerate(places):
+    bars = []                    # per bar: [(beat number, recording second, file second of the hit, beat length in the file)]
+    for k, (_, song_bar, rec, out) in enumerate(places):
         rec, out = np.asarray(rec, float), np.asarray(out, float)
         pace = (out[-1] - out[0]) / (rec[-1] - rec[0])                      # file seconds to a recording second
         beat = float(np.diff(rec).mean())
@@ -66,25 +75,46 @@ def read(source: np.ndarray, drums: np.ndarray, file: np.ndarray, rate: int, pla
                 continue
             at = _found(ours, theirs, hit, out[j] + (hit - rec[j]) * pace)
             if at is not None:
-                here.append((4 * k + j, hit, at, float(out[j]), pace, float(np.diff(out).mean())))
+                here.append((4 * song_bar + j, hit, at, float(np.diff(out).mean())))
         bars.append(here)
-    offs = [at - line for here in bars for _, _, at, line, _, _ in here]
-    offset = float(np.median(offs)) if offs else 0.0
-    off, unknown, worst, judged = [], [], 0.0, 0
-    for k, (number, song_bar, _, _) in enumerate(places):
-        here = bars[k]
-        if len(here) < STRUCK:
-            unknown.append({"bar": number, "song_bar": song_bar + 1, "hits": len(here)})
-            continue
-        judged += 1
-        near = [row for other in bars[max(k - 1, 0):k + 2] for row in other]
-        slope, start = np.polyfit([n for n, *_ in near], [hit for _, hit, *_ in near], 1)
-        over, beat = 0.0, here[0][5]
-        for n, hit, at, line, pace, _ in here:
-            played = abs(hit - (start + slope * n)) * pace
-            over = max(over, abs(at - line - offset) - played)
-        worst = max(worst, over)
-        if over > OVER * beat:
-            off.append({"bar": number, "song_bar": song_bar + 1, "ms": round(1000 * over, 1)})
+    struck = [k for k, here in enumerate(bars) if len(here) >= STRUCK]
+    differs, judged, worst = {}, set(), 0.0          # ``differs``: per bar, the most its hits lie further off in the file
+    for length in WINDOWS:
+        for first in range(len(struck) - length + 1):
+            window = struck[first:first + length]
+            n, rec, at = (np.array([row[i] for k in window for row in bars[k]]) for i in (0, 1, 2))
+            played, made = np.polyfit(n, rec, 1), np.polyfit(n, at, 1)
+            was = np.abs(rec - np.polyval(played, n))
+            if was.max() > EVEN_S:
+                continue
+            judged.update(window)
+            pace = made[0] / played[0]
+            now = np.abs(at - np.polyval(made, n))
+            over = float(now.max() - was.max() * pace)
+            worst = max(worst, over)
+            limit = OVER * bars[window[0]][0][3]
+            if over <= limit:
+                continue
+            owner = np.array([k for k in window for _ in bars[k]])
+            for k in window:
+                most = float((now - was * pace)[owner == k].max())
+                if most > limit:
+                    differs[k] = max(differs.get(k, 0.0), most)
+    groups: list[list[int]] = []
+    for k in sorted(differs):
+        if groups and k - groups[-1][-1] < max(WINDOWS):
+            groups[-1].append(k)
+        else:
+            groups.append([k])
+    pace = float(np.median([np.ptp(out) / np.ptp(rec) for _, _, rec, out in places])) if places else 1.0          # the map's own
+    change = np.r_[np.nan, np.diff([float(np.mean([at - pace * hit for _, hit, at, _ in here])) if here else np.nan for here in bars])]
+    off = []
+    for group in groups:
+        near = [k for k in range(max(group[0] - 1, 0), min(group[-1] + 2, len(bars))) if np.isfinite(change[k])]
+        top = max(near, key=lambda k: round(1000 * abs(change[k]))) if near else group[0]
+        off.append({"bar": places[top][0], "song_bar": places[top][1] + 1, "ms": round(1000 * max(differs[k] for k in group), 1),
+                    "around": [places[k][0] for k in group if k != top]})
+    unknown = [{"bar": places[k][0], "song_bar": places[k][1] + 1, "hits": len(here)} for k, here in enumerate(bars) if len(here) < STRUCK]
     verdict = "fault" if off else "ok" if judged else "not known"
-    return {"verdict": verdict, "off": off, "unknown": unknown, "worst_ms": round(1000 * worst, 1), "judged": judged}
+    return {"verdict": verdict, "off": off, "unknown": unknown, "uneven": [places[k][0] for k in struck if k not in judged],
+            "worst_ms": round(1000 * worst, 1), "judged": len(judged)}
