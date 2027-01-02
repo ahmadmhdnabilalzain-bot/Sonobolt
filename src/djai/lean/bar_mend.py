@@ -121,6 +121,10 @@ def _slides(verdicts: list[dict], beat_s: float) -> list[tuple[slice, int, np.nd
 def bar_shifts(verdicts: list[dict], beat_s: float) -> np.ndarray:
     """Beats each bar sits late (0 where it is not moved). A distance is only known to a whole beat: it is read as the
     one nearest the neighbouring bar, starting from a bar that is right, so a slow drift past half a beat is followed."""
+    return _shifts(verdicts, beat_s)[0]
+
+
+def _shifts(verdicts: list[dict], beat_s: float) -> tuple[np.ndarray, list[int]]:
     n = len(verdicts)
     late = np.zeros(n)
     off = [_to_move(v) for v in verdicts]
@@ -143,10 +147,35 @@ def bar_shifts(verdicts: list[dict], beat_s: float) -> np.ndarray:
         between = [verdicts[i]["state"] for i in range(a + 1, b)]
         if 0 < len(between) <= BRIDGE_BARS and "ok" not in between and abs(late[a] - late[b]) <= BRIDGE_BEATS:
             late[a + 1 : b] = np.interp(np.arange(a + 1, b), (a, b), (late[a], late[b]))
+            off[a + 1 : b] = [True] * len(between)
     for bars, line, slid in _slides(verdicts, beat_s):
         late[bars] = slid
         late[line] = 1e-9                   # the ease ends on the line: no step there
-    return late
+        off[bars], off[line] = [True] * len(slid), False
+    unknown = _leave_offbeat_weight(verdicts, off, late)
+    return late, unknown
+
+
+def _leave_offbeat_weight(verdicts: list[dict], off: list[bool], late: np.ndarray) -> list[int]:
+    """Take back a correction of more than ``WRONG_BEATS`` that no change of line stands behind. Where the bars before and after a run lie on one
+    line, the recording went on as it was and what was read between is weight off the beat. A single bar is moved only where both sides can be read
+    and lie on different lines. A side's line is read from a bar that is right, or from two or more bars moved together. Returns the numbers of the
+    single bars left because a side's line is not known."""
+    marked = np.flatnonzero(off)
+    runs = np.split(marked, np.flatnonzero(np.diff(marked) > 1) + 1) if len(marked) else []
+    line = {i: 0.0 for i, v in enumerate(verdicts) if v["state"] == "ok"} | {int(i): float(late[i]) for run in runs if len(run) > 1 for i in run}
+    unknown: list[int] = []
+    for run in runs:
+        if np.max(np.abs(late[run])) <= WRONG_BEATS:
+            continue
+        before = next((line[i] for i in range(run[0] - 1, -1, -1) if i in line), None)
+        after = next((line[i] for i in range(run[-1] + 1, len(verdicts)) if i in line), None)
+        both = before is not None and after is not None
+        if len(run) == 1 and not both:
+            unknown.append(verdicts[run[0]]["bar"])
+        if both and abs(before - after) <= WRONG_BEATS or len(run) == 1 and not both:
+            late[run] = 0.0
+    return unknown
 
 
 def nudge(verdicts: list[dict], source_s: list[float], beat_s: float) -> Nudge:
@@ -251,6 +280,8 @@ def mend(build: Callable[[tuple[Nudge, ...]], Song], check: Callable[[Song], lis
     if not keep_source:                       # ``quantised`` reads it too
         report.pop("source_s", None)
     found = report["bar_check"] = summary(verdicts, done)
+    if unknown := _shifts(verdicts, 60.0 / song.bpm)[1]:
+        report["reasons"].append(f"per-bar check: not known whether {bar_names(unknown)} sit on another line: nothing was moved there")
     if found["off"]:
         worst = max(abs(v["off_ms"]) for v in found["off"])
         report["reasons"].append(f"per-bar check: off the grid in {bar_names([v['bar'] for v in found['off']])}"

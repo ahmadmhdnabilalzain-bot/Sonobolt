@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -334,3 +335,63 @@ def test_readings_that_climb_steadily_are_one_slide_wrapped_at_half_a_beat():
     assert np.allclose(late[9:], 0.0, atol=3.0)
     backwards = [{**v, "bar": k + 1} for k, v in enumerate(reversed(seen))]             # the same at a song's end
     assert np.allclose(bar_mend.bar_shifts(backwards, 0.5)[::-1] * 500, late, atol=1.0)
+
+
+def offbeat_bars(first: int, last: int, bars: int = 32):
+    """A steady song whose bars ``first``..``last`` are played half a beat late: the map is the steady one the tracker counts."""
+    steady = 1.0 + np.arange(4 * bars) * BEAT
+    played = steady.copy()
+    played[4 * (first - 1) : 4 * last] += BEAT / 2 - 0.01        # a hair under half: read as late, not as early
+    mix, stems = song(played)
+
+    def build(nudges):
+        return ot.remake(mix, stems, tracked(steady), tracked(steady)[::4], RATE, nudges=nudges, clock=True)
+    return build
+
+
+@pytest.mark.skipif(shutil.which("rubberband") is None, reason="needs rubberband")
+def test_one_bar_played_wholly_off_the_beat_leaves_the_map_straight():
+    build = offbeat_bars(17, 17)
+    assert 17 in off(checked(build(())))                 # the bar check does read it off
+    kept = bar_mend.mend(build, checked)
+    assert kept.report["bar_check"]["mended_rounds"] == 0
+    assert kept.report["max_speed_change_pct"] < 2.0
+    assert any("bars 17" in r for r in kept.report["reasons"])     # still named
+
+
+@pytest.mark.skipif(shutil.which("rubberband") is None, reason="needs rubberband")
+def test_a_real_half_beat_step_is_still_followed():
+    build = offbeat_bars(25, 32)
+    fixed = bar_mend.mend(build, checked)
+    assert fixed.report["bar_check"]["mended_rounds"] >= 1
+    assert len(fixed.report["bar_check"]["off"]) <= 2
+
+
+def test_a_lone_bar_far_off_is_moved_only_between_two_different_lines():
+    beat = 0.638
+    alone = [verdict(1), verdict(2), verdict(3, 280.0), verdict(4), verdict(5)]              # one line on both sides
+    assert not bar_mend.bar_shifts(alone, beat).any()
+    zigzag = [verdict(1, 177.0), verdict(2, state="disputed"), verdict(3, 283.0), verdict(4, state="disputed"),
+              verdict(5, -264.0), verdict(6, state="disputed"), verdict(7, -149.0), verdict(8, state="disputed")]
+    late = bar_mend.bar_shifts(zigzag, beat)                                 # lone readings that no side confirms
+    assert np.flatnonzero(late).tolist() == [6]                              # bar 7 is under a quarter beat: moved as before
+    returns = [verdict(1), verdict(2, -300.0), verdict(3, -300.0), verdict(4, -300.0), verdict(5)]
+    assert not bar_mend.bar_shifts(returns, beat).any()                      # the same line before and after
+    step = [verdict(1), verdict(2), verdict(3, -300.0), verdict(4, -300.0), verdict(5, -300.0)]
+    assert np.allclose(bar_mend.bar_shifts(step, beat) * beat * 1000, [0, 0, -300, -300, -300])
+    small = [verdict(1), verdict(2), verdict(3, 100.0), verdict(4), verdict(5)]              # a quarter beat or less: as before
+    assert np.allclose(bar_mend.bar_shifts(small, beat) * beat * 1000, [0, 0, 100, 0, 0])
+
+
+@pytest.mark.parametrize("sides, said", [("disputed", True), ("ok", False)])
+def test_a_lone_bar_left_because_a_side_cannot_be_read_is_said_to_be_not_known(sides, said):
+    seen = [verdict(1), verdict(2, state=sides), verdict(3, 300.0), verdict(4, state=sides), verdict(5)]
+    if sides == "disputed":
+        seen = [verdict(1, state=sides), *seen[1:4], verdict(5, state=sides)]
+
+    def build(nudges):
+        return SimpleNamespace(bpm=120.0, report={"source_s": list(np.arange(20) * BEAT), "reasons": []})
+
+    kept = bar_mend.mend(build, lambda song_: seen)
+    assert kept.report["bar_check"]["mended_rounds"] == 0
+    assert any("not known" in r and "bars 3" in r for r in kept.report["reasons"]) is said
