@@ -218,6 +218,28 @@ def test_a_map_within_the_limit_or_fast_already_before_the_nudge_is_not_touched(
     assert np.array_equal(ot.spread_steps(slid, slid, 0.6, 0.12, 0), slid)
 
 
+def test_a_spread_moves_no_beat_that_a_drum_strikes():
+    before, step, beat = _stepped(at=42)
+    free = ot.spread_steps(step, before, beat, 0.12, 0)
+    moved = np.flatnonzero(np.abs(free - step) > 1e-9)
+    assert len(moved) >= 2
+    assert np.array_equal(ot.spread_steps(step, before, beat, 0.12, 0, step), step)          # drums on every beat: the step stays in one
+    assert np.array_equal(ot.spread_steps(step, before, beat, 0.12, 0, step[: moved[0]]), free)  # drums only before what it needs: spread as ever
+    for k in moved:                                                                          # never a part of it: the whole spread or the step
+        assert np.array_equal(ot.spread_steps(step, before, beat, 0.12, 0, step[k : k + 1]), step)
+
+
+def test_a_struck_beat_may_move_by_two_and_a_half_hundredths_of_a_beat():
+    for beat in (0.4615, 0.8):                                                               # 11.5 ms at 130 BPM, scaled with the beat
+        before, step, _ = _stepped(at=42, short=0.14, beat=beat)                              # two hundredths over the limit: one beat moves by them
+        free = ot.spread_steps(step, before, beat, 0.12, 0)
+        assert np.abs(free - step).max() == pytest.approx(0.02 * beat)
+        assert np.array_equal(ot.spread_steps(step, before, beat, 0.12, 0, step), free)
+        before, step, _ = _stepped(at=42, short=0.15, beat=beat)                              # three hundredths: too much for a struck beat
+        assert np.array_equal(ot.spread_steps(step, before, beat, 0.12, 0, step), step)
+        assert not np.array_equal(ot.spread_steps(step, before, beat, 0.12, 0), step)
+
+
 @pytest.mark.skipif(shutil.which("rubberband") is None, reason="rubberband command line not installed")
 def test_the_spread_step_loses_and_doubles_no_kick():
     rate = 22050

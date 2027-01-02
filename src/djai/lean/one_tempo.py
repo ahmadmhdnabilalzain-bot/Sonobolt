@@ -70,6 +70,9 @@ STEADY_HEARD = 0.6  # of all windows with drum attacks, this many must show a cl
 CLEAR = 0.25  # window weight (correlation squared x fill) above which its lag is evidence
 RESIDUAL_MIN_DB = -60.0  # mix minus stems below this is rounding: not worth a stretch of its own
 NUDGE_SPEED = 0.12     # a nudge asks no beat to run further from its pace than this (``bar_mend.MAX_SPEED_PCT``): more is spread over the beats before
+STRUCK_S = 0.030       # a beat with a low or mid attack of the drums this near it carries a hit
+STRUCK_SHIFT = 0.025   # of a beat: the most a spread moves such a beat (11.5 ms at 130 BPM, the smallest shift of one beat people notice)
+STRUCK_RISE_DB = 6.0   # a 3 ms rise under this is no attack
 VARISPEED_MAX = 0.012  # largest local |speed-1| resampled; 1.2 % is 21 cents, above it keep the pitch
 OVERSAMPLE = 4  # cubic reading of a 4x signal is below -90 dB error
 # where only a place of a song lies over VARISPEED_MAX, only that place is stretched; chosen, not measured:
@@ -493,6 +496,18 @@ def drum_hits(drums: np.ndarray, rate: int) -> np.ndarray:
     total = sum(_rises(mono, rate))
     height = max(float(np.percentile(total, 98)), 1e-6)
     peaks, _ = find_peaks(total, height=height, distance=max(1, int(0.06 * rate / hop)))
+    return (peaks * hop + win / 2) / rate - 0.0015
+
+
+@heard_once
+def struck_times(drums: np.ndarray, rate: int) -> np.ndarray:
+    """Times of the drums' low and mid attacks (``drum_hits``'s reading without the high band: a hat alone holds no beat)."""
+    mono = drums.mean(axis=1).astype(np.float64)
+    hop, win = 44, 132
+    if len(mono) < 10 * win:
+        return np.zeros(0)
+    total = np.maximum(*_rises(mono, rate)[:2])
+    peaks, _ = find_peaks(total, height=max(float(np.percentile(total, 98)), STRUCK_RISE_DB), distance=max(1, int(0.06 * rate / hop)))
     return (peaks * hop + win / 2) / rate - 0.0015
 
 
@@ -1241,12 +1256,18 @@ def stretch_each(cuts: dict[str, np.ndarray], frames: list[tuple[int, int]], rat
     return {name: made[:, end - x.shape[1] : end].copy() for (name, x), end in zip(cuts.items(), ends)}
 
 
-def spread_steps(beat_t: np.ndarray, before: np.ndarray, out_beat: float, limit: float, bar_phase: int | None) -> np.ndarray:
+def spread_steps(beat_t: np.ndarray, before: np.ndarray, out_beat: float, limit: float, bar_phase: int | None, hits: np.ndarray = ()) -> np.ndarray:
     """``beat_t`` (the map after its nudges) with every beat that a nudge made run over ``limit`` fast or slow handed back to the beats before it, as
     many as it takes; the map after that beat stays where it was. ``before``: the map without the nudges: a beat already over the limit there is the
     recording's own and stays. A step is left as it is where it would move a bar line (every fourth beat from ``bar_phase``; None: any beat) more than
-    a quarter of a beat, or where the song begins before it is used up."""
+    a quarter of a beat, or where the song begins before it is used up. It is left, too, where it would move a beat that carries one of ``hits``
+    (seconds of the recording) by more than ``STRUCK_SHIFT`` of a beat: what is struck there lay right."""
     t = beat_t.copy()
+    struck = np.zeros(len(beat_t), bool)
+    if len(hits):
+        hits = np.sort(np.asarray(hits, float))
+        i = np.clip(np.searchsorted(hits, beat_t), 1, max(len(hits) - 1, 1))
+        struck = np.minimum(np.abs(beat_t - hits[i - 1]), np.abs(beat_t - hits[np.minimum(i, len(hits) - 1)])) <= STRUCK_S
     low, high = out_beat * (1 - limit), out_beat * (1 + limit)
     for i in range(len(t) - 1):
         now, was = t[i + 1] - t[i], before[i + 1] - before[i]
@@ -1258,7 +1279,8 @@ def spread_steps(beat_t: np.ndarray, before: np.ndarray, out_beat: float, limit:
             new[k - 1] = new[k] - np.clip(new[k] - new[k - 1], low, high)
             k -= 1
         lines = slice(None) if bar_phase is None else slice(bar_phase % 4, None, 4)
-        if k > 0 and np.abs(new - t)[lines].max(initial=0.0) <= 0.25 * out_beat + 1e-9:
+        moved = np.abs(new - beat_t)[struck & (np.abs(new - t) > 1e-9)].max(initial=0.0)
+        if k > 0 and moved <= STRUCK_SHIFT * out_beat + 1e-9 and np.abs(new - t)[lines].max(initial=0.0) <= 0.25 * out_beat + 1e-9:
             t = new
     return t
 
@@ -2064,7 +2086,8 @@ def remake(
     if spread and nudges and base_t is None:      # (a splice of the recording is cut, not stretched: nothing runs fast for it)
         ones = np.round(np.interp(downbeats, unbent, np.arange(len(unbent)))).astype(int) % 4
         stepped = beat_t
-        beat_t = spread_steps(beat_t, unbent, out_beat, NUDGE_SPEED, int(np.bincount(ones, minlength=4).argmax()) if len(ones) else None)
+        beat_t = spread_steps(beat_t, unbent, out_beat, NUDGE_SPEED, int(np.bincount(ones, minlength=4).argmax()) if len(ones) else None,
+                              struck_times(stems["drums"], rate))
         spread_out = not np.array_equal(beat_t, stepped)
     arrays = {"mix": mix, **{name: stems[name] for name in STEMS}, **(extra or {})}
     before = stem_residual_db(mix, {n: stems[n] for n in STEMS})

@@ -21,11 +21,12 @@ def stepped_song(struck: bool):
     if not struck:
         quiet = slice(int((played[28] - 0.05) * RATE), int((played[32] - 0.05) * RATE))
         mix[quiet] = stems["drums"][quiet] = 0.0
-    late = np.where(np.arange(128) >= 32, 0.4, 0.0)
+    at = np.append(steady, 1e9)                                  # the correction holds to the end: one step, at bar 9
+    late = np.where(np.arange(129) >= 32, 0.4, 0.0)
 
     def build(spread: bool):
         return ot.remake(mix.copy(), {n: x.copy() for n, x in stems.items()}, tracked(steady), tracked(steady)[::4], RATE,
-                         nudges=[(steady, late)], one_line=True, spread=spread)
+                         nudges=[(at, late)], one_line=True, spread=spread)
     return build
 
 
@@ -47,21 +48,20 @@ def places(made):
 
 
 @pytest.mark.skipif(shutil.which("rubberband") is None, reason="needs rubberband")
-@pytest.mark.parametrize("struck", [False, True])
-def test_the_two_maps_differ_in_the_drums_only_where_drums_strike(struck):
-    build = stepped_song(struck)
-    spread, step = places(build(True)), places(build(False))
-    before = lambda t: t[(t > 11.9) & (t < 15.6)]          # the bar the step is spread over
-    moved = [float(np.min(np.abs(before(spread) - t))) for t in before(step)]
-    assert (max(moved, default=0.0) > 0.025) is struck
+def test_where_drums_strike_the_beats_the_step_stays_in_one_beat():
+    build = stepped_song(struck=True)
+    made, step = build(True), build(False)
+    assert "spread" not in made.report and made.report["max_speed_change_pct"] > 30.0
+    assert np.array_equal(made.mix, step.mix)                       # the three kicks of bar 8 lie where the recording has them
 
 
 @pytest.mark.skipif(shutil.which("rubberband") is None, reason="needs rubberband")
-def test_a_build_says_that_its_step_was_spread_and_can_be_made_without():
-    build = stepped_song(True)
+def test_where_nothing_strikes_the_step_is_spread_and_the_map_can_be_made_without():
+    build = stepped_song(struck=False)
     spread, step = build(True), build(False)
     assert spread.report["spread"] and spread.report["max_speed_change_pct"] < 13.0
     assert "spread" not in step.report and step.report["max_speed_change_pct"] > 30.0
+    assert len(places(spread)) == len(places(step))
 
 
 def test_the_same_map_with_its_step_is_the_first_other_candidate(monkeypatch):
