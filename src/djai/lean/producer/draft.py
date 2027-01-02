@@ -575,6 +575,7 @@ def _something_leads(said: _Said, material, table, plan: dict, score: dict) -> N
     had = len(view["tracks"])
     lines = hook_part.write(material, {**plan, "sections": sections}, view, _wanted(material, table))
     said.tracks += view["tracks"][had:]
+    said.tracks[:] = [t for t in said.tracks if t.get("play") != []]                  # a take track left with nothing
     for what, why, names in lines:
         if names:
             said.chose(what, "hook_part", why, names)

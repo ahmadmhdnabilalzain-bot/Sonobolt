@@ -9,7 +9,8 @@
 4. else a plain sentence: nothing leads there.
 
 The biggest drop, the last among equals, takes the first way there is; another drop takes the next one, so that two drops are
-not led alike. Where the singer leads every drop and 2 is possible, the instrument answers in the gaps of the biggest. Nothing
+not led alike. Where the hook's notes are surely read (1 or 2), that biggest drop plays them on the instrument for its whole
+length, though the singer leads it in the form: his takes there stay only where they are a bar or less and the line rests. Where the singer leads every drop and 2 is possible, the instrument answers in the gaps of the biggest. Nothing
 is written that was not read from the song.
 
 The level is not written: ``lead_level`` measures it on the render. Nothing here was judged by ear."""
@@ -157,6 +158,37 @@ def _looped(a: float, b: float, start: float, end: float) -> list[dict]:
     return out
 
 
+def _sounding(tune, start: float, a: float, b: float) -> bool:
+    """Whether the played line, begun at remix bar ``start`` and looped, sounds anywhere from bar ``a`` to ``b``."""
+    loop = int(tune.bars) * 16
+    held = [((n[0] - 1) * 16 + n[1] - 1, n[2]) for n in tune.notes]
+    return any(any(at <= i % loop < at + long for at, long in held)
+               for i in range(math.floor((a - start) * 16 + 1e-6), math.ceil((b - start) * 16 - 1e-6)))
+
+
+def _only_answers(score: dict, tune, holes: list) -> int:
+    """In bars the instrument plays the line, a take of the singer stays only as an answer: a bar or less, where the line
+    rests. Returns how many were taken out."""
+    gone = 0
+    if not getattr(tune, "notes", None):                    # nothing is known of where it rests: nothing is taken out
+        return 0
+    for track in score["tracks"]:
+        if track.get("part") != "voice":
+            continue
+        kept = []
+        for play in track.get("play") or []:
+            if "take" in play:
+                a = play["at"]
+                b = a + (play["take"][1] - play["take"][0]) * play.get("stretch", 1)
+                here = next((h for h in holes if a < h[1] - 1e-6 and b > h[0] + 1e-6), None)
+                if here and (b - a > 1 + 1e-6 or _sounding(tune, _on_grid(here[0]), a, b)):
+                    gone += 1
+                    continue
+            kept.append(play)
+        track["play"] = kept
+    return gone
+
+
 def _add(score: dict, track: dict) -> str:
     taken, name, k = {t["name"] for t in score["tracks"]}, track["name"], 2
     while name in taken:
@@ -170,7 +202,11 @@ def write(material, plan: dict, score: dict, wanted: dict | None = None) -> list
     ``wanted``: the style's instruments and register, as ``_instrument`` takes them."""
     melody, not_sure, line = _melody(score), surely(material), sung_line(material)
     sections = plan["sections"]
-    bare = [(k, s, holes) for k, s in enumerate(sections) if _wants_the_hook(s) and (holes := _holes(s, melody))]
+    every = _by_size(sections, {_drop_of(sections, k) for k, s in enumerate(sections) if s["kind"] == "drop"})
+    main = every[-1] if every and (not not_sure or line is not None) else None           # it plays the hook, whoever sings
+    in_main = lambda k: sections[k]["kind"] == "drop" and _drop_of(sections, k) == main
+    bare = [(k, s, holes) for k, s in enumerate(sections)
+            if (_wants_the_hook(s) or in_main(k)) and (holes := _holes(s, melody))]
     voice = _voice(material) if bare else None
     ways = [way for way, there in (("figure", not not_sure), ("sung", line is not None), ("voice", voice)) if there]
     drops = _by_size(sections, {_drop_of(sections, k) for k, s, _ in bare if s["kind"] == "drop"})
@@ -183,13 +219,18 @@ def write(material, plan: dict, score: dict, wanted: dict | None = None) -> list
         bars = f"bars {', '.join(f'{_bar(a)}-{_bar(b)}' for a, b in holes)}: no recording of the hook there"
         other = section["kind"] == "drop" and _drop_of(sections, k) != drops[-1] and len(ways) > 1
         way = ways[1 if other else 0] if ways else None
+        left = ""
+        if in_main(k) and way in ("figure", "sung") and sound_registry.sounds()[sound].licence != "own synth":
+            gone = _only_answers(score, material.tunes["riff"] if way == "figure" else line, holes)
+            left = ("; the main drop: the instrument carries it" + (f", {gone} take{'s' if gone > 1 else ''} of the singer left out"
+                    if gone else ""))
         if way == "figure":
-            why = f"{bars}; {sound} plays the song's own notes of it"
+            why = f"{bars}; {sound} plays the song's own notes of it{left}"
             plays.setdefault(ON_INSTRUMENT, []).extend(
                 {"tune": "riff", "octave": octave, "from": _bar(_on_grid(a)), "to": _bar(b)} for a, b in holes)  # bar 1 on a bar
             used, played = [ON_INSTRUMENT], True
         elif way == "sung":
-            why = f"{bars}; {sound} plays the sung hook, the notes that are surely read"
+            why = f"{bars}; {sound} plays the sung hook, the notes that are surely read{left}"
             plays.setdefault(ON_INSTRUMENT, []).extend(
                 {"hook": "lead", "octave": octave, "from": _bar(_on_grid(a)), "to": _bar(b)} for a, b in holes)
             used, played = [ON_INSTRUMENT], True
@@ -207,7 +248,6 @@ def write(material, plan: dict, score: dict, wanted: dict | None = None) -> list
         said.append((what, why, used))
 
     tune_in_a_drop = any(a < s["to"] and b > s["from"] for s in sections if s["kind"] == "drop" for a, b in melody)
-    every = _by_size(sections, {_drop_of(sections, k) for k, s in enumerate(sections) if s["kind"] == "drop"})
     if line is not None and every and not played and not tune_in_a_drop:       # he leads every drop: answer him in the biggest
         inside = [s for k, s in enumerate(sections) if s["kind"] == "drop" and _drop_of(sections, k) == every[-1]]
         takes = [p for t in score["tracks"] if t.get("part") == "voice" for p in t.get("play") or [] if "take" in p
