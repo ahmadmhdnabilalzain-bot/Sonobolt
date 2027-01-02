@@ -133,7 +133,9 @@ build's bars. Old drums: the same kind is tried on the chords alone; new chords 
 - **Given `builds=[(from_bar, bars, song_bar, voice_line), ...]`** (what craft's draft passes): the same short trial remix,
   one build for every entry, as long as its section (8, 12 or 16; a shorter section gets 8 into the same drop), each held
   2.5 dB unlike the one before it by the gate's sound picture of the four bars into a drop, `fault` where it cannot be had;
-  at most 6 trials a place and about 90 s of trials a call. Nothing is judged inside the draft's mix.
+  at most 6 trials a place, and after 45 s of a call no new trial but a place's first. Nothing is judged inside the draft's mix.
+- **One tonal layer** where the style says `build_tonal_layers = 1` (club, from train 5): of the bed's pad, the kind's chords
+  or riff and the pitched riser's tone, one stays; the song's own takes are not counted.
 - A late song bar is held inside the song; a kind that cannot be tried is left out alone.
 - **Mono**: riser, downlifter, impact, crash and reverse (`risers.py`) lost up to 11 dB of a third octave in mono; each
   side is now one shared sound plus a small part of its own, under 1 dB in every third octave

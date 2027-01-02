@@ -551,3 +551,29 @@ def test_the_wide_rising_instruments_are_held_narrow_enough_for_mono():
     swell = next(t for t in made("swell")["tracks"] if t["name"].endswith("swell"))
     tone = next(t for t in made("hand_drums")["tracks"] if t["name"].endswith("riser tone"))
     assert max(p[1] for p in swell["moves"]["width"]) <= 0.6 and max(p[1] for p in tone["moves"]["width"]) <= 0.7
+
+
+# ---------------------------------------------------------------- one tonal layer, where the style asks it
+
+
+def tonal(built):
+    """Our own chord, pad and lead tracks with notes: what the style rules count as a tonal layer."""
+    known = sound_registry.sounds()
+    return [t["name"] for t in built["tracks"] if "sound" in t and t.get("role", getattr(known.get(t["sound"]), "role", None))
+            in ("chords", "texture", "lead") and any("notes" in p or "tune" in p for p in t["play"])]
+
+
+@pytest.mark.parametrize("kind", sorted(bu.KINDS))
+def test_where_the_style_allows_one_tonal_layer_a_build_has_no_two(kind, monkeypatch):
+    from djai.lean.producer import styles
+
+    real = styles.style
+    monkeypatch.setattr(styles, "style", lambda name, variant=None: dataclasses.replace(
+        real(name, variant), rules={**real(name, variant).rules, "build_tonal_layers": 1}) if name == "club" else real(name, variant))
+    for music in (None, 17):
+        built = made(kind, style="club", **({"music_bar": music} if music else {}))
+        assert len(tonal(built)) <= 1, tonal(built)
+        assert ("pitched_riser" in built["ingredients"]) == any(n.endswith("riser tone") for n in (t["name"] for t in built["tracks"]))
+        assert set(built["ingredients"]) == set(bu.builds_in(as_score(built))[0]["ingredients"])
+    if kind in ("chord_pulse", "swell", "riff"):
+        assert [n.split(" ", 1)[1] for n in tonal(made(kind, style="club"))] == [{"chord_pulse": "pulse"}.get(kind, kind)]
