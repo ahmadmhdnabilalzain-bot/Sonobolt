@@ -31,6 +31,12 @@ REMARK_SLACK = 0.5          # a remark this close to its mark weighs nothing: no
 LEAD_OVER_HZ = 500.0        # who leads a drop is read above this (the lead's rule of 1 January 2027)
 
 
+def both(x: np.ndarray) -> np.ndarray:
+    """``(frames, 2)``: a part that arrives mono is the same in both channels; every reader that adds parts takes it so."""
+    x = np.asarray(x)
+    return x if x.ndim == 2 else np.repeat(x[:, None], 2, 1)
+
+
 def part_power(x: np.ndarray, rate: int, over_hz: float = LEAD_OVER_HZ) -> float:
     """The power of a part above ``over_hz`` on both channels, (L² + R²) / 2, never the mono sum (the lead's rule of 2
     January 2027): every comparison of how loud parts are reads it this way; the mono sum is for questions about mono."""
@@ -207,7 +213,7 @@ def measure(score: dict, rendered) -> dict:
     groups: dict = {i: {} for i in sums}                # per drop, who stands against whom, summed as they sound together
     whole = [np.zeros((p["frames"][1] - p["frames"][0], 2), np.float32) for p in passages]      # the tracks alone, summed
     for track in rendered.tracks:
-        x = rendered.tracks[track]
+        x = both(rendered.tracks[track])
         for i, p in enumerate(passages):
             a, b = p["frames"]
             if i in sums:
