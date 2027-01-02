@@ -124,6 +124,26 @@ def spliced(remix: dict, built: dict) -> dict:
     return out
 
 
+def near(score: dict, a: float, b: float) -> dict:
+    """The score with only what sounds between remix bars ``a`` and ``b``, each kept whole: the renderer makes every track
+    over the whole remix, minutes a trial where most of it is far from the build. The score given is not changed."""
+    def sounds(p: dict) -> bool:
+        start = p["at"] if "take" in p else p["from"]
+        end = start + (p["take"][1] - p["take"][0]) * p.get("stretch", 1) if "take" in p else p["to"]
+        return end > a and start < b
+
+    tracks = [{**t, "play": [p for p in t["play"] if sounds(p)]} for t in score["tracks"]]
+    tracks = [t for t in tracks if t["play"]]
+    names = {t["name"] for t in tracks}
+    tracks = [{k: v for k, v in t.items() if k != "duck" or v["by"] in names} for t in tracks]
+    out = {**score, "tracks": tracks,
+           "fx": [f for f in score.get("fx") or [] if f.get("to", f.get("at", 0) + 2) > a and f.get("from", f.get("at")) < b]}
+    if score.get("buses"):
+        out["buses"] = {k: {**v, "tracks": [n for n in v["tracks"] if n in names]} for k, v in score["buses"].items()
+                        if any(n in names for n in v["tracks"])}
+    return out
+
+
 def _length(bars: float) -> int:
     """The build a section of ``bars`` asks: 8, 12 or 16 (a shorter section takes bars from the one before)."""
     return 8 if bars <= 8 else 12 if bars <= 12 else 16
@@ -315,9 +335,9 @@ def offers(material, first: float, music_bar: float, second: float = 0, bars: in
                           bars_=built["bars"], seed=built["seed"], later=built["later"])
             score = written(_sketch(tried, material, built["music"], bpm, style, laid[built["drop_at"]]), tried)
             return tried, score, TRIAL, (1, tried["drop_at"] + 4)
-        score = written(spliced(ready, built), built)
         a, b = built["from"], built["to"]
-        return built, score, a, (max(a - 8, 1), min(b + 8, score["bars"] + 1))
+        window = (max(a - 8, 1), min(b + 8, ready["bars"] + 1))
+        return built, near(written(spliced(ready, built), built), *window), a, window
 
     bass = style_rules.bass_line(material)
 

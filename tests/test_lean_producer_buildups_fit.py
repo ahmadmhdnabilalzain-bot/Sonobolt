@@ -393,3 +393,19 @@ def test_the_remix_is_written_out_once_not_once_a_trial(monkeypatch):
     offered, _, _ = fit.offers(a_song(), 13, 5, style="house", remix={**long_remix(), "bass_line": True}, voice_line=[9, 11])
     assert len(offered) == 3 and len(written) == 1
     assert all(s["why"].startswith("no bass") for s in written[0]["sections"] if s["kind"] == "build")
+
+
+def test_a_trial_plays_only_what_sounds_around_the_build():
+    score = {"bars": 128, "sections": [], "fx": [{"kind": "crash", "at": 9}, {"kind": "riser", "from": 60, "to": 65},
+                                                {"kind": "silence", "from": 112, "to": 113}],
+             "tracks": [{"name": "kick", "play": [{"pattern": "X...", "from": 1, "to": 33}, {"pattern": "X...", "from": 53, "to": 81}]},
+                        {"name": "far", "play": [{"notes": [], "bars": 1, "from": 1, "to": 9}]},
+                        {"name": "song", "part": "music", "play": [{"take": [1, 17], "at": 1}, {"take": [21, 33], "at": 53}]},
+                        {"name": "duck me", "duck": {"by": "far"}, "play": [{"pattern": "X...", "from": 60, "to": 70}]}],
+             "buses": {"drums": {"tracks": ["kick", "far"]}}}
+    near = fit.near(score, 57, 73)
+    by = {t["name"]: t for t in near["tracks"]}
+    assert set(by) == {"kick", "song", "duck me"} and by["kick"]["play"] == [{"pattern": "X...", "from": 53, "to": 81}]   # kept whole
+    assert by["song"]["play"] == [{"take": [21, 33], "at": 53}] and "duck" not in by["duck me"]
+    assert [f.get("from", f.get("at")) for f in near["fx"]] == [60] and near["buses"]["drums"]["tracks"] == ["kick"]
+    assert near["bars"] == 128 and score["tracks"][1]["name"] == "far"                    # the score given is not changed
