@@ -463,12 +463,17 @@ def _bass_out_move(score: dict, faults: list, got: dict, add) -> None:
 
 def _later_drop_move(score: dict, faults: list, passages: dict, roles: dict, add) -> None:
     """A later drop never quieter than the first: what plays round the singer up in that section alone."""
+    from . import gate                  # read here: ``gate`` itself reads this module
+
+    runs = {run[0].get("name") or run[0]["kind"]: run for run in gate.drop_runs(score)}
     for f in faults:
-        span = _drop_span(score, f["where"])
-        if f["id"] != "later_drop" or not span:
+        run = runs.get(f["where"])
+        if f["id"] != "later_drop" or not run:
             continue
+        span = (run[0]["from"], run[-1]["to"])                          # the whole drop, every section of it
         db = round(min(-f["off"] + 0.2, 2.0), 1)
-        names = sorted(n for n in passages[f["where"]]["tracks"] if roles[n] != "voice")
+        inside = [s.get("name") or s["kind"] for s in run]
+        names = sorted({n for name in inside if name in passages for n in passages[name]["tracks"] if roles[n] != "voice"})
 
         def change(s, names=names, db=db, span=span):
             for n in names:

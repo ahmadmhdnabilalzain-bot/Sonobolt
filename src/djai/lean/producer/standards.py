@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import butter, sosfilt
 
-from . import devices, devices_space, passage, sound_registry
+from . import devices, devices_space, passage, render_loud, sound_registry
 from .render_mix import BUSES, loudness
 
 FILE = Path(__file__).with_name("standards.toml")
@@ -191,6 +191,25 @@ def _gates_attack(score: dict, rendered, passages: list) -> None:
             p["attack"] = read
 
 
+def _whole_drops(score: dict, rendered, passages: list) -> None:
+    """Which whole drop (``gate.drop_runs``) each drop section belongs to, as ``run``: its first section's name; and on that
+    first one ``run_lufs``, the loudest 8 bars of the whole drop."""
+    from . import gate                  # read here: ``gate`` itself reads this module
+
+    found = {p["name"]: p for p in passages if p["kind"] == "drop"}
+    for run in gate.drop_runs(score):
+        names = [s.get("name") or s["kind"] for s in run]
+        here = [found[n] for n in names if n in found]
+        if not here:
+            continue
+        for p in here:
+            p["run"] = here[0]["name"]
+        whole = rendered.mix[here[0]["frames"][0]:here[-1]["frames"][1]]
+        bar = 240.0 / float(score.get("bpm") or 124.0)
+        loudest = render_loud.measure(whole, rendered.rate, 240.0 / bar)[0]
+        here[0]["run_lufs"] = loudest if loudest is not None else here[0]["lufs"]
+
+
 def measure(score: dict, rendered) -> dict:
     """``{"passages": [{"kind", "name", "mix": figures, "lufs", "tracks": {name: bands}}], "master": the renderer's
     report, "roles": {track: role}, "peaks": {track: its highest sample, dBFS}, "masked_bars": how many}``."""
@@ -254,11 +273,10 @@ def measure(score: dict, rendered) -> dict:
                 masked.update(range(int(a), int(b or a) + 1))
     peaks = {name: row["peak_db"] for name, row in rows.items() if row.get("peak_db") is not None}
     bar = 240.0 / float(score.get("bpm") or 124.0)
-    carried = {s.get("name") or s["kind"] for s in score.get("sections") or []          # a drop in two sections: one drop
-               if any(a["kind"] == s["kind"] == "drop" and a["to"] == s["from"] for a in score["sections"])}
-    for drop in passages:                               # the bar before every drop, whatever the section there is called
+    _whole_drops(score, rendered, passages)
+    for drop in passages:                               # the bar before every whole drop, whatever the section there is called
         start, n = drop["frames"][0], int(bar * rendered.rate)
-        if drop["kind"] == "drop" and start >= n and drop["name"] not in carried:
+        if drop["kind"] == "drop" and start >= n and drop.get("run", drop["name"]) == drop["name"]:
             drop["bass_out_db"] = (_low_db(rendered.mix[slice(*drop["frames"])], rendered.rate)
                                    - _low_db(rendered.mix[start - n:start], rendered.rate))
     return {"passages": passages, "master": rendered.report.get("master") or {}, "roles": roles, "peaks": peaks,
@@ -391,8 +409,9 @@ def judge(score: dict, got: dict) -> list[dict]:
             hold("drop_over_build", drop["name"], drop["lufs"] - build["lufs"])
     for p in drops:
         hold("bass_out", p["name"], p.get("bass_out_db"))
-    for p in drops[1:]:
-        hold("later_drop", p["name"], p["lufs"] - drops[0]["lufs"])
+    whole = [p for p in drops if p.get("run", p["name"]) == p["name"]]         # a sung drop is no later drop
+    for p in whole[1:]:
+        hold("later_drop", p["name"], p.get("run_lufs", p["lufs"]) - whole[0].get("run_lufs", whole[0]["lufs"]))
     # loudness is an aim: under it with nothing else wrong is still worth another dB, as far as the floors let it
     aim = standard("loudness", style).get("aim")
     if aim is not None and drops:

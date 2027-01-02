@@ -9,7 +9,7 @@ from scipy.signal import sosfilt
 
 from djai.lean.daw.devices import rbj
 
-from djai.lean.producer import engineer, mix, passage, recorded, score as sc, standards
+from djai.lean.producer import engineer, gate, mix, passage, recorded, score as sc, standards
 
 RATE = 44_100
 NEEDED = {"slope", "low_mid", "sub", "peak_over_average", "loudness", "limiting", "clip", "true_peak", "low_side", "correlation",
@@ -1198,3 +1198,45 @@ def test_a_round_may_not_buy_its_figures_with_the_drop_s_loudness():
     assert engineer.cost_of_loudness(drops(-10.3), drops(-10.7), []) == 0.0, "half a unit is let pass"
     broken = [{"id": "attack", "severity": 1.0, "off": -2.0}]
     assert engineer.cost_of_loudness(drops(-10.3), drops(-11.2), broken) == 0.0, "the start broke a floor: loudness gives way to the hits"
+
+
+CHOPPED = [{"name": "build", "kind": "build", "from": 1, "to": 3}, {"name": "drop chops", "kind": "drop", "from": 3, "to": 5},
+           {"name": "drop sung", "kind": "drop", "from": 5, "to": 7}, {"name": "pause", "kind": "break", "from": 7, "to": 8},
+           {"name": "drop 2", "kind": "drop", "from": 8, "to": 10}]
+
+
+def test_neighbouring_drop_sections_are_one_drop():
+    assert [[s["name"] for s in run] for run in gate.drop_runs({"sections": CHOPPED})] == [["drop chops", "drop sung"], ["drop 2"]]
+    assert gate.drop_runs({}) == []
+
+
+def test_nothing_is_asked_at_the_seam_inside_a_drop_and_the_later_drop_is_read_whole():
+    t = np.arange(20 * RATE) / RATE
+    level = np.where(t < 8, 0.5, np.where(t < 12, 0.2, 0.5))                    # the sung half of drop 1 is quieter
+    mix = np.repeat((level * np.sin(2 * np.pi * 300 * t))[:, None], 2, axis=1).astype(np.float32)
+    rendered = types.SimpleNamespace(rate=RATE, mix=mix, tracks={"kick": mix}, at=lambda bar: int((bar - 1) * 2 * RATE),
+                                     report={"tracks": {"kick": {"role": "kick"}}})
+    score = {"bpm": 120, "sections": CHOPPED, "tracks": [{"name": "kick", "sound": "kick.punch"}]}
+    got = standards.measure(score, rendered)
+    drops = {p["name"]: p for p in got["passages"] if p["kind"] == "drop"}
+    assert [n for n, p in drops.items() if "bass_out_db" in p] == ["drop chops", "drop 2"], "after the pause the bar may be filtered"
+    assert drops["drop sung"]["run"] == "drop chops" and drops["drop chops"]["run_lufs"] > drops["drop sung"]["lufs"] + 3
+    assert not [f for f in standards.judge(score, got) if f["id"] == "later_drop"], "a sung drop is no later drop"
+
+
+def test_a_later_drop_weaker_than_the_first_is_raised_over_all_its_sections():
+    got = _got([_drop("drop chops", -9.0, run="drop chops", run_lufs=-9.0), _drop("drop sung", -12.0, run="drop chops"),
+                _drop("drop 2", -11.0, run="drop 2", run_lufs=-11.0), _drop("drop 2 sung", -8.0, run="drop 2")])
+    faults = [f for f in standards.judge({"style": "house"}, got) if f["id"] == "later_drop"]
+    assert [(f["where"], f["value"]) for f in faults] == [("drop 2", -2.0)]
+    score = {"sections": CHOPPED[:4] + [{"name": "drop 2", "kind": "drop", "from": 8, "to": 10},
+                                        {"name": "drop 2 sung", "kind": "drop", "from": 10, "to": 12}],
+             "tracks": [{"name": "kick", "sound": "kick.punch"}]}
+    for p in got["passages"]:
+        p["tracks"] = {"kick": {}}
+    moves: list = []
+    engineer._later_drop_move(score, faults, {p["name"]: p for p in got["passages"]}, {"kick": "kick"},
+                              lambda *a: moves.append(a))
+    changed = copy.deepcopy(score)
+    moves[0][-1](changed)
+    assert changed["tracks"][0]["moves"]["level"][1][0] == 8 and changed["tracks"][0]["moves"]["level"][2][0] == 12
