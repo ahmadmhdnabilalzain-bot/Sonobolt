@@ -391,6 +391,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"delivery: {got.get('folder')}" if got.get("ok") else f"delivery not made: {'; '.join(map(str, got.get('why') or []))}")
     if left := made.get("left_out"):
         print("left out so that it passes: " + "; ".join(f"{x['track']}, bars {x['from']:g} to {x['to']:g} ({x['why']})" for x in left))
+    if cure := made.get("cured"):
+        print(f"the quiet lead was cured: {cure}")
     if said := made.get("customer"):
         print(f"for the customer: {said}")
     if made.get("ask"):
