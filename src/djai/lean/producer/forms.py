@@ -671,7 +671,11 @@ def _inside(takes: list[dict], bars: int) -> list[dict]:
     for t in takes:
         (a, b), at = t["take"], t["at"]
         x, y = max(a, 1), min(b, bars + 1)
-        if (x, y) == (a, b):
+        if y - x < 1 / 16 - 1e-9:      # under a sixteenth: no score holds it; the song's music runs on through it instead
+            if out and t["part"] not in VOICE_PARTS and (p := out[-1])["part"] == t["part"] and abs(
+                    p["at"] + p["take"][1] - p["take"][0] - at) < 1e-3 and p["take"][1] + y - x <= bars + 1 + 1e-9:
+                out[-1] = {**p, "take": [p["take"][0], _tidy(p["take"][1] + y - x)]}
+        elif (x, y) == (a, b):
             out.append(t)
         elif y - x >= 0.5:                      # less than half a bar left of a cut take is a sliver of nothing sung
             out.append(_take(t["part"], x, y, at + x - a))
@@ -962,7 +966,8 @@ def _recounted(material, k: float):
         for key in [x for x in song.__dict__ if x.startswith("_forms_") or x in ("_producer_cuts", "_producer_plan_lines")]:
             del song.__dict__[key]
         if hasattr(song, "bpm"):
-            song.bpm, song.bars = song.bpm * k, bars
+            object.__setattr__(song, "bpm", song.bpm * k)            # the engine's song is frozen; this is a copy of it
+            object.__setattr__(song, "bars", bars)
     tunes: dict = {}
     recounted = {}
     for name, t in material.tunes.items():                    # one tune under two names stays one

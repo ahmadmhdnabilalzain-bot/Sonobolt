@@ -973,6 +973,32 @@ def test_a_song_taken_in_half_or_double_time_has_its_takes_stretched_so(bpm, k):
     assert not [t for s in plain["sections"] for t in s["takes"] if "stretch" in t]
 
 
+def test_the_recounted_song_is_the_same_audio_on_another_bar_grid():
+    """On a real song the recounting failed at once: the engine's song is frozen."""
+    from djai.lean.booth.song import DeckSong
+
+    audio = {"mix": np.zeros((44100, 2), np.float32)}
+    real = DeckSong("t", 180.0, 100, 64, audio)
+    real.__dict__["_producer_voice"] = {"voice": "read once"}
+    real.__dict__["_producer_cuts"] = {"bars": "of the old grid"}
+    material = song()
+    material.bpm, material.bars, material.song = 180.0, 64, real
+    view = forms._recounted(material, 0.5)
+    assert (view.song.bpm, view.song.bars, view.bars, real.bpm) == (90.0, 32, 32, 180.0)
+    assert view.song.at(3.0) == real.at(5.0) and view.song.audio is real.audio
+    assert view.song.__dict__["_producer_voice"] is real.__dict__["_producer_voice"] and "_producer_cuts" not in view.song.__dict__
+    assert forms._recounted(material, 0.5) is view
+
+
+def test_a_piece_shorter_than_a_sixteenth_is_run_into_the_take_before_it_or_left_out():
+    """Song 41: the singer's take ended 0.025 of a bar short of the section, and the song's music was cut there and begun
+    again for 48 ms; the score refused it."""
+    before, sliver = forms._take("melody", 51, 51.975, 119), forms._take("melody", 29.975, 30, 119.975)
+    assert forms._inside([before, sliver], 100) == [forms._take("melody", 51, 52, 119)]
+    assert forms._inside([sliver], 100) == [] and forms._inside([forms._take("voice", 5, 5.03, 9)], 100) == []
+    assert forms._inside([forms._take("voice", 5, 5.125, 9)], 100)                      # the shortest stutter stays
+
+
 def test_the_list_of_forms_says_which_of_them_cannot_hold_this_song(monkeypatch):
     keeping(monkeypatch, {name: 0.75 for name in forms.names() if name != "short and contrasted"}, otherwise=0.33)
     listed = forms.tool(song())
