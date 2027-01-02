@@ -110,14 +110,16 @@ def _rises(x: np.ndarray, high: float) -> np.ndarray:
 class Song:
     """A finished mix on a bar grid, and what is read of it bar by bar."""
 
-    def __init__(self, x: np.ndarray, bpm: float | None = None, drop: float | None = None, path: str | None = None):
+    def __init__(self, x: np.ndarray, bpm: float | None = None, drop: float | None = None, path: str | None = None, scored: bool = False):
+        """``scored``: ``x`` is our own remix with its score's tempo, so its bar 1 is where it starts and the drops given are all."""
+        self.scored = scored
         self.x = x
         self.mono = x.mean(axis=1)
         self.kicks_all = _rises(self.mono, 120.0)
         self.bpm, first = self._grid(bpm, drop, path)
         self.beat = 60.0 / self.bpm
         self.bar = 4 * self.beat
-        self.t0 = first % self.bar
+        self.t0 = 0.0 if scored else first % self.bar
         self.bars = int((len(x) / RATE - self.t0) / self.bar)
         k = loudness.k_weight(x, RATE)
         self.k = np.concatenate(([0.0], np.cumsum((k * k).sum(axis=1))))
@@ -201,7 +203,8 @@ class Song:
             rises = self.loud(k, k + 4) >= louds[k - 1] + OVER_BUILD_DB and self.level(self.low, k, k + 4) >= lows[k - 1] + 6.0
             if full[k] and entered and returns and rises and sum(full[k:k + 8]) >= 6 and (not starts or k - starts[-1] >= 12):
                 starts.append(k)
-        if isinstance(given, list) and len(given) > 1:                          # from our own score: these and no others
+        if self.scored or isinstance(given, list) and len(given) > 1:           # from our own score: these and no others
+            given = [] if given is None else given if isinstance(given, list) else [given]
             starts = [int(round((t - self.t0) / self.bar)) for t in given]
         elif given is not None:
             first = given[0] if isinstance(given, list) else given
@@ -519,9 +522,10 @@ def attack(song: Song, drops: list, style: str | None) -> Rule:
 
 
 def judge(x: np.ndarray, *, bpm: float | None = None, drop: float | list | None = None, style: str | None = None, key: tuple[str, set[int]] | None = None,
-          stems: Path | None = None, path: str | None = None, ours: bool = False) -> tuple[list[Rule], dict]:
+          stems: Path | None = None, path: str | None = None, ours: bool = False, scored: bool = False) -> tuple[list[Rule], dict]:
     """Every rule on ``x``, and what was found (tempo, drops)."""
-    song = Song(x, bpm, drop[0] if isinstance(drop, list) else drop, path)
+    drop = drop or None
+    song = Song(x, bpm, drop[0] if isinstance(drop, list) else drop, path, scored)
     drops = song.drops(drop)
     mix = loud_figures(x)
     top, _ = render_loud.measure(x, RATE, song.bpm)
@@ -572,6 +576,15 @@ def said(rules: list[Rule], found: dict, name: str) -> str:
     return "\n".join(out + [f"  false alarm: {FALSE_ALARM}"] + [f"  limit: {x}" for x in LIMITS])
 
 
+def drops_of(score: dict) -> list[float]:
+    """Seconds of the drops a score holds: the first section of each run of "drop", and where a build leads to some runs, only
+    those (a turn or a sung drop goes on a drop; it is not a new one)."""
+    sections = score["sections"]
+    runs = [i for i, s in enumerate(sections) if s["kind"] == "drop" and (i == 0 or sections[i - 1]["kind"] != "drop")]
+    built = [i for i in runs if i and sections[i - 1]["kind"] == "build"]
+    return [round((sections[i]["from"] - 1) * 240 / score["bpm"], 2) for i in built or runs]
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("file")
@@ -579,12 +592,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--bpm", type=float)
     ap.add_argument("--drop", type=float, nargs="+", help="seconds of the first drop, or of every drop (then no others are looked for)")
     ap.add_argument("--style")
+    ap.add_argument("--score", type=Path, help="the score it was rendered from: its tempo, drops and style, and bar 1 at the start of the file")
     ap.add_argument("--ours", action="store_true", help="the file is one we made: loudness and true peak are rules for it, not remarks")
     ap.add_argument("--stems", type=Path)
     ap.add_argument("--json", type=Path)
     a = ap.parse_args(argv)
+    if a.score:
+        score = json.loads(a.score.read_text(encoding="utf-8"))
+        a.bpm, a.drop, a.style = a.bpm or score["bpm"], a.drop or drops_of(score), a.style or score.get("style")
     key = key_of(a.original) if a.original else None
-    rules, found = judge(read(a.file), bpm=a.bpm, drop=a.drop, style=a.style, key=key, stems=a.stems, path=a.file, ours=a.ours)
+    rules, found = judge(read(a.file), bpm=a.bpm, drop=a.drop, style=a.style, key=key, stems=a.stems, path=a.file, ours=a.ours, scored=bool(a.score))
     sys.stdout.write(said(rules, found, Path(a.file).name) + "\n")
     if a.json:
         a.json.write_text(json.dumps({**found, "rules": [asdict(r) for r in rules], "false_alarm": FALSE_ALARM, "limits": LIMITS, "taste": "not judged"}, indent=1))

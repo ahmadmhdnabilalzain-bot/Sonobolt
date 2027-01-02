@@ -153,6 +153,15 @@ def test_drops_given_from_the_score_are_the_drops():
     assert found["drops_s"] == [pytest.approx(DROPS[0] * BAR, abs=0.1), pytest.approx((DROPS[1] + 4) * BAR, abs=0.1)], found
 
 
+def test_with_its_score_bar_one_and_the_drops_are_the_scores_and_nothing_is_guessed():
+    """Our own remix starts at its bar 1 and its score holds its drops: the sound is not asked for either (the gate alone had
+    read 125 BPM for 124 and found no drop)."""
+    one = (DROPS[0] + 4) * BAR
+    found = gate.judge(remix(), bpm=BPM, drop=[one], scored=True)[1]
+    assert found["bar_one_s"] == 0 and found["drops_s"] == [pytest.approx(one, abs=0.1)], found
+    assert gate.judge(remix(), bpm=BPM, drop=None, scored=True)[1]["drops_s"] == []
+
+
 def test_the_command_prints_every_rule_and_the_two_limits(tmp_path, capsys):
     import soundfile as sf
 

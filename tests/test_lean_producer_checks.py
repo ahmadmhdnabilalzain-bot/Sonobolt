@@ -15,6 +15,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+import soundfile as sf
 from scipy.ndimage import uniform_filter1d
 from scipy.signal import butter, sosfilt
 
@@ -623,6 +624,42 @@ def test_a_silent_drum_part_has_no_old_hits():
     take = _stereo(MATERIAL.take("drums", 1, 9, BPM).mean(axis=1))
     got = checks.old_heard(take, drums, take, rate=RATE, bar_s=_bar_s(2) - _bar_s(1))
     assert got["state"] == "ok" and got["read"] == 0, got
+
+
+def test_one_call_runs_the_gate_and_the_checks_and_puts_what_refuses_first(tmp_path):
+    score = _score()
+    rendered = render(score)
+    lines_, faults = checks.report(score, MATERIAL, rendered=rendered)
+    names = [x.name for x in lines_]
+    assert "old_drums" in names and "gate kick" in names and "gate drops" in names, names
+    order = [("fault", "unsure", "not measured", "ok").index(x.state) for x in lines_]
+    assert order == sorted(order) and faults == sum(x.state == "fault" for x in lines_), lines_
+    told = checks.said(lines_)
+    assert f"{faults} fault(s)" in told and "Nothing here has been heard." in told and " old_drums:" not in told, told
+
+    path = tmp_path / "mix.wav"
+    sf.write(path, rendered.mix, RATE, subtype="FLOAT")
+    assert "file" not in [x.name for x in checks.report(score, MATERIAL, path, rendered=rendered)[0]]
+    sf.write(path, rendered.mix[::-1], RATE, subtype="FLOAT")
+    other = checks.report(score, MATERIAL, path, rendered=rendered)[0]
+    assert next(x for x in other if x.name == "file").state == "fault", other
+
+
+def test_the_command_check_takes_a_score_a_file_and_the_song(tmp_path, capsys, monkeypatch):
+    from djai.lean.producer import __main__ as command
+    from djai.lean.producer import agent
+
+    score = _score()
+    rendered = render(score)
+    monkeypatch.setattr(agent, "load", lambda folder: MATERIAL)
+    monkeypatch.setattr(agent, "written_out", lambda s, m=None: s)
+    monkeypatch.setattr(renderer, "render", lambda s, m, **kw: rendered)
+    (tmp_path / "score.json").write_text(json.dumps(score))
+    sf.write(tmp_path / "mix.wav", rendered.mix, RATE, subtype="FLOAT")
+    code = command.main(["check", str(tmp_path / "score.json"), str(tmp_path / "mix.wav"), "--song", str(tmp_path), "--json", str(tmp_path / "got.json")])
+    told = capsys.readouterr().out
+    got = json.loads((tmp_path / "got.json").read_text())
+    assert "fault(s)" in told and got["faults"] == sum(x["state"] == "fault" for x in got["lines"]) and code == (1 if got["faults"] else 0), told
 
 
 def test_old_drums_left_in_the_voice_are_heard():

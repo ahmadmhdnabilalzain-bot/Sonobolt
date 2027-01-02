@@ -2774,3 +2774,83 @@ def check(rendered, score: dict, material, only: tuple[str, ...] | None = None) 
         except Exception as exc:  # noqa: BLE001 - one line that breaks must not take the other lines with it; it is said
             out.append(Line(name, MISSING, None, f"This could not be measured ({type(exc).__name__}: {exc})."))
     return out
+
+
+# ---------------------------------------------------------------- the one call: gate and checks together
+
+_ORDER = (FAULT, UNSURE, MISSING, OK)
+_WORDS = {FAULT: "FAULT", UNSURE: "remark", MISSING: "not known"}
+_OF_GATE = {gate.FAULT: FAULT, gate.REMARK: UNSURE, gate.MISSING: MISSING, gate.PASS: OK}
+
+
+def _as_rate(x: np.ndarray, rate: int, to: int) -> np.ndarray:
+    return x if rate == to else soxr.resample(x, rate, to).astype(np.float32)
+
+
+def _same_audio(a: np.ndarray, b: np.ndarray, rate: int) -> bool:
+    n = min(len(a), len(b))
+    if abs(len(a) - len(b)) > rate or not n:
+        return False
+    x, y = (v[:n].mean(axis=1, dtype=np.float64) for v in (a, b))
+    return float(np.dot(x, y) / (np.linalg.norm(x) * np.linalg.norm(y) + 1e-20)) > 0.99
+
+
+def report(score: dict, material, file=None, rendered=None) -> tuple[list[Line], int]:
+    """``(lines, faults)`` of one remix: every check and every rule of the gate, what refuses first, then remarks, then what is
+    not known, then what passed. ``score``: written out. ``file``: its finished audio, left out: the score's own render. Tempo,
+    bar 1, sections and drops are the score's and are not guessed from the sound, which only confirms the drops."""
+    if rendered is None:
+        from . import render as renderer      # deferred: a check of a remix already rendered needs none
+
+        rendered = renderer.render(score, material)
+    rate, lines = int(rendered.rate), []
+    sound = None
+    if file is not None:
+        sound = gate.read(file)                                                   # at the gate's own rate
+        mine = _as_rate(sound, gate.RATE, rate)
+        if _same_audio(mine, rendered.mix, rate):
+            rendered = _with_mix(rendered, mine[:len(rendered.mix)] if len(mine) >= len(rendered.mix) else
+                                 np.pad(mine, ((0, len(rendered.mix) - len(mine)), (0, 0))))
+        else:
+            lines.append(Line("file", FAULT, None, "The file is not the audio this score renders: the checks of the tracks below are read on the "
+                                                   "score's own render, the gate on the file."))
+    lines += check(rendered, score, material)
+    if sound is None:
+        sound = _as_rate(rendered.mix, rate, gate.RATE)
+    drops = gate.drops_of(score)
+    rules, _ = gate.judge(sound, bpm=score["bpm"], drop=drops, style=score.get("style"), ours=True, scored=True)
+    lines += [Line("gate " + x.name, _OF_GATE[x.verdict], None, f"{x.value} [allowed: {x.allowed}]" + (f" {x.note}" if x.note else "")) for x in rules]
+    lines.append(_drops_confirmed(sound, score["bpm"], drops))
+    lines.sort(key=lambda x: _ORDER.index(x.state))
+    return lines, sum(x.state == FAULT for x in lines)
+
+
+def _with_mix(rendered, mix: np.ndarray):
+    import copy
+
+    other = copy.copy(rendered)
+    object.__setattr__(other, "mix", mix)            # the renderer's answer is frozen
+    return other
+
+
+def _drops_confirmed(sound: np.ndarray, bpm: float, drops: list[float]) -> Line:
+    """Does the sound show each drop the score holds as one? Told only: the score is what says where they are."""
+    if not drops:
+        return Line("gate drops", MISSING, None, "The score holds no drop.")
+    song = gate.Song(sound, bpm, 0.0, scored=True)
+    song.scored = False                                                                   # what the sound itself shows
+    seen = [a for a, _ in song.drops(None)]
+    bars = [int(round(t / song.bar)) for t in drops]
+    gone = [b + 1 for b in bars if not any(abs(a - b) <= 1 for a in seen)]
+    if not gone:
+        return Line("gate drops", OK, None, f"The sound shows each of the score's drops (bars {', '.join(str(b + 1) for b in bars)}) as one.")
+    return Line("gate drops", UNSURE, gone[0], f"The sound does not show the score's drop at bar {', '.join(map(str, gone))} as one: it is not "
+                                              "entered from less, or it is not among the loudest full bars.")
+
+
+def said(lines: list[Line]) -> str:
+    """The lines of ``report`` for a person: all that did not pass, in its order, and the count."""
+    out = [f"{_WORDS[x.state]:10}{x.name}{f', bar {x.bar:g}' if x.bar is not None else ''}: {x.text}" for x in lines if x.state != OK]
+    count = {k: sum(x.state == k for x in lines) for k in _ORDER}
+    return "\n".join([*out, f"{count[FAULT]} fault(s), {count[UNSURE]} remark(s), {count[MISSING]} not known, {count[OK]} passed. "
+                             "Nothing here has been heard."])
