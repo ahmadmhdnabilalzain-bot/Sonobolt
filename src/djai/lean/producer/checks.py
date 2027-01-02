@@ -1738,7 +1738,7 @@ def _voice_time(r: _Remix) -> Line:
             lean = _song_lean(r, a, p["take"][1]) * r.material.bpm * stretch / r.bpm           # what the recording itself is out, here
             if abs(miss + lean) > OFF_GRID_S:                                                  # a move that makes up for it is wanted
                 off.append((int(p["at"]), miss))
-        elif stretch == 1 and round(places) % 16:
+        elif stretch == 1 and round(places) % 16 and p["take"][1] - a >= 1:     # a stutter is meant to fall off the bar lines
             starts[int(p["at"])] = (round(places) % 16) / 4
         want = r.taken(t["part"], p)
         got = r.take_slice(_mono(r.audio(t["name"])), p, len(want))

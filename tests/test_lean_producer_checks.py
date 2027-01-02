@@ -2182,3 +2182,13 @@ def test_where_a_song_has_no_drums_of_its_own_no_line_hears_old_hits():
     got = checks.check(render(score, material=song), score, song, only=("flam", "old_drums_trace"))
     for x in got:
         assert x.state == "not measured" and "no drums of its own to hear" in x.text, x
+
+
+def test_a_stutter_off_the_bar_lines_is_not_asked_whether_it_was_meant():
+    """Half a bar of the singer cut and repeated is meant to fall off the song's bar lines; a whole bar so placed is worth a look."""
+    score = _score()
+    _named(score, "voice")["play"] += [{"take": [9, 9.5], "at": 45.5}]
+    got = lines(score, ("voice_time",))["voice_time"]
+    assert "bar lines" not in got.text, got
+    _named(score, "voice")["play"][-1] = {"take": [9, 10], "at": 45.5}
+    assert "bar lines" in lines(score, ("voice_time",))["voice_time"].text
