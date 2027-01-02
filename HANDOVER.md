@@ -169,6 +169,23 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 
 ## Latest results
 
+**2 Jan 2027, 01:35 UTC.** Store numbers. Night shift (DJAI-718): work goes on, this note is renewed every hour. While the three intro repairs are in their tests these notes lie on `claude/confident-hypatia-lckt61` only, so that no note takes a place in the test queue; read that branch for the newest.
+- **`main` is `f66dff51`.** The required `test` of its run is green, the long suite (`test-full`, run 53222238291) still going. Until it ends the producer's second part is merged, not finished.
+- **Intro repairs, merge order #531, #528, #526, then one joined follow-up.**
+  - #531 (kick check) `cb0fe4a6`: 69 has the approved bytes, four of eight test parts green, no failure. Goes in first.
+  - #528 (several tempos, sliding grids) `7a4983dd`: 69 and 123 have the approved bytes. Waits for a before/after table of 71, 73, 80, 88, 103, 105, 114, 120, 124 that gate A keeps. "Before" is `f66dff51`, "after" `7a4983dd`, every file read with one check: those two heads merged locally, tree `87d22e41`. Three build machines were opened for it. May go in only if no song gets worse and each has a faulted value lower by a fifth.
+  - #526 (an asked entry bar kept in later loops) `2e27da4d`: 69 and 123 being built.
+  - Follow-up, each piece test first and none proven yet: the kick check's guard against the recording's own hits (88 bar 101, 103 bar 209, 71 bar 145 are no faults of ours); layers stretched in separate runs of the time-stretcher as the supposed cause of the doubled or early kick in 68 and 88, the only two of 14 songs that take that path; a drift reading that trusts a steady kick over early hats; and the voice rule below.
+- **Leftover voice in 99 and 81:** on both only the melody layer carries it. 81 is strings, not a singer: described so by the listener four times of four, which heard the song's own singer mixed in at -12 dB every time and at -20 dB never. 99 has a real voice and no opening without one. New order where nothing else helps: the melody of a clean bar with the same chords; then the listener with that control, for this song, each time; then the layer left out.
+- **71 is not ready under either tempo map.** How much of its drift is ours and how much the players' is being separated.
+- **Producer, part three**, on `claude/producer-train3-20270101` (`519bd436` and on), no red test so far, the whole suite not run yet. Measured, not listened to:
+  - House on 100, by the tools but for one value: every line of the gate passes (-9.0 LUFS in the loudest eight bars, 73 % of the lyrics); two of the detailed checks still find a fault (energy curve, room for the voice).
+  - 66 by the tools alone, from an older join: not clean. Nine faults have a repair since; a crash of the engineer on a part silent in a build is being mended, and the next whole runs of 66 and 99 wait for it.
+  - The limits for builds now come from the 18 drops of seven released remixes: refused under 1 dB of step into the drop (17 of 18 pass), a remark under 3, the tools aim at 3; bass out before all 18.
+  - A remix with a known fault is never delivered. Before giving up, one more score, then the part that causes the fault is taken out. Every line that can refuse is being sorted into owner's rule, measured on releases, or our guess; a guess may only warn.
+- **Before the first real producer run:** the join frozen and its whole suite clean, 66 and 99 by the tools alone without an open fault.
+- **Listening cost so far:** about US$5.3, and US$0.03 for the producer's own thinking in a test call.
+
 **2 Jan 2027, 00:25 UTC.** Store numbers. `main` is `f66dff51` (#530 merged, same tree as the tested `bd0672c5`). Its own run on `main` was still going when this was written: see Actions before calling the producer's second part finished. The run of `68a84110` (first part) is green, the long suite included.
 - **Intro engine, #528 (several tempos, sliding grids):** at `7a4983dd` 69 and 123 come out with the approved bytes. Waits for before/after sheets of 71, 73, 80, 88, 90, 103, 105, 114, 120, 124; "before" is `68a84110`. 80: 0 of 121 bars off, its drift not judged (3 of 15 stretches readable), two drum lines unexplained.
 - **#531 (the kick check):** a second or missing kick counts only where the fit and the build's own map both show it. 103 7 to 0, 71 4 to 0, 61 cleared, 68 to unsure; `loses_low_hits` untouched. Known limit: a real second hit 10 dB under the kick is not seen. Needs 69 with the approved bytes before it goes in.
