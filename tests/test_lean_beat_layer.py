@@ -570,6 +570,27 @@ def test_an_intro_keeps_its_beat_through_the_songs_own_stop():
     assert bl.carry_through_stops(again, base, song, [0, 1]) == 0 and not again.any()      # no beat to carry: nothing
 
 
+def test_a_carried_beat_joins_a_ringing_beat_without_a_cut_and_keeps_its_stroke():
+    """Store song 145: the beat carried through a stop ended in silence right before a ringing next beat: a click."""
+    song = _quiet_song(stop=(5,))
+    beat = int(round(song.bar / 4))
+    tone = (0.1 * np.sin(2 * np.pi * 113.0 * np.arange(8 * beat) / song.rate))[:, None].astype(np.float32).repeat(2, axis=1)
+    layer = tone.copy()
+    dip = np.interp(np.arange(beat), [0, 1500, beat - 1500, beat - 1], [1.0, 0.02, 0.02, 1.0]).astype(np.float32)
+    layer[5 * beat : 6 * beat] *= dip[:, None]                             # a hole, ringing through both its edges
+    u = np.arange(900) / song.rate
+    stroke = (0.3 * np.sin(2 * np.pi * 80 * u) * np.exp(-u / 0.01))[:, None].astype(np.float32)
+    for k in (0, 1, 2, 3, 4, 6, 7):                                        # every beat's own stroke, from rest
+        layer[k * beat : k * beat + 900] += stroke
+    was = layer.copy()
+    assert bl.carry_through_stops(layer, np.zeros_like(layer), song, [0, 1]) == 1
+    for edge in (5 * beat, 6 * beat):
+        near = layer[edge - 600 : edge + 100, 0]
+        assert np.abs(np.diff(near)).max() < 0.01                          # a tone's own steps are 0.0016
+    carried = layer[5 * beat : 5 * beat + 900]
+    assert carried.max() > 0.15 and np.allclose(layer[6 * beat :], was[6 * beat :])    # the carried stroke is there; the next beat is untouched
+
+
 @pytest.mark.parametrize("source", ["made", "own"])
 def test_after_the_entry_nothing_of_ours_plays_where_the_song_has_its_own_drums(source, library):
     """Bars 2 and 3 after the entry at bar 2 have the song's own kick; bars 4 and 5 have none."""

@@ -1594,14 +1594,19 @@ def carry_through_stops(layer: np.ndarray, under: np.ndarray, song: Song, held: 
                        and np.abs(layer[spans[j][0] : spans[j][1]]).max(initial=0.0) > 1e-3), None)
         if source is None:
             continue
-        piece = layer[spans[source][0] : spans[source][0] + (b - a)].copy()
-        piece = np.pad(piece, ((0, b - a - len(piece)), (0, 0)))
+        n = min(int(JOIN_S * song.rate), (b - a) // 2, a)
+        start = spans[source][0]
+        piece = layer[max(start - n, 0) : start + (b - a)].copy()          # with what leads into its stroke
+        piece = np.pad(piece, ((n - min(start, n), 0), (0, 0)))
+        piece = np.pad(piece, ((0, n + b - a - len(piece)), (0, 0)))
         want = float(np.median([level[k - 1], level[k + 1]]))
-        gain = min(10 ** ((want - _db(piece)) / 20), CARRY_MOST)
-        ramp = min(max(int(0.002 * song.rate), 1), len(piece) // 2)
-        piece[:ramp] *= np.linspace(0, 1, ramp, dtype=np.float32)[:, None]
-        piece[-ramp:] *= np.linspace(1, 0, ramp, dtype=np.float32)[:, None]
-        layer[a:b] = piece * np.float32(gain)
+        gain = min(10 ** ((want - _db(piece[n:])) / 20), CARRY_MOST)
+        piece *= np.float32(gain)
+        # the layer rings through a beat's edges: cross over just before each stroke, neither stroke touched
+        up = np.sin(0.5 * np.pi * np.linspace(0, 1, n, dtype=np.float32))[:, None] ** 2
+        layer[a - n : a] += (piece[:n] - layer[a - n : a]) * up
+        piece[len(piece) - n :] += (layer[b - n : b] - piece[len(piece) - n :]) * up
+        layer[a:b] = piece[n:]
         carried += 1
     return carried
 
