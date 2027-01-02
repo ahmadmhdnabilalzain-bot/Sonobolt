@@ -167,7 +167,21 @@ put the first drop's peak over average under 9. No change to this part's presets
 | --- | --- | --- |
 | keyed dynamic EQ | yes | yes, on a track and on a bus |
 | gate, resonance tamer, width by band | yes | no test; no style or example uses them |
-| moving bus filter | yes | **no, and a score cannot write it:** a bus has tracks, strip and level only, and `move` is not allowed in a strip. Filter moves work per track |
+| moving bus filter | yes | yes since `d05727eb` (below) |
+
+## Buses (the lead's job after row 8): implemented and measured on made parts, nobody has heard it
+
+Commit `d05727eb` (on train 3 `cafc30dc`: `score.py`, `render.py`, `styles.py`, `tests/test_lean_producer_buses.py`).
+
+- A score's bus takes `moves`: `level`, `highpass`, `lowpass`, `width`, applied after its strip. Pan and sends are refused
+  in a plain sentence. A level move takes the tracks' sends with it and counts as written, so the renderer's section levels
+  do not undo it. A filter move is not counted (as on a track).
+- `[drum_bus]`, `[bass_bus]`, `[music_bus]`, `[voice_bus]` in a style file, each `strip = [...]`, replace the desk's own
+  preset on that bus. Amapiano's `[drum_bus]` is used from this commit on. A track the score puts in its own bus is not
+  touched by a table.
+- Measured on stand-in parts: a sweep 20 to 3000 Hz takes the bus's lows down 20 dB a bar before its end and 45 dB in its
+  last bar, and they are back on the bar after; where it snaps open the largest step is 1.6 times the signal's own. No move
+  and no table: the same samples.
 
 ## On real renders (the club example on store songs 66 and 99): off by default
 
