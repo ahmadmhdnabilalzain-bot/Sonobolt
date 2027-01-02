@@ -60,9 +60,6 @@ def test_the_draft_of_a_test_song_keeps_its_style_s_rules(request, sheet, style)
     assert [x for x in got["broken"] if "things that grow" not in x] == []
 
 
-@pytest.mark.xfail(any(d["kind"] == "saturation" for d in doubling.BAND_STRIP), strict=False,
-                   reason="doubling.py's band carries saturation, which the rules refuse on a recording: the synth builder mends "
-                          "it (the lead, 2 January)")
 @pytest.mark.parametrize("style", styles.names())
 def test_the_band_the_first_mix_may_lay_over_a_recorded_hook_keeps_the_rules(style):
     for sheet in SHEETS:
