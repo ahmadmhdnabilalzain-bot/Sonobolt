@@ -42,7 +42,7 @@ BUILDS_APART_DB = 2.5                       # ours: the middle difference of a c
 # The 100 ms before a kick under 120 Hz against the drops' own average (``devices_room``): in the seven released remixes never more than
 # this below; a remix of ours with its bass too quiet and too short read 11.9.
 ROOM_DB = 6.5
-ATTACK_DB = 5.0                             # what a finished file of ours keeps of a hit's rise (the standards row "attack")
+ATTACK_DB = render_loud.LEAST_ATTACK_DB      # what a finished file of ours keeps of a hit's rise (the standards row "attack")
 # The mix rows, each limit drawn so that at most 5 % of 242 released recordings fail it (loud_figures on each, 1 January 2027). Of the
 # 242, 62 (26 %) fail at least one of these rows: that is the false alarm of the mix side. Low limit, high limit, the figure.
 CALIBRATED = {"tone_slope": ("slope_db_oct", -2.5, 0.45), "low_middle": ("low_mid_db", -10.7, -3.2), "sub": ("sub_db", None, -8.0),
