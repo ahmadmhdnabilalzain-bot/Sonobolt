@@ -2342,3 +2342,36 @@ def test_a_dance_style_may_hold_as_much_50_and_63_hz_as_the_released_remixes():
     got = {"passages": [{**drop, "kind": "drop"}], "master": {}, "masked_bars": 0}
     tone = "third octaves within 3 dB of the releases' range"
     assert engineer.summary({**got, "style": "club"})["finish_line"][tone] and not engineer.summary(got)["finish_line"][tone]
+
+
+# ---------------------------------------------------------------- memory (store song 66: 7.5 GB at voice_masked)
+
+
+def test_the_tracks_over_the_singer_are_summed_one_at_a_time(monkeypatch):
+    alive, most, read = [], [0], checks._Remix.audio
+
+    def watched(self, name):
+        x = read(self, name)
+        alive.append(weakref.ref(x))
+        most[0] = max(most[0], sum(r() is not None for r in alive))
+        return x
+    monkeypatch.setattr(checks._Remix, "audio", watched)
+    monkeypatch.setattr(checks, "AUDIO_BYTES", 1)
+    score = _score()
+    score["tracks"] = [{"name": f"p{i}", "part": "music", "play": [{"take": [1, 2], "at": 1}]} for i in range(20)]
+    one = np.ones((RATE, 2), np.float32)
+    rendered = SimpleNamespace(rate=RATE, mix=one, tracks={f"p{i}": one * i for i in range(20)}, at=lambda bar: int(round(_bar_s(bar) * RATE)), report={})
+    got = checks._over_voice(checks._Remix(rendered, score, MATERIAL))
+    assert got.stereo[0, 0] == sum(range(20)) and most[0] <= 3, (most, got.stereo[0, 0])
+
+
+def test_a_signal_lets_its_spectrum_go_and_the_energy_lines_their_copies():
+    score = _score()
+    remix = checks._Remix(render(score), score, MATERIAL)
+    m = remix.mix.measure(0, 8.0, remix.beat_s)
+    assert "spec" not in remix.mix.__dict__ and remix.mix.measure(0, 8.0, remix.beat_s) == m and "spec" not in remix.mix.__dict__
+    remix.per_section_beat, remix.pair
+    remix.done_with_the_originals()
+    assert not {"beat", "beat_original", "original"} & set(remix.__dict__) and "beat" not in remix._groups
+    got = checks.check(render(score), score, MATERIAL, only=("energy_hits", "energy_sections", "energy_curve", "tone"))
+    assert all(x.state != "fault" or "stopped" not in x.text for x in got), got
