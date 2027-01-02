@@ -365,7 +365,7 @@ def test_the_club_style_offers_the_released_shapes():
 # ---------------------------------------------------------------- every drop has its own build
 def drop_groups(sections):
     """``(the job before each run of drop sections, its first job)``."""
-    out, before = [], None
+    out = []
     for k, s in enumerate(sections):
         if forms.JOBS[s.job] == "drop" and (k == 0 or forms.JOBS[sections[k - 1].job] != "drop"):
             out.append((sections[k - 1] if k else None, s))
@@ -411,3 +411,47 @@ def test_every_club_arrangement_has_a_build_before_every_drop():
     for arrangement in styles.style("club").arrangements:
         kinds = [s.kind for s in arrangement.sections]
         assert all(kinds[k - 1] in ("build", "drop") for k, kind in enumerate(kinds) if kind == "drop" and k), (arrangement.name, kinds)
+
+
+# ---------------------------------------------------------------- a dirty take is high-passed before the recording is given up
+def cut_material(clean_at, fault=((9, 120),), **more):
+    """A stand-in whose dirty instrument parts read clean through a high-pass of ``clean_at`` Hz or more."""
+    material = drummed(fault=fault, **more)
+    raw = material.take_drums
+
+    def take_drums(part, a, b, highpass=None):
+        got = raw(part, a, b)
+        return {"state": "ok", "share": 0.0} if got["state"] != "ok" and highpass and highpass >= clean_at else got
+
+    material.take_drums = take_drums
+    return material
+
+
+@pytest.mark.parametrize("clean_at, hz", [(120, 120), (150, 180), (200, 250)])
+def test_a_dirty_take_stays_on_its_own_track_with_the_lowest_high_pass_that_reads_clean(clean_at, hz):
+    plan = forms.plan(HELD, cut_material(clean_at))
+    verse = next(s for s in plan["sections"] if s["job"] == "verse")
+    left = [t for t in verse["takes"] if t["part"] != "voice"]
+    assert left and all(t["highpass"] == hz for t in left)
+    assert not any("our own pad" in line for line in verse["instead"])
+    text = forms.tool(cut_material(clean_at), name=HELD)
+    assert f'{{"kind": "eq", "highpass": {hz}}}' in text and "own track" in text
+
+
+def test_a_clean_repeat_comes_before_a_high_pass_and_a_clean_take_has_none():
+    plan = forms.plan(HELD, cut_material(120, fault=[(5, 9)], repeats={(5, 9): (81, 85)}))
+    hook = next(s for s in plan["sections"] if s["job"] == "hook")
+    assert [t["take"] for t in hook["takes"] if t["part"] == "melody"][:1] == [[81, 85]]
+    assert not any("highpass" in t for t in hook["takes"])
+
+
+def test_where_no_high_pass_helps_the_order_goes_on():
+    plan = forms.plan(HELD, cut_material(400))
+    verse = next(s for s in plan["sections"] if s["job"] == "verse")
+    assert not [t for t in verse["takes"] if t["part"] != "voice"] and any("our own pad" in line for line in verse["instead"])
+
+
+def test_the_plan_counts_what_became_of_its_stretches():
+    plan = forms.plan(HELD, cut_material(150, fault=[(17, 19)]))
+    assert plan["stretches"]["high-passed at 180 Hz"] >= 1 and plan["stretches"]["as it is"] >= 1
+    assert sum(plan["stretches"].values()) >= 10
