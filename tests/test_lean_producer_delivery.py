@@ -211,7 +211,7 @@ def test_the_delivery_holds_all_the_owner_asked_for(delivered):
                                                   "tempo of the remix", "clicks", "singer moved", "singer's key", "notes in key", "tuning", "midi", "versions"} and all(c["ok"] for c in got["checks"])
     names = {p.name for p in got["folder"].iterdir()}
     assert names >= {"1_remix.mp3", "2_singer_over_new_beat.mp3", "3_melody_before.mp3", "3_melody_after.mp3", "4_melody.mid", "4_new_parts.mid",
-                     "5_key_and_tempo.txt", "page.html", "delivery.json", *[f"6_{p}_{w}.mp3" for p in delivery.PARTS for w in ("before", "after")]}
+                     "5_key_and_tempo.txt", "page.html", "page_instrumental.html", "delivery.json", "4_melody_remix.mid", *[f"6_{p}_{w}.mp3" for p in delivery.PARTS for w in ("before", "after")]}
     said = (got["folder"] / "5_key_and_tempo.txt").read_text()
     assert "The song before: key A minor" in said and "tempo 100.0 BPM" in said and "The remix: key A minor" in said and "tempo 120.0 BPM" in said
     assert not (run / "delivery.new").exists() and not (run / "delivery_refused.json").exists()
@@ -228,8 +228,10 @@ def test_the_midi_files_carry_key_tempo_and_the_notes(delivered):
 
 def test_the_page_is_the_one_the_owner_opens(delivered):
     page = (delivered[1]["folder"] / "page.html").read_text(encoding="utf-8")
-    assert page.count("<audio controls") == 5 and "The whole remix" in page and "Instrumental" in page
-    assert "<polyline" in page and "<rect" in page and page.count("<svg") == 3 and "The singer in the chorus" in page
+    assert page.count("<audio controls") == 4 and "The whole remix" in page and "second file with this one" in page
+    second = (delivered[1]["folder"] / "page_instrumental.html").read_text(encoding="utf-8")
+    assert second.count("<audio controls") == 1 and "without the singer" in second
+    assert page.count("<svg") == 2 and 'class="note"' in page and "<polyline" not in page
     assert "the line the singer sings" in page and " he " not in page and " she " not in page
     assert (delivered[1]["folder"] / "page.html").stat().st_size < 16_000_000
 
@@ -438,8 +440,9 @@ def test_a_drop_led_by_the_song_s_own_recording_is_delivered_and_said_so(tmp_pat
     assert "Melody shown: the song's own recording" in said and "No new instrument plays the song's hook" not in said, said
     assert (got["folder"] / "3_melody_after.mp3").stat().st_size > 10_000 and (got["folder"] / "4_melody.mid").is_file()
     assert "own recording" in next(c["text"] for c in got["checks"] if c["name"] == "notes")
-    page = (got["folder"] / "page.html").read_text(encoding="utf-8")           # one recording: one drawing of the melody, not two
-    assert page.count("<svg") == 2 and "Melody, before and after: the same recording" in page and "Grey bars" not in page
+    page = (got["folder"] / "page.html").read_text(encoding="utf-8")           # one recording: the same notes above and below
+    above, below = page.split("<figcaption>Original</figcaption>")[1].split("<figcaption>Remix</figcaption>")
+    assert above.split("</svg>")[0].count('class="note"') == below.split("</svg>")[0].count('class="note"') > 0
 
 
 def test_the_singer_is_shown_over_the_beat_where_the_remix_has_one(tmp_path, song):
