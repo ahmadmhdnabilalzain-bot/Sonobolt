@@ -4,10 +4,11 @@ from __future__ import annotations
 import json
 import shutil
 
+import numpy as np
 import pytest
 from test_lean_producer_voice import song
 
-from djai.lean.producer import score, voice, voice_plan
+from djai.lean.producer import score, voice, voice_chain, voice_plan
 
 needs_rubberband = pytest.mark.skipif(not shutil.which("rubberband"), reason="the rubberband tool is not here")
 TUNES = {"a": (262, 294, 330), "b": (392, 349, 330), "c": (220, 247, 208), "d": (440, 466, 415)}
@@ -74,7 +75,7 @@ def test_the_faults_of_a_plan_are_measured_on_the_rendered_voice():
     assert "strip" in voice_plan.fragments(m, plan)["tracks"][0]
     got = voice_plan.faults(m, plan, 124)
     assert got["takes"] >= 1 and got["clicks"] == 0 and got["words_cut"] == 0 and got["breaths_cut"] == 0
-    assert got["placed_ms"] is not None and got["placed_ms"][0] < 60 and got["jump_db"] is None or got["jump_db"][1] < 6
+    assert got["placed_ms"] is not None and got["placed_ms"][1] < 10 and got["jump_db"] is None or got["jump_db"][1] < 6
 
 
 def test_a_plan_under_seventy_percent_is_refused_with_a_sentence():
@@ -110,3 +111,36 @@ def test_the_chorus_is_sung_on_a_drop_and_a_form_is_told_which_lines_go():
     assert len(few["lines"]) == 3 and few["share"] >= voice_plan.KEEP and few["bars"] < every["bars"]
     none = voice_plan.choose(m, 1, 124)
     assert none["share"] >= voice_plan.KEEP and none["bars"] > 1                 # never under the owner's share
+
+
+def test_lines_of_a_section_are_brought_within_three_db_and_a_too_weak_line_does_not_lead():
+    assert voice_plan._gain(-20, -20) == 0 and voice_plan._gain(-9, -20) == -9.8 and voice_plan._gain(-24, -20) == 2.8
+    assert voice_plan._gain(-40, -20) == voice_plan.UP_DB                                # never more than 6 dB up
+    notes = [(2 + 2 * k, 1 + 2 * i, 1.9, hz) for k, name in enumerate("abcd") for i, hz in enumerate(TUNES[name])]
+    s = song(bpm=120, bars=12, notes=notes)
+    x = s.audio["vocals"]
+    for name, factor, bar in (("quiet", 0.3, 4), ("weak", 0.08, 8)):
+        x[int(s.at(bar)):int(s.at(bar + 2))] *= factor
+    s.audio["mix"] = s.audio["instrumental"] + x if "instrumental" in s.audio else x
+    lines = voice_plan.song_lines(s)
+    assert len(lines) == 4 and [r["no"] for r in voice_plan._leads(lines)] == [1, 2, 3]
+    takes = voice_plan._level_takes(s, [[{"take": [lines[0]["from"], lines[2]["to"]], "at": 9 + lines[0]["from"] - 2}]], lines)
+    whole = [voice.take(s, "voice", *t["take"], 120) * np.float32(10 ** (t.get("gain", 0) / 20)) for t in takes]
+    out, ends = voice_chain.dry(np.concatenate(whole)), np.cumsum([len(x) for x in whole])
+    levels = [voice_plan._sung_db(out[end - len(x):end]) for end, x in zip(ends, whole)]
+    assert len(takes) > 1 and max(levels) - min(levels) <= voice_plan.SPREAD_DB + 0.2
+    assert all(abs((t["at"] - t["take"][0]) - (takes[0]["at"] - takes[0]["take"][0])) < 0.002 for t in takes)   # its place in the bar
+    weak: set = set()
+    voice_plan._level_takes(s, [[{"take": [lines[0]["from"], lines[3]["to"]], "at": 9}]], lines, weak=weak)
+    assert weak == {4}                                                          # 22 dB under: no gain of 6 makes it lead
+
+
+def test_the_shift_of_a_rendered_syllable_is_read_to_a_millisecond():
+    rng = np.random.default_rng(1)
+    source = np.zeros((44100, 2), np.float32)
+    source[8820:17640] = (rng.standard_normal((8820, 1)) * np.linspace(1, 0.1, 8820)[:, None]).astype(np.float32)
+    late = np.concatenate((np.zeros((882, 2), np.float32), source))
+    assert abs(voice.shift(source, source, 8820, 1.0)) <= 45 and abs(voice.shift(source, late, 8820, 1.0) - 882) <= 45
+    slower = np.repeat(source, 2, axis=0)
+    assert abs(voice.shift(source, slower, 8820, 2.0)) <= 90
+

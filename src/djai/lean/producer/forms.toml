@@ -12,6 +12,7 @@
 
 [[forms]]
 name = "verses held back"
+drop = "chopped phrase"
 length = "full"
 bpm = 128
 source = "the released remix of store song 66, read bar by bar by the lead; the owner: 'the structure is nice on it as a version' (DJAI-712); its build of 4 written as 8, the owner's least, the verse 4 shorter; the second drops given a build of their own out of the verse's last 8, the owner's rule; its first verse 4 shorter again, so that the first drop comes by 93 s"
@@ -34,6 +35,7 @@ sections = [
 
 [[forms]]
 name = "built drops"
+drop = "recorded hook"
 length = "full"
 bpm = 128
 source = "the owner's first example pair, measured on the finished mix bar by bar (club.toml S0); its 6 and 5 bars before the second drop written as 7 and 4"
@@ -57,6 +59,7 @@ sections = [
 
 [[forms]]
 name = "long mix"
+drop = "recorded hook"
 length = "extended"
 bpm = 125
 source = "the owner's second example pair, measured on the finished mix (club.toml S00): 220 bars, 7:04; its 19 bars of break written as 11 and a build of 8, and its short break before the second drop as a build of 8; its first drop at bar 48 as the release has it, the long sung passage after it"
@@ -82,6 +85,7 @@ sections = [
 
 [[forms]]
 name = "short and contrasted"
+drop = "chopped phrase"
 length = "radio"
 bpm = 120
 source = "a human remix of the third example, short version, finished file only (club.toml S000): 2:04, loudness range 9.9; its build of 4 written as 8, the verse 4 shorter"
@@ -99,6 +103,7 @@ sections = [
 
 [[forms]]
 name = "sung long, short drops"
+drop = "long tune"
 length = "radio"
 bpm = 127
 source = "example set 6, a future rave remix, finished files only (drop-and-melody-lessons.md): 103 bars, about 14 with the full beat; its second build of 7 written as 8, the sung part a bar shorter"
@@ -117,6 +122,7 @@ sections = [
 # ---- shapes read from seven released remixes: forms with how many showed them, not laws ----
 [[forms]]
 name = "sung drop, then played drop"
+drop = "long tune"
 length = "full"
 bpm = 126
 source = "seven released remixes, each bar matched with its original's singer by the lead (docs/research/producer/BUILDS-AND-DROPS.md); figures only, nothing listened"
@@ -135,6 +141,7 @@ sections = [
 
 [[forms]]
 name = "one hook bar in the drop"
+drop = "short sung hook"
 length = "full"
 bpm = 126
 source = "seven released remixes, each bar matched with its original's singer by the lead (docs/research/producer/BUILDS-AND-DROPS.md); figures only, nothing listened"

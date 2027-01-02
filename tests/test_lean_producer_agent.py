@@ -370,6 +370,7 @@ def command(monkeypatch, tmp_path):
     for name in ("DJAI_PRODUCER_MODEL", "DJAI_PRODUCER_VIA", "DJAI_PRODUCER_USD_PER_M", "ANTHROPIC_API_KEY"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(cli, "_studio_missing", lambda folder, style: [])        # this machine's sounds have a test of their own
+    monkeypatch.setattr(agent, "_spawn", agent._work)                            # the stand-ins live in this process
     monkeypatch.setattr(cli.shutil, "which", lambda name: f"/usr/bin/{name}")
     song_files(tmp_path / "07")
     return cli
@@ -1875,3 +1876,198 @@ def test_when_taking_away_does_not_clean_it_the_customer_gets_one_sentence_and_w
     assert made["customer"] == agent.NOT_MADE and made["customer"].count(".") == 1
     why = " ".join(made["delivery"]["why"])
     assert "low end, bar 3: muddy" in why and ("muddy still" in why if result == "still" else "RuntimeError" in why)
+
+
+# --------------------------------------------------------------------------- one count of the kept lyrics (the forms' and the style's)
+
+def _counts(monkeypatch, share):
+    from djai.lean.producer import forms
+
+    asked = []
+
+    def kept_share(material, ranges):
+        asked.append([list(r) for r in ranges])
+        return share
+
+    monkeypatch.setattr(forms, "kept_share", kept_share, raising=False)
+    return asked
+
+
+@pytest.mark.parametrize(("share", "state", "said"), [(0.9, "ok", "90%"), (0.5, "fault", "50%"), (None, "fault", "1 of 3")])
+def test_the_lyrics_are_counted_the_way_the_forms_and_the_style_check_count_them(monkeypatch, share, state, said):
+    asked = _counts(monkeypatch, share)
+    (line,) = [x for x in working_order.found(remix_sung(take=(1, 5)), SungSong(), {}) if x["name"] == "lyrics_kept"]
+    assert (line["state"], said in line["text"], asked[0]) == (state, True, [[1, 5]])
+    assert working_order.kept_enough(remix_sung(take=(1, 5)), SungSong()) is (state == "ok")
+
+
+def test_a_plan_is_held_to_the_same_count_over_the_places_of_the_lines_it_keeps(monkeypatch):
+    asked = _counts(monkeypatch, 0.5)
+    wrong = working_order.check_plan(json.loads(planned())["plan"], SungSong())
+    assert any("50%" in x for x in wrong) and asked[-1] == [[2.0, 3.0], [6.0, 7.0], [10.0, 11.0], [14.0, 15.0]]
+
+
+def test_what_the_engineer_cannot_mend_is_put_to_him_first_with_its_bars(tmp_path, monkeypatch):
+    def mend(s, m, rounds=None):
+        return {"score": s, "table": [], "unmet": ["x" * 9000], "notes": [],
+                "next": [{"hand": "kick", "bars": [9, 17], "why": "the kick is thin in the drop"}, {"hand": "arrangement", "bars": None, "why": "no lift"}]}
+
+    _engineer(monkeypatch, mend)
+    model = Model(hand_in(remix(faults=[[3, "muddy"]]), content=True), hand_in(remix(faults=[[3, "muddy"]]), content=True),
+                  hand_in(remix(), content=True))
+    run(tmp_path, model)
+    said = model.asked[2][1]
+    assert said.count("kick, bars 9 to 17: the kick is thin in the drop") >= 2 and "arrangement: no lift" in said
+
+
+def test_the_form_tool_passes_the_style_through_and_works_without_it(monkeypatch):
+    asked = []
+    _stand_in(monkeypatch, forms=SimpleNamespace(tool=lambda material, *a, **k: asked.append((a, k)) or "ok"))
+    agent.look(Song(), [{"tool": "form", "args": {"style": "house"}}])
+    agent.look(Song(), [{"tool": "form", "args": {"name": "built drops"}}])
+    assert asked == [(("", "", 0), {"style": "house"}), (("built drops", "", 0), {})]
+    assert "style" in agent._form.__doc__
+
+
+# --------------------------------------------------------------------------- the drafted score is kept as his base
+
+def _drafts(monkeypatch, result=None):
+    def draft(material, style, **kw):
+        if result:
+            raise result
+        base = remix(name="base")
+        base["tracks"] = [*base["tracks"], {"name": "drafted tumbao", "sound": "test.kick", "role": "percussion",
+                                            "play": [{"pattern": "x..x..x." * 2, "from": 1, "to": 9}]}]
+        return {"score": base}
+
+    _stand_in(monkeypatch, draft=SimpleNamespace(draft=draft, told=lambda got: "tempo: the style's"))
+
+
+def _tools(*names, **more):
+    return json.dumps({"tools": [{"tool": n, "args": {"style": "house"}} for n in names], **more})
+
+
+def test_a_drafted_score_is_kept_as_the_base_and_handed_in_changed(tmp_path, monkeypatch):
+    _drafts(monkeypatch)
+    model = Model(_tools("draft"), json.dumps({"score": {"why": {"name": "mine"}}, "on_base": True, "content": True}))
+    made = run(tmp_path, model)
+    assert "DRAFT SCORE" in model.asked[1][1] and "on_base" in model.asked[1][1] and "on_base" in model.asked[0][0]
+    played = json.loads((tmp_path / "out" / "best_score.json").read_text())
+    assert made["done"] and label(played) == "mine" and "drafted tumbao" in [t["name"] for t in played["tracks"]]
+
+
+def test_a_rehearsal_with_no_score_yet_starts_from_the_drafted_base(tmp_path, monkeypatch):
+    _drafts(monkeypatch)
+    wish = json.dumps({"rehearse": {"from": 1, "to": 9, "ways": {"one": {"why": {"name": "way"}}}}})
+    studio = Studio()
+    run(tmp_path, Model(_tools("draft"), wish, hand_in(remix(), content=True)), studio)
+    assert ("way", (1, 9)) in studio.rendered
+
+
+def test_a_change_with_no_base_is_said_back_and_a_draft_that_cannot_be_made_says_why(tmp_path, monkeypatch):
+    _drafts(monkeypatch, ValueError("this song has no singing to lay a house under"))
+    model = Model(_tools("draft"), json.dumps({"score": {}, "on_base": True}), hand_in(remix(), content=True))
+    run(tmp_path, model)
+    assert "could not: this song has no singing" in model.asked[1][1] and "no base score" in model.asked[2][1]
+
+
+def test_a_score_he_stands_by_after_being_sent_back_is_not_mended_or_taken_apart_again(tmp_path, monkeypatch):
+    full, calls = [], []
+
+    def mend(s, m, rounds=None):
+        full.extend([label(s)] if rounds is None else [])
+        return {"score": {**s, "why": {"name": "mended", "faults": [[3, "muddy"]]}}, "table": [], "unmet": [], "notes": []}
+
+    def take_away(s, material, lines):
+        calls.append(1)
+        return {"score": s, "out": []}
+
+    _stand_in(monkeypatch, engineer=SimpleNamespace(mend=mend, improve=lambda s, m: None, take_away=take_away))
+    run(tmp_path, Model(*[hand_in(remix(name="his", faults=[[3, "muddy"]]), content=True)] * 3))
+    assert len(full) == 1 and len(calls) == 1
+
+
+# --------------------------------------------------------------------------- what the score alone shows is said before any render
+
+def _reads_scores(monkeypatch, said_of="thin"):
+    """``checks.from_score``: a fault for a score of that name."""
+    real = brief.optional("checks")
+
+    def from_score(s, material):
+        return [Line("builds", "fault", 49, "nothing grows in the build")] if label(s) == said_of else []
+
+    _stand_in(monkeypatch, checks=SimpleNamespace(from_score=from_score, **{k: getattr(real, k) for k in ("check",) if real}))
+
+
+def test_a_fault_the_score_alone_shows_is_said_back_before_anything_is_rendered(tmp_path, monkeypatch):
+    _reads_scores(monkeypatch)
+    model = Model(hand_in(remix(name="thin"), content=True), hand_in(remix(name="full"), content=True))
+    studio = Studio()
+    made = run(tmp_path, model, studio, turns=1)                 # it costs no score and none of the unusable answers
+    assert "BEFORE ANY RENDER" in model.asked[1][1] and "bar 49" in model.asked[1][1] and "4 unusable" in model.asked[1][1]
+    assert [name for name, _ in studio.rendered] == ["full"] and made["done"]
+
+
+def test_he_is_read_back_twice_at_most_and_then_the_score_is_played(tmp_path, monkeypatch):
+    _reads_scores(monkeypatch)
+    studio = Studio()
+    model = Model(*[hand_in(remix(name="thin"), content=True)] * 3)
+    run(tmp_path, model, studio, turns=1)
+    assert len(model.asked) == 3 and ("thin", None) in studio.rendered
+
+
+# --------------------------------------------------------------------------- the heavy stages in processes of their own
+
+def _apart(monkeypatch, fail=""):
+    """``agent._spawn`` done here, the request and the answer passing through JSON as between two processes."""
+    studio, stages = Studio(), []
+    monkeypatch.setattr(agent, "studio", lambda: agent.Studio(studio.load, studio.render, studio.check))
+    monkeypatch.setattr(agent, "load", studio.load)
+
+    def spawn(request):
+        stages.append(request["stage"])
+        if request["stage"] == fail:
+            raise RuntimeError(f"the {fail} stage was killed")
+        return json.loads(agent._json(agent._work(json.loads(agent._json(request)))))
+
+    monkeypatch.setattr(agent, "_spawn", spawn)
+    return stages
+
+
+def _answers():
+    return Model(hand_in(remix(name="his"), content=True), hand_in(remix(name="his"), content=True))
+
+
+def test_the_heavy_stages_run_apart_and_give_the_same_run(tmp_path, monkeypatch):
+    stages = _apart(monkeypatch)
+    _engineer(monkeypatch, _mended)
+    delivered = _delivers(monkeypatch)
+    made = {where: agent.make("remix it", tmp_path / "07", tmp_path / where, _answers(), order=False, apart=apart)
+            for where, apart in (("together", False), ("apart", True))}
+    assert set(stages) == {"play", "mend", "delivery"} and len(delivered) == 2
+    for name in ("best_score.json", "turns/01/turn.json", "final/turn.json"):
+        assert (tmp_path / "together" / name).read_text() == (tmp_path / "apart" / name).read_text(), name
+    assert made["apart"]["done"] == made["together"]["done"] and (tmp_path / "apart" / "remix.flac").is_file()
+
+
+def test_a_stage_that_dies_stops_the_run_and_the_next_start_asks_nothing_twice(tmp_path, monkeypatch):
+    _apart(monkeypatch, fail="play")
+    model = _answers()
+    with pytest.raises(RuntimeError, match="play stage"):
+        agent.make("remix it", tmp_path / "07", tmp_path / "out", model, order=False, apart=True)
+    _apart(monkeypatch)
+    assert len(model.asked) == 1
+    agent.make("remix it", tmp_path / "07", tmp_path / "out", model, order=False, apart=True)
+    assert len(model.asked) == 1 and (tmp_path / "out" / "remix.flac").is_file()
+
+
+def test_the_command_has_a_stage_of_its_own_reading_and_writing_files(command, tmp_path, monkeypatch):
+    studio = Studio()
+    monkeypatch.setattr(agent, "studio", lambda: agent.Studio(studio.load, studio.render, studio.check))
+    monkeypatch.setattr(agent, "load", studio.load)
+    ask, got = tmp_path / "ask.json", tmp_path / "got.json"
+    (tmp_path / "play").mkdir()
+    ask.write_text(json.dumps({"stage": "play", "folder": str(tmp_path / "07"), "score": remix(), "into": str(tmp_path / "play"),
+                               "audio": "mix", "bars": None, "broken": [], "attrs": {"language": "Arabic"}}))
+    assert command.main(["stage", str(ask), str(got)]) == 0
+    assert json.loads(got.read_text())["lines"] and (tmp_path / "play" / "mix.flac").is_file() and studio.song.language == "Arabic"

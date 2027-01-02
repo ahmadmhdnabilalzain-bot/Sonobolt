@@ -610,6 +610,25 @@ def remarks(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.
     return out
 
 
+def shift(source: np.ndarray, played: np.ndarray, at: float, factor: float, reach_s: float = 0.1) -> float | None:
+    """Frames by which ``played`` is late around the syllable at frame ``at`` of ``source``, whose time runs ``factor``
+    times as long in ``played``: the best match of the two loudness shapes (1 ms steps); None where either is silent."""
+    step = _s(0.001)
+    a, b = max(int(at) - _s(0.1), 0), min(int(at) + _s(0.7), len(source))
+    if b - a < 10 * step:
+        return None
+    want = _blocks(np.abs(source[a:b].mean(axis=1)), step)
+    n = int(round(len(want) * factor))
+    want = np.interp(np.arange(n) / factor, np.arange(len(want)), want)
+    first, reach = int(round(a * factor / step)), int(reach_s / 0.001)
+    got = _blocks(np.abs(played.mean(axis=1)), step)
+    got = np.pad(got, (reach, reach + n))[first:first + n + 2 * reach]
+    want = want - want.mean()
+    scores = [float(want @ (part - part.mean())) / (np.linalg.norm(part - part.mean()) + 1e-12)
+              for part in (got[k:k + n] for k in range(2 * reach + 1))]
+    return float((int(np.argmax(scores)) - reach) * step) if max(scores) > 0 else None
+
+
 # ---------------------------------------------------------------- take
 def _plan(sung: list, onsets: np.ndarray, lo: float, n: int, speed: float, bpm: float) -> list[tuple]:
     """Where each phrase of the song from frame ``lo`` goes in ``n`` frames of remix (``speed``: song frames per remix
@@ -666,7 +685,8 @@ def take(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, 
     only where there is a breath or dip (a line stays whole and may wander further), "auto" takes "whole" within ``WHOLE``
     of the voice's own speed and "phrases" past it. ``fade``: beats of the remix to come in and to go out over, as the
     score gives them. ``raw``: as the splitter gave it, stretched whole. ``tune``: notes clearly out are corrected
-    (``voice_tune``; left alone when unsure)."""
+    (``voice_tune``; left alone when unsure). Where a voice is stretched whole and the engine moves the first syllable by
+    6 ms or more (60 at most), the take is cut that much over, so that the syllable lands on its place."""
     if not b > a or not bpm > 0 or stretch not in (0.5, 1, 2):
         raise ValueError(f"take needs a < b, a tempo and a stretch of 0.5, 1 or 2, not {a}, {b}, {bpm}, {stretch}")
     if not -PITCH <= pitch <= PITCH:
@@ -707,6 +727,12 @@ def take(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, 
         whole = int(round(len(source) / speed))
         made = warp(source, whole, pitch, formant=part in VOICES)
         start = int(round((lo - first) / speed))
+        if voiced and abs(speed - 1) > 1e-3:              # the engine may move a syllable: put the first one back on its place
+            onset = next((o for o in onsets if lo <= o < hi), None)
+            if onset is not None:
+                moved = shift(x[int(round(lo)):int(round(hi))], _slice(made, start, start + n), onset - lo, 1 / speed)
+                if moved is not None and _s(0.006) <= abs(moved) <= min(_s(0.06), start):
+                    start += int(moved)
         out = _slice(made, start, start + n)
     return fade_edges(out, *(max(_s(EDGE_S), int(round(beats * 60.0 * RATE / bpm))) for beats in fade))
 

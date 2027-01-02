@@ -20,6 +20,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+import hashlib
+
 import numpy as np
 
 from . import anchors, packs, sound_registry, sounds_instruments, tunes
@@ -83,6 +85,19 @@ def language(material) -> str:
 
 def arabic(material) -> bool:
     return language(material) == "arabic"
+
+
+NEAR = 1.5                                      # this close to the best fit, an instrument suits as well as it
+
+
+def ranked(found: list[dict], material) -> list[dict]:
+    """The most points first; those within ``NEAR`` of the best all suit the song, and among them its number decides, so
+    that different songs get different instruments and one song always the same."""
+    no = getattr(getattr(material, "song", None), "no", None)
+    turn = lambda f: 0 if no is None else int(hashlib.sha256(f"{no}:{f['sound']}".encode()).hexdigest()[:8], 16)
+    top = max((f["points"] for f in found), default=0.0)
+    near = lambda f: no is not None and top - f["points"] <= NEAR
+    return sorted(found, key=lambda f: (not near(f), turn(f) if near(f) else -f["points"], turn(f)))
 
 
 def _said(reasons: list, material, oriental: bool) -> str:
@@ -155,7 +170,7 @@ def best(material, originals: Sequence[str] = (), *, most: int = MOST) -> list[d
                       "values": values,
                       "ornaments_if_alone": fit.ornament,
                       "play": {"under": "melody", "song": song["take"], "octave": octave}})
-    found.sort(key=lambda f: -f["points"])
+    found = ranked(found, material)
     return found[:most]
 
 
@@ -167,9 +182,14 @@ GAP_STEPS = 4                   # a silence of the singer shorter than this many
 
 
 def hook_of(material) -> dict | None:
-    """The sung hook as the material marks it (notes in the song's tuning, why, where); None where the hook is none or not sung."""
-    hook = (getattr(material, "tunes", None) or {}).get("hook")
-    return hook if isinstance(hook, dict) and hook.get("part") == "voice" and hook.get("notes") else None
+    """The sung hook as the material marks it (notes in the song's tuning, why, where); None where the hook is none or not sung.
+    Only its surely read notes where the reading says which (``tunes.sure_line``)."""
+    found = getattr(material, "tunes", None) or {}
+    hook = found.get("sung") or found.get("hook")
+    if not (isinstance(hook, dict) and hook.get("part") == "voice" and hook.get("notes")):
+        return None
+    sure = getattr(tunes, "sure_line", None)
+    return (sure(hook) if sure else None) or hook
 
 
 def recorded(inst) -> tuple[float, float]:
@@ -260,7 +280,7 @@ def sung(material, originals: Sequence[str] = (), *, most: int = 6) -> dict:
                       "range": [low + 12 * octave, high + 12 * octave], "recorded": [bottom, top], "attack_ms": round(1000 * attack, 1),
                       "short_ms": round(1000 * short, 1), "ornaments": _allows(inst), "layers": layers, "takes": takes,
                       "values": {"ornament": 0.0} if "ornament" in sound.params else {}})
-    found.sort(key=lambda f: -f["points"])
+    found = ranked(found, material)
     return {"candidates": found[:most], "refused": refused}
 
 
@@ -276,10 +296,9 @@ def approaches(material) -> dict[int, float]:
     if not np.any(x):
         return {}
     midi, _, step = tunes.pitch_track(x, song.rate)
-    raw = (material.tunes.get("hook_raw") or hook)["notes"]
     sixteenth = 15.0 / material.bpm
     out = {}
-    for k, n in enumerate(raw):
+    for k, n in enumerate(hook["notes"]):
         at = ((n[0] - 1) * 16 + n[1] - 1) * sixteenth
         settled_from, end = at + 0.1, at + max(n[2] * sixteenth, 0.16)
         head = midi[int(at / step):int((at + 0.06) / step)]
@@ -287,7 +306,7 @@ def approaches(material) -> dict[int, float]:
         head, body = head[np.isfinite(head)], body[np.isfinite(body)]
         if len(head) >= 2 and len(body) >= 3:
             by = float(np.median(head) - np.median(body))
-            if 0.7 <= abs(by) <= 4.0 and k < len(hook["notes"]):
+            if 0.7 <= abs(by) <= 4.0:
                 out[k] = sc.midi(hook["notes"][k][3]) + by
     return out
 

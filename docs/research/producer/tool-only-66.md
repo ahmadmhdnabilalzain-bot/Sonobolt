@@ -169,3 +169,17 @@ Seven faults, as before. Master -9.2 against -8.5 asked (before: -9.5).
 
 Marks: bass out before the drops +8 and +10 dB, passes. Drop over its build 3 and 4 dB: **both pass now** (build 1 was 1 dB
 short). The two builds unlike, passes.
+
+## From the frozen commit `1eb49141` (the draft tool, nothing by hand)
+
+Draft: `draft-66-1eb49141.json`. Form "verses held back" (the draft's own first choice), 156 bars at 126.5 BPM.
+
+| | |
+| --- | --- |
+| Gate (`--ours`) | 0 faults |
+| Check faults | `loudness`, `style_rules`, `tone`, `motif`, `lead_share` |
+| Loudest 8 bars | -12.4 LUFS, peak over average 11.6 dB (the engineer's version: -8.9 and 10.05) |
+| Lines kept | 70 % of the singing (the form's count) |
+| First drop | bar 75; builds `toms`, then `chord_pulse` |
+| Drop lead | the singer (chops, then sung lines) over the song's chords; no recorded hook |
+| Engineer | ran; not kept: it left the song 15 dB under the singer, the style wants 8 to 10 |

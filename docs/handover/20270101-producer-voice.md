@@ -188,7 +188,8 @@ No listening model orders or judges anything (it failed as a judge); `heard` onl
 **Shapes:** whole then halved (halved only at a pause), straight (sings on 16 bars), call and answer (one sung bar, one
 free, A A B C), every 8 bars, turn (bar 8 of an instrumental drop), pickup (the bar before it), answered by the hook (the
 song's own melody, else a recorded instrument; never a synth), chopped syllables, held word, build (4, 8 or 16 bars, two
-variants). `lower` adds a copy 3 to 5 semitones under. The one-bar shapes follow released remixes
+variants). `lower` adds a copy 3 to 5 semitones under. A one-bar piece starts on a beat (first syllable within 0.12
+beats) or is not used (`on_beat(song, a, b)`, for anyone else who picks cuts). It does not look at drum leftovers. The one-bar shapes follow released remixes
 (`docs/research/producer/BUILDS-AND-DROPS.md` on the production branch).
 
 **First line on the hook or chorus**, six songs (41, 57, 66, 69, 99, 100): 6 of 6 now; 3 of 6 with the first ranking,
@@ -216,15 +217,9 @@ the usual choice, C the short one. Where 70 % cannot fit 4:00 the plan says so w
 sung time of the song, a line that comes back counted once (`share`; the checks should read this one, not a count of
 lyric lines). The reading (half, own, double) is the one nearest the singer's own speed, faster counting double.
 
-| at 125 BPM | song 66 | song 99 | song 100 |
-| --- | --- | --- | --- |
-| lines, repeats | 47, 1 | 43, 14 | 34, 7 |
-| plan A share, bars | 100 %, 216 (6:55) | 100 %, 216 | 100 %, 176 |
-| plan B | 74 %, 124 (3:58) | 76 %, 124 | 95 %, 124 |
-| plan C | 70 %, 120 | none (would not be shorter than B) | 72 %, 108 |
-
-All pass `score.check` and render (voice only) with no remark from the renderer. With both drops singing, B on 66 holds
-82 %; the differing second drop costs that. A second drop of 8 bars is used where 16 do not fit.
+Shares and lengths of each plan are in the fault table below. All pass `score.check` and render with no remark from the
+renderer. With both drops singing, B on 66 holds 82 %; the differing second drop costs that. A second drop of 8 bars is
+used where 16 do not fit.
 
 **The two build-ups differ** (the gate's `builds_differ` measure, the four bars into each drop, 2.5 dB needed): with the
 same plain kick, hat and clap under both, 5.1 and 5.2 dB on 66 (plans A, B), 5.6 and 5.9 on 99. Voice alone 6.7 to 12.2.
@@ -235,28 +230,37 @@ place the lines differently. A repeat is found by its pitches, so a rapped or ch
 twice (1 repeat of 47 lines on 66 is probably low).
 
 ## Faults of the plans on the rendered voice (`voice_plan.faults`)
-Each plan rendered by the desk at 125 BPM, voice only, with the singer's chain (`fragments` now puts it on the voice
-track). Clicks are the remix check's own reading (`file_check.spike_scores`, limit 28) within 10 ms of every cut. A first
-syllable is found again on the rendered voice and set against where the plan puts it (median / 90th percentile). "Added"
-is the level change from one line to the next minus the same change in the song.
+Each plan rendered by the desk at 125 BPM, voice only, with the singer's chain (`fragments` puts it on the voice track).
+Clicks are the remix check's own reading (`file_check.spike_scores`, limit 28) within 10 ms of every cut. "Off" is where
+a take's first syllable lands against the plan's place (what the stretch moved it plus where it lies on the track), median
+/ 90th percentile, by matching loudness shapes; it is read before the compressors, which change the shape and not the
+place (on the processed audio the same audio read up to 53 ms early). "Spread" is the widest level difference between the
+takes of one section, on the rendered voice.
 
-| song, plan | takes | clicks (worst) | breaths cut | ends in singing | first syllable off, ms | level jumps over 3 dB (largest) | added, dB median (largest) |
+| song, plan | share, bars | clicks (worst) | breaths cut | ends in singing | off, ms | spread, dB | jumps over 3 dB |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 66 A | 24 | 0 (4.7) | 0 | 0 | 3.6 / 33 | 3 of 12 (17.0) | 0.6 (3.0) |
-| 66 B | 19 | 0 (4.7) | 0 | 0 | 2.8 / 33 | 0 of 12 (2.3) | 0.1 (1.4) |
-| 66 C | 18 | 0 (4.7) | 0 | 0 | 2.7 / 33 | 0 of 12 (2.3) | 0.1 (1.4) |
-| 99 A | 23 | 0 (3.1) | 0 | 0 | 2.1 / 8 | 3 of 10 (4.8) | 0.3 (1.9) |
-| 99 B | 16 | 0 (3.1) | 0 | 0 | 3.0 / 6 | 1 of 8 (4.1) | 0.3 (2.0) |
-| 100 A | 18 | 0 (4.0) | 0 | 0 | 2.2 / 5 | 0 of 10 (0.4) | 0.2 (1.6) |
-| 100 B | 15 | 0 (2.9) | 0 | 0 | 2.1 / 7 | 0 of 12 (0.4) | 0.2 (1.6) |
-| 100 C | 14 | 0 (2.1) | 0 | 0 | 2.1 / 8 | 0 of 7 (0.7) | 0.4 (0.5) |
+| 66 A | 95 %, 208 | 0 (4.7) | 0 | 0 | 0.0 / 0.0 | 2.4 | 0 of 14 |
+| 66 B | 74 %, 124 | 0 (4.7) | 0 | 0 | 0.0 / 0.0 | 2.5 | 0 of 14 |
+| 66 C | 70 %, 120 | 0 (4.7) | 0 | 0 | 0.0 / 0.0 | 2.5 | 0 of 14 |
+| 99 A | 100 %, 208 | 0 (2.8) | 0 | 0 | 2.0 / 4.0 | 3.0 | 0 of 14 |
+| 99 B | 76 %, 124 | 0 (2.8) | 0 | 0 | 1.0 / 4.4 | 2.9 | 0 of 10 |
+| 100 A | 100 %, 176 | 0 (4.0) | 0 | 0 | 1.5 / 5.5 | 0.4 | 0 of 10 |
+| 100 B | 81 %, 116 | 0 (2.4) | 0 | 0 | 2.0 / 8.0 | 0.4 | 0 of 9 |
+| 100 C | 71 %, 108 | 0 (2.2) | 0 | 0 | 2.0 / 8.1 | 0.7 | 0 of 7 |
 
-99 has no plan C (it would not be shorter than B). The large jump in 66 A is the song's own: plan A keeps the weak lines.
-Before this table was made, cut points and trimmed line ends could fall inside a breath (1 to 4 a plan on 66); they no
-longer can. The breath and syllable finders miss soft ones, and none of this says how it sounds.
+99 has no plan C (it would not be shorter than B). How each is held:
+- **Level:** clip gain on each take, before the chain, from each line's level as it leaves the chain, all lines together
+  (at most 6 dB up, any amount down). A line that stays under its section with all 6 dB is left out where 70 % allows.
+- **Breaths:** neither a cut point nor a trimmed line end falls inside a breath.
+- **Timing:** where `take` stretches a voice whole and the engine moves its first syllable by 6 ms or more (26 ms seen on a
+  piece of 100), the take is cut that much over, so it lands on its place. This is in `take`, so every take has it.
+- **Length:** a radio cut that would keep over 82 % drops lines and gives its first build 16 bars (100 B).
 
-Every drop has its own build of 8 bars, and the first drop holds a line of the hook or chorus in all eight plans (the
-tool says so if one does not). On 100, B keeps 95 %; dropping to about 80 % for a longer build was not done.
+**What the share counts:** sung seconds, not lines or words: the share of the singer's sung time in the song that is heard
+in the remix, each repeated line counted once however often it is sung.
+
+Every drop has its own build of 8 bars or more, and the first drop holds a line of the hook or chorus in all eight plans
+(the tool says so if one does not). The breath and syllable finders miss soft ones, and none of this says how it sounds.
 
 **Lines outside this part's files:** `agent.py` (the agent builder's wrappers on train 2) calls `voice_plan.tool` and
 `voice_loops.tool`; `render.py` passes the remix's

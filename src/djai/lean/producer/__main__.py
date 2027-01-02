@@ -371,9 +371,15 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--cap-usd", type=float, default=CAP_USD, help=f"the most the whole run may cost (default {CAP_USD:g})")
             p.add_argument("--ears-cap-usd", type=float, default=EARS_CAP_USD,
                            help=f"how much of it the ears may use (default {EARS_CAP_USD:g})")
+    p = sub.add_parser("stage")                     # one heavy stage of a make, in a process of its own (``agent._spawn``)
+    p.add_argument("request", type=Path)
+    p.add_argument("response", type=Path)
     args = ap.parse_args(argv)
     if args.what == "check":
         return _check(args)
+    if args.what == "stage":
+        agent.run_stage(args.request, args.response)
+        return 0
     try:
         if args.what == "make" and (gone := missing(args.folder, args.out, args.style, args.hear)):
             sys.stderr.write("".join(f"producer: missing: {line}\n" for line in gone) + "producer: nothing was asked or paid.\n")
@@ -400,7 +406,7 @@ def main(argv: list[str] | None = None) -> int:
         print(note, flush=True)
     try:
         made = agent.make(args.task, args.folder, args.out, ask, hear, style=args.style, turns=args.turns, cap_usd=args.cap_usd,
-                          model=model, usd_per_m=prices, told={1: args.rights, 4: args.source})
+                          model=model, usd_per_m=prices, told={1: args.rights, 4: args.source}, apart=True)
     except Exception as exc:  # noqa: BLE001 - everything done is on disk; say why it stopped and how to go on
         print(f"producer: the run stopped: {type(exc).__name__}: {exc}\nEverything so far is in {args.out}; "
               "the same command goes on from there.", file=sys.stderr)

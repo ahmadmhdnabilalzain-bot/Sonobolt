@@ -14,7 +14,7 @@ import argparse
 import json
 from pathlib import Path
 
-from . import buildups, buildups_fit, forms, kick_choice, material as songs, pattern_tools, score as score_words, styles
+from . import buildups, buildups_fit, drum_sets, forms, kick_choice, material as songs, pattern_tools, score as score_words, styles
 
 FORM = "verses held back"
 SUNG = ("voice", "lead", "backing")
@@ -53,6 +53,45 @@ def free_step(takes: list[dict], bar: int, want: int = 15) -> int | None:
         return not any(x < a + 1 / 16 - 1e-6 and a < y - 1e-6 for x, y in map(span, takes))
 
     return next((step for step in (want, 11, 7, 3) if free(step)), None)
+
+
+def song_choice(material, style) -> dict:
+    """What the song decides, so that two songs do not get the same remix: the drum set (``drum_sets``), which of the style's
+    rows are played, the chords' rhythm and the bass's shape (a busy hook gets the sparser ones) and what plucks the figure.
+    The same song always gets the same answers."""
+    card = drum_sets.card(material)
+    number = drum_sets.number(card)
+    drums = drum_sets.choose("reggaeton", card)
+    tune = next((material.tunes[t] for t in ("riff", "hook") if t in material.tunes), None)
+    busy = tune is not None and len(tune["notes"]) / max(tune.get("bars", 4), 1) >= 6
+    high = tune is not None and sorted(score_words.midi(n[3]) for n in tune["notes"])[len(tune["notes"]) // 2] >= 67
+
+    def pick(options: list, shift: int):
+        return options[(number >> shift) % len(options)]
+
+    def rows(role: str, *names: str) -> list[str]:
+        there = [p.name for p in style.drums if p.role == role and not p.fill]
+        return [n for n in names if n in there] or there
+
+    region = pick(["maqsum", "khaleeji"], 20)
+    return {"tune": tune, "drums": drums,
+            "kick": pick(rows("kick", "house four with a pickup", "even four", "one and three"), 0),
+            "snare": pick(rows("snare", "dembow, first louder", "extra hit on 10"), 4),
+            "loud snare": pick(rows("snare", "ghost before the last, every second bar", "dembow, first louder", "extra hit on 10"), 7),
+            "fill": pick(["fill: rising last beat", "fill: sixteenths into the change"], 10),
+            "hats": pick(rows("hats", "eighths", "eighths with holes"), 13),
+            "shaker": "shaker: " + pick(["straight sixteenths", "leaning on the beat", "on the dembow"], 16),
+            "hand drums": (f"arabic: {region} dum", f"arabic: {region} tek" + (" and claps" if region == "khaleeji" else "")),
+            "timbales": "fill: timbales " + pick(["three three two", "half bar"], 24) if number & 1 else "fill: timbale pickup",
+            "chords": "on the dembow" if busy else pick(["off the beat", "guitar eighths", "on the dembow"], 27),
+            "bass": "halves" if busy else "tresillo",
+            "lead": pick(["mallet.made_marimba" if high else "lead.pluck", "pluck.festival"], 30)}
+
+
+def _rhythm(style, name: str) -> str:
+    """A chord pattern of the style as sixteenths, "x" where it is struck."""
+    struck = {int(step) for _, step, *_ in next(c for c in style.chords["patterns"] if c.name == name).notes}
+    return "".join("x" if step in struck else "." for step in range(1, 17))
 
 
 def level_rows(parts: list[tuple[float, float, float]]) -> list[list]:
@@ -121,6 +160,9 @@ def draft(material, bpm: float | None = None, variant: str | None = None) -> dic
     sung = sorted((t for t in takes if t["part"] in SUNG), key=lambda t: t["at"])
     chords = remix_chords(material, takes, plan["bars"])
     kick = kick_choice.choose(material.key, chords, bpm, "reggaeton", "bass.sub", material=material)
+    its = song_choice(material, style)
+    sets = its["drums"]["sounds"]
+    swing = its["drums"]["swing"] or style.swing["usual"]
     drops = [s for s in sections if s["kind"] == "drop"]
     builds = [s for s in sections if s["kind"] == "build"]
     tracks: dict[str, dict] = {}
@@ -137,42 +179,44 @@ def draft(material, bpm: float | None = None, variant: str | None = None) -> dic
     for s in sections:
         a, b, energy, kind, plays = s["from"], s["to"], s["energy"], s["kind"], set(s["plays"])
         n, loud = b - a, kind in ("drop", "chorus")
-        shapes[s["name"]] = "tresillo" if loud and s["job"] not in ("hook", "ride") else "held"
+        shapes[s["name"]] = its["bass"] if loud and s["job"] not in ("hook", "ride") else "held"
         if kind == "build":
             continue                                              # the build brings its own, and carries the beat on
         if "kick" in plays:
-            main = _pattern(style, "kick", "house four with a pickup") if loud else "X...x...X...x..."
+            main = _pattern(style, "kick", its["kick"]) if loud else "X...x...X...x..."
             pat(track("kick", kick["sound"], values=kick["values"]),
                 _tile(main, n, _pattern(style, "kick", "out on beat four") if n >= 4 else None), a, b)
         if "snare" in plays:
-            main = _pattern(style, "snare", "ghost before the last, every second bar" if energy >= 0.8 else "dembow, first louder")
-            fill = _pattern(style, "snare", "fill: rising last beat" if loud else "fill: sixteenths into the change") if n >= 8 else None
+            main = _pattern(style, "snare", its["loud snare"] if energy >= 0.8 else its["snare"])
+            fill = _pattern(style, "snare", its["fill"]) if n >= 8 else None
             pat(track("dembow" if loud else "rim", "snare.dembow" if loud else "snare.rim", role="snare", sends={"room": -18}),
                 _tile(main, n, fill), a, b)
             if loud and energy >= 0.75:
-                pat(track("clap", KIT + "clap", role="snare", level=-2, pan=0.1),
+                pat(track("clap", sets["clap"], role="snare", level=-2, pan=0.1),
                     _tile(_pattern(style, "snare", "clap on 4 and 12"), n), a, b)
         if "hats" in plays:
-            pat(track("hat", KIT + "hat", role="hats", swing=style.swing["usual"], pan=-0.15, choke="hats", level=HATS_DB),
-                _tile(_pattern(style, "hats", "eighths" if energy >= 0.55 else "quarters"), n), a, b)
+            pat(track("hat", sets["hat"], role="hats", swing=swing, pan=-0.15, choke="hats", level=HATS_DB),
+                _tile(_pattern(style, "hats", its["hats"] if energy >= 0.55 else "quarters"), n), a, b)
             if loud and energy >= 0.75:
-                pat(track("open hat", KIT + "openhat", role="hats", pan=0.2, choke="hats", level=HATS_DB),
+                pat(track("open hat", sets["openhat"], role="hats", pan=0.2, choke="hats", level=HATS_DB),
                     _tile(_pattern(style, "hats", "one open hat"), n), a, b)
         if "percussion" in plays:
-            name = "straight sixteenths" if loud and energy >= 0.75 else "leaning on the beat" if loud else "soft eighths"
-            pat(track("shaker", KIT + "shaker", role="percussion", swing=style.swing["usual"], pan=0.25, level=HATS_DB),
-                _tile(_pattern(style, "percussion", "shaker: " + name), n), a, b)
+            name = its["shaker"] if loud else "shaker: soft eighths"
+            pat(track("shaker", KIT + "shaker", role="percussion", swing=swing, pan=0.25, level=HATS_DB),
+                _tile(_pattern(style, "percussion", name), n), a, b)
             if loud:
-                for stroke in ("doum", "tek"):
+                for stroke, row in zip(("doum", "tek"), its["hand drums"]):
                     pat(track("darbuka " + stroke, "perc." + stroke, role="percussion", pan=-0.25, level=-2),
-                        _tile(_pattern(style, "percussion", "arabic: maqsum " + ("dum" if stroke == "doum" else "tek")), n), a, b)
+                        _tile(_pattern(style, "percussion", row), n), a, b)
+                pat(track("hand", sets["perc"], role="percussion", pan=0.3, level=-4),
+                    _tile("..........x.....|......x.......x.", n), a, b)
             if kind in ("verse", "chorus") and n >= 4:
                 pat(track("timbales", "perc.tom_high", role="percussion", pan=0.3, level=-2),
-                    _pattern(style, "percussion", "fill: timbales three three two"), b - 1, b)
+                    _pattern(style, "percussion", its["timbales"]), b - 1, b)
         if "chords" in plays:
             held = kind in ("break", "verse")
             clip = pattern_tools.chords_clip(chords, a, b, low="G3", high="E5", velocity=0.55 if held else 0.75,
-                                             rhythm=None if held else "..x...x...x...x." if loud else "x.x.x.x.x.x.x.x.")
+                                             rhythm=None if held else _rhythm(style, its["chords"] if loud else "guitar eighths"))
             track("pad" if held else "guitar", "pad.warm" if held else "string.guitar", role="chords",
                   sends={"hall": -16, "echo": -22}, **({} if held else {"pan": 0.1, "level": GUITAR_DB}))["play"].append(clip)
         elif kind in ("intro", "break"):                          # a pad under the way in, so the drop has room to hit
@@ -184,7 +228,7 @@ def draft(material, bpm: float | None = None, variant: str | None = None) -> dic
     if tune and drops:
         notes = material.tunes[tune]["notes"]
         middle = sorted(score_words.midi(n[3]) for n in notes)[len(notes) // 2]
-        lead = track("hook", "pluck.festival", role="lead", level=LEAD_DB, sends={"echo": -14, "hall": -18}, pan=-0.1)
+        lead = track("hook", its["lead"], role="lead", level=LEAD_DB, sends={"echo": -14, "hall": -18}, pan=-0.1)
         lead["play"] += [{"tune": tune, "from": s["from"], "to": s["to"], "octave": int(round((67 - middle) / 12))} for s in drops]
 
     # cuts of the singer only between the singer's takes; one made strange
