@@ -165,7 +165,7 @@ class Material:
         if words and melody:                          # half of the line, somewhere, inside one telling of the melody
             same = any(min(b, w + melody["bars"]) - max(a, w) >= (b - a) / 2 for a, b in words["places"] for w in melody["where"])
         sound = None                                   # what is sung most, where the words there were not read
-        if self.returning and len(self.returning["where"]) >= max(SOUND_TIMES, words["times"] + 1 if words else 0):
+        if words and self.returning and len(self.returning["where"]) >= max(SOUND_TIMES, words["times"] + 1):
             size = self.returning["bars"]
             unread = [sum(w - 0.125 <= x["from"] < w + size for x in self.words) < max(self.pitched[(w - 1) * 16:(w - 1 + size) * 16]
                       .count("x") / 16, 0.25) for w in self.returning["where"]]

@@ -339,6 +339,7 @@ def test_a_hook_the_words_cannot_see_is_found_by_its_sound(loaded):
     heard = replace(base, words=[{"from": w + k / 4, "to": w + k / 4 + 0.1, "word": "b"} for w in (3, 5, 7, 9) for k in range(4)])
     assert heard.hooks["sound"] is None and heard.hook_places("chop") == [(1, 2), (3, 4)]        # words read: the most sung line
     assert replace(base, returning={"bars": 2, "where": [3, 5]}).hooks["sound"] is None           # it does not return enough
+    assert replace(base, lyrics={"by": "words", "lines": []}).hooks["sound"] is None             # no most sung line to beat
 
 
 def test_the_passage_that_returns_most_is_counted_by_its_pitches():
