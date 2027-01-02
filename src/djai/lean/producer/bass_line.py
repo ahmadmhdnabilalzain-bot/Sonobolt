@@ -23,7 +23,8 @@ left empty ("gap": 0 to 4).
 readings are at least met, the 100 ms before a kick as near the section's average below 120 Hz as the gate wants
 (``devices_room``: 3 dB under in a drop, 4.5 elsewhere) and 35 to 62 Hz between the kicks 9.5 dB under the whole (the
 released reading), so a room already full is never emptied; never raised past the kick's attack floor or 9 dB of peaks over average, and never left more than 10 dB
-under the kick; a section without a kick is read whole. The tracks' "why" says what was found. Each style has its rhythm
+under the kick; a section without a kick is read whole. Where a move of 4 dB or more was found, the score is rendered once
+more and corrected by what the master made of it. The tracks' "why" says what was found. Each style has its rhythm
 shapes: a drop takes the style's moving one, the rest hold the song's own rhythm. A section with a kick, drums or the
 singer gets a bass unless its "why" says "no bass".
 
@@ -562,6 +563,29 @@ def _found(score: dict, rendered, section: dict, kicks: list[float], aim: float)
                 f"{got['attack_db']:g} dB, peaks {got['peak_over_average_db']:g} dB over average{held}")
 
 
+def _readings(score: dict, rendered, section: dict, kicks: list[float]) -> tuple[float, float]:
+    """``(room before the kicks, 35 to 62 Hz between them)`` of a section as it was rendered."""
+    a, b = rendered.at(section["from"]), min(rendered.at(section["to"]), len(rendered.mix))
+    at = np.array([rendered.at(x) - a for x in kicks if section["from"] - 1e-6 <= x < section["to"]], int)
+    room = devices_room.before_kicks(np.asarray(rendered.mix, np.float64)[a:b], [(0, b - a)], at, rendered.rate)["under_120"]
+    return room, between_kicks({**score, "sections": [section]}, rendered).get(section["name"], TARGET_DB)
+
+
+def _corrected(score: dict, first, again, section: dict, kicks: list[float], aim: float, db: float) -> float:
+    """The level a section needs, by what the two renders read (0 dB and ``db``): the straight line through them, followed to
+    the reading that needs more bass."""
+    needs = []
+    for before, after, wanted in zip(_readings(score, first, section, kicks), _readings(score, again, section, kicks), (aim, TARGET_DB)):
+        slope = (after - before) / db
+        slope = min(slope, 2.0) if slope >= 0.2 else FOLLOWS           # a reading that barely moved says nothing of its slope
+        needs.append(db + (wanted - after) / slope)
+    return float(np.clip(max(needs), -MOST_DOWN_DB, MOST_UP_DB))
+
+
+def _moved(score: dict, points: list) -> dict:
+    return {**score, "tracks": [{**t, "moves": {"level": points}} if t.get("name") in OWN else t for t in score["tracks"]]}
+
+
 def _solved(score: dict, rendered, section: dict, at: float, aim: float) -> float:
     """For a section without a kick: the dB of bass that brings its whole reading ``at`` to ``aim``, tried on the parts."""
     tracks = getattr(rendered, "tracks", None) or {}
@@ -594,7 +618,7 @@ def levelled(score: dict, material, render=None) -> tuple[dict, list[str]]:
     try:
         rendered = (render or _render)(score, material)
         kicks = _kicks(score)
-        points, said, db = [], [], 0.0
+        points, said, db, struck = [], [], 0.0, []
         for section in played:
             name = section["name"]
             if section.get("kind") == "build":
@@ -602,6 +626,7 @@ def levelled(score: dict, material, render=None) -> tuple[dict, list[str]]:
             elif sum(section["from"] - 1e-6 <= x < section["to"] for x in kicks) >= 2:
                 aim = ROOM_AIM_DB if section.get("kind") == "drop" else ROOM_OTHER_DB
                 db, how = _found(score, rendered, section, kicks, aim)
+                struck.append((len(points), section, aim))
             else:
                 at = _whole_section(score, rendered, section["from"], section["to"])
                 beat = _strokes(score, section["from"], section["to"]) >= A_BEAT
@@ -610,6 +635,14 @@ def levelled(score: dict, material, render=None) -> tuple[dict, list[str]]:
             db = round(float(db), 1) + 0.0
             points.append([int(section["from"]), db, "hold"] if points else [1, db])
             said.append(f"{name}: {db:+.1f} dB ({how})")
+        if any(abs(points[i][1]) >= CHECK_DB for i, _, _ in struck):
+            again = (render or _render)(_moved(score, points), material)
+            for i, section, aim in struck:
+                if abs(points[i][1]) >= 0.5:
+                    better = round(_corrected(score, rendered, again, section, kicks, aim, points[i][1]), 1) + 0.0
+                    if abs(better - points[i][1]) >= 0.5:
+                        said[i] += f"; checked on a second render: {better:+.1f} dB"
+                        points[i] = [points[i][0], better, *points[i][2:]]
     except Exception as exc:  # noqa: BLE001 - a score that cannot be played is said by whoever plays it; the bass stays as written
         why = f"bass not levelled: {type(exc).__name__}: {exc}"
         return {**score, "tracks": [{**t, "why": why} if t.get("name") in OWN else t for t in score["tracks"]]}, [why]
@@ -649,6 +682,7 @@ TARGET_DB = -9.5                            # 35 to 62 Hz between the kicks unde
 ATTACK_FLOOR_DB, CREST_FLOOR_DB = render_loud.LEAST_ATTACK_DB, 9.0      # the bass is not raised past what the kick keeps
 BESIDE_HZ = (36.0, 141.0)                   # with the kick: the bass at most ``kick_choice.BASS_UNDER_DB`` under it there
 FOLLOWS = 0.85                    # without the parts: a whole section's reading moves this far for 1 dB of bass
+CHECK_DB = 4.0                    # a move this large is rendered again: the master answers it, which the parts cannot tell
 MOST_UP_DB, MOST_DOWN_DB = 12.0, 12.0
 CLAPS_DB, SINGER_DB = -10.0, -15.0  # without a kick: where other drums play; the singer alone (released sung parts: -15)
 A_BEAT = 2                        # strokes a bar that make a beat, as the checks count

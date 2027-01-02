@@ -364,9 +364,21 @@ def room(played, db):
     return devices_room.before_kicks(x, [(0, len(x))], kicks, RATE)["under_120"]
 
 
+def studio(played):
+    """A made render that does what the written level says, to the bass track and the mix alike."""
+    def render(score, material):
+        moves = next((t.get("moves", {}).get("level") for t in score["tracks"] if t["name"] == "bass line"), None)
+        g = np.float32(10 ** ((moves[0][1] if moves else 0.0) / 20))
+        bass = played.tracks["bass line"]
+        out = Played(played.mix + (g - 1) * bass)
+        out.tracks = {**played.tracks, "bass line": g * bass}
+        return out
+    return render
+
+
 def level_of(score, song, played):
     flat = bass_line.written_out({**score, "bass_line": {"level": False}}, song)
-    return bass_line.levelled(flat, song, lambda score, material: played)
+    return bass_line.levelled(flat, song, studio(played))
 
 
 def test_the_bass_is_raised_until_the_room_before_the_kick_is_full_enough():
@@ -402,11 +414,13 @@ def test_written_out_measures_once_for_a_score(monkeypatch):
     song, score = drop_score()
     calls = []
     played = made()
-    monkeypatch.setattr(bass_line, "_render", lambda score, material: calls.append(1) or played)
+    render = studio(played)
+    monkeypatch.setattr(bass_line, "_render", lambda score, material: calls.append(1) or render(score, material))
     first = bass_line.written_out(score, song)
-    assert "level" in first["tracks"][-1]["moves"] and bass_line.written_out(score, song) == first and len(calls) == 1
+    made_once = len(calls)
+    assert "level" in first["tracks"][-1]["moves"] and bass_line.written_out(score, song) == first and len(calls) == made_once <= 2
     flat = bass_line.written_out({**score, "bass_line": {"level": False}}, song)
-    assert len(calls) == 1 and all("moves" not in t for t in flat["tracks"])
+    assert len(calls) == made_once and all("moves" not in t for t in flat["tracks"])
 
 
 def test_a_score_that_cannot_be_played_keeps_its_bass_unlevelled():
@@ -583,3 +597,36 @@ def test_a_room_already_full_is_not_emptied_the_bass_comes_down_only_to_the_rele
     db = levels(level_of(score, song, played)[0])[1]
     assert db < 0 and between(played, db) == pytest.approx(bass_line.TARGET_DB, abs=0.4)
     assert room(played, db) > bass_line.ROOM_AIM_DB
+
+
+def mastered(calls):
+    """A made studio whose master gives back half of what the bass is turned down (or up): the parts alone mislead."""
+    def render(score, material):
+        calls.append(score)
+        moves = next((t.get("moves", {}).get("level") for t in score["tracks"] if t["name"] == "bass line"), None)
+        db = moves[0][1] if moves else 0.0
+        played = made(bass_amp=0.3, ducked=False, kick_amp=0.2, mids=0.4)
+        x = played.tracks["kick"] + 10 ** (1.5 * db / 20) * played.tracks["bass line"] + played.tracks["pad"]
+        out = Played(x.astype(np.float32))
+        out.tracks = {**played.tracks, "bass line": played.tracks["bass line"] * np.float32(10 ** (db / 20))}
+        return out
+    return render
+
+
+def test_a_large_move_is_rendered_again_and_corrected():
+    song, score = drop_score()
+    flat = bass_line.written_out({**score, "bass_line": {"level": False}}, song)
+    calls = []
+    out, said = bass_line.levelled(flat, song, mastered(calls))
+    got = mastered([])(out, song)
+    gaps = bass_line.between_kicks(out, got)["a"]
+    assert len(calls) == 2 and gaps == pytest.approx(bass_line.TARGET_DB, abs=1.0)
+    assert any("checked" in s for s in said)
+
+
+def test_a_small_move_takes_one_render():
+    song, score = drop_score()
+    calls = []
+    flat = bass_line.written_out({**score, "bass_line": {"level": False}}, song)
+    bass_line.levelled(flat, song, lambda s, m: calls.append(1) or made(bass_amp=0.1, mids=0.05))
+    assert len(calls) == 1
