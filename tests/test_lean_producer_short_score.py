@@ -39,6 +39,26 @@ def test_the_short_score_holds_only_its_bars_moved_to_bar_one():
     assert score() == score() and got["master"] == {"lufs": -9.0}
 
 
+def test_a_silence_spares_only_tracks_the_window_still_holds():
+    one = score()
+    one["fx"] = [{"kind": "silence", "from": 20, "to": 21, "but": ["voice", "intro only", "keys"]}]
+    got = short_score.window(one, 17, 25)
+    assert got["fx"] == [{"kind": "silence", "from": 4, "to": 5, "but": ["voice", "keys"]}]
+    assert render.sc.check(got, {"bars": 32, "parts": ["vocals", "drums", "bass", "other"], "tunes": [], "key": "C minor"}) == []
+
+
+def test_a_device_listening_to_a_track_the_window_lost_is_left_out():
+    one = score()
+    giving = {"kind": "dynamic_eq", "key": "intro only", "hz": 2500.0, "q": 1.0, "range_db": 2.5, "ratio": 6, "threshold_db": -18}
+    keys = next(t for t in one["tracks"] if t["name"] == "keys")
+    keys["strip"] = [giving, {"kind": "eq", "highpass": 100}, {**giving, "key": "kick"}]
+    one["buses"] = {"tune": {"tracks": ["keys"], "strip": [giving]}}
+    got = short_score.window(one, 17, 25)
+    assert next(t for t in got["tracks"] if t["name"] == "keys")["strip"] == [{"kind": "eq", "highpass": 100}, {**giving, "key": "kick"}]
+    assert got["buses"] == {"tune": {"tracks": ["keys"], "strip": []}}
+    assert keys["strip"][0] == giving                                                   # the score given is left as it was
+
+
 def test_a_play_written_for_the_short_score_goes_back_to_its_bars():
     play = [{"notes": [], "bars": 1, "from": 1, "to": 9}, {"take": [5, 9], "at": 3}]
     assert short_score.back(play, 17) == [{"notes": [], "bars": 1, "from": 17, "to": 25}, {"take": [5, 9], "at": 19}]
