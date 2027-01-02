@@ -138,6 +138,26 @@ over 5 dB. The master can be told the kick's, snare's and clap's hits (`hits`), 
 the body after it, not the gate's reading): its drum bus clip of -3 took 3 dB of kick and clap attack, the first master
 another 3. No drum chain, drum bus preset or drum finish of this part clips.
 
+## The hole before each kick (DJAI-713): found and measured, nobody has heard it
+
+`python -m djai.lean.producer.devices_room FILE...` reads the 100 ms before each kick of a drop against the drop's own
+average (the gate's drops and kicks). Seven released remixes, read by the lead (numbers only; their low-end shares between
+kick and bass are not known): under 120 Hz -6.5 to +1.7 dB, 120 to 2000 Hz 0 to +2.8, over 2000 Hz -1.9 to +1.9,
+everything -1.8 to +1.0; the gate's attack 3.2 to 10.3 dB.
+
+| Whole song, club example | Attack | Under 120 | 120-2000 | Over 2000 | All | Peak/average | LUFS |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 66 as written | 17.5 | -11.0 | +3.5 | +2.3 | -2.1 | 9.6 | -8.6 |
+| 66, notes held and bass +9 dB | 6.5 | -3.9 | +2.7 | +2.2 | -0.5 | 10.0 | -9.0 |
+| 99 as written | 14.5 | -9.4 | +2.2 | +1.3 | -1.5 | 9.9 | -8.5 |
+| 99, notes held and bass +9 dB | 5.9 | -2.8 | +1.9 | +2.2 | -0.3 | 10.3 | -8.9 |
+
+**Cause:** the kick carried 93 % of everything under 120 Hz and the bass 6 %, and the bass notes ended before the next
+kick. **Proposed** (note length and level are the bass's part): hold each bass note to the next beat and raise the bass
+about 9 dB against today (kick and bass then share the lows about 60 to 40). **Not the cause, one change at a time:**
+ducking depth and release, a hall send, a longer kick. Ducking the bass only under 120 Hz added 0.5 dB of loudness and
+put the first drop's peak over average under 9. No change to this part's presets follows.
+
 ## On real renders (the club example on store songs 66 and 99): off by default
 
 - **`resonance`** found nothing on the drums, the bass or the whole mix. What it named in the music and voice tracks were
