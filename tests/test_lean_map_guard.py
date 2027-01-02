@@ -128,3 +128,9 @@ def test_hits_on_the_later_side_alone_move_the_join_and_ease_it_over_four_quiet_
     out, _ = stepped(monkeypatch, mute=range(STEP_AT - 16, STEP_AT))
     assert joined_at(out) == STEP_AT
     assert np.abs(out[STEP_AT - 4 : STEP_AT] - (LINE[STEP_AT - 4 : STEP_AT] + STEP * np.array([0.2, 0.4, 0.6, 0.8]))).max() < 0.005
+
+
+def test_drums_playing_off_both_maps_keep_the_join_short(monkeypatch):
+    out, _ = stepped(monkeypatch, middle=range(STEP_AT - 16, STEP_AT))        # only the later side speaks, and it is not quiet before it
+    assert joined_at(out) == STEP_AT
+    assert np.abs(out[STEP_AT - 4 : STEP_AT] - (LINE[STEP_AT - 4 : STEP_AT] + STEP * np.array([0.0, 0.0, 1 / 3, 2 / 3]))).max() < 0.005

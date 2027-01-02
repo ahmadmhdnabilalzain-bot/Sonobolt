@@ -22,8 +22,8 @@ HALF_BEATS = 0.35         # maps this far apart differ by a half beat or more: t
 JOIN_BEATS = 8          # a join is looked for this far from where the bars put it, and each side of it read over this many beats
 SIDE_HITS = 3           # struck beats on one map that say so for a side
 ON_HIT_S, OFF_HIT_S = 0.015, 0.030     # a hit this near one map's beat and this far from the other's says which map holds the beat
-STRUCK_S = 0.030        # a beat with a hit this near it on either map is struck
-EASE_QUIET = 4          # beats the join is eased over where only the later side speaks and nothing is struck before it
+SILENT = 0.05           # of the drum part's loud peaks (its 99.5th percentile): under this nothing is played there
+EASE_QUIET = 4          # beats the join is eased over where only the later side speaks and the drums are silent before it
 SAME_BEATS = 0.05       # the two maps lie this close beside a kept stretch: the difference is carried into it
 
 
@@ -145,6 +145,8 @@ def keep_where_played(parts: dict[str, np.ndarray], rate: int, tracked: np.ndarr
     edges = np.flatnonzero(np.diff(np.r_[False, kept, False].astype(int)))
     # the bars are read four beats at a time: each join goes to the beat where the drums' hits change maps
     hits = np.sort(drum_hits(parts["drums"], rate)) if "drums" in parts else np.zeros(0)
+    level = np.abs(parts["drums"]).max(axis=1) if "drums" in parts else np.zeros(0)
+    loud = float(np.percentile(level[::16], 99.5)) if len(level) else 0.0
     eased = {}
     for n, edge in enumerate(edges.tolist()):
         if edge in (0, len(moved)):
@@ -152,8 +154,9 @@ def keep_where_played(parts: dict[str, np.ndarray], rate: int, tracked: np.ndarr
         low, high = (edges[n - 1] + 1 if n else 1), (edges[n + 1] if n + 1 < len(edges) else len(moved))
         ends = (followed, moved) if n % 2 else (moved, followed)       # what holds before the join, and after it
         edges[n], quiet = _join(hits, *ends, edge, int(low), int(high))
-        before = range(max(edges[n] - EASE_QUIET, 0), edges[n])
-        if quiet and not any(np.any(np.abs(hits - m[j]) <= STRUCK_S) for j in before for m in ends):
+        c = int(edges[n])               # the beats eased over, up to just before the join's own hit on either map
+        played = level[max(int(ends[0][max(c - EASE_QUIET, 0)] * rate), 0) : max(int((min(ends[0][c], ends[1][c]) - OFF_HIT_S) * rate), 0)]
+        if quiet and played.max(initial=0.0) < SILENT * loud:
             eased[int(edges[n])] = EASE_QUIET
     kept = np.zeros(len(moved), bool)
     for a, b in zip(edges[::2], edges[1::2]):
