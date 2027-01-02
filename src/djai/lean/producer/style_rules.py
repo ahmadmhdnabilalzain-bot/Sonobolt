@@ -11,6 +11,8 @@ from the separated bass, so a clip passes when about half of it agrees.
 """
 from __future__ import annotations
 
+import json
+
 import numpy as np
 
 from . import doubling, forms, sound_registry, styles
@@ -149,6 +151,9 @@ def _of_hook(track: dict, play: dict, figure) -> bool:
 
 
 # ---------------------------------------------------------------- what leads a drop
+LIGHT_STRIP = [{"kind": "eq", "highpass": 170}, {"kind": "compressor", "ratio": 2}]      # how the recorded hook is treated
+
+
 def _light(track: dict, score: dict, rules: dict) -> list[str]:
     from .devices_presets import chain_for
 
@@ -157,7 +162,7 @@ def _light(track: dict, score: dict, rules: dict) -> list[str]:
     chain = written if written is not None else [{"kind": kind, **settings} for kind, settings in chain_for(_role(track, score), score["style"])]
     colour = [d["kind"] for d in chain if d["kind"] in light["never"]]
     if colour and written is None:
-        out.append(f"{said}: the usual chain of its role adds {colour[0]}; write its strip: [{{\"kind\": \"eq\", \"highpass\": 170}}, {{\"kind\": \"compressor\", \"ratio\": 2}}]")
+        out.append(f"{said}: the usual chain of its role adds {colour[0]}; write its strip: {json.dumps(LIGHT_STRIP)}")
     elif colour:
         out.append(f"{said}: no {colour[0]} on the recording, it turns it into a synth; an \"eq\" with \"highpass\" and light compression")
     for name, bus in (score.get("buses") or {}).items():
@@ -291,7 +296,10 @@ def _under(score: dict, material, rules: dict, balance: dict) -> list[str]:
                 a, b = s["from"], s["to"]
                 if not _plays(t, a, b):
                     continue
-                bare = s["kind"] == "build" or not any(_plays(o, a, b) for o in own) or any(
+                # bare where the pad stands: no take of the song sounds under any of its clips there (a take left out for its
+                # old drums leaves a gap in a section that has others)
+                spans = [(max(x, a), min(y, b)) for x, y in map(_span, _plays(t, a, b))]
+                bare = s["kind"] == "build" or not any(_plays(o, x, y) for o in own for x, y in spans) or any(
                     _cut(o) >= forms.CARRIED_FROM and _plays(o, a, b) for o in own)            # a pad carries what was cut
                 if not (bare and _on_song_chords(t, score, material, a, b)):
                     out.append(f"track {t['name']!r} plays in {s['name']!r} ({_bars(a, b)}): new harmony only in the drops. A build, or a "
