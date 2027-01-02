@@ -186,6 +186,26 @@ The owner refused the first full-length remix (DJAI-711). On version 11, nearly 
 | no low-end bass running | `low_runs` fault | 4 of 8 sections without it; the bass an octave high (98 Hz) |
 | the second build is like the first | `builds` fault | the build at bar 85 is the same as the one at bar 45 |
 
+## The room before a kick: the bass fault's source
+
+`devices_room.read_file` (the gate's drops and kicks), under 120 Hz, dB against the drops' own average. The seven released remixes
+as the lead ran it, numbers passed on by the devices builder; this session has not seen the files.
+
+| Release | 1 | 2 | 3a | 3b | 4 | 5 | 6 (few kicks) |
+|---|---|---|---|---|---|---|---|
+| kicks | 160 | 230 | 121 | 47 | 105 | 63 | 16 |
+| room | -4.4 | -6.5 | -4.4 | -4.7 | -1.3 | +1.7 | -0.8 |
+
+The limit is 6.5, which is release 2's own figure: **it has no margin**. A fault is under -6.55.
+
+Our renders of song 66 through the same rule (2 January 2027; drops and tempo from each score):
+
+| Render | room, gate | room, `low_runs` | Cause named | Verdict |
+|---|---|---|---|---|
+| version 11 (refused) | -8.7 | -8.8 | bass 11 dB under the kick; notes stop 204 ms before it | fault |
+| craft's version 12A | -11.2 | -12.0 | notes stop 119 ms before the kick | fault |
+| craft's tool-only, train 2 | -3.4 | -3.5 | - | passes |
+
 ## What the finished file alone still shows (1 January 2027, three renders)
 
 `gate --ours` on the rendered file, with the original song for its key, no score: no tempo, no drop times. Measured on the branch
