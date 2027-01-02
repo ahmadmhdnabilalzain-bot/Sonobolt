@@ -71,7 +71,7 @@ words_a_second = [0.3, 2.5]  # our judgement: room is part of the style, S1
 
 [drum_bus]   # the drum bus of an amapiano remix (DJAI-711). Clip depth has one owner: a stage takes 2 dB at most, the rest is the 3:1
 strip = [{kind = "clip", relative = true, ceiling_db = -2, knee_db = 2},
-         {kind = "compressor", ratio = 3.0, threshold_db = -14.0, attack_ms = 2, release_ms = 90, knee_db = 6}]
+         {kind = "compressor", ratio = 3.0, threshold_db = -16.0, attack_ms = 2, release_ms = 90, knee_db = 6}]
 
 [rules]   # the styles builder's general rules (from the owner's words on club, DJAI-701 to 711), where they hold for amapiano
 drop_lead = ["recorded hook", "singer loop", "real instrument on the tune"]
