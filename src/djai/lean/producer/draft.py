@@ -25,7 +25,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import agent, bass_line, buildups_fit, chord_body, drum_sets, engineer, forms, hook_part, kick_choice, lead_level, pattern_tools, render, rhythm_choice, score as scores, sound_registry, style_rules, styles, tone_sets
+from . import agent, bass_line, buildups_fit, chord_body, devices_presets, drum_sets, engineer, forms, hook_part, kick_choice, lead_level, pattern_tools, render, rhythm_choice, score as scores, sound_registry, style_rules, styles, tone_sets
 
 PHRASED = "bass.log"              # a style whose bass is a log drum plays its own phrases, not the song's bass line
 LOWEST = 28                       # E1: the lowest note of a phrased bass
@@ -469,6 +469,34 @@ def _doubling(said: _Said, material, score: dict, table, hook_takes: list, chose
                                  ("style", f"{sound}: the first the style lists")), [name])
 
 
+def _lead_by_hand(said: _Said, material, score: dict, tones: dict, seed: int) -> None:
+    """The instrument that plays the song's tune where no recording of it lies starts where it stands over the drums, on a
+    narrow strip, and plays it as a hand would: written out note by note, never the same twice."""
+    track = next((t for t in score["tracks"] if t["name"] == hook_part.ON_INSTRUMENT), None)
+    if track is None:
+        return
+    track["level"] = tones["lead_db"]
+    sound = sound_registry.sounds()[track["sound"]]
+    width = min(sound_registry.width_to_lead(sound) or 1.0, tones["lead_width"])
+    track["strip"] = [*[{"kind": kind, **settings} for kind, settings in devices_presets.chain_for("lead", score["style"])],
+                      {"kind": "width", "width": width}]
+    from .render_parts import _into, tune_rows         # deferred: the renderer imports much
+
+    written = []
+    for play in track["play"]:
+        tune = material.tunes.get(play.get("tune"))           # the tune this play names: not always the riff
+        if not getattr(tune, "notes", None):
+            written.append(play)
+            continue
+        rows = [list(r) for r in tune_rows(tune)]
+        bars = int(math.ceil(play["to"] - play["from"] - 1e-9))
+        up = 12 * play.get("octave", 0)
+        notes = [[b, s, n, _into(p + up, sound.low, sound.high), v] for b, s, n, p, v in tone_sets.played(rows, bars, seed)]
+        written.append({"notes": notes, "bars": bars, "from": play["from"], "to": play["to"]})
+    track["play"] = written
+    said.chose("the lead's hand", "tone_sets", f"{tones['lead_db']:g} dB, width {width:g}, each bar struck anew", [track["name"]])
+
+
 def _chords_alone(score: dict, plan: dict, up_db: float, pad: str | None = None, said: _Said | None = None) -> None:
     """In a drop with no take of the recording the middle is ours: the chords stand ``up_db`` higher there, and ``pad``
     holds the score's chords under them."""
@@ -837,7 +865,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
             answer += f"; bass level {chosen['bass_level']:g}" + ("" if own else " not written: bass_line sets its own")
         said.chose("kick", "kick_choice", answer, ["kick"] if drum is not None else [])
     _rhythm(said, material, style, bpm, sections)
-    tones = tone_sets.choose(style, tone_sets.card(material), seed)
+    tones = tone_sets.choose(style, tone_sets.card(material), seed, variant)
     said.chose("tones", "tone_sets", f"lead {tones['lead']}, chords {tones['chords']}, pad {tones['pad']}; {tones['why']}")
     _comps(said, table, plan, score["chords"], tones["chords"])
     _builds(said, material, plan, score, played, offers or OFFERS, seed)
@@ -860,6 +888,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     score["chords"] = _chords(said, material, {"bars": plan["bars"], "sections": [{"takes": taken}]})    # the fallback's too
     _pad_under(said, material, table, plan, score["chords"], score)    # after every take is written, the hook's fallback too
     _song_harmony(said, material, score)
+    _lead_by_hand(said, material, score, tones, seed)
     _chords_alone(score, plan, tones["chords_db_alone"], tones["pad_alone"], said)
     _voice_sends(said, table)
     _playable(said)
