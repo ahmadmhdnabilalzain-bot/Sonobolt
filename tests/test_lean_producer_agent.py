@@ -2048,7 +2048,7 @@ def test_the_heavy_stages_run_apart_and_give_the_same_run(tmp_path, monkeypatch)
     delivered = _delivers(monkeypatch)
     made = {where: agent.make("remix it", tmp_path / "07", tmp_path / where, _answers(), order=False, apart=apart)
             for where, apart in (("together", False), ("apart", True))}
-    assert set(stages) == {"play", "mend", "delivery"} and len(delivered) == 2
+    assert set(stages) == {"vet", "play", "mend", "delivery"} and len(delivered) == 2
     for name in ("best_score.json", "turns/01/turn.json", "final/turn.json"):
         assert (tmp_path / "together" / name).read_text() == (tmp_path / "apart" / name).read_text(), name
     assert made["apart"]["done"] == made["together"]["done"] and (tmp_path / "apart" / "remix.flac").is_file()
@@ -2295,3 +2295,50 @@ def test_a_rehearsal_asks_only_the_rows_checks_names_for_one_and_a_full_play_ask
     run(tmp_path, Model(wish, hand_in(remix(name="final"), content=True)), studio=studio)
     assert ("base", ("hook", "tone")) in asked
     assert ("final", None) in asked
+
+
+def _inside(monkeypatch):
+    """``_apart`` that also says, while a stage runs, that it is not the parent's own process."""
+    stages, inside = _apart(monkeypatch), []
+    spawn = agent._spawn
+
+    def marked(request):
+        inside.append(request["stage"])
+        try:
+            return spawn(request)
+        finally:
+            inside.pop()
+
+    monkeypatch.setattr(agent, "_spawn", marked)
+    return stages, inside
+
+
+def test_a_run_apart_keeps_the_heavy_reading_of_a_score_out_of_the_parent_and_does_it_once(tmp_path, monkeypatch):
+    from djai.lean.producer import checks, style_rules
+
+    stages, inside = _inside(monkeypatch)
+    written, ruled, early = [], [], []
+
+    def written_out(s, material):
+        written.append(bool(inside))
+        return {k: v for k, v in s.items() if k != "bass_line"}
+
+    _stand_in(monkeypatch, bass_line=SimpleNamespace(written_out=written_out, tool=lambda m, **span: "marks"))
+    monkeypatch.setattr(style_rules, "faults", lambda s, m, **k: ruled.append(bool(inside)) or [])
+    monkeypatch.setattr(style_rules, "bass_line", lambda m: None)
+    monkeypatch.setattr(checks, "from_score", lambda s, m: early.append(bool(inside)) or [], raising=False)
+    score = {**remix(name="his"), "bass_line": True, "style": "house"}
+    model = Model(hand_in(score, content=True), hand_in(score, content=True))
+    agent.make("remix it", tmp_path / "07", tmp_path / "out", model, order=False, apart=True)
+    assert written == [True] and ruled and all(ruled) and early and all(early)
+    assert stages.index("vet") < stages.index("play")
+
+
+def test_a_run_apart_uses_his_tools_in_a_process_of_their_own(tmp_path, monkeypatch):
+    stages, inside = _inside(monkeypatch)
+    used, real = [], agent.look
+    monkeypatch.setattr(agent, "look", lambda material, wishes: used.append(bool(inside)) or real(material, wishes))
+    model = Model(json.dumps({"tools": [{"tool": "tune", "args": {"name": "hook"}}]}), hand_in(remix(name="his"), content=True),
+                  hand_in(remix(name="his"), content=True))
+    agent.make("remix it", tmp_path / "07", tmp_path / "out", model, order=False, apart=True)
+    assert used == [True] and "TOOL tune" in model.asked[1][1] and "tools" in stages

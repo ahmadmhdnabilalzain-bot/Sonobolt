@@ -225,8 +225,14 @@ faults are said back with their bars, costing no score and no render, twice a ru
 **Memory (2 January):** on song 99 one producer process held 12.4 GB and was killed; the lead's aim is 6 GB at the peak.
 `make` now runs each heavy stage in a process of its own (`python -m djai.lean.producer stage REQUEST RESPONSE`): a play
 (render, files, checks, the desk's report), the engineer's mend, and the delivery. A stage that dies stops the run with its
-exit code, and the next start redoes that stage without asking or paying again. Still in the main process: the song's
-material, the style rules, and the looking tools (the draft and the build proposer render there).
+exit code, and the next start redoes that stage without asking or paying again.
+
+Song 95 (161 bars, 2 January) showed that writing out a score's `bass_line` renders the whole song to level it: 145 s and
+3.9 GB, in the main process, every time a score was written out, so the parent held 2.2 to 4.5 GB beside each stage. Now
+in processes of their own too: a score written out with the style rules and the score's own read (`vet`, once a score, kept
+under `out/done/`), the producer's tools (`tools`) and the take-away (`take`). Left in the main process: the material
+(0.26 GB) and the brief (1.55 GB while built, 0.44 after). Tested with stand-ins; **not yet measured on audio**. The
+levelling itself still takes its 145 s once for each different score, rehearsed ways included (asked of the bass builder).
 
 **A quiet lead (the lead, 2 January):** never cured by taking away. Before giving up on `lead_share` the loop renders and
 checks each of `engineer.lead_cures(score, material, fault lines) -> [{"what", "score"}]` in the owner's order (the lead lifted
