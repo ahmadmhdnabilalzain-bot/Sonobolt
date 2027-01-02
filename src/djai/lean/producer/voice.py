@@ -47,6 +47,7 @@ EDGE_S = 0.005          # a take never starts or stops with a step
 FADE_IN_S, FADE_OUT_S = 0.012, 0.045     # of a take of a voice: in just before its consonant, out over the word's end
 TIGHT_S, LEAD_S = 0.003, 0.015           # the fade in where sound is there from the start; how far before it ``laid`` reads
 FALL_DB, FALL_S = 6.0, 0.02              # a vowel has fallen this far under its own peak; the fade a short take gets there
+SOFT_S = 0.06                            # a syllable this soon after a cut made in sound: the fade in runs up to it
 MOST_CUT_S = 0.45       # no end of a take ever silences more of the voice than this
 FITS = ("auto", "whole", "phrases", "lines")
 PAUSE_DB = 24.0         # a pause to cut in: this far under the loud level, where a breath still lies
@@ -789,6 +790,10 @@ def _take(song, part: str, a: float, b: float, bpm: float, stretch: float, pitch
         out = _slice(made, start - before, start + n + after)
     least = (EDGE_S, EDGE_S) if not voiced else (FADE_IN_S if before >= _s(FADE_IN_S) or _quiet(song, lo, lo + _s(FADE_IN_S)) else TIGHT_S,
                                                  FADE_OUT_S)
+    if voiced and not placed and least[0] == TIGHT_S:          # begun in the vowel before: come in up to the own syllable
+        first = next((o for o in onsets if lo + _s(TIGHT_S) < o <= lo + _s(SOFT_S)), None)
+        if first is not None:
+            least = (float(first - lo) / speed / RATE, least[1])
     end = int(round(hi))                 # a short piece that ends where a vowel dies away is not faded far into it
     if voiced and part == "voice" and b - a <= 1 and not _quiet(song, end - _s(0.03), end) and _falls(song, end):
         least = (least[0], FALL_S)

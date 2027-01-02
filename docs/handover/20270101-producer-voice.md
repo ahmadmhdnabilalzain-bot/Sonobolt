@@ -269,7 +269,8 @@ Every drop has its own build of 8 bars or more, and the first drop holds a line 
 Plays the remix's singer alone and the rest at the finished mix's levels (or reads a released file's split parts) and
 reads, line by line: words over the rest (an index in the manner of ANSI S3.5, judged over a verse or chorus: under 0.43 a
 fault, under 0.50 a remark), s sounds (rise over the song's: over 5 dB a remark, over 7 a fault; against the vowels over
-+1.5 dB a fault), and with a score also echo under a first word, cut or doubled breaths and drop takes cut through singing;
++1.5 dB a fault), and with a score also echo under a first word, cut or doubled breaths and drop takes cut through singing; a take's bad end counts
+against the one line at it (every line of the take once carried it), and a loop's own breath is not one heard twice;
 dead starts and stops everywhere. It names the three worst places and whose hand mends each. The checks call
 `voice_out.measure(score, material, full)`. `--over A B` (or `over_words`) names the backing track and third octave that
 cover the words between two remix bars.
@@ -285,7 +286,8 @@ plain take. Not yet re-read on the takes of the real drafts.
 
 **The hook's places, cleanest first** (`voice_loops.hook_order(material, places=None)`): every place of
 `material.hook_places("chop")`, whole and bar by bar, ordered by old drums left, on the beat, how the start is cut
-("faded": a syllable begins within 0.12 beat after it, and the take fades in over that), how the end is cut. A picker
+("faded": a syllable begins within 0.12 beat after it, and the take fades in over that), how the end is cut. A piece
+sung under 30 % of its length ranks after the sung ones (a build that looped such a bar of 66 read 0.26 to 0.40). A picker
 tries them in this order, never only the first; its `fade` goes on the take. Song 66: 117-118 first, then 113-115.
 
 **Sharp records** (`voice_chain.tame_s`, inside `held_s`): while a take's s sounds stand more than 1.5 dB over the vowels
@@ -330,6 +332,11 @@ tempo to `voice.chop`, so that a chop's beats are the remix's and loops stay on 
 song 0.75), s sounds -1.9 dB against the song's, no fault or remark. The one weak section is the sung drop, bars 49 to 65:
 0.63 (the song 0.68), lowest line 0.57; the drop's piano chord body, written 9 dB up, is 71 to 75 % of what covers him
 (800 Hz to 2 kHz). The laid words sit where `take` puts them: 10 takes, 0.00 ms, no sample differs.
+
+**Song 99's phrase and breath faults** (afro house run, 8c885a3e; 2 January, not heard): 35 + 4 as that version read
+them; 2 + 0 after the fixes. The rest were the reading (every line of a take for one end; a build loop's own breath) and
+`take`'s 3 ms fade where a loop starts in the vowel before (it now fades in up to its syllable, 60 ms at most). The two
+left are takes that end mid-singing, picked by the draft.
 
 ## What phrase fitting can and cannot do
 Song 100 (dense singing, no word timings), the plan over the whole song at each speed (speed = (remix bpm / song bpm) /
