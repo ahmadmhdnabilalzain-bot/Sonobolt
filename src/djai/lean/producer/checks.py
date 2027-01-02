@@ -1201,6 +1201,56 @@ def _old_drums_quiet(r: _Remix) -> Line:
     return _old_drums_line(r, "old_drums_quiet", True, (0.35, -30.0), (0.18, -40.0))
 
 
+def _takes_read(r: _Remix) -> list[tuple[int, dict, tuple, dict]]:
+    """``(remix bar, track, song bars, reading)`` of every take of a part that is not the drums, read as the material reads a take
+    (``take_clean.take_drums``, the one reading): at the song's own tempo, through the track's high-pass where it writes one."""
+    from . import take_clean          # deferred: it reads this module's ``_leak`` and grades
+
+    if "read" not in r._takes:
+        out = []
+        for t, p in r.takes:
+            if t["part"] != "drums":
+                cut = max((d.get("highpass", 0) for d in t.get("strip") or [] if d.get("kind") == "eq"), default=None)
+                out.append((int(p["at"]), t, tuple(p["take"]), take_clean.take_drums(r.material, t["part"], *p["take"], highpass=cut)))
+        r._takes["read"] = out
+    return r._takes["read"]
+
+
+def _old_in_takes(r: _Remix, name: str, quiet: bool) -> Line:
+    if not quiet and (direct := _direct_drums(r)):
+        return Line(name, FAULT, direct[0], f"The track {direct[1]!r} plays the song's own drums, first heard in bar {direct[0]}: the drums must all be new.")
+    if "drums" not in r.material.parts:
+        return Line(name, MISSING, None, "The song has no separate drum part to compare with.")
+    if not r.takes:
+        return Line(name, MISSING, None, "No take of the song was rendered.") if r.tracks(lambda t: "part" in t) else \
+            Line(name, OK, None, "Nothing of the song's own sound is used, so none of its drums.")
+    if all(r.audio(t["name"]) is None for t, _ in r.takes):
+        return Line(name, MISSING, None, "The tracks that take from the song were not rendered.")
+    how = ("each take of the score read against the song's drum part at the same place, at the song's own tempo, through its track's high-pass (else raw and "
+           "through 170 Hz, the worse), as the material reads a take when it offers one. It cannot see what the remix's strip does further")
+    key = "quiet_share" if quiet else "share"
+    rows = [x for x in _takes_read(r) if x[3]["state"] != "not read" and x[3][key] is not None]
+    if not rows:
+        return Line(name, MISSING, None, f"No take has enough places where the song's drums strike to be read. Measured: {how}.")
+    if quiet:                                            # its figure is told; ``old_drums`` holds the verdict, quiet places and all
+        bar, t, (a, b), got = max(rows, key=lambda x: x[3][key])
+        return Line(name, UNSURE if got[key] > 0.18 else OK, bar if got[key] > 0.18 else None, f"In the quiet places of the takes the most of the song's drums is "
+                    f"{100 * got[key]:.0f} %, in the take at bar {bar} (track {t['name']!r}, song bars {a:g} to {b:g}). Measured: {how}.")
+    bar, t, (a, b), got = max(rows, key=lambda x: (("ok", "unsure", "fault").index(x[3]["state"]), x[3][key]))
+    if got["state"] == OK:
+        return Line(name, OK, None, f"No old drums are read in any take: the most is {100 * got[key]:.0f} % of a take at the drum hits. Measured: {how}.")
+    return Line(name, got["state"], bar, f"Old drums are left in the takes: the take at bar {bar} (track {t['name']!r}) is song bars {a:g} to {b:g}, of which "
+                f"{100 * got[key]:.0f} % are the song's drums at their hits. Take another place that holds the same, or high-pass it. Measured: {how}.")
+
+
+def _old_drums_takes(r: _Remix) -> Line:
+    return _old_in_takes(r, "old_drums", False)
+
+
+def _old_drums_quiet_takes(r: _Remix) -> Line:
+    return _old_in_takes(r, "old_drums_quiet", True)
+
+
 def _new_hits(r: _Remix) -> np.ndarray:
     """Seconds at which the new kicks and snares strike: the asked instant plus each instrument's own rise."""
     out = []
@@ -2363,10 +2413,12 @@ def _unchanged(r: _Remix) -> Line:
 
 _LINES: dict[str, Callable[[_Remix], Line]] = {f.__name__[1:]: f for f in (
     _energy_loud, _energy_low, _energy_hits, _energy_bright, _energy_pulse, _energy_sections, _drop_strongest, _breaks_lower, _energy_curve,
-    _voice_bare, _low_steady, _low_runs, _singer, _old_drums_trace, _voice_present, _hook, _tune, _old_drums, _old_drums_quiet, _flam, _voice_time, _drums_time, _tuning, _pitch_clash,
+    _voice_bare, _low_steady, _low_runs, _singer, _old_drums_trace, _voice_present, _hook, _tune, _old_drums_takes, _old_drums_quiet_takes, _flam, _voice_time, _drums_time, _tuning, _pitch_clash,
     _voice_masked, _kick_bass, _kick_key, _kick_sound, _kick_phase, _phone, _low_mono, _peaks_kept, _limiter, _singer_key, _lead_share, _width, _tone, _sibilance, _loudness, _true_peak, _clipping, _clicks, _gaps, _balance,
     _tempo, _phrases, _mix_ends, _tension, _builds, _second_drop, _unchanged)}
 _LINES["peaks"] = _LINES.pop("peaks_kept")     # ``_peaks`` reads spectral peaks, so the line's function has another name
+for _name in ("old_drums", "old_drums_quiet"):                  # ``_old_drums`` grades readings, for ``take_clean`` too
+    _LINES[_name] = _LINES.pop(f"{_name}_takes")
 _LINES.update(checks_steps.LINES)            # steps 15, 16, 18, 31, 32, 33, 43 and 44
 NAMES = tuple(_LINES)
 

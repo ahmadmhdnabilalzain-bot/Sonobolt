@@ -536,11 +536,38 @@ def _bleed(gain: float, late_s: float = 0.0, score: dict | None = None):
     return edit
 
 
+def _bled(gain: float) -> SimpleNamespace:
+    """The made-up song with its drums left in the singer's part, as a splitter leaves them."""
+    def take(part, a, b, bpm, stretch=1, pitch=0):
+        x = MATERIAL.take(part, a, b, bpm, stretch, pitch)
+        return x + MATERIAL.take("drums", a, b, bpm, stretch) * gain if part == "voice" else x
+    return SimpleNamespace(**{**vars(MATERIAL), "take": take})
+
+
 def test_old_drums_left_in_the_voice_are_heard():
-    score = _score()
-    got = lines(score, ("old_drums", "old_drums_quiet"), edit=_bleed(1.2, score=score))
+    score, song = _score(), _bled(1.2)
+    got = {x.name: x for x in checks.check(render(score, material=song), score, song, only=("old_drums", "old_drums_quiet"))}
     fires(got["old_drums"])
-    fires(got["old_drums_quiet"])
+    assert got["old_drums_quiet"].state == "unsure", got                         # its figure is told; the line above refuses
+
+
+def test_old_drums_are_read_as_the_material_reads_a_take(monkeypatch):
+    """One reading (``take_clean``): the take against the drum part at the song's own tempo, through the track's high-pass. The
+    stretched audio of the remix read 0 where 17 % of the take was the old drums."""
+    from djai.lean.producer import take_clean
+
+    asked = []
+
+    def read(material, part, a, b, highpass=None):
+        asked.append((part, a, b, highpass))
+        return {"state": "fault" if (a, b) == (9, 13) else "ok", "share": 0.176 if (a, b) == (9, 13) else 0.0, "quiet_share": 0.0,
+                "under_db": -12.0, "hits_per_bar": 2.0}
+    monkeypatch.setattr(take_clean, "take_drums", read)
+    score = _score()
+    _named(score, "voice")["strip"] = [{"kind": "eq", "highpass": 170}]
+    got = lines(score, ("old_drums",))["old_drums"]
+    assert got.state == "fault" and got.bar == 33 and "18 %" in got.text and "song bars 9 to 13" in got.text, got
+    assert ("voice", 9, 13, 170) in asked, asked
 
 
 def test_the_songs_drum_part_laid_into_the_remix():
