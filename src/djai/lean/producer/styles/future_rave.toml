@@ -143,6 +143,15 @@ want = "the drop's backbeat"
 energy = [0.85, 1.0]
 pattern = "o...X...X...X...|o...X...X...X.x."
 
+# a DJ way in of two eights (energy 0.5, then 0.55): the backbeat arrives with the second, so it does not repeat the first.
+[[drums]]
+role = "snare"
+name = "DJ ends: backbeat"
+sound = "snare.tight"
+want = "the backbeat of the second eight of a way in (our judgement)"
+energy = [0.53, 0.62]
+pattern = "....X.......X..."
+
 [[drums]]
 role = "snare"
 name = "build: quiet"
