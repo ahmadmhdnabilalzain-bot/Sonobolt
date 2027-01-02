@@ -113,7 +113,9 @@ def test_a_section_without_bass_says_so_in_its_why():
 
     plan = {s["name"]: s for s in forms.plan(FORM, song(), "full", 124)["sections"]}
     for s in drafted()["score"]["sections"]:
-        assert ("no bass" in s.get("why", "")) == ("bass" not in plan[s["name"]]["plays"]), s["name"]
+        here = plan[s["name"]]
+        bare = "bass" not in here["plays"] and not ("kick" in here["plays"] and here["kind"] not in ("intro", "outro", "build"))
+        assert ("no bass" in s.get("why", "")) == bare, s["name"]
 
 
 def proposer(asked):
@@ -816,3 +818,33 @@ def test_the_style_s_rules_read_the_bass_once_and_the_last_step_asks_them_once(m
     drafted("house")
     assert read == [1] and len(asked) <= 4                 # the builds' harmony, the doubling, the pad, and once for the rest
     assert all("line" in more for more in asked)
+
+
+def test_a_build_s_take_that_carries_the_old_drums_is_left_out():
+    def offers(material, first, music_bar, second=0, **more):
+        bed = {"name": f"b{first} bed", "part": "music", "play": [{"take": [9, 13], "at": first}]}
+        return [{"build": {"kind": "bed", "from": first, "ingredients": [], "fx": [], "chops": {}, "tracks": [bed]},
+                 "said": "a bed", "not_like": []}], [], None
+
+    material = song()
+    material.clean_take = lambda part, a, b, highpass=None: None if part == "music" and (a, b) == (9, 13) else (a, b)
+    got = drafted("house", material, offers=offers)
+    assert not [t for t in got["score"]["tracks"] if t["name"].endswith("bed")]
+    assert any("old drums" in x["why"] for x in got["not_known"])
+
+
+def test_a_section_with_a_beat_has_its_bass_though_the_form_leaves_it_out(monkeypatch):
+    real = draft.forms.plan
+
+    def plan(name, material, length=None, bpm=None, **more):
+        made = real(name, material, length, bpm, **more)
+        for s in made["sections"]:
+            if s["kind"] in ("chorus", "intro"):
+                s["plays"] = [x for x in s["plays"] if x != "bass"] + ([] if "kick" in s["plays"] else ["kick"])
+                s["why"] = "no bass before the singer: the way in stays clear"
+        return made
+
+    monkeypatch.setattr(draft.forms, "plan", plan)
+    sections = drafted()["score"]["sections"]
+    assert all("no bass" not in s.get("why", "") for s in sections if s["kind"] == "chorus")
+    assert all("no bass" in s.get("why", "") for s in sections if s["kind"] == "intro")

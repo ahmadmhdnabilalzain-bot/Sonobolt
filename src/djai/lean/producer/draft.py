@@ -383,6 +383,18 @@ def _comps(said: _Said, table, plan: dict, chords: list, chosen: str | None = No
         said.chose("chord rhythm", "style", ", ".join(sorted(used)), [name])
 
 
+def _clean(said: _Said, material, track: dict) -> bool:
+    """A build's take of the song that carries its old drums is taken out of the track; False where nothing is left of it."""
+    part = track.get("part")
+    if part and part != "voice":
+        cut = next((d.get("highpass") for d in track.get("strip") or [] if d.get("kind") == "eq" and d.get("highpass")), None)
+        kept = [p for p in track["play"] if "take" not in p or material.clean_take(part, *p["take"], highpass=cut) is not None]
+        if len(kept) < len(track["play"]):
+            said.gap(f"take of {track['name']}", "material", "it carries the song's old drums: left out of the build")
+        track["play"] = kept
+    return bool(track.get("play"))
+
+
 def _builds(said: _Said, material, plan: dict, score: dict, beat: list, offers, seed: int) -> None:
     """The build proposer's offers: it renders each and passes only what works on this song, the second unlike the first."""
     builds = [s for s in plan["sections"] if s["kind"] == "build"]
@@ -401,7 +413,7 @@ def _builds(said: _Said, material, plan: dict, score: dict, beat: list, offers, 
         return
     for i, one in enumerate(offered, 1):
         made = one["build"]
-        names = [said.add(t) for t in made["tracks"]]
+        names = [said.add(t) for t in made["tracks"] if _clean(said, material, t)]
         score["fx"] += made.get("fx") or []
         score["chops"].update(made.get("chops") or {})
         said.chose(f"build {i}", "buildups_fit", f"{made['kind']}: {one['said']}", names)
@@ -747,9 +759,10 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     sections = []
     for s in plan["sections"]:
         row = {k: s[k] for k in ("name", "kind", "from", "to", "energy")}
-        if "bass" not in s["plays"]:
+        beat_on = "kick" in s["plays"] and s["kind"] not in ("intro", "outro", "build")
+        if "bass" not in s["plays"] and not beat_on:
             row["why"] = f"no bass: {s.get('why') or 'the form leaves it out'}"
-        elif s.get("why"):
+        elif s.get("why") and "no bass" not in s["why"].lower():      # a beat plays: the low end is wanted (low_runs)
             row["why"] = s["why"]
         sections.append(row)
     gap = table.bass.get("out_before_drop")
