@@ -14,7 +14,7 @@ Songs by store number only. **Measured** and **supposed** are kept apart. Nothin
 | `4019126` | `tools/grid/clock.py`: a song's own clock by number |
 | `f543826` | `map_retry`: a reading that could not be taken never beats one that was |
 
-To join: all of the above. `bbdb983` without `4345361` fails its tests.
+To join: all of the above and the later commits below. `bbdb983` without `4345361` fails its tests.
 
 ## Byte gate and 81 (measured, full builds, `gate.py`)
 
@@ -85,7 +85,7 @@ them is **not known**: there is no sheet of 80 without `fitted` from this head. 
 **76** was not built. **66** was not built as a whole song: its first map (`followed`) reads 8.5 on its own drums (short
 run), and `fitted` offers nothing, because the kick already sits right at 125.0.
 
-## Open, and decisions for the lead
+## Open, and decisions for the lead (as of the first page; see the later section for what changed)
 
 - **66.** The sheet can only read its high band, so it reads the hats. A map that satisfies it puts the kick 19 ms off
   after bar 74. I did not do that. Which reading counts here is a decision.
@@ -98,6 +98,45 @@ run), and `fitted` offers nothing, because the kick already sits right at 125.0.
 - **80.** The splice is repaired (the other notes are flat across it, no bar off), but its drums stay unreadable for
   `song_drift`, which holds the song; and the two faults above.
 - **76** and the songs of the timing fallback stay not known.
+
+## After the first page (2 January, measured on remade grid stages, not whole builds)
+
+Merged `7a4983dd` (gate A) into the branch, then:
+
+| Commit | What |
+|---|---|
+| `e8c97178`, `a3ed8824` | `lean/drift_witness.py`: where the drum stretches fail `song_drift` or cannot be read, the single attacks answer |
+| `d9be5284` | a splice is cut and crossfaded on the resampled song, not sent through the stretcher |
+| head | the kick is read also where the drum stretches pass |
+
+**In no full build yet**, and the byte gate of 123 and 69 has not run on any of these: the lead builds both once on the
+joined follow-up. On their remade grid stage neither kick is readable, so their `song_drift` lines are unchanged.
+
+**The reading rule** (limits unchanged, map choice unchanged): the kick is read always; a kick that moves over 4.5 ms is
+a fault with its bars. Where the stretches fail and the kick holds in every failing one: no fault, "hats early over a
+steady kick". Where the kick cannot say: a stretch counts only if the drum part's single attacks moved there. Where too few
+stretches can be read: kick, bass, melody, then drum hits, and the line says which. Nothing readable: not judged.
+Planted 13 ms kick drift and 25 ms splice fail on 66, 105 and 146.
+
+| Song, remade map | Before | With the rule |
+|---|---|---|
+| 105 `fitted` | 13.0 fault | 2.7 ok, bars 1-24 "not read" (single attacks flat) |
+| 105 `trimmed` (first choice) | 18.3 fault | 18.3 fault: it really bent bars 1-24 by 10-13 ms |
+| 80 `fitted` | not read | 2.9 ok by the melody, 15 of 15 stretches |
+| 120 `fitted` | 5.16 fault | 7.9 fault: the kick reads a move, from noisy hits (6-14 ms inside a stretch); drum and melody hits are flat. Not tuned for |
+| 66 `followed` (first choice) | 8.5 fault | 20.6 fault: **it bends the kick** to follow the hats |
+| 66 straight line | 29 fault | 5.6 fault: kick flat within 1 ms in bars 9-112, 4-5 ms early in the first and last 16 |
+| 123, 69 | ok | unchanged |
+
+Retries the rule would save: 80 three builds (`fitted` now passes), 105 four, 120 none.
+
+**80's `kicks` and `low_sixteenths`: caused by my splice.** With the song part replaced by the remade song, the sheet's
+lines read: splice stretched, both fault (the low end is off in 32 places over 27 bars); straight line, none; splice cut
+(`d9be5284`), both ok (1 place). Any map that is not one straight line goes through the same stretcher: **supposed**, worth
+reading `low_sixteenths` against that on other songs.
+
+**66's last 1.1 ms is not a section.** On the recording, four-bar blocks of the kick swing between -9 and +8 ms all through;
+no step at a section line would flatten it. Left as it reads.
 
 ## Cost and limits
 
