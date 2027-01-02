@@ -310,11 +310,10 @@ def heard_many(score: dict, tracks: list, material, drop: dict) -> dict:
     """``{track name: its audio before the buses}`` over the drop's bars, with only ``tracks`` playing, in one render: a
     track's own audio does not depend on the others beside it (but for a duck or a key it names). Nothing is mastered
     (the renderer's search for loudness is most of its time and changes no track) and nothing is sent to the returns."""
-    from .render import Stem, render    # the renderer imports much; only a trial needs it here
+    from .render import render          # the renderer imports much; only a trial needs it here
 
     alone = {k: v for k, v in score.items() if k not in ("tracks", "buses", "fx", "master")} | {"tracks": [t | {"sends": {}} for t in tracks]}
-    got = render(alone, material, (drop["from"], drop["to"]),
-                 stem=Stem(frozenset(t["name"] for t in tracks), {"gain_db": 0.0}, False))
+    got = render(alone, material, (drop["from"], drop["to"]), tracks_only=True)       # no bus, return or master is run
     return {t["name"]: got.tracks[t["name"]][got.at(drop["from"]):got.at(drop["to"])] for t in tracks}
 
 
