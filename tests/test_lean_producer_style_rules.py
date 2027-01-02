@@ -75,7 +75,7 @@ def test_a_style_without_rules_asks_nothing(bare):
 
 def test_the_club_style_carries_the_rules():
     assert styles.style("club").rules["drop_lead"] == ["recorded hook", "singer loop", "real instrument on the tune"]
-    assert styles.style("club").lufs == -8.5
+    assert styles.style("club").lufs == -9.0
 
 
 # ---- what leads a drop ----

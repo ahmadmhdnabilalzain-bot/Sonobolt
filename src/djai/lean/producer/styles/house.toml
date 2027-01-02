@@ -1,15 +1,18 @@
 name = "house"
 title = "Vocal house: a pop song remixed as piano, tech, slap or deep house"
-forms = ["built drops", "sung drop, then played drop", "one hook bar in the drop"]
+# in order: nearest first to example set 1 (16 bars of DJ intro, the first drop 23 bars on); every one builds before each drop.
+# tests/test_lean_producer_style_house.py recomputes the order from the forms themselves: no place in it is chosen by hand.
+forms = ["one hook bar in the drop", "long mix", "sung drop, then played drop", "short and contrasted", "verses held back",
+         "built drops", "sung long, short drops"]
 words = """
 A pop song over four on the floor with the voice in front and the song's own hook kept. Choose ONE variant for the whole remix
 and take its patterns, basses, tempo and arrangement: they carry its variant. What has none fits all four.
 piano: classic house, 124 BPM, swing 0.14, bright syncopated piano or organ, open hat off the beat, master -9 LUFS. For a song
 with a real melody and chords, most of all a major or soulful one.
 tech: tech house, 126 BPM, swing 0.12, dry and percussive, a rolling or stabbing bass, little harmony, the voice cut into a short
-loop, master -8.5 LUFS. For a chantable, rhythmic hook.
+loop. For a chantable, rhythmic hook.
 slap: slap house, 124 BPM, straight, a short hard kick and a plucked syncopated bass that IS the drop, the voice pitched or
-doubled an octave up, master -8 LUFS. For a minor-key chorus that can take speeding up.
+doubled an octave up. For a minor-key chorus that can take speeding up.
 deep: deep house, 122 BPM, swing 0.16, soft kick, warm sevenths and ninths, round sub, the voice close and dry, master -10 LUFS.
 For an intimate, sung song.
 What the first render of a real song taught (piano, one song, measured, not heard): keep a sixteenth shaker running wherever the
@@ -807,14 +810,12 @@ bass = {sound = "bass.house"}
 [variants.tech]
 tempo = {low = 124, high = 128, usual = 126}     # S2
 swing = {usual = 0.12}                           # S7
-master = {lufs = -8.5}                           # S13: tech house
 balance = {chords = -12}                         # our judgement
 bass = {sound = "bass.rolling"}
 
 [variants.slap]
 tempo = {low = 122, high = 126, usual = 124}     # S3, S4
 swing = {usual = 0.0, most = 0.08}               # our judgement
-master = {lufs = -8.0}                           # our judgement
 balance = {bass = -1}                            # our judgement
 duck = {bass = {depth_db = 9, beats = 0.4}}      # our judgement
 bass = {sound = "bass.slap"}
