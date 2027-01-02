@@ -161,6 +161,24 @@ def test_the_hook_play_changes_the_rendered_remix_and_keeps_off_the_singer(monke
     assert any("hook gaps needs" in line for line in sc.check(wrong, song.facts()))
 
 
-def test_arabic_words_make_the_song_ask_for_its_own_family_of_instruments():
-    assert not fit.arabic(types.SimpleNamespace(words=[{"word": "hello"}])) and not fit.arabic(types.SimpleNamespace())
-    assert fit.arabic(types.SimpleNamespace(words=[{"word": "\u064a\u0627"}]))
+def test_the_words_say_the_language_and_the_note_only_where_none_were_read():
+    said = lambda words=(), noted=None: fit.language(types.SimpleNamespace(words=[{"word": w} for w in words], language=noted))
+    assert said(["\u064a\u0627", "\u0644\u064a\u0644"]) == "arabic" and said(["hello"]) == "other"
+    assert said(noted="Arabic") == "arabic" and said(noted="ar") == "arabic" and said(noted="\u0639\u0631\u0628\u064a") == "arabic"
+    assert said(noted="english") == "other"
+    assert said(["hello", "world"], noted="arabic") == "other"                       # the words win
+    assert said() == "" and fit.language(types.SimpleNamespace()) == ""
+    assert fit.arabic(types.SimpleNamespace(language="Arabic"))
+    assert fit.NOT_KNOWN in fit._said(["x"], types.SimpleNamespace(), False)
+    assert fit._said(["x"], types.SimpleNamespace(language="en"), False) == "x"
+    assert fit._said(["x"], types.SimpleNamespace(), True) == "x"                    # the notes already say whose family
+
+
+def test_a_sound_that_folds_badly_to_mono_is_offered_with_the_width_it_needs_alone(all_here, slow_fiddle, monkeypatch):
+    from djai.lean.producer import sound_registry as reg
+
+    monkeypatch.setitem(reg.NOT_FOR, "strings.violin", {reg.DROP_LEAD: reg.Limit("it loses 5 dB in mono", narrow=True)})
+    got = fit.sung(sung_song())
+    assert '"width": 0.3' in next(c["reason"] for c in got["candidates"] if c["sound"] == "strings.violin")
+    monkeypatch.setitem(reg.NOT_FOR, "strings.violin", {reg.DROP_LEAD: reg.Limit("dull")})
+    assert "strings.violin" in {name for name, why in fit.sung(sung_song())["refused"] if "dull" in why}

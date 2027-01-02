@@ -17,7 +17,8 @@ if not hasattr(styles, "style"):     # styles.py is another builder's; without i
 
 RATE, BPM, SWING = 44100, 113.0, 0.1
 STEP = 60.0 / BPM / 4
-VOICES = {"kick": "kick", "clap": "clap", "snare.rim": "rim", "perc": "perc_hi", "shaker": "shaker", "hat.open": "ohat", "hat": "hat"}
+VOICES = {"kit.amapiano_kick": "kick", "kit.amapiano_clap": "clap", "snare.rim": "rim", "kit.amapiano_perc": "perc_hi",
+          "kit.amapiano_shaker": "shaker", "hat.open": "ohat", "kit.amapiano_hat": "hat"}
 ROOT = 33      # A1, the chord root the log drum phrases are tried on
 DEGREE = {d: s for d, s in zip(styles.DEGREES, (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12))}
 
@@ -87,7 +88,7 @@ def test_it_holds_what_was_asked_for():
     for role in styles.DRUMS:
         assert len([p for p in s.drums if p.role == role and not p.fill]) >= 4, role
         assert any(p.fill for p in s.drums if p.role == role), role
-    assert len([p for p in s.drums if p.sound == "shaker" and not p.fill]) >= 4
+    assert len([p for p in s.drums if p.sound == "kit.amapiano_shaker" and not p.fill]) >= 4
     assert len(s.bass["patterns"]) >= 8 and all(2 <= c.bars <= 4 for c in s.bass["patterns"])
     assert len(s.arrangements) >= 3
     for c in s.bass["patterns"]:                          # a phrase leaves room: fewer than half of its sixteenths start a note
@@ -189,3 +190,11 @@ def test_the_drum_bus_is_set_in_the_table_and_no_clipper_takes_over_two_db():
     assert len(clips) == 1 and clips[0]["relative"] and -2 <= clips[0]["ceiling_db"] < 0
     assert any(d["kind"] == "compressor" and d["ratio"] >= 3 for d in strip)
     assert styles.problems("amapiano") == []
+
+
+def test_the_drum_bus_gives_back_its_level_and_the_spikiest_drums_are_softened_at_source():
+    import tomllib
+
+    bus = tomllib.loads((styles.FOLDER / "amapiano.toml").read_text(encoding="utf-8"))["drum_bus"]
+    assert next(d for d in bus["strip"] if d["kind"] == "compressor")["makeup_db"] >= 5        # the strip takes about 7 dB
+    assert set(bus["softer"]) == {"snare", "hats", "percussion"} and all(-12 <= v < 0 for v in bus["softer"].values())

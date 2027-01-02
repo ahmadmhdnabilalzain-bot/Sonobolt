@@ -27,6 +27,7 @@ from collections.abc import Callable
 import numpy as np
 
 from ..mastering import HOP_S, hop_energy, integrated_lufs
+from . import limits
 from .devices_master import attack_db, kicks_of
 from .render_parts import Clock
 
@@ -41,9 +42,9 @@ ROUNDS = 6
 NEAR_DB = 0.4                   # the rounds stop here
 QUIET = ("verse", "pre", "bridge", "break")
 MOST_FLATTENED_DB = 1.0         # of peak over average a quiet section may lose
-DROP_PEAK_OVER_AVERAGE_DB = 9.0
+DROP_PEAK_OVER_AVERAGE_DB = limits.of("peak_over_average", "low")
 MOST_ATTACK_LOST_DB = 3.0       # warned of, no longer a limit
-LEAST_ATTACK_DB = 5.0           # of a drop in the finished mix, as the gate reads it
+LEAST_ATTACK_DB = limits.of("attack", "low")           # of a drop in the finished mix, as the gate reads it
 SPARE_DB = 0.25                 # what the limiter may still add where the clipper and glue alone are past a limit
 REACHED_DB = 0.5
 RAMP_S = 0.02                   # a level changes over this long before the section's first beat

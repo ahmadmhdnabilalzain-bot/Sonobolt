@@ -34,7 +34,8 @@ from types import SimpleNamespace
 import numpy as np
 from scipy.signal import resample_poly
 
-from . import score as sc, sound_registry
+from . import gate, sound_registry
+from . import score as sc
 from .tunes import NOTE_NAMES
 
 LOWEST = 28                       # E1, 41.2 Hz: the range holds each note class once, up to Eb2
@@ -523,7 +524,7 @@ CLAPS_DB, SINGER_DB = -10.0, -15.0  # without a kick: where other drums play; th
 A_BEAT = 2                        # strokes a bar that make a beat, as the checks count
 AFTER_KICK = 1 / 2                # of a beat: this long after a kick is the kick's and its tail's
 BAND = (35.0, 62.0)
-ENOUGH_DB = 12.0
+ENOUGH_DB = -gate.BASS_DB          # the gate holds what a released remix keeps between the kicks
 
 
 def _band_share(mix: np.ndarray, rate: int, spans: list, whole_from: int, whole_to: int) -> float | None:

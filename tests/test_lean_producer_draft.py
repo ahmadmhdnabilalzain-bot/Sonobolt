@@ -220,8 +220,103 @@ def test_a_doubling_the_style_s_rules_refuse_is_not_offered(monkeypatch):
     assert [x["why"] for x in got["not_known"] if x["what"] == "hook doubling"] == ["refused by style_rules: track 'hook doubling' is only 0 dB under the recorded hook"]
 
 
-def test_a_style_that_names_no_form_gets_the_studio_s_own_pick():
-    assert not styles.style("house").forms
+def test_the_drums_are_the_set_chosen_for_this_song(monkeypatch):
+    from djai.lean.producer import drum_sets, pattern_tools
+
+    # as on a machine with its recordings: the set's own sounds are asked for, not the made ones that stand in without them
+    here = {n: replace(x, ready=lambda: True) for n, x in sound_registry.sounds().items()}
+    monkeypatch.setattr(sound_registry, "sounds", lambda: here)
+    drawn, turned = [], []
+
+    def groove(style, from_bar, to_bar, **asked):
+        drawn.append((asked["seed"], asked["busy"], asked["different"]))
+        return pattern_tools.drum_groove(style, from_bar, to_bar, **asked)
+
+    real = pattern_tools.section_turns
+    monkeypatch.setattr(draft.pattern_tools, "section_turns",
+                        lambda sections, sung, style, seed, **more: (turned.append(seed), real(sections, sung, style, seed, **more))[1])
+    swung = song()
+    swung.beat_line = {"swing": {"e": 20.0, "a": 20.0}}
+    chosen = drum_sets.choose("house", drum_sets.card(swung))
+    got = drafted("house", material=swung, groove=groove)
+    score = got["score"]
+    assert set(drawn) == {(chosen["groove_seed"], chosen["busy"], chosen["different"])} and turned == [chosen["fill_seed"]]
+    assert track(score, "clap")["sound"] == chosen["sounds"]["clap"]
+    hats = [t for t in score["tracks"] if t["name"].startswith("groove hats")]
+    assert hats and {t["sound"] for t in hats} == {chosen["sounds"]["hat"]}
+    assert {t["swing"] for t in hats} == {chosen["swing"]} and chosen["swing"] > 0
+    assert "swing" not in track(score, "clap") and "swing" not in track(score, "kick")
+    assert any(c["what"] == "drum set" and c["tool"] == "drum_sets" and chosen["kit"] in c["answer"] for c in got["choices"])
+    assert playable(score, swung) == []
+
+
+@pytest.mark.parametrize("style", styles.names())
+def test_every_style_can_be_drafted_with_its_set(style):
+    got = drafted(style)
+    assert playable(got["score"], song()) == []
+    assert any(c["what"] == "drum set" for c in got["choices"]) and any(t["name"].startswith("groove") for t in got["score"]["tracks"])
+
+
+# ---- what the draft does where the song's own recording cannot be used (DJAI-685) -----------------------------------------------
+
+def unclean(**more):
+    """A song whose every recording holds old drums: the forms then take none of the song's own playing."""
+    m = song()
+    m.take_drums = lambda part, a, b, highpass=None: {"state": "fault", "share": 0.5, "quiet_share": None}
+    m.clean_take = lambda part, a, b, highpass=None: None
+    for key, value in more.items():
+        setattr(m, key, value)
+    return m
+
+
+@pytest.fixture
+def recorded(monkeypatch):
+    """The recordings of every instrument count as on this machine."""
+    here = {n: replace(x, ready=lambda: True) for n, x in sound_registry.sounds().items()}   # ready is each sound's own field
+    monkeypatch.setattr(sound_registry, "sounds", lambda: here)
+
+
+def test_a_drop_with_no_recording_of_the_riff_plays_it_on_a_recorded_instrument(recorded):
+    got = drafted("afro_house", unclean())
+    score = got["score"]
+    lead = track(score, "riff on an instrument")
+    assert lead["role"] == "lead" and lead["sound"] in styles.style("afro_house").hook["recorded"]
+    drops = {(s["from"], s["to"]) for s in score["sections"] if s["kind"] == "drop"}
+    assert drops <= {(p["from"], p["to"]) for p in lead["play"]} and {p["tune"] for p in lead["play"]} == {"riff"}
+    assert any(c["what"] == "drop lead" and "riff on an instrument" in c["tracks"] for c in got["choices"])
+
+
+def test_an_arabic_song_gets_the_qanun(recorded):
+    lead = track(drafted("afro_house", unclean(maqam={"name": "bayati"}))["score"], "riff on an instrument")
+    assert lead["sound"] == "zither.qanun"
+
+
+def test_the_recording_leads_where_there_is_one(recorded):
+    assert track(drafted("afro_house")["score"], "riff on an instrument") is None
+
+
+def test_where_no_take_lies_under_the_singer_a_pad_holds_the_songs_chords(recorded):
+    m = unclean()
+    score = drafted("afro_house", m)["score"]
+    pad = track(score, "pad under him")
+    assert pad["role"] == "chords" and all(p["notes"] for p in pad["play"]) and "level" not in pad
+    assert not [line for line in style_rules.faults(score, m) if "none of the song's own instruments" in line]
+    assert track(drafted("afro_house")["score"], "pad under him") is None
+
+
+def test_the_bass_leaves_before_a_drop_as_the_style_says():
+    assert drafted("afro_house")["score"]["bass_line"] == {"gap": 4}
+    assert drafted("club")["score"]["bass_line"] is True
+
+
+def test_the_afro_draft_takes_the_released_afro_form_when_none_is_named():
+    got = draft.draft(song(), "afro_house", kick=kick, offers=proposer([]))
+    assert [c["answer"] for c in got["choices"] if c["what"] == "form"][0].startswith("verses held back")
+
+
+def test_a_style_that_names_no_form_gets_the_studio_s_own_pick(monkeypatch):
+    real = styles.style
+    monkeypatch.setattr(draft.styles, "style", lambda name, variant=None: replace(real(name, variant), forms=()))
     got = draft.draft(song(), "house", kick=kick, offers=proposer([]))
     assert [x["tool"] for x in got["choices"] if x["what"] == "form"] == ["styles"]
 

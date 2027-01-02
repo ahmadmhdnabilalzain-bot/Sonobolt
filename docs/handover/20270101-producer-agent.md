@@ -30,8 +30,8 @@ call was made, no call to the ears, nothing was spent, nothing has been accepted
 * **Taking away, before giving up** (the lead, 2 January; no thinking): `engineer.take_away(score, material, fault lines)
   -> {"score", "out": [{"track", "from", "to", "why"}]}` mutes the part behind each fault in its bars (never the singer, beat
   or bass; no section emptied; a drop keeps its lead or hook: the engineer's to keep). The loop renders and checks it and keeps
-  it only with no fault left; the result's `left_out` and `delivery/LEFT_OUT.txt` name what went. **Not yet written by
-  production** (asked 2 January); tried with a stand-in. When it fails too: `customer` holds one plain sentence,
+  it only with no fault left; the result's `left_out` and `delivery/LEFT_OUT.txt` name what went. Production's
+  `producer/take_away.py` (27746380) is the mute; the loop was tried with a stand-in. When it fails too: `customer` holds one plain sentence,
   `delivery.why` every fault with its bar and what was tried. Checks are always read on the mended file. His version is dropped when it breaks
   the form or a rule or cannot be measured.
 - Words that were not read are said so (`material.words_between`), and `sung`, `gaps` and `answer` then refuse.
@@ -212,6 +212,10 @@ render and checks 147 s); full mend on the kept score 390 s plus render and chec
 the kept render). Both mends changed the score and met every one of their own marks. The delivery passed all 13 checks. The
 full mend traded a brightness fault for `voice_masked` (the engineer's own measure said the singer was not masked): under the
 rule above it would now not be taken. `limiter` still faulted the withdrawn 1 dB of attack.
+
+**The base score (reggaeton draft, 2 January):** `reggaeton_draft(bpm?, variant?)` is listed when
+`producer/reggaeton_draft.py` is there. Its score is kept in `out/base.json`; he is shown bpm, variant, bars, sections, track
+names and master, and hands it in changed with `"on_base": true` (merged as a rehearsal's way is). Tried with a stand-in.
 
 ## Choices made
 - Stateless, one question a call, like the DJ: the client door allows no more.

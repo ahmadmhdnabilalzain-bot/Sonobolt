@@ -154,6 +154,23 @@ emptier.
 Mono on song 99's build 1 (score `716f1456`): the loss is the noise riser, an effect item, not a track (without it 5 kHz
 loses 0.1 dB, not 2.1). An effect item has no width setting; that is the renderer's or the riser's.
 
+## After the lead's next points (2 January 2027, later; measured, nobody has heard them)
+
+- **Order** where a tune lies under the drums: drum peaks and a 3 dB cut of what covers the tune (in the tune's own third
+  octaves), then instruments' `lead_level`, then loudness. A lift that costs the attack is tried again with the levels alone.
+- **Floors**: after a broken floor, loudness gives way first, then the lead lifts, then the tone moves. A loudness the score
+  asks and the desk does not reach is brought to where it stands (song 100 asked -6 and stood at -10).
+- **Recorded takes** (the song's own, and a recorded pack instrument that leads): EQ and light compression only, held in
+  `producer/recorded.py`; a style allows more with `rules.light.allow`.
+- **Mono**: a third octave that loses more than 1 dB is narrowed in its own track only, and its level is given back to the
+  middle. A loss no track holds (on 99 and 100 the noise riser) is said, not chased.
+- **For the agent**: `engineer.mend` returns `next` (which hand, which bars, why); `engineer.take_away(score, material,
+  lines)` silences the part a fault names (`producer/take_away.py`; not yet run on a real song).
+- **Repair**: a part at the floor is never moved and every level stays in the score's range (the crash on 66).
+- **Hits**: `passage.hits` counted 44 samples as a millisecond. Attack read before the repair is 0.2 to 0.55 dB low against
+  now (66 and 99, same renders), so the 5 dB floor was held a little strictly, never loosely.
+- **Recorded kits: measured in craft's run, not here** (their recordings are in repositories this session may not read).
+
 ## Missing
 
 - The definition of the 10 ms rise figure in `remix-parts.json`.
