@@ -1409,6 +1409,21 @@ def test_the_ranked_list_is_read_off_the_song_itself_at_half_or_double_time(monk
     assert cut and all(t["stretch"] == 2 and 27 <= t["take"][0] < t["take"][1] <= 28 for t in cut), cut
 
 
+def test_the_fade_of_a_chop_is_counted_in_the_remix_s_beats(monkeypatch):
+    """Voice reads the fade in song beats; the take's own is in the remix's: at double time half as many."""
+    from djai.lean.producer import voice_loops
+
+    material = verse_loop(monkeypatch)
+    material.song.audio["mix"] = None
+    material.bpm = 256.0
+    material.hook_places = lambda use: [(27, 29)]
+    monkeypatch.setattr(voice_loops, "hook_order", lambda m, places=None: [
+        {"from": 27, "to": 29, "whole": True, "on_beat": True, "start": "faded", "end": "gap", "fade": [0.2, 0.0], "drums": "ok"}])
+    plan = forms.plan(HELD, material, bpm=128, measure=False)
+    cut = [t for s in plan["sections"] if s["job"] == "drop-chops" for t in s["takes"] if t["part"] == "voice"]
+    assert cut and all(t["stretch"] == 0.5 and tuple(t["take"]) == (27, 29) and t["fade"] == [0.1, 0.0] for t in cut), cut
+
+
 def test_the_form_that_opens_on_the_hook_marks_that_section():
     """The score keeps a section's name: the check reads from it that this hook may come from anywhere in the song."""
     plan = forms.plan(HOOK_FIRST, song(), measure=False)
