@@ -78,25 +78,48 @@ voice part's level, and no song is read as Arabic by its words (`instrument_fit`
 ## Drop 1 rendered with the chosen sounds, club and house
 
 A made drop of 16 bars: the style's drums, the song's bass line, the chosen chords, filling pad and lead playing the song's own
-tune; nothing of the recording and no singer. "Lead": dB over the drums as rendered, then as `lead_level` figures it after its
-level step (not rendered again). "Tone": third octaves outside the releases' range, all added (limit 35). "Mono": dB lost by the
-lead's track in its worst third octave (at most 1). Motion is a remark, never a fail: `lead_motion` repeat dB in the mix (a
-part that repeats exactly reads 0.5 to 0.85), and brightness movement within a note alone (releases 0.21 and up).
+tune, nothing of the recording. Figures of 2 January 2027; **nothing was heard**.
 
-| song | style | lead | chords | pad | lead: raw, after | tone | mono | repeat, brightness | pass |
-|---|---|---|---|---|---|--:|--:|---|---|
-| 66 | club | zither.tranh | keys.piano | pad.atmos | -0.7, 3.5 | 22 | 0.61 | 0.59, 0.46 (stands still) | PASS |
-| 66 | house | zither.tranh | keys.organ_stab | pad.atmos | -2.0, 4.4 | 34 | 0.57 | 1.03, 0.49 | PASS |
-| 99 | club | zither.qanun | stab.brass | pad.moving | +1.3, 3.6 | 26 | 0.59 | 1.38, 0.37 | PASS |
-| 99 | house | pluck.pop | keys.organ_stab | pad.moving | -1.5, 10.3 | 34 | 0.62 | 1.39, 0.88 | PASS (lead 0.3 over the aim of 10: a remark by the rule of lead_level) |
-| 100 | club | zither.qanun | stab.brass | pad.atmos | +1.4, 3.5 | 27 | 0.71 | 1.16, 0.30 | PASS |
-| 100 | house | pluck.pop | keys.organ_stab | pad.atmos | +0.3, 3.5 | 29 | 0.62 | 1.08, 0.86 | PASS |
-| 41 | club | zither.qanun | chords.wide | pad.moving | +0.3, 3.5 | 23 | 0.61 | 1.52, 0.56 | PASS |
-| 41 | house | reed.sax | keys.house_piano | strings.section | -0.2, 3.5 | 27 | 0.86 | 1.02, 0.21 | PASS |
-| 95 | club | organ.accordion | stab.brass | pad.atmos | -0.1, 3.6 | 23 | 0.85 | 1.02, 0.89 | PASS |
-| 95 | house | pluck.pop | keys.organ | pad.moving | -2.4, 10.0 | 24 | 0.63 | 1.48, 0.85 | PASS |
-| 123 | club | zither.qanun | keys.piano | pad.atmos | +1.4, 3.6 | 14 | 0.58 | 0.92, 0.33 | PASS |
-| 123 | house | zither.tranh | keys.organ | strings.section | -1.3, 3.2 | 27 | 0.58 | 0.70, 0.48 (stands still) | PASS |
+- **Lead**: dB over the drums from 500 Hz up, as rendered, in the bars the lead leads (rule: 3 or more).
+- **Tone**: third octaves outside the releases' range, all added (limit 35). **Mono**: dB lost by the lead's track in its
+  worst third octave (at most 1).
+- **Singer**: a second render with 16 bars of the song's own sung hook over the drop (chords not lifted, no filling pad,
+  the lead at its usual level and ducked at 1 to 4 kHz under the voice). The checks builder's clarity index, voice stem
+  over instrumental stem (aim 0.50, floor 0.43).
+
+| song | style | lead | chords | pad | lead dB | tone | mono | singer |
+|---|---|---|---|---|--:|--:|--:|--:|
+| 66 | club | zither.tranh | keys.piano | pad.atmos | 4.3 | 15 | 0.60 | 0.59 |
+| 66 | house | zither.tranh | keys.organ_stab | pad.atmos | 4.6 | 25 | 0.57 | 0.60 |
+| 99 | club | zither.qanun | stab.brass | pad.moving | 6.3 | 14 | 0.59 | 0.57 |
+| 99 | house | pluck.pop | keys.organ_stab | pad.moving | 5.0 | 18 | 0.63 | 0.57 |
+| 100 | club | zither.qanun | stab.brass | pad.atmos | 6.5 | 14 | 0.71 | 0.54 |
+| 100 | house | pluck.pop | keys.organ_stab | pad.atmos | 6.8 | 13 | 0.63 | 0.53 |
+| 100 | deep house | | | | 4.1 | 23 | 0.64 | 0.52 |
+| 41 | club | zither.qanun | chords.wide | pad.moving | 5.3 | 20 | 0.60 | 0.61 |
+| 41 | house | reed.sax | keys.house_piano | strings.section | 6.1 | 14 | 0.80 | 0.58 |
+| 95 | club | organ.accordion | stab.brass | pad.atmos | 4.9 | 20 | 0.59 | 0.66 |
+| 95 | house | pluck.pop | keys.organ | pad.moving | 4.4 | 14 | 0.65 | 0.61 |
+| 123 | club | zither.qanun | keys.piano | pad.atmos | 6.3 | 8 | 0.58 | 0.60 |
+| 123 | house | zither.tranh | keys.organ | strings.section | 5.1 | 15 | 0.59 | 0.62 |
+
+### Future rave
+
+The one released future rave we have lets the lead stand about 20 dB over the drums, so its lead is not held near them;
+its chords stand 10 dB up where nothing of the recording plays (at 4 dB, song 95 read 48 for tone), and where the singer
+sings the lead also steps 10 dB back (without that the singer read 0.33 to 0.47).
+
+| song | lead dB | tone | mono | singer |
+|---|--:|--:|--:|--:|
+| 66 | 11.0 | 26 | 0.50 | 0.72 |
+| 99 | 13.2 | 6 | 0.06 | 0.54 |
+| 100 | 14.8 | 16 | 0.45 | 0.48 |
+| 41 | 14.2 | 30 | 0.31 | 0.68 |
+| 95 | 12.4 | 30 | 0.27 | 0.67 |
+| 123 | 11.8 | 26 | 0.30 | 0.65 |
+
+Limits: one made drop per song and style, not the draft's whole form; the singer is the sung hook only, not every line;
+the clarity index reads band levels, not whether a consonant is understood.
 
 What failed on the way and where its reason now stands in the chooser:
 
