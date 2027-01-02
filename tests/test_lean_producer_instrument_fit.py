@@ -182,3 +182,13 @@ def test_a_sound_that_folds_badly_to_mono_is_offered_with_the_width_it_needs_alo
     assert '"width": 0.3' in next(c["reason"] for c in got["candidates"] if c["sound"] == "strings.violin")
     monkeypatch.setitem(reg.NOT_FOR, "strings.violin", {reg.DROP_LEAD: reg.Limit("dull")})
     assert "strings.violin" in {name for name, why in fit.sung(sung_song())["refused"] if "dull" in why}
+
+
+def test_among_equals_the_song_s_number_decides_and_always_the_same_way():
+    found = [{"sound": s, "points": 2.5} for s in ("guitar.nylon", "piano.house", "mallet.marimba")] + [{"sound": "zither.qanun", "points": 3.0}]
+    song = lambda no: types.SimpleNamespace(song=types.SimpleNamespace(no=no))
+    firsts = {tuple(f["sound"] for f in fit.ranked(found, song(str(no))))[1] for no in range(40)}
+    assert firsts == {"guitar.nylon", "piano.house", "mallet.marimba"}
+    assert all(fit.ranked(found, song("66"))[0]["sound"] == "zither.qanun" for _ in range(2))
+    assert fit.ranked(found, song("66")) == fit.ranked(found[::-1], song("66"))
+    assert [f["sound"] for f in fit.ranked(found, types.SimpleNamespace())][1:] == ["guitar.nylon", "piano.house", "mallet.marimba"]
