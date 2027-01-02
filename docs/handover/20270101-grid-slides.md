@@ -190,3 +190,9 @@ the cap the floor is 18 too, nothing was over it, and the band dropped out silen
 stretch. Attacks at the cap now count. No limit moved. It is read in every `grid_view` measurement, so it can change which
 map a build picks; 123 and 69 must be built again before anything is said of their bytes. On 105's finished file the
 stretches all read 0.8 ms later with it, the drift value unchanged.
+
+## 120 before (main `f66dff51`, sheet read with tree `87d22e41`)
+
+sha256 `8ccaa5f5a43d`, byte for byte what `c5caaec` built. 30 ok, **0 fault**, 6 unsure, 8 not measured: `song_drift`
+(0 of 19 stretches), `grid_drift` (6 of 18), `grid_offset` and so `grid_known`. Held, not clean. Map `trimmed`,
+`varispeed`, six maps built. Its parts read with `8b09f7d0`: `song_drift` fault 6.5 ms by the melody.
