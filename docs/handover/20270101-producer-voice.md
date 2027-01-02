@@ -285,7 +285,8 @@ plain take. Not yet re-read on the takes of the real drafts.
 
 **The hook's places, cleanest first** (`voice_loops.hook_order(material, places=None)`): every place of
 `material.hook_places("chop")`, whole and bar by bar, ordered by old drums left, on the beat, how the start is cut
-("faded": a syllable begins within 0.12 beat after it, and the take fades in over that), how the end is cut. A picker
+("faded": a syllable begins within 0.12 beat after it, and the take fades in over that), how the end is cut. A piece
+sung under 30 % of its length ranks after the sung ones (a build that looped such a bar of 66 read 0.26 to 0.40). A picker
 tries them in this order, never only the first; its `fade` goes on the take. Song 66: 117-118 first, then 113-115.
 
 **Sharp records** (`voice_chain.tame_s`, inside `held_s`): while a take's s sounds stand more than 1.5 dB over the vowels
