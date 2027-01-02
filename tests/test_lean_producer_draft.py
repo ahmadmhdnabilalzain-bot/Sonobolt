@@ -500,6 +500,26 @@ def test_the_first_mix_writes_the_level_tool_s_answer_into_the_draft(monkeypatch
     assert any("no such track" in x["why"] for x in said.not_known)
 
 
+def test_the_lead_is_read_again_after_the_chord_part_went_in(monkeypatch):
+    """The draft's last step aims over the floor, and reads the lead again where something was put in after it."""
+    made, aims = [], []
+    up = {"fault": False, "say": "up", "from": 1, "to": 9,
+          "moves": [{"track": "kick", "level_db": 1.0, "step": "level"}, {"track": "kick", "bell": {"hz": 2000.0, "db": -1.0, "q": 1.0}, "step": "level"}]}
+    monkeypatch.setattr(draft.bass_line, "levelled", lambda score, material, **more: (score, []))
+    monkeypatch.setattr(draft.render, "render", lambda score, material: made.append(score) or SimpleNamespace(tracks={}))
+    monkeypatch.setattr(draft.lead_level, "for_render",
+                        lambda score, rendered, material=None, **more: aims.append(more.get("aim")) or [up])
+    monkeypatch.setattr(draft.chord_body, "for_render", lambda short, made_, material, like=None: [
+        {"move": {"track": "kick"}, "say": "chords up", "from": 1, "to": 9}])
+    monkeypatch.setattr(draft.chord_body, "apply", lambda score, answer: score)
+    said, score = draft._Said(), drafted()["score"]
+    said.tracks = score["tracks"]
+    draft._drop_mix(said, song(), score, score, drops(score)[0], None)
+    assert len(made) == 2 and aims == [4.5, 4.5]
+    assert [x["tool"] for x in said.choices] == ["lead_level", "chord_body", "lead_level"]
+    assert [drops(score)[0]["from"], 2.0, "hold"] in track(score, "kick")["moves"]["level"]       # both raises, no second cut
+
+
 def test_a_first_mix_that_cannot_be_rendered_is_said(monkeypatch):
     def broken(score, material):
         raise RuntimeError("no audio here")
@@ -779,7 +799,7 @@ def test_the_first_mix_gives_a_drop_with_a_hole_the_chord_part_on_the_same_rende
     said.tracks = score["tracks"]
     draft._first_mix(said, song(), score)
     first = drops(score)[0]
-    assert len(renders) == len(drops(score)) and len(seen) == len(drops(score))
+    assert len(renders) == len(drops(score)) + 1 and len(seen) == len(drops(score))   # once more where a part went in, for the lead
     assert track(score, "chord body")["play"] == [{**added["play"][0], "from": first["from"], "to": first["from"] + 8}]
     assert [x["tool"] for x in said.choices] == ["chord_body"]
 

@@ -868,6 +868,9 @@ def _balance_levels(said: _Said, wrong: list) -> None:
         said.chose("levels of the balance", "style_rules", ", ".join(f"{n} {v:g}" for n, v in taken.items()), list(taken))
 
 
+LEAD_AIM_DB = 4.5     # the lead over its drums in the draft: later steps take about a dB of it, and 3 is the floor
+
+
 def _first_mix(said: _Said, material, score: dict) -> None:
     """Each drop is played by itself, as a score of its own (``short_score``), and read: the level tool's answer is written
     into the draft, so that whoever mixes next starts with each lead over its drums, and then the chord part where a drop has
@@ -895,7 +898,7 @@ def _drop_mix(said: _Said, material, score: dict, full: dict, drop: dict, like: 
         if score.get("bass_line"):
             short = bass_line.levelled(short, material)[0]                     # its level, read on this drop
         made = render.render(short, material)
-        answers = lead_level.for_render(short, made, material)
+        answers = lead_level.for_render(short, made, material, aim=LEAD_AIM_DB)
     except Exception as exc:  # noqa: BLE001 - no render, no levels from it
         said.gap(f"first mix at bar {a:g}", "lead_level", exc)
         return like
@@ -922,14 +925,35 @@ def _drop_mix(said: _Said, material, score: dict, full: dict, drop: dict, like: 
     except Exception as exc:  # noqa: BLE001 - the lead's levels stand without it
         said.gap("chord part of the drops", "chord_body", exc)
         return like
+    went_in = False
     for answer in bodies:
         if answer.get("add") or (answer.get("move") and answer["move"]["track"] in {t["name"] for t in said.tracks}):
             there = _there(answer, a)
             _written_in(said, score, chord_body.apply(score, there))
+            short, went_in = chord_body.apply(short, answer), True
             said.chose(f"chord part at bar {there['from']:g}", "chord_body", answer["say"])
         if like is None and answer.get("add"):
             like = (answer.get("sound"), answer.get("register"))
+    if went_in:
+        _lead_again(said, material, score, short, a)
     return like
+
+
+def _lead_again(said: _Said, material, score: dict, short: dict, a: float) -> None:
+    """The draft's last step: the drop is played once more with what was put in after its lead was set, and the lead is
+    turned up where it no longer stands at the aim. Only levels: nothing is cut or added this late."""
+    try:
+        answers = lead_level.for_render(short, render.render(short, material), material, aim=LEAD_AIM_DB)
+    except Exception as exc:  # noqa: BLE001 - the first reading stands
+        said.gap(f"lead read again at bar {a:g}", "lead_level", exc)
+        return
+    names = {t["name"] for t in said.tracks}
+    for answer in answers:
+        there = _there(answer, a)
+        moves = [m for m in there["moves"] if "level_db" in m and m["track"] in names]
+        if moves:
+            _written_in(said, score, lead_level.apply(score, {**there, "moves": moves}))
+            said.chose(f"lead at bar {there['from']:g}, read again", "lead_level", answer["say"])
 
 
 def _there(answer: dict, a: float) -> dict:
