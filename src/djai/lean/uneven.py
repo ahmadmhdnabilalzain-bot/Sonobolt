@@ -45,6 +45,8 @@ WINDOWS = (3, 8)           # bars to a straight line: inside three bars a step h
 EVEN_S = 0.015             # the recording's worst hit this near its line: even there
 SEARCH_S = 0.15
 BEFORE_S, AFTER_S = 0.03, 0.08        # the rise of the recording's hit that is matched
+REACH, SKIP = 8, 2                    # bars each side of a bar line that give its straight line, less those this near it
+MOVE_S = 0.06                         # a bar line this far off that line, and off what the drummer does there, has been moved
 MATCH = 0.5                           # correlation below which the hit was not found in the file
 FAINT = 0.2                           # a hit weaker than this share of the usual one is not a struck beat
 
@@ -159,3 +161,72 @@ def read(source: np.ndarray, drums: np.ndarray, file: np.ndarray, rate: int, pla
     verdict = "fault" if off else "ok" if judged else "not known"
     return {"verdict": verdict, "off": off, "unknown": unknown, "uneven": [places[k][0] for k in struck if k not in judged],
             "worst_ms": round(1000 * worst, 1), "judged": len(judged)}
+
+
+def _straight(x: np.ndarray, y: np.ndarray) -> tuple[float, float]:
+    """``(slope, start)`` of a line that a few odd points do not bend: the median slope of all pairs (Theil-Sen)."""
+    i, j = np.triu_indices(len(x), 1)
+    slope = float(np.median((y[j] - y[i]) / (x[j] - x[i])))
+    return slope, float(np.median(y - slope * x))
+
+
+def moves(drums: np.ndarray, rate: int, clock: list) -> dict:
+    """Bar lines the build's map moves and the drummer does not, read on the map and the recording's drums part alone.
+
+    Rule, written before any real map was read: for every bar line a straight line through the map's bar lines up to
+    ``REACH`` bars either side, less ``SKIP`` each side of it, and the map's move is its distance from that line. The
+    drummer's move is the same for the hits on the four beats about the line, against a line through his hits in those
+    outer bars (named by their own line; only where nothing is struck there, where the map says). A fault: the map's move
+    is over ``MOVE_S`` and differs from the drummer's by over ``MOVE_S``. Under two hits about the line, or under two
+    outer bar lines on either side of it (the song's first and last bars): "not known".
+
+    ``clock``: the build's ``source_map``, ``[song second, recording second]`` a bar line.
+    ``{"verdict", "off": [{"song_bar", "map_ms", "hits_ms", "around"}], "unknown": [song bars], "read"}``; a bar line is
+    named by the song bar it begins, from 1."""
+    times, strengths = attacks(drums, rate)
+    times = times[strengths >= FAINT * float(np.median(strengths))] if len(times) else times
+    at = np.array([row[1] for row in clock], float)
+    nearest = lambda due: float(times[np.argmin(np.abs(times - due))]) if len(times) else np.inf
+    found, unknown, read = {}, [], 0
+    for k in range(len(at)):
+        outer = np.array([j for j in range(max(k - REACH, 0), min(k + REACH + 1, len(at))) if abs(j - k) > SKIP])
+        if min((outer < k).sum(), (outer > k).sum()) < 2:      # a line reached out from one side alone proves nothing
+            unknown.append(k + 1)
+            continue
+        bar, first = _straight(outer.astype(float), at[outer])
+        beat, map_move = bar / 4, float(at[k] - (first + bar * k))
+        want = np.array([4 * j + i for j in outer for i in range(4)], float)
+        slope, start = beat, first
+        for _ in range(2):                                  # his line from the map's first guess, then from his own hits
+            due = start + slope * want
+            hit = np.array([nearest(d) for d in due])
+            ok = np.abs(hit - due) <= NEAR * beat
+            if ok.sum() < 8:
+                break
+            slope, start = _straight(want[ok], hit[ok])
+        moved = []
+        for n in range(max(4 * k - 2, 0), 4 * k + 2):
+            due = start + slope * n
+            for place in (due, float(np.interp(n / 4, np.arange(len(at)), at))):   # where he would strike it; else where the map says
+                if abs(nearest(place) - place) <= NEAR * beat:
+                    moved.append(nearest(place) - due)
+                    break
+        if ok.sum() < 8 or len(moved) < 2:
+            unknown.append(k + 1)
+            continue
+        read += 1
+        his = float(np.median(moved))
+        if abs(map_move) > MOVE_S and abs(map_move - his) > MOVE_S:
+            found[k] = (map_move, his)
+    groups: list[list[int]] = []
+    for k in sorted(found):
+        if groups and k - groups[-1][-1] <= SKIP:
+            groups[-1].append(k)
+        else:
+            groups.append([k])
+    off = []
+    for group in groups:
+        top = max(group, key=lambda k: abs(found[k][0] - found[k][1]))
+        off.append({"song_bar": top + 1, "map_ms": round(1000 * found[top][0], 1), "hits_ms": round(1000 * found[top][1], 1),
+                    "around": [k + 1 for k in group if k != top]})
+    return {"verdict": "fault" if off else "ok" if read else "not known", "off": off, "unknown": unknown, "read": read}

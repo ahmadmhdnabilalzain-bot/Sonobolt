@@ -141,3 +141,56 @@ def test_bar_lines_the_map_has_in_the_wrong_place_are_found_though_file_and_coun
     found = uneven.read(audio(BASE), audio(BASE), audio(out), RATE, places)
     assert found["verdict"] == "fault" and all(5 <= row["song_bar"] <= 10 for row in found["off"]), found
     assert found["unknown"] == [], found
+
+
+LINES = 4.0 + 4 * BEAT * np.arange(25)                          # 24 bars of the recording, four beats each
+
+
+def moved_map(hits, moved=()):
+    """``uneven.moves`` on a drummer playing ``hits`` and a map of his bar lines, ``moved``: ``(line, seconds)``."""
+    wrong = LINES.copy()
+    for line, seconds in moved:
+        wrong[line] += seconds
+    clock = [[float(1.0 + 4 * BEAT * k), float(at)] for k, at in enumerate(wrong)]
+    t = np.arange(int(0.06 * RATE)) / RATE
+    burst = (np.sin(2 * np.pi * 120 * t) * np.exp(-t * 60)).astype(np.float32)
+    x = np.zeros(int((LINES[-1] + 2) * RATE), np.float32)
+    for at in np.ravel(hits):
+        if np.isfinite(at):
+            x[int(round(at * RATE)):int(round(at * RATE)) + len(burst)] += burst
+    return uneven.moves(x, RATE, clock)
+
+
+def beats_on(lines):
+    return np.concatenate([np.linspace(a, b, 4, endpoint=False) for a, b in zip(lines[:-1], lines[1:])])
+
+
+def test_a_map_on_the_drummers_bar_lines_moves_nowhere():
+    found = moved_map(beats_on(LINES))
+    assert (found["verdict"], found["off"]) == ("ok", []), found
+
+
+def test_three_lines_the_map_moves_and_the_drummer_does_not_are_one_fault():
+    found = moved_map(beats_on(LINES), [(8, -0.192), (9, -0.121), (10, -0.05)])
+    assert [(row["song_bar"], round(row["map_ms"], -1), row["around"]) for row in found["off"]] == [(9, -190, [10])], found
+
+
+def test_a_step_or_a_drift_the_drummer_plays_and_the_map_follows_is_no_move():
+    step, drift = LINES.copy(), LINES + 0.0006 * np.arange(25) ** 2
+    step[12:] += 0.12
+    for lines in (step, drift):
+        found = moved_map(beats_on(lines), [(k, lines[k] - LINES[k]) for k in range(25)])
+        assert found["off"] == [], found
+
+
+def test_a_loose_drummer_is_no_move_and_does_not_hide_one():
+    loose = beats_on(LINES) + np.random.default_rng(5).uniform(-0.025, 0.025, 96)
+    assert moved_map(loose)["off"] == []
+    assert [row["song_bar"] for row in moved_map(loose, [(8, -0.192), (9, -0.121)])["off"]] == [9]
+
+
+def test_where_nothing_is_struck_a_moved_line_is_not_known():
+    hits = beats_on(LINES)
+    hits[4 * 6:4 * 12] = np.nan
+    found = moved_map(hits, [(8, -0.192), (9, -0.121)])
+    assert found["off"] == [] and {9, 10} <= set(found["unknown"]), found
