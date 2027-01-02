@@ -269,7 +269,8 @@ Every drop has its own build of 8 bars or more, and the first drop holds a line 
 Plays the remix's singer alone and the rest at the finished mix's levels (or reads a released file's split parts) and
 reads, line by line: words over the rest (an index in the manner of ANSI S3.5, judged over a verse or chorus: under 0.43 a
 fault, under 0.50 a remark), s sounds (rise over the song's: over 5 dB a remark, over 7 a fault; against the vowels over
-+1.5 dB a fault), and with a score also echo under a first word, cut or doubled breaths and drop takes cut through singing;
++1.5 dB a fault), and with a score also echo under a first word, cut or doubled breaths and drop takes cut through singing; a take's bad end counts
+against the one line at it (every line of the take once carried it), and a loop's own breath is not one heard twice;
 dead starts and stops everywhere. It names the three worst places and whose hand mends each. The checks call
 `voice_out.measure(score, material, full)`. `--over A B` (or `over_words`) names the backing track and third octave that
 cover the words between two remix bars.
