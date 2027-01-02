@@ -1042,3 +1042,18 @@ def test_nothing_that_makes_a_track_reads_the_files_left_out_of_its_name():
     names = "|".join(n[:-3] for n in NO_SOUND if n != "__main__.py")
     reads = re.compile(rf"^\s*(from \.+ import .*\b({names})\b|from \.+({names}) import)", re.M)
     assert [p.name for p in makers if reads.search(p.read_text())] == []
+
+
+def test_tracks_only_gives_the_same_tracks_and_runs_no_desk(quick, cache, monkeypatch):
+    s = score(fx=[{"kind": "silence", "from": 8.5, "to": 9, "but": ["voice"]}])
+    full = render(s, SONG, cache=cache)
+    for owner, name in ((desk, "returns"), (renderer.levels, "master"), (renderer.levels, "at_levels")):
+        monkeypatch.setattr(owner, name, lambda *a, **k: pytest.fail(f"{name} ran"))
+    alone = render(s, SONG, cache=cache, tracks_only=True)
+    assert alone.mix is None and alone.into is None and list(alone.tracks) == list(full.tracks)
+    for name in full.tracks:
+        assert np.array_equal(alone.tracks[name], full.tracks[name]), name
+    assert alone.report["tracks"]["pad"]["balance_db"] == full.report["tracks"]["pad"]["balance_db"]
+    assert alone.report["seconds"] == full.report["seconds"] and alone.report["bpm"] == full.report["bpm"]
+    some = render(s, SONG, bars=(7, 9), cache=cache, tracks_only=True)
+    assert some.at(7) == 0 and np.array_equal(some.tracks["bass"], full.tracks["bass"][full.at(7):full.at(9)])
