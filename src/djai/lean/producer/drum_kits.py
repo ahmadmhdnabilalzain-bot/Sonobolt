@@ -61,6 +61,11 @@ LEVELS = {"kick": 0, "clap": -15, "hat": -5, "openhat": -5, "shaker": -9, "ride"
 # dB a style's kick is cut by around 260 Hz ("dip_db"). Released range of the kick's low middle: not known, n=1 (set 1's
 # kick, split out; in other released remixes the splitter puts the kick's lows with the bass). So no style is cut.
 DIP_DB: dict[str, float] = {}
+# How long a kick's body is held before it falls: what ``kick_choice`` writes, and the kit kicks' own default where named
+# in ``HELD_ALWAYS``, so that a hand-written kick without "sustain" is not thin (one was 14 dB down at 100 ms, where the
+# released club kicks are 2 to 4 down).
+SUSTAIN = {"club": 0.7, "house": 0.5, "afro": 0.65, "amapiano": 0.0, "reggaeton": 0.4, "khaleeji": 0.5}
+HELD_ALWAYS = ("club", "house", "afro")
 KNOCK_BELOW = {"house": 700, "afro": 700}       # Hz: the recorded bass drum's beater knock is kept under this
 VARIED = ("afro",)                              # the kick's length, click and level differ a little from hit to hit
 ROUNDS = ((1.0, 0.0, 0.0), (0.9, 0.05, -0.8), (1.06, -0.05, -0.4))    # three in turn: length, click added, dB

@@ -21,7 +21,7 @@ from collections.abc import Sequence
 import numpy as np
 from scipy.signal import butter, sosfiltfilt
 
-from . import drum_maker, sound_registry
+from . import drum_kits, drum_maker, sound_registry
 from . import score as score_words
 
 NAMES = ("C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
@@ -38,7 +38,7 @@ RANGES = {"club": (45.0, 62.0), "house": (43.0, 62.0), "afro": (38.0, 62.0), "am
 # where released kicks gather: five released bodies at 47, 48, 54, 54 and 60 Hz. The one Afro house example is steady at
 # 39 Hz, but in its bass part: the kick's tail or a held bass note, not known. So Afro house has no centre of its own.
 CENTRE_HZ = 54.0
-SUSTAIN = {"club": 0.7, "house": 0.5, "afro": 0.65, "amapiano": 0.0, "reggaeton": 0.4, "khaleeji": 0.5}
+SUSTAIN = drum_kits.SUSTAIN
 CLICK = {"club": 0.35, "house": 0.35, "afro": 0.25, "amapiano": 0.12, "reggaeton": 0.35, "khaleeji": 0.35}
 BODY_DB = -20.0         # the low band's level 100 ms after the strike, against its loudest
 NEXT_DB = -18.0         # and just before the next beat
@@ -167,6 +167,29 @@ def judge_body(curve: dict, style: str) -> tuple[str | None, str | None]:
         return None, None
     said = ", ".join(f"{-v:.0f} dB at {ms} ms" for ms, v in curve.items() if v is not None)
     return None, f"its body is thin at 100 ms (under the loudest: {said}; released club kicks are 2 to 4 dB down at 100 ms)"
+
+
+def body_cure(name: str, values: dict | None, bpm: float) -> str | None:
+    """For a kit kick that reads thin at 100 ms as written: what to write on the track, measured on that kick; None when it
+    is not thin, is no kit's kick, or neither "sustain" nor "length" at the chooser's own values mends it."""
+    sound = sound_registry.sounds().get(name)
+    kit = name.removeprefix("kit.").removesuffix("_kick")
+    if sound is None or not name.startswith("kit.") or not name.endswith("_kick") or not sound.ready():
+        return None
+    beat = 60 / bpm
+
+    def at_100(change: dict) -> float:
+        x = sound.make([sound_registry.Event(0.0, beat, 0.0, 1.0, 0)], RATE, sound.values({**(values or {}), **change}))
+        v = body_curve(x, RATE)[100]
+        return -180.0 if v is None else v
+
+    if at_100({}) >= BODY_THIN_DB:
+        return None
+    hold, long_ = {"sustain": SUSTAIN[kit]}, {"length": usual_length(kit, bpm)}
+    for change in (hold, long_, {**hold, **long_}):
+        if (now := at_100(change)) >= BODY_THIN_DB:
+            return f"write {', '.join(f'{chr(34)}{k}{chr(34)}: {v:g}' for k, v in change.items())}: 100 ms then reads {now:.0f} dB"
+    return None
 
 
 def faults(x: np.ndarray, rate: int, *, key: str, bpm: float, style: str, chords: Sequence = ()) -> list[str]:
@@ -325,6 +348,13 @@ def check_line(got: dict, line: dict, material, *, key: str, bpm: float, style: 
     return [f"{said}: {advice}"]
 
 
+def usual_length(kit: str, bpm: float) -> float:
+    """The length the chooser writes: club and house full to 100 ms and gone by 200, as the two released club kicks read
+    (0.88 of a beat still rang at 200 ms)."""
+    long_ = {"amapiano": 0.7, "afro": 1.05, "club": 0.53, "house": 0.53}.get(kit, 0.88)
+    return round(float(np.clip(long_ * 60 / bpm, 0.24, 0.55)), 2)
+
+
 def choose(key: str, chords: Sequence = (), bpm: float = 124, style: str = "club", bass: str | None = "bass.sub",
            line: dict | None = None, material=None, loud: Sequence[str] = ()) -> dict:
     """``{"sound", "values", "level", "bass_level", "note", "hz", "chord", "faults", "line", "stand_in"}``: what to write on
@@ -336,9 +366,7 @@ def choose(key: str, chords: Sequence = (), bpm: float = 124, style: str = "club
     sounds = sound_registry.sounds()
     name, stand_in = f"kit.{kit}_kick", None
     beat = 60 / bpm
-    # club and house: full to 100 ms and gone by 200, as the two released club kicks read; 0.88 still rang at 200 ms
-    long_ = {"amapiano": 0.7, "afro": 1.05, "club": 0.53, "house": 0.53}.get(kit, 0.88)
-    wished = {"tune": round(hz, 2), "length": round(float(np.clip(long_ * beat, 0.24, 0.55)), 2), "click": CLICK[kit],
+    wished = {"tune": round(hz, 2), "length": usual_length(kit, bpm), "click": CLICK[kit],
               "sustain": SUSTAIN[kit]}
     if name not in sounds or not sounds[name].ready():
         stand_in, wished["click"] = name, 1.0                # a made kick needs all the click it has

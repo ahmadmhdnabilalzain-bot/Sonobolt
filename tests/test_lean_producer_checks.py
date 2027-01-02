@@ -1271,6 +1271,20 @@ def test_a_kick_without_click_or_off_the_released_notes_is_a_fault_and_one_witho
     assert got.state == state and said in got.text, got
 
 
+def test_a_thin_kick_s_remark_names_the_cure_measured_on_that_kick(monkeypatch):
+    asked = []
+
+    def cure(name, values, bpm):
+        asked.append((name, bpm))
+        return 'write "sustain": 0.7: 100 ms then reads -4 dB'
+
+    monkeypatch.setattr(checks.kick_choice, "body_cure", cure)
+    score = {**_score(), "style": "club"}           # only a four-on-the-floor style asks for a full kick
+    got = lines(score, ("kick_sound",), edit=_other_kick(monkeypatch, tail_s=0.025))["kick_sound"]
+    assert got.state == "unsure" and 'thin at 100 ms' in got.text and 'write "sustain": 0.7: 100 ms then reads -4 dB' in got.text, got
+    assert asked and asked[0][0].startswith(("kit.", "kick.")) and asked[0][1] == _score()["bpm"]
+
+
 def _built() -> dict:
     """The remix with an 8-bar build that keeps its beat and takes the lows away (``_lows_leave``)."""
     score = _score()

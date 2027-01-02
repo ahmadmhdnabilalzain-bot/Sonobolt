@@ -2227,7 +2227,10 @@ def _kick_sound(r: _Remix) -> Line:
             doubts.append(f"the bass sounds half a tone from it under {clash} of the {with_bass} kicks with a bass note")
     body = {ms: float(np.median(v)) if (v := [c[ms] for c in curves if c.get(ms) is not None]) else None for ms in (curves[0] if curves else ())}
     _, thin = kick_choice.judge_body(body, str(r.score.get("style")))                          # there is no fault in it
-    doubts += [thin] if thin else []
+    if thin:            # what to write on the track, measured on that kick
+        cure = next((c for x in r.tracks(lambda x: "sound" in x and r.role(x) == "kick")
+                     if (c := kick_choice.body_cure(x["sound"], x.get("values"), r.bpm))), None)
+        doubts.append(f"{thin}; {cure}" if cure else thin)
     later = ", ".join(f"{-v:.0f} dB at {ms} ms" for ms, v in body.items() if v is not None)
     least = kick_choice.MIN_CLICK_DB.get(style, -31.0)
     if m["click_db"] < least - 3:
