@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 from scipy.signal import butter, sosfilt
 
-from djai.lean import switch_place
+from djai.lean import file_check, switch_place
 
 R, BPM, INTRO = 22050, 120.0, 8
 BEAT = 60.0 / BPM
@@ -64,3 +64,15 @@ def test_a_side_without_hits_is_not_known():
 def test_a_side_with_fewer_than_eight_hits_is_not_known():
     found = _read(_file(intro="few"))
     assert found.passed is None and found.value is None, found
+
+
+def test_the_check_asks_it_where_the_shapes_cannot_be_compared():
+    x = _file(song_late_ms=20.0)
+    assert file_check.switch_step(x, BPM, INTRO)[0] is None                     # the case this is about
+    check = file_check.check_switch_timing(x, BPM, INTRO)
+    assert check.judged and not check.passed and 16.0 < check.value < 24.0 and "against one grid" in check.why
+
+
+def test_where_neither_way_reads_the_check_stays_not_judged_and_says_both():
+    check = file_check.check_switch_timing(_file(intro="none"), BPM, INTRO)
+    assert not check.judged and check.value is None and "same shape" in check.why and "not known" in check.why
