@@ -1009,19 +1009,29 @@ def _voice_take(material, a: float, b: float) -> dict | None:
     return done[key]
 
 
-def _drop_old(song: _Song, takes: list[list[dict]], instead: list[list[str]]) -> None:
+def _drop_old(song: _Song, sections: list, takes: list[list[dict]], instead: list[list[str]]) -> list:
     """A line of the singer that holds the song's old drums with no clean way to play it is left out, where the remix still
-    keeps ``LINES_KEPT`` of the singing without it; else it stays and that is said."""
+    keeps ``LINES_KEPT`` of the singing without it. Else it stays, never under that share and never unsaid: a named fault with
+    its bars, and where its section is no build or break our kick and snare play under it, so that old hits fall on ours.
+    Returns the sections with that."""
+    sections = list(sections)
     for k in range(len(takes)):
         for t in [t for t in takes[k] if t.pop("old", False)]:
-            where = f"bars {round(t['at'], 3):g}-{round(t['at'] + t['take'][1] - t['take'][0], 3):g}"
+            (a, b), s = t["take"], sections[k]
+            where = f"bars {round(t['at'], 3):g}-{round(t['at'] + b - a, 3):g}"
             share = _share(song, [[x for x in mine if x is not t] for mine in takes])
             if share is None or share >= LINES_KEPT:
                 takes[k] = [x for x in takes[k] if x is not t]
                 instead[k].append(f"{where}: left out: this line holds old drums and no return of it is clean")
-            else:
-                instead[k].append(f"{where}: the singer's own take holds old drums: high-pass their track higher, or take another "
-                                  f"line (without it the remix would keep under {LINES_KEPT:.0%})")
+                continue
+            said = (f"{where} (counted in this remix, song bars {a:g}-{b:g}): a named fault: the singer's take holds old drums, no "
+                    f"return of it is clean, and without it the remix would keep under {LINES_KEPT:.0%}")
+            if JOBS[s.job] not in ("build", "break"):
+                sections[k] = replace(s, plays=(*s.plays, *(r for r in ("kick", "snare") if r not in s.plays)),
+                                      leaves=tuple(x for x in s.leaves if x not in ("kick", "snare")))
+                said += "; our kick and snare are under it"
+            instead[k].append(said)
+    return sections
 
 
 def _figure(song: _Song, s: Section, a: float, b: float) -> str | None:
@@ -1346,7 +1356,7 @@ def _planned(name: str, made: Form, material, length: str, bpm: float, measure: 
     if measure and hasattr(material, "take_drums"):
         for k, s in enumerate(sections):
             takes[k], instead[k] = _cleaned(song, s, takes[k], tally)
-        _drop_old(song, takes, instead)
+        sections = _drop_old(song, sections, takes, instead)
         if any(instead):
             notes.append("some of the song's recording held its old drums: see \"instead\" under those sections")
     out, at, counts = [], 1, {}

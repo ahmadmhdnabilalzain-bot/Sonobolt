@@ -1285,10 +1285,10 @@ def test_a_chop_may_start_where_a_word_starts_and_end_where_its_vowel_falls(monk
     assert not dropped_takes(forms.plan(HELD, inside, measure=False))
 
 
-def old_drummed(voice_take, lines=34):
+def old_drummed(voice_take, lines=34, kind="verse", form=None):
     """A song whose singer's take of one verse holds old drums; ``voice_take``: what the material gives instead of it."""
-    first = next((t["take"][0], t["take"][1]) for x in forms.plan(HELD, song(lines=lines, bars=140), measure=False)["sections"]
-                 for t in x["takes"] if t["part"] == "voice" and x["kind"] == "verse" and t["take"][1] - t["take"][0] >= 4)
+    first = next((t["take"][0], t["take"][1]) for x in forms.plan(form or HELD, song(lines=lines, bars=140), measure=False)["sections"]
+                 for t in x["takes"] if t["part"] == "voice" and x["kind"] == kind and t["take"][1] - t["take"][0] >= 2)
     material = song(lines=lines, bars=140)
     material.take_drums = lambda part, a, b, highpass=None: {"state": "fault" if part == "voice" and not highpass and abs(a - first[0]) < 0.5
                                                              else "ok", "share": 0.2}
@@ -1320,7 +1320,7 @@ def test_a_line_with_old_drums_stays_where_leaving_it_out_would_lose_too_much(mo
     material, (a, b) = old_drummed(lambda x, y: {"take": None, "highpass": None, "why": "no return is clean"})
     monkeypatch.setattr(forms, "LINES_KEPT", 0.999)
     plan = forms.plan(HELD, material)
-    assert ((a, b), None) in voice_takes(plan) and any("take another line" in x for s in plan["sections"] for x in s["instead"])
+    assert ((a, b), None) in voice_takes(plan) and any("named fault" in x for s in plan["sections"] for x in s["instead"])
 
 
 def test_only_the_dirty_line_of_a_long_run_is_swapped_or_left_out(monkeypatch):
@@ -1348,6 +1348,20 @@ def test_a_dirty_run_is_never_cut_into_slivers(monkeypatch):
     plan = forms.plan(HELD, material)
     said = [x for s in plan["sections"] for x in s["instead"] if "left out" in x]
     assert said and all(float(x.split("-")[1].split(":")[0]) - float(x.split()[1].split("-")[0]) >= 0.5 for x in said), said
+
+
+@pytest.mark.parametrize("kind", ["verse", "break"])
+def test_a_line_that_stays_with_old_drums_gets_our_full_beat_but_never_in_a_break_and_is_named(monkeypatch, kind):
+    """The lead: neither under 70 % nor a silent pass; put our beat under it where that is no break or build, and name it."""
+    monkeypatch.setattr(forms, "LINES_KEPT", 0.999)
+    form = HELD if kind == "verse" else HOOK_FIRST                # whose break is sung through
+    material, (a, b) = old_drummed(lambda x, y: {"take": None, "highpass": None, "why": "no return is clean"}, kind=kind, form=form)
+    plan = forms.plan(form, material)
+    mine = next(s for s in plan["sections"] if any(tuple(t["take"]) == (a, b) for t in s["takes"]))
+    assert mine["kind"] == kind and ({"kick", "snare"} <= set(mine["plays"])) == (kind == "verse"), (mine["name"], mine["plays"])
+    assert "kick" not in mine["leaves"] or kind == "break"
+    said = next(x for x in mine["instead"] if "named fault" in x)
+    assert f"song bars {a:g}-{b:g}" in said, said
 
 
 def test_one_drop_is_marked_the_main_one_for_the_instrument_to_play_the_hook_in():
