@@ -76,3 +76,22 @@ def test_the_check_asks_it_where_the_shapes_cannot_be_compared():
 def test_where_neither_way_reads_the_check_stays_not_judged_and_says_both():
     check = file_check.check_switch_timing(_file(intro="none"), BPM, INTRO)
     assert not check.judged and check.value is None and "same shape" in check.why and "not known" in check.why
+
+
+def test_the_loose_reading_judges_by_how_well_the_middle_is_known():
+    assert switch_place.judged(3.0, 1.0) == "ok"
+    assert switch_place.judged(-4.0, 1.5) == "unsure"          # under the limit, but its error reaches over it
+    assert switch_place.judged(5.5, 3.0) == "fault"
+    assert switch_place.judged(-6.0, 0.5) == "fault"
+
+
+def test_the_loose_reading_places_tight_hits_and_finds_a_late_song():
+    on = switch_place.read_loose(_file(), R, BPM, INTRO)
+    assert on.state == "ok" and abs(on.value) <= 5.0 and on.half_width <= 3.5, on
+    late = switch_place.read_loose(_file(song_late_ms=20.0), R, BPM, INTRO)
+    assert late.state == "fault" and 16.0 < late.value < 24.0, late
+
+
+def test_the_loose_reading_says_nothing_of_a_side_without_hits():
+    found = switch_place.read_loose(_file(intro="none"), R, BPM, INTRO)
+    assert found.state is None and found.value is None and "intro" in found.why, found
