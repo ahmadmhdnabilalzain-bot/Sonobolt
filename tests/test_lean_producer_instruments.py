@@ -31,7 +31,7 @@ def recording(midi: float, seconds: float, held: bool, level: float) -> np.ndarr
 def made(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("pack")
     files = {}
-    for part, held, seconds in (("pluck", False, 1.2), ("bow", True, 1.6), ("click", False, 1.2)):
+    for part, held, seconds in (("pluck", False, 1.2), ("bow", True, 1.6), ("click", False, 1.2), ("twin", False, 1.2)):
         for n, (midi, off) in enumerate(zip(NOTES, OFF)):
             name = f"{part}/{midi:03d}_v1_r1.wav"
             path = tmp / "audio" / "stand_in" / name
@@ -39,6 +39,8 @@ def made(tmp_path_factory):
             take = recording(midi + off / 100, seconds, held, (0.05, 0.2, 0.5)[n])
             if part == "click":                                  # a pick that spikes far over the note itself
                 take[int(0.008 * RATE)] = 8 * np.abs(take).max()
+            if part == "twin":                                   # two spikes 8 ms apart: a second string's can land on them
+                take[[int(0.008 * RATE), 2 * int(0.008 * RATE)]] = 8 * np.abs(take).max()
             sf.write(path, take, RATE, subtype="FLOAT")
             files[name] = {"from": name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "bytes": path.stat().st_size}
     (tmp / "pack_stand_in.json").write_text(json.dumps(
@@ -294,3 +296,13 @@ def test_a_chords_strike_holds_no_spike_and_fades_at_both_ends(stand_in):
         assert np.abs(y[0]).max() < 1e-3 and np.abs(y[-20:]).max() < 1e-3
     # a lead's pluck is left as recorded
     assert over_its_loudest(si.render(inst("click"), [Event(0.0, 0.18, 50.0, 0.8)], RATE, {})) > 12.0
+
+
+def test_two_strings_a_few_ms_apart_are_one_strike(stand_in):
+    course = si.Inst("test.twin", "chords", "stand-in", ((("stand_in", "twin", 0, 128),),), 45, 62, release=0.06)
+    one = np.abs(si.render(course, [Event(0.0, 0.18, 50.0, 0.8, 0)], RATE, {})[:, 0])
+    first = int(np.argmax(one))
+    second = first + 100 + int(np.argmax(one[first + 100:]))      # the stand-in's other spike
+    late = (second - first) / RATE                                 # the second string's spike lands on it
+    y = si.render(course, [Event(0.0, 0.18, 50.0, 0.8, 0), Event(late, 0.18, 50.0, 0.8, 1)], RATE, {})
+    assert 0.004 < late < 0.012 and over_its_loudest(y) <= 12.0
