@@ -1284,3 +1284,38 @@ def test_the_singer_s_s_hold_is_one_step_under_the_same_rule(monkeypatch, clear,
     assert got["score"].get("held", False) is kept
     said = next(n for n in got["notes"] if "lift of the top" in n)
     assert ("singer clarity 0.10" in said) is not kept
+
+
+def _mono_case(voice_plays, voice_side=0.9):
+    k = min(range(len(passage.CENTRES)), key=lambda i: abs(passage.CENTRES[i] - 2000))
+    score = {"sections": [{"name": "build 2", "kind": "build", "from": 9, "to": 17}, {"name": "drop 2", "kind": "drop", "from": 17, "to": 25}],
+             "tracks": [{"name": "voice", "part": "voice", "strip": [], "play": voice_plays},
+                        {"name": "pad", "sound": "pad.warm", "strip": [], "play": [{"hold": 1, "from": 9, "to": 25}]}]}
+    thirds = lambda v: [v if i == k else 0.0 for i in range(len(passage.CENTRES))]
+    got = {"roles": {"voice": "voice", "pad": "chords"}, "passages": [{"name": "build 2", "kind": "build", "tracks": {
+        "voice": {"side thirds": thirds(voice_side), "thirds": [0.0] * len(passage.CENTRES)},
+        "pad": {"side thirds": thirds(1.0 - voice_side), "thirds": [0.0] * len(passage.CENTRES)}}}]}
+    fault = {"id": "third_mono_loss", "where": "build 2", "severity": 1.0, "off": -0.3, "lost": [(passage.CENTRES[k], -1.3)]}
+    moves: list = []
+    engineer._mono_move(score, [fault], got, lambda key, f, note, change: moves.append((key, note, change)))
+    changed = copy.deepcopy(score)
+    moves[0][2](changed)
+    narrowed = {t["name"]: t for t in changed["tracks"] if any(d["kind"] == "midside" for d in t["strip"])}
+    return changed, narrowed, moves[0][1]
+
+
+def test_the_singer_who_holds_a_third_that_folds_badly_is_narrowed_there_and_only_there():
+    plays = [{"take": [1, 5], "at": 11}, {"take": [5, 13], "at": 17}]
+    changed, narrowed, note = _mono_case(plays)
+    assert list(narrowed) == ["voice in build 2"] and "voice" in note and "2000" not in note.split()[0]
+    assert narrowed["voice in build 2"]["play"] == plays[:1] and changed["tracks"][0]["play"] == plays[1:]
+
+
+def test_a_take_that_runs_over_the_section_s_border_is_not_cut_for_it():
+    changed, narrowed, note = _mono_case([{"take": [1, 13], "at": 11}])
+    assert list(narrowed) == ["voice"] and len(changed["tracks"]) == 2 and "all through" in note
+
+
+def test_the_singer_who_holds_little_of_it_is_left_alone():
+    _, narrowed, _ = _mono_case([{"take": [1, 5], "at": 11}], voice_side=0.2)
+    assert list(narrowed) == ["pad in build 2"] or list(narrowed) == ["pad"]

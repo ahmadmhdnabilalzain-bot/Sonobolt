@@ -369,9 +369,41 @@ def _duck_hits_move(score: dict, faults: list, got: dict, add) -> None:
         f"{kick} hits (the attack stands {min(attacks):g} dB)", change)
 
 
+def _bars_of(play: dict) -> tuple | None:
+    """The bars a take or a from-to play covers; None where that cannot be told."""
+    if "take" in play and play.get("stretch", 1) == 1 and "at" in play:
+        return play["at"], play["at"] + play["take"][1] - play["take"][0]
+    if "from" in play and "to" in play:
+        return play["from"], play["to"]
+    return None
+
+
+def _splits(track: dict, span: tuple) -> bool:
+    """Whether the track's plays inside ``span`` can go apart from the rest with none cut: each lies wholly in or out."""
+    found = [_bars_of(p) for p in track.get("play") or []]
+    inside = [b for b in found if b and b[0] >= span[0] - 1e-9 and b[1] <= span[1] + 1e-9]
+    outside = [b for b in found if b and (b[1] <= span[0] + 1e-9 or b[0] >= span[1] - 1e-9)]
+    return None not in found and bool(inside) and len(inside) + len(outside) == len(found)
+
+
+def _apart(score: dict, name: str, twin: str, span: tuple) -> str:
+    """The name of the track that holds ``name``'s plays of that section alone, made from it where it is not there yet; the
+    track itself where all it plays lies there."""
+    if any(t["name"] == twin for t in score["tracks"]):
+        return twin
+    track = _track(score, name)
+    within = [p for p in track["play"] if _bars_of(p)[0] >= span[0] - 1e-9 and _bars_of(p)[1] <= span[1] + 1e-9]
+    if len(within) == len(track["play"]):
+        return name
+    score["tracks"].insert(score["tracks"].index(track) + 1, copy.deepcopy(track) | {"name": twin, "play": copy.deepcopy(within)})
+    track["play"] = [p for p in track["play"] if p not in within]
+    return twin
+
+
 def _mono_move(score: dict, faults: list, got: dict, add) -> None:
-    """A third octave that loses more than 1 dB in mono: the track that puts most side into it is narrowed in that third
-    alone, a step deeper every round while it still loses. A loss no track holds (returns, buses) is left to be said."""
+    """A third octave that loses more than 1 dB in mono: one track is narrowed in that third alone and in the section that
+    fails, a step deeper every round while it still loses: the singer where he holds most of its side, else the instrument
+    that puts most into it. A loss no track holds (returns, buses) is left to be said."""
     passages = {p["name"]: p for p in got["passages"]}
     for f in faults:
         if f["id"] != "third_mono_loss":
@@ -379,12 +411,19 @@ def _mono_move(score: dict, faults: list, got: dict, add) -> None:
         tracks = passages[f["where"]]["tracks"]
         for centre, lost in f["lost"]:
             k = passage.CENTRES.index(centre)
-            side = {n: t["side thirds"][k] for n, t in tracks.items() if got["roles"][n] != "voice" and t["side thirds"][k] > 0}
-            for name in sorted(side, key=side.get, reverse=True):
-                if side[name] < SHARE * sum(side.values()):
+            every = {n: t["side thirds"][k] for n, t in tracks.items() if t["side thirds"][k] > 0}
+            side = {n: v for n, v in every.items() if got["roles"][n] != "voice"}
+            singer = max((n for n in every if n not in side), key=every.get, default=None)
+            order = sorted(side, key=side.get, reverse=True)
+            if singer and sum(v for n, v in every.items() if n not in side) >= HOLDS * sum(every.values()):
+                order, side = [singer, *order], side | {singer: every[singer]}
+            for name in order:
+                if side[name] < SHARE * sum(every.values()):
                     break
                 hz = float(round(centre))
-                depth = next((b[1] for d in _track(score, name).get("strip") or [] if d.get("why") == MARK and d["kind"] == "midside"
+                twin = f"{name} in {f['where']}"
+                held = next((t for t in score["tracks"] if t["name"] == twin), None) or _track(score, name)
+                depth = next((b[1] for d in held.get("strip") or [] if d.get("why") == MARK and d["kind"] == "midside"
                               for b in d.get("side_bands", []) if b[0] == hz), 0.0)
                 if depth <= SIDE_MOST_DB:
                     continue
@@ -394,15 +433,22 @@ def _mono_move(score: dict, faults: list, got: dict, add) -> None:
                 wide = min(side[name] / max(total, 1e-20), 0.99)                     # the share of it that is side
                 give = 10 * np.log10((1 - wide * 10 ** (-SIDE_STEP_DB / 10)) / (1 - wide))
 
-                def change(s, n=name, h=hz, db=max(depth - SIDE_STEP_DB, SIDE_MOST_DB), give=give):
-                    step = _device(s, n, got["roles"][n], "midside")
+                span = next(((x["from"], x["to"]) for x in score.get("sections") or [] if (x.get("name") or x["kind"]) == f["where"]), None)
+                here = held["name"] == twin or (span and _splits(_track(score, name), span))
+
+                def change(s, n=name, h=hz, db=max(depth - SIDE_STEP_DB, SIDE_MOST_DB), give=give, span=span, twin=twin, here=here):
+                    role = got["roles"][n]
+                    if here:
+                        n = _apart(s, n, twin, span)
+                    step = _device(s, n, role, "midside")
                     step["side_bands"] = [*(b for b in step.get("side_bands", []) if b[0] != h), [h, db, SIDE_Q]]
                     had = next((b[1] for b in step.get("mid_bands", []) if b[0] == h), 0.0)
                     step["mid_bands"] = [*(b for b in step.get("mid_bands", []) if b[0] != h),
                                          [h, round(float(min(had + give, GIVEN_BACK_MOST_DB)), 1), SIDE_Q]]
 
                 add(("mono third", name, round(centre)), f, f"{name}: its sides {max(depth - SIDE_STEP_DB, SIDE_MOST_DB):+g} dB at "
-                    f"{round(centre)} Hz alone ({f['where']} lost {-lost:g} dB there in mono)", change)
+                    f"{round(centre)} Hz alone, {'in that section' if here else 'all through: a play runs over its border'} "
+                    f"({f['where']} lost {-lost:g} dB there in mono)", change)
                 break
 
 
