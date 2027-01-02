@@ -263,7 +263,7 @@ causes = [
 "production.harsh-upper-mids" = { stage = "eq", tools = ["device:resonance", "device:eq", "device:dynamic_eq"], checks = ["ref:thirds", "tone"] }
 "production.amateur-too-much-sub" = { stage = "reference", tools = ["reference", "score:level"], checks = ["std:sub", "ref:under_45", "ref:thirds"] }
 "production.amateur-loop-that-never-moves" = { stage = "automation", tools = ["score:pattern", "score:moves"], checks = ["unchanged"] }
-"production.mono-fold-check" = { stage = "translation", tools = ["device:width"], checks = ["std:mono_loss", "std:correlation", "low_mono", "width"] }
+"production.mono-fold-check" = { stage = "translation", tools = ["device:width", "device:midside"], checks = ["std:mono_loss", "std:third_mono_loss", "std:correlation", "low_mono", "width"] }
 "production.small-speaker-check" = { stage = "translation", tools = ["ask"], checks = ["phone"] }
 "production.quiet-check" = { stage = "translation", tools = ["ask"], checks = ["balance", "not measured"] }
 "production.clip-the-drum-peaks" = { stage = "colour", tools = ["device:clip", "score:buses"], checks = ["std:one_track_peaks", "std:clip", "true_peak", "ref:peaks", "clipping"] }

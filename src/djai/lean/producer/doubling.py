@@ -131,6 +131,7 @@ BAND_STRIP = [{"kind": "eq", "highpass": BAND_HZ, "highpass_slope": 24},
               {"kind": "width", "width": 1.5, "mono_below": 200}]
 BAND_DB = 1.0            # the level at which both measured drops passed (store songs 66 and 99)
 PAD = "pad.warm"
+PAD_VALUES = {"attack": 0.05, "release": 0.2}      # pad.warm's own 0.6 s and 1.2 s left a drop's first beat 9 dB low and rang past it
 
 
 def band(score: dict, take: str, level: float = BAND_DB, pad_level: float = -6.0, pad: str = PAD) -> dict:
@@ -156,7 +157,11 @@ def band(score: dict, take: str, level: float = BAND_DB, pad_level: float = -6.0
     double = {"name": f"{take} band", "part": track["part"], "role": "lead", "level": level, "strip": [dict(d) for d in BAND_STRIP],
               "play": [dict(p) for p in track["play"]], **{k: track[k] for k in ("duck", "sends", "pan") if k in track},
               "why": "the recording doubled by its own upper band: its notes are not sure enough for an instrument"}
+    from . import sound_registry
+
+    has = getattr(sound_registry.sounds().get(pad), "params", {})
     under = {"name": f"{take} pad", "sound": pad, "role": "chords", "level": pad_level, "play": plays,
+             "values": {k: v for k, v in PAD_VALUES.items() if k in has},
              **{k: track[k] for k in ("duck",) if k in track}, "why": "the chord held under the doubled hook"}
     return {**score, "tracks": [*score["tracks"], double, *([under] if plays else [])]}
 

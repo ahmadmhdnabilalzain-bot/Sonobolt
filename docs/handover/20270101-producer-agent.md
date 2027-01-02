@@ -22,8 +22,11 @@ call was made, no call to the ears, nothing was spent, nothing has been accepted
   a known bad example are allowed by that order; nothing here does that yet.
 - **The engineer mends** (`engineer.mend`, where it is on the train). A draft is mended lightly (`rounds=2`, at most three
   renders), and only when it passes what needs no render (the form, the style's rules, the share of lyric lines). The **kept**
-  score gets his full loop once, into `out/final/`; it is taken only when it has no more faults than before, and then
-  `remix.flac` and `best_score.json` are its. Checks are always read on the mended file. His version is dropped when it breaks
+  score gets his full loop once, into `out/final/`; it is taken only when it has no more faults than before and none of a
+  new kind, and then `remix.flac` and `best_score.json` are its.
+* **Neither version clean** (the light-mended score and the full mend both fault): once a run he is sent back with both
+  faults and what each mend did, with one score more than `--turns`. **Nothing with a fault is delivered**: where no version
+  is clean in the end there is no `delivery/`, the result says which faults, and the work so far stays in `remix.flac`. Checks are always read on the mended file. His version is dropped when it breaks
   the form or a rule or cannot be measured.
 - Words that were not read are said so (`material.words_between`), and `sung`, `gaps` and `answer` then refuse.
 - After a run the **delivery** is made by `delivery.make` (DJAI-700); it refuses with its reasons in `delivery_refused.json`.
@@ -97,8 +100,7 @@ A turn after many tool results is larger: 119,000 characters after all 43 tools 
 ## Money
 **One total a run:** `--cap-usd` (default 5) covers thinking and listening; `--ears-cap-usd` (default 1.50) is the part of it
 the ears may use. Before each call its worst cost is set against what is left and its output limit is shrunk to fit (32,000
-tokens at most, none under 12,000): the API door's `max_tokens`, the client door's `CLAUDE_CODE_MAX_OUTPUT_TOKENS` (not yet
-tried with a paid call). The ears' ledger reserves each request's worst before sending, and its cap is set to what is left
+tokens at most, none under 12,000): the API door's `max_tokens`, the client door's `CLAUDE_CODE_MAX_OUTPUT_TOKENS`. The ears' ledger reserves each request's worst before sending, and its cap is set to what is left
 before each listen. Tested with both spending their worst. It holds while the input is at most one token to 3 characters and
 the configured prices are the model's.
 
@@ -109,16 +111,39 @@ are the built-in pair of `structure/dj_doors.py` (noted there 28 December 2026).
 total for one remix. A model with another price needs `DJAI_PRODUCER_USD_PER_M`.
 
 Estimate of the thinking, nothing spent ($4 / $20 a million, one-hour cache; low, usual, high = 4, 3.5, 3 characters a token
-and 8,000, 20,000, 32,000 tokens written a call), on song 66: 3 calls $0.99 / 1.79 / 2.60; 5 calls $1.41 / 2.70 / 4.01;
-8 calls $2.03 / 4.06 / 6.12. **What is written, thinking included, is the largest term and has never been measured.** `plan`
+and 8,000, 20,000, 32,000 tokens written a call), on song 66 through the client door: 3 calls $1.19 / 2.01 / 2.87; 5 calls
+$1.68 / 3.00 / 4.37; 8 calls $2.40 / 4.48 / 6.61. **What is written, thinking included, is the largest term and has never been measured.** `plan`
 prints the table for the song in hand. The listening is extra and has its own price in the ears' ledger.
+
+### The client door, tried with real calls (2 January 2027, from inside a coding session, $0.027 in all)
+A question of a few words, answer "ready", through `ClientDoor` and `make` with a studio that renders nothing.
+- It works from inside a session: exit 0, 1.8 s, nothing on stderr.
+- The answer names the pinned model and no other. The same answer under another pinned name is refused; a name nobody serves
+  is refused by the client at no charge. Nothing is ever replaced by another model.
+- `spent.jsonl` holds what the client reports: the first call $0.009856 (1,223 tokens in, 4 out), which is the list price
+  exactly (1,221 written to the one-hour cache at $8). It now also keeps `tokens_cached`.
+- A second start made no call, and neither did a third with the first turn's record removed (the kept answer is replayed).
+- "ready" is no score, so the loop asked again: **four calls, not one** ($0.0058 each after the first). With a real model
+  each unusable answer is paid; there are at most four of them.
+- What the client adds to every call (read off its requests against a local stand-in, free): about 1,200 tokens of its own —
+  the account's e-mail line, a git attribution line, the machine's description — even with no settings loaded. Our brief
+  goes first and is the same bytes from call to call, so it is read from the cache. The question is followed by the machine's
+  description (a new folder name each time), so **every question is written to the cache at twice the input price and never
+  read**: counted in the estimate above (about $0.10 a call over the API door).
+
+### Which door for whom (the lead's decision, 2 January 2027)
+**The client door is for our own runs only.** A customer's song goes through the API door (`DJAI_PRODUCER_VIA=api`) with the
+service's own key in `ANTHROPIC_API_KEY`, so that no account line of anybody travels with it. `make` says at its start which
+door it uses. The client is not built around to save its extra cache write (about $0.10 a call).
 
 ## A real run on song 66 (for the lead; not done here)
 1. Code: `main` once the second train is on it. Where the join stops on `agent.py` (the hits, voice and bass parts edited it
    too), keep this branch's file: it has their tools.
 2. Packs: `python -m djai.lean.producer.packs fetch` (and `fetch hits-freepats hits-vcsl` for the played rhythms). **The run has
    a start gate** (`__main__.missing`): before anything is paid it refuses with one `producer: missing:` line each and its cure
-   for: `--out` inside the checkout, a song folder without its sheet, words or parts, no model name, no key (`api`) or no
+   for: `--out` inside the checkout, a song folder without its sheet, words or parts, a sung song with neither read words nor
+   a noted language (the instrument chooser could not tell an Arabic song; a noted language is put on `material.language`,
+   which `instrument_fit.arabic` does not read yet), no model name, no key (`api`) or no
    `claude` command (`client`), `--hear` without a listener, Surge XT not installed (`bash tools/ops/setup_surge.sh`, or
    `DJAI_WITHOUT_SURGE=1` to run with the older sounds; `agent.make` refuses this too for any door that keeps `spent`),
    and recordings the style needs (its kit and its example's sounds; with `--style any`, of the two styles that fit best).
@@ -174,6 +199,13 @@ brief now asks for 5 dB of attack on the finished file.
 When it breaks: a stop at the model's door, a kill during a render, during the checks or during the delivery were each tried
 (tests): the next start goes on from the last answer on disk and pays nothing twice. One thing cannot be saved: an answer cut
 off in the middle by the network is not received, may still be billed, and is asked again.
+
+## The real `engineer.mend` on song 66, 2 January 2027 (free, stand-in thinking, Surge installed)
+Brief to delivery folder **34 minutes**: rehearsal 293 s; a refused score 89 s; the fixed score 550 s (light mend 273 s, then
+render and checks 147 s); full mend on the kept score 390 s plus render and checks 132 s; delivery 512 s (before ears' reuse of
+the kept render). Both mends changed the score and met every one of their own marks. The delivery passed all 13 checks. The
+full mend traded a brightness fault for `voice_masked` (the engineer's own measure said the singer was not masked): under the
+rule above it would now not be taken. `limiter` still faulted the withdrawn 1 dB of attack.
 
 ## Choices made
 - Stateless, one question a call, like the DJ: the client door allows no more.
